@@ -73,6 +73,9 @@ export function HandoverStatus({ orgSlug, handover, seatLabel, canEdit }: { orgS
     <div className="flex flex-col gap-3 rounded-2xl border-2 border-varsity-gold bg-amber-50 p-4" data-testid="handover-status">
       <p className="font-corp font-extrabold text-varsity-navy">{t('titleInvited')}</p>
       <p className="wrap-anywhere text-ink">{message}</p>
+      <p className="text-sm text-ink-soft" data-testid="handover-code">
+        {t('code', { code: handover.code })}
+      </p>
       {error ? <FormAlert>{error}</FormAlert> : null}
       {canEdit ? (
         <div className="flex flex-wrap gap-3">

@@ -16,7 +16,7 @@ import {
   purgeUnactivatedInvitees,
   purgeUnpaidSponsors
 } from '@/core/privacy/retention-purge';
-import { emptyOldIdeaDescriptions, purgeClosedPrivacyRequests, purgeFinishedJobs, purgeResolvedOpsAlerts, purgeUnverifiedSignups } from '@/core/privacy/retention-cleanup';
+import { emptyOldIdeaDescriptions, purgeClosedPrivacyRequests, purgeFinishedJobs, purgeOldDirectMessages, purgeResolvedOpsAlerts, purgeUnverifiedSignups } from '@/core/privacy/retention-cleanup';
 import { unlinkExpiredAuditRows, unlinkExpiredContributions, unlinkExpiredHandovers, unlinkExpiredPollCreators, unlinkOldSecurityTraces } from '@/core/privacy/retention-unlink';
 import type { JobHandler } from '../job-types';
 
@@ -73,6 +73,7 @@ export const dataRetentionPurgeHandler: JobHandler = async ({ db, now, batchSize
   await step('accountContributions', () => unlinkExpiredContributions(db, now, batchSize));
   await step('privacyRequests', () => purgeClosedPrivacyRequests(db, now, batchSize));
   await step('opsAlerts', () => purgeResolvedOpsAlerts(db, now, batchSize));
+  await step('directMessages', () => purgeOldDirectMessages(db, now, batchSize));
   await step('jobs', () => purgeFinishedJobs(db, now, batchSize));
   await step(
     'consents',

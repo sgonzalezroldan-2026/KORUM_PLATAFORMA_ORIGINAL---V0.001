@@ -1,5 +1,6 @@
-import { canEditKyb, kybIdentitySchema, kybReadiness, kybRetainUntil, type KybDocumentKind } from '@/core/panel/entity-settings-rules';
+import { canEditKyb, kybHolderSchema, kybIdentitySchema, kybNeedsHolder, kybReadiness, kybRetainUntil, type KybDocumentKind, type KybHolderInput } from '@/core/panel/entity-settings-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
+import { canOpenKybDocument } from '@/core/panel/kyb-access';
 import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
@@ -15,9 +16,12 @@ import type { StorageProvider } from '@/services/storage/storage-provider';
  *
  * Cada operación bloquea primero la fila de la entidad con una escritura condicional (`kybStatus` editable): una subida y un envío a revisión a
  * la vez se ordenan, y el envío nunca deja fuera un documento que se estaba subiendo.
+ *
+ * **Documento de identidad de quien representa (decisión 92, `L-042`; política de privacidad §3.9):** al subirlo se dice de quién es. Solo lo abren quien lo subió y
+ * el Super-Admin (la otra persona firmante ve que está, no su contenido), y si es de la otra persona firmante le llega un email.
  */
 
-export type KybRejection = 'LOCKED' | 'NOT_REQUIRED' | 'INCOMPLETE' | 'INVALID' | 'CIF_IN_USE' | 'RATE_LIMITED';
+export type KybRejection = 'LOCKED' | 'NOT_REQUIRED' | 'INCOMPLETE' | 'INVALID' | 'CIF_IN_USE' | 'RATE_LIMITED' | 'HOLDER_REQUIRED' | 'HOLDER_NOT_SIGNER';
 
 export class KybRejectedError extends Error {
   constructor(
@@ -60,14 +64,29 @@ export interface UploadKybDocumentInput {
   bytes: Uint8Array;
   declaredMimeType: string;
   fileName: string;
+  /** Solo en el documento de identidad (y entonces obligatorio): de quién es. */
+  holder?: unknown;
+}
+
+/** Comprueba de quién es el documento antes de subir nada: obligatorio en el de identidad, prohibido en los demás. */
+function parseHolder(kind: KybDocumentKind, raw: unknown): KybHolderInput | null {
+  if (!kybNeedsHolder(kind)) {
+    if (raw !== undefined && raw !== null) throw new KybRejectedError('INVALID', ['holder']);
+    return null;
+  }
+  const parsed = kybHolderSchema.safeParse(raw);
+  if (!parsed.success) throw new KybRejectedError('HOLDER_REQUIRED', ['holder']);
+  return parsed.data;
 }
 
 export async function uploadKybDocument(db: KorumPrismaClient, storage: StorageProvider, actor: SessionActor, input: UploadKybDocumentInput, now: Date = new Date()): Promise<{ documentId: number }> {
   const signer = await requireSigner(db, actor, input.organizationId, 'kyb.document_upload');
+  const holder = parseHolder(input.kind, input.holder);
   const organization = await db.organization.findUnique({ where: { id: input.organizationId }, select: { kybStatus: true, ley49: true } });
   if (!organization) throw new ResourceNotFoundError('Entidad');
   if (!canEditKyb(organization.kybStatus)) throw new KybRejectedError('LOCKED');
   if (input.kind === 'LEY49_ACCREDITATION' && !organization.ley49) throw new KybRejectedError('NOT_REQUIRED');
+  if (holder?.holder === 'OTHER_SIGNER' && !(await isOtherSigner(db, input.organizationId, holder.holderUserId, signer.userId))) throw new KybRejectedError('HOLDER_NOT_SIGNER', ['holder']);
 
   // Se sube antes de abrir la transacción (el almacén es externo); si algo falla después, se retira el fichero.
   const asset = await uploadFile(db, storage, {
@@ -82,19 +101,40 @@ export async function uploadKybDocument(db: KorumPrismaClient, storage: StorageP
   try {
     return await inTransaction(db, async (tx) => {
       if (!(await lockEditable(tx, input.organizationId, now))) throw new KybRejectedError('LOCKED');
+      // La otra persona firmante se vuelve a comprobar con la entidad bloqueada: un relevo a la vez no deja el documento a nombre de quien ya no firma.
+      if (holder?.holder === 'OTHER_SIGNER' && !(await isOtherSigner(tx, input.organizationId, holder.holderUserId, signer.userId))) throw new KybRejectedError('HOLDER_NOT_SIGNER', ['holder']);
       const current = await tx.kybDocument.findFirst({ where: { organizationId: input.organizationId, kind: input.kind, replacedAt: null }, select: { id: true, fileId: true } });
       if (current) {
         await tx.kybDocument.update({ where: { id: current.id }, data: { replacedAt: now } });
         // Deja de ser el vigente: desde hoy corre su plazo legal (la purga no toca los vigentes de una entidad activa).
         await tx.fileAsset.update({ where: { id: current.fileId }, data: { retainUntil: kybRetainUntil(now) } });
       }
-      const document = await tx.kybDocument.create({ data: { organizationId: input.organizationId, kind: input.kind, fileId: asset.id, uploadedById: signer.userId, createdAt: now }, select: { id: true } });
+      const document = await tx.kybDocument.create({
+        data: {
+          organizationId: input.organizationId,
+          kind: input.kind,
+          fileId: asset.id,
+          uploadedById: signer.userId,
+          holder: holder?.holder ?? null,
+          holderUserId: holder?.holder === 'OTHER_SIGNER' ? holder.holderUserId : null,
+          createdAt: now
+        },
+        select: { id: true }
+      });
       await recordAudit(
         tx,
         signer,
-        { action: 'kyb.document_uploaded', organizationId: input.organizationId, targetType: 'KybDocument', targetId: String(document.id), metadata: { kind: input.kind, fileId: asset.id, replacedDocumentId: current?.id ?? null } },
+        {
+          action: 'kyb.document_uploaded',
+          organizationId: input.organizationId,
+          targetType: 'KybDocument',
+          targetId: String(document.id),
+          // De quién es y, si es de una persona que no firma en KORUM, que quien lo sube declaró haberla avisado (decisión 92).
+          metadata: { kind: input.kind, fileId: asset.id, replacedDocumentId: current?.id ?? null, ...(holder ? { holder: holder.holder, thirdPartyInformed: holder.holder === 'THIRD_PARTY' } : {}) }
+        },
         { required: true }
       );
+      if (holder?.holder === 'OTHER_SIGNER') await queueHolderNotice(tx, { documentId: document.id, organizationId: input.organizationId, holderUserId: holder.holderUserId });
       return { documentId: document.id };
     });
   } catch (error) {
@@ -103,6 +143,32 @@ export async function uploadKybDocument(db: KorumPrismaClient, storage: StorageP
     if (isUniqueViolation(error)) throw new KybRejectedError('LOCKED');
     throw error;
   }
+}
+
+/** La cuenta firma hoy por la entidad y no es quien sube el documento. */
+async function isOtherSigner(db: Db, organizationId: string, userId: string, uploaderId: string): Promise<boolean> {
+  if (userId === uploaderId) return false;
+  return (await db.organizationMember.count({ where: { organizationId, userId, role: { in: [...SIGNER_ROLES] }, user: { gdprAnonymizedAt: null } } })) > 0;
+}
+
+/**
+ * Aviso a la persona cuyo documento de identidad ha subido la otra persona firmante (política de privacidad §3.9): sin nombres ni el documento, solo qué ha pasado,
+ * quién puede abrirlo y dónde está la política. Sale con la subida (misma transacción) por la bandeja de salida.
+ */
+async function queueHolderNotice(tx: Db, input: { documentId: number; organizationId: string; holderUserId: string }): Promise<void> {
+  const recipient = await tx.user.findFirst({ where: { id: input.holderUserId, gdprAnonymizedAt: null }, select: { email: true, locale: true } });
+  if (!recipient) return;
+  await tx.outboxMessage.create({
+    data: {
+      idempotencyKey: `kyb.holderNotice:${input.documentId}:${input.holderUserId}`,
+      templateKey: 'kyb.holderNotice',
+      locale: recipient.locale,
+      toAddress: recipient.email,
+      userId: input.holderUserId,
+      organizationId: input.organizationId,
+      payloadJson: { documentId: input.documentId }
+    }
+  });
 }
 
 /** Razón social y CIF del titular. Solo antes de enviarlos o tras una devolución; el CIF no puede ser el de otra entidad de KORUM. */
@@ -155,7 +221,8 @@ export async function submitKyb(db: KorumPrismaClient, actor: SessionActor, orga
 /**
  * Enlace de corta duración para abrir un documento vigente o sustituido de la entidad. La guardia de ficheros (`getFileUrl`) vuelve a comprobar
  * el cargo; aquí además se exige el segundo factor y que el documento sea de esta entidad (un identificador de otra responde igual que uno que no
- * existe). Cada apertura queda en la auditoría: hay un DNI entre ellos (auditoría del 4.2c).
+ * existe). Cada apertura queda en la auditoría: hay un DNI entre ellos (auditoría del 4.2c). El documento de identidad solo lo abre quien lo subió o el Super-Admin
+ * (decisión 92); la guardia de ficheros lo vuelve a comprobar.
  */
 export async function openKybDocument(db: KorumPrismaClient, storage: StorageProvider, actor: SessionActor, organizationId: string, documentId: number): Promise<string> {
   if (actor.kind !== 'user' || actor.secondFactor !== true) {
@@ -163,10 +230,14 @@ export async function openKybDocument(db: KorumPrismaClient, storage: StoragePro
     throw new TenantAccessError(actor.kind === 'user' ? 'ROLE_NOT_ALLOWED' : 'ANONYMOUS');
   }
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'kyb.document_open', targetType: 'KybDocument', targetId: documentId });
-  const document = await db.kybDocument.findFirst({ where: { id: documentId, organizationId }, select: { fileId: true, kind: true } });
+  const document = await db.kybDocument.findFirst({ where: { id: documentId, organizationId }, select: { fileId: true, kind: true, uploadedById: true } });
   if (!document) {
     await recordAudit(db, actor, { action: 'kyb.document_not_found', organizationId, targetType: 'KybDocument', targetId: String(documentId), metadata: {} });
     throw new ResourceNotFoundError('KybDocument');
+  }
+  if (!canOpenKybDocument(actor, document)) {
+    await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId, targetType: 'KybDocument', targetId: String(documentId), metadata: { reason: 'NOT_UPLOADER', attempted: 'kyb.document_open', kind: document.kind } });
+    throw new TenantAccessError('ROLE_NOT_ALLOWED');
   }
   const url = await getFileUrl(db, storage, actor, document.fileId);
   await recordAudit(db, actor, { action: 'kyb.document_opened', organizationId, targetType: 'KybDocument', targetId: String(documentId), metadata: { kind: document.kind } }, { required: true });

@@ -5,7 +5,7 @@ import { reserveAttempt } from '@/lib/rate-limit';
 import { DOSSIER_RULE } from '@/lib/rate-limit-rules';
 import { authorizeConsoleSession } from '@/services/admin/console-alerts.service';
 import { findDossierSubject, loadDossier, type DossierSubject } from '@/services/dossier/dossier.service';
-import { authorizeTenant, recordAudit, recordCrossTenantAttempt, recordMissingResourceProbe, TenantAccessError, type SessionActor } from './tenant-guard';
+import { authorizeTenant, recordAudit, recordCrossTenantAttempt, recordKorumEntityAccess, recordMissingResourceProbe, TenantAccessError, type SessionActor } from './tenant-guard';
 
 /**
  * Expediente exportable (Sprint 5.8b): quién puede descargar qué.
@@ -66,6 +66,8 @@ export async function resolveDossier(db: KorumPrismaClient, actor: SessionActor,
 export async function downloadDossier(db: KorumPrismaClient, actor: SessionActor, access: DossierAccess, request: DossierRequest, now: Date = new Date()): Promise<DossierData | null> {
   const subject = await resolveDossier(db, actor, access, request);
   if (!subject) return null;
+  // Un expediente que KORUM descarga desde la consola es un acceso a los datos de esa entidad (`L-065`): queda en su lista, además de la descarga.
+  if (access.scope === 'console') await recordKorumEntityAccess(db, actor, subject.organizationId, 'console.dossier', { targetType: RESOURCE_TYPE[subject.kind], targetId: String(subject.id) });
   const data = await db.$transaction((tx) => loadDossier(tx as unknown as Db, access.scope, subject, now), { isolationLevel: 'RepeatableRead', maxWait: 10_000, timeout: 30_000 });
   await recordAudit(
     db,

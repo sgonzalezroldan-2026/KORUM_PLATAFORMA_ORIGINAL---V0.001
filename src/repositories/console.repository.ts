@@ -12,7 +12,7 @@ import { loadGlobalRulesView, loadMedalsView, type GlobalRulesView, type MedalsV
 import { loadSplitsToResolve, type SplitToResolve } from '@/services/admin/payout-review.service';
 import { loadSettingsView, type SettingsView, type SettingsViewOptions } from '@/services/admin/platform-settings-view';
 import type { SettingsRuntime } from '@/services/admin/settings-runtime';
-import { authorizeSuperadmin, recordAudit, TenantAccessError, type SessionActor } from './tenant-guard';
+import { authorizeSuperadmin, recordAudit, recordKorumEntityAccess, TenantAccessError, type SessionActor } from './tenant-guard';
 
 /**
  * Lecturas transversales de la consola del Super-Admin. Cada una pasa por `authorizeSuperadmin` (403 y `AuditLog` a cualquier otra sesión;
@@ -129,6 +129,10 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
 /** Negocio de la consola: ingresos reales (libro mayor) y proyectados, tablas y alertas 💎 / 🚨 (Sprint 5.1). */
 export async function getConsoleBusiness(db: KorumPrismaClient, actor: SessionActor, filters: BiFilters): Promise<BiSnapshot> {
   await authorizeSuperadmin(db, actor, 'console.business', 'Console');
+  // El negocio filtrado por una entidad enseña sus campañas y sus importes: queda en su lista de accesos (`L-065`).
+  if (filters.organizationId && (await db.organization.count({ where: { id: filters.organizationId } })) > 0) {
+    await recordKorumEntityAccess(db, actor, filters.organizationId, 'console.business', { targetType: 'Organization', targetId: filters.organizationId });
+  }
   return loadBiSnapshot(db, filters);
 }
 

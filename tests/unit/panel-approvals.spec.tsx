@@ -131,7 +131,7 @@ describe('IdeaModerationCard', () => {
   });
 
   it('sin cargo de firma (Super-Admin) no ofrece moderar, y en firmas enseña el avance y la auditoría', () => {
-    renderWithIntl(<IdeaModerationCard orgSlug="cervantes" idea={idea({ phase: 'PUBLIC_VOTING', verifiedVotes: 12, percent: 40, daysRemaining: 9, signatures: [{ id: 7, status: 'SUSPICIOUS', reason: 'ideas.audit.tooManyAccounts', accountOrder: 3, revalidated: false, createdAt: '2026-11-08T10:00:00.000Z' }], suspiciousVotes: 1 })} minVotes={30} categories={['Cultura']} canModerate={false} />);
+    renderWithIntl(<IdeaModerationCard orgSlug="cervantes" idea={idea({ phase: 'PUBLIC_VOTING', verifiedVotes: 12, percent: 40, daysRemaining: 9, signatures: [{ id: 7, status: 'SUSPICIOUS', reason: 'ideas.audit.tooManyAccounts', accountOrder: 3, revalidated: false, revalidationReason: null, createdAt: '2026-11-08T10:00:00.000Z' }], suspiciousVotes: 1 })} minVotes={30} categories={['Cultura']} canModerate={false} />);
     expect(screen.queryByRole('button', { name: /Desestimar/ })).toBeNull();
     expect(screen.getByRole('progressbar', { name: 'Avance hacia el quórum' })).toHaveAttribute('aria-valuenow', '40');
     expect(screen.getByText(/Quedan 9 días de firmas/)).toBeInTheDocument();

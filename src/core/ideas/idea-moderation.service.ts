@@ -140,23 +140,27 @@ export async function replyToIdea(db: KorumPrismaClient, actor: SessionActor, or
 
 /**
  * La entidad da por buena una firma sospechosa (p. ej. seis familias que firmaron desde el wifi del centro, o la tercera cuenta de un móvil que
- * es de la abuela). Pasa a contar para el quórum, y la idea a la doble firma si lo alcanza. La fila conserva su motivo original: así se sabe
+ * es de la abuela), siempre con uno de los motivos de la lista cerrada (decisión 93, `L-007`). Pasa a contar para el quórum, y la idea a la doble firma si lo alcanza. La fila conserva su motivo original: así se sabe
  * después que fue una revalidación. El orden de la cuenta en el dispositivo no se toca: es de todas las entidades y no lo decide una sola.
  */
 export async function revalidateSignature(db: KorumPrismaClient, actor: SessionActor, organizationId: string, payload: unknown, now: Date = new Date()): Promise<{ quorumReached: boolean }> {
+  // Primero quién pide y de qué entidad es la idea (con solo su número), y después el resto: una llamada de otra entidad con el motivo mal formado se deniega
+  // como ajena y deja su rastro, en vez de responder «datos no válidos» (verificación final del 5.10c).
+  const { ideaId } = parse(revalidateSignatureSchema.pick({ ideaId: true }), payload);
+  const userId = await authorizeIdea(db, actor, organizationId, ideaId, 'idea.revalidate_signature');
   const input = parse(revalidateSignatureSchema, payload);
-  const userId = await authorizeIdea(db, actor, organizationId, input.ideaId, 'idea.revalidate_signature');
   return inTransaction(db, async (tx) => {
     const idea = await lockIdea(tx, input.ideaId);
     if (idea.phase !== 'PUBLIC_VOTING' && idea.phase !== 'DOUBLE_CHECK') throw new IdeaModerationError('WRONG_PHASE');
     // Una idea que no logró el apoyo a tiempo no se resucita revalidando firmas días después (auditoría del 4.2a, I2).
     if (idea.expiresAt <= now) throw new IdeaModerationError('WRONG_PHASE');
-    const { count } = await tx.ideaSignatureAudit.updateMany({ where: { id: input.signatureId, ideaId: idea.id, status: 'SUSPICIOUS' }, data: { status: 'VERIFIED' } });
+    // El motivo, de la lista cerrada (decisión 93), queda en la propia firma: así se ve después por qué cuenta.
+    const { count } = await tx.ideaSignatureAudit.updateMany({ where: { id: input.signatureId, ideaId: idea.id, status: 'SUSPICIOUS' }, data: { status: 'VERIFIED', revalidationReason: input.reason } });
     if (count === 0) throw new IdeaModerationError('NOT_SUSPICIOUS');
     await tx.idea.update({ where: { id: idea.id }, data: { verifiedVotes: { increment: 1 }, suspiciousVotes: { decrement: 1 } } });
     const quorumReached = idea.phase === 'PUBLIC_VOTING' && meetsQuorum(idea.verifiedVotes + 1, idea.organization.minVotes);
     if (quorumReached) await enterDoubleCheck(tx, idea, idea.organization.maxIdeaDays, now);
-    await tx.auditLog.create({ data: { actorType: 'USER', actorUserId: userId, organizationId, action: 'idea.signature_revalidated', targetType: 'Idea', targetId: String(idea.id), metadataJson: { signatureId: input.signatureId, quorumReached } } });
+    await tx.auditLog.create({ data: { actorType: 'USER', actorUserId: userId, organizationId, action: 'idea.signature_revalidated', targetType: 'Idea', targetId: String(idea.id), metadataJson: { signatureId: input.signatureId, reason: input.reason, quorumReached } } });
     return { quorumReached };
   });
 }

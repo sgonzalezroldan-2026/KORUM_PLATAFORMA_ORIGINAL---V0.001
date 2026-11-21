@@ -4,6 +4,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import { BiInitiativesTables } from '@/components/admin/bi-initiatives-tables';
 import { OrgCategories } from '@/components/admin/org-categories';
 import { OrgDirectEmail } from '@/components/admin/org-direct-email';
+import { OrgDirectMessages } from '@/components/admin/org-direct-messages';
 import { OrgInvoices } from '@/components/admin/org-invoices';
 import { OrgKybReview } from '@/components/admin/org-kyb-review';
 import { OrgSeats } from '@/components/admin/org-seats';
@@ -116,6 +117,7 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
 
       <Block id="contacto" title={t('directEmail.title')} hint={t('directEmail.hint')}>
         <OrgDirectEmail organizationId={organization.id} organizationName={organization.name} disabled={organization.archived} />
+        <OrgDirectMessages messages={view.directMessages} locale={locale} />
       </Block>
 
       <Block id="negocio" title={t('business.title', { name: organization.name })} hint={t('business.hint')}>

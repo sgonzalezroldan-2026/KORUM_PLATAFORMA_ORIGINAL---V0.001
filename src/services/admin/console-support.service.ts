@@ -249,8 +249,10 @@ export type DirectEmailOutcome = { status: 'SENT'; recipients: number; outboxIds
 /**
  * «✉️ Enviar email directo al centro» (prototipo, aplazado del 5.2): un texto libre de KORUM a quienes firman por la entidad, cada persona en su idioma. Sale con el nombre de la
  * plataforma, así que: exige el Super-Admin **verificado** (TOTP reciente), **no admite enlaces ni direcciones** (el camino más corto a un phishing), lleva dos topes (3 por entidad
- * y día, y 20 por persona y día), el remitente es KORUM y no la propia entidad, el texto **no se conserva** en la bandeja de salida una vez enviado, y la auditoría guarda la
+ * y día, y 20 por persona y día), el remitente es KORUM y no la propia entidad, el texto no se conserva en la bandeja de salida una vez enviado, y la auditoría guarda la
  * longitud, a cuántas personas salió y desde dónde (HMAC de la IP y navegador), nunca el contenido. Un intento que no sale devuelve el cupo. Una entidad archivada no recibe nada.
+ * **El texto se conserva 12 meses** (`L-054`, tabla de plazos §3.5) en `PlatformDirectMessage`, para poder demostrar qué se dijo; la ficha 360º lo enseña y la purga semanal lo
+ * borra al vencer. No es para publicidad (`L-051`): la consola lo recuerda junto al formulario.
  */
 export async function sendDirectEmailToOrganization(db: KorumPrismaClient, actor: VerifiedSuperadminActor, hmacSecret: string, organizationId: string, payload: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<DirectEmailOutcome> {
   assertVerifiedSuperadmin(actor, 'support.direct_email', now);
@@ -272,7 +274,8 @@ export async function sendDirectEmailToOrganization(db: KorumPrismaClient, actor
     const batch = `direct:${organizationId}:${now.getTime()}`;
     const recipients = await notifySigners(tx, organizationId, 'platform.message', batch, { organization: organization.name, subject, message, expiresAt: new Date(now.getTime() + DIRECT_EMAIL_VALID_MS).toISOString() });
     if (recipients === 0) return { status: 'REJECTED', reason: 'NO_RECIPIENTS' };
-    await writeAudit(tx, { ...auditWho(actor, meta), organizationId, action: 'support.direct_email_sent', targetType: 'Organization', targetId: organizationId, metadata: { recipients, subjectLength: subject.length, messageLength: message.length } });
+    const stored = await tx.platformDirectMessage.create({ data: { organizationId, subject, message, recipients, sentById: actor.userId, createdAt: now }, select: { id: true } });
+    await writeAudit(tx, { ...auditWho(actor, meta), organizationId, action: 'support.direct_email_sent', targetType: 'Organization', targetId: organizationId, metadata: { recipients, subjectLength: subject.length, messageLength: message.length, directMessageId: stored.id } });
     const outbox = await tx.outboxMessage.findMany({ where: { templateKey: 'platform.message', organizationId, idempotencyKey: { startsWith: `platform.message:${batch}:` } }, select: { id: true } });
     return { status: 'SENT', recipients, outboxIds: outbox.map((row) => row.id) };
   });

@@ -96,6 +96,21 @@ export async function clearFingerprintsOf(db: Db, userId: string): Promise<void>
   });
 }
 
+/**
+ * De estas cuentas, las que hoy tienen dado el consentimiento de la huella (su último registro lo concede). El cruce por huella solo cuenta a quien consintió (`L-018`):
+ * la cuenta de otra persona que comparte un móvil con quien sí lo dio no entra en la cuenta de otro dispositivo por una huella que ella no autorizó.
+ */
+async function consentingUsers(tx: Db, userIds: readonly string[]): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const latest = await tx.consentRecord.findMany({
+    where: { userId: { in: [...userIds] }, purpose: 'DEVICE_FINGERPRINT' },
+    orderBy: [{ userId: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    distinct: ['userId'],
+    select: { userId: true, granted: true }
+  });
+  return new Set(latest.flatMap((row) => (row.granted && row.userId !== null ? [row.userId] : [])));
+}
+
 /** Último consentimiento de esta persona para la huella: `null` si nunca lo ha dado ni retirado. */
 async function fingerprintConsent(tx: Db, userId: string): Promise<boolean | null> {
   const latest = await tx.consentRecord.findFirst({ where: { userId, purpose: 'DEVICE_FINGERPRINT' }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select: { granted: true } });
@@ -134,13 +149,17 @@ export async function signIdea(db: Db, secret: string, input: SignIdeaInput, now
     const ipBurstSignaturesLast10Min = burstDevices.length;
 
     // Con consentimiento, borrar la cookie no reinicia la cuenta: cuentan juntos los dispositivos con la misma huella y la misma red, reciente.
-    // Solo la huella no basta (dos móviles iguales de dos familias pueden darla idéntica), y sin IP válida no se sabe cuál es la red.
+    // Solo la huella no basta (dos móviles iguales de dos familias pueden darla idéntica), y sin IP válida no se sabe cuál es la red. De esos otros
+    // dispositivos solo cuentan las cuentas que también consintieron (`L-018`).
     const crossDevices = fingerprintHmac && hasKnownSubnet(input.ip);
-    const accounts = await tx.deviceAccount.findMany({
+    const found = await tx.deviceAccount.findMany({
       where: { OR: [{ deviceId: device.id }, ...(crossDevices ? [{ device: { fingerprintHmac, signatures: { some: { ipSubnetHash, createdAt: { gte: new Date(now.getTime() - FINGERPRINT_CROSS_WINDOW_MS) } } } } }] : [])] },
       orderBy: [{ firstSeenAt: 'asc' }, { id: 'asc' }],
       select: { userId: true, deviceId: true, accountOrder: true }
     });
+    // De los otros dispositivos con la misma huella solo cuentan las cuentas que consintieron (`L-018`); las de este dispositivo cuentan siempre (cookie propia).
+    const consenting = crossDevices ? await consentingUsers(tx, [...new Set(found.filter((account) => account.deviceId !== device.id).map((account) => account.userId))]) : new Set<string>();
+    const accounts = found.filter((account) => account.deviceId === device.id || consenting.has(account.userId));
     const orderedUsers = [...new Set(accounts.map((account) => account.userId))];
     const position = orderedUsers.indexOf(input.userId);
     const ownRow = accounts.find((account) => account.userId === input.userId && account.deviceId === device.id);

@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { ImageMetadataError, stripImageMetadata } from '@/core/media/strip-image-metadata';
+import { canOpenKybDocument } from '@/core/panel/kyb-access';
 import type { FilePurpose } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
-import { authorizeSuperadmin, authorizeTenant, decideTenantAccess, recordAudit, recordCrossTenantAttempt, ResourceNotFoundError, type SessionActor } from '@/repositories/tenant-guard';
+import { authorizeSuperadmin, authorizeTenant, decideTenantAccess, recordAudit, recordCrossTenantAttempt, ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { detectFileType, extensionMatches, extensionOf, FILE_RULES } from './file-rules';
 import { PRIVATE_BUCKET, PUBLIC_BUCKET, type StorageProvider } from './storage-provider';
 
@@ -115,6 +116,15 @@ export async function getFileUrl(db: KorumPrismaClient, storage: StorageProvider
       throw new ResourceNotFoundError('FileAsset');
     }
     await authorizeTenant(db, actor, asset.organizationId, { roles, ...target });
+    // El documento de identidad de quien representa solo lo abren quien lo subió y el Super-Admin (decisión 92): la guardia lo comprueba también aquí, no solo
+    // en el panel, para que ningún otro camino hacia el fichero se salte la regla.
+    if (asset.purpose === 'KYB_DOCUMENT') {
+      const document = await db.kybDocument.findUnique({ where: { fileId: asset.id }, select: { id: true, kind: true, uploadedById: true } });
+      if (document && !canOpenKybDocument(actor, document)) {
+        await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId: asset.organizationId, targetType: 'KybDocument', targetId: String(document.id), metadata: { reason: 'NOT_UPLOADER', attempted: target.action } });
+        throw new TenantAccessError('ROLE_NOT_ALLOWED');
+      }
+    }
   }
   // Un valor que no es un número (NaN, infinito) se trata como no indicado: nunca llega al almacén.
   const requested = options.expiresInSeconds !== undefined && Number.isFinite(options.expiresInSeconds) ? options.expiresInSeconds : DEFAULT_SIGNED_URL_SECONDS;

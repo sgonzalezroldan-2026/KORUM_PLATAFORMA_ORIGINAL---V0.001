@@ -78,6 +78,19 @@ test.describe('Panel de la entidad: documentos del titular y ajustes', () => {
     for (const kind of KINDS) {
       const row = page.getByTestId(kind.testId);
       await row.getByLabel(`Fichero para «${kind.label}»`).setInputFiles(pdf(kind.testId));
+      if (kind.testId === 'kyb-REPRESENTATIVE_ID') {
+        // De quién es el documento de identidad (decisión 92): sin decirlo no se sube, y se avisa de quién podrá abrirlo.
+        await row.getByRole('button', { name: /Subir/ }).click();
+        await expect(row).toContainText('Decid de quién es el documento antes de subirlo.');
+        await expect(row.getByTestId('kyb-holder')).toContainText('Solo podrán abrirlo quien lo sube y el equipo de KORUM.');
+        // De un tercero, sin marcar que se le ha avisado, se dice eso y el foco va a la casilla.
+        await row.getByRole('radio', { name: 'Es de otra persona que no firma en KORUM' }).check();
+        await row.getByRole('button', { name: /Subir/ }).click();
+        await expect(row).toContainText('Marca que has avisado a esa persona antes de subir su documento.');
+        await expect(row.getByRole('checkbox', { name: /He avisado a esa persona/ })).toBeFocused();
+        await row.getByRole('radio', { name: 'Es mío' }).check();
+        await expect(row).not.toContainText('Marca que has avisado');
+      }
       await row.getByRole('button', { name: /Subir/ }).click();
       await server(row).toContainText(/Entregado el .* · PDF/);
       await expect(row).toContainText(`«${kind.label}»: documento recibido.`);

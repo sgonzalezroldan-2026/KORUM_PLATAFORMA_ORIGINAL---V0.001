@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { CONSOLE_CONFIDENTIALITY_VERSION } from '@/core/admin/console-confidentiality';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -217,11 +218,15 @@ describe('QA-OPS02 · ficheros: el tipo sale del contenido', () => {
 describe('QA-OPS02 · subida de ficheros y URL firmadas', () => {
   const RETAIN_UNTIL = new Date('2033-01-01T00:00:00Z');
 
-  function fakeDb(overrides: { create?: () => Promise<unknown>; find?: unknown } = {}) {
+  function fakeDb(overrides: { create?: () => Promise<unknown>; find?: unknown; kyb?: unknown } = {}) {
     const create = vi.fn(overrides.create ?? (async () => ({ id: 'file-1' })));
     const findUnique = vi.fn(async () => overrides.find ?? null);
     const audit = vi.fn(async () => ({}));
-    return { db: { fileAsset: { create, findUnique }, auditLog: { create: audit } } as unknown as KorumPrismaClient, create, audit };
+    // El documento del titular al que pertenece el fichero (`null`: un fichero KYB sin documento, como los de estas pruebas).
+    const kybFind = vi.fn(async () => overrides.kyb ?? null);
+    // La cuenta del Super-Admin, con el compromiso de confidencialidad de la consola aceptado (decisión 94).
+    const userFind = vi.fn(async () => ({ consoleConfidentialityVersion: CONSOLE_CONFIDENTIALITY_VERSION }));
+    return { db: { fileAsset: { create, findUnique }, kybDocument: { findUnique: kybFind }, user: { findUnique: userFind }, auditLog: { create: audit } } as unknown as KorumPrismaClient, create, audit };
   }
   const auditedActions = (audit: ReturnType<typeof vi.fn>) => audit.mock.calls.map((call) => (call[0] as { data: { action: string } }).data.action);
   const upload = (db: KorumPrismaClient, storage: MemoryStorage, input: Partial<Parameters<typeof uploadFile>[2]> = {}) =>
@@ -357,6 +362,21 @@ describe('QA-OPS02 · subida de ficheros y URL firmadas', () => {
       const { db, audit } = fakeDb({ find: asset() });
       expect(await getFileUrl(db, await storageWith(), superadmin, 'file-1')).toContain('/signed/');
       expect(auditedActions(audit)).toEqual(['superadmin.access']);
+    });
+
+    it('el documento de identidad de quien representa solo lo abren quien lo subió y el Super-Admin (decisión 92, QA-LEG05)', async () => {
+      const dni = { id: 5, kind: 'REPRESENTATIVE_ID', uploadedById: 'user-COSIGNER' };
+      const other = fakeDb({ find: asset(), kyb: dni });
+      await expect(getFileUrl(other.db, await storageWith(), member('org-1', 'DIRECTOR'), 'file-1')).rejects.toMatchObject({ name: 'TenantAccessError', reason: 'ROLE_NOT_ALLOWED' });
+      expect(auditedActions(other.audit)).toEqual(['tenant.access_denied']);
+      const uploader = fakeDb({ find: asset(), kyb: dni });
+      expect(await getFileUrl(uploader.db, await storageWith(), member('org-1', 'COSIGNER'), 'file-1')).toContain('/signed/');
+      const korum = fakeDb({ find: asset(), kyb: dni });
+      expect(await getFileUrl(korum.db, await storageWith(), superadmin, 'file-1')).toContain('/signed/');
+      expect(auditedActions(korum.audit)).toEqual(['superadmin.access']);
+      // Los demás documentos del titular los sigue abriendo cualquiera de las personas firmantes.
+      const statutes = fakeDb({ find: asset(), kyb: { ...dni, kind: 'STATUTES' } });
+      expect(await getFileUrl(statutes.db, await storageWith(), member('org-1', 'DIRECTOR'), 'file-1')).toContain('/signed/');
     });
 
     it('un fichero borrado o inexistente responde 404 y queda registrado', async () => {

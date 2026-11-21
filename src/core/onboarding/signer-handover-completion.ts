@@ -1,4 +1,5 @@
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
+import { handoverCode } from '@/core/panel/team-rules';
 import { normalizeCanonicalEmail } from '@/core/security/email-normalizer';
 import { revokeGateAccess } from '@/core/ticketing/gate-revoke';
 import type { Db } from '@/lib/db';
@@ -172,7 +173,10 @@ export async function completeHandoverInTx(tx: Db, handoverId: string, incomingU
           stage: 'COMPLETED',
           role: handover.role,
           roleLabel: handover.roleLabel,
-          leaving: recipient.id === handover.outgoingUserId
+          leaving: recipient.id === handover.outgoingUserId,
+          // Cuándo y qué relevo (`L-049`): quien sale ya no entra en el panel y lo sabe por este aviso.
+          occurredAt: now.toISOString(),
+          code: handoverCode(handover.id)
         }
       })),
       skipDuplicates: true

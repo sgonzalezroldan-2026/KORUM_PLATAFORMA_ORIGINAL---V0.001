@@ -19,7 +19,7 @@ const newTicketCode = () => `TCK-${Array.from({ length: 6 }, () => TICKET_ALPHAB
 
 async function enterAsSuperadmin(page: Page, isMobile: boolean): Promise<RegisteredEntity> {
   const entity = await registerEntityAndEnterPanel(page, isMobile);
-  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true WHERE lower("email") = lower($1)`, [entity.director]));
+  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now() WHERE lower("email") = lower($1)`, [entity.director]));
   return entity;
 }
 

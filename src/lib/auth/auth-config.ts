@@ -98,7 +98,8 @@ export function createKorumAuth(deps: KorumAuthDeps) {
     // Rutas del doble factor que, con la contraseña sola, darían el secreto o códigos nuevos o quitarían el 2FA (auditoría del 3.2, B1). La
     // interfaz no las usa: el secreto sale de `enable`, que en una cuenta con 2FA exige el TOTP reciente (`buildSecondFactorGuard`).
     // `/passkey/delete-passkey`: quitar una llave pasa por la acción de *Mi cuenta*, que lo deja en la auditoría.
-    disabledPaths: ['/two-factor/get-totp-uri', '/two-factor/generate-backup-codes', '/two-factor/disable', '/two-factor/send-otp', '/two-factor/verify-otp', '/passkey/delete-passkey', '/passkey/update-passkey'],
+    // `/update-user` también: nadie cambia su nombre por esa vía (no la usa la aplicación), porque el nombre sale en emails firmados por KORUM (auditoría de seguridad del 5.10c).
+    disabledPaths: ['/update-user', '/two-factor/get-totp-uri', '/two-factor/generate-backup-codes', '/two-factor/disable', '/two-factor/send-otp', '/two-factor/verify-otp', '/passkey/delete-passkey', '/passkey/update-passkey'],
     plugins: [
       magicLink({
         expiresIn: MAGIC_LINK_MINUTES * 60,

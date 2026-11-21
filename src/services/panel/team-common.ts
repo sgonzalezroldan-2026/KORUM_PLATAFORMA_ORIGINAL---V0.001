@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { privacyContactEmail } from '@/services/legal/legal-page-data';
+import { handoverCode, inviterDisplayName } from '@/core/panel/team-rules';
 import { createInvitation, INVITATION_HOURS, invitationUrl } from '@/core/onboarding/invitations';
 import { InvalidEmailError, isDisposableEmail, normalizeCanonicalEmail } from '@/core/security/email-normalizer';
 import { queueAuthEmail, type DispatchEmails } from '@/lib/auth/auth-emails';
@@ -89,6 +91,18 @@ export async function findOrCreateInvitee(tx: Db, input: { name: string; email: 
   return { userId, locale: input.locale, email: input.email };
 }
 
+/**
+ * La cuenta ya era de alguien antes de esta invitación (`L-045`): tiene el email verificado, una contraseña o algún cargo. Una cuenta creada solo por una invitación
+ * (sin nada de eso) no lo es: sus datos salen de quien invita y se borran a los 30 días si no acepta.
+ */
+export async function isKnownAccount(tx: Db, userId: string): Promise<boolean> {
+  const user = await tx.user.findUnique({
+    where: { id: userId },
+    select: { emailVerified: true, _count: { select: { accounts: { where: { providerId: 'credential', password: { not: null } } }, memberships: true } } }
+  });
+  return user !== null && (user.emailVerified || user._count.accounts > 0 || user._count.memberships > 0);
+}
+
 /** Invitación (`auth.invitation`) a ocupar un puesto. Sin envío si la bandeja superó su límite: la operación se deshace y se dice. */
 export async function sendSeatInvitation(
   tx: Db,
@@ -101,6 +115,8 @@ export async function sendSeatInvitation(
     roleLabel: string;
     displayName: string;
     handoverId: string | null;
+    /** Quien propone a esta persona: su nombre va en el párrafo informativo del email (`L-045`). */
+    inviterUserId: string;
   },
   now: Date
 ): Promise<Date> {
@@ -116,6 +132,8 @@ export async function sendSeatInvitation(
     },
     now
   );
+  const [inviter, inviteeKnown] = await Promise.all([tx.user.findUnique({ where: { id: input.inviterUserId }, select: { name: true } }), isKnownAccount(tx, input.invitee.userId)]);
+  const privacyEmail = await privacyContactEmail(tx);
   const sent = await queueAuthEmail(
     {
       db: tx,
@@ -131,7 +149,10 @@ export async function sendSeatInvitation(
         url: invitationUrl(context.appUrl, input.invitee.locale, token),
         hours: INVITATION_HOURS,
         organizationName: input.organizationName,
-        roleLabel: input.roleLabel
+        roleLabel: input.roleLabel,
+        inviterName: inviterDisplayName(inviter?.name),
+        privacyEmail,
+        inviteeKnown
       }
     }
   );
@@ -152,6 +173,10 @@ export async function queueHandoverNotice(
     /** Vacío si la persona no tiene cargo escrito: el email usa «Dirección» o «Cofirma» en su idioma. */
     roleLabel: string;
     mode?: 'DOUBLE' | 'SINGLE';
+    /** Cuándo pasó, para el aviso (`L-049`). */
+    occurredAt: Date;
+    /** Solo en un relevo de verdad (no en un cambio de modo): su código va en el aviso. */
+    withCode?: boolean;
   }
 ): Promise<number | null> {
   const recipient = await tx.user.findFirst({
@@ -172,7 +197,9 @@ export async function queueHandoverNotice(
         role: input.role,
         roleLabel: input.roleLabel,
         leaving: input.stage === 'REQUESTED' || input.stage === 'MODE_SINGLE',
-        ...(input.mode ? { mode: input.mode } : {})
+        ...(input.mode ? { mode: input.mode } : {}),
+        occurredAt: input.occurredAt.toISOString(),
+        ...(input.withCode ? { code: handoverCode(input.handoverId) } : {})
       }
     },
     select: { id: true }

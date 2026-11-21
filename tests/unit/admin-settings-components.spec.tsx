@@ -411,9 +411,10 @@ describe('QA-A05 · textos legales y datos de la empresa', () => {
 
 const NOW = new Date('2026-11-13T10:00:00Z');
 const MEMBERS = [
-  { id: 'yo', email: 'yo@korum.test', twoFactorEnabled: true, isYou: true, lastSeenAt: NOW },
-  { id: 'otra', email: 'otra@korum.test', twoFactorEnabled: false, isYou: false, lastSeenAt: null }
+  { id: 'yo', email: 'yo@korum.test', twoFactorEnabled: true, isYou: true, lastSeenAt: NOW, confidentialityAcceptedAt: NOW },
+  { id: 'otra', email: 'otra@korum.test', twoFactorEnabled: false, isYou: false, lastSeenAt: null, confidentialityAcceptedAt: null }
 ];
+const REVIEW = { lastReviewedAt: null, nextReviewAt: null, due: true };
 const INVITATIONS = [
   { userId: 'nueva', email: 'nueva@korum.test', expiresAt: new Date('2026-11-16T10:00:00Z'), expired: false },
   { userId: 'vieja', email: 'vieja@korum.test', expiresAt: new Date('2026-11-01T10:00:00Z'), expired: true }
@@ -422,7 +423,7 @@ const INVITATIONS = [
 describe('QA-SEC07 · equipo con acceso', () => {
   it('a uno mismo no se le ofrece retirar el acceso; a otra persona sí, con confirmación aparte que dice qué pasará', async () => {
     const user = userEvent.setup();
-    renderAll(<TeamSettings members={MEMBERS} invitations={[]} />);
+    renderAll(<TeamSettings members={MEMBERS} invitations={[]} review={REVIEW} />);
     const rows = screen.getAllByTestId('team-member');
     expect(within(rows[0]!).queryByTestId('team-revoke')).toBeNull();
     expect(within(rows[0]!).getByText(/Nadie puede quitarse el acceso a sí mismo/)).toBeTruthy();
@@ -438,7 +439,7 @@ describe('QA-SEC07 · equipo con acceso', () => {
 
   it('invita con el email y el idioma de la pantalla, vacía el campo y lista las pendientes con volver a enviar y anular (también las caducadas)', async () => {
     const user = userEvent.setup();
-    renderAll(<TeamSettings members={MEMBERS} invitations={INVITATIONS} />, 'ca');
+    renderAll(<TeamSettings members={MEMBERS} invitations={INVITATIONS} review={REVIEW} />, 'ca');
     const invites = screen.getAllByTestId('team-invitation');
     expect(invites).toHaveLength(2);
     expect(invites[1]!.textContent).toMatch(/Va caducar el/);
@@ -459,7 +460,7 @@ describe('QA-SEC07 · equipo con acceso', () => {
   it('un rechazo del servidor al invitar se dice con su motivo y deja el foco en el campo del email', async () => {
     const user = userEvent.setup();
     actions.inviteSuperadminAction.mockResolvedValue({ status: 'REJECTED', reason: 'ENTITY_MEMBER', fields: [] });
-    renderAll(<TeamSettings members={MEMBERS} invitations={[]} />);
+    renderAll(<TeamSettings members={MEMBERS} invitations={[]} review={REVIEW} />);
     await user.type(screen.getByTestId('team-invite-email'), 'firma@korum.test');
     await user.click(screen.getByTestId('team-invite-send'));
     expect((await screen.findByTestId('settings-outcome')).textContent).toBe('Esa cuenta firma por una entidad y no puede ser Super-Admin: usa otro email.');
@@ -530,7 +531,7 @@ describe('Los tres idiomas', () => {
         <CompanySettings field={undefined} />
         <LegalSettings overview={OVERVIEW} selected={PUBLISHED} archive={[]} suggestedVersion="2026-11-13.1" />
         <LimitsSettings fixedLimits={[{ id: 'authEmail', limit: 5, windowMs: 900_000 }]} />
-        <TeamSettings members={MEMBERS} invitations={INVITATIONS} />
+        <TeamSettings members={MEMBERS} invitations={INVITATIONS} review={REVIEW} />
         <SecurityPanel security={SECURITY} />
         <HistoryTable history={{ rows: [{ id: 1, occurredAt: NOW, action: 'settings.setting.updated', target: 'hucha.mode', actorEmail: 'yo@korum.test', version: 1, value: 'PLEDGE', legal: null, status: null, sessionsClosed: null, walletConfirmed: false }], hasMore: false, limit: 25 }} />
       </>,

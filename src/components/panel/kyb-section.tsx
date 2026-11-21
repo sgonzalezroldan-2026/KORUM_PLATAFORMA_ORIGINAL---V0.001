@@ -99,7 +99,7 @@ export function KybSection({ orgSlug, kyb, canEdit, maxBytes, legalFormLabel }: 
         </h3>
         <ul className="mobile-stack grid gap-3 md:grid-cols-2">
           {kyb.required.map((kind) => (
-            <KybDocumentRow key={kind} orgSlug={orgSlug} kind={kind} document={kyb.documents.find((document) => document.kind === kind) ?? null} canEdit={editable} maxBytes={maxBytes} />
+            <KybDocumentRow key={kind} orgSlug={orgSlug} kind={kind} document={kyb.documents.find((document) => document.kind === kind) ?? null} canEdit={editable} maxBytes={maxBytes} otherSigners={kyb.otherSigners} />
           ))}
         </ul>
         {kyb.replacedCount > 0 ? <p className="text-sm text-ink-soft">{t('documents.replaced', { count: kyb.replacedCount })}</p> : null}

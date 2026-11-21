@@ -45,6 +45,8 @@ export const RETENTION = {
   supportTicketDaysAfterResolved: 2 * 365,
   /** §3.5: contenido y destinatario de los emails enviados: 12 meses (queda constancia del envío). */
   notificationDays: 365,
+  /** §3.5 (`L-054`): texto del email directo de KORUM a una entidad: 12 meses desde que se envía. */
+  directMessageDays: 365,
   /** §3.6: nombre que un voluntario da a su móvil de portería: 90 días desde que caduca su sesión. */
   gateDeviceLabelDaysAfterExpiry: 90,
   /** §3.6 (`L-124`): lecturas de la portería, canjes de vales y sesiones de los móviles: 1 año desde que se liquida el evento o la venta. */

@@ -61,5 +61,20 @@ export function maskEmail(address: string): string {
   return `${local.slice(0, Math.min(2, local.length - 1))}•••@${domain}`;
 }
 
+/**
+ * Código de un relevo (`L-049`): lo enseñan el panel y los avisos por email, para que quien no reconozca el cambio pueda citarlo. Sale del identificador del relevo,
+ * así que no hay que guardarlo aparte: `REL-` y sus 8 últimos caracteres en mayúsculas.
+ */
+export const handoverCode = (handoverId: string): string => `REL-${handoverId.slice(-8).toUpperCase()}`;
+
+/**
+ * Nombre de quien invita tal como puede salir en un email firmado por KORUM (`L-045`): el de una persona (de 2 a 80 caracteres) y sin enlaces, dominios ni direcciones
+ * (antisuplantación, como el cargo). Si no cumple, `null`: el email nombra a la entidad en su lugar (auditoría de seguridad del 5.10c).
+ */
+export function inviterDisplayName(name: string | null | undefined): string | null {
+  const parsed = personName.safeParse(name ?? '');
+  return parsed.success ? parsed.data : null;
+}
+
 /** Cambio del modo de firma de la entidad: solo lo cambia Dirección y la entidad lo confirma expresamente (el cambio es inmediato). */
 export const signatureModeChangeSchema = z.object({ mode: z.enum(['DOUBLE', 'SINGLE']), confirm: z.literal(true) }).strict();

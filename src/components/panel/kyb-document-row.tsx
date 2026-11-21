@@ -4,8 +4,10 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FormAlert } from '@/components/auth/auth-ui';
-import type { KybDocumentKind } from '@/core/panel/entity-settings-rules';
-import type { KybDocumentView } from '@/services/panel/entity-settings-data';
+import { kybNeedsHolder, type KybDocumentKind } from '@/core/panel/entity-settings-rules';
+import type { KybDocumentView, KybOtherSigner } from '@/services/panel/entity-settings-data';
+import { useFocusPainted } from '@/lib/use-focus-painted';
+import { appendHolder, EMPTY_HOLDER, holderReady, KybHolderChoice } from './kyb-holder-choice';
 
 /** Errores de la ruta que tienen su propio texto; cualquier otro se dice de forma genérica. */
 const KNOWN_ERRORS = [
@@ -18,7 +20,9 @@ const KNOWN_ERRORS = [
   'LOCKED',
   'NOT_REQUIRED',
   'RATE_LIMITED',
-  'FORBIDDEN'
+  'FORBIDDEN',
+  'HOLDER_REQUIRED',
+  'HOLDER_NOT_SIGNER'
 ];
 
 const FORMAT_LABEL: Record<string, string> = { 'application/pdf': 'PDF', 'image/jpeg': 'JPG', 'image/png': 'PNG', 'image/webp': 'WebP' };
@@ -28,8 +32,14 @@ const FORMAT_LABEL: Record<string, string> = { 'application/pdf': 'PDF', 'image/
  * sustitución. «Abrir» lleva a la ruta que redirige a un enlace firmado de 5 minutos, en una pestaña nueva y sin `Referer`. El resultado de una
  * subida se dice en la propia fila y el foco vuelve a su título (revisión de experiencia del 4.2c: en móvil, un aviso arriba haría perder el sitio).
  */
-export function KybDocumentRow(props: { orgSlug: string; kind: KybDocumentKind; document: KybDocumentView | null; canEdit: boolean; maxBytes: number }) {
-  const { orgSlug, kind, document, canEdit, maxBytes } = props;
+export function KybDocumentRow(props: { orgSlug: string; kind: KybDocumentKind; document: KybDocumentView | null; canEdit: boolean; maxBytes: number; otherSigners: KybOtherSigner[] }) {
+  const { orgSlug, kind, document, canEdit, maxBytes, otherSigners } = props;
+  const needsHolder = kybNeedsHolder(kind);
+  const [holder, setHolder] = useState(EMPTY_HOLDER);
+  // El error de «de quién es» es del grupo de opciones, no del fichero: va en el grupo, recibe el foco y se borra al elegir.
+  const [holderError, setHolderError] = useState<string | null>(null);
+  const holderRef = useRef<HTMLFieldSetElement>(null);
+  const focusPainted = useFocusPainted();
   const t = useTranslations('panel.settings.kyb.documents');
   const format = useFormatter();
   const router = useRouter();
@@ -49,8 +59,19 @@ export function KybDocumentRow(props: { orgSlug: string; kind: KybDocumentKind; 
     const file = (form.elements.namedItem('file') as HTMLInputElement | null)?.files?.[0];
     if (!file || file.size === 0) return setError(t('errors.noFile'));
     if (file.size > maxBytes) return setError(t('errors.TOO_LARGE', { max }));
+    if (needsHolder && !holderReady(holder)) {
+      setError(null);
+      // Si ya se ha dicho que es de un tercero, lo que falta es la casilla «he avisado»: se dice eso y el foco va a ella.
+      const missingNotice = holder.holder === 'THIRD_PARTY';
+      setHolderError(t(missingNotice ? 'errors.THIRD_PARTY_NOT_INFORMED' : 'errors.HOLDER_REQUIRED'));
+      // Cuando React ya ha pintado el error (el aviso no se lleva el foco: va al control que hay que tocar).
+      focusPainted(() => holderRef.current?.querySelector<HTMLInputElement>(missingNotice ? 'input[type="checkbox"]' : 'input') ?? null);
+      return;
+    }
+    setHolderError(null);
     const data = new FormData();
     data.set('file', file);
+    if (needsHolder) appendHolder(data, holder);
     setBusy(true);
     setError(null);
     setSaved(null);
@@ -59,6 +80,7 @@ export function KybDocumentRow(props: { orgSlug: string; kind: KybDocumentKind; 
       const body = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (response.ok && body.ok) {
         form.reset();
+        setHolder(EMPTY_HOLDER);
         setSaved(t('uploaded', { name }));
         router.refresh();
       } else setError(t(`errors.${KNOWN_ERRORS.includes(body.error ?? '') ? body.error : 'generic'}`, { max }));
@@ -99,7 +121,15 @@ export function KybDocumentRow(props: { orgSlug: string; kind: KybDocumentKind; 
         )}
       </div>
 
-      {document ? (
+      {document && !document.canOpen ? (
+        // El documento de identidad solo lo abren quien lo subió y KORUM (decisión 92): las demás personas firmantes ven que está, no su contenido.
+        <p className="text-sm text-ink-soft" data-testid="kyb-private">
+          <span aria-hidden="true">{'🔒 '}</span>
+          {document.holderIsViewer ? t('privateYours') : t('private')}
+        </p>
+      ) : null}
+
+      {document?.canOpen ? (
         <a
           href={`/api/panel/documentos/${document.id}?orgSlug=${encodeURIComponent(orgSlug)}`}
           target="_blank"
@@ -136,6 +166,18 @@ export function KybDocumentRow(props: { orgSlug: string; kind: KybDocumentKind; 
           <p id={ids.help} className="text-sm text-ink-soft">
             {t('help', { max })}
           </p>
+          {needsHolder ? (
+            <KybHolderChoice
+              ref={holderRef}
+              value={holder}
+              onChange={(next) => {
+                setHolder(next);
+                if (holderReady(next)) setHolderError(null);
+              }}
+              otherSigners={otherSigners}
+              error={holderError}
+            />
+          ) : null}
           {error ? (
             <div id={ids.error}>
               <FormAlert>{error}</FormAlert>

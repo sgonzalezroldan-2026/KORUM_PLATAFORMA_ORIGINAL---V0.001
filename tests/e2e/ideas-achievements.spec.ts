@@ -175,7 +175,10 @@ test.describe('QA-F09 · firmar y proponer (con sesión)', () => {
     // --- Huella: opcional, desmarcada por defecto, con aviso claro; al marcarla y firmar se guarda, y se retira con un clic.
     const checkbox = page.getByRole('checkbox', { name: /Ayudar a proteger la votación/ });
     await expect(checkbox).not.toBeChecked();
-    await expect(page.getByRole('region', { name: /Cómo cuidamos/ })).toContainText('cookie propia');
+    await expect(page.getByRole('region', { name: /Cómo cuidamos/ })).toContainText('cookie propia en este dispositivo durante 13 meses');
+    // Primera capa del buzón (L-004, L-005): cada plazo enlaza con su política.
+    await expect(page.getByRole('region', { name: /Cómo cuidamos/ }).getByRole('link', { name: /Política de cookies/ })).toHaveAttribute('href', '/cookies');
+    await expect(page.getByRole('region', { name: /Cómo cuidamos/ }).getByRole('link', { name: /Más información/ })).toHaveAttribute('href', '/privacidad');
     await checkbox.check();
     await card(page, withFingerprint).getByRole('button', { name: 'Firmar apoyo' }).click();
     await server(page.getByTestId('idea-notice')).toContainText('Tu firma ya cuenta');

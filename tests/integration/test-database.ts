@@ -1,3 +1,4 @@
+import { CONSOLE_CONFIDENTIALITY_VERSION } from '@/core/admin/console-confidentiality';
 import { inject } from 'vitest';
 import type { Prisma } from '@/generated/prisma/client';
 import { academicYearFor } from '@/core/finance/academic-year';
@@ -76,7 +77,9 @@ export function createOrganization(db: KorumPrismaClient, overrides: Partial<Pri
 export function createUser(db: KorumPrismaClient, overrides: Partial<Prisma.UserUncheckedCreateInput> = {}) {
   const id = uniqueId('user');
   const email = `${id}@pruebas.example`;
-  return db.user.create({ data: { id, name: 'Persona de pruebas', email, canonicalEmail: email, emailVerified: true, ...overrides } });
+  // Un Super-Admin de pruebas nace con el compromiso de confidencialidad de la consola aceptado (decisión 94), salvo que la prueba diga otra cosa.
+  const confidentiality = overrides.isSuperadmin && overrides.consoleConfidentialityVersion === undefined ? { consoleConfidentialityVersion: CONSOLE_CONFIDENTIALITY_VERSION, consoleConfidentialityAcceptedAt: new Date() } : {};
+  return db.user.create({ data: { id, name: 'Persona de pruebas', email, canonicalEmail: email, emailVerified: true, ...confidentiality, ...overrides } });
 }
 
 /** Curso en marcha (`AAAA-AAAA`) según el reloj: las pruebas no fijan un curso del calendario (Sprint 5.7). */

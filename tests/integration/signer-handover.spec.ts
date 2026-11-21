@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { handoverCode } from '@/core/panel/team-rules';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resendCosignerInvitation } from '@/core/onboarding/community-registration';
 import { acceptInvitation, acceptInvitationWithSession, createInvitation, inspectInvitation, InvitationError, listPendingCosignerInvitations } from '@/core/onboarding/invitations';
@@ -111,6 +112,8 @@ describe('ceder el propio puesto', () => {
     expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id }, select: { contactEmail: true, contactPhone: true } })).toEqual({ contactEmail: email, contactPhone: null });
     const notices = await db.outboxMessage.findMany({ where: { organizationId: organization.id, templateKey: 'signer.handover' }, select: { userId: true, payloadJson: true } });
     expect(notices.map((notice) => [notice.userId, (notice.payloadJson as { leaving: boolean }).leaving]).sort()).toEqual([[cosigner.user.id, false], [director.user.id, true]].sort());
+    // Cuándo y qué relevo (L-049): el código es el que enseña el panel.
+    for (const notice of notices) expect(notice.payloadJson).toMatchObject({ code: handoverCode(handoverId), occurredAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) });
     expect(await db.auditLog.count({ where: { organizationId: organization.id, action: { in: ['signer.handover_proposed', 'signer.handover_completed'] } } })).toBe(2);
     // El enlace ya no sirve otra vez.
     await expect(acceptInvitation(db, token, 'una-clave-larga-y-segura')).rejects.toBeInstanceOf(InvitationError);
@@ -127,7 +130,7 @@ describe('proponer el relevo de la otra persona', () => {
     expect(status).toBe('INVITED');
     // El aviso a quien sale es solo informativo; la invitación a quien entra ya salió.
     const requested = await db.outboxMessage.findFirstOrThrow({ where: { organizationId: organization.id, templateKey: 'signer.handover', userId: cosigner.user.id } });
-    expect(requested.payloadJson).toMatchObject({ stage: 'REQUESTED', role: 'COSIGNER', leaving: true });
+    expect(requested.payloadJson).toMatchObject({ stage: 'REQUESTED', role: 'COSIGNER', leaving: true, code: handoverCode(handoverId) });
     expect(await db.outboxMessage.count({ where: { organizationId: organization.id, templateKey: 'auth.invitation', toAddress: existing.email } })).toBe(1);
     expect(await db.signerHandover.findUniqueOrThrow({ where: { id: handoverId } })).toMatchObject({ status: 'INVITED', proposedByUserId: director.user.id });
 
@@ -464,7 +467,9 @@ describe('modo de firma: la entidad elige una o dos firmas, al instante y sin el
     expect(await db.initiative.findUniqueOrThrow({ where: { id: event.id }, select: { gatePinHash: true } })).toEqual({ gatePinHash: null });
 
     const notice = await db.outboxMessage.findFirstOrThrow({ where: { organizationId: organization.id, templateKey: 'signer.handover', userId: cosigner.user.id, payloadJson: { path: ['stage'], equals: 'MODE_SINGLE' } } });
-    expect(notice.payloadJson).toMatchObject({ stage: 'MODE_SINGLE', role: 'COSIGNER', leaving: true });
+    expect(notice.payloadJson).toMatchObject({ stage: 'MODE_SINGLE', role: 'COSIGNER', leaving: true, occurredAt: expect.any(String) });
+    // Un cambio de modo no es un relevo: no lleva código.
+    expect(notice.payloadJson).not.toHaveProperty('code');
     expect(ctx.sent).toContain(notice.id);
     const audit = await db.auditLog.findFirstOrThrow({ where: { organizationId: organization.id, action: 'signer.signature_mode_changed' } });
     expect(audit).toMatchObject({ actorUserId: director.user.id });

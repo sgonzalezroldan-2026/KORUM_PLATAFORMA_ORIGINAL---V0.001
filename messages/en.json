@@ -370,11 +370,19 @@
         "preheader": "Create your password and turn on two-step verification.",
         "title": "{organization} is counting on you",
         "titlePlatform": "Activate your KORUM account",
-        "body": "You have been appointed {role} of {organization}. Your signature is used to approve ideas and release funds, with the signatures the organisation has chosen (by default, two different people).",
+        "body": "You have been proposed as {role} of {organization}. If you accept, your signature will be used to approve ideas and release funds, with the signatures the organisation has chosen (by default, two different people).",
         "bodyPlatform": "A KORUM Super-Admin account has been created with this email. Create your password to access the console.",
         "security": "The link expires in {hours} hours and works only once. When you sign in we will ask you to turn on two-step verification with a phone app.",
         "cta": "Create my password",
-        "footnote": "Don’t recognise this invitation or this organisation? Ignore this email: unless you accept it, you won’t have any role and nothing will be activated."
+        "footnote": "Don’t recognise this invitation or this organisation? Ignore this email: unless you accept it, you won’t have any role and nothing will be activated.",
+        "dataSource": "We are writing because {inviter}, from {organization}, has proposed you as {role}. To send you this invitation they gave us your name and email; we hold no other data about you. If you don’t accept it, we will delete them within 30 days.",
+        "dataSourceKnown": "We are writing because {inviter}, from {organization}, has proposed you as {role} using the email of your KORUM account. If you don’t accept the invitation, you won’t have any role and your account stays as it was.",
+        "dataRights": "You can ask us to delete them sooner, or exercise any other right, at {email}. Privacy policy: {policy}",
+        "dataRightsPolicy": "You can ask us to delete them sooner, or exercise any other right, as our privacy policy explains: {policy}",
+        "dataSourceEntity": "We are writing because {organization} has proposed you as {role}. To send you this invitation they gave us your name and email; we hold no other data about you. If you don’t accept it, we will delete them within 30 days.",
+        "dataSourceKnownEntity": "We are writing because {organization} has proposed you as {role} using the email of your KORUM account. If you don’t accept the invitation, you won’t have any role and your account stays as it was.",
+        "dataRightsKnown": "For any question about your data, or to exercise your rights, write to us at {email}. Privacy policy: {policy}",
+        "dataRightsKnownPolicy": "For any question about your data, or to exercise your rights, see our privacy policy: {policy}"
       }
     },
     "receipt": {
@@ -762,7 +770,12 @@
           "preheader": "Nobody accepted it in time and everything stays as it was.",
           "title": "Invitation expired",
           "body": "The invitation you sent for the {role} seat of {organization} expired without anyone accepting it. Everything stays as it was. If you wish, propose the handover again from the signing team."
-        }
+        },
+        "facts": {
+          "when": "Date and time",
+          "code": "Handover code"
+        },
+        "whyCode": "If you don’t recognise this change, write to support as soon as possible and quote the handover code."
       }
     },
     "activityFund": {
@@ -916,6 +929,16 @@
           "next": "Correct them in your settings and send them for review again. If you have doubts, write to support from the dashboard.",
           "cta": "Correct the documents"
         }
+      },
+      "kybHolder": {
+        "subject": "{organization}: your identity document has been uploaded",
+        "preheader": "Only the person who uploaded it and the KORUM team can open it.",
+        "title": "Your identity document has been uploaded",
+        "body": "The other signatory for {organization} has uploaded your identity document to KORUM, among the documents the organisation provides to be able to receive payments.",
+        "access": "Only that person and the KORUM team can open it, and every time it is opened, it is logged. We use it to check that the organisation exists and that the money only reaches who it should.",
+        "policy": "Why we process it, how long we keep it and how to exercise your rights are in the privacy policy (section “If you sign for an organisation”): {policy}",
+        "cta": "See the organisation’s documents",
+        "footnote": "If you didn’t know about this, talk to the other signatory or write to support from the dashboard."
       }
     },
     "platform": {
@@ -1859,7 +1882,7 @@
     "stepLabel": "Step {number} of {total}",
     "steps": {
       "community": "Community and legal holder",
-      "signers": "The two signatories",
+      "signers": "Who signs for the organisation",
       "activation": "Activation"
     },
     "back": "Back",
@@ -1894,7 +1917,8 @@
       "phone": "Phone",
       "password": "Password",
       "passwordRepeat": "Repeat the password",
-      "representationDeclared": "I declare that I represent {legalName} and that the details are true."
+      "representationDeclared": "I declare that I represent {legalName} and that the details are true.",
+      "singleSignatureConfirmed": "I understand that the organisation takes responsibility for a single person approving and releasing money, and that nobody else will review it."
     },
     "hints": {
       "name": "As families know you, e.g. “CEIP Cervantes”.",
@@ -1927,11 +1951,23 @@
       "en": "English"
     },
     "signers": {
-      "intro": "Approving ideas and releasing funds takes, to begin with, two signatures from two different people. Later, in Settings, the organisation can choose to have only the Director sign.",
+      "intro": "Choose how many people sign to approve ideas and release funds. You can change it later in Settings.",
       "directorTitle": "First signature: you",
       "directorIntro": "You’ll manage the organisation on KORUM. You’ll sign in with your email and this password.",
       "cosignerTitle": "Second signature",
-      "cosignerIntro": "We’ll send them an invitation to activate their account. It must be another person, with their own email."
+      "cosignerIntro": "We’ll send them an invitation to activate their account. It must be another person, with their own email.",
+      "modeLegend": "How many people sign?",
+      "mode": {
+        "DOUBLE": {
+          "label": "Two people (recommended)",
+          "hint": "Approving ideas and releasing money requires the signatures of two different people."
+        },
+        "SINGLE": {
+          "label": "Only me, under the organisation’s responsibility",
+          "hint": "Only the person signing as Director will approve ideas and release money. Nobody else will review it."
+        }
+      },
+      "directorTitleSingle": "Your signature"
     },
     "roles": {
       "SCHOOL": {
@@ -1953,7 +1989,8 @@
       "groups": "{count} groups for the challenges ({vertical}), which you can adjust.",
       "signers": "Dual signature: {director} and {cosigner}.",
       "kyb": "Before the first campaign with payments you’ll upload the holder’s documents (tax ID, statutes or minutes, ID of the representative and account ownership).",
-      "money": "Families’ money is held by PAYCOMET until each goal is reached. KORUM is the technology: it doesn’t hold your money."
+      "money": "Families’ money is held by PAYCOMET until each goal is reached. KORUM is the technology: it doesn’t hold your money.",
+      "signersSingle": "Single signature: {director}, under the organisation’s responsibility."
     },
     "fieldErrors": {
       "vertical": "Choose the kind of organisation.",
@@ -1973,7 +2010,10 @@
       "roleLabel": "Enter the role (3 to 60 characters).",
       "password": "The password must be at least 12 characters long.",
       "passwordRepeat": "The two passwords don’t match.",
-      "representationDeclared": "Tick the box to continue."
+      "representationDeclared": "Tick the box to continue.",
+      "cosigner": "Tell us who the second signatory is.",
+      "singleSignatureConfirmed": "Tick the box to confirm single signature.",
+      "signatureMode": "Choose how many people sign."
     },
     "issues": {
       "PUBLIC_SCHOOL_NEEDS_PARENTS_ASSOCIATION": "A state school can only register through its parents’ association.",
@@ -2005,7 +2045,9 @@
       "resend": "Send me another code",
       "accepted": "You accepted the <terms>terms for organisations (version {termsVersion})</terms> and the <contract>data processing agreement (version {contractVersion})</contract> on {date}. You can always check those versions on their page; save this screen if you want a copy.",
       "createdExisting": "We have sent the invitation to {cosigner}. Your account was already verified: only two-step verification is left.",
-      "continue": "Continue: two-step verification"
+      "continue": "Continue: two-step verification",
+      "createdSingle": "We’ve sent a code to {email} to verify your email.",
+      "createdExistingSingle": "Your account was already verified: only two-step verification is left."
     },
     "codeErrors": {
       "INVALID_OTP": "The code is not correct. Check it and try again.",
@@ -2450,10 +2492,20 @@
         "statusVerified": "🟢 Verified",
         "statusSuspicious": "⚠️ Suspicious",
         "statusRevalidated": "🟢 Accepted by the organisation",
-        "revalidate": "Accept",
+        "revalidate": "Mark as valid",
         "revalidated": "Signature accepted: it now counts towards the quorum.",
         "revalidatedQuorum": "Signature accepted: the idea has reached the quorum and is waiting for the sign-off.",
-        "truncated": "{shown, plural, one {Showing # signature} other {Showing # signatures}}: suspicious ones first, then the most recent."
+        "truncated": "{shown, plural, one {Showing # signature} other {Showing # signatures}}: suspicious ones first, then the most recent.",
+        "reasonLegend": "Why are you accepting this signature?",
+        "reasons": {
+          "SHARED_FAMILY_DEVICE": "It’s a family sharing the device (grandparents or other relatives)",
+          "SHARED_NETWORK": "They signed from the school’s or an event’s network",
+          "PERSON_CONFIRMED": "The person has confirmed the signature is theirs",
+          "OTHER_VERIFIED": "Another reason the organisation has checked"
+        },
+        "confirmRevalidate": "Confirm reason",
+        "cancelRevalidate": "Cancel",
+        "revalidationReason": "reason: {reason}"
       },
       "chat": {
         "title": "Messages with {alias}",
@@ -2791,8 +2843,25 @@
             "NOT_REQUIRED": "Your entity hasn’t declared Law 49/2002: this document isn’t needed.",
             "FORBIDDEN": "You don’t have permission to upload this entity’s documents.",
             "generic": "It couldn’t be uploaded. Please try again in a few seconds.",
-            "RATE_LIMITED": "Too many uploads in a row for this entity. Wait a while and try again."
-          }
+            "RATE_LIMITED": "Too many uploads in a row for this entity. Wait a while and try again.",
+            "HOLDER_REQUIRED": "Say whose document this is before uploading it.",
+            "HOLDER_NOT_SIGNER": "That person no longer signs for the organisation. Reload the page and choose again.",
+            "THIRD_PARTY_NOT_INFORMED": "Tick that you have told that person before uploading their document."
+          },
+          "holder": {
+            "legend": "Whose document is this?",
+            "access": "Only the person uploading it and the KORUM team will be able to open it. Every time it is opened, it is logged.",
+            "self": "It’s mine",
+            "otherSigner": "It belongs to {name} ({role})",
+            "noName": "the other signatory",
+            "noRole": "signs for the organisation",
+            "thirdParty": "It belongs to someone who doesn’t sign on KORUM",
+            "otherSignerNotice": "We’ll email them that you have uploaded their document, who can open it and where the <link>privacy policy</link> is.",
+            "thirdPartyInformed": "I have told that person that I’m uploading their document to KORUM and that they can read the privacy policy.",
+            "policyLink": "<link>Privacy policy</link>, to send to that person if they need it."
+          },
+          "private": "Only the person who uploaded it and the KORUM team can open it.",
+          "privateYours": "It’s your document: the other signatory uploaded it and only they and the KORUM team can open it."
         },
         "submit": {
           "ready": "Everything’s here: you can now send them for review.",
@@ -2950,7 +3019,8 @@
             "resend": "Resending…",
             "cancel": "Withdrawing…"
           },
-          "expiredInvitationOther": "The invitation to {name} ({email}) for the {seat} seat has expired without being accepted. Whoever proposed it can withdraw it; after that the organisation can propose the handover again."
+          "expiredInvitationOther": "The invitation to {name} ({email}) for the {seat} seat has expired without being accepted. Whoever proposed it can withdraw it; after that the organisation can propose the handover again.",
+          "code": "Handover code: {code}"
         },
         "roleLabel": {
           "open": "Change my position",
@@ -4710,7 +4780,7 @@
       "adjust": "Adjust",
       "accept": "Accept and record",
       "noteLabel": "Required note: why you are accepting this warning",
-      "noteHint": "From {min} to {max} characters. No personal data. It goes in the audit log.",
+      "noteHint": "{min} to {max} characters. No data about people (names, emails, phone numbers, ID numbers or IBANs). It is kept in the audit log.",
       "noteError": "Write a note of at least {min} characters, with no emails, IBANs, ID numbers or phone numbers.",
       "acceptSubmit": "Record the acceptance",
       "accepting": "Recording…",
@@ -5127,7 +5197,7 @@
       "directEmail": {
         "title": "Direct email to the organisation",
         "hint": "Free text from KORUM to the people who sign for the organisation. It is logged.",
-        "explain": "The director and the co-signer receive it. The text goes out exactly as you write it (only the button and the email footer are translated into each person’s language). There is a cap on sends per organisation per day. The log only records how much text was sent and to how many people, not the content.",
+        "explain": "The director and the co-signatory receive it. The text goes out exactly as you write it (only the button and the footer are translated into each person’s language). There is a daily sending cap per organisation. The log keeps how much text was sent and to how many people, and the text is kept for 12 months in this record’s history.",
         "subject": "Subject",
         "message": "Message",
         "lengthHint": "Between {min} and {max} characters, with no links or web or email addresses.",
@@ -5149,7 +5219,14 @@
         "confirmYes": "Yes, send the email",
         "confirmBack": "No, go back",
         "continue": "Review and send",
-        "reauthLink": "Verify my identity again"
+        "reauthLink": "Verify my identity again",
+        "notAdvertising": "Service matters only: the direct email is never used for advertising or to offer other services.",
+        "history": {
+          "title": "Direct emails sent",
+          "retention": "They are kept for 12 months from sending; after that the log only shows that one was sent.",
+          "empty": "None sent in the last 12 months.",
+          "meta": "{date} · {count, plural, one {# person} other {# people}}"
+        }
       }
     },
     "splits": {
@@ -5923,7 +6000,19 @@
         },
         "emailLabel": "Person’s email",
         "cancelInvitationConfirm": "The invitation to {email} will stop working and its link can no longer be used. You can invite them again. Are you sure?",
-        "cancelInvitationYes": "Yes, cancel the invitation"
+        "cancelInvitationYes": "Yes, cancel the invitation",
+        "review": {
+          "title": "Access review",
+          "explain": "Every 6 months, review who has access to the console: remove access for anyone who no longer needs it and check that the whole team has accepted the confidentiality commitment. When you’re done, record it.",
+          "last": "Last review: {date}",
+          "never": "No review has been done yet",
+          "next": "next one before {date}",
+          "dueSince": "it was due on {date}",
+          "button": "Mark as reviewed",
+          "done": "Review recorded."
+        },
+        "confidentialityAccepted": "Commitment accepted on {when}",
+        "confidentialityPending": "Confidentiality commitment pending"
       },
       "security": {
         "keyVersion": "Current key version",
@@ -5976,7 +6065,9 @@
           "settings_connection_tested": "Connection tested",
           "superadmin_invited": "Team invitation",
           "superadmin_invitation_cancelled": "Invitation cancelled",
-          "superadmin_revoked": "Access removed"
+          "superadmin_revoked": "Access removed",
+          "superadmin_confidentiality_accepted": "Confidentiality commitment accepted",
+          "superadmin_access_reviewed": "Access review recorded"
         },
         "detail": {
           "legal": "version {version} ({status})",
@@ -6019,6 +6110,29 @@
       "personInvalid": "Type a full email, for example name@example.com.",
       "personForbidden": "Your session no longer allows this search. Sign in to the console again.",
       "personFailed": "The search could not be completed. Check your connection and try again."
+    },
+    "confidentiality": {
+      "title": "KORUM console confidentiality commitment",
+      "intro": "From this console you can see data about every organisation and the people taking part in them, and change how payments work. Before entering, you commit to:",
+      "points": {
+        "purpose": "Use the console and the data you see only to provide and maintain the KORUM service, and for whatever the law requires.",
+        "minimum": "Open only what you need for each task. Every look at an organisation’s data is logged, and the organisation can ask for the list.",
+        "noCopies": "Not copy, download or keep personal data outside the platform unless a specific task requires it, and delete it once the task is done.",
+        "noSharing": "Not tell or show what you see to anyone outside the team, nor share your access, password or second factor.",
+        "incidents": "Tell the person in charge at KORUM straight away if you suspect someone has got in without permission or that data has been exposed.",
+        "after": "Keep this confidentiality even after you no longer have access to the console."
+      },
+      "version": "Commitment version: {version}. Who accepts it and when is logged.",
+      "checkbox": "I have read this commitment and undertake to comply with it.",
+      "accept": "Accept and enter the console",
+      "accepting": "Saving…",
+      "required": "Tick the box to accept the commitment.",
+      "forbidden": "Your account no longer has access to the console.",
+      "failed": "It couldn’t be saved. Please try again."
+    },
+    "accessReview": {
+      "bannerDue": "It’s time to review who has access to the console (done every 6 months).",
+      "bannerLink": "Review the team"
     }
   },
   "forbidden": {
@@ -6759,7 +6873,7 @@
     "ideas": {
       "badge": "Community quorum",
       "title": "What can we improve at {name}?",
-      "intro": "Share your suggestion privately: nobody sees your name, only a code. If the school accepts it and it gets {min} signatures from people with a verified email (one per person; two people from the same family can sign from the same device) within {days} days, it moves on to budgeting.",
+      "intro": "Share your suggestion privately: nobody sees your name, only a code.",
       "propose": "Suggest an idea",
       "proposeLogin": "Sign in to suggest an idea",
       "listLabel": "Community ideas",
@@ -6787,16 +6901,18 @@
       },
       "protection": {
         "title": "How we make sure each person signs once",
-        "cookie": "When you sign we store our own cookie on this device: it is needed to keep the vote fair, and it lets mum and dad sign from the same phone or computer.",
+        "cookie": "When you sign, we store our own cookie on this device for 13 months. It is needed so each family signs only once. <link>Cookie policy</link>",
         "checkboxLabel": "Help protect the vote (optional)",
-        "checkboxHelp": "We also keep a pseudonymous code calculated from technical details of your browser (browser type, language, screen and time zone) to recognise this device even if cookies are deleted. It is only used so each family signs once, it is not shared, and you can withdraw it with one click. Voting works the same without it.",
+        "checkboxHelp": "We keep, for 12 months, a code that identifies this browser, so we can recognise it even if you delete cookies. You can withdraw it with one click and voting works the same without it. <link>More information</link>",
         "granted": "You have turned on the extra browser protection.",
         "withdraw": "Withdraw my consent",
-        "withdrawn": "Done: we have deleted the fingerprint from your devices."
+        "withdrawn": "Done: we have deleted the fingerprint from your devices.",
+        "lead": "If you like, you can help us make sure nobody signs twice:",
+        "newTab": "opens in a new tab"
       },
       "result": {
         "signedVerified": "Thank you! Your signature now counts for this idea.",
-        "signedReview": "Your signature is registered, but for now it does not count towards the total because it was made from a device with several accounts.",
+        "signedReview": "Thank you! Your signature is saved. Other accounts have already signed from this device, so the school will review it before adding it to the count. You don’t need to do anything else; if you like, you can write to them from “FAQ and support”.",
         "quorum": "Quorum reached! The idea now goes to the Principal and the Chair, together with its audit report.",
         "already": "You had already signed this idea. Only one signature per person counts.",
         "EMAIL_NOT_VERIFIED": "To sign we need you to confirm your email. Sign in again with the link or code we sent you.",
@@ -6809,7 +6925,7 @@
         "INVALID_INPUT": "We did not understand the request. Reload the page and try again.",
         "LOGIN_REQUIRED": "Sign in with your email to sign or suggest an idea.",
         "generic": "We could not register your signature. Please try again in a few seconds.",
-        "signedBurst": "Your signature is registered, but for now it does not count towards the total: many signatures are arriving at once from the same network. The school will be able to review it.",
+        "signedBurst": "Thank you! Your signature is saved. Many signatures are arriving at once from the same network (for example, the school wifi), so the school will review it before adding it to the count. You don’t need to do anything else; if you like, you can write to them from “FAQ and support”.",
         "dismiss": "Close notice"
       },
       "dialog": {
@@ -6847,7 +6963,8 @@
         "doneChat": "If you want to add anything, you can talk to the school anonymously from My account.",
         "doneChatLink": "Open my proposals and messages"
       },
-      "myProposals": "My proposals and messages with the school"
+      "myProposals": "My proposals and messages with the school",
+      "introRule": "If the school accepts it and it gets {min} signatures within {days} days, it moves on to budgeting. Each person signs once, with their verified email; two people from the same family can sign from the same phone."
     },
     "achievements": {
       "badge": "KORUM pride",
@@ -7927,7 +8044,9 @@
         "bootstrapped": "First Super-Admin set up",
         "invitation_cancelled": "Super-Admin invitation withdrawn",
         "invited": "Super-Admin invited",
-        "revoked": "Super-Admin removed"
+        "revoked": "Super-Admin removed",
+        "confidentiality_accepted": "Console confidentiality commitment accepted",
+        "access_reviewed": "Console access review recorded"
       },
       "signer": {
         "cosigner_invitation_corrected": "The second signer’s invitation was corrected",
@@ -8491,6 +8610,9 @@
         "legal": {
           "changeNotice": "Notice of a change to the terms for organisations or the data processing agreement",
           "privacyChange": "Notice of an important change to the privacy policy"
+        },
+        "kyb": {
+          "holderNotice": "Notice that your identity document has been uploaded"
         }
       },
       "payoutGapMismatch": "WARNING: less left the piggy bank than the amount for the project and the fee together. The ledger needs to be reviewed.",

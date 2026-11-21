@@ -23,7 +23,7 @@ async function cents(locator: ReturnType<Page['locator']>): Promise<number> {
 /** Una persona de la prueba con rol de Super-Admin, entrando con su TOTP como cualquier firmante (el alta de la consola es del Sprint 5.4). */
 async function enterAsSuperadmin(page: Page, isMobile: boolean) {
   const entity = await registerEntityAndEnterPanel(page, isMobile);
-  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true WHERE lower("email") = lower($1)`, [entity.director]));
+  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now() WHERE lower("email") = lower($1)`, [entity.director]));
   return entity;
 }
 

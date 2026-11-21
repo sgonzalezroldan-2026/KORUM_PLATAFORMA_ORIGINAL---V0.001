@@ -11,7 +11,8 @@ import { provinceByCode } from './provinces';
  * - El **titular de un colegio privado o concertado** (`SCHOOL_OWNER`) solo existe en colegios (en uno público lo impide la regla anterior) y
  *   **no puede marcar la Ley 49/2002**:
  *   lo aportado a un colegio con ánimo de lucro puede no ser donación (skill antifraude §5; lo confirma la asesoría).
- * - Las dos personas firmantes son **dos bandejas distintas**: `laura@gmail.com` y `laura+tesoreria@gmail.com` son la misma persona.
+ * - Las dos personas firmantes son **dos bandejas distintas**: `laura@gmail.com` y `laura+tesoreria@gmail.com` son la misma persona. Con firma única
+ *   (decisión 95) no hay segunda persona y se exige la confirmación de que la entidad asume esa responsabilidad.
  * - La URL propia (`korum.app/cervantes`) no puede chocar con una ruta de KORUM.
  */
 
@@ -58,9 +59,11 @@ const SHA256 = /^[0-9a-f]{64}$/;
 const signer = {
   name: text(2, 80),
   email: z.email().max(254).transform((value) => value.trim().toLowerCase()),
-  phone,
   roleLabel: plainText(3, 60)
 };
+
+/** Cómo firma la entidad desde el alta (decisión 95): dos personas por defecto, o solo quien la da de alta, bajo la responsabilidad de la entidad. */
+export const SIGNATURE_MODES = ['DOUBLE', 'SINGLE'] as const;
 
 export const registrationSchema = z.object({
   vertical: z.enum(VERTICALS),
@@ -75,14 +78,23 @@ export const registrationSchema = z.object({
   contentLocale: z.enum(CONTENT_LOCALES),
   publicIndexing: z.boolean(),
   slug: z.string().trim().toLowerCase(),
-  director: z.object({ ...signer, password: z.string().min(12).max(128) }),
-  cosigner: z.object(signer),
+  /** El teléfono solo se pide a quien dirige: es el de contacto de la entidad. El de la segunda firma no se usaba y ya no se pide (R-15). */
+  // El nombre de quien dirige sale en el email de invitación de la segunda firma (`L-045`): sin enlaces ni direcciones, como el cargo.
+  director: z.object({ ...signer, name: plainText(2, 80), phone, password: z.string().min(12).max(128) }),
+  signatureMode: z.enum(SIGNATURE_MODES),
+  /** La segunda persona firmante: obligatoria con doble firma y sin uso con firma única (se descarta). */
+  cosigner: z.object(signer).optional(),
+  /** Con firma única, la confirmación expresa de que la entidad asume esa responsabilidad (la misma que pide el panel al cambiar de modo). */
+  singleSignatureConfirmed: z.literal(true).optional(),
   representationDeclared: z.literal(true),
   /**
    * Huella SHA-256 de las condiciones para entidades y del contrato de encargo que la persona tenía delante al crear la entidad (Sprint 5.10a, primeras capas §4):
    * identifica el texto exacto (versión e idioma), no solo su número de versión.
    */
   acceptedLegal: z.object({ entityTerms: z.string().regex(SHA256), processingContract: z.string().regex(SHA256) })
+}).superRefine((input, context) => {
+  if (input.signatureMode === 'DOUBLE' && !input.cosigner) context.addIssue({ code: 'custom', path: ['cosigner'], message: 'Falta la segunda persona firmante.' });
+  if (input.signatureMode === 'SINGLE' && input.singleSignatureConfirmed !== true) context.addIssue({ code: 'custom', path: ['singleSignatureConfirmed'], message: 'Falta confirmar la firma única.' });
 });
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;

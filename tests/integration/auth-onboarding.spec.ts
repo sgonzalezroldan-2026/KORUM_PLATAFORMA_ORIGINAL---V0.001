@@ -160,7 +160,8 @@ function registration(overrides: Record<string, unknown> = {}) {
     publicIndexing: true,
     slug,
     director: { name: 'Carla Puig', email: email('direccion'), phone: '600 111 222', roleLabel: 'Dirección del centro', password: 'contraseña-larga-1' },
-    cosigner: { name: 'Marta Soler', email: email('afa'), phone: '600 333 444', roleLabel: 'Presidencia del AFA' },
+    signatureMode: 'DOUBLE',
+    cosigner: { name: 'Marta Soler', email: email('afa'), roleLabel: 'Presidencia del AFA' },
     representationDeclared: true,
     acceptedLegal: { entityTerms: SEED_LEGAL.entityTerms.contentSha256, processingContract: SEED_LEGAL.processingContract.contentSha256 },
     ...overrides
@@ -186,9 +187,28 @@ describe('alta autónoma de una entidad (QA-M02)', () => {
     expect(director.accounts[0]?.password).toMatch(/^[0-9a-f]+:[0-9a-f]+$/);
     expect(result.directorNeedsVerification).toBe(true);
     const invitation = await lastPayload(input.cosigner.email, 'auth.invitation');
-    expect(invitation).toMatchObject({ organizationName: 'CEIP Pruebas', roleLabel: 'Presidencia del AFA', hours: 72 });
+    // Con quién invita, para el párrafo informativo (L-045); la persona aún no tiene cuenta verificada.
+    expect(invitation).toMatchObject({ organizationName: 'CEIP Pruebas', roleLabel: 'Presidencia del AFA', hours: 72, inviterName: 'Carla Puig', inviteeKnown: false });
+    expect(organization.signatureMode).toBe('DOUBLE');
     expect(invitation.url).toMatch(/\/invitacion#t=[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$/);
     expect(await db.auditLog.count({ where: { action: 'organization.registered', targetId: result.organizationId } })).toBe(1);
+  });
+
+  it('QA-LEG05 · firma única en el alta: sin segunda persona ni invitación, y con la confirmación registrada (decisión 95)', async () => {
+    const now = new Date();
+    const { cosigner, ...single } = registration();
+    const result = await registerCommunity(db, { ...single, signatureMode: 'SINGLE', singleSignatureConfirmed: true }, { ...context(), now });
+    const organization = await db.organization.findUniqueOrThrow({ where: { id: result.organizationId }, include: { members: true } });
+    expect(organization.signatureMode).toBe('SINGLE');
+    expect(organization.members.map((member) => member.role)).toEqual(['DIRECTOR']);
+    expect(await listPendingCosignerInvitations(db, result.organizationId)).toEqual([]);
+    expect(await db.user.count({ where: { canonicalEmail: cosigner.email } })).toBe(0);
+    expect(await db.outboxMessage.count({ where: { organizationId: result.organizationId, templateKey: 'auth.invitation' } })).toBe(0);
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'organization.registered', targetId: result.organizationId } });
+    expect(audit.metadataJson).toMatchObject({ signatureMode: 'SINGLE', singleSignatureConfirmedAt: now.toISOString() });
+    // Sin la confirmación no se da de alta; con doble firma, la segunda persona es obligatoria.
+    await expect(registerCommunity(db, { ...registration(), cosigner: undefined, signatureMode: 'SINGLE' }, context())).rejects.toMatchObject({ failure: { code: 'INVALID', fields: ['singleSignatureConfirmed'] } });
+    await expect(registerCommunity(db, { ...registration(), cosigner: undefined }, context())).rejects.toMatchObject({ failure: { code: 'INVALID', fields: ['cosigner'] } });
   });
 
   it('QA-LEG02 · el alta registra quién aceptó por la entidad sus condiciones y el contrato de encargo, en qué idioma y qué versión; con otra versión ya publicada se para y devuelve la vigente', async () => {

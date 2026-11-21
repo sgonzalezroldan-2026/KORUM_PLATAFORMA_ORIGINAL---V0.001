@@ -26,6 +26,15 @@ export async function purgeFinishedJobs(db: Db, now: Date, limit: number): Promi
   return count;
 }
 
+/** Texto de los emails directos de KORUM a una entidad enviados hace más de 12 meses (§3.5, `L-054`): la auditoría conserva que se envió, cuánto y a cuántas personas. */
+export async function purgeOldDirectMessages(db: Db, now: Date, limit: number): Promise<number> {
+  const old = { createdAt: { lt: daysBefore(now, RETENTION.directMessageDays) } };
+  const rows = await db.platformDirectMessage.findMany({ where: old, take: limit, select: { id: true } });
+  if (rows.length === 0) return 0;
+  const { count } = await db.platformDirectMessage.deleteMany({ where: { id: { in: rows.map((row) => row.id) }, ...old } });
+  return count;
+}
+
 /** Solicitudes de derechos cerradas hace más de 3 años (§3.3): ya no hace falta poder demostrar que se atendieron (LOPDGDD, art. 72). */
 export async function purgeClosedPrivacyRequests(db: Db, now: Date, limit: number): Promise<number> {
   const closed = { status: { in: ['COMPLETED' as const, 'REJECTED' as const] }, completedAt: { lt: daysBefore(now, RETENTION.privacyRequestDaysAfterClosed) } };

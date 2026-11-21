@@ -95,7 +95,7 @@ Los 3 años de las dos últimas filas son el plazo en que prescriben las infracc
 | Consulta a la entidad sobre una campaña o un evento, y su respuesta | Entidad | Igual | Igual | Hecho |
 | Consulta que una persona firmante escribe a KORUM en nombre de su entidad | KORUM | 2 años. Si esa persona suprime su cuenta se quita su email y el texto se conserva: es de la entidad | Se vacía | Hecho |
 | Emails enviados: destinatario y contenido | KORUM (la entidad, en los que KORUM envía en su nombre) | 12 meses | Se vacían. Queda constancia de que se envió | Hecho |
-| Texto de un email directo de KORUM a una entidad | KORUM | 12 meses | Se vacía | Sprint 5.10c (hoy se vacía al enviarse) |
+| Texto de un email directo de KORUM a una entidad | KORUM | 12 meses | Se borra (queda en la auditoría que se envió, su longitud y a cuántas personas) | Hecho (Sprint 5.10c) |
 
 ### 3.6 Entradas, vales y portería
 
@@ -257,8 +257,8 @@ Todo lo que no está hecho tiene sprint:
 | Descripción de las ideas y respuestas de la entidad en su conversación, a 1 año del fin de la idea | 5.10b (hecho) |
 | Solicitudes de derechos, 3 años desde que se cierran | 5.10b (hecho) |
 | El comentario del código que cita esta tabla deja de decir «a validar por el abogado» | 5.10b (hecho) |
-| Email directo de KORUM a una entidad, 12 meses | 5.10c |
-| Las búsquedas de la consola que cruzan varias entidades anotan de qué entidad son | 5.10c |
+| Email directo de KORUM a una entidad, 12 meses | 5.10c (hecho) |
+| Las búsquedas de la consola que cruzan varias entidades anotan de qué entidad son | 5.10c (hecho) |
 | Aceptación de los textos por una entidad: borrada a los 6 años de su baja | 5.10d |
 | Baja de una entidad: copia de sus datos durante 30 días y cierre. Suspensión: la entidad consulta su panel, pero no publica, cambia, firma ni mueve dinero; no se borra nada | 5.10d |
 | Lecturas y sesiones de portería, 1 año desde la liquidación | 5.13 (hecho) |

@@ -209,6 +209,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'superadmin.invitation_cancelled',
     'superadmin.invited',
     'superadmin.revoked',
+    'superadmin.confidentiality_accepted',
+    'superadmin.access_reviewed',
     'ops_alert.resolved',
     'ops_alert.resolved_with_note',
     'outbox.requeued',

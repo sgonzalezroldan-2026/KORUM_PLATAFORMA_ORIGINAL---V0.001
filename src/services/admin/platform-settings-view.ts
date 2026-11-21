@@ -1,4 +1,6 @@
 import { listPendingSuperadminInvitations } from '@/core/onboarding/invitations';
+import { hasAcceptedConfidentiality } from '@/core/admin/console-confidentiality';
+import { loadAccessReview, type AccessReviewView } from './console-confidentiality.service';
 import { countPendingRotation } from '@/core/security/key-rotation';
 import {
   LEGAL_DOCUMENTS,
@@ -69,6 +71,8 @@ export interface TeamMember {
   twoFactorEnabled: boolean;
   isYou: boolean;
   lastSeenAt: Date | null;
+  /** Cuándo aceptó el compromiso de confidencialidad vigente; `null` si aún no (decisión 94). */
+  confidentialityAcceptedAt: Date | null;
 }
 
 export interface TeamInvitation {
@@ -113,7 +117,7 @@ export interface SettingsView {
   fields: Record<string, SettingFieldView>;
   secrets: Record<string, SecretSummary>;
   legal: { overview: LegalOverviewRow[]; selected: LegalSelected; archive: LegalArchiveRow[] };
-  team: { members: TeamMember[]; invitations: TeamInvitation[] };
+  team: { members: TeamMember[]; invitations: TeamInvitation[]; review: AccessReviewView };
   security: SecurityView;
   history: { rows: HistoryRow[]; hasMore: boolean; limit: number };
   fixedLimits: FixedLimit[];
@@ -138,7 +142,9 @@ export const HISTORY_ACTIONS = [
   'settings.connection_tested',
   'superadmin.invited',
   'superadmin.invitation_cancelled',
-  'superadmin.revoked'
+  'superadmin.revoked',
+  'superadmin.confidentiality_accepted',
+  'superadmin.access_reviewed'
 ] as const;
 
 export const HISTORY_PAGE = 25;
@@ -192,13 +198,20 @@ async function loadLegal(db: Db, selected: { document: LegalDocument; locale: Le
 
 async function loadTeam(db: Db, actorUserId: string): Promise<SettingsView['team']> {
   const [admins, pending] = await Promise.all([
-    db.user.findMany({ where: { isSuperadmin: true, gdprAnonymizedAt: null }, orderBy: { email: 'asc' }, select: { id: true, email: true, twoFactorEnabled: true } }),
+    db.user.findMany({ where: { isSuperadmin: true, gdprAnonymizedAt: null }, orderBy: { email: 'asc' }, select: { id: true, email: true, twoFactorEnabled: true, consoleConfidentialityVersion: true, consoleConfidentialityAcceptedAt: true } }),
     listPendingSuperadminInvitations(db)
   ]);
+  const review = await loadAccessReview(db);
   const seen = await db.session.groupBy({ by: ['userId'], where: { userId: { in: admins.map((admin) => admin.id) } }, _max: { updatedAt: true } });
   const invited = pending.length > 0 ? await db.user.findMany({ where: { id: { in: pending.map((item) => item.userId) } }, select: { id: true, email: true } }) : [];
   return {
-    members: admins.map((admin) => ({ ...admin, isYou: admin.id === actorUserId, lastSeenAt: seen.find((item) => item.userId === admin.id)?._max.updatedAt ?? null })),
+    members: admins.map(({ consoleConfidentialityVersion, consoleConfidentialityAcceptedAt, ...admin }) => ({
+      ...admin,
+      isYou: admin.id === actorUserId,
+      lastSeenAt: seen.find((item) => item.userId === admin.id)?._max.updatedAt ?? null,
+      confidentialityAcceptedAt: hasAcceptedConfidentiality({ consoleConfidentialityVersion }) ? consoleConfidentialityAcceptedAt : null
+    })),
+    review,
     invitations: pending.flatMap((item) => {
       const user = invited.find((candidate) => candidate.id === item.userId);
       return user ? [{ userId: item.userId, email: user.email, expiresAt: item.expiresAt, expired: item.expired }] : [];

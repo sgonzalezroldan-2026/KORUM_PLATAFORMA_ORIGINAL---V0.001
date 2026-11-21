@@ -118,7 +118,7 @@ export default async function AdminSettingsPage({ params, searchParams }: { para
         </Block>
         <BackToIndex label={t('backToIndex')} />
         <Block id="equipo" title={t('sections.equipo.title')} hint={t('sections.equipo.hint')}>
-          <TeamSettings members={view.team.members} invitations={view.team.invitations} />
+          <TeamSettings members={view.team.members} invitations={view.team.invitations} review={view.team.review} />
         </Block>
         <BackToIndex label={t('backToIndex')} />
         <Block id="seguridad" title={t('sections.seguridad.title')} hint={t('sections.seguridad.hint')}>

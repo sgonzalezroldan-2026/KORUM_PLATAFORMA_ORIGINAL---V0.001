@@ -109,7 +109,7 @@ export async function registerEntity(page: Page, t: T, locale: Lang, options: { 
   if (options.ley49) await page.getByLabel(t('registration.fields.ley49')).check();
   await page.getByRole('button', { name: t('registration.continue') }).click();
 
-  const signer = (index: number) => page.locator('fieldset').nth(index);
+  const signer = (index: number) => page.locator('fieldset.korum-notebook-sheet').nth(index);
   await expect(page.getByRole('heading', { level: 2, name: t('registration.steps.signers') })).toBeFocused();
   await signer(0).getByLabel(t('registration.fields.personName')).fill('Carla Puig');
   await signer(0).getByLabel(t('registration.fields.email')).fill(director);
@@ -118,7 +118,6 @@ export async function registerEntity(page: Page, t: T, locale: Lang, options: { 
   await signer(0).getByLabel(t('registration.fields.passwordRepeat')).fill(password);
   await signer(1).getByLabel(t('registration.fields.personName')).fill('Marta Soler');
   await signer(1).getByLabel(t('registration.fields.email')).fill(cosigner);
-  await signer(1).getByLabel(t('registration.fields.phone')).fill('600 333 444');
   await page.getByRole('button', { name: t('registration.continue') }).click();
 
   await page.getByLabel(t('registration.fields.representationDeclared', { legalName })).check();
@@ -219,7 +218,13 @@ export async function createKorumReviewer(browser: Browser, like: Page, t: T, lo
   await page.getByLabel(t('auth.login.password'), { exact: true }).fill(password);
   await page.getByRole('button', { name: t('auth.login.enter'), exact: true }).click();
   const totpSecret = await activateTotp(page, t, password);
+  // Antes de ver la consola, el compromiso de confidencialidad (decisión 94), como cualquier persona nueva del equipo: la consola lleva a él.
+  await expect(page).toHaveURL(endsWith(localized(locale, '/admin/compromiso')), { timeout: 30_000 });
+  await server(page.getByTestId('console-confidentiality')).toBeVisible();
+  await page.getByLabel(t('admin.confidentiality.checkbox')).check();
+  await page.getByRole('button', { name: t('admin.confidentiality.accept') }).click();
   await expect(page).toHaveURL(endsWith(localized(locale, '/admin')), { timeout: 30_000 });
+  await server(page.getByTestId('console-confidentiality')).toHaveCount(0);
   return { ...person, email, password, totpSecret };
 }
 

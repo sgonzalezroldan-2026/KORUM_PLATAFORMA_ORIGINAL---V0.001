@@ -20,7 +20,7 @@ import { ideaCenterReplied, ideaQuorumReached } from './definitions-ideas';
 import { pledgeCharged, pledgeFailed, pledgeSkipped } from './definitions-pledge';
 import { activityFundPaid, activityFundReceived, activityFundReminder, sponsorAwaitingDecision, sponsorLateReceived, sponsorToEntityFund } from './definitions-activity-fund';
 import { sponsorCreditPool, sponsorReassigned, sponsorRejected, sponsorRenewalInvite, sponsorRenewalLink, sponsorRenewalNotice, sponsorRenewed, sponsorWelcome } from './definitions-sponsors';
-import { orgKybStatus, signerHandover } from './definitions-team';
+import { kybHolderNotice, orgKybStatus, signerHandover } from './definitions-team';
 import { platformMessage } from './definitions-platform';
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
 import { initiativeAchievementPhotos, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
@@ -115,6 +115,7 @@ const ENTRIES = [
   register('idea.centerReplied', ideaCenterReplied),
   register('signer.handover', signerHandover),
   register('org.kybStatus', orgKybStatus),
+  register('kyb.holderNotice', kybHolderNotice),
   register('payout.executed', payoutExecuted),
   register('payout.changed', payoutChanged),
   register('initiative.goalReachedSupporter', initiativeGoalReachedSupporter),

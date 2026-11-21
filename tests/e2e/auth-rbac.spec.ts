@@ -128,9 +128,11 @@ test.describe('Alta autónoma de una entidad (QA-M02)', () => {
     await page.getByLabel('Forma jurídica').selectOption('PARENTS_ASSOCIATION');
     await page.getByRole('button', { name: 'Continuar' }).click();
 
-    // Paso 2: las dos personas firmantes.
-    await expect(page.getByRole('heading', { level: 2, name: 'Las dos personas firmantes' })).toBeFocused();
-    const signer = (index: number) => page.locator('fieldset').nth(index);
+    // Paso 2: quién firma (dos personas por defecto; la segunda ya no da su teléfono, R-15).
+    await expect(page.getByRole('heading', { level: 2, name: 'Quién firma por la entidad' })).toBeFocused();
+    await expect(page.getByRole('radio', { name: 'Dos personas (recomendado)' })).toBeChecked();
+    await expect(page.getByLabel('Teléfono')).toHaveCount(1);
+    const signer = (index: number) => page.locator('fieldset.korum-notebook-sheet').nth(index);
     await signer(0).getByLabel('Nombre y apellidos').fill('Carla Puig');
     await signer(0).getByLabel('Email').fill(director);
     await signer(0).getByLabel('Teléfono').fill('600 111 222');
@@ -138,7 +140,6 @@ test.describe('Alta autónoma de una entidad (QA-M02)', () => {
     await signer(0).getByLabel('Repite la contraseña').fill(password);
     await signer(1).getByLabel('Nombre y apellidos').fill('Marta Soler');
     await signer(1).getByLabel('Email').fill(cosigner);
-    await signer(1).getByLabel('Teléfono').fill('600 333 444');
     await checkPage(page, errors);
     await page.getByRole('button', { name: 'Continuar' }).click();
 

@@ -370,11 +370,19 @@
         "preheader": "Crea la teva contrasenya i activa la verificació en dos passos.",
         "title": "{organization} compta amb tu",
         "titlePlatform": "Activa el teu compte de KORUM",
-        "body": "T’han nomenat {role} de {organization}. La teva signatura serveix per aprovar les idees i alliberar els fons amb les signatures que hagi decidit l’entitat (per defecte, dues persones diferents).",
+        "body": "T’han proposat com a {role} de {organization}. Si acceptes, la teva signatura servirà per aprovar les idees i alliberar els fons amb les signatures que hagi decidit l’entitat (per defecte, dues persones diferents).",
         "bodyPlatform": "S’ha creat el compte de Super-Admin de KORUM amb aquest correu. Crea la teva contrasenya per entrar a la consola.",
         "security": "L’enllaç caduca d’aquí a {hours} hores i només serveix una vegada. En entrar et demanarem que activis la verificació en dos passos amb una app del mòbil.",
         "cta": "Crear la meva contrasenya",
-        "footnote": "No reconeixes aquesta invitació o aquesta entitat? Ignora aquest correu: si no l’acceptes, no tindràs cap càrrec ni s’activarà res."
+        "footnote": "No reconeixes aquesta invitació o aquesta entitat? Ignora aquest correu: si no l’acceptes, no tindràs cap càrrec ni s’activarà res.",
+        "dataSource": "T’escrivim perquè {inviter}, de {organization}, t’ha proposat com a {role}. Per enviar-te aquesta invitació ens ha donat el teu nom i el teu correu; no tenim cap altra dada teva. Si no l’acceptes, els esborrarem d’aquí a 30 dies.",
+        "dataSourceKnown": "T’escrivim perquè {inviter}, de {organization}, t’ha proposat com a {role} amb el correu del teu compte de KORUM. Si no acceptes la invitació, no tindràs cap càrrec i el teu compte continua com estava.",
+        "dataRights": "Pots demanar abans que els esborrem, o exercir qualsevol altre dret, a {email}. Política de privadesa: {policy}",
+        "dataRightsPolicy": "Pots demanar abans que els esborrem, o exercir qualsevol altre dret, com explica la nostra política de privadesa: {policy}",
+        "dataSourceEntity": "T’escrivim perquè {organization} t’ha proposat com a {role}. Per enviar-te aquesta invitació ens ha donat el teu nom i el teu correu; no tenim cap altra dada teva. Si no l’acceptes, els esborrarem d’aquí a 30 dies.",
+        "dataSourceKnownEntity": "T’escrivim perquè {organization} t’ha proposat com a {role} amb el correu del teu compte de KORUM. Si no acceptes la invitació, no tindràs cap càrrec i el teu compte continua com estava.",
+        "dataRightsKnown": "Per a qualsevol dubte sobre les teves dades, o per exercir els teus drets, escriu-nos a {email}. Política de privadesa: {policy}",
+        "dataRightsKnownPolicy": "Per a qualsevol dubte sobre les teves dades, o per exercir els teus drets, consulta la nostra política de privadesa: {policy}"
       }
     },
     "receipt": {
@@ -762,7 +770,12 @@
           "preheader": "Ningú no la va acceptar a temps i tot continua com estava.",
           "title": "Invitació caducada",
           "body": "La invitació que vas enviar per al lloc de {role} de {organization} ha caducat sense que ningú l’acceptés. Tot continua com estava. Si vols, proposa el relleu de nou des de l’equip que signa."
-        }
+        },
+        "facts": {
+          "when": "Data i hora",
+          "code": "Codi del relleu"
+        },
+        "whyCode": "Si no reconeixes aquest canvi, escriu a suport com més aviat millor i indica el codi del relleu."
       }
     },
     "activityFund": {
@@ -916,6 +929,16 @@
           "next": "Corregiu-los als vostres ajustos i torneu-los a enviar a revisió. Si teniu dubtes, escriviu a suport des del panell.",
           "cta": "Corregeix els documents"
         }
+      },
+      "kybHolder": {
+        "subject": "{organization}: han pujat el teu document d’identitat",
+        "preheader": "Només poden obrir-lo qui el va pujar i l’equip de KORUM.",
+        "title": "Han pujat el teu document d’identitat",
+        "body": "L’altra persona que signa per {organization} ha pujat a KORUM el teu document d’identitat, entre els documents que l’entitat lliura per poder rebre pagaments.",
+        "access": "Només poden obrir-lo aquesta persona i l’equip de KORUM, i cada vegada que s’obre queda registrat. El fem servir per comprovar que l’entitat existeix i que els diners arriben només a qui correspon.",
+        "policy": "Per a què el tractem, quant de temps el guardem i com exercir els teus drets, a la política de privadesa (apartat «Si signes per una entitat»): {policy}",
+        "cta": "Veure els documents de l’entitat",
+        "footnote": "Si no en sabies res, parla amb l’altra persona que signa o escriu a suport des del panell."
       }
     },
     "platform": {
@@ -1859,7 +1882,7 @@
     "stepLabel": "Pas {number} de {total}",
     "steps": {
       "community": "Comunitat i titular legal",
-      "signers": "Les dues persones signants",
+      "signers": "Qui signa per l’entitat",
       "activation": "Activació"
     },
     "back": "Enrere",
@@ -1894,7 +1917,8 @@
       "phone": "Telèfon",
       "password": "Contrasenya",
       "passwordRepeat": "Repeteix la contrasenya",
-      "representationDeclared": "Declaro que represento {legalName} i que les dades són certes."
+      "representationDeclared": "Declaro que represento {legalName} i que les dades són certes.",
+      "singleSignatureConfirmed": "Entenc que l’entitat assumeix la responsabilitat que una sola persona aprovi i alliberi diners, i que ningú més ho revisarà."
     },
     "hints": {
       "name": "Com us coneixen les famílies, p. ex. «Escola Cervantes».",
@@ -1927,11 +1951,23 @@
       "en": "Anglès"
     },
     "signers": {
-      "intro": "Per aprovar idees i alliberar fons calen, d’entrada, dues signatures de dues persones diferents. Més endavant, a Ajustos, l’entitat pot triar que signi només Direcció.",
+      "intro": "Trieu quantes persones signen per aprovar idees i alliberar fons. Ho podreu canviar més endavant a Configuració.",
       "directorTitle": "Primera signatura: tu",
       "directorIntro": "Gestionaràs l’entitat a KORUM. Entraràs amb el teu correu i aquesta contrasenya.",
       "cosignerTitle": "Segona signatura",
-      "cosignerIntro": "Li enviarem una invitació perquè activi el seu compte. Ha de ser una altra persona, amb el seu propi correu."
+      "cosignerIntro": "Li enviarem una invitació perquè activi el seu compte. Ha de ser una altra persona, amb el seu propi correu.",
+      "modeLegend": "Quantes persones signen?",
+      "mode": {
+        "DOUBLE": {
+          "label": "Dues persones (recomanat)",
+          "hint": "Aprovar idees i alliberar diners exigeix la signatura de dues persones diferents."
+        },
+        "SINGLE": {
+          "label": "Només jo, sota la responsabilitat de l’entitat",
+          "hint": "Aprovar idees i alliberar diners ho farà només qui signa com a Direcció. Ningú més ho revisarà."
+        }
+      },
+      "directorTitleSingle": "La teva signatura"
     },
     "roles": {
       "SCHOOL": {
@@ -1953,7 +1989,8 @@
       "groups": "{count} grups per als reptes ({vertical}), que podreu ajustar.",
       "signers": "Doble signatura: {director} i {cosigner}.",
       "kyb": "Abans de la primera campanya amb cobrament pujareu els documents del titular (CIF, estatuts o acta, DNI de qui representa i titularitat del compte).",
-      "money": "Els diners de les famílies queden retinguts a PAYCOMET fins a assolir cada meta. KORUM és la tecnologia: no guarda els vostres diners."
+      "money": "Els diners de les famílies queden retinguts a PAYCOMET fins a assolir cada meta. KORUM és la tecnologia: no guarda els vostres diners.",
+      "signersSingle": "Signatura única: {director}, sota la responsabilitat de l’entitat."
     },
     "fieldErrors": {
       "vertical": "Tria el tipus d’entitat.",
@@ -1973,7 +2010,10 @@
       "roleLabel": "Escriu el càrrec (entre 3 i 60 caràcters).",
       "password": "La contrasenya ha de tenir almenys 12 caràcters.",
       "passwordRepeat": "Les dues contrasenyes no coincideixen.",
-      "representationDeclared": "Marca la casella per continuar."
+      "representationDeclared": "Marca la casella per continuar.",
+      "cosigner": "Indica qui és la segona persona signant.",
+      "singleSignatureConfirmed": "Marca la casella per confirmar la signatura única.",
+      "signatureMode": "Tria quantes persones signen."
     },
     "issues": {
       "PUBLIC_SCHOOL_NEEDS_PARENTS_ASSOCIATION": "Una escola pública només es pot donar d’alta a través de la seva AFA.",
@@ -2005,7 +2045,9 @@
       "resend": "Envieu-me un altre codi",
       "accepted": "Heu acceptat les <terms>condicions per a entitats (versió {termsVersion})</terms> i el <contract>contracte d’encàrrec del tractament (versió {contractVersion})</contract> el {date}. Podeu consultar sempre aquestes versions a la seva pàgina; deseu aquesta pantalla si en voleu una còpia.",
       "createdExisting": "Hem enviat la invitació a {cosigner}. El teu compte ja estava verificat: només falta la verificació en dos passos.",
-      "continue": "Continuar: verificació en dos passos"
+      "continue": "Continuar: verificació en dos passos",
+      "createdSingle": "Hem enviat un codi a {email} per verificar el teu correu.",
+      "createdExistingSingle": "El teu compte ja estava verificat: només falta la verificació en dos passos."
     },
     "codeErrors": {
       "INVALID_OTP": "El codi no és correcte. Revisa’l i torna-ho a provar.",
@@ -2453,7 +2495,17 @@
         "revalidate": "Donar per bona",
         "revalidated": "Signatura validada: ja compta per al quòrum.",
         "revalidatedQuorum": "Signatura validada: la idea ha assolit el quòrum i espera la signatura.",
-        "truncated": "{shown, plural, one {Es mostra # signatura} other {Es mostren # signatures}}: primer les sospitoses i després les més recents."
+        "truncated": "{shown, plural, one {Es mostra # signatura} other {Es mostren # signatures}}: primer les sospitoses i després les més recents.",
+        "reasonLegend": "Per què la doneu per bona?",
+        "reasons": {
+          "SHARED_FAMILY_DEVICE": "És d’una família que comparteix el dispositiu (avis o altres familiars)",
+          "SHARED_NETWORK": "Van signar des de la xarxa del centre o d’un acte",
+          "PERSON_CONFIRMED": "La persona ha confirmat que la signatura és seva",
+          "OTHER_VERIFIED": "Un altre motiu que l’entitat ha comprovat"
+        },
+        "confirmRevalidate": "Confirmar el motiu",
+        "cancelRevalidate": "Cancel·lar",
+        "revalidationReason": "motiu: {reason}"
       },
       "chat": {
         "title": "Missatges amb {alias}",
@@ -2791,8 +2843,25 @@
             "NOT_REQUIRED": "La vostra entitat no ha declarat la Llei 49/2002: aquest document no cal.",
             "FORBIDDEN": "No teniu permís per pujar documents d’aquesta entitat.",
             "generic": "No s’ha pogut pujar. Torneu-ho a provar d’aquí a uns segons.",
-            "RATE_LIMITED": "Massa pujades seguides en aquesta entitat. Espereu una estona i torneu-ho a provar."
-          }
+            "RATE_LIMITED": "Massa pujades seguides en aquesta entitat. Espereu una estona i torneu-ho a provar.",
+            "HOLDER_REQUIRED": "Digueu de qui és el document abans de pujar-lo.",
+            "HOLDER_NOT_SIGNER": "Aquesta persona ja no signa per l’entitat. Torneu a carregar la pàgina i trieu de nou.",
+            "THIRD_PARTY_NOT_INFORMED": "Marca que has avisat aquesta persona abans de pujar el seu document."
+          },
+          "holder": {
+            "legend": "De qui és aquest document?",
+            "access": "Només podran obrir-lo qui el puja i l’equip de KORUM. Cada vegada que s’obre queda registrat.",
+            "self": "És meu",
+            "otherSigner": "És de {name} ({role})",
+            "noName": "l’altra persona que signa",
+            "noRole": "signa per l’entitat",
+            "thirdParty": "És d’una altra persona que no signa a KORUM",
+            "otherSignerNotice": "L’avisarem per correu que has pujat el seu document, de qui pot obrir-lo i d’on és la <link>política de privadesa</link>.",
+            "thirdPartyInformed": "He avisat aquesta persona que pujo el seu document a KORUM i que pot consultar la política de privadesa.",
+            "policyLink": "<link>Política de privadesa</link>, per enviar-la a aquesta persona si la necessita."
+          },
+          "private": "Només poden obrir-lo qui el va pujar i l’equip de KORUM.",
+          "privateYours": "És el teu document: el va pujar l’altra persona que signa i només poden obrir-lo ella i l’equip de KORUM."
         },
         "submit": {
           "ready": "Hi ha tot: ja els podeu enviar a revisió.",
@@ -2950,7 +3019,8 @@
             "resend": "Reenviant…",
             "cancel": "Retirant…"
           },
-          "expiredInvitationOther": "La invitació a {name} ({email}) per al lloc de {seat} ha caducat sense acceptar-se. Qui la va proposar pot retirar-la; després l’entitat podrà proposar el relleu de nou."
+          "expiredInvitationOther": "La invitació a {name} ({email}) per al lloc de {seat} ha caducat sense acceptar-se. Qui la va proposar pot retirar-la; després l’entitat podrà proposar el relleu de nou.",
+          "code": "Codi del relleu: {code}"
         },
         "roleLabel": {
           "open": "Canviar el meu càrrec",
@@ -4710,7 +4780,7 @@
       "adjust": "Ajustar",
       "accept": "Acceptar i registrar",
       "noteLabel": "Nota obligatòria: per què assumeixes aquest avís",
-      "noteHint": "De {min} a {max} caràcters. Sense dades personals. Queda a l’auditoria.",
+      "noteHint": "De {min} a {max} caràcters. Sense dades de persones (noms, correus, telèfons, DNI o IBAN). Queda a l’auditoria.",
       "noteError": "Escriu una nota d’almenys {min} caràcters, sense emails, IBAN, DNI ni telèfons.",
       "acceptSubmit": "Registrar l’acceptació",
       "accepting": "Registrant…",
@@ -5127,7 +5197,7 @@
       "directEmail": {
         "title": "Email directe a l’entitat",
         "hint": "Un text lliure de KORUM a qui signa per l’entitat. Queda registrat.",
-        "explain": "El reben la direcció i la cosignatura. El text surt tal com l’escriguis (només el botó i el peu de l’email es tradueixen a l’idioma de cada persona). Hi ha un topall d’enviaments per entitat i dia. Al registre només queda quant de text s’ha enviat i a quantes persones, no el contingut.",
+        "explain": "El reben la direcció i la cosignatura. El text surt tal com l’escriguis (només el botó i el peu del correu es tradueixen a l’idioma de cada persona). Hi ha un límit d’enviaments per entitat i dia. El registre guarda quant text s’ha enviat i a quantes persones, i el text es conserva 12 mesos a l’historial d’aquesta fitxa.",
         "subject": "Assumpte",
         "message": "Missatge",
         "lengthHint": "Entre {min} i {max} caràcters, sense enllaços ni adreces web o d’email.",
@@ -5149,7 +5219,14 @@
         "confirmYes": "Sí, enviar l’email",
         "confirmBack": "No, tornar",
         "continue": "Revisar i enviar",
-        "reauthLink": "Tornar a verificar la meva identitat"
+        "reauthLink": "Tornar a verificar la meva identitat",
+        "notAdvertising": "Només per a assumptes del servei: el correu directe no s’utilitza mai per a publicitat ni per oferir altres serveis.",
+        "history": {
+          "title": "Correus directes enviats",
+          "retention": "Es guarden 12 mesos des que s’envien; després només queda al registre que es va enviar.",
+          "empty": "No se n’ha enviat cap en els darrers 12 mesos.",
+          "meta": "{date} · {count, plural, one {# persona} other {# persones}}"
+        }
       }
     },
     "splits": {
@@ -5923,7 +6000,19 @@
         },
         "emailLabel": "Correu de la persona",
         "cancelInvitationConfirm": "La invitació a {email} deixarà de valer i el seu enllaç no es podrà fer servir. Podràs tornar a invitar-la. Segur?",
-        "cancelInvitationYes": "Sí, anul·lar la invitació"
+        "cancelInvitationYes": "Sí, anul·lar la invitació",
+        "review": {
+          "title": "Revisió d’accessos",
+          "explain": "Cada 6 mesos, reviseu qui té accés a la consola: retireu l’accés a qui ja no el necessiti i comproveu que tot l’equip ha acceptat el compromís de confidencialitat. En acabar, deixeu-ho anotat.",
+          "last": "Darrera revisió: {date}",
+          "never": "Encara no s’ha fet cap revisió",
+          "next": "la propera, abans del {date}",
+          "dueSince": "tocava el {date}",
+          "button": "Marcar com a revisat",
+          "done": "Revisió anotada."
+        },
+        "confidentialityAccepted": "Compromís acceptat el {when}",
+        "confidentialityPending": "Compromís de confidencialitat pendent"
       },
       "security": {
         "keyVersion": "Versió de la clau actual",
@@ -5976,7 +6065,9 @@
           "settings_connection_tested": "Connexió provada",
           "superadmin_invited": "Invitació a l’equip",
           "superadmin_invitation_cancelled": "Invitació anul·lada",
-          "superadmin_revoked": "Accés retirat"
+          "superadmin_revoked": "Accés retirat",
+          "superadmin_confidentiality_accepted": "Compromís de confidencialitat acceptat",
+          "superadmin_access_reviewed": "Revisió d’accessos anotada"
         },
         "detail": {
           "legal": "versió {version} ({status})",
@@ -6019,6 +6110,29 @@
       "personInvalid": "Escriu un correu complet, per exemple nom@exemple.com.",
       "personForbidden": "La teva sessió ja no permet aquesta cerca. Torna a entrar a la consola.",
       "personFailed": "No s’ha pogut fer la cerca. Comprova la connexió i torna-ho a provar."
+    },
+    "confidentiality": {
+      "title": "Compromís de confidencialitat de la consola de KORUM",
+      "intro": "Des d’aquesta consola pots veure dades de totes les entitats i de les persones que hi participen, i canviar com funcionen els pagaments. Abans d’entrar, et comprometes a:",
+      "points": {
+        "purpose": "Fer servir la consola i les dades que vegis només per prestar i mantenir el servei de KORUM, i per al que exigeixi la llei.",
+        "minimum": "Obrir només el que necessitis per a cada tasca. Cada consulta a les dades d’una entitat queda registrada, i l’entitat pot demanar-ne la llista.",
+        "noCopies": "No copiar, descarregar ni guardar dades personals fora de la plataforma tret que una tasca concreta ho exigeixi, i esborrar-les en acabar-la.",
+        "noSharing": "No explicar ni ensenyar el que vegis a ningú aliè a l’equip, ni compartir el teu accés, la teva contrasenya o el teu segon factor.",
+        "incidents": "Avisar de seguida la persona responsable de KORUM si sospites que algú ha entrat sense permís o que s’han exposat dades.",
+        "after": "Mantenir aquesta confidencialitat també quan deixis de tenir accés a la consola."
+      },
+      "version": "Versió del compromís: {version}. Queda registrat qui l’accepta i quan.",
+      "checkbox": "He llegit aquest compromís i m’obligo a complir-lo.",
+      "accept": "Acceptar i entrar a la consola",
+      "accepting": "Desant…",
+      "required": "Marca la casella per acceptar el compromís.",
+      "forbidden": "El teu compte ja no té accés a la consola.",
+      "failed": "No s’ha pogut desar. Torna-ho a provar."
+    },
+    "accessReview": {
+      "bannerDue": "Toca revisar qui té accés a la consola (es fa cada 6 mesos).",
+      "bannerLink": "Revisar l’equip"
     }
   },
   "forbidden": {
@@ -6759,7 +6873,7 @@
     "ideas": {
       "badge": "Quòrum de la comunitat",
       "title": "Què podem millorar a {name}?",
-      "intro": "Comparteix el teu suggeriment amb privadesa: ningú no veu el teu nom, només un codi. Si el centre l’accepta i suma {min} signatures de persones amb l’email verificat (una per persona; dues persones d’una mateixa família poden signar des del mateix dispositiu) en menys de {days} dies, passarà a pressupostar-se.",
+      "intro": "Comparteix el teu suggeriment amb privadesa: ningú no veu el teu nom, només un codi.",
       "propose": "Proposar una idea",
       "proposeLogin": "Entra per proposar una idea",
       "listLabel": "Idees de la comunitat",
@@ -6787,16 +6901,18 @@
       },
       "protection": {
         "title": "Com vetllem perquè cada persona signi una vegada",
-        "cookie": "En signar guardem una galeta (cookie) pròpia en aquest dispositiu: és necessària perquè la votació sigui justa i permet que mare i pare signin des del mateix mòbil o ordinador.",
+        "cookie": "En signar guardem una galeta (cookie) pròpia en aquest dispositiu durant 13 mesos. És necessària perquè cada família signi una sola vegada. <link>Política de galetes</link>",
         "checkboxLabel": "Ajudar a protegir la votació (opcional)",
-        "checkboxHelp": "Guardem a més un codi pseudònim calculat amb dades tècniques del teu navegador (tipus de navegador, idioma, pantalla i zona horària) per reconèixer aquest dispositiu encara que s’esborrin les galetes. Només serveix perquè cada família signi una vegada, no es comparteix i pots retirar-ho amb un clic. Sense ell, la votació funciona igual.",
+        "checkboxHelp": "Guardem durant 12 mesos un codi que identifica aquest navegador, per reconèixer-lo encara que esborris les galetes. Pots retirar-lo amb un clic i, sense ell, la votació funciona igual. <link>Més informació</link>",
         "granted": "Has activat la protecció extra del navegador.",
         "withdraw": "Retirar el meu consentiment",
-        "withdrawn": "Fet: hem esborrat l’empremta dels teus dispositius."
+        "withdrawn": "Fet: hem esborrat l’empremta dels teus dispositius.",
+        "lead": "Si vols, pots ajudar-nos a fer que ningú no signi dues vegades:",
+        "newTab": "s’obre en una pestanya nova"
       },
       "result": {
         "signedVerified": "Gràcies! La teva signatura ja compta per a aquesta idea.",
-        "signedReview": "La teva signatura queda registrada, però per ara no suma al recompte perquè s’ha fet des d’un dispositiu amb diversos comptes.",
+        "signedReview": "Gràcies! La teva signatura està desada. Des d’aquest dispositiu ja han signat altres comptes, així que el centre la revisarà abans de sumar-la al recompte. No has de fer res més; si vols, li pots escriure des de «FAQ i suport».",
         "quorum": "Quòrum aconseguit! La idea passa a Direcció i a la Presidència, amb el seu informe d’auditoria.",
         "already": "Ja havies signat aquesta idea. Només compta una signatura per persona.",
         "EMAIL_NOT_VERIFIED": "Per signar necessitem que confirmis el teu email. Entra de nou amb l’enllaç o el codi que et vam enviar.",
@@ -6809,7 +6925,7 @@
         "INVALID_INPUT": "No hem entès la petició. Recarrega la pàgina i torna-ho a provar.",
         "LOGIN_REQUIRED": "Entra amb el teu email per signar o proposar una idea.",
         "generic": "No hem pogut registrar la teva signatura. Torna-ho a provar d’aquí a uns segons.",
-        "signedBurst": "La teva signatura queda registrada, però per ara no suma al recompte: estan arribant moltes signatures alhora des de la mateixa xarxa. El centre la podrà revisar.",
+        "signedBurst": "Gràcies! La teva signatura està desada. Estan arribant moltes signatures alhora des de la mateixa xarxa (per exemple, el wifi del centre), així que el centre la revisarà abans de sumar-la al recompte. No has de fer res més; si vols, li pots escriure des de «FAQ i suport».",
         "dismiss": "Tancar l’avís"
       },
       "dialog": {
@@ -6847,7 +6963,8 @@
         "doneChat": "Si vols afegir-hi res, pots parlar amb el centre de forma anònima des d’El meu compte.",
         "doneChatLink": "Obrir les meves propostes i missatges"
       },
-      "myProposals": "Les meves propostes i missatges amb el centre"
+      "myProposals": "Les meves propostes i missatges amb el centre",
+      "introRule": "Si el centre l’accepta i aconsegueix {min} signatures en menys de {days} dies, passa a pressupostar-se. Cada persona signa una vegada, amb el seu correu verificat; dues persones d’una família poden signar des del mateix mòbil."
     },
     "achievements": {
       "badge": "Orgull KORUM",
@@ -7927,7 +8044,9 @@
         "bootstrapped": "Primer Super-Admin donat d’alta",
         "invitation_cancelled": "Invitació de Super-Admin retirada",
         "invited": "Super-Admin convidat",
-        "revoked": "Super-Admin donat de baixa"
+        "revoked": "Super-Admin donat de baixa",
+        "confidentiality_accepted": "Compromís de confidencialitat de la consola acceptat",
+        "access_reviewed": "Revisió dels accessos a la consola anotada"
       },
       "signer": {
         "cosigner_invitation_corrected": "Es va corregir la invitació de la segona persona signant",
@@ -8491,6 +8610,9 @@
         "legal": {
           "changeNotice": "Avís de canvi de les condicions per a entitats o del contracte d’encàrrec",
           "privacyChange": "Avís de canvi important de la política de privacitat"
+        },
+        "kyb": {
+          "holderNotice": "Avís que s’ha pujat el teu document d’identitat"
         }
       },
       "payoutGapMismatch": "ATENCIÓ: de la guardiola va sortir menys que l’import per al projecte i la comissió junts. Cal revisar el llibre major.",

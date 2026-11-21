@@ -93,8 +93,14 @@ describe('aviso de la cookie y la huella', () => {
     renderWithIntl(<DeviceProtectionNotice granted={false} checked={false} onCheckedChange={onChange} onWithdrawn={vi.fn()} />);
     const checkbox = screen.getByRole('checkbox', { name: /Ayudar a proteger la votación \(opcional\)/ });
     expect(checkbox).not.toBeChecked();
-    expect(screen.getByText(/cookie propia/)).toBeInTheDocument();
-    expect(screen.getByText(/puedes retirarlo con un clic/)).toBeInTheDocument();
+    // Primera capa (L-004, L-005): cuánto dura cada cosa y dónde está la política, con enlace.
+    expect(screen.getByText(/cookie propia en este dispositivo durante 13 meses/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Política de cookies/ })).toHaveAttribute('href', '/cookies');
+    expect(screen.getByText(/Guardamos durante 12 meses un código/)).toBeInTheDocument();
+    expect(screen.getByText(/Puedes retirarlo con un clic/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Más información/ })).toHaveAttribute('href', '/privacidad');
+    // La ayuda queda unida a la casilla para quien usa un lector de pantalla.
+    expect(checkbox).toHaveAccessibleDescription(/12 meses/);
     await userEvent.click(checkbox);
     expect(onChange).toHaveBeenCalledWith(true);
   });

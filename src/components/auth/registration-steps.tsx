@@ -20,7 +20,6 @@ import { CheckboxField, Field, FormAlert, primaryButton, SelectField } from './a
 export interface SignerDraft {
   name: string;
   email: string;
-  phone: string;
   roleLabel: string;
 }
 
@@ -37,8 +36,11 @@ export interface RegistrationDraft {
   ley49: boolean;
   contentLocale: (typeof CONTENT_LOCALES)[number];
   publicIndexing: boolean;
-  director: SignerDraft & { password: string; passwordRepeat: string };
+  director: SignerDraft & { phone: string; password: string; passwordRepeat: string };
+  /** Dos personas (por defecto) o solo quien da de alta la entidad (decisión 95). */
+  signatureMode: 'DOUBLE' | 'SINGLE';
   cosigner: SignerDraft;
+  singleSignatureConfirmed: boolean;
   representationDeclared: boolean;
 }
 
@@ -123,14 +125,15 @@ function SignerFields({ who, draft, errors, update }: { who: 'director' | 'cosig
   const error = (field: string) => errors[`${who}.${field}`];
   return (
     <fieldset className="korum-notebook-sheet flex flex-col gap-4">
-      <legend className="font-corp text-lg font-extrabold text-varsity-navy">{t(`signers.${who}Title`)}</legend>
+      <legend className="font-corp text-lg font-extrabold text-varsity-navy">{who === 'director' && draft.signatureMode === 'SINGLE' ? t('signers.directorTitleSingle') : t(`signers.${who}Title`)}</legend>
       <p className="text-sm text-ink-soft">{t(`signers.${who}Intro`)}</p>
       <Field label={t('fields.roleLabel')} hint={t('hints.roleLabel')} value={signer.roleLabel} error={error('roleLabel')} onChange={(event) => set({ roleLabel: event.target.value })} required maxLength={60} />
       <Field label={t('fields.personName')} value={signer.name} error={error('name')} onChange={(event) => set({ name: event.target.value })} required maxLength={80} autoComplete={who === 'director' ? 'name' : 'off'} />
       <Field label={t('fields.email')} type="email" value={signer.email} error={error('email')} onChange={(event) => set({ email: event.target.value })} required autoComplete={who === 'director' ? 'email' : 'off'} />
-      <Field label={t('fields.phone')} type="tel" value={signer.phone} error={error('phone')} onChange={(event) => set({ phone: event.target.value })} required autoComplete={who === 'director' ? 'tel' : 'off'} />
       {who === 'director' ? (
         <>
+          {/* Solo el de quien dirige: es el teléfono de contacto de la entidad. El de la segunda firma no se guardaba y ya no se pide (R-15). */}
+          <Field label={t('fields.phone')} type="tel" value={draft.director.phone} error={error('phone')} onChange={(event) => set({ phone: event.target.value })} required autoComplete="tel" />
           <Field label={t('fields.password')} hint={t('hints.password')} type="password" value={draft.director.password} error={error('password')} onChange={(event) => set({ password: event.target.value })} required minLength={12} maxLength={128} autoComplete="new-password" />
           <Field label={t('fields.passwordRepeat')} type="password" value={draft.director.passwordRepeat} error={error('passwordRepeat')} onChange={(event) => set({ passwordRepeat: event.target.value })} required autoComplete="new-password" />
         </>
@@ -139,14 +142,43 @@ function SignerFields({ who, draft, errors, update }: { who: 'director' | 'cosig
   );
 }
 
+/**
+ * Cuántas personas firman (decisión 95): dos por defecto; con una sola, el bloque de la segunda persona desaparece y se pide la misma confirmación que en el
+ * panel al cambiar de modo. Se puede cambiar después en Ajustes.
+ */
+function SignatureModeChoice({ draft, errors, update }: StepProps) {
+  const t = useTranslations('registration');
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 font-bold text-varsity-navy">{t('signers.modeLegend')}</legend>
+      <div className="mobile-stack grid gap-2 md:grid-cols-2">
+        {(['DOUBLE', 'SINGLE'] as const).map((mode) => (
+          <label key={mode} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border-2 p-3 ${draft.signatureMode === mode ? 'border-varsity-emerald bg-emerald-50' : 'border-varsity-navy/30 bg-white'}`}>
+            <input type="radio" name="signatureMode" value={mode} checked={draft.signatureMode === mode} onChange={() => update({ signatureMode: mode, singleSignatureConfirmed: false })} className="mt-0.5 size-5 shrink-0 accent-varsity-emerald" data-testid={`registration-mode-${mode}`} />
+            <span>
+              <span className="block font-semibold">{t(`signers.mode.${mode}.label`)}</span>
+              <span className="block text-sm text-ink-soft">{t(`signers.mode.${mode}.hint`)}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {draft.signatureMode === 'SINGLE' ? (
+        <CheckboxField label={t('fields.singleSignatureConfirmed')} checked={draft.singleSignatureConfirmed} error={errors.singleSignatureConfirmed} onChange={(event) => update({ singleSignatureConfirmed: event.target.checked })} required />
+      ) : null}
+    </fieldset>
+  );
+}
+
 export function SignersStep(props: StepProps) {
   const t = useTranslations('registration');
+  const single = props.draft.signatureMode === 'SINGLE';
   return (
     <div className="flex flex-col gap-5">
       <p className="text-ink-soft">{t('signers.intro')}</p>
-      <div className="mobile-stack grid gap-5 lg:grid-cols-2">
+      <SignatureModeChoice {...props} />
+      <div className={single ? 'flex flex-col gap-5' : 'mobile-stack grid gap-5 lg:grid-cols-2'}>
         <SignerFields who="director" {...props} />
-        <SignerFields who="cosigner" {...props} />
+        {single ? null : <SignerFields who="cosigner" {...props} />}
       </div>
     </div>
   );
@@ -183,7 +215,7 @@ export function AcceptedLegal({ legal, acceptedAt }: { legal: RegistrationLegalV
  * Pantalla final del alta cuando la cuenta de quien dirige ya estaba verificada (no hay código que pedir): confirma lo aceptado y lleva, con un botón, a la verificación en
  * dos pasos (prerrevisión legal del 5.10a: sin ella, esta persona no veía nunca la confirmación).
  */
-export function RegistrationReady({ ref, name, cosigner, result }: { ref?: Ref<HTMLHeadingElement>; name: string; cosigner: string; result: { slug: string; legal: RegistrationLegalVersions; acceptedAt: string } }) {
+export function RegistrationReady({ ref, name, cosigner, result }: { ref?: Ref<HTMLHeadingElement>; name: string; cosigner: string | null; result: { slug: string; legal: RegistrationLegalVersions; acceptedAt: string } }) {
   const t = useTranslations('registration');
   const locale = useLocale() as Locale;
   const next = localizedPath(locale, `/panel/${result.slug}?bienvenida=1`);
@@ -192,7 +224,7 @@ export function RegistrationReady({ ref, name, cosigner, result }: { ref?: Ref<H
       <h2 id="verify-title" ref={ref} tabIndex={-1} className="font-joy text-2xl font-bold text-varsity-navy">
         {t('verify.title', { name })}
       </h2>
-      <FormAlert tone="success">{t('verify.createdExisting', { cosigner })}</FormAlert>
+      <FormAlert tone="success">{cosigner === null ? t('verify.createdExistingSingle') : t('verify.createdExisting', { cosigner })}</FormAlert>
       <AcceptedLegal legal={result.legal} acceptedAt={result.acceptedAt} />
       <a href={`${localizedPath(locale, '/acceso/doble-factor')}?next=${encodeURIComponent(next)}`} className={`${primaryButton} inline-flex items-center`} data-testid="registration-continue">
         {t('verify.continue')}
@@ -219,7 +251,7 @@ export function ActivationStep({ draft, errors, update, exemptLimitCents, groupC
         <ul className="flex list-disc flex-col gap-2 ps-5">
           <li>{t.rich('activation.exempt', { amount: formatCents(exemptLimitCents, locale), strong: (chunks) => <strong className="font-corp tabular-nums text-varsity-emerald">{chunks}</strong> })}</li>
           <li>{t('activation.groups', { count: groupCount, vertical: t(`vertical.${draft.vertical}`) })}</li>
-          <li>{t('activation.signers', { director: draft.director.roleLabel, cosigner: draft.cosigner.roleLabel })}</li>
+          <li>{draft.signatureMode === 'SINGLE' ? t('activation.signersSingle', { director: draft.director.roleLabel }) : t('activation.signers', { director: draft.director.roleLabel, cosigner: draft.cosigner.roleLabel })}</li>
           <li>{t('activation.kyb')}</li>
         </ul>
         <p className="text-sm text-ink-soft">{t('activation.money')}</p>

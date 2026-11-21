@@ -12,6 +12,7 @@ import { testConnection, type ConnectionResult } from '@/services/admin/connecti
 import { removeSecretValue, saveLegalText, saveSecretValue, saveSettingsSection, SettingsRejectedError } from '@/services/admin/platform-settings.service';
 import { settingsRuntimeFromEnv } from '@/services/admin/settings-runtime';
 import { cancelSuperadminInvitation, inviteSuperadmin, revokeSuperadmin, SuperadminTeamError } from '@/services/admin/superadmin-team.service';
+import { recordAccessReview } from '@/services/admin/console-confidentiality.service';
 
 /**
  * Acciones de `/admin/ajustes` (Sprint 5.4). Todas piden el Super-Admin verificado (TOTP de hace menos de 10 minutos, comprobado en el servidor a partir de la sesión): cambian lo que
@@ -64,6 +65,11 @@ export async function cancelSuperadminInvitationAction(payload: unknown): Promis
 
 export async function revokeSuperadminAction(payload: unknown): Promise<EntityActionResult> {
   return run('superadmin.revoke', (actor, meta) => revokeSuperadmin(getPrisma(), actor, payload, meta));
+}
+
+/** Deja anotada la revisión semestral de quién tiene acceso a la consola (decisión 94, `L-059`). */
+export async function recordAccessReviewAction(): Promise<EntityActionResult> {
+  return run('superadmin.access_review', (actor, meta) => recordAccessReview(getPrisma(), actor, meta));
 }
 
 export type ConnectionActionResult = { status: 'RESULT'; result: ConnectionResult } | { status: 'REAUTH_REQUIRED' | 'INVALID_INPUT' };

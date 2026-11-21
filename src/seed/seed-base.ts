@@ -1,4 +1,5 @@
 import type { Keyring } from '@/core/security/crypto';
+import { CONSOLE_CONFIDENTIALITY_VERSION } from '@/core/admin/console-confidentiality';
 import { normalizeCanonicalEmail } from '@/core/security/email-normalizer';
 import { sealSponsorTaxId } from '@/core/tax/tax-id-vault';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -45,6 +46,8 @@ export async function seedPlatformConfig(db: KorumPrismaClient, seed: KorumSeedD
 /** Usuarios (firmantes de cada entidad y Super-Admin de demostración), entidades, miembros y categorías propias. */
 export async function seedOrganizations(db: KorumPrismaClient, seed: KorumSeedData, clock: SeedClock): Promise<void> {
   const KYB_REVIEWED_AT = shiftDate(clock, KYB_REVIEWED_AT_REFERENCE);
+  // El compromiso de la consola no puede figurar aceptado antes de que existiera su texto: el día de la versión o el de la carga, lo que sea más tarde.
+  const confidentialityAcceptedAt = new Date(Math.min(Date.now(), Math.max(clock.now.getTime(), Date.parse(`${CONSOLE_CONFIDENTIALITY_VERSION}T09:00:00Z`))));
   await db.user.upsert({
     where: { id: SUPERADMIN_USER_ID },
     create: {
@@ -55,9 +58,13 @@ export async function seedOrganizations(db: KorumPrismaClient, seed: KorumSeedDa
       emailVerified: true,
       emailVerifiedAt: KYB_REVIEWED_AT,
       isSuperadmin: true,
-      twoFactorEnabled: true
+      twoFactorEnabled: true,
+      // Ya ha aceptado el compromiso de confidencialidad de la consola (decisión 94): la demostración entra directa.
+      consoleConfidentialityVersion: CONSOLE_CONFIDENTIALITY_VERSION,
+      consoleConfidentialityAcceptedAt: confidentialityAcceptedAt
     },
-    update: {}
+    // Una base ya sembrada antes del Sprint 5.10c recibe el compromiso aceptado (con la versión vigente); el resto de la cuenta se conserva.
+    update: { consoleConfidentialityVersion: CONSOLE_CONFIDENTIALITY_VERSION, consoleConfidentialityAcceptedAt: confidentialityAcceptedAt }
   });
 
   for (const org of seed.schools) {

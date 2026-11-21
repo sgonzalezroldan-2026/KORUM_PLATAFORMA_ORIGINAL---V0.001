@@ -19,6 +19,24 @@ import { validateTaxId } from '@/core/tax/tax-id';
 export const KYB_DOCUMENT_KINDS = ['TAX_ID_CARD', 'STATUTES', 'REPRESENTATIVE_ID', 'ACCOUNT_OWNERSHIP', 'LEY49_ACCREDITATION'] as const;
 export type KybDocumentKind = (typeof KYB_DOCUMENT_KINDS)[number];
 
+/**
+ * De quién es el documento de identidad de quien representa (decisión 92, `L-042`; política de privacidad §3.9): de quien lo sube, de la otra persona firmante (que recibe un
+ * email) o de una persona que no firma en KORUM, en cuyo caso quien lo sube declara que la ha avisado. Solo lo abren quien lo subió y el Super-Admin.
+ */
+export const KYB_HOLDERS = ['SELF', 'OTHER_SIGNER', 'THIRD_PARTY'] as const;
+export type KybHolder = (typeof KYB_HOLDERS)[number];
+
+export type KybHolderInput = { holder: 'SELF' } | { holder: 'OTHER_SIGNER'; holderUserId: string } | { holder: 'THIRD_PARTY'; thirdPartyInformed: true };
+
+export const kybHolderSchema = z.discriminatedUnion('holder', [
+  z.object({ holder: z.literal('SELF') }).strict(),
+  z.object({ holder: z.literal('OTHER_SIGNER'), holderUserId: z.string().trim().min(1).max(80) }).strict(),
+  z.object({ holder: z.literal('THIRD_PARTY'), thirdPartyInformed: z.literal(true) }).strict()
+]);
+
+/** Solo el documento de identidad dice de quién es: en los demás tipos no se admite nada. */
+export const kybNeedsHolder = (kind: KybDocumentKind): boolean => kind === 'REPRESENTATIVE_ID';
+
 export const KYB_STATUSES = ['PENDING', 'SUBMITTED', 'VERIFIED', 'REJECTED'] as const;
 export type KybStatus = (typeof KYB_STATUSES)[number];
 

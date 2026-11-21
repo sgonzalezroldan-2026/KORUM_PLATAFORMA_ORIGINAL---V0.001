@@ -2,7 +2,7 @@ import { auditDateRange, type AuditQuery } from '@/core/audit/audit-query';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { authorizeConsoleSession } from '@/services/admin/console-alerts.service';
 import { describeAccount, findAccountIdByEmail, loadEntityMembers, searchAudit, type AuditPage } from '@/services/audit/audit-viewer.service';
-import { authorizeTenant, recordAudit, TenantAccessError, type SessionActor } from './tenant-guard';
+import { authorizeTenant, recordAudit, recordKorumEntityAccess, TenantAccessError, type SessionActor } from './tenant-guard';
 
 /**
  * Visor de la auditoría (Sprint 5.8a): quién hizo qué, cuándo y desde dónde.
@@ -25,6 +25,11 @@ export interface ConsoleAuditView {
 
 export async function getConsoleAudit(db: KorumPrismaClient, actor: SessionActor, query: AuditQuery): Promise<ConsoleAuditView> {
   await authorizeConsoleSession(db, actor, 'console.audit', 'AuditLog');
+  // Filtrada por una entidad (o por una campaña, que es de una entidad), la búsqueda enseña los datos de esa entidad: queda en su lista de accesos (`L-065`).
+  const filteredOrganization = query.organizationId ?? (query.initiativeId ? (await db.initiative.findUnique({ where: { id: query.initiativeId }, select: { organizationId: true } }))?.organizationId : undefined);
+  if (filteredOrganization && (await db.organization.count({ where: { id: filteredOrganization } })) > 0) {
+    await recordKorumEntityAccess(db, actor, filteredOrganization, 'console.audit', { targetType: 'AuditLog', targetId: query.initiativeId ? `initiative:${query.initiativeId}` : filteredOrganization });
+  }
   const [page, organizations, account] = await Promise.all([
     searchAudit(db, { kind: 'console' }, { ...query, ...auditDateRange(query) }),
     db.organization.findMany({ orderBy: { name: 'asc' }, take: OPTIONS_LIMIT, select: { id: true, name: true } }),

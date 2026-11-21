@@ -91,9 +91,10 @@ const SECRETS: Record<string, SecretSummary> = {
 const crawlers = { search: [{ userAgent: 'PerplexityBot', allow: true }], training: [{ userAgent: 'GPTBot', allow: true }] };
 const NOW = new Date('2026-11-13T10:00:00Z');
 const MEMBERS = [
-  { id: 'yo', email: 'yo@korum.test', twoFactorEnabled: true, isYou: true, lastSeenAt: NOW },
-  { id: 'otra', email: 'otra@korum.test', twoFactorEnabled: false, isYou: false, lastSeenAt: null }
+  { id: 'yo', email: 'yo@korum.test', twoFactorEnabled: true, isYou: true, lastSeenAt: NOW, confidentialityAcceptedAt: NOW },
+  { id: 'otra', email: 'otra@korum.test', twoFactorEnabled: false, isYou: false, lastSeenAt: null, confidentialityAcceptedAt: null }
 ];
+const REVIEW = { lastReviewedAt: null, nextReviewAt: null, due: true };
 const OVERVIEW: LegalOverviewRow[] = (['terminos', 'privacidad', 'cookies', 'aviso-legal'] as const).flatMap((document) =>
   (['es', 'ca', 'en'] as const).map((locale) => ({ document, locale, version: document === 'terminos' && locale === 'es' ? '2026-11-13' : null, status: document === 'terminos' && locale === 'es' ? ('PUBLICADO' as const) : null, characters: 10, settingVersion: 0 }))
 );
@@ -167,7 +168,7 @@ describe('errores junto al campo y teclado', () => {
     await waitFor(() => expect(screen.getByTestId('secret-remove-paycomet.apiKey')).toHaveFocus());
     secretView.unmount();
 
-    const teamView = renderAll(<TeamSettings members={MEMBERS} invitations={[]} />);
+    const teamView = renderAll(<TeamSettings members={MEMBERS} invitations={[]} review={REVIEW} />);
     await user.click(within(screen.getAllByTestId('team-member')[1]!).getByTestId('team-revoke'));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus());
     await user.keyboard('{Escape}');
@@ -221,7 +222,7 @@ describe('errores junto al campo y teclado', () => {
   it('el idioma del email de la invitación se elige (por defecto el de la pantalla) y un correo rechazado se dice con texto, marca el campo y le devuelve el foco', async () => {
     const user = userEvent.setup();
     actions.inviteSuperadminAction.mockResolvedValue({ status: 'REJECTED', reason: 'INVALID_EMAIL', fields: [] });
-    renderAll(<TeamSettings members={MEMBERS} invitations={[]} />, 'ca');
+    renderAll(<TeamSettings members={MEMBERS} invitations={[]} review={REVIEW} />, 'ca');
     expect((screen.getByTestId('team-invite-language') as HTMLSelectElement).value).toBe('ca');
     await user.selectOptions(screen.getByTestId('team-invite-language'), 'en');
     await user.type(screen.getByTestId('team-invite-email'), 'esto-no-es-un-correo');
@@ -302,7 +303,7 @@ describe('segunda revisión de experiencia · foco tras el éxito, conflictos, c
 
   it('retirar el acceso con éxito pasa el foco al campo de invitar; anular una invitación pide confirmar con el foco en «Cancelar» y Escape la cierra', async () => {
     const user = userEvent.setup();
-    renderAll(<TeamSettings members={MEMBERS} invitations={[{ userId: 'nueva', email: 'nueva@korum.test', expiresAt: new Date('2026-11-16T10:00:00Z'), expired: false }]} />);
+    renderAll(<TeamSettings members={MEMBERS} invitations={[{ userId: 'nueva', email: 'nueva@korum.test', expiresAt: new Date('2026-11-16T10:00:00Z'), expired: false }]} review={REVIEW} />);
     await user.click(within(screen.getAllByTestId('team-member')[1]!).getByTestId('team-revoke'));
     await user.click(screen.getByTestId('team-revoke-yes'));
     await waitFor(() => expect(actions.revokeSuperadminAction).toHaveBeenCalled());
@@ -447,7 +448,7 @@ describe('segunda revisión de experiencia · foco tras el éxito, conflictos, c
 
   it('tras invitar con éxito el foco vuelve al campo del email', async () => {
     const user = userEvent.setup();
-    renderAll(<TeamSettings members={MEMBERS} invitations={[]} />);
+    renderAll(<TeamSettings members={MEMBERS} invitations={[]} review={REVIEW} />);
     await user.type(screen.getByTestId('team-invite-email'), 'nueva@korum.test');
     await user.click(screen.getByTestId('team-invite-send'));
     await waitFor(() => expect(actions.inviteSuperadminAction).toHaveBeenCalled());

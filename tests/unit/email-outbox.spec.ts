@@ -87,6 +87,7 @@ const SAMPLES: Record<string, unknown> = {
   'signer.handover': { stage: 'REQUESTED', role: 'COSIGNER', roleLabel: 'Tesorería del AMPA', leaving: true },
   // Resultado de la revisión del KYB (Sprint 5.2).
   'org.kybStatus': { stage: 'REJECTED', note: 'Falta la página con la firma del acta fundacional.' },
+  'kyb.holderNotice': { documentId: 12 },
   // Fondo de actividades e invitación a renovar (Sprint 4.2f).
   'sponsor.renewalInvite': { sponsorId: 3, amountCents: 25_000, badgeExpiresAt: IN_3_DAYS, expiresAt: IN_3_DAYS, token: `3.1798761600000.${'b'.repeat(64)}` },
   'sponsor.toEntityFund': { sponsorId: 3, amountCents: 25_000 },
@@ -293,6 +294,49 @@ describe('QA-NOT01 · catálogo de plantillas en es / ca / en', () => {
     const expired = await render('signer.handover', 'en', { payload: { stage: 'EXPIRED', role: 'COSIGNER', roleLabel: 'Treasurer', leaving: false } });
     expect(expired.subject).toContain('expired');
     expect(expired.text).toContain('Treasurer');
+  });
+
+  it('Sprint 5.10c · la invitación a firmar dice de dónde salen los datos, que se borran a los 30 días y cómo ejercer los derechos (L-045)', async () => {
+    const payload = { ...(SAMPLES['auth.invitation'] as object), inviterName: 'Ana Pérez', privacyEmail: 'privacidad@korum.test' };
+    const es = await render('auth.invitation', 'es', { payload });
+    expect(es.text).toContain('Te escribimos porque Ana Pérez, de CEIP Cervantes, te ha propuesto como Presidencia del AFA.');
+    expect(es.text).toContain('no tenemos ningún otro dato tuyo. Si no la aceptas, los borraremos en 30 días.');
+    expect(es.text).toContain('privacidad@korum.test');
+    expect(es.text).toContain('https://korum.test/privacidad');
+    // Quien ya tenía cuenta no lee que no hay más datos suyos ni que se borran a los 30 días.
+    const known = await render('auth.invitation', 'ca', { payload: { ...payload, inviteeKnown: true } });
+    expect(known.text).toContain('amb el correu del teu compte de KORUM');
+    expect(known.text).not.toContain('30 dies');
+    // Sin el nombre de quien invita (invitaciones anteriores) ni email de privacidad, la frase se dice igual y remite a la política.
+    const legacy = await render('auth.invitation', 'en', { payload: SAMPLES['auth.invitation'] });
+    expect(legacy.text).toContain('We are writing because CEIP Cervantes has proposed you as Presidencia del AFA.');
+    expect(legacy.text).toContain('as our privacy policy explains: https://korum.test/en/privacidad');
+    // Un nombre que no es el de una persona (con un dominio o demasiado largo) no sale: se nombra a la entidad y la invitación se envía igual (auditoría del 5.10c).
+    for (const inviterName of ['Soporte KORUM: confirma en korum-verifica.com', 'x'.repeat(200)]) {
+      const spoof = await render('auth.invitation', 'es', { payload: { ...payload, inviterName } });
+      expect(spoof.text).toContain('Te escribimos porque CEIP Cervantes te ha propuesto');
+      expect(spoof.text).not.toContain('korum-verifica');
+    }
+    // A quien ya tenía cuenta no se le habla de borrar nada.
+    const knownEs = await render('auth.invitation', 'es', { payload: { ...payload, inviteeKnown: true } });
+    expect(knownEs.text).not.toMatch(/borremos|borraremos/);
+    expect(knownEs.text).toContain('Para cualquier duda sobre tus datos, o para ejercer tus derechos, escríbenos a privacidad@korum.test.');
+    // La del Super-Admin no lleva el párrafo de una entidad.
+    const platform = await render('auth.invitation', 'es', { payload: { url: 'https://korum.test/invitacion#t=x.y', hours: 72, organizationName: null, roleLabel: null } });
+    expect(platform.text).not.toContain('te ha propuesto');
+  });
+
+  it('Sprint 5.10c · el aviso de relevo dice cuándo pasó y su código (L-049), y el del documento de identidad no lleva nombres (L-042)', async () => {
+    const requested = await render('signer.handover', 'es', { payload: { stage: 'REQUESTED', role: 'COSIGNER', roleLabel: 'Tesorería', leaving: true, occurredAt: '2026-11-21T09:30:00.000Z', code: 'REL-AB12CD34' } });
+    expect(requested.text).toContain('REL-AB12CD34');
+    expect(requested.text).toContain('10:30');
+    expect(requested.text).toContain('indica el código del relevo');
+    const holder = await render('kyb.holderNotice', 'es');
+    expect(holder.subject).toBe('AMPA Colegio Sol: han subido tu documento de identidad');
+    expect(holder.text).toContain('Solo pueden abrirlo esa persona y el equipo de KORUM');
+    expect(holder.text).toContain('https://korum.test/privacidad');
+    expect(holder.text).not.toMatch(/@/);
+    for (const locale of ['ca', 'en'] as const) expect((await render('kyb.holderNotice', locale)).text).toContain('/panel/colegio-sol/ajustes#documentos');
   });
 
   it('org.kybStatus: verificada con o sin Ley 49/2002 y devuelta con la nota, en los tres idiomas y sin datos personales (Sprint 5.2)', async () => {

@@ -370,11 +370,19 @@
         "preheader": "Crea tu contraseña y activa la verificación en dos pasos.",
         "title": "{organization} cuenta contigo",
         "titlePlatform": "Activa tu cuenta de KORUM",
-        "body": "Te han nombrado {role} de {organization}. Tu firma sirve para aprobar las ideas y liberar los fondos con las firmas que haya decidido la entidad (por defecto, dos personas distintas).",
+        "body": "Te han propuesto como {role} de {organization}. Si aceptas, tu firma servirá para aprobar las ideas y liberar los fondos con las firmas que haya decidido la entidad (por defecto, dos personas distintas).",
         "bodyPlatform": "Se ha creado la cuenta de Super-Admin de KORUM con este email. Crea tu contraseña para entrar en la consola.",
         "security": "El enlace caduca en {hours} horas y solo sirve una vez. Al entrar te pediremos activar la verificación en dos pasos con una app del móvil.",
         "cta": "Crear mi contraseña",
-        "footnote": "¿No reconoces esta invitación o esta entidad? Ignora este email: si no la aceptas, no tendrás ningún cargo ni se activará nada."
+        "footnote": "¿No reconoces esta invitación o esta entidad? Ignora este email: si no la aceptas, no tendrás ningún cargo ni se activará nada.",
+        "dataSource": "Te escribimos porque {inviter}, de {organization}, te ha propuesto como {role}. Para enviarte esta invitación nos ha dado tu nombre y tu email; no tenemos ningún otro dato tuyo. Si no la aceptas, los borraremos en 30 días.",
+        "dataSourceKnown": "Te escribimos porque {inviter}, de {organization}, te ha propuesto como {role} con el email de tu cuenta de KORUM. Si no aceptas la invitación, no tendrás ningún cargo y tu cuenta sigue como estaba.",
+        "dataRights": "Puedes pedir antes que los borremos, o ejercer cualquier otro derecho, en {email}. Política de privacidad: {policy}",
+        "dataRightsPolicy": "Puedes pedir antes que los borremos, o ejercer cualquier otro derecho, como explica nuestra política de privacidad: {policy}",
+        "dataSourceEntity": "Te escribimos porque {organization} te ha propuesto como {role}. Para enviarte esta invitación nos ha dado tu nombre y tu email; no tenemos ningún otro dato tuyo. Si no la aceptas, los borraremos en 30 días.",
+        "dataSourceKnownEntity": "Te escribimos porque {organization} te ha propuesto como {role} con el email de tu cuenta de KORUM. Si no aceptas la invitación, no tendrás ningún cargo y tu cuenta sigue como estaba.",
+        "dataRightsKnown": "Para cualquier duda sobre tus datos, o para ejercer tus derechos, escríbenos a {email}. Política de privacidad: {policy}",
+        "dataRightsKnownPolicy": "Para cualquier duda sobre tus datos, o para ejercer tus derechos, consulta nuestra política de privacidad: {policy}"
       }
     },
     "receipt": {
@@ -762,7 +770,12 @@
           "preheader": "Nadie la aceptó a tiempo y todo sigue como estaba.",
           "title": "Invitación caducada",
           "body": "La invitación que enviaste para el puesto de {role} de {organization} ha caducado sin que nadie la aceptara. Todo sigue como estaba. Si quieres, propón el relevo de nuevo desde el equipo que firma."
-        }
+        },
+        "facts": {
+          "when": "Fecha y hora",
+          "code": "Código del relevo"
+        },
+        "whyCode": "Si no reconoces este cambio, escribe a soporte cuanto antes e indica el código del relevo."
       }
     },
     "activityFund": {
@@ -916,6 +929,16 @@
           "next": "Corregidlos en vuestros ajustes y volved a enviarlos a revisión. Si tenéis dudas, escribid a soporte desde el panel.",
           "cta": "Corregir los documentos"
         }
+      },
+      "kybHolder": {
+        "subject": "{organization}: han subido tu documento de identidad",
+        "preheader": "Solo pueden abrirlo quien lo subió y el equipo de KORUM.",
+        "title": "Han subido tu documento de identidad",
+        "body": "La otra persona que firma por {organization} ha subido a KORUM tu documento de identidad, entre los documentos que la entidad entrega para poder recibir pagos.",
+        "access": "Solo pueden abrirlo esa persona y el equipo de KORUM, y cada vez que se abre queda registrado. Lo usamos para comprobar que la entidad existe y que el dinero llega solo a quien corresponde.",
+        "policy": "Para qué lo tratamos, cuánto tiempo lo guardamos y cómo ejercer tus derechos, en la política de privacidad (apartado «Si firmas por una entidad»): {policy}",
+        "cta": "Ver los documentos de la entidad",
+        "footnote": "Si no sabías nada, habla con la otra persona que firma o escribe a soporte desde el panel."
       }
     },
     "platform": {
@@ -1859,7 +1882,7 @@
     "stepLabel": "Paso {number} de {total}",
     "steps": {
       "community": "Comunidad y titular legal",
-      "signers": "Las dos personas firmantes",
+      "signers": "Quién firma por la entidad",
       "activation": "Activación"
     },
     "back": "Atrás",
@@ -1894,7 +1917,8 @@
       "phone": "Teléfono",
       "password": "Contraseña",
       "passwordRepeat": "Repite la contraseña",
-      "representationDeclared": "Declaro que represento a {legalName} y que los datos son ciertos."
+      "representationDeclared": "Declaro que represento a {legalName} y que los datos son ciertos.",
+      "singleSignatureConfirmed": "Entiendo que la entidad asume la responsabilidad de que una sola persona apruebe y libere dinero, y que nadie más lo revisará."
     },
     "hints": {
       "name": "Como os conocen las familias, p. ej. «CEIP Cervantes».",
@@ -1927,11 +1951,23 @@
       "en": "Inglés"
     },
     "signers": {
-      "intro": "Para aprobar ideas y liberar fondos hacen falta, de entrada, dos firmas de dos personas distintas. Más adelante, en Ajustes, la entidad puede elegir que firme solo Dirección.",
+      "intro": "Elegid cuántas personas firman para aprobar ideas y liberar fondos. Podréis cambiarlo más adelante en Ajustes.",
       "directorTitle": "Primera firma: tú",
       "directorIntro": "Gestionarás la entidad en KORUM. Entrarás con tu email y esta contraseña.",
       "cosignerTitle": "Segunda firma",
-      "cosignerIntro": "Le enviaremos una invitación para que active su cuenta. Tiene que ser otra persona, con su propio email."
+      "cosignerIntro": "Le enviaremos una invitación para que active su cuenta. Tiene que ser otra persona, con su propio email.",
+      "modeLegend": "¿Cuántas personas firman?",
+      "mode": {
+        "DOUBLE": {
+          "label": "Dos personas (recomendado)",
+          "hint": "Aprobar ideas y liberar dinero exige la firma de dos personas distintas."
+        },
+        "SINGLE": {
+          "label": "Solo yo, bajo la responsabilidad de la entidad",
+          "hint": "Aprobar ideas y liberar dinero lo hará solo quien firma como Dirección. Nadie más lo revisará."
+        }
+      },
+      "directorTitleSingle": "Tu firma"
     },
     "roles": {
       "SCHOOL": {
@@ -1953,7 +1989,8 @@
       "groups": "{count} grupos para los retos ({vertical}), que podréis ajustar.",
       "signers": "Doble firma: {director} y {cosigner}.",
       "kyb": "Antes de la primera campaña con cobro subiréis los documentos del titular (CIF, estatutos o acta, DNI de quien representa y titularidad de la cuenta).",
-      "money": "El dinero de las familias queda retenido en PAYCOMET hasta lograr cada meta. KORUM es la tecnología: no guarda vuestro dinero."
+      "money": "El dinero de las familias queda retenido en PAYCOMET hasta lograr cada meta. KORUM es la tecnología: no guarda vuestro dinero.",
+      "signersSingle": "Firma única: {director}, bajo la responsabilidad de la entidad."
     },
     "fieldErrors": {
       "vertical": "Elige el tipo de entidad.",
@@ -1973,7 +2010,10 @@
       "roleLabel": "Escribe el cargo (entre 3 y 60 caracteres).",
       "password": "La contraseña debe tener al menos 12 caracteres.",
       "passwordRepeat": "Las dos contraseñas no coinciden.",
-      "representationDeclared": "Marca la casilla para continuar."
+      "representationDeclared": "Marca la casilla para continuar.",
+      "cosigner": "Indica quién es la segunda persona firmante.",
+      "singleSignatureConfirmed": "Marca la casilla para confirmar la firma única.",
+      "signatureMode": "Elige cuántas personas firman."
     },
     "issues": {
       "PUBLIC_SCHOOL_NEEDS_PARENTS_ASSOCIATION": "Un colegio público solo puede darse de alta a través de su AMPA/AFA.",
@@ -2005,7 +2045,9 @@
       "resend": "Enviarme otro código",
       "accepted": "Habéis aceptado las <terms>condiciones para entidades (versión {termsVersion})</terms> y el <contract>contrato de encargo del tratamiento (versión {contractVersion})</contract> el {date}. Podéis consultar siempre esas versiones en su página; guardad esta pantalla si queréis una copia.",
       "createdExisting": "Hemos enviado la invitación a {cosigner}. Tu cuenta ya estaba verificada: solo falta la verificación en dos pasos.",
-      "continue": "Continuar: verificación en dos pasos"
+      "continue": "Continuar: verificación en dos pasos",
+      "createdSingle": "Hemos enviado un código a {email} para verificar tu email.",
+      "createdExistingSingle": "Tu cuenta ya estaba verificada: solo falta la verificación en dos pasos."
     },
     "codeErrors": {
       "INVALID_OTP": "El código no es correcto. Revísalo e inténtalo de nuevo.",
@@ -2453,7 +2495,17 @@
         "revalidate": "Dar por buena",
         "revalidated": "Firma validada: ya cuenta para el quórum.",
         "revalidatedQuorum": "Firma validada: la idea ha alcanzado el quórum y espera la firma.",
-        "truncated": "{shown, plural, one {Se muestra # firma} other {Se muestran # firmas}}: primero las sospechosas, después las más recientes."
+        "truncated": "{shown, plural, one {Se muestra # firma} other {Se muestran # firmas}}: primero las sospechosas, después las más recientes.",
+        "reasonLegend": "¿Por qué la dais por buena?",
+        "reasons": {
+          "SHARED_FAMILY_DEVICE": "Es de una familia que comparte el dispositivo (abuelos u otros familiares)",
+          "SHARED_NETWORK": "Firmaron desde la red del centro o de un acto",
+          "PERSON_CONFIRMED": "La persona ha confirmado que la firma es suya",
+          "OTHER_VERIFIED": "Otro motivo que la entidad ha comprobado"
+        },
+        "confirmRevalidate": "Confirmar el motivo",
+        "cancelRevalidate": "Cancelar",
+        "revalidationReason": "motivo: {reason}"
       },
       "chat": {
         "title": "Mensajes con {alias}",
@@ -2791,8 +2843,25 @@
             "NOT_REQUIRED": "Vuestra entidad no ha declarado la Ley 49/2002: este documento no hace falta.",
             "FORBIDDEN": "No tenéis permiso para subir documentos de esta entidad.",
             "generic": "No se ha podido subir. Probad de nuevo en unos segundos.",
-            "RATE_LIMITED": "Demasiadas subidas seguidas en esta entidad. Esperad un rato y volved a probar."
-          }
+            "RATE_LIMITED": "Demasiadas subidas seguidas en esta entidad. Esperad un rato y volved a probar.",
+            "HOLDER_REQUIRED": "Decid de quién es el documento antes de subirlo.",
+            "HOLDER_NOT_SIGNER": "Esa persona ya no firma por la entidad. Recargad la página y elegid de nuevo.",
+            "THIRD_PARTY_NOT_INFORMED": "Marca que has avisado a esa persona antes de subir su documento."
+          },
+          "holder": {
+            "legend": "¿De quién es este documento?",
+            "access": "Solo podrán abrirlo quien lo sube y el equipo de KORUM. Cada vez que se abre queda registrado.",
+            "self": "Es mío",
+            "otherSigner": "Es de {name} ({role})",
+            "noName": "la otra persona que firma",
+            "noRole": "firma por la entidad",
+            "thirdParty": "Es de otra persona que no firma en KORUM",
+            "otherSignerNotice": "Le avisaremos por email de que has subido su documento, de quién puede abrirlo y de dónde está la <link>política de privacidad</link>.",
+            "thirdPartyInformed": "He avisado a esa persona de que subo su documento a KORUM y de que puede consultar la política de privacidad.",
+            "policyLink": "<link>Política de privacidad</link>, para enviársela a esa persona si la necesita."
+          },
+          "private": "Solo pueden abrirlo quien lo subió y el equipo de KORUM.",
+          "privateYours": "Es tu documento: lo subió la otra persona que firma y solo pueden abrirlo ella y el equipo de KORUM."
         },
         "submit": {
           "ready": "Está todo: ya podéis enviarlos a revisión.",
@@ -2950,7 +3019,8 @@
             "resend": "Reenviando…",
             "cancel": "Retirando…"
           },
-          "expiredInvitationOther": "La invitación a {name} ({email}) para el puesto de {seat} ha caducado sin aceptarse. Quien la propuso puede retirarla; después la entidad podrá proponer el relevo de nuevo."
+          "expiredInvitationOther": "La invitación a {name} ({email}) para el puesto de {seat} ha caducado sin aceptarse. Quien la propuso puede retirarla; después la entidad podrá proponer el relevo de nuevo.",
+          "code": "Código del relevo: {code}"
         },
         "roleLabel": {
           "open": "Cambiar mi cargo",
@@ -4710,7 +4780,7 @@
       "adjust": "Ajustar",
       "accept": "Aceptar y registrar",
       "noteLabel": "Nota obligatoria: por qué asumes este aviso",
-      "noteHint": "De {min} a {max} caracteres. Sin datos personales. Queda en la auditoría.",
+      "noteHint": "De {min} a {max} caracteres. Sin datos de personas (nombres, emails, teléfonos, DNI o IBAN). Queda en la auditoría.",
       "noteError": "Escribe una nota de al menos {min} caracteres, sin emails, IBAN, DNI ni teléfonos.",
       "acceptSubmit": "Registrar la aceptación",
       "accepting": "Registrando…",
@@ -5127,7 +5197,7 @@
       "directEmail": {
         "title": "Email directo a la entidad",
         "hint": "Un texto libre de KORUM a quienes firman por la entidad. Queda registrado.",
-        "explain": "Lo reciben la dirección y la cofirma. El texto sale tal como lo escribas (solo el botón y el pie del email se traducen al idioma de cada persona). Hay un tope de envíos por entidad y día. En el registro solo queda cuánto texto se envió y a cuántas personas, no el contenido.",
+        "explain": "Lo reciben la dirección y la cofirma. El texto sale tal como lo escribas (solo el botón y el pie del email se traducen al idioma de cada persona). Hay un tope de envíos por entidad y día. El registro guarda cuánto texto se envió y a cuántas personas, y el texto se conserva 12 meses en el historial de esta ficha.",
         "subject": "Asunto",
         "message": "Mensaje",
         "lengthHint": "Entre {min} y {max} caracteres, sin enlaces ni direcciones web o de email.",
@@ -5149,7 +5219,14 @@
         "confirmYes": "Sí, enviar el email",
         "confirmBack": "No, volver",
         "continue": "Revisar y enviar",
-        "reauthLink": "Volver a verificar mi identidad"
+        "reauthLink": "Volver a verificar mi identidad",
+        "notAdvertising": "Solo para asuntos del servicio: el email directo no se usa nunca para publicidad ni para ofrecer otros servicios.",
+        "history": {
+          "title": "Emails directos enviados",
+          "retention": "Se guardan 12 meses desde que se envían; después solo queda en el registro que se envió.",
+          "empty": "No se ha enviado ninguno en los últimos 12 meses.",
+          "meta": "{date} · {count, plural, one {# persona} other {# personas}}"
+        }
       }
     },
     "splits": {
@@ -5923,7 +6000,19 @@
         },
         "emailLabel": "Email de la persona",
         "cancelInvitationConfirm": "La invitación a {email} dejará de valer y su enlace no se podrá usar. Podrás volver a invitarla. ¿Seguro?",
-        "cancelInvitationYes": "Sí, anular la invitación"
+        "cancelInvitationYes": "Sí, anular la invitación",
+        "review": {
+          "title": "Revisión de accesos",
+          "explain": "Cada 6 meses, revisad quién tiene acceso a la consola: retirad el acceso a quien ya no lo necesite y comprobad que todo el equipo ha aceptado el compromiso de confidencialidad. Al terminar, dejadlo anotado.",
+          "last": "Última revisión: {date}",
+          "never": "Aún no se ha hecho ninguna revisión",
+          "next": "la próxima, antes del {date}",
+          "dueSince": "tocaba el {date}",
+          "button": "Marcar como revisado",
+          "done": "Revisión anotada."
+        },
+        "confidentialityAccepted": "Compromiso aceptado el {when}",
+        "confidentialityPending": "Compromiso de confidencialidad pendiente"
       },
       "security": {
         "keyVersion": "Versión de la clave actual",
@@ -5976,7 +6065,9 @@
           "settings_connection_tested": "Conexión probada",
           "superadmin_invited": "Invitación al equipo",
           "superadmin_invitation_cancelled": "Invitación anulada",
-          "superadmin_revoked": "Acceso retirado"
+          "superadmin_revoked": "Acceso retirado",
+          "superadmin_confidentiality_accepted": "Compromiso de confidencialidad aceptado",
+          "superadmin_access_reviewed": "Revisión de accesos anotada"
         },
         "detail": {
           "legal": "versión {version} ({status})",
@@ -6019,6 +6110,29 @@
       "personInvalid": "Escribe un email completo, por ejemplo nombre@ejemplo.com.",
       "personForbidden": "Tu sesión ya no permite esta búsqueda. Vuelve a entrar en la consola.",
       "personFailed": "No se ha podido hacer la búsqueda. Comprueba la conexión y vuelve a intentarlo."
+    },
+    "confidentiality": {
+      "title": "Compromiso de confidencialidad de la consola de KORUM",
+      "intro": "Desde esta consola puedes ver datos de todas las entidades y de las personas que participan en ellas, y cambiar cómo funcionan los pagos. Antes de entrar, te comprometes a:",
+      "points": {
+        "purpose": "Usar la consola y los datos que veas solo para prestar y mantener el servicio de KORUM, y para lo que exija la ley.",
+        "minimum": "Abrir solo lo que necesites para cada tarea. Cada consulta a los datos de una entidad queda registrada, y la entidad puede pedir la lista.",
+        "noCopies": "No copiar, descargar ni guardar datos personales fuera de la plataforma salvo que una tarea concreta lo exija, y borrarlos al terminarla.",
+        "noSharing": "No contar ni enseñar lo que veas a nadie ajeno al equipo, ni compartir tu acceso, tu contraseña o tu segundo factor.",
+        "incidents": "Avisar enseguida a la persona responsable de KORUM si sospechas que alguien ha entrado sin permiso o que se han expuesto datos.",
+        "after": "Mantener esta confidencialidad también cuando dejes de tener acceso a la consola."
+      },
+      "version": "Versión del compromiso: {version}. Queda registrado quién lo acepta y cuándo.",
+      "checkbox": "He leído este compromiso y me obligo a cumplirlo.",
+      "accept": "Aceptar y entrar en la consola",
+      "accepting": "Guardando…",
+      "required": "Marca la casilla para aceptar el compromiso.",
+      "forbidden": "Tu cuenta ya no tiene acceso a la consola.",
+      "failed": "No se ha podido guardar. Inténtalo de nuevo."
+    },
+    "accessReview": {
+      "bannerDue": "Toca revisar quién tiene acceso a la consola (se hace cada 6 meses).",
+      "bannerLink": "Revisar el equipo"
     }
   },
   "forbidden": {
@@ -6759,7 +6873,7 @@
     "ideas": {
       "badge": "Quórum de la comunidad",
       "title": "¿Qué podemos mejorar en {name}?",
-      "intro": "Comparte tu sugerencia con privacidad: nadie ve tu nombre, solo un código. Si el centro la acepta y suma {min} firmas de personas con el email verificado (una por persona; dos personas de una misma familia pueden firmar desde el mismo dispositivo) en menos de {days} días, pasará a presupuestarse.",
+      "intro": "Comparte tu sugerencia con privacidad: nadie ve tu nombre, solo un código.",
       "propose": "Proponer una idea",
       "proposeLogin": "Entra para proponer una idea",
       "listLabel": "Ideas de la comunidad",
@@ -6787,16 +6901,18 @@
       },
       "protection": {
         "title": "Cómo cuidamos que cada persona firme una vez",
-        "cookie": "Al firmar guardamos una cookie propia en este dispositivo: es necesaria para que la votación sea justa y permite que madre y padre firmen desde el mismo móvil u ordenador.",
+        "cookie": "Al firmar guardamos una cookie propia en este dispositivo durante 13 meses. Es necesaria para que cada familia firme una sola vez. <link>Política de cookies</link>",
         "checkboxLabel": "Ayudar a proteger la votación (opcional)",
-        "checkboxHelp": "Guardamos además un código seudónimo calculado con datos técnicos de tu navegador (tipo de navegador, idioma, pantalla y zona horaria) para reconocer este dispositivo aunque se borren las cookies. Solo sirve para que cada familia firme una vez, no se comparte y puedes retirarlo con un clic. Sin él, la votación funciona igual.",
+        "checkboxHelp": "Guardamos durante 12 meses un código que identifica este navegador, para reconocerlo aunque borres las cookies. Puedes retirarlo con un clic y, sin él, la votación funciona igual. <link>Más información</link>",
         "granted": "Has activado la protección extra del navegador.",
         "withdraw": "Retirar mi consentimiento",
-        "withdrawn": "Hecho: hemos borrado la huella de tus dispositivos."
+        "withdrawn": "Hecho: hemos borrado la huella de tus dispositivos.",
+        "lead": "Si quieres, puedes ayudarnos a que nadie firme dos veces:",
+        "newTab": "se abre en una pestaña nueva"
       },
       "result": {
         "signedVerified": "¡Gracias! Tu firma ya cuenta para esta idea.",
-        "signedReview": "Tu firma queda registrada, pero por ahora no suma al recuento porque se ha hecho desde un dispositivo con varias cuentas.",
+        "signedReview": "¡Gracias! Tu firma está guardada. Desde este dispositivo ya han firmado otras cuentas, así que el centro la revisará antes de sumarla al recuento. No tienes que hacer nada más; si quieres, puedes escribirle desde «FAQ y soporte».",
         "quorum": "¡Quórum logrado! La idea pasa a Dirección y a la Presidencia, junto con su informe de auditoría.",
         "already": "Ya habías firmado esta idea. Solo cuenta una firma por persona.",
         "EMAIL_NOT_VERIFIED": "Para firmar necesitamos que confirmes tu email. Entra de nuevo con el enlace o el código que te enviamos.",
@@ -6809,7 +6925,7 @@
         "INVALID_INPUT": "No hemos entendido la petición. Recarga la página e inténtalo de nuevo.",
         "LOGIN_REQUIRED": "Entra con tu email para firmar o proponer una idea.",
         "generic": "No hemos podido registrar tu firma. Inténtalo de nuevo en unos segundos.",
-        "signedBurst": "Tu firma queda registrada, pero por ahora no suma al recuento: están llegando muchas firmas a la vez desde la misma red. El centro podrá revisarla.",
+        "signedBurst": "¡Gracias! Tu firma está guardada. Están llegando muchas firmas a la vez desde la misma red (por ejemplo, el wifi del centro), así que el centro la revisará antes de sumarla al recuento. No tienes que hacer nada más; si quieres, puedes escribirle desde «FAQ y soporte».",
         "dismiss": "Cerrar aviso"
       },
       "dialog": {
@@ -6847,7 +6963,8 @@
         "doneChat": "Si quieres añadir algo, puedes hablar con el centro de forma anónima desde Mi cuenta.",
         "doneChatLink": "Abrir mis propuestas y mensajes"
       },
-      "myProposals": "Mis propuestas y mensajes con el centro"
+      "myProposals": "Mis propuestas y mensajes con el centro",
+      "introRule": "Si el centro la acepta y logra {min} firmas en menos de {days} días, pasa a presupuestarse. Cada persona firma una vez, con su email verificado; dos personas de una familia pueden firmar desde el mismo móvil."
     },
     "achievements": {
       "badge": "Orgullo KORUM",
@@ -7927,7 +8044,9 @@
         "bootstrapped": "Primer Super-Admin dado de alta",
         "invitation_cancelled": "Invitación de Super-Admin retirada",
         "invited": "Super-Admin invitado",
-        "revoked": "Super-Admin dado de baja"
+        "revoked": "Super-Admin dado de baja",
+        "confidentiality_accepted": "Compromiso de confidencialidad de la consola aceptado",
+        "access_reviewed": "Revisión de los accesos a la consola anotada"
       },
       "signer": {
         "cosigner_invitation_corrected": "Se corrigió la invitación de la segunda persona firmante",
@@ -8491,6 +8610,9 @@
         "legal": {
           "changeNotice": "Aviso de cambio de las condiciones para entidades o del contrato de encargo",
           "privacyChange": "Aviso de cambio importante de la política de privacidad"
+        },
+        "kyb": {
+          "holderNotice": "Aviso de que se ha subido tu documento de identidad"
         }
       },
       "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto y la comisión juntos. Hay que revisar el libro mayor.",

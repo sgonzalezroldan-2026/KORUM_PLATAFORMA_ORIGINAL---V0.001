@@ -70,3 +70,9 @@ export async function loadLegalPage(db: Db, document: LegalDocument, locale: Leg
     versions: versions.map(({ version, publishedAt, effectiveAt, contentSha256 }) => ({ version, publishedAt, effectiveAt, contentSha256 }))
   };
 }
+
+/** Email de privacidad de KORUM para los avisos que lo citan (invitación a firmar, `L-045`). `null` si la consola aún no lo tiene o el ajuste no es válido. */
+export async function privacyContactEmail(db: Db): Promise<string | null> {
+  const { privacyEmail } = await legalMarkerValues(db);
+  return privacyEmail && privacyEmail.trim() !== '' ? privacyEmail.trim() : null;
+}

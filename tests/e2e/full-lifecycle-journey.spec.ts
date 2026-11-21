@@ -55,6 +55,8 @@ async function submitHolderDocuments(page: Page, t: T, locale: Lang, entity: Jou
     const name = t(`panel.settings.kyb.documents.kinds.${kind}.title`);
     const row = page.getByTestId(`kyb-${kind}`);
     await row.getByLabel(t('panel.settings.kyb.documents.fileLabel', { name })).setInputFiles(pdfFile(`kyb-${kind}`));
+    // El documento de identidad dice de quién es (decisión 92).
+    if (kind === 'REPRESENTATIVE_ID') await row.getByRole('radio', { name: t('panel.settings.kyb.documents.holder.self') }).check();
     await row.getByRole('button', { name: t('panel.settings.kyb.documents.upload') }).click();
     await server(row).toContainText(t('panel.settings.kyb.documents.uploaded', { name }));
   }

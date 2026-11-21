@@ -62,12 +62,27 @@ describe('reglas del alta de una entidad', () => {
       contentLocale: 'ca',
       publicIndexing: true,
       director: { name: 'Ana', email: 'ana@colegio.example', phone: '600111222', roleLabel: 'Dirección', password: 'una-contraseña-larga' },
-      cosigner: { name: 'Pau', email: 'pau@colegio.example', phone: '600333444', roleLabel: 'Presidencia AFA' },
+      signatureMode: 'DOUBLE',
+      cosigner: { name: 'Pau', email: 'pau@colegio.example', roleLabel: 'Presidencia AFA' },
       representationDeclared: true,
       acceptedLegal: { entityTerms: 'a'.repeat(64), processingContract: 'b'.repeat(64) }
     };
     expect(validateRegistration(raw).director.email).toBe('ana@colegio.example');
     expect(() => validateRegistration({ ...raw, representationDeclared: false })).toThrow(RegistrationError);
+    // Firma única desde el alta (decisión 95): sin segunda persona, pero con la confirmación de que la entidad asume esa responsabilidad.
+    const { cosigner: _cosigner, ...withoutCosigner } = raw;
+    expect(validateRegistration({ ...withoutCosigner, signatureMode: 'SINGLE', singleSignatureConfirmed: true }).signatureMode).toBe('SINGLE');
+    const failure = (payload: unknown) => {
+      try {
+        validateRegistration(payload);
+      } catch (error) {
+        return (error as RegistrationError).failure;
+      }
+      return null;
+    };
+    expect(failure({ ...withoutCosigner, signatureMode: 'SINGLE' })).toMatchObject({ code: 'INVALID', fields: ['singleSignatureConfirmed'] });
+    expect(failure({ ...withoutCosigner, signatureMode: 'DOUBLE' })).toMatchObject({ code: 'INVALID', fields: ['cosigner'] });
+    expect(failure({ ...raw, signatureMode: undefined })).toMatchObject({ code: 'INVALID', fields: ['signatureMode'] });
     try {
       validateRegistration({ ...raw, postalCode: '0820', director: { ...raw.director, password: 'corta' } });
     } catch (error) {

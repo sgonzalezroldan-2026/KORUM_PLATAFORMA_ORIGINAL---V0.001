@@ -208,7 +208,7 @@ test('QA-SEC11 y QA-SEC12 · el Super-Admin busca en la auditoría por persona, 
     { actorUserId: directorId, organizationId, action: 'sponsor.approved', targetType: 'Sponsor', targetId: '31337', metadata: { contactEmail: 'comercio@ejemplo.com', note: 'avisar a comercio@ejemplo.com', initiativeId: campaign } }
   ]);
 
-  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true WHERE id = $1`, [directorId]));
+  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now() WHERE id = $1`, [directorId]));
   await page.goto('/admin');
   await server(page.getByTestId('nav-audit')).toBeVisible();
   await page.getByTestId('nav-audit').click();

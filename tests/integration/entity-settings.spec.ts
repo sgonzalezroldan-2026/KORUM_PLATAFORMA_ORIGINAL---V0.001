@@ -61,8 +61,9 @@ async function team(overrides: Parameters<typeof createOrganization>[1] = {}) {
   };
 }
 
+// El documento de identidad dice de quién es (decisión 92): en estas pruebas, de quien lo sube.
 const upload = (actor: SessionActor, organizationId: string, kind: Parameters<typeof uploadKybDocument>[3]['kind'], now = new Date()) =>
-  uploadKybDocument(db, storage, actor, { organizationId, kind, bytes: pdf(kind), declaredMimeType: 'application/pdf', fileName: `${kind}.pdf` }, now);
+  uploadKybDocument(db, storage, actor, { organizationId, kind, bytes: pdf(kind), declaredMimeType: 'application/pdf', fileName: `${kind}.pdf`, ...(kind === 'REPRESENTATIVE_ID' ? { holder: { holder: 'SELF' } } : {}) }, now);
 
 const BASE_KINDS = ['TAX_ID_CARD', 'STATUTES', 'REPRESENTATIVE_ID', 'ACCOUNT_OWNERSHIP'] as const;
 
@@ -190,7 +191,11 @@ describe('Aislamiento y guardia', () => {
   it('abrir un documento: las dos firmas y el Super-Admin (con registro) reciben un enlace de 5 minutos; de otra entidad, como si no existiera', async () => {
     const mine = await team();
     const other = await team();
-    const { documentId } = await upload(mine.director, mine.organization.id, 'REPRESENTATIVE_ID');
+    // El documento de identidad solo lo abren quien lo subió y el Super-Admin (decisión 92): aquí lo sube la cofirma.
+    const { documentId } = await upload(mine.cosigner, mine.organization.id, 'REPRESENTATIVE_ID');
+    await expect(openKybDocument(db, storage, mine.director, mine.organization.id, documentId)).rejects.toBeInstanceOf(TenantAccessError);
+    const statutes = await upload(mine.cosigner, mine.organization.id, 'STATUTES');
+    await expect(openKybDocument(db, storage, mine.director, mine.organization.id, statutes.documentId)).resolves.toMatch(/^memory:\/\/signed\//);
     const url = await openKybDocument(db, storage, mine.cosigner, mine.organization.id, documentId);
     expect(storage.resolveSignedUrl(url)?.contentType).toBe('application/pdf');
     // Cada apertura queda en la auditoría (hay un DNI entre los documentos), y sin segundo factor no se abre.
@@ -240,7 +245,7 @@ describe('La base de datos protege los documentos entregados', () => {
 describe('Correcciones de la auditoría de seguridad', () => {
   it('la foto de un documento se guarda sin metadatos (la ubicación del móvil), aunque vaya al cubo privado', async () => {
     const { organization, director } = await team();
-    const { documentId } = await uploadKybDocument(db, storage, director, { organizationId: organization.id, kind: 'REPRESENTATIVE_ID', bytes: jpegWithExif(), declaredMimeType: 'image/jpeg', fileName: 'dni.jpg' });
+    const { documentId } = await uploadKybDocument(db, storage, director, { organizationId: organization.id, kind: 'REPRESENTATIVE_ID', bytes: jpegWithExif(), declaredMimeType: 'image/jpeg', fileName: 'dni.jpg', holder: { holder: 'SELF' } });
     const url = await openKybDocument(db, storage, director, organization.id, documentId);
     const stored = storage.resolveSignedUrl(url)!.body;
     for (const marker of SECRET_MARKERS) expect(containsText(stored, marker)).toBe(false);

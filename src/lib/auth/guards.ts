@@ -5,6 +5,7 @@ import type { Locale } from '@/i18n/routing';
 import { getPrisma } from '@/lib/prisma';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import { authorizeSuperadmin, authorizeTenant, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
+import { hasAcceptedConfidentiality } from '@/core/admin/console-confidentiality';
 import { getAuthSession, getSessionActor, type AuthSession } from './session';
 
 /**
@@ -52,14 +53,21 @@ export const requirePanelAccess = cache(async (locale: Locale, orgSlug: string):
   return { session, actor: actor as Extract<SessionActor, { kind: 'user' }>, organization };
 });
 
-/** Consola del Super-Admin (`/admin/*`). Cada apertura queda en `superadmin.access`. */
-export const requireSuperadminAccess = cache(async (locale: Locale): Promise<{ session: AuthSession; actor: Extract<SessionActor, { kind: 'user' }> }> => {
+/**
+ * Consola del Super-Admin (`/admin/*`). Cada apertura queda en `superadmin.access`. Sin el compromiso de confidencialidad vigente (decisión 94) toda página lleva a
+ * `/admin/compromiso` **antes** de cargar nada; solo el layout y esa página pasan `allowPendingConfidentiality` para poder enseñarlo.
+ */
+export const requireSuperadminAccess = cache(async (locale: Locale, allowPendingConfidentiality: boolean = false): Promise<{ session: AuthSession; actor: Extract<SessionActor, { kind: 'user' }>; confidentialityAccepted: boolean }> => {
   const nextPath = localizedPath(locale, '/admin');
   const session = await signedIn(locale, nextPath);
   const actor = await getSessionActor();
-  await orForbidden(authorizeSuperadmin(getPrisma(), actor, 'admin.view', 'Console'));
+  await orForbidden(authorizeSuperadmin(getPrisma(), actor, 'admin.view', 'Console', { withoutConfidentiality: true }));
   requireSecondFactor(session, locale, nextPath);
-  return { session, actor: actor as Extract<SessionActor, { kind: 'user' }> };
+  const user = actor as Extract<SessionActor, { kind: 'user' }>;
+  const account = await getPrisma().user.findUnique({ where: { id: user.userId }, select: { consoleConfidentialityVersion: true } });
+  const confidentialityAccepted = account !== null && hasAcceptedConfidentiality(account);
+  if (!confidentialityAccepted && !allowPendingConfidentiality) redirect({ href: '/admin/compromiso', locale });
+  return { session, actor: user, confidentialityAccepted };
 });
 
 /** Página del doble factor: basta con tener sesión. */

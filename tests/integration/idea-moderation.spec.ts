@@ -194,15 +194,26 @@ describe('Firmas sospechosas y quórum', () => {
     const signature = await db.ideaSignatureAudit.create({ data: { ideaId: idea.id, canonicalEmail: `${uniqueId('vecina')}@x.es`, status: 'SUSPICIOUS', reason: 'ideas.audit.ipBurst', accountOrder: 1 } });
     await db.idea.update({ where: { id: idea.id }, data: { votes: 3, suspiciousVotes: 1 } });
 
-    expect(await revalidateSignature(db, directorActor, organization.id, { ideaId: idea.id, signatureId: signature.id }, NOW)).toEqual({ quorumReached: true });
+    expect(await revalidateSignature(db, directorActor, organization.id, { ideaId: idea.id, signatureId: signature.id, reason: 'SHARED_FAMILY_DEVICE' }, NOW)).toEqual({ quorumReached: true });
     expect(await db.idea.findUniqueOrThrow({ where: { id: idea.id } })).toMatchObject({ phase: 'DOUBLE_CHECK', verifiedVotes: 3, suspiciousVotes: 0 });
     expect((await db.ideaSignatureAudit.findUniqueOrThrow({ where: { id: signature.id } })).reason).toBe('ideas.audit.ipBurst');
-    await expect(revalidateSignature(db, directorActor, organization.id, { ideaId: idea.id, signatureId: signature.id }, NOW)).rejects.toMatchObject({ reason: 'NOT_SUSPICIOUS' });
+    // El motivo, de la lista cerrada (decisión 93, L-007), queda en la firma y en la auditoría.
+    expect(await db.ideaSignatureAudit.findUniqueOrThrow({ where: { id: signature.id } })).toMatchObject({ status: 'VERIFIED', revalidationReason: 'SHARED_FAMILY_DEVICE' });
+    expect((await db.auditLog.findFirstOrThrow({ where: { organizationId: organization.id, action: 'idea.signature_revalidated' }, orderBy: { id: 'desc' } })).metadataJson).toMatchObject({ signatureId: signature.id, reason: 'SHARED_FAMILY_DEVICE' });
+    // Sin motivo, o con uno que no es de la lista (texto libre), no se acepta.
+    await expect(revalidateSignature(db, directorActor, organization.id, { ideaId: idea.id, signatureId: signature.id }, NOW)).rejects.toMatchObject({ reason: 'INVALID_INPUT' });
+    await expect(revalidateSignature(db, directorActor, organization.id, { ideaId: idea.id, signatureId: signature.id, reason: 'Es la abuela de Marta' }, NOW)).rejects.toMatchObject({ reason: 'INVALID_INPUT' });
+    // Desde otra entidad se deniega como ajena antes de mirar el motivo, aunque venga mal formado, y queda el rastro (verificación final del 5.10c).
+    const outsider: SessionActor = { kind: 'user', userId: (await createUser(db, { twoFactorEnabled: true })).id, isSuperadmin: false, memberships: [{ organizationId: (await createOrganization(db)).id, role: 'DIRECTOR' }], secondFactor: true };
+    await expect(revalidateSignature(db, outsider, organization.id, { ideaId: idea.id, signatureId: signature.id }, NOW)).rejects.toBeInstanceOf(TenantAccessError);
+    expect(await db.auditLog.count({ where: { organizationId: organization.id, action: 'tenant.access_denied', actorUserId: outsider.kind === 'user' ? outsider.userId : '' } })).toBe(1);
+    await expect(db.ideaSignatureAudit.update({ where: { id: signature.id }, data: { revalidationReason: 'Es la abuela de Marta' } })).rejects.toThrow();
+    await expect(revalidateSignature(db, directorActor, organization.id, { ideaId: idea.id, signatureId: signature.id, reason: 'SHARED_NETWORK' }, NOW)).rejects.toMatchObject({ reason: 'NOT_SUSPICIOUS' });
 
     // Una idea que ya venció no se resucita revalidando firmas.
     const expired = await createIdea(organization.id, { phase: 'PUBLIC_VOTING', verifiedVotes: 2, expiresAt: new Date(NOW.getTime() - 1000) });
     const late = await db.ideaSignatureAudit.create({ data: { ideaId: expired.id, canonicalEmail: `${uniqueId('tarde')}@x.es`, status: 'SUSPICIOUS', reason: 'ideas.audit.ipBurst', accountOrder: 1 } });
-    await expect(revalidateSignature(db, directorActor, organization.id, { ideaId: expired.id, signatureId: late.id }, NOW)).rejects.toMatchObject({ reason: 'WRONG_PHASE' });
+    await expect(revalidateSignature(db, directorActor, organization.id, { ideaId: expired.id, signatureId: late.id, reason: 'PERSON_CONFIRMED' }, NOW)).rejects.toMatchObject({ reason: 'WRONG_PHASE' });
     expect((await db.idea.findUniqueOrThrow({ where: { id: expired.id } })).phase).toBe('PUBLIC_VOTING');
 
     const view = await loadApprovalsData(db, SECRET, directorActor, organization.id, NOW);

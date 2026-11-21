@@ -169,7 +169,7 @@ test('QA-SEC13 · el Super-Admin descarga el expediente de una campaña y el de 
   const errors = trackConsoleErrors(page);
   const entity = await registerEntityAndEnterPanel(page, isMobile);
   const sample = await withE2eDb(async (db) => {
-    await db.query(`UPDATE "User" SET "isSuperadmin" = true WHERE lower(email) = lower($1)`, [entity.director]);
+    await db.query(`UPDATE "User" SET "isSuperadmin" = true, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now() WHERE lower(email) = lower($1)`, [entity.director]);
     // Una campaña de la demostración ya liquidada y una donación suya cobrada, con su pedido.
     const campaign = (await db.query<{ id: number; walletEscrowId: string; payoutId: number }>(`SELECT i.id, i."walletEscrowId", p.id AS "payoutId" FROM "Initiative" i JOIN "EscrowPayout" p ON p."initiativeId" = i.id WHERE p.status = 'EXECUTED' ORDER BY i.id ASC LIMIT 1`)).rows[0]!;
     const charge = (await db.query<{ id: number; paycometOrder: string; guestEmail: string | null }>(`SELECT id, "paycometOrder", "guestEmail" FROM "Contribution" WHERE type = 'DONATION' AND status = 'COMPLETED' AND "paycometOrder" IS NOT NULL ORDER BY id ASC LIMIT 1`)).rows[0]!;
@@ -234,7 +234,11 @@ test('QA-SEC13 · el Super-Admin descarga el expediente de una campaña y el de 
   await expect(reference).toHaveAttribute('aria-invalid', 'true');
   await expect(reference).toHaveAttribute('aria-describedby', 'dossier-ref-hint dossier-result');
   await expect(kind).toHaveValue('campana');
+  // El formulario es un GET de página completa: se escribe cuando la página nueva ha terminado de cargar (y de hidratarse). Escribir antes hacía que la
+  // hidratación devolviera el campo a su valor y se volviera a enviar «2000000000» (intermitencia vista en la pasada final del 5.10c).
+  await page.waitForLoadState('load');
   await reference.fill('doce');
+  await expect(reference).toHaveValue('doce');
   await page.getByTestId('dossier-find').click();
   await server(result(page)).toHaveText('Eso no es un número válido. Escribe solo el número (o el pedido de Paycomet, si es una aportación).');
   await expect(reference).toHaveValue('doce');

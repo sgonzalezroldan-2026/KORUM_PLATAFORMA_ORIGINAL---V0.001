@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
 import { sendDirectEmailAction, type DirectEmailActionResult } from '@/app/[locale]/(superadmin)/admin/soporte/actions';
 import { hasLinkOrAddress } from '@/core/admin/console-support-rules';
@@ -16,13 +17,15 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
 /**
  * «✉️ Enviar email directo al centro» (prototipo; aplazado del 5.2): un texto libre de KORUM a quienes firman por la entidad. El texto sale tal como se escribe (solo el botón y el
  * pie del email se traducen al idioma de cada persona), con el nombre de KORUM, sin enlaces ni direcciones, y no se puede retirar: antes de enviar hay una confirmación con la
- * entidad. Lleva un tope de envíos por entidad y por persona y día; queda en la auditoría con la longitud del texto y a cuántas personas salió, nunca con el contenido.
+ * entidad. Lleva un tope de envíos por entidad y por persona y día; queda en la auditoría con la longitud del texto y a cuántas personas salió, y el texto se conserva 12 meses
+ * (`L-054`) en el historial de la ficha. No es para publicidad (`L-051`): se recuerda junto al formulario.
  */
 export function OrgDirectEmail({ organizationId, organizationName, disabled }: { organizationId: string; organizationName: string; disabled: boolean }) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('admin.org360.directEmail');
   const locale = useLocale() as Locale;
   const { toast } = useToast();
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
@@ -47,6 +50,8 @@ export function OrgDirectEmail({ organizationId, organizationName, disabled }: {
           toast({ tone: 'success', title: t('sent', { count: outcome.recipients }) });
           setSubject('');
           setMessage('');
+          // El historial de la ficha (12 meses) ya lo tiene.
+          router.refresh();
         }
         focusLater(`${id}-subject`);
       } catch {
@@ -69,6 +74,10 @@ export function OrgDirectEmail({ organizationId, organizationName, disabled }: {
       data-testid="direct-email"
     >
       <p className="text-sm text-ink-soft">{t('explain')}</p>
+      <p className="text-sm font-semibold text-varsity-navy" data-testid="direct-not-advertising">
+        <span aria-hidden="true">{'⚠️ '}</span>
+        {t('notAdvertising')}
+      </p>
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-subject`} className="text-sm font-semibold text-ink-soft">
           {t('subject')}

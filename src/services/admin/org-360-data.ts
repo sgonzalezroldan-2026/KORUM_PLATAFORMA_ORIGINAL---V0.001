@@ -1,6 +1,7 @@
 import { pickTariffValues, type TariffValues } from '@/core/admin/org-360-rules';
 import { kybReadiness, type KybReadiness } from '@/core/panel/entity-settings-rules';
 import { maskEmail } from '@/core/panel/team-rules';
+import { daysBefore, RETENTION } from '@/core/privacy/retention-policy';
 import type { Db } from '@/lib/db';
 import { loadBiSnapshot, type BiSnapshot } from './bi-snapshot';
 
@@ -80,6 +81,8 @@ export interface Org360View {
   globalTariffs: TariffValues;
   categories: OrgCategoryView[];
   invoices: OrgInvoiceView[];
+  /** Emails directos de KORUM a la entidad de los últimos 12 meses, el más reciente primero (`L-054`). */
+  directMessages: Array<{ id: number; subject: string; message: string; recipients: number; sentAt: string }>;
   business: BiSnapshot;
 }
 
@@ -90,11 +93,12 @@ const hint = (iban: string | null) => {
 };
 
 const MAX_INVOICES = 100;
+const MAX_DIRECT_MESSAGES = 50;
 
 export async function loadOrganization360(db: Db, organizationId: string, now: Date = new Date()): Promise<Org360View | null> {
   const organization = await db.organization.findUnique({ where: { id: organizationId } });
   if (!organization) return null;
-  const [documents, members, handover, globalConfig, globalCategories, ownCategories, invoices, business] = await Promise.all([
+  const [documents, members, handover, globalConfig, globalCategories, ownCategories, invoices, directMessages, business] = await Promise.all([
     db.kybDocument.findMany({ where: { organizationId, replacedAt: null }, orderBy: { id: 'asc' }, select: { id: true, kind: true, createdAt: true } }),
     db.organizationMember.findMany({ where: { organizationId, role: { in: ['DIRECTOR', 'COSIGNER'] }, user: { gdprAnonymizedAt: null } }, orderBy: { id: 'asc' }, select: { id: true, role: true, roleLabel: true, createdAt: true, user: { select: { name: true, email: true, twoFactorEnabled: true } } } }),
     db.signerHandover.findFirst({ where: { organizationId, status: 'INVITED' }, select: { id: true, role: true, expiresAt: true } }),
@@ -102,6 +106,8 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
     db.globalCategory.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { name: true, icon: true, rule: true } }),
     db.organizationCategory.findMany({ where: { organizationId }, orderBy: { id: 'asc' }, select: { name: true, icon: true, rule: true, isCustom: true } }),
     db.invoice.findMany({ where: { organizationId }, orderBy: { id: 'desc' }, take: MAX_INVOICES, select: { id: true, invoiceNumber: true, issuedAt: true, invoiceType: true, concept: true, totalAmountCents: true, verifactuStatus: true } }),
+    // Lo que la purga aún no ha borrado, pero nunca más de 12 meses aunque la purga se retrase.
+    db.platformDirectMessage.findMany({ where: { organizationId, createdAt: { gte: daysBefore(now, RETENTION.directMessageDays) } }, orderBy: { id: 'desc' }, take: MAX_DIRECT_MESSAGES, select: { id: true, subject: true, message: true, recipients: true, createdAt: true } }),
     loadBiSnapshot(db, { organizationId })
   ]);
 
@@ -146,6 +152,7 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
     globalTariffs: pickTariffValues(globalConfig),
     categories: [...byName.values()],
     invoices: invoices.map((invoice) => ({ ...invoice, issuedAt: invoice.issuedAt.toISOString() })),
+    directMessages: directMessages.map((row) => ({ id: row.id, subject: row.subject, message: row.message, recipients: row.recipients, sentAt: row.createdAt.toISOString() })),
     business
   };
 }

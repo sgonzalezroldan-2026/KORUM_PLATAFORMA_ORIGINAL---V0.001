@@ -15,11 +15,51 @@ test.describe.configure({ timeout: 240_000 });
 
 const SECRET = 'indexnow-clave-e2e-secreta-98765';
 
-async function enterAsSuperadmin(page: Page, isMobile: boolean): Promise<RegisteredEntity> {
+async function enterAsSuperadmin(page: Page, isMobile: boolean, options: { confidentiality?: boolean } = {}): Promise<RegisteredEntity> {
   const entity = await registerEntityAndEnterPanel(page, isMobile);
-  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true WHERE lower("email") = lower($1)`, [entity.director]));
+  // Con el compromiso de confidencialidad de la consola ya aceptado (decisión 94), salvo en la prueba que lo recorre.
+  const accepted = options.confidentiality === false ? '' : `, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now()`;
+  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true${accepted} WHERE lower("email") = lower($1)`, [entity.director]));
   return entity;
 }
+
+test('QA-LEG05 · compromiso de confidencialidad antes de ver la consola y revisión semestral de accesos (decisión 94, L-059)', async ({ page, isMobile }) => {
+  const errors = trackConsoleErrors(page);
+  await enterAsSuperadmin(page, isMobile, { confidentiality: false });
+  await page.goto('/admin/entidades');
+  // Sin aceptar el compromiso no se ve nada de la consola: cualquier página lleva al compromiso antes de cargar nada.
+  await server(page).toHaveURL(/\/admin\/compromiso$/);
+  const gate = page.getByTestId('console-confidentiality');
+  await server(gate).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Compromiso de confidencialidad de la consola de KORUM' })).toBeFocused();
+  await expect(page.getByTestId('nav-settings')).toHaveCount(0);
+  await expect(gate.getByRole('listitem')).toHaveCount(6);
+  await expectNoSeriousA11yViolations(page);
+  await expectNoHorizontalOverflow(page);
+  // Sin marcar la casilla se dice qué falta, junto a ella.
+  await page.getByTestId('confidentiality-accept').click();
+  await expect(gate.getByText('Marca la casilla para aceptar el compromiso.')).toBeVisible();
+  await expect(page.getByTestId('confidentiality-check')).toHaveAttribute('aria-invalid', 'true');
+  await page.getByTestId('confidentiality-check').check();
+  await page.getByTestId('confidentiality-accept').click();
+  await server(page).toHaveURL(/\/admin$/);
+  await server(page.getByTestId('nav-settings')).toBeVisible();
+  await expect(gate).toHaveCount(0);
+  // Ya aceptado, la página del compromiso lleva a la consola.
+  await page.goto('/admin/compromiso');
+  await server(page).toHaveURL(/\/admin$/);
+
+  // Ajustes → Equipo: cuándo aceptó cada persona y la revisión de accesos.
+  await page.goto('/admin/ajustes#equipo');
+  const review = page.getByTestId('access-review');
+  await server(review).toBeVisible();
+  await expect(page.getByTestId('team-confidentiality').first()).toContainText(/Compromiso aceptado el|Compromiso de confidencialidad pendiente/);
+  // Anotar la revisión pide el segundo factor reciente: con la sesión recién verificada, se anota (o se pide verificar otra vez).
+  await review.getByTestId('access-review-done').click();
+  await server(review).toContainText(/Revisión anotada|Última revisión|vuelvas a poner tu código|verificar/i);
+  await expectNoMissingTranslations(page);
+  expect(errors).toEqual([]);
+});
 
 /** Cada prueba limpia **solo** lo suyo: las pruebas de escritorio corren a la vez y borrar el texto o la clave de otra la dejaría con una versión que ya no existe. */
 async function cleanup(settings: string[], secrets: string[] = []) {

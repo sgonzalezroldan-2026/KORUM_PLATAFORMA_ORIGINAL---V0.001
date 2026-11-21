@@ -7,6 +7,9 @@ import type { Locale } from '@/generated/prisma/enums';
 import { inTransaction, type Db } from '@/lib/db';
 import { queueAuthEmail, type DispatchEmails } from '@/lib/auth/auth-emails';
 import { lockEntityLegalTexts, recordLegalAcceptances, resolveLegalVersion } from '@/services/legal/legal-archive.service';
+import { inviterDisplayName } from '@/core/panel/team-rules';
+import { privacyContactEmail } from '@/services/legal/legal-page-data';
+import { isKnownAccount } from '@/services/panel/team-common';
 import { createInvitation, INVITATION_HOURS, invitationUrl, listPendingCosignerInvitations } from './invitations';
 import { provinceByCode } from './provinces';
 import { ownershipFor, participationTemplate, registrationIssues, registrationSchema, type RegistrationInput, type RegistrationIssue } from './registration-rules';
@@ -17,9 +20,10 @@ import { ownershipFor, participationTemplate, registrationIssues, registrationSc
  * 1. La entidad, con sus tarifas copiadas del motor de reglas (`GlobalConfig`): **1.000 € exentos** (o lo que fije el Super-Admin), el curso
  *    de sus cupos desde el primer día (`quotaPeriod = academicYearFor(now)`), su hucha `WLT-ESC-XXXXXX`, la plantilla de grupos de su vertical,
  *    el idioma de sus contenidos y si aparece en buscadores. KYB `PENDING`: sin documentos no podrá publicar campañas con cobro.
- * 2. La persona `DIRECTOR` (cuenta nueva con contraseña, pendiente de verificar el email con un código) y la invitación a la `COSIGNER`, que
- *    solo pasa a firmar cuando la acepta.
- * 3. El email de invitación al cofirmante, en la bandeja de salida.
+ * 2. La persona `DIRECTOR` (cuenta nueva con contraseña, pendiente de verificar el email con un código) y, con doble firma, la invitación a la `COSIGNER`,
+ *    que solo pasa a firmar cuando la acepta. Con firma única (decisión 95) la entidad nace en `SINGLE`, sin segunda persona, y la confirmación de que
+ *    asume esa responsabilidad queda en la auditoría del alta.
+ * 3. El email de invitación al cofirmante, en la bandeja de salida (solo con doble firma).
  * 4. La aceptación de las condiciones para entidades y del contrato de encargo (Sprint 5.10a, `QA-LEG02`): solo las versiones vigentes y publicadas, las
  *    que la persona tenía delante; si mientras tanto se publicó otra, el alta se para y se le enseña la nueva.
  *
@@ -120,7 +124,9 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
   const input = validateRegistration(raw);
   const now = context.now ?? new Date();
   const directorCanonical = canonical(input.director.email, 'director.email');
-  const cosignerCanonical = canonical(input.cosigner.email, 'cosigner.email');
+  // Con firma única lo escrito en el bloque de la segunda persona se descarta: no se crea su cuenta ni se le escribe.
+  const cosigner = input.signatureMode === 'DOUBLE' ? input.cosigner! : null;
+  const cosignerCanonical = cosigner ? canonical(cosigner.email, 'cosigner.email') : null;
   if (directorCanonical === cosignerCanonical) throw new RegistrationError({ code: 'SAME_INBOX' });
 
   const queued: number[] = [];
@@ -134,7 +140,7 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
     if (await tx.organization.findUnique({ where: { slug: input.slug }, select: { id: true } })) throw new RegistrationError({ code: 'SLUG_TAKEN' });
     const [existingDirector, existingCosigner] = await Promise.all([
       tx.user.findUnique({ where: { canonicalEmail: directorCanonical }, select: { id: true, isSuperadmin: true, gdprAnonymizedAt: true, accounts: { where: { providerId: 'credential', password: { not: null } }, select: { id: true } } } }),
-      tx.user.findUnique({ where: { canonicalEmail: cosignerCanonical }, select: { id: true, email: true, isSuperadmin: true, gdprAnonymizedAt: true } })
+      cosignerCanonical ? tx.user.findUnique({ where: { canonicalEmail: cosignerCanonical }, select: { id: true, email: true, isSuperadmin: true, gdprAnonymizedAt: true } }) : null
     ]);
     // Las cuentas que ya existen se bloquean y se vuelve a leer su rol: si a la vez aceptan una invitación de Super-Admin (que bloquea la misma fila), una de las dos operaciones espera a la
     // otra y nadie acaba siendo Super-Admin y firmante a la vez.
@@ -186,7 +192,8 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
         quotaPeriod: academicYearFor(now),
         participationGroupsJson: participationTemplate(input.vertical).map((cluster) => ({ group: cluster.group, items: cluster.items })),
         contentLocale: input.contentLocale,
-        publicIndexing: input.publicIndexing
+        publicIndexing: input.publicIndexing,
+        signatureMode: input.signatureMode
       }
     });
 
@@ -197,29 +204,31 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
     if (!existingDirector || existingDirector.accounts.length === 0) {
       await tx.account.create({ data: { id: randomUUID(), userId: directorUserId, accountId: directorUserId, providerId: 'credential', password: await hashPassword(input.director.password) } });
     }
-    const cosignerUserId = existingCosigner?.id ?? randomUUID();
-    if (!existingCosigner) {
-      await tx.user.create({ data: { id: cosignerUserId, name: input.cosigner.name, email: input.cosigner.email, canonicalEmail: cosignerCanonical, locale: input.contentLocale } });
-    }
     await tx.organizationMember.create({ data: { organizationId, userId: directorUserId, role: 'DIRECTOR', roleLabel: input.director.roleLabel } });
     // Quien crea la entidad acepta por ella sus condiciones y el contrato de encargo: queda quién, cuándo, en qué idioma y qué versión.
     await recordLegalAcceptances(tx, { userId: directorUserId, organizationId, source: 'alta', items: legal.items, now });
     // La segunda firma no existe hasta que esa persona acepta la invitación (el cargo viaja en ella): nadie pasa a firmar por una entidad
     // que no conoce solo porque alguien escriba su email.
-
-    const cosignerLocale = (await tx.user.findUniqueOrThrow({ where: { id: cosignerUserId }, select: { locale: true } })).locale;
-    const { token } = await createInvitation(tx, { userId: cosignerUserId, organizationId, purpose: 'COSIGNER', roleLabel: input.cosigner.roleLabel, displayName: input.cosigner.name }, now);
-    await queueAuthEmail(
-      { db: tx, hmacSecret: context.hmacSecret, dispatch: (ids) => queued.push(...ids) },
-      {
-        template: 'auth.invitation',
-        // A la dirección **de la cuenta** si ya existe: el email se busca por su forma canónica (sin alias `+…`) y lo tecleado puede ser otro buzón que el de esa cuenta.
-        to: existingCosigner?.email ?? input.cosigner.email,
-        locale: cosignerLocale,
-        organizationId,
-        payload: { url: invitationUrl(context.appUrl, cosignerLocale, token), hours: INVITATION_HOURS, organizationName: input.name, roleLabel: input.cosigner.roleLabel }
+    if (cosigner && cosignerCanonical) {
+      const cosignerUserId = existingCosigner?.id ?? randomUUID();
+      if (!existingCosigner) {
+        await tx.user.create({ data: { id: cosignerUserId, name: cosigner.name, email: cosigner.email, canonicalEmail: cosignerCanonical, locale: input.contentLocale } });
       }
-    );
+      const { locale: cosignerLocale } = await tx.user.findUniqueOrThrow({ where: { id: cosignerUserId }, select: { locale: true } });
+      const cosignerKnown = existingCosigner ? await isKnownAccount(tx, cosignerUserId) : false;
+      const { token } = await createInvitation(tx, { userId: cosignerUserId, organizationId, purpose: 'COSIGNER', roleLabel: cosigner.roleLabel, displayName: cosigner.name }, now);
+      await queueAuthEmail(
+        { db: tx, hmacSecret: context.hmacSecret, dispatch: (ids) => queued.push(...ids) },
+        {
+          template: 'auth.invitation',
+          // A la dirección **de la cuenta** si ya existe: el email se busca por su forma canónica (sin alias `+…`) y lo tecleado puede ser otro buzón que el de esa cuenta.
+          to: existingCosigner?.email ?? cosigner.email,
+          locale: cosignerLocale,
+          organizationId,
+          payload: { url: invitationUrl(context.appUrl, cosignerLocale, token), hours: INVITATION_HOURS, organizationName: input.name, roleLabel: cosigner.roleLabel, inviterName: inviterDisplayName(input.director.name), privacyEmail: await privacyContactEmail(tx), inviteeKnown: cosignerKnown }
+        }
+      );
+    }
     await tx.auditLog.create({
       data: {
         actorType: 'USER',
@@ -228,7 +237,20 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
         action: 'organization.registered',
         targetType: 'Organization',
         targetId: organizationId,
-        metadataJson: { vertical: input.vertical, legalForm: input.legalForm, centerOwnership: ownershipFor(input), ley49: input.ley49, representationDeclaredAt: now.toISOString(), entityTermsVersion: legal.versions.entityTerms.version, entityTermsLocale: legal.versions.entityTerms.locale, processingContractVersion: legal.versions.processingContract.version, processingContractLocale: legal.versions.processingContract.locale }
+        metadataJson: {
+          vertical: input.vertical,
+          legalForm: input.legalForm,
+          centerOwnership: ownershipFor(input),
+          ley49: input.ley49,
+          representationDeclaredAt: now.toISOString(),
+          // Firma única desde el alta (decisión 95): queda cuándo se confirmó que la entidad asume esa responsabilidad, como al cambiar de modo en el panel.
+          signatureMode: input.signatureMode,
+          singleSignatureConfirmedAt: input.signatureMode === 'SINGLE' ? now.toISOString() : null,
+          entityTermsVersion: legal.versions.entityTerms.version,
+          entityTermsLocale: legal.versions.entityTerms.locale,
+          processingContractVersion: legal.versions.processingContract.version,
+          processingContractLocale: legal.versions.processingContract.locale
+        }
       }
     });
     return { organizationId, slug: input.slug, directorUserId, directorNeedsVerification: !existingDirector, legal: legal.versions, acceptedAt: now };
@@ -246,17 +268,18 @@ export async function resendCosignerInvitation(db: Db, organizationId: string, c
   const now = context.now ?? new Date();
   const created = await inTransaction(db, async (tx) => {
     await tx.organization.updateMany({ where: { id: organizationId }, data: { updatedAt: now } });
-    const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true, signatureMode: true } });
+    const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true, signatureMode: true, members: { where: { role: 'DIRECTOR' }, select: { user: { select: { name: true } } }, take: 1 } } });
     if (organization.signatureMode === 'SINGLE' || (await tx.organizationMember.count({ where: { organizationId, role: 'COSIGNER' } })) > 0) return null;
     const pending = (await listPendingCosignerInvitations(tx, organizationId)).at(-1);
     if (!pending) return null;
     const user = await tx.user.findUnique({ where: { id: pending.userId }, select: { id: true, email: true, locale: true, gdprAnonymizedAt: true } });
     if (!user || user.gdprAnonymizedAt) return null;
     const { token } = await createInvitation(tx, { userId: user.id, organizationId, purpose: 'COSIGNER', roleLabel: pending.roleLabel, displayName: pending.displayName }, now);
-    return { user, organization, pending, token };
+    return { user, organization, pending, token, privacyEmail: await privacyContactEmail(tx), known: await isKnownAccount(tx, user.id) };
   });
   if (!created) return false;
-  const { user, organization, pending, token } = created;
+  const { user, organization, pending, token, privacyEmail, known } = created;
+  const inviterName = inviterDisplayName(organization.members[0]?.user.name);
   return queueAuthEmail(
     { db, hmacSecret: context.hmacSecret, dispatch: context.dispatch },
     {
@@ -264,7 +287,7 @@ export async function resendCosignerInvitation(db: Db, organizationId: string, c
       to: user.email,
       locale: user.locale,
       organizationId,
-      payload: { url: invitationUrl(context.appUrl, user.locale, token), hours: INVITATION_HOURS, organizationName: organization.name, roleLabel: pending.roleLabel }
+      payload: { url: invitationUrl(context.appUrl, user.locale, token), hours: INVITATION_HOURS, organizationName: organization.name, roleLabel: pending.roleLabel, inviterName, privacyEmail, inviteeKnown: known }
     }
   );
 }

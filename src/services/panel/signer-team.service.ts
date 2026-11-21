@@ -1,5 +1,5 @@
 import { listPendingCosignerInvitations, revokeHandoverInvitation, revokePendingCosignerInvitations } from '@/core/onboarding/invitations';
-import { cosignerCorrectionSchema, invalidFields, maskEmail, ownRoleLabelSchema, signatureModeChangeSchema, type SeatRole } from '@/core/panel/team-rules';
+import { cosignerCorrectionSchema, handoverCode, invalidFields, maskEmail, ownRoleLabelSchema, signatureModeChangeSchema, type SeatRole } from '@/core/panel/team-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { convertReadyIdeas } from '@/core/security/double-check.service';
 import { lockGatePinInitiatives, revokeGateAccess } from '@/core/ticketing/gate-revoke';
@@ -29,6 +29,8 @@ export interface SeatView {
 
 export interface HandoverView {
   id: string;
+  /** Código del relevo (`REL-XXXXXXXX`), el mismo que llevan los avisos por email (`L-049`). */
+  code: string;
   role: SeatRole;
   displayName: string;
   /** Completo para quien da el visto bueno mientras decide; a medias para el resto. */
@@ -81,6 +83,8 @@ export async function loadSignerTeam(db: KorumPrismaClient, actor: SessionActor,
       handover && incoming
         ? {
             id: handover.id,
+            // El mismo código que llevan los avisos por email (`L-049`).
+            code: handoverCode(handover.id),
             role: handover.role as SeatRole,
             displayName: handover.displayName,
             email: maskEmail(incoming.email),
@@ -129,7 +133,7 @@ export async function correctCosignerInvitation(db: KorumPrismaClient, actor: Se
     // Quien entra en un relevo abierto no puede recibir además la invitación de cofirma: una sustituiría a la otra.
     if ((await tx.signerHandover.count({ where: { organizationId, incomingUserId: invitee.userId, status: { in: ['AWAITING_CONSENT', 'INVITED'] } } })) > 0) throw new TeamRejectedError('INVITEE_BUSY', ['email']);
     const previous = await revokePendingCosignerInvitations(tx, organizationId);
-    await sendSeatInvitation(tx, context, queued, { invitee, organizationId, organizationName: organization.name, roleLabel: input.roleLabel, displayName: input.name, handoverId: null }, now);
+    await sendSeatInvitation(tx, context, queued, { invitee, organizationId, organizationName: organization.name, roleLabel: input.roleLabel, displayName: input.name, handoverId: null, inviterUserId: signer.userId }, now);
     await recordAudit(tx, signer, { action: 'signer.cosigner_invitation_corrected', organizationId, targetType: 'Organization', targetId: organizationId, metadata: { replaced: previous.length, sameAccount: previous.includes(invitee.userId) } }, { required: true });
   });
   context.dispatch(queued);
@@ -206,7 +210,7 @@ export async function changeSignatureMode(db: KorumPrismaClient, actor: SessionA
           // Quien sale no conserva el PIN ni las sesiones de portería que tuviera.
           await revokeGateAccess(tx, organizationId, now);
           removedCosigner = cosigner.userId;
-          const id = await queueHandoverNotice(tx, { handoverId: `mode-single-${now.getTime()}`, organizationId, recipientUserId: cosigner.userId, stage: 'MODE_SINGLE', role: 'COSIGNER', roleLabel: cosigner.roleLabel ?? '' });
+          const id = await queueHandoverNotice(tx, { handoverId: `mode-single-${now.getTime()}`, organizationId, recipientUserId: cosigner.userId, stage: 'MODE_SINGLE', role: 'COSIGNER', roleLabel: cosigner.roleLabel ?? '', occurredAt: now });
           if (id !== null) queued.push(id);
         }
       } else {
@@ -214,7 +218,7 @@ export async function changeSignatureMode(db: KorumPrismaClient, actor: SessionA
         await revokePendingCosignerInvitations(tx, organizationId);
       }
       // A Dirección también se le avisa: si alguien le roba la sesión, la persona de verdad se entera.
-      const notice = await queueHandoverNotice(tx, { handoverId: `mode-${mode.toLowerCase()}-${now.getTime()}`, organizationId, recipientUserId: signer.userId, stage: 'MODE_CHANGED', role: 'DIRECTOR', roleLabel: '', mode });
+      const notice = await queueHandoverNotice(tx, { handoverId: `mode-${mode.toLowerCase()}-${now.getTime()}`, organizationId, recipientUserId: signer.userId, stage: 'MODE_CHANGED', role: 'DIRECTOR', roleLabel: '', mode, occurredAt: now });
       if (notice !== null) queued.push(notice);
       await recordAudit(tx, signer, { action: 'signer.signature_mode_changed', organizationId, targetType: 'Organization', targetId: organizationId, metadata: { from: organization.signatureMode, to: mode, removedCosignerUserId: removedCosigner, cancelledHandovers, revokedInvitations, convertedIdeas } }, { required: true });
     });

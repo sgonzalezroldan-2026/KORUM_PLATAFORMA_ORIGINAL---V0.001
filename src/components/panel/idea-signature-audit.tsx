@@ -6,13 +6,16 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { revalidateSignatureAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/aprobaciones/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
+import type { RevalidationReason } from '@/core/ideas/idea-moderation-rules';
 import { useApprovalsNotice } from './approvals-notice';
+import { SignatureRevalidate } from './idea-signature-revalidate';
 import type { ModerationIdeaView } from '@/services/panel/approvals-data';
 
 /**
  * Auditoría de firmas de una idea (regla padre/madre, skill de antifraude §2): cuántas cuentan y cuántas son sospechosas, y cada firma con su
  * motivo. Sin emails ni datos de la familia: solo el orden de la cuenta en el dispositivo y la fecha. La entidad puede dar por buena una firma
- * sospechosa (p. ej. muchas familias desde el wifi del centro); queda marcada como «validada por la entidad».
+ * sospechosa (p. ej. muchas familias desde el wifi del centro) eligiendo el motivo de una lista cerrada (decisión 93); queda marcada como «validada por la entidad»
+ * con su motivo.
  */
 
 const REASON_KEYS = ['ipBurst', 'firstAccount', 'secondAccount', 'tooManyAccounts'] as const;
@@ -27,13 +30,14 @@ export function IdeaSignatureAudit({ orgSlug, idea, canRevalidate }: { orgSlug: 
   const [pending, startTransition] = useTransition();
   const announce = useApprovalsNotice();
 
-  function revalidate(signatureId: number) {
+  function revalidate(signatureId: number, reason: RevalidationReason) {
     setError(null);
     startTransition(async () => {
       try {
         const result = await revalidateSignatureAction(orgSlug, {
           ideaId: idea.id,
-          signatureId
+          signatureId,
+          reason
         });
         if (result.status === 'ERROR') setError(tErrors(result.reason));
         else {
@@ -77,17 +81,9 @@ export function IdeaSignatureAudit({ orgSlug, idea, canRevalidate }: { orgSlug: 
               <span>
                 <strong>{signature.status === 'SUSPICIOUS' ? t('statusSuspicious') : signature.revalidated ? t('statusRevalidated') : t('statusVerified')}</strong>
                 {` · ${reasonText(signature.reason, signature.accountOrder)} · ${format.dateTime(new Date(signature.createdAt), { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid' })}`}
+                {signature.revalidationReason ? ` · ${t('revalidationReason', { reason: t(`reasons.${signature.revalidationReason}`) })}` : null}
               </span>
-              {signature.status === 'SUSPICIOUS' && canRevalidate ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => revalidate(signature.id)}
-                  className="min-h-11 rounded-lg border-2 border-varsity-navy bg-white px-3 font-bold text-varsity-navy disabled:opacity-60"
-                >
-                  {t('revalidate')}
-                </button>
-              ) : null}
+              {signature.status === 'SUSPICIOUS' && canRevalidate ? <SignatureRevalidate signatureId={signature.id} pending={pending} onConfirm={(reason) => revalidate(signature.id, reason)} /> : null}
             </li>
           ))}
         </ul>

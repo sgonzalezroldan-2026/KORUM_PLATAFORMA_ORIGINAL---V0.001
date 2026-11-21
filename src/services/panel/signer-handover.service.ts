@@ -53,7 +53,7 @@ export async function expireStaleHandovers(tx: Db, organizationId: string, now: 
     await tx.signerHandover.update({ where: { id: handover.id }, data: { status: 'EXPIRED', closedAt: now } });
     // Quien propuso un relevo que caduca sin que la persona aceptara se entera por email (la invitación desaparece del panel; sin aviso parecería un fallo).
     // El aviso espera en la bandeja y sale con la tarea; el servicio que cierra no envía nada al momento.
-    if (handover.expiresAt <= now && seatKept) await queueHandoverNotice(tx, { handoverId: handover.id, organizationId, recipientUserId: handover.proposedByUserId, stage: 'EXPIRED', role: handover.role, roleLabel: handover.roleLabel });
+    if (handover.expiresAt <= now && seatKept) await queueHandoverNotice(tx, { handoverId: handover.id, organizationId, recipientUserId: handover.proposedByUserId, stage: 'EXPIRED', role: handover.role, roleLabel: handover.roleLabel, occurredAt: handover.expiresAt, withCode: true });
     closed += 1;
   }
   return closed;
@@ -122,11 +122,11 @@ export async function proposeHandover(db: KorumPrismaClient, actor: SessionActor
       },
       select: { id: true, status: true }
     });
-    const expiresAt = await sendSeatInvitation(tx, context, queued, { invitee, organizationId, organizationName: organization.name, roleLabel: input.roleLabel, displayName: input.name, handoverId: handover.id }, now);
+    const expiresAt = await sendSeatInvitation(tx, context, queued, { invitee, organizationId, organizationName: organization.name, roleLabel: input.roleLabel, displayName: input.name, handoverId: handover.id, inviterUserId: signer.userId }, now);
     await tx.signerHandover.update({ where: { id: handover.id }, data: { expiresAt } });
     // Quien sale, si no es quien lo propone, lo sabe al momento: puede hablarlo con la entidad, pero no tiene veto.
     if (!self) {
-      const id = await queueHandoverNotice(tx, { handoverId: handover.id, organizationId, recipientUserId: outgoing.userId, stage: 'REQUESTED', role: input.role, roleLabel: input.roleLabel });
+      const id = await queueHandoverNotice(tx, { handoverId: handover.id, organizationId, recipientUserId: outgoing.userId, stage: 'REQUESTED', role: input.role, roleLabel: input.roleLabel, occurredAt: now, withCode: true });
       if (id !== null) queued.push(id);
     }
     // Sin el email ni el nombre de la persona invitada: la auditoría se conserva más que el relevo.
@@ -181,7 +181,7 @@ export async function resendHandoverInvitation(db: KorumPrismaClient, actor: Ses
       tx,
       { ...context, secondFactorFresh: false },
       queued,
-      { invitee: { userId: handover.incomingUserId, email: invitee.email, locale: invitee.locale }, organizationId, organizationName: organization.name, roleLabel: handover.roleLabel, displayName: handover.displayName, handoverId: handover.id },
+      { invitee: { userId: handover.incomingUserId, email: invitee.email, locale: invitee.locale }, organizationId, organizationName: organization.name, roleLabel: handover.roleLabel, displayName: handover.displayName, handoverId: handover.id, inviterUserId: signer.userId },
       now
     );
     await tx.signerHandover.update({ where: { id: handover.id }, data: { expiresAt } });

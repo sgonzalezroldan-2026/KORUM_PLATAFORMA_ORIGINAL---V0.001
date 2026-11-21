@@ -38,8 +38,8 @@ export async function registerEntityAndEnterPanel(page: Page, isMobile: boolean)
   await page.getByLabel('Forma jurídica').selectOption('PARENTS_ASSOCIATION');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
-  const signer = (index: number) => page.locator('fieldset').nth(index);
-  await expect(page.getByRole('heading', { level: 2, name: 'Las dos personas firmantes' })).toBeFocused();
+  const signer = (index: number) => page.locator('fieldset.korum-notebook-sheet').nth(index);
+  await expect(page.getByRole('heading', { level: 2, name: 'Quién firma por la entidad' })).toBeFocused();
   await signer(0).getByLabel('Nombre y apellidos').fill('Carla Puig');
   await signer(0).getByLabel('Email').fill(director);
   await signer(0).getByLabel('Teléfono').fill('600 111 222');
@@ -47,7 +47,6 @@ export async function registerEntityAndEnterPanel(page: Page, isMobile: boolean)
   await signer(0).getByLabel('Repite la contraseña').fill(password);
   await signer(1).getByLabel('Nombre y apellidos').fill('Marta Soler');
   await signer(1).getByLabel('Email').fill(cosigner);
-  await signer(1).getByLabel('Teléfono').fill('600 333 444');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   await page.getByLabel(/Declaro que represento/).check();

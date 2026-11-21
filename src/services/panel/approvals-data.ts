@@ -1,5 +1,5 @@
 import { displayIdeaAlias, ideaProgress } from '@/core/ideas/idea-rules';
-import { SUSPICIOUS_REASONS } from '@/core/ideas/idea-moderation-rules';
+import { REVALIDATION_REASONS, SUSPICIOUS_REASONS, type RevalidationReason } from '@/core/ideas/idea-moderation-rules';
 import { evaluateDoubleCheck, requiredRolesFor, type SignerRole } from '@/core/security/double-check-evaluation';
 import { ideaTargetDigest } from '@/core/security/signature-hash';
 import { chatIsOpen } from '@/core/support/support-rules';
@@ -39,7 +39,7 @@ export interface ModerationIdeaView {
   expiresAt: string;
   createdAt: string;
   chatOpen: boolean;
-  signatures: Array<{ id: number; status: 'VERIFIED' | 'SUSPICIOUS'; reason: string; accountOrder: number; revalidated: boolean; createdAt: string }>;
+  signatures: Array<{ id: number; status: 'VERIFIED' | 'SUSPICIOUS'; reason: string; accountOrder: number; revalidated: boolean; revalidationReason: RevalidationReason | null; createdAt: string }>;
   messages: Array<{ id: number; role: 'FAMILY' | 'ORGANIZATION' | 'SYSTEM'; label: string; body: string; createdAt: string }>;
   doubleCheck: { signed: number; slots: DoubleCheckSlot[]; mySlotOpen: boolean; myChallengeExpiresAt: string | null; revalidatedVotes: number } | null;
   initiative: { id: number; walletEscrowId: string } | null;
@@ -110,6 +110,8 @@ export async function loadApprovalsData(db: KorumPrismaClient, secret: string, a
         reason: signature.reason,
         accountOrder: signature.accountOrder,
         revalidated: signature.status === 'VERIFIED' && SUSPICIOUS_REASONS.includes(signature.reason),
+        // Las validadas antes del Sprint 5.10c no tienen motivo guardado.
+        revalidationReason: (REVALIDATION_REASONS as readonly string[]).includes(signature.revalidationReason ?? '') ? (signature.revalidationReason as RevalidationReason) : null,
         createdAt: signature.createdAt.toISOString()
       })),
       messages: [...idea.messages].reverse().map((message) => ({ id: message.id, role: message.senderRole, label: message.senderLabel, body: message.body, createdAt: message.createdAt.toISOString() })),

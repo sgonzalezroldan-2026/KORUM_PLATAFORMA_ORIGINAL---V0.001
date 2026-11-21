@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { legalPathOf } from '@/core/legal/legal-catalog';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
 
 /**
@@ -10,6 +11,9 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * - `MODE_SINGLE`: la entidad pasa a firma única; a la persona que firmaba como cofirma (`leaving`, su puesto desaparece). Sin botón: ya no puede entrar.
  * - `EXPIRED`: a quien propuso un relevo que caducó sin que la persona invitada lo aceptara.
  * - `MODE_CHANGED`: a Dirección, cada vez que la entidad cambia de modo, para que se entere si el cambio no lo hizo ella.
+ *
+ * Cada aviso dice cuándo pasó y, si es un relevo, su código (`L-049`): quien no lo reconozca puede citarlo a soporte o a la otra persona firmante, y quien ya no entra
+ * en el panel sabe de qué relevo se trata. Los avisos escritos antes del Sprint 5.10c no los llevan.
  */
 
 function organizationOf(context: TemplateContext): NonNullable<TemplateContext['organization']> {
@@ -24,7 +28,11 @@ const payload = z.object({
   roleLabel: z.string().max(60),
   leaving: z.boolean(),
   /** Solo en `MODE_CHANGED`: el modo al que ha pasado la entidad. */
-  mode: z.enum(['DOUBLE', 'SINGLE']).optional()
+  mode: z.enum(['DOUBLE', 'SINGLE']).optional(),
+  /** Cuándo pasó (se pinta en Europe/Madrid). */
+  occurredAt: z.iso.datetime().optional(),
+  /** Código del relevo (`REL-XXXXXXXX`), el mismo que enseña el panel; no lo llevan los cambios de modo. */
+  code: z.string().regex(/^REL-[A-Z0-9]{8}$/).optional()
 });
 
 export const signerHandover: TemplateDefinition<z.infer<typeof payload>> = {
@@ -36,14 +44,44 @@ export const signerHandover: TemplateDefinition<z.infer<typeof payload>> = {
     const KEYS = { REQUESTED: 'requested', MODE_SINGLE: 'modeSingle', EXPIRED: 'expired', MODE_CHANGED: input.mode === 'SINGLE' ? 'modeChangedSingle' : 'modeChangedDouble' } as const;
     const key = input.stage === 'COMPLETED' ? (input.leaving ? 'completedLeaving' : 'completedStaying') : KEYS[input.stage];
     const values = { organization: organization.name, role: input.roleLabel.trim() || t(`signer.handover.seat.${input.role}`) };
+    const facts = [
+      ...(input.occurredAt ? [{ label: t('signer.handover.facts.when'), value: context.formatDateTime(input.occurredAt) }] : []),
+      ...(input.code ? [{ label: t('signer.handover.facts.code'), value: input.code }] : [])
+    ];
     return {
       subject: t(`signer.handover.${key}.subject`, values),
       preheader: t(`signer.handover.${key}.preheader`),
       title: t(`signer.handover.${key}.title`),
-      paragraphs: [t(`signer.handover.${key}.body`, values), t('signer.handover.why')],
-      facts: [],
+      paragraphs: [t(`signer.handover.${key}.body`, values), input.code ? t('signer.handover.whyCode') : t('signer.handover.why')],
+      facts,
       // Quien deja el puesto de cofirma ya no puede entrar al panel: no se le ofrece un botón a una pantalla prohibida.
       ...(input.stage === 'MODE_SINGLE' ? {} : { button: { label: t('signer.handover.cta'), url: context.url(`/panel/${organization.slug}/ajustes#equipo`) } }),
+      footer: 'organization'
+    };
+  }
+};
+
+/**
+ * Aviso a la persona cuyo documento de identidad ha subido la otra persona firmante (decisión 92, `L-042`; política de privacidad §3.9): qué ha pasado, que solo lo
+ * abren quien lo subió y KORUM, y dónde está la política. Sin nombres ni el documento (un email puede reenviarse).
+ */
+const holderPayload = z.object({ documentId: z.number().int().positive() });
+
+export const kybHolderNotice: TemplateDefinition<z.infer<typeof holderPayload>> = {
+  schema: holderPayload,
+  needs: 'organization',
+  build(_input, context): EmailContent {
+    const { t } = context;
+    const organization = organizationOf(context);
+    const values = { organization: organization.name };
+    return {
+      subject: t('org.kybHolder.subject', values),
+      preheader: t('org.kybHolder.preheader'),
+      title: t('org.kybHolder.title'),
+      paragraphs: [t('org.kybHolder.body', values), t('org.kybHolder.access'), t('org.kybHolder.policy', { policy: context.url(legalPathOf('privacidad')) })],
+      facts: [],
+      button: { label: t('org.kybHolder.cta'), url: context.url(`/panel/${organization.slug}/ajustes#documentos`) },
+      footnote: t('org.kybHolder.footnote'),
       footer: 'organization'
     };
   }

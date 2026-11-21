@@ -1,3 +1,4 @@
+import { hasAcceptedConfidentiality } from '@/core/admin/console-confidentiality';
 import type { Prisma } from '@/generated/prisma/client';
 import type { MemberRole } from '@/generated/prisma/enums';
 import { isTransactionDb, type Db } from '@/lib/db';
@@ -61,9 +62,9 @@ export type AccessDecision =
 /** 403: la sesión no tiene derecho a esa entidad o a esa acción. */
 export class TenantAccessError extends Error {
   readonly status = 403;
-  readonly reason: DenialReason | 'SUPERADMIN_ONLY';
+  readonly reason: DenialReason | 'SUPERADMIN_ONLY' | 'CONFIDENTIALITY_REQUIRED';
 
-  constructor(reason: DenialReason | 'SUPERADMIN_ONLY') {
+  constructor(reason: DenialReason | 'SUPERADMIN_ONLY' | 'CONFIDENTIALITY_REQUIRED') {
     super('No tienes acceso a esta entidad.');
     this.name = 'TenantAccessError';
     this.reason = reason;
@@ -229,14 +230,30 @@ export async function authorizeTenant(db: KorumPrismaClient, actor: SessionActor
     throw new TenantAccessError(decision.reason);
   }
   if (decision.via === 'SUPERADMIN') {
+    // Sin el compromiso de confidencialidad vigente, KORUM no ve los datos de ninguna entidad (decisión 94): ni páginas, ni ficheros, ni expedientes.
+    await requireConsoleConfidentiality(db, actor, { organizationId, ...target, operation: options.action });
     await recordAudit(db, actor, { action: 'superadmin.access', organizationId, ...target, metadata: { operation: options.action } }, { required: true });
   }
   return decision;
 }
 
+/**
+ * Compromiso de confidencialidad de la consola (decisión 94, `L-059`), exigido **en el servidor** (auditoría de seguridad del 5.10c): un layout que esconde la
+ * página no impide que se ejecute ni que sus datos viajen al navegador. Toda lectura o acción del Super-Admin pasa por aquí; sin la versión vigente aceptada se
+ * deniega y queda en la auditoría. Solo la página del compromiso y su aceptación se libran (`withoutConfidentiality`).
+ */
+async function requireConsoleConfidentiality(db: KorumPrismaClient, actor: SessionActor, context: { organizationId: string | null; targetType: string; targetId: string; operation: string }): Promise<void> {
+  if (actor.kind !== 'user') return;
+  const account = await db.user.findUnique({ where: { id: actor.userId }, select: { consoleConfidentialityVersion: true } });
+  if (account && hasAcceptedConfidentiality(account)) return;
+  await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId: context.organizationId, targetType: context.targetType, targetId: context.targetId, metadata: { attempted: context.operation, reason: 'CONFIDENTIALITY_REQUIRED' } });
+  throw new TenantAccessError('CONFIDENTIALITY_REQUIRED');
+}
+
 /** Operaciones exclusivas del Super-Admin (listados transversales): deniegan y registran a cualquier otra sesión. */
-export async function authorizeSuperadmin(db: KorumPrismaClient, actor: SessionActor, action: string, targetType: string): Promise<void> {
+export async function authorizeSuperadmin(db: KorumPrismaClient, actor: SessionActor, action: string, targetType: string, options: { withoutConfidentiality?: boolean } = {}): Promise<void> {
   if (actor.kind === 'user' && actor.isSuperadmin) {
+    if (!options.withoutConfidentiality) await requireConsoleConfidentiality(db, actor, { organizationId: null, targetType, targetId: '*', operation: action });
     await recordAudit(db, actor, { action: 'superadmin.access', organizationId: null, targetType, targetId: '*', metadata: { operation: action } }, { required: true });
     return;
   }
@@ -248,6 +265,16 @@ export async function authorizeSuperadmin(db: KorumPrismaClient, actor: SessionA
     metadata: { attempted: action, reason: 'SUPERADMIN_ONLY', ...describeActor(actor) }
   });
   throw new TenantAccessError('SUPERADMIN_ONLY');
+}
+
+/**
+ * Lista de accesos de KORUM (`L-065`, contrato de encargo §8): cuando una vista de la consola que cruza entidades enseña los datos de **una** entidad concreta (la
+ * auditoría o el negocio filtrados por ella, un expediente), además de la apertura de la consola queda un `superadmin.access` con esa entidad, para que la lista de
+ * accesos filtrada por entidad lo recoja. Se llama después de comprobar que la sesión es del Super-Admin; si no se puede anotar, no se enseña nada.
+ */
+export async function recordKorumEntityAccess(db: KorumPrismaClient, actor: SessionActor, organizationId: string, operation: string, target: { targetType: string; targetId: string }): Promise<void> {
+  if (actor.kind !== 'user' || !actor.isSuperadmin) return;
+  await recordAudit(db, actor, { action: 'superadmin.access', organizationId, targetType: target.targetType, targetId: target.targetId, metadata: { operation } }, { required: true });
 }
 
 export interface ResourceProbe {

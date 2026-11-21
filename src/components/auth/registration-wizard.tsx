@@ -22,13 +22,16 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
 const STEPS = ['community', 'signers', 'activation'] as const;
 const STEP_FIELDS: ReadonlyArray<ReadonlyArray<string>> = [
   ['vertical', 'name', 'slug', 'provinceCode', 'city', 'postalCode', 'legalName', 'legalForm', 'centerOwnership', 'ley49', 'contentLocale', 'publicIndexing'],
-  ['director', 'cosigner'],
+  ['director', 'signatureMode', 'cosigner', 'singleSignatureConfirmed'],
   ['representationDeclared']
 ];
 
 function payloadOf(draft: RegistrationDraft, legal: RegistrationLegalVersions) {
   const { passwordRepeat: _repeat, ...director } = draft.director;
-  return { ...draft, centerOwnership: draft.vertical === 'SCHOOL' ? draft.centerOwnership : 'NOT_APPLICABLE', director, acceptedLegal: { entityTerms: legal.entityTerms.contentSha256, processingContract: legal.processingContract.contentSha256 } };
+  const { cosigner, singleSignatureConfirmed, ...rest } = draft;
+  // Con firma única no viaja la segunda persona (lo escrito antes de cambiar de opción se descarta) y sí la confirmación; con doble firma, al revés.
+  const signers = draft.signatureMode === 'SINGLE' ? { singleSignatureConfirmed: singleSignatureConfirmed || undefined } : { cosigner };
+  return { ...rest, ...signers, centerOwnership: draft.vertical === 'SCHOOL' ? draft.centerOwnership : 'NOT_APPLICABLE', director, acceptedLegal: { entityTerms: legal.entityTerms.contentSha256, processingContract: legal.processingContract.contentSha256 } };
 }
 
 export function RegistrationWizard({ exemptLimitCents, appHost, legal: initialLegal, legalContact }: { exemptLimitCents: number; appHost: string; legal: RegistrationLegalVersions; legalContact: LegalContact }) {
@@ -51,7 +54,9 @@ export function RegistrationWizard({ exemptLimitCents, appHost, legal: initialLe
     contentLocale: locale,
     publicIndexing: true,
     director: { name: '', email: '', phone: '', roleLabel: roleDefaults('SCHOOL').director, password: '', passwordRepeat: '' },
-    cosigner: { name: '', email: '', phone: '', roleLabel: roleDefaults('SCHOOL').cosigner },
+    signatureMode: 'DOUBLE',
+    cosigner: { name: '', email: '', roleLabel: roleDefaults('SCHOOL').cosigner },
+    singleSignatureConfirmed: false,
     representationDeclared: false
   }));
   // Versiones de los textos que la persona tiene delante: si al enviar ya hay otras, el servidor las devuelve y se aceptan al volver a pulsar.
@@ -96,8 +101,10 @@ export function RegistrationWizard({ exemptLimitCents, appHost, legal: initialLe
     for (const issue of registrationIssues({ ...payloadOf(draft, legal), legalForm: draft.legalForm as never, centerOwnership: payloadOf(draft, legal).centerOwnership as never })) found[ISSUE_FIELD[issue]] ??= t(`issues.${issue}`);
     if (upTo >= 1) {
       if (draft.director.passwordRepeat !== draft.director.password) found['director.passwordRepeat'] = t('fieldErrors.passwordRepeat');
+      // La regla entre campos del esquema (`superRefine`) no se evalúa mientras falte algo de otro paso: la confirmación de la firma única se mira aquí también.
+      if (draft.signatureMode === 'SINGLE' && !draft.singleSignatureConfirmed) found.singleSignatureConfirmed ??= t('fieldErrors.singleSignatureConfirmed');
       try {
-        if (draft.director.email && draft.cosigner.email && normalizeCanonicalEmail(draft.director.email) === normalizeCanonicalEmail(draft.cosigner.email)) found['cosigner.email'] = t('failures.SAME_INBOX');
+        if (draft.signatureMode === 'DOUBLE' && draft.director.email && draft.cosigner.email && normalizeCanonicalEmail(draft.director.email) === normalizeCanonicalEmail(draft.cosigner.email)) found['cosigner.email'] = t('failures.SAME_INBOX');
       } catch (error) {
         if (!(error instanceof InvalidEmailError)) throw error;
       }
@@ -119,6 +126,9 @@ export function RegistrationWizard({ exemptLimitCents, appHost, legal: initialLe
     if (Object.keys(found).length > 0) {
       // Un solo resumen anunciado y el foco en el primer campo con error (Sprint 5.5b, heredado del 3.2): cada campo lleva su error vinculado, sin anunciarse por separado.
       setFormError(t('fixErrors', { count: Object.keys(found).length }));
+      // Si el error es de un paso anterior, se vuelve a ese paso para que el campo se vea.
+      const target = firstStepWith(found);
+      if (target >= 0 && target < step) moveTo(target, { focusHeading: false });
       return focusFirstInvalid(formRef.current);
     }
     if (step < STEPS.length - 1) return moveTo(step + 1);
@@ -158,7 +168,8 @@ export function RegistrationWizard({ exemptLimitCents, appHost, legal: initialLe
     }
   }
 
-  if (done && !done.needsVerification) return <RegistrationReady ref={verifyHeadingRef} name={draft.name} cosigner={draft.cosigner.email} result={done} />;
+  const invitedCosigner = draft.signatureMode === 'DOUBLE' ? draft.cosigner.email : null;
+  if (done && !done.needsVerification) return <RegistrationReady ref={verifyHeadingRef} name={draft.name} cosigner={invitedCosigner} result={done} />;
 
   if (done) {
     const verify = async (event: FormEvent) => {
@@ -179,7 +190,7 @@ export function RegistrationWizard({ exemptLimitCents, appHost, legal: initialLe
         <h2 id="verify-title" ref={verifyHeadingRef} tabIndex={-1} className="font-joy text-2xl font-bold text-varsity-navy">
           {t('verify.title', { name: draft.name })}
         </h2>
-        <FormAlert tone="success">{t('verify.created', { email: done.email, cosigner: draft.cosigner.email })}</FormAlert>
+        <FormAlert tone="success">{invitedCosigner === null ? t('verify.createdSingle', { email: done.email }) : t('verify.created', { email: done.email, cosigner: invitedCosigner })}</FormAlert>
         <AcceptedLegal legal={done.legal} acceptedAt={done.acceptedAt} />
         {codeNotice ? <FormAlert tone="info">{codeNotice}</FormAlert> : null}
         {formError ? <FormAlert>{formError}</FormAlert> : null}

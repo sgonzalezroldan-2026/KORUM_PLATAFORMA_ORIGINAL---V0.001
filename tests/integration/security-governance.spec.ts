@@ -127,6 +127,22 @@ describe('QA-SEC02 · firma de ideas', () => {
     expect(results.map((result) => (result.status === 'SIGNED' ? result.audit.status : null))).toEqual(['VERIFIED', 'VERIFIED', 'SUSPICIOUS']);
   });
 
+  it('QA-LEG05 · el cruce por huella solo cuenta las cuentas que dieron su consentimiento (L-018)', async () => {
+    const organization = await createOrganization(db);
+    const idea = await createIdea(organization.id);
+    const fingerprint = uniqueId('huella');
+    const ip = '83.62.1.1';
+    const [ana, bea, carla, dani] = [await familyUser(), await familyUser(), await familyUser(), await familyUser()];
+    for (const user of [ana, carla, dani]) await db.consentRecord.create({ data: { userId: user.id, purpose: 'DEVICE_FINGERPRINT', granted: true, policyVersion: 'v1', source: 'pruebas' } });
+    // Ana (con consentimiento) y Bea (sin él) firman desde el mismo móvil: el móvil queda con la huella de Ana.
+    const first = await signIdea(db, SECRET, { ideaId: idea.id, userId: ana.id, fingerprint, ip }, NOW);
+    expect(await signIdea(db, SECRET, { ideaId: idea.id, userId: bea.id, deviceCookie: cookieOf(first), fingerprint, ip }, NOW)).toMatchObject({ audit: { status: 'VERIFIED', deviceAccountOrder: 2 } });
+    // Carla firma desde otro móvil con la misma huella y la misma red: cuenta Ana, pero no Bea, que no consintió. Es la segunda.
+    expect(await signIdea(db, SECRET, { ideaId: idea.id, userId: carla.id, fingerprint, ip }, NOW)).toMatchObject({ audit: { status: 'VERIFIED', deviceAccountOrder: 2 } });
+    // Dani, desde un tercer móvil con la misma huella: Ana y Carla consintieron, así que es la tercera.
+    expect(await signIdea(db, SECRET, { ideaId: idea.id, userId: dani.id, fingerprint, ip }, NOW)).toMatchObject({ audit: { status: 'SUSPICIOUS', deviceAccountOrder: 3 } });
+  });
+
   it('cambiar de email no da una segunda firma en la misma idea', async () => {
     const organization = await createOrganization(db);
     const idea = await createIdea(organization.id);

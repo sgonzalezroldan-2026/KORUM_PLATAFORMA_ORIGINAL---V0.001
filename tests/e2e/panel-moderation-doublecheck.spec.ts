@@ -97,9 +97,16 @@ test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
     await voting.getByText(/Auditoría de firmas/).click();
     await expect(voting.getByText(/3ª cuenta firmando desde el mismo dispositivo/)).toBeVisible();
     await voting.getByRole('button', { name: 'Dar por buena' }).click();
+    // Con un motivo de la lista cerrada (decisión 93, L-007): sin elegirlo no se confirma.
+    const reasons = voting.getByRole('group', { name: '¿Por qué la dais por buena?' });
+    await expect(reasons.getByRole('radio').first()).toBeFocused();
+    await expect(reasons.getByRole('button', { name: 'Confirmar el motivo' })).toBeDisabled();
+    await reasons.getByRole('radio', { name: /familia que comparte el dispositivo/ }).check();
+    await reasons.getByRole('button', { name: 'Confirmar el motivo' }).click();
     await server(page.getByTestId('approvals-notice').first()).toHaveText('Firma validada: ya cuenta para el quórum.');
     await expect(page.getByTestId('approvals-notice').first()).toBeFocused();
     await server(voting.getByText('🟢 Validada por la entidad')).toBeVisible();
+    await expect(voting.getByText(/motivo: Es de una familia que comparte el dispositivo/)).toBeVisible();
 
     // --- Chat con la familia y desestimar con motivo ---
     await voting.getByLabel('Escribir a #FAM-2222').fill('¡Gracias por la idea! ¿Para qué cursos la pensáis?');

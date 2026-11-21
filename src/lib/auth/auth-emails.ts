@@ -33,7 +33,7 @@ export interface AuthEmailInput {
   template: AuthEmailTemplate;
   to: string;
   locale: Locale;
-  payload: Record<string, string | number | null>;
+  payload: Record<string, string | number | boolean | null>;
   organizationId?: string | null;
 }
 

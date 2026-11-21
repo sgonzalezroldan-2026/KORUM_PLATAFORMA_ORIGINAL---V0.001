@@ -57,13 +57,13 @@ resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resue
 | **P13** | Gamificación | 🟡 | Claude + Promotor | Sprint 5.27 |
 | **P14** | Dominio, datos de la empresa, cuentas de servicio y correo del dominio | 🔴 | Promotor | Gestión del promotor, antes del 6.1a |
 | **P15** | Entidades piloto y su acuerdo | 🟠 | Promotor | Gestión del promotor, desde ya; se usa en el 6.2 |
-| **P17** | Cumplimiento en el código | 🔴 | Claude | Sprints 5.10a (hecho), 5.10b (hecho), 5.10c y 5.10d |
+| **P17** | Cumplimiento en el código | 🔴 | Claude | Sprints 5.10a (hecho), 5.10b (hecho), 5.10c (hecho) y 5.10d |
 | **P18** | Endurecimiento previo al despliegue | 🔴 | Claude | Sprints 5.11a y 5.11b (el Modelo 182, en el 5.22) |
 | **P19** | Medición del negocio | 🟠 | Claude | Sprint 5.26 |
 | **P20** | Revisión de nativo de catalán e inglés | 🟠 | Promotor + Externo | SESIÓN I1, con los textos congelados |
 | **P21** | Accesibilidad real con lector de pantalla y teclado | 🟠 | Promotor | Prueba del promotor tras el 6.1c; correcciones en el 6.1e |
 | **P22** | Higiene de claves: rotar la clave de Stitch | 🟠 | Promotor | Gestión del promotor, **hoy** |
-| **P23** | Verificación de la deuda heredada | 🟡 | Claude | Sprint 5.10c |
+| **P23** | Verificación de la deuda heredada | 🟡 | Claude | **Hecho** en el Sprint 5.10c (2026-11-21); las medallas que no suben solas, al Sprint 5.18a |
 | **P24** | Monedero con saldo de Mi Hucha | — | — | **Descartado** (2026-11-18): KORUM no guardará saldo. El modo se retira del código en el Sprint 5.24b |
 | **P25** | Decisiones pequeñas que quedan (5) | — | Promotor | **Decidido** en la SESIÓN D1 (2026-11-18): lo que trae de código va al 5.24a (soporte) y al 5.24b (guía sin Gemini); casilla de Mi Hucha en el 6.1b |
 | **P26** | Deuda menor y cosmética | 🟢 | Claude | Sprint 5.24b (la tarifa guardada de la taquilla, en el 5.18) |
@@ -102,13 +102,13 @@ resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resue
 | **N26** | Repaso de las fugas de dinero del 2026-11-20: coste de devoluciones y contracargos en la consola, expediente para contracargos, donación mínima de 5 €, sin recuperación de la aportación voluntaria, margen negativo, validez de vales de 3 meses, tope de meta opcional, comercio sin moderar admitido y Auto-Impulso con tope (decisiones 72 a 74 y 76 a 81) | 🟠 | Claude | Sprints 5.15, 5.16c, 5.17b, 5.18, 5.19b, 5.20a y 5.21 |
 | **N27** | Devolución parcial de vales retenida (`ON_HOLD`) por un contracargo o una devolución por otro importe: herramienta de la consola para revisarla y liberarla o anularla, con auditoría | 🟡 | Claude | Sprint 5.19b |
 
-### 3.3 Los 48 puntos legales abiertos, por destino
+### 3.3 Los 39 puntos legales abiertos, por destino
 
 | Destino | Puntos |
 | :--- | :--- |
 | Sprint 5.10a (hecho) | `L-057` (resuelto), `L-020` (la primera capa del alta y del acceso; lo demás, en el 5.15) |
 | Sprint 5.10b (hecho) | `L-010`, `L-011`, `L-015`, `L-053`, `L-064` |
-| Sprint 5.10c | `L-004`, `L-005`, `L-007`, `L-018`, `L-042`, `L-045`, `L-049`, `L-054`, `L-059` |
+| Sprint 5.10c (hecho) | `L-004`, `L-005`, `L-007`, `L-018`, `L-042`, `L-045`, `L-049`, `L-054`, `L-059` (todos resueltos) |
 | Sprint 5.15 | `L-016`, `L-020` (aceptación en el pago) |
 | Sprint 5.16b | `L-040`, `L-081`, `L-082`, `L-088` |
 | Sprint 5.16c | `L-037`, `L-038`, `L-039`, `L-078`, `L-079`, `L-087`, `L-089`, `L-090` |
@@ -120,7 +120,7 @@ resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resue
 | Sprint 5.24a | `L-008`, `L-035`, `L-097`, `L-102`, `L-115`, `L-121` |
 | Paycomet (P2a) | `L-041`, `L-071`, `L-061` (se comprueba en el 6.1b) |
 
-**Cinco cambios pequeños quedan sin objeto** y se cierran: `L-072`, `L-095`, `L-129` y `L-132` (rifas retiradas) y `L-100` (pago al proveedor aplazado). **Retoques de puntos R ya asignados:** `L-051` y `L-055` (5.10c), `L-067` (5.10b); `L-105` queda sin objeto mientras el pago al proveedor siga aplazado.
+**Cinco cambios pequeños quedan sin objeto** y se cierran: `L-072`, `L-095`, `L-129` y `L-132` (rifas retiradas) y `L-100` (pago al proveedor aplazado). **Retoques de puntos R ya asignados:** `L-051` y `L-055` (5.10c, hechos), `L-067` (5.10b, hecho); `L-105` queda sin objeto mientras el pago al proveedor siga aplazado.
 
 ### 3.4 Lo que antes estaba «heredado» en la ficha del 6.1
 
@@ -178,7 +178,7 @@ Todo lo que el código debe tener antes de que existan cobros reales y que hoy n
 1. **5.10a (hecho, 2026-11-21):** páginas públicas de los textos legales en es/ca/en con archivo de versiones (`L-057`); primera capa del alta y del acceso (las de los pagos, en el 5.15 y el 5.16b; buzón e invitación, 5.10c; soporte, 5.24a); aceptación registrada del contrato de encargo y de las condiciones en el alta, y de las condiciones de uso al crear una cuenta; aviso de 30 días a las entidades (al momento si es un cambio urgente de proveedor); antiindexación de todo lo que no sea producción.
    **Avisos de cambio que prometen los textos y no construye el 5.10a (prerrevisión legal del 5.10a):** el de un cambio importante de la política de privacidad (política §13: aviso en la plataforma y email a las cuentas), en el **Sprint 5.10b**, con una casilla «cambio importante» al publicarla; y el de las condiciones de la aportación mensual (30 días y cancelación sin coste, §10), en el **Sprint 5.15**, con las condiciones propias de Mi Hucha.
 2. **5.10b (hecho, 2026-11-21):** trámite verificado para cambiar el email de una cuenta y autoría de las consultas (`senderUserId`); copia de «mis datos» con los rastros de seguridad y desvinculación a los 12 meses (N16); textos de la supresión; plazos que faltan; purgas pendientes (altas sin verificar en 7 días y auditoría; los ficheros públicos retirados se limpian en el 5.24a). También el aviso de un cambio importante de la política de privacidad y *Mi cuenta* en dos páginas (`R-52`). Decisiones 88 a 91.
-3. **5.10c:** firma única también en el alta; KYB al publicar; documento de identidad de quien representa; invitación, relevo y consola; buzón de ideas (cookie, huella, firmas en revisión); retoques de los puntos R; y la verificación de la deuda heredada (P23).
+3. **5.10c (hecho, 2026-11-21):** firma única también en el alta (decisión 95); KYB al publicar (ya lo exigía); documento de identidad de quien representa (decisión 92); invitación, relevo y consola (compromiso y revisión semestral, decisión 94); buzón de ideas (cookie, huella, firmas en revisión con motivo, decisión 93, y cruce por huella solo con consentimiento); retoques de los puntos R (`R-15`, el teléfono de la segunda firma; `R-41`, los textos del buzón); y la verificación de la deuda heredada (P23).
 4. **5.10d (N22, añadida el 2026-11-18):** baja de la entidad desde el panel con una sola firma, 30 días para descargar sus datos, cierre del acceso y borrado o anonimización de lo que no tiene plazo legal; y suspensión por el Super-Admin: la entidad consulta su panel, pero no publica, cambia, firma ni mueve dinero hasta que el Super-Admin levanta la suspensión (decisiones 55 y 56).
 
 Además, de la segunda entrega de la SESIÓN T1: el 5.10a envía el aviso automático de 30 días al publicar una versión nueva de las condiciones para entidades o del contrato de encargo, el 5.10b aplica los plazos nuevos de la [tabla única](legal/tabla-de-plazos.md) (descripción de las ideas y respuestas de la entidad, solicitudes de derechos, alertas y tareas, y lo que se desvincula de la cuenta a los 6 años: auditoría, relevos y aportaciones) y reúne todos los plazos en un archivo; y el 5.10c hace que las búsquedas de la consola que cruzan entidades anoten de qué entidad son.
@@ -263,7 +263,11 @@ Tu revisión y ajuste de **textos y mensajes** de la landing y de **microcorrecc
 
 ### P23 · Verificación de la deuda heredada · 🟡 · S · Claude *(tema nuevo)*
 Algunas deudas de sprints antiguos se movieron de ficha en ficha y no sé si siguen vivas. Compruebo en código y las tacho o las llevo a su sitio: KYB exigido al publicar; purga de altas sin verificar; email de la entidad desde la ficha 360º; verificación de documentos KYB con `org.kybStatus`; liberar un CIF ocupado; aviso al caducar un relevo; listado de campañas al 0 % por candado semántico; avisos de reembolso rechazado y de factura atascada; `completedThisYear` (contador de demostración) y `medalGrantUsedInTitle` al cancelar una campaña; metas de la semilla; adaptador SMTP (hoy solo Brevo). Se hace en el Sprint 5.10c: cada punto se corrige allí o sale con su sprint.
-- **Destino:** Sprint 5.10c.
+- **Comprobado en el Sprint 5.10c (2026-11-21):**
+  - **Ya hechos, se tachan:** KYB exigido al publicar (`publishInitiative` rechaza sin `kybStatus = VERIFIED`, en campañas, taquillas y vales); purga de altas sin verificar a los 7 días (5.10b); email directo a la entidad desde la ficha 360º (5.3; desde el 5.10c su texto se conserva 12 meses); aviso `org.kybStatus` al verificar o devolver los documentos; liberar el CIF al devolverlos; aviso al caducar un relevo (`EXPIRED`, también desde la tarea diaria); listado de campañas exentas por el candado semántico en el motor de reglas; alertas de reembolso atascado (`REFUND_STUCK`) y de factura atascada con su resolución en la consola; metas de la semilla cuadradas al céntimo (lo vigila el escáner de invariantes).
+  - **Fuera de alcance hasta el piloto (ya anotado):** el adaptador SMTP (el registro lo deja como mejora posterior; hoy solo Brevo).
+  - **Vivo y con sprint:** **las medallas no suben solas.** `completedThisYear`, `completedHistorical` y `medalRank` solo los pone la semilla y `medalGrantUsedInTitle` nunca se rellena: con entidades reales nadie sube de nivel ni recibe la beca del nivel nuevo, y «Cerradas (Año / Hist.)» se queda en 0. **Destino: Sprint 5.18a** (decisión del promotor, 2026-11-21), con las preguntas de cuándo cuenta una campaña, qué pasa si luego se devuelve y si la beca nueva vale a mitad de curso.
+- **Destino:** Sprint 5.10c (hecho); lo que queda, Sprint 5.18a.
 
 ### P8 · Imágenes y animaciones las hace Claude · 🟢 · S · Claude
 Decidido el 2026-11-16. Falta ejecutar: actualizar la guía de IA §5, la Regla 04 §3.4, `CLAUDE.md`, la skill de marca y las fichas del plan que citan Gemini («Gemini Argon» para revisión de nativo, revisión cruzada y 6.1, «Gemini Flash» como alternativa de modelo; la revisión cruzada con Gemini la descartó el promotor en la SESIÓN D1; hay 53 menciones repartidas en `AGENTS.md`, la Regla 04, el plan y la guía), y ejecutar `node scripts/sync-ai-context.mjs`. Límite honesto: Claude no genera fotografías ni ilustraciones en mapa de bits (ver P25.5).
@@ -395,10 +399,10 @@ Para que no se vuelvan a abrir por error. La lista completa, con fecha, está en
 | ID | Punto | Origen | Línea en CUMPLIMIENTO | Para | Estado |
 | :-: | :--- | :-: | :-: | :--- | :-: |
 | L-003 | Validez del diseño antifraude (cookie de dispositivo sin consentimiento, huella con consentimiento) frente a la LSSI art.… | varios | 232 | — | resuelto (2026-11-17) |
-| L-004 | Buzón de ideas (Sprint 3.6) · cookie de dispositivo | varios | 233 | Claude | abierto → Sprint 5.10c |
-| L-005 | Buzón de ideas (Sprint 3.6) · consentimiento de la huella del navegador | varios | 234 | Claude | abierto → Sprint 5.10c |
+| L-004 | Buzón de ideas (Sprint 3.6) · cookie de dispositivo | varios | 233 | Claude | resuelto (Sprint 5.10c) |
+| L-005 | Buzón de ideas (Sprint 3.6) · consentimiento de la huella del navegador | varios | 234 | Claude | resuelto (Sprint 5.10c) |
 | L-006 | Buzón de ideas (Sprint 3.6) · anonimato y datos de la idea | varios | 235 | — | resuelto (2026-11-17) |
-| L-007 | Buzón de ideas (Sprint 3.6) · firmas sospechosas | varios | 236 | Claude | abierto → Sprint 5.10c |
+| L-007 | Buzón de ideas (Sprint 3.6) · firmas sospechosas | varios | 236 | Claude | resuelto (Sprint 5.10c) |
 | L-008 | Fotos Antes / Después (Sprint 3.6) · menores y derechos de imagen | varios | 237 | Claude | abierto → Sprint 5.24a |
 | L-009 | Agradecimiento público del centro (Sprint 3.6) | varios | 238 | — | resuelto (2026-11-17) |
 | L-010 | Mi cuenta (Sprint 3.7) · supresión de la cuenta | varios | 239 | Claude | resuelto (Sprint 5.10b) |
@@ -409,7 +413,7 @@ Para que no se vuelvan a abrir por error. La lista completa, con fecha, está en
 | L-015 | Soporte y chat (Sprint 3.9) · puntos que deja la auditoría de seguridad | varios | 244 | Claude | resuelto (Sprint 5.10b) |
 | L-016 | Mi Hucha (Sprint 3.8) · aportación mensual | varios | 245 | Claude | abierto → Sprint 5.15 |
 | L-017 | Llaves de acceso (Sprint 3.7) | varios | 246 | — | resuelto (2026-11-17) |
-| L-018 | Si, con el consentimiento de una persona, los dispositivos con la misma huella y red pueden contar también las cuentas de… | varios | 247 | Claude | abierto → Sprint 5.10c |
+| L-018 | Si, con el consentimiento de una persona, los dispositivos con la misma huella y red pueden contar también las cuentas de… | varios | 247 | Claude | resuelto (Sprint 5.10c) |
 | L-021 | Modo `REGULATED_WALLET` de Mi Hucha, si se quiere activar | varios | 250 | — | resuelto (2026-11-18) |
 | L-053 | Cambiar el email de una cuenta como rectificación (RGPD art. 16) — bloquea el paso a cobros reales (Sprint 6.1) | 5.3 | 306 | Claude | resuelto (Sprint 5.10b) |
 | L-058 | Monedero con saldo (`REGULATED_WALLET`) | 5.4 | 314 | — | resuelto (2026-11-18) |
@@ -427,14 +431,14 @@ Para que no se vuelvan a abrir por error. La lista completa, con fecha, está en
 | L-035 | Un sello público «Comunidad Impulsora KORUM» y un informe en PDF pensados para difundirse entre las familias: el informe… | 4.1 | 276 | Claude | abierto → Sprint 5.24a |
 | L-036 | La cifra «Recaudado» del informe sale de `raisedCents`, que incluye el bonus Matching 2x de comercios y, cuando exista, el… | 4.1 | 277 | — | resuelto (2026-11-17) |
 | L-041 | Qué documentos se piden y quién los verifica | 4.2c | 288 | Paycomet | abierto → Paycomet (P2a) |
-| L-042 | DNI de la persona representante a la vista de las dos firmas | 4.2c | 289 | Claude | abierto → Sprint 5.10c |
+| L-042 | DNI de la persona representante a la vista de las dos firmas | 4.2c | 289 | Claude | resuelto (Sprint 5.10c) |
 | L-043 | Plazo de conservación del KYB | 4.2c | 290 | — | resuelto (2026-11-17) |
 | L-044 | Imagen de menores en la portada y el logotipo de la entidad | 4.2e | 294 | — | resuelto (2026-11-17) |
-| L-045 | Cuenta de una tercera persona creada al invitarla | 4.2e | 295 | Claude | abierto → Sprint 5.10c |
+| L-045 | Cuenta de una tercera persona creada al invitarla | 4.2e | 295 | Claude | resuelto (Sprint 5.10c) |
 | L-046 | Firma única y cambio de firmantes sin esperas (Sprint 5.2, decisión del promotor del 2026-11-12) | 4.2e | 296 | — | resuelto (2026-11-17) |
 | L-047 | Contacto del alta al relevar a quien dirige | 4.2e | 297 | — | resuelto (2026-11-17) |
 | L-048 | Historial de relevos | 4.2e | 298 | — | resuelto (2026-11-17) |
-| L-049 | Texto del aviso `signer.handover` | 4.2e | 299 | Claude | abierto → Sprint 5.10c |
+| L-049 | Texto del aviso `signer.handover` | 4.2e | 299 | Claude | resuelto (Sprint 5.10c) |
 | L-119 | Imagen de la campaña y fotos con menores | 4.4c | 407 | — | resuelto (2026-11-17) |
 
 #### Paquete 4 · Comercios, patrocinio y Fondo de actividades (12 abiertos)
@@ -529,10 +533,10 @@ Para que no se vuelvan a abrir por error. La lista completa, con fecha, está en
 | :-: | :--- | :-: | :-: | :--- | :-: |
 | L-051 | Email directo de KORUM al centro | 5.3 | 304 | — | resuelto (2026-11-17) |
 | L-052 | Soporte de KORUM ve el email de quien escribe | 5.3 | 305 | — | resuelto (2026-11-17) |
-| L-054 | Texto del email directo y conservación | 5.3 | 307 | Claude | abierto → Sprint 5.10c |
+| L-054 | Texto del email directo y conservación | 5.3 | 307 | Claude | resuelto (Sprint 5.10c) |
 | L-055 | Aceptar un aviso de precios con una nota | 5.3 | 308 | — | resuelto (2026-11-17) |
 | L-056 | Cambio global del límite exento | 5.3 | 309 | Claude | abierto → Sprint 5.18 |
-| L-059 | Alta de nuevas personas con acceso total a la consola | 5.4 | 315 | Claude | abierto → Sprint 5.10c |
+| L-059 | Alta de nuevas personas con acceso total a la consola | 5.4 | 315 | Claude | resuelto (Sprint 5.10c) |
 | L-060 | Historial de ajustes | 5.4 | 316 | — | resuelto (2026-11-17) |
 | L-061 | «Probar conexión» de Paycomet y del email (suposiciones hasta tener cuentas de pruebas) | 5.4 | 317 | Paycomet | abierto → Paycomet (P2a) · Sprint 6.1b |
 | L-062 | Qué ve cada entidad de su registro de actividad | 5.8a | 321 | — | resuelto (2026-11-17) |

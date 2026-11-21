@@ -29,6 +29,7 @@ beforeEach(() => {
 
 const handover = (overrides: Partial<HandoverView> = {}): HandoverView => ({
   id: 'h1',
+  code: 'REL-00000001',
   role: 'DIRECTOR',
   displayName: 'Pau Ferrer',
   email: 'pa•••@familias.example',

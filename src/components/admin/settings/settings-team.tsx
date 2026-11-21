@@ -2,8 +2,9 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { cancelSuperadminInvitationAction, inviteSuperadminAction, revokeSuperadminAction } from '@/app/[locale]/(superadmin)/admin/ajustes/actions';
+import { cancelSuperadminInvitationAction, inviteSuperadminAction, recordAccessReviewAction, revokeSuperadminAction } from '@/app/[locale]/(superadmin)/admin/ajustes/actions';
 import { focusLater } from '@/components/admin/rules-action';
+import type { AccessReviewView } from '@/services/admin/console-confidentiality.service';
 import type { TeamInvitation, TeamMember } from '@/services/admin/platform-settings-view';
 import { FIELD, OUTLINE, PRIMARY, SettingsOutcome, useSettingsAction } from './settings-kit';
 
@@ -31,6 +32,10 @@ function MemberRow({ member, afterRevokeFocusId }: { member: TeamMember; afterRe
         </span>
         <span className="text-sm text-ink-soft">{member.twoFactorEnabled ? t('twoFactorOn') : t('twoFactorOff')}</span>
         <span className="text-sm text-ink-soft">{when ? t('lastSeen', { when }) : t('neverSeen')}</span>
+        {/* Compromiso de confidencialidad de la versión vigente (decisión 94): lo que se mira en la revisión semestral. */}
+        <span className={`text-sm ${member.confidentialityAcceptedAt ? 'text-ink-soft' : 'font-semibold text-amber-900'}`} data-testid="team-confidentiality">
+          {member.confidentialityAcceptedAt ? t('confidentialityAccepted', { when: new Intl.DateTimeFormat(locale, WHEN).format(member.confidentialityAcceptedAt) }) : t('confidentialityPending')}
+        </span>
       </div>
       {member.isYou ? (
         <p className="text-sm text-ink-soft">{t('selfNote')}</p>
@@ -184,7 +189,43 @@ function InvitationRow({ invitation, afterCancelFocusId }: { invitation: TeamInv
   );
 }
 
-export function TeamSettings({ members, invitations }: { members: TeamMember[]; invitations: TeamInvitation[] }) {
+/**
+ * Revisión semestral de quién tiene acceso a la consola (decisión 94, `L-059`): cuándo fue la última, cuándo toca la siguiente y el botón para dejarla anotada, que pide el
+ * segundo factor reciente como el resto del equipo.
+ */
+function AccessReview({ review }: { review: AccessReviewView }) {
+  const t = useTranslations('admin.settings.team.review');
+  const locale = useLocale();
+  const buttonId = useId();
+  const action = useSettingsAction({ failureFocusId: buttonId });
+  const date = (value: Date) => new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Europe/Madrid' }).format(value);
+  return (
+    <section aria-labelledby={`${buttonId}-title`} className={`flex flex-col gap-2 rounded-xl border-2 p-3 ${review.due ? 'border-varsity-gold bg-amber-50' : 'border-varsity-navy/15'}`} data-testid="access-review">
+      <h3 id={`${buttonId}-title`} className="font-corp text-lg font-extrabold text-varsity-navy">
+        {t('title')}
+      </h3>
+      <p className="text-sm text-ink">{t('explain')}</p>
+      <p className="text-sm font-semibold">
+        {review.lastReviewedAt ? t('last', { date: date(review.lastReviewedAt) }) : t('never')}
+        {review.nextReviewAt ? ` · ${review.due ? t('dueSince', { date: date(review.nextReviewAt) }) : t('next', { date: date(review.nextReviewAt) })}` : ''}
+      </p>
+      <button
+        type="button"
+        id={buttonId}
+        aria-disabled={action.pending}
+        aria-busy={action.pending}
+        className={`${review.due ? PRIMARY : OUTLINE} w-fit`}
+        data-testid="access-review-done"
+        onClick={() => action.run(() => recordAccessReviewAction(), () => t('done'))}
+      >
+        {t('button')}
+      </button>
+      <SettingsOutcome outcome={action.outcome} failed={action.failed} id={`${buttonId}-error`} />
+    </section>
+  );
+}
+
+export function TeamSettings({ members, invitations, review }: { members: TeamMember[]; invitations: TeamInvitation[]; review: AccessReviewView }) {
   const t = useTranslations('admin.settings.team');
   const locale = useLocale();
   const [email, setEmail] = useState('');
@@ -198,6 +239,7 @@ export function TeamSettings({ members, invitations }: { members: TeamMember[]; 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-ink-soft">{t('intro')}</p>
+      <AccessReview review={review} />
       <ul className="flex flex-col gap-2" aria-label={t('membersTitle')}>
         {members.map((member) => (
           <MemberRow key={member.id} member={member} afterRevokeFocusId={emailId} />

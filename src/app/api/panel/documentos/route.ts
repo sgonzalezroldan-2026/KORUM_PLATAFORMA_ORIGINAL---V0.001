@@ -64,6 +64,12 @@ export async function POST(request: Request) {
   }
   const file = form.get('file');
   if (!(file instanceof File) || file.size === 0) return json({ ok: false, error: 'INVALID_INPUT' }, 400);
+  // De quién es el documento de identidad (decisión 92): el servicio valida que venga solo en ese tipo y que la otra persona firme hoy por la entidad.
+  const holderField = form.get('holder');
+  const holder =
+    typeof holderField === 'string' && holderField !== ''
+      ? { holder: holderField, ...(form.get('holderUserId') !== null ? { holderUserId: form.get('holderUserId') } : {}), ...(form.get('thirdPartyInformed') === 'true' ? { thirdPartyInformed: true } : {}) }
+      : undefined;
   if (file.size > MAX_BYTES) return json({ ok: false, error: 'TOO_LARGE' }, 413);
   try {
     const result = await uploadKybDocument(db, getStorageProvider(), actor, {
@@ -71,7 +77,8 @@ export async function POST(request: Request) {
       kind: parsed.data.kind,
       bytes: new Uint8Array(await file.arrayBuffer()),
       declaredMimeType: file.type,
-      fileName: file.name
+      fileName: file.name,
+      holder
     });
     return json({ ok: true, documentId: result.documentId }, 200);
   } catch (error) {

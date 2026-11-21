@@ -57,7 +57,8 @@ const kyb = (overrides: Partial<EntitySettingsData['kyb']> = {}): EntitySettings
     submittedAt: null,
     reviewNote: null,
     required: requiredKybKinds(false),
-    documents: [{ id: 4, kind: 'STATUTES' as const, uploadedAt: '2026-11-05T10:00:00.000Z', mimeType: 'application/pdf', sizeBytes: 1_258_291 }],
+    documents: [{ id: 4, kind: 'STATUTES' as const, uploadedAt: '2026-11-05T10:00:00.000Z', mimeType: 'application/pdf', sizeBytes: 1_258_291, canOpen: true, holderIsViewer: false }],
+    otherSigners: [],
     replacedCount: 0,
     readiness: kybReadiness({ ley49: false, cif: null, currentKinds: ['STATUTES'] })
   };
@@ -142,7 +143,7 @@ describe('Sprint 4.2c · documentos del titular en el panel', () => {
   });
 
   it('con todo listo se envía; el éxito se anuncia en el aviso de la sección y se refresca', async () => {
-    const all = requiredKybKinds(false).map((kind, index) => ({ id: index + 1, kind, uploadedAt: '2026-11-05T10:00:00.000Z', mimeType: 'image/jpeg', sizeBytes: 300_000 }));
+    const all = requiredKybKinds(false).map((kind, index) => ({ id: index + 1, kind, uploadedAt: '2026-11-05T10:00:00.000Z', mimeType: 'image/jpeg', sizeBytes: 300_000, canOpen: true, holderIsViewer: false }));
     actions.submitKybAction.mockResolvedValue({ status: 'OK' });
     renderKyb(kyb({ cif: 'G08451296', documents: all, readiness: kybReadiness({ ley49: false, cif: 'G08451296', currentKinds: all.map((item) => item.kind) }) }));
     expect(screen.getByText('Está todo: ya podéis enviarlos a revisión.')).toBeInTheDocument();
@@ -201,7 +202,7 @@ describe('Sprint 4.2c · documentos del titular en el panel', () => {
 describe('Sprint 4.2c · correcciones de la revisión de experiencia', () => {
   it('una subida correcta se confirma en su fila y el foco vuelve a su título; un fichero pequeño se mide en KB', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, documentId: 9 }) }));
-    renderKyb(kyb({ documents: [{ id: 4, kind: 'STATUTES', uploadedAt: '2026-11-05T10:00:00.000Z', mimeType: 'application/pdf', sizeBytes: 30_500 }] }));
+    renderKyb(kyb({ documents: [{ id: 4, kind: 'STATUTES', uploadedAt: '2026-11-05T10:00:00.000Z', mimeType: 'application/pdf', sizeBytes: 30_500, canOpen: true, holderIsViewer: false }] }));
     expect(screen.getByTestId('kyb-STATUTES')).toHaveTextContent(/PDF, 30\skB/);
     const row = screen.getByTestId('kyb-TAX_ID_CARD');
     await userEvent.upload(screen.getByLabelText('Fichero para «Tarjeta de identificación fiscal (CIF)»'), new File(['%PDF-1.4'], 'cif.pdf', { type: 'application/pdf' }));

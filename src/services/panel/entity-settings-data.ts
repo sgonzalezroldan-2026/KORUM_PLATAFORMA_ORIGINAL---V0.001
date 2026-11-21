@@ -1,4 +1,5 @@
 import { kybReadiness, requiredKybKinds, settingsFromColumns, type EntitySettingsInput, type KybDocumentKind, type KybReadiness, type KybStatus } from '@/core/panel/entity-settings-rules';
+import { canOpenKybDocument } from '@/core/panel/kyb-access';
 import { accentByHex, type EntityAccentId } from '@/core/brand/entity-palette';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { publicFileId } from '@/repositories/public.repository';
@@ -18,6 +19,17 @@ export interface KybDocumentView {
   uploadedAt: string;
   mimeType: string;
   sizeBytes: number;
+  /** Quien mira puede abrirlo: el documento de identidad solo lo abren quien lo subió y el Super-Admin (decisión 92). */
+  canOpen: boolean;
+  /** Solo en el documento de identidad: es el de quien mira (lo subió la otra persona firmante). */
+  holderIsViewer: boolean;
+}
+
+/** Otra persona que firma hoy por la entidad: a quien se puede atribuir el documento de identidad que se sube. */
+export interface KybOtherSigner {
+  userId: string;
+  name: string;
+  roleLabel: string | null;
 }
 
 export interface EntitySettingsData {
@@ -32,6 +44,7 @@ export interface EntitySettingsData {
     reviewNote: string | null;
     required: KybDocumentKind[];
     documents: KybDocumentView[];
+    otherSigners: KybOtherSigner[];
     /** Documentos que se sustituyeron y se conservan por ley (no se enseñan, solo cuántos). */
     replacedCount: number;
     readiness: KybReadiness;
@@ -46,7 +59,8 @@ const asStatus = (value: string): KybStatus => (value === 'SUBMITTED' || value =
 
 export async function loadEntitySettings(db: KorumPrismaClient, actor: SessionActor, organizationId: string): Promise<EntitySettingsData> {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'organization.settings_view', targetType: 'Organization', targetId: organizationId });
-  const [organization, documents, replacedCount] = await Promise.all([
+  const viewerId = actor.kind === 'user' ? actor.userId : null;
+  const [organization, documents, replacedCount, signers] = await Promise.all([
     db.organization.findUnique({
       where: { id: organizationId },
       select: {
@@ -77,9 +91,14 @@ export async function loadEntitySettings(db: KorumPrismaClient, actor: SessionAc
     db.kybDocument.findMany({
       where: { organizationId, replacedAt: null },
       orderBy: { id: 'asc' },
-      select: { id: true, kind: true, createdAt: true, file: { select: { mimeType: true, sizeBytes: true } } }
+      select: { id: true, kind: true, createdAt: true, uploadedById: true, holderUserId: true, file: { select: { mimeType: true, sizeBytes: true } } }
     }),
-    db.kybDocument.count({ where: { organizationId, replacedAt: { not: null } } })
+    db.kybDocument.count({ where: { organizationId, replacedAt: { not: null } } }),
+    db.organizationMember.findMany({
+      where: { organizationId, role: { in: [...SIGNER_ROLES] }, user: { gdprAnonymizedAt: null }, ...(viewerId ? { NOT: { userId: viewerId } } : {}) },
+      orderBy: { role: 'asc' },
+      select: { userId: true, roleLabel: true, user: { select: { name: true } } }
+    })
   ]);
   if (!organization) throw new ResourceNotFoundError('Entidad');
   const status = asStatus(organization.kybStatus);
@@ -96,7 +115,16 @@ export async function loadEntitySettings(db: KorumPrismaClient, actor: SessionAc
       // La nota de una devolución solo tiene sentido mientras está devuelta.
       reviewNote: status === 'REJECTED' ? organization.kybReviewNote : null,
       required: requiredKybKinds(organization.ley49),
-      documents: documents.map((document) => ({ id: document.id, kind: document.kind, uploadedAt: document.createdAt.toISOString(), mimeType: document.file.mimeType, sizeBytes: document.file.sizeBytes })),
+      documents: documents.map((document) => ({
+        id: document.id,
+        kind: document.kind,
+        uploadedAt: document.createdAt.toISOString(),
+        mimeType: document.file.mimeType,
+        sizeBytes: document.file.sizeBytes,
+        canOpen: canOpenKybDocument(actor, document),
+        holderIsViewer: viewerId !== null && document.holderUserId === viewerId
+      })),
+      otherSigners: signers.map((signer) => ({ userId: signer.userId, name: signer.user.name.trim(), roleLabel: signer.roleLabel })),
       replacedCount,
       readiness: kybReadiness({ ley49: organization.ley49, cif: organization.cif, currentKinds: documents.map((document) => document.kind) })
     },

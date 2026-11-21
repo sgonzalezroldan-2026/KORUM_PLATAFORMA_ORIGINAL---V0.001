@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { legalPathOf } from '@/core/legal/legal-catalog';
+import { inviterDisplayName } from '@/core/panel/team-rules';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
 
 /**
@@ -54,21 +56,55 @@ const invitationPayload = z.object({
   url: z.url({ protocol: /^https?$/ }),
   hours: z.number().int().positive().max(168),
   organizationName: z.string().min(1).max(120).nullable(),
-  roleLabel: z.string().min(1).max(60).nullable()
+  roleLabel: z.string().min(1).max(60).nullable(),
+  /**
+   * Quién propone a esta persona (su nombre, tal como figura en KORUM). Las invitaciones escritas antes del Sprint 5.10c no lo llevan. Un nombre que no sea el de una
+   * persona (con un enlace, un dominio o demasiado largo) se descarta aquí también y el email nombra a la entidad: nunca impide enviar la invitación.
+   */
+  inviterName: z.string().nullable().default(null).transform((value) => inviterDisplayName(value)),
+  /** Email de privacidad de KORUM (`platform.company`) al escribir el mensaje; sin él, la frase remite a la política de privacidad. */
+  privacyEmail: z.email().max(254).nullable().default(null),
+  /**
+   * La persona ya tenía una cuenta verificada en KORUM: sus datos no salen solo de esta invitación y no se borran a los 30 días si no la acepta (política de
+   * privacidad §3.9 habla de quien no tiene cuenta).
+   */
+  inviteeKnown: z.boolean().default(false)
 });
-/** Invitación a activar una cuenta con contraseña: la segunda persona firmante de una entidad, o el primer Super-Admin (sin entidad). */
+/**
+ * Invitación a activar una cuenta con contraseña: la segunda persona firmante de una entidad, el relevo de un puesto o el Super-Admin (sin entidad). A quien
+ * invita una entidad, sus datos los ha dado otra persona: el email le dice de dónde salen, que no hay más, que se borran a los 30 días si no acepta y cómo ejercer
+ * sus derechos (primeras capas §4, `L-045`; política de privacidad §3.9).
+ */
 export const authInvitation: TemplateDefinition<z.infer<typeof invitationPayload>> = {
   schema: invitationPayload,
   secretFields: ['url'],
-  build: (payload, { t }): EmailContent => {
+  build: (payload, { t, url }): EmailContent => {
     const organization = payload.organizationName;
+    const role = payload.roleLabel ?? '';
+    const policy = url(legalPathOf('privacidad'));
+    const dataNotice =
+      organization === null
+        ? []
+        : [
+            // Sin el nombre de quien invita (invitaciones escritas antes del Sprint 5.10c), la frase dice solo la entidad.
+            t(`auth.invitation.${payload.inviteeKnown ? 'dataSourceKnown' : 'dataSource'}${payload.inviterName === null ? 'Entity' : ''}`, { inviter: payload.inviterName ?? '', organization, role }),
+            // A quien ya tenía cuenta no se le habla de borrar nada: solo de cómo ejercer sus derechos.
+            payload.inviteeKnown
+              ? payload.privacyEmail !== null
+                ? t('auth.invitation.dataRightsKnown', { email: payload.privacyEmail, policy })
+                : t('auth.invitation.dataRightsKnownPolicy', { policy })
+              : payload.privacyEmail !== null
+                ? t('auth.invitation.dataRights', { email: payload.privacyEmail, policy })
+                : t('auth.invitation.dataRightsPolicy', { policy })
+          ];
     return {
       subject: organization !== null ? t('auth.invitation.subject', { organization }) : t('auth.invitation.subjectPlatform'),
       preheader: t('auth.invitation.preheader'),
       title: organization !== null ? t('auth.invitation.title', { organization }) : t('auth.invitation.titlePlatform'),
       paragraphs: [
-        organization !== null ? t('auth.invitation.body', { organization, role: payload.roleLabel ?? '' }) : t('auth.invitation.bodyPlatform'),
-        t('auth.invitation.security', { hours: payload.hours })
+        organization !== null ? t('auth.invitation.body', { organization, role }) : t('auth.invitation.bodyPlatform'),
+        t('auth.invitation.security', { hours: payload.hours }),
+        ...dataNotice
       ],
       facts: [],
       button: { label: t('auth.invitation.cta'), url: payload.url },

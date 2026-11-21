@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useId, useState, useTransition } from 'react';
 import { withdrawFingerprintConsentAction } from '@/app/[locale]/(public)/[orgSlug]/ideas/actions';
+import { FirstLayerLink } from '@/components/legal/first-layer';
+import { legalPathOf } from '@/core/legal/legal-catalog';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
 export interface DeviceProtectionNoticeProps {
@@ -17,7 +19,9 @@ export interface DeviceProtectionNoticeProps {
 /**
  * Aviso de la cookie de dispositivo y consentimiento de la huella (skill de antifraude §2; LSSI art. 22.2 y RGPD art. 7). La cookie propia es
  * necesaria para firmar y se explica; la huella del navegador es **opcional**, empieza desmarcada y se puede retirar aquí mismo con un clic.
- * Sin consentimiento, la votación funciona igual con las otras dos señales.
+ * Sin consentimiento, la votación funciona igual con las otras dos señales. Los textos son los de la primera capa (primeras capas §5): la cookie dice que dura
+ * 13 meses y enlaza con la política de cookies (`L-004`); la casilla dice que el código se guarda 12 meses y enlaza con la política de privacidad (`L-005`), y va
+ * precedida de una frase llana (`R-41`).
  */
 export function DeviceProtectionNotice({ granted, checked, onCheckedChange, onWithdrawn }: DeviceProtectionNoticeProps) {
   const focusPainted = useFocusPainted();
@@ -44,7 +48,7 @@ export function DeviceProtectionNotice({ granted, checked, onCheckedChange, onWi
         <span aria-hidden="true">{'🛡️ '}</span>
         {t('title')}
       </h2>
-      <p className="mt-1">{t('cookie')}</p>
+      <p className="mt-1">{t.rich('cookie', { link: (chunks) => <FirstLayerLink href={legalPathOf('cookies')} newTab={t('newTab')}>{chunks}</FirstLayerLink> })}</p>
       {/* Región viva permanente (fuera de las dos ramas): «retirado» solo vale mientras no vuelva a marcar la casilla. */}
       <p role="status" aria-live="polite" className={withdrawn && !checked && !granted ? 'mt-2 font-bold text-emerald-900' : 'sr-only'}>
         {withdrawn && !checked && !granted ? t('withdrawn') : ''}
@@ -61,13 +65,15 @@ export function DeviceProtectionNotice({ granted, checked, onCheckedChange, onWi
         </div>
       ) : (
         <div className="mt-2 space-y-1">
+          <p>{t('lead')}</p>
+          {/* El enlace va fuera de la etiqueta: pulsarlo no marca la casilla. La ayuda queda unida a la casilla con `aria-describedby`. */}
           <label htmlFor={checkboxId} className="flex min-h-11 cursor-pointer items-start gap-3 py-1">
-            <input id={checkboxId} type="checkbox" checked={checked} onChange={(event) => onCheckedChange(event.target.checked)} className="korum-check korum-check-start text-varsity-emerald" />
-            <span>
-              <span className="font-bold">{t('checkboxLabel')}</span>
-              <span className="block text-ink-soft">{t('checkboxHelp')}</span>
-            </span>
+            <input id={checkboxId} type="checkbox" checked={checked} onChange={(event) => onCheckedChange(event.target.checked)} aria-describedby={`${checkboxId}-help`} className="korum-check korum-check-start text-varsity-emerald" />
+            <span className="font-bold">{t('checkboxLabel')}</span>
           </label>
+          <p id={`${checkboxId}-help`} className="ps-8 text-ink-soft">
+            {t.rich('checkboxHelp', { link: (chunks) => <FirstLayerLink href={legalPathOf('privacidad')} newTab={t('newTab')}>{chunks}</FirstLayerLink> })}
+          </p>
         </div>
       )}
     </section>

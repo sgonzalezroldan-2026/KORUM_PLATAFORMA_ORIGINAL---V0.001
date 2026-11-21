@@ -104,7 +104,9 @@ export function IdeaBoard({ orgSlug, locale, entityName, contentLang, ideas, nee
           <h1 id="ideas-title" lang={contentLang} className="font-joy text-2xl font-bold text-varsity-navy wrap-anywhere">
             {t('title', { name: entityName })}
           </h1>
-          <p className="text-ink-soft">{t('intro', { min: needed, days: maxDays })}</p>
+          {/* La introducción en dos frases cortas (`R-41`): primero la privacidad, después la regla de las firmas. */}
+          <p className="text-ink-soft">{t('intro')}</p>
+          <p className="text-ink-soft">{t('introRule', { min: needed, days: maxDays })}</p>
           {signedIn ? (
             <Link href="/mi-cuenta/propuestas" prefetch={false} className="inline-flex min-h-11 items-center font-bold text-varsity-navy underline">
               <span aria-hidden="true">{'💬 '}</span>

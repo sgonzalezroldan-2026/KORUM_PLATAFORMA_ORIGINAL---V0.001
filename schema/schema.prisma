@@ -78,6 +78,14 @@ enum KybDocumentKind {
   LEY49_ACCREDITATION // Acreditación del régimen de la Ley 49/2002
 }
 
+/// De quién es el documento de identidad de quien representa a la entidad (decisión 92, `L-042`): de quien lo sube, de la otra persona firmante (que recibe un
+/// email) o de otra persona que no firma en KORUM (quien lo sube declara que la ha avisado). Solo en `REPRESENTATIVE_ID`.
+enum KybDocumentHolder {
+  SELF
+  OTHER_SIGNER
+  THIRD_PARTY
+}
+
 /// Relevo de una persona firmante (Sprint 4.2e). `INVITED`: la persona nueva tiene su invitación; los demás estados cierran el relevo.
 /// `AWAITING_CONSENT` y `DECLINED` son de los relevos antiguos (antes del 2026-11-12, cuando quien salía tenía que dar su visto bueno): ya no se crean.
 enum SignerHandoverStatus {
@@ -628,35 +636,38 @@ model PlatformSecret {
 // -----------------------------------------------------------------------------
 
 model User {
-  id                   String    @id @default(cuid())
-  name                 String    @default("")
-  email                String    @unique
+  id                               String    @id @default(cuid())
+  name                             String    @default("")
+  email                            String    @unique
   /// Email normalizado anti-multicuenta (ver korum-quorum-antifraud).
-  canonicalEmail       String    @unique
-  emailVerified        Boolean   @default(false)
-  emailVerifiedAt      DateTime?
-  image                String?
-  twoFactorEnabled     Boolean   @default(false)
-  isSuperadmin         Boolean   @default(false)
-  locale               Locale    @default(es)
+  canonicalEmail                   String    @unique
+  emailVerified                    Boolean   @default(false)
+  emailVerifiedAt                  DateTime?
+  image                            String?
+  twoFactorEnabled                 Boolean   @default(false)
+  isSuperadmin                     Boolean   @default(false)
+  locale                           Locale    @default(es)
   /// NIF cifrado (solo si el usuario lo aporta para su certificado fiscal) y su HMAC para búsquedas.
-  nifEnc               String?
-  nifHmac              String?
-  nifKeyVersion        Int?
-  provinceCode         String? // Código INE de provincia (2 dígitos), necesario para el Modelo 182
-  postalCode           String?
+  nifEnc                           String?
+  nifHmac                          String?
+  nifKeyVersion                    Int?
+  provinceCode                     String? // Código INE de provincia (2 dígitos), necesario para el Modelo 182
+  postalCode                       String?
   /// Espejo del saldo de Mi Hucha en el proveedor regulado. La fuente de verdad es el proveedor.
-  walletBalanceCents   Int       @default(0)
-  walletProvider       String?
-  walletExternalId     String?   @unique
-  activeOrganizationId String?
-  gdprAnonymizedAt     DateTime?
+  walletBalanceCents               Int       @default(0)
+  walletProvider                   String?
+  walletExternalId                 String?   @unique
+  activeOrganizationId             String?
+  gdprAnonymizedAt                 DateTime?
   /// Última actividad de la cuenta (inicio de sesión o aportación). A los 3 años sin actividad se avisa y, 30 días después, se anonimiza.
-  lastActiveAt         DateTime  @default(now())
+  lastActiveAt                     DateTime  @default(now())
   /// Aviso de inactividad enviado. Si la persona vuelve antes de 30 días, el aviso deja de contar.
-  inactivityNoticeAt   DateTime?
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
+  inactivityNoticeAt               DateTime?
+  /// Compromiso de confidencialidad de quien entra en la consola del Super-Admin (decisión 94, `L-059`): versión del texto aceptado y cuándo.
+  consoleConfidentialityVersion    String?
+  consoleConfidentialityAcceptedAt DateTime?
+  createdAt                        DateTime  @default(now())
+  updatedAt                        DateTime  @updatedAt
 
   sessions              Session[]
   accounts              Account[]
@@ -863,10 +874,11 @@ model Organization {
   createdAt                DateTime             @default(now())
   updatedAt                DateTime             @updatedAt
 
-  logoFile              FileAsset?             @relation("OrgLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
-  bannerFile            FileAsset?             @relation("OrgBanner", fields: [bannerFileId], references: [id], onDelete: SetNull)
-  files                 FileAsset[]            @relation("OrgFiles")
+  logoFile              FileAsset?              @relation("OrgLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  bannerFile            FileAsset?              @relation("OrgBanner", fields: [bannerFileId], references: [id], onDelete: SetNull)
+  files                 FileAsset[]             @relation("OrgFiles")
   members               OrganizationMember[]
+  directMessages        PlatformDirectMessage[]
   categories            OrganizationCategory[]
   initiatives           Initiative[]
   partialRefunds        PartialRefund[]
@@ -924,15 +936,19 @@ model SignerHandover {
 /// Un documento del titular (Sprint 4.2c). El vigente de cada tipo es el que no tiene `replacedAt` (índice único parcial en la migración):
 /// sustituirlo no lo borra, porque se conserva su plazo legal (CUMPLIMIENTO §6: mientras dure la relación + 6 años).
 model KybDocument {
-  id             Int             @id @default(autoincrement())
+  id             Int                @id @default(autoincrement())
   organizationId String
   kind           KybDocumentKind
-  fileId         String          @unique
+  fileId         String             @unique
   uploadedById   String?
-  createdAt      DateTime        @default(now())
+  /// Solo en el documento de identidad de quien representa (decisión 92): de quién es y, si es de la otra persona firmante, su cuenta (como `uploadedById`, sin clave
+  /// foránea: el documento no se edita y su rastro no depende de que la cuenta siga existiendo).
+  holder         KybDocumentHolder?
+  holderUserId   String?
+  createdAt      DateTime           @default(now())
   replacedAt     DateTime?
-  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  file           FileAsset       @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  file           FileAsset          @relation(fields: [fileId], references: [id], onDelete: Restrict)
 
   @@index([organizationId, kind])
 }
@@ -1304,19 +1320,21 @@ model DeviceAccount {
 }
 
 model IdeaSignatureAudit {
-  id             Int             @id @default(autoincrement())
-  ideaId         Int
-  userId         String?
-  canonicalEmail String
-  deviceId       String?
-  ipSubnetHash   String?
-  accountOrder   Int             @default(1)
-  status         SignatureStatus @default(VERIFIED)
-  reason         String
-  createdAt      DateTime        @default(now())
-  idea           Idea            @relation(fields: [ideaId], references: [id], onDelete: Restrict)
-  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
-  device         Device?         @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  id                 Int             @id @default(autoincrement())
+  ideaId             Int
+  userId             String?
+  canonicalEmail     String
+  deviceId           String?
+  ipSubnetHash       String?
+  accountOrder       Int             @default(1)
+  status             SignatureStatus @default(VERIFIED)
+  reason             String
+  /// Por qué la entidad dio por buena una firma en revisión (decisión 93, `L-007`): uno de los motivos de la lista cerrada (`REVALIDATION_REASONS`), sin texto libre.
+  revalidationReason String?
+  createdAt          DateTime        @default(now())
+  idea               Idea            @relation(fields: [ideaId], references: [id], onDelete: Restrict)
+  user               User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  device             Device?         @relation(fields: [deviceId], references: [id], onDelete: SetNull)
 
   @@unique([ideaId, canonicalEmail])
   @@unique([ideaId, userId])
@@ -1876,6 +1894,23 @@ model Invoice {
   rectifiedBy              Invoice?               @relation("InvoiceRectification")
 }
 
+/// Email directo de KORUM a quienes firman por una entidad (`L-054`): el texto se conserva 12 meses (tabla de plazos §3.5) para poder demostrar qué se dijo; la bandeja de
+/// salida lo borra al enviarlo. Sin datos de las personas destinatarias: solo cuántas eran.
+model PlatformDirectMessage {
+  id             Int          @id @default(autoincrement())
+  organizationId String
+  subject        String
+  message        String
+  recipients     Int
+  /// Quién lo escribió (cuenta del Super-Admin), sin clave foránea: la fila se borra entera a los 12 meses.
+  sentById       String?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt])
+  @@index([createdAt])
+}
+
 model SupportTicket {
   id               Int                 @id @default(autoincrement())
   ticketCode       String              @unique
@@ -2073,20 +2108,20 @@ model ConsentRecord {
 /// `effectiveAt`: desde cuándo se aplica a quien ya lo había aceptado. Es la fecha de publicación, salvo en las condiciones para entidades y el contrato
 /// de encargo, que llevan 30 días de aviso cuando sustituyen a una versión anterior (decisión 54; contrato de encargo, cláusulas 10 y 17).
 model LegalDocumentVersion {
-  id            Int               @id @default(autoincrement())
-  document      String
-  locale        Locale
-  version       String
-  markdown      String
-  contentSha256 String
-  publishedAt   DateTime
-  effectiveAt   DateTime
+  id              Int               @id @default(autoincrement())
+  document        String
+  locale          Locale
+  version         String
+  markdown        String
+  contentSha256   String
+  publishedAt     DateTime
+  effectiveAt     DateTime
   /// Qué cambia respecto a la versión anterior, en palabras del Super-Admin (obligatorio en una versión nueva de los textos de las entidades; va en el aviso).
   /// Quién la publicó no se guarda aquí, sino en la auditoría (`settings.update`), que sí se desvincula de la cuenta con su plazo.
-  changeSummary String?
+  changeSummary   String?
   /// Solo la política de privacidad (Sprint 5.10b, política §13): un cambio importante se avisa en la plataforma 30 días y por email a todas las cuentas.
   importantChange Boolean           @default(false)
-  acceptances   LegalAcceptance[]
+  acceptances     LegalAcceptance[]
 
   @@unique([document, locale, version])
   @@index([document, locale, publishedAt])

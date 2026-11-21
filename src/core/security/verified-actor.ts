@@ -1,4 +1,5 @@
 import type { Db } from '@/lib/db';
+import { hasAcceptedConfidentiality } from '@/core/admin/console-confidentiality';
 import { SuperadminRequiredError, type SuperadminDenial } from './superadmin-guard';
 
 /**
@@ -56,7 +57,7 @@ const fresh = (verifiedAt: Date | null | undefined, now: Date) => {
 
 async function loadSession(db: Db, input: SessionInput) {
   const [user, session] = await Promise.all([
-    db.user.findUnique({ where: { id: input.userId }, select: { isSuperadmin: true, twoFactorEnabled: true, emailVerified: true, gdprAnonymizedAt: true } }),
+    db.user.findUnique({ where: { id: input.userId }, select: { isSuperadmin: true, twoFactorEnabled: true, emailVerified: true, gdprAnonymizedAt: true, consoleConfidentialityVersion: true } }),
     db.session.findUnique({ where: { id: input.sessionId }, select: { userId: true, expiresAt: true, reauthenticatedAt: true, secondFactorVerifiedAt: true } })
   ]);
   return { user, session: session && session.userId === input.userId ? session : null };
@@ -85,7 +86,10 @@ export async function verifySuperadminSession(db: Db, input: SessionInput, now: 
           ? 'SESSION_INVALID'
           : !fresh(session.secondFactorVerifiedAt, now)
             ? 'REAUTH_REQUIRED'
-            : null;
+            : // Las acciones del Super-Admin también exigen el compromiso de confidencialidad vigente (decisión 94).
+              !hasAcceptedConfidentiality(user)
+              ? 'CONFIDENTIALITY_REQUIRED'
+              : null;
   if (reason !== null) return deny(db, input, Boolean(user), reason, 'SuperadminSession');
   return issue({ kind: 'verified-superadmin', userId: input.userId, sessionId: input.sessionId }, session!.secondFactorVerifiedAt!);
 }
