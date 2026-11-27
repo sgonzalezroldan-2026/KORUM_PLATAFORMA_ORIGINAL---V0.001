@@ -40,6 +40,8 @@ export interface GlobalRulesFormProps {
   version: string;
   margins: Partial<Record<RevenueSourceKey, number>>;
   acknowledgements: PricingAcknowledgement[];
+  /** Mi Hucha encendida: apagada, no se avisa de su tarifa (Sprint 5.15). */
+  huchaEnabled: boolean;
 }
 
 /**
@@ -48,7 +50,7 @@ export interface GlobalRulesFormProps {
  * **salud de precios se recalcula en vivo** y cada aviso sale junto a los campos que lo provocan, con su cifra, «Ajustar» y «Aceptar y registrar». Nada se bloquea por
  * perder dinero; lo imposible (decimales, negativos, vacíos, fuera de rango) se marca en el campo y el servidor lo rechaza igualmente.
  */
-export function GlobalRulesForm({ rules, version, margins, acknowledgements }: GlobalRulesFormProps) {
+export function GlobalRulesForm({ rules, version, margins, acknowledgements, huchaEnabled }: GlobalRulesFormProps) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('admin.rules');
   const current = useLocale();
@@ -60,11 +62,11 @@ export function GlobalRulesForm({ rules, version, margins, acknowledgements }: G
   const [showInvalid, setShowInvalid] = useState(false);
 
   const parsed = useMemo(() => parseState(state, locale), [state, locale]);
-  const savedAlerts = useMemo(() => evaluatePricingHealth(pricingRulesOf(rules), margins), [rules, margins]);
+  const savedAlerts = useMemo(() => evaluatePricingHealth(pricingRulesOf(rules), margins, { huchaEnabled }), [rules, margins, huchaEnabled]);
   const alerts: PricingAlertItem[] = useMemo(() => {
-    const draft = parsed.rules ? evaluatePricingHealth(pricingRulesOf(parsed.rules), margins) : savedAlerts;
+    const draft = parsed.rules ? evaluatePricingHealth(pricingRulesOf(parsed.rules), margins, { huchaEnabled }) : savedAlerts;
     return reviewPricingAlerts(draft, acknowledgements).map((alert) => ({ ...alert, unsaved: !savedAlerts.some((saved) => sameAlert(saved, alert)) }));
-  }, [parsed.rules, savedAlerts, margins, acknowledgements]);
+  }, [parsed.rules, savedAlerts, margins, acknowledgements, huchaEnabled]);
   const ticketSample = parsed.rules ? sampleTicketMargin(parsed.rules) : null;
   const voucherSample = parsed.rules ? sampleVoucherMargin(parsed.rules) : null;
   // Campos que el servidor ha rechazado (por ejemplo los gastos de gestión con una taquilla a la venta): se marcan igual que los imposibles.

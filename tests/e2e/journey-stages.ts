@@ -76,6 +76,7 @@ export async function donate(page: Page, t: T, locale: Lang, options: DonationOp
     expect(amounts[1]).toBeGreaterThan(0);
   } else expect(chargedCents).toBe(donationCents);
   const pay = options.method === 'BIZUM' ? t('portal.checkout.pay.bizum', { total: formatCents(chargedCents, locale) }) : t('portal.checkout.pay.card');
+  await modal.getByTestId('payment-terms-check').check();
   await modal.getByRole('button', { name: pay }).click();
   await confirmSimulatedPayment(page, t, /\/aportar\/simulador\?pedido=KD/);
   const celebration = page.getByTestId('checkout-celebration');
@@ -156,6 +157,7 @@ export async function buyTickets(page: Page, t: T, locale: Lang, options: { slug
   const unitFeeCents = feesCents / options.quantity;
   expect(chargedCents).toBe(options.quantity * (unitPriceCents + unitFeeCents));
   await modal.getByLabel(t('portal.checkout.email.label')).fill(options.email);
+  await modal.getByTestId('payment-terms-check').check();
   await modal.getByRole('button', { name: t('portal.checkout.pay.card') }).click();
   await confirmSimulatedPayment(page, t, /\/aportar\/simulador\?pedido=KT/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(t('portal.result.confirmed.titleTickets'), NAVIGATION);

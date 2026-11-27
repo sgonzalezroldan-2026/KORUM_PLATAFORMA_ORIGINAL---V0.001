@@ -69,6 +69,7 @@ Un dato que alguien necesita para defenderse en una reclamación ya abierta se c
 | Contadores que frenan los abusos (por ejemplo, demasiados intentos de entrar), ligados a un código seudónimo de la conexión | KORUM | Entre 1 minuto y 24 horas, según el límite | Borrado diario | Hecho |
 | Consentimientos (quién, para qué, cuándo y con qué versión del texto) | KORUM | Mientras estén vigentes y 3 años más | Borrado | Hecho |
 | Aceptación de las condiciones de uso al crear la cuenta (versión, idioma y fecha) | KORUM | Mientras exista la cuenta | Al suprimirse la cuenta queda sin nadie detrás, como la versión de la aportación mensual | Hecho (Sprint 5.10a) |
+| Aceptación de las condiciones en cada pago (la casilla: qué texto, versión, idioma y fecha, con su pago) | KORUM | Lo mismo que el pago: a los 6 años desde el cierre del ejercicio deja de estar unida a la cuenta, con su pago | Queda sin cuenta detrás; el pago la identifica | Hecho (Sprint 5.15) |
 | Solicitudes de derechos (tipo, fechas, resultado, notas de quien la atiende y un código seudónimo del email) | KORUM | 3 años desde que se cierran | Borrado | Hecho (Sprint 5.10b) |
 
 Los 3 años de las dos últimas filas son el plazo en que prescriben las infracciones más graves de la normativa de protección de datos (LOPDGDD, art. 72): durante ese tiempo KORUM tiene que poder demostrar que pidió el permiso y que atendió la solicitud.

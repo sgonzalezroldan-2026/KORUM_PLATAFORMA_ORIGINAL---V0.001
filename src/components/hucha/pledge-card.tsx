@@ -18,6 +18,8 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
 
 export interface PledgeCardData {
   id: number;
+  /** Hasta cuándo cancelar devuelve la gestión cobrada (14 días desde el primer pago, Sprint 5.15), o `null` si ya pasó o aún no hay primer pago. */
+  feeRefundUntil: string | null;
   status: 'PENDING' | 'ACTIVE' | 'PAUSED' | 'CANCELLED' | 'FINISHED';
   statusReason: string | null;
   monthlyAmountCents: number;
@@ -41,7 +43,7 @@ const STATUS_CLASS: Record<PledgeCardData['status'], string> = {
   CANCELLED: 'bg-stone-200 text-stone-900',
   FINISHED: 'bg-varsity-ivory text-varsity-navy'
 };
-const REASONS_SHOWN = new Set(['CHARGE_FAILED', 'CARD_UNAVAILABLE', 'CARD_NOT_SAVED', 'ACCOUNT_ERASED', 'CHARGEBACK', 'PAUSE_EXPIRED']);
+const REASONS_SHOWN = new Set(['CHARGE_FAILED', 'CARD_UNAVAILABLE', 'CARD_NOT_SAVED', 'ACCOUNT_ERASED', 'CHARGEBACK', 'PAUSE_EXPIRED', 'ENTITY_CLOSED', 'WITHDRAWAL_REQUEST', 'SERVICE_DISABLED']);
 
 export function PledgeCard({ pledge, manage }: { pledge: PledgeCardData; manage: typeof managePledgeAction }) {
   const focusPainted = useFocusPainted();
@@ -77,7 +79,9 @@ export function PledgeCard({ pledge, manage }: { pledge: PledgeCardData; manage:
       const result = await manage(payload);
       const ok = result.status === 'DONE';
       setConfirming(false);
-      setMessage({ tone: ok ? 'ok' : 'error', text: ok ? t(`done.${done}`) : t(`errors.${result.status}`) });
+      // Cancelada en sus 14 días: se dice también cuánta gestión se devuelve.
+      const refunded = ok && 'feeRefundCents' in result && (result.feeRefundCents ?? 0) > 0 ? result.feeRefundCents ?? 0 : 0;
+      setMessage({ tone: ok ? 'ok' : 'error', text: ok ? (refunded > 0 ? t('done.cancelRefund', { fee: money(refunded) }) : t(`done.${done}`)) : t(`errors.${result.status}`) });
       if (ok) router.refresh();
     });
   }
@@ -193,6 +197,11 @@ export function PledgeCard({ pledge, manage }: { pledge: PledgeCardData; manage:
       {confirming ? (
         <div role="group" aria-label={t('cancelConfirmTitle')} className="space-y-3 rounded-2xl border-2 border-red-800 bg-red-50 p-4">
           <p className="font-semibold text-red-950">{t('cancelConfirm')}</p>
+          {pledge.feeRefundUntil ? (
+            <p className="text-sm font-semibold text-red-950" data-testid="pledge-fee-refund-note">
+              {t('cancelFeeRefund', { date: format.dateTime(new Date(pledge.feeRefundUntil), DATE) })}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button type="button" className="inline-flex min-h-11 items-center rounded-xl bg-red-800 px-4 font-bold text-white hover:bg-red-900" disabled={pending} onClick={() => run({ action: 'cancel', pledgeId: pledge.id, confirm: true }, 'cancel')}>
               {pending ? t('cancelling') : t('cancelYes')}

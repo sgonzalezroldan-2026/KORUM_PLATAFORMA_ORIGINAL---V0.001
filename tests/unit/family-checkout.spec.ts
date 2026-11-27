@@ -19,6 +19,7 @@ import { donationSummary, maxSelectableTickets, ticketSummary } from '@/core/che
 import { calculateStudioTicketingTCO } from '@/core/finance/tco.service';
 import { orderedGroupClusters, orderedGroupNames } from '@/core/public/course-challenge';
 import { seatHoldLimit } from '@/lib/rate-limit-rules';
+import { DONATION_MIN_CENTS } from '@/core/checkout/checkout-limits';
 
 /** QA-F04 · QA-F07 · QA-F10 · reglas puras del checkout y del borrador que se recupera tras un pago rechazado. */
 
@@ -28,6 +29,7 @@ const offer = (overrides: Partial<CheckoutOffer> = {}): CheckoutOffer => ({
   orgSlug: 'cervantes',
   initiativeId: 1,
   title: 'Toldos',
+  entityName: 'CEIP Cervantes',
   legalName: 'AFA CEIP Cervantes',
   vertical: 'SCHOOL',
   kind: 'DONATION',
@@ -42,6 +44,9 @@ const offer = (overrides: Partial<CheckoutOffer> = {}): CheckoutOffer => ({
   certificate: true,
   provinces: [{ code: '08', name: 'Barcelona' }],
   sessionEmail: null,
+  terms: { document: 'terminos', version: '2026-11-27', locale: 'es' },
+  seller: null,
+  company: { legalName: 'KORUM Plataforma', privacyEmail: 'privacidad@korum.example' },
   ...overrides
 });
 
@@ -87,7 +92,8 @@ describe('QA-F04 · lo que se ofrece', () => {
 });
 
 describe('Validación de lo que llega del navegador', () => {
-  const base = { kind: 'DONATION', orgSlug: 'cervantes', initiativeId: 1, locale: 'es', method: 'BIZUM', groupName: null, email: 'a@b.example', amountCents: 2_500, guaranteeCents: 0, fiscal: null };
+  const terms = { accepted: true, version: '2026-11-27', locale: 'es' };
+  const base = { kind: 'DONATION', orgSlug: 'cervantes', initiativeId: 1, locale: 'es', method: 'BIZUM', groupName: null, email: 'a@b.example', amountCents: 2_500, guaranteeCents: 0, fiscal: null, terms };
 
   it('rechaza decimales, negativos, métodos desconocidos y cantidades de entradas fuera de rango', () => {
     expect(checkoutInputSchema.safeParse(base).success).toBe(true);
@@ -95,7 +101,15 @@ describe('Validación de lo que llega del navegador', () => {
     expect(checkoutInputSchema.safeParse({ ...base, guaranteeCents: -1 }).success).toBe(false);
     expect(checkoutInputSchema.safeParse({ ...base, method: 'HUCHA' }).success).toBe(false);
     expect(checkoutInputSchema.safeParse({ ...base, method: 'IBAN' }).success).toBe(false);
-    const ticket = { kind: 'TICKET', orgSlug: 'cervantes', initiativeId: 2, locale: 'es', method: 'CARD', groupName: null, email: 'a@b.example' };
+    // Donación mínima de 5 € (decisión 73, Sprint 5.15): 4,99 € no; 5,00 € sí. La aportación voluntaria sigue desde 0 €.
+    expect(DONATION_MIN_CENTS).toBe(500);
+    expect(checkoutInputSchema.safeParse({ ...base, amountCents: 499 }).success).toBe(false);
+    expect(checkoutInputSchema.safeParse({ ...base, amountCents: 500, guaranteeCents: 0 }).success).toBe(true);
+    // Sin la casilla de las condiciones marcada no se paga (decisión 48): ni sin ella, ni desmarcada, ni con una versión inventada.
+    expect(checkoutInputSchema.safeParse({ ...base, terms: null }).success).toBe(false);
+    expect(checkoutInputSchema.safeParse({ ...base, terms: { ...terms, accepted: false } }).success).toBe(false);
+    expect(checkoutInputSchema.safeParse({ ...base, terms: { ...terms, version: 'la-última' } }).success).toBe(false);
+    const ticket = { kind: 'TICKET', orgSlug: 'cervantes', initiativeId: 2, locale: 'es', method: 'CARD', groupName: null, email: 'a@b.example', terms };
     expect(checkoutInputSchema.safeParse({ ...ticket, quantity: 0 }).success).toBe(false);
     expect(checkoutInputSchema.safeParse({ ...ticket, quantity: 21 }).success).toBe(false);
     expect(checkoutInputSchema.safeParse({ ...ticket, quantity: 20 }).success).toBe(true);
@@ -177,7 +191,9 @@ describe('QA-F10 · reintentar sin perder lo introducido (y sin guardar el NIF)'
     expect(window.sessionStorage.getItem('korum:checkout:1')).not.toMatch(/\d{8}[A-Z]/);
     const restored = loadDraft(current, 'CARD');
     expect(restored).toMatchObject({ customAmount: '30', groupName: '3º de Primaria', guaranteeOn: true, guaranteeCents: 200, email: 'madre@familia.example', wantsCertificate: true, method: 'CARD' });
-    expect(buildCheckoutPayload(current, restored!, '12345678Z', 'es', 'CARD')).toMatchObject({ kind: 'DONATION', amountCents: 3_000, guaranteeCents: 200, groupName: '3º de Primaria', fiscal: { taxId: '12345678Z', provinceCode: '08' } });
+    expect(buildCheckoutPayload(current, restored!, '12345678Z', 'es', 'CARD', true)).toMatchObject({ kind: 'DONATION', amountCents: 3_000, guaranteeCents: 200, groupName: '3º de Primaria', fiscal: { taxId: '12345678Z', provinceCode: '08' }, terms: { accepted: true, version: '2026-11-27', locale: 'es' } });
+    // La casilla no se guarda en el borrador: sin marcarla otra vez, la petición no lleva condiciones aceptadas.
+    expect(buildCheckoutPayload(current, restored!, '12345678Z', 'es', 'CARD', false)).toMatchObject({ terms: null });
   });
 
   it('sin sessionStorage (otra pestaña), la URL de reintento recupera importe, aportación voluntaria y cantidad', () => {
@@ -204,7 +220,7 @@ describe('QA-F10 · reintentar sin perder lo introducido (y sin guardar el NIF)'
 
   it('en taquilla la petición solo lleva la cantidad: el precio lo pone el servidor', () => {
     const ticketOffer = offer({ kind: 'TICKET', donation: null, ticket: { subtype: 'EVENT', available: 4, max: 200, venue: 'Patio', pricing: { mode: 'ADD', priceCents: 500, feeUnitCents: 55, buyerUnitCents: 555 } } });
-    const payload = buildCheckoutPayload(ticketOffer, { ...initialDraft(ticketOffer), quantity: 2 }, '', 'ca', 'BIZUM');
-    expect(payload).toEqual({ kind: 'TICKET', orgSlug: 'cervantes', initiativeId: 1, locale: 'ca', method: 'BIZUM', groupName: null, email: '', quantity: 2 });
+    const payload = buildCheckoutPayload(ticketOffer, { ...initialDraft(ticketOffer), quantity: 2 }, '', 'ca', 'BIZUM', true);
+    expect(payload).toEqual({ kind: 'TICKET', orgSlug: 'cervantes', initiativeId: 1, locale: 'ca', method: 'BIZUM', groupName: null, email: '', quantity: 2, terms: { accepted: true, version: '2026-11-27', locale: 'es' } });
   });
 });

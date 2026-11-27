@@ -79,12 +79,21 @@ export const URGENT_DOCUMENT: LegalDocument = 'contrato-de-encargo';
 export const REGISTRATION_DOCUMENTS = ['condiciones-entidades', 'contrato-de-encargo'] as const;
 
 /**
- * Desde cuándo se aplica una versión a quien ya había aceptado la anterior: al momento, salvo los textos de las entidades cuando sustituyen a otra versión
- * (30 días). La excepción es una **urgencia** del contrato de encargo (un proveedor que deja de prestar el servicio o un problema de seguridad, decisión 58):
- * se aplica al momento y se avisa igual.
+ * Las condiciones de la aportación mensual (Sprint 5.15; condiciones de la aportación mensual §10): una versión nueva se avisa por email a quien tiene una aportación
+ * viva, con 30 días, y puede cancelarla sin coste antes de que se aplique.
+ */
+export const PLEDGE_NOTICE_DOCUMENT: LegalDocument = 'condiciones-aportacion-mensual';
+
+/** Textos que, al sustituir a otra versión, se aplican a los 30 días del aviso: los de las entidades y el de la aportación mensual. */
+export const NOTICE_DOCUMENTS: readonly LegalDocument[] = [...ENTITY_NOTICE_DOCUMENTS, PLEDGE_NOTICE_DOCUMENT];
+
+/**
+ * Desde cuándo se aplica una versión a quien ya había aceptado la anterior: al momento, salvo los textos de las entidades y el de la aportación mensual cuando
+ * sustituyen a otra versión (30 días). La excepción es una **urgencia** del contrato de encargo (un proveedor que deja de prestar el servicio o un problema de
+ * seguridad, decisión 58): se aplica al momento y se avisa igual.
  */
 export function effectiveDateFor(document: LegalDocument, publishedAt: Date, replacesAnother: boolean, urgent = false): Date {
-  if (!replacesAnother || !ENTITY_NOTICE_DOCUMENTS.includes(document) || (urgent && document === URGENT_DOCUMENT)) return publishedAt;
+  if (!replacesAnother || !NOTICE_DOCUMENTS.includes(document) || (urgent && document === URGENT_DOCUMENT)) return publishedAt;
   return new Date(publishedAt.getTime() + ENTITY_NOTICE_DAYS * 24 * 3600 * 1000);
 }
 

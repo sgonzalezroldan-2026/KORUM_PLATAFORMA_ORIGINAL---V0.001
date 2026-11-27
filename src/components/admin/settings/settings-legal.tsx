@@ -7,7 +7,7 @@ import { focusLater } from '@/components/admin/rules-action';
 import { LEGAL_DOCUMENTS, LEGAL_LOCALES, legalKeyOf, legalToday, nextLegalVersion, parseLegalVersion } from '@/core/admin/settings-model';
 import { Link } from '@/i18n/navigation';
 import type { LegalArchiveRow, LegalOverviewRow, LegalSelected, SettingFieldView } from '@/services/admin/platform-settings-view';
-import { ENTITY_NOTICE_DOCUMENTS, IMPORTANT_CHANGE_DOCUMENT, legalPathOf, URGENT_DOCUMENT } from '@/core/legal/legal-catalog';
+import { IMPORTANT_CHANGE_DOCUMENT, legalPathOf, NOTICE_DOCUMENTS, URGENT_DOCUMENT } from '@/core/legal/legal-catalog';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import { FIELD, fieldErrorId, fieldId, OUTLINE, PRIMARY, SaveBar, SectionForm, SettingsOutcome, useFieldError, useSettingsAction, useUnsaved } from './settings-kit';
 
@@ -166,7 +166,8 @@ function LegalEditor({ selected, suggestedVersion }: { selected: LegalSelected; 
   // Cambio importante de la política de privacidad (Sprint 5.10b, política §13): solo al publicar una versión nueva; exige «qué cambia», que va en el email y en la franja.
   const importantAllowed = selected.document === IMPORTANT_CHANGE_DOCUMENT && published;
   const [important, setImportant] = useState(false);
-  const summaryAllowed = (ENTITY_NOTICE_DOCUMENTS.includes(selected.document) && status === 'PUBLICADO') || (importantAllowed && important);
+  // También en las condiciones de la aportación mensual (Sprint 5.15): va en el aviso de 30 días a quien tiene una aportación viva.
+  const summaryAllowed = (NOTICE_DOCUMENTS.includes(selected.document) && status === 'PUBLICADO') || (importantAllowed && important);
   const [changeSummary, setChangeSummary] = useState('');
   const action = useSettingsAction({ failureFocusId: fieldId('markdown') });
   const errorOf = useFieldError(action.outcome);

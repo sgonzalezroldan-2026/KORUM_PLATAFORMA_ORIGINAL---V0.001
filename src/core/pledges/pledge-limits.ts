@@ -6,8 +6,8 @@ import { bpsOf } from '@/core/finance/money';
  * funciones que el cobro.
  */
 
-/** Por debajo, la gestión fija se comería buena parte del cobro (prototipo: mínimo 2 €). */
-export const PLEDGE_MIN_CENTS = 200;
+/** La misma donación mínima que una donación suelta (decisión 108, Sprint 5.15; antes, 2 €): con menos, la pasarela se come la gestión y KORUM pierde en cada cobro. */
+export const PLEDGE_MIN_CENTS = 500;
 /** Tope mensual (200 €, como el prototipo): una cifra mayor casi siempre es un error al teclear. */
 export const PLEDGE_MAX_CENTS = 20_000;
 /** Importes rápidos del selector. */

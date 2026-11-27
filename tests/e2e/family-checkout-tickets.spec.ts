@@ -63,7 +63,30 @@ test.describe('QA-F04 · checkout de invitado', () => {
     await group.selectOption('2º de ESO');
     await modal.getByLabel(EMAIL_LABEL).fill(email);
     await expect(modal.getByTestId('checkout-summary')).toContainText('Total: 10,00 €');
+    // La casilla de las condiciones (Sprint 5.15, decisión 48): desmarcada; sin ella no se paga y el aviso va junto a ella, con el foco.
+    const terms = modal.getByTestId('payment-terms-check');
+    await expect(terms).not.toBeChecked();
+    await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
+    await expect(modal.getByTestId('payment-terms-error')).toHaveText('Marca la casilla para continuar.');
+    await expect(terms).toBeFocused();
+    await expect(page).not.toHaveURL(/simulador/);
+    // «las condiciones» abre el resumen encima del pago; «Cómo usamos tus datos», por los datos. Escape lo cierra sin perder lo elegido.
+    await modal.getByTestId('payment-terms-open').click();
+    const conditions = page.getByTestId('conditions-dialog');
+    await expect(conditions).toBeVisible();
+    await expect(conditions.getByTestId('conditions-accept')).toContainText('Todo o nada');
+    await expect(conditions.getByTestId('conditions-accept')).toContainText('La aportación voluntaria a KORUM es opcional');
+    await expect(conditions.getByRole('link', { name: /Leer las condiciones completas/ })).toHaveAttribute('href', '/condiciones');
+    await expectNoSeriousA11yViolations(page);
+    await page.keyboard.press('Escape');
+    await expect(conditions).toBeHidden();
+    await expect(modal).toBeVisible();
+    await modal.getByTestId('payment-terms-data').click();
+    await expect(conditions.getByRole('heading', { name: 'Tus datos' })).toBeFocused();
+    await conditions.getByRole('button', { name: 'Cerrar' }).last().click();
+    await expect(modal.getByTestId('checkout-summary')).toContainText('Total: 10,00 €');
     const since = Date.now();
+    await terms.check();
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
 
     await expect(page).toHaveURL(/\/aportar\/simulador\?pedido=KD[0-9A-F]{16}&sig=/, NAVIGATION);
@@ -138,6 +161,7 @@ test.describe('QA-F10 · pago rechazado', () => {
     await modal.getByText('1,00 €', { exact: true }).click();
     await modal.getByLabel(EMAIL_LABEL).fill(email);
     await expect(modal.getByTestId('checkout-summary')).toContainText('Total: 13,00 €');
+    await modal.getByTestId('payment-terms-check').check();
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
     await page.getByRole('button', { name: 'Rechazar el pago' }).click();
 
@@ -196,6 +220,7 @@ test.describe('QA-F07 · taquilla', () => {
 
     await modal.getByLabel(EMAIL_LABEL).fill(email);
     const since = Date.now();
+    await modal.getByTestId('payment-terms-check').check();
     await modal.getByRole('button', { name: /Tarjeta, Apple Pay o Google Pay/ }).click();
     await expect(page.getByText('Tarjeta, Apple Pay o Google Pay')).toBeVisible(NAVIGATION);
     await page.getByRole('button', { name: 'Confirmar el pago' }).click();

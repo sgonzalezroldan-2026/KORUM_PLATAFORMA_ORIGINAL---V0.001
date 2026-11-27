@@ -1,3 +1,5 @@
+import { isKeptDonation } from './kept-donation';
+
 /**
  * Qué documento recibe quien dona (Regla 02 §9). El certificado fiscal exige Ley 49/2002 verificada y el NIF y el nombre del donante; en cualquier otro
  * caso se emite un justificante nominativo, sin efectos fiscales. Las entradas y las recargas nunca dan documento de donación. Devuelve
@@ -18,6 +20,8 @@ export interface DocumentContribution {
   type: string;
   status: string;
   refundedCents: number;
+  /** Devolución parcial del cobro: solo la gestión de Mi Hucha (Sprint 5.15) deja la donación con su certificado. */
+  partialRefund?: { reason: string; amountCents: number } | null;
   amountCents: number;
   fiscalYear: number;
   createdAt: Date;
@@ -40,7 +44,7 @@ export function donationDocumentKind(organization: DocumentOrganization, contrib
 
 /** La aportación voluntaria a KORUM no aparece: no es un donativo a la entidad. */
 export function buildDonationDocument(organization: DocumentOrganization, contribution: DocumentContribution) {
-  if (contribution.type !== 'DONATION' || contribution.status !== 'COMPLETED' || contribution.refundedCents > 0) throw new DonationDocumentError(contribution.id);
+  if (contribution.type !== 'DONATION' || contribution.status !== 'COMPLETED' || !isKeptDonation(contribution)) throw new DonationDocumentError(contribution.id);
   return {
     kind: donationDocumentKind(organization, contribution),
     reference: `DON-${contribution.fiscalYear}-${String(contribution.id).padStart(6, '0')}`,

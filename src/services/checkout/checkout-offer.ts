@@ -1,4 +1,5 @@
 import { canIssueTaxCertificate, guaranteeChoices } from '@/core/checkout/checkout-rules';
+import { sellerKindOf, type PaymentTermsOffer } from '@/core/legal/payment-terms';
 import { PROVINCES } from '@/core/onboarding/provinces';
 import { groupSlug, orderedGroupClusters } from '@/core/public/course-challenge';
 import type { InitiativeDetailData } from '@/core/public/view-model';
@@ -18,6 +19,9 @@ export function buildCheckoutOffer(input: {
   requestedGroup: string;
   sessionEmail: string | null;
   now: Date;
+  /** Las condiciones vigentes de este pago (`currentPaymentTerms`). */
+  terms: PaymentTermsOffer | null;
+  company: { legalName: string | null; privacyEmail: string | null };
 }): CheckoutOffer {
   const { detail, context } = input;
   const { card } = detail;
@@ -38,6 +42,7 @@ export function buildCheckoutOffer(input: {
     orgSlug: input.orgSlug,
     initiativeId: context.id,
     title: input.title,
+    entityName: organization.name,
     legalName: organization.legalName,
     vertical: organization.vertical,
     contentLang: input.contentLang,
@@ -63,7 +68,10 @@ export function buildCheckoutOffer(input: {
     guarantee: { suggestedCents: organization.fullIntegrityCheckCents, choicesCents: guaranteeChoices(context.guaranteePresetsCents, organization.fullIntegrityCheckCents) },
     certificate,
     provinces: certificate ? PROVINCES.map((province) => ({ code: province.code, name: province.name })) : [],
-    sessionEmail: input.sessionEmail
+    sessionEmail: input.sessionEmail,
+    terms: input.terms,
+    seller: ticketing ? sellerKindOf(organization) : null,
+    company: input.company
   };
 }
 

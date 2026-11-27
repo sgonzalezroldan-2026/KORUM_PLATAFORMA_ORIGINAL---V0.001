@@ -17,7 +17,7 @@ import { voucherNoProductReceipt, voucherPass } from './definitions-vouchers';
 import { voucherCancelledBuyer, voucherChanged, voucherExpiryReminder, voucherSaleClosed, voucherValidityChanged } from './definitions-voucher-notices';
 import { accountEmailChangeCode, accountEmailChanged, accountPasskeyAdded, supportReceived, supportReplied } from './definitions-account';
 import { ideaCenterReplied, ideaQuorumReached } from './definitions-ideas';
-import { pledgeCharged, pledgeFailed, pledgeSkipped } from './definitions-pledge';
+import { pledgeCancelled, pledgeCharged, pledgeFailed, pledgeSkipped, pledgeTermsChange } from './definitions-pledge';
 import { activityFundPaid, activityFundReceived, activityFundReminder, sponsorAwaitingDecision, sponsorLateReceived, sponsorToEntityFund } from './definitions-activity-fund';
 import { sponsorCreditPool, sponsorReassigned, sponsorRejected, sponsorRenewalInvite, sponsorRenewalLink, sponsorRenewalNotice, sponsorRenewed, sponsorWelcome } from './definitions-sponsors';
 import { kybHolderNotice, orgKybStatus, signerHandover } from './definitions-team';
@@ -112,6 +112,8 @@ const ENTRIES = [
   register('pledge.charged', pledgeCharged),
   register('pledge.skipped', pledgeSkipped),
   register('pledge.failed', pledgeFailed),
+  register('pledge.cancelled', pledgeCancelled),
+  register('pledge.termsChange', pledgeTermsChange),
   register('idea.quorumReached', ideaQuorumReached),
   register('idea.centerReplied', ideaCenterReplied),
   register('signer.handover', signerHandover),

@@ -186,6 +186,7 @@ test.describe('QA-VAL04 · devolución de 14 días desde el pase', () => {
     const modal = page.locator('#checkout-modal');
     await server(modal).toBeVisible(NAVIGATION);
     await modal.getByLabel(EMAIL_LABEL).fill(email);
+    await modal.getByTestId('payment-terms-check').check();
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
     await expect(page).toHaveURL(/\/aportar\/simulador\?pedido=KV[0-9A-F]{16}&sig=/, NAVIGATION);
     await page.getByRole('button', { name: 'Confirmar el pago' }).click();

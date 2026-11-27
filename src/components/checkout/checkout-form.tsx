@@ -2,11 +2,15 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
+import type { ConditionsFacts } from '@/components/legal/conditions-dialog';
+import { PaymentTermsField } from '@/components/legal/payment-terms-field';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { useHydrated } from '@/components/ui/use-hydrated';
 import { useMoney } from '@/components/portal/use-money';
 import type { CheckoutMethod } from '@/core/checkout/checkout-limits';
 import { donationSummary, ticketSummary, voucherSummary } from '@/core/checkout/checkout-summary';
+import { legalPathOf } from '@/core/legal/legal-catalog';
+import { PAYMENT_TERMS_DOCUMENT } from '@/core/legal/payment-terms';
 import { isLocale } from '@/i18n/routing';
 import type { CheckoutStart } from '@/services/checkout/checkout.service';
 import { buildCheckoutPayload, clampQuantity, donationCents, guaranteeCents, maxQuantity, saveDraft, type CheckoutDraft, type CheckoutOffer } from './checkout-draft';
@@ -18,11 +22,11 @@ import { VoucherQuantityField } from './voucher-quantity-field';
 /**
  * Formulario del checkout: donación o taquilla, sin registro (solo el email), con la aportación voluntaria **desmarcada** (QA-F04 · QA-F07). Al
  * pagar se guarda lo elegido (sin el NIF) y se va a la página segura de Paycomet; cualquier problema se explica dentro del diálogo, junto al
- * botón, para que un lector de pantalla lo anuncie.
+ * botón, para que un lector de pantalla lo anuncie. Desde el Sprint 5.15, la casilla de las condiciones (desmarcada) es obligatoria; su error va junto a ella.
  */
 
 type FormError =
-  | { kind: 'email' | 'amount' | 'form' | 'closed' | 'rateLimited' | 'unavailable' | 'network' | 'quantity' | 'changed' }
+  | { kind: 'email' | 'amount' | 'form' | 'closed' | 'rateLimited' | 'unavailable' | 'network' | 'quantity' | 'changed' | 'terms' | 'termsChanged' }
   | { kind: 'soldOut'; available: number }
   | { kind: 'fiscal'; detail: Exclude<FiscalError, null> };
 
@@ -38,6 +42,7 @@ export interface CheckoutFormProps {
 
 export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, startAction }: CheckoutFormProps) {
   const t = useTranslations('portal.checkout');
+  const tTerms = useTranslations('portal.terms');
   const money = useMoney();
   const current = useLocale();
   const locale = isLocale(current) ? current : 'es';
@@ -45,6 +50,8 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
   const [offer, setOffer] = useState(initialOffer);
   const [draft, setDraft] = useState<CheckoutDraft>(initial);
   const [taxId, setTaxId] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const termsRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<FormError | null>(null);
   const [pending, startTransition] = useTransition();
   const ready = useHydrated();
@@ -75,6 +82,8 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       if (taxId.trim().length < 5) return { kind: 'fiscal', detail: 'taxId' };
       if (draft.fullName.trim().length < 3 || draft.provinceCode === '') return { kind: 'fiscal', detail: 'fields' };
     }
+    if (!offer.terms) return { kind: 'unavailable' };
+    if (!termsAccepted) return { kind: 'terms' };
     return null;
   }
 
@@ -87,6 +96,12 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
         if (result.field === 'taxId') setError({ kind: 'fiscal', detail: 'taxId' });
         else if (result.field === 'fiscal') setError({ kind: 'fiscal', detail: 'fields' });
         else setError({ kind: result.field });
+        return;
+      case 'TERMS_CHANGED':
+        // Otra versión publicada mientras se pagaba: se enseña la nueva y se vuelve a marcar la casilla.
+        setOffer((previous) => ({ ...previous, terms: result.terms }));
+        setTermsAccepted(false);
+        setError({ kind: 'termsChanged' });
         return;
       case 'SOLD_OUT':
         setError({ kind: 'soldOut', available: result.available });
@@ -127,7 +142,7 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
     saveDraft(offer.initiativeId, next);
     startTransition(async () => {
       try {
-        handleResult(await startAction(buildCheckoutPayload(offer, next, taxId, locale, method)));
+        handleResult(await startAction(buildCheckoutPayload(offer, next, taxId, locale, method, termsAccepted)));
       } catch {
         setError({ kind: 'network' });
       }
@@ -136,7 +151,13 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
 
   // Un error de un campo lleva el foco a ese campo (en el móvil puede quedar varias pantallas más arriba del botón): WCAG 3.3.1.
   useEffect(() => {
-    if (!error || !['email', 'amount', 'fiscal', 'quantity'].includes(error.kind)) return;
+    if (!error) return;
+    if (error.kind === 'terms' || error.kind === 'termsChanged') {
+      termsRef.current?.focus();
+      termsRef.current?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (!['email', 'amount', 'fiscal', 'quantity'].includes(error.kind)) return;
     const invalid = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
     invalid?.focus();
     invalid?.scrollIntoView({ block: 'center' });
@@ -144,13 +165,24 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
   const fieldError = error !== null && ['email', 'amount', 'fiscal'].includes(error.kind);
 
   function formMessage(): string | null {
-    if (error === null) return null;
+    // El error de la casilla va junto a ella, no repetido junto al botón.
+    if (error === null || error.kind === 'terms' || error.kind === 'termsChanged') return null;
     if (error.kind === 'email' || error.kind === 'amount' || error.kind === 'fiscal' || error.kind === 'form') return t('errors.form');
     if (error.kind === 'soldOut') return t(vouchers ? 'voucher.soldOutError' : 'ticket.soldOut', { count: error.available });
     if (error.kind === 'quantity') return t('errors.quantity', { max: maxTickets });
     return t(`errors.${error.kind}`);
   }
   const message = formMessage();
+  const termsFacts: ConditionsFacts = {
+    kind: offer.kind === 'VOUCHER' ? (offer.voucher?.noProduct ? 'NO_PRODUCT' : 'VOUCHER') : offer.kind,
+    entityName: offer.entityName,
+    holder: offer.legalName,
+    seller: offer.seller,
+    validUntilIso: offer.voucher?.validUntilIso ?? null,
+    company: offer.company,
+    documentPath: legalPathOf(offer.terms?.document ?? PAYMENT_TERMS_DOCUMENT[offer.kind]),
+    version: offer.terms?.version ?? null
+  };
 
   return (
     <form ref={form} onSubmit={submit} noValidate className="space-y-4">
@@ -185,7 +217,19 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
         />
       )}
 
-      <p className="text-center text-sm italic text-ink-soft">{vouchers ? t(offer.voucher?.noProduct ? 'refundNoteNoProduct' : 'refundNoteVouchers') : ticketing ? t('refundNoteTickets') : t('refundNote')}</p>
+      {/* Las devoluciones de entradas y vales las cuenta la ventana de las condiciones (decisiones 83 y 105); la aportación «sin producto» conserva su aviso (decisión 64). */}
+      {purchase && !offer.voucher?.noProduct ? null : <p className="text-center text-sm italic text-ink-soft">{vouchers ? t('refundNoteNoProduct') : t('refundNote')}</p>}
+
+      <PaymentTermsField
+        ref={termsRef}
+        facts={termsFacts}
+        checked={termsAccepted}
+        onChange={(checked) => {
+          setTermsAccepted(checked);
+          setError(null);
+        }}
+        error={error?.kind === 'terms' ? tTerms('required') : error?.kind === 'termsChanged' ? tTerms('changed') : null}
+      />
 
       {/* Barra fija al pie del diálogo: el total y los botones de pago siempre a la vista, también en el móvil (pago en 10 segundos). */}
       <div className="sticky bottom-0 z-10 -mx-5 -mb-5 space-y-2 border-t border-patio-rule bg-white px-5 pb-4 pt-3 shadow-[0_-10px_16px_-14px_rgb(16_31_56/0.45)] sm:-mx-6 sm:-mb-6 sm:px-6">

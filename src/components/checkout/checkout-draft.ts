@@ -1,6 +1,7 @@
 import { GUARANTEE_MAX_CENTS, MAX_TICKETS_PER_ORDER, type CheckoutMethod } from '@/core/checkout/checkout-limits';
 import { maxSelectableTickets, maxSelectableVouchers, type TicketPricing, type VoucherPricing } from '@/core/checkout/checkout-summary';
 import { MoneyParseError, parseEurosToCents, type MoneyLocale } from '@/core/finance/money';
+import type { PaymentTermsOffer, SellerKind } from '@/core/legal/payment-terms';
 import { clearSponsorDraft } from './sponsor-draft';
 
 /**
@@ -13,6 +14,8 @@ export interface CheckoutOffer {
   orgSlug: string;
   initiativeId: number;
   title: string;
+  /** Nombre de la entidad (`{entidad}` de las condiciones) y su titular legal (`{titular}`), que es quien recibe el dinero. */
+  entityName: string;
   legalName: string;
   vertical: string;
   contentLang?: string;
@@ -36,6 +39,12 @@ export interface CheckoutOffer {
   provinces: Array<{ code: string; name: string }>;
   /** Email de la cuenta si hay sesión: entonces no se pide. */
   sessionEmail: string | null;
+  /** Las condiciones que se aceptan con la casilla (Sprint 5.15), o `null` si no hay ninguna publicada: entonces no se puede pagar. */
+  terms: PaymentTermsOffer | null;
+  /** En entradas y vales, si quien vende es una empresa o una entidad sin ánimo de lucro; `null` en una donación. */
+  seller: SellerKind | null;
+  /** Datos de KORUM que cita la ventana de las condiciones (`platform.company`): sin ellos, la frase se dice sin el dato. */
+  company: { legalName: string | null; privacyEmail: string | null };
 }
 
 export interface CheckoutDraft {
@@ -152,15 +161,20 @@ export function guaranteeCents(draft: CheckoutDraft): number {
 
 export const clampQuantity = (quantity: number, available: number, perOrder: number = MAX_TICKETS_PER_ORDER): number => Math.min(Math.max(1, quantity), Math.max(1, Math.min(perOrder, available)));
 
-/** La petición que se envía al servidor. Solo lo que elige la persona: precios y gastos los vuelve a calcular el servidor. */
-export function buildCheckoutPayload(offer: CheckoutOffer, draft: CheckoutDraft, taxId: string, locale: MoneyLocale, method: CheckoutMethod) {
+/**
+ * La petición que se envía al servidor. Solo lo que elige la persona: precios y gastos los vuelve a calcular el servidor. `termsAccepted` es la casilla de las
+ * condiciones (Sprint 5.15): con ella va la versión que se tenía delante; sin ella, nada (y el servidor no cobra). No se guarda en el borrador: al volver de un
+ * pago rechazado se marca otra vez.
+ */
+export function buildCheckoutPayload(offer: CheckoutOffer, draft: CheckoutDraft, taxId: string, locale: MoneyLocale, method: CheckoutMethod, termsAccepted: boolean) {
   const common = {
     orgSlug: offer.orgSlug,
     initiativeId: offer.initiativeId,
     locale,
     method,
     groupName: offer.groups.length > 0 && draft.groupName !== '' ? draft.groupName : null,
-    email: offer.sessionEmail ? null : draft.email.trim()
+    email: offer.sessionEmail ? null : draft.email.trim(),
+    terms: termsAccepted && offer.terms ? { accepted: true as const, version: offer.terms.version, locale: offer.terms.locale } : null
   };
   if (offer.kind === 'TICKET') return { kind: 'TICKET' as const, ...common, quantity: draft.quantity };
   // Una compra de vales no se apunta a un curso (`reserveVouchers` no recibe grupo) ni lleva la aportación voluntaria a KORUM, como las entradas.

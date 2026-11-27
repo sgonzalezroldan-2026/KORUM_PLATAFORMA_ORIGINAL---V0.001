@@ -258,6 +258,7 @@ const offer = (voucher: Partial<NonNullable<CheckoutOffer['voucher']>> = {}): Ch
   orgSlug: 'basket-valles',
   initiativeId: 9,
   title: 'Vales de la cantina',
+  entityName: 'Basket Vallès',
   legalName: 'Club Deportiu Basket Vallès',
   vertical: 'SPORTS_CLUB',
   kind: 'VOUCHER',
@@ -271,7 +272,10 @@ const offer = (voucher: Partial<NonNullable<CheckoutOffer['voucher']>> = {}): Ch
   guarantee: { suggestedCents: 180, choicesCents: [0, 180] },
   certificate: false,
   provinces: [],
-  sessionEmail: null
+  sessionEmail: null,
+  terms: { document: 'condiciones-entradas-y-vales', version: '2026-11-20', locale: 'es' },
+  seller: 'NONPROFIT',
+  company: { legalName: null, privacyEmail: null }
 });
 
 describe('pago de vales', () => {
@@ -295,10 +299,10 @@ describe('pago de vales', () => {
 
   it('la petición lleva el modo y nunca un grupo ni aportación voluntaria; el servidor la valida', () => {
     const draft = { ...initialDraft(offer()), quantity: 4, groupName: '3º de Primaria', email: 'familia@example.com' };
-    const payload = buildCheckoutPayload(offer(), draft, '', 'es', 'BIZUM');
-    expect(payload).toEqual({ kind: 'VOUCHER', orgSlug: 'basket-valles', initiativeId: 9, locale: 'es', method: 'BIZUM', groupName: null, email: 'familia@example.com', quantity: 4, mode: 'VOUCHERS' });
+    const payload = buildCheckoutPayload(offer(), draft, '', 'es', 'BIZUM', true);
+    expect(payload).toEqual({ kind: 'VOUCHER', orgSlug: 'basket-valles', initiativeId: 9, locale: 'es', method: 'BIZUM', groupName: null, email: 'familia@example.com', quantity: 4, mode: 'VOUCHERS', terms: { accepted: true, version: '2026-11-20', locale: 'es' } });
     expect(checkoutInputSchema.safeParse(payload).success).toBe(true);
-    const noProduct = buildCheckoutPayload(offer({ noProduct: true, available: 0 }), draft, '', 'es', 'CARD');
+    const noProduct = buildCheckoutPayload(offer({ noProduct: true, available: 0 }), draft, '', 'es', 'CARD', true);
     expect(noProduct).toMatchObject({ kind: 'VOUCHER', mode: 'NO_PRODUCT' });
     expect(checkoutInputSchema.safeParse({ ...payload, quantity: 51 }).success).toBe(false);
     expect(checkoutInputSchema.safeParse({ ...payload, mode: 'GRATIS' }).success).toBe(false);

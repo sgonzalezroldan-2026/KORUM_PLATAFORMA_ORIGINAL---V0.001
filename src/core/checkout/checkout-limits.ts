@@ -3,8 +3,11 @@
  * desde un componente de cliente sin arrastrar código de servidor.
  */
 
-/** Donación mínima: por debajo, la comisión fija de Paycomet se comería casi todo. */
-export const DONATION_MIN_CENTS = 100;
+/**
+ * Donación mínima (decisión 73, Sprint 5.15): con menos, la comisión fija de Paycomet supera lo previsto en la meta y la diferencia la paga KORUM; además, las
+ * donaciones de 1 € son la vía habitual para probar tarjetas robadas. La aportación voluntaria a KORUM sigue empezando en 0 €.
+ */
+export const DONATION_MIN_CENTS = 500;
 /** Donación máxima en un solo pago (5.000,00 €): una cifra mayor casi siempre es un error al teclear. Por encima se habla con la entidad. */
 export const DONATION_MAX_CENTS = 500_000;
 /** Tope de la aportación voluntaria a KORUM: evita que un cero de más se cobre sin querer. */

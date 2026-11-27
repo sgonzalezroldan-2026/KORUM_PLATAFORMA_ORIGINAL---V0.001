@@ -399,7 +399,10 @@
       "group": "Your group",
       "holder": "Received by",
       "reference": "Reference",
-      "cta": "See the initiative"
+      "cta": "See the initiative",
+      "summaryDonation": "If the campaign does not reach its goal, we refund 100% without you having to ask. It only stays in the campaign if the organisation proposes a smaller project and you vote to keep it there.",
+      "terms": "Terms accepted",
+      "termsValue": "Version {version}"
     },
     "ticket": {
       "subjectEvent": "Your ticket for “{initiative}”",
@@ -411,7 +414,8 @@
       "venue": "Venue",
       "date": "Date",
       "cta": "See my ticket",
-      "footnote": "The QR code is personal: do not post it on social media. It can be used only once; if someone else uses it first, your ticket will no longer be valid."
+      "footnote": "The QR code is personal: do not post it on social media. It can be used only once; if someone else uses it first, your ticket will no longer be valid.",
+      "summary": "Your tickets are for a dated event: they are not refunded if you change your mind. If the event is cancelled, we refund 100%. If the date changes, you can get 100% back for 14 days."
     },
     "gate": {
       "pinRevoked": {
@@ -444,7 +448,11 @@
       "body": "We have refunded {amount} to the same payment method you paid with.",
       "timing": "Depending on your card issuer or payment app, it can take a few business days to show up.",
       "amount": "Amount refunded",
-      "cta": "See the organisation"
+      "cta": "See the organisation",
+      "pledgeFee": {
+        "subject": "We have refunded the handling fee of your monthly contribution to {organization}",
+        "body": "As you cancelled your monthly contribution within its first 14 days, we have refunded {amount} of handling fee to the same payment method. Your donation stays in \"{initiative}\" and we refund it in full if the campaign does not succeed."
+      }
     },
     "doubleCheck": {
       "subject": "Your signature is needed at {organization}",
@@ -648,7 +656,8 @@
         "preheader": "This month it went to “{initiative}”.",
         "title": "You’re adding up again this month!",
         "body": "We have charged your monthly pledge of {amount} and all of it went to “{initiative}”, run by {organization}.",
-        "fiscalCertificate": "If you gave your tax ID when you set it up, each donated month will be included in your donation tax certificate (Spanish Law 49/2002), available to download in January. The Piggy Bank handling fee does not count towards the certificate."
+        "fiscalCertificate": "If you gave your tax ID when you set it up, each donated month will be included in your donation tax certificate (Spanish Law 49/2002), available to download in January. The Piggy Bank handling fee does not count towards the certificate.",
+        "welcome": "You can pause or cancel your contribution whenever you like. If you cancel it before {date}, we refund the handling fee charged; your donation stays in its campaign and you get it back if that campaign does not succeed."
       },
       "skipped": {
         "subject": "We have not charged your pledge to {organization} this month",
@@ -665,6 +674,31 @@
         "body": "We tried to charge your monthly pledge of {amount} for {organization} and it was not possible. You have not been charged anything.",
         "paused": "We have paused your pledge so we don’t keep trying with a card that doesn’t work. If you want to continue, you can resume it in your Piggy Bank.",
         "cardGone": "The saved card can no longer be used. If you want to keep giving every month, cancel this pledge and set up a new one in your Piggy Bank."
+      },
+      "terms": "Terms accepted",
+      "cancelled": {
+        "subject": "We have cancelled your monthly contribution to {organization}",
+        "preheader": "You will not be charged again.",
+        "title": "Your monthly contribution is cancelled",
+        "bodyWithdrawal": "As you asked, we have cancelled your monthly contribution to {organization}. You will not be charged again and we have asked PAYCOMET to delete your saved card.",
+        "bodyDisabled": "My Piggy Bank is no longer available, so we have cancelled your monthly contribution to {organization}. You will not be charged again and we have asked PAYCOMET to delete your saved card.",
+        "feeRefund": "As you were within the first 14 days, we are refunding {amount} of handling fee to the same payment method. We will let you know when it goes out.",
+        "donations": "What you have already given stays in its campaign and, if that campaign does not succeed, we refund it in full.",
+        "cta": "See {organization}",
+        "outside": "The handling fee for months already charged is not refunded: more than 14 days have passed since you signed up.",
+        "nothing": "There was no handling fee charged to refund.",
+        "bodyNotStarted": "My Piggy Bank is no longer available, so we have cancelled the sign-up for your monthly contribution to {organization}, which you had not paid yet.",
+        "notStarted": "You will not be charged for any month. If the first-month payment you were making goes through, it will go to the campaign as a donation and we will refund the handling fee."
+      },
+      "termsChange": {
+        "subject": "The terms of your monthly contribution are changing",
+        "preheader": "They will apply from {date}.",
+        "body": "We have published a new version of the terms for the monthly contribution (My Piggy Bank). It will apply to your contribution to {organization} from {date}; until then, the version you accepted still applies.",
+        "summary": "What changes: {summary}",
+        "options": "If you are not happy with the change, you can cancel your contribution at no cost before {date}, with one click from My Piggy Bank.",
+        "version": "New version",
+        "effective": "Applies from",
+        "cta": "Read the new version"
       }
     },
     "support": {
@@ -1205,7 +1239,8 @@
         "body": "You still have vouchers for “{initiative}”, from {organization}. They can be spent until {date}; after that they are no longer valid and are not refunded.",
         "where": "Show your QR code at the organisation’s stand to spend them.",
         "cta": "See my vouchers"
-      }
+      },
+      "summary": "You can get 100% of this purchase back until {refundUntil} if you have not used any voucher, with the \"Request a refund\" button on your vouchers. Your vouchers are valid until {validUntil}."
     },
     "legal": {
       "changeNotice": {
@@ -1369,7 +1404,8 @@
         "Business sponsorship: 100% of the chosen level reaches the initiative; the advertising management fee ({sponsorFee} plus VAT) is added on top.",
         "Maximum campaign length: {maxDays} days."
       ],
-      "pagesTitle": "Pages"
+      "pagesTitle": "Pages",
+      "summaryNoHucha": "KORUM is a technology platform for schools (through their parents’ association or owner), grassroots sports clubs and cultural organisations. It combines an ideas box with a quorum, all-or-nothing crowdfunding campaigns, QR ticketing and friendly local businesses."
     },
     "pricing": {
       "title": "Current rates",
@@ -5915,7 +5951,35 @@
       "resolveConfirmNoReply": "You are about to close the enquiry without answering: the person will receive no answer and it cannot be answered afterwards.",
       "resolveConfirmYes": "Yes, close the enquiry",
       "resolveConfirmBack": "No, go back",
-      "resolveConfirmAlreadyReplied": "This enquiry already has an answer. It will be closed and cannot be answered again."
+      "resolveConfirmAlreadyReplied": "This enquiry already has an answer. It will be closed and cannot be answered again.",
+      "withdrawal": {
+        "title": "Mi Hucha withdrawal requested by email",
+        "explain": "It will hardly ever be needed: each family cancels with one click. If someone writes to withdraw from their monthly contribution, look it up by their email, choose which one and the day their email arrived. If that day is within 14 days of their first payment, the handling fee is refunded; the donation stays in its campaign.",
+        "email": "Person’s email",
+        "search": "Find their contributions",
+        "none": "That email has no live monthly contribution.",
+        "pick": "Choose the contribution they ask to cancel",
+        "amount": "{amount} a month + {fee} handling fee",
+        "window": "First payment on {from}; its 14 days end on {to}",
+        "notStarted": "No first payment yet",
+        "day": "Day their email arrived",
+        "continue": "Cancel this contribution",
+        "confirmTitle": "Confirm the cancellation",
+        "confirmText": "It is cancelled now, their card is deleted and the person receives an email. If {day} is within their 14 days, the handling fee is refunded. This cannot be undone.",
+        "confirmYes": "Yes, cancel",
+        "confirmBack": "Back",
+        "doneRefund": "Cancelled. {fee} of handling fee is being refunded and they have their email.",
+        "doneNothing": "Cancelled. There was no handling fee charged to refund; they have their email.",
+        "doneOutside": "Cancelled. Their email arrived outside the 14 days, so the handling fee is not refunded; they have their email.",
+        "chargesAfter": "{count, plural, one {There was # charge after the day of their email: review it with the person.} other {There were # charges after the day of their email: review them with the person.}}",
+        "reauthLink": "Verify my identity again",
+        "error": {
+          "INVALID": "Check the email and the day.",
+          "NOT_FOUND": "That contribution is no longer live: the person may have cancelled it.",
+          "FUTURE_DAY": "The day of the email cannot be later than today.",
+          "REAUTH_REQUIRED": "For security, confirm your second factor again."
+        }
+      }
     },
     "settings": {
       "metaTitle": "Settings · Console",
@@ -6025,7 +6089,9 @@
         "MISSING_COMPANY_DATA": "The text uses company details that are not yet in “Company details”. Fill them in before publishing: the page cannot say “pending”.",
         "SUMMARY_REQUIRED": "Write what changes: it goes in the notice.",
         "URGENT_NOT_ONLY_PROVIDERS": "An urgent change can only touch the list of providers (Annex III). If anything else changes, publish it without marking it as urgent: it will apply after 30 days.",
-        "IMPORTANT_NOT_ALLOWED": "Only the privacy policy allows an important change, and only in a version that replaces one already published."
+        "IMPORTANT_NOT_ALLOWED": "Only the privacy policy allows an important change, and only in a version that replaces one already published.",
+        "HUCHA_TERMS_REQUIRED": "Publish the terms for the monthly contribution first (Legal texts): without them nobody could sign up.",
+        "HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED": "There are live monthly contributions: tick the confirmation that they will all be cancelled."
       },
       "fields": {
         "paycomet_merchantCode": {
@@ -6196,11 +6262,13 @@
       },
       "hucha": {
         "modeHelp": {
-          "DISABLED": "Mi Hucha does not appear on any screen.",
+          "DISABLED": "Mi Hucha does not appear on any screen. Any live monthly contributions are cancelled with an email notice.",
           "PLEDGE": "The family chooses a monthly amount and an organization; each month it is charged to their card and applied directly to an active initiative. No balance is stored.",
           "REGULATED_WALLET": "The balance belongs to the family and is held by an entity authorized to do so; KORUM only reflects that balance. Withdrawals are always refunded to the original payment method."
         },
-        "walletConfirm": "I confirm that I have the provider’s written confirmation that it can hold user balances and that the legal review has been done. This confirmation is recorded in the history."
+        "walletConfirm": "I confirm that I have the provider’s written confirmation that it can hold user balances and that the legal review has been done. This confirmation is recorded in the history.",
+        "shutdownConfirm": "{count, plural, one {There is # live monthly contribution.} other {There are # live monthly contributions.}} I confirm that turning off Mi Hucha cancels them all, deletes their cards and sends each family an email; any within its first 14 days gets the handling fee back.",
+        "shutdownLabel": "the confirmation to turn off Mi Hucha"
       },
       "limits": {
         "noWindow": "No expiry",
@@ -6330,7 +6398,7 @@
         "urgentLabel": "Urgent provider change: applies immediately",
         "urgentHint": "Only if a provider ceases its service or there is a security problem and the only change is the list of providers (Annex III). Any other change to the agreement takes its 30 days. Signers still receive the notice.",
         "changeSummaryLabel": "What changes (required in a new version of the terms for organisations or the data processing agreement, and in an important change to the privacy policy)",
-        "changeSummaryHint": "In a few words and with no personal data: it goes in the email to signers and on the page. If a provider changes, say which one comes in and which one goes out.",
+        "changeSummaryHint": "In a few words and with no personal data: it goes in the email notice and on the page. If a provider changes, say which one comes in and which one goes out.",
         "markerMissing": "Company details: {marker} is missing",
         "importantLabel": "Important change: notify every account",
         "importantHint": "Privacy policy only. A notice banner is shown for 30 days in My account and in each organisation’s panel, and an email goes to every account with a verified email. \"What changes\" is required."
@@ -6456,7 +6524,8 @@
           },
           "version": "change no. {version}",
           "sessions": "{count, plural, =0 {no open sessions} one {# session closed} other {# sessions closed}}",
-          "walletConfirmed": "wallet legal confirmation recorded"
+          "walletConfirmed": "wallet legal confirmation recorded",
+          "huchaShutdownConfirmed": "confirmed that live monthly contributions are cancelled"
         },
         "targets": {
           "legal": "{document} · {locale}",
@@ -6624,7 +6693,6 @@
       "vouchersSoldOpen": "{sold, plural, one {# voucher sold} other {# vouchers sold}}",
       "vouchersLeft": "{count, plural, =0 {Sold out} one {# voucher left} other {# vouchers left}}",
       "vouchersTarget": "Target: {count, plural, one {# voucher} other {# vouchers}}",
-      "refundVouchers": "100% refund within 14 days if you spend no voucher",
       "vouchersSoldOut": "Vouchers sold out",
       "buyVouchers": "Buy vouchers",
       "noProduct": "Contribute without a product",
@@ -6647,8 +6715,8 @@
         "refund": "100% refunded if the goal is missed",
         "independence": "Full independence from suppliers",
         "deadline": "Deadline",
-        "refundVouchers": "100% refund within 14 days if you spend no voucher",
-        "refundNoProduct": "Vouchers sold out: a contribution without a product is not refunded"
+        "refundNoProduct": "Vouchers sold out: a contribution without a product is not refunded",
+        "saleUntil": "On sale until <strong>{date}</strong>"
       },
       "plaque": "Includes a commemorative thank-you plaque",
       "matching": "Matching 2x is on: your contribution is doubled while the pool lasts.",
@@ -6888,7 +6956,7 @@
       },
       "fiscal": {
         "toggle": "I want my tax certificate",
-        "hint": "To claim tax relief on your donation (Law 49/2002). It is only used for your certificate and for the organisation’s annual return (Form 182), and it is stored encrypted.",
+        "hint": "For your tax certificate (Spanish Law 49/2002), so you can deduct your donation if it applies to you. {holder} uses this data and the amount for your certificate and its annual return (Form 182). KORUM stores it encrypted on its behalf.",
         "taxId": "NIF or NIE",
         "fullName": "Surnames and first name",
         "fullNameHint": "Surnames first, as on your ID document.",
@@ -6916,7 +6984,6 @@
         "secure": "You pay on Paycomet’s secure page. KORUM never sees your card details."
       },
       "refundNote": "If the goal is not reached in time, we refund 100% of what you paid to the same payment method.",
-      "refundNoteTickets": "If the event is cancelled, we refund 100% of what you paid to the same payment method.",
       "errors": {
         "form": "Please check the highlighted details and try again.",
         "quantity": "Choose between 1 and {max}.",
@@ -7009,7 +7076,6 @@
         "soldOutError": "{count, plural, =0 {There are no vouchers left. Thanks for trying!} one {Only # voucher left.} other {Only # vouchers left.}}",
         "useAvailable": "{count, plural, one {Choose # voucher} other {Choose # vouchers}}"
       },
-      "refundNoteVouchers": "You will get a single QR code with your vouchers. If you spend none, you can ask for a 100% refund within 14 days.",
       "refundNoteNoProduct": "The contribution without a product gives no vouchers or tax certificate and is not refunded, unless the organisation cancels the sale."
     },
     "simulator": {
@@ -7635,7 +7701,6 @@
       "feeValue": "{fixed} + {pct} per purchase",
       "validUntil": "Can be spent until",
       "howToUse": "You get a single QR code with all your vouchers. Show it at the organisation’s stand and they deduct the ones you spend; the rest stay on the same code.",
-      "refund": "If you have not spent any voucher from your purchase, you can ask for a 100% refund within 14 days. After that, what you paid stays with the organisation’s cause.",
       "noProduct": {
         "title": "The vouchers have sold out, but you can still contribute",
         "body": "It is a contribution “without a product”: you choose how many vouchers it is worth and it all goes to the organisation’s cause.",
@@ -7645,6 +7710,67 @@
       },
       "perVoucherAdd": "per voucher, plus fees per purchase",
       "perVoucherInc": "per voucher, fees included"
+    },
+    "terms": {
+      "checkbox": "I have read and accept <terms>the terms</terms>",
+      "checkboxPurchase": "I have read and accept <terms>the terms for tickets and vouchers</terms>",
+      "checkboxPledge": "I have read and accept <terms>the terms for the monthly contribution</terms>",
+      "dataLink": "How we use your data",
+      "required": "Tick the box to continue.",
+      "changed": "The terms have just been updated. Check the summary and tick the box again.",
+      "dialog": {
+        "title": "The terms, in short",
+        "accept": "What you accept",
+        "data": "Your data",
+        "close": "Close",
+        "full": "Read the full terms",
+        "privacy": "Privacy policy",
+        "newTab": "opens in a new tab",
+        "version": "Terms version: {version}"
+      },
+      "donation": {
+        "who": "<strong>Who you give to:</strong> a campaign by {entity}. The money is for {holder}. KORUM provides the platform and PAYCOMET processes the payment.",
+        "allOrNothing": "<strong>All or nothing:</strong> your contribution is held by PAYCOMET until the campaign reaches its goal. If it does not, we refund 100% without you having to ask.",
+        "smaller": "<strong>If the organisation proposes a smaller project,</strong> we ask for your vote. If you do not vote or prefer a refund, you get 100% back.",
+        "notPurchase": "<strong>A donation is not a purchase:</strong> it is not refunded if you change your mind.",
+        "voluntary": "<strong>The voluntary contribution to KORUM</strong> is optional. If the campaign does not succeed, it is refunded with your donation.",
+        "adult": "<strong>To contribute</strong> you must be over 18."
+      },
+      "purchase": {
+        "seller": "<strong>Who sells:</strong> {holder}, which organises the event or the sale and receives the money. KORUM provides the platform and PAYCOMET processes the payment.",
+        "nonprofit": "<strong>{holder} is a non-profit organisation, not a business.</strong> The refunds in these terms apply to you all the same, and your rights against KORUM do not change. The only thing that may change is that consumer law may not apply to the sale made to you by {holder}.",
+        "company": "<strong>{holder} sells as a business.</strong>",
+        "tickets": "<strong>Tickets:</strong> they are for a dated event and are not refunded if you change your mind or cannot attend. If the event is cancelled, you get 100% back. If the date changes, you can get it back for 14 days.",
+        "vouchers": "<strong>Vouchers:</strong> you can get 100% back within 14 days if you have not used any. They are valid until {validUntil}, a date set by {entity}; after that date they cannot be used or refunded, unless you are still within the 14-day refund period and have not used any. A voucher is not money: it is redeemed at the {entity} stand.",
+        "noProduct": "<strong>Contribution without a product:</strong> it does not give vouchers or a QR code, does not entitle you to a tax certificate and is not refunded, unless {entity} cancels the sale.",
+        "adult": "<strong>To buy</strong> you must be over 18.",
+        "adultNoProduct": "<strong>To contribute</strong> you must be over 18."
+      },
+      "pledge": {
+        "what": "<strong>What you set up:</strong> a monthly contribution to {entity}. Each month we charge your card the amount you choose, plus the KORUM handling fee you see before setting it up, and take it to a campaign by {entity}.",
+        "pause": "<strong>You can pause or cancel it whenever you like,</strong> with one click.",
+        "withdrawal": "<strong>If you cancel it within 14 days of signing up,</strong> we refund the handling fee charged. Your donation stays in its campaign and you get it back if that campaign does not succeed.",
+        "noBalance": "<strong>KORUM does not hold your money:</strong> each charge goes straight to a campaign."
+      },
+      "data": {
+        "who": {
+          "donation": "<strong>Who processes it:</strong> KORUM{company, select, none {} other { ({company})}}. The payment is processed by PAYCOMET, and KORUM never sees your card.",
+          "purchase": "<strong>Who processes it:</strong> KORUM{company, select, none {} other { ({company})}}. The payment is processed by PAYCOMET, and KORUM never sees your card.",
+          "pledge": "<strong>Who processes it:</strong> KORUM{company, select, none {} other { ({company})}}. Your card is stored by PAYCOMET, and KORUM never sees it."
+        },
+        "why": {
+          "donation": "<strong>What for:</strong> to send you your receipt, let you know how the campaign ends and refund you if it does not succeed.",
+          "purchase": "<strong>What for:</strong> to send you your tickets or vouchers, check their use at the door or the stand and make any refunds that apply.",
+          "pledge": "<strong>What for:</strong> to charge your contribution every month and take it to a campaign by {entity}.",
+          "noProduct": "<strong>What for:</strong> to send you the receipt for your contribution."
+        },
+        "recipients": {
+          "donation": "<strong>Who else receives it:</strong> PAYCOMET, to take the payment. {entity} does not see who contributed or how much; only if you ask for a tax certificate does it receive your tax ID, your name, your province and the amount of your donation, for your certificate and its annual return.",
+          "purchase": "<strong>Who else receives it:</strong> PAYCOMET, to take the payment. Whoever is at the door or the stand only sees whether your code is valid.",
+          "pledge": "<strong>Who else receives it:</strong> PAYCOMET, to charge you each month. {entity} does not see who contributes or how much, unless you ask for a tax certificate."
+        },
+        "rights": "<strong>Your rights:</strong> you can access, correct and delete your data from My account{email, select, none {} other { or at {email}}}."
+      }
     }
   },
   "account": {
@@ -8004,7 +8130,7 @@
         "12": "12 months"
       },
       "campaignLabel": "Which campaign does it go to?",
-      "campaignSoonest": "Each month, the campaign that closes soonest",
+      "campaignSoonest": "The one that closes soonest",
       "campaignHint": "If the campaign you choose ends, the following months will go to the one that closes soonest.",
       "summary": {
         "pickAmount": "Choose an amount to see the summary.",
@@ -8043,7 +8169,9 @@
         "ACCOUNT_ERASED": "It was cancelled when the account was deleted.",
         "CHARGEBACK": "We cancelled it because a charge was disputed with the card issuer. We will not charge that card again.",
         "PAUSE_EXPIRED": "We cancelled it because it had been paused for more than 6 months, and we deleted the saved card. You can set up a new one whenever you like.",
-        "ENTITY_CLOSED": "We cancelled it because the entity left KORUM, and deleted the saved card."
+        "ENTITY_CLOSED": "We cancelled it because the entity left KORUM, and deleted the saved card.",
+        "WITHDRAWAL_REQUEST": "We cancelled it because you asked us to by email, and deleted the saved card.",
+        "SERVICE_DISABLED": "We cancelled it because My Piggy Bank is no longer available, and deleted the saved card."
       },
       "progress": "Months",
       "progressValue": "{done} of {total}",
@@ -8079,14 +8207,16 @@
         "pause": "Pledge paused. Nothing will be charged until you resume it.",
         "resume": "Pledge resumed. The next charge will be on its usual day.",
         "cancel": "Pledge cancelled. Nothing more will be charged and we have asked for your card to be deleted.",
-        "campaign": "Campaign changed. It applies from the next charge."
+        "campaign": "Campaign changed. It applies from the next charge.",
+        "cancelRefund": "Contribution cancelled. You will not be charged again, we have asked for your card to be deleted and we are refunding {fee} of handling fee to the same payment method."
       },
       "errors": {
         "NOT_FOUND": "This pledge can no longer be changed. Reload the page.",
         "CARD_UNAVAILABLE": "The saved card can no longer be used. Cancel this pledge and set up a new one.",
         "INVALID": "The change could not be made. Reload the page and try again.",
         "LOGIN_REQUIRED": "Your session has expired. Sign in again to continue."
-      }
+      },
+      "cancelFeeRefund": "If you cancel it before {date}, we refund the handling fee charged. Your donation stays in its campaign."
     },
     "result": {
       "activated": {
@@ -8400,7 +8530,10 @@
         "paused": "Monthly contribution paused",
         "resumed": "Monthly contribution resumed",
         "cancelled": "Monthly contribution cancelled",
-        "campaign_changed": "Monthly contribution: campaign changed"
+        "campaign_changed": "Monthly contribution: campaign changed",
+        "withdrawal_cancelled": "Withdrawal by email: monthly contribution cancelled",
+        "service_disabled_cancelled": "Mi Hucha turned off: monthly contribution cancelled",
+        "withdrawal_lookup": "Search for monthly contributions before a withdrawal"
       },
       "tax": {
         "model182_denied": "Form 182 export not allowed",
@@ -8960,7 +9093,9 @@
         "pledge": {
           "charged": "Receipt for a monthly contribution",
           "skipped": "Month without charge for a monthly contribution notice",
-          "failed": "Failed charge for a monthly contribution notice"
+          "failed": "Failed charge for a monthly contribution notice",
+          "cancelled": "Monthly contribution cancelled notice",
+          "termsChange": "Notice of a change to the monthly contribution terms"
         },
         "idea": {
           "quorumReached": "Idea reached quorum notice",

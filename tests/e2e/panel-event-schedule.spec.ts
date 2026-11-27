@@ -53,6 +53,7 @@ async function buyTicket(browser: Browser, slug: string, initiativeId: number, e
   const modal = page.locator('#checkout-modal');
   await expect(modal).toBeVisible(NAVIGATION);
   await modal.getByLabel(EMAIL_LABEL).fill(email);
+  await modal.getByTestId('payment-terms-check').check();
   await modal.getByRole('button', { name: /Tarjeta, Apple Pay o Google Pay/ }).click();
   await expect(page.getByText('Tarjeta, Apple Pay o Google Pay')).toBeVisible(NAVIGATION);
   await page.getByRole('button', { name: 'Confirmar el pago' }).click();

@@ -116,7 +116,8 @@ test.describe('QA-VAL03 · venta de vales', () => {
     const card = page.locator('[data-testid="initiative-card"][data-initiative-id="9"]');
     await server(card).toBeVisible();
     await expect(card.getByTestId('voucher-price')).toContainText('2,00 € / vale + gastos');
-    await expect(card).toContainText('Devolución del 100 % en 14 días si no gastas ningún vale');
+    // Sin frase de devolución en la tarjeta (decisión 105, Sprint 5.15): la dicen la ventana de las condiciones y el recibo.
+    await expect(card).not.toContainText('Devolución del 100 %');
 
     await page.goto('/basket-valles/iniciativas/9');
     await server(page.getByTestId('voucher-details')).toBeVisible();
@@ -141,6 +142,13 @@ test.describe('QA-VAL03 · venta de vales', () => {
     await expect(modal.getByTestId('checkout-summary')).toContainText(/Total: 4,53\s€/);
     await checkPage(page, isMobile);
 
+    // Las condiciones de entradas y vales, en resumen: quién vende (un club, sin ánimo de lucro) y los 14 días de los vales (decisión 48).
+    await modal.getByTestId('payment-terms-open').click();
+    const conditions = page.getByTestId('conditions-dialog');
+    await expect(conditions.getByTestId('conditions-accept')).toContainText('es una entidad sin ánimo de lucro, no una empresa');
+    await expect(conditions.getByTestId('conditions-accept')).toContainText('puedes recuperar el 100 % durante 14 días si no has gastado ninguno');
+    await page.keyboard.press('Escape');
+    await modal.getByTestId('payment-terms-check').check();
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
     await expect(page).toHaveURL(/\/aportar\/simulador\?pedido=KV[0-9A-F]{16}&sig=/, NAVIGATION);
     await page.getByRole('button', { name: 'Confirmar el pago' }).click();
@@ -192,6 +200,7 @@ test.describe('QA-VAL03 · venta de vales', () => {
     await expect(modal.getByTestId('checkout-summary')).toContainText('Sin producto · equivale a 2 vales');
     await checkPage(page, isMobile);
 
+    await modal.getByTestId('payment-terms-check').check();
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
     await expect(page).toHaveURL(/\/aportar\/simulador\?pedido=KV/, NAVIGATION);
     await page.getByRole('button', { name: 'Confirmar el pago' }).click();

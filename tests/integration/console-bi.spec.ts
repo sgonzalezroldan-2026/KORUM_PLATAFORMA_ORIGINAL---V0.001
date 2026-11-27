@@ -36,9 +36,15 @@ beforeAll(async () => {
   await seedDatabase(db, { ...SECRETS, schema: TEST_SCHEMA });
   const superadmin = await createUser(db, { isSuperadmin: true, twoFactorEnabled: true });
   admin = await loadUserActor(db, superadmin.id, { ipHash: 'hash-de-ip' }, { secondFactor: true });
+  // La salud de precios solo avisa de la tarifa de Mi Hucha con ella encendida (Sprint 5.15, R-32): estas pruebas la miran, así que la encienden.
+  await db.platformSetting.upsert({ where: { key: 'hucha.mode' }, create: { key: 'hucha.mode', valueJson: 'PLEDGE' }, update: { valueJson: 'PLEDGE' } });
+  invalidateSettingsCache('hucha.mode');
 }, 600_000);
 
 afterAll(async () => {
+  // Mi Hucha vuelve a su valor por defecto (apagada) para los demás archivos.
+  await db.platformSetting.deleteMany({ where: { key: 'hucha.mode' } });
+  invalidateSettingsCache('hucha.mode');
   await db.$disconnect();
 });
 

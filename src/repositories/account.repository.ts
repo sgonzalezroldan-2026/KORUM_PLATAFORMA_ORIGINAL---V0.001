@@ -1,3 +1,4 @@
+import { KEPT_DONATION_WHERE } from '@/core/tax/kept-donation';
 import { currentConsents } from '@/core/privacy/consents';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { donationDocumentKind, type DonationDocumentKind } from '@/core/tax/donation-document';
@@ -27,7 +28,7 @@ export function ownContributionsWhere(owner: AccountOwner): Prisma.ContributionW
 export const ACCOUNT_LIST_LIMIT = 50;
 
 /** Donación que da documento: completada y sin ninguna devolución (Regla 02 §8; entradas y recargas nunca). */
-const DOCUMENT_DONATION = { type: 'DONATION', status: 'COMPLETED', refundedCents: 0 } as const satisfies Prisma.ContributionWhereInput;
+const DOCUMENT_DONATION = { type: 'DONATION', status: 'COMPLETED', ...KEPT_DONATION_WHERE } as const satisfies Prisma.ContributionWhereInput;
 
 export class AccountNotFoundError extends Error {
   constructor() {
@@ -108,6 +109,8 @@ export type AccountOverview = Awaited<ReturnType<typeof loadAccountOverview>>;
 
 const documentSelect = {
   id: true,
+  /** La gestión de Mi Hucha devuelta en sus 14 días no quita el certificado (Sprint 5.15). */
+  partialRefund: { select: { reason: true, amountCents: true } },
   amountCents: true,
   fiscalYear: true,
   createdAt: true,

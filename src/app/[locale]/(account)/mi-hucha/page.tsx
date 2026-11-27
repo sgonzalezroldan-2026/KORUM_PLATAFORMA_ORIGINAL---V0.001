@@ -7,6 +7,7 @@ import { PledgeForm } from '@/components/hucha/pledge-form';
 import { PledgeResult } from '@/components/hucha/pledge-result';
 import { EmptyState } from '@/components/ui/empty-state';
 import { checkoutOutcome } from '@/core/checkout/checkout-rules';
+import { pledgeWithdrawalDeadline } from '@/core/pledges/pledge-rules';
 import { PROVINCES } from '@/core/onboarding/provinces';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
@@ -15,6 +16,8 @@ import { getPrisma } from '@/lib/prisma';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import { HUCHA_PATH, huchaForOrganizationPath, portalPath } from '@/lib/seo/portal-routes';
 import { loadPledgeOffer, loadPledgeResult, loadSuggestedOrganizations, loadUserPledges, type UserPledge } from '@/repositories/hucha.repository';
+import { legalMarkerValues } from '@/services/legal/legal-page-data';
+import { currentPaymentTerms } from '@/services/legal/payment-acceptance';
 import { getSetting } from '@/services/settings/settings.service';
 import { managePledgeAction, startPledgeAction } from './actions';
 
@@ -34,9 +37,12 @@ const first = (value: string | string[] | undefined): string => (Array.isArray(v
 const SLUG = /^[a-z0-9-]{1,80}$/;
 const ORDER = /^KH[0-9A-F]{16}$/;
 
-function toCard(pledge: UserPledge): PledgeCardData {
+function toCard(pledge: UserPledge, now: Date): PledgeCardData {
+  // Hasta cuándo cancelar devuelve la gestión cobrada (Sprint 5.15): solo mientras dura el plazo.
+  const withdrawalUntil = pledge.activatedAt ? pledgeWithdrawalDeadline(pledge.activatedAt) : null;
   return {
     id: pledge.id,
+    feeRefundUntil: withdrawalUntil && withdrawalUntil > now ? withdrawalUntil.toISOString() : null,
     status: pledge.status,
     statusReason: pledge.statusReason,
     monthlyAmountCents: pledge.monthlyAmountCents,
@@ -92,11 +98,14 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
   }
 
   const now = new Date();
-  const [pledges, offer, result, suggestions] = await Promise.all([
+  const [pledges, offer, result, suggestions, terms, markers] = await Promise.all([
     loadUserPledges(db, session.userId, now),
     validSlug ? loadPledgeOffer(db, orgSlug, now) : Promise.resolve(null),
     ORDER.test(order) ? loadPledgeResult(db, session.userId, order) : Promise.resolve(null),
-    loadSuggestedOrganizations(db, session.userId)
+    loadSuggestedOrganizations(db, session.userId),
+    // Las condiciones de la aportación mensual que acepta la casilla del alta (Sprint 5.15).
+    currentPaymentTerms(db, 'PLEDGE', locale),
+    legalMarkerValues(db)
   ]);
 
   const mineSection = (
@@ -109,7 +118,7 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
       ) : (
         <div className="flex flex-col gap-4">
           {pledges.map((pledge) => (
-            <PledgeCard key={pledge.id} pledge={toCard(pledge)} manage={managePledgeAction} />
+            <PledgeCard key={pledge.id} pledge={toCard(pledge, now)} manage={managePledgeAction} />
           ))}
         </div>
       )}
@@ -123,7 +132,13 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
       </h2>
       {offer ? (
         offer.campaigns.length > 0 ? (
-          <PledgeForm offer={offer} provinces={offer.certificate ? PROVINCES.map((province) => ({ code: province.code, name: province.name })) : []} start={startPledgeAction} />
+          <PledgeForm
+            offer={offer}
+            provinces={offer.certificate ? PROVINCES.map((province) => ({ code: province.code, name: province.name })) : []}
+            start={startPledgeAction}
+            terms={terms}
+            company={{ legalName: markers.legalName?.trim() || null, privacyEmail: markers.privacyEmail?.trim() || null }}
+          />
         ) : (
           <EmptyState
             icon="📭"

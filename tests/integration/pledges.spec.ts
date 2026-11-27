@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { acceptedTermsFor } from './payment-terms';
 import { signPaymentSimulator } from '@/core/checkout/checkout-rules';
 import { getAccountBalance } from '@/core/finance/ledger-balances';
 import { monthlyTopupHandler } from '@/core/jobs/handlers/recurring-billing';
@@ -30,20 +31,26 @@ let db: KorumPrismaClient;
 let mock: MockPaycometProvider;
 let ipSequence = 0;
 const createdOrganizations: string[] = [];
+/** Las condiciones de la aportación mensual vigentes, aceptadas con su casilla (Sprint 5.15). */
+let terms: Awaited<ReturnType<typeof acceptedTermsFor>>;
 
 beforeAll(async () => {
   db = createTestClient();
   mock = new MockPaycometProvider({ secrets });
   await db.globalConfig.upsert({ where: { id: 'GLOBAL' }, create: { id: 'GLOBAL' }, update: {} });
-  // Mi Hucha en su modo por defecto (`PLEDGE`): sin fila en la consola.
-  await db.platformSetting.deleteMany({ where: { key: 'hucha.mode' } });
+  // Mi Hucha encendida en modo `PLEDGE` (desde el Sprint 5.15 sale apagada por defecto: la enciende el Super-Admin).
+  await db.platformSetting.upsert({ where: { key: 'hucha.mode' }, create: { key: 'hucha.mode', valueJson: 'PLEDGE' }, update: { valueJson: 'PLEDGE' } });
   invalidateSettingsCache('hucha.mode');
+  terms = await acceptedTermsFor(db, 'PLEDGE');
 });
 
 afterAll(async () => {
   // Ninguna aportación de este archivo queda viva: la tarea de otras pruebas no debe intentar cobrarlas.
   await db.walletSubscription.updateMany({ where: { organizationId: { in: createdOrganizations }, status: { in: ['PENDING', 'ACTIVE', 'PAUSED'] } }, data: { status: 'CANCELLED' } });
   await db.outboxMessage.deleteMany({ where: { organizationId: { in: createdOrganizations }, status: 'PENDING' } });
+  // Mi Hucha vuelve a su valor por defecto (apagada) para los demás archivos.
+  await db.platformSetting.deleteMany({ where: { key: 'hucha.mode' } });
+  invalidateSettingsCache('hucha.mode');
   await db.$disconnect();
 });
 
@@ -63,7 +70,7 @@ async function setup(overrides: { ley49?: boolean; campaigns?: number } = {}) {
   return { org, campaigns, family };
 }
 
-const input = (orgSlug: string, extra: Record<string, unknown> = {}) => ({ orgSlug, initiativeId: null, amountCents: 1_000, months: 9, fiscal: null, locale: 'es', ...extra });
+const input = (orgSlug: string, extra: Record<string, unknown> = {}) => ({ orgSlug, initiativeId: null, amountCents: 1_000, months: 9, fiscal: null, locale: 'es', terms, ...extra });
 const deps = (provider: PaymentProvider = mock, now?: Date) => ({ db, provider, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET, now });
 const sessionOf = (user: { id: string; email: string }) => ({ session: { userId: user.id, email: user.email }, ip: freshIp() });
 const billing = (provider: PaymentProvider = mock) => ({ db, provider, keyring: TEST_KEYRING, originalIp: '127.0.0.1' });
@@ -91,6 +98,12 @@ async function activePledge(overrides: { ley49?: boolean; months?: number; fisca
   expect(await payFirstMonth(context.org.slug, order)).toBe('SETTLED');
   const pledge = await db.walletSubscription.findFirstOrThrow({ where: { userId: context.family.id, organizationId: context.org.id } });
   return { ...context, order, pledge };
+}
+
+/** Enciende o apaga Mi Hucha en la consola (desde el Sprint 5.15 sale apagada por defecto). */
+async function setHuchaMode(mode: 'PLEDGE' | 'DISABLED'): Promise<void> {
+  await db.platformSetting.upsert({ where: { key: 'hucha.mode' }, create: { key: 'hucha.mode', valueJson: mode }, update: { valueJson: mode } });
+  invalidateSettingsCache('hucha.mode');
 }
 
 /** Pone el siguiente cobro en el pasado y devuelve un «ahora» posterior. */
@@ -172,14 +185,17 @@ describe('Alta y primer pago', () => {
     const active = await activePledge();
     expect(await startPledge(deps(), input(active.org.slug), sessionOf(active.family))).toEqual({ status: 'ALREADY_ACTIVE' });
 
-    await db.platformSetting.create({ data: { key: 'hucha.mode', valueJson: 'DISABLED' } });
-    invalidateSettingsCache('hucha.mode');
+    await setHuchaMode('DISABLED');
     try {
       expect(await startPledge(deps(), input(org.slug), sessionOf(family))).toEqual({ status: 'DISABLED' });
     } finally {
-      await db.platformSetting.deleteMany({ where: { key: 'hucha.mode' } });
-      invalidateSettingsCache('hucha.mode');
+      await setHuchaMode('PLEDGE');
     }
+    // Sin la casilla (o con otra versión que la vigente) no se programa nada (Sprint 5.15).
+    expect(await startPledge(deps(), input(org.slug, { terms: undefined }), sessionOf(family))).toEqual({ status: 'INVALID', field: 'terms' });
+    expect(await startPledge(deps(), input(org.slug, { terms: { ...terms, version: '2020-01-01' } }), sessionOf(family))).toMatchObject({ status: 'TERMS_CHANGED', terms: { document: 'condiciones-aportacion-mensual', version: terms.version } });
+    // Ni por debajo de la donación mínima (decisión 108): 4,99 € no.
+    expect(await startPledge(deps(), input(org.slug, { amountCents: 499 }), sessionOf(family))).toEqual({ status: 'INVALID', field: 'amount' });
   });
 
   it('un alta nueva sin pagar sustituye a la anterior sin pagar con la misma entidad', async () => {
@@ -272,19 +288,25 @@ describe('Cobro de cada mes (MONTHLY_TOPUP)', () => {
     await pausePledge(db, paused.family.id, paused.pledge.id);
     const jobDeps: JobDeps = { ...testJobDeps(), paymentProvider: async () => mock, invoicingProvider: () => { throw new Error('sin facturación'); }, refundOriginalIp: async () => '127.0.0.1' };
 
-    await db.platformSetting.create({ data: { key: 'hucha.mode', valueJson: 'DISABLED' } });
-    invalidateSettingsCache('hucha.mode');
-    try {
-      expect(await monthlyTopupHandler({ db, now, batchSize: 100, deps: jobDeps })).toMatchObject({ processed: 0 });
-    } finally {
-      await db.platformSetting.deleteMany({ where: { key: 'hucha.mode' } });
-      invalidateSettingsCache('hucha.mode');
-    }
-
     const result = await monthlyTopupHandler({ db, now, batchSize: 100, deps: jobDeps });
     expect(result.detail?.charged).toBeGreaterThanOrEqual(1);
     expect(await db.walletSubscription.findUniqueOrThrow({ where: { id: due.pledge.id } })).toMatchObject({ executedMonths: 2 });
     expect(await db.walletSubscription.findUniqueOrThrow({ where: { id: paused.pledge.id } })).toMatchObject({ status: 'PAUSED', executedMonths: 1 });
+
+    // Apagada (decisión 106): no cobra nada y cancela las vivas, con su aviso por email (sin tocar las de otros archivos: solo se miran estas dos).
+    await makeDue(due.pledge.id);
+    await setHuchaMode('DISABLED');
+    try {
+      const charged = await db.contribution.count({ where: { walletSubscriptionId: due.pledge.id } });
+      await monthlyTopupHandler({ db, now, batchSize: 100, deps: jobDeps });
+      expect(await db.contribution.count({ where: { walletSubscriptionId: due.pledge.id } })).toBe(charged);
+      for (const id of [due.pledge.id, paused.pledge.id]) {
+        expect(await db.walletSubscription.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: 'CANCELLED', statusReason: 'SERVICE_DISABLED' });
+        expect(await db.outboxMessage.findUnique({ where: { idempotencyKey: `pledge.cancelled:${id}` }, select: { templateKey: true, payloadJson: true } })).toMatchObject({ templateKey: 'pledge.cancelled', payloadJson: { reason: 'SERVICE_DISABLED' } });
+      }
+    } finally {
+      await setHuchaMode('PLEDGE');
+    }
   });
 });
 
@@ -311,7 +333,8 @@ describe('Gestión por la familia', () => {
     expect(await changePledgeCampaign(db, family.id, pledge.id, null)).toEqual({ status: 'DONE' });
 
     const before = mock.deletedCards.length;
-    expect(await cancelPledge({ db, keyring: TEST_KEYRING, paymentProvider: async () => mock }, family.id, pledge.id)).toEqual({ status: 'DONE' });
+    // En sus 14 días (Sprint 5.15, decisión 38): se devuelve la gestión del primer mes, 0,25 €; la donación sigue en su campaña.
+    expect(await cancelPledge({ db, keyring: TEST_KEYRING, paymentProvider: async () => mock }, family.id, pledge.id)).toMatchObject({ status: 'DONE', feeRefundCents: 25 });
     const cancelled = await db.walletSubscription.findUniqueOrThrow({ where: { id: pledge.id }, include: { paymentMethodToken: true } });
     expect(cancelled).toMatchObject({ status: 'CANCELLED', statusReason: 'BY_FAMILY' });
     expect(cancelled.paymentMethodToken?.revokedAt).not.toBeNull();
@@ -423,11 +446,12 @@ describe('Auditoría del Sprint 3.8: tarjetas, contracargos, pausas y rastro', (
   it('queda rastro: el alta con la versión de los textos aceptada, cada cambio y el intento sobre una aportación ajena', async () => {
     const { pledge, family } = await activePledge();
     const stranger = await createUser(db);
-    // La versión vigente de las condiciones de uso en el idioma de la persona, publicada en el archivo (Sprint 5.10a); puede llevar «.1», «.2»… si se publicaron varias el mismo día.
+    // Desde el Sprint 5.15, la versión de las condiciones **de la aportación mensual** aceptadas con su casilla, publicada en el archivo; puede llevar «.1», «.2»…
     expect(pledge.termsVersion).toMatch(/^\d{4}-\d{2}-\d{2}(\.[1-9]\d{0,2})?$/);
-    expect(await db.legalDocumentVersion.count({ where: { document: 'terminos', version: pledge.termsVersion ?? '' } })).toBeGreaterThan(0);
+    expect(await db.legalDocumentVersion.count({ where: { document: 'condiciones-aportacion-mensual', version: pledge.termsVersion ?? '' } })).toBeGreaterThan(0);
     // Y queda la aceptación con su idioma, apuntando al texto archivado.
-    expect(await db.legalAcceptance.findFirst({ where: { userId: family.id, source: 'hucha' }, select: { document: true, version: true } })).toEqual({ document: 'terminos', version: pledge.termsVersion });
+    expect(await db.legalAcceptance.findFirst({ where: { userId: family.id, source: 'hucha' }, select: { document: true, version: true } })).toEqual({ document: 'condiciones-aportacion-mensual', version: pledge.termsVersion });
+    expect(pledge.activatedAt).not.toBeNull();
     await pausePledge(db, family.id, pledge.id);
     await pausePledge(db, stranger.id, pledge.id);
     const actions = await db.auditLog.findMany({ where: { targetType: 'WalletSubscription', targetId: String(pledge.id) }, orderBy: { id: 'asc' }, select: { action: true, actorUserId: true, metadataJson: true } });

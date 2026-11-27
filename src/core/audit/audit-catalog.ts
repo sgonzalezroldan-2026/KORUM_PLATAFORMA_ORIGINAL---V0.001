@@ -110,6 +110,9 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'pledge.paused',
     'pledge.resumed',
     'pledge.cancelled',
+    'pledge.withdrawal_cancelled',
+    'pledge.service_disabled_cancelled',
+    'pledge.withdrawal_lookup',
     'pledge.campaign_changed'
   ],
   campaigns: [
@@ -248,6 +251,9 @@ export const PERSONAL_ACTIONS: readonly string[] = [
   'pledge.paused',
   'pledge.resumed',
   'pledge.cancelled',
+  'pledge.withdrawal_cancelled',
+  'pledge.service_disabled_cancelled',
+  'pledge.withdrawal_lookup',
   'pledge.campaign_changed',
   'pledge.access_denied',
   'auth.sign_in_failed_repeatedly',

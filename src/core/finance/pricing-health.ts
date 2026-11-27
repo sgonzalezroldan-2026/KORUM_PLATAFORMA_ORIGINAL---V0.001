@@ -242,7 +242,15 @@ function evaluateBracketRates(rules: KorumGlobalRulesCents): PricingAlert | null
  * el margen: cambia con cada cobro, y una aceptación solo debe caducar si cambia la configuración.
  * Nunca lanza, sea cual sea el valor editado: `RULE_VALUE_INVALID` sustituye a los cálculos que ese valor haría imposibles.
  */
-export function evaluatePricingHealth(rules: KorumGlobalRulesCents, realSourceMarginsCents: Partial<Record<RevenueSourceKey, number>> = {}): PricingAlert[] {
+export interface PricingHealthOptions {
+  /**
+   * Mi Hucha encendida (`hucha.mode = PLEDGE`). Apagada (Sprint 5.15, `R-32`), su tarifa no cobra nada y no se avisa de ella: un aviso crítico de una función
+   * apagada solo distrae. Lo que ya se cobró sí cuenta (su margen real sigue en los avisos de cada fuente).
+   */
+  huchaEnabled?: boolean;
+}
+
+export function evaluatePricingHealth(rules: KorumGlobalRulesCents, realSourceMarginsCents: Partial<Record<RevenueSourceKey, number>> = {}, options: PricingHealthOptions = {}): PricingAlert[] {
   const invalidValues = evaluateRuleValues(rules);
   if (invalidValues) return [invalidValues];
 
@@ -262,7 +270,7 @@ export function evaluatePricingHealth(rules: KorumGlobalRulesCents, realSourceMa
     });
 
   return [
-    evaluateHuchaFee(rules, gateway),
+    options.huchaEnabled === false ? null : evaluateHuchaFee(rules, gateway),
     evaluateTicketFee(rules, gateway),
     evaluateVoucherFee(rules, gateway),
     evaluateSponsorFee(rules, gateway),

@@ -1,3 +1,4 @@
+import { KEPT_DONATION_WHERE } from '@/core/tax/kept-donation';
 import { dataHmac } from '@/core/security/data-hmac';
 import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
@@ -18,7 +19,7 @@ import { notifySigners } from '../notify';
 const CERTIFIED_DONATION = {
   type: 'DONATION',
   status: 'COMPLETED',
-  refundedCents: 0,
+  ...KEPT_DONATION_WHERE,
   donorTaxIdHmac: { not: null },
   donorFullName: { not: null },
   canonicalEmail: { not: null },

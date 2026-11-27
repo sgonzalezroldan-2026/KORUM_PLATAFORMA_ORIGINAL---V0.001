@@ -30,6 +30,9 @@ export async function getCheckoutContext(db: KorumPrismaClient, slug: string, in
             name: true,
             /** Titular legal de los fondos: la información previa al pago debe decir quién recibe el dinero. */
             legalName: true,
+            /** Si quien vende entradas o vales es una empresa o una entidad sin ánimo de lucro (Sprint 5.15): solo se calcula aquí, el navegador recibe el resultado. */
+            legalForm: true,
+            cif: true,
             vertical: true,
             participationGroupsJson: true,
             ley49: true,

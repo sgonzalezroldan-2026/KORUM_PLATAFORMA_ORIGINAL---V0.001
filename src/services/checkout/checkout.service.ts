@@ -1,5 +1,6 @@
 import { acceptedGroup, checkoutInputSchema, type CheckoutInput } from '@/core/checkout/checkout-rules';
 import { createDonationIntent, DonationIntentError } from '@/core/checkout/donation-intent.service';
+import type { PaymentTermsOffer } from '@/core/legal/payment-terms';
 import { provinceByCode } from '@/core/onboarding/provinces';
 import { orderedGroupNames } from '@/core/public/course-challenge';
 import { hashIpSubnet } from '@/core/security/device-signals';
@@ -14,6 +15,7 @@ import { releaseUnits, reserveAttempt, reserveUnits } from '@/lib/rate-limit';
 import { CHECKOUT_RULE, CHECKOUT_SEATS_RULE, seatHoldLimit, voucherHoldLimit } from '@/lib/rate-limit-rules';
 import { getCheckoutContext } from '@/repositories/checkout.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
+import { checkAcceptedTerms, recordPaymentAcceptance } from '@/services/legal/payment-acceptance';
 import { loadLockedContribution } from '@/services/payments/payment-reversals';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
 import { startHostedRedirect } from './hosted-checkout';
@@ -22,6 +24,9 @@ import { startHostedRedirect } from './hosted-checkout';
  * Inicio del pago de una familia (checkout, Sprint 3.4). Valida lo que llega del navegador, crea la aportación `PENDING` (donación) o retiene
  * las plazas (taquilla) y pide a Paycomet su página de pago. El dinero solo se asienta cuando llega la notificación firmada del cobro: aquí no
  * se escribe en el libro mayor. Quién paga sale de la sesión si la hay (nunca del navegador) y, si no, del email de invitado.
+ *
+ * Desde el Sprint 5.15 (decisión 48), sin la casilla de las condiciones marcada no se paga, y la versión aceptada tiene que ser la vigente: se guarda con el pago
+ * **antes** de pedir la página de Paycomet, así que ningún cobro llega sin su aceptación.
  */
 
 export interface CheckoutDeps {
@@ -38,7 +43,7 @@ export interface CheckoutRequestContext {
   ip: string | null;
 }
 
-export type CheckoutInvalidField = 'form' | 'email' | 'amount' | 'quantity' | 'taxId' | 'fiscal';
+export type CheckoutInvalidField = 'form' | 'email' | 'amount' | 'quantity' | 'taxId' | 'fiscal' | 'terms';
 
 export type CheckoutStart =
   | { status: 'REDIRECT'; url: string }
@@ -47,6 +52,8 @@ export type CheckoutStart =
   | { status: 'SOLD_OUT'; available: number }
   /** La venta de vales cambió mientras se elegía (p. ej. volvieron a quedar vales y ya no se ofrece «sin producto»): hay que volver a mirar la ficha. */
   | { status: 'CHANGED' }
+  /** Se publicó otra versión de las condiciones mientras se pagaba: la nueva, para volver a marcar la casilla. */
+  | { status: 'TERMS_CHANGED'; terms: PaymentTermsOffer }
   | { status: 'RATE_LIMITED' }
   | { status: 'UNAVAILABLE' };
 
@@ -68,6 +75,7 @@ function invalidField(raw: unknown): CheckoutInvalidField {
   if (path === 'amountCents' || path === 'guaranteeCents') return 'amount';
   if (path === 'quantity') return 'quantity';
   if (path === 'fiscal') return 'fiscal';
+  if (path === 'terms') return 'terms';
   return 'form';
 }
 
@@ -144,6 +152,10 @@ export async function startCheckout(deps: CheckoutDeps, raw: unknown, context: C
 
   const network = hashIpSubnet(deps.hmacSecret, context.ip);
   if (!(await reserveAttempt(deps.db, `${CHECKOUT_RULE.prefix}${network}`, CHECKOUT_RULE, now))) return { status: 'RATE_LIMITED' };
+  // Sin condiciones publicadas no se cobra; con otra versión que la aceptada, tampoco.
+  const terms = await checkAcceptedTerms(deps.db, input.kind, input.locale, input.terms);
+  if (terms.status === 'UNAVAILABLE') return { status: 'UNAVAILABLE' };
+  if (terms.status === 'CHANGED') return { status: 'TERMS_CHANGED', terms: terms.terms };
 
   let created;
   try {
@@ -174,6 +186,14 @@ export async function startCheckout(deps: CheckoutDeps, raw: unknown, context: C
   if (context.session) await deps.db.user.updateMany({ where: { id: context.session.userId, gdprAnonymizedAt: null }, data: { lastActiveAt: now } });
 
   const { order } = created;
+  try {
+    const contribution = await deps.db.contribution.findUniqueOrThrow({ where: { paycometOrder: order }, select: { id: true } });
+    await recordPaymentAcceptance(deps.db, { contributionId: contribution.id, userId: context.session?.userId ?? null, terms: terms.terms, now });
+  } catch (error) {
+    // Sin la aceptación guardada no se cobra: la aportación queda fallida y las plazas vuelven al aforo.
+    await abandonPendingCheckout(deps.db, order);
+    throw error;
+  }
   const url = await startHostedRedirect(deps.provider, deps.hmacSecret, { order, totalChargedCents: created.totalChargedCents, method: input.method, orgSlug: input.orgSlug, initiativeId: input.initiativeId, locale: input.locale, ip: context.ip });
   if (url) return { status: 'REDIRECT', url };
   // Sin página de pago fiable no se cobra nada: la aportación queda fallida y las plazas vuelven al aforo.

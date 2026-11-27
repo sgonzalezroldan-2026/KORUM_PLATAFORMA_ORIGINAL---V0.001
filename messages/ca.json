@@ -399,7 +399,10 @@
       "group": "Participes amb",
       "holder": "Rep l’entitat",
       "reference": "Referència",
-      "cta": "Veure la iniciativa"
+      "cta": "Veure la iniciativa",
+      "summaryDonation": "Si la campanya no arriba a la meta, et retornem el 100 %, sense que l’hagis de demanar. Només es queda a la campanya si l’entitat proposa un projecte més petit i tu votes per mantenir-la.",
+      "terms": "Condicions acceptades",
+      "termsValue": "Versió {version}"
     },
     "ticket": {
       "subjectEvent": "La teva entrada per a «{initiative}»",
@@ -411,7 +414,8 @@
       "venue": "Lloc",
       "date": "Data",
       "cta": "Veure la meva entrada",
-      "footnote": "El codi QR és personal: no el publiquis a les xarxes. Només es pot fer servir una vegada; si algú el fa servir abans que tu, la teva entrada deixa de ser vàlida."
+      "footnote": "El codi QR és personal: no el publiquis a les xarxes. Només es pot fer servir una vegada; si algú el fa servir abans que tu, la teva entrada deixa de ser vàlida.",
+      "summary": "Les teves entrades són per a un esdeveniment amb data: no es retornen per canviar d’opinió. Si l’esdeveniment es cancel·la, et retornem el 100 %. Si canvia de data, podràs recuperar el 100 % durant 14 dies."
     },
     "gate": {
       "pinRevoked": {
@@ -444,7 +448,11 @@
       "body": "T’hem retornat {amount} pel mateix mitjà de pagament amb què vas pagar.",
       "timing": "Segons l’emissor de la teva targeta o aplicació de pagament, pot trigar uns dies feiners a reflectir-s’hi.",
       "amount": "Import retornat",
-      "cta": "Veure l’entitat"
+      "cta": "Veure l’entitat",
+      "pledgeFee": {
+        "subject": "T’hem retornat la gestió de la teva aportació mensual a {organization}",
+        "body": "Com que vas cancel·lar la teva aportació mensual en els primers 14 dies, t’hem retornat {amount} de gestió al mateix mitjà de pagament. La teva donació continua a «{initiative}» i te la retornem sencera si la campanya no s’aconsegueix."
+      }
     },
     "doubleCheck": {
       "subject": "Falta la teva signatura a {organization}",
@@ -648,7 +656,8 @@
         "preheader": "Aquest mes ha anat a «{initiative}».",
         "title": "Aquest mes també sumes!",
         "body": "Hem cobrat la teva aportació mensual de {amount} i ha anat íntegra a «{initiative}», de {organization}.",
-        "fiscalCertificate": "Si vas indicar el teu NIF en programar-la, cada mes donat s’inclourà al teu certificat fiscal de donació (Llei 49/2002), que podràs descarregar al gener. La gestió de la Guardiola no compta per al certificat."
+        "fiscalCertificate": "Si vas indicar el teu NIF en programar-la, cada mes donat s’inclourà al teu certificat fiscal de donació (Llei 49/2002), que podràs descarregar al gener. La gestió de la Guardiola no compta per al certificat.",
+        "welcome": "Pots posar en pausa o cancel·lar la teva aportació quan vulguis. Si la cancel·les abans del {date}, et retornem la gestió cobrada; la teva donació continua a la seva campanya i la recuperes si aquesta campanya no s’aconsegueix."
       },
       "skipped": {
         "subject": "Aquest mes no t’hem cobrat la teva aportació a {organization}",
@@ -665,6 +674,31 @@
         "body": "Hem intentat cobrar la teva aportació mensual de {amount} per a {organization} i no ha estat possible. No se t’ha cobrat res.",
         "paused": "Hem posat la teva aportació en pausa per no tornar-ho a provar amb una targeta que no funciona. Si vols continuar, la pots reprendre a la Guardiola.",
         "cardGone": "La targeta desada ja no es pot fer servir. Si vols continuar aportant cada mes, cancel·la aquesta aportació i programa’n una de nova a la Guardiola."
+      },
+      "terms": "Condicions acceptades",
+      "cancelled": {
+        "subject": "Hem cancel·lat la teva aportació mensual a {organization}",
+        "preheader": "No se’t tornarà a cobrar res.",
+        "title": "La teva aportació mensual està cancel·lada",
+        "bodyWithdrawal": "Tal com ens vas demanar, hem cancel·lat la teva aportació mensual a {organization}. No se’t tornarà a cobrar res i hem demanat a PAYCOMET que esborri la teva targeta guardada.",
+        "bodyDisabled": "La Guardiola ha deixat d’estar disponible, així que hem cancel·lat la teva aportació mensual a {organization}. No se’t tornarà a cobrar res i hem demanat a PAYCOMET que esborri la teva targeta guardada.",
+        "feeRefund": "Com que eres dins dels primers 14 dies, et retornem {amount} de gestió al mateix mitjà de pagament. T’avisarem quan surti.",
+        "donations": "El que ja vas aportar continua a la seva campanya i, si aquesta campanya no s’aconsegueix, t’ho retornem sencer.",
+        "cta": "Veure {organization}",
+        "outside": "La gestió dels mesos ja cobrats no es retorna: han passat més de 14 dies des de l’alta.",
+        "nothing": "No hi havia cap gestió cobrada per retornar.",
+        "bodyNotStarted": "La Guardiola ha deixat d’estar disponible, així que hem cancel·lat l’alta de la teva aportació mensual a {organization}, que encara no havies pagat.",
+        "notStarted": "No se’t cobrarà cap mes. Si el pagament del primer mes que estaves fent arriba a completar-se, anirà a la campanya com a donació i et retornarem la gestió."
+      },
+      "termsChange": {
+        "subject": "Canvien les condicions de la teva aportació mensual",
+        "preheader": "S’aplicaran des del {date}.",
+        "body": "Hem publicat una versió nova de les condicions de l’aportació mensual (la Guardiola). S’aplicarà a la teva aportació a {organization} des del {date}; fins aleshores continua valent la versió que vas acceptar.",
+        "summary": "Què canvia: {summary}",
+        "options": "Si el canvi no et convenç, pots cancel·lar la teva aportació sense cap cost abans del {date}, amb un clic des de la Guardiola.",
+        "version": "Versió nova",
+        "effective": "S’aplica des del",
+        "cta": "Llegir la versió nova"
       }
     },
     "support": {
@@ -1205,7 +1239,8 @@
         "body": "Encara et queden vals de «{initiative}», de {organization}. Es poden gastar fins al {date}; després ja no valen ni es retornen.",
         "where": "Ensenya el teu codi QR al punt de l’entitat per gastar-los.",
         "cta": "Veure els meus vals"
-      }
+      },
+      "summary": "Pots recuperar el 100 % d’aquesta compra fins al {refundUntil} si no has gastat cap val, amb el botó «Demanar la devolució» dels teus vals. Els teus vals valen fins al {validUntil}."
     },
     "legal": {
       "changeNotice": {
@@ -1369,7 +1404,8 @@
         "Patrocini de comerços: el 100 % del nivell triat arriba a la iniciativa; el fee de gestió publicitària ({sponsorFee} més IVA) se suma a sobre.",
         "Durada màxima d’una campanya: {maxDays} dies."
       ],
-      "pagesTitle": "Pàgines"
+      "pagesTitle": "Pàgines",
+      "summaryNoHucha": "KORUM és una plataforma tecnològica per a escoles (a través de la seva AMPA/AFA o del seu titular), clubs esportius de base i entitats culturals. Reuneix una bústia d’idees amb quòrum, campanyes de mecenatge «tot o res», taquilla amb QR i comerços amics."
     },
     "pricing": {
       "title": "Tarifes vigents",
@@ -5915,7 +5951,35 @@
       "resolveConfirmNoReply": "Tancaràs la consulta sense respondre: la persona no rebrà cap resposta i no es podrà respondre després.",
       "resolveConfirmYes": "Sí, tancar la consulta",
       "resolveConfirmBack": "No, tornar",
-      "resolveConfirmAlreadyReplied": "Aquesta consulta ja té resposta. Es tancarà i no es podrà tornar a respondre."
+      "resolveConfirmAlreadyReplied": "Aquesta consulta ja té resposta. Es tancarà i no es podrà tornar a respondre.",
+      "withdrawal": {
+        "title": "Desistiment de Mi Hucha demanat per correu",
+        "explain": "Gairebé mai no caldrà: cada família cancel·la amb un clic. Si algú escriu per desistir de la seva aportació mensual, busca-la pel seu correu, tria quina i el dia en què va arribar el correu. Si aquell dia és dins dels 14 dies des del primer pagament, se li retorna la gestió; la donació continua a la seva campanya.",
+        "email": "Correu de la persona",
+        "search": "Buscar les seves aportacions",
+        "none": "Aquest correu no té cap aportació mensual viva.",
+        "pick": "Tria l’aportació que demana cancel·lar",
+        "amount": "{amount} al mes + {fee} de gestió",
+        "window": "Primer pagament el {from}; els seus 14 dies acaben el {to}",
+        "notStarted": "Encara sense primer pagament",
+        "day": "Dia en què va arribar el seu correu",
+        "continue": "Cancel·lar aquesta aportació",
+        "confirmTitle": "Confirmar la cancel·lació",
+        "confirmText": "Es cancel·la ara, s’esborra la seva targeta i la persona rep un correu. Si el {day} és dins dels seus 14 dies, se li retorna la gestió. No es pot desfer.",
+        "confirmYes": "Sí, cancel·lar",
+        "confirmBack": "Tornar",
+        "doneRefund": "Cancel·lada. Se li retornen {fee} de gestió i ja té el seu correu.",
+        "doneNothing": "Cancel·lada. No hi havia gestió cobrada per retornar; ja té el seu correu.",
+        "doneOutside": "Cancel·lada. El seu correu va arribar fora dels 14 dies, així que la gestió no es retorna; ja té el seu correu.",
+        "chargesAfter": "{count, plural, one {Hi va haver # cobrament després del dia del seu correu: revisa-ho amb la persona.} other {Hi va haver # cobraments després del dia del seu correu: revisa-ho amb la persona.}}",
+        "reauthLink": "Tornar a verificar la meva identitat",
+        "error": {
+          "INVALID": "Revisa el correu i el dia.",
+          "NOT_FOUND": "Aquesta aportació ja no és viva: potser la persona l’ha cancel·lada.",
+          "FUTURE_DAY": "El dia del correu no pot ser posterior a avui.",
+          "REAUTH_REQUIRED": "Per seguretat, torna a confirmar el teu segon factor."
+        }
+      }
     },
     "settings": {
       "metaTitle": "Configuració · Consola",
@@ -6025,7 +6089,9 @@
         "MISSING_COMPANY_DATA": "El text fa servir dades de l’empresa que encara no són a «Dades de l’empresa». Omple-les abans de publicar: la pàgina no pot dir «dada pendent».",
         "SUMMARY_REQUIRED": "Escriu què canvia: va a l’avís.",
         "URGENT_NOT_ONLY_PROVIDERS": "Un canvi urgent només pot tocar la llista de proveïdors (annex III). Si canvia res més, publica’l sense marcar-lo com a urgent: s’aplicarà al cap de 30 dies.",
-        "IMPORTANT_NOT_ALLOWED": "Només la política de privacitat admet un canvi important, i només en una versió que en substitueix una altra ja publicada."
+        "IMPORTANT_NOT_ALLOWED": "Només la política de privacitat admet un canvi important, i només en una versió que en substitueix una altra ja publicada.",
+        "HUCHA_TERMS_REQUIRED": "Publica abans les condicions de l’aportació mensual (Textos legals): sense elles ningú no es podria donar d’alta.",
+        "HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED": "Hi ha aportacions mensuals vives: marca la confirmació que es cancel·laran totes."
       },
       "fields": {
         "paycomet_merchantCode": {
@@ -6196,11 +6262,13 @@
       },
       "hucha": {
         "modeHelp": {
-          "DISABLED": "Mi Hucha no apareix en cap pantalla.",
+          "DISABLED": "Mi Hucha no apareix en cap pantalla. Si hi havia aportacions mensuals vives, es cancel·len amb el seu avís per correu.",
           "PLEDGE": "La família tria un import mensual i una entitat; cada mes es cobra amb la seva targeta i s’aplica directament a una iniciativa activa. No hi ha saldo guardat.",
           "REGULATED_WALLET": "El saldo és de la família i el custodia una entitat autoritzada per a això; KORUM només reflecteix aquest saldo. La retirada es fa sempre amb reemborsament al mitjà de pagament original."
         },
-        "walletConfirm": "Confirmo que tinc per escrit la confirmació del proveïdor que pot custodiar saldos d’usuaris i que s’ha fet la revisió legal. Aquesta confirmació queda anotada a l’historial."
+        "walletConfirm": "Confirmo que tinc per escrit la confirmació del proveïdor que pot custodiar saldos d’usuaris i que s’ha fet la revisió legal. Aquesta confirmació queda anotada a l’historial.",
+        "shutdownConfirm": "{count, plural, one {Hi ha # aportació mensual viva.} other {Hi ha # aportacions mensuals vives.}} Confirmo que en apagar Mi Hucha es cancel·len totes, s’esborren les seves targetes i cada família rep un correu; la que sigui dins dels primers 14 dies recupera la gestió.",
+        "shutdownLabel": "la confirmació d’apagar Mi Hucha"
       },
       "limits": {
         "noWindow": "Sense caducitat",
@@ -6330,7 +6398,7 @@
         "urgentLabel": "Canvi urgent de proveïdor: s’aplica al moment",
         "urgentHint": "Només si un proveïdor deixa de prestar el servei o hi ha un problema de seguretat i l’únic que canvia és la llista de proveïdors (annex III). Qualsevol altre canvi del contracte porta els seus 30 dies. Les persones signants reben l’avís igualment.",
         "changeSummaryLabel": "Què canvia (obligatori en una versió nova de les condicions per a entitats o del contracte d’encàrrec, i en un canvi important de la política de privacitat)",
-        "changeSummaryHint": "En poques paraules i sense dades de persones: va a l’email a les persones signants i a la pàgina. Si canvia un proveïdor, digues quin entra i quin surt.",
+        "changeSummaryHint": "En poques paraules i sense dades de persones: va a l’avís per correu i a la pàgina. Si canvia un proveïdor, digues quin entra i quin surt.",
         "markerMissing": "Dades de l’empresa: falta {marker}",
         "importantLabel": "Canvi important: avisar tots els comptes",
         "importantHint": "Només a la política de privacitat. Surt una franja d’avís durant 30 dies a El meu compte i al panell de cada entitat, i un correu a tots els comptes amb el correu verificat. «Què canvia» és obligatori."
@@ -6456,7 +6524,8 @@
           },
           "version": "canvi núm. {version}",
           "sessions": "{count, plural, =0 {sense sessions obertes} one {# sessió tancada} other {# sessions tancades}}",
-          "walletConfirmed": "confirmació legal del moneder anotada"
+          "walletConfirmed": "confirmació legal del moneder anotada",
+          "huchaShutdownConfirmed": "confirmat que es cancel·len les aportacions mensuals vives"
         },
         "targets": {
           "legal": "{document} · {locale}",
@@ -6624,7 +6693,6 @@
       "vouchersSoldOpen": "{sold, plural, one {# val venut} other {# vals venuts}}",
       "vouchersLeft": "{count, plural, =0 {Ja esgotats} one {Queda # val} other {Queden # vals}}",
       "vouchersTarget": "Objectiu: {count, plural, one {# val} other {# vals}}",
-      "refundVouchers": "Devolució del 100 % en 14 dies si no gastes cap val",
       "vouchersSoldOut": "Vals esgotats",
       "buyVouchers": "Comprar vals",
       "noProduct": "Aportar sense producte",
@@ -6647,8 +6715,8 @@
         "refund": "Devolució del 100 % si no s’assoleix la meta",
         "independence": "Independència total de proveïdors",
         "deadline": "Data límit",
-        "refundVouchers": "Devolució del 100 % en 14 dies si no gastes cap val",
-        "refundNoProduct": "Vals esgotats: l’aportació sense producte no es retorna"
+        "refundNoProduct": "Vals esgotats: l’aportació sense producte no es retorna",
+        "saleUntil": "Venda fins al <strong>{date}</strong>"
       },
       "plaque": "Inclou placa commemorativa d’agraïment",
       "matching": "Matching 2x actiu: la teva aportació es duplica mentre quedi bossa.",
@@ -6888,7 +6956,7 @@
       },
       "fiscal": {
         "toggle": "Vull el meu certificat fiscal",
-        "hint": "Per desgravar la teva donació (Llei 49/2002). Només s’utilitza per al teu certificat i per a la declaració anual de l’entitat (Model 182), i es desa xifrat.",
+        "hint": "Per al teu certificat fiscal (Llei 49/2002), amb el qual podràs deduir la teva donació si et correspon. {holder} és qui fa servir aquestes dades i l’import, per al certificat i la seva declaració anual (Model 182). KORUM les guarda xifrades per compte seu.",
         "taxId": "NIF o NIE",
         "fullName": "Cognoms i nom",
         "fullNameHint": "Primer els cognoms, com al teu document.",
@@ -6916,7 +6984,6 @@
         "secure": "Pagues a la pàgina segura de Paycomet. KORUM no veu mai les dades de la teva targeta."
       },
       "refundNote": "Si no s’arriba a la meta dins el termini, et retornem el 100 % del que vas pagar, al mateix mitjà de pagament.",
-      "refundNoteTickets": "Si l’esdeveniment es cancel·la, et retornem el 100 % del que vas pagar, al mateix mitjà de pagament.",
       "errors": {
         "form": "Revisa les dades marcades i torna-ho a provar.",
         "quantity": "Tria entre 1 i {max}.",
@@ -7009,7 +7076,6 @@
         "soldOutError": "{count, plural, =0 {Ja no queden vals. Gràcies per intentar-ho!} one {Només queda # val.} other {Només queden # vals.}}",
         "useAvailable": "{count, plural, one {Triar # val} other {Triar # vals}}"
       },
-      "refundNoteVouchers": "Rebràs un sol codi QR amb els teus vals. Si no en gastes cap, pots demanar la devolució del 100 % durant 14 dies.",
       "refundNoteNoProduct": "L’aportació sense producte no dona vals ni certificat fiscal i no es retorna, llevat que l’entitat cancel·li la venda."
     },
     "simulator": {
@@ -7635,7 +7701,6 @@
       "feeValue": "{fixed} + {pct} per compra",
       "validUntil": "Es poden gastar fins al",
       "howToUse": "Reps un sol codi QR amb tots els teus vals. L’ensenyes al punt de l’entitat i allà descompten els que gastes; els que et quedin continuen al mateix codi.",
-      "refund": "Si no gastes cap val de la teva compra, pots demanar la devolució del 100 % durant 14 dies. Després, el que has pagat es queda per a la causa de l’entitat.",
       "noProduct": {
         "title": "Els vals s’han esgotat, però pots continuar aportant",
         "body": "És una aportació «sense producte»: tries a quants vals equival i tot va a la causa de l’entitat.",
@@ -7645,6 +7710,67 @@
       },
       "perVoucherAdd": "cada val, més despeses per compra",
       "perVoucherInc": "cada val, despeses incloses"
+    },
+    "terms": {
+      "checkbox": "He llegit i accepto <terms>les condicions</terms>",
+      "checkboxPurchase": "He llegit i accepto <terms>les condicions d’entrades i vals</terms>",
+      "checkboxPledge": "He llegit i accepto <terms>les condicions de l’aportació mensual</terms>",
+      "dataLink": "Com fem servir les teves dades",
+      "required": "Marca la casella per continuar.",
+      "changed": "Les condicions s’acaben d’actualitzar. Revisa el resum i torna a marcar la casella.",
+      "dialog": {
+        "title": "Les condicions, en resum",
+        "accept": "El que acceptes",
+        "data": "Les teves dades",
+        "close": "Tancar",
+        "full": "Llegir les condicions completes",
+        "privacy": "Política de privadesa",
+        "newTab": "s’obre en una altra pestanya",
+        "version": "Versió de les condicions: {version}"
+      },
+      "donation": {
+        "who": "<strong>A qui aportes:</strong> a una campanya de {entity}. Els diners són per a {holder}. KORUM posa la plataforma i PAYCOMET processa el pagament.",
+        "allOrNothing": "<strong>Tot o res:</strong> la teva aportació queda retinguda a PAYCOMET fins que la campanya arriba a la meta. Si no hi arriba, et retornem el 100 %, sense que l’hagis de demanar.",
+        "smaller": "<strong>Si l’entitat proposa un projecte més petit,</strong> et demanem el teu vot. Si no votes o prefereixes la devolució, recuperes el 100 %.",
+        "notPurchase": "<strong>Una donació no és una compra:</strong> no es retorna per canviar d’opinió.",
+        "voluntary": "<strong>L’aportació voluntària a KORUM</strong> és opcional. Si la campanya no s’aconsegueix, se’t retorna amb la teva donació.",
+        "adult": "<strong>Per aportar</strong> has de ser major d’edat."
+      },
+      "purchase": {
+        "seller": "<strong>Qui ven:</strong> {holder}, que organitza l’esdeveniment o la venda i rep els diners. KORUM posa la plataforma i PAYCOMET processa el pagament.",
+        "nonprofit": "<strong>{holder} és una entitat sense ànim de lucre, no una empresa.</strong> Les devolucions d’aquestes condicions se t’apliquen igual, i els teus drets davant de KORUM no canvien. L’únic que pot canviar és que a la venda que et fa {holder} no se li apliqui la llei de consum.",
+        "company": "<strong>{holder} ven com a empresa.</strong>",
+        "tickets": "<strong>Entrades:</strong> són per a un esdeveniment amb data i no es retornen per canviar d’opinió o per no poder-hi anar. Si l’esdeveniment es cancel·la, recuperes el 100 %. Si canvia de data, pots recuperar-lo durant 14 dies.",
+        "vouchers": "<strong>Vals:</strong> pots recuperar el 100 % durant 14 dies si no n’has gastat cap. Valen fins al {validUntil}, data que fixa {entity}; passada aquesta data no es poden fer servir ni es retornen, llevat que encara siguis dins dels 14 dies de devolució i no n’hagis gastat cap. Un val no són diners: es bescanvia a la parada de {entity}.",
+        "noProduct": "<strong>Aportació sense producte:</strong> no dona vals ni codi QR, no dona dret a certificat fiscal de donació i no es retorna, llevat que {entity} cancel·li la venda.",
+        "adult": "<strong>Per comprar</strong> has de ser major d’edat.",
+        "adultNoProduct": "<strong>Per aportar</strong> has de ser major d’edat."
+      },
+      "pledge": {
+        "what": "<strong>Què actives:</strong> una aportació mensual a {entity}. Cada mes cobrem a la teva targeta l’import que tries, amb la gestió de KORUM que veus abans d’activar-la, i el portem a una campanya de {entity}.",
+        "pause": "<strong>Pots posar-la en pausa o cancel·lar-la quan vulguis,</strong> amb un clic.",
+        "withdrawal": "<strong>Si la cancel·les en els 14 dies següents a l’alta,</strong> et retornem la gestió cobrada. La teva donació continua a la seva campanya i la recuperes si aquesta campanya no s’aconsegueix.",
+        "noBalance": "<strong>KORUM no guarda diners teus:</strong> cada cobrament va directament a una campanya."
+      },
+      "data": {
+        "who": {
+          "donation": "<strong>Qui les tracta:</strong> KORUM{company, select, none {} other { ({company})}}. El pagament el processa PAYCOMET, i KORUM mai no veu la teva targeta.",
+          "purchase": "<strong>Qui les tracta:</strong> KORUM{company, select, none {} other { ({company})}}. El pagament el processa PAYCOMET, i KORUM mai no veu la teva targeta.",
+          "pledge": "<strong>Qui les tracta:</strong> KORUM{company, select, none {} other { ({company})}}. La teva targeta la guarda PAYCOMET, i KORUM mai no la veu."
+        },
+        "why": {
+          "donation": "<strong>Per a què:</strong> enviar-te el rebut, avisar-te del resultat de la campanya i retornar-te els diners si no s’aconsegueix.",
+          "purchase": "<strong>Per a què:</strong> enviar-te les entrades o els vals, controlar-ne l’ús a la porta o a la parada i fer les devolucions que corresponguin.",
+          "pledge": "<strong>Per a què:</strong> cobrar la teva aportació cada mes i portar-la a una campanya de {entity}.",
+          "noProduct": "<strong>Per a què:</strong> enviar-te el rebut de la teva aportació."
+        },
+        "recipients": {
+          "donation": "<strong>Qui més les rep:</strong> PAYCOMET, per cobrar. {entity} no veu qui ha aportat ni quant; només si demanes certificat fiscal rep el teu NIF, el teu nom, la teva província i l’import del teu donatiu, per al certificat i la seva declaració anual.",
+          "purchase": "<strong>Qui més les rep:</strong> PAYCOMET, per cobrar. Qui atén la porta o la parada només veu si el teu codi és vàlid.",
+          "pledge": "<strong>Qui més les rep:</strong> PAYCOMET, per cobrar cada mes. {entity} no veu qui aporta ni quant, llevat que demanis certificat fiscal."
+        },
+        "rights": "<strong>Els teus drets:</strong> pots accedir a les teves dades, corregir-les i suprimir-les des de «El meu compte»{email, select, none {} other { o a {email}}}."
+      }
     }
   },
   "account": {
@@ -8004,7 +8130,7 @@
         "12": "12 mesos"
       },
       "campaignLabel": "A quina campanya va?",
-      "campaignSoonest": "Cada mes, a la campanya que tanqui abans",
+      "campaignSoonest": "La que tanqui abans",
       "campaignHint": "Si la campanya que triïs acaba, els mesos següents aniran a la que tanqui abans.",
       "summary": {
         "pickAmount": "Tria un import per veure el resum.",
@@ -8043,7 +8169,9 @@
         "ACCOUNT_ERASED": "Es va cancel·lar en suprimir el compte.",
         "CHARGEBACK": "La vam cancel·lar perquè es va reclamar un dels cobraments a la targeta. No hi tornarem a cobrar.",
         "PAUSE_EXPIRED": "La vam cancel·lar perquè feia més de 6 mesos que estava en pausa, i vam esborrar la targeta desada. En pots programar una de nova quan vulguis.",
-        "ENTITY_CLOSED": "La vam cancel·lar perquè l’entitat va deixar KORUM, i vam esborrar la targeta desada."
+        "ENTITY_CLOSED": "La vam cancel·lar perquè l’entitat va deixar KORUM, i vam esborrar la targeta desada.",
+        "WITHDRAWAL_REQUEST": "La vam cancel·lar perquè ens ho vas demanar per correu, i vam esborrar la targeta guardada.",
+        "SERVICE_DISABLED": "La vam cancel·lar perquè la Guardiola ha deixat d’estar disponible, i vam esborrar la targeta guardada."
       },
       "progress": "Mesos",
       "progressValue": "{done} de {total}",
@@ -8079,14 +8207,16 @@
         "pause": "Aportació en pausa. No es cobrarà res fins que la reprenguis.",
         "resume": "Aportació represa. El proper cobrament serà el seu dia de cobrament.",
         "cancel": "Aportació cancel·lada. No es tornarà a cobrar i hem demanat esborrar la teva targeta.",
-        "campaign": "Campanya canviada. S’aplica des del proper cobrament."
+        "campaign": "Campanya canviada. S’aplica des del proper cobrament.",
+        "cancelRefund": "Aportació cancel·lada. No es tornarà a cobrar, hem demanat esborrar la teva targeta i et retornem {fee} de gestió al mateix mitjà de pagament."
       },
       "errors": {
         "NOT_FOUND": "Aquesta aportació ja no es pot canviar. Recarrega la pàgina.",
         "CARD_UNAVAILABLE": "La targeta desada ja no es pot fer servir. Cancel·la aquesta aportació i programa’n una de nova.",
         "INVALID": "No s’ha pogut fer el canvi. Recarrega la pàgina i torna-ho a provar.",
         "LOGIN_REQUIRED": "La teva sessió ha caducat. Torna a entrar per continuar."
-      }
+      },
+      "cancelFeeRefund": "Si la cancel·les abans del {date}, et retornem la gestió cobrada. La teva donació continua a la seva campanya."
     },
     "result": {
       "activated": {
@@ -8400,7 +8530,10 @@
         "paused": "Aportació mensual en pausa",
         "resumed": "Aportació mensual represa",
         "cancelled": "Aportació mensual cancel·lada",
-        "campaign_changed": "Aportació mensual: canvi de campanya"
+        "campaign_changed": "Aportació mensual: canvi de campanya",
+        "withdrawal_cancelled": "Desistiment per correu: aportació mensual cancel·lada",
+        "service_disabled_cancelled": "Mi Hucha apagada: aportació mensual cancel·lada",
+        "withdrawal_lookup": "Cerca d’aportacions mensuals per a un desistiment"
       },
       "tax": {
         "model182_denied": "Exportació del Model 182 no permesa",
@@ -8960,7 +9093,9 @@
         "pledge": {
           "charged": "Rebut d’una aportació mensual",
           "skipped": "Avís de mes sense cobrament d’una aportació mensual",
-          "failed": "Avís de cobrament fallit d’una aportació mensual"
+          "failed": "Avís de cobrament fallit d’una aportació mensual",
+          "cancelled": "Avís d’aportació mensual cancel·lada",
+          "termsChange": "Avís de canvi de les condicions de l’aportació mensual"
         },
         "idea": {
           "quorumReached": "Avís d’idea que arriba al quòrum",

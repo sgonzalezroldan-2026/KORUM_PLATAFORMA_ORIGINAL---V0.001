@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { compareLegalVersions } from '@/core/admin/settings-model';
-import { effectiveDateFor, ENTITY_NOTICE_DOCUMENTS, IMPORTANT_CHANGE_DOCUMENT, LEGAL_BASE_LOCALE, type LegalDocument, type LegalLocale } from '@/core/legal/legal-catalog';
+import { effectiveDateFor, ENTITY_NOTICE_DOCUMENTS, IMPORTANT_CHANGE_DOCUMENT, LEGAL_BASE_LOCALE, PLEDGE_NOTICE_DOCUMENT, type LegalDocument, type LegalLocale } from '@/core/legal/legal-catalog';
 import type { Db } from '@/lib/db';
-import { queueEntityNotices } from './legal-notices';
+import { queueEntityNotices, queuePledgeTermsNotices } from './legal-notices';
 
 /**
  * Archivo de los textos legales (Sprint 5.10a, `L-057`, `QA-LEG01`). Cada versión publicada desde la consola se guarda aquí, tal como se publicó (con los datos
@@ -145,13 +145,19 @@ export async function archiveLegalVersion(tx: Db, input: ArchiveInput): Promise<
   // Un cambio importante solo existe en la política de privacidad y sustituyendo a otra versión: la primera publicación no cambia nada que avisar.
   const important = input.importantChange === true;
   if (important && (input.document !== IMPORTANT_CHANGE_DOCUMENT || !replaced)) throw new LegalVersionConflictError('IMPORTANT_NOT_ALLOWED');
-  if (((entityText && replaced) || important) && !summary) throw new LegalVersionConflictError('SUMMARY_REQUIRED');
+  const pledgeText = input.document === PLEDGE_NOTICE_DOCUMENT;
+  if ((((entityText || pledgeText) && replaced) || important) && !summary) throw new LegalVersionConflictError('SUMMARY_REQUIRED');
   if (input.urgent && replaced && !onlyProvidersChange(replaced.markdown, input.markdown)) throw new LegalVersionConflictError('URGENT_NOT_ONLY_PROVIDERS');
   const effectiveAt = effectiveDateFor(input.document, input.now, replaced !== null, input.urgent === true);
   await tx.legalDocumentVersion.create({
     data: { document: input.document, locale: input.locale, version: input.version, markdown: input.markdown, contentSha256, publishedAt: input.now, effectiveAt, changeSummary: summary, importantChange: important }
   });
-  const notices = entityText && replaced ? await queueEntityNotices(tx, { document: input.document, locale: input.locale, version: input.version, effectiveAt, changeSummary: summary, urgent: input.urgent === true }) : 0;
+  const notices =
+    entityText && replaced
+      ? await queueEntityNotices(tx, { document: input.document, locale: input.locale, version: input.version, effectiveAt, changeSummary: summary, urgent: input.urgent === true })
+      : pledgeText && replaced
+        ? await queuePledgeTermsNotices(tx, { locale: input.locale, version: input.version, effectiveAt, changeSummary: summary })
+        : 0;
   // El email a todas las cuentas lo reparte por lotes la tarea `SUPPORTER_BROADCAST` (`privacy-policy-notices.ts`): aquí solo se deja pedido.
   if (important) await tx.privacyPolicyNotice.create({ data: { locale: input.locale, version: input.version, createdAt: input.now } });
   return { created: true, effectiveAt, notices, privacyNotice: important };

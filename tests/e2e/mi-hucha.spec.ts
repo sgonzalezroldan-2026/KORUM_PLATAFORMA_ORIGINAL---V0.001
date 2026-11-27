@@ -62,16 +62,35 @@ test.describe('Mi Hucha · aportación mensual', () => {
     await expect(summary).toContainText('Cada mes: 5,00 € para la campaña + 0,25 € de gestión de Mi Hucha = 5,25 €');
     await expect(summary).toContainText('durante 3 meses');
     await expect(summary).toContainText('Como mucho, 15,75 € en total');
-    await expect(page.getByText(/KORUM nunca la ve/)).toBeVisible();
+    // El aviso de la tarjeta (la ventana de las condiciones, cerrada, también lo dice).
+    await expect(page.getByText(/KORUM nunca la ve/).filter({ visible: true })).toBeVisible();
     await expect(page.getByText(/saldo disponible/i)).toHaveCount(0);
     await checkPage(page, mobile);
 
-    // Un importe fuera de rango se avisa junto al campo, sin ir a pagar.
-    await page.getByLabel('Otro importe al mes (€)').fill('1');
+    // Un importe fuera de rango se avisa junto al campo, sin ir a pagar: el mínimo es el de una donación, 5 € (decisión 108).
+    await page.getByLabel('Otro importe al mes (€)').fill('4');
     await page.getByRole('button', { name: /Pagar el primer mes y activar/ }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Escribe un importe entre 2,00 € y 200,00 € al mes.' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Escribe un importe entre 5,00 € y 200,00 € al mes.' })).toBeVisible();
     await page.getByLabel('Otro importe al mes (€)').fill('');
     await page.getByText('5,00 € al mes').click();
+
+    // Sin la casilla de sus condiciones no se activa (Sprint 5.15): el aviso va junto a ella y la casilla recibe el foco.
+    const terms = page.getByTestId('payment-terms-check');
+    await expect(terms).not.toBeChecked();
+    await page.getByRole('button', { name: /Pagar el primer mes y activar/ }).click();
+    await expect(page.getByTestId('payment-terms-error')).toHaveText('Marca la casilla para continuar.');
+    await expect(terms).toBeFocused();
+    // «las condiciones» abre el resumen: los 14 días de la gestión, y que KORUM no guarda dinero; se cierra sin perder nada.
+    await page.getByTestId('payment-terms-open').click();
+    const conditions = page.getByTestId('conditions-dialog');
+    await expect(conditions).toBeVisible();
+    await expect(conditions.getByTestId('conditions-accept')).toContainText('Si la cancelas en los 14 días siguientes al alta');
+    await expect(conditions.getByRole('link', { name: /Leer las condiciones completas/ })).toHaveAttribute('href', '/condiciones/aportacion-mensual');
+    await checkPage(page, mobile);
+    await page.keyboard.press('Escape');
+    await expect(conditions).toBeHidden();
+    await expect(summary).toContainText('5,25 €');
+    await terms.check();
 
     // El primer mes, en la página de pago (el simulador en pruebas), que avisa de que guarda la tarjeta.
     await page.getByRole('button', { name: /Pagar el primer mes y activar/ }).click();
@@ -106,13 +125,16 @@ test.describe('Mi Hucha · aportación mensual', () => {
 
     // Volver a darse de alta con la misma entidad: ya tiene una viva.
     await page.goto('/mi-hucha?entidad=cervantes');
+    await page.getByTestId('payment-terms-check').check();
     await page.getByRole('button', { name: /Pagar el primer mes y activar/ }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Ya tienes una aportación mensual con esta entidad' })).toBeFocused();
 
-    // Cancelar pide confirmarlo en el sitio, sin ventanas del navegador.
+    // Cancelar pide confirmarlo en el sitio, sin ventanas del navegador. En sus 14 días dice que se devuelve la gestión, y la devuelve (decisión 38).
     await card.getByRole('button', { name: 'Cancelar la aportación' }).click();
     await expect(card.getByRole('group', { name: 'Confirmar la cancelación' })).toContainText('borraremos tu tarjeta guardada');
+    await expect(card.getByTestId('pledge-fee-refund-note')).toContainText('te devolvemos la gestión cobrada');
     await card.getByRole('button', { name: 'Sí, cancelar' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'te devolvemos 0,25 € de gestión' })).toBeFocused();
     await expect(card).toHaveAttribute('data-status', 'CANCELLED');
     await expect(card).toContainText('Cancelada');
     await expect(card.getByRole('button', { name: 'Reanudar' })).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { KEPT_DONATION_WHERE } from '@/core/tax/kept-donation';
 import { raiseAlert } from '@/core/jobs/ops-alerts';
 import type { Keyring } from '@/core/security/crypto';
 import { clearFingerprintsOf, ideaSignerMarker } from '@/core/security/device-quorum.service';
@@ -57,7 +58,7 @@ export const anonymizedEmailOf = (userId: string) => `suprimida-${userId}@anonim
 export const anonymizedMarker = (scope: string, id: string | number) => `anonimizado:${scope}:${id}`;
 
 /** Lo mismo que puede entrar en el Modelo 182 (`exportModel182`): solo eso hay obligación de conservar. */
-const DECLARABLE_DONATION = { type: 'DONATION', status: 'COMPLETED', refundedCents: 0, donorTaxIdEnc: { not: null }, organization: { ley49: true, ley49VerifiedAt: { not: null } } } satisfies Prisma.ContributionWhereInput;
+const DECLARABLE_DONATION = { type: 'DONATION', status: 'COMPLETED', ...KEPT_DONATION_WHERE, donorTaxIdEnc: { not: null }, organization: { ley49: true, ley49VerifiedAt: { not: null } } } satisfies Prisma.ContributionWhereInput;
 
 interface ErasedUser {
   id: string;

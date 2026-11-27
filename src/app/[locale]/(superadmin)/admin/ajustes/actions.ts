@@ -1,7 +1,11 @@
 'use server';
 
 import type { EntityActionResult } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
+import { after } from 'next/server';
 import { getEnv } from '@/config/env';
+import { getKeyring } from '@/config/keyring';
+import { buildJobDeps } from '@/core/jobs/job-deps';
+import { reportError } from '@/lib/error-reporting';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
 import type { VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { currentRequestMeta, requireVerifiedSuperadmin } from '@/lib/auth/session';
@@ -13,6 +17,8 @@ import { removeSecretValue, saveLegalText, saveSecretValue, saveSettingsSection,
 import { settingsRuntimeFromEnv } from '@/services/admin/settings-runtime';
 import { cancelSuperadminInvitation, inviteSuperadmin, revokeSuperadmin, SuperadminTeamError } from '@/services/admin/superadmin-team.service';
 import { recordAccessReview } from '@/services/admin/console-confidentiality.service';
+import { stopPledgesAndRefund } from '@/services/pledges/pledge-shutdown';
+import { getPaymentProvider } from '@/services/payments/provider-factory';
 
 /**
  * Acciones de `/admin/ajustes` (Sprint 5.4). Todas piden el Super-Admin verificado (TOTP de hace menos de 10 minutos, comprobado en el servidor a partir de la sesión): cambian lo que
@@ -35,7 +41,23 @@ async function run(operation: string, work: (actor: VerifiedSuperadminActor, met
 
 /** Guarda un bloque de ajustes (`{ section, values, versions, confirmations }`): el servicio solo acepta los campos de ese bloque. */
 export async function saveSectionAction(payload: unknown): Promise<EntityActionResult> {
-  return run('settings.update', async (actor, meta) => `${(await saveSettingsSection(getPrisma(), actor, payload, settingsRuntimeFromEnv(), meta)).changed}`);
+  return run('settings.update', async (actor, meta) => {
+    const db = getPrisma();
+    const saved = await saveSettingsSection(db, actor, payload, settingsRuntimeFromEnv(), meta);
+    // Mi Hucha apagada (decisión 106): después de responder se cancelan las aportaciones vivas, con su email y, en sus 14 días, la gestión devuelta. Lo que
+    // quede lo termina la tarea diaria `MONTHLY_TOPUP` mientras siga apagada. Si sigue encendida, no hace nada.
+    if (saved.changed > 0 && typeof payload === 'object' && payload !== null && (payload as { section?: unknown }).section === 'hucha') {
+      after(async () => {
+        try {
+          const deps = buildJobDeps(db);
+          await stopPledgesAndRefund({ db, keyring: getKeyring(), paymentProvider: () => getPaymentProvider(db) }, deps.refundOriginalIp, { now: new Date(), limit: 500, actorUserId: actor.userId });
+        } catch (error) {
+          reportError(error, { stage: 'hucha-shutdown-after-save' });
+        }
+      });
+    }
+    return `${saved.changed}`;
+  });
 }
 
 export async function saveSecretAction(payload: unknown): Promise<EntityActionResult> {

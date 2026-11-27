@@ -80,6 +80,8 @@ const SAMPLES: Record<string, unknown> = {
   'pledge.charged': { initiativeId: 1, amountCents: 1_000, feeCents: 25, totalCents: 1_025, reference: 'KH0123456789ABCDEF', cycle: 2, totalMonths: 9, fiscalCertificate: true },
   'pledge.skipped': { amountCents: 1_000, cycle: 3, totalMonths: 9 },
   'pledge.failed': { amountCents: 1_000, cycle: 4, reason: 'CHARGE_FAILED' },
+  'pledge.cancelled': { reason: 'WITHDRAWAL_REQUEST', feeRefundCents: 35 },
+  'pledge.termsChange': { version: '2026-12-01', effectiveAt: IN_3_DAYS, changeSummary: 'Baja la gestión de Mi Hucha.' },
   'idea.quorumReached': { ideaId: 503, alias: '#FAM-4821', ideaTitle: 'Toldos para el patio' },
   'idea.centerReplied': { ideaId: 503, alias: '#FAM-4821', kind: 'REPLY' },
   'sponsor.welcome': { sponsorId: 3, level: 'ORO', matching: true, expiresAt: IN_3_DAYS, order: 'KS0123456789ABCDEF', sig: 'a'.repeat(64) },

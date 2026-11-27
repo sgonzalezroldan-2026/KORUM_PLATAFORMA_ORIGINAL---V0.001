@@ -138,7 +138,8 @@ test.describe('Panel de la entidad: documentos del titular y ajustes', () => {
     const first = page.getByLabel('Botón 1 (€)');
     await first.fill('60');
     await page.getByRole('button', { name: /Guardar los ajustes/ }).click();
-    await expect(page.getByText(/Tres importes de 1 a 5000 €/)).toBeVisible();
+    // Donación mínima de 5 € (decisión 73, Sprint 5.15).
+    await expect(page.getByText(/Tres importes de 5 a 5000 €/)).toBeVisible();
     await expect(first).toBeFocused();
     await first.fill('5');
     await page.getByLabel('Botón 2 (€)').fill('15');

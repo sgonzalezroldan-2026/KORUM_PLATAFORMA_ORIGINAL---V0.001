@@ -288,6 +288,10 @@ enum PledgeStatusReason {
   PAUSE_EXPIRED
   /// La entidad dejó KORUM (baja o cierre, Sprint 5.10d): no hay a quién aportar; se cancela y se borra la tarjeta.
   ENTITY_CLOSED
+  /// El Super-Admin apagó Mi Hucha (Sprint 5.15, decisión 106): se cancela, se borra la tarjeta y se avisa por email.
+  SERVICE_DISABLED
+  /// La familia pidió por email desistir y KORUM la canceló en su nombre con la fecha de ese email (Sprint 5.15, decisión 107).
+  WITHDRAWAL_REQUEST
 }
 
 enum WalletTxStatus {
@@ -1599,6 +1603,8 @@ model Contribution {
   ticketPass                 TicketPass?
   /// Devolución de la parte no gastada de una compra de vales (Sprint 5.14c): como mucho una por compra.
   partialRefund              PartialRefund?
+  /// Las condiciones que aceptó quien pagó (Sprint 5.15, decisión 48): una por pago, con su versión y su idioma.
+  legalAcceptances           LegalAcceptance[]
   walletTransactions         WalletTransaction[]
   ledgerJournals             LedgerJournal[]
   payoutSplits               EscrowPayoutSplit[]
@@ -1817,8 +1823,10 @@ model WalletSubscription {
   status               PledgeStatus        @default(PENDING)
   statusReason         PledgeStatusReason?
   statusChangedAt      DateTime?
-  /// Versión de los textos legales vigente (`privacy.policyVersion`) cuando la familia aceptó la aportación: prueba del mandato del cobro mensual.
+  /// Versión de las condiciones de la aportación mensual que aceptó la familia (Sprint 5.15; antes, las condiciones de uso): prueba del mandato del cobro mensual.
   termsVersion         String?
+  /// Cuándo se confirmó el primer pago (Sprint 5.15): desde aquí corren los 14 días en que cancelar devuelve la gestión cobrada (decisión 38).
+  activatedAt          DateTime?
   nextChargeAt         DateTime
   createdAt            DateTime            @default(now())
   user                 User                @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -2262,11 +2270,14 @@ model LegalDocumentVersion {
 
 /// Quién aceptó qué texto legal, en qué idioma y versión, y cuándo (Sprint 5.10a, `QA-LEG01` y `QA-LEG02`). La clave foránea a `LegalDocumentVersion`
 /// impide registrar una aceptación de una versión que no está publicada. No se reescribe: solo se desvincula de la cuenta si esta se borra.
-/// `source`: `alta` (la entidad acepta sus condiciones y el contrato de encargo), `cuenta` (cuenta nueva al entrar) o `hucha` (aportación mensual).
+/// `source`: `alta` (la entidad acepta sus condiciones y el contrato de encargo), `cuenta` (cuenta nueva al entrar), `hucha` (aportación mensual) o `pago`
+/// (la casilla de cada pago de una familia, Sprint 5.15: con el pago al que pertenece, también sin cuenta).
 model LegalAcceptance {
   id             Int                  @id @default(autoincrement())
   userId         String?
   organizationId String?
+  /// Solo `pago`: el pago con el que se aceptaron (una aceptación por pago).
+  contributionId Int?                 @unique
   document       String
   locale         Locale
   version        String
@@ -2275,6 +2286,7 @@ model LegalAcceptance {
   legalVersion   LegalDocumentVersion @relation(fields: [document, locale, version], references: [document, locale, version], onDelete: Restrict)
   user           User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
   organization   Organization?        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  contribution   Contribution?        @relation(fields: [contributionId], references: [id], onDelete: Restrict)
 
   @@index([userId])
   @@index([organizationId, document])
@@ -2320,9 +2332,10 @@ model PartialRefund {
   contributionId Int                 @unique
   initiativeId   Int
   organizationId String
-  /// `VOUCHER_SALE_CANCELLED` o `VOUCHER_VALIDITY_SHORTENED`.
+  /// `VOUCHER_SALE_CANCELLED`, `VOUCHER_VALIDITY_SHORTENED` o `PLEDGE_FEE_WITHDRAWAL` (la gestión de un cobro de Mi Hucha que se cancela en sus 14 días, Sprint 5.15:
+  /// solo la gestión, nunca la donación, que sigue en su campaña).
   reason         String
-  /// Vales sin gastar que se devuelven.
+  /// Vales sin gastar que se devuelven (0 en la gestión de Mi Hucha).
   vouchers       Int
   /// Lo que vuelve al medio de pago: `escrowCents + feeCents`, en céntimos.
   amountCents    Int

@@ -102,7 +102,7 @@ describe('Campaña de cada mes', () => {
 });
 
 describe('Lo que acepta el servidor', () => {
-  const valid = { orgSlug: 'ceip-sol', initiativeId: null, amountCents: 1_000, months: 9, fiscal: null, locale: 'es' };
+  const valid = { orgSlug: 'ceip-sol', initiativeId: null, amountCents: 1_000, months: 9, fiscal: null, locale: 'es', terms: { accepted: true, version: '2026-11-18', locale: 'es' } };
 
   it('solo importes entre el mínimo y el máximo, y solo las duraciones ofrecidas', () => {
     expect(pledgeInputSchema.safeParse(valid).success).toBe(true);
@@ -111,6 +111,12 @@ describe('Lo que acepta el servidor', () => {
     expect(pledgeInputSchema.safeParse({ ...valid, amountCents: 10.5 }).success).toBe(false);
     expect(pledgeInputSchema.safeParse({ ...valid, months: 4 }).success).toBe(false);
     expect(pledgeInputSchema.safeParse({ ...valid, months: 12 }).success).toBe(true);
+    // Decisión 108 (Sprint 5.15): el mínimo mensual es el de una donación, 5 €.
+    expect(PLEDGE_MIN_CENTS).toBe(500);
+    // Sin la casilla de las condiciones (o con la versión mal escrita) no se activa.
+    expect(pledgeInputSchema.safeParse({ ...valid, terms: undefined }).success).toBe(false);
+    expect(pledgeInputSchema.safeParse({ ...valid, terms: { accepted: false, version: '2026-11-18', locale: 'es' } }).success).toBe(false);
+    expect(pledgeInputSchema.safeParse({ ...valid, terms: { accepted: true, version: 'última', locale: 'es' } }).success).toBe(false);
   });
 
   it('el pedido de Mi Hucha es aleatorio, sin datos de la persona, y lo reconoce la página de pago', () => {

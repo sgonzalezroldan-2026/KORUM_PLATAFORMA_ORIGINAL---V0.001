@@ -4,6 +4,7 @@ import { reportError } from '@/lib/error-reporting';
 import { resumeFundPayouts } from '@/services/payments/activity-fund-payout.service';
 import { chargePledgeCycle } from '@/services/pledges/pledge-billing';
 import { pledgeModeEnabled, retirePledgeCard } from '@/services/pledges/pledge.service';
+import { stopPledgesAndRefund } from '@/services/pledges/pledge-shutdown';
 import { checkActivityFunds, checkBlockedSponsorMoney } from '@/services/sponsors/activity-fund-sweeps';
 import { expireCreditPools, queueRenewalLinks, renewalLinkPayload, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import type { JobHandler } from '../job-types';
@@ -121,12 +122,12 @@ async function expireLongPauses(db: Db, deps: Parameters<JobHandler>[0]['deps'],
 
 /**
  * `MONTHLY_TOPUP` (Sprint 3.8): cobra el mes de cada aportación mensual de Mi Hucha que ha vencido (`chargePledgeCycle`). Solo en modo
- * `PLEDGE`: si el Super-Admin desactiva Mi Hucha, no se cobra nada, y al reactivarla no se cobran los meses atrasados (cada mes se calcula desde
- * hoy). Paycomet, la IP del servidor y el llavero se resuelven antes de reservar ningún mes. La alerta `MONTHLY_TOPUP_DUE` cuenta los cobros con
+ * `PLEDGE`: si el Super-Admin desactiva Mi Hucha, no se cobra nada y, desde el Sprint 5.15 (decisión 106), las aportaciones que sigan vivas se cancelan con su
+ * aviso (`stopPledgesAndRefund`). Paycomet, la IP del servidor y el llavero se resuelven antes de reservar ningún mes. La alerta `MONTHLY_TOPUP_DUE` cuenta los cobros con
  * resultado desconocido que siguen sin confirmar, sin datos de las familias.
  */
 export const monthlyTopupHandler: JobHandler = async ({ db, now, batchSize, deadline, deps }) => {
-  const detail = { charged: 0, skipped: 0, failed: 0, unknown: 0, errors: 0, pauseExpired: 0 };
+  const detail = { charged: 0, skipped: 0, failed: 0, unknown: 0, errors: 0, pauseExpired: 0, stoppedByShutdown: 0 };
   let processed = 0;
   let hasMore = false;
   if (await pledgeModeEnabled(db)) {
@@ -156,6 +157,12 @@ export const monthlyTopupHandler: JobHandler = async ({ db, now, batchSize, dead
       if (lastError && processed === 0) throw lastError;
       hasMore ||= due.length === batchSize;
     }
+  } else {
+    // Mi Hucha apagada (decisión 106): las aportaciones que sigan vivas se cancelan, con su email y, en sus 14 días, la gestión devuelta.
+    const stopped = await stopPledgesAndRefund({ db, keyring: deps.keyring(), paymentProvider: deps.paymentProvider }, deps.refundOriginalIp, { now, limit: batchSize });
+    detail.stoppedByShutdown = stopped.cancelled;
+    processed += stopped.cancelled;
+    hasMore = stopped.cancelled === batchSize;
   }
   detail.pauseExpired = await expireLongPauses(db, deps, now, batchSize);
   const unconfirmed = await db.contribution.count({ where: { status: 'PENDING', pledgeCycle: { gt: 1 }, createdAt: { lte: new Date(now.getTime() - PLEDGE_UNCONFIRMED_AFTER_MS) } } });

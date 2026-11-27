@@ -9,6 +9,8 @@ import { buildCalendarAttachment, buildQrAttachment } from './ticket-assets';
  */
 
 const centsSchema = z.number().int().nonnegative();
+/** Versión de las condiciones aceptada con la casilla del pago (Sprint 5.15, decisión 48). Falta en los pagos anteriores, que no tenían casilla. */
+export const termsVersionSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}(?:\.[1-9]\d{0,2})?$/).optional();
 
 function requireInitiative(context: TemplateContext, template: string): NonNullable<TemplateContext['initiative']> {
   if (!context.initiative) throw new Error(`La plantilla ${template} necesita una iniciativa.`);
@@ -28,7 +30,8 @@ const receiptPayload = z.object({
   reference: z.string().min(1).max(64),
   groupName: z.string().max(120).nullable().optional(),
   /** La entidad tiene Ley 49/2002 verificada: el recibo habla del certificado fiscal en lugar del justificante nominativo. */
-  fiscalCertificate: z.boolean()
+  fiscalCertificate: z.boolean(),
+  termsVersion: termsVersionSchema
 });
 
 export const contributionReceipt: TemplateDefinition<z.infer<typeof receiptPayload>> = {
@@ -43,11 +46,13 @@ export const contributionReceipt: TemplateDefinition<z.infer<typeof receiptPaylo
     facts.push({ label: t('receipt.total'), value: context.formatMoney(payload.totalCents) });
     if (payload.groupName) facts.push({ label: t('receipt.group'), value: payload.groupName });
     facts.push({ label: t('receipt.holder'), value: organization.legalName }, { label: t('receipt.reference'), value: payload.reference });
+    if (payload.termsVersion) facts.push({ label: t('receipt.terms'), value: t('receipt.termsValue', { version: payload.termsVersion }) });
     return {
       subject: t('receipt.subject', { initiative: initiative.title }),
       preheader: t('receipt.preheader'),
       title: t('receipt.title'),
-      paragraphs: [t('receipt.body', { amount: context.formatMoney(payload.amountCents), initiative: initiative.title, organization: organization.name }), t('receipt.guarantee'), t(payload.fiscalCertificate ? 'receipt.fiscalCertificate' : 'receipt.fiscalReceipt')],
+      // Lo que aplica a esta donación (primeras capas §2): el soporte duradero de lo aceptado con la casilla.
+      paragraphs: [t('receipt.body', { amount: context.formatMoney(payload.amountCents), initiative: initiative.title, organization: organization.name }), t('receipt.summaryDonation'), t(payload.fiscalCertificate ? 'receipt.fiscalCertificate' : 'receipt.fiscalReceipt')],
       facts,
       button: { label: t('receipt.cta'), url: context.url(`/${organization.slug}/iniciativas/${initiative.id}`) },
       footer: 'transactional'
@@ -59,7 +64,8 @@ const ticketPayload = z.object({
   passUuid: z.uuid(),
   serialCode: z.string().min(1).max(40),
   initiativeId: z.number().int().positive(),
-  quantity: z.number().int().positive()
+  quantity: z.number().int().positive(),
+  termsVersion: termsVersionSchema
 });
 
 export const ticketPass: TemplateDefinition<z.infer<typeof ticketPayload>> = {
@@ -76,6 +82,7 @@ export const ticketPass: TemplateDefinition<z.infer<typeof ticketPayload>> = {
       { label: t('ticket.date'), value: context.formatDate(initiative.closesAt) }
     ];
     if (initiative.ticketVenue) facts.push({ label: t('ticket.venue'), value: initiative.ticketVenue });
+    if (payload.termsVersion) facts.push({ label: t('receipt.terms'), value: t('receipt.termsValue', { version: payload.termsVersion }) });
 
     const attachments = [
       await buildQrAttachment(buildPassQrPayload(context.qrSecret, payload.passUuid), `${payload.serialCode}.png`),
@@ -88,7 +95,7 @@ export const ticketPass: TemplateDefinition<z.infer<typeof ticketPayload>> = {
       subject: t('ticket.subjectEvent', { initiative: initiative.title }),
       preheader: t('ticket.preheader'),
       title: t('ticket.titleEvent'),
-      paragraphs: [t('ticket.bodyEvent')],
+      paragraphs: [t('ticket.bodyEvent'), t('ticket.summary')],
       facts,
       button: { label: t('ticket.cta'), url: accessUrl },
       footnote: t('ticket.footnote'),
@@ -98,7 +105,8 @@ export const ticketPass: TemplateDefinition<z.infer<typeof ticketPayload>> = {
   }
 };
 
-const refundPayload = z.object({ initiativeId: z.number().int().positive(), amountCents: centsSchema });
+/** `pledgeFee`: la gestión de Mi Hucha devuelta al cancelar en sus 14 días (Sprint 5.15); la donación sigue en su campaña. */
+const refundPayload = z.object({ initiativeId: z.number().int().positive(), amountCents: centsSchema, pledgeFee: z.boolean().optional() });
 
 export const refundIssued: TemplateDefinition<z.infer<typeof refundPayload>> = {
   schema: refundPayload,
@@ -108,10 +116,12 @@ export const refundIssued: TemplateDefinition<z.infer<typeof refundPayload>> = {
     const initiative = requireInitiative(context, 'refund.issued');
     const organization = requireOrganization(context, 'refund.issued');
     return {
-      subject: t('refund.subject', { initiative: initiative.title }),
+      subject: payload.pledgeFee ? t('refund.pledgeFee.subject', { organization: organization.name }) : t('refund.subject', { initiative: initiative.title }),
       preheader: t('refund.preheader'),
       title: t('refund.title'),
-      paragraphs: [t('refund.body', { amount: context.formatMoney(payload.amountCents) }), t('refund.timing')],
+      paragraphs: payload.pledgeFee
+        ? [t('refund.pledgeFee.body', { amount: context.formatMoney(payload.amountCents), initiative: initiative.title }), t('refund.timing')]
+        : [t('refund.body', { amount: context.formatMoney(payload.amountCents) }), t('refund.timing')],
       facts: [{ label: t('refund.amount'), value: context.formatMoney(payload.amountCents) }],
       button: { label: t('refund.cta'), url: context.url(`/${organization.slug}`) },
       footer: 'transactional'

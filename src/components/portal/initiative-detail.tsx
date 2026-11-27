@@ -28,6 +28,9 @@ export interface InitiativeDetailProps {
 /**
  * Ficha de una iniciativa (`id="fview-detail"`). Dos columnas en escritorio y **una sola en móvil** (`.mobile-stack`, QA-F06). Sin la barra de 6
  * estados de la entidad: solo la hucha de la iniciativa y la fecha límite (QA-F03). El reto por curso y la placa son bloques independientes.
+ *
+ * Entradas y vales (Sprint 5.15, decisiones 83 y 105): sin frase de devolución (sus condiciones las acepta quien compra, con la casilla del pago), sin
+ * «Independencia total de proveedores» y con «Venta hasta el…» en lugar de la fecha límite. La aportación «sin producto» conserva su aviso (decisión 64).
  */
 export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareUrl, groups, contentLang, selfBoostShown = false }: InitiativeDetailProps) {
   const t = useTranslations('portal');
@@ -58,15 +61,24 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
               {detail.walletEscrowId}
             </code>
           </p>
-          <span className="rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-0.5 text-sm font-extrabold text-emerald-900">
-            <span aria-hidden="true">{'🔒 '}</span>
-            {t(voucher ? (voucher.noProduct ? 'detail.vault.refundNoProduct' : 'detail.vault.refundVouchers') : 'detail.vault.refund')}
-          </span>
-          <span className="rounded-full border border-amber-600 bg-amber-50 px-2.5 py-0.5 text-sm font-bold text-amber-950">{t('detail.vault.independence')}</span>
+          {!ticketing || voucher?.noProduct ? (
+            <span className="rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-0.5 text-sm font-extrabold text-emerald-900">
+              <span aria-hidden="true">{'🔒 '}</span>
+              {t(voucher ? 'detail.vault.refundNoProduct' : 'detail.vault.refund')}
+            </span>
+          ) : null}
+          {ticketing ? null : <span className="rounded-full border border-amber-600 bg-amber-50 px-2.5 py-0.5 text-sm font-bold text-amber-950">{t('detail.vault.independence')}</span>}
         </div>
         <p className="font-bold text-ink-soft">
           <span aria-hidden="true">{'📅 '}</span>
-          {`${t('detail.vault.deadline')}: `}<strong className="text-varsity-navy">{deadline}</strong>
+          {ticketing ? (
+            t.rich('detail.vault.saleUntil', { date: deadline, strong: (chunks) => <strong className="text-varsity-navy">{chunks}</strong> })
+          ) : (
+            <>
+              {`${t('detail.vault.deadline')}: `}
+              <strong className="text-varsity-navy">{deadline}</strong>
+            </>
+          )}
         </p>
       </div>
 

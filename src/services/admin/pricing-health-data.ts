@@ -58,12 +58,15 @@ export interface PricingHealthView {
   /** Los márgenes reales y las aceptaciones guardadas: el motor de reglas recalcula los avisos con ellos mientras se escribe (Sprint 5.3). */
   margins: Partial<Record<RevenueSourceKey, number>>;
   acknowledgements: PricingAcknowledgement[];
+  /** Mi Hucha encendida: con ella apagada no se avisa de su tarifa (Sprint 5.15, `R-32`). */
+  huchaEnabled: boolean;
 }
 
 export async function loadPricingHealth(db: Db): Promise<PricingHealthView> {
-  const [rules, margins, acknowledgements] = await Promise.all([loadGlobalRules(db), loadRealSourceMargins(db), getSetting(db, 'pricing.acknowledgements')]);
+  const [rules, margins, acknowledgements, huchaMode] = await Promise.all([loadGlobalRules(db), loadRealSourceMargins(db), getSetting(db, 'pricing.acknowledgements'), getSetting(db, 'hucha.mode')]);
   // Un código guardado que ya no existe no coincide con ningún aviso: simplemente no aplica.
   const saved: PricingAcknowledgement[] = (acknowledgements ?? []).map((acknowledgement) => ({ ...acknowledgement, code: acknowledgement.code as PricingAlertCode }));
-  const alerts = reviewPricingAlerts(evaluatePricingHealth(rules, margins), saved);
-  return { alerts, ...countOpenPricingAlerts(alerts), margins, acknowledgements: saved };
+  const huchaEnabled = huchaMode === 'PLEDGE';
+  const alerts = reviewPricingAlerts(evaluatePricingHealth(rules, margins, { huchaEnabled }), saved);
+  return { alerts, ...countOpenPricingAlerts(alerts), margins, acknowledgements: saved, huchaEnabled };
 }

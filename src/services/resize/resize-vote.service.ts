@@ -5,7 +5,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
 import { RESIZE_VOTE_RULE } from '@/lib/rate-limit-rules';
 import { DONOR_RECIPIENT_SELECT, donorCandidatesWhere, donorRecipient } from '@/services/notifications/donor-recipient';
-import { approveRefundInTx } from '@/services/payments/payment-reversals';
+import { approveRefundInTx, refundedPledgeFeeCents } from '@/services/payments/payment-reversals';
 
 /**
  * El voto de quien donó a una campaña vencida (Sprint 4.4b, decisión del promotor del 2026-11-11). Se llega desde el enlace personal del email
@@ -132,7 +132,8 @@ export async function castResizeVote(db: KorumPrismaClient, secret: string, payl
     if (wantsRefund) {
       for (const donation of donations) {
         await approveRefundInTx(tx, donation.id, { at: now });
-        refundedCents += donation.totalChargedCents;
+        // Lo que sale de verdad: sin la gestión de Mi Hucha que ya se devolvió en sus 14 días (Sprint 5.15).
+        refundedCents += donation.totalChargedCents - (await refundedPledgeFeeCents(tx, donation.id));
       }
     }
     const organizationId = (await tx.initiative.findUniqueOrThrow({ where: { id: poll.initiativeId }, select: { organizationId: true } })).organizationId;

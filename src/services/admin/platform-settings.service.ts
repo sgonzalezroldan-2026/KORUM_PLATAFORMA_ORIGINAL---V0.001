@@ -22,6 +22,7 @@ import { fillMarkers, IMPORTANT_CHANGE_DOCUMENT, missingMarkers, unknownMarkers,
 import { parseLegalMarkdown } from '@/core/legal/legal-markdown';
 import { siteUrl } from '@/lib/seo/marketing-routes';
 import { archiveLegalVersion, LegalVersionConflictError } from '@/services/legal/legal-archive.service';
+import { countLivePledges } from '@/services/pledges/pledge-shutdown';
 import type { SettingsRuntime } from './settings-runtime';
 
 /**
@@ -44,6 +45,8 @@ export type SettingsRejection =
   | 'WALLET_KEY_REQUIRED'
   | 'WALLET_CONFIRMATION_REQUIRED'
   | 'WALLET_BALANCES_OPEN'
+  | 'HUCHA_TERMS_REQUIRED'
+  | 'HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED'
   | 'VERSION_OLDER'
   | 'VERSION_IN_USE'
   | 'VERSION_NOT_TODAY'
@@ -144,8 +147,17 @@ async function validateSection(tx: Db, section: SectionId, final: ReadonlyMap<st
   }
   if (section === 'hucha') {
     await advisoryLock(tx, HUCHA_LOCK);
-    const currentMode = ((await stored('hucha.mode'))?.valueJson as string | undefined) ?? 'PLEDGE';
-    const effectiveMode = ((await effective('hucha.mode')) as string | undefined) ?? 'PLEDGE';
+    const currentMode = ((await stored('hucha.mode'))?.valueJson as string | undefined) ?? 'DISABLED';
+    const effectiveMode = ((await effective('hucha.mode')) as string | undefined) ?? 'DISABLED';
+    // Encender la aportación mensual exige sus condiciones publicadas (decisión 38): sin ellas, nadie podría darse de alta.
+    if (effectiveMode === 'PLEDGE' && currentMode !== 'PLEDGE' && !(await tx.legalDocumentVersion.findFirst({ where: { document: 'condiciones-aportacion-mensual', locale: 'es' }, select: { id: true } }))) {
+      throw new SettingsRejectedError('HUCHA_TERMS_REQUIRED', ['hucha.mode']);
+    }
+    // Apagarla con aportaciones vivas las cancela todas (decisión 106): se confirma de forma expresa, viendo cuántas son.
+    if (currentMode === 'PLEDGE' && effectiveMode !== 'PLEDGE' && !confirmations.includes('huchaShutdown') && (await countLivePledges(tx)) > 0) {
+      // El campo es la casilla de la confirmación: el aviso va junto a ella y el foco, a ella.
+      throw new SettingsRejectedError('HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED', ['hucha.shutdownConfirm']);
+    }
     if (effectiveMode === 'REGULATED_WALLET') {
       if ((await effective('hucha.walletProvider')) === undefined) throw new SettingsRejectedError('WALLET_PROVIDER_REQUIRED', ['hucha.walletProvider']);
       if (!(await tx.platformSecret.findUnique({ where: { key: 'hucha.walletApiKey' }, select: { key: true } }))) throw new SettingsRejectedError('WALLET_KEY_REQUIRED', ['hucha.walletProvider']);
@@ -197,7 +209,12 @@ export async function saveSettingsSection(db: Db, actor: VerifiedSuperadminActor
       }
     }
     // Quien activa el monedero con saldo marca una confirmación expresa: queda en el historial junto al cambio de modo (solo se escribe si el modo cambia de verdad).
-    const auditExtra = spec.key === 'hucha.mode' && value === 'REGULATED_WALLET' && payload.data.confirmations.includes('walletLegal') ? { walletLegalConfirmed: true } : undefined;
+    const auditExtra: Record<string, boolean> | undefined =
+      spec.key === 'hucha.mode' && value === 'REGULATED_WALLET' && payload.data.confirmations.includes('walletLegal')
+        ? { walletLegalConfirmed: true }
+        : spec.key === 'hucha.mode' && value !== 'PLEDGE' && payload.data.confirmations.includes('huchaShutdown')
+          ? { huchaShutdownConfirmed: true }
+          : undefined;
     changes.push({ key: spec.key, value, expectedVersion, ...(auditExtra ? { auditExtra } : {}) });
   }
   if (invalid.length > 0) throw new SettingsRejectedError('INVALID', invalid);

@@ -12,6 +12,8 @@ import { getCheckoutContext } from '@/repositories/checkout.repository';
 import { getSponsorshipContext } from '@/repositories/sponsorship.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
 import { buildCheckoutOffer } from '@/services/checkout/checkout-offer';
+import { currentPaymentTerms } from '@/services/legal/payment-acceptance';
+import { legalMarkerValues } from '@/services/legal/legal-page-data';
 import { loadInitiativePage, loadPortalOrganization } from '@/services/portal/portal-data';
 import { startCheckoutAction, startSponsorshipAction } from '../../aportar/actions';
 
@@ -70,7 +72,21 @@ export default async function CheckoutPage({ params, searchParams }: PageProps) 
   const sponsor = sponsorship && sponsorship.status === 'FUNDRAISING' && sponsorship.closesAt > new Date() && sponsorship.organization.sponsorTiersCents.length > 0
     ? { tiersCents: [...sponsorship.organization.sponsorTiersCents].sort((a, b) => a - b), feeBps: sponsorship.organization.sponsorFeeBps, matchingAvailable: !sponsorship.matchingPoolTaken }
     : null;
-  const offer = buildCheckoutOffer({ orgSlug, title: page.title, contentLang: page.contentLang, detail: page.detail, context, requestedGroup: requested, sessionEmail: session?.email ?? null, now: new Date() });
+  // Las condiciones que acepta la casilla (Sprint 5.15): las de uso en una donación; las de entradas y vales en una compra.
+  const termsKind = context.format === 'TICKETING' ? (context.ticketSubtype === 'VOUCHER' ? 'VOUCHER' : 'TICKET') : 'DONATION';
+  const [terms, markers] = await Promise.all([currentPaymentTerms(getPrisma(), termsKind, locale), legalMarkerValues(getPrisma())]);
+  const offer = buildCheckoutOffer({
+    orgSlug,
+    title: page.title,
+    contentLang: page.contentLang,
+    detail: page.detail,
+    context,
+    requestedGroup: requested,
+    sessionEmail: session?.email ?? null,
+    now: new Date(),
+    terms,
+    company: { legalName: markers.legalName?.trim() || null, privacyEmail: markers.privacyEmail?.trim() || null }
+  });
 
   return (
     <>

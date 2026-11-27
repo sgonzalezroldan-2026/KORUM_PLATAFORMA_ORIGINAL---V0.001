@@ -1,14 +1,18 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { getEnv } from '@/config/env';
+import { buildJobDeps } from '@/core/jobs/job-deps';
+import { reportError } from '@/lib/error-reporting';
 import { getKeyring } from '@/config/keyring';
 import { getAuthSession } from '@/lib/auth/session';
 import { getPrisma } from '@/lib/prisma';
 import { trustedClientIp } from '@/lib/trusted-ip';
 import { getPaymentProvider, PaymentConfigurationError } from '@/services/payments/provider-factory';
 import { cancelPledge, changePledgeCampaign, pausePledge, pledgeModeEnabled, resumePledge, startPledge, type PledgeChange, type PledgeStart } from '@/services/pledges/pledge.service';
+import { sendPledgeFeeRefunds } from '@/services/pledges/pledge-withdrawal';
 
 /**
  * Acciones de Mi Hucha (Sprint 3.8). La persona sale siempre de la sesión: ninguna acción acepta un identificador de usuario, y una aportación
@@ -64,7 +68,21 @@ export async function managePledgeAction(payload: unknown): Promise<PledgeChange
       return resumePledge(db, session.userId, input.pledgeId);
     case 'campaign':
       return changePledgeCampaign(db, session.userId, input.pledgeId, input.initiativeId);
-    case 'cancel':
-      return cancelPledge({ db, keyring: getKeyring(), paymentProvider: () => getPaymentProvider(db) }, session.userId, input.pledgeId);
+    case 'cancel': {
+      const result = await cancelPledge({ db, keyring: getKeyring(), paymentProvider: () => getPaymentProvider(db) }, session.userId, input.pledgeId);
+      // En sus 14 días se devuelve la gestión (Sprint 5.15): se pide a Paycomet después de responder; si falla, la envía la tarea `MASS_REFUND`.
+      const ids = result.status === 'DONE' ? (result.refundContributionIds ?? []) : [];
+      if (ids.length > 0) {
+        after(async () => {
+          try {
+            const deps = buildJobDeps(db);
+            await sendPledgeFeeRefunds(db, await deps.paymentProvider(), await deps.refundOriginalIp(), ids);
+          } catch (error) {
+            reportError(error, { stage: 'pledge-fee-refund-after-cancel' });
+          }
+        });
+      }
+      return result.status === 'DONE' ? { status: 'DONE', feeRefundCents: result.feeRefundCents } : result;
+    }
   }
 }

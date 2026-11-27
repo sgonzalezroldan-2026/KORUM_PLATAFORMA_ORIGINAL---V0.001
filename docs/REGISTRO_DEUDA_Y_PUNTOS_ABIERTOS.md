@@ -86,9 +86,9 @@ resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resue
 | **N10** | Auto-Impulso: siempre visible, compensado en el reparto y 💎 sin IVA | 🔴 | Claude | Sprint 5.21 |
 | **N11** | Liquidación solo a la cuenta de la entidad y entrega automática | 🔴 | Claude | Sprint 5.19 |
 | **N12** | Firma única: frase, cláusula y aviso de cada liberación | 🟠 | Claude | Sprint 5.19 (la cláusula, en la SESIÓN T1) |
-| **N13** | Mi Hucha apagada al lanzar, condiciones propias y devolución de la gestión | 🟠 | Claude | Sprint 5.15 |
-| **N14** | Aportación voluntaria sin IVA ni factura (el enlace de devolución de 14 días se quita: decisión 80) | 🟠 | Claude | Sprint 5.15 (el IVA, en el 5.20a) |
-| **N15** | Aceptación: casilla obligatoria y ventana de resumen en cada pago, versión guardada y resumen en el recibo | 🔴 | Claude | Sprint 5.15 (la casilla de comercios, en el 5.16b) |
+| **N13** | Mi Hucha apagada al lanzar, condiciones propias y devolución de la gestión | 🟠 | Claude | ✅ Sprint 5.15 (hecho) |
+| **N14** | Aportación voluntaria sin IVA ni factura (el enlace de devolución de 14 días se quita: decisión 80) | 🟠 | Claude | ✅ Sprint 5.15 (hecho; el IVA, en el 5.20a) |
+| **N15** | Aceptación: casilla obligatoria y ventana de resumen en cada pago, versión guardada y resumen en el recibo | 🔴 | Claude | ✅ Sprint 5.15 (hecho; la casilla de comercios, en el 5.16b) |
 | **N16** | Privacidad: copia de «mis datos» con rastros y desvinculación a los 12 meses | 🟠 | Claude | ✅ Sprint 5.10b (hecho) |
 | **N17** | Colegios con ánimo de lucro: entradas, vales y patrocinio con publicidad | 🟠 | Claude | Sprint 5.22 |
 | **N18** | Modelo 182 contra el diseño oficial y en el entorno de pruebas de la Agencia Tributaria | 🔴 | Claude + Promotor | Sprint 5.22 (hace falta el certificado digital del promotor) |
@@ -102,14 +102,14 @@ resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resue
 | **N26** | Repaso de las fugas de dinero del 2026-11-20: coste de devoluciones y contracargos en la consola, expediente para contracargos, donación mínima de 5 €, sin recuperación de la aportación voluntaria, margen negativo, validez de vales de 3 meses, tope de meta opcional, comercio sin moderar admitido y Auto-Impulso con tope (decisiones 72 a 74 y 76 a 81) | 🟠 | Claude | Sprints 5.15, 5.16c, 5.17b, 5.18, 5.19b, 5.20a y 5.21 |
 | **N27** | Devolución parcial de vales retenida (`ON_HOLD`) por un contracargo o una devolución por otro importe: herramienta de la consola para revisarla y liberarla o anularla, con auditoría | 🟡 | Claude | Sprint 5.19b |
 
-### 3.3 Los 39 puntos legales abiertos, por destino
+### 3.3 Los 37 puntos legales abiertos, por destino
 
 | Destino | Puntos |
 | :--- | :--- |
-| Sprint 5.10a (hecho) | `L-057` (resuelto), `L-020` (la primera capa del alta y del acceso; lo demás, en el 5.15) |
+| Sprint 5.10a (hecho) | `L-057` (resuelto), `L-020` (la primera capa del alta y del acceso; lo demás, en el 5.15, también hecho) |
 | Sprint 5.10b (hecho) | `L-010`, `L-011`, `L-015`, `L-053`, `L-064` |
 | Sprint 5.10c (hecho) | `L-004`, `L-005`, `L-007`, `L-018`, `L-042`, `L-045`, `L-049`, `L-054`, `L-059` (todos resueltos) |
-| Sprint 5.15 | `L-016`, `L-020` (aceptación en el pago) |
+| Sprint 5.15 (hecho) | `L-016`, `L-020` (aceptación en el pago; los dos resueltos) |
 | Sprint 5.16b | `L-040`, `L-081`, `L-082`, `L-088` |
 | Sprint 5.16c | `L-037`, `L-038`, `L-039`, `L-078`, `L-079`, `L-087`, `L-089`, `L-090` |
 | Sprint 5.17 | `L-112`, `L-113` |
@@ -230,7 +230,7 @@ Un repaso crítico de toda la aplicación **poniéndolo todo en cuestión** para
 - **SESIÓN R1 hecha (2026-11-21):** [INFORME_REVISION_CRITICA_R1.md](INFORME_REVISION_CRITICA_R1.md). 52 hallazgos (`R-01` a `R-52`) en una tabla común. De las nueve hipótesis: confirmadas la 1, 2, 4, 6 y 8; a medias la 3 y la 7; corregida la 5 (el KYB ya está aplazado; lo que sobra son campos del alta); cubierta casi entera la 9 (decisión 72).
 - **Qué queda y dónde:**
   - **Decidido por el promotor el 2026-11-21** (informe §6): entran las cuatro entregas propuestas (5.25a a 5.25d); el email de las últimas 72 horas se envía como aviso del servicio (decisión 82); las ideas se firman dentro del panel con la aplicación de verificación y liberar dinero no cambia (5.25f); la ficha de un evento con entradas no lleva ninguna frase de devolución (decisión 83); las familias leen siempre «iniciativa» (5.25b); y **la entidad que recomienda a otra recibe una exención**, informada y controlada desde la consola (decisión 84, 5.25c y 5.25e). El Sprint 5.25 queda en seis entregas, entre 34 y 46 horas.
-  - **Un texto que no es verdad (`R-03`):** la ficha y la tarjeta de un evento con entradas dicen «Devolución del 100 % si no se logra la meta». **Destino: Sprint 5.15**, antes de cualquier cobro real: se quita la frase (decisión 83). Queda por confirmar al abrirlo si la franja de una venta de vales conserva la suya.
+  - **Un texto que no es verdad (`R-03`):** la ficha y la tarjeta de un evento con entradas dicen «Devolución del 100 % si no se logra la meta». **Hecho en el Sprint 5.15:** se quita la frase (decisión 83) y también la de los 14 días de los vales en su ficha y su tarjeta (decisión 105). `R-32` y `R-33`, también hechos.
   - **Matices para sprints ya planificados**, anotados en cada ficha del plan («De la SESIÓN R1»): 5.10b (`R-52`), 5.10c (`R-15`, `R-41`), 5.15 (`R-03`, `R-32`, `R-33`), 5.16b (`R-42`), 5.17 (`R-27`), 5.18 (`R-43`), 5.20a (`R-35`, `R-36`), 5.24b (`R-48`), 5.26 (`R-28`, `R-34`, `R-36`), 5.27 (`R-46`), SESIÓN V1 (`R-47`), 5.29 (`R-45`) y 6.1a (`R-37`). `R-44` ya estaba en el 5.19.
   - **Para el piloto (6.2)**, a mirar con entidades reales antes de decidir: `R-20` a `R-23`, `R-29`, `R-49`, `R-50` y `R-51`. `R-39` (la palabra «hucha») se decide el día que se encienda Mi Hucha.
 
@@ -333,9 +333,9 @@ El resumen de cada decisión está en [CUMPLIMIENTO §8](CUMPLIMIENTO_LEGAL_Y_PR
 - **N10 · Auto-Impulso (5.21).** Siempre visible sin importe (se quita el ajuste de divulgación), frase en el email, línea con importe en la liquidación y el expediente, solo campañas con presupuesto, compensación en el reparto y 💎 sobre la comisión sin IVA.
 - **N11 · Liquidación (5.19).** Solo a la cuenta de la entidad (pago al proveedor aplazado); entrega automática 5 días antes de vencer el plazo, también en el Fondo de actividades.
 - **N12 · Firma única (5.19).** Frase añadida a la confirmación, cláusula en las condiciones y aviso de cada liberación al email general de la entidad.
-- **N13 · Mi Hucha (5.15).** Apagada al lanzar; condiciones propias con versión; devolución automática de la gestión en 14 días.
+- **N13 · Mi Hucha (5.15, hecho).** Apagada al lanzar; condiciones propias con versión; devolución automática de la gestión en 14 días.
 - **N14 · Aportación voluntaria (5.15 y 5.20a).** Sin IVA ni factura. El enlace de devolución de 14 días en el recibo **se quita** (decisión 80, 2026-11-20): solo se devuelve si la campaña no se consigue.
-- **N15 · Aceptación (5.15).** Casilla obligatoria y ventana de resumen en cada pago (decisión 48), versión guardada y resumen en el recibo.
+- **N15 · Aceptación (5.15, hecho).** Casilla obligatoria y ventana de resumen en cada pago (decisión 48), versión guardada y resumen en el recibo.
 - **N16 · Privacidad (5.10b, hecho 2026-11-21).** Copia de «mis datos» con los rastros de seguridad; desvincularlos de la cuenta a los 12 meses.
 - **N17 · Colegios con ánimo de lucro (5.22).** Entradas, vales y patrocinio con publicidad de comercios, que entra directo en su Fondo de actividades (decisiones 42 y 51).
 - **N18 · Modelo 182 (5.22).** Comprobarlo contra el diseño oficial y validarlo en el entorno de pruebas de la Agencia Tributaria (hace falta el certificado digital del promotor).
@@ -411,7 +411,7 @@ Para que no se vuelvan a abrir por error. La lista completa, con fecha, está en
 | L-013 | Chat anónimo de las ideas (Sprint 3.9) | varios | 242 | — | resuelto (2026-11-17) |
 | L-014 | Soporte (Sprint 3.9) | varios | 243 | — | resuelto (2026-11-17) |
 | L-015 | Soporte y chat (Sprint 3.9) · puntos que deja la auditoría de seguridad | varios | 244 | Claude | resuelto (Sprint 5.10b) |
-| L-016 | Mi Hucha (Sprint 3.8) · aportación mensual | varios | 245 | Claude | abierto → Sprint 5.15 |
+| L-016 | Mi Hucha (Sprint 3.8) · aportación mensual | varios | 245 | Claude | ✅ resuelto (Sprint 5.15) |
 | L-017 | Llaves de acceso (Sprint 3.7) | varios | 246 | — | resuelto (2026-11-17) |
 | L-018 | Si, con el consentimiento de una persona, los dispositivos con la misma huella y red pueden contar también las cuentas de… | varios | 247 | Claude | resuelto (Sprint 5.10c) |
 | L-021 | Modo `REGULATED_WALLET` de Mi Hucha, si se quiere activar | varios | 250 | — | resuelto (2026-11-18) |
@@ -470,7 +470,7 @@ Para que no se vuelvan a abrir por error. La lista completa, con fecha, está en
 
 | ID | Punto | Origen | Línea en CUMPLIMIENTO | Para | Estado |
 | :-: | :--- | :-: | :-: | :--- | :-: |
-| L-020 | Textos del checkout, de la aportación voluntaria y del aviso de rifas (retirado) | varios | 249 | Claude | abierto → Sprint 5.15 (la parte del 5.10a, hecha) |
+| L-020 | Textos del checkout, de la aportación voluntaria y del aviso de rifas (retirado) | varios | 249 | Claude | ✅ resuelto (Sprints 5.10a y 5.15) |
 | L-022 | Publicación o no del Auto-Impulso frente al mensaje "lo han conseguido las familias". Desde el Sprint 5.2 hay un aviso… | varios | 251 | Claude | abierto → Sprint 5.21 |
 | L-023 | Para el abogado (anotado por el promotor el 2026-11-12, se trata más adelante) | varios | 252 | — | resuelto (2026-11-18) |
 | L-092 | Rifas | 4.3 | 368 | — | resuelto (2026-11-18; rifas retiradas) |

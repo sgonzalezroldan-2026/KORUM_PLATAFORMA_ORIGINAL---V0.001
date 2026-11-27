@@ -201,6 +201,8 @@ export function useLabelOf() {
     if (key.startsWith('marker:')) return t('legal.markerMissing', { marker: key.slice('marker:'.length) });
     if (key === 'markdown') return t('legal.text');
     if (key === 'status') return t('legal.statusLabel');
+    // La casilla de apagar Mi Hucha con aportaciones vivas (Sprint 5.15) no es un ajuste: tiene su propio nombre.
+    if (key === 'hucha.shutdownConfirm') return t('hucha.shutdownLabel');
     return key;
   };
 }

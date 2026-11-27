@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { PledgeWithdrawalTool } from '@/components/admin/pledge-withdrawal-tool';
 import { SupportTicketCard } from '@/components/admin/support-ticket-card';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -67,6 +68,14 @@ export default async function AdminSupportPage({ params }: { params: Promise<{ l
             ))}
           </ol>
         )}
+      </section>
+
+      {/* Desistimiento de Mi Hucha pedido por email (Sprint 5.15, decisión 107). */}
+      <section aria-labelledby="withdrawal-title" className="korum-trust-vault flex flex-col gap-3 p-5">
+        <h2 id="withdrawal-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+          {t('withdrawal.title')}
+        </h2>
+        <PledgeWithdrawalTool />
       </section>
     </div>
   );

@@ -50,4 +50,13 @@ export default async function globalSetup() {
   const env = { ...process.env, ...E2E_SERVER_ENV, DATABASE_URL: e2eDatabaseUrl(), DIRECT_URL: e2eDatabaseUrl() };
   execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'], { env, stdio: 'pipe' });
   execFileSync(process.execPath, [require.resolve('tsx/cli'), 'prisma/seed.ts'], { env, stdio: 'pipe', timeout: 240_000 });
+  // Mi Hucha sale apagada (Sprint 5.15, decisión 38): las pruebas de navegador la usan encendida, como si el Super-Admin ya la hubiera activado. El modo
+  // apagado (sin píldora, sin ayuda y 404) lo cubren las pruebas unitarias y de integración, sin cambiar un ajuste que comparten las pruebas en paralelo.
+  const settings = new pg.Client({ connectionString: base });
+  await settings.connect();
+  try {
+    await settings.query(`INSERT INTO "${E2E_SCHEMA}"."PlatformSetting" ("key", "valueJson", "version", "updatedAt") VALUES ('hucha.mode', '"PLEDGE"'::jsonb, 1, now()) ON CONFLICT ("key") DO UPDATE SET "valueJson" = '"PLEDGE"'::jsonb, "updatedAt" = now()`);
+  } finally {
+    await settings.end();
+  }
 }

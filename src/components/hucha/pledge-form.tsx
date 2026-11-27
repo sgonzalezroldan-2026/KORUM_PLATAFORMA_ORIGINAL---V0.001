@@ -7,6 +7,9 @@ import type { startPledgeAction } from '@/app/[locale]/(account)/mi-hucha/action
 import { FieldError } from '@/components/checkout/checkout-fields';
 import { parseTypedCents } from '@/components/checkout/checkout-draft';
 import { FiscalFields, type FiscalDraft, type FiscalError } from '@/components/checkout/fiscal-fields';
+import { PaymentTermsField } from '@/components/legal/payment-terms-field';
+import { legalPathOf } from '@/core/legal/legal-catalog';
+import type { PaymentTermsOffer } from '@/core/legal/payment-terms';
 import { useMoney } from '@/components/portal/use-money';
 import {
   chargeDayOf,
@@ -26,16 +29,30 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
 /**
  * Alta de la aportación mensual (Mi Hucha `PLEDGE`, ancla `id="fview-mihucha"` del prototipo, recarga mensual programada). Importe, duración,
  * campaña preferida y, si la entidad emite certificado, los datos fiscales. El resumen dice antes de pagar cuánto se cobra cada mes, qué día y
- * cuánto como mucho en total. El primer mes se paga en la página segura de Paycomet, que guarda la tarjeta: KORUM nunca la ve.
+ * cuánto como mucho en total. El primer mes se paga en la página segura de Paycomet, que guarda la tarjeta: KORUM nunca la ve. Desde el Sprint 5.15, junto al
+ * botón, la casilla obligatoria de las condiciones de la aportación mensual, con su resumen (decisión 38).
  */
 
-type FormError = { kind: 'amount' | 'campaign' | 'noCampaign' | 'alreadyActive' | 'rateLimited' | 'unavailable' | 'disabled' | 'login' | 'form' } | { kind: 'fiscal'; detail: FiscalError };
+type FormError = { kind: 'amount' | 'campaign' | 'noCampaign' | 'alreadyActive' | 'rateLimited' | 'unavailable' | 'disabled' | 'login' | 'form' | 'terms' | 'termsChanged' } | { kind: 'fiscal'; detail: FiscalError };
 
 const inputClass = 'min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 font-semibold text-ink aria-invalid:border-red-700';
 
-export function PledgeForm({ offer, provinces, start }: { offer: PledgeOffer; provinces: Array<{ code: string; name: string }>; start: typeof startPledgeAction }) {
+export interface PledgeFormProps {
+  offer: PledgeOffer;
+  provinces: Array<{ code: string; name: string }>;
+  start: typeof startPledgeAction;
+  /** Las condiciones de la aportación mensual vigentes, o `null` si no hay ninguna publicada (entonces no se puede activar). */
+  terms: PaymentTermsOffer | null;
+  company: { legalName: string | null; privacyEmail: string | null };
+}
+
+export function PledgeForm({ offer, provinces, start, terms: initialTerms, company }: PledgeFormProps) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('hucha.form');
+  const tTerms = useTranslations('portal.terms');
+  const [terms, setTerms] = useState(initialTerms);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const termsRef = useRef<HTMLInputElement>(null);
   const locale = useLocale() as MoneyLocale;
   const money = useMoney();
   const [presetCents, setPresetCents] = useState<number | null>(PLEDGE_DEFAULT_CENTS);
@@ -81,6 +98,12 @@ export function PledgeForm({ offer, provinces, start }: { offer: PledgeOffer; pr
       if (taxId.trim().length < 5) return setError({ kind: 'fiscal', detail: 'taxId' });
       if (fiscal.fullName.trim().length < 3 || fiscal.provinceCode === '') return setError({ kind: 'fiscal', detail: 'fields' });
     }
+    if (!terms) return showError({ kind: 'unavailable' });
+    if (!termsAccepted) {
+      setError({ kind: 'terms' });
+      focusPainted(() => termsRef.current);
+      return;
+    }
     setError(null);
     startTransition(async () => {
       const result = await start({
@@ -89,7 +112,8 @@ export function PledgeForm({ offer, provinces, start }: { offer: PledgeOffer; pr
         amountCents,
         months,
         fiscal: offer.certificate && fiscal.wantsCertificate ? { taxId: taxId.trim(), fullName: fiscal.fullName.trim(), provinceCode: fiscal.provinceCode } : null,
-        locale
+        locale,
+        terms: { accepted: true, version: terms.version, locale: terms.locale }
       });
       switch (result.status) {
         case 'REDIRECT':
@@ -100,7 +124,17 @@ export function PledgeForm({ offer, provinces, start }: { offer: PledgeOffer; pr
           if (result.field === 'fiscal') return setError({ kind: 'fiscal', detail: 'fields' });
           if (result.field === 'amount') return setError({ kind: 'amount' });
           if (result.field === 'campaign') return setError({ kind: 'campaign' });
+          if (result.field === 'terms') {
+            setError({ kind: 'terms' });
+            return focusPainted(() => termsRef.current);
+          }
           return showError({ kind: 'form' });
+        case 'TERMS_CHANGED':
+          // Otra versión publicada mientras se rellenaba: se enseña la nueva y se vuelve a marcar la casilla.
+          setTerms(result.terms);
+          setTermsAccepted(false);
+          setError({ kind: 'termsChanged' });
+          return focusPainted(() => termsRef.current);
         case 'NO_CAMPAIGN':
           return showError({ kind: 'noCampaign' });
         case 'ALREADY_ACTIVE':
@@ -118,7 +152,7 @@ export function PledgeForm({ offer, provinces, start }: { offer: PledgeOffer; pr
     });
   }
 
-  const general = error && error.kind !== 'amount' && error.kind !== 'fiscal' && error.kind !== 'campaign' ? t(`errors.${error.kind}`) : null;
+  const general = error && error.kind !== 'amount' && error.kind !== 'fiscal' && error.kind !== 'campaign' && error.kind !== 'terms' && error.kind !== 'termsChanged' ? t(`errors.${error.kind}`) : null;
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
@@ -207,7 +241,7 @@ export function PledgeForm({ offer, provinces, start }: { offer: PledgeOffer; pr
         </div>
       </div>
 
-      <FiscalFields offer={{ certificate: offer.certificate, provinces }} draft={fiscal} update={(patch) => setFiscal((previous) => ({ ...previous, ...patch }))} taxId={taxId} onTaxIdChange={setTaxId} error={error?.kind === 'fiscal' ? error.detail : null} askAgain={false} />
+      <FiscalFields offer={{ certificate: offer.certificate, provinces, legalName: offer.legalName }} draft={fiscal} update={(patch) => setFiscal((previous) => ({ ...previous, ...patch }))} taxId={taxId} onTaxIdChange={setTaxId} error={error?.kind === 'fiscal' ? error.detail : null} askAgain={false} />
 
       <div id={ids.summary} aria-live="polite" className="korum-trust-vault space-y-1 p-4" data-testid="pledge-summary">
         {amountValid && amountCents !== null ? (
@@ -225,6 +259,26 @@ export function PledgeForm({ offer, provinces, start }: { offer: PledgeOffer; pr
         <span aria-hidden="true">{'🔒 '}</span>
         {t('cardNotice')}
       </p>
+
+      <PaymentTermsField
+        ref={termsRef}
+        facts={{
+          kind: 'PLEDGE',
+          entityName: offer.name,
+          holder: offer.legalName,
+          seller: null,
+          validUntilIso: null,
+          company,
+          documentPath: legalPathOf('condiciones-aportacion-mensual'),
+          version: terms?.version ?? null
+        }}
+        checked={termsAccepted}
+        onChange={(checked) => {
+          setTermsAccepted(checked);
+          setError(null);
+        }}
+        error={error?.kind === 'terms' ? tTerms('required') : error?.kind === 'termsChanged' ? tTerms('changed') : null}
+      />
 
       {general ? (
         <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-900">

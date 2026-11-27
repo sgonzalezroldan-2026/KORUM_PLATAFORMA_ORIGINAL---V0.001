@@ -1,7 +1,14 @@
 'use server';
 
+import { after } from 'next/server';
 import { z } from 'zod';
 import { getEnv } from '@/config/env';
+import { getKeyring } from '@/config/keyring';
+import { buildJobDeps } from '@/core/jobs/job-deps';
+import { reportError } from '@/lib/error-reporting';
+import { cancelPledgeForWithdrawal, lookupPledgesForWithdrawal, type WithdrawalCancel, type WithdrawalLookup } from '@/services/admin/pledge-withdrawal-console';
+import { getPaymentProvider } from '@/services/payments/provider-factory';
+import { sendPledgeFeeRefunds } from '@/services/pledges/pledge-withdrawal';
 import type { AnswerRejection } from '@/core/support/support-inbox-rules';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
 import { currentRequestMeta, getSessionActor, requireVerifiedSuperadmin } from '@/lib/auth/session';
@@ -72,6 +79,51 @@ export async function sendDirectEmailAction(payload: unknown): Promise<DirectEma
     return { status: 'SENT', recipients: outcome.recipients };
   } catch (error) {
     if (error instanceof SuperadminRequiredError) return { status: 'ERROR', reason: 'REAUTH_REQUIRED' };
+    throw error;
+  }
+}
+
+/**
+ * Desistimiento de Mi Hucha pedido por email (Sprint 5.15, decisión 107): buscar las aportaciones vivas de una persona por su email y cancelar la que pide con el día de
+ * su email. Las dos piden el Super-Admin verificado (busca datos de una persona y mueve dinero). La gestión devuelta se pide a Paycomet después de responder; si falla,
+ * la envía la tarea `MASS_REFUND`. El aviso a la persona sale al momento.
+ */
+export type WithdrawalLookupResult = WithdrawalLookup | { status: 'REAUTH_REQUIRED' };
+
+export async function lookupWithdrawalAction(payload: unknown): Promise<WithdrawalLookupResult> {
+  try {
+    const actor = await requireVerifiedSuperadmin('pledge.withdrawal');
+    return await lookupPledgesForWithdrawal(getPrisma(), actor, payload);
+  } catch (error) {
+    if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
+    throw error;
+  }
+}
+
+export type WithdrawalCancelResult = Exclude<WithdrawalCancel, { status: 'CANCELLED' }> | { status: 'CANCELLED'; feeRefundCents: number; withinWindow: boolean; chargesAfterRequest: number } | { status: 'REAUTH_REQUIRED' };
+
+export async function cancelWithdrawalAction(payload: unknown): Promise<WithdrawalCancelResult> {
+  try {
+    const db = getPrisma();
+    const actor = await requireVerifiedSuperadmin('pledge.withdrawal');
+    const outcome = await cancelPledgeForWithdrawal({ db, keyring: getKeyring(), paymentProvider: () => getPaymentProvider(db) }, actor, payload);
+    if (outcome.status !== 'CANCELLED') return outcome;
+    const pledgeId = (payload as { pledgeId: number }).pledgeId;
+    const notices = await db.outboxMessage.findMany({ where: { idempotencyKey: `pledge.cancelled:${pledgeId}`, status: 'PENDING' }, select: { id: true } });
+    if (notices.length > 0) dispatchOutboxSoon(db, notices.map((row) => row.id), 'outbox-after-pledge-withdrawal');
+    if (outcome.refundContributionIds.length > 0) {
+      after(async () => {
+        try {
+          const deps = buildJobDeps(db);
+          await sendPledgeFeeRefunds(db, await deps.paymentProvider(), await deps.refundOriginalIp(), outcome.refundContributionIds);
+        } catch (error) {
+          reportError(error, { stage: 'pledge-withdrawal-refund' });
+        }
+      });
+    }
+    return { status: 'CANCELLED', feeRefundCents: outcome.feeRefundCents, withinWindow: outcome.withinWindow, chargesAfterRequest: outcome.chargesAfterRequest };
+  } catch (error) {
+    if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
     throw error;
   }
 }

@@ -8,7 +8,7 @@ import { settleTicketSeatInTx } from '@/core/ticketing/ticket-issuance';
 import { releaseTicketHoldInTx } from '@/core/ticketing/ticket-reservation.service';
 import type { Db } from '@/lib/db';
 import { queueContributionReceipt } from '@/services/email/outbox-writers';
-import { pledgeChargedBackInTx, pledgeChargeFailedInTx, settlePledgePaymentInTx } from '@/services/pledges/pledge-events';
+import { pledgeChargedBackInTx, pledgeChargeFailedInTx, refundFeeOfStoppedPledgeInTx, settlePledgePaymentInTx } from '@/services/pledges/pledge-events';
 import { applyChargebackInTx, applyConfirmedRefundInTx } from './payment-provider-reversals';
 import { approveRefundInTx, clearRefundClaimInTx, isSettled, loadLockedContribution, PaymentReconciliationError } from './payment-reversals';
 import { clearPartialRefundClaimInTx } from './partial-refunds';
@@ -140,6 +140,9 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
   if (gatewayFeeCents > 0) {
     await postJournal(tx, { ...common, idempotencyKey: `payment:gateway:${order}`, kind: 'GATEWAY_FEE', description: `Comisión de Paycomet de ${order}`, lines: gatewayFeeLines(contribution.organizationId, gatewayFeeCents) });
   }
+
+  // Mi Hucha apagada mientras se pagaba el primer mes (decisión 106): con el asiento ya escrito, su gestión se aprueba para devolver.
+  if (pledge) await refundFeeOfStoppedPledgeInTx(tx, contribution, occurredAt);
 
   const initiative = await tx.initiative.update({
     where: { id: contribution.initiativeId },

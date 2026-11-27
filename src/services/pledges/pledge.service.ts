@@ -18,7 +18,10 @@ import { writeAudit } from '@/services/audit/audit.service';
 import { startHostedRedirect } from '@/services/checkout/hosted-checkout';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
 import { getSetting } from '@/services/settings/settings.service';
-import { recordLegalAcceptances, resolveLegalVersion } from '@/services/legal/legal-archive.service';
+import { recordLegalAcceptances } from '@/services/legal/legal-archive.service';
+import { checkAcceptedTerms } from '@/services/legal/payment-acceptance';
+import type { PaymentTermsOffer } from '@/core/legal/payment-terms';
+import { cancelPledgeWithRefund } from './pledge-withdrawal';
 
 /**
  * Aportación mensual de Mi Hucha (`PLEDGE`, Sprint 3.8, skill de pagos §7). La persona sale siempre de la sesión y la entidad de su `orgSlug`
@@ -34,7 +37,7 @@ export interface PledgeDeps {
   now?: Date;
 }
 
-export type PledgeInvalidField = 'form' | 'amount' | 'months' | 'campaign' | 'taxId' | 'fiscal';
+export type PledgeInvalidField = 'form' | 'amount' | 'months' | 'campaign' | 'taxId' | 'fiscal' | 'terms';
 
 export type PledgeStart =
   | { status: 'REDIRECT'; url: string }
@@ -44,6 +47,8 @@ export type PledgeStart =
   | { status: 'NOT_FOUND' }
   | { status: 'RATE_LIMITED' }
   | { status: 'DISABLED' }
+  /** Se publicó otra versión de las condiciones de la aportación mensual mientras se rellenaba: la nueva, para volver a marcar la casilla. */
+  | { status: 'TERMS_CHANGED'; terms: PaymentTermsOffer }
   | { status: 'UNAVAILABLE' };
 
 /** Campañas que pueden recibir una aportación mensual: recaudando, de presupuesto (no taquilla) y dentro de plazo. */
@@ -81,6 +86,7 @@ function invalidField(raw: unknown): PledgeInvalidField {
   if (path === 'amountCents') return 'amount';
   if (path === 'months') return 'months';
   if (path === 'fiscal') return 'fiscal';
+  if (path === 'terms') return 'terms';
   return 'form';
 }
 
@@ -121,10 +127,12 @@ export async function startPledge(deps: PledgeDeps, raw: unknown, context: { ses
   const feeCents = pledgeFeeCents(input.amountCents, rules);
   const order = newPledgeOrder();
   const fiscal = fiscalOf(input, deps);
-  // Versión publicada de las condiciones de uso en el idioma de la persona (prueba del mandato de los cobros sin la persona delante). Sin condiciones
-  // publicadas no se programa ningún cobro (Sprint 5.10a). Las condiciones propias de la aportación mensual, con su casilla, llegan en el Sprint 5.15.
-  const terms = await resolveLegalVersion(db, 'terminos', input.locale);
-  if (!terms) return { status: 'UNAVAILABLE' };
+  // Las condiciones propias de la aportación mensual (Sprint 5.15, decisión 38), aceptadas con su casilla: prueba del mandato de los cobros sin la persona
+  // delante. Sin condiciones publicadas no se programa ningún cobro; si cambiaron mientras se rellenaba, se vuelven a aceptar.
+  const accepted = await checkAcceptedTerms(db, 'PLEDGE', input.locale, input.terms);
+  if (accepted.status === 'UNAVAILABLE') return { status: 'UNAVAILABLE' };
+  if (accepted.status === 'CHANGED') return { status: 'TERMS_CHANGED', terms: accepted.terms };
+  const terms = accepted.terms;
   const termsVersion = terms.version;
 
   const subscriptionId = await inTransaction(db, async (tx) => {
@@ -166,7 +174,7 @@ export async function startPledge(deps: PledgeDeps, raw: unknown, context: { ses
       }
     });
     // Con la versión y el idioma del texto, como cada aceptación (clave foránea al archivo de textos legales).
-    await recordLegalAcceptances(tx, { userId: context.session.userId, organizationId: null, source: 'hucha', items: [{ document: 'terminos', locale: terms.locale, version: terms.version }], now });
+    await recordLegalAcceptances(tx, { userId: context.session.userId, organizationId: null, source: 'hucha', items: [{ document: terms.document, locale: terms.locale, version: terms.version }], now });
     // Programar una aportación es actividad de la cuenta (como aportar, heredado del 3.2).
     await tx.user.updateMany({ where: { id: context.session.userId, gdprAnonymizedAt: null }, data: { lastActiveAt: now } });
     return subscription.id;
@@ -196,7 +204,8 @@ export async function startPledge(deps: PledgeDeps, raw: unknown, context: { ses
   return { status: 'UNAVAILABLE' };
 }
 
-export type PledgeChange = { status: 'DONE' } | { status: 'NOT_FOUND' } | { status: 'CARD_UNAVAILABLE' } | { status: 'INVALID' };
+/** `feeRefundCents` y `refundContributionIds`: al cancelar en sus 14 días, la gestión que se devuelve y los cobros cuya devolución hay que pedir (Sprint 5.15). */
+export type PledgeChange = { status: 'DONE'; feeRefundCents?: number; refundContributionIds?: number[] } | { status: 'NOT_FOUND' } | { status: 'CARD_UNAVAILABLE' } | { status: 'INVALID' };
 
 /** Pausar: no se cobra nada hasta que la familia la reanude. Los meses no corren mientras tanto. */
 export async function pausePledge(db: Db, userId: string, pledgeId: number, now: Date = new Date()): Promise<PledgeChange> {
@@ -243,16 +252,15 @@ export async function changePledgeCampaign(db: Db, userId: string, pledgeId: num
 
 /**
  * Cancelar: no se vuelve a cobrar y la tarjeta se borra en Paycomet (solo se guardó para esta aportación). Si Paycomet no confirma el borrado,
- * la tarjeta queda revocada (ya no se puede cobrar con ella) y la purga semanal lo reintenta, con su alerta.
+ * la tarjeta queda revocada (ya no se puede cobrar con ella) y la purga semanal lo reintenta, con su alerta. Dentro de los 14 días desde el primer pago
+ * (Sprint 5.15, decisión 38), además se devuelve la gestión cobrada; la donación sigue en su campaña.
  */
 export async function cancelPledge(deps: { db: Db; paymentProvider: () => Promise<PaymentProvider>; keyring: Keyring }, userId: string, pledgeId: number, now: Date = new Date()): Promise<PledgeChange> {
-  const pledge = await deps.db.walletSubscription.findFirst({ where: { id: pledgeId, userId, status: { in: [...LIVE_STATUSES] } }, select: { paymentMethodTokenId: true, organizationId: true } });
+  const pledge = await deps.db.walletSubscription.findFirst({ where: { id: pledgeId, userId, status: { in: [...LIVE_STATUSES] } }, select: { id: true } });
   if (!pledge) return notFoundFor(deps.db, userId, pledgeId, 'cancel');
-  const { count } = await deps.db.walletSubscription.updateMany({ where: { id: pledgeId, userId, status: { in: [...LIVE_STATUSES] } }, data: { status: 'CANCELLED', statusReason: 'BY_FAMILY', statusChangedAt: now } });
-  if (count === 0) return { status: 'NOT_FOUND' };
-  await auditPledge(deps.db, userId, pledgeId, pledge.organizationId, 'pledge.cancelled');
-  if (pledge.paymentMethodTokenId !== null) await retirePledgeCard(deps, pledge.paymentMethodTokenId, now);
-  return { status: 'DONE' };
+  const outcome = await cancelPledgeWithRefund(deps, { pledgeId, userId, reason: 'BY_FAMILY', requestedAt: now, now });
+  if (!outcome) return { status: 'NOT_FOUND' };
+  return { status: 'DONE', feeRefundCents: outcome.feeRefundCents, refundContributionIds: outcome.refundContributionIds };
 }
 
 /** Borra en Paycomet la tarjeta de una aportación que ya no cobra (cancelada o terminada). Nunca hace fallar a quien llama. */

@@ -3,6 +3,7 @@ import type { Keyring } from '@/core/security/crypto';
 import type { Db } from '@/lib/db';
 import { storeCardTokenInTx } from '@/services/payments/card-tokens';
 import type { PaymentNotification } from '@/services/payments/payment-provider';
+import { approvePledgeFeeRefundInTx } from '@/services/payments/partial-refunds';
 import { PaymentReconciliationError } from '@/services/payments/payment-reversals';
 
 /**
@@ -84,6 +85,8 @@ export async function settlePledgePaymentInTx(
       status: subscription.totalMonths <= 1 ? 'FINISHED' : 'ACTIVE',
       statusReason: null,
       statusChangedAt: occurredAt,
+      // Desde aquí corren los 14 días en que cancelar devuelve la gestión (Sprint 5.15, decisión 38).
+      activatedAt: occurredAt,
       paymentMethodTokenId,
       executedMonths: 1,
       chargeDay,
@@ -146,4 +149,16 @@ export async function queuePledgeNotice(
     ],
     skipDuplicates: true
   });
+}
+
+/**
+ * El primer pago de un alta que se canceló al apagar Mi Hucha mientras se pagaba (decisión 106): el mes cuenta como donación, pero la gestión de un servicio ya
+ * apagado se devuelve (la familia está en sus 14 días). Va **después** del asiento del cobro, en su misma transacción; la envía `MASS_REFUND`.
+ */
+export async function refundFeeOfStoppedPledgeInTx(tx: Db, contribution: { id: number; walletSubscriptionId: number | null; pledgeCycle: number | null }, occurredAt: Date): Promise<void> {
+  if (contribution.walletSubscriptionId === null || contribution.pledgeCycle !== 1) return;
+  const subscription = await tx.walletSubscription.findUnique({ where: { id: contribution.walletSubscriptionId }, select: { status: true, statusReason: true, activatedAt: true } });
+  if (subscription?.status !== 'CANCELLED' || subscription.statusReason !== 'SERVICE_DISABLED' || subscription.activatedAt !== null) return;
+  await tx.walletSubscription.update({ where: { id: contribution.walletSubscriptionId }, data: { activatedAt: occurredAt } });
+  await approvePledgeFeeRefundInTx(tx, contribution.id, occurredAt);
 }

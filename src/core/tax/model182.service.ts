@@ -1,3 +1,4 @@
+import { KEPT_DONATION_WHERE } from '@/core/tax/kept-donation';
 import type { Keyring } from '@/core/security/crypto';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -58,7 +59,7 @@ export async function exportModel182(db: KorumPrismaClient, keyring: Keyring, ac
   if (!organization.cif) throw new Model182NotAllowedError('DECLARANT_INCOMPLETE');
 
   const rows = await db.contribution.findMany({
-    where: { organizationId, type: 'DONATION', status: 'COMPLETED', refundedCents: 0, fiscalYear: { gte: fiscalYear - 3, lte: fiscalYear } },
+    where: { organizationId, type: 'DONATION', status: 'COMPLETED', ...KEPT_DONATION_WHERE, fiscalYear: { gte: fiscalYear - 3, lte: fiscalYear } },
     orderBy: { createdAt: 'asc' },
     select: { fiscalYear: true, amountCents: true, donorFullName: true, donorTaxIdEnc: true, donorTaxIdHmac: true, donorTaxIdKeyVersion: true, donorProvinceCode: true, initiative: { select: { status: true } } }
   });

@@ -60,7 +60,7 @@ export function VoucherDetails({ voucher }: { voucher: VoucherCardData }) {
         </div>
       </dl>
       <p className="text-ink-soft">{t('howToUse')}</p>
-      <p className="text-ink-soft">{t('refund')}</p>
+      {/* Sin frase de devolución en la ficha (decisión 105, Sprint 5.15): la dicen la ventana de las condiciones, que se acepta al pagar, y el recibo. */}
       {voucher.noProduct ? <NoProductNotice /> : null}
     </section>
   );

@@ -18,7 +18,7 @@ Si la entidad activa `showPublicBreakdown`, la ficha pública **no muestra tramo
 - **Suma obligatoria:** `línea 1 + línea 2 + línea 3 + línea 4 === goalCents`.
 - **Excedente al cruzar el 100 %:** si la última aportación hace que `raisedCents > goalCents`, la iniciativa pasa a `GOAL_REACHED`, cierra nuevas aportaciones y el excedente se liquida íntegro a la entidad como *Reserva adicional del proyecto*.
 - **Campaña que supera la meta (decisión 68, pendiente de construir en el Sprint 5.17b):** la campaña sigue abierta hasta su fecha límite; antes de pagar se avisa de que la meta ya se consiguió y de que lo nuevo va a la *Reserva adicional del proyecto*; lo recaudado de más lleva el coste real de la pasarela de esos cobros y la comisión de KORUM (fórmula a proponer al promotor al abrir el sprint); la entidad puede cerrarla antes con una firma para liquidar ya; la bolsa *Matching 2x* deja de duplicar al llegar a la meta. Una campaña cerrada no admite ningún pago. *Hasta el Sprint 5.17b se aplica el punto anterior.*
-- **Cierre de los pagos y mínimos (decisiones 73, 77 y 79):** los pagos de toda iniciativa (campaña, evento con entradas o venta de vales) se cierran 20 minutos antes de su fecha y hora de cierre, y la hora se muestra siempre junto a la fecha, a quien paga y a la entidad (Sprint 5.17b); la donación mínima es de 5 € (Sprint 5.15; la aportación voluntaria sigue desde 0 €); el Super-Admin puede fijar una meta máxima global o por entidad, sin límite por defecto (Sprint 5.18).
+- **Cierre de los pagos y mínimos (decisiones 73, 77 y 79):** los pagos de toda iniciativa (campaña, evento con entradas o venta de vales) se cierran 20 minutos antes de su fecha y hora de cierre, y la hora se muestra siempre junto a la fecha, a quien paga y a la entidad (Sprint 5.17b); la donación mínima es de 5 €, también la de Mi Hucha cada mes (construido en el Sprint 5.15, decisiones 73 y 108; la aportación voluntaria sigue desde 0 €); el Super-Admin puede fijar una meta máxima global o por entidad, sin límite por defecto (Sprint 5.18).
 
 ## 2. Pizarra TCO del Estudio (vista interna de la entidad)
 
@@ -103,14 +103,14 @@ Cada entidad elige su modo; un cambio de modo afecta solo a los pagos nuevos. **
 
 ## 8. Mi Hucha: KORUM nunca custodia saldo
 
-**Decisión 38:** Mi Hucha **sale apagada** (`DISABLED`) y el promotor la enciende en modo `PLEDGE` cuando Paycomet confirme los cobros mensuales; el monedero con saldo (`REGULATED_WALLET`) **queda descartado**. Al encenderla tendrá condiciones propias con versión, y la gestión cobrada a KORUM se devuelve de forma automática si la familia cancela en los 14 días siguientes al alta (con su contra-asiento; nunca la donación). *Pendiente de construir: el valor por defecto y las condiciones, en el Sprint 5.15; la retirada del modo `REGULATED_WALLET` del código, en el 5.24b. Hasta entonces el código conserva la tabla siguiente y arranca en `PLEDGE`.*
+**Decisión 38:** Mi Hucha **sale apagada** (`DISABLED`) y el promotor la enciende en modo `PLEDGE` cuando Paycomet confirme los cobros mensuales; el monedero con saldo (`REGULATED_WALLET`) **queda descartado**. Al encenderla tendrá condiciones propias con versión, y la gestión cobrada a KORUM se devuelve de forma automática si la familia cancela en los 14 días siguientes al alta (con su contra-asiento; nunca la donación). *Construido en el Sprint 5.15:* apagada por defecto; encenderla exige sus condiciones publicadas, que se aceptan con su casilla y se guarda la versión; cancelar en los 14 días desde el primer pago devuelve la gestión (también si se pide por email, decisión 107, o si KORUM la apaga, que cancela todas las vivas con su aviso, decisión 106); una versión nueva de sus condiciones se avisa con 30 días. *Pendiente: la retirada del modo `REGULATED_WALLET` del código, en el 5.24b; hasta entonces el código conserva la tabla siguiente.*
 
 El funcionamiento depende del ajuste `hucha.mode` de la consola del Super-Admin:
 
 | Modo | Qué es | Requisito |
 | :--- | :--- | :--- |
-| `DISABLED` | La Hucha no aparece. | — |
-| `PLEDGE` (por defecto al lanzar) | **Aportación programada**: la familia elige importe mensual y entidad; cada mes se cobra con su tarjeta tokenizada y se aplica directamente a una iniciativa activa. **No hay saldo guardado.** | Ninguno adicional. |
+| `DISABLED` (por defecto) | La Hucha no aparece. | — |
+| `PLEDGE` | **Aportación programada**: la familia elige importe mensual y entidad; cada mes se cobra con su tarjeta tokenizada y se aplica directamente a una iniciativa activa. **No hay saldo guardado.** | Ninguno adicional. |
 | `REGULATED_WALLET` | **Monedero con saldo** (modelo Wallapop + Mangopay): el saldo es de la familia y lo custodia una entidad autorizada para ello; KORUM solo refleja ese saldo. | Confirmación por escrito del proveedor de que puede custodiar saldos de usuarios, y revisión legal. |
 
 - En ningún modo existen transferencias a un IBAN tecleado por el usuario. La retirada de saldo (solo `REGULATED_WALLET`) se hace con **reembolso al medio de pago original**; si la tarjeta ya no existe, se abre una excepción manual con verificación de titularidad.
@@ -148,7 +148,7 @@ Cuando alguien que debe decidir calla, o cuando una persona se arrepiente de un 
 | Campaña vencida sin decisión de la entidad | Se devuelve el 100 % a quienes aportaron (antes, si ya no da tiempo a votar) | 5.17 |
 | Comercio en modo publicidad sin moderar | **Excepción:** se entiende admitido y se liquida (decisión 78); solo se devuelve el 100 %, con rectificativa, si la entidad lo rechaza en el plazo | 5.16c |
 | Renovación de un comercio pagada dos veces | El comercio puede pedir la devolución con un botón; si no, renueva el año siguiente | 5.16c |
-| Gestión de Mi Hucha | Se devuelve si la familia cancela en los 14 días siguientes al alta | 5.15 |
+| Gestión de Mi Hucha | Se devuelve si la familia cancela en los 14 días siguientes al alta (o lo pide por email ese plazo) | 5.15 (hecho) |
 | Vales sin gastar | Se devuelve el 100 % de la compra con un clic; después son a fondo perdido. Si la entidad acorta la validez, lo no gastado durante 14 días desde el cambio | 5.14c (hecho) |
 | Evento que cambia de fecha | Se devuelve el 100 % a quien lo pida con el enlace del aviso; la liquidación espera a que se cierre el plazo | 5.13 (hecho) |
 

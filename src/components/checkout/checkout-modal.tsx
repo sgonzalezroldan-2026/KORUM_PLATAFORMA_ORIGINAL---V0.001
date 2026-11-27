@@ -79,7 +79,10 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
       ref={dialog}
       id="checkout-modal"
       aria-labelledby={headingId}
-      onClose={() => router.replace(initiativePath(offer.orgSlug, offer.initiativeId), { scroll: false })}
+      // Solo su propio cierre: React propaga el `close` de un diálogo de dentro (la ventana de las condiciones, Sprint 5.15) y cerraría también el pago.
+      onClose={(event) => {
+        if (event.target === event.currentTarget) router.replace(initiativePath(offer.orgSlug, offer.initiativeId), { scroll: false });
+      }}
       className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto rounded-3xl bg-white p-0 text-ink shadow-2xl backdrop:bg-varsity-navy-deep/70 sm:w-[calc(100%-2rem)]"
     >
       <div className="korum-trust-vault space-y-4 rounded-3xl! border-0! p-5 sm:p-6">

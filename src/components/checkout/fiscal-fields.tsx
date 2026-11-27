@@ -24,7 +24,8 @@ export function FiscalFields({
   error,
   askAgain
 }: {
-  offer: Pick<CheckoutOffer, 'certificate' | 'provinces'>;
+  /** `legalName`: el titular, que es quien usa los datos fiscales (primeras capas §1). */
+  offer: Pick<CheckoutOffer, 'certificate' | 'provinces' | 'legalName'>;
   draft: FiscalDraft;
   update: (patch: Partial<FiscalDraft>) => void;
   taxId: string;
@@ -60,7 +61,7 @@ export function FiscalFields({
             {t('toggle')}
           </label>
           <p id={hintId} className="text-sm text-ink-soft">
-            {t('hint')}
+            {t('hint', { holder: offer.legalName })}
           </p>
         </div>
       </div>

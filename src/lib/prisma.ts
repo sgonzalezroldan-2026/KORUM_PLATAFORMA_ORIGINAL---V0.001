@@ -73,10 +73,15 @@ function auditGuard(params: AppendOnlyArgs) {
 /**
  * Aceptaciones de los textos legales: solo altas y nunca se reescriben. Se borran únicamente cuando vence su plazo (tabla de plazos §3.9): la del alta de una entidad
  * que nunca verificó su email, a los 7 días (Sprint 5.10b). La base (`LegalAcceptance_delete_guard`) solo admite borrar las de una cuenta sin verificar
- * e impide vaciar la tabla; aquí solo se deja pasar el `deleteMany`.
+ * e impide vaciar la tabla; aquí solo se deja pasar el `deleteMany`. Desde el Sprint 5.15, también **dejar sin cuenta** (`updateMany` con `userId: null` y nada más)
+ * la aceptación de un pago cuando su pago deja de estar unido a la cuenta, a los 6 años (`retention-unlink.ts`): es lo único que admite su trigger.
  */
 function acceptanceGuard(params: AppendOnlyArgs) {
-  return params.operation === 'deleteMany' ? params.query(params.args) : appendOnly(params);
+  const data = (params.args as { data?: Record<string, unknown> } | undefined)?.data;
+  const where = (params.args as { where?: Record<string, unknown> } | undefined)?.where;
+  // Solo las aceptaciones de pagos (con su `contributionId` en el filtro): las del alta, la cuenta y Mi Hucha siguen sin poder tocarse desde aquí.
+  const unlinks = params.operation === 'updateMany' && data !== undefined && Object.keys(data).join(',') === 'userId' && data.userId === null && where?.contributionId !== undefined && where.contributionId !== null;
+  return params.operation === 'deleteMany' || unlinks ? params.query(params.args) : appendOnly(params);
 }
 
 export interface CreatePrismaClientOptions {

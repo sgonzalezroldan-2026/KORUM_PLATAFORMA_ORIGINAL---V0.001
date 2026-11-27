@@ -40,6 +40,7 @@
   - Grupo de participación según el vertical: 13 cursos + 2 de comunidad (`SCHOOL`), categorías deportivas + afición (`SPORTS_CLUB`) o grupos culturales (`CULTURAL`).
   - **Aportación voluntaria a KORUM con el check desmarcado** y el texto exacto de la Regla 03 §3 (punto 3 según `ley49` verificada), con selector manual desde 0 €.
   - **NIF opcional** ("Quiero mi certificado fiscal") solo en entidades con Ley 49/2002 verificada.
+  - **Casilla obligatoria y desmarcada «He leído y acepto las condiciones»** junto al botón de pago, con la ventana «Las condiciones, en resumen» y «Cómo usamos tus datos» (decisión 48, Sprint 5.15); la versión aceptada se guarda con el pago y el recibo resume lo que aplica. Donación mínima de 5 €.
   - Pago con Bizum, tarjeta, Apple Pay o Google Pay (y saldo de Mi Hucha solo en `REGULATED_WALLET`).
   - Tras pagar: pantalla de celebración con el nuevo progreso y la opción de compartir.
 - **Modo 2 · Taquilla:** selector `-` / `+` con **aforo atómico** (`ticketMax − ticketsSold`), desglose de precio + *"Gastos de gestión digital"*, y pase con QR firmado (`#PASE-2026-XXXX`) enviado por email.
@@ -59,9 +60,9 @@
 ### 1.8 Mi Hucha, Mi cuenta y soporte
 
 - **Mi Hucha según `hucha.mode`:**
-  - `PLEDGE` (por defecto): aportación mensual programada a la entidad (importe, duración, iniciativa preferida), con pausa, cambio y cancelación en 1 clic e historial de lo conseguido.
+  - `PLEDGE`: aportación mensual programada a la entidad (importe desde 5 €, duración, iniciativa preferida), con sus condiciones propias aceptadas con su casilla, pausa, cambio y cancelación en 1 clic (en los 14 días desde el primer pago, con la gestión devuelta) e historial de lo conseguido.
   - `REGULATED_WALLET`: recarga puntual y mensual; pago con saldo; retirada **solo** al medio de pago original con el aviso oficial; saldo custodiado por una entidad autorizada.
-  - `DISABLED`: no aparece.
+  - `DISABLED` (por defecto desde el Sprint 5.15): no aparece. Apagarla con aportaciones vivas las cancela con su aviso y, en sus 14 días, devuelve la gestión (decisión 106).
 - **Mi cuenta:** mis aportaciones, mis entradas QR, datos fiscales (NIF/NIE validado en vivo) y descarga del certificado (Ley 49/2002 verificada) o del justificante nominativo, **solo con donaciones completadas y no reembolsadas** (nunca recargas ni entradas). Desde el Sprint 5.10b, lo que no es de diario vive en *Mi cuenta › Privacidad y acceso* (`/mi-cuenta/privacidad`): **cambiar el email de la cuenta** (código al email actual y al nuevo; lo que colgaba del antiguo pasa al nuevo), consentimientos, exportar mis datos (con los rastros de seguridad de 12 meses y la información sobre el tratamiento), mis solicitudes, suprimir mi cuenta, llaves de acceso e idioma. Un cambio importante de la política de privacidad se avisa arriba durante 30 días.
 - **Chat anónimo** con la entidad (`#FAM-XXXX`), **FAQ** y **buzón de soporte** con enrutamiento a la entidad o a KORUM.
   - *Mis propuestas y mensajes con el centro* y *Mis firmas* viven en *Mi cuenta* (`/mi-cuenta/propuestas`): el centro solo ve el código; la familia puede escribir hasta 3 mensajes seguidos sin respuesta.

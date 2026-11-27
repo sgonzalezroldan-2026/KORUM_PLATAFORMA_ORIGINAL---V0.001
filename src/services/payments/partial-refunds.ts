@@ -7,7 +7,7 @@ import { unspentRefundLines } from '@/core/ticketing/voucher-lifecycle-rules';
 import { inTransaction, type Db } from '@/lib/db';
 import { queueRefundIssued } from '@/services/email/outbox-writers';
 import { PaymentProviderError, type PaymentNotification, type PaymentProvider } from './payment-provider';
-import { isSettled, loadLockedContribution, payinLinesOf, PaymentReconciliationError, RefundNotAllowedError, type RefundResult } from './payment-reversals';
+import { isSettled, loadLockedContribution, payinLinesOf, PaymentReconciliationError, PLEDGE_FEE_REFUND_REASON, RefundNotAllowedError, type RefundResult } from './payment-reversals';
 
 /**
  * Devolución de **lo no gastado** de una compra de vales en la que ya se gastó algún vale (Sprint 5.14c, decisión 69; condiciones de entradas y vales §4.5). La
@@ -25,6 +25,10 @@ import { isSettled, loadLockedContribution, payinLinesOf, PaymentReconciliationE
  * Un contracargo o una devolución por otro importe de un cobro con devolución parcial no se adivinan: se revisan a mano (`assertNoPartialRefund`). Mientras,
  * la devolución parcial que aún no se había enviado queda **retenida** (`ON_HOLD`, `holdPartialRefundForReview`): no se envía nunca sola, porque el banco
  * podría haber retirado ya el cobro entero.
+ *
+ * Desde el Sprint 5.15, también **la gestión de un cobro de Mi Hucha** que se cancela en sus 14 días (`PLEDGE_FEE_WITHDRAWAL`, decisión 38): vuelve solo la
+ * gestión (de los ingresos de KORUM); la donación sigue en la hucha de su campaña y, si la campaña no se consigue, se devuelve **el resto** del cobro por el
+ * camino de siempre (`refundRestOf`).
  */
 
 /** El cobro de una devolución parcial recibió un contracargo o una devolución por otro importe: lo revisa una persona y la devolución pendiente se retiene. */
@@ -38,7 +42,48 @@ export class PartialRefundReviewError extends PaymentReconciliationError {
   }
 }
 
-export type PartialRefundReason = 'VOUCHER_SALE_CANCELLED' | 'VOUCHER_VALIDITY_SHORTENED';
+export type PartialRefundReason = 'VOUCHER_SALE_CANCELLED' | 'VOUCHER_VALIDITY_SHORTENED' | typeof PLEDGE_FEE_REFUND_REASON;
+
+/**
+ * Aprueba la devolución de la gestión de un cobro de Mi Hucha (Sprint 5.15, decisión 38), en la transacción de quien llama. `null` si no hay nada que devolver
+ * por esta vía: cobro no confirmado (o ya devuelto entero), sin gestión, o con su devolución ya aprobada. La donación no se toca: sigue en la hucha de su campaña.
+ */
+export async function approvePledgeFeeRefundInTx(tx: Db, contributionId: number, at: Date): Promise<{ amountCents: number } | null> {
+  const contribution = await loadLockedContribution(tx, { id: contributionId });
+  if (!contribution || contribution.status !== 'COMPLETED' || contribution.walletSubscriptionId === null) return null;
+  if ((await tx.partialRefund.count({ where: { contributionId } })) > 0) return null;
+  const payin = await payinLinesOf(tx, contribution, at);
+  // Lo que se cobró de gestión según el asiento del cobro (no según la configuración de hoy).
+  const feeCents = payin.lines.filter((line) => line.account === 'KORUM_REVENUE_TOPUP_FEE' && line.direction === 'CREDIT').reduce((total, line) => total + line.amountCents, 0);
+  if (feeCents <= 0) return null;
+  // Un cobro nunca sale por encima de lo cobrado: si una liquidación ya lo repartió tanto que la gestión no cabe, la devolución queda retenida con alerta (no se envía sola).
+  const split = await tx.escrowPayoutSplit.aggregate({ where: { contributionId, status: { not: 'CANCELLED' } }, _sum: { amountCents: true } });
+  const fundSplit = await tx.activityFundSplit.aggregate({ where: { contributionId, payout: { status: { not: 'CANCELLED' } } }, _sum: { amountCents: true } });
+  const usedCents = (split._sum.amountCents ?? 0) + (fundSplit._sum.amountCents ?? 0);
+  const blocked = usedCents + feeCents > contribution.totalChargedCents;
+  await tx.partialRefund.create({
+    data: { contributionId, initiativeId: contribution.initiativeId, organizationId: contribution.organizationId, reason: PLEDGE_FEE_REFUND_REASON, vouchers: 0, amountCents: feeCents, escrowCents: 0, feeCents, status: blocked ? 'ON_HOLD' : 'PENDING', createdAt: at }
+  });
+  if (blocked) {
+    await raiseAlert(tx, { type: 'RECONCILIATION_MISMATCH', severity: 'CRITICAL', dedupeKey: `PARTIAL_REFUND_HELD:${contributionId}`, organizationId: contribution.organizationId, targetType: 'Contribution', targetId: String(contributionId), detail: { initiativeId: contribution.initiativeId, amountCents: feeCents, splitCents: usedCents, partial: true, kind: 'PLEDGE_FEE_AFTER_SPLIT' } }, at);
+  }
+  await postJournal(tx, {
+    idempotencyKey: `payment:partial-refund-approval:${contributionId}`,
+    kind: 'ESCROW_REFUND_DONOR',
+    description: `Devolución aprobada de la gestión de Mi Hucha de ${contribution.paycometOrder ?? contributionId}`,
+    organizationId: contribution.organizationId,
+    initiativeId: contribution.initiativeId,
+    contributionId,
+    paycometReference: contribution.paycometOrder,
+    occurredAt: at,
+    createdById: 'system',
+    lines: [
+      { account: 'KORUM_REVENUE_TOPUP_FEE', direction: 'DEBIT', amountCents: feeCents, organizationId: contribution.organizationId },
+      { account: 'REFUNDS_PAYABLE', direction: 'CREDIT', amountCents: feeCents, organizationId: contribution.organizationId }
+    ]
+  });
+  return { amountCents: feeCents };
+}
 
 export interface PartialRefundApproval {
   amountCents: number;
@@ -95,8 +140,9 @@ export async function settlePartialRefundInTx(tx: Db, contributionId: number, oc
   // También una retenida: si Paycomet confirma que la devolvió, el dinero salió y hay que asentarlo.
   const { count } = await tx.partialRefund.updateMany({ where: { contributionId, status: { in: ['PENDING', 'ON_HOLD'] } }, data: { status: 'REFUNDED', refundedAt: occurredAt, sendingAt: null } });
   if (count === 0) return false;
-  const refund = await tx.partialRefund.findUniqueOrThrow({ where: { contributionId }, select: { amountCents: true, organizationId: true, initiativeId: true, contribution: { select: { paycometOrder: true } } } });
-  await tx.contribution.update({ where: { id: contributionId }, data: { refundedCents: refund.amountCents, refundedAt: occurredAt } });
+  const refund = await tx.partialRefund.findUniqueOrThrow({ where: { contributionId }, select: { reason: true, amountCents: true, organizationId: true, initiativeId: true, contribution: { select: { paycometOrder: true } } } });
+  // Se suma a lo ya devuelto: tras la gestión de Mi Hucha puede devolverse después el resto del cobro (o haberse devuelto antes).
+  await tx.contribution.update({ where: { id: contributionId }, data: { refundedCents: { increment: refund.amountCents }, refundedAt: occurredAt } });
   await postJournal(tx, {
     idempotencyKey: `payment:partial-refund-execution:${contributionId}`,
     kind: 'ESCROW_REFUND_DONOR',
@@ -109,7 +155,7 @@ export async function settlePartialRefundInTx(tx: Db, contributionId: number, oc
     createdById: 'system',
     lines: refundExecutionLines(refund.organizationId, refund.amountCents)
   });
-  await queueRefundIssued(tx, contributionId, refund.amountCents);
+  await queueRefundIssued(tx, contributionId, { amountCents: refund.amountCents, variant: refund.reason === PLEDGE_FEE_REFUND_REASON ? 'pledgeFee' : 'partial' });
   return true;
 }
 
@@ -148,9 +194,21 @@ export async function executePartialRefund(db: Db, provider: PaymentProvider, co
  * Notificación de Paycomet de una devolución confirmada: si es la de una devolución parcial pendiente (mismo importe), se confirma y devuelve `true`. Si el
  * cobro tiene una devolución parcial y la notificación es de otro importe, no se adivina: se revisa a mano.
  */
-export async function applyConfirmedPartialRefundInTx(tx: Db, contributionId: number, notification: Pick<PaymentNotification, 'order' | 'amountCents' | 'currency'>, occurredAt: Date): Promise<boolean> {
-  const refund = await tx.partialRefund.findUnique({ where: { contributionId }, select: { amountCents: true } });
+export async function applyConfirmedPartialRefundInTx(
+  tx: Db,
+  contribution: { id: number; status: string; totalChargedCents: number },
+  notification: Pick<PaymentNotification, 'order' | 'amountCents' | 'currency'>,
+  occurredAt: Date
+): Promise<boolean> {
+  const contributionId = contribution.id;
+  const refund = await tx.partialRefund.findUnique({ where: { contributionId }, select: { reason: true, amountCents: true } });
   if (!refund) return false;
+  // Tras devolver la gestión de Mi Hucha, la devolución del resto que pidió KORUM (la campaña no se consiguió) sigue el camino de siempre. Si los dos importes
+  // coinciden no se puede saber cuál es: se revisa a mano.
+  const rest = contribution.totalChargedCents - refund.amountCents;
+  // También con la aportación ya `REFUNDED`: lo normal es que la respuesta de la API lo asiente antes de que llegue el aviso (repetirlo no hace nada).
+  const restPending = contribution.status === 'REFUND_PENDING' || contribution.status === 'REFUNDED';
+  if (refund.reason === PLEDGE_FEE_REFUND_REASON && restPending && notification.currency === 'EUR' && notification.amountCents === rest && rest !== refund.amountCents) return false;
   if (notification.currency !== 'EUR' || notification.amountCents !== refund.amountCents) {
     throw new PartialRefundReviewError(contributionId, `Devolución de ${notification.amountCents} sobre un cobro con una devolución parcial de ${refund.amountCents} (${notification.order}): se revisa a mano.`);
   }
@@ -160,7 +218,8 @@ export async function applyConfirmedPartialRefundInTx(tx: Db, contributionId: nu
 
 /** Un contracargo de un cobro ya devuelto en parte no se asienta a ciegas (el banco puede retirar el total o lo que queda): se revisa a mano. */
 export async function assertNoPartialRefund(tx: Db, contributionId: number, order: string, label: string): Promise<void> {
-  if ((await tx.partialRefund.count({ where: { contributionId } })) > 0) throw new PartialRefundReviewError(contributionId, `${label} de ${order}, un cobro con una devolución parcial de vales: se revisa a mano.`);
+  const partial = await tx.partialRefund.findUnique({ where: { contributionId }, select: { reason: true } });
+  if (partial) throw new PartialRefundReviewError(contributionId, `${label} de ${order}, un cobro con una devolución parcial (${partial.reason === PLEDGE_FEE_REFUND_REASON ? 'la gestión de Mi Hucha' : 'vales sin gastar'}): se revisa a mano.`);
 }
 
 /**

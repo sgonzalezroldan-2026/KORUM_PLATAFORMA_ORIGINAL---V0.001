@@ -12,7 +12,7 @@ export const revalidate = 600;
 const text = (t: { raw: (key: string) => unknown }, key: string) => String(t.raw(key));
 
 export async function GET() {
-  const { pricing } = await getPublicPlatformConfig();
+  const { pricing, huchaEnabled } = await getPublicPlatformConfig();
   const sections: LlmsSection[] = [];
 
   for (const locale of LOCALES) {
@@ -25,7 +25,8 @@ export async function GET() {
         {
           locale,
           languageName: languages(locale),
-          summary: text(llms, 'summary'),
+          // Mi Hucha solo se nombra mientras está encendida (Sprint 5.15, `R-33`).
+          summary: text(llms, huchaEnabled ? 'summary' : 'summaryNoHucha'),
           money: text(llms, 'money'),
           figuresTitle: text(llms, 'figuresTitle'),
           figures: llms.raw('figures') as string[],

@@ -16,13 +16,14 @@ import { renderWithIntl } from '../utils/render-with-intl';
 
 /** Sprint 5.4 · pantalla `/admin/ajustes` (QA-A05, QA-SEC07): secretos de solo escritura, confirmaciones en dos pasos, avisos con texto, foco y los tres idiomas. */
 
+const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children, prefetch: _prefetch, ...props }: { href: string | { pathname: string }; children: ReactNode; prefetch?: boolean }) => (
     <a href={typeof href === 'string' ? href : href.pathname} {...props}>
       {children}
     </a>
   ),
-  useRouter: () => ({ refresh: vi.fn() })
+  useRouter: () => ({ refresh: navigation.refresh })
 }));
 const actions = {
   saveSectionAction: vi.fn(),
@@ -222,7 +223,7 @@ describe('QA-A05 · cobros, email, facturación y Mi Hucha', () => {
 
   it('Mi Hucha: la confirmación del monedero con saldo solo aparece al pasar a ese modo y sin ella no se envía; con ella se manda expresa', async () => {
     const user = userEvent.setup();
-    renderAll(<HuchaSettings fields={FIELDS} secrets={SECRETS} />);
+    renderAll(<HuchaSettings fields={FIELDS} secrets={SECRETS} livePledges={0} />);
     expect(screen.getByTestId('hucha-mode-help').textContent).toMatch(/No hay saldo guardado/);
     expect(screen.queryByTestId('hucha-wallet-confirm')).toBeNull();
     await user.selectOptions(screen.getByLabelText('Modo de Mi Hucha'), 'REGULATED_WALLET');
@@ -235,6 +236,34 @@ describe('QA-A05 · cobros, email, facturación y Mi Hucha', () => {
     await user.click(screen.getByTestId('save-hucha'));
     await waitFor(() => expect(actions.saveSectionAction).toHaveBeenCalledTimes(2));
     expect(actions.saveSectionAction.mock.calls[1]![0]).toMatchObject({ section: 'hucha', values: { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Mangopay' }, confirmations: ['walletLegal'] });
+  });
+
+  it('Mi Hucha: apagarla con aportaciones vivas pide confirmarlo en su casilla; si la página no las veía, se vuelve a leer para enseñarla (Sprint 5.15)', async () => {
+    const user = userEvent.setup();
+    actions.saveSectionAction.mockResolvedValue({ status: 'REJECTED', reason: 'HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED', fields: ['hucha.shutdownConfirm'] });
+    const { unmount } = renderAll(<HuchaSettings fields={FIELDS} secrets={SECRETS} livePledges={2} />);
+    await user.selectOptions(screen.getByLabelText('Modo de Mi Hucha'), 'DISABLED');
+    const confirm = screen.getByTestId('hucha-shutdown-confirm');
+    expect(confirm.closest('label')?.textContent).toMatch(/Hay 2 aportaciones mensuales vivas/);
+    await user.click(screen.getByTestId('save-hucha'));
+    await waitFor(() => expect(confirm).toHaveAttribute('aria-invalid', 'true'));
+    expect(confirm).toHaveFocus();
+    expect(confirm).toHaveAccessibleDescription(/marca la confirmación de que se cancelarán todas/);
+    expect(screen.getByTestId('settings-outcome').textContent).toMatch(/la confirmación de apagar Mi Hucha/);
+    await user.click(confirm);
+    actions.saveSectionAction.mockResolvedValue({ status: 'DONE', detail: '1' });
+    await user.click(screen.getByTestId('save-hucha'));
+    await waitFor(() => expect(actions.saveSectionAction).toHaveBeenLastCalledWith(expect.objectContaining({ confirmations: ['huchaShutdown'] })));
+    unmount();
+
+    // La página se abrió sin ninguna viva y una familia activó la suya entretanto: el servidor la pide y la página se vuelve a leer.
+    navigation.refresh.mockClear();
+    actions.saveSectionAction.mockResolvedValue({ status: 'REJECTED', reason: 'HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED', fields: ['hucha.shutdownConfirm'] });
+    renderAll(<HuchaSettings fields={FIELDS} secrets={SECRETS} livePledges={0} />);
+    await user.selectOptions(screen.getByLabelText('Modo de Mi Hucha'), 'DISABLED');
+    expect(screen.queryByTestId('hucha-shutdown-confirm')).toBeNull();
+    await user.click(screen.getByTestId('save-hucha'));
+    await waitFor(() => expect(navigation.refresh).toHaveBeenCalled());
   });
 
   it('Auto-Impulso y límites: el aviso se guarda con su bloque y los límites fijos se listan solo de lectura con su ventana, sin nada que editar', async () => {
@@ -525,7 +554,7 @@ describe('Los tres idiomas', () => {
         <PaymentsSettings fields={FIELDS} secrets={SECRETS} mode="live" />
         <EmailSettings fields={FIELDS} secrets={SECRETS} />
         <InvoicingSettings fields={FIELDS} secrets={SECRETS} />
-        <HuchaSettings fields={FIELDS} secrets={SECRETS} />
+        <HuchaSettings fields={FIELDS} secrets={SECRETS} livePledges={0} />
         <AutoBoostSettings fields={FIELDS} />
         <SeoSettings fields={FIELDS} secrets={SECRETS} defaultPolicy={crawlers} />
         <CompanySettings field={undefined} />

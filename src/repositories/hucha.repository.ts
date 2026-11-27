@@ -37,6 +37,8 @@ export async function loadUserPledges(db: Db, userId: string, now: Date) {
       nextChargeAt: true,
       initiativeId: true,
       createdAt: true,
+      /** Desde aquí corren los 14 días en que cancelar devuelve la gestión (Sprint 5.15). */
+      activatedAt: true,
       organization: { select: { name: true, slug: true, initiatives: { where: openPledgeCampaigns(now), orderBy: { closesAt: 'asc' }, select: { id: true, title: true } } } },
       paymentMethodToken: { select: { brand: true, last4: true, revokedAt: true } },
       contributions: { orderBy: { pledgeCycle: 'asc' }, select: { pledgeCycle: true, status: true, amountCents: true, createdAt: true, initiative: { select: { title: true } } } }
@@ -60,13 +62,15 @@ export async function loadPledgeOffer(db: Db, orgSlug: string, now: Date) {
   const [organization, rules] = await Promise.all([
     db.organization.findFirst({
       where: { slug: orgSlug, archivedAt: null },
-      select: { name: true, slug: true, ley49: true, ley49VerifiedAt: true, initiatives: { where: openPledgeCampaigns(now), orderBy: { closesAt: 'asc' }, select: { id: true, title: true, closesAt: true } } }
+      select: { name: true, legalName: true, slug: true, ley49: true, ley49VerifiedAt: true, initiatives: { where: openPledgeCampaigns(now), orderBy: { closesAt: 'asc' }, select: { id: true, title: true, closesAt: true } } }
     }),
     db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { topupFeeCents: true, topupFeeBps: true } })
   ]);
   if (!organization) return null;
   return {
     name: organization.name,
+    /** Titular legal: quien recibe el dinero y usa los datos fiscales. */
+    legalName: organization.legalName,
     slug: organization.slug,
     certificate: canIssueTaxCertificate(organization),
     campaigns: organization.initiatives.map((campaign) => ({ id: campaign.id, title: campaign.title, closesAt: campaign.closesAt.toISOString() })),

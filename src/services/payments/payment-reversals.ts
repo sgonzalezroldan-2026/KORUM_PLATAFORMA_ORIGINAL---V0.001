@@ -32,6 +32,46 @@ export class PaymentReconciliationError extends Error {
   }
 }
 
+/**
+ * La devolución parcial de la gestión de Mi Hucha (`PartialRefund.reason`, Sprint 5.15): la única tras la que un cobro aún se puede devolver entero (el resto).
+ * Vive aquí y no en `partial-refunds.ts`, que importa este módulo: así no hay importaciones en círculo.
+ */
+export const PLEDGE_FEE_REFUND_REASON = 'PLEDGE_FEE_WITHDRAWAL';
+
+/**
+ * Lo que queda por devolver de un cobro cuando ya se devolvió (o se va a devolver) su gestión de Mi Hucha: lo cobrado menos esa gestión. `null` si el cobro no
+ * tiene ninguna devolución parcial; lanza si tiene una de vales, que no admite devolver el resto (lo gastado es de la entidad).
+ */
+async function refundRestOf(tx: Db, contribution: { id: number; totalChargedCents: number }): Promise<{ alreadyCents: number; restCents: number } | null> {
+  const partial = await tx.partialRefund.findUnique({ where: { contributionId: contribution.id }, select: { reason: true, amountCents: true } });
+  if (!partial) return null;
+  if (partial.reason !== PLEDGE_FEE_REFUND_REASON) throw new RefundNotAllowedError(contribution.id, 'ya se devolvió lo no gastado de esta compra');
+  return { alreadyCents: partial.amountCents, restCents: contribution.totalChargedCents - partial.amountCents };
+}
+
+/**
+ * La gestión de Mi Hucha ya devuelta (o aprobada para devolver) de un cobro en sus 14 días (Sprint 5.15): lo que una devolución completa posterior ya no
+ * vuelve a devolver. `0` si no la hay (también si la parcial es de vales: esas no se devuelven enteras después).
+ */
+export async function refundedPledgeFeeCents(tx: Db, contributionId: number): Promise<number> {
+  const partial = await tx.partialRefund.findUnique({ where: { contributionId }, select: { reason: true, amountCents: true } });
+  return partial?.reason === PLEDGE_FEE_REFUND_REASON ? partial.amountCents : 0;
+}
+
+/** Las líneas del cobro sin la gestión de Mi Hucha que ya se devolvió: lo que queda por deshacer. */
+function withoutRefundedFee(lines: readonly JournalLine[], feeCents: number, contributionId: number): JournalLine[] {
+  if (feeCents === 0) return [...lines];
+  let pending = feeCents;
+  const result = lines.flatMap((line) => {
+    if (pending === 0 || line.account !== 'KORUM_REVENUE_TOPUP_FEE' || line.direction !== 'CREDIT') return [line];
+    const taken = Math.min(pending, line.amountCents);
+    pending -= taken;
+    return line.amountCents - taken > 0 ? [{ ...line, amountCents: line.amountCents - taken }] : [];
+  });
+  if (pending !== 0) throw new PaymentReconciliationError(`La gestión devuelta de la aportación ${contributionId} no cuadra con su cobro.`);
+  return result;
+}
+
 /** Estados de iniciativa en los que se reembolsa: la campaña ha fallado o se ha cancelado. */
 const REFUNDABLE_INITIATIVE_STATUSES = new Set(['REFUNDING', 'CANCELLED']);
 
@@ -173,8 +213,9 @@ export async function approveRefundInTx(tx: Db, contributionId: number, options:
   if (!contribution) throw new RefundNotAllowedError(contributionId, 'no existe');
   if (contribution.status !== 'COMPLETED') return;
   const at = options.at ?? new Date();
-  // Una compra de vales ya devuelta en parte (Sprint 5.14c) no se devuelve entera: lo que queda es lo gastado, que es de la entidad.
-  if ((await tx.partialRefund.count({ where: { contributionId } })) > 0) throw new RefundNotAllowedError(contributionId, 'ya se devolvió lo no gastado de esta compra');
+  // Una compra de vales ya devuelta en parte (Sprint 5.14c) no se devuelve entera: lo que queda es lo gastado, que es de la entidad. Un cobro de Mi Hucha con
+  // su gestión ya devuelta (Sprint 5.15) sí: se devuelve el resto.
+  const rest = await refundRestOf(tx, contribution);
   const payin = await payinLinesOf(tx, contribution, at);
   // Un patrocinio reasignado no depende de que su campaña de origen esté liquidada: lo que salió con ella lo asume KORUM y el resto vuelve de donde está.
   if (!options.lateCharge && !payin.moved && isSettled(contribution.initiative.payout?.status)) throw new RefundNotAllowedError(contributionId, 'la iniciativa ya está liquidada');
@@ -189,7 +230,7 @@ export async function approveRefundInTx(tx: Db, contributionId: number, options:
     contributionId,
     paycometReference: contribution.paycometOrder,
     createdById: 'system',
-    lines: refundApprovalLines(payin.lines, contribution.organizationId, contribution.totalChargedCents)
+    lines: refundApprovalLines(withoutRefundedFee(payin.lines, rest?.alreadyCents ?? 0, contributionId), contribution.organizationId, rest?.restCents ?? contribution.totalChargedCents)
   });
   await removeFromInitiative(tx, contribution, at, payin);
 }
@@ -197,9 +238,12 @@ export async function approveRefundInTx(tx: Db, contributionId: number, options:
 /** Registra que el dinero ya ha vuelto al medio de pago. Idempotente: lo pueden avisar la respuesta de la API y el webhook. */
 export async function settleRefundInTx(tx: Db, contributionId: number, occurredAt: Date): Promise<boolean> {
   const contribution = await tx.contribution.findUniqueOrThrow({ where: { id: contributionId } });
+  // Lo que vuelve con esta devolución: todo lo cobrado, o el resto si su gestión de Mi Hucha ya se devolvió aparte.
+  const feeCents = await refundedPledgeFeeCents(tx, contributionId);
+  const amountCents = contribution.totalChargedCents - feeCents;
   const { count } = await tx.contribution.updateMany({
     where: { id: contributionId, status: 'REFUND_PENDING' },
-    data: { status: 'REFUNDED', refundedCents: contribution.totalChargedCents, refundedAt: occurredAt, refundSendingAt: null }
+    data: { status: 'REFUNDED', refundedCents: { increment: amountCents }, refundedAt: occurredAt, refundSendingAt: null }
   });
   if (count === 0) return false;
   await postJournal(tx, {
@@ -212,9 +256,9 @@ export async function settleRefundInTx(tx: Db, contributionId: number, occurredA
     paycometReference: contribution.paycometOrder,
     occurredAt,
     createdById: 'system',
-    lines: refundExecutionLines(contribution.organizationId, contribution.totalChargedCents)
+    lines: refundExecutionLines(contribution.organizationId, amountCents)
   });
-  await queueRefundIssued(tx, contributionId);
+  await queueRefundIssued(tx, contributionId, feeCents > 0 ? { amountCents, variant: 'rest' } : {});
   return true;
 }
 
@@ -247,11 +291,13 @@ export async function executePendingRefund(db: Db, provider: PaymentProvider, co
 
   const claim = await db.contribution.updateMany({ where: { id: contributionId, status: 'REFUND_PENDING', refundSendingAt: null }, data: { refundSendingAt: now } });
   if (claim.count === 0) return { refunded: false, outcome: 'IN_PROGRESS' };
+  // Tras devolver la gestión de Mi Hucha (Sprint 5.15), solo se pide el resto del cobro.
+  const amountCents = contribution.totalChargedCents - (await refundedPledgeFeeCents(db, contributionId));
 
   const audit = (action: string, code: string) =>
-    db.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: contribution.organizationId, action, targetType: 'Contribution', targetId: String(contributionId), metadataJson: { code, amountCents: contribution.totalChargedCents } } });
+    db.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: contribution.organizationId, action, targetType: 'Contribution', targetId: String(contributionId), metadataJson: { code, amountCents } } });
   try {
-    await provider.refund({ order: contribution.paycometOrder, authCode: contribution.paycometAuthCode, amountCents: contribution.totalChargedCents, originalIp });
+    await provider.refund({ order: contribution.paycometOrder, authCode: contribution.paycometAuthCode, amountCents, originalIp });
   } catch (error) {
     if (!(error instanceof PaymentProviderError)) throw error;
     if (error.outcomeUnknown) {

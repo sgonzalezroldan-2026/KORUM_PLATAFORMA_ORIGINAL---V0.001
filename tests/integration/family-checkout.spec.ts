@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { acceptedTermsFor } from './payment-terms';
 import { signPaymentSimulator, verifyCheckoutResult } from '@/core/checkout/checkout-rules';
 import { createDonationIntent } from '@/core/checkout/donation-intent.service';
 import { getRaisedFromLedger } from '@/core/finance/ledger.service';
@@ -25,6 +26,9 @@ const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña
 let db: KorumPrismaClient;
 let mock: MockPaycometProvider;
 let ipSequence = 0;
+/** Las condiciones vigentes aceptadas con la casilla (Sprint 5.15): de uso en una donación; de entradas y vales en una compra. */
+let donationTerms: Awaited<ReturnType<typeof acceptedTermsFor>>;
+let purchaseTerms: Awaited<ReturnType<typeof acceptedTermsFor>>;
 /** Entidades de este archivo: al terminar se retiran de la bandeja de salida sus emails sin enviar (recibos y pases con QR). La tarea
  * OUTBOX_DISPATCH de `email-outbox.spec.ts` envía todo lo pendiente del esquema compartido, y estos mensajes la harían agotar su tiempo. */
 const createdOrganizations: string[] = [];
@@ -38,6 +42,8 @@ beforeAll(async () => {
   db = createTestClient();
   mock = new MockPaycometProvider({ secrets });
   await db.globalConfig.upsert({ where: { id: 'GLOBAL' }, create: { id: 'GLOBAL' }, update: {} });
+  donationTerms = await acceptedTermsFor(db, 'DONATION');
+  purchaseTerms = await acceptedTermsFor(db, 'TICKET');
 });
 
 afterAll(async () => {
@@ -70,6 +76,7 @@ const donation = (orgSlug: string, initiativeId: number, extra: Record<string, u
   amountCents: 2_500,
   guaranteeCents: 0,
   fiscal: null,
+  terms: donationTerms,
   ...extra
 });
 
@@ -188,7 +195,7 @@ describe('Solo se paga lo que está abierto, y solo en su entidad', () => {
     const other = await schoolSetup();
     const mine = await schoolSetup();
     expect(await startCheckout(deps(), donation(mine.org.slug, other.init.id), { ...guest, ip: freshIp() })).toEqual({ status: 'CLOSED' });
-    expect(await startCheckout(deps(), { ...donation(mine.org.slug, mine.init.id), kind: 'TICKET', quantity: 1 }, { ...guest, ip: freshIp() })).toEqual({ status: 'INVALID', field: 'form' });
+    expect(await startCheckout(deps(), { ...donation(mine.org.slug, mine.init.id), kind: 'TICKET', quantity: 1, terms: purchaseTerms }, { ...guest, ip: freshIp() })).toEqual({ status: 'INVALID', field: 'form' });
     expect(await db.contribution.count({ where: { initiativeId: { in: [late.init.id, reached.init.id, other.init.id, mine.init.id] } } })).toBe(0);
   });
 
@@ -221,7 +228,7 @@ describe('QA-F07 · taquilla: aforo atómico y Gastos de gestión digital', () =
     const init = await createInitiative(db, org.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'EVENT', ticketPriceCents: 500, ticketMax: 200, ticketsSold: 196, ticketFeeMode: 'ADD', goalCents: 100_000, raisedCents: 98_000 });
     return { org, init };
   }
-  const tickets = (orgSlug: string, initiativeId: number, quantity: number) => ({ kind: 'TICKET', orgSlug, initiativeId, locale: 'es', method: 'CARD', groupName: null, email: 'padre@familia.example', quantity });
+  const tickets = (orgSlug: string, initiativeId: number, quantity: number) => ({ kind: 'TICKET', orgSlug, initiativeId, locale: 'es', method: 'CARD', groupName: null, email: 'padre@familia.example', quantity, terms: purchaseTerms });
 
   it('retiene las plazas con el precio de la base, ofrece las que quedan si no caben y el pase sale al confirmar', async () => {
     const { org, init } = await eventSetup();
@@ -253,7 +260,7 @@ describe('Página de pago, simulador y límites', () => {
     const init = await createInitiative(db, org.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'EVENT', ticketPriceCents: 500, ticketMax: 50, ticketFeeMode: 'ADD', goalCents: 25_000 });
     const hosted = vi.fn();
     const provider = { mode: 'sandbox', name: 'paycomet', startHostedPayment: hosted } as unknown as PaymentProvider;
-    const input = { kind: 'TICKET', orgSlug: org.slug, initiativeId: init.id, locale: 'ca', method: 'BIZUM', groupName: null, email: 'avi@familia.example', quantity: 3 };
+    const input = { kind: 'TICKET', orgSlug: org.slug, initiativeId: init.id, locale: 'ca', method: 'BIZUM', groupName: null, email: 'avi@familia.example', quantity: 3, terms: await acceptedTermsFor(db, 'TICKET', 'ca') };
 
     hosted.mockImplementationOnce(async ({ order }: { order: string }) => ({ order, challengeUrl: 'https://paycomet.com.evil.example/pay' }));
     expect(await startCheckout(deps(provider), input, { ...guest, ip: freshIp() })).toEqual({ status: 'UNAVAILABLE' });
@@ -285,7 +292,7 @@ describe('Página de pago, simulador y límites', () => {
     const org = await newOrganization({ paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED' });
     const init = await createInitiative(db, org.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'EVENT', ticketPriceCents: 500, ticketMax: 200, ticketFeeMode: 'ADD', goalCents: 100_000 });
     const ip = freshIp();
-    const buy = (quantity: number, network = ip) => startCheckout(deps(), { kind: 'TICKET', orgSlug: org.slug, initiativeId: init.id, locale: 'es', method: 'BIZUM', groupName: null, email: 'red@familia.example', quantity }, { ...guest, ip: network });
+    const buy = (quantity: number, network = ip) => startCheckout(deps(), { kind: 'TICKET', orgSlug: org.slug, initiativeId: init.id, locale: 'es', method: 'BIZUM', groupName: null, email: 'red@familia.example', quantity, terms: purchaseTerms }, { ...guest, ip: network });
     expect((await buy(20)).status).toBe('REDIRECT');
     expect((await buy(20)).status).toBe('REDIRECT');
     // 200 plazas → tope de 50 por red: 40 + 20 no caben; 40 + 10 sí.
@@ -301,7 +308,7 @@ describe('Página de pago, simulador y límites', () => {
     const org = await newOrganization({ paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED' });
     const init = await createInitiative(db, org.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'EVENT', ticketPriceCents: 500, ticketMax: 200, ticketsSold: 190, ticketFeeMode: 'ADD', goalCents: 100_000 });
     const ip = freshIp();
-    const buy = (quantity: number) => startCheckout(deps(), { kind: 'TICKET', orgSlug: org.slug, initiativeId: init.id, locale: 'es', method: 'BIZUM', groupName: null, email: 'red@familia.example', quantity }, { ...guest, ip });
+    const buy = (quantity: number) => startCheckout(deps(), { kind: 'TICKET', orgSlug: org.slug, initiativeId: init.id, locale: 'es', method: 'BIZUM', groupName: null, email: 'red@familia.example', quantity, terms: purchaseTerms }, { ...guest, ip });
     for (let attempt = 0; attempt < 5; attempt += 1) expect(await buy(20)).toEqual({ status: 'SOLD_OUT', available: 10 });
     expect((await buy(10)).status).toBe('REDIRECT');
   });

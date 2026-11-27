@@ -15,6 +15,7 @@ import { DEFAULT_CRAWLER_POLICY } from '@/lib/seo/crawler-policy';
 import { getConsoleSettings } from '@/repositories/console.repository';
 import { HISTORY_MAX, HISTORY_PAGE } from '@/services/admin/platform-settings-view';
 import { settingsRuntimeFromEnv } from '@/services/admin/settings-runtime';
+import { countLivePledges } from '@/services/pledges/pledge-shutdown';
 
 export const dynamic = 'force-dynamic';
 
@@ -97,7 +98,7 @@ export default async function AdminSettingsPage({ params, searchParams }: { para
         </Block>
         <BackToIndex label={t('backToIndex')} />
         <Block id="hucha" title={t('sections.hucha.title')} hint={t('sections.hucha.hint')}>
-          <HuchaSettings fields={view.fields} secrets={view.secrets} />
+          <HuchaSettings fields={view.fields} secrets={view.secrets} livePledges={await countLivePledges(getPrisma())} />
         </Block>
         <BackToIndex label={t('backToIndex')} />
         <Block id="autoimpulso" title={t('sections.autoimpulso.title')} hint={t('sections.autoimpulso.hint')}>

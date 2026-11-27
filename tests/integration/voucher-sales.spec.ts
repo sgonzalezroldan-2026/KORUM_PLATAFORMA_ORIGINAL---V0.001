@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { acceptedTermsFor } from './payment-terms';
 import { signPaymentSimulator } from '@/core/checkout/checkout-rules';
 import { toDetailData, type InitiativeRow } from '@/core/public/view-model';
 import { computeStudioBoard } from '@/core/studio/studio-board';
@@ -28,11 +29,14 @@ let db: KorumPrismaClient;
 let mock: MockPaycometProvider;
 let ipSequence = 0;
 const created: string[] = [];
+/** Las condiciones de entradas y vales vigentes, aceptadas con la casilla del pago (Sprint 5.15). */
+let terms: Awaited<ReturnType<typeof acceptedTermsFor>>;
 
 beforeAll(async () => {
   db = createTestClient();
   mock = new MockPaycometProvider({ secrets });
   await db.globalConfig.upsert({ where: { id: 'GLOBAL' }, create: { id: 'GLOBAL' }, update: {} });
+  terms = await acceptedTermsFor(db, 'VOUCHER');
   await db.globalCategory.upsert({ where: { name: TICKETING_CATEGORY }, create: { name: TICKETING_CATEGORY, icon: '🎟️', rule: 'EXEMPT', sortOrder: 6 }, update: { rule: 'EXEMPT' } });
 });
 
@@ -179,7 +183,8 @@ const voucherPayload = (orgSlug: string, initiativeId: number, quantity: number,
   groupName: null,
   email: 'familia@vales.example',
   quantity,
-  mode
+  mode,
+  terms
 });
 
 function orderOf(result: CheckoutStart): string {

@@ -340,7 +340,8 @@ describe('QA-SEC07 · quitar claves con las mismas reglas que vaciar un campo', 
 
 describe('QA-A05 · textos legales versionados', () => {
   // Un texto que ninguna otra prueba ni la base de pruebas publica en ese idioma: el archivo es compartido y una versión publicada no se reescribe (Sprint 5.10a).
-  const text = (over: Partial<{ document: string; locale: string; version: string; status: string; markdown: string; expectedVersion: number }> = {}) => ({ document: 'condiciones-aportacion-mensual', locale: 'en', version: dayOffset(0), status: 'BORRADOR', markdown: '# Términos\n\nTexto.', expectedVersion: 0, ...over });
+  // Las condiciones de la aportación mensual piden «qué cambia» al sustituir a otra versión (Sprint 5.15: se avisa con 30 días a quien tiene una aportación viva).
+  const text = (over: Partial<{ document: string; locale: string; version: string; status: string; markdown: string; expectedVersion: number }> = {}) => ({ document: 'condiciones-aportacion-mensual', locale: 'en', version: dayOffset(0), status: 'BORRADOR', markdown: '# Términos\n\nTexto.', expectedVersion: 0, changeSummary: 'Cambio de prueba.', ...over });
   const current = async (key: string) => (await db.platformSetting.findUnique({ where: { key }, select: { version: true } }))?.version ?? 0;
 
   it('un texto nuevo se guarda como borrador, se publica y desde ese momento no se edita bajo la misma versión ni vuelve a borrador ni retrocede', async () => {

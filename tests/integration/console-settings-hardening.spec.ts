@@ -137,16 +137,19 @@ describe('Paycomet, monedero y claves', () => {
 
   it('la confirmación del monedero se anota solo al activarlo, y el historial la enseña; cambiar de entidad con saldos abiertos tiene su propio motivo', async () => {
     const actor = await verified();
+    // Solo cuenta lo de esta prueba: desde el Sprint 5.15 encender la aportación mensual (que ya no es el valor por defecto) también queda en el historial.
+    const lastAuditId = (await db.auditLog.findFirst({ orderBy: { id: 'desc' }, select: { id: true } }))?.id ?? 0;
     await saveSecretValue(db, actor, { key: 'hucha.walletApiKey', value: SECRET_VALUE }, MOCK);
-    // Marcar la casilla al pasar a otro modo no deja constancia de nada.
-    await save('hucha', { 'hucha.mode': 'DISABLED', 'hucha.walletProvider': 'Mangopay' }, { confirmations: ['walletLegal'] });
-    const disabled = await db.auditLog.findFirstOrThrow({ where: { action: 'settings.setting.updated', targetId: 'hucha.mode' }, orderBy: { id: 'desc' } });
-    expect(JSON.stringify(disabled.metadataJson)).not.toContain('walletLegalConfirmed');
+    // Marcar la casilla al pasar a otro modo no deja constancia de nada (desde el Sprint 5.15 Mi Hucha sale apagada: el cambio es encenderla).
+    await save('hucha', { 'hucha.mode': 'PLEDGE', 'hucha.walletProvider': 'Mangopay' }, { confirmations: ['walletLegal'] });
+    const pledge = await db.auditLog.findFirstOrThrow({ where: { action: 'settings.setting.updated', targetId: 'hucha.mode' }, orderBy: { id: 'desc' } });
+    expect(JSON.stringify(pledge.metadataJson)).not.toContain('walletLegalConfirmed');
 
-    await save('hucha', { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Mangopay' }, { confirmations: ['walletLegal'] });
+    // Dejar la aportación mensual con aportaciones vivas (de otros archivos) pide además su propia confirmación (decisión 106).
+    await save('hucha', { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Mangopay' }, { confirmations: ['walletLegal', 'huchaShutdown'] });
     const view = await loadSettingsView(db, MOCK, { actorUserId: actor.userId, historyLimit: 25 });
     expect(view.history.rows.find((row) => row.target === 'hucha.mode' && row.walletConfirmed)).toBeDefined();
-    expect(view.history.rows.filter((row) => row.target === 'hucha.mode' && !row.walletConfirmed)).toHaveLength(1);
+    expect(view.history.rows.filter((row) => row.target === 'hucha.mode' && !row.walletConfirmed && row.id > lastAuditId)).toHaveLength(1);
 
     const holder = await createUser(db, { walletBalanceCents: 500 });
     expect(await rejection(save('hucha', { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Otra entidad' }))).toMatchObject({ reason: 'WALLET_PROVIDER_LOCKED', fields: ['hucha.walletProvider'] });

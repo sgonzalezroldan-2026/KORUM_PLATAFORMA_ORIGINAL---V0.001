@@ -141,7 +141,8 @@ describe('tarjeta y ficha de una venta de vales', () => {
     expect(plain(screen.getByTestId('voucher-price').textContent)).toContain('2,00 € / vale + gastos');
     expect(card).toHaveTextContent('60 de 300 vales vendidos');
     expect(card).toHaveTextContent('Quedan 240 vales');
-    expect(card).toHaveTextContent('Devolución del 100 % en 14 días si no gastas ningún vale');
+    // Decisión 105 (Sprint 5.15): ni la tarjeta ni la ficha de una venta de vales llevan frase de devolución; la dicen la ventana de las condiciones y el recibo.
+    expect(card).not.toHaveTextContent(/Devolución|14 días/);
     expect(within(card).getByRole('link', { name: /Comprar vales/ })).toHaveAttribute('href', '/basket-valles/iniciativas/9/aportar');
   });
 
@@ -162,13 +163,13 @@ describe('tarjeta y ficha de una venta de vales', () => {
     expect(screen.queryByRole('link', { name: /Comprar vales|Aportar sin producto/ })).toBeNull();
   });
 
-  it('la ficha explica cómo se gastan, la validez, los gastos por compra y la devolución, sin lista de artículos ni «saldo»', () => {
+  it('la ficha explica cómo se gastan, la validez y los gastos por compra, sin frase de devolución, lista de artículos ni «saldo»', () => {
     const { container } = renderWithIntl(<VoucherDetails voucher={toCardData(ROW, NOW, FEES).voucher!} />);
     const details = screen.getByTestId('voucher-details');
     expect(plain(details.textContent)).toContain('0,45 € + 2 % por compra');
     expect(screen.getByTestId('voucher-valid-until')).toHaveTextContent('10 de enero de 2027');
     expect(details).toHaveTextContent('un solo código QR');
-    expect(details).toHaveTextContent('14 días');
+    expect(details).not.toHaveTextContent('14 días');
     expect(container.textContent).not.toMatch(/\bsaldo\b/i);
     expect(screen.queryByTestId('no-product-notice')).toBeNull();
   });
@@ -178,6 +179,7 @@ const OFFER: CheckoutOffer = {
   orgSlug: 'basket-valles',
   initiativeId: 9,
   title: 'Vales de la cantina',
+  entityName: 'Basket Vallès',
   legalName: 'Club Deportiu Basket Vallès',
   vertical: 'SPORTS_CLUB',
   kind: 'VOUCHER',
@@ -191,7 +193,10 @@ const OFFER: CheckoutOffer = {
   guarantee: { suggestedCents: 180, choicesCents: [0, 180] },
   certificate: false,
   provinces: [],
-  sessionEmail: null
+  sessionEmail: null,
+  terms: { document: 'condiciones-entradas-y-vales', version: '2026-11-20', locale: 'es' },
+  seller: 'NONPROFIT',
+  company: { legalName: null, privacyEmail: null }
 };
 
 describe('pago de vales', () => {

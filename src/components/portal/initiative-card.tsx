@@ -136,10 +136,13 @@ export function InitiativeCard({ orgSlug, card, contentLang, shareButton }: Init
       </div>
 
       <div className="space-y-2 px-5 pb-5 pt-1">
-        <p className="px-1 text-sm font-bold text-emerald-900">
-          <span aria-hidden="true">{'🛡️ '}</span>
-          {t(voucher ? (voucher.noProduct ? 'refundNoProduct' : 'refundVouchers') : 'refund')}
-        </p>
+        {/* Entradas y vales no llevan frase de devolución (decisiones 83 y 105): solo las campañas y el aviso de la aportación «sin producto» (decisión 64). */}
+        {!ticketing || voucher?.noProduct ? (
+          <p className="px-1 text-sm font-bold text-emerald-900">
+            <span aria-hidden="true">{'🛡️ '}</span>
+            {t(voucher ? 'refundNoProduct' : 'refund')}
+          </p>
+        ) : null}
         {!canPay(card) ? (
           <p className="flex min-h-11 items-center justify-center rounded-2xl bg-emerald-100 px-3 text-center font-joy text-sm font-bold text-emerald-950">
             {card.achieved ? (voucher ? t('vouchersSoldOut') : ticketing ? t('soldOut') : t('goalReached')) : t('closed')}

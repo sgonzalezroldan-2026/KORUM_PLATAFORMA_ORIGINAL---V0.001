@@ -96,6 +96,7 @@ test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
     await expect(modal).toBeVisible(NAVIGATION);
     await modal.getByText('10,00 €', { exact: true }).click();
     await modal.getByLabel(EMAIL_LABEL).fill(familyEmail);
+    await modal.getByTestId('payment-terms-check').check();
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
     await expect(family).toHaveURL(/\/aportar\/simulador\?pedido=KD/, NAVIGATION);
     await family.getByRole('button', { name: 'Confirmar el pago' }).click();
@@ -226,6 +227,7 @@ async function donateTen(family: Page, slug: string, initiativeId: number, email
   await expect(modal).toBeVisible(NAVIGATION);
   await modal.getByText('10,00 €', { exact: true }).click();
   await modal.getByLabel(EMAIL_LABEL).fill(email);
+  await modal.getByTestId('payment-terms-check').check();
   await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
   await expect(family).toHaveURL(/\/aportar\/simulador\?pedido=KD/, NAVIGATION);
   await family.getByRole('button', { name: 'Confirmar el pago' }).click();

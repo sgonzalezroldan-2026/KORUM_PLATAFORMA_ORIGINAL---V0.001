@@ -242,7 +242,8 @@ describe('Sprint 4.2c · ajustes generales en el panel', () => {
     await userEvent.clear(first);
     await userEvent.type(first, '60');
     await userEvent.click(screen.getByRole('button', { name: /Guardar los ajustes/ }));
-    expect(await screen.findByText(/Tres importes de 1 a 5000 €/)).toBeInTheDocument();
+    // Donación mínima de 5 € (decisión 73, Sprint 5.15): los importes rápidos van de 5 a 5000 €.
+    expect(await screen.findByText(/Tres importes de 5 a 5000 €/)).toBeInTheDocument();
     expect(first).toHaveFocus();
     expect(actions.saveEntitySettingsAction).not.toHaveBeenCalled();
   });

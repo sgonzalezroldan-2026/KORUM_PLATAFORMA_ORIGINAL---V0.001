@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Db } from '@/lib/db';
 import { signPass } from './qr-signature';
 import { releaseTicketHoldInTx } from './ticket-reservation.service';
+import { voucherRefundDeadline } from './voucher-lifecycle-rules';
 
 /**
  * Lo que pasa con las plazas cuando se confirma o se deshace un cobro. Todo corre en la transacción del webhook, con la fila de la iniciativa
@@ -63,6 +64,9 @@ export async function settleTicketSeatInTx(tx: Db, contribution: ContributionFor
   // El mensaje lleva el identificador del pase, nunca el QR firmado: lo compone quien lo envía (Sprint 2.6). Un pase de vales lleva su propio email, con el saldo
   // y la validez en lugar de la fecha y el lugar (Sprint 5.14b).
   const templateKey = subtype === 'VOUCHER' ? 'voucher.pass' : 'ticket.pass';
+  // Lo que aplica a la compra (Sprint 5.15, primeras capas §2): la versión de las condiciones aceptada y, en vales, hasta cuándo se recupera el 100 %.
+  const accepted = await tx.legalAcceptance.findUnique({ where: { contributionId: contribution.id }, select: { version: true } });
+  const summary = { ...(accepted ? { termsVersion: accepted.version } : {}), ...(subtype === 'VOUCHER' ? { refundUntil: voucherRefundDeadline(occurredAt).toISOString() } : {}) };
   await tx.outboxMessage.create({
     data: {
       idempotencyKey: `${templateKey}:${contribution.id}`,
@@ -71,7 +75,7 @@ export async function settleTicketSeatInTx(tx: Db, contribution: ContributionFor
       toAddress: holderEmail,
       userId: contribution.userId,
       organizationId: contribution.organizationId,
-      payloadJson: { passUuid: uuid, serialCode, initiativeId: contribution.initiativeId, quantity }
+      payloadJson: { passUuid: uuid, serialCode, initiativeId: contribution.initiativeId, quantity, ...summary }
     }
   });
   // Una venta de vales no se agota en el sentido de un evento: sigue abierta (para la aportación «sin producto» y la devolución de 14 días) hasta su cierre.

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { buildPassQrPayload, signPassView } from '@/core/ticketing/qr-signature';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { termsVersionSchema } from './definitions-transactions';
 import { buildQrAttachment } from './ticket-assets';
 
 /**
@@ -20,7 +21,10 @@ const passPayload = z.object({
   passUuid: z.uuid(),
   serialCode: z.string().min(1).max(40),
   initiativeId: z.number().int().positive(),
-  quantity: z.number().int().positive()
+  quantity: z.number().int().positive(),
+  /** Hasta cuándo se puede recuperar el 100 % sin haber gastado ningún vale (14 días desde la compra, Sprint 5.15). Falta en los pases anteriores. */
+  refundUntil: z.iso.datetime().optional(),
+  termsVersion: termsVersionSchema
 });
 
 export const voucherPass: TemplateDefinition<z.infer<typeof passPayload>> = {
@@ -37,13 +41,19 @@ export const voucherPass: TemplateDefinition<z.infer<typeof passPayload>> = {
     // La validez se lee al enviar: es la fecha que fijó la entidad al publicar la venta.
     if (initiative.voucherValidUntil) facts.push({ label: t('voucher.validUntil'), value: context.formatDate(initiative.voucherValidUntil) });
     facts.push({ label: t('voucher.holder'), value: organization.legalName });
+    if (payload.termsVersion) facts.push({ label: t('receipt.terms'), value: t('receipt.termsValue', { version: payload.termsVersion }) });
+    // Lo que aplica a esta compra (primeras capas §2): hasta cuándo se recupera el 100 % y hasta cuándo valen los vales.
+    const refund =
+      payload.refundUntil && initiative.voucherValidUntil
+        ? t('voucher.summary', { refundUntil: context.formatDate(new Date(payload.refundUntil)), validUntil: context.formatDate(initiative.voucherValidUntil) })
+        : t('voucher.refund');
     // Enlace de acceso directo al pase: el identificador y una firma propia de «ver», distinta de la del QR que se lee en el puesto.
     const accessUrl = context.url(`/${organization.slug}/entrada/${payload.passUuid}?sig=${signPassView(context.qrSecret, payload.passUuid)}`);
     return {
       subject: t('voucher.subject', { initiative: initiative.title }),
       preheader: t('voucher.preheader'),
       title: t('voucher.title'),
-      paragraphs: [t('voucher.body', { count: payload.quantity, organization: organization.name }), t('voucher.refund')],
+      paragraphs: [t('voucher.body', { count: payload.quantity, organization: organization.name }), refund],
       facts,
       button: { label: t('voucher.cta'), url: accessUrl },
       footnote: t('voucher.footnote'),
@@ -63,7 +73,8 @@ const noProductPayload = z.object({
   feeCents: centsSchema,
   guaranteeCents: centsSchema,
   totalCents: centsSchema,
-  reference: z.string().min(1).max(64)
+  reference: z.string().min(1).max(64),
+  termsVersion: termsVersionSchema
 });
 
 export const voucherNoProductReceipt: TemplateDefinition<z.infer<typeof noProductPayload>> = {
@@ -79,6 +90,7 @@ export const voucherNoProductReceipt: TemplateDefinition<z.infer<typeof noProduc
     ];
     if (payload.guaranteeCents > 0) facts.push({ label: t('receipt.voluntary'), value: context.formatMoney(payload.guaranteeCents) });
     facts.push({ label: t('receipt.total'), value: context.formatMoney(payload.totalCents) }, { label: t('receipt.holder'), value: organization.legalName }, { label: t('receipt.reference'), value: payload.reference });
+    if (payload.termsVersion) facts.push({ label: t('receipt.terms'), value: t('receipt.termsValue', { version: payload.termsVersion }) });
     return {
       subject: t('voucher.noProduct.subject', { initiative: initiative.title }),
       preheader: t('voucher.noProduct.preheader'),

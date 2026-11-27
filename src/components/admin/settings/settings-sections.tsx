@@ -1,12 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { SecretKey } from '@/services/settings/setting-definitions';
 import type { FixedLimit, SettingFieldView } from '@/services/admin/platform-settings-view';
 import type { SecretSummary } from '@/services/settings/settings.service';
 import { SECTION_SECRETS, type SectionId } from '@/core/admin/settings-model';
-import { ConnectionTest, SaveBar, SectionForm, SettingField, useSectionForm } from './settings-kit';
+import { useRouter } from '@/i18n/navigation';
+import { ConnectionTest, fieldErrorId, fieldId, SaveBar, SectionForm, SettingField, useSectionForm } from './settings-kit';
 import { SecretField } from './settings-secret-field';
 
 type Fields = Record<string, SettingFieldView>;
@@ -114,17 +115,36 @@ export function InvoicingSettings({ fields, secrets }: { fields: Fields; secrets
   );
 }
 
-export function HuchaSettings({ fields, secrets }: { fields: Fields; secrets: Secrets }) {
+/**
+ * Mi Hucha (Sprint 5.4; desde el 5.15, apagada por defecto, decisión 38). Activar el monedero pide la confirmación legal; apagar la aportación mensual con
+ * aportaciones vivas, la de que se cancelarán todas, con su número a la vista (decisión 106).
+ */
+export function HuchaSettings({ fields, secrets, livePledges }: { fields: Fields; secrets: Secrets; livePledges: number }) {
   const t = useTranslations('admin.settings');
   const form = useSectionForm('hucha', fields);
   const confirmId = useId();
-  const initialMode = String(fields['hucha.mode']?.value ?? 'PLEDGE');
-  const mode = form.values['hucha.mode'] ?? 'PLEDGE';
+  // La casilla de apagar lleva el identificador del campo que nombra el servidor al rechazar: el foco va a ella y el aviso, debajo.
+  const shutdownId = fieldId('hucha.shutdownConfirm');
+  const shutdownError = form.errorOf('hucha.shutdownConfirm');
+  const initialMode = String(fields['hucha.mode']?.value ?? 'DISABLED');
+  const mode = form.values['hucha.mode'] ?? 'DISABLED';
   const entering = mode === 'REGULATED_WALLET' && initialMode !== 'REGULATED_WALLET';
+  const leavingPledge = initialMode === 'PLEDGE' && mode !== 'PLEDGE' && livePledges > 0;
+  const router = useRouter();
+  // Una familia pudo activar su aportación después de abrir esta página: si el servidor pide la confirmación y aquí aún no había ninguna viva, se vuelve a leer la
+  // página (la cuenta llega nueva y aparece la casilla) y, en cuanto está, el foco va a ella.
+  useEffect(() => {
+    if (shutdownError && livePledges === 0) router.refresh();
+  }, [shutdownError, livePledges, router]);
+  useEffect(() => {
+    if (shutdownError && leavingPledge) document.getElementById(shutdownId)?.focus();
+  }, [shutdownError, leavingPledge, shutdownId]);
   const [confirmed, setConfirmed] = useState(false);
+  const [shutdownConfirmed, setShutdownConfirmed] = useState(false);
+  const confirmations = [...(entering && confirmed ? ['walletLegal'] : []), ...(leavingPledge && shutdownConfirmed ? ['huchaShutdown'] : [])];
   return (
     <div className="flex flex-col gap-4">
-      <SectionForm onSubmit={() => form.submit({}, entering && confirmed ? ['walletLegal'] : [])}>
+      <SectionForm onSubmit={() => form.submit({}, confirmations)}>
         <div className={GRID}>
           {form.specs.map((spec) => (
             <SettingField
@@ -145,6 +165,28 @@ export function HuchaSettings({ fields, secrets }: { fields: Fields; secrets: Se
             <input id={confirmId} type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="korum-check korum-check-start" data-testid="hucha-wallet-confirm" />
             <span>{t('hucha.walletConfirm')}</span>
           </label>
+        ) : null}
+        {leavingPledge ? (
+          <div className="flex flex-col gap-1">
+            <label htmlFor={shutdownId} className={`${NOTICE} flex min-h-11 items-start gap-3`}>
+              <input
+                id={shutdownId}
+                type="checkbox"
+                checked={shutdownConfirmed}
+                onChange={(event) => setShutdownConfirmed(event.target.checked)}
+                aria-invalid={shutdownError && !shutdownConfirmed ? true : undefined}
+                aria-describedby={shutdownError ? fieldErrorId('hucha.shutdownConfirm') : undefined}
+                className="korum-check korum-check-start"
+                data-testid="hucha-shutdown-confirm"
+              />
+              <span>{t('hucha.shutdownConfirm', { count: livePledges })}</span>
+            </label>
+            {shutdownError ? (
+              <p id={fieldErrorId('hucha.shutdownConfirm')} role="alert" className="text-sm font-bold text-red-800">
+                {shutdownError}
+              </p>
+            ) : null}
+          </div>
         ) : null}
         <SaveBar pending={form.pending} outcome={form.outcome} failed={form.failed} testId="save-hucha" />
       </SectionForm>

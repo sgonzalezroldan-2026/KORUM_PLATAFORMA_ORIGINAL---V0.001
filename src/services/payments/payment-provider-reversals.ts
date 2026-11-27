@@ -5,7 +5,7 @@ import { revokePassInTx } from '@/core/ticketing/ticket-issuance';
 import type { Db } from '@/lib/db';
 import { queueRefundIssued } from '@/services/email/outbox-writers';
 import type { PaymentNotification } from './payment-provider';
-import { approveRefundInTx, isSettled, loadLockedContribution, payinLinesOf, PaymentReconciliationError, removeFromInitiative, settleRefundInTx, type ContributionRow } from './payment-reversals';
+import { approveRefundInTx, isSettled, loadLockedContribution, payinLinesOf, PaymentReconciliationError, refundedPledgeFeeCents, removeFromInitiative, settleRefundInTx, type ContributionRow } from './payment-reversals';
 import { korumLossDebits, rectifySponsorFeeAfterReversal, retireMatchingPool } from './sponsor-reversals';
 import type { InvoicingContext } from './sponsorship-events';
 import { applyConfirmedPartialRefundInTx, assertNoPartialRefund } from './partial-refunds';
@@ -35,9 +35,10 @@ async function korumLossLines(tx: Db, contribution: ContributionRow): Promise<Jo
   return [...(await korumLossDebits(tx, contribution)), { account: 'PSP_CLEARING', direction: 'CREDIT', amountCents: contribution.totalChargedCents, organizationId: contribution.organizationId }];
 }
 
-function assertMatchesCharge(contribution: ContributionRow, notification: Pick<PaymentNotification, 'order' | 'amountCents' | 'currency'>, label: string): void {
+/** `expectedCents`: lo que debe traer el aviso; todo el cobro, salvo el resto de un cobro de Mi Hucha con la gestión ya devuelta (Sprint 5.15). */
+function assertMatchesCharge(contribution: ContributionRow, notification: Pick<PaymentNotification, 'order' | 'amountCents' | 'currency'>, label: string, expectedCents: number = contribution.totalChargedCents): void {
   if (notification.currency !== 'EUR') throw new PaymentReconciliationError(`${label} de ${notification.order} en ${notification.currency}: KORUM solo opera en euros.`);
-  if (notification.amountCents !== contribution.totalChargedCents) {
+  if (notification.amountCents !== expectedCents) {
     throw new PaymentReconciliationError(`${label} de ${notification.amountCents} sobre un cobro de ${contribution.totalChargedCents} (${notification.order}): los parciales se revisan a mano.`);
   }
 }
@@ -52,9 +53,10 @@ const laterOf = (occurredAt: Date): Date => new Date(Math.max(occurredAt.getTime
 export async function applyConfirmedRefundInTx(tx: Db, notification: PaymentNotification, occurredAt: Date, invoicing?: InvoicingContext): Promise<void> {
   const contribution = await loadLockedContribution(tx, { paycometOrder: notification.order });
   if (!contribution) throw new PaymentReconciliationError(`Reembolso de un pedido desconocido: ${notification.order}`);
-  // La devolución de lo no gastado de una compra de vales (Sprint 5.14c) es parcial: se confirma la suya y nada más.
-  if (await applyConfirmedPartialRefundInTx(tx, contribution.id, notification, occurredAt)) return;
-  assertMatchesCharge(contribution, notification, 'Reembolso');
+  // La devolución de lo no gastado de una compra de vales (Sprint 5.14c) o de la gestión de Mi Hucha (5.15) es parcial: se confirma la suya y nada más. Si pasa
+  // de aquí con una parcial, es el resto de un cobro de Mi Hucha que KORUM pidió devolver (`REFUND_PENDING`).
+  if (await applyConfirmedPartialRefundInTx(tx, contribution, notification, occurredAt)) return;
+  assertMatchesCharge(contribution, notification, 'Reembolso', contribution.totalChargedCents - (await refundedPledgeFeeCents(tx, contribution.id)));
   // Un patrocinio reasignado (Sprint 4.2d) no sigue el camino «ya liquidada»: su dinero puede estar en la bolsa o en otras campañas, y sale de allí.
   if (contribution.status === 'COMPLETED' && isSettled(contribution.initiative.payout?.status) && !(await isMovedSponsorship(tx, contribution))) {
     await tx.contribution.update({ where: { id: contribution.id }, data: { status: 'REFUNDED', refundedCents: contribution.totalChargedCents, refundedAt: occurredAt } });

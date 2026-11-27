@@ -98,11 +98,14 @@ export async function unlinkExpiredPollCreators(db: Db, now: Date, limit: number
 
 /**
  * Aportaciones hechas con una cuenta, de ejercicios vencidos (§3.1): dejan de estar unidas a ella; el importe, la fecha y el grupo se quedan. Los cobros de una
- * aportación mensual siguen unidos mientras la cuenta exista (§3.11): son el historial de la persona en *Mi cuenta*.
+ * aportación mensual siguen unidos mientras la cuenta exista (§3.11): son el historial de la persona en *Mi cuenta*. La aceptación de las condiciones de cada
+ * pago (Sprint 5.15) sigue la suerte de su pago: deja de estar unida a la cuenta a la vez.
  */
 export async function unlinkExpiredContributions(db: Db, now: Date, limit: number): Promise<number> {
   const rows = await db.contribution.findMany({ where: { fiscalYear: { lte: lastExpiredFiscalYear(now) }, userId: { not: null }, walletSubscriptionId: null }, take: limit, select: { id: true } });
   if (rows.length === 0) return 0;
-  const { count } = await db.contribution.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { userId: null } });
+  const ids = rows.map((row) => row.id);
+  await db.legalAcceptance.updateMany({ where: { contributionId: { in: ids }, userId: { not: null } }, data: { userId: null } });
+  const { count } = await db.contribution.updateMany({ where: { id: { in: ids } }, data: { userId: null } });
   return count;
 }

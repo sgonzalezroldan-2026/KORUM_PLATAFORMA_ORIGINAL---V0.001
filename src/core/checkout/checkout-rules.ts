@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
+import { acceptedTermsSchema } from '@/core/legal/payment-terms';
 import { dataHmac, safeEqual } from '@/core/security/data-hmac';
 import { CHECKOUT_METHODS, DONATION_MAX_CENTS, DONATION_MIN_CENTS, GUARANTEE_MAX_CENTS, MAX_TICKETS_PER_ORDER, MAX_VOUCHERS_PER_ORDER } from './checkout-limits';
 
@@ -31,7 +32,9 @@ const common = {
   method: methodSchema,
   groupName: groupSchema,
   /** Solo sin sesión: con sesión se usa el email de la cuenta, nunca el que envía el navegador. */
-  email: emailSchema.nullable()
+  email: emailSchema.nullable(),
+  /** La casilla de las condiciones marcada y la versión que se tenía delante (Sprint 5.15, decisión 48): sin ella no se paga. */
+  terms: acceptedTermsSchema
 };
 
 export const checkoutInputSchema = z.discriminatedUnion('kind', [

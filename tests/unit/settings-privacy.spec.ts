@@ -136,7 +136,8 @@ describe('catálogo de ajustes · validación por clave', () => {
   });
 
   it('los valores por defecto coinciden con DECISIONES_TECNICAS §6', () => {
-    expect(settingDefinition('hucha.mode').defaultValue).toBe('PLEDGE');
+    // Mi Hucha sale apagada (decisión 38, Sprint 5.15).
+    expect(settingDefinition('hucha.mode').defaultValue).toBe('DISABLED');
     expect(settingDefinition('email.provider').defaultValue).toBe('brevo');
     expect(settingDefinition('autoBoost.publicDisclosureDefault').defaultValue).toBe('SHOW');
     expect(settingDefinition('paycomet.merchantCode').envFallback).toBe('PAYCOMET_MERCHANT_CODE');

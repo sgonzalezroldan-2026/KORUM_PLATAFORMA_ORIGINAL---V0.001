@@ -1,5 +1,6 @@
 import type { SplitCandidate } from '@/core/finance/campaign-window';
 import { getAccountBalance } from '@/core/finance/ledger.service';
+import { withinPledgeWithdrawal } from '@/core/pledges/pledge-rules';
 import type { Db } from '@/lib/db';
 
 /**
@@ -8,15 +9,25 @@ import type { Db } from '@/lib/db';
  * propio que movió parte de su dinero a otra campaña solo aporta lo que no salió: entre todas las campañas, nunca se reparte un cobro dos veces.
  * Un reparto anulado (`CANCELLED`, Sprint 4.4a) no cuenta como usado: ese dinero nunca salió.
  */
-export async function payoutCandidates(tx: Db, initiativeId: number, payoutId: number): Promise<SplitCandidate[]> {
+export async function payoutCandidates(tx: Db, initiativeId: number, payoutId: number, now: Date = new Date()): Promise<SplitCandidate[]> {
   const usable = { status: 'COMPLETED' as const, paycometOrder: { not: null }, paycometAuthCode: { not: null } };
   // Una detrás de otra: dentro de una transacción solo hay una conexión.
   const charges = await tx.contribution.findMany({
     where: { initiativeId, totalChargedCents: { gt: 0 }, ...usable },
-    select: { id: true, totalChargedCents: true, createdAt: true, partialRefund: { select: { amountCents: true } }, sponsor: { select: { id: true, amountCents: true, reassignedCents: true, isMatchingPool: true } } }
+    select: {
+      id: true,
+      totalChargedCents: true,
+      amountCents: true,
+      createdAt: true,
+      partialRefund: { select: { amountCents: true } },
+      walletSubscription: { select: { activatedAt: true } },
+      sponsor: { select: { id: true, amountCents: true, reassignedCents: true, isMatchingPool: true } }
+    }
   });
-  // Lo ya devuelto de un cobro en una devolución parcial de vales (Sprint 5.14c) no se puede repartir: Paycomet solo reparte lo que queda del cobro.
-  const partiallyRefunded = new Map(charges.map((charge) => [charge.id, charge.partialRefund?.amountCents ?? 0]));
+  // Lo ya devuelto de un cobro en una devolución parcial (vales, Sprint 5.14c; gestión de Mi Hucha, 5.15) no se puede repartir: Paycomet solo reparte lo que
+  // queda del cobro. Y mientras un cobro de Mi Hucha siga en sus 14 días, su gestión tampoco: aún se puede devolver (auditoría financiera del 5.15).
+  const withdrawable = (charge: (typeof charges)[number]) => charge.walletSubscription !== null && charge.partialRefund === null && (charge.walletSubscription.activatedAt === null || withinPledgeWithdrawal(charge.walletSubscription.activatedAt, now));
+  const partiallyRefunded = new Map(charges.map((charge) => [charge.id, charge.partialRefund?.amountCents ?? (withdrawable(charge) ? charge.totalChargedCents - charge.amountCents : 0)]));
   const allocations = await tx.sponsorAllocation.findMany({
     where: { initiativeId, withdrawnAt: null, contribution: usable },
     select: { contributionId: true, amountCents: true, contribution: { select: { createdAt: true, totalChargedCents: true } } }

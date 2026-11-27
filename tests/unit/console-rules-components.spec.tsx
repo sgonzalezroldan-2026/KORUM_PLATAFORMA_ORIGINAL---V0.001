@@ -91,7 +91,7 @@ const RULES: GlobalRulesInput = {
 };
 const UPDATED_AT = '2026-11-12T10:00:00.000Z';
 const VERSION = rulesVersionOf(RULES);
-const form = (overrides: Partial<Parameters<typeof GlobalRulesForm>[0]> = {}) => <GlobalRulesForm rules={RULES} version={VERSION} margins={{}} acknowledgements={[]} {...overrides} />;
+const form = (overrides: Partial<Parameters<typeof GlobalRulesForm>[0]> = {}) => <GlobalRulesForm rules={RULES} version={VERSION} margins={{}} acknowledgements={[]} huchaEnabled {...overrides} />;
 
 describe('QA-A04 · motor de reglas: formulario con salud de precios en vivo', () => {
   it('abre con los valores por defecto, sus avisos junto a los campos y el validador de entradas en positivo', () => {

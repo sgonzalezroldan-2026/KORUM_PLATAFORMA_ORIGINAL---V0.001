@@ -20,6 +20,41 @@
 
 ## Entradas
 
+### Sprint 5.15 — Aceptación en el pago y devoluciones de 14 días (N13, N14, N15) · 2026-11-27 · terminado
+
+- **Modelo y esfuerzo usados:** Claude Opus 5.5 · alto (el que pide la ficha). Auditoría: `fintech-escrow-auditor`, `antifraud-legal-guardian`, `ux-school-director-reviewer` y `qa-e2e-verifier`, con los modelos fijados en `.claude/agents/`.
+- **Duración:** estimada, 6–8 h; real, de las 16:45 a las 20:00 aproximadamente (unas 3 h y cuarto de reloj, con las auditorías y las pruebas en segundo plano: dos vueltas del auditor financiero, dos del de seguridad, tres del de experiencia y dos pasadas finales). Del promotor: cuatro preguntas al abrir.
+- **Decisiones del promotor (formato «qué pasa hoy, ejemplo, opciones, recomendación»):**
+  1. **Decisión 105:** la ficha y la tarjeta de una venta de vales tampoco llevan su frase de los 14 días (la dicen la ventana de las condiciones y el recibo); la aportación «sin producto» conserva su aviso. (El promotor eligió quitarla; la recomendación era conservarla.)
+  2. **Decisión 106 (la recomendada):** apagar Mi Hucha con aportaciones vivas pide confirmarlo; se cancelan todas, se borran las tarjetas, cada familia recibe un email y, en sus primeros 14 días, recupera la gestión.
+  3. **Decisión 107 (la recomendada):** el desistimiento de Mi Hucha pedido por email lo atiende el Super-Admin desde *Soporte*, con el día del email.
+  4. **Decisión 108 (la recomendada):** el mínimo mensual de Mi Hucha es 5 €, como una donación.
+- **Qué se ha hecho:**
+  - **Migración `20261206090000_payment_acceptance`:** `LegalAcceptance.contributionId` y origen `pago` (con `CHECK` que los ata y la guarda de inmutabilidad redefinida); `WalletSubscription.activatedAt` (rellenada desde el asiento del primer cobro); motivos `SERVICE_DISABLED` y `WITHDRAWAL_REQUEST`; `PartialRefund` con el motivo `PLEDGE_FEE_WITHDRAWAL` (sin vales ni hucha); importes rápidos de menos de 5 € a los de partida.
+  - **Casilla obligatoria y ventana «Las condiciones, en resumen»** (`PaymentTermsField`, `ConditionsDialog`) en el pago de donaciones, entradas, vales y Mi Hucha, con «Cómo usamos tus datos»; quién vende (empresa o entidad sin ánimo de lucro) según la forma jurídica y el NIF; el servidor exige la casilla y la versión vigente (`TERMS_CHANGED` si cambió) y guarda la aceptación con el pago antes de pedir la página de Paycomet.
+  - **Recibos** con lo que aplica y la versión aceptada (donación, entradas, vales con su fecha de devolución, bienvenida de Mi Hucha); ningún enlace para recuperar la aportación voluntaria (decisión 80).
+  - **Donación mínima de 5 €** (decisión 73), también en Mi Hucha.
+  - **Mi Hucha:** apagada por defecto; encenderla exige sus condiciones publicadas; condiciones propias aceptadas con su casilla; cancelar en los 14 días naturales desde el primer pago devuelve la gestión (y, si después la campaña no se consigue, se devuelve el resto del cobro); apagado ordenado con aviso (`pledge.cancelled`); herramienta de desistimiento por email en *Soporte*; aviso de 30 días de una versión nueva de sus condiciones (`pledge.termsChange`).
+  - **Fichas (`R-03`, decisiones 83 y 105):** eventos y vales sin frase de devolución ni «Independencia total de proveedores», con «Venta hasta el…».
+  - **`R-32` y `R-33`:** la salud de precios no avisa de Mi Hucha apagada y `llms.txt` no la nombra.
+  - **Documentos:** CUMPLIMIENTO §8 (decisiones 105 a 108; 22, 38, 39, 48, 73, 80 y 83 construidas) y §9 (`L-016` y `L-020` resueltos), registro de deuda (N13, N14 y N15 hechos; 37 puntos legales abiertos), plan, DECISIONES_TECNICAS §2.41 y §6, EXPERIENCIA §4, PRD, tabla de plazos, Reglas 02 y 03, `AGENTS.md` y la skill de pagos (`.claude/` regenerado).
+- **Pruebas nuevas:** `tests/unit/payment-terms.spec.tsx`; `tests/integration/payment-acceptance.spec.ts`, `tests/integration/pledge-withdrawal.spec.ts` y el ayudante `tests/integration/payment-terms.ts`; casos nuevos en `family-checkout`, `pledge-rules`, `admin-settings-components`, `voucher-*`, `pledges`, `console-*` y en la E2E de pago, vales y Mi Hucha (la E2E enciende Mi Hucha en su preparación, como si el Super-Admin la hubiera activado).
+- **Lo que salió y se corrigió dentro del sprint:**
+  - `fintech-escrow-auditor`, dos vueltas: 6 hallazgos (el aviso del resto llegado después de que la API lo asentara se retenía; la donación con solo la gestión devuelta perdía su certificado y salía del Modelo 182; la gestión podía devolverse de un cobro ya repartido; el primer pago con Mi Hucha ya apagada se quedaba la gestión; la votación informaba de más; un mensaje de revisión hablaba de vales) y 0.
+  - `antifraud-legal-guardian`, dos vueltas: 5 hallazgos (el plazo se cortaba horas antes y se anunciaba con un día menos: ahora son 14 días naturales de España; el aviso de cancelación decía cosas falsas a un alta sin pagar; el día del email no se validaba; la cancelación desde la consola no estaba atada al email buscado; la capa de solo-alta se abrió más de lo necesario) y 0.
+  - `ux-school-director-reviewer`, tres vueltas: 7 hallazgos menores (fechas ISO en la consola, enlaces pegados, dos nombres de la entidad en la misma ventana, error de la confirmación de apagado sin asociar a su casilla, textos de «sin producto», catalán, opción cortada del desplegable de Mi Hucha), 1 (la clave interna en el resumen del error) y 0.
+  - La primera E2E encontró un fallo real: Escape en la ventana de las condiciones cerraba también el pago (React propaga el `close` de los diálogos); corregido en los dos diálogos.
+  - `qa-e2e-verifier`, primera pasada final: todo en verde, con una observación (con la página de ajustes abierta desde antes de que una familia activara Mi Hucha, la casilla de confirmación no aparecía). Corregida (la página se vuelve a leer y el foco va a la casilla) y repetida la pasada final completa.
+- **Pendiente / deuda (con sprint):** ninguna nueva. La casilla de comercios sigue en el 5.16b y el IVA de los ingresos en el 5.20a. Revisión nativa de ca y en al final de la batida, como siempre. Producción (6.1): publicar las condiciones de la aportación mensual antes de encender Mi Hucha.
+- **Puertas:**
+  - P1 ✅: invariantes (1071 archivos de código, 912 documentos, 48 migraciones con sus guardas, `.claude/` en sincronía), `typecheck` y `lint` a 0.
+  - P2 ✅: unitarias 95/95 archivos (2.306 en verde, 1 omitida, la de siempre) e integración 62/62 archivos (1.185 en verde) contra PostgreSQL 16 real, en la pasada final.
+  - P3 ✅: `fintech-escrow-auditor` APROBADO a la segunda vuelta; `antifraud-legal-guardian` APROBADO a la segunda; `ux-school-director-reviewer` APROBADO a la tercera; `qa-e2e-verifier` APROBADO en la pasada final.
+  - P4 ✅: E2E completa en modo CI sobre la compilación de producción: 597 en verde, 0 fallos, 33 omitidas (las deliberadas) y 0 intermitencias, sin reintentos, en las dos pasadas finales. Recorrido real a 1440 y 430 con el MCP de Playwright: el revisor de experiencia (pago, ventana de condiciones, vales, evento, Mi Hucha, consola, en es/ca/en) y el verificador en la pasada final. axe sin incidencias, sin desbordes y 0 errores de consola.
+  - P5 ✅: tras cada corrección, P1 y unitarias completas y lo afectado (integración completa al tocar el dinero; E2E de pago, vales, Mi Hucha, Fondo, ajustes, liquidaciones y recorrido completo). Después, la pasada final completa desde la 1, y otra tras la observación del verificador.
+- **Nota de entorno:** la `.env.local` apunta a una base local parada (puerto 5440); para compilar se usan `DATABASE_URL` y `DIRECT_URL` del esquema `korum_e2e` del PostgreSQL 16 del 5433.
+- **Siguiente sprint:** 5.16a · Comercios en dos modos: motor · Claude Opus 5.5 · esfuerzo alto · 6–8 h.
+
 ### Sprint 5.10d — Cumplimiento: baja de la entidad, suspensión por el Super-Admin y fin del encargo (N22) · 2026-11-27 · terminado
 
 - **Modelo y esfuerzo usados:** Claude Opus 5.5 · alto (el que pide la ficha). Auditoría: `fintech-escrow-auditor`, `antifraud-legal-guardian`, `ux-school-director-reviewer` y `qa-e2e-verifier`, con los modelos fijados en `.claude/agents/`.
