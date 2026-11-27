@@ -78,6 +78,7 @@ export async function loadEntitySettings(db: KorumPrismaClient, actor: SessionAc
         maxIdeaDays: true,
         sponsorTiersCents: true,
         phone: true,
+        generalEmail: true,
         contentLocale: true,
         publicIndexing: true,
         name: true,

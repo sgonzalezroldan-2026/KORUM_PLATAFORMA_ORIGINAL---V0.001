@@ -1,4 +1,5 @@
 import { planPayoutSplits, SPLIT_WINDOW_DAYS } from '@/core/finance/campaign-window';
+import { findBlockingSuspension, findPayoutBlockingSuspension } from '@/repositories/entity-standing';
 import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
 import { payoutApprovalLines, splitTransferLines } from '@/core/finance/payment-journals';
 import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
@@ -36,6 +37,8 @@ export type PayoutBlockCode =
   | 'SIGNATURES'
   | 'WINDOW_EXPIRED'
   | 'REFUND_WINDOW_OPEN'
+  /** KORUM ha suspendido la entidad o esa campaña (Sprint 5.10d) y no ha dejado liquidar su dinero: no sale nada hacia la entidad. */
+  | 'ENTITY_SUSPENDED'
   | 'WRONG_STATUS';
 
 export class PayoutNotAllowedError extends Error {
@@ -64,6 +67,17 @@ const DAY_MS = 86_400_000;
 function assertVerifiedOrganization(payoutId: number, organization: { kybStatus: string; archivedAt: Date | null }): void {
   if (organization.kybStatus !== 'VERIFIED') throw new PayoutNotAllowedError(payoutId, 'la entidad no ha superado la verificación (KYB)', 'KYB_NOT_VERIFIED');
   if (organization.archivedAt) throw new PayoutNotAllowedError(payoutId, 'la entidad está archivada', 'KYB_NOT_VERIFIED');
+}
+
+/**
+ * Con la entidad o la campaña suspendidas no sale dinero hacia la entidad (condiciones §15.2), salvo que el Super-Admin haya dejado liquidar esa campaña
+ * (decisión 97), y entonces solo a la cuenta verificada de la propia entidad, nunca a un proveedor.
+ */
+async function assertPayoutNotSuspended(db: Db, payoutId: number, organizationId: string, initiativeId: number, destinationType: string): Promise<void> {
+  if (!(await findBlockingSuspension(db, organizationId, initiativeId))) return;
+  if (destinationType !== 'ORGANIZATION' || (await findPayoutBlockingSuspension(db, organizationId, initiativeId))) {
+    throw new PayoutNotAllowedError(payoutId, 'la entidad o la campaña están suspendidas', 'ENTITY_SUSPENDED');
+  }
 }
 
 /** Cuenta del proveedor resuelta por quien llama desde el IBAN descifrado, y la huella que dio ese IBAN (debe ser la firmada). */
@@ -119,6 +133,7 @@ async function approveSignedPayout(db: Db, payoutId: number, signatureSecret: st
       if (payout.beneficiaryDigest === null || providerDestination.beneficiaryDigest !== payout.beneficiaryDigest) throw new PayoutNotAllowedError(payoutId, 'la cuenta del proveedor no es la firmada', 'SIGNATURES');
     }
     if (!account) throw new PayoutNotAllowedError(payoutId, 'no hay cuenta destino en Paycomet', 'DESTINATION_ACCOUNT_MISSING');
+    await assertPayoutNotSuspended(tx, payoutId, payout.organizationId, initiativeId, payout.destinationType);
 
     // Un evento cuya fecha ya pasó se liquida aunque un contracargo lo baje de la meta: ya no puede vender más.
     const eventHeld = initiative.format === 'TICKETING' && initiative.closesAt <= now;
@@ -209,6 +224,7 @@ export async function executeApprovedPayout(db: Db, provider: PaymentProvider, p
   if (payout.status === 'EXECUTED') return { status: 'EXECUTED', doneCents: payout.netPaidCents };
   if (payout.status === 'PENDING_DOUBLE_CHECK') throw new PayoutNotAllowedError(payoutId, 'aún no está aprobada');
   assertVerifiedOrganization(payoutId, payout.organization);
+  await assertPayoutNotSuspended(db, payoutId, payout.organizationId, payout.initiativeId, payout.destinationType);
   const { destinationSplitId } = payout;
   if (!destinationSplitId) throw new PayoutNotAllowedError(payoutId, 'no tiene una cuenta destino fijada al aprobar', 'DESTINATION_ACCOUNT_MISSING');
   const scope = { organizationId: payout.organizationId, initiativeId: payout.initiativeId, destinationType: payout.destinationType };

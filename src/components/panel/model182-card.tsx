@@ -37,7 +37,7 @@ export function Model182Card({ orgSlug, verified, years, defaultYear, defaultPho
 
   if (!verified) {
     return (
-      <section aria-labelledby={`${ids.year}-title`} className="korum-notebook-sheet flex flex-col gap-2">
+      <section id="modelo-182" aria-labelledby={`${ids.year}-title`} className="korum-notebook-sheet flex scroll-mt-4 flex-col gap-2">
         <h2 id={`${ids.year}-title`} className="font-corp text-lg font-extrabold text-varsity-navy">
           {t('title')}
         </h2>
@@ -93,7 +93,7 @@ export function Model182Card({ orgSlug, verified, years, defaultYear, defaultPho
   }
 
   return (
-    <section aria-labelledby={`${ids.year}-title`} className="korum-trust-vault flex flex-col gap-3 p-5">
+    <section id="modelo-182" aria-labelledby={`${ids.year}-title`} className="korum-trust-vault flex scroll-mt-4 flex-col gap-3 p-5">
       <h2 id={`${ids.year}-title`} className="font-corp text-lg font-extrabold text-varsity-navy">
         {t('title')}
       </h2>

@@ -1,4 +1,5 @@
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
+import { findBlockingSuspension } from '@/repositories/entity-standing';
 import { postJournal } from '@/core/finance/ledger.service';
 import { selfBoostLines } from '@/core/finance/payment-journals';
 import { fixHasEffect, missingToGoal, planNegativeReturnFix, SELF_BOOST_AUTH_CODE, selfBoostOrder, selfBoostRejection, SelfBoostNotAllowedError, type NegativeReturnFixPlan } from '@/core/finance/self-boost';
@@ -53,6 +54,8 @@ export async function executeSelfBoost(db: Db, actor: VerifiedSuperadminActor, i
     if (!initiative) throw new SelfBoostNotAllowedError(input.initiativeId, 'NOT_FOUND', 'no existe');
     if (initiative.organization.archivedAt !== null) throw new SelfBoostNotAllowedError(input.initiativeId, 'ORG_ARCHIVED', 'la entidad está archivada');
     if (locked.count === 0) throw new SelfBoostNotAllowedError(input.initiativeId, 'NOT_FUNDRAISING', `está en estado ${initiative.status}`);
+    // Ni en una campaña ni en una entidad suspendidas: su dinero puede acabar devuelto o parado (auditoría de seguridad del 5.10d, B6).
+    if (await findBlockingSuspension(tx, initiative.organizationId, input.initiativeId)) throw new SelfBoostNotAllowedError(input.initiativeId, 'SUSPENDED', 'la entidad o la campaña están suspendidas');
     const rejection = selfBoostRejection(initiative, input.expectedAmountCents, now);
     if (rejection !== null) throw new SelfBoostNotAllowedError(input.initiativeId, rejection, rejection === 'AMOUNT_CHANGED' ? `lo que falta ya no es ${input.expectedAmountCents} céntimos` : rejection);
 

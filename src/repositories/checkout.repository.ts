@@ -1,4 +1,5 @@
 import type { KorumPrismaClient } from '@/lib/prisma';
+import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from './entity-standing';
 import { ResourceNotFoundError } from './tenant-guard';
 
 /**
@@ -13,7 +14,7 @@ const PUBLIC_STATUSES = ['FUNDRAISING', 'GOAL_REACHED', 'CLOSED'] as const;
 export async function getCheckoutContext(db: KorumPrismaClient, slug: string, initiativeId: number) {
   const [initiative, config] = await Promise.all([
     db.initiative.findFirst({
-      where: { id: initiativeId, status: { in: [...PUBLIC_STATUSES] }, organization: { slug, archivedAt: null } },
+      where: { id: initiativeId, status: { in: [...PUBLIC_STATUSES] }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
       select: {
         id: true,
         organizationId: true,

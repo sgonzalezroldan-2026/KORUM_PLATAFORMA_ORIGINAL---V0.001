@@ -4,7 +4,9 @@ import { z } from 'zod';
 import type { VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
 import { requireVerifiedSuperadmin } from '@/lib/auth/session';
+import { dispatchOutboxSoon } from '@/lib/panel/outbox-soon';
 import { getPrisma } from '@/lib/prisma';
+import { announceClosure, cancelClosure, decideSuspendedFunds, liftSuspension, openBlockedCopy, releaseSuspendedFund, StandingRejectedError, suspendEntity, type StandingResult } from '@/services/admin/entity-standing.service';
 import { KybReviewRejectedError, releaseOrganizationCif, reviewKyb } from '@/services/admin/kyb-review.service';
 import { addOrganizationCategory, OrgAdminRejectedError, saveOrganizationTariffs, setOrganizationCategoryRule } from '@/services/admin/org-admin.service';
 
@@ -64,4 +66,50 @@ export async function addCategoryAction(payload: unknown): Promise<EntityActionR
   const parsed = withOrganization.extend({ category: z.unknown() }).safeParse(payload);
   if (!parsed.success) return { status: 'INVALID_INPUT' };
   return run('organization.category_add', (actor) => addOrganizationCategory(getPrisma(), actor, parsed.data.organizationId, parsed.data.category));
+}
+
+/**
+ * Suspensión y cierre (Sprint 5.10d, decisiones 56, 96, 97 y 99): suspender la entidad o una campaña, levantarlo, decidir el dinero de lo suspendido, anunciar o
+ * anular el cierre y abrir la copia bloqueada de una entidad cerrada. Los avisos a quienes firman y al email general salen al momento.
+ */
+async function runStanding(operation: string, work: (actor: VerifiedSuperadminActor) => Promise<StandingResult>): Promise<EntityActionResult> {
+  try {
+    const actor = await requireVerifiedSuperadmin(operation);
+    const result = await work(actor);
+    dispatchOutboxSoon(getPrisma(), result.outbox, 'outbox-after-entity-standing');
+    return result.detail ? { status: 'DONE', detail: result.detail } : { status: 'DONE' };
+  } catch (error) {
+    if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
+    if (error instanceof StandingRejectedError) return { status: 'REJECTED', reason: error.reason, fields: error.fields };
+    throw error;
+  }
+}
+
+export async function suspendEntityAction(payload: unknown): Promise<EntityActionResult> {
+  return runStanding('organization.suspend', (actor) => suspendEntity(getPrisma(), actor, payload));
+}
+
+export async function liftSuspensionAction(payload: unknown): Promise<EntityActionResult> {
+  return runStanding('organization.suspension_lift', (actor) => liftSuspension(getPrisma(), actor, payload));
+}
+
+export async function decideSuspendedFundsAction(payload: unknown): Promise<EntityActionResult> {
+  return runStanding('organization.suspension_funds', (actor) => decideSuspendedFunds(getPrisma(), actor, payload));
+}
+
+/** Dejar que una entidad suspendida liquide su Fondo de actividades (decisión 100). */
+export async function releaseSuspendedFundAction(payload: unknown): Promise<EntityActionResult> {
+  return runStanding('organization.suspension_fund_release', (actor) => releaseSuspendedFund(getPrisma(), actor, payload));
+}
+
+export async function announceClosureAction(payload: unknown): Promise<EntityActionResult> {
+  return runStanding('organization.closure_announce', (actor) => announceClosure(getPrisma(), actor, payload));
+}
+
+export async function cancelClosureAction(payload: unknown): Promise<EntityActionResult> {
+  return runStanding('organization.closure_cancel', (actor) => cancelClosure(getPrisma(), actor, payload));
+}
+
+export async function openBlockedCopyAction(payload: unknown): Promise<EntityActionResult> {
+  return runStanding('organization.blocked_copy_open', (actor) => openBlockedCopy(getPrisma(), actor, payload));
 }

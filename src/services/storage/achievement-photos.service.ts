@@ -69,7 +69,8 @@ export async function publishAchievementPhoto(db: KorumPrismaClient, storage: St
   if (input.noIdentifiableMinors !== true) throw new AchievementPhotoRejectedError('CONFIRMATION_REQUIRED');
   const target = { targetType: 'Initiative', action: 'achievement.photo' };
   await requireSecondFactor(db, actor, input.organizationId, target.action);
-  await authorizeTenant(db, actor, input.organizationId, { roles: STAFF, ...target, allowSuperadmin: false });
+  // Con la campaña como objetivo: una campaña suspendida no cambia sus fotos (Sprint 5.10d).
+  await authorizeTenant(db, actor, input.organizationId, { roles: STAFF, ...target, targetId: input.initiativeId, allowSuperadmin: false });
   await loadEditableInitiative(db, actor, input.organizationId, input.initiativeId);
 
   // Se reduce a 1.600 px y se recodifica: la foto pública pesa una décima parte y no lleva metadatos (ubicación del móvil) ni el original se guarda.
@@ -130,7 +131,7 @@ export async function publishAchievementPhoto(db: KorumPrismaClient, storage: St
 /** Mensaje de agradecimiento del centro a las familias (`Initiative.thanksMessage`). Vacío lo quita. */
 export async function saveThanksMessage(db: KorumPrismaClient, actor: SessionActor, input: { organizationId: string; initiativeId: number; message: string }) {
   await requireSecondFactor(db, actor, input.organizationId, 'achievement.thanks');
-  await authorizeTenant(db, actor, input.organizationId, { roles: STAFF, action: 'achievement.thanks', targetType: 'Initiative', allowSuperadmin: false });
+  await authorizeTenant(db, actor, input.organizationId, { roles: STAFF, action: 'achievement.thanks', targetType: 'Initiative', targetId: input.initiativeId, allowSuperadmin: false });
   await loadEditableInitiative(db, actor, input.organizationId, input.initiativeId);
   const message = input.message.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, THANKS_MESSAGE_MAX);
   await db.initiative.update({ where: { id: input.initiativeId }, data: { thanksMessage: message === '' ? null : message } });

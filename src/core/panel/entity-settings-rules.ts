@@ -131,6 +131,17 @@ export const entitySettingsSchema = z.object({
     .max(30)
     .transform(normalizeEntityPhone)
     .refine((value) => value === '' || /^\+?[0-9]{9,15}$/.test(value)),
+  /**
+   * Email general de la entidad (Sprint 5.10d): recibe los avisos de la baja y de una suspensión (y, desde el Sprint 5.19, de cada liberación con firma única).
+   * Vacío para no tenerlo; sin el campo, no se cambia.
+   */
+  generalEmail: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254)
+    .refine((value) => value === '' || (value.length >= 6 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)))
+    .optional(),
   contentLocale: z.enum(['es', 'ca', 'en']),
   publicIndexing: z.boolean()
 });
@@ -153,6 +164,7 @@ export function settingsToColumns(settings: EntitySettings) {
     maxIdeaDays: settings.maxIdeaDays,
     sponsorTiersCents: settings.sponsorTiersEuros.map((euros) => euros * 100),
     phone: settings.phone === '' ? null : settings.phone,
+    ...(settings.generalEmail === undefined ? {} : { generalEmail: settings.generalEmail === '' ? null : settings.generalEmail }),
     contentLocale: settings.contentLocale,
     publicIndexing: settings.publicIndexing
   };
@@ -169,6 +181,7 @@ export function settingsFromColumns(organization: {
   maxIdeaDays: number;
   sponsorTiersCents: number[];
   phone: string | null;
+  generalEmail?: string | null;
   contentLocale: string;
   publicIndexing: boolean;
 }): EntitySettingsInput {
@@ -183,6 +196,7 @@ export function settingsFromColumns(organization: {
     maxIdeaDays: organization.maxIdeaDays,
     sponsorTiersEuros: trio([...organization.sponsorTiersCents].sort((a, b) => a - b), [100, 250, 500]),
     phone: organization.phone ?? '',
+    generalEmail: organization.generalEmail ?? '',
     contentLocale: organization.contentLocale === 'ca' || organization.contentLocale === 'en' ? organization.contentLocale : 'es',
     publicIndexing: organization.publicIndexing
   };

@@ -1,6 +1,6 @@
 # Condiciones de uso de KORUM
 
-> **Documento:** `condiciones-generales` · **Versión:** 2026-11-21 · **Estado:** VALIDADO por el promotor (2026-11-18; los idiomas del §19, el 2026-11-21, Sprint 5.10a; la campaña que supera la meta del §4.1, decisión 68, y la aportación mínima, el cierre de los pagos y la aportación voluntaria de los §4.1, §4.2 y §5, decisiones 73, 79 y 80, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `condiciones-generales` · **Versión:** 2026-11-27 · **Estado:** VALIDADO por el promotor (2026-11-18; la campaña suspendida del §4.3, decisión 97, el 2026-11-27, Sprint 5.10d; los idiomas del §19, el 2026-11-21, Sprint 5.10a; la campaña que supera la meta del §4.1, decisión 68, y la aportación mínima, el cierre de los pagos y la aportación voluntaria de los §4.1, §4.2 y §5, decisiones 73, 79 y 80, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** familias, socios, vecinos y cualquier persona que aporta, compra, firma una idea o escribe a soporte.
 > **Se publica en:** `/condiciones` (Sprint 5.10a). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -65,6 +65,8 @@ Cuando vence el plazo sin lograr la meta, la entidad tiene **14 días** para ele
 Si la entidad no decide en esos 14 días, **la plataforma devuelve el 100 % de forma automática**. Si antes de ese plazo ya no diera tiempo a votar, la devolución se adelanta.
 
 El día en que vence la campaña te enviamos un email con la fecha exacta en la que, como muy tarde, recuperarás tu dinero si no se hace nada con él.
+
+**Si KORUM suspende la campaña o su entidad** (por ejemplo, por indicios de fraude), tu dinero sigue retenido en PAYCOMET mientras se aclara. Antes de que venza su plazo se devuelve a quienes aportaron o se entrega a la entidad, según corresponda, y si nadie lo ha decidido a tiempo se devuelve el 100 % de forma automática. Si la suspensión es por un motivo grave, la campaña deja de verse y no admite más pagos mientras dura.
 
 ### 4.4 La votación de un proyecto más pequeño
 

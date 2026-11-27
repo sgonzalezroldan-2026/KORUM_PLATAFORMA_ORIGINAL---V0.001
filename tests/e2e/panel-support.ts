@@ -21,7 +21,8 @@ export interface RegisteredEntity {
 }
 
 export async function registerEntityAndEnterPanel(page: Page, isMobile: boolean): Promise<RegisteredEntity> {
-  const suffix = `${isMobile ? 'm' : 'd'}${Date.now().toString(36)}`;
+  // Con una parte al azar: dos pruebas en paralelo que dan de alta en el mismo milisegundo no chocan por el nombre (y el slug) de la entidad.
+  const suffix = `${isMobile ? 'm' : 'd'}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
   const director = uniqueEmail('direccion');
   const cosigner = uniqueEmail('afa');
   const password = 'una-contraseña-muy-larga';

@@ -133,7 +133,8 @@ export async function loadStudioContext(db: Db, organizationId: string): Promise
     forProfitSchool: isForProfitSchool(organization.legalForm),
     maxCampaignDays: global.maxCampaignDays,
     categories,
-    kybVerified: organization.kybStatus === 'VERIFIED'
+    kybVerified: organization.kybStatus === 'VERIFIED',
+    entityLeaving: (await db.organizationExit.count({ where: { organizationId, status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } } })) > 0
   };
 }
 

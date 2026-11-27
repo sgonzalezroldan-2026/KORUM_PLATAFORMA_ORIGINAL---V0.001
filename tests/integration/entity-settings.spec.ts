@@ -309,7 +309,18 @@ describe('Ajustes generales', () => {
     await expect(saveEntitySettings(db, cosigner, organization.id, { ...valid, sponsorTiersEuros: [100, 250, 50_000] })).rejects.toBeInstanceOf(EntitySettingsError);
     await expect(saveEntitySettings(db, cosigner, organization.id, { ...valid, donationPresetsEuros: [1.5, 15, 40] })).rejects.toBeInstanceOf(EntitySettingsError);
     const reloaded = await loadEntitySettings(db, cosigner, organization.id);
-    expect(reloaded.settings).toEqual({ ...valid, phone: '+34931234567' });
+    expect(reloaded.settings).toEqual({ ...valid, phone: '+34931234567', generalEmail: '' });
+
+    // Email general de la entidad (Sprint 5.10d): en minúsculas, y en la auditoría solo que cambió, no la dirección.
+    await saveEntitySettings(db, cosigner, organization.id, { ...valid, generalEmail: 'Secretaria@AMPA-Pruebas.example' });
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).generalEmail).toBe('secretaria@ampa-pruebas.example');
+    const emailAudit = await db.auditLog.findFirstOrThrow({ where: { organizationId: organization.id, action: 'organization.settings_updated' }, orderBy: { id: 'desc' } });
+    expect(JSON.stringify(emailAudit.metadataJson)).not.toContain('secretaria@');
+    expect(emailAudit.metadataJson).toMatchObject({ generalEmailChanged: true });
+    await expect(saveEntitySettings(db, cosigner, organization.id, { ...valid, generalEmail: 'sin-arroba' })).rejects.toMatchObject({ fields: ['generalEmail'] });
+    // Sin el campo, no se toca.
+    await saveEntitySettings(db, cosigner, organization.id, valid);
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).generalEmail).toBe('secretaria@ampa-pruebas.example');
   });
 
   it('al bajar el mínimo de firmas, las ideas que ya lo cumplen pasan a la doble firma con su aviso; las caducadas o con pocas firmas, no', async () => {

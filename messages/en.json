@@ -939,6 +939,115 @@
         "policy": "Why we process it, how long we keep it and how to exercise your rights are in the privacy policy (section “If you sign for an organisation”): {policy}",
         "cta": "See the organisation’s documents",
         "footnote": "If you didn’t know about this, talk to the other signatory or write to support from the dashboard."
+      },
+      "standing": {
+        "cta": "Open the dashboard",
+        "facts": {
+          "when": "When",
+          "reason": "Reason",
+          "deadline": "Deadline to put it right",
+          "effective": "Closure date",
+          "downloadUntil": "You can download your data until"
+        },
+        "reasons": {
+          "FRAUD": "Signs of fraudulent use of the platform",
+          "ILLEGAL_USE": "Use contrary to the law or the applicable rules",
+          "ETHICS_HARMFUL_CONTENT": "Offensive, discriminatory or violent content, or content that incites hatred",
+          "ETHICS_FOREIGN_PURPOSE": "Use for purposes unrelated to the entity’s own",
+          "ETHICS_MISLEADING_MONEY": "Misleading families about where the money goes",
+          "KYB_DOCUMENTS": "The holder’s documents are not correct",
+          "SERIOUS_BREACH": "Serious breach of the terms",
+          "OVERDUE_DEBT": "Overdue debt to KORUM left unpaid",
+          "PSP_OR_AUTHORITY": "Required by PAYCOMET or an authority"
+        },
+        "review": {
+          "withEmail": "To ask us to review it or to complain, write to us from “Support” in your dashboard or at {email}.",
+          "panelOnly": "To ask us to review it or to complain, write to us from “Support” in your dashboard."
+        },
+        "suspended": {
+          "subject": "{organization}: KORUM has suspended your activity",
+          "preheader": "The reason, the facts and how to ask for a review.",
+          "title": "Activity suspended",
+          "bodyEntity": "KORUM has suspended the activity of {organization} on the platform.",
+          "bodyInitiative": "KORUM has suspended the campaign “{initiative}” of {organization}.",
+          "factsIntro": "The facts it is based on:",
+          "limits": "While it lasts you can enter the dashboard and see everything, but you cannot publish, change, sign or move money. You can always download your data, remove images and texts, answer people’s requests about their data, upload the documents we ask for, hand over a signing seat and ask to leave."
+        },
+        "lifted": {
+          "subject": "{organization}: the suspension has been lifted",
+          "preheader": "Everything works as before.",
+          "title": "Suspension lifted",
+          "bodyEntity": "KORUM has lifted the suspension of {organization}. The dashboard works as before and nothing has been deleted.",
+          "bodyInitiative": "KORUM has lifted the suspension of the campaign “{initiative}” of {organization}. It works as before."
+        },
+        "closureAnnounced": {
+          "subject": "{organization}: notice of closure of your KORUM account",
+          "preheader": "The cause of the suspension has not been put right.",
+          "title": "Notice of closure",
+          "body": "The cause of the suspension of {organization} has not been put right within the deadline and KORUM is going to close your account.",
+          "short": {
+            "FRAUD": "Because there is fraud, the closure starts now, without the 30 days’ notice.",
+            "REPEATED_SERIOUS_BREACH": "Because of repeated serious breaches, the closure starts now, without the 30 days’ notice.",
+            "LAW_OR_AUTHORITY": "Because a law or an authority requires it, the closure starts now, without the 30 days’ notice."
+          },
+          "next": "From the closure date, whatever is running ends under its own rules and then you have 30 days to download your data. A closure works the same as leaving."
+        },
+        "closureCancelled": {
+          "subject": "{organization}: the closure has been cancelled",
+          "preheader": "Your account stays open.",
+          "title": "Closure cancelled",
+          "body": "KORUM has cancelled the closure of {organization}.",
+          "next": "Your account stays open. If you are still suspended, the dashboard notice tells you what you can do."
+        },
+        "exitRequested": {
+          "subject": "{organization}: a request to leave KORUM has been made",
+          "preheader": "Whatever is running ends under its own rules.",
+          "title": "Request to leave",
+          "body": "A person who signs for {organization} has asked to leave KORUM.",
+          "next": "From now on nothing new is published and whatever is running ends under its own rules: it is paid out if it succeeds and refunded if not. Then you will have 30 days to download your data. Until those 30 days start, any of the people who sign can cancel it from the dashboard settings."
+        },
+        "exitCancelled": {
+          "subject": "{organization}: the request to leave has been cancelled",
+          "preheader": "You stay on KORUM as before.",
+          "title": "Request to leave cancelled",
+          "body": "A person who signs for {organization} has cancelled the request to leave.",
+          "next": "You stay on KORUM as before and can publish again."
+        },
+        "downloadWindow": {
+          "subject": "{organization}: 30 days to download your data",
+          "preheader": "Everything that was running has ended.",
+          "title": "Download your data",
+          "body": "Everything {organization} had running on KORUM has now ended.",
+          "next": "From the dashboard you can download the activity log, the files of your campaigns and payouts, the Form 182 file and your invoices. After that, access to the dashboard closes and your page stops being public."
+        },
+        "closed": {
+          "subject": "{organization}: your KORUM account has been closed",
+          "preheader": "Access to the dashboard has closed.",
+          "title": "Account closed",
+          "body": "The 30 days to download the data of {organization} have passed and access to the dashboard has closed. Your page is no longer public.",
+          "next": "KORUM has deleted what it kept on your behalf and keeps, for the time the law sets, what it is required to keep. If during that time you lose your copy of your donors’ tax data or of the activity log, you can ask us for it."
+        },
+        "fundsRefund": {
+          "subject": "{organization}: the money of a suspended campaign is being refunded",
+          "preheader": "Before its PAYCOMET deadline.",
+          "title": "Contributions are being refunded",
+          "body": "The money of the suspended campaign “{initiative}” of {organization} is being refunded to the people who gave it, to their payment method, before its PAYCOMET deadline.",
+          "next": "Each person receives a notice. If it is a voucher sale, what was spent is paid out to the entity."
+        },
+        "fundsRelease": {
+          "subject": "{organization}: you can pay out a suspended campaign",
+          "preheader": "Only to the entity’s verified account.",
+          "title": "Payout allowed",
+          "body": "KORUM allows the money of the suspended campaign “{initiative}” of {organization} to be paid out.",
+          "next": "It is paid out as always, with your signatures, and only to the entity’s verified account. Everything else stays suspended."
+        },
+        "fundRelease": {
+          "subject": "{organization}: you can pay out your Activity Fund",
+          "preheader": "Only to the entity’s verified account.",
+          "title": "Activity Fund released",
+          "body": "KORUM allows {organization} to pay out its Activity Fund.",
+          "next": "It is paid out as always, with your signatures, and only to the entity’s verified account. Everything else stays suspended."
+        }
       }
     },
     "platform": {
@@ -2464,7 +2573,8 @@
         "POOL_CHANGED": "This business no longer has money waiting in its pool: another signatory has moved it to a campaign, or the daily task has. Reload the page.",
         "TARGET_NOT_ELIGIBLE": "That campaign cannot receive it: it is no longer fundraising or it closes after its payment window runs out. Choose another.",
         "RENEWAL_NOT_OPEN": "The link cannot be sent now: the business has already renewed or its badge is not within the renewal period.",
-        "ALREADY_INVITED": "You already sent this year’s invitation to renew: it is only sent once."
+        "ALREADY_INVITED": "You already sent this year’s invitation to renew: it is only sent once.",
+        "ENTITY_SUSPENDED": "The entity is suspended: nothing is signed while it lasts."
       },
       "doubleCheck": {
         "label": "Sign-off for the idea",
@@ -2611,7 +2721,8 @@
         "SAME_PERSON": "The two signatures must come from different people with different email addresses.",
         "PROVIDER_INVOICE_MISSING": "The supplier’s invoice is needed to sign this payout.",
         "DESTINATION_ACCOUNT_MISSING": "The organisation does not have a Paycomet destination account yet.",
-        "RATE_LIMITED": "You have requested several links in a row. Please wait a few minutes before asking for another."
+        "RATE_LIMITED": "You have requested several links in a row. Please wait a few minutes before asking for another.",
+        "ENTITY_SUSPENDED": "The entity or the campaign is suspended: nothing is signed while it lasts. The link is still valid until it expires."
       },
       "retry": "Check the link again",
       "fundMeta": "{amount} · {count, plural, one {from # business} other {from # businesses}}",
@@ -2907,7 +3018,9 @@
         "contact": {
           "legend": "Contact",
           "phone": "Entity’s phone number",
-          "phoneHint": "The entity’s own (office, headquarters…), not a person’s mobile. The signatories can see it and it is suggested as the contact in Modelo 182 (Form 182). Optional."
+          "phoneHint": "The entity’s own (office, headquarters…), not a person’s mobile. The signatories can see it and it is suggested as the contact in Modelo 182 (Form 182). Optional.",
+          "generalEmail": "Entity’s general email",
+          "generalEmailHint": "The entity’s own (office, info@…), not a person’s. We use it to tell the entity about important things on your account, such as leaving or a suspension. Optional."
         },
         "portal": {
           "legend": "Public portal",
@@ -2934,7 +3047,8 @@
           "phone": "Enter a phone number of 9 to 15 digits (it may start with +).",
           "form": "Check the highlighted fields.",
           "FORBIDDEN": "You don’t have permission to change these settings.",
-          "generic": "They couldn’t be saved. Please try again in a few seconds."
+          "generic": "They couldn’t be saved. Please try again in a few seconds.",
+          "generalEmail": "Enter a valid email or leave it empty."
         }
       },
       "team": {
@@ -3165,8 +3279,68 @@
           "generic": "We could not do it. Please try again in a few seconds.",
           "MINORS_NOT_CONFIRMED": "Please confirm that no recognisable child appears in the photo.",
           "RATE_LIMITED": "You have uploaded many images in a short time. Please try again in an hour."
+        },
+        "suspended": "While the entity is suspended you cannot upload a new image. You can still remove the current one."
+      },
+      "exit": {
+        "sectionTitle": "Leave KORUM",
+        "sectionIntro": "You can leave KORUM whenever you like, at no cost. One of the people who sign just has to ask.",
+        "title": "Leaving",
+        "current": {
+          "NONE": "The entity is registered.",
+          "ENTITY": {
+            "NOTICE": "You have asked to leave.",
+            "WINDING_DOWN": "You have asked to leave. Whatever is running is ending.",
+            "DOWNLOAD_WINDOW": "You have asked to leave. You can download your data until {date}."
+          },
+          "CLOSURE": {
+            "NOTICE": "KORUM has announced the closure of your account.",
+            "WINDING_DOWN": "KORUM is closing your account. Whatever is running is ending.",
+            "DOWNLOAD_WINDOW": "KORUM is closing your account. You can download your data until {date}."
+          }
+        },
+        "help": "Whatever is running ends under its own rules and then you have 30 days to download your data.",
+        "request": {
+          "open": "Ask to leave",
+          "intro": "Before you ask, this is what will happen:",
+          "effects": {
+            "noNew": "From now on nothing new is published.",
+            "running": "Whatever is running ends under its own rules: it is paid out if it succeeds and refunded if not.",
+            "download": "When everything has ended, you will have 30 days to download your data.",
+            "closed": "After that, access to the dashboard closes, the page stops being public and the ideas, enquiries, volunteers, images and what you published for each business are deleted.",
+            "kept": "KORUM keeps what the law requires it to keep (money movements, signatures and invoices) and a locked copy of your donors’ tax data and your activity log, unused except for a claim, an authority or if you ask us for it.",
+            "cancel": "Until the 30 days start, any of the people who sign can cancel it.",
+            "suspended": "Asking to leave does not lift the suspension: whatever is running stays on hold until it is cleared up."
+          },
+          "confirm": "I understand what happens and I want to ask for the entity to leave.",
+          "submit": "Ask to leave"
+        },
+        "cancel": {
+          "open": "Cancel the request to leave",
+          "intro": "If you cancel it, you stay on KORUM as before and can publish again.",
+          "confirm": "I want to cancel the entity’s request to leave.",
+          "submit": "Cancel the request to leave"
+        },
+        "done": {
+          "request": "Request to leave made. We have told the other person who signs and the general email.",
+          "cancel": "Request to leave cancelled. You stay on KORUM as before."
+        },
+        "saving": "Saving…",
+        "back": "Back",
+        "tooLate": "The 30 days to download the data have started: the request to leave can no longer be cancelled.",
+        "closureNotCancellable": "The closure was decided by KORUM: it is not cancelled from the dashboard. If you think it is a mistake, write to us from “Support”.",
+        "onlySigners": "Only the people who sign for the entity can ask to leave or cancel it.",
+        "errors": {
+          "REAUTH_REQUIRED": "First confirm the code from your authenticator app.",
+          "FORBIDDEN": "You do not have permission to do this.",
+          "ALREADY_REQUESTED": "The request to leave has already been made.",
+          "TOO_LATE": "The 30 days to download the data have started: the request to leave can no longer be cancelled.",
+          "NOT_CANCELLABLE": "The closure was decided by KORUM: it is not cancelled from the dashboard.",
+          "NOT_FOUND": "There is no request to leave.",
+          "generic": "It could not be done. Try again in a few seconds."
         }
-      }
+      },
+      "suspendedReadOnly": "The entity is suspended: these settings cannot be changed while it lasts. The holder’s documents, the signing team and leaving are still open. See the notice above."
     },
     "fund": {
       "metaTitle": "Activity Fund",
@@ -3271,7 +3445,8 @@
         "PROVIDER_INVOICE_MISSING": "The supplier’s invoice is missing.",
         "RATE_LIMITED": "You have made several requests in a row. Wait a while before trying again.",
         "failed": "We could not complete the action. Try again in a few seconds.",
-        "WINDOW_EXPIRED": "A charge in the payout has passed PAYCOMET’s 90-day period. The payout has been cancelled: request it again with what can be paid out."
+        "WINDOW_EXPIRED": "A charge in the payout has passed PAYCOMET’s 90-day period. The payout has been cancelled: request it again with what can be paid out.",
+        "ENTITY_SUSPENDED": "The entity is suspended: no money leaves the Fund while it lasts."
       },
       "receipt": {
         "title": "Activity Fund payout receipt",
@@ -3538,7 +3713,8 @@
         "VALIDITY_INVALID": "Enter until when the vouchers can be spent.",
         "VALIDITY_BEFORE_CLOSE": "Vouchers cannot expire before the day the sale closes.",
         "VALIDITY_TOO_LATE": "Vouchers cannot stay valid for more than 12 months after the sale closes.",
-        "VOUCHER_MAX_ZERO": "Enter the voucher limit."
+        "VOUCHER_MAX_ZERO": "Enter the voucher limit.",
+        "ENTITY_LEAVING": "You have asked to leave KORUM: nothing new is published any more."
       },
       "errors": {
         "INVALID_INPUT": "Some data is not valid. Check the form.",
@@ -3822,7 +3998,8 @@
         "FILE_MIME_MISMATCH": "The file type doesn’t match its content. Save it again as PDF or JPG.",
         "FILE_EXTENSION_MISMATCH": "The file extension doesn’t match its content. Rename it or save it again.",
         "FILE_RETENTION_REQUIRED": "We couldn’t save the file. Please try again.",
-        "REFUND_WINDOW_OPEN": "A 14-day refund period is still open. You will be able to settle when it ends."
+        "REFUND_WINDOW_OPEN": "A 14-day refund period is still open. You will be able to settle when it ends.",
+        "ENTITY_SUSPENDED": "The entity or the campaign is suspended: nothing is paid out while it lasts."
       },
       "pending": {
         "title": "Payout {reference} · waiting for signatures",
@@ -3852,7 +4029,8 @@
           "PROVIDER_UNAVAILABLE": "Paying the supplier directly is not available yet. Change the destination to the organisation’s account.",
           "SIGNATURES": "The signatures are not valid for what is there now (something changed or someone left their role). Please sign again.",
           "WINDOW_EXPIRED": "Some payments are past PAYCOMET’s 90 days. The KORUM team will look into it with you.",
-          "WRONG_STATUS": "The payout changed in the meantime. Reload the page."
+          "WRONG_STATUS": "The payout changed in the meantime. Reload the page.",
+          "ENTITY_SUSPENDED": "The signatures count, but the entity or the campaign is suspended. It will be sent when the suspension is lifted."
         },
         "invoiceMissing": "The supplier’s invoice (or pro forma) is missing: attach it to be able to sign.",
         "blockedNote": "You will be able to sign once you sort out what is missing (above).",
@@ -4219,6 +4397,47 @@
       "title": "Welcome to KORUM!",
       "body": "{name} now has its own space. From today, your community’s good ideas can add up and come true.",
       "next": "Below are the steps left before you publish your first campaign. We’ll be with you at every one."
+    },
+    "standing": {
+      "reasons": {
+        "FRAUD": "Signs of fraudulent use of the platform",
+        "ILLEGAL_USE": "Use contrary to the law or the applicable rules",
+        "ETHICS_HARMFUL_CONTENT": "Offensive, discriminatory or violent content, or content that incites hatred",
+        "ETHICS_FOREIGN_PURPOSE": "Use for purposes unrelated to the entity’s own",
+        "ETHICS_MISLEADING_MONEY": "Misleading families about where the money goes",
+        "KYB_DOCUMENTS": "The holder’s documents are not correct",
+        "SERIOUS_BREACH": "Serious breach of the terms",
+        "OVERDUE_DEBT": "Overdue debt to KORUM left unpaid",
+        "PSP_OR_AUTHORITY": "Required by PAYCOMET or an authority"
+      },
+      "suspension": {
+        "titleEntity": "KORUM has suspended the entity’s activity",
+        "titleInitiative": "KORUM has suspended the campaign “{initiative}”",
+        "reasonLabel": "Reason:",
+        "factsLabel": "The facts it is based on:",
+        "deadline": "Deadline to put it right: until {date}.",
+        "limitsEntity": "While it lasts you can see everything, but you cannot publish, change, sign or move money.",
+        "limitsInitiative": "While it lasts, that campaign cannot be changed or signed and its money does not move. The rest of the dashboard works as always.",
+        "allowed": "You can always download your data, remove images and texts, answer people’s requests about their data, upload the documents we ask for, hand over a signing seat and ask to leave. Asking to leave does not lift the suspension.",
+        "hidden": "While it lasts, it is not shown on the public page and does not accept payments.",
+        "visible": "While it lasts, it is still shown on the public page and accepts contributions.",
+        "review": "Ask us to review it",
+        "money": "Money held stays with PAYCOMET while this is cleared up; before its 90-day deadline it is either refunded to the people who gave it or you are allowed to pay it out, depending on each campaign. Families who have already paid are still looked after: the gate validates tickets and the stand redeems vouchers."
+      },
+      "exit": {
+        "titleEntity": "You have asked to leave KORUM",
+        "titleClosure": "KORUM is going to close your account",
+        "notice": "The closure starts on {date}. Until then you carry on as now.",
+        "windingDown": "Nothing new is published. Whatever is running ends under its own rules; when everything has ended, you will have 30 days to download your data.",
+        "download": "You can download your data until {date}. After that, access to the dashboard closes and your page stops being public.",
+        "whatToDownload": "What to download: the activity log, the campaign and payout files, the Form 182 file and your invoices.",
+        "links": {
+          "audit": "Activity log and files",
+          "payouts": "Payouts and invoices",
+          "model182": "Form 182"
+        },
+        "cancelLink": "Cancel the request to leave"
+      }
     }
   },
   "gate": {
@@ -4444,7 +4663,8 @@
       "SPONSOR_MONEY_BLOCKED": "A business’s money is blocked while its deadline runs",
       "PAYOUT_BLOCKED": "Campaign payout blocked: some splits cannot be sent or re-planned",
       "SIGNER_HANDOVER_EXPIRED": "A signer handover expired without closing (legacy alert: it is no longer raised; the daily task closes expired handovers)",
-      "EXPIRED_DECISION_PENDING": "Expired campaign undecided near the end of the window"
+      "EXPIRED_DECISION_PENDING": "Expired campaign undecided near the end of the window",
+      "SUSPENDED_FUNDS_WINDOW": "Money of a suspended campaign close to 90 days"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -4739,7 +4959,8 @@
         "TICKET_HOLD_RELEASE": "Release of held seats",
         "INVOICE_SUBMIT": "Invoices sent to Veri*factu",
         "OPS_HOUSEKEEPING": "Internal housekeeping",
-        "SUPPORTER_BROADCAST": "Notices to contributors"
+        "SUPPORTER_BROADCAST": "Notices to contributors",
+        "ENTITY_LIFECYCLE": "Entities leaving and suspended"
       }
     },
     "pricingHealth": {
@@ -4892,7 +5113,7 @@
         "problem": {
           "FAILED": "Could not contribute. Check the file and try again.",
           "AMOUNT_CHANGED": "What is missing changed while you were looking at the file (another contribution arrived). Nothing was spent: check the new figure.",
-          "NOT_ALLOWED": "This initiative can no longer receive an Auto-Boost (it is no longer collecting, its deadline passed or it is already complete).",
+          "NOT_ALLOWED": "This initiative can no longer receive an Auto-Boost (it is no longer collecting, its deadline passed, it is already complete or it is suspended).",
           "REAUTH_REQUIRED": "To spend KORUM’s money you need to enter your verification code again.",
           "FORBIDDEN": "You do not have permission to do this.",
           "INVALID": "The request could not be read. Close the file and open it again.",
@@ -4979,7 +5200,8 @@
         "categorias": "Categories",
         "facturas": "Invoices",
         "negocio": "Business",
-        "contacto": "Contact"
+        "contacto": "Contact",
+        "situacion": "Suspension and closure"
       },
       "reauthLink": "Verify my identity again",
       "outcome": {
@@ -4999,7 +5221,22 @@
         "SPLIT_ID_IN_USE": "That destination account identifier is already used by another entity.",
         "PUBLISHED_TICKETING": "The entity has a box office on sale: its ticket management fees are not changed in the meantime, because they would change what was already promised. Try again when it ends.",
         "PUBLISHED_VOUCHERS": "The organisation has a voucher sale open: its voucher handling fees are not changed in the meantime, because they would change what was already promised. Try again when it ends.",
-        "LIMIT_BELOW_USED": "The annual exempt amount cannot be lower than what the entity has already spent this school year."
+        "LIMIT_BELOW_USED": "The annual exempt amount cannot be lower than what the entity has already spent this school year.",
+        "ENTITY_CLOSED": "The entity is already closed.",
+        "INITIATIVE_NOT_LIVE": "That campaign has already ended: it cannot be suspended.",
+        "ALREADY_SUSPENDED": "There is already an active suspension with that scope.",
+        "NOT_SUSPENDED": "That suspension is no longer active.",
+        "ALREADY_DECIDED": "What to do with that money has already been decided.",
+        "NOT_IN_SCOPE": "That campaign is not within the suspension.",
+        "NOT_REFUNDABLE": "The money of that campaign can no longer be refunded from here.",
+        "ALREADY_SETTLED": "That campaign’s payout is already approved or sent.",
+        "EXIT_OPEN": "The entity already has a request to leave or a closure in progress.",
+        "SHORT_NOTICE_NOT_ALLOWED": "That shorter notice does not fit the reason for the suspension.",
+        "NO_CLOSURE": "There is no announced closure to cancel.",
+        "NOT_CLOSED": "The entity is not closed.",
+        "NOT_RELEASABLE": "The money of that campaign cannot be paid out: it can only be refunded.",
+        "NO_FUND": "The Activity Fund is only released in a suspension of the whole entity.",
+        "ALREADY_RELEASED": "The Activity Fund has already been released."
       },
       "holder": {
         "title": "Legal holder",
@@ -5226,6 +5463,140 @@
           "retention": "They are kept for 12 months from sending; after that the log only shows that one was sent.",
           "empty": "None sent in the last 12 months.",
           "meta": "{date} · {count, plural, one {# person} other {# people}}"
+        }
+      },
+      "standing": {
+        "title": "Suspension and closure",
+        "hint": "Terms for entities §15.2: a reason from the closed list, the facts and an email notice at once. Everything is recorded in the audit log.",
+        "none": "The entity has no active suspension.",
+        "activeEntity": "Entity suspended",
+        "activeInitiative": "Campaign suspended: {title}",
+        "closedOn": "Entity closed on {date}.",
+        "fields": {
+          "reason": "Reason:",
+          "since": "Since:",
+          "deadline": "Deadline to put it right:",
+          "public": "Public page:"
+        },
+        "public": {
+          "hidden": "hidden and not accepting payments",
+          "visible": "visible and accepting contributions"
+        },
+        "reasons": {
+          "FRAUD": "Signs of fraudulent use of the platform",
+          "ILLEGAL_USE": "Use contrary to the law or the applicable rules",
+          "ETHICS_HARMFUL_CONTENT": "Offensive, discriminatory or violent content, or content that incites hatred",
+          "ETHICS_FOREIGN_PURPOSE": "Use for purposes unrelated to the entity’s own",
+          "ETHICS_MISLEADING_MONEY": "Misleading families about where the money goes",
+          "KYB_DOCUMENTS": "The holder’s documents are not correct",
+          "SERIOUS_BREACH": "Serious breach of the terms",
+          "OVERDUE_DEBT": "Overdue debt to KORUM left unpaid",
+          "PSP_OR_AUTHORITY": "Required by PAYCOMET or an authority"
+        },
+        "shortNotice": {
+          "FRAUD": "Immediately: there is fraud",
+          "REPEATED_SERIOUS_BREACH": "Immediately: repeated serious breaches",
+          "LAW_OR_AUTHORITY": "Immediately: required by a law or an authority"
+        },
+        "suspend": {
+          "title": "Suspend",
+          "scope": "Scope",
+          "scopeEntity": "The whole entity",
+          "scopeInitiative": "Only the campaign “{title}”",
+          "reason": "Reason (terms §15.2)",
+          "hides": "With this reason, the page and the suspended campaigns stop being shown and accepting payments.",
+          "keeps": "With this reason, the page and the campaigns are still shown and accept contributions.",
+          "facts": "Facts it is based on",
+          "factsHint": "They go in the email to the people who sign and in the dashboard notice: no names or data of other people. Between {min} and {max} characters.",
+          "deadline": "Deadline to put it right (optional)",
+          "confirm": "I have checked the facts and the reason.",
+          "submit": "Suspend and notify",
+          "done": "Suspension applied and notice sent.",
+          "needs": "Write the facts (at least 10 characters) and tick the box to suspend."
+        },
+        "lift": {
+          "note": "Note when lifting it (optional)",
+          "submit": "Lift the suspension",
+          "done": "Suspension lifted."
+        },
+        "funds": {
+          "row": "“{title}”: first charge {days} days ago.",
+          "choice": "What to do with its money",
+          "REFUND": "Refund it to the people who gave it",
+          "RELEASE": "Let the entity pay it out (with its signatures and only to its verified account)",
+          "confirm": "I have checked what applies to this campaign.",
+          "submit": "Save the decision",
+          "done": {
+            "REFUND": "Refund under way.",
+            "RELEASE": "The entity can now pay it out."
+          },
+          "decided": {
+            "REFUND": "Campaign {id}: being refunded (since {date}).",
+            "RELEASE": "Campaign {id}: the entity can pay it out (since {date})."
+          },
+          "automatic": "Decided by the platform on its own, before day 81 of the charge.",
+          "nothing": "“{title}”: its payout is already approved to another account; it cannot be refunded or released from here. Check it with PAYCOMET.",
+          "autoRefundDue": "If you do not decide before, the platform will refund it on its own at the next run of the daily task.",
+          "noMoney": "“{title}”: no charges yet. There is no money to decide on."
+        },
+        "closure": {
+          "title": "Announce the closure",
+          "intro": "If the cause has not been put right within the deadline. An email notice goes out 30 days before; then whatever is running ends under its own rules and the entity has 30 days to download its data.",
+          "notice": "Notice",
+          "notice30": "30 days’ notice",
+          "confirm": "The cause has not been put right within the deadline.",
+          "submit": "Announce the closure",
+          "done": "Closure announced and notice sent.",
+          "cancel": "Cancel the closure",
+          "cancelled": "Closure cancelled."
+        },
+        "exit": {
+          "ENTITY": "The entity asked to leave on {date}.",
+          "KORUM_CLOSURE": "KORUM announced the closure on {date}.",
+          "status": {
+            "NOTICE": "Under notice until {effective}.",
+            "WINDING_DOWN": "Ending whatever was running.",
+            "DOWNLOAD_WINDOW": "Download period until {until}."
+          }
+        },
+        "blocked": {
+          "intro": "Its tax data and activity log are a locked copy: they are only opened for a claim, an authority or because the entity itself asks for its copy, for 24 hours and with a record.",
+          "purpose": "What for",
+          "CLAIM": "A claim",
+          "AUTHORITY": "An authority",
+          "reference": "Reference (case, letter or number)",
+          "submit": "Open the locked copy",
+          "done": "Copy open for 24 hours.",
+          "ENTITY_REQUEST": "The entity itself asks for its copy",
+          "referenceHint": "Case or letter number, without people’s names (letters, numbers and separators). At least 3 characters.",
+          "openNow": "Copy open: you can download Form 182 to hand it over.",
+          "model182": {
+            "year": "Tax year",
+            "phone": "Contact phone for the return",
+            "phoneHint": "9 digits. The person handling the handover.",
+            "submit": "Download Form 182",
+            "done": "File downloaded.",
+            "errors": {
+              "PHONE_INVALID": "Enter a 9-digit phone number.",
+              "LEY49_NOT_VERIFIED": "The entity did not have Law 49/2002 accredited: there is no Form 182.",
+              "DECLARANT_INCOMPLETE": "The declaring entity’s details are missing (its tax ID).",
+              "FORBIDDEN": "First open the locked copy (it lasts 24 hours).",
+              "GENERIC": "It could not be downloaded. Try again in a few seconds.",
+              "CONTACT_NAME_REQUIRED": "Enter the name of the contact person for the return.",
+              "INVALID_INPUT": "Check the tax year and the contact details.",
+              "FORMAT": "Check the tax year and the contact details."
+            },
+            "contact": "Contact person for the return"
+          }
+        },
+        "needsConfirm": "Tick the box to continue.",
+        "fund": {
+          "title": "Activity Fund:",
+          "help": "Business money is not refunded. You can let the entity pay it out, with its signatures and only to its verified account; otherwise it stays on hold.",
+          "confirm": "I have checked that the entity can receive this money.",
+          "submit": "Let the Fund be paid out",
+          "done": "The entity can now pay out its Fund.",
+          "released": "The entity can pay out its Activity Fund."
         }
       }
     },
@@ -7671,7 +8042,8 @@
         "CARD_NOT_SAVED": "Your first month reached the campaign, but we could not save the card. If you want to keep giving monthly, set it up again.",
         "ACCOUNT_ERASED": "It was cancelled when the account was deleted.",
         "CHARGEBACK": "We cancelled it because a charge was disputed with the card issuer. We will not charge that card again.",
-        "PAUSE_EXPIRED": "We cancelled it because it had been paused for more than 6 months, and we deleted the saved card. You can set up a new one whenever you like."
+        "PAUSE_EXPIRED": "We cancelled it because it had been paused for more than 6 months, and we deleted the saved card. You can set up a new one whenever you like.",
+        "ENTITY_CLOSED": "We cancelled it because the entity left KORUM, and deleted the saved card."
       },
       "progress": "Months",
       "progressValue": "{done} of {total}",
@@ -7879,7 +8251,9 @@
       "MedalTierConfig": "Medal rules",
       "Gate": "Door",
       "EscrowPayoutSplit": "Payout transfer",
-      "ActivityFundSplit": "Activity fund transfer"
+      "ActivityFundSplit": "Activity fund transfer",
+      "OrganizationSuspension": "Suspension",
+      "OrganizationExit": "Entity leaving"
     },
     "reasons": {
       "PUBLISHED": "the organisation published it",
@@ -7899,7 +8273,8 @@
       "EVENT_RESCHEDULED": "the organisation changed the event date",
       "EVENT_EMPTIED": "the event that took place was left with no money",
       "VOUCHER_SALE_CLOSED": "the voucher sale reached its last day",
-      "VOUCHER_SALE_CANCELLED": "the organisation cancelled the voucher sale"
+      "VOUCHER_SALE_CANCELLED": "the organisation cancelled the voucher sale",
+      "SUSPENSION_REFUND": "KORUM refunded the money of the suspended campaign"
     },
     "actions": {
       "tenant": {
@@ -8067,7 +8442,19 @@
         "image_published": "Organisation image published",
         "image_removed": "Organisation image removed",
         "settings_updated": "Organisation settings changed",
-        "tariffs_updated": "Organisation fees changed"
+        "tariffs_updated": "Organisation fees changed",
+        "suspended": "Entity or campaign suspended by KORUM",
+        "suspension_lifted": "Suspension lifted by KORUM",
+        "suspension_funds_decided": "Decision on the money of a suspended campaign",
+        "closure_announced": "Announced by KORUM: closure of the entity",
+        "closure_cancelled": "Cancelled: closure of the entity",
+        "closure_effective": "Closure notice period ended",
+        "exit_requested": "Entity asked to leave",
+        "exit_cancelled": "Entity’s request to leave cancelled",
+        "exit_download_started": "The 30 days to download the data start",
+        "exit_closed": "Entity’s access closed after leaving",
+        "blocked_copy_opened": "Locked copy of a closed entity opened for a claim or an authority",
+        "suspension_fund_released": "Activity Fund of a suspended entity released by KORUM"
       },
       "payment": {
         "chargeback": "A charge was returned to the person who paid (chargeback)",
@@ -8583,7 +8970,8 @@
           "handover": "Signer handover notice"
         },
         "org": {
-          "kybStatus": "Holder verification notice"
+          "kybStatus": "Holder verification notice",
+          "standing": "Notice about the entity leaving or being suspended"
         },
         "payout": {
           "executed": "Payout sent notice",

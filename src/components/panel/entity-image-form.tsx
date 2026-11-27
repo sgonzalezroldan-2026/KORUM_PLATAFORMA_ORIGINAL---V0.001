@@ -14,9 +14,11 @@ const KNOWN_ERRORS = ['TOO_LARGE', 'UNREADABLE_IMAGE', 'FORBIDDEN', 'CONFLICT', 
  * publica sin metadatos por `/api/panel/marca`. El éxito va al aviso de la sección, que recibe el foco (al quitar la imagen, el botón desaparece); los
  * errores, junto al formulario, y se vuelven a anunciar aunque se repitan.
  */
-export function EntityImageForm({ orgSlug, kind, hasImage, maxBytes, canEdit }: { orgSlug: string; kind: 'logo' | 'banner'; hasImage: boolean; maxBytes: number; canEdit: boolean }) {
+export function EntityImageForm({ orgSlug, kind, hasImage, maxBytes, canEdit, canUpload = canEdit }: { orgSlug: string; kind: 'logo' | 'banner'; hasImage: boolean; maxBytes: number; canEdit: boolean; canUpload?: boolean }) {
   const t = useTranslations(`panel.settings.brand.${kind}`);
   const te = useTranslations('panel.settings.brand.errors');
+  const tb = useTranslations('panel.settings.brand');
+  const blockedUpload = canEdit && !canUpload;
   const router = useRouter();
   const notify = useApprovalsNotice();
   const ids = { file: useId(), help: useId() };
@@ -80,17 +82,33 @@ export function EntityImageForm({ orgSlug, kind, hasImage, maxBytes, canEdit }: 
       <label htmlFor={ids.file} className="font-bold text-varsity-navy">
         {t(hasImage ? 'replaceLabel' : 'label')}
       </label>
-      <input id={ids.file} name="file" type="file" accept="image/jpeg,image/png,image/webp" disabled={!canEdit} aria-describedby={ids.help} className="min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 py-2 font-semibold" />
+      <input
+        id={ids.file}
+        name="file"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={!canUpload}
+        aria-describedby={blockedUpload ? `${ids.help} ${ids.help}-suspended` : ids.help}
+        className="min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+      />
       <p id={ids.help} className="text-sm text-ink-soft">
         {t('help', { max })}
       </p>
-      {kind === 'banner' && canEdit ? <CheckboxField name="noMinors" value="true" required label={t('noMinors')} /> : null}
+      {/* Con la entidad suspendida no se sube nada nuevo, pero se puede quitar lo que hay: se dice junto al campo (revisión de experiencia del 5.10d, BAJO-H). */}
+      {blockedUpload ? (
+        <p id={`${ids.help}-suspended`} className="text-sm font-semibold text-red-900" data-testid={`brand-${kind}-suspended`}>
+          {tb('suspended')}
+        </p>
+      ) : null}
+      {kind === 'banner' && canUpload ? <CheckboxField name="noMinors" value="true" required label={t('noMinors')} /> : null}
       {error ? <FormAlert key={error.at}>{error.text}</FormAlert> : null}
       {canEdit ? (
         <div className="flex flex-wrap gap-3">
-          <button type="submit" disabled={busy} aria-busy={busy} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy disabled:opacity-60">
-            {busy ? t('uploading') : t('upload')}
-          </button>
+          {canUpload ? (
+            <button type="submit" disabled={busy} aria-busy={busy} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy disabled:opacity-60">
+              {busy ? t('uploading') : t('upload')}
+            </button>
+          ) : null}
           {hasImage ? (
             <button type="button" disabled={busy} onClick={() => void remove()} className="min-h-11 font-semibold text-red-800 underline underline-offset-4 disabled:opacity-60">
               {t('remove')}

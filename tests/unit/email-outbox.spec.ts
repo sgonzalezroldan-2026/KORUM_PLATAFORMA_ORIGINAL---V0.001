@@ -87,6 +87,7 @@ const SAMPLES: Record<string, unknown> = {
   'signer.handover': { stage: 'REQUESTED', role: 'COSIGNER', roleLabel: 'Tesorería del AMPA', leaving: true },
   // Resultado de la revisión del KYB (Sprint 5.2).
   'org.kybStatus': { stage: 'REJECTED', note: 'Falta la página con la firma del acta fundacional.' },
+  'org.standing': { stage: 'SUSPENDED', occurredAt: '2026-11-27T10:00:00.000Z', initiativeTitle: 'Pizarras digitales', reason: 'KYB_DOCUMENTS', facts: 'El certificado de titularidad de la cuenta no coincide con la razón social.', correctionDeadline: '2026-12-15T23:59:59.000Z', supportEmail: 'soporte@korum.example' },
   'kyb.holderNotice': { documentId: 12 },
   // Fondo de actividades e invitación a renovar (Sprint 4.2f).
   'sponsor.renewalInvite': { sponsorId: 3, amountCents: 25_000, badgeExpiresAt: IN_3_DAYS, expiresAt: IN_3_DAYS, token: `3.1798761600000.${'b'.repeat(64)}` },

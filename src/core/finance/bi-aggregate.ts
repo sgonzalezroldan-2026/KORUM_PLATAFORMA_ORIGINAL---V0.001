@@ -64,6 +64,8 @@ export interface BiInitiativeFacts {
   selfBoostStandingCents?: number;
   /** Venta de vales (Sprint 5.14a): no se proyecta y nunca lleva 💎. */
   voucherSale?: boolean;
+  /** La campaña o su entidad están suspendidas (Sprint 5.10d): no se ofrece el Auto-Impulso. */
+  suspended?: boolean;
 }
 
 export interface BiInitiativeRow {
@@ -106,6 +108,8 @@ export interface BiInitiativeRow {
   recoverableSelfBoostCents: number;
   isNegativeReturnAlert: boolean;
   isProfitableSelfBoost: boolean;
+  /** La campaña o su entidad están suspendidas (Sprint 5.10d): la consola no ofrece el Auto-Impulso. */
+  suspended?: boolean;
 }
 
 /** División entera con redondeo de la mitad hacia fuera de cero, sin coma flotante. */
@@ -210,7 +214,8 @@ export function buildBiInitiativeRow(facts: BiInitiativeFacts): BiInitiativeRow 
     recoverableSelfBoostCents: analysis.recoverableSelfBoostCents,
     isNegativeReturnAlert: netRevenueCents < 0,
     // Una venta de vales no tiene meta que completar: nunca lleva Auto-Impulso (Sprint 5.14a).
-    isProfitableSelfBoost: facts.voucherSale !== true && analysis.isProfitableSelfBoost
+    isProfitableSelfBoost: facts.voucherSale !== true && facts.suspended !== true && analysis.isProfitableSelfBoost,
+    suspended: facts.suspended === true
   };
 }
 

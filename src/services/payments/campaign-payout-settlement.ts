@@ -144,6 +144,11 @@ export async function resumeCampaignPayouts(db: Db, provider: PaymentProvider, d
       if (settlement.status === 'EXECUTED') result.executed += 1;
       else result.pending += 1;
     } catch (error) {
+      // Una liquidación de una entidad o campaña suspendidas espera a que se levante o se libere: no es un fallo que avisar cada día (auditoría financiera del 5.10d, H7).
+      if (error instanceof PayoutNotAllowedError && error.code === 'ENTITY_SUSPENDED') {
+        result.pending += 1;
+        continue;
+      }
       result.errors += 1;
       reportError(error, { stage: 'campaign-payout-resume', payoutId: id });
     }

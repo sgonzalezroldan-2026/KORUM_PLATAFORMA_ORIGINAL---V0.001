@@ -30,7 +30,7 @@ export interface SaveEntitySettingsResult {
   portalChanged: boolean;
 }
 
-const BEFORE = { donationPresetsCents: true, defaultDonationIdx: true, minVotes: true, maxIdeaDays: true, sponsorTiersCents: true, phone: true, contentLocale: true, publicIndexing: true } as const;
+const BEFORE = { donationPresetsCents: true, defaultDonationIdx: true, minVotes: true, maxIdeaDays: true, sponsorTiersCents: true, phone: true, generalEmail: true, contentLocale: true, publicIndexing: true } as const;
 
 export async function saveEntitySettings(db: KorumPrismaClient, actor: SessionActor, organizationId: string, raw: unknown, now: Date = new Date()): Promise<SaveEntitySettingsResult> {
   const signer = await requireSigner(db, actor, organizationId, 'organization.settings_update');
@@ -59,13 +59,14 @@ export async function saveEntitySettings(db: KorumPrismaClient, actor: SessionAc
       }
     }
 
-    // El teléfono puede ser el de una persona: en la auditoría solo consta que cambió, no el número.
-    const { phone: phoneBefore, ...restBefore } = before;
-    const { phone: phoneAfter, ...restAfter } = after;
+    // El teléfono y el email general pueden ser de una persona: en la auditoría solo consta que cambiaron, no su valor.
+    const { phone: phoneBefore, generalEmail: emailBefore, ...restBefore } = before;
+    const { phone: phoneAfter, generalEmail: emailAfter, ...restAfter } = after;
+    const generalEmailChanged = emailAfter !== undefined && emailAfter !== emailBefore;
     await recordAudit(
       tx,
       signer,
-      { action: 'organization.settings_updated', organizationId, targetType: 'Organization', targetId: organizationId, metadata: { before: restBefore, after: restAfter, phoneChanged: phoneBefore !== phoneAfter, ideasToDoubleCheck } },
+      { action: 'organization.settings_updated', organizationId, targetType: 'Organization', targetId: organizationId, metadata: { before: restBefore, after: restAfter, phoneChanged: phoneBefore !== phoneAfter, generalEmailChanged, ideasToDoubleCheck } },
       { required: true }
     );
     return { ideasToDoubleCheck, portalChanged: before.contentLocale !== after.contentLocale || before.publicIndexing !== after.publicIndexing };

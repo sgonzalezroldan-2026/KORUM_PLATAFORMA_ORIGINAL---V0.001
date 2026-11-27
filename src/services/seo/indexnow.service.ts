@@ -1,4 +1,5 @@
 import type { InitiativeStatus } from '@/generated/prisma/enums';
+import { PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import type { Keyring } from '@/core/security/crypto';
 import { LOCALES } from '@/i18n/routing';
 import type { Db } from '@/lib/db';
@@ -28,7 +29,7 @@ const TIMEOUT_MS = 5000;
 
 const PUBLIC_STATUSES = ['FUNDRAISING', 'GOAL_REACHED', 'CLOSED'] as const satisfies readonly InitiativeStatus[];
 /** Las mismas entidades que entran en el sitemap (`public.repository.ts`). */
-const INDEXABLE_ORGANIZATION = { archivedAt: null, publicIndexing: true, kybStatus: 'VERIFIED' } as const;
+const INDEXABLE_ORGANIZATION = { ...PUBLIC_ORGANIZATION_WHERE, publicIndexing: true, kybStatus: 'VERIFIED' } as const;
 
 export type IndexNowOutcome =
   | { status: 'SENT'; initiatives: number; urls: number }

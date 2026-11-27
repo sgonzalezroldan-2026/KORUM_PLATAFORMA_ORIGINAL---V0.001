@@ -64,6 +64,10 @@
     {
       "path": "/api/cron/supporter-broadcast",
       "schedule": "45 1 * * *"
+    },
+    {
+      "path": "/api/cron/entity-lifecycle",
+      "schedule": "15 5 * * *"
     }
   ]
 }

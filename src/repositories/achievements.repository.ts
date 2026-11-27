@@ -1,4 +1,5 @@
 import type { KorumPrismaClient } from '@/lib/prisma';
+import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from './entity-standing';
 import { authorizeTenant, type SessionActor } from './tenant-guard';
 
 /**
@@ -16,7 +17,7 @@ export const PUBLIC_ACHIEVEMENTS_LIMIT = 48;
 
 export async function listPublicAchievements(db: KorumPrismaClient, slug: string) {
   const rows = await db.initiative.findMany({
-    where: { status: { in: ['GOAL_REACHED', 'CLOSED'] }, organization: { slug, archivedAt: null } },
+    where: { status: { in: ['GOAL_REACHED', 'CLOSED'] }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
     select: {
       id: true,
       status: true,

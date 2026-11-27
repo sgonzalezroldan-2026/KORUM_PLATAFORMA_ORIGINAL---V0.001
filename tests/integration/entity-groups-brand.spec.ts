@@ -5,7 +5,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { getPublicInitiativeCard, getPublicOrganization } from '@/repositories/public.repository';
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { loadEntitySettings } from '@/services/panel/entity-settings-data';
-import { EntityBrandingError, publishEntityImage, removeEntityImage } from '@/services/panel/entity-branding.service';
+import { authorizeEntityImageUpload, EntityBrandingError, publishEntityImage, removeEntityImage } from '@/services/panel/entity-branding.service';
 import { ParticipationGroupsError, saveParticipationGroups } from '@/services/panel/participation-groups.service';
 import { FileRejectedError } from '@/services/storage/file-asset.service';
 import { MemoryStorage } from '@/services/storage/memory-storage';
@@ -119,5 +119,17 @@ describe('logotipo y portada', () => {
     await expect(publishEntityImage(db, storage, director, { organizationId: organization.id, kind: 'banner', bytes: png(), declaredMimeType: 'image/png', fileName: 'portada.png' })).rejects.toMatchObject({ reason: 'MINORS_NOT_CONFIRMED' });
     expect(await db.fileAsset.count({ where: { organizationId: organization.id, deletedAt: null } })).toBe(0);
     expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).logoFileId).toBeNull();
+  });
+
+  it('con la entidad suspendida no se sube nada nuevo, ni antes de leer el fichero; quitar lo que hay, sí (Sprint 5.10d)', async () => {
+    const { organization, director } = await team();
+    const superadmin = await createUser(db, { twoFactorEnabled: true });
+    await publishEntityImage(db, storage, director, { organizationId: organization.id, kind: 'logo', bytes: png(), declaredMimeType: 'image/png', fileName: 'escudo.png' });
+    await db.organizationSuspension.create({ data: { organizationId: organization.id, reason: 'KYB_DOCUMENTS', facts: 'Falta el certificado de la cuenta de la entidad.', hidesPublic: false, createdById: superadmin.id } });
+    await expect(authorizeEntityImageUpload(db, director, organization.id)).rejects.toMatchObject({ reason: 'ENTITY_SUSPENDED' });
+    await expect(publishEntityImage(db, storage, director, { organizationId: organization.id, kind: 'logo', bytes: png(), declaredMimeType: 'image/png', fileName: 'otro.png' })).rejects.toBeInstanceOf(TenantAccessError);
+    expect(await removeEntityImage(db, storage, director, organization.id, 'logo')).toBe(true);
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).logoFileId).toBeNull();
+    await db.organizationSuspension.updateMany({ where: { organizationId: organization.id, liftedAt: null }, data: { liftedAt: new Date(), liftedById: superadmin.id } });
   });
 });

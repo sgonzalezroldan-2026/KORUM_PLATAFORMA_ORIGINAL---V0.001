@@ -99,11 +99,12 @@ describe('rastro de los cambios de estado de una iniciativa', () => {
         'src/services/resize/expired-decision.service.ts',
         'src/services/resize/resize-close.ts',
         'src/services/resize/resized-loss.ts',
+        'src/services/entity/suspended-funds.ts',
         'src/services/ticketing/event-schedule.service.ts',
         'src/services/ticketing/voucher-sale.service.ts'
       ].sort()
     );
-    expect(writers.reduce((sum, entry) => sum + entry.writes.length, 0)).toBe(20);
+    expect(writers.reduce((sum, entry) => sum + entry.writes.length, 0)).toBe(21);
   });
 
   it('cada cambio de estado lleva su recordStatusChange justo después, no en otra parte del archivo', () => {

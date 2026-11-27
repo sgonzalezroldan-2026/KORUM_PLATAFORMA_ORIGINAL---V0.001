@@ -1,4 +1,5 @@
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
+import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { newPledgeOrder, nextChargeAt, pickPledgeCampaign } from '@/core/pledges/pledge-rules';
 import type { Keyring } from '@/core/security/crypto';
 import { DecryptionError } from '@/core/security/crypto';
@@ -68,7 +69,7 @@ async function claimCycle(tx: Db, pledgeId: number, now: Date): Promise<Claim> {
   });
   if (count === 0) return { kind: 'NOT_DUE' };
 
-  const open = await tx.initiative.findMany({ where: { organizationId: pledge.organizationId, ...openPledgeCampaigns(now), organization: { archivedAt: null } }, select: { id: true, closesAt: true } });
+  const open = await tx.initiative.findMany({ where: { organizationId: pledge.organizationId, ...openPledgeCampaigns(now), ...PUBLIC_INITIATIVE_WHERE, organization: PUBLIC_ORGANIZATION_WHERE }, select: { id: true, closesAt: true } });
   const campaign = pickPledgeCampaign(open, pledge.initiativeId, now);
   if (!campaign) {
     await tx.walletSubscription.update({ where: { id: pledgeId }, data: { skippedMonths: pledge.skippedMonths + 1 } });

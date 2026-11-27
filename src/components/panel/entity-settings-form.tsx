@@ -170,6 +170,7 @@ export function EntitySettingsForm({ orgSlug, initial, canEdit }: { orgSlug: str
       <fieldset className="korum-trust-vault flex min-w-0 flex-col gap-3 p-4">
         <legend className="px-1 font-corp text-lg font-extrabold text-varsity-navy">{t('contact.legend')}</legend>
         <Field label={t('contact.phone')} hint={t('contact.phoneHint')} error={error('phone')} type="tel" autoComplete="tel" maxLength={30} readOnly={!canEdit} value={values.phone} onChange={(event) => set('phone', event.target.value)} />
+        <Field label={t('contact.generalEmail')} hint={t('contact.generalEmailHint')} error={error('generalEmail')} type="email" autoComplete="off" maxLength={254} readOnly={!canEdit} value={values.generalEmail ?? ''} onChange={(event) => set('generalEmail', event.target.value)} />
       </fieldset>
 
       <fieldset className="korum-trust-vault flex min-w-0 flex-col gap-3 p-4">

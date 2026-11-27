@@ -1,6 +1,7 @@
 import type { JobType } from '@/generated/prisma/enums';
 import { campaignExpiryHandler } from './handlers/campaign-expiry';
 import { dataRetentionPurgeHandler } from './handlers/data-retention-purge';
+import { entityLifecycleHandler } from './handlers/entity-lifecycle';
 import { housekeepingHandler } from './handlers/housekeeping';
 import { massRefundHandler } from './handlers/mass-refund';
 import { model182ReminderHandler } from './handlers/model182-reminder';
@@ -33,5 +34,6 @@ export const JOB_HANDLERS: Partial<Record<JobType, JobHandler>> = {
   INVOICE_SUBMIT: invoiceSubmitHandler,
   OPS_HOUSEKEEPING: housekeepingHandler,
   DATA_RETENTION_PURGE: dataRetentionPurgeHandler,
-  SUPPORTER_BROADCAST: supporterBroadcastHandler
+  SUPPORTER_BROADCAST: supporterBroadcastHandler,
+  ENTITY_LIFECYCLE: entityLifecycleHandler
 };

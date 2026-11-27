@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getKeyring } from '@/config/keyring';
-import { normalizeContactPhone } from '@/core/tax/contact-phone';
+import { CONTACT_PHONE_MAX_LENGTH, normalizeContactPhone } from '@/core/tax/contact-phone';
 import { Model182FormatError } from '@/core/tax/model182-format';
 import { exportModel182, Model182NotAllowedError } from '@/core/tax/model182.service';
 import { getSessionActor } from '@/lib/auth/session';
 import { isSameOrigin } from '@/lib/http/same-origin';
 import { getPrisma } from '@/lib/prisma';
-import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
+import { findClosedOrganizationIdBySlug, findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { recordAudit, ResourceNotFoundError, TenantAccessError } from '@/repositories/tenant-guard';
 
 /**
@@ -23,7 +23,9 @@ const FIRST_YEAR = 2024;
 const input = z.object({
   orgSlug: z.string().min(1).max(80),
   fiscalYear: z.number().int().min(FIRST_YEAR).max(2100),
-  contactPhone: z.string().max(30)
+  contactPhone: z.string().max(CONTACT_PHONE_MAX_LENGTH),
+  /** Solo al entregar la copia de una entidad cerrada (Sprint 5.10d): la persona de contacto que figura en la declaración. */
+  contactName: z.string().trim().min(3).max(40).optional()
 });
 
 const json = (body: Record<string, unknown>, status: number) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -49,9 +51,13 @@ export async function POST(request: Request) {
   const contactPhone = normalizeContactPhone(parsed.data.contactPhone);
   if (!/^\d{9}$/.test(contactPhone)) return json({ ok: false, error: 'PHONE_INVALID' }, 422);
 
-  const organizationId = await findOrganizationIdBySlug(db, parsed.data.orgSlug);
+  // Una entidad cerrada solo la pide el Super-Admin que ha abierto su copia bloqueada (Sprint 5.10d): el servicio lo vuelve a comprobar.
+  const organizationId = (await findOrganizationIdBySlug(db, parsed.data.orgSlug)) ?? (actor.isSuperadmin ? await findClosedOrganizationIdBySlug(db, parsed.data.orgSlug) : null);
   if (!organizationId) return deny('UNKNOWN_ORGANIZATION');
-  const person = await db.user.findUnique({ where: { id: actor.userId }, select: { name: true } });
+  // En el panel, quien firma es el contacto. Al entregar la copia de una entidad cerrada, el Super-Admin escribe el contacto que corresponde: nunca su propio nombre.
+  const closedDelivery = actor.isSuperadmin;
+  if (closedDelivery && !parsed.data.contactName) return json({ ok: false, error: 'CONTACT_NAME_REQUIRED' }, 422);
+  const person = closedDelivery ? { name: parsed.data.contactName! } : await db.user.findUnique({ where: { id: actor.userId }, select: { name: true } });
 
   try {
     const result = await exportModel182(db, getKeyring(), actor, { organizationId, fiscalYear: parsed.data.fiscalYear, contactPhone, contactName: person?.name ?? '' });

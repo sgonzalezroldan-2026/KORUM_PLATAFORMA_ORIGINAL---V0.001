@@ -58,7 +58,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'pledge.access_denied',
     'tax.model182_denied'
   ],
-  korumAccess: ['superadmin.access'],
+  // Abrir la copia bloqueada de una entidad cerrada (Sprint 5.10d): solo para una reclamación o una autoridad; la entidad ya no tiene panel.
+  korumAccess: ['superadmin.access', 'organization.blocked_copy_opened'],
   signatures: [
     'double_check.challenge_issued',
     'double_check.signed',
@@ -170,6 +171,18 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'organization.image_removed',
     'organization.settings_updated',
     'organization.tariffs_updated',
+    // Baja y suspensión (Sprint 5.10d): la entidad ve en su registro quién, cuándo y por qué.
+    'organization.suspended',
+    'organization.suspension_lifted',
+    'organization.suspension_funds_decided',
+    'organization.suspension_fund_released',
+    'organization.closure_announced',
+    'organization.closure_cancelled',
+    'organization.closure_effective',
+    'organization.exit_requested',
+    'organization.exit_cancelled',
+    'organization.exit_download_started',
+    'organization.exit_closed',
     'kyb.cif_released',
     'kyb.document_opened',
     'kyb.document_uploaded',
@@ -303,7 +316,7 @@ const TARGET_KEYS = [
   'Initiative', 'Organization', 'EscrowPayout', 'ActivityFundPayout', 'Idea', 'IdeaApproval', 'Contribution', 'Sponsor', 'User', 'Passkey', 'Invoice', 'KybDocument', 'FileAsset', 'GateSession',
   'SupportTicket', 'PrivacyRequest', 'SignerHandover', 'ResizePoll', 'WalletSubscription', 'PlatformSetting', 'PlatformSecret', 'GlobalConfig', 'GlobalCategory', 'MedalTier', 'OpsAlert', 'PricingAlert',
   'Job', 'Console', 'Route', 'SuperadminSession', 'Account', 'TicketPass', 'AuditLog', 'OrganizationMember', 'PaymentOrder', 'PaymentMethodToken', 'WebhookEvent', 'MedalTierConfig', 'Gate',
-  'EscrowPayoutSplit', 'ActivityFundSplit'
+  'EscrowPayoutSplit', 'ActivityFundSplit', 'OrganizationSuspension', 'OrganizationExit'
 ] as const;
 export type AuditTargetKey = (typeof TARGET_KEYS)[number];
 export const AUDIT_TARGET_KEYS: readonly AuditTargetKey[] = TARGET_KEYS;
@@ -319,7 +332,7 @@ export const INITIATIVE_TARGET_TYPES = ['Initiative', 'INITIATIVE'] as const;
 export const STATUS_CHANGE_REASONS = [
   'PUBLISHED', 'GOAL_REACHED', 'DEADLINE_PASSED', 'DRAFT_DISCARDED', 'PAYOUT_SENT', 'ENTITY_CHOSE_REFUND', 'RESIZE_VOTE_OPENED', 'RESIZE_VOTE_WITHOUT_PROJECT', 'RESIZE_VOTE_APPROVED',
   'RESIZED_LEFT_EMPTY', 'ALL_REFUNDED', 'REOPENED_BY_REVERSAL', 'EVENT_DATE_REACHED', 'EVENT_CANCELLED', 'EVENT_RESCHEDULED', 'EVENT_EMPTIED',
-  'VOUCHER_SALE_CLOSED', 'VOUCHER_SALE_CANCELLED'
+  'VOUCHER_SALE_CLOSED', 'VOUCHER_SALE_CANCELLED', 'SUSPENSION_REFUND'
 ] as const;
 export type StatusChangeReason = (typeof STATUS_CHANGE_REASONS)[number];
 export const isStatusChangeReason = (value: unknown): value is StatusChangeReason => typeof value === 'string' && (STATUS_CHANGE_REASONS as readonly string[]).includes(value);

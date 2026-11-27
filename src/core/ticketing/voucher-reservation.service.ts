@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { initiativeIsPublic } from '@/repositories/entity-standing';
 import { GUARANTEE_MAX_CENTS } from '@/core/checkout/checkout-limits';
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { normalizeCanonicalEmail } from '@/core/security/email-normalizer';
@@ -75,6 +76,8 @@ export async function reserveVouchers(db: Db, input: VoucherReservationInput, no
         }
       });
       if (row.format !== 'TICKETING' || row.organization.archivedAt !== null) throw new VoucherReservationError('NOT_ON_SALE');
+      // Una venta o una entidad suspendidas por un motivo grave no venden (Sprint 5.10d, decisión 96).
+      if (!(await initiativeIsPublic(tx, input.initiativeId))) throw new VoucherReservationError('NOT_ON_SALE');
       const sale: VoucherSaleState = { ...row, legalForm: row.organization.legalForm };
       const block = voucherSaleBlock(sale, now);
       if (block !== null) throw new VoucherReservationError(block);

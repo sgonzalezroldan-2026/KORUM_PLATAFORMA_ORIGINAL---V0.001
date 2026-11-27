@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NOT_LEAVING_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { CHECKOUT_METHODS } from '@/core/checkout/checkout-limits';
 import { signCheckoutResult, spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { hashIpSubnet } from '@/core/security/device-signals';
@@ -29,7 +30,7 @@ async function findRenewable(db: KorumPrismaClient, secret: string, slug: string
   const parsed = readRenewalToken(secret, token);
   if (!parsed) return { status: 'INVALID' as const };
   const sponsor = await db.sponsor.findFirst({
-    where: { id: parsed.sponsorId, organization: { slug, archivedAt: null } },
+    where: { id: parsed.sponsorId, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE } },
     select: {
       id: true,
       organizationId: true,

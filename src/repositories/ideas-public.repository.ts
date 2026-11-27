@@ -1,4 +1,5 @@
 import { ideaCategories } from '@/core/ideas/idea-rules';
+import { PUBLIC_ORGANIZATION_WHERE } from './entity-standing';
 import { normalizeCanonicalEmail } from '@/core/security/email-normalizer';
 import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -40,7 +41,7 @@ export async function listIdeaCategoryOptions(db: Db, organizationId: string): P
 
 /** Lo que decide el buzón de una entidad: el mínimo de firmas, los días de plazo y los tipos de mejora disponibles. */
 export async function getIdeaBoardRules(db: KorumPrismaClient, slug: string) {
-  const organization = await db.organization.findFirst({ where: { slug, archivedAt: null }, select: { id: true, minVotes: true, maxIdeaDays: true } });
+  const organization = await db.organization.findFirst({ where: { slug, ...PUBLIC_ORGANIZATION_WHERE }, select: { id: true, minVotes: true, maxIdeaDays: true } });
   if (!organization) throw new ResourceNotFoundError('Entidad');
   return { ...organization, categories: await listIdeaCategoryOptions(db, organization.id) };
 }
@@ -52,7 +53,7 @@ export async function getIdeaBoardRules(db: KorumPrismaClient, slug: string) {
 export async function listPublicIdeas(db: KorumPrismaClient, slug: string, now: Date) {
   return db.idea.findMany({
     where: {
-      organization: { slug, archivedAt: null },
+      organization: { slug, ...PUBLIC_ORGANIZATION_WHERE },
       OR: [{ phase: 'PUBLIC_VOTING', expiresAt: { gt: now } }, { phase: 'DOUBLE_CHECK' }]
     },
     select: PUBLIC_IDEA_VIEW,

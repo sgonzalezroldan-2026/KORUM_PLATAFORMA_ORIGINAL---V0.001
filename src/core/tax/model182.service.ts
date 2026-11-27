@@ -44,7 +44,11 @@ export interface Model182Request {
 
 export async function exportModel182(db: KorumPrismaClient, keyring: Keyring, actor: SessionActor, request: Model182Request): Promise<Model182Export> {
   const { organizationId, fiscalYear } = request;
-  await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'tax.model182_export', targetType: 'Organization', targetId: organizationId, allowSuperadmin: false });
+  // KORUM no lo descarga por la entidad, salvo para entregar la copia bloqueada de una entidad ya cerrada (Sprint 5.10d, contrato de encargo §14.5): entonces la guardia
+  // exige además que haya abierto esa copia, con su motivo, en las últimas 24 horas.
+  const closed = (await db.organization.findUnique({ where: { id: organizationId }, select: { archivedAt: true } }))?.archivedAt;
+  const closedEntity = closed !== undefined && closed !== null;
+  await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'tax.model182_export', targetType: 'Organization', targetId: organizationId, allowSuperadmin: closedEntity });
   const organization = await db.organization.findUnique({ where: { id: organizationId }, select: { ley49: true, ley49VerifiedAt: true, cif: true, legalName: true } });
   if (!organization) throw new ResourceNotFoundError('Organization');
   if (!organization.ley49 || !organization.ley49VerifiedAt) {

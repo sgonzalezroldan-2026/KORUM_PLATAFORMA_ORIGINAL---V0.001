@@ -939,6 +939,115 @@
         "policy": "Per a què el tractem, quant de temps el guardem i com exercir els teus drets, a la política de privadesa (apartat «Si signes per una entitat»): {policy}",
         "cta": "Veure els documents de l’entitat",
         "footnote": "Si no en sabies res, parla amb l’altra persona que signa o escriu a suport des del panell."
+      },
+      "standing": {
+        "cta": "Obrir el panell",
+        "facts": {
+          "when": "Quan",
+          "reason": "Motiu",
+          "deadline": "Termini per corregir-ho",
+          "effective": "Data del tancament",
+          "downloadUntil": "Podeu descarregar les vostres dades fins al"
+        },
+        "reasons": {
+          "FRAUD": "Indicis d’ús fraudulent de la plataforma",
+          "ILLEGAL_USE": "Ús contrari a la llei o a les normes aplicables",
+          "ETHICS_HARMFUL_CONTENT": "Continguts ofensius, discriminatoris, violents o que inciten a l’odi",
+          "ETHICS_FOREIGN_PURPOSE": "Ús per a finalitats alienes a les de l’entitat",
+          "ETHICS_MISLEADING_MONEY": "Engany a les famílies sobre la destinació dels diners",
+          "KYB_DOCUMENTS": "Els documents del titular no són correctes",
+          "SERIOUS_BREACH": "Incompliment greu de les condicions",
+          "OVERDUE_DEBT": "Deute vençut amb KORUM sense pagar",
+          "PSP_OR_AUTHORITY": "Ho exigeix PAYCOMET o una autoritat"
+        },
+        "review": {
+          "withEmail": "Per demanar que ho revisem o per reclamar, escriviu-nos des de «Suport» al vostre panell o a {email}.",
+          "panelOnly": "Per demanar que ho revisem o per reclamar, escriviu-nos des de «Suport» al vostre panell."
+        },
+        "suspended": {
+          "subject": "{organization}: KORUM ha suspès la vostra activitat",
+          "preheader": "El motiu, els fets i com demanar la revisió.",
+          "title": "Activitat suspesa",
+          "bodyEntity": "KORUM ha suspès l’activitat de {organization} a la plataforma.",
+          "bodyInitiative": "KORUM ha suspès la campanya «{initiative}» de {organization}.",
+          "factsIntro": "Els fets en què es basa:",
+          "limits": "Mentre duri podeu entrar al panell i consultar-ho tot, però no publicar, canviar, signar ni moure diners. Sempre podeu descarregar les vostres dades, retirar imatges i textos, respondre les peticions de les persones sobre les seves dades, pujar els documents que us demanem, rellevar qui signa i demanar la baixa."
+        },
+        "lifted": {
+          "subject": "{organization}: s’ha aixecat la suspensió",
+          "preheader": "Tot torna a funcionar com abans.",
+          "title": "Suspensió aixecada",
+          "bodyEntity": "KORUM ha aixecat la suspensió de {organization}. El panell torna a funcionar com abans i no s’ha esborrat res.",
+          "bodyInitiative": "KORUM ha aixecat la suspensió de la campanya «{initiative}» de {organization}. Torna a funcionar com abans."
+        },
+        "closureAnnounced": {
+          "subject": "{organization}: avís de tancament del vostre compte a KORUM",
+          "preheader": "La causa de la suspensió no s’ha corregit.",
+          "title": "Avís de tancament",
+          "body": "La causa de la suspensió de {organization} no s’ha corregit en el termini indicat i KORUM tancarà el vostre compte.",
+          "short": {
+            "FRAUD": "Com que es tracta d’un frau, el tancament comença ja, sense els 30 dies d’avís.",
+            "REPEATED_SERIOUS_BREACH": "Com que es tracta d’incompliments greus repetits, el tancament comença ja, sense els 30 dies d’avís.",
+            "LAW_OR_AUTHORITY": "Com que ho exigeix una llei o una autoritat, el tancament comença ja, sense els 30 dies d’avís."
+          },
+          "next": "Des de la data del tancament, el que estigui en marxa acaba amb les seves regles i després teniu 30 dies per descarregar les vostres dades. A un tancament se li aplica el mateix que a una baixa."
+        },
+        "closureCancelled": {
+          "subject": "{organization}: s’ha anul·lat el tancament",
+          "preheader": "El vostre compte continua obert.",
+          "title": "Tancament anul·lat",
+          "body": "KORUM ha anul·lat el tancament de {organization}.",
+          "next": "El vostre compte continua obert. Si encara esteu suspesos, l’avís del panell us diu què podeu fer."
+        },
+        "exitRequested": {
+          "subject": "{organization}: s’ha demanat la baixa a KORUM",
+          "preheader": "El que està en marxa acaba amb les seves regles.",
+          "title": "Baixa demanada",
+          "body": "Una persona que signa per {organization} ha demanat la baixa a KORUM.",
+          "next": "A partir d’ara no es publica res de nou i el que està en marxa acaba amb les seves regles: es liquida si s’aconsegueix i es retorna si no. Després tindreu 30 dies per descarregar les vostres dades. Mentre no comencin aquests 30 dies, qualsevol de les persones que signen la pot anul·lar des de la configuració del panell."
+        },
+        "exitCancelled": {
+          "subject": "{organization}: s’ha anul·lat la baixa",
+          "preheader": "Continueu a KORUM com abans.",
+          "title": "Baixa anul·lada",
+          "body": "Una persona que signa per {organization} ha anul·lat la baixa.",
+          "next": "Continueu a KORUM com abans i podeu tornar a publicar."
+        },
+        "downloadWindow": {
+          "subject": "{organization}: 30 dies per descarregar les vostres dades",
+          "preheader": "Ja ha acabat el que estava en marxa.",
+          "title": "Descarregueu les vostres dades",
+          "body": "Ja ha acabat tot el que {organization} tenia en marxa a KORUM.",
+          "next": "Des del panell podeu descarregar el registre d’activitat, els expedients de les vostres campanyes i liquidacions, el fitxer del Model 182 i les vostres factures. Després es tanca l’accés al panell i la vostra pàgina deixa de ser pública."
+        },
+        "closed": {
+          "subject": "{organization}: el vostre compte a KORUM s’ha tancat",
+          "preheader": "L’accés al panell s’ha tancat.",
+          "title": "Compte tancat",
+          "body": "Han passat els 30 dies per descarregar les dades de {organization} i s’ha tancat l’accés al panell. La vostra pàgina ja no és pública.",
+          "next": "KORUM ha esborrat el que guardava per compte vostre i conserva, el temps que fixa la llei, el que està obligada a guardar. Si en aquest temps perdeu la vostra còpia de les dades fiscals dels donants o del registre d’activitat, ens la podeu demanar."
+        },
+        "fundsRefund": {
+          "subject": "{organization}: es retornen els diners d’una campanya suspesa",
+          "preheader": "Abans que venci el seu termini a PAYCOMET.",
+          "title": "Es retorna el que s’ha aportat",
+          "body": "Els diners de la campanya suspesa «{initiative}» de {organization} es retornen a qui els va aportar, al seu mitjà de pagament, abans que venci el seu termini a PAYCOMET.",
+          "next": "Cada persona rep un avís. Si és una venda de vals, el que s’ha gastat es liquida a l’entitat."
+        },
+        "fundsRelease": {
+          "subject": "{organization}: podeu liquidar una campanya suspesa",
+          "preheader": "Només al compte verificat de l’entitat.",
+          "title": "Liquidació permesa",
+          "body": "KORUM deixa liquidar els diners de la campanya suspesa «{initiative}» de {organization}.",
+          "next": "Es liquida com sempre, amb les vostres signatures, i només al compte verificat de l’entitat. La resta continua suspesa."
+        },
+        "fundRelease": {
+          "subject": "{organization}: podeu liquidar el vostre Fons d’activitats",
+          "preheader": "Només al compte verificat de l’entitat.",
+          "title": "Fons d’activitats alliberat",
+          "body": "KORUM deixa que {organization} liquidi el seu Fons d’activitats.",
+          "next": "Es liquida com sempre, amb les vostres signatures, i només al compte verificat de l’entitat. La resta continua suspesa."
+        }
       }
     },
     "platform": {
@@ -2464,7 +2573,8 @@
         "POOL_CHANGED": "Aquest comerç ja no té diners esperant a la seva bossa: una altra persona signant els ha portat a una campanya o ho ha fet la tasca diària. Recarregueu la pàgina.",
         "TARGET_NOT_ELIGIBLE": "Aquesta campanya no el pot rebre: ja no recapta o tanca després que venci el termini del seu pagament. Trieu-ne una altra.",
         "RENEWAL_NOT_OPEN": "Ara no es pot enviar l’enllaç: el comerç ja ha renovat o el seu distintiu no és dins del termini de la renovació.",
-        "ALREADY_INVITED": "Ja li vau enviar la invitació a renovar d’aquest any: només s’envia un cop."
+        "ALREADY_INVITED": "Ja li vau enviar la invitació a renovar d’aquest any: només s’envia un cop.",
+        "ENTITY_SUSPENDED": "L’entitat està suspesa: mentre duri no se signa."
       },
       "doubleCheck": {
         "label": "Signatura de la idea",
@@ -2611,7 +2721,8 @@
         "SAME_PERSON": "Les dues signatures han de ser de persones diferents, amb correus diferents.",
         "PROVIDER_INVOICE_MISSING": "Falta la factura del proveïdor per signar aquesta liquidació.",
         "DESTINATION_ACCOUNT_MISSING": "L’entitat encara no té compte de destinació a Paycomet.",
-        "RATE_LIMITED": "Has demanat diversos enllaços seguits. Espera uns minuts abans de demanar-ne un altre."
+        "RATE_LIMITED": "Has demanat diversos enllaços seguits. Espera uns minuts abans de demanar-ne un altre.",
+        "ENTITY_SUSPENDED": "L’entitat o la campanya estan suspeses: mentre duri no se signa. L’enllaç continua valent fins que caduqui."
       },
       "retry": "Tornar a comprovar l’enllaç",
       "fundMeta": "{amount} · {count, plural, one {de # comerç} other {de # comerços}}",
@@ -2907,7 +3018,9 @@
         "contact": {
           "legend": "Contacte",
           "phone": "Telèfon de l’entitat",
-          "phoneHint": "El de l’entitat (secretaria, seu…), no el mòbil d’una persona. El veieu les persones signants i es proposa com a contacte al Model 182. Opcional."
+          "phoneHint": "El de l’entitat (secretaria, seu…), no el mòbil d’una persona. El veieu les persones signants i es proposa com a contacte al Model 182. Opcional.",
+          "generalEmail": "Correu general de l’entitat",
+          "generalEmailHint": "El de l’entitat (secretaria, info@…), no el d’una persona. L’avisem del que és important del vostre compte, com una baixa o una suspensió. Opcional."
         },
         "portal": {
           "legend": "Portal públic",
@@ -2934,7 +3047,8 @@
           "phone": "Escriviu un telèfon de 9 a 15 xifres (pot començar per +).",
           "form": "Reviseu els camps marcats.",
           "FORBIDDEN": "No teniu permís per canviar aquesta configuració.",
-          "generic": "No s’ha pogut desar. Torneu-ho a provar d’aquí a uns segons."
+          "generic": "No s’ha pogut desar. Torneu-ho a provar d’aquí a uns segons.",
+          "generalEmail": "Escriviu un correu vàlid o deixeu-lo buit."
         }
       },
       "team": {
@@ -3165,8 +3279,68 @@
           "generic": "No ho hem pogut fer. Torneu-ho a provar d’aquí a uns segons.",
           "MINORS_NOT_CONFIRMED": "Confirma que a la foto no hi apareix cap menor reconeixible.",
           "RATE_LIMITED": "Heu pujat moltes imatges en poc temps. Proveu-ho d’aquí a una hora."
+        },
+        "suspended": "Mentre l’entitat estigui suspesa no es pot pujar cap imatge nova. Sí que podeu treure la que hi ha."
+      },
+      "exit": {
+        "sectionTitle": "Deixar KORUM",
+        "sectionIntro": "Podeu deixar KORUM quan vulgueu i sense cost. N’hi ha prou que ho demani una de les persones que signen.",
+        "title": "Baixa de l’entitat",
+        "current": {
+          "NONE": "L’entitat està donada d’alta.",
+          "ENTITY": {
+            "NOTICE": "Heu demanat la baixa.",
+            "WINDING_DOWN": "Heu demanat la baixa. El que està en marxa està acabant.",
+            "DOWNLOAD_WINDOW": "Heu demanat la baixa. Podeu descarregar les vostres dades fins al {date}."
+          },
+          "CLOSURE": {
+            "NOTICE": "KORUM ha anunciat el tancament del vostre compte.",
+            "WINDING_DOWN": "KORUM està tancant el vostre compte. El que està en marxa està acabant.",
+            "DOWNLOAD_WINDOW": "KORUM està tancant el vostre compte. Podeu descarregar les vostres dades fins al {date}."
+          }
+        },
+        "help": "El que està en marxa acaba amb les seves regles i després teniu 30 dies per descarregar les vostres dades.",
+        "request": {
+          "open": "Demanar la baixa",
+          "intro": "Abans de demanar-la, això és el que passarà:",
+          "effects": {
+            "noNew": "A partir d’ara no es publica res de nou.",
+            "running": "El que està en marxa acaba amb les seves regles: es liquida si s’aconsegueix i es retorna si no.",
+            "download": "Quan acabi tot, tindreu 30 dies per descarregar les vostres dades.",
+            "closed": "Després es tanca l’accés al panell, la pàgina deixa de ser pública i s’esborren les idees, les consultes, els voluntaris, les imatges i el que publicàveu de cada comerç.",
+            "kept": "KORUM conserva el que la llei l’obliga a guardar (els moviments de diners, les signatures i les factures) i una còpia bloquejada de les dades fiscals dels vostres donants i del vostre registre d’activitat, sense ús llevat d’una reclamació, una autoritat o si ens la demaneu.",
+            "cancel": "Fins que comencin els 30 dies, qualsevol de les persones que signen la pot anul·lar.",
+            "suspended": "Demanar la baixa no aixeca la suspensió: el que està en marxa continua aturat fins que s’aclareixi."
+          },
+          "confirm": "Entenc el que passa i vull demanar la baixa de l’entitat.",
+          "submit": "Demanar la baixa"
+        },
+        "cancel": {
+          "open": "Anul·lar la baixa",
+          "intro": "Si l’anul·leu, continueu a KORUM com abans i podeu tornar a publicar.",
+          "confirm": "Vull anul·lar la baixa de l’entitat.",
+          "submit": "Anul·lar la baixa"
+        },
+        "done": {
+          "request": "Baixa demanada. Hem avisat l’altra persona que signa i el correu general.",
+          "cancel": "Baixa anul·lada. Continueu a KORUM com abans."
+        },
+        "saving": "Desant…",
+        "back": "Tornar",
+        "tooLate": "Ja han començat els 30 dies per descarregar les dades: la baixa ja no es pot anul·lar.",
+        "closureNotCancellable": "El tancament l’ha decidit KORUM: no s’anul·la des del panell. Si creieu que és un error, escriviu-nos des de «Suport».",
+        "onlySigners": "Només les persones que signen per l’entitat poden demanar o anul·lar la baixa.",
+        "errors": {
+          "REAUTH_REQUIRED": "Confirmeu abans el codi de la vostra app de verificació.",
+          "FORBIDDEN": "No teniu permís per fer això.",
+          "ALREADY_REQUESTED": "La baixa ja està demanada.",
+          "TOO_LATE": "Ja han començat els 30 dies per descarregar les dades: la baixa ja no es pot anul·lar.",
+          "NOT_CANCELLABLE": "El tancament l’ha decidit KORUM: no s’anul·la des del panell.",
+          "NOT_FOUND": "No hi ha cap baixa demanada.",
+          "generic": "No s’ha pogut fer. Torneu-ho a provar d’aquí a uns segons."
         }
-      }
+      },
+      "suspendedReadOnly": "L’entitat està suspesa: mentre duri, aquesta configuració no es pot canviar. Els documents del titular, l’equip que signa i la baixa continuen oberts. Mireu l’avís de dalt."
     },
     "fund": {
       "metaTitle": "Fons d’activitats",
@@ -3271,7 +3445,8 @@
         "PROVIDER_INVOICE_MISSING": "Falta la factura del proveïdor.",
         "RATE_LIMITED": "Heu fet diverses peticions seguides. Espereu una estona abans de tornar-ho a provar.",
         "failed": "No hem pogut completar l’acció. Proveu-ho de nou d’aquí a uns segons.",
-        "WINDOW_EXPIRED": "Algun cobrament de la liquidació ha passat el termini de 90 dies de PAYCOMET. La liquidació s’ha anul·lat: demaneu-la de nou amb el que es pugui liquidar."
+        "WINDOW_EXPIRED": "Algun cobrament de la liquidació ha passat el termini de 90 dies de PAYCOMET. La liquidació s’ha anul·lat: demaneu-la de nou amb el que es pugui liquidar.",
+        "ENTITY_SUSPENDED": "L’entitat està suspesa: mentre duri no surten diners del Fons."
       },
       "receipt": {
         "title": "Justificant de liquidació del Fons d’activitats",
@@ -3538,7 +3713,8 @@
         "VALIDITY_INVALID": "Indica fins quan es poden gastar els vals.",
         "VALIDITY_BEFORE_CLOSE": "Els vals no poden caducar abans del dia de tancament de la venda.",
         "VALIDITY_TOO_LATE": "La validesa dels vals no pot passar de 12 mesos des del tancament de la venda.",
-        "VOUCHER_MAX_ZERO": "Indica el límit de vals."
+        "VOUCHER_MAX_ZERO": "Indica el límit de vals.",
+        "ENTITY_LEAVING": "Heu demanat la baixa a KORUM: ja no es publica res de nou."
       },
       "errors": {
         "INVALID_INPUT": "Hi ha dades que no són vàlides. Reviseu el formulari.",
@@ -3822,7 +3998,8 @@
         "FILE_MIME_MISMATCH": "El tipus del fitxer no coincideix amb el contingut. Torna’l a desar com a PDF o JPG.",
         "FILE_EXTENSION_MISMATCH": "L’extensió del fitxer no coincideix amb el contingut. Canvia-li el nom o torna’l a desar.",
         "FILE_RETENTION_REQUIRED": "No hem pogut desar el fitxer. Torna-ho a provar.",
-        "REFUND_WINDOW_OPEN": "Encara és obert un termini de devolució de 14 dies. Podreu liquidar quan acabi."
+        "REFUND_WINDOW_OPEN": "Encara és obert un termini de devolució de 14 dies. Podreu liquidar quan acabi.",
+        "ENTITY_SUSPENDED": "L’entitat o la campanya estan suspeses: mentre duri no es liquida."
       },
       "pending": {
         "title": "Liquidació {reference} · esperant les signatures",
@@ -3852,7 +4029,8 @@
           "PROVIDER_UNAVAILABLE": "El pagament directe al proveïdor encara no està disponible. Canvieu la destinació al compte de l’entitat.",
           "SIGNATURES": "Les signatures no són vàlides per al que hi ha ara (alguna cosa ha canviat o algú ha deixat el càrrec). Torneu a signar.",
           "WINDOW_EXPIRED": "Alguns cobraments han passat els 90 dies de PAYCOMET. L’equip de KORUM ho revisarà amb vosaltres.",
-          "WRONG_STATUS": "La liquidació ha canviat mentrestant. Torna a carregar la pàgina."
+          "WRONG_STATUS": "La liquidació ha canviat mentrestant. Torna a carregar la pàgina.",
+          "ENTITY_SUSPENDED": "Les signatures ja compten, però l’entitat o la campanya estan suspeses. S’enviarà quan s’aixequi la suspensió."
         },
         "invoiceMissing": "Falta la factura (o proforma) del proveïdor: adjunteu-la per poder signar.",
         "blockedNote": "Es podrà signar quan resolgueu el que falta (a dalt).",
@@ -4219,6 +4397,47 @@
       "title": "Benvinguts a KORUM!",
       "body": "{name} ja té el seu espai. Des d’avui, les bones idees de la vostra comunitat poden sumar i fer-se realitat.",
       "next": "Aquí sota teniu els passos que falten per publicar la primera campanya. Us acompanyem en cadascun."
+    },
+    "standing": {
+      "reasons": {
+        "FRAUD": "Indicis d’ús fraudulent de la plataforma",
+        "ILLEGAL_USE": "Ús contrari a la llei o a les normes aplicables",
+        "ETHICS_HARMFUL_CONTENT": "Continguts ofensius, discriminatoris, violents o que inciten a l’odi",
+        "ETHICS_FOREIGN_PURPOSE": "Ús per a finalitats alienes a les de l’entitat",
+        "ETHICS_MISLEADING_MONEY": "Engany a les famílies sobre la destinació dels diners",
+        "KYB_DOCUMENTS": "Els documents del titular no són correctes",
+        "SERIOUS_BREACH": "Incompliment greu de les condicions",
+        "OVERDUE_DEBT": "Deute vençut amb KORUM sense pagar",
+        "PSP_OR_AUTHORITY": "Ho exigeix PAYCOMET o una autoritat"
+      },
+      "suspension": {
+        "titleEntity": "KORUM ha suspès l’activitat de l’entitat",
+        "titleInitiative": "KORUM ha suspès la campanya «{initiative}»",
+        "reasonLabel": "Motiu:",
+        "factsLabel": "Els fets en què es basa:",
+        "deadline": "Termini per corregir-ho: fins al {date}.",
+        "limitsEntity": "Mentre duri podeu consultar-ho tot, però no publicar, canviar, signar ni moure diners.",
+        "limitsInitiative": "Mentre duri, aquesta campanya no es canvia, no es signa i els seus diners no es mouen. La resta del panell funciona com sempre.",
+        "allowed": "Sempre podeu descarregar les vostres dades, retirar imatges i textos, respondre les peticions de les persones sobre les seves dades, pujar els documents que us demanem, rellevar qui signa i demanar la baixa. Demanar la baixa no aixeca la suspensió.",
+        "hidden": "Mentre duri, no es veu a la pàgina pública i no admet pagaments.",
+        "visible": "Mentre duri, continua veient-se a la pàgina pública i admetent aportacions.",
+        "review": "Demanar que ho revisem",
+        "money": "Els diners retinguts continuen a PAYCOMET mentre s’aclareix; abans que venci el seu termini de 90 dies es retornen a qui els va aportar o es deixa que els liquideu, segons cada campanya. Les famílies que ja han pagat continuen ateses: la porteria valida les entrades i el punt bescanvia els vals."
+      },
+      "exit": {
+        "titleEntity": "Heu demanat la baixa a KORUM",
+        "titleClosure": "KORUM tancarà el vostre compte",
+        "notice": "El tancament comença el {date}. Fins aleshores continueu com ara.",
+        "windingDown": "No es publica res de nou. El que està en marxa acaba amb les seves regles; quan acabi tot, tindreu 30 dies per descarregar les vostres dades.",
+        "download": "Podeu descarregar les vostres dades fins al {date}. Després es tanca l’accés al panell i la vostra pàgina deixa de ser pública.",
+        "whatToDownload": "Què convé descarregar: el registre d’activitat, els expedients de campanyes i liquidacions, el fitxer del Model 182 i les vostres factures.",
+        "links": {
+          "audit": "Registre d’activitat i expedients",
+          "payouts": "Liquidacions i factures",
+          "model182": "Model 182"
+        },
+        "cancelLink": "Anul·lar la baixa"
+      }
     }
   },
   "gate": {
@@ -4444,7 +4663,8 @@
       "SPONSOR_MONEY_BLOCKED": "Diners d’un comerç bloquejats amb el termini corrent",
       "PAYOUT_BLOCKED": "Liquidació de campanya bloquejada: hi ha repartiments que no es poden enviar ni replanificar",
       "SIGNER_HANDOVER_EXPIRED": "Un relleu de signant va caducar sense tancar-se (alerta antiga: ja no s’obre; la tasca diària tanca els relleus caducats)",
-      "EXPIRED_DECISION_PENDING": "Campanya vençuda sense decidir a prop del final de la finestra"
+      "EXPIRED_DECISION_PENDING": "Campanya vençuda sense decidir a prop del final de la finestra",
+      "SUSPENDED_FUNDS_WINDOW": "Diners d’una campanya suspesa a prop dels 90 dies"
     },
     "fundsTitle": "{count, plural, =0 {Fons d’activitats} one {Fons d’activitats · # entitat} other {Fons d’activitats · # entitats}}",
     "fundsNone": "Cap entitat no té diners al seu Fons d’activitats.",
@@ -4739,7 +4959,8 @@
         "TICKET_HOLD_RELEASE": "Alliberament de places reservades",
         "INVOICE_SUBMIT": "Enviament de factures a Veri*factu",
         "OPS_HOUSEKEEPING": "Neteja interna",
-        "SUPPORTER_BROADCAST": "Avisos a qui ha aportat"
+        "SUPPORTER_BROADCAST": "Avisos a qui ha aportat",
+        "ENTITY_LIFECYCLE": "Baixes i suspensions d’entitats"
       }
     },
     "pricingHealth": {
@@ -4892,7 +5113,7 @@
         "problem": {
           "FAILED": "No s’ha pogut aportar. Revisa la fitxa i torna-ho a provar.",
           "AMOUNT_CHANGED": "El que falta ha canviat mentre miraves la fitxa (ha arribat una altra aportació). No s’ha gastat res: revisa la xifra nova.",
-          "NOT_ALLOWED": "Aquesta iniciativa ja no pot rebre un Autoimpuls (ja no recapta, ha passat la data límit o ja és completa).",
+          "NOT_ALLOWED": "Aquesta iniciativa ja no pot rebre un Autoimpuls (ja no recapta, ha passat la data límit, ja és completa o està suspesa).",
           "REAUTH_REQUIRED": "Per gastar diners de KORUM cal que tornis a posar el teu codi de verificació.",
           "FORBIDDEN": "No tens permís per fer això.",
           "INVALID": "No s’ha pogut llegir la petició. Tanca la fitxa i torna-la a obrir.",
@@ -4979,7 +5200,8 @@
         "categorias": "Categories",
         "facturas": "Factures",
         "negocio": "Negoci",
-        "contacto": "Contacte"
+        "contacto": "Contacte",
+        "situacion": "Suspensió i tancament"
       },
       "reauthLink": "Torna a verificar la meva identitat",
       "outcome": {
@@ -4999,7 +5221,22 @@
         "SPLIT_ID_IN_USE": "Aquest identificador de compte destí ja el fa servir una altra entitat.",
         "PUBLISHED_TICKETING": "L’entitat té una taquilla a la venda: les seves despeses de gestió d’entrades no es canvien mentrestant, perquè canviarien el que ja s’ha promès. Torna-ho a provar quan acabi.",
         "PUBLISHED_VOUCHERS": "L’entitat té una venda de vals oberta: les seves despeses de gestió de vals no es canvien mentrestant, perquè canviarien el que ja s’ha promès. Torna-ho a provar quan acabi.",
-        "LIMIT_BELOW_USED": "L’import exempt anual no pot ser menor que el que l’entitat ja ha gastat aquest curs."
+        "LIMIT_BELOW_USED": "L’import exempt anual no pot ser menor que el que l’entitat ja ha gastat aquest curs.",
+        "ENTITY_CLOSED": "L’entitat ja està tancada.",
+        "INITIATIVE_NOT_LIVE": "Aquesta campanya ja ha acabat: no es pot suspendre.",
+        "ALREADY_SUSPENDED": "Ja hi ha una suspensió activa amb aquest abast.",
+        "NOT_SUSPENDED": "Aquesta suspensió ja no està activa.",
+        "ALREADY_DECIDED": "Ja s’ha decidit què fer amb aquests diners.",
+        "NOT_IN_SCOPE": "Aquesta campanya no és dins de la suspensió.",
+        "NOT_REFUNDABLE": "Els diners d’aquesta campanya ja no es poden retornar des d’aquí.",
+        "ALREADY_SETTLED": "Aquesta campanya ja té la liquidació aprovada o enviada.",
+        "EXIT_OPEN": "L’entitat ja té una baixa o un tancament en curs.",
+        "SHORT_NOTICE_NOT_ALLOWED": "Aquest avís més curt no hi cap amb el motiu de la suspensió.",
+        "NO_CLOSURE": "No hi ha cap tancament anunciat per anul·lar.",
+        "NOT_CLOSED": "L’entitat no està tancada.",
+        "NOT_RELEASABLE": "Els diners d’aquesta campanya no es poden liquidar: només es poden retornar.",
+        "NO_FUND": "El Fons d’activitats només s’allibera en una suspensió de tota l’entitat.",
+        "ALREADY_RELEASED": "Ja s’ha deixat liquidar el Fons d’activitats."
       },
       "holder": {
         "title": "Titular legal",
@@ -5226,6 +5463,140 @@
           "retention": "Es guarden 12 mesos des que s’envien; després només queda al registre que es va enviar.",
           "empty": "No se n’ha enviat cap en els darrers 12 mesos.",
           "meta": "{date} · {count, plural, one {# persona} other {# persones}}"
+        }
+      },
+      "standing": {
+        "title": "Suspensió i tancament",
+        "hint": "Condicions per a entitats §15.2: motiu de la llista tancada, fets i avís per correu en el moment. Tot queda a l’auditoria.",
+        "none": "L’entitat no té cap suspensió activa.",
+        "activeEntity": "Entitat suspesa",
+        "activeInitiative": "Campanya suspesa: {title}",
+        "closedOn": "Entitat tancada el {date}.",
+        "fields": {
+          "reason": "Motiu:",
+          "since": "Des de:",
+          "deadline": "Termini per corregir-ho:",
+          "public": "Pàgina pública:"
+        },
+        "public": {
+          "hidden": "oculta i sense admetre pagaments",
+          "visible": "visible i admetent aportacions"
+        },
+        "reasons": {
+          "FRAUD": "Indicis d’ús fraudulent de la plataforma",
+          "ILLEGAL_USE": "Ús contrari a la llei o a les normes aplicables",
+          "ETHICS_HARMFUL_CONTENT": "Continguts ofensius, discriminatoris, violents o que inciten a l’odi",
+          "ETHICS_FOREIGN_PURPOSE": "Ús per a finalitats alienes a les de l’entitat",
+          "ETHICS_MISLEADING_MONEY": "Engany a les famílies sobre la destinació dels diners",
+          "KYB_DOCUMENTS": "Els documents del titular no són correctes",
+          "SERIOUS_BREACH": "Incompliment greu de les condicions",
+          "OVERDUE_DEBT": "Deute vençut amb KORUM sense pagar",
+          "PSP_OR_AUTHORITY": "Ho exigeix PAYCOMET o una autoritat"
+        },
+        "shortNotice": {
+          "FRAUD": "Al moment: hi ha frau",
+          "REPEATED_SERIOUS_BREACH": "Al moment: incompliments greus repetits",
+          "LAW_OR_AUTHORITY": "Al moment: ho exigeix una llei o una autoritat"
+        },
+        "suspend": {
+          "title": "Suspendre",
+          "scope": "Abast",
+          "scopeEntity": "Tota l’entitat",
+          "scopeInitiative": "Només la campanya «{title}»",
+          "reason": "Motiu (condicions §15.2)",
+          "hides": "Amb aquest motiu, la pàgina i les campanyes suspeses deixen de veure’s i d’admetre pagaments.",
+          "keeps": "Amb aquest motiu, la pàgina i les campanyes continuen veient-se i admetent aportacions.",
+          "facts": "Fets en què es basa",
+          "factsHint": "Van al correu a qui signa i a l’avís del panell: sense noms ni dades d’altres persones. Entre {min} i {max} caràcters.",
+          "deadline": "Termini per corregir-ho (opcional)",
+          "confirm": "He comprovat els fets i el motiu.",
+          "submit": "Suspendre i avisar",
+          "done": "Suspensió aplicada i avís enviat.",
+          "needs": "Escriviu els fets (almenys 10 caràcters) i marqueu la casella per poder suspendre."
+        },
+        "lift": {
+          "note": "Nota en aixecar-la (opcional)",
+          "submit": "Aixecar la suspensió",
+          "done": "Suspensió aixecada."
+        },
+        "funds": {
+          "row": "«{title}»: primer cobrament fa {days} dies.",
+          "choice": "Què fer amb els seus diners",
+          "REFUND": "Retornar-los a qui els va aportar",
+          "RELEASE": "Deixar que l’entitat els liquidi (amb les seves signatures i només al seu compte verificat)",
+          "confirm": "He comprovat el que correspon a aquesta campanya.",
+          "submit": "Desar la decisió",
+          "done": {
+            "REFUND": "Devolució en marxa.",
+            "RELEASE": "L’entitat ja la pot liquidar."
+          },
+          "decided": {
+            "REFUND": "Campanya {id}: es retorna (des del {date}).",
+            "RELEASE": "Campanya {id}: l’entitat la pot liquidar (des del {date})."
+          },
+          "automatic": "Ho va decidir la plataforma sola, abans del dia 81 del cobrament.",
+          "nothing": "«{title}»: la seva liquidació ja està aprovada cap a un altre compte; no es pot retornar ni alliberar des d’aquí. Reviseu-la amb PAYCOMET.",
+          "autoRefundDue": "Si no decidiu abans, la plataforma els retornarà sola en la propera execució de la tasca diària.",
+          "noMoney": "«{title}»: encara sense cobraments. No hi ha diners per decidir."
+        },
+        "closure": {
+          "title": "Anunciar el tancament",
+          "intro": "Si la causa no s’ha corregit en el termini indicat. S’avisa per correu 30 dies abans; després, el que estigui en marxa acaba amb les seves regles i l’entitat té 30 dies per descarregar les seves dades.",
+          "notice": "Avís",
+          "notice30": "30 dies d’avís",
+          "confirm": "La causa no s’ha corregit en el termini indicat.",
+          "submit": "Anunciar el tancament",
+          "done": "Tancament anunciat i avís enviat.",
+          "cancel": "Anul·lar el tancament",
+          "cancelled": "Tancament anul·lat."
+        },
+        "exit": {
+          "ENTITY": "L’entitat va demanar la baixa el {date}.",
+          "KORUM_CLOSURE": "KORUM va anunciar el tancament el {date}.",
+          "status": {
+            "NOTICE": "En avís fins al {effective}.",
+            "WINDING_DOWN": "Acabant el que estava en marxa.",
+            "DOWNLOAD_WINDOW": "Termini de descàrrega fins al {until}."
+          }
+        },
+        "blocked": {
+          "intro": "Les seves dades fiscals i el seu registre d’activitat són una còpia bloquejada: només s’obren per a una reclamació, una autoritat o perquè la mateixa entitat demana la seva còpia, durant 24 hores i amb la seva anotació.",
+          "purpose": "Per a què",
+          "CLAIM": "Una reclamació",
+          "AUTHORITY": "Una autoritat",
+          "reference": "Referència (expedient, escrit o número)",
+          "submit": "Obrir la còpia bloquejada",
+          "done": "Còpia oberta durant 24 hores.",
+          "ENTITY_REQUEST": "La mateixa entitat demana la seva còpia",
+          "referenceHint": "Número d’expedient o d’escrit, sense noms de persones (lletres, números i separadors). Mínim 3 caràcters.",
+          "openNow": "Còpia oberta: podeu descarregar el Model 182 per lliurar-lo.",
+          "model182": {
+            "year": "Exercici",
+            "phone": "Telèfon de contacte de la declaració",
+            "phoneHint": "9 xifres. El de qui atén el lliurament.",
+            "submit": "Descarregar el Model 182",
+            "done": "Fitxer descarregat.",
+            "errors": {
+              "PHONE_INVALID": "Escriviu un telèfon de 9 xifres.",
+              "LEY49_NOT_VERIFIED": "L’entitat no tenia la Llei 49/2002 acreditada: no hi ha Model 182.",
+              "DECLARANT_INCOMPLETE": "Falten dades de l’entitat declarant (el seu CIF).",
+              "FORBIDDEN": "Primer obriu la còpia bloquejada (val 24 hores).",
+              "GENERIC": "No s’ha pogut descarregar. Torneu-ho a provar d’aquí a uns segons.",
+              "CONTACT_NAME_REQUIRED": "Escriviu el nom de la persona de contacte de la declaració.",
+              "INVALID_INPUT": "Reviseu l’exercici i les dades de contacte.",
+              "FORMAT": "Reviseu l’exercici i les dades de contacte."
+            },
+            "contact": "Persona de contacte de la declaració"
+          }
+        },
+        "needsConfirm": "Marqueu la casella per poder continuar.",
+        "fund": {
+          "title": "Fons d’activitats:",
+          "help": "Els diners dels comerços no es retornen. Podeu deixar que l’entitat els liquidi, amb les seves signatures i només al seu compte verificat; si no, continuen aturats.",
+          "confirm": "He comprovat que l’entitat pot rebre aquests diners.",
+          "submit": "Deixar liquidar el Fons",
+          "done": "L’entitat ja pot liquidar el seu Fons.",
+          "released": "L’entitat pot liquidar el seu Fons d’activitats."
         }
       }
     },
@@ -7671,7 +8042,8 @@
         "CARD_NOT_SAVED": "El teu primer mes va arribar a la campanya, però no vam poder desar la targeta. Si vols continuar cada mes, torna-la a programar.",
         "ACCOUNT_ERASED": "Es va cancel·lar en suprimir el compte.",
         "CHARGEBACK": "La vam cancel·lar perquè es va reclamar un dels cobraments a la targeta. No hi tornarem a cobrar.",
-        "PAUSE_EXPIRED": "La vam cancel·lar perquè feia més de 6 mesos que estava en pausa, i vam esborrar la targeta desada. En pots programar una de nova quan vulguis."
+        "PAUSE_EXPIRED": "La vam cancel·lar perquè feia més de 6 mesos que estava en pausa, i vam esborrar la targeta desada. En pots programar una de nova quan vulguis.",
+        "ENTITY_CLOSED": "La vam cancel·lar perquè l’entitat va deixar KORUM, i vam esborrar la targeta desada."
       },
       "progress": "Mesos",
       "progressValue": "{done} de {total}",
@@ -7879,7 +8251,9 @@
       "MedalTierConfig": "Regles de les medalles",
       "Gate": "Porteria",
       "EscrowPayoutSplit": "Enviament d’una liquidació",
-      "ActivityFundSplit": "Enviament del Fons d’activitats"
+      "ActivityFundSplit": "Enviament del Fons d’activitats",
+      "OrganizationSuspension": "Suspensió",
+      "OrganizationExit": "Baixa de l’entitat"
     },
     "reasons": {
       "PUBLISHED": "l’entitat la va publicar",
@@ -7899,7 +8273,8 @@
       "EVENT_RESCHEDULED": "l’entitat va canviar la data de l’esdeveniment",
       "EVENT_EMPTIED": "l’esdeveniment celebrat es va quedar sense diners",
       "VOUCHER_SALE_CLOSED": "la venda de vals va arribar al seu últim dia",
-      "VOUCHER_SALE_CANCELLED": "l’entitat va cancel·lar la venda de vals"
+      "VOUCHER_SALE_CANCELLED": "l’entitat va cancel·lar la venda de vals",
+      "SUSPENSION_REFUND": "KORUM va retornar els diners de la campanya suspesa"
     },
     "actions": {
       "tenant": {
@@ -8067,7 +8442,19 @@
         "image_published": "Imatge de l’entitat publicada",
         "image_removed": "Imatge de l’entitat retirada",
         "settings_updated": "Configuració de l’entitat canviada",
-        "tariffs_updated": "Tarifes de l’entitat canviades"
+        "tariffs_updated": "Tarifes de l’entitat canviades",
+        "suspended": "Entitat o campanya suspesa per KORUM",
+        "suspension_lifted": "Suspensió aixecada per KORUM",
+        "suspension_funds_decided": "Decidit què fer amb els diners d’una campanya suspesa",
+        "closure_announced": "Anunciat per KORUM el tancament de l’entitat",
+        "closure_cancelled": "Anul·lat el tancament de l’entitat",
+        "closure_effective": "Ha acabat l’avís de tancament",
+        "exit_requested": "Baixa de l’entitat demanada",
+        "exit_cancelled": "Baixa de l’entitat anul·lada",
+        "exit_download_started": "Comencen els 30 dies per descarregar les dades",
+        "exit_closed": "Accés de l’entitat tancat després de la baixa",
+        "blocked_copy_opened": "Còpia bloquejada d’una entitat tancada oberta per a una reclamació o una autoritat",
+        "suspension_fund_released": "Fons d’activitats d’una entitat suspesa alliberat per KORUM"
       },
       "payment": {
         "chargeback": "Un cobrament va ser retornat a qui va pagar (contracàrrec)",
@@ -8583,7 +8970,8 @@
           "handover": "Avís de relleu de signant"
         },
         "org": {
-          "kybStatus": "Avís sobre la verificació del titular"
+          "kybStatus": "Avís sobre la verificació del titular",
+          "standing": "Avís de la baixa o de la suspensió de l’entitat"
         },
         "payout": {
           "executed": "Avís de liquidació enviada",

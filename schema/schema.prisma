@@ -286,6 +286,8 @@ enum PledgeStatusReason {
   CHARGEBACK
   /// Llevaba en pausa más del plazo máximo: se cancela y se borra la tarjeta (minimización).
   PAUSE_EXPIRED
+  /// La entidad dejó KORUM (baja o cierre, Sprint 5.10d): no hay a quién aportar; se cancela y se borra la tarjeta.
+  ENTITY_CLOSED
 }
 
 enum WalletTxStatus {
@@ -449,6 +451,7 @@ enum JobType {
   INVOICE_SUBMIT // Envía al proveedor Veri*factu las facturas pendientes
   OPS_HOUSEKEEPING // Purga de límites de intentos, notificaciones rechazadas y desafíos de firma caducados
   SUPPORTER_BROADCAST // Avisos a quienes aportaron a una iniciativa (meta lograda, fotos Antes/Después), por lotes (Sprint 4.4a)
+  ENTITY_LIFECYCLE // Baja y suspensión de entidades (Sprint 5.10d): avanza cada baja, cierra y limpia tras los 30 días y vigila el dinero de lo suspendido
 }
 
 enum OpsAlertType {
@@ -488,6 +491,9 @@ enum OpsAlertType {
   SIGNER_HANDOVER_EXPIRED
   /// Una campaña vencida (`EXPIRED`) sigue sin decisión (votar o devolver) y se acerca el final de la ventana de 90 días de Paycomet (Sprint 5.5b).
   EXPIRED_DECISION_PENDING
+  /// Una campaña suspendida por KORUM tiene dinero cerca de los 90 días de PAYCOMET (Sprint 5.10d, decisión 97): el Super-Admin decide devolverlo o dejar que la
+  /// entidad lo liquide; si nadie decide, la plataforma lo devuelve sola antes del día 81 del cobro.
+  SUSPENDED_FUNDS_WINDOW
 }
 
 enum OpsAlertSeverity {
@@ -870,6 +876,10 @@ model Organization {
   /// Cuántas firmas necesita la entidad para aprobar ideas y liberar fondos (decisión del promotor, 2026-11-12): `DOUBLE` (por defecto) exige a Dirección y
   /// Cofirma, dos personas distintas; `SINGLE` la elige la propia entidad y solo exige la de Dirección, bajo su responsabilidad. Lo cambia Dirección.
   signatureMode            SignatureMode        @default(DOUBLE)
+  /// Email general de la entidad (Sprint 5.10d), distinto del de quien dirige: lo editan las dos personas firmantes y recibe los avisos de la baja y de una
+  /// suspensión (y, desde el Sprint 5.19, de cada liberación con firma única). Es de la entidad, no de una persona.
+  generalEmail             String?
+  /// Cierre del acceso tras la baja o el cierre por KORUM (Sprint 5.10d): desde aquí el panel no se abre y la página deja de ser pública.
   archivedAt               DateTime?
   createdAt                DateTime             @default(now())
   updatedAt                DateTime             @updatedAt
@@ -901,6 +911,127 @@ model Organization {
   signerHandovers       SignerHandover[]
   activityFundDeposits  ActivityFundDeposit[]
   activityFundPayouts   ActivityFundPayout[]
+  suspensions           OrganizationSuspension[]
+  exits                 OrganizationExit[]
+}
+
+/// Motivo de una suspensión o de un cierre por KORUM: la lista cerrada de condiciones para entidades §15.2 (decisión 56; «la ética», en sus tres casos, decisión 99).
+enum SuspensionReason {
+  FRAUD // Indicios de uso fraudulento de la plataforma
+  ILLEGAL_USE // Uso contrario a la ley o a las normas que le son aplicables
+  ETHICS_HARMFUL_CONTENT // Contenidos ofensivos, discriminatorios, violentos o que inciten al odio
+  ETHICS_FOREIGN_PURPOSE // Fines ajenos a los de la entidad
+  ETHICS_MISLEADING_MONEY // Engañar a las familias sobre el destino del dinero
+  KYB_DOCUMENTS // Documentos del titular que no son correctos
+  SERIOUS_BREACH // Incumplimiento grave de las condiciones
+  OVERDUE_DEBT // Deuda vencida con KORUM que no paga
+  PSP_OR_AUTHORITY // Lo exige PAYCOMET o una autoridad
+}
+
+/// Qué se hace con el dinero de una campaña suspendida cerca de los 90 días (decisión 97).
+enum SuspensionFundsChoice {
+  REFUND // Se devuelve a quienes aportaron
+  RELEASE // La entidad puede liquidarla, con sus firmas y solo a su cuenta verificada
+}
+
+/// Suspensión de una entidad entera o de una sola campaña por el Super-Admin (Sprint 5.10d, decisión 56). Nunca se borra ni termina el contrato de encargo:
+/// se levanta (`liftedAt`). Una activa por alcance (índice único parcial en la migración).
+model OrganizationSuspension {
+  id                 Int                     @id @default(autoincrement())
+  organizationId     String
+  /// Vacío: toda la entidad. Con valor: solo esa campaña.
+  initiativeId       Int?
+  reason             SuspensionReason
+  /// Los hechos en que se basa, escritos por el Super-Admin (van en el email a quienes firman y en el aviso del panel).
+  facts              String
+  /// Página y campañas fuera de la vista pública y sin admitir pagos (decisión 96): lo fija el motivo al suspender.
+  hidesPublic        Boolean
+  /// Plazo que KORUM indica para corregir la causa (opcional).
+  correctionDeadline DateTime?
+  createdById        String
+  createdAt          DateTime                @default(now())
+  liftedAt           DateTime?
+  liftedById         String?
+  liftNote           String?
+  organization       Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  initiative         Initiative?             @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  fundsDecisions     SuspensionFundsDecision[]
+  fundRelease        SuspensionFundRelease?
+
+  @@index([organizationId, liftedAt])
+}
+
+/// Lo que se decidió con el dinero de una campaña suspendida (decisión 97): el Super-Admin, o la plataforma sola (`decidedById` vacío) antes del día 81 del cobro.
+model SuspensionFundsDecision {
+  id           Int                    @id @default(autoincrement())
+  suspensionId Int
+  initiativeId Int
+  choice       SuspensionFundsChoice
+  decidedById  String?
+  decidedAt    DateTime               @default(now())
+  suspension   OrganizationSuspension @relation(fields: [suspensionId], references: [id], onDelete: Restrict)
+  initiative   Initiative             @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+
+  @@unique([suspensionId, initiativeId])
+}
+
+/// El Fondo de actividades de una entidad suspendida (decisión 100): el Super-Admin deja que la entidad lo liquide, con sus firmas y solo a su cuenta verificada.
+/// Una por suspensión, inmutable; se borra con su suspensión a los 6 años (decisión 103).
+model SuspensionFundRelease {
+  id           Int                    @id @default(autoincrement())
+  suspensionId Int                    @unique
+  decidedById  String
+  decidedAt    DateTime               @default(now())
+  suspension   OrganizationSuspension @relation(fields: [suspensionId], references: [id], onDelete: Restrict)
+}
+
+/// Quién pidió el final: la propia entidad (baja, decisión 55) o KORUM, tras una suspensión cuya causa no se corrigió.
+enum EntityExitOrigin {
+  ENTITY
+  KORUM_CLOSURE
+}
+
+/// Fases del final de una entidad (Sprint 5.10d): `NOTICE` solo en un cierre por KORUM (aviso de 30 días); `WINDING_DOWN`, lo que estaba en marcha termina con
+/// sus reglas; `DOWNLOAD_WINDOW`, 30 días para descargar; `CLOSED`, acceso cerrado y datos limpios; `CANCELLED`, anulada.
+enum EntityExitStatus {
+  NOTICE
+  WINDING_DOWN
+  DOWNLOAD_WINDOW
+  CLOSED
+  CANCELLED
+}
+
+/// Por qué un cierre de KORUM se avisa con menos de 30 días (condiciones para entidades §15.2, decisión 99).
+enum ClosureShortNotice {
+  FRAUD
+  REPEATED_SERIOUS_BREACH
+  LAW_OR_AUTHORITY
+}
+
+/// Baja de una entidad o cierre por KORUM (Sprint 5.10d, decisiones 55, 56 y 98; contrato de encargo §14). Uno abierto por entidad (índice único parcial).
+model OrganizationExit {
+  id                 Int                 @id @default(autoincrement())
+  organizationId     String
+  origin             EntityExitOrigin
+  status             EntityExitStatus
+  /// Persona firmante que pidió la baja, o Super-Admin que anunció el cierre.
+  requestedById      String
+  requestedAt        DateTime            @default(now())
+  /// Solo en un cierre por KORUM: su motivo y, si el aviso es más corto, por qué.
+  closureReason      SuspensionReason?
+  closureShortNotice ClosureShortNotice?
+  /// Solo en un cierre por KORUM: cuándo termina el aviso y empieza a terminar lo que estaba en marcha.
+  closureEffectiveAt DateTime?
+  /// Empieza y termina el plazo de 30 días para descargar (desde que termina lo último que estaba en marcha).
+  downloadStartsAt   DateTime?
+  downloadEndsAt     DateTime?
+  closedAt           DateTime?
+  cancelledAt        DateTime?
+  cancelledById      String?
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@index([organizationId, status])
 }
 
 /// Relevo de una persona firmante (Sprint 4.2e; rediseñado por decisión del promotor del 2026-11-12). Cada persona puede ceder su puesto, y cualquiera de las
@@ -1098,6 +1229,8 @@ model Initiative {
   supporterBroadcasts SupporterBroadcast[]
   partialRefunds      PartialRefund[]
   eventReschedules    EventReschedule[]
+  suspensions         OrganizationSuspension[]
+  suspensionFunds     SuspensionFundsDecision[]
 
   @@index([organizationId, status])
   @@index([status, closesAt])

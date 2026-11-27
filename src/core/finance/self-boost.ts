@@ -10,7 +10,7 @@ import type { InitiativeStatus } from '@/generated/prisma/enums';
  * - No hay coste de pasarela: no es una compra con tarjeta, así que el retorno del 💎 ya lo cuenta entero como `AUTO_BOOST_EXPENSE`.
  */
 
-export type SelfBoostRejection = 'NOT_FOUND' | 'NOT_FUNDRAISING' | 'NOTHING_MISSING' | 'AMOUNT_CHANGED' | 'PAST_DEADLINE' | 'ORG_ARCHIVED' | 'NOT_PROFITABLE' | 'NEGATIVE_RETURN' | 'VOUCHER_SALE';
+export type SelfBoostRejection = 'NOT_FOUND' | 'NOT_FUNDRAISING' | 'NOTHING_MISSING' | 'AMOUNT_CHANGED' | 'PAST_DEADLINE' | 'ORG_ARCHIVED' | 'NOT_PROFITABLE' | 'NEGATIVE_RETURN' | 'VOUCHER_SALE' | 'SUSPENDED';
 
 export class SelfBoostNotAllowedError extends Error {
   constructor(

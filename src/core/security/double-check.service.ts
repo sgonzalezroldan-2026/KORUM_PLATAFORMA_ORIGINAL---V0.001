@@ -5,7 +5,8 @@ import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
 import { SIGNATURE_REQUEST_RULE } from '@/lib/rate-limit-rules';
-import { authorizeTenant, recordAudit, recordCrossTenantAttempt, recordMissingResourceProbe, ResourceNotFoundError, type SessionActor } from '@/repositories/tenant-guard';
+import { findBlockingSuspension, findFundBlockingSuspension, findPayoutBlockingSuspension } from '@/repositories/entity-standing';
+import { authorizeTenant, recordAudit, recordCrossTenantAttempt, recordMissingResourceProbe, ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { dataHmac, safeEqual } from './data-hmac';
 import { evaluateDoubleCheck, loadSignerMemberships, requiredRolesFor, SIGNER_ROLES, type DoubleCheckContext, type DoubleCheckEvaluation, type SignerMembership, type SignerRole, type StoredSignature } from './double-check-evaluation';
 import { queueChallengeEmail, revokeOpenChallenges, targetColumns, targetIdOf, type SignatureTarget } from './double-check-email';
@@ -26,7 +27,7 @@ export type { SignatureTarget } from './double-check-email';
 const CHALLENGE_TTL_MS = 72 * 3_600_000;
 export const MAX_OTP_ATTEMPTS = 5;
 
-export type DoubleCheckBlock = 'NOT_A_SIGNER' | 'HOLDS_BOTH_ROLES' | 'TWO_FACTOR_REQUIRED' | 'TARGET_CLOSED' | 'ALREADY_SIGNED' | 'SAME_PERSON' | 'PROVIDER_INVOICE_MISSING' | 'DESTINATION_ACCOUNT_MISSING' | 'RATE_LIMITED';
+export type DoubleCheckBlock = 'NOT_A_SIGNER' | 'HOLDS_BOTH_ROLES' | 'TWO_FACTOR_REQUIRED' | 'TARGET_CLOSED' | 'ALREADY_SIGNED' | 'SAME_PERSON' | 'PROVIDER_INVOICE_MISSING' | 'DESTINATION_ACCOUNT_MISSING' | 'RATE_LIMITED' | 'ENTITY_SUSPENDED';
 
 export class DoubleCheckNotAllowedError extends Error {
   readonly reason: DoubleCheckBlock;
@@ -147,6 +148,18 @@ async function signerBlock(tx: Db, locked: LockedTarget, evaluation: DoubleCheck
   return { membership };
 }
 
+/**
+ * Una entidad suspendida no firma (condiciones §15.2; Sprint 5.10d): ni ideas ni liquidaciones del Fondo. Una liquidación de campaña sí, si el Super-Admin dejó
+ * liquidar el dinero de esa campaña (decisión 97). Lo comprueba aquí el servicio, que es quien sabe sobre qué se firma.
+ */
+async function suspendedForSignature(db: Db, organizationId: string, target: SignatureTarget): Promise<number | null> {
+  if (target.targetType === 'ACTIVITY_FUND_PAYOUT') return (await findFundBlockingSuspension(db, organizationId))?.id ?? null;
+  if (target.targetType !== 'ESCROW_PAYOUT') return (await findBlockingSuspension(db, organizationId, null))?.id ?? null;
+  const payout = await db.escrowPayout.findUnique({ where: { id: target.payoutId }, select: { initiativeId: true } });
+  if (!payout) return null;
+  return (await findPayoutBlockingSuspension(db, organizationId, payout.initiativeId))?.id ?? null;
+}
+
 /** La persona de la sesión pide firmar. Su rol sale de la base de datos, y el Super-Admin nunca firma por otra persona. */
 export async function requestSignature(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, target: SignatureTarget, now: Date = new Date()): Promise<SignatureReceipt> {
   const targetId = targetIdOf(target);
@@ -161,6 +174,11 @@ export async function requestSignature(db: KorumPrismaClient, secret: string, ac
   if (owner !== organizationId) {
     await recordCrossTenantAttempt(db, actor, { ...probe, ownerOrganizationId: owner });
     throw new ResourceNotFoundError(target.targetType);
+  }
+  const suspensionId = await suspendedForSignature(db, organizationId, target);
+  if (suspensionId !== null) {
+    await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId, targetType: target.targetType, targetId: String(targetId), metadata: { attempted: 'double_check.request', reason: 'ENTITY_SUSPENDED', suspensionId } });
+    throw new TenantAccessError('ENTITY_SUSPENDED');
   }
   // Tras comprobar permiso y propiedad: quien no puede firmar no gasta el cupo de otra persona. Cada petición revoca el enlace anterior y
   // manda un correo nuevo, así que sin límite se podría inundar la bandeja de quien firma.
@@ -247,6 +265,12 @@ export async function completeSignature(db: KorumPrismaClient, secret: string, a
   const target = challengeTarget(challenge);
   const targetId = targetIdOf(target);
   const signerRole = challenge.signerRole as SignerRole;
+  // Suspendida la entidad (o esa campaña, si es su liquidación), el enlace no se usa: queda abierto por si la suspensión se levanta antes de que caduque.
+  const suspensionId = await suspendedForSignature(db, challenge.organizationId, target);
+  if (suspensionId !== null) {
+    await recordAudit(db, actor, { action: 'double_check.denied', organizationId: challenge.organizationId, targetType: challenge.targetType, targetId: String(targetId), metadata: { stage: 'complete', reason: 'ENTITY_SUSPENDED', challengeId: challenge.id, suspensionId } });
+    return { status: 'NOT_ALLOWED', reason: 'ENTITY_SUSPENDED' };
+  }
 
   return db.$transaction(async (tx): Promise<CompleteSignatureResult> => {
     const audit = (action: string, metadata: Record<string, string | number | null>) => tx.auditLog.create({ data: { actorType: 'USER', actorUserId: actor.userId, organizationId: challenge.organizationId, action, targetType: challenge.targetType, targetId: String(targetId), ipHash: input.signerIpHash ?? null, metadataJson: metadata } });
@@ -255,6 +279,8 @@ export async function completeSignature(db: KorumPrismaClient, secret: string, a
       return { status: 'NOT_ALLOWED', reason };
     };
     const locked = await lockTarget(tx, secret, target, now);
+    // Otra vez con el objetivo bloqueado: una suspensión que se confirme entre la comprobación de arriba y este momento también se ve (Sprint 5.10d).
+    if ((await suspendedForSignature(tx, challenge.organizationId, target)) !== null) return notAllowed('ENTITY_SUSPENDED');
 
     // Reservar el intento antes de comparar: dos peticiones a la vez no pueden probar más códigos de los permitidos ni usar el enlace dos veces.
     const reserved = await tx.doubleCheckChallenge.updateMany({ where: { id: challenge.id, consumedAt: null, revokedAt: null, expiresAt: { gt: now }, attempts: { lt: MAX_OTP_ATTEMPTS } }, data: { attempts: { increment: 1 } } });

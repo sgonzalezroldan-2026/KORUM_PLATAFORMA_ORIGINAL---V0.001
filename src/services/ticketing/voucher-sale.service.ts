@@ -87,42 +87,50 @@ async function lockSale(tx: Db, initiativeId: number, now: Date) {
 export async function cancelVoucherSale(db: KorumPrismaClient, actor: SessionActor, organizationId: string, payload: unknown, now: Date = new Date()): Promise<VoucherSaleReceipt> {
   const { initiativeId } = parse(cancelVoucherSaleSchema, payload);
   const user = await authorize(db, actor, organizationId, 'voucher.cancel', initiativeId, now);
-  return inTransaction(db, async (tx) => {
-    const sale = await lockSale(tx, initiativeId, now);
-    const to = statusAfterVoucherCancel(sale);
-    const { count } = await tx.initiative.updateMany({
-      where: { id: initiativeId, status: sale.status, voucherCancelledAt: null },
-      // El puesto se cierra: sin PIN nadie vuelve a entrar, y los móviles que estaban dentro salen aquí abajo.
-      data: { voucherCancelledAt: now, gatePinHash: null, gatePinExpiresAt: null }
-    });
-    if (count !== 1) throw new VoucherSaleChangeError('WRONG_STATUS');
-    await tx.gateSession.updateMany({ where: { initiativeId, revokedAt: null }, data: { revokedAt: now } });
-    if (to === 'GOAL_REACHED') {
-      // Una venta abierta con algo vendido se cierra ya: se liquida por lo vendido (con su mantenimiento proporcional) cuando pasen los 14 días de devolución.
-      await tx.initiative.update({ where: { id: initiativeId }, data: { status: 'GOAL_REACHED', stepIndex: 5, maintFeeCents: heldMaintenanceCents(sale), closesAt: sale.closesAt > now ? now : sale.closesAt } });
-      await recordStatusChange(tx, { initiativeId, organizationId, from: sale.status, to: 'GOAL_REACHED', reason: 'VOUCHER_SALE_CANCELLED', actorUserId: user.userId });
-    } else if (to === 'CANCELLED') {
-      // Sin nada vendido no hay nada que liquidar: se cierra sin dinero y los cupos vuelven ya a la entidad.
-      await tx.initiative.update({ where: { id: initiativeId }, data: { status: 'CANCELLED', stepIndex: 4 } });
-      await recordStatusChange(tx, { initiativeId, organizationId, from: sale.status, to: 'CANCELLED', reason: 'VOUCHER_SALE_CANCELLED', actorUserId: user.userId });
-      await releaseInitiativeQuotas(tx, initiativeId);
-    }
-    await tx.auditLog.create({
-      data: {
-        actorType: 'USER',
-        actorUserId: user.userId,
-        organizationId,
-        action: 'voucher.sale_cancelled',
-        targetType: 'Initiative',
-        targetId: String(initiativeId),
-        metadataJson: { previousStatus: sale.status, settled: sale.settled, vouchersSold: sale.ticketsSold, raisedCents: sale.raisedCents }
-      }
-    });
-    await notifySigners(tx, organizationId, 'voucher.changed', `${initiativeId}:cancel`, { initiativeId, change: 'CANCELLED', settled: sale.settled, vouchersSold: sale.ticketsSold });
-    // Ya liquidada: aviso por lotes a quien tiene vales sin gastar (que se lo pida a la entidad). Antes, el aviso sale con cada devolución.
-    if (sale.settled && (sale.ticketsSold > 0 || sale.raisedCents > 0)) await queueSupporterBroadcast(tx, initiativeId, 'voucher.cancelledBuyer', now);
-    return { initiativeId, status: to ?? sale.status, settled: sale.settled };
+  return inTransaction(db, (tx) => cancelVoucherSaleInTx(tx, initiativeId, organizationId, { actorUserId: user.userId, now, reason: 'VOUCHER_SALE_CANCELLED' }));
+}
+
+/**
+ * La cancelación en sí, dentro de una transacción ya abierta: la usan la entidad (`cancelVoucherSale`) y KORUM al devolver el dinero de una venta suspendida
+ * (Sprint 5.10d, decisión 97: lo no gastado vuelve a cada persona y lo gastado se liquida a la entidad, decisión 69), con su motivo y, si la decide la
+ * plataforma sola, sin persona.
+ */
+export async function cancelVoucherSaleInTx(tx: Db, initiativeId: number, organizationId: string, input: { actorUserId: string | null; now: Date; reason: 'VOUCHER_SALE_CANCELLED' | 'SUSPENSION_REFUND' }): Promise<VoucherSaleReceipt> {
+  const { now } = input;
+  const sale = await lockSale(tx, initiativeId, now);
+  const to = statusAfterVoucherCancel(sale);
+  const { count } = await tx.initiative.updateMany({
+    where: { id: initiativeId, status: sale.status, voucherCancelledAt: null },
+    // El puesto se cierra: sin PIN nadie vuelve a entrar, y los móviles que estaban dentro salen aquí abajo.
+    data: { voucherCancelledAt: now, gatePinHash: null, gatePinExpiresAt: null }
   });
+  if (count !== 1) throw new VoucherSaleChangeError('WRONG_STATUS');
+  await tx.gateSession.updateMany({ where: { initiativeId, revokedAt: null }, data: { revokedAt: now } });
+  if (to === 'GOAL_REACHED') {
+    // Una venta abierta con algo vendido se cierra ya: se liquida por lo vendido (con su mantenimiento proporcional) cuando pasen los 14 días de devolución.
+    await tx.initiative.update({ where: { id: initiativeId }, data: { status: 'GOAL_REACHED', stepIndex: 5, maintFeeCents: heldMaintenanceCents(sale), closesAt: sale.closesAt > now ? now : sale.closesAt } });
+    await recordStatusChange(tx, { initiativeId, organizationId, from: sale.status, to: 'GOAL_REACHED', reason: input.reason, actorUserId: input.actorUserId });
+  } else if (to === 'CANCELLED') {
+    // Sin nada vendido no hay nada que liquidar: se cierra sin dinero y los cupos vuelven ya a la entidad.
+    await tx.initiative.update({ where: { id: initiativeId }, data: { status: 'CANCELLED', stepIndex: 4 } });
+    await recordStatusChange(tx, { initiativeId, organizationId, from: sale.status, to: 'CANCELLED', reason: input.reason, actorUserId: input.actorUserId });
+    await releaseInitiativeQuotas(tx, initiativeId);
+  }
+  await tx.auditLog.create({
+    data: {
+      actorType: input.actorUserId ? 'USER' : 'SYSTEM',
+      actorUserId: input.actorUserId,
+      organizationId,
+      action: 'voucher.sale_cancelled',
+      targetType: 'Initiative',
+      targetId: String(initiativeId),
+      metadataJson: { previousStatus: sale.status, settled: sale.settled, vouchersSold: sale.ticketsSold, raisedCents: sale.raisedCents }
+    }
+  });
+  await notifySigners(tx, organizationId, 'voucher.changed', `${initiativeId}:cancel`, { initiativeId, change: 'CANCELLED', settled: sale.settled, vouchersSold: sale.ticketsSold });
+  // Ya liquidada: aviso por lotes a quien tiene vales sin gastar (que se lo pida a la entidad). Antes, el aviso sale con cada devolución.
+  if (sale.settled && (sale.ticketsSold > 0 || sale.raisedCents > 0)) await queueSupporterBroadcast(tx, initiativeId, 'voucher.cancelledBuyer', now);
+  return { initiativeId, status: to ?? sale.status, settled: sale.settled };
 }
 
 /** Cambia el cierre de la venta o la validez de sus vales. Un cambio de validez avisa a quien tiene vales sin gastar (sin enlace de devolución). */

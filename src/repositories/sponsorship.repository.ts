@@ -1,4 +1,5 @@
 import type { Db } from '@/lib/db';
+import { NOT_LEAVING_WHERE, PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from './entity-standing';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { ResourceNotFoundError } from './tenant-guard';
 
@@ -15,7 +16,7 @@ import { ResourceNotFoundError } from './tenant-guard';
  */
 export async function listFriendlySponsors(db: KorumPrismaClient, slug: string, now: Date) {
   return db.sponsor.findMany({
-    where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, expiresAt: { gt: now }, organization: { slug, archivedAt: null } },
+    where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, expiresAt: { gt: now }, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
     select: { id: true, name: true, sector: true, categoryLevel: true, tierRank: true, promo: true, code: true, logoFile: { select: { id: true, visibility: true, deletedAt: true } } },
     orderBy: [{ tierRank: 'desc' }, { id: 'asc' }]
   });
@@ -24,7 +25,7 @@ export async function listFriendlySponsors(db: KorumPrismaClient, slug: string, 
 /** Iniciativa a la que se puede patrocinar ahora: la que antes cierra, entre las que recaudan un presupuesto (no una taquilla). */
 export async function findSponsorableInitiative(db: KorumPrismaClient, slug: string, now: Date) {
   return db.initiative.findFirst({
-    where: { status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now }, organization: { slug, archivedAt: null } },
+    where: { status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE } },
     orderBy: [{ closesAt: 'asc' }, { id: 'asc' }],
     select: { id: true }
   });
@@ -48,7 +49,7 @@ export async function isMatchingPoolTaken(db: Db, initiativeId: number, matching
 /** Lo que el formulario del comercio necesita y el servidor valida: niveles, fee, si la bolsa Matching 2x está libre y quién recibe el dinero. */
 export async function getSponsorshipContext(db: KorumPrismaClient, slug: string, initiativeId: number, now: Date = new Date()) {
   const initiative = await db.initiative.findFirst({
-    where: { id: initiativeId, format: 'BUDGET', status: { in: ['FUNDRAISING', 'GOAL_REACHED', 'CLOSED'] }, organization: { slug, archivedAt: null } },
+    where: { id: initiativeId, format: 'BUDGET', status: { in: ['FUNDRAISING', 'GOAL_REACHED', 'CLOSED'] }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE } },
     select: {
       id: true,
       organizationId: true,

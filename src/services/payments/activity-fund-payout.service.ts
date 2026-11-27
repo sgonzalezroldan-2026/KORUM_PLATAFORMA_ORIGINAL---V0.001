@@ -1,4 +1,5 @@
 import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
+import { findFundBlockingSuspension } from '@/repositories/entity-standing';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
 import { splitTransferLines } from '@/core/finance/payment-journals';
 import { notifySigners } from '@/core/jobs/notify';
@@ -93,6 +94,8 @@ async function approveInTx(tx: Db, payoutId: number, signatureSecret: string, no
   if (!doubleCheck.complete) throw new FundSignaturesRejectedError(organizationId, doubleCheck.invalid.map((entry) => entry.reason));
   if (organization.kybStatus !== 'VERIFIED' || organization.archivedAt) throw new ActivityFundError('KYB_NOT_VERIFIED');
   if (!account) throw new ActivityFundError('DESTINATION_ACCOUNT_MISSING');
+  // Suspendida la entidad (condiciones §15.2), no sale dinero hacia ella salvo que el Super-Admin deje liquidar el Fondo (decisión 100); las firmas siguen valiendo.
+  if (await findFundBlockingSuspension(tx, organizationId)) throw new ActivityFundError('ENTITY_SUSPENDED');
 
   const total = payout.splits.reduce((sum, split) => sum + split.amountCents, 0);
   if (total !== payout.amountCents) throw new ActivityFundError('FUND_CHANGED');
@@ -153,6 +156,7 @@ export async function executeFundPayout(db: Db, provider: PaymentProvider, payou
   if (payout.status === 'EXECUTED') return { status: 'EXECUTED', doneCents: payout.amountCents };
   if (payout.status === 'PENDING_DOUBLE_CHECK' || payout.status === 'CANCELLED') throw new ActivityFundError('WRONG_STATUS');
   if (payout.organization.kybStatus !== 'VERIFIED' || payout.organization.archivedAt) throw new ActivityFundError('KYB_NOT_VERIFIED');
+  if (await findFundBlockingSuspension(db, payout.organizationId)) throw new ActivityFundError('ENTITY_SUSPENDED');
   const destination = payout.destinationSplitId;
   if (!destination) throw new ActivityFundError('DESTINATION_ACCOUNT_MISSING');
 

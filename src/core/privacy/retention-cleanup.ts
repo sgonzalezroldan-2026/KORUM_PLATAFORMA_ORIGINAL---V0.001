@@ -170,3 +170,44 @@ export async function purgeUnverifiedSignups(db: Db, now: Date, limit: number): 
   }
   return deleted;
 }
+
+/** El instante de hace `years` años (sin desbordes de mes: el 29 de febrero pasa al 28). */
+const yearsBefore = (now: Date, years: number): Date => {
+  const date = new Date(now.getTime());
+  date.setUTCFullYear(date.getUTCFullYear() - years);
+  return date;
+};
+
+/** §3.9: aceptaciones de una entidad (sus condiciones y el contrato de encargo), 6 años después de su cierre. La base solo deja borrarlas entonces. */
+export async function purgeClosedEntityAcceptances(db: Db, now: Date, limit: number): Promise<number> {
+  const cutoff = yearsBefore(now, RETENTION.entityStandingYears);
+  const rows = await db.legalAcceptance.findMany({ where: { organization: { archivedAt: { not: null, lte: cutoff } } }, take: limit, select: { id: true } });
+  if (rows.length === 0) return 0;
+  const { count } = await db.legalAcceptance.deleteMany({ where: { id: { in: rows.map((row) => row.id) } } });
+  return count;
+}
+
+/**
+ * §3.9 (decisión 103): suspensiones, lo decidido con su dinero y bajas de entidades, 6 años después de levantarse la suspensión o de cerrarse la entidad, y de cerrarse o
+ * anularse la baja. Sus hechos son texto libre: no se guardan más. La base solo deja borrarlas entonces.
+ */
+export async function purgeOldEntityStanding(db: Db, now: Date, limit: number): Promise<number> {
+  const cutoff = yearsBefore(now, RETENTION.entityStandingYears);
+  const suspensions = await db.organizationSuspension.findMany({
+    where: { OR: [{ liftedAt: { not: null, lte: cutoff } }, { organization: { archivedAt: { not: null, lte: cutoff } } }] },
+    take: limit,
+    select: { id: true }
+  });
+  const ids = suspensions.map((row) => row.id);
+  let count = 0;
+  if (ids.length > 0) {
+    count += await inTransaction(db, async (tx) => {
+      await tx.suspensionFundsDecision.deleteMany({ where: { suspensionId: { in: ids } } });
+      await tx.suspensionFundRelease.deleteMany({ where: { suspensionId: { in: ids } } });
+      return (await tx.organizationSuspension.deleteMany({ where: { id: { in: ids } } })).count;
+    });
+  }
+  const exits = await db.organizationExit.findMany({ where: { OR: [{ closedAt: { not: null, lte: cutoff } }, { cancelledAt: { not: null, lte: cutoff } }] }, take: limit, select: { id: true } });
+  if (exits.length > 0) count += (await db.organizationExit.deleteMany({ where: { id: { in: exits.map((row) => row.id) } } })).count;
+  return count;
+}

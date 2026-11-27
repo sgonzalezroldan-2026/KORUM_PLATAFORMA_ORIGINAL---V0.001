@@ -85,27 +85,42 @@ async function lockEvent(tx: Db, initiativeId: number) {
 export async function cancelEvent(db: KorumPrismaClient, actor: SessionActor, organizationId: string, payload: unknown, now: Date = new Date()): Promise<EventChangeReceipt> {
   const { initiativeId } = parse(cancelEventSchema, payload);
   const user = await authorizeChange(db, actor, organizationId, 'event.cancel', initiativeId, now);
-  return inTransaction(db, async (tx) => {
-    const event = await lockEvent(tx, initiativeId);
-    // El Auto-Impulso no es de ninguna persona: vuelve a KORUM antes de devolver lo de quienes compraron (como al vencer una campaña).
-    const selfBoostReturnedCents = await returnSelfBoostToKorum(tx, initiativeId, now, 'EVENT_CANCELLED');
-    const raisedCents = event.raisedCents - selfBoostReturnedCents;
-    const withSales = raisedCents > 0 || event.ticketsSold > 0;
-    const to = withSales ? 'REFUNDING' : 'CANCELLED';
-    const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: event.status }, data: { status: to, gatePinHash: null, gatePinExpiresAt: null } });
-    if (count !== 1) throw new EventScheduleError('WRONG_STATUS');
-    // Nadie vuelve a abrir la portería de un evento cancelado: los móviles que estaban dentro salen.
-    await tx.gateSession.updateMany({ where: { initiativeId, revokedAt: null }, data: { revokedAt: now } });
-    await recordStatusChange(tx, { initiativeId, organizationId, from: event.status, to, reason: 'EVENT_CANCELLED', actorUserId: user.userId });
-    // Sin ventas no hay nada que devolver: los cupos se liberan ya (con ventas lo hace `MASS_REFUND` al terminar de devolver).
-    if (!withSales) await releaseInitiativeQuotas(tx, initiativeId);
-    await tx.auditLog.create({
-      data: { actorType: 'USER', actorUserId: user.userId, organizationId, action: 'event.cancelled', targetType: 'Initiative', targetId: String(initiativeId), metadataJson: { ticketsSold: event.ticketsSold, raisedCents, selfBoostReturnedCents } }
-    });
-    await notifySigners(tx, organizationId, 'event.changed', `${initiativeId}:cancel`, { initiativeId, change: 'CANCELLED', ticketsSold: event.ticketsSold });
-    if (withSales) await queueSupporterBroadcast(tx, initiativeId, 'event.cancelledBuyer', now);
-    return { initiativeId, status: to };
+  return inTransaction(db, (tx) => cancelEventInTx(tx, initiativeId, organizationId, { actorUserId: user.userId, now, reason: 'EVENT_CANCELLED' }));
+}
+
+/**
+ * La cancelación en sí, dentro de una transacción ya abierta: la usan la entidad (`cancelEvent`) y KORUM al devolver el dinero de un evento suspendido
+ * (Sprint 5.10d, decisión 97), con su propio motivo y, si la decide la plataforma sola, sin persona.
+ */
+export async function cancelEventInTx(tx: Db, initiativeId: number, organizationId: string, input: { actorUserId: string | null; now: Date; reason: 'EVENT_CANCELLED' | 'SUSPENSION_REFUND' }): Promise<EventChangeReceipt> {
+  const { now } = input;
+  const event = await lockEvent(tx, initiativeId);
+  // El Auto-Impulso no es de ninguna persona: vuelve a KORUM antes de devolver lo de quienes compraron (como al vencer una campaña).
+  const selfBoostReturnedCents = await returnSelfBoostToKorum(tx, initiativeId, now, input.reason);
+  const raisedCents = event.raisedCents - selfBoostReturnedCents;
+  const withSales = raisedCents > 0 || event.ticketsSold > 0;
+  const to = withSales ? 'REFUNDING' : 'CANCELLED';
+  const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: event.status }, data: { status: to, gatePinHash: null, gatePinExpiresAt: null } });
+  if (count !== 1) throw new EventScheduleError('WRONG_STATUS');
+  // Nadie vuelve a abrir la portería de un evento cancelado: los móviles que estaban dentro salen.
+  await tx.gateSession.updateMany({ where: { initiativeId, revokedAt: null }, data: { revokedAt: now } });
+  await recordStatusChange(tx, { initiativeId, organizationId, from: event.status, to, reason: input.reason, actorUserId: input.actorUserId });
+  // Sin ventas no hay nada que devolver: los cupos se liberan ya (con ventas lo hace `MASS_REFUND` al terminar de devolver).
+  if (!withSales) await releaseInitiativeQuotas(tx, initiativeId);
+  await tx.auditLog.create({
+    data: {
+      actorType: input.actorUserId ? 'USER' : 'SYSTEM',
+      actorUserId: input.actorUserId,
+      organizationId,
+      action: 'event.cancelled',
+      targetType: 'Initiative',
+      targetId: String(initiativeId),
+      metadataJson: { ticketsSold: event.ticketsSold, raisedCents, selfBoostReturnedCents, ...(input.reason === 'SUSPENSION_REFUND' ? { bySuspension: true } : {}) }
+    }
   });
+  await notifySigners(tx, organizationId, 'event.changed', `${initiativeId}:cancel`, { initiativeId, change: 'CANCELLED', ticketsSold: event.ticketsSold });
+  if (withSales) await queueSupporterBroadcast(tx, initiativeId, 'event.cancelledBuyer', now);
+  return { initiativeId, status: to };
 }
 
 /** Cambia la fecha del evento. Cada comprador de antes del cambio recibe un enlace para recuperar el 100 % durante 14 días. */

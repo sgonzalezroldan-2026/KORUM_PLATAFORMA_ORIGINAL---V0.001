@@ -46,6 +46,12 @@ export async function findOrganizationIdBySlug(db: KorumPrismaClient, slug: stri
   return organization?.id ?? null;
 }
 
+/** Una entidad ya cerrada, por su `orgSlug`: solo para el Super-Admin que entrega su copia bloqueada (Sprint 5.10d); la guardia vuelve a pedir que la haya abierto. */
+export async function findClosedOrganizationIdBySlug(db: KorumPrismaClient, slug: string): Promise<string | null> {
+  const organization = await db.organization.findFirst({ where: { slug, archivedAt: { not: null } }, select: { id: true } });
+  return organization?.id ?? null;
+}
+
 /** Ficha completa de la entidad para quien la gestiona (incluye CIF e IBAN: nunca se exponen en público). */
 export async function getOrganization(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
   await authorizeTenant(db, actor, organizationId, { roles: STAFF, action: 'organization.get', targetType: 'Organization' });

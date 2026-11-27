@@ -391,6 +391,9 @@ export function entityArguments(slug: string): Record<string, unknown[]> {
     saveSponsorRenewalRuleAction: [slug, { rule: 'SOONEST' }],
     requestFundPayoutAction: [slug, { purpose: 'Destino escrito por la entidad A para un dinero que no es suyo.' }],
     sendToKorumAction: [slug, 'es', { subject: 'Consulta de prueba de intrusión', message: 'Un mensaje que no debe llegar en nombre de otra entidad.' }],
+    // Sprint 5.10d: pedir o anular la baja de otra entidad.
+    requestEntityExitAction: [slug, { confirm: true }],
+    cancelEntityExitAction: [slug, { confirm: true }],
     previewSignatureAction: [slug, 'A'.repeat(43)],
     completeSignatureAction: [{ orgSlug: slug, token: 'A'.repeat(43), otp: '123456' }]
   };
@@ -416,7 +419,14 @@ export function consolePayload(name: string, victim: Victim): unknown {
     closeRectificationAction: { requestId: 1, outcome: 'COMPLETED', note: 'Nota escrita por la entidad A.' },
     rectifyNameAction: { requestId: 1, name: 'Nombre cambiado por la entidad A' },
     // Sprint 5.8a: buscar a una persona en la auditoría. Con un email bien formado tampoco pasa, ni dice si existe.
-    findAuditPersonAction: { email: 'una-familia-de-b@familias.example' }
+    findAuditPersonAction: { email: 'una-familia-de-b@familias.example' },
+    // Sprint 5.10d: suspensión y cierre de una entidad, solo del Super-Admin verificado.
+    suspendEntityAction: { organizationId: victim.organizationId, reason: 'FRAUD', facts: 'Hechos escritos por la entidad A contra la entidad B.' },
+    liftSuspensionAction: { suspensionId: 1, note: 'Nota de la entidad A.' },
+    decideSuspendedFundsAction: { suspensionId: 1, initiativeId: victim.campaignId, choice: 'REFUND' },
+    announceClosureAction: { organizationId: victim.organizationId, confirm: true },
+    cancelClosureAction: { organizationId: victim.organizationId },
+    openBlockedCopyAction: { organizationId: victim.organizationId, purpose: 'CLAIM', reference: 'Referencia de la entidad A' }
   };
   return (
     byName[name] ?? {

@@ -1,4 +1,5 @@
 import type { Db } from '@/lib/db';
+import { NOT_LEAVING_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { reportError } from '@/lib/error-reporting';
 import { resumeFundPayouts } from '@/services/payments/activity-fund-payout.service';
 import { chargePledgeCycle } from '@/services/pledges/pledge-billing';
@@ -35,7 +36,7 @@ export const sponsorRenewalNoticeHandler: JobHandler = async ({ db, now, batchSi
   let notified = 0;
   for (;;) {
     const sponsors = await db.sponsor.findMany({
-      where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, autoRenew: true, paidAt: { not: null }, renewals: { none: { paidAt: { not: null } } }, organization: { archivedAt: null }, expiresAt: { gt: now, lte: new Date(now.getTime() + SPONSOR_NOTICE_DAYS * DAY_MS) } },
+      where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, autoRenew: true, paidAt: { not: null }, renewals: { none: { paidAt: { not: null } } }, organization: { ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE }, expiresAt: { gt: now, lte: new Date(now.getTime() + SPONSOR_NOTICE_DAYS * DAY_MS) } },
       orderBy: { id: 'asc' },
       take: batchSize,
       ...(cursor === undefined ? {} : { skip: 1, cursor: { id: cursor } }),

@@ -1,4 +1,5 @@
 import { academicYearFor } from '@/core/finance/academic-year';
+import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from './entity-standing';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { ResourceNotFoundError } from './tenant-guard';
 
@@ -83,7 +84,7 @@ const PUBLIC_INITIATIVE_VIEW = {
 const PUBLIC_STATUSES = ['FUNDRAISING', 'GOAL_REACHED', 'CLOSED'] as const;
 
 export async function getPublicOrganization(db: KorumPrismaClient, slug: string) {
-  const organization = await db.organization.findFirst({ where: { slug, archivedAt: null }, select: { ...PUBLIC_ORGANIZATION_VIEW, logoFile: PUBLIC_FILE, bannerFile: PUBLIC_FILE } });
+  const organization = await db.organization.findFirst({ where: { slug, ...PUBLIC_ORGANIZATION_WHERE }, select: { ...PUBLIC_ORGANIZATION_VIEW, logoFile: PUBLIC_FILE, bannerFile: PUBLIC_FILE } });
   if (!organization) throw new ResourceNotFoundError('Entidad');
   const { logoFile, bannerFile, ...rest } = organization;
   return { ...rest, logoFileId: publicFileId(logoFile), bannerFileId: publicFileId(bannerFile) };
@@ -92,7 +93,7 @@ export async function getPublicOrganization(db: KorumPrismaClient, slug: string)
 /** Campañas abiertas (`FUNDRAISING`) de la entidad: lo que ven las familias en «Iniciativas y taquilla». */
 export async function listPublicInitiatives(db: KorumPrismaClient, slug: string) {
   const rows = await db.initiative.findMany({
-    where: { status: 'FUNDRAISING', organization: { slug, archivedAt: null } },
+    where: { status: 'FUNDRAISING', ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
     select: PUBLIC_INITIATIVE_VIEW,
     orderBy: [{ closesAt: 'asc' }, { id: 'asc' }]
   });
@@ -106,7 +107,7 @@ export async function listPublicInitiatives(db: KorumPrismaClient, slug: string)
  */
 export async function getPublicInitiative(db: KorumPrismaClient, slug: string, initiativeId: number) {
   const initiative = await db.initiative.findFirst({
-    where: { id: initiativeId, status: { in: [...PUBLIC_STATUSES] }, organization: { slug, archivedAt: null } },
+    where: { id: initiativeId, status: { in: [...PUBLIC_STATUSES] }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
     select: {
       ...PUBLIC_INITIATIVE_VIEW,
       organization: { select: { vertical: true, participationGroupsJson: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true, legalForm: true } }
@@ -123,7 +124,7 @@ export async function getPublicInitiative(db: KorumPrismaClient, slug: string, i
  */
 export async function getPublicInitiativeCard(db: KorumPrismaClient, initiativeId: number) {
   const initiative = await db.initiative.findFirst({
-    where: { id: initiativeId, status: { in: [...PUBLIC_STATUSES] }, organization: { archivedAt: null } },
+    where: { id: initiativeId, status: { in: [...PUBLIC_STATUSES] }, ...PUBLIC_INITIATIVE_WHERE, organization: PUBLIC_ORGANIZATION_WHERE },
     select: {
       id: true,
       title: true,
@@ -157,11 +158,11 @@ export async function getPublicInitiativeCard(db: KorumPrismaClient, initiativeI
  * Son agregados de la entidad, nunca de una persona o un curso.
  */
 export async function getPublicImpact(db: KorumPrismaClient, slug: string, now: Date = new Date()) {
-  const where = { organization: { slug, archivedAt: null }, status: { in: [...PUBLIC_STATUSES] } };
+  const where = { organization: { slug, ...PUBLIC_ORGANIZATION_WHERE }, status: { in: [...PUBLIC_STATUSES] }, ...PUBLIC_INITIATIVE_WHERE };
   const academicYear = academicYearFor(now);
   const [raised, achievements] = await Promise.all([
     db.initiative.aggregate({ where: { ...where, academicYear }, _sum: { raisedCents: true } }),
-    db.initiative.count({ where: { organization: where.organization, status: { in: ['GOAL_REACHED', 'CLOSED'] } } })
+    db.initiative.count({ where: { organization: where.organization, status: { in: ['GOAL_REACHED', 'CLOSED'] }, ...PUBLIC_INITIATIVE_WHERE } })
   ]);
   // La barra de impacto suma lo mismo que las fichas (decisión del promotor, 2026-11-12): el Auto-Impulso cuenta como cualquier otra aportación. Lo único que
   // se decide aparte es si la ficha dice que la plataforma ayudó (`isSelfBoostShown`), nunca el importe.
@@ -185,20 +186,20 @@ export async function isSelfBoostShown(db: KorumPrismaClient, initiativeId: numb
 export async function listPricingFacts(db: KorumPrismaClient, slug: string, initiativeIds: readonly number[]) {
   if (initiativeIds.length === 0) return [];
   return db.initiative.findMany({
-    where: { id: { in: [...initiativeIds] }, status: { in: [...PUBLIC_STATUSES] }, organization: { slug, archivedAt: null } },
+    where: { id: { in: [...initiativeIds] }, status: { in: [...PUBLIC_STATUSES] }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
     select: { id: true, costMatCents: true, costInstCents: true, contingencyBps: true, bracketFeeCents: true, maintFeeCents: true, quotaReservedAt: true }
   });
 }
 
 /** Lo que decide si una entidad se indexa (`publicIndexing` y KYB verificado). Aparte de la vista pública: el estado del KYB no es público. */
 export async function getIndexingFacts(db: KorumPrismaClient, slug: string) {
-  const facts = await db.organization.findFirst({ where: { slug, archivedAt: null }, select: { publicIndexing: true, kybStatus: true } });
+  const facts = await db.organization.findFirst({ where: { slug, ...PUBLIC_ORGANIZATION_WHERE }, select: { publicIndexing: true, kybStatus: true } });
   if (!facts) throw new ResourceNotFoundError('Entidad');
   return facts;
 }
 
 /** Entidades que pueden indexarse (portada pública): no archivadas, con KYB verificado y que no han desactivado `publicIndexing`. */
-const INDEXABLE_ORGANIZATION = { archivedAt: null, publicIndexing: true, kybStatus: 'VERIFIED' } as const;
+const INDEXABLE_ORGANIZATION = { ...PUBLIC_ORGANIZATION_WHERE, publicIndexing: true, kybStatus: 'VERIFIED' } as const;
 
 /** Portadas para el sitemap: nunca entra una entidad que desactiva `publicIndexing` (QA-SEO03). */
 export async function listIndexableOrganizations(db: KorumPrismaClient) {
@@ -208,7 +209,7 @@ export async function listIndexableOrganizations(db: KorumPrismaClient) {
 /** Iniciativas públicas de entidades indexables, para el sitemap (`FUNDRAISING`, `GOAL_REACHED` y `CLOSED`). */
 export async function listIndexableInitiatives(db: KorumPrismaClient) {
   return db.initiative.findMany({
-    where: { status: { in: [...PUBLIC_STATUSES] }, organization: INDEXABLE_ORGANIZATION },
+    where: { status: { in: [...PUBLIC_STATUSES] }, ...PUBLIC_INITIATIVE_WHERE, organization: INDEXABLE_ORGANIZATION },
     select: { id: true, updatedAt: true, organization: { select: { slug: true } } },
     orderBy: { id: 'asc' },
     take: SITEMAP_INITIATIVES_LIMIT
@@ -227,7 +228,7 @@ export const SITEMAP_INITIATIVES_LIMIT = 10_000;
 export async function listPublicDirectory(db: KorumPrismaClient) {
   return db.organization.findMany({
     // Solo entidades verificadas (KYB): un alta recién hecha, sin comprobar, no puede aparecer como «AMPA CEIP Cervantes» (auditoría del 3.2, I2).
-    where: { archivedAt: null, publicIndexing: true, kybStatus: 'VERIFIED' },
+    where: INDEXABLE_ORGANIZATION,
     select: { slug: true, name: true, vertical: true, province: true, city: true, postalCode: true },
     orderBy: [{ name: 'asc' }, { slug: 'asc' }],
     take: PUBLIC_DIRECTORY_LIMIT

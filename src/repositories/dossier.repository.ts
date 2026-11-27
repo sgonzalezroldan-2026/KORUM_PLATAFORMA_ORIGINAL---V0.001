@@ -5,7 +5,7 @@ import { reserveAttempt } from '@/lib/rate-limit';
 import { DOSSIER_RULE } from '@/lib/rate-limit-rules';
 import { authorizeConsoleSession } from '@/services/admin/console-alerts.service';
 import { findDossierSubject, loadDossier, type DossierSubject } from '@/services/dossier/dossier.service';
-import { authorizeTenant, recordAudit, recordCrossTenantAttempt, recordKorumEntityAccess, recordMissingResourceProbe, TenantAccessError, type SessionActor } from './tenant-guard';
+import { authorizeTenant, blockedCopyAllows, recordAudit, recordCrossTenantAttempt, recordKorumEntityAccess, recordMissingResourceProbe, TenantAccessError, type SessionActor } from './tenant-guard';
 
 /**
  * Expediente exportable (Sprint 5.8b): quién puede descargar qué.
@@ -41,7 +41,13 @@ export async function resolveDossier(db: KorumPrismaClient, actor: SessionActor,
   if (actor.kind === 'user' && !(await reserveAttempt(db, `${DOSSIER_RULE.prefix}${actor.userId}`, DOSSIER_RULE))) throw new DossierRateLimitError();
   if (access.scope === 'console') {
     await authorizeConsoleSession(db, actor, 'console.dossier', RESOURCE_TYPE[request.kind]);
-    return findDossierSubject(db, request);
+    const subject = await findDossierSubject(db, request);
+    // El expediente de una entidad cerrada es parte de su copia bloqueada (contrato de encargo §14.5): solo tras abrirla para una reclamación o una autoridad.
+    if (subject && actor.kind === 'user' && !(await blockedCopyAllows(db, actor.userId, subject.organizationId))) {
+      await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId: subject.organizationId, targetType: RESOURCE_TYPE[request.kind], targetId: String(subject.id), metadata: { attempted: 'console.dossier', reason: 'BLOCKED_COPY' } });
+      return null;
+    }
+    return subject;
   }
   const { organizationId } = access;
   if (actor.kind === 'user' && actor.secondFactor !== true) {

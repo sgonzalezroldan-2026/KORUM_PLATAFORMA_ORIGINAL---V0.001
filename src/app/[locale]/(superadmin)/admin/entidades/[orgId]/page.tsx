@@ -8,6 +8,8 @@ import { OrgDirectMessages } from '@/components/admin/org-direct-messages';
 import { OrgInvoices } from '@/components/admin/org-invoices';
 import { OrgKybReview } from '@/components/admin/org-kyb-review';
 import { OrgSeats } from '@/components/admin/org-seats';
+import { OrgStanding } from '@/components/admin/org-standing';
+import { OrgBlockedModel182 } from '@/components/admin/org-blocked-model182';
 import { OrgTariffsForm } from '@/components/admin/org-tariffs-form';
 import { Block } from '@/components/admin/entity-action';
 import { RevenueSourcesChart } from '@/components/admin/revenue-sources-chart';
@@ -17,6 +19,7 @@ import type { Locale } from '@/i18n/routing';
 import { requireSuperadminAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
 import { getOrganization360 } from '@/repositories/console.repository';
+import { blockedCopyAllows } from '@/repositories/tenant-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +53,10 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
   const { organization } = view;
   const raisedCents = view.business.initiatives.reduce((total, row) => total + row.raisedCents, 0);
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeZone: 'Europe/Madrid' });
+  // Copia bloqueada de una entidad cerrada (Sprint 5.10d): abierta por esta persona en las últimas 24 horas, para entregar su Modelo 182.
+  const copyOpen = organization.archived ? await blockedCopyAllows(getPrisma(), actor.userId, organization.id) : false;
+  const thisYear = new Date().getUTCFullYear();
+  const recentYears = [thisYear - 1, thisYear - 2, thisYear - 3, thisYear - 4];
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
@@ -67,7 +74,7 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
           {organization.archived ? ` · ${t('archived')}` : ''}
         </p>
         <nav aria-label={t('nav.label')} className="flex flex-wrap gap-2">
-          {(['titular', 'kyb', 'firmas', 'tarifas', 'categorias', 'facturas', 'contacto', 'negocio'] as const).map((anchor) => (
+          {(['titular', 'kyb', 'firmas', 'situacion', 'tarifas', 'categorias', 'facturas', 'contacto', 'negocio'] as const).map((anchor) => (
             <a key={anchor} href={`#${anchor}`} className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy/30 px-4 font-semibold text-varsity-navy hover:bg-varsity-navy/5">
               {t(`nav.${anchor}`)}
             </a>
@@ -100,6 +107,16 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
 
       <Block id="firmas" title={t('seats.title')} hint={t('seats.hint')}>
         <OrgSeats seats={view.seats} handover={view.handover} signatureMode={organization.signatureMode} />
+      </Block>
+
+      <Block id="situacion" title={t('standing.title')} hint={t('standing.hint')}>
+        <OrgStanding
+          organizationId={organization.id}
+          orgSlug={organization.slug}
+          standing={view.standing}
+          copyOpen={copyOpen}
+          model182={<OrgBlockedModel182 orgSlug={organization.slug} years={recentYears} />}
+        />
       </Block>
 
       <div className="grid gap-6 lg:grid-cols-2">

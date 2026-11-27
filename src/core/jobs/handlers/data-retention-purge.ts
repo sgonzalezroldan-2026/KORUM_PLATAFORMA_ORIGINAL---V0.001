@@ -16,7 +16,16 @@ import {
   purgeUnactivatedInvitees,
   purgeUnpaidSponsors
 } from '@/core/privacy/retention-purge';
-import { emptyOldIdeaDescriptions, purgeClosedPrivacyRequests, purgeFinishedJobs, purgeOldDirectMessages, purgeResolvedOpsAlerts, purgeUnverifiedSignups } from '@/core/privacy/retention-cleanup';
+import {
+  emptyOldIdeaDescriptions,
+  purgeClosedEntityAcceptances,
+  purgeClosedPrivacyRequests,
+  purgeFinishedJobs,
+  purgeOldDirectMessages,
+  purgeOldEntityStanding,
+  purgeResolvedOpsAlerts,
+  purgeUnverifiedSignups
+} from '@/core/privacy/retention-cleanup';
 import { unlinkExpiredAuditRows, unlinkExpiredContributions, unlinkExpiredHandovers, unlinkExpiredPollCreators, unlinkOldSecurityTraces } from '@/core/privacy/retention-unlink';
 import type { JobHandler } from '../job-types';
 
@@ -74,6 +83,9 @@ export const dataRetentionPurgeHandler: JobHandler = async ({ db, now, batchSize
   await step('privacyRequests', () => purgeClosedPrivacyRequests(db, now, batchSize));
   await step('opsAlerts', () => purgeResolvedOpsAlerts(db, now, batchSize));
   await step('directMessages', () => purgeOldDirectMessages(db, now, batchSize));
+  // Sprint 5.10d (tabla de plazos §3.9, decisión 103): aceptaciones de una entidad cerrada y suspensiones y bajas, a los 6 años.
+  await step('entityAcceptances', () => purgeClosedEntityAcceptances(db, now, batchSize));
+  await step('entityStanding', () => purgeOldEntityStanding(db, now, batchSize));
   await step('jobs', () => purgeFinishedJobs(db, now, batchSize));
   await step(
     'consents',

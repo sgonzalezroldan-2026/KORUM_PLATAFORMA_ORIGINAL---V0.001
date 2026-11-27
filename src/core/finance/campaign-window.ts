@@ -129,6 +129,12 @@ export async function publishInitiative(db: Db, initiativeId: number, now: Date 
     assertCampaignDuration(now, initiative.closesAt, config.maxCampaignDays);
 
     await reserveInitiativeQuotas(tx, initiativeId, now);
+    // Reservar los cupos ha bloqueado la fila de la entidad: una baja o una suspensión que se confirmen a la vez ya se ven aquí (Sprint 5.10d). Con la baja pedida (o un
+    // cierre anunciado por KORUM) no se publica nada nuevo (condiciones §15.1), ni con la entidad o la campaña suspendidas (§15.2).
+    const leaving = await tx.organizationExit.count({ where: { organizationId: initiative.organizationId, status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } } });
+    if (leaving > 0) throw new InitiativeNotPublishableError(initiativeId, 'la entidad ha pedido la baja');
+    const suspended = await tx.organizationSuspension.count({ where: { organizationId: initiative.organizationId, liftedAt: null, OR: [{ initiativeId: null }, { initiativeId }] } });
+    if (suspended > 0) throw new InitiativeNotPublishableError(initiativeId, 'la entidad o la campaña están suspendidas');
     const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: 'BUDGETING' }, data: { status: 'FUNDRAISING', stepIndex: 4 } });
     if (count === 0) throw new InitiativeNotPublishableError(initiativeId, 'ha cambiado de estado mientras se publicaba');
     await recordStatusChange(tx, { initiativeId, organizationId: initiative.organizationId, from: 'BUDGETING', to: 'FUNDRAISING', reason: 'PUBLISHED', actorUserId: options.actorUserId });

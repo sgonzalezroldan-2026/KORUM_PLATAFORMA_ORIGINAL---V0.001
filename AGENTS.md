@@ -49,10 +49,12 @@ Cada tema tiene **un documento que manda**. Los demás remiten a él en lugar de
    - Liquidaciones a la cuenta verificada de la entidad, con la factura de su proveedor adjunta, fotos Antes/Después, redimensionamiento o reembolso del 100 %.
    - **Modo portería** (`/panel/[orgSlug]/porteria`) con PIN por evento y escáner QR (el sorteo se retiró con las rifas en el Sprint 5.12) y **puesto de canje de vales** con su PIN, que vale hasta que caducan los vales (Sprint 5.14c); exportación del Modelo 182 y cartel A4 con QR.
    - **Registro de actividad** (`/panel/[orgSlug]/auditoria`): lo ocurrido en la entidad, solo lo suyo y sin nombres ajenos, y el expediente en PDF de sus campañas y liquidaciones.
+   - **Dejar KORUM** (`/panel/[orgSlug]/ajustes#baja`, Sprint 5.10d): la baja la pide una sola persona firmante y la anula cualquiera hasta que empiezan los 30 días para descargar los datos; después se cierra el acceso y se borra lo que no tiene plazo legal. Si KORUM la suspende, un aviso fijo dice el motivo y el panel queda en solo lectura, salvo lo imprescindible.
 4. **Entorno 3 · Consola del Super-Admin** (`/admin`):
    - Cuadro de mandos con ingresos reales (libro mayor) frente a proyectados, 6 fuentes de ingresos, tablas ordenables y alertas 💎 Auto-Impulso / 🚨 Retorno negativo.
    - Ficha 360º de cada entidad, facturas Veri\*factu, motor de reglas globales, medallas y bandeja de soporte.
    - **Ajustes de la plataforma** (`/admin/ajustes`): credenciales de Paycomet, email, Veri\*factu, modo de Mi Hucha, textos legales y límites (el ajuste de divulgación del Auto-Impulso desaparece en el Sprint 5.21).
+   - **Suspensión y cierre** (ficha 360º, Sprint 5.10d): suspender una entidad o una campaña con un motivo de la lista cerrada y sus hechos, decidir el dinero de lo suspendido, anunciar el cierre con 30 días de aviso y abrir la copia bloqueada de una entidad cerrada solo para una reclamación o una autoridad.
    - **Auditoría** (`/admin/auditoria`): quién hizo qué, cuándo y desde dónde, con búsqueda por persona, entidad, campaña, acción y fechas, y el expediente exportable en PDF de una aportación, una campaña o una liquidación (cuadrado con el libro mayor y sin datos personales de más).
 
 ---

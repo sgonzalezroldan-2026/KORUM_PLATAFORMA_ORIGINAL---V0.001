@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { proposeIdeaSchema } from '@/core/ideas/idea-rules';
 import { IdeaProposalRejectedError, proposeIdea, type IdeaProposalRejection } from '@/core/ideas/idea-proposal.service';
 import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
@@ -70,7 +71,7 @@ export async function signIdeaForRequest(deps: IdeaServiceDeps, payload: unknown
 
   // Antes de tocar nada: una cuenta no puede llenar la auditoría de firmas probando ideas una tras otra.
   if (!(await reserveAttempt(db, `${IDEA_SIGN_RULE.prefix}${context.userId}`, IDEA_SIGN_RULE, now))) return { status: 'REJECTED', reason: 'RATE_LIMITED' };
-  const idea = await db.idea.findFirst({ where: { id: input.ideaId, organization: { slug: input.orgSlug, archivedAt: null } }, select: { id: true } });
+  const idea = await db.idea.findFirst({ where: { id: input.ideaId, organization: { slug: input.orgSlug, ...PUBLIC_ORGANIZATION_WHERE } }, select: { id: true } });
   if (!idea) return { status: 'REJECTED', reason: 'NOT_FOUND' };
   await trackTrustedIp(db, 'idea.sign', context.ip, now);
 

@@ -1,0 +1,260 @@
+import { z } from 'zod';
+import { madridDayStart } from '@/core/audit/audit-query';
+
+/**
+ * Baja de la entidad, suspensión por el Super-Admin y fin del encargo (Sprint 5.10d, N22; condiciones para entidades §15, contrato de encargo §14). Funciones
+ * puras: plazos, motivos y qué puede hacer una entidad suspendida. Las decisiones del promotor que se aplican aquí:
+ *
+ * - **Decisión 55:** la baja la pide una sola persona firmante, cualquiera de ellas, sin el Super-Admin. Lo que está en marcha termina con sus reglas; después,
+ *   30 días para descargar; luego se cierra el acceso y se borra o se anonimiza lo que no tiene plazo legal.
+ * - **Decisión 56:** suspensión de toda la entidad o de una campaña, con un motivo de la lista cerrada de condiciones §15.2 y sus hechos.
+ * - **Decisión 96:** la página y las campañas suspendidas dejan de verse y de admitir pagos si el motivo es fraude, algo ilegal, «la ética» o lo exige PAYCOMET o
+ *   una autoridad; con un motivo documental, una deuda o un incumplimiento que no daña a las familias, siguen visibles y admitiendo aportaciones.
+ * - **Decisión 97:** el dinero de una campaña suspendida cerca de los 90 días de PAYCOMET lo decide el Super-Admin (devolverlo o dejar que la entidad lo liquide);
+ *   a 15 días de la ventana (día 75 del primer cobro) se le avisa y, si nadie decide, la plataforma lo devuelve sola el día 78, antes del día 81, que es hasta
+ *   cuando se supone que se puede devolver un cobro (Regla 02 §12). La entrega sin firmas a la cuenta de la entidad llega en el Sprint 5.19, no aquí.
+ * - **Decisión 98:** una baja se anula desde el panel por quien la pidió o por la otra persona firmante mientras no hayan empezado los 30 días de descarga.
+ * - **Decisión 99:** se confirman los tres matices de la revisión legal: lo imprescindible sigue abierto (las excepciones de abajo), «la ética» es una lista
+ *   cerrada de tres casos y el cierre por KORUM se avisa 30 días antes, salvo fraude, incumplimientos graves repetidos o exigencia de una ley o una autoridad.
+ */
+
+export const SUSPENSION_REASONS = [
+  'FRAUD',
+  'ILLEGAL_USE',
+  'ETHICS_HARMFUL_CONTENT',
+  'ETHICS_FOREIGN_PURPOSE',
+  'ETHICS_MISLEADING_MONEY',
+  'KYB_DOCUMENTS',
+  'SERIOUS_BREACH',
+  'OVERDUE_DEBT',
+  'PSP_OR_AUTHORITY'
+] as const;
+export type SuspensionReason = (typeof SUSPENSION_REASONS)[number];
+
+/** Motivos que ocultan la página y paran los pagos (decisión 96). La migración tiene el mismo `CHECK`. */
+const HIDING_REASONS: ReadonlySet<SuspensionReason> = new Set(['FRAUD', 'ILLEGAL_USE', 'ETHICS_HARMFUL_CONTENT', 'ETHICS_FOREIGN_PURPOSE', 'ETHICS_MISLEADING_MONEY', 'PSP_OR_AUTHORITY']);
+export const suspensionHidesPublic = (reason: SuspensionReason): boolean => HIDING_REASONS.has(reason);
+
+export const CLOSURE_SHORT_NOTICES = ['FRAUD', 'REPEATED_SERIOUS_BREACH', 'LAW_OR_AUTHORITY'] as const;
+export type ClosureShortNotice = (typeof CLOSURE_SHORT_NOTICES)[number];
+
+/** Plazos (tabla de plazos §3.9 y condiciones §15). */
+export const EXIT_DOWNLOAD_DAYS = 30;
+export const CLOSURE_NOTICE_DAYS = 30;
+/** Días desde el primer cobro de una campaña suspendida: aviso al Super-Admin (15 antes de los 90) y devolución sola (antes del día 81). */
+export const SUSPENDED_FUNDS_ALERT_DAY = 75;
+export const SUSPENDED_FUNDS_AUTO_REFUND_DAY = 78;
+/** Una persona del equipo de KORUM abre la copia bloqueada de una entidad cerrada para una reclamación o una autoridad: vale este tiempo y queda en la auditoría. */
+export const BLOCKED_COPY_HOURS = 24;
+
+const DAY_MS = 86_400_000;
+export const addDays = (from: Date, days: number): Date => new Date(from.getTime() + days * DAY_MS);
+export const daysSince = (from: Date, now: Date): number => Math.floor((now.getTime() - from.getTime()) / DAY_MS);
+
+/**
+ * Un aviso más corto solo cabe con su causa (condiciones §15.2): fraude, si se suspendió por fraude; incumplimientos graves repetidos, si fue por un incumplimiento
+ * grave; y la exigencia de una ley o una autoridad, si fue por un uso ilegal o porque lo exige PAYCOMET o una autoridad.
+ */
+export function shortNoticeFits(reason: SuspensionReason, shortNotice: ClosureShortNotice): boolean {
+  if (shortNotice === 'FRAUD') return reason === 'FRAUD';
+  if (shortNotice === 'REPEATED_SERIOUS_BREACH') return reason === 'SERIOUS_BREACH';
+  return reason === 'ILLEGAL_USE' || reason === 'PSP_OR_AUTHORITY';
+}
+
+/** Cuándo empieza a terminar lo que está en marcha en un cierre por KORUM: en 30 días o, si hay una de las tres excepciones, al momento. */
+export const closureEffectiveAt = (now: Date, shortNotice: ClosureShortNotice | null): Date => (shortNotice ? now : addDays(now, CLOSURE_NOTICE_DAYS));
+
+/** Las fases de una baja que siguen abiertas (una por entidad, índice único parcial). */
+export const OPEN_EXIT_STATUSES = ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] as const;
+export type OpenExitStatus = (typeof OPEN_EXIT_STATUSES)[number];
+/** Se puede anular mientras no hayan empezado los 30 días de descarga (decisión 98). */
+export const exitIsCancellable = (status: string): boolean => status === 'NOTICE' || status === 'WINDING_DOWN';
+
+/**
+ * Estados de una iniciativa en los que aún hay algo «en marcha»: puede entrar o salir dinero. Una baja no abre los 30 días mientras quede alguna (además del
+ * dinero que el libro mayor aún tenga a nombre de la entidad). `BUDGETING` es un borrador: no está en marcha y no se publicará.
+ */
+export const RUNNING_INITIATIVE_STATUSES = ['FUNDRAISING', 'GOAL_REACHED', 'EXPIRED', 'RESIZE_VOTING', 'REFUNDING'] as const;
+
+/** Cuentas del libro mayor que, con saldo a nombre de la entidad, significan que aún queda dinero por mover. */
+export const ENTITY_MONEY_ACCOUNTS = ['INITIATIVE_ESCROW', 'ORG_PAYABLE', 'ORG_ACTIVITY_FUND', 'SPONSOR_CREDIT_POOL', 'MATCHING_POOL'] as const;
+
+/**
+ * Qué puede hacer una entidad suspendida (condiciones §15.2, decisión 99): consultar todo, y además, siempre, lo imprescindible para cumplir sus obligaciones
+ * y corregir la causa. **Todo lo que no esté en estas dos listas se rechaza en el servidor** mientras dure la suspensión (publicar, cambiar, firmar o mover
+ * dinero): una operación nueva que solo lee se añade a `SUSPENSION_READ_ACTIONS` y una prueba revisa que todas las del código estén en alguna lista o se
+ * bloqueen a propósito.
+ */
+export const SUSPENSION_READ_ACTIONS = [
+  'panel.view',
+  'panel.overview',
+  'panel.medal_report',
+  'initiative.list',
+  'initiative.get',
+  'organization.get',
+  'organization.signers',
+  'organization.settings_view',
+  'organization.team_view',
+  'studio.overview',
+  'studio.initiative_get',
+  'sponsor.list',
+  'sponsor.moderation_list',
+  'idea.list',
+  'idea.moderation_list',
+  'approvals.count',
+  'support.inbox_count',
+  'support.inbox_read',
+  'activity_fund.read',
+  'activity_fund.receipt',
+  'payout.read',
+  'payout.invoice_open',
+  'expired.read',
+  'gate.admin_view',
+  'gate.list',
+  'gate.summary',
+  'voucher.lookup',
+  'achievement.list',
+  'contribution.list',
+  'file.read',
+  'kyb.document_open',
+  'tax.model182_export',
+  'dossier.read',
+  'audit.read',
+  'entity.standing_view',
+  // Solo del Super-Admin (no pasa por la guardia de una entidad), pero es una lectura.
+  'organization.list'
+] as const;
+
+/**
+ * Excepciones que sí se ejecutan durante una suspensión (condiciones §15.2): descargar sus datos (son lecturas, arriba), retirar imágenes y textos, atender las
+ * peticiones de las personas sobre sus datos (contestar sus consultas), subir los documentos que se pidan, relevar a quien firma y pedir o anular la baja. Las
+ * dos últimas llevan firma y son la excepción a «no puede firmar». Además, quitar una sesión de portería o anular una liquidación del Fondo aún sin firmar, que
+ * solo reducen lo que puede pasar.
+ */
+export const SUSPENSION_EXCEPTION_ACTIONS = [
+  'organization.image_remove',
+  'initiative.cover_remove',
+  'idea.reject',
+  'studio.discard',
+  'support.ticket_answer',
+  'support.korum_message',
+  'kyb.identity_update',
+  'kyb.document_upload',
+  'kyb.submit',
+  'payout.invoice_upload',
+  'signer.handover_propose',
+  'signer.handover_cancel',
+  'signer.handover_resend',
+  'signer.cosigner_invitation_correct',
+  'organization.resend_invitation',
+  'gate.session_revoke',
+  'activity_fund.cancel',
+  'entity.exit_request',
+  'entity.exit_cancel',
+  // Rechazar un comercio que espera moderación solo le devuelve su dinero (decisión 101).
+  'sponsor.reject',
+  // Lo que las familias ya pagaron se les sigue dando (decisión 102): validar entradas, canjear vales y poner el PIN de la portería o del puesto.
+  'gate.check_in',
+  'gate.sync',
+  'voucher.redeem',
+  'gate.pin_set',
+  'gate.code_rotate'
+] as const;
+
+/**
+ * Liquidar una campaña suspendida cuyo dinero el Super-Admin ha dejado liquidar (decisión 97, `RELEASE`; o lo gastado de una venta de vales cuyo dinero se devolvió,
+ * decisión 69): estas operaciones sobre **esa** campaña vuelven a funcionar, con las firmas de siempre y solo a la cuenta verificada de la entidad.
+ */
+export const SUSPENSION_RELEASE_ACTIONS = ['payout.request', 'payout.sign_link', 'payout.retry'] as const;
+export const isReleaseAction = (action: string): boolean => (SUSPENSION_RELEASE_ACTIONS as readonly string[]).includes(action);
+
+/** Liquidar el Fondo de actividades de una entidad suspendida cuando el Super-Admin lo ha permitido (decisión 100), con sus firmas y solo a su cuenta verificada. */
+export const SUSPENSION_FUND_RELEASE_ACTIONS = ['activity_fund.request', 'activity_fund.sign_link', 'activity_fund.retry'] as const;
+export const isFundReleaseAction = (action: string): boolean => (SUSPENSION_FUND_RELEASE_ACTIONS as readonly string[]).includes(action);
+
+/** Operaciones cuya suspensión comprueba su propio servicio, que es quien sabe sobre qué campaña se firma (pedir un enlace de firma). */
+export const SUSPENSION_SERVICE_CHECKED_ACTIONS = ['double_check.request'] as const;
+
+const READS: ReadonlySet<string> = new Set(SUSPENSION_READ_ACTIONS);
+const SERVICE_CHECKED: ReadonlySet<string> = new Set(SUSPENSION_SERVICE_CHECKED_ACTIONS);
+const EXCEPTIONS: ReadonlySet<string> = new Set(SUSPENSION_EXCEPTION_ACTIONS);
+
+export type SuspensionPolicy = 'READ' | 'EXCEPTION' | 'SERVICE' | 'BLOCKED';
+/** Denegado por defecto: una operación que no se ha clasificado se trata como una escritura y se bloquea durante la suspensión. */
+export const suspensionPolicyOf = (action: string): SuspensionPolicy => (READS.has(action) ? 'READ' : EXCEPTIONS.has(action) ? 'EXCEPTION' : SERVICE_CHECKED.has(action) ? 'SERVICE' : 'BLOCKED');
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// Entradas validadas (Zod): la consola y el panel
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+
+const orgId = z.string().trim().min(1).max(64);
+const positiveId = z.coerce.number().int().positive().max(2_147_483_647);
+
+export const FACTS_MIN = 10;
+export const FACTS_MAX = 2000;
+
+/** Plazo para corregir la causa: opcional, una fecha (AAAA-MM-DD) entre mañana y un año. */
+const deadline = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .optional()
+  .or(z.literal('').transform(() => undefined));
+
+export const suspendSchema = z
+  .object({
+    organizationId: orgId,
+    initiativeId: positiveId.optional().or(z.literal('').transform(() => undefined)),
+    reason: z.enum(SUSPENSION_REASONS),
+    facts: z.string().trim().min(FACTS_MIN).max(FACTS_MAX),
+    correctionDeadline: deadline
+  })
+  .strict();
+export type SuspendInput = z.infer<typeof suspendSchema>;
+
+/** La fecha límite para corregir la causa: el último segundo de ese día en España (Europe/Madrid, con su horario de verano), que es como se pinta en todas partes. */
+export function parseCorrectionDeadline(value: string | undefined, now: Date): Date | null | 'INVALID' {
+  if (!value) return null;
+  let date: Date;
+  try {
+    date = new Date(madridDayStart(value, 1).getTime() - 1000);
+  } catch {
+    return 'INVALID';
+  }
+  if (Number.isNaN(date.getTime()) || date.getTime() <= now.getTime() || date.getTime() > addDays(now, 366).getTime()) return 'INVALID';
+  return date;
+}
+
+export const liftSuspensionSchema = z.object({ suspensionId: positiveId, note: z.string().trim().max(1000).optional() }).strict();
+export const fundReleaseSchema = z.object({ suspensionId: positiveId }).strict();
+export const fundsDecisionSchema = z.object({ suspensionId: positiveId, initiativeId: positiveId, choice: z.enum(['REFUND', 'RELEASE']) }).strict();
+export const announceClosureSchema = z
+  .object({ organizationId: orgId, shortNotice: z.enum(CLOSURE_SHORT_NOTICES).optional().or(z.literal('').transform(() => undefined)), confirm: z.literal(true) })
+  .strict();
+export const cancelClosureSchema = z.object({ organizationId: orgId }).strict();
+/**
+ * Abrir la copia bloqueada: para una reclamación, una autoridad o porque la propia entidad pide su copia (contrato de encargo §14.5). La referencia es la de un
+ * expediente o escrito, sin nombres de personas (se guarda en la auditoría): letras, números y separadores (auditoría de seguridad del 5.10d, B1).
+ */
+export const BLOCKED_COPY_PURPOSES = ['CLAIM', 'AUTHORITY', 'ENTITY_REQUEST'] as const;
+export const blockedCopySchema = z
+  .object({ organizationId: orgId, purpose: z.enum(BLOCKED_COPY_PURPOSES), reference: z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9 ./_-]+$/) })
+  .strict();
+
+/** Lo que forma la copia bloqueada de una entidad cerrada: su registro de actividad, sus expedientes y los datos fiscales de sus donantes. Lo demás de KORUM se ve igual. */
+export const BLOCKED_COPY_ACTIONS = ['audit.read', 'dossier.read', 'tax.model182_export', 'contribution.list'] as const;
+export const isBlockedCopyAction = (action: string): boolean => (BLOCKED_COPY_ACTIONS as readonly string[]).includes(action);
+
+export const requestExitSchema = z.object({ confirm: z.literal(true) }).strict();
+export const cancelExitSchema = z.object({ confirm: z.literal(true) }).strict();
+
+/** Email general de la entidad: opcional, en minúsculas, con la misma forma que comprueba la base. */
+export const generalEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .email()
+  .refine((value) => value.length >= 6)
+  .optional()
+  .or(z.literal('').transform(() => undefined));

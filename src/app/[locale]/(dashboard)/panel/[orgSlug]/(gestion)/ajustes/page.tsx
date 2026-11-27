@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { ApprovalsNoticeProvider } from '@/components/panel/approvals-notice';
 import { EntityAccentForm } from '@/components/panel/entity-accent-form';
 import { EntityBrandPreview } from '@/components/panel/entity-brand-preview';
 import { EntityImageForm } from '@/components/panel/entity-image-form';
+import { EntityExitSection, type ExitSectionState } from '@/components/panel/entity-exit-section';
 import { EntitySettingsForm } from '@/components/panel/entity-settings-form';
 import { KybSection } from '@/components/panel/kyb-section';
 import { ParticipationGroupsForm } from '@/components/panel/participation-groups-form';
@@ -12,6 +13,7 @@ import type { Locale } from '@/i18n/routing';
 import { requirePanelAccess } from '@/lib/auth/guards';
 import { getAuthSession } from '@/lib/auth/session';
 import { getPrisma } from '@/lib/prisma';
+import { loadEntityStandingForPanel } from '@/services/entity/standing-view';
 import { loadEntitySettings } from '@/services/panel/entity-settings-data';
 import { ENTITY_IMAGE_MAX_BYTES } from '@/services/panel/entity-branding.service';
 import { loadSignerTeam } from '@/services/panel/signer-team.service';
@@ -36,17 +38,26 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
   const { locale, orgSlug } = await params;
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
-  const [data, team, session, t, tRegistration] = await Promise.all([
+  const [data, team, session, t, tRegistration, standing, format] = await Promise.all([
     loadEntitySettings(getPrisma(), actor, organization.id),
     loadSignerTeam(getPrisma(), actor, organization.id),
     getAuthSession(),
     getTranslations({ locale, namespace: 'panel.settings' }),
-    getTranslations({ locale, namespace: 'registration.legalForm' })
+    getTranslations({ locale, namespace: 'registration.legalForm' }),
+    loadEntityStandingForPanel(getPrisma(), actor, organization.id),
+    getFormatter({ locale })
   ]);
+  const exit = standing.exit;
+  const exitState: ExitSectionState = exit
+    ? { status: exit.status, origin: exit.origin, cancellable: exit.cancellable, suspended: standing.entitySuspension !== null, downloadEndsLabel: exit.downloadEndsAt ? format.dateTime(exit.downloadEndsAt, { dateStyle: 'long', timeZone: 'Europe/Madrid' }) : null }
+    : { status: 'NONE', origin: null, cancellable: false, suspended: standing.entitySuspension !== null, downloadEndsLabel: null };
   // El Super-Admin entra al panel para ayudar, pero no cambia los datos ni los documentos de la entidad.
   const logoSrc = data.brand.logoFileId ? publicFileSrc(data.brand.logoFileId) : null;
   const bannerSrc = data.brand.bannerFileId ? publicFileSrc(data.brand.bannerFileId) : null;
   const canEdit = !actor.isSuperadmin && actor.memberships.some((membership) => membership.organizationId === organization.id && (membership.role === 'DIRECTOR' || membership.role === 'COSIGNER'));
+  // Suspendida la entidad entera, los ajustes que solo cambian cosas quedan en solo lectura (el servidor los rechaza igualmente); los documentos, el equipo y la baja
+  // siguen abiertos, que son excepciones de las condiciones §15.2 (revisión de experiencia del 5.10d).
+  const settingsEditable = canEdit && standing.entitySuspension === null;
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
@@ -54,6 +65,11 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
         <h1 className="font-joy text-3xl font-bold text-varsity-navy">{t('title')}</h1>
         <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
         {canEdit ? null : <p className="max-w-3xl rounded-xl border-2 border-varsity-navy/20 bg-varsity-ivory p-3 text-sm font-semibold text-varsity-navy">{t('readOnly')}</p>}
+        {canEdit && !settingsEditable ? (
+          <p className="max-w-3xl rounded-xl border-2 border-red-800/30 bg-red-50 p-3 text-sm font-semibold text-red-950" data-testid="settings-suspended">
+            {t('suspendedReadOnly')}
+          </p>
+        ) : null}
       </header>
 
       <section id="documentos" aria-labelledby="settings-kyb" className="flex scroll-mt-4 flex-col gap-4">
@@ -88,7 +104,19 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
           <p className="max-w-3xl text-sm text-ink-soft">{t('general.intro')}</p>
         </header>
         <ApprovalsNoticeProvider>
-          <EntitySettingsForm orgSlug={organization.slug} initial={data.settings} canEdit={canEdit} />
+          <EntitySettingsForm orgSlug={organization.slug} initial={data.settings} canEdit={settingsEditable} />
+        </ApprovalsNoticeProvider>
+      </section>
+
+      <section id="baja" aria-labelledby="settings-exit" className="flex scroll-mt-4 flex-col gap-4 border-t-2 border-varsity-navy/10 pt-6">
+        <header className="flex flex-col gap-1">
+          <h2 id="settings-exit" className="font-corp text-xl font-extrabold text-varsity-navy">
+            {t('exit.sectionTitle')}
+          </h2>
+          <p className="max-w-3xl text-sm text-ink-soft">{t('exit.sectionIntro')}</p>
+        </header>
+        <ApprovalsNoticeProvider>
+          <EntityExitSection orgSlug={organization.slug} state={exitState} canAct={canEdit} email={session?.email ?? ''} />
         </ApprovalsNoticeProvider>
       </section>
 
@@ -100,7 +128,7 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
           <p className="max-w-3xl text-sm text-ink-soft">{t('groups.intro')}</p>
         </header>
         <ApprovalsNoticeProvider>
-          <ParticipationGroupsForm orgSlug={organization.slug} blocks={data.groups.blocks} template={data.groups.template} canEdit={canEdit} />
+          <ParticipationGroupsForm orgSlug={organization.slug} blocks={data.groups.blocks} template={data.groups.template} canEdit={settingsEditable} />
         </ApprovalsNoticeProvider>
       </section>
 
@@ -115,10 +143,10 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
         {/* Un solo aviso de éxito para el color, el logotipo y la portada (al quitar una imagen su botón desaparece: el foco va al aviso). */}
         <ApprovalsNoticeProvider>
           <div className="flex flex-col gap-4">
-            <EntityAccentForm orgSlug={organization.slug} current={data.brand.accent} canEdit={canEdit} />
+            <EntityAccentForm orgSlug={organization.slug} current={data.brand.accent} canEdit={settingsEditable} />
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <EntityImageForm orgSlug={organization.slug} kind="logo" hasImage={logoSrc !== null} maxBytes={ENTITY_IMAGE_MAX_BYTES.logo} canEdit={canEdit} />
-              <EntityImageForm orgSlug={organization.slug} kind="banner" hasImage={bannerSrc !== null} maxBytes={ENTITY_IMAGE_MAX_BYTES.banner} canEdit={canEdit} />
+              <EntityImageForm orgSlug={organization.slug} kind="logo" hasImage={logoSrc !== null} maxBytes={ENTITY_IMAGE_MAX_BYTES.logo} canEdit={canEdit} canUpload={settingsEditable} />
+              <EntityImageForm orgSlug={organization.slug} kind="banner" hasImage={bannerSrc !== null} maxBytes={ENTITY_IMAGE_MAX_BYTES.banner} canEdit={canEdit} canUpload={settingsEditable} />
             </div>
           </div>
         </ApprovalsNoticeProvider>

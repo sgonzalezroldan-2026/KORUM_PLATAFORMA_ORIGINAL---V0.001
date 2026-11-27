@@ -1,4 +1,5 @@
 import { canonicalEmailOf, IdeaSignatureRejectedError } from '@/core/security/device-quorum.service';
+import { PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { inTransaction, type Db } from '@/lib/db';
 import { countIdeasAuthoredBy, listIdeaCategoryOptions, listUsedIdeaAliases } from '@/repositories/ideas-public.repository';
 import { generateIdeaAlias, IDEAS_OPEN_PER_PERSON, IDEAS_PER_PERSON_PER_DAY, proposeIdeaSchema } from './idea-rules';
@@ -51,7 +52,7 @@ export async function proposeIdea(db: Db, input: { userId: string; payload: unkn
     }
 
     const organization = await tx.organization.findFirst({
-      where: { slug: proposal.orgSlug, archivedAt: null },
+      where: { slug: proposal.orgSlug, ...PUBLIC_ORGANIZATION_WHERE },
       select: { id: true, maxIdeaDays: true }
     });
     if (!organization) throw new IdeaProposalRejectedError('ORGANIZATION_NOT_FOUND');

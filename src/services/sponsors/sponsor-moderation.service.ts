@@ -6,7 +6,7 @@ import { approveSponsorSchema, badgeExpiryFrom, needsDecision, rejectSponsorSche
 import { inTransaction, QUEUED_TRANSACTION, type Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { requireOwnedResource } from '@/repositories/ownership';
-import { authorizeTenant, recordAudit, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
+import { authorizeTenant, assertNotSuspended, recordAudit, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { RectificationNotAllowedError, rectifyInvoice } from '@/services/invoicing/invoice.service';
 import { approveRefundInTx, PaymentReconciliationError, RefundNotAllowedError } from '@/services/payments/payment-reversals';
 import type { InvoicingContext } from '@/services/payments/sponsorship-events';
@@ -35,8 +35,10 @@ async function authorizeSponsor(db: KorumPrismaClient, actor: SessionActor, orga
     throw new TenantAccessError(actor.kind === 'user' ? 'ROLE_NOT_ALLOWED' : 'ANONYMOUS');
   }
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action, targetType: 'Sponsor', targetId: id, allowSuperadmin: false });
-  const owner = await db.sponsor.findUnique({ where: { id }, select: { organizationId: true } });
+  const owner = await db.sponsor.findUnique({ where: { id }, select: { organizationId: true, initiativeId: true } });
   await requireOwnedResource(db, actor, { organizationId, resourceType: 'Sponsor', resourceId: id, resourceLabel: 'Comercio', ownerOrganizationId: owner?.organizationId ?? null });
+  // Un comercio de una campaña suspendida no se admite (rechazarlo sí: solo le devuelve su dinero, decisión 101). La entidad entera ya la para `authorizeTenant`.
+  await assertNotSuspended(db, actor, organizationId, { action, initiativeId: owner?.initiativeId ?? null, targetType: 'Sponsor', targetId: String(id) });
   return (actor as Extract<SessionActor, { kind: 'user' }>).userId;
 }
 

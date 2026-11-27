@@ -10,7 +10,8 @@ import type { Db } from '@/lib/db';
  *   persona». Lo que alguien hace como familia (escribir una consulta, votar) nunca lleva su nombre, aunque también firme por la entidad.
  */
 
-export type AuditScope = { kind: 'console' } | { kind: 'entity'; organizationId: string };
+/** En la consola, `blockedOrganizationIds`: entidades cerradas cuya copia bloqueada no se ha abierto (Sprint 5.10d): su registro de actividad no se enseña. */
+export type AuditScope = { kind: 'console'; blockedOrganizationIds?: readonly string[] } | { kind: 'entity'; organizationId: string };
 
 export type AuditActorView =
   | { kind: 'system' }

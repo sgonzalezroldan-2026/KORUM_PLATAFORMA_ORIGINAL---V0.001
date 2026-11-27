@@ -90,7 +90,9 @@ export type ActivityFundRejection =
   /** Algún cobro de la liquidación pasó su ventana de 90 días antes de completar la doble firma: se anula; lo que quede se pide de nuevo. */
   | 'WINDOW_EXPIRED'
   /** Demasiadas peticiones seguidas de la entidad (pedir, retirar y volver a pedir, o reintentar el envío). */
-  | 'RATE_LIMITED';
+  | 'RATE_LIMITED'
+  /** KORUM ha suspendido la entidad (Sprint 5.10d): mientras dure no sale dinero hacia ella. */
+  | 'ENTITY_SUSPENDED';
 
 export class ActivityFundError extends Error {
   readonly reason: ActivityFundRejection;

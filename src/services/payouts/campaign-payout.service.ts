@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { findBlockingSuspension } from '@/repositories/entity-standing';
 import { beneficiaryDigest, CampaignPayoutError, invoiceRequired, payoutFigures, payoutInitiativeSchema, requestCampaignPayoutSchema, validateProvider } from '@/core/payouts/campaign-payout-rules';
 import { sealProviderBeneficiary } from '@/core/payouts/payout-beneficiary-vault';
 import type { Keyring } from '@/core/security/crypto';
@@ -116,6 +117,8 @@ export async function requestCampaignPayout(
   const user = await authorizePayoutAction(db, actor, organizationId, 'payout.request', request.initiativeId);
   const provider = request.destination === 'PROVIDER' ? validateProvider(request) : null;
   if (provider && !deps.providerPayoutAvailable) throw new CampaignPayoutError('PROVIDER_PAYOUT_UNAVAILABLE');
+  // Una campaña suspendida cuyo dinero KORUM ha dejado liquidar (decisión 97) solo se liquida a la cuenta verificada de la entidad, nunca a un proveedor.
+  if (provider && (await findBlockingSuspension(db, organizationId, request.initiativeId))) throw new CampaignPayoutError('PROVIDER_PAYOUT_UNAVAILABLE');
   await reservePayoutAttempt(db, actor, organizationId, 'request', now);
 
   const saved = await inTransaction(db, async (tx) => {

@@ -57,7 +57,8 @@ const movable = (sponsor: LoadedSponsor & { contribution: NonNullable<LoadedSpon
 /** Campañas a las que puede ir el dinero ahora: activas, de presupuesto (las únicas que se patrocinan) y dentro de la ventana del cobro. */
 async function eligibleTargets(tx: Db, organizationId: string, chargedAt: Date, exclude: number[], now: Date) {
   const rows = await tx.initiative.findMany({
-    where: { organizationId, status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now }, id: { notIn: exclude } },
+    // Nunca a una campaña suspendida (Sprint 5.10d): su dinero puede acabar devuelto o parado.
+    where: { organizationId, status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now }, id: { notIn: exclude }, suspensions: { none: { liftedAt: null } }, organization: { suspensions: { none: { liftedAt: null, initiativeId: null } } } },
     select: { id: true, closesAt: true, goalCents: true, raisedCents: true, title: true }
   });
   return rows.filter((row) => isEligibleTarget(row, chargedAt, now));

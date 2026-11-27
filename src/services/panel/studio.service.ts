@@ -10,7 +10,7 @@ import { pricingColumns, softColumns } from './studio-columns';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { MAX_OPEN_DRAFTS, loadFreshStudioContext } from '@/repositories/studio.repository';
 import { requireOwnedResource } from '@/repositories/ownership';
-import { recordAudit, type SessionActor } from '@/repositories/tenant-guard';
+import { assertNotSuspended, recordAudit, type SessionActor } from '@/repositories/tenant-guard';
 import { requireSigner } from './kyb.service';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
 
@@ -167,7 +167,11 @@ async function persistDraftAudited(db: KorumPrismaClient, signer: Extract<Sessio
 export async function saveStudioDraft(db: KorumPrismaClient, actor: SessionActor, organizationId: string, raw: unknown, now: Date = new Date()): Promise<SavedStudioDraft> {
   const signer = await requireSigner(db, actor, organizationId, 'studio.save');
   const draft = parseDraft(raw);
-  if (draft.initiativeId !== null) await assertOwnedInitiative(db, actor, organizationId, draft.initiativeId);
+  if (draft.initiativeId !== null) {
+    await assertOwnedInitiative(db, actor, organizationId, draft.initiativeId);
+    // Una campaña suspendida no se cambia (Sprint 5.10d; la entidad entera ya la para la guardia de `requireSigner`).
+    await assertNotSuspended(db, signer, organizationId, { action: 'studio.save', initiativeId: draft.initiativeId, targetType: 'Initiative', targetId: String(draft.initiativeId) });
+  }
   const context = await loadFreshStudioContext(db, organizationId, now);
   const problems = saveProblems(context, draft, now);
   if (problems.length > 0) throw new StudioError('PROBLEMS', problems);
@@ -183,7 +187,10 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
   const parsed = publishInputSchema.safeParse(raw);
   if (!parsed.success) throw new StudioError('INVALID_INPUT', [...new Set(parsed.error.issues.map((issue) => issue.path.join('.')))]);
   const { draft, expectedGoalCents } = parsed.data;
-  if (draft.initiativeId !== null) await assertOwnedInitiative(db, actor, organizationId, draft.initiativeId);
+  if (draft.initiativeId !== null) {
+    await assertOwnedInitiative(db, actor, organizationId, draft.initiativeId);
+    await assertNotSuspended(db, signer, organizationId, { action: 'studio.publish', initiativeId: draft.initiativeId, targetType: 'Initiative', targetId: String(draft.initiativeId) });
+  }
 
   const context = await loadFreshStudioContext(db, organizationId, now);
   const problems = saveProblems(context, draft, now);

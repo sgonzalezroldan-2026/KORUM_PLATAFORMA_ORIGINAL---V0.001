@@ -1,4 +1,6 @@
 import { hasAcceptedConfidentiality } from '@/core/admin/console-confidentiality';
+import { BLOCKED_COPY_HOURS, isBlockedCopyAction, isFundReleaseAction, isReleaseAction, suspensionPolicyOf } from '@/core/entity/standing-rules';
+import { findBlockingSuspension, findFundBlockingSuspension, findPayoutBlockingSuspension } from './entity-standing';
 import type { Prisma } from '@/generated/prisma/client';
 import type { MemberRole } from '@/generated/prisma/enums';
 import { isTransactionDb, type Db } from '@/lib/db';
@@ -62,9 +64,9 @@ export type AccessDecision =
 /** 403: la sesión no tiene derecho a esa entidad o a esa acción. */
 export class TenantAccessError extends Error {
   readonly status = 403;
-  readonly reason: DenialReason | 'SUPERADMIN_ONLY' | 'CONFIDENTIALITY_REQUIRED';
+  readonly reason: DenialReason | 'SUPERADMIN_ONLY' | 'CONFIDENTIALITY_REQUIRED' | 'ENTITY_SUSPENDED' | 'BLOCKED_COPY';
 
-  constructor(reason: DenialReason | 'SUPERADMIN_ONLY' | 'CONFIDENTIALITY_REQUIRED') {
+  constructor(reason: DenialReason | 'SUPERADMIN_ONLY' | 'CONFIDENTIALITY_REQUIRED' | 'ENTITY_SUSPENDED' | 'BLOCKED_COPY') {
     super('No tienes acceso a esta entidad.');
     this.name = 'TenantAccessError';
     this.reason = reason;
@@ -232,9 +234,67 @@ export async function authorizeTenant(db: KorumPrismaClient, actor: SessionActor
   if (decision.via === 'SUPERADMIN') {
     // Sin el compromiso de confidencialidad vigente, KORUM no ve los datos de ninguna entidad (decisión 94): ni páginas, ni ficheros, ni expedientes.
     await requireConsoleConfidentiality(db, actor, { organizationId, ...target, operation: options.action });
+    // Una entidad cerrada deja una copia bloqueada (contrato de encargo §14.5): KORUM solo la abre para una reclamación o una autoridad, con su anotación.
+    // Solo lo que forma la copia (registro, expedientes y datos fiscales): los documentos del titular o las facturas de KORUM se siguen viendo (B2).
+    if (actor.kind === 'user' && isBlockedCopyAction(options.action) && !(await blockedCopyAllows(db, actor.userId, organizationId))) {
+      await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId, ...target, metadata: { attempted: options.action, reason: 'BLOCKED_COPY', ...describeActor(actor) } });
+      throw new TenantAccessError('BLOCKED_COPY');
+    }
     await recordAudit(db, actor, { action: 'superadmin.access', organizationId, ...target, metadata: { operation: options.action } }, { required: true });
   }
+  // Suspensión (Sprint 5.10d, condiciones §15.2): se consulta todo, pero lo que publica, cambia, firma o mueve dinero se rechaza aquí, en el servidor, salvo las
+  // excepciones de la lista cerrada. Una sola campaña suspendida solo cierra lo que se hace sobre ella.
+  if (suspensionPolicyOf(options.action) === 'BLOCKED') {
+    const initiativeId = options.targetType === 'Initiative' && options.targetId !== undefined ? Number(options.targetId) : null;
+    const scoped = initiativeId !== null && Number.isSafeInteger(initiativeId) ? initiativeId : null;
+    // Liquidar una campaña cuyo dinero KORUM ha dejado liquidar (decisión 97) vuelve a funcionar, solo sobre esa campaña.
+    // Y liquidar el Fondo de actividades, si el Super-Admin lo ha permitido (decisión 100).
+    const blocking =
+      scoped !== null && isReleaseAction(options.action)
+        ? await findPayoutBlockingSuspension(db, organizationId, scoped)
+        : isFundReleaseAction(options.action)
+          ? await findFundBlockingSuspension(db, organizationId)
+          : await findBlockingSuspension(db, organizationId, scoped);
+    if (blocking) {
+      await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId, ...target, metadata: { attempted: options.action, reason: 'ENTITY_SUSPENDED', suspensionId: blocking.id, ...describeActor(actor) } });
+      throw new TenantAccessError('ENTITY_SUSPENDED');
+    }
+  }
   return decision;
+}
+
+/**
+ * Lo mismo para las operaciones que no pasan por `authorizeTenant` con la campaña como objetivo (guardar o publicar en el Estudio, subir su portada, completar
+ * una firma, liquidar): si la entidad o esa campaña están suspendidas, se registra y se rechaza.
+ */
+export async function assertNotSuspended(db: Db, actor: SessionActor, organizationId: string, input: { action: string; initiativeId?: number | null; targetType: string; targetId: string }): Promise<void> {
+  if (suspensionPolicyOf(input.action) !== 'BLOCKED') return;
+  const blocking = await findBlockingSuspension(db, organizationId, input.initiativeId ?? null);
+  if (!blocking) return;
+  await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId, targetType: input.targetType, targetId: input.targetId, metadata: { attempted: input.action, reason: 'ENTITY_SUSPENDED', suspensionId: blocking.id, ...describeActor(actor) } });
+  throw new TenantAccessError('ENTITY_SUSPENDED');
+}
+
+/** Entidades cerradas cuya copia bloqueada no ha abierto esta persona en las últimas 24 horas: su registro de actividad no se enseña en la consola. */
+export async function lockedClosedOrganizations(db: Db, userId: string, now: Date = new Date()): Promise<string[]> {
+  const closed = await db.organization.findMany({ where: { archivedAt: { not: null } }, select: { id: true } });
+  if (closed.length === 0) return [];
+  const opened = await db.auditLog.findMany({
+    where: { action: 'organization.blocked_copy_opened', actorUserId: userId, organizationId: { in: closed.map((row) => row.id) }, occurredAt: { gte: new Date(now.getTime() - BLOCKED_COPY_HOURS * 3_600_000) } },
+    select: { organizationId: true }
+  });
+  const open = new Set(opened.map((row) => row.organizationId));
+  return closed.map((row) => row.id).filter((id) => !open.has(id));
+}
+
+/** Abierta (o no cerrada) la entidad, KORUM entra como siempre; cerrada, solo quien abrió la copia bloqueada en las últimas 24 horas. */
+export async function blockedCopyAllows(db: Db, userId: string, organizationId: string, now: Date = new Date()): Promise<boolean> {
+  const organization = await db.organization.findUnique({ where: { id: organizationId }, select: { archivedAt: true } });
+  if (!organization?.archivedAt) return true;
+  const opened = await db.auditLog.count({
+    where: { action: 'organization.blocked_copy_opened', organizationId, actorUserId: userId, occurredAt: { gte: new Date(now.getTime() - BLOCKED_COPY_HOURS * 3_600_000) } }
+  });
+  return opened > 0;
 }
 
 /**

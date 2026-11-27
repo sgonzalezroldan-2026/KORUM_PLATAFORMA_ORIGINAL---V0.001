@@ -1,7 +1,7 @@
 import { inTransaction } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { requireOwnedResource } from '@/repositories/ownership';
-import { recordAudit, ResourceNotFoundError, type SessionActor } from '@/repositories/tenant-guard';
+import { assertNotSuspended, recordAudit, ResourceNotFoundError, type SessionActor } from '@/repositories/tenant-guard';
 import { ImageResizeError, prepareWebImage } from '@/services/media/resize-image';
 import { uploadFile } from '@/services/storage/file-asset.service';
 import type { StorageProvider } from '@/services/storage/storage-provider';
@@ -56,6 +56,8 @@ export async function publishInitiativeCover(db: KorumPrismaClient, storage: Sto
   const signer = await requireSigner(db, actor, input.organizationId, 'initiative.cover_upload');
   if (input.noMinorsConfirmed !== true) throw new InitiativeCoverError('MINORS_NOT_CONFIRMED');
   await loadCoverTarget(db, actor, input.organizationId, input.initiativeId);
+  // Una campaña suspendida no cambia su portada (Sprint 5.10d): retirarla sí se puede.
+  await assertNotSuspended(db, signer, input.organizationId, { action: 'initiative.cover_upload', initiativeId: input.initiativeId, targetType: 'Initiative', targetId: String(input.initiativeId) });
 
   let clean;
   try {

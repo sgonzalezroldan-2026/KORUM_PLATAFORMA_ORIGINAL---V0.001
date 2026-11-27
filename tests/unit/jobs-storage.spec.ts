@@ -226,7 +226,9 @@ describe('QA-OPS02 · subida de ficheros y URL firmadas', () => {
     const kybFind = vi.fn(async () => overrides.kyb ?? null);
     // La cuenta del Super-Admin, con el compromiso de confidencialidad de la consola aceptado (decisión 94).
     const userFind = vi.fn(async () => ({ consoleConfidentialityVersion: CONSOLE_CONFIDENTIALITY_VERSION }));
-    return { db: { fileAsset: { create, findUnique }, kybDocument: { findUnique: kybFind }, user: { findUnique: userFind }, auditLog: { create: audit } } as unknown as KorumPrismaClient, create, audit };
+    // La entidad sigue en KORUM (Sprint 5.10d: cerrada, su copia bloqueada solo se abre para una reclamación o una autoridad).
+    const organizationFind = vi.fn(async () => ({ archivedAt: null }));
+    return { db: { fileAsset: { create, findUnique }, kybDocument: { findUnique: kybFind }, user: { findUnique: userFind }, organization: { findUnique: organizationFind }, auditLog: { create: audit } } as unknown as KorumPrismaClient, create, audit };
   }
   const auditedActions = (audit: ReturnType<typeof vi.fn>) => audit.mock.calls.map((call) => (call[0] as { data: { action: string } }).data.action);
   const upload = (db: KorumPrismaClient, storage: MemoryStorage, input: Partial<Parameters<typeof uploadFile>[2]> = {}) =>

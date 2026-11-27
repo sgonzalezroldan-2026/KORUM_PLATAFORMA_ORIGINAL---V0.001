@@ -39,6 +39,8 @@ export interface StudioContext {
   maxCampaignDays: number;
   categories: readonly StudioCategory[];
   kybVerified: boolean;
+  /** La entidad ha pedido la baja o KORUM la cierra (Sprint 5.10d): no se publica nada nuevo; lo que está en marcha termina con sus reglas. */
+  entityLeaving?: boolean;
 }
 
 export interface SemanticLockView {
@@ -264,6 +266,7 @@ export type PublishBlocker =
   | 'MAINT_EXCEEDS_TAKINGS'
   | 'VOUCHER_TARGET_ZERO'
   | 'VOUCHER_MAX_ZERO'
+  | 'ENTITY_LEAVING'
   | SaveProblem;
 
 /**
@@ -273,6 +276,7 @@ export type PublishBlocker =
 export function publishBlockers(context: StudioContext, draft: StudioDraft, board: StudioBoard, now: Date): PublishBlocker[] {
   const blockers: PublishBlocker[] = [...saveProblems(context, draft, now)];
   if (!context.kybVerified) blockers.push('KYB');
+  if (context.entityLeaving) blockers.push('ENTITY_LEAVING');
   if (draft.stage.trim() === '') blockers.push('STAGE_MISSING');
   if (draft.description.trim() === '') blockers.push('DESCRIPTION_MISSING');
   if (board.kind === 'BUDGET') {

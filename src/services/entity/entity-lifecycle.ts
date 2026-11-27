@@ -1,0 +1,298 @@
+import { addDays, daysSince, ENTITY_MONEY_ACCOUNTS, EXIT_DOWNLOAD_DAYS, RUNNING_INITIATIVE_STATUSES, SUSPENDED_FUNDS_ALERT_DAY, SUSPENDED_FUNDS_AUTO_REFUND_DAY } from '@/core/entity/standing-rules';
+import { naturalBalance } from '@/core/finance/ledger-accounts';
+import { raiseAlert, resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
+import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
+import { reportError } from '@/lib/error-reporting';
+import { anonymizeEntityContent, closeOrganizationInTx } from './entity-closure';
+import { queueStandingNotice } from './standing-notices';
+import { recordFundsDecision, REFUNDABLE_SUSPENDED_STATUSES, refundSuspendedInitiativeInTx, SETTLING_PAYOUT_STATUSES, staleReleaseWhere, SuspendedFundsError, undecidedUnder } from './suspended-funds';
+
+/**
+ * Tarea diaria `ENTITY_LIFECYCLE` (Sprint 5.10d). Cada paso y cada entidad, aislados (un fallo en una no para a las demás):
+ *
+ * 1. **Bajas:** el aviso de un cierre por KORUM que ya venció pasa a terminar lo que estaba en marcha; una baja sin nada en marcha ni dinero por mover abre sus
+ *    30 días de descarga (con aviso); y una cuyos 30 días han pasado se cierra, con aviso. Una baja que pidió la propia entidad **no avanza mientras esté
+ *    suspendida entera** (decisión 104: «lo que esté en marcha sigue parado hasta que se aclare»); un cierre decidido por KORUM, sí.
+ * 2. **Dinero de lo suspendido** (decisiones 97 y 100): una campaña suspendida con cobros de hace 75 días o más y sin decidir abre la alerta crítica
+ *    `SUSPENDED_FUNDS_WINDOW`; el día 78 la plataforma devuelve sola lo aportado, antes del día 81, que es hasta cuando se supone que se puede devolver. Una liquidación
+ *    ya aprobada y el Fondo de actividades solo avisan: su dinero no se devuelve, lo libera (o no) el Super-Admin.
+ */
+
+const DAY_MS = 86_400_000;
+
+/** ¿Queda algo en marcha, vales que aún se pueden gastar o dinero por mover a nombre de la entidad? Sin nada, empieza a contar el plazo de descarga. */
+export async function entityHasPendingMoney(db: Db, organizationId: string, now: Date = new Date()): Promise<boolean> {
+  const [running, vouchers, payouts, fundPayouts, refunds, partials] = await Promise.all([
+    db.initiative.count({ where: { organizationId, status: { in: [...RUNNING_INITIATIVE_STATUSES] } } }),
+    // Una venta de vales ya liquidada sigue en marcha mientras sus vales valgan: las familias tienen que poder gastarlos (auditorías del 5.10d, A2 y H9).
+    db.initiative.count({ where: { organizationId, ticketSubtype: 'VOUCHER', voucherCancelledAt: null, voucherValidUntil: { gt: now }, status: { in: ['GOAL_REACHED', 'CLOSED'] } } }),
+    db.escrowPayout.count({ where: { organizationId, status: { in: [...SETTLING_PAYOUT_STATUSES] } } }),
+    db.activityFundPayout.count({ where: { organizationId, status: { in: ['PENDING_DOUBLE_CHECK', 'APPROVED', 'PROCESSING', 'FAILED'] } } }),
+    db.contribution.count({ where: { organizationId, status: 'REFUND_PENDING' } }),
+    db.partialRefund.count({ where: { organizationId, status: { in: ['PENDING', 'ON_HOLD'] } } })
+  ]);
+  if (running + vouchers + payouts + fundPayouts + refunds + partials > 0) return true;
+  const balances = await entityBalances(db, organizationId, [...ENTITY_MONEY_ACCOUNTS]);
+  return [...balances.values()].some((balance) => balance !== 0);
+}
+
+/** Saldo de cada cuenta del libro mayor a nombre de la entidad (por la entidad del apunte o por la de su campaña). */
+async function entityBalances(db: Db, organizationId: string, accounts: Array<(typeof ENTITY_MONEY_ACCOUNTS)[number]>): Promise<Map<string, number>> {
+  const sums = await db.escrowLedgerEntry.groupBy({
+    by: ['account', 'direction'],
+    where: { account: { in: accounts }, OR: [{ organizationId }, { initiative: { organizationId } }] },
+    _sum: { amountCents: true }
+  });
+  const byAccount = new Map<string, { debit: number; credit: number }>();
+  for (const row of sums) {
+    const current = byAccount.get(row.account) ?? { debit: 0, credit: 0 };
+    if (row.direction === 'DEBIT') current.debit += row._sum.amountCents ?? 0;
+    else current.credit += row._sum.amountCents ?? 0;
+    byAccount.set(row.account, current);
+  }
+  return new Map([...byAccount].map(([account, { debit, credit }]) => [account, naturalBalance(account as (typeof ENTITY_MONEY_ACCOUNTS)[number], debit, credit)]));
+}
+
+const systemAudit = (tx: Db, organizationId: string, action: string, targetType: string, targetId: string, metadata: Record<string, string | number | boolean | null>) =>
+  tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId, action, targetType, targetId, metadataJson: metadata } });
+
+/** La fila de la entidad, bloqueada: una decisión del Super-Admin o un levantamiento simultáneos esperan su turno (auditoría financiera del 5.10d, H4 y H11). */
+const lockOrganization = (tx: Db, organizationId: string, now: Date) => tx.organization.updateMany({ where: { id: organizationId }, data: { updatedAt: now } });
+
+/** Suspendida entera: una baja pedida por la propia entidad espera a que se aclare (decisión 104). */
+const entitySuspended = async (db: Db, organizationId: string) => (await db.organizationSuspension.count({ where: { organizationId, initiativeId: null, liftedAt: null } })) > 0;
+
+export interface LifecycleResult {
+  noticesEnded: number;
+  downloadWindows: number;
+  closed: number;
+  fundAlerts: number;
+  autoRefunds: number;
+  errors: number;
+  outbox: number[];
+}
+
+export async function advanceEntityExits(db: Db, now: Date, limit: number, result: LifecycleResult): Promise<void> {
+  // 1a. Aviso de cierre vencido.
+  const noticed = await db.organizationExit.findMany({ where: { status: 'NOTICE', closureEffectiveAt: { lte: now } }, take: limit, select: { id: true, organizationId: true } });
+  for (const exit of noticed) {
+    await guarded(result, async () =>
+      inTransaction(db, async (tx) => {
+        await lockOrganization(tx, exit.organizationId, now);
+        const { count } = await tx.organizationExit.updateMany({ where: { id: exit.id, status: 'NOTICE' }, data: { status: 'WINDING_DOWN' } });
+        if (count === 1) {
+          await systemAudit(tx, exit.organizationId, 'organization.closure_effective', 'OrganizationExit', String(exit.id), { exitId: exit.id });
+          result.noticesEnded += 1;
+        }
+      })
+    );
+  }
+
+  // 1b. Termina lo que estaba en marcha: empiezan los 30 días de descarga.
+  const winding = await db.organizationExit.findMany({ where: { status: 'WINDING_DOWN' }, orderBy: { id: 'asc' }, take: limit, select: { id: true, organizationId: true, origin: true } });
+  for (const exit of winding) {
+    await guarded(result, async () => {
+      if (exit.origin === 'ENTITY' && (await entitySuspended(db, exit.organizationId))) return;
+      if (await entityHasPendingMoney(db, exit.organizationId, now)) return;
+      await inTransaction(db, async (tx) => {
+        await lockOrganization(tx, exit.organizationId, now);
+        if (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) return;
+        if (await entityHasPendingMoney(tx, exit.organizationId, now)) return;
+        const endsAt = addDays(now, EXIT_DOWNLOAD_DAYS);
+        const { count } = await tx.organizationExit.updateMany({ where: { id: exit.id, status: 'WINDING_DOWN' }, data: { status: 'DOWNLOAD_WINDOW', downloadStartsAt: now, downloadEndsAt: endsAt } });
+        if (count !== 1) return;
+        await systemAudit(tx, exit.organizationId, 'organization.exit_download_started', 'OrganizationExit', String(exit.id), { exitId: exit.id, downloadEndsAt: endsAt.toISOString() });
+        result.outbox.push(...(await queueStandingNotice(tx, exit.organizationId, `download:${exit.id}`, { stage: 'DOWNLOAD_WINDOW', occurredAt: now, downloadEndsAt: endsAt })));
+        result.downloadWindows += 1;
+      });
+    });
+  }
+
+  // 1c. Pasados los 30 días: limpieza por lotes y cierre del acceso. Si falla, alerta para el Super-Admin (no se queda solo en el registro de errores).
+  const due = await db.organizationExit.findMany({ where: { status: 'DOWNLOAD_WINDOW', downloadEndsAt: { lte: now } }, orderBy: { id: 'asc' }, take: limit, select: { id: true, organizationId: true, origin: true } });
+  for (const exit of due) {
+    try {
+      // Con la fila de la entidad bloqueada: una suspensión que llegue a la vez se ve antes de borrar nada, que no tiene vuelta atrás (decisión 104).
+      const stillSuspended = await inTransaction(db, async (tx) => {
+        await lockOrganization(tx, exit.organizationId, now);
+        return exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId));
+      });
+      if (stillSuspended) continue;
+      // Ideas y firmas, por lotes y fuera de la transacción del cierre: en una entidad grande no caben en una sola (auditoría de seguridad del 5.10d, M5). Es
+      // idempotente y ya tocaba: han pasado los 30 días.
+      const cleaned = await anonymizeEntityContent(db, exit.organizationId, async (tx) => {
+        await lockOrganization(tx, exit.organizationId, now);
+        return exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId));
+      });
+      if (cleaned.stopped) continue;
+      const closed = await inTransaction(
+        db,
+        async (tx) => {
+          await lockOrganization(tx, exit.organizationId, now);
+          if (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) return false;
+          // Si algo hubiera vuelto a entrar (un cobro tardío), no se cierra con dinero dentro: lo revisa el Super-Admin.
+          if (await entityHasPendingMoney(tx, exit.organizationId, now)) {
+            await raiseAlert(tx, { type: 'ESCROW_LEFTOVER', severity: 'CRITICAL', dedupeKey: `ENTITY_EXIT_MONEY:${exit.id}`, organizationId: exit.organizationId, targetType: 'OrganizationExit', targetId: String(exit.id), detail: { exitId: exit.id } }, now);
+            return false;
+          }
+          const { count } = await tx.organizationExit.updateMany({ where: { id: exit.id, status: 'DOWNLOAD_WINDOW' }, data: { status: 'CLOSED', closedAt: now } });
+          if (count !== 1) return false;
+          // El aviso sale antes de dar de baja los cargos y de vaciar el email general: llega a quienes firmaban.
+          result.outbox.push(...(await queueStandingNotice(tx, exit.organizationId, `closed:${exit.id}`, { stage: 'CLOSED', occurredAt: now })));
+          const summary = await closeOrganizationInTx(tx, exit.organizationId, now);
+          await systemAudit(tx, exit.organizationId, 'organization.exit_closed', 'OrganizationExit', String(exit.id), { exitId: exit.id, ...summary });
+          return true;
+        },
+        { timeout: 60_000 }
+      );
+      if (closed) result.closed += 1;
+    } catch (error) {
+      result.errors += 1;
+      reportError(error, { stage: 'entity-lifecycle-close', exitId: exit.id });
+      await raiseAlert(db, { type: 'JOB_FAILED', severity: 'CRITICAL', dedupeKey: `ENTITY_CLOSE:${exit.id}`, organizationId: exit.organizationId, targetType: 'OrganizationExit', targetId: String(exit.id), detail: { exitId: exit.id, error: error instanceof Error ? error.name : 'Error' } }, now).catch(() => undefined);
+    }
+  }
+}
+
+export async function guardSuspendedFunds(db: Db, now: Date, limit: number, result: LifecycleResult): Promise<void> {
+  const alertFrom = new Date(now.getTime() - SUSPENDED_FUNDS_ALERT_DAY * DAY_MS);
+  const suspensions = await db.organizationSuspension.findMany({ where: { liftedAt: null }, orderBy: { id: 'asc' }, select: { id: true, organizationId: true, initiativeId: true, fundRelease: { select: { id: true } } } });
+  const activeKeys: string[] = [];
+  const seen = new Set<number>();
+  let handled = 0;
+  const alert = (suspension: { id: number; organizationId: string }, key: string, targetType: string, targetId: string, detail: Record<string, string | number>) =>
+    raiseAlert(db, { type: 'SUSPENDED_FUNDS_WINDOW', severity: 'CRITICAL', dedupeKey: key, organizationId: suspension.organizationId, targetType, targetId, detail: { suspensionId: suspension.id, ...detail } }, now);
+
+  for (const suspension of suspensions) {
+    const initiatives = await db.initiative.findMany({
+      where: {
+        organizationId: suspension.organizationId,
+        ...(suspension.initiativeId === null ? {} : { id: suspension.initiativeId }),
+        firstPayinAt: { not: null, lte: alertFrom },
+        OR: [
+          {
+            ...undecidedUnder([suspension.id]),
+            AND: { OR: [
+              { status: { in: [...REFUNDABLE_SUSPENDED_STATUSES] }, payout: { is: null } },
+              { status: { in: [...REFUNDABLE_SUSPENDED_STATUSES] }, payout: { is: { status: 'PENDING_DOUBLE_CHECK' } } },
+              // Ya aprobada: su dinero está en lo debido a la entidad y solo se puede liberar; se avisa, nunca se devuelve sola (auditoría financiera del 5.10d, H3).
+              { payout: { is: { status: { in: [...SETTLING_PAYOUT_STATUSES] } } } }
+            ] }
+          },
+          // Liberada pero reabierta por un contracargo: su liberación ya no sirve y se trata como sin decidir (R1).
+          staleReleaseWhere([suspension.id])
+        ]
+      },
+      orderBy: { firstPayinAt: 'asc' },
+      select: { id: true, title: true, firstPayinAt: true, payout: { select: { status: true } }, suspensionFunds: { where: { suspensionId: suspension.id }, select: { id: true } } }
+    });
+    for (const initiative of initiatives) {
+      if (handled >= limit) break;
+      // Sin decidir con la suspensión de la entidad y con la suya: se trata una vez (la devolución se escribe en las dos).
+      if (seen.has(initiative.id)) continue;
+      seen.add(initiative.id);
+      handled += 1;
+      const days = daysSince(initiative.firstPayinAt!, now);
+      const dedupeKey = `SUSPENDED_FUNDS_WINDOW:${suspension.id}:${initiative.id}`;
+      // La clave cuenta como activa desde ya: un fallo al devolver nunca cierra la alerta (H1). Cuando haya decisión, la consulta deja de traerla.
+      activeKeys.push(dedupeKey);
+      const settling = initiative.payout !== null && initiative.payout.status !== 'PENDING_DOUBLE_CHECK';
+      if (days < SUSPENDED_FUNDS_AUTO_REFUND_DAY || settling) {
+        await alert(suspension, dedupeKey, 'Initiative', String(initiative.id), {
+          initiativeId: initiative.id,
+          daysSinceFirstCharge: days,
+          ...(settling ? { blocked: 'ALREADY_SETTLED' } : { autoRefundOn: addDays(initiative.firstPayinAt!, SUSPENDED_FUNDS_AUTO_REFUND_DAY).toISOString() })
+        });
+        result.fundAlerts += 1;
+        continue;
+      }
+      // Día 78: nadie ha decidido. La plataforma devuelve sola, antes de que deje de poder hacerlo.
+      await guarded(result, async () => {
+        try {
+          await inTransaction(db, async (tx) => {
+            // Primero la entidad; después se comprueba, ya bloqueada, que la suspensión sigue activa (un levantamiento a la vez no acaba en una devolución, H4).
+            await lockOrganization(tx, suspension.organizationId, now);
+            const live = await tx.organizationSuspension.count({ where: { id: suspension.id, liftedAt: null } });
+            if (live === 0) return;
+            await tx.initiative.updateMany({ where: { id: initiative.id }, data: { ticketsHeld: { increment: 0 } } });
+            const stillPending = await tx.initiative.count({
+              where: {
+                id: initiative.id,
+                OR: [{ ...undecidedUnder([suspension.id]), status: { in: [...REFUNDABLE_SUSPENDED_STATUSES] } }, staleReleaseWhere([suspension.id])]
+              }
+            });
+            // Otra cosa la ha resuelto mientras tanto (un cobro que vuelve a lograr la meta, o el Super-Admin que ya decidió): no se toca.
+            if (stillPending === 0) return;
+            // Una liberación que ya no sirve no se reescribe (lo decidido no se cambia): la devolución queda en la auditoría como que la sustituye.
+            const supersedesRelease = initiative.suspensionFunds.length > 0;
+            // En cada suspensión activa que la cubre y aún no lo tiene decidido (lo ya decidido no se reescribe).
+            await recordFundsDecision(tx, { organizationId: suspension.organizationId, initiativeId: initiative.id, choice: 'REFUND', decidedById: null, now });
+            const outcome = await refundSuspendedInitiativeInTx(tx, initiative.id, null, now);
+            await systemAudit(tx, suspension.organizationId, 'organization.suspension_funds_decided', 'Initiative', String(initiative.id), { suspensionId: suspension.id, initiativeId: initiative.id, choice: 'REFUND', outcome, automatic: true, supersedesRelease });
+            result.outbox.push(...(await queueStandingNotice(tx, suspension.organizationId, `funds:${suspension.id}:${initiative.id}`, { stage: 'FUNDS_REFUND', occurredAt: now, initiativeTitle: initiative.title })));
+            result.autoRefunds += 1;
+          });
+        } catch (error) {
+          if (isUniqueViolation(error)) return;
+          await alert(suspension, dedupeKey, 'Initiative', String(initiative.id), { initiativeId: initiative.id, daysSinceFirstCharge: days, blocked: error instanceof SuspendedFundsError ? error.reason : 'ERROR' });
+          if (error instanceof SuspendedFundsError) return;
+          throw error;
+        }
+      });
+    }
+
+    // El Fondo de actividades de una entidad suspendida entera (decisión 100): solo alerta. Sin decisión no pasa nada automático.
+    if (suspension.initiativeId === null && !suspension.fundRelease && handled < limit) {
+      const fund = await fundAtRisk(db, suspension.organizationId);
+      if (fund.cents > 0 && fund.oldestChargeAt && fund.oldestChargeAt <= alertFrom) {
+        handled += 1;
+        const dedupeKey = `SUSPENDED_FUNDS_WINDOW:${suspension.id}:fund`;
+        activeKeys.push(dedupeKey);
+        await alert(suspension, dedupeKey, 'Organization', suspension.organizationId, { fundCents: fund.cents, daysSinceFirstCharge: daysSince(fund.oldestChargeAt, now), ...(fund.settling ? { blocked: 'ALREADY_SETTLED' } : {}) });
+        result.fundAlerts += 1;
+      }
+    }
+  }
+  if (handled < limit) await resolveAlertsNotIn(db, 'SUSPENDED_FUNDS_WINDOW', activeKeys, now);
+}
+
+/**
+ * Lo que una entidad suspendida tiene parado en su Fondo de actividades y el cobro más antiguo detrás (auditoría financiera del 5.10d, R2 y R3): lo que sigue en el Fondo,
+ * contado por comercio (el cobro más antiguo de un comercio que aún tiene saldo, no el de uno ya liquidado), y las liquidaciones del Fondo aprobadas antes de suspender, cuyo
+ * dinero ya está en lo debido a la entidad y no sale sin liberarlo.
+ */
+async function fundAtRisk(db: Db, organizationId: string): Promise<{ cents: number; oldestChargeAt: Date | null; settling: boolean }> {
+  const sums = await db.escrowLedgerEntry.groupBy({ by: ['sponsorId', 'direction'], where: { account: 'ORG_ACTIVITY_FUND', organizationId }, _sum: { amountCents: true } });
+  const bySponsor = new Map<number, number>();
+  for (const row of sums) {
+    if (row.sponsorId === null) continue;
+    const signed = (row.direction === 'CREDIT' ? 1 : -1) * (row._sum.amountCents ?? 0);
+    bySponsor.set(row.sponsorId, (bySponsor.get(row.sponsorId) ?? 0) + signed);
+  }
+  const withMoney = [...bySponsor].filter(([, cents]) => cents > 0);
+  const inFund = withMoney.reduce((total, [, cents]) => total + cents, 0);
+  const oldestDeposit = withMoney.length > 0
+    ? await db.activityFundDeposit.findFirst({ where: { organizationId, sponsorId: { in: withMoney.map(([id]) => id) } }, orderBy: { contribution: { createdAt: 'asc' } }, select: { contribution: { select: { createdAt: true } } } })
+    : null;
+  const settlingPayouts = await db.activityFundPayout.findMany({ where: { organizationId, status: { in: ['APPROVED', 'PROCESSING', 'FAILED'] } }, select: { amountCents: true, splits: { select: { contribution: { select: { createdAt: true } } } } } });
+  const settlingCents = settlingPayouts.reduce((total, payout) => total + payout.amountCents, 0);
+  const dates = [oldestDeposit?.contribution.createdAt, ...settlingPayouts.flatMap((payout) => payout.splits.map((split) => split.contribution.createdAt))].filter((date): date is Date => date !== undefined);
+  const oldestChargeAt = dates.length > 0 ? new Date(Math.min(...dates.map((date) => date.getTime()))) : null;
+  return { cents: inFund + settlingCents, oldestChargeAt, settling: settlingCents > 0 };
+}
+
+async function guarded(result: LifecycleResult, work: () => Promise<unknown>): Promise<void> {
+  try {
+    await work();
+  } catch (error) {
+    result.errors += 1;
+    reportError(error, { stage: 'entity-lifecycle' });
+  }
+}
+
+export async function runEntityLifecycle(db: Db, now: Date, limit: number): Promise<LifecycleResult> {
+  const result: LifecycleResult = { noticesEnded: 0, downloadWindows: 0, closed: 0, fundAlerts: 0, autoRefunds: 0, errors: 0, outbox: [] };
+  await advanceEntityExits(db, now, limit, result);
+  await guardSuspendedFunds(db, now, limit, result);
+  return result;
+}

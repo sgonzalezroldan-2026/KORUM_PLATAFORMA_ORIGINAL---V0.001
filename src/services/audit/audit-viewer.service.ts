@@ -138,6 +138,9 @@ function whereOf(scope: AuditScope, filters: AuditFilters, people: EntityPeopleI
     if (asKorum.length > 0) and.push({ OR: [{ action: { notIn: [...SECURITY_ACTIONS, ...READ_ACTIONS] } }, { actorUserId: null }, { NOT: { OR: asKorum } }] });
   } else {
     if (filters.organizationId) and.push({ organizationId: filters.organizationId });
+    // Copia bloqueada de una entidad cerrada (contrato de encargo §14.5): lo que era su registro de actividad no sale, salvo que se abra para una reclamación.
+    const blocked = scope.blockedOrganizationIds ?? [];
+    if (blocked.length > 0) and.push({ OR: [{ organizationId: null }, { organizationId: { notIn: [...blocked] } }, { action: { notIn: [...ENTITY_VISIBLE_ACTIONS] } }] });
     if (hidesKorumAccess(filters)) and.push({ action: { notIn: [...auditActionsOf('korumAccess')] } });
   }
 

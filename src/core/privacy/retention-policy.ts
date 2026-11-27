@@ -57,6 +57,8 @@ export const RETENTION = {
   unpaidSponsorDays: 30,
   /** §3.9: documentación del titular: mientras la entidad esté en KORUM y 6 años más; el documento sustituido, 6 años desde que se sustituye. */
   ownerDocumentYears: 6,
+  /** §3.9: suspensiones, lo decidido con su dinero y bajas de entidades (Sprint 5.10d, decisión 103): 6 años desde que se levantan, se cierran o se anulan; y las aceptaciones de una entidad, 6 años desde su cierre. */
+  entityStandingYears: 6,
   /** §3.10: rastros de seguridad (intentos fallidos de entrar y accesos denegados): 12 meses y se desvinculan de la cuenta (decisión 35). */
   securityTraceDays: 365,
   /** §3.10: alertas de operación y tareas del sistema: 12 meses desde que la alerta se resuelve o la tarea termina. */

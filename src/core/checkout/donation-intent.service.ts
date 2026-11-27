@@ -1,4 +1,5 @@
 import { normalizeCanonicalEmail } from '@/core/security/email-normalizer';
+import { initiativeIsPublic } from '@/repositories/entity-standing';
 import type { Keyring } from '@/core/security/crypto';
 import { sealDonorTaxId } from '@/core/tax/tax-id-vault';
 import type { Db } from '@/lib/db';
@@ -52,6 +53,8 @@ export async function createDonationIntent(db: Db, input: DonationIntentInput, k
     select: { format: true, status: true, closesAt: true, organization: { select: { ley49: true, ley49VerifiedAt: true, archivedAt: true } } }
   });
   if (!initiative || initiative.organization.archivedAt) throw new DonationIntentError('NOT_FOUND');
+  // Una campaña o una entidad suspendidas por un motivo grave no admiten pagos (Sprint 5.10d, decisión 96).
+  if (!(await initiativeIsPublic(db, input.initiativeId))) throw new DonationIntentError('NOT_FOUND');
   // Solo las campañas de presupuesto reciben donaciones: la taquilla vende entradas (`reserveTickets`).
   if (initiative.format !== 'BUDGET' || initiative.status !== 'FUNDRAISING' || initiative.closesAt <= now) throw new DonationIntentError('NOT_OPEN');
 

@@ -80,7 +80,10 @@ const emptyLedger = (): LedgerPerInitiative => ({
 const INITIATIVE_SELECT = {
   id: true, walletEscrowId: true, title: true, organizationId: true, status: true, format: true, quarter: true, closesAt: true, goalCents: true, raisedCents: true, totalContributions: true,
   bracketFeeCents: true, maintFeeCents: true, gatewayFeeCents: true, absorbsGatewayCostByKorum: true, ticketPriceCents: true, ticketMax: true, ticketsSold: true, ticketFeeMode: true,
-  ticketSubtype: true
+  ticketSubtype: true,
+  // Suspendida ella o su entidad (Sprint 5.10d): sin 💎.
+  suspensions: { where: { liftedAt: null }, select: { id: true }, take: 1 },
+  organization: { select: { suspensions: { where: { liftedAt: null, initiativeId: null }, select: { id: true }, take: 1 } } }
 } as const;
 
 /**
@@ -292,7 +295,8 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       },
       sunkCostsCents: money.autoBoost + money.chargebacks,
       selfBoostStandingCents: money.autoBoost,
-      voucherSale
+      voucherSale,
+      suspended: initiative.suspensions.length > 0 || initiative.organization.suspensions.length > 0
     });
   }
 

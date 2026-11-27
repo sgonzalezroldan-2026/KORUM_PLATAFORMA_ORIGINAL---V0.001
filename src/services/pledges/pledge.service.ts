@@ -1,4 +1,5 @@
 import { canIssueTaxCertificate, spanishFiscalYear } from '@/core/checkout/checkout-rules';
+import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { provinceByCode } from '@/core/onboarding/provinces';
 import { newPledgeOrder, nextChargeAt, pickPledgeCampaign, pledgeFeeCents, pledgeInputSchema, type PledgeInput } from '@/core/pledges/pledge-rules';
 import { deleteCardsOf } from '@/core/privacy/erasure.service';
@@ -100,8 +101,9 @@ export async function startPledge(deps: PledgeDeps, raw: unknown, context: { ses
   if (!(await reserveAttempt(db, `${CHECKOUT_RULE.prefix}${network}`, CHECKOUT_RULE, now))) return { status: 'RATE_LIMITED' };
 
   const organization = await db.organization.findFirst({
-    where: { slug: input.orgSlug, archivedAt: null },
-    select: { id: true, ley49: true, ley49VerifiedAt: true, initiatives: { where: openPledgeCampaigns(now), select: { id: true, closesAt: true } } }
+    // Ni a una entidad oculta por una suspensión ni a una que ha pedido la baja (Sprint 5.10d): no tendría a quién aportar los meses siguientes.
+    where: { slug: input.orgSlug, ...PUBLIC_ORGANIZATION_WHERE, exits: { none: { status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } } } },
+    select: { id: true, ley49: true, ley49VerifiedAt: true, initiatives: { where: { ...openPledgeCampaigns(now), ...PUBLIC_INITIATIVE_WHERE }, select: { id: true, closesAt: true } } }
   });
   if (!organization) return { status: 'NOT_FOUND' };
   if (input.initiativeId !== null && !organization.initiatives.some((campaign) => campaign.id === input.initiativeId)) return { status: 'INVALID', field: 'campaign' };

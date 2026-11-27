@@ -64,7 +64,8 @@ export async function loadInitiativePopup(db: Db, initiativeId: number, now: Dat
     db.initiative.findUnique({ where: { id: initiativeId }, select: { ticketSubtype: true } })
   ]);
   // Una venta de vales no tiene meta que completar: nunca se le ofrece el Auto-Impulso (el servidor también lo rechaza, `VOUCHER_SALE`).
-  const open = row.status === 'FUNDRAISING' && new Date(row.closesAt).getTime() > now.getTime() && kind?.ticketSubtype !== 'VOUCHER';
+  // Ni en una campaña o una entidad suspendidas (Sprint 5.10d): el servidor lo rechaza (`SUSPENDED`) y la ventana no lo ofrece.
+  const open = row.status === 'FUNDRAISING' && new Date(row.closesAt).getTime() > now.getTime() && kind?.ticketSubtype !== 'VOUCHER' && row.suspended !== true;
   return {
     row,
     publicPath: `/${row.organizationSlug}/iniciativas/${row.id}`,

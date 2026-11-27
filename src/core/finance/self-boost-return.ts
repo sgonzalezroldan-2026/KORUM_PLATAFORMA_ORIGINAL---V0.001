@@ -17,7 +17,8 @@ import { reverseJournal } from './ledger.service';
 const REASON_TEXT = {
   EXPIRED: 'la campaña venció sin llegar a la meta',
   EVENT_CANCELLED: 'el evento se canceló',
-  EVENT_HELD: 'el evento llegó a su fecha y se liquida por lo vendido'
+  EVENT_HELD: 'el evento llegó a su fecha y se liquida por lo vendido',
+  SUSPENSION_REFUND: 'KORUM suspendió la campaña y devuelve lo aportado'
 } as const;
 export type SelfBoostReturnReason = keyof typeof REASON_TEXT;
 

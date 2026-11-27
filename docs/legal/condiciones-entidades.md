@@ -1,6 +1,6 @@
 # Condiciones para entidades
 
-> **Documento:** `condiciones-entidades` · **Versión:** 2026-11-21 · **Estado:** VALIDADO por el promotor (2026-11-18; el apartado «Cómo se contrata» del §19, el 2026-11-21, Sprint 5.10a; las condiciones de cada campaña de los §5.2 y §6.3 y el punto 7 de «Lo esencial», decisión 87, el 2026-11-21; el cargo por cancelación de los §8 y §9, decisión 63, el 2026-11-19; la campaña que supera la meta del §7.2 y quién paga las devoluciones de los §8 y §9, decisiones 68 a 70, y lo que debáis a KORUM de los §7.6 y §15.2, la validez máxima de los vales del §9 el comercio sin moderar del §10 y el cierre de los pagos del §7.1, decisiones 75, 76, 78 y 79, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `condiciones-entidades` · **Versión:** 2026-11-27 · **Estado:** VALIDADO por el promotor (2026-11-18; anular la baja del §15.1 y la página y el dinero de una entidad suspendida del §15.2, decisiones 96 a 98, el 2026-11-27, Sprint 5.10d; el apartado «Cómo se contrata» del §19, el 2026-11-21, Sprint 5.10a; las condiciones de cada campaña de los §5.2 y §6.3 y el punto 7 de «Lo esencial», decisión 87, el 2026-11-21; el cargo por cancelación de los §8 y §9, decisión 63, el 2026-11-19; la campaña que supera la meta del §7.2 y quién paga las devoluciones de los §8 y §9, decisiones 68 a 70, y lo que debáis a KORUM de los §7.6 y §15.2, la validez máxima de los vales del §9 el comercio sin moderar del §10 y el cierre de los pagos del §7.1, decisiones 75, 76, 78 y 79, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** AMPA y AFA, titulares de colegios, clubes deportivos, entidades culturales, fundaciones y asociaciones que se dan de alta, y las personas que firman por ellas.
 > **Se acepta en:** el alta de la entidad, junto con el contrato de encargo del tratamiento (Sprint 5.10a). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -267,6 +267,7 @@ Podéis dejar KORUM cuando queráis y sin coste.
 
 - La pide desde el panel cualquiera de las personas firmantes: **basta una firma**. Se avisa por email a la otra persona firmante, si la hay, y al email general de la entidad, y queda en el registro de actividad.
 - Las campañas, eventos y ventas en marcha terminan con sus condiciones: se liquidan si se consiguen y se devuelven si no. No se pueden publicar otras nuevas.
+- Mientras no empiecen los 30 días para descargar vuestros datos (punto 15.3), la baja se puede anular: la anula desde el panel quien la pidió o la otra persona firmante, y se avisa igual que al pedirla.
 
 ### 15.2 Suspensión
 
@@ -284,9 +285,11 @@ Qué pasa entonces:
 
 - **Os lo decimos.** Os lo comunicamos por email en el momento de suspender, con el motivo, los hechos en que se basa y la forma de pedir que lo revisemos o de reclamar ([aviso legal](aviso-legal.md), punto 4.2), salvo que la ley no lo permita.
 - **Lo que no podéis hacer.** Mientras dura la suspensión podéis entrar en el panel y consultar toda vuestra actividad, pero **no publicar, cambiar, firmar ni mover dinero**.
-- **Lo que sí podéis hacer, siempre:** descargar vuestros datos y ficheros (entre ellos el del Modelo 182), retirar imágenes y textos, atender las peticiones de las personas sobre sus datos, subir los documentos que os pidamos, relevar a quien firma y pedir la baja. Pedir la baja no levanta la suspensión: lo que esté en marcha sigue parado hasta que se aclare.
+- **Lo que sí podéis hacer, siempre:** descargar vuestros datos y ficheros (entre ellos el del Modelo 182), retirar imágenes y textos, atender las peticiones de las personas sobre sus datos, subir los documentos que os pidamos, relevar a quien firma, rechazar a un comercio que espera vuestra respuesta (se le devuelve su dinero) y pedir la baja. Pedir la baja no levanta la suspensión: lo que esté en marcha sigue parado hasta que se aclare.
+- **Lo que las familias ya pagaron se les sigue dando:** la portería valida las entradas y el puesto canjea los vales, y podéis poner su PIN.
+- **Vuestra página.** Si la suspensión es por indicios de fraude, por un uso contrario a la ley o a la ética de la plataforma o porque lo exige PAYCOMET o una autoridad, vuestra página (o la campaña suspendida) deja de verse y de admitir pagos mientras dura. Si es por los documentos del titular, por una deuda o por un incumplimiento que no afecta a las familias, sigue visible y admitiendo aportaciones.
 - **Si suspendemos solo una campaña**, todo lo anterior vale solo para esa campaña.
-- **El dinero retenido** sigue en PAYCOMET mientras se aclara la situación, como mucho hasta que venza su plazo de 90 días (punto 7.2). Antes de que venza, se devuelve a quienes lo aportaron o se entrega a la entidad, según corresponda a cada campaña.
+- **El dinero retenido** sigue en PAYCOMET mientras se aclara la situación, como mucho hasta que venza su plazo de 90 días (punto 7.2). Antes de que venza, se devuelve a quienes lo aportaron o se deja que la entidad lo liquide a su cuenta verificada, con sus firmas, según corresponda a cada campaña; si no se ha decidido a tiempo, se devuelve de forma automática. El dinero de vuestro Fondo de actividades no se devuelve: KORUM puede dejar que lo liquidéis, con vuestras firmas y a vuestra cuenta verificada.
 - **Cómo termina.** KORUM levanta la suspensión en cuanto la causa se corrige o se aclara, y puede levantarla en cualquier momento: el panel vuelve entonces a funcionar como antes.
 - **Cierre.** Si la causa no se corrige en el plazo que os indiquemos, KORUM puede cerrar la entidad. Os avisa por email 30 días antes, con el motivo. El aviso puede ser más corto si lo exige una ley o una autoridad, o si hay fraude o incumplimientos graves repetidos. A un cierre se le aplica lo mismo que a una baja.
 
