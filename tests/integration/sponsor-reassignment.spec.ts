@@ -21,6 +21,7 @@ import { inTransaction } from '@/lib/db';
 import { assignPooledSponsor, saveSponsorRenewalRule, sendRenewalLink } from '@/services/sponsors/sponsor-renewal-panel.service';
 import { expireCreditPools, queueRenewalLinks, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId } from './test-database';
+import { acceptedTermsFor } from './payment-terms';
 
 /**
  * Sprint 4.2d · Renovación de comercios amigos, reasignación de patrocinios y `CREDIT_POOL` contra PostgreSQL real (QA-S02): el patrocinio de una
@@ -36,6 +37,7 @@ const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña
 const invoicing = { issuerTaxId: 'A58818501', issuerName: 'KORUM Pruebas, S.L.', keyring: TEST_KEYRING };
 const options = { hmacSecret: TEST_HMAC_SECRET };
 let db: KorumPrismaClient;
+let sponsorTerms: Awaited<ReturnType<typeof acceptedTermsFor>>;
 let mock: MockPaycometProvider;
 let ipSequence = 0;
 const createdOrganizations: string[] = [];
@@ -81,7 +83,7 @@ const deliver = (kind: 'PAYMENT' | 'CHARGEBACK' | 'REFUND', order: string, amoun
 async function paidSponsor(slug: string, initiativeId: number, approver: SessionActor | null, extra: { matchingPool?: boolean } = {}) {
   const result = await startSponsorship(
     { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET },
-    { orgSlug: slug, initiativeId, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: extra.matchingPool ?? false, businessName: 'Librería El Faro', taxId: 'B-12345674', contactPerson: 'Rosa Gil', phone: '600 11 22 33', email: 'rosa@elfaro.example', sector: 'Librería', promo: '5 % en libros', promoCode: 'faro5', autoRenew: true },
+    { orgSlug: slug, initiativeId, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: extra.matchingPool ?? false, businessName: 'Librería El Faro', taxId: 'B-12345674', contactPerson: 'Rosa Gil', phone: '600 11 22 33', email: 'rosa@elfaro.example', sector: 'Librería', promo: '5 % en libros', promoCode: 'faro5', autoRenew: true, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms },
     { session: null, ip: freshIp() }
   );
   if (result.status !== 'REDIRECT') throw new Error(`El patrocinio no arrancó: ${result.status}`);
@@ -122,6 +124,11 @@ async function signedPayout(organization: { id: string; paycometSplitId: string 
   }
   return payout;
 }
+
+// La casilla de las condiciones para comercios con la versión vigente (Sprint 5.16b): sin ella no se paga.
+beforeAll(async () => {
+  sponsorTerms = await acceptedTermsFor(db, 'SPONSOR');
+});
 
 describe('QA-S02 · sin campañas activas, el patrocinio va a la bolsa con su plazo', () => {
   it('la campaña fracasa: el dinero sale de su hucha a la bolsa del comercio, que sigue visible y recibe su aviso; la campaña se cierra sin dinero huérfano', async () => {
@@ -170,6 +177,21 @@ describe('QA-S02 · sin campañas activas, el patrocinio va a la bolsa con su pl
     // El plazo cuenta desde el cobro (la fecha más prudente, la misma que usa la liquidación para la ventana de 90 días).
     const charged = (await db.contribution.findUniqueOrThrow({ where: { id: contribution.id } })).createdAt;
     expect(new Date((notice.payloadJson as { deadline: string }).deadline).getTime()).toBe(charged.getTime() + ACTIVITY_FUND_DAY * DAY);
+  });
+
+  it('si su campaña se resuelve pasado el día 70 desde el cobro, no espera ni avisa con una fecha pasada: va al Fondo con su aviso (auditoría financiera del 5.16b, R1)', async () => {
+    const { organization, origin, directorActor } = await team();
+    const { sponsorId, contribution } = await paidSponsor(organization.slug, origin.id, directorActor);
+    await db.$executeRawUnsafe(`UPDATE ${table('Contribution')} SET "createdAt" = $1::timestamptz AT TIME ZONE 'UTC' WHERE id = ${contribution.id}`, new Date(Date.now() - 72 * DAY).toISOString());
+    await db.sponsor.update({ where: { id: sponsorId }, data: { paidAt: new Date(Date.now() - 72 * DAY) } });
+    await fail(origin.id);
+    await sweepSponsorMoney(db, new Date(), 50);
+    expect(await db.outboxMessage.count({ where: { templateKey: 'sponsor.creditPool', organizationId: organization.id } })).toBe(0);
+    expect(await sponsorOf(sponsorId)).toMatchObject({ status: 'CREDIT_POOL' });
+    await expireCreditPools(db, new Date(), 50);
+    expect(await poolOf(organization.id, sponsorId)).toBe(0);
+    const toFund = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'sponsor.toEntityFund', organizationId: organization.id } });
+    expect(toFund.payloadJson).toMatchObject({ sponsorId, amountCents: 25_000, donation: (await sponsorOf(sponsorId)).mode === 'DONATION' });
   });
 });
 
@@ -601,7 +623,7 @@ describe('Renovación anual con enlace de pago', () => {
     expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, organization.slug, `${token.slice(0, -1)}${token.endsWith('0') ? '1' : '0'}`)).toEqual({ status: 'INVALID' });
     expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, (await createOrganization(db)).slug, token)).toEqual({ status: 'INVALID' });
 
-    const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: organization.slug, token, method: 'BIZUM', locale: 'ca' }, { session: null, ip: freshIp() });
+    const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: organization.slug, token, method: 'BIZUM', locale: 'ca', terms: await acceptedTermsFor(db, 'SPONSOR', 'ca') }, { session: null, ip: freshIp() });
     expect(start.status).toBe('REDIRECT');
     const order = new URL((start as { url: string }).url, 'http://localhost').searchParams.get('pedido')!;
     expect(order).toMatch(/^KR[0-9A-F]{16}$/);
@@ -634,7 +656,7 @@ describe('Renovación anual con enlace de pago', () => {
     const { messageId } = await sendRenewalLink(db, directorActor, organization.id, { sponsorId }, TEST_HMAC_SECRET);
     const token = ((await db.outboxMessage.findUniqueOrThrow({ where: { id: messageId! } })).payloadJson as { token: string }).token;
     const begin = async () => {
-      const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: organization.slug, token, method: 'CARD', locale: 'es' }, { session: null, ip: freshIp() });
+      const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: organization.slug, token, method: 'CARD', locale: 'es', terms: sponsorTerms }, { session: null, ip: freshIp() });
       const order = new URL((start as { url: string }).url, 'http://localhost').searchParams.get('pedido')!;
       return db.contribution.findUniqueOrThrow({ where: { paycometOrder: order } });
     };
@@ -678,7 +700,7 @@ describe('Renovación anual con enlace de pago', () => {
     const token = ((await db.outboxMessage.findUniqueOrThrow({ where: { id: messageId! } })).payloadJson as { token: string }).token;
 
     await db.initiative.update({ where: { id: origin.id }, data: { status: 'CLOSED' } });
-    const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: organization.slug, token, method: 'CARD', locale: 'es' }, { session: null, ip: freshIp() });
+    const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: organization.slug, token, method: 'CARD', locale: 'es', terms: sponsorTerms }, { session: null, ip: freshIp() });
     const order = new URL((start as { url: string }).url, 'http://localhost').searchParams.get('pedido')!;
     const charge = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order } });
     expect(await deliver('PAYMENT', order, charge.totalChargedCents)).toMatchObject({ outcome: 'PROCESSED' });

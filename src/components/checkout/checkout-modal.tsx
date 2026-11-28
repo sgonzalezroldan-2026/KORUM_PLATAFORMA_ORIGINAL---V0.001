@@ -139,7 +139,7 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
             ) : null}
             <div role={showTabs ? 'tabpanel' : undefined} id={showTabs ? `${tabsId}-panel` : undefined} aria-labelledby={showTabs ? `${tabsId}-${tab}` : undefined} tabIndex={showTabs ? 0 : undefined}>
               {tab === 'sponsor' && sponsor ? (
-                <SponsorForm key={restoredSponsor ? 'restored' : 'fresh'} orgSlug={offer.orgSlug} initiativeId={offer.initiativeId} offer={sponsor} provinces={offer.provinces} initial={typed?.draft ?? restoredSponsor ?? initialSponsorDraft(sponsor)} initialTaxId={typed?.taxId ?? ''} onChange={(draft, taxId) => setTyped({ draft, taxId })} startAction={startSponsorAction} />
+                <SponsorForm key={restoredSponsor ? 'restored' : 'fresh'} orgSlug={offer.orgSlug} initiativeId={offer.initiativeId} offer={sponsor} entity={{ name: offer.entityName, holder: offer.legalName, company: offer.company }} provinces={offer.provinces} initial={typed?.draft ?? restoredSponsor ?? initialSponsorDraft(sponsor)} initialTaxId={typed?.taxId ?? ''} onChange={(draft, taxId) => setTyped({ draft, taxId })} startAction={startSponsorAction} />
               ) : (
                 <CheckoutForm key={restored ? 'restored' : 'fresh'} offer={offer} initial={restored ?? initialDraft(offer)} askTaxIdAgain={restored?.wantsCertificate ?? false} startAction={startAction} />
               )}

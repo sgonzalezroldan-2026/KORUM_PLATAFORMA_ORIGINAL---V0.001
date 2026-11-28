@@ -1,6 +1,6 @@
 # Aceptación de las condiciones y primera capa de privacidad de cada formulario
 
-> **Documento:** `primeras-capas` · **Versión:** 2026-11-20 · **Estado:** VALIDADO por el promotor (2026-11-18; la aportación voluntaria y el patrocinio sin moderar, decisiones 78 y 80, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `primeras-capas` · **Versión:** 2026-11-28 · **Estado:** VALIDADO por el promotor (2026-11-18; la aportación voluntaria y el patrocinio sin moderar, decisiones 78 y 80, el 2026-11-20; el pago de comercios, decisión 113, el 2026-11-28) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **Qué es:** los textos cortos que acompañan a cada formulario. No son páginas: van a los catálogos `messages/{es,ca,en}.json` en los sprints que se indican (5.10a, 5.15, 5.16b, 5.10c y 5.24a).
 > **Criterio (decisión 48 del promotor, 2026-11-18, que cambia la 39):** en todo pago hay una **casilla obligatoria**, desmarcada, con la que la persona acepta las condiciones de forma expresa. Al pulsar sobre «las condiciones» se abre una **ventana con el resumen** de lo que acepta y de lo que se hace con sus datos, con el enlace al texto completo. Junto al botón no hay avisos legales largos. Los formularios que no son un pago llevan una línea y un desplegable.
 
@@ -104,8 +104,8 @@ En los textos, `{entidad}` es el nombre de la entidad y `{titular}` su titular l
 >
 > - **Tu importe llega íntegro a {entidad}.** La gestión de KORUM va aparte y la ves antes de pagar.
 > - **Tu aportación no se devuelve.** Una donación, nunca. Un patrocinio con publicidad, solo si {entidad} no te admite en los 14 días siguientes a tu pago (si no decide, quedas admitido), o si una renovación se paga dos veces y lo pides en 14 días.
-> - **Si la campaña que eliges no sale adelante,** tu dinero va a otro proyecto de {entidad}.
-> - **Lo que acuerdes con {entidad} sobre tu publicidad es cosa vuestra.** KORUM no interviene.
+> - **Si la campaña que eliges no sale adelante,** tu dinero va a otro proyecto de {entidad}. Si no puede ir a ninguno, pasa a su Fondo de actividades: tu dinero solo espera a una campaña nueva hasta 70 días desde tu pago (decisión 117). *(donación)* Lo mismo si tu pago llega con la campaña ya cerrada. *(patrocinio con publicidad)* Si tu pago llega con la campaña ya cerrada, {entidad} decide primero si te admite.
+> - *(solo en el patrocinio con publicidad)* **Lo que acuerdes con {entidad} sobre tu publicidad es cosa vuestra.** KORUM no interviene.
 >
 > **Los datos de tu comercio**
 >
@@ -120,7 +120,7 @@ En los textos, `{entidad}` es el nombre de la entidad y `{titular}` su titular l
 
 **Bajo la casilla «Envíame por email el enlace para renovar»** (solo en el patrocinio con publicidad)
 
-> Si no la marcas, {entidad} aún puede enviarte una invitación a renovar al año. En cada email tendrás un enlace para darte de baja.
+> Si no la marcas, {entidad} aún puede enviarte una invitación a renovar al año. En cada email tendrás un enlace para darte de baja. *(La segunda frase se enseña desde el Sprint 5.16c, cuando exista ese enlace: decisión 118.)*
 
 ## 4. Alta de una entidad
 

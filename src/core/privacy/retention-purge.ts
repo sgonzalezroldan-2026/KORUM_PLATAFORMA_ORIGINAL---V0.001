@@ -252,6 +252,14 @@ export async function purgeUnactivatedInvitees(db: Db, now: Date, limit: number)
   return deleted;
 }
 
+/** Un comercio que dejó de estar sin cobro mientras se purgaba: su transacción se deshace entera. */
+class PurgeRaceError extends Error {
+  constructor(sponsorId: number) {
+    super(`El comercio ${sponsorId} cambió mientras se purgaba: se deja como estaba.`);
+    this.name = 'PurgeRaceError';
+  }
+}
+
 /**
  * Comercios que empezaron a patrocinar y nunca pagaron (`PENDING` sin `paidAt`) hace más de 30 días: se borran con su cobro fallido o abandonado.
  * Guardaban contacto y CIF cifrado sin ningún servicio detrás (minimización). Solo si ese cobro no movió dinero: ni asientos, ni repartos, ni
@@ -267,16 +275,29 @@ export async function purgeUnpaidSponsors(db: Db, now: Date, limit: number): Pro
   });
   let deleted = 0;
   for (const { id } of rows) {
-    deleted += await inTransaction(db, async (tx) => {
-      const sponsor = await tx.sponsor.findUnique({ where: { id }, select: { status: true, paidAt: true, contribution: { select: { id: true, status: true } } } });
-      if (!sponsor || sponsor.status !== 'PENDING' || sponsor.paidAt !== null) return 0;
-      if (sponsor.contribution) {
-        const { count } = await tx.contribution.deleteMany({ where: { id: sponsor.contribution.id, ...untouched } });
-        if (count === 0) return 0;
-      }
-      const { count } = await tx.sponsor.deleteMany({ where: { id, status: 'PENDING', paidAt: null } });
-      return count;
-    });
+    try {
+      deleted += await inTransaction(db, async (tx) => {
+        const sponsor = await tx.sponsor.findUnique({ where: { id }, select: { status: true, paidAt: true, contribution: { select: { id: true, status: true, initiativeId: true } } } });
+        if (!sponsor || sponsor.status !== 'PENDING' || sponsor.paidAt !== null) return 0;
+        if (sponsor.contribution) {
+          // Desde el Sprint 5.16b el inicio del pago guarda la aceptación de las condiciones con el cobro: de un pago que nunca se completó no hay nada que
+          // acreditar y se borra con él (como la de un alta sin verificar). Antes se bloquea la campaña del cobro, la misma fila que bloquea el webhook que lo
+          // confirma (`loadLockedContribution`): o espera, o ya lo ha confirmado y el cobro no está intacto. Si deja de estarlo, se deshace todo: la aceptación
+          // de un pago cobrado no se pierde (auditoría financiera del 5.16b, H4).
+          await tx.initiative.update({ where: { id: sponsor.contribution.initiativeId }, data: { updatedAt: new Date() } });
+          if ((await tx.contribution.count({ where: { id: sponsor.contribution.id, ...untouched } })) === 0) return 0;
+          await tx.legalAcceptance.deleteMany({ where: { contributionId: sponsor.contribution.id, source: 'pago' } });
+          const { count } = await tx.contribution.deleteMany({ where: { id: sponsor.contribution.id, ...untouched } });
+          if (count !== 1) throw new PurgeRaceError(id);
+        }
+        const { count } = await tx.sponsor.deleteMany({ where: { id, status: 'PENDING', paidAt: null } });
+        if (count !== 1) throw new PurgeRaceError(id);
+        return count;
+      });
+    } catch (error) {
+      // Un comercio que cambió mientras se borraba se deja para la próxima pasada; los demás siguen.
+      if (!(error instanceof PurgeRaceError)) throw error;
+    }
   }
   return deleted;
 }

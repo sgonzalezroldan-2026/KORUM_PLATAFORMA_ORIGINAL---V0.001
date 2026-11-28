@@ -21,6 +21,7 @@ import { MemoryStorage } from '@/services/storage/memory-storage';
 import { publishSponsorLogo, SponsorLogoRejectedError } from '@/services/storage/sponsor-logo.service';
 import { containsText, jpegWithExif, SECRET_MARKERS } from './image-fixtures';
 import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { acceptedTermsFor } from './payment-terms';
 
 /**
  * Sprint 4.2b · Moderación de comercios amigos contra PostgreSQL real (QA-S02): aprobar activa el distintivo y, si la eligió, la bolsa Matching 2x en la
@@ -36,6 +37,7 @@ const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña
 const invoicing = { issuerTaxId: 'A58818501', issuerName: 'KORUM Pruebas, S.L.', keyring: TEST_KEYRING };
 const options = { hmacSecret: TEST_HMAC_SECRET };
 let db: KorumPrismaClient;
+let sponsorTerms: Awaited<ReturnType<typeof acceptedTermsFor>>;
 let mock: MockPaycometProvider;
 let ipSequence = 0;
 const createdOrganizations: string[] = [];
@@ -92,7 +94,9 @@ async function paidSponsor(orgSlug: string, initiativeId: number, extra: { match
       sector: 'Panadería',
       promo: '10 % en pan',
       promoCode: 'espiga10',
-      autoRenew: true
+      autoRenew: true,
+      address: 'Calle Mayor 12, 28013 Madrid',
+      terms: sponsorTerms
     },
     { session: null, ip: freshIp() }
   );
@@ -111,6 +115,11 @@ async function paidDonation(organizationId: string, initiativeId: number, amount
 }
 
 const initiativeOf = (id: number) => db.initiative.findUniqueOrThrow({ where: { id }, select: { raisedCents: true, totalContributions: true, status: true, matchingPoolTotalCents: true, matchingPoolRemainingCents: true, matchingSponsorName: true } });
+
+// La casilla de las condiciones para comercios con la versión vigente (Sprint 5.16b): sin ella no se paga.
+beforeAll(async () => {
+  sponsorTerms = await acceptedTermsFor(db, 'SPONSOR');
+});
 
 describe('Aprobar un comercio cobrado', () => {
   it('lo publica 12 meses desde hoy, le envía la bienvenida con el enlace firmado de sus documentos y lo deja en la auditoría', async () => {
@@ -164,7 +173,7 @@ describe('Aprobar un comercio cobrado', () => {
     await expect(approveSponsor(db, actorFor(superadmin.id, [], { isSuperadmin: true }), other.organization.id, { sponsorId: sponsor.id }, options)).rejects.toBeInstanceOf(TenantAccessError);
     expect((await db.sponsor.findUniqueOrThrow({ where: { id: sponsor.id } })).status).toBe('PENDING');
 
-    const unpaid = await startSponsorship({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: organization.slug, initiativeId: init.id, locale: 'es', method: 'BIZUM', tierCents: 25_000, matchingPool: false, businessName: 'Librería Sin Pagar', taxId: 'B-12345674', contactPerson: 'Ana', phone: '600 11 22 33', email: 'ana@libreria.example', sector: '', promo: '', promoCode: '', autoRenew: false }, { session: null, ip: freshIp() });
+    const unpaid = await startSponsorship({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: organization.slug, initiativeId: init.id, locale: 'es', method: 'BIZUM', tierCents: 25_000, matchingPool: false, businessName: 'Librería Sin Pagar', taxId: 'B-12345674', contactPerson: 'Ana', phone: '600 11 22 33', email: 'ana@libreria.example', sector: '', promo: '', promoCode: '', autoRenew: false, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms }, { session: null, ip: freshIp() });
     expect(unpaid.status).toBe('REDIRECT');
     const unpaidSponsor = await db.sponsor.findFirstOrThrow({ where: { organizationId: organization.id, name: 'Librería Sin Pagar' } });
     await expect(approveSponsor(db, directorActor, organization.id, { sponsorId: unpaidSponsor.id }, options)).rejects.toMatchObject({ reason: 'WRONG_STATUS' });
@@ -290,7 +299,7 @@ describe('Purga de comercios que nunca pagaron (heredado del Sprint 3.5, punto 6
     const { organization, init } = await team();
     const { sponsor: paid } = await paidSponsor(organization.slug, init.id);
     const start = { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET };
-    const input = (name: string) => ({ orgSlug: organization.slug, initiativeId: init.id, locale: 'es', method: 'BIZUM', tierCents: 10_000, matchingPool: false, businessName: name, taxId: 'B-12345674', contactPerson: 'Ana', phone: '600 11 22 33', email: 'ana@libreria.example', sector: '', promo: '', promoCode: '', autoRenew: false });
+    const input = (name: string) => ({ orgSlug: organization.slug, initiativeId: init.id, locale: 'es', method: 'BIZUM', tierCents: 10_000, matchingPool: false, businessName: name, taxId: 'B-12345674', contactPerson: 'Ana', phone: '600 11 22 33', email: 'ana@libreria.example', sector: '', promo: '', promoCode: '', autoRenew: false, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms });
     await startSponsorship(start, input('Abandonado Viejo'), { session: null, ip: freshIp() });
     await startSponsorship(start, input('Abandonado Reciente'), { session: null, ip: freshIp() });
     const old = await db.sponsor.findFirstOrThrow({ where: { organizationId: organization.id, name: 'Abandonado Viejo' }, include: { contribution: true } });

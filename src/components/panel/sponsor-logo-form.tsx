@@ -6,7 +6,7 @@ import { useId, useState } from 'react';
 import { FormAlert } from '@/components/auth/auth-ui';
 
 /** Errores de la ruta que tienen su propio texto; cualquier otro se dice de forma genérica. */
-const KNOWN_ERRORS = ['TOO_LARGE', 'UNREADABLE_IMAGE', 'SPONSOR_NOT_ACTIVE', 'FORBIDDEN', 'NOT_FOUND', 'FILE_TYPE_NOT_ALLOWED', 'FILE_UNRECOGNIZED_TYPE', 'FILE_MIME_MISMATCH', 'FILE_EXTENSION_MISMATCH', 'FILE_TOO_LARGE'];
+const KNOWN_ERRORS = ['TOO_LARGE', 'UNREADABLE_IMAGE', 'SPONSOR_NOT_ACTIVE', 'DONATION_NO_LOGO', 'FORBIDDEN', 'NOT_FOUND', 'FILE_TYPE_NOT_ALLOWED', 'FILE_UNRECOGNIZED_TYPE', 'FILE_MIME_MISMATCH', 'FILE_EXTENSION_MISMATCH', 'FILE_TOO_LARGE'];
 
 /**
  * Subida del logotipo de un comercio amigo (Sprint 4.2b). El comercio lo envía al centro y quien firma lo sube aquí; se publica sin metadatos y se ve

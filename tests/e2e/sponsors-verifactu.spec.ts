@@ -16,7 +16,7 @@ test.describe.configure({ timeout: 150_000 });
 
 async function openMerchantCheckout(page: Page) {
   await page.goto('/san-jose/comercios');
-  await page.getByTestId('sponsor-cta').click();
+  await page.getByTestId('sponsor-campaign-cta').first().click();
   await expect(page).toHaveURL(/\/iniciativas\/\d+\/aportar\?modo=comercio$/, NAVIGATION);
   await expect(dialog(page)).toBeVisible(NAVIGATION);
 }
@@ -28,7 +28,8 @@ async function fillBusiness(page: Page, name: string, taxId = 'B-12345674') {
   await modal.getByLabel('CIF o NIF de facturación').fill(taxId);
   await modal.getByLabel('Persona de contacto').fill('Marta López');
   await modal.getByLabel('Teléfono').fill('600 11 22 33');
-  await modal.getByLabel('Email para la factura y para pedirte el logotipo').fill('marta@comercio.example');
+  await modal.getByLabel('Email para enviarte tus documentos').fill('marta@comercio.example');
+  await modal.getByLabel('Dirección del comercio').fill('Calle Mayor 12, 28013 Madrid');
 }
 
 test.describe('QA-F05 · directorio de comercios amigos', () => {
@@ -109,10 +110,12 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     await expect(modal.locator('input[type="password"]')).toHaveCount(0);
 
     // Sin datos no se paga: los errores salen junto a cada campo y el foco va al primero.
+    await modal.locator('#chk-form-comercio').getByTestId('payment-terms-check').check();
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
     await expect(modal.getByLabel('Razón social (o apellidos y nombre si eres autónomo)')).toBeFocused();
     await expect(modal.getByRole('alert').first()).toContainText('obligatorio');
     await fillBusiness(page, name, 'B12345679');
+    await modal.locator('#chk-form-comercio').getByTestId('payment-terms-check').check();
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
     await expect(modal.getByLabel('CIF o NIF de facturación')).toBeFocused();
     await expect(modal.getByRole('alert').first()).toContainText('no parece válido');
@@ -132,6 +135,8 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     if (testInfo.project.name === 'mobile') await expectNoHorizontalOverflow(page);
     await expectNoMissingTranslations(page);
     await expectNoSeriousA11yViolations(page);
+
+    await modal.locator('#chk-form-comercio').getByTestId('payment-terms-check').check();
 
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
     await expect(page).toHaveURL(/\/aportar\/simulador\?pedido=KS[0-9A-F]{16}&sig=/, NAVIGATION);
@@ -194,6 +199,7 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     const modal = dialog(page);
     await fillBusiness(page, name);
     await modal.getByLabel('Tipo de negocio (opcional)').fill('Librería');
+    await modal.locator('#chk-form-comercio').getByTestId('payment-terms-check').check();
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
     await page.getByRole('button', { name: 'Rechazar el pago' }).click();
 

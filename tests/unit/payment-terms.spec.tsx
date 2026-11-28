@@ -36,7 +36,7 @@ beforeAll(() => {
 
 describe('Qué condiciones acepta cada pago', () => {
   it('una donación, las de uso; entradas y vales, las suyas; Mi Hucha, las de la aportación mensual', () => {
-    expect(PAYMENT_TERMS_DOCUMENT).toEqual({ DONATION: 'terminos', TICKET: 'condiciones-entradas-y-vales', VOUCHER: 'condiciones-entradas-y-vales', PLEDGE: 'condiciones-aportacion-mensual' });
+    expect(PAYMENT_TERMS_DOCUMENT).toEqual({ DONATION: 'terminos', TICKET: 'condiciones-entradas-y-vales', VOUCHER: 'condiciones-entradas-y-vales', PLEDGE: 'condiciones-aportacion-mensual', SPONSOR: 'condiciones-comercios' });
     expect(sameTerms({ version: '2026-11-27', locale: 'es' }, { version: '2026-11-27', locale: 'es' })).toBe(true);
     expect(sameTerms({ version: '2026-11-27', locale: 'ca' }, { version: '2026-11-27', locale: 'es' })).toBe(false);
     expect(sameTerms({ version: '2026-11-20', locale: 'es' }, { version: '2026-11-27', locale: 'es' })).toBe(false);

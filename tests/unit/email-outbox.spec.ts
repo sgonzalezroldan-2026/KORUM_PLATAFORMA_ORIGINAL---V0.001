@@ -100,6 +100,7 @@ const SAMPLES: Record<string, unknown> = {
   'sponsor.donationThanks': { sponsorId: 3, amountCents: 25_000, matching: true, late: false, order: 'KS0123456789ABCDEF', sig: 'a'.repeat(64) },
   'sponsor.amplified': { sponsorId: 3, amountCents: 25_000, level: 'ORO', expiresAt: IN_3_DAYS, order: 'KS0123456789ABCDEF', sig: 'a'.repeat(64) },
   'sponsor.modeChanged': { mode: 'ADVERTISING', changedAt: '2026-11-27T10:00:00.000Z' },
+  'sponsor.donationReceived': { sponsorId: 3, initiativeId: 1, amountCents: 25_000, late: false, business: 'Ferretería Sol', contactPerson: 'Ana Soler', email: 'ana@sol.example', phone: '600 11 22 33' },
   'activityFund.received': { amountCents: 25_000, deadline: IN_3_DAYS },
   'activityFund.reminder': { amountCents: 25_000, deadline: IN_3_DAYS },
   'activityFund.paid': { payoutId: 4, amountCents: 25_000 },

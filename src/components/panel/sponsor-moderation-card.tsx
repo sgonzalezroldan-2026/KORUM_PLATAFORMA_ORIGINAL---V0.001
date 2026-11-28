@@ -10,7 +10,9 @@ import { formatCents } from '@/core/finance/money';
 import { SPONSOR_REJECTION_REASON_MAX, SPONSOR_REJECTION_REASON_MIN } from '@/core/sponsors/sponsor-moderation-rules';
 import type { ModerationSponsorView } from '@/services/panel/sponsor-moderation-data';
 import { useApprovalsNotice } from './approvals-notice';
+import { SponsorContactDetail } from './sponsor-contact-detail';
 import { SponsorLogoForm } from './sponsor-logo-form';
+import { SponsorThanksToggle } from './sponsor-thanks-toggle';
 import { SponsorMoneyDetail } from './sponsor-money-detail';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
@@ -22,7 +24,20 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
 
 const BADGE: Record<string, string> = { ORO: '🥇', PLATA: '🥈', BRONCE: '🥉' };
 
-export function SponsorModerationCard({ orgSlug, sponsor, canModerate, maxLogoBytes }: { orgSlug: string; sponsor: ModerationSponsorView; canModerate: boolean; maxLogoBytes: number }) {
+export function SponsorModerationCard({
+  orgSlug,
+  sponsor,
+  canModerate,
+  maxLogoBytes,
+  canShowThanks = true
+}: {
+  orgSlug: string;
+  sponsor: ModerationSponsorView;
+  canModerate: boolean;
+  maxLogoBytes: number;
+  /** Volver a poner el nombre de un comercio en el agradecimiento (no con la entidad suspendida); quitarlo se puede siempre. */
+  canShowThanks?: boolean;
+}) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('panel.sponsors');
   const tErrors = useTranslations('panel.approvals.errors');
@@ -105,7 +120,7 @@ export function SponsorModerationCard({ orgSlug, sponsor, canModerate, maxLogoBy
           {/* eslint-disable-next-line @next/next/no-img-element -- logotipo público servido por /api/files/public */}
           {sponsor.logoSrc ? <img src={sponsor.logoSrc} alt="" className="size-12 shrink-0 rounded-lg border border-stone-200 object-contain" /> : null}
           <h3 id={ids.heading} className="min-w-0 wrap-anywhere font-corp text-lg font-extrabold text-varsity-navy">
-            <span aria-hidden="true">{`${BADGE[sponsor.level] ?? '🏪'} `}</span>
+            <span aria-hidden="true">{`${sponsor.mode === 'DONATION' ? '💚' : (BADGE[sponsor.level] ?? '🏪')} `}</span>
             {sponsor.name}
           </h3>
         </div>
@@ -114,7 +129,11 @@ export function SponsorModerationCard({ orgSlug, sponsor, canModerate, maxLogoBy
         </span>
       </header>
       <p className="text-sm text-ink-soft">
-        {sponsor.paidAt
+        {sponsor.mode === 'DONATION'
+          ? sponsor.paidAt
+            ? t('metaDonation', { sector: sponsor.sector || t('sectorFallback'), date: date(sponsor.paidAt) })
+            : t('metaDonationUnpaid', { sector: sponsor.sector || t('sectorFallback') })
+          : sponsor.paidAt
           ? t('meta', {
               level: t(`level.${sponsor.level}`),
               sector: sponsor.sector || t('sectorFallback'),
@@ -157,40 +176,14 @@ export function SponsorModerationCard({ orgSlug, sponsor, canModerate, maxLogoBy
         </div>
       </dl>
 
-      <dl className="grid gap-1 text-sm sm:grid-cols-2">
-        {sponsor.email ? (
-          <div>
-            <dt className="font-bold text-ink-soft">{t('contact')}</dt>
-            <dd className="wrap-anywhere">
-              {`${sponsor.contactPerson} · `}
-              <a href={`tel:${sponsor.phone.replace(/[^\d+]/g, '')}`} className="font-semibold text-sky-800 underline">
-                {sponsor.phone}
-              </a>
-              {' · '}
-              <a href={`mailto:${sponsor.email}`} className="font-semibold text-sky-800 underline">
-                {sponsor.email}
-              </a>
-            </dd>
-          </div>
-        ) : null}
-        <div>
-          <dt className="font-bold text-ink-soft">{t('promo')}</dt>
-          <dd className="wrap-anywhere">
-            {sponsor.promo
-              ? sponsor.code
-                ? t('promoWithCode', {
-                    promo: sponsor.promo,
-                    code: sponsor.code
-                  })
-                : sponsor.promo
-              : t('promoNone')}
-          </dd>
-        </div>
-      </dl>
+      <SponsorContactDetail sponsor={sponsor} />
       {/* La renovación solo tiene sentido para un comercio vigente o por decidir: en uno devuelto sería falso. */}
       {/* Ya renovado: su año nuevo es otra tarjeta, y esta ya no está visible ni se renueva (revisión de experiencia del 4.2d). */}
       {sponsor.renewed ? <p className="text-sm text-ink-soft">{t('renewedElsewhere')}</p> : null}
-      {!sponsor.renewed && (sponsor.status === 'APPROVED' || sponsor.status === 'CREDIT_POOL' || sponsor.needsDecision) ? (
+      {/* Un comercio que dona no tiene distintivo ni renovación (decisión 23): solo se le agradece, si la entidad lo activa. */}
+      {sponsor.mode === 'DONATION' ? <p className="text-sm text-ink-soft">{t('donationNote')}</p> : null}
+      {sponsor.mode === 'DONATION' && canModerate && active ? <SponsorThanksToggle orgSlug={orgSlug} sponsorId={sponsor.id} hidden={sponsor.thanksHidden} canShow={canShowThanks} /> : null}
+      {sponsor.mode === 'ADVERTISING' && !sponsor.renewed && (sponsor.status === 'APPROVED' || sponsor.status === 'CREDIT_POOL' || sponsor.needsDecision) ? (
         <p className="text-sm text-ink-soft">
           {sponsor.status === 'APPROVED' || sponsor.status === 'CREDIT_POOL' ? `${t('visibleUntil', { date: date(sponsor.expiresAt) })} ` : null}
           {t(sponsor.autoRenew ? 'renewalNotice' : 'renewalNone')}
@@ -263,7 +256,7 @@ export function SponsorModerationCard({ orgSlug, sponsor, canModerate, maxLogoBy
 
       {active && sponsor.paidAt && !sponsor.needsDecision ? <SponsorMoneyDetail orgSlug={orgSlug} sponsor={sponsor} canModerate={canModerate} /> : null}
 
-      {canModerate && active && sponsor.paidAt ? (
+      {canModerate && active && sponsor.paidAt && sponsor.mode === 'ADVERTISING' ? (
         <details className="rounded-xl border border-stone-200 p-3">
           <summary className="min-h-11 cursor-pointer font-bold text-varsity-navy">{t(sponsor.logoSrc ? 'logo.summaryReplace' : 'logo.summary')}</summary>
           <div className="pt-2">

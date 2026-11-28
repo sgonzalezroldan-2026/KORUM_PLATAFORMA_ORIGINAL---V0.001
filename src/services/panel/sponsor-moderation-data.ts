@@ -2,6 +2,8 @@ import { bpsOf } from '@/core/finance/money';
 import { needsDecision, sortForModeration, type SponsorModerationStatus } from '@/core/sponsors/sponsor-moderation-rules';
 import { creditPoolDeadline, isEligibleTarget, RENEWAL_LINK_DAYS, renewalWindowOpen, type SponsorRenewalRule } from '@/core/sponsors/sponsor-reassignment-rules';
 import { SPONSOR_FEE_VAT_BPS, type SponsorLevel } from '@/core/sponsors/sponsorship-rules';
+import type { Keyring } from '@/core/security/crypto';
+import { openSponsorTaxId } from '@/core/tax/tax-id-vault';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { listModerationSponsors, loadSponsorRenewalContext, type ModerationSponsorRow } from '@/repositories/sponsor-moderation.repository';
 import type { SessionActor } from '@/repositories/tenant-guard';
@@ -10,6 +12,10 @@ import { publicLogoSrc } from '@/services/portal/achievements-data';
 /**
  * Comercios de la bandeja de aprobaciones (Sprint 4.2b) ya preparados para la vista: fechas en ISO, importes en céntimos y el logotipo solo si es
  * público. Lo que se devolvería al rechazar sale de lo cobrado (`totalChargedCents`), que es exactamente lo que vuelve al comercio.
+ *
+ * Desde el Sprint 5.16b (decisión 52, `L-040`), en los dos modos, el contacto con la dirección y la web; en publicidad, además los datos de la factura que
+ * la entidad le emite (razón social, NIF y domicilio fiscal, primeras capas §3). El NIF se abre aquí, en el servidor, solo para una persona firmante (no
+ * para el Super-Admin, que entra a ayudar) y solo de un comercio vigente o por decidir.
  */
 
 export interface ModerationSponsorView {
@@ -29,6 +35,15 @@ export interface ModerationSponsorView {
   contactPerson: string;
   phone: string;
   email: string;
+  /** Dirección y web del comercio (vacías en pagos anteriores al Sprint 5.16b o si no la dejó). */
+  address: string;
+  website: string;
+  /** Modo con el que pagó: en donación no hay categoría, ventaja ni moderación. */
+  mode: 'DONATION' | 'ADVERTISING';
+  /** Solo en donación: la entidad quitó su nombre de «Gracias a…». */
+  thanksHidden: boolean;
+  /** Solo en publicidad: a quién y a qué domicilio emite la entidad su factura, y con qué NIF (`null` si no se enseña). */
+  billing: { name: string; address: string; taxId: string | null } | null;
   autoRenew: boolean;
   paidAt: string | null;
   expiresAt: string;
@@ -63,7 +78,16 @@ export interface ModerationSponsorView {
 
 type RenewalContext = Awaited<ReturnType<typeof loadSponsorRenewalContext>>;
 
-function view(row: ModerationSponsorRow, context: RenewalContext, now: Date): ModerationSponsorView {
+/** El NIF de la factura de la entidad. Si no se puede abrir (una clave retirada), la tarjeta sigue sin él en lugar de romper la bandeja. */
+function billingTaxId(keyring: Keyring, sponsor: { organizationId: string; cifEnc: string; cifKeyVersion: number | null }): string | null {
+  try {
+    return openSponsorTaxId(keyring, sponsor);
+  } catch {
+    return null;
+  }
+}
+
+function view(row: ModerationSponsorRow, context: RenewalContext, now: Date, keyring: Keyring | null): ModerationSponsorView {
   const active = (row.status === 'APPROVED' || row.status === 'CREDIT_POOL') && row.paidAt !== null && row.renewals.length === 0;
   // Un comercio que dona, una ampliación o un año de una entidad que volvió a donación no se renuevan: el panel no lo ofrece (Sprint 5.16a).
   const renewableKind = row.mode === 'ADVERTISING' && row.amplifiesId === null && row.organization.sponsorMode === 'ADVERTISING';
@@ -90,6 +114,14 @@ function view(row: ModerationSponsorRow, context: RenewalContext, now: Date): Mo
     contactPerson: closed ? '' : row.contactPerson,
     phone: closed ? '' : row.phone,
     email: closed ? '' : row.email,
+    address: closed ? '' : row.address,
+    website: closed ? '' : row.website,
+    mode: row.mode,
+    thanksHidden: row.thanksHiddenAt !== null,
+    billing:
+      row.mode === 'ADVERTISING' && !closed
+        ? { name: row.billingName || row.name, address: row.billingAddress || row.address, taxId: keyring && row.cifEnc ? billingTaxId(keyring, { organizationId: row.organizationId, cifEnc: row.cifEnc, cifKeyVersion: row.cifKeyVersion }) : null }
+        : null,
     autoRenew: row.autoRenew,
     paidAt: row.paidAt?.toISOString() ?? null,
     expiresAt: row.expiresAt.toISOString(),
@@ -126,9 +158,13 @@ export async function loadSponsorModeration(
   db: KorumPrismaClient,
   actor: SessionActor,
   organizationId: string,
-  now: Date = new Date()
-): Promise<{ open: ModerationSponsorView[]; closed: ModerationSponsorView[]; rule: SponsorRenewalRule; creditPoolMaxDays: number }> {
+  now: Date = new Date(),
+  /** Para abrir el NIF de la factura de la entidad. Sin él (o para el Super-Admin), el NIF no se enseña. */
+  keyring: Keyring | null = null
+): Promise<{ open: ModerationSponsorView[]; closed: ModerationSponsorView[]; rule: SponsorRenewalRule; mode: 'DONATION' | 'ADVERTISING'; creditPoolMaxDays: number }> {
   const [{ open, closed }, context] = await Promise.all([listModerationSponsors(db, actor, organizationId), loadSponsorRenewalContext(db, actor, organizationId, now)]);
-  const toView = (row: ModerationSponsorRow) => view(row, context, now);
-  return { open: sortForModeration(open.map(toView)), closed: closed.map(toView), rule: context.rule, creditPoolMaxDays: context.creditPoolMaxDays };
+  // Solo quien firma por la entidad emite su factura: el Super-Admin entra al panel a ayudar, no a facturar.
+  const signer = actor.kind === 'user' && !actor.isSuperadmin && actor.memberships.some((membership) => membership.organizationId === organizationId && (membership.role === 'DIRECTOR' || membership.role === 'COSIGNER'));
+  const toView = (row: ModerationSponsorRow) => view(row, context, now, signer ? keyring : null);
+  return { open: sortForModeration(open.map(toView)), closed: closed.map(toView), rule: context.rule, mode: context.mode, creditPoolMaxDays: context.creditPoolMaxDays };
 }

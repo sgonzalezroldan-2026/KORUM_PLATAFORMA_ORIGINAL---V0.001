@@ -25,7 +25,7 @@ export const PaymentTermsField = forwardRef<HTMLInputElement, PaymentTermsFieldP
   const checkId = useId();
   const errorId = useId();
   const dialog = useRef<ConditionsDialogHandle>(null);
-  const label = facts.kind === 'PLEDGE' ? 'checkboxPledge' : facts.kind === 'DONATION' ? 'checkbox' : 'checkboxPurchase';
+  const label = facts.kind === 'PLEDGE' ? 'checkboxPledge' : facts.kind === 'DONATION' ? 'checkbox' : facts.kind === 'SPONSOR' ? 'checkboxSponsor' : 'checkboxPurchase';
 
   return (
     <div className="space-y-1.5" data-testid="payment-terms">
@@ -54,7 +54,7 @@ export const PaymentTermsField = forwardRef<HTMLInputElement, PaymentTermsFieldP
             })}
           </label>
           <button type="button" onClick={() => dialog.current?.open('data')} className={`${LINK_BUTTON} inline-flex min-h-11 items-center`} data-testid="payment-terms-data">
-            {t('dataLink')}
+            {t(facts.kind === 'SPONSOR' ? 'dataLinkSponsor' : 'dataLink')}
           </button>
         </div>
       </div>

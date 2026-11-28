@@ -892,6 +892,9 @@ model Organization {
   /// Declaración de que la entidad puede facturar con IVA (requisito del modo publicidad), bajo su responsabilidad: cuándo y quién. Se borra al volver a donación.
   sponsorVatDeclaredAt     DateTime?
   sponsorVatDeclaredById   String?
+  /// Agradecimiento con el nombre a los comercios que donan (Sprint 5.16b, decisión 23): solo si la entidad lo activa, en su página de comercios, en orden
+  /// alfabético y durante 12 meses desde cada donación. Lo cambia una persona firmante, con auditoría.
+  sponsorThanksEnabled     Boolean              @default(false)
   participationGroupsJson  Json?
   minVotes                 Int                  @default(30)
   maxIdeaDays              Int                  @default(45)
@@ -1291,6 +1294,15 @@ model Sponsor {
   contactPerson        String
   phone                String
   email                String
+  /// Dirección del comercio (Sprint 5.16b, decisión 52): la ve la entidad para ubicarlo. Vacía en los pagos anteriores.
+  address              String               @default("")
+  /// Página web, si la dejó: siempre `http(s)://` (CHECK en base de datos). Solo la ve la entidad; nunca sale en público en donación.
+  website              String               @default("")
+  /// Solo en publicidad y solo si son distintos del nombre y de la dirección: a quién y a qué domicilio fiscal emite la entidad su factura.
+  billingName          String               @default("")
+  billingAddress       String               @default("")
+  /// Solo en donación: la entidad quitó su nombre de «Gracias a…» (Sprint 5.16b). Vale para todas las donaciones del mismo comercio (por su NIF).
+  thanksHiddenAt       DateTime?
   logoFileId           String?
   sector               String
   categoryLevel        SponsorCategoryLevel @default(PLATA)

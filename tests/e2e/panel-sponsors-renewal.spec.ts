@@ -40,7 +40,7 @@ async function openCampaign(slug: string, title: string, closesInDays: number): 
 /** Un comercio paga su patrocinio (nivel Bronce: 100,00 € + 21,00 € de IVA de la entidad + 15,00 € de gestión + 3,15 € de su IVA) desde la página de comercios de la entidad. */
 async function sponsor(page: Page, slug: string, name: string, email: string) {
   await page.goto(`/${slug}/comercios`);
-  await page.getByTestId('sponsor-cta').click();
+  await page.getByTestId('sponsor-campaign-cta').first().click();
   await expect(page).toHaveURL(/\/iniciativas\/\d+\/aportar\?modo=comercio$/, NAVIGATION);
   const modal = page.locator('#checkout-modal');
   await expect(modal).toBeVisible(NAVIGATION);
@@ -49,7 +49,9 @@ async function sponsor(page: Page, slug: string, name: string, email: string) {
   await modal.getByLabel('Persona de contacto').fill('Rosa Gil');
   await modal.getByLabel('Teléfono').fill('600 11 22 33');
   await modal.getByLabel('Email para la factura y para pedirte el logotipo').fill(email);
+  await modal.getByLabel('Dirección del comercio').fill('Calle Mayor 12, 28013 Madrid');
   await modal.locator('label').filter({ hasText: 'Bronce' }).click();
+  await modal.locator('#chk-form-comercio').getByTestId('payment-terms-check').check();
   await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
   await expect(page).toHaveURL(/\/aportar\/simulador\?pedido=KS[0-9A-F]{16}&sig=/, NAVIGATION);
   await page.getByRole('button', { name: 'Confirmar el pago' }).click();
@@ -144,6 +146,7 @@ test.describe('Sprint 4.2d · renovación y reasignación de comercios amigos', 
     await expectNoHorizontalOverflow(shop);
     await expectNoSeriousA11yViolations(shop);
     await shop.getByLabel('Bizum').check();
+    await shop.getByTestId('payment-terms-check').check();
     await shop.getByRole('button', { name: /Pagar .+ y renovar/ }).click();
     await expect(shop).toHaveURL(/\/aportar\/simulador\?pedido=KR[0-9A-F]{16}&sig=/, NAVIGATION);
     await shop.getByRole('button', { name: 'Confirmar el pago' }).click();

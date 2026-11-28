@@ -19,7 +19,9 @@ const sig = z.string().regex(/^[0-9a-f]{64}$/);
 const documentUrl = (context: TemplateContext, slug: string, kind: SponsorDocumentKind, payload: { order: string; sig: string }) =>
   context.url(`${sponsorDocumentPath(slug, kind)}?${new URLSearchParams({ pedido: payload.order, sig: payload.sig }).toString()}`);
 
-const welcomePayload = z.object({ sponsorId: z.number().int().positive(), level: z.enum(['ORO', 'PLATA', 'BRONCE']), matching: z.boolean(), expiresAt: z.iso.datetime(), order, sig });
+const termsVersion = z.string().regex(/^\d{4}-\d{2}-\d{2}(?:\.[1-9]\d{0,2})?$/).optional();
+// Desde el Sprint 5.16b, con la versión de las condiciones que aceptó al pagar y el resumen de lo que aplica; una sola acción (revisión R-42).
+const welcomePayload = z.object({ sponsorId: z.number().int().positive(), level: z.enum(['ORO', 'PLATA', 'BRONCE']), matching: z.boolean(), expiresAt: z.iso.datetime(), order, sig, termsVersion });
 export const sponsorWelcome: TemplateDefinition<z.infer<typeof welcomePayload>> = {
   schema: welcomePayload,
   secretFields: ['sig'],
@@ -33,10 +35,11 @@ export const sponsorWelcome: TemplateDefinition<z.infer<typeof welcomePayload>> 
       subject: t('sponsor.welcome.subject', { organization: organization.name }),
       preheader: t('sponsor.welcome.preheader'),
       title: t('sponsor.welcome.title'),
-      paragraphs: [t('sponsor.welcome.body', { organization: organization.name, level, date }), ...(payload.matching ? [t('sponsor.welcome.matching')] : []), t('sponsor.welcome.documents')],
+      paragraphs: [t('sponsor.welcome.body', { organization: organization.name, level, date }), ...(payload.matching ? [t('sponsor.welcome.matching')] : []), t('sponsor.welcome.summary', { organization: organization.name }), t('sponsor.welcome.documents')],
       facts: [
         { label: t('sponsor.welcome.levelLabel'), value: level },
-        { label: t('sponsor.welcome.until'), value: date }
+        { label: t('sponsor.welcome.until'), value: date },
+        ...(payload.termsVersion ? [{ label: t('sponsor.terms'), value: t('receipt.termsValue', { version: payload.termsVersion }) }] : [])
       ],
       // Al justificante, con la firma del pedido: desde ahí se abren la factura y el cartel (este con su propia firma, que es la que se comparte).
       button: { label: t('sponsor.welcome.cta'), url: documentUrl(context, organization.slug, 'justificante', payload) },
@@ -45,7 +48,7 @@ export const sponsorWelcome: TemplateDefinition<z.infer<typeof welcomePayload>> 
   }
 };
 
-const rejectedPayload = z.object({ sponsorId: z.number().int().positive(), reason: z.string().min(1).max(400), refundCents: z.number().int().positive(), rectified: z.boolean(), order, sig });
+const rejectedPayload = z.object({ sponsorId: z.number().int().positive(), reason: z.string().min(1).max(400), refundCents: z.number().int().positive(), rectified: z.boolean(), order, sig, expiresAt: z.iso.datetime().optional() });
 export const sponsorRejected: TemplateDefinition<z.infer<typeof rejectedPayload>> = {
   schema: rejectedPayload,
   secretFields: ['sig'],
@@ -181,7 +184,8 @@ export const sponsorRenewed: TemplateDefinition<z.infer<typeof renewedPayload>> 
   }
 };
 
-const reassignedPayload = z.object({ sponsorId: z.number().int().positive(), amountCents: z.number().int().positive(), titles, more: z.number().int().min(0).max(1_000) });
+// `donation`: el comercio donó (Sprint 5.16b): sin patrocinio, distintivo ni publicidad en los textos (auditoría financiera del 5.16b, H5).
+const reassignedPayload = z.object({ sponsorId: z.number().int().positive(), amountCents: z.number().int().positive(), titles, more: z.number().int().min(0).max(1_000), donation: z.boolean().default(false) });
 export const sponsorReassigned: TemplateDefinition<z.infer<typeof reassignedPayload>> = {
   schema: reassignedPayload,
   needs: 'organization',
@@ -190,10 +194,10 @@ export const sponsorReassigned: TemplateDefinition<z.infer<typeof reassignedPayl
     const organization = organizationOf(context, 'sponsor.reassigned');
     const amount = context.formatMoney(payload.amountCents);
     return {
-      subject: t('sponsor.reassigned.subject', { organization: organization.name }),
+      subject: t(payload.donation ? 'sponsor.reassigned.subjectDonation' : 'sponsor.reassigned.subject', { organization: organization.name }),
       preheader: t('sponsor.reassigned.preheader'),
       title: t('sponsor.reassigned.title'),
-      paragraphs: [t('sponsor.reassigned.body', { organization: organization.name, amount, list: campaignList(context, payload.titles, payload.more) }), t('sponsor.reassigned.why')],
+      paragraphs: [t('sponsor.reassigned.body', { organization: organization.name, amount, list: campaignList(context, payload.titles, payload.more) }), t(payload.donation ? 'sponsor.reassigned.whyDonation' : 'sponsor.reassigned.why')],
       facts: [{ label: t('sponsor.renewalNotice.amount'), value: amount }],
       button: { label: t('sponsor.reassigned.cta'), url: context.url(`/${organization.slug}/comercios`) },
       footer: 'transactional'
@@ -201,7 +205,7 @@ export const sponsorReassigned: TemplateDefinition<z.infer<typeof reassignedPayl
   }
 };
 
-const creditPoolPayload = z.object({ sponsorId: z.number().int().positive(), amountCents: z.number().int().positive(), deadline: z.iso.datetime(), manual: z.boolean() });
+const creditPoolPayload = z.object({ sponsorId: z.number().int().positive(), amountCents: z.number().int().positive(), deadline: z.iso.datetime(), manual: z.boolean(), donation: z.boolean().default(false) });
 export const sponsorCreditPool: TemplateDefinition<z.infer<typeof creditPoolPayload>> = {
   schema: creditPoolPayload,
   needs: 'organization',
@@ -211,10 +215,10 @@ export const sponsorCreditPool: TemplateDefinition<z.infer<typeof creditPoolPayl
     const amount = context.formatMoney(payload.amountCents);
     const deadline = context.formatDate(payload.deadline);
     return {
-      subject: t('sponsor.creditPool.subject', { organization: organization.name }),
+      subject: t(payload.donation ? 'sponsor.creditPool.subjectDonation' : 'sponsor.creditPool.subject', { organization: organization.name }),
       preheader: t('sponsor.creditPool.preheader'),
       title: t('sponsor.creditPool.title'),
-      paragraphs: [t(payload.manual ? 'sponsor.creditPool.bodyManual' : 'sponsor.creditPool.bodyWaiting', { organization: organization.name, amount, deadline }), t('sponsor.creditPool.visible')],
+      paragraphs: [t(payload.manual ? 'sponsor.creditPool.bodyManual' : 'sponsor.creditPool.bodyWaiting', { organization: organization.name, amount, deadline }), ...(payload.donation ? [] : [t('sponsor.creditPool.visible')])],
       facts: [
         { label: t('sponsor.renewalNotice.amount'), value: amount },
         { label: t('sponsor.creditPool.deadline'), value: deadline }

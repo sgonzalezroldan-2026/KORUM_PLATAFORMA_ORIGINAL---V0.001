@@ -7,7 +7,7 @@ import { openSponsorTaxId } from '@/core/tax/tax-id-vault';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveUnits } from '@/lib/rate-limit';
 import { CHECKOUT_RULE } from '@/lib/rate-limit-rules';
-import { findSponsorableInitiative, getSponsorshipContext, getSponsorshipDocuments, getSponsorshipResult, listFriendlySponsors } from '@/repositories/sponsorship.repository';
+import { getSponsorshipContext, getSponsorshipDocuments, getSponsorshipResult, listFriendlySponsors, listSponsorableInitiatives } from '@/repositories/sponsorship.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
 import { settleSimulatedPayment } from '@/services/checkout/payment-simulator';
 import { startSponsorship, type SponsorshipStart } from '@/services/checkout/sponsorship.service';
@@ -16,6 +16,7 @@ import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.servi
 import { refundContribution } from '@/services/payments/payment-reversals';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
 import { ADVERTISING_MODE, createInitiative, createOrganization, createTestClient, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { acceptedTermsFor } from './payment-terms';
 
 /**
  * QA-F05 · Patrocinio de comercios contra PostgreSQL real: el patrocinio y su cobro pendientes, el nivel validado en servidor, el asiento con el 100 %
@@ -27,6 +28,7 @@ const QR_SECRET = 'secreto-de-integracion-de-los-pases-qr-0123456789';
 const ISSUER = 'A58818501';
 const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración-patrocinios' };
 let db: KorumPrismaClient;
+let sponsorTerms: Awaited<ReturnType<typeof acceptedTermsFor>>;
 let mock: MockPaycometProvider;
 let ipSequence = 0;
 const createdOrganizations: string[] = [];
@@ -76,6 +78,8 @@ const sponsorship = (orgSlug: string, initiativeId: number, extra: Record<string
   promo: '10 % en pan',
   promoCode: 'cervantes10',
   autoRenew: true,
+  address: 'Calle Mayor 12, 28013 Madrid',
+  terms: sponsorTerms,
   ...extra
 });
 
@@ -93,6 +97,11 @@ async function settle(orgSlug: string, initiativeId: number, order: string, opti
     { hmacSecret: TEST_HMAC_SECRET, qrSecret: QR_SECRET, invoicing: options.withInvoicing === false ? undefined : invoicing }
   );
 }
+
+// La casilla de las condiciones para comercios con la versión vigente (Sprint 5.16b): sin ella no se paga.
+beforeAll(async () => {
+  sponsorTerms = await acceptedTermsFor(db, 'SPONSOR');
+});
 
 describe('QA-F05 · inicio del patrocinio', () => {
   it('crea el comercio y su cobro pendientes con el fee y el IVA encima, el CIF cifrado y el nivel que elige la entidad', async () => {
@@ -344,10 +353,10 @@ describe('QA-F05 · directorio y documentos', () => {
     const { org } = await setup({ closesAt: new Date(Date.now() + 40 * 86_400_000) });
     const sooner = await createInitiative(db, org.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, closesAt: new Date(Date.now() + 10 * 86_400_000) });
     await createInitiative(db, org.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'EVENT', ticketPriceCents: 500, ticketMax: 10, closesAt: new Date(Date.now() + 2 * 86_400_000) });
-    expect((await findSponsorableInitiative(db, org.slug, new Date()))?.id).toBe(sooner.id);
+    expect((await listSponsorableInitiatives(db, org.slug, new Date()))[0]?.id).toBe(sooner.id);
     const empty = await createOrganization(db);
     createdOrganizations.push(empty.id);
-    expect(await findSponsorableInitiative(db, empty.slug, new Date())).toBeNull();
+    expect(await listSponsorableInitiatives(db, empty.slug, new Date())).toEqual([]);
   });
 
   it('los documentos solo se leen con el pedido y la entidad correctos, y llevan la factura del fee', async () => {

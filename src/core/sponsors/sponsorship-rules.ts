@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { CHECKOUT_METHODS } from '@/core/checkout/checkout-limits';
 import { bpsOf } from '@/core/finance/money';
+import { acceptedTermsSchema } from '@/core/legal/payment-terms';
+import { hasLinkInAddress, hasLinkOrAddress } from '@/core/security/link-text';
 
 /**
  * Reglas del patrocinio de comercios (Sprint 3.5, QA-F05; dos modos desde el Sprint 5.16a, decisión 23). Funciones puras: el servidor valida lo que
@@ -77,6 +79,36 @@ export function sortSponsorsByLevel<T extends { tierRank: number; id: number }>(
 }
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
+/** Sin enlaces, webs ni emails: el nombre y el contacto viajan en emails de KORUM y el nombre se publica sin moderar (auditoría de seguridad del 5.16b, H1). */
+const plainText = (min: number, max: number) => text(min, max).refine((value) => !hasLinkOrAddress(value), { message: 'links' });
+/** Una dirección postal: admite abreviaturas con punto («Avda.Diagonal»), no webs ni emails. */
+const postalAddress = (min: number, max: number) => text(min, max).refine((value) => !hasLinkInAddress(value), { message: 'links' });
+
+/** Longitud máxima de la página web del comercio, ya con `https://`. */
+export const SPONSOR_WEBSITE_MAX = 200;
+
+/**
+ * La página web del comercio (Sprint 5.16b, decisión 52), tal como la escribe («www.ferreteriasol.es», «ferreteriasol.es» o con `https://`): se le añade
+ * `https://` si no lo lleva y solo se admite un dominio con punto, sin espacios ni credenciales. `''` si la deja vacía; `null` si no es una web. Nunca otro
+ * esquema que `http(s)`: el panel la enseña como enlace.
+ */
+export function normalizeWebsite(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (trimmed === '') return '';
+  if (/\s/.test(trimmed)) return null;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : /^[a-z][a-z\d+.-]*:/i.test(trimmed) ? null : `https://${trimmed}`;
+  if (candidate === null) return null;
+  let url: URL;
+  try {
+    url = new URL(candidate);
+  } catch {
+    return null;
+  }
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username !== '' || url.password !== '') return null;
+  if (!/^[a-z\d-]+(\.[a-z\d-]+)+$/i.test(url.hostname)) return null;
+  const normalized = url.href.replace(/\/$/, '');
+  return normalized.length <= SPONSOR_WEBSITE_MAX ? normalized : null;
+}
 
 export const sponsorshipInputSchema = z.object({
   orgSlug: z.string().min(1).max(80),
@@ -87,11 +119,25 @@ export const sponsorshipInputSchema = z.object({
   tierCents: z.number().int().positive(),
   /** Destinar el patrocinio a la bolsa *Matching 2x* en lugar de sumarlo a la hucha. */
   matchingPool: z.boolean(),
-  businessName: text(2, 120),
+  businessName: plainText(2, 120),
   taxId: text(5, 20),
-  contactPerson: text(2, 120),
+  contactPerson: plainText(2, 120),
   phone: text(6, 30).regex(/^[+\d][\d\s().-]{5,}$/),
   email: z.email().max(254),
+  /** Dirección del comercio (calle, número, código postal y localidad): obligatoria en los dos modos (decisión 114). La ve la entidad. */
+  address: postalAddress(5, 200),
+  /** Página web, opcional: se normaliza con `normalizeWebsite` (`''` si no hay). */
+  website: z.string().max(SPONSOR_WEBSITE_MAX).transform((value, context) => {
+    const normalized = normalizeWebsite(value);
+    if (normalized === null) {
+      context.addIssue({ code: 'custom', message: 'website' });
+      return z.NEVER;
+    }
+    return normalized;
+  }).default(''),
+  /** Solo en publicidad y solo si son distintos: razón social y domicilio fiscal de la factura que emite la entidad (primeras capas §3). */
+  billingName: z.string().trim().max(120).refine((value) => !hasLinkOrAddress(value), { message: 'links' }).default(''),
+  billingAddress: z.string().trim().max(200).refine((value) => !hasLinkInAddress(value), { message: 'links' }).default(''),
   /** Tipo de negocio (panadería, librería…): opcional. */
   sector: z.string().trim().max(80),
   /** Ventaja para las familias: opcional. */
@@ -101,21 +147,28 @@ export const sponsorshipInputSchema = z.object({
   /** Provincia del domicilio fiscal (código del Modelo 182). Solo la usa un comercio que dona a una entidad con la Ley 49/2002 acreditada. */
   provinceCode: z.string().regex(/^\d{2}$/).optional(),
   /** El modo que tenía delante quien paga: si la entidad lo cambió mientras rellenaba, el importe ya no es el que vio (auditoría de seguridad del 5.16a, H7). */
-  expectedMode: z.enum(['DONATION', 'ADVERTISING']).optional()
+  expectedMode: z.enum(['DONATION', 'ADVERTISING']).optional(),
+  /** La casilla de las condiciones para comercios y la versión que tenía delante (Sprint 5.16b, `L-088`). Sin ella no se paga. */
+  terms: acceptedTermsSchema
 });
 
 export type SponsorshipInput = z.infer<typeof sponsorshipInputSchema>;
 
-export type SponsorshipInvalidField = 'form' | 'email' | 'taxId' | 'phone' | 'tier' | 'matching';
+export type SponsorshipInvalidField = 'form' | 'email' | 'taxId' | 'phone' | 'address' | 'website' | 'links' | 'tier' | 'matching' | 'terms';
 
 /** Primer campo que falla, para que el formulario lleve el foco a él. */
 export function sponsorshipInvalidField(raw: unknown): SponsorshipInvalidField {
   const result = sponsorshipInputSchema.safeParse(raw);
   if (result.success) return 'form';
-  const path = result.error.issues[0]?.path[0];
+  const issue = result.error.issues[0];
+  const path = issue?.path[0];
+  if (issue?.message === 'links') return 'links';
   if (path === 'email') return 'email';
   if (path === 'taxId') return 'taxId';
   if (path === 'phone') return 'phone';
+  if (path === 'address') return 'address';
+  if (path === 'website') return 'website';
+  if (path === 'terms') return 'terms';
   if (path === 'tierCents') return 'tier';
   return 'form';
 }

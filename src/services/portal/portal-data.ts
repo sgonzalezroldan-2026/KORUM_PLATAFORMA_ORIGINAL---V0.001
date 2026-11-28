@@ -6,7 +6,7 @@ import { localizeRow, toCardData, toDetailData, type InitiativeCardData, type In
 import { getPrisma } from '@/lib/prisma';
 import { isIndexable } from '@/lib/seo/indexing';
 import { getIndexingFacts, getPublicImpact, getPublicInitiative, isSelfBoostShown, getPublicOrganization, listPricingFacts, listPublicInitiatives } from '@/repositories/public.repository';
-import { findSponsorableInitiative, listFriendlySponsors } from '@/repositories/sponsorship.repository';
+import { getSponsorPageFacts, listFriendlySponsors, listSponsorableInitiatives, listThankedSponsors } from '@/repositories/sponsorship.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
 import { getSetting } from '@/services/settings/settings.service';
 
@@ -114,9 +114,21 @@ export const loadInitiativePage = cache(async (slug: string, initiativeId: numbe
   };
 });
 
-/** Comercios amigos aprobados y vigentes de la entidad, y la iniciativa a la que un comercio nuevo podría patrocinar (si hay alguna). */
+/**
+ * La página de comercios de la entidad (Sprint 5.16b): los comercios amigos de publicidad aprobados y vigentes (siguen hasta su fecha aunque la entidad vuelva
+ * a donación, decisión 112), los nombres que agradece en donación si lo activó, las campañas que un comercio nuevo puede elegir y lo que recibiría hoy según
+ * el modo de la entidad.
+ */
 export async function loadSponsorDirectory(slug: string, now: Date) {
   const db = getPrisma();
-  const [sponsors, sponsorable] = await Promise.all([listFriendlySponsors(db, slug, now), findSponsorableInitiative(db, slug, now)]);
-  return { sponsors, sponsorableInitiativeId: sponsorable?.id ?? null };
+  const [sponsors, thanked, sponsorable, facts] = await Promise.all([listFriendlySponsors(db, slug, now), listThankedSponsors(db, slug, now), listSponsorableInitiatives(db, slug, now), getSponsorPageFacts(db, slug)]);
+  return {
+    sponsors,
+    thanked: thanked.rows,
+    thankedHidden: thanked.hidden,
+    sponsorable,
+    mode: facts?.sponsorMode ?? 'DONATION',
+    thanksEnabled: facts?.sponsorThanksEnabled ?? false,
+    certificate: facts ? facts.ley49 && facts.ley49VerifiedAt !== null : false
+  };
 }

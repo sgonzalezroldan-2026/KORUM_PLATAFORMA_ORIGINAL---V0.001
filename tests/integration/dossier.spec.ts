@@ -26,6 +26,7 @@ import { requestCampaignPayout } from '@/services/payouts/campaign-payout.servic
 import { approveSponsor } from '@/services/sponsors/sponsor-moderation.service';
 import { catalogDossierTexts } from '../support/dossier-texts';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { acceptedTermsFor } from './payment-terms';
 
 /**
  * Sprint 5.8b · QA-SEC13 · expediente exportable contra PostgreSQL real. Una campaña hace su ciclo entero con los servicios de verdad (dos donaciones por
@@ -42,6 +43,7 @@ const IBAN = 'ES91 2100 0418 4502 0005 1332';
 const PROVIDER_TAX_ID = 'B12345674';
 const IP = '10.0.0.1';
 let db: KorumPrismaClient;
+let sponsorTerms: Awaited<ReturnType<typeof acceptedTermsFor>>;
 let mock: MockPaycometProvider;
 const created: string[] = [];
 
@@ -140,6 +142,11 @@ const contributionDossier = async (data: DossierData | null) => {
 };
 /** Lo que entra menos lo que sale de una cuenta en los movimientos del expediente de una entidad. */
 const netOf = (data: DossierData, account: string) => data.ledger.movements.filter((movement) => movement.account === account).reduce((sum, movement) => sum + (movement.direction === 'CREDIT' ? movement.totalCents : -movement.totalCents), 0);
+
+// La casilla de las condiciones para comercios con la versión vigente (Sprint 5.16b): sin ella no se paga.
+beforeAll(async () => {
+  sponsorTerms = await acceptedTermsFor(db, 'SPONSOR');
+});
 
 describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado con el libro mayor y sin datos personales', () => {
   it('campaña: asientos enteros, firmas, cambios de estado con su motivo, emails y las cifras iguales a las del libro mayor', async () => {
@@ -351,7 +358,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     };
     const started = await startSponsorship(
       { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET },
-      { orgSlug: context.organization.slug, initiativeId, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: true, businessName: 'Papelería Nube', taxId: 'B-12345674', contactPerson: 'Marta López', phone: '600 11 22 33', email: 'marta@nube.example', sector: 'Papelería', promo: '10 % en libretas', promoCode: 'nube10', autoRenew: false },
+      { orgSlug: context.organization.slug, initiativeId, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: true, businessName: 'Papelería Nube', taxId: 'B-12345674', contactPerson: 'Marta López', phone: '600 11 22 33', email: 'marta@nube.example', sector: 'Papelería', promo: '10 % en libretas', promoCode: 'nube10', autoRenew: false, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms },
       { session: null, ip: '172.61.7.9' }
     );
     if (started.status !== 'REDIRECT') throw new Error(`El patrocinio no arrancó: ${started.status}`);

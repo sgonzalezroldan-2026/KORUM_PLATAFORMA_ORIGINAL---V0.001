@@ -72,8 +72,9 @@ function auditGuard(params: AppendOnlyArgs) {
 
 /**
  * Aceptaciones de los textos legales: solo altas y nunca se reescriben. Se borran únicamente cuando vence su plazo (tabla de plazos §3.9): la del alta de una entidad
- * que nunca verificó su email, a los 7 días (Sprint 5.10b). La base (`LegalAcceptance_delete_guard`) solo admite borrar las de una cuenta sin verificar
- * e impide vaciar la tabla; aquí solo se deja pasar el `deleteMany`. Desde el Sprint 5.15, también **dejar sin cuenta** (`updateMany` con `userId: null` y nada más)
+ * que nunca verificó su email, a los 7 días (Sprint 5.10b); las de una entidad cerrada hace más de 6 años (Sprint 5.10d); y la del pago de un comercio que nunca
+ * se cobró, con su cobro, a los 30 días (Sprint 5.16b). La base (`LegalAcceptance_delete_guard`) solo admite esos borrados e impide vaciar la tabla; aquí solo
+ * se deja pasar el `deleteMany`. Desde el Sprint 5.15, también **dejar sin cuenta** (`updateMany` con `userId: null` y nada más)
  * la aceptación de un pago cuando su pago deja de estar unido a la cuenta, a los 6 años (`retention-unlink.ts`): es lo único que admite su trigger.
  */
 function acceptanceGuard(params: AppendOnlyArgs) {

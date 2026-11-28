@@ -16,7 +16,7 @@ import type { StorageProvider } from './storage-provider';
 
 export const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
-export type SponsorLogoRejection = 'SPONSOR_NOT_ACTIVE' | 'UNREADABLE_IMAGE';
+export type SponsorLogoRejection = 'SPONSOR_NOT_ACTIVE' | 'DONATION_NO_LOGO' | 'UNREADABLE_IMAGE';
 
 export class SponsorLogoRejectedError extends Error {
   readonly reason: SponsorLogoRejection;
@@ -44,10 +44,12 @@ export async function publishSponsorLogo(db: KorumPrismaClient, storage: Storage
     throw new TenantAccessError(actor.kind === 'user' ? 'ROLE_NOT_ALLOWED' : 'ANONYMOUS');
   }
   await authorizeTenant(db, actor, input.organizationId, { roles: SIGNER_ROLES, action: ACTION, targetType: 'Sponsor', targetId: input.sponsorId, allowSuperadmin: false });
-  const owner = await db.sponsor.findUnique({ where: { id: input.sponsorId }, select: { organizationId: true, status: true, paidAt: true } });
+  const owner = await db.sponsor.findUnique({ where: { id: input.sponsorId }, select: { organizationId: true, status: true, paidAt: true, mode: true } });
   await requireOwnedResource(db, actor, { organizationId: input.organizationId, resourceType: 'Sponsor', resourceId: input.sponsorId, resourceLabel: 'Comercio', ownerOrganizationId: owner?.organizationId ?? null });
   // Solo de un comercio cobrado y vigente o por revisar: subir el logo de uno devuelto lo publicaría sin motivo.
   if (!owner?.paidAt || (owner.status !== 'PENDING' && owner.status !== 'APPROVED')) throw new SponsorLogoRejectedError('SPONSOR_NOT_ACTIVE');
+  // Un comercio que dona no tiene logotipo ni cartel (decisión 23): no basta con ocultar el formulario (auditoría de seguridad del 5.16b, H5).
+  if (owner.mode === 'DONATION') throw new SponsorLogoRejectedError('DONATION_NO_LOGO');
 
   let clean;
   try {
@@ -68,8 +70,9 @@ export async function publishSponsorLogo(db: KorumPrismaClient, storage: Storage
   let previous: { bucket: string; objectKey: string } | null = null;
   try {
     previous = await inTransaction(db, async (tx) => {
-      const current = await tx.sponsor.findUniqueOrThrow({ where: { id: input.sponsorId }, select: { status: true, logoFileId: true } });
+      const current = await tx.sponsor.findUniqueOrThrow({ where: { id: input.sponsorId }, select: { status: true, logoFileId: true, mode: true } });
       if (current.status !== 'PENDING' && current.status !== 'APPROVED') throw new SponsorLogoRejectedError('SPONSOR_NOT_ACTIVE');
+      if (current.mode === 'DONATION') throw new SponsorLogoRejectedError('DONATION_NO_LOGO');
       // Solo si nadie lo ha cambiado entretanto: dos subidas a la vez no dejan un fichero público sin dueño (la segunda falla y se retira su fichero).
       const { count } = await tx.sponsor.updateMany({ where: { id: input.sponsorId, logoFileId: current.logoFileId }, data: { logoFileId: asset.id } });
       if (count !== 1) throw new Error(`El logotipo del comercio ${input.sponsorId} ha cambiado mientras se subía otro.`);

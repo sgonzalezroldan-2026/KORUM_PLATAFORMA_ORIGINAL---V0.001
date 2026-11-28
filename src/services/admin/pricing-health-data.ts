@@ -15,10 +15,12 @@ import { loadGlobalRules } from './bi-facts';
 /**
  * Margen de una fuente con cobro propio: ingreso de KORUM de los cobros **completados** menos la pasarela de esos mismos cobros. Un cobro devuelto o
  * contracargado no cuenta en ningún lado: su pérdida (la pasarela que no se recupera) es el coste de la garantía de devolución, no un precio mal
- * puesto, y no debe disparar un aviso de precios. Acumulado de todo el libro: no hay periodo.
+ * puesto, y no debe disparar un aviso de precios. Lo mismo un cobro con una **devolución parcial** (`PartialRefund`): la gestión de Mi Hucha devuelta en sus 14
+ * días o los vales sin gastar de una venta cancelada; su ingreso baja con el contra-asiento, pero la pasarela del cobro se queda, y contarlo daría un margen
+ * negativo que no es de la tarifa (revisión del CI del 2026-11-28). Acumulado de todo el libro: no hay periodo.
  */
 async function completedMarginCents(db: Db, account: LedgerAccount, contribution: Prisma.ContributionWhereInput): Promise<{ income: number; cost: number }> {
-  const completed = { ...contribution, status: 'COMPLETED' as const };
+  const completed = { ...contribution, status: 'COMPLETED' as const, partialRefund: { is: null } };
   const net = async (account: LedgerAccount) => {
     const rows = await db.escrowLedgerEntry.groupBy({ by: ['direction'], where: { account, journal: { contribution: completed } }, _sum: { amountCents: true } });
     const sum = (direction: 'DEBIT' | 'CREDIT') => rows.find((row) => row.direction === direction)?._sum.amountCents ?? 0;

@@ -5,19 +5,21 @@ import { LEGAL_LOCALES, type LegalDocument, type LegalLocale } from './legal-cat
  * Aceptación de las condiciones en cada pago (Sprint 5.15, decisión 48; `docs/legal/primeras-capas.md` §1, §2 y §7). Funciones puras, sin dependencias de
  * servidor: las comparten el pago (servidor), el formulario (navegador) y las pruebas.
  *
- * - **Qué texto acepta cada pago:** una donación, las condiciones de uso; entradas y vales, las suyas; la aportación mensual de Mi Hucha, las suyas.
+ * - **Qué texto acepta cada pago:** una donación, las condiciones de uso; entradas y vales, las suyas; la aportación mensual de Mi Hucha, las suyas; el pago
+ *   de un comercio (patrocinio, donación, ampliación o renovación), las condiciones para comercios (Sprint 5.16b, `L-088`).
  * - **Lo que envía el navegador:** la casilla marcada y la versión (con su idioma) que tenía delante. El servidor la compara con la vigente: si cambió mientras
  *   se pagaba, no se cobra y se pide volver a marcarla.
  * - **Quién vende** en entradas y vales: una empresa o una entidad sin ánimo de lucro, según la forma jurídica declarada en el alta (sin casilla nueva).
  */
 
-export type PaymentTermsKind = 'DONATION' | 'TICKET' | 'VOUCHER' | 'PLEDGE';
+export type PaymentTermsKind = 'DONATION' | 'TICKET' | 'VOUCHER' | 'PLEDGE' | 'SPONSOR';
 
 export const PAYMENT_TERMS_DOCUMENT: Readonly<Record<PaymentTermsKind, LegalDocument>> = {
   DONATION: 'terminos',
   TICKET: 'condiciones-entradas-y-vales',
   VOUCHER: 'condiciones-entradas-y-vales',
-  PLEDGE: 'condiciones-aportacion-mensual'
+  PLEDGE: 'condiciones-aportacion-mensual',
+  SPONSOR: 'condiciones-comercios'
 };
 
 /** La versión que tiene delante quien paga: la vigente en su idioma o, sin traducción al día, la del castellano (decisión 85). */

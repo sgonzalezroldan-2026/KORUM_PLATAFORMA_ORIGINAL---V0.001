@@ -504,10 +504,11 @@
         "title": "Ja formes part dels comerços amics!",
         "body": "{organization} ha aprovat el teu patrocini. El teu distintiu de categoria {level} ja apareix a la seva pàgina de comerços amics i és vàlid fins al {date}.",
         "matching": "La teva bossa Matching 2x ja està activa: cada donació d’una família es duplica amb ella fins a esgotar-la.",
-        "documents": "Des del botó tens el teu justificant i, des d’allà, la factura de la gestió i el cartell per al teu aparador. Guarda aquest correu: l’enllaç és personal. Si vols compartir el cartell, comparteix només la seva pàgina: no obre els teus documents.",
+        "documents": "Amb el botó tens els teus documents: el justificant, la factura de la gestió i el cartell per al teu aparador. Guarda aquest correu: l’enllaç és personal.",
         "levelLabel": "Categoria",
         "until": "Vàlid fins al",
-        "cta": "Veure els meus documents i el meu cartell"
+        "cta": "Veure els meus documents i el meu cartell",
+        "summary": "Des d’avui el teu patrocini ja no es retorna. Si la seva campanya no tira endavant, va a un altre projecte de {organization} o, si no pot anar a cap, al seu Fons d’activitats: només espera una campanya nova fins a 70 dies des del teu pagament."
       },
       "rejected": {
         "subject": "{organization} no ha admès el teu patrocini",
@@ -548,7 +549,9 @@
         "body": "Segons la regla de {organization}, els teus {amount} íntegres s’han portat a: {list}.",
         "why": "Així funciona el patrocini: si la campanya a la qual donaves suport no tira endavant o, en acabar, li sobra part de la teva aportació Matching 2x, els teus diners no es perden: passen a una altra campanya de l’entitat. Continues apareixent com a comerç amic.",
         "listMore": "{list} i {more, plural, one {# més} other {# més}}",
-        "cta": "Veure els comerços amics"
+        "cta": "Veure els comerços amics",
+        "subjectDonation": "La teva donació a {organization} continua sumant",
+        "whyDonation": "Així funciona la teva donació: si la campanya a la qual donaves suport no tira endavant o, en acabar, li sobra part de la teva aportació Matching 2x, els teus diners no es perden: passen a una altra campanya de l’entitat."
       },
       "creditPool": {
         "subject": "El teu patrocini a {organization} espera una nova campanya",
@@ -557,7 +560,8 @@
         "bodyWaiting": "Ara mateix {organization} no té cap campanya on portar els teus {amount}. Continuen retinguts a PAYCOMET fins al {deadline}: tan bon punt n’obri una, hi aniran. Si aleshores no s’han portat a cap, passaran a l’entitat per a les seves activitats del curs.",
         "bodyManual": "{organization} triarà a quina campanya portar els teus {amount}. Continuen retinguts a PAYCOMET fins al {deadline}; si aleshores no s’han portat a cap, passaran a l’entitat per a les seves activitats del curs.",
         "visible": "Mentrestant continues apareixent com a comerç amic.",
-        "deadline": "Retingut fins al"
+        "deadline": "Retingut fins al",
+        "subjectDonation": "La teva donació a {organization} espera una nova campanya"
       },
       "renewalInvite": {
         "subject": "{organization} et convida a continuar sent Comerç amic",
@@ -575,7 +579,8 @@
         "preheader": "No hi havia cap campanya on portar-la a temps.",
         "title": "La teva aportació continua sumant",
         "body": "{organization} no ha tingut cap campanya on portar els teus {amount} abans que vencés el seu termini. Per això passen al seu Fons d’activitats: l’entitat els farà servir per a les seves activitats del curs, amb les signatures que exigeix l’entitat.",
-        "why": "Així ho preveuen les condicions del patrocini: la teva aportació és per a l’entitat i no es retorna un cop admès el comerç. La teva publicitat continua igual."
+        "why": "Així ho preveuen les condicions del patrocini: la teva aportació és per a l’entitat i no es retorna un cop admès el comerç. La teva publicitat continua igual.",
+        "whyDonation": "Així ho preveuen les condicions per a comerços: la teva donació és per a l’entitat i no es retorna."
       },
       "awaitingDecision": {
         "subject": "Un comerç amic espera la vostra decisió a {organization}",
@@ -595,14 +600,16 @@
       },
       "donationThanks": {
         "subject": "Gràcies per la teva donació a {organization}",
-        "preheader": "La teva donació ja suma al projecte.",
+        "preheader": "Gràcies: la teva donació ja és amb {organization}.",
         "title": "Gràcies per donar suport a {organization}!",
         "body": "La teva donació de {amount} ja suma, íntegra, a la campanya de {organization}.",
         "bodyLate": "La teva donació de {amount} va arribar amb la campanya ja tancada. No es perd: va a una altra campanya de {organization} i, si no n’hi ha cap a temps, a les seves activitats.",
         "matching": "A més, la teva donació duplica les de les famílies fins que s’esgoti: cadascuna suma el doble gràcies a tu.",
         "documents": "Des del botó tens el teu certificat o justificant de donació i la factura de la gestió de KORUM. Guarda aquest correu: l’enllaç és personal.",
         "amount": "Import donat",
-        "cta": "Veure els meus documents"
+        "cta": "Veure els meus documents",
+        "summary": "La teva donació no es retorna. Si la seva campanya no tira endavant, va a un altre projecte de {organization} o, si no pot anar a cap, al seu Fons d’activitats: només espera una campanya nova fins a 70 dies des del teu pagament.",
+        "bodyPool": "La teva donació de {amount} va, íntegra, a la bossa Matching 2x de la campanya de {organization}: suma a mesura que duplica les donacions de les famílies."
       },
       "amplified": {
         "subject": "Has ampliat el teu suport a {organization}",
@@ -611,7 +618,8 @@
         "body": "La teva nova aportació de {amount} ja suma a {organization}. Amb tot el que has aportat aquest any, la teva categoria és {level} fins al {date}.",
         "documents": "Des del botó tens el justificant d’aquesta aportació i la factura de la gestió. L’entitat t’enviarà la seva factura per l’import i el seu IVA.",
         "amount": "Nova aportació",
-        "otherEmail": "T’escrivim perquè aquesta aportació s’ha pagat amb el NIF del teu comerç des d’un altre correu. Si no la reconeixes, digues-ho a {organization}."
+        "otherEmail": "T’escrivim perquè aquesta aportació s’ha pagat amb el NIF del teu comerç des d’un altre correu. Si no la reconeixes, digues-ho a {organization}.",
+        "summary": "Una ampliació no es modera ni es retorna, i venç amb el teu any de comerç amic."
       },
       "modeChanged": {
         "preheader": "Afecta als pagaments de comerços des d’ara.",
@@ -628,6 +636,21 @@
           "title": "Comerços: només donació",
           "body": "Des del {date}, els comerços que aportin a {organization} ho faran com a donació: els seus diners sumen al moment, sense moderació ni categories. Els comerços amb distintiu el conserven fins a la seva data, però ja no se’ls oferirà renovar."
         }
+      },
+      "terms": "Condicions acceptades",
+      "donationReceived": {
+        "subject": "Un comerç ha fet una donació a {organization}",
+        "preheader": "Un comerç del barri us dona suport: agraïu-li-ho.",
+        "title": "Un comerç del barri us dona suport!",
+        "body": "{business} ha fet una donació de {amount} a «{initiative}». Ja suma a la campanya.",
+        "bodyLate": "{business} ha fet una donació de {amount}. Va arribar amb la campanya ja tancada: va a una altra campanya vostra o, si no n’hi ha cap a temps, al vostre Fons d’activitats.",
+        "thank": "Aquí tens el seu contacte per agrair-li-ho. Si teniu activat l’agraïment amb el nom, ja surt a la vostra pàgina de comerços.",
+        "amount": "Import donat",
+        "contactPerson": "Persona de contacte",
+        "email": "Correu",
+        "phone": "Telèfon",
+        "cta": "Veure-ho al panell",
+        "bodyMatching": "{business} ha fet una donació de {amount} a la bossa Matching 2x de «{initiative}»: suma a la campanya a mesura que duplica les donacions de les famílies."
       }
     },
     "tax": {
@@ -2810,11 +2833,13 @@
     },
     "sponsors": {
       "title": "{count, plural, =0 {Comerços amics} one {Comerços amics · # per revisar} other {Comerços amics · # per revisar}}",
-      "intro": "Els comerços del barri que patrocinen les vostres campanyes. El seu pagament ja és a la guardiola de la iniciativa (o a la seva bossa Matching 2x), però no surten a la vostra pàgina fins que els aproveu. Si no els admeteu, els retornem el 100 % del que van pagar.",
+      "intro": "Els comerços del barri que donen suport a les vostres campanyes. Els que fan una donació sumen al moment i no necessiten la vostra decisió. Els de patrocini amb publicitat ja són a la guardiola de la iniciativa (o a la seva bossa Matching 2x), però no surten a la vostra pàgina fins que els aproveu; si no els admeteu, els retornem el 100 % del que van pagar.",
       "empty": {
         "title": "Encara no hi ha comerços amics",
         "description": "Quan un comerç patrocini una de les vostres campanyes des de la seva fitxa, apareixerà aquí perquè el reviseu.",
-        "cta": "Veure la vostra pàgina de comerços"
+        "cta": "Veure la vostra pàgina de comerços",
+        "titleDonation": "Cap comerç no ha fet encara cap donació",
+        "descriptionDonation": "Quan un comerç faci una donació a una de les vostres campanyes, apareixerà aquí amb el seu contacte perquè li pugueu agrair."
       },
       "closedTitle": "{count, plural, one {# comerç no admès o retornat} other {# comerços no admesos o retornats}}",
       "status": {
@@ -2882,7 +2907,8 @@
           "FILE_MIME_MISMATCH": "L’arxiu no és la imatge que sembla. Proveu amb una altra.",
           "FILE_EXTENSION_MISMATCH": "El nom de l’arxiu no correspon al seu tipus. Proveu amb una altra imatge.",
           "FILE_TOO_LARGE": "La imatge pesa més de {max} MB.",
-          "generic": "No l’hem pogut pujar. Torneu-ho a provar d’aquí a uns segons."
+          "generic": "No l’hem pogut pujar. Torneu-ho a provar d’aquí a uns segons.",
+          "DONATION_NO_LOGO": "Aquest comerç fa una donació: no té logotip ni cartell."
         }
       },
       "metaUnpaid": "Categoria {level} · {sector}",
@@ -2901,7 +2927,9 @@
         "saving": "Desant…",
         "saved": "Regla desada: «{rule}».",
         "savedPlaced": "{count, plural, one {Regla desada. Hem portat a una campanya els diners de # comerç que esperava a la seva bossa.} other {Regla desada. Hem portat a campanyes els diners de # comerços que esperaven a la seva bossa.}}",
-        "readOnly": "Només les persones signants de l’entitat poden canviar la regla."
+        "readOnly": "Només les persones signants de l’entitat poden canviar la regla.",
+        "labelDonation": "On van els diners d’una campanya que no tira endavant",
+        "helpDonation": "La donació d’un comerç no es retorna. Si la campanya a la qual donava suport no tira endavant (o li sobra part de la seva bossa Matching 2x), va a una altra de les vostres campanyes actives. Si no n’hi ha cap, espera retinguda a PAYCOMET (com a molt {days} dies i sempre dins dels 70 des del seu pagament) i, si no es porta a cap campanya a temps, passa al vostre Fons d’activitats."
       },
       "detail": {
         "summary": "Fitxa / Renovar",
@@ -2935,7 +2963,25 @@
         "invitedOn": "Li vau enviar la invitació a renovar el {date}."
       },
       "renewedElsewhere": "Ja ha renovat: el seu nou any apareix en una altra targeta d’aquesta llista.",
-      "lateCharge": "El seu pagament va arribar quan la campanya ja no recaptava. Els seus diners esperen a la seva borsa: si l’admeteu, aniran a les vostres campanyes segons la vostra regla (o, si venç el termini, al vostre Fons d’activitats); si no l’admeteu, li retornarem el 100 %."
+      "lateCharge": "El seu pagament va arribar quan la campanya ja no recaptava. Els seus diners esperen a la seva borsa: si l’admeteu, aniran a les vostres campanyes segons la vostra regla (o, si venç el termini, al vostre Fons d’activitats); si no l’admeteu, li retornarem el 100 %.",
+      "metaDonation": "Donació · {sector} · pagada el {date}",
+      "donationNote": "És una donació: suma al moment, sense distintiu ni renovació. Si teniu activat l’agraïment, el seu nom surt a la vostra pàgina de comerços.",
+      "address": "Adreça",
+      "website": "Pàgina web",
+      "newTab": "s’obre en una altra pestanya",
+      "billing": {
+        "label": "Dades per a la vostra factura",
+        "taxId": "Amb NIF {taxId}"
+      },
+      "thanks": {
+        "hide": "No mostrar el seu nom a «Gràcies a…»",
+        "show": "Tornar a mostrar el seu nom",
+        "hidden": "El seu nom no surt al vostre agraïment.",
+        "hiddenDone": "Fet: el seu nom ja no surt a la vostra pàgina.",
+        "shown": "Fet: el seu nom torna a sortir si teniu activat l’agraïment."
+      },
+      "introDonation": "Els comerços del barri que fan donacions a les vostres campanyes. La seva donació suma al moment i no necessita la vostra decisió: aquí teniu el seu contacte per agrair-los-ho i, si ho demanen, podeu treure el seu nom del vostre agraïment.",
+      "metaDonationUnpaid": "Donació · {sector}"
     },
     "settings": {
       "metaTitle": "Configuració de l’entitat",
@@ -3413,7 +3459,53 @@
           "generic": "No s’ha pogut fer. Torneu-ho a provar d’aquí a uns segons."
         }
       },
-      "suspendedReadOnly": "L’entitat està suspesa: mentre duri, aquesta configuració no es pot canviar. Els documents del titular, l’equip que signa i la baixa continuen oberts. Mireu l’avís de dalt."
+      "suspendedReadOnly": "L’entitat està suspesa: mentre duri, aquesta configuració no es pot canviar. Els documents del titular, l’equip que signa i la baixa continuen oberts. Mireu l’avís de dalt.",
+      "sponsors": {
+        "title": "Comerços",
+        "intro": "Com donen suport els comerços del barri a les vostres campanyes i com els ho agraïu. Cada canvi el fa una persona signant i queda al registre d’activitat.",
+        "saving": "Desant…",
+        "mode": {
+          "legend": "Com donen suport els comerços",
+          "current": "Ara",
+          "options": {
+            "DONATION": {
+              "label": "Només donació",
+              "help": "El comerç fa una donació i els seus diners sumen al moment, sense moderació, categoria, avantatge ni cartell. Amb la Llei 49/2002 acreditada, rep el seu certificat."
+            },
+            "ADVERTISING": {
+              "label": "Patrocini amb publicitat",
+              "help": "El comerç paga a més el vostre IVA i rep distintiu, categoria, avantatge per a les famílies i cartell. El modereu vosaltres i li emeteu la factura."
+            }
+          },
+          "declaredOn": "Vau declarar que podeu facturar amb IVA el {date}.",
+          "declaration": "Declaro que {holder} està donada d’alta per emetre factures amb IVA i que emetrà a cada comerç la factura del seu patrocini. L’entitat respon d’aquesta declaració.",
+          "declarationNotice": "Avisarem l’altra persona signant i quedarà al registre d’activitat.",
+          "declarationRequired": "Marca la declaració per passar al patrocini amb publicitat.",
+          "backToDonation": "Els comerços amb distintiu el conserven fins a la seva data, sense renovació ni ampliacions. Els pagaments nous seran donacions.",
+          "save": "Desar el mode",
+          "saved": {
+            "DONATION": "Fet: des d’ara els comerços fan donacions.",
+            "ADVERTISING": "Fet: des d’ara els comerços patrocinen amb publicitat."
+          },
+          "noChanges": "Tria l’altre mode per poder desar."
+        },
+        "thanks": {
+          "label": "Agrair amb el seu nom als comerços que fan una donació",
+          "help": "El seu nom surt a la vostra pàgina de comerços, per ordre alfabètic i durant 12 mesos des de la donació, sense import, categoria ni enllaç.",
+          "save": "Desar",
+          "savedOn": "Fet: l’agraïment ja es veu a la vostra pàgina.",
+          "savedOff": "Fet: l’agraïment ja no es veu.",
+          "disableSuspended": "Deixar de mostrar l’agraïment",
+          "noChanges": "Canvia la casella per poder desar."
+        },
+        "errors": {
+          "INVALID_INPUT": "No hem pogut desar el canvi. Revisa el que has marcat.",
+          "DECLARATION_REQUIRED": "Marca la declaració per passar al patrocini amb publicitat.",
+          "UNCHANGED": "Ja estava així: una altra persona signant ho acaba de desar.",
+          "FORBIDDEN": "No pots canviar això: cal ser persona signant de l’entitat i haver confirmat el teu codi.",
+          "failed": "No hem pogut connectar. Torna-ho a provar."
+        }
+      }
     },
     "fund": {
       "metaTitle": "Fons d’activitats",
@@ -7050,7 +7142,7 @@
       "sponsor": {
         "intro": {
           "title": "Patrocini 100 % íntegre + categoria Bronze, Plata o Or",
-          "body": "L’import que triïs arriba íntegre a la iniciativa i el teu negoci figurarà amb la seva distinció durant 12 mesos al directori de Comerços amics."
+          "body": "L’import que triïs arriba íntegre a la iniciativa. Quan l’entitat t’admeti, el teu negoci figurarà amb el seu distintiu durant 12 mesos a la seva pàgina de comerços amics, amb el teu avantatge per a les famílies i un cartell per al teu aparador."
         },
         "tier": {
           "legend": "1. Tria la teva categoria de Comerç amic",
@@ -7078,13 +7170,16 @@
           "promoCodeHint": "Només lletres sense accent, números, guió i guió baix.",
           "province": "Província del teu domicili fiscal (per al certificat)",
           "provinceNone": "Prefereixo no indicar-la",
-          "provinceHint": "Amb ella, la teva donació entra a la declaració de donatius de l’entitat (Model 182). Sense ella, reps el certificat igualment."
+          "provinceHint": "Amb ella, la teva donació entra a la declaració de donatius de l’entitat (Model 182). Sense ella, reps el certificat igualment.",
+          "address": "Adreça del comerç",
+          "addressPlaceholder": "Carrer Major 12, 08001 Barcelona",
+          "website": "Pàgina web (opcional)",
+          "websitePlaceholder": "www.elteucomerc.cat"
         },
         "perk": {
           "legend": "Opcional: avantatge per a les famílies"
         },
         "renewal": "Renovació anual: envia’m per correu l’enllaç per renovar (30 dies abans que venci el meu distintiu i el dia que venç). No hi ha cobraments automàtics.",
-        "legal": "El centre revisarà si el teu comerç s’ajusta als seus valors i normativa; si no l’admet, et retornem el 100 % del que has pagat (import, gestió publicitària i IVA). Un cop admès, el teu patrocini és una aportació a l’entitat: si la iniciativa no tira endavant (o, amb Matching 2x, li’n sobra una part), passa a una altra iniciativa activa; si no n’hi ha cap a temps, se’l queda l’entitat per a les seves activitats. T’avisem a cada pas.",
         "summary": "{amount} íntegres a la iniciativa + {entityVat} d’IVA de l’entitat + {fee} de gestió de KORUM ({pct} %) + {vat} d’IVA de la gestió",
         "errors": {
           "form": "Revisa les dades marcades.",
@@ -7098,26 +7193,41 @@
           "rateLimited": "Massa intents seguits. Espera uns minuts i torna-ho a provar.",
           "unavailable": "No hem pogut obrir la pàgina de pagament. No se t’ha cobrat res; torna-ho a provar d’aquí a uns minuts.",
           "network": "No hem pogut connectar. No se t’ha cobrat res; torna-ho a provar.",
-          "changed": "L’entitat acaba de canviar com reben els comerços el seu suport i l’import ja no és el que veies. Recarrega la pàgina per veure el nou abans de pagar."
+          "changed": "L’entitat acaba de canviar com reben els comerços el seu suport i l’import ja no és el que veies. Recarrega la pàgina per veure el nou abans de pagar.",
+          "address": "Escriu l’adreça del comerç: carrer, número, codi postal i localitat.",
+          "website": "Revisa la pàgina web: per exemple, www.elteucomerc.cat.",
+          "terms": "Marca la casella per continuar.",
+          "termsChanged": "Les condicions s’acaben d’actualitzar. Revisa el resum i torna a marcar la casella.",
+          "links": "Escriu només el text, sense enllaços, webs ni correus."
         },
         "summaryDonation": "{amount} íntegres a la iniciativa + {fee} de gestió de KORUM ({pct} %) + {vat} d’IVA de la gestió",
         "donation": {
           "intro": {
             "title": "Donació 100 % íntegra a l’entitat",
-            "body": "L’import que triïs arriba íntegre a la iniciativa i suma al moment."
+            "body": "L’import que triïs arriba íntegre a la iniciativa i suma al moment. Reps un justificant de la teva donació i la factura de la gestió de KORUM.",
+            "bodyCertificate": "L’import que triïs arriba íntegre a la iniciativa i suma al moment. Reps el teu certificat de donació (Llei 49/2002) i la factura de la gestió de KORUM."
           },
           "matching": {
             "label": "Destinar la meva donació a la bossa Matching 2x",
             "help": "Duplicarà les donacions de les famílies fins que s’esgoti el teu import, des d’ara. La fitxa ho diu sense el teu nom."
           },
-          "legal": "És una donació: suma al moment i no es retorna. Si la iniciativa no surt endavant (o, amb Matching 2x, li’n sobra una part), passa a una altra iniciativa de l’entitat o, si no n’hi ha cap a temps, a les seves activitats. La gestió de KORUM i el seu IVA es cobren a part i consten a la seva factura.",
           "businessName": "Raó social (o cognoms i nom si ets autònom)",
           "tier": {
             "legend": "1. Tria l’import de la teva donació",
             "whole": "L’import arriba íntegre a la iniciativa. La gestió de KORUM i el seu IVA se sumen a part.",
             "suggested": "Suggerit"
-          }
-        }
+          },
+          "email": "Correu per enviar-te els teus documents",
+          "businessNameHint": "Si l’entitat activa el seu agraïment, aquest nom sortirà a la seva llista «Gràcies a…» de la pàgina de comerços."
+        },
+        "billing": {
+          "summary": "La factura va a un altre nom o a una altra adreça?",
+          "help": "Omple-ho només si la raó social o el domicili fiscal no són el nom i l’adreça de dalt. L’entitat t’emet la factura amb aquestes dades.",
+          "name": "Raó social (opcional)",
+          "address": "Domicili fiscal (opcional)"
+        },
+        "termsLine": "La teva aportació no es retorna: una donació, mai; un patrocini, només en els dos casos que expliquen les condicions. Si et cobrem dues vegades per error, t’ho retornem.",
+        "renewalNote": "Si no la marques, l’entitat encara et pot enviar una invitació a renovar l’any."
       },
       "voucher": {
         "fee": "{fixed} + {pct} per compra",
@@ -7287,7 +7397,9 @@
       "listLabel": "Comerços amics",
       "empty": {
         "title": "Encara no hi ha comerços amics",
-        "description": "Quan un comerç del barri doni suport a una iniciativa i el centre l’aprovi, apareixerà aquí amb la seva categoria i els seus avantatges per a les famílies."
+        "description": "Quan un comerç del barri doni suport a una iniciativa i el centre l’aprovi, apareixerà aquí amb la seva categoria i els seus avantatges per a les famílies.",
+        "titleDonation": "El teu comerç pot ser el primer",
+        "descriptionDonation": "Els comerços del barri poden donar suport a les campanyes de l’entitat amb una donació íntegra."
       },
       "level": {
         "ORO": "Comerç amic · Categoria OR",
@@ -7304,7 +7416,32 @@
       "shareWhatsapp": "Compartir per WhatsApp",
       "shareMessage": "Gràcies a {name} per donar suport a {entity} a KORUM! Cupó: {code}",
       "shareCard": "Compartir",
-      "shareMessageNoCode": "Gràcies a {name} per donar suport a {entity} a KORUM!"
+      "shareMessageNoCode": "Gràcies a {name} per donar suport a {entity} a KORUM!",
+      "introDonation": "Els comerços del barri també poden donar suport a les nostres campanyes amb una donació que arriba íntegra.",
+      "gets": {
+        "title": "Què rep el teu comerç?",
+        "donationIntro": "{name} rep el suport dels comerços com a donació.",
+        "advertisingIntro": "{name} ofereix als comerços un patrocini amb publicitat.",
+        "donationWhole": "La teva donació arriba íntegra a la campanya que triïs i suma al moment.",
+        "donationCertificate": "Un certificat de donació (Llei 49/2002) per a la teva declaració.",
+        "donationReceipt": "Un justificant de la teva donació.",
+        "donationInvoice": "La factura de la gestió de KORUM, que es paga a part.",
+        "donationThanks": "Si {name} ho activa, el teu nom a la seva llista d’agraïments durant 12 mesos.",
+        "advertisingWhole": "El teu patrocini arriba íntegre a la campanya que triïs.",
+        "advertisingBadge": "Quan {name} t’admet, el teu distintiu de comerç amic (Bronze, Plata o Or) durant 12 mesos en aquesta pàgina.",
+        "advertisingPerk": "El teu avantatge per a les famílies i un cartell per al teu aparador.",
+        "advertisingInvoice": "La factura del teu patrocini, que t’emet {name}, i la de la gestió de KORUM."
+      },
+      "campaigns": {
+        "title": "Tria la campanya a la qual vols donar suport",
+        "none": "Ara {name} no té campanyes obertes. Torna aviat.",
+        "until": "Fins al {date}",
+        "cta": "Donar suport a aquesta campanya"
+      },
+      "thanks": {
+        "title": "Gràcies a…",
+        "intro": "Els comerços del barri que han fet una donació a {name} en els últims 12 mesos."
+      }
     },
     "sponsorDocs": {
       "platform": "KORUM · plataforma tecnològica",
@@ -7334,7 +7471,8 @@
         "whole": "El 100 % d’aquest import ({amount}) arriba íntegre a la iniciativa. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat, si n’hi ha, el factura l’entitat.",
         "notInvoice": "Aquest justificant acredita el teu patrocini; no substitueix la factura de KORUM ni és un certificat fiscal.",
         "renewal": "Renovació anual: campanyes de l’entitat segons la seva regla",
-        "wholeRenewal": "El 100 % d’aquest import ({amount}) és per a l’entitat: va a les seves campanyes segons la seva regla i, si no n’hi ha cap a temps, a les seves activitats. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat el factura l’entitat."
+        "wholeRenewal": "El 100 % d’aquest import ({amount}) és per a l’entitat: va a les seves campanyes segons la seva regla i, si no n’hi ha cap a temps, a les seves activitats. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat el factura l’entitat.",
+        "metaTitle": "Documents de la teva aportació"
       },
       "factura": {
         "title": "Factura",
@@ -7805,7 +7943,8 @@
         "full": "Llegir les condicions completes",
         "privacy": "Política de privadesa",
         "newTab": "s’obre en una altra pestanya",
-        "version": "Versió de les condicions: {version}"
+        "version": "Versió de les condicions: {version}",
+        "dataSponsor": "Les dades del teu comerç"
       },
       "donation": {
         "who": "<strong>A qui aportes:</strong> a una campanya de {entity}. Els diners són per a {holder}. KORUM posa la plataforma i PAYCOMET processa el pagament.",
@@ -7849,6 +7988,22 @@
           "pledge": "<strong>Qui més les rep:</strong> PAYCOMET, per cobrar cada mes. {entity} no veu qui aporta ni quant, llevat que demanis certificat fiscal."
         },
         "rights": "<strong>Els teus drets:</strong> pots accedir a les teves dades, corregir-les i suprimir-les des de «El meu compte»{email, select, none {} other { o a {email}}}."
+      },
+      "checkboxSponsor": "He llegit i accepto <terms>les condicions per a comerços</terms>",
+      "dataLinkSponsor": "Com fem servir les dades del teu comerç",
+      "sponsor": {
+        "whole": "<strong>El teu import arriba íntegre a {entity}.</strong> La gestió de KORUM va a part i la veus abans de pagar.",
+        "noRefund": "<strong>La teva aportació no es retorna.</strong> Una donació, mai. Un patrocini amb publicitat, només si {entity} no t’admet en els 14 dies següents al teu pagament (si no decideix, quedes admès), o si una renovació es paga dues vegades i ho demanes en 14 dies.",
+        "elsewhereDonation": "<strong>Si la campanya que tries no tira endavant,</strong> els teus diners van a un altre projecte de {entity}. Si no poden anar a cap, passen al seu Fons d’activitats: els teus diners només esperen una campanya nova fins a 70 dies des del teu pagament. El mateix si el teu pagament arriba amb la campanya ja tancada.",
+        "elsewhereAdvertising": "<strong>Si la campanya que tries no tira endavant,</strong> els teus diners van a un altre projecte de {entity}. Si no poden anar a cap, passen al seu Fons d’activitats: els teus diners només esperen una campanya nova fins a 70 dies des del teu pagament. Si el teu pagament arriba amb la campanya ja tancada, {entity} decideix primer si t’admet.",
+        "publicity": "<strong>El que acordis amb {entity} sobre la teva publicitat és cosa vostra.</strong> KORUM no hi intervé.",
+        "data": {
+          "who": "<strong>Qui les tracta:</strong> KORUM{company, select, none {} other { ({company})}}, per gestionar la teva aportació i emetre’n la factura.",
+          "recipients": "<strong>Qui més les rep:</strong> PAYCOMET, per cobrar. I {entity}, que rep el nom del teu comerç, l’import i les teves dades de contacte (persona, correu, telèfon, adreça i pàgina web), per ubicar-te, contactar-te i agrair-te el suport.",
+          "billing": "<strong>Com que és un patrocini amb publicitat,</strong> {entity} rep també les teves dades de facturació (raó social, NIF i domicili fiscal), perquè revisa la teva sol·licitud i t’emet aquesta factura.",
+          "certificate": "<strong>Com que {entity} està acollida a la Llei 49/2002,</strong> rep també la teva raó social, el teu NIF i la teva província, per al teu certificat i la seva declaració anual (Model 182).",
+          "rights": "<strong>Els teus drets:</strong> pots accedir a les dades del teu comerç, corregir-les i suprimir-les{email, select, none { escrivint-nos} other { escrivint a {email}}}."
+        }
       }
     }
   },
@@ -8727,7 +8882,10 @@
         "renewal_rule_saved": "Regla de reassignació de comerços desada",
         "donation_received": "Donació d’un comerç rebuda",
         "amplified": "Comerç que amplia la seva aportació",
-        "mode_changed": "Mode dels comerços canviat"
+        "mode_changed": "Mode dels comerços canviat",
+        "thanks_changed": "Agraïment amb el nom als comerços canviat",
+        "thanks_hidden": "Nom d’un comerç tret de l’agraïment",
+        "thanks_shown": "Nom d’un comerç tornat a mostrar a l’agraïment"
       },
       "privacy": {
         "account_name_rectified": "Nom d’un compte corregit",
@@ -9151,7 +9309,8 @@
           "lateReceived": "Avís a un comerç d’un pagament rebut amb la campanya tancada",
           "donationThanks": "Agraïment a un comerç per la seva donació",
           "amplified": "Avís a un comerç de la seva aportació ampliada",
-          "modeChanged": "Avís a qui signa del canvi de mode dels comerços"
+          "modeChanged": "Avís a qui signa del canvi de mode dels comerços",
+          "donationReceived": "Avís a les persones signants de la donació d’un comerç"
         },
         "activityFund": {
           "received": "Avís de diners rebuts al Fons d’activitats",

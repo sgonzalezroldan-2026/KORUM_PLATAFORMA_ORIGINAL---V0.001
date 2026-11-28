@@ -55,10 +55,11 @@ export function SponsorCard({ sponsor, entityName, pageUrl, contentLang }: { spo
         {/* eslint-disable-next-line @next/next/no-img-element -- logotipo público servido por /api/files/public, de tamaño pequeño y fijo */}
         {sponsor.logoSrc ? <img src={sponsor.logoSrc} alt="" width={96} height={64} loading="lazy" className="h-16 w-auto max-w-24 object-contain" /> : null}
         {/* Lo que escribe el comercio va en el idioma del contenido de la entidad (WCAG 3.1.2). */}
-        <h2 lang={contentLang} className="font-joy text-lg font-bold text-varsity-navy wrap-anywhere">
+        {/* Bajo el encabezado «Comercios amigos» de la página (h2) desde el Sprint 5.16b. */}
+        <h3 lang={contentLang} className="font-joy text-lg font-bold text-varsity-navy wrap-anywhere">
           <span aria-hidden="true">{'🏪 '}</span>
           {sponsor.name}
-        </h2>
+        </h3>
         <p lang={sponsor.sector ? contentLang : undefined} className="text-sm text-ink-soft">
           {sponsor.sector || t('sectorFallback')}
         </p>
@@ -97,9 +98,9 @@ export function SponsorCard({ sponsor, entityName, pageUrl, contentLang }: { spo
         <dialog ref={dialog} aria-labelledby={headingId} className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl bg-white p-0 text-ink shadow-2xl backdrop:bg-varsity-navy-deep/70">
           <div className="space-y-4 p-6">
             <div className="flex items-start justify-between gap-3">
-              <h3 id={headingId} lang={contentLang} className="font-joy text-lg font-bold text-varsity-navy wrap-anywhere">
+              <h4 id={headingId} lang={contentLang} className="font-joy text-lg font-bold text-varsity-navy wrap-anywhere">
                 {t('codeTitle', { name: sponsor.name })}
-              </h3>
+              </h4>
               <button type="button" onClick={() => dialog.current?.close()} aria-label={t('close')} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-xl font-bold text-ink-soft hover:bg-patio-rule">
                 <span aria-hidden="true">{'✕'}</span>
               </button>

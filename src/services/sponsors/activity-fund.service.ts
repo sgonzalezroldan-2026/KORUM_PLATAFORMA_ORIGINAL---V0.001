@@ -60,7 +60,7 @@ export async function moveToActivityFund(tx: Db, sponsorId: number, now: Date): 
   await lockInitiatives(tx, reference.contribution.initiativeId, [], now);
   const sponsor = await tx.sponsor.findUniqueOrThrow({
     where: { id: sponsorId },
-    select: { id: true, organizationId: true, name: true, email: true, status: true, organization: { select: { contentLocale: true } }, contribution: { select: { id: true, status: true, createdAt: true, locale: true, paycometOrder: true } } }
+    select: { id: true, organizationId: true, name: true, email: true, status: true, mode: true, organization: { select: { contentLocale: true } }, contribution: { select: { id: true, status: true, createdAt: true, locale: true, paycometOrder: true } } }
   });
   if (sponsor.status !== 'CREDIT_POOL' || sponsor.contribution?.status !== 'COMPLETED') return { movedCents: 0 };
   const movedCents = await poolBalanceOf(tx, sponsor.organizationId, sponsor.id);
@@ -92,7 +92,7 @@ export async function moveToActivityFund(tx: Db, sponsorId: number, now: Date): 
         locale: sponsor.contribution.locale ?? sponsor.organization.contentLocale,
         toAddress: sponsor.email,
         organizationId: sponsor.organizationId,
-        payloadJson: { sponsorId: sponsor.id, amountCents: movedCents }
+        payloadJson: { sponsorId: sponsor.id, amountCents: movedCents, donation: sponsor.mode === 'DONATION' }
       }
     ],
     skipDuplicates: true

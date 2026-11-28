@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { PortalNav } from '@/components/portal/portal-nav';
 import { SponsorCard } from '@/components/portal/sponsor-card';
 import { JsonLd } from '@/components/seo/json-ld';
 import { EmptyState } from '@/components/ui/empty-state';
+import { localizeRow } from '@/core/public/view-model';
+import { thankedSponsorNames } from '@/core/sponsors/sponsor-thanks';
 import { sortSponsorsByLevel, type SponsorLevel } from '@/core/sponsors/sponsorship-rules';
 import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
@@ -37,25 +39,48 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 /**
- * Comercios amigos (`id="fview-comercios"` del prototipo; QA-F05): los negocios del barrio que apoyan a la entidad, por categoría y siempre en
- * el orden ORO > PLATA > BRONCE. **Nunca importes ni fees**: solo categoría, nombre, tipo de negocio y la ventaja para las familias. Solo
- * aparecen los aprobados por el centro y vigentes. Servidor: todo el contenido está en el HTML inicial.
+ * Comercios amigos (`id="fview-comercios"` del prototipo; QA-F05, QA-COM12). Lo primero, **qué recibe un comercio** según el modo de la entidad (revisión
+ * R-42) y las campañas que puede elegir (hasta seis, primero las que antes cierran). Después, los comercios de publicidad por categoría y siempre en el orden
+ * ORO > PLATA > BRONCE, con su ventaja, y, si la entidad lo activa, el agradecimiento **solo con el nombre** a los que donan, en orden alfabético y durante
+ * 12 meses (Sprint 5.16b, decisiones 23 y 115). **Nunca importes ni gestión**. Servidor: todo el contenido está en el HTML inicial.
  */
 export default async function SponsorsPage({ params }: PageProps) {
   const { locale, orgSlug } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  const [organization, directory, t, nav] = await Promise.all([
+  const [organization, directory, t, nav, format] = await Promise.all([
     loadPortalOrganization(orgSlug),
     loadSponsorDirectory(orgSlug, new Date()),
     getTranslations({ locale, namespace: 'portal.sponsors' }),
-    getTranslations({ locale, namespace: 'portal' })
+    getTranslations({ locale, namespace: 'portal' }),
+    getFormatter({ locale })
   ]);
   const sponsors = sortSponsorsByLevel(directory.sponsors);
+  const thanked = thankedSponsorNames(directory.thanked, organization.contentLocale, directory.thankedHidden);
   const pageUrl = absoluteUrl(locale, sponsorsPath(orgSlug));
-  const collaborate = directory.sponsorableInitiativeId === null ? null : `${checkoutPath(orgSlug, directory.sponsorableInitiativeId)}?modo=comercio`;
+  const campaigns = directory.sponsorable.map((row) => localizeRow(row, locale, organization.contentLocale));
+  const only = campaigns.length === 1 ? campaigns[0] : undefined;
+  // Con una sola campaña, el botón abre su pago; con varias, lleva a la lista para elegir (revisión R-42).
+  const collaborate = only ? `${checkoutPath(orgSlug, only.row.id)}?modo=comercio` : campaigns.length > 1 ? '#campanas' : null;
   const linkClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 text-center font-extrabold';
+  const donation = directory.mode === 'DONATION';
+  const contentLang = organization.contentLocale === locale ? undefined : organization.contentLocale;
+  const gets = donation
+    ? (['donationWhole', directory.certificate ? 'donationCertificate' : 'donationReceipt', 'donationInvoice', 'donationThanks'] as const)
+    : (['advertisingWhole', 'advertisingBadge', 'advertisingPerk', 'advertisingInvoice'] as const);
+  const collaborateLink = (className: string) =>
+    collaborate === null ? null : collaborate.startsWith('#') ? (
+      <a href={collaborate} className={className} data-testid="sponsor-cta">
+        <span aria-hidden="true">{'🏪 '}</span>
+        {t('collaborate')}
+      </a>
+    ) : (
+      <Link href={collaborate} prefetch={false} className={className} data-testid="sponsor-cta">
+        <span aria-hidden="true">{'🏪 '}</span>
+        {t('collaborate')}
+      </Link>
+    );
 
   return (
     <div className="space-y-6">
@@ -68,7 +93,7 @@ export default async function SponsorsPage({ params }: PageProps) {
           <h1 id="sponsors-title" className="font-joy text-2xl font-bold text-slate-900">
             {t('title', { name: organization.name })}
           </h1>
-          <p className="text-ink-soft">{t('intro')}</p>
+          <p className="text-ink-soft">{t(donation ? 'introDonation' : 'intro')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a
@@ -80,26 +105,85 @@ export default async function SponsorsPage({ params }: PageProps) {
             <span aria-hidden="true">{'📤 '}</span>
             {t('share')}
           </a>
-          {collaborate ? (
-            <Link href={collaborate} prefetch={false} className={`${linkClass} bg-varsity-navy text-amber-300`} data-testid="sponsor-cta">
-              <span aria-hidden="true">{'🏪 '}</span>
-              {t('collaborate')}
-            </Link>
-          ) : null}
+          {collaborateLink(`${linkClass} bg-varsity-navy text-amber-300`)}
         </div>
       </section>
 
-      {sponsors.length === 0 ? (
-        <EmptyState icon="🏪" title={t('empty.title')} description={t('empty.description')} playful action={collaborate ? <Link href={collaborate} prefetch={false} className={`${linkClass} bg-varsity-navy text-white`}>{t('collaborate')}</Link> : undefined} />
-      ) : (
-        <ul className="mobile-stack grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-label={t('listLabel')}>
-          {sponsors.map((sponsor) => (
-            <li key={sponsor.id} className="flex">
-              <SponsorCard sponsor={{ id: sponsor.id, name: sponsor.name, sector: sponsor.sector, level: sponsor.categoryLevel as SponsorLevel, promo: sponsor.promo, code: sponsor.code, logoSrc: publicLogoSrc(sponsor.logoFile) }} entityName={organization.name} pageUrl={pageUrl} contentLang={organization.contentLocale === locale ? undefined : organization.contentLocale} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="mobile-stack grid gap-5 md:grid-cols-2">
+        <section aria-labelledby="sponsors-gets" className="space-y-3 rounded-3xl border border-patio-rule bg-white p-5" data-testid="sponsor-gets" data-mode={directory.mode}>
+          <h2 id="sponsors-gets" className="font-corp text-lg font-extrabold text-varsity-navy">
+            {t('gets.title')}
+          </h2>
+          <p className="text-sm text-ink-soft">{t(donation ? 'gets.donationIntro' : 'gets.advertisingIntro', { name: organization.name })}</p>
+          <ul className="list-disc space-y-1.5 ps-5 text-sm text-ink">
+            {gets.map((key) => (
+              <li key={key}>{t(`gets.${key}`, { name: organization.name })}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="campanas" aria-labelledby="sponsors-campaigns" className="scroll-mt-4 space-y-3 rounded-3xl border border-patio-rule bg-white p-5">
+          <h2 id="sponsors-campaigns" className="font-corp text-lg font-extrabold text-varsity-navy">
+            {t('campaigns.title')}
+          </h2>
+          {campaigns.length === 0 ? (
+            <p className="text-sm text-ink-soft">{t('campaigns.none', { name: organization.name })}</p>
+          ) : (
+            <ul className="space-y-2" aria-label={t('campaigns.title')}>
+              {campaigns.map(({ row, lang }) => (
+                <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-patio-cream p-3">
+                  <div className="min-w-0">
+                    <p lang={lang} className="font-bold text-ink wrap-anywhere">
+                      {row.title}
+                    </p>
+                    <p className="text-sm text-ink-soft">{t('campaigns.until', { date: format.dateTime(row.closesAt, { dateStyle: 'long', timeZone: 'Europe/Madrid' }) })}</p>
+                  </div>
+                  <Link href={`${checkoutPath(orgSlug, row.id)}?modo=comercio`} prefetch={false} className={`${linkClass} bg-varsity-navy text-white`} data-testid="sponsor-campaign-cta">
+                    {t('campaigns.cta')}
+                    <span className="sr-only">{`: ${row.title}`}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {sponsors.length > 0 ? (
+        <section aria-labelledby="sponsors-friends" className="space-y-3">
+          <h2 id="sponsors-friends" className="font-corp text-xl font-extrabold text-varsity-navy">
+            {t('listLabel')}
+          </h2>
+          <ul className="mobile-stack grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-label={t('listLabel')}>
+            {sponsors.map((sponsor) => (
+              <li key={sponsor.id} className="flex">
+                <SponsorCard sponsor={{ id: sponsor.id, name: sponsor.name, sector: sponsor.sector, level: sponsor.categoryLevel as SponsorLevel, promo: sponsor.promo, code: sponsor.code, logoSrc: publicLogoSrc(sponsor.logoFile) }} entityName={organization.name} pageUrl={pageUrl} contentLang={contentLang} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {thanked.length > 0 ? (
+        <section aria-labelledby="sponsors-thanks" className="space-y-3 rounded-3xl border border-emerald-300 bg-emerald-50 p-5" data-testid="sponsor-thanks">
+          <h2 id="sponsors-thanks" className="font-joy text-xl font-bold text-emerald-950">
+            <span aria-hidden="true">{'💚 '}</span>
+            {t('thanks.title')}
+          </h2>
+          <p className="text-sm text-emerald-950">{t('thanks.intro', { name: organization.name })}</p>
+          <ul className="flex flex-wrap gap-2" aria-label={t('thanks.title')}>
+            {thanked.map((name) => (
+              <li key={name} lang={contentLang} className="rounded-full border border-emerald-400 bg-white px-3 py-1 font-bold text-emerald-950 wrap-anywhere">
+                {name}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {sponsors.length === 0 && thanked.length === 0 ? (
+        <EmptyState icon="🏪" title={t(donation ? 'empty.titleDonation' : 'empty.title')} description={t(donation ? 'empty.descriptionDonation' : 'empty.description')} playful />
+      ) : null}
     </div>
   );
 }

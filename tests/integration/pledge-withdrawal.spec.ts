@@ -20,6 +20,7 @@ import { buildDonationDocument } from '@/core/tax/donation-document';
 import { stopPledgesWhileDisabled } from '@/services/pledges/pledge-shutdown';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
 import { stopPledgesAndRefund } from '@/services/pledges/pledge-shutdown';
+import { loadRealSourceMargins } from '@/services/admin/pricing-health-data';
 import { cancelPledge, startPledge, type PledgeStart } from '@/services/pledges/pledge.service';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
@@ -292,5 +293,15 @@ describe('Condiciones propias de la aportación mensual (§10)', () => {
       })
     ).rejects.toBe(ROLLBACK);
     expect(current.version).not.toBe(next);
+  });
+});
+
+describe('salud de precios tras devolver la gestión (revisión del CI del 2026-11-28)', () => {
+  it('un cobro con la gestión devuelta no cuenta en el margen de Mi Hucha: su pasarela no es un precio mal puesto', async () => {
+    // Las pruebas de arriba devuelven la gestión de varios cobros (su ingreso vuelve a 0 y la pasarela se queda). Sin excluirlos, el margen real de Mi Hucha
+    // quedaba en negativo y la salud de precios de la consola, que corre después en el CI, avisaba de un margen negativo que no es de la tarifa.
+    const withdrawn = await db.partialRefund.count({ where: { reason: 'PLEDGE_FEE_WITHDRAWAL' } });
+    expect(withdrawn).toBeGreaterThan(0);
+    expect((await loadRealSourceMargins(db)).huchaTopupFeeCents ?? 0).toBeGreaterThanOrEqual(0);
   });
 });

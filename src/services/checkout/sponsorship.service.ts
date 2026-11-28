@@ -1,5 +1,6 @@
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { formatCents } from '@/core/finance/money';
+import type { PaymentTermsOffer } from '@/core/legal/payment-terms';
 import { hashIpSubnet } from '@/core/security/device-signals';
 import { calculateSponsorCharge, newSponsorshipOrder, sponsorFeeBpsFor, sponsorLevelOf, sponsorshipExpiry, sponsorshipInputSchema, sponsorshipInvalidField, type SponsorshipInvalidField } from '@/core/sponsors/sponsorship-rules';
 import { sealDonorTaxId, sealSponsorTaxId, sponsorTaxIdHmac } from '@/core/tax/tax-id-vault';
@@ -9,6 +10,7 @@ import { reserveAttempt } from '@/lib/rate-limit';
 import { CHECKOUT_RULE } from '@/lib/rate-limit-rules';
 import { getSponsorshipContext, isMatchingPoolTaken } from '@/repositories/sponsorship.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
+import { checkAcceptedTerms, recordPaymentAcceptance } from '@/services/legal/payment-acceptance';
 import { loadLockedContribution } from '@/services/payments/payment-reversals';
 import { findAmplifiable, yearTotalCents } from '@/services/sponsors/sponsor-admission';
 import { startHostedRedirect } from './hosted-checkout';
@@ -23,6 +25,10 @@ import type { CheckoutDeps, CheckoutRequestContext } from './checkout.service';
  * el Modelo 182, el NIF, la razón social y la provincia del comercio como donante (queda admitido al cobrarse, sin moderación); en publicidad, la gestión de
  * publicidad y el IVA de la entidad encima del nivel, y la entidad lo modera tras el cobro. Si el comercio ya está admitido en publicidad este año (mismo NIF),
  * el pago es una **ampliación** de su año (decisión 25): vence con él, suma a su categoría y no se modera.
+ *
+ * Desde el Sprint 5.16b (`L-088`, decisión 48) no se cobra sin la casilla de las condiciones para comercios con la versión vigente, que se guarda con el cobro
+ * en la misma transacción; y el pago lleva la dirección del comercio, su web y, en publicidad, la razón social y el domicilio fiscal de su factura si son
+ * distintos (decisiones 52 y 114).
  */
 
 export type SponsorshipStart =
@@ -31,6 +37,8 @@ export type SponsorshipStart =
   | { status: 'CLOSED' }
   /** La entidad cambió el modo de sus comercios mientras se rellenaba el formulario: hay que volver a verlo con el importe nuevo. */
   | { status: 'CHANGED' }
+  /** Se publicó otra versión de las condiciones mientras se rellenaba: se enseña la nueva y se vuelve a marcar la casilla. */
+  | { status: 'TERMS_CHANGED'; terms: PaymentTermsOffer }
   | { status: 'RATE_LIMITED' }
   | { status: 'UNAVAILABLE' };
 
@@ -40,6 +48,12 @@ async function abandonPendingSponsorship(deps: CheckoutDeps, order: string): Pro
     const contribution = await loadLockedContribution(tx, { paycometOrder: order });
     if (contribution) await tx.contribution.updateMany({ where: { id: contribution.id, status: 'PENDING' }, data: { status: 'FAILED' } });
   });
+}
+
+/** `''` si lo escrito es lo mismo que el dato del comercio (sin distinguir mayúsculas ni espacios): así solo se guarda lo que de verdad es distinto. */
+function differentOr(value: string, same: string): string {
+  const clean = value.trim();
+  return clean.toLocaleLowerCase('es').replace(/\s+/g, ' ') === same.trim().toLocaleLowerCase('es').replace(/\s+/g, ' ') ? '' : clean;
 }
 
 export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context: CheckoutRequestContext): Promise<SponsorshipStart> {
@@ -52,6 +66,10 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
 
   // El límite es el mismo que el de las familias: cada inicio crea un patrocinio y un cobro pendientes.
   if (!(await reserveAttempt(deps.db, `${CHECKOUT_RULE.prefix}${hashIpSubnet(deps.hmacSecret, context.ip)}`, CHECKOUT_RULE, now))) return { status: 'RATE_LIMITED' };
+  // Sin las condiciones para comercios publicadas no se cobra; con otra versión que la aceptada, tampoco.
+  const terms = await checkAcceptedTerms(deps.db, 'SPONSOR', input.locale, input.terms);
+  if (terms.status === 'UNAVAILABLE') return { status: 'UNAVAILABLE' };
+  if (terms.status === 'CHANGED') return { status: 'TERMS_CHANGED', terms: terms.terms };
 
   let sponsorship;
   try {
@@ -77,6 +95,8 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
   const email = input.email.toLowerCase();
   // Un comercio que dona es un donante (Ley 49/2002): su NIF, su razón social y su provincia van con el cobro, como los de una familia, para el certificado
   // y el Modelo 182. La provincia es opcional: sin ella el certificado sale igual, pero no entra en el fichero (la entidad lo ve en lo que queda fuera).
+  // La factura de la entidad (solo en publicidad) va a la razón social y al domicilio fiscal, si son otros que el nombre y la dirección del comercio.
+  const billing = mode === 'ADVERTISING' ? { billingName: differentOr(input.billingName, input.businessName), billingAddress: differentOr(input.billingAddress, input.address) } : { billingName: '', billingAddress: '' };
   const donor = mode === 'DONATION' ? { donorFullName: input.businessName.toLocaleUpperCase('es'), donorProvinceCode: input.provinceCode ?? null, ...sealDonorTaxId(taxId.normalized, { keyring: deps.keyring, hmacSecret: deps.hmacSecret }) } : {};
 
   const taken = await inTransaction(deps.db, async (tx) => {
@@ -96,6 +116,9 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
         contactPerson: input.contactPerson,
         phone: input.phone,
         email,
+        address: input.address,
+        website: input.website,
+        ...billing,
         sector: input.sector,
         categoryLevel: level,
         tierRank: rank,
@@ -115,7 +138,7 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
       },
       select: { id: true }
     });
-    await tx.contribution.create({
+    const contribution = await tx.contribution.create({
       data: {
         organizationId: sponsorship.organizationId,
         initiativeId: sponsorship.id,
@@ -131,8 +154,11 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
         paycometOrder: order,
         status: 'PENDING',
         createdAt: now
-      }
+      },
+      select: { id: true }
     });
+    // La versión aceptada va con el cobro, en la misma transacción: sin ella no hay pago que cobrar.
+    await recordPaymentAcceptance(tx, { contributionId: contribution.id, userId: null, terms: terms.terms, now });
     return false;
   });
   if (taken) return { status: 'INVALID', field: 'matching' };

@@ -22,6 +22,7 @@ export type RelocationNotice = 'MOVE' | 'NONE';
 const LOADED = {
   id: true,
   organizationId: true,
+  mode: true,
   initiativeId: true,
   status: true,
   email: true,
@@ -129,13 +130,15 @@ export async function relocateSponsor(tx: Db, sponsorId: number, now: Date, opti
   if (plan.length > 0) {
     const titles = await placeFromPool(tx, money, plan, now);
     await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'APPROVED', creditPoolAt: null } });
-    if (notice === 'MOVE') await queueSponsorNotice(tx, sponsor, 'sponsor.reassigned', `${now.toISOString()}`, { sponsorId: sponsor.id, amountCents: pool, titles: titles.slice(0, 5), more: Math.max(0, titles.length - 5) });
+    if (notice === 'MOVE') await queueSponsorNotice(tx, sponsor, 'sponsor.reassigned', `${now.toISOString()}`, { sponsorId: sponsor.id, amountCents: pool, titles: titles.slice(0, 5), more: Math.max(0, titles.length - 5), donation: sponsor.mode === 'DONATION' });
     return { kind: 'PLACED', titles, amountCents: pool };
   }
   // Sin campaña: espera en la bolsa. Su plazo empieza al entrar; si ya estaba en ella (renovación de la regla, nada elegible aún), se mantiene.
   if (sponsor.status !== 'CREDIT_POOL') {
     await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'CREDIT_POOL', creditPoolAt } });
-    if (notice === 'MOVE') await queueSponsorNotice(tx, sponsor, 'sponsor.creditPool', creditPoolAt.toISOString(), { sponsorId: sponsor.id, amountCents: pool, deadline: deadline.toISOString(), manual: rule === 'MANUAL' });
+    // Si su plazo ya pasó (su campaña se resolvió después del día 70 desde el cobro), no espera nada: la tarea de la bolsa lo pasa al Fondo con su propio
+    // aviso, y este diría una fecha ya pasada (auditoría financiera del 5.16b, R1).
+    if (notice === 'MOVE' && !expired) await queueSponsorNotice(tx, sponsor, 'sponsor.creditPool', creditPoolAt.toISOString(), { sponsorId: sponsor.id, amountCents: pool, deadline: deadline.toISOString(), manual: rule === 'MANUAL', donation: sponsor.mode === 'DONATION' });
   }
   return { kind: 'POOLED', amountCents: pool, deadline, manual: rule === 'MANUAL' };
 }

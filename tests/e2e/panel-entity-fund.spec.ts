@@ -41,7 +41,7 @@ async function openCampaign(slug: string, title: string, closesInDays: number): 
 /** Un comercio dona (nivel Bronce: 100,00 € + 15,00 € de gestión + 3,15 € de IVA) desde la página de comercios de la entidad: en donación, la de una entidad nueva (Sprint 5.16a), queda admitido al pagar. */
 async function sponsor(page: Page, slug: string, name: string, email: string) {
   await page.goto(`/${slug}/comercios`);
-  await page.getByTestId('sponsor-cta').click();
+  await page.getByTestId('sponsor-campaign-cta').first().click();
   await expect(page).toHaveURL(/\/iniciativas\/\d+\/aportar\?modo=comercio$/, NAVIGATION);
   const modal = page.locator('#checkout-modal');
   await expect(modal).toBeVisible(NAVIGATION);
@@ -49,9 +49,11 @@ async function sponsor(page: Page, slug: string, name: string, email: string) {
   await modal.getByLabel('CIF o NIF de facturación').fill('B-12345674');
   await modal.getByLabel('Persona de contacto').fill('Iván Sanz');
   await modal.getByLabel('Teléfono').fill('600 44 55 66');
-  await modal.getByLabel('Email para la factura y para pedirte el logotipo').fill(email);
+  await modal.getByLabel('Email para enviarte tus documentos').fill(email);
+  await modal.getByLabel('Dirección del comercio').fill('Calle Mayor 12, 28013 Madrid');
   // En donación los importes no llevan nombre de categoría: el más bajo es el primero.
   await modal.getByRole('group', { name: '1. Elige el importe de tu donación' }).locator('label').first().click();
+  await modal.locator('#chk-form-comercio').getByTestId('payment-terms-check').check();
   await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
   await expect(page).toHaveURL(/\/aportar\/simulador\?pedido=KS[0-9A-F]{16}&sig=/, NAVIGATION);
   await page.getByRole('button', { name: 'Confirmar el pago' }).click();
@@ -115,7 +117,8 @@ test.describe('Sprint 4.2f · Fondo de actividades de la entidad', () => {
     await runCron(request, 'CREDIT_POOL_EXPIRY', 'credit-pool-expiry');
     await runCron(request, 'OUTBOX_DISPATCH', 'outbox-dispatch');
     const toFund = await emailTo(email, since, (text) => text.includes('Fondo de actividades'));
-    expect(toFund).toContain('no se devuelve una vez admitido el comercio');
+    // En donación (la de una entidad nueva), el texto de una donación (auditoría financiera del 5.16b, H5).
+    expect(toFund).toContain('tu donación es para la entidad y no se devuelve');
 
     // --- Sin los documentos verificados, el Fondo se ve pero no se puede pedir ---
     await page.goto(`/panel/${entity.slug}/fondo`);

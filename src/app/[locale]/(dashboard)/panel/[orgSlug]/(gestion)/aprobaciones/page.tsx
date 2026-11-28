@@ -7,10 +7,12 @@ import { SponsorRenewalRuleForm } from '@/components/panel/sponsor-renewal-rule-
 import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { getEnv } from '@/config/env';
+import { getKeyring } from '@/config/keyring';
 import type { Locale } from '@/i18n/routing';
 import { requirePanelAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
 import { loadApprovalsData } from '@/services/panel/approvals-data';
+import { loadEntityStandingForPanel } from '@/services/entity/standing-view';
 import { loadSponsorModeration } from '@/services/panel/sponsor-moderation-data';
 import { MAX_LOGO_BYTES } from '@/services/storage/sponsor-logo.service';
 
@@ -31,9 +33,10 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ loca
   const { locale, orgSlug } = await params;
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
-  const [data, sponsors, t, tSponsors] = await Promise.all([
+  const [data, sponsors, standing, t, tSponsors] = await Promise.all([
     loadApprovalsData(getPrisma(), getEnv().DATA_HMAC_SECRET, actor, organization.id),
-    loadSponsorModeration(getPrisma(), actor, organization.id),
+    loadSponsorModeration(getPrisma(), actor, organization.id, new Date(), getKeyring()),
+    loadEntityStandingForPanel(getPrisma(), actor, organization.id),
     getTranslations({ locale, namespace: 'panel.approvals' }),
     getTranslations({ locale, namespace: 'panel.sponsors' })
   ]);
@@ -48,7 +51,7 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ loca
 
   const sponsorCard = (sponsor: (typeof sponsors.open)[number]) => (
     <li key={sponsor.id}>
-      <SponsorModerationCard orgSlug={organization.slug} sponsor={sponsor} canModerate={canModerate} maxLogoBytes={MAX_LOGO_BYTES} />
+      <SponsorModerationCard orgSlug={organization.slug} sponsor={sponsor} canModerate={canModerate} maxLogoBytes={MAX_LOGO_BYTES} canShowThanks={standing.entitySuspension === null} />
     </li>
   );
   const sponsorsToDecide = sponsors.open.filter((sponsor) => sponsor.needsDecision).length;
@@ -101,17 +104,17 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ loca
             <h2 id="approvals-sponsors" className="font-corp text-xl font-extrabold text-varsity-navy">
               {tSponsors('title', { count: sponsorsToDecide })}
             </h2>
-            <p className="max-w-3xl text-sm text-ink-soft">{tSponsors('intro')}</p>
+            <p className="max-w-3xl text-sm text-ink-soft">{tSponsors(sponsors.mode === 'DONATION' ? 'introDonation' : 'intro')}</p>
           </header>
           {/* Su propio aviso de éxito, encima de los comercios: al aprobar uno de abajo, el foco no salta al principio de la página. */}
           <ApprovalsNoticeProvider>
             {/* Con `key`, si otra persona firmante cambia la regla, el selector arranca de la guardada al recargar. */}
-            <SponsorRenewalRuleForm key={sponsors.rule} orgSlug={organization.slug} rule={sponsors.rule} canEdit={canModerate} maxDays={sponsors.creditPoolMaxDays} />
+            <SponsorRenewalRuleForm key={sponsors.rule} orgSlug={organization.slug} rule={sponsors.rule} canEdit={canModerate} maxDays={sponsors.creditPoolMaxDays} donation={sponsors.mode === 'DONATION'} />
             {sponsors.open.length === 0 ? (
               <EmptyState
                 icon="🏪"
-                title={tSponsors('empty.title')}
-                description={tSponsors('empty.description')}
+                title={tSponsors(sponsors.mode === 'DONATION' ? 'empty.titleDonation' : 'empty.title')}
+                description={tSponsors(sponsors.mode === 'DONATION' ? 'empty.descriptionDonation' : 'empty.description')}
                 headingLevel={3}
                 playful
                 action={

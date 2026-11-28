@@ -55,7 +55,7 @@ Si la entidad activa `showPublicBreakdown`, la ficha pública **no muestra tramo
 
 ## 5. Comercios: nivel íntegro + gestión encima, en dos modos
 
-> **Decidido (decisiones 23 a 27 y 109 a 112). El motor está construido en el Sprint 5.16a:** los dos modos con la declaración de IVA, el IVA de la entidad (que espera la admisión y pasa a su Fondo de actividades), las dos gestiones en la consola, la donación sin moderación con su certificado y su Modelo 182, el mismo comercio por su NIF y las ampliaciones. **Pendiente:** pantallas, agradecimiento con el nombre y casilla de comercios (5.16b); moderación a 14 días, factura de la entidad, renovación y bajas (5.16c). Lo que sigue en «comportamiento actual» vale para el modo publicidad hasta esos sprints.
+> **Decidido (decisiones 23 a 27 y 109 a 116). El motor está construido en el Sprint 5.16a:** los dos modos con la declaración de IVA, el IVA de la entidad (que espera la admisión y pasa a su Fondo de actividades), las dos gestiones en la consola, la donación sin moderación con su certificado y su Modelo 182, el mismo comercio por su NIF y las ampliaciones. **Las pantallas y el pago, en el 5.16b:** la casilla de las condiciones para comercios en el pago y en la renovación, la dirección y la web del comercio (y, en publicidad, los datos de la factura de la entidad), el modo y la declaración desde el panel, el agradecimiento solo con el nombre si la entidad lo activa y el aviso de cada donación a quienes firman. **Pendiente:** moderación a 14 días, factura de la entidad, renovación y bajas (5.16c). Lo que sigue en «comportamiento actual» vale para el modo publicidad hasta ese sprint.
 
 Cada entidad elige su modo; un cambio de modo afecta solo a los pagos nuevos. **El proyecto ve siempre el nivel íntegro**: comisiones e IVA van encima y los paga el comercio. La comisión de KORUM se llama **«gestión»**, con dos porcentajes en la consola (donación y publicidad, 15 % de partida), y lleva IVA y factura de KORUM en los dos modos.
 
@@ -75,7 +75,7 @@ Cada entidad elige su modo; un cambio de modo afecta solo a los pagos nuevos. **
 - El mismo comercio se reconoce por su NIF dentro de la entidad, aunque cambie el email (decisión 110), y se muestra una sola vez.
 - **IVA de la entidad (publicidad, decisión 109):** espera en `SPONSOR_ENTITY_VAT` y, al admitir al comercio, pasa al Fondo de actividades de la entidad; no cuenta para la meta. **Volver a donación (decisión 112):** los distintivos siguen hasta su fecha, sin renovación ni ampliaciones.
 
-**Comportamiento del modo publicidad (hasta los Sprints 5.16b y 5.16c), que también fija lo que no cambia en los dos modos** (reasignación, bolsa y Fondo de actividades):
+**Comportamiento del modo publicidad (hasta el Sprint 5.16c), que también fija lo que no cambia en los dos modos** (reasignación, bolsa y Fondo de actividades):
 
 
 - El **100 % del nivel elegido** (`100 €`, `250 €` o `500 €`) se suma íntegro a la iniciativa.

@@ -3,6 +3,7 @@ import { postJournal } from '@/core/finance/ledger.service';
 import { bpsOf } from '@/core/finance/money';
 import { gatewayFeeLines, sponsorshipPayinLines } from '@/core/finance/payment-journals';
 import { notifySigners } from '@/core/jobs/notify';
+import { acceptedTermsOf } from '@/services/legal/payment-acceptance';
 import { signCheckoutResult } from '@/core/checkout/checkout-rules';
 import { ACTIVITY_FUND_DAY } from '@/core/sponsors/sponsor-reassignment-rules';
 import { formatCents } from '@/core/finance/money';
@@ -140,6 +141,9 @@ export async function completeSponsorshipInTx(
   }
 }
 
+/** Lo que el aviso de una donación espera en la bandeja de salida si el proveedor de email falla: 30 días. */
+const SIGNER_NOTICE_TTL_MS = 30 * 86_400_000;
+
 /** `true` si la campaña ya tiene una bolsa Matching 2x de otro comercio: activa o de un comercio admitido que aún espera activarla. */
 async function matchingPoolHeldByOther(tx: Db, initiativeId: number, sponsorId: number): Promise<boolean> {
   const { matchingPoolTotalCents } = await tx.initiative.findUniqueOrThrow({ where: { id: initiativeId }, select: { matchingPoolTotalCents: true } });
@@ -165,6 +169,9 @@ async function admitOnPaymentInTx(
   const level = outcome.yearId === null ? sponsor.categoryLevel : (await tx.sponsor.findUniqueOrThrow({ where: { id: outcome.yearId }, select: { categoryLevel: true } })).categoryLevel;
   const donation = sponsor.mode === 'DONATION';
   const documents = documentsSecret ? { order, sig: signCheckoutResult(documentsSecret, order) } : null;
+  // La versión de las condiciones para comercios que aceptó con la casilla (Sprint 5.16b): va en su email, como en el recibo de una familia.
+  const terms = await acceptedTermsOf(tx, contribution.id);
+  const termsVersion = terms ? { termsVersion: terms.version } : {};
   if (documents) {
     await tx.outboxMessage.createMany({
       data: [
@@ -175,8 +182,8 @@ async function admitOnPaymentInTx(
           toAddress: sponsor.email,
           organizationId: sponsor.organizationId,
           payloadJson: donation
-            ? { sponsorId: sponsor.id, amountCents: sponsor.amountCents, matching: outcome.matching, late: outcome.late, ...documents }
-            : { sponsorId: sponsor.id, amountCents: sponsor.amountCents, level, expiresAt: outcome.expiresAt.toISOString(), otherEmail: false, ...documents }
+            ? { sponsorId: sponsor.id, amountCents: sponsor.amountCents, matching: outcome.matching, pool: sponsor.isMatchingPool, late: outcome.late, expiresAt: outcome.expiresAt.toISOString(), ...documents, ...termsVersion }
+            : { sponsorId: sponsor.id, amountCents: sponsor.amountCents, level, expiresAt: outcome.expiresAt.toISOString(), otherEmail: false, ...documents, ...termsVersion }
         },
         // Una ampliación pagada desde otro email también se le dice al email del año: el NIF es suyo (auditoría de seguridad del 5.16a, H1).
         ...(!donation && outcome.yearEmail && outcome.yearEmail !== sponsor.email
@@ -187,12 +194,29 @@ async function admitOnPaymentInTx(
                 locale: contribution.locale,
                 toAddress: outcome.yearEmail,
                 organizationId: sponsor.organizationId,
-                payloadJson: { sponsorId: sponsor.id, amountCents: sponsor.amountCents, level, expiresAt: outcome.expiresAt.toISOString(), otherEmail: true, ...documents }
+                payloadJson: { sponsorId: sponsor.id, amountCents: sponsor.amountCents, level, expiresAt: outcome.expiresAt.toISOString(), otherEmail: true, ...documents, ...termsVersion }
               }
             ]
           : [])
       ],
       skipDuplicates: true
+    });
+  }
+  if (donation) {
+    // Una donación no pasa por la moderación, que es la que avisaba a la entidad: se le dice a quienes firman con el contacto para agradecerlo (decisión 116).
+    await notifySigners(tx, sponsor.organizationId, 'sponsor.donationReceived', `sponsor:${sponsor.id}`, {
+      sponsorId: sponsor.id,
+      initiativeId: contribution.initiativeId,
+      amountCents: sponsor.amountCents,
+      late: outcome.late,
+      // Va a su bolsa Matching 2x: no suma a lo recaudado hasta que duplica donaciones (auditoría financiera del 5.16b, H6).
+      matching: sponsor.isMatchingPool,
+      // Lleva el contacto de un tercero (`secretFields`): sin fecha propia la bandeja lo daría por caducado a la hora (auditoría financiera del 5.16b, H1).
+      expiresAt: new Date(occurredAt.getTime() + SIGNER_NOTICE_TTL_MS).toISOString(),
+      business: sponsor.name,
+      contactPerson: sponsor.contactPerson,
+      email: sponsor.email,
+      phone: sponsor.phone
     });
   }
   await tx.auditLog.create({

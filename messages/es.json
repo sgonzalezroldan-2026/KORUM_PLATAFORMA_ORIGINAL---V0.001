@@ -504,10 +504,11 @@
         "title": "¡Ya formas parte de los comercios amigos!",
         "body": "{organization} ha aprobado tu patrocinio. Tu distintivo de categoría {level} ya aparece en su página de comercios amigos y vale hasta el {date}.",
         "matching": "Tu bolsa Matching 2x ya está activa: cada donación de una familia se duplica con ella hasta agotarla.",
-        "documents": "Desde el botón tienes tu justificante y, desde él, la factura de la gestión y el cartel para tu escaparate. Guarda este email: el enlace es personal. Si quieres compartir el cartel, comparte solo su página: no abre tus documentos.",
+        "documents": "Con el botón tienes tus documentos: el justificante, la factura de la gestión y el cartel para tu escaparate. Guarda este email: el enlace es personal.",
         "levelLabel": "Categoría",
         "until": "Válido hasta",
-        "cta": "Ver mis documentos y mi cartel"
+        "cta": "Ver mis documentos y mi cartel",
+        "summary": "Desde hoy tu patrocinio ya no se devuelve. Si su campaña no sale adelante, va a otro proyecto de {organization} o, si no puede ir a ninguno, a su Fondo de actividades: solo espera a una campaña nueva hasta 70 días desde tu pago."
       },
       "rejected": {
         "subject": "{organization} no ha admitido tu patrocinio",
@@ -548,7 +549,9 @@
         "body": "Según la regla de {organization}, tus {amount} íntegros se han llevado a: {list}.",
         "why": "Así funciona el patrocinio: si la campaña que apoyabas no sale adelante o, al acabar, le sobra parte de tu aportación Matching 2x, tu dinero no se pierde: pasa a otra campaña de la entidad. Sigues apareciendo como comercio amigo.",
         "listMore": "{list} y {more, plural, one {# más} other {# más}}",
-        "cta": "Ver los comercios amigos"
+        "cta": "Ver los comercios amigos",
+        "subjectDonation": "Tu donación a {organization} sigue sumando",
+        "whyDonation": "Así funciona tu donación: si la campaña que apoyabas no sale adelante o, al acabar, le sobra parte de tu aportación Matching 2x, tu dinero no se pierde: pasa a otra campaña de la entidad."
       },
       "creditPool": {
         "subject": "Tu patrocinio a {organization} espera una nueva campaña",
@@ -557,7 +560,8 @@
         "bodyWaiting": "Ahora mismo {organization} no tiene ninguna campaña a la que llevar tus {amount}. Siguen retenidos en PAYCOMET hasta el {deadline}: en cuanto abra una, irán a ella. Si para entonces no se han llevado a ninguna, pasarán a la entidad para sus actividades del curso.",
         "bodyManual": "{organization} elegirá a qué campaña llevar tus {amount}. Siguen retenidos en PAYCOMET hasta el {deadline}; si para entonces no se han llevado a ninguna, pasarán a la entidad para sus actividades del curso.",
         "visible": "Mientras tanto sigues apareciendo como comercio amigo.",
-        "deadline": "Retenido hasta"
+        "deadline": "Retenido hasta",
+        "subjectDonation": "Tu donación a {organization} espera una nueva campaña"
       },
       "renewalInvite": {
         "subject": "{organization} te invita a seguir siendo Comercio amigo",
@@ -575,7 +579,8 @@
         "preheader": "No había ninguna campaña a la que llevarla a tiempo.",
         "title": "Tu aportación sigue sumando",
         "body": "{organization} no ha tenido ninguna campaña a la que llevar tus {amount} antes de que venciera su plazo. Por eso pasan a su Fondo de actividades: la entidad los usará para sus actividades del curso, con las firmas que exige la entidad.",
-        "why": "Así lo prevén las condiciones del patrocinio: tu aportación es para la entidad y no se devuelve una vez admitido el comercio. Tu publicidad sigue igual."
+        "why": "Así lo prevén las condiciones del patrocinio: tu aportación es para la entidad y no se devuelve una vez admitido el comercio. Tu publicidad sigue igual.",
+        "whyDonation": "Así lo prevén las condiciones para comercios: tu donación es para la entidad y no se devuelve."
       },
       "awaitingDecision": {
         "subject": "Un comercio amigo espera vuestra decisión en {organization}",
@@ -595,14 +600,16 @@
       },
       "donationThanks": {
         "subject": "Gracias por tu donación a {organization}",
-        "preheader": "Tu donación ya suma al proyecto.",
+        "preheader": "Gracias: tu donación ya está con {organization}.",
         "title": "¡Gracias por apoyar a {organization}!",
         "body": "Tu donación de {amount} ya suma, íntegra, a la campaña de {organization}.",
         "bodyLate": "Tu donación de {amount} llegó con la campaña ya cerrada. No se pierde: va a otra campaña de {organization} y, si no hay ninguna a tiempo, a sus actividades.",
         "matching": "Además, tu donación duplica las de las familias hasta agotarse: cada una suma el doble gracias a ti.",
         "documents": "Desde el botón tienes tu certificado o justificante de donación y la factura de la gestión de KORUM. Guarda este email: el enlace es personal.",
         "amount": "Importe donado",
-        "cta": "Ver mis documentos"
+        "cta": "Ver mis documentos",
+        "summary": "Tu donación no se devuelve. Si su campaña no sale adelante, va a otro proyecto de {organization} o, si no puede ir a ninguno, a su Fondo de actividades: solo espera a una campaña nueva hasta 70 días desde tu pago.",
+        "bodyPool": "Tu donación de {amount} va, íntegra, a la bolsa Matching 2x de la campaña de {organization}: suma a medida que duplica las donaciones de las familias."
       },
       "amplified": {
         "subject": "Has ampliado tu apoyo a {organization}",
@@ -611,7 +618,8 @@
         "body": "Tu nueva aportación de {amount} ya suma a {organization}. Con todo lo que has aportado este año, tu categoría es {level} hasta el {date}.",
         "documents": "Desde el botón tienes el justificante de esta aportación y la factura de la gestión. La entidad te enviará su factura por el importe y su IVA.",
         "amount": "Nueva aportación",
-        "otherEmail": "Te escribimos porque esta aportación se ha pagado con el NIF de tu comercio desde otro email. Si no la reconoces, díselo a {organization}."
+        "otherEmail": "Te escribimos porque esta aportación se ha pagado con el NIF de tu comercio desde otro email. Si no la reconoces, díselo a {organization}.",
+        "summary": "Una ampliación no se modera ni se devuelve, y vence con tu año de comercio amigo."
       },
       "modeChanged": {
         "preheader": "Afecta a los pagos de comercios desde ahora.",
@@ -628,6 +636,21 @@
           "title": "Comercios: solo donación",
           "body": "Desde el {date}, los comercios que aporten a {organization} lo harán como donación: su dinero suma al momento, sin moderación ni categorías. Los comercios con distintivo lo conservan hasta su fecha, pero ya no se les ofrecerá renovar."
         }
+      },
+      "terms": "Condiciones aceptadas",
+      "donationReceived": {
+        "subject": "Un comercio ha donado a {organization}",
+        "preheader": "Un comercio del barrio os apoya: agradéceselo.",
+        "title": "¡Un comercio del barrio os apoya!",
+        "body": "{business} ha donado {amount} a «{initiative}». Ya suma a la campaña.",
+        "bodyLate": "{business} ha donado {amount}. Llegó con la campaña ya cerrada: va a otra campaña vuestra o, si no hay ninguna a tiempo, a vuestro Fondo de actividades.",
+        "thank": "Aquí tienes su contacto para agradecérselo. Si tenéis activado el agradecimiento con el nombre, ya sale en vuestra página de comercios.",
+        "amount": "Importe donado",
+        "contactPerson": "Persona de contacto",
+        "email": "Email",
+        "phone": "Teléfono",
+        "cta": "Ver en el panel",
+        "bodyMatching": "{business} ha donado {amount} a la bolsa Matching 2x de «{initiative}»: suma a la campaña a medida que duplica las donaciones de las familias."
       }
     },
     "tax": {
@@ -2810,11 +2833,13 @@
     },
     "sponsors": {
       "title": "{count, plural, =0 {Comercios amigos} one {Comercios amigos · # por revisar} other {Comercios amigos · # por revisar}}",
-      "intro": "Los comercios del barrio que patrocinan vuestras campañas. Su pago ya está en la hucha de la iniciativa (o en su bolsa Matching 2x), pero no salen en vuestra página hasta que los aprobéis. Si no los admitís, les devolvemos el 100 % de lo que pagaron.",
+      "intro": "Los comercios del barrio que apoyan vuestras campañas. Los que donan suman al momento y no necesitan vuestra decisión. Los de patrocinio con publicidad ya están en la hucha de la iniciativa (o en su bolsa Matching 2x), pero no salen en vuestra página hasta que los aprobéis; si no los admitís, les devolvemos el 100 % de lo que pagaron.",
       "empty": {
         "title": "Aún no hay comercios amigos",
         "description": "Cuando un comercio patrocine una de vuestras campañas desde su ficha, aparecerá aquí para que lo reviséis.",
-        "cta": "Ver vuestra página de comercios"
+        "cta": "Ver vuestra página de comercios",
+        "titleDonation": "Aún no ha donado ningún comercio",
+        "descriptionDonation": "Cuando un comercio done a una de vuestras campañas, aparecerá aquí con su contacto para que podáis agradecérselo."
       },
       "closedTitle": "{count, plural, one {# comercio no admitido o devuelto} other {# comercios no admitidos o devueltos}}",
       "status": {
@@ -2882,7 +2907,8 @@
           "FILE_MIME_MISMATCH": "El archivo no es la imagen que parece. Probad con otra.",
           "FILE_EXTENSION_MISMATCH": "El nombre del archivo no corresponde a su tipo. Probad con otra imagen.",
           "FILE_TOO_LARGE": "La imagen pesa más de {max} MB.",
-          "generic": "No hemos podido subirlo. Probad de nuevo en unos segundos."
+          "generic": "No hemos podido subirlo. Probad de nuevo en unos segundos.",
+          "DONATION_NO_LOGO": "Este comercio dona: no tiene logotipo ni cartel."
         }
       },
       "metaUnpaid": "Categoría {level} · {sector}",
@@ -2901,7 +2927,9 @@
         "saving": "Guardando…",
         "saved": "Regla guardada: «{rule}».",
         "savedPlaced": "{count, plural, one {Regla guardada. Hemos llevado a una campaña el dinero de # comercio que esperaba en su bolsa.} other {Regla guardada. Hemos llevado a campañas el dinero de # comercios que esperaban en su bolsa.}}",
-        "readOnly": "Solo las personas firmantes de la entidad pueden cambiar la regla."
+        "readOnly": "Solo las personas firmantes de la entidad pueden cambiar la regla.",
+        "labelDonation": "A dónde va el dinero de una campaña que no sale",
+        "helpDonation": "La donación de un comercio no se devuelve. Si la campaña que apoyaba no sale adelante (o le sobra parte de su bolsa Matching 2x), va a otra de vuestras campañas activas. Si no hay ninguna, espera retenida en PAYCOMET (como mucho {days} días y siempre dentro de los 70 desde su pago) y, si no se lleva a ninguna campaña a tiempo, pasa a vuestro Fondo de actividades."
       },
       "detail": {
         "summary": "Ficha / Renovar",
@@ -2935,7 +2963,25 @@
         "invitedOn": "Le enviasteis la invitación a renovar el {date}."
       },
       "renewedElsewhere": "Ya ha renovado: su nuevo año aparece en otra tarjeta de esta lista.",
-      "lateCharge": "Su pago llegó cuando la campaña ya no recaudaba. Su dinero espera en su bolsa: si lo admitís, irá a vuestras campañas según vuestra regla (o, si vence su plazo, a vuestro Fondo de actividades); si no lo admitís, le devolveremos el 100 %."
+      "lateCharge": "Su pago llegó cuando la campaña ya no recaudaba. Su dinero espera en su bolsa: si lo admitís, irá a vuestras campañas según vuestra regla (o, si vence su plazo, a vuestro Fondo de actividades); si no lo admitís, le devolveremos el 100 %.",
+      "metaDonation": "Donación · {sector} · pagada el {date}",
+      "donationNote": "Es una donación: suma al momento, sin distintivo ni renovación. Si tenéis activado el agradecimiento, su nombre sale en vuestra página de comercios.",
+      "address": "Dirección",
+      "website": "Página web",
+      "newTab": "se abre en otra pestaña",
+      "billing": {
+        "label": "Datos para vuestra factura",
+        "taxId": "Con NIF {taxId}"
+      },
+      "thanks": {
+        "hide": "No mostrar su nombre en «Gracias a…»",
+        "show": "Volver a mostrar su nombre",
+        "hidden": "Su nombre no sale en vuestro agradecimiento.",
+        "hiddenDone": "Listo: su nombre ya no sale en vuestra página.",
+        "shown": "Listo: su nombre vuelve a salir si tenéis activado el agradecimiento."
+      },
+      "introDonation": "Los comercios del barrio que donan a vuestras campañas. Su donación suma al momento y no necesita vuestra decisión: aquí tenéis su contacto para agradecérselo y, si lo pide, podéis quitar su nombre de vuestro agradecimiento.",
+      "metaDonationUnpaid": "Donación · {sector}"
     },
     "settings": {
       "metaTitle": "Ajustes de la entidad",
@@ -3413,7 +3459,53 @@
           "generic": "No se ha podido hacer. Probad de nuevo en unos segundos."
         }
       },
-      "suspendedReadOnly": "La entidad está suspendida: mientras dure, estos ajustes no se pueden cambiar. Los documentos del titular, el equipo que firma y la baja siguen abiertos. Mirad el aviso de arriba."
+      "suspendedReadOnly": "La entidad está suspendida: mientras dure, estos ajustes no se pueden cambiar. Los documentos del titular, el equipo que firma y la baja siguen abiertos. Mirad el aviso de arriba.",
+      "sponsors": {
+        "title": "Comercios",
+        "intro": "Cómo apoyan los comercios del barrio vuestras campañas y cómo se lo agradecéis. Cada cambio lo hace una persona firmante y queda en el registro de actividad.",
+        "saving": "Guardando…",
+        "mode": {
+          "legend": "Cómo apoyan los comercios",
+          "current": "Ahora",
+          "options": {
+            "DONATION": {
+              "label": "Solo donación",
+              "help": "El comercio dona y su dinero suma al momento, sin moderación, categoría, ventaja ni cartel. Con la Ley 49/2002 acreditada, recibe su certificado."
+            },
+            "ADVERTISING": {
+              "label": "Patrocinio con publicidad",
+              "help": "El comercio paga además vuestro IVA y recibe distintivo, categoría, ventaja para las familias y cartel. Lo moderáis vosotros y le emitís la factura."
+            }
+          },
+          "declaredOn": "Declarasteis que podéis facturar con IVA el {date}.",
+          "declaration": "Declaro que {holder} está dada de alta para emitir facturas con IVA y que emitirá a cada comercio la factura de su patrocinio. La entidad responde de esta declaración.",
+          "declarationNotice": "Avisaremos a la otra persona firmante y quedará en el registro de actividad.",
+          "declarationRequired": "Marca la declaración para pasar al patrocinio con publicidad.",
+          "backToDonation": "Los comercios con distintivo lo conservan hasta su fecha, sin renovación ni ampliaciones. Los pagos nuevos serán donaciones.",
+          "save": "Guardar el modo",
+          "saved": {
+            "DONATION": "Listo: desde ahora los comercios donan.",
+            "ADVERTISING": "Listo: desde ahora los comercios patrocinan con publicidad."
+          },
+          "noChanges": "Elige el otro modo para poder guardar."
+        },
+        "thanks": {
+          "label": "Agradecer con su nombre a los comercios que donan",
+          "help": "Su nombre sale en vuestra página de comercios, en orden alfabético y durante 12 meses desde su donación, sin importe, categoría ni enlace.",
+          "save": "Guardar",
+          "savedOn": "Listo: el agradecimiento ya se ve en vuestra página.",
+          "savedOff": "Listo: el agradecimiento ya no se ve.",
+          "disableSuspended": "Dejar de mostrar el agradecimiento",
+          "noChanges": "Cambia la casilla para poder guardar."
+        },
+        "errors": {
+          "INVALID_INPUT": "No hemos podido guardar el cambio. Revisa lo marcado.",
+          "DECLARATION_REQUIRED": "Marca la declaración para pasar al patrocinio con publicidad.",
+          "UNCHANGED": "Ya estaba así: otra persona firmante acaba de guardarlo.",
+          "FORBIDDEN": "No puedes cambiar esto: hace falta ser persona firmante de la entidad y haber confirmado tu código.",
+          "failed": "No hemos podido conectar. Vuelve a probarlo."
+        }
+      }
     },
     "fund": {
       "metaTitle": "Fondo de actividades",
@@ -7050,7 +7142,7 @@
       "sponsor": {
         "intro": {
           "title": "Patrocinio 100 % íntegro + categoría Bronce, Plata u Oro",
-          "body": "El importe que elijas llega íntegro a la iniciativa y tu negocio figurará con su distinción durante 12 meses en el directorio de Comercios amigos."
+          "body": "El importe que elijas llega íntegro a la iniciativa. Cuando la entidad te admita, tu negocio figurará con su distintivo durante 12 meses en su página de comercios amigos, con tu ventaja para las familias y un cartel para tu escaparate."
         },
         "tier": {
           "legend": "1. Elige tu categoría de Comercio amigo",
@@ -7078,13 +7170,16 @@
           "promoCodeHint": "Solo letras sin acento, números, guion y guion bajo.",
           "province": "Provincia de tu domicilio fiscal (para el certificado)",
           "provinceNone": "Prefiero no indicarla",
-          "provinceHint": "Con ella, tu donación entra en la declaración de donativos de la entidad (Modelo 182). Sin ella, recibes el certificado igualmente."
+          "provinceHint": "Con ella, tu donación entra en la declaración de donativos de la entidad (Modelo 182). Sin ella, recibes el certificado igualmente.",
+          "address": "Dirección del comercio",
+          "addressPlaceholder": "Calle Mayor 12, 28013 Madrid",
+          "website": "Página web (opcional)",
+          "websitePlaceholder": "www.tucomercio.es"
         },
         "perk": {
           "legend": "Opcional: ventaja para las familias"
         },
         "renewal": "Renovación anual: envíame por email el enlace para renovar (30 días antes de que venza mi distintivo y el día que vence). No hay cobros automáticos.",
-        "legal": "El centro revisará si tu comercio encaja con sus valores y normativa; si no lo admite, te devolvemos el 100 % de lo que has pagado (importe, gestión publicitaria e IVA). Una vez admitido, tu patrocinio es una aportación a la entidad: si la iniciativa no sale adelante (o, con Matching 2x, le sobra parte), pasa a otra iniciativa activa; si no hay ninguna a tiempo, se queda la entidad para sus actividades. Te avisamos en cada paso.",
         "summary": "{amount} íntegros a la iniciativa + {entityVat} de IVA de la entidad + {fee} de gestión de KORUM ({pct} %) + {vat} de IVA de la gestión",
         "errors": {
           "form": "Revisa los datos marcados.",
@@ -7098,26 +7193,41 @@
           "rateLimited": "Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.",
           "unavailable": "No hemos podido abrir la página de pago. No se te ha cobrado nada; prueba de nuevo en unos minutos.",
           "network": "No hemos podido conectar. No se te ha cobrado nada; vuelve a probarlo.",
-          "changed": "La entidad acaba de cambiar cómo reciben los comercios su apoyo y el importe ya no es el que veías. Recarga la página para ver el nuevo antes de pagar."
+          "changed": "La entidad acaba de cambiar cómo reciben los comercios su apoyo y el importe ya no es el que veías. Recarga la página para ver el nuevo antes de pagar.",
+          "address": "Escribe la dirección del comercio: calle, número, código postal y localidad.",
+          "website": "Revisa la página web: por ejemplo, www.tucomercio.es.",
+          "terms": "Marca la casilla para continuar.",
+          "termsChanged": "Las condiciones se acaban de actualizar. Revisa el resumen y vuelve a marcar la casilla.",
+          "links": "Escribe solo el texto, sin enlaces, webs ni emails."
         },
         "summaryDonation": "{amount} íntegros a la iniciativa + {fee} de gestión de KORUM ({pct} %) + {vat} de IVA de la gestión",
         "donation": {
           "intro": {
             "title": "Donación 100 % íntegra a la entidad",
-            "body": "El importe que elijas llega íntegro a la iniciativa y suma al momento."
+            "body": "El importe que elijas llega íntegro a la iniciativa y suma al momento. Recibes un justificante de tu donación y la factura de la gestión de KORUM.",
+            "bodyCertificate": "El importe que elijas llega íntegro a la iniciativa y suma al momento. Recibes tu certificado de donación (Ley 49/2002) y la factura de la gestión de KORUM."
           },
           "matching": {
             "label": "Destinar mi donación a la bolsa Matching 2x",
             "help": "Duplicará las donaciones de las familias hasta agotar tu importe, desde ahora. La ficha lo dice sin tu nombre."
           },
-          "legal": "Es una donación: suma al momento y no se devuelve. Si la iniciativa no sale adelante (o, con Matching 2x, le sobra parte), pasa a otra iniciativa de la entidad o, si no hay ninguna a tiempo, a sus actividades. La gestión de KORUM y su IVA se cobran aparte y constan en su factura.",
           "businessName": "Razón social (o apellidos y nombre si eres autónomo)",
           "tier": {
             "legend": "1. Elige el importe de tu donación",
             "whole": "El importe llega íntegro a la iniciativa. La gestión de KORUM y su IVA se suman aparte.",
             "suggested": "Sugerido"
-          }
-        }
+          },
+          "email": "Email para enviarte tus documentos",
+          "businessNameHint": "Si la entidad activa su agradecimiento, este nombre saldrá en su lista «Gracias a…» de su página de comercios."
+        },
+        "billing": {
+          "summary": "¿La factura va a otro nombre o a otra dirección?",
+          "help": "Rellénalo solo si la razón social o el domicilio fiscal no son el nombre y la dirección de arriba. La entidad te emite su factura con ellos.",
+          "name": "Razón social (opcional)",
+          "address": "Domicilio fiscal (opcional)"
+        },
+        "termsLine": "Tu aportación no se devuelve: una donación, nunca; un patrocinio, solo en los dos casos que explican las condiciones. Si te cobramos dos veces por error, te lo devolvemos.",
+        "renewalNote": "Si no la marcas, la entidad aún puede enviarte una invitación a renovar al año."
       },
       "voucher": {
         "fee": "{fixed} + {pct} por compra",
@@ -7287,7 +7397,9 @@
       "listLabel": "Comercios amigos",
       "empty": {
         "title": "Aún no hay comercios amigos",
-        "description": "Cuando un comercio del barrio apoye una iniciativa y el centro lo apruebe, aparecerá aquí con su categoría y sus ventajas para las familias."
+        "description": "Cuando un comercio del barrio apoye una iniciativa y el centro lo apruebe, aparecerá aquí con su categoría y sus ventajas para las familias.",
+        "titleDonation": "Tu comercio puede ser el primero",
+        "descriptionDonation": "Los comercios del barrio pueden apoyar las campañas de la entidad con una donación íntegra."
       },
       "level": {
         "ORO": "Comercio amigo · Categoría ORO",
@@ -7304,7 +7416,32 @@
       "shareWhatsapp": "Compartir por WhatsApp",
       "shareMessage": "¡Gracias a {name} por apoyar a {entity} en KORUM! Cupón: {code}",
       "shareCard": "Compartir",
-      "shareMessageNoCode": "¡Gracias a {name} por apoyar a {entity} en KORUM!"
+      "shareMessageNoCode": "¡Gracias a {name} por apoyar a {entity} en KORUM!",
+      "introDonation": "Los comercios del barrio también pueden apoyar nuestras campañas con una donación que llega íntegra.",
+      "gets": {
+        "title": "¿Qué recibe tu comercio?",
+        "donationIntro": "{name} recibe el apoyo de los comercios como donación.",
+        "advertisingIntro": "{name} ofrece a los comercios un patrocinio con publicidad.",
+        "donationWhole": "Tu donación llega íntegra a la campaña que elijas y suma al momento.",
+        "donationCertificate": "Un certificado de donación (Ley 49/2002) para tu declaración.",
+        "donationReceipt": "Un justificante de tu donación.",
+        "donationInvoice": "La factura de la gestión de KORUM, que se paga aparte.",
+        "donationThanks": "Si {name} lo activa, tu nombre en su lista de agradecimientos durante 12 meses.",
+        "advertisingWhole": "Tu patrocinio llega íntegro a la campaña que elijas.",
+        "advertisingBadge": "Cuando {name} te admite, tu distintivo de comercio amigo (Bronce, Plata u Oro) durante 12 meses en esta página.",
+        "advertisingPerk": "Tu ventaja para las familias y un cartel para tu escaparate.",
+        "advertisingInvoice": "La factura de tu patrocinio, que te emite {name}, y la de la gestión de KORUM."
+      },
+      "campaigns": {
+        "title": "Elige la campaña que quieres apoyar",
+        "none": "Ahora {name} no tiene campañas abiertas. Vuelve pronto.",
+        "until": "Hasta el {date}",
+        "cta": "Apoyar esta campaña"
+      },
+      "thanks": {
+        "title": "Gracias a…",
+        "intro": "Los comercios del barrio que han donado a {name} en los últimos 12 meses."
+      }
     },
     "sponsorDocs": {
       "platform": "KORUM · plataforma tecnológica",
@@ -7334,7 +7471,8 @@
         "whole": "El 100 % de este importe ({amount}) llega íntegro a la iniciativa. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad, si lo hay, lo factura la entidad.",
         "notInvoice": "Este justificante acredita tu patrocinio; no sustituye a la factura de KORUM ni es un certificado fiscal.",
         "renewal": "Renovación anual: campañas de la entidad según su regla",
-        "wholeRenewal": "El 100 % de este importe ({amount}) es para la entidad: va a sus campañas según su regla y, si no hay ninguna a tiempo, a sus actividades. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad lo factura la entidad."
+        "wholeRenewal": "El 100 % de este importe ({amount}) es para la entidad: va a sus campañas según su regla y, si no hay ninguna a tiempo, a sus actividades. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad lo factura la entidad.",
+        "metaTitle": "Documentos de tu aportación"
       },
       "factura": {
         "title": "Factura",
@@ -7805,7 +7943,8 @@
         "full": "Leer las condiciones completas",
         "privacy": "Política de privacidad",
         "newTab": "se abre en otra pestaña",
-        "version": "Versión de las condiciones: {version}"
+        "version": "Versión de las condiciones: {version}",
+        "dataSponsor": "Los datos de tu comercio"
       },
       "donation": {
         "who": "<strong>A quién aportas:</strong> a una campaña de {entity}. El dinero es para {holder}. KORUM pone la plataforma y PAYCOMET procesa el pago.",
@@ -7849,6 +7988,22 @@
           "pledge": "<strong>Quién más los recibe:</strong> PAYCOMET, para cobrar cada mes. {entity} no ve quién aporta ni cuánto, salvo que pidas certificado fiscal."
         },
         "rights": "<strong>Tus derechos:</strong> puedes acceder a tus datos, corregirlos y suprimirlos desde Mi cuenta{email, select, none {} other { o en {email}}}."
+      },
+      "checkboxSponsor": "He leído y acepto <terms>las condiciones para comercios</terms>",
+      "dataLinkSponsor": "Cómo usamos los datos de tu comercio",
+      "sponsor": {
+        "whole": "<strong>Tu importe llega íntegro a {entity}.</strong> La gestión de KORUM va aparte y la ves antes de pagar.",
+        "noRefund": "<strong>Tu aportación no se devuelve.</strong> Una donación, nunca. Un patrocinio con publicidad, solo si {entity} no te admite en los 14 días siguientes a tu pago (si no decide, quedas admitido), o si una renovación se paga dos veces y lo pides en 14 días.",
+        "elsewhereDonation": "<strong>Si la campaña que eliges no sale adelante,</strong> tu dinero va a otro proyecto de {entity}. Si no puede ir a ninguno, pasa a su Fondo de actividades: tu dinero solo espera a una campaña nueva hasta 70 días desde tu pago. Lo mismo si tu pago llega con la campaña ya cerrada.",
+        "elsewhereAdvertising": "<strong>Si la campaña que eliges no sale adelante,</strong> tu dinero va a otro proyecto de {entity}. Si no puede ir a ninguno, pasa a su Fondo de actividades: tu dinero solo espera a una campaña nueva hasta 70 días desde tu pago. Si tu pago llega con la campaña ya cerrada, {entity} decide primero si te admite.",
+        "publicity": "<strong>Lo que acuerdes con {entity} sobre tu publicidad es cosa vuestra.</strong> KORUM no interviene.",
+        "data": {
+          "who": "<strong>Quién los trata:</strong> KORUM{company, select, none {} other { ({company})}}, para gestionar tu aportación y emitir su factura.",
+          "recipients": "<strong>Quién más los recibe:</strong> PAYCOMET, para cobrar. Y {entity}, que recibe el nombre de tu comercio, el importe y tus datos de contacto (persona, email, teléfono, dirección y página web), para ubicarte, contactarte y agradecerte tu apoyo.",
+          "billing": "<strong>Como es un patrocinio con publicidad,</strong> {entity} recibe también tus datos de facturación (razón social, NIF y domicilio fiscal), porque revisa tu solicitud y te emite esa factura.",
+          "certificate": "<strong>Como {entity} está acogida a la Ley 49/2002,</strong> recibe también tu razón social, tu NIF y tu provincia, para tu certificado y su declaración anual (Modelo 182).",
+          "rights": "<strong>Tus derechos:</strong> puedes acceder a los datos de tu comercio, corregirlos y suprimirlos{email, select, none { escribiéndonos} other { escribiendo a {email}}}."
+        }
       }
     }
   },
@@ -8727,7 +8882,10 @@
         "renewal_rule_saved": "Regla de reasignación de comercios guardada",
         "donation_received": "Donación de un comercio recibida",
         "amplified": "Comercio que amplía su aportación",
-        "mode_changed": "Modo de los comercios cambiado"
+        "mode_changed": "Modo de los comercios cambiado",
+        "thanks_changed": "Agradecimiento con el nombre a los comercios cambiado",
+        "thanks_hidden": "Nombre de un comercio quitado del agradecimiento",
+        "thanks_shown": "Nombre de un comercio vuelto a mostrar en el agradecimiento"
       },
       "privacy": {
         "account_name_rectified": "Nombre de una cuenta corregido",
@@ -9151,7 +9309,8 @@
           "lateReceived": "Aviso a un comercio de un pago recibido con la campaña cerrada",
           "donationThanks": "Agradecimiento a un comercio por su donación",
           "amplified": "Aviso a un comercio de su aportación ampliada",
-          "modeChanged": "Aviso a quienes firman del cambio de modo de los comercios"
+          "modeChanged": "Aviso a quienes firman del cambio de modo de los comercios",
+          "donationReceived": "Aviso a quienes firman de la donación de un comercio"
         },
         "activityFund": {
           "received": "Aviso de dinero recibido en el Fondo de actividades",

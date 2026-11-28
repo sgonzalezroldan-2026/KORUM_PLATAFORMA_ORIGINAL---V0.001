@@ -14,7 +14,8 @@ import { reviewNote } from './org-360-rules';
  * Direcciones y enlaces: un texto libre con el nombre de la plataforma no puede llevar ninguno (un cliente de correo convierte en enlace una dirección escrita, y sería
  * el camino más corto a un phishing: auditoría de seguridad del 5.3, I3). Se rechaza un esquema (`https:`, `//`), `www.`, un `@` y **cualquier** dominio (letras, un punto y letras: un cliente de correo convierte en enlace terminaciones nuevas como `.help` o `.ai`). Un texto como `importe.Total` también se rechaza: es preferible a dejar pasar un enlace.
  */
-export const hasLinkOrAddress = (value: string): boolean => /(https?:|ftp:|\/\/|www\.|@)/i.test(value) || /\b[a-z0-9-]{2,}\.[a-z]{2,}\b/i.test(value);
+export { hasLinkOrAddress } from '@/core/security/link-text';
+import { hasLinkOrAddress } from '@/core/security/link-text';
 const noLinks = (value: string) => !hasLinkOrAddress(value);
 
 /** Email directo de KORUM a quienes firman por una entidad (prototipo `✉️ Enviar email directo al centro`): texto libre, sin enlaces, con tope por entidad y por persona. */

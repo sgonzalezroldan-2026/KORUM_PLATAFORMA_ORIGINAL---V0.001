@@ -32,10 +32,13 @@ const valid = {
   contactPerson: 'Marta López',
   phone: '600 11 22 33',
   email: 'marta@laespiga.example',
+  address: 'Calle Mayor 12, 28013 Madrid',
   sector: 'Panadería',
   promo: '10 % en pan',
   promoCode: 'CERVANTES10',
-  autoRenew: true
+  autoRenew: true,
+  // La casilla de las condiciones para comercios (Sprint 5.16b): sin ella no se paga.
+  terms: { accepted: true, version: '2026-11-20', locale: 'es' }
 };
 
 describe('categoría del comercio', () => {
@@ -157,7 +160,7 @@ describe('asiento del cobro', () => {
 });
 
 describe('borrador del comercio tras un pago rechazado (QA-F10)', () => {
-  const offer: SponsorOffer = { tiersCents: TIERS, feeBps: 1_500, mode: 'ADVERTISING', certificate: false, matchingAvailable: false };
+  const offer: SponsorOffer = { tiersCents: TIERS, feeBps: 1_500, mode: 'ADVERTISING', certificate: false, matchingAvailable: false, terms: null };
 
   it('el nivel sugerido es Plata y la renovación empieza activada', () => {
     expect(suggestedTier(offer)).toBe(25_000);

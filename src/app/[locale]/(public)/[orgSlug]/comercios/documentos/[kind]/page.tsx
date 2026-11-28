@@ -26,8 +26,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { locale, kind } = await params;
   if (!isLocale(locale) || !isKind(kind)) return {};
   const t = await getTranslations({ locale, namespace: 'portal.sponsorDocs' });
-  // Contiene datos fiscales del comercio: nunca se indexa ni se envía en el `Referer`.
-  return { title: t(`${kind}.title`), robots: { index: false, follow: false }, referrer: 'no-referrer' };
+  // Contiene datos fiscales del comercio: nunca se indexa ni se envía en el `Referer`. El título de la pestaña no sabe si es una donación o un patrocinio
+  // (no abre el pedido sin comprobar su firma): el del justificante es neutro (deuda N4 del 5.16a, resuelta en el 5.16b).
+  return { title: kind === 'justificante' ? t('justificante.metaTitle') : t(`${kind}.title`), robots: { index: false, follow: false }, referrer: 'no-referrer' };
 }
 
 /**

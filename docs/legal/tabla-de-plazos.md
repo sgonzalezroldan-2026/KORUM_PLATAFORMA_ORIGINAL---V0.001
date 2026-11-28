@@ -119,7 +119,7 @@ Los 3 años de las dos últimas filas son el plazo en que prescriben las infracc
 
 | Dato | Responde | Plazo | Después | Estado |
 | :--- | :--- | :--- | :--- | :--- |
-| Comercio que empezó un pago y no lo completó (contacto y NIF cifrado) | KORUM | 30 días | Borrado, con su cobro fallido | Hecho |
+| Comercio que empezó un pago y no lo completó (contacto con dirección y web, NIF cifrado, datos de factura y la aceptación de las condiciones de ese pago) | KORUM | 30 días | Borrado, con su cobro fallido y esa aceptación (Sprint 5.16b) | Hecho |
 | Contacto de un comercio con patrocinio (persona, teléfono, email, dirección y web) | KORUM, y la entidad desde que lo recibe | Mientras dure su distintivo y 1 año más | Se vacía | Sprint 5.16c (hoy se conserva sin plazo) |
 | Contacto de un comercio que dona | KORUM, y la entidad desde que lo recibe | 5 años desde su última donación (decisión 52) | Se vacía | Sprint 5.16c (hoy se conserva sin plazo) |
 | Datos de facturación del comercio (razón social, NIF cifrado y domicilio fiscal) | KORUM | 6 años desde el cierre del ejercicio de su último cobro | Se vacían | Sprint 5.16c (hoy se conservan sin plazo) |

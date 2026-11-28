@@ -17,20 +17,43 @@ import { ResourceNotFoundError } from './tenant-guard';
 export async function listFriendlySponsors(db: KorumPrismaClient, slug: string, now: Date) {
   return db.sponsor.findMany({
     // Solo los de publicidad, una vez cada uno (las ampliaciones suman a su año, que lleva la categoría de la suma). Los que donan no tienen distintivo:
-    // su agradecimiento solo con el nombre llega en el Sprint 5.16b (decisión 23).
+    // su agradecimiento, solo con el nombre, es `listThankedSponsors` (Sprint 5.16b, decisión 23).
     where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, mode: 'ADVERTISING', amplifiesId: null, expiresAt: { gt: now }, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
     select: { id: true, name: true, sector: true, categoryLevel: true, tierRank: true, promo: true, code: true, logoFile: { select: { id: true, visibility: true, deletedAt: true } } },
     orderBy: [{ tierRank: 'desc' }, { id: 'asc' }]
   });
 }
 
-/** Iniciativa a la que se puede patrocinar ahora: la que antes cierra, entre las que recaudan un presupuesto (no una taquilla). */
-export async function findSponsorableInitiative(db: KorumPrismaClient, slug: string, now: Date) {
-  return db.initiative.findFirst({
+/** Campañas que un comercio puede elegir en la página de comercios (Sprint 5.16b, revisión R-42): las que recaudan un presupuesto, primero las que antes cierran. */
+export const SPONSORABLE_SHOWN = 6;
+
+export async function listSponsorableInitiatives(db: KorumPrismaClient, slug: string, now: Date) {
+  return db.initiative.findMany({
     where: { status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE } },
     orderBy: [{ closesAt: 'asc' }, { id: 'asc' }],
-    select: { id: true }
+    take: SPONSORABLE_SHOWN,
+    select: { id: true, title: true, description: true, translationsJson: true, closesAt: true }
   });
+}
+
+/** Lo que la página de comercios necesita de la entidad (Sprint 5.16b): su modo hoy, si agradece con el nombre y si emite certificado de donación. */
+export async function getSponsorPageFacts(db: KorumPrismaClient, slug: string) {
+  return db.organization.findFirst({ where: { slug, ...PUBLIC_ORGANIZATION_WHERE }, select: { sponsorMode: true, sponsorThanksEnabled: true, ley49: true, ley49VerifiedAt: true } });
+}
+
+/**
+ * Comercios que donan y a los que la entidad agradece **solo con su nombre** (Sprint 5.16b, decisión 23): solo si la entidad lo activó, durante 12 meses
+ * desde cada donación (`expiresAt`), sin las devueltas. Solo el nombre y lo que hace falta para mostrarlo una vez por comercio (su huella de NIF, que no sale
+ * de aquí hacia la vista); nunca el importe, el contacto ni la campaña.
+ */
+export async function listThankedSponsors(db: KorumPrismaClient, slug: string, now: Date) {
+  const organization = { slug, sponsorThanksEnabled: true, ...PUBLIC_ORGANIZATION_WHERE };
+  const [rows, hidden] = await Promise.all([
+    db.sponsor.findMany({ where: { mode: 'DONATION', paidAt: { not: null }, status: { in: ['APPROVED', 'CREDIT_POOL'] }, expiresAt: { gt: now }, organization }, select: { id: true, name: true, cifHmac: true, paidAt: true } }),
+    // Los que la entidad quitó del agradecimiento, aunque su donación ya haya vencido: su nombre no vuelve con una donación nueva.
+    db.sponsor.findMany({ where: { mode: 'DONATION', thanksHiddenAt: { not: null }, organization }, select: { name: true, cifHmac: true } })
+  ]);
+  return { rows, hidden };
 }
 
 /**

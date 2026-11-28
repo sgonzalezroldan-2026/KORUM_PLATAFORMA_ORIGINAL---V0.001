@@ -103,7 +103,9 @@ export async function sponsor(page: Page, t: T, locale: Lang, options: { slug: s
   await modal.getByLabel(t('portal.checkout.sponsor.fields.taxId')).fill('B12345674');
   await modal.getByLabel(t('portal.checkout.sponsor.fields.contactPerson')).fill('Marta López');
   await modal.getByLabel(t('portal.checkout.sponsor.fields.phone')).fill('600 11 22 33');
-  await modal.getByLabel(t('portal.checkout.sponsor.fields.email')).fill(options.email);
+  await modal.getByLabel(t('portal.checkout.sponsor.donation.email')).fill(options.email);
+  await modal.getByLabel(t('portal.checkout.sponsor.fields.address')).fill('Calle Mayor 12, 28013 Madrid');
+  await modal.locator('#chk-form-comercio').getByTestId('payment-terms-check').check();
   // El nivel más alto (Oro). En donación los importes no llevan nombre de categoría: es la última opción del selector.
   await modal.getByRole('group', { name: t('portal.checkout.sponsor.donation.tier.legend') }).locator('label').last().click();
   // Nivel íntegro + gestión + IVA = total (Regla 02 §5): la gestión es el porcentaje que dice la pantalla sobre el nivel y el IVA, el 21 % de la gestión.

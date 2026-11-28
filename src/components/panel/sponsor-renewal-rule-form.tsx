@@ -12,7 +12,7 @@ import { useApprovalsNotice } from './approvals-notice';
  * Regla de la entidad para el dinero de los comercios (`id="sch-sponsor-renewal-rule"`, `function saveSponsorRenewalRule` del prototipo): a dónde va
  * una renovación anual y el patrocinio de una campaña que no sale. Las dos personas firmantes la cambian; el Super-Admin la ve sin poder tocarla.
  */
-export function SponsorRenewalRuleForm({ orgSlug, rule, canEdit, maxDays }: { orgSlug: string; rule: SponsorRenewalRule; canEdit: boolean; maxDays: number }) {
+export function SponsorRenewalRuleForm({ orgSlug, rule, canEdit, maxDays, donation = false }: { orgSlug: string; rule: SponsorRenewalRule; canEdit: boolean; maxDays: number; donation?: boolean }) {
   const t = useTranslations('panel.sponsors.rule');
   const tErrors = useTranslations('panel.approvals.errors');
   const router = useRouter();
@@ -43,10 +43,10 @@ export function SponsorRenewalRuleForm({ orgSlug, rule, canEdit, maxDays }: { or
     <form onSubmit={submit} className="flex flex-col gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-4" data-testid="sponsor-renewal-rule">
       <label htmlFor={ids.select} className="font-corp font-extrabold text-varsity-navy">
         <span aria-hidden="true">{'🔄 '}</span>
-        {t('label')}
+        {t(donation ? 'labelDonation' : 'label')}
       </label>
       <p id={ids.help} className="text-sm text-ink-soft">
-        {t('help', { days: maxDays })}
+        {t(donation ? 'helpDonation' : 'help', { days: maxDays })}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <select

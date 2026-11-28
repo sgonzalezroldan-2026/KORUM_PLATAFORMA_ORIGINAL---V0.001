@@ -71,13 +71,17 @@ export default async function CheckoutPage({ params, searchParams }: PageProps) 
     if (error instanceof ResourceNotFoundError) return null;
     throw error;
   });
-  const sponsor = sponsorship && sponsorship.status === 'FUNDRAISING' && sponsorship.closesAt > new Date() && sponsorship.organization.sponsorTiersCents.length > 0
+  const sponsorOpen = sponsorship !== null && sponsorship.status === 'FUNDRAISING' && sponsorship.closesAt > new Date() && sponsorship.organization.sponsorTiersCents.length > 0;
+  // Las condiciones para comercios que acepta su casilla (Sprint 5.16b, `L-088`).
+  const sponsorTerms = sponsorOpen ? await currentPaymentTerms(getPrisma(), 'SPONSOR', locale) : null;
+  const sponsor = sponsorship && sponsorOpen
     ? {
         tiersCents: [...sponsorship.organization.sponsorTiersCents].sort((a, b) => a - b),
         feeBps: sponsorFeeBpsFor(sponsorship.organization, sponsorship.organization.sponsorMode),
         mode: sponsorship.organization.sponsorMode,
         certificate: sponsorship.organization.sponsorMode === 'DONATION' && isLey49Verified(sponsorship.organization),
-        matchingAvailable: !sponsorship.matchingPoolTaken
+        matchingAvailable: !sponsorship.matchingPoolTaken,
+        terms: sponsorTerms
       }
     : null;
   // Las condiciones que acepta la casilla (Sprint 5.15): las de uso en una donación; las de entradas y vales en una compra.

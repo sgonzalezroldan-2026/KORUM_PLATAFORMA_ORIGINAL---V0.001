@@ -10,11 +10,15 @@ import { Link } from '@/i18n/navigation';
  * y **los datos** (quién los trata, para qué, quién más los recibe y los derechos), y los enlaces al texto completo y a la política de privacidad. Se abre desde
  * la casilla («las condiciones») o desde «Cómo usamos tus datos», que la abre por el bloque de los datos: la privacidad se informa, no se acepta.
  *
+ * Desde el Sprint 5.16b también el pago de un comercio (`SPONSOR`, primeras capas §3, `L-088`): lo que acepta según el modo de la entidad (donación o
+ * patrocinio con publicidad), a dónde va su dinero si la campaña no sale o su pago llega con ella cerrada (70 días hasta el Fondo de actividades, `L-081` y
+ * `L-082`) y qué datos suyos recibe la entidad (`L-040`, decisión 52).
+ *
  * Diálogo nativo (`showModal`), también encima del diálogo del pago: atrapa el foco, se cierra con Escape o con «Cerrar», no pierde lo escrito y devuelve el
  * foco a donde estaba. Los enlaces se abren en otra pestaña.
  */
 
-export type ConditionsKind = 'DONATION' | 'TICKET' | 'VOUCHER' | 'NO_PRODUCT' | 'PLEDGE';
+export type ConditionsKind = 'DONATION' | 'TICKET' | 'VOUCHER' | 'NO_PRODUCT' | 'PLEDGE' | 'SPONSOR';
 
 export interface ConditionsFacts {
   kind: ConditionsKind;
@@ -27,6 +31,8 @@ export interface ConditionsFacts {
   validUntilIso: string | null;
   /** Datos de KORUM (`platform.company`): sin ellos, la frase se dice sin el dato. */
   company: { legalName: string | null; privacyEmail: string | null };
+  /** Solo el pago de un comercio: el modo de la entidad y si emite certificado de donación (Ley 49/2002 acreditada). */
+  sponsor?: { mode: 'DONATION' | 'ADVERTISING'; certificate: boolean } | null;
   /** Ruta pública del texto completo y versión que se acepta. */
   documentPath: string;
   version: string | null;
@@ -70,8 +76,16 @@ export const ConditionsDialog = forwardRef<ConditionsDialogHandle, { facts: Cond
   const values = { entity: purchase ? facts.holder : facts.entityName, holder: facts.holder, company: facts.company.legalName ?? 'none', email: facts.company.privacyEmail ?? 'none', strong };
   const validUntil = facts.validUntilIso ? format.dateTime(new Date(facts.validUntilIso), { dateStyle: 'long', timeZone: 'Europe/Madrid' }) : '';
 
+  const sponsorMode = facts.sponsor?.mode ?? 'DONATION';
   const accept: ReactNode[] =
-    facts.kind === 'DONATION'
+    facts.kind === 'SPONSOR'
+      ? [
+          t.rich('sponsor.whole', values),
+          t.rich('sponsor.noRefund', values),
+          t.rich(sponsorMode === 'ADVERTISING' ? 'sponsor.elsewhereAdvertising' : 'sponsor.elsewhereDonation', values),
+          ...(sponsorMode === 'ADVERTISING' ? [t.rich('sponsor.publicity', values)] : [])
+        ]
+      : facts.kind === 'DONATION'
       ? (['who', 'allOrNothing', 'smaller', 'notPurchase', 'voluntary', 'adult'] as const).map((key) => t.rich(`donation.${key}`, values))
       : facts.kind === 'PLEDGE'
         ? (['what', 'pause', 'withdrawal', 'noBalance'] as const).map((key) => t.rich(`pledge.${key}`, values))
@@ -84,7 +98,16 @@ export const ConditionsDialog = forwardRef<ConditionsDialogHandle, { facts: Cond
   const group = facts.kind === 'PLEDGE' ? 'pledge' : purchase ? 'purchase' : 'donation';
   // La aportación «sin producto» no recibe entradas ni vales: sus datos sirven para enviarle el recibo.
   const why = facts.kind === 'NO_PRODUCT' ? 'data.why.noProduct' : `data.why.${group}`;
-  const data: ReactNode[] = [t.rich(`data.who.${group}`, values), t.rich(why, values), t.rich(`data.recipients.${group}`, values), t.rich('data.rights', values)];
+  // Lo que recibe la entidad de un comercio: su contacto siempre; en publicidad, sus datos de facturación; donando con certificado, los del Modelo 182.
+  const data: ReactNode[] =
+    facts.kind === 'SPONSOR'
+      ? [
+          t.rich('sponsor.data.who', values),
+          t.rich('sponsor.data.recipients', values),
+          ...(sponsorMode === 'ADVERTISING' ? [t.rich('sponsor.data.billing', values)] : facts.sponsor?.certificate ? [t.rich('sponsor.data.certificate', values)] : []),
+          t.rich('sponsor.data.rights', values)
+        ]
+      : [t.rich(`data.who.${group}`, values), t.rich(why, values), t.rich(`data.recipients.${group}`, values), t.rich('data.rights', values)];
 
   return (
     <dialog
@@ -118,7 +141,7 @@ export const ConditionsDialog = forwardRef<ConditionsDialogHandle, { facts: Cond
         </section>
         <section aria-labelledby={`${titleId}-data`} className="flex scroll-mt-4 flex-col gap-2">
           <h3 id={`${titleId}-data`} ref={dataHeading} tabIndex={-1} className={HEADING}>
-            {t('dialog.data')}
+            {t(facts.kind === 'SPONSOR' ? 'dialog.dataSponsor' : 'dialog.data')}
           </h3>
           <ul className={LIST} data-testid="conditions-data">
             {data.map((item, index) => (

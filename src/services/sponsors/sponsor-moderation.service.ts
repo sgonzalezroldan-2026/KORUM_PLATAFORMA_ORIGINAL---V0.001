@@ -8,6 +8,7 @@ import { requireOwnedResource } from '@/repositories/ownership';
 import { authorizeTenant, assertNotSuspended, recordAudit, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { RectificationNotAllowedError, rectifyInvoice } from '@/services/invoicing/invoice.service';
 import { approveRefundInTx, RefundNotAllowedError } from '@/services/payments/payment-reversals';
+import { acceptedTermsOf } from '@/services/legal/payment-acceptance';
 import type { InvoicingContext } from '@/services/payments/sponsorship-events';
 import { activateMatchingPool, depositEntityVat, MatchingPoolTakenError } from './sponsor-admission';
 import { relocateSponsor } from './sponsor-reassignment.service';
@@ -111,6 +112,8 @@ export async function approveSponsor(db: KorumPrismaClient, actor: SessionActor,
     await depositEntityVat(tx, sponsor.id, now);
 
     const order = sponsor.contribution.paycometOrder;
+    // La versión de las condiciones que aceptó al pagar (Sprint 5.16b): va en su bienvenida, que es el email con su resumen.
+    const terms = await acceptedTermsOf(tx, sponsor.contribution.id);
     await tx.outboxMessage.createMany({
       data: [
         {
@@ -119,7 +122,7 @@ export async function approveSponsor(db: KorumPrismaClient, actor: SessionActor,
           locale: sponsor.contribution.locale,
           toAddress: sponsor.email,
           organizationId,
-          payloadJson: { sponsorId: sponsor.id, level: sponsor.categoryLevel, matching: activatePool, expiresAt: expiresAt.toISOString(), order, sig: signCheckoutResult(options.hmacSecret, order) }
+          payloadJson: { sponsorId: sponsor.id, level: sponsor.categoryLevel, matching: activatePool, expiresAt: expiresAt.toISOString(), order, sig: signCheckoutResult(options.hmacSecret, order), ...(terms ? { termsVersion: terms.version } : {}) }
         }
       ],
       skipDuplicates: true
@@ -171,7 +174,8 @@ export async function rejectSponsor(
             locale: sponsor.contribution.locale,
             toAddress: sponsor.email,
             organizationId,
-            payloadJson: { sponsorId: sponsor.id, reason, refundCents: sponsor.contribution.totalChargedCents, rectified: invoice !== null, order, sig: signCheckoutResult(options.hmacSecret, order) }
+            // Con fecha propia: sin ella, la bandeja daba el enlace por caducado a la hora (auditoría financiera del 5.16b, H1).
+            payloadJson: { sponsorId: sponsor.id, reason, refundCents: sponsor.contribution.totalChargedCents, rectified: invoice !== null, order, sig: signCheckoutResult(options.hmacSecret, order), expiresAt: new Date(now.getTime() + 30 * 86_400_000).toISOString() }
           }
         ],
         skipDuplicates: true

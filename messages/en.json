@@ -504,10 +504,11 @@
         "title": "Welcome to our local partners!",
         "body": "{organization} has approved your sponsorship. Your {level} badge now appears on its local partners page and is valid until {date}.",
         "matching": "Your Matching 2x pool is now active: every donation from a family is doubled with it until it runs out.",
-        "documents": "The button takes you to your sponsorship receipt and, from there, to the management invoice and the poster for your shop window. Keep this email: the link is personal. If you want to share the poster, share only its page: it doesn’t open your documents.",
+        "documents": "The button takes you to your documents: the receipt, the management invoice and the poster for your shop window. Keep this email: the link is personal.",
         "levelLabel": "Tier",
         "until": "Valid until",
-        "cta": "See my documents and poster"
+        "cta": "See my documents and poster",
+        "summary": "From today your sponsorship is no longer refunded. If its campaign does not go ahead, it goes to another project of {organization} or, if it cannot go to any, to its Activities Fund: it only waits for a new campaign for up to 70 days after your payment."
       },
       "rejected": {
         "subject": "{organization} has not accepted your sponsorship",
@@ -548,7 +549,9 @@
         "body": "Following the rule set by {organization}, your {amount} in full has gone to: {list}.",
         "why": "This is how sponsorship works: if the campaign you supported does not go ahead or, when it ends, has part of your Matching 2x contribution left over, your money is not lost: it moves to another campaign of the organisation. You still appear as a local partner.",
         "listMore": "{list} and {more, plural, one {# more} other {# more}}",
-        "cta": "See the local partners"
+        "cta": "See the local partners",
+        "subjectDonation": "Your donation to {organization} keeps adding up",
+        "whyDonation": "This is how your donation works: if the campaign you supported does not go ahead or, at the end, part of your Matching 2x contribution is left over, your money is not lost: it goes to another campaign of the organisation."
       },
       "creditPool": {
         "subject": "Your sponsorship of {organization} is waiting for a new campaign",
@@ -557,7 +560,8 @@
         "bodyWaiting": "Right now {organization} has no campaign to take your {amount} to. It remains held by PAYCOMET until {deadline}: as soon as a campaign opens, it will go there. If it has not been placed by then, it will go to the organisation for its activities this school year.",
         "bodyManual": "{organization} will choose which campaign to take your {amount} to. It remains held by PAYCOMET until {deadline}; if it has not been placed by then, it will go to the organisation for its activities this school year.",
         "visible": "In the meantime you still appear as a local partner.",
-        "deadline": "Held until"
+        "deadline": "Held until",
+        "subjectDonation": "Your donation to {organization} is waiting for a new campaign"
       },
       "renewalInvite": {
         "subject": "{organization} invites you to remain a local partner",
@@ -575,7 +579,8 @@
         "preheader": "There was no campaign to take it to in time.",
         "title": "Your contribution keeps adding up",
         "body": "{organization} had no campaign to take your {amount} to before its deadline. That is why it goes to its Activity Fund: the organisation will use it for its activities this school year, with the signatures the organisation requires.",
-        "why": "This is what the sponsorship terms provide: your contribution is for the organisation and is not returned once the business has been accepted. Your advertising stays the same."
+        "why": "This is what the sponsorship terms provide: your contribution is for the organisation and is not returned once the business has been accepted. Your advertising stays the same.",
+        "whyDonation": "This is what the terms for businesses provide: your donation is for the organisation and is not refunded."
       },
       "awaitingDecision": {
         "subject": "A local partner is waiting for your decision at {organization}",
@@ -595,14 +600,16 @@
       },
       "donationThanks": {
         "subject": "Thank you for your donation to {organization}",
-        "preheader": "Your donation already counts towards the project.",
+        "preheader": "Thank you: your donation is now with {organization}.",
         "title": "Thank you for supporting {organization}!",
         "body": "Your donation of {amount} already counts, in full, towards {organization}’s campaign.",
         "bodyLate": "Your donation of {amount} arrived after the campaign had closed. It is not lost: it goes to another {organization} campaign and, if there is none in time, to its activities.",
         "matching": "What’s more, your donation doubles the families’ donations until it runs out: each one counts twice thanks to you.",
         "documents": "The button takes you to your donation certificate or receipt and KORUM’s management invoice. Keep this email: the link is personal.",
         "amount": "Amount donated",
-        "cta": "See my documents"
+        "cta": "See my documents",
+        "summary": "Your donation is not refunded. If its campaign does not go ahead, it goes to another project of {organization} or, if it cannot go to any, to its Activities Fund: it only waits for a new campaign for up to 70 days after your payment.",
+        "bodyPool": "Your donation of {amount} goes, in full, to the Matching 2x pool of the {organization} campaign: it counts as it doubles families’ donations."
       },
       "amplified": {
         "subject": "You have increased your support for {organization}",
@@ -611,7 +618,8 @@
         "body": "Your new contribution of {amount} already counts for {organization}. With everything you have contributed this year, your tier is {level} until {date}.",
         "documents": "The button takes you to the receipt for this contribution and the management invoice. The organisation will send you its invoice for the amount and its VAT.",
         "amount": "New contribution",
-        "otherEmail": "We are writing because this contribution was paid with your business’s tax ID from another email. If you do not recognise it, let {organization} know."
+        "otherEmail": "We are writing because this contribution was paid with your business’s tax ID from another email. If you do not recognise it, let {organization} know.",
+        "summary": "A top-up is not moderated or refunded, and it expires with your local partner year."
       },
       "modeChanged": {
         "preheader": "It affects business payments from now on.",
@@ -628,6 +636,21 @@
           "title": "Businesses: donations only",
           "body": "From {date}, businesses supporting {organization} will do so as donations: their money counts straight away, with no moderation or tiers. Businesses with a badge keep it until its date, but will no longer be offered a renewal."
         }
+      },
+      "terms": "Terms accepted",
+      "donationReceived": {
+        "subject": "A business has donated to {organization}",
+        "preheader": "A local business is supporting you: thank them.",
+        "title": "A local business is supporting you!",
+        "body": "{business} has donated {amount} to “{initiative}”. It already counts towards the campaign.",
+        "bodyLate": "{business} has donated {amount}. It arrived after the campaign had closed: it goes to another of your campaigns or, if none is in time, to your Activities Fund.",
+        "thank": "Here are their contact details so you can thank them. If you have thanks by name turned on, they already appear on your local partners page.",
+        "amount": "Amount donated",
+        "contactPerson": "Contact person",
+        "email": "Email address",
+        "phone": "Phone",
+        "cta": "See it in the panel",
+        "bodyMatching": "{business} has donated {amount} to the Matching 2x pool of “{initiative}”: it counts towards the campaign as it doubles families’ donations."
       }
     },
     "tax": {
@@ -2810,11 +2833,13 @@
     },
     "sponsors": {
       "title": "{count, plural, =0 {Local partners} one {Local partners · # to review} other {Local partners · # to review}}",
-      "intro": "Local businesses sponsoring your campaigns. Their payment is already in the initiative’s fund (or its Matching 2x pool), but they don’t appear on your page until you approve them. If you don’t accept them, we refund 100% of what they paid.",
+      "intro": "Local businesses supporting your campaigns. Those that donate count straight away and need no decision from you. Sponsorships with advertising are already in the initiative’s fund (or its Matching 2x pool), but they don’t appear on your page until you approve them; if you don’t accept them, we refund 100% of what they paid.",
       "empty": {
         "title": "No local partners yet",
         "description": "When a business sponsors one of your campaigns from its page, it will appear here for you to review.",
-        "cta": "See your businesses page"
+        "cta": "See your local partners page",
+        "titleDonation": "No business has donated yet",
+        "descriptionDonation": "When a business donates to one of your campaigns, it will appear here with its contact details so you can thank it."
       },
       "closedTitle": "{count, plural, one {# business not accepted or refunded} other {# businesses not accepted or refunded}}",
       "status": {
@@ -2869,7 +2894,7 @@
         "help": "JPG, PNG or WebP up to {max} MB. We publish it without the photo’s hidden data (such as location).",
         "upload": "Upload logo",
         "uploading": "Uploading…",
-        "saved": "Logo published: it now shows on your businesses page.",
+        "saved": "Logo published: it now shows on your local partners page.",
         "errors": {
           "noFile": "Please choose an image first.",
           "TOO_LARGE": "The image is larger than {max} MB.",
@@ -2882,7 +2907,8 @@
           "FILE_MIME_MISMATCH": "This file isn’t the image it appears to be. Please try another one.",
           "FILE_EXTENSION_MISMATCH": "The file name doesn’t match its type. Please try another image.",
           "FILE_TOO_LARGE": "The image is larger than {max} MB.",
-          "generic": "We couldn’t upload it. Please try again in a few seconds."
+          "generic": "We couldn’t upload it. Please try again in a few seconds.",
+          "DONATION_NO_LOGO": "This business donates: it has no logo or poster."
         }
       },
       "metaUnpaid": "{level} tier · {sector}",
@@ -2901,7 +2927,9 @@
         "saving": "Saving…",
         "saved": "Rule saved: “{rule}”.",
         "savedPlaced": "{count, plural, one {Rule saved. We have moved the money of # business waiting in its pool to a campaign.} other {Rule saved. We have moved the money of # businesses waiting in their pools to campaigns.}}",
-        "readOnly": "Only the organisation’s signatories can change the rule."
+        "readOnly": "Only the organisation’s signatories can change the rule.",
+        "labelDonation": "Where the money of a campaign that does not go ahead goes",
+        "helpDonation": "A business donation is not refunded. If the campaign it supported does not go ahead (or part of its Matching 2x pool is left over), it goes to another of your active campaigns. If there is none, it waits, held by PAYCOMET (for at most {days} days and always within 70 days of its payment) and, if it cannot go to any campaign in time, it moves to your Activities Fund."
       },
       "detail": {
         "summary": "Details / Renew",
@@ -2935,7 +2963,25 @@
         "invitedOn": "You sent it the invitation to renew on {date}."
       },
       "renewedElsewhere": "Already renewed: its new year appears on another card in this list.",
-      "lateCharge": "Its payment arrived when the campaign was no longer raising money. Its money is waiting in its pool: if you accept it, it will go to your campaigns according to your rule (or, if its deadline passes, to your Activity Fund); if you do not accept it, we will refund 100%."
+      "lateCharge": "Its payment arrived when the campaign was no longer raising money. Its money is waiting in its pool: if you accept it, it will go to your campaigns according to your rule (or, if its deadline passes, to your Activity Fund); if you do not accept it, we will refund 100%.",
+      "metaDonation": "Donation · {sector} · paid on {date}",
+      "donationNote": "It is a donation: it counts straight away, with no badge or renewal. If you have thanks turned on, its name appears on your local partners page.",
+      "address": "Address",
+      "website": "Website",
+      "newTab": "opens in a new tab",
+      "billing": {
+        "label": "Details for your invoice",
+        "taxId": "Tax ID {taxId}"
+      },
+      "thanks": {
+        "hide": "Don’t show its name in “Thanks to…”",
+        "show": "Show its name again",
+        "hidden": "Its name does not appear in your thanks.",
+        "hiddenDone": "Done: its name no longer appears on your page.",
+        "shown": "Done: its name appears again if you have thanks turned on."
+      },
+      "introDonation": "Local businesses donating to your campaigns. Their donation counts straight away and needs no decision from you: here are their contact details so you can thank them and, if they ask, you can remove their name from your thanks.",
+      "metaDonationUnpaid": "Donation · {sector}"
     },
     "settings": {
       "metaTitle": "Entity settings",
@@ -3413,7 +3459,53 @@
           "generic": "It could not be done. Try again in a few seconds."
         }
       },
-      "suspendedReadOnly": "The entity is suspended: these settings cannot be changed while it lasts. The holder’s documents, the signing team and leaving are still open. See the notice above."
+      "suspendedReadOnly": "The entity is suspended: these settings cannot be changed while it lasts. The holder’s documents, the signing team and leaving are still open. See the notice above.",
+      "sponsors": {
+        "title": "Businesses",
+        "intro": "How local businesses support your campaigns and how you thank them. Each change is made by one signatory and stays in the activity log.",
+        "saving": "Saving…",
+        "mode": {
+          "legend": "How businesses support you",
+          "current": "Now",
+          "options": {
+            "DONATION": {
+              "label": "Donation only",
+              "help": "The business donates and its money counts straight away, with no moderation, category, perk or poster. With Law 49/2002 verified, it receives its certificate."
+            },
+            "ADVERTISING": {
+              "label": "Sponsorship with advertising",
+              "help": "The business also pays your VAT and gets a badge, category, perk for families and poster. You moderate it and issue its invoice."
+            }
+          },
+          "declaredOn": "You declared that you can invoice with VAT on {date}.",
+          "declaration": "I declare that {holder} is registered to issue invoices with VAT and will issue each business the invoice for its sponsorship. The organisation is responsible for this declaration.",
+          "declarationNotice": "We will notify the other signatory and it will be recorded in the activity log.",
+          "declarationRequired": "Tick the declaration to switch to sponsorship with advertising.",
+          "backToDonation": "Businesses with a badge keep it until its date, with no renewal or top-ups. New payments will be donations.",
+          "save": "Save mode",
+          "saved": {
+            "DONATION": "Done: businesses now donate.",
+            "ADVERTISING": "Done: businesses now sponsor with advertising."
+          },
+          "noChanges": "Choose the other mode to save."
+        },
+        "thanks": {
+          "label": "Thank donating businesses by name",
+          "help": "Their name appears on your local partners page, in alphabetical order and for 12 months from their donation, with no amount, category or link.",
+          "save": "Save",
+          "savedOn": "Done: the thanks now show on your page.",
+          "savedOff": "Done: the thanks no longer show.",
+          "disableSuspended": "Stop showing the thanks",
+          "noChanges": "Change the box to save."
+        },
+        "errors": {
+          "INVALID_INPUT": "We couldn’t save the change. Check what you selected.",
+          "DECLARATION_REQUIRED": "Tick the declaration to switch to sponsorship with advertising.",
+          "UNCHANGED": "It was already like that: another signatory has just saved it.",
+          "FORBIDDEN": "You can’t change this: you need to be a signatory of the organisation and have confirmed your code.",
+          "failed": "We couldn’t connect. Please try again."
+        }
+      }
     },
     "fund": {
       "metaTitle": "Activity Fund",
@@ -7050,7 +7142,7 @@
       "sponsor": {
         "intro": {
           "title": "100% whole sponsorship + Bronze, Silver or Gold category",
-          "body": "The amount you choose reaches the initiative in full, and your business will appear with its category for 12 months in the local partners directory."
+          "body": "The amount you choose reaches the initiative in full. Once the organisation accepts you, your business will appear with its badge for 12 months on its local partners page, with your perk for families and a poster for your shop window."
         },
         "tier": {
           "legend": "1. Choose your local partner category",
@@ -7078,13 +7170,16 @@
           "promoCodeHint": "Letters without accents, numbers, hyphen and underscore only.",
           "province": "Province of your tax address (for the certificate)",
           "provinceNone": "I’d rather not say",
-          "provinceHint": "With it, your donation is included in the organisation’s donations return (Form 182). Without it, you still get the certificate."
+          "provinceHint": "With it, your donation is included in the organisation’s donations return (Form 182). Without it, you still get the certificate.",
+          "address": "Business address",
+          "addressPlaceholder": "12 Calle Mayor, 28013 Madrid",
+          "website": "Website (optional)",
+          "websitePlaceholder": "www.yourshop.com"
         },
         "perk": {
           "legend": "Optional: perk for families"
         },
         "renewal": "Annual renewal: email me the link to renew (30 days before my badge expires and on the day it expires). There are no automatic charges.",
-        "legal": "The school or club will check that your business fits its values and rules; if it is not admitted, we refund 100% of what you paid (amount, advertising management and VAT). Once admitted, your sponsorship is a contribution to the organisation: if the initiative does not go ahead (or, with Matching 2x, has part left over), it moves to another active initiative; if there is none in time, the organisation keeps it for its activities. We let you know at every step.",
         "summary": "{amount} in full to the initiative + {entityVat} organisation VAT + {fee} KORUM management ({pct}%) + {vat} VAT on the management fee",
         "errors": {
           "form": "Check the highlighted fields.",
@@ -7098,26 +7193,41 @@
           "rateLimited": "Too many attempts in a row. Wait a few minutes and try again.",
           "unavailable": "We could not open the payment page. You have not been charged; please try again in a few minutes.",
           "network": "We could not connect. You have not been charged; please try again.",
-          "changed": "The organisation has just changed how businesses support it and the amount is no longer the one you saw. Reload the page to see the new one before paying."
+          "changed": "The organisation has just changed how businesses support it and the amount is no longer the one you saw. Reload the page to see the new one before paying.",
+          "address": "Enter the business address: street, number, postcode and town.",
+          "website": "Check the website: for example, www.yourshop.com.",
+          "terms": "Tick the box to continue.",
+          "termsChanged": "The terms have just been updated. Review the summary and tick the box again.",
+          "links": "Write only the text, with no links, websites or emails."
         },
         "summaryDonation": "{amount} in full to the initiative + {fee} KORUM management ({pct}%) + {vat} VAT on the management fee",
         "donation": {
           "intro": {
             "title": "100% donation, in full, to the organisation",
-            "body": "The amount you choose reaches the initiative in full and counts straight away."
+            "body": "The amount you choose reaches the initiative in full and counts straight away. You receive a receipt for your donation and KORUM’s management invoice.",
+            "bodyCertificate": "The amount you choose reaches the initiative in full and counts straight away. You receive your donation certificate (Law 49/2002) and KORUM’s management invoice."
           },
           "matching": {
             "label": "Put my donation into the Matching 2x pool",
             "help": "It will double the families’ donations until your amount runs out, starting now. The page says so without your name."
           },
-          "legal": "This is a donation: it counts straight away and is not refunded. If the initiative does not go ahead (or, with Matching 2x, part is left over), it goes to another initiative of the organisation or, if there is none in time, to its activities. KORUM’s management fee and its VAT are charged separately and appear on its invoice.",
           "businessName": "Registered name (or surname and first name if you are self-employed)",
           "tier": {
             "legend": "1. Choose the amount of your donation",
             "whole": "The amount reaches the initiative in full. KORUM’s management fee and its VAT are added on top.",
             "suggested": "Suggested"
-          }
-        }
+          },
+          "email": "Email to send you your documents",
+          "businessNameHint": "If the organisation turns on its thanks, this name will appear in the “Thanks to…” list on its local partners page."
+        },
+        "billing": {
+          "summary": "Does the invoice go to another name or address?",
+          "help": "Fill this in only if your company name or registered address is not the name and address above. The organisation issues your invoice with them.",
+          "name": "Company name (optional)",
+          "address": "Registered address (optional)"
+        },
+        "termsLine": "Your contribution is not refunded: a donation, never; a sponsorship, only in the two cases the terms explain. If we charge you twice by mistake, we refund it.",
+        "renewalNote": "If you leave it unticked, the organisation can still send you one invitation to renew each year."
       },
       "voucher": {
         "fee": "{fixed} + {pct} per purchase",
@@ -7287,7 +7397,9 @@
       "listLabel": "Local partners",
       "empty": {
         "title": "No local partners yet",
-        "description": "Once a local business backs an initiative and the school or club approves it, it will appear here with its category and its perks for families."
+        "description": "Once a local business backs an initiative and the school or club approves it, it will appear here with its category and its perks for families.",
+        "titleDonation": "Your business could be the first",
+        "descriptionDonation": "Local businesses can support the organisation’s campaigns with a donation in full."
       },
       "level": {
         "ORO": "Local partner · GOLD category",
@@ -7304,7 +7416,32 @@
       "shareWhatsapp": "Share on WhatsApp",
       "shareMessage": "Thanks to {name} for supporting {entity} on KORUM! Coupon: {code}",
       "shareCard": "Share",
-      "shareMessageNoCode": "Thanks to {name} for supporting {entity} on KORUM!"
+      "shareMessageNoCode": "Thanks to {name} for supporting {entity} on KORUM!",
+      "introDonation": "Local businesses can also support our campaigns with a donation that arrives in full.",
+      "gets": {
+        "title": "What does your business get?",
+        "donationIntro": "{name} receives businesses’ support as a donation.",
+        "advertisingIntro": "{name} offers businesses a sponsorship with advertising.",
+        "donationWhole": "Your donation reaches the campaign you choose in full and counts straight away.",
+        "donationCertificate": "A donation certificate (Law 49/2002) for your tax return.",
+        "donationReceipt": "A receipt for your donation.",
+        "donationInvoice": "KORUM’s management invoice, paid separately.",
+        "donationThanks": "If {name} turns it on, your name in its thank-you list for 12 months.",
+        "advertisingWhole": "Your sponsorship reaches the campaign you choose in full.",
+        "advertisingBadge": "Once {name} accepts you, your local partner badge (Bronze, Silver or Gold) for 12 months on this page.",
+        "advertisingPerk": "Your perk for families and a poster for your shop window.",
+        "advertisingInvoice": "The invoice for your sponsorship, issued by {name}, and KORUM’s management invoice."
+      },
+      "campaigns": {
+        "title": "Choose the campaign you want to support",
+        "none": "{name} has no open campaigns right now. Come back soon.",
+        "until": "Until {date}",
+        "cta": "Support this campaign"
+      },
+      "thanks": {
+        "title": "Thanks to…",
+        "intro": "The local businesses that have donated to {name} in the last 12 months."
+      }
     },
     "sponsorDocs": {
       "platform": "KORUM · technology platform",
@@ -7334,7 +7471,8 @@
         "whole": "100% of this amount ({amount}) reaches the initiative in full. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT, if any, is invoiced by the organisation.",
         "notInvoice": "This receipt proves your sponsorship; it does not replace KORUM’s invoice and it is not a tax certificate.",
         "renewal": "Annual renewal: the organisation’s campaigns, according to its rule",
-        "wholeRenewal": "100% of this amount ({amount}) is for the organisation: it goes to its campaigns according to its rule and, if there is none in time, to its activities. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT is invoiced by the organisation."
+        "wholeRenewal": "100% of this amount ({amount}) is for the organisation: it goes to its campaigns according to its rule and, if there is none in time, to its activities. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT is invoiced by the organisation.",
+        "metaTitle": "Your contribution documents"
       },
       "factura": {
         "title": "Invoice",
@@ -7805,7 +7943,8 @@
         "full": "Read the full terms",
         "privacy": "Privacy policy",
         "newTab": "opens in a new tab",
-        "version": "Terms version: {version}"
+        "version": "Terms version: {version}",
+        "dataSponsor": "Your business’s data"
       },
       "donation": {
         "who": "<strong>Who you give to:</strong> a campaign by {entity}. The money is for {holder}. KORUM provides the platform and PAYCOMET processes the payment.",
@@ -7849,6 +7988,22 @@
           "pledge": "<strong>Who else receives it:</strong> PAYCOMET, to charge you each month. {entity} does not see who contributes or how much, unless you ask for a tax certificate."
         },
         "rights": "<strong>Your rights:</strong> you can access, correct and delete your data from My account{email, select, none {} other { or at {email}}}."
+      },
+      "checkboxSponsor": "I have read and accept <terms>the terms for businesses</terms>",
+      "dataLinkSponsor": "How we use your business’s data",
+      "sponsor": {
+        "whole": "<strong>Your amount reaches {entity} in full.</strong> KORUM’s management fee is separate and you see it before paying.",
+        "noRefund": "<strong>Your contribution is not refunded.</strong> A donation, never. A sponsorship with advertising, only if {entity} does not accept you within 14 days of your payment (if it does not decide, you are accepted), or if a renewal is paid twice and you ask within 14 days.",
+        "elsewhereDonation": "<strong>If the campaign you choose does not go ahead,</strong> your money goes to another project of {entity}. If it cannot go to any, it moves to its Activities Fund: your money only waits for a new campaign for up to 70 days after your payment. The same applies if your payment arrives after the campaign has closed.",
+        "elsewhereAdvertising": "<strong>If the campaign you choose does not go ahead,</strong> your money goes to another project of {entity}. If it cannot go to any, it moves to its Activities Fund: your money only waits for a new campaign for up to 70 days after your payment. If your payment arrives after the campaign has closed, {entity} first decides whether to accept you.",
+        "publicity": "<strong>Whatever you agree with {entity} about your advertising is between you.</strong> KORUM does not intervene.",
+        "data": {
+          "who": "<strong>Who processes it:</strong> KORUM{company, select, none {} other { ({company})}}, to manage your contribution and issue its invoice.",
+          "recipients": "<strong>Who else receives it:</strong> PAYCOMET, to take the payment. And {entity}, which receives your business’s name, the amount and your contact details (person, email, phone, address and website), to locate you, contact you and thank you for your support.",
+          "billing": "<strong>As this is a sponsorship with advertising,</strong> {entity} also receives your billing details (company name, tax ID and registered address), because it reviews your request and issues you that invoice.",
+          "certificate": "<strong>As {entity} is covered by Law 49/2002,</strong> it also receives your company name, your tax ID and your province, for your certificate and its annual return (Form 182).",
+          "rights": "<strong>Your rights:</strong> you can access, correct and delete your business’s data{email, select, none { by writing to us} other { by writing to {email}}}."
+        }
       }
     }
   },
@@ -8727,7 +8882,10 @@
         "renewal_rule_saved": "Business reassignment rule saved",
         "donation_received": "Business donation received",
         "amplified": "Business increased its contribution",
-        "mode_changed": "Business mode changed"
+        "mode_changed": "Business mode changed",
+        "thanks_changed": "Thanks by name to businesses changed",
+        "thanks_hidden": "Business name removed from the thanks",
+        "thanks_shown": "Business name shown again in the thanks"
       },
       "privacy": {
         "account_name_rectified": "An account’s name corrected",
@@ -9151,7 +9309,8 @@
           "lateReceived": "Notice to a business of a payment received after the campaign closed",
           "donationThanks": "Thank-you to a business for its donation",
           "amplified": "Notice to a business of its increased contribution",
-          "modeChanged": "Notice to signatories of the change of business mode"
+          "modeChanged": "Notice to signatories of the change of business mode",
+          "donationReceived": "Notice to signatories of a business donation"
         },
         "activityFund": {
           "received": "Money received in the Activity fund notice",

@@ -21,7 +21,7 @@ function organizationOf(context: TemplateContext, template: string): NonNullable
 const cents = z.number().int().positive();
 const fundUrl = (context: TemplateContext, slug: string) => context.url(`/panel/${slug}/fondo`);
 
-const toEntityFundPayload = z.object({ sponsorId: z.number().int().positive(), amountCents: cents });
+const toEntityFundPayload = z.object({ sponsorId: z.number().int().positive(), amountCents: cents, donation: z.boolean().default(false) });
 export const sponsorToEntityFund: TemplateDefinition<z.infer<typeof toEntityFundPayload>> = {
   schema: toEntityFundPayload,
   needs: 'organization',
@@ -33,7 +33,7 @@ export const sponsorToEntityFund: TemplateDefinition<z.infer<typeof toEntityFund
       subject: t('sponsor.toEntityFund.subject', { organization: organization.name }),
       preheader: t('sponsor.toEntityFund.preheader'),
       title: t('sponsor.toEntityFund.title'),
-      paragraphs: [t('sponsor.toEntityFund.body', { organization: organization.name, amount }), t('sponsor.toEntityFund.why')],
+      paragraphs: [t('sponsor.toEntityFund.body', { organization: organization.name, amount }), t(payload.donation ? 'sponsor.toEntityFund.whyDonation' : 'sponsor.toEntityFund.why')],
       facts: [{ label: t('sponsor.renewalNotice.amount'), value: amount }],
       button: { label: t('sponsor.reassigned.cta'), url: context.url(`/${organization.slug}/comercios`) },
       footer: 'transactional'

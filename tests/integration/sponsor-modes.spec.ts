@@ -18,6 +18,7 @@ import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { approveSponsor } from '@/services/sponsors/sponsor-moderation.service';
 import { changeSponsorMode } from '@/services/sponsors/sponsor-mode.service';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { acceptedTermsFor } from './payment-terms';
 
 /**
  * Sprint 5.16a · Comercios en dos modos: el motor contra PostgreSQL real (decisión 23; QA-COM10 y QA-COM11).
@@ -33,6 +34,7 @@ const QR_SECRET = 'secreto-de-integracion-de-los-pases-qr-0123456789';
 const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración-comercios-en-dos-modos' };
 const invoicing = { issuerTaxId: 'A58818501', issuerName: 'KORUM Pruebas, S.L.', keyring: TEST_KEYRING };
 let db: KorumPrismaClient;
+let sponsorTerms: Awaited<ReturnType<typeof acceptedTermsFor>>;
 let mock: MockPaycometProvider;
 let ipSequence = 0;
 const createdOrganizations: string[] = [];
@@ -101,6 +103,8 @@ async function pay(orgSlug: string, initiativeId: number, extra: Record<string, 
       promo: '10 % en herramientas',
       promoCode: 'sol10',
       autoRenew: true,
+      address: 'Calle Mayor 12, 28013 Madrid',
+      terms: sponsorTerms,
       ...extra
     },
     { session: null, ip: freshIp() }
@@ -120,6 +124,11 @@ const payinOf = async (contributionId: number) => {
   const journal = await db.ledgerJournal.findFirstOrThrow({ where: { contributionId, kind: 'PAYIN_SPONSOR' }, include: { entries: true } });
   return Object.fromEntries(journal.entries.map((entry) => [`${entry.direction}:${entry.account}`, entry.amountCents]));
 };
+
+// La casilla de las condiciones para comercios con la versión vigente (Sprint 5.16b): sin ella no se paga.
+beforeAll(async () => {
+  sponsorTerms = await acceptedTermsFor(db, 'SPONSOR');
+});
 
 describe('QA-COM10 · comercio en modo donación (por defecto)', () => {
   it('una entidad nueva empieza en donación: el comercio paga 250 € más la gestión con su IVA, su dinero suma al momento y no espera moderación', async () => {
@@ -179,7 +188,7 @@ describe('QA-COM10 · comercio en modo donación (por defecto)', () => {
     const other = await createInitiative(db, context.org.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, title: 'Pizarras digitales' });
     const result = await startSponsorship(
       { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET },
-      { orgSlug: context.org.slug, initiativeId: context.init.id, locale: 'es', method: 'CARD', tierCents: 10_000, matchingPool: false, businessName: 'Bar Central', taxId: 'B-12345674', contactPerson: 'Luis', phone: '600 44 55 66', email: 'bar@central.example', sector: '', promo: '', promoCode: '', autoRenew: false },
+      { orgSlug: context.org.slug, initiativeId: context.init.id, locale: 'es', method: 'CARD', tierCents: 10_000, matchingPool: false, businessName: 'Bar Central', taxId: 'B-12345674', contactPerson: 'Luis', phone: '600 44 55 66', email: 'bar@central.example', sector: '', promo: '', promoCode: '', autoRenew: false, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms },
       { session: null, ip: freshIp() }
     );
     if (result.status !== 'REDIRECT') throw new Error(result.status);
@@ -327,7 +336,7 @@ describe('Correcciones de las auditorías del 5.16a', () => {
     const context = await team();
     const slow = await startSponsorship(
       { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET },
-      { orgSlug: context.org.slug, initiativeId: context.init.id, locale: 'es', method: 'BIZUM', tierCents: 10_000, matchingPool: true, businessName: 'Bar Lento', taxId: validCif('B'), contactPerson: 'Luis', phone: '600 44 55 66', email: 'bar@lento.example', sector: '', promo: '', promoCode: '', autoRenew: false },
+      { orgSlug: context.org.slug, initiativeId: context.init.id, locale: 'es', method: 'BIZUM', tierCents: 10_000, matchingPool: true, businessName: 'Bar Lento', taxId: validCif('B'), contactPerson: 'Luis', phone: '600 44 55 66', email: 'bar@lento.example', sector: '', promo: '', promoCode: '', autoRenew: false, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms },
       { session: null, ip: freshIp() }
     );
     if (slow.status !== 'REDIRECT') throw new Error(slow.status);
@@ -372,7 +381,7 @@ describe('Correcciones de las auditorías del 5.16a', () => {
     await approveSponsor(db, context.director, context.org.id, { sponsorId: first.sponsor.id }, { hmacSecret: TEST_HMAC_SECRET });
     const started = await startSponsorship(
       { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET },
-      { orgSlug: context.org.slug, initiativeId: context.init.id, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: false, businessName: 'Ferretería Sol', taxId: 'B-12345674', contactPerson: 'Ana', phone: '600 11 22 33', email: 'tienda@sol.example', sector: '', promo: '', promoCode: '', autoRenew: false },
+      { orgSlug: context.org.slug, initiativeId: context.init.id, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: false, businessName: 'Ferretería Sol', taxId: 'B-12345674', contactPerson: 'Ana', phone: '600 11 22 33', email: 'tienda@sol.example', sector: '', promo: '', promoCode: '', autoRenew: false, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms },
       { session: null, ip: freshIp() }
     );
     if (started.status !== 'REDIRECT') throw new Error(started.status);
@@ -397,7 +406,7 @@ describe('Correcciones de las auditorías del 5.16a', () => {
     await toAdvertising(context);
     const result = await startSponsorship(
       { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET },
-      { orgSlug: context.org.slug, initiativeId: context.init.id, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: false, businessName: 'Ferretería Sol', taxId: 'B-12345674', contactPerson: 'Ana', phone: '600 11 22 33', email: 'tienda@sol.example', sector: '', promo: '', promoCode: '', autoRenew: false, expectedMode: 'DONATION' },
+      { orgSlug: context.org.slug, initiativeId: context.init.id, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: false, businessName: 'Ferretería Sol', taxId: 'B-12345674', contactPerson: 'Ana', phone: '600 11 22 33', email: 'tienda@sol.example', sector: '', promo: '', promoCode: '', autoRenew: false, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms, expectedMode: 'DONATION' },
       { session: null, ip: freshIp() }
     );
     expect(result).toEqual({ status: 'CHANGED' });

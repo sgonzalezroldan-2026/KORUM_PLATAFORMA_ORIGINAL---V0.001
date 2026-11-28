@@ -13,6 +13,7 @@ import { cancelFundPayout, requestFundPayout, requestFundSignature } from '@/ser
 import { checkActivityFunds } from '@/services/sponsors/activity-fund-sweeps';
 import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { acceptedTermsFor } from './payment-terms';
 
 /**
  * Sprint 4.2f · correcciones de las auditorías del War Room sobre el Fondo de actividades, contra PostgreSQL real: aprobación y contracargo simultáneos
@@ -27,6 +28,7 @@ const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña
 const invoicing = { issuerTaxId: 'A58818501', issuerName: 'KORUM Pruebas, S.L.', keyring: TEST_KEYRING };
 const PURPOSE = 'Material para las colonias de primavera y la fiesta de fin de curso';
 let db: KorumPrismaClient;
+let sponsorTerms: Awaited<ReturnType<typeof acceptedTermsFor>>;
 let mock: MockPaycometProvider;
 let ipSequence = 0;
 const createdOrganizations: string[] = [];
@@ -70,7 +72,7 @@ const deliver = (kind: 'PAYMENT' | 'CHARGEBACK', order: string, amountCents: num
 async function toFund(context: Team) {
   const result = await startSponsorship(
     { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET },
-    { orgSlug: context.organization.slug, initiativeId: context.origin.id, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: false, businessName: 'Papelería Nube', taxId: 'B-12345674', contactPerson: 'Iván Sanz', phone: '600 44 55 66', email: 'ivan@nube.example', sector: 'Papelería', promo: '10 %', promoCode: 'nube10', autoRenew: true },
+    { orgSlug: context.organization.slug, initiativeId: context.origin.id, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: false, businessName: 'Papelería Nube', taxId: 'B-12345674', contactPerson: 'Iván Sanz', phone: '600 44 55 66', email: 'ivan@nube.example', sector: 'Papelería', promo: '10 %', promoCode: 'nube10', autoRenew: true, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms },
     { session: null, ip: freshIp() }
   );
   if (result.status !== 'REDIRECT') throw new Error(result.status);
@@ -100,6 +102,11 @@ async function signed(context: Team, at: Date) {
 }
 
 const fundOf = async (organizationId: string, sponsorId: number) => (await getAccountBalance(db, 'ORG_ACTIVITY_FUND', { organizationId, sponsorId })).balanceCents;
+
+// La casilla de las condiciones para comercios con la versión vigente (Sprint 5.16b): sin ella no se paga.
+beforeAll(async () => {
+  sponsorTerms = await acceptedTermsFor(db, 'SPONSOR');
+});
 
 describe('Auditoría financiera del 4.2f', () => {
   it('B1 · aprobar y un contracargo a la vez nunca dejan el Fondo en negativo ni el libro descuadrado', async () => {
@@ -178,7 +185,7 @@ describe('Auditoría financiera del 4.2f', () => {
     const context = await team(undefined, 'ADVERTISING');
     const result = await startSponsorship(
       { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET },
-      { orgSlug: context.organization.slug, initiativeId: context.origin.id, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: true, businessName: 'Óptica Sol', taxId: 'B-12345674', contactPerson: 'Eva Ruiz', phone: '600 12 34 56', email: 'eva@optica.example', sector: 'Óptica', promo: '', promoCode: '', autoRenew: false },
+      { orgSlug: context.organization.slug, initiativeId: context.origin.id, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: true, businessName: 'Óptica Sol', taxId: 'B-12345674', contactPerson: 'Eva Ruiz', phone: '600 12 34 56', email: 'eva@optica.example', sector: 'Óptica', promo: '', promoCode: '', autoRenew: false, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms },
       { session: null, ip: freshIp() }
     );
     if (result.status !== 'REDIRECT') throw new Error(result.status);

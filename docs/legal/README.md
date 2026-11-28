@@ -66,7 +66,7 @@ Los textos describen la plataforma **como saldrá a cobrar dinero real**, con la
 | Páginas públicas, archivo de versiones, aceptación del alta, línea de la pantalla de acceso | Todos; primeras capas §4 y §11 | 5.10a (hecho) |
 | Rastros de seguridad a 12 meses y dentro de la copia de datos; texto de la supresión | Privacidad §8, §9 y §10 | 5.10b |
 | Documento de identidad visible solo para quien lo sube, con aviso por email a la persona representante si lo sube otra; párrafo de la invitación; cookie del buzón con su plazo | Privacidad §3.9; primeras capas §4 y §5 | 5.10c |
-| Casilla obligatoria y ventana de resumen en cada pago, versión guardada y resumen en el recibo | Primeras capas §1, §2, §3 y §7 | 5.15 (comercios, 5.16b) |
+| Casilla obligatoria y ventana de resumen en cada pago, versión guardada y resumen en el recibo | Primeras capas §1, §2, §3 y §7 | 5.15 (hecho; comercios, 5.16b, hecho) |
 | Aportación voluntaria sin recuperación en 14 días (decisión 80); Mi Hucha apagada, con condiciones propias y devolución de la gestión | Generales §5; aportación mensual | 5.15 |
 | Comercios en dos modos, casilla, 14 días de moderación (sin decisión, admitido: decisión 78), ampliaciones, renovación doble, baja de los emails, datos que recibe la entidad (el contacto, en los dos modos), plazo del contacto (5 años si dona) | Comercios; entidades §10; privacidad §3.8 y §8 | 5.16 |
 | Campaña vencida: 14 días y devolución automática; email con la fecha exacta; vínculo del voto | Generales §4.3; entidades §7.3 | 5.17 |

@@ -12,6 +12,8 @@ import { isLocale } from '@/i18n/routing';
 import { getPrisma } from '@/lib/prisma';
 import { sponsorDocumentPath, sponsorsPath } from '@/lib/seo/portal-routes';
 import { loadRenewalOffer, loadRenewalResult } from '@/services/checkout/sponsor-renewal.service';
+import { legalMarkerValues } from '@/services/legal/legal-page-data';
+import { currentPaymentTerms } from '@/services/legal/payment-acceptance';
 
 interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
@@ -77,6 +79,8 @@ export default async function SponsorRenewalPage({ params, searchParams }: PageP
   }
 
   const offer = await loadRenewalOffer(getPrisma(), secret, orgSlug, first(search.r));
+  // Cada renovación es un pago: lleva la casilla de las condiciones para comercios (Sprint 5.16b, `L-088`).
+  const [terms, markers] = await Promise.all([currentPaymentTerms(getPrisma(), 'SPONSOR', locale), legalMarkerValues(getPrisma())]);
   if (offer.status !== 'OK') {
     return (
       <EmptyState
@@ -129,7 +133,13 @@ export default async function SponsorRenewalPage({ params, searchParams }: PageP
         </dd>
       </dl>
       <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{t(`destination.${offer.rule}`)}</p>
-      <SponsorRenewalForm orgSlug={orgSlug} token={first(search.r)} totalLabel={formatCents(offer.totalCents, locale)} />
+      <SponsorRenewalForm
+        orgSlug={orgSlug}
+        token={first(search.r)}
+        totalLabel={formatCents(offer.totalCents, locale)}
+        initialTerms={terms}
+        entity={{ name: offer.organizationName, holder: offer.holder, company: { legalName: markers.legalName?.trim() || null, privacyEmail: markers.privacyEmail?.trim() || null } }}
+      />
       <p className="text-sm text-ink-soft">{t('legal')}</p>
     </section>
   );

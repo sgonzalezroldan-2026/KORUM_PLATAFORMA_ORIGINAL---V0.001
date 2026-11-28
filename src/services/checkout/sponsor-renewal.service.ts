@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { NOT_LEAVING_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { CHECKOUT_METHODS } from '@/core/checkout/checkout-limits';
 import { signCheckoutResult, spanishFiscalYear } from '@/core/checkout/checkout-rules';
+import { acceptedTermsSchema, type PaymentTermsOffer } from '@/core/legal/payment-terms';
 import { hashIpSubnet } from '@/core/security/device-signals';
 import { renewalExpiry, renewalWindowOpen, type SponsorRenewalRule } from '@/core/sponsors/sponsor-reassignment-rules';
 import { newRenewalOrder, readRenewalToken } from '@/core/sponsors/sponsor-renewal-token';
@@ -13,6 +14,7 @@ import { reserveAttempt } from '@/lib/rate-limit';
 import { CHECKOUT_RULE } from '@/lib/rate-limit-rules';
 import { absoluteUrl } from '@/lib/seo/marketing-routes';
 import { sponsorRenewalPath } from '@/lib/seo/portal-routes';
+import { checkAcceptedTerms, recordPaymentAcceptance } from '@/services/legal/payment-acceptance';
 import type { CheckoutDeps, CheckoutRequestContext } from './checkout.service';
 import { startHostedRedirect } from './hosted-checkout';
 
@@ -28,6 +30,8 @@ import { startHostedRedirect } from './hosted-checkout';
  *
  * También renueva quien no marcó «renovar cada año» si la entidad le envió su invitación de ese año (Sprint 4.2f, `renewalInvitedAt`); su año nuevo
  * sigue sin renovación automática: el año siguiente necesitará otra invitación.
+ *
+ * Cada renovación es un pago: lleva la casilla de las condiciones para comercios con la versión vigente, que se guarda con su cobro (Sprint 5.16b, `L-088`).
  */
 
 /** Comercio que se puede renovar con este enlace: el mismo vencimiento que firmó el enlace, aún en plazo y sin renovación pagada. */
@@ -47,6 +51,10 @@ async function findRenewable(db: KorumPrismaClient, secret: string, slug: string
       contactPerson: true,
       phone: true,
       email: true,
+      address: true,
+      website: true,
+      billingName: true,
+      billingAddress: true,
       logoFileId: true,
       sector: true,
       categoryLevel: true,
@@ -62,7 +70,7 @@ async function findRenewable(db: KorumPrismaClient, secret: string, slug: string
       expiresAt: true,
       contribution: { select: { locale: true } },
       renewals: { where: { paidAt: { not: null } }, select: { id: true }, take: 1 },
-      organization: { select: { name: true, sponsorFeeBps: true, sponsorRenewalRule: true, sponsorTiersCents: true } }
+      organization: { select: { name: true, legalName: true, sponsorFeeBps: true, sponsorRenewalRule: true, sponsorTiersCents: true } }
     }
   });
   if (!sponsor || sponsor.paidAt === null) return { status: 'INVALID' as const };
@@ -78,6 +86,8 @@ export type RenewalOffer =
   | {
       status: 'OK';
       organizationName: string;
+      /** Titular de la entidad (`{titular}` de las condiciones). */
+      holder: string;
       name: string;
       level: 'ORO' | 'PLATA' | 'BRONCE';
       amountCents: number;
@@ -98,6 +108,7 @@ export async function loadRenewalOffer(db: KorumPrismaClient, secret: string, sl
   return {
     status: 'OK',
     organizationName: sponsor.organization.name,
+    holder: sponsor.organization.legalName,
     name: sponsor.name,
     level: sponsorLevelOf(sponsor.amountCents, sponsor.organization.sponsorTiersCents).level,
     amountCents: charge.amountCents,
@@ -110,9 +121,12 @@ export async function loadRenewalOffer(db: KorumPrismaClient, secret: string, sl
   };
 }
 
-export const renewalStartSchema = z.object({ orgSlug: z.string().min(1).max(80), token: z.string().min(10).max(120), method: z.enum(CHECKOUT_METHODS), locale: z.enum(['es', 'ca', 'en']) });
+export const renewalStartSchema = z.object({ orgSlug: z.string().min(1).max(80), token: z.string().min(10).max(120), method: z.enum(CHECKOUT_METHODS), locale: z.enum(['es', 'ca', 'en']), terms: acceptedTermsSchema });
 
-export type RenewalStart = { status: 'REDIRECT'; url: string } | { status: 'INVALID' | 'EXPIRED' | 'RENEWED' | 'RATE_LIMITED' | 'UNAVAILABLE' };
+export type RenewalStart =
+  | { status: 'REDIRECT'; url: string }
+  | { status: 'TERMS_CHANGED'; terms: PaymentTermsOffer }
+  | { status: 'INVALID' | 'EXPIRED' | 'RENEWED' | 'RATE_LIMITED' | 'UNAVAILABLE' };
 
 export async function startSponsorRenewal(deps: CheckoutDeps, raw: unknown, context: CheckoutRequestContext): Promise<RenewalStart> {
   const parsed = renewalStartSchema.safeParse(raw);
@@ -120,6 +134,9 @@ export async function startSponsorRenewal(deps: CheckoutDeps, raw: unknown, cont
   const input = parsed.data;
   const now = deps.now ?? new Date();
   if (!(await reserveAttempt(deps.db, `${CHECKOUT_RULE.prefix}${hashIpSubnet(deps.hmacSecret, context.ip)}`, CHECKOUT_RULE, now))) return { status: 'RATE_LIMITED' };
+  const terms = await checkAcceptedTerms(deps.db, 'SPONSOR', input.locale, input.terms);
+  if (terms.status === 'UNAVAILABLE') return { status: 'UNAVAILABLE' };
+  if (terms.status === 'CHANGED') return { status: 'TERMS_CHANGED', terms: terms.terms };
   const found = await findRenewable(deps.db, deps.hmacSecret, input.orgSlug, input.token, now);
   if (found.status !== 'OK') return { status: found.status };
   const { sponsor } = found;
@@ -144,6 +161,10 @@ export async function startSponsorRenewal(deps: CheckoutDeps, raw: unknown, cont
         contactPerson: sponsor.contactPerson,
         phone: sponsor.phone,
         email: sponsor.email,
+        address: sponsor.address,
+        website: sponsor.website,
+        billingName: sponsor.billingName,
+        billingAddress: sponsor.billingAddress,
         logoFileId: sponsor.logoFileId,
         sector: sponsor.sector,
         // La categoría de lo que paga: el pago de su año, sin las ampliaciones, que no se renuevan (Sprint 5.16a).
@@ -165,7 +186,7 @@ export async function startSponsorRenewal(deps: CheckoutDeps, raw: unknown, cont
       },
       select: { id: true }
     });
-    await tx.contribution.create({
+    const contribution = await tx.contribution.create({
       data: {
         organizationId: sponsor.organizationId,
         initiativeId: anchor,
@@ -180,8 +201,10 @@ export async function startSponsorRenewal(deps: CheckoutDeps, raw: unknown, cont
         paycometOrder: order,
         status: 'PENDING',
         createdAt: now
-      }
+      },
+      select: { id: true }
     });
+    await recordPaymentAcceptance(tx, { contributionId: contribution.id, userId: null, terms: terms.terms, now });
   });
   // La vuelta de Paycomet lleva a la propia renovación, con la firma del pedido (no a una campaña: la renovación no va a una concreta).
   const returnUrl = `${absoluteUrl(input.locale, sponsorRenewalPath(input.orgSlug))}?${new URLSearchParams({ pedido: order, sig: signCheckoutResult(deps.hmacSecret, order) }).toString()}`;

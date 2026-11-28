@@ -32,7 +32,7 @@ description: Fiscalidad y facturación de KORUM. IVA del 21 % incluido en los in
 ## 2. Facturas (Sprint 5.20b)
 
 - **El emisor es siempre KORUM** en la plataforma (`invoicing.issuerNif`, `invoicing.issuerName`). La factura de una entidad a su comercio (modo publicidad) la emite la entidad con su programa y la **sube**; KORUM no la genera.
-- **Completa** (entidades y comercios): base, IVA y total, NIF y domicilio fiscal del destinatario (el del comercio se pide en su alta, Sprint 5.16b).
+- **Completa** (entidades y comercios): base, IVA y total, NIF y domicilio fiscal del destinatario (el del comercio se pide en su pago desde el Sprint 5.16b: su dirección y, solo si son distintos, la razón social y el domicilio fiscal de la factura de la entidad).
 - **Simplificada** (familias y compradores): los datos van dentro del email del recibo, con «IVA incluido» y un enlace para descargarla en PDF. Un solo email, sin adjuntos.
 - **Rectificativa:** identifica siempre la factura que corrige. Se emite al **no admitir** a un comercio (no al devolver) y al devolver la gestión de Mi Hucha en sus 14 días.
 - **Contracargo de un comercio ya facturado:** la factura se anula con una rectificativa automática **solo si el banco indica fraude** (el titular no autorizó el pago). En cualquier otro caso se mantiene.

@@ -349,6 +349,8 @@ export function resourceArguments(slug: string, target: Targets): Record<string,
     rejectSponsorAction: [slug, { sponsorId: target.sponsorId, reason: TEXT }],
     assignPooledSponsorAction: [slug, { sponsorId: target.sponsorId, initiativeId: target.campaignId }],
     sendSponsorRenewalLinkAction: [slug, { sponsorId: target.sponsorId }],
+    // Sprint 5.16b: quitar del agradecimiento el nombre de un comercio ajeno.
+    setSponsorThanksHiddenAction: [slug, { sponsorId: target.sponsorId, hidden: true }],
     saveStudioAction: [slug, studioDraft(target.draftId)],
     publishStudioAction: [slug, { draft: studioDraft(target.draftId), expectedGoalCents: 100 }],
     removeInitiativeCoverAction: [slug, target.campaignId],
@@ -389,6 +391,9 @@ export function entityArguments(slug: string): Record<string, unknown[]> {
     proposeHandoverAction: [slug, { role: 'COSIGNER', name: 'Persona de la entidad A', email: `intrusa-${randomUUID().slice(0, 8)}@familias.example`, roleLabel: 'Presidencia del AFA' }],
     updateRoleLabelAction: [slug, { roleLabel: 'Cargo escrito por la entidad A' }],
     saveSponsorRenewalRuleAction: [slug, { rule: 'SOONEST' }],
+    // Sprint 5.16b: el modo de los comercios y el agradecimiento de otra entidad.
+    changeSponsorModeAction: [slug, { mode: 'ADVERTISING', declaresVatInvoicing: true }],
+    setSponsorThanksAction: [slug, { enabled: true }],
     requestFundPayoutAction: [slug, { purpose: 'Destino escrito por la entidad A para un dinero que no es suyo.' }],
     sendToKorumAction: [slug, 'es', { subject: 'Consulta de prueba de intrusión', message: 'Un mensaje que no debe llegar en nombre de otra entidad.' }],
     // Sprint 5.10d: pedir o anular la baja de otra entidad.

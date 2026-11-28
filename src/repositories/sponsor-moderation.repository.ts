@@ -8,7 +8,8 @@ import { authorizeTenant, type SessionActor } from './tenant-guard';
 /**
  * Lecturas de los comercios amigos en la bandeja de aprobaciones (Sprint 4.2b, `id="sch-sponsors-moderation-list"`). Autoriza primero
  * (`DIRECTOR` o `COSIGNER` de **esa** entidad; el Super-Admin entra con registro y en solo lectura) y elige cada campo. La entidad ve el contacto del
- * comercio que la patrocina (como en el prototipo), su nivel y su fee; **nunca** su CIF cifrado. Solo comercios **cobrados**: un pago que no se
+ * comercio que la patrocina (como en el prototipo), con su dirección y su web desde el Sprint 5.16b (decisión 52), su nivel y su fee. El CIF cifrado solo
+ * sale hacia el servicio, que lo abre únicamente para quien firma y en publicidad (la entidad emite su factura); nunca llega cifrado a la vista. Solo comercios **cobrados**: un pago que no se
  * completó no pide ninguna decisión y se purga a los 30 días.
  */
 
@@ -25,6 +26,14 @@ const SPONSOR_VIEW = {
   contactPerson: true,
   phone: true,
   email: true,
+  address: true,
+  website: true,
+  billingName: true,
+  billingAddress: true,
+  thanksHiddenAt: true,
+  organizationId: true,
+  cifEnc: true,
+  cifKeyVersion: true,
   autoRenew: true,
   renewalInvitedAt: true,
   // Modo del pago y ampliación (Sprint 5.16a): solo se renueva un año de publicidad de una entidad que sigue en publicidad.
@@ -61,7 +70,7 @@ export async function listModerationSponsors(db: KorumPrismaClient, actor: Sessi
 export async function loadSponsorRenewalContext(db: KorumPrismaClient, actor: SessionActor, organizationId: string, now: Date) {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'sponsor.moderation_list', targetType: 'Organization' });
   const [organization, config, pools, funds, targets] = await Promise.all([
-    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { sponsorRenewalRule: true } }),
+    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { sponsorRenewalRule: true, sponsorMode: true } }),
     db.globalConfig.findUnique({ where: { id: 'GLOBAL' }, select: { creditPoolMaxDays: true } }),
     db.escrowLedgerEntry.groupBy({ by: ['sponsorId', 'direction'], where: { account: 'SPONSOR_CREDIT_POOL', organizationId }, _sum: { amountCents: true } }),
     // Lo que cada comercio tiene en el Fondo de actividades de la entidad (Sprint 4.2f), sin liquidar.
@@ -77,7 +86,7 @@ export async function loadSponsorRenewalContext(db: KorumPrismaClient, actor: Se
     }
     return balances;
   };
-  return { rule: organization.sponsorRenewalRule, creditPoolMaxDays: config?.creditPoolMaxDays ?? DEFAULT_CREDIT_POOL_MAX_DAYS, poolCents: bySponsor(pools), fundCents: bySponsor(funds), targets };
+  return { rule: organization.sponsorRenewalRule, mode: organization.sponsorMode, creditPoolMaxDays: config?.creditPoolMaxDays ?? DEFAULT_CREDIT_POOL_MAX_DAYS, poolCents: bySponsor(pools), fundCents: bySponsor(funds), targets };
 }
 
 export type ModerationSponsorRow = Awaited<ReturnType<typeof listModerationSponsors>>['open'][number];

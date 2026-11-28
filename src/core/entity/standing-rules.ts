@@ -153,6 +153,9 @@ export const SUSPENSION_EXCEPTION_ACTIONS = [
   'entity.exit_cancel',
   // Rechazar un comercio que espera moderación solo le devuelve su dinero (decisión 101).
   'sponsor.reject',
+  // Retirar el agradecimiento público, entero o el nombre de un comercio, es retirar un texto (Sprint 5.16b).
+  'sponsor.thanks_disable',
+  'sponsor.thanks_hide',
   // Lo que las familias ya pagaron se les sigue dando (decisión 102): validar entradas, canjear vales y poner el PIN de la portería o del puesto.
   'gate.check_in',
   'gate.sync',

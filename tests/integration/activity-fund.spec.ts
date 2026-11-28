@@ -21,6 +21,7 @@ import { approveSponsor, rejectSponsor } from '@/services/sponsors/sponsor-moder
 import { sendRenewalLink } from '@/services/sponsors/sponsor-renewal-panel.service';
 import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { acceptedTermsFor } from './payment-terms';
 
 /**
  * Sprint 4.2f · Fondo de actividades de la entidad contra PostgreSQL real (QA-S02: una bolsa vencida pasa al Fondo y se liquida a la entidad con doble
@@ -35,6 +36,7 @@ const invoicing = { issuerTaxId: 'A58818501', issuerName: 'KORUM Pruebas, S.L.',
 const options = { hmacSecret: TEST_HMAC_SECRET };
 const PURPOSE = 'Material para las colonias de primavera y la fiesta de fin de curso';
 let db: KorumPrismaClient;
+let sponsorTerms: Awaited<ReturnType<typeof acceptedTermsFor>>;
 let mock: MockPaycometProvider;
 let ipSequence = 0;
 const createdOrganizations: string[] = [];
@@ -82,7 +84,7 @@ const deliver = (kind: 'PAYMENT' | 'CHARGEBACK' | 'REFUND', order: string, amoun
 async function paidSponsor(slug: string, initiativeId: number, approver: SessionActor | null, extra: { closeFirst?: boolean } = {}) {
   const result = await startSponsorship(
     { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET },
-    { orgSlug: slug, initiativeId, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: false, businessName: 'Papelería Nube', taxId: 'B-12345674', contactPerson: 'Iván Sanz', phone: '600 44 55 66', email: 'ivan@nube.example', sector: 'Papelería', promo: '10 % en material', promoCode: 'nube10', autoRenew: true },
+    { orgSlug: slug, initiativeId, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: false, businessName: 'Papelería Nube', taxId: 'B-12345674', contactPerson: 'Iván Sanz', phone: '600 44 55 66', email: 'ivan@nube.example', sector: 'Papelería', promo: '10 % en material', promoCode: 'nube10', autoRenew: true, address: 'Calle Mayor 12, 28013 Madrid', terms: sponsorTerms },
     { session: null, ip: freshIp() }
   );
   if (result.status !== 'REDIRECT') throw new Error(`El patrocinio no arrancó: ${result.status}`);
@@ -126,6 +128,11 @@ async function signedFundPayout(context: Awaited<ReturnType<typeof team>>, at: D
   expect(await completeSignature(db, TEST_HMAC_SECRET, context.cosigner, second, at)).toMatchObject({ status: 'SIGNED', complete: true });
   return { payoutId, amountCents };
 }
+
+// La casilla de las condiciones para comercios con la versión vigente (Sprint 5.16b): sin ella no se paga.
+beforeAll(async () => {
+  sponsorTerms = await acceptedTermsFor(db, 'SPONSOR');
+});
 
 describe('QA-S02 · una bolsa vencida pasa al Fondo de actividades y se liquida a la entidad con doble firma', () => {
   it('sin devolver nada al comercio: entra al Fondo, se pide con su destino, firman las dos personas y Paycomet reparte desde el cobro original', async () => {
@@ -383,7 +390,7 @@ describe('Invitación a renovar (decisión del promotor, 2026-11-10: una vez por
 
     const token = (message.payloadJson as { token: string }).token;
     expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, context.organization.slug, token)).toMatchObject({ status: 'OK' });
-    const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: context.organization.slug, token, method: 'CARD', locale: 'es' }, { session: null, ip: freshIp() });
+    const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: context.organization.slug, token, method: 'CARD', locale: 'es', terms: sponsorTerms }, { session: null, ip: freshIp() });
     const order = new URL((start as { url: string }).url, 'http://localhost').searchParams.get('pedido')!;
     const charge = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order } });
     expect(await deliver('PAYMENT', order, charge.totalChargedCents)).toMatchObject({ outcome: 'PROCESSED' });

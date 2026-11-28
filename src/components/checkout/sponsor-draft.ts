@@ -1,4 +1,5 @@
 import type { CheckoutMethod } from '@/core/checkout/checkout-limits';
+import type { PaymentTermsOffer } from '@/core/legal/payment-terms';
 import { sponsorLevelOf } from '@/core/sponsors/sponsorship-rules';
 
 /**
@@ -18,6 +19,8 @@ export interface SponsorOffer {
   certificate: boolean;
   /** Falso si la iniciativa ya tiene bolsa Matching 2x (activa o pendiente de aprobar). */
   matchingAvailable: boolean;
+  /** Las condiciones para comercios vigentes (Sprint 5.16b, `L-088`): sin ellas no se paga. */
+  terms: PaymentTermsOffer | null;
 }
 
 export interface SponsorDraft {
@@ -27,6 +30,13 @@ export interface SponsorDraft {
   contactPerson: string;
   phone: string;
   email: string;
+  /** Dirección del comercio (decisión 114: obligatoria). */
+  address: string;
+  /** Página web, opcional. */
+  website: string;
+  /** Solo en publicidad y solo si son distintos: razón social y domicilio fiscal de la factura de la entidad. */
+  billingName: string;
+  billingAddress: string;
   sector: string;
   promo: string;
   promoCode: string;
@@ -42,7 +52,7 @@ export function suggestedTier(offer: SponsorOffer): number {
 }
 
 export function initialSponsorDraft(offer: SponsorOffer): SponsorDraft {
-  return { tierCents: suggestedTier(offer), matchingPool: false, businessName: '', contactPerson: '', phone: '', email: '', sector: '', promo: '', promoCode: '', autoRenew: true, provinceCode: '' };
+  return { tierCents: suggestedTier(offer), matchingPool: false, businessName: '', contactPerson: '', phone: '', email: '', address: '', website: '', billingName: '', billingAddress: '', sector: '', promo: '', promoCode: '', autoRenew: true, provinceCode: '' };
 }
 
 const storageKey = (initiativeId: number) => `korum:sponsor:${initiativeId}`;
@@ -74,6 +84,10 @@ export function loadSponsorDraft(initiativeId: number, offer: SponsorOffer): Spo
     contactPerson: text('contactPerson', 120),
     phone: text('phone', 30),
     email: text('email', 254),
+    address: text('address', 200),
+    website: text('website', 200),
+    billingName: text('billingName', 120),
+    billingAddress: text('billingAddress', 200),
     sector: text('sector', 80),
     promo: text('promo', 140),
     promoCode: text('promoCode', 30),
@@ -90,7 +104,11 @@ export function clearSponsorDraft(initiativeId: number): void {
   }
 }
 
-export function buildSponsorPayload(input: { orgSlug: string; initiativeId: number; locale: 'es' | 'ca' | 'en'; method: CheckoutMethod; draft: SponsorDraft; taxId: string; offer: SponsorOffer }) {
+/**
+ * La petición que se envía al servidor. `termsAccepted` es la casilla de las condiciones para comercios: marcada, va con la versión que se tenía delante; sin
+ * marcar, no se envía y el servidor no cobra.
+ */
+export function buildSponsorPayload(input: { orgSlug: string; initiativeId: number; locale: 'es' | 'ca' | 'en'; method: CheckoutMethod; draft: SponsorDraft; taxId: string; offer: SponsorOffer; termsAccepted: boolean }) {
   const { draft, offer } = input;
   const donation = offer.mode === 'DONATION';
   return {
@@ -105,12 +123,18 @@ export function buildSponsorPayload(input: { orgSlug: string; initiativeId: numb
     contactPerson: draft.contactPerson.trim(),
     phone: draft.phone.trim(),
     email: draft.email.trim(),
+    address: draft.address.trim(),
+    website: draft.website.trim(),
+    // La razón social y el domicilio fiscal distintos solo los usa la factura de la entidad, en publicidad.
+    billingName: donation ? '' : draft.billingName.trim(),
+    billingAddress: donation ? '' : draft.billingAddress.trim(),
     sector: draft.sector.trim(),
     // Un comercio que dona no tiene ventaja ni renovación (decisión 23): no se envían aunque el borrador los guarde.
     promo: donation ? '' : draft.promo.trim(),
     promoCode: donation ? '' : draft.promoCode.trim(),
     autoRenew: !donation && draft.autoRenew,
     ...(donation && offer.certificate && draft.provinceCode ? { provinceCode: draft.provinceCode } : {}),
-    expectedMode: offer.mode
+    expectedMode: offer.mode,
+    terms: input.termsAccepted && offer.terms ? { accepted: true as const, version: offer.terms.version, locale: offer.terms.locale } : null
   };
 }
