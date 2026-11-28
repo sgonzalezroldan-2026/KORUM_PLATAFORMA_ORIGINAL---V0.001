@@ -1,4 +1,5 @@
 import { resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
+import { RENEWABLE_ORGANIZATION_WHERE, RENEWABLE_SPONSOR_WHERE } from '@/core/sponsors/sponsor-mode-rules';
 import { ACTIVITY_FUND_DAY, DEFAULT_CREDIT_POOL_MAX_DAYS, effectiveCreditPoolMaxDays, RENEWAL_LINK_DAYS, renewalLinkValidUntil } from '@/core/sponsors/sponsor-reassignment-rules';
 import { signRenewalToken } from '@/core/sponsors/sponsor-renewal-token';
 import type { Db } from '@/lib/db';
@@ -122,7 +123,8 @@ export async function queueRenewalLinks(db: Db, now: Date, limit: number, secret
       status: { in: ['APPROVED', 'CREDIT_POOL'] },
       autoRenew: true,
       paidAt: { not: null },
-      organization: { archivedAt: null },
+      ...RENEWABLE_SPONSOR_WHERE,
+      organization: { archivedAt: null, ...RENEWABLE_ORGANIZATION_WHERE },
       expiresAt: { lte: now, gt: new Date(now.getTime() - RENEWAL_LINK_DAYS * DAY_MS) },
       renewals: { none: { paidAt: { not: null } } }
     },

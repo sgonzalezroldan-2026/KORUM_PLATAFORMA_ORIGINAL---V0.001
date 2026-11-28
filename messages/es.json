@@ -592,6 +592,42 @@
         "title": "Tu pago llegó un poco tarde",
         "body": "Hemos recibido tu patrocinio de {amount}, pero cuando llegó la campaña de {organization} ya no recaudaba. Tu dinero sigue retenido en PAYCOMET mientras la entidad decide si te admite como comercio amigo.",
         "next": "Si {organization} te admite, tu aportación irá a otra de sus campañas o, si no hay ninguna a tiempo, a su Fondo de actividades. Si no te admite, te devolveremos el 100 % de lo que pagaste, también la gestión y su IVA."
+      },
+      "donationThanks": {
+        "subject": "Gracias por tu donación a {organization}",
+        "preheader": "Tu donación ya suma al proyecto.",
+        "title": "¡Gracias por apoyar a {organization}!",
+        "body": "Tu donación de {amount} ya suma, íntegra, a la campaña de {organization}.",
+        "bodyLate": "Tu donación de {amount} llegó con la campaña ya cerrada. No se pierde: va a otra campaña de {organization} y, si no hay ninguna a tiempo, a sus actividades.",
+        "matching": "Además, tu donación duplica las de las familias hasta agotarse: cada una suma el doble gracias a ti.",
+        "documents": "Desde el botón tienes tu certificado o justificante de donación y la factura de la gestión de KORUM. Guarda este email: el enlace es personal.",
+        "amount": "Importe donado",
+        "cta": "Ver mis documentos"
+      },
+      "amplified": {
+        "subject": "Has ampliado tu apoyo a {organization}",
+        "preheader": "Tu nueva aportación ya suma a tu categoría.",
+        "title": "¡Gracias por ampliar tu apoyo!",
+        "body": "Tu nueva aportación de {amount} ya suma a {organization}. Con todo lo que has aportado este año, tu categoría es {level} hasta el {date}.",
+        "documents": "Desde el botón tienes el justificante de esta aportación y la factura de la gestión. La entidad te enviará su factura por el importe y su IVA.",
+        "amount": "Nueva aportación",
+        "otherEmail": "Te escribimos porque esta aportación se ha pagado con el NIF de tu comercio desde otro email. Si no la reconoces, díselo a {organization}."
+      },
+      "modeChanged": {
+        "preheader": "Afecta a los pagos de comercios desde ahora.",
+        "notYou": "Solo cambian los pagos nuevos: lo que ya pagaron los comercios sigue igual. Si no lo ha hecho ninguna de vosotras o vosotros, revisadlo en el panel y escribid a soporte.",
+        "when": "Desde",
+        "cta": "Abrir los ajustes de la entidad",
+        "advertising": {
+          "subject": "{organization} ofrece ahora patrocinio con publicidad",
+          "title": "Comercios: patrocinio con publicidad",
+          "body": "Desde el {date}, los comercios que aporten a {organization} lo harán como patrocinio con publicidad. Una persona firmante ha declarado, bajo la responsabilidad de la entidad, que puede emitir facturas con IVA: cada comercio pagará también vuestro IVA, que llegará a vuestro Fondo de actividades al admitirlo, y le tendréis que enviar vuestra factura."
+        },
+        "donation": {
+          "subject": "{organization} recibe ahora donaciones de comercios",
+          "title": "Comercios: solo donación",
+          "body": "Desde el {date}, los comercios que aporten a {organization} lo harán como donación: su dinero suma al momento, sin moderación ni categorías. Los comercios con distintivo lo conservan hasta su fecha, pero ya no se les ofrecerá renovar."
+        }
       }
     },
     "tax": {
@@ -821,7 +857,8 @@
         "subject": "{amount} han pasado al Fondo de actividades de {organization}",
         "preheader": "Dinero de un comercio amigo para vuestras actividades.",
         "title": "Nuevo dinero en vuestro Fondo de actividades",
-        "body": "Han pasado {amount} de un comercio amigo a vuestro Fondo de actividades: no había ninguna campaña a la que llevarlos a tiempo. Es dinero para las actividades de la entidad. Liquidadlo antes del {deadline}: después, PAYCOMET ya no podría enviarlo."
+        "body": "Han pasado {amount} de un comercio amigo a vuestro Fondo de actividades: no había ninguna campaña a la que llevarlos a tiempo. Es dinero para las actividades de la entidad. Liquidadlo antes del {deadline}: después, PAYCOMET ya no podría enviarlo.",
+        "bodyEntityVat": "Han pasado {amount} a vuestro Fondo de actividades: es el IVA que pagó un comercio amigo con su patrocinio, y es vuestro (lo declaráis vosotros). Liquidadlo antes del {deadline}: después, PAYCOMET ya no podría enviarlo."
       },
       "reminder": {
         "subject": "Liquidad el Fondo de actividades de {organization} antes del {deadline}",
@@ -5027,7 +5064,7 @@
         "HUCHA_FEE_BELOW_GATEWAY_COST": "Un cargo de {amountCents} en Mi Hucha cuesta {gatewayCostCents} de pasarela y cobras {feeCents}: pierdes {lossCents} por cargo.{profitableUpToCentsRaw, plural, =0 {} other { Es rentable hasta {profitableUpToCents}.}}{profitableFromCentsRaw, plural, =0 {} other { Es rentable desde {profitableFromCents}.}}",
         "TICKET_FEE_BELOW_GATEWAY_COST": "Con una entrada de {priceCents}, los gastos de gestión digital ({feeCents}) {lossCentsRaw, plural, =0 {no dejan margen sobre la pasarela ({gatewayCostCents}): KORUM no gana nada con esa entrada.} other {no cubren la pasarela ({gatewayCostCents}): pierdes {lossCents} por entrada.}}",
         "VOUCHER_FEE_BELOW_GATEWAY_COST": "Con una compra de vales de {amountCents}, los gastos de gestión digital ({feeCents}) {lossCentsRaw, plural, =0 {no dejan margen sobre la pasarela ({gatewayCostCents}): KORUM no gana nada con esa compra.} other {no cubren la pasarela ({gatewayCostCents}): pierdes {lossCents} por compra.}}",
-        "SPONSOR_FEE_BELOW_GATEWAY_COST": "Con un patrocinio de {tierCents}, el fee ({feeCents}) no cubre la pasarela ({gatewayCostCents}): pierdes {lossCents} por patrocinio.",
+        "SPONSOR_FEE_BELOW_GATEWAY_COST": "{advertising, select, 1 {Con un patrocinio con publicidad de {tierCents}} other {Con una donación de un comercio de {tierCents}}}, la gestión ({feeCents}) no cubre la pasarela ({gatewayCostCents}): pierdes {lossCents} por pago.",
         "RULE_VALUE_INVALID": "{invalidCount, plural, one {Hay # valor vacío, negativo o con decimales en las reglas de precios.} other {Hay # valores vacíos, negativos o con decimales en las reglas de precios.}} Mientras no se corrija, no se pueden calcular los demás avisos.",
         "BRACKET_THRESHOLDS_INVALID": "El límite del tramo 1 ({t1MaxCents}) supera al del tramo 2 ({t2MaxCents}): el tramo 2 queda vacío.",
         "BRACKET_CLIFF": "Con {exemptCents} exentos, un presupuesto de {thresholdCents} paga {feeAtCents} de comisión y uno 1 céntimo mayor paga {feeAboveCents}: subir el presupuesto baja la comisión.{cliffCount, plural, one {} other { Hay # saltos así; el mayor baja {worstDropCents}.}} Considera el modo marginal.",
@@ -5404,14 +5441,15 @@
           "t1Bps": "Tramo 1",
           "t2Bps": "Tramo 2",
           "t3Bps": "Tramo 3",
-          "sponsorFeeBps": "Fee de comercios",
+          "sponsorFeeBps": "Gestión de comercios con publicidad",
           "fullIntegrityCheckCents": "Aportación voluntaria sugerida (garantía KORUM)",
           "ticketFeeFixedCents": "Gastos de gestión digital fijos por entrada",
           "ticketFeeBps": "Gastos de gestión digital variables sobre el precio",
           "voucherFeeFixedCents": "Gastos de gestión digital de los vales, fijos por compra",
           "voucherFeeBps": "Gastos de gestión digital de los vales, variables sobre la compra",
           "maintPerInitCents": "Cargo de mantenimiento por iniciativa",
-          "maintAnnualCapCents": "Tope anual de mantenimiento"
+          "maintAnnualCapCents": "Tope anual de mantenimiento",
+          "sponsorDonationFeeBps": "Gestión de comercios que donan"
         },
         "fieldError": "Escribe un número positivo, con 2 decimales como máximo y dentro del rango permitido.",
         "maintActive": "Cobrar mantenimiento a esta entidad",
@@ -5739,7 +5777,7 @@
       },
       "brackets": {
         "title": "Tramos de comisión, exento y comercios",
-        "hint": "La comisión por tramos se calcula sobre lo que queda por encima del importe exento. El fee de comercios se suma encima del nivel de patrocinio.",
+        "hint": "La comisión por tramos se calcula sobre lo que queda por encima del importe exento. La gestión de comercios se suma encima del nivel, con un porcentaje para cada modo.",
         "mode": "Cómo se aplican los tramos",
         "modeFLAT": "Plano: el tramo se elige por el importe total",
         "modeMARGINAL": "Marginal: cada tramo grava solo su parte",
@@ -5754,7 +5792,8 @@
         "t1": "Comisión del tramo 1",
         "t2": "Comisión del tramo 2",
         "t3": "Comisión del tramo 3",
-        "sponsor": "Comisión de comercios patrocinadores"
+        "sponsor": "Gestión de comercios con publicidad",
+        "sponsorDonation": "Gestión de comercios que donan"
       },
       "guarantee": {
         "title": "Aportación voluntaria de garantía",
@@ -7018,7 +7057,7 @@
           "ORO": "Oro",
           "PLATA": "Plata (sugerido)",
           "BRONCE": "Bronce",
-          "whole": "El importe llega íntegro a la iniciativa. La gestión publicitaria y su IVA se suman aparte."
+          "whole": "El importe llega íntegro a la iniciativa. La gestión de KORUM y su IVA, y el IVA de la entidad, se suman aparte."
         },
         "matching": {
           "label": "Destinar mi patrocinio a la bolsa Matching 2x",
@@ -7036,14 +7075,17 @@
           "promoPlaceholder": "15 % de descuento en tienda",
           "promoCode": "Código o cupón (opcional)",
           "promoCodePlaceholder": "CERVANTES15",
-          "promoCodeHint": "Solo letras sin acento, números, guion y guion bajo."
+          "promoCodeHint": "Solo letras sin acento, números, guion y guion bajo.",
+          "province": "Provincia de tu domicilio fiscal (para el certificado)",
+          "provinceNone": "Prefiero no indicarla",
+          "provinceHint": "Con ella, tu donación entra en la declaración de donativos de la entidad (Modelo 182). Sin ella, recibes el certificado igualmente."
         },
         "perk": {
           "legend": "Opcional: ventaja para las familias"
         },
         "renewal": "Renovación anual: envíame por email el enlace para renovar (30 días antes de que venza mi distintivo y el día que vence). No hay cobros automáticos.",
         "legal": "El centro revisará si tu comercio encaja con sus valores y normativa; si no lo admite, te devolvemos el 100 % de lo que has pagado (importe, gestión publicitaria e IVA). Una vez admitido, tu patrocinio es una aportación a la entidad: si la iniciativa no sale adelante (o, con Matching 2x, le sobra parte), pasa a otra iniciativa activa; si no hay ninguna a tiempo, se queda la entidad para sus actividades. Te avisamos en cada paso.",
-        "summary": "{amount} íntegros a la iniciativa + {fee} de gestión publicitaria ({pct} %) + {vat} de IVA",
+        "summary": "{amount} íntegros a la iniciativa + {entityVat} de IVA de la entidad + {fee} de gestión de KORUM ({pct} %) + {vat} de IVA de la gestión",
         "errors": {
           "form": "Revisa los datos marcados.",
           "required": "Este dato es obligatorio.",
@@ -7055,7 +7097,26 @@
           "closed": "Esta iniciativa ya no admite patrocinios.",
           "rateLimited": "Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.",
           "unavailable": "No hemos podido abrir la página de pago. No se te ha cobrado nada; prueba de nuevo en unos minutos.",
-          "network": "No hemos podido conectar. No se te ha cobrado nada; vuelve a probarlo."
+          "network": "No hemos podido conectar. No se te ha cobrado nada; vuelve a probarlo.",
+          "changed": "La entidad acaba de cambiar cómo reciben los comercios su apoyo y el importe ya no es el que veías. Recarga la página para ver el nuevo antes de pagar."
+        },
+        "summaryDonation": "{amount} íntegros a la iniciativa + {fee} de gestión de KORUM ({pct} %) + {vat} de IVA de la gestión",
+        "donation": {
+          "intro": {
+            "title": "Donación 100 % íntegra a la entidad",
+            "body": "El importe que elijas llega íntegro a la iniciativa y suma al momento."
+          },
+          "matching": {
+            "label": "Destinar mi donación a la bolsa Matching 2x",
+            "help": "Duplicará las donaciones de las familias hasta agotar tu importe, desde ahora. La ficha lo dice sin tu nombre."
+          },
+          "legal": "Es una donación: suma al momento y no se devuelve. Si la iniciativa no sale adelante (o, con Matching 2x, le sobra parte), pasa a otra iniciativa de la entidad o, si no hay ninguna a tiempo, a sus actividades. La gestión de KORUM y su IVA se cobran aparte y constan en su factura.",
+          "businessName": "Razón social (o apellidos y nombre si eres autónomo)",
+          "tier": {
+            "legend": "1. Elige el importe de tu donación",
+            "whole": "El importe llega íntegro a la iniciativa. La gestión de KORUM y su IVA se suman aparte.",
+            "suggested": "Sugerido"
+          }
         }
       },
       "voucher": {
@@ -7159,7 +7220,8 @@
           "escrow": "Tus {amount} llegan íntegros a la hucha de la iniciativa",
           "pool": "Tus {amount} quedan en la bolsa Matching 2x: duplicarán las donaciones de las familias cuando el centro apruebe tu comercio",
           "creditPool": "La campaña ya no recaudaba cuando llegó tu pago: tus {amount} siguen retenidos en PAYCOMET hasta que el centro decida. Si te admite, irán íntegros a otra de sus campañas o, si no hay ninguna a tiempo, a su Fondo de actividades (el dinero del centro para sus actividades del curso). Si no te admite, te devolvemos el 100 %.",
-          "moved": "Tu aportación de {amount} sigue siendo íntegra para la entidad: como esta campaña ya no recauda, pasa a otra de sus campañas abiertas o a su Fondo de actividades. Te avisamos por email de adónde va."
+          "moved": "Tu aportación de {amount} sigue siendo íntegra para la entidad: como esta campaña ya no recauda, pasa a otra de sus campañas abiertas o a su Fondo de actividades. Te avisamos por email de adónde va.",
+          "poolActive": "Tus {amount} están en la bolsa Matching 2x: ya duplican las donaciones de las familias hasta agotarse"
         },
         "review": "El centro revisará tu comercio. En cuanto lo apruebe, aparecerás en el directorio como Comercio amigo {level}. Si no lo admitiera, te devolveríamos el 100 % de lo que has pagado.",
         "documents": "Descarga tus documentos (puedes imprimirlos o guardarlos en PDF):",
@@ -7185,7 +7247,8 @@
             "title": "Este pago se anuló",
             "description": "Este cargo se anuló tras una reclamación sobre la tarjeta, así que ya no cuenta como patrocinio y el dinero ya ha vuelto a la tarjeta por esa vía. Si tienes dudas, escríbenos desde Ayuda."
           }
-        }
+        },
+        "justificanteDonation": "Certificado o justificante de la donación"
       },
       "toPortal": "Ir a la portada de la entidad",
       "backToEntity": "Ir a la portada de {entity}",
@@ -7268,10 +7331,10 @@
         "category": "Categoría",
         "amount": "Importe íntegro",
         "date": "Fecha del pago",
-        "whole": "El 100 % de este importe ({amount}) llega íntegro a la iniciativa. La gestión publicitaria de KORUM y su IVA se cobran aparte y constan en la factura.",
+        "whole": "El 100 % de este importe ({amount}) llega íntegro a la iniciativa. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad, si lo hay, lo factura la entidad.",
         "notInvoice": "Este justificante acredita tu patrocinio; no sustituye a la factura de KORUM ni es un certificado fiscal.",
         "renewal": "Renovación anual: campañas de la entidad según su regla",
-        "wholeRenewal": "El 100 % de este importe ({amount}) es para la entidad: va a sus campañas según su regla y, si no hay ninguna a tiempo, a sus actividades. La gestión publicitaria de KORUM y su IVA se cobran aparte y constan en la factura."
+        "wholeRenewal": "El 100 % de este importe ({amount}) es para la entidad: va a sus campañas según su regla y, si no hay ninguna a tiempo, a sus actividades. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad lo factura la entidad."
       },
       "factura": {
         "title": "Factura",
@@ -7305,6 +7368,21 @@
         "promoWithCode": "{promo} · código {code}",
         "scan": "Escanea el código para conocer las campañas de {entity} y sus comercios amigos.",
         "validUntil": "Distintivo válido hasta el {date}."
+      },
+      "donation": {
+        "certificateTitle": "Certificado de donación (Ley 49/2002)",
+        "receiptTitle": "Justificante de donación",
+        "donor": "Donante",
+        "entity": "Entidad que recibe la donación",
+        "entityTaxId": "NIF de la entidad",
+        "destination": "Destino de la donación",
+        "amount": "Importe donado",
+        "date": "Fecha de la donación",
+        "whole": "El 100 % de este importe ({amount}) es para la entidad, íntegro. La gestión de KORUM y su IVA se cobran aparte y constan en la factura.",
+        "certificateText": "{entity} certifica que ha recibido esta donación, que es irrevocable, y que es una de las entidades beneficiarias del mecenazgo del artículo 16 de la Ley 49/2002. Se expide a los efectos del artículo 24 de esa ley.",
+        "receiptText": "Este justificante acredita tu donación a {entity}. No es un certificado fiscal: la entidad no tiene acreditado el régimen de la Ley 49/2002.",
+        "destinationEntity": "Campañas y actividades de {entity}",
+        "receiptReturnedText": "Esta donación se devolvió: el documento se conserva solo como constancia y no es un certificado fiscal."
       }
     },
     "ideas": {
@@ -7520,7 +7598,7 @@
         "BRONCE": "Bronce"
       },
       "amount": "Patrocinio íntegro para la entidad",
-      "fee": "Gestión publicitaria de KORUM",
+      "fee": "Gestión de KORUM",
       "vat": "IVA de la gestión",
       "total": "Total",
       "destination": {
@@ -7566,7 +7644,8 @@
         "directory": "Ver los comercios amigos",
         "duplicateTitle": "Ya habías renovado",
         "duplicate": "Este segundo pago no hacía falta: te lo devolvemos entero a tu medio de pago y te avisaremos por email cuando esté hecho."
-      }
+      },
+      "entityVat": "IVA de {organization} (21 %)"
     },
     "resizeVote": {
       "metaTitle": "Tu voto",
@@ -8645,7 +8724,10 @@
         "renewal_invited": "Invitación a renovar enviada a un comercio",
         "renewal_link_sent": "Enlace de renovación enviado a un comercio",
         "renewal_refunded": "Renovación de un comercio devuelta",
-        "renewal_rule_saved": "Regla de reasignación de comercios guardada"
+        "renewal_rule_saved": "Regla de reasignación de comercios guardada",
+        "donation_received": "Donación de un comercio recibida",
+        "amplified": "Comercio que amplía su aportación",
+        "mode_changed": "Modo de los comercios cambiado"
       },
       "privacy": {
         "account_name_rectified": "Nombre de una cuenta corregido",
@@ -8944,7 +9026,7 @@
         "TAX_PAYABLE_VAT": "IVA de las facturas de KORUM",
         "KORUM_REVENUE_GUARANTEE": "Ingreso de KORUM: aportaciones voluntarias",
         "KORUM_REVENUE_BRACKET": "Ingreso de KORUM: comisión por tramos",
-        "KORUM_REVENUE_SPONSOR_FEE": "Ingreso de KORUM: gestión publicitaria de comercios",
+        "KORUM_REVENUE_SPONSOR_FEE": "Ingreso de KORUM: gestión de comercios",
         "KORUM_REVENUE_TICKET_FEE": "Ingreso de KORUM: Gastos de gestión digital",
         "KORUM_REVENUE_MAINTENANCE": "Ingreso de KORUM: mantenimiento de la plataforma",
         "KORUM_REVENUE_TOPUP_FEE": "Ingreso de KORUM: gestión de Mi Hucha",
@@ -8952,7 +9034,8 @@
         "GATEWAY_FEES_EXPENSE": "Gasto: comisiones de Paycomet",
         "AUTO_BOOST_EXPENSE": "Gasto: Auto-Impulso de KORUM",
         "CHARGEBACK_LOSSES": "Gasto: contracargos y devoluciones tras liquidar que asume KORUM",
-        "ORG_ACTIVITY_FUND": "Fondo de actividades de la entidad"
+        "ORG_ACTIVITY_FUND": "Fondo de actividades de la entidad",
+        "SPONSOR_ENTITY_VAT": "IVA de la entidad pagado por un comercio, a la espera de admitirlo"
       },
       "ledgerIntro": {
         "console": "Cada movimiento de dinero es un asiento con sus apuntes: lo que suma el debe es igual a lo que suma el haber. Los asientos no se editan ni se borran; un error se corrige con otro asiento.",
@@ -9065,7 +9148,10 @@
           "renewalInvite": "Invitación a renovar a un comercio",
           "toEntityFund": "Aviso a un comercio de que su aportación pasa al Fondo de actividades",
           "awaitingDecision": "Aviso de comercio pendiente de admitir",
-          "lateReceived": "Aviso a un comercio de un pago recibido con la campaña cerrada"
+          "lateReceived": "Aviso a un comercio de un pago recibido con la campaña cerrada",
+          "donationThanks": "Agradecimiento a un comercio por su donación",
+          "amplified": "Aviso a un comercio de su aportación ampliada",
+          "modeChanged": "Aviso a quienes firman del cambio de modo de los comercios"
         },
         "activityFund": {
           "received": "Aviso de dinero recibido en el Fondo de actividades",

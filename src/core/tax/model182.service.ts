@@ -14,6 +14,10 @@ export { sealDonorTaxId } from './tax-id-vault';
  * sin reembolso: las entradas nunca, y la aportación voluntaria a KORUM tampoco, porque no es un donativo a la entidad. Sin NIF o sin
  * provincia una persona no se puede declarar: queda fuera y el resultado lo dice, para que la entidad sepa cuánto no ha entrado. Las donaciones
  * de campañas aún sin resolver entran, porque se han cobrado, pero se señalan; las de campañas que ya se devuelven o se cancelaron no entran.
+ *
+ * Desde el Sprint 5.16a entra también la **donación de un comercio** (modo donación, decisión 23): es firme desde el pago y cuenta en el año del pago, así que
+ * nunca se señala ni se excluye por la campaña (si esa campaña no se consigue, su dinero va a otra o al Fondo de actividades, no vuelve al comercio). El
+ * dinero de un comercio en publicidad no es un donativo y no entra nunca.
  */
 
 const UNRESOLVED_STATUSES = new Set(['FUNDRAISING', 'EXPIRED', 'RESIZE_VOTING']);
@@ -59,9 +63,14 @@ export async function exportModel182(db: KorumPrismaClient, keyring: Keyring, ac
   if (!organization.cif) throw new Model182NotAllowedError('DECLARANT_INCOMPLETE');
 
   const rows = await db.contribution.findMany({
-    where: { organizationId, type: 'DONATION', status: 'COMPLETED', ...KEPT_DONATION_WHERE, fiscalYear: { gte: fiscalYear - 3, lte: fiscalYear } },
+    where: {
+      organizationId,
+      status: 'COMPLETED',
+      fiscalYear: { gte: fiscalYear - 3, lte: fiscalYear },
+      AND: [KEPT_DONATION_WHERE, { OR: [{ type: 'DONATION' }, { type: 'SPONSORSHIP', sponsor: { mode: 'DONATION' } }] }]
+    },
     orderBy: { createdAt: 'asc' },
-    select: { fiscalYear: true, amountCents: true, donorFullName: true, donorTaxIdEnc: true, donorTaxIdHmac: true, donorTaxIdKeyVersion: true, donorProvinceCode: true, initiative: { select: { status: true } } }
+    select: { type: true, fiscalYear: true, amountCents: true, donorFullName: true, donorTaxIdEnc: true, donorTaxIdHmac: true, donorTaxIdKeyVersion: true, donorProvinceCode: true, initiative: { select: { status: true } } }
   });
 
   const donors = new Map<string, { sealed: string; keyVersion: number | null; fullName: string; provinceCode: string; byYear: Map<number, number> }>();
@@ -70,7 +79,8 @@ export async function exportModel182(db: KorumPrismaClient, keyring: Keyring, ac
   const returned = { contributions: 0, amountCents: 0 };
   for (const row of rows) {
     const current = row.fiscalYear === fiscalYear;
-    if (RETURNED_STATUSES.has(row.initiative.status)) {
+    const merchant = row.type === 'SPONSORSHIP';
+    if (!merchant && RETURNED_STATUSES.has(row.initiative.status)) {
       if (current) {
         returned.contributions += 1;
         returned.amountCents += row.amountCents;
@@ -85,7 +95,7 @@ export async function exportModel182(db: KorumPrismaClient, keyring: Keyring, ac
       }
       continue;
     }
-    if (current && UNRESOLVED_STATUSES.has(row.initiative.status)) {
+    if (current && !merchant && UNRESOLVED_STATUSES.has(row.initiative.status)) {
       unresolved.contributions += 1;
       unresolved.amountCents += row.amountCents;
     }

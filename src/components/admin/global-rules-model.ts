@@ -15,6 +15,7 @@ export type NumericKey =
   | 't2Bps'
   | 't3Bps'
   | 'sponsorFeeBps'
+  | 'sponsorDonationFeeBps'
   | 'fullIntegrityCheckCents'
   | 'gatewayPctBps'
   | 'gatewayFixedCents'
@@ -51,6 +52,7 @@ export const NUMERIC_FIELDS: readonly FieldDef[] = [
   pct('t2Bps'),
   pct('t3Bps'),
   pct('sponsorFeeBps'),
+  pct('sponsorDonationFeeBps'),
   eur('fullIntegrityCheckCents', GLOBAL_RULE_LIMITS.guaranteeCents),
   ...PRESET_KEYS.map((key) => eur(key, GLOBAL_RULE_LIMITS.guaranteeCents)),
   pct('gatewayPctBps'),
@@ -130,6 +132,7 @@ export function parseState(state: RulesFormState, locale: 'es' | 'ca' | 'en'): {
     t2Bps: values.t2Bps,
     t3Bps: values.t3Bps,
     sponsorFeeBps: values.sponsorFeeBps,
+    sponsorDonationFeeBps: values.sponsorDonationFeeBps,
     fullIntegrityCheckCents: values.fullIntegrityCheckCents,
     guaranteePresetsCents: PRESET_KEYS.map((key) => values[key]),
     defaultGuaranteeIdx: Math.min(state.defaultGuaranteeIdx, GUARANTEE_PRESET_COUNT - 1),

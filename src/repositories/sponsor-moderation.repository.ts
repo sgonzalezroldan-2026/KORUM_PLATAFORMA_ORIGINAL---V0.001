@@ -27,6 +27,10 @@ const SPONSOR_VIEW = {
   email: true,
   autoRenew: true,
   renewalInvitedAt: true,
+  // Modo del pago y ampliación (Sprint 5.16a): solo se renueva un año de publicidad de una entidad que sigue en publicidad.
+  mode: true,
+  amplifiesId: true,
+  organization: { select: { sponsorMode: true } },
   paidAt: true,
   expiresAt: true,
   status: true,

@@ -213,6 +213,7 @@ export function GlobalRulesForm({ rules, version, margins, acknowledgements, huc
           {field('t2Bps', t('brackets.t2'))}
           {field('t3Bps', t('brackets.t3'))}
           {field('sponsorFeeBps', t('brackets.sponsor'))}
+          {field('sponsorDonationFeeBps', t('brackets.sponsorDonation'))}
         </div>
         {groupAlerts('brackets')}
       </Block>

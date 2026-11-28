@@ -1,7 +1,7 @@
 import type { Keyring } from '@/core/security/crypto';
 import { CONSOLE_CONFIDENTIALITY_VERSION } from '@/core/admin/console-confidentiality';
 import { normalizeCanonicalEmail } from '@/core/security/email-normalizer';
-import { sealSponsorTaxId } from '@/core/tax/tax-id-vault';
+import { sealSponsorTaxId, sponsorTaxIdHmac } from '@/core/tax/tax-id-vault';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import type { InitiativeFundingPlan } from './funding-plan';
 import { seededPublicationDate, shiftDate, type SeedClock } from './seed-clock';
@@ -18,6 +18,13 @@ const KYB_REVIEWED_AT_REFERENCE = new Date('2025-02-01T10:00:00.000Z');
 export const SEED_ACTOR = 'seed';
 
 export const SUPERADMIN_USER_ID = 'user-superadmin';
+/**
+ * Entidades de la demostración en modo publicidad (Sprint 5.16a, decisión del promotor del 2026-11-27): la principal, para que se sigan viendo las categorías,
+ * la moderación y el cartel. Su declaración de que puede facturar con IVA queda registrada como si la hubiera hecho quien la dirige. Las demás empiezan en
+ * donación, como cualquier entidad nueva (decisión 23).
+ */
+export const ADVERTISING_SEED_ORGANIZATIONS: ReadonlySet<string> = new Set(['CERVANTES']);
+
 export const signerUserId = (organizationId: string, role: 'DIRECTOR' | 'COSIGNER') => `user-${organizationId.toLowerCase()}-${role.toLowerCase()}`;
 
 /** Copia sin las claves indicadas (los datos de la semilla traen campos que no son columnas de la tabla). */
@@ -99,10 +106,13 @@ export async function seedOrganizations(db: KorumPrismaClient, seed: KorumSeedDa
         kybReviewedById: SUPERADMIN_USER_ID,
         ley49VerifiedAt: org.ley49 ? KYB_REVIEWED_AT : null,
         quotaPeriod: clock.academicYear,
-        medalGrantUsedInTitle: org.medalGrantUsedInTitle ?? null
+        medalGrantUsedInTitle: org.medalGrantUsedInTitle ?? null,
+        ...advertisingOf(org.id, KYB_REVIEWED_AT)
       },
       update: {}
     });
+    // Una base sembrada antes del Sprint 5.16a: la entidad principal pasa a publicidad (la migración las deja todas en donación).
+    if (ADVERTISING_SEED_ORGANIZATIONS.has(org.id)) await db.organization.updateMany({ where: { id: org.id, sponsorVatDeclaredAt: null }, data: advertisingOf(org.id, KYB_REVIEWED_AT) });
 
     for (const signer of signers) {
       await db.organizationMember.upsert({
@@ -157,21 +167,28 @@ export async function seedInitiatives(db: KorumPrismaClient, seed: KorumSeedData
   }
 }
 
+/** El modo de los comercios de una entidad de la semilla: en publicidad, con la declaración de IVA de quien la dirige. */
+function advertisingOf(organizationId: string, declaredAt: Date) {
+  return ADVERTISING_SEED_ORGANIZATIONS.has(organizationId) ? { sponsorMode: 'ADVERTISING' as const, sponsorVatDeclaredAt: declaredAt, sponsorVatDeclaredById: signerUserId(organizationId, 'DIRECTOR') } : {};
+}
+
 /** Comercios amigos. El cobro de los aprobados lo registra `seed-funding`; aquí solo la ficha del comercio. */
-export async function seedSponsors(db: KorumPrismaClient, seed: KorumSeedData, plans: InitiativeFundingPlan[], keyring: Keyring): Promise<void> {
+export async function seedSponsors(db: KorumPrismaClient, seed: KorumSeedData, plans: InitiativeFundingPlan[], keyring: Keyring, hmacSecret: string): Promise<void> {
   for (const sponsor of seed.sponsors) {
     const plan = plans.find((candidate) => candidate.initiativeId === sponsor.initiativeId);
     const paidAt =
       plan?.payments.find((payment) => payment.sponsorId === sponsor.id)?.createdAt ?? plan?.poolPayins.find((payin) => payin.sponsorId === sponsor.id)?.paidAt ?? null;
     const columns = omit(sponsor, ['initiativeTitle', 'expiresAt', 'cif']);
     // El CIF de la semilla viene en claro y se guarda cifrado, como lo hará el alta real (Sprint 3.5). Si ya existía la fila, se completa.
-    const taxId = sealSponsorTaxId(keyring, sponsor.organizationId, sponsor.cif);
+    // Los comercios de la semilla pagaron como patrocinio con publicidad (antes del Sprint 5.16a), sin IVA de la entidad; su huella reconoce sus ampliaciones.
+    const taxId = { ...sealSponsorTaxId(keyring, sponsor.organizationId, sponsor.cif), cifHmac: sponsorTaxIdHmac(hmacSecret, sponsor.organizationId, sponsor.cif) };
     await db.sponsor.upsert({
       where: { id: sponsor.id },
-      create: { ...columns, ...taxId, isMatchingPool: sponsor.isMatchingPool ?? false, expiresAt: new Date(sponsor.expiresAt), paidAt },
+      create: { ...columns, ...taxId, mode: 'ADVERTISING', isMatchingPool: sponsor.isMatchingPool ?? false, expiresAt: new Date(sponsor.expiresAt), paidAt },
       update: {}
     });
     await db.sponsor.updateMany({ where: { id: sponsor.id, cifEnc: null }, data: taxId });
+    await db.sponsor.updateMany({ where: { id: sponsor.id, cifHmac: null }, data: { cifHmac: taxId.cifHmac } });
   }
 }
 

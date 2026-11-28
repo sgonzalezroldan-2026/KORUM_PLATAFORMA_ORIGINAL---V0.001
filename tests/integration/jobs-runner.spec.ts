@@ -12,7 +12,7 @@ import type { JobDeps, JobHandler } from '@/core/jobs/job-types';
 import type { JobType } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
-import { createInitiative, createOrganization, createTestClient, createUser, testJobDeps, uniqueId } from './test-database';
+import { ADVERTISING_MODE, createInitiative, createOrganization, createTestClient, createUser, testJobDeps, uniqueId } from './test-database';
 
 let db: KorumPrismaClient;
 
@@ -292,7 +292,7 @@ describe('OPS_HOUSEKEEPING · limpieza diaria', () => {
 describe('tareas de cobros recurrentes de comercios (sin mover dinero)', () => {
   it('el preaviso de renovación se escribe una vez por patrocinio y vencimiento', async () => {
     const now = new Date();
-    const organization = await createOrganization(db);
+    const organization = await createOrganization(db, ADVERTISING_MODE);
     const sponsor = await db.sponsor.create({
       data: { organizationId: organization.id, name: 'Comercio', cifEnc: null, contactPerson: 'Persona', phone: '600000000', email: `${uniqueId('comercio')}@pruebas.example`, sector: 'Panadería', tierLabel: 'Plata', amountCents: 25_000, feeGeneratedCents: 3_750, promo: 'x', code: uniqueId('C'), status: 'APPROVED', autoRenew: true, paidAt: new Date(now.getTime() - 340 * DAY), expiresAt: new Date(now.getTime() + 20 * DAY) }
     });
@@ -306,7 +306,7 @@ describe('tareas de cobros recurrentes de comercios (sin mover dinero)', () => {
 
   it('el día que vence, el enlace de pago de la renovación sale una vez; la antigua alerta agregada se cierra (Sprint 4.2d)', async () => {
     const now = new Date();
-    const organization = await createOrganization(db);
+    const organization = await createOrganization(db, ADVERTISING_MODE);
     await db.opsAlert.upsert({ where: { dedupeKey: 'SPONSOR_RENEWAL_DUE:global' }, create: { type: 'SPONSOR_RENEWAL_DUE', severity: 'WARNING', dedupeKey: 'SPONSOR_RENEWAL_DUE:global', detailJson: {} }, update: { status: 'OPEN', resolvedAt: null } });
     const sponsor = await db.sponsor.create({
       data: { organizationId: organization.id, name: 'Comercio', cifEnc: null, contactPerson: 'Persona', phone: '600000000', email: `${uniqueId('comercio')}@pruebas.example`, sector: 'Panadería', tierLabel: 'Plata', amountCents: 25_000, feeGeneratedCents: 3_750, promo: 'x', code: uniqueId('C'), status: 'APPROVED', autoRenew: true, paidAt: new Date(now.getTime() - 366 * DAY), expiresAt: new Date(now.getTime() - DAY) }
@@ -405,7 +405,7 @@ describe('recorridos completos aunque el lote sea pequeño', () => {
 
   it('el preaviso llega a todos los comercios de la ventana, no solo a los primeros del lote', async () => {
     const now = new Date(Date.now() + 40 * DAY);
-    const organization = await createOrganization(db);
+    const organization = await createOrganization(db, ADVERTISING_MODE);
     for (let i = 0; i < 5; i += 1) await newSponsor(organization.id, new Date(now.getTime() + (10 + i) * DAY));
     const result = await sponsorRenewalNoticeHandler({ db, now, batchSize: 2, deps });
     expect(result.processed).toBeGreaterThanOrEqual(5);

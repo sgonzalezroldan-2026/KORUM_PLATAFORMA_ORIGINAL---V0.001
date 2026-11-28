@@ -592,6 +592,42 @@
         "title": "Your payment arrived a little late",
         "body": "We have received your {amount} sponsorship, but when it arrived the campaign of {organization} was no longer raising money. Your money is still held by PAYCOMET while the organisation decides whether to accept you as a local partner.",
         "next": "If {organization} accepts you, your contribution will go to another of its campaigns or, if there is none in time, to its Activity Fund. If it does not accept you, we will refund 100% of what you paid, including the management fee and its VAT."
+      },
+      "donationThanks": {
+        "subject": "Thank you for your donation to {organization}",
+        "preheader": "Your donation already counts towards the project.",
+        "title": "Thank you for supporting {organization}!",
+        "body": "Your donation of {amount} already counts, in full, towards {organization}’s campaign.",
+        "bodyLate": "Your donation of {amount} arrived after the campaign had closed. It is not lost: it goes to another {organization} campaign and, if there is none in time, to its activities.",
+        "matching": "What’s more, your donation doubles the families’ donations until it runs out: each one counts twice thanks to you.",
+        "documents": "The button takes you to your donation certificate or receipt and KORUM’s management invoice. Keep this email: the link is personal.",
+        "amount": "Amount donated",
+        "cta": "See my documents"
+      },
+      "amplified": {
+        "subject": "You have increased your support for {organization}",
+        "preheader": "Your new contribution already counts towards your tier.",
+        "title": "Thank you for increasing your support!",
+        "body": "Your new contribution of {amount} already counts for {organization}. With everything you have contributed this year, your tier is {level} until {date}.",
+        "documents": "The button takes you to the receipt for this contribution and the management invoice. The organisation will send you its invoice for the amount and its VAT.",
+        "amount": "New contribution",
+        "otherEmail": "We are writing because this contribution was paid with your business’s tax ID from another email. If you do not recognise it, let {organization} know."
+      },
+      "modeChanged": {
+        "preheader": "It affects business payments from now on.",
+        "notYou": "Only new payments change: what businesses have already paid stays the same. If none of you made this change, check it in the dashboard and contact support.",
+        "when": "From",
+        "cta": "Open the organisation settings",
+        "advertising": {
+          "subject": "{organization} now offers sponsorship with advertising",
+          "title": "Businesses: sponsorship with advertising",
+          "body": "From {date}, businesses supporting {organization} will do so as sponsorship with advertising. A signatory has declared, under the organisation’s responsibility, that it can issue invoices with VAT: each business will also pay your VAT, which will reach your Activity Fund once you accept it, and you will have to send it your invoice."
+        },
+        "donation": {
+          "subject": "{organization} now receives donations from businesses",
+          "title": "Businesses: donations only",
+          "body": "From {date}, businesses supporting {organization} will do so as donations: their money counts straight away, with no moderation or tiers. Businesses with a badge keep it until its date, but will no longer be offered a renewal."
+        }
       }
     },
     "tax": {
@@ -821,7 +857,8 @@
         "subject": "{amount} has gone to the Activity Fund of {organization}",
         "preheader": "Money from a local partner for your activities.",
         "title": "New money in your Activity Fund",
-        "body": "{amount} from a local partner has gone to your Activity Fund: there was no campaign to take it to in time. It is money for the organisation’s activities. Pay it out before {deadline}: after that, PAYCOMET could no longer send it."
+        "body": "{amount} from a local partner has gone to your Activity Fund: there was no campaign to take it to in time. It is money for the organisation’s activities. Pay it out before {deadline}: after that, PAYCOMET could no longer send it.",
+        "bodyEntityVat": "{amount} has gone to your Activity Fund: it is the VAT a local partner paid with its sponsorship, and it is yours (you declare it). Pay it out before {deadline}: after that, PAYCOMET could no longer send it."
       },
       "reminder": {
         "subject": "Pay out the Activity Fund of {organization} before {deadline}",
@@ -5027,7 +5064,7 @@
         "HUCHA_FEE_BELOW_GATEWAY_COST": "A Piggy Bank charge of {amountCents} costs {gatewayCostCents} in gateway fees and you collect {feeCents}: you lose {lossCents} per charge.{profitableUpToCentsRaw, plural, =0 {} other { It is profitable up to {profitableUpToCents}.}}{profitableFromCentsRaw, plural, =0 {} other { It is profitable from {profitableFromCents}.}}",
         "TICKET_FEE_BELOW_GATEWAY_COST": "With a {priceCents} ticket, the digital handling fees ({feeCents}) {lossCentsRaw, plural, =0 {leave no margin over the gateway cost ({gatewayCostCents}): KORUM earns nothing on that ticket.} other {do not cover the gateway cost ({gatewayCostCents}): you lose {lossCents} per ticket.}}",
         "VOUCHER_FEE_BELOW_GATEWAY_COST": "With a {amountCents} voucher purchase, the digital handling fees ({feeCents}) {lossCentsRaw, plural, =0 {leave no margin over the gateway ({gatewayCostCents}): KORUM earns nothing on that purchase.} other {do not cover the gateway ({gatewayCostCents}): you lose {lossCents} per purchase.}}",
-        "SPONSOR_FEE_BELOW_GATEWAY_COST": "With a {tierCents} sponsorship, the fee ({feeCents}) does not cover the gateway cost ({gatewayCostCents}): you lose {lossCents} per sponsorship.",
+        "SPONSOR_FEE_BELOW_GATEWAY_COST": "{advertising, select, 1 {With a sponsorship with advertising of {tierCents}} other {With a business donation of {tierCents}}}, the management fee ({feeCents}) does not cover the gateway ({gatewayCostCents}): you lose {lossCents} per payment.",
         "RULE_VALUE_INVALID": "{invalidCount, plural, one {There is # empty, negative or decimal value in the pricing rules.} other {There are # empty, negative or decimal values in the pricing rules.}} Until it is fixed, the other warnings cannot be calculated.",
         "BRACKET_THRESHOLDS_INVALID": "The tier 1 limit ({t1MaxCents}) is higher than the tier 2 limit ({t2MaxCents}): tier 2 is left empty.",
         "BRACKET_CLIFF": "With {exemptCents} exempt, a budget of {thresholdCents} pays {feeAtCents} commission and one 1 cent higher pays {feeAboveCents}: raising the budget lowers the commission.{cliffCount, plural, one {} other { There are # such jumps; the largest drops by {worstDropCents}.}} Consider marginal mode.",
@@ -5404,14 +5441,15 @@
           "t1Bps": "Bracket 1",
           "t2Bps": "Bracket 2",
           "t3Bps": "Bracket 3",
-          "sponsorFeeBps": "Shop fee",
+          "sponsorFeeBps": "Management fee for businesses with advertising",
           "fullIntegrityCheckCents": "Suggested voluntary contribution (KORUM guarantee)",
           "ticketFeeFixedCents": "Fixed digital management fees per ticket",
           "ticketFeeBps": "Variable digital management fees on the price",
           "voucherFeeFixedCents": "Digital handling fees for vouchers, fixed per purchase",
           "voucherFeeBps": "Digital handling fees for vouchers, variable on the purchase",
           "maintPerInitCents": "Maintenance charge per initiative",
-          "maintAnnualCapCents": "Annual maintenance cap"
+          "maintAnnualCapCents": "Annual maintenance cap",
+          "sponsorDonationFeeBps": "Management fee for donating businesses"
         },
         "fieldError": "Enter a positive number with at most 2 decimals and within the allowed range.",
         "maintActive": "Charge maintenance to this entity",
@@ -5739,7 +5777,7 @@
       },
       "brackets": {
         "title": "Fee bands, exempt amount and shops",
-        "hint": "The banded fee is calculated on what is left above the exempt amount. The shops fee is added on top of the sponsorship level.",
+        "hint": "The banded fee is calculated on what is left above the exempt amount. The business management fee is added on top of the level, with one percentage for each mode.",
         "mode": "How the bands apply",
         "modeFLAT": "Flat: the band is chosen by the total amount",
         "modeMARGINAL": "Marginal: each band charges only its own part",
@@ -5754,7 +5792,8 @@
         "t1": "Band 1 fee",
         "t2": "Band 2 fee",
         "t3": "Band 3 fee",
-        "sponsor": "Sponsoring shops commission"
+        "sponsor": "Management fee for businesses with advertising",
+        "sponsorDonation": "Management fee for donating businesses"
       },
       "guarantee": {
         "title": "Voluntary guarantee contribution",
@@ -7018,7 +7057,7 @@
           "ORO": "Gold",
           "PLATA": "Silver (suggested)",
           "BRONCE": "Bronze",
-          "whole": "The amount reaches the initiative in full. The advertising management fee and its VAT are added on top."
+          "whole": "The amount reaches the initiative in full. KORUM’s management fee and its VAT, and the organisation’s VAT, are added on top."
         },
         "matching": {
           "label": "Put my sponsorship into the Matching 2x pool",
@@ -7036,14 +7075,17 @@
           "promoPlaceholder": "15% off in store",
           "promoCode": "Code or coupon (optional)",
           "promoCodePlaceholder": "CERVANTES15",
-          "promoCodeHint": "Letters without accents, numbers, hyphen and underscore only."
+          "promoCodeHint": "Letters without accents, numbers, hyphen and underscore only.",
+          "province": "Province of your tax address (for the certificate)",
+          "provinceNone": "I’d rather not say",
+          "provinceHint": "With it, your donation is included in the organisation’s donations return (Form 182). Without it, you still get the certificate."
         },
         "perk": {
           "legend": "Optional: perk for families"
         },
         "renewal": "Annual renewal: email me the link to renew (30 days before my badge expires and on the day it expires). There are no automatic charges.",
         "legal": "The school or club will check that your business fits its values and rules; if it is not admitted, we refund 100% of what you paid (amount, advertising management and VAT). Once admitted, your sponsorship is a contribution to the organisation: if the initiative does not go ahead (or, with Matching 2x, has part left over), it moves to another active initiative; if there is none in time, the organisation keeps it for its activities. We let you know at every step.",
-        "summary": "{amount} in full to the initiative + {fee} advertising management ({pct}%) + {vat} VAT",
+        "summary": "{amount} in full to the initiative + {entityVat} organisation VAT + {fee} KORUM management ({pct}%) + {vat} VAT on the management fee",
         "errors": {
           "form": "Check the highlighted fields.",
           "required": "This field is required.",
@@ -7055,7 +7097,26 @@
           "closed": "This initiative no longer accepts sponsorships.",
           "rateLimited": "Too many attempts in a row. Wait a few minutes and try again.",
           "unavailable": "We could not open the payment page. You have not been charged; please try again in a few minutes.",
-          "network": "We could not connect. You have not been charged; please try again."
+          "network": "We could not connect. You have not been charged; please try again.",
+          "changed": "The organisation has just changed how businesses support it and the amount is no longer the one you saw. Reload the page to see the new one before paying."
+        },
+        "summaryDonation": "{amount} in full to the initiative + {fee} KORUM management ({pct}%) + {vat} VAT on the management fee",
+        "donation": {
+          "intro": {
+            "title": "100% donation, in full, to the organisation",
+            "body": "The amount you choose reaches the initiative in full and counts straight away."
+          },
+          "matching": {
+            "label": "Put my donation into the Matching 2x pool",
+            "help": "It will double the families’ donations until your amount runs out, starting now. The page says so without your name."
+          },
+          "legal": "This is a donation: it counts straight away and is not refunded. If the initiative does not go ahead (or, with Matching 2x, part is left over), it goes to another initiative of the organisation or, if there is none in time, to its activities. KORUM’s management fee and its VAT are charged separately and appear on its invoice.",
+          "businessName": "Registered name (or surname and first name if you are self-employed)",
+          "tier": {
+            "legend": "1. Choose the amount of your donation",
+            "whole": "The amount reaches the initiative in full. KORUM’s management fee and its VAT are added on top.",
+            "suggested": "Suggested"
+          }
         }
       },
       "voucher": {
@@ -7159,7 +7220,8 @@
           "escrow": "Your {amount} reaches the initiative’s piggy bank in full",
           "pool": "Your {amount} stays in the Matching 2x pool: it will double families’ donations once the school or club approves your business",
           "creditPool": "The campaign was no longer raising money when your payment arrived: your {amount} is still held by PAYCOMET until the organisation decides. If it accepts you, it will go in full to another of its campaigns or, if none is in time, to its Activity Fund (the organisation’s money for its activities during the year). If it does not accept you, we refund 100%.",
-          "moved": "Your {amount} contribution still goes in full to the organisation: as this campaign is no longer raising money, it moves to another of its open campaigns or to its Activity Fund. We’ll email you where it goes."
+          "moved": "Your {amount} contribution still goes in full to the organisation: as this campaign is no longer raising money, it moves to another of its open campaigns or to its Activity Fund. We’ll email you where it goes.",
+          "poolActive": "Your {amount} is in the Matching 2x pool: it is already doubling the families’ donations until it runs out"
         },
         "review": "The school or club will review your business. As soon as it approves it, you will appear in the directory as a {level} local partner. If it were not admitted, we would refund 100% of what you paid.",
         "documents": "Download your documents (you can print them or save them as PDF):",
@@ -7185,7 +7247,8 @@
             "title": "This payment was cancelled",
             "description": "This charge was reversed after a dispute about the card, so it no longer counts as a sponsorship and the money has already gone back to the card that way. If you have any questions, write to us from Help."
           }
-        }
+        },
+        "justificanteDonation": "Donation certificate or receipt"
       },
       "toPortal": "Go to the organisation’s home page",
       "backToEntity": "Go to {entity}’s home page",
@@ -7268,10 +7331,10 @@
         "category": "Category",
         "amount": "Amount in full",
         "date": "Payment date",
-        "whole": "100% of this amount ({amount}) reaches the initiative in full. KORUM’s advertising management fee and its VAT are charged separately and appear on the invoice.",
+        "whole": "100% of this amount ({amount}) reaches the initiative in full. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT, if any, is invoiced by the organisation.",
         "notInvoice": "This receipt proves your sponsorship; it does not replace KORUM’s invoice and it is not a tax certificate.",
         "renewal": "Annual renewal: the organisation’s campaigns, according to its rule",
-        "wholeRenewal": "100% of this amount ({amount}) is for the organisation: it goes to its campaigns according to its rule and, if there is none in time, to its activities. The KORUM advertising management fee and its VAT are charged separately and appear on the invoice."
+        "wholeRenewal": "100% of this amount ({amount}) is for the organisation: it goes to its campaigns according to its rule and, if there is none in time, to its activities. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT is invoiced by the organisation."
       },
       "factura": {
         "title": "Invoice",
@@ -7305,6 +7368,21 @@
         "promoWithCode": "{promo} · code {code}",
         "scan": "Scan the code to see {entity}’s campaigns and its local partners.",
         "validUntil": "Badge valid until {date}."
+      },
+      "donation": {
+        "certificateTitle": "Donation certificate (Law 49/2002)",
+        "receiptTitle": "Donation receipt",
+        "donor": "Donor",
+        "entity": "Organisation receiving the donation",
+        "entityTaxId": "Organisation tax ID",
+        "destination": "Purpose of the donation",
+        "amount": "Amount donated",
+        "date": "Date of the donation",
+        "whole": "100% of this amount ({amount}) goes to the organisation in full. KORUM’s management fee and its VAT are charged separately and appear on the invoice.",
+        "certificateText": "{entity} certifies that it has received this donation, which is irrevocable, and that it is one of the organisations eligible for patronage under article 16 of Law 49/2002. It is issued for the purposes of article 24 of that law.",
+        "receiptText": "This receipt confirms your donation to {entity}. It is not a tax certificate: the organisation has not accredited the Law 49/2002 regime.",
+        "destinationEntity": "{entity} campaigns and activities",
+        "receiptReturnedText": "This donation was refunded: the document is kept only as a record and is not a tax certificate."
       }
     },
     "ideas": {
@@ -7520,7 +7598,7 @@
         "BRONCE": "Bronze"
       },
       "amount": "Sponsorship in full for the organisation",
-      "fee": "KORUM advertising management",
+      "fee": "KORUM management",
       "vat": "VAT on the management fee",
       "total": "Total",
       "destination": {
@@ -7566,7 +7644,8 @@
         "directory": "See the local partners",
         "duplicateTitle": "You had already renewed",
         "duplicate": "This second payment was not needed: we are refunding it in full to your original payment method and will email you when it is done."
-      }
+      },
+      "entityVat": "{organization} VAT (21%)"
     },
     "resizeVote": {
       "metaTitle": "Your vote",
@@ -8645,7 +8724,10 @@
         "renewal_invited": "Renewal invitation sent to a business",
         "renewal_link_sent": "Renewal link sent to a business",
         "renewal_refunded": "A business’s renewal refunded",
-        "renewal_rule_saved": "Business reassignment rule saved"
+        "renewal_rule_saved": "Business reassignment rule saved",
+        "donation_received": "Business donation received",
+        "amplified": "Business increased its contribution",
+        "mode_changed": "Business mode changed"
       },
       "privacy": {
         "account_name_rectified": "An account’s name corrected",
@@ -8944,7 +9026,7 @@
         "TAX_PAYABLE_VAT": "VAT on KORUM invoices",
         "KORUM_REVENUE_GUARANTEE": "KORUM revenue: voluntary contributions",
         "KORUM_REVENUE_BRACKET": "KORUM revenue: bracket fee",
-        "KORUM_REVENUE_SPONSOR_FEE": "KORUM revenue: advertising handling for businesses",
+        "KORUM_REVENUE_SPONSOR_FEE": "KORUM revenue: business management fee",
         "KORUM_REVENUE_TICKET_FEE": "KORUM revenue: Digital handling fees",
         "KORUM_REVENUE_MAINTENANCE": "KORUM revenue: platform maintenance",
         "KORUM_REVENUE_TOPUP_FEE": "KORUM revenue: My Piggy Bank handling",
@@ -8952,7 +9034,8 @@
         "GATEWAY_FEES_EXPENSE": "Expense: Paycomet fees",
         "AUTO_BOOST_EXPENSE": "Expense: KORUM Auto-Boost",
         "CHARGEBACK_LOSSES": "Expense: chargebacks and refunds after payout borne by KORUM",
-        "ORG_ACTIVITY_FUND": "The organisation’s Activity fund"
+        "ORG_ACTIVITY_FUND": "The organisation’s Activity fund",
+        "SPONSOR_ENTITY_VAT": "Organisation VAT paid by a business, awaiting acceptance"
       },
       "ledgerIntro": {
         "console": "Every movement of money is an entry with its lines: the debits add up to the same as the credits. Entries are never edited or deleted; a mistake is corrected with another entry.",
@@ -9065,7 +9148,10 @@
           "renewalInvite": "Invitation to renew to a business",
           "toEntityFund": "Notice to a business that its contribution moves to the Activity fund",
           "awaitingDecision": "Business awaiting a decision notice",
-          "lateReceived": "Notice to a business of a payment received after the campaign closed"
+          "lateReceived": "Notice to a business of a payment received after the campaign closed",
+          "donationThanks": "Thank-you to a business for its donation",
+          "amplified": "Notice to a business of its increased contribution",
+          "modeChanged": "Notice to signatories of the change of business mode"
         },
         "activityFund": {
           "received": "Money received in the Activity fund notice",

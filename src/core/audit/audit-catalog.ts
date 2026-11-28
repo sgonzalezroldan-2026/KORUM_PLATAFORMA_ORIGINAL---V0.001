@@ -162,7 +162,10 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'sponsor.renewal_invited',
     'sponsor.renewal_link_sent',
     'sponsor.renewal_refunded',
-    'sponsor.renewal_rule_saved'
+    'sponsor.renewal_rule_saved',
+    'sponsor.donation_received',
+    'sponsor.amplified',
+    'sponsor.mode_changed'
   ],
   entity: [
     'organization.registered',

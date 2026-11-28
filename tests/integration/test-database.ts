@@ -57,6 +57,12 @@ export function uniqueId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${sequence.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+/**
+ * Entidad en modo publicidad (Sprint 5.16a), con la declaración de que puede facturar con IVA: la que modera a sus comercios y les da distintivo. Las
+ * entidades nuevas empiezan en donación (decisión 23).
+ */
+export const ADVERTISING_MODE = { sponsorMode: 'ADVERTISING', sponsorVatDeclaredAt: new Date('2026-01-01T00:00:00Z'), sponsorVatDeclaredById: 'user-de-pruebas' } as const;
+
 export function createOrganization(db: KorumPrismaClient, overrides: Partial<Prisma.OrganizationUncheckedCreateInput> = {}) {
   const id = uniqueId('org');
   return db.organization.create({

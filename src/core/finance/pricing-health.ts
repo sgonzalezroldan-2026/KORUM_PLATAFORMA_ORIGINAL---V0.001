@@ -1,4 +1,5 @@
 import { voucherFeeMarginCents } from '@/core/ticketing/voucher-rules';
+import { calculateSponsorCharge } from '@/core/sponsors/sponsorship-rules';
 import type { KorumGlobalRulesCents } from '@/types/korum.types';
 import type { RevenueSourceKey } from './bi-analytics.service';
 import { bpsOf } from './money';
@@ -66,12 +67,12 @@ const GATEWAY_KEYS: readonly RuleKey[] = ['gatewayPctBps', 'gatewayFixedCents'];
 const HUCHA_KEYS: readonly RuleKey[] = ['topupFeeCents', 'topupFeeBps', ...GATEWAY_KEYS];
 const TICKET_KEYS: readonly RuleKey[] = ['ticketFeeFixedCents', 'ticketFeeBps', ...GATEWAY_KEYS];
 const VOUCHER_KEYS: readonly RuleKey[] = ['voucherFeeFixedCents', 'voucherFeeBps', ...GATEWAY_KEYS];
-const SPONSOR_KEYS: readonly RuleKey[] = ['sponsorFeeBps', ...GATEWAY_KEYS];
+const SPONSOR_KEYS: readonly RuleKey[] = ['sponsorFeeBps', 'sponsorDonationFeeBps', ...GATEWAY_KEYS];
 const BRACKET_RATE_KEYS: readonly RuleKey[] = ['t1Bps', 't2Bps', 't3Bps'];
 const BRACKET_KEYS: readonly RuleKey[] = ['bracketMode', 't1MaxCents', 't2MaxCents', ...BRACKET_RATE_KEYS, 'exemptLimitCents'];
 
 /** Valores que entran en los cálculos. Por encima de este límite (10 M€ o 10.000.000 %) no es una regla de precios, es una errata. */
-const NUMERIC_RULE_KEYS: readonly RuleKey[] = ['exemptLimitCents', 't1MaxCents', 't2MaxCents', ...BRACKET_RATE_KEYS, 'sponsorFeeBps', 'gatewayPctBps', 'gatewayFixedCents', 'topupFeeCents', 'topupFeeBps', 'ticketFeeFixedCents', 'ticketFeeBps', 'voucherFeeFixedCents', 'voucherFeeBps'];
+const NUMERIC_RULE_KEYS: readonly RuleKey[] = ['exemptLimitCents', 't1MaxCents', 't2MaxCents', ...BRACKET_RATE_KEYS, 'sponsorFeeBps', 'sponsorDonationFeeBps', 'gatewayPctBps', 'gatewayFixedCents', 'topupFeeCents', 'topupFeeBps', 'ticketFeeFixedCents', 'ticketFeeBps', 'voucherFeeFixedCents', 'voucherFeeBps'];
 const MAX_RULE_VALUE = 1_000_000_000;
 
 const SOURCE_KEYS: Record<RevenueSourceKey, readonly RuleKey[]> = {
@@ -153,18 +154,28 @@ function evaluateVoucherFee(rules: KorumGlobalRulesCents, gateway: { pctBps: num
   };
 }
 
+/**
+ * La gestión de un comercio no cubre la pasarela de su cobro, en alguno de los dos modos (Sprint 5.16a): la pasarela se paga sobre todo lo que se cobra
+ * (nivel, IVA de la entidad en publicidad, gestión y su IVA). Un solo aviso con el peor caso y su modo (`advertising`: 1 publicidad, 0 donación).
+ */
 function evaluateSponsorFee(rules: KorumGlobalRulesCents, gateway: { pctBps: number; fixedCents: number }): PricingAlert | null {
-  const probes = SPONSOR_TIERS_CENTS.map((tierCents) => {
-    const feeCents = bpsOf(tierCents, rules.sponsorFeeBps);
-    const gatewayCostCents = gatewayChargeCostCents(tierCents + feeCents, gateway);
-    return { tierCents, feeCents, gatewayCostCents, marginCents: feeCents - gatewayCostCents };
-  });
+  const modes = [
+    { mode: 'DONATION' as const, feeBps: rules.sponsorDonationFeeBps },
+    { mode: 'ADVERTISING' as const, feeBps: rules.sponsorFeeBps }
+  ];
+  const probes = modes.flatMap(({ mode, feeBps }) =>
+    SPONSOR_TIERS_CENTS.map((tierCents) => {
+      const charge = calculateSponsorCharge(tierCents, feeBps, mode);
+      const gatewayCostCents = gatewayChargeCostCents(charge.totalChargedCents, gateway);
+      return { tierCents, advertising: mode === 'ADVERTISING' ? 1 : 0, feeCents: charge.feeCents, gatewayCostCents, marginCents: charge.feeCents - gatewayCostCents };
+    })
+  );
   const worst = probes.reduce((lowest, probe) => (probe.marginCents < lowest.marginCents ? probe : lowest));
   if (worst.marginCents >= 0) return null;
   return {
     code: 'SPONSOR_FEE_BELOW_GATEWAY_COST',
     severity: 'CRITICAL',
-    params: { tierCents: worst.tierCents, feeCents: worst.feeCents, gatewayCostCents: worst.gatewayCostCents, lossCents: -worst.marginCents },
+    params: { tierCents: worst.tierCents, advertising: worst.advertising, feeCents: worst.feeCents, gatewayCostCents: worst.gatewayCostCents, lossCents: -worst.marginCents },
     fingerprint: fingerprintOf('SPONSOR_FEE_BELOW_GATEWAY_COST', rules, SPONSOR_KEYS),
     settingKeys: [...SPONSOR_KEYS]
   };

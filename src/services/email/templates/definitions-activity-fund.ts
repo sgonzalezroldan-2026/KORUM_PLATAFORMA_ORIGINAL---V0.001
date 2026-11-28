@@ -61,7 +61,8 @@ export const sponsorLateReceived: TemplateDefinition<z.infer<typeof latePayload>
   }
 };
 
-const receivedPayload = z.object({ amountCents: cents, deadline: z.iso.datetime() });
+// `source`: el IVA de la entidad de un comercio en publicidad (Sprint 5.16a); sin él, la bolsa vencida de un comercio (Sprint 4.2f).
+const receivedPayload = z.object({ amountCents: cents, deadline: z.iso.datetime(), source: z.literal('ENTITY_VAT').optional() });
 export const activityFundReceived: TemplateDefinition<z.infer<typeof receivedPayload>> = {
   schema: receivedPayload,
   needs: 'organization',
@@ -74,7 +75,7 @@ export const activityFundReceived: TemplateDefinition<z.infer<typeof receivedPay
       subject: t('activityFund.received.subject', { organization: organization.name, amount }),
       preheader: t('activityFund.received.preheader'),
       title: t('activityFund.received.title'),
-      paragraphs: [t('activityFund.received.body', { amount, deadline }), t('activityFund.how')],
+      paragraphs: [t(payload.source === 'ENTITY_VAT' ? 'activityFund.received.bodyEntityVat' : 'activityFund.received.body', { amount, deadline }), t('activityFund.how')],
       facts: [
         { label: t('activityFund.amount'), value: amount },
         { label: t('activityFund.deadline'), value: deadline }

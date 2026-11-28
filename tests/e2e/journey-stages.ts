@@ -93,23 +93,24 @@ export interface SponsorshipFigures {
   invoiceNumber: string;
 }
 
-/** Un comercio del barrio patrocina la iniciativa con la categoría Oro: el nivel llega íntegro y la gestión con su IVA se suma aparte. */
+/** Un comercio del barrio dona a la iniciativa con el nivel Oro (una entidad nueva está en donación, Sprint 5.16a): el nivel llega íntegro y la gestión con su IVA se suma aparte. */
 export async function sponsor(page: Page, t: T, locale: Lang, options: { slug: string; initiativeId: number; name: string; email: string }): Promise<SponsorshipFigures> {
   const modal = await openCheckout(page, locale, options.slug, options.initiativeId);
   await modal.getByRole('tab', { name: t('portal.checkout.tabs.sponsor') }).click();
   await expect(modal.getByRole('tab', { name: t('portal.checkout.tabs.sponsor') })).toHaveAttribute('aria-selected', 'true');
-  await modal.getByLabel(t('portal.checkout.sponsor.fields.businessName')).fill(options.name);
+  // En donación con certificado el campo pide la razón social; en publicidad, el nombre comercial: es el mismo campo.
+  await modal.locator('input[name="businessName"]').fill(options.name);
   await modal.getByLabel(t('portal.checkout.sponsor.fields.taxId')).fill('B12345674');
   await modal.getByLabel(t('portal.checkout.sponsor.fields.contactPerson')).fill('Marta López');
   await modal.getByLabel(t('portal.checkout.sponsor.fields.phone')).fill('600 11 22 33');
   await modal.getByLabel(t('portal.checkout.sponsor.fields.email')).fill(options.email);
-  // La categoría Oro: su etiqueta es el nombre seguido del importe («Or» a secas también aparece dentro de otras palabras).
-  await modal.locator('label').filter({ hasText: new RegExp(`^\\W*${t('portal.checkout.sponsor.tier.ORO')}\\s*\\d`) }).click();
-  // Nivel íntegro + gestión publicitaria + IVA = total (Regla 02 §5): la gestión es el porcentaje que dice la pantalla sobre el nivel y el IVA, el 21 % de la gestión.
+  // El nivel más alto (Oro). En donación los importes no llevan nombre de categoría: es la última opción del selector.
+  await modal.getByRole('group', { name: t('portal.checkout.sponsor.donation.tier.legend') }).locator('label').last().click();
+  // Nivel íntegro + gestión + IVA = total (Regla 02 §5): la gestión es el porcentaje que dice la pantalla sobre el nivel y el IVA, el 21 % de la gestión.
   const summary = await modal.getByTestId('sponsor-summary').innerText();
   const [tierCents, feeCents, vatCents, chargedCents] = moneyIn(summary) as [number, number, number, number];
   const feePercent = Number(/\((\d+(?:,\d+)?)\s*%\)/.exec(summary)?.[1]?.replace(',', '.'));
-  expect(feePercent, 'porcentaje de gestión publicitaria en pantalla').toBeGreaterThan(0);
+  expect(feePercent, 'porcentaje de gestión en pantalla').toBeGreaterThan(0);
   expect(feeCents).toBe(bpsOf(tierCents, Math.round(feePercent * 100)));
   expect(vatCents).toBe(bpsOf(feeCents, 2_100));
   expect(tierCents + feeCents + vatCents).toBe(chargedCents);

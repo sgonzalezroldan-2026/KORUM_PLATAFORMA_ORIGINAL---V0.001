@@ -21,7 +21,7 @@ export async function payoutCandidates(tx: Db, initiativeId: number, payoutId: n
       createdAt: true,
       partialRefund: { select: { amountCents: true } },
       walletSubscription: { select: { activatedAt: true } },
-      sponsor: { select: { id: true, amountCents: true, reassignedCents: true, isMatchingPool: true } }
+      sponsor: { select: { id: true, amountCents: true, reassignedCents: true, isMatchingPool: true, entityVatCents: true } }
     }
   });
   // Lo ya devuelto de un cobro en una devolución parcial (vales, Sprint 5.14c; gestión de Mi Hucha, 5.15) no se puede repartir: Paycomet solo reparte lo que
@@ -49,7 +49,12 @@ export async function payoutCandidates(tx: Db, initiativeId: number, payoutId: n
     const pool = charge.sponsor?.isMatchingPool ? (await getAccountBalance(tx, 'MATCHING_POOL', { initiativeId, sponsorId: charge.sponsor.id })).balanceCents : 0;
     // Un patrocinio que ya no tiene nada en esta campaña (renovación, cobro tardío o todo reasignado) no ofrece nada desde aquí: ni su gestión ni su IVA,
     // que no son de la entidad, para que una devolución posterior del 100 % no choque con un reparto ya hecho (auditoría financiera del 4.2f, M2).
-    const offered = charge.sponsor && charge.sponsor.reassignedCents >= charge.sponsor.amountCents ? 0 : charge.totalChargedCents - (charge.sponsor?.reassignedCents ?? 0) - Math.max(0, pool);
+    // El IVA de la entidad (modo publicidad, Sprint 5.16a) tampoco es de la campaña: se liquida desde el Fondo de actividades, desde este mismo cobro, y aquí no
+    // se puede gastar (auditoría financiera del 5.16a, H1).
+    const offered =
+      charge.sponsor && charge.sponsor.reassignedCents >= charge.sponsor.amountCents
+        ? 0
+        : charge.totalChargedCents - (charge.sponsor?.reassignedCents ?? 0) - Math.max(0, pool) - (charge.sponsor?.entityVatCents ?? 0);
     add(charge.id, offered, charge.createdAt, charge.totalChargedCents);
   }
   for (const allocation of allocations) add(allocation.contributionId, allocation.amountCents, allocation.contribution.createdAt, allocation.contribution.totalChargedCents);

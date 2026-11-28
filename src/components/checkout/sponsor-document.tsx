@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { KorumLogo } from '@/components/brand/korum-logo';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { formatCents } from '@/core/finance/money';
+import { isLey49Verified } from '@/core/tax/donation-document';
 import type { Locale } from '@/i18n/routing';
 import { Link } from '@/i18n/navigation';
 import { SPONSOR_DOCUMENTS, sponsorDocumentPath, type SponsorDocumentKind } from '@/lib/seo/portal-routes';
@@ -15,6 +16,10 @@ import { SponsorPoster } from './sponsor-poster';
  * nivel llega íntegro a la entidad; la **factura** es la de KORUM por su gestión publicitaria (fee + IVA), registrada en Veri*factu, y la
  * **rectificativa** la anula si el centro no admitió al comercio: nunca se mezclan los importes. El **cartel** es para el escaparate. Todos se abren
  * con el mismo enlace firmado del pedido; el CIF o NIF ya viene descifrado, solo para quien lo tiene.
+ *
+ * Un comercio que **dona** (Sprint 5.16a, decisión 23) no tiene categoría ni cartel: su justificante es un **certificado de donación** si la entidad tiene la
+ * Ley 49/2002 acreditada (art. 24: donante y entidad, que la entidad está entre las del art. 16, fecha, importe, destino e irrevocabilidad) y, si no, un
+ * justificante de donación sin efectos fiscales.
  */
 
 interface Props {
@@ -104,8 +109,14 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
   const rectifying = sponsor?.invoices.find((entry) => entry.invoiceType === 'R1') ?? null;
   const date = (value: Date) => format.dateTime(value, { dateStyle: 'long', timeZone: 'Europe/Madrid' });
   const returned = documents.status !== 'COMPLETED';
-  // Solo se ofrecen los documentos que existen: la rectificativa, si se devolvió con factura; el cartel, mientras el comercio esté aprobado.
-  const available = SPONSOR_DOCUMENTS.filter((entry) => (entry === 'rectificativa' ? rectifying !== null : entry === 'cartel' ? sponsor?.status === 'APPROVED' : true));
+  const donation = sponsor?.mode === 'DONATION';
+  // Un cobro devuelto o contracargado ya no es un donativo irrevocable: nunca lleva el certificado (auditoría de seguridad del 5.16a, H3).
+  const certificate = donation && !returned && isLey49Verified(documents.organization);
+  // Si su campaña ya había cerrado o su dinero se reasignó, el destino es la entidad: sus campañas y actividades (art. 24.1 de la Ley 49/2002).
+  const elsewhere = sponsor !== null && sponsor.reassignedCents > 0;
+  // Solo se ofrecen los documentos que existen: la rectificativa, si se devolvió con factura; el cartel, mientras el comercio esté aprobado y sea de publicidad.
+  const available = SPONSOR_DOCUMENTS.filter((entry) => (entry === 'rectificativa' ? rectifying !== null : entry === 'cartel' ? sponsor?.status === 'APPROVED' && !donation : true));
+  const titleOf = (entry: SponsorDocumentKind) => (entry === 'justificante' && donation ? t(certificate ? 'donation.certificateTitle' : 'donation.receiptTitle') : t(`${entry}.title`));
   const shownInvoice = kind === 'rectificativa' ? rectifying : invoice;
 
   return (
@@ -115,7 +126,7 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
         <p className="text-end text-sm font-bold text-ink-soft">{t('platform')}</p>
       </header>
       <h1 id="document-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
-        {t(`${kind}.title`)}
+        {titleOf(kind)}
       </h1>
       {returned && kind !== 'rectificativa' ? (
         <p role="status" className="rounded-xl bg-amber-100 p-3 font-bold text-amber-950">
@@ -125,6 +136,28 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
 
       {kind === 'cartel' ? (
         <SponsorPoster locale={locale} documents={documents} directoryUrl={directoryUrl} />
+      ) : kind === 'justificante' && donation ? (
+        <>
+          <dl>
+            <Row label={t('donation.donor')}>{sponsor?.name}</Row>
+            <Row label={t('justificante.taxId')}>
+              <span className="font-mono">{taxId}</span>
+            </Row>
+            <Row label={t('donation.entity')}>{documents.organization.legalName}</Row>
+            {documents.organization.cif ? (
+              <Row label={t('donation.entityTaxId')}>
+                <span className="font-mono">{documents.organization.cif}</span>
+              </Row>
+            ) : null}
+            <Row label={t('donation.destination')}>{elsewhere ? t('donation.destinationEntity', { entity: documents.organization.legalName }) : documents.initiative.title}</Row>
+            <Row label={t('donation.amount')}>
+              <CurrencyText cents={documents.amountCents} className="font-corp text-lg font-extrabold text-varsity-navy" />
+            </Row>
+            <Row label={t('donation.date')}>{date(documents.createdAt)}</Row>
+          </dl>
+          <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">{t('donation.whole', { amount: formatCents(documents.amountCents, locale) })}</p>
+          <p className="text-sm text-ink-soft">{t(returned ? 'donation.receiptReturnedText' : certificate ? 'donation.certificateText' : 'donation.receiptText', { entity: documents.organization.legalName })}</p>
+        </>
       ) : kind === 'justificante' ? (
         <>
           <dl>
@@ -171,7 +204,7 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
               .map((entry) => (
                 <li key={entry}>
                   <Link href={`${sponsorDocumentPath(documents.organization.slug, entry)}${entry === 'cartel' ? posterQuery : query}`} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy/30 bg-white px-3 font-bold text-varsity-navy hover:border-varsity-navy">
-                    {t(`${entry}.title`)}
+                    {titleOf(entry)}
                   </Link>
                 </li>
               ))}

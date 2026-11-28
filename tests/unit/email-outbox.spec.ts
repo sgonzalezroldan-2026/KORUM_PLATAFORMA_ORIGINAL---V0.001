@@ -96,6 +96,10 @@ const SAMPLES: Record<string, unknown> = {
   'sponsor.toEntityFund': { sponsorId: 3, amountCents: 25_000 },
   'sponsor.awaitingDecision': { sponsorId: 3, amountCents: 25_000, deadline: IN_3_DAYS },
   'sponsor.lateReceived': { sponsorId: 3, amountCents: 25_000 },
+  // Comercios en dos modos (Sprint 5.16a).
+  'sponsor.donationThanks': { sponsorId: 3, amountCents: 25_000, matching: true, late: false, order: 'KS0123456789ABCDEF', sig: 'a'.repeat(64) },
+  'sponsor.amplified': { sponsorId: 3, amountCents: 25_000, level: 'ORO', expiresAt: IN_3_DAYS, order: 'KS0123456789ABCDEF', sig: 'a'.repeat(64) },
+  'sponsor.modeChanged': { mode: 'ADVERTISING', changedAt: '2026-11-27T10:00:00.000Z' },
   'activityFund.received': { amountCents: 25_000, deadline: IN_3_DAYS },
   'activityFund.reminder': { amountCents: 25_000, deadline: IN_3_DAYS },
   'activityFund.paid': { payoutId: 4, amountCents: 25_000 },

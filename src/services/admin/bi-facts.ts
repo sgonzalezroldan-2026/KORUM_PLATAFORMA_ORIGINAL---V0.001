@@ -39,6 +39,7 @@ export async function loadGlobalRules(db: Db): Promise<KorumGlobalRulesCents> {
     t2Bps: config.t2Bps,
     t3Bps: config.t3Bps,
     sponsorFeeBps: config.sponsorFeeBps,
+    sponsorDonationFeeBps: config.sponsorDonationFeeBps,
     fullIntegrityCheckCents: config.fullIntegrityCheckCents,
     guaranteePresetsCents: config.guaranteePresetsCents,
     defaultGuaranteeIdx: config.defaultGuaranteeIdx,

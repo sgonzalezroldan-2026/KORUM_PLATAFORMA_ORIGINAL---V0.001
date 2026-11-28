@@ -71,7 +71,10 @@ describe('cada código salta cuando debe y solo cuando debe', () => {
   });
 
   it('sin fee de patrocinio se pierde la pasarela de cada comercio', () => {
-    expect(alertOf({ ...defaults, sponsorFeeBps: 0 }, 'SPONSOR_FEE_BELOW_GATEWAY_COST')).toMatchObject({ severity: 'CRITICAL', params: { tierCents: 50_000, feeCents: 0, gatewayCostCents: 509, lossCents: 509 } });
+    // En publicidad la pasarela se paga sobre todo lo cobrado, con el IVA de la entidad (Sprint 5.16a): 500 € + 105 € → 6,05 € + 0,09 €.
+    expect(alertOf({ ...defaults, sponsorFeeBps: 0 }, 'SPONSOR_FEE_BELOW_GATEWAY_COST')).toMatchObject({ severity: 'CRITICAL', params: { tierCents: 50_000, advertising: 1, feeCents: 0, gatewayCostCents: 614, lossCents: 614 } });
+    // En donación, sin IVA de la entidad: 500 € → 5,00 € + 0,09 €.
+    expect(alertOf({ ...defaults, sponsorDonationFeeBps: 0 }, 'SPONSOR_FEE_BELOW_GATEWAY_COST')).toMatchObject({ severity: 'CRITICAL', params: { tierCents: 50_000, advertising: 0, feeCents: 0, gatewayCostCents: 509, lossCents: 509 } });
     expect(codes(defaults)).not.toContain('SPONSOR_FEE_BELOW_GATEWAY_COST');
   });
 

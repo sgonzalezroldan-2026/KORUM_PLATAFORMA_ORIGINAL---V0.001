@@ -38,7 +38,7 @@ async function openCampaign(slug: string, title: string, closesInDays: number): 
   });
 }
 
-/** Un comercio paga su patrocinio (nivel Bronce: 100,00 € + 15,00 € de gestión + 3,15 € de IVA) desde la página de comercios de la entidad. */
+/** Un comercio dona (nivel Bronce: 100,00 € + 15,00 € de gestión + 3,15 € de IVA) desde la página de comercios de la entidad: en donación, la de una entidad nueva (Sprint 5.16a), queda admitido al pagar. */
 async function sponsor(page: Page, slug: string, name: string, email: string) {
   await page.goto(`/${slug}/comercios`);
   await page.getByTestId('sponsor-cta').click();
@@ -50,7 +50,8 @@ async function sponsor(page: Page, slug: string, name: string, email: string) {
   await modal.getByLabel('Persona de contacto').fill('Iván Sanz');
   await modal.getByLabel('Teléfono').fill('600 44 55 66');
   await modal.getByLabel('Email para la factura y para pedirte el logotipo').fill(email);
-  await modal.locator('label').filter({ hasText: 'Bronce' }).click();
+  // En donación los importes no llevan nombre de categoría: el más bajo es el primero.
+  await modal.getByRole('group', { name: '1. Elige el importe de tu donación' }).locator('label').first().click();
   await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
   await expect(page).toHaveURL(/\/aportar\/simulador\?pedido=KS[0-9A-F]{16}&sig=/, NAVIGATION);
   await page.getByRole('button', { name: 'Confirmar el pago' }).click();
@@ -103,9 +104,8 @@ test.describe('Sprint 4.2f · Fondo de actividades de la entidad', () => {
     const name = `Papelería Nube ${testInfo.project.name} ${Date.now().toString(36)}`;
     const email = uniqueEmail('nube');
     await sponsor(shop, entity.slug, name, email);
-    await page.goto(`/panel/${entity.slug}/aprobaciones`);
-    await page.getByTestId('moderation-sponsor').filter({ hasText: name }).getByRole('button', { name: /Aprobar comercio/ }).click();
-    await server(page.locator('#comercios').getByTestId('approvals-notice')).toContainText(`${name} ya es comercio amigo`);
+    // Sin moderación: el comercio que dona ya está admitido.
+    await expect.poll(async () => (await withE2eDb((db) => db.query<{ status: string }>(`SELECT status FROM "Sponsor" WHERE name = $1`, [name]))).rows[0]?.status, { timeout: 15_000 }).toBe('APPROVED');
     await withE2eDb((db) => db.query(`UPDATE "Initiative" SET status = 'REFUNDING' WHERE id = $1`, [origin]));
     await runCron(request, 'MASS_REFUND', 'mass-refund');
 

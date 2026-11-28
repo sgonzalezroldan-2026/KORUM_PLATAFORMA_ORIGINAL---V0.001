@@ -181,6 +181,7 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
         t2Bps: rules.t2Bps,
         t3Bps: rules.t3Bps,
         sponsorFeeBps: rules.sponsorFeeBps,
+        sponsorDonationFeeBps: rules.sponsorDonationFeeBps,
         fullIntegrityCheckCents: rules.fullIntegrityCheckCents,
         ticketFeeFixedCents: rules.ticketFeeFixedCents,
         ticketFeeBps: rules.ticketFeeBps,

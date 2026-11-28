@@ -3,16 +3,17 @@ import { postJournal } from '@/core/finance/ledger.service';
 import { bpsOf } from '@/core/finance/money';
 import { gatewayFeeLines, sponsorshipPayinLines } from '@/core/finance/payment-journals';
 import { notifySigners } from '@/core/jobs/notify';
-import type { Keyring } from '@/core/security/crypto';
 import { signCheckoutResult } from '@/core/checkout/checkout-rules';
-import { ACTIVITY_FUND_DAY, renewalExpiry } from '@/core/sponsors/sponsor-reassignment-rules';
-import { SPONSOR_FEE_VAT_BPS, sponsorshipExpiry } from '@/core/sponsors/sponsorship-rules';
-import { openSponsorTaxId } from '@/core/tax/tax-id-vault';
+import { ACTIVITY_FUND_DAY } from '@/core/sponsors/sponsor-reassignment-rules';
+import { formatCents } from '@/core/finance/money';
+import { SPONSOR_FEE_VAT_BPS, sponsorLevelOf, sponsorshipExpiry } from '@/core/sponsors/sponsorship-rules';
 import type { Db } from '@/lib/db';
-import { issueInvoice } from '@/services/invoicing/invoice.service';
 import { relocateSponsor } from '@/services/sponsors/sponsor-reassignment.service';
+import { activateMatchingPool, ADMITTED_SPONSOR_STATUSES, depositEntityVat, refreshSponsorCategory } from '@/services/sponsors/sponsor-admission';
 import { markGoalReached } from './goal-reached';
-import { approveRefundInTx, isSettled, PaymentReconciliationError, type ContributionRow } from './payment-reversals';
+import { isSettled, PaymentReconciliationError, type ContributionRow } from './payment-reversals';
+import { issueFeeInvoice, type InvoicingContext, type SponsorRow } from './sponsor-fee-invoice';
+import { completeRenewalInTx } from './sponsor-renewal-events';
 
 /**
  * Efecto del cobro confirmado de un patrocinio (Sprint 3.5, QA-F05), dentro de la transacción del webhook. El 100 % del nivel suma íntegro a
@@ -22,18 +23,13 @@ import { approveRefundInTx, isSettled, PaymentReconciliationError, type Contribu
  * Un cobro que llega con la campaña ya cerrada (o iniciado tras su fecha límite) ya no se devuelve (decisión del promotor del 2026-11-10, Sprint 4.2f):
  * entra en la bolsa del comercio sin sumar a esa campaña, se factura su fee y espera a la moderación. Si la entidad lo admite, se coloca con su regla
  * (o acaba en el Fondo de actividades); si no lo admite, se le devuelve el 100 % con su rectificativa, como a cualquier comercio no admitido.
+ *
+ * Dos modos desde el Sprint 5.16a (decisión 23): un comercio que **dona** y la **ampliación** de un comercio ya admitido en publicidad (decisión 25) quedan
+ * admitidos al cobrarse, sin moderación (su dinero no se devuelve: es firme desde el pago); el resto, en publicidad, espera la moderación como siempre. En
+ * publicidad, el IVA de la entidad espera en su cuenta (`SPONSOR_ENTITY_VAT`) y pasa al Fondo de actividades de la entidad al admitirse.
  */
 
-/**
- * Lo necesario para facturar dentro del cobro. Sin el NIF emisor o sin la razón social el webhook falla y se reintenta: no se asienta un fee que no
- * se pueda facturar.
- */
-export interface InvoicingContext {
-  issuerTaxId: string;
-  /** Razón social del emisor (`invoicing.issuerName`): la llevan la factura y la rectificativa impresas. */
-  issuerName: string;
-  keyring: Keyring;
-}
+export type { InvoicingContext } from './sponsor-fee-invoice';
 
 export async function completeSponsorshipInTx(
   tx: Db,
@@ -48,8 +44,8 @@ export async function completeSponsorshipInTx(
   const sponsor = await tx.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId } });
   const feeCents = sponsor.feeGeneratedCents;
   const vatCents = bpsOf(feeCents, SPONSOR_FEE_VAT_BPS);
-  if (contribution.amountCents + feeCents + vatCents !== contribution.totalChargedCents || contribution.amountCents !== sponsor.amountCents) {
-    throw new PaymentReconciliationError(`Cobro ${order}: el total no cuadra con el nivel, el fee y el IVA del patrocinio.`);
+  if (contribution.amountCents + sponsor.entityVatCents + feeCents + vatCents !== contribution.totalChargedCents || contribution.amountCents !== sponsor.amountCents) {
+    throw new PaymentReconciliationError(`Cobro ${order}: el total no cuadra con el nivel, el IVA de la entidad, la gestión y su IVA.`);
   }
 
   // Dos notificaciones distintas del mismo pedido no pueden acreditarlo dos veces.
@@ -65,6 +61,24 @@ export async function completeSponsorshipInTx(
   const startedAfterDeadline = origin.status === 'FUNDRAISING' && contribution.createdAt >= origin.closesAt;
   const accepting = !startedAfterDeadline && (origin.status === 'FUNDRAISING' || (origin.status === 'GOAL_REACHED' && !isSettled(origin.payout?.status)));
   const late = sponsor.renewedFromId === null && !accepting;
+  // Una ampliación solo vale si su año sigue admitido y vigente; si no, este pago es un patrocinio nuevo que la entidad modera.
+  const year = sponsor.amplifiesId === null ? null : await tx.sponsor.findUnique({ where: { id: sponsor.amplifiesId }, select: { id: true, status: true, expiresAt: true, paidAt: true, email: true } });
+  const amplifies = year !== null && (ADMITTED_SPONSOR_STATUSES as readonly string[]).includes(year.status) && year.paidAt !== null && year.expiresAt > occurredAt;
+  if (sponsor.amplifiesId !== null && !amplifies) {
+    // Su categoría y su etiqueta eran las de la suma del año: vuelve a las de su propio pago (auditoría financiera del 5.16a, H3).
+    const { sponsorTiersCents } = await tx.organization.findUniqueOrThrow({ where: { id: sponsor.organizationId }, select: { sponsorTiersCents: true } });
+    const { level, rank } = sponsorLevelOf(sponsor.amountCents, sponsorTiersCents);
+    const tierLabel = `Patrocinio íntegro ${formatCents(sponsor.amountCents, 'es')} (+${formatCents(sponsor.feeGeneratedCents, 'es')} gestión)`;
+    await tx.sponsor.update({ where: { id: sponsor.id }, data: { amplifiesId: null, categoryLevel: level, tierRank: rank, tierLabel } });
+    Object.assign(sponsor, { amplifiesId: null, categoryLevel: level, tierRank: rank, tierLabel });
+  }
+  const admitted = sponsor.renewedFromId === null && (sponsor.mode === 'DONATION' || amplifies);
+  // Quien se admite al cobrarse no pasa por la moderación, que es la que impide una segunda bolsa Matching 2x en la campaña: si ya hay otra (la reserva de
+  // 30 minutos caducó mientras pagaba), su dinero suma directo a la hucha (auditoría financiera del 5.16a, H2).
+  if (admitted && !late && sponsor.isMatchingPool && (await matchingPoolHeldByOther(tx, contribution.initiativeId, sponsor.id))) {
+    await tx.sponsor.update({ where: { id: sponsor.id }, data: { isMatchingPool: false } });
+    sponsor.isMatchingPool = false;
+  }
 
   const scope = { organizationId: contribution.organizationId, initiativeId: contribution.initiativeId };
   const common = { ...scope, contributionId: contribution.id, paycometReference: order, occurredAt, createdById: 'webhook' };
@@ -76,6 +90,7 @@ export async function completeSponsorshipInTx(
     lines: sponsorshipPayinLines(scope, {
       sponsorId: sponsor.id,
       amountCents: contribution.amountCents,
+      entityVatCents: sponsor.entityVatCents,
       feeCents,
       vatCents,
       totalChargedCents: contribution.totalChargedCents,
@@ -93,10 +108,16 @@ export async function completeSponsorshipInTx(
     return;
   }
   if (late) {
+    if (admitted) {
+      await completeLateAdmittedInTx(tx, sponsor, contribution, order, occurredAt, invoicing, documentsSecret, year);
+      return;
+    }
     await completeLateSponsorshipInTx(tx, sponsor, order, occurredAt, invoicing, contribution.locale);
     return;
   }
-  await tx.sponsor.update({ where: { id: sponsor.id }, data: { paidAt: occurredAt, expiresAt: sponsorshipExpiry(occurredAt) } });
+  // Un comercio que dona tiene 12 meses de agradecimiento desde el pago; una ampliación vence con su año.
+  const expiresAt = amplifies && year ? year.expiresAt : sponsorshipExpiry(occurredAt);
+  await tx.sponsor.update({ where: { id: sponsor.id }, data: { paidAt: occurredAt, expiresAt, ...(admitted ? { status: 'APPROVED' as const } : {}) } });
 
   // Lo que va a la bolsa Matching 2x no suma a lo recaudado hasta que una donación lo libere, pero el comercio sí cuenta como una aportación más (💛).
   const initiative = await tx.initiative.update({
@@ -112,6 +133,100 @@ export async function completeSponsorshipInTx(
 
   // Sin el NIF emisor se deshace todo y se reintenta: no se asienta un fee que no se pueda facturar.
   await issueFeeInvoice(tx, sponsor, order, occurredAt, invoicing, false);
+  if (admitted) {
+    // La bolsa Matching 2x se activa al momento (en donación, anónima). Si la campaña ya tiene otra, la suya espera como en una campaña cerrada.
+    const matching = sponsor.isMatchingPool ? await activateMatchingPool(tx, { ...sponsor, initiativeId: contribution.initiativeId }, 'KEEP') : false;
+    await admitOnPaymentInTx(tx, sponsor, contribution, order, occurredAt, documentsSecret, { matching, expiresAt, yearId: amplifies && year ? year.id : null, yearEmail: amplifies && year ? year.email : null, late: false });
+  }
+}
+
+/** `true` si la campaña ya tiene una bolsa Matching 2x de otro comercio: activa o de un comercio admitido que aún espera activarla. */
+async function matchingPoolHeldByOther(tx: Db, initiativeId: number, sponsorId: number): Promise<boolean> {
+  const { matchingPoolTotalCents } = await tx.initiative.findUniqueOrThrow({ where: { id: initiativeId }, select: { matchingPoolTotalCents: true } });
+  if (matchingPoolTotalCents > 0) return true;
+  return (await tx.sponsor.count({ where: { initiativeId, isMatchingPool: true, status: { in: [...ADMITTED_SPONSOR_STATUSES] }, id: { not: sponsorId } } })) > 0;
+}
+
+/**
+ * Comercio admitido al cobrarse (Sprint 5.16a): el IVA de la entidad pasa a su Fondo, la categoría del año sube con una ampliación y el comercio recibe su
+ * email con sus documentos. Lo que no cambia: su factura de la gestión ya está emitida y su dinero ya está donde dice su asiento.
+ */
+async function admitOnPaymentInTx(
+  tx: Db,
+  sponsor: SponsorRow,
+  contribution: ContributionRow,
+  order: string,
+  occurredAt: Date,
+  documentsSecret: string | undefined,
+  outcome: { matching: boolean; expiresAt: Date; yearId: number | null; yearEmail: string | null; late: boolean }
+): Promise<void> {
+  await depositEntityVat(tx, sponsor.id, occurredAt);
+  if (outcome.yearId !== null) await refreshSponsorCategory(tx, outcome.yearId);
+  const level = outcome.yearId === null ? sponsor.categoryLevel : (await tx.sponsor.findUniqueOrThrow({ where: { id: outcome.yearId }, select: { categoryLevel: true } })).categoryLevel;
+  const donation = sponsor.mode === 'DONATION';
+  const documents = documentsSecret ? { order, sig: signCheckoutResult(documentsSecret, order) } : null;
+  if (documents) {
+    await tx.outboxMessage.createMany({
+      data: [
+        {
+          idempotencyKey: `${donation ? 'sponsor.donationThanks' : 'sponsor.amplified'}:${sponsor.id}`,
+          templateKey: donation ? 'sponsor.donationThanks' : 'sponsor.amplified',
+          locale: contribution.locale,
+          toAddress: sponsor.email,
+          organizationId: sponsor.organizationId,
+          payloadJson: donation
+            ? { sponsorId: sponsor.id, amountCents: sponsor.amountCents, matching: outcome.matching, late: outcome.late, ...documents }
+            : { sponsorId: sponsor.id, amountCents: sponsor.amountCents, level, expiresAt: outcome.expiresAt.toISOString(), otherEmail: false, ...documents }
+        },
+        // Una ampliación pagada desde otro email también se le dice al email del año: el NIF es suyo (auditoría de seguridad del 5.16a, H1).
+        ...(!donation && outcome.yearEmail && outcome.yearEmail !== sponsor.email
+          ? [
+              {
+                idempotencyKey: `sponsor.amplified:${sponsor.id}:year`,
+                templateKey: 'sponsor.amplified',
+                locale: contribution.locale,
+                toAddress: outcome.yearEmail,
+                organizationId: sponsor.organizationId,
+                payloadJson: { sponsorId: sponsor.id, amountCents: sponsor.amountCents, level, expiresAt: outcome.expiresAt.toISOString(), otherEmail: true, ...documents }
+              }
+            ]
+          : [])
+      ],
+      skipDuplicates: true
+    });
+  }
+  await tx.auditLog.create({
+    data: {
+      actorType: 'WEBHOOK',
+      organizationId: sponsor.organizationId,
+      action: donation ? 'sponsor.donation_received' : 'sponsor.amplified',
+      targetType: 'Sponsor',
+      targetId: String(sponsor.id),
+      metadataJson: { amountCents: sponsor.amountCents, matching: outcome.matching, late: outcome.late, ...(outcome.yearId === null ? {} : { yearId: outcome.yearId, level }) }
+    }
+  });
+}
+
+/**
+ * Comercio que dona (o amplía) con la campaña ya fuera de juego: su dinero ya está en su bolsa (lo dice su asiento) y, como no hay moderación, se coloca en
+ * el acto con la regla de la entidad (o espera en la bolsa con su plazo y, si vence, pasa al Fondo de actividades). Nunca se devuelve.
+ */
+async function completeLateAdmittedInTx(
+  tx: Db,
+  sponsor: SponsorRow,
+  contribution: ContributionRow,
+  order: string,
+  occurredAt: Date,
+  invoicing: InvoicingContext | undefined,
+  documentsSecret: string | undefined,
+  year: { id: number; expiresAt: Date; email: string } | null
+): Promise<void> {
+  const expiresAt = sponsor.amplifiesId !== null && year ? year.expiresAt : sponsorshipExpiry(occurredAt);
+  await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'APPROVED', paidAt: occurredAt, expiresAt, reassignedCents: sponsor.amountCents, isMatchingPool: false } });
+  // Primero se coloca y después se factura: el mismo orden de bloqueos que la renovación (campañas antes que la fila global).
+  await relocateSponsor(tx, sponsor.id, occurredAt);
+  await issueFeeInvoice(tx, sponsor, order, occurredAt, invoicing, false);
+  await admitOnPaymentInTx(tx, sponsor, contribution, order, occurredAt, documentsSecret, { matching: false, expiresAt, yearId: sponsor.amplifiesId !== null && year ? year.id : null, yearEmail: sponsor.amplifiesId !== null && year ? year.email : null, late: true });
 }
 
 /**
@@ -132,103 +247,4 @@ async function completeLateSponsorshipInTx(tx: Db, sponsor: SponsorRow, order: s
     skipDuplicates: true
   });
   await tx.auditLog.create({ data: { actorType: 'WEBHOOK', organizationId: sponsor.organizationId, action: 'sponsor.late_charge_pooled', targetType: 'Sponsor', targetId: String(sponsor.id), metadataJson: { amountCents: sponsor.amountCents } } });
-}
-
-type SponsorRow = Awaited<ReturnType<Db['sponsor']['findUniqueOrThrow']>>;
-/** Años encadenados que se siguen como mucho al buscar el último pagado (en la práctica, uno o dos). */
-const MAX_CHAINED_RENEWALS = 10;
-
-/** Factura del fee de gestión publicitaria de este cobro (una por patrocinio: cada renovación es una fila nueva con su propia factura). */
-async function issueFeeInvoice(tx: Db, sponsor: SponsorRow, order: string, occurredAt: Date, invoicing: InvoicingContext | undefined, renewal: boolean): Promise<void> {
-  if (sponsor.feeGeneratedCents <= 0) return;
-  if (!invoicing) throw new PaymentReconciliationError(`Cobro ${order}: falta el NIF emisor para facturar el fee del patrocinio.`);
-  const organization = await tx.organization.findUniqueOrThrow({ where: { id: sponsor.organizationId }, select: { name: true } });
-  await issueInvoice(
-    tx,
-    {
-      idempotencyKey: `sponsor:fee:${sponsor.id}`,
-      organizationId: sponsor.organizationId,
-      issuerTaxId: invoicing.issuerTaxId,
-      issuerName: invoicing.issuerName,
-      recipientName: sponsor.name,
-      recipientTaxId: sponsor.cifEnc ? openSponsorTaxId(invoicing.keyring, { organizationId: sponsor.organizationId, cifEnc: sponsor.cifEnc, cifKeyVersion: sponsor.cifKeyVersion }) : '',
-      keyring: invoicing.keyring,
-      concept: `Servicio de gestión publicitaria · Comercio amigo ${sponsor.categoryLevel}${renewal ? ' · Renovación anual' : ''} · ${organization.name}`,
-      baseAmountCents: sponsor.feeGeneratedCents,
-      taxRateBps: SPONSOR_FEE_VAT_BPS,
-      sponsorId: sponsor.id
-    },
-    occurredAt
-  );
-}
-
-/**
- * Renovación anual pagada (Sprint 4.2d). La entidad ya admitió a este comercio, así que no vuelve a la moderación: queda aprobado y su distintivo sigue
- * al anterior sin perder días. Su dinero ha entrado en su bolsa y se coloca en la misma transacción según la regla de la entidad (o espera en la bolsa,
- * con su plazo). El cobro nunca es «tardío»: no va a una campaña concreta. El comercio recibe un email con lo que ha pasado y sus documentos.
- *
- * Una renovación pagada dos veces (dos pestañas, un reintento) ya no se devuelve (decisión del promotor del 2026-11-10, Sprint 4.2f): el segundo pago
- * renueva el año siguiente (encadenado a la renovación ya pagada) y su dinero entra en la bolsa como cualquier otro. Solo se devuelve si el año anterior
- * ya no estaba vigente (no admitido o devuelto).
- */
-async function completeRenewalInTx(
-  tx: Db,
-  sponsor: SponsorRow & { renewedFromId: number },
-  contribution: ContributionRow,
-  order: string,
-  occurredAt: Date,
-  invoicing: InvoicingContext | undefined,
-  documentsSecret: string | undefined
-): Promise<void> {
-  // Bloquea el año anterior (la escritura toma su fila): dos pedidos `KR` del mismo enlace pagados a la vez van uno detrás de otro. Quitarle la
-  // renovación automática es correcto: este cobro lo renueva. Si ya estaba renovado, se sigue la cadena hasta el último año pagado.
-  const lockYear = (id: number) =>
-    tx.sponsor.update({ where: { id }, data: { autoRenew: false }, select: { expiresAt: true, status: true, renewals: { where: { paidAt: { not: null } }, select: { id: true }, take: 1 } } });
-  let renewedFromId = sponsor.renewedFromId;
-  let previous = await lockYear(renewedFromId);
-  for (let hop = 0; hop < MAX_CHAINED_RENEWALS; hop += 1) {
-    const next = previous.renewals[0];
-    if (!next) break;
-    renewedFromId = next.id;
-    previous = await lockYear(renewedFromId);
-  }
-  if (previous.renewals.length > 0 || (previous.status !== 'APPROVED' && previous.status !== 'CREDIT_POOL')) {
-    // El año anterior ya no está vigente (no admitido o devuelto): este cobro se devuelve entero, sin factura. Su dinero está en la bolsa (lo dijo su
-    // asiento de cobro): marcado como salido del origen, la devolución lo saca de ahí y no toca la campaña de referencia.
-    await tx.sponsor.update({ where: { id: sponsor.id }, data: { reassignedCents: sponsor.amountCents } });
-    await approveRefundInTx(tx, contribution.id, { lateCharge: true, at: occurredAt });
-    await tx.auditLog.create({
-      data: { actorType: 'WEBHOOK', organizationId: sponsor.organizationId, action: 'sponsor.renewal_refunded', targetType: 'Sponsor', targetId: String(sponsor.id), metadataJson: { reason: previous.renewals.length > 0 ? 'ALREADY_RENEWED' : 'PREVIOUS_NOT_ACTIVE', renewedFromId } }
-    });
-    return;
-  }
-  if (renewedFromId !== sponsor.renewedFromId) {
-    // Segundo pago de la misma renovación: renueva el año siguiente al ya pagado (el índice único sigue valiendo: un año, una renovación pagada).
-    await tx.sponsor.update({ where: { id: sponsor.id }, data: { renewedFromId } });
-    await tx.auditLog.create({ data: { actorType: 'WEBHOOK', organizationId: sponsor.organizationId, action: 'sponsor.renewal_chained', targetType: 'Sponsor', targetId: String(sponsor.id), metadataJson: { requestedFromId: sponsor.renewedFromId, renewedFromId } } });
-  }
-  const expiresAt = renewalExpiry(previous.expiresAt, occurredAt);
-  await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'CREDIT_POOL', creditPoolAt: occurredAt, paidAt: occurredAt, expiresAt, reassignedCents: sponsor.amountCents } });
-  // El distintivo anterior termina donde empieza el nuevo: el directorio no enseña dos veces al mismo comercio, y ya no se le vuelve a pedir renovar.
-  await tx.sponsor.update({ where: { id: renewedFromId }, data: { expiresAt: new Date(Math.min(previous.expiresAt.getTime(), occurredAt.getTime())) } });
-  // Primero se coloca el dinero y después se emite la factura: colocar bloquea las campañas y luego la fila global, y la factura bloquea la global. Con este orden, en todo el
-  // código se bloquean antes las campañas que la fila global, y dos transacciones a la vez no se esperan en cruz (auditoría financiera del 5.3, N1).
-  const outcome = await relocateSponsor(tx, sponsor.id, occurredAt, { notice: 'NONE' });
-  await issueFeeInvoice(tx, sponsor, order, occurredAt, invoicing, true);
-  const destination =
-    outcome.kind === 'PLACED' ? { placed: outcome.titles.slice(0, 5), more: Math.max(0, outcome.titles.length - 5) } : outcome.kind === 'POOLED' ? { poolDeadline: outcome.deadline.toISOString(), manual: outcome.manual } : {};
-  await tx.outboxMessage.createMany({
-    data: [
-      {
-        idempotencyKey: `sponsor.renewed:${sponsor.id}`,
-        templateKey: 'sponsor.renewed',
-        locale: contribution.locale,
-        toAddress: sponsor.email,
-        organizationId: sponsor.organizationId,
-        // `chained`: segundo pago de la misma renovación; el email se lo dice al comercio (auditoría de seguridad y legal del 4.2f, I2).
-        payloadJson: { sponsorId: sponsor.id, level: sponsor.categoryLevel, amountCents: sponsor.amountCents, expiresAt: expiresAt.toISOString(), chained: renewedFromId !== sponsor.renewedFromId, ...destination, ...(documentsSecret ? { order, sig: signCheckoutResult(documentsSecret, order) } : {}) }
-      }
-    ],
-    skipDuplicates: true
-  });
 }

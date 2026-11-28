@@ -15,7 +15,7 @@ import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { refundContribution } from '@/services/payments/payment-reversals';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
-import { createInitiative, createOrganization, createTestClient, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { ADVERTISING_MODE, createInitiative, createOrganization, createTestClient, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
 
 /**
  * QA-F05 · Patrocinio de comercios contra PostgreSQL real: el patrocinio y su cobro pendientes, el nivel validado en servidor, el asiento con el 100 %
@@ -53,7 +53,8 @@ const deps = (provider: PaymentProvider = mock) => ({ db, provider, keyring: TES
 const invoicing = { issuerTaxId: ISSUER, issuerName: 'KORUM Pruebas, S.L.', keyring: TEST_KEYRING };
 
 async function setup(initiative: Parameters<typeof createInitiative>[2] = {}, organization: Parameters<typeof createOrganization>[1] = {}) {
-  const org = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED', vertical: 'SCHOOL', ...organization });
+  // En publicidad, como hasta el Sprint 5.16a (moderación, categoría y cartel); el modo donación se prueba en `sponsor-modes.spec.ts`.
+  const org = await createOrganization(db, { ...ADVERTISING_MODE, paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED', vertical: 'SCHOOL', ...organization });
   createdOrganizations.push(org.id);
   const init = await createInitiative(db, org.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, ...initiative });
   return { org, init };
@@ -103,12 +104,12 @@ describe('QA-F05 · inicio del patrocinio', () => {
 
     const order = orderOf(result);
     const contribution = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order }, include: { sponsor: true } });
-    expect(contribution).toMatchObject({ type: 'SPONSORSHIP', status: 'PENDING', amountCents: 25_000, totalChargedCents: 29_538, guaranteeContributionCents: 0, guestEmail: 'marta@laespiga.example', paymentMethod: 'BIZUM' });
-    expect(contribution.sponsor).toMatchObject({ status: 'PENDING', categoryLevel: 'PLATA', tierRank: 2, amountCents: 25_000, feeGeneratedCents: 3_750, isMatchingPool: false, code: 'CERVANTES10', paidAt: null, autoRenew: true });
+    expect(contribution).toMatchObject({ type: 'SPONSORSHIP', status: 'PENDING', amountCents: 25_000, totalChargedCents: 34_788, guaranteeContributionCents: 0, guestEmail: 'marta@laespiga.example', paymentMethod: 'BIZUM' });
+    expect(contribution.sponsor).toMatchObject({ status: 'PENDING', mode: 'ADVERTISING', entityVatCents: 5_250, categoryLevel: 'PLATA', tierRank: 2, amountCents: 25_000, feeGeneratedCents: 3_750, isMatchingPool: false, code: 'CERVANTES10', paidAt: null, autoRenew: true });
     // El CIF no se guarda en claro y solo se abre con el contexto de su entidad.
     expect(contribution.sponsor?.cifEnc).not.toContain('B12345674');
     expect(openSponsorTaxId(TEST_KEYRING, { organizationId: org.id, cifEnc: contribution.sponsor?.cifEnc ?? '', cifKeyVersion: contribution.sponsor?.cifKeyVersion ?? null })).toBe('B12345674');
-    expect(mock.calls.at(-1)).toEqual({ operation: 'hosted', order, amountCents: 29_538 });
+    expect(mock.calls.at(-1)).toEqual({ operation: 'hosted', order, amountCents: 34_788 });
     // Todavía no se ha movido dinero: ni asiento ni avance.
     expect(await db.ledgerJournal.count({ where: { contributionId: contribution.id } })).toBe(0);
     expect(await db.initiative.findUniqueOrThrow({ where: { id: init.id }, select: { raisedCents: true } })).toEqual({ raisedCents: 0 });
@@ -129,7 +130,8 @@ describe('QA-F05 · inicio del patrocinio', () => {
     const order = orderOf(await startSponsorship(deps(), sponsorship(org.slug, init.id, { tierCents: 12_000 }), { session: null, ip: freshIp() }));
     const row = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order } });
     // 120,00 € + 10 % (12,00 €) + 21 % de IVA sobre el fee (2,52 €).
-    expect(row.totalChargedCents).toBe(12_000 + 1_200 + 252);
+    // En publicidad, además, el IVA de la entidad sobre el nivel (25,20 €, Sprint 5.16a).
+    expect(row.totalChargedCents).toBe(12_000 + 2_520 + 1_200 + 252);
     expect(await startSponsorship(deps(), sponsorship(org.slug, init.id, { tierCents: 25_000 }), { session: null, ip: freshIp() })).toEqual({ status: 'INVALID', field: 'tier' });
   });
 
@@ -199,7 +201,8 @@ describe('QA-F05 · cobro confirmado', () => {
       [
         ['INITIATIVE_ESCROW', 'CREDIT', 25_000],
         ['KORUM_REVENUE_SPONSOR_FEE', 'CREDIT', 3_750],
-        ['PSP_CLEARING', 'DEBIT', 29_538],
+        ['PSP_CLEARING', 'DEBIT', 34_788],
+        ['SPONSOR_ENTITY_VAT', 'CREDIT', 5_250],
         ['TAX_PAYABLE_VAT', 'CREDIT', 788]
       ].sort()
     );
@@ -356,7 +359,7 @@ describe('QA-F05 · directorio y documentos', () => {
     await settle(org.slug, init.id, order);
 
     const documents = await getSponsorshipDocuments(db, org.slug, order);
-    expect(documents).toMatchObject({ amountCents: 25_000, totalChargedCents: 29_538, status: 'COMPLETED', organization: { legalName: org.legalName } });
+    expect(documents).toMatchObject({ amountCents: 25_000, totalChargedCents: 34_788, status: 'COMPLETED', organization: { legalName: org.legalName } });
     expect(documents?.sponsor?.invoices[0]).toMatchObject({ baseAmountCents: 3_750, totalAmountCents: 4_538 });
     expect(await getSponsorshipDocuments(db, other.org.slug, order)).toBeNull();
     // El enlace de vuelta del pago firma el pedido; un pedido ajeno no sirve con otra firma.
@@ -412,7 +415,7 @@ describe('QA-F05 · reversiones y concurrencia de un patrocinio', () => {
     await settle(org.slug, init.id, order);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: init.id } })).status).toBe('GOAL_REACHED');
 
-    expect((await webhook(mock.buildNotification({ kind: 'CHARGEBACK', order, amountCents: 29_538 }))).outcome).toBe('PROCESSED');
+    expect((await webhook(mock.buildNotification({ kind: 'CHARGEBACK', order, amountCents: 34_788 }))).outcome).toBe('PROCESSED');
     const row = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order }, include: { sponsor: true } });
     expect(row.status).toBe('CHARGEBACK');
     expect(row.sponsor?.status).toBe('REFUNDED');
@@ -428,7 +431,7 @@ describe('QA-F05 · reversiones y concurrencia de un patrocinio', () => {
     await settle(org.slug, init.id, pool);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: init.id }, select: { raisedCents: true } })).raisedCents).toBe(25_000);
 
-    const poolTotal = 10_000 + 1_500 + 315;
+    const poolTotal = 10_000 + 2_100 + 1_500 + 315;
     expect((await webhook(mock.buildNotification({ kind: 'CHARGEBACK', order: pool, amountCents: poolTotal }))).outcome).toBe('PROCESSED');
     expect(await db.initiative.findUniqueOrThrow({ where: { id: init.id }, select: { raisedCents: true, totalContributions: true } })).toEqual({ raisedCents: 25_000, totalContributions: 1 });
     expect(await getRaisedFromLedger(db, init.id)).toBe(25_000);
@@ -438,9 +441,9 @@ describe('QA-F05 · reversiones y concurrencia de un patrocinio', () => {
     const { org, init } = await setup();
     const order = orderOf(await startSponsorship(deps(), sponsorship(org.slug, init.id), { session: null, ip: freshIp() }));
     await settle(org.slug, init.id, order);
-    expect((await webhook(mock.buildNotification({ kind: 'REFUND', order, amountCents: 29_538 }))).outcome).toBe('PROCESSED');
+    expect((await webhook(mock.buildNotification({ kind: 'REFUND', order, amountCents: 34_788 }))).outcome).toBe('PROCESSED');
     const row = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order }, include: { sponsor: true } });
-    expect(row).toMatchObject({ status: 'REFUNDED', refundedCents: 29_538 });
+    expect(row).toMatchObject({ status: 'REFUNDED', refundedCents: 34_788 });
     expect(row.sponsor?.status).toBe('REFUNDED');
     expect(await db.initiative.findUniqueOrThrow({ where: { id: init.id }, select: { raisedCents: true } })).toEqual({ raisedCents: 0 });
   });

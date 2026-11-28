@@ -14,12 +14,14 @@ import { buildSponsorPayload, initialSponsorDraft, saveSponsorDraft, type Sponso
 
 /**
  * Pestaña «Soy comercio local» del checkout (`chk-form-comercio` del prototipo; QA-F05): nivel, bolsa Matching 2x opcional, datos fiscales,
- * ventaja para las familias y aviso de renovación. El fee y el IVA se enseñan **encima** del importe íntegro, pero los recalcula el servidor.
+ * ventaja para las familias y aviso de renovación. La gestión y los IVA se enseñan **encima** del importe íntegro, pero los recalcula el servidor. En modo
+ * donación (Sprint 5.16a) no hay ventaja ni renovación y, si la entidad emite certificados, se pide la provincia del domicilio fiscal; en publicidad se suma el
+ * IVA de la entidad. El resto de la pantalla de cada modo llega en el Sprint 5.16b.
  * Cada error va junto a su campo y dentro del diálogo, para que un lector de pantalla lo anuncie.
  */
 
 type TextField = 'businessName' | 'taxId' | 'contactPerson' | 'phone' | 'email';
-type FormError = { kind: SponsorshipInvalidField | 'closed' | 'rateLimited' | 'unavailable' | 'network'; field?: TextField };
+type FormError = { kind: SponsorshipInvalidField | 'closed' | 'changed' | 'rateLimited' | 'unavailable' | 'network'; field?: TextField };
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_SHAPE = /^[+\d][\d\s().-]{5,}$/;
@@ -28,6 +30,8 @@ const inputClass = 'min-h-11 w-full rounded-xl border-2 border-patio-rule-strong
 export interface SponsorFormProps {
   orgSlug: string;
   initiativeId: number;
+  /** Provincias del Modelo 182 (las mismas que el certificado de una familia). */
+  provinces?: Array<{ code: string; name: string }>;
   offer: SponsorOffer;
   initial: SponsorDraft | null;
   startAction: (payload: unknown) => Promise<SponsorshipStart>;
@@ -93,12 +97,16 @@ function Field({ name, label, value, onChange, invalid = false, errorText, type 
   );
 }
 
-export function SponsorForm({ orgSlug, initiativeId, offer, initial, startAction, initialTaxId = '', onChange }: SponsorFormProps) {
+export function SponsorForm({ orgSlug, initiativeId, offer, initial, startAction, initialTaxId = '', onChange, provinces = [] }: SponsorFormProps) {
   const t = useTranslations('portal.checkout');
   const money = useMoney();
   const current = useLocale();
   const locale = isLocale(current) ? current : 'es';
   const summaryId = useId();
+  const provinceId = useId();
+  const donation = offer.mode === 'DONATION';
+  // En donación no hay moderación, categoría, directorio ni devolución: sus textos son otros (auditoría de seguridad del 5.16a, H2).
+  const copy = (key: 'intro.title' | 'intro.body' | 'matching.label' | 'matching.help' | 'legal' | 'tier.legend' | 'tier.whole') => t(donation ? `sponsor.donation.${key}` : `sponsor.${key}`);
   const [draft, setDraft] = useState<SponsorDraft>(initial ?? initialSponsorDraft(offer));
   const [taxId, setTaxId] = useState(initialTaxId);
   const [error, setError] = useState<FormError | null>(null);
@@ -117,7 +125,7 @@ export function SponsorForm({ orgSlug, initiativeId, offer, initial, startAction
     onChange?.(draft, value);
     setError(null);
   };
-  const charge = calculateSponsorCharge(draft.tierCents, offer.feeBps);
+  const charge = calculateSponsorCharge(draft.tierCents, offer.feeBps, offer.mode);
   const feePercent = new Intl.NumberFormat(locale).format(offer.feeBps / 100);
 
   function validate(): FormError | null {
@@ -140,6 +148,9 @@ export function SponsorForm({ orgSlug, initiativeId, offer, initial, startAction
       case 'CLOSED':
         setError({ kind: 'closed' });
         return;
+      case 'CHANGED':
+        setError({ kind: 'changed' });
+        return;
       case 'RATE_LIMITED':
         setError({ kind: 'rateLimited' });
         return;
@@ -161,7 +172,7 @@ export function SponsorForm({ orgSlug, initiativeId, offer, initial, startAction
     saveSponsorDraft(initiativeId, draft);
     startTransition(async () => {
       try {
-        handleResult(await startAction(buildSponsorPayload({ orgSlug, initiativeId, locale, method, draft, taxId })));
+        handleResult(await startAction(buildSponsorPayload({ orgSlug, initiativeId, locale, method, draft, taxId, offer })));
       } catch {
         setError({ kind: 'network' });
       }
@@ -186,13 +197,13 @@ export function SponsorForm({ orgSlug, initiativeId, offer, initial, startAction
       <div className="space-y-1 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
         <p className="font-extrabold">
           <span aria-hidden="true">{'💛 '}</span>
-          {t('sponsor.intro.title')}
+          {copy('intro.title')}
         </p>
-        <p>{t('sponsor.intro.body')}</p>
+        <p>{copy('intro.body')}</p>
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="mb-1 font-extrabold text-varsity-navy">{t('sponsor.tier.legend')}</legend>
+        <legend className="mb-1 font-extrabold text-varsity-navy">{copy('tier.legend')}</legend>
         <div className="grid grid-cols-3 gap-2">
           {sortedTiers.map((cents) => {
             const { level } = sponsorLevelOf(cents, sortedTiers);
@@ -206,16 +217,21 @@ export function SponsorForm({ orgSlug, initiativeId, offer, initial, startAction
                 )}
               >
                 <input type="radio" name="sponsor-tier" className="sr-only" checked={checked} onChange={() => update({ tierCents: cents })} />
-                <span className="text-xs font-bold">
-                  <span aria-hidden="true">{level === 'ORO' ? '🥇 ' : level === 'PLATA' ? '🥈 ' : '🥉 '}</span>
-                  {t(`sponsor.tier.${level}`)}
-                </span>
+                {/* En donación no hay categorías (decisión 23): solo el importe y cuál se sugiere. */}
+                {donation ? (
+                  level === 'PLATA' ? <span className="text-xs font-bold">{t('sponsor.donation.tier.suggested')}</span> : null
+                ) : (
+                  <span className="text-xs font-bold">
+                    <span aria-hidden="true">{level === 'ORO' ? '🥇 ' : level === 'PLATA' ? '🥈 ' : '🥉 '}</span>
+                    {t(`sponsor.tier.${level}`)}
+                  </span>
+                )}
                 <span className="font-corp font-extrabold tabular-nums">{money(cents)}</span>
               </label>
             );
           })}
         </div>
-        <p className="text-sm text-ink-soft">{t('sponsor.tier.whole')}</p>
+        <p className="text-sm text-ink-soft">{copy('tier.whole')}</p>
       </fieldset>
 
       {offer.matchingAvailable ? (
@@ -224,15 +240,15 @@ export function SponsorForm({ orgSlug, initiativeId, offer, initial, startAction
           <span>
             <span className="block font-bold text-ink">
               <span aria-hidden="true">{'✨ '}</span>
-              {t('sponsor.matching.label')}
+              {copy('matching.label')}
             </span>
-            <span className="block text-ink-soft">{t('sponsor.matching.help')}</span>
+            <span className="block text-ink-soft">{copy('matching.help')}</span>
           </span>
         </label>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field name="businessName" label={t('sponsor.fields.businessName')} value={draft.businessName} onChange={(value) => update({ businessName: value })} invalid={invalid('businessName')} errorText={fieldMessage('businessName')} autoComplete="organization" maxLength={120} />
+        <Field name="businessName" label={donation && offer.certificate ? t('sponsor.donation.businessName') : t('sponsor.fields.businessName')} value={draft.businessName} onChange={(value) => update({ businessName: value })} invalid={invalid('businessName')} errorText={fieldMessage('businessName')} autoComplete="organization" maxLength={120} />
         <Field name="taxId" label={t('sponsor.fields.taxId')} value={taxId} onChange={changeTaxId} invalid={invalid('taxId')} errorText={fieldMessage('taxId')} maxLength={20} />
         <Field name="contactPerson" label={t('sponsor.fields.contactPerson')} value={draft.contactPerson} onChange={(value) => update({ contactPerson: value })} invalid={invalid('contactPerson')} errorText={fieldMessage('contactPerson')} autoComplete="name" maxLength={120} />
         <Field name="phone" label={t('sponsor.fields.phone')} value={draft.phone} onChange={(value) => update({ phone: value })} invalid={invalid('phone')} errorText={fieldMessage('phone')} type="tel" inputMode="tel" autoComplete="tel" maxLength={30} />
@@ -244,31 +260,54 @@ export function SponsorForm({ orgSlug, initiativeId, offer, initial, startAction
         </div>
       </div>
 
-      <fieldset className="space-y-3 rounded-2xl bg-patio-cream p-3">
-        <legend className="px-1 font-extrabold text-varsity-navy">
-          <span aria-hidden="true">{'🎁 '}</span>
-          {t('sponsor.perk.legend')}
-        </legend>
-        <Field name="promo" label={t('sponsor.fields.promo')} value={draft.promo} onChange={(value) => update({ promo: value })} placeholder={t('sponsor.fields.promoPlaceholder')} maxLength={140} optional />
-        <Field name="promoCode" label={t('sponsor.fields.promoCode')} value={draft.promoCode} onChange={(value) => update({ promoCode: value.replace(/[^A-Za-z0-9_-]/g, '') })} placeholder={t('sponsor.fields.promoCodePlaceholder')} hint={t('sponsor.fields.promoCodeHint')} maxLength={30} optional />
-      </fieldset>
+      {donation && offer.certificate && provinces.length > 0 ? (
+        <div className="space-y-1">
+          <label htmlFor={provinceId} className="block font-bold text-ink">
+            {t('sponsor.fields.province')}
+          </label>
+          <select id={provinceId} name="provinceCode" value={draft.provinceCode} onChange={(event) => update({ provinceCode: event.target.value })} className={inputClass}>
+            <option value="">{t('sponsor.fields.provinceNone')}</option>
+            {provinces.map((province) => (
+              <option key={province.code} value={province.code}>
+                {province.name}
+              </option>
+            ))}
+          </select>
+          <p className="text-sm text-ink-soft">{t('sponsor.fields.provinceHint')}</p>
+        </div>
+      ) : null}
 
-      <label className="flex min-h-11 cursor-pointer items-start gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
-        <input type="checkbox" checked={draft.autoRenew} onChange={(event) => update({ autoRenew: event.target.checked })} className="korum-check korum-check-start text-emerald-700" />
-        <span>
-          <span aria-hidden="true">{'🔄 '}</span>
-          {t('sponsor.renewal')}
-        </span>
-      </label>
+      {donation ? null : (
+        <fieldset className="space-y-3 rounded-2xl bg-patio-cream p-3">
+          <legend className="px-1 font-extrabold text-varsity-navy">
+            <span aria-hidden="true">{'🎁 '}</span>
+            {t('sponsor.perk.legend')}
+          </legend>
+          <Field name="promo" label={t('sponsor.fields.promo')} value={draft.promo} onChange={(value) => update({ promo: value })} placeholder={t('sponsor.fields.promoPlaceholder')} maxLength={140} optional />
+          <Field name="promoCode" label={t('sponsor.fields.promoCode')} value={draft.promoCode} onChange={(value) => update({ promoCode: value.replace(/[^A-Za-z0-9_-]/g, '') })} placeholder={t('sponsor.fields.promoCodePlaceholder')} hint={t('sponsor.fields.promoCodeHint')} maxLength={30} optional />
+        </fieldset>
+      )}
 
-      <p className="rounded-xl bg-patio-cream p-3 text-sm text-ink-soft">{t('sponsor.legal')}</p>
+      {donation ? null : (
+        <label className="flex min-h-11 cursor-pointer items-start gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
+          <input type="checkbox" checked={draft.autoRenew} onChange={(event) => update({ autoRenew: event.target.checked })} className="korum-check korum-check-start text-emerald-700" />
+          <span>
+            <span aria-hidden="true">{'🔄 '}</span>
+            {t('sponsor.renewal')}
+          </span>
+        </label>
+      )}
+
+      <p className="rounded-xl bg-patio-cream p-3 text-sm text-ink-soft">{copy('legal')}</p>
 
       {/* Fijo al pie solo en pantallas altas: en una de ~667 px tapaba casi la mitad del formulario. */}
       <div className="z-10 -mx-5 -mb-5 space-y-2 border-t border-patio-rule bg-white px-5 pb-4 pt-3 shadow-[0_-10px_16px_-14px_rgb(16_31_56/0.45)] sm:-mx-6 sm:-mb-6 sm:px-6 [@media(min-height:760px)]:sticky [@media(min-height:760px)]:bottom-0">
         <div id={summaryId} aria-live="polite" className="flex flex-wrap items-center justify-between gap-x-2 rounded-2xl bg-patio-cream px-3.5 py-2" data-testid="sponsor-summary">
           <p className="text-sm text-ink-soft">
             <span className="sr-only">{`${t('summary.label')}: `}</span>
-            {t('sponsor.summary', { amount: money(charge.amountCents), fee: money(charge.feeCents), pct: feePercent, vat: money(charge.vatCents) })}
+            {donation
+              ? t('sponsor.summaryDonation', { amount: money(charge.amountCents), fee: money(charge.feeCents), pct: feePercent, vat: money(charge.vatCents) })
+              : t('sponsor.summary', { amount: money(charge.amountCents), entityVat: money(charge.entityVatCents), fee: money(charge.feeCents), pct: feePercent, vat: money(charge.vatCents) })}
           </p>
           <p className="font-corp text-lg font-extrabold text-varsity-navy">
             {`${t('summary.total')}: `}

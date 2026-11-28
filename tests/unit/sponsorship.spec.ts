@@ -64,15 +64,21 @@ describe('categoría del comercio', () => {
 
 describe('fee e IVA encima del importe íntegro (Regla 02 §5)', () => {
   it('reproduce el ejemplo de la skill de pagos: 250,00 € + 37,50 € de fee + 7,88 € de IVA = 295,38 €', () => {
-    expect(calculateSponsorCharge(25_000, 1_500)).toEqual({ amountCents: 25_000, feeCents: 3_750, vatCents: 788, totalChargedCents: 29_538 });
+    expect(calculateSponsorCharge(25_000, 1_500, 'DONATION')).toEqual({ amountCents: 25_000, entityVatCents: 0, feeCents: 3_750, vatCents: 788, totalChargedCents: 29_538 });
     expect(SPONSOR_FEE_VAT_BPS).toBe(2_100);
   });
 
   it('el importe del nivel nunca se reduce: el total es siempre importe + fee + IVA, en céntimos enteros', () => {
     for (const amount of TIERS) {
       for (const bps of [0, 500, 1_000, 1_500, 2_500]) {
-        const charge = calculateSponsorCharge(amount, bps);
-        expect(charge.totalChargedCents).toBe(charge.amountCents + charge.feeCents + charge.vatCents);
+        for (const mode of ['DONATION', 'ADVERTISING'] as const) {
+          const charge = calculateSponsorCharge(amount, bps, mode);
+          expect(charge.totalChargedCents).toBe(charge.amountCents + charge.entityVatCents + charge.feeCents + charge.vatCents);
+          expect(Number.isSafeInteger(charge.totalChargedCents)).toBe(true);
+          expect(charge.amountCents).toBe(amount);
+          expect(charge.entityVatCents).toBe(mode === 'ADVERTISING' ? Math.round((amount * 2_100) / 10_000) : 0);
+        }
+        const charge = calculateSponsorCharge(amount, bps, 'DONATION');
         expect(Number.isSafeInteger(charge.totalChargedCents)).toBe(true);
         expect(charge.amountCents).toBe(amount);
       }
@@ -80,7 +86,7 @@ describe('fee e IVA encima del importe íntegro (Regla 02 §5)', () => {
   });
 
   it('sin fee no hay IVA', () => {
-    expect(calculateSponsorCharge(10_000, 0)).toEqual({ amountCents: 10_000, feeCents: 0, vatCents: 0, totalChargedCents: 10_000 });
+    expect(calculateSponsorCharge(10_000, 0, 'DONATION')).toEqual({ amountCents: 10_000, entityVatCents: 0, feeCents: 0, vatCents: 0, totalChargedCents: 10_000 });
   });
 });
 
@@ -129,7 +135,7 @@ describe('pedido y vigencia', () => {
 
 describe('asiento del cobro', () => {
   const scope = { organizationId: 'org-1', initiativeId: 9 };
-  const charge = calculateSponsorCharge(25_000, 1_500);
+  const charge = calculateSponsorCharge(25_000, 1_500, 'DONATION');
 
   it('el 100 % del nivel va a la hucha de la iniciativa y el fee y el IVA, a KORUM; el asiento cuadra', () => {
     const lines = sponsorshipPayinLines(scope, { sponsorId: 4, ...charge, toMatchingPool: false });
@@ -151,7 +157,7 @@ describe('asiento del cobro', () => {
 });
 
 describe('borrador del comercio tras un pago rechazado (QA-F10)', () => {
-  const offer: SponsorOffer = { tiersCents: TIERS, feeBps: 1_500, matchingAvailable: false };
+  const offer: SponsorOffer = { tiersCents: TIERS, feeBps: 1_500, mode: 'ADVERTISING', certificate: false, matchingAvailable: false };
 
   it('el nivel sugerido es Plata y la renovación empieza activada', () => {
     expect(suggestedTier(offer)).toBe(25_000);

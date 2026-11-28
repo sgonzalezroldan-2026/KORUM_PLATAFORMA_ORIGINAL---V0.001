@@ -20,7 +20,7 @@ import { checkActivityFunds, checkBlockedSponsorMoney } from '@/services/sponsor
 import { approveSponsor, rejectSponsor } from '@/services/sponsors/sponsor-moderation.service';
 import { sendRenewalLink } from '@/services/sponsors/sponsor-renewal-panel.service';
 import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
-import { createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
  * Sprint 4.2f · Fondo de actividades de la entidad contra PostgreSQL real (QA-S02: una bolsa vencida pasa al Fondo y se liquida a la entidad con doble
@@ -57,8 +57,9 @@ const freshIp = () => {
 };
 const actorFor = (userId: string, memberships: Array<{ organizationId: string; role: MemberRole }>): Extract<SessionActor, { kind: 'user' }> => ({ kind: 'user', userId, isSuperadmin: false, memberships, secondFactor: true });
 
-async function team(overrides: { kybStatus?: 'VERIFIED' | 'SUBMITTED' } = {}) {
-  const organization = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: overrides.kybStatus ?? 'VERIFIED', sponsorRenewalRule: 'SOONEST' });
+async function team(overrides: { kybStatus?: 'VERIFIED' | 'SUBMITTED'; mode?: 'DONATION' | 'ADVERTISING' } = {}) {
+  // Donación por defecto (Sprint 5.16a): el dinero de un comercio sigue el mismo camino; las pruebas de moderación y renovación piden la publicidad.
+  const organization = await createOrganization(db, { ...(overrides.mode === 'ADVERTISING' ? ADVERTISING_MODE : {}), paycometSplitId: uniqueId('split'), kybStatus: overrides.kybStatus ?? 'VERIFIED', sponsorRenewalRule: 'SOONEST' });
   createdOrganizations.push(organization.id);
   const origin = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, title: 'Toldos para el patio' });
   const director = await createUser(db, { twoFactorEnabled: true });
@@ -89,7 +90,8 @@ async function paidSponsor(slug: string, initiativeId: number, approver: Session
   const contribution = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order } });
   if (extra.closeFirst) await db.initiative.update({ where: { id: initiativeId }, data: { status: 'CLOSED' } });
   expect(await deliver('PAYMENT', order, contribution.totalChargedCents)).toMatchObject({ status: 200, outcome: 'PROCESSED' });
-  if (approver) await approveSponsor(db, approver, contribution.organizationId, { sponsorId: contribution.sponsorId! }, options);
+  // Un comercio que dona queda admitido al cobrarse: solo se modera el de publicidad.
+  if (approver && (await db.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId! } })).status === 'PENDING') await approveSponsor(db, approver, contribution.organizationId, { sponsorId: contribution.sponsorId! }, options);
   return { sponsorId: contribution.sponsorId!, contribution, order };
 }
 
@@ -328,7 +330,7 @@ describe('Firma única (decisión de la entidad, Sprint 5.2) en el Fondo de acti
 
 describe('Cobro tardío de un comercio (decisión del promotor, 2026-11-10: no se devuelve si se admite)', () => {
   it('espera la moderación en la bolsa con aviso a quienes firman; al admitirlo se coloca con la regla', async () => {
-    const context = await team();
+    const context = await team({ mode: 'ADVERTISING' });
     const target = await createInitiative(db, context.organization.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, title: 'Huerto escolar', closesAt: new Date(Date.now() + 20 * DAY) });
     const { sponsorId, contribution } = await paidSponsor(context.organization.slug, context.origin.id, null, { closeFirst: true });
     expect(await db.sponsor.findUniqueOrThrow({ where: { id: sponsorId } })).toMatchObject({ status: 'PENDING', reassignedCents: 25_000 });
@@ -343,17 +345,17 @@ describe('Cobro tardío de un comercio (decisión del promotor, 2026-11-10: no s
   });
 
   it('si no lo admite, se le devuelve el 100 % desde su bolsa con su rectificativa, sin tocar la campaña cerrada', async () => {
-    const context = await team();
+    const context = await team({ mode: 'ADVERTISING' });
     const { sponsorId, contribution } = await paidSponsor(context.organization.slug, context.origin.id, null, { closeFirst: true });
     await rejectSponsor(db, context.director, context.organization.id, { sponsorId, reason: 'Ya teníamos otra papelería este curso.' }, { hmacSecret: TEST_HMAC_SECRET, invoicing });
-    expect(await journalLines({ kind: 'ESCROW_REFUND_DONOR', contributionId: contribution.id })).toMatchObject({ 'DEBIT:SPONSOR_CREDIT_POOL': 25_000, 'CREDIT:REFUNDS_PAYABLE': 29_538 });
+    expect(await journalLines({ kind: 'ESCROW_REFUND_DONOR', contributionId: contribution.id })).toMatchObject({ 'DEBIT:SPONSOR_CREDIT_POOL': 25_000, 'DEBIT:SPONSOR_ENTITY_VAT': 5_250, 'CREDIT:REFUNDS_PAYABLE': 34_788 });
     expect(await db.invoice.count({ where: { sponsorId, invoiceType: 'R1' } })).toBe(1);
     expect(await db.initiative.findUniqueOrThrow({ where: { id: context.origin.id }, select: { raisedCents: true, totalContributions: true } })).toEqual({ raisedCents: 0, totalContributions: 0 });
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 
   it('el dinero sin decidir con el plazo corriendo abre una alerta; al decidir, se cierra', async () => {
-    const context = await team();
+    const context = await team({ mode: 'ADVERTISING' });
     const { sponsorId, contribution } = await paidSponsor(context.organization.slug, context.origin.id, null);
     await db.initiative.update({ where: { id: context.origin.id }, data: { status: 'REFUNDING' } });
     await db.$executeRawUnsafe(`UPDATE ${table('Contribution')} SET "createdAt" = $1::timestamptz AT TIME ZONE 'UTC' WHERE id = ${contribution.id}`, new Date(Date.now() - 55 * 86_400_000).toISOString());
@@ -369,7 +371,7 @@ describe('Cobro tardío de un comercio (decisión del promotor, 2026-11-10: no s
 
 describe('Invitación a renovar (decisión del promotor, 2026-11-10: una vez por año)', () => {
   it('a quien no pidió renovar se le invita una sola vez; el enlace sirve y su año nuevo sigue sin renovación automática', async () => {
-    const context = await team();
+    const context = await team({ mode: 'ADVERTISING' });
     const { sponsorId } = await paidSponsor(context.organization.slug, context.origin.id, context.director);
     await db.sponsor.update({ where: { id: sponsorId }, data: { autoRenew: false, expiresAt: new Date(Date.now() + 10 * DAY) } });
     const { messageId } = await sendRenewalLink(db, context.director, context.organization.id, { sponsorId }, TEST_HMAC_SECRET);

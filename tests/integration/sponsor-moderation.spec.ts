@@ -20,7 +20,7 @@ import { approveSponsor, rejectSponsor } from '@/services/sponsors/sponsor-moder
 import { MemoryStorage } from '@/services/storage/memory-storage';
 import { publishSponsorLogo, SponsorLogoRejectedError } from '@/services/storage/sponsor-logo.service';
 import { containsText, jpegWithExif, SECRET_MARKERS } from './image-fixtures';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
 
 /**
  * Sprint 4.2b · Moderación de comercios amigos contra PostgreSQL real (QA-S02): aprobar activa el distintivo y, si la eligió, la bolsa Matching 2x en la
@@ -59,7 +59,7 @@ const freshIp = () => {
 const actorFor = (userId: string, memberships: Array<{ organizationId: string; role: MemberRole }>, overrides: Partial<Extract<SessionActor, { kind: 'user' }>> = {}): SessionActor => ({ kind: 'user', userId, isSuperadmin: false, memberships, secondFactor: true, ...overrides });
 
 async function team(initiative: Parameters<typeof createInitiative>[2] = {}) {
-  const organization = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED' });
+  const organization = await createOrganization(db, { ...ADVERTISING_MODE, paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED' });
   createdOrganizations.push(organization.id);
   const init = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, ...initiative });
   const director = await createUser(db, { twoFactorEnabled: true });
@@ -189,7 +189,8 @@ describe('No admitir a un comercio cobrado', () => {
     expect(await getRaisedFromLedger(db, init.id)).toBe(0);
     const approval = await db.ledgerJournal.findFirstOrThrow({ where: { contributionId: contribution.id, idempotencyKey: `payment:refund-approval:${contribution.id}` }, include: { entries: true } });
     const amounts = Object.fromEntries(approval.entries.map((entry) => [`${entry.direction}:${entry.account}`, entry.amountCents]));
-    expect(amounts).toEqual({ 'DEBIT:INITIATIVE_ESCROW': 25_000, 'DEBIT:KORUM_REVENUE_SPONSOR_FEE': 3_750, 'DEBIT:TAX_PAYABLE_VAT': 788, 'CREDIT:REFUNDS_PAYABLE': 29_538 });
+    // También el IVA de la entidad, que esperaba su decisión (Sprint 5.16a).
+    expect(amounts).toEqual({ 'DEBIT:INITIATIVE_ESCROW': 25_000, 'DEBIT:SPONSOR_ENTITY_VAT': 5_250, 'DEBIT:KORUM_REVENUE_SPONSOR_FEE': 3_750, 'DEBIT:TAX_PAYABLE_VAT': 788, 'CREDIT:REFUNDS_PAYABLE': 34_788 });
 
     const invoices = await db.invoice.findMany({ where: { sponsorId: sponsor.id }, orderBy: { id: 'asc' } });
     expect(invoices).toHaveLength(2);
@@ -205,14 +206,14 @@ describe('No admitir a un comercio cobrado', () => {
     expect(chain.wrongHashes).toEqual([]);
 
     const email = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'sponsor.rejected', organizationId: organization.id } });
-    expect(email.payloadJson).toMatchObject({ reason: 'Ya tenemos una panadería en esta campaña.', refundCents: 29_538, rectified: true });
+    expect(email.payloadJson).toMatchObject({ reason: 'Ya tenemos una panadería en esta campaña.', refundCents: 34_788, rectified: true });
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'sponsor.rejected', targetId: String(sponsor.id) } });
     expect(JSON.stringify(audit.metadataJson)).not.toContain('panadería');
 
     // La devolución sale al momento (la acción la lanza desde `after()`) y termina en `REFUNDED`.
     expect(await executePendingRefund(db, mock, contribution.id, '10.0.0.1')).toMatchObject({ outcome: 'REFUNDED' });
     expect(mock.calls.filter((call) => call.operation === 'refund' && call.order === contribution.paycometOrder)).toHaveLength(1);
-    expect(await db.contribution.findUniqueOrThrow({ where: { id: contribution.id }, select: { status: true, refundedCents: true } })).toEqual({ status: 'REFUNDED', refundedCents: 29_538 });
+    expect(await db.contribution.findUniqueOrThrow({ where: { id: contribution.id }, select: { status: true, refundedCents: true } })).toEqual({ status: 'REFUNDED', refundedCents: 34_788 });
   });
 
   it('sin los datos del emisor no se rechaza (no quedaría una factura cobrada sin rectificar) y nada cambia', async () => {
@@ -338,7 +339,8 @@ describe('Más caminos de devolución de un comercio (auditoría financiera del 
     expect(await deliver('CHARGEBACK', order, contribution.totalChargedCents)).toMatchObject({ status: 200 });
     const journal = await db.ledgerJournal.findFirstOrThrow({ where: { contributionId: contribution.id, kind: 'CHARGEBACK' }, include: { entries: true } });
     const amounts = Object.fromEntries(journal.entries.map((entry) => [`${entry.direction}:${entry.account}`, entry.amountCents]));
-    expect(amounts).toEqual({ 'DEBIT:MATCHING_POOL': 20_000, 'DEBIT:CHARGEBACK_LOSSES': contribution.totalChargedCents - 20_000, 'CREDIT:PSP_CLEARING': contribution.totalChargedCents });
+    // El IVA de la entidad, ya en su Fondo y sin liquidar, sale de allí (Sprint 5.16a): la entidad ya no lo podrá liquidar.
+    expect(amounts).toEqual({ 'DEBIT:MATCHING_POOL': 20_000, 'DEBIT:ORG_ACTIVITY_FUND': 5_250, 'DEBIT:CHARGEBACK_LOSSES': contribution.totalChargedCents - 20_000 - 5_250, 'CREDIT:PSP_CLEARING': contribution.totalChargedCents });
     expect((await getAccountBalance(db, 'MATCHING_POOL', { initiativeId: init.id, sponsorId: sponsor.id })).balanceCents).toBe(0);
     expect(await initiativeOf(init.id)).toMatchObject({ matchingPoolTotalCents: 0, matchingPoolRemainingCents: 0, matchingSponsorName: null });
     const invoice = await db.invoice.findFirstOrThrow({ where: { sponsorId: sponsor.id, invoiceType: 'F1' } });

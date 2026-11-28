@@ -7,6 +7,7 @@ import { queueRefundIssued } from '@/services/email/outbox-writers';
 import type { PaymentNotification } from './payment-provider';
 import { approveRefundInTx, isSettled, loadLockedContribution, payinLinesOf, PaymentReconciliationError, refundedPledgeFeeCents, removeFromInitiative, settleRefundInTx, type ContributionRow } from './payment-reversals';
 import { korumLossDebits, rectifySponsorFeeAfterReversal, retireMatchingPool } from './sponsor-reversals';
+import { refreshSponsorCategory } from '@/services/sponsors/sponsor-category';
 import type { InvoicingContext } from './sponsorship-events';
 import { applyConfirmedPartialRefundInTx, assertNoPartialRefund } from './partial-refunds';
 
@@ -25,8 +26,10 @@ async function isMovedSponsorship(tx: Db, contribution: Pick<ContributionRow, 't
 /** Un patrocinio devuelto o contracargado ya no es un comercio amigo vigente, aunque la iniciativa ya estuviera liquidada; su bolsa, si tenía, se apaga. */
 async function markSponsorRefunded(tx: Db, contribution: Pick<ContributionRow, 'type' | 'sponsorId' | 'initiativeId'>, at: Date): Promise<void> {
   if (contribution.type !== 'SPONSORSHIP' || !contribution.sponsorId) return;
-  const sponsor = await tx.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId }, select: { id: true, isMatchingPool: true, status: true } });
+  const sponsor = await tx.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId }, select: { id: true, isMatchingPool: true, status: true, amplifiesId: true } });
   await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'REFUNDED', creditPoolAt: null } });
+  // Una ampliación deshecha deja de sumar a la categoría de su año (Sprint 5.16a).
+  if (sponsor.amplifiesId !== null) await refreshSponsorCategory(tx, sponsor.amplifiesId);
   await retireMatchingPool(tx, sponsor, contribution.initiativeId, at);
 }
 

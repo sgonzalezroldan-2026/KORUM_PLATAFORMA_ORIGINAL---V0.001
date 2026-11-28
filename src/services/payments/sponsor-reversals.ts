@@ -3,6 +3,7 @@ import { getAccountBalance } from '@/core/finance/ledger-balances';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
 import type { Db } from '@/lib/db';
 import { RectificationNotAllowedError, rectifyInvoice } from '@/services/invoicing/invoice.service';
+import { entityVatLossDebits } from './entity-vat-reversals';
 import type { MovedUndo } from './moved-sponsor-reversals';
 import type { InvoicingContext } from './sponsorship-events';
 
@@ -57,9 +58,15 @@ export async function korumLossDebits(tx: Db, contribution: SponsorCharge): Prom
   if (contribution.type !== 'SPONSORSHIP' || !contribution.sponsorId) return [loss(contribution.totalChargedCents)];
   const { balanceCents } = await getAccountBalance(tx, 'MATCHING_POOL', { initiativeId: contribution.initiativeId, sponsorId: contribution.sponsorId });
   const remaining = Math.min(Math.max(balanceCents, 0), contribution.totalChargedCents);
-  if (remaining === 0) return [loss(contribution.totalChargedCents)];
-  const pool: JournalLine = { account: 'MATCHING_POOL', direction: 'DEBIT', amountCents: remaining, organizationId: contribution.organizationId, initiativeId: contribution.initiativeId, sponsorId: contribution.sponsorId };
-  return remaining === contribution.totalChargedCents ? [pool] : [pool, loss(contribution.totalChargedCents - remaining)];
+  const lines: JournalLine[] = [];
+  if (remaining > 0) lines.push({ account: 'MATCHING_POOL', direction: 'DEBIT', amountCents: remaining, organizationId: contribution.organizationId, initiativeId: contribution.initiativeId, sponsorId: contribution.sponsorId });
+  // El IVA de la entidad (modo publicidad, Sprint 5.16a) que siga en la espera o en el Fondo sale de allí: la entidad ya no podrá liquidarlo.
+  const sponsor = await tx.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId }, select: { id: true, organizationId: true, entityVatCents: true } });
+  const vat = await entityVatLossDebits(tx, sponsor);
+  lines.push(...vat.lines);
+  const lostCents = contribution.totalChargedCents - remaining - vat.recoveredCents;
+  if (lostCents > 0) lines.push(loss(lostCents));
+  return lines;
 }
 
 /**
@@ -94,7 +101,7 @@ export async function rectifySponsorFeeAfterReversal(tx: Db, contribution: Spons
   if (!invoice) return;
   if (cause === 'REFUND' && invoicing) {
     try {
-      await rectifyInvoice(tx, { invoiceId: invoice.id, issuerTaxId: invoicing.issuerTaxId, issuerName: invoicing.issuerName, keyring: invoicing.keyring, concept: 'Anulación del servicio de gestión publicitaria: patrocinio devuelto' }, at);
+      await rectifyInvoice(tx, { invoiceId: invoice.id, issuerTaxId: invoicing.issuerTaxId, issuerName: invoicing.issuerName, keyring: invoicing.keyring, concept: 'Anulación del servicio de gestión: patrocinio devuelto' }, at);
       return;
     } catch (error) {
       if (!(error instanceof RectificationNotAllowedError)) throw error;

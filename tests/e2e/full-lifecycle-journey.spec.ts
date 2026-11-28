@@ -269,16 +269,16 @@ for (const locale of ['es', 'ca'] as const) {
       await checkPage(shop.page, isMobile);
       charges.push(first.chargedCents, second.chargedCents, sponsorship.chargedCents);
 
-      // La entidad admite al comercio (decisión sin dinero: basta una firma) y sale en el directorio por su categoría, sin importes.
+      // Una entidad nueva está en donación (Sprint 5.16a, decisión 23): el comercio dona sin moderación, su dinero ya suma y no sale con categoría en el
+      // directorio (su agradecimiento solo con el nombre llega en el 5.16b).
       await page.goto(localized(locale, `/panel/${entity.slug}/aprobaciones`));
+      await server(page.getByRole('heading', { level: 1 })).toBeVisible();
       const sponsorCard = page.getByTestId('moderation-sponsor').filter({ hasText: shopName });
-      await server(sponsorCard).toContainText(money(sponsorship.tierCents));
-      await sponsorCard.getByRole('button', { name: t('panel.sponsors.approve') }).click();
       await server(sponsorCard).toContainText(t('panel.sponsors.status.APPROVED'));
+      await expect(sponsorCard.getByRole('button', { name: t('panel.sponsors.approve') })).toHaveCount(0);
       await visitor.page.goto(localized(locale, `/${entity.slug}/comercios`));
-      const directory = visitor.page.getByRole('list', { name: t('portal.sponsors.listLabel') });
-      await server(directory).toContainText(shopName);
-      await expect(directory).not.toContainText('€');
+      await server(visitor.page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(visitor.page.getByRole('main')).not.toContainText(shopName);
       await checkPage(visitor.page, isMobile);
 
       expect(familyErrors).toEqual([]);
@@ -487,7 +487,7 @@ for (const locale of ['es', 'ca'] as const) {
       await checkPage(visitor.page, isMobile);
     });
 
-    // ───────────── 12. Modelo 182: solo la donación con NIF; ni entradas, ni patrocinio, ni Auto-Impulso ─────────────
+    // ───────────── 12. Modelo 182: solo la donación con NIF; ni entradas ni Auto-Impulso. El comercio dona (Sprint 5.16a), pero sin provincia queda fuera y se dice ─────────────
     await test.step('Modelo 182: fichero de la AEAT con el donativo certificado y nada más', async () => {
       const fiscalYear = await withE2eDb((db) => db.query(`SELECT DISTINCT "fiscalYear" FROM "Contribution" WHERE "initiativeId" = $1 AND type = 'DONATION'`, [initiativeId])).then((result) => Number(result.rows[0]?.fiscalYear));
       await page.goto(localized(locale, `/panel/${entity.slug}`));
@@ -502,7 +502,8 @@ for (const locale of ['es', 'ca'] as const) {
       expect(records.every((record) => record.length === 250)).toBe(true);
       expect(records[1]).toContain(DONOR_TAX_ID);
       await expect(model.getByRole('status')).toContainText(t('panel.model182.result.done', { year: fiscalYear, donors: 1, total: money(2500) }));
-      await expect(model.getByRole('status')).toContainText(t('panel.model182.result.excluded', { count: 1, amount: money(1000) }));
+      // Fuera: la familia invitada sin NIF (10 €) y el comercio que dona sin provincia (su nivel íntegro).
+      await expect(model.getByRole('status')).toContainText(t('panel.model182.result.excluded', { count: 2, amount: money(1000 + funding.sponsorship.tierCents) }));
       await checkPage(page, isMobile);
     });
 

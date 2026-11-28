@@ -592,6 +592,42 @@
         "title": "El teu pagament va arribar una mica tard",
         "body": "Hem rebut el teu patrocini de {amount}, però quan va arribar la campanya de {organization} ja no recaptava. Els teus diners continuen retinguts a PAYCOMET mentre l’entitat decideix si t’admet com a comerç amic.",
         "next": "Si {organization} t’admet, la teva aportació anirà a una altra de les seves campanyes o, si no n’hi ha cap a temps, al seu Fons d’activitats. Si no t’admet, et retornarem el 100 % del que vas pagar, també la gestió i el seu IVA."
+      },
+      "donationThanks": {
+        "subject": "Gràcies per la teva donació a {organization}",
+        "preheader": "La teva donació ja suma al projecte.",
+        "title": "Gràcies per donar suport a {organization}!",
+        "body": "La teva donació de {amount} ja suma, íntegra, a la campanya de {organization}.",
+        "bodyLate": "La teva donació de {amount} va arribar amb la campanya ja tancada. No es perd: va a una altra campanya de {organization} i, si no n’hi ha cap a temps, a les seves activitats.",
+        "matching": "A més, la teva donació duplica les de les famílies fins que s’esgoti: cadascuna suma el doble gràcies a tu.",
+        "documents": "Des del botó tens el teu certificat o justificant de donació i la factura de la gestió de KORUM. Guarda aquest correu: l’enllaç és personal.",
+        "amount": "Import donat",
+        "cta": "Veure els meus documents"
+      },
+      "amplified": {
+        "subject": "Has ampliat el teu suport a {organization}",
+        "preheader": "La teva nova aportació ja suma a la teva categoria.",
+        "title": "Gràcies per ampliar el teu suport!",
+        "body": "La teva nova aportació de {amount} ja suma a {organization}. Amb tot el que has aportat aquest any, la teva categoria és {level} fins al {date}.",
+        "documents": "Des del botó tens el justificant d’aquesta aportació i la factura de la gestió. L’entitat t’enviarà la seva factura per l’import i el seu IVA.",
+        "amount": "Nova aportació",
+        "otherEmail": "T’escrivim perquè aquesta aportació s’ha pagat amb el NIF del teu comerç des d’un altre correu. Si no la reconeixes, digues-ho a {organization}."
+      },
+      "modeChanged": {
+        "preheader": "Afecta als pagaments de comerços des d’ara.",
+        "notYou": "Només canvien els pagaments nous: el que ja van pagar els comerços continua igual. Si no ho ha fet cap de vosaltres, reviseu-ho al tauler i escriviu a suport.",
+        "when": "Des del",
+        "cta": "Obrir els ajustos de l’entitat",
+        "advertising": {
+          "subject": "{organization} ofereix ara patrocini amb publicitat",
+          "title": "Comerços: patrocini amb publicitat",
+          "body": "Des del {date}, els comerços que aportin a {organization} ho faran com a patrocini amb publicitat. Una persona signant ha declarat, sota la responsabilitat de l’entitat, que pot emetre factures amb IVA: cada comerç pagarà també el vostre IVA, que arribarà al vostre Fons d’activitats en admetre’l, i li haureu d’enviar la vostra factura."
+        },
+        "donation": {
+          "subject": "{organization} rep ara donacions de comerços",
+          "title": "Comerços: només donació",
+          "body": "Des del {date}, els comerços que aportin a {organization} ho faran com a donació: els seus diners sumen al moment, sense moderació ni categories. Els comerços amb distintiu el conserven fins a la seva data, però ja no se’ls oferirà renovar."
+        }
       }
     },
     "tax": {
@@ -821,7 +857,8 @@
         "subject": "{amount} han passat al Fons d’activitats de {organization}",
         "preheader": "Diners d’un comerç amic per a les vostres activitats.",
         "title": "Diners nous al vostre Fons d’activitats",
-        "body": "Han passat {amount} d’un comerç amic al vostre Fons d’activitats: no hi havia cap campanya on portar-los a temps. Són diners per a les activitats de l’entitat. Liquideu-los abans del {deadline}: després, PAYCOMET ja no els podria enviar."
+        "body": "Han passat {amount} d’un comerç amic al vostre Fons d’activitats: no hi havia cap campanya on portar-los a temps. Són diners per a les activitats de l’entitat. Liquideu-los abans del {deadline}: després, PAYCOMET ja no els podria enviar.",
+        "bodyEntityVat": "Han passat {amount} al vostre Fons d’activitats: és l’IVA que va pagar un comerç amic amb el seu patrocini, i és vostre (el declareu vosaltres). Liquideu-lo abans del {deadline}: després, PAYCOMET ja no el podria enviar."
       },
       "reminder": {
         "subject": "Liquideu el Fons d’activitats de {organization} abans del {deadline}",
@@ -5027,7 +5064,7 @@
         "HUCHA_FEE_BELOW_GATEWAY_COST": "Un càrrec de {amountCents} a la Guardiola costa {gatewayCostCents} de passarel·la i cobres {feeCents}: perds {lossCents} per càrrec.{profitableUpToCentsRaw, plural, =0 {} other { És rendible fins a {profitableUpToCents}.}}{profitableFromCentsRaw, plural, =0 {} other { És rendible a partir de {profitableFromCents}.}}",
         "TICKET_FEE_BELOW_GATEWAY_COST": "Amb una entrada de {priceCents}, les despeses de gestió digital ({feeCents}) {lossCentsRaw, plural, =0 {no deixen marge sobre la passarel·la ({gatewayCostCents}): KORUM no guanya res amb aquesta entrada.} other {no cobreixen la passarel·la ({gatewayCostCents}): perds {lossCents} per entrada.}}",
         "VOUCHER_FEE_BELOW_GATEWAY_COST": "Amb una compra de vals de {amountCents}, les despeses de gestió digital ({feeCents}) {lossCentsRaw, plural, =0 {no deixen marge sobre la passarel·la ({gatewayCostCents}): KORUM no hi guanya res amb aquesta compra.} other {no cobreixen la passarel·la ({gatewayCostCents}): perds {lossCents} per compra.}}",
-        "SPONSOR_FEE_BELOW_GATEWAY_COST": "Amb un patrocini de {tierCents}, el fee ({feeCents}) no cobreix la passarel·la ({gatewayCostCents}): perds {lossCents} per patrocini.",
+        "SPONSOR_FEE_BELOW_GATEWAY_COST": "{advertising, select, 1 {Amb un patrocini amb publicitat de {tierCents}} other {Amb una donació d’un comerç de {tierCents}}}, la gestió ({feeCents}) no cobreix la passarel·la ({gatewayCostCents}): perds {lossCents} per pagament.",
         "RULE_VALUE_INVALID": "{invalidCount, plural, one {Hi ha # valor buit, negatiu o amb decimals a les regles de preus.} other {Hi ha # valors buits, negatius o amb decimals a les regles de preus.}} Mentre no es corregeixi, no es poden calcular els altres avisos.",
         "BRACKET_THRESHOLDS_INVALID": "El límit del tram 1 ({t1MaxCents}) supera el del tram 2 ({t2MaxCents}): el tram 2 queda buit.",
         "BRACKET_CLIFF": "Amb {exemptCents} exempts, un pressupost de {thresholdCents} paga {feeAtCents} de comissió i un d’1 cèntim més paga {feeAboveCents}: pujar el pressupost abaixa la comissió.{cliffCount, plural, one {} other { Hi ha # salts així; el més gran baixa {worstDropCents}.}} Considera el mode marginal.",
@@ -5404,14 +5441,15 @@
           "t1Bps": "Tram 1",
           "t2Bps": "Tram 2",
           "t3Bps": "Tram 3",
-          "sponsorFeeBps": "Fee de comerços",
+          "sponsorFeeBps": "Gestió de comerços amb publicitat",
           "fullIntegrityCheckCents": "Aportació voluntària suggerida (garantia KORUM)",
           "ticketFeeFixedCents": "Despeses de gestió digital fixes per entrada",
           "ticketFeeBps": "Despeses de gestió digital variables sobre el preu",
           "voucherFeeFixedCents": "Despeses de gestió digital dels vals, fixes per compra",
           "voucherFeeBps": "Despeses de gestió digital dels vals, variables sobre la compra",
           "maintPerInitCents": "Càrrec de manteniment per iniciativa",
-          "maintAnnualCapCents": "Topall anual de manteniment"
+          "maintAnnualCapCents": "Topall anual de manteniment",
+          "sponsorDonationFeeBps": "Gestió de comerços que donen"
         },
         "fieldError": "Escriu un nombre positiu, amb 2 decimals com a màxim i dins del rang permès.",
         "maintActive": "Cobra manteniment a aquesta entitat",
@@ -5739,7 +5777,7 @@
       },
       "brackets": {
         "title": "Trams de comissió, exempt i comerços",
-        "hint": "La comissió per trams es calcula sobre el que queda per sobre de l’import exempt. El fee de comerços se suma al damunt del nivell de patrocini.",
+        "hint": "La comissió per trams es calcula sobre el que queda per sobre de l’import exempt. La gestió de comerços se suma al damunt del nivell, amb un percentatge per a cada mode.",
         "mode": "Com s’apliquen els trams",
         "modeFLAT": "Pla: el tram es tria per l’import total",
         "modeMARGINAL": "Marginal: cada tram grava només la seva part",
@@ -5754,7 +5792,8 @@
         "t1": "Comissió del tram 1",
         "t2": "Comissió del tram 2",
         "t3": "Comissió del tram 3",
-        "sponsor": "Comissió de comerços patrocinadors"
+        "sponsor": "Gestió de comerços amb publicitat",
+        "sponsorDonation": "Gestió de comerços que donen"
       },
       "guarantee": {
         "title": "Aportació voluntària de garantia",
@@ -7018,7 +7057,7 @@
           "ORO": "Or",
           "PLATA": "Plata (suggerit)",
           "BRONCE": "Bronze",
-          "whole": "L’import arriba íntegre a la iniciativa. La gestió publicitària i el seu IVA se sumen a part."
+          "whole": "L’import arriba íntegre a la iniciativa. La gestió de KORUM i el seu IVA, i l’IVA de l’entitat, se sumen a part."
         },
         "matching": {
           "label": "Destinar el meu patrocini a la borsa Matching 2x",
@@ -7036,14 +7075,17 @@
           "promoPlaceholder": "15 % de descompte a la botiga",
           "promoCode": "Codi o cupó (opcional)",
           "promoCodePlaceholder": "CERVANTES15",
-          "promoCodeHint": "Només lletres sense accent, números, guió i guió baix."
+          "promoCodeHint": "Només lletres sense accent, números, guió i guió baix.",
+          "province": "Província del teu domicili fiscal (per al certificat)",
+          "provinceNone": "Prefereixo no indicar-la",
+          "provinceHint": "Amb ella, la teva donació entra a la declaració de donatius de l’entitat (Model 182). Sense ella, reps el certificat igualment."
         },
         "perk": {
           "legend": "Opcional: avantatge per a les famílies"
         },
         "renewal": "Renovació anual: envia’m per correu l’enllaç per renovar (30 dies abans que venci el meu distintiu i el dia que venç). No hi ha cobraments automàtics.",
         "legal": "El centre revisarà si el teu comerç s’ajusta als seus valors i normativa; si no l’admet, et retornem el 100 % del que has pagat (import, gestió publicitària i IVA). Un cop admès, el teu patrocini és una aportació a l’entitat: si la iniciativa no tira endavant (o, amb Matching 2x, li’n sobra una part), passa a una altra iniciativa activa; si no n’hi ha cap a temps, se’l queda l’entitat per a les seves activitats. T’avisem a cada pas.",
-        "summary": "{amount} íntegres a la iniciativa + {fee} de gestió publicitària ({pct} %) + {vat} d’IVA",
+        "summary": "{amount} íntegres a la iniciativa + {entityVat} d’IVA de l’entitat + {fee} de gestió de KORUM ({pct} %) + {vat} d’IVA de la gestió",
         "errors": {
           "form": "Revisa les dades marcades.",
           "required": "Aquesta dada és obligatòria.",
@@ -7055,7 +7097,26 @@
           "closed": "Aquesta iniciativa ja no admet patrocinis.",
           "rateLimited": "Massa intents seguits. Espera uns minuts i torna-ho a provar.",
           "unavailable": "No hem pogut obrir la pàgina de pagament. No se t’ha cobrat res; torna-ho a provar d’aquí a uns minuts.",
-          "network": "No hem pogut connectar. No se t’ha cobrat res; torna-ho a provar."
+          "network": "No hem pogut connectar. No se t’ha cobrat res; torna-ho a provar.",
+          "changed": "L’entitat acaba de canviar com reben els comerços el seu suport i l’import ja no és el que veies. Recarrega la pàgina per veure el nou abans de pagar."
+        },
+        "summaryDonation": "{amount} íntegres a la iniciativa + {fee} de gestió de KORUM ({pct} %) + {vat} d’IVA de la gestió",
+        "donation": {
+          "intro": {
+            "title": "Donació 100 % íntegra a l’entitat",
+            "body": "L’import que triïs arriba íntegre a la iniciativa i suma al moment."
+          },
+          "matching": {
+            "label": "Destinar la meva donació a la bossa Matching 2x",
+            "help": "Duplicarà les donacions de les famílies fins que s’esgoti el teu import, des d’ara. La fitxa ho diu sense el teu nom."
+          },
+          "legal": "És una donació: suma al moment i no es retorna. Si la iniciativa no surt endavant (o, amb Matching 2x, li’n sobra una part), passa a una altra iniciativa de l’entitat o, si no n’hi ha cap a temps, a les seves activitats. La gestió de KORUM i el seu IVA es cobren a part i consten a la seva factura.",
+          "businessName": "Raó social (o cognoms i nom si ets autònom)",
+          "tier": {
+            "legend": "1. Tria l’import de la teva donació",
+            "whole": "L’import arriba íntegre a la iniciativa. La gestió de KORUM i el seu IVA se sumen a part.",
+            "suggested": "Suggerit"
+          }
         }
       },
       "voucher": {
@@ -7159,7 +7220,8 @@
           "escrow": "Els teus {amount} arriben íntegres a la guardiola de la iniciativa",
           "pool": "Els teus {amount} queden a la borsa Matching 2x: duplicaran les donacions de les famílies quan el centre aprovi el teu comerç",
           "creditPool": "La campanya ja no recaptava quan va arribar el teu pagament: els teus {amount} continuen retinguts a PAYCOMET fins que el centre decideixi. Si t’admet, aniran íntegres a una altra de les seves campanyes o, si no n’hi ha cap a temps, al seu Fons d’activitats (els diners del centre per a les activitats del curs). Si no t’admet, et retornem el 100 %.",
-          "moved": "La teva aportació de {amount} continua sent íntegra per a l’entitat: com que aquesta campanya ja no recapta, passa a una altra de les seves campanyes obertes o al seu Fons d’activitats. T’avisem per correu d’on va."
+          "moved": "La teva aportació de {amount} continua sent íntegra per a l’entitat: com que aquesta campanya ja no recapta, passa a una altra de les seves campanyes obertes o al seu Fons d’activitats. T’avisem per correu d’on va.",
+          "poolActive": "Els teus {amount} són a la bossa Matching 2x: ja dupliquen les donacions de les famílies fins que s’esgotin"
         },
         "review": "El centre revisarà el teu comerç. Tan bon punt l’aprovi, apareixeràs al directori com a Comerç amic {level}. Si no l’admetés, et retornaríem el 100 % del que has pagat.",
         "documents": "Descarrega els teus documents (els pots imprimir o desar en PDF):",
@@ -7185,7 +7247,8 @@
             "title": "Aquest pagament s’ha anul·lat",
             "description": "Aquest càrrec s’ha anul·lat després d’una reclamació sobre la targeta, així que ja no compta com a patrocini i els diners ja han tornat a la targeta per aquesta via. Si tens dubtes, escriu-nos des d’Ajuda."
           }
-        }
+        },
+        "justificanteDonation": "Certificat o justificant de la donació"
       },
       "toPortal": "Anar a la portada de l’entitat",
       "backToEntity": "Anar a la portada de {entity}",
@@ -7268,10 +7331,10 @@
         "category": "Categoria",
         "amount": "Import íntegre",
         "date": "Data del pagament",
-        "whole": "El 100 % d’aquest import ({amount}) arriba íntegre a la iniciativa. La gestió publicitària de KORUM i el seu IVA es cobren a part i consten a la factura.",
+        "whole": "El 100 % d’aquest import ({amount}) arriba íntegre a la iniciativa. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat, si n’hi ha, el factura l’entitat.",
         "notInvoice": "Aquest justificant acredita el teu patrocini; no substitueix la factura de KORUM ni és un certificat fiscal.",
         "renewal": "Renovació anual: campanyes de l’entitat segons la seva regla",
-        "wholeRenewal": "El 100 % d’aquest import ({amount}) és per a l’entitat: va a les seves campanyes segons la seva regla i, si no n’hi ha cap a temps, a les seves activitats. La gestió publicitària de KORUM i el seu IVA es cobren a part i consten a la factura."
+        "wholeRenewal": "El 100 % d’aquest import ({amount}) és per a l’entitat: va a les seves campanyes segons la seva regla i, si no n’hi ha cap a temps, a les seves activitats. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat el factura l’entitat."
       },
       "factura": {
         "title": "Factura",
@@ -7305,6 +7368,21 @@
         "promoWithCode": "{promo} · codi {code}",
         "scan": "Escaneja el codi per conèixer les campanyes de {entity} i els seus comerços amics.",
         "validUntil": "Distintiu vàlid fins al {date}."
+      },
+      "donation": {
+        "certificateTitle": "Certificat de donació (Llei 49/2002)",
+        "receiptTitle": "Justificant de donació",
+        "donor": "Donant",
+        "entity": "Entitat que rep la donació",
+        "entityTaxId": "NIF de l’entitat",
+        "destination": "Destinació de la donació",
+        "amount": "Import donat",
+        "date": "Data de la donació",
+        "whole": "El 100 % d’aquest import ({amount}) és per a l’entitat, íntegre. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura.",
+        "certificateText": "{entity} certifica que ha rebut aquesta donació, que és irrevocable, i que és una de les entitats beneficiàries del mecenatge de l’article 16 de la Llei 49/2002. S’expedeix als efectes de l’article 24 d’aquesta llei.",
+        "receiptText": "Aquest justificant acredita la teva donació a {entity}. No és un certificat fiscal: l’entitat no té acreditat el règim de la Llei 49/2002.",
+        "destinationEntity": "Campanyes i activitats de {entity}",
+        "receiptReturnedText": "Aquesta donació es va retornar: el document es conserva només com a constància i no és un certificat fiscal."
       }
     },
     "ideas": {
@@ -7520,7 +7598,7 @@
         "BRONCE": "Bronze"
       },
       "amount": "Patrocini íntegre per a l’entitat",
-      "fee": "Gestió publicitària de KORUM",
+      "fee": "Gestió de KORUM",
       "vat": "IVA de la gestió",
       "total": "Total",
       "destination": {
@@ -7566,7 +7644,8 @@
         "directory": "Veure els comerços amics",
         "duplicateTitle": "Ja havies renovat",
         "duplicate": "Aquest segon pagament no calia: te’l retornem sencer al teu mitjà de pagament i t’avisarem per correu quan estigui fet."
-      }
+      },
+      "entityVat": "L’IVA de {organization} (21 %)"
     },
     "resizeVote": {
       "metaTitle": "El teu vot",
@@ -8645,7 +8724,10 @@
         "renewal_invited": "Invitació a renovar enviada a un comerç",
         "renewal_link_sent": "Enllaç de renovació enviat a un comerç",
         "renewal_refunded": "Renovació d’un comerç retornada",
-        "renewal_rule_saved": "Regla de reassignació de comerços desada"
+        "renewal_rule_saved": "Regla de reassignació de comerços desada",
+        "donation_received": "Donació d’un comerç rebuda",
+        "amplified": "Comerç que amplia la seva aportació",
+        "mode_changed": "Mode dels comerços canviat"
       },
       "privacy": {
         "account_name_rectified": "Nom d’un compte corregit",
@@ -8944,7 +9026,7 @@
         "TAX_PAYABLE_VAT": "IVA de les factures de KORUM",
         "KORUM_REVENUE_GUARANTEE": "Ingrés de KORUM: aportacions voluntàries",
         "KORUM_REVENUE_BRACKET": "Ingrés de KORUM: comissió per trams",
-        "KORUM_REVENUE_SPONSOR_FEE": "Ingrés de KORUM: gestió publicitària de comerços",
+        "KORUM_REVENUE_SPONSOR_FEE": "Ingrés de KORUM: gestió de comerços",
         "KORUM_REVENUE_TICKET_FEE": "Ingrés de KORUM: Despeses de gestió digital",
         "KORUM_REVENUE_MAINTENANCE": "Ingrés de KORUM: manteniment de la plataforma",
         "KORUM_REVENUE_TOPUP_FEE": "Ingrés de KORUM: gestió de La Meva Guardiola",
@@ -8952,7 +9034,8 @@
         "GATEWAY_FEES_EXPENSE": "Despesa: comissions de Paycomet",
         "AUTO_BOOST_EXPENSE": "Despesa: Autoimpuls de KORUM",
         "CHARGEBACK_LOSSES": "Despesa: contracàrrecs i devolucions després de liquidar que assumeix KORUM",
-        "ORG_ACTIVITY_FUND": "Fons d’activitats de l’entitat"
+        "ORG_ACTIVITY_FUND": "Fons d’activitats de l’entitat",
+        "SPONSOR_ENTITY_VAT": "IVA de l’entitat pagat per un comerç, a l’espera d’admetre’l"
       },
       "ledgerIntro": {
         "console": "Cada moviment de diners és un assentament amb els seus apunts: allò que suma el deure és igual a allò que suma l’haver. Els assentaments no s’editen ni s’esborren; un error es corregeix amb un altre assentament.",
@@ -9065,7 +9148,10 @@
           "renewalInvite": "Invitació a renovar a un comerç",
           "toEntityFund": "Avís a un comerç que la seva aportació passa al Fons d’activitats",
           "awaitingDecision": "Avís de comerç pendent d’admetre",
-          "lateReceived": "Avís a un comerç d’un pagament rebut amb la campanya tancada"
+          "lateReceived": "Avís a un comerç d’un pagament rebut amb la campanya tancada",
+          "donationThanks": "Agraïment a un comerç per la seva donació",
+          "amplified": "Avís a un comerç de la seva aportació ampliada",
+          "modeChanged": "Avís a qui signa del canvi de mode dels comerços"
         },
         "activityFund": {
           "received": "Avís de diners rebuts al Fons d’activitats",

@@ -33,7 +33,7 @@ async function openCampaign(slug: string, title: string) {
   });
 }
 
-/** Un comercio paga su patrocinio (nivel Bronce: 100,00 € + 15,00 € de gestión + 3,15 € de IVA) desde la página de comercios de la entidad. */
+/** Un comercio paga su patrocinio (nivel Bronce: 100,00 € + 21,00 € de IVA de la entidad + 15,00 € de gestión + 3,15 € de su IVA) desde la página de comercios de la entidad. */
 async function sponsor(page: Page, slug: string, name: string, email: string) {
   await page.goto(`/${slug}/comercios`);
   await page.getByTestId('sponsor-cta').click();
@@ -47,7 +47,7 @@ async function sponsor(page: Page, slug: string, name: string, email: string) {
   await modal.getByLabel('Email para la factura y para pedirte el logotipo').fill(email);
   await modal.locator('label').filter({ hasText: 'Bronce' }).click();
   await modal.getByLabel('Descuento o ventaja para las familias (opcional)').fill('5 % para las familias');
-  await expect(modal.getByTestId('sponsor-summary')).toContainText('Total: 118,15 €');
+  await expect(modal.getByTestId('sponsor-summary')).toContainText('Total: 139,15 €');
   await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
   await expect(page).toHaveURL(/\/aportar\/simulador\?pedido=KS[0-9A-F]{16}&sig=/, NAVIGATION);
   await page.getByRole('button', { name: 'Confirmar el pago' }).click();
@@ -66,6 +66,8 @@ test.describe('Sprint 4.2b · comercios amigos en Aprobaciones', () => {
   test('la dirección aprueba un comercio (directorio, bienvenida y cartel) y no admite otro (devolución y rectificativa)', async ({ page, browser, isMobile }, testInfo) => {
     const errors = trackConsoleErrors(page);
     const entity = await registerEntityAndEnterPanel(page, isMobile);
+    // Moderación y cartel son del modo publicidad (Sprint 5.16a): la entidad lo activa con su declaración de IVA (la pantalla llega en el 5.16b).
+    await withE2eDb((db) => db.query(`UPDATE "Organization" SET "sponsorMode" = 'ADVERTISING', "sponsorVatDeclaredAt" = now(), "sponsorVatDeclaredById" = 'e2e' WHERE slug = $1`, [entity.slug]));
     await openCampaign(entity.slug, 'Toldos para el patio');
 
     // --- Dos comercios pagan desde la página pública (otro navegador, sin sesión) ---
@@ -111,11 +113,11 @@ test.describe('Sprint 4.2b · comercios amigos en Aprobaciones', () => {
     await rejectedCard.getByRole('button', { name: 'No admitir' }).click();
     const reason = rejectedCard.getByLabel('Motivo (lo leerá el comercio en su email)');
     await expect(reason).toBeFocused();
-    await rejectedCard.getByRole('button', { name: /No admitir y devolver 118,15/ }).click();
+    await rejectedCard.getByRole('button', { name: /No admitir y devolver 139,15/ }).click();
     await expect(rejectedCard.getByRole('alert')).toContainText('al menos 10 caracteres');
     await reason.fill('Este curso ya tenemos una librería patrocinando la campaña.');
-    await rejectedCard.getByRole('button', { name: /No admitir y devolver 118,15/ }).click();
-    await server(notice).toContainText(`${rejectedName} no ha sido admitido. Le devolvemos 118,15 €`);
+    await rejectedCard.getByRole('button', { name: /No admitir y devolver 139,15/ }).click();
+    await server(notice).toContainText(`${rejectedName} no ha sido admitido. Le devolvemos 139,15 €`);
     await expect(page.getByRole('link', { name: /Aprobaciones.*pendiente/ })).toHaveCount(0);
     await page.getByText(/1 comercio no admitido o devuelto/).click();
     await expect(page.getByTestId('moderation-sponsor').filter({ hasText: rejectedName })).toContainText('No admitido · devuelto');
@@ -155,7 +157,7 @@ test.describe('Sprint 4.2b · comercios amigos en Aprobaciones', () => {
     // --- No admitido: motivo, devolución y factura rectificativa con importes en negativo ---
     const rejection = await emailTo(rejectedEmail, since, (text) => text.includes('no ha admitido'));
     expect(rejection).toContain('«Este curso ya tenemos una librería patrocinando la campaña.»');
-    expect(rejection).toContain('118,15');
+    expect(rejection).toContain('139,15');
     await shop.goto(documentLink(rejection, 'rectificativa'));
     const rectifying = shop.getByTestId('sponsor-rectificativa');
     await expect(rectifying.getByTestId('invoice-number')).toHaveText(/^REC-\d{4}-\d{4,}$/, NAVIGATION);

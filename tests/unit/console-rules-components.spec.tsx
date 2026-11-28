@@ -72,6 +72,7 @@ const RULES: GlobalRulesInput = {
   t2Bps: 400,
   t3Bps: 300,
   sponsorFeeBps: 1_500,
+  sponsorDonationFeeBps: 1_500,
   fullIntegrityCheckCents: 180,
   guaranteePresetsCents: [0, 100, 200, 400],
   defaultGuaranteeIdx: 2,

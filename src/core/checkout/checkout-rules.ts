@@ -197,7 +197,7 @@ export function paidNotice(outcome: 'CONFIRMED' | 'RETURNED', initiativeStatus: 
  * - `chargeback`: su banco anuló el pago: ni otra devolución ni rectificativa prometidas.
  * - `returnedGeneric`: se le devuelve por otro motivo (una devolución desde Paycomet, una renovación que ya no procedía), sin inventarlo.
  */
-export type SponsorshipNotice = 'creditPool' | 'moved' | 'pool' | 'escrow' | 'notAdmitted' | 'chargeback' | 'returnedGeneric';
+export type SponsorshipNotice = 'creditPool' | 'moved' | 'pool' | 'poolActive' | 'escrow' | 'notAdmitted' | 'chargeback' | 'returnedGeneric';
 
 export interface SponsorshipFacts {
   status: string;
@@ -212,5 +212,6 @@ export function sponsorshipNotice(outcome: 'CONFIRMED' | 'RETURNED', amountCents
   if (!sponsor) return 'escrow';
   if (sponsor.status === 'PENDING' && sponsor.renewedFromId === null && amountCents > 0 && sponsor.reassignedCents >= amountCents) return 'creditPool';
   if (sponsor.reassignedCents > 0 || !resultNavigation(initiativeStatus).showInitiative) return 'moved';
-  return sponsor.isMatchingPool ? 'pool' : 'escrow';
+  // Un comercio ya admitido (el que dona o amplía queda admitido al pagar, Sprint 5.16a) tiene su bolsa activa: no espera a nadie.
+  return sponsor.isMatchingPool ? (sponsor.status === 'APPROVED' ? 'poolActive' : 'pool') : 'escrow';
 }

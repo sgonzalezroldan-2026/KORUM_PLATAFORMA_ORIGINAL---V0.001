@@ -54,7 +54,7 @@ export async function seedDatabase(db: KorumPrismaClient, options: SeedOptions):
   await seedOrganizations(db, seed, clock);
   log('Iniciativas y comercios…');
   await seedInitiatives(db, seed, plans);
-  await seedSponsors(db, seed, plans, options.keyring);
+  await seedSponsors(db, seed, plans, options.keyring, options.hmacSecret);
   log('Cobros, pases QR y libro mayor…');
   try {
     await seedFunding(db, seed, plans, options, options.schema ?? 'public', log);

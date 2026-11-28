@@ -26,28 +26,30 @@ Sustituye a cualquier orden anterior. Las fichas están en «FASE 5 (continuaci�
 | 6 | SESIÓN R1 · Revisión crítica de producto | P12 | 1 | 3–4 h |
 | 7 | 5.10 · Cumplimiento en el código | P17, N16, P23, N22 | 4 | 6–8 h (la cuarta, 5–7 h) |
 | 8 | 5.15 · Aceptación en el pago y devoluciones de 14 días | N13, N14, N15 | 1 | 6–8 h |
-| 9 | 5.16 · Comercios en dos modos | N4 | 3 | 6–8 h |
-| 10 | 5.17 · Campañas vencidas y campañas que superan la meta | N7, N24 | 2 | 4–6 h |
-| 11 | 5.18a y 5.18 · Medallas que suben solas; tarifas aceptadas en cada campaña, márgenes y topes | P23, N9, N26 | 2 | 3–4 h y 6–8 h |
-| 12 | 5.19 · Liquidación, firma única y contracargos tras liquidar | N11, N12, N21 | 2 | 6–8 h y 4–6 h |
-| 13 | 5.20 · IVA incluido, facturas y deudas de la entidad | N5, N25 | 3 | 6–8 h (la tercera, 4–6 h) |
-| 14 | 5.21 · Auto-Impulso | N10 | 1 | 5–7 h |
-| 15 | 5.22 · Donativos y Modelo 182 | N17, N18 | 1 | 5–7 h |
-| 16 | 5.23 · Veri\*factu | N6, P2b | 1–2 | 6–8 h |
-| 17 | 5.11 · Endurecimiento | P18 | 2 | 6–8 h |
-| 18 | 5.24 · Cambios pequeños y deuda menor | N19, P26, P24, P8, P9 | 2 | 5–8 h |
-| 19 | 5.25 · Mejoras de la revisión crítica y exención por recomendación | P12 | 6 | 6–8 h (la sexta, 4–6 h) |
-| 20 | 5.26 · Medición del negocio | P19 | 1 | 6–8 h |
-| 21 | 5.27 · Gamificación | P13 | 2–3 | 3–8 h |
-| 22 | SESIÓN V1 y, solo si se decide que sí, 5.28 · Rediseño visual | P5 | 1 (+4–6) | 4–8 h |
-| 23 | 5.29 · Landing y mensaje de valor | P11 | por lotes | 4–6 h |
-| 24 | SESIÓN I1 · Revisión de nativo de catalán e inglés | P20 | 1 | 2 h + 4–6 h |
-| 25 | 6.1a, 6.1b y 6.1c · Preproducción | 6.1, P14, P2a | 3 | 6–8 h + gestiones del promotor |
-| 26 | 6.1d · Rendimiento medido | P4 | 1 | 5–7 h |
-| 27 | 6.1e · Correcciones de las revisiones externas | P21, P6, P7 | 1–3 | 5–7 h |
+| 9 | 5.16 · Comercios en dos modos | N4 | 3 | 4–6 h |
+| 10 | 5.17 · Campañas vencidas y campañas que superan la meta | N7, N24 | 2 | 3–4 h |
+| 11 | 5.18a y 5.18 · Medallas que suben solas; tarifas aceptadas en cada campaña, márgenes y topes | P23, N9, N26 | 2 | 2–3 h y 4–6 h |
+| 12 | 5.19 · Liquidación, firma única y contracargos tras liquidar | N11, N12, N21 | 2 | 4–6 h y 3–4 h |
+| 13 | 5.20 · IVA incluido, facturas y deudas de la entidad | N5, N25 | 3 | 4–6 h (la tercera, 3–4 h) |
+| 14 | 5.21 · Auto-Impulso | N10 | 1 | 3–5 h |
+| 15 | 5.22 · Donativos y Modelo 182 | N17, N18 | 1 | 3–5 h |
+| 16 | 5.23 · Veri\*factu | N6, P2b | 1–2 | 4–6 h |
+| 17 | 5.11 · Endurecimiento | P18 | 2 | 4–6 h |
+| 18 | 5.24 · Cambios pequeños y deuda menor | N19, P26, P24, P8, P9 | 2 | 3–6 h |
+| 19 | 5.25 · Mejoras de la revisión crítica y exención por recomendación | P12 | 6 | 4–6 h (la sexta, 3–4 h) |
+| 20 | 5.26 · Medición del negocio | P19 | 1 | 4–6 h |
+| 21 | 5.27 · Gamificación | P13 | 2–3 | 2–6 h |
+| 22 | SESIÓN V1 y, solo si se decide que sí, 5.28 · Rediseño visual | P5 | 1 (+4–6) | 3–6 h |
+| 23 | 5.29 · Landing y mensaje de valor | P11 | por lotes | 3–4 h |
+| 24 | SESIÓN I1 · Revisión de nativo de catalán e inglés | P20 | 1 | 1–2 h + 3–4 h |
+| 25 | 6.1a, 6.1b y 6.1c · Preproducción | 6.1, P14, P2a | 3 | 4–6 h + gestiones del promotor |
+| 26 | 6.1d · Rendimiento medido | P4 | 1 | 3–5 h |
+| 27 | 6.1e · Correcciones de las revisiones externas | P21, P6, P7 | 1–3 | 3–5 h |
 | 28 | 6.2 · Piloto con 3 entidades | 6.2, P15 | semanas | sesiones de 1–3 h |
 
-**Hasta dejar el código listo para la preproducción (puntos 1 a 18): unas 33 sesiones y entre 175 y 222 horas de trabajo del asistente** (con los Sprints 5.17b y 5.20c y el 5.18 ampliado, el 2026-11-20, y el 5.18a, el 2026-11-21). Son estimaciones: la bitácora no guardaba duraciones hasta ahora.
+**Lo que queda hasta dejar el código listo para la preproducción (puntos 9 a 18): unas 20 sesiones y entre 67 y 106 horas de trabajo del asistente** (recalculado el 2026-11-27 con las duraciones reales; antes, 33 sesiones y 175 a 222 horas para los puntos 1 a 18).
+
+**Duraciones recalibradas con la bitácora (2026-11-27).** Las fichas pendientes y esta tabla ya usan la duración real de los sprints hechos. En los 11 sprints con código medidos (5.12a a 5.15) se tardó de media un 75 % de lo estimado: las fichas de 6–8 h duraron entre 2 y 10 h (media, 5 h); las de 5–7 h, entre 2 h 15 y 6 h 30; las sesiones sin código (T1, D1, R1), de 30 minutos a 1 hora. Lo que alarga un sprint son las vueltas de los auditores y las decisiones a mitad de camino (5.13, 5.10a, 5.10d), no el código. Equivalencias aplicadas: 6–8 h → 4–6 h; 5–7 h → 3–5 h; 4–6 h → 3–4 h; 3–4 h → 2–3 h. **Al cerrar cada sprint se vuelve a comparar la duración real con la estimada y, si la media cambia, se recalibran las fichas pendientes.**
 
 **En paralelo, sin código y a cargo del promotor:** P22 (rotar la clave de Stitch, hoy), P14 (dominio, datos de la empresa, cuentas y correo), P1 (proveedor de pagos definitivo), P3 (presupuesto, con seguros), P15 (entidades piloto), P2b (pedir ya los precios de Veri\*factu), el certificado digital para el Sprint 5.22, P2a (las 21 preguntas a Paycomet, justo antes del 6.1) y, cuando quiera, las cuatro consultas de N20.
 
@@ -750,16 +752,17 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 ### Bloque D · Reglas de dinero
 
-- [ ] **SPRINT 5.16a — Comercios en dos modos: motor (N4):**
+- [x] **SPRINT 5.16a — Comercios en dos modos: motor (N4):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance (decisión 23):** modo de la entidad (donación por defecto; publicidad con la declaración de que puede facturar con IVA, registrada, con aviso a la otra persona firmante y sin el Super-Admin); un cambio de modo solo afecta a los pagos nuevos; en donación, el dinero entra directo y suma al momento; en publicidad, el IVA de la entidad va encima del nivel; gestión de KORUM con dos porcentajes en la consola; el proyecto ve siempre el nivel íntegro; el mismo comercio reconocido por NIF y email; ampliaciones que suman a la categoría dentro del año; donación de comercio a entidad con la Ley 49/2002 acreditada dentro del Modelo 182.
   - **Skills:** `korum-escrow-payments`, `korum-tco-calculator`, `korum-fiscal-invoicing`.
   - **Gate QA:** `QA-COM10`, `QA-COM11`.
+  - **Hecho (2026-11-27):** el promotor decidió al abrirlo que el IVA de la entidad va a su Fondo de actividades al admitir al comercio (decisión 109), que el mismo comercio se reconoce por su NIF (decisión 110), que la entidad principal de la demostración queda en publicidad (decisión 111) y que, al volver a donación, los distintivos siguen hasta su fecha sin renovación ni ampliaciones (decisión 112). Migración `20261207090000_sponsor_modes` (modo de la entidad con su declaración de IVA, dos gestiones, modo de cada pago, IVA de la entidad en `SPONSOR_ENTITY_VAT`, huella del NIF, ampliaciones y depósitos del Fondo por tipo); donación admitida al cobrarse, con bolsa Matching anónima, certificado de donación y Modelo 182; publicidad con el IVA de la entidad que pasa al Fondo al admitir; ampliaciones con la categoría de la suma; cambio de modo con una firma, aviso y auditoría; renovación solo de años de publicidad; las dos gestiones en la consola y en la salud de precios; devoluciones, contracargos y conciliación con el IVA de la entidad. Por las auditorías: la liquidación de la campaña no gasta el IVA de la entidad, nunca hay dos bolsas Matching aprobadas, la ampliación lleva el nombre de su año y avisa a su email, el formulario en donación dice lo que es, el pago lleva el modo que veía quien paga y un cobro devuelto no da certificado. Hecho con Claude Opus 5.5 · alto; ver la bitácora y [DECISIONES_TECNICAS.md](DECISIONES_TECNICAS.md) §2.42.
 
 - [ ] **SPRINT 5.16b — Comercios en dos modos: pantallas y pago (N4):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** (alternativa: Claude Opus 5.5 · alto) · auditoría `ux-school-director-reviewer` + `fintech-escrow-auditor` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-42`: que la página de comercios conteste «¿qué recibo?» en la primera pantalla; que el comercio elija la campaña (hoy el botón abre el pago de la primera activa, `sponsorableInitiativeId`); revisar los 10 campos del formulario; y un email de bienvenida con una sola acción.
   - **Alcance:** pago del comercio en cada modo, con la **casilla obligatoria** de aceptación, su ventana de resumen y su versión (`L-088`, decisión 48), qué datos verá la entidad (`L-040`; desde la decisión 52, el contacto del comercio también en donación, con su dirección y su página web), el plazo de 70 días hasta el Fondo y qué pasa si el pago llega con la campaña cerrada (`L-081`, `L-082`), y su domicilio fiscal; en donación, agradecimiento **solo con el nombre** y solo si la entidad lo activa, sin categorías Oro, Plata y Bronce en público, y Matching 2x anónimo; en publicidad, lo de hoy; panel de la entidad: activar el modo, activar el agradecimiento, avisos de cada donación.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-escrow-payments`, `korum-brand-design-system`.
@@ -767,14 +770,14 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.16c — Comercios en dos modos: plazos, renovación y avisos (N4):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** moderación en modo publicidad: **sin decisión en 14 días, el comercio queda admitido** y su dinero se liquida como el de cualquier comercio admitido, con los recordatorios de la factura de la entidad; si la entidad lo rechaza, se devuelve el 100 % con rectificativa; avisos a 7, 3 y 1 días que dicen qué pasará si no decide (decisión 78, que cambia la 24; `L-090`); factura de la entidad subida tras admitir, con recordatorios; enlace de renovación que se cierra al pagarse, segundo pago devuelto con un botón durante 14 días (`L-089`); la renovación propone la categoría actual; página de renovación que enseña y deja corregir los datos de facturación (`L-079`); enlace de baja en cada email de renovación y baja de la invitación (`L-078`, `L-087`); texto del email de no admisión (`L-037`), retirada del cartel (`L-038`) y purga del contacto de un comercio cobrado (`L-039`; el de un comercio que dona, a los 5 años de su última donación, decisión 52) y de sus datos de facturación a los 6 años desde el cierre del ejercicio de su último cobro ([tabla de plazos](legal/tabla-de-plazos.md) §3.8).
   - **Skills:** `korum-escrow-payments`, `korum-fiscal-invoicing`, `korum-nextjs-multitenant-ui`.
   - **Gate QA:** `QA-COM13`, `QA-COM14`.
 
 - [ ] **SPRINT 5.17 — Campañas vencidas: devolución automática a los 14 días (N7):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 4–6 h.
+  - ⏱️ **Duración estimada:** 3–4 h.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-27`: los emails de una campaña que no llega (a la entidad y a quien aportó) no deben sonar a fracaso y deben decir qué se puede hacer; textos propuestos en el §9 del informe.
   - **Alcance (decisión 29, `L-113`):** si la entidad no decide en 14 días desde el vencimiento (o antes, cuando ya no da tiempo a votar dentro de la ventana de 90 días), la plataforma devuelve el 100 % sola y avisa; avisos a quienes firman 7, 3 y 1 días antes; el día del vencimiento, email a cada persona que donó con la fecha exacta en que, como muy tarde, recupera su dinero; preguntas frecuentes con el calendario y la votación; se conserva el vínculo entre voto y donación (`L-112`). El plazo es un valor único que puede acortarse según responda Paycomet.
   - **Skills:** `korum-escrow-payments`, `korum-nextjs-multitenant-ui`.
@@ -782,7 +785,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.17b — Campañas que superan la meta: abiertas hasta su fecha (N24):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 4–6 h. Tiempo del promotor: unos 15 minutos al abrirlo, para validar la fórmula de la comisión sobre lo recaudado de más.
+  - ⏱️ **Duración estimada:** 3–4 h. Tiempo del promotor: unos 15 minutos al abrirlo, para validar la fórmula de la comisión sobre lo recaudado de más.
   - **Alcance (decisión 68):** una campaña con presupuesto que llega a la meta **sigue abierta hasta su fecha límite** (hoy pasa a `GOAL_REACHED` y se cierra al momento); la ficha y la tarjeta dicen «¡Meta superada!» y siguen en la pestaña «Iniciativas y taquilla»; **antes de pagar** se avisa de que la meta está conseguida y de que lo nuevo va a la *Reserva adicional del proyecto*; lo recaudado de más lleva el **coste real de la pasarela** de esos cobros y la **comisión de KORUM** (al abrir el sprint se le propone al promotor la fórmula, con el formato «qué pasa hoy, ejemplo, opciones, recomendación», y se comprueba que las 4 líneas públicas siguen cuadrando al céntimo con lo recaudado); la entidad puede **cerrar la campaña antes de tiempo** con una firma, con auditoría, para liquidar ya; la bolsa *Matching 2x* deja de duplicar al llegar a la meta y lo que quede se reasigna como hoy; los retos por curso siguen sumando; el 💎 y el Auto-Impulso no se ofrecen en una campaña que ya llegó a la meta; una campaña cerrada, por su fecha o por la entidad, no admite ningún pago, y el pago empezado antes del cierre y confirmado después se devuelve entero, como hoy. Las condiciones para familias (§4.1) y para entidades (§7.2) ya lo dicen (versión 2026-11-20); falta la FAQ. Vales y entradas no cambian (la venta de vales sin tope ya sigue al pasar del 100 %, decisión 66).
   - **Skills:** `korum-tco-calculator`, `korum-escrow-payments`, `korum-nextjs-multitenant-ui`.
   - **Añadido (decisión 79, 2026-11-20, para todas las iniciativas):** los pagos de **toda iniciativa** (campaña, evento con entradas y venta de vales) se cierran **20 minutos antes** de su fecha y hora de cierre (`closesAt`): no se abre ningún pago nuevo, no se reservan entradas ni vales y la sesión de pago de Paycomet caduca antes del cierre. **La hora de cierre se ve siempre junto a la fecha**, con la hora de España y en el idioma de cada persona, en la ficha, la tarjeta, el pago, los emails, la tarjeta social, el Estudio y el panel, y la ficha dice que los pagos se cierran 20 minutos antes. El plazo es un valor único de configuración.
@@ -791,7 +794,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.18a — Medallas que suben solas (P23):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 3–4 h. Del promotor: tres preguntas al abrir.
+  - ⏱️ **Duración estimada:** 2–3 h. Del promotor: tres preguntas al abrir.
   - **Por qué existe (Sprint 5.10c, P23):** el número de campañas conseguidas en el curso (`completedThisYear`), el histórico (`completedHistorical`) y el nivel de medalla (`medalRank`) solo los pone la semilla, y «beca usada en …» (`medalGrantUsedInTitle`) no se rellena nunca. Con entidades reales nadie sube de Bronce a Plata u Oro ni recibe la beca exenta del nivel nuevo, y la columna «Cerradas (Año / Hist.)» de la consola se queda en 0.
   - **Alcance:** contar cada campaña conseguida en el curso y en el histórico, subir de nivel según los requisitos del motor de reglas (`MedalTierConfig.campaignsRequired`) con su beca, rellenar y vaciar «beca usada en …» al reservar y devolver la beca, celebración y email al subir de nivel, y la renovación anual que ya pone el contador a 0. **Preguntas para el promotor al abrir el sprint** (formato de la Regla 04 §2.4): (1) cuándo cuenta una campaña: al conseguir la meta o al liquidarla (y si cuentan las taquillas, los vales y las campañas redimensionadas); (2) qué pasa si una campaña ya contada se devuelve después (por un contracargo que la reabre o por cancelación); y (3) si al subir de nivel a mitad de curso la beca del nivel nuevo vale ya o desde el curso siguiente, y si se suma a la que quede.
   - **Skills:** `korum-tco-calculator`, `korum-nextjs-multitenant-ui`.
@@ -799,7 +802,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.18 — Tarifas: aceptadas en cada campaña y guardadas al publicar (N9):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h (ampliado el 2026-11-20).
+  - ⏱️ **Duración estimada:** 4–6 h (ampliado el 2026-11-20).
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-43`: la página de precios no menciona los vales ni su tarifa.
   - **Alcance (decisión 87, que sustituye a la 34, `L-056`):** todo cambio de tarifas, global o propio de una entidad, vale **al momento** para lo que se publique desde entonces; al publicar una campaña, taquilla o venta de vales, el Estudio muestra en euros la comisión, el mantenimiento, el coste de la pasarela y el total retenido, y quien firma **lo acepta expresamente** (casilla obligatoria; se guardan la tarifa, los importes y la fecha, en la auditoría y en el expediente); lo publicado **guarda hasta el final la tarifa aceptada** (hoy la compra de entradas lee la tarifa actual); si la tarifa cambia mientras se prepara o entre la primera y la segunda firma, el Estudio avisa, recalcula y la segunda persona firma lo nuevo, con aviso a la primera; lo concedido (exento del curso, tope anual del mantenimiento, beca de medalla, exención por recomendación) se respeta durante su plazo; email informativo a quienes firman al cambiar las tarifas generales y fecha de «vigentes desde» en la página de precios; texto anterior guardado en cada cambio con la campaña recaudando (`L-096`).
   - **Skills:** `korum-tco-calculator`, `korum-ticketing-qr`, `korum-nextjs-multitenant-ui`.
@@ -808,14 +811,14 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.19 — Liquidación: solo a la cuenta de la entidad, entrega automática y firma única (N11, N12):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance (decisiones 36 y 37):** el destino `PROVIDER` deja de ofrecerse y se reparte solo a la cuenta verificada de la entidad, que sigue adjuntando la factura de su proveedor; cinco días antes de que venza la ventana de 90 días de un cobro, **entrega automática** a esa cuenta, con aviso a quienes firman y auditoría, también en el Fondo de actividades; firma única: frase añadida a la confirmación y aviso de cada liberación de dinero al email general de la entidad, **un campo nuevo** que la entidad rellena en su panel (hoy solo existe el email de contacto de quien lleva la gestión principal). Si el Sprint 5.10d, que va antes en el orden de trabajo, ya lo ha creado para el aviso de la baja, aquí se reutiliza.
   - **Skills:** `korum-escrow-payments`, `korum-quorum-antifraud`.
   - **Gate QA:** `QA-PAY14`, `QA-SEC14`.
 
 - [ ] **SPRINT 5.19b — Contracargo de una campaña ya liquidada: revisión y decisión (N21):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 4–6 h.
+  - ⏱️ **Duración estimada:** 3–4 h.
   - **Alcance (decisión 53):** un contracargo que llega con la campaña, el evento, la venta de vales o el Fondo ya liquidados deja de asumirse de forma automática: se asienta en una cuenta de contracargos en revisión y abre un caso en la consola, con el expediente del cobro para discutirlo con el banco a través de Paycomet y una petición de información a la entidad; a la entidad no se le descuenta nada mientras tanto. Al cerrar el caso, el Super-Admin decide y aprueba, con reautenticación y auditoría, si lo asume KORUM (`CHARGEBACK_LOSSES`) o se reclama a la entidad por engaño o incumplimiento, y la entidad recibe el resultado con su motivo. El contracargo de una campaña sin liquidar sigue como hoy. Al abrir el sprint se le plantea al promotor cómo se cobra esa reclamación.
   - **Skills:** `korum-escrow-payments`, `korum-nextjs-multitenant-ui`.
   - **Añadido (decisión 72, 2026-11-20):** el expediente de pruebas para el banco reúne el recibo, la fecha, la campaña y, si la hay, la lectura del QR en la puerta o el puesto; las tasas de cada contracargo se asientan como coste de KORUM y entran en la medida del Sprint 5.20a. El nombre de la entidad en el texto del cargo del extracto («KORUM*AMPA SOL») se configura con Paycomet en el 6.1, si lo permite (pregunta 10).
@@ -825,7 +828,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.20a — IVA incluido: libro mayor, BI y alertas (N5):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-35`: aviso automático cuando una entidad supera un porcentaje de contracargos o de devoluciones (el coste total ya es la decisión 72). `R-36`: al recalcular el caso de negocio, usar la sensibilidad del §7 del informe (unos 750 € por entidad y año con el IVA dentro y una activación del 30 % de la aportación voluntaria).
   - **Alcance (decisión 21):** la cuota de IVA (21/121 del importe mostrado) se separa en los asientos de la comisión por tramos, el mantenimiento, los Gastos de gestión digital (entradas y vales) y la gestión de Mi Hucha; nadie paga más y metas, pizarra y textos oficiales no cambian; el BI, las seis fuentes, la proyección y las alertas 🚨 y 💎 cuentan el ingreso **sin IVA**; la aportación voluntaria, sin IVA. **Coste de la pasarela (decisión 50):** entra en la factura a la entidad con su base y su IVA; al abrir el sprint se cuadra con el promotor cómo se separa ese IVA sin que nadie pague más, y el libro mayor distingue lo que es para Paycomet, lo que es IVA y lo que es ingreso de KORUM. Se actualiza el plan de negocio.
   - **Skills:** `korum-fiscal-invoicing`, `korum-tco-calculator`, `korum-escrow-payments`.
@@ -834,7 +837,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.20b — Facturas: completa a entidades y comercios, simplificada en el recibo (N5):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** una sola factura completa a la entidad por todo lo retenido en cada liquidación (comisión, mantenimiento y coste de la pasarela, decisión 50), con base, IVA y total; factura simplificada a familias y compradores dentro del email del recibo, con enlace al PDF y sin adjuntos; ninguna factura por la aportación voluntaria; rectificativa que identifica la factura que corrige; contracargo de un comercio facturado: se anula solo si el banco indica fraude (decisión 27); cada factura cuadra al céntimo con su asiento; a los 6 años desde el cierre del ejercicio se borra el PDF y se vacían el nombre y el NIF del destinatario, sin romper la cadena de facturas ([tabla de plazos](legal/tabla-de-plazos.md) §3.1).
   - **Skills:** `korum-fiscal-invoicing`, `korum-escrow-payments`.
   - **Añadido (decisión 63 del promotor, 2026-11-19; N23):** cargo por cancelación. Si la entidad cancela un evento o una venta de vales, las familias siguen recuperando el 100 % por la plataforma y la entidad paga a KORUM la gestión devuelta y el coste de la pasarela y de las devoluciones, sin excepciones, con su factura. **Al abrir el sprint, proponer al promotor cómo se cobra** (descuento de la siguiente liquidación, factura, plazo, impago) antes de escribir código; y el aviso en el panel antes de confirmar la cancelación.
@@ -843,7 +846,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.20c — Deudas de la entidad: detección automática y gestión desde la consola (N25):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 4–6 h.
+  - ⏱️ **Duración estimada:** 3–4 h.
   - **Alcance (decisión 75):** la plataforma **detecta sola** lo que una entidad debe a KORUM (los cargos de las decisiones 63, 69 y 70 que su venta no cubra y lo que se le reclame tras un contracargo, decisión 53) y lo lleva a un **módulo de la consola del Super-Admin** con su detalle, su antigüedad y su origen. **Todo lo demás lo aprueba el Super-Admin**, con reautenticación y auditoría: (1) enviar el **aviso** a quienes firman y al email general de la entidad, con lo que debe, el motivo y el plazo; (2) **cobrarlo de las liquidaciones** de sus iniciativas posteriores (campaña, evento, venta de vales o Fondo de actividades), con su asiento y su línea en el justificante y en la factura; (3) **impedirle publicar** mientras la deuda siga vencida (el panel lo dice); (4) si no paga, **suspenderla** con el procedimiento del Sprint 5.10d (decisión 56). Levantar cada medida, también con aprobación y auditoría. Las condiciones para entidades ya lo dicen (§7.6 y §15.2).
   - **Skills:** `korum-escrow-payments`, `korum-fiscal-invoicing`, `korum-nextjs-multitenant-ui`.
   - **Gate QA:** `QA-PAY20`.
@@ -851,7 +854,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.21 — Auto-Impulso: siempre visible, compensado en el reparto y 💎 sin IVA (N10):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 5–7 h.
+  - ⏱️ **Duración estimada:** 3–5 h.
   - **Alcance (decisión 33):** desaparecen el ajuste `autoBoost.publicDisclosureDefault` y la elección en cada ejecución; la ficha lo dice siempre, sin importe; frase en el email a quienes donaron («gracias a ti y a toda la comunidad»); línea «Aportación de la plataforma KORUM» con su importe en el justificante de liquidación y en el expediente; solo en campañas con presupuesto (se rechaza y se oculta el 💎 en entradas y vales); **compensación en el reparto** (KORUM cobra esa cantidad de menos; la factura sigue siendo por la comisión entera); 💎 calculado sobre la comisión sin IVA.
   - **Skills:** `korum-tco-calculator`, `korum-escrow-payments`, `korum-fiscal-invoicing`.
   - **Añadido (decisión 81, 2026-11-20):** el Auto-Impulso nunca supera la comisión de KORUM en esa campaña y desaparece la opción de ejecutarlo «aceptando la pérdida», para que KORUM no tenga que poner dinero propio.
@@ -860,7 +863,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.22 — Donativos y Modelo 182 (N17, N18):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `korum-legal-fiscal-prereviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 5–7 h.
+  - ⏱️ **Duración estimada:** 3–5 h.
   - **Alcance (decisiones 28, 42, 46 y 51):** el certificado fiscal solo está disponible cuando la campaña se consigue y cuenta en ese año; el Modelo 182 de cada ejercicio recoge las campañas consolidadas en él; una campaña que un contracargo reabre deja sus certificados en suspenso; texto del certificado con las menciones del art. 24 de la Ley 49/2002 y el proyecto final tras un redimensionamiento (`L-028`, `L-114`); persona de contacto editable (`L-030`); declaración complementaria y sustitutiva (`L-032`); colegios con ánimo de lucro: entradas, vales y patrocinio con publicidad de comercios, que al admitirse entra directo en su Fondo de actividades; **comprobación del Modelo 182 campo a campo** contra el diseño oficial vigente y fichero de prueba con un caso de cada tipo.
   - **Skills:** `korum-fiscal-invoicing`, `korum-quorum-antifraud`.
   - **Gate QA:** `QA-FIS13`, `QA-FIS14`.
@@ -868,7 +871,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.23 — Veri\*factu (N6):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 1–2 entregas de 6–8 h.
+  - ⏱️ **Duración estimada:** 1–2 entregas de 4–6 h.
   - **Alcance (decisión 44):** al empezar, se vuelve a comprobar la fecha de obligación en el BOE y se comparan las dos vías con precios reales: un proveedor o el envío directo a la Agencia Tributaria con el certificado de KORUM; el promotor elige. Después: adaptador real de `InvoicingProvider`, registro de la rectificativa con sus campos (`L-141`), NIF del destinatario cuando proceda, leyenda de la factura, QR y su entorno de pruebas, envío en el propio flujo de emisión y cuadre al céntimo de todas las facturas con el libro mayor.
   - **Skills:** `korum-fiscal-invoicing`, `korum-escrow-payments`.
   - **Gate QA:** `QA-FIS15`.
@@ -878,28 +881,28 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.11a — Endurecimiento: secretos, cola de emails y trazabilidad (P18):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
-  - **Alcance:** `env.ts` rechaza los secretos de ejemplo publicados antes de cualquier despliegue; el `token` y el `otp` de la cola de emails se guardan cifrados; identificador por petición que enlaza la auditoría, Sentry y los registros del servidor; cadena de huellas de la auditoría comprobada en la conciliación diaria; se revisan las excepciones de `scripts/audit-exceptions.json` (hoy, `picomatch`) y se retiran las que ya tengan versión corregida.
+  - ⏱️ **Duración estimada:** 4–6 h.
+  - **Alcance:** `env.ts` rechaza los secretos de ejemplo publicados antes de cualquier despliegue; el `token` y el `otp` de la cola de emails se guardan cifrados; identificador por petición que enlaza la auditoría, Sentry y los registros del servidor; cadena de huellas de la auditoría comprobada en la conciliación diaria; se revisan las excepciones de `scripts/audit-exceptions.json` (desde el 2026-11-28, ninguna) y el ajuste `overrides` de `package.json` (hoy, `effect`), y se retiran las que ya tengan versión corregida.
   - **Skills:** `korum-quorum-antifraud`, `korum-escrow-payments`.
   - **Gate QA:** `QA-SEC15`, `QA-SEC16`.
 
 - [ ] **SPRINT 5.11b — Endurecimiento: subidas, límites, conciliación y concurrencia (P18):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** subida directa al almacén con URL firmada; IP de confianza y topes de peticiones preparados para la plataforma elegida (su comprobación con infraestructura real es del 6.1a); riesgo de doble reembolso revisado y conciliación ampliada a devoluciones y repartos; integración con `pg@9`; concurrencia validada con PostgreSQL real en las funciones que solo se habían revisado leyendo el código (el sorteo se retiró en el 5.12a; incluido el canje de vales).
   - **Skills:** `korum-escrow-payments`, `korum-quorum-antifraud`, `korum-qa-harness-gatekeeper`.
   - **Gate QA:** `QA-SEC17`, `QA-PAY16`.
 
 - [ ] **SPRINT 5.24a — Cambios pequeños: imágenes, soporte y textos (N19):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h (eran 4–6 h; la conversación de soporte de la SESIÓN D1 añade unas 2 h).
+  - ⏱️ **Duración estimada:** 4–6 h (con la conversación de soporte de la SESIÓN D1).
   - **Alcance:** retirada de una imagen a petición de una familia, con plazo de 72 horas (`L-008`); caché de las imágenes públicas de una hora y limpieza de objetos retirados (`L-102`); aviso en el formulario de soporte (`L-115`); denunciar y ocultar una respuesta del centro (`L-121`); frase del 100 % en el informe del kit de medallas (`L-035`); aviso de que las plantillas son orientativas (`L-097`); y la **conversación corta de soporte** que decidió el promotor en la SESIÓN D1 (2026-11-18), en la bandeja del centro y en la de KORUM: mientras la consulta no está resuelta, quien contesta y la familia pueden seguir escribiendo (unos 5 mensajes por lado como tope, con un aviso por email en cada respuesta, y el centro sigue sin ver el email de quien escribe); la familia puede **reabrir** una consulta resuelta durante **14 días** desde *Mi cuenta*, y vuelve a «abierta». Hoy hay una sola respuesta y el estado solo avanza (`planTicketAnswer` en `src/core/support/support-inbox-rules.ts` y `src/core/admin/console-support-rules.ts`). El plazo de conservación de 2 años corre desde la **última** vez que se resuelve: la fila de la [tabla de plazos](legal/tabla-de-plazos.md) §3.5 se ajusta en este sprint.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-quorum-antifraud`.
   - **Gate QA:** `QA-LEG07`.
 
 - [ ] **SPRINT 5.24b — Deuda menor, retirada del monedero con saldo y documentación (P26, P24, P8, P9):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `ux-school-director-reviewer` + `fintech-escrow-auditor` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 5–7 h.
+  - ⏱️ **Duración estimada:** 3–5 h.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-48`: «Cargando…» donde la Regla 03 pide un esqueleto (ideas, aprobaciones y Estudio) y la ficha 360º que dice «documentos verificados» y lista los cinco como «Falta».
   - **Alcance:** la lista de deuda menor y cosmética del registro (P26), ya sin los puntos de rifas; **retirada del modo `REGULATED_WALLET`** del código, de los textos y del aviso oficial de retirada de saldo de la Regla 03 §3 (decisión 38); documentación sin Gemini (P8), incluida la revisión cruzada con Gemini de la [guía de IA](GUIA_IA_CLAUDE_Y_GEMINI.md) §3, que el promotor descartó en la SESIÓN D1 (la diferencia la da un auditor de otro modelo de Claude, más P6 y P7); experiencia del acceso a la demo y nota del README (P9). Al cerrar, el registro no tiene ningún punto de código sin sprint.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-escrow-payments`, `korum-qa-harness-gatekeeper`.
@@ -911,35 +914,35 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.25a — Familias: que más aporten y lo compartan (P12):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** con `korum-community-target-psychologist` para los textos · auditoría `ux-school-director-reviewer` + `antifraud-legal-guardian` (el email nuevo) + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** ficha de campaña reordenada en el móvil (título, avance y días, botón, reto, desglose) con el botón «Aportar» fijo abajo (`R-01`); pago de invitado en una pantalla: importe, email y pagar, con el curso plegado y el NIF tras un enlace (`R-02`; la casilla de aceptación del 5.15 sigue junto al botón y los textos oficiales no cambian); recibo con el avance y un botón para compartir, más la línea «con este email entras cuando quieras a ver tus recibos, entradas y certificados» (`R-04`, `R-10`); tras pagar, botón principal de WhatsApp con el reto del curso en positivo (`R-05`); el agradecimiento que escribe la entidad (`thanksMessage`) viaja en «Mirad cómo ha quedado» (`R-06`); **un único email a quien ya aportó cuando faltan 72 horas** (`R-07`, **decisión 82**: aviso del servicio, una vez por persona y campaña, solo si la campaña está entre el 50 % y el 99 %, con lo que falta, la garantía de devolución y el botón de compartir; nunca a quien no aportó; plantilla nueva y fila en EXPERIENCIA §4); cuatro preguntas nuevas en la ayuda (no me llega el recibo, me equivoqué de email, quiero mi entrada otra vez, cambiar el NIF) y, en el recibo, «¿Algún problema con este pago?» con entrada por enlace (`R-08`); la portada de la entidad enseña solo las pestañas con contenido y sube las iniciativas (`R-09`); «Aportar sin recibir vales» en lugar de «Aportar sin producto» (`R-40`; las condiciones no cambian).
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-brand-design-system`, `korum-ticketing-qr`.
   - **Gate QA:** `QA-PRD01`.
 
 - [ ] **SPRINT 5.25b — Entidad: saber qué hacer hoy (P12):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** con `korum-community-target-psychologist` para los textos · auditoría `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** bloque «Hoy toca» en la portada del panel, una línea por tarea con su botón (firma pendiente, campaña que cierra en 7 días y le falta, vencida sin decidir con los días que quedan, comercio por moderar, fotos del Después sin subir, documentos por enviar, invitación de la cofirma sin aceptar, PIN de un evento cercano sin crear) y «Todo al día» si no hay nada; medallas y cupos, plegados debajo (`R-11`); menú que oculta «Campañas vencidas» y «Fondo de actividades» cuando están vacíos y se ordena por uso (`R-12`, versión corta: las direcciones no cambian); Aprobaciones con «Te toca a ti» abierto y «En marcha» plegado (`R-13`); alta más breve: municipio y provincia deducidos del código postal, e idioma y buscadores a Ajustes con su valor por defecto (`R-15`; el teléfono de la cofirma ya se quitó en el 5.10c); emails a quienes firman que dicen qué se firma, cuántas firmas faltan y cuánto se tarda, también en el asunto, y aviso de relevo con un tono más amable sin quitar el aviso (`R-16`); Estudio con un solo botón «Nueva…», las activas primero y el reto plegado (`R-18`); orientación de meta alcanzable al fijar la meta, con las aportaciones que hacen falta y las de la última campaña de la entidad, sin bloquear (`R-19`); **una palabra para cada cosa (decisión del promotor, 2026-11-21):** las familias ven siempre «iniciativa»; en el panel, «campaña», «evento» y «venta de vales», «documentos de la entidad» en vez de KYB y «segunda firma» en vez de cofirma; «liquidación» se queda, con «cobrar lo recaudado» la primera vez (`R-17`, `R-38`). Se actualizan el [glosario](GLOSARIO.md) y la Regla 03, y una prueba impide que «campaña» vuelva a los textos de las familias.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-tco-calculator` (solo lectura de la pizarra para `R-19`).
   - **Gate QA:** `QA-PRD02`.
 
 - [ ] **SPRINT 5.25c — Memoria del curso y recomendación entre entidades (P12):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** **memoria del curso** (`R-24`): una página del panel y un PDF de una hoja para la asamblea, con lo conseguido, cuántas aportaciones, los logros con su Antes y Después, las ideas del buzón que llegaron a campaña, los comercios amigos por nombre (nunca importes) y el equipo que firma; sin importes por curso ni nombres de familias; con un botón para compartirla y otro hacia el relevo de firmantes. **Recomendación entre entidades** (`R-25`): cada entidad tiene su **código de recomendación** y un enlace al alta que lo lleva puesto, visibles en su panel con un mensaje listo para enviar; se ofrece tras conseguir una meta (email a quienes firman y página del logro, con la página pública «Así lo consiguió {entidad}») y con una línea discreta en el pie de cada portada («¿Lo quieres en tu colegio o club?»); el alta tiene un campo opcional «¿Os ha recomendado otra entidad?» que acepta el código (también desde Ajustes mientras la entidad no haya publicado nada); una entidad no puede recomendarse a sí misma y solo cuenta una recomendación por entidad nueva. La consola enseña quién recomendó a quién. **Esta entrega no mueve dinero:** la exención es la 5.25e.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-brand-design-system`, `korum-seo-discoverability`.
   - **Gate QA:** `QA-PRD03`.
 
 - [ ] **SPRINT 5.25d — Avisos automáticos a la entidad, consola con lo urgente arriba y resumen diario (P12):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** avisos a quienes firman, como mucho uno por semana y entidad (`R-26`): campaña por debajo del ritmo a mitad de plazo y a 7 días del cierre, con el mensaje para compartir ya escrito; inicio de curso, cuando se renuevan los cupos (hoy `QUOTA_RENEWAL` no avisa); y alta sin primera campaña a los 7 y a los 21 días, con las plantillas. Consola con «Requiere tu atención» arriba (alertas, repartos por resolver, salud de precios y la cola de documentos por revisar) y el negocio debajo (`R-30`). **Resumen diario por email al Super-Admin** (`R-31`): «Todo en orden» o la lista de lo que pide acción (alertas críticas, documentos esperando más de 48 h, consultas sin responder y avisos 💎 y 🚨), sin datos personales. Plantillas nuevas en EXPERIENCIA §4.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-escrow-payments` (tareas programadas).
   - **Gate QA:** `QA-PRD04`.
 
 - [ ] **SPRINT 5.25e — Exención por recomendación (decisión 84):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance (decisión del promotor, 2026-11-21):** cuando una entidad nueva indica el código de quien la recomendó (5.25c) y cumple la condición de activación, **la entidad que recomendó recibe sola un importe exento adicional para una siguiente campaña**, sin pedirlo y sin intervención del Super-Admin. Se le avisa por email y lo ve en su panel, junto a sus cupos. El importe se reserva al publicar esa campaña y **vuelve a la entidad si la campaña se cancela o se reembolsa**, como el cupo exento y la beca de medalla (Regla 02 §2); en la pizarra del Estudio aparece en su propia línea, «Exención por recomendación», y todo sigue cuadrando al céntimo. **Consola del Super-Admin:** lista de recomendaciones (quién recomendó a quién, cuándo, estado e importe concedido, usado o por usar), también en la ficha 360º de las dos entidades; el Super-Admin puede **cambiar el importe de cada exención concedida mientras no se haya usado o anularla**, con aviso a la entidad y auditoría; y en el motor de reglas globales fija el **importe por defecto**, enciende o apaga el programa y pone un tope de recomendaciones premiadas por entidad y curso. Nunca es dinero: es comisión que KORUM deja de cobrar. No aplica a entradas ni a vales, que no tienen importe exento.
   - **Se le propone al promotor al abrir el sprint** (qué pasa hoy, ejemplo, opciones y recomendación): cuándo salta (propuesta: cuando la entidad recomendada tiene sus documentos verificados y publica su primera iniciativa), el importe por defecto (propuesta: 500 €, que a KORUM le cuesta como mucho unos 25 € de comisión), el tope por curso y hasta cuándo se puede usar. Además, el párrafo de las condiciones para entidades, que valida él.
   - **Skills:** `korum-tco-calculator`, `korum-escrow-payments`, `korum-nextjs-multitenant-ui`.
@@ -948,14 +951,14 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.25f — Firmar las ideas dentro del panel (P12):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 4–6 h.
+  - ⏱️ **Duración estimada:** 3–4 h.
   - **Alcance (decisión del promotor, 2026-11-21):** para **aprobar una idea** (`IDEA_APPROVAL`, que no mueve dinero), quien firma lo hace dentro del panel tecleando el código de su aplicación de verificación, sin pedir un enlace ni salir al correo (`R-14`; hoy son seis pasos). La firma sigue siendo de la persona, con su segundo factor recién comprobado, una por persona y con su registro de auditoría; el enlace por email se conserva como alternativa. **Liberar dinero no cambia** (`ESCROW_PAYOUT` y `ACTIVITY_FUND_PAYOUT` siguen con el enlace y el código del email): extenderlo exigiría otra decisión del promotor con el dictamen del auditor de seguridad.
   - **Skills:** `korum-quorum-antifraud`, `korum-nextjs-multitenant-ui`.
   - **Gate QA:** `QA-SEC18`.
 
 - [ ] **SPRINT 5.26 — Medición del negocio (P19):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 h.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-28`: encuesta de una pregunta en la pantalla tras pagar y a la entidad al cerrar. `R-34`: dos listas más en la pantalla de la consola (entidades sin actividad en 60 días y campañas por debajo del ritmo). `R-36`: medir desde el primer día la activación de la aportación voluntaria, por entidad.
   - **Alcance:** analítica sin cookies conectada, sin datos personales; eventos del embudo de aportación (`checkout_open`, `payment_success`, `share_click` y los demás de EXPERIENCIA §9); métricas de negocio leídas de la base de datos; pantalla en la consola con el embudo de entidades y las métricas del piloto.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-seo-discoverability`.
@@ -964,7 +967,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 5.27 — Gamificación (P13):**
   - 🤖 **IA recomendada:** propuesta con **Claude Fable 5.2 · esfuerzo alto** y `korum-community-target-psychologist`; construcción con **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** propuesta de 3–4 h y 1–2 entregas de 6–8 h.
+  - ⏱️ **Duración estimada:** propuesta de 2–3 h y 1–2 entregas de 4–6 h.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-46`: los retos enseñan cuatro cursos a la vez (uno con 14 familias ve a otro con 33) y, sin nadie aún, «ningún grupo ha empezado» desanima; ideas de la especialista en psicología (hitos de la entidad, sellos en la memoria del curso; siempre de grupo, nunca de persona).
   - **Alcance:** propuesta de 2–3 mecánicas con maqueta y métricas de éxito, dentro de las reglas de la casa (sin presión social, sin ranking de personas, sin importes por curso, nada que parezca un juego de azar o un incentivo económico); el promotor elige y se construye. Parte de lo que ya existe: medallas, retos por curso, sellos, celebraciones y galería Antes/Después.
   - **Skills:** `korum-brand-design-system`, `korum-nextjs-multitenant-ui`.
@@ -972,18 +975,18 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SESIÓN V1 — Rediseño visual: decidir sí o no (P5):**
   - 🤖 **IA recomendada:** **Claude Fable 5.2 · esfuerzo alto** con `korum-brand-visual-director`.
-  - ⏱️ **Duración estimada:** 4–6 h.
+  - ⏱️ **Duración estimada:** 3–4 h.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-47`: emojis en botones del panel y de la firma, y cabecera del móvil en dos filas.
   - **Alcance:** tres propuestas en maqueta de tres pantallas (portada de entidad, ficha con pago y panel de la entidad); el promotor decide **sí o no**. Si es no, P5 se cierra.
 
 - [ ] **SPRINT 5.28 — Rediseño visual (solo si la SESIÓN V1 dice que sí) (P5):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** con `korum-brand-visual-director` · auditoría `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 4–6 entregas de 6–8 h.
+  - ⏱️ **Duración estimada:** 4–6 entregas de 4–6 h.
   - **Alcance:** primero por tokens (`globals.css`), después pantalla a pantalla; se actualizan la skill de marca y la Regla 03 y se rehacen los E2E que dependan de la estructura.
 
 - [ ] **SPRINT 5.29 — Landing y mensaje de valor (P11):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** con `korum-community-target-psychologist` y `korum-seo-discoverability-specialist` · auditoría `ux-school-director-reviewer` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 4–6 h por lote de cambios del promotor.
+  - ⏱️ **Duración estimada:** 3–4 h por lote de cambios del promotor.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-45`: la portada mide 6.678 px en el móvil, con tres botones principales en la primera pantalla y un subtítulo de 45 palabras; en el alta, decir «no hace falta nada más hasta que publiquéis la primera campaña con cobro».
   - **Alcance:** la revisión del promotor de textos y microcorrecciones de la landing, por lotes («dónde → qué»), con el mensaje de valor en la portada, la página de precios y las preguntas frecuentes: **«entras gratis, te vas cuando quieres y solo pagas cuando obtienes resultados»**. Los textos oficiales de la Regla 03 §3 no se tocan sin aprobación expresa.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-seo-discoverability`, `korum-brand-design-system`.
@@ -991,7 +994,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SESIÓN I1 — Revisión de nativo de catalán e inglés (P20):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** para preparar el material y aplicar las correcciones.
-  - ⏱️ **Duración estimada:** 2 h de preparación, la revisión de la persona nativa y 4–6 h para aplicarla.
+  - ⏱️ **Duración estimada:** 1–2 h de preparación, la revisión de la persona nativa y 3–4 h para aplicarla.
   - **Alcance:** se hace una sola vez, con todos los textos congelados: catálogos completos, textos legales de la SESIÓN T1 traducidos, nombres de curso de la plantilla y los textos oficiales de la Regla 03 §3, que se guardan como textos legales versionados.
 
 ---
@@ -1000,7 +1003,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 6.1 — Preproducción: infraestructura en la UE, dominios, copias de seguridad y manual de operación:**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** (alternativa: Claude Fable 5.2 · medio) · auditoría `antifraud-legal-guardian` + `fintech-escrow-auditor` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 3 entregas de 6–8 h, más las gestiones del promotor (cuentas, dominio, contrato y credenciales de Paycomet).
+  - ⏱️ **Duración estimada:** 3 entregas de 4–6 h, más las gestiones del promotor (cuentas, dominio, contrato y credenciales de Paycomet).
   - **De la SESIÓN R1 (2026-11-21), matiz para el 6.1a** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-37`: con el plan gratuito las tareas corren una vez al día y «¡Lo hemos conseguido!» sale a las 01:45 de la madrugada siguiente; al pasar al plan de pago, comprobar que ningún aviso a familias sale de madrugada.
   - **Reparto en entregas (2026-11-18):** **6.1a · Infraestructura y datos** (entornos separados, base en la UE, copias y restauración real, rol `korum_app`, cron, cubos de ficheros, Sentry, IP de confianza y topes en el borde, cookie por HTTPS y ensayo de rotación de la clave de cifrado) · **6.1b · Pagos y correo reales** (pago, reparto, reembolso y contracargo en el entorno de pruebas de Paycomet, página de pago, conciliación, venta de vales, cuenta real de email con SPF, DKIM y DMARC, y entorno de pruebas de Veri\*factu) · **6.1c · Descubribilidad, dispositivos y operación** (Search Console, Bing, IndexNow y tarjetas con el dominio definitivo; cámara y audio de la portería y del puesto de vales en iPhone y Android; `docs/MANUAL_OPERACION.md`; simulacro de restauración; `QA-OPS03`).
   - **De la segunda entrega de la SESIÓN T1** ([evaluación de impacto](legal/evaluacion-de-impacto.md) §9.1): **6.1a**, aceptar el contrato de encargo de cada proveedor (Vercel, Supabase, Brevo y Sentry, y también Plausible y el proveedor de facturación, que son encargados de KORUM) y anotar su razón social, la región de los datos y la garantía de transferencia para el Anexo III del [contrato de encargo](legal/contrato-de-encargo.md) y para el [registro de actividades](legal/registro-de-actividades.md); fijar y comprobar los plazos en sus cuentas (copias de seguridad y registros del alojamiento, 30 días como máximo; Sentry, 90 días). **6.1b**, plazo de los registros de envío en Brevo (12 meses como máximo) y, **si se va a encender Mi Hucha** (SESIÓN D1), fijar su gestión en `/admin/ajustes` con los precios reales de la pasarela: con los valores por defecto (0,25 € por cobro; pasarela 1 % + 0,09 €) KORUM pierde dinero desde unos 16 € al mes, y desde unos 12 € con el IVA dentro (Sprint 5.20); el aviso crítico `HUCHA_FEE_BELOW_GATEWAY_COST` de la consola debe quedar resuelto antes de encenderla. **6.1c**, el manual de operación incluye cuatro procedimientos: brecha de seguridad (aviso a las entidades afectadas en 48 horas; comunicación a la AEPD en 72, que KORUM presenta en nombre de cada entidad salvo que esta prefiera hacerlo; y aviso por email a las personas afectadas si el riesgo es alto, porque solo KORUM tiene sus emails); solicitud de derechos recibida fuera de *Mi cuenta*; entrega a una entidad de la lista de accesos de KORUM a sus datos en 30 días; y supresiones que hay que volver a aplicar tras restaurar una copia de seguridad, con la lista de supresiones guardada fuera de la copia.
@@ -1026,13 +1029,13 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
 - [ ] **SPRINT 6.1d — Rendimiento medido en la preproducción (P4):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `qa-e2e-verifier`.
-  - ⏱️ **Duración estimada:** 5–7 h.
+  - ⏱️ **Duración estimada:** 3–5 h.
   - **Alcance:** medir en la preproducción (LCP, INP, JavaScript inicial y consultas lentas) y optimizar solo lo que salga mal, incluida la deuda de volumen anotada: `loadLedgerPerInitiative` con `GROUP BY`, `loadBiSnapshot` por una sola fila, propagación de ajustes por lotes, cursor en el cierre de donaciones y la pulsación de «Filtrar».
   - **Gate QA:** `QA-X03` y los presupuestos de rendimiento de EXPERIENCIA §7.
 
 - [ ] **SPRINT 6.1e — Correcciones tras la accesibilidad real, la revisión externa y la prueba de intrusión y de carga (P21, P6, P7):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** para seguridad y dinero; **Claude Sonnet 5.5 · alto** para experiencia · auditoría según lo que se toque.
-  - ⏱️ **Duración estimada:** 1–3 entregas de 5–7 h (se concreta con los informes).
+  - ⏱️ **Duración estimada:** 1–3 entregas de 3–5 h (se concreta con los informes).
   - **Alcance:** lo que encuentren la prueba del promotor con VoiceOver, TalkBack y teclado en el pago, la portería y el puesto de vales (P21; al terminar se actualiza `/accesibilidad`), la revisión crítica externa (P6: el asistente prepara el dossier y prioriza; el promotor elige qué entra) y la prueba de intrusión y de carga de una empresa independiente (P7: todo hallazgo de seguridad se corrige). Lo que no se elija se descarta de forma expresa.
   - ⛓️ **Depende de:** P21 (promotor), P6 y P7 (externos, con presupuesto en P3).
 

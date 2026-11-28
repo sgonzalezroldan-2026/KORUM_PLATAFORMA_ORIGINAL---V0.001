@@ -95,9 +95,11 @@ export async function sendRenewalLink(db: KorumPrismaClient, actor: SessionActor
   const userId = await authorize(db, actor, organizationId, 'sponsor.renewal_link', sponsorId);
   const sponsor = await db.sponsor.findUniqueOrThrow({
     where: { id: sponsorId },
-    select: { id: true, status: true, autoRenew: true, renewalInvitedAt: true, paidAt: true, email: true, amountCents: true, expiresAt: true, organization: { select: { contentLocale: true } }, contribution: { select: { locale: true } }, renewals: { where: { paidAt: { not: null } }, select: { id: true }, take: 1 } }
+    select: { id: true, status: true, autoRenew: true, renewalInvitedAt: true, paidAt: true, email: true, amountCents: true, expiresAt: true, mode: true, amplifiesId: true, organization: { select: { contentLocale: true, sponsorMode: true } }, contribution: { select: { locale: true } }, renewals: { where: { paidAt: { not: null } }, select: { id: true }, take: 1 } }
   });
-  if ((sponsor.status !== 'APPROVED' && sponsor.status !== 'CREDIT_POOL') || sponsor.paidAt === null || sponsor.renewals.length > 0 || !renewalWindowOpen(sponsor.expiresAt, now)) {
+  // Solo se renueva un año de publicidad de una entidad que sigue en publicidad (Sprint 5.16a).
+  const renewable = sponsor.mode === 'ADVERTISING' && sponsor.amplifiesId === null && sponsor.organization.sponsorMode === 'ADVERTISING';
+  if (!renewable || (sponsor.status !== 'APPROVED' && sponsor.status !== 'CREDIT_POOL') || sponsor.paidAt === null || sponsor.renewals.length > 0 || !renewalWindowOpen(sponsor.expiresAt, now)) {
     throw new SponsorReassignmentError('RENEWAL_NOT_OPEN');
   }
   const invitation = !sponsor.autoRenew;

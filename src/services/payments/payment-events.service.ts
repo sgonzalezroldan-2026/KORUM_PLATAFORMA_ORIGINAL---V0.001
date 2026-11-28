@@ -33,7 +33,8 @@ async function releaseMatching(
   if (bonusCents === 0) return 0;
   // Solo libera la bolsa de un comercio aprobado: si se le devolvió el patrocinio, la bolsa ya no existe y la donación cuenta sola (auditoría del 3.5).
   // Fallar aquí haría que Paycomet reintentara cada donación posterior para siempre.
-  const pool = await tx.sponsor.findFirst({ where: { initiativeId: contribution.initiativeId, isMatchingPool: true, status: 'APPROVED' }, select: { id: true } });
+  // Una sola bolsa activa por campaña (la moderación y el cobro de quien dona lo garantizan, Sprint 5.16a); el orden la hace determinista.
+  const pool = await tx.sponsor.findFirst({ where: { initiativeId: contribution.initiativeId, isMatchingPool: true, status: 'APPROVED' }, orderBy: { id: 'asc' }, select: { id: true } });
   if (!pool) return 0;
 
   const release = await tx.contribution.create({

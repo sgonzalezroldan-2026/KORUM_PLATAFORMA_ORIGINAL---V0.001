@@ -10,8 +10,12 @@ import { sponsorLevelOf } from '@/core/sponsors/sponsorship-rules';
 export interface SponsorOffer {
   /** Niveles de la entidad de menor a mayor: Bronce, Plata y Oro. */
   tiersCents: number[];
-  /** Fee de gestión publicitaria en puntos básicos (1500 = 15 %). */
+  /** Gestión de KORUM del modo de la entidad, en puntos básicos (1500 = 15 %). */
   feeBps: number;
+  /** Modo de la entidad (Sprint 5.16a): en publicidad el comercio paga además el IVA de la entidad; en donación no hay ventaja, cartel ni renovación. */
+  mode: 'DONATION' | 'ADVERTISING';
+  /** Donación a una entidad con la Ley 49/2002 acreditada: se pide la provincia del domicilio fiscal para el Modelo 182. */
+  certificate: boolean;
   /** Falso si la iniciativa ya tiene bolsa Matching 2x (activa o pendiente de aprobar). */
   matchingAvailable: boolean;
 }
@@ -27,6 +31,8 @@ export interface SponsorDraft {
   promo: string;
   promoCode: string;
   autoRenew: boolean;
+  /** Provincia del domicilio fiscal (solo en donación con certificado); vacía si no la elige. */
+  provinceCode: string;
 }
 
 /** El nivel sugerido (⭐) es el del medio: Plata. */
@@ -36,7 +42,7 @@ export function suggestedTier(offer: SponsorOffer): number {
 }
 
 export function initialSponsorDraft(offer: SponsorOffer): SponsorDraft {
-  return { tierCents: suggestedTier(offer), matchingPool: false, businessName: '', contactPerson: '', phone: '', email: '', sector: '', promo: '', promoCode: '', autoRenew: true };
+  return { tierCents: suggestedTier(offer), matchingPool: false, businessName: '', contactPerson: '', phone: '', email: '', sector: '', promo: '', promoCode: '', autoRenew: true, provinceCode: '' };
 }
 
 const storageKey = (initiativeId: number) => `korum:sponsor:${initiativeId}`;
@@ -71,7 +77,8 @@ export function loadSponsorDraft(initiativeId: number, offer: SponsorOffer): Spo
     sector: text('sector', 80),
     promo: text('promo', 140),
     promoCode: text('promoCode', 30),
-    autoRenew: value.autoRenew !== false
+    autoRenew: value.autoRenew !== false,
+    provinceCode: typeof value.provinceCode === 'string' && /^\d{2}$/.test(value.provinceCode) ? value.provinceCode : ''
   };
 }
 
@@ -83,8 +90,9 @@ export function clearSponsorDraft(initiativeId: number): void {
   }
 }
 
-export function buildSponsorPayload(input: { orgSlug: string; initiativeId: number; locale: 'es' | 'ca' | 'en'; method: CheckoutMethod; draft: SponsorDraft; taxId: string }) {
-  const { draft } = input;
+export function buildSponsorPayload(input: { orgSlug: string; initiativeId: number; locale: 'es' | 'ca' | 'en'; method: CheckoutMethod; draft: SponsorDraft; taxId: string; offer: SponsorOffer }) {
+  const { draft, offer } = input;
+  const donation = offer.mode === 'DONATION';
   return {
     orgSlug: input.orgSlug,
     initiativeId: input.initiativeId,
@@ -98,8 +106,11 @@ export function buildSponsorPayload(input: { orgSlug: string; initiativeId: numb
     phone: draft.phone.trim(),
     email: draft.email.trim(),
     sector: draft.sector.trim(),
-    promo: draft.promo.trim(),
-    promoCode: draft.promoCode.trim(),
-    autoRenew: draft.autoRenew
+    // Un comercio que dona no tiene ventaja ni renovación (decisión 23): no se envían aunque el borrador los guarde.
+    promo: donation ? '' : draft.promo.trim(),
+    promoCode: donation ? '' : draft.promoCode.trim(),
+    autoRenew: !donation && draft.autoRenew,
+    ...(donation && offer.certificate && draft.provinceCode ? { provinceCode: draft.provinceCode } : {}),
+    expectedMode: offer.mode
   };
 }

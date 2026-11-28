@@ -65,7 +65,9 @@ type RenewalContext = Awaited<ReturnType<typeof loadSponsorRenewalContext>>;
 
 function view(row: ModerationSponsorRow, context: RenewalContext, now: Date): ModerationSponsorView {
   const active = (row.status === 'APPROVED' || row.status === 'CREDIT_POOL') && row.paidAt !== null && row.renewals.length === 0;
-  const renewable = active && row.autoRenew;
+  // Un comercio que dona, una ampliación o un año de una entidad que volvió a donación no se renuevan: el panel no lo ofrece (Sprint 5.16a).
+  const renewableKind = row.mode === 'ADVERTISING' && row.amplifiesId === null && row.organization.sponsorMode === 'ADVERTISING';
+  const renewable = active && renewableKind && row.autoRenew;
   const opensAt = new Date(row.expiresAt.getTime() - RENEWAL_LINK_DAYS * 86_400_000);
   const status = row.status as SponsorModerationStatus;
   // De un comercio ya cerrado (no admitido o devuelto) la entidad no necesita el contacto: no se envía al navegador (minimización).
@@ -99,7 +101,7 @@ function view(row: ModerationSponsorRow, context: RenewalContext, now: Date): Mo
     renewalOpen: renewable && renewalWindowOpen(row.expiresAt, now),
     renewalOpensAt: renewable && now.getTime() < opensAt.getTime() ? opensAt.toISOString() : null,
     lateCharge: row.status === 'PENDING' && row.renewedFromId === null && row.amountCents > 0 && row.reassignedCents >= row.amountCents,
-    renewalInvitable: active && !row.autoRenew && row.renewalInvitedAt === null && renewalWindowOpen(row.expiresAt, now),
+    renewalInvitable: active && renewableKind && !row.autoRenew && row.renewalInvitedAt === null && renewalWindowOpen(row.expiresAt, now),
     renewalInvitedAt: row.renewalInvitedAt?.toISOString() ?? null,
     assignable:
       status === 'CREDIT_POOL' && row.contribution

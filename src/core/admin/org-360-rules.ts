@@ -31,6 +31,7 @@ export const customTariffSchema = z
     t2Bps: bps,
     t3Bps: bps,
     sponsorFeeBps: bps,
+    sponsorDonationFeeBps: bps,
     fullIntegrityCheckCents: cents(TARIFF_LIMITS.fullIntegrityCheckCents),
     ticketFeeFixedCents: cents(TARIFF_LIMITS.ticketFeeFixedCents),
     ticketFeeBps: bps,
@@ -46,7 +47,7 @@ export const tariffSchema = z.discriminatedUnion('customRules', [customTariffSch
 export type TariffInput = z.infer<typeof tariffSchema>;
 export type CustomTariff = z.infer<typeof customTariffSchema>;
 
-/** Los trece valores de una tarifa (los mismos campos en `Organization` y en `GlobalConfig`). */
+/** Los catorce valores de una tarifa (los mismos campos en `Organization` y en `GlobalConfig`). */
 export type TariffValues = Omit<CustomTariff, 'customRules'>;
 
 /** Copia solo los campos de la tarifa de cualquier objeto que los tenga (una entidad, la configuración global o un formulario). */
@@ -57,6 +58,7 @@ export function pickTariffValues(source: TariffValues): TariffValues {
     t2Bps: source.t2Bps,
     t3Bps: source.t3Bps,
     sponsorFeeBps: source.sponsorFeeBps,
+    sponsorDonationFeeBps: source.sponsorDonationFeeBps,
     fullIntegrityCheckCents: source.fullIntegrityCheckCents,
     ticketFeeFixedCents: source.ticketFeeFixedCents,
     ticketFeeBps: source.ticketFeeBps,

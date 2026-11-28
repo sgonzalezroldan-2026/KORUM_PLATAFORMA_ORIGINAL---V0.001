@@ -358,7 +358,8 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     const order = new URL(started.url, 'http://localhost').searchParams.get('pedido')!;
     const charge = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order } });
     expect(await deliver('PAYMENT', order, charge.totalChargedCents)).toMatchObject({ status: 200, outcome: 'PROCESSED' });
-    await approveSponsor(db, context.director, organizationId, { sponsorId: charge.sponsorId! }, { hmacSecret: TEST_HMAC_SECRET });
+    // En donación (por defecto desde el Sprint 5.16a) queda admitido al cobrarse y su bolsa ya está activa; en publicidad lo admitiría la entidad.
+    if ((await db.sponsor.findUniqueOrThrow({ where: { id: charge.sponsorId! } })).status === 'PENDING') await approveSponsor(db, context.director, organizationId, { sponsorId: charge.sponsorId! }, { hmacSecret: TEST_HMAC_SECRET });
     await paid(organizationId, initiativeId, 1_500);
 
     const figures = async () => {

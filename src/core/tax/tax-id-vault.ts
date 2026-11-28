@@ -43,6 +43,14 @@ export function sealSponsorTaxId(keyring: Keyring, organizationId: string, rawTa
   return { cifEnc: sealed, cifKeyVersion: keyVersion };
 }
 
+/**
+ * Huella del NIF de un comercio dentro de su entidad (Sprint 5.16a): reconoce al mismo comercio aunque pague con otro email (decisión del promotor del
+ * 2026-11-27) sin guardar el NIF en claro. Atada a la entidad: la misma huella no relaciona a un comercio entre entidades distintas.
+ */
+export function sponsorTaxIdHmac(hmacSecret: string, organizationId: string, rawTaxId: string): string {
+  return dataHmac(hmacSecret, HMAC_PURPOSE.sponsorTaxId, `${organizationId}:${compactTaxId(rawTaxId, 'del comercio')}`);
+}
+
 export const openSponsorTaxId = (keyring: Keyring, sponsor: { organizationId: string; cifEnc: string; cifKeyVersion: number | null }) =>
   openValue(keyring, sponsor.cifEnc, sponsor.cifKeyVersion, CRYPTO_CONTEXT.sponsorTaxId(sponsor.organizationId));
 

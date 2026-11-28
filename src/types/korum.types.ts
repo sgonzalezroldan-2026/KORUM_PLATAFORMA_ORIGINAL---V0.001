@@ -119,6 +119,8 @@ export interface KorumGlobalRulesCents {
   t2Bps: number;
   t3Bps: number;
   sponsorFeeBps: number;
+  /** Gestión de KORUM de un comercio que dona (Sprint 5.16a); `sponsorFeeBps` es la de publicidad. */
+  sponsorDonationFeeBps: number;
   fullIntegrityCheckCents: number;
   guaranteePresetsCents: number[];
   defaultGuaranteeIdx: number;
@@ -201,6 +203,8 @@ export interface KorumOrganization {
   t2Bps: number;
   t3Bps: number;
   sponsorFeeBps: number;
+  /** Gestión de KORUM de un comercio que dona (Sprint 5.16a); `sponsorFeeBps` es la de publicidad. */
+  sponsorDonationFeeBps: number;
   fullIntegrityCheckCents: number;
   ticketFeeFixedCents: number;
   ticketFeeBps: number;

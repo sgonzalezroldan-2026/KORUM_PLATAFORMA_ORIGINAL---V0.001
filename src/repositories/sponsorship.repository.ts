@@ -16,7 +16,9 @@ import { ResourceNotFoundError } from './tenant-guard';
  */
 export async function listFriendlySponsors(db: KorumPrismaClient, slug: string, now: Date) {
   return db.sponsor.findMany({
-    where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, expiresAt: { gt: now }, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
+    // Solo los de publicidad, una vez cada uno (las ampliaciones suman a su año, que lleva la categoría de la suma). Los que donan no tienen distintivo:
+    // su agradecimiento solo con el nombre llega en el Sprint 5.16b (decisión 23).
+    where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, mode: 'ADVERTISING', amplifiesId: null, expiresAt: { gt: now }, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
     select: { id: true, name: true, sector: true, categoryLevel: true, tierRank: true, promo: true, code: true, logoFile: { select: { id: true, visibility: true, deletedAt: true } } },
     orderBy: [{ tierRank: 'desc' }, { id: 'asc' }]
   });
@@ -56,7 +58,7 @@ export async function getSponsorshipContext(db: KorumPrismaClient, slug: string,
       status: true,
       closesAt: true,
       matchingPoolTotalCents: true,
-      organization: { select: { name: true, legalName: true, sponsorTiersCents: true, sponsorFeeBps: true } }
+      organization: { select: { name: true, legalName: true, sponsorTiersCents: true, sponsorFeeBps: true, sponsorDonationFeeBps: true, sponsorMode: true, ley49: true, ley49VerifiedAt: true } }
     }
   });
   if (!initiative) throw new ResourceNotFoundError('Iniciativa');
@@ -75,7 +77,7 @@ export async function getSponsorshipResult(db: KorumPrismaClient, slug: string, 
       amountCents: true,
       totalChargedCents: true,
       paymentMethod: true,
-      sponsor: { select: { name: true, categoryLevel: true, isMatchingPool: true, status: true, autoRenew: true, renewedFromId: true, reassignedCents: true } },
+      sponsor: { select: { name: true, categoryLevel: true, isMatchingPool: true, status: true, autoRenew: true, renewedFromId: true, reassignedCents: true, mode: true } },
       initiative: { select: { id: true, title: true, status: true, translationsJson: true, raisedCents: true, goalCents: true, totalContributions: true, organization: { select: { name: true, contentLocale: true } } } }
     }
   });
@@ -93,7 +95,7 @@ export async function getSponsorshipDocuments(db: KorumPrismaClient, slug: strin
       status: true,
       createdAt: true,
       paymentMethod: true,
-      organization: { select: { name: true, legalName: true, slug: true, contentLocale: true } },
+      organization: { select: { name: true, legalName: true, slug: true, contentLocale: true, cif: true, ley49: true, ley49VerifiedAt: true } },
       initiative: { select: { id: true, title: true } },
       sponsor: {
         select: {
@@ -104,6 +106,11 @@ export async function getSponsorshipDocuments(db: KorumPrismaClient, slug: strin
           categoryLevel: true,
           isMatchingPool: true,
           renewedFromId: true,
+          mode: true,
+          amplifiesId: true,
+          entityVatCents: true,
+          amountCents: true,
+          reassignedCents: true,
           feeGeneratedCents: true,
           status: true,
           expiresAt: true,

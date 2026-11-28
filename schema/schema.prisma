@@ -181,6 +181,21 @@ enum SponsorStatus {
   REFUNDED
 }
 
+/// Modo de los comercios de una entidad (Sprint 5.16a, decisión 23). `DONATION` (por defecto): el comercio dona, sin moderación, sin categoría ni
+/// renovación, y entra en el Modelo 182 si la entidad tiene la Ley 49/2002 acreditada. `ADVERTISING`: patrocinio con publicidad, solo si la entidad
+/// declara que puede facturar con IVA; el comercio paga además el IVA de la entidad sobre el nivel, la entidad lo modera y le da distintivo y cartel.
+enum SponsorMode {
+  DONATION
+  ADVERTISING
+}
+
+/// Qué entra en el Fondo de actividades de un comercio (Sprint 5.16a): su bolsa vencida (Sprint 4.2f) o el IVA de la entidad de un comercio en modo
+/// publicidad, al admitirlo (decisión del promotor del 2026-11-27). Distinguirlos dice qué parte del Fondo es su nivel al deshacer un cobro.
+enum ActivityFundDepositKind {
+  EXPIRED_POOL
+  ENTITY_VAT
+}
+
 enum SponsorRenewalRule {
   SOONEST
   PROPORTIONAL
@@ -380,7 +395,8 @@ enum LedgerAccount {
   GATEWAY_FEES_EXPENSE // Gasto: comisiones cobradas por Paycomet
   AUTO_BOOST_EXPENSE // Gasto: Auto-Impulso aportado por KORUM
   CHARGEBACK_LOSSES // Gasto: contracargos no recuperables
-  ORG_ACTIVITY_FUND // Pasivo: Fondo de actividades de la entidad (bolsas de comercios vencidas, Sprint 4.2f), por comercio
+  ORG_ACTIVITY_FUND // Pasivo: Fondo de actividades de la entidad (bolsas de comercios vencidas, Sprint 4.2f; IVA de la entidad, Sprint 5.16a), por comercio
+  SPONSOR_ENTITY_VAT // Pasivo: IVA de la entidad cobrado a un comercio en modo publicidad, a la espera de que la entidad lo admita (Sprint 5.16a), por comercio
 }
 
 enum LedgerDirection {
@@ -576,7 +592,10 @@ model GlobalConfig {
   t1Bps                   Int         @default(500)
   t2Bps                   Int         @default(400)
   t3Bps                   Int         @default(300)
+  /// Gestión de KORUM de un comercio en modo publicidad (decisión 23; antes, «gestión publicitaria»).
   sponsorFeeBps           Int         @default(1500)
+  /// Gestión de KORUM de un comercio que dona (modo donación, Sprint 5.16a).
+  sponsorDonationFeeBps   Int         @default(1500)
   /// Importe sugerido de la aportación voluntaria de garantía (el check va DESMARCADO por defecto).
   fullIntegrityCheckCents Int         @default(180)
   guaranteePresetsCents   Int[]       @default([0, 100, 200, 400])
@@ -848,7 +867,9 @@ model Organization {
   t1Bps                    Int                  @default(500)
   t2Bps                    Int                  @default(400)
   t3Bps                    Int                  @default(300)
+  /// Gestión de KORUM de un comercio en modo publicidad; `sponsorDonationFeeBps`, la de un comercio que dona (Sprint 5.16a).
   sponsorFeeBps            Int                  @default(1500)
+  sponsorDonationFeeBps    Int                  @default(1500)
   fullIntegrityCheckCents  Int                  @default(180)
   ticketFeeFixedCents      Int                  @default(45)
   ticketFeeBps             Int                  @default(200)
@@ -866,6 +887,11 @@ model Organization {
   defaultDonationIdx       Int                  @default(1)
   sponsorTiersCents        Int[]                @default([10000, 25000, 50000])
   sponsorRenewalRule       SponsorRenewalRule   @default(SOONEST)
+  /// Modo de sus comercios (Sprint 5.16a, decisión 23). Un cambio solo afecta a los pagos nuevos; lo decide una persona firmante, sin el Super-Admin.
+  sponsorMode              SponsorMode          @default(DONATION)
+  /// Declaración de que la entidad puede facturar con IVA (requisito del modo publicidad), bajo su responsabilidad: cuándo y quién. Se borra al volver a donación.
+  sponsorVatDeclaredAt     DateTime?
+  sponsorVatDeclaredById   String?
   participationGroupsJson  Json?
   minVotes                 Int                  @default(30)
   maxIdeaDays              Int                  @default(45)
@@ -888,9 +914,9 @@ model Organization {
   createdAt                DateTime             @default(now())
   updatedAt                DateTime             @updatedAt
 
-  logoFile              FileAsset?              @relation("OrgLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
-  bannerFile            FileAsset?              @relation("OrgBanner", fields: [bannerFileId], references: [id], onDelete: SetNull)
-  files                 FileAsset[]             @relation("OrgFiles")
+  logoFile              FileAsset?               @relation("OrgLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  bannerFile            FileAsset?               @relation("OrgBanner", fields: [bannerFileId], references: [id], onDelete: SetNull)
+  files                 FileAsset[]              @relation("OrgFiles")
   members               OrganizationMember[]
   directMessages        PlatformDirectMessage[]
   categories            OrganizationCategory[]
@@ -941,7 +967,7 @@ enum SuspensionFundsChoice {
 /// Suspensión de una entidad entera o de una sola campaña por el Super-Admin (Sprint 5.10d, decisión 56). Nunca se borra ni termina el contrato de encargo:
 /// se levanta (`liftedAt`). Una activa por alcance (índice único parcial en la migración).
 model OrganizationSuspension {
-  id                 Int                     @id @default(autoincrement())
+  id                 Int                       @id @default(autoincrement())
   organizationId     String
   /// Vacío: toda la entidad. Con valor: solo esa campaña.
   initiativeId       Int?
@@ -953,12 +979,12 @@ model OrganizationSuspension {
   /// Plazo que KORUM indica para corregir la causa (opcional).
   correctionDeadline DateTime?
   createdById        String
-  createdAt          DateTime                @default(now())
+  createdAt          DateTime                  @default(now())
   liftedAt           DateTime?
   liftedById         String?
   liftNote           String?
-  organization       Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  initiative         Initiative?             @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  organization       Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  initiative         Initiative?               @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
   fundsDecisions     SuspensionFundsDecision[]
   fundRelease        SuspensionFundRelease?
 
@@ -1272,6 +1298,15 @@ model Sponsor {
   tierLabel            String
   amountCents          Int
   feeGeneratedCents    Int
+  /// Modo de la entidad cuando se pagó (Sprint 5.16a): un cambio de modo solo afecta a los pagos nuevos.
+  mode                 SponsorMode          @default(ADVERTISING)
+  /// IVA de la entidad sobre el nivel (solo en modo publicidad): lo paga el comercio encima y va al Fondo de actividades de la entidad al admitirlo.
+  entityVatCents       Int                  @default(0)
+  /// HMAC del NIF, atado a la entidad: reconoce al mismo comercio aunque cambie su email (decisión del promotor del 2026-11-27).
+  cifHmac              String?
+  /// Ampliación (Sprint 5.16a, decisión 25): pago nuevo de un comercio ya admitido en publicidad. Apunta a su año (la fila que se ve), no se modera ni se
+  /// devuelve, vence con él y suma a su categoría.
+  amplifiesId          Int?
   isMatchingPool       Boolean              @default(false)
   promo                String
   code                 String
@@ -1298,6 +1333,8 @@ model Sponsor {
   paymentMethodToken  PaymentMethodToken?   @relation(fields: [paymentMethodTokenId], references: [id], onDelete: SetNull)
   renewedFrom         Sponsor?              @relation("SponsorRenewal", fields: [renewedFromId], references: [id], onDelete: Restrict)
   renewals            Sponsor[]             @relation("SponsorRenewal")
+  amplifies           Sponsor?              @relation("SponsorAmplification", fields: [amplifiesId], references: [id], onDelete: Restrict)
+  amplifications      Sponsor[]             @relation("SponsorAmplification")
   invoices            Invoice[]
   escrowLedgerEntries EscrowLedgerEntry[]
   contribution        Contribution?
@@ -1307,6 +1344,8 @@ model Sponsor {
 
   @@index([organizationId, status])
   @@index([renewedFromId])
+  @@index([amplifiesId])
+  @@index([organizationId, cifHmac])
 }
 
 /// Dinero de un patrocinio colocado desde la bolsa en otra campaña (Sprint 4.2d). Paycomet reparte cobro a cobro con el pedido original y su ventana de
@@ -1335,12 +1374,13 @@ model SponsorAllocation {
 /// admitido al vencer su plazo, sin campaña a la que llevarlo. El dinero no se devuelve al comercio: la entidad lo usa para sus actividades y lo liquida
 /// a su cuenta con doble firma, cobro a cobro desde el pedido original del comercio (`contributionId`). Solo alta (trigger).
 model ActivityFundDeposit {
-  id             Int      @id @default(autoincrement())
+  id             Int                     @id @default(autoincrement())
   organizationId String
   sponsorId      Int
   contributionId Int
   amountCents    Int
-  createdAt      DateTime @default(now())
+  kind           ActivityFundDepositKind @default(EXPIRED_POOL)
+  createdAt      DateTime                @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   sponsor      Sponsor      @relation(fields: [sponsorId], references: [id], onDelete: Restrict)

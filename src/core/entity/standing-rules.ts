@@ -77,7 +77,7 @@ export const exitIsCancellable = (status: string): boolean => status === 'NOTICE
 export const RUNNING_INITIATIVE_STATUSES = ['FUNDRAISING', 'GOAL_REACHED', 'EXPIRED', 'RESIZE_VOTING', 'REFUNDING'] as const;
 
 /** Cuentas del libro mayor que, con saldo a nombre de la entidad, significan que aún queda dinero por mover. */
-export const ENTITY_MONEY_ACCOUNTS = ['INITIATIVE_ESCROW', 'ORG_PAYABLE', 'ORG_ACTIVITY_FUND', 'SPONSOR_CREDIT_POOL', 'MATCHING_POOL'] as const;
+export const ENTITY_MONEY_ACCOUNTS = ['INITIATIVE_ESCROW', 'ORG_PAYABLE', 'ORG_ACTIVITY_FUND', 'SPONSOR_CREDIT_POOL', 'MATCHING_POOL', 'SPONSOR_ENTITY_VAT'] as const;
 
 /**
  * Qué puede hacer una entidad suspendida (condiciones §15.2, decisión 99): consultar todo, y además, siempre, lo imprescindible para cumplir sus obligaciones

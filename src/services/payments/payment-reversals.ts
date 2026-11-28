@@ -7,6 +7,8 @@ import { revokePassInTx } from '@/core/ticketing/ticket-issuance';
 import { inTransaction, type Db } from '@/lib/db';
 import { queueRefundIssued } from '@/services/email/outbox-writers';
 import { rescaleResizedAfterLoss } from '@/services/resize/resized-loss';
+import { refreshSponsorCategory } from '@/services/sponsors/sponsor-category';
+import { placeEntityVatLines } from './entity-vat-reversals';
 import { applyMovedUndo, movedPayinLines } from './moved-sponsor-reversals';
 import { PaymentProviderError, type PaymentProvider } from './payment-provider';
 import { retireMatchingPool, splitReleasedPool, type PayinToUndo } from './sponsor-reversals';
@@ -108,8 +110,10 @@ export async function payinLinesOf(db: Db, contribution: ContributionRow, now: D
     userId: entry.userId,
     sponsorId: entry.sponsorId
   }));
-  const moved = await movedPayinLines(db, contribution, lines, now);
-  if (!moved) return splitReleasedPool(db, lines);
+  // El IVA de la entidad (modo publicidad, Sprint 5.16a) ya no está en la espera si la entidad lo admitió: sale de donde esté hoy.
+  const placed = await placeEntityVatLines(db, lines);
+  const moved = await movedPayinLines(db, contribution, placed, now);
+  if (!moved) return splitReleasedPool(db, placed);
   const origin = await splitReleasedPool(db, moved.originLines);
   return { lines: [...moved.lines, ...origin.lines], poolReleasedCents: origin.poolReleasedCents, moved: moved.undo };
 }
@@ -169,8 +173,10 @@ export async function removeFromInitiative(tx: Db, contribution: ContributionRow
   let leavesRaised = contribution.amountCents + bonusCents;
   let leavesCount = 1;
   if (contribution.type === 'SPONSORSHIP' && contribution.sponsorId) {
-    const sponsor = await tx.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId }, select: { id: true, isMatchingPool: true, status: true } });
+    const sponsor = await tx.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId }, select: { id: true, isMatchingPool: true, status: true, amplifiesId: true } });
     await tx.sponsor.update({ where: { id: contribution.sponsorId }, data: { status: 'REFUNDED', creditPoolAt: null } });
+    // Una ampliación deshecha deja de sumar a la categoría de su año (Sprint 5.16a).
+    if (sponsor.amplifiesId !== null) await refreshSponsorCategory(tx, sponsor.amplifiesId);
     if (payin.moved) {
       // Reasignado (Sprint 4.2d): el origen solo pierde lo que aún tenía (lo liberado de su bolsa) y las otras campañas, lo suyo.
       leavesRaised = payin.poolReleasedCents;

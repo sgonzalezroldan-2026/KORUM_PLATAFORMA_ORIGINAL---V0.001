@@ -5,7 +5,8 @@ import { signCheckoutResult, spanishFiscalYear } from '@/core/checkout/checkout-
 import { hashIpSubnet } from '@/core/security/device-signals';
 import { renewalExpiry, renewalWindowOpen, type SponsorRenewalRule } from '@/core/sponsors/sponsor-reassignment-rules';
 import { newRenewalOrder, readRenewalToken } from '@/core/sponsors/sponsor-renewal-token';
-import { calculateSponsorCharge } from '@/core/sponsors/sponsorship-rules';
+import { RENEWABLE_ORGANIZATION_WHERE, RENEWABLE_SPONSOR_WHERE } from '@/core/sponsors/sponsor-mode-rules';
+import { calculateSponsorCharge, sponsorLevelOf } from '@/core/sponsors/sponsorship-rules';
 import { inTransaction } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
@@ -19,7 +20,11 @@ import { startHostedRedirect } from './hosted-checkout';
  * Renovación anual de un comercio amigo (Sprint 4.2d). Sin tarjeta guardada: el comercio recibe un enlace firmado por email (preaviso de 30 días y el
  * día que vence) y paga en la página de Paycomet, con el mismo flujo que su primer patrocinio. Cada año es un patrocinio nuevo (fila y pedido `KR`
  * propios, con su factura); la entidad ya lo admitió, así que no vuelve a moderación. Su dinero entra en su bolsa y se coloca según la regla de la
- * entidad al confirmarse el cobro (`completeRenewalInTx`). El importe es el del año anterior; el fee, el de la entidad hoy.
+ * entidad al confirmarse el cobro (`completeRenewalInTx`). El importe es el del año anterior; la gestión, la de publicidad de la entidad hoy.
+ *
+ * Solo renueva un año de publicidad de una entidad que sigue en publicidad (Sprint 5.16a): un comercio que dona no renueva, y si la entidad vuelve a donación
+ * su distintivo termina en su fecha (decisión del promotor del 2026-11-27). La renovación lleva el IVA de la entidad encima del nivel, como cualquier pago en
+ * publicidad.
  *
  * También renueva quien no marcó «renovar cada año» si la entidad le envió su invitación de ese año (Sprint 4.2f, `renewalInvitedAt`); su año nuevo
  * sigue sin renovación automática: el año siguiente necesitará otra invitación.
@@ -30,7 +35,7 @@ async function findRenewable(db: KorumPrismaClient, secret: string, slug: string
   const parsed = readRenewalToken(secret, token);
   if (!parsed) return { status: 'INVALID' as const };
   const sponsor = await db.sponsor.findFirst({
-    where: { id: parsed.sponsorId, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE } },
+    where: { id: parsed.sponsorId, ...RENEWABLE_SPONSOR_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE, ...RENEWABLE_ORGANIZATION_WHERE } },
     select: {
       id: true,
       organizationId: true,
@@ -38,6 +43,7 @@ async function findRenewable(db: KorumPrismaClient, secret: string, slug: string
       name: true,
       cifEnc: true,
       cifKeyVersion: true,
+      cifHmac: true,
       contactPerson: true,
       phone: true,
       email: true,
@@ -56,7 +62,7 @@ async function findRenewable(db: KorumPrismaClient, secret: string, slug: string
       expiresAt: true,
       contribution: { select: { locale: true } },
       renewals: { where: { paidAt: { not: null } }, select: { id: true }, take: 1 },
-      organization: { select: { name: true, sponsorFeeBps: true, sponsorRenewalRule: true } }
+      organization: { select: { name: true, sponsorFeeBps: true, sponsorRenewalRule: true, sponsorTiersCents: true } }
     }
   });
   if (!sponsor || sponsor.paidAt === null) return { status: 'INVALID' as const };
@@ -75,6 +81,7 @@ export type RenewalOffer =
       name: string;
       level: 'ORO' | 'PLATA' | 'BRONCE';
       amountCents: number;
+      entityVatCents: number;
       feeCents: number;
       vatCents: number;
       totalCents: number;
@@ -87,13 +94,14 @@ export async function loadRenewalOffer(db: KorumPrismaClient, secret: string, sl
   const found = await findRenewable(db, secret, slug, token, now);
   if (found.status !== 'OK') return { status: found.status };
   const { sponsor } = found;
-  const charge = calculateSponsorCharge(sponsor.amountCents, sponsor.organization.sponsorFeeBps);
+  const charge = calculateSponsorCharge(sponsor.amountCents, sponsor.organization.sponsorFeeBps, 'ADVERTISING');
   return {
     status: 'OK',
     organizationName: sponsor.organization.name,
     name: sponsor.name,
-    level: sponsor.categoryLevel,
+    level: sponsorLevelOf(sponsor.amountCents, sponsor.organization.sponsorTiersCents).level,
     amountCents: charge.amountCents,
+    entityVatCents: charge.entityVatCents,
     feeCents: charge.feeCents,
     vatCents: charge.vatCents,
     totalCents: charge.totalChargedCents,
@@ -119,7 +127,7 @@ export async function startSponsorRenewal(deps: CheckoutDeps, raw: unknown, cont
   const anchor = (await deps.db.initiative.findFirst({ where: { organizationId: sponsor.organizationId, status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now } }, orderBy: [{ closesAt: 'asc' }, { id: 'asc' }], select: { id: true } }))?.id ?? sponsor.initiativeId;
   if (anchor === null) return { status: 'UNAVAILABLE' };
 
-  const charge = calculateSponsorCharge(sponsor.amountCents, sponsor.organization.sponsorFeeBps);
+  const charge = calculateSponsorCharge(sponsor.amountCents, sponsor.organization.sponsorFeeBps, 'ADVERTISING');
   const order = newRenewalOrder();
   await inTransaction(deps.db, async (tx) => {
     // Un pedido de renovación sin pagar del mismo año se da por abandonado (si al final llega su cobro, renueva el año siguiente: Sprint 4.2f).
@@ -132,16 +140,20 @@ export async function startSponsorRenewal(deps: CheckoutDeps, raw: unknown, cont
         name: sponsor.name,
         cifEnc: sponsor.cifEnc,
         cifKeyVersion: sponsor.cifKeyVersion,
+        cifHmac: sponsor.cifHmac,
         contactPerson: sponsor.contactPerson,
         phone: sponsor.phone,
         email: sponsor.email,
         logoFileId: sponsor.logoFileId,
         sector: sponsor.sector,
-        categoryLevel: sponsor.categoryLevel,
-        tierRank: sponsor.tierRank,
+        // La categoría de lo que paga: el pago de su año, sin las ampliaciones, que no se renuevan (Sprint 5.16a).
+        categoryLevel: sponsorLevelOf(sponsor.amountCents, sponsor.organization.sponsorTiersCents).level,
+        tierRank: sponsorLevelOf(sponsor.amountCents, sponsor.organization.sponsorTiersCents).rank,
         tierLabel: sponsor.tierLabel,
         amountCents: charge.amountCents,
         feeGeneratedCents: charge.feeCents,
+        mode: 'ADVERTISING',
+        entityVatCents: charge.entityVatCents,
         // Una renovación no es una bolsa Matching 2x: su dinero se coloca con la regla de la entidad.
         isMatchingPool: false,
         promo: sponsor.promo,

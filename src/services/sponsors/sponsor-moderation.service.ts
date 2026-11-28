@@ -1,6 +1,5 @@
 import type { z } from 'zod';
 import { signCheckoutResult } from '@/core/checkout/checkout-rules';
-import { getAccountBalance } from '@/core/finance/ledger-balances';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { approveSponsorSchema, badgeExpiryFrom, needsDecision, rejectSponsorSchema, SponsorModerationError } from '@/core/sponsors/sponsor-moderation-rules';
 import { inTransaction, QUEUED_TRANSACTION, type Db } from '@/lib/db';
@@ -8,8 +7,9 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { requireOwnedResource } from '@/repositories/ownership';
 import { authorizeTenant, assertNotSuspended, recordAudit, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { RectificationNotAllowedError, rectifyInvoice } from '@/services/invoicing/invoice.service';
-import { approveRefundInTx, PaymentReconciliationError, RefundNotAllowedError } from '@/services/payments/payment-reversals';
+import { approveRefundInTx, RefundNotAllowedError } from '@/services/payments/payment-reversals';
 import type { InvoicingContext } from '@/services/payments/sponsorship-events';
+import { activateMatchingPool, depositEntityVat, MatchingPoolTakenError } from './sponsor-admission';
 import { relocateSponsor } from './sponsor-reassignment.service';
 
 /**
@@ -59,6 +59,7 @@ async function lockSponsor(tx: Db, id: number) {
       paidAt: true,
       amountCents: true,
       reassignedCents: true,
+      mode: true,
       isMatchingPool: true,
       categoryLevel: true,
       logoFileId: true,
@@ -82,6 +83,8 @@ function assertDecidable(sponsor: LockedSponsor): asserts sponsor is LockedSpons
  *
  * Un comercio cuyo pago llegó con la campaña ya cerrada (Sprint 4.2f) tiene su dinero en su bolsa: al admitirlo se coloca en el acto con la regla de la
  * entidad (o espera en la bolsa con su plazo, y si vence, pasa al Fondo de actividades). Su bolsa Matching 2x nunca se activa en esa campaña.
+ *
+ * El IVA de la entidad que pagó el comercio (modo publicidad, Sprint 5.16a) pasa al Fondo de actividades de la entidad en la misma transacción.
  */
 export async function approveSponsor(db: KorumPrismaClient, actor: SessionActor, organizationId: string, payload: unknown, options: { hmacSecret: string }, now: Date = new Date()): Promise<{ matching: boolean }> {
   const { sponsorId } = parse(approveSponsorSchema, payload);
@@ -92,18 +95,20 @@ export async function approveSponsor(db: KorumPrismaClient, actor: SessionActor,
     // La bolsa solo se activa si la campaña sigue recaudando: en una que ya no admite donaciones nadie la liberaría. Ahí se queda en `MATCHING_POOL`
     // y la reasigna la tarea de comercios al liquidarse o devolverse la campaña (heredado del 4.2b, punto 2).
     const late = sponsor.reassignedCents >= sponsor.amountCents;
-    const initiative = sponsor.isMatchingPool && !late ? await tx.initiative.findUniqueOrThrow({ where: { id: sponsor.initiativeId }, select: { matchingPoolTotalCents: true, status: true } }) : null;
-    const activatePool = initiative?.status === 'FUNDRAISING';
-    if (initiative && activatePool) {
-      if (initiative.matchingPoolTotalCents > 0) throw new SponsorModerationError('MATCHING_TAKEN');
-      const { balanceCents } = await getAccountBalance(tx, 'MATCHING_POOL', { initiativeId: sponsor.initiativeId, sponsorId: sponsor.id });
-      if (balanceCents !== sponsor.amountCents) throw new PaymentReconciliationError(`La bolsa Matching 2x del comercio ${sponsor.id} tiene ${balanceCents} céntimos y su nivel es ${sponsor.amountCents}.`);
-      await tx.initiative.update({ where: { id: sponsor.initiativeId }, data: { matchingPoolTotalCents: sponsor.amountCents, matchingPoolRemainingCents: sponsor.amountCents, matchingSponsorName: sponsor.name } });
+    let activatePool = false;
+    if (sponsor.isMatchingPool && !late) {
+      try {
+        activatePool = await activateMatchingPool(tx, { ...sponsor, initiativeId: sponsor.initiativeId }, 'THROW');
+      } catch (error) {
+        if (error instanceof MatchingPoolTakenError) throw new SponsorModerationError('MATCHING_TAKEN');
+        throw error;
+      }
     }
     const expiresAt = badgeExpiryFrom(now);
     const { count } = await tx.sponsor.updateMany({ where: { id: sponsor.id, status: 'PENDING' }, data: { status: 'APPROVED', expiresAt } });
     if (count !== 1) throw new SponsorModerationError('WRONG_STATUS');
     if (late) await relocateSponsor(tx, sponsor.id, now);
+    await depositEntityVat(tx, sponsor.id, now);
 
     const order = sponsor.contribution.paycometOrder;
     await tx.outboxMessage.createMany({
@@ -153,7 +158,7 @@ export async function rejectSponsor(
       if (invoice && options.invoicing) {
         await rectifyInvoice(
           tx,
-          { invoiceId: invoice.id, issuerTaxId: options.invoicing.issuerTaxId, issuerName: options.invoicing.issuerName, keyring: options.invoicing.keyring, concept: 'Anulación del servicio de gestión publicitaria: la entidad no ha admitido el patrocinio' },
+          { invoiceId: invoice.id, issuerTaxId: options.invoicing.issuerTaxId, issuerName: options.invoicing.issuerName, keyring: options.invoicing.keyring, concept: 'Anulación del servicio de gestión: la entidad no ha admitido el patrocinio' },
           now
         );
       }

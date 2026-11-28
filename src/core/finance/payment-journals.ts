@@ -34,11 +34,12 @@ export function donationOrTicketPayinLines(
 
 /**
  * Cobro de un patrocinio de comercio (Regla 02 §5): el 100 % del nivel va íntegro a la hucha de la iniciativa —o a la bolsa *Matching 2x* si
- * el comercio la eligió—, y el fee de gestión publicitaria y su IVA quedan como ingreso e IVA repercutido de KORUM.
+ * el comercio la eligió—, la gestión de KORUM y su IVA quedan como ingreso e IVA repercutido de KORUM y, en modo publicidad, el IVA de la entidad
+ * queda a nombre de la entidad.
  */
 export function sponsorshipPayinLines(
   scope: Scope,
-  input: { sponsorId: number; amountCents: number; feeCents: number; vatCents: number; totalChargedCents: number; toMatchingPool: boolean; toCreditPool?: boolean }
+  input: { sponsorId: number; amountCents: number; entityVatCents: number; feeCents: number; vatCents: number; totalChargedCents: number; toMatchingPool: boolean; toCreditPool?: boolean }
 ): JournalLine[] {
   // Una renovación anual (Sprint 4.2d) entra en la bolsa del comercio y desde ella se coloca según la regla de la entidad.
   const level: JournalLine = input.toCreditPool
@@ -47,6 +48,8 @@ export function sponsorshipPayinLines(
       ? { account: 'MATCHING_POOL', direction: 'CREDIT', amountCents: input.amountCents, ...scope, sponsorId: input.sponsorId }
       : { account: 'INITIATIVE_ESCROW', direction: 'CREDIT', amountCents: input.amountCents, ...scope };
   const lines: JournalLine[] = [{ account: 'PSP_CLEARING', direction: 'DEBIT', amountCents: input.totalChargedCents, organizationId: scope.organizationId }, level];
+  // El IVA de la entidad (modo publicidad, Sprint 5.16a) es de la entidad: espera su admisión y después pasa a su Fondo de actividades.
+  if (input.entityVatCents > 0) lines.push({ account: 'SPONSOR_ENTITY_VAT', direction: 'CREDIT', amountCents: input.entityVatCents, organizationId: scope.organizationId, sponsorId: input.sponsorId });
   if (input.feeCents > 0) lines.push({ account: 'KORUM_REVENUE_SPONSOR_FEE', direction: 'CREDIT', amountCents: input.feeCents, organizationId: scope.organizationId });
   if (input.vatCents > 0) lines.push({ account: 'TAX_PAYABLE_VAT', direction: 'CREDIT', amountCents: input.vatCents, organizationId: scope.organizationId });
   return lines;

@@ -42,6 +42,7 @@ export const globalRulesSchema = z
     t2Bps: bps,
     t3Bps: bps,
     sponsorFeeBps: bps,
+    sponsorDonationFeeBps: bps,
     fullIntegrityCheckCents: cents(GLOBAL_RULE_LIMITS.guaranteeCents),
     guaranteePresetsCents: z.array(cents(GLOBAL_RULE_LIMITS.guaranteeCents)).length(GUARANTEE_PRESET_COUNT),
     defaultGuaranteeIdx: z.number().int().min(0).max(GUARANTEE_PRESET_COUNT - 1),

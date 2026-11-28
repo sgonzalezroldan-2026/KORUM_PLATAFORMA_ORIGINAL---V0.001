@@ -112,6 +112,7 @@ describe('QA-A03 · tarifas individuales: Zod rechaza lo imposible, nunca lo «p
     t2Bps: 400,
     t3Bps: 300,
     sponsorFeeBps: 1_500,
+    sponsorDonationFeeBps: 1_500,
     fullIntegrityCheckCents: 180,
     ticketFeeFixedCents: 45,
     ticketFeeBps: 200,
@@ -128,7 +129,7 @@ describe('QA-A03 · tarifas individuales: Zod rechaza lo imposible, nunca lo «p
   });
 
   it('acepta tarifas que pierden dinero: eso lo avisa la salud de precios, no bloquea el guardado', () => {
-    expect(tariffSchema.safeParse({ ...valid, ticketFeeFixedCents: 0, ticketFeeBps: 0, voucherFeeFixedCents: 0, voucherFeeBps: 0, fullIntegrityCheckCents: 0, t1Bps: 0, t2Bps: 0, t3Bps: 0, sponsorFeeBps: 0 }).success).toBe(true);
+    expect(tariffSchema.safeParse({ ...valid, ticketFeeFixedCents: 0, ticketFeeBps: 0, voucherFeeFixedCents: 0, voucherFeeBps: 0, fullIntegrityCheckCents: 0, t1Bps: 0, t2Bps: 0, t3Bps: 0, sponsorFeeBps: 0, sponsorDonationFeeBps: 0 }).success).toBe(true);
   });
 
   it.each([
@@ -152,9 +153,9 @@ describe('QA-A03 · tarifas individuales: Zod rechaza lo imposible, nunca lo «p
     expect(tariffSchema.safeParse({ customRules: false, t1Bps: 1 }).success).toBe(false);
   });
 
-  it('copia solo los trece campos de la tarifa (con la de los vales, Sprint 5.14a)', () => {
+  it('copia solo los catorce campos de la tarifa (con la de los vales, Sprint 5.14a, y la gestión de comercios que donan, Sprint 5.16a)', () => {
     const picked = pickTariffValues({ ...valid, extra: 'no' } as never);
-    expect(Object.keys(picked).sort()).toEqual(['exemptLimitCents', 'fullIntegrityCheckCents', 'maintActive', 'maintAnnualCapCents', 'maintPerInitCents', 'sponsorFeeBps', 't1Bps', 't2Bps', 't3Bps', 'ticketFeeBps', 'ticketFeeFixedCents', 'voucherFeeBps', 'voucherFeeFixedCents']);
+    expect(Object.keys(picked).sort()).toEqual(['exemptLimitCents', 'fullIntegrityCheckCents', 'maintActive', 'maintAnnualCapCents', 'maintPerInitCents', 'sponsorDonationFeeBps', 'sponsorFeeBps', 't1Bps', 't2Bps', 't3Bps', 'ticketFeeBps', 'ticketFeeFixedCents', 'voucherFeeBps', 'voucherFeeFixedCents']);
   });
 
   it('cambiar el límite exento mueve el cupo restante lo mismo: lo gastado no cambia y nunca pasa del límite ni baja de 0', () => {

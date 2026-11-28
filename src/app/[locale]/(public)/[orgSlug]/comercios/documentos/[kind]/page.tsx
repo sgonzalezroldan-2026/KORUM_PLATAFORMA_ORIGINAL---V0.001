@@ -48,7 +48,7 @@ export default async function SponsorDocumentPage({ params, searchParams }: Page
   const access = verifyCheckoutResult(secret, order, signature) ? 'FULL' : kind === 'cartel' && verifySponsorPoster(secret, order, signature) ? 'POSTER' : null;
   const documents = access ? await getSponsorshipDocuments(getPrisma(), orgSlug, order) : null;
   // El cartel no lleva el CIF; el justificante y las facturas, sí.
-  if (!documents?.sponsor || (kind !== 'cartel' && !documents.sponsor.cifEnc)) {
+  if (!documents?.sponsor || (kind !== 'cartel' && !documents.sponsor.cifEnc) || (kind === 'cartel' && documents.sponsor.mode === 'DONATION')) {
     return <EmptyState icon="🧾" title={t('invalid.title')} description={t('invalid.description')} headingLevel={1} role="alert" />;
   }
   const { cifEnc, cifKeyVersion } = documents.sponsor;

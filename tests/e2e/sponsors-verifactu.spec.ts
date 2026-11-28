@@ -23,7 +23,8 @@ async function openMerchantCheckout(page: Page) {
 
 async function fillBusiness(page: Page, name: string, taxId = 'B-12345674') {
   const modal = dialog(page);
-  await modal.getByLabel('Nombre comercial').fill(name);
+  // San José está en donación (Sprint 5.16a) y tiene la Ley 49/2002 acreditada: el certificado pide la razón social.
+  await modal.getByLabel('Razón social (o apellidos y nombre si eres autónomo)').fill(name);
   await modal.getByLabel('CIF o NIF de facturación').fill(taxId);
   await modal.getByLabel('Persona de contacto').fill('Marta López');
   await modal.getByLabel('Teléfono').fill('600 11 22 33');
@@ -104,12 +105,12 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     // La pestaña de comercio está activa y la de familia sigue disponible.
     await expect(modal.getByRole('tab', { name: /Soy comercio local/ })).toHaveAttribute('aria-selected', 'true');
     await expect(modal.getByRole('tab', { name: /Soy familia o vecino/ })).toHaveAttribute('aria-selected', 'false');
-    await expect(modal).toContainText('Patrocinio 100 % íntegro');
+    await expect(modal).toContainText('Donación 100 % íntegra a la entidad');
     await expect(modal.locator('input[type="password"]')).toHaveCount(0);
 
     // Sin datos no se paga: los errores salen junto a cada campo y el foco va al primero.
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
-    await expect(modal.getByLabel('Nombre comercial')).toBeFocused();
+    await expect(modal.getByLabel('Razón social (o apellidos y nombre si eres autónomo)')).toBeFocused();
     await expect(modal.getByRole('alert').first()).toContainText('obligatorio');
     await fillBusiness(page, name, 'B12345679');
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
@@ -117,14 +118,15 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     await expect(modal.getByRole('alert').first()).toContainText('no parece válido');
     await modal.getByLabel('CIF o NIF de facturación').fill('B-12345674');
 
-    // Nivel ORO: 600,00 € íntegros + 90,00 € de gestión + 18,90 € de IVA = 708,90 €.
-    await modal.locator('label').filter({ hasText: 'Oro' }).click();
+    // El importe más alto en donación: 600,00 € íntegros + 90,00 € de gestión + 18,90 € de IVA = 708,90 € (sin IVA de la entidad ni categoría).
+    await modal.getByRole('group', { name: '1. Elige el importe de tu donación' }).locator('label').last().click();
     const summary = modal.getByTestId('sponsor-summary');
-    await expect(summary).toContainText('600,00 € íntegros a la iniciativa + 90,00 € de gestión publicitaria (15 %) + 18,90 € de IVA');
+    await expect(summary).toContainText('600,00 € íntegros a la iniciativa + 90,00 € de gestión de KORUM (15 %) + 18,90 € de IVA de la gestión');
     await expect(summary).toContainText('Total: 708,90 €');
-    await modal.getByLabel('Descuento o ventaja para las familias (opcional)').fill('10 % en pan');
-    await modal.getByLabel('Código o cupón (opcional)').fill('E2E10');
-    await expect(modal.getByLabel(/Renovación anual: envíame por email el enlace/)).toBeChecked();
+    // Quien dona no tiene ventaja, código ni renovación (decisión 23); sí la provincia para el Modelo 182.
+    await expect(modal.getByLabel('Descuento o ventaja para las familias (opcional)')).toHaveCount(0);
+    await expect(modal.getByLabel(/Renovación anual/)).toHaveCount(0);
+    await modal.getByLabel('Provincia de tu domicilio fiscal (para el certificado)').selectOption('08');
     await expect(modal).not.toContainText('propina');
 
     if (testInfo.project.name === 'mobile') await expectNoHorizontalOverflow(page);
@@ -141,18 +143,20 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     await expect(celebration.getByRole('heading', { level: 1 })).toContainText(`¡Gracias, ${name}!`);
     await expect(celebration).toContainText('Has pagado 708,90 €');
     await expect(celebration).toContainText('Tus 600,00 € llegan íntegros a la hucha de la iniciativa');
-    await expect(celebration).toContainText('El centro revisará tu comercio');
+    // Sin moderación: no queda nada por revisar.
+    await expect(celebration).not.toContainText('El centro revisará tu comercio');
     await expectNoSeriousA11yViolations(page);
 
-    // Justificante: el 100 % del nivel, sin mezclar el fee.
+    // Certificado de donación (Ley 49/2002): el 100 % del importe, sin mezclar la gestión.
     await page.getByTestId('sponsor-doc-justificante').click();
     const receipt = page.getByTestId('sponsor-justificante');
     await expect(receipt).toBeVisible(NAVIGATION);
     await expect(receipt).toContainText(name);
     await expect(receipt).toContainText('B12345674');
     await expect(receipt).toContainText('600,00 €');
-    await expect(receipt).toContainText('Oro');
-    await expect(receipt).toContainText('Hucha de la iniciativa');
+    await expect(receipt.getByRole('heading', { level: 1 })).toHaveText('Certificado de donación (Ley 49/2002)');
+    await expect(receipt).toContainText('artículo 24');
+    await expect(receipt).not.toContainText('Oro');
     await expect(receipt).not.toContainText('90,00 €');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expectNoSeriousA11yViolations(page);
@@ -177,7 +181,7 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     await page.emulateMedia({ media: 'screen' });
     await expectNoSeriousA11yViolations(page);
 
-    // Mientras el centro no lo apruebe (Sprint 4.2), el comercio no aparece en el directorio público.
+    // Quien dona no sale en el directorio con categoría (su agradecimiento solo con el nombre llega en el Sprint 5.16b).
     await page.goto('/san-jose/comercios');
     await expect(page.getByRole('list', { name: 'Comercios amigos' })).not.toContainText(name);
     expect(errors).toEqual([]);
@@ -189,7 +193,7 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     await openMerchantCheckout(page);
     const modal = dialog(page);
     await fillBusiness(page, name);
-    await modal.getByLabel('Código o cupón (opcional)').fill('RECHAZO5');
+    await modal.getByLabel('Tipo de negocio (opcional)').fill('Librería');
     await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
     await page.getByRole('button', { name: 'Rechazar el pago' }).click();
 
@@ -200,8 +204,8 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
 
     await expect(dialog(page)).toBeVisible(NAVIGATION);
     await expect(dialog(page).getByRole('tab', { name: /Soy comercio local/ })).toHaveAttribute('aria-selected', 'true');
-    await expect(dialog(page).getByLabel('Nombre comercial')).toHaveValue(name);
-    await expect(dialog(page).getByLabel('Código o cupón (opcional)')).toHaveValue('RECHAZO5');
+    await expect(dialog(page).getByLabel('Razón social (o apellidos y nombre si eres autónomo)')).toHaveValue(name);
+    await expect(dialog(page).getByLabel('Tipo de negocio (opcional)')).toHaveValue('Librería');
     // El CIF nunca se guarda en el navegador.
     await expect(dialog(page).getByLabel('CIF o NIF de facturación')).toHaveValue('');
     expect(errors).toEqual([]);
@@ -209,11 +213,11 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
 
   test('la bolsa Matching 2x se ofrece solo si la iniciativa no la tiene; una taquilla no admite comercios', async ({ page }) => {
     const errors = trackConsoleErrors(page);
-    // IES Mediterráneo, campaña 8: sin bolsa, así que el comercio puede destinar su patrocinio a ella.
+    // IES Mediterráneo, campaña 8: sin bolsa, así que el comercio (en donación, Sprint 5.16a) puede destinar su donación a ella.
     await page.goto('/ies-mediterraneo/iniciativas/8/aportar?modo=comercio');
     await expect(dialog(page)).toBeVisible(NAVIGATION);
-    await expect(dialog(page).getByLabel('Destinar mi patrocinio a la bolsa Matching 2x')).toBeVisible();
-    await expect(dialog(page).getByLabel('Destinar mi patrocinio a la bolsa Matching 2x')).not.toBeChecked();
+    await expect(dialog(page).getByLabel('Destinar mi donación a la bolsa Matching 2x')).toBeVisible();
+    await expect(dialog(page).getByLabel('Destinar mi donación a la bolsa Matching 2x')).not.toBeChecked();
     await expectNoSeriousA11yViolations(page);
 
     // Cervantes, campaña 1: su bolsa Matching 2x ya está ocupada, así que no se ofrece otra.

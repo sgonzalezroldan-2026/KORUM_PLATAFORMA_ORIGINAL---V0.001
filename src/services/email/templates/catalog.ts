@@ -20,6 +20,7 @@ import { ideaCenterReplied, ideaQuorumReached } from './definitions-ideas';
 import { pledgeCancelled, pledgeCharged, pledgeFailed, pledgeSkipped, pledgeTermsChange } from './definitions-pledge';
 import { activityFundPaid, activityFundReceived, activityFundReminder, sponsorAwaitingDecision, sponsorLateReceived, sponsorToEntityFund } from './definitions-activity-fund';
 import { sponsorCreditPool, sponsorReassigned, sponsorRejected, sponsorRenewalInvite, sponsorRenewalLink, sponsorRenewalNotice, sponsorRenewed, sponsorWelcome } from './definitions-sponsors';
+import { sponsorAmplified, sponsorDonationThanks, sponsorModeChanged } from './definitions-sponsor-modes';
 import { kybHolderNotice, orgKybStatus, signerHandover } from './definitions-team';
 import { platformMessage } from './definitions-platform';
 import { orgStanding } from './definitions-standing';
@@ -95,6 +96,9 @@ const ENTRIES = [
   register('sponsor.toEntityFund', sponsorToEntityFund),
   register('sponsor.awaitingDecision', sponsorAwaitingDecision),
   register('sponsor.lateReceived', sponsorLateReceived),
+  register('sponsor.donationThanks', sponsorDonationThanks),
+  register('sponsor.amplified', sponsorAmplified),
+  register('sponsor.modeChanged', sponsorModeChanged),
   register('activityFund.received', activityFundReceived),
   register('activityFund.reminder', activityFundReminder),
   register('activityFund.paid', activityFundPaid),

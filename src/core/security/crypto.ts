@@ -61,7 +61,7 @@ export const CRYPTO_CONTEXT = {
 } as const;
 
 /** Propósitos de HMAC de datos personales que comparten varios módulos. */
-export const HMAC_PURPOSE = { donorTaxId: 'donor-tax-id', userTaxId: 'user-tax-id', privacyEmail: 'privacy-email', auditIp: 'audit-ip' } as const;
+export const HMAC_PURPOSE = { donorTaxId: 'donor-tax-id', userTaxId: 'user-tax-id', privacyEmail: 'privacy-email', auditIp: 'audit-ip', sponsorTaxId: 'sponsor-tax-id' } as const;
 
 const BASE64_KEY = /^[A-Za-z0-9+/]+={0,2}$/;
 

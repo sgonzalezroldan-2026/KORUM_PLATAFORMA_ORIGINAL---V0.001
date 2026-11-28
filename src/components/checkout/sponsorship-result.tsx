@@ -103,7 +103,7 @@ export async function SponsorshipResult({ row, orgSlug, initiativeId, locale, or
         <div className="grid gap-2 sm:grid-cols-2">
           <Link href={`${sponsorDocumentPath(orgSlug, 'justificante')}${query}`} className={`${linkClass} bg-sky-800 text-white`} data-testid="sponsor-doc-justificante">
             <span aria-hidden="true">{'🧾 '}</span>
-            {t('sponsor.justificante')}
+            {t(sponsor?.mode === 'DONATION' ? 'sponsor.justificanteDonation' : 'sponsor.justificante')}
           </Link>
           <Link href={`${sponsorDocumentPath(orgSlug, 'factura')}${query}`} className={`${linkClass} bg-sky-800 text-white`} data-testid="sponsor-doc-factura">
             <span aria-hidden="true">{'📄 '}</span>

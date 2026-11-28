@@ -37,7 +37,7 @@ async function openCampaign(slug: string, title: string, closesInDays: number): 
   });
 }
 
-/** Un comercio paga su patrocinio (nivel Bronce: 100,00 € + 15,00 € de gestión + 3,15 € de IVA) desde la página de comercios de la entidad. */
+/** Un comercio paga su patrocinio (nivel Bronce: 100,00 € + 21,00 € de IVA de la entidad + 15,00 € de gestión + 3,15 € de su IVA) desde la página de comercios de la entidad. */
 async function sponsor(page: Page, slug: string, name: string, email: string) {
   await page.goto(`/${slug}/comercios`);
   await page.getByTestId('sponsor-cta').click();
@@ -73,6 +73,8 @@ test.describe('Sprint 4.2d · renovación y reasignación de comercios amigos', 
   test('campaña fallida → bolsa con su plazo → la entidad la lleva a otra campaña → enlace de renovación pagado', async ({ page, browser, request, isMobile }, testInfo) => {
     const errors = trackConsoleErrors(page);
     const entity = await registerEntityAndEnterPanel(page, isMobile);
+    // Moderación y cartel son del modo publicidad (Sprint 5.16a): la entidad lo activa con su declaración de IVA (la pantalla llega en el 5.16b).
+    await withE2eDb((db) => db.query(`UPDATE "Organization" SET "sponsorMode" = 'ADVERTISING', "sponsorVatDeclaredAt" = now(), "sponsorVatDeclaredById" = 'e2e' WHERE slug = $1`, [entity.slug]));
     const origin = await openCampaign(entity.slug, 'Toldos para el patio', 30);
 
     // --- Un comercio paga y la entidad lo aprueba ---
@@ -138,7 +140,7 @@ test.describe('Sprint 4.2d · renovación y reasignación de comercios amigos', 
 
     await shop.goto(link![1]!);
     await expect(shop.getByRole('heading', { level: 1 })).toContainText(name, NAVIGATION);
-    await expect(shop.getByText(/Total/).locator('..')).toContainText('118,15');
+    await expect(shop.getByText(/Total/).locator('..')).toContainText('139,15');
     await expectNoHorizontalOverflow(shop);
     await expectNoSeriousA11yViolations(shop);
     await shop.getByLabel('Bizum').check();

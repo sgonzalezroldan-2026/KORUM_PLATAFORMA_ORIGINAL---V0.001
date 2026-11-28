@@ -20,7 +20,7 @@ import { checkSponsorMoney } from '@/core/jobs/handlers/sponsor-money-checks';
 import { inTransaction } from '@/lib/db';
 import { assignPooledSponsor, saveSponsorRenewalRule, sendRenewalLink } from '@/services/sponsors/sponsor-renewal-panel.service';
 import { expireCreditPools, queueRenewalLinks, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
-import { createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId } from './test-database';
+import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId } from './test-database';
 
 /**
  * Sprint 4.2d · Renovación de comercios amigos, reasignación de patrocinios y `CREDIT_POOL` contra PostgreSQL real (QA-S02): el patrocinio de una
@@ -58,8 +58,9 @@ const freshIp = () => {
 };
 const actorFor = (userId: string, memberships: Array<{ organizationId: string; role: MemberRole }>, overrides: Partial<Extract<SessionActor, { kind: 'user' }>> = {}): SessionActor => ({ kind: 'user', userId, isSuperadmin: false, memberships, secondFactor: true, ...overrides });
 
-async function team(rule: 'SOONEST' | 'PROPORTIONAL' | 'MANUAL' = 'SOONEST') {
-  const organization = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED', sponsorRenewalRule: rule });
+async function team(rule: 'SOONEST' | 'PROPORTIONAL' | 'MANUAL' = 'SOONEST', mode: 'DONATION' | 'ADVERTISING' = 'DONATION') {
+  // Donación por defecto (Sprint 5.16a): el dinero de un comercio sigue el mismo camino; las pruebas de moderación y renovación piden la publicidad.
+  const organization = await createOrganization(db, { ...(mode === 'ADVERTISING' ? ADVERTISING_MODE : {}), paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED', sponsorRenewalRule: rule });
   createdOrganizations.push(organization.id);
   const origin = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, title: 'Toldos para el patio' });
   const director = await createUser(db, { twoFactorEnabled: true });
@@ -88,7 +89,8 @@ async function paidSponsor(slug: string, initiativeId: number, approver: Session
   const contribution = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order } });
   expect(await deliver('PAYMENT', order, contribution.totalChargedCents)).toMatchObject({ status: 200, outcome: 'PROCESSED' });
   const organizationId = contribution.organizationId;
-  if (approver) await approveSponsor(db, approver, organizationId, { sponsorId: contribution.sponsorId! }, options);
+  // Un comercio que dona queda admitido al cobrarse: solo se modera el de publicidad.
+  if (approver && (await db.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId! } })).status === 'PENDING') await approveSponsor(db, approver, organizationId, { sponsorId: contribution.sponsorId! }, options);
   return { sponsorId: contribution.sponsorId!, contribution, order };
 }
 
@@ -123,7 +125,7 @@ async function signedPayout(organization: { id: string; paycometSplitId: string 
 
 describe('QA-S02 · sin campañas activas, el patrocinio va a la bolsa con su plazo', () => {
   it('la campaña fracasa: el dinero sale de su hucha a la bolsa del comercio, que sigue visible y recibe su aviso; la campaña se cierra sin dinero huérfano', async () => {
-    const { organization, origin, directorActor } = await team();
+    const { organization, origin, directorActor } = await team('SOONEST', 'ADVERTISING');
     const { sponsorId, contribution } = await paidSponsor(organization.slug, origin.id, directorActor);
     expect(await initiativeOf(origin.id)).toMatchObject({ raisedCents: 25_000, totalContributions: 1 });
     await fail(origin.id);
@@ -339,13 +341,14 @@ describe('Regla MANUAL y decisiones del panel', () => {
 
 describe('Bolsa vencida (decisión del promotor, 2026-11-10: no se devuelve al comercio)', () => {
   it('al vencer no se devuelve nada ni se rectifica: pasa al Fondo de actividades de la entidad, ya no se coloca en ninguna campaña y el comercio sigue visible', async () => {
-    const { organization, origin, directorActor } = await team();
+    const { organization, origin, directorActor } = await team('SOONEST', 'ADVERTISING');
     const { sponsorId, contribution } = await paidSponsor(organization.slug, origin.id, directorActor);
     await fail(origin.id);
     await sweepSponsorMoney(db, new Date(), 50);
     // La tarea recorre todas las entidades de la base de pruebas: se mira este comercio.
     await expireCreditPools(db, new Date(Date.now() + 59 * DAY), 500);
-    expect(await db.activityFundDeposit.count({ where: { sponsorId } })).toBe(0);
+    // Al admitirlo ya entró en el Fondo su IVA de la entidad (Sprint 5.16a); su nivel aún no.
+    expect(await db.activityFundDeposit.count({ where: { sponsorId, kind: 'EXPIRED_POOL' } })).toBe(0);
 
     const later = new Date(Date.now() + 61 * DAY);
     expect((await expireCreditPools(db, later, 500)).expired).toBeGreaterThanOrEqual(1);
@@ -353,16 +356,18 @@ describe('Bolsa vencida (decisión del promotor, 2026-11-10: no se devuelve al c
     expect(await db.contribution.findUniqueOrThrow({ where: { id: contribution.id } })).toMatchObject({ status: 'COMPLETED' });
     expect(await db.invoice.count({ where: { sponsorId, invoiceType: 'R1' } })).toBe(0);
     expect(await poolOf(organization.id, sponsorId)).toBe(0);
-    expect((await getAccountBalance(db, 'ORG_ACTIVITY_FUND', { organizationId: organization.id, sponsorId })).balanceCents).toBe(25_000);
-    expect(await db.activityFundDeposit.findFirstOrThrow({ where: { sponsorId } })).toMatchObject({ amountCents: 25_000, contributionId: contribution.id });
+    expect((await getAccountBalance(db, 'ORG_ACTIVITY_FUND', { organizationId: organization.id, sponsorId })).balanceCents).toBe(25_000 + 5_250);
+    expect(await db.activityFundDeposit.findFirstOrThrow({ where: { sponsorId, kind: 'EXPIRED_POOL' } })).toMatchObject({ amountCents: 25_000, contributionId: contribution.id });
+    expect(await db.activityFundDeposit.findFirstOrThrow({ where: { sponsorId, kind: 'ENTITY_VAT' } })).toMatchObject({ amountCents: 5_250, contributionId: contribution.id });
     expect(await db.outboxMessage.count({ where: { templateKey: 'sponsor.toEntityFund', organizationId: organization.id } })).toBe(1);
-    expect(await db.outboxMessage.count({ where: { templateKey: 'activityFund.received', organizationId: organization.id } })).toBe(2);
+    // Dos personas firmantes: un aviso por la bolsa vencida y otro por el IVA de la entidad al admitirlo (Sprint 5.16a).
+    expect(await db.outboxMessage.count({ where: { templateKey: 'activityFund.received', organizationId: organization.id } })).toBe(4);
     expect(await db.opsAlert.findUnique({ where: { dedupeKey: `CREDIT_POOL_EXPIRED:${sponsorId}` } })).toBeNull();
     // Ya es de la entidad: una campaña nueva no la recibe, y repetir la tarea no mueve nada dos veces.
     const fresh = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, title: 'Demasiado tarde', closesAt: new Date(later.getTime() + 5 * DAY) });
     await expect(inTransactionRelocate(sponsorId, later)).resolves.toMatchObject({ kind: 'NOTHING' });
     await expireCreditPools(db, later, 500);
-    expect(await db.activityFundDeposit.count({ where: { sponsorId } })).toBe(1);
+    expect(await db.activityFundDeposit.count({ where: { sponsorId, kind: 'EXPIRED_POOL' } })).toBe(1);
     expect(await initiativeOf(fresh.id)).toMatchObject({ raisedCents: 0 });
     expect((await getTrialBalance(db)).balanced).toBe(true);
     expect((await listFriendlySponsors(db, organization.slug, new Date())).map((row) => row.id)).toEqual([sponsorId]);
@@ -371,7 +376,7 @@ describe('Bolsa vencida (decisión del promotor, 2026-11-10: no se devuelve al c
 
 describe('Bolsa Matching 2x en una campaña que ya no recauda (heredado del 4.2b, punto 2)', () => {
   it('aprobarla en una campaña que ya llegó a su meta no la activa, y la bolsa entera se reasigna', async () => {
-    const { organization, origin, directorActor } = await team();
+    const { organization, origin, directorActor } = await team('SOONEST', 'ADVERTISING');
     const target = await campaign(organization.id, 'Mochilas solidarias', 20);
     const { sponsorId } = await paidSponsor(organization.slug, origin.id, null, { matchingPool: true });
     await db.initiative.update({ where: { id: origin.id }, data: { status: 'GOAL_REACHED' } });
@@ -584,7 +589,7 @@ describe('Liquidaciones con dinero reasignado (auditoría financiera del 4.2d, B
 
 describe('Renovación anual con enlace de pago', () => {
   it('el enlace firmado lleva a pagar, el cobro entra en la bolsa y se coloca con la regla; el distintivo sigue al anterior sin perder días', async () => {
-    const { organization, origin, directorActor } = await team('SOONEST');
+    const { organization, origin, directorActor } = await team('SOONEST', 'ADVERTISING');
     const { sponsorId } = await paidSponsor(organization.slug, origin.id, directorActor);
     const previousExpiry = new Date(Date.now() - DAY);
     await db.sponsor.update({ where: { id: sponsorId }, data: { expiresAt: previousExpiry } });
@@ -592,7 +597,7 @@ describe('Renovación anual con enlace de pago', () => {
     expect(await queueRenewalLinks(db, new Date(), 500, TEST_HMAC_SECRET)).toBeGreaterThanOrEqual(1);
     const link = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'sponsor.renewalLink', organizationId: organization.id } });
     const token = (link.payloadJson as { token: string }).token;
-    expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, organization.slug, token)).toMatchObject({ status: 'OK', amountCents: 25_000, feeCents: 3_750, vatCents: 788, totalCents: 29_538, rule: 'SOONEST' });
+    expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, organization.slug, token)).toMatchObject({ status: 'OK', amountCents: 25_000, entityVatCents: 5_250, feeCents: 3_750, vatCents: 788, totalCents: 34_788, rule: 'SOONEST' });
     expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, organization.slug, `${token.slice(0, -1)}${token.endsWith('0') ? '1' : '0'}`)).toEqual({ status: 'INVALID' });
     expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, (await createOrganization(db)).slug, token)).toEqual({ status: 'INVALID' });
 
@@ -601,7 +606,7 @@ describe('Renovación anual con enlace de pago', () => {
     const order = new URL((start as { url: string }).url, 'http://localhost').searchParams.get('pedido')!;
     expect(order).toMatch(/^KR[0-9A-F]{16}$/);
     const renewalCharge = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order } });
-    expect(renewalCharge).toMatchObject({ type: 'SPONSORSHIP', initiativeId: origin.id, amountCents: 25_000, totalChargedCents: 29_538, status: 'PENDING' });
+    expect(renewalCharge).toMatchObject({ type: 'SPONSORSHIP', initiativeId: origin.id, amountCents: 25_000, totalChargedCents: 34_788, status: 'PENDING' });
     expect(await deliver('PAYMENT', order, renewalCharge.totalChargedCents)).toMatchObject({ outcome: 'PROCESSED' });
 
     const renewal = await sponsorOf(renewalCharge.sponsorId!);
@@ -623,7 +628,7 @@ describe('Renovación anual con enlace de pago', () => {
   });
 
   it('dos pedidos del mismo enlace pagados (dos pestañas, a la vez): no se devuelve nada (Sprint 4.2f); el segundo renueva el año siguiente, con su factura y su dinero a las campañas', async () => {
-    const { organization, origin, directorActor } = await team('SOONEST');
+    const { organization, origin, directorActor } = await team('SOONEST', 'ADVERTISING');
     const { sponsorId } = await paidSponsor(organization.slug, origin.id, directorActor);
     await db.sponsor.update({ where: { id: sponsorId }, data: { expiresAt: new Date(Date.now() - DAY) } });
     const { messageId } = await sendRenewalLink(db, directorActor, organization.id, { sponsorId }, TEST_HMAC_SECRET);
@@ -664,7 +669,7 @@ describe('Renovación anual con enlace de pago', () => {
   });
 
   it('el panel reenvía el enlace solo en el plazo de la renovación; sin campañas activas, la renovación espera en la bolsa', async () => {
-    const { organization, origin, directorActor } = await team('PROPORTIONAL');
+    const { organization, origin, directorActor } = await team('PROPORTIONAL', 'ADVERTISING');
     const { sponsorId } = await paidSponsor(organization.slug, origin.id, directorActor);
     await expect(sendRenewalLink(db, directorActor, organization.id, { sponsorId }, TEST_HMAC_SECRET)).rejects.toMatchObject({ reason: 'RENEWAL_NOT_OPEN' });
     await db.sponsor.update({ where: { id: sponsorId }, data: { expiresAt: new Date(Date.now() + 10 * DAY) } });

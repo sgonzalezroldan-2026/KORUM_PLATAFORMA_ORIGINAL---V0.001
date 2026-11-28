@@ -16,6 +16,7 @@ const FIELDS: ReadonlyArray<{ key: NumericField; kind: 'eur' | 'pct'; max: numbe
   { key: 't2Bps', kind: 'pct', max: 10_000 },
   { key: 't3Bps', kind: 'pct', max: 10_000 },
   { key: 'sponsorFeeBps', kind: 'pct', max: 10_000 },
+  { key: 'sponsorDonationFeeBps', kind: 'pct', max: 10_000 },
   { key: 'fullIntegrityCheckCents', kind: 'eur', max: TARIFF_LIMITS.fullIntegrityCheckCents },
   { key: 'ticketFeeFixedCents', kind: 'eur', max: TARIFF_LIMITS.ticketFeeFixedCents },
   { key: 'ticketFeeBps', kind: 'pct', max: 10_000 },

@@ -3,6 +3,7 @@ import type { JournalLine } from '@/core/finance/ledger-accounts';
 import type { Db } from '@/lib/db';
 import { isFailedInitiative, lockInitiatives, payoutSettled } from '@/services/sponsors/sponsor-money';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
+import { fundLevelOf } from './entity-vat-reversals';
 
 /**
  * Deshacer el cobro de un comercio cuyo dinero ya no está (todo) donde lo puso su cobro (Sprint 4.2d, heredado del 4.2b, punto 1): reasignado a otras
@@ -66,7 +67,8 @@ export async function movedPayinLines(tx: Db, contribution: ChargeToUndo, payinL
 
   const poolCents = Math.max(0, (await getAccountBalance(tx, 'SPONSOR_CREDIT_POOL', { organizationId, sponsorId: sponsor.id })).balanceCents);
   if (poolCents > 0) lines.push({ account: 'SPONSOR_CREDIT_POOL', direction: 'CREDIT', amountCents: poolCents, organizationId, sponsorId: sponsor.id });
-  const fundCents = Math.max(0, (await getAccountBalance(tx, 'ORG_ACTIVITY_FUND', { organizationId, sponsorId: sponsor.id })).balanceCents);
+  // Solo su nivel: el IVA de la entidad que también pueda estar en el Fondo (Sprint 5.16a) lo coloca `placeEntityVatLines`.
+  const fundCents = await fundLevelOf(tx, organizationId, sponsor.id);
   if (fundCents > 0) lines.push({ account: 'ORG_ACTIVITY_FUND', direction: 'CREDIT', amountCents: fundCents, organizationId, sponsorId: sponsor.id });
   const decrements: MovedUndo['decrements'] = [];
   let placedCents = 0;

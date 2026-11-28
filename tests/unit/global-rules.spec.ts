@@ -24,6 +24,7 @@ const DEFAULTS: GlobalRulesInput = {
   t2Bps: 400,
   t3Bps: 300,
   sponsorFeeBps: 1_500,
+  sponsorDonationFeeBps: 1_500,
   fullIntegrityCheckCents: 180,
   guaranteePresetsCents: [0, 100, 200, 400],
   defaultGuaranteeIdx: 2,
@@ -73,7 +74,7 @@ describe('QA-A04 · reglas globales: los datos imposibles se rechazan, los preci
   });
 
   it('NO bloquea combinaciones que pierden dinero o son incoherentes: eso lo avisa la salud de precios', () => {
-    const losing: GlobalRulesInput = { ...DEFAULTS, topupFeeCents: 0, ticketFeeFixedCents: 0, ticketFeeBps: 0, sponsorFeeBps: 0, t1Bps: 100, t2Bps: 400, t3Bps: 900, t1MaxCents: 2_000_000, t2MaxCents: 1_000_000 };
+    const losing: GlobalRulesInput = { ...DEFAULTS, topupFeeCents: 0, ticketFeeFixedCents: 0, ticketFeeBps: 0, sponsorFeeBps: 0, sponsorDonationFeeBps: 0, t1Bps: 100, t2Bps: 400, t3Bps: 900, t1MaxCents: 2_000_000, t2MaxCents: 1_000_000 };
     expect(globalRulesSchema.safeParse(losing).success).toBe(true);
     const codes = evaluatePricingHealth(pricingRulesOf(losing)).map((alert) => alert.code);
     expect(codes).toEqual(expect.arrayContaining(['HUCHA_FEE_BELOW_GATEWAY_COST', 'TICKET_FEE_BELOW_GATEWAY_COST', 'SPONSOR_FEE_BELOW_GATEWAY_COST', 'BRACKET_THRESHOLDS_INVALID', 'BRACKET_RATES_NOT_DECREASING']));

@@ -55,7 +55,7 @@ export async function saveOrganizationTariffs(db: Db, actor: VerifiedSuperadminA
     await revalidateActor(tx, actor, 'organization.tariffs_update', now);
     await lockOrganization(tx, organizationId, now);
     const [before, global] = await Promise.all([
-      tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { customRules: true, exemptLimitCents: true, exemptRemainingCents: true, t1Bps: true, t2Bps: true, t3Bps: true, sponsorFeeBps: true, fullIntegrityCheckCents: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true, maintActive: true, maintPerInitCents: true, maintAnnualCapCents: true } }),
+      tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { customRules: true, exemptLimitCents: true, exemptRemainingCents: true, t1Bps: true, t2Bps: true, t3Bps: true, sponsorFeeBps: true, sponsorDonationFeeBps: true, fullIntegrityCheckCents: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true, maintActive: true, maintPerInitCents: true, maintAnnualCapCents: true } }),
       tx.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } })
     ]);
     const values = pickTariffValues(input.customRules ? input : global);

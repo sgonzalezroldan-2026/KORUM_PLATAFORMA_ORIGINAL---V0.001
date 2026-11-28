@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { sponsorFeeBpsFor } from '@/core/sponsors/sponsorship-rules';
+import { isLey49Verified } from '@/core/tax/donation-document';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { CheckoutModal } from '@/components/checkout/checkout-modal';
@@ -70,7 +72,13 @@ export default async function CheckoutPage({ params, searchParams }: PageProps) 
     throw error;
   });
   const sponsor = sponsorship && sponsorship.status === 'FUNDRAISING' && sponsorship.closesAt > new Date() && sponsorship.organization.sponsorTiersCents.length > 0
-    ? { tiersCents: [...sponsorship.organization.sponsorTiersCents].sort((a, b) => a - b), feeBps: sponsorship.organization.sponsorFeeBps, matchingAvailable: !sponsorship.matchingPoolTaken }
+    ? {
+        tiersCents: [...sponsorship.organization.sponsorTiersCents].sort((a, b) => a - b),
+        feeBps: sponsorFeeBpsFor(sponsorship.organization, sponsorship.organization.sponsorMode),
+        mode: sponsorship.organization.sponsorMode,
+        certificate: sponsorship.organization.sponsorMode === 'DONATION' && isLey49Verified(sponsorship.organization),
+        matchingAvailable: !sponsorship.matchingPoolTaken
+      }
     : null;
   // Las condiciones que acepta la casilla (Sprint 5.15): las de uso en una donación; las de entradas y vales en una compra.
   const termsKind = context.format === 'TICKETING' ? (context.ticketSubtype === 'VOUCHER' ? 'VOUCHER' : 'TICKET') : 'DONATION';

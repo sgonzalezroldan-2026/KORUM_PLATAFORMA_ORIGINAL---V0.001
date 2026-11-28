@@ -35,7 +35,9 @@ export const ACCOUNT_RULES: Record<LedgerAccount, AccountRule> = {
   AUTO_BOOST_EXPENSE: { nature: 'EXPENSE', requires: [] },
   CHARGEBACK_LOSSES: { nature: 'EXPENSE', requires: [] },
   // Fondo de actividades de la entidad (Sprint 4.2f): por comercio, porque cada parte se liquida desde el cobro original de su comercio.
-  ORG_ACTIVITY_FUND: { nature: 'LIABILITY', requires: ['organizationId', 'sponsorId'] }
+  ORG_ACTIVITY_FUND: { nature: 'LIABILITY', requires: ['organizationId', 'sponsorId'] },
+  // IVA de la entidad que paga un comercio en modo publicidad (Sprint 5.16a): espera aquí hasta que la entidad lo admite y pasa a su Fondo de actividades.
+  SPONSOR_ENTITY_VAT: { nature: 'LIABILITY', requires: ['organizationId', 'sponsorId'] }
 };
 
 /** Cuentas que crecen al DEBE. */

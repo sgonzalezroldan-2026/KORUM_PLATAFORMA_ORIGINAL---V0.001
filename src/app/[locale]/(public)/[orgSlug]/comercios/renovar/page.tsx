@@ -107,6 +107,14 @@ export default async function SponsorRenewalPage({ params, searchParams }: PageP
         <dd className="text-end">
           <CurrencyText cents={offer.amountCents} className="font-extrabold text-varsity-emerald" />
         </dd>
+        {offer.entityVatCents > 0 ? (
+          <>
+            <dt className="font-bold text-ink-soft">{t('entityVat', { organization: offer.organizationName })}</dt>
+            <dd className="text-end">
+              <CurrencyText cents={offer.entityVatCents} />
+            </dd>
+          </>
+        ) : null}
         <dt className="font-bold text-ink-soft">{t('fee')}</dt>
         <dd className="text-end">
           <CurrencyText cents={offer.feeCents} />

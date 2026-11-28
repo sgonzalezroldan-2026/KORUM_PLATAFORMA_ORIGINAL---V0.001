@@ -1,8 +1,8 @@
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { formatCents } from '@/core/finance/money';
 import { hashIpSubnet } from '@/core/security/device-signals';
-import { calculateSponsorCharge, newSponsorshipOrder, sponsorLevelOf, sponsorshipExpiry, sponsorshipInputSchema, sponsorshipInvalidField, type SponsorshipInvalidField } from '@/core/sponsors/sponsorship-rules';
-import { sealSponsorTaxId } from '@/core/tax/tax-id-vault';
+import { calculateSponsorCharge, newSponsorshipOrder, sponsorFeeBpsFor, sponsorLevelOf, sponsorshipExpiry, sponsorshipInputSchema, sponsorshipInvalidField, type SponsorshipInvalidField } from '@/core/sponsors/sponsorship-rules';
+import { sealDonorTaxId, sealSponsorTaxId, sponsorTaxIdHmac } from '@/core/tax/tax-id-vault';
 import { validateTaxId } from '@/core/tax/tax-id';
 import { inTransaction } from '@/lib/db';
 import { reserveAttempt } from '@/lib/rate-limit';
@@ -10,20 +10,27 @@ import { CHECKOUT_RULE } from '@/lib/rate-limit-rules';
 import { getSponsorshipContext, isMatchingPoolTaken } from '@/repositories/sponsorship.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
 import { loadLockedContribution } from '@/services/payments/payment-reversals';
+import { findAmplifiable, yearTotalCents } from '@/services/sponsors/sponsor-admission';
 import { startHostedRedirect } from './hosted-checkout';
 import type { CheckoutDeps, CheckoutRequestContext } from './checkout.service';
 
 /**
  * Inicio del pago de un comercio (Sprint 3.5, QA-F05). Mismo camino que el de las familias: se valida lo que envía el navegador, se crea el
  * patrocinio y su cobro `PENDING`, y se envía a la página de pago de Paycomet. El dinero solo se asienta cuando llega la notificación firmada
- * (`completeSponsorship`). El patrocinio nace `PENDING` y sin `paidAt`: el centro lo aprueba o rechaza tras el cobro (moderación, Sprint 4.2) y
- * hasta entonces no aparece en el directorio público.
+ * (`completeSponsorship`). El patrocinio nace `PENDING` y sin `paidAt`.
+ *
+ * Desde el Sprint 5.16a cada pago lleva el **modo de la entidad en ese momento** (decisión 23): en donación, la gestión de donación y, para el certificado y
+ * el Modelo 182, el NIF, la razón social y la provincia del comercio como donante (queda admitido al cobrarse, sin moderación); en publicidad, la gestión de
+ * publicidad y el IVA de la entidad encima del nivel, y la entidad lo modera tras el cobro. Si el comercio ya está admitido en publicidad este año (mismo NIF),
+ * el pago es una **ampliación** de su año (decisión 25): vence con él, suma a su categoría y no se modera.
  */
 
 export type SponsorshipStart =
   | { status: 'REDIRECT'; url: string }
   | { status: 'INVALID'; field: SponsorshipInvalidField }
   | { status: 'CLOSED' }
+  /** La entidad cambió el modo de sus comercios mientras se rellenaba el formulario: hay que volver a verlo con el importe nuevo. */
+  | { status: 'CHANGED' }
   | { status: 'RATE_LIMITED' }
   | { status: 'UNAVAILABLE' };
 
@@ -59,10 +66,18 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
   if (!organization.sponsorTiersCents.includes(input.tierCents)) return { status: 'INVALID', field: 'tier' };
   if (input.matchingPool && sponsorship.matchingPoolTaken) return { status: 'INVALID', field: 'matching' };
 
-  const charge = calculateSponsorCharge(input.tierCents, organization.sponsorFeeBps);
-  const { level, rank } = sponsorLevelOf(input.tierCents, organization.sponsorTiersCents);
+  const mode = organization.sponsorMode;
+  if (input.expectedMode !== undefined && input.expectedMode !== mode) return { status: 'CHANGED' };
+  const charge = calculateSponsorCharge(input.tierCents, sponsorFeeBpsFor(organization, mode), mode);
+  const cifHmac = sponsorTaxIdHmac(deps.hmacSecret, sponsorship.organizationId, taxId.normalized);
+  // El mismo comercio ya admitido este año en publicidad: este pago amplía su año (se vuelve a comprobar al cobrarse).
+  const year = mode === 'ADVERTISING' ? await findAmplifiable(deps.db, sponsorship.organizationId, cifHmac, now) : null;
+  const { level, rank } = sponsorLevelOf((year ? yearTotalCents(year) : 0) + input.tierCents, organization.sponsorTiersCents);
   const order = newSponsorshipOrder();
   const email = input.email.toLowerCase();
+  // Un comercio que dona es un donante (Ley 49/2002): su NIF, su razón social y su provincia van con el cobro, como los de una familia, para el certificado
+  // y el Modelo 182. La provincia es opcional: sin ella el certificado sale igual, pero no entra en el fichero (la entidad lo ve en lo que queda fuera).
+  const donor = mode === 'DONATION' ? { donorFullName: input.businessName.toLocaleUpperCase('es'), donorProvinceCode: input.provinceCode ?? null, ...sealDonorTaxId(taxId.normalized, { keyring: deps.keyring, hmacSecret: deps.hmacSecret }) } : {};
 
   const taken = await inTransaction(deps.db, async (tx) => {
     if (input.matchingPool) {
@@ -74,23 +89,29 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
       data: {
         organizationId: sponsorship.organizationId,
         initiativeId: sponsorship.id,
-        name: input.businessName,
+        // Una ampliación lleva el nombre de su año, que la entidad ya moderó: así ni la bolsa Matching 2x ni la factura enseñan un nombre sin revisar.
+        name: year?.name ?? input.businessName,
         ...sealSponsorTaxId(deps.keyring, sponsorship.organizationId, taxId.normalized),
+        cifHmac,
         contactPerson: input.contactPerson,
         phone: input.phone,
         email,
         sector: input.sector,
         categoryLevel: level,
         tierRank: rank,
-        tierLabel: `Patrocinio íntegro ${formatCents(charge.amountCents, 'es')} (+${formatCents(charge.feeCents, 'es')} fee)`,
+        tierLabel: `${mode === 'DONATION' ? 'Donación íntegra' : year ? 'Ampliación íntegra' : 'Patrocinio íntegro'} ${formatCents(charge.amountCents, 'es')} (+${formatCents(charge.feeCents, 'es')} gestión)`,
         amountCents: charge.amountCents,
         feeGeneratedCents: charge.feeCents,
+        mode,
+        entityVatCents: charge.entityVatCents,
+        amplifiesId: year?.id ?? null,
         isMatchingPool: input.matchingPool,
-        promo: input.promo,
-        code: input.promoCode.toUpperCase(),
-        autoRenew: input.autoRenew,
+        // Un comercio que dona no tiene ventaja, cartel ni renovación (decisión 23); una ampliación renueva con su año.
+        promo: mode === 'ADVERTISING' ? input.promo : '',
+        code: mode === 'ADVERTISING' ? input.promoCode.toUpperCase() : '',
+        autoRenew: mode === 'ADVERTISING' && !year && input.autoRenew,
         status: 'PENDING',
-        expiresAt: sponsorshipExpiry(now)
+        expiresAt: year?.expiresAt ?? sponsorshipExpiry(now)
       },
       select: { id: true }
     });
@@ -105,6 +126,7 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
         type: 'SPONSORSHIP',
         amountCents: charge.amountCents,
         totalChargedCents: charge.totalChargedCents,
+        ...donor,
         paymentMethod: input.method,
         paycometOrder: order,
         status: 'PENDING',

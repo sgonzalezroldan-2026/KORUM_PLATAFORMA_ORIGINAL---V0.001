@@ -11,9 +11,8 @@ import { PaymentProviderError } from '@/services/payments/payment-provider';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { cancelFundPayout, requestFundPayout, requestFundSignature } from '@/services/sponsors/activity-fund.service';
 import { checkActivityFunds } from '@/services/sponsors/activity-fund-sweeps';
-import { approveSponsor } from '@/services/sponsors/sponsor-moderation.service';
 import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
-import { createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
  * Sprint 4.2f · correcciones de las auditorías del War Room sobre el Fondo de actividades, contra PostgreSQL real: aprobación y contracargo simultáneos
@@ -50,8 +49,9 @@ const freshIp = () => {
 };
 const actorFor = (userId: string, memberships: Array<{ organizationId: string; role: MemberRole }>): Extract<SessionActor, { kind: 'user' }> => ({ kind: 'user', userId, isSuperadmin: false, memberships, secondFactor: true });
 
-async function team(emails?: { director: string; cosigner: string }) {
-  const organization = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED', sponsorRenewalRule: 'SOONEST' });
+async function team(emails?: { director: string; cosigner: string }, mode: 'DONATION' | 'ADVERTISING' = 'DONATION') {
+  // Donación por defecto (Sprint 5.16a): el dinero de un comercio sigue el mismo camino; las pruebas de moderación y renovación piden la publicidad.
+  const organization = await createOrganization(db, { ...(mode === 'ADVERTISING' ? ADVERTISING_MODE : {}), paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED', sponsorRenewalRule: 'SOONEST' });
   createdOrganizations.push(organization.id);
   const origin = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, title: 'Toldos para el patio' });
   const director = await createUser(db, { twoFactorEnabled: true, ...(emails ? { email: emails.director } : {}) });
@@ -77,7 +77,8 @@ async function toFund(context: Team) {
   const order = new URL(result.url, 'http://localhost').searchParams.get('pedido')!;
   const contribution = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order } });
   await deliver('PAYMENT', order, contribution.totalChargedCents);
-  await approveSponsor(db, context.director, context.organization.id, { sponsorId: contribution.sponsorId! }, { hmacSecret: TEST_HMAC_SECRET });
+  // Un comercio que dona queda admitido al cobrarse (Sprint 5.16a).
+  expect((await db.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId! } })).status).toBe('APPROVED');
   await db.initiative.update({ where: { id: context.origin.id }, data: { status: 'REFUNDING' } });
   await sweepSponsorMoney(db, new Date(), 50);
   const later = new Date(Date.now() + 61 * DAY);
@@ -174,7 +175,7 @@ describe('Auditoría financiera del 4.2f', () => {
   });
 
   it('M1 · un comercio con bolsa Matching cuyo pago llega con la campaña cerrada deja de ser Matching, y recibe su aviso', async () => {
-    const context = await team();
+    const context = await team(undefined, 'ADVERTISING');
     const result = await startSponsorship(
       { db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET },
       { orgSlug: context.organization.slug, initiativeId: context.origin.id, locale: 'es', method: 'CARD', tierCents: 25_000, matchingPool: true, businessName: 'Óptica Sol', taxId: 'B-12345674', contactPerson: 'Eva Ruiz', phone: '600 12 34 56', email: 'eva@optica.example', sector: 'Óptica', promo: '', promoCode: '', autoRenew: false },
