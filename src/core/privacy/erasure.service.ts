@@ -130,8 +130,14 @@ async function anonymizeRecords(tx: Db, user: ErasedUser, hmacSecret: string, no
   if (user.emailVerified) await tx.ideaMessage.deleteMany({ where: { idea: { authorCanonicalEmail: user.canonicalEmail } } });
   if (user.emailVerified) await tx.idea.updateMany({ where: { authorCanonicalEmail: user.canonicalEmail }, data: { authorCanonicalEmail: signerMarker } });
   const voteOwners = [...(user.emailVerified ? [{ canonicalEmail: user.canonicalEmail }] : []), ...(mineIds.length > 0 ? [{ contributionId: { in: mineIds } }] : [])];
-  const votes = voteOwners.length > 0 ? await tx.resizeVote.findMany({ where: { OR: voteOwners, NOT: { canonicalEmail: { startsWith: 'anonimizado:' } } }, select: { id: true } }) : [];
-  for (const vote of votes) await tx.resizeVote.update({ where: { id: vote.id }, data: { canonicalEmail: anonymizedMarker('voto', vote.id), contributionId: null } });
+  // Desde el Sprint 5.17 (`L-112`) un voto anonimizado al año sigue unido a su donación: la supresión lo suelta también.
+  const votes =
+    voteOwners.length > 0
+      ? await tx.resizeVote.findMany({ where: { OR: voteOwners, NOT: { AND: [{ canonicalEmail: { startsWith: 'anonimizado:' } }, { contributionId: null }] } }, select: { id: true, canonicalEmail: true } })
+      : [];
+  for (const vote of votes) {
+    await tx.resizeVote.update({ where: { id: vote.id }, data: { contributionId: null, ...(vote.canonicalEmail.startsWith('anonimizado:') ? {} : { canonicalEmail: anonymizedMarker('voto', vote.id) }) } });
+  }
 
   const messages = { OR: [{ userId: user.id }, ...(user.emailVerified ? [{ toAddress: user.email }] : [])] };
   await tx.outboxMessage.updateMany({ where: { ...messages, status: { in: ['PENDING', 'SENDING', 'FAILED'] } }, data: { status: 'CANCELLED' } });

@@ -21,6 +21,10 @@ import { hasUnspentVouchers, isPerPurchase, isVoucherBroadcast, voucherBroadcast
  * reembolso** (`initiative.refundingSupporter`, también a quien ya tiene la devolución en marcha). Cada una solo sale mientras la campaña sigue en el
  * estado que la justifica; si no, se descarta.
  *
+ * Sprint 5.17, campañas vencidas sin decisión (decisión 29): el día del vencimiento, la **fecha** en que, como muy tarde, se devuelve lo aportado si la entidad no
+ * propone un proyecto más pequeño (`initiative.expiredSupporter`). Solo sale mientras la campaña sigue vencida y antes de esa fecha: si la entidad decide antes, el
+ * aviso de la votación o de la devolución ya lo dice.
+ *
  * Sprint 5.13, eventos con entradas: el **aviso de cancelación** (`event.cancelledBuyer`) va a quien **compró** (entradas `TICKET`, no donaciones), también a
  * quien ya tiene la devolución en marcha, una vez por persona aunque comprara varias veces. El aviso de un cambio de fecha lleva un enlace por persona y por
  * cambio, y lo reparte `event-reschedule-notices.ts`.
@@ -34,6 +38,7 @@ export const SUPPORTER_TEMPLATES = [
   'initiative.resizePoll',
   'initiative.resizeResult',
   'initiative.refundingSupporter',
+  'initiative.expiredSupporter',
   'event.cancelledBuyer',
   'voucher.cancelledBuyer',
   'voucher.validityChanged',
@@ -48,6 +53,7 @@ const RECIPIENT_STATUSES: Record<SupporterTemplate, Array<'COMPLETED' | 'REFUND_
   'initiative.resizePoll': ['COMPLETED'],
   'initiative.resizeResult': ['COMPLETED'],
   'initiative.refundingSupporter': ['COMPLETED', 'REFUND_PENDING', 'REFUNDED'],
+  'initiative.expiredSupporter': ['COMPLETED'],
   'event.cancelledBuyer': ['COMPLETED', 'REFUND_PENDING', 'REFUNDED'],
   // Los avisos de vales van a quien aún tiene vales: una compra devuelta ya no los tiene.
   'voucher.cancelledBuyer': ['COMPLETED'],
@@ -62,6 +68,7 @@ const RECIPIENT_TYPE: Record<SupporterTemplate, 'DONATION' | 'TICKET'> = {
   'initiative.resizePoll': 'DONATION',
   'initiative.resizeResult': 'DONATION',
   'initiative.refundingSupporter': 'DONATION',
+  'initiative.expiredSupporter': 'DONATION',
   'event.cancelledBuyer': 'TICKET',
   'voucher.cancelledBuyer': 'TICKET',
   'voucher.validityChanged': 'TICKET',
@@ -96,7 +103,7 @@ type PollForBroadcast = { id: number; status: string; closesAt: Date; optionsJso
  * ¿Sigue teniendo sentido el aviso? `WAIT`: aún no (la campaña volvió a recaudar); `DROP`: ya no (se descarta). La votación solo se reparte mientras está
  * abierta: un enlace que llega cerrado no sirve.
  */
-function readiness(templateKey: SupporterTemplate, status: string, poll: PollForBroadcast, now: Date): 'SEND' | 'WAIT' | 'DROP' {
+function readiness(templateKey: SupporterTemplate, status: string, poll: PollForBroadcast, now: Date, expiredRefundAt: Date | null): 'SEND' | 'WAIT' | 'DROP' {
   switch (templateKey) {
     case 'initiative.goalReachedSupporter':
       // «¡Lo hemos conseguido!» solo con la meta conseguida: si un contracargo la devolvió a recaudar, espera; si acabó sin lograrla, se descarta (M3 del 4.4a).
@@ -112,6 +119,9 @@ function readiness(templateKey: SupporterTemplate, status: string, poll: PollFor
     case 'initiative.refundingSupporter':
     case 'event.cancelledBuyer':
       return status === 'REFUNDING' || status === 'REFUNDED' ? 'SEND' : 'DROP';
+    case 'initiative.expiredSupporter':
+      // La fecha solo tiene sentido mientras no ha llegado y nadie ha decidido: si ya se vota o se devuelve, ese aviso es el que vale.
+      return status === 'EXPIRED' && expiredRefundAt !== null && expiredRefundAt > now ? 'SEND' : 'DROP';
     default:
       // Los de vales los decide `voucherBroadcastReadiness`, con la venta: aquí no llegan.
       return 'DROP';
@@ -119,7 +129,8 @@ function readiness(templateKey: SupporterTemplate, status: string, poll: PollFor
 }
 
 /** Lo que añade cada aviso a su mensaje: la votación lleva el enlace personal (firmado con la donación desde la que se vota); el resultado, lo que ganó. */
-function extraPayload(templateKey: SupporterTemplate, poll: PollForBroadcast, contributionId: number, secret: string): Prisma.InputJsonObject {
+function extraPayload(templateKey: SupporterTemplate, poll: PollForBroadcast, contributionId: number, secret: string, expiredRefundAt: Date | null): Prisma.InputJsonObject {
+  if (templateKey === 'initiative.expiredSupporter') return expiredRefundAt ? { refundAt: expiredRefundAt.toISOString() } : {};
   if (!poll) return {};
   // El enlace es un secreto de la bandeja: vale hasta el cierre de la votación (sin `expiresAt`, la bandeja lo daría por caducado a la hora).
   if (templateKey === 'initiative.resizePoll') return { pollId: poll.id, closesAt: poll.closesAt.toISOString(), expiresAt: poll.closesAt.toISOString(), voteToken: signResizeVoteToken(secret, poll.id, contributionId) };
@@ -146,12 +157,13 @@ async function advance(db: Db, broadcastId: number, run: BroadcastRun): Promise<
         voucherValidUntil: true,
         voucherCancelledAt: true,
         voucherValidityShortenedAt: true,
+        expiredRefundAt: true,
         resizePoll: { select: { id: true, status: true, closesAt: true, optionsJson: true, winningOptionIndex: true, newGoalCents: true } }
       }
     });
     const templateKey = broadcast.templateKey;
     const vouchers = isVoucherBroadcast(templateKey);
-    const state = vouchers ? voucherBroadcastReadiness(templateKey, initiative, run.now) : isSupporterTemplate(templateKey) ? readiness(templateKey, initiative.status, initiative.resizePoll, run.now) : 'DROP';
+    const state = vouchers ? voucherBroadcastReadiness(templateKey, initiative, run.now) : isSupporterTemplate(templateKey) ? readiness(templateKey, initiative.status, initiative.resizePoll, run.now, initiative.expiredRefundAt) : 'DROP';
     if (state !== 'SEND' || !isSupporterTemplate(templateKey)) {
       if (state === 'DROP') await tx.supporterBroadcast.update({ where: { id: broadcast.id }, data: { completedAt: run.now } });
       return { queued: 0, done: true };
@@ -164,7 +176,7 @@ async function advance(db: Db, broadcastId: number, run: BroadcastRun): Promise<
     });
     // Un aviso de vales lleva la fecha en su clave (un segundo cambio vuelve a avisar) y solo va a quien aún tiene alguno por gastar.
     const version = vouchers ? voucherBroadcastVersion(templateKey, initiative) : '';
-    const extra = (row: (typeof rows)[number]) => (vouchers ? voucherBroadcastPayload(templateKey, initiative, row.ticketPass ?? null, run.now) : extraPayload(templateKey, initiative.resizePoll, row.id, run.hmacSecret));
+    const extra = (row: (typeof rows)[number]) => (vouchers ? voucherBroadcastPayload(templateKey, initiative, row.ticketPass ?? null, run.now) : extraPayload(templateKey, initiative.resizePoll, row.id, run.hmacSecret, initiative.expiredRefundAt));
     // Los avisos de vales por compra (cambio de validez, recordatorio) llevan el enlace a esos vales: uno por compra, no uno por persona.
     const perPurchase = vouchers && isPerPurchase(templateKey);
     const data = rows.flatMap((row) => {

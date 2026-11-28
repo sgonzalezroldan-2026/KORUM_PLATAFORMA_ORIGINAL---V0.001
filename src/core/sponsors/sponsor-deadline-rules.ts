@@ -1,4 +1,4 @@
-import { fourteenDayDeadline, FOURTEEN_DAY_RULE_DAYS } from '@/core/finance/fourteen-day-rule';
+import { daysUntil, fourteenDayDeadline, fourteenDayReminderDue, FOURTEEN_DAY_REMINDER_DAYS, FOURTEEN_DAY_RULE_DAYS } from '@/core/finance/fourteen-day-rule';
 
 /**
  * Plazos de los comercios en modo publicidad (Sprint 5.16c, Regla 02 §12). Funciones puras: las tareas y los servicios leen la hora, bloquean y avisan.
@@ -19,8 +19,8 @@ const DAY_MS = 86_400_000;
 
 /** Los 14 días de la Regla 02 §12: para decidir sobre un comercio en publicidad y para recuperar una renovación pagada dos veces. */
 export const SPONSOR_DECISION_DAYS = FOURTEEN_DAY_RULE_DAYS;
-/** Avisos a quienes firman antes de que el comercio quede admitido: días que faltan (decisión 78). */
-export const DECISION_REMINDER_DAYS = [7, 3, 1] as const;
+/** Avisos a quienes firman antes de que el comercio quede admitido: días que faltan (decisión 78). Los mismos de toda la regla de los 14 días. */
+export const DECISION_REMINDER_DAYS = FOURTEEN_DAY_REMINDER_DAYS;
 /** Al levantarse una suspensión, el plazo para decidir nunca queda por debajo de estos días (decisión 119): así llegan los tres avisos. */
 export const SUSPENSION_RESUME_DAYS = 7;
 /** Recordatorios de subir la factura de la entidad: días desde la admisión (decisión 120). */
@@ -40,18 +40,10 @@ export function resumedDeadline(deadline: Date, liftedAt: Date): Date {
 }
 
 /** Días que faltan, redondeados hacia arriba: con 6 días y 2 horas, faltan 7. `0` o menos: el plazo ha vencido. */
-export const daysLeft = (deadline: Date, now: Date): number => Math.ceil((deadline.getTime() - now.getTime()) / DAY_MS);
+export const daysLeft = daysUntil;
 
-/**
- * El aviso que toca hoy, o `null`. Es el más cercano que aún no ha pasado: con 7 días, el de 7; con 6, 5 o 4, el de 7 (ya enviado, no se repite); con 3 o 2,
- * el de 3; con 1, el de 1. Si la tarea no corrió un día, el aviso sale al siguiente, nunca dos a la vez.
- */
-export function decisionReminderDue(deadline: Date, now: Date): (typeof DECISION_REMINDER_DAYS)[number] | null {
-  const left = daysLeft(deadline, now);
-  if (left < 1) return null;
-  const due = [...DECISION_REMINDER_DAYS].sort((a, b) => a - b).find((days) => left <= days);
-  return due ?? null;
-}
+/** El aviso que toca hoy, o `null` (el de la regla de los 14 días: 7, 3 y 1 días antes, nunca dos a la vez). */
+export const decisionReminderDue = fourteenDayReminderDue;
 
 /** El recordatorio de factura que toca hoy, o `null`: el último cuyo día ya ha llegado, mientras no pase una semana de él. */
 export function invoiceReminderDue(admittedAt: Date, now: Date): (typeof INVOICE_REMINDER_DAYS)[number] | null {

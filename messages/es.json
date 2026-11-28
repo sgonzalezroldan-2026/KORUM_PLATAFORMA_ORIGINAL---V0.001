@@ -435,11 +435,20 @@
       "cta": "Ir al panel"
     },
     "expired": {
-      "subject": "«{initiative}» no ha llegado a su meta",
-      "preheader": "Podéis redimensionarla o devolver el 100 %.",
-      "title": "La campaña ha terminado sin llegar a la meta",
-      "body": "«{initiative}» venció con {raised} de los {goal} necesarios. Ninguna aportación se pierde: podéis redimensionar la iniciativa o devolver el 100 % a las familias.",
-      "cta": "Decidir ahora"
+      "subject": "«{initiative}» ha reunido {raised}: decidid qué hacer",
+      "preheader": "Podéis proponer a las familias un proyecto más pequeño o devolver el dinero.",
+      "title": "Tenéis dos caminos",
+      "body": "«{initiative}» ha reunido {raised} de {goal}. Las familias ya han dicho cuánto quieren esto. Tenéis dos caminos: proponerles un proyecto más pequeño con lo recaudado, que votan quienes donaron, o devolver el dinero.",
+      "cta": "Decidir ahora",
+      "deadline": "Tenéis hasta el {lastDay} para decidir. Si no decidís, el {refundDay} devolveremos el 100 % a cada persona, a su medio de pago, sin que tengáis que hacer nada.",
+      "lastDayLabel": "Último día para decidir",
+      "refundingSubject": "Devolvemos lo aportado a «{initiative}»",
+      "refundingPreheader": "Esta vez no se puede votar un proyecto más pequeño.",
+      "refundingTitle": "Hemos empezado a devolver el 100 %",
+      "refundingBody": "«{initiative}» ha reunido {raised} de {goal}. Esta vez no se puede proponer un proyecto más pequeño (no hay donaciones de familias o ya no queda tiempo para votar), así que hoy hemos empezado a devolver el 100 % a cada persona, a su medio de pago. El dinero de los comercios sigue vuestra regla de reasignación. No tenéis que hacer nada.",
+      "emptyBody": "«{initiative}» ha terminado sin aportaciones. La cerramos y los cupos que usaba la campaña vuelven a la entidad. No tenéis que hacer nada.",
+      "thanks": "Gracias por intentarlo. Podéis seguir la devolución en el panel.",
+      "followCta": "Ver la devolución"
     },
     "refund": {
       "subject": "Te hemos devuelto tu pago de «{initiative}»",
@@ -1016,7 +1025,13 @@
         "votePreheader": "Quienes donaron deciden qué se hace con lo recaudado.",
         "voteTitle": "Decidido: preguntamos a quienes donaron",
         "voteBody": "Se ha lanzado la votación de «{initiative}». Quienes donaron votan hasta el {date}; quien pida su devolución la tiene en marcha en cuanto vota, y a quien no vote se le devolverá al cerrarse.",
-        "cta": "Ver las campañas vencidas"
+        "cta": "Ver las campañas vencidas",
+        "autoSubject": "Hemos empezado a devolver lo aportado a «{initiative}»",
+        "autoPreheader": "Nadie decidió a tiempo y la plataforma devuelve el 100 %.",
+        "autoTitle": "Devolución automática en marcha",
+        "autoBody": "El plazo para decidir qué hacer con «{initiative}» terminó el {lastDay} sin decisión, así que hoy hemos empezado a devolver el 100 % a cada persona, a su medio de pago, como dicen las condiciones.",
+        "autoBodyNoVote": "Ya no se puede proponer un proyecto más pequeño para «{initiative}» (no quedan donaciones de familias o ya no hay tiempo para votar), así que hoy hemos empezado a devolver el 100 % a cada persona, a su medio de pago.",
+        "autoNext": "El dinero de los comercios sigue vuestra regla de reasignación. Podéis seguir la devolución en el panel."
       },
       "closed": {
         "wonSubject": "«{initiative}» sigue adelante redimensionada",
@@ -1056,10 +1071,21 @@
         "subject": "Te devolvemos tu aportación a «{initiative}»",
         "preheader": "Vuelve entera a tu medio de pago original.",
         "title": "Te devolvemos el 100 %",
-        "body": "«{initiative}» de {organization} no llegó a su meta, así que te devolvemos todo lo que aportaste, también la aportación voluntaria a KORUM si la hiciste.",
+        "body": "«{initiative}» de {organization} no ha llegado a su meta. Te devolvemos todo lo que aportaste, también la aportación voluntaria a KORUM si la hiciste; no tienes que hacer nada.",
         "how": "Vuelve a tu medio de pago original (tarjeta o Bizum) sin que tengas que hacer nada. Te avisaremos cuando esté hecho; puede tardar unos días en aparecer en tu tarjeta o en Bizum.",
-        "thanks": "Gracias por apoyar a {organization}.",
+        "thanks": "Gracias por intentarlo con nosotros y por apoyar a {organization}.",
         "cta": "Ver otras iniciativas"
+      },
+      "expiredSupporter": {
+        "subject": "«{initiative}» no ha llegado a su meta: qué pasa con tu aportación",
+        "preheader": "Si no hay un proyecto más pequeño, el {refundDay} te lo devolvemos todo.",
+        "title": "Tu aportación no se pierde",
+        "body": "«{initiative}» de {organization} no ha llegado a su meta. Hasta el {lastDay}, la entidad puede proponer un proyecto más pequeño con lo recaudado, y podrías votarlo con el resto de quienes donaron.",
+        "refund": "Si no, el {refundDay} te devolvemos todo lo que aportaste a tu tarjeta o Bizum, sin que tengas que hacer nada (puede tardar unos días en aparecer en tu tarjeta o en Bizum).",
+        "vote": "Si hay votación, te llegará un email para votar; ahí también podrás pedir que te devolvamos lo tuyo.",
+        "thanks": "Gracias por intentarlo con nosotros.",
+        "refundDayLabel": "Devolución, como muy tarde, el",
+        "cta": "Cómo funciona"
       }
     },
     "org": {
@@ -1214,14 +1240,13 @@
       }
     },
     "expiredReminder": {
-      "subject": "Quedan {days, plural, one {# día} other {# días}} para decidir qué hacer con «{initiative}»",
-      "subjectUrgent": "Urgente: «{initiative}» sigue sin decisión ({days, plural, one {# día} other {# días}})",
-      "preheader": "La campaña venció sin llegar a la meta y el dinero sigue en la hucha de la iniciativa en PAYCOMET.",
+      "subject": "{days, plural, one {Queda # día} other {Quedan # días}} para decidir qué hacer con «{initiative}»",
+      "subjectUrgent": "Mañana devolvemos lo aportado a «{initiative}» si no decidís hoy",
+      "preheader": "Si no decidís, la plataforma devolverá el 100 % a cada persona.",
       "title": "Falta vuestra decisión",
-      "titleUrgent": "Decidid cuanto antes",
-      "body": "«{initiative}» venció sin llegar a la meta y aún no habéis decidido qué hacer. Quedan {days, plural, one {# día} other {# días}} de los 90 que PAYCOMET permite para repartir el dinero desde el primer cobro.",
-      "canVote": "Todavía podéis preguntar a quienes aportaron si siguen adelante con un proyecto más pequeño: la votación se puede lanzar {days, plural, =0 {solo hoy} one {hoy y mañana} other {durante # días más}}. También podéis devolver el 100 % a cada persona.",
-      "refundOnly": "Ya no queda tiempo para una votación: lo que toca es devolver el 100 % a cada persona, al medio de pago con el que aportó.",
+      "titleUrgent": "Hoy es el último día para decidir",
+      "body": "«{initiative}» venció sin llegar a la meta. Tenéis hasta el {lastDay} para decidir; si no, el {refundDay} devolveremos el 100 % a cada persona, a su medio de pago.",
+      "canVote": "Todavía podéis proponer a quienes donaron un proyecto más pequeño con lo recaudado: votan durante 7 días y quien lo prefiera recupera su dinero al votar. También podéis devolver vosotros el 100 % ahora.",
       "why": "Mientras no decidáis, las familias no saben qué pasará con su aportación.",
       "wallet": "Hucha de la iniciativa",
       "cta": "Decidir ahora"
@@ -1879,7 +1904,11 @@
               },
               {
                 "q": "¿Qué pasa si no se llega a la meta?",
-                "a": "Se devuelve el 100 % de lo cobrado a cada persona, al medio de pago original y de forma automática, incluida la aportación voluntaria a KORUM."
+                "a": "La entidad tiene 14 días para decidir (menos, si antes deja de dar tiempo a votar): proponer a quienes donaron un proyecto más pequeño con lo recaudado, que votan durante 7 días, o devolver el dinero. Si no decide, se devuelve sola el 100 % de lo cobrado a cada persona, al medio de pago original, incluida la aportación voluntaria a KORUM. El día del vencimiento, quien donó recibe un email con la fecha."
+              },
+              {
+                "q": "¿Cómo funciona la votación de un proyecto más pequeño?",
+                "a": "Si la entidad lo propone, cada persona que donó recibe un email con su enlace para votar durante 7 días entre dos y cuatro proyectos: una persona, un voto. Quien prefiera recuperar su dinero lo pide al votar y se le devuelve en ese momento. Gana el proyecto más votado y se hace con lo que aportaron quienes votaron una opción de proyecto, aunque votaran otra distinta de la ganadora; a quien no vota se le devuelve lo suyo. Sin votos a un proyecto o con empate, se devuelve todo a todas las personas."
               },
               {
                 "q": "¿Qué pasa si se supera la meta?",
@@ -4319,7 +4348,7 @@
     "expired": {
       "metaTitle": "Campañas vencidas",
       "title": "Campañas que vencieron sin llegar a la meta",
-      "intro": "Cuando una campaña termina sin llegar a su meta, el dinero sigue retenido en PAYCOMET. Decidís vosotros: preguntar a quienes donaron si se hace una versión más pequeña del proyecto con lo recaudado, o devolver el 100 % a cada persona.",
+      "intro": "Cuando una campaña termina sin llegar a su meta, el dinero sigue retenido en PAYCOMET. Tenéis 14 días para decidir: preguntar a quienes donaron si se hace una versión más pequeña del proyecto con lo recaudado, o devolver el 100 % a cada persona. Si no decidís, la plataforma lo devuelve sola.",
       "empty": {
         "title": "Ninguna campaña ha vencido sin llegar",
         "text": "Si alguna termina sin alcanzar su meta, aparecerá aquí para que decidáis qué hacer.",
@@ -4374,7 +4403,8 @@
           "NOT_BUDGET": "Un evento con entradas no tiene una versión más pequeña: solo se puede devolver el dinero.",
           "NO_DONATIONS": "No hay donaciones de familias que puedan votar: solo se puede devolver.",
           "WINDOW_TOO_SHORT": "Queda poco de los 90 días en que PAYCOMET puede enviar el dinero: no da tiempo a votar y a liquidar. Solo se puede devolver.",
-          "POLL_EXISTS": "Esta campaña ya tuvo su votación."
+          "POLL_EXISTS": "Esta campaña ya tuvo su votación.",
+          "DEADLINE_PASSED": "Ya pasó el último día para decidir: la plataforma está devolviendo el 100 % a cada persona."
         },
         "refundTitle": "Devolver el 100 % a todas las personas",
         "refundText": "Cada persona recupera todo lo que pagó, en su medio de pago original y sin tener que pedirlo. Los patrocinios de comercios pasan a otra campaña o a su bolsa, y los cupos vuelven a la entidad.",
@@ -4399,10 +4429,12 @@
         "WINDOW_TOO_SHORT": "Queda poco de los 90 días en que PAYCOMET puede enviar el dinero: solo se puede devolver.",
         "POLL_EXISTS": "Esta campaña ya tuvo su votación.",
         "DUPLICATE_OPTIONS": "Hay dos opciones iguales. Cambiad una de ellas.",
+        "DEADLINE_PASSED": "Ya pasó el último día para decidir: la plataforma está devolviendo el 100 % a cada persona.",
         "RATE_LIMITED": "Habéis hecho muchas peticiones seguidas. Esperad unos minutos.",
         "FORBIDDEN": "No tenéis permiso para hacer esto.",
         "failed": "No hemos podido completar la operación. Probad de nuevo en unos segundos."
-      }
+      },
+      "deadline": "Tenéis hasta el {lastDay} para decidir. Si no decidís, el {refundDay} devolveremos el 100 % a cada persona, de forma automática."
     },
     "support": {
       "metaTitle": "Soporte",
@@ -4923,7 +4955,7 @@
       "SPONSOR_MONEY_BLOCKED": "Dinero de un comercio bloqueado con su plazo corriendo",
       "PAYOUT_BLOCKED": "Liquidación de campaña bloqueada: hay repartos que no se pueden enviar ni replanificar",
       "SIGNER_HANDOVER_EXPIRED": "Un relevo de firmante caducó sin cerrarse (alerta antigua: ya no se abre; la tarea diaria cierra los relevos caducados)",
-      "EXPIRED_DECISION_PENDING": "Campaña vencida sin decidir cerca del final de la ventana",
+      "EXPIRED_DECISION_PENDING": "Campaña vencida sin decidir (alerta antigua: ya no se abre; la plataforma devuelve sola a los 14 días)",
       "SUSPENDED_FUNDS_WINDOW": "Dinero de una campaña suspendida cerca de los 90 días"
     },
     "fundsTitle": "{count, plural, =0 {Fondos de actividades} one {Fondos de actividades · # entidad} other {Fondos de actividades · # entidades}}",
@@ -7762,7 +7794,11 @@
         },
         "refund": {
           "q": "¿Qué pasa si la iniciativa no llega a su meta?",
-          "a": "Se te devuelve el 100 % de lo que pagaste, incluida la aportación voluntaria, a la tarjeta o al medio de pago original. No tienes que pedirlo: la devolución es automática."
+          "a": "La entidad tiene 14 días (menos, si antes deja de dar tiempo a votar) para proponer a quienes donasteis un proyecto más pequeño con lo recaudado. Si no lo propone, se te devuelve el 100 % de lo que pagaste, incluida la aportación voluntaria, a la tarjeta o al medio de pago original, sin que tengas que pedirlo. El día que vence la campaña te escribimos con la fecha."
+        },
+        "vote": {
+          "q": "¿Cómo se vota un proyecto más pequeño?",
+          "a": "Si la entidad lo propone, cada persona que donó recibe un email con su enlace para votar durante 7 días entre dos y cuatro proyectos: una persona, un voto. Quien prefiera recuperar su dinero lo pide al votar y se le devuelve en ese momento. Gana el proyecto más votado y se hace con lo que aportaron quienes votaron una opción de proyecto, aunque votaran otra distinta de la ganadora; a quien no vota se le devuelve lo suyo. Sin votos a un proyecto o con empate, se devuelve todo a todas las personas."
         },
         "payments": {
           "q": "¿Quién guarda el dinero?",
@@ -8821,7 +8857,9 @@
       "EVENT_EMPTIED": "el evento celebrado se quedó sin dinero",
       "VOUCHER_SALE_CLOSED": "la venta de vales llegó a su último día",
       "VOUCHER_SALE_CANCELLED": "la entidad canceló la venta de vales",
-      "SUSPENSION_REFUND": "KORUM devolvió el dinero de la campaña suspendida"
+      "SUSPENSION_REFUND": "KORUM devolvió el dinero de la campaña suspendida",
+      "AUTO_REFUND_NO_DECISION": "pasó el plazo para decidir y la plataforma devolvió el dinero",
+      "AUTO_REFUND_NO_VOTE": "no se podía votar un proyecto más pequeño y la plataforma devolvió el dinero"
     },
     "actions": {
       "tenant": {
@@ -9033,6 +9071,7 @@
         "closed": "Campaña cerrada al enviarse su liquidación",
         "expired": "Campaña vencida sin llegar a la meta",
         "refund_decided": "La entidad decidió reembolsar una campaña vencida",
+        "auto_refunded": "Devolución automática de una campaña vencida sin decisión",
         "refunded": "Campaña reembolsada por completo",
         "resize_vote_launched": "Votación abierta para rehacer una campaña con lo recaudado",
         "resize_rejected": "Votación cerrada sin proyecto: se reembolsa",
@@ -9472,7 +9511,8 @@
           "resizeClosed": "Aviso de cierre de una votación",
           "resizePoll": "Enlace para votar qué hacer con una campaña vencida",
           "resizeResult": "Resultado de una votación",
-          "refundingSupporter": "Aviso a quienes aportaron de que se les devuelve el dinero"
+          "refundingSupporter": "Aviso a quienes aportaron de que se les devuelve el dinero",
+          "expiredSupporter": "Aviso a quienes aportaron de la fecha de su devolución"
         },
         "refund": {
           "issued": "Aviso de devolución"

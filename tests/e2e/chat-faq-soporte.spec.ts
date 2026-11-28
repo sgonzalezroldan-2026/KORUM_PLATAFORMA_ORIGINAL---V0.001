@@ -68,6 +68,12 @@ test.describe('QA-F06 · FAQ y soporte (público)', () => {
     await expect(items.nth(1)).toContainText('Hasta dos cuentas familiares');
     await page.getByText('¿Quién guarda el dinero?').click();
     await expect(page.getByText(/PAYCOMET, entidad de pago autorizada por el Banco de España/).first()).toBeVisible();
+    // El calendario de una campaña que no llega y la votación (Sprint 5.17, decisión 29).
+    await page.getByText('¿Qué pasa si la iniciativa no llega a su meta?').click();
+    await expect(page.getByText(/La entidad tiene 14 días \(menos, si antes deja de dar tiempo a votar\) para proponer a quienes donasteis un proyecto más pequeño/)).toBeVisible();
+    await page.getByText('¿Cómo se vota un proyecto más pequeño?').click();
+    await expect(page.getByText(/una persona, un voto/)).toBeVisible();
+    await expect(page.getByText(/se hace con lo que aportaron quienes votaron una opción de proyecto/)).toBeVisible();
     // Vocabulario prohibido en público (Regla 03 §4).
     await expect(page.locator('main')).not.toContainText(/propina|escrow|exención CNMV|garantizado por ley/i);
 

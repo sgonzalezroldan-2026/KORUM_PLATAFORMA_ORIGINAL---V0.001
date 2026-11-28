@@ -316,6 +316,8 @@ describe('QA-REG03 · derecho de supresión', () => {
     const otherIdea = await db.idea.create({ data: { organizationId: organization.id, alias: 'FAM-2', authorCanonicalEmail: sibling.canonicalEmail, title: 'Toldo', category: 'Patio', description: 'x', phase: 'PUBLIC_VOTING', expiresAt: new Date(Date.now() + 30 * DAY) } });
     const poll = await db.resizePoll.create({ data: { initiativeId: plainInitiative.id, optionsJson: [], closesAt: new Date(Date.now() + DAY), originalGoalCents: 10_000, raisedAtLaunchCents: 2_500 } });
     const vote = await db.resizeVote.create({ data: { pollId: poll.id, canonicalEmail: person.canonicalEmail, contributionId: notDeclarable.id, optionIndex: 0 } });
+    // Un voto cuyo email ya se anonimizó al año sigue unido a su donación (Sprint 5.17, `L-112`): la supresión también lo suelta.
+    const yearOld = await db.resizeVote.create({ data: { pollId: poll.id, canonicalEmail: `anonimizado:voto:prueba-${uniqueId('v')}`, contributionId: (await contribution(plainOrganization.id, plainInitiative.id, { userId: person.id })).id, optionIndex: 1 } });
     await db.ideaSignatureAudit.create({ data: { ideaId: otherIdea.id, userId: person.id, canonicalEmail: person.canonicalEmail, deviceId: device.id, ipSubnetHash: 'red', reason: 'ideas.audit.firstAccount' } });
     await db.outboxMessage.create({ data: { idempotencyKey: uniqueId('msg'), templateKey: 'ticket.pass', toAddress: person.email, userId: person.id, payloadJson: { name: 'Jordi' } } });
     await db.session.create({ data: { id: uniqueId('ses'), token: uniqueId('tok'), userId: person.id, expiresAt: new Date(Date.now() + DAY) } });
@@ -336,6 +338,7 @@ describe('QA-REG03 · derecho de supresión', () => {
     expect(await db.contribution.findUniqueOrThrow({ where: { id: plain.id } })).toMatchObject({ amountCents: 2_500, donorFullName: null });
     expect(await db.contribution.findUniqueOrThrow({ where: { id: notDeclarable.id } })).toMatchObject({ amountCents: 2_500, donorFullName: null, donorTaxIdEnc: null, donorTaxIdHmac: null });
     expect((await db.resizeVote.findUniqueOrThrow({ where: { id: vote.id } })).canonicalEmail).not.toContain('@');
+    expect(await db.resizeVote.findUniqueOrThrow({ where: { id: yearOld.id } })).toMatchObject({ contributionId: null, optionIndex: 1 });
     expect(await db.contribution.findUniqueOrThrow({ where: { id: guest.id } })).toMatchObject({ guestEmail: null, canonicalEmail: null });
     expect((await db.ticketPass.findUniqueOrThrow({ where: { id: pass.id } })).holderEmail).not.toContain('@');
     const card = await db.paymentMethodToken.findUniqueOrThrow({ where: { id: paymentMethodTokenId } });

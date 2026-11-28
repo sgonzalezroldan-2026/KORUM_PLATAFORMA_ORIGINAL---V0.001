@@ -19,7 +19,8 @@ import { recordStatusChange } from '@/services/audit/status-change-audit';
 
 /**
  * Qué hacer con una campaña que venció sin llegar a la meta (Sprint 4.4b, prototipo `sendResizePollToDonors` y `executeAutomaticRefundAndSponsorReassign`).
- * Lo decide una persona firmante de la entidad con su segundo factor (el cron nunca decide por ella, heredado del 2.4):
+ * Lo decide una persona firmante de la entidad con su segundo factor. Desde el Sprint 5.17 (decisión 29), si no decide en su plazo, la plataforma devuelve el 100 %
+ * sola (`expired-auto-refund.ts`):
  *
  * - **Reembolsar el 100 %** (`EXPIRED → REFUNDING`): la tarea `MASS_REFUND` devuelve cada donación y entrada a su medio de pago original, los comercios
  *   se reasignan con la regla de la entidad (o van a su bolsa) y, sin nada pendiente, la campaña pasa a `REFUNDED` con los cupos devueltos.
@@ -68,7 +69,7 @@ async function lockExpired(tx: Db, initiativeId: number) {
   await tx.initiative.updateMany({ where: { id: initiativeId }, data: { ticketsHeld: { increment: 0 } } });
   const initiative = await tx.initiative.findUniqueOrThrow({
     where: { id: initiativeId },
-    select: { id: true, organizationId: true, status: true, format: true, firstPayinAt: true, raisedCents: true, goalCents: true, walletEscrowId: true, resizePoll: { select: { id: true } } }
+    select: { id: true, organizationId: true, status: true, format: true, firstPayinAt: true, raisedCents: true, goalCents: true, walletEscrowId: true, expiredRefundAt: true, resizePoll: { select: { id: true } } }
   });
   if (initiative.status !== 'EXPIRED') throw new ExpiredCampaignError('WRONG_STATUS');
   return initiative;
@@ -112,6 +113,8 @@ export async function launchResizeVote(db: KorumPrismaClient, actor: SessionActo
   const user = await authorizeDecision(db, actor, organizationId, 'expired.resize_vote', input.initiativeId);
   return inTransaction(db, async (tx) => {
     const initiative = await lockExpired(tx, input.initiativeId);
+    // Llegado el día anunciado a las familias, la devolución ya no espera a la tarea: no se abre una votación (Sprint 5.17).
+    if (initiative.expiredRefundAt !== null && initiative.expiredRefundAt.getTime() <= now.getTime()) throw new ExpiredCampaignError('DEADLINE_PASSED');
     const donations = await tx.contribution.count({ where: { initiativeId: initiative.id, type: 'DONATION', status: 'COMPLETED' } });
     const [blocker] = resizeVoteBlockers({ format: initiative.format, firstPayinAt: initiative.firstPayinAt, donations, hasPoll: initiative.resizePoll !== null }, now);
     if (blocker) throw new ExpiredCampaignError(blocker);

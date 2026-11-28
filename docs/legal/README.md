@@ -69,7 +69,7 @@ Los textos describen la plataforma **como saldrá a cobrar dinero real**, con la
 | Casilla obligatoria y ventana de resumen en cada pago, versión guardada y resumen en el recibo | Primeras capas §1, §2, §3 y §7 | 5.15 (hecho; comercios, 5.16b, hecho) |
 | Aportación voluntaria sin recuperación en 14 días (decisión 80); Mi Hucha apagada, con condiciones propias y devolución de la gestión | Generales §5; aportación mensual | 5.15 |
 | Comercios en dos modos, casilla, 14 días de moderación (sin decisión, admitido: decisión 78), ampliaciones, renovación doble, baja de los emails, datos que recibe la entidad (el contacto, en los dos modos), plazo del contacto (5 años si dona) | Comercios; entidades §10; privacidad §3.8 y §8 | 5.16 |
-| Campaña vencida: 14 días y devolución automática; email con la fecha exacta; vínculo del voto | Generales §4.3; entidades §7.3 | 5.17 |
+| Campaña vencida: 14 días y devolución automática; email con la fecha exacta; vínculo del voto | Generales §4.3; entidades §7.3 | 5.17 (hecho) |
 | Tarifas aceptadas en cada campaña y guardadas (decisión 87); versión anterior de los textos de una campaña | Entidades §5.3 y §6.3 | 5.18 |
 | Liquidación solo a la entidad, entrega automática y aviso de cada liberación con firma única | Entidades §4.2 y §7.2 | 5.19 |
 | Contracargo de una campaña ya liquidada: revisión y decisión de KORUM, sin descuento automático | Entidades §7.4 | 5.19b |
@@ -83,7 +83,7 @@ Los textos describen la plataforma **como saldrá a cobrar dinero real**, con la
 | Compromiso de confidencialidad y revisión semestral de los accesos a la consola; las búsquedas de la consola que cruzan varias entidades anotan de qué entidad son | Contrato de encargo §7 y §8; tabla de plazos §3.10 | 5.10c |
 | Baja de la entidad con una sola firma: 30 días para descargar sus datos, cierre del acceso y borrado de lo que no tiene plazo legal. Suspensión por KORUM: la entidad consulta su panel, pero no publica, cambia, firma ni mueve dinero hasta que KORUM levanta la suspensión; cierre con 30 días de aviso | Contrato de encargo §3 y §14; entidades §2 y §15; comercios §5.3; tabla de plazos §3.9 | 5.10d (hecho, 2026-11-27) |
 | Canjes de vales borrados al año de la liquidación | Tabla de plazos §3.6 | 5.14c |
-| El voto sigue unido a la aportación mientras esta se conserve | Privacidad §8; tabla de plazos §3.7 | 5.17 |
+| El voto sigue unido a la aportación mientras esta se conserve | Privacidad §8; tabla de plazos §3.7 | 5.17 (hecho) |
 | Email general de la entidad (campo nuevo), al que se avisa de la baja y de cada liberación con firma única | Contrato de encargo §17; entidades §4.2 y §15.1 | 5.10d (hecho: lo crea y avisa de la baja y de una suspensión) y 5.19 (aviso de cada liberación) |
 | Destinatario de las facturas de KORUM vaciado a los 6 años | Tabla de plazos §3.1 | 5.20b |
 | Contrato de encargo aceptado con cada proveedor (también el de estadísticas y el de facturación) y sus datos en el Anexo III; copias de seguridad y registros con plazo | Contrato de encargo §10 y Anexo III; tabla de plazos §3.14; registro de actividades §1 | 6.1a y 6.1b |

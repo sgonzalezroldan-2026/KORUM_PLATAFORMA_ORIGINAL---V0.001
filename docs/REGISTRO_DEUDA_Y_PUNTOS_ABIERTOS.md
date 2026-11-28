@@ -80,7 +80,7 @@ resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resue
 | **N4** | Comercios en dos modos | ✅ | Claude | Sprints 5.16a, 5.16b y 5.16c (hecho, 2026-11-28) |
 | **N5** | IVA incluido y facturas | 🔴 | Claude | Sprints 5.20a y 5.20b |
 | **N6** | Veri\*factu | 🔴 | Claude + Promotor | Sprint 5.23 |
-| **N7** | Campañas: devolución automática a los 14 días | 🔴 | Claude | Sprint 5.17 |
+| **N7** | Campañas: devolución automática a los 14 días | ✅ | Claude | Sprint 5.17 (hecho, 2026-11-28) |
 | **N8** | Entradas: liquidar por lo vendido, cancelación y cambio de fecha | 🔴 | Claude | Sprint 5.13. **Hecho (2026-11-19): cerrado** |
 | **N9** | Tarifas: aceptadas en cada campaña y guardadas al publicar (decisión 87) | 🟠 | Claude | Sprint 5.18 |
 | **N10** | Auto-Impulso: siempre visible, compensado en el reparto y 💎 sin IVA | 🔴 | Claude | Sprint 5.21 |
@@ -102,7 +102,7 @@ resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resue
 | **N26** | Repaso de las fugas de dinero del 2026-11-20: coste de devoluciones y contracargos en la consola, expediente para contracargos, donación mínima de 5 €, sin recuperación de la aportación voluntaria, margen negativo, validez de vales de 3 meses, tope de meta opcional, comercio sin moderar admitido y Auto-Impulso con tope (decisiones 72 a 74 y 76 a 81) | 🟠 | Claude | Sprints 5.15, 5.16c, 5.17b, 5.18, 5.19b, 5.20a y 5.21 |
 | **N27** | Devolución parcial de vales retenida (`ON_HOLD`) por un contracargo o una devolución por otro importe: herramienta de la consola para revisarla y liberarla o anularla, con auditoría | 🟡 | Claude | Sprint 5.19b |
 
-### 3.3 Los 29 puntos legales abiertos, por destino
+### 3.3 Los 27 puntos legales abiertos, por destino
 
 | Destino | Puntos |
 | :--- | :--- |
@@ -112,7 +112,7 @@ resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resue
 | Sprint 5.15 (hecho) | `L-016`, `L-020` (aceptación en el pago; los dos resueltos) |
 | Sprint 5.16b (hecho) | `L-040`, `L-081`, `L-082`, `L-088` (todos resueltos) |
 | Sprint 5.16c (hecho) | `L-037`, `L-038`, `L-039`, `L-078`, `L-079`, `L-087`, `L-089`, `L-090` (todos resueltos) |
-| Sprint 5.17 | `L-112`, `L-113` |
+| Sprint 5.17 (hecho) | `L-112`, `L-113` (los dos resueltos) |
 | Sprint 5.18 | `L-056`, `L-096` |
 | Sprint 5.21 | `L-022` |
 | Sprint 5.22 | `L-028`, `L-030`, `L-032` |
@@ -327,7 +327,7 @@ El resumen de cada decisión está en [CUMPLIMIENTO §8](CUMPLIMIENTO_LEGAL_Y_PR
 - **N4 · Comercios en dos modos (5.16a, 5.16b y 5.16c). Hecho (2026-11-28).** *Plazos, factura de la entidad, renovación y bajas hechos en el 5.16c (2026-11-28): sin decisión en 14 días el comercio en publicidad queda admitido, con avisos a 7, 3 y 1 días y el plazo parado por una suspensión (decisiones 78 y 119); factura de la entidad en PDF con recordatorios y enviada al comercio (decisión 120); renovación con la categoría actual y los datos corregibles (decisión 121, `L-079`); segundo pago de una renovación retenido 14 días y recuperable con un botón (decisión 25, `L-089`); baja en cada email de renovación y «Publicidad» en la invitación (decisión 122, `L-078`, `L-087`); avisos de no admisión y del cartel (`L-037`, `L-038`); plazos del contacto y de la facturación (`L-039`); y lo que el 5.16b dejó para este sprint (el «pago recibido», las condiciones §7 con la decisión 117 y la frase de la baja de la decisión 118). Sin deuda nueva.* *Motor hecho en el 5.16a (2026-11-27): modos, declaración, IVA de la entidad al Fondo, dos gestiones, donación con certificado y Modelo 182, mismo comercio por NIF y ampliaciones (decisiones 109 a 112). Pantallas y pago hechos en el 5.16b (2026-11-28): casilla de las condiciones para comercios con su ventana en el pago y en la renovación, dirección y web del comercio, datos de la factura de la entidad, «qué recibes» y elegir campaña en la página de comercios, agradecimiento solo con el nombre, modo y declaración desde el panel y aviso de cada donación (decisiones 113 a 116; `L-040`, `L-081`, `L-082`, `L-088`); los dos textos del 5.16a (email y pestaña del certificado), corregidos. Queda el 5.16c, que además de su ficha incluye, del 5.16b: el email de «pago recibido» al comercio en publicidad (hoy no recibe nada hasta que la entidad decide), con la versión aceptada y el plazo de los 14 días; la versión nueva de las condiciones para comercios con «solo espera a una campaña nueva hasta 70 días desde tu pago» en su §7 (decisión 117); y volver a poner «en cada email tendrás un enlace para darte de baja» en la nota de la renovación cuando exista ese enlace (decisión 118).* Donación con solo el nombre; publicidad con IVA de la entidad; casilla de aceptación; moderación a 14 días (sin decisión, el comercio queda admitido: decisión 78); ampliaciones; renovación; factura de la entidad con recordatorios; mismo comercio reconocido por NIF y email; domicilio fiscal. KORUM no devuelve nada si la entidad retira el anuncio: lo resuelven fuera de la plataforma.
 - **N5 · IVA incluido y facturas (5.20a y 5.20b).** Completa a entidades y comercios; simplificada en el recibo de las familias. Una sola factura a la entidad por todo lo retenido, pasarela incluida (decisión 50); el IVA de esa línea se cuadra con el promotor al abrir el 5.20a. La factura de un comercio con contracargo solo se anula si el banco indica fraude.
 - **N6 · Veri\*factu (5.23), sprint propio.**
-- **N7 · Campañas (5.17).** Devolución automática a los 14 días con avisos a 7, 3 y 1; email a quien donó el día del vencimiento con la fecha exacta.
+- **N7 · Campañas (5.17). Hecho (2026-11-28).** Devolución automática a los 14 días con avisos a 7, 3 y 1; email a quien donó el día del vencimiento con la fecha exacta. *Construido en el 5.17: 14 días naturales en la hora de España, o el día 72 desde el primer cobro si llega antes; sin votación posible, al vencer (decisión 125); sin pararse por una suspensión (decisión 126); la fecha que se da a quien donó es la de la orden de devolución (decisión 127); avisos a 7, 3 y 1 días; llegada la fecha ya no se vota; preguntas frecuentes con el calendario y la votación; textos de la SESIÓN R1 (`R-27`); el voto sigue unido a su donación mientras esta conserve su email (`L-112`). Sin deuda nueva.*
 - **N8 · Entradas (5.13).** El evento se liquida por lo vendido; la cancelación devuelve el 100 %; el cambio de fecha devuelve a quien lo pida en 14 días. **Hecho (2026-11-19):** con las decisiones de apertura del promotor (la liquidación espera a que se cierren los 14 días; se puede aplazar un evento ya celebrado mientras no se haya liquidado; la fecha nueva no pasa del máximo de la campaña desde su publicación; el mantenimiento de un evento que no se agota baja en proporción a lo vendido) y los puntos `L-123`, `L-124`, `L-130` y `L-134`. **Cerrado.**
 - **N9 · Tarifas (5.18, decisión 87).** Todo cambio vale al momento para lo que se publique después; la entidad acepta expresamente las condiciones de cada campaña al publicarla y se guarda la tarifa aceptada; email informativo.
 - **N10 · Auto-Impulso (5.21).** Siempre visible sin importe (se quita el ajuste de divulgación), frase en el email, línea con importe en la liquidación y el expediente, solo campañas con presupuesto, compensación en el reparto y 💎 sobre la comisión sin IVA.
@@ -505,8 +505,8 @@ Para que no se vuelvan a abrir por error. La lista completa, con fecha, está en
 | L-109 | Derecho de devolución | 4.4b | 391 | — | resuelto (2026-11-17) |
 | L-110 | El enlace del email como única identificación | 4.4b | 392 | — | resuelto (2026-11-17) |
 | L-111 | Avisos sin consentimiento de comunicaciones | 4.4b | 393 | — | resuelto (2026-11-17) |
-| L-112 | Conservación de los votos | 4.4b | 394 | Claude | abierto → Sprint 5.17 |
-| L-113 | Una campaña vencida sin decidir | 4.4b | 395 | Claude | abierto → Sprint 5.17 |
+| L-112 | Conservación de los votos | 4.4b | 394 | Claude | resuelto (Sprint 5.17) |
+| L-113 | Una campaña vencida sin decidir | 4.4b | 395 | Claude | resuelto (Sprint 5.17; decisiones 29 y 125 a 127) |
 
 #### Paquete 8 · Portería y sorteo (este, retirado) (0 abiertos)
 

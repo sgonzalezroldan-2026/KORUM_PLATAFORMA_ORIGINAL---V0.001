@@ -3,8 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Field, FormAlert, QuietFieldErrors, SubmitButton } from '@/components/auth/auth-ui';
 import { backupCodesText, BackupCodesActions } from '@/components/auth/backup-codes-actions';
-import { planExpiredReminder } from '@/core/resize/expired-reminder';
-import { RESIZE_MIN_WINDOW_DAYS } from '@/core/resize/resize-limits';
 import { CAMPAIGN_TEMPLATES, REWARD_PRESET_SECTION, TEMPLATE_TEXT_KEYS, templatesFor, templateTextKey } from '@/core/studio/campaign-templates';
 import { REWARD_PRESETS } from '@/core/studio/studio-draft';
 import { evaluateSemanticLock } from '@/core/security/semantic-lock';
@@ -21,9 +19,6 @@ import { renderWithIntl } from '../utils/render-with-intl';
  * Sprint 5.5b: accesibilidad de los formularios de acceso, códigos de respaldo, tope de PIN de portería, IndexNow, recordatorio de campañas vencidas, reenvío
  * del enlace de voto y textos de las plantillas por vertical.
  */
-
-const NOW = new Date('2026-11-14T10:00:00Z');
-const DAY = 86_400_000;
 
 describe('formularios de acceso (QA-X02, heredado del 3.2)', () => {
   it('el botón de envío dice «Enviando…» y marca aria-busy mientras espera, y queda deshabilitado', () => {
@@ -139,38 +134,6 @@ describe('IndexNow (QA-SEO02)', () => {
     expect(pattern.test('a1b2c3d4e5f6')).toBe(true);
     expect(pattern.test('clave-con-guiones-123')).toBe(true);
     for (const bad of ['corta', 'con espacio 1234', 'con/barra/123', '<script>1234', 'x'.repeat(129)]) expect(pattern.test(bad), bad).toBe(false);
-  });
-});
-
-describe('recordatorio escalado de una campaña vencida sin decidir (heredado del 4.4b)', () => {
-  const base = { voteEligible: true, expiredAt: new Date(NOW.getTime() - 3 * DAY), now: NOW };
-
-  it('el día del vencimiento no recuerda nada: ya salió el aviso de vencimiento', () => {
-    expect(planExpiredReminder({ ...base, windowDaysLeft: 5, expiredAt: new Date(NOW.getTime() - 3_600_000) }).stage).toBeNull();
-  });
-
-  it('avisa de los últimos días para lanzar la votación mientras se puede', () => {
-    const plan = planExpiredReminder({ ...base, windowDaysLeft: RESIZE_MIN_WINDOW_DAYS + 2 });
-    expect(plan).toMatchObject({ stage: 'VOTE_CLOSING', canVote: true, voteDaysLeft: 2, alert: 'NONE' });
-    expect(planExpiredReminder({ ...base, windowDaysLeft: RESIZE_MIN_WINDOW_DAYS + 10 }).stage).toBeNull();
-  });
-
-  it('sin votación posible, recuerda por etapas cada vez más urgentes y alerta al Super-Admin a 14 días (crítica a 7)', () => {
-    const noVote = { ...base, voteEligible: false };
-    expect(planExpiredReminder({ ...noVote, windowDaysLeft: 20 })).toMatchObject({ stage: null, alert: 'NONE', canVote: false });
-    expect(planExpiredReminder({ ...noVote, windowDaysLeft: 14 })).toMatchObject({ stage: 'DAYS_14', alert: 'WARNING' });
-    expect(planExpiredReminder({ ...noVote, windowDaysLeft: 9 })).toMatchObject({ stage: 'DAYS_14', alert: 'WARNING' });
-    expect(planExpiredReminder({ ...noVote, windowDaysLeft: 7 })).toMatchObject({ stage: 'DAYS_7', alert: 'CRITICAL' });
-    expect(planExpiredReminder({ ...noVote, windowDaysLeft: 2 })).toMatchObject({ stage: 'DAYS_3', alert: 'CRITICAL' });
-    expect(planExpiredReminder({ ...noVote, windowDaysLeft: 0 })).toMatchObject({ stage: 'DAYS_1', alert: 'CRITICAL' });
-  });
-
-  it('con menos ventana de la que necesita una votación, ya no ofrece votar aunque la campaña pudiera', () => {
-    expect(planExpiredReminder({ ...base, windowDaysLeft: RESIZE_MIN_WINDOW_DAYS - 1 })).toMatchObject({ canVote: false, voteDaysLeft: null });
-  });
-
-  it('sin rastro de cuándo venció (datos antiguos) recuerda igualmente', () => {
-    expect(planExpiredReminder({ ...base, voteEligible: false, windowDaysLeft: 10, expiredAt: null }).stage).toBe('DAYS_14');
   });
 });
 

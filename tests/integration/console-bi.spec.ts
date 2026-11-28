@@ -29,7 +29,12 @@ let db: KorumPrismaClient;
 let admin: SessionActor;
 
 /** La portada lista las 50 alertas más recientes por gravedad: otras suites dejan alertas con fechas futuras, así que las de esta suite llevan una fecha lejana para salir siempre las primeras. */
-const FAR_FUTURE = new Date('2099-01-01T00:00:00Z');
+/**
+ * La portada enseña las 50 alertas abiertas más graves y recientes. Otras suites dejan muchas abiertas con la fecha de 2099 (empatadas): las que esta suite busca en
+ * la portada van con una fecha propia, posterior a todas, y se cierran al terminar, para no depender del orden en que el CI ejecuta los archivos.
+ */
+const TOP_OF_LIST = new Date('2199-01-01T00:00:00Z');
+const closeAlerts = (dedupeKeys: string[]) => db.opsAlert.updateMany({ where: { dedupeKey: { in: dedupeKeys } }, data: { status: 'RESOLVED', resolvedAt: new Date() } });
 
 beforeAll(async () => {
   db = createTestClient();
@@ -191,9 +196,9 @@ describe('QA-FIN06 · salud de precios con el libro mayor', () => {
 describe('QA-OPS01 · alertas, tareas y resolución desde la consola', () => {
   it('la portada lista las alertas con el tipo de descuadre y la última ejecución de cada tarea', async () => {
     const key = uniqueId('RECON');
-    await raiseAlert(db, { type: 'RECONCILIATION_MISMATCH', severity: 'CRITICAL', dedupeKey: key, detail: { kind: 'AMOUNT_MISMATCH', secret: 'no debe salir' } }, FAR_FUTURE);
+    await raiseAlert(db, { type: 'RECONCILIATION_MISMATCH', severity: 'CRITICAL', dedupeKey: key, detail: { kind: 'AMOUNT_MISMATCH', secret: 'no debe salir' } }, TOP_OF_LIST);
     const hostile = uniqueId('HOSTILE');
-    await raiseAlert(db, { type: 'RECONCILIATION_MISMATCH', severity: 'WARNING', dedupeKey: hostile, detail: { kind: '<script>alert(1)</script>' } }, FAR_FUTURE);
+    await raiseAlert(db, { type: 'RECONCILIATION_MISMATCH', severity: 'WARNING', dedupeKey: hostile, detail: { kind: '<script>alert(1)</script>' } }, TOP_OF_LIST);
     await db.job.create({ data: { idempotencyKey: uniqueId('job'), type: 'PSP_RECONCILIATION', payloadJson: {}, runAt: new Date(), status: 'FAILED', attempts: 5, lastError: 'detalle interno que no debe salir' } });
 
     const overview = await getConsoleOverview(db, admin);
@@ -205,13 +210,14 @@ describe('QA-OPS01 · alertas, tareas y resolución desde la consola', () => {
     expect(reconciliation).toBeDefined();
     expect(JSON.stringify(overview.jobs)).not.toContain('detalle interno');
     expect(new Set(overview.jobs.map((job) => job.type)).size).toBe(overview.jobs.length);
+    await closeAlerts([key, hostile]);
   });
 
   it('una devolución o factura atascada lleva el identificador que se resuelve a mano; las demás no', async () => {
-    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:424242', targetType: 'Contribution', targetId: '424242', detail: {} }, FAR_FUTURE);
-    await raiseAlert(db, { type: 'INVOICE_STUCK', severity: 'CRITICAL', dedupeKey: 'INVOICE_STUCK:737373', targetType: 'Invoice', targetId: '737373', detail: {} }, FAR_FUTURE);
-    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:mal', targetType: 'Contribution', targetId: '12; DROP', detail: {} }, FAR_FUTURE);
-    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:otro', targetType: 'Invoice', targetId: '5', detail: {} }, FAR_FUTURE);
+    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:424242', targetType: 'Contribution', targetId: '424242', detail: {} }, TOP_OF_LIST);
+    await raiseAlert(db, { type: 'INVOICE_STUCK', severity: 'CRITICAL', dedupeKey: 'INVOICE_STUCK:737373', targetType: 'Invoice', targetId: '737373', detail: {} }, TOP_OF_LIST);
+    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:mal', targetType: 'Contribution', targetId: '12; DROP', detail: {} }, TOP_OF_LIST);
+    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:otro', targetType: 'Invoice', targetId: '5', detail: {} }, TOP_OF_LIST);
     const { alerts } = await getConsoleOverview(db, admin);
     expect(alerts.find((alert) => alert.type === 'REFUND_STUCK' && alert.resolvableId === 424_242)).toBeDefined();
     expect(alerts.find((alert) => alert.type === 'INVOICE_STUCK' && alert.resolvableId === 737_373)).toBeDefined();
@@ -220,6 +226,7 @@ describe('QA-OPS01 · alertas, tareas y resolución desde la consola', () => {
     expect(offered).toEqual(expect.arrayContaining([424_242, 737_373]));
     expect(offered).not.toContain(12);
     expect(offered).not.toContain(5);
+    await closeAlerts(['REFUND_STUCK:424242', 'INVOICE_STUCK:737373', 'REFUND_STUCK:mal', 'REFUND_STUCK:otro']);
   });
 
   it('resolver una alerta la cierra, deja la auditoría y una segunda vez no hace nada', async () => {

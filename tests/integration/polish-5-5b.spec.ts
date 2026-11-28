@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { reserveInitiativeQuotas } from '@/core/finance/quota-reservation';
 import { campaignExpiryHandler } from '@/core/jobs/handlers/campaign-expiry';
-import { remindExpiredDecisions, splitWindowGuardHandler } from '@/core/jobs/handlers/split-window-guard';
 import type { JobDeps } from '@/core/jobs/job-types';
 import { GatePinRateLimitedError, setGatePin } from '@/core/ticketing/gate-session.service';
 import type { MemberRole } from '@/generated/prisma/enums';
@@ -9,7 +8,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import type { SessionActor } from '@/repositories/tenant-guard';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
-import { decideRefund, launchResizeVote } from '@/services/resize/expired-decision.service';
+import { launchResizeVote } from '@/services/resize/expired-decision.service';
 import { queueResendLinks, reserveResendAttempt } from '@/services/resize/resize-link-resend.service';
 import { loadResizeBallot } from '@/services/resize/resize-vote.service';
 import { INDEXNOW_ENDPOINT, notifyIndexNow } from '@/services/seo/indexnow.service';
@@ -18,7 +17,8 @@ import { createInitiative, createOrganization, createTestClient, createUser, TES
 
 /**
  * Sprint 5.5b contra PostgreSQL real: el aviso a IndexNow solo de lo que cambió (y nunca si el buscador lo rechaza), el reenvío del enlace de voto (mismo resultado
- * para cualquiera, enviado al email de la donación), el tope de PIN de portería por persona y el recordatorio escalado de una campaña vencida sin decidir.
+ * para cualquiera, enviado al email de la donación), el tope de PIN de portería por persona. El recordatorio de una campaña vencida
+ * sin decidir se sustituyó en el Sprint 5.17 por el plazo de 14 días con su devolución automática (`tests/integration/expired-auto-refund.spec.ts`).
  */
 
 const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración-5-5b' };
@@ -225,39 +225,5 @@ describe('tope de PIN de portería por persona firmante (M5 del 4.5)', () => {
     await expect(setGatePin(db, TEST_HMAC_SECRET, director, organization.id, initiative.id)).rejects.toBeInstanceOf(GatePinRateLimitedError);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).gatePinHash).toBe(before);
     expect(await db.auditLog.count({ where: { organizationId: organization.id, action: 'tenant.access_denied', metadataJson: { path: ['attempted'], equals: 'gate.pin_set' } } })).toBe(1);
-  });
-});
-
-describe('recordatorio escalado de una campaña vencida sin decidir (heredado del 4.4b)', () => {
-  it('avisa a quienes firman una vez por etapa, alerta al Super-Admin a 14 días (crítica a 7) y no les manda «liquidad ya»; al decidir, la alerta se cierra', async () => {
-    const { organization, director } = await team();
-    const initiative = await expiredCampaign(organization.id, [`${uniqueId('eva')}@pruebas.example`]);
-    const base = Date.now();
-    // A 80 días (y una hora de margen) del primer cobro: quedan 10 días de ventana.
-    await db.initiative.update({ where: { id: initiative.id }, data: { firstPayinAt: new Date(base - 80 * DAY + 3_600_000) } });
-    const reminders = () => db.outboxMessage.findMany({ where: { organizationId: organization.id, templateKey: 'expired.decisionReminder' }, orderBy: { id: 'asc' } });
-    const alert = () => db.opsAlert.findUnique({ where: { dedupeKey: `EXPIRED_DECISION_PENDING:${initiative.id}` } });
-
-    // El mismo día del vencimiento: nada (ya salió «initiative.expired»), pero la alerta sí (quedan 10 días).
-    await remindExpiredDecisions(db, new Date(base));
-    expect(await reminders()).toHaveLength(0);
-    expect(await alert()).toMatchObject({ status: 'OPEN', severity: 'WARNING' });
-
-    const later = new Date(base + 2 * DAY);
-    await splitWindowGuardHandler({ db, now: later, batchSize: 50, deps: jobDeps });
-    await remindExpiredDecisions(db, later);
-    const first = await reminders();
-    expect(first).toHaveLength(2);
-    expect(first[0]?.payloadJson).toMatchObject({ initiativeId: initiative.id, daysLeft: 8, canVote: false, urgent: false });
-    expect(await db.outboxMessage.count({ where: { organizationId: organization.id, templateKey: { in: ['split.windowExpiring', 'split.windowExpired'] } } })).toBe(0);
-
-    await remindExpiredDecisions(db, new Date(base + 4 * DAY));
-    expect(await reminders()).toHaveLength(4);
-    expect(await alert()).toMatchObject({ status: 'OPEN', severity: 'CRITICAL' });
-
-    await decideRefund(db, director, organization.id, { initiativeId: initiative.id });
-    await remindExpiredDecisions(db, new Date(base + 4 * DAY));
-    expect(await alert()).toMatchObject({ status: 'RESOLVED' });
-    expect(await reminders()).toHaveLength(4);
   });
 });

@@ -435,11 +435,20 @@
       "cta": "Anar al tauler de l’entitat"
     },
     "expired": {
-      "subject": "«{initiative}» no ha arribat a la meta",
-      "preheader": "Podeu redimensionar-la o retornar el 100 %.",
-      "title": "La campanya ha acabat sense assolir la meta",
-      "body": "«{initiative}» ha vençut amb {raised} dels {goal} necessaris. Cap aportació no es perd: podeu redimensionar la iniciativa o retornar el 100 % a les famílies.",
-      "cta": "Decidir ara"
+      "subject": "«{initiative}» ha reunit {raised}: decidiu què fer",
+      "preheader": "Podeu proposar a les famílies un projecte més petit o retornar els diners.",
+      "title": "Teniu dos camins",
+      "body": "«{initiative}» ha reunit {raised} de {goal}. Les famílies ja han dit fins a quin punt volen això. Teniu dos camins: proposar-los un projecte més petit amb el que s’ha recaptat, que voten els qui van fer un donatiu, o retornar els diners.",
+      "cta": "Decidir ara",
+      "deadline": "Teniu fins al {lastDay} per decidir. Si no decidiu, el {refundDay} retornarem el 100 % a cada persona, al seu mitjà de pagament, sense que hàgiu de fer res.",
+      "lastDayLabel": "Últim dia per decidir",
+      "refundingSubject": "Retornem el que s’ha aportat a «{initiative}»",
+      "refundingPreheader": "Aquesta vegada no es pot votar un projecte més petit.",
+      "refundingTitle": "Hem començat a retornar el 100 %",
+      "refundingBody": "«{initiative}» ha reunit {raised} de {goal}. Aquesta vegada no es pot proposar un projecte més petit (no hi ha donatius de famílies o ja no queda temps per votar), així que avui hem començat a retornar el 100 % a cada persona, al seu mitjà de pagament. Els diners dels comerços segueixen la vostra regla de reassignació. No cal que feu res.",
+      "emptyBody": "«{initiative}» ha acabat sense aportacions. La tanquem i les quotes que feia servir la campanya tornen a l’entitat. No cal que feu res.",
+      "thanks": "Gràcies per intentar-ho. Podeu seguir la devolució al tauler.",
+      "followCta": "Veure la devolució"
     },
     "refund": {
       "subject": "T’hem retornat el teu pagament de «{initiative}»",
@@ -1016,7 +1025,13 @@
         "votePreheader": "Qui va fer un donatiu decideix què es fa amb el que s’ha recaptat.",
         "voteTitle": "Decidit: preguntem a qui va fer un donatiu",
         "voteBody": "S’ha llançat la votació de «{initiative}». Qui va fer un donatiu vota fins al {date}; qui demani la devolució la té en marxa tan bon punt vota, i a qui no voti se li retornarà quan es tanqui.",
-        "cta": "Veure les campanyes vençudes"
+        "cta": "Veure les campanyes vençudes",
+        "autoSubject": "Hem començat a retornar el que s’ha aportat a «{initiative}»",
+        "autoPreheader": "Ningú no va decidir a temps i la plataforma retorna el 100 %.",
+        "autoTitle": "Devolució automàtica en marxa",
+        "autoBody": "El termini per decidir què fer amb «{initiative}» va acabar el {lastDay} sense cap decisió, així que avui hem començat a retornar el 100 % a cada persona, al seu mitjà de pagament, com diuen les condicions.",
+        "autoBodyNoVote": "Ja no es pot proposar un projecte més petit per a «{initiative}» (no queden donatius de famílies o ja no hi ha temps per votar), així que avui hem començat a retornar el 100 % a cada persona, al seu mitjà de pagament.",
+        "autoNext": "Els diners dels comerços segueixen la vostra regla de reassignació. Podeu seguir la devolució al tauler."
       },
       "closed": {
         "wonSubject": "«{initiative}» tira endavant redimensionada",
@@ -1056,10 +1071,21 @@
         "subject": "Et retornem la teva aportació a «{initiative}»",
         "preheader": "Torna sencera al teu mitjà de pagament original.",
         "title": "Et retornem el 100 %",
-        "body": "«{initiative}» de {organization} no va arribar a la meta, així que et retornem tot el que vas aportar, també l’aportació voluntària a KORUM si la vas fer.",
+        "body": "«{initiative}» de {organization} no ha arribat a la meta. Et retornem tot el que vas aportar, també l’aportació voluntària a KORUM si la vas fer; no cal que facis res.",
         "how": "Torna al teu mitjà de pagament original (targeta o Bizum) sense que hagis de fer res. T’avisarem quan estigui fet; pot trigar uns dies a aparèixer a la teva targeta o a Bizum.",
-        "thanks": "Gràcies per donar suport a {organization}.",
+        "thanks": "Gràcies per intentar-ho amb nosaltres i per donar suport a {organization}.",
         "cta": "Veure altres iniciatives"
+      },
+      "expiredSupporter": {
+        "subject": "«{initiative}» no ha arribat a la meta: què passa amb la teva aportació",
+        "preheader": "Si no hi ha un projecte més petit, el {refundDay} t’ho retornem tot.",
+        "title": "La teva aportació no es perd",
+        "body": "«{initiative}» de {organization} no ha arribat a la meta. Fins al {lastDay}, l’entitat pot proposar un projecte més petit amb el que s’ha recaptat, i el podries votar amb la resta dels qui van fer un donatiu.",
+        "refund": "Si no, el {refundDay} et retornem tot el que vas aportar a la teva targeta o Bizum, sense que hagis de fer res (pot trigar uns dies a aparèixer a la teva targeta o a Bizum).",
+        "vote": "Si hi ha votació, t’arribarà un email per votar; allà també podràs demanar que et retornem el que és teu.",
+        "thanks": "Gràcies per intentar-ho amb nosaltres.",
+        "refundDayLabel": "Devolució, com a molt tard, el",
+        "cta": "Com funciona"
       }
     },
     "org": {
@@ -1214,14 +1240,13 @@
       }
     },
     "expiredReminder": {
-      "subject": "Queden {days, plural, one {# dia} other {# dies}} per decidir què fer amb «{initiative}»",
-      "subjectUrgent": "Urgent: «{initiative}» continua sense decisió ({days, plural, one {# dia} other {# dies}})",
-      "preheader": "La campanya va vèncer sense arribar a la meta i els diners continuen a la guardiola de la iniciativa a PAYCOMET.",
+      "subject": "{days, plural, one {Queda # dia} other {Queden # dies}} per decidir què fer amb «{initiative}»",
+      "subjectUrgent": "Demà retornem el que s’ha aportat a «{initiative}» si no decidiu avui",
+      "preheader": "Si no decidiu, la plataforma retornarà el 100 % a cada persona.",
       "title": "Falta la vostra decisió",
-      "titleUrgent": "Decidiu tan aviat com pugueu",
-      "body": "«{initiative}» va vèncer sense arribar a la meta i encara no heu decidit què fer. Queden {days, plural, one {# dia} other {# dies}} dels 90 que PAYCOMET permet per repartir els diners des del primer cobrament.",
-      "canVote": "Encara podeu preguntar a qui va aportar si tira endavant un projecte més petit: la votació es pot llançar {days, plural, =0 {només avui} one {avui i demà} other {durant # dies més}}. També podeu retornar el 100 % a cada persona.",
-      "refundOnly": "Ja no queda temps per a una votació: el que toca és retornar el 100 % a cada persona, al mitjà de pagament amb què va aportar.",
+      "titleUrgent": "Avui és l’últim dia per decidir",
+      "body": "«{initiative}» va vèncer sense arribar a la meta. Teniu fins al {lastDay} per decidir; si no, el {refundDay} retornarem el 100 % a cada persona, al seu mitjà de pagament.",
+      "canVote": "Encara podeu proposar als qui van fer un donatiu un projecte més petit amb el que s’ha recaptat: voten durant 7 dies i qui ho prefereixi recupera els diners en votar. També podeu retornar vosaltres el 100 % ara.",
       "why": "Mentre no decidiu, les famílies no saben què passarà amb la seva aportació.",
       "wallet": "Guardiola de la iniciativa",
       "cta": "Decidir ara"
@@ -1879,7 +1904,11 @@
               },
               {
                 "q": "Què passa si no s’arriba a la meta?",
-                "a": "Es retorna el 100 % del que s’ha cobrat a cada persona, al mitjà de pagament original i de manera automàtica, inclosa l’aportació voluntària a KORUM."
+                "a": "L’entitat té 14 dies per decidir (menys, si abans deixa d’haver-hi temps per votar): proposar als qui van fer un donatiu un projecte més petit amb el que s’ha recaptat, que voten durant 7 dies, o retornar els diners. Si no decideix, es retorna sol el 100 % del que s’ha cobrat a cada persona, al mitjà de pagament original, inclosa l’aportació voluntària a KORUM. El dia del venciment, qui va fer un donatiu rep un email amb la data."
+              },
+              {
+                "q": "Com funciona la votació d’un projecte més petit?",
+                "a": "Si l’entitat el proposa, cada persona que va fer un donatiu rep un email amb el seu enllaç per votar durant 7 dies entre dos i quatre projectes: una persona, un vot. Qui prefereixi recuperar els diners ho demana en votar i se li retornen en aquell moment. Guanya el projecte més votat i es fa amb el que van aportar els qui van votar una opció de projecte, encara que en votessin una altra que no ha guanyat; a qui no vota se li retorna el que és seu. Sense vots a cap projecte o amb empat, es retorna tot a totes les persones."
               },
               {
                 "q": "Què passa si se supera la meta?",
@@ -4319,7 +4348,7 @@
     "expired": {
       "metaTitle": "Campanyes vençudes",
       "title": "Campanyes que van vèncer sense arribar a la meta",
-      "intro": "Quan una campanya acaba sense arribar a la meta, els diners continuen retinguts a PAYCOMET. Decidiu vosaltres: preguntar a qui va fer un donatiu si es fa una versió més petita del projecte amb el que s’ha recaptat, o retornar el 100 % a cada persona.",
+      "intro": "Quan una campanya acaba sense arribar a la meta, els diners continuen retinguts a PAYCOMET. Teniu 14 dies per decidir: preguntar a qui va fer un donatiu si es fa una versió més petita del projecte amb el que s’ha recaptat, o retornar el 100 % a cada persona. Si no decidiu, la plataforma els retorna sola.",
       "empty": {
         "title": "Cap campanya no ha vençut sense arribar-hi",
         "text": "Si alguna acaba sense assolir la meta, apareixerà aquí perquè decidiu què fer.",
@@ -4374,7 +4403,8 @@
           "NOT_BUDGET": "Un esdeveniment amb entrades no té una versió més petita: només es poden retornar els diners.",
           "NO_DONATIONS": "No hi ha donatius de famílies que puguin votar: només es pot retornar.",
           "WINDOW_TOO_SHORT": "Queda poc dels 90 dies en què PAYCOMET pot enviar els diners: no hi ha temps per votar i liquidar. Només es pot retornar.",
-          "POLL_EXISTS": "Aquesta campanya ja va tenir la seva votació."
+          "POLL_EXISTS": "Aquesta campanya ja va tenir la seva votació.",
+          "DEADLINE_PASSED": "Ja ha passat l’últim dia per decidir: la plataforma està retornant el 100 % a cada persona."
         },
         "refundTitle": "Retornar el 100 % a totes les persones",
         "refundText": "Cada persona recupera tot el que va pagar, al seu mitjà de pagament original i sense haver-ho de demanar. Els patrocinis de comerços passen a una altra campanya o a la seva bossa, i les quotes tornen a l’entitat.",
@@ -4399,10 +4429,12 @@
         "WINDOW_TOO_SHORT": "Queda poc dels 90 dies en què PAYCOMET pot enviar els diners: només es pot retornar.",
         "POLL_EXISTS": "Aquesta campanya ja va tenir la seva votació.",
         "DUPLICATE_OPTIONS": "Hi ha dues opcions iguals. Canvieu-ne una.",
+        "DEADLINE_PASSED": "Ja ha passat l’últim dia per decidir: la plataforma està retornant el 100 % a cada persona.",
         "RATE_LIMITED": "Heu fet moltes peticions seguides. Espereu uns minuts.",
         "FORBIDDEN": "No teniu permís per fer això.",
         "failed": "No hem pogut completar l’operació. Torneu-ho a provar d’aquí a uns segons."
-      }
+      },
+      "deadline": "Teniu fins al {lastDay} per decidir. Si no decidiu, el {refundDay} retornarem el 100 % a cada persona, de manera automàtica."
     },
     "support": {
       "metaTitle": "Suport",
@@ -4923,7 +4955,7 @@
       "SPONSOR_MONEY_BLOCKED": "Diners d’un comerç bloquejats amb el termini corrent",
       "PAYOUT_BLOCKED": "Liquidació de campanya bloquejada: hi ha repartiments que no es poden enviar ni replanificar",
       "SIGNER_HANDOVER_EXPIRED": "Un relleu de signant va caducar sense tancar-se (alerta antiga: ja no s’obre; la tasca diària tanca els relleus caducats)",
-      "EXPIRED_DECISION_PENDING": "Campanya vençuda sense decidir a prop del final de la finestra",
+      "EXPIRED_DECISION_PENDING": "Campanya vençuda sense decidir (alerta antiga: ja no s’obre; la plataforma retorna sola als 14 dies)",
       "SUSPENDED_FUNDS_WINDOW": "Diners d’una campanya suspesa a prop dels 90 dies"
     },
     "fundsTitle": "{count, plural, =0 {Fons d’activitats} one {Fons d’activitats · # entitat} other {Fons d’activitats · # entitats}}",
@@ -7762,7 +7794,11 @@
         },
         "refund": {
           "q": "Què passa si la iniciativa no arriba a la meta?",
-          "a": "Se’t torna el 100 % del que vas pagar, inclosa l’aportació voluntària, a la targeta o al mitjà de pagament original. No cal que ho demanis: la devolució és automàtica."
+          "a": "L’entitat té 14 dies (menys, si abans deixa d’haver-hi temps per votar) per proposar als qui vau fer un donatiu un projecte més petit amb el que s’ha recaptat. Si no el proposa, se’t torna el 100 % del que vas pagar, inclosa l’aportació voluntària, a la targeta o al mitjà de pagament original, sense que ho hagis de demanar. El dia que venç la campanya t’escrivim amb la data."
+        },
+        "vote": {
+          "q": "Com es vota un projecte més petit?",
+          "a": "Si l’entitat el proposa, cada persona que va fer un donatiu rep un email amb el seu enllaç per votar durant 7 dies entre dos i quatre projectes: una persona, un vot. Qui prefereixi recuperar els diners ho demana en votar i se li retornen en aquell moment. Guanya el projecte més votat i es fa amb el que van aportar els qui van votar una opció de projecte, encara que en votessin una altra que no ha guanyat; a qui no vota se li retorna el que és seu. Sense vots a cap projecte o amb empat, es retorna tot a totes les persones."
         },
         "payments": {
           "q": "Qui guarda els diners?",
@@ -8821,7 +8857,9 @@
       "EVENT_EMPTIED": "l’esdeveniment celebrat es va quedar sense diners",
       "VOUCHER_SALE_CLOSED": "la venda de vals va arribar al seu últim dia",
       "VOUCHER_SALE_CANCELLED": "l’entitat va cancel·lar la venda de vals",
-      "SUSPENSION_REFUND": "KORUM va retornar els diners de la campanya suspesa"
+      "SUSPENSION_REFUND": "KORUM va retornar els diners de la campanya suspesa",
+      "AUTO_REFUND_NO_DECISION": "va passar el termini per decidir i la plataforma va retornar els diners",
+      "AUTO_REFUND_NO_VOTE": "no es podia votar un projecte més petit i la plataforma va retornar els diners"
     },
     "actions": {
       "tenant": {
@@ -9033,6 +9071,7 @@
         "closed": "Campanya tancada en enviar-se la liquidació",
         "expired": "Campanya vençuda sense arribar a l’objectiu",
         "refund_decided": "L’entitat va decidir reemborsar una campanya vençuda",
+        "auto_refunded": "Devolució automàtica d’una campanya vençuda sense decisió",
         "refunded": "Campanya reemborsada del tot",
         "resize_vote_launched": "Votació oberta per refer una campanya amb el que s’ha recaptat",
         "resize_rejected": "Votació tancada sense projecte: es reemborsa",
@@ -9472,7 +9511,8 @@
           "resizeClosed": "Avís de tancament d’una votació",
           "resizePoll": "Enllaç per votar què fer amb una campanya vençuda",
           "resizeResult": "Resultat d’una votació",
-          "refundingSupporter": "Avís a qui va aportar que se li retornen els diners"
+          "refundingSupporter": "Avís a qui va aportar que se li retornen els diners",
+          "expiredSupporter": "Avís a qui va aportar de la data de la seva devolució"
         },
         "refund": {
           "issued": "Avís de devolució"

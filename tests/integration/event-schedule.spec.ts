@@ -214,7 +214,10 @@ describe('QA-TKT10 · un evento que llega a su fecha se liquida por lo vendido',
     const { organization } = await eventWithTeam();
     const budget = await createInitiative(db, organization.id, { status: 'FUNDRAISING', goalCents: 20_000, closesAt: new Date(Date.now() - 60_000) });
     await campaignExpiryHandler(ctx(new Date()));
-    expect((await db.initiative.findUniqueOrThrow({ where: { id: budget.id } })).status).toBe('EXPIRED');
+    // Vence como siempre (no se liquida por lo vendido como un evento). Sin donaciones de familias no hay nada que votar, así que su devolución empieza ya
+    // (Sprint 5.17, decisión 125).
+    expect(await db.auditLog.count({ where: { action: 'initiative.expired', targetId: String(budget.id) } })).toBe(1);
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: budget.id } })).status).toBe('REFUNDING');
   });
 });
 

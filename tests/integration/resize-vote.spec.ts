@@ -406,6 +406,7 @@ describe('Defensas de la base y conservación de los votos', () => {
     const anonymous = await db.resizeVote.findUniqueOrThrow({ where: { id: row.id } });
     expect(anonymous.canonicalEmail).not.toContain('@');
     expect(anonymous.optionIndex).toBe(0);
-    expect(anonymous.contributionId).toBeNull();
+    // Sprint 5.17 (`L-112`): el voto sigue ligado a su donación mientras se conserve la donación; solo se suelta con una supresión pedida.
+    expect(anonymous.contributionId).toBe(row.contributionId);
   });
 });

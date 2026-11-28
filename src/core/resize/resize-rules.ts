@@ -12,6 +12,8 @@ import { RESIZE_MIN_WINDOW_DAYS, RESIZE_OPTION_MAX_LENGTH, RESIZE_OPTION_MIN_LEN
  * - **Resultado:** gana la opción de proyecto más votada. **Sin votos de proyecto o con empate, reembolso a todos.** La meta nueva es lo que queda tras
  *   devolver a quien lo pidió.
  * - Solo campañas de **presupuesto**: un evento con entradas no tiene versión más pequeña (se reembolsan).
+ * - **Plazo (Sprint 5.17, decisión 29):** si la entidad calla, la plataforma devuelve el 100 % sola el día que se anunció a las familias (`expired-deadline.ts`).
+ *   Desde ese momento ya no se lanza una votación (`DEADLINE_PASSED`): la fecha prometida se cumple.
  */
 
 export { hasDuplicateOptions, RESIZE_MIN_WINDOW_DAYS, RESIZE_OPTION_MAX_LENGTH, RESIZE_OPTION_MIN_LENGTH, RESIZE_OPTIONS_MAX, RESIZE_OPTIONS_MIN, RESIZE_POLL_DAYS } from './resize-limits';
@@ -27,6 +29,7 @@ export type ExpiredRejection =
   | 'WINDOW_TOO_SHORT'
   | 'POLL_EXISTS'
   | 'DUPLICATE_OPTIONS'
+  | 'DEADLINE_PASSED'
   | 'RATE_LIMITED';
 
 export class ExpiredCampaignError extends Error {

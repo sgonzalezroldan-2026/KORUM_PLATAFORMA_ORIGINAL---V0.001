@@ -28,7 +28,7 @@ import { orgStanding } from './definitions-standing';
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
 import { initiativeAchievementPhotos, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
 import { eventCancelledBuyer, eventChanged, eventDateReached, eventRescheduledBuyer, gateRefundedPassUsed } from './definitions-events';
-import { expiredDecisionReminder, initiativeExpiredDecided, initiativeRefundingSupporter, initiativeResizeClosed, initiativeResizePoll, initiativeResizeResult } from './definitions-resize';
+import { expiredDecisionReminder, initiativeExpiredDecided, initiativeExpiredSupporter, initiativeRefundingSupporter, initiativeResizeClosed, initiativeResizePoll, initiativeResizeResult } from './definitions-resize';
 
 /**
  * Catálogo de plantillas (`templateKey` → definición). Las claves son las de EXPERIENCIA_DE_PRODUCTO §4. Una clave que no está aquí no
@@ -142,6 +142,7 @@ const ENTRIES = [
   register('initiative.resizePoll', initiativeResizePoll),
   register('initiative.resizeResult', initiativeResizeResult),
   register('initiative.refundingSupporter', initiativeRefundingSupporter),
+  register('initiative.expiredSupporter', initiativeExpiredSupporter),
   register('expired.decisionReminder', expiredDecisionReminder),
   register('event.dateReached', eventDateReached),
   register('event.changed', eventChanged),

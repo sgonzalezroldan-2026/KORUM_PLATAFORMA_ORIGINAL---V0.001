@@ -31,7 +31,7 @@ export const DOSSIER_EMAIL_TEMPLATE_KEYS: ReadonlySet<string> = new Set([
   'sponsor.creditPool', 'sponsor.renewalInvite', 'sponsor.toEntityFund', 'sponsor.awaitingDecision', 'sponsor.lateReceived', 'sponsor.donationThanks', 'sponsor.amplified', 'sponsor.modeChanged', 'sponsor.donationReceived', 'sponsor.received', 'sponsor.decisionReminder', 'sponsor.tacitlyAdmitted', 'sponsor.invoiceReminder', 'sponsor.entityInvoice', 'sponsor.badgeEnded', 'activityFund.received', 'activityFund.reminder', 'activityFund.paid',
   'tax.certificateReady', 'privacy.inactivityNotice', 'account.passkeyAdded', 'account.emailChangeCode', 'account.emailChanged', 'legal.privacyChange', 'support.received', 'support.replied', 'platform.message', 'legal.changeNotice', 'pledge.charged', 'pledge.skipped', 'pledge.failed', 'pledge.cancelled', 'pledge.termsChange',
   'idea.quorumReached', 'idea.centerReplied', 'signer.handover', 'org.kybStatus', 'org.standing', 'kyb.holderNotice', 'payout.executed', 'payout.changed', 'initiative.goalReachedSupporter', 'initiative.achievementPhotos',
-  'initiative.expiredDecided', 'initiative.resizeClosed', 'initiative.resizePoll', 'initiative.resizeResult', 'initiative.refundingSupporter', 'expired.decisionReminder',
+  'initiative.expiredDecided', 'initiative.resizeClosed', 'initiative.resizePoll', 'initiative.resizeResult', 'initiative.refundingSupporter', 'initiative.expiredSupporter', 'expired.decisionReminder',
   'event.dateReached', 'event.changed', 'event.cancelledBuyer', 'event.rescheduledBuyer', 'gate.refundedPassUsed'
 ]);
 

@@ -509,7 +509,8 @@ enum OpsAlertType {
   PAYOUT_BLOCKED
   /// Heredada (Sprint 5.2): ya no se abre. Los relevos caducados los cierra solos la tarea diaria y las alertas antiguas se resuelven al pasar (sin intervención del Super-Admin).
   SIGNER_HANDOVER_EXPIRED
-  /// Una campaña vencida (`EXPIRED`) sigue sin decisión (votar o devolver) y se acerca el final de la ventana de 90 días de Paycomet (Sprint 5.5b).
+  /// Heredada (Sprint 5.5b): avisaba de una campaña vencida sin decidir cerca del final de la ventana de 90 días. Desde el Sprint 5.17 ya no se abre (la plataforma
+  /// devuelve sola a los 14 días) y las abiertas se cierran solas; una devolución automática que falla abre `JOB_FAILED`.
   EXPIRED_DECISION_PENDING
   /// Una campaña suspendida por KORUM tiene dinero cerca de los 90 días de PAYCOMET (Sprint 5.10d, decisión 97): el Super-Admin decide devolverlo o dejar que la
   /// entidad lo liquide; si nadie decide, la plataforma lo devuelve sola antes del día 81 del cobro.
@@ -1165,6 +1166,10 @@ model Initiative {
   closesAt                   DateTime
   /// Fecha del primer cobro: desde aquí corre la ventana de 90 días de Paycomet para repartir fondos.
   firstPayinAt               DateTime?
+  /// Campaña vencida sin llegar a la meta (Sprint 5.17, decisión 29): instante en que la plataforma empieza a devolver el 100 % si la entidad no ha decidido. Es el
+  /// comienzo, en España, del día siguiente al último para decidir: 14 días naturales desde el vencimiento o, si antes deja de dar tiempo a votar, el día en que ya no
+  /// da. Si desde el vencimiento no se puede votar (decisión 125), es el propio vencimiento. No se para con una suspensión (decisión 126).
+  expiredRefundAt            DateTime?
   quarter                    String
   raisedCents                Int               @default(0)
   goalCents                  Int
@@ -1269,6 +1274,7 @@ model Initiative {
 
   @@index([organizationId, status])
   @@index([status, closesAt])
+  @@index([status, expiredRefundAt])
 }
 
 model InitiativeCourseProgress {
@@ -2051,7 +2057,8 @@ model ResizeVote {
   id             Int           @id @default(autoincrement())
   pollId         Int
   canonicalEmail String
-  /// Donación desde la que se votó; se suelta (`null`) al anonimizar el voto, para que no siga ligado a nadie.
+  /// Donación desde la que se votó. Se conserva mientras la donación conserve su email (6 años), también al anonimizar el voto al año (Sprint 5.17, `L-112`); se
+  /// suelta (`null`) cuando la donación lo pierde o si la persona pide la supresión de sus datos.
   contributionId Int?
   optionIndex    Int?
   wantsRefund    Boolean       @default(false)

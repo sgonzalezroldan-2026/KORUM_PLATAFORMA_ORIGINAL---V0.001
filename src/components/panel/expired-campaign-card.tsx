@@ -16,7 +16,8 @@ const BADGE: Record<ExpiredStatus, string> = {
 };
 
 /**
- * Una campaña vencida en el panel (Sprint 4.4b): lo recaudado frente a la meta y, según el momento, la decisión (votar o reembolsar), la votación en curso
+ * Una campaña vencida en el panel (Sprint 4.4b): lo recaudado frente a la meta y, según el momento, la decisión (votar o reembolsar) con su plazo (hasta qué día
+ * se puede decidir y qué día devuelve la plataforma si nadie decide, Sprint 5.17), la votación en curso
  * (cuántas personas han votado y cuántas pidieron su devolución, sin el recuento por opción), el progreso del reembolso con lo devuelto o el resultado.
  * El estado siempre va con texto, no solo con color.
  */
@@ -42,6 +43,13 @@ export async function ExpiredCampaignCard({ orgSlug, locale, campaign, canAct }:
       <p className="font-corp text-lg font-extrabold tabular-nums text-varsity-navy">
         {t('raised', { raised: formatCents(campaign.raisedCents, locale), goal: formatCents(goalCents, locale), percent })}
       </p>
+
+      {/* Llegado el día de la devolución, el aviso deja paso al impedimento «Ya pasó el último día» del formulario (revisión de experiencia del 5.17). */}
+      {campaign.status === 'EXPIRED' && campaign.autoRefundAt && !campaign.voteBlockers.includes('DEADLINE_PASSED') ? (
+        <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid={`expired-deadline-${campaign.id}`}>
+          {`⏳ ${t('deadline', { lastDay: date(new Date(new Date(campaign.autoRefundAt).getTime() - 1).toISOString()), refundDay: date(campaign.autoRefundAt) })}`}
+        </p>
+      ) : null}
 
       {campaign.status === 'EXPIRED' ? (
         canAct ? (

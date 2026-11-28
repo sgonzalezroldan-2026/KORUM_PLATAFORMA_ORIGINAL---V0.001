@@ -15,7 +15,7 @@ const ANONYMIZED_PREFIX = 'anonimizado:';
 const FINAL_SIGNATURE_PREFIX = 'anonimizado:firma:';
 const FINAL_IDEA_PREFIX = 'anonimizado:idea:';
 
-/** Datos fiscales y emails de aportaciones de ejercicios vencidos (6 años). Los importes y su asiento se conservan. */
+/** Datos fiscales y emails de aportaciones de ejercicios vencidos (6 años). Los importes y su asiento se conservan; el voto que salió de ellas se suelta. */
 export async function purgeExpiredDonorData(db: Db, now: Date, limit: number): Promise<number> {
   const rows = await db.contribution.findMany({
     where: {
@@ -28,6 +28,11 @@ export async function purgeExpiredDonorData(db: Db, now: Date, limit: number): P
   if (rows.length === 0) return 0;
   const ids = rows.map((row) => row.id);
   await db.ticketPass.updateMany({ where: { contributionId: { in: ids }, NOT: { holderEmail: { startsWith: ANONYMIZED_PREFIX } } }, data: { holderEmail: `${ANONYMIZED_PREFIX}caducado` } });
+  // El voto deja de estar unido a la aportación cuando esta pierde su email (Sprint 5.17, `L-112`; tabla de plazos §3.7). Su email ya se anonimizó al año del cierre.
+  const votes = await db.resizeVote.findMany({ where: { contributionId: { in: ids } }, select: { id: true, canonicalEmail: true } });
+  for (const vote of votes) {
+    await db.resizeVote.update({ where: { id: vote.id }, data: { contributionId: null, ...(vote.canonicalEmail.startsWith(ANONYMIZED_PREFIX) ? {} : { canonicalEmail: anonymizedMarker('voto', vote.id) }) } });
+  }
   const { count } = await db.contribution.updateMany({
     where: { id: { in: ids } },
     data: { donorTaxIdEnc: null, donorTaxIdHmac: null, donorTaxIdKeyVersion: null, donorFullName: null, donorProvinceCode: null, guestEmail: null, canonicalEmail: null }
@@ -56,7 +61,9 @@ export async function anonymizeOldResizeVotes(db: Db, now: Date, limit: number):
     take: limit,
     select: { id: true }
   });
-  for (const row of rows) await db.resizeVote.update({ where: { id: row.id }, data: { canonicalEmail: anonymizedMarker('voto', row.id), contributionId: null } });
+  // El vínculo con la donación se conserva mientras la donación conserve su email (Sprint 5.17, `L-112`): prueba qué eligió quien aportó si reclama su dinero. Se
+  // suelta cuando la donación pierde su email (`purgeExpiredDonorData`, 6 años) o si la persona pide la supresión de sus datos (`erasure.service.ts`).
+  for (const row of rows) await db.resizeVote.update({ where: { id: row.id }, data: { canonicalEmail: anonymizedMarker('voto', row.id) } });
   return rows.length;
 }
 

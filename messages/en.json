@@ -435,11 +435,20 @@
       "cta": "Go to the dashboard"
     },
     "expired": {
-      "subject": "“{initiative}” did not reach its goal",
-      "preheader": "You can resize it or refund 100%.",
-      "title": "The campaign ended short of its goal",
-      "body": "“{initiative}” expired with {raised} of the {goal} needed. No contribution is lost: you can resize the initiative or refund 100% to families.",
-      "cta": "Decide now"
+      "subject": "“{initiative}” raised {raised}: decide what to do",
+      "preheader": "You can propose a smaller project to families or refund the money.",
+      "title": "You have two options",
+      "body": "“{initiative}” raised {raised} of {goal}. Families have already shown how much they want this. You have two options: propose a smaller project with what was raised, which the donors vote on, or refund the money.",
+      "cta": "Decide now",
+      "deadline": "You have until {lastDay} to decide. If you don’t, on {refundDay} we will refund 100% to each person, to their payment method, without you having to do anything.",
+      "lastDayLabel": "Last day to decide",
+      "refundingSubject": "We are refunding the contributions to “{initiative}”",
+      "refundingPreheader": "This time a smaller project cannot be put to a vote.",
+      "refundingTitle": "We have started refunding 100%",
+      "refundingBody": "“{initiative}” raised {raised} of {goal}. This time a smaller project cannot be proposed (there are no donations from families or there is no time left to vote), so today we have started refunding 100% to each person, to their payment method. Money from local businesses follows your reallocation rule. You don’t need to do anything.",
+      "emptyBody": "“{initiative}” ended with no contributions. We are closing it and the allowances the campaign used go back to the organisation. You don’t need to do anything.",
+      "thanks": "Thank you for trying. You can follow the refund in the dashboard.",
+      "followCta": "See the refund"
     },
     "refund": {
       "subject": "We have refunded your payment for “{initiative}”",
@@ -1016,7 +1025,13 @@
         "votePreheader": "The people who donated decide what happens to what was raised.",
         "voteTitle": "Decided: we are asking the people who donated",
         "voteBody": "The vote on “{initiative}” has been launched. Donors can vote until {date}; anyone who asks for a refund has it under way as soon as they vote, and anyone who does not vote will be refunded when it closes.",
-        "cta": "See expired campaigns"
+        "cta": "See expired campaigns",
+        "autoSubject": "We have started refunding the contributions to “{initiative}”",
+        "autoPreheader": "Nobody decided in time and the platform is refunding 100%.",
+        "autoTitle": "Automatic refund under way",
+        "autoBody": "The deadline to decide what to do with “{initiative}” ended on {lastDay} with no decision, so today we have started refunding 100% to each person, to their payment method, as the terms state.",
+        "autoBodyNoVote": "A smaller project can no longer be proposed for “{initiative}” (there are no donations from families left or there is no time left to vote), so today we have started refunding 100% to each person, to their payment method.",
+        "autoNext": "Money from local businesses follows your reallocation rule. You can follow the refund in the dashboard."
       },
       "closed": {
         "wonSubject": "“{initiative}” goes ahead, resized",
@@ -1056,10 +1071,21 @@
         "subject": "We are refunding your contribution to “{initiative}”",
         "preheader": "It goes back in full to your original payment method.",
         "title": "We are refunding 100%",
-        "body": "“{initiative}” from {organization} did not reach its goal, so we are refunding everything you contributed, including the voluntary contribution to KORUM if you made one.",
+        "body": "“{initiative}” from {organization} did not reach its goal. We are refunding everything you contributed, including the voluntary contribution to KORUM if you made one; you don’t need to do anything.",
         "how": "It goes back to your original payment method (card or Bizum) without you having to do anything. We will let you know when it is done; it may take a few days to show on your card or in Bizum.",
-        "thanks": "Thank you for supporting {organization}.",
+        "thanks": "Thank you for trying with us and for supporting {organization}.",
         "cta": "See other initiatives"
+      },
+      "expiredSupporter": {
+        "subject": "“{initiative}” did not reach its goal: what happens to your contribution",
+        "preheader": "If there is no smaller project, on {refundDay} we refund everything.",
+        "title": "Your contribution is not lost",
+        "body": "“{initiative}” from {organization} did not reach its goal. Until {lastDay}, the organisation can propose a smaller project with what was raised, and you could vote on it with the other donors.",
+        "refund": "If not, on {refundDay} we will refund everything you contributed to your card or Bizum, without you having to do anything (it may take a few days to show on your card or in Bizum).",
+        "vote": "If there is a vote, you will get an email to vote; there you can also ask us to refund your contribution.",
+        "thanks": "Thank you for trying with us.",
+        "refundDayLabel": "Refund, at the latest, on",
+        "cta": "How it works"
       }
     },
     "org": {
@@ -1215,13 +1241,12 @@
     },
     "expiredReminder": {
       "subject": "{days, plural, one {# day} other {# days}} left to decide what to do with “{initiative}”",
-      "subjectUrgent": "Urgent: “{initiative}” still has no decision ({days, plural, one {# day} other {# days}})",
-      "preheader": "The campaign ended without reaching its goal and the money is still in the initiative’s piggy bank at PAYCOMET.",
+      "subjectUrgent": "Tomorrow we refund the contributions to “{initiative}” unless you decide today",
+      "preheader": "If you don’t decide, the platform will refund 100% to each person.",
       "title": "Your decision is still pending",
-      "titleUrgent": "Please decide as soon as possible",
-      "body": "“{initiative}” ended without reaching its goal and you haven’t decided what to do yet. There {days, plural, one {is # day} other {are # days}} left of the 90 that PAYCOMET allows for paying out the money from the first payment.",
-      "canVote": "You can still ask the people who contributed whether to go ahead with a smaller project: the vote can be launched {days, plural, =0 {today only} one {today and tomorrow} other {for # more days}}. You can also refund 100% to each person.",
-      "refundOnly": "There’s no time left for a vote: the next step is to refund 100% to each person, to the payment method they used.",
+      "titleUrgent": "Today is the last day to decide",
+      "body": "“{initiative}” ended without reaching its goal. You have until {lastDay} to decide; otherwise, on {refundDay} we will refund 100% to each person, to their payment method.",
+      "canVote": "You can still propose a smaller project with what was raised to the people who donated: they vote for 7 days and anyone who prefers gets their money back when voting. You can also refund 100% yourselves now.",
       "why": "Until you decide, families don’t know what will happen to their contribution.",
       "wallet": "Initiative piggy bank",
       "cta": "Decide now"
@@ -1879,7 +1904,11 @@
               },
               {
                 "q": "What happens if the goal is not reached?",
-                "a": "100% of what was collected is refunded to each person, to the original payment method and automatically, including the voluntary contribution to KORUM."
+                "a": "The organisation has 14 days to decide (fewer, if time to vote runs out sooner): propose a smaller project with what was raised to the donors, who vote for 7 days, or refund the money. If it doesn’t decide, 100% of what was collected is refunded automatically to each person, to the original payment method, including the voluntary contribution to KORUM. On the day the campaign ends, donors receive an email with the date."
+              },
+              {
+                "q": "How does the vote on a smaller project work?",
+                "a": "If the organisation proposes one, each person who donated receives an email with their own link to vote for 7 days between two and four projects: one person, one vote. Anyone who prefers to get their money back asks for it when voting and it is refunded straight away. The project with most votes wins and is carried out with what was contributed by everyone who voted for a project option, even if they voted for a different one; anyone who does not vote gets their contribution back. With no votes for a project or a tie, everything is refunded to everyone."
               },
               {
                 "q": "What happens if the goal is exceeded?",
@@ -4319,7 +4348,7 @@
     "expired": {
       "metaTitle": "Expired campaigns",
       "title": "Campaigns that ended without reaching their goal",
-      "intro": "When a campaign ends without reaching its goal, the money stays held by PAYCOMET. You decide: ask the people who donated whether to carry out a smaller version of the project with what was raised, or refund 100% to everyone.",
+      "intro": "When a campaign ends without reaching its goal, the money stays held at PAYCOMET. You have 14 days to decide: ask the donors whether to do a smaller version of the project with what was raised, or refund 100% to each person. If you don’t decide, the platform refunds it automatically.",
       "empty": {
         "title": "No campaign has ended short of its goal",
         "text": "If one ends without reaching its goal, it will appear here so you can decide what to do.",
@@ -4374,7 +4403,8 @@
           "NOT_BUDGET": "An event with tickets has no smaller version: the money can only be refunded.",
           "NO_DONATIONS": "There are no family donations that could vote: it can only be refunded.",
           "WINDOW_TOO_SHORT": "Little is left of the 90 days in which PAYCOMET can send the money: there is no time to vote and pay out. It can only be refunded.",
-          "POLL_EXISTS": "This campaign has already had its vote."
+          "POLL_EXISTS": "This campaign has already had its vote.",
+          "DEADLINE_PASSED": "The last day to decide has passed: the platform is refunding 100% to each person."
         },
         "refundTitle": "Refund 100% to everyone",
         "refundText": "Everyone gets back everything they paid, to their original payment method, without having to ask. Business sponsorships move to another campaign or to their pool, and the allowances go back to the organisation.",
@@ -4399,10 +4429,12 @@
         "WINDOW_TOO_SHORT": "Little is left of the 90 days in which PAYCOMET can send the money: it can only be refunded.",
         "POLL_EXISTS": "This campaign has already had its vote.",
         "DUPLICATE_OPTIONS": "Two options are the same. Please change one of them.",
+        "DEADLINE_PASSED": "The last day to decide has passed: the platform is refunding 100% to each person.",
         "RATE_LIMITED": "You have made many requests in a row. Please wait a few minutes.",
         "FORBIDDEN": "You do not have permission to do this.",
         "failed": "We could not complete the operation. Please try again in a few seconds."
-      }
+      },
+      "deadline": "You have until {lastDay} to decide. If you don’t, on {refundDay} we will refund 100% to each person automatically."
     },
     "support": {
       "metaTitle": "Support",
@@ -4923,7 +4955,7 @@
       "SPONSOR_MONEY_BLOCKED": "A business’s money is blocked while its deadline runs",
       "PAYOUT_BLOCKED": "Campaign payout blocked: some splits cannot be sent or re-planned",
       "SIGNER_HANDOVER_EXPIRED": "A signer handover expired without closing (legacy alert: it is no longer raised; the daily task closes expired handovers)",
-      "EXPIRED_DECISION_PENDING": "Expired campaign undecided near the end of the window",
+      "EXPIRED_DECISION_PENDING": "Expired campaign without a decision (old alert: no longer raised; the platform refunds automatically after 14 days)",
       "SUSPENDED_FUNDS_WINDOW": "Money of a suspended campaign close to 90 days"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
@@ -7762,7 +7794,11 @@
         },
         "refund": {
           "q": "What happens if the initiative does not reach its goal?",
-          "a": "You get 100% of what you paid back, including the voluntary contribution, on your card or original payment method. You do not need to ask: the refund is automatic."
+          "a": "The organisation has 14 days (fewer, if time to vote runs out sooner) to propose a smaller project with what was raised to those who donated. If it doesn’t, you get 100% of what you paid back, including the voluntary contribution, on your card or original payment method, without having to ask. On the day the campaign ends we email you with the date."
+        },
+        "vote": {
+          "q": "How do you vote on a smaller project?",
+          "a": "If the organisation proposes one, each person who donated receives an email with their own link to vote for 7 days between two and four projects: one person, one vote. Anyone who prefers to get their money back asks for it when voting and it is refunded straight away. The project with most votes wins and is carried out with what was contributed by everyone who voted for a project option, even if they voted for a different one; anyone who does not vote gets their contribution back. With no votes for a project or a tie, everything is refunded to everyone."
         },
         "payments": {
           "q": "Who holds the money?",
@@ -8821,7 +8857,9 @@
       "EVENT_EMPTIED": "the event that took place was left with no money",
       "VOUCHER_SALE_CLOSED": "the voucher sale reached its last day",
       "VOUCHER_SALE_CANCELLED": "the organisation cancelled the voucher sale",
-      "SUSPENSION_REFUND": "KORUM refunded the money of the suspended campaign"
+      "SUSPENSION_REFUND": "KORUM refunded the money of the suspended campaign",
+      "AUTO_REFUND_NO_DECISION": "the deadline to decide passed and the platform refunded the money",
+      "AUTO_REFUND_NO_VOTE": "a smaller project could not be voted on and the platform refunded the money"
     },
     "actions": {
       "tenant": {
@@ -9033,6 +9071,7 @@
         "closed": "Campaign closed once its payout was sent",
         "expired": "Campaign expired without reaching its goal",
         "refund_decided": "The organisation chose to refund an expired campaign",
+        "auto_refunded": "Automatic refund of an expired campaign with no decision",
         "refunded": "Campaign fully refunded",
         "resize_vote_launched": "Vote opened to rework a campaign with what was raised",
         "resize_rejected": "Vote closed without a project: refunding",
@@ -9472,7 +9511,8 @@
           "resizeClosed": "Vote closed notice",
           "resizePoll": "Link to vote on what to do with an expired campaign",
           "resizeResult": "Vote result",
-          "refundingSupporter": "Notice to contributors that their money is being refunded"
+          "refundingSupporter": "Notice to contributors that their money is being refunded",
+          "expiredSupporter": "Notice to contributors of their refund date"
         },
         "refund": {
           "issued": "Refund notice"

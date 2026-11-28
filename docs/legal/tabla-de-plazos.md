@@ -113,7 +113,7 @@ Los 3 años de las dos últimas filas son el plazo en que prescriben las infracc
 | :--- | :--- | :--- | :--- | :--- |
 | Email copiado en el voto | KORUM | 1 año desde que se cierra la votación, o hasta que la persona suprima su cuenta | Se anonimiza. El voto y el recuento se conservan | Hecho |
 | Quién lanzó la votación (una persona firmante) | Entidad | Como el registro de auditoría (apartado 3.10) | Se desvincula de la cuenta | Hecho (Sprint 5.10b) |
-| Relación entre el voto y la aportación desde la que se votó | KORUM | Mientras la aportación conserve su email (6 años desde el cierre del ejercicio) | Se suelta. Sirve para poder demostrar qué eligió cada persona si reclama su dinero | Sprint 5.17 (hoy se suelta al año, a la vez que el email) |
+| Relación entre el voto y la aportación desde la que se votó | KORUM | Mientras la aportación conserve su email (6 años desde el cierre del ejercicio) | Se suelta. Sirve para poder demostrar qué eligió cada persona si reclama su dinero | Hecho (Sprint 5.17) |
 
 ### 3.8 Comercios
 
@@ -269,7 +269,7 @@ Todo lo que no está hecho tiene sprint:
 | Lecturas y sesiones de portería, 1 año desde la liquidación | 5.13 (hecho) |
 | Canjes de vales, 1 año desde la liquidación | 5.14c |
 | Contacto y datos de facturación de los comercios | 5.16c (hecho) |
-| Relación entre el voto y la aportación | 5.17 |
+| Relación entre el voto y la aportación | 5.17 (hecho) |
 | Datos de pago de proveedores: se retira la opción | 5.19 |
 | Facturas de KORUM: se vacía el destinatario a los 6 años | 5.20b |
 | Ejercicio del donativo: el del año en que la campaña se consigue | 5.22 |

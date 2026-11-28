@@ -17,7 +17,7 @@ interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
 }
 
-const FAQ_IDS = ['guarantee', 'family', 'refund', 'payments', 'fiscal', 'ideas', 'hucha', 'data', 'independence'] as const;
+const FAQ_IDS = ['guarantee', 'family', 'refund', 'vote', 'payments', 'fiscal', 'ideas', 'hucha', 'data', 'independence'] as const;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, orgSlug } = await params;

@@ -122,7 +122,9 @@ const SAMPLES: Record<string, unknown> = {
   'initiative.resizePoll': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', pollId: 3, closesAt: IN_3_DAYS, voteToken: '3.41.' + 'a'.repeat(64) },
   'initiative.resizeResult': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', option: 'Comprar 14 tablets con lo recaudado', newGoalCents: 210_000 },
   'initiative.refundingSupporter': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007' },
-  'expired.decisionReminder': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', daysLeft: 20, canVote: true, voteDaysLeft: 2, urgent: false },
+  // Sprint 5.17: la devolución automática empieza al comienzo (en España) del 15 de diciembre; el último día para decidir es el 14.
+  'initiative.expiredSupporter': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', refundAt: '2026-12-14T23:00:00.000Z' },
+  'expired.decisionReminder': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', daysLeft: 7, refundAt: '2026-12-14T23:00:00.000Z' },
   // Eventos con entradas: llega la fecha, cancelación y cambio de fecha (Sprint 5.13).
   'event.dateReached': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', outcome: 'SETTLE', ticketsSold: 40, raisedCents: 20_000 },
   'event.changed': { initiativeId: 7, change: 'RESCHEDULED', newDate: IN_3_DAYS, refundUntil: IN_3_DAYS },
@@ -148,14 +150,16 @@ describe('Sprint 5.5b · avisos que dicen lo que es verdad al enviarse', () => {
     expect(settled.text).not.toContain('hasta que');
   });
 
-  it('el recordatorio de una campaña vencida dice si aún se puede votar o si solo queda devolver, y sube el tono cuando es urgente', async () => {
-    const vote = await render('expired.decisionReminder', 'es');
-    expect(vote.text).toContain('durante 2 días más');
-    expect(vote.text).toContain('/panel/colegio-sol/vencidas');
-    const urgent = await render('expired.decisionReminder', 'es', { payload: { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', daysLeft: 3, canVote: false, voteDaysLeft: 0, urgent: true } });
-    expect(urgent.subject).toMatch(/^Urgente/);
-    expect(urgent.text).toContain('Ya no queda tiempo para una votación');
-    expect(urgent.text).not.toContain('durante');
+  it('el recordatorio de una campaña vencida dice hasta cuándo se decide y qué día devuelve la plataforma, y sube el tono el último día (Sprint 5.17)', async () => {
+    const week = await render('expired.decisionReminder', 'es');
+    expect(week.subject).toBe('Quedan 7 días para decidir qué hacer con «Techar el patio»');
+    expect(week.text).toContain('Tenéis hasta el 14 de diciembre de 2026 para decidir; si no, el 15 de diciembre de 2026 devolveremos el 100 %');
+    expect(week.text).toContain('votan durante 7 días');
+    expect(week.text).toContain('/panel/colegio-sol/vencidas');
+    const last = await render('expired.decisionReminder', 'es', { payload: { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', daysLeft: 1, refundAt: '2026-12-14T23:00:00.000Z' } });
+    expect(last.subject).toBe('Mañana devolvemos lo aportado a «Techar el patio» si no decidís hoy');
+    expect(last.text).toContain('Hoy es el último día para decidir');
+    for (const locale of LOCALES) expect((await render('expired.decisionReminder', locale)).text).toMatch(/14|December|desembre/);
   });
 });
 

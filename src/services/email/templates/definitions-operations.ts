@@ -153,7 +153,19 @@ export const initiativeGoalReached: TemplateDefinition<z.infer<typeof gatePayloa
   }
 };
 
-const expiredPayload = z.object({ initiativeId: z.number().int().positive(), walletEscrowId: z.string().nullish(), raisedCents: z.number().int().nonnegative(), goalCents: z.number().int().positive() });
+/**
+ * `initiative.expired`: la campaña ha vencido sin llegar a la meta (Sprint 5.17, decisión 29; textos de la SESIÓN R1, `R-27`: sin sonar a fracaso y con lo que se
+ * puede hacer). Dice hasta cuándo puede decidir la entidad y qué día devuelve la plataforma si calla; o, si ya no se puede votar, que la devolución ha empezado
+ * (decisión 125). Los avisos de antes del 5.17 no llevan la fecha: se envían con el texto de entonces.
+ */
+const expiredPayload = z.object({
+  initiativeId: z.number().int().positive(),
+  walletEscrowId: z.string().nullish(),
+  raisedCents: z.number().int().nonnegative(),
+  goalCents: z.number().int().positive(),
+  refundAt: z.string().datetime().optional(),
+  refundingNow: z.boolean().optional()
+});
 export const initiativeExpired: TemplateDefinition<z.infer<typeof expiredPayload>> = {
   schema: expiredPayload,
   needs: 'initiative',
@@ -161,13 +173,30 @@ export const initiativeExpired: TemplateDefinition<z.infer<typeof expiredPayload
     const { t } = context;
     const initiative = initiativeOf(context, 'initiative.expired');
     const organization = organizationOf(context, 'initiative.expired');
+    const amounts = { initiative: initiative.title, raised: context.formatMoney(payload.raisedCents), goal: context.formatMoney(payload.goalCents) };
+    const panel = context.url(`/panel/${organization.slug}/vencidas`);
+    if (payload.refundingNow === true) {
+      return {
+        subject: t('expired.refundingSubject', { initiative: initiative.title }),
+        preheader: t('expired.refundingPreheader'),
+        title: t('expired.refundingTitle'),
+        paragraphs: [t(payload.raisedCents > 0 ? 'expired.refundingBody' : 'expired.emptyBody', amounts), t('expired.thanks')],
+        facts: [],
+        button: { label: t('expired.followCta'), url: panel },
+        footer: 'organization'
+      };
+    }
+    const refundAt = payload.refundAt ? new Date(payload.refundAt) : null;
     return {
-      subject: t('expired.subject', { initiative: initiative.title }),
+      subject: t('expired.subject', amounts),
       preheader: t('expired.preheader'),
       title: t('expired.title'),
-      paragraphs: [t('expired.body', { initiative: initiative.title, raised: context.formatMoney(payload.raisedCents), goal: context.formatMoney(payload.goalCents) })],
-      facts: [],
-      button: { label: t('expired.cta'), url: context.url(`/panel/${organization.slug}/vencidas`) },
+      paragraphs: [
+        t('expired.body', amounts),
+        ...(refundAt ? [t('expired.deadline', { lastDay: context.formatDate(new Date(refundAt.getTime() - 1)), refundDay: context.formatDate(refundAt) })] : [])
+      ],
+      facts: refundAt ? [{ label: t('expired.lastDayLabel'), value: context.formatDate(new Date(refundAt.getTime() - 1)) }] : [],
+      button: { label: t('expired.cta'), url: panel },
       footer: 'organization'
     };
   }

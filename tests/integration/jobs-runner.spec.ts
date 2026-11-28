@@ -141,13 +141,15 @@ describe('QA-OPS01 · CAMPAIGN_EXPIRY pasa cada iniciativa a EXPIRED una sola ve
     await run('CAMPAIGN_EXPIRY', campaignExpiryHandler, new Date(start.getTime() + 20 * 61 * MINUTE));
 
     const status = async (id: number) => (await db.initiative.findUniqueOrThrow({ where: { id } })).status;
-    expect(await status(overdue.id)).toBe('EXPIRED');
+    // Vence; como no tiene donaciones de familias que puedan votar un proyecto más pequeño, su devolución empieza ya (Sprint 5.17, decisión 125).
+    expect(await status(overdue.id)).toBe('REFUNDING');
     expect(await status(inTime.id)).toBe('FUNDRAISING');
     expect(await status(reached.id)).toBe('FUNDRAISING');
     expect(await db.auditLog.count({ where: { action: 'initiative.expired', targetId: String(overdue.id) } })).toBe(1);
     const notices = await db.outboxMessage.findMany({ where: { templateKey: 'initiative.expired', organizationId: organization.id } });
     expect(notices.map((notice) => notice.userId).sort()).toEqual([director.id, cosigner.id].sort());
     expect(notices.every((notice) => notice.status === 'PENDING')).toBe(true);
+    expect(notices.every((notice) => (notice.payloadJson as { refundingNow?: boolean }).refundingNow === true)).toBe(true);
   });
 
   it('las que no pueden vencer no dejan sin atender a las que vienen detrás, aunque el lote sea de una sola', async () => {
@@ -159,8 +161,9 @@ describe('QA-OPS01 · CAMPAIGN_EXPIRY pasa cada iniciativa a EXPIRED una sola ve
 
     const result = await campaignExpiryHandler({ db, now, batchSize: 1, deps });
     expect(result.hasMore).toBe(false);
-    expect(result.detail?.expired).toBeGreaterThanOrEqual(1);
-    expect((await db.initiative.findUniqueOrThrow({ where: { id: overdue.id } })).status).toBe('EXPIRED');
+    expect((result.detail?.expired ?? 0) + (result.detail?.refundedAtExpiry ?? 0)).toBeGreaterThanOrEqual(1);
+    // Sin donaciones de familias, vence y su devolución empieza ya (Sprint 5.17, decisión 125).
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: overdue.id } })).status).toBe('REFUNDING');
     for (const initiative of stuck) expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('FUNDRAISING');
   });
 });

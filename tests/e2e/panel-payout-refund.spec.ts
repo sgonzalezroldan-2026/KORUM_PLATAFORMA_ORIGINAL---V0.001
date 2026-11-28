@@ -265,6 +265,7 @@ test.describe('Sprint 4.4b · campañas vencidas sin llegar a la meta', () => {
     await donateTen(family, entity.slug, voteId, keeps);
     await donateTen(family, entity.slug, voteId, asksBack);
     await donateTen(family, entity.slug, refundId, keeps);
+    const expirySince = Date.now();
     await withE2eDb((db) => db.query(`UPDATE "Initiative" SET "closesAt" = now() - interval '1 minute' WHERE id = ANY($1::int[])`, [[voteId, refundId]]));
     await cronUntil(request, [['CAMPAIGN_EXPIRY', 'campaign-expiry']], async () => (await statusOf(voteId)) === 'EXPIRED' && (await statusOf(refundId)) === 'EXPIRED');
 
@@ -277,7 +278,16 @@ test.describe('Sprint 4.4b · campañas vencidas sin llegar a la meta', () => {
     const voteCard = page.getByTestId(`expired-card-${voteId}`);
     await expect(voteCard).toContainText('Vencida · falta vuestra decisión');
     await expect(voteCard).toContainText(/Recaudado 20,00\s€ de 50,00\s€ \(40\s%\)/);
+    // Sprint 5.17 (decisión 29): el plazo para decidir y el día en que la plataforma devuelve sola, en la tarjeta.
+    await expect(page.getByTestId(`expired-deadline-${voteId}`)).toContainText(/Tenéis hasta el .+ para decidir\. Si no decidís, el .+ devolveremos el 100\s%/);
     await checkPage(page, isMobile);
+
+    // --- Cada familia recibe el mismo día la fecha en que, como muy tarde, recupera su dinero (decisión 127) ---
+    await cronUntil(request, BROADCAST, async () => (await sentTo('initiative.expiredSupporter', keeps)) && (await sentTo('initiative.expiredSupporter', asksBack)));
+    const dateNotice = await emailTo(keeps, expirySince, (text) => text.includes(voteTitle) && text.includes('no ha llegado a su meta'));
+    expect(dateNotice).toMatch(/Hasta el .+, la entidad puede proponer un proyecto más pequeño con lo recaudado/);
+    expect(dateNotice).toMatch(/Si no, el .+ te devolvemos todo lo que aportaste a tu tarjeta o Bizum, sin que tengas que hacer nada/);
+    expect(dateNotice).toContain('Gracias por intentarlo con nosotros.');
 
     // --- Lanzar la votación: sin opciones se dice junto al campo; con ellas, se confirma ---
     const decision = page.getByTestId(`expired-decision-${voteId}`);

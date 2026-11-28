@@ -13,7 +13,7 @@ import { authorizeTenant, type SessionActor } from './tenant-guard';
  */
 
 export type ExpiredStatus = 'EXPIRED' | 'RESIZE_VOTING' | 'REFUNDING' | 'REFUNDED' | 'GOAL_REACHED' | 'CLOSED';
-export type VoteBlocker = Extract<ExpiredRejection, 'NOT_BUDGET' | 'NO_DONATIONS' | 'WINDOW_TOO_SHORT' | 'POLL_EXISTS'>;
+export type VoteBlocker = Extract<ExpiredRejection, 'NOT_BUDGET' | 'NO_DONATIONS' | 'WINDOW_TOO_SHORT' | 'POLL_EXISTS' | 'DEADLINE_PASSED'>;
 
 export interface RefundProgress {
   total: number;
@@ -30,6 +30,8 @@ export interface ExpiredCampaignView {
   raisedCents: number;
   goalCents: number;
   closesAt: string;
+  /** Campaña vencida sin decidir (Sprint 5.17): cuándo empieza la devolución automática si nadie decide. */
+  autoRefundAt: string | null;
   donors: number;
   windowDaysLeft: number | null;
   voteBlockers: VoteBlocker[];
@@ -72,6 +74,7 @@ export async function loadExpiredCampaigns(db: KorumPrismaClient, actor: Session
     goalCents: true,
     closesAt: true,
     firstPayinAt: true,
+    expiredRefundAt: true,
     quotaReleasedAt: true,
     resizePoll: { select: { id: true, status: true, closesAt: true, talliedAt: true, optionsJson: true, originalGoalCents: true, winningOptionIndex: true, newGoalCents: true, resultJson: true } }
   } as const;
@@ -111,9 +114,17 @@ export async function loadExpiredCampaigns(db: KorumPrismaClient, actor: Session
       raisedCents: row.raisedCents,
       goalCents: row.goalCents,
       closesAt: row.closesAt.toISOString(),
+      autoRefundAt: row.status === 'EXPIRED' && row.expiredRefundAt ? row.expiredRefundAt.toISOString() : null,
       donors,
       windowDaysLeft: row.firstPayinAt ? windowDaysLeft(row.firstPayinAt, now) : null,
-      voteBlockers: row.status === 'EXPIRED' ? resizeVoteBlockers({ format: row.format, firstPayinAt: row.firstPayinAt, donations: donors, hasPoll: poll !== null }, now) : [],
+      voteBlockers:
+        row.status === 'EXPIRED'
+          ? [
+              ...resizeVoteBlockers({ format: row.format, firstPayinAt: row.firstPayinAt, donations: donors, hasPoll: poll !== null }, now),
+              // Llegado el día de la devolución automática ya no se vota, aunque la tarea aún no haya pasado (Sprint 5.17).
+              ...(row.expiredRefundAt !== null && row.expiredRefundAt.getTime() <= now.getTime() ? (['DEADLINE_PASSED'] as const) : [])
+            ]
+          : [],
       poll: poll
         ? {
             status: poll.status,

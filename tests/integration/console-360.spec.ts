@@ -771,8 +771,9 @@ describe('QA-A02 · Auto-Impulso de una campaña que fracasa, con contracargo re
 
     await campaignExpiryHandler(jobContext());
     const expired = await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } });
-    // La caché y el libro valen lo mismo (cero): nada queda en la hucha.
-    expect(expired).toMatchObject({ status: 'EXPIRED', raisedCents: 0 });
+    // La caché y el libro valen lo mismo (cero): nada queda en la hucha. Sin donaciones de familias no hay nada que votar, así que vence y su devolución
+    // empieza ya (Sprint 5.17, decisión 125).
+    expect(expired).toMatchObject({ status: 'REFUNDING', raisedCents: 0 });
     expect(await escrowOf(organization.id, initiative.id)).toBe(0);
     expect((await getAccountBalance(db, 'AUTO_BOOST_EXPENSE', { organizationId: organization.id })).balanceCents).toBe(0);
 
@@ -790,7 +791,9 @@ describe('QA-A02 · Auto-Impulso de una campaña que fracasa, con contracargo re
     });
     const healthy = await createInitiative(db, organization.id, { status: 'FUNDRAISING', goalCents: 100_000, raisedCents: 2_000, closesAt: new Date(Date.now() - DAY) });
     await expect(campaignExpiryHandler(jobContext())).rejects.toThrow(/no tiene su asiento/);
-    expect((await db.initiative.findUniqueOrThrow({ where: { id: healthy.id } })).status).toBe('EXPIRED');
+    // Vence y, sin donaciones de familias que puedan votar, empieza a devolverse ya (Sprint 5.17, decisión 125).
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: healthy.id } })).status).toBe('REFUNDING');
+    expect(await db.auditLog.count({ where: { action: 'initiative.expired', targetId: String(healthy.id) } })).toBe(1);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: broken.id } })).status).toBe('FUNDRAISING');
     expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `CAMPAIGN_EXPIRY:${broken.id}` } })).toMatchObject({ type: 'JOB_FAILED', severity: 'CRITICAL', status: 'OPEN' });
     // La base de pruebas se comparte con otros archivos que ejecutan esta misma tarea: no se deja una campaña rota esperando a que venza ni su alerta abierta.
