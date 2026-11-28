@@ -164,3 +164,23 @@ export async function placeFromPool(tx: Db, sponsor: MovableSponsor, placements:
   }
   return titles;
 }
+
+/**
+ * Bolsa Matching 2x de un comercio admitido sin decisión en una campaña que ya tiene la bolsa de otro comercio (Sprint 5.16c, auditoría financiera H1): nunca habrá
+ * dos bolsas en la misma campaña, así que su dinero pasa entero a su bolsa de reasignación y se coloca con la regla de la entidad. La bolsa activa de la campaña
+ * (sus contadores) no se toca, y el comercio sigue contando en su 💛 como cualquier bolsa que sale de su campaña sin que esta fracase.
+ */
+export async function moveIdlePoolToBag(tx: Db, sponsor: MovableSponsor, originId: number, now: Date): Promise<number> {
+  const { balanceCents } = await getAccountBalance(tx, 'MATCHING_POOL', { initiativeId: originId, sponsorId: sponsor.id });
+  const moved = Math.min(Math.max(balanceCents, 0), Math.max(sponsor.amountCents - sponsor.reassignedCents, 0));
+  if (moved <= 0) return 0;
+  await transfer(tx, sponsor, {
+    key: `sponsor:to-pool:${sponsor.id}:matching`,
+    initiativeId: originId,
+    description: `Bolsa Matching 2x del comercio ${sponsor.id} (la campaña ya tiene otra) a su bolsa de reasignación`,
+    lines: [{ account: 'MATCHING_POOL', direction: 'DEBIT', amountCents: moved, organizationId: sponsor.organizationId, initiativeId: originId, sponsorId: sponsor.id }, poolLine(sponsor, 'CREDIT', moved)]
+  }, now);
+  // Deja de ser una bolsa Matching (como un pago llegado tarde, auditoría del 4.2f, M1): deshacerla después no apaga la bolsa del otro comercio (auditoría del 5.16c, N1).
+  await tx.sponsor.update({ where: { id: sponsor.id }, data: { reassignedCents: { increment: moved }, isMatchingPool: false } });
+  return moved;
+}

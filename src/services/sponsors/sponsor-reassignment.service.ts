@@ -32,6 +32,7 @@ const LOADED = {
   paidAt: true,
   creditPoolAt: true,
   renewedFromId: true,
+  duplicateHeldUntil: true,
   organization: { select: { sponsorRenewalRule: true, contentLocale: true } },
   initiative: { select: { status: true, matchingPoolTotalCents: true, payout: { select: { status: true } } } },
   contribution: { select: { id: true, initiativeId: true, status: true, paycometOrder: true, createdAt: true, locale: true } },
@@ -92,6 +93,8 @@ export async function relocateSponsor(tx: Db, sponsorId: number, now: Date, opti
   const sponsor = await loadSponsor(tx, sponsorId);
   if (!sponsor?.contribution || sponsor.contribution.status !== 'COMPLETED' || sponsor.paidAt === null) return { kind: 'NOTHING' };
   if (sponsor.status !== 'APPROVED' && sponsor.status !== 'CREDIT_POOL') return { kind: 'NOTHING' };
+  // Una renovación pagada dos veces espera sus 14 días sin moverse: el comercio puede recuperarla entera (Sprint 5.16c, decisión 25).
+  if (sponsor.duplicateHeldUntil !== null) return { kind: 'NOTHING' };
   const money = movable({ ...sponsor, contribution: sponsor.contribution });
 
   const origin = await originToMove(tx, sponsor);

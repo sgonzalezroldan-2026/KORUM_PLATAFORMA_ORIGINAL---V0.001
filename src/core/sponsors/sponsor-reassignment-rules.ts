@@ -125,7 +125,9 @@ export type SponsorReassignmentRejection =
   /** El distintivo no está en el plazo de la renovación (o ya está renovado). */
   | 'RENEWAL_NOT_OPEN'
   /** Ya se le envió la invitación a renovar de este año (Sprint 4.2f): solo una por año a quien no marcó «renovar cada año». */
-  | 'ALREADY_INVITED';
+  | 'ALREADY_INVITED'
+  /** El comercio se dio de baja de los emails de renovación (Sprint 5.16c, decisión 122): no se le envía ninguno. */
+  | 'OPTED_OUT';
 
 export class SponsorReassignmentError extends Error {
   readonly reason: SponsorReassignmentRejection;

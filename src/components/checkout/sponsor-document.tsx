@@ -6,7 +6,7 @@ import { formatCents } from '@/core/finance/money';
 import { isLey49Verified } from '@/core/tax/donation-document';
 import type { Locale } from '@/i18n/routing';
 import { Link } from '@/i18n/navigation';
-import { SPONSOR_DOCUMENTS, sponsorDocumentPath, type SponsorDocumentKind } from '@/lib/seo/portal-routes';
+import { SPONSOR_DOCUMENTS, SPONSOR_ENTITY_INVOICE_DOWNLOAD, sponsorDocumentPath, type SponsorDocumentKind } from '@/lib/seo/portal-routes';
 import type { SponsorshipDocuments } from '@/repositories/sponsorship.repository';
 import { PrintButton } from './print-button';
 import { SponsorPoster } from './sponsor-poster';
@@ -115,7 +115,10 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
   // Si su campaña ya había cerrado o su dinero se reasignó, el destino es la entidad: sus campañas y actividades (art. 24.1 de la Ley 49/2002).
   const elsewhere = sponsor !== null && sponsor.reassignedCents > 0;
   // Solo se ofrecen los documentos que existen: la rectificativa, si se devolvió con factura; el cartel, mientras el comercio esté aprobado y sea de publicidad.
-  const available = SPONSOR_DOCUMENTS.filter((entry) => (entry === 'rectificativa' ? rectifying !== null : entry === 'cartel' ? sponsor?.status === 'APPROVED' && !donation : true));
+  // La factura de la entidad, solo en publicidad (Sprint 5.16c): la emite y la sube la entidad tras admitirlo.
+  const available = SPONSOR_DOCUMENTS.filter((entry) =>
+    entry === 'rectificativa' ? rectifying !== null : entry === 'cartel' ? sponsor?.status === 'APPROVED' && !donation : entry === 'factura-entidad' ? !donation && (sponsor?.entityVatCents ?? 0) > 0 : true
+  );
   const titleOf = (entry: SponsorDocumentKind) => (entry === 'justificante' && donation ? t(certificate ? 'donation.certificateTitle' : 'donation.receiptTitle') : t(`${entry}.title`));
   const shownInvoice = kind === 'rectificativa' ? rectifying : invoice;
 
@@ -136,6 +139,20 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
 
       {kind === 'cartel' ? (
         <SponsorPoster locale={locale} documents={documents} directoryUrl={directoryUrl} />
+      ) : kind === 'factura-entidad' ? (
+        sponsor?.entityInvoiceAt && query !== null ? (
+          <div className="space-y-3">
+            <p className="text-ink">{t('factura-entidad.ready', { entity: documents.organization.legalName, date: date(sponsor.entityInvoiceAt) })}</p>
+            <a href={`${SPONSOR_ENTITY_INVOICE_DOWNLOAD}${query}`} rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-varsity-navy px-4 font-bold text-white hover:bg-varsity-navy/90 print:hidden" data-testid="entity-invoice-download">
+              {t('factura-entidad.download')}
+            </a>
+            <p className="text-sm text-ink-soft">{t('factura-entidad.issuedBy', { entity: documents.organization.legalName })}</p>
+          </div>
+        ) : (
+          <p role="status" className="rounded-xl bg-patio-cream p-4 text-ink">
+            {t('factura-entidad.none', { entity: documents.organization.legalName })}
+          </p>
+        )
       ) : kind === 'justificante' && donation ? (
         <>
           <dl>

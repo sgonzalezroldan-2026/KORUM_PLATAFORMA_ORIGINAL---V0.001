@@ -18,7 +18,7 @@ export async function listFriendlySponsors(db: KorumPrismaClient, slug: string, 
   return db.sponsor.findMany({
     // Solo los de publicidad, una vez cada uno (las ampliaciones suman a su año, que lleva la categoría de la suma). Los que donan no tienen distintivo:
     // su agradecimiento, solo con el nombre, es `listThankedSponsors` (Sprint 5.16b, decisión 23).
-    where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, mode: 'ADVERTISING', amplifiesId: null, expiresAt: { gt: now }, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
+    where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, mode: 'ADVERTISING', amplifiesId: null, duplicateHeldUntil: null, expiresAt: { gt: now }, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
     select: { id: true, name: true, sector: true, categoryLevel: true, tierRank: true, promo: true, code: true, logoFile: { select: { id: true, visibility: true, deletedAt: true } } },
     orderBy: [{ tierRank: 'desc' }, { id: 'asc' }]
   });
@@ -132,6 +132,7 @@ export async function getSponsorshipDocuments(db: KorumPrismaClient, slug: strin
           mode: true,
           amplifiesId: true,
           entityVatCents: true,
+          entityInvoiceAt: true,
           amountCents: true,
           reassignedCents: true,
           feeGeneratedCents: true,

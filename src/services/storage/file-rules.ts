@@ -73,6 +73,8 @@ export const FILE_RULES: Record<FilePurpose, FileRule> = {
   KYB_DOCUMENT: { visibility: 'PRIVATE', types: ['application/pdf', ...IMAGES], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
   PROVIDER_INVOICE: { visibility: 'PRIVATE', types: ['application/pdf', ...IMAGES], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
   KORUM_INVOICE_PDF: { visibility: 'PRIVATE', types: ['application/pdf'], maxBytes: 5 * MB, retentionRequired: true, readRoles: SIGNERS },
+  // Sprint 5.16c (decisión 120): la factura de la entidad al comercio, en PDF y hasta 4 MB (tope del cuerpo en Vercel). La abren quienes firman y el comercio con su enlace.
+  SPONSOR_ENTITY_INVOICE: { visibility: 'PRIVATE', types: ['application/pdf'], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
   // El donante abrirá su propio certificado por una ruta propia (Sprint 3.7), con su sesión; aquí solo quienes firman en la entidad.
   TAX_CERTIFICATE: { visibility: 'PRIVATE', types: ['application/pdf'], maxBytes: 5 * MB, retentionRequired: true, readRoles: SIGNERS },
   MODEL182_EXPORT: { visibility: 'PRIVATE', types: ['text/plain'], maxBytes: 20 * MB, retentionRequired: true, readRoles: SIGNERS }

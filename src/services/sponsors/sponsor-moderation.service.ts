@@ -1,9 +1,12 @@
 import type { z } from 'zod';
 import { signCheckoutResult } from '@/core/checkout/checkout-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
+import { notifySigners } from '@/core/jobs/notify';
+import { canStillReject } from '@/core/sponsors/sponsor-deadline-rules';
 import { approveSponsorSchema, badgeExpiryFrom, needsDecision, rejectSponsorSchema, SponsorModerationError } from '@/core/sponsors/sponsor-moderation-rules';
 import { inTransaction, QUEUED_TRANSACTION, type Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
+import { findBlockingSuspension } from '@/repositories/entity-standing';
 import { requireOwnedResource } from '@/repositories/ownership';
 import { authorizeTenant, assertNotSuspended, recordAudit, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { RectificationNotAllowedError, rectifyInvoice } from '@/services/invoicing/invoice.service';
@@ -11,6 +14,7 @@ import { approveRefundInTx, RefundNotAllowedError } from '@/services/payments/pa
 import { acceptedTermsOf } from '@/services/legal/payment-acceptance';
 import type { InvoicingContext } from '@/services/payments/sponsorship-events';
 import { activateMatchingPool, depositEntityVat, MatchingPoolTakenError } from './sponsor-admission';
+import { moveIdlePoolToBag } from './sponsor-money';
 import { relocateSponsor } from './sponsor-reassignment.service';
 
 /**
@@ -64,7 +68,8 @@ async function lockSponsor(tx: Db, id: number) {
       isMatchingPool: true,
       categoryLevel: true,
       logoFileId: true,
-      contribution: { select: { id: true, status: true, locale: true, paycometOrder: true, totalChargedCents: true } }
+      decisionDeadlineAt: true,
+      contribution: { select: { id: true, status: true, locale: true, paycometOrder: true, totalChargedCents: true, createdAt: true } }
     }
   });
   // Si entre la lectura y el bloqueo el comercio pasó a otra iniciativa (reasignación, 4.2d), la fila bloqueada no es la suya: no se decide nada.
@@ -79,57 +84,123 @@ function assertDecidable(sponsor: LockedSponsor): asserts sponsor is LockedSpons
 }
 
 /**
- * Aprueba al comercio: sale en el directorio durante 12 meses y, si eligió la bolsa Matching 2x, la bolsa se activa en la iniciativa en la misma
- * transacción (heredado del Sprint 3.5, punto 1). La bolsa debe estar entera en el libro: si no cuadra, no se activa nada.
+ * Admite a un comercio pendiente dentro de la transacción de quien llama: la entidad al aprobarlo o, desde el Sprint 5.16c, la tarea diaria cuando la entidad no
+ * decide en 14 días (decisión 78). Sale en el directorio durante 12 meses desde hoy y, si eligió la bolsa Matching 2x, la bolsa se activa en la iniciativa en la
+ * misma transacción (heredado del Sprint 3.5, punto 1). La bolsa debe estar entera en el libro: si no cuadra, no se activa nada.
  *
  * Un comercio cuyo pago llegó con la campaña ya cerrada (Sprint 4.2f) tiene su dinero en su bolsa: al admitirlo se coloca en el acto con la regla de la
  * entidad (o espera en la bolsa con su plazo, y si vence, pasa al Fondo de actividades). Su bolsa Matching 2x nunca se activa en esa campaña.
  *
  * El IVA de la entidad que pagó el comercio (modo publicidad, Sprint 5.16a) pasa al Fondo de actividades de la entidad en la misma transacción.
+ *
+ * Si la campaña ya tiene otra bolsa Matching 2x, la entidad recibe `MATCHING_TAKEN` y decide; sin decisión (`tacit`), nunca quedan dos bolsas en la campaña: la suya
+ * pasa entera a su bolsa de reasignación y se coloca con la regla de la entidad (auditoría financiera del 5.16c, H1).
  */
+export async function admitPendingInTx(tx: Db, sponsorId: number, now: Date, options: { hmacSecret: string; tacit: boolean }) {
+  const sponsor = await lockSponsor(tx, sponsorId);
+  assertDecidable(sponsor);
+  // La bolsa solo se activa si la campaña sigue recaudando: en una que ya no admite donaciones nadie la liberaría. Ahí se queda en `MATCHING_POOL`
+  // y la reasigna la tarea de comercios al liquidarse o devolverse la campaña (heredado del 4.2b, punto 2).
+  const late = sponsor.reassignedCents >= sponsor.amountCents;
+  let activatePool = false;
+  let idlePool = false;
+  if (sponsor.isMatchingPool && !late) {
+    try {
+      activatePool = await activateMatchingPool(tx, { ...sponsor, initiativeId: sponsor.initiativeId }, options.tacit ? 'KEEP' : 'THROW');
+    } catch (error) {
+      if (error instanceof MatchingPoolTakenError) throw new SponsorModerationError('MATCHING_TAKEN');
+      throw error;
+    }
+    // Sin activarse porque la campaña ya tiene la bolsa de otro: la suya no puede esperar a su lado (se liberaría en su lugar o quedaría parada).
+    if (!activatePool) idlePool = (await tx.initiative.findUniqueOrThrow({ where: { id: sponsor.initiativeId }, select: { matchingPoolTotalCents: true } })).matchingPoolTotalCents > 0;
+  }
+  const expiresAt = badgeExpiryFrom(now);
+  // Sin decisión, solo si su plazo sigue vencido: si al levantarse una suspensión se alargó entre la lectura y aquí, no se admite (auditoría financiera del 5.16c, H5).
+  const { count } = await tx.sponsor.updateMany({
+    where: { id: sponsor.id, status: 'PENDING', ...(options.tacit ? { decisionDeadlineAt: { lte: now } } : {}) },
+    data: { status: 'APPROVED', expiresAt, admittedAt: now, admittedTacitly: options.tacit }
+  });
+  if (count !== 1) throw new SponsorModerationError('WRONG_STATUS');
+  if (idlePool) {
+    await moveIdlePoolToBag(
+      tx,
+      { id: sponsor.id, organizationId: sponsor.organizationId, amountCents: sponsor.amountCents, reassignedCents: sponsor.reassignedCents, isMatchingPool: true, contributionId: sponsor.contribution.id, paycometOrder: sponsor.contribution.paycometOrder, chargedAt: sponsor.contribution.createdAt },
+      sponsor.initiativeId,
+      now
+    );
+  }
+  if (late || idlePool) await relocateSponsor(tx, sponsor.id, now);
+  await depositEntityVat(tx, sponsor.id, now);
+
+  const order = sponsor.contribution.paycometOrder;
+  // La versión de las condiciones que aceptó al pagar (Sprint 5.16b): va en su bienvenida, que es el email con su resumen.
+  const terms = await acceptedTermsOf(tx, sponsor.contribution.id);
+  await tx.outboxMessage.createMany({
+    data: [
+      {
+        idempotencyKey: `sponsor.welcome:${sponsor.id}`,
+        templateKey: 'sponsor.welcome',
+        locale: sponsor.contribution.locale,
+        toAddress: sponsor.email,
+        organizationId: sponsor.organizationId,
+        payloadJson: {
+          sponsorId: sponsor.id,
+          level: sponsor.categoryLevel,
+          matching: activatePool,
+          expiresAt: expiresAt.toISOString(),
+          order,
+          sig: signCheckoutResult(options.hmacSecret, order),
+          ...(options.tacit ? { tacit: true } : {}),
+          ...(terms ? { termsVersion: terms.version } : {})
+        }
+      }
+    ],
+    skipDuplicates: true
+  });
+  return { sponsor, matching: activatePool, late };
+}
+
+/** Aprueba al comercio desde el panel: una persona firmante con segundo factor, mientras siga pendiente (también pasado su plazo, si la tarea aún no lo admitió). */
 export async function approveSponsor(db: KorumPrismaClient, actor: SessionActor, organizationId: string, payload: unknown, options: { hmacSecret: string }, now: Date = new Date()): Promise<{ matching: boolean }> {
   const { sponsorId } = parse(approveSponsorSchema, payload);
   const userId = await authorizeSponsor(db, actor, organizationId, sponsorId, 'sponsor.approve');
   return inTransaction(db, async (tx) => {
-    const sponsor = await lockSponsor(tx, sponsorId);
-    assertDecidable(sponsor);
-    // La bolsa solo se activa si la campaña sigue recaudando: en una que ya no admite donaciones nadie la liberaría. Ahí se queda en `MATCHING_POOL`
-    // y la reasigna la tarea de comercios al liquidarse o devolverse la campaña (heredado del 4.2b, punto 2).
-    const late = sponsor.reassignedCents >= sponsor.amountCents;
-    let activatePool = false;
-    if (sponsor.isMatchingPool && !late) {
-      try {
-        activatePool = await activateMatchingPool(tx, { ...sponsor, initiativeId: sponsor.initiativeId }, 'THROW');
-      } catch (error) {
-        if (error instanceof MatchingPoolTakenError) throw new SponsorModerationError('MATCHING_TAKEN');
-        throw error;
-      }
-    }
-    const expiresAt = badgeExpiryFrom(now);
-    const { count } = await tx.sponsor.updateMany({ where: { id: sponsor.id, status: 'PENDING' }, data: { status: 'APPROVED', expiresAt } });
-    if (count !== 1) throw new SponsorModerationError('WRONG_STATUS');
-    if (late) await relocateSponsor(tx, sponsor.id, now);
-    await depositEntityVat(tx, sponsor.id, now);
-
-    const order = sponsor.contribution.paycometOrder;
-    // La versión de las condiciones que aceptó al pagar (Sprint 5.16b): va en su bienvenida, que es el email con su resumen.
-    const terms = await acceptedTermsOf(tx, sponsor.contribution.id);
-    await tx.outboxMessage.createMany({
-      data: [
-        {
-          idempotencyKey: `sponsor.welcome:${sponsor.id}`,
-          templateKey: 'sponsor.welcome',
-          locale: sponsor.contribution.locale,
-          toAddress: sponsor.email,
-          organizationId,
-          payloadJson: { sponsorId: sponsor.id, level: sponsor.categoryLevel, matching: activatePool, expiresAt: expiresAt.toISOString(), order, sig: signCheckoutResult(options.hmacSecret, order), ...(terms ? { termsVersion: terms.version } : {}) }
-        }
-      ],
-      skipDuplicates: true
-    });
-    await recordAudit(tx, actor, { action: 'sponsor.approved', organizationId, targetType: 'Sponsor', targetId: String(sponsor.id), metadata: { matching: activatePool, late, amountCents: sponsor.amountCents, by: userId } }, { required: true });
-    return { matching: activatePool };
+    const { sponsor, matching, late } = await admitPendingInTx(tx, sponsorId, now, { hmacSecret: options.hmacSecret, tacit: false });
+    await recordAudit(tx, actor, { action: 'sponsor.approved', organizationId, targetType: 'Sponsor', targetId: String(sponsor.id), metadata: { matching, late, amountCents: sponsor.amountCents, by: userId } }, { required: true });
+    return { matching };
   });
+}
+
+/**
+ * Sin decisión en 14 días, el comercio queda admitido (decisión 78): lo hace la tarea diaria de comercios, sin actor. Quienes firman reciben el aviso con lo que les
+ * queda por hacer (su factura). Con la entidad o la campaña suspendida no se admite: el plazo está parado (decisión 119). `false` si no tocaba.
+ */
+export async function admitTacitly(db: Db, sponsorId: number, options: { hmacSecret: string }, now: Date): Promise<boolean> {
+  try {
+    return await admitTacitlyInTx(db, sponsorId, options, now);
+  } catch (error) {
+    // Entre la lectura y el bloqueo, la entidad decidió, llegó un contracargo o se alargó el plazo: no tocaba (auditoría financiera del 5.16c, H5).
+    if (error instanceof SponsorModerationError && error.reason === 'WRONG_STATUS') return false;
+    throw error;
+  }
+}
+
+function admitTacitlyInTx(db: Db, sponsorId: number, options: { hmacSecret: string }, now: Date): Promise<boolean> {
+  return inTransaction(
+    db,
+    async (tx) => {
+      const current = await tx.sponsor.findUnique({ where: { id: sponsorId }, select: { organizationId: true, initiativeId: true, status: true, paidAt: true, decisionDeadlineAt: true } });
+      if (!current || current.status !== 'PENDING' || current.paidAt === null || current.decisionDeadlineAt === null || current.decisionDeadlineAt.getTime() > now.getTime()) return false;
+      if (await findBlockingSuspension(tx, current.organizationId, current.initiativeId)) return false;
+      const { sponsor, matching, late } = await admitPendingInTx(tx, sponsorId, now, { hmacSecret: options.hmacSecret, tacit: true });
+      await notifySigners(tx, sponsor.organizationId, 'sponsor.tacitlyAdmitted', `sponsor:${sponsor.id}`, { sponsorId: sponsor.id, amountCents: sponsor.amountCents });
+      await tx.auditLog.create({
+        data: { actorType: 'SYSTEM', organizationId: sponsor.organizationId, action: 'sponsor.tacitly_admitted', targetType: 'Sponsor', targetId: String(sponsor.id), metadataJson: { matching, late, amountCents: sponsor.amountCents } }
+      });
+      return true;
+    },
+    QUEUED_TRANSACTION
+  );
 }
 
 /**
@@ -151,12 +222,16 @@ export async function rejectSponsor(
     return await inTransaction(db, async (tx) => {
       const sponsor = await lockSponsor(tx, sponsorId);
       assertDecidable(sponsor);
+      // Pasados sus 14 días el comercio ya está admitido aunque la tarea no haya pasado (decisión 78), salvo con el plazo parado por una suspensión (decisión 119).
+      const suspension = await findBlockingSuspension(tx, sponsor.organizationId, sponsor.initiativeId);
+      if (!canStillReject(sponsor.decisionDeadlineAt, now, suspension?.createdAt ?? null)) throw new SponsorModerationError('DEADLINE_PASSED');
       const invoice = await tx.invoice.findFirst({ where: { sponsorId: sponsor.id, invoiceType: 'F1', rectifiedBy: { is: null } }, select: { id: true } });
       if (invoice && !options.invoicing) throw new SponsorModerationError('INVOICING_UNAVAILABLE');
 
       await approveRefundInTx(tx, sponsor.contribution.id, { at: now });
       // Un comercio no admitido no se publica: si el centro ya había subido su logotipo, se retira (quien llama borra el objeto del almacén).
-      await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'REJECTED', logoFileId: null } });
+      // Sin distintivo: el año de conservación de su contacto empieza hoy (tabla de plazos §3.8; auditoría de seguridad del 5.16c, 7).
+      await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'REJECTED', logoFileId: null, expiresAt: now } });
       const retiredLogo = sponsor.logoFileId ? await tx.fileAsset.update({ where: { id: sponsor.logoFileId }, data: { deletedAt: now }, select: { bucket: true, objectKey: true } }) : null;
       if (invoice && options.invoicing) {
         await rectifyInvoice(

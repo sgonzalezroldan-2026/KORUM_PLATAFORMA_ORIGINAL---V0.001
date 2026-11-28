@@ -508,7 +508,9 @@
         "levelLabel": "Tier",
         "until": "Valid until",
         "cta": "See my documents and poster",
-        "summary": "From today your sponsorship is no longer refunded. If its campaign does not go ahead, it goes to another project of {organization} or, if it cannot go to any, to its Activities Fund: it only waits for a new campaign for up to 70 days after your payment."
+        "summary": "From today your sponsorship is no longer refunded. If its campaign does not go ahead, it goes to another project of {organization} or, if it cannot go to any, to its Activities Fund: it only waits for a new campaign for up to 70 days after your payment.",
+        "bodyTacit": "{organization} did not reply within the 14 days it had to review your sponsorship, so you are now accepted, as the terms say. Your {level} badge now appears on its partner businesses page and is valid until {date}.",
+        "poster": "You can display the poster in your shop window until {date}, the date printed on it. When it expires, take it down: from then on you can no longer use the name of {organization}."
       },
       "rejected": {
         "subject": "{organization} has not accepted your sponsorship",
@@ -520,7 +522,8 @@
         "amount": "Amount refunded",
         "cta": "See my receipt",
         "ctaRectified": "See the corrective invoice",
-        "footnote": "Paycomet processes the refund and it may take a few days to appear on your payment method. We’ll let you know when it goes through."
+        "footnote": "Paycomet processes the refund and it may take a few days to appear on your payment method. We’ll let you know when it goes through.",
+        "reasonAuthor": "This reason was written by {organization} and reaches you as is: KORUM does not write or review it."
       },
       "renewalLink": {
         "subject": "Your local partner badge for {organization} has expired",
@@ -529,10 +532,12 @@
         "body": "Your local partner badge for {organization} ({amount} sponsorship) expired on {date}. If you would like to keep supporting its families, you can renew with the button below until {until}. We never charge you automatically.",
         "amount": "Amount",
         "date": "You can renew until",
-        "cta": "Renew my sponsorship"
+        "cta": "Renew my sponsorship",
+        "poster": "If you do not renew, please take the poster down from your shop window today: your badge is no longer valid."
       },
       "renewal": {
-        "footnote": "Payment is made on the secure page of PAYCOMET, the authorised payment institution that processes the charge. 100% of your sponsorship goes to the organisation’s campaigns according to its rule; the advertising management fee and its VAT are separate, with their own invoice."
+        "footnote": "Payment is made on the secure page of PAYCOMET, the authorised payment institution that processes the charge. 100% of your sponsorship goes to the organisation’s campaigns according to its rule; the advertising management fee and its VAT are separate, with their own invoice.",
+        "unsubscribe": "I no longer want renewal emails from {organization}"
       },
       "renewed": {
         "subject": "Renewed: you are still a local partner of {organization}",
@@ -540,7 +545,9 @@
         "title": "Thank you for another year!",
         "body": "We have received your renewal. Your {level} local partner badge for {organization} is valid until {date}.",
         "placed": "Your {amount} in full is already adding up in: {list}.",
-        "chained": "You had already renewed this year: this second payment renews the following year, until {date}. If it was a mistake, write to us from the support page."
+        "chained": "You had already renewed this year: this second payment renews the following year, until {date}. If it was a mistake, write to us from the support page.",
+        "chainedRefund": "You had already renewed this year, so this second payment renews the following year, until {date}. If it was a mistake, you can get it back in full with the button below until {until}. If you do not ask for it, it counts as next year’s renewal.",
+        "ctaRefund": "Get this second payment back"
       },
       "reassigned": {
         "subject": "Your sponsorship of {organization} keeps adding up",
@@ -564,7 +571,7 @@
         "subjectDonation": "Your donation to {organization} is waiting for a new campaign"
       },
       "renewalInvite": {
-        "subject": "{organization} invites you to remain a local partner",
+        "subject": "Advertising: {organization} invites you to remain a partner business",
         "preheader": "An invitation, with no commitment and no automatic charges.",
         "title": "Shall we carry on for another year?",
         "body": "{organization} would like to invite you to renew your local partner badge ({amount} sponsorship), which {verb} on {date}. It is only an invitation: if you would like to continue, you can renew it with the button below until {until}. There are no automatic charges and we will not write to you about this again this year.",
@@ -583,20 +590,22 @@
         "whyDonation": "This is what the terms for businesses provide: your donation is for the organisation and is not refunded."
       },
       "awaitingDecision": {
-        "subject": "A local partner is waiting for your decision at {organization}",
-        "preheader": "Its money cannot be moved until you decide.",
-        "title": "Your decision on a business is pending",
-        "body": "A business has paid its {amount} sponsorship in a campaign that is no longer raising money. Until you decide whether to accept it, its money cannot be taken to another campaign. If you accept it after {deadline}, it can only go to your Activity Fund; if you do not accept it, we will refund 100%.",
-        "what": "If you accept it before then, it will go to your campaigns according to your rule.",
+        "subject": "A business is waiting for your decision at {organization}",
+        "preheader": "You have 14 days from its payment: if you do not decide, it will be accepted.",
+        "title": "A business wants to sponsor you",
+        "body": "A business has paid a sponsorship of {amount}. You have until {deadline} to accept it or not. If you do not decide, it will be accepted and its sponsorship will go ahead like that of any accepted business.",
+        "what": "If you do not accept it, we refund 100% of what it paid. We will remind you 7, 3 and 1 days before the deadline.",
         "deadline": "Decide before",
-        "cta": "Review the business"
+        "cta": "Review the business",
+        "bodyLate": "A business has paid a sponsorship of {amount}, but its payment arrived after the campaign had closed: its money is held by PAYCOMET. You have until {deadline} to accept it or not. If you do not decide, it will be accepted and its money will go to your campaigns according to your rule or to your activities fund."
       },
       "lateReceived": {
         "subject": "Your payment to {organization} arrived after the campaign had closed",
         "preheader": "The organisation will decide; your money is still held by PAYCOMET.",
         "title": "Your payment arrived a little late",
         "body": "We have received your {amount} sponsorship, but when it arrived the campaign of {organization} was no longer raising money. Your money is still held by PAYCOMET while the organisation decides whether to accept you as a local partner.",
-        "next": "If {organization} accepts you, your contribution will go to another of its campaigns or, if there is none in time, to its Activity Fund. If it does not accept you, we will refund 100% of what you paid, including the management fee and its VAT."
+        "next": "If {organization} accepts you, your contribution will go to another of its campaigns or, if there is none in time, to its Activity Fund. If it does not accept you, we will refund 100% of what you paid, including the management fee and its VAT.",
+        "nextDeadline": "{organization} has until {deadline} to decide. If it accepts you, or does not reply by then, your contribution will go to another of its campaigns or, if none is in time, to its activities fund. If it does not accept you, we will refund 100% of what you paid, including the management fee and its VAT."
       },
       "donationThanks": {
         "subject": "Thank you for your donation to {organization}",
@@ -651,6 +660,58 @@
         "phone": "Phone",
         "cta": "See it in the panel",
         "bodyMatching": "{business} has donated {amount} to the Matching 2x pool of “{initiative}”: it counts towards the campaign as it doubles families’ donations."
+      },
+      "received": {
+        "subject": "We have received your sponsorship of {organization}",
+        "preheader": "The organisation has 14 days to review it.",
+        "title": "Thank you! Your payment has arrived",
+        "body": "We have received your sponsorship of {amount} for {organization}. Your money is held by PAYCOMET while the organisation reviews it.",
+        "next": "{organization} has until {deadline} to accept you. If it accepts you, or does not reply by then, you are accepted and we will send you your documents and the poster. If it does not accept you, we refund 100% of what you paid, with a corrective invoice.",
+        "deadline": "The organisation replies at the latest on"
+      },
+      "decisionReminder": {
+        "subject": "{days, plural, one {# day left} other {# days left}} to decide on a business at {organization}",
+        "preheader": "If you do not decide, it will be accepted.",
+        "title": "{days, plural, one {# day left} other {# days left}} to decide",
+        "body": "A business that paid {amount} is waiting for your decision. You have until {deadline}.",
+        "what": "If you do not decide, it will be accepted and its sponsorship will go ahead: it can no longer be refunded. If you do not accept it before then, we refund 100%."
+      },
+      "tacitlyAdmitted": {
+        "subject": "A business has been accepted at {organization}",
+        "preheader": "The 14 days passed without a decision.",
+        "title": "Business accepted without a decision",
+        "body": "The 14 days passed without a decision on a business that paid {amount}, so it has been accepted, as the terms say. It now appears on your partner businesses page.",
+        "invoice": "Now it is your turn to issue its sponsorship invoice, with your VAT, and upload it as a PDF from the approvals inbox: we send it to the business.",
+        "after": "If you no longer want its advert, settle it directly with the business: KORUM does not refund anything or mediate."
+      },
+      "invoiceReminder": {
+        "subject": "An invoice to a business is missing at {organization}",
+        "preheader": "Upload it as a PDF from the approvals inbox.",
+        "title": "An invoice is still missing",
+        "body": "You accepted a business {days} days ago that paid a sponsorship of {amount} and {vat} of your VAT. You have not yet uploaded the invoice you owe it.",
+        "how": "Issue it with your details and your VAT, and upload it as a PDF on its card in the approvals inbox. We will email it to the business. No money is held because of this.",
+        "base": "Sponsorship (base)",
+        "vat": "Your VAT, already collected",
+        "cta": "Upload the invoice"
+      },
+      "entityInvoice": {
+        "subject": "{organization} sends you your sponsorship invoice",
+        "subjectReplaced": "{organization} sends you a new invoice for your sponsorship",
+        "preheader": "Download it with the button.",
+        "title": "Your sponsorship invoice",
+        "body": "{entity} has uploaded the invoice for your sponsorship, with its VAT. You can download it with the button below.",
+        "bodyReplaced": "{entity} has uploaded a new invoice for your sponsorship, which replaces the previous one. You can download it with the button below.",
+        "who": "It is issued by {entity}, which provides your advertising. The KORUM management fee invoice is in your documents. Keep this email: the link is personal.",
+        "cta": "Download the invoice"
+      },
+      "badgeEnded": {
+        "subject": "Your {organization} partner business badge has ended",
+        "preheader": "Thank you for your year of support.",
+        "title": "Your year as a partner business has ended",
+        "body": "Your {organization} partner business badge ended on {date}. It no longer appears on its partner businesses page.",
+        "poster": "Please take the poster down from your shop window: from this date you can no longer use the name of {organization}.",
+        "thanks": "Thank you for supporting {organization}! If you want to become a partner business again, you can do so at any time from its page.",
+        "until": "Ended on"
       }
     },
     "tax": {
@@ -2670,7 +2731,9 @@
         "TARGET_NOT_ELIGIBLE": "That campaign cannot receive it: it is no longer fundraising or it closes after its payment window runs out. Choose another.",
         "RENEWAL_NOT_OPEN": "The link cannot be sent now: the business has already renewed or its badge is not within the renewal period.",
         "ALREADY_INVITED": "You already sent this year’s invitation to renew: it is only sent once.",
-        "ENTITY_SUSPENDED": "The entity is suspended: nothing is signed while it lasts."
+        "ENTITY_SUSPENDED": "The entity is suspended: nothing is signed while it lasts.",
+        "DEADLINE_PASSED": "The 14 days passed without a decision: the business has already been accepted.",
+        "OPTED_OUT": "This business has unsubscribed from renewal emails: it cannot be sent."
       },
       "doubleCheck": {
         "label": "Sign-off for the idea",
@@ -2981,7 +3044,39 @@
         "shown": "Done: its name appears again if you have thanks turned on."
       },
       "introDonation": "Local businesses donating to your campaigns. Their donation counts straight away and needs no decision from you: here are their contact details so you can thank them and, if they ask, you can remove their name from your thanks.",
-      "metaDonationUnpaid": "Donation · {sector}"
+      "metaDonationUnpaid": "Donation · {sector}",
+      "renewalOptedOut": "It has unsubscribed from renewal emails: none will be sent.",
+      "deadline": {
+        "pending": "You have until {date} to decide. If you do not decide, it will be accepted.",
+        "tacit": "It was accepted because there was no decision within 14 days.",
+        "duplicate": "This is a renewal paid twice: the business can get it back until {date}. Until then its money does not move."
+      },
+      "entityInvoice": {
+        "title": "Your invoice to the business",
+        "pending": "Pending: issue the sponsorship invoice to {name}, including the {vat} of your VAT it has already paid, and upload it here.",
+        "uploaded": "Uploaded on {date}.",
+        "open": "Open the invoice",
+        "label": "Invoice for {name} (PDF)",
+        "replaceLabel": "Upload another invoice for {name} (replaces the previous one)",
+        "help": "As a PDF, up to {max} MB. We email it to the business.",
+        "upload": "Upload the invoice",
+        "uploading": "Uploading…",
+        "saved": "Invoice uploaded: we have sent it to {name}.",
+        "errors": {
+          "noFile": "Choose the invoice PDF.",
+          "TOO_LARGE": "The PDF is larger than {max} MB.",
+          "NOT_INVOICEABLE": "This business no longer needs an invoice from the organisation.",
+          "RATE_LIMITED": "You have uploaded many files in a row. Wait a while.",
+          "FORBIDDEN": "Only signers can upload the invoice, with their second factor.",
+          "NOT_FOUND": "We cannot find this business.",
+          "generic": "We could not upload the invoice. Try again.",
+          "FILE_TYPE_NOT_ALLOWED": "Only a PDF is accepted.",
+          "FILE_UNRECOGNIZED_TYPE": "We cannot read this file: upload it as a PDF.",
+          "FILE_MIME_MISMATCH": "The file is not the PDF it claims to be.",
+          "FILE_EXTENSION_MISMATCH": "The file name does not end in .pdf.",
+          "FILE_TOO_LARGE": "The PDF is larger than {max} MB."
+        }
+      }
     },
     "settings": {
       "metaTitle": "Entity settings",
@@ -7227,7 +7322,7 @@
           "address": "Registered address (optional)"
         },
         "termsLine": "Your contribution is not refunded: a donation, never; a sponsorship, only in the two cases the terms explain. If we charge you twice by mistake, we refund it.",
-        "renewalNote": "If you leave it unticked, the organisation can still send you one invitation to renew each year."
+        "renewalNote": "If you leave it unticked, the organisation can still send you one invitation to renew each year. Every renewal email includes a link to unsubscribe."
       },
       "voucher": {
         "fee": "{fixed} + {pct} per purchase",
@@ -7521,6 +7616,13 @@
         "receiptText": "This receipt confirms your donation to {entity}. It is not a tax certificate: the organisation has not accredited the Law 49/2002 regime.",
         "destinationEntity": "{entity} campaigns and activities",
         "receiptReturnedText": "This donation was refunded: the document is kept only as a record and is not a tax certificate."
+      },
+      "factura-entidad": {
+        "title": "Organisation invoice",
+        "ready": "{entity} uploaded the invoice for your sponsorship on {date}.",
+        "download": "Download the invoice (PDF)",
+        "issuedBy": "It is issued by {entity}, which provides your advertising. The KORUM management fee invoice is a separate document.",
+        "none": "{entity} has not uploaded the invoice for your sponsorship yet. We will email you when it does."
       }
     },
     "ideas": {
@@ -7757,7 +7859,8 @@
         "EXPIRED": "This link no longer works: the renewal period is over or your sponsorship has changed. Please contact the organisation.",
         "RENEWED": "You have already renewed: there is no need to pay again.",
         "RATE_LIMITED": "You have made several attempts in a row. Please wait a few minutes and try again.",
-        "UNAVAILABLE": "We cannot open the payment page right now. Please try again in a few minutes."
+        "UNAVAILABLE": "We cannot open the payment page right now. Please try again in a few minutes.",
+        "INVALID_FIELD": "Check the highlighted field in your details."
       },
       "invalid": {
         "title": "This link is not valid",
@@ -7781,9 +7884,19 @@
         "documents": "See my receipt and invoice",
         "directory": "See the local partners",
         "duplicateTitle": "You had already renewed",
-        "duplicate": "This second payment was not needed: we are refunding it in full to your original payment method and will email you when it is done."
+        "duplicate": "This second payment was not needed: we are refunding it in full to your original payment method and will email you when it is done.",
+        "doneDuplicate": "{name} had already renewed this year: this second payment renews the following year, until {date}. If it was a mistake, you can get it back in full until {until} with the button in the email we have sent you."
       },
-      "entityVat": "{organization} VAT (21%)"
+      "entityVat": "{organization} VAT (21%)",
+      "levelLegend": "Choose your category",
+      "levelCurrent": "We have selected your current category, {level}. You can go up or down.",
+      "details": {
+        "summary": "Your billing details",
+        "intro": "These are last year’s. Correct them if anything has changed: they are used for the KORUM invoice and the organisation’s invoice.",
+        "taxId": "New tax ID (only if it has changed)",
+        "taxIdHint": "The one we have ends in {masked}. Leave it empty if it is the same.",
+        "taxIdHintNone": "Enter it if you want it on your invoices."
+      }
     },
     "resizeVote": {
       "metaTitle": "Your vote",
@@ -8004,6 +8117,76 @@
           "certificate": "<strong>As {entity} is covered by Law 49/2002,</strong> it also receives your company name, your tax ID and your province, for your certificate and its annual return (Form 182).",
           "rights": "<strong>Your rights:</strong> you can access, correct and delete your business’s data{email, select, none { by writing to us} other { by writing to {email}}}."
         }
+      }
+    },
+    "sponsorOptOut": {
+      "metaTitle": "Unsubscribe from renewal emails",
+      "title": "Unsubscribe from renewal emails",
+      "intro": "You will stop receiving renewal emails from {organization} for {name}.",
+      "stops": "You will no longer receive renewal reminders, links or invitations, including in future years.",
+      "keeps": "You will still receive what relates to your payments: receipts, invoices and the notice when your badge ends.",
+      "renewLater": "If one day you want to support {organization} again, you can do so from its partner businesses page.",
+      "submit": "Unsubscribe",
+      "sending": "Unsubscribing…",
+      "done": {
+        "title": "Done: you have unsubscribed",
+        "text": "We will not send you any more renewal emails from this organisation."
+      },
+      "errors": {
+        "INVALID_LINK": "This link is not valid. Use the one in the latest email we sent you.",
+        "CLOSED": "This link is no longer valid.",
+        "RATE_LIMITED": "You have made several attempts in a row. Wait a few minutes and try again.",
+        "INVOICING_UNAVAILABLE": "We cannot do it right now. Try again in a few minutes.",
+        "FAILED": "Something went wrong. Try again in a few minutes.",
+        "NEXT_PAID": "Another renewal payment is chained to this one: get the latest one back first."
+      },
+      "invalid": {
+        "title": "This link is not valid",
+        "description": "Use the link in the latest renewal email we sent you."
+      },
+      "already": {
+        "title": "You have already unsubscribed",
+        "description": "We will not send you any more renewal emails from {organization}."
+      },
+      "back": "See the partner businesses"
+    },
+    "sponsorDuplicate": {
+      "metaTitle": "Get a renewal payment back",
+      "title": "Get the second payment of your renewal back",
+      "intro": "{name} paid the partner business renewal for {organization} twice. You can get the second payment back in full.",
+      "amount": "We refund",
+      "until": "You can ask until",
+      "ifNot": "If you do not ask, that payment counts as next year’s renewal. We refund it to the same payment method, with a corrective invoice for the management fee.",
+      "submit": "Get the second payment back",
+      "sending": "Requesting the refund…",
+      "done": {
+        "title": "Done: we are refunding it",
+        "text": "PAYCOMET refunds it to your payment method and it may take a few days. We will email you when it goes out."
+      },
+      "errors": {
+        "INVALID_LINK": "This link is not valid. Use the one in the email we sent you.",
+        "CLOSED": "It can no longer be requested: the 14 days have passed or you already asked.",
+        "RATE_LIMITED": "You have made several attempts in a row. Wait a few minutes and try again.",
+        "INVOICING_UNAVAILABLE": "We cannot do it right now. Try again in a few minutes or contact support.",
+        "FAILED": "Something went wrong. Try again in a few minutes.",
+        "NEXT_PAID": "Another renewal payment is chained to this one: get the latest one back first."
+      },
+      "invalid": {
+        "title": "This link is not valid",
+        "description": "Use the link in your renewal email."
+      },
+      "requested": {
+        "title": "Already requested",
+        "description": "We are refunding this payment to your payment method. We will email you when it goes out."
+      },
+      "closed": {
+        "title": "The deadline has passed",
+        "description": "The 14 days have passed: this payment counts as your next year’s renewal with {organization}."
+      },
+      "back": "See the partner businesses",
+      "nextPaid": {
+        "title": "First, get the latest payment back",
+        "description": "Another renewal payment for {organization} is chained after this one. Get the latest one back first with the button in its email."
       }
     }
   },
@@ -8673,7 +8856,8 @@
         "panel_payout_invoice_denied": "Payout invoice upload denied",
         "panel_payout_invoice_open_denied": "Opening of a payout invoice denied",
         "panel_sponsor_logo_denied": "Business logo upload denied",
-        "panel_dossier_denied": "Case file PDF download denied"
+        "panel_dossier_denied": "Case file PDF download denied",
+        "panel_sponsor_invoice_denied": "Upload or opening of a business invoice denied"
       },
       "double_check": {
         "denied": "Signature denied",
@@ -8885,7 +9069,12 @@
         "mode_changed": "Business mode changed",
         "thanks_changed": "Thanks by name to businesses changed",
         "thanks_hidden": "Business name removed from the thanks",
-        "thanks_shown": "Business name shown again in the thanks"
+        "thanks_shown": "Business name shown again in the thanks",
+        "tacitly_admitted": "Business accepted without a decision within 14 days",
+        "entity_invoice_uploaded": "Organisation invoice to a business uploaded",
+        "duplicate_refunded": "Refund requested by the business for a renewal paid twice",
+        "duplicate_released": "Hold ended: the renewal paid twice counts for the following year",
+        "renewal_opt_out": "A business unsubscribed from renewal emails"
       },
       "privacy": {
         "account_name_rectified": "An account’s name corrected",
@@ -9310,7 +9499,13 @@
           "donationThanks": "Thank-you to a business for its donation",
           "amplified": "Notice to a business of its increased contribution",
           "modeChanged": "Notice to signatories of the change of business mode",
-          "donationReceived": "Notice to signatories of a business donation"
+          "donationReceived": "Notice to signatories of a business donation",
+          "received": "Notice to a business of its payment received",
+          "decisionReminder": "Reminder to decide on a business",
+          "tacitlyAdmitted": "Notice of a business accepted without a decision",
+          "invoiceReminder": "Reminder to upload a business invoice",
+          "entityInvoice": "Organisation invoice to a business",
+          "badgeEnded": "Notice to a business that its badge has ended"
         },
         "activityFund": {
           "received": "Money received in the Activity fund notice",

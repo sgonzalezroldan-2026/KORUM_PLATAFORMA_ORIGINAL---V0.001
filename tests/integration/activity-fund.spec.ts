@@ -21,7 +21,7 @@ import { approveSponsor, rejectSponsor } from '@/services/sponsors/sponsor-moder
 import { sendRenewalLink } from '@/services/sponsors/sponsor-renewal-panel.service';
 import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
-import { acceptedTermsFor } from './payment-terms';
+import { acceptedTermsFor, renewalChoiceFor } from './payment-terms';
 
 /**
  * Sprint 4.2f · Fondo de actividades de la entidad contra PostgreSQL real (QA-S02: una bolsa vencida pasa al Fondo y se liquida a la entidad con doble
@@ -389,8 +389,8 @@ describe('Invitación a renovar (decisión del promotor, 2026-11-10: una vez por
     expect(await db.auditLog.count({ where: { action: 'sponsor.renewal_invited', targetId: String(sponsorId) } })).toBe(1);
 
     const token = (message.payloadJson as { token: string }).token;
-    expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, context.organization.slug, token)).toMatchObject({ status: 'OK' });
-    const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: context.organization.slug, token, method: 'CARD', locale: 'es', terms: sponsorTerms }, { session: null, ip: freshIp() });
+    expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, context.organization.slug, token, TEST_KEYRING)).toMatchObject({ status: 'OK' });
+    const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: context.organization.slug, token, method: 'CARD', locale: 'es', terms: sponsorTerms, ...(await renewalChoiceFor(db, sponsorId)) }, { session: null, ip: freshIp() });
     const order = new URL((start as { url: string }).url, 'http://localhost').searchParams.get('pedido')!;
     const charge = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order } });
     expect(await deliver('PAYMENT', order, charge.totalChargedCents)).toMatchObject({ outcome: 'PROCESSED' });

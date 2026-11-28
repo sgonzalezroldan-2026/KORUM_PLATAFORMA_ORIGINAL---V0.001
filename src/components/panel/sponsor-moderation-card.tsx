@@ -11,6 +11,8 @@ import { SPONSOR_REJECTION_REASON_MAX, SPONSOR_REJECTION_REASON_MIN } from '@/co
 import type { ModerationSponsorView } from '@/services/panel/sponsor-moderation-data';
 import { useApprovalsNotice } from './approvals-notice';
 import { SponsorContactDetail } from './sponsor-contact-detail';
+import { SponsorDeadlineNotes } from './sponsor-deadline-notes';
+import { SponsorEntityInvoiceForm } from './sponsor-entity-invoice-form';
 import { SponsorLogoForm } from './sponsor-logo-form';
 import { SponsorThanksToggle } from './sponsor-thanks-toggle';
 import { SponsorMoneyDetail } from './sponsor-money-detail';
@@ -20,6 +22,7 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
  * Un comercio amigo en la bandeja de aprobaciones (`id="sch-sponsors-moderation-list"`, `function moderateSponsor` del prototipo). Enseña lo que la
  * entidad necesita para decidir: quién es, qué ventaja ofrece, a qué iniciativa va su dinero y cuánto, y a quién llamar. Aprobar lo publica 12 meses
  * (y activa su bolsa Matching 2x, si la eligió); no admitirlo pide un motivo, que el comercio lee en su email, y le devuelve el 100 % de lo pagado.
+ * Desde el Sprint 5.16c, con su plazo de 14 días (si la entidad calla, queda admitido) y, ya admitido en publicidad, la factura que la entidad le debe.
  */
 
 const BADGE: Record<string, string> = { ORO: '🥇', PLATA: '🥈', BRONCE: '🥉' };
@@ -29,12 +32,15 @@ export function SponsorModerationCard({
   sponsor,
   canModerate,
   maxLogoBytes,
+  maxInvoiceBytes = 4 * 1024 * 1024,
   canShowThanks = true
 }: {
   orgSlug: string;
   sponsor: ModerationSponsorView;
   canModerate: boolean;
   maxLogoBytes: number;
+  /** Tamaño máximo de la factura de la entidad (Sprint 5.16c). */
+  maxInvoiceBytes?: number;
   /** Volver a poner el nombre de un comercio en el agradecimiento (no con la entidad suspendida); quitarlo se puede siempre. */
   canShowThanks?: boolean;
 }) {
@@ -150,6 +156,7 @@ export function SponsorModerationCard({
           {t('lateCharge')}
         </p>
       ) : null}
+      <SponsorDeadlineNotes sponsor={sponsor} />
       <dl className="korum-trust-vault grid gap-2 p-3 text-sm sm:grid-cols-2">
         <div>
           <dt className="font-bold text-ink-soft">{t(returned ? 'returnedAmount' : !inOrigin ? 'moved' : sponsor.matching ? 'toPool' : 'toEscrow')}</dt>
@@ -186,7 +193,7 @@ export function SponsorModerationCard({
       {sponsor.mode === 'ADVERTISING' && !sponsor.renewed && (sponsor.status === 'APPROVED' || sponsor.status === 'CREDIT_POOL' || sponsor.needsDecision) ? (
         <p className="text-sm text-ink-soft">
           {sponsor.status === 'APPROVED' || sponsor.status === 'CREDIT_POOL' ? `${t('visibleUntil', { date: date(sponsor.expiresAt) })} ` : null}
-          {t(sponsor.autoRenew ? 'renewalNotice' : 'renewalNone')}
+          {t(sponsor.renewalOptedOut ? 'renewalOptedOut' : sponsor.autoRenew ? 'renewalNotice' : 'renewalNone')}
         </p>
       ) : null}
 
@@ -256,6 +263,7 @@ export function SponsorModerationCard({
 
       {active && sponsor.paidAt && !sponsor.needsDecision ? <SponsorMoneyDetail orgSlug={orgSlug} sponsor={sponsor} canModerate={canModerate} /> : null}
 
+      {canModerate && sponsor.entityInvoice ? <SponsorEntityInvoiceForm orgSlug={orgSlug} sponsor={{ ...sponsor, entityInvoice: sponsor.entityInvoice }} maxBytes={maxInvoiceBytes} /> : null}
       {canModerate && active && sponsor.paidAt && sponsor.mode === 'ADVERTISING' ? (
         <details className="rounded-xl border border-stone-200 p-3">
           <summary className="min-h-11 cursor-pointer font-bold text-varsity-navy">{t(sponsor.logoSrc ? 'logo.summaryReplace' : 'logo.summary')}</summary>

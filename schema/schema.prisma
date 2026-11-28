@@ -549,6 +549,8 @@ enum FilePurpose {
   KYB_DOCUMENT
   PROVIDER_INVOICE
   KORUM_INVOICE_PDF
+  /// Factura que la entidad en modo publicidad emite al comercio y sube tras admitirlo (Sprint 5.16c, decisión 120). La descarga el comercio con su enlace.
+  SPONSOR_ENTITY_INVOICE
   SPONSOR_LOGO
   TAX_CERTIFICATE
   MODEL182_EXPORT
@@ -1337,11 +1339,28 @@ model Sponsor {
   /// Invitación a renovar enviada por la entidad a un comercio que no marcó «renovar cada año» (Sprint 4.2f, decisión del promotor del 2026-11-10):
   /// una sola vez por año de distintivo (cada año es una fila nueva). Abre el enlace de pago de la renovación como si la hubiera pedido.
   renewalInvitedAt     DateTime?
+  /// Publicidad pendiente (Sprint 5.16c, decisión 78): hasta cuándo decide la entidad. Si calla, queda admitido. Se alarga al levantarse una suspensión (decisión 119).
+  decisionDeadlineAt   DateTime?
+  /// Cuándo quedó admitido (moderación, sin decisión en 14 días, al pagar o al renovar). Cuenta los recordatorios de la factura de la entidad.
+  admittedAt           DateTime?
+  /// Quedó admitido porque la entidad no decidió en 14 días (decisión 78).
+  admittedTacitly      Boolean              @default(false)
+  /// Solo en publicidad: la factura de la entidad al comercio (decisión 120). Una nueva sustituye a la que se ve; la anterior se conserva con su plazo.
+  entityInvoiceFileId  String?
+  entityInvoiceAt      DateTime?
+  /// Baja de los emails de renovación de esta entidad (LSSI art. 21.2, decisión 122): sin avisos, enlaces ni invitaciones. Vale para el mismo NIF.
+  renewalOptOutAt      DateTime?
+  /// Renovación pagada dos veces (decisión 25): su dinero espera sin repartirse hasta esta fecha, para devolverlo entero si el comercio lo pide. Se vacía al soltarse.
+  duplicateHeldUntil   DateTime?
+  /// Purgas de la tabla de plazos §3.8 (Sprint 5.16c): contacto vaciado y datos de facturación vaciados.
+  contactPurgedAt      DateTime?
+  billingPurgedAt      DateTime?
   createdAt            DateTime             @default(now())
 
   organization        Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   initiative          Initiative?           @relation(fields: [initiativeId], references: [id], onDelete: SetNull)
   logoFile            FileAsset?            @relation("SponsorLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  entityInvoiceFile   FileAsset?            @relation("SponsorEntityInvoice", fields: [entityInvoiceFileId], references: [id], onDelete: Restrict)
   paymentMethodToken  PaymentMethodToken?   @relation(fields: [paymentMethodTokenId], references: [id], onDelete: SetNull)
   renewedFrom         Sponsor?              @relation("SponsorRenewal", fields: [renewedFromId], references: [id], onDelete: Restrict)
   renewals            Sponsor[]             @relation("SponsorRenewal")
@@ -1358,6 +1377,7 @@ model Sponsor {
   @@index([renewedFromId])
   @@index([amplifiesId])
   @@index([organizationId, cifHmac])
+  @@index([status, decisionDeadlineAt])
 }
 
 /// Dinero de un patrocinio colocado desde la bolsa en otra campaña (Sprint 4.2d). Paycomet reparte cobro a cobro con el pedido original y su ventana de
@@ -2163,6 +2183,7 @@ model FileAsset {
   initiativeBefores Initiative[]   @relation("InitiativeBefore")
   initiativeAfters  Initiative[]   @relation("InitiativeAfter")
   sponsorLogos      Sponsor[]      @relation("SponsorLogo")
+  sponsorInvoices   Sponsor[]      @relation("SponsorEntityInvoice")
   payoutInvoices    EscrowPayout[] @relation("PayoutProviderInvoice")
   korumInvoicePdfs  Invoice[]      @relation("InvoicePdf")
   kybDocument       KybDocument?

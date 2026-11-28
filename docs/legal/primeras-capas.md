@@ -120,7 +120,7 @@ En los textos, `{entidad}` es el nombre de la entidad y `{titular}` su titular l
 
 **Bajo la casilla «Envíame por email el enlace para renovar»** (solo en el patrocinio con publicidad)
 
-> Si no la marcas, {entidad} aún puede enviarte una invitación a renovar al año. En cada email tendrás un enlace para darte de baja. *(La segunda frase se enseña desde el Sprint 5.16c, cuando exista ese enlace: decisión 118.)*
+> Si no la marcas, {entidad} aún puede enviarte una invitación a renovar al año. En cada email tendrás un enlace para darte de baja. *(La segunda frase se enseña desde el Sprint 5.16c, que construye ese enlace: decisión 118.)*
 
 ## 4. Alta de una entidad
 

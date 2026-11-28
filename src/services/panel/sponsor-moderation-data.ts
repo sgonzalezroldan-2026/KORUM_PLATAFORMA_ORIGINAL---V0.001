@@ -74,6 +74,16 @@ export interface ModerationSponsorView {
   renewalOpensAt: string | null;
   /** Campañas a las que el centro puede llevar lo que espera en la bolsa (dentro de la ventana de su cobro), con su cierre. */
   assignable: Array<{ id: number; title: string; closesAt: string }>;
+  /** Publicidad pendiente (Sprint 5.16c, decisión 78): hasta cuándo decide la entidad; si calla, queda admitido. */
+  decisionDeadline: string | null;
+  /** Quedó admitido porque la entidad no decidió en 14 días. */
+  admittedTacitly: boolean;
+  /** Solo en publicidad y ya admitido: la factura que le debe la entidad (decisión 120) y cuándo la subió (`null`: pendiente). */
+  entityInvoice: { uploadedAt: string | null; vatCents: number } | null;
+  /** Se dio de baja de los emails de renovación (decisión 122): no se le puede enviar el enlace ni la invitación. */
+  renewalOptedOut: boolean;
+  /** Renovación pagada dos veces que el comercio aún puede recuperar: hasta cuándo (decisión 25). */
+  duplicateHeldUntil: string | null;
 }
 
 type RenewalContext = Awaited<ReturnType<typeof loadSponsorRenewalContext>>;
@@ -88,10 +98,12 @@ function billingTaxId(keyring: Keyring, sponsor: { organizationId: string; cifEn
 }
 
 function view(row: ModerationSponsorRow, context: RenewalContext, now: Date, keyring: Keyring | null): ModerationSponsorView {
-  const active = (row.status === 'APPROVED' || row.status === 'CREDIT_POOL') && row.paidAt !== null && row.renewals.length === 0;
+  const admitted = (row.status === 'APPROVED' || row.status === 'CREDIT_POOL') && row.paidAt !== null;
+  const active = admitted && row.renewals.length === 0;
+  const optedOut = row.renewalOptOutAt !== null;
   // Un comercio que dona, una ampliación o un año de una entidad que volvió a donación no se renuevan: el panel no lo ofrece (Sprint 5.16a).
   const renewableKind = row.mode === 'ADVERTISING' && row.amplifiesId === null && row.organization.sponsorMode === 'ADVERTISING';
-  const renewable = active && renewableKind && row.autoRenew;
+  const renewable = active && renewableKind && row.autoRenew && !optedOut;
   const opensAt = new Date(row.expiresAt.getTime() - RENEWAL_LINK_DAYS * 86_400_000);
   const status = row.status as SponsorModerationStatus;
   // De un comercio ya cerrado (no admitido o devuelto) la entidad no necesita el contacto: no se envía al navegador (minimización).
@@ -133,12 +145,17 @@ function view(row: ModerationSponsorRow, context: RenewalContext, now: Date, key
     renewalOpen: renewable && renewalWindowOpen(row.expiresAt, now),
     renewalOpensAt: renewable && now.getTime() < opensAt.getTime() ? opensAt.toISOString() : null,
     lateCharge: row.status === 'PENDING' && row.renewedFromId === null && row.amountCents > 0 && row.reassignedCents >= row.amountCents,
-    renewalInvitable: active && renewableKind && !row.autoRenew && row.renewalInvitedAt === null && renewalWindowOpen(row.expiresAt, now),
+    renewalInvitable: active && renewableKind && !row.autoRenew && !optedOut && row.renewalInvitedAt === null && renewalWindowOpen(row.expiresAt, now),
     renewalInvitedAt: row.renewalInvitedAt?.toISOString() ?? null,
     assignable:
       status === 'CREDIT_POOL' && row.contribution
         ? context.targets.filter((target) => isEligibleTarget(target, row.contribution?.createdAt ?? now, now)).map((target) => ({ id: target.id, title: target.title, closesAt: target.closesAt.toISOString() }))
-        : []
+        : [],
+    decisionDeadline: row.status === 'PENDING' ? (row.decisionDeadlineAt?.toISOString() ?? null) : null,
+    admittedTacitly: row.admittedTacitly,
+    entityInvoice: admitted && row.mode === 'ADVERTISING' && row.entityVatCents > 0 && row.duplicateHeldUntil === null ? { uploadedAt: row.entityInvoiceAt?.toISOString() ?? null, vatCents: row.entityVatCents } : null,
+    renewalOptedOut: optedOut,
+    duplicateHeldUntil: row.duplicateHeldUntil?.toISOString() ?? null
   };
 }
 

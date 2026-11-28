@@ -314,7 +314,7 @@ describe('QA-COM11 · comercio en modo publicidad', () => {
     expect(await db.organization.findUniqueOrThrow({ where: { id: context.org.id }, select: { sponsorMode: true, sponsorVatDeclaredAt: true, sponsorVatDeclaredById: true } })).toEqual({ sponsorMode: 'DONATION', sponsorVatDeclaredAt: null, sponsorVatDeclaredById: null });
     expect((await listFriendlySponsors(db, context.org.slug, new Date())).map((row) => row.id)).toEqual([first.sponsor.id]);
     // Ya no se ofrece renovar: el enlace firmado responde como uno que no vale.
-    expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, context.org.slug, token, new Date(year.expiresAt.getTime() - 86_400_000))).toEqual({ status: 'INVALID' });
+    expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, context.org.slug, token, TEST_KEYRING, new Date(year.expiresAt.getTime() - 86_400_000))).toEqual({ status: 'INVALID' });
 
     const again = await pay(context.org.slug, context.init.id);
     expect(again.sponsor).toMatchObject({ mode: 'DONATION', amplifiesId: null, status: 'APPROVED', entityVatCents: 0 });
@@ -367,11 +367,12 @@ describe('Correcciones de las auditorías del 5.16a', () => {
       ['otro@ajeno.example', false],
       ['tienda@sol.example', true]
     ]);
-    // La renovación cobra el pago de su año y lleva su categoría, no la de la suma (financiera, H4).
+    // Desde el Sprint 5.16c la renovación propone la categoría actual, la de la suma, y el comercio elige (decisión 121, que cambia la H4 del 5.16a).
     const year = await db.sponsor.findUniqueOrThrow({ where: { id: first.sponsor.id } });
     expect(year.categoryLevel).toBe('ORO');
-    const offer = await loadRenewalOffer(db, TEST_HMAC_SECRET, context.org.slug, signRenewalToken(TEST_HMAC_SECRET, year.id, year.expiresAt), new Date(year.expiresAt.getTime() - 86_400_000));
-    expect(offer).toMatchObject({ status: 'OK', amountCents: 25_000, level: 'PLATA' });
+    const offer = await loadRenewalOffer(db, TEST_HMAC_SECRET, context.org.slug, signRenewalToken(TEST_HMAC_SECRET, year.id, year.expiresAt), TEST_KEYRING, new Date(year.expiresAt.getTime() - 86_400_000));
+    expect(offer).toMatchObject({ status: 'OK', level: 'ORO' });
+    expect(offer.status === 'OK' ? offer.options.find((option) => option.amountCents === offer.proposedTierCents)?.level : null).toBe('ORO');
   });
 
   it('si al cobrarse su año ya no vale, la ampliación se modera como un pago nuevo y con la categoría de su propio importe (financiera, H3)', async () => {

@@ -50,6 +50,13 @@ export function validateModeChange(current: SponsorMode, raw: unknown): { mode: 
  */
 export const RENEWABLE_SPONSOR_WHERE = { mode: 'ADVERTISING', amplifiesId: null } as const;
 export const RENEWABLE_ORGANIZATION_WHERE = { sponsorMode: 'ADVERTISING' } as const;
+/**
+ * Una renovación pagada que cuenta (Sprint 5.16c): cobrada y no devuelta. Una devuelta (la pagada dos veces que el comercio recuperó, o un contracargo) deja al año
+ * anterior como estaba: se le puede volver a renovar.
+ */
+export const PAID_RENEWAL_WHERE = { paidAt: { not: null }, status: { not: 'REFUNDED' } } as const;
+/** A quién se le pueden enviar emails de renovación (avisos, enlaces e invitaciones): además, que no se haya dado de baja (Sprint 5.16c, decisión 122). */
+export const RENEWAL_EMAILS_WHERE = { ...RENEWABLE_SPONSOR_WHERE, renewalOptOutAt: null } as const;
 
 /**
  * Lo que de verdad es su **nivel** dentro de lo que un comercio tiene en el Fondo de actividades. El Fondo de un comercio puede guardar su bolsa vencida y

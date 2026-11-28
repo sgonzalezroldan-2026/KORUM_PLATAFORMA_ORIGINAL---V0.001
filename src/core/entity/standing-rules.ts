@@ -121,6 +121,8 @@ export const SUSPENSION_READ_ACTIONS = [
   'dossier.read',
   'audit.read',
   'entity.standing_view',
+  // Abrir la factura de la entidad a un comercio (Sprint 5.16c).
+  'sponsor.entity_invoice_open',
   // Solo del Super-Admin (no pasa por la guardia de una entidad), pero es una lectura.
   'organization.list'
 ] as const;
@@ -156,6 +158,8 @@ export const SUSPENSION_EXCEPTION_ACTIONS = [
   // Retirar el agradecimiento público, entero o el nombre de un comercio, es retirar un texto (Sprint 5.16b).
   'sponsor.thanks_disable',
   'sponsor.thanks_hide',
+  // Subir la factura que la entidad debe emitir a un comercio ya admitido es cumplir una obligación (Sprint 5.16c, decisión 120), como subir un documento.
+  'sponsor.entity_invoice_upload',
   // Lo que las familias ya pagaron se les sigue dando (decisión 102): validar entradas, canjear vales y poner el PIN de la portería o del puesto.
   'gate.check_in',
   'gate.sync',

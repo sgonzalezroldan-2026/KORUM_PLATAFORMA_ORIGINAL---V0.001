@@ -173,8 +173,10 @@ export async function removeFromInitiative(tx: Db, contribution: ContributionRow
   let leavesRaised = contribution.amountCents + bonusCents;
   let leavesCount = 1;
   if (contribution.type === 'SPONSORSHIP' && contribution.sponsorId) {
-    const sponsor = await tx.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId }, select: { id: true, isMatchingPool: true, status: true, amplifiesId: true } });
-    await tx.sponsor.update({ where: { id: contribution.sponsorId }, data: { status: 'REFUNDED', creditPoolAt: null } });
+    const sponsor = await tx.sponsor.findUniqueOrThrow({ where: { id: contribution.sponsorId }, select: { id: true, isMatchingPool: true, status: true, amplifiesId: true, expiresAt: true } });
+    // Una renovación pagada dos veces que aún esperaba sus 14 días (Sprint 5.16c) deja de esperar: devuelta o contracargada, ya no hay nada retenido. Y su distintivo
+    // termina hoy: el año de conservación de su contacto cuenta desde aquí (tabla de plazos §3.8).
+    await tx.sponsor.update({ where: { id: contribution.sponsorId }, data: { status: 'REFUNDED', creditPoolAt: null, duplicateHeldUntil: null, expiresAt: new Date(Math.min(sponsor.expiresAt.getTime(), at.getTime())) } });
     // Una ampliación deshecha deja de sumar a la categoría de su año (Sprint 5.16a).
     if (sponsor.amplifiesId !== null) await refreshSponsorCategory(tx, sponsor.amplifiesId);
     if (payin.moved) {

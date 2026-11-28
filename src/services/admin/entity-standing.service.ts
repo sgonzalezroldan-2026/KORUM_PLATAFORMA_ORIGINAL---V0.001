@@ -15,6 +15,7 @@ import { resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
 import { korumSupportEmail, queueStandingNotice } from '@/services/entity/standing-notices';
+import { resumeSponsorDeadlines } from '@/services/sponsors/sponsor-deadline-resume';
 import { coveringSuspensionIds, isReleasable, recordFundsDecision, refundSuspendedInitiativeInTx, REFUNDABLE_SUSPENDED_STATUSES, SETTLING_PAYOUT_STATUSES, staleReleaseWhere, SuspendedFundsError, undecidedUnder } from '@/services/entity/suspended-funds';
 
 /**
@@ -134,15 +135,18 @@ export async function liftSuspension(db: Db, actor: VerifiedSuperadminActor, raw
   const input = parse(liftSuspensionSchema, raw);
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'organization.suspension_lift', now);
-    const suspension = await tx.organizationSuspension.findUnique({ where: { id: input.suspensionId }, select: { id: true, organizationId: true, initiativeId: true, liftedAt: true, initiative: { select: { title: true } } } });
+    const suspension = await tx.organizationSuspension.findUnique({ where: { id: input.suspensionId }, select: { id: true, organizationId: true, initiativeId: true, liftedAt: true, createdAt: true, initiative: { select: { title: true } } } });
     if (!suspension) throw new StandingRejectedError('NOT_FOUND');
     await lockOrganization(tx, suspension.organizationId, now);
     const { count } = await tx.organizationSuspension.updateMany({ where: { id: suspension.id, liftedAt: null }, data: { liftedAt: now, liftedById: actor.userId, liftNote: input.note || null } });
     if (count !== 1) throw new StandingRejectedError('NOT_SUSPENDED');
+    // El plazo de los comercios en publicidad estaba parado (decisión 119): vuelve a correr, con al menos 7 días.
+    const sponsorsResumed = await resumeSponsorDeadlines(tx, suspension.organizationId, suspension.initiativeId, now, suspension.createdAt);
     await audit(tx, actor, suspension.organizationId, 'organization.suspension_lifted', 'OrganizationSuspension', String(suspension.id), {
       suspensionId: suspension.id,
       scope: suspension.initiativeId === null ? 'ENTITY' : 'INITIATIVE',
-      initiativeId: suspension.initiativeId
+      initiativeId: suspension.initiativeId,
+      sponsorsResumed
     });
     // Si la causa se corrige, el cierre que se anunció por ella ya no tiene motivo: se anula a la vez (el panel vuelve a funcionar como antes).
     let closureCancelled = false;

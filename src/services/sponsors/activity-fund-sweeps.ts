@@ -107,13 +107,13 @@ async function cancelChangedPayout(db: Db, organizationId: string, balances: Awa
 
 export async function checkBlockedSponsorMoney(db: Db, now: Date, limit: number): Promise<{ awaiting: number; alerts: number }> {
   const charged = { paidAt: { not: null }, contribution: { status: 'COMPLETED' as const } };
-  const [undecided, matching] = await Promise.all([
+  const [undecided, matching, held] = await Promise.all([
     // Cobrados sin decidir con la campaña ya fuera de juego, o con el pago llegado con ella cerrada (su dinero ya está en la bolsa).
     db.sponsor.findMany({
       where: { ...charged, status: 'PENDING', OR: [{ initiative: { status: { in: [...FAILED_INITIATIVE_STATUSES] } } }, { reassignedCents: { gt: 0 } }] },
       orderBy: { id: 'asc' },
       take: limit,
-      select: { id: true, organizationId: true, amountCents: true, contribution: { select: { createdAt: true } } }
+      select: { id: true, organizationId: true, amountCents: true, reassignedCents: true, decisionDeadlineAt: true, contribution: { select: { createdAt: true } } }
     }),
     db.sponsor.findMany({
       where: {
@@ -126,7 +126,10 @@ export async function checkBlockedSponsorMoney(db: Db, now: Date, limit: number)
       orderBy: { id: 'asc' },
       take: limit,
       select: { id: true, organizationId: true, initiativeId: true, amountCents: true, contribution: { select: { createdAt: true } } }
-    })
+    }),
+    // Renovación pagada dos veces que sigue retenida (Sprint 5.16c): con la entidad suspendida no se suelta, y su dinero no puede pasar del día 90 de PAYCOMET sin
+    // que nadie lo vea (auditoría de seguridad del 5.16c).
+    db.sponsor.findMany({ where: { ...charged, status: 'CREDIT_POOL', duplicateHeldUntil: { not: null } }, orderBy: { id: 'asc' }, take: limit, select: { id: true, organizationId: true, amountCents: true, contribution: { select: { createdAt: true } } } })
   ]);
   const active: string[] = [];
   let awaiting = 0;
@@ -134,7 +137,8 @@ export async function checkBlockedSponsorMoney(db: Db, now: Date, limit: number)
   for (const sponsor of undecided) {
     if (!sponsor.contribution) continue;
     const deadline = new Date(sponsor.contribution.createdAt.getTime() + ACTIVITY_FUND_DAY * DAY_MS).toISOString();
-    awaiting += await notifySigners(db, sponsor.organizationId, 'sponsor.awaitingDecision', `sponsor:${sponsor.id}`, { sponsorId: sponsor.id, amountCents: sponsor.amountCents, deadline });
+    // El aviso del cobro ya salió con su plazo de 14 días (Sprint 5.16c): este solo alcanza a quien no lo recibió, con el mismo plazo y la misma clave.
+    if (sponsor.decisionDeadlineAt) awaiting += await notifySigners(db, sponsor.organizationId, 'sponsor.awaitingDecision', `sponsor:${sponsor.id}`, { sponsorId: sponsor.id, amountCents: sponsor.amountCents, deadline: sponsor.decisionDeadlineAt.toISOString(), late: sponsor.reassignedCents > 0 });
     if (!nearFundDay(sponsor.contribution.createdAt)) continue;
     const dedupeKey = `SPONSOR_MONEY_BLOCKED:${sponsor.id}`;
     active.push(dedupeKey);
@@ -154,7 +158,15 @@ export async function checkBlockedSponsorMoney(db: Db, now: Date, limit: number)
       now
     );
   }
+  for (const sponsor of held) {
+    if (!sponsor.contribution || !nearFundDay(sponsor.contribution.createdAt)) continue;
+    const deadline = new Date(sponsor.contribution.createdAt.getTime() + ACTIVITY_FUND_DAY * DAY_MS).toISOString();
+    const dedupeKey = `SPONSOR_MONEY_BLOCKED:${sponsor.id}`;
+    active.push(dedupeKey);
+    const severity = now.getTime() >= new Date(deadline).getTime() ? 'CRITICAL' : 'WARNING';
+    await raiseAlert(db, { type: 'SPONSOR_MONEY_BLOCKED', severity, dedupeKey, organizationId: sponsor.organizationId, targetType: 'Sponsor', targetId: String(sponsor.id), detail: { reason: 'DUPLICATE_HELD', amountCents: sponsor.amountCents, deadline } }, now);
+  }
   // Con los lotes llenos, la lista no está completa: no se cierra nada que pueda seguir bloqueado.
-  if (undecided.length < limit && matching.length < limit) await resolveAlertsNotIn(db, 'SPONSOR_MONEY_BLOCKED', active, now);
+  if (undecided.length < limit && matching.length < limit && held.length < limit) await resolveAlertsNotIn(db, 'SPONSOR_MONEY_BLOCKED', active, now);
   return { awaiting, alerts: active.length };
 }

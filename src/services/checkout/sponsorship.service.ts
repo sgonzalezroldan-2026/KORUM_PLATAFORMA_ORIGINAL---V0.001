@@ -99,6 +99,9 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
   const billing = mode === 'ADVERTISING' ? { billingName: differentOr(input.billingName, input.businessName), billingAddress: differentOr(input.billingAddress, input.address) } : { billingName: '', billingAddress: '' };
   const donor = mode === 'DONATION' ? { donorFullName: input.businessName.toLocaleUpperCase('es'), donorProvinceCode: input.provinceCode ?? null, ...sealDonorTaxId(taxId.normalized, { keyring: deps.keyring, hmacSecret: deps.hmacSecret }) } : {};
 
+  // Si el mismo comercio (su NIF) se dio de baja de los emails de renovación de esta entidad, sigue de baja: la invitación de la entidad no le vuelve a llegar. Solo
+  // si marca otra vez «renovar cada año» lo está pidiendo de nuevo (decisión 122; auditoría de seguridad del 5.16c, 3).
+  const optedOut = mode === 'ADVERTISING' && !input.autoRenew ? await deps.db.sponsor.findFirst({ where: { organizationId: sponsorship.organizationId, cifHmac, renewalOptOutAt: { not: null } }, select: { renewalOptOutAt: true } }) : null;
   const taken = await inTransaction(deps.db, async (tx) => {
     if (input.matchingPool) {
       // Se bloquea la iniciativa y se vuelve a comprobar: dos comercios que piden la bolsa a la vez no pueden ocuparla los dos.
@@ -133,6 +136,7 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
         promo: mode === 'ADVERTISING' ? input.promo : '',
         code: mode === 'ADVERTISING' ? input.promoCode.toUpperCase() : '',
         autoRenew: mode === 'ADVERTISING' && !year && input.autoRenew,
+        renewalOptOutAt: optedOut?.renewalOptOutAt ?? null,
         status: 'PENDING',
         expiresAt: year?.expiresAt ?? sponsorshipExpiry(now)
       },

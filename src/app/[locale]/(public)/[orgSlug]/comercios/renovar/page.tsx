@@ -2,11 +2,10 @@ import type { Metadata } from 'next';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { SponsorRenewalForm } from '@/components/checkout/sponsor-renewal-form';
-import { CurrencyText } from '@/components/ui/currency-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getEnv } from '@/config/env';
+import { getKeyring } from '@/config/keyring';
 import { signCheckoutResult, verifyCheckoutResult } from '@/core/checkout/checkout-rules';
-import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
 import { getPrisma } from '@/lib/prisma';
@@ -60,7 +59,13 @@ export default async function SponsorRenewalPage({ params, searchParams }: PageP
       <EmptyState
         icon={done ? '🎉' : failed ? '⚠️' : '⏳'}
         title={t(done ? 'result.doneTitle' : failed ? 'result.failedTitle' : 'result.pendingTitle')}
-        description={done ? t('result.done', { name: result.sponsor.name, date: date(result.sponsor.expiresAt) }) : t(failed ? 'result.failed' : 'result.pending')}
+        description={
+          done
+            ? result.sponsor.duplicateHeldUntil
+              ? t('result.doneDuplicate', { name: result.sponsor.name, date: date(result.sponsor.expiresAt), until: date(result.sponsor.duplicateHeldUntil) })
+              : t('result.done', { name: result.sponsor.name, date: date(result.sponsor.expiresAt) })
+            : t(failed ? 'result.failed' : 'result.pending')
+        }
         headingLevel={1}
         playful={done}
         action={
@@ -78,7 +83,7 @@ export default async function SponsorRenewalPage({ params, searchParams }: PageP
     );
   }
 
-  const offer = await loadRenewalOffer(getPrisma(), secret, orgSlug, first(search.r));
+  const offer = await loadRenewalOffer(getPrisma(), secret, orgSlug, first(search.r), getKeyring());
   // Cada renovación es un pago: lleva la casilla de las condiciones para comercios (Sprint 5.16b, `L-088`).
   const [terms, markers] = await Promise.all([currentPaymentTerms(getPrisma(), 'SPONSOR', locale), legalMarkerValues(getPrisma())]);
   if (offer.status !== 'OK') {
@@ -106,37 +111,23 @@ export default async function SponsorRenewalPage({ params, searchParams }: PageP
         </h1>
         <p className="text-ink-soft">{t('intro', { organization: offer.organizationName, level: t(`levels.${offer.level}`), date: date(offer.newExpiresAt) })}</p>
       </header>
-      <dl className="korum-trust-vault grid grid-cols-[1fr_auto] gap-2 p-4 tabular-nums">
-        <dt className="font-bold text-ink-soft">{t('amount')}</dt>
-        <dd className="text-end">
-          <CurrencyText cents={offer.amountCents} className="font-extrabold text-varsity-emerald" />
-        </dd>
-        {offer.entityVatCents > 0 ? (
-          <>
-            <dt className="font-bold text-ink-soft">{t('entityVat', { organization: offer.organizationName })}</dt>
-            <dd className="text-end">
-              <CurrencyText cents={offer.entityVatCents} />
-            </dd>
-          </>
-        ) : null}
-        <dt className="font-bold text-ink-soft">{t('fee')}</dt>
-        <dd className="text-end">
-          <CurrencyText cents={offer.feeCents} />
-        </dd>
-        <dt className="font-bold text-ink-soft">{t('vat')}</dt>
-        <dd className="text-end">
-          <CurrencyText cents={offer.vatCents} />
-        </dd>
-        <dt className="border-t-2 border-varsity-navy/20 pt-2 font-extrabold text-varsity-navy">{t('total')}</dt>
-        <dd className="border-t-2 border-varsity-navy/20 pt-2 text-end">
-          <CurrencyText cents={offer.totalCents} className="text-lg font-extrabold text-varsity-navy" />
-        </dd>
-      </dl>
       <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{t(`destination.${offer.rule}`)}</p>
       <SponsorRenewalForm
         orgSlug={orgSlug}
         token={first(search.r)}
-        totalLabel={formatCents(offer.totalCents, locale)}
+        options={offer.options}
+        proposedTierCents={offer.proposedTierCents}
+        initialDetails={{
+          businessName: offer.details.businessName,
+          contactPerson: offer.details.contactPerson,
+          phone: offer.details.phone,
+          email: offer.details.email,
+          address: offer.details.address,
+          website: offer.details.website,
+          billingName: offer.details.billingName,
+          billingAddress: offer.details.billingAddress
+        }}
+        taxIdMasked={offer.details.taxIdMasked}
         initialTerms={terms}
         entity={{ name: offer.organizationName, holder: offer.holder, company: { legalName: markers.legalName?.trim() || null, privacyEmail: markers.privacyEmail?.trim() || null } }}
       />

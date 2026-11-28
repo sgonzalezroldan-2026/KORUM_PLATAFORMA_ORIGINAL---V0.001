@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/db';
-import { RENEWABLE_ORGANIZATION_WHERE, RENEWABLE_SPONSOR_WHERE } from '@/core/sponsors/sponsor-mode-rules';
+import { RENEWABLE_ORGANIZATION_WHERE, RENEWAL_EMAILS_WHERE, PAID_RENEWAL_WHERE } from '@/core/sponsors/sponsor-mode-rules';
 import { NOT_LEAVING_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { reportError } from '@/lib/error-reporting';
 import { resumeFundPayouts } from '@/services/payments/activity-fund-payout.service';
@@ -7,6 +7,8 @@ import { chargePledgeCycle } from '@/services/pledges/pledge-billing';
 import { pledgeModeEnabled, retirePledgeCard } from '@/services/pledges/pledge.service';
 import { stopPledgesAndRefund } from '@/services/pledges/pledge-shutdown';
 import { checkActivityFunds, checkBlockedSponsorMoney } from '@/services/sponsors/activity-fund-sweeps';
+import { loadInvoicingContext } from '@/services/invoicing/invoicing-context';
+import { sweepSponsorDeadlines } from '@/services/sponsors/sponsor-deadline-sweeps';
 import { expireCreditPools, queueRenewalLinks, renewalLinkPayload, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import type { JobHandler } from '../job-types';
 import { raiseAlert, resolveAlert } from '../ops-alerts';
@@ -38,7 +40,7 @@ export const sponsorRenewalNoticeHandler: JobHandler = async ({ db, now, batchSi
   let notified = 0;
   for (;;) {
     const sponsors = await db.sponsor.findMany({
-      where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, autoRenew: true, paidAt: { not: null }, ...RENEWABLE_SPONSOR_WHERE, renewals: { none: { paidAt: { not: null } } }, organization: { ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE, ...RENEWABLE_ORGANIZATION_WHERE }, expiresAt: { gt: now, lte: new Date(now.getTime() + SPONSOR_NOTICE_DAYS * DAY_MS) } },
+      where: { status: { in: ['APPROVED', 'CREDIT_POOL'] }, autoRenew: true, paidAt: { not: null }, ...RENEWAL_EMAILS_WHERE, renewals: { none: PAID_RENEWAL_WHERE }, organization: { ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE, ...RENEWABLE_ORGANIZATION_WHERE }, expiresAt: { gt: now, lte: new Date(now.getTime() + SPONSOR_NOTICE_DAYS * DAY_MS) } },
       orderBy: { id: 'asc' },
       take: batchSize,
       ...(cursor === undefined ? {} : { skip: 1, cursor: { id: cursor } }),
@@ -77,12 +79,16 @@ export const sponsorRenewalChargeHandler: JobHandler = async ({ db, now, batchSi
 };
 
 /**
- * `CREDIT_POOL_EXPIRY` (Sprints 4.2d y 4.2f): reasigna el dinero de comercios que espera (bolsa sobrante de campañas liquidadas, campañas que fracasaron,
+ * `CREDIT_POOL_EXPIRY` (Sprints 4.2d, 4.2f y 5.16c): aplica los plazos de los comercios en publicidad (admisión sin decisión en 14 días, avisos, recordatorios de
+ * factura, renovaciones pagadas dos veces y fin del distintivo); reasigna el dinero de comercios que espera (bolsa sobrante de campañas liquidadas, campañas que fracasaron,
  * bolsa con campañas nuevas); pasa las bolsas vencidas al Fondo de actividades de su entidad (no se devuelven, decisión del promotor del 2026-11-10);
  * recuerda a quienes firman que liquiden el Fondo antes de los 90 días de Paycomet; avisa del dinero de comercios bloqueado; y reanuda las liquidaciones
  * del Fondo que Paycomet no terminó. Lo que falla en un comercio o una liquidación no impide lo demás.
  */
 export const creditPoolExpiryHandler: JobHandler = async ({ db, now, batchSize, deps }) => {
+  // Primero los plazos de los comercios en publicidad (Sprint 5.16c): un comercio que queda hoy admitido sin decisión, o una renovación que se suelta, ya se coloca
+  // en esta misma pasada.
+  const deadlines = await sweepSponsorDeadlines(db, now, batchSize, deps.hmacSecret(), await loadInvoicingContext(db));
   const sweep = await sweepSponsorMoney(db, now, batchSize);
   const expiry = await expireCreditPools(db, now, batchSize);
   await resolveAlert(db, 'CREDIT_POOL_EXPIRED:global', now);
@@ -91,9 +97,9 @@ export const creditPoolExpiryHandler: JobHandler = async ({ db, now, batchSize, 
   let resumed = { executed: 0, pending: 0, approved: 0, errors: 0 };
   if ((await db.activityFundPayout.count({ where: { status: { in: ['PENDING_DOUBLE_CHECK', 'APPROVED', 'PROCESSING', 'FAILED'] } } })) > 0) resumed = await resumeFundPayouts(db, await deps.paymentProvider(), now, batchSize, deps.hmacSecret());
   return {
-    processed: sweep.placed + sweep.pooled + expiry.expired + resumed.executed,
+    processed: deadlines.tacitlyAdmitted + deadlines.heldReleased + sweep.placed + sweep.pooled + expiry.expired + resumed.executed,
     hasMore: false,
-    detail: { ...sweep, expired: expiry.expired, toFundCents: expiry.toFundCents, fundErrors: expiry.errors, ...funds, ...blocked, fundPayoutsExecuted: resumed.executed, fundPayoutsPending: resumed.pending, fundPayoutsApproved: resumed.approved, fundPayoutErrors: resumed.errors }
+    detail: { ...deadlines, ...sweep, expired: expiry.expired, toFundCents: expiry.toFundCents, fundErrors: expiry.errors, ...funds, ...blocked, fundPayoutsExecuted: resumed.executed, fundPayoutsPending: resumed.pending, fundPayoutsApproved: resumed.approved, fundPayoutErrors: resumed.errors }
   };
 };
 

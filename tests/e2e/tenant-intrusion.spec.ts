@@ -184,6 +184,12 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
           ownWithMissing: `/api/panel/fondo/${none.fundPayoutId}/justificante?org=${attacker.slug}&lang=es`
         },
         {
+          what: 'factura de la entidad a un comercio (Sprint 5.16c)',
+          theirs: `/api/panel/comercios/factura?orgSlug=${victimEntity.slug}&sponsorId=${victim.sponsorId}`,
+          ownWithTheirs: `/api/panel/comercios/factura?orgSlug=${attacker.slug}&sponsorId=${victim.sponsorId}`,
+          ownWithMissing: `/api/panel/comercios/factura?orgSlug=${attacker.slug}&sponsorId=${none.sponsorId}`
+        },
+        {
           what: 'expediente de una campaña (Sprint 5.8b)',
           theirs: `/api/panel/expediente?org=${victimEntity.slug}&expediente=campana:${victim.payoutCampaignId}&lang=es`,
           ownWithTheirs: `/api/panel/expediente?org=${attacker.slug}&expediente=campana:${victim.payoutCampaignId}&lang=es`,

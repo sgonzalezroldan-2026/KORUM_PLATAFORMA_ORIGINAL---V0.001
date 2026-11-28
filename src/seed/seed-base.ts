@@ -1,4 +1,5 @@
 import type { Keyring } from '@/core/security/crypto';
+import { fourteenDayDeadline } from '@/core/finance/fourteen-day-rule';
 import { CONSOLE_CONFIDENTIALITY_VERSION } from '@/core/admin/console-confidentiality';
 import { normalizeCanonicalEmail } from '@/core/security/email-normalizer';
 import { sealSponsorTaxId, sponsorTaxIdHmac } from '@/core/tax/tax-id-vault';
@@ -182,11 +183,17 @@ export async function seedSponsors(db: KorumPrismaClient, seed: KorumSeedData, p
     // El CIF de la semilla viene en claro y se guarda cifrado, como lo hará el alta real (Sprint 3.5). Si ya existía la fila, se completa.
     // Los comercios de la semilla pagaron como patrocinio con publicidad (antes del Sprint 5.16a), sin IVA de la entidad; su huella reconoce sus ampliaciones.
     const taxId = { ...sealSponsorTaxId(keyring, sponsor.organizationId, sponsor.cif), cifHmac: sponsorTaxIdHmac(hmacSecret, sponsor.organizationId, sponsor.cif) };
+    // Sprint 5.16c: el que espera la moderación tiene sus 14 días (como muy pronto, desde el día de la carga, para que la demostración no lo admita sola al cargarla);
+    // el admitido, su fecha de admisión (la de su cobro).
+    const pending = sponsor.status === 'PENDING' && paidAt !== null;
+    const admitted = (sponsor.status === 'APPROVED' || sponsor.status === 'CREDIT_POOL') && paidAt !== null;
+    const deadline = pending ? new Date(Math.max(fourteenDayDeadline(paidAt).getTime(), fourteenDayDeadline(new Date()).getTime())) : null;
     await db.sponsor.upsert({
       where: { id: sponsor.id },
-      create: { ...columns, ...taxId, mode: 'ADVERTISING', isMatchingPool: sponsor.isMatchingPool ?? false, expiresAt: new Date(sponsor.expiresAt), paidAt },
+      create: { ...columns, ...taxId, mode: 'ADVERTISING', isMatchingPool: sponsor.isMatchingPool ?? false, expiresAt: new Date(sponsor.expiresAt), paidAt, ...(deadline ? { decisionDeadlineAt: deadline } : {}), ...(admitted ? { admittedAt: paidAt } : {}) },
       update: {}
     });
+    if (deadline) await db.sponsor.updateMany({ where: { id: sponsor.id, status: 'PENDING', decisionDeadlineAt: null }, data: { decisionDeadlineAt: deadline } });
     await db.sponsor.updateMany({ where: { id: sponsor.id, cifEnc: null }, data: taxId });
     await db.sponsor.updateMany({ where: { id: sponsor.id, cifHmac: null }, data: { cifHmac: taxId.cifHmac } });
   }

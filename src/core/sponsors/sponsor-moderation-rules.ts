@@ -36,6 +36,8 @@ export type SponsorModerationRejection =
   | 'MATCHING_TAKEN'
   /** La iniciativa ya se liquidó: el dinero salió y no se puede devolver desde aquí. */
   | 'ALREADY_SETTLED'
+  /** Pasaron los 14 días sin decisión: el comercio ya está admitido (decisión 78) y no se puede rechazar. */
+  | 'DEADLINE_PASSED'
   /** Falta el NIF emisor o la razón social en la consola: sin ellos no se puede rectificar la factura del fee. */
   | 'INVOICING_UNAVAILABLE';
 

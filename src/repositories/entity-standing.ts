@@ -10,6 +10,7 @@ export interface BlockingSuspension {
   id: number;
   reason: string;
   initiativeId: number | null;
+  createdAt: Date;
 }
 
 /** La suspensión que impide actuar sobre la entidad o sobre esa campaña (la de toda la entidad cuenta siempre). */
@@ -17,7 +18,7 @@ export async function findBlockingSuspension(db: Db, organizationId: string, ini
   return db.organizationSuspension.findFirst({
     where: { organizationId, liftedAt: null, OR: [{ initiativeId: null }, ...(initiativeId === null ? [] : [{ initiativeId }])] },
     orderBy: { initiativeId: { sort: 'asc', nulls: 'first' } },
-    select: { id: true, reason: true, initiativeId: true }
+    select: { id: true, reason: true, initiativeId: true, createdAt: true }
   });
 }
 
@@ -36,7 +37,7 @@ export async function findPayoutBlockingSuspension(db: Db, organizationId: strin
   const blocking = await findBlockingSuspension(db, organizationId, initiativeId);
   if (!blocking) return null;
   // Puede haber dos (la de toda la entidad y la de la campaña): cada una tiene que haberla liberado. Una suspensión posterior a la liberación vuelve a pararla (S1).
-  const all = await db.organizationSuspension.findMany({ where: { organizationId, liftedAt: null, OR: [{ initiativeId: null }, { initiativeId }] }, orderBy: { id: 'asc' }, select: { id: true, reason: true, initiativeId: true } });
+  const all = await db.organizationSuspension.findMany({ where: { organizationId, liftedAt: null, OR: [{ initiativeId: null }, { initiativeId }] }, orderBy: { id: 'asc' }, select: { id: true, reason: true, initiativeId: true, createdAt: true } });
   for (const suspension of all) if (!(await suspensionReleasesPayout(db, suspension.id, initiativeId))) return suspension;
   return null;
 }
@@ -46,7 +47,7 @@ export async function findPayoutBlockingSuspension(db: Db, organizationId: strin
  * que la entidad lo liquide.
  */
 export async function findFundBlockingSuspension(db: Db, organizationId: string): Promise<BlockingSuspension | null> {
-  return db.organizationSuspension.findFirst({ where: { organizationId, initiativeId: null, liftedAt: null, fundRelease: { is: null } }, select: { id: true, reason: true, initiativeId: true } });
+  return db.organizationSuspension.findFirst({ where: { organizationId, initiativeId: null, liftedAt: null, fundRelease: { is: null } }, select: { id: true, reason: true, initiativeId: true, createdAt: true } });
 }
 
 /** Por el identificador de la campaña (la entidad sale de ella): para los servicios que solo conocen la iniciativa. */

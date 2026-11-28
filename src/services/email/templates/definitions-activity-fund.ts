@@ -41,7 +41,8 @@ export const sponsorToEntityFund: TemplateDefinition<z.infer<typeof toEntityFund
   }
 };
 
-const latePayload = z.object({ sponsorId: z.number().int().positive(), amountCents: cents });
+// Desde el Sprint 5.16c, con el plazo de 14 días de la entidad y la versión de las condiciones que aceptó (los mensajes anteriores no los llevan).
+const latePayload = z.object({ sponsorId: z.number().int().positive(), amountCents: cents, deadline: z.iso.datetime().optional(), termsVersion: z.string().regex(/^\d{4}-\d{2}-\d{2}(?:\.[1-9]\d{0,2})?$/).optional() });
 export const sponsorLateReceived: TemplateDefinition<z.infer<typeof latePayload>> = {
   schema: latePayload,
   needs: 'organization',
@@ -53,8 +54,15 @@ export const sponsorLateReceived: TemplateDefinition<z.infer<typeof latePayload>
       subject: t('sponsor.lateReceived.subject', { organization: organization.name }),
       preheader: t('sponsor.lateReceived.preheader'),
       title: t('sponsor.lateReceived.title'),
-      paragraphs: [t('sponsor.lateReceived.body', { organization: organization.name, amount }), t('sponsor.lateReceived.next', { organization: organization.name })],
-      facts: [{ label: t('sponsor.renewalNotice.amount'), value: amount }],
+      paragraphs: [
+        t('sponsor.lateReceived.body', { organization: organization.name, amount }),
+        payload.deadline ? t('sponsor.lateReceived.nextDeadline', { organization: organization.name, deadline: context.formatDate(payload.deadline) }) : t('sponsor.lateReceived.next', { organization: organization.name })
+      ],
+      facts: [
+        { label: t('sponsor.renewalNotice.amount'), value: amount },
+        ...(payload.deadline ? [{ label: t('sponsor.received.deadline'), value: context.formatDate(payload.deadline) }] : []),
+        ...(payload.termsVersion ? [{ label: t('sponsor.terms'), value: t('receipt.termsValue', { version: payload.termsVersion }) }] : [])
+      ],
       button: { label: t('sponsor.reassigned.cta'), url: context.url(`/${organization.slug}/comercios`) },
       footer: 'transactional'
     };
@@ -133,7 +141,8 @@ export const activityFundPaid: TemplateDefinition<z.infer<typeof paidPayload>> =
   }
 };
 
-const awaitingPayload = z.object({ sponsorId: z.number().int().positive(), amountCents: cents, deadline: z.iso.datetime() });
+// `late`: el pago llegó con la campaña ya cerrada. Desde el Sprint 5.16c, `deadline` es el final de los 14 días: si la entidad calla, queda admitido (decisión 78).
+const awaitingPayload = z.object({ sponsorId: z.number().int().positive(), amountCents: cents, deadline: z.iso.datetime(), late: z.boolean().optional() });
 export const sponsorAwaitingDecision: TemplateDefinition<z.infer<typeof awaitingPayload>> = {
   schema: awaitingPayload,
   needs: 'organization',
@@ -146,7 +155,7 @@ export const sponsorAwaitingDecision: TemplateDefinition<z.infer<typeof awaiting
       subject: t('sponsor.awaitingDecision.subject', { organization: organization.name }),
       preheader: t('sponsor.awaitingDecision.preheader'),
       title: t('sponsor.awaitingDecision.title'),
-      paragraphs: [t('sponsor.awaitingDecision.body', { amount, deadline }), t('sponsor.awaitingDecision.what')],
+      paragraphs: [t(payload.late ? 'sponsor.awaitingDecision.bodyLate' : 'sponsor.awaitingDecision.body', { amount, deadline }), t('sponsor.awaitingDecision.what')],
       facts: [
         { label: t('activityFund.amount'), value: amount },
         { label: t('sponsor.awaitingDecision.deadline'), value: deadline }

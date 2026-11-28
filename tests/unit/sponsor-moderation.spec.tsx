@@ -65,6 +65,11 @@ const sponsor = (overrides: Partial<ModerationSponsorView> = {}): ModerationSpon
   renewalOpen: false,
   renewalOpensAt: null,
   assignable: [],
+  decisionDeadline: null,
+  admittedTacitly: false,
+  entityInvoice: null,
+  renewalOptedOut: false,
+  duplicateHeldUntil: null,
   ...overrides
 });
 
@@ -192,5 +197,34 @@ describe('Sprint 4.2b · contador de «Aprobaciones»', () => {
     view.unmount();
     renderWithIntl(<PanelNav orgSlug="colegio-sol" pendingApprovals={0} />);
     expect(screen.queryByTestId('approvals-pending')).not.toBeInTheDocument();
+  });
+});
+
+describe('Sprint 5.16c · plazos y factura de la entidad en la tarjeta del comercio', () => {
+  it('pendiente: dice hasta cuándo se decide y que, si no, quedará admitido', () => {
+    renderCard(sponsor({ status: 'PENDING', needsDecision: true, mode: 'ADVERTISING', decisionDeadline: '2026-12-12T10:00:00.000Z' }));
+    expect(screen.getByTestId('sponsor-decision-deadline')).toHaveTextContent('Si no decidís, quedará admitido.');
+    expect(screen.getByTestId('sponsor-decision-deadline')).toHaveTextContent('12 dic 2026');
+  });
+
+  it('admitido sin decisión y con la factura pendiente: lo dice, con el IVA que el comercio ya pagó, y deja subir el PDF', () => {
+    renderCard(sponsor({ status: 'APPROVED', needsDecision: false, mode: 'ADVERTISING', admittedTacitly: true, entityInvoice: { uploadedAt: null, vatCents: 5_250 } }));
+    expect(screen.getByTestId('sponsor-admitted-tacitly')).toHaveTextContent('no hubo decisión en 14 días');
+    const invoice = screen.getByTestId('sponsor-entity-invoice');
+    expect(invoice).toHaveAttribute('data-state', 'pending');
+    expect(invoice).toHaveTextContent('52,50');
+    expect(screen.getByLabelText(/Factura de Panadería La Espiga \(PDF\)/)).toHaveAttribute('accept', 'application/pdf');
+  });
+
+  it('con la factura subida, la fecha y el enlace para abrirla; dado de baja, no se le ofrece renovar', () => {
+    renderCard(sponsor({ status: 'APPROVED', needsDecision: false, mode: 'ADVERTISING', entityInvoice: { uploadedAt: '2026-11-20T10:00:00.000Z', vatCents: 5_250 }, renewalOptedOut: true }));
+    expect(screen.getByTestId('sponsor-entity-invoice')).toHaveAttribute('data-state', 'uploaded');
+    expect(screen.getByRole('link', { name: 'Abrir la factura' })).toHaveAttribute('href', '/api/panel/comercios/factura?orgSlug=colegio-sol&sponsorId=7');
+    expect(screen.getByText(/Se ha dado de baja de los emails de renovación/)).toBeInTheDocument();
+  });
+
+  it('una renovación pagada dos veces dice hasta cuándo puede recuperarla el comercio', () => {
+    renderCard(sponsor({ status: 'CREDIT_POOL', needsDecision: false, mode: 'ADVERTISING', isRenewal: true, duplicateHeldUntil: '2026-12-10T10:00:00.000Z' }));
+    expect(screen.getByTestId('sponsor-duplicate-held')).toHaveTextContent('el comercio puede recuperarla hasta el');
   });
 });

@@ -1,3 +1,4 @@
+import { PAID_RENEWAL_WHERE } from '@/core/sponsors/sponsor-mode-rules';
 import type { z } from 'zod';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { assignPooledSchema, renewalLinkSchema, renewalRuleSchema, renewalWindowOpen, SponsorReassignmentError } from '@/core/sponsors/sponsor-reassignment-rules';
@@ -95,13 +96,15 @@ export async function sendRenewalLink(db: KorumPrismaClient, actor: SessionActor
   const userId = await authorize(db, actor, organizationId, 'sponsor.renewal_link', sponsorId);
   const sponsor = await db.sponsor.findUniqueOrThrow({
     where: { id: sponsorId },
-    select: { id: true, status: true, autoRenew: true, renewalInvitedAt: true, paidAt: true, email: true, amountCents: true, expiresAt: true, mode: true, amplifiesId: true, organization: { select: { contentLocale: true, sponsorMode: true } }, contribution: { select: { locale: true } }, renewals: { where: { paidAt: { not: null } }, select: { id: true }, take: 1 } }
+    select: { id: true, status: true, autoRenew: true, renewalInvitedAt: true, renewalOptOutAt: true, paidAt: true, email: true, amountCents: true, expiresAt: true, mode: true, amplifiesId: true, organization: { select: { contentLocale: true, sponsorMode: true } }, contribution: { select: { locale: true } }, renewals: { where: PAID_RENEWAL_WHERE, select: { id: true }, take: 1 } }
   });
   // Solo se renueva un año de publicidad de una entidad que sigue en publicidad (Sprint 5.16a).
   const renewable = sponsor.mode === 'ADVERTISING' && sponsor.amplifiesId === null && sponsor.organization.sponsorMode === 'ADVERTISING';
   if (!renewable || (sponsor.status !== 'APPROVED' && sponsor.status !== 'CREDIT_POOL') || sponsor.paidAt === null || sponsor.renewals.length > 0 || !renewalWindowOpen(sponsor.expiresAt, now)) {
     throw new SponsorReassignmentError('RENEWAL_NOT_OPEN');
   }
+  // Quien se dio de baja de estos emails no recibe ninguno, ni el enlace ni la invitación (LSSI art. 21.2, decisión 122).
+  if (sponsor.renewalOptOutAt !== null) throw new SponsorReassignmentError('OPTED_OUT');
   const invitation = !sponsor.autoRenew;
   if (invitation && sponsor.renewalInvitedAt !== null) throw new SponsorReassignmentError('ALREADY_INVITED');
   // Antes de que caduque, el texto es el del preaviso («caduca el…»); después, el de «ha caducado». Mismo enlace firmado. La invitación tiene el suyo.

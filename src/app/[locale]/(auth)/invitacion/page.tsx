@@ -6,6 +6,12 @@ import { InvitationForm } from '@/components/auth/invitation-form';
 import { AccountFirstLayer } from '@/components/legal/account-first-layer';
 import { routing } from '@/i18n/routing';
 
+/**
+ * Lee de la base los datos de la empresa de la primera capa (ajuste `platform.company` de la consola): se compone en cada visita, como el alta. Prerenderizada,
+ * la compilación necesitaría la base (y fallaba en el CI, que compila con la base vacía) y un cambio en la consola no se vería hasta la siguiente compilación.
+ */
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};

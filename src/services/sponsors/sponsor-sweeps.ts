@@ -1,7 +1,8 @@
 import { resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
-import { RENEWABLE_ORGANIZATION_WHERE, RENEWABLE_SPONSOR_WHERE } from '@/core/sponsors/sponsor-mode-rules';
+import { NOT_LEAVING_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
+import { RENEWABLE_ORGANIZATION_WHERE, RENEWAL_EMAILS_WHERE, PAID_RENEWAL_WHERE } from '@/core/sponsors/sponsor-mode-rules';
 import { ACTIVITY_FUND_DAY, DEFAULT_CREDIT_POOL_MAX_DAYS, effectiveCreditPoolMaxDays, RENEWAL_LINK_DAYS, renewalLinkValidUntil } from '@/core/sponsors/sponsor-reassignment-rules';
-import { signRenewalToken } from '@/core/sponsors/sponsor-renewal-token';
+import { signRenewalToken, signSponsorLink } from '@/core/sponsors/sponsor-renewal-token';
 import type { Db } from '@/lib/db';
 import { inTransaction } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
@@ -55,7 +56,7 @@ async function stranded(db: Db, limit: number, now: Date): Promise<number[]> {
       select: { id: true }
     }),
     db.sponsorAllocation.findMany({ where: { withdrawnAt: null, initiative: { status: { in: [...FAILED_INITIATIVE_STATUSES] } } }, distinct: ['sponsorId'], orderBy: { sponsorId: 'asc' }, take: limit, select: { sponsorId: true } }),
-    db.sponsor.findMany({ where: { paidAt: { not: null }, status: 'CREDIT_POOL', organization: { sponsorRenewalRule: { not: 'MANUAL' } }, ...notExpired }, orderBy: { id: 'asc' }, take: limit, select: { id: true } }),
+    db.sponsor.findMany({ where: { paidAt: { not: null }, status: 'CREDIT_POOL', duplicateHeldUntil: null, organization: { sponsorRenewalRule: { not: 'MANUAL' } }, ...notExpired }, orderBy: { id: 'asc' }, take: limit, select: { id: true } }),
     // Bolsa Matching aún encendida en una campaña que fracasó, aunque ya no quede dinero por mover: se apaga y el comercio deja de contar en su 💛.
     db.sponsor.findMany({
       where: { ...COMPLETED_CHARGE, status: { in: ['APPROVED', 'CREDIT_POOL'] }, isMatchingPool: true, initiative: { status: { in: [...FAILED_INITIATIVE_STATUSES] }, matchingPoolTotalCents: { gt: 0 } } },
@@ -94,6 +95,8 @@ export async function expireCreditPools(db: Db, now: Date, limit: number): Promi
     where: {
       status: 'CREDIT_POOL',
       paidAt: { not: null },
+      // La renovación pagada dos veces no pasa al Fondo mientras el comercio pueda recuperarla (Sprint 5.16c).
+      duplicateHeldUntil: null,
       contribution: { status: 'COMPLETED' },
       OR: [{ creditPoolAt: { lte: new Date(now.getTime() - maxDays * DAY_MS) } }, { contribution: { createdAt: { lte: new Date(now.getTime() - ACTIVITY_FUND_DAY * DAY_MS) } } }]
     },
@@ -123,10 +126,11 @@ export async function queueRenewalLinks(db: Db, now: Date, limit: number, secret
       status: { in: ['APPROVED', 'CREDIT_POOL'] },
       autoRenew: true,
       paidAt: { not: null },
-      ...RENEWABLE_SPONSOR_WHERE,
-      organization: { archivedAt: null, ...RENEWABLE_ORGANIZATION_WHERE },
+      ...RENEWAL_EMAILS_WHERE,
+      // Como el preaviso: solo a entidades visibles y que no se están yendo (auditoría de seguridad del 5.16c, 2).
+      organization: { ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE, ...RENEWABLE_ORGANIZATION_WHERE },
       expiresAt: { lte: now, gt: new Date(now.getTime() - RENEWAL_LINK_DAYS * DAY_MS) },
-      renewals: { none: { paidAt: { not: null } } }
+      renewals: { none: PAID_RENEWAL_WHERE }
     },
     orderBy: { id: 'asc' },
     take: limit,
@@ -146,7 +150,17 @@ export async function queueRenewalLinks(db: Db, now: Date, limit: number, secret
   return count;
 }
 
-/** Lo que lleva cualquier email con el enlace de renovación. `expiresAt` es hasta cuándo vale el enlace (la bandeja no envía uno caducado). */
+/**
+ * Lo que lleva cualquier email con el enlace de renovación. `expiresAt` es hasta cuándo vale el enlace (la bandeja no envía uno caducado). Desde el Sprint 5.16c, también
+ * el enlace de baja de estos emails (LSSI art. 21.2, decisión 122), que no caduca.
+ */
 export function renewalLinkPayload(secret: string, sponsor: { id: number; amountCents: number; expiresAt: Date }) {
-  return { sponsorId: sponsor.id, amountCents: sponsor.amountCents, badgeExpiresAt: sponsor.expiresAt.toISOString(), expiresAt: renewalLinkValidUntil(sponsor.expiresAt).toISOString(), token: signRenewalToken(secret, sponsor.id, sponsor.expiresAt) };
+  return {
+    sponsorId: sponsor.id,
+    amountCents: sponsor.amountCents,
+    badgeExpiresAt: sponsor.expiresAt.toISOString(),
+    expiresAt: renewalLinkValidUntil(sponsor.expiresAt).toISOString(),
+    token: signRenewalToken(secret, sponsor.id, sponsor.expiresAt),
+    optOutToken: signSponsorLink(secret, 'optOut', sponsor.id)
+  };
 }

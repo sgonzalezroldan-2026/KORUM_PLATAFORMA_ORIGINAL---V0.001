@@ -101,6 +101,13 @@ const SAMPLES: Record<string, unknown> = {
   'sponsor.amplified': { sponsorId: 3, amountCents: 25_000, level: 'ORO', expiresAt: IN_3_DAYS, order: 'KS0123456789ABCDEF', sig: 'a'.repeat(64) },
   'sponsor.modeChanged': { mode: 'ADVERTISING', changedAt: '2026-11-27T10:00:00.000Z' },
   'sponsor.donationReceived': { sponsorId: 3, initiativeId: 1, amountCents: 25_000, late: false, business: 'Ferretería Sol', contactPerson: 'Ana Soler', email: 'ana@sol.example', phone: '600 11 22 33' },
+  // Plazos de los comercios en publicidad (Sprint 5.16c).
+  'sponsor.received': { sponsorId: 3, amountCents: 25_000, deadline: IN_3_DAYS, termsVersion: '2026-11-28' },
+  'sponsor.decisionReminder': { sponsorId: 3, amountCents: 25_000, deadline: IN_3_DAYS, days: 3 },
+  'sponsor.tacitlyAdmitted': { sponsorId: 3, amountCents: 25_000 },
+  'sponsor.invoiceReminder': { sponsorId: 3, amountCents: 25_000, entityVatCents: 5_250, days: 7 },
+  'sponsor.entityInvoice': { sponsorId: 3, replaced: false, order: 'KS0123456789ABCDEF', sig: 'a'.repeat(64), expiresAt: IN_3_DAYS },
+  'sponsor.badgeEnded': { sponsorId: 3, endedAt: IN_3_DAYS },
   'activityFund.received': { amountCents: 25_000, deadline: IN_3_DAYS },
   'activityFund.reminder': { amountCents: 25_000, deadline: IN_3_DAYS },
   'activityFund.paid': { payoutId: 4, amountCents: 25_000 },

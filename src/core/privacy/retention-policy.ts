@@ -55,6 +55,10 @@ export const RETENTION = {
   resizeVoteDaysAfterClose: 365,
   /** §3.8: comercio que empezó un pago y no lo completó: 30 días. */
   unpaidSponsorDays: 30,
+  /** §3.8 (`L-039`, Sprint 5.16c): contacto de un comercio con patrocinio, mientras dure su distintivo y 1 año más. */
+  sponsorContactDaysAfterBadge: 365,
+  /** §3.8 (decisión 52): contacto de un comercio que dona, 5 años desde su última donación. */
+  donorSponsorContactYears: 5,
   /** §3.9: documentación del titular: mientras la entidad esté en KORUM y 6 años más; el documento sustituido, 6 años desde que se sustituye. */
   ownerDocumentYears: 6,
   /** §3.9: suspensiones, lo decidido con su dinero y bajas de entidades (Sprint 5.10d, decisión 103): 6 años desde que se levantan, se cierran o se anulan; y las aceptaciones de una entidad, 6 años desde su cierre. */

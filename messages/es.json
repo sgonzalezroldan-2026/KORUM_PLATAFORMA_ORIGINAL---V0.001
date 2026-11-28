@@ -508,7 +508,9 @@
         "levelLabel": "Categoría",
         "until": "Válido hasta",
         "cta": "Ver mis documentos y mi cartel",
-        "summary": "Desde hoy tu patrocinio ya no se devuelve. Si su campaña no sale adelante, va a otro proyecto de {organization} o, si no puede ir a ninguno, a su Fondo de actividades: solo espera a una campaña nueva hasta 70 días desde tu pago."
+        "summary": "Desde hoy tu patrocinio ya no se devuelve. Si su campaña no sale adelante, va a otro proyecto de {organization} o, si no puede ir a ninguno, a su Fondo de actividades: solo espera a una campaña nueva hasta 70 días desde tu pago.",
+        "bodyTacit": "{organization} no ha respondido en los 14 días que tenía para revisar tu patrocinio, así que quedas admitido, como dicen las condiciones. Tu distintivo de categoría {level} ya aparece en su página de comercios amigos y vale hasta el {date}.",
+        "poster": "Puedes exhibir el cartel en tu escaparate hasta el {date}, la fecha que lleva impresa. Cuando caduque, retíralo: desde entonces ya no puedes usar el nombre de {organization}."
       },
       "rejected": {
         "subject": "{organization} no ha admitido tu patrocinio",
@@ -520,7 +522,8 @@
         "amount": "Importe que te devolvemos",
         "cta": "Ver mi justificante",
         "ctaRectified": "Ver la factura rectificativa",
-        "footnote": "La devolución la hace Paycomet y puede tardar unos días en aparecer en tu medio de pago. Te avisaremos cuando salga."
+        "footnote": "La devolución la hace Paycomet y puede tardar unos días en aparecer en tu medio de pago. Te avisaremos cuando salga.",
+        "reasonAuthor": "Este motivo lo ha escrito {organization} y te llega tal cual: KORUM no lo redacta ni lo revisa."
       },
       "renewalLink": {
         "subject": "Tu distintivo de Comercio amigo de {organization} ha caducado",
@@ -529,10 +532,12 @@
         "body": "El {date} caducó tu distintivo de Comercio amigo de {organization} (patrocinio de {amount}). Si quieres seguir apoyando a sus familias, puedes renovarlo con el botón de abajo hasta el {until}. No hacemos ningún cobro automático.",
         "amount": "Importe",
         "date": "Puedes renovar hasta",
-        "cta": "Renovar mi patrocinio"
+        "cta": "Renovar mi patrocinio",
+        "poster": "Si no renuevas, retira desde hoy el cartel de tu escaparate: tu distintivo ya no está vigente."
       },
       "renewal": {
-        "footnote": "El pago se hace en la página segura de PAYCOMET, la entidad de pago autorizada que procesa el cobro. El 100 % de tu patrocinio va a las campañas de la entidad según su regla; la gestión publicitaria y su IVA van aparte, con su factura."
+        "footnote": "El pago se hace en la página segura de PAYCOMET, la entidad de pago autorizada que procesa el cobro. El 100 % de tu patrocinio va a las campañas de la entidad según su regla; la gestión publicitaria y su IVA van aparte, con su factura.",
+        "unsubscribe": "No quiero recibir más emails de renovación de {organization}"
       },
       "renewed": {
         "subject": "Renovado: sigues siendo Comercio amigo de {organization}",
@@ -540,7 +545,9 @@
         "title": "¡Gracias por un año más!",
         "body": "Hemos recibido tu renovación. Tu distintivo {level} de Comercio amigo de {organization} está vigente hasta el {date}.",
         "placed": "Tus {amount} íntegros ya suman en: {list}.",
-        "chained": "Ya habías renovado este año: este segundo pago renueva el año siguiente, hasta el {date}. Si fue un error, escríbenos desde la página de soporte."
+        "chained": "Ya habías renovado este año: este segundo pago renueva el año siguiente, hasta el {date}. Si fue un error, escríbenos desde la página de soporte.",
+        "chainedRefund": "Ya habías renovado este año, así que este segundo pago renueva el año siguiente, hasta el {date}. Si fue un error, puedes recuperarlo entero con el botón de abajo hasta el {until}. Si no lo pides, vale como la renovación del año siguiente.",
+        "ctaRefund": "Recuperar este segundo pago"
       },
       "reassigned": {
         "subject": "Tu patrocinio a {organization} sigue sumando",
@@ -564,7 +571,7 @@
         "subjectDonation": "Tu donación a {organization} espera una nueva campaña"
       },
       "renewalInvite": {
-        "subject": "{organization} te invita a seguir siendo Comercio amigo",
+        "subject": "Publicidad: {organization} te invita a seguir siendo Comercio amigo",
         "preheader": "Una invitación, sin compromiso y sin cobros automáticos.",
         "title": "¿Seguimos juntos otro año?",
         "body": "{organization} quiere invitarte a renovar tu distintivo de Comercio amigo (patrocinio de {amount}), que {verb} el {date}. Es solo una invitación: si te apetece seguir, puedes renovarlo con el botón de abajo hasta el {until}. No hacemos ningún cobro automático y no volveremos a escribirte por esto este año.",
@@ -583,20 +590,22 @@
         "whyDonation": "Así lo prevén las condiciones para comercios: tu donación es para la entidad y no se devuelve."
       },
       "awaitingDecision": {
-        "subject": "Un comercio amigo espera vuestra decisión en {organization}",
-        "preheader": "Su dinero no se puede mover hasta que decidáis.",
-        "title": "Falta vuestra decisión sobre un comercio",
-        "body": "Un comercio ha pagado su patrocinio de {amount} en una campaña que ya no recauda. Mientras no decidáis si lo admitís, su dinero no se puede llevar a otra campaña. Si lo admitís después del {deadline}, ya solo podrá ir a vuestro Fondo de actividades; si no lo admitís, le devolveremos el 100 %.",
-        "what": "Si lo admitís antes, irá a vuestras campañas según vuestra regla.",
+        "subject": "Un comercio espera vuestra decisión en {organization}",
+        "preheader": "Tenéis 14 días desde su pago: si no decidís, quedará admitido.",
+        "title": "Un comercio quiere patrocinaros",
+        "body": "Un comercio ha pagado un patrocinio de {amount}. Tenéis hasta el {deadline} para admitirlo o no. Si no decidís, quedará admitido y su patrocinio seguirá adelante como el de cualquier comercio admitido.",
+        "what": "Si no lo admitís, le devolvemos el 100 % de lo que pagó. Os recordaremos el plazo a 7, 3 y 1 días del final.",
         "deadline": "Decidid antes del",
-        "cta": "Revisar el comercio"
+        "cta": "Revisar el comercio",
+        "bodyLate": "Un comercio ha pagado un patrocinio de {amount}, pero su pago llegó con la campaña ya cerrada: su dinero espera retenido en PAYCOMET. Tenéis hasta el {deadline} para admitirlo o no. Si no decidís, quedará admitido y su dinero irá a vuestras campañas según vuestra regla o a vuestro Fondo de actividades."
       },
       "lateReceived": {
         "subject": "Tu pago a {organization} llegó con la campaña ya cerrada",
         "preheader": "La entidad decidirá; tu dinero sigue retenido en PAYCOMET.",
         "title": "Tu pago llegó un poco tarde",
         "body": "Hemos recibido tu patrocinio de {amount}, pero cuando llegó la campaña de {organization} ya no recaudaba. Tu dinero sigue retenido en PAYCOMET mientras la entidad decide si te admite como comercio amigo.",
-        "next": "Si {organization} te admite, tu aportación irá a otra de sus campañas o, si no hay ninguna a tiempo, a su Fondo de actividades. Si no te admite, te devolveremos el 100 % de lo que pagaste, también la gestión y su IVA."
+        "next": "Si {organization} te admite, tu aportación irá a otra de sus campañas o, si no hay ninguna a tiempo, a su Fondo de actividades. Si no te admite, te devolveremos el 100 % de lo que pagaste, también la gestión y su IVA.",
+        "nextDeadline": "{organization} tiene hasta el {deadline} para decidir. Si te admite, o si no responde en ese plazo, tu aportación irá a otra de sus campañas o, si no hay ninguna a tiempo, a su Fondo de actividades. Si no te admite, te devolveremos el 100 % de lo que pagaste, también la gestión y su IVA."
       },
       "donationThanks": {
         "subject": "Gracias por tu donación a {organization}",
@@ -651,6 +660,58 @@
         "phone": "Teléfono",
         "cta": "Ver en el panel",
         "bodyMatching": "{business} ha donado {amount} a la bolsa Matching 2x de «{initiative}»: suma a la campaña a medida que duplica las donaciones de las familias."
+      },
+      "received": {
+        "subject": "Hemos recibido tu patrocinio a {organization}",
+        "preheader": "La entidad tiene 14 días para revisarlo.",
+        "title": "¡Gracias! Tu pago ha llegado",
+        "body": "Hemos recibido tu patrocinio de {amount} a {organization}. Tu dinero queda retenido en PAYCOMET mientras la entidad lo revisa.",
+        "next": "{organization} tiene hasta el {deadline} para admitirte. Si te admite, o si no responde en ese plazo, quedas admitido y te enviaremos tus documentos y el cartel. Si no te admite, te devolvemos el 100 % de lo que pagaste, con su factura rectificativa.",
+        "deadline": "La entidad responde como muy tarde el"
+      },
+      "decisionReminder": {
+        "subject": "{days, plural, one {Queda # día} other {Quedan # días}} para decidir sobre un comercio en {organization}",
+        "preheader": "Si no decidís, quedará admitido.",
+        "title": "{days, plural, one {Queda # día} other {Quedan # días}} para decidir",
+        "body": "Un comercio que ha pagado {amount} espera vuestra decisión. Tenéis hasta el {deadline}.",
+        "what": "Si no decidís, quedará admitido y su patrocinio seguirá adelante: ya no se le podrá devolver. Si no lo admitís antes, le devolvemos el 100 %."
+      },
+      "tacitlyAdmitted": {
+        "subject": "Un comercio ha quedado admitido en {organization}",
+        "preheader": "Pasaron los 14 días sin decisión.",
+        "title": "Comercio admitido sin decisión",
+        "body": "Pasaron los 14 días sin que decidierais sobre un comercio que pagó {amount}, así que ha quedado admitido, como dicen las condiciones. Ya aparece en vuestra página de comercios amigos.",
+        "invoice": "Ahora os toca emitirle la factura del patrocinio, con vuestro IVA, y subirla en PDF desde la bandeja de aprobaciones: se la enviamos al comercio.",
+        "after": "Si ya no queréis su anuncio, lo resolvéis directamente con el comercio: KORUM no devuelve nada ni media."
+      },
+      "invoiceReminder": {
+        "subject": "Falta la factura de un comercio en {organization}",
+        "preheader": "Súbela en PDF desde la bandeja de aprobaciones.",
+        "title": "Falta subir una factura",
+        "body": "Hace {days} días que admitisteis a un comercio que pagó un patrocinio de {amount} y {vat} de vuestro IVA. Aún no habéis subido la factura que le debéis.",
+        "how": "Emitidla con vuestros datos y vuestro IVA, y subidla en PDF en su tarjeta de la bandeja de aprobaciones. Se la enviaremos al comercio por email. El dinero no se retiene por esto.",
+        "base": "Patrocinio (base)",
+        "vat": "Vuestro IVA, ya cobrado",
+        "cta": "Subir la factura"
+      },
+      "entityInvoice": {
+        "subject": "{organization} te envía la factura de tu patrocinio",
+        "subjectReplaced": "{organization} te envía una factura nueva de tu patrocinio",
+        "preheader": "Descárgala con el botón.",
+        "title": "Tu factura del patrocinio",
+        "body": "{entity} ha subido la factura de tu patrocinio, con su IVA. Puedes descargarla con el botón de abajo.",
+        "bodyReplaced": "{entity} ha subido una factura nueva de tu patrocinio, que sustituye a la anterior. Puedes descargarla con el botón de abajo.",
+        "who": "La emite {entity}, que es quien te presta la publicidad. La factura de la gestión de KORUM la tienes en tus documentos. Guarda este email: el enlace es personal.",
+        "cta": "Descargar la factura"
+      },
+      "badgeEnded": {
+        "subject": "Tu distintivo de Comercio amigo de {organization} ha terminado",
+        "preheader": "Gracias por tu año de apoyo.",
+        "title": "Tu año de comercio amigo ha terminado",
+        "body": "El {date} terminó tu distintivo de Comercio amigo de {organization}. Ya no aparece en su página de comercios amigos.",
+        "poster": "Retira el cartel de tu escaparate: desde esta fecha ya no puedes usar el nombre de {organization}.",
+        "thanks": "¡Gracias por apoyar a {organization}! Si quieres volver a ser comercio amigo, puedes hacerlo cuando quieras desde su página.",
+        "until": "Terminó el"
       }
     },
     "tax": {
@@ -2670,7 +2731,9 @@
         "TARGET_NOT_ELIGIBLE": "Esa campaña no puede recibirlo: ya no recauda o cierra después de que venza el plazo de su pago. Elegid otra.",
         "RENEWAL_NOT_OPEN": "Ahora no se puede enviar el enlace: el comercio ya ha renovado o su distintivo no está en el plazo de la renovación.",
         "ALREADY_INVITED": "Ya le enviasteis la invitación a renovar de este año: solo se envía una vez.",
-        "ENTITY_SUSPENDED": "La entidad está suspendida: mientras dure no se firma."
+        "ENTITY_SUSPENDED": "La entidad está suspendida: mientras dure no se firma.",
+        "DEADLINE_PASSED": "Pasaron los 14 días sin decisión: el comercio ya ha quedado admitido.",
+        "OPTED_OUT": "Este comercio se ha dado de baja de los emails de renovación: no se le puede enviar."
       },
       "doubleCheck": {
         "label": "Firma de la idea",
@@ -2981,7 +3044,39 @@
         "shown": "Listo: su nombre vuelve a salir si tenéis activado el agradecimiento."
       },
       "introDonation": "Los comercios del barrio que donan a vuestras campañas. Su donación suma al momento y no necesita vuestra decisión: aquí tenéis su contacto para agradecérselo y, si lo pide, podéis quitar su nombre de vuestro agradecimiento.",
-      "metaDonationUnpaid": "Donación · {sector}"
+      "metaDonationUnpaid": "Donación · {sector}",
+      "renewalOptedOut": "Se ha dado de baja de los emails de renovación: no se le enviará ninguno.",
+      "deadline": {
+        "pending": "Tenéis hasta el {date} para decidir. Si no decidís, quedará admitido.",
+        "tacit": "Quedó admitido porque no hubo decisión en 14 días.",
+        "duplicate": "Es una renovación pagada dos veces: el comercio puede recuperarla hasta el {date}. Mientras tanto su dinero no se mueve."
+      },
+      "entityInvoice": {
+        "title": "Vuestra factura al comercio",
+        "pending": "Pendiente: emitid a {name} la factura del patrocinio, con los {vat} de vuestro IVA que ya pagó, y subidla aquí.",
+        "uploaded": "Subida el {date}.",
+        "open": "Abrir la factura",
+        "label": "Factura de {name} (PDF)",
+        "replaceLabel": "Subir otra factura de {name} (sustituye a la anterior)",
+        "help": "En PDF y hasta {max} MB. Se la enviamos al comercio por email.",
+        "upload": "Subir la factura",
+        "uploading": "Subiendo…",
+        "saved": "Factura subida: se la hemos enviado a {name}.",
+        "errors": {
+          "noFile": "Elige el PDF de la factura.",
+          "TOO_LARGE": "El PDF pasa de {max} MB.",
+          "NOT_INVOICEABLE": "Este comercio ya no necesita factura de la entidad.",
+          "RATE_LIMITED": "Habéis subido muchos ficheros seguidos. Esperad un rato.",
+          "FORBIDDEN": "Solo quien firma puede subir la factura, con su segundo factor.",
+          "NOT_FOUND": "No encontramos este comercio.",
+          "generic": "No hemos podido subir la factura. Probad de nuevo.",
+          "FILE_TYPE_NOT_ALLOWED": "Solo se admite un PDF.",
+          "FILE_UNRECOGNIZED_TYPE": "No reconocemos el fichero: súbelo en PDF.",
+          "FILE_MIME_MISMATCH": "El fichero no es el PDF que dice ser.",
+          "FILE_EXTENSION_MISMATCH": "El nombre del fichero no termina en .pdf.",
+          "FILE_TOO_LARGE": "El PDF pasa de {max} MB."
+        }
+      }
     },
     "settings": {
       "metaTitle": "Ajustes de la entidad",
@@ -7227,7 +7322,7 @@
           "address": "Domicilio fiscal (opcional)"
         },
         "termsLine": "Tu aportación no se devuelve: una donación, nunca; un patrocinio, solo en los dos casos que explican las condiciones. Si te cobramos dos veces por error, te lo devolvemos.",
-        "renewalNote": "Si no la marcas, la entidad aún puede enviarte una invitación a renovar al año."
+        "renewalNote": "Si no la marcas, la entidad aún puede enviarte una invitación a renovar al año. En cada email de renovación tendrás un enlace para darte de baja."
       },
       "voucher": {
         "fee": "{fixed} + {pct} por compra",
@@ -7521,6 +7616,13 @@
         "receiptText": "Este justificante acredita tu donación a {entity}. No es un certificado fiscal: la entidad no tiene acreditado el régimen de la Ley 49/2002.",
         "destinationEntity": "Campañas y actividades de {entity}",
         "receiptReturnedText": "Esta donación se devolvió: el documento se conserva solo como constancia y no es un certificado fiscal."
+      },
+      "factura-entidad": {
+        "title": "Factura de la entidad",
+        "ready": "{entity} subió la factura de tu patrocinio el {date}.",
+        "download": "Descargar la factura (PDF)",
+        "issuedBy": "La emite {entity}, que te presta la publicidad. La factura de la gestión de KORUM es otro documento.",
+        "none": "{entity} aún no ha subido la factura de tu patrocinio. Te avisaremos por email cuando la suba."
       }
     },
     "ideas": {
@@ -7757,7 +7859,8 @@
         "EXPIRED": "Este enlace ya no vale: el plazo para renovar ha pasado o tu patrocinio ha cambiado. Escribe a la entidad.",
         "RENEWED": "Ya has renovado: no hace falta pagar otra vez.",
         "RATE_LIMITED": "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.",
-        "UNAVAILABLE": "Ahora mismo no podemos abrir la página de pago. Prueba de nuevo en unos minutos."
+        "UNAVAILABLE": "Ahora mismo no podemos abrir la página de pago. Prueba de nuevo en unos minutos.",
+        "INVALID_FIELD": "Revisa el campo marcado de tus datos."
       },
       "invalid": {
         "title": "Este enlace no es válido",
@@ -7781,9 +7884,19 @@
         "documents": "Ver mi justificante y mi factura",
         "directory": "Ver los comercios amigos",
         "duplicateTitle": "Ya habías renovado",
-        "duplicate": "Este segundo pago no hacía falta: te lo devolvemos entero a tu medio de pago y te avisaremos por email cuando esté hecho."
+        "duplicate": "Este segundo pago no hacía falta: te lo devolvemos entero a tu medio de pago y te avisaremos por email cuando esté hecho.",
+        "doneDuplicate": "{name} ya había renovado este año: este segundo pago renueva el año siguiente, hasta el {date}. Si fue un error, puedes recuperarlo entero hasta el {until} con el botón del email que te hemos enviado."
       },
-      "entityVat": "IVA de {organization} (21 %)"
+      "entityVat": "IVA de {organization} (21 %)",
+      "levelLegend": "Elige tu categoría",
+      "levelCurrent": "Hemos marcado tu categoría actual, {level}. Puedes subir o bajar.",
+      "details": {
+        "summary": "Tus datos de facturación",
+        "intro": "Son los del año pasado. Corrígelos si algo ha cambiado: con ellos se emiten la factura de KORUM y la de la entidad.",
+        "taxId": "NIF o CIF nuevo (solo si ha cambiado)",
+        "taxIdHint": "El que tenemos termina en {masked}. Déjalo vacío si sigue igual.",
+        "taxIdHintNone": "Escríbelo si quieres que aparezca en tus facturas."
+      }
     },
     "resizeVote": {
       "metaTitle": "Tu voto",
@@ -8004,6 +8117,76 @@
           "certificate": "<strong>Como {entity} está acogida a la Ley 49/2002,</strong> recibe también tu razón social, tu NIF y tu provincia, para tu certificado y su declaración anual (Modelo 182).",
           "rights": "<strong>Tus derechos:</strong> puedes acceder a los datos de tu comercio, corregirlos y suprimirlos{email, select, none { escribiéndonos} other { escribiendo a {email}}}."
         }
+      }
+    },
+    "sponsorOptOut": {
+      "metaTitle": "Darme de baja de los emails de renovación",
+      "title": "Darte de baja de los emails de renovación",
+      "intro": "Vas a dejar de recibir los emails de renovación de {organization} para {name}.",
+      "stops": "Dejarás de recibir los avisos, los enlaces y las invitaciones a renovar, también en los años siguientes.",
+      "keeps": "Seguirás recibiendo lo que es de tu pago: recibos, facturas y el aviso del fin de tu distintivo.",
+      "renewLater": "Si un día quieres volver a apoyar a {organization}, puedes hacerlo desde su página de comercios amigos.",
+      "submit": "Darme de baja",
+      "sending": "Dando de baja…",
+      "done": {
+        "title": "Listo: te has dado de baja",
+        "text": "No te enviaremos más emails de renovación de esta entidad."
+      },
+      "errors": {
+        "INVALID_LINK": "Este enlace no es válido. Usa el del último email que te enviamos.",
+        "CLOSED": "Este enlace ya no vale.",
+        "RATE_LIMITED": "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.",
+        "INVOICING_UNAVAILABLE": "Ahora mismo no podemos hacerlo. Prueba de nuevo en unos minutos.",
+        "FAILED": "Algo ha fallado. Prueba de nuevo en unos minutos.",
+        "NEXT_PAID": "Hay otro pago de renovación encadenado a este: recupera primero el último."
+      },
+      "invalid": {
+        "title": "Este enlace no es válido",
+        "description": "Usa el enlace del último email de renovación que te enviamos."
+      },
+      "already": {
+        "title": "Ya estás de baja",
+        "description": "No te enviaremos más emails de renovación de {organization}."
+      },
+      "back": "Ver los comercios amigos"
+    },
+    "sponsorDuplicate": {
+      "metaTitle": "Recuperar un pago de renovación",
+      "title": "Recuperar el segundo pago de tu renovación",
+      "intro": "{name} pagó dos veces la renovación como comercio amigo de {organization}. Puedes recuperar entero el segundo pago.",
+      "amount": "Te devolvemos",
+      "until": "Puedes pedirlo hasta el",
+      "ifNot": "Si no lo pides, ese pago vale como la renovación del año siguiente. Te lo devolvemos al mismo medio de pago, con la factura rectificativa de la gestión.",
+      "submit": "Recuperar el segundo pago",
+      "sending": "Pidiendo la devolución…",
+      "done": {
+        "title": "Hecho: te lo devolvemos",
+        "text": "PAYCOMET lo devuelve a tu medio de pago y puede tardar unos días. Te avisaremos por email cuando salga."
+      },
+      "errors": {
+        "INVALID_LINK": "Este enlace no es válido. Usa el del email que te enviamos.",
+        "CLOSED": "Ya no se puede pedir: han pasado los 14 días o ya lo pediste.",
+        "RATE_LIMITED": "Has hecho varios intentos seguidos. Espera unos minutos y vuelve a probar.",
+        "INVOICING_UNAVAILABLE": "Ahora mismo no podemos hacerlo. Prueba de nuevo en unos minutos o escribe a soporte.",
+        "FAILED": "Algo ha fallado. Prueba de nuevo en unos minutos.",
+        "NEXT_PAID": "Hay otro pago de renovación encadenado a este: recupera primero el último."
+      },
+      "invalid": {
+        "title": "Este enlace no es válido",
+        "description": "Usa el enlace del email de tu renovación."
+      },
+      "requested": {
+        "title": "Ya está pedida",
+        "description": "Te devolvemos este pago a tu medio de pago. Te avisaremos por email cuando salga."
+      },
+      "closed": {
+        "title": "El plazo ha terminado",
+        "description": "Pasaron los 14 días: este pago vale como tu renovación del año siguiente con {organization}."
+      },
+      "back": "Ver los comercios amigos",
+      "nextPaid": {
+        "title": "Antes, recupera el último pago",
+        "description": "Después de este pago hay otro pago de renovación de {organization} encadenado a él. Recupera primero el último con el botón de su email."
       }
     }
   },
@@ -8673,7 +8856,8 @@
         "panel_payout_invoice_denied": "Subida de la factura de una liquidación denegada",
         "panel_payout_invoice_open_denied": "Apertura de la factura de una liquidación denegada",
         "panel_sponsor_logo_denied": "Subida del logotipo de un comercio denegada",
-        "panel_dossier_denied": "Descarga de un expediente en PDF denegada"
+        "panel_dossier_denied": "Descarga de un expediente en PDF denegada",
+        "panel_sponsor_invoice_denied": "Subida o apertura de la factura de un comercio denegada"
       },
       "double_check": {
         "denied": "Firma denegada",
@@ -8885,7 +9069,12 @@
         "mode_changed": "Modo de los comercios cambiado",
         "thanks_changed": "Agradecimiento con el nombre a los comercios cambiado",
         "thanks_hidden": "Nombre de un comercio quitado del agradecimiento",
-        "thanks_shown": "Nombre de un comercio vuelto a mostrar en el agradecimiento"
+        "thanks_shown": "Nombre de un comercio vuelto a mostrar en el agradecimiento",
+        "tacitly_admitted": "Comercio admitido sin decisión en 14 días",
+        "entity_invoice_uploaded": "Factura de la entidad a un comercio subida",
+        "duplicate_refunded": "Devolución pedida por el comercio de una renovación pagada dos veces",
+        "duplicate_released": "Retención terminada: la renovación pagada dos veces vale para el año siguiente",
+        "renewal_opt_out": "Un comercio se dio de baja de los emails de renovación"
       },
       "privacy": {
         "account_name_rectified": "Nombre de una cuenta corregido",
@@ -9310,7 +9499,13 @@
           "donationThanks": "Agradecimiento a un comercio por su donación",
           "amplified": "Aviso a un comercio de su aportación ampliada",
           "modeChanged": "Aviso a quienes firman del cambio de modo de los comercios",
-          "donationReceived": "Aviso a quienes firman de la donación de un comercio"
+          "donationReceived": "Aviso a quienes firman de la donación de un comercio",
+          "received": "Aviso a un comercio de su pago recibido",
+          "decisionReminder": "Recordatorio de decidir sobre un comercio",
+          "tacitlyAdmitted": "Aviso de comercio admitido sin decisión",
+          "invoiceReminder": "Recordatorio de subir la factura de un comercio",
+          "entityInvoice": "Factura de la entidad a un comercio",
+          "badgeEnded": "Aviso a un comercio del fin de su distintivo"
         },
         "activityFund": {
           "received": "Aviso de dinero recibido en el Fondo de actividades",

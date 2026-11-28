@@ -107,6 +107,15 @@ export function EmailLayout({ content, labels, locale }: { content: EmailContent
                         <td style={cell({ padding: '16px 28px 0', fontSize: 14, lineHeight: '21px', color: MUTED })}>{content.footnote}</td>
                       </tr>
                     ) : null}
+                    {content.unsubscribe ? (
+                      <tr>
+                        <td style={cell({ padding: '16px 28px 0', fontSize: 13, lineHeight: '20px', color: MUTED })}>
+                          <a href={content.unsubscribe.url} style={{ color: EMERALD }}>
+                            {content.unsubscribe.label}
+                          </a>
+                        </td>
+                      </tr>
+                    ) : null}
                     <tr>
                       <td style={cell({ padding: '24px 28px', fontSize: 12, lineHeight: '18px', color: MUTED })}>
                         <p style={{ margin: '0 0 8px' }}>{labels.footer}</p>

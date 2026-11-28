@@ -27,6 +27,13 @@ export const EVENT_CHANGE_RULE: RateLimitRule & PurgeRule = { prefix: 'event-cha
 /** Devoluciones desde el enlace de un cambio de fecha (Sprint 5.13), por red: como la votación, cada enlace es personal, pero sin tope se podrían probar enlaces sin fin. */
 export const EVENT_REFUND_RULE: RateLimitRule & PurgeRule = { prefix: 'event-refund:ip:', limit: 60, windowMs: 15 * 60_000 };
 
+/** Enlaces del comercio por red (Sprint 5.16c): recuperar una renovación pagada dos veces y darse de baja de los emails de renovación. Como la devolución de entradas. */
+export const SPONSOR_LINK_RULE: RateLimitRule & PurgeRule = { prefix: 'sponsor-link:ip:', limit: 60, windowMs: 15 * 60_000 };
+
+/** Subidas de la factura de la entidad a un comercio (Sprint 5.16c): por entidad y, para no llenar de emails al mismo comercio, por comercio. */
+export const SPONSOR_INVOICE_ORG_RULE: RateLimitRule & PurgeRule = { prefix: 'sponsor-invoice:org:', limit: 30, windowMs: 60 * 60_000 };
+export const SPONSOR_INVOICE_SPONSOR_RULE: RateLimitRule & PurgeRule = { prefix: 'sponsor-invoice:sponsor:', limit: 5, windowMs: 24 * 3_600_000 };
+
 /**
  * Votos de redimensionamiento por red (Sprint 4.4b): cada enlace ya es personal y vota una vez, pero sin tope se podrían probar enlaces sin fin. Es
  * generoso porque un colegio entero puede votar desde el mismo wifi.

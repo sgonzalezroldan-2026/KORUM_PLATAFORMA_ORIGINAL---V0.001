@@ -120,9 +120,11 @@ Los 3 años de las dos últimas filas son el plazo en que prescriben las infracc
 | Dato | Responde | Plazo | Después | Estado |
 | :--- | :--- | :--- | :--- | :--- |
 | Comercio que empezó un pago y no lo completó (contacto con dirección y web, NIF cifrado, datos de factura y la aceptación de las condiciones de ese pago) | KORUM | 30 días | Borrado, con su cobro fallido y esa aceptación (Sprint 5.16b) | Hecho |
-| Contacto de un comercio con patrocinio (persona, teléfono, email, dirección y web) | KORUM, y la entidad desde que lo recibe | Mientras dure su distintivo y 1 año más | Se vacía | Sprint 5.16c (hoy se conserva sin plazo) |
-| Contacto de un comercio que dona | KORUM, y la entidad desde que lo recibe | 5 años desde su última donación (decisión 52) | Se vacía | Sprint 5.16c (hoy se conserva sin plazo) |
-| Datos de facturación del comercio (razón social, NIF cifrado y domicilio fiscal) | KORUM | 6 años desde el cierre del ejercicio de su último cobro | Se vacían | Sprint 5.16c (hoy se conservan sin plazo) |
+| Contacto de un comercio con patrocinio (persona, teléfono, email, dirección y web) | KORUM, y la entidad desde que lo recibe | Mientras dure su distintivo y 1 año más (cada año, por su fila); el de uno no admitido o devuelto, 1 año desde ese día | Se vacía | Hecho (Sprint 5.16c) |
+| Contacto de un comercio que dona | KORUM, y la entidad desde que lo recibe | 5 años desde su última donación (decisión 52), contada por su NIF en la entidad | Se vacía | Hecho (Sprint 5.16c) |
+| Datos de facturación del comercio (razón social, NIF cifrado y domicilio fiscal) | KORUM | 6 años desde el cierre del ejercicio de su último cobro, contado por su NIF en la entidad | Se vacían (las facturas guardan su propia copia) | Hecho (Sprint 5.16c) |
+| Factura de la entidad al comercio en publicidad (PDF que sube la entidad, decisión 120) | La entidad, que la emite; KORUM la guarda para enviársela al comercio | 6 años desde el cierre del ejercicio del cobro | El fichero se borra | Hecho (Sprint 5.16c) |
+| Baja de los emails de renovación (fecha) | KORUM | Mientras exista la fila del comercio | Se conserva con ella: es lo que impide volver a escribirle | Hecho (Sprint 5.16c) |
 | Logotipo y ventaja publicados | Entidad | Mientras dure su distintivo | Dejan de mostrarse; el fichero se borra | Sprint 5.24a (hoy dejan de mostrarse, pero el fichero no se limpia) |
 
 Los datos de un comercio que es una sociedad no son datos personales. Sí lo son los de un autónomo y los de la persona de contacto, y por eso tienen plazo.
@@ -266,7 +268,7 @@ Todo lo que no está hecho tiene sprint:
 | Baja de una entidad: copia de sus datos durante 30 días y cierre. Suspensión: la entidad consulta su panel, pero no publica, cambia, firma ni mueve dinero; no se borra nada | 5.10d |
 | Lecturas y sesiones de portería, 1 año desde la liquidación | 5.13 (hecho) |
 | Canjes de vales, 1 año desde la liquidación | 5.14c |
-| Contacto y datos de facturación de los comercios | 5.16c |
+| Contacto y datos de facturación de los comercios | 5.16c (hecho) |
 | Relación entre el voto y la aportación | 5.17 |
 | Datos de pago de proveedores: se retira la opción | 5.19 |
 | Facturas de KORUM: se vacía el destinatario a los 6 años | 5.20b |

@@ -1,3 +1,4 @@
+import { PAID_RENEWAL_WHERE } from '@/core/sponsors/sponsor-mode-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { CLOSED_SPONSORS_SHOWN } from '@/core/sponsors/sponsor-moderation-rules';
 import { DEFAULT_CREDIT_POOL_MAX_DAYS } from '@/core/sponsors/sponsor-reassignment-rules';
@@ -36,6 +37,13 @@ const SPONSOR_VIEW = {
   cifKeyVersion: true,
   autoRenew: true,
   renewalInvitedAt: true,
+  // Sprint 5.16c: el plazo para decidir, la admisión sin decisión, la factura de la entidad, la baja de los emails y la renovación retenida.
+  decisionDeadlineAt: true,
+  admittedTacitly: true,
+  entityVatCents: true,
+  entityInvoiceAt: true,
+  renewalOptOutAt: true,
+  duplicateHeldUntil: true,
   // Modo del pago y ampliación (Sprint 5.16a): solo se renueva un año de publicidad de una entidad que sigue en publicidad.
   mode: true,
   amplifiesId: true,
@@ -51,7 +59,7 @@ const SPONSOR_VIEW = {
   creditPoolAt: true,
   renewedFromId: true,
   allocations: { where: { withdrawnAt: null }, orderBy: { id: 'asc' }, select: { amountCents: true, initiative: { select: { id: true, title: true, walletEscrowId: true } } } },
-  renewals: { where: { paidAt: { not: null } }, select: { id: true }, take: 1 }
+  renewals: { where: PAID_RENEWAL_WHERE, select: { id: true }, take: 1 }
 } satisfies Prisma.SponsorSelect;
 
 export async function listModerationSponsors(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {

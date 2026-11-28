@@ -94,7 +94,7 @@ describe('Comercios amigos: renovación y bolsa (Sprint 4.2d)', () => {
 
   it('el enlace de renovación de un comercio de San José no sirve en el portal de Cervantes', async () => {
     const token = signRenewalToken(TEST_HMAC_SECRET, sanJose.sponsorId, new Date('2027-01-01T00:00:00.000Z'));
-    expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, cervantes.slug, token)).toEqual({ status: 'INVALID' });
+    expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, cervantes.slug, token, TEST_KEYRING)).toEqual({ status: 'INVALID' });
   });
 });
 

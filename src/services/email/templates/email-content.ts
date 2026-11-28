@@ -17,6 +17,8 @@ export interface EmailContent {
   /** Código de un solo uso que debe leerse y copiarse de un vistazo: se pinta grande, aparte de los datos. */
   highlight?: { label: string; value: string };
   footnote?: string;
+  /** Enlace para darse de baja de esta clase de emails (LSSI art. 21.2, Sprint 5.16c): va al final, pequeño, aparte del botón principal. */
+  unsubscribe?: { label: string; url: string };
   /** Pie legal: operación de la persona con una entidad (`transactional`), aviso a quien gestiona una entidad (`organization`) o acción sobre la cuenta (`account`). */
   footer: 'transactional' | 'organization' | 'account';
   attachments?: EmailAttachment[];

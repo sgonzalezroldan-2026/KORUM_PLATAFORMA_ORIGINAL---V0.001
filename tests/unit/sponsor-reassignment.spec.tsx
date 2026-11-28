@@ -160,6 +160,11 @@ const view = (overrides: Partial<ModerationSponsorView> = {}): ModerationSponsor
     { id: 11, title: 'Biblioteca de aula', closesAt: '2026-11-29T10:00:00.000Z' },
     { id: 12, title: 'Huerto escolar', closesAt: '2026-12-19T10:00:00.000Z' }
   ],
+  decisionDeadline: null,
+  admittedTacitly: false,
+  entityInvoice: null,
+  renewalOptedOut: false,
+  duplicateHeldUntil: null,
   ...overrides
 });
 

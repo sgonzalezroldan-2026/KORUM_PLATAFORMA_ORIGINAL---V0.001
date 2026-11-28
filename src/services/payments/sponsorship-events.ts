@@ -5,7 +5,7 @@ import { gatewayFeeLines, sponsorshipPayinLines } from '@/core/finance/payment-j
 import { notifySigners } from '@/core/jobs/notify';
 import { acceptedTermsOf } from '@/services/legal/payment-acceptance';
 import { signCheckoutResult } from '@/core/checkout/checkout-rules';
-import { ACTIVITY_FUND_DAY } from '@/core/sponsors/sponsor-reassignment-rules';
+import { decisionDeadlineFrom } from '@/core/sponsors/sponsor-deadline-rules';
 import { formatCents } from '@/core/finance/money';
 import { SPONSOR_FEE_VAT_BPS, sponsorLevelOf, sponsorshipExpiry } from '@/core/sponsors/sponsorship-rules';
 import type { Db } from '@/lib/db';
@@ -23,7 +23,8 @@ import { completeRenewalInTx } from './sponsor-renewal-events';
  *
  * Un cobro que llega con la campaña ya cerrada (o iniciado tras su fecha límite) ya no se devuelve (decisión del promotor del 2026-11-10, Sprint 4.2f):
  * entra en la bolsa del comercio sin sumar a esa campaña, se factura su fee y espera a la moderación. Si la entidad lo admite, se coloca con su regla
- * (o acaba en el Fondo de actividades); si no lo admite, se le devuelve el 100 % con su rectificativa, como a cualquier comercio no admitido.
+ * (o acaba en el Fondo de actividades); si no lo admite, se le devuelve el 100 % con su rectificativa, como a cualquier comercio no admitido. Desde el
+ * Sprint 5.16c la entidad tiene 14 días desde el cobro y, si calla, el comercio queda admitido (decisión 78).
  *
  * Dos modos desde el Sprint 5.16a (decisión 23): un comercio que **dona** y la **ampliación** de un comercio ya admitido en publicidad (decisión 25) quedan
  * admitidos al cobrarse, sin moderación (su dinero no se devuelve: es firme desde el pago); el resto, en publicidad, espera la moderación como siempre. En
@@ -113,12 +114,14 @@ export async function completeSponsorshipInTx(
       await completeLateAdmittedInTx(tx, sponsor, contribution, order, occurredAt, invoicing, documentsSecret, year);
       return;
     }
-    await completeLateSponsorshipInTx(tx, sponsor, order, occurredAt, invoicing, contribution.locale);
+    await completeLateSponsorshipInTx(tx, sponsor, contribution, order, occurredAt, invoicing);
     return;
   }
   // Un comercio que dona tiene 12 meses de agradecimiento desde el pago; una ampliación vence con su año.
   const expiresAt = amplifies && year ? year.expiresAt : sponsorshipExpiry(occurredAt);
-  await tx.sponsor.update({ where: { id: sponsor.id }, data: { paidAt: occurredAt, expiresAt, ...(admitted ? { status: 'APPROVED' as const } : {}) } });
+  // En publicidad, la entidad tiene 14 días desde el cobro para decidir; si calla, queda admitido (Sprint 5.16c, decisión 78).
+  const deadline = admitted ? null : decisionDeadlineFrom(occurredAt);
+  await tx.sponsor.update({ where: { id: sponsor.id }, data: { paidAt: occurredAt, expiresAt, ...(admitted ? { status: 'APPROVED' as const, admittedAt: occurredAt } : { decisionDeadlineAt: deadline }) } });
 
   // Lo que va a la bolsa Matching 2x no suma a lo recaudado hasta que una donación lo libere, pero el comercio sí cuenta como una aportación más (💛).
   const initiative = await tx.initiative.update({
@@ -138,7 +141,32 @@ export async function completeSponsorshipInTx(
     // La bolsa Matching 2x se activa al momento (en donación, anónima). Si la campaña ya tiene otra, la suya espera como en una campaña cerrada.
     const matching = sponsor.isMatchingPool ? await activateMatchingPool(tx, { ...sponsor, initiativeId: contribution.initiativeId }, 'KEEP') : false;
     await admitOnPaymentInTx(tx, sponsor, contribution, order, occurredAt, documentsSecret, { matching, expiresAt, yearId: amplifies && year ? year.id : null, yearEmail: amplifies && year ? year.email : null, late: false });
+  } else if (deadline) {
+    await queueAwaitingDecision(tx, sponsor, contribution, deadline, false);
   }
+}
+
+/**
+ * Comercio en publicidad que espera la decisión de la entidad (Sprint 5.16c, decisión 78): quienes firman reciben el aviso con su plazo y lo que pasa si no
+ * deciden, y el comercio, su «pago recibido» con la versión de las condiciones que aceptó y la fecha en que, como muy tarde, sabrá la respuesta. Si su pago
+ * llegó con la campaña ya cerrada, su email lo dice (`sponsor.lateReceived`).
+ */
+async function queueAwaitingDecision(tx: Db, sponsor: SponsorRow, contribution: ContributionRow, deadline: Date, late: boolean): Promise<void> {
+  await notifySigners(tx, sponsor.organizationId, 'sponsor.awaitingDecision', `sponsor:${sponsor.id}`, { sponsorId: sponsor.id, amountCents: sponsor.amountCents, deadline: deadline.toISOString(), late });
+  const terms = await acceptedTermsOf(tx, contribution.id);
+  await tx.outboxMessage.createMany({
+    data: [
+      {
+        idempotencyKey: `${late ? 'sponsor.lateReceived' : 'sponsor.received'}:${sponsor.id}`,
+        templateKey: late ? 'sponsor.lateReceived' : 'sponsor.received',
+        locale: contribution.locale,
+        toAddress: sponsor.email,
+        organizationId: sponsor.organizationId,
+        payloadJson: { sponsorId: sponsor.id, amountCents: sponsor.amountCents, deadline: deadline.toISOString(), ...(terms ? { termsVersion: terms.version } : {}) }
+      }
+    ],
+    skipDuplicates: true
+  });
 }
 
 /** Lo que el aviso de una donación espera en la bandeja de salida si el proveedor de email falla: 30 días. */
@@ -148,7 +176,7 @@ const SIGNER_NOTICE_TTL_MS = 30 * 86_400_000;
 async function matchingPoolHeldByOther(tx: Db, initiativeId: number, sponsorId: number): Promise<boolean> {
   const { matchingPoolTotalCents } = await tx.initiative.findUniqueOrThrow({ where: { id: initiativeId }, select: { matchingPoolTotalCents: true } });
   if (matchingPoolTotalCents > 0) return true;
-  return (await tx.sponsor.count({ where: { initiativeId, isMatchingPool: true, status: { in: [...ADMITTED_SPONSOR_STATUSES] }, id: { not: sponsorId } } })) > 0;
+  return (await tx.sponsor.count({ where: { initiativeId, isMatchingPool: true, status: { in: [...ADMITTED_SPONSOR_STATUSES] }, reassignedCents: { lt: tx.sponsor.fields.amountCents }, id: { not: sponsorId } } })) > 0;
 }
 
 /**
@@ -246,7 +274,7 @@ async function completeLateAdmittedInTx(
   year: { id: number; expiresAt: Date; email: string } | null
 ): Promise<void> {
   const expiresAt = sponsor.amplifiesId !== null && year ? year.expiresAt : sponsorshipExpiry(occurredAt);
-  await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'APPROVED', paidAt: occurredAt, expiresAt, reassignedCents: sponsor.amountCents, isMatchingPool: false } });
+  await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'APPROVED', admittedAt: occurredAt, paidAt: occurredAt, expiresAt, reassignedCents: sponsor.amountCents, isMatchingPool: false } });
   // Primero se coloca y después se factura: el mismo orden de bloqueos que la renovación (campañas antes que la fila global).
   await relocateSponsor(tx, sponsor.id, occurredAt);
   await issueFeeInvoice(tx, sponsor, order, occurredAt, invoicing, false);
@@ -258,17 +286,13 @@ async function completeLateAdmittedInTx(
  * ni a su 💛 y cuenta como salido de ella (`reassignedCents`). Sigue `PENDING`: la entidad decide si lo admite (se coloca con su regla) o no (se le
  * devuelve el 100 %). Se avisa al momento a quienes firman, porque su plazo corre desde el cobro.
  */
-async function completeLateSponsorshipInTx(tx: Db, sponsor: SponsorRow, order: string, occurredAt: Date, invoicing: InvoicingContext | undefined, locale: ContributionRow['locale']): Promise<void> {
+async function completeLateSponsorshipInTx(tx: Db, sponsor: SponsorRow, contribution: ContributionRow, order: string, occurredAt: Date, invoicing: InvoicingContext | undefined): Promise<void> {
   // Su bolsa Matching 2x ya no se activará en esa campaña: deja de serlo, para que deshacerlo después no toque la bolsa de otro comercio (auditoría
   // financiera del 4.2f, M1).
-  await tx.sponsor.update({ where: { id: sponsor.id }, data: { paidAt: occurredAt, expiresAt: sponsorshipExpiry(occurredAt), reassignedCents: sponsor.amountCents, isMatchingPool: false } });
+  const deadline = decisionDeadlineFrom(occurredAt);
+  await tx.sponsor.update({ where: { id: sponsor.id }, data: { paidAt: occurredAt, expiresAt: sponsorshipExpiry(occurredAt), reassignedCents: sponsor.amountCents, isMatchingPool: false, decisionDeadlineAt: deadline } });
   await issueFeeInvoice(tx, sponsor, order, occurredAt, invoicing, false);
-  const deadline = new Date(occurredAt.getTime() + ACTIVITY_FUND_DAY * 86_400_000).toISOString();
-  await notifySigners(tx, sponsor.organizationId, 'sponsor.awaitingDecision', `sponsor:${sponsor.id}`, { sponsorId: sponsor.id, amountCents: sponsor.amountCents, deadline });
-  // También al comercio, al momento: su pago llegó con la campaña cerrada y la entidad decidirá (auditoría de seguridad y legal del 4.2f, I3).
-  await tx.outboxMessage.createMany({
-    data: [{ idempotencyKey: `sponsor.lateReceived:${sponsor.id}`, templateKey: 'sponsor.lateReceived', locale, toAddress: sponsor.email, organizationId: sponsor.organizationId, payloadJson: { sponsorId: sponsor.id, amountCents: sponsor.amountCents } }],
-    skipDuplicates: true
-  });
+  // A quienes firman y al comercio, al momento: su plazo de 14 días corre desde el cobro (auditoría de seguridad y legal del 4.2f, I3; decisión 78).
+  await queueAwaitingDecision(tx, sponsor, contribution, deadline, true);
   await tx.auditLog.create({ data: { actorType: 'WEBHOOK', organizationId: sponsor.organizationId, action: 'sponsor.late_charge_pooled', targetType: 'Sponsor', targetId: String(sponsor.id), metadataJson: { amountCents: sponsor.amountCents } } });
 }

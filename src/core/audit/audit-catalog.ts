@@ -34,6 +34,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'api.panel_payout_invoice_denied',
     'api.panel_payout_invoice_open_denied',
     'api.panel_sponsor_logo_denied',
+    'api.panel_sponsor_invoice_denied',
     'double_check.denied',
     'double_check.otp_locked',
     'double_check.request_rate_limited',
@@ -168,7 +169,13 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'sponsor.mode_changed',
     'sponsor.thanks_changed',
     'sponsor.thanks_hidden',
-    'sponsor.thanks_shown'
+    'sponsor.thanks_shown',
+    // Plazos, factura de la entidad, renovación y bajas (Sprint 5.16c).
+    'sponsor.tacitly_admitted',
+    'sponsor.entity_invoice_uploaded',
+    'sponsor.duplicate_refunded',
+    'sponsor.duplicate_released',
+    'sponsor.renewal_opt_out'
   ],
   entity: [
     'organization.registered',

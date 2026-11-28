@@ -508,7 +508,9 @@
         "levelLabel": "Categoria",
         "until": "Vàlid fins al",
         "cta": "Veure els meus documents i el meu cartell",
-        "summary": "Des d’avui el teu patrocini ja no es retorna. Si la seva campanya no tira endavant, va a un altre projecte de {organization} o, si no pot anar a cap, al seu Fons d’activitats: només espera una campanya nova fins a 70 dies des del teu pagament."
+        "summary": "Des d’avui el teu patrocini ja no es retorna. Si la seva campanya no tira endavant, va a un altre projecte de {organization} o, si no pot anar a cap, al seu Fons d’activitats: només espera una campanya nova fins a 70 dies des del teu pagament.",
+        "bodyTacit": "{organization} no ha respost en els 14 dies que tenia per revisar el teu patrocini, així que quedes admès, tal com diuen les condicions. El teu distintiu de categoria {level} ja apareix a la seva pàgina de comerços amics i val fins al {date}.",
+        "poster": "Pots exhibir el cartell a l’aparador fins al {date}, la data que porta impresa. Quan caduqui, retira’l: des d’aleshores ja no pots fer servir el nom de {organization}."
       },
       "rejected": {
         "subject": "{organization} no ha admès el teu patrocini",
@@ -520,7 +522,8 @@
         "amount": "Import que et retornem",
         "cta": "Veure el meu justificant",
         "ctaRectified": "Veure la factura rectificativa",
-        "footnote": "La devolució la fa Paycomet i pot trigar uns dies a aparèixer al teu mitjà de pagament. T’avisarem quan surti."
+        "footnote": "La devolució la fa Paycomet i pot trigar uns dies a aparèixer al teu mitjà de pagament. T’avisarem quan surti.",
+        "reasonAuthor": "Aquest motiu l’ha escrit {organization} i t’arriba tal qual: KORUM no el redacta ni el revisa."
       },
       "renewalLink": {
         "subject": "El teu distintiu de Comerç amic de {organization} ha caducat",
@@ -529,10 +532,12 @@
         "body": "El {date} va caducar el teu distintiu de Comerç amic de {organization} (patrocini de {amount}). Si vols continuar donant suport a les seves famílies, el pots renovar amb el botó de sota fins al {until}. No fem cap cobrament automàtic.",
         "amount": "Import",
         "date": "Pots renovar fins al",
-        "cta": "Renovar el meu patrocini"
+        "cta": "Renovar el meu patrocini",
+        "poster": "Si no renoves, retira des d’avui el cartell de l’aparador: el teu distintiu ja no és vigent."
       },
       "renewal": {
-        "footnote": "El pagament es fa a la pàgina segura de PAYCOMET, l’entitat de pagament autoritzada que processa el cobrament. El 100 % del teu patrocini va a les campanyes de l’entitat segons la seva regla; la gestió publicitària i el seu IVA van a part, amb la seva factura."
+        "footnote": "El pagament es fa a la pàgina segura de PAYCOMET, l’entitat de pagament autoritzada que processa el cobrament. El 100 % del teu patrocini va a les campanyes de l’entitat segons la seva regla; la gestió publicitària i el seu IVA van a part, amb la seva factura.",
+        "unsubscribe": "No vull rebre més correus de renovació de {organization}"
       },
       "renewed": {
         "subject": "Renovat: continues sent Comerç amic de {organization}",
@@ -540,7 +545,9 @@
         "title": "Gràcies per un any més!",
         "body": "Hem rebut la teva renovació. El teu distintiu {level} de Comerç amic de {organization} és vigent fins al {date}.",
         "placed": "Els teus {amount} íntegres ja sumen a: {list}.",
-        "chained": "Ja havies renovat aquest any: aquest segon pagament renova l’any següent, fins al {date}. Si va ser un error, escriu-nos des de la pàgina de suport."
+        "chained": "Ja havies renovat aquest any: aquest segon pagament renova l’any següent, fins al {date}. Si va ser un error, escriu-nos des de la pàgina de suport.",
+        "chainedRefund": "Ja havies renovat aquest any, així que aquest segon pagament renova l’any següent, fins al {date}. Si va ser un error, el pots recuperar sencer amb el botó de sota fins al {until}. Si no el demanes, val com la renovació de l’any següent.",
+        "ctaRefund": "Recuperar aquest segon pagament"
       },
       "reassigned": {
         "subject": "El teu patrocini a {organization} continua sumant",
@@ -564,7 +571,7 @@
         "subjectDonation": "La teva donació a {organization} espera una nova campanya"
       },
       "renewalInvite": {
-        "subject": "{organization} et convida a continuar sent Comerç amic",
+        "subject": "Publicitat: {organization} et convida a continuar sent Comerç amic",
         "preheader": "Una invitació, sense compromís i sense cobraments automàtics.",
         "title": "Continuem junts un any més?",
         "body": "{organization} et vol convidar a renovar el teu distintiu de Comerç amic (patrocini de {amount}), que {verb} el {date}. És només una invitació: si vols continuar, pots renovar-lo amb el botó de sota fins al {until}. No fem cap cobrament automàtic i no et tornarem a escriure per això aquest any.",
@@ -583,20 +590,22 @@
         "whyDonation": "Així ho preveuen les condicions per a comerços: la teva donació és per a l’entitat i no es retorna."
       },
       "awaitingDecision": {
-        "subject": "Un comerç amic espera la vostra decisió a {organization}",
-        "preheader": "Els seus diners no es poden moure fins que decidiu.",
-        "title": "Falta la vostra decisió sobre un comerç",
-        "body": "Un comerç ha pagat el seu patrocini de {amount} en una campanya que ja no recapta. Mentre no decidiu si l’admeteu, els seus diners no es poden portar a una altra campanya. Si l’admeteu després del {deadline}, ja només podran anar al vostre Fons d’activitats; si no l’admeteu, li retornarem el 100 %.",
-        "what": "Si l’admeteu abans, anirà a les vostres campanyes segons la vostra regla.",
+        "subject": "Un comerç espera la vostra decisió a {organization}",
+        "preheader": "Teniu 14 dies des del pagament: si no decidiu, quedarà admès.",
+        "title": "Un comerç us vol patrocinar",
+        "body": "Un comerç ha pagat un patrocini de {amount}. Teniu fins al {deadline} per admetre’l o no. Si no decidiu, quedarà admès i el seu patrocini continuarà endavant com el de qualsevol comerç admès.",
+        "what": "Si no l’admeteu, li tornem el 100 % del que va pagar. Us recordarem el termini a 7, 3 i 1 dies del final.",
         "deadline": "Decidiu abans del",
-        "cta": "Revisar el comerç"
+        "cta": "Revisar el comerç",
+        "bodyLate": "Un comerç ha pagat un patrocini de {amount}, però el pagament va arribar amb la campanya ja tancada: els diners esperen retinguts a PAYCOMET. Teniu fins al {deadline} per admetre’l o no. Si no decidiu, quedarà admès i els diners aniran a les vostres campanyes segons la vostra regla o al vostre Fons d’activitats."
       },
       "lateReceived": {
         "subject": "El teu pagament a {organization} va arribar amb la campanya ja tancada",
         "preheader": "L’entitat decidirà; els teus diners continuen retinguts a PAYCOMET.",
         "title": "El teu pagament va arribar una mica tard",
         "body": "Hem rebut el teu patrocini de {amount}, però quan va arribar la campanya de {organization} ja no recaptava. Els teus diners continuen retinguts a PAYCOMET mentre l’entitat decideix si t’admet com a comerç amic.",
-        "next": "Si {organization} t’admet, la teva aportació anirà a una altra de les seves campanyes o, si no n’hi ha cap a temps, al seu Fons d’activitats. Si no t’admet, et retornarem el 100 % del que vas pagar, també la gestió i el seu IVA."
+        "next": "Si {organization} t’admet, la teva aportació anirà a una altra de les seves campanyes o, si no n’hi ha cap a temps, al seu Fons d’activitats. Si no t’admet, et retornarem el 100 % del que vas pagar, també la gestió i el seu IVA.",
+        "nextDeadline": "{organization} té fins al {deadline} per decidir. Si t’admet, o si no respon en aquest termini, la teva aportació anirà a una altra de les seves campanyes o, si no n’hi ha cap a temps, al seu Fons d’activitats. Si no t’admet, et tornarem el 100 % del que vas pagar, també la gestió i el seu IVA."
       },
       "donationThanks": {
         "subject": "Gràcies per la teva donació a {organization}",
@@ -651,6 +660,58 @@
         "phone": "Telèfon",
         "cta": "Veure-ho al panell",
         "bodyMatching": "{business} ha fet una donació de {amount} a la bossa Matching 2x de «{initiative}»: suma a la campanya a mesura que duplica les donacions de les famílies."
+      },
+      "received": {
+        "subject": "Hem rebut el teu patrocini a {organization}",
+        "preheader": "L’entitat té 14 dies per revisar-lo.",
+        "title": "Gràcies! El teu pagament ha arribat",
+        "body": "Hem rebut el teu patrocini de {amount} a {organization}. Els diners queden retinguts a PAYCOMET mentre l’entitat el revisa.",
+        "next": "{organization} té fins al {deadline} per admetre’t. Si t’admet, o si no respon en aquest termini, quedes admès i t’enviarem els teus documents i el cartell. Si no t’admet, et tornem el 100 % del que vas pagar, amb la factura rectificativa.",
+        "deadline": "L’entitat respon com a molt tard el"
+      },
+      "decisionReminder": {
+        "subject": "{days, plural, one {Queda # dia} other {Queden # dies}} per decidir sobre un comerç a {organization}",
+        "preheader": "Si no decidiu, quedarà admès.",
+        "title": "{days, plural, one {Queda # dia} other {Queden # dies}} per decidir",
+        "body": "Un comerç que ha pagat {amount} espera la vostra decisió. Teniu fins al {deadline}.",
+        "what": "Si no decidiu, quedarà admès i el seu patrocini continuarà endavant: ja no se li podrà tornar. Si no l’admeteu abans, li tornem el 100 %."
+      },
+      "tacitlyAdmitted": {
+        "subject": "Un comerç ha quedat admès a {organization}",
+        "preheader": "Van passar els 14 dies sense decisió.",
+        "title": "Comerç admès sense decisió",
+        "body": "Van passar els 14 dies sense que decidíssiu sobre un comerç que va pagar {amount}, així que ha quedat admès, tal com diuen les condicions. Ja apareix a la vostra pàgina de comerços amics.",
+        "invoice": "Ara us toca emetre-li la factura del patrocini, amb el vostre IVA, i pujar-la en PDF des de la safata d’aprovacions: l’enviem al comerç.",
+        "after": "Si ja no voleu el seu anunci, ho resoleu directament amb el comerç: KORUM no torna res ni hi fa de mediador."
+      },
+      "invoiceReminder": {
+        "subject": "Falta la factura d’un comerç a {organization}",
+        "preheader": "Puja-la en PDF des de la safata d’aprovacions.",
+        "title": "Falta pujar una factura",
+        "body": "Fa {days} dies que vau admetre un comerç que va pagar un patrocini de {amount} i {vat} del vostre IVA. Encara no heu pujat la factura que li deveu.",
+        "how": "Emeteu-la amb les vostres dades i el vostre IVA, i pugeu-la en PDF a la seva targeta de la safata d’aprovacions. L’enviarem al comerç per correu. Els diners no queden retinguts per això.",
+        "base": "Patrocini (base)",
+        "vat": "El vostre IVA, ja cobrat",
+        "cta": "Pujar la factura"
+      },
+      "entityInvoice": {
+        "subject": "{organization} t’envia la factura del teu patrocini",
+        "subjectReplaced": "{organization} t’envia una factura nova del teu patrocini",
+        "preheader": "Descarrega-la amb el botó.",
+        "title": "La teva factura del patrocini",
+        "body": "{entity} ha pujat la factura del teu patrocini, amb el seu IVA. Pots descarregar-la amb el botó de sota.",
+        "bodyReplaced": "{entity} ha pujat una factura nova del teu patrocini, que substitueix l’anterior. Pots descarregar-la amb el botó de sota.",
+        "who": "L’emet {entity}, que és qui et presta la publicitat. La factura de la gestió de KORUM la tens als teus documents. Desa aquest correu: l’enllaç és personal.",
+        "cta": "Descarregar la factura"
+      },
+      "badgeEnded": {
+        "subject": "El teu distintiu de Comerç amic de {organization} ha acabat",
+        "preheader": "Gràcies pel teu any de suport.",
+        "title": "El teu any de comerç amic ha acabat",
+        "body": "El {date} va acabar el teu distintiu de Comerç amic de {organization}. Ja no apareix a la seva pàgina de comerços amics.",
+        "poster": "Retira el cartell de l’aparador: des d’aquesta data ja no pots fer servir el nom de {organization}.",
+        "thanks": "Gràcies per donar suport a {organization}! Si vols tornar a ser comerç amic, ho pots fer quan vulguis des de la seva pàgina.",
+        "until": "Va acabar el"
       }
     },
     "tax": {
@@ -2670,7 +2731,9 @@
         "TARGET_NOT_ELIGIBLE": "Aquesta campanya no el pot rebre: ja no recapta o tanca després que venci el termini del seu pagament. Trieu-ne una altra.",
         "RENEWAL_NOT_OPEN": "Ara no es pot enviar l’enllaç: el comerç ja ha renovat o el seu distintiu no és dins del termini de la renovació.",
         "ALREADY_INVITED": "Ja li vau enviar la invitació a renovar d’aquest any: només s’envia un cop.",
-        "ENTITY_SUSPENDED": "L’entitat està suspesa: mentre duri no se signa."
+        "ENTITY_SUSPENDED": "L’entitat està suspesa: mentre duri no se signa.",
+        "DEADLINE_PASSED": "Van passar els 14 dies sense decisió: el comerç ja ha quedat admès.",
+        "OPTED_OUT": "Aquest comerç s’ha donat de baixa dels correus de renovació: no se li pot enviar."
       },
       "doubleCheck": {
         "label": "Signatura de la idea",
@@ -2981,7 +3044,39 @@
         "shown": "Fet: el seu nom torna a sortir si teniu activat l’agraïment."
       },
       "introDonation": "Els comerços del barri que fan donacions a les vostres campanyes. La seva donació suma al moment i no necessita la vostra decisió: aquí teniu el seu contacte per agrair-los-ho i, si ho demanen, podeu treure el seu nom del vostre agraïment.",
-      "metaDonationUnpaid": "Donació · {sector}"
+      "metaDonationUnpaid": "Donació · {sector}",
+      "renewalOptedOut": "S’ha donat de baixa dels correus de renovació: no se li n’enviarà cap.",
+      "deadline": {
+        "pending": "Teniu fins al {date} per decidir. Si no decidiu, quedarà admès.",
+        "tacit": "Va quedar admès perquè no hi va haver decisió en 14 dies.",
+        "duplicate": "És una renovació pagada dues vegades: el comerç la pot recuperar fins al {date}. Mentrestant els diners no es mouen."
+      },
+      "entityInvoice": {
+        "title": "La vostra factura al comerç",
+        "pending": "Pendent: emeteu a {name} la factura del patrocini, amb els {vat} del vostre IVA que ja va pagar, i pugeu-la aquí.",
+        "uploaded": "Pujada el {date}.",
+        "open": "Obrir la factura",
+        "label": "Factura per a {name} (PDF)",
+        "replaceLabel": "Pujar una altra factura de {name} (substitueix l’anterior)",
+        "help": "En PDF i fins a {max} MB. L’enviem al comerç per correu.",
+        "upload": "Pujar la factura",
+        "uploading": "Pujant…",
+        "saved": "Factura pujada: l’hem enviat a {name}.",
+        "errors": {
+          "noFile": "Tria el PDF de la factura.",
+          "TOO_LARGE": "El PDF passa de {max} MB.",
+          "NOT_INVOICEABLE": "Aquest comerç ja no necessita factura de l’entitat.",
+          "RATE_LIMITED": "Heu pujat molts fitxers seguits. Espereu una estona.",
+          "FORBIDDEN": "Només qui signa pot pujar la factura, amb el segon factor.",
+          "NOT_FOUND": "No trobem aquest comerç.",
+          "generic": "No hem pogut pujar la factura. Torneu-ho a provar.",
+          "FILE_TYPE_NOT_ALLOWED": "Només s’admet un PDF.",
+          "FILE_UNRECOGNIZED_TYPE": "No reconeixem el fitxer: puja’l en PDF.",
+          "FILE_MIME_MISMATCH": "El fitxer no és el PDF que diu ser.",
+          "FILE_EXTENSION_MISMATCH": "El nom del fitxer no acaba en .pdf.",
+          "FILE_TOO_LARGE": "El PDF passa de {max} MB."
+        }
+      }
     },
     "settings": {
       "metaTitle": "Configuració de l’entitat",
@@ -7227,7 +7322,7 @@
           "address": "Domicili fiscal (opcional)"
         },
         "termsLine": "La teva aportació no es retorna: una donació, mai; un patrocini, només en els dos casos que expliquen les condicions. Si et cobrem dues vegades per error, t’ho retornem.",
-        "renewalNote": "Si no la marques, l’entitat encara et pot enviar una invitació a renovar l’any."
+        "renewalNote": "Si no la marques, l’entitat encara et pot enviar una invitació a renovar l’any. A cada correu de renovació tindràs un enllaç per donar-te de baixa."
       },
       "voucher": {
         "fee": "{fixed} + {pct} per compra",
@@ -7521,6 +7616,13 @@
         "receiptText": "Aquest justificant acredita la teva donació a {entity}. No és un certificat fiscal: l’entitat no té acreditat el règim de la Llei 49/2002.",
         "destinationEntity": "Campanyes i activitats de {entity}",
         "receiptReturnedText": "Aquesta donació es va retornar: el document es conserva només com a constància i no és un certificat fiscal."
+      },
+      "factura-entidad": {
+        "title": "Factura de l’entitat",
+        "ready": "{entity} va pujar la factura del teu patrocini el {date}.",
+        "download": "Descarregar la factura (PDF)",
+        "issuedBy": "L’emet {entity}, que et presta la publicitat. La factura de la gestió de KORUM és un altre document.",
+        "none": "{entity} encara no ha pujat la factura del teu patrocini. T’avisarem per correu quan la pugi."
       }
     },
     "ideas": {
@@ -7757,7 +7859,8 @@
         "EXPIRED": "Aquest enllaç ja no val: el termini per renovar ha passat o el teu patrocini ha canviat. Escriu a l’entitat.",
         "RENEWED": "Ja has renovat: no cal tornar a pagar.",
         "RATE_LIMITED": "Has fet diversos intents seguits. Espera uns minuts i torna-ho a provar.",
-        "UNAVAILABLE": "Ara mateix no podem obrir la pàgina de pagament. Torna-ho a provar d’aquí a uns minuts."
+        "UNAVAILABLE": "Ara mateix no podem obrir la pàgina de pagament. Torna-ho a provar d’aquí a uns minuts.",
+        "INVALID_FIELD": "Revisa el camp marcat de les teves dades."
       },
       "invalid": {
         "title": "Aquest enllaç no és vàlid",
@@ -7781,9 +7884,19 @@
         "documents": "Veure el meu justificant i la meva factura",
         "directory": "Veure els comerços amics",
         "duplicateTitle": "Ja havies renovat",
-        "duplicate": "Aquest segon pagament no calia: te’l retornem sencer al teu mitjà de pagament i t’avisarem per correu quan estigui fet."
+        "duplicate": "Aquest segon pagament no calia: te’l retornem sencer al teu mitjà de pagament i t’avisarem per correu quan estigui fet.",
+        "doneDuplicate": "{name} ja havia renovat aquest any: aquest segon pagament renova l’any següent, fins al {date}. Si va ser un error, el pots recuperar sencer fins al {until} amb el botó del correu que t’hem enviat."
       },
-      "entityVat": "L’IVA de {organization} (21 %)"
+      "entityVat": "L’IVA de {organization} (21 %)",
+      "levelLegend": "Tria la teva categoria",
+      "levelCurrent": "Hem marcat la teva categoria actual, {level}. Pots pujar o baixar.",
+      "details": {
+        "summary": "Les teves dades de facturació",
+        "intro": "Són les de l’any passat. Corregeix-les si alguna cosa ha canviat: amb elles s’emeten la factura de KORUM i la de l’entitat.",
+        "taxId": "NIF o CIF nou (només si ha canviat)",
+        "taxIdHint": "El que tenim acaba en {masked}. Deixa’l buit si continua igual.",
+        "taxIdHintNone": "Escriu-lo si vols que aparegui a les teves factures."
+      }
     },
     "resizeVote": {
       "metaTitle": "El teu vot",
@@ -8004,6 +8117,76 @@
           "certificate": "<strong>Com que {entity} està acollida a la Llei 49/2002,</strong> rep també la teva raó social, el teu NIF i la teva província, per al teu certificat i la seva declaració anual (Model 182).",
           "rights": "<strong>Els teus drets:</strong> pots accedir a les dades del teu comerç, corregir-les i suprimir-les{email, select, none { escrivint-nos} other { escrivint a {email}}}."
         }
+      }
+    },
+    "sponsorOptOut": {
+      "metaTitle": "Donar-me de baixa dels correus de renovació",
+      "title": "Donar-te de baixa dels correus de renovació",
+      "intro": "Deixaràs de rebre els correus de renovació de {organization} per a {name}.",
+      "stops": "Deixaràs de rebre els avisos, els enllaços i les invitacions a renovar, també els anys següents.",
+      "keeps": "Continuaràs rebent el que és del teu pagament: rebuts, factures i l’avís del final del distintiu.",
+      "renewLater": "Si un dia vols tornar a donar suport a {organization}, ho pots fer des de la seva pàgina de comerços amics.",
+      "submit": "Donar-me de baixa",
+      "sending": "Donant de baixa…",
+      "done": {
+        "title": "Fet: t’has donat de baixa",
+        "text": "No t’enviarem més correus de renovació d’aquesta entitat."
+      },
+      "errors": {
+        "INVALID_LINK": "Aquest enllaç no és vàlid. Fes servir el de l’últim correu que et vam enviar.",
+        "CLOSED": "Aquest enllaç ja no val.",
+        "RATE_LIMITED": "Has fet diversos intents seguits. Espera uns minuts i torna-ho a provar.",
+        "INVOICING_UNAVAILABLE": "Ara mateix no ho podem fer. Torna-ho a provar d’aquí a uns minuts.",
+        "FAILED": "Alguna cosa ha fallat. Torna-ho a provar d’aquí a uns minuts.",
+        "NEXT_PAID": "Hi ha un altre pagament de renovació encadenat a aquest: recupera primer l’últim."
+      },
+      "invalid": {
+        "title": "Aquest enllaç no és vàlid",
+        "description": "Fes servir l’enllaç de l’últim correu de renovació que et vam enviar."
+      },
+      "already": {
+        "title": "Ja estàs de baixa",
+        "description": "No t’enviarem més correus de renovació de {organization}."
+      },
+      "back": "Veure els comerços amics"
+    },
+    "sponsorDuplicate": {
+      "metaTitle": "Recuperar un pagament de renovació",
+      "title": "Recuperar el segon pagament de la teva renovació",
+      "intro": "{name} va pagar dues vegades la renovació com a comerç amic de {organization}. Pots recuperar sencer el segon pagament.",
+      "amount": "Et tornem",
+      "until": "Ho pots demanar fins al",
+      "ifNot": "Si no ho demanes, aquest pagament val com la renovació de l’any següent. Te’l tornem al mateix mitjà de pagament, amb la factura rectificativa de la gestió.",
+      "submit": "Recuperar el segon pagament",
+      "sending": "Demanant la devolució…",
+      "done": {
+        "title": "Fet: te’l tornem",
+        "text": "PAYCOMET el torna al teu mitjà de pagament i pot trigar uns dies. T’avisarem per correu quan surti."
+      },
+      "errors": {
+        "INVALID_LINK": "Aquest enllaç no és vàlid. Fes servir el del correu que et vam enviar.",
+        "CLOSED": "Ja no es pot demanar: han passat els 14 dies o ja ho vas demanar.",
+        "RATE_LIMITED": "Has fet diversos intents seguits. Espera uns minuts i torna-ho a provar.",
+        "INVOICING_UNAVAILABLE": "Ara mateix no ho podem fer. Torna-ho a provar d’aquí a uns minuts o escriu al suport.",
+        "FAILED": "Alguna cosa ha fallat. Torna-ho a provar d’aquí a uns minuts.",
+        "NEXT_PAID": "Hi ha un altre pagament de renovació encadenat a aquest: recupera primer l’últim."
+      },
+      "invalid": {
+        "title": "Aquest enllaç no és vàlid",
+        "description": "Fes servir l’enllaç del correu de la teva renovació."
+      },
+      "requested": {
+        "title": "Ja està demanada",
+        "description": "Et tornem aquest pagament al teu mitjà de pagament. T’avisarem per correu quan surti."
+      },
+      "closed": {
+        "title": "El termini ha acabat",
+        "description": "Van passar els 14 dies: aquest pagament val com la teva renovació de l’any següent amb {organization}."
+      },
+      "back": "Veure els comerços amics",
+      "nextPaid": {
+        "title": "Abans, recupera l’últim pagament",
+        "description": "Després d’aquest pagament n’hi ha un altre de renovació de {organization} encadenat. Recupera primer l’últim amb el botó del seu correu."
       }
     }
   },
@@ -8673,7 +8856,8 @@
         "panel_payout_invoice_denied": "Pujada de la factura d’una liquidació denegada",
         "panel_payout_invoice_open_denied": "Obertura de la factura d’una liquidació denegada",
         "panel_sponsor_logo_denied": "Pujada del logotip d’un comerç denegada",
-        "panel_dossier_denied": "Descàrrega d’un expedient en PDF denegada"
+        "panel_dossier_denied": "Descàrrega d’un expedient en PDF denegada",
+        "panel_sponsor_invoice_denied": "Pujada o obertura de la factura d’un comerç denegada"
       },
       "double_check": {
         "denied": "Signatura denegada",
@@ -8885,7 +9069,12 @@
         "mode_changed": "Mode dels comerços canviat",
         "thanks_changed": "Agraïment amb el nom als comerços canviat",
         "thanks_hidden": "Nom d’un comerç tret de l’agraïment",
-        "thanks_shown": "Nom d’un comerç tornat a mostrar a l’agraïment"
+        "thanks_shown": "Nom d’un comerç tornat a mostrar a l’agraïment",
+        "tacitly_admitted": "Comerç admès sense decisió en 14 dies",
+        "entity_invoice_uploaded": "Factura de l’entitat a un comerç pujada",
+        "duplicate_refunded": "Devolució demanada pel comerç d’una renovació pagada dues vegades",
+        "duplicate_released": "Retenció acabada: la renovació pagada dues vegades val per a l’any següent",
+        "renewal_opt_out": "Un comerç es va donar de baixa dels correus de renovació"
       },
       "privacy": {
         "account_name_rectified": "Nom d’un compte corregit",
@@ -9310,7 +9499,13 @@
           "donationThanks": "Agraïment a un comerç per la seva donació",
           "amplified": "Avís a un comerç de la seva aportació ampliada",
           "modeChanged": "Avís a qui signa del canvi de mode dels comerços",
-          "donationReceived": "Avís a les persones signants de la donació d’un comerç"
+          "donationReceived": "Avís a les persones signants de la donació d’un comerç",
+          "received": "Avís a un comerç del pagament rebut",
+          "decisionReminder": "Recordatori de decidir sobre un comerç",
+          "tacitlyAdmitted": "Avís de comerç admès sense decisió",
+          "invoiceReminder": "Recordatori de pujar la factura d’un comerç",
+          "entityInvoice": "Factura de l’entitat a un comerç",
+          "badgeEnded": "Avís a un comerç del final del seu distintiu"
         },
         "activityFund": {
           "received": "Avís de diners rebuts al Fons d’activitats",

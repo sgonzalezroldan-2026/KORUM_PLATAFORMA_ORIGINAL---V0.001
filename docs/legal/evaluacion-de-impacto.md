@@ -485,7 +485,7 @@ Todas tienen sprint en el [plan](../PLAN_IMPLEMENTACION_ATOMICO.md). **Ninguna p
 | Claves de ejemplo rechazadas; códigos de acceso cifrados en la cola de emails; cadena de huellas de la auditoría | R2, R14 | 5.11a |
 | Plazo de las lecturas de portería y de los canjes de vales; aviso al voluntario | R13 | 5.13 (hecho: lecturas y aviso) y 5.14c (canjes) |
 | Casilla de aceptación y ventana de resumen en cada pago | Todos | 5.15 |
-| Plazos del contacto y de la facturación de los comercios | R9 | 5.16c |
+| Plazos del contacto y de la facturación de los comercios | R9 | 5.16c (hecho) |
 | Aviso de cada liberación de dinero al email general de la entidad, cuando firma una sola persona | R19 | 5.19 |
 | Destinatario de las facturas vaciado a los 6 años | R9 | 5.20b |
 | Retirada de una imagen en 72 horas y limpieza de ficheros retirados | R3 | 5.24a |

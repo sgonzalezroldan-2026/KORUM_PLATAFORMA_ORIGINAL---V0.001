@@ -20,6 +20,7 @@ import { ideaCenterReplied, ideaQuorumReached } from './definitions-ideas';
 import { pledgeCancelled, pledgeCharged, pledgeFailed, pledgeSkipped, pledgeTermsChange } from './definitions-pledge';
 import { activityFundPaid, activityFundReceived, activityFundReminder, sponsorAwaitingDecision, sponsorLateReceived, sponsorToEntityFund } from './definitions-activity-fund';
 import { sponsorCreditPool, sponsorReassigned, sponsorRejected, sponsorRenewalInvite, sponsorRenewalLink, sponsorRenewalNotice, sponsorRenewed, sponsorWelcome } from './definitions-sponsors';
+import { sponsorBadgeEnded, sponsorDecisionReminder, sponsorEntityInvoice, sponsorInvoiceReminder, sponsorReceived, sponsorTacitlyAdmitted } from './definitions-sponsor-deadlines';
 import { sponsorAmplified, sponsorDonationReceived, sponsorDonationThanks, sponsorModeChanged } from './definitions-sponsor-modes';
 import { kybHolderNotice, orgKybStatus, signerHandover } from './definitions-team';
 import { platformMessage } from './definitions-platform';
@@ -100,6 +101,13 @@ const ENTRIES = [
   register('sponsor.amplified', sponsorAmplified),
   register('sponsor.modeChanged', sponsorModeChanged),
   register('sponsor.donationReceived', sponsorDonationReceived),
+  // Sprint 5.16c: plazos de los comercios en publicidad, factura de la entidad y fin del distintivo.
+  register('sponsor.received', sponsorReceived),
+  register('sponsor.decisionReminder', sponsorDecisionReminder),
+  register('sponsor.tacitlyAdmitted', sponsorTacitlyAdmitted),
+  register('sponsor.invoiceReminder', sponsorInvoiceReminder),
+  register('sponsor.entityInvoice', sponsorEntityInvoice),
+  register('sponsor.badgeEnded', sponsorBadgeEnded),
   register('activityFund.received', activityFundReceived),
   register('activityFund.reminder', activityFundReminder),
   register('activityFund.paid', activityFundPaid),

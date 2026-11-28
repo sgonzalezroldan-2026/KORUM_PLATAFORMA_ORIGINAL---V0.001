@@ -45,7 +45,7 @@ export async function checkSponsorMoney(db: Db, now: Date): Promise<number> {
   const allocatedOf = new Map(allocated.map((row) => [row.sponsorId, row._sum.amountCents ?? 0]));
   const sponsorIds = [...new Set([...poolOf.keys(), ...fundOf.keys(), ...vatOf.keys(), ...allocatedOf.keys()])];
   for (let start = 0; start < sponsorIds.length; start += CHUNK) {
-    const sponsors = await db.sponsor.findMany({ where: { id: { in: sponsorIds.slice(start, start + CHUNK) } }, select: { id: true, organizationId: true, status: true, amountCents: true, reassignedCents: true, entityVatCents: true } });
+    const sponsors = await db.sponsor.findMany({ where: { id: { in: sponsorIds.slice(start, start + CHUNK) } }, select: { id: true, organizationId: true, status: true, amountCents: true, reassignedCents: true, entityVatCents: true, duplicateHeldUntil: true } });
     for (const sponsor of sponsors) {
       const pool = poolOf.get(sponsor.id) ?? 0;
       const fund = fundOf.get(sponsor.id) ?? 0;
@@ -54,8 +54,9 @@ export async function checkSponsorMoney(db: Db, now: Date): Promise<number> {
       const levelDeposited = depositedOf(sponsor.id, 'EXPIRED_POOL');
       const fundLevel = fundLevelCents(fund, levelDeposited);
       const closed = sponsor.status === 'REFUNDED' || sponsor.status === 'REJECTED';
-      // Un comercio admitido ya pasó su IVA al Fondo: en la espera solo puede quedar el de uno pendiente de decidir.
-      const vatWaiting = sponsor.status === 'PENDING';
+      // Un comercio admitido ya pasó su IVA al Fondo: en la espera solo puede quedar el de uno pendiente de decidir o el de una renovación pagada dos veces que
+      // aún puede recuperarse (Sprint 5.16c).
+      const vatWaiting = sponsor.status === 'PENDING' || sponsor.duplicateHeldUntil !== null;
       const kind =
         pool < 0
           ? 'SPONSOR_POOL_NEGATIVE'

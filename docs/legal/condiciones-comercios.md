@@ -1,6 +1,6 @@
 # Condiciones para comercios
 
-> **Documento:** `condiciones-comercios` · **Versión:** 2026-11-20 · **Estado:** VALIDADO por el promotor (2026-11-18; el patrocinio sin moderar de los §5.2 y §6, decisión 78, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `condiciones-comercios` · **Versión:** 2026-11-28 · **Estado:** VALIDADO por el promotor (2026-11-18; el patrocinio sin moderar de los §5.2 y §6, decisión 78, el 2026-11-20; el plazo hasta el Fondo del §7, decisión 117, y la factura de la entidad por email del §5.1, decisión 120, y el plazo parado por una suspensión del §5.2, decisión 119, el 2026-11-28) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** comercios, empresas y profesionales que apoyan a una entidad.
 > **Se acepta en:** el pago del comercio, con la casilla obligatoria «He leído y acepto las condiciones para comercios» y su ventana de resumen (Sprint 5.16b), y en cada renovación. Las notas de este recuadro no forman parte del texto publicado.
 
@@ -58,11 +58,11 @@ Si la entidad te admite, tu comercio aparece durante **un año** como comercio a
 - Un **cartel** para tu escaparate, con un código QR que lleva a la página de comercios de la entidad.
 - Si eliges un *Matching 2x* (tu aportación se reserva para duplicar, euro a euro, lo que aporten las familias), el nombre de tu comercio junto a la campaña.
 
-La publicidad te la presta la entidad. Por eso es ella quien te emite la factura del patrocinio, con su IVA. KORUM te factura solo su gestión.
+La publicidad te la presta la entidad. Por eso es ella quien te emite la factura del patrocinio, con su IVA, y la sube a KORUM: te la enviamos por email para que la descargues. KORUM te factura solo su gestión.
 
 ### 5.2 La entidad revisa tu solicitud
 
-- La entidad comprueba que tu comercio encaja con sus valores y sus normas. Tiene **14 días** desde tu pago.
+- La entidad comprueba que tu comercio encaja con sus valores y sus normas. Tiene **14 días** desde tu pago. Si KORUM suspende a la entidad mientras tanto, el plazo se para y, cuando se levanta la suspensión, le quedan al menos 7 días.
 - **Si no te admite en esos 14 días, te devolvemos el 100 % de lo que pagaste** (el importe, el IVA, la gestión de KORUM y su IVA), de forma automática y al mismo medio de pago, con su factura rectificativa. **Si no decide en ese plazo, quedas admitido** y tu patrocinio sigue adelante como el de cualquier comercio admitido.
 - Si no te admite, el motivo lo escribe la entidad y te llega tal cual. KORUM no lo redacta ni lo revisa.
 - Para revisar tu solicitud, contactarte y emitirte su factura, **la entidad recibe los datos de tu comercio**: nombre comercial, razón social, NIF, domicilio fiscal y tus datos de contacto (persona, email, teléfono, dirección y página web).
@@ -102,7 +102,7 @@ En ningún otro caso se devuelve la aportación de un comercio ni la gestión de
 
 - Tu aportación va a la **campaña que eliges**.
 - Si esa campaña no llega a su meta, o si a un *Matching 2x* le sobra una parte al cerrarse, tu dinero **se lleva a otra campaña activa de la misma entidad**, según la regla que la entidad tenga elegida.
-- Si en **70 días** desde tu pago no se ha podido llevar a ninguna campaña, pasa al **Fondo de actividades** de la entidad: una bolsa que la entidad dedica a sus actividades, sin una campaña concreta.
+- Si no se puede llevar a ninguna campaña, pasa al **Fondo de actividades** de la entidad: una bolsa que la entidad dedica a sus actividades, sin una campaña concreta. Tu dinero **solo espera a una campaña nueva hasta 70 días desde tu pago**.
 - **Si la entidad no publica campañas** (por ejemplo, un colegio privado con ánimo de lucro, que solo puede ofrecer el patrocinio con publicidad), tu patrocinio va directamente a su Fondo de actividades cuando te admite.
 - **Si tu pago llega cuando la campaña ya ha cerrado:** en el modo de donación, se lleva directamente a otra campaña o al Fondo de actividades; en el modo de patrocinio, la entidad decide primero si te admite (punto 5.2).
 - Te avisamos por email de cada uno de estos pasos.

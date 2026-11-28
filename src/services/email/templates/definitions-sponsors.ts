@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { sponsorDocumentPath, sponsorRenewalPath, type SponsorDocumentKind } from '@/lib/seo/portal-routes';
+import { sponsorDocumentPath, sponsorDuplicateRefundPath, sponsorOptOutPath, sponsorRenewalPath, type SponsorDocumentKind } from '@/lib/seo/portal-routes';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
 
 /**
@@ -21,7 +21,8 @@ const documentUrl = (context: TemplateContext, slug: string, kind: SponsorDocume
 
 const termsVersion = z.string().regex(/^\d{4}-\d{2}-\d{2}(?:\.[1-9]\d{0,2})?$/).optional();
 // Desde el Sprint 5.16b, con la versión de las condiciones que aceptó al pagar y el resumen de lo que aplica; una sola acción (revisión R-42).
-const welcomePayload = z.object({ sponsorId: z.number().int().positive(), level: z.enum(['ORO', 'PLATA', 'BRONCE']), matching: z.boolean(), expiresAt: z.iso.datetime(), order, sig, termsVersion });
+// `tacit` (Sprint 5.16c): admitido porque la entidad no decidió en 14 días (decisión 78).
+const welcomePayload = z.object({ sponsorId: z.number().int().positive(), level: z.enum(['ORO', 'PLATA', 'BRONCE']), matching: z.boolean(), expiresAt: z.iso.datetime(), order, sig, termsVersion, tacit: z.boolean().optional() });
 export const sponsorWelcome: TemplateDefinition<z.infer<typeof welcomePayload>> = {
   schema: welcomePayload,
   secretFields: ['sig'],
@@ -35,7 +36,13 @@ export const sponsorWelcome: TemplateDefinition<z.infer<typeof welcomePayload>> 
       subject: t('sponsor.welcome.subject', { organization: organization.name }),
       preheader: t('sponsor.welcome.preheader'),
       title: t('sponsor.welcome.title'),
-      paragraphs: [t('sponsor.welcome.body', { organization: organization.name, level, date }), ...(payload.matching ? [t('sponsor.welcome.matching')] : []), t('sponsor.welcome.summary', { organization: organization.name }), t('sponsor.welcome.documents')],
+      paragraphs: [
+        t(payload.tacit ? 'sponsor.welcome.bodyTacit' : 'sponsor.welcome.body', { organization: organization.name, level, date }),
+        ...(payload.matching ? [t('sponsor.welcome.matching')] : []),
+        t('sponsor.welcome.summary', { organization: organization.name }),
+        t('sponsor.welcome.documents', { organization: organization.name }),
+        t('sponsor.welcome.poster', { organization: organization.name, date })
+      ],
       facts: [
         { label: t('sponsor.welcome.levelLabel'), value: level },
         { label: t('sponsor.welcome.until'), value: date },
@@ -64,6 +71,8 @@ export const sponsorRejected: TemplateDefinition<z.infer<typeof rejectedPayload>
       paragraphs: [
         t('sponsor.rejected.body', { organization: organization.name, amount }),
         t('sponsor.rejected.reason', { reason: payload.reason }),
+        // El motivo lo escribe la entidad y llega tal cual: KORUM no lo redacta ni lo revisa (`L-037`, condiciones para comercios §5.2).
+        t('sponsor.rejected.reasonAuthor', { organization: organization.name }),
         ...(payload.rectified ? [t('sponsor.rejected.rectified')] : [])
       ],
       facts: [{ label: t('sponsor.rejected.amount'), value: amount }],
@@ -82,12 +91,15 @@ export const sponsorRejected: TemplateDefinition<z.infer<typeof rejectedPayload>
  */
 
 const renewalToken = z.string().regex(/^[1-9]\d{0,9}\.\d{10,13}\.[0-9a-f]{64}$/);
+const linkToken = z.string().regex(/^[1-9]\d{0,9}\.[0-9a-f]{64}$/);
+// `optOutToken` (Sprint 5.16c): la baja de estos emails (LSSI art. 21.2, decisión 122). Los mensajes anteriores no la llevan.
 const renewalLinkPayload = z.object({
   sponsorId: z.number().int().positive(),
   amountCents: z.number().int().positive(),
   badgeExpiresAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
-  token: renewalToken
+  token: renewalToken,
+  optOutToken: linkToken.optional()
 });
 type RenewalLinkPayload = z.infer<typeof renewalLinkPayload>;
 
@@ -96,7 +108,7 @@ const renewalUrl = (context: TemplateContext, slug: string, token: string) => co
 function renewalEmail(key: 'renewalNotice' | 'renewalLink' | 'renewalInvite'): TemplateDefinition<RenewalLinkPayload> {
   return {
     schema: renewalLinkPayload,
-    secretFields: ['token'],
+    secretFields: ['token', 'optOutToken'],
     needs: 'organization',
     build(payload, context): EmailContent {
       const { t } = context;
@@ -110,7 +122,8 @@ function renewalEmail(key: 'renewalNotice' | 'renewalLink' | 'renewalInvite'): T
         subject: t(`sponsor.${key}.subject`, { organization: organization.name, date }),
         preheader: t(`sponsor.${key}.preheader`),
         title: t(`sponsor.${key}.title`),
-        paragraphs: [t(`sponsor.${key}.body`, { organization: organization.name, date, amount, until, verb })],
+        // El día que vence, el enlace dice también lo del cartel (`L-038`): ese día no recibe el aviso aparte.
+        paragraphs: [t(`sponsor.${key}.body`, { organization: organization.name, date, amount, until, verb }), ...(key === 'renewalLink' ? [t('sponsor.renewalLink.poster', { organization: organization.name })] : [])],
         facts: [
           { label: t(`sponsor.${key}.amount`), value: amount },
           { label: t(`sponsor.${key}.date`), value: key === 'renewalNotice' ? date : until }
@@ -118,6 +131,9 @@ function renewalEmail(key: 'renewalNotice' | 'renewalLink' | 'renewalInvite'): T
         // Sin cobro automático: el enlace lleva a la renovación, que se paga en la página de Paycomet.
         button: { label: t(`sponsor.${key}.cta`), url: renewalUrl(context, organization.slug, payload.token) },
         footnote: t('sponsor.renewal.footnote'),
+        ...(payload.optOutToken
+          ? { unsubscribe: { label: t('sponsor.renewal.unsubscribe', { organization: organization.name }), url: context.url(`${sponsorOptOutPath(organization.slug)}?${new URLSearchParams({ b: payload.optOutToken }).toString()}`) } }
+          : {}),
         footer: 'transactional'
       };
     }
@@ -144,6 +160,11 @@ const renewedPayload = z.object({
   poolDeadline: z.iso.datetime().optional(),
   manual: z.boolean().optional(),
   chained: z.boolean().optional(),
+  // Renovación pagada dos veces (Sprint 5.16c, decisión 25): hasta cuándo puede recuperarla y el enlace (secreto) para hacerlo.
+  refundUntil: z.iso.datetime().optional(),
+  refundToken: linkToken.optional(),
+  /** Con el botón de recuperar el pago, `expiresAt` es el de sus secretos y la fecha del distintivo va aquí. */
+  badgeExpiresAt: z.iso.datetime().optional(),
   order: z
     .string()
     .regex(/^KR[0-9A-F]{16}$/)
@@ -152,12 +173,12 @@ const renewedPayload = z.object({
 });
 export const sponsorRenewed: TemplateDefinition<z.infer<typeof renewedPayload>> = {
   schema: renewedPayload,
-  secretFields: ['sig'],
+  secretFields: ['sig', 'refundToken'],
   needs: 'organization',
   build(payload, context): EmailContent {
     const { t } = context;
     const organization = organizationOf(context, 'sponsor.renewed');
-    const date = context.formatDate(payload.expiresAt);
+    const date = context.formatDate(payload.badgeExpiresAt ?? payload.expiresAt);
     const amount = context.formatMoney(payload.amountCents);
     const level = t(`sponsor.level.${payload.level}`);
     const destination = payload.placed
@@ -169,14 +190,20 @@ export const sponsorRenewed: TemplateDefinition<z.infer<typeof renewedPayload>> 
       subject: t('sponsor.renewed.subject', { organization: organization.name }),
       preheader: t('sponsor.renewed.preheader'),
       title: t('sponsor.renewed.title'),
-      paragraphs: [t('sponsor.renewed.body', { organization: organization.name, level, date }), ...(payload.chained ? [t('sponsor.renewed.chained', { date })] : []), ...(destination ? [destination] : [])],
+      paragraphs: [
+        t('sponsor.renewed.body', { organization: organization.name, level, date }),
+        ...(payload.chained ? [t(payload.refundUntil ? 'sponsor.renewed.chainedRefund' : 'sponsor.renewed.chained', { date, until: payload.refundUntil ? context.formatDate(payload.refundUntil) : '' })] : []),
+        ...(destination ? [destination] : [])
+      ],
       facts: [
         { label: t('sponsor.welcome.levelLabel'), value: level },
         { label: t('sponsor.welcome.until'), value: date }
       ],
-      // Al justificante y la factura de la renovación, con la firma de su pedido; sin ella (no debería faltar), al directorio.
-      button:
-        payload.order && payload.sig
+      // Pagada dos veces: el botón es el de recuperarla (decisión 25). Si no, al justificante y la factura de la renovación, con la firma de su pedido; sin ella (no debería
+      // faltar), al directorio.
+      button: payload.refundToken
+        ? { label: t('sponsor.renewed.ctaRefund'), url: context.url(`${sponsorDuplicateRefundPath(organization.slug)}?${new URLSearchParams({ d: payload.refundToken }).toString()}`) }
+        : payload.order && payload.sig
           ? { label: t('sponsor.welcome.cta'), url: documentUrl(context, organization.slug, 'justificante', { order: payload.order, sig: payload.sig }) }
           : { label: t('sponsor.reassigned.cta'), url: context.url(`/${organization.slug}/comercios`) },
       footer: 'transactional'

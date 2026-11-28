@@ -16,11 +16,20 @@ export const checkoutResultPath = (orgSlug: string, initiativeId: number): strin
 export const paymentSimulatorPath = (orgSlug: string, initiativeId: number): string => `${checkoutPath(orgSlug, initiativeId)}/simulador`;
 /** Comercios amigos de la entidad (Sprint 3.5). */
 export const sponsorsPath = (orgSlug: string): string => `/${orgSlug}/comercios`;
-/** Documentos del comercio con el mismo enlace firmado de su pedido: justificante, factura del fee, su rectificativa (si se le devolvió) y el cartel del escaparate. */
-export const SPONSOR_DOCUMENTS = ['justificante', 'factura', 'rectificativa', 'cartel'] as const;
+/**
+ * Documentos del comercio con el mismo enlace firmado de su pedido: justificante, factura del fee, su rectificativa (si se le devolvió), el cartel del escaparate y,
+ * desde el Sprint 5.16c, la factura que le emitió la entidad en publicidad (`factura-entidad`).
+ */
+export const SPONSOR_DOCUMENTS = ['justificante', 'factura', 'rectificativa', 'cartel', 'factura-entidad'] as const;
 export type SponsorDocumentKind = (typeof SPONSOR_DOCUMENTS)[number];
 /** Renovación anual de un comercio amigo (Sprint 4.2d): `?r=` con el enlace firmado del email, o `?pedido=&sig=` a la vuelta del pago. */
 export const sponsorRenewalPath = (orgSlug: string): string => `/${orgSlug}/comercios/renovar`;
+/** Recuperar una renovación pagada dos veces (Sprint 5.16c): `?d=` con el enlace del email. */
+export const sponsorDuplicateRefundPath = (orgSlug: string): string => `/${orgSlug}/comercios/renovar/devolver`;
+/** Baja de los emails de renovación (Sprint 5.16c, LSSI art. 21.2): `?b=` con el enlace de cada email. */
+export const sponsorOptOutPath = (orgSlug: string): string => `/${orgSlug}/comercios/baja`;
+/** Descarga de la factura de la entidad (`?pedido=&sig=`), sin prefijo de idioma: es una ruta de la API. */
+export const SPONSOR_ENTITY_INVOICE_DOWNLOAD = '/api/comercios/factura-entidad';
 /** Voto de la votación de redimensionamiento (Sprint 4.4b): `?v=` con el enlace personal del email. No se indexa ni se comparte. */
 export const resizeVotePath = (orgSlug: string): string => `/${orgSlug}/votacion`;
 /** Devolución de las entradas tras un cambio de fecha (Sprint 5.13): el enlace personal del aviso lleva `?d=`. */

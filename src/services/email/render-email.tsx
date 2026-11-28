@@ -47,6 +47,7 @@ export function toPlainText(content: EmailContent, footer: { footer: string; pla
   if (content.facts.length > 0) blocks.push(content.facts.map((fact) => `${fact.label}: ${fact.value}`).join('\n'));
   if (content.button) blocks.push(`${content.button.label}: ${content.button.url}`);
   if (content.footnote) blocks.push(content.footnote);
+  if (content.unsubscribe) blocks.push(`${content.unsubscribe.label}: ${content.unsubscribe.url}`);
   blocks.push('--', footer.footer, footer.platform);
   return `${blocks.join('\n\n')}\n`;
 }
