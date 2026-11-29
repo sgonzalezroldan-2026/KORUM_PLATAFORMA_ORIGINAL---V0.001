@@ -9,7 +9,7 @@ import { registerEntityAndEnterPanel } from './panel-support';
 /**
  * QA-S02 y QA-S05 · cabecera de gestión, cuadro de mandos, kit de medallas y Modelo 182 del panel (Sprint 4.1), en escritorio (1440) y móvil
  * (430), con axe y sin errores de consola. Se da de alta una entidad real por la interfaz (queda sin campañas: estado vacío guiado) y después se
- * le preparan en la base de pruebas tres campañas, la medalla Plata y la Ley 49/2002 verificada para recorrer el resto.
+ * le preparan en la base de pruebas tres campañas, la medalla Plata recién conseguida (Sprint 5.18a: se celebra) y la Ley 49/2002 verificada para recorrer el resto.
  */
 
 test.describe.configure({ mode: 'serial', timeout: 240_000 });
@@ -74,7 +74,7 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     await expect(page.getByRole('button', { name: /Filtrar/ })).toHaveCount(0);
     // Medallas: aún ninguna conseguida, así que no hay kit y se explica en positivo qué falta.
     await expect(page.getByRole('heading', { name: 'Medallas KORUM' })).toBeVisible();
-    await expect(page.getByText('Siguiente medalla: os falta 1 campaña conseguida este curso.')).toBeVisible();
+    await expect(page.getByText('Siguiente medalla: os falta 1 campaña conseguida y liquidada este curso.')).toBeVisible();
     await expect(page.getByRole('button', { name: /Sello y texto para redes/ })).toHaveCount(0);
     // Sin la Ley 49/2002 acreditada no hay descarga del Modelo 182.
     await expect(page.getByText(/justificante nominativo de aportación, sin efectos fiscales/)).toBeVisible();
@@ -85,7 +85,7 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     // --- Se prepara la entidad: Plata, Ley 49/2002 verificada y tres campañas ---
     await withE2eDb((db) =>
       db.query(
-        `UPDATE "Organization" SET "medalRank" = 2, "completedThisYear" = 2, "medalGrantAvailableCents" = 100000, "kybStatus" = 'VERIFIED', ley49 = true, "ley49VerifiedAt" = now(), "contactPhone" = '934 12 88 90', cif = $2 WHERE slug = $1`,
+        `UPDATE "Organization" SET "medalRank" = 2, "completedThisYear" = 2, "completedHistorical" = 2, "medalRankReachedAt" = now(), "medalGrantAvailableCents" = 100000, "kybStatus" = 'VERIFIED', ley49 = true, "ley49VerifiedAt" = now(), "contactPhone" = '934 12 88 90', cif = $2 WHERE slug = $1`,
         [slug, validCif()]
       )
     );
@@ -97,6 +97,11 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     // --- Cuadro de mandos con datos ---
     await expect(page.getByText('Titular verificado')).toBeVisible();
     await expect(page.getByText(/Beca de medalla/)).toContainText('+1.000,00');
+    // Medalla recién conseguida (Sprint 5.18a): el cuadro de mandos la celebra con las campañas del curso y la beca que hay ahora.
+    const celebration = page.getByTestId('medal-level-up');
+    await expect(celebration.getByRole('heading', { level: 2, name: /Habéis conseguido la medalla Plata/ })).toBeVisible();
+    await expect(celebration).toContainText('2 campañas conseguidas y liquidadas este curso');
+    await expect(celebration).toContainText(/Ya tenéis 1\.000,00\s€ de beca sin comisión/);
     const kpis = page.locator('dl dd');
     await expect(kpis).toHaveText(['3', '1', '2', '8.000,00 €', '0']);
     const live = page.getByRole('heading', { level: 3, name: 'Campaña viva E2E' }).locator('xpath=ancestor::li[1]');
@@ -122,7 +127,7 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
 
     // --- Kit de medallas: Bronce y Plata conseguidas, Oro por conseguir ---
     const levels = page.getByRole('heading', { name: 'Medallas KORUM' }).locator('xpath=ancestor::section[1]').getByRole('listitem');
-    await expect(levels.filter({ hasText: 'Medalla Oro' })).toContainText('Siguiente medalla: os falta 1 campaña conseguida este curso.');
+    await expect(levels.filter({ hasText: 'Medalla Oro' })).toContainText('Siguiente medalla: os falta 1 campaña conseguida y liquidada este curso.');
     await expect(levels.filter({ hasText: 'Medalla Oro' }).getByRole('button')).toHaveCount(0);
     await levels.filter({ hasText: 'Medalla Plata' }).getByRole('button', { name: /Sello y texto para redes/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Kit oficial · Medalla Plata' });

@@ -180,7 +180,7 @@ describe('renovación anual de cupos', () => {
 
   it('repone exento, beca de medalla y mantenimiento; las reservas del curso anterior ya no abonan al nuevo', async () => {
     const silver = await silverTier();
-    const organization = await createOrganization(db, { quotaPeriod: '2025-2026', exemptLimitCents: 100_000, exemptRemainingCents: 20_000, medalRank: 2, medalGrantAvailableCents: 0, medalGrantUsedInTitle: 'Toldos', maintPaidCents: 9_800, completedThisYear: 3 });
+    const organization = await createOrganization(db, { quotaPeriod: '2025-2026', exemptLimitCents: 100_000, exemptRemainingCents: 20_000, medalRank: 2, medalGrantAvailableCents: 0, medalGrantUsedInTitle: 'Toldos', maintPaidCents: 9_800, completedThisYear: 3, completedHistorical: 8 });
     const old = await createInitiative(db, organization.id, { status: 'FUNDRAISING', academicYear: '2025-2026', quotaReservedAt: new Date('2026-03-01T10:00:00Z'), quotaReservedExemptCents: 5_000, quotaReservedPeriod: '2025-2026' });
 
     // Las entidades que dejaron otras pruebas se ponen al día antes, para que cada pasada (un lote) llegue a la de esta prueba.

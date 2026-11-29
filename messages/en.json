@@ -1430,6 +1430,28 @@
         "version": "Version",
         "cta": "Read the privacy policy"
       }
+    },
+    "medal": {
+      "tiers": {
+        "1": "Bronze",
+        "2": "Silver",
+        "3": "Gold"
+      },
+      "levelUp": {
+        "subject": "A new {tier} medal for your organisation!",
+        "preheader": "Your campaigns have raised your medal to {tier}, with its commission-free grant.",
+        "title": "{tier} medal earned",
+        "body": "{organization} has earned the KORUM {tier} medal with {campaigns, plural, one {# campaign reached and paid out} other {# campaigns reached and paid out}} this year. Congratulations to the whole community!",
+        "grant": "Your grant free of platform commission grows by {grant} from today, for your next budget campaigns.",
+        "noGrant": "You already had this level’s commission-free grant: it stays for your next budget campaigns.",
+        "kit": "Your dashboard has the medal kit: the impact report, the seal for your website and a text for your social media.",
+        "cta": "Open the dashboard",
+        "facts": {
+          "tier": "Medal",
+          "period": "School year",
+          "available": "Commission-free grant available"
+        }
+      }
     }
   },
   "nav": {
@@ -2496,7 +2518,8 @@
         "medalAvailable": "Medal grant: <strong>+{amount}</strong> exempt from commission.",
         "medalNone": "Medal grant: none available this year.",
         "maintenance": "Platform maintenance: {paid} of {cap} this year.",
-        "maintenanceOff": "Platform maintenance: {amount}"
+        "maintenanceOff": "Platform maintenance: {amount}",
+        "medalAvailableUsed": "Medal grant: <strong>+{amount}</strong> exempt from commission (part of it is already applied to “{title}”)."
       },
       "kybLink": "See the documents",
       "kybLinkFix": "Fix the documents"
@@ -2637,13 +2660,13 @@
     },
     "medals": {
       "title": "KORUM medals",
-      "intro": "Each year, the campaigns you reach raise the organisation’s medal and, with it, its commission-exempt grant. Once a medal is earned, its kit gives you the report, the seal and a text for your social media.",
+      "intro": "Each year, the budget campaigns you reach and pay out raise the organisation’s medal and, with it, its commission-exempt grant: when you move up a level, the difference in grant is yours straight away. The medal never goes down. Once a medal is earned, its kit gives you the report, the seal and a text for your social media.",
       "level": "{name} medal",
       "grantLine": "+{amount} exempt from commission",
       "state": {
         "EARNED": "Earned: its kit is ready.",
-        "NEXT": "Next medal: {missing, plural, =0 {almost there} one {# more reached campaign to go} other {# more reached campaigns to go}} this year.",
-        "LOCKED": "Earned with {required, plural, one {# reached campaign} other {# reached campaigns}} in the year."
+        "NEXT": "Next medal: {missing, plural, =0 {almost there} one {# more campaign reached and paid out to go} other {# more campaigns reached and paid out to go}} this year.",
+        "LOCKED": "Earned with {required, plural, one {# campaign reached and paid out} other {# campaigns reached and paid out}} in the year."
       },
       "kit": {
         "open": "Seal and social text",
@@ -2694,6 +2717,13 @@
         "bronze": "Bronze",
         "silver": "Silver",
         "gold": "Gold"
+      },
+      "levelUp": {
+        "title": "You have earned the {tier} medal!",
+        "body": "{campaigns, plural, one {# campaign reached and paid out} other {# campaigns reached and paid out}} this year, thanks to your families and your community.",
+        "grant": "You now have <strong>{amount}</strong> of grant free of platform commission for your next campaigns. The kit to share it is just below.",
+        "kit": "The kit to share it is just below: the report, the seal and a text for your social media.",
+        "bodyNoCount": "You did it thanks to your families and your community."
       }
     },
     "model182": {
@@ -6076,7 +6106,7 @@
       },
       "medals": {
         "title": "Medals and exemption grants",
-        "hint": "How many campaigns closed during the school year each medal needs, and the exempt grant (at 0%) it gives.",
+        "hint": "How many budget campaigns reached and paid out during the school year each medal needs, and the exempt grant (at 0%) it gives. Medals rise on their own and never go down.",
         "name": {
           "bronze": "Bronze medal",
           "silver": "Silver medal",
@@ -6087,7 +6117,7 @@
         "campaignsError": "Enter a whole number of campaigns, from 1 to 99.",
         "grantError": "Enter a valid amount, with no more than two decimals and no negatives.",
         "orderError": "Each medal must need more campaigns than the previous one: Bronze fewer than Silver and Silver fewer than Gold.",
-        "applies": "It applies from the next allowance renewal (change of school year) and to medals earned from now on: the grant an organisation has available this year may already be partly reserved by a campaign.",
+        "applies": "It applies from the next allowance renewal (change of school year) and to medals earned from now on: when an organisation moves up a level, it receives the difference between the new level’s grant and the previous one straight away. The grant an organisation has available this year may already be partly reserved by a campaign.",
         "save": "Save the medals",
         "saving": "Saving…",
         "saved": "Medals saved."
@@ -9246,6 +9276,10 @@
       },
       "campaign": {
         "rate_limited": "Campaigns: too many attempts in a row to close them early"
+      },
+      "medal": {
+        "campaign_counted": "Campaign counted towards the medal",
+        "level_up": "Medal moved up a level"
       }
     },
     "dossier": {
@@ -9686,6 +9720,9 @@
         },
         "kyb": {
           "holderNotice": "Notice that your identity document has been uploaded"
+        },
+        "medal": {
+          "levelUp": "New medal notice"
         }
       },
       "payoutGapMismatch": "WARNING: less left the piggy bank than the amount for the project and the fee together. The ledger needs to be reviewed.",

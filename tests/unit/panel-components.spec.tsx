@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DashboardBoard } from '@/components/panel/dashboard-board';
 import { MedalKit } from '@/components/panel/medal-kit';
+import { MedalLevelUpCelebration } from '@/components/panel/medal-level-up-celebration';
 import { Model182Card } from '@/components/panel/model182-card';
 import { PanelManagementHeader } from '@/components/panel/panel-management-header';
 import { ToastProvider } from '@/components/ui/toast-provider';
@@ -171,9 +172,9 @@ describe('kit de medallas (QA-S05)', () => {
     expect(bronze).toHaveTextContent('+500,00 € exentos de comisión');
     expect(bronze).toHaveTextContent('Conseguida: ya tenéis su kit.');
     expect(within(bronze!).getByRole('button', { name: /Sello y texto para redes/ })).toBeInTheDocument();
-    expect(silver).toHaveTextContent('Siguiente medalla: os falta 1 campaña conseguida este curso.');
+    expect(silver).toHaveTextContent('Siguiente medalla: os falta 1 campaña conseguida y liquidada este curso.');
     expect(within(silver!).queryByRole('button')).toBeNull();
-    expect(gold).toHaveTextContent('Se consigue con 3 campañas conseguidas en el curso.');
+    expect(gold).toHaveTextContent('Se consigue con 3 campañas conseguidas y liquidadas en el curso.');
     expect(within(gold!).queryByRole('button')).toBeNull();
   });
 
@@ -301,6 +302,35 @@ describe('cabecera de gestión', () => {
     expect(screen.getByText(/Beca de medalla/)).toHaveTextContent('aplicada en «Climatización»');
     expect(screen.getByText(/Mantenimiento de la plataforma/)).toHaveTextContent('50,00 € de 200,00 € este curso');
     expect(screen.queryByRole('button', { name: 'Reenviar la invitación' })).toBeNull();
+  });
+
+  it('tras subir de nivel a mitad de curso enseña la beca que queda y la campaña que ya usó una parte (Sprint 5.18a)', async () => {
+    const header = await PanelManagementHeader({ locale: 'es', organization: { ...headerOrg, medalGrantAvailableCents: 70_000, medalGrantUsedInTitle: 'Pizarras digitales' }, signers, isDirector: true });
+    renderWithIntl(header);
+    expect(screen.getByText(/Beca de medalla/)).toHaveTextContent('+700,00 € exentos de comisión (una parte ya está aplicada en «Pizarras digitales»)');
+  });
+});
+
+describe('celebración de una medalla nueva (Sprint 5.18a)', () => {
+  it('nombra el nivel, las campañas del curso y la beca que hay ahora; sin beca, remite al kit', async () => {
+    renderWithIntl(await MedalLevelUpCelebration({ locale: 'es', rank: 2, tierName: 'Plata', icon: '🥈', campaigns: 2, grantAvailableCents: 70_000 }));
+    const section = screen.getByRole('region', { name: /Habéis conseguido la medalla Plata/ });
+    expect(section).toHaveTextContent('2 campañas conseguidas y liquidadas este curso');
+    expect(section).toHaveTextContent('Ya tenéis 700,00 € de beca sin comisión de plataforma');
+    expect(section).toHaveAttribute('data-rank', '2');
+  });
+
+  it('si la subida fue al final del curso anterior (contador a 0) no dice «0 campañas»', async () => {
+    renderWithIntl(await MedalLevelUpCelebration({ locale: 'es', rank: 2, tierName: 'Plata', icon: '🥈', campaigns: 0, grantAvailableCents: 100_000 }));
+    const section = screen.getByRole('region', { name: /medalla Plata/ });
+    expect(section).toHaveTextContent('Lo habéis conseguido gracias a vuestras familias y a vuestra comunidad.');
+    expect(section).not.toHaveTextContent(/0 campañas/);
+  });
+
+  it('sin beca disponible no habla de importes', async () => {
+    renderWithIntl(await MedalLevelUpCelebration({ locale: 'es', rank: 1, tierName: 'Bronce', icon: '🥉', campaigns: 1, grantAvailableCents: 0 }));
+    expect(screen.getByRole('region', { name: /medalla Bronce/ })).toHaveTextContent('Más abajo está el kit para contarlo');
+    expect(screen.queryByText(/€/)).toBeNull();
   });
 });
 

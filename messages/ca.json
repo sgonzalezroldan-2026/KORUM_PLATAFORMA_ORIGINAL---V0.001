@@ -1430,6 +1430,28 @@
         "version": "Versió",
         "cta": "Llegir la política de privacitat"
       }
+    },
+    "medal": {
+      "tiers": {
+        "1": "Bronze",
+        "2": "Plata",
+        "3": "Or"
+      },
+      "levelUp": {
+        "subject": "Nova medalla {tier} per a la vostra entitat!",
+        "preheader": "Les vostres campanyes han pujat la medalla a {tier}, amb la seva beca sense comissió.",
+        "title": "Medalla {tier} aconseguida",
+        "body": "{organization} ha aconseguit la medalla {tier} de KORUM amb {campaigns, plural, one {# campanya assolida i liquidada} other {# campanyes assolides i liquidades}} aquest curs. Enhorabona a tota la comunitat!",
+        "grant": "La vostra beca sense comissió de plataforma suma {grant} des d’avui, per a les vostres properes campanyes amb pressupost.",
+        "noGrant": "La beca sense comissió d’aquest nivell ja la teníeu: es manté per a les vostres properes campanyes amb pressupost.",
+        "kit": "Al tauler teniu el kit de la medalla: l’informe d’impacte, el segell per al vostre web i un text per a les vostres xarxes.",
+        "cta": "Veure el tauler",
+        "facts": {
+          "tier": "Nivell",
+          "period": "Curs",
+          "available": "Beca sense comissió disponible"
+        }
+      }
     }
   },
   "nav": {
@@ -2496,7 +2518,8 @@
         "medalAvailable": "Beca de medalla: <strong>+{amount}</strong> exempts de comissió.",
         "medalNone": "Beca de medalla: sense beca disponible aquest curs.",
         "maintenance": "Manteniment de la plataforma: {paid} de {cap} aquest curs.",
-        "maintenanceOff": "Manteniment de la plataforma: {amount}"
+        "maintenanceOff": "Manteniment de la plataforma: {amount}",
+        "medalAvailableUsed": "Beca de medalla: <strong>+{amount}</strong> exempts de comissió (una part ja està aplicada a «{title}»)."
       },
       "kybLink": "Veure els documents",
       "kybLinkFix": "Corregir els documents"
@@ -2637,13 +2660,13 @@
     },
     "medals": {
       "title": "Medalles KORUM",
-      "intro": "Cada curs, les campanyes assolides pugen la medalla de l’entitat i amb ella la beca d’import exempt de comissió. Amb la medalla assolida, el kit dona l’informe, el segell i un text per a les vostres xarxes.",
+      "intro": "Cada curs, les campanyes amb pressupost que assoliu i liquideu pugen la medalla de l’entitat, i amb ella la beca d’import exempt de comissió: en pujar de nivell, la diferència de beca és vostra al moment. La medalla no baixa mai. Amb la medalla assolida, el kit dona l’informe, el segell i un text per a les vostres xarxes.",
       "level": "Medalla {name}",
       "grantLine": "+{amount} exempts de comissió",
       "state": {
         "EARNED": "Assolida: ja teniu el kit.",
-        "NEXT": "Següent medalla: {missing, plural, =0 {gairebé la teniu} one {us falta # campanya assolida} other {us falten # campanyes assolides}} aquest curs.",
-        "LOCKED": "S’assoleix amb {required, plural, one {# campanya assolida} other {# campanyes assolides}} al curs."
+        "NEXT": "Següent medalla: {missing, plural, =0 {gairebé la teniu} one {us falta # campanya assolida i liquidada} other {us falten # campanyes assolides i liquidades}} aquest curs.",
+        "LOCKED": "S’assoleix amb {required, plural, one {# campanya assolida i liquidada} other {# campanyes assolides i liquidades}} al curs."
       },
       "kit": {
         "open": "Segell i text per a xarxes",
@@ -2694,6 +2717,13 @@
         "bronze": "Bronze",
         "silver": "Plata",
         "gold": "Or"
+      },
+      "levelUp": {
+        "title": "Heu aconseguit la medalla {tier}!",
+        "body": "{campaigns, plural, one {# campanya assolida i liquidada} other {# campanyes assolides i liquidades}} aquest curs, gràcies a les vostres famílies i a la vostra comunitat.",
+        "grant": "Ja teniu <strong>{amount}</strong> de beca sense comissió de plataforma per a les vostres properes campanyes. Més avall hi ha el kit per explicar-ho.",
+        "kit": "Més avall hi ha el kit per explicar-ho: l’informe, el segell i un text per a les vostres xarxes.",
+        "bodyNoCount": "Ho heu aconseguit gràcies a les vostres famílies i a la vostra comunitat."
       }
     },
     "model182": {
@@ -6076,7 +6106,7 @@
       },
       "medals": {
         "title": "Medalles i beques d’exempció",
-        "hint": "Quantes campanyes tancades durant el curs calen per a cada medalla i la beca exempta (al 0 %) que dona.",
+        "hint": "Quantes campanyes amb pressupost assolides i liquidades durant el curs calen per a cada medalla i la beca exempta (al 0 %) que dona. Les medalles pugen soles i no baixen mai.",
         "name": {
           "bronze": "Medalla de Bronze",
           "silver": "Medalla de Plata",
@@ -6087,7 +6117,7 @@
         "campaignsError": "Escriu un nombre enter de campanyes, d’1 a 99.",
         "grantError": "Escriu un import vàlid, sense més de dos decimals i sense negatius.",
         "orderError": "Cada medalla ha de demanar més campanyes que l’anterior: Bronze menys que Plata i Plata menys que Or.",
-        "applies": "S’aplica des de la propera renovació de quotes (canvi de curs) i a les medalles que es guanyin a partir d’ara: la beca que una entitat té disponible aquest curs pot estar ja en part reservada per una campanya.",
+        "applies": "S’aplica des de la propera renovació de quotes (canvi de curs) i a les medalles que es guanyin a partir d’ara: en pujar de nivell, l’entitat rep al moment la diferència entre la beca del nivell nou i la de l’anterior. La beca que una entitat té disponible aquest curs pot estar ja en part reservada per una campanya.",
         "save": "Desar les medalles",
         "saving": "Desant…",
         "saved": "Medalles desades."
@@ -9246,6 +9276,10 @@
       },
       "campaign": {
         "rate_limited": "Campanyes: massa intents seguits de tancar-les abans d’hora"
+      },
+      "medal": {
+        "campaign_counted": "Campanya comptada per a la medalla",
+        "level_up": "Medalla pujada de nivell"
       }
     },
     "dossier": {
@@ -9686,6 +9720,9 @@
         },
         "kyb": {
           "holderNotice": "Avís que s’ha pujat el teu document d’identitat"
+        },
+        "medal": {
+          "levelUp": "Avís d’una medalla nova"
         }
       },
       "payoutGapMismatch": "ATENCIÓ: de la guardiola va sortir menys que l’import per al projecte i la comissió junts. Cal revisar el llibre major.",

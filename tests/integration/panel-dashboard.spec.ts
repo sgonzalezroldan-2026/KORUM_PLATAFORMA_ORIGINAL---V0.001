@@ -66,13 +66,13 @@ async function createTenant(overrides: Parameters<typeof createOrganization>[1])
 beforeAll(async () => {
   db = createTestClient();
   for (const tier of TIERS) await db.medalTierConfig.upsert({ where: { key: tier.key }, create: tier, update: tier });
-  silverOrg = await createTenant({ name: 'CEIP Plata', medalRank: 2, completedThisYear: 2, medalGrantAvailableCents: 100_000, exemptLimitCents: 100_000, exemptRemainingCents: 40_000, ley49: false });
+  silverOrg = await createTenant({ name: 'CEIP Plata', medalRank: 2, completedThisYear: 2, completedHistorical: 5, medalGrantAvailableCents: 100_000, exemptLimitCents: 100_000, exemptRemainingCents: 40_000, ley49: false });
   otherOrg = await createTenant({ name: 'Colegio Ajeno', medalRank: 3 });
 
   await createInitiative(db, silverOrg.orgId, { status: 'FUNDRAISING', stepIndex: 4, raisedCents: 100_000, title: 'Campaña viva' });
   await createInitiative(db, silverOrg.orgId, { status: 'GOAL_REACHED', stepIndex: 5, raisedCents: 583_300, title: 'Campaña conseguida' });
-  await createInitiative(db, silverOrg.orgId, { status: 'CLOSED', stepIndex: 5, raisedCents: 300_000, title: 'Campaña cerrada' });
-  await createInitiative(db, silverOrg.orgId, { status: 'CLOSED', stepIndex: 5, raisedCents: 777_700, title: 'Campaña del curso pasado', academicYear: shiftCourse(COURSE, -1) });
+  await createInitiative(db, silverOrg.orgId, { status: 'CLOSED', stepIndex: 5, raisedCents: 300_000, title: 'Campaña cerrada', medalCountedAt: NOW, medalCountedPeriod: COURSE });
+  await createInitiative(db, silverOrg.orgId, { status: 'CLOSED', stepIndex: 5, raisedCents: 777_700, title: 'Campaña del curso pasado', academicYear: shiftCourse(COURSE, -1), medalCountedAt: NOW, medalCountedPeriod: shiftCourse(COURSE, -1) });
   await createInitiative(db, silverOrg.orgId, { status: 'BUDGETING', stepIndex: 3, title: 'Borrador' });
   await createInitiative(db, otherOrg.orgId, { status: 'GOAL_REACHED', stepIndex: 5, raisedCents: 999_900, title: 'Campaña de otra entidad' });
 
@@ -146,10 +146,10 @@ describe('kit de medallas (QA-S05)', () => {
   };
   const request = (organizationId: string, levelKey: string, kind: MedalKitRequest['kind']): MedalKitRequest => ({ organizationId, levelKey, kind, locale: 'es', translate, now: NOW });
 
-  it('el informe cuenta solo las campañas conseguidas del curso vigente de esta entidad', async () => {
+  it('el informe cuenta solo las campañas que contaron para la medalla en el curso vigente de esta entidad (Sprint 5.18a: liquidadas, no solo conseguidas)', async () => {
     const impact = await getMedalImpact(db, silverOrg.director, silverOrg.orgId, NOW);
-    expect(impact.achievements.map((item) => item.title).sort()).toEqual(['Campaña cerrada', 'Campaña conseguida']);
-    expect(impact.achievements.reduce((sum, item) => sum + item.raisedCents, 0)).toBe(883_300);
+    expect(impact.achievements.map((item) => item.title)).toEqual(['Campaña cerrada']);
+    expect(impact.achievements.reduce((sum, item) => sum + item.raisedCents, 0)).toBe(300_000);
     expect(impact.activeSponsors).toBe(2);
   });
 
@@ -159,7 +159,7 @@ describe('kit de medallas (QA-S05)', () => {
     expect(pdf.fileName).toMatch(/^korum-medalla-silver-ceip-plata\.pdf$/);
     const pdfText = new TextDecoder().decode(pdf.bytes);
     expect(pdfText.startsWith('%PDF-1.4')).toBe(true);
-    expect(pdfText).toContain('8.833,00');
+    expect(pdfText).toContain('3.000,00');
 
     const svg = await buildMedalKitFile(db, silverOrg.cosigner, request(silverOrg.orgId, 'bronze', 'seal'));
     expect(svg.contentType).toContain('image/svg+xml');

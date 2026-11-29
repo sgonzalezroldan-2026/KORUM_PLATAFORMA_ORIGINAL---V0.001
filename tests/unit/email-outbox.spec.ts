@@ -114,6 +114,8 @@ const SAMPLES: Record<string, unknown> = {
   // Liquidación de campañas y avisos a quienes aportaron (Sprint 4.4a).
   'payout.executed': { initiativeId: 7, payoutId: 12, amountCents: 561_000, destinationType: 'PROVIDER' },
   'payout.changed': { initiativeId: 7, payoutId: 12 },
+  // Medallas que suben solas (Sprint 5.18a).
+  'medal.levelUp': { rank: 2, grantCents: 50_000, availableCents: 70_000, campaigns: 2, period: '2026-2027' },
   'initiative.goalReachedSupporter': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007' },
   'initiative.achievementPhotos': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007' },
   // Campañas vencidas: decisión, votación de redimensionamiento, resultado y aviso de reembolso (Sprint 4.4b).

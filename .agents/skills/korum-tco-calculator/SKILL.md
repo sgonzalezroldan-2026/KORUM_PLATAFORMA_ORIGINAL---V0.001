@@ -11,6 +11,7 @@ description: Motor matemático TCO en céntimos enteros de KORUM. Cargar siempre
 - **Prohibido usar `Float` para dinero:** Todos los importes se expresan en **céntimos enteros (`1 € = 100 cts`)** y los porcentajes en **puntos básicos (`1,00% = 100 bps`, `5,00% = 500 bps`)**, coincidiendo con el formato nativo de Paycomet REST API y eliminando errores de coma flotante IEEE-754.
 - **Independencia 100% de Proveedores:** KORUM nunca suma márgenes ni comisiones sobre presupuestos de proveedores; opera exclusivamente con las reglas transparentes del centro (`customRules: true`) o globales (`globalRules`).
 - **Reserva Reversible de Cupos:** El cupo exento anual (`exemptLimitCents`), la beca de medalla y el tope anual de mantenimiento (`maintAnnualCapCents`) se reservan al pasar a `FUNDRAISING` y **se restituyen íntegramente si la iniciativa se cancela o reembolsa sin éxito**.
+- **Medallas que suben solas (Sprint 5.18a):** una campaña con presupuesto cuenta al terminar de liquidarse (`countCampaignForMedal`, en `src/core/medals/`); al subir de nivel, `medalGrantAvailableCents` suma la diferencia entre la beca del nivel nuevo y la del anterior (`levelUpGrantCents`). El nivel nunca baja. La caducidad de 3 meses del exento y de la beca llega en el Sprint 5.18a2 (decisión 135).
 
 ---
 

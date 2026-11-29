@@ -1,4 +1,5 @@
 import { notifySigners } from '@/core/jobs/notify';
+import { countCampaignForMedal } from '@/core/medals/medal-count';
 import type { Db } from '@/lib/db';
 import { queuePhotosBroadcastIfReady } from '@/services/notifications/supporter-broadcast';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
@@ -7,6 +8,7 @@ import { recordStatusChange } from '@/services/audit/status-change-audit';
  * Cierre de una iniciativa al terminar de enviarse su liquidación (PRD §4.1, `GOAL_REACHED ──doble firma + split transfer──► CLOSED`, Sprint 4.4a), en la
  * transacción que marca la liquidación como hecha. Aviso `payout.executed` a quienes firman (con el paso siguiente: las fotos del Después) y, si las dos
  * fotos ya estaban, el aviso con el Antes y el Después a quienes donaron. Solo cierra una iniciativa en `GOAL_REACHED`: repetirlo no hace nada.
+ * Una campaña con presupuesto cuenta aquí para la medalla de su entidad, que puede subir de nivel con su beca (Sprint 5.18a, decisión 132).
  */
 export async function closeInitiativeAfterPayout(
   tx: Db,
@@ -23,6 +25,7 @@ export async function closeInitiativeAfterPayout(
     amountCents: payout.netPaidCents,
     destinationType: payout.destinationType
   });
+  await countCampaignForMedal(tx, { id: payout.initiativeId, organizationId: payout.organizationId }, now);
   await queuePhotosBroadcastIfReady(tx, payout.initiativeId, now);
   return true;
 }

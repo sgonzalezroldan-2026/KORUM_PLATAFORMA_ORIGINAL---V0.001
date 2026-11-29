@@ -859,6 +859,8 @@ model Organization {
   activeSponsorsCount      Int                  @default(0)
   historicalSponsorsCount  Int                  @default(0)
   medalRank                Int                  @default(0) // 0 = sin medalla; 1 Bronce, 2 Plata, 3 Oro
+  /// Cuándo subió por última vez de nivel (Sprint 5.18a): el panel lo celebra durante 30 días. El nivel nunca baja.
+  medalRankReachedAt       DateTime?
   /// Régimen Ley 49/2002 declarado por la entidad. Solo emite certificados fiscales si además ley49VerifiedAt != null.
   ley49                    Boolean              @default(false)
   ley49VerifiedAt          DateTime?
@@ -867,6 +869,9 @@ model Organization {
   exemptRemainingCents     Int                  @default(100000)
   medalGrantAvailableCents Int                  @default(0)
   medalGrantUsedInTitle    String?
+  /// Beca de medalla concedida en el curso de cupos (Sprint 5.18a, decisión 134): la del nivel en la renovación y, al subir, hasta la del nivel nuevo. La subida
+  /// suma solo lo que falta para llegar a la beca del nivel nuevo, aunque la consola haya cambiado las becas a mitad de curso.
+  medalGrantCourseCents    Int                  @default(0)
   t1Bps                    Int                  @default(500)
   t2Bps                    Int                  @default(400)
   t3Bps                    Int                  @default(300)
@@ -1256,6 +1261,10 @@ model Initiative {
   /// campaña (decisión 128). Se actualizan en la misma transacción que el asiento del cobro o de su devolución.
   overGoalCents              Int               @default(0)
   overGoalGatewayCents       Int               @default(0)
+  /// Medallas (Sprint 5.18a, decisión 132): cuándo contó esta campaña con presupuesto para la medalla de su entidad (al terminar de liquidarse) y en qué curso.
+  /// La marca hace el recuento idempotente; una campaña ya contada sigue contando aunque después llegue un contracargo (decisión 133).
+  medalCountedAt             DateTime?
+  medalCountedPeriod         String?
   /// Estado de la iniciativa en el último aviso a IndexNow que los buscadores aceptaron (Sprint 5.5b). Distinto del actual y uno de los dos público:
   /// toca avisar (se publicó, se cerró o dejó de ser pública). `null`: nunca se ha avisado.
   indexNowStatus             InitiativeStatus?

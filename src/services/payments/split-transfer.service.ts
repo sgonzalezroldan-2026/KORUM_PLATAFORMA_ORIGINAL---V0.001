@@ -280,6 +280,9 @@ export async function executeApprovedPayout(db: Db, provider: PaymentProvider, p
     return { status: 'FAILED', doneCents };
   }
   await inTransaction(db, async (tx) => {
+    // Primero la fila de la entidad (Sprint 5.18a): el cierre cuenta la campaña para la medalla y cambia sus contadores y su beca. Así el orden es el de la decisión
+    // sobre el dinero de una entidad suspendida (entidad → iniciativa) y las dos operaciones nunca se esperan en cruz.
+    await tx.organization.updateMany({ where: { id: payout.organizationId }, data: { updatedAt: now } });
     // También desde FAILED: otra ejecución pudo marcarla así en el instante entre dos repartos.
     const { count } = await tx.escrowPayout.updateMany({ where: { id: payoutId, status: { in: ['PROCESSING', 'FAILED'] } }, data: { status: 'EXECUTED', executedAt: now, paycometTransferId: done[0]?.splitAuthCode ?? null } });
     if (count === 1) await closeInitiativeAfterPayout(tx, { payoutId, initiativeId: payout.initiativeId, organizationId: payout.organizationId, netPaidCents: payout.netPaidCents, destinationType: payout.destinationType }, now);

@@ -1430,6 +1430,28 @@
         "version": "Versión",
         "cta": "Leer la política de privacidad"
       }
+    },
+    "medal": {
+      "tiers": {
+        "1": "Bronce",
+        "2": "Plata",
+        "3": "Oro"
+      },
+      "levelUp": {
+        "subject": "¡Nueva medalla {tier} para vuestra entidad!",
+        "preheader": "Vuestras campañas han subido la medalla a {tier}, con su beca sin comisión.",
+        "title": "Medalla {tier} conseguida",
+        "body": "{organization} ha conseguido la medalla {tier} de KORUM con {campaigns, plural, one {# campaña conseguida y liquidada} other {# campañas conseguidas y liquidadas}} este curso. ¡Enhorabuena a toda la comunidad!",
+        "grant": "Vuestra beca sin comisión de plataforma suma {grant} desde hoy, para vuestras próximas campañas con presupuesto.",
+        "noGrant": "La beca sin comisión de este nivel ya la teníais: se mantiene para vuestras próximas campañas con presupuesto.",
+        "kit": "En el panel tenéis el kit de la medalla: el informe de impacto, el sello para vuestra web y un texto para vuestras redes.",
+        "cta": "Ver el panel",
+        "facts": {
+          "tier": "Medalla",
+          "period": "Curso",
+          "available": "Beca sin comisión disponible"
+        }
+      }
     }
   },
   "nav": {
@@ -2496,7 +2518,8 @@
         "medalAvailable": "Beca de medalla: <strong>+{amount}</strong> exentos de comisión.",
         "medalNone": "Beca de medalla: sin beca disponible este curso.",
         "maintenance": "Mantenimiento de la plataforma: {paid} de {cap} este curso.",
-        "maintenanceOff": "Mantenimiento de la plataforma: {amount}"
+        "maintenanceOff": "Mantenimiento de la plataforma: {amount}",
+        "medalAvailableUsed": "Beca de medalla: <strong>+{amount}</strong> exentos de comisión (una parte ya está aplicada en «{title}»)."
       },
       "kybLink": "Ver los documentos",
       "kybLinkFix": "Corregir los documentos"
@@ -2637,13 +2660,13 @@
     },
     "medals": {
       "title": "Medallas KORUM",
-      "intro": "Cada curso, las campañas conseguidas suben la medalla de la entidad y con ella la beca de importe exento de comisión. Con la medalla conseguida, el kit da el informe, el sello y un texto para vuestras redes.",
+      "intro": "Cada curso, las campañas con presupuesto que conseguís y liquidáis suben la medalla de la entidad, y con ella la beca de importe exento de comisión: al subir de nivel, la diferencia de beca es vuestra al momento. La medalla no baja nunca. Con la medalla conseguida, el kit da el informe, el sello y un texto para vuestras redes.",
       "level": "Medalla {name}",
       "grantLine": "+{amount} exentos de comisión",
       "state": {
         "EARNED": "Conseguida: ya tenéis su kit.",
-        "NEXT": "Siguiente medalla: {missing, plural, =0 {ya casi la tenéis} one {os falta # campaña conseguida} other {os faltan # campañas conseguidas}} este curso.",
-        "LOCKED": "Se consigue con {required, plural, one {# campaña conseguida} other {# campañas conseguidas}} en el curso."
+        "NEXT": "Siguiente medalla: {missing, plural, =0 {ya casi la tenéis} one {os falta # campaña conseguida y liquidada} other {os faltan # campañas conseguidas y liquidadas}} este curso.",
+        "LOCKED": "Se consigue con {required, plural, one {# campaña conseguida y liquidada} other {# campañas conseguidas y liquidadas}} en el curso."
       },
       "kit": {
         "open": "Sello y texto para redes",
@@ -2694,6 +2717,13 @@
         "bronze": "Bronce",
         "silver": "Plata",
         "gold": "Oro"
+      },
+      "levelUp": {
+        "title": "¡Habéis conseguido la medalla {tier}!",
+        "body": "{campaigns, plural, one {# campaña conseguida y liquidada} other {# campañas conseguidas y liquidadas}} este curso, gracias a vuestras familias y a vuestra comunidad.",
+        "grant": "Ya tenéis <strong>{amount}</strong> de beca sin comisión de plataforma para vuestras próximas campañas. Más abajo está el kit para contarlo.",
+        "kit": "Más abajo está el kit para contarlo: el informe, el sello y un texto para vuestras redes.",
+        "bodyNoCount": "Lo habéis conseguido gracias a vuestras familias y a vuestra comunidad."
       }
     },
     "model182": {
@@ -6076,7 +6106,7 @@
       },
       "medals": {
         "title": "Medallas y becas de exención",
-        "hint": "Cuántas campañas cerradas en el curso hacen falta para cada medalla y la beca exenta (al 0 %) que da.",
+        "hint": "Cuántas campañas con presupuesto conseguidas y liquidadas en el curso hacen falta para cada medalla y la beca exenta (al 0 %) que da. Las medallas suben solas y nunca bajan.",
         "name": {
           "bronze": "Medalla Bronce",
           "silver": "Medalla Plata",
@@ -6087,7 +6117,7 @@
         "campaignsError": "Escribe un número entero de campañas, de 1 a 99.",
         "grantError": "Escribe un importe válido, sin más de dos decimales y sin negativos.",
         "orderError": "Cada medalla debe pedir más campañas que la anterior: Bronce menos que Plata y Plata menos que Oro.",
-        "applies": "Se aplica desde la próxima renovación de cupos (cambio de curso) y a las medallas que se ganen a partir de ahora: la beca que una entidad tiene disponible este curso puede estar ya en parte reservada por una campaña.",
+        "applies": "Se aplica desde la próxima renovación de cupos (cambio de curso) y a las medallas que se ganen a partir de ahora: al subir de nivel, la entidad recibe al momento la diferencia entre la beca del nivel nuevo y la del anterior. La beca que una entidad tiene disponible este curso puede estar ya en parte reservada por una campaña.",
         "save": "Guardar las medallas",
         "saving": "Guardando…",
         "saved": "Medallas guardadas."
@@ -9246,6 +9276,10 @@
       },
       "campaign": {
         "rate_limited": "Campañas: demasiados intentos seguidos de cerrarlas antes de tiempo"
+      },
+      "medal": {
+        "campaign_counted": "Campaña contada para la medalla",
+        "level_up": "Medalla subida de nivel"
       }
     },
     "dossier": {
@@ -9686,6 +9720,9 @@
         },
         "kyb": {
           "holderNotice": "Aviso de que se ha subido tu documento de identidad"
+        },
+        "medal": {
+          "levelUp": "Aviso de una medalla nueva"
         }
       },
       "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto y la comisión juntos. Hay que revisar el libro mayor.",

@@ -26,6 +26,8 @@ const OVERVIEW_VIEW = {
   exemptLimitCents: true,
   exemptRemainingCents: true,
   medalRank: true,
+  medalRankReachedAt: true,
+  medalGrantCourseCents: true,
   medalGrantAvailableCents: true,
   medalGrantUsedInTitle: true,
   completedThisYear: true,
@@ -67,8 +69,8 @@ async function countActiveSponsors(db: KorumPrismaClient, organizationId: string
 }
 
 /**
- * Cifras reales para el informe de la medalla: las campañas conseguidas del curso vigente (`quotaPeriod`) con lo recaudado en cada una, y los
- * comercios activos. Lo recaudado sale del contador de la iniciativa, que se actualiza en la misma transacción que el asiento.
+ * Cifras reales para el informe de la medalla: las campañas que contaron para la medalla en el curso vigente (`quotaPeriod`; desde el Sprint 5.18a, las campañas con
+ * presupuesto liquidadas en él, las mismas que suman al contador del curso) con lo recaudado en cada una, y los comercios activos. Lo recaudado sale del contador de la iniciativa, que se actualiza en la misma transacción que el asiento.
  */
 export async function getMedalImpact(db: KorumPrismaClient, actor: SessionActor, organizationId: string, now: Date) {
   await authorizeTenant(db, actor, organizationId, { roles: STAFF, action: 'panel.medal_report', targetType: 'Organization' });
@@ -76,7 +78,7 @@ export async function getMedalImpact(db: KorumPrismaClient, actor: SessionActor,
   if (!organization) throw new ResourceNotFoundError('Entidad');
   const [achievements, activeSponsors, tiers] = await Promise.all([
     db.initiative.findMany({
-      where: { organizationId, status: { in: ['GOAL_REACHED', 'CLOSED'] }, ...(organization.quotaPeriod ? { academicYear: organization.quotaPeriod } : {}) },
+      where: { organizationId, medalCountedAt: { not: null }, ...(organization.quotaPeriod ? { medalCountedPeriod: organization.quotaPeriod } : {}) },
       orderBy: { id: 'asc' },
       select: { title: true, raisedCents: true }
     }),

@@ -114,7 +114,7 @@ describe('QA-C05 · catálogos de traducción', () => {
       'panel.approvals.actions.reject', 'panel.approvals.audit.statusVerified', 'panel.approvals.chat.fromKorum', 'panel.approvals.chat.send', 'panel.approvals.phases.CONVERTED', 'panel.approvals.phases.REJECTED', 'panel.approvals.reject.confirm',
       // Panel de la entidad (Sprint 4.1): «Filtrar», «Taquilla», «fase actual», «Fases de…», «Medalla…», «Plata» y «{raised} de {goal}» se escriben igual en catalán.
       'panel.dashboard.card.formatTicketing', 'panel.dashboard.card.raised', 'panel.dashboard.filter.toggle', 'panel.dashboard.stepState.current', 'panel.dashboard.timeline.stepsLabel',
-      'panel.medals.kit.title', 'panel.medals.level', 'panel.medals.names.silver',
+      'panel.medals.kit.title', 'panel.medals.level', 'panel.medals.names.silver', 'email.medal.tiers.2',
       // Ajustes de la entidad (Sprint 4.2c): «Plata (€)», «Falta», «CIF del titular», «Forma jurídica: …» y «el CIF del titular» se escriben igual en catalán.
       'panel.settings.general.sponsors.tier.silver', 'panel.settings.kyb.documents.missing', 'panel.settings.kyb.identity.cif', 'panel.settings.kyb.identity.legalForm', 'panel.settings.kyb.submit.missingCif',
       // Equipo, grupos y marca (Sprint 4.2e): «Lila», «Turquesa», «Foto de portada», «Portada retirada.» y el patrón «{seat}: {name}» se escriben igual en catalán.

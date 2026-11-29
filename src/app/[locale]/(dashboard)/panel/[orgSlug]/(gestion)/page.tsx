@@ -3,10 +3,12 @@ import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { DashboardBoard } from '@/components/panel/dashboard-board';
 import { MedalKit } from '@/components/panel/medal-kit';
+import { MedalLevelUpCelebration } from '@/components/panel/medal-level-up-celebration';
 import { Model182Card } from '@/components/panel/model182-card';
 import { WelcomeCelebration } from '@/components/panel/welcome-celebration';
 import { WelcomeUrlCleanup } from '@/components/panel/welcome-url-cleanup';
 import { medalLevels } from '@/core/medals/medal-kit';
+import { isMedalCelebrationActive } from '@/core/medals/medal-progress';
 import type { DashboardInitiative } from '@/core/panel/dashboard';
 import { normalizeContactPhone } from '@/core/tax/contact-phone';
 import { model182Years } from '@/core/tax/model182-years';
@@ -55,6 +57,9 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
     paymentsClosed: item.status === 'FUNDRAISING' && item.closesAt > now && !paymentsOpen(item.closesAt, now)
   }));
   const levels = medalLevels(tiers, org.medalRank, org.completedThisYear);
+  // Subida de nivel reciente (Sprint 5.18a): se celebra 30 días, dentro del mismo curso, con el nombre del nivel en el idioma de la persona.
+  const reachedTier = isMedalCelebrationActive(org.medalRankReachedAt, org.medalRank, now, org.quotaPeriod) ? tiers.find((tier) => tier.rank === org.medalRank) : undefined;
+  const medals = await getTranslations({ locale, namespace: 'panel.medals' });
   const { years, defaultYear } = model182Years(now);
   const memberships = actor.memberships.filter((membership) => membership.organizationId === org.id);
   // El Modelo 182 es de las personas que firman por la entidad: el Super-Admin entra al panel, pero no extrae los NIF de las familias.
@@ -75,6 +80,17 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
 
       {welcome ? <WelcomeCelebration locale={locale} entityName={organization.name} /> : null}
       {bienvenida !== undefined ? <WelcomeUrlCleanup /> : null}
+
+      {reachedTier ? (
+        <MedalLevelUpCelebration
+          locale={locale}
+          rank={reachedTier.rank}
+          tierName={medals.has(`names.${reachedTier.key}`) ? medals(`names.${reachedTier.key}`) : reachedTier.name}
+          icon={reachedTier.icon}
+          campaigns={org.completedThisYear}
+          grantAvailableCents={org.medalGrantAvailableCents}
+        />
+      ) : null}
 
       <MedalKit orgSlug={org.slug} entityName={org.name} vertical={org.vertical} period={org.quotaPeriod ?? ''} levels={levels} />
 

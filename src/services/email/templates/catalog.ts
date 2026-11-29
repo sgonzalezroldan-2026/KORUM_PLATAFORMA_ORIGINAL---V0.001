@@ -24,6 +24,7 @@ import { sponsorBadgeEnded, sponsorDecisionReminder, sponsorEntityInvoice, spons
 import { sponsorAmplified, sponsorDonationReceived, sponsorDonationThanks, sponsorModeChanged } from './definitions-sponsor-modes';
 import { kybHolderNotice, orgKybStatus, signerHandover } from './definitions-team';
 import { platformMessage } from './definitions-platform';
+import { medalLevelUp } from './definitions-medals';
 import { orgStanding } from './definitions-standing';
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
 import { initiativeAchievementPhotos, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
@@ -134,6 +135,7 @@ const ENTRIES = [
   register('org.standing', orgStanding),
   register('kyb.holderNotice', kybHolderNotice),
   register('payout.executed', payoutExecuted),
+  register('medal.levelUp', medalLevelUp),
   register('payout.changed', payoutChanged),
   register('initiative.goalReachedSupporter', initiativeGoalReachedSupporter),
   register('initiative.achievementPhotos', initiativeAchievementPhotos),

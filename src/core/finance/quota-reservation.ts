@@ -36,6 +36,7 @@ const MAX_ATTEMPTS = 5;
 
 const QUOTA_FIELDS = {
   organizationId: true,
+  title: true,
   defaultExemptAppliedCents: true,
   medalExemptAppliedCents: true,
   maintFeeCents: true,
@@ -130,6 +131,8 @@ export async function reserveInitiativeQuotas(db: Db, initiativeId: number, now:
         };
       });
       await tx.initiative.update({ where: { id: initiativeId }, data: { quotaReservedPeriod: org.quotaPeriod } });
+      // «Beca usada en …» de la cabecera del panel (Sprint 5.18a): la última campaña que reservó beca de medalla.
+      if (amounts.medal > 0) await tx.organization.updateMany({ where: { id: before.organizationId }, data: { medalGrantUsedInTitle: before.title } });
     } catch (error) {
       // Un error de la base de datos ya aborta toda la transacción (no se puede confirmar); solo hay que deshacer a mano
       // cuando el rechazo es nuestro y la transacción sigue viva.
@@ -188,8 +191,22 @@ export async function releaseInitiativeQuotas(db: Db, initiativeId: number): Pro
       if (isQuotaRejection(error)) await tx.initiative.update({ where: { id: initiativeId }, data: { quotaReleasedAt: null } });
       throw error;
     }
+    if (credited && before.quotaReservedMedalCents > 0) await refreshMedalGrantUsedIn(tx, before.organizationId, before.quotaReservedPeriod);
     return { released: true, credited };
   });
+}
+
+/**
+ * «Beca usada en …» tras devolver la beca de una campaña (Sprint 5.18a): la última campaña del mismo curso que sigue teniendo beca reservada, o nada si ya no
+ * queda ninguna. Quien llama tiene bloqueada la fila de la entidad.
+ */
+async function refreshMedalGrantUsedIn(tx: Db, organizationId: string, period: string | null): Promise<void> {
+  const holder = await tx.initiative.findFirst({
+    where: { organizationId, quotaReservedAt: { not: null }, quotaReleasedAt: null, quotaReservedMedalCents: { gt: 0 }, quotaReservedPeriod: period },
+    orderBy: [{ quotaReservedAt: 'desc' }, { id: 'desc' }],
+    select: { title: true }
+  });
+  await tx.organization.updateMany({ where: { id: organizationId }, data: { medalGrantUsedInTitle: holder?.title ?? null } });
 }
 
 /**
@@ -253,7 +270,7 @@ export async function renewOrganizationQuotas(db: Db, organizationId: string, ne
     const exemptLimitCents = global?.exemptLimitCents ?? current.exemptLimitCents;
     const { count } = await tx.organization.updateMany({
       where: { id: organizationId, quotaPeriod: current.quotaPeriod },
-      data: { quotaPeriod: newPeriod, exemptLimitCents, exemptRemainingCents: exemptLimitCents, medalGrantAvailableCents: tier?.grantCents ?? 0, medalGrantUsedInTitle: null, maintPaidCents: 0, completedThisYear: 0 }
+      data: { quotaPeriod: newPeriod, exemptLimitCents, exemptRemainingCents: exemptLimitCents, medalGrantAvailableCents: tier?.grantCents ?? 0, medalGrantCourseCents: tier?.grantCents ?? 0, medalGrantUsedInTitle: null, maintPaidCents: 0, completedThisYear: 0 }
     });
     if (count !== 1) return { renewed: false };
     await audit('quota.renewed');

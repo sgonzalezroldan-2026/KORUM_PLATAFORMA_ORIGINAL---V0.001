@@ -138,9 +138,11 @@ describe('medallas', () => {
     expect([bronze, silver, gold].map((level) => isKitAvailable(level!))).toEqual([true, true, false]);
   });
 
-  it('la beca se resume como aplicada, disponible o sin beca', () => {
+  it('la beca se resume como aplicada, disponible (con la parte ya usada) o sin beca', () => {
     expect(medalGrantStatus({ availableCents: 0, usedInTitle: 'Climatización' })).toEqual({ kind: 'USED', title: 'Climatización' });
-    expect(medalGrantStatus({ availableCents: 100_000, usedInTitle: null })).toEqual({ kind: 'AVAILABLE', cents: 100_000 });
+    expect(medalGrantStatus({ availableCents: 100_000, usedInTitle: null })).toEqual({ kind: 'AVAILABLE', cents: 100_000, usedInTitle: null });
+    // Al subir de nivel a mitad de curso (Sprint 5.18a) queda beca aunque ya se usara una parte: se enseñan las dos cosas.
+    expect(medalGrantStatus({ availableCents: 50_000, usedInTitle: 'Climatización' })).toEqual({ kind: 'AVAILABLE', cents: 50_000, usedInTitle: 'Climatización' });
     expect(medalGrantStatus({ availableCents: 0, usedInTitle: null })).toEqual({ kind: 'NONE' });
   });
 

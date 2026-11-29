@@ -50,7 +50,7 @@
 | **TCO / pizarra TCO** | Desglose interno del coste total de una campaña en el Estudio (5 líneas en `BUDGET`). |
 | **Desglose de 4 líneas** | Versión pública del presupuesto, que suma exactamente la meta. |
 | **Importe exento** | Cupo anual sin comisión (`exemptLimitCents`, 1.000 € por defecto). |
-| **Medallas y becas** | Bronce, Plata y Oro según campañas logradas; cada una amplía el importe exento. |
+| **Medallas y becas** | Bronce, Plata y Oro según las campañas con presupuesto conseguidas y liquidadas en el curso; cada una amplía el importe exento con su beca. Suben solas al liquidar, con la diferencia de beca al momento, y nunca bajan (Sprint 5.18a). |
 | **Comisión por tramos** | Porcentaje de KORUM sobre el resto sujeto (`t1`/`t2`/`t3`). |
 | **Mantenimiento ("La Baza")** | Cuota opcional por campaña con tope anual que se desactiva sola al alcanzarse. |
 | **Aportación voluntaria a KORUM** | Importe opcional que la familia puede añadir para sostener la plataforma (`guaranteeContributionCents`; sugerido por `fullIntegrityCheckCents`). Check **desmarcado** por defecto. Nunca "propina". |

@@ -96,7 +96,9 @@ export async function PanelManagementHeader({
                 {grant.kind === 'USED'
                   ? t('header.quotas.medalUsed', { title: grant.title })
                   : grant.kind === 'AVAILABLE'
-                    ? t.rich('header.quotas.medalAvailable', { amount: money(grant.cents), strong })
+                    ? grant.usedInTitle
+                      ? t.rich('header.quotas.medalAvailableUsed', { amount: money(grant.cents), title: grant.usedInTitle, strong })
+                      : t.rich('header.quotas.medalAvailable', { amount: money(grant.cents), strong })
                     : t('header.quotas.medalNone')}
               </li>
               <li>

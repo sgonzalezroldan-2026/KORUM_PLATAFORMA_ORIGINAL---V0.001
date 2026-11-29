@@ -63,7 +63,7 @@ resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resue
 | **P20** | Revisión de nativo de catalán e inglés | 🟠 | Promotor + Externo | SESIÓN I1, con los textos congelados |
 | **P21** | Accesibilidad real con lector de pantalla y teclado | 🟠 | Promotor | Prueba del promotor tras el 6.1c; correcciones en el 6.1e |
 | **P22** | Higiene de claves: rotar la clave de Stitch | 🟠 | Promotor | Gestión del promotor, **hoy** |
-| **P23** | Verificación de la deuda heredada | 🟡 | Claude | **Hecho** en el Sprint 5.10c (2026-11-21); las medallas que no suben solas, al Sprint 5.18a |
+| **P23** | Verificación de la deuda heredada | 🟡 | Claude | **Hecho** en el Sprint 5.10c (2026-11-21); las medallas que no suben solas, **hecho** en el Sprint 5.18a (2026-11-29) |
 | **P24** | Monedero con saldo de Mi Hucha | — | — | **Descartado** (2026-11-18): KORUM no guardará saldo. El modo se retira del código en el Sprint 5.24b |
 | **P25** | Decisiones pequeñas que quedan (5) | — | Promotor | **Decidido** en la SESIÓN D1 (2026-11-18): lo que trae de código va al 5.24a (soporte) y al 5.24b (guía sin Gemini); casilla de Mi Hucha en el 6.1b |
 | **P26** | Deuda menor y cosmética | 🟢 | Claude | Sprint 5.24b (la tarifa guardada de la taquilla, en el 5.18) |
@@ -101,6 +101,8 @@ resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resuelto (Sprint 5.10b) |resue
 | **N25** | Deudas de la entidad con KORUM: detección automática y módulo de la consola para avisar, cobrar de liquidaciones posteriores, impedir publicar y suspender, todo con la aprobación del Super-Admin (decisión 75) | 🟠 | Claude | Sprint 5.20c |
 | **N26** | Repaso de las fugas de dinero del 2026-11-20: coste de devoluciones y contracargos en la consola, expediente para contracargos, donación mínima de 5 €, sin recuperación de la aportación voluntaria, margen negativo, validez de vales de 3 meses, tope de meta opcional, comercio sin moderar admitido y Auto-Impulso con tope (decisiones 72 a 74 y 76 a 81) | 🟠 | Claude | Sprints 5.15, 5.16c, 5.17b, 5.18, 5.19b, 5.20a y 5.21 |
 | **N27** | Devolución parcial de vales retenida (`ON_HOLD`) por un contracargo o una devolución por otro importe: herramienta de la consola para revisarla y liberarla o anularla, con auditoría | 🟡 | Claude | Sprint 5.19b |
+| **N28** | Caducidad de las exenciones sin comisión a los 3 meses naturales (decisión 135): el importe exento por defecto y la beca de medalla, cada parte con su plazo, con avisos, ajuste en la consola y los textos de precios, portada y condiciones para entidades corregidos | 🟠 | Claude | Sprint 5.18a2 |
+| **N29** | Tope de descuento por campaña (petición del promotor del 2026-11-29): que las exenciones acumuladas (importe exento por defecto, beca de medalla, categoría exenta y, desde el 5.25e, la exención por recomendación) no dejen una campaña gratis ni en negativo para KORUM; el Super-Admin fija en el motor de reglas globales (y por entidad en la ficha 360º) el máximo exento por campaña en euros y en porcentaje de su importe; lo que pase del tope queda sin gastar para la siguiente campaña. Los descuentos siguen sirviendo para que se hagan campañas a lo largo del año | 🟠 | Claude | Sprint 5.18a2 |
 
 ### 3.3 Los 27 puntos legales abiertos, por destino
 
@@ -259,6 +261,7 @@ Tu revisión y ajuste de **textos y mensajes** de la landing y de **microcorrecc
 
 ### P20 · Revisión de nativo ca/en · 🟠 · M · Promotor + Externo
 **Casi todos los sprints la dejan pendiente.** Hoy los textos en catalán e inglés los escribió el mismo modelo. Se hace **una sola vez, al final**, cuando P11, P12, P13 y los textos legales estén congelados, para no pagarla dos veces. Incluye: espacios `home`, `nav`, `finder`, `calculator`, `cookies`, `marketing`, `auth`, `registration`, `panel`, `gate`, `admin`, `portal`, `email`, `audit` y los de pase, vales, categorías y expediente; «piggy bank»; «the school» frente a clubes y centros culturales; los nombres de curso de la plantilla (Regla 03 §5), que hoy salen sin traducir en el selector ca/en; y la traducción de los textos legales de la SESIÓN T1.
+- **Anotado en el Sprint 5.18a (2026-11-29):** «Mi Hucha» se traduce como «Guardiola» en catalán y «Piggy Bank» en inglés en todo el catálogo (portal, emails y consola), mientras que en los ajustes de la consola se trata como nombre propio. Decidir en la revisión si se mantiene el nombre «Mi Hucha» en las tres lenguas o la traducción, y aplicarlo igual en todas partes.
 - **Destino:** SESIÓN I1, una sola vez y con los textos congelados.
 
 ### P23 · Verificación de la deuda heredada · 🟡 · S · Claude *(tema nuevo)*
@@ -267,7 +270,7 @@ Algunas deudas de sprints antiguos se movieron de ficha en ficha y no sé si sig
   - **Ya hechos, se tachan:** KYB exigido al publicar (`publishInitiative` rechaza sin `kybStatus = VERIFIED`, en campañas, taquillas y vales); purga de altas sin verificar a los 7 días (5.10b); email directo a la entidad desde la ficha 360º (5.3; desde el 5.10c su texto se conserva 12 meses); aviso `org.kybStatus` al verificar o devolver los documentos; liberar el CIF al devolverlos; aviso al caducar un relevo (`EXPIRED`, también desde la tarea diaria); listado de campañas exentas por el candado semántico en el motor de reglas; alertas de reembolso atascado (`REFUND_STUCK`) y de factura atascada con su resolución en la consola; metas de la semilla cuadradas al céntimo (lo vigila el escáner de invariantes).
   - **Fuera de alcance hasta el piloto (ya anotado):** el adaptador SMTP (el registro lo deja como mejora posterior; hoy solo Brevo).
   - **Vivo y con sprint:** **las medallas no suben solas.** `completedThisYear`, `completedHistorical` y `medalRank` solo los pone la semilla y `medalGrantUsedInTitle` nunca se rellena: con entidades reales nadie sube de nivel ni recibe la beca del nivel nuevo, y «Cerradas (Año / Hist.)» se queda en 0. **Destino: Sprint 5.18a** (decisión del promotor, 2026-11-21), con las preguntas de cuándo cuenta una campaña, qué pasa si luego se devuelve y si la beca nueva vale a mitad de curso.
-- **Destino:** Sprint 5.10c (hecho); lo que queda, Sprint 5.18a.
+- **Destino:** Sprint 5.10c (hecho); las medallas, Sprint 5.18a (hecho el 2026-11-29: suben solas al liquidar una campaña con presupuesto, con la diferencia de beca, «beca usada en …», celebración y email).
 
 ### P8 · Imágenes y animaciones las hace Claude · 🟢 · S · Claude
 Decidido el 2026-11-16. Falta ejecutar: actualizar la guía de IA §5, la Regla 04 §3.4, `CLAUDE.md`, la skill de marca y las fichas del plan que citan Gemini («Gemini Argon» para revisión de nativo, revisión cruzada y 6.1, «Gemini Flash» como alternativa de modelo; la revisión cruzada con Gemini la descartó el promotor en la SESIÓN D1; hay 53 menciones repartidas en `AGENTS.md`, la Regla 04, el plan y la guía), y ejecutar `node scripts/sync-ai-context.mjs`. Límite honesto: Claude no genera fotografías ni ilustraciones en mapa de bits (ver P25.5).

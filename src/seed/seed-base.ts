@@ -108,6 +108,8 @@ export async function seedOrganizations(db: KorumPrismaClient, seed: KorumSeedDa
         ley49VerifiedAt: org.ley49 ? KYB_REVIEWED_AT : null,
         quotaPeriod: clock.academicYear,
         medalGrantUsedInTitle: org.medalGrantUsedInTitle ?? null,
+        // Beca concedida en el curso (Sprint 5.18a): la entera de su nivel, la que repone la renovación.
+        medalGrantCourseCents: seed.medalsConfig.find((tier) => tier.rank === org.medalRank)?.grantCents ?? 0,
         ...advertisingOf(org.id, KYB_REVIEWED_AT)
       },
       update: {}

@@ -144,8 +144,11 @@ async function settleSeedPayout(
   db: KorumPrismaClient,
   input: { payoutId: number; initiativeId: number; netPaidCents: number; destinationSplitId: string | null; approvedAt: Date; executedAt: Date; transferId: string }
 ): Promise<void> {
-  // La campaña se cierra al enviarse su liquidación (como en `closeInitiativeAfterPayout`): su ficha lleva esa fecha.
+  // La campaña se cierra al enviarse su liquidación (como en `closeInitiativeAfterPayout`): su ficha lleva esa fecha. Una campaña con presupuesto queda contada para la
+  // medalla en su curso (Sprint 5.18a): los contadores de la semilla ya la incluyen, así que no vuelve a sumar.
   await db.initiative.updateMany({ where: { id: input.initiativeId, closedAt: null }, data: { closedAt: input.executedAt } });
+  const closed = await db.initiative.findUniqueOrThrow({ where: { id: input.initiativeId }, select: { format: true, academicYear: true, closedAt: true } });
+  if (closed.format === 'BUDGET') await db.initiative.updateMany({ where: { id: input.initiativeId, medalCountedAt: null }, data: { medalCountedAt: closed.closedAt ?? input.executedAt, medalCountedPeriod: closed.academicYear } });
   const statusOf = async () => (await db.escrowPayout.findUniqueOrThrow({ where: { id: input.payoutId }, select: { status: true } })).status;
   if ((await statusOf()) === 'EXECUTED') return;
   if ((await statusOf()) === 'PENDING_DOUBLE_CHECK') {

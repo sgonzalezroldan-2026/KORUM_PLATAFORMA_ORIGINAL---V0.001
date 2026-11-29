@@ -211,6 +211,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'kyb.submitted',
     'kyb.verified',
     'panel.medal_kit_downloaded',
+    'medal.campaign_counted',
+    'medal.level_up',
     'quota.period_assigned',
     'quota.renewed'
   ],

@@ -174,7 +174,7 @@ async function verifyQuotas(db: KorumPrismaClient, seed: KorumSeedData, check: C
   for (const school of seed.schools) {
     const org = await db.organization.findUniqueOrThrow({
       where: { id: school.id },
-      select: { exemptLimitCents: true, exemptRemainingCents: true, medalGrantAvailableCents: true, medalRank: true, maintPaidCents: true, maintAnnualCapCents: true, quotaPeriod: true, kybReviewedAt: true }
+      select: { exemptLimitCents: true, exemptRemainingCents: true, medalGrantAvailableCents: true, medalGrantCourseCents: true, medalRank: true, maintPaidCents: true, maintAnnualCapCents: true, quotaPeriod: true, kybReviewedAt: true }
     });
     const reservations = await db.initiative.findMany({
       where: { organizationId: school.id, quotaReservedAt: { not: null } },
@@ -207,6 +207,8 @@ async function verifyQuotas(db: KorumPrismaClient, seed: KorumSeedData, check: C
     const medalGrant = seed.medalsConfig.find((tier) => tier.rank === org.medalRank)?.grantCents ?? 0;
     check(org.exemptRemainingCents === org.exemptLimitCents - currentExempt, `${school.id}: le quedan ${org.exemptRemainingCents} de exento y deberían ser ${org.exemptLimitCents - currentExempt}`);
     check(org.medalGrantAvailableCents === medalGrant - currentMedal, `${school.id}: le quedan ${org.medalGrantAvailableCents} de beca y deberían ser ${medalGrant - currentMedal}`);
+    // Beca concedida en el curso (Sprint 5.18a): la entera de su nivel, como la deja la renovación; la subida de nivel suma sobre ella.
+    check(org.medalGrantCourseCents === medalGrant, `${school.id}: tiene concedidos ${org.medalGrantCourseCents} de beca en el curso y deberían ser ${medalGrant}`);
     check(org.maintPaidCents === currentMaint && org.maintPaidCents <= org.maintAnnualCapCents, `${school.id}: mantenimiento acumulado ${org.maintPaidCents} y sus campañas reservan ${currentMaint}`);
   }
 }

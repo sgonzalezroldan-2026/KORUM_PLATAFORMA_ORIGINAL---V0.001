@@ -36,12 +36,15 @@ export function medalLevels(tiers: readonly MedalTier[], medalRank: number, comp
   });
 }
 
-export type MedalGrantStatus = { kind: 'USED'; title: string } | { kind: 'AVAILABLE'; cents: number } | { kind: 'NONE' };
+export type MedalGrantStatus = { kind: 'USED'; title: string } | { kind: 'AVAILABLE'; cents: number; usedInTitle: string | null } | { kind: 'NONE' };
 
-/** La beca exenta de la medalla de este curso: ya usada en una campaña, disponible (con su importe) o sin beca. */
+/**
+ * La beca exenta de la medalla de este curso: disponible (con su importe y, si ya se usó una parte, la última campaña que la usó), toda usada (en qué campaña)
+ * o sin beca. Desde el Sprint 5.18a la beca puede crecer a mitad de curso al subir de nivel, así que una parte usada no tapa la que queda.
+ */
 export function medalGrantStatus(input: { availableCents: number; usedInTitle: string | null }): MedalGrantStatus {
+  if (input.availableCents > 0) return { kind: 'AVAILABLE', cents: input.availableCents, usedInTitle: input.usedInTitle };
   if (input.usedInTitle) return { kind: 'USED', title: input.usedInTitle };
-  if (input.availableCents > 0) return { kind: 'AVAILABLE', cents: input.availableCents };
   return { kind: 'NONE' };
 }
 
