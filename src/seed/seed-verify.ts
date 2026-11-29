@@ -210,6 +210,10 @@ async function verifyQuotas(db: KorumPrismaClient, seed: KorumSeedData, check: C
     // Beca concedida en el curso (Sprint 5.18a): la entera de su nivel, como la deja la renovación; la subida de nivel suma sobre ella.
     check(org.medalGrantCourseCents === medalGrant, `${school.id}: tiene concedidos ${org.medalGrantCourseCents} de beca en el curso y deberían ser ${medalGrant}`);
     check(org.maintPaidCents === currentMaint && org.maintPaidCents <= org.maintAnnualCapCents, `${school.id}: mantenimiento acumulado ${org.maintPaidCents} y sus campañas reservan ${currentMaint}`);
+    // Partes de la exención (Sprint 5.18a2): lo que queda de las vigentes del curso es lo que dicen los cupos de la entidad.
+    const lots = await db.exemptionLot.groupBy({ by: ['kind'], where: { organizationId: school.id, period: org.quotaPeriod, expiredAt: null }, _sum: { remainingCents: true } });
+    const lotSum = (kind: 'DEFAULT' | 'MEDAL') => lots.find((row) => row.kind === kind)?._sum.remainingCents ?? 0;
+    check(lotSum('DEFAULT') === org.exemptRemainingCents && lotSum('MEDAL') === org.medalGrantAvailableCents, `${school.id}: sus partes de la exención suman ${lotSum('DEFAULT')} y ${lotSum('MEDAL')}, y sus cupos dicen ${org.exemptRemainingCents} y ${org.medalGrantAvailableCents}; ejecuta npm run db:reset`);
   }
 }
 

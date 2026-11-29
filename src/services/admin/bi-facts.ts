@@ -53,7 +53,9 @@ export async function loadGlobalRules(db: Db): Promise<KorumGlobalRulesCents> {
     voucherFeeBps: config.voucherFeeBps,
     maintActive: config.maintActive,
     maintPerInitCents: config.maintPerInitCents,
-    maintAnnualCapCents: config.maintAnnualCapCents
+    maintAnnualCapCents: config.maintAnnualCapCents,
+    exemptCapPerCampaignCents: config.exemptCapPerCampaignCents,
+    exemptCapPerCampaignBps: config.exemptCapPerCampaignBps
   };
 }
 

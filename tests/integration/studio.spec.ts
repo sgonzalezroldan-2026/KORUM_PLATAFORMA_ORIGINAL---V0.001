@@ -105,9 +105,10 @@ describe('guardar el borrador', () => {
     const second = await saveStudioDraft(db, cosigner, organization.id, budget({ initiativeId: first.initiativeId, costMatCents: 100_000, costInstCents: 0 }));
     expect(second).toMatchObject({ initiativeId: first.initiativeId, created: false });
     const row = await db.initiative.findUniqueOrThrow({ where: { id: first.initiativeId } });
-    // 1.000 € + 10 % = 1.100 €: 1.000 € exentos y 100 € al 5 % = 5,00 €; 45 cobros de 25 €.
-    expect(row.bracketFeeCents).toBe(500);
-    expect(row.goalCents).toBe(112_100);
+    // 1.000 € + 10 % = 1.100 €. Con el tope por campaña (Sprint 5.18a2, 50 % y 1.500 €) usa 550 € exentos y 550 € al 5 % = 27,50 €; 46 cobros de 25 €.
+    expect(row.bracketFeeCents).toBe(2_750);
+    expect(row.defaultExemptAppliedCents).toBe(55_000);
+    expect(row.goalCents).toBe(114_300);
     expect(await db.initiative.count({ where: { organizationId: organization.id } })).toBe(1);
   });
 

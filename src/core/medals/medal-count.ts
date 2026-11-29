@@ -1,5 +1,7 @@
 import { academicYearFor } from '@/core/finance/academic-year';
-import { renewOrganizationQuotas } from '@/core/finance/quota-reservation';
+import { grantExemptionLot, syncExemptionLots, validityMonths } from '@/core/finance/exemption-lots';
+import { lastValidDayOf } from '@/core/finance/exemption-rules';
+import { renewOrganizationQuotas } from '@/core/finance/quota-renewal';
 import { notifySigners } from '@/core/jobs/notify';
 import { inTransaction, type Db } from '@/lib/db';
 import { levelUpGrant, rankAfterCampaigns } from './medal-progress';
@@ -26,7 +28,7 @@ export async function countCampaignForMedal(db: Db, initiative: { id: number; or
     if (row.format !== 'BUDGET' || row.medalCountedAt || row.organizationId !== initiative.organizationId) return { counted: false };
 
     const { quotaPeriod: periodBefore } = await tx.organization.findUniqueOrThrow({ where: { id: initiative.organizationId }, select: { quotaPeriod: true } });
-    if (periodBefore !== null) await renewOrganizationQuotas(tx, initiative.organizationId, academicYearFor(now));
+    if (periodBefore !== null) await renewOrganizationQuotas(tx, initiative.organizationId, academicYearFor(now), now);
 
     const marked = await tx.initiative.updateMany({ where: { id: initiative.id, organizationId: initiative.organizationId, format: 'BUDGET', medalCountedAt: null }, data: { medalCountedAt: now } });
     if (marked.count !== 1) return { counted: false };
@@ -54,6 +56,11 @@ export async function countCampaignForMedal(db: Db, initiative: { id: number; or
     if (toRank <= organization.medalRank) return { counted: true, period, completedThisYear: organization.completedThisYear, levelUp: null };
 
     const { grantCents, grantedThisCourseCents } = levelUpGrant(tiers, organization.medalGrantCourseCents, toRank);
+    // La diferencia de beca es una parte propia, con su plazo desde hoy: no alarga lo que quedaba de la beca anterior (decisión 135). Antes se cierran las partes vencidas,
+    // para que la caché de la beca sume solo lo vigente más la parte nueva.
+    await syncExemptionLots(tx, initiative.organizationId, now);
+    const { medalGrantAvailableCents: availableBefore } = await tx.organization.findUniqueOrThrow({ where: { id: initiative.organizationId }, select: { medalGrantAvailableCents: true } });
+    const lot = await grantExemptionLot(tx, { organizationId: initiative.organizationId, kind: 'MEDAL', source: 'MEDAL_LEVEL_UP', period, cents: grantCents, startsAt: now, months: await validityMonths(tx) });
     await tx.organization.update({
       where: { id: initiative.organizationId },
       data: { medalRank: toRank, medalRankReachedAt: now, medalGrantAvailableCents: { increment: grantCents }, medalGrantCourseCents: grantedThisCourseCents }
@@ -66,15 +73,16 @@ export async function countCampaignForMedal(db: Db, initiative: { id: number; or
         action: 'medal.level_up',
         targetType: 'Organization',
         targetId: initiative.organizationId,
-        metadataJson: { ...levelUp, period, completedThisYear: organization.completedThisYear, initiativeId: initiative.id }
+        metadataJson: { ...levelUp, period, completedThisYear: organization.completedThisYear, initiativeId: initiative.id, lotId: lot?.id ?? null, expiresAt: lot?.expiresAt.toISOString() ?? null }
       }
     });
     await notifySigners(tx, initiative.organizationId, 'medal.levelUp', `${period ?? 'none'}:${toRank}`, {
       rank: toRank,
       grantCents,
-      availableCents: organization.medalGrantAvailableCents + grantCents,
+      availableCents: availableBefore + grantCents,
       campaigns: organization.completedThisYear,
-      period: period ?? ''
+      period: period ?? '',
+      ...(lot ? { grantLastDay: lastValidDayOf(lot.expiresAt) } : {})
     });
     return { counted: true, period, completedThisYear: organization.completedThisYear, levelUp };
   });

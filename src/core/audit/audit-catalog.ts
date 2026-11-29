@@ -214,7 +214,10 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'medal.campaign_counted',
     'medal.level_up',
     'quota.period_assigned',
-    'quota.renewed'
+    'quota.renewed',
+    // Exenciones con plazo (Sprint 5.18a2): una parte que caduca sin usarse entera y un saldo que pasa a seguirse por partes.
+    'exemption.expired',
+    'exemption.balance_tracked'
   ],
   account: [
     'account.passkey_added',

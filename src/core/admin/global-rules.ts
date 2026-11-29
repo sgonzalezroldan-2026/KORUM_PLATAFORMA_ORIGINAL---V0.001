@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GUARANTEE_MAX_CENTS } from '@/core/checkout/checkout-limits';
+import { EXEMPTION_VALIDITY_MONTHS_MAX, EXEMPTION_VALIDITY_MONTHS_MIN } from '@/core/finance/exemption-rules';
 import type { KorumGlobalRulesCents } from '@/types/korum.types';
 
 /**
@@ -58,7 +59,11 @@ export const globalRulesSchema = z
     maintPerInitCents: cents(GLOBAL_RULE_LIMITS.maintPerInitCents),
     maintAnnualCapCents: cents(GLOBAL_RULE_LIMITS.maintAnnualCapCents),
     maxCampaignDays: z.number().int().min(1).max(GLOBAL_RULE_LIMITS.maxCampaignDays),
-    creditPoolMaxDays: z.number().int().min(1).max(GLOBAL_RULE_LIMITS.creditPoolMaxDays)
+    creditPoolMaxDays: z.number().int().min(1).max(GLOBAL_RULE_LIMITS.creditPoolMaxDays),
+    // Sprint 5.18a2 (decisiones 135 a 137): meses que vale cada parte de la exención y tope de descuento por campaña (manda el menor).
+    exemptionValidityMonths: z.number().int().min(EXEMPTION_VALIDITY_MONTHS_MIN).max(EXEMPTION_VALIDITY_MONTHS_MAX),
+    exemptCapPerCampaignCents: cents(GLOBAL_RULE_LIMITS.exemptLimitCents),
+    exemptCapPerCampaignBps: bps
   })
   .strict();
 
@@ -67,7 +72,7 @@ export type GlobalRuleKey = keyof GlobalRulesInput;
 
 /** Reglas de precio (las del cálculo de la pizarra) a partir de las globales completas: lo que consume la salud de precios. */
 export function pricingRulesOf(rules: GlobalRulesInput): KorumGlobalRulesCents {
-  const { maxCampaignDays: _maxCampaignDays, creditPoolMaxDays: _creditPoolMaxDays, ...pricing } = rules;
+  const { maxCampaignDays: _maxCampaignDays, creditPoolMaxDays: _creditPoolMaxDays, exemptionValidityMonths: _exemptionValidityMonths, ...pricing } = rules;
   return pricing;
 }
 
@@ -130,6 +135,8 @@ export const PRICING_CODES = [
   'BRACKET_THRESHOLDS_INVALID',
   'BRACKET_CLIFF',
   'BRACKET_RATES_NOT_DECREASING',
+  'EXEMPT_CAP_NO_REVENUE',
+  'EXEMPT_CAP_NEGATIVE',
   'SOURCE_NEGATIVE_MARGIN'
 ] as const;
 

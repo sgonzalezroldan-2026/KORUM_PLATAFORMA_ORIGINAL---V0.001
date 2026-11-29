@@ -1,5 +1,8 @@
 import { academicYearFor } from '@/core/finance/academic-year';
-import { renewOrganizationQuotas } from '@/core/finance/quota-reservation';
+import { inTransaction } from '@/lib/db';
+import { liveExemptionLots, syncExemptionLots } from '@/core/finance/exemption-lots';
+import { lastValidDayOf } from '@/core/finance/exemption-rules';
+import { renewOrganizationQuotas } from '@/core/finance/quota-renewal';
 import { bracketConfigFor } from '@/core/finance/tco.service';
 import { TICKETING_CATEGORY, type StudioVertical } from '@/core/studio/studio-draft';
 import { isForProfitSchool } from '@/core/ticketing/voucher-rules';
@@ -74,7 +77,7 @@ async function findStudioInitiative(db: Db, organizationId: string, initiativeId
  * Reglas y cupos con los que se calcula la pizarra. Lo usan el panel (para pintarla) y el servicio (para guardar y publicar), por eso recibe un `Db` ya
  * autorizado: quien llama es responsable de haber pasado la guardia de esa entidad.
  */
-export async function loadStudioContext(db: Db, organizationId: string): Promise<StudioContext & { organizationName: string; contentLocale: 'es' | 'ca' | 'en'; slug: string }> {
+export async function loadStudioContext(db: Db, organizationId: string, now: Date = new Date()): Promise<StudioContext & { organizationName: string; contentLocale: 'es' | 'ca' | 'en'; slug: string }> {
   const [organization, global, globalCategories, customCategories] = await Promise.all([
     db.organization.findUnique({
       where: { id: organizationId },
@@ -90,6 +93,9 @@ export async function loadStudioContext(db: Db, organizationId: string): Promise
         t3Bps: true,
         exemptRemainingCents: true,
         medalGrantAvailableCents: true,
+        exemptCapPerCampaignCents: true,
+        exemptCapPerCampaignBps: true,
+        quotaPeriod: true,
         medalRank: true,
         maintActive: true,
         maintPerInitCents: true,
@@ -126,6 +132,8 @@ export async function loadStudioContext(db: Db, organizationId: string): Promise
     donationTicketCents: organization.donationPresetsCents[organization.defaultDonationIdx] ?? 2500,
     exemptRemainingCents: organization.exemptRemainingCents,
     medalGrantAvailableCents: organization.medalGrantAvailableCents,
+    exemptionLots: (await liveExemptionLots(db, organizationId, organization.quotaPeriod, now)).map((lot) => ({ kind: lot.kind, remainingCents: lot.remainingCents, lastDay: lastValidDayOf(lot.expiresAt) })),
+    exemptCap: { maxCents: organization.exemptCapPerCampaignCents, maxBps: organization.exemptCapPerCampaignBps },
     medalRank: organization.medalRank,
     maint: { active: organization.maintActive, perInitCents: organization.maintPerInitCents, annualCapCents: organization.maintAnnualCapCents, paidCents: organization.maintPaidCents },
     ticketFee: { fixedCents: organization.ticketFeeFixedCents, pctBps: organization.ticketFeeBps },
@@ -145,8 +153,10 @@ export async function loadStudioContext(db: Db, organizationId: string): Promise
  */
 export async function loadFreshStudioContext(db: Db, organizationId: string, now: Date) {
   const organization = await db.organization.findUnique({ where: { id: organizationId }, select: { quotaPeriod: true } });
-  if (organization?.quotaPeriod) await renewOrganizationQuotas(db, organizationId, academicYearFor(now));
-  return loadStudioContext(db, organizationId);
+  if (organization?.quotaPeriod) await renewOrganizationQuotas(db, organizationId, academicYearFor(now), now);
+  // Lo que ya caducó no entra en la pizarra (Sprint 5.18a2): se cierra antes de calcular. Solo escribe si hay algo vencido o descuadrado.
+  if (organization) await inTransaction(db, (tx) => syncExemptionLots(tx, organizationId, now));
+  return loadStudioContext(db, organizationId, now);
 }
 
 /** Contexto del Estudio y lista de iniciativas de la entidad (las más recientes primero) para el selector. */

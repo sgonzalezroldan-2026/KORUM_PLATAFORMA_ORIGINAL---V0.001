@@ -239,7 +239,9 @@ export interface LegalContact {
   privacyEmail: string | null;
 }
 
-export function ActivationStep({ draft, errors, update, exemptLimitCents, groupCount, legalContact }: StepProps & { exemptLimitCents: number; groupCount: number; legalContact: LegalContact }) {
+export type ExemptTerms = { months: string; capPct: string; cap: string };
+
+export function ActivationStep({ draft, errors, update, exemptLimitCents, exemptTerms, groupCount, legalContact }: StepProps & { exemptLimitCents: number; exemptTerms: ExemptTerms; groupCount: number; legalContact: LegalContact }) {
   const t = useTranslations('registration');
   const locale = useLocale() as Locale;
   return (
@@ -249,7 +251,7 @@ export function ActivationStep({ draft, errors, update, exemptLimitCents, groupC
           {t('activation.title', { name: draft.name })}
         </h3>
         <ul className="flex list-disc flex-col gap-2 ps-5">
-          <li>{t.rich('activation.exempt', { amount: formatCents(exemptLimitCents, locale), strong: (chunks) => <strong className="font-corp tabular-nums text-varsity-emerald">{chunks}</strong> })}</li>
+          <li>{t.rich('activation.exempt', { amount: formatCents(exemptLimitCents, locale), months: exemptTerms.months, capPct: exemptTerms.capPct, cap: exemptTerms.cap, strong: (chunks) => <strong className="font-corp tabular-nums text-varsity-emerald">{chunks}</strong> })}</li>
           <li>{t('activation.groups', { count: groupCount, vertical: t(`vertical.${draft.vertical}`) })}</li>
           <li>{draft.signatureMode === 'SINGLE' ? t('activation.signersSingle', { director: draft.director.roleLabel }) : t('activation.signers', { director: draft.director.roleLabel, cosigner: draft.cosigner.roleLabel })}</li>
           <li>{t('activation.kyb')}</li>

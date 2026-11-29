@@ -1449,8 +1449,31 @@
         "facts": {
           "tier": "Medalla",
           "period": "Curso",
-          "available": "Beca sin comisión disponible"
-        }
+          "available": "Beca sin comisión disponible (en total)"
+        },
+        "grantUntil": "Esta beca nueva vale hasta el {date} (23:59, hora de España): basta con publicar la campaña antes de esa fecha."
+      }
+    },
+    "exemption": {
+      "kinds": {
+        "DEFAULT": "Importe exento del curso",
+        "MEDAL": "Beca de medalla"
+      },
+      "partValue": "{amount}, hasta el {date}",
+      "publishInTime": "Basta con publicar la campaña antes de cada fecha (23:59, hora de España). Lo que no uséis a tiempo caduca, y si una campaña se cancela o se devuelve, lo que reservó vuelve solo si aún no ha caducado.",
+      "capNote": "Cada campaña tiene un tope de lo que usa sin comisión, que veis con sus cifras en el panel y en el Estudio; lo que sobra queda para la siguiente campaña, dentro de su plazo.",
+      "cta": "Preparar una campaña",
+      "granted": {
+        "subject": "Vuestro importe sin comisión de este curso",
+        "preheader": "Lo que tenéis sin comisión de plataforma y hasta cuándo.",
+        "title": "Ya tenéis vuestro importe sin comisión",
+        "body": "{organization} tiene ya disponible su importe sin comisión de plataforma para las campañas con presupuesto. Cada parte vale hasta su fecha, en la lista de abajo."
+      },
+      "expiringSoon": {
+        "subject": "Vuestro importe sin comisión caduca el {date}",
+        "preheader": "Aún estáis a tiempo de usarlo en una campaña.",
+        "title": "Vuestro importe sin comisión caduca pronto",
+        "body": "A {organization} le queda importe sin comisión de plataforma sin usar, y caduca el {date}. Si tenéis una campaña en mente, es buen momento para publicarla. Lo que os queda está en la lista de abajo."
       }
     }
   },
@@ -1555,7 +1578,7 @@
     "atAverage": "Con {average} de media harían falta {count, plural, one {# aportación} other {# aportaciones}}: el {pct} de la comunidad.",
     "tooMuch": "Con {average} de media no bastaría ni con toda la comunidad: suma comercios o ajusta el objetivo.",
     "ifHalf": "Si participa una de cada dos familias, la aportación media sería de <strong>{average}</strong>.",
-    "disclaimer": "Cifras orientativas con las tarifas vigentes: los primeros {exempt} de cada curso no pagan comisión. La meta final la calcula el Estudio con vuestro presupuesto real.",
+    "disclaimer": "Cifras orientativas con las tarifas vigentes: cada curso, {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después); cada campaña usa como mucho el {exemptCapPct} (hasta {exemptCap}). La meta final la calcula el Estudio con vuestro presupuesto real.",
     "needData": "Completa el presupuesto y el número de personas para ver el cálculo.",
     "announce": "Meta a publicar: {goal}. Por reunir entre las familias: {remaining}.",
     "costReadAs": "Lo leemos como {amount}."
@@ -1576,7 +1599,7 @@
       "figuresTitle": "Tarifas vigentes",
       "figures": [
         "Alta de entidades: gratis.",
-        "Los primeros {exempt} de cada curso no pagan comisión; después, {t1Rate}, {t2Rate} o {t3Rate} según el tamaño de la iniciativa (tramos hasta {t1Max} y {t2Max}).",
+        "Cada curso tenéis {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después), para vuestras campañas del primer trimestre; después, {t1Rate}, {t2Rate} o {t3Rate} según el tamaño de la iniciativa (tramos hasta {t1Max} y {t2Max}).",
         "Pasarela de pago: {gatewayRate} más {gatewayFixed} por aportación, incluida en la meta que ven las familias.",
         "Entradas: «Gastos de gestión digital» de {ticketFixed} más el {ticketRate} del precio.",
         "Patrocinio de comercios: el 100 % del nivel elegido llega a la iniciativa; el fee de gestión publicitaria ({sponsorFee} más IVA) se suma encima.",
@@ -1592,7 +1615,7 @@
       "colPrice": "Qué se paga",
       "noteFlat": "El neto es lo que necesita la entidad para pagar la mejora. La tarifa se decide por el neto total de la iniciativa y se aplica solo a la parte que supera lo exento.",
       "noteMarginal": "El neto es lo que necesita la entidad para pagar la mejora. Cada tramo paga únicamente la parte del neto que cae dentro de él.",
-      "exemptLabel": "Primeros {exempt} de cada curso",
+      "exemptLabel": "{exempt} sin comisión cada curso",
       "exemptValue": "Sin comisión",
       "tier1Label": "Neto de hasta {t1Max}",
       "tier1Value": "{t1Rate} sobre la parte que supera lo exento",
@@ -1622,7 +1645,7 @@
         "title": "Recaudar fondos para colegios y AMPA/AFA",
         "description": "Financia climatización, sombra o pizarras digitales con campañas todo o nada, doble firma por defecto y devolución del 100 % si no se llega.",
         "h1": "Cómo financiar mejoras en tu colegio sin manejar efectivo",
-        "answer": "KORUM permite que un colegio o su AMPA/AFA proponga una mejora, la apruebe con las firmas que decida la entidad (por defecto, doble firma) y la financie con las aportaciones de las familias en una campaña «todo o nada»: si no se llega a la meta, se devuelve el 100 % a cada persona. Los primeros {exempt} de cada curso no pagan comisión.",
+        "answer": "KORUM permite que un colegio o su AMPA/AFA proponga una mejora, la apruebe con las firmas que decida la entidad (por defecto, doble firma) y la financie con las aportaciones de las familias en una campaña «todo o nada»: si no se llega a la meta, se devuelve el 100 % a cada persona. Cada curso tenéis {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después): publicad pronto vuestras campañas.",
         "sections": [
           {
             "title": "Qué puede hacer tu colegio",
@@ -1656,7 +1679,7 @@
           {
             "title": "Cuánto cuesta",
             "paragraphs": [
-              "Dar de alta el colegio es gratis. Los primeros {exempt} de cada curso no pagan comisión; a partir de ahí, la comisión va del {t1Rate} al {t3Rate} según el tamaño de la iniciativa. Todas las tarifas están en la página de precios."
+              "Dar de alta el colegio es gratis. Cada curso tenéis {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después): publicad pronto vuestras campañas; a partir de ahí, la comisión va del {t1Rate} al {t3Rate} según el tamaño de la iniciativa. Todas las tarifas están en la página de precios."
             ]
           }
         ],
@@ -1667,7 +1690,7 @@
         "title": "Recaudar fondos para clubes deportivos",
         "description": "Financia material, desplazamientos o instalaciones del club con campañas todo o nada, entradas con QR, y devolución del 100 % si no se llega.",
         "h1": "Cómo recaudar fondos para un club deportivo base",
-        "answer": "KORUM da a un club deportivo base una forma ordenada de recaudar: campañas «todo o nada» para material, desplazamientos o instalaciones, entradas con QR para sus eventos y retos por equipo en positivo. Si una campaña no llega a la meta, se devuelve el 100 %. Los primeros {exempt} de cada temporada no pagan comisión.",
+        "answer": "KORUM da a un club deportivo base una forma ordenada de recaudar: campañas «todo o nada» para material, desplazamientos o instalaciones, entradas con QR para sus eventos y retos por equipo en positivo. Si una campaña no llega a la meta, se devuelve el 100 %. Cada temporada tenéis {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después): publicad pronto vuestras campañas.",
         "sections": [
           {
             "title": "Pensado para cómo funciona un club",
@@ -1700,7 +1723,7 @@
           {
             "title": "Cuánto cuesta",
             "paragraphs": [
-              "El alta es gratis y los primeros {exempt} de cada temporada no pagan comisión. Las entradas llevan unos «Gastos de gestión digital» de {ticketFixed} más el {ticketRate} del precio, siempre desglosados antes de pagar."
+              "El alta es gratis y cada temporada tenéis {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después). Las entradas llevan unos «Gastos de gestión digital» de {ticketFixed} más el {ticketRate} del precio, siempre desglosados antes de pagar."
             ]
           }
         ],
@@ -1711,7 +1734,7 @@
         "title": "Financiar proyectos de entidades culturales",
         "description": "Bandas, coros, teatros y asociaciones: financia proyectos con campañas todo o nada, entradas QR y devolución del 100 % si no se llega a la meta.",
         "h1": "Cómo financiar los proyectos de una entidad cultural",
-        "answer": "KORUM ayuda a una asociación, banda, coro, escuela o grupo de teatro a financiar instrumentos, vestuario, giras o actividades con campañas «todo o nada»: el dinero solo se usa si se alcanza la meta y, si no, se devuelve el 100 % a cada persona. Los primeros {exempt} de cada año no pagan comisión.",
+        "answer": "KORUM ayuda a una asociación, banda, coro, escuela o grupo de teatro a financiar instrumentos, vestuario, giras o actividades con campañas «todo o nada»: el dinero solo se usa si se alcanza la meta y, si no, se devuelve el 100 % a cada persona. Cada año tenéis {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después): publicad pronto vuestras campañas.",
         "sections": [
           {
             "title": "Para quién es",
@@ -1739,7 +1762,7 @@
           {
             "title": "Cuánto cuesta",
             "paragraphs": [
-              "El alta es gratis. Los primeros {exempt} de cada año no pagan comisión; después, del {t1Rate} al {t3Rate} según el tamaño del proyecto."
+              "El alta es gratis. Cada año tenéis {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después), para vuestras campañas del primer trimestre; después, del {t1Rate} al {t3Rate} según el tamaño del proyecto."
             ]
           }
         ],
@@ -1847,9 +1870,9 @@
       },
       "precios": {
         "title": "Precios y tarifas",
-        "description": "Alta gratuita. Los primeros {exempt} de cada curso sin comisión; después, del {t1Rate} al {t3Rate}. Consulta todas las tarifas con detalle.",
+        "description": "Alta gratuita. Cada curso, {exempt} sin comisión durante {exemptMonths} meses; después, del {t1Rate} al {t3Rate}. Consulta todas las tarifas con detalle.",
         "h1": "Precios de KORUM: qué se paga y quién lo paga",
-        "answer": "Dar de alta una entidad es gratis. KORUM cobra una comisión por tramos solo sobre lo que supera los primeros {exempt} de cada curso, y el coste de la pasarela de pago ya va incluido en la meta que ven las familias.",
+        "answer": "Dar de alta una entidad es gratis. KORUM cobra una comisión por tramos solo sobre lo que supera los {exempt} sin comisión de cada curso (valen {exemptMonths} meses desde el 1 de septiembre, o desde el alta si os dais de alta después, y cada campaña usa como mucho el {exemptCapPct}, hasta {exemptCap}), y el coste de la pasarela de pago ya va incluido en la meta que ven las familias.",
         "sections": [
           {
             "title": "Qué incluye la meta que ven las familias",
@@ -1957,7 +1980,7 @@
             "faq": [
               {
                 "q": "¿Cuánto cuesta usar KORUM?",
-                "a": "El alta es gratis. Los primeros {exempt} de cada curso no pagan comisión; después, del {t1Rate} al {t3Rate} según el tamaño de la iniciativa. Las tarifas completas están en la página de precios."
+                "a": "El alta es gratis. Cada curso tenéis {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después), para vuestras campañas del primer trimestre; después, del {t1Rate} al {t3Rate} según el tamaño de la iniciativa. Las tarifas completas están en la página de precios."
               },
               {
                 "q": "¿Puede darse de alta un colegio público?",
@@ -2201,7 +2224,7 @@
     "metaTitle": "Dar de alta tu colegio, AMPA o club",
     "metaDescription": "Alta gratuita en 3 pasos para colegios (a través de su AMPA/AFA o su titular), clubes y entidades culturales, con doble firma.",
     "title": "Dad de alta vuestra comunidad",
-    "intro": "Tres pasos y estáis dentro, sin cuota de alta. Los primeros {exempt} que recaudéis cada curso no pagan comisión de plataforma.",
+    "intro": "Tres pasos y estáis dentro, sin cuota de alta. Cada curso tenéis {exempt} sin comisión de plataforma durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después): usadlos pronto.",
     "haveAccount": "¿Ya tenéis cuenta?",
     "login": "Iniciar sesión",
     "formLabel": "Formulario de alta",
@@ -2312,7 +2335,7 @@
     },
     "activation": {
       "title": "Así queda {name}",
-      "exempt": "Los primeros <strong>{amount}</strong> de este curso, sin comisión de plataforma.",
+      "exempt": "<strong>{amount}</strong> sin comisión de plataforma durante {months} meses desde el 1 de septiembre (o desde el alta). Cada campaña usa como mucho el {capPct}, hasta {cap}.",
       "groups": "{count} grupos para los retos ({vertical}), que podréis ajustar.",
       "signers": "Doble firma: {director} y {cosigner}.",
       "kyb": "Antes de la primera campaña con cobro subiréis los documentos del titular (CIF, estatutos o acta, DNI de quien representa y titularidad de la cuenta).",
@@ -2516,10 +2539,15 @@
         "exempt": "Sin comisión de plataforma: <strong>{remaining}</strong> de {total} disponibles.",
         "medalUsed": "Beca de medalla: aplicada en «{title}».",
         "medalAvailable": "Beca de medalla: <strong>+{amount}</strong> exentos de comisión.",
-        "medalNone": "Beca de medalla: sin beca disponible este curso.",
+        "medalNone": "Beca de medalla: ahora no tenéis beca disponible.",
         "maintenance": "Mantenimiento de la plataforma: {paid} de {cap} este curso.",
         "maintenanceOff": "Mantenimiento de la plataforma: {amount}",
-        "medalAvailableUsed": "Beca de medalla: <strong>+{amount}</strong> exentos de comisión (una parte ya está aplicada en «{title}»)."
+        "medalAvailableUsed": "Beca de medalla: <strong>+{amount}</strong> exentos de comisión (una parte ya está aplicada en «{title}»).",
+        "partUntil": "{amount} hasta el {date}",
+        "publishInTime": "Basta con publicar la campaña antes de cada fecha (23:59, hora de España). Lo que no se usa a tiempo caduca.",
+        "cap": "Cada campaña puede usar como mucho el {pct} de lo que recibe la entidad, y nunca más de {amount}, sin comisión. Lo que sobra queda para la siguiente.",
+        "capAmountOnly": "Cada campaña puede usar como mucho {amount} sin comisión. Lo que sobra queda para la siguiente.",
+        "partExpired": "{amount} caducaron el {date} sin usarse"
       },
       "kybLink": "Ver los documentos",
       "kybLinkFix": "Corregir los documentos"
@@ -4041,7 +4069,11 @@
         "goalLabelResized": "Meta fija tras la votación",
         "ticketNetNote": "Si no se vende todo, al llegar la fecha del evento la entidad recibe lo vendido, con el mantenimiento rebajado en la misma proporción.",
         "badgeVouchers": "Vales",
-        "goalLabelVouchers": "Meta (vales vendidos)"
+        "goalLabelVouchers": "Meta (vales vendidos)",
+        "exemptCap": "Tope por campaña: esta campaña usa como mucho {cap} sin comisión (el {pct} de lo que recibe la entidad, y nunca más de {amount}). Os quedan {left} para la siguiente campaña, hasta la fecha de cada parte.",
+        "exemptPart": "{part, select, MEDAL {Beca de medalla} other {Importe exento}}: {amount} disponibles hasta el {date}",
+        "exemptCapAmountOnly": "Tope por campaña: esta campaña usa como mucho {cap} sin comisión. Os quedan {left} para la siguiente campaña, hasta la fecha de cada parte.",
+        "exemptNone": "Ahora no os queda importe sin comisión: lo del curso ya se usó o caducó. Lo veis con sus fechas en la cabecera del panel."
       },
       "blockers": {
         "title": "Para publicar falta:",
@@ -5352,7 +5384,9 @@
         "BRACKET_THRESHOLDS_INVALID": "El límite del tramo 1 ({t1MaxCents}) supera al del tramo 2 ({t2MaxCents}): el tramo 2 queda vacío.",
         "BRACKET_CLIFF": "Con {exemptCents} exentos, un presupuesto de {thresholdCents} paga {feeAtCents} de comisión y uno 1 céntimo mayor paga {feeAboveCents}: subir el presupuesto baja la comisión.{cliffCount, plural, one {} other { Hay # saltos así; el mayor baja {worstDropCents}.}} Considera el modo marginal.",
         "BRACKET_RATES_NOT_DECREASING": "Las tarifas por tramos no bajan al subir de tramo ({t1Bps} · {t2Bps} · {t3Bps}): es lo contrario de un descuento por volumen.",
-        "SOURCE_NEGATIVE_MARGIN": "Esta fuente acumula un margen de {marginCents} (ingreso menos la pasarela de sus cobros)."
+        "SOURCE_NEGATIVE_MARGIN": "Esta fuente acumula un margen de {marginCents} (ingreso menos la pasarela de sus cobros).",
+        "EXEMPT_CAP_NO_REVENUE": "Con los topes elegidos, una entidad con la exención más alta ({maxExemptCents}) puede hacer una campaña de {netCents} sin pagar comisión: usa {exemptCents} exentos. Baja el porcentaje ({capBps}) o el importe ({capCents}) del tope por campaña.",
+        "EXEMPT_CAP_NEGATIVE": "Con los topes elegidos, una campaña de {netCents} con {exemptCents} exentos paga {feeCents} de comisión, y la pasarela que su meta no cubre si todas las aportaciones son de 5 € es {uncoveredCents}: KORUM perdería {lossCents}. Baja el porcentaje ({capBps}) o el importe ({capCents}) del tope por campaña."
       },
       "adjust": "Ajustar",
       "accept": "Aceptar y registrar",
@@ -5577,7 +5611,7 @@
         "SPLIT_ID_IN_USE": "Ese identificador de cuenta destino ya lo usa otra entidad.",
         "PUBLISHED_TICKETING": "La entidad tiene una taquilla a la venta: sus gastos de gestión de entradas no se cambian mientras tanto, porque cambiarían lo ya prometido. Inténtalo cuando termine.",
         "PUBLISHED_VOUCHERS": "La entidad tiene una venta de vales abierta: sus gastos de gestión de vales no se cambian mientras tanto, porque cambiarían lo ya prometido. Inténtalo cuando termine.",
-        "LIMIT_BELOW_USED": "El importe exento anual no puede ser menor que lo que la entidad ya ha gastado este curso.",
+        "LIMIT_BELOW_USED": "El importe exento del curso no puede ser menor que lo que la entidad ya ha gastado este curso.",
         "ENTITY_CLOSED": "La entidad ya está cerrada.",
         "INITIATIVE_NOT_LIVE": "Esa campaña ya terminó: no se puede suspender.",
         "ALREADY_SUSPENDED": "Ya hay una suspensión activa con ese alcance.",
@@ -5720,7 +5754,7 @@
         "unitEur": "€",
         "unitPct": "%",
         "field": {
-          "exemptLimitCents": "Importe exento anual",
+          "exemptLimitCents": "Importe exento del curso",
           "t1Bps": "Tramo 1",
           "t2Bps": "Tramo 2",
           "t3Bps": "Tramo 3",
@@ -5732,11 +5766,13 @@
           "voucherFeeBps": "Gastos de gestión digital de los vales, variables sobre la compra",
           "maintPerInitCents": "Cargo de mantenimiento por iniciativa",
           "maintAnnualCapCents": "Tope anual de mantenimiento",
-          "sponsorDonationFeeBps": "Gestión de comercios que donan"
+          "sponsorDonationFeeBps": "Gestión de comercios que donan",
+          "exemptCapPerCampaignCents": "Tope por campaña, en euros",
+          "exemptCapPerCampaignBps": "Tope por campaña, en % de lo que recibe la entidad"
         },
         "fieldError": "Escribe un número positivo, con 2 decimales como máximo y dentro del rango permitido.",
         "maintActive": "Cobrar mantenimiento a esta entidad",
-        "futureOnly": "Si cambias el importe exento anual, lo que queda por usar sube o baja lo mismo; lo ya gastado este curso no cambia.",
+        "futureOnly": "Si cambias el importe exento del curso, lo que queda por usar sube o baja lo mismo y conserva su fecha; lo ya gastado no cambia y lo que ya caducó no vuelve.",
         "saving": "Guardando…",
         "saveCustom": "Guardar la tarifa personalizada",
         "saveGlobal": "Volver a los valores globales",
@@ -6014,7 +6050,8 @@
       "unit": {
         "eur": "€",
         "pct": "%",
-        "days": "días"
+        "days": "días",
+        "months": "meses"
       },
       "fieldError": "Escribe un valor de {min} a {max}, con hasta dos decimales y sin negativos.",
       "fieldErrorDays": "Escribe un número entero de días, de {min} a {max}.",
@@ -6068,15 +6105,26 @@
           "FLAT": "Con el modo plano, un presupuesto un céntimo mayor que un umbral puede pagar menos comisión (efecto escalón). Ejemplo con las cifras por defecto: con 1.000 € exentos, un presupuesto de 5.000 € paga 200 € y uno de 5.001 € paga 160 €. Saltará un aviso con la cifra.",
           "MARGINAL": "Con el modo marginal la comisión crece de forma continua con el presupuesto: cada tramo cobra solo su parte y no hay efecto escalón."
         },
-        "exempt": "Importe exento anual base",
-        "exemptHint": "Es el cupo sin comisión de cada entidad al empezar el curso. Si cambia, el cupo que le queda a cada entidad se mueve lo mismo; lo ya gastado no cambia.",
+        "exempt": "Importe exento del curso",
+        "exemptHint": "Es el importe sin comisión de cada entidad al empezar el curso. Si cambia, lo que le queda a cada entidad se mueve lo mismo, con la misma fecha; lo ya gastado no cambia y lo que ya caducó no vuelve.",
         "t1Max": "Límite del tramo 1",
         "t2Max": "Límite del tramo 2",
         "t1": "Comisión del tramo 1",
         "t2": "Comisión del tramo 2",
         "t3": "Comisión del tramo 3",
         "sponsor": "Gestión de comercios con publicidad",
-        "sponsorDonation": "Gestión de comercios que donan"
+        "sponsorDonation": "Gestión de comercios que donan",
+        "exemption": {
+          "title": "Plazo de la exención y tope por campaña",
+          "hint": "El importe exento y la beca de medalla caducan a los meses que se indican desde que se consiguen (el del curso, desde el 1 de septiembre; el del alta, desde el alta; la beca de una subida, desde la subida). Lo ya concedido conserva su plazo. Cada campaña puede usar como mucho el menor entre el importe y el porcentaje del tope; lo que sobra queda para la siguiente.",
+          "months": "Validez de cada parte",
+          "monthsHint": "De fecha a fecha, hasta las 23:59 (hora de España) del último día. Solo cambia lo que se conceda desde ahora.",
+          "capCents": "Tope por campaña, en euros",
+          "capCentsHint": "Para no limitar por importe, pon uno igual o mayor que el exento más la beca de Oro.",
+          "capBps": "Tope por campaña, en % de lo que recibe la entidad",
+          "capBpsHint": "100 % es sin límite por porcentaje. Manda el menor de los dos.",
+          "categoryNote": "Las categorías al 0 % no tienen tope: siguen sin comisión. {count, plural, =0 {Ahora no hay ninguna campaña al 0 % recaudando.} one {Ahora hay # campaña al 0 % recaudando: la ves abajo, en «Campañas al 0 % para revisar».} other {Ahora hay # campañas al 0 % recaudando: las ves abajo, en «Campañas al 0 % para revisar».}}"
+        }
       },
       "guarantee": {
         "title": "Aportación voluntaria de garantía",
@@ -6176,7 +6224,8 @@
         "lockYes": "Saltó el filtro: el texto parecía de equipamiento",
         "lockNo": "No ha saltado"
       },
-      "fieldErrorServer": "Este valor no se puede guardar ahora. Déjalo como estaba y guarda de nuevo."
+      "fieldErrorServer": "Este valor no se puede guardar ahora. Déjalo como estaba y guarda de nuevo.",
+      "fieldErrorMonths": "Escribe un número entero de meses, de {min} a {max}."
     },
     "support": {
       "metaTitle": "Soporte · Consola",
@@ -9280,6 +9329,10 @@
       "medal": {
         "campaign_counted": "Campaña contada para la medalla",
         "level_up": "Medalla subida de nivel"
+      },
+      "exemption": {
+        "expired": "Importe sin comisión caducado sin usar",
+        "balance_tracked": "Importe sin comisión que pasa a tener su plazo"
       }
     },
     "dossier": {
@@ -9723,6 +9776,10 @@
         },
         "medal": {
           "levelUp": "Aviso de una medalla nueva"
+        },
+        "exemption": {
+          "granted": "Aviso del importe sin comisión",
+          "expiringSoon": "Recordatorio de que el importe sin comisión caduca"
         }
       },
       "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto y la comisión juntos. Hay que revisar el libro mayor.",

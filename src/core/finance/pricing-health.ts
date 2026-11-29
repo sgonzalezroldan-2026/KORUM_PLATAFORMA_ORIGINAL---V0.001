@@ -3,7 +3,7 @@ import { calculateSponsorCharge } from '@/core/sponsors/sponsorship-rules';
 import type { KorumGlobalRulesCents } from '@/types/korum.types';
 import type { RevenueSourceKey } from './bi-analytics.service';
 import { bpsOf } from './money';
-import { bracketConfigFor, calculateBracketFeeCents, gatewayChargeCostCents } from './tco.service';
+import { bracketConfigFor, calculateBracketFeeCents, calculateStudioBudgetTCO, gatewayChargeCostCents } from './tco.service';
 
 /**
  * Salud de precios (skill korum-tco-calculator §2.1; docs/DECISIONES_TECNICAS.md §6.1). Decisión del promotor: ninguna regla se
@@ -20,6 +20,8 @@ export type PricingAlertCode =
   | 'BRACKET_THRESHOLDS_INVALID'
   | 'BRACKET_CLIFF'
   | 'BRACKET_RATES_NOT_DECREASING'
+  | 'EXEMPT_CAP_NO_REVENUE'
+  | 'EXEMPT_CAP_NEGATIVE'
   | 'SOURCE_NEGATIVE_MARGIN';
 
 export type PricingAlertSeverity = 'CRITICAL' | 'WARNING';
@@ -72,7 +74,7 @@ const BRACKET_RATE_KEYS: readonly RuleKey[] = ['t1Bps', 't2Bps', 't3Bps'];
 const BRACKET_KEYS: readonly RuleKey[] = ['bracketMode', 't1MaxCents', 't2MaxCents', ...BRACKET_RATE_KEYS, 'exemptLimitCents'];
 
 /** Valores que entran en los cálculos. Por encima de este límite (10 M€ o 10.000.000 %) no es una regla de precios, es una errata. */
-const NUMERIC_RULE_KEYS: readonly RuleKey[] = ['exemptLimitCents', 't1MaxCents', 't2MaxCents', ...BRACKET_RATE_KEYS, 'sponsorFeeBps', 'sponsorDonationFeeBps', 'gatewayPctBps', 'gatewayFixedCents', 'topupFeeCents', 'topupFeeBps', 'ticketFeeFixedCents', 'ticketFeeBps', 'voucherFeeFixedCents', 'voucherFeeBps'];
+const NUMERIC_RULE_KEYS: readonly RuleKey[] = ['exemptLimitCents', 'exemptCapPerCampaignCents', 'exemptCapPerCampaignBps', 't1MaxCents', 't2MaxCents', ...BRACKET_RATE_KEYS, 'sponsorFeeBps', 'sponsorDonationFeeBps', 'gatewayPctBps', 'gatewayFixedCents', 'topupFeeCents', 'topupFeeBps', 'ticketFeeFixedCents', 'ticketFeeBps', 'voucherFeeFixedCents', 'voucherFeeBps'];
 const MAX_RULE_VALUE = 1_000_000_000;
 
 const SOURCE_KEYS: Record<RevenueSourceKey, readonly RuleKey[]> = {
@@ -247,6 +249,70 @@ function evaluateBracketRates(rules: KorumGlobalRulesCents): PricingAlert | null
   };
 }
 
+/** Tamaños de campaña (lo que recibe la entidad) con los que se prueba el tope de descuento: de 500 € a 10.000 €. */
+export const EXEMPT_CAP_PROBE_NETS_CENTS = [50_000, 100_000, 200_000, 300_000, 500_000, 1_000_000] as const;
+/** Peor caso de los cobros de una campaña: todas las aportaciones de la donación mínima (5 €, decisión 73). */
+const WORST_DONATION_CENTS = 500;
+/** Aportación con la que el Estudio estima los cobros si la entidad no cambia la sugerida (la de lanzamiento, 25 €). */
+const REFERENCE_DONATION_CENTS = 2500;
+const EXEMPT_CAP_KEYS: readonly RuleKey[] = ['exemptCapPerCampaignCents', 'exemptCapPerCampaignBps', 'exemptLimitCents', 'bracketMode', 't1MaxCents', 't2MaxCents', 't1Bps', 't2Bps', 't3Bps', ...GATEWAY_KEYS];
+
+/**
+ * Tope de descuento por campaña (Sprint 5.18a2, N29, decisión 136). Con la exención más alta que puede tener una entidad (el exento del curso más la beca de la medalla
+ * más alta) y los topes elegidos, prueba campañas de 500 € a 10.000 €:
+ * - `EXEMPT_CAP_NO_REVENUE`: alguna sale sin comisión para KORUM (ingreso 0).
+ * - `EXEMPT_CAP_NEGATIVE`: alguna deja a KORUM en negativo: su comisión no cubre la pasarela que la meta no llega a pagar en el peor caso (todas las aportaciones de 5 €,
+ *   más cobros de los estimados con la aportación sugerida de 25 €).
+ * El mantenimiento no se cuenta: deja de cobrarse al llegar a su tope anual, así que el peor caso es sin él. La categoría exenta no entra (sigue al 0 %, decisión 136), ni el
+ * Auto-Impulso (lo vigila su aviso 💎).
+ */
+function evaluateExemptCap(rules: KorumGlobalRulesCents, maxMedalGrantCents: number): PricingAlert[] {
+  const bracketConfig = bracketConfigFor(rules);
+  const gateway = { pctBps: rules.gatewayPctBps, fixedCents: rules.gatewayFixedCents };
+  const probes = EXEMPT_CAP_PROBE_NETS_CENTS.map((netCents) => {
+    const tco = calculateStudioBudgetTCO({
+      costMatCents: netCents,
+      costInstCents: 0,
+      contingencyBps: 0,
+      isCategoryExempt: false,
+      baseExemptRemainingCents: rules.exemptLimitCents,
+      medalGrantAvailableCents: maxMedalGrantCents,
+      exemptCap: { maxCents: rules.exemptCapPerCampaignCents, maxBps: rules.exemptCapPerCampaignBps },
+      bracketConfig,
+      maintConfig: { active: false, perInitCents: 0, annualCapCents: 0, alreadyChargedOrReservedCents: 0 },
+      gatewayConfig: { ...gateway, defaultDonationTicketCents: REFERENCE_DONATION_CENTS }
+    });
+    const worstGatewayCents = bpsOf(tco.finalGoalCents, gateway.pctBps) + Math.ceil(tco.finalGoalCents / WORST_DONATION_CENTS) * gateway.fixedCents;
+    const uncoveredCents = Math.max(0, worstGatewayCents - tco.gatewayFeeCents);
+    return { netCents, exemptCents: tco.defaultExemptUsedCents + tco.medalExemptUsedCents, feeCents: tco.bracketFeeCents, uncoveredCents };
+  });
+  const alerts: PricingAlert[] = [];
+  const free = probes.filter((probe) => probe.feeCents === 0);
+  const largestFree = free[free.length - 1];
+  if (largestFree) {
+    alerts.push({
+      code: 'EXEMPT_CAP_NO_REVENUE',
+      severity: 'WARNING',
+      params: { netCents: largestFree.netCents, exemptCents: largestFree.exemptCents, maxExemptCents: rules.exemptLimitCents + maxMedalGrantCents, capCents: rules.exemptCapPerCampaignCents, capBps: rules.exemptCapPerCampaignBps },
+      fingerprint: fingerprintOf('EXEMPT_CAP_NO_REVENUE', rules, EXEMPT_CAP_KEYS, `medal=${maxMedalGrantCents}`),
+      settingKeys: ['exemptCapPerCampaignCents', 'exemptCapPerCampaignBps']
+    });
+  }
+  // Una comisión de 0 tampoco cubre la pasarela del peor caso: también es «en negativo» (auditoría financiera del 5.18a2, H2).
+  const losing = probes.filter((probe) => probe.feeCents < probe.uncoveredCents);
+  const worst = losing.reduce<(typeof probes)[number] | null>((acc, probe) => (acc === null || probe.uncoveredCents - probe.feeCents > acc.uncoveredCents - acc.feeCents ? probe : acc), null);
+  if (worst) {
+    alerts.push({
+      code: 'EXEMPT_CAP_NEGATIVE',
+      severity: 'CRITICAL',
+      params: { netCents: worst.netCents, exemptCents: worst.exemptCents, feeCents: worst.feeCents, uncoveredCents: worst.uncoveredCents, lossCents: worst.uncoveredCents - worst.feeCents, capCents: rules.exemptCapPerCampaignCents, capBps: rules.exemptCapPerCampaignBps },
+      fingerprint: fingerprintOf('EXEMPT_CAP_NEGATIVE', rules, EXEMPT_CAP_KEYS, `medal=${maxMedalGrantCents}`),
+      settingKeys: ['exemptCapPerCampaignCents', 'exemptCapPerCampaignBps']
+    });
+  }
+  return alerts;
+}
+
 /**
  * Avisos de las reglas de precio, los `CRITICAL` primero. `realSourceMarginsCents` son los márgenes reales del libro mayor en el
  * periodo visible (ingreso menos pasarela de esos cobros), que llegan con el BI del Sprint 5.1. La huella de ese aviso no incluye
@@ -259,6 +325,8 @@ export interface PricingHealthOptions {
    * apagada solo distrae. Lo que ya se cobró sí cuenta (su margen real sigue en los avisos de cada fuente).
    */
   huchaEnabled?: boolean;
+  /** Beca de la medalla más alta (motor de reglas): con ella se prueba el tope de descuento por campaña (Sprint 5.18a2). Sin ella, 0. */
+  maxMedalGrantCents?: number;
 }
 
 export function evaluatePricingHealth(rules: KorumGlobalRulesCents, realSourceMarginsCents: Partial<Record<RevenueSourceKey, number>> = {}, options: PricingHealthOptions = {}): PricingAlert[] {
@@ -288,8 +356,12 @@ export function evaluatePricingHealth(rules: KorumGlobalRulesCents, realSourceMa
     ...sourceAlerts,
     evaluateBracketThresholds(rules),
     evaluateBracketCliff(rules),
-    evaluateBracketRates(rules)
-  ].filter((alert): alert is PricingAlert => alert !== null);
+    evaluateBracketRates(rules),
+    ...evaluateExemptCap(rules, Math.max(0, options.maxMedalGrantCents ?? 0))
+  ]
+    .filter((alert): alert is PricingAlert => alert !== null)
+    // Los críticos primero, sin cambiar el orden dentro de cada gravedad.
+    .sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'CRITICAL' ? -1 : 1));
 }
 
 /**

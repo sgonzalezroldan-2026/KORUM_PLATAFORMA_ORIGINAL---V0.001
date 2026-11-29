@@ -1,3 +1,5 @@
+import { liveExemptionLots } from '@/core/finance/exemption-lots';
+import { lastValidDayOf } from '@/core/finance/exemption-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { listInitiatives } from './initiative.repository';
 import { listSigners } from './organization.repository';
@@ -34,8 +36,17 @@ const OVERVIEW_VIEW = {
   maintActive: true,
   maintPaidCents: true,
   maintAnnualCapCents: true,
+  exemptCapPerCampaignCents: true,
+  exemptCapPerCampaignBps: true,
   quotaPeriod: true
 } as const;
+
+/** Una parte de la exención para la pantalla (Sprint 5.18a2): su tipo, lo que queda y su último día (en España). */
+export interface ExemptionLotDisplay {
+  kind: 'DEFAULT' | 'MEDAL';
+  remainingCents: number;
+  lastDay: string;
+}
 
 /** Niveles de medalla de la plataforma (reglas globales de la consola): no son de ninguna entidad, pero solo las leen quienes gestionan una. */
 async function loadMedalTiers(db: KorumPrismaClient) {
@@ -51,9 +62,22 @@ export async function getPanelOverview(db: KorumPrismaClient, actor: SessionActo
     loadMedalTiers(db)
   ]);
   if (!organization) throw new ResourceNotFoundError('Entidad');
+  // Partes de la exención con su fecha (Sprint 5.18a2): lo que se enseña es lo que vale **ahora**: los cupos de la entidad menos lo que queda en partes ya vencidas que la
+  // tarea diaria aún no ha cerrado (`syncExemptionLots` hace lo mismo al escribir). Solo lee.
+  const now = new Date();
+  const [lots, due, gone] = await Promise.all([
+    liveExemptionLots(db, organizationId, organization.quotaPeriod, now),
+    db.exemptionLot.groupBy({ by: ['kind'], where: { organizationId, period: organization.quotaPeriod, expiredAt: null, expiresAt: { lte: now } }, _sum: { remainingCents: true } }),
+    // Lo que caducó sin usarse en el curso: la cabecera lo dice, para que «sin beca» no parezca que nunca la hubo.
+    db.exemptionLot.findMany({ where: { organizationId, period: organization.quotaPeriod, OR: [{ expiredAt: { not: null }, expiredCents: { gt: 0 } }, { expiredAt: null, remainingCents: { gt: 0 }, expiresAt: { lte: now } }] }, orderBy: { expiresAt: 'asc' }, select: { kind: true, expiresAt: true, expiredCents: true, remainingCents: true, expiredAt: true } })
+  ]);
+  const dueOf = (kind: 'DEFAULT' | 'MEDAL') => due.find((row) => row.kind === kind)?._sum.remainingCents ?? 0;
+  const exemptionLots: ExemptionLotDisplay[] = lots.map((lot) => ({ kind: lot.kind, remainingCents: lot.remainingCents, lastDay: lastValidDayOf(lot.expiresAt) }));
+  const expiredLots: ExemptionLotDisplay[] = gone.map((lot) => ({ kind: lot.kind, remainingCents: lot.expiredAt === null ? lot.remainingCents : lot.expiredCents, lastDay: lastValidDayOf(lot.expiresAt) }));
+  const shown = { ...organization, exemptRemainingCents: Math.max(0, organization.exemptRemainingCents - dueOf('DEFAULT')), medalGrantAvailableCents: Math.max(0, organization.medalGrantAvailableCents - dueOf('MEDAL')) };
   // Primera firma (dirección) antes que la segunda (cofirmante): es el orden en que se firma y en que lo cuenta la pantalla.
   const byRole = (role: string) => (role === 'DIRECTOR' ? 0 : 1);
-  return { organization, signers: [...signers].sort((a, b) => byRole(a.role) - byRole(b.role)), tiers };
+  return { organization: { ...shown, exemptionLots, expiredLots }, signers: [...signers].sort((a, b) => byRole(a.role) - byRole(b.role)), tiers };
 }
 
 /** Cuadro de mandos: las iniciativas de la entidad (todas, sin PIN de portería) y los comercios activos. */

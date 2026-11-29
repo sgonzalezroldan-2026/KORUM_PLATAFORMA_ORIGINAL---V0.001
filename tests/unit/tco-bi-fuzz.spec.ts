@@ -87,6 +87,8 @@ describe('QA-FIN02 · fuzzing 1.000x del redondeo en BUDGET', () => {
         expect(tco.roundingBufferCents, context).toBeLessThanOrEqual(99);
         expect(tco.gatewayFeeCents - tco.rawGatewayFeeCents, context).toBe(tco.roundingBufferCents);
         for (const [name, value] of Object.entries(tco)) {
+          // El tope por campaña (Sprint 5.18a2) es `null` cuando no limita.
+          if (name === 'exemptCapAppliedCents' && value === null) continue;
           expect(Number.isSafeInteger(value), `${name} = ${value} en ${context}`).toBe(true);
           expect(value, `${name} en ${context}`).toBeGreaterThanOrEqual(0);
         }

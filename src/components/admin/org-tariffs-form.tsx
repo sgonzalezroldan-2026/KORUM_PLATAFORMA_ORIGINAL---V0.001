@@ -23,7 +23,9 @@ const FIELDS: ReadonlyArray<{ key: NumericField; kind: 'eur' | 'pct'; max: numbe
   { key: 'voucherFeeFixedCents', kind: 'eur', max: TARIFF_LIMITS.voucherFeeFixedCents },
   { key: 'voucherFeeBps', kind: 'pct', max: 10_000 },
   { key: 'maintPerInitCents', kind: 'eur', max: TARIFF_LIMITS.maintPerInitCents },
-  { key: 'maintAnnualCapCents', kind: 'eur', max: TARIFF_LIMITS.maintAnnualCapCents }
+  { key: 'maintAnnualCapCents', kind: 'eur', max: TARIFF_LIMITS.maintAnnualCapCents },
+  { key: 'exemptCapPerCampaignCents', kind: 'eur', max: TARIFF_LIMITS.exemptCapPerCampaignCents },
+  { key: 'exemptCapPerCampaignBps', kind: 'pct', max: 10_000 }
 ];
 
 /** Céntimos (o centésimas de punto porcentual) como los escribiría una persona: `4900` → `49`, `180` → `1,80` (o `1.80` en inglés). */

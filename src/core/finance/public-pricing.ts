@@ -8,6 +8,11 @@ import type { BracketConfig } from './tco.service';
 export interface PublicPricing {
   /** Importe exento de comisión por curso para una entidad nueva. */
   exemptLimitCents: number;
+  /** Meses que vale cada parte del importe exento y de la beca de medalla (Sprint 5.18a2, decisión 135). */
+  exemptionValidityMonths: number;
+  /** Tope de descuento por campaña (decisión 136): como mucho este importe y este porcentaje de lo que recibe la entidad. */
+  exemptCapPerCampaignCents: number;
+  exemptCapPerCampaignBps: number;
   bracket: BracketConfig;
   /** Fee de gestión publicitaria sobre el nivel de patrocinio, sin IVA. */
   sponsorFeeBps: number;
@@ -25,6 +30,9 @@ export interface PublicPricing {
 /** Fila de `GlobalConfig` que necesita la web pública. */
 export interface GlobalConfigPricingRow {
   exemptLimitCents: number;
+  exemptionValidityMonths: number;
+  exemptCapPerCampaignCents: number;
+  exemptCapPerCampaignBps: number;
   bracketMode: BracketConfig['mode'];
   t1MaxCents: number;
   t2MaxCents: number;
@@ -45,6 +53,9 @@ export interface GlobalConfigPricingRow {
 export function publicPricingFromGlobalConfig(row: GlobalConfigPricingRow): PublicPricing {
   return {
     exemptLimitCents: row.exemptLimitCents,
+    exemptionValidityMonths: row.exemptionValidityMonths,
+    exemptCapPerCampaignCents: row.exemptCapPerCampaignCents,
+    exemptCapPerCampaignBps: row.exemptCapPerCampaignBps,
     bracket: { mode: row.bracketMode, t1MaxCents: row.t1MaxCents, t2MaxCents: row.t2MaxCents, ratesBps: { t1: row.t1Bps, t2: row.t2Bps, t3: row.t3Bps } },
     sponsorFeeBps: row.sponsorFeeBps,
     gatewayPctBps: row.gatewayPctBps,
@@ -64,6 +75,9 @@ export function publicPricingFromGlobalConfig(row: GlobalConfigPricingRow): Publ
  */
 export const DEFAULT_PUBLIC_PRICING: PublicPricing = {
   exemptLimitCents: 100_000,
+  exemptionValidityMonths: 3,
+  exemptCapPerCampaignCents: 150_000,
+  exemptCapPerCampaignBps: 5_000,
   bracket: { mode: 'FLAT', t1MaxCents: 500_000, t2MaxCents: 1_500_000, ratesBps: { t1: 500, t2: 400, t3: 300 } },
   sponsorFeeBps: 1500,
   gatewayPctBps: 100,

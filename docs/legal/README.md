@@ -70,7 +70,7 @@ Los textos describen la plataforma **como saldrá a cobrar dinero real**, con la
 | Aportación voluntaria sin recuperación en 14 días (decisión 80); Mi Hucha apagada, con condiciones propias y devolución de la gestión | Generales §5; aportación mensual | 5.15 |
 | Comercios en dos modos, casilla, 14 días de moderación (sin decisión, admitido: decisión 78), ampliaciones, renovación doble, baja de los emails, datos que recibe la entidad (el contacto, en los dos modos), plazo del contacto (5 años si dona) | Comercios; entidades §10; privacidad §3.8 y §8 | 5.16 |
 | Campaña vencida: 14 días y devolución automática; email con la fecha exacta; vínculo del voto | Generales §4.3; entidades §7.3 | 5.17 (hecho) |
-| Caducidad de 3 meses del importe exento y de la beca de medalla (decisión 135): hay que escribirla, el texto aún no la recoge | Entidades §6.1 y §7.5 | 5.18a2 |
+| Caducidad de 3 meses del importe exento y de la beca de medalla, y tope de descuento por campaña (decisiones 135 a 137): escrita en la versión 2026-11-29 y validada por el promotor el 2026-11-29 | Entidades §6.1 y §7.5 | 5.18a2 (hecho) |
 | Tarifas aceptadas en cada campaña y guardadas (decisión 87); versión anterior de los textos de una campaña | Entidades §5.3 y §6.3 | 5.18 |
 | Liquidación solo a la entidad, entrega automática y aviso de cada liberación con firma única | Entidades §4.2 y §7.2 | 5.19 |
 | Contracargo de una campaña ya liquidada: revisión y decisión de KORUM, sin descuento automático | Entidades §7.4 | 5.19b |

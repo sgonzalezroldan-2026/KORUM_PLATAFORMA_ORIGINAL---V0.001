@@ -252,7 +252,7 @@ export function ImpactCalculator({ pricing }: { pricing: PublicPricing }) {
                 <li>{t.rich('ifHalf', { average: formatCents(result.averageIfHalfCents, locale), strong: (chunks) => <strong className={moneyClass}>{chunks}</strong> })}</li>
               </ul>
             )}
-            <p className="text-sm text-ink-soft">{t('disclaimer', { exempt: formatCents(pricing.exemptLimitCents, locale) })}</p>
+            <p className="text-sm text-ink-soft">{t('disclaimer', { exempt: formatCents(pricing.exemptLimitCents, locale), exemptMonths: String(pricing.exemptionValidityMonths), exemptCapPct: formatBps(pricing.exemptCapPerCampaignBps, locale), exemptCap: formatCents(pricing.exemptCapPerCampaignCents, locale) })}</p>
           </>
         ) : (
           <p role="status" className="text-ink-soft">

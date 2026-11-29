@@ -36,6 +36,7 @@ describe('QA-M01 · simulador de impacto (misma pizarra TCO que el Estudio)', ()
       isCategoryExempt: false,
       baseExemptRemainingCents: DEFAULT_PUBLIC_PRICING.exemptLimitCents,
       medalGrantAvailableCents: 0,
+      exemptCap: { maxCents: DEFAULT_PUBLIC_PRICING.exemptCapPerCampaignCents, maxBps: DEFAULT_PUBLIC_PRICING.exemptCapPerCampaignBps },
       bracketConfig: DEFAULT_PUBLIC_PRICING.bracket,
       maintConfig: { active: false, perInitCents: 4900, annualCapCents: 14_700, alreadyChargedOrReservedCents: 0 },
       gatewayConfig: { pctBps: 100, fixedCents: 9, defaultDonationTicketCents: 2500 }
@@ -45,10 +46,11 @@ describe('QA-M01 · simulador de impacto (misma pizarra TCO que el Estudio)', ()
     expect(result.goalCents % 100).toBe(0);
   });
 
-  it('los primeros 1.000 € no pagan comisión: una mejora que cabe en lo exento tiene comisión 0', () => {
+  it('con el tope por campaña (Sprint 5.18a2): una mejora de 880 € usa como mucho la mitad sin comisión y paga el 5 % del resto', () => {
     const result = simulateImpact(DEFAULT_PUBLIC_PRICING, { costCents: 80_000, families: 100, sponsors: 0 });
-    expect(result.commissionCents).toBe(0);
-    expect(result.exemptUsedCents).toBe(result.netForEntityCents);
+    expect(result.netForEntityCents).toBe(88_000);
+    expect(result.exemptUsedCents).toBe(44_000);
+    expect(result.commissionCents).toBe(2_200);
     expect(result.maintenanceCents).toBe(0);
   });
 

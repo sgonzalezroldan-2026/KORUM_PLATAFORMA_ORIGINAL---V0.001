@@ -1449,8 +1449,31 @@
         "facts": {
           "tier": "Medal",
           "period": "School year",
-          "available": "Commission-free grant available"
-        }
+          "available": "Commission-free grant available (in total)"
+        },
+        "grantUntil": "This new grant is valid until {date} (23:59, Spanish time): you only need to publish the campaign before that date."
+      }
+    },
+    "exemption": {
+      "kinds": {
+        "DEFAULT": "Commission-free amount for the school year",
+        "MEDAL": "Medal grant"
+      },
+      "partValue": "{amount}, until {date}",
+      "publishInTime": "You only need to publish the campaign before each date (23:59, Spanish time). Whatever you do not use in time expires, and if a campaign is cancelled or refunded, what it reserved only comes back if it has not expired yet.",
+      "capNote": "Each campaign has a cap on what it uses free of commission, which you can see with its figures in the dashboard and in the Studio; whatever is left over stays for your next campaign, within its deadline.",
+      "cta": "Prepare a campaign",
+      "granted": {
+        "subject": "Your commission-free amount for this school year",
+        "preheader": "What you have free of platform commission, and until when.",
+        "title": "Your commission-free amount is ready",
+        "body": "{organization} now has its amount free of platform commission for campaigns with a budget. Each part is valid until its date, in the list below."
+      },
+      "expiringSoon": {
+        "subject": "Your commission-free amount expires on {date}",
+        "preheader": "There is still time to use it in a campaign.",
+        "title": "Your commission-free amount expires soon",
+        "body": "{organization} still has an unused amount free of platform commission, and it expires on {date}. If you have a campaign in mind, now is a good time to publish it. What you have left is in the list below."
       }
     }
   },
@@ -1555,7 +1578,7 @@
     "atAverage": "With an average of {average} you would need {count, plural, one {# contribution} other {# contributions}}: {pct} of the community.",
     "tooMuch": "With an average of {average}, even the whole community would not be enough: add businesses or adjust the goal.",
     "ifHalf": "If one in every two families takes part, the average contribution would be <strong>{average}</strong>.",
-    "disclaimer": "Indicative figures with the current rates: the first {exempt} of each school year pays no commission. The final goal is calculated by the Studio with your real quote.",
+    "disclaimer": "Indicative figures with the current rates: each school year, {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later); each campaign uses at most {exemptCapPct} (up to {exemptCap}). The final goal is calculated by the Studio with your real quote.",
     "needData": "Fill in the quote and the number of people to see the calculation.",
     "announce": "Goal to publish: {goal}. Left for families to raise: {remaining}.",
     "costReadAs": "We’re reading this as {amount}."
@@ -1576,7 +1599,7 @@
       "figuresTitle": "Current rates",
       "figures": [
         "Registering an organisation: free.",
-        "The first {exempt} of each school year pays no commission; after that, {t1Rate}, {t2Rate} or {t3Rate} depending on the size of the initiative (bands up to {t1Max} and {t2Max}).",
+        "Each school year you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later), for your first-term campaigns; after that, {t1Rate}, {t2Rate} or {t3Rate} depending on the size of the initiative (bands up to {t1Max} and {t2Max}).",
         "Payment gateway: {gatewayRate} plus {gatewayFixed} per contribution, included in the goal families see.",
         "Tickets: “digital management fees” of {ticketFixed} plus {ticketRate} of the price.",
         "Business sponsorship: 100% of the chosen level reaches the initiative; the advertising management fee ({sponsorFee} plus VAT) is added on top.",
@@ -1592,7 +1615,7 @@
       "colPrice": "What you pay",
       "noteFlat": "The net amount is what the organisation needs to pay for the improvement. The rate is decided by the initiative’s total net amount and applies only to the part above the exempt amount.",
       "noteMarginal": "The net amount is what the organisation needs to pay for the improvement. Each band pays only on the part of the net amount that falls inside it.",
-      "exemptLabel": "First {exempt} of each school year",
+      "exemptLabel": "{exempt} commission-free each school year",
       "exemptValue": "No commission",
       "tier1Label": "Net amount up to {t1Max}",
       "tier1Value": "{t1Rate} on the part above the exempt amount",
@@ -1622,7 +1645,7 @@
         "title": "Fundraising for schools and parents’ groups",
         "description": "Fund climate control, shade or digital whiteboards with all-or-nothing campaigns, double signature by default and a 100% refund if not reached.",
         "h1": "How to fund improvements at your school without handling cash",
-        "answer": "KORUM lets a school or its parents’ association propose an improvement, approve it with the signatures the organisation chooses (by default, a double signature) and fund it with families’ contributions in an all-or-nothing campaign: if the goal is not reached, 100% is refunded to each person. The first {exempt} of each school year pays no commission.",
+        "answer": "KORUM lets a school or its parents’ association propose an improvement, approve it with the signatures the organisation chooses (by default, a double signature) and fund it with families’ contributions in an all-or-nothing campaign: if the goal is not reached, 100% is refunded to each person. Each school year you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later): publish your campaigns early.",
         "sections": [
           {
             "title": "What your school can do",
@@ -1656,7 +1679,7 @@
           {
             "title": "What it costs",
             "paragraphs": [
-              "Registering the school is free. The first {exempt} of each school year pays no commission; after that, the commission runs from {t1Rate} to {t3Rate} depending on the size of the initiative. All rates are on the pricing page."
+              "Registering the school is free. Each school year you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later), for your first-term campaigns; after that, the commission runs from {t1Rate} to {t3Rate} depending on the size of the initiative. All rates are on the pricing page."
             ]
           }
         ],
@@ -1667,7 +1690,7 @@
         "title": "Fundraising for sports clubs",
         "description": "Fund kit, travel or facilities with all-or-nothing campaigns, QR tickets, and a 100% refund if the goal is not reached.",
         "h1": "How to raise funds for a grassroots sports club",
-        "answer": "KORUM gives a grassroots sports club an orderly way to raise money: all-or-nothing campaigns for kit, travel or facilities, QR tickets for its events, and positive team challenges. If a campaign does not reach its goal, 100% is refunded. The first {exempt} of each season pays no commission.",
+        "answer": "KORUM gives a grassroots sports club an orderly way to raise money: all-or-nothing campaigns for kit, travel or facilities, QR tickets for its events, and positive team challenges. If a campaign does not reach its goal, 100% is refunded. Each season you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later): publish your campaigns early.",
         "sections": [
           {
             "title": "Built for how a club works",
@@ -1700,7 +1723,7 @@
           {
             "title": "What it costs",
             "paragraphs": [
-              "Registration is free and the first {exempt} of each season pays no commission. Tickets carry “digital management fees” of {ticketFixed} plus {ticketRate} of the price, always itemised before paying."
+              "Registration is free and each season you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later). Tickets carry “digital management fees” of {ticketFixed} plus {ticketRate} of the price, always itemised before paying."
             ]
           }
         ],
@@ -1711,7 +1734,7 @@
         "title": "Funding cultural organisation projects",
         "description": "Bands, choirs, theatres and associations: fund projects with all-or-nothing campaigns, QR tickets and a 100% refund if the goal is not reached.",
         "h1": "How to fund the projects of a cultural organisation",
-        "answer": "KORUM helps an association, band, choir, school or theatre group fund instruments, costumes, tours or activities with all-or-nothing campaigns: the money is only used if the goal is reached and, if not, 100% is refunded to each person. The first {exempt} of each year pays no commission.",
+        "answer": "KORUM helps an association, band, choir, school or theatre group fund instruments, costumes, tours or activities with all-or-nothing campaigns: the money is only used if the goal is reached and, if not, 100% is refunded to each person. Each year you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later): publish your campaigns early.",
         "sections": [
           {
             "title": "Who it is for",
@@ -1739,7 +1762,7 @@
           {
             "title": "What it costs",
             "paragraphs": [
-              "Registration is free. The first {exempt} of each year pays no commission; after that, from {t1Rate} to {t3Rate} depending on the size of the project."
+              "Registration is free. Each year you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later), for your first-term campaigns; after that, from {t1Rate} to {t3Rate} depending on the size of the project."
             ]
           }
         ],
@@ -1847,9 +1870,9 @@
       },
       "precios": {
         "title": "Pricing and rates",
-        "description": "Free registration. The first {exempt} of each school year with no commission; after that, from {t1Rate} to {t3Rate}. See every rate in detail.",
+        "description": "Free registration. Each school year, {exempt} with no commission for {exemptMonths} months; after that, from {t1Rate} to {t3Rate}. See every rate in detail.",
         "h1": "KORUM pricing: what is paid and who pays it",
-        "answer": "Registering an organisation is free. KORUM charges a banded commission only on the part above the first {exempt} of each school year, and the cost of the payment gateway is already included in the goal families see.",
+        "answer": "Registering an organisation is free. KORUM charges a banded commission only on the part above the {exempt} commission-free each school year (valid for {exemptMonths} months from 1 September, or from sign-up if you join later, and each campaign uses at most {exemptCapPct}, up to {exemptCap}), and the cost of the payment gateway is already included in the goal families see.",
         "sections": [
           {
             "title": "What the goal families see includes",
@@ -1957,7 +1980,7 @@
             "faq": [
               {
                 "q": "How much does KORUM cost?",
-                "a": "Registration is free. The first {exempt} of each school year pays no commission; after that, from {t1Rate} to {t3Rate} depending on the size of the initiative. Full rates are on the pricing page."
+                "a": "Registration is free. Each school year you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later), for your first-term campaigns; after that, from {t1Rate} to {t3Rate} depending on the size of the initiative. Full rates are on the pricing page."
               },
               {
                 "q": "Can a state school register?",
@@ -2201,7 +2224,7 @@
     "metaTitle": "Register your school, PTA or club",
     "metaDescription": "Free 3-step registration for schools (through their parents’ association or owner), clubs and cultural organisations, with dual signature.",
     "title": "Register your community",
-    "intro": "Three steps and you’re in, with no sign-up fee. The first {exempt} you raise each school year carry no platform commission.",
+    "intro": "Three steps and you’re in, with no sign-up fee. Each school year you get {exempt} with no platform commission for {exemptMonths} months from 1 September (or from sign-up, if you join later): use it early.",
     "haveAccount": "Already have an account?",
     "login": "Sign in",
     "formLabel": "Registration form",
@@ -2312,7 +2335,7 @@
     },
     "activation": {
       "title": "Here’s {name}",
-      "exempt": "The first <strong>{amount}</strong> this school year, with no platform commission.",
+      "exempt": "<strong>{amount}</strong> with no platform commission for {months} months from 1 September (or from sign-up). Each campaign uses at most {capPct}, up to {cap}.",
       "groups": "{count} groups for the challenges ({vertical}), which you can adjust.",
       "signers": "Dual signature: {director} and {cosigner}.",
       "kyb": "Before the first campaign with payments you’ll upload the holder’s documents (tax ID, statutes or minutes, ID of the representative and account ownership).",
@@ -2516,10 +2539,15 @@
         "exempt": "No platform commission: <strong>{remaining}</strong> of {total} available.",
         "medalUsed": "Medal grant: used on “{title}”.",
         "medalAvailable": "Medal grant: <strong>+{amount}</strong> exempt from commission.",
-        "medalNone": "Medal grant: none available this year.",
+        "medalNone": "Medal grant: you have no grant available right now.",
         "maintenance": "Platform maintenance: {paid} of {cap} this year.",
         "maintenanceOff": "Platform maintenance: {amount}",
-        "medalAvailableUsed": "Medal grant: <strong>+{amount}</strong> exempt from commission (part of it is already applied to “{title}”)."
+        "medalAvailableUsed": "Medal grant: <strong>+{amount}</strong> exempt from commission (part of it is already applied to “{title}”).",
+        "partUntil": "{amount} until {date}",
+        "publishInTime": "You only need to publish the campaign before each date (23:59, Spanish time). Whatever is not used in time expires.",
+        "cap": "Each campaign can use at most {pct} of what the organisation receives, and never more than {amount}, free of commission. Whatever is left over stays for the next one.",
+        "capAmountOnly": "Each campaign can use at most {amount} free of commission. Whatever is left over stays for the next one.",
+        "partExpired": "{amount} expired unused on {date}"
       },
       "kybLink": "See the documents",
       "kybLinkFix": "Fix the documents"
@@ -4041,7 +4069,11 @@
         "goalLabelResized": "Fixed goal after the vote",
         "ticketNetNote": "If not every ticket is sold, on the event date the organisation receives what was sold, with the maintenance charge reduced in the same proportion.",
         "badgeVouchers": "Vouchers",
-        "goalLabelVouchers": "Goal (vouchers sold)"
+        "goalLabelVouchers": "Goal (vouchers sold)",
+        "exemptCap": "Per-campaign cap: this campaign uses at most {cap} free of commission ({pct} of what the organisation receives, and never more than {amount}). You have {left} left for your next campaign, until each part’s date.",
+        "exemptPart": "{part, select, MEDAL {Medal grant} other {Exempt amount}}: {amount} available until {date}",
+        "exemptCapAmountOnly": "Per-campaign cap: this campaign uses at most {cap} free of commission. You have {left} left for your next campaign, until each part’s date.",
+        "exemptNone": "You have no commission-free amount left right now: this school year’s has already been used or has expired. You can see it with its dates at the top of the dashboard."
       },
       "blockers": {
         "title": "Before publishing you still need:",
@@ -5352,7 +5384,9 @@
         "BRACKET_THRESHOLDS_INVALID": "The tier 1 limit ({t1MaxCents}) is higher than the tier 2 limit ({t2MaxCents}): tier 2 is left empty.",
         "BRACKET_CLIFF": "With {exemptCents} exempt, a budget of {thresholdCents} pays {feeAtCents} commission and one 1 cent higher pays {feeAboveCents}: raising the budget lowers the commission.{cliffCount, plural, one {} other { There are # such jumps; the largest drops by {worstDropCents}.}} Consider marginal mode.",
         "BRACKET_RATES_NOT_DECREASING": "The tier rates do not go down as the tier goes up ({t1Bps} · {t2Bps} · {t3Bps}): the opposite of a volume discount.",
-        "SOURCE_NEGATIVE_MARGIN": "This source has accumulated a margin of {marginCents} (revenue minus the gateway cost of its payments)."
+        "SOURCE_NEGATIVE_MARGIN": "This source has accumulated a margin of {marginCents} (revenue minus the gateway cost of its payments).",
+        "EXEMPT_CAP_NO_REVENUE": "With the chosen caps, an organisation with the highest exemption ({maxExemptCents}) can run a {netCents} campaign without paying any commission: it uses {exemptCents} free of commission. Lower the percentage ({capBps}) or the amount ({capCents}) of the per-campaign cap.",
+        "EXEMPT_CAP_NEGATIVE": "With the chosen caps, a {netCents} campaign using {exemptCents} free of commission pays {feeCents} in commission, while the payment gateway its goal does not cover if every contribution is €5 comes to {uncoveredCents}: KORUM would lose {lossCents}. Lower the percentage ({capBps}) or the amount ({capCents}) of the per-campaign cap."
       },
       "adjust": "Adjust",
       "accept": "Accept and record",
@@ -5577,7 +5611,7 @@
         "SPLIT_ID_IN_USE": "That destination account identifier is already used by another entity.",
         "PUBLISHED_TICKETING": "The entity has a box office on sale: its ticket management fees are not changed in the meantime, because they would change what was already promised. Try again when it ends.",
         "PUBLISHED_VOUCHERS": "The organisation has a voucher sale open: its voucher handling fees are not changed in the meantime, because they would change what was already promised. Try again when it ends.",
-        "LIMIT_BELOW_USED": "The annual exempt amount cannot be lower than what the entity has already spent this school year.",
+        "LIMIT_BELOW_USED": "The commission-free amount for the school year cannot be lower than what the organisation has already spent this school year.",
         "ENTITY_CLOSED": "The entity is already closed.",
         "INITIATIVE_NOT_LIVE": "That campaign has already ended: it cannot be suspended.",
         "ALREADY_SUSPENDED": "There is already an active suspension with that scope.",
@@ -5720,7 +5754,7 @@
         "unitEur": "€",
         "unitPct": "%",
         "field": {
-          "exemptLimitCents": "Annual exempt amount",
+          "exemptLimitCents": "Commission-free amount per school year",
           "t1Bps": "Bracket 1",
           "t2Bps": "Bracket 2",
           "t3Bps": "Bracket 3",
@@ -5732,11 +5766,13 @@
           "voucherFeeBps": "Digital handling fees for vouchers, variable on the purchase",
           "maintPerInitCents": "Maintenance charge per initiative",
           "maintAnnualCapCents": "Annual maintenance cap",
-          "sponsorDonationFeeBps": "Management fee for donating businesses"
+          "sponsorDonationFeeBps": "Management fee for donating businesses",
+          "exemptCapPerCampaignCents": "Per-campaign cap, in euros",
+          "exemptCapPerCampaignBps": "Per-campaign cap, as a % of what the organisation receives"
         },
         "fieldError": "Enter a positive number with at most 2 decimals and within the allowed range.",
         "maintActive": "Charge maintenance to this entity",
-        "futureOnly": "If you change the annual exempt amount, what is left to use goes up or down by the same amount; what was already spent this school year does not change.",
+        "futureOnly": "If you change the commission-free amount for the school year, what is left to use goes up or down by the same amount and keeps its date; what has already been spent does not change and what has already expired does not come back.",
         "saving": "Saving…",
         "saveCustom": "Save the custom tariff",
         "saveGlobal": "Go back to the global values",
@@ -6014,7 +6050,8 @@
       "unit": {
         "eur": "€",
         "pct": "%",
-        "days": "days"
+        "days": "days",
+        "months": "months"
       },
       "fieldError": "Enter a value from {min} to {max}, with up to two decimals and no negatives.",
       "fieldErrorDays": "Enter a whole number of days, from {min} to {max}.",
@@ -6068,15 +6105,26 @@
           "FLAT": "In flat mode, a budget one cent above a threshold can pay less commission (a cliff effect). Example with the default figures: with €1,000 exempt, a €5,000 budget pays €200 and a €5,001 budget pays €160. A warning with the figure will appear.",
           "MARGINAL": "In marginal mode the commission grows continuously with the budget: each band charges only its own part and there is no cliff effect."
         },
-        "exempt": "Base annual exempt amount",
-        "exemptHint": "This is each organisation’s fee-free allowance at the start of the school year. If it changes, each organisation’s remaining allowance moves by the same amount; what has already been spent does not change.",
+        "exempt": "Commission-free amount per school year",
+        "exemptHint": "This is each organisation’s commission-free amount at the start of the school year. If it changes, what each organisation has left moves by the same amount, keeping its date; what has already been spent does not change and what has already expired does not come back.",
         "t1Max": "Band 1 limit",
         "t2Max": "Band 2 limit",
         "t1": "Band 1 fee",
         "t2": "Band 2 fee",
         "t3": "Band 3 fee",
         "sponsor": "Management fee for businesses with advertising",
-        "sponsorDonation": "Management fee for donating businesses"
+        "sponsorDonation": "Management fee for donating businesses",
+        "exemption": {
+          "title": "Exemption deadline and per-campaign cap",
+          "hint": "The exempt amount and the medal grant expire the given number of months after they are obtained (the school year’s from 1 September; the sign-up one from sign-up; a level-up grant from the level-up). What has already been granted keeps its deadline. Each campaign can use at most the lower of the cap’s amount and percentage; whatever is left over stays for the next one.",
+          "months": "How long each part is valid",
+          "monthsHint": "From date to date, until 23:59 (Spanish time) on the last day. Only what is granted from now on changes.",
+          "capCents": "Per-campaign cap, in euros",
+          "capCentsHint": "To avoid capping by amount, enter one equal to or higher than the exempt amount plus the Gold grant.",
+          "capBps": "Per-campaign cap, as a % of what the organisation receives",
+          "capBpsHint": "100% means no cap by percentage. The lower of the two applies.",
+          "categoryNote": "Categories at 0% have no cap: they remain commission-free. {count, plural, =0 {There are no campaigns at 0% raising funds right now.} one {There is # campaign at 0% raising funds right now: you can see it below, in “Campaigns at 0% to review”.} other {There are # campaigns at 0% raising funds right now: you can see them below, in “Campaigns at 0% to review”.}}"
+        }
       },
       "guarantee": {
         "title": "Voluntary guarantee contribution",
@@ -6176,7 +6224,8 @@
         "lockYes": "Filter triggered: the text looked like equipment",
         "lockNo": "Has not triggered"
       },
-      "fieldErrorServer": "This value cannot be saved right now. Leave it as it was and save again."
+      "fieldErrorServer": "This value cannot be saved right now. Leave it as it was and save again.",
+      "fieldErrorMonths": "Enter a whole number of months, from {min} to {max}."
     },
     "support": {
       "metaTitle": "Support · Console",
@@ -9280,6 +9329,10 @@
       "medal": {
         "campaign_counted": "Campaign counted towards the medal",
         "level_up": "Medal moved up a level"
+      },
+      "exemption": {
+        "expired": "Commission-free amount expired unused",
+        "balance_tracked": "Commission-free amount given its deadline"
       }
     },
     "dossier": {
@@ -9723,6 +9776,10 @@
         },
         "medal": {
           "levelUp": "New medal notice"
+        },
+        "exemption": {
+          "granted": "Notice of the commission-free amount",
+          "expiringSoon": "Reminder that the commission-free amount is expiring"
         }
       },
       "payoutGapMismatch": "WARNING: less left the piggy bank than the amount for the project and the fee together. The ledger needs to be reviewed.",

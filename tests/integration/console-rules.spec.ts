@@ -614,8 +614,10 @@ describe('auditorías del Sprint 5.3 · cupos, versión y límites', () => {
       // Gastó 60.000 con un límite global de 30.000: conserva lo gastado en este curso…
       expect(await db.organization.findUniqueOrThrow({ where: { id: plain.id } })).toMatchObject({ exemptLimitCents: 60_000, exemptRemainingCents: 0 });
       // …pero en el curso siguiente empieza con el límite global, igual que las demás. La de tarifa propia conserva el suyo.
-      expect((await renewOrganizationQuotas(db, plain.id, '2026-2027')).renewed).toBe(true);
-      expect((await renewOrganizationQuotas(db, own.id, '2026-2027')).renewed).toBe(true);
+      // Con un reloj del curso: desde el Sprint 5.18a2 el exento del curso caduca el 1 de diciembre y la prueba no puede depender del día en que corre.
+      const september = new Date('2026-09-15T10:00:00Z');
+      expect((await renewOrganizationQuotas(db, plain.id, '2026-2027', september)).renewed).toBe(true);
+      expect((await renewOrganizationQuotas(db, own.id, '2026-2027', september)).renewed).toBe(true);
       expect(await db.organization.findUniqueOrThrow({ where: { id: plain.id } })).toMatchObject({ exemptLimitCents: 30_000, exemptRemainingCents: 30_000, quotaPeriod: '2026-2027' });
       expect(await db.organization.findUniqueOrThrow({ where: { id: own.id } })).toMatchObject({ exemptLimitCents: 80_000, exemptRemainingCents: 80_000 });
     } finally {
@@ -657,7 +659,9 @@ describe('auditorías del Sprint 5.3 · cupos, versión y límites', () => {
   it('una renovación de curso a la vez que un guardado del exento global no escribe un límite global ya viejo (M-A)', async () => {
     for (let round = 0; round < 3; round += 1) {
       const org = await createOrganization(db, { customRules: false, quotaPeriod: '2025-2026', exemptLimitCents: original.exemptLimitCents, exemptRemainingCents: 0 });
-      await Promise.all([renewOrganizationQuotas(db, org.id, '2026-2027'), save({ exemptLimitCents: original.exemptLimitCents + 50_000 })]);
+      // Con un reloj del curso (el exento del curso caduca el 1 de diciembre, Sprint 5.18a2).
+      const september = new Date('2026-09-15T10:00:00Z');
+      await Promise.all([renewOrganizationQuotas(db, org.id, '2026-2027', september), save({ exemptLimitCents: original.exemptLimitCents + 50_000 }, september)]);
       const after = await db.organization.findUniqueOrThrow({ where: { id: org.id } });
       expect(after, `ronda ${round}`).toMatchObject({ exemptLimitCents: original.exemptLimitCents + 50_000, exemptRemainingCents: original.exemptLimitCents + 50_000 });
       await restoreRules();

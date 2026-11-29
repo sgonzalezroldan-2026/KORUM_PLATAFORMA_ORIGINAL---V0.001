@@ -229,9 +229,11 @@ describe('QA-FIN06 · insignia y textos de los avisos de precios', () => {
     const invalid = evaluatePricingHealth({ ...defaults, topupFeeCents: -1, ticketFeeBps: 1.5 });
     // Con los valores por defecto sí salta el escalón (el modo es `FLAT` y las tarifas bajan).
     const cliff = evaluatePricingHealth(defaults);
-    const all = [...everything, ...crossed, ...invalid, ...cliff];
+    // Sin tope por campaña (Sprint 5.18a2): una campaña pequeña sale sin comisión para KORUM.
+    const uncapped = evaluatePricingHealth({ ...defaults, exemptCapPerCampaignCents: 10_000_000, exemptCapPerCampaignBps: 10_000 });
+    const all = [...everything, ...crossed, ...invalid, ...cliff, ...uncapped];
     const codes = new Set(all.map((alert) => alert.code));
-    expect([...codes].sort()).toEqual(['BRACKET_CLIFF', 'BRACKET_RATES_NOT_DECREASING', 'BRACKET_THRESHOLDS_INVALID', 'HUCHA_FEE_BELOW_GATEWAY_COST', 'RULE_VALUE_INVALID', 'SOURCE_NEGATIVE_MARGIN', 'SPONSOR_FEE_BELOW_GATEWAY_COST', 'TICKET_FEE_BELOW_GATEWAY_COST'].sort());
+    expect([...codes].sort()).toEqual(['BRACKET_CLIFF', 'BRACKET_RATES_NOT_DECREASING', 'BRACKET_THRESHOLDS_INVALID', 'EXEMPT_CAP_NEGATIVE', 'EXEMPT_CAP_NO_REVENUE', 'HUCHA_FEE_BELOW_GATEWAY_COST', 'RULE_VALUE_INVALID', 'SOURCE_NEGATIVE_MARGIN', 'SPONSOR_FEE_BELOW_GATEWAY_COST', 'TICKET_FEE_BELOW_GATEWAY_COST'].sort());
 
     for (const locale of LOCALES as readonly Locale[]) {
       const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: 'admin.pricingHealth' });

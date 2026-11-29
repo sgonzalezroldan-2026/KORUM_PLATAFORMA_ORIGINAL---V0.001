@@ -88,7 +88,10 @@ const RULES: GlobalRulesInput = {
   maintPerInitCents: 4_900,
   maintAnnualCapCents: 14_700,
   maxCampaignDays: 60,
-  creditPoolMaxDays: 60
+  creditPoolMaxDays: 60,
+  exemptionValidityMonths: 3,
+  exemptCapPerCampaignCents: 150_000,
+  exemptCapPerCampaignBps: 5_000
 };
 const UPDATED_AT = '2026-11-12T10:00:00.000Z';
 const VERSION = rulesVersionOf(RULES);

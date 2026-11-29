@@ -6,6 +6,7 @@ import { formatBps, formatCents } from '@/core/finance/money';
 import type { ResizedBoard } from '@/core/studio/resized-board';
 import type { BudgetBoard, StudioBoard, StudioContext, TicketingBoard } from '@/core/studio/studio-board';
 import { isLocale } from '@/i18n/routing';
+import { formatLastDay } from '@/lib/format-last-day';
 import { Row } from './studio-board-row';
 import { VoucherRows } from './studio-voucher-rows';
 
@@ -46,6 +47,30 @@ function BudgetRows({ board, context, contingencyBps, gatewayCovered }: { board:
         ) : (
           <Row label={t('line3', { taxable: money(board.taxableCents), rate: formatBps(board.rateBps, locale) })} value={money(board.bracketFeeCents)} />
         )}
+        {board.exemptCapCents !== null && board.exemptCapCents !== undefined && context.exemptCap ? (
+          <p className="text-xs leading-snug text-amber-100" data-testid="studio-exempt-cap">
+            {context.exemptCap.maxBps < 10_000
+              ? t('exemptCap', {
+                  cap: money(board.exemptCapCents),
+                  pct: formatBps(context.exemptCap.maxBps, locale),
+                  amount: money(context.exemptCap.maxCents),
+                  left: money(board.exemptLeftoverCents ?? 0)
+                })
+              : t('exemptCapAmountOnly', { cap: money(board.exemptCapCents), left: money(board.exemptLeftoverCents ?? 0) })}
+          </p>
+        ) : null}
+        {(context.exemptionLots ?? []).length === 0 && context.exemptionLots !== undefined && !board.categoryExempt && context.exemptRemainingCents + context.medalGrantAvailableCents === 0 ? (
+          <p className="text-xs leading-snug text-slate-300" data-testid="studio-exemption-none">
+            {t('exemptNone')}
+          </p>
+        ) : null}
+        {(context.exemptionLots ?? []).length > 0 && !board.categoryExempt ? (
+          <ul className="flex flex-col gap-0.5 text-xs leading-snug text-slate-300" data-testid="studio-exemption-parts">
+            {(context.exemptionLots ?? []).map((lot) => (
+              <li key={`${lot.kind}-${lot.lastDay}-${lot.remainingCents}`}>{t('exemptPart', { part: lot.kind, amount: money(lot.remainingCents), date: formatLastDay(lot.lastDay, locale) })}</li>
+            ))}
+          </ul>
+        ) : null}
         <Row label={t('line4')} value={money(board.maintFeeCents)} tone="sky" />
         <div className="flex flex-col gap-1 border-t border-slate-600 pt-2">
           <Row label={t('line5')} value={money(board.gatewayFeeCents)} />

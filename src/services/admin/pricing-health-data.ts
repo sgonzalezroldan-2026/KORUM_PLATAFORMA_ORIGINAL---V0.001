@@ -62,13 +62,22 @@ export interface PricingHealthView {
   acknowledgements: PricingAcknowledgement[];
   /** Mi Hucha encendida: con ella apagada no se avisa de su tarifa (Sprint 5.15, `R-32`). */
   huchaEnabled: boolean;
+  /** Beca de la medalla más alta: el motor de reglas prueba con ella el tope de descuento por campaña mientras se escribe (Sprint 5.18a2). */
+  maxMedalGrantCents: number;
 }
 
 export async function loadPricingHealth(db: Db): Promise<PricingHealthView> {
-  const [rules, margins, acknowledgements, huchaMode] = await Promise.all([loadGlobalRules(db), loadRealSourceMargins(db), getSetting(db, 'pricing.acknowledgements'), getSetting(db, 'hucha.mode')]);
+  const [rules, margins, acknowledgements, huchaMode, topTier] = await Promise.all([
+    loadGlobalRules(db),
+    loadRealSourceMargins(db),
+    getSetting(db, 'pricing.acknowledgements'),
+    getSetting(db, 'hucha.mode'),
+    db.medalTierConfig.findFirst({ orderBy: { grantCents: 'desc' }, select: { grantCents: true } })
+  ]);
+  const maxMedalGrantCents = topTier?.grantCents ?? 0;
   // Un código guardado que ya no existe no coincide con ningún aviso: simplemente no aplica.
   const saved: PricingAcknowledgement[] = (acknowledgements ?? []).map((acknowledgement) => ({ ...acknowledgement, code: acknowledgement.code as PricingAlertCode }));
   const huchaEnabled = huchaMode === 'PLEDGE';
-  const alerts = reviewPricingAlerts(evaluatePricingHealth(rules, margins, { huchaEnabled }), saved);
-  return { alerts, ...countOpenPricingAlerts(alerts), margins, acknowledgements: saved, huchaEnabled };
+  const alerts = reviewPricingAlerts(evaluatePricingHealth(rules, margins, { huchaEnabled, maxMedalGrantCents }), saved);
+  return { alerts, ...countOpenPricingAlerts(alerts), margins, acknowledgements: saved, huchaEnabled, maxMedalGrantCents };
 }

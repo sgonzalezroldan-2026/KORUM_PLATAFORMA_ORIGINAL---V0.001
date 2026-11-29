@@ -27,7 +27,9 @@ const CODE_GROUP: Record<Exclude<PricingAlertCode, 'SOURCE_NEGATIVE_MARGIN' | 'R
   SPONSOR_FEE_BELOW_GATEWAY_COST: 'brackets',
   BRACKET_THRESHOLDS_INVALID: 'brackets',
   BRACKET_CLIFF: 'brackets',
-  BRACKET_RATES_NOT_DECREASING: 'brackets'
+  BRACKET_RATES_NOT_DECREASING: 'brackets',
+  EXEMPT_CAP_NO_REVENUE: 'brackets',
+  EXEMPT_CAP_NEGATIVE: 'brackets'
 };
 const groupOf = (alert: PricingAlert): Group | null => (alert.code === 'SOURCE_NEGATIVE_MARGIN' ? (alert.source ? (SOURCE_GROUP[alert.source] ?? null) : null) : alert.code === 'RULE_VALUE_INVALID' ? null : CODE_GROUP[alert.code]);
 
@@ -42,6 +44,10 @@ export interface GlobalRulesFormProps {
   acknowledgements: PricingAcknowledgement[];
   /** Mi Hucha encendida: apagada, no se avisa de su tarifa (Sprint 5.15). */
   huchaEnabled: boolean;
+  /** Campañas al 0 % por su categoría que están recaudando: el tope no las toca (decisión 136) y se revisan en «Campañas al 0 % para revisar». */
+  exemptCategoryCampaigns?: number;
+  /** Beca de la medalla más alta, para probar el tope de descuento por campaña (Sprint 5.18a2). */
+  maxMedalGrantCents?: number;
 }
 
 /**
@@ -50,7 +56,7 @@ export interface GlobalRulesFormProps {
  * **salud de precios se recalcula en vivo** y cada aviso sale junto a los campos que lo provocan, con su cifra, «Ajustar» y «Aceptar y registrar». Nada se bloquea por
  * perder dinero; lo imposible (decimales, negativos, vacíos, fuera de rango) se marca en el campo y el servidor lo rechaza igualmente.
  */
-export function GlobalRulesForm({ rules, version, margins, acknowledgements, huchaEnabled }: GlobalRulesFormProps) {
+export function GlobalRulesForm({ rules, version, margins, acknowledgements, huchaEnabled, exemptCategoryCampaigns = 0, maxMedalGrantCents = 0 }: GlobalRulesFormProps) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('admin.rules');
   const current = useLocale();
@@ -62,11 +68,11 @@ export function GlobalRulesForm({ rules, version, margins, acknowledgements, huc
   const [showInvalid, setShowInvalid] = useState(false);
 
   const parsed = useMemo(() => parseState(state, locale), [state, locale]);
-  const savedAlerts = useMemo(() => evaluatePricingHealth(pricingRulesOf(rules), margins, { huchaEnabled }), [rules, margins, huchaEnabled]);
+  const savedAlerts = useMemo(() => evaluatePricingHealth(pricingRulesOf(rules), margins, { huchaEnabled, maxMedalGrantCents }), [rules, margins, huchaEnabled, maxMedalGrantCents]);
   const alerts: PricingAlertItem[] = useMemo(() => {
-    const draft = parsed.rules ? evaluatePricingHealth(pricingRulesOf(parsed.rules), margins, { huchaEnabled }) : savedAlerts;
+    const draft = parsed.rules ? evaluatePricingHealth(pricingRulesOf(parsed.rules), margins, { huchaEnabled, maxMedalGrantCents }) : savedAlerts;
     return reviewPricingAlerts(draft, acknowledgements).map((alert) => ({ ...alert, unsaved: !savedAlerts.some((saved) => sameAlert(saved, alert)) }));
-  }, [parsed.rules, savedAlerts, margins, acknowledgements, huchaEnabled]);
+  }, [parsed.rules, savedAlerts, margins, acknowledgements, huchaEnabled, maxMedalGrantCents]);
   const ticketSample = parsed.rules ? sampleTicketMargin(parsed.rules) : null;
   const voucherSample = parsed.rules ? sampleVoucherMargin(parsed.rules) : null;
   // Campos que el servidor ha rechazado (por ejemplo los gastos de gestión con una taquilla a la venta): se marcan igual que los imposibles.
@@ -110,7 +116,7 @@ export function GlobalRulesForm({ rules, version, margins, acknowledgements, huc
   };
 
   const money = (cents: number) => formatCents(cents, locale as MoneyLocale);
-  const unitSuffix = (kind: 'eur' | 'pct' | 'days') => t(`unit.${kind}`);
+  const unitSuffix = (kind: 'eur' | 'pct' | 'days' | 'months') => t(`unit.${kind}`);
 
   const field = (key: NumericKey, label: string, hint?: string) => {
     const rejected = serverFields.includes(key);
@@ -142,7 +148,7 @@ export function GlobalRulesForm({ rules, version, margins, acknowledgements, huc
         ) : null}
         {wrong ? (
           <p id={`${groupId}-${key}-error`} role="alert" className="text-sm font-semibold text-red-900">
-            {rejected && !(showInvalid && parsed.invalid.includes(key)) ? t('fieldErrorServer') : t(def.kind === 'days' ? 'fieldErrorDays' : 'fieldError', limits)}
+            {rejected && !(showInvalid && parsed.invalid.includes(key)) ? t('fieldErrorServer') : t(def.kind === 'days' ? 'fieldErrorDays' : def.kind === 'months' ? 'fieldErrorMonths' : 'fieldError', limits)}
           </p>
         ) : null}
       </div>
@@ -215,6 +221,18 @@ export function GlobalRulesForm({ rules, version, margins, acknowledgements, huc
           {field('sponsorFeeBps', t('brackets.sponsor'))}
           {field('sponsorDonationFeeBps', t('brackets.sponsorDonation'))}
         </div>
+        <fieldset className="flex flex-col gap-2" data-testid="exemption-rules">
+          <legend className="text-sm font-semibold text-ink-soft">{t('brackets.exemption.title')}</legend>
+          <p className="text-sm text-ink-soft">{t('brackets.exemption.hint')}</p>
+          <div className="grid gap-3 md:grid-cols-3">
+            {field('exemptionValidityMonths', t('brackets.exemption.months'), t('brackets.exemption.monthsHint'))}
+            {field('exemptCapPerCampaignCents', t('brackets.exemption.capCents'), t('brackets.exemption.capCentsHint'))}
+            {field('exemptCapPerCampaignBps', t('brackets.exemption.capBps'), t('brackets.exemption.capBpsHint'))}
+          </div>
+          <p className="text-sm text-ink-soft" data-testid="exempt-category-count">
+            {t('brackets.exemption.categoryNote', { count: exemptCategoryCampaigns })}
+          </p>
+        </fieldset>
         {groupAlerts('brackets')}
       </Block>
 

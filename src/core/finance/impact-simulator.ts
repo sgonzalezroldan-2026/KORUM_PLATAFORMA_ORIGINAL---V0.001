@@ -77,6 +77,8 @@ export function simulateImpact(pricing: PublicPricing, inputs: ImpactInputs): Im
     isCategoryExempt: false,
     baseExemptRemainingCents: pricing.exemptLimitCents,
     medalGrantAvailableCents: 0,
+    // El mismo tope por campaña que aplica el Estudio (Sprint 5.18a2, decisión 136): sin él, la meta no coincidiría.
+    exemptCap: { maxCents: pricing.exemptCapPerCampaignCents, maxBps: pricing.exemptCapPerCampaignBps },
     bracketConfig: pricing.bracket,
     maintConfig: { active: pricing.maintActive, perInitCents: pricing.maintPerInitCents, annualCapCents: pricing.maintAnnualCapCents, alreadyChargedOrReservedCents: 0 },
     gatewayConfig: { pctBps: pricing.gatewayPctBps, fixedCents: pricing.gatewayFixedCents, defaultDonationTicketCents: SIMULATOR_SUGGESTED_DONATION_CENTS }

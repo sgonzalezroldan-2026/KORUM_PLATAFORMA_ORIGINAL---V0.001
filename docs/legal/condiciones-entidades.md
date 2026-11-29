@@ -1,6 +1,6 @@
 # Condiciones para entidades
 
-> **Documento:** `condiciones-entidades` · **Versión:** 2026-11-27 · **Estado:** VALIDADO por el promotor (2026-11-18; anular la baja del §15.1 y la página y el dinero de una entidad suspendida del §15.2, decisiones 96 a 98, el 2026-11-27, Sprint 5.10d; el apartado «Cómo se contrata» del §19, el 2026-11-21, Sprint 5.10a; las condiciones de cada campaña de los §5.2 y §6.3 y el punto 7 de «Lo esencial», decisión 87, el 2026-11-21; el cargo por cancelación de los §8 y §9, decisión 63, el 2026-11-19; la campaña que supera la meta del §7.2 y quién paga las devoluciones de los §8 y §9, decisiones 68 a 70, y lo que debáis a KORUM de los §7.6 y §15.2, la validez máxima de los vales del §9 el comercio sin moderar del §10 y el cierre de los pagos del §7.1, decisiones 75, 76, 78 y 79, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `condiciones-entidades` · **Versión:** 2026-11-29 · **Estado:** VALIDADO por el promotor (2026-11-18; el importe sin comisión que caduca y el tope por campaña de los §6.1 y §7.5, decisiones 135 a 137, el 2026-11-29, Sprint 5.18a2; anular la baja del §15.1 y la página y el dinero de una entidad suspendida del §15.2, decisiones 96 a 98, el 2026-11-27, Sprint 5.10d; el apartado «Cómo se contrata» del §19, el 2026-11-21, Sprint 5.10a; las condiciones de cada campaña de los §5.2 y §6.3 y el punto 7 de «Lo esencial», decisión 87, el 2026-11-21; el cargo por cancelación de los §8 y §9, decisión 63, el 2026-11-19; la campaña que supera la meta del §7.2 y quién paga las devoluciones de los §8 y §9, decisiones 68 a 70, y lo que debáis a KORUM de los §7.6 y §15.2, la validez máxima de los vales del §9 el comercio sin moderar del §10 y el cierre de los pagos del §7.1, decisiones 75, 76, 78 y 79, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** AMPA y AFA, titulares de colegios, clubes deportivos, entidades culturales, fundaciones y asociaciones que se dan de alta, y las personas que firman por ellas.
 > **Se acepta en:** el alta de la entidad, junto con el contrato de encargo del tratamiento (Sprint 5.10a). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -95,7 +95,11 @@ Podéis mejorar la descripción o el reto mientras la campaña recauda, pero no 
 
 Todas las tarifas se ven en el Estudio, sobre vuestra propia campaña y antes de publicarla:
 
-- **Comisión de plataforma por tramos**, sobre el presupuesto, con una cantidad anual exenta y, si la tenéis, la beca de vuestra medalla.
+- **Comisión de plataforma por tramos**, sobre el presupuesto, con un importe sin comisión cada curso y, si la tenéis, la beca de vuestra medalla:
+  - **Tienen plazo.** El importe sin comisión del curso vale los meses que indica la [página de precios](/precios) (hoy, tres) desde el 1 de septiembre, o desde el alta si la entidad se da de alta después. La beca de la medalla vale ese mismo plazo desde el 1 de septiembre y, la que se suma al subir de nivel, desde el día de la subida. Cada parte tiene su propio plazo: la de una subida no alarga lo que quedaba de la anterior.
+  - **Basta con publicar a tiempo.** Cuenta la fecha en que se publica la campaña, no la de su cierre ni la de su liquidación. Lo que no se usa antes de su fecha caduca y no se recupera. Os avisamos al conseguir cada parte, con su fecha, y os lo recordamos 15 días antes de que caduque.
+  - **Cada campaña tiene un tope.** Ninguna campaña puede usar sin comisión más del porcentaje de lo que recibe la entidad ni del importe máximo que indica la página de precios (hoy, el 50 % y 1.500 €); manda el menor. Lo que sobra queda para la campaña siguiente, dentro de su plazo. El Estudio os enseña, antes de publicar, cuánto usa cada campaña y hasta cuándo vale lo que os queda.
+  - **Las categorías al 0 %** (las de causas sociales) no tienen plazo ni tope: no pagan comisión y no gastan ese importe.
 - **Cargo de mantenimiento de la plataforma**, con un tope anual.
 - **Coste de la pasarela de pago**, que es lo que cobra PAYCOMET por procesar los pagos.
 - **Gastos de gestión digital** en entradas y vales, que paga quien compra (sumados al precio) o que van incluidos en él, a vuestra elección.
@@ -155,7 +159,7 @@ Cuando vence el plazo sin lograr la meta, tenéis **14 días** para decidir:
 
 ### 7.5 Lo que la entidad recupera si una campaña no sale
 
-La cantidad exenta, la beca de medalla y el tope de mantenimiento que una campaña había reservado vuelven a estar disponibles si esa campaña se cancela o se devuelve.
+El importe sin comisión, la beca de medalla y el tope de mantenimiento que una campaña había reservado vuelven a estar disponibles si esa campaña se cancela o se devuelve, **siempre que aún no hayan caducado**: lo que ya pasó de su fecha (punto 6.1) no vuelve, aunque la campaña se devuelva, y lo que vuelve conserva su fecha.
 
 ### 7.6 Lo que debáis a KORUM
 

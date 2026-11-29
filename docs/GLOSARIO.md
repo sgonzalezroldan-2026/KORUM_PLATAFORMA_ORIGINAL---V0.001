@@ -51,6 +51,8 @@
 | **Desglose de 4 líneas** | Versión pública del presupuesto, que suma exactamente la meta. |
 | **Importe exento** | Cupo anual sin comisión (`exemptLimitCents`, 1.000 € por defecto). |
 | **Medallas y becas** | Bronce, Plata y Oro según las campañas con presupuesto conseguidas y liquidadas en el curso; cada una amplía el importe exento con su beca. Suben solas al liquidar, con la diferencia de beca al momento, y nunca bajan (Sprint 5.18a). |
+| **Parte de la exención** (`ExemptionLot`) | Cada importe sin comisión con su propio plazo (Sprint 5.18a2): el exento del curso (desde el 1 de septiembre o el alta), la beca del curso y la diferencia de cada subida de medalla (desde la subida). Vale 3 meses por defecto; basta con publicar antes; lo que caduca no vuelve. |
+| **Tope de descuento por campaña** | Lo máximo que una campaña usa sin comisión: el menor entre un porcentaje de lo que recibe la entidad y un importe (50 % y 1.500 € por defecto, Sprint 5.18a2). Lo que sobra queda para la siguiente. No se aplica a las categorías al 0 %. |
 | **Comisión por tramos** | Porcentaje de KORUM sobre el resto sujeto (`t1`/`t2`/`t3`). |
 | **Mantenimiento ("La Baza")** | Cuota opcional por campaña con tope anual que se desactiva sola al alcanzarse. |
 | **Aportación voluntaria a KORUM** | Importe opcional que la familia puede añadir para sostener la plataforma (`guaranteeContributionCents`; sugerido por `fullIntegrityCheckCents`). Check **desmarcado** por defecto. Nunca "propina". |

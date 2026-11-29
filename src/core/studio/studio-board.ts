@@ -29,6 +29,13 @@ export interface StudioContext {
   donationTicketCents: number;
   exemptRemainingCents: number;
   medalGrantAvailableCents: number;
+  /**
+   * Partes vigentes de la exención con su último día (Sprint 5.18a2, decisión 135), en su orden de uso: la pizarra dice hasta cuándo vale cada una y, si la beca caduca
+   * antes que el exento, se gasta primero. Sin ellas (pizarras de prueba), primero el exento.
+   */
+  exemptionLots?: ReadonlyArray<{ kind: 'DEFAULT' | 'MEDAL'; remainingCents: number; lastDay: string }>;
+  /** Tope de descuento por campaña de la entidad (decisión 136). Sin él, no hay tope. */
+  exemptCap?: { maxCents: number; maxBps: number };
   medalRank: number;
   maint: { active: boolean; perInitCents: number; annualCapCents: number; paidCents: number };
   ticketFee: { fixedCents: number; pctBps: number };
@@ -70,6 +77,10 @@ export interface BudgetBoard {
   goalCents: number;
   categoryExempt: boolean;
   lock: SemanticLockView;
+  /** Tope de la campaña cuando deja exento sin usar (Sprint 5.18a2): lo que la campaña usa como mucho; `null` si no limita. */
+  exemptCapCents?: number | null;
+  /** Lo que el tope deja sin usar, para la siguiente campaña (con su plazo). */
+  exemptLeftoverCents?: number;
 }
 
 export interface TicketingBoard {
@@ -124,6 +135,9 @@ export function computeBudgetBoard(context: StudioContext, draft: StudioDraft): 
     isCategoryExempt: categoryExempt,
     baseExemptRemainingCents: context.exemptRemainingCents,
     medalGrantAvailableCents: context.medalGrantAvailableCents,
+    ...(context.exemptCap ? { exemptCap: context.exemptCap } : {}),
+    // La parte que antes caduca se gasta primero: las partes llegan ya en su orden de uso.
+    ...(context.exemptionLots ? { exemptionOrder: context.exemptionLots } : {}),
     bracketConfig: context.bracket,
     maintConfig: { active: context.maint.active, perInitCents: context.maint.perInitCents, annualCapCents: context.maint.annualCapCents, alreadyChargedOrReservedCents: context.maint.paidCents },
     gatewayConfig: { ...context.gateway, defaultDonationTicketCents: context.donationTicketCents }
@@ -144,7 +158,9 @@ export function computeBudgetBoard(context: StudioContext, draft: StudioDraft): 
     gatewayFeeCents: tco.gatewayFeeCents,
     goalCents: tco.finalGoalCents,
     categoryExempt,
-    lock
+    lock,
+    exemptCapCents: tco.exemptCapAppliedCents,
+    exemptLeftoverCents: tco.exemptCapAppliedCents === null ? 0 : context.exemptRemainingCents + context.medalGrantAvailableCents - tco.defaultExemptUsedCents - tco.medalExemptUsedCents
   };
 }
 

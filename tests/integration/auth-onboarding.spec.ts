@@ -178,6 +178,12 @@ describe('alta autónoma de una entidad (QA-M02)', () => {
     const organization = await db.organization.findUniqueOrThrow({ where: { id: result.organizationId }, include: { members: { orderBy: { role: 'asc' } } } });
     expect(organization).toMatchObject({ slug: input.slug, exemptLimitCents: 100_000, exemptRemainingCents: 100_000, kybStatus: 'PENDING', city: 'Sabadell', postalCode: '08201', province: 'Barcelona', provinceCode: '08', contentLocale: 'ca', centerOwnership: 'PUBLIC' });
     expect(organization.quotaPeriod).toMatch(/^\d{4}-\d{4}$/);
+    // El exento del alta es una parte con su plazo (Sprint 5.18a2, QA-FIN13), con aviso de su fecha a quien firma.
+    const [signupLot, ...otherLots] = await db.exemptionLot.findMany({ where: { organizationId: result.organizationId } });
+    expect(otherLots).toEqual([]);
+    expect(signupLot).toMatchObject({ kind: 'DEFAULT', source: 'ENTITY_SIGNUP', period: organization.quotaPeriod, grantedCents: 100_000, remainingCents: 100_000 });
+    expect(signupLot!.expiresAt.getTime()).toBeGreaterThan(Date.now() + 80 * 86_400_000);
+    expect(await db.outboxMessage.count({ where: { organizationId: result.organizationId, templateKey: 'exemption.granted', userId: result.directorUserId } })).toBe(1);
     expect(organization.walletId).toMatch(/^WLT-ESC-[A-Z2-9]{6}$/);
     expect((organization.participationGroupsJson as Array<{ items: string[] }>).flatMap((cluster) => cluster.items)).toHaveLength(15);
     expect(organization.members.map((member) => [member.role, member.roleLabel])).toEqual([['DIRECTOR', 'Dirección del centro']]);

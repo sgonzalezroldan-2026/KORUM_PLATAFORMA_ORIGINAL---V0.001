@@ -75,10 +75,11 @@ describe('QA-FIN12 · una campaña cuenta al liquidarse y la medalla sube sola',
     const [counted] = await auditsOf(organization.id, 'medal.campaign_counted');
     expect(counted?.metadataJson).toEqual({ initiativeId: initiative.id, period: currentCourse(now), completedThisYear: 1 });
     const [levelUp] = await auditsOf(organization.id, 'medal.level_up');
-    expect(levelUp?.metadataJson).toEqual({ fromRank: 0, toRank: 1, grantCents: 50_000, period: currentCourse(now), completedThisYear: 1, initiativeId: initiative.id });
+    // Desde el Sprint 5.18a2 la subida anota también la parte de la beca nueva, con su plazo.
+    expect(levelUp?.metadataJson).toEqual({ fromRank: 0, toRank: 1, grantCents: 50_000, period: currentCourse(now), completedThisYear: 1, initiativeId: initiative.id, lotId: expect.any(Number), expiresAt: expect.any(String) });
     const notice = await db.outboxMessage.findFirstOrThrow({ where: { organizationId: organization.id, templateKey: 'medal.levelUp' } });
     expect(notice.userId).toBe(director.id);
-    expect(notice.payloadJson).toEqual({ rank: 1, grantCents: 50_000, availableCents: 50_000, campaigns: 1, period: currentCourse(now) });
+    expect(notice.payloadJson).toEqual({ rank: 1, grantCents: 50_000, availableCents: 50_000, campaigns: 1, period: currentCourse(now), grantLastDay: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
 
     // Otra vuelta del mismo cierre (o del recuento) no cambia nada.
     expect(await payoutSent(initiative)).toBe(false);

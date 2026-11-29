@@ -1,4 +1,5 @@
 import { GLOBAL_RULE_LIMITS, GUARANTEE_PRESET_COUNT, globalRulesSchema, type GlobalRulesInput } from '@/core/admin/global-rules';
+import { EXEMPTION_VALIDITY_MONTHS_MAX, EXEMPTION_VALIDITY_MONTHS_MIN } from '@/core/finance/exemption-rules';
 import { MoneyParseError, parseEurosToCents } from '@/core/finance/money';
 
 /**
@@ -29,9 +30,12 @@ export type NumericKey =
   | 'maintAnnualCapCents'
   | 'maxCampaignDays'
   | 'creditPoolMaxDays'
+  | 'exemptionValidityMonths'
+  | 'exemptCapPerCampaignCents'
+  | 'exemptCapPerCampaignBps'
   | PresetKey;
 
-export type FieldKind = 'eur' | 'pct' | 'days';
+export type FieldKind = 'eur' | 'pct' | 'days' | 'months';
 export interface FieldDef {
   key: NumericKey;
   kind: FieldKind;
@@ -66,7 +70,10 @@ export const NUMERIC_FIELDS: readonly FieldDef[] = [
   eur('maintPerInitCents', GLOBAL_RULE_LIMITS.maintPerInitCents),
   eur('maintAnnualCapCents', GLOBAL_RULE_LIMITS.maintAnnualCapCents),
   { key: 'maxCampaignDays', kind: 'days', max: GLOBAL_RULE_LIMITS.maxCampaignDays, min: 1 },
-  { key: 'creditPoolMaxDays', kind: 'days', max: GLOBAL_RULE_LIMITS.creditPoolMaxDays, min: 1 }
+  { key: 'creditPoolMaxDays', kind: 'days', max: GLOBAL_RULE_LIMITS.creditPoolMaxDays, min: 1 },
+  { key: 'exemptionValidityMonths', kind: 'months', max: EXEMPTION_VALIDITY_MONTHS_MAX, min: EXEMPTION_VALIDITY_MONTHS_MIN },
+  eur('exemptCapPerCampaignCents', GLOBAL_RULE_LIMITS.exemptLimitCents),
+  pct('exemptCapPerCampaignBps')
 ];
 
 export const fieldDef = (key: NumericKey): FieldDef => NUMERIC_FIELDS.find((field) => field.key === key)!;
@@ -90,7 +97,7 @@ function textOf(rules: GlobalRulesInput, key: NumericKey, decimal: ',' | '.'): s
   if (preset) return toInputText(rules.guaranteePresetsCents[Number(preset[1])] ?? 0, decimal);
   const value = rules[key as Exclude<NumericKey, PresetKey>];
   const field = fieldDef(key);
-  return field.kind === 'days' ? String(value) : toInputText(value as number, decimal);
+  return field.kind === 'days' || field.kind === 'months' ? String(value) : toInputText(value as number, decimal);
 }
 
 export function stateOf(rules: GlobalRulesInput, decimal: ',' | '.'): RulesFormState {
@@ -100,7 +107,7 @@ export function stateOf(rules: GlobalRulesInput, decimal: ',' | '.'): RulesFormS
 
 /** Lee un campo: un entero dentro de su rango, o `null` si es imposible (decimales de más, negativo, no numérico, demasiado grande o vacío). */
 export function parseField(text: string, field: FieldDef, locale: 'es' | 'ca' | 'en'): number | null {
-  if (field.kind === 'days') {
+  if (field.kind === 'days' || field.kind === 'months') {
     const value = /^\d{1,3}$/.test(text.trim()) ? Number(text.trim()) : null;
     return value !== null && value >= field.min && value <= field.max ? value : null;
   }
@@ -148,7 +155,10 @@ export function parseState(state: RulesFormState, locale: 'es' | 'ca' | 'en'): {
     maintPerInitCents: values.maintPerInitCents,
     maintAnnualCapCents: values.maintAnnualCapCents,
     maxCampaignDays: values.maxCampaignDays,
-    creditPoolMaxDays: values.creditPoolMaxDays
+    creditPoolMaxDays: values.creditPoolMaxDays,
+    exemptionValidityMonths: values.exemptionValidityMonths,
+    exemptCapPerCampaignCents: values.exemptCapPerCampaignCents,
+    exemptCapPerCampaignBps: values.exemptCapPerCampaignBps
   };
   const parsed = globalRulesSchema.safeParse(candidate);
   return parsed.success ? { rules: parsed.data, invalid: [] } : { rules: null, invalid: [] };

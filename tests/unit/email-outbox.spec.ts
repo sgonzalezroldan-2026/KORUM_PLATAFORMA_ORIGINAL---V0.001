@@ -115,7 +115,10 @@ const SAMPLES: Record<string, unknown> = {
   'payout.executed': { initiativeId: 7, payoutId: 12, amountCents: 561_000, destinationType: 'PROVIDER' },
   'payout.changed': { initiativeId: 7, payoutId: 12 },
   // Medallas que suben solas (Sprint 5.18a).
-  'medal.levelUp': { rank: 2, grantCents: 50_000, availableCents: 70_000, campaigns: 2, period: '2026-2027' },
+  'medal.levelUp': { rank: 2, grantCents: 50_000, availableCents: 70_000, campaigns: 2, period: '2026-2027', grantLastDay: '2027-02-28' },
+  // Exenciones con plazo (Sprint 5.18a2): lo que hay sin comisión y hasta cuándo, y el recordatorio de los 15 días.
+  'exemption.granted': { parts: [{ kind: 'DEFAULT', cents: 100_000, lastDay: '2026-12-01' }, { kind: 'MEDAL', cents: 50_000, lastDay: '2026-12-01' }] },
+  'exemption.expiringSoon': { parts: [{ kind: 'DEFAULT', cents: 40_000, lastDay: '2026-12-01' }] },
   'initiative.goalReachedSupporter': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007' },
   'initiative.achievementPhotos': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007' },
   // Campañas vencidas: decisión, votación de redimensionamiento, resultado y aviso de reembolso (Sprint 4.4b).

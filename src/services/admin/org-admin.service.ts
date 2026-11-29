@@ -1,3 +1,4 @@
+import { defaultLotStates, moveLiveDefaultLot, trackUntrackedDefault } from '@/core/finance/exemption-lots';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { categoryRuleSchema, categorySchema, invalidTariffFields, pickTariffValues, shiftedExemptRemaining, tariffSchema } from '@/core/admin/org-360-rules';
 import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
@@ -55,7 +56,7 @@ export async function saveOrganizationTariffs(db: Db, actor: VerifiedSuperadminA
     await revalidateActor(tx, actor, 'organization.tariffs_update', now);
     await lockOrganization(tx, organizationId, now);
     const [before, global] = await Promise.all([
-      tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { customRules: true, exemptLimitCents: true, exemptRemainingCents: true, t1Bps: true, t2Bps: true, t3Bps: true, sponsorFeeBps: true, sponsorDonationFeeBps: true, fullIntegrityCheckCents: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true, maintActive: true, maintPerInitCents: true, maintAnnualCapCents: true } }),
+      tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { customRules: true, quotaPeriod: true, exemptLimitCents: true, exemptRemainingCents: true, exemptCapPerCampaignCents: true, exemptCapPerCampaignBps: true, t1Bps: true, t2Bps: true, t3Bps: true, sponsorFeeBps: true, sponsorDonationFeeBps: true, fullIntegrityCheckCents: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true, maintActive: true, maintPerInitCents: true, maintAnnualCapCents: true } }),
       tx.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } })
     ]);
     const values = pickTariffValues(input.customRules ? input : global);
@@ -66,12 +67,17 @@ export async function saveOrganizationTariffs(db: Db, actor: VerifiedSuperadminA
     if ((values.voucherFeeFixedCents !== before.voucherFeeFixedCents || values.voucherFeeBps !== before.voucherFeeBps) && (await hasTicketingOnSale(tx, organizationId, now, 'VOUCHER'))) {
       throw new OrgAdminRejectedError('PUBLISHED_VOUCHERS', ['voucherFeeFixedCents', 'voucherFeeBps']);
     }
-    const exemptRemainingCents = shiftedExemptRemaining(before.exemptLimitCents, values.exemptLimitCents, before.exemptRemainingCents);
+    // Lo que ya caducó no se resucita (Sprint 5.18a2, decisión 135): con el exento del curso caducado solo cambia el límite.
+    const lotState = (await defaultLotStates(tx, [{ id: organizationId, quotaPeriod: before.quotaPeriod }], now)).get(organizationId);
+    const { exemptRemainingCents: remainingNow } = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { exemptRemainingCents: true } });
+    const exemptRemainingCents = lotState === 'EXPIRED' ? remainingNow : shiftedExemptRemaining(before.exemptLimitCents, values.exemptLimitCents, remainingNow);
     // Un límite propio por debajo de lo ya gastado se rechaza al editarlo. Al **volver a los globales** se acepta aunque el global sea menor que lo gastado (la
     // entidad ya no puede quedarse atrapada): el cupo restante queda a 0 y no se crea cupo nuevo.
     if (exemptRemainingCents === null && input.customRules) throw new OrgAdminRejectedError('LIMIT_BELOW_USED', ['exemptLimitCents']);
     const data = { ...values, customRules: input.customRules, exemptRemainingCents: exemptRemainingCents ?? 0 };
     await tx.organization.update({ where: { id: organizationId }, data });
+    if (lotState === 'LIVE') await moveLiveDefaultLot(tx, organizationId, before.quotaPeriod, data.exemptRemainingCents, now);
+    else if (lotState === 'UNTRACKED') await trackUntrackedDefault(tx, organizationId, before.quotaPeriod, now);
     await audit(tx, actor, organizationId, 'organization.tariffs_updated', 'Organization', organizationId, { before, after: data });
   });
 }

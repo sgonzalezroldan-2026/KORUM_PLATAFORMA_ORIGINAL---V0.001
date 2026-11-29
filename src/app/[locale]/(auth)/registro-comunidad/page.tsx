@@ -3,7 +3,7 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { RegistrationWizard } from '@/components/auth/registration-wizard';
-import { formatCents } from '@/core/finance/money';
+import { formatBps, formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { buildPageMetadata } from '@/lib/seo/metadata';
@@ -35,7 +35,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ local
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-10">
       <header className="flex flex-col gap-3">
         <h1 className="font-joy text-3xl font-bold text-varsity-navy md:text-4xl">{t('title')}</h1>
-        <p className="text-lg text-ink">{t('intro', { exempt: formatCents(pricing.exemptLimitCents, locale) })}</p>
+        <p className="text-lg text-ink">{t('intro', { exempt: formatCents(pricing.exemptLimitCents, locale), exemptMonths: String(pricing.exemptionValidityMonths) })}</p>
         <p className="text-ink-soft">
           {t('haveAccount')}{' '}
           <Link href="/login" className="font-bold text-varsity-navy underline underline-offset-4">
@@ -45,7 +45,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ local
       </header>
       <section aria-label={t('formLabel')} className="korum-trust-vault p-5 md:p-8">
         {legal ? (
-          <RegistrationWizard exemptLimitCents={pricing.exemptLimitCents} appHost={siteUrl().replace(/^https?:\/\//, '')} legal={legal.versions} legalContact={{ company: markers.legalName ?? null, privacyEmail: markers.privacyEmail ?? null }} />
+          <RegistrationWizard exemptLimitCents={pricing.exemptLimitCents} exemptTerms={{ months: String(pricing.exemptionValidityMonths), capPct: formatBps(pricing.exemptCapPerCampaignBps, locale), cap: formatCents(pricing.exemptCapPerCampaignCents, locale) }} appHost={siteUrl().replace(/^https?:\/\//, '')} legal={legal.versions} legalContact={{ company: markers.legalName ?? null, privacyEmail: markers.privacyEmail ?? null }} />
         ) : (
           // Sin condiciones para entidades ni contrato de encargo publicados no hay nada que aceptar: el alta espera (Sprint 5.10a).
           <p role="status" className="text-ink" data-testid="registration-legal-unavailable">

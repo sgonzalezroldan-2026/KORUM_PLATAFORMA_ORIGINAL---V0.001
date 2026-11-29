@@ -11,7 +11,7 @@ import type { Locale } from '@/i18n/routing';
 import { authClient, authErrorCode, localeHeaders } from '@/lib/auth/auth-client';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import { CodeField, useFocusFirstInvalid, FormAlert, linkButton, QuietFieldErrors, secondaryButton, SubmitButton } from './auth-ui';
-import { AcceptedLegal, ActivationStep, RegistrationReady, CommunityStep, SignersStep, type LegalContact, type RegistrationDraft } from './registration-steps';
+import { AcceptedLegal, ActivationStep, RegistrationReady, CommunityStep, SignersStep, type ExemptTerms, type LegalContact, type RegistrationDraft } from './registration-steps';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
 /**
@@ -34,7 +34,7 @@ function payloadOf(draft: RegistrationDraft, legal: RegistrationLegalVersions) {
   return { ...rest, ...signers, centerOwnership: draft.vertical === 'SCHOOL' ? draft.centerOwnership : 'NOT_APPLICABLE', director, acceptedLegal: { entityTerms: legal.entityTerms.contentSha256, processingContract: legal.processingContract.contentSha256 } };
 }
 
-export function RegistrationWizard({ exemptLimitCents, appHost, legal: initialLegal, legalContact }: { exemptLimitCents: number; appHost: string; legal: RegistrationLegalVersions; legalContact: LegalContact }) {
+export function RegistrationWizard({ exemptLimitCents, exemptTerms, appHost, legal: initialLegal, legalContact }: { exemptLimitCents: number; exemptTerms: ExemptTerms; appHost: string; legal: RegistrationLegalVersions; legalContact: LegalContact }) {
   const focusFirstInvalid = useFocusFirstInvalid();
   const focusPainted = useFocusPainted();
   const t = useTranslations('registration');
@@ -222,7 +222,7 @@ export function RegistrationWizard({ exemptLimitCents, appHost, legal: initialLe
       <QuietFieldErrors>
         {step === 0 ? <CommunityStep {...stepProps} appHost={appHost} /> : null}
         {step === 1 ? <SignersStep {...stepProps} /> : null}
-        {step === 2 ? <ActivationStep {...stepProps} exemptLimitCents={exemptLimitCents} groupCount={participationTemplate(draft.vertical).flatMap((cluster) => cluster.items).length} legalContact={legalContact} /> : null}
+        {step === 2 ? <ActivationStep {...stepProps} exemptLimitCents={exemptLimitCents} exemptTerms={exemptTerms} groupCount={participationTemplate(draft.vertical).flatMap((cluster) => cluster.items).length} legalContact={legalContact} /> : null}
       </QuietFieldErrors>
       <div className="mobile-stack grid gap-3 md:grid-cols-2">
         {step > 0 ? (

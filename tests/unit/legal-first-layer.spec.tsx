@@ -34,7 +34,7 @@ const draft = {
 } as const;
 
 const step = (contact: { company: string | null; privacyEmail: string | null }, locale: 'es' | 'ca' | 'en' = 'es') =>
-  renderWithIntl(<ActivationStep draft={draft as never} errors={{}} update={() => undefined} exemptLimitCents={100_000} groupCount={15} legalContact={contact} />, locale);
+  renderWithIntl(<ActivationStep draft={draft as never} errors={{}} update={() => undefined} exemptLimitCents={100_000} exemptTerms={{ months: '3', capPct: '50 %', cap: '1.500 €' }} groupCount={15} legalContact={contact} />, locale);
 
 describe('QA-LEG02 · primera capa del alta', () => {
   it('la línea dice qué se acepta al crear la entidad y enlaza las condiciones para entidades, el contrato de encargo y los derechos, en otra pestaña', () => {

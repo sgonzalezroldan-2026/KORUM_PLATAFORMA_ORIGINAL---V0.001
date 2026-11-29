@@ -22,7 +22,10 @@
     "voucherFeeBps": 200,
     "maintActive": false,
     "maintPerInitCents": 4900,
-    "maintAnnualCapCents": 14700
+    "maintAnnualCapCents": 14700,
+    "exemptionValidityMonths": 3,
+    "exemptCapPerCampaignCents": 150000,
+    "exemptCapPerCampaignBps": 5000
   },
   "medalsConfig": [
     { "key": "bronze", "name": "Bronce", "icon": "🥉", "rank": 1, "campaignsRequired": 1, "grantCents": 50000 },

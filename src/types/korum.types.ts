@@ -136,6 +136,9 @@ export interface KorumGlobalRulesCents {
   maintActive: boolean;
   maintPerInitCents: number;
   maintAnnualCapCents: number;
+  /** Tope de descuento por campaña (Sprint 5.18a2, decisión 136): lo exento que puede usar una campaña, como máximo este importe y este porcentaje del neto. */
+  exemptCapPerCampaignCents: number;
+  exemptCapPerCampaignBps: number;
 }
 
 export interface KorumMedalTier {

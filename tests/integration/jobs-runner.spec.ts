@@ -190,7 +190,8 @@ describe('renovación anual de cupos', () => {
     expect(await db.auditLog.count({ where: { action: 'quota.renewed', targetId: organization.id } })).toBe(1);
 
     // La reserva del curso anterior se cierra sin abonar al nuevo.
-    expect(await releaseInitiativeQuotas(db, old.id)).toEqual({ released: true, credited: false });
+    // Con el reloj de la tarea: el exento del curso nuevo caduca el 1 de diciembre (Sprint 5.18a2).
+    expect(await releaseInitiativeQuotas(db, old.id, new Date('2026-11-04T05:00:00Z'))).toEqual({ released: true, credited: false });
     expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ exemptRemainingCents: 100_000 });
   });
 

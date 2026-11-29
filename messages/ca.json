@@ -1449,8 +1449,31 @@
         "facts": {
           "tier": "Nivell",
           "period": "Curs",
-          "available": "Beca sense comissió disponible"
-        }
+          "available": "Beca sense comissió disponible (en total)"
+        },
+        "grantUntil": "Aquesta beca nova val fins al {date} (23:59, hora d’Espanya): n’hi ha prou de publicar la campanya abans d’aquesta data."
+      }
+    },
+    "exemption": {
+      "kinds": {
+        "DEFAULT": "Import exempt del curs",
+        "MEDAL": "Beca de la medalla"
+      },
+      "partValue": "{amount}, fins al {date}",
+      "publishInTime": "N’hi ha prou de publicar la campanya abans de cada data (23:59, hora d’Espanya). El que no feu servir a temps caduca, i si una campanya es cancel·la o es retorna, el que havia reservat torna només si encara no ha caducat.",
+      "capNote": "Cada campanya té un límit del que fa servir sense comissió, que veieu amb les seves xifres al panell i a l’Estudi; el que sobra queda per a la campanya següent, dins del seu termini.",
+      "cta": "Preparar una campanya",
+      "granted": {
+        "subject": "El vostre import sense comissió d’aquest curs",
+        "preheader": "El que teniu sense comissió de plataforma i fins quan.",
+        "title": "Ja teniu el vostre import sense comissió",
+        "body": "{organization} ja té disponible el seu import sense comissió de plataforma per a les campanyes amb pressupost. Cada part val fins a la seva data, a la llista de sota."
+      },
+      "expiringSoon": {
+        "subject": "El vostre import sense comissió caduca el {date}",
+        "preheader": "Encara sou a temps de fer-lo servir en una campanya.",
+        "title": "El vostre import sense comissió caduca aviat",
+        "body": "A {organization} li queda import sense comissió de plataforma per fer servir, i caduca el {date}. Si teniu una campanya en ment, és un bon moment per publicar-la. El que us queda és a la llista de sota."
       }
     }
   },
@@ -1555,7 +1578,7 @@
     "atAverage": "Amb {average} de mitjana caldrien {count, plural, one {# aportació} other {# aportacions}}: el {pct} de la comunitat.",
     "tooMuch": "Amb {average} de mitjana no n’hi hauria prou ni amb tota la comunitat: suma comerços o ajusta l’objectiu.",
     "ifHalf": "Si participa una de cada dues famílies, l’aportació mitjana seria de <strong>{average}</strong>.",
-    "disclaimer": "Xifres orientatives amb les tarifes vigents: els primers {exempt} de cada curs no paguen comissió. La meta final la calcula l’Estudi amb el vostre pressupost real.",
+    "disclaimer": "Xifres orientatives amb les tarifes vigents: cada curs, {exempt} sense comissió durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després); cada campanya fa servir com a màxim el {exemptCapPct} (fins a {exemptCap}). La meta final la calcula l’Estudi amb el vostre pressupost real.",
     "needData": "Completa el pressupost i el nombre de persones per veure el càlcul.",
     "announce": "Meta que es publicarà: {goal}. Per reunir entre les famílies: {remaining}.",
     "costReadAs": "Ho llegim com a {amount}."
@@ -1576,7 +1599,7 @@
       "figuresTitle": "Tarifes vigents",
       "figures": [
         "Alta d’entitats: gratuïta.",
-        "Els primers {exempt} de cada curs no paguen comissió; després, {t1Rate}, {t2Rate} o {t3Rate} segons la mida de la iniciativa (trams fins a {t1Max} i {t2Max}).",
+        "Cada curs teniu {exempt} sense comissió durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després), per a les vostres campanyes del primer trimestre; després, {t1Rate}, {t2Rate} o {t3Rate} segons la mida de la iniciativa (trams fins a {t1Max} i {t2Max}).",
         "Passarel·la de pagament: {gatewayRate} més {gatewayFixed} per aportació, inclosa a la meta que veuen les famílies.",
         "Entrades: «Despeses de gestió digital» de {ticketFixed} més el {ticketRate} del preu.",
         "Patrocini de comerços: el 100 % del nivell triat arriba a la iniciativa; el fee de gestió publicitària ({sponsorFee} més IVA) se suma a sobre.",
@@ -1592,7 +1615,7 @@
       "colPrice": "Què es paga",
       "noteFlat": "El net és el que necessita l’entitat per pagar la millora. La tarifa es decideix pel net total de la iniciativa i s’aplica només a la part que supera l’exempt.",
       "noteMarginal": "El net és el que necessita l’entitat per pagar la millora. Cada tram paga únicament la part del net que cau dins seu.",
-      "exemptLabel": "Primers {exempt} de cada curs",
+      "exemptLabel": "{exempt} sense comissió cada curs",
       "exemptValue": "Sense comissió",
       "tier1Label": "Net de fins a {t1Max}",
       "tier1Value": "{t1Rate} sobre la part que supera l’exempt",
@@ -1622,7 +1645,7 @@
         "title": "Recaptar fons per a escoles i AMPA/AFA",
         "description": "Financia climatització, ombra o pissarres digitals amb campanyes tot o res, doble signatura per defecte i devolució del 100 % si no s’arriba.",
         "h1": "Com finançar millores a la teva escola sense manejar efectiu",
-        "answer": "KORUM permet que una escola o la seva AMPA/AFA proposi una millora, l’aprovi amb les signatures que decideixi l’entitat (per defecte, doble signatura) i la financi amb les aportacions de les famílies en una campanya «tot o res»: si no s’arriba a la meta, es retorna el 100 % a cada persona. Els primers {exempt} de cada curs no paguen comissió.",
+        "answer": "KORUM permet que una escola o la seva AMPA/AFA proposi una millora, l’aprovi amb les signatures que decideixi l’entitat (per defecte, doble signatura) i la financi amb les aportacions de les famílies en una campanya «tot o res»: si no s’arriba a la meta, es retorna el 100 % a cada persona. Cada curs teniu {exempt} sense comissió durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després): publiqueu aviat les campanyes.",
         "sections": [
           {
             "title": "Què pot fer la teva escola",
@@ -1656,7 +1679,7 @@
           {
             "title": "Quant costa",
             "paragraphs": [
-              "Donar d’alta l’escola és gratuït. Els primers {exempt} de cada curs no paguen comissió; a partir d’aquí, la comissió va del {t1Rate} al {t3Rate} segons la mida de la iniciativa. Totes les tarifes són a la pàgina de preus."
+              "Donar d’alta l’escola és gratuït. Cada curs teniu {exempt} sense comissió durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després): publiqueu aviat les campanyes; a partir d’aquí, la comissió va del {t1Rate} al {t3Rate} segons la mida de la iniciativa. Totes les tarifes són a la pàgina de preus."
             ]
           }
         ],
@@ -1667,7 +1690,7 @@
         "title": "Recaptar fons per a clubs esportius",
         "description": "Financia material, desplaçaments o instal·lacions del club amb campanyes tot o res, entrades amb QR, i devolució del 100 % si no s’arriba.",
         "h1": "Com recaptar fons per a un club esportiu de base",
-        "answer": "KORUM dona a un club esportiu de base una manera ordenada de recaptar: campanyes «tot o res» per a material, desplaçaments o instal·lacions, entrades amb QR per als seus esdeveniments i reptes per equip en positiu. Si una campanya no arriba a la meta, es retorna el 100 %. Els primers {exempt} de cada temporada no paguen comissió.",
+        "answer": "KORUM dona a un club esportiu de base una manera ordenada de recaptar: campanyes «tot o res» per a material, desplaçaments o instal·lacions, entrades amb QR per als seus esdeveniments i reptes per equip en positiu. Si una campanya no arriba a la meta, es retorna el 100 %. Cada temporada teniu {exempt} sense comissió durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després): publiqueu aviat les campanyes.",
         "sections": [
           {
             "title": "Pensat per a com funciona un club",
@@ -1700,7 +1723,7 @@
           {
             "title": "Quant costa",
             "paragraphs": [
-              "L’alta és gratuïta i els primers {exempt} de cada temporada no paguen comissió. Les entrades porten unes «Despeses de gestió digital» de {ticketFixed} més el {ticketRate} del preu, sempre desglossades abans de pagar."
+              "L’alta és gratuïta i cada temporada teniu {exempt} sense comissió durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després). Les entrades porten unes «Despeses de gestió digital» de {ticketFixed} més el {ticketRate} del preu, sempre desglossades abans de pagar."
             ]
           }
         ],
@@ -1711,7 +1734,7 @@
         "title": "Finançar projectes d’entitats culturals",
         "description": "Bandes, corals, teatres i associacions: financia projectes amb campanyes tot o res, entrades QR i devolució del 100 % si no s’arriba a la meta.",
         "h1": "Com finançar els projectes d’una entitat cultural",
-        "answer": "KORUM ajuda una associació, banda, coral, escola o grup de teatre a finançar instruments, vestuari, gires o activitats amb campanyes «tot o res»: els diners només s’utilitzen si s’assoleix la meta i, si no, es retorna el 100 % a cada persona. Els primers {exempt} de cada any no paguen comissió.",
+        "answer": "KORUM ajuda una associació, banda, coral, escola o grup de teatre a finançar instruments, vestuari, gires o activitats amb campanyes «tot o res»: els diners només s’utilitzen si s’assoleix la meta i, si no, es retorna el 100 % a cada persona. Cada any teniu {exempt} sense comissió durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després): publiqueu aviat les campanyes.",
         "sections": [
           {
             "title": "Per a qui és",
@@ -1739,7 +1762,7 @@
           {
             "title": "Quant costa",
             "paragraphs": [
-              "L’alta és gratuïta. Els primers {exempt} de cada any no paguen comissió; després, del {t1Rate} al {t3Rate} segons la mida del projecte."
+              "L’alta és gratuïta. Cada any teniu {exempt} sense comissió durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després), per a les vostres campanyes del primer trimestre; després, del {t1Rate} al {t3Rate} segons la mida del projecte."
             ]
           }
         ],
@@ -1847,9 +1870,9 @@
       },
       "precios": {
         "title": "Preus i tarifes",
-        "description": "Alta gratuïta. Els primers {exempt} de cada curs sense comissió; després, del {t1Rate} al {t3Rate}. Consulta totes les tarifes amb detall.",
+        "description": "Alta gratuïta. Cada curs, {exempt} sense comissió durant {exemptMonths} mesos; després, del {t1Rate} al {t3Rate}. Consulta totes les tarifes amb detall.",
         "h1": "Preus de KORUM: què es paga i qui ho paga",
-        "answer": "Donar d’alta una entitat és gratuït. KORUM cobra una comissió per trams només sobre el que supera els primers {exempt} de cada curs, i el cost de la passarel·la de pagament ja va inclòs a la meta que veuen les famílies.",
+        "answer": "Donar d’alta una entitat és gratuït. KORUM cobra una comissió per trams només sobre el que supera els {exempt} sense comissió de cada curs (valen {exemptMonths} mesos des de l’1 de setembre, o des de l’alta si us doneu d’alta després, i cada campanya en fa servir com a màxim el {exemptCapPct}, fins a {exemptCap}), i el cost de la passarel·la de pagament ja va inclòs a la meta que veuen les famílies.",
         "sections": [
           {
             "title": "Què inclou la meta que veuen les famílies",
@@ -1957,7 +1980,7 @@
             "faq": [
               {
                 "q": "Quant costa fer servir KORUM?",
-                "a": "L’alta és gratuïta. Els primers {exempt} de cada curs no paguen comissió; després, del {t1Rate} al {t3Rate} segons la mida de la iniciativa. Les tarifes completes són a la pàgina de preus."
+                "a": "L’alta és gratuïta. Cada curs teniu {exempt} sense comissió durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després), per a les vostres campanyes del primer trimestre; després, del {t1Rate} al {t3Rate} segons la mida de la iniciativa. Les tarifes completes són a la pàgina de preus."
               },
               {
                 "q": "Pot donar-se d’alta una escola pública?",
@@ -2201,7 +2224,7 @@
     "metaTitle": "Donar d’alta la teva escola, AFA o club",
     "metaDescription": "Alta gratuïta en 3 passos per a escoles (a través de la seva AFA o el seu titular), clubs i entitats culturals, amb doble signatura.",
     "title": "Doneu d’alta la vostra comunitat",
-    "intro": "Tres passos i ja hi sou, sense quota d’alta. Els primers {exempt} que recapteu cada curs no paguen comissió de plataforma.",
+    "intro": "Tres passos i ja hi sou, sense quota d’alta. Cada curs teniu {exempt} sense comissió de plataforma durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després): feu-los servir aviat.",
     "haveAccount": "Ja teniu compte?",
     "login": "Iniciar sessió",
     "formLabel": "Formulari d’alta",
@@ -2312,7 +2335,7 @@
     },
     "activation": {
       "title": "Així queda {name}",
-      "exempt": "Els primers <strong>{amount}</strong> d’aquest curs, sense comissió de plataforma.",
+      "exempt": "<strong>{amount}</strong> sense comissió de plataforma durant {months} mesos des de l’1 de setembre (o des de l’alta). Cada campanya en fa servir com a màxim el {capPct}, fins a {cap}.",
       "groups": "{count} grups per als reptes ({vertical}), que podreu ajustar.",
       "signers": "Doble signatura: {director} i {cosigner}.",
       "kyb": "Abans de la primera campanya amb cobrament pujareu els documents del titular (CIF, estatuts o acta, DNI de qui representa i titularitat del compte).",
@@ -2516,10 +2539,15 @@
         "exempt": "Sense comissió de plataforma: <strong>{remaining}</strong> de {total} disponibles.",
         "medalUsed": "Beca de medalla: aplicada a «{title}».",
         "medalAvailable": "Beca de medalla: <strong>+{amount}</strong> exempts de comissió.",
-        "medalNone": "Beca de medalla: sense beca disponible aquest curs.",
+        "medalNone": "Beca de medalla: ara no teniu beca disponible.",
         "maintenance": "Manteniment de la plataforma: {paid} de {cap} aquest curs.",
         "maintenanceOff": "Manteniment de la plataforma: {amount}",
-        "medalAvailableUsed": "Beca de medalla: <strong>+{amount}</strong> exempts de comissió (una part ja està aplicada a «{title}»)."
+        "medalAvailableUsed": "Beca de medalla: <strong>+{amount}</strong> exempts de comissió (una part ja està aplicada a «{title}»).",
+        "partUntil": "{amount} fins al {date}",
+        "publishInTime": "N’hi ha prou de publicar la campanya abans de cada data (23:59, hora d’Espanya). El que no es fa servir a temps caduca.",
+        "cap": "Cada campanya pot fer servir com a màxim el {pct} del que rep l’entitat, i mai més de {amount}, sense comissió. El que sobra queda per a la següent.",
+        "capAmountOnly": "Cada campanya pot fer servir com a màxim {amount} sense comissió. El que sobra queda per a la següent.",
+        "partExpired": "{amount} van caducar el {date} sense fer-se servir"
       },
       "kybLink": "Veure els documents",
       "kybLinkFix": "Corregir els documents"
@@ -4041,7 +4069,11 @@
         "goalLabelResized": "Meta fixa després de la votació",
         "ticketNetNote": "Si no es ven tot, en arribar la data de l’esdeveniment l’entitat rep el que s’ha venut, amb el manteniment rebaixat en la mateixa proporció.",
         "badgeVouchers": "Vals",
-        "goalLabelVouchers": "Meta (vals venuts)"
+        "goalLabelVouchers": "Meta (vals venuts)",
+        "exemptCap": "Límit per campanya: aquesta campanya fa servir com a màxim {cap} sense comissió (el {pct} del que rep l’entitat, i mai més de {amount}). Us queden {left} per a la campanya següent, fins a la data de cada part.",
+        "exemptPart": "{part, select, MEDAL {Beca de medalla} other {Import exempt}}: {amount} disponibles fins al {date}",
+        "exemptCapAmountOnly": "Límit per campanya: aquesta campanya fa servir com a màxim {cap} sense comissió. Us queden {left} per a la campanya següent, fins a la data de cada part.",
+        "exemptNone": "Ara no us queda import sense comissió: el del curs ja s’ha fet servir o ha caducat. El veieu amb les seves dates a la capçalera del panell."
       },
       "blockers": {
         "title": "Per publicar falta:",
@@ -5352,7 +5384,9 @@
         "BRACKET_THRESHOLDS_INVALID": "El límit del tram 1 ({t1MaxCents}) supera el del tram 2 ({t2MaxCents}): el tram 2 queda buit.",
         "BRACKET_CLIFF": "Amb {exemptCents} exempts, un pressupost de {thresholdCents} paga {feeAtCents} de comissió i un d’1 cèntim més paga {feeAboveCents}: pujar el pressupost abaixa la comissió.{cliffCount, plural, one {} other { Hi ha # salts així; el més gran baixa {worstDropCents}.}} Considera el mode marginal.",
         "BRACKET_RATES_NOT_DECREASING": "Les tarifes per trams no baixen en pujar de tram ({t1Bps} · {t2Bps} · {t3Bps}): és el contrari d’un descompte per volum.",
-        "SOURCE_NEGATIVE_MARGIN": "Aquesta font acumula un marge de {marginCents} (ingrés menys la passarel·la dels seus cobraments)."
+        "SOURCE_NEGATIVE_MARGIN": "Aquesta font acumula un marge de {marginCents} (ingrés menys la passarel·la dels seus cobraments).",
+        "EXEMPT_CAP_NO_REVENUE": "Amb els límits triats, una entitat amb l’exempció més alta ({maxExemptCents}) pot fer una campanya de {netCents} sense pagar comissió: fa servir {exemptCents} exempts. Baixa el percentatge ({capBps}) o l’import ({capCents}) del límit per campanya.",
+        "EXEMPT_CAP_NEGATIVE": "Amb els límits triats, una campanya de {netCents} amb {exemptCents} exempts paga {feeCents} de comissió, i la passarel·la que la seva meta no cobreix si totes les aportacions són de 5 € és {uncoveredCents}: KORUM perdria {lossCents}. Baixa el percentatge ({capBps}) o l’import ({capCents}) del límit per campanya."
       },
       "adjust": "Ajustar",
       "accept": "Acceptar i registrar",
@@ -5577,7 +5611,7 @@
         "SPLIT_ID_IN_USE": "Aquest identificador de compte destí ja el fa servir una altra entitat.",
         "PUBLISHED_TICKETING": "L’entitat té una taquilla a la venda: les seves despeses de gestió d’entrades no es canvien mentrestant, perquè canviarien el que ja s’ha promès. Torna-ho a provar quan acabi.",
         "PUBLISHED_VOUCHERS": "L’entitat té una venda de vals oberta: les seves despeses de gestió de vals no es canvien mentrestant, perquè canviarien el que ja s’ha promès. Torna-ho a provar quan acabi.",
-        "LIMIT_BELOW_USED": "L’import exempt anual no pot ser menor que el que l’entitat ja ha gastat aquest curs.",
+        "LIMIT_BELOW_USED": "L’import exempt del curs no pot ser menor que el que l’entitat ja ha gastat aquest curs.",
         "ENTITY_CLOSED": "L’entitat ja està tancada.",
         "INITIATIVE_NOT_LIVE": "Aquesta campanya ja ha acabat: no es pot suspendre.",
         "ALREADY_SUSPENDED": "Ja hi ha una suspensió activa amb aquest abast.",
@@ -5720,7 +5754,7 @@
         "unitEur": "€",
         "unitPct": "%",
         "field": {
-          "exemptLimitCents": "Import exempt anual",
+          "exemptLimitCents": "Import exempt del curs",
           "t1Bps": "Tram 1",
           "t2Bps": "Tram 2",
           "t3Bps": "Tram 3",
@@ -5732,11 +5766,13 @@
           "voucherFeeBps": "Despeses de gestió digital dels vals, variables sobre la compra",
           "maintPerInitCents": "Càrrec de manteniment per iniciativa",
           "maintAnnualCapCents": "Topall anual de manteniment",
-          "sponsorDonationFeeBps": "Gestió de comerços que donen"
+          "sponsorDonationFeeBps": "Gestió de comerços que donen",
+          "exemptCapPerCampaignCents": "Límit per campanya, en euros",
+          "exemptCapPerCampaignBps": "Límit per campanya, en % del que rep l’entitat"
         },
         "fieldError": "Escriu un nombre positiu, amb 2 decimals com a màxim i dins del rang permès.",
         "maintActive": "Cobra manteniment a aquesta entitat",
-        "futureOnly": "Si canvies l’import exempt anual, el que queda per fer servir puja o baixa el mateix; el que ja s’ha gastat aquest curs no canvia.",
+        "futureOnly": "Si canvies l’import exempt del curs, el que queda per fer servir puja o baixa igual i conserva la seva data; el que ja s’ha gastat no canvia i el que ja ha caducat no torna.",
         "saving": "Desant…",
         "saveCustom": "Desa la tarifa personalitzada",
         "saveGlobal": "Torna als valors globals",
@@ -6014,7 +6050,8 @@
       "unit": {
         "eur": "€",
         "pct": "%",
-        "days": "dies"
+        "days": "dies",
+        "months": "mesos"
       },
       "fieldError": "Escriu un valor de {min} a {max}, amb fins a dos decimals i sense negatius.",
       "fieldErrorDays": "Escriu un nombre enter de dies, d’{min} a {max}.",
@@ -6068,15 +6105,26 @@
           "FLAT": "Amb el mode pla, un pressupost un cèntim major que un llindar pot pagar menys comissió (efecte escaló). Exemple amb les xifres per defecte: amb 1.000 € exempts, un pressupost de 5.000 € paga 200 € i un de 5.001 € paga 160 €. Saltarà un avís amb la xifra.",
           "MARGINAL": "Amb el mode marginal la comissió creix de manera contínua amb el pressupost: cada tram cobra només la seva part i no hi ha efecte escaló."
         },
-        "exempt": "Import exempt anual base",
-        "exemptHint": "És la quota sense comissió de cada entitat en començar el curs. Si canvia, la quota que li queda a cada entitat es mou igual; el que ja s’ha gastat no canvia.",
+        "exempt": "Import exempt del curs",
+        "exemptHint": "És l’import sense comissió de cada entitat en començar el curs. Si canvia, el que li queda a cada entitat es mou igual, amb la mateixa data; el que ja s’ha gastat no canvia i el que ja ha caducat no torna.",
         "t1Max": "Límit del tram 1",
         "t2Max": "Límit del tram 2",
         "t1": "Comissió del tram 1",
         "t2": "Comissió del tram 2",
         "t3": "Comissió del tram 3",
         "sponsor": "Gestió de comerços amb publicitat",
-        "sponsorDonation": "Gestió de comerços que donen"
+        "sponsorDonation": "Gestió de comerços que donen",
+        "exemption": {
+          "title": "Termini de l’exempció i límit per campanya",
+          "hint": "L’import exempt i la beca de medalla caduquen als mesos que s’indiquen des que s’aconsegueixen (el del curs, des de l’1 de setembre; el de l’alta, des de l’alta; la beca d’una pujada, des de la pujada). El que ja s’ha concedit conserva el seu termini. Cada campanya pot fer servir com a màxim el menor entre l’import i el percentatge del límit; el que sobra queda per a la següent.",
+          "months": "Validesa de cada part",
+          "monthsHint": "De data a data, fins a les 23:59 (hora d’Espanya) de l’últim dia. Només canvia el que es concedeixi a partir d’ara.",
+          "capCents": "Límit per campanya, en euros",
+          "capCentsHint": "Per no limitar per import, posa’n un d’igual o més gran que l’import exempt més la beca d’Or.",
+          "capBps": "Límit per campanya, en % del que rep l’entitat",
+          "capBpsHint": "El 100 % és sense límit per percentatge. Mana el menor dels dos.",
+          "categoryNote": "Les categories al 0 % no tenen límit: continuen sense comissió. {count, plural, =0 {Ara no hi ha cap campanya al 0 % recaptant.} one {Ara hi ha # campanya al 0 % recaptant: la veus a sota, a «Campanyes al 0 % per revisar».} other {Ara hi ha # campanyes al 0 % recaptant: les veus a sota, a «Campanyes al 0 % per revisar».}}"
+        }
       },
       "guarantee": {
         "title": "Aportació voluntària de garantia",
@@ -6176,7 +6224,8 @@
         "lockYes": "Va saltar el filtre: el text semblava d’equipament",
         "lockNo": "No ha saltat"
       },
-      "fieldErrorServer": "Aquest valor no es pot desar ara. Deixa’l com estava i desa de nou."
+      "fieldErrorServer": "Aquest valor no es pot desar ara. Deixa’l com estava i desa de nou.",
+      "fieldErrorMonths": "Escriu un nombre enter de mesos, de {min} a {max}."
     },
     "support": {
       "metaTitle": "Suport · Consola",
@@ -9280,6 +9329,10 @@
       "medal": {
         "campaign_counted": "Campanya comptada per a la medalla",
         "level_up": "Medalla pujada de nivell"
+      },
+      "exemption": {
+        "expired": "Import sense comissió caducat sense fer servir",
+        "balance_tracked": "Import sense comissió que passa a tenir el seu termini"
       }
     },
     "dossier": {
@@ -9723,6 +9776,10 @@
         },
         "medal": {
           "levelUp": "Avís d’una medalla nova"
+        },
+        "exemption": {
+          "granted": "Avís de l’import sense comissió",
+          "expiringSoon": "Recordatori que l’import sense comissió caduca"
         }
       },
       "payoutGapMismatch": "ATENCIÓ: de la guardiola va sortir menys que l’import per al projecte i la comissió junts. Cal revisar el llibre major.",

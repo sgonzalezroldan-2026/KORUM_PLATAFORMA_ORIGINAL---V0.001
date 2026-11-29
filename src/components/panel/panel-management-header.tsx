@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
-import { formatCents } from '@/core/finance/money';
+import { formatBps, formatCents } from '@/core/finance/money';
+import { formatLastDay } from '@/lib/format-last-day';
 import { medalGrantStatus } from '@/core/medals/medal-kit';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -28,6 +29,13 @@ export interface PanelHeaderOrganization {
   maintPaidCents: number;
   maintAnnualCapCents: number;
   quotaPeriod: string | null;
+  /** Partes vigentes de la exención con su último día (Sprint 5.18a2, decisión 135). */
+  exemptionLots?: ReadonlyArray<{ kind: 'DEFAULT' | 'MEDAL'; remainingCents: number; lastDay: string }>;
+  /** Lo que caducó sin usarse en el curso, con su último día. */
+  expiredLots?: ReadonlyArray<{ kind: 'DEFAULT' | 'MEDAL'; remainingCents: number; lastDay: string }>;
+  /** Tope de descuento por campaña (decisión 136). */
+  exemptCapPerCampaignCents?: number;
+  exemptCapPerCampaignBps?: number;
 }
 
 export interface PanelHeaderSigner {
@@ -66,6 +74,26 @@ export async function PanelManagementHeader({
   const ready = signers.filter((signer) => signer.status === 'ACTIVE').length;
   const grant = medalGrantStatus({ availableCents: organization.medalGrantAvailableCents, usedInTitle: organization.medalGrantUsedInTitle });
   const money = (cents: number) => formatCents(cents, locale);
+  const day = (lastDay: string) => formatLastDay(lastDay, locale);
+  const lots = organization.exemptionLots ?? [];
+  const partsOf = (kind: 'DEFAULT' | 'MEDAL') =>
+    lots
+      .filter((lot) => lot.kind === kind)
+      .map((lot) => (
+        <span key={`${kind}-${lot.lastDay}-${lot.remainingCents}`} className="block text-ink-soft" data-testid={`exemption-part-${kind}`}>
+          {t('header.quotas.partUntil', { amount: money(lot.remainingCents), date: day(lot.lastDay) })}
+        </span>
+      ));
+  const expiredOf = (kind: 'DEFAULT' | 'MEDAL') =>
+    (organization.expiredLots ?? [])
+      .filter((lot) => lot.kind === kind)
+      .map((lot) => (
+        <span key={`gone-${kind}-${lot.lastDay}-${lot.remainingCents}`} className="block text-ink-soft" data-testid={`exemption-expired-${kind}`}>
+          {t('header.quotas.partExpired', { amount: money(lot.remainingCents), date: day(lot.lastDay) })}
+        </span>
+      ));
+  const capBps = organization.exemptCapPerCampaignBps;
+  const capCents = organization.exemptCapPerCampaignCents;
   const strong = (chunks: React.ReactNode) => <strong className="font-corp font-extrabold tabular-nums text-varsity-emerald">{chunks}</strong>;
   const kyb = organization.kybStatus in KYB_TONE ? organization.kybStatus : 'PENDING';
 
@@ -91,7 +119,11 @@ export async function PanelManagementHeader({
           <div className="korum-trust-vault flex flex-col gap-2 p-4">
             <p className="font-corp text-sm font-extrabold text-varsity-navy">{t('header.quotas.title', { period: organization.quotaPeriod ?? '' }).trim()}</p>
             <ul className="flex flex-col gap-1.5 text-sm">
-              <li>{t.rich('header.quotas.exempt', { remaining: money(organization.exemptRemainingCents), total: money(organization.exemptLimitCents), strong })}</li>
+              <li>
+                {t.rich('header.quotas.exempt', { remaining: money(organization.exemptRemainingCents), total: money(organization.exemptLimitCents), strong })}
+                {partsOf('DEFAULT')}
+                {expiredOf('DEFAULT')}
+              </li>
               <li>
                 {grant.kind === 'USED'
                   ? t('header.quotas.medalUsed', { title: grant.title })
@@ -100,6 +132,8 @@ export async function PanelManagementHeader({
                       ? t.rich('header.quotas.medalAvailableUsed', { amount: money(grant.cents), title: grant.usedInTitle, strong })
                       : t.rich('header.quotas.medalAvailable', { amount: money(grant.cents), strong })
                     : t('header.quotas.medalNone')}
+                {partsOf('MEDAL')}
+                {expiredOf('MEDAL')}
               </li>
               <li>
                 {organization.maintActive
@@ -107,6 +141,13 @@ export async function PanelManagementHeader({
                   : t('header.quotas.maintenanceOff', { amount: money(0) })}
               </li>
             </ul>
+            {lots.length > 0 ? <p className="text-sm text-ink-soft">{t('header.quotas.publishInTime')}</p> : null}
+            {capBps !== undefined && capCents !== undefined ? (
+              // El tope por campaña siempre limita por su importe; el porcentaje, solo por debajo del 100 % (que es «sin límite por porcentaje»).
+              <p className="text-sm text-ink-soft" data-testid="exemption-cap">
+                {capBps < 10_000 ? t('header.quotas.cap', { pct: formatBps(capBps, locale), amount: money(capCents) }) : t('header.quotas.capAmountOnly', { amount: money(capCents) })}
+              </p>
+            ) : null}
           </div>
 
           <div className="korum-trust-vault flex flex-col gap-3 p-4">

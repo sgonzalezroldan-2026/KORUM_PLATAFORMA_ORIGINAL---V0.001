@@ -179,7 +179,8 @@ test.describe('QA-M01 · portada: buscador, simulador y garantía de independenc
     await page.getByLabel('Presupuesto de vuestro proveedor').fill('20.000');
     await expect(goal).not.toHaveText(before);
     await page.getByLabel('Presupuesto de vuestro proveedor').fill('800');
-    await expect(page.getByText('Comisión de KORUM').locator('xpath=following-sibling::dd[1]')).toHaveText(/^0,00\s€$/);
+    // Con el tope por campaña (Sprint 5.18a2, 50 % y 1.500 €): 880 € con su reserva usan 440 € sin comisión y pagan el 5 % del resto.
+    await expect(page.getByText('Comisión de KORUM').locator('xpath=following-sibling::dd[1]')).toHaveText(/^22,00\s€$/);
 
     await page.getByLabel('Presupuesto de vuestro proveedor').fill('hola');
     await expect(page.getByLabel('Presupuesto de vuestro proveedor')).toHaveAttribute('aria-invalid', 'true');
@@ -320,7 +321,8 @@ test.describe('Página de precios: cifras reales', () => {
     const table = page.getByRole('table', { name: 'Tarifas de KORUM' });
     await expect(table).toBeVisible();
     const text = ((await table.innerText()) ?? '').replace(/\s+/g, ' ');
-    expect(text).toMatch(/Primeros 1\.000,00\s€ de cada curso Sin comisión/);
+    // Desde el Sprint 5.18a2 el exento caduca y tiene tope por campaña: la tabla ya no dice «los primeros … de cada curso».
+    expect(text).toMatch(/1\.000,00\s€ sin comisión cada curso Sin comisión/);
     expect(text).toMatch(/5\s%/);
     expect(text).toMatch(/4\s%/);
     expect(text).toMatch(/3\s%/);

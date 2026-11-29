@@ -50,7 +50,8 @@ for (const file of testFiles(path.join(ROOT, 'tests'))) {
  * quede alguna entrega abierta.
  */
 const planText = readFileSync(path.join(ROOT, 'docs', 'PLAN_IMPLEMENTACION_ATOMICO.md'), 'utf8');
-const sprintCards = [...planText.matchAll(/^- \[( |x)\] \*\*SPRINT (\d+\.\d+[a-z]?) —/gm)].map((match) => ({ id: match[2]!, open: match[1] === ' ' }));
+// Un sprint puede llevar letra y número (5.18a2, 5.18a3: Sprint 5.18a2).
+const sprintCards = [...planText.matchAll(/^- \[( |x)\] \*\*SPRINT (\d+\.\d+(?:[a-z]\d?)?) —/gm)].map((match) => ({ id: match[2]!, open: match[1] === ' ' }));
 
 function sprintIsOpen(sprint: string): boolean {
   const exact = sprintCards.filter((card) => card.id === sprint);
@@ -61,7 +62,7 @@ function sprintIsOpen(sprint: string): boolean {
 const sprintOf = new Map<string, string[]>();
 for (const row of matrix.matchAll(/^\| \*\*(QA-[A-Z]+\d+)\*\* \| ([^|]*)\|/gm)) {
   const closing = row[2]!.match(/\(([^()]*)\)\s*$/);
-  const sprints = closing ? (closing[1]!.match(/\d+\.\d+[a-z]?/g) ?? []) : [];
+  const sprints = closing ? (closing[1]!.match(/\d+\.\d+(?:[a-z]\d?)?/g) ?? []) : [];
   if (sprints.length > 0) sprintOf.set(row[1]!, sprints);
 }
 /** Pendiente de su sprint: todos los sprints que cita su fila siguen abiertos en el plan. */

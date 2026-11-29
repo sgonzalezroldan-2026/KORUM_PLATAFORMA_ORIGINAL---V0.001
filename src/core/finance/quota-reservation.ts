@@ -1,5 +1,9 @@
 import { inTransaction, type Db } from '@/lib/db';
-import { academicYearFor, isLaterAcademicYear } from './academic-year';
+import { academicYearFor } from './academic-year';
+import { consumeExemptionLots, ExemptionLotsConcurrencyError, lockOrganizationRow, releaseExemptionLots, syncExemptionLots } from './exemption-lots';
+import { renewOrganizationQuotas } from './quota-renewal';
+
+export { renewOrganizationQuotas } from './quota-renewal';
 
 /**
  * Reserva reversible de cupos de la entidad (Regla 02 §2, QA-FIN01).
@@ -13,6 +17,8 @@ import { academicYearFor, isLaterAcademicYear } from './academic-year';
  *   confirme su propia transacción: la marca se escribe primero (bloquea la fila de la iniciativa) y se deshace antes de
  *   lanzar cualquier error.
  * - Bloqueo optimista sobre los cupos de la entidad: dos campañas nunca se quedan el mismo cupo.
+ * - **Partes con plazo (Sprint 5.18a2, decisión 135):** el exento y la beca se gastan de sus partes vigentes, primero lo que antes caduca, y cada uso queda anotado;
+ *   al devolver, cada parte recupera lo suyo solo si aún vale (`exemption-lots.ts`). Antes de reservar o devolver se cierran las partes vencidas.
  */
 
 export class InsufficientQuotaError extends Error {
@@ -29,7 +35,9 @@ export class QuotaConcurrencyError extends Error {
   }
 }
 
-const isQuotaRejection = (error: unknown) => error instanceof InsufficientQuotaError || error instanceof QuotaConcurrencyError;
+const isQuotaRejection = (error: unknown) => error instanceof InsufficientQuotaError || error instanceof QuotaConcurrencyError || error instanceof ExemptionLotsConcurrencyError;
+/** Lo que sale de quien reserva o devuelve: un rechazo de las partes se dice como cualquier otro de concurrencia (el Estudio lo enseña como «QUOTA»). */
+const asQuotaError = (error: unknown, organizationId: string) => (error instanceof ExemptionLotsConcurrencyError ? new QuotaConcurrencyError(organizationId) : error);
 
 /** Intentos de la actualización optimista antes de rendirse ante una entidad con mucha concurrencia. */
 const MAX_ATTEMPTS = 5;
@@ -112,8 +120,12 @@ export async function reserveInitiativeQuotas(db: Db, initiativeId: number, now:
     try {
       // Si la entidad aún está en el curso anterior (la renovación diaria no ha pasado todavía), se renueva antes: de otro modo la campaña gastaría el
       // sobrante del curso viejo y la renovación posterior se lo regalaría de nuevo. Una entidad sin curso asignado se queda como está.
+      // La entidad queda bloqueada desde aquí (iniciativa → entidad, el orden de siempre): nadie gasta ni devuelve sus partes hasta que confirmemos.
+      await lockOrganizationRow(tx, before.organizationId);
       const { quotaPeriod } = await tx.organization.findUniqueOrThrow({ where: { id: before.organizationId }, select: { quotaPeriod: true } });
-      if (quotaPeriod !== null) await renewOrganizationQuotas(tx, before.organizationId, academicYearFor(now));
+      if (quotaPeriod !== null) await renewOrganizationQuotas(tx, before.organizationId, academicYearFor(now), now);
+      // Lo que caducó ya no se puede reservar (basta con publicar antes de la fecha): se cierra antes de comprobar el cupo.
+      await syncExemptionLots(tx, before.organizationId, now);
       const org = await updateOrganizationQuotas(tx, before.organizationId, (current) => {
         if (current.exemptRemainingCents < amounts.exempt) {
           throw new InsufficientQuotaError(before.organizationId, `exento disponible ${current.exemptRemainingCents} < ${amounts.exempt} céntimos`);
@@ -130,6 +142,14 @@ export async function reserveInitiativeQuotas(db: Db, initiativeId: number, now:
           maintPaidCents: current.maintPaidCents + amounts.maint
         };
       });
+      try {
+        await consumeExemptionLots(tx, before.organizationId, org.quotaPeriod, initiativeId, { DEFAULT: amounts.exempt, MEDAL: amounts.medal }, now);
+      } catch (error) {
+        // Con la entidad bloqueada y las cachés recién cuadradas con sus partes no debería ocurrir; si ocurre, las cachés vuelven a lo leído y se rechaza la reserva.
+        if (!(error instanceof RangeError || error instanceof ExemptionLotsConcurrencyError)) throw error;
+        await tx.organization.update({ where: { id: before.organizationId }, data: { exemptRemainingCents: org.exemptRemainingCents, medalGrantAvailableCents: org.medalGrantAvailableCents, maintPaidCents: org.maintPaidCents } });
+        throw new QuotaConcurrencyError(before.organizationId);
+      }
       await tx.initiative.update({ where: { id: initiativeId }, data: { quotaReservedPeriod: org.quotaPeriod } });
       // «Beca usada en …» de la cabecera del panel (Sprint 5.18a): la última campaña que reservó beca de medalla.
       if (amounts.medal > 0) await tx.organization.updateMany({ where: { id: before.organizationId }, data: { medalGrantUsedInTitle: before.title } });
@@ -148,7 +168,7 @@ export async function reserveInitiativeQuotas(db: Db, initiativeId: number, now:
           quotaReservedPeriod: before.quotaReservedPeriod
         }
       });
-      throw error;
+      throw asQuotaError(error, before.organizationId);
     }
     return { reserved: true };
   });
@@ -159,8 +179,9 @@ export async function reserveInitiativeQuotas(db: Db, initiativeId: number, now:
  * devolvieron o nunca se reservaron). Devuelve la instantánea de la reserva, no los importes actuales del presupuesto.
  * Si los cupos de la entidad ya son de otro curso (`credited: false`), la reserva se cierra sin abonar nada: el cupo de un
  * curso pasado no engorda el del nuevo. El exento nunca supera el límite anual; la beca se devuelve exactamente lo reservado, sin tope con la beca vigente del nivel (solo dentro del mismo curso).
+ * **Cada parte vuelve solo si aún no ha caducado** (decisión 135): lo de una parte ya vencida se pierde, aunque la campaña se devuelva.
  */
-export async function releaseInitiativeQuotas(db: Db, initiativeId: number): Promise<{ released: boolean; credited: boolean }> {
+export async function releaseInitiativeQuotas(db: Db, initiativeId: number, now: Date = new Date()): Promise<{ released: boolean; credited: boolean }> {
   return inTransaction(db, async (tx) => {
     const before = await tx.initiative.findUniqueOrThrow({ where: { id: initiativeId }, select: QUOTA_FIELDS });
     if (!before.quotaReservedAt || before.quotaReleasedAt) return { released: false, credited: false };
@@ -173,17 +194,26 @@ export async function releaseInitiativeQuotas(db: Db, initiativeId: number): Pro
 
     let credited = false;
     try {
+      // La entidad, bloqueada antes de tocar sus partes: si no se consigue, la marca se deshace abajo y no se ha abonado nada.
+      await lockOrganizationRow(tx, before.organizationId);
+    } catch (error) {
+      if (isQuotaRejection(error)) await tx.initiative.update({ where: { id: initiativeId }, data: { quotaReleasedAt: null } });
+      throw asQuotaError(error, before.organizationId);
+    }
+    await syncExemptionLots(tx, before.organizationId, now);
+    const back = await releaseExemptionLots(tx, before.organizationId, initiativeId, { period: before.quotaReservedPeriod, reservedAt: before.quotaReservedAt, DEFAULT: before.quotaReservedExemptCents, MEDAL: before.quotaReservedMedalCents }, now);
+    try {
       await updateOrganizationQuotas(tx, before.organizationId, (current) => {
         credited = (current.quotaPeriod ?? null) === (before.quotaReservedPeriod ?? null);
         if (!credited) {
           return { exemptRemainingCents: current.exemptRemainingCents, medalGrantAvailableCents: current.medalGrantAvailableCents, maintPaidCents: current.maintPaidCents };
         }
         return {
-          exemptRemainingCents: Math.min(current.exemptLimitCents, current.exemptRemainingCents + before.quotaReservedExemptCents),
-          // Se abona exactamente lo reservado (instantánea): nunca más (no se crea beca de la nada) ni menos. No hay tope con la beca vigente del nivel: el motor de reglas puede
-          // bajarla a mitad de curso mientras la entidad conserva la que tenía, y recortar la devolución destruiría beca reservada (auditoría financiera del 5.3, I3).
-          // La condición de mismo curso de arriba (`quotaReservedPeriod`) ya impide abonar un cupo de otro curso.
-          medalGrantAvailableCents: current.medalGrantAvailableCents + before.quotaReservedMedalCents,
+          // Vuelve lo que sus partes han recuperado (`releaseExemptionLots`): lo reservado, salvo lo de las partes ya caducadas. La beca no tiene tope con la del nivel: el
+          // motor de reglas puede bajarla a mitad de curso mientras la entidad conserva la que tenía (auditoría financiera del 5.3, I3). La condición de mismo curso de
+          // arriba (`quotaReservedPeriod`) ya impide abonar un cupo de otro curso.
+          exemptRemainingCents: Math.min(current.exemptLimitCents, current.exemptRemainingCents + back.DEFAULT),
+          medalGrantAvailableCents: current.medalGrantAvailableCents + back.MEDAL,
           maintPaidCents: Math.max(0, current.maintPaidCents - before.quotaReservedMaintCents)
         };
       });
@@ -230,50 +260,5 @@ export async function shrinkReservedMaintenance(db: Db, initiativeId: number, ne
       return { exemptRemainingCents: current.exemptRemainingCents, medalGrantAvailableCents: current.medalGrantAvailableCents, maintPaidCents };
     });
     return { releasedCents: credited ? releasedCents : 0 };
-  });
-}
-
-/**
- * Renovación anual de cupos (tarea `QUOTA_RENEWAL`): al empezar un curso nuevo, el exento vuelve a su límite, la beca de la medalla
- * actual se repone, el mantenimiento pagado y las campañas cerradas del año vuelven a 0. Solo avanza (`newPeriod` debe ser posterior al curso
- * actual) y la escritura es condicional al curso leído, así que dos ejecuciones simultáneas renuevan una sola vez. Las reservas del curso anterior
- * no abonan al nuevo (`releaseInitiativeQuotas` lo comprueba con `quotaReservedPeriod`).
- *
- * Una entidad **sin curso asignado** (`quotaPeriod === null`, p. ej. recién creada) no recibe una reposición: sus cupos ya son los del curso en que
- * se creó y ya pueden haberse gastado. Solo se le asigna el curso vigente, y a sus reservas abiertas (hechas sin curso) el mismo, para que si la
- * campaña se cancela el cupo siga abonándose. Si no, la entidad recibiría el exento dos veces en un mismo curso.
- * Cada cambio queda en `AuditLog` dentro de la misma transacción.
- */
-export async function renewOrganizationQuotas(db: Db, organizationId: string, newPeriod: string): Promise<{ renewed: boolean }> {
-  return inTransaction(db, async (tx) => {
-    // Se bloquea la fila de la entidad antes de leer el límite global, pero solo cuando de verdad toca renovar (el Estudio llama aquí en cada vista y no debe esperar
-    // ni cambiar `updatedAt`, que da la fecha de modificación del sitemap): un guardado del motor de reglas a la vez (que bloquea la global y las entidades antes de
-    // propagar) se ordena con la renovación, que así nunca escribe un límite global ya viejo (auditoría financiera del 5.3, M-A y N2).
-    const { count: due } = await tx.organization.updateMany({ where: { id: organizationId, OR: [{ quotaPeriod: null }, { quotaPeriod: { lt: newPeriod } }] }, data: { updatedAt: new Date() } });
-    if (due === 0) return { renewed: false };
-    const current = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { quotaPeriod: true, medalRank: true, exemptLimitCents: true, customRules: true } });
-    if (!isLaterAcademicYear(newPeriod, current.quotaPeriod)) return { renewed: false };
-    const audit = (action: string) => tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId, action, targetType: 'Organization', targetId: organizationId, metadataJson: { period: newPeriod } } });
-
-    if (current.quotaPeriod === null) {
-      const assigned = await tx.organization.updateMany({ where: { id: organizationId, quotaPeriod: null }, data: { quotaPeriod: newPeriod } });
-      if (assigned.count !== 1) return { renewed: false };
-      await tx.initiative.updateMany({ where: { organizationId, quotaReservedAt: { not: null }, quotaReleasedAt: null, quotaReservedPeriod: null }, data: { quotaReservedPeriod: newPeriod } });
-      await audit('quota.period_assigned');
-      return { renewed: true };
-    }
-
-    const tier = await tx.medalTierConfig.findUnique({ where: { rank: current.medalRank }, select: { grantCents: true } });
-    // Una entidad sin tarifa propia empieza el curso con el límite **global** de ese momento: si el límite global bajó por debajo de lo que gastó el curso anterior,
-    // su copia se quedó en lo gastado (`saveGlobalRules`) y no debe arrastrar ese límite más alto para siempre (auditoría financiera del 5.3, I1). La de tarifa propia conserva el suyo.
-    const global = current.customRules ? null : await tx.globalConfig.findUnique({ where: { id: 'GLOBAL' }, select: { exemptLimitCents: true } });
-    const exemptLimitCents = global?.exemptLimitCents ?? current.exemptLimitCents;
-    const { count } = await tx.organization.updateMany({
-      where: { id: organizationId, quotaPeriod: current.quotaPeriod },
-      data: { quotaPeriod: newPeriod, exemptLimitCents, exemptRemainingCents: exemptLimitCents, medalGrantAvailableCents: tier?.grantCents ?? 0, medalGrantCourseCents: tier?.grantCents ?? 0, medalGrantUsedInTitle: null, maintPaidCents: 0, completedThisYear: 0 }
-    });
-    if (count !== 1) return { renewed: false };
-    await audit('quota.renewed');
-    return { renewed: true };
   });
 }

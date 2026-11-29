@@ -49,7 +49,10 @@ export default async function AdminRulesPage({ params }: { params: Promise<{ loc
         </nav>
       </div>
 
-      <GlobalRulesForm key={view.rules.version} rules={view.rules.rules} version={view.rules.version} margins={view.pricing.margins} acknowledgements={view.pricing.acknowledgements} huchaEnabled={view.pricing.huchaEnabled} />
+      <GlobalRulesForm key={view.rules.version} rules={view.rules.rules} version={view.rules.version} margins={view.pricing.margins} acknowledgements={view.pricing.acknowledgements} huchaEnabled={view.pricing.huchaEnabled}
+        exemptCategoryCampaigns={view.exemptCampaigns.filter((row) => row.status === 'FUNDRAISING').length}
+        maxMedalGrantCents={view.pricing.maxMedalGrantCents}
+      />
 
       <Block id="medallas" title={t('medals.title')} hint={t('medals.hint')}>
         <MedalsForm key={view.medals.updatedAt} tiers={view.medals.tiers} updatedAt={view.medals.updatedAt} />

@@ -6,6 +6,7 @@ import { persistSeedClock, resolveSeedClock, seedDay, shiftFundingPlans, shiftSe
 import { seedFunding, type SeedSecrets } from './seed-funding';
 import { seedIdeas, seedInvoices, seedPayouts } from './seed-governance';
 import { loadSeedData } from './seed-types';
+import { seedExemptionLots } from './seed-exemptions';
 import { verifySeed, type SeedReport } from './seed-verify';
 import { seedLegalTexts } from './legal-texts';
 
@@ -54,6 +55,8 @@ export async function seedDatabase(db: KorumPrismaClient, options: SeedOptions):
   await seedOrganizations(db, seed, clock);
   log('Iniciativas y comercios…');
   await seedInitiatives(db, seed, plans);
+  // Partes de la exención con su plazo (Sprint 5.18a2): después de las campañas, que ya reservaron lo suyo.
+  await seedExemptionLots(db, seed, clock);
   await seedSponsors(db, seed, plans, options.keyring, options.hmacSecret);
   log('Cobros, pases QR y libro mayor…');
   try {

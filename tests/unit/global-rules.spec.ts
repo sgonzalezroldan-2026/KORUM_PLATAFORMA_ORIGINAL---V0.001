@@ -40,7 +40,10 @@ const DEFAULTS: GlobalRulesInput = {
   maintPerInitCents: 4_900,
   maintAnnualCapCents: 14_700,
   maxCampaignDays: 60,
-  creditPoolMaxDays: 60
+  creditPoolMaxDays: 60,
+  exemptionValidityMonths: 3,
+  exemptCapPerCampaignCents: 150_000,
+  exemptCapPerCampaignBps: 5_000
 };
 
 describe('QA-A04 · reglas globales: los datos imposibles se rechazan, los precios que pierden dinero no', () => {

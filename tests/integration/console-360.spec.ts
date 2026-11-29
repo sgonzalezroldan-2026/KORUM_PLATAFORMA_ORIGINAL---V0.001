@@ -436,7 +436,9 @@ describe('QA-A03 · tarifas y categorías de una entidad', () => {
       voucherFeeBps: 150,
       maintActive: true,
       maintPerInitCents: 3_000,
-      maintAnnualCapCents: 9_000
+      maintAnnualCapCents: 9_000,
+      exemptCapPerCampaignCents: 120_000,
+      exemptCapPerCampaignBps: 4_000
     });
     const after = await db.organization.findUniqueOrThrow({ where: { id: organization.id } });
     expect(after).toMatchObject({ customRules: true, exemptLimitCents: 150_000, exemptRemainingCents: 90_000, t1Bps: 450, sponsorFeeBps: 1_200, sponsorDonationFeeBps: 900, voucherFeeFixedCents: 40, voucherFeeBps: 150, maintActive: true, maintAnnualCapCents: 9_000 });
@@ -452,13 +454,13 @@ describe('QA-A03 · tarifas y categorías de una entidad', () => {
     ['un tope de mantenimiento imposible', { maintAnnualCapCents: 1_000_000_000 }]
   ])('rechaza %s y no cambia ni una fila ni deja auditoría', async (_name, patch) => {
     const { organization } = await organizationWithSigners();
-    const valid = { customRules: true, exemptLimitCents: 100_000, t1Bps: 500, t2Bps: 400, t3Bps: 300, sponsorFeeBps: 1_500, sponsorDonationFeeBps: 1_500, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200, maintActive: false, maintPerInitCents: 4_900, maintAnnualCapCents: 14_700 };
+    const valid = { customRules: true, exemptLimitCents: 100_000, exemptCapPerCampaignCents: 150_000, exemptCapPerCampaignBps: 5_000, t1Bps: 500, t2Bps: 400, t3Bps: 300, sponsorFeeBps: 1_500, sponsorDonationFeeBps: 1_500, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200, maintActive: false, maintPerInitCents: 4_900, maintAnnualCapCents: 14_700 };
     await expect(saveOrganizationTariffs(db, verified, organization.id, { ...valid, ...patch })).rejects.toMatchObject({ reason: 'INVALID' });
     expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).customRules).toBe(false);
     expect(await db.auditLog.count({ where: { action: 'organization.tariffs_updated', organizationId: organization.id } })).toBe(0);
   });
 
-  const OWN_TARIFF = { customRules: true as const, exemptLimitCents: 100_000, t1Bps: 500, t2Bps: 400, t3Bps: 300, sponsorFeeBps: 1_500, sponsorDonationFeeBps: 1_500, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200, maintActive: false, maintPerInitCents: 4_900, maintAnnualCapCents: 14_700 };
+  const OWN_TARIFF = { customRules: true as const, exemptLimitCents: 100_000, exemptCapPerCampaignCents: 150_000, exemptCapPerCampaignBps: 5_000, t1Bps: 500, t2Bps: 400, t3Bps: 300, sponsorFeeBps: 1_500, sponsorDonationFeeBps: 1_500, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200, maintActive: false, maintPerInitCents: 4_900, maintAnnualCapCents: 14_700 };
 
   it('con una taquilla a la venta no se cambian los gastos de gestión de las entradas, ni a mano ni volviendo a los valores globales; el resto sí (auditoría financiera, B1)', async () => {
     const { organization } = await organizationWithSigners({ customRules: true, ticketFeeFixedCents: 0, ticketFeeBps: 0 });
@@ -818,7 +820,7 @@ describe('QA-A02 · Auto-Impulso de una campaña que fracasa, con contracargo re
   });
 });
 
-const FULL_TARIFF = { customRules: true as const, exemptLimitCents: 100_000, t1Bps: 500, t2Bps: 400, t3Bps: 300, sponsorFeeBps: 1_500, sponsorDonationFeeBps: 1_500, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200, maintActive: false, maintPerInitCents: 4_900, maintAnnualCapCents: 14_700 };
+const FULL_TARIFF = { customRules: true as const, exemptLimitCents: 100_000, exemptCapPerCampaignCents: 150_000, exemptCapPerCampaignBps: 5_000, t1Bps: 500, t2Bps: 400, t3Bps: 300, sponsorFeeBps: 1_500, sponsorDonationFeeBps: 1_500, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200, maintActive: false, maintPerInitCents: 4_900, maintAnnualCapCents: 14_700 };
 
 describe('QA-A03 · tarifas: taquilla en curso y vuelta a los valores globales', () => {
   it('una taquilla que ya cumplió la meta o ya se celebró pero no se ha liquidado también protege los gastos de gestión de la entidad', async () => {

@@ -17,6 +17,7 @@ import { coarseUserAgent, type RequestMeta } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
 import { SETTING_DEFINITIONS } from '@/services/settings/setting-definitions';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
+import { defaultLotStates, moveLiveDefaultLot, trackUntrackedDefault } from '@/core/finance/exemption-lots';
 import { loadPricingHealth } from './pricing-health-data';
 
 /**
@@ -71,7 +72,10 @@ const RULE_COLUMNS = [
   'maintPerInitCents',
   'maintAnnualCapCents',
   'maxCampaignDays',
-  'creditPoolMaxDays'
+  'creditPoolMaxDays',
+  'exemptionValidityMonths',
+  'exemptCapPerCampaignCents',
+  'exemptCapPerCampaignBps'
 ] as const satisfies ReadonlyArray<keyof GlobalRulesInput>;
 
 export interface GlobalRulesView {
@@ -127,7 +131,9 @@ function tariffCopyOf(rules: GlobalRulesInput) {
     voucherFeeBps: rules.voucherFeeBps,
     maintActive: rules.maintActive,
     maintPerInitCents: rules.maintPerInitCents,
-    maintAnnualCapCents: rules.maintAnnualCapCents
+    maintAnnualCapCents: rules.maintAnnualCapCents,
+    exemptCapPerCampaignCents: rules.exemptCapPerCampaignCents,
+    exemptCapPerCampaignBps: rules.exemptCapPerCampaignBps
   };
 }
 
@@ -185,17 +191,29 @@ export async function saveGlobalRules(db: Db, actor: VerifiedSuperadminActor, ra
       // límite igual a lo gastado y el cupo restante a 0: así no se pierde lo gastado y, si el límite global vuelve a subir, el cupo reaparece exacto (nunca se crea
       // cupo de la nada, a diferencia de recortar el límite a lo nuevo). Las filas están bloqueadas desde arriba: ninguna reserva cambia entre la lectura y la escritura.
       // Se agrupan por su resultado: una consulta por cada combinación, no una por entidad. La renovación del curso usa el límite global, no esta copia.
-      const organizations = await tx.organization.findMany({ where: eligible, select: { id: true, exemptLimitCents: true, exemptRemainingCents: true } });
+      // Con las partes (Sprint 5.18a2, decisión 135): lo que ya caducó no se resucita. Una entidad cuyo exento del curso caducó solo cambia su límite; la de exento
+      // vigente mueve además su parte, que conserva su fecha.
+      const states = await defaultLotStates(tx, await tx.organization.findMany({ where: eligible, select: { id: true, quotaPeriod: true } }), now);
+      const organizations = await tx.organization.findMany({ where: eligible, select: { id: true, quotaPeriod: true, exemptLimitCents: true, exemptRemainingCents: true } });
       const groups = new Map<string, { limitCents: number; remainingCents: number; ids: string[] }>();
+      const remainingOf = new Map<string, number>();
       for (const organization of organizations) {
+        const expired = states.get(organization.id) === 'EXPIRED';
         const usedCents = Math.max(0, organization.exemptLimitCents - organization.exemptRemainingCents);
-        const limitCents = Math.max(next.exemptLimitCents, usedCents);
-        const key = `${limitCents}:${limitCents - usedCents}`;
-        const group = groups.get(key) ?? { limitCents, remainingCents: limitCents - usedCents, ids: [] };
+        const limitCents = expired ? next.exemptLimitCents : Math.max(next.exemptLimitCents, usedCents);
+        const remainingCents = expired ? organization.exemptRemainingCents : limitCents - usedCents;
+        remainingOf.set(organization.id, remainingCents);
+        const key = `${limitCents}:${remainingCents}`;
+        const group = groups.get(key) ?? { limitCents, remainingCents, ids: [] };
         group.ids.push(organization.id);
         groups.set(key, group);
       }
       for (const group of groups.values()) await tx.organization.updateMany({ where: { id: { in: group.ids }, ...eligible }, data: { exemptLimitCents: group.limitCents, exemptRemainingCents: group.remainingCents, updatedAt: now } });
+      for (const organization of organizations) {
+        const state = states.get(organization.id);
+        if (state === 'LIVE') await moveLiveDefaultLot(tx, organization.id, organization.quotaPeriod, remainingOf.get(organization.id) ?? 0, now);
+        else if (state === 'UNTRACKED') await trackUntrackedDefault(tx, organization.id, organization.quotaPeriod, now);
+      }
       if (!sameCopy) organizationsUpdated = organizations.length;
     }
     await writeAudit(tx, { ...auditWho(actor, meta), action: 'rules.global_updated', targetType: 'GlobalConfig', targetId: 'GLOBAL', metadata: { changes, organizationsUpdated } });

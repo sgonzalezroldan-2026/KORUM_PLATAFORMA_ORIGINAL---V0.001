@@ -19,7 +19,8 @@ export const TARIFF_LIMITS = {
   ticketFeeFixedCents: 100_000,
   voucherFeeFixedCents: 100_000,
   maintPerInitCents: 10_000_000,
-  maintAnnualCapCents: 100_000_000
+  maintAnnualCapCents: 100_000_000,
+  exemptCapPerCampaignCents: 100_000_000
 } as const;
 
 /** Tarifas propias de una entidad: todos los campos son obligatorios y enteros. Con `customRules` apagado se aplican las globales y no se piden. */
@@ -39,7 +40,10 @@ export const customTariffSchema = z
     voucherFeeBps: bps,
     maintActive: z.boolean(),
     maintPerInitCents: cents(TARIFF_LIMITS.maintPerInitCents),
-    maintAnnualCapCents: cents(TARIFF_LIMITS.maintAnnualCapCents)
+    maintAnnualCapCents: cents(TARIFF_LIMITS.maintAnnualCapCents),
+    // Tope de descuento por campaña propio de la entidad (Sprint 5.18a2, decisión 136).
+    exemptCapPerCampaignCents: cents(TARIFF_LIMITS.exemptCapPerCampaignCents),
+    exemptCapPerCampaignBps: bps
   })
   .strict();
 
@@ -66,7 +70,9 @@ export function pickTariffValues(source: TariffValues): TariffValues {
     voucherFeeBps: source.voucherFeeBps,
     maintActive: source.maintActive,
     maintPerInitCents: source.maintPerInitCents,
-    maintAnnualCapCents: source.maintAnnualCapCents
+    maintAnnualCapCents: source.maintAnnualCapCents,
+    exemptCapPerCampaignCents: source.exemptCapPerCampaignCents,
+    exemptCapPerCampaignBps: source.exemptCapPerCampaignBps
   };
 }
 

@@ -108,6 +108,8 @@ describe('QA-A03 · tarifas individuales: Zod rechaza lo imposible, nunca lo «p
   const valid = {
     customRules: true as const,
     exemptLimitCents: 100_000,
+    exemptCapPerCampaignCents: 150_000,
+    exemptCapPerCampaignBps: 5_000,
     t1Bps: 500,
     t2Bps: 400,
     t3Bps: 300,
@@ -153,9 +155,9 @@ describe('QA-A03 · tarifas individuales: Zod rechaza lo imposible, nunca lo «p
     expect(tariffSchema.safeParse({ customRules: false, t1Bps: 1 }).success).toBe(false);
   });
 
-  it('copia solo los catorce campos de la tarifa (con la de los vales, Sprint 5.14a, y la gestión de comercios que donan, Sprint 5.16a)', () => {
+  it('copia solo los dieciséis campos de la tarifa (con la de los vales, Sprint 5.14a, la gestión de comercios que donan, Sprint 5.16a, y el tope de descuento por campaña, Sprint 5.18a2)', () => {
     const picked = pickTariffValues({ ...valid, extra: 'no' } as never);
-    expect(Object.keys(picked).sort()).toEqual(['exemptLimitCents', 'fullIntegrityCheckCents', 'maintActive', 'maintAnnualCapCents', 'maintPerInitCents', 'sponsorDonationFeeBps', 'sponsorFeeBps', 't1Bps', 't2Bps', 't3Bps', 'ticketFeeBps', 'ticketFeeFixedCents', 'voucherFeeBps', 'voucherFeeFixedCents']);
+    expect(Object.keys(picked).sort()).toEqual(['exemptCapPerCampaignBps', 'exemptCapPerCampaignCents', 'exemptLimitCents', 'fullIntegrityCheckCents', 'maintActive', 'maintAnnualCapCents', 'maintPerInitCents', 'sponsorDonationFeeBps', 'sponsorFeeBps', 't1Bps', 't2Bps', 't3Bps', 'ticketFeeBps', 'ticketFeeFixedCents', 'voucherFeeBps', 'voucherFeeFixedCents']);
   });
 
   it('cambiar el límite exento mueve el cupo restante lo mismo: lo gastado no cambia y nunca pasa del límite ni baja de 0', () => {

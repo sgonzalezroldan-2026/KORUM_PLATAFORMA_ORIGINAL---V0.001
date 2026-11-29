@@ -13,6 +13,9 @@ import { isKnownAccount } from '@/services/panel/team-common';
 import { createInvitation, INVITATION_HOURS, invitationUrl, listPendingCosignerInvitations } from './invitations';
 import { provinceByCode } from './provinces';
 import { ownershipFor, participationTemplate, registrationIssues, registrationSchema, type RegistrationInput, type RegistrationIssue } from './registration-rules';
+import { grantExemptionLot } from '@/core/finance/exemption-lots';
+import { courseExemptionStart } from '@/core/finance/exemption-rules';
+import { notifyGrantedLots } from '@/core/finance/quota-renewal';
 
 /**
  * Alta autónoma de una entidad (`/registro-comunidad`, QA-M02). En una sola transacción:
@@ -190,6 +193,8 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
         maintActive: rules.maintActive,
         maintPerInitCents: rules.maintPerInitCents,
         maintAnnualCapCents: rules.maintAnnualCapCents,
+        exemptCapPerCampaignCents: rules.exemptCapPerCampaignCents,
+        exemptCapPerCampaignBps: rules.exemptCapPerCampaignBps,
         quotaPeriod: academicYearFor(now),
         participationGroupsJson: participationTemplate(input.vertical).map((cluster) => ({ group: cluster.group, items: cluster.items })),
         contentLocale: input.contentLocale,
@@ -206,6 +211,11 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
       await tx.account.create({ data: { id: randomUUID(), userId: directorUserId, accountId: directorUserId, providerId: 'credential', password: await hashPassword(input.director.password) } });
     }
     await tx.organizationMember.create({ data: { organizationId, userId: directorUserId, role: 'DIRECTOR', roleLabel: input.director.roleLabel } });
+    // El exento del alta es una parte con su plazo (Sprint 5.18a2, decisiones 135 y 137): cuenta desde el alta (o desde el 1 de septiembre, si el curso aún no ha
+    // empezado) y se avisa de su fecha a quien firma.
+    const signupPeriod = academicYearFor(now);
+    await grantExemptionLot(tx, { organizationId, kind: 'DEFAULT', source: 'ENTITY_SIGNUP', period: signupPeriod, cents: rules.exemptLimitCents, startsAt: courseExemptionStart(signupPeriod, now, now), months: rules.exemptionValidityMonths });
+    await notifyGrantedLots(tx, organizationId, signupPeriod, now);
     // Quien crea la entidad acepta por ella sus condiciones y el contrato de encargo: queda quién, cuándo, en qué idioma y qué versión.
     await recordLegalAcceptances(tx, { userId: directorUserId, organizationId, source: 'alta', items: legal.items, now });
     // La segunda firma no existe hasta que esa persona acepta la invitación (el cargo viaja en ella): nadie pasa a firmar por una entidad
