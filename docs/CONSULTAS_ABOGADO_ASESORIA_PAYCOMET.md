@@ -98,6 +98,10 @@ Además de las respuestas, necesitamos las **credenciales del entorno de pruebas
 
 12. Notificaciones: formato del cuerpo, valor de `Response` en un fallo, zona horaria de `BankDateTime`, política de reintentos y qué respuesta esperan.
 
+#### Caducidad de la página de pago
+
+22. Los pagos de cada campaña, evento o venta de vales se cierran 20 minutos antes de su hora de cierre (Sprint 5.17b): ningún pago nuevo se abre después. ¿Se puede indicar en `/v1/form` hasta cuándo vale la página de pago, para que caduque antes del cierre? ¿Cuánto dura por defecto? Hoy, si el banco confirma un cobro después del cierre, lo devolvemos entero.
+
 ### B. No nos bloquea, pero nos ayuda saberlo
 
 13. ¿Es aceptable usar `/v1/payments/search` con una ventana de 5 minutos como prueba de conexión? ¿Hay un punto de comprobación recomendado? `[L-061]`

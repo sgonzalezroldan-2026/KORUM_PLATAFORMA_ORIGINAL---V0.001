@@ -89,7 +89,9 @@ export const initiativeGoalReachedSupporter: TemplateDefinition<z.infer<typeof s
       paragraphs: [
         t('supporter.goalReached.body', { initiative: initiative.title, organization: organization.name, count: initiative.totalContributions }),
         // El texto sale del estado al enviarse: en el plan gratuito la tarea de avisos corre una vez al día y la campaña puede estar ya liquidada (Sprint 5.5b).
-        t(initiative.status === 'CLOSED' ? 'supporter.goalReached.nextSettled' : 'supporter.goalReached.next', { organization: organization.name })
+        t(initiative.status === 'CLOSED' ? 'supporter.goalReached.nextSettled' : 'supporter.goalReached.next', { organization: organization.name }),
+        // Desde el Sprint 5.17b la campaña sigue abierta hasta su fecha (decisiones 68 y 131): quien quiera sumarse aún puede, y se le dice adónde va.
+        ...(initiative.status === 'FUNDRAISING' && initiative.ticketSubtype === null ? [t('supporter.goalReached.stillOpen', { date: context.formatDateTime(initiative.closesAt) })] : [])
       ],
       facts: [],
       button: { label: t('supporter.goalReached.cta'), url: context.url(`/${organization.slug}/logros`) },

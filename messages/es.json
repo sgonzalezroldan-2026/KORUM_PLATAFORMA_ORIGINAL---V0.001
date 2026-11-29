@@ -432,7 +432,16 @@
       "title": "¡Meta conseguida!",
       "body": "«{initiative}» ha llegado a los {goal} que necesitaba gracias a {count, plural, one {# aportación} other {# aportaciones}}.",
       "next": "El siguiente paso es la liquidación: la firman las personas firmantes de la entidad.",
-      "cta": "Ir al panel"
+      "cta": "Ir al panel",
+      "openSubject": "¡«{initiative}» ha superado su meta!",
+      "openPreheader": "Celebradlo. La campaña sigue abierta hasta su fecha.",
+      "openNext": "La campaña sigue abierta hasta el {date} (hora de España). Lo que llegue a partir de ahora va a la reserva adicional del proyecto, con la comisión de la campaña y el coste de la pasarela de esos pagos ya descontados.",
+      "openClose": "Si preferís liquidar ya, cualquiera de las personas firmantes puede cerrarla desde el panel: desde ese momento no admite más pagos.",
+      "closedSubject": "«{initiative}» se ha cerrado: ya podéis liquidar",
+      "closedEarly": "Una persona firmante ha cerrado «{initiative}» antes de su fecha. Ya no admite pagos.",
+      "closedAtDate": "«{initiative}» ha llegado a su fecha de cierre con la meta conseguida. Ya no admite pagos.",
+      "closedRaised": "Ha reunido {raised} de los {goal} de su meta.",
+      "payoutCta": "Ir a Liquidaciones"
     },
     "expired": {
       "subject": "«{initiative}» ha reunido {raised}: decidid qué hacer",
@@ -1004,7 +1013,8 @@
         "body": "«{initiative}» de {organization} ha llegado a su meta gracias a {count, plural, one {una aportación: la tuya} other {# aportaciones, y una de ellas es la tuya}}. ¡Gracias!",
         "next": "El dinero sigue en la hucha de la iniciativa en PAYCOMET hasta que {organization} firme su liquidación. Cuando esté hecho, te enseñaremos el Antes y el Después.",
         "cta": "Compartir el logro",
-        "nextSettled": "{organization} ya ha firmado la liquidación y el dinero ha salido de la hucha de la iniciativa hacia el proyecto. Muy pronto te enseñaremos el Antes y el Después."
+        "nextSettled": "{organization} ya ha firmado la liquidación y el dinero ha salido de la hucha de la iniciativa hacia el proyecto. Muy pronto te enseñaremos el Antes y el Después.",
+        "stillOpen": "La campaña sigue abierta hasta el {date} (hora de España): si alguien más quiere sumarse, lo que aporte irá a la reserva adicional del proyecto."
       },
       "photos": {
         "subject": "Mirad cómo ha quedado: «{initiative}»",
@@ -1790,7 +1800,7 @@
           {
             "title": "Qué pasa con el dinero",
             "paragraphs": [
-              "Los cobros los procesa Paycomet y el dinero queda retenido hasta lograr la meta. KORUM lo registra en un libro mayor de doble partida, al céntimo. Si la última aportación supera la meta, el excedente se entrega íntegro a la entidad como reserva adicional del proyecto."
+              "Los cobros los procesa Paycomet y el dinero queda retenido hasta lograr la meta. KORUM lo registra en un libro mayor de doble partida, al céntimo. Si una campaña supera su meta, sigue abierta hasta su fecha y lo que se recauda de más va a la entidad como reserva adicional del proyecto, descontados la comisión de la campaña y el coste de la pasarela de esos pagos."
             ]
           },
           {
@@ -1911,8 +1921,8 @@
                 "a": "Si la entidad lo propone, cada persona que donó recibe un email con su enlace para votar durante 7 días entre dos y cuatro proyectos: una persona, un voto. Quien prefiera recuperar su dinero lo pide al votar y se le devuelve en ese momento. Gana el proyecto más votado y se hace con lo que aportaron quienes votaron una opción de proyecto, aunque votaran otra distinta de la ganadora; a quien no vota se le devuelve lo suyo. Sin votos a un proyecto o con empate, se devuelve todo a todas las personas."
               },
               {
-                "q": "¿Qué pasa si se supera la meta?",
-                "a": "La iniciativa pasa a conseguida, cierra nuevas aportaciones y el excedente se entrega íntegro a la entidad como reserva adicional del proyecto."
+                "q": "¿Y si la iniciativa supera su meta?",
+                "a": "Sigue abierta hasta su fecha límite, como en las plataformas de micromecenazgo habituales. Antes de pagar, quien aporta ve que la meta ya está conseguida y que lo que aporte va a la reserva adicional del proyecto. Esa reserva la recibe la entidad con la comisión de la campaña y el coste de la pasarela de esos pagos ya descontados. La entidad puede cerrar la campaña antes, con una firma, para liquidarla ya. Los pagos de toda iniciativa se cierran 20 minutos antes de su hora de cierre, y un pago confirmado después del cierre se devuelve entero."
               },
               {
                 "q": "¿Cuánto dura una campaña?",
@@ -2538,7 +2548,7 @@
         "raised": "{raised} de {goal}",
         "progress": "Avance de «{title}»: {percent} %",
         "contributions": "{count, plural, =0 {Sin aportaciones todavía} one {💛 1 aportación} other {💛 # aportaciones}}",
-        "closes": "Cierra el {date}",
+        "closes": "Cierra el {date} (hora de España)",
         "viewPublic": "Ver la ficha pública de «{title}»",
         "editInStudio": "Editar en Estudio: {title}",
         "poster": "Cartel A4 con QR: {title}",
@@ -2546,7 +2556,9 @@
         "decideExpired": "Decidir qué hacer con «{title}»",
         "followVote": "Ver la votación de «{title}»",
         "followRefund": "Ver la devolución de «{title}»",
-        "viewInStudio": "Ver en Estudio: {title}"
+        "viewInStudio": "Ver en Estudio: {title}",
+        "surpassed": "¡Meta superada! Sigue recaudando hasta el {date} (hora de España). Lo que llegue ahora va a la reserva adicional del proyecto.",
+        "paymentsClosed": "Los pagos ya están cerrados (se cierran 20 minutos antes de la hora de cierre); la campaña cierra el {date} (hora de España)."
       },
       "steps": {
         "moderation": "1. Moderación",
@@ -2562,7 +2574,8 @@
         "doubleCheck": "La entidad aprueba con las firmas que haya decidido (por defecto, dos personas).",
         "budget": "Presupuesto del proveedor y meta de la campaña.",
         "fundraising": "Campaña abierta: el dinero queda retenido en PAYCOMET hasta lograr la meta.",
-        "achievement": "Meta conseguida: liquidación y fotos de Antes y Después."
+        "achievement": "Meta conseguida: liquidación y fotos de Antes y Después.",
+        "surpassed": "Meta superada: la campaña sigue abierta hasta su fecha o hasta que la cerréis, y el dinero sigue retenido en PAYCOMET hasta la liquidación."
       },
       "stepState": {
         "done": "hecha",
@@ -2601,7 +2614,26 @@
       },
       "newInitiative": "+ Nueva iniciativa",
       "newTicketing": "+ Nueva taquilla",
-      "metaTitle": "Cuadro de mandos"
+      "metaTitle": "Cuadro de mandos",
+      "earlyClose": {
+        "open": "Cerrar «{title}» ya para liquidarla",
+        "confirmLabel": "Confirmar el cierre de «{title}»",
+        "confirmBody": "Desde este momento la campaña no admitirá más pagos y podréis pedir su liquidación. Un pago que esté en curso y se confirme después se devolverá entero. No se puede deshacer.",
+        "confirm": "Sí, cerrarla ya",
+        "cancel": "Cancelar",
+        "sending": "Cerrando…",
+        "done": "Campaña cerrada. Ya podéis pedir su liquidación en Liquidaciones.",
+        "errors": {
+          "INVALID_INPUT": "No hemos podido cerrar la campaña. Vuelve a cargar la página e inténtalo de nuevo.",
+          "NOT_FOUND": "No encontramos esta campaña en vuestra entidad.",
+          "GOAL_NOT_MET": "La campaña ya no llega a su meta (un pago se ha devuelto): no se puede cerrar antes de tiempo.",
+          "WRONG_STATUS": "La campaña ya no está recaudando: vuelve a cargar la página para ver su estado.",
+          "RATE_LIMITED": "Demasiados intentos seguidos. Espera un rato y vuelve a probar.",
+          "FORBIDDEN": "Solo una persona firmante de la entidad, con su segundo factor, puede cerrar una campaña.",
+          "SUSPENDED": "La entidad o la campaña están suspendidas: ahora no se puede cerrar.",
+          "UNKNOWN": "No hemos podido cerrar la campaña. Inténtalo de nuevo en un momento."
+        }
+      }
     },
     "medals": {
       "title": "Medallas KORUM",
@@ -3903,7 +3935,7 @@
         "stage": "A quién beneficia",
         "stageChoose": "Elegid a quién beneficia",
         "closesOn": "Fecha límite",
-        "closesOnHint": "Como máximo {days} días desde hoy.",
+        "closesOnHint": "Como máximo {days} días desde hoy. Cierra ese día a las 23:59 (hora de España) y los pagos se cierran {minutes} minutos antes.",
         "description": "Descripción",
         "ticketingTitle": "Taquilla con código QR",
         "ticketSubtype": "Tipo",
@@ -4343,7 +4375,8 @@
         "progress": "Enviado {done} de {total}",
         "underReview": "Una parte del envío está en revisión: el equipo de KORUM lo resuelve con PAYCOMET. No tenéis que hacer nada.",
         "photosCta": "Subir las fotos del Antes y el Después"
-      }
+      },
+      "surplus": "Incluye {surplus} recaudados por encima de la meta (la reserva adicional del proyecto). De ellos, {fee} son la comisión de KORUM y {gateway}, la pasarela de esos pagos; para el proyecto quedan {net}."
     },
     "expired": {
       "metaTitle": "Campañas vencidas",
@@ -5142,7 +5175,8 @@
         "AMOUNT_MISMATCH": "El importe de un cobro no coincide con el de Paycomet",
         "AUTHCODE_MISMATCH": "El código de autorización de un cobro no coincide con el de Paycomet",
         "CLEARING_NEGATIVE": "El saldo en tránsito de Paycomet es negativo",
-        "RAISED_MISMATCH": "Lo recaudado por una iniciativa no coincide con el libro mayor"
+        "RAISED_MISMATCH": "Lo recaudado por una iniciativa no coincide con el libro mayor",
+        "OVER_GOAL_MISMATCH": "Lo recaudado de más por una campaña (y su pasarela) no coincide con sus donaciones"
       },
       "stuck": {
         "saving": "Guardando…",
@@ -6955,7 +6989,11 @@
       "buyVouchers": "Comprar vales",
       "noProduct": "Aportar sin producto",
       "refundNoProduct": "Vales agotados: la aportación sin producto no se devuelve",
-      "voucherPriceAdd": "{price} / vale + gastos"
+      "voucherPriceAdd": "{price} / vale + gastos",
+      "goalSurpassed": "¡Meta superada!",
+      "closesAt": "Cierra el {when} (hora de España)",
+      "paymentsClosed": "Pagos cerrados",
+      "lessThanADay": "Quedan menos de 24 horas"
     },
     "categories": {
       "comfort": "Infraestructura y Confort",
@@ -6974,7 +7012,10 @@
         "independence": "Independencia total de proveedores",
         "deadline": "Fecha límite",
         "refundNoProduct": "Vales agotados: la aportación sin producto no se devuelve",
-        "saleUntil": "Venta hasta el <strong>{date}</strong>"
+        "saleUntil": "Venta hasta el <strong>{date}</strong>",
+        "paymentsClose": "Los pagos se cierran {minutes} minutos antes de la hora de cierre, a las {time} (hora de España).",
+        "paymentsClosed": "Los pagos ya se cerraron, {minutes} minutos antes de la hora de cierre (a las {time}, hora de España).",
+        "spanishTime": "hora de España"
       },
       "plaque": "Incluye placa conmemorativa de agradecimiento",
       "matching": "Matching 2x activo: tu aportación se duplica mientras quede bolsa.",
@@ -7005,7 +7046,10 @@
         "gateway": "Pasarela de pago, plataforma, gestión y garantía de devolución",
         "total": "Total objetivo a recaudar",
         "footnote": "💡 Transparencia total: el importe total ya incluye el coste de la pasarela de pago, el servicio de la plataforma, la gestión y la devolución del 100% si la iniciativa no se consigue, para que al centro le quede exactamente lo necesario para pagar los costes reales.",
-        "hidden": "Presupuesto validado por la entidad ({goal}): el importe solicitado ya incluye la pasarela de pago, la plataforma, la gestión y la devolución del 100 % si no se consigue en plazo."
+        "hidden": "Presupuesto validado por la entidad ({goal}): el importe solicitado ya incluye la pasarela de pago, la plataforma, la gestión y la devolución del 100 % si no se consigue en plazo.",
+        "surplus": "Reserva adicional del proyecto",
+        "totalRaised": "Total recaudado",
+        "surplusNote": "Es lo aportado después de conseguir la meta. De ello, {costs} son la comisión de la plataforma y el coste de la pasarela de esos pagos; el resto lo recibe la entidad para el proyecto."
       },
       "challenge": {
         "heading": "Reto colectivo: desbloqueamos «{reward}»",
@@ -7032,7 +7076,9 @@
       "selfBoost": "La plataforma KORUM también aportó y ayudó a conseguir el reto.",
       "ticketSalesClosed": "La venta de entradas de este evento ha terminado",
       "voucherSalesClosed": "La venta de vales ha terminado",
-      "vouchersSoldOut": "Vales agotados. ¡Gracias por querer sumar!"
+      "vouchersSoldOut": "Vales agotados. ¡Gracias por querer sumar!",
+      "surpassedNote": "La meta ya está conseguida y la campaña sigue abierta: lo que se aporte ahora va a la reserva adicional del proyecto.",
+      "goalSurpassed": "Meta: {goal} (superada)"
     },
     "share": {
       "title": "Compartir en KORUM",
@@ -7096,7 +7142,10 @@
       },
       "vouchers": "{sold} de {max} vales vendidos",
       "vouchersOpen": "{sold, plural, one {# vale vendido} other {# vales vendidos}}",
-      "vouchersClosed": "¡Venta de vales completada!"
+      "vouchersClosed": "¡Venta de vales completada!",
+      "goalSurpassed": "¡Meta superada!",
+      "closesAt": "Cierra el {when} (hora de España)",
+      "lessThanADay": "Quedan menos de 24 horas"
     },
     "pass": {
       "title": "Tu entrada",
@@ -7233,7 +7282,9 @@
         "total": "Total",
         "vouchersAdd": "{count, plural, one {# vale} other {# vales}} ({amount}) + {fee} de Gastos de gestión digital",
         "vouchersInc": "{count, plural, one {# vale} other {# vales}} ({amount}, Gastos de gestión digital incluidos)",
-        "noProduct": "Sin producto · equivale a {count, plural, one {# vale} other {# vales}}"
+        "noProduct": "Sin producto · equivale a {count, plural, one {# vale} other {# vales}}",
+        "surplus": "{donation} a la reserva adicional del proyecto (menos la comisión de la plataforma y la pasarela)",
+        "surplusWithGuarantee": "{donation} a la reserva adicional del proyecto (menos la comisión de la plataforma y la pasarela) + {guarantee} de aportación voluntaria a KORUM"
       },
       "pay": {
         "bizum": "Pagar {total} con Bizum",
@@ -7258,7 +7309,9 @@
         "ended": "Esta iniciativa ha terminado su plazo y ya no admite aportaciones.",
         "achievedVouchers": "¡Vales agotados! Ya no quedan vales a la venta.",
         "soldOutVouchers": "¡Vales agotados! Ya no quedan vales a la venta.",
-        "endedVouchers": "La venta de vales ha terminado."
+        "endedVouchers": "La venta de vales ha terminado.",
+        "paymentsClosed": "Los pagos se cierran 20 minutos antes de su hora de cierre, y ese momento ya ha pasado.",
+        "paymentsClosedVouchers": "Los pagos de la venta de vales se cierran 20 minutos antes de su hora de cierre, y ese momento ya ha pasado."
       },
       "custodyTickets": "Pago seguro con Paycomet",
       "tabs": {
@@ -7374,7 +7427,13 @@
         "soldOutError": "{count, plural, =0 {Ya no quedan vales. ¡Gracias por intentarlo!} one {Solo queda # vale.} other {Solo quedan # vales.}}",
         "useAvailable": "{count, plural, one {Elegir # vale} other {Elegir # vales}}"
       },
-      "refundNoteNoProduct": "La aportación sin producto no da vales ni certificado fiscal y no se devuelve, salvo que la entidad cancele la venta."
+      "refundNoteNoProduct": "La aportación sin producto no da vales ni certificado fiscal y no se devuelve, salvo que la entidad cancele la venta.",
+      "closesAt": "Abierta hasta el {when}. Los pagos se cierran a las {time} (hora de España).",
+      "surpassed": {
+        "title": "¡Meta superada!",
+        "body": "La meta ya está conseguida y la campaña sigue abierta hasta su fecha. Lo que aportes ahora irá a la reserva adicional del proyecto, con la comisión de la plataforma y el coste de la pasarela de tu pago ya descontados."
+      },
+      "refundNoteSurpassed": "Como la meta ya está conseguida, tu aportación no depende de lograrla: solo se devuelve si un pago anterior se devuelve y la meta deja de cumplirse."
     },
     "simulator": {
       "metaTitle": "Pago simulado",
@@ -7562,7 +7621,7 @@
       "campaigns": {
         "title": "Elige la campaña que quieres apoyar",
         "none": "Ahora {name} no tiene campañas abiertas. Vuelve pronto.",
-        "until": "Hasta el {date}",
+        "until": "Hasta el {date} (hora de España)",
         "cta": "Apoyar esta campaña"
       },
       "thanks": {
@@ -7823,6 +7882,10 @@
         "independence": {
           "q": "¿KORUM elige a los proveedores de las obras?",
           "a": "No. Cada entidad elige libremente a su proveedor y KORUM no intermedia ni cobra comisiones a los proveedores de obras o equipamiento."
+        },
+        "overGoal": {
+          "q": "¿Y si la iniciativa ya ha llegado a su meta?",
+          "a": "Sigue abierta hasta su fecha y puedes seguir aportando. Antes de pagar te avisamos de que la meta está conseguida: lo que aportes va a la reserva adicional del proyecto, que recibe la entidad con la comisión de la plataforma y el coste de la pasarela de esos pagos ya descontados. La entidad puede cerrarla antes para liquidarla; desde ese momento no admite pagos. Los pagos de cualquier iniciativa se cierran 20 minutos antes de su hora de cierre, y un pago que se confirme después del cierre se te devuelve entero."
         }
       },
       "support": {
@@ -8859,7 +8922,9 @@
       "VOUCHER_SALE_CANCELLED": "la entidad canceló la venta de vales",
       "SUSPENSION_REFUND": "KORUM devolvió el dinero de la campaña suspendida",
       "AUTO_REFUND_NO_DECISION": "pasó el plazo para decidir y la plataforma devolvió el dinero",
-      "AUTO_REFUND_NO_VOTE": "no se podía votar un proyecto más pequeño y la plataforma devolvió el dinero"
+      "AUTO_REFUND_NO_VOTE": "no se podía votar un proyecto más pequeño y la plataforma devolvió el dinero",
+      "DEADLINE_WITH_GOAL": "llegó a su fecha con la meta conseguida",
+      "CLOSED_EARLY_BY_ENTITY": "la entidad la cerró antes de su fecha"
     },
     "actions": {
       "tenant": {
@@ -9079,7 +9144,9 @@
         "resized_emptied": "Sin fondos: una campaña rehecha se quedó a cero y se reembolsa",
         "resized_rescaled": "Meta rebajada en una campaña rehecha: un cobro fue devuelto a quien pagó",
         "cover_published": "Portada de campaña publicada",
-        "cover_removed": "Portada de campaña retirada"
+        "cover_removed": "Portada de campaña retirada",
+        "goal_surpassed": "Campaña que llega a su meta y sigue abierta hasta su fecha",
+        "closed_early": "La entidad cerró una campaña antes de su fecha para liquidarla"
       },
       "resize": {
         "link_resent": "Enlace de voto reenviado",
@@ -9176,6 +9243,9 @@
         "cancelled": "Evento cancelado",
         "rescheduled": "Evento: cambio de fecha",
         "reschedule_refund": "Evento: devolución pedida tras el cambio de fecha"
+      },
+      "campaign": {
+        "rate_limited": "Campañas: demasiados intentos seguidos de cerrarlas antes de tiempo"
       }
     },
     "dossier": {
@@ -9249,7 +9319,7 @@
         "requestedAt": "Pedida el",
         "approvedAt": "Aprobada el",
         "executedAt": "Enviada el",
-        "gatewayInGoal": "Coste de la pasarela incluido en la meta",
+        "gatewayInGoal": "Coste de la pasarela (de la meta y de lo recaudado de más)",
         "escrowOut": "Total que salió de la hucha (suma de las tres cifras anteriores)"
       },
       "values": {

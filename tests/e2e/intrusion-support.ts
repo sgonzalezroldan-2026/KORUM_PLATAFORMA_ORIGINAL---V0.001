@@ -372,7 +372,9 @@ export function resourceArguments(slug: string, target: Targets): Record<string,
     changeVoucherDatesAction: [slug, { initiativeId: target.eventId, validDay: '2027-06-30' }],
     revokeGateSessionAction: [slug, target.gateSessionId],
     decideRefundAction: [slug, { initiativeId: target.campaignId }],
-    launchResizeVoteAction: [slug, { initiativeId: target.campaignId, options: ['Hacer la mitad', 'Hacer un tercio'] }]
+    launchResizeVoteAction: [slug, { initiativeId: target.campaignId, options: ['Hacer la mitad', 'Hacer un tercio'] }],
+    // Sprint 5.17b: cerrar antes de tiempo una campaña ajena.
+    closeCampaignEarlyAction: [slug, { initiativeId: target.campaignId }]
   };
 }
 

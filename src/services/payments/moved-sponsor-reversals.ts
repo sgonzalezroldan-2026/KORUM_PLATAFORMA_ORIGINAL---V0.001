@@ -103,7 +103,8 @@ export async function applyMovedUndo(tx: Db, undo: MovedUndo, at: Date): Promise
     });
     // Como con cualquier aportación deshecha: si una campaña de presupuesto sin liquidar baja de su meta, vuelve a recaudar.
     if (initiative.status === 'GOAL_REACHED' && initiative.raisedCents < initiative.goalCents) {
-      await tx.initiative.update({ where: { id: initiativeId }, data: { status: 'FUNDRAISING', stepIndex: 4 } });
+      // Una campaña que la entidad cerró antes de tiempo (Sprint 5.17b) vuelve a admitir pagos hasta su fecha: se borra el cierre anticipado, como en `removeFromInitiative`.
+      await tx.initiative.update({ where: { id: initiativeId }, data: { status: 'FUNDRAISING', stepIndex: 4, closedEarlyAt: null, closedEarlyById: null } });
       await recordStatusChange(tx, { initiativeId, organizationId: initiative.organizationId, from: 'GOAL_REACHED', to: 'FUNDRAISING', reason: 'REOPENED_BY_REVERSAL' });
     }
   }

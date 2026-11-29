@@ -1,8 +1,9 @@
 import clsx from 'clsx';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { DelayedTooltip } from '@/components/ui/delayed-tooltip';
 import { Link } from '@/i18n/navigation';
+import { CLOSING_FORMAT } from '@/lib/closing-format';
 import { checkoutPath, initiativePath } from '@/lib/seo/portal-routes';
 import type { InitiativeCardData } from '@/core/public/view-model';
 import { ProgressBar } from './progress-bar';
@@ -24,10 +25,13 @@ export function ctaKey(card: Pick<InitiativeCardData, 'format' | 'voucher'>): 'c
   return card.format === 'TICKETING' ? 'buyTickets' : 'contribute';
 }
 
-/** ¿Se puede pagar desde la tarjeta o la ficha? Abierta y sin agotar o, con los vales agotados, si se ofrece «sin producto». */
-export function canPay(card: Pick<InitiativeCardData, 'achieved' | 'closed' | 'voucher'>): boolean {
+/**
+ * ¿Se puede pagar desde la tarjeta o la ficha? Abierta y sin agotar o, con los vales agotados, si se ofrece «sin producto». Una campaña que superó su meta sigue
+ * admitiendo aportaciones hasta su fecha (Sprint 5.17b, decisión 68).
+ */
+export function canPay(card: Pick<InitiativeCardData, 'achieved' | 'closed' | 'voucher' | 'surpassed'>): boolean {
   if (card.closed) return false;
-  return !card.achieved || card.voucher?.noProduct === true;
+  return !card.achieved || card.surpassed || card.voucher?.noProduct === true;
 }
 
 /**
@@ -37,6 +41,7 @@ export function canPay(card: Pick<InitiativeCardData, 'achieved' | 'closed' | 'v
 export function InitiativeCard({ orgSlug, card, contentLang, shareButton }: InitiativeCardProps) {
   const t = useTranslations('portal.card');
   const money = useMoney();
+  const format = useFormatter();
   const ticketing = card.format === 'TICKETING';
   const voucher = card.voucher;
   const category = useCategoryLabel(contentLang)(card.category);
@@ -119,7 +124,14 @@ export function InitiativeCard({ orgSlug, card, contentLang, shareButton }: Init
               ) : (
                 <>
                   <span className="font-corp text-emerald-900">{t('raisedOf', { raised: money(card.raisedCents), goal: money(card.goalCents) })}</span>
-                  <span className="text-varsity-navy">{t('percent', { pct: card.pct })}</span>
+                  {card.surpassed ? (
+                    <span className="text-emerald-900" data-testid="card-goal-surpassed">
+                      <span aria-hidden="true">{'🎉 '}</span>
+                      {t('goalSurpassed')}
+                    </span>
+                  ) : (
+                    <span className="text-varsity-navy">{t('percent', { pct: card.pct })}</span>
+                  )}
                 </>
               )}
             </div>
@@ -129,8 +141,14 @@ export function InitiativeCard({ orgSlug, card, contentLang, shareButton }: Init
                 <span aria-hidden="true">{'💛 '}</span>
                 {t('contributions', { count: card.contributions })}
               </span>
-              <span>{card.achieved ? t('completed') : t('daysLeft', { count: card.daysLeft })}</span>
+              <span>{card.achieved && !card.surpassed ? t('completed') : card.lessThanADay ? t('lessThanADay') : t('daysLeft', { count: card.daysLeft })}</span>
             </div>
+            {canPay(card) || card.paymentsClosed ? (
+              <p className="text-xs text-ink-soft tabular-nums" data-testid="card-closes-at">
+                <span aria-hidden="true">{'⏰ '}</span>
+                {t('closesAt', { when: format.dateTime(new Date(card.closesAtIso), CLOSING_FORMAT) })}
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
@@ -145,7 +163,7 @@ export function InitiativeCard({ orgSlug, card, contentLang, shareButton }: Init
         ) : null}
         {!canPay(card) ? (
           <p className="flex min-h-11 items-center justify-center rounded-2xl bg-emerald-100 px-3 text-center font-joy text-sm font-bold text-emerald-950">
-            {card.achieved ? (voucher ? t('vouchersSoldOut') : ticketing ? t('soldOut') : t('goalReached')) : t('closed')}
+            {card.paymentsClosed ? t('paymentsClosed') : card.achieved ? (voucher ? t('vouchersSoldOut') : ticketing ? t('soldOut') : t('goalReached')) : t('closed')}
           </p>
         ) : (
           <Link href={checkoutPath(orgSlug, card.id)} prefetch={false} className="tactile-btn relative z-10 w-full rounded-2xl! font-joy">

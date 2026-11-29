@@ -1244,6 +1244,18 @@ model Initiative {
   afterFileId                String?
   /// Momento en que la liquidación terminó de enviarse (GOAL_REACHED → CLOSED, Sprint 4.4a).
   closedAt                   DateTime?
+  /// Campaña con presupuesto (Sprint 5.17b, decisión 68): la primera vez que llegó a su meta. Sigue recaudando (`FUNDRAISING`) hasta su fecha o hasta que la entidad
+  /// la cierra; esta marca hace que los avisos de «meta conseguida» salgan una sola vez, aunque un contracargo la baje y otra aportación la vuelva a completar.
+  goalReachedAt              DateTime?
+  /// La entidad la cerró antes de su fecha para liquidar ya, con una firma (decisión 68): desde este instante no se admite ningún pago. Se borra si un contracargo
+  /// la reabre por debajo de la meta.
+  closedEarlyAt              DateTime?
+  closedEarlyById            String?
+  /// Caché de lo aportado por familias **por encima de la meta** (suma de `Contribution.overGoalCents` de los cobros completados) y del coste real de la pasarela de
+  /// esa parte (`Contribution.overGoalGatewayCents`). Con ellos, la liquidación descuenta de la reserva adicional del proyecto su pasarela y la comisión de la
+  /// campaña (decisión 128). Se actualizan en la misma transacción que el asiento del cobro o de su devolución.
+  overGoalCents              Int               @default(0)
+  overGoalGatewayCents       Int               @default(0)
   /// Estado de la iniciativa en el último aviso a IndexNow que los buscadores aceptaron (Sprint 5.5b). Distinto del actual y uno de los dos público:
   /// toca avisar (se publicó, se cerró o dejó de ser pública). `null`: nunca se ha avisado.
   indexNowStatus             InitiativeStatus?
@@ -1651,6 +1663,10 @@ model Contribution {
   /// Aportación voluntaria de garantía KORUM (0 si el check no se marcó; va DESMARCADO por defecto).
   guaranteeContributionCents Int                   @default(0)
   matchedBonusCents          Int                   @default(0)
+  /// Parte de esta donación que llegó con la meta ya cumplida (Sprint 5.17b): va a la reserva adicional del proyecto. La donación que cruza la meta solo cuenta lo que
+  /// la pasa. Con ella, el coste real de la pasarela de esa parte (en proporción al cobro; `0` en Mi Hucha, cuya gestión ya la cubre).
+  overGoalCents              Int                   @default(0)
+  overGoalGatewayCents       Int                   @default(0)
   totalChargedCents          Int
   isTaxDeductible            Boolean               @default(false)
   /// Datos del donante para el Modelo 182 (solo DONATION en entidades ley49 verificadas).

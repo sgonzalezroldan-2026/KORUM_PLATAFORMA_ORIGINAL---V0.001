@@ -1,4 +1,5 @@
 import { normalizeCanonicalEmail } from '@/core/security/email-normalizer';
+import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { initiativeIsPublic } from '@/repositories/entity-standing';
 import type { Keyring } from '@/core/security/crypto';
 import { sealDonorTaxId } from '@/core/tax/tax-id-vault';
@@ -56,7 +57,7 @@ export async function createDonationIntent(db: Db, input: DonationIntentInput, k
   // Una campaña o una entidad suspendidas por un motivo grave no admiten pagos (Sprint 5.10d, decisión 96).
   if (!(await initiativeIsPublic(db, input.initiativeId))) throw new DonationIntentError('NOT_FOUND');
   // Solo las campañas de presupuesto reciben donaciones: la taquilla vende entradas (`reserveTickets`).
-  if (initiative.format !== 'BUDGET' || initiative.status !== 'FUNDRAISING' || initiative.closesAt <= now) throw new DonationIntentError('NOT_OPEN');
+  if (initiative.format !== 'BUDGET' || initiative.status !== 'FUNDRAISING' || !paymentsOpen(initiative.closesAt, now)) throw new DonationIntentError('NOT_OPEN');
 
   const certificate = canIssueTaxCertificate(initiative.organization);
   if (input.fiscal && !certificate) throw new DonationIntentError('FISCAL_NOT_AVAILABLE');

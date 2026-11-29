@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CLOSING_FORMAT } from '@/lib/closing-format';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { PortalNav } from '@/components/portal/portal-nav';
@@ -136,7 +137,7 @@ export default async function SponsorsPage({ params }: PageProps) {
                     <p lang={lang} className="font-bold text-ink wrap-anywhere">
                       {row.title}
                     </p>
-                    <p className="text-sm text-ink-soft">{t('campaigns.until', { date: format.dateTime(row.closesAt, { dateStyle: 'long', timeZone: 'Europe/Madrid' }) })}</p>
+                    <p className="text-sm text-ink-soft">{t('campaigns.until', { date: format.dateTime(row.closesAt, CLOSING_FORMAT) })}</p>
                   </div>
                   <Link href={`${checkoutPath(orgSlug, row.id)}?modo=comercio`} prefetch={false} className={`${linkClass} bg-varsity-navy text-white`} data-testid="sponsor-campaign-cta">
                     {t('campaigns.cta')}

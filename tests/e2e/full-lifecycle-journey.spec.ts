@@ -395,8 +395,11 @@ for (const locale of ['es', 'ca'] as const) {
       expect(adminErrors).toEqual([]);
       await admin.context.close();
 
-      // La ficha pública: meta lograda, se dice que la plataforma ayudó (sin importe) y cuenta como una aportación más.
-      expect(await statusOf(initiativeId)).toBe('GOAL_REACHED');
+      // La ficha pública: meta lograda (desde el Sprint 5.17b sigue abierta hasta su fecha, decisión 68), se dice que la plataforma ayudó (sin importe) y cuenta
+      // como una aportación más.
+      expect(await statusOf(initiativeId)).toBe('FUNDRAISING');
+      await visitor.page.goto(publicPath);
+      await server(visitor.page.getByTestId('detail-goal-surpassed')).toContainText(t('portal.card.goalSurpassed'));
       await visitor.page.goto(publicPath);
       await server(visitor.page.getByTestId('self-boost-note')).toContainText(t('portal.detail.selfBoost'));
       await expect(visitor.page.getByTestId('self-boost-note')).not.toContainText('€');
@@ -406,6 +409,11 @@ for (const locale of ['es', 'ca'] as const) {
 
     // ───────────── 10. Liquidación: al proveedor, con su factura y las dos firmas ─────────────
     await test.step('liquidación al proveedor con factura y doble firma: el dinero sale y la campaña se cierra', async () => {
+      // Desde el Sprint 5.17b la campaña sigue abierta con la meta superada: quien dirige la cierra ya, con una firma, para liquidarla (decisión 68).
+      await page.goto(localized(locale, `/panel/${entity.slug}`));
+      await page.getByTestId(`early-close-${initiativeId}`).click();
+      await page.getByTestId(`early-close-yes-${initiativeId}`).click();
+      await server(page.getByTestId(`settle-${initiativeId}`)).toBeVisible();
       await page.goto(localized(locale, `/panel/${entity.slug}/liquidaciones`));
       const card = page.getByTestId(`payout-ready-${initiativeId}`);
       await server(card).toContainText(ideaTitle);

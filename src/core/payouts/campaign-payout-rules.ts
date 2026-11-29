@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { dataHmac } from '@/core/security/data-hmac';
 import { SPLIT_WINDOW_DAYS } from '@/core/finance/campaign-window';
+import { surplusFigures, type SurplusFigures, type SurplusInput } from '@/core/finance/over-goal';
 import { validateTaxId } from '@/core/tax/tax-id';
 import { PROVIDER_NAME_MAX, PROVIDER_NAME_MIN, validateIban } from './provider-fields';
 
@@ -9,7 +10,8 @@ export { compactIban, PROVIDER_NAME_MAX, PROVIDER_NAME_MIN, validateIban } from 
 /**
  * Reglas puras de la liquidación de una campaña conseguida (Sprint 4.4a, skill de pagos §8): qué se paga, a quién y con qué factura. Sin base de datos.
  *
- * - **Cifras:** a la entidad (o a su proveedor) va lo recaudado menos la comisión de KORUM (tramo + mantenimiento) y la pasarela incluida en la meta. Es la
+ * - **Cifras:** a la entidad (o a su proveedor) va lo recaudado menos la comisión de KORUM (tramo + mantenimiento) y la pasarela incluida en la meta, y de la reserva
+ *   adicional del proyecto (lo recaudado de más, Sprint 5.17b) su comisión y su pasarela. Es la
  *   misma cuenta que comprueba `approvePayout` en la transacción que mueve el dinero.
  * - **Factura:** una campaña de presupuesto adjunta siempre la factura (o proforma) de su proveedor, también si el dinero va a la entidad (QA-S03); un
  *   evento con entradas no tiene proveedor y no la necesita.
@@ -83,7 +85,7 @@ export function validateProvider(input: { providerTaxId: string; iban: string })
 /** HMAC del IBAN y el CIF del proveedor: lo que firman las dos personas sin que nadie tenga que descifrarlos. */
 export const beneficiaryDigest = (secret: string, provider: { iban: string; taxId: string }): string => dataHmac(secret, 'payout-beneficiary-v1', JSON.stringify([provider.iban, provider.taxId]));
 
-export interface PayoutFiguresInput {
+export interface PayoutFiguresInput extends Omit<SurplusInput, 'raisedCents' | 'absorbsGatewayCostByKorum'> {
   raisedCents: number;
   bracketFeeCents: number;
   maintFeeCents: number;
@@ -91,11 +93,24 @@ export interface PayoutFiguresInput {
   absorbsGatewayCostByKorum: boolean;
 }
 
-/** Neto para la entidad = recaudado − (tramo + mantenimiento) − pasarela incluida en la meta. El excedente sobre la meta es íntegro de la entidad (Regla 02 §1). */
-export function payoutFigures(initiative: PayoutFiguresInput): { netPaidCents: number; korumFeeSettledCents: number; gatewayInGoalCents: number } {
+export interface PayoutFigures {
+  netPaidCents: number;
+  /** Comisión de KORUM: tramo y mantenimiento de la meta y, desde el Sprint 5.17b, la comisión de la reserva adicional del proyecto. */
+  korumFeeSettledCents: number;
+  gatewayInGoalCents: number;
+  /** Reserva adicional del proyecto (lo recaudado por encima de la meta) con su comisión y el coste real de su pasarela (decisiones 68 y 128). */
+  surplus: SurplusFigures;
+}
+
+/**
+ * Neto para la entidad = recaudado − (tramo + mantenimiento) − pasarela incluida en la meta − (comisión + pasarela de la reserva adicional). Hasta el Sprint 5.17b
+ * el excedente era íntegro de la entidad; desde la decisión 68 lleva el coste real de la pasarela de esos cobros y la comisión de la campaña (`surplusFigures`).
+ */
+export function payoutFigures(initiative: PayoutFiguresInput): PayoutFigures {
   const gatewayInGoalCents = initiative.absorbsGatewayCostByKorum ? 0 : initiative.gatewayFeeCents;
-  const korumFeeSettledCents = initiative.bracketFeeCents + initiative.maintFeeCents;
-  return { netPaidCents: initiative.raisedCents - korumFeeSettledCents - gatewayInGoalCents, korumFeeSettledCents, gatewayInGoalCents };
+  const surplus = surplusFigures(initiative);
+  const korumFeeSettledCents = initiative.bracketFeeCents + initiative.maintFeeCents + surplus.surplusFeeCents;
+  return { netPaidCents: initiative.raisedCents - korumFeeSettledCents - gatewayInGoalCents - surplus.surplusGatewayCents, korumFeeSettledCents, gatewayInGoalCents, surplus };
 }
 
 /** ¿Siguen valiendo las cifras de una liquidación pedida? Un contracargo posterior las descuadra y hay que volver a pedirla (y a firmarla). */

@@ -5,6 +5,8 @@ import { Link } from '@/i18n/navigation';
 import { checkoutPath, portalPath } from '@/lib/seo/portal-routes';
 import { CourseChallenge, HiddenBreakdownNotice, PublicBreakdown, TicketDetails } from './detail-sections';
 import { canPay, ctaKey } from './initiative-card';
+import { CLOSING_FORMAT, CLOSING_TIME_FORMAT } from '@/lib/closing-format';
+import { PAYMENTS_CLOSE_MINUTES_BEFORE } from '@/core/checkout/payment-cutoff';
 import { VoucherDetails, VoucherStock } from './voucher-sections';
 import { ProgressBar } from './progress-bar';
 import { ShareButton } from './share-button';
@@ -40,7 +42,9 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
   const ticketing = card.format === 'TICKETING';
   const voucher = card.voucher;
   const category = useCategoryLabel(contentLang)(card.category);
-  const deadline = format.dateTime(new Date(detail.closesAtIso), { dateStyle: 'long', timeZone: 'Europe/Madrid' });
+  // La hora va siempre junto a la fecha, con la hora de España (Sprint 5.17b, decisión 79).
+  const deadline = `${format.dateTime(new Date(detail.closesAtIso), CLOSING_FORMAT)} (${t('detail.vault.spanishTime')})`;
+  const paymentsClose = format.dateTime(new Date(detail.paymentsCloseAtIso), CLOSING_TIME_FORMAT);
 
   return (
     <article id="fview-detail" className="space-y-6">
@@ -80,6 +84,12 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
             </>
           )}
         </p>
+        {canPay(card) || card.paymentsClosed ? (
+          <p className="w-full text-sm text-ink-soft" data-testid="payments-close-note">
+            <span aria-hidden="true">{'⏰ '}</span>
+            {t(card.paymentsClosed ? 'detail.vault.paymentsClosed' : 'detail.vault.paymentsClose', { minutes: PAYMENTS_CLOSE_MINUTES_BEFORE, time: paymentsClose })}
+          </p>
+        ) : null}
       </div>
 
       <div className="mobile-stack grid gap-6 lg:grid-cols-12">
@@ -135,9 +145,15 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
             ) : (
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <CurrencyText cents={card.raisedCents} className="font-joy text-2xl font-bold text-emerald-800" />
-                <span className="font-corp text-sm font-bold tabular-nums text-ink-soft">{t('detail.goal', { goal: money(card.goalCents), pct: card.pct })}</span>
+                <span className="font-corp text-sm font-bold tabular-nums text-ink-soft">{card.surpassed ? t('detail.goalSurpassed', { goal: money(card.goalCents) }) : t('detail.goal', { goal: money(card.goalCents), pct: card.pct })}</span>
               </div>
             )}
+            {card.surpassed ? (
+              <p className="rounded-xl border-2 border-varsity-emerald bg-emerald-50 p-3 text-sm text-emerald-950" data-testid="detail-goal-surpassed">
+                <strong className="font-joy text-base">{`🎉 ${t('card.goalSurpassed')}`}</strong>{' '}
+                {t('detail.surpassedNote')}
+              </p>
+            ) : null}
             <ProgressBar pct={card.pct} label={t('card.progress', { title: card.title })} size="lg" tone={card.achieved ? 'emerald' : 'brand'} />
             {selfBoostShown ? (
               <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950" data-testid="self-boost-note">
@@ -152,7 +168,7 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
               </span>
               <span>
                 <span aria-hidden="true">{'⏳ '}</span>
-                {card.achieved ? t('detail.completedFull') : card.closed ? t('card.closed') : t('card.daysLeft', { count: card.daysLeft })}
+                {card.achieved && !card.surpassed ? t('detail.completedFull') : card.closed ? t(card.paymentsClosed ? 'card.paymentsClosed' : 'card.closed') : card.lessThanADay ? t('card.lessThanADay') : t('card.daysLeft', { count: card.daysLeft })}
               </span>
             </div>
 
@@ -179,7 +195,7 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
 
             {voucher ? <VoucherDetails voucher={voucher} /> : null}
             {ticketing && detail.ticket ? <TicketDetails ticket={detail.ticket} /> : null}
-            {detail.breakdown.kind === 'shown' ? <PublicBreakdown breakdown={detail.breakdown.data} /> : null}
+            {detail.breakdown.kind === 'shown' ? <PublicBreakdown breakdown={detail.breakdown.data} surplus={detail.surplus} /> : null}
             {detail.breakdown.kind === 'hidden' ? <HiddenBreakdownNotice goalCents={card.goalCents} /> : null}
           </div>
         </div>

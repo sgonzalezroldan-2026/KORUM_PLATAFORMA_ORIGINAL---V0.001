@@ -15,7 +15,7 @@ import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { refundContribution } from '@/services/payments/payment-reversals';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
-import { ADVERTISING_MODE, createInitiative, createOrganization, createTestClient, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { ADVERTISING_MODE, closeReachedNow, createInitiative, createOrganization, createTestClient, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
 import { acceptedTermsFor } from './payment-terms';
 
 /**
@@ -279,11 +279,13 @@ describe('QA-F05 · cobro confirmado', () => {
     });
   });
 
-  it('un patrocinio que completa la meta pasa la iniciativa a GOAL_REACHED', async () => {
+  it('un patrocinio que completa la meta la anota como conseguida y la campaña sigue recaudando hasta su fecha (Sprint 5.17b)', async () => {
     const { org, init } = await setup({ goalCents: 25_000 });
     const order = orderOf(await startSponsorship(deps(), sponsorship(org.slug, init.id), { session: null, ip: freshIp() }));
     await settle(org.slug, init.id, order);
-    expect(await db.initiative.findUniqueOrThrow({ where: { id: init.id }, select: { status: true, raisedCents: true } })).toEqual({ status: 'GOAL_REACHED', raisedCents: 25_000 });
+    const after = await db.initiative.findUniqueOrThrow({ where: { id: init.id }, select: { status: true, raisedCents: true, goalReachedAt: true } });
+    expect(after).toMatchObject({ status: 'FUNDRAISING', raisedCents: 25_000 });
+    expect(after.goalReachedAt).not.toBeNull();
   });
 
   it('un cobro que llega con la campaña ya cerrada no se devuelve (Sprint 4.2f): espera en la bolsa del comercio a la moderación, sin avance y con su factura', async () => {
@@ -301,6 +303,25 @@ describe('QA-F05 · cobro confirmado', () => {
     expect(await getRaisedFromLedger(db, init.id)).toBe(0);
     // Si la entidad no lo admite, se le devuelve el 100 % como a cualquier comercio no admitido (lo prueba `activity-fund.spec.ts`).
     expect(refundContribution).toBeTypeOf('function');
+  });
+
+  it('Sprint 5.17b · uno que el banco confirma pasada la fecha (la campaña aún «recaudando») o tras el cierre anticipado tampoco suma: va a su bolsa (auditoría financiera, H1)', async () => {
+    for (const close of ['deadline', 'early'] as const) {
+      const { org, init } = await setup();
+      const order = orderOf(await startSponsorship(deps(), sponsorship(org.slug, init.id), { session: null, ip: freshIp() }));
+      // Pasada la fecha, antes de que la tarea diaria la cierre; o cerrada por la entidad hace un minuto, sin liquidar.
+      await db.initiative.update({
+        where: { id: init.id },
+        data: close === 'deadline' ? { closesAt: new Date(Date.now() - 60_000) } : { status: 'GOAL_REACHED', closedEarlyAt: new Date(Date.now() - 60_000) }
+      });
+      await settle(org.slug, init.id, order);
+      const row = await db.contribution.findUniqueOrThrow({ where: { paycometOrder: order }, include: { sponsor: true } });
+      expect(row.status, close).toBe('COMPLETED');
+      expect(row.sponsor, close).toMatchObject({ status: 'PENDING', reassignedCents: 25_000 });
+      expect(await db.initiative.findUniqueOrThrow({ where: { id: init.id }, select: { raisedCents: true, totalContributions: true } }), close).toEqual({ raisedCents: 0, totalContributions: 0 });
+      expect((await getAccountBalance(db, 'SPONSOR_CREDIT_POOL', { organizationId: org.id, sponsorId: row.sponsorId! })).balanceCents, close).toBe(25_000);
+      expect(await getRaisedFromLedger(db, init.id), close).toBe(0);
+    }
   });
 });
 
@@ -422,6 +443,8 @@ describe('QA-F05 · reversiones y concurrencia de un patrocinio', () => {
     const { org, init } = await setup({ goalCents: 25_000 });
     const order = orderOf(await startSponsorship(deps(), sponsorship(org.slug, init.id), { session: null, ip: freshIp() }));
     await settle(org.slug, init.id, order);
+    // Lograda y cerrada como su fecha (Sprint 5.17b): el contracargo la baja de la meta y la reabre igual.
+    await closeReachedNow(db, init.id);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: init.id } })).status).toBe('GOAL_REACHED');
 
     expect((await webhook(mock.buildNotification({ kind: 'CHARGEBACK', order, amountCents: 34_788 }))).outcome).toBe('PROCESSED');

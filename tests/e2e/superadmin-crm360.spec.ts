@@ -162,8 +162,9 @@ test('el Auto-Impulso se ejecuta con su decisión de visibilidad: oculto no sale
     )
   );
   const [first, second] = rows.rows;
-  expect(first).toMatchObject({ id: hidden.id, status: 'GOAL_REACHED', raised: 100_000, boosts: 1, amount: 15_000, disclosed: false, journals: 1 });
-  expect(second).toMatchObject({ id: shown.id, status: 'GOAL_REACHED', raised: 100_000, boosts: 1, amount: 15_000, disclosed: true, journals: 1 });
+  // Desde el Sprint 5.17b la campaña que el Auto-Impulso completa sigue recaudando hasta su fecha (decisión 68).
+  expect(first).toMatchObject({ id: hidden.id, status: 'FUNDRAISING', raised: 100_000, boosts: 1, amount: 15_000, disclosed: false, journals: 1 });
+  expect(second).toMatchObject({ id: shown.id, status: 'FUNDRAISING', raised: 100_000, boosts: 1, amount: 15_000, disclosed: true, journals: 1 });
 
   // Lo que ve una familia: la meta lograda en los dos casos, y el aviso de que la plataforma ayudó (sin importe) solo si se decidió mostrarlo.
   await page.goto(`/${hidden.slug}/iniciativas/${hidden.id}`);

@@ -44,7 +44,7 @@ export async function loadHuchaMode(): Promise<VisibleHuchaMode | null> {
 
 /** Une los campos públicos de una iniciativa con los datos internos que el servidor necesita para derivar el desglose y el sello de comisión. */
 function withPricingFacts<T extends object>(row: T, fact: Awaited<ReturnType<typeof listPricingFacts>>[number] | undefined): InitiativeRow & T {
-  return { ...row, costMatCents: fact?.costMatCents ?? 0, costInstCents: fact?.costInstCents ?? 0, contingencyBps: fact?.contingencyBps ?? 0, bracketFeeCents: fact?.bracketFeeCents ?? 0, maintFeeCents: fact?.maintFeeCents ?? 0, quotaReservedAt: fact?.quotaReservedAt ?? null } as InitiativeRow & T;
+  return { ...row, costMatCents: fact?.costMatCents ?? 0, costInstCents: fact?.costInstCents ?? 0, contingencyBps: fact?.contingencyBps ?? 0, bracketFeeCents: fact?.bracketFeeCents ?? 0, maintFeeCents: fact?.maintFeeCents ?? 0, quotaReservedAt: fact?.quotaReservedAt ?? null, bracketRateAppliedBps: fact?.bracketRateAppliedBps ?? 0, absorbsGatewayCostByKorum: fact?.absorbsGatewayCostByKorum ?? false, overGoalCents: fact?.overGoalCents ?? 0, overGoalGatewayCents: fact?.overGoalGatewayCents ?? 0 } as InitiativeRow & T;
 }
 
 export interface PortalHomeData {

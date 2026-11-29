@@ -1,4 +1,5 @@
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
+import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { formatCents } from '@/core/finance/money';
 import type { PaymentTermsOffer } from '@/core/legal/payment-terms';
 import { hashIpSubnet } from '@/core/security/device-signals';
@@ -78,7 +79,7 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
     if (error instanceof ResourceNotFoundError) return { status: 'CLOSED' };
     throw error;
   }
-  if (sponsorship.status !== 'FUNDRAISING' || sponsorship.closesAt <= now) return { status: 'CLOSED' };
+  if (sponsorship.status !== 'FUNDRAISING' || !paymentsOpen(sponsorship.closesAt, now)) return { status: 'CLOSED' };
   const { organization } = sponsorship;
   // El nivel lo elige el comercio entre los de la entidad: cualquier otro importe se rechaza, nunca se redondea.
   if (!organization.sponsorTiersCents.includes(input.tierCents)) return { status: 'INVALID', field: 'tier' };

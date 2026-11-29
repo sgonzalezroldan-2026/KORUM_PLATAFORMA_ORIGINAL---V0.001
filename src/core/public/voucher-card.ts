@@ -1,4 +1,5 @@
 import { MAX_VOUCHERS_PER_ORDER, noProductOffered, voucherCharge, voucherSaleBlock } from '@/core/ticketing/voucher-rules';
+import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { daysLeft, percentOf } from './catalog';
 import type { InitiativeCardData, InitiativeRow, TicketFees } from './view-model';
 
@@ -88,7 +89,12 @@ export function toVoucherCardData(row: InitiativeRow, voucher: VoucherCardData, 
     ticketBuyerCents: voucher.buyerOneCents,
     contributions: row.totalContributions,
     achieved: voucher.capped && voucher.available === 0,
+    // Una venta de vales no tiene una meta que superar (decisión 66): sigue a la venta hasta su cierre.
+    surpassed: false,
+    closesAtIso: row.closesAt.toISOString(),
     closed: voucherSaleClosed(row, now),
+    paymentsClosed: row.status === 'FUNDRAISING' && row.closesAt > now && !paymentsOpen(row.closesAt, now),
+    lessThanADay: row.closesAt > now && row.closesAt.getTime() - now.getTime() < 86_400_000,
     matching: false,
     coverFileId: row.coverFileId ?? null,
     zeroCommission: false

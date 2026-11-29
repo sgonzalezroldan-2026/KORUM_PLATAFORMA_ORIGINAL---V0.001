@@ -21,6 +21,9 @@ export const CAMPAIGN_PAYOUT_RULE: RateLimitRule & PurgeRule = { prefix: 'campai
 /** Decidir qué hacer con una campaña vencida (reembolsar o lanzar la votación), por persona y entidad (Sprint 4.4b). */
 export const EXPIRED_DECISION_RULE: RateLimitRule & PurgeRule = { prefix: 'expired-decision:', limit: 10, windowMs: 60 * 60_000 };
 
+/** Cerrar una campaña antes de su fecha (Sprint 5.17b), por entidad y persona firmante: avisa a quienes firman. */
+export const EARLY_CLOSE_RULE: RateLimitRule & PurgeRule = { prefix: 'early-close:', limit: 10, windowMs: 60 * 60_000 };
+
 /** Cancelar o cambiar de fecha un evento (Sprint 5.13), por entidad y persona firmante: cada cambio avisa por email a todas las personas que compraron. */
 export const EVENT_CHANGE_RULE: RateLimitRule & PurgeRule = { prefix: 'event-change:', limit: 10, windowMs: 60 * 60_000 };
 

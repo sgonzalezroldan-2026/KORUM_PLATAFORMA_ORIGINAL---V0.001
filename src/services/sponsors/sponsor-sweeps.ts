@@ -42,14 +42,20 @@ async function stranded(db: Db, limit: number, now: Date): Promise<number[]> {
       take: limit,
       select: { id: true }
     }),
-    // Bolsa Matching 2x de una campaña que ya no recauda (meta lograda o cerrada): lo que sobre se reasigna (decisión del promotor, 2026-11-09).
+    // Bolsa Matching 2x de una campaña que ya no recauda (meta lograda o cerrada) o que superó su meta: lo que sobre se reasigna (decisión del promotor, 2026-11-09; decisión 68).
     db.sponsor.findMany({
       where: {
         ...COMPLETED_CHARGE,
         status: 'APPROVED',
         isMatchingPool: true,
         reassignedCents: 0,
-        initiative: { status: { in: ['GOAL_REACHED', 'CLOSED'] }, OR: [{ matchingPoolRemainingCents: { gt: 0 } }, { matchingPoolTotalCents: 0 }] }
+        initiative: {
+          OR: [
+            { status: { in: ['GOAL_REACHED', 'CLOSED'] }, OR: [{ matchingPoolRemainingCents: { gt: 0 } }, { matchingPoolTotalCents: 0 }] },
+            // Campaña que sigue recaudando con la meta ya superada (Sprint 5.17b): su bolsa ya no duplica, y lo que quede se reasigna.
+            { status: 'FUNDRAISING', format: 'BUDGET', goalReachedAt: { not: null }, raisedCents: { gte: db.initiative.fields.goalCents }, matchingPoolRemainingCents: { gt: 0 } }
+          ]
+        }
       },
       orderBy: { id: 'asc' },
       take: limit,

@@ -110,6 +110,21 @@ test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
     expect(celebration).toContain(title);
     expect(celebration).toContain('Compartir el logro');
 
+    // --- Desde el Sprint 5.17b la campaña sigue abierta con la meta superada: quien dirige la cierra ya, con una firma, para liquidarla (decisión 68) ---
+    await page.goto(`/panel/${entity.slug}`);
+    await server(page.getByTestId(`goal-surpassed-${initiativeId}`)).toContainText('¡Meta superada! Sigue recaudando hasta el');
+    await expect(page.getByTestId(`settle-${initiativeId}`)).toHaveCount(0);
+    await page.getByTestId(`early-close-${initiativeId}`).click();
+    await expect(page.getByTestId(`early-close-confirm-${initiativeId}`)).toContainText('No se puede deshacer');
+    await checkPage(page, isMobile);
+    await page.getByTestId(`early-close-yes-${initiativeId}`).click();
+    await server(page.getByText('Campaña cerrada. Ya podéis pedir su liquidación en Liquidaciones.').first()).toBeVisible();
+    await server(page.getByTestId(`settle-${initiativeId}`)).toBeVisible();
+    await withE2eDb(async (db) => {
+      const { rows } = await db.query<{ status: string; closed: boolean }>(`SELECT "status"::text AS status, "closedEarlyAt" IS NOT NULL AS closed FROM "Initiative" WHERE id = $1`, [initiativeId]);
+      expect(rows[0]).toEqual({ status: 'GOAL_REACHED', closed: true });
+    });
+
     // --- El cuadro de mandos lleva a Liquidaciones; la tarjeta enseña las cifras y el aviso de los 90 días ---
     await page.goto(`/panel/${entity.slug}`);
     await page.getByTestId(`settle-${initiativeId}`).click();

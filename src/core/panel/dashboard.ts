@@ -25,6 +25,8 @@ export interface DashboardInitiative {
   /** Fecha de cierre en ISO 8601. */
   closesAt: string;
   totalContributions: number;
+  /** Sigue recaudando, pero sus pagos ya se cerraron (20 minutos antes del cierre, Sprint 5.17b): lo calcula el servidor. */
+  paymentsClosed?: boolean;
 }
 
 export interface DashboardFilters {

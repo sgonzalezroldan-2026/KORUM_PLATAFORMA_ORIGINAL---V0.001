@@ -13,7 +13,7 @@ import { recordForeignCertificateAttempt, recordForeignPasskeyAttempt } from '@/
 import { hashAuditIp } from '@/services/audit/audit.service';
 import { AUDIT_PAGE_SIZE } from '@/services/audit/audit-viewer.service';
 import { closeInitiativeAfterPayout } from '@/services/payments/campaign-close';
-import { markGoalReached } from '@/services/payments/goal-reached';
+import { closeReachedCampaign, markGoalReached } from '@/services/payments/goal-reached';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, uniqueId } from './test-database';
 
 /**
@@ -400,14 +400,17 @@ describe('QA-SEC12 · huecos de registro', () => {
 
   it('cada cambio de estado de una iniciativa deja de qué estado a cuál y por qué, en la misma transacción', async () => {
     const organization = await createOrganization(db);
-    const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING' });
+    const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING', goalCents: 10_000, raisedCents: 10_000 });
     const changes = () => auditOf({ action: 'initiative.status_changed', targetType: 'Initiative', targetId: String(initiative.id) });
 
+    // Desde el Sprint 5.17b llegar a la meta no cambia el estado (sigue recaudando hasta su fecha); lo cambia el cierre en su fecha.
     await db.$transaction((tx) => markGoalReached(tx, organization.id, initiative.id, new Date()));
+    expect(await changes()).toHaveLength(0);
+    await db.$transaction((tx) => closeReachedCampaign(tx, { id: initiative.id, organizationId: organization.id }, new Date(), { kind: 'DEADLINE' }));
     await db.$transaction((tx) => closeInitiativeAfterPayout(tx, { payoutId: 1, initiativeId: initiative.id, organizationId: organization.id, netPaidCents: 100, destinationType: 'ORGANIZATION' }, new Date()));
     const rows = await changes();
     expect(rows.map((entry) => entry.metadataJson)).toEqual([
-      { initiativeId: initiative.id, from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: 'GOAL_REACHED' },
+      { initiativeId: initiative.id, from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: 'DEADLINE_WITH_GOAL' },
       { initiativeId: initiative.id, from: 'GOAL_REACHED', to: 'CLOSED', reason: 'PAYOUT_SENT' }
     ]);
     expect(rows.every((entry) => entry.actorType === 'SYSTEM' && entry.organizationId === organization.id)).toBe(true);
@@ -416,22 +419,23 @@ describe('QA-SEC12 · huecos de registro', () => {
     expect(await changes()).toHaveLength(2);
 
     // Si la operación se deshace, el rastro también: nunca dice que cambió algo que no cambió.
-    const other = await createInitiative(db, organization.id, { status: 'FUNDRAISING' });
+    const other = await createInitiative(db, organization.id, { status: 'FUNDRAISING', goalCents: 10_000, raisedCents: 10_000 });
     await expect(
       db.$transaction(async (tx) => {
         await markGoalReached(tx, organization.id, other.id, new Date());
+        await closeReachedCampaign(tx, { id: other.id, organizationId: organization.id }, new Date(), { kind: 'DEADLINE' });
         throw new Error('la operación falla después');
       })
     ).rejects.toThrow('la operación falla después');
-    expect(await db.auditLog.count({ where: { action: 'initiative.status_changed', targetId: String(other.id) } })).toBe(0);
-    expect((await db.initiative.findUniqueOrThrow({ where: { id: other.id }, select: { status: true } })).status).toBe('FUNDRAISING');
+    expect(await db.auditLog.count({ where: { action: { in: ['initiative.status_changed', 'initiative.goal_surpassed'] }, targetId: String(other.id) } })).toBe(0);
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: other.id }, select: { status: true, goalReachedAt: true } })).toEqual({ status: 'FUNDRAISING', goalReachedAt: null });
 
     // La entidad lo ve en su registro, con el motivo.
     const { directorActor } = { directorActor: { kind: 'user', userId: (await createUser(db)).id, isSuperadmin: false, memberships: [{ organizationId: organization.id, role: 'DIRECTOR' }], secondFactor: true } as SessionActor };
     const view = await getEntityAudit(db, directorActor, organization.id, query({ accion: 'initiative.status_changed', iniciativa: String(initiative.id) }, false));
     expect(view.page.rows.map((entry) => entry.statusChange)).toEqual([
       { from: 'GOAL_REACHED', to: 'CLOSED', reason: 'PAYOUT_SENT' },
-      { from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: 'GOAL_REACHED' }
+      { from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: 'DEADLINE_WITH_GOAL' }
     ]);
   });
 });

@@ -21,9 +21,13 @@ function Row({ label, cents, strong = false }: { label: string; cents: number; s
 /**
  * Desglose público de la iniciativa: **4 líneas que suman exactamente la meta** (QA-F03, Regla 02 §1). Sin tramos internos ni comisiones. El pie
  * es el texto oficial (Regla 03 §3) y no se cambia sin aprobación.
+ *
+ * Con lo recaudado por encima de la meta (Sprint 5.17b), una **quinta línea** debajo: la reserva adicional del proyecto, con lo que lleva de comisión de la
+ * plataforma y de pasarela de esos pagos (decisiones 128 y 129), y el total recaudado. Las 4 líneas siguen sumando la meta.
  */
-export function PublicBreakdown({ breakdown }: { breakdown: BreakdownData }) {
+export function PublicBreakdown({ breakdown, surplus = null }: { breakdown: BreakdownData; surplus?: { surplusCents: number; costsCents: number } | null }) {
   const t = useTranslations('portal.detail.breakdown');
+  const money = useMoney();
   const current = useLocale();
   const locale: MoneyLocale = isLocale(current) ? current : 'es';
 
@@ -43,6 +47,15 @@ export function PublicBreakdown({ breakdown }: { breakdown: BreakdownData }) {
         <Row label={t('gateway')} cents={breakdown.escrowAndGuaranteeCents} />
         <Row label={t('total')} cents={breakdown.totalGoalCents} strong />
       </dl>
+      {surplus ? (
+        <div className="space-y-2 rounded-xl border-2 border-varsity-emerald bg-white p-3" data-testid="public-breakdown-surplus">
+          <dl className="space-y-2 tabular-nums">
+            <Row label={t('surplus')} cents={surplus.surplusCents} />
+            <Row label={t('totalRaised')} cents={breakdown.totalGoalCents + surplus.surplusCents} strong />
+          </dl>
+          <p className="leading-relaxed text-emerald-950">{t('surplusNote', { costs: money(surplus.costsCents) })}</p>
+        </div>
+      ) : null}
       <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 leading-relaxed text-ink">{t('footnote')}</p>
     </section>
   );

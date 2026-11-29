@@ -68,7 +68,7 @@ export const voucherChanged: TemplateDefinition<z.infer<typeof changedPayload>> 
     const cancelled = payload.change === 'CANCELLED';
     const paragraphs = cancelled
       ? [t(payload.settled ? 'voucher.changed.cancelledSettledBody' : 'voucher.changed.cancelledBody', { initiative: initiative.title, count: payload.vouchersSold ?? 0 })]
-      : [t('voucher.changed.datesBody', { initiative: initiative.title, close: payload.closesAt ? context.formatDate(payload.closesAt) : '', valid: payload.validUntil ? context.formatDate(payload.validUntil) : '' })];
+      : [t('voucher.changed.datesBody', { initiative: initiative.title, close: payload.closesAt ? context.formatDateTime(payload.closesAt) : '', valid: payload.validUntil ? context.formatDate(payload.validUntil) : '' })];
     if (!cancelled && payload.validity) paragraphs.push(t('voucher.changed.datesNotice'));
     return {
       subject: t(cancelled ? 'voucher.changed.cancelledSubject' : 'voucher.changed.datesSubject', { initiative: initiative.title }),

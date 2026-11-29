@@ -105,7 +105,7 @@ describe('rastro de los cambios de estado de una iniciativa', () => {
         'src/services/ticketing/voucher-sale.service.ts'
       ].sort()
     );
-    expect(writers.reduce((sum, entry) => sum + entry.writes.length, 0)).toBe(22);
+    expect(writers.reduce((sum, entry) => sum + entry.writes.length, 0)).toBe(23);
   });
 
   it('cada cambio de estado lleva su recordStatusChange justo después, no en otra parte del archivo', () => {

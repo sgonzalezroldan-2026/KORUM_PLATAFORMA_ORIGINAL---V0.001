@@ -12,7 +12,7 @@ import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { approvePayout, executeApprovedPayout } from '@/services/payments/split-transfer.service';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
  * Sprint 5.10d · el dinero de una entidad suspendida contra PostgreSQL real, con cobros de verdad del simulador (auditoría financiera del 5.10d, H10; decisiones 97 y
@@ -75,10 +75,14 @@ async function paid(organizationId: string, initiativeId: number, amountCents: n
   expect(await handlePaymentWebhook(db, mock, rawBody, contentType)).toEqual({ status: 200, outcome: 'PROCESSED' });
 }
 
-/** Campaña de presupuesto conseguida con tres cobros de verdad: meta = lo donado, comisión de tramo 200 y pasarela 100. */
+/**
+ * Campaña de presupuesto conseguida con tres cobros de verdad: meta = lo donado, comisión de tramo 200 y pasarela 100. Con la meta cumplida sigue recaudando
+ * hasta su fecha (Sprint 5.17b): se cierra ya, como su fecha, para que quede conseguida y liquidable.
+ */
 async function reached(organizationId: string) {
   const initiative = await createInitiative(db, organizationId, { status: 'FUNDRAISING', goalCents: 3_000, bracketFeeCents: 200, gatewayFeeCents: 100 });
   for (let i = 0; i < 3; i += 1) await paid(organizationId, initiative.id, 1_000);
+  await closeReachedNow(db, initiative.id);
   expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('GOAL_REACHED');
   return initiative;
 }

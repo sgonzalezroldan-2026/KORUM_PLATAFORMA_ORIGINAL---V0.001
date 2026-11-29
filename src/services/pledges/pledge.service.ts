@@ -1,4 +1,5 @@
 import { canIssueTaxCertificate, spanishFiscalYear } from '@/core/checkout/checkout-rules';
+import { paymentsCloseAtFor } from '@/core/checkout/payment-cutoff';
 import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { provinceByCode } from '@/core/onboarding/provinces';
 import { newPledgeOrder, nextChargeAt, pickPledgeCampaign, pledgeFeeCents, pledgeInputSchema, type PledgeInput } from '@/core/pledges/pledge-rules';
@@ -52,7 +53,7 @@ export type PledgeStart =
   | { status: 'UNAVAILABLE' };
 
 /** Campañas que pueden recibir una aportación mensual: recaudando, de presupuesto (no taquilla) y dentro de plazo. */
-export const openPledgeCampaigns = (now: Date) => ({ status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now } }) as const;
+export const openPledgeCampaigns = (now: Date) => ({ status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: paymentsCloseAtFor(now) } }) as const;
 
 /** Estados en los que la aportación sigue viva: no se puede empezar otra con la misma entidad. */
 const LIVE_STATUSES = ['ACTIVE', 'PAUSED'] as const;

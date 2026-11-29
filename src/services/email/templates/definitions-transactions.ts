@@ -79,7 +79,7 @@ export const ticketPass: TemplateDefinition<z.infer<typeof ticketPayload>> = {
     const facts = [
       { label: t('ticket.serial'), value: payload.serialCode },
       { label: t('ticket.quantity'), value: t('common.quantity', { count: payload.quantity }) },
-      { label: t('ticket.date'), value: context.formatDate(initiative.closesAt) }
+      { label: t('ticket.date'), value: context.formatDateTime(initiative.closesAt) }
     ];
     if (initiative.ticketVenue) facts.push({ label: t('ticket.venue'), value: initiative.ticketVenue });
     if (payload.termsVersion) facts.push({ label: t('receipt.terms'), value: t('receipt.termsValue', { version: payload.termsVersion }) });

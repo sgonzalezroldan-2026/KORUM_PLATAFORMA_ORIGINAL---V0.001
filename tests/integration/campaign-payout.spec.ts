@@ -17,7 +17,7 @@ import { approvePayout, executeApprovedPayout } from '@/services/payments/split-
 import { requestCampaignPayout, requestPayoutSignature } from '@/services/payouts/campaign-payout.service';
 import { openPayoutInvoice, uploadPayoutInvoice } from '@/services/payouts/payout-invoice.service';
 import { MemoryStorage } from '@/services/storage/memory-storage';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
 
 /**
  * Sprint 4.4a · Liquidación de una campaña conseguida contra PostgreSQL real (QA-S03): pedirla exige la meta, la factura del proveedor y quien firma; las
@@ -90,12 +90,16 @@ async function paid(organizationId: string, initiativeId: number, amountCents: n
   return contribution;
 }
 
-/** Campaña de presupuesto lograda: meta = suma de lo donado, comisión de tramo 200 y pasarela 100. */
+/**
+ * Campaña de presupuesto lograda: meta = suma de lo donado, comisión de tramo 200 y pasarela 100. Con la meta cumplida sigue recaudando hasta su fecha
+ * (Sprint 5.17b): se cierra ya, como su fecha, para que quede liquidable.
+ */
 async function reached(organizationId: string, charges: Array<[number, number?]> = [[1_000], [1_000], [1_000]], format: 'BUDGET' | 'TICKETING' = 'BUDGET') {
   const goalCents = charges.reduce((sum, [amount]) => sum + amount, 0);
   const initiative = await createInitiative(db, organizationId, { status: 'FUNDRAISING', format, goalCents, bracketFeeCents: 200, gatewayFeeCents: 100 });
   const contributions = [];
   for (const [amount, guarantee] of charges) contributions.push(await paid(organizationId, initiative.id, amount, guarantee ?? 0));
+  if (format === 'BUDGET') await closeReachedNow(db, initiative.id);
   expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('GOAL_REACHED');
   return { initiative, contributions };
 }
@@ -292,7 +296,7 @@ describe('Cambiar la liquidación y cifras que dejan de cuadrar', () => {
     expect(await days(orphan.fileId)).toBeLessThanOrEqual(30);
   });
 
-  it('un cobro que llega antes de aprobar descuadra las cifras: se pide de nuevo, se vuelve a firmar y el excedente va íntegro a la entidad', async () => {
+  it('un cobro que llega antes de aprobar descuadra las cifras: se pide de nuevo, se vuelve a firmar y el excedente va a la entidad menos su pasarela', async () => {
     const context = await team();
     const { initiative } = await reached(context.organization.id);
     const invoice = await invoiceOf(context.organization.id);
@@ -301,9 +305,11 @@ describe('Cambiar la liquidación y cifras que dejan de cuadrar', () => {
     await paid(context.organization.id, initiative.id, 500);
     expect(await settleSignedCampaignPayout(db, asProvider(mock), payoutId, settleDeps)).toEqual({ status: 'NOT_APPROVED', reason: 'FIGURES_CHANGED' });
     const view = await loadCampaignPayouts(db, SECRET, context.director, context.organization.id, { providerPayoutAvailable: true });
-    expect(view.ready[0]).toMatchObject({ netPaidCents: 3_200, pending: { stale: true, netPaidCents: 2_700 } });
+    // Desde el Sprint 5.17b la reserva adicional paga la pasarela real de su cobro (1 % + 0,09 € de 5,00 € = 0,14 €) y la comisión de tramo de la campaña (aquí, 0 %):
+    // 27,00 € + 5,00 € − 0,14 € = 31,86 €.
+    expect(view.ready[0]).toMatchObject({ netPaidCents: 3_186, pending: { stale: true, netPaidCents: 2_700 } });
 
-    expect((await requestCampaignPayout(db, deps(), context.director, context.organization.id, organizationRequest(initiative.id, invoice.id))).netPaidCents).toBe(3_200);
+    expect((await requestCampaignPayout(db, deps(), context.director, context.organization.id, organizationRequest(initiative.id, invoice.id))).netPaidCents).toBe(3_186);
     await signBoth(context);
     expect(await settleSignedCampaignPayout(db, asProvider(mock), payoutId, settleDeps)).toEqual({ status: 'EXECUTED' });
   });

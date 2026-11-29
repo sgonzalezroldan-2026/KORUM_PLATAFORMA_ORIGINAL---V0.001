@@ -1,4 +1,5 @@
 import { canIssueTaxCertificate, guaranteeChoices } from '@/core/checkout/checkout-rules';
+import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { sellerKindOf, type PaymentTermsOffer } from '@/core/legal/payment-terms';
 import { PROVINCES } from '@/core/onboarding/provinces';
 import { groupSlug, orderedGroupClusters } from '@/core/public/course-challenge';
@@ -29,9 +30,13 @@ export function buildCheckoutOffer(input: {
   const voucher = card.voucher;
   const organization = context.organization;
   // Una venta de vales agotada sigue abierta si ofrece «sin producto»; cerrada o pasada su validez, ya no (`card.closed` lo dice con las reglas del motor).
+  // Abierta, pero a menos de 20 minutos de su cierre: los pagos ya se cerraron (Sprint 5.17b, decisión 79), y se dice así, no «ha terminado».
+  const paymentsOver = context.status === 'FUNDRAISING' && context.closesAt > input.now && !paymentsOpen(context.closesAt, input.now);
+  const ended = paymentsOver ? 'paymentsClosed' : 'ended';
   const closedReason = voucher
-    ? card.closed || context.closesAt <= input.now ? 'ended' : card.achieved && !voucher.noProduct ? 'soldOut' : null
-    : card.achieved ? (ticketing ? 'soldOut' : 'achieved') : card.closed || context.closesAt <= input.now ? 'ended' : ticketing && card.ticketsAvailable === 0 ? 'soldOut' : null;
+    ? card.closed || !paymentsOpen(context.closesAt, input.now) ? ended : card.achieved && !voucher.noProduct ? 'soldOut' : null
+    : // Una campaña que superó su meta sigue admitiendo aportaciones hasta 20 minutos antes de su cierre (Sprint 5.17b, decisiones 68 y 79).
+      card.achieved && !card.surpassed ? (ticketing ? 'soldOut' : 'achieved') : card.closed || !paymentsOpen(context.closesAt, input.now) ? ended : ticketing && card.ticketsAvailable === 0 ? 'soldOut' : null;
   const clusters = context.rewardEnabled && !voucher ? orderedGroupClusters(organization.vertical, organization.participationGroupsJson) : [];
   const allGroups = clusters.flatMap((cluster) => cluster.items);
   // `?grupo=` del enlace compartido preselecciona el curso: se compara con los grupos de la entidad, nunca se usa el texto tal cual.
@@ -48,6 +53,10 @@ export function buildCheckoutOffer(input: {
     contentLang: input.contentLang,
     kind: voucher ? 'VOUCHER' : ticketing ? 'TICKET' : 'DONATION',
     closedReason,
+    // Antes de pagar se avisa de que la meta ya está conseguida y de que lo nuevo va a la reserva adicional del proyecto (decisión 68).
+    goalSurpassed: card.surpassed,
+    closesAtIso: detail.closesAtIso,
+    paymentsCloseAtIso: detail.paymentsCloseAtIso,
     donation: ticketing ? null : { presetsCents: organization.donationPresetsCents, defaultIdx: organization.defaultDonationIdx },
     voucher: voucher
       ? { capped: voucher.capped, available: voucher.available, units: voucher.units, validUntilIso: voucher.validUntilIso, noProduct: voucher.noProduct, pricing: { mode: voucher.feeMode, priceCents: voucher.priceCents, fee: { fixedCents: voucher.feeFixedCents, pctBps: voucher.feeBps } } }

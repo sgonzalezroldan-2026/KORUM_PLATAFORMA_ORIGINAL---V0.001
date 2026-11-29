@@ -136,7 +136,7 @@ describe('datos internos de la pizarra: solo para derivar hechos públicos, siem
   it('devuelve la pizarra de las iniciativas públicas de esa entidad y nada de otras ni de borradores', async () => {
     const facts = await listPricingFacts(db, a.slug, [ids.aFund!, ids.aDraft!, ids.aCancelled!, ids.bFund!]);
     expect(facts.map((fact) => fact.id)).toEqual([ids.aFund!]);
-    expect(Object.keys(facts[0]!).sort()).toEqual(['bracketFeeCents', 'contingencyBps', 'costInstCents', 'costMatCents', 'id', 'maintFeeCents', 'quotaReservedAt']);
+    expect(Object.keys(facts[0]!).sort()).toEqual(['absorbsGatewayCostByKorum', 'bracketFeeCents', 'bracketRateAppliedBps', 'contingencyBps', 'costInstCents', 'costMatCents', 'id', 'maintFeeCents', 'overGoalCents', 'overGoalGatewayCents', 'quotaReservedAt']);
     expect(await listPricingFacts(db, b.slug, [ids.aFund!])).toEqual([]);
     expect(await listPricingFacts(db, archived.slug, [ids.archivedFund!])).toEqual([]);
     expect(await listPricingFacts(db, a.slug, [])).toEqual([]);

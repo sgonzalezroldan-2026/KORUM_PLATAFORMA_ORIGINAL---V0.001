@@ -216,7 +216,7 @@ describe('QA-SEC13 · maquetación del expediente con los textos reales', () => 
     if (lines === null || lines === 'mismatch') throw new Error('se esperaba el desglose');
     expect(lines.line1Cents + lines.line2Cents + lines.line3Cents + lines.line4Cents).toBe(initiative.goalCents);
     const text = textOf(consoleInitiative, 'es');
-    expect(text).toContain('Coste de la pasarela incluido en la meta: 78,60 €');
+    expect(text).toContain('Coste de la pasarela (de la meta y de lo recaudado de más): 78,60 €');
     expect(text).toContain('Total que salió de la hucha (suma de las tres cifras anteriores): 5.833,00 €');
     expect(text).toContain('cobrada aquí; el dinero pasó a la bolsa del comercio. Lo que de esa bolsa se destina a esta campaña consta en la línea de patrocinios colocados');
     // Como valor de «Estado:», con mayúscula inicial, igual que el estado de la campaña.
@@ -327,7 +327,7 @@ describe('QA-SEC13 · maquetación del expediente con los textos reales', () => 
     const short = textOf(withPayout({ escrowOutCents: 500_000 }), 'es');
     expect(short).toContain('Total que salió de la hucha (suma de las tres cifras anteriores): 5.000,00 €');
     expect(short).toContain('ATENCIÓN: de la hucha salió menos');
-    expect(short).not.toContain('Coste de la pasarela incluido en la meta');
+    expect(short).not.toContain('Coste de la pasarela (de la meta y de lo recaudado de más)');
     // Una campaña cerrada sin fecha guardada no está «todavía sin cerrar».
     expect(textOf({ ...consoleInitiative, initiative: { ...initiative, closedAt: null } }, 'es')).toContain('Cerrada el: sin fecha anotada');
     expect(textOf({ ...consoleInitiative, initiative: { ...initiative, closedAt: null, status: 'FUNDRAISING' } }, 'es')).toContain('Cerrada el: todavía no');

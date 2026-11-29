@@ -5,7 +5,7 @@ import { BlockedMoneyAlert } from './blocked-money-alert';
 import { RequeueEmailsButton, ResolveAlertButton, StuckResolver } from './alert-actions';
 
 /** Tipos de descuadre que la conciliación puede registrar (`detailJson.kind`): cualquier otro valor no se pinta (no tiene texto). */
-const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH']);
+const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH']);
 const SEVERITY_STYLE = { CRITICAL: 'bg-red-100 text-red-950', WARNING: 'bg-amber-100 text-amber-950', INFO: 'bg-slate-100 text-slate-900' } as const;
 /** Las horas se ven en la hora de España: el servidor puede estar en UTC y una hora de diferencia en una alerta confunde. */
 const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;

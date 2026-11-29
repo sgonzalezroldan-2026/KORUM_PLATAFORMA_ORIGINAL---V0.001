@@ -1,4 +1,5 @@
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
+import { confirmedAfterClose, paymentsCloseAt } from '@/core/checkout/payment-cutoff';
 import { postJournal } from '@/core/finance/ledger.service';
 import { bpsOf } from '@/core/finance/money';
 import { gatewayFeeLines, sponsorshipPayinLines } from '@/core/finance/payment-journals';
@@ -57,11 +58,13 @@ export async function completeSponsorshipInTx(
   });
   if (count === 0) return;
 
-  // Un patrocinio **iniciado** después de la fecha límite no cuenta aunque la campaña siga `FUNDRAISING` (la tarea de vencimiento corre una vez al día).
-  // La iniciativa ya está bloqueada por quien llama: su estado no cambia hasta confirmar.
+  // Un patrocinio **iniciado** a menos de 20 minutos del cierre (decisión 79) no cuenta aunque la campaña siga `FUNDRAISING` (la tarea de vencimiento corre una vez al
+  // día), ni uno que el banco confirma con la campaña ya cerrada, por su fecha o por la entidad (decisión 68, Sprint 5.17b): va a la bolsa del comercio, como un cobro
+  // tardío (Regla 02 §5), sin sumar a una campaña cerrada. La iniciativa ya está bloqueada por quien llama: su estado no cambia hasta confirmar.
   const origin = contribution.initiative;
-  const startedAfterDeadline = origin.status === 'FUNDRAISING' && contribution.createdAt >= origin.closesAt;
-  const accepting = !startedAfterDeadline && (origin.status === 'FUNDRAISING' || (origin.status === 'GOAL_REACHED' && !isSettled(origin.payout?.status)));
+  const startedAfterDeadline = origin.status === 'FUNDRAISING' && contribution.createdAt >= paymentsCloseAt(origin.closesAt);
+  const afterClose = confirmedAfterClose(origin, occurredAt);
+  const accepting = !startedAfterDeadline && !afterClose && (origin.status === 'FUNDRAISING' || (origin.status === 'GOAL_REACHED' && !isSettled(origin.payout?.status)));
   const late = sponsor.renewedFromId === null && !accepting;
   // Una ampliación solo vale si su año sigue admitido y vigente; si no, este pago es un patrocinio nuevo que la entidad modera.
   const year = sponsor.amplifiesId === null ? null : await tx.sponsor.findUnique({ where: { id: sponsor.amplifiesId }, select: { id: true, status: true, expiresAt: true, paidAt: true, email: true } });

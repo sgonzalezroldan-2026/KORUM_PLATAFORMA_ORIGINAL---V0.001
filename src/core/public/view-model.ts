@@ -1,9 +1,13 @@
 import { calculatePublicBreakdown4Lines, calculateStudioTicketingTCO, PublicBreakdownMismatchError } from '@/core/finance/tco.service';
 import { z } from 'zod';
+import { paymentsCloseAt, paymentsOpen } from '@/core/checkout/payment-cutoff';
+import { surplusFigures } from '@/core/finance/over-goal';
 import { reportError } from '@/lib/error-reporting';
 import { daysLeft, isAchieved, progressPercent, ticketsAvailable, type PublicFormat } from './catalog';
 import { buildCourseChallenge, orderedGroupNames, type CourseChallengeLine, type CourseProgressRow } from './course-challenge';
 import { buildVoucherCard, toVoucherCardData, type VoucherCardData } from './voucher-card';
+
+const DAY_MS = 86_400_000;
 
 /**
  * Del dato de la base al dato que pinta el portal. Todo lo que sale de aquí es serializable (sin `Date`) para poder cruzar de un componente de
@@ -48,6 +52,11 @@ export interface InitiativeRow {
   maintFeeCents: number;
   /** Con valor desde que la campaña pasó a recaudar con su precio ya calculado. */
   quotaReservedAt: Date | null;
+  /** Reserva adicional del proyecto (Sprint 5.17b): datos internos para derivar la quinta línea del desglose; nunca se reenvían al navegador. */
+  bracketRateAppliedBps?: number;
+  absorbsGatewayCostByKorum?: boolean;
+  overGoalCents?: number;
+  overGoalGatewayCents?: number;
   courses: CourseProgressRow[];
   /** Traducciones opcionales del contenido: `{ ca: { title, description }, en: { … } }`. */
   translationsJson?: unknown;
@@ -80,8 +89,16 @@ export interface InitiativeCardData {
   contributions: number;
   /** Meta lograda (campaña) o aforo completo (taquilla). */
   achieved: boolean;
-  /** La iniciativa ya no está en `FUNDRAISING`: no admite aportaciones aunque no figure como lograda. */
+  /** Campaña con presupuesto que ya superó su meta y sigue recaudando hasta su fecha (Sprint 5.17b, decisión 68): «¡Meta superada!». */
+  surpassed: boolean;
+  /** Fecha y hora de cierre en ISO (se formatea con la hora de España en el idioma de cada persona, decisión 79). */
+  closesAtIso: string;
+  /** No admite pagos: ya no está en `FUNDRAISING` o faltan menos de 20 minutos para su cierre (decisión 79). */
   closed: boolean;
+  /** Sigue en `FUNDRAISING`, pero sus pagos ya se cerraron (20 minutos antes del cierre): se dice por qué está cerrada. */
+  paymentsClosed: boolean;
+  /** Quedan menos de 24 horas para el cierre: «Quedan menos de 24 horas» en lugar de «Queda 1 día». */
+  lessThanADay: boolean;
   matching: boolean;
   zeroCommission: boolean;
   /** Imagen representativa pública (`/api/files/public/{id}`) o `null`: sin ella, la tarjeta lleva su degradado de siempre. */
@@ -124,11 +141,18 @@ export function toCardData(row: InitiativeRow, now: Date, fees: TicketFees = NO_
     contributions: row.totalContributions,
     // Un evento que llegó a su fecha sin agotar el aforo también está en `GOAL_REACHED` (se liquida por lo vendido, Sprint 5.13): no está «agotado», solo cerrado.
     achieved: isAchieved(base) || (row.status === 'GOAL_REACHED' && row.format !== 'TICKETING'),
-    closed: row.status !== 'FUNDRAISING',
-    matching: row.matchingPoolRemainingCents > 0,
+    // Solo mientras admite pagos: a menos de 20 minutos del cierre ya no se invita a aportar.
+    surpassed: row.format === 'BUDGET' && row.status === 'FUNDRAISING' && isAchieved(base) && paymentsOpen(row.closesAt, now),
+    closesAtIso: row.closesAt.toISOString(),
+    closed: row.status !== 'FUNDRAISING' || !paymentsOpen(row.closesAt, now),
+    paymentsClosed: row.status === 'FUNDRAISING' && row.closesAt > now && !paymentsOpen(row.closesAt, now),
+    lessThanADay: row.closesAt > now && row.closesAt.getTime() - now.getTime() < DAY_MS,
+    // La bolsa Matching 2x deja de duplicar al llegar a la meta (decisión 68): no se anuncia en una campaña que ya la superó.
+    matching: row.matchingPoolRemainingCents > 0 && !isAchieved(base),
     coverFileId: row.coverFileId ?? null,
     // Solo si el precio ya está calculado (`quotaReservedAt`) y la plataforma no cobra ni comisión de tramos ni mantenimiento.
-    zeroCommission: row.format === 'BUDGET' && row.quotaReservedAt !== null && row.bracketFeeCents === 0 && row.maintFeeCents === 0 && row.goalCents > 0
+    // Desde el Sprint 5.17b lo recaudado de más paga el porcentaje de la campaña (decisión 128): con la meta superada y un porcentaje, ya no es «0 %».
+    zeroCommission: row.format === 'BUDGET' && row.quotaReservedAt !== null && row.bracketFeeCents === 0 && row.maintFeeCents === 0 && row.goalCents > 0 && ((row.bracketRateAppliedBps ?? 0) === 0 || row.raisedCents <= row.goalCents)
   };
 }
 
@@ -212,13 +236,31 @@ export function buildTicketInfo(
   };
 }
 
+/** La reserva adicional del proyecto que se enseña en la ficha (decisión 129): en bruto, y cuánto de ella es comisión y pasarela (decisión 128). */
+export function publicSurplus(row: Pick<InitiativeRow, 'format' | 'raisedCents' | 'goalCents' | 'bracketRateAppliedBps' | 'absorbsGatewayCostByKorum' | 'overGoalCents' | 'overGoalGatewayCents'>): { surplusCents: number; costsCents: number } | null {
+  const figures = surplusFigures({
+    format: row.format,
+    raisedCents: row.raisedCents,
+    goalCents: row.goalCents,
+    bracketRateAppliedBps: row.bracketRateAppliedBps ?? 0,
+    absorbsGatewayCostByKorum: row.absorbsGatewayCostByKorum ?? false,
+    overGoalCents: row.overGoalCents ?? 0,
+    overGoalGatewayCents: row.overGoalGatewayCents ?? 0
+  });
+  return figures.surplusCents > 0 ? { surplusCents: figures.surplusCents, costsCents: figures.surplusFeeCents + figures.surplusGatewayCents } : null;
+}
+
 export interface InitiativeDetailData {
   card: InitiativeCardData;
   description: string;
   walletEscrowId: string;
   /** Fecha límite en ISO (se formatea en la interfaz con el idioma de la persona). */
   closesAtIso: string;
+  /** Desde cuándo ya no se abre ningún pago (20 minutos antes del cierre, decisión 79), en ISO. */
+  paymentsCloseAtIso: string;
   breakdown: BreakdownState;
+  /** Quinta línea del desglose (decisión 129): la reserva adicional del proyecto y lo que lleva de comisión y pasarela. `null` sin nada recaudado de más. */
+  surplus: { surplusCents: number; costsCents: number } | null;
   ticket: TicketInfoData | null;
   plaque: boolean;
   matchingSponsorName: string | null;
@@ -237,10 +279,12 @@ export function toDetailData(row: InitiativeRow, context: DetailContext, now: Da
     description: row.description,
     walletEscrowId: row.walletEscrowId,
     closesAtIso: row.closesAt.toISOString(),
+    paymentsCloseAtIso: paymentsCloseAt(row.closesAt).toISOString(),
     breakdown: buildBreakdown(row),
+    surplus: publicSurplus(row),
     ticket: buildTicketInfo(row, context),
     plaque: row.plaqueEnabled,
-    matchingSponsorName: row.matchingPoolRemainingCents > 0 ? row.matchingSponsorName : null,
+    matchingSponsorName: row.matchingPoolRemainingCents > 0 && !isAchieved({ format: row.format, raisedCents: row.raisedCents, goalCents: row.goalCents, ticketsSold: row.ticketsSold, ticketMax: row.ticketMax ?? 0, ticketsHeld: row.ticketsHeld }) ? row.matchingSponsorName : null,
     challenge: {
       enabled: row.rewardEnabled,
       rewardText: row.rewardText,

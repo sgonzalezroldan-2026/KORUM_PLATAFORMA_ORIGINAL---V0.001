@@ -25,6 +25,7 @@ const CHARGED_STATUSES: ContributionStatus[] = ['COMPLETED', 'REFUND_PENDING', '
 const CHARGED_TYPES: ContributionType[] = ['DONATION', 'TICKET', 'SPONSORSHIP'];
 const MAX_ORDERS_PER_QUERY = 1000;
 const RAISED_PREFIX = 'RECONCILIATION_MISMATCH:RAISED:';
+const OVER_GOAL_PREFIX = 'RECONCILIATION_MISMATCH:OVER_GOAL:';
 
 const severityOf = (difference: ReconciliationDifference) => (difference.kind === 'AUTHCODE_MISMATCH' ? 'WARNING' : 'CRITICAL');
 
@@ -62,9 +63,36 @@ async function checkLedger(db: Db, now: Date): Promise<number> {
     await raiseAlert(db, { type: 'RECONCILIATION_MISMATCH', severity: 'CRITICAL', dedupeKey: `${RAISED_PREFIX}${initiative.id}`, organizationId: initiative.organizationId, targetType: 'Initiative', targetId: String(initiative.id), detail: { kind: 'RAISED_MISMATCH', cachedCents: initiative.raisedCents, ledgerCents: ledger } }, now);
   }
   await db.opsAlert.updateMany({ where: { type: 'RECONCILIATION_MISMATCH', status: 'OPEN', dedupeKey: { startsWith: RAISED_PREFIX, notIn: wrong } }, data: { status: 'RESOLVED', resolvedAt: now } });
+  problems += await checkOverGoal(db, now);
   // Dinero de los comercios (Sprint 4.2d): bolsas, colocaciones y cobros repartidos más de una vez.
   problems += await checkSponsorMoney(db, now);
   return problems;
+}
+
+/**
+ * Lo recaudado de más de las campañas que siguen recaudando con la meta superada (Sprint 5.17b): las cachés de la campaña (`overGoalCents`, `overGoalGatewayCents`)
+ * deben sumar lo de sus donaciones completadas, porque la liquidación descuenta con ellas la pasarela de esa reserva. Mientras recaudan y, cerradas, hasta que se aprueba
+ * su liquidación: hasta entonces nada está liquidado y toda devolución o contracargo las resta.
+ */
+export async function checkOverGoal(db: Db, now: Date): Promise<number> {
+  // También las cerradas sin liquidar: es al liquidar cuando la pasarela guardada se descuenta (auditoría financiera del 5.17b, H3).
+  const open = await db.initiative.findMany({
+    where: { format: 'BUDGET', goalReachedAt: { not: null }, OR: [{ status: 'FUNDRAISING' }, { status: 'GOAL_REACHED', OR: [{ payout: null }, { payout: { status: 'PENDING_DOUBLE_CHECK' } }] }] },
+    select: { id: true, organizationId: true, overGoalCents: true, overGoalGatewayCents: true }
+  });
+  const sums = open.length === 0 ? [] : await db.contribution.groupBy({ by: ['initiativeId'], where: { initiativeId: { in: open.map((row) => row.id) }, status: 'COMPLETED' }, _sum: { overGoalCents: true, overGoalGatewayCents: true } });
+  const byId = new Map(sums.map((row) => [row.initiativeId, row._sum]));
+  const wrong: string[] = [];
+  for (const initiative of open) {
+    const sum = byId.get(initiative.id);
+    const overGoalCents = sum?.overGoalCents ?? 0;
+    const overGoalGatewayCents = sum?.overGoalGatewayCents ?? 0;
+    if (overGoalCents === initiative.overGoalCents && overGoalGatewayCents === initiative.overGoalGatewayCents) continue;
+    wrong.push(`${OVER_GOAL_PREFIX}${initiative.id}`);
+    await raiseAlert(db, { type: 'RECONCILIATION_MISMATCH', severity: 'CRITICAL', dedupeKey: `${OVER_GOAL_PREFIX}${initiative.id}`, organizationId: initiative.organizationId, targetType: 'Initiative', targetId: String(initiative.id), detail: { kind: 'OVER_GOAL_MISMATCH', cachedCents: initiative.overGoalCents, contributionsCents: overGoalCents, cachedGatewayCents: initiative.overGoalGatewayCents, contributionsGatewayCents: overGoalGatewayCents } }, now);
+  }
+  await db.opsAlert.updateMany({ where: { type: 'RECONCILIATION_MISMATCH', status: 'OPEN', dedupeKey: { startsWith: OVER_GOAL_PREFIX, notIn: wrong } }, data: { status: 'RESOLVED', resolvedAt: now } });
+  return wrong.length;
 }
 
 /** Contracargos que Paycomet notificó sin confirmar: no se aplican (Regla 02 §7), pero una persona tiene que verlos. */

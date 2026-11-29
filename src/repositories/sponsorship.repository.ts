@@ -1,4 +1,5 @@
 import type { Db } from '@/lib/db';
+import { paymentsCloseAtFor } from '@/core/checkout/payment-cutoff';
 import { NOT_LEAVING_WHERE, PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from './entity-standing';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { ResourceNotFoundError } from './tenant-guard';
@@ -29,7 +30,7 @@ export const SPONSORABLE_SHOWN = 6;
 
 export async function listSponsorableInitiatives(db: KorumPrismaClient, slug: string, now: Date) {
   return db.initiative.findMany({
-    where: { status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE } },
+    where: { status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: paymentsCloseAtFor(now) }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE } },
     orderBy: [{ closesAt: 'asc' }, { id: 'asc' }],
     take: SPONSORABLE_SHOWN,
     select: { id: true, title: true, description: true, translationsJson: true, closesAt: true }
@@ -80,12 +81,16 @@ export async function getSponsorshipContext(db: KorumPrismaClient, slug: string,
       organizationId: true,
       status: true,
       closesAt: true,
+      raisedCents: true,
+      goalCents: true,
       matchingPoolTotalCents: true,
       organization: { select: { name: true, legalName: true, sponsorTiersCents: true, sponsorFeeBps: true, sponsorDonationFeeBps: true, sponsorMode: true, ley49: true, ley49VerifiedAt: true } }
     }
   });
   if (!initiative) throw new ResourceNotFoundError('Iniciativa');
-  return { ...initiative, matchingPoolTaken: await isMatchingPoolTaken(db, initiative.id, initiative.matchingPoolTotalCents, now) };
+  // Una campaña que ya llegó a su meta no ofrece la bolsa Matching 2x: ya no duplicaría ninguna aportación (Sprint 5.17b, decisión 68).
+  const goalMet = initiative.goalCents > 0 && initiative.raisedCents >= initiative.goalCents;
+  return { ...initiative, matchingPoolTaken: goalMet || (await isMatchingPoolTaken(db, initiative.id, initiative.matchingPoolTotalCents, now)) };
 }
 
 export type SponsorshipContext = Awaited<ReturnType<typeof getSponsorshipContext>>;

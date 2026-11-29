@@ -1,4 +1,5 @@
 import { bpsOf } from '@/core/finance/money';
+import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { gatewayChargeCostCents, type GatewayRates } from '@/core/finance/tco.service';
 
 /**
@@ -103,7 +104,8 @@ export function vouchersAvailable(sale: Pick<VoucherSaleState, 'ticketMax' | 'ti
 
 /** Por qué no se pueden comprar vales ahora (o `null` si se puede): fuera de venta, vencida la venta o pasada la validez de los vales. */
 export function voucherSaleBlock(sale: VoucherSaleState, now: Date): 'NOT_ON_SALE' | 'VALIDITY_ENDED' | null {
-  if (sale.status !== 'FUNDRAISING' || sale.closesAt.getTime() <= now.getTime()) return 'NOT_ON_SALE';
+  // Los pagos se cierran 20 minutos antes del cierre de la venta (Sprint 5.17b, decisión 79).
+  if (sale.status !== 'FUNDRAISING' || !paymentsOpen(sale.closesAt, now)) return 'NOT_ON_SALE';
   if (sale.ticketPriceCents === null || sale.ticketPriceCents <= 0 || sale.ticketFeeMode === null || sale.voucherValidUntil === null) return 'NOT_ON_SALE';
   // Un vale que ya no se puede gastar no se vende.
   if (sale.voucherValidUntil.getTime() <= now.getTime()) return 'VALIDITY_ENDED';

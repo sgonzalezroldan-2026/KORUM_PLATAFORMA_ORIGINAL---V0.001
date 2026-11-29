@@ -22,7 +22,7 @@ import { addOrganizationCategory, saveOrganizationTariffs, setOrganizationCatego
 import { executeSelfBoost, fixNegativeReturnTariff, previewNegativeReturnFix, TariffFixNotNeededError } from '@/services/admin/self-boost.service';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { seedDatabase } from '@/seed/seed';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, TEST_SCHEMA, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, TEST_SCHEMA, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
  * Sprint 5.2 · Pop-up ejecutivo, Auto-Impulso y ficha 360º contra PostgreSQL real (QA-A02, QA-A03). Lo que se prueba: el Auto-Impulso gasta exactamente lo que
@@ -89,7 +89,9 @@ describe('QA-A02 · Auto-Impulso de KORUM', () => {
     expect(result).toMatchObject({ amountCents: 15_000, publiclyDisclosed: false });
 
     const after = await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } });
-    expect(after).toMatchObject({ raisedCents: 100_000, status: 'GOAL_REACHED', stepIndex: 5 });
+    // Desde el Sprint 5.17b (decisión 68) la campaña con la meta cumplida sigue recaudando hasta su fecha: solo se anota cuándo la alcanzó.
+    expect(after).toMatchObject({ raisedCents: 100_000, status: 'FUNDRAISING' });
+    expect(after.goalReachedAt).not.toBeNull();
     // Suma +1 al 💛 como cualquier aportación (decisión del 2026-11-12), pero KORUM no pertenece a ningún curso.
     expect(after.totalContributions).toBe(6);
     expect(await db.initiativeCourseProgress.count({ where: { initiativeId: initiative.id } })).toBe(0);
@@ -104,8 +106,8 @@ describe('QA-A02 · Auto-Impulso de KORUM', () => {
     expect(journal.entries.map((entry) => `${entry.account}:${entry.direction}:${entry.amountCents}`).sort()).toEqual(['AUTO_BOOST_EXPENSE:DEBIT:15000', 'INITIATIVE_ESCROW:CREDIT:15000']);
     expect((await getAccountBalance(db, 'AUTO_BOOST_EXPENSE', { organizationId: organization.id })).balanceCents).toBe(15_000);
 
-    // Quien firma sabe al instante que toca liquidar, y la ejecución queda registrada con quién y cuánto.
-    expect(await db.outboxMessage.count({ where: { organizationId: organization.id, templateKey: 'initiative.goalReached' } })).toBe(2);
+    // Quien firma sabe al instante que se llegó a la meta y que puede cerrarla antes (Sprint 5.17b), y la ejecución queda registrada con quién y cuánto.
+    expect(await db.outboxMessage.count({ where: { organizationId: organization.id, templateKey: 'initiative.goalReached', idempotencyKey: { startsWith: `initiative.goalReached:${initiative.id}:open:` } } })).toBe(2);
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'selfboost.executed', targetId: String(initiative.id) } });
     expect(audit).toMatchObject({ actorUserId: verified.userId, organizationId: organization.id });
     expect(audit.metadataJson).toMatchObject({ amountCents: 15_000, publiclyDisclosed: false, contributionId: boost.id });
@@ -220,6 +222,8 @@ describe('QA-A02 · Auto-Impulso de KORUM', () => {
     const rowOf = async () => (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((row) => row.id === initiative.id)!;
     const before = await rowOf();
     await executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: false, acceptLoss: true });
+    // La campaña lograda se liquida al cerrarse en su fecha (Sprint 5.17b): se cierra ya, como su fecha, para mirar la fila liquidable.
+    await closeReachedNow(db, initiative.id);
     const after = await rowOf();
     expect(after.status).toBe('GOAL_REACHED');
     // El neto proyectado baja justo lo gastado.
@@ -250,7 +254,10 @@ describe('QA-A02 · Auto-Impulso de KORUM', () => {
     await expect(executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 12_000, publiclyDisclosed: false })).rejects.toMatchObject({ reason: 'NOT_PROFITABLE' });
     expect((await db.contribution.count({ where: { initiativeId: initiative.id, type: 'SELF_BOOST', status: 'COMPLETED' } }))).toBe(1);
     await executeSelfBoost(db, verified, { initiativeId: control.initiative.id, expectedAmountCents: 12_000, publiclyDisclosed: false });
-    expect((await db.initiative.findUniqueOrThrow({ where: { id: control.initiative.id } })).status).toBe('GOAL_REACHED');
+    // Completada, sigue recaudando hasta su fecha con la meta anotada (Sprint 5.17b).
+    const completed = await db.initiative.findUniqueOrThrow({ where: { id: control.initiative.id } });
+    expect(completed).toMatchObject({ status: 'FUNDRAISING', raisedCents: 100_000 });
+    expect(completed.goalReachedAt).not.toBeNull();
 
     // Si la campaña vence, el Auto-Impulso vuelve a KORUM y el 💎 deja de descontarlo (la campaña ya no recauda).
     await db.initiative.update({ where: { id: initiative.id }, data: { closesAt: new Date(Date.now() - DAY) } });

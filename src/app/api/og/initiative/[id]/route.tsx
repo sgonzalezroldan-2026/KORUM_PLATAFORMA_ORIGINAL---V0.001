@@ -53,6 +53,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const vouchers = ticketing && initiative.ticketSubtype === 'VOUCHER';
   const units = vouchers ? (initiative.ticketMax ?? initiative.voucherTargetCount ?? 0) : (initiative.ticketMax ?? 0);
   const reached = initiative.status !== 'FUNDRAISING' || (ticketing ? initiative.ticketMax !== null && initiative.ticketsSold + initiative.ticketsHeld >= initiative.ticketMax : initiative.raisedCents >= initiative.goalCents);
+  // Una campaña con presupuesto que superó su meta sigue abierta hasta su fecha (Sprint 5.17b, decisión 68): «¡Meta superada!» y su cierre, con la hora.
+  const surpassed = !ticketing && initiative.status === 'FUNDRAISING' && initiative.goalCents > 0 && initiative.raisedCents >= initiative.goalCents;
   const pct = reached ? 100 : ticketing ? percentOf(initiative.ticketsSold, units) : percentOf(initiative.raisedCents, initiative.goalCents);
   const progressText = vouchers
     ? reached
@@ -62,10 +64,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         : t('vouchersOpen', { sold: initiative.ticketsSold })
     : ticketing && !reached
       ? t('tickets', { sold: initiative.ticketsSold, max: initiative.ticketMax ?? 0 })
-      : reached
-        ? t('goalReached')
-        : t('progress', { pct });
+      : surpassed
+        ? t('goalSurpassed')
+        : reached
+          ? t('goalReached')
+          : t('progress', { pct });
   const remaining = daysLeft(initiative.closesAt, new Date());
+  // A menos de un día del cierre no se dice «queda 1 día» (revisión de experiencia del 5.17b), como en la tarjeta y la ficha.
+  const untilClose = initiative.closesAt.getTime() - Date.now();
+  const lessThanADay = untilClose > 0 && untilClose < 86_400_000;
+  // La hora de cierre junto a la fecha, en la hora de España (decisión 79).
+  const closingText = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' }).format(initiative.closesAt);
 
   const group = initiative.rewardEnabled ? findGroupBySlug(initiative.courses, query.get('grupo')) : null;
   let challenge: string | null = null;
@@ -118,8 +127,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 34, fontWeight: 800 }}>
             <div style={{ display: 'flex' }}>{progressText}</div>
-            <div style={{ display: 'flex' }}>{reached ? '' : t('daysLeft', { count: remaining })}</div>
+            <div style={{ display: 'flex' }}>{reached && !surpassed ? '' : lessThanADay ? t('lessThanADay') : t('daysLeft', { count: remaining })}</div>
           </div>
+          {!reached || surpassed ? <div style={{ display: 'flex', fontSize: 26, color: GOLD }}>{t('closesAt', { when: closingText })}</div> : null}
         </div>
       </div>
     ),

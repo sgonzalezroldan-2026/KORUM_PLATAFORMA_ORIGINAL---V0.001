@@ -11,6 +11,9 @@ import type { StudioContext } from '@/core/studio/studio-board';
 import { blankStudioDraft, TICKETING_CATEGORY, type StudioDraft } from '@/core/studio/studio-draft';
 import { renderWithIntl } from '../utils/render-with-intl';
 
+/** Una campaña redimensionada nunca tiene reserva adicional: su meta es lo recaudado (Sprint 5.17b). */
+const NO_SURPLUS = { format: 'BUDGET' as const, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0 };
+
 /**
  * Sprint 5.6 · Repaso del Estudio: la pizarra de una campaña rehecha por votación (Sprint 4.4b) se enseña en solo lectura, con sus cifras guardadas y
  * cuadradas al céntimo, y con su aviso. Lo que dice que recibe el proyecto es, al céntimo, lo que paga la liquidación.
@@ -74,7 +77,7 @@ describe('resizedBudgetBoard · cifras guardadas de una campaña rehecha', () =>
         expect(board.roundingCents, label).toBeGreaterThanOrEqual(0);
         if (board.costMatCents + board.costInstCents > 0) expect(board.roundingCents, label).toBeLessThanOrEqual(MAX_RESIZED_ROUNDING_CENTS);
         // Lo que la pizarra dice que recibe el proyecto es lo que paga la liquidación con la meta completa.
-        expect(board.entityCents, label).toBe(payoutFigures({ raisedCents: goal, bracketFeeCents: figures.bracketFeeCents, maintFeeCents: figures.maintFeeCents, gatewayFeeCents: figures.gatewayFeeCents, absorbsGatewayCostByKorum }).netPaidCents);
+        expect(board.entityCents, label).toBe(payoutFigures({ ...NO_SURPLUS, raisedCents: goal, goalCents: goal, bracketFeeCents: figures.bracketFeeCents, maintFeeCents: figures.maintFeeCents, gatewayFeeCents: figures.gatewayFeeCents, absorbsGatewayCostByKorum }).netPaidCents);
         // La reserva y el resto son las líneas 3 y 4 del desglose público de la ficha.
         const lines = calculatePublicBreakdown4Lines({ costMatCents: figures.costMatCents, costInstCents: figures.costInstCents, contingencyBps, goalCents: goal });
         expect(board.contingencyCents, label).toBe(lines.line3ContingencyCents);
@@ -93,7 +96,7 @@ describe('resizedBudgetBoard · cifras guardadas de una campaña rehecha', () =>
     const figures = resizedFigures({ originalGoalCents: 450_000, newGoalCents: 210_000, bracketFeeCents: 0, maintFeeCents: 0, gatewayFeeCents: 6_250, costMatCents: 400_000, costInstCents: 50_000, contingencyBps: 0, absorbsGatewayCostByKorum: true });
     const board = resizedBudgetBoard({ ...figures, originalGoalCents: 450_000, contingencyBps: 0, absorbsGatewayCostByKorum: true });
     expect(board).toMatchObject({ projectCents: 210_000, feesCents: 0, roundingCents: 0, entityCents: 210_000, gatewayAbsorbed: true, gatewayFeeCents: 2_916 });
-    expect(payoutFigures({ raisedCents: 210_000, ...figures, absorbsGatewayCostByKorum: true }).netPaidCents).toBe(210_000);
+    expect(payoutFigures({ ...NO_SURPLUS, raisedCents: 210_000, ...figures, absorbsGatewayCostByKorum: true }).netPaidCents).toBe(210_000);
     // La misma campaña con la pasarela dentro de la meta: el proyecto pierde esos 29,16 €.
     const inside = resizedFigures({ originalGoalCents: 456_300, newGoalCents: 210_000, bracketFeeCents: 0, maintFeeCents: 0, gatewayFeeCents: 6_250, costMatCents: 400_000, costInstCents: 50_000, contingencyBps: 0, absorbsGatewayCostByKorum: false });
     expect(resizedBudgetBoard({ ...inside, originalGoalCents: 456_300, contingencyBps: 0, absorbsGatewayCostByKorum: false })).toMatchObject({ feesCents: inside.gatewayFeeCents, entityCents: 210_000 - inside.gatewayFeeCents, gatewayAbsorbed: false });

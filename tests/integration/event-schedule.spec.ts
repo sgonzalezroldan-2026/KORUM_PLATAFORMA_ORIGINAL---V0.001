@@ -473,7 +473,8 @@ describe('Auditorías del 5.13 · casos límite de dinero y de portería', () =>
   it('sin ventas pero con un pago en curso, el evento espera; pagado, se liquida por lo vendido', async () => {
     const { initiative } = await eventWithTeam();
     const paying = await reserveTickets(db, { initiativeId: initiative.id, quantity: 2, buyer: { guestEmail: 'pagando@pruebas.example' }, paymentMethod: 'BIZUM' });
-    // La fecha llega con el pago ya empezado (antes de la fecha): el evento espera a que termine.
+    // La fecha llega con el pago ya empezado (antes de que se cerraran los pagos, 20 minutos antes de la fecha, Sprint 5.17b): el evento espera a que termine.
+    await db.contribution.update({ where: { id: paying.contributionId }, data: { createdAt: new Date(Date.now() - 30 * 60_000) } });
     await db.initiative.update({ where: { id: initiative.id }, data: { closesAt: new Date() } });
     await campaignExpiryHandler(ctx(new Date(Date.now() + 1_000)));
     expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('FUNDRAISING');

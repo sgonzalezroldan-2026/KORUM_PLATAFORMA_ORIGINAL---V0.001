@@ -21,7 +21,12 @@ export interface CheckoutOffer {
   contentLang?: string;
   kind: 'DONATION' | 'TICKET' | 'VOUCHER';
   /** Por qué ya no se puede pagar, o `null` si se puede. */
-  closedReason: 'achieved' | 'soldOut' | 'ended' | null;
+  closedReason: 'achieved' | 'soldOut' | 'ended' | 'paymentsClosed' | null;
+  /** La campaña ya superó su meta y sigue abierta (Sprint 5.17b): lo que se aporte va a la reserva adicional del proyecto. */
+  goalSurpassed: boolean;
+  /** Cierre de la iniciativa y de sus pagos (20 minutos antes, decisión 79), en ISO. */
+  closesAtIso: string;
+  paymentsCloseAtIso: string;
   donation: { presetsCents: number[]; defaultIdx: number } | null;
   ticket: { subtype: 'EVENT'; available: number; max: number; venue: string | null; pricing: TicketPricing } | null;
   /**

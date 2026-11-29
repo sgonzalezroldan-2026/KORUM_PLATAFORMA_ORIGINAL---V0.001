@@ -68,8 +68,11 @@ describe('Avisos a quienes donaron', () => {
     expect(await db.supporterBroadcast.count({ where: { initiativeId: initiative.id } })).toBe(0);
     await paid(organization.id, initiative.id, 1_500, { guestEmail: `${uniqueId('ultima')}@pruebas.example` });
 
-    // El cobro que completa la meta solo deja la difusión pendiente: ni un mensaje a las familias en su transacción.
-    expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('GOAL_REACHED');
+    // El cobro que completa la meta solo deja la difusión pendiente: ni un mensaje a las familias en su transacción. Desde el Sprint 5.17b la campaña sigue
+    // recaudando hasta su fecha con la meta anotada, y el aviso sale ya (decisión 131).
+    const reached = await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } });
+    expect(reached.status).toBe('FUNDRAISING');
+    expect(reached.goalReachedAt).not.toBeNull();
     const broadcast = await db.supporterBroadcast.findUniqueOrThrow({ where: { initiativeId_templateKey: { initiativeId: initiative.id, templateKey: 'initiative.goalReachedSupporter' } } });
     expect(broadcast.completedAt).toBeNull();
     const messages = () => db.outboxMessage.findMany({ where: { templateKey: 'initiative.goalReachedSupporter', organizationId: organization.id }, orderBy: { id: 'asc' } });
@@ -96,8 +99,11 @@ describe('Avisos a quienes donaron', () => {
     const organization = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED' });
     created.push(organization.id);
     const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING', goalCents: 1_000 });
-    await paid(organization.id, initiative.id, 1_000, { guestEmail: `${uniqueId('espera')}@pruebas.example` });
-    await db.initiative.update({ where: { id: initiative.id }, data: { status: 'FUNDRAISING' } });
+    const only = await paid(organization.id, initiative.id, 1_000, { guestEmail: `${uniqueId('espera')}@pruebas.example` });
+    // Un contracargo la baja de la meta antes de que salga el aviso (con la meta cumplida seguiría recaudando, Sprint 5.17b, y el aviso saldría).
+    const { rawBody, contentType } = mock.buildNotification({ kind: 'CHARGEBACK', order: only.paycometOrder!, amountCents: 1_000 });
+    expect(await handlePaymentWebhook(db, mock, rawBody, contentType)).toMatchObject({ status: 200 });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: initiative.id }, select: { status: true, raisedCents: true } })).toEqual({ status: 'FUNDRAISING', raisedCents: 0 });
     await run(10);
     const pending = await db.supporterBroadcast.findFirstOrThrow({ where: { initiativeId: initiative.id } });
     expect(pending.completedAt).toBeNull();

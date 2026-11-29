@@ -134,20 +134,39 @@ export const gatePinRevoked: TemplateDefinition<z.infer<typeof gatePayload>> = {
   }
 };
 
-export const initiativeGoalReached: TemplateDefinition<z.infer<typeof gatePayload>> = {
-  schema: gatePayload,
+/**
+ * `initiative.goalReached` a quienes firman. Desde el Sprint 5.17b (decisión 68) una campaña con presupuesto sigue recaudando tras llegar a su meta: el primer aviso
+ * (`stillOpen`) dice hasta cuándo sigue abierta, que lo nuevo va a la reserva adicional del proyecto y que pueden cerrarla antes para liquidar; el segundo, al
+ * cerrarse (por su fecha o porque una persona firmante la cerró, `closedEarly`), que ya pueden liquidar. Un evento agotado manda solo el de siempre.
+ */
+const goalReachedPayload = z.object({ initiativeId: z.number().int().positive(), stillOpen: z.boolean().optional(), closesAt: z.string().datetime().optional(), closedEarly: z.boolean().optional() });
+export const initiativeGoalReached: TemplateDefinition<z.infer<typeof goalReachedPayload>> = {
+  schema: goalReachedPayload,
   needs: 'initiative',
-  build(_payload, context): EmailContent {
+  build(payload, context): EmailContent {
     const { t } = context;
     const initiative = initiativeOf(context, 'initiative.goalReached');
     const organization = organizationOf(context, 'initiative.goalReached');
+    const body = t('goalReached.body', { initiative: initiative.title, goal: context.formatMoney(initiative.goalCents), count: initiative.totalContributions });
+    if (payload.stillOpen) {
+      return {
+        subject: t('goalReached.openSubject', { initiative: initiative.title }),
+        preheader: t('goalReached.openPreheader'),
+        title: t('goalReached.title'),
+        paragraphs: [body, t('goalReached.openNext', { date: context.formatDateTime(payload.closesAt ?? initiative.closesAt) }), t('goalReached.openClose')],
+        facts: [],
+        button: { label: t('goalReached.cta'), url: context.url(`/panel/${organization.slug}`) },
+        footer: 'organization'
+      };
+    }
+    const closed = payload.closedEarly === true ? t('goalReached.closedEarly', { initiative: initiative.title }) : payload.closedEarly === false ? t('goalReached.closedAtDate', { initiative: initiative.title }) : null;
     return {
-      subject: t('goalReached.subject', { initiative: initiative.title }),
+      subject: t(closed ? 'goalReached.closedSubject' : 'goalReached.subject', { initiative: initiative.title }),
       preheader: t('goalReached.preheader'),
       title: t('goalReached.title'),
-      paragraphs: [t('goalReached.body', { initiative: initiative.title, goal: context.formatMoney(initiative.goalCents), count: initiative.totalContributions }), t('goalReached.next')],
+      paragraphs: [...(closed ? [closed, t('goalReached.closedRaised', { raised: context.formatMoney(initiative.raisedCents), goal: context.formatMoney(initiative.goalCents) })] : [body]), t('goalReached.next')],
       facts: [],
-      button: { label: t('goalReached.cta'), url: context.url(`/panel/${organization.slug}`) },
+      button: { label: t(closed ? 'goalReached.payoutCta' : 'goalReached.cta'), url: context.url(`/panel/${organization.slug}${closed ? '/liquidaciones' : ''}`) },
       footer: 'organization'
     };
   }

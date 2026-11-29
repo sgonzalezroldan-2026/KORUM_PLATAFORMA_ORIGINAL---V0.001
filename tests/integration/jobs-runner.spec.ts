@@ -126,7 +126,7 @@ describe('QA-OPS01 · CAMPAIGN_EXPIRY pasa cada iniciativa a EXPIRED una sola ve
     }
   }
 
-  it('vence la que pasó su fecha sin meta, avisa a quienes firman y no toca la que sigue en plazo ni la que logró la meta', async () => {
+  it('vence la que pasó su fecha sin meta, avisa a quienes firman, no toca la que sigue en plazo y cierra como liquidable la que logró la meta', async () => {
     const start = new Date();
     const organization = await createOrganization(db);
     const director = await createUser(db);
@@ -144,7 +144,12 @@ describe('QA-OPS01 · CAMPAIGN_EXPIRY pasa cada iniciativa a EXPIRED una sola ve
     // Vence; como no tiene donaciones de familias que puedan votar un proyecto más pequeño, su devolución empieza ya (Sprint 5.17, decisión 125).
     expect(await status(overdue.id)).toBe('REFUNDING');
     expect(await status(inTime.id)).toBe('FUNDRAISING');
-    expect(await status(reached.id)).toBe('FUNDRAISING');
+    // Desde el Sprint 5.17b la que logró la meta recauda hasta su fecha y, al llegar, se cierra para liquidarse: nunca vence.
+    expect(await status(reached.id)).toBe('GOAL_REACHED');
+    expect(await db.auditLog.count({ where: { action: 'initiative.expired', targetId: String(reached.id) } })).toBe(0);
+    expect((await db.auditLog.findMany({ where: { action: 'initiative.status_changed', targetId: String(reached.id) } })).map((entry) => entry.metadataJson)).toEqual([
+      { initiativeId: reached.id, from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: 'DEADLINE_WITH_GOAL' }
+    ]);
     expect(await db.auditLog.count({ where: { action: 'initiative.expired', targetId: String(overdue.id) } })).toBe(1);
     const notices = await db.outboxMessage.findMany({ where: { templateKey: 'initiative.expired', organizationId: organization.id } });
     expect(notices.map((notice) => notice.userId).sort()).toEqual([director.id, cosigner.id].sort());
@@ -155,7 +160,7 @@ describe('QA-OPS01 · CAMPAIGN_EXPIRY pasa cada iniciativa a EXPIRED una sola ve
   it('las que no pueden vencer no dejan sin atender a las que vienen detrás, aunque el lote sea de una sola', async () => {
     const now = new Date();
     const organization = await createOrganization(db);
-    // Primero en la cola, con la fecha más antigua y la meta cumplida: nunca vencerán.
+    // Primero en la cola, con la fecha más antigua y la meta cumplida: nunca vencerán (desde el Sprint 5.17b se cierran como liquidables).
     const stuck = await Promise.all([1, 2, 3].map(() => createInitiative(db, organization.id, { status: 'FUNDRAISING', closesAt: new Date(now.getTime() - 2 * DAY), goalCents: 1_000, raisedCents: 1_000 })));
     const overdue = await createInitiative(db, organization.id, { status: 'FUNDRAISING', closesAt: new Date(now.getTime() - DAY), goalCents: 10_000, raisedCents: 2_000 });
 
@@ -164,7 +169,7 @@ describe('QA-OPS01 · CAMPAIGN_EXPIRY pasa cada iniciativa a EXPIRED una sola ve
     expect((result.detail?.expired ?? 0) + (result.detail?.refundedAtExpiry ?? 0)).toBeGreaterThanOrEqual(1);
     // Sin donaciones de familias, vence y su devolución empieza ya (Sprint 5.17, decisión 125).
     expect((await db.initiative.findUniqueOrThrow({ where: { id: overdue.id } })).status).toBe('REFUNDING');
-    for (const initiative of stuck) expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('FUNDRAISING');
+    for (const initiative of stuck) expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('GOAL_REACHED');
   });
 });
 

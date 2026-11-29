@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { z } from 'zod';
 import { FOURTEEN_DAY_RULE_DAYS } from '@/core/finance/fourteen-day-rule';
 import { endOfDayInMadrid } from '@/core/studio/studio-draft';
@@ -63,7 +64,8 @@ export interface PledgeCampaign {
  * tiene ninguna: ese mes no se cobra y se avisa a la familia.
  */
 export function pickPledgeCampaign<T extends PledgeCampaign>(open: readonly T[], preferredId: number | null, now: Date): T | null {
-  const live = open.filter((campaign) => campaign.closesAt > now);
+  // Los pagos se cierran 20 minutos antes del cierre (Sprint 5.17b, decisión 79).
+  const live = open.filter((campaign) => paymentsOpen(campaign.closesAt, now));
   const preferred = preferredId === null ? undefined : live.find((campaign) => campaign.id === preferredId);
   if (preferred) return preferred;
   return [...live].sort((a, b) => a.closesAt.getTime() - b.closesAt.getTime() || a.id - b.id)[0] ?? null;

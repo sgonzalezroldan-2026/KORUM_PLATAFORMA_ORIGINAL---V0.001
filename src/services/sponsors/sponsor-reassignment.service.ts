@@ -1,4 +1,5 @@
 import { creditPoolDeadline, DEFAULT_CREDIT_POOL_MAX_DAYS, isEligibleTarget, planPlacement, type Placement, type SponsorRenewalRule } from '@/core/sponsors/sponsor-reassignment-rules';
+import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import type { Db } from '@/lib/db';
 import { isFailedInitiative, lockInitiatives, moveOriginToPool, payoutSettled, placeFromPool, poolBalanceOf, withdrawAllocation, type MovableSponsor } from './sponsor-money';
 
@@ -34,7 +35,7 @@ const LOADED = {
   renewedFromId: true,
   duplicateHeldUntil: true,
   organization: { select: { sponsorRenewalRule: true, contentLocale: true } },
-  initiative: { select: { status: true, matchingPoolTotalCents: true, payout: { select: { status: true } } } },
+  initiative: { select: { status: true, format: true, raisedCents: true, goalCents: true, matchingPoolTotalCents: true, payout: { select: { status: true } } } },
   contribution: { select: { id: true, initiativeId: true, status: true, paycometOrder: true, createdAt: true, locale: true } },
   allocations: { where: { withdrawnAt: null }, select: { id: true, initiativeId: true, amountCents: true } }
 } as const;
@@ -63,7 +64,8 @@ async function eligibleTargets(tx: Db, organizationId: string, chargedAt: Date, 
     where: { organizationId, status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now }, id: { notIn: exclude }, suspensions: { none: { liftedAt: null } }, organization: { suspensions: { none: { liftedAt: null, initiativeId: null } } } },
     select: { id: true, closesAt: true, goalCents: true, raisedCents: true, title: true }
   });
-  return rows.filter((row) => isEligibleTarget(row, chargedAt, now));
+  // Ni a una campaña que ya superó su meta (lo que llegue sería reserva adicional, Sprint 5.17b) ni a una cuyos pagos ya se cerraron (20 minutos antes, decisión 79).
+  return rows.filter((row) => row.raisedCents < row.goalCents && paymentsOpen(row.closesAt, now) && isEligibleTarget(row, chargedAt, now));
 }
 
 /** ¿Hay que sacar dinero del origen? Si fracasó, sí (con bolsa Matching 2x, cuando ya no queda nada por devolver: los bonus vuelven antes a la bolsa). */
@@ -74,7 +76,9 @@ async function originToMove(tx: Db, sponsor: LoadedSponsor): Promise<{ move: boo
   // Sin nada que mover, solo queda apagar una bolsa Matching aún encendida en una campaña que fracasó (su 💛, heredado del 4.2d, punto 8).
   if (sponsor.reassignedCents >= sponsor.amountCents && !(sponsor.isMatchingPool && failed && sponsor.initiative.matchingPoolTotalCents > 0)) return { move: false, failed: false };
   if (!sponsor.isMatchingPool) return { move: failed, failed };
-  if (!failed) return { move: sponsor.initiative.status === 'GOAL_REACHED' || sponsor.initiative.status === 'CLOSED' || payoutSettled(sponsor.initiative.payout), failed };
+  // Desde el Sprint 5.17b una campaña con presupuesto sigue recaudando tras llegar a su meta, pero su bolsa ya no duplica (decisión 68): lo que sobre también se reasigna.
+  const goalMet = sponsor.initiative.format === 'BUDGET' && sponsor.initiative.goalCents > 0 && sponsor.initiative.raisedCents >= sponsor.initiative.goalCents;
+  if (!failed) return { move: sponsor.initiative.status === 'GOAL_REACHED' || sponsor.initiative.status === 'CLOSED' || payoutSettled(sponsor.initiative.payout) || (sponsor.initiative.status === 'FUNDRAISING' && goalMet), failed };
   const pendingRefunds = await tx.contribution.count({ where: { initiativeId: origin, OR: [{ status: 'REFUND_PENDING' }, { status: 'COMPLETED', type: { in: ['DONATION', 'TICKET'] } }] } });
   return { move: pendingRefunds === 0, failed };
 }

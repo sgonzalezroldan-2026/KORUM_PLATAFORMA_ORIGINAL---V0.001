@@ -432,7 +432,16 @@
       "title": "Goal reached!",
       "body": "“{initiative}” has reached the {goal} it needed thanks to {count, plural, one {# contribution} other {# contributions}}.",
       "next": "The next step is settlement: the organisation’s signatories sign it.",
-      "cta": "Go to the dashboard"
+      "cta": "Go to the dashboard",
+      "openSubject": "“{initiative}” has passed its goal!",
+      "openPreheader": "Time to celebrate. The campaign stays open until its closing date.",
+      "openNext": "The campaign stays open until {date} (Spanish time). Anything that comes in from now on goes to the project’s additional reserve, with the campaign’s commission and the payment gateway cost of those payments already deducted.",
+      "openClose": "If you would rather settle now, any of the signatories can close it from the dashboard: from that moment it takes no more payments.",
+      "closedSubject": "“{initiative}” has closed: you can now settle it",
+      "closedEarly": "A signatory has closed “{initiative}” before its closing date. It no longer takes payments.",
+      "closedAtDate": "“{initiative}” has reached its closing date with its goal met. It no longer takes payments.",
+      "closedRaised": "It has raised {raised} of its {goal} goal.",
+      "payoutCta": "Go to Payouts"
     },
     "expired": {
       "subject": "“{initiative}” raised {raised}: decide what to do",
@@ -1004,7 +1013,8 @@
         "body": "“{initiative}” by {organization} has reached its goal thanks to {count, plural, one {one contribution: yours} other {# contributions, and one of them is yours}}. Thank you!",
         "next": "The money stays in the initiative’s piggy bank at PAYCOMET until {organization} signs its payout. Once it’s done, we’ll show you the Before and After.",
         "cta": "Share the achievement",
-        "nextSettled": "{organization} has already signed the payout and the money has left the initiative’s piggy bank for the project. We’ll show you the Before and After very soon."
+        "nextSettled": "{organization} has already signed the payout and the money has left the initiative’s piggy bank for the project. We’ll show you the Before and After very soon.",
+        "stillOpen": "The campaign stays open until {date} (Spanish time): if anyone else wants to join in, what they give will go to the project’s additional reserve."
       },
       "photos": {
         "subject": "See how it turned out: “{initiative}”",
@@ -1790,7 +1800,7 @@
           {
             "title": "What happens to the money",
             "paragraphs": [
-              "Payments are processed by Paycomet and the money is held until the goal is reached. KORUM records it in a double-entry ledger, to the cent. If the last contribution takes the total above the goal, the surplus goes in full to the organisation as an additional project reserve."
+              "Payments are processed by Paycomet and the money is held until the goal is reached. KORUM records it in a double-entry ledger, to the cent. If a campaign passes its goal, it stays open until its closing date and anything raised above it goes to the organisation as an additional project reserve, less the campaign’s commission and the gateway cost of those payments."
             ]
           },
           {
@@ -1911,8 +1921,8 @@
                 "a": "If the organisation proposes one, each person who donated receives an email with their own link to vote for 7 days between two and four projects: one person, one vote. Anyone who prefers to get their money back asks for it when voting and it is refunded straight away. The project with most votes wins and is carried out with what was contributed by everyone who voted for a project option, even if they voted for a different one; anyone who does not vote gets their contribution back. With no votes for a project or a tie, everything is refunded to everyone."
               },
               {
-                "q": "What happens if the goal is exceeded?",
-                "a": "The initiative is marked as achieved, closes to new contributions and the surplus goes in full to the organisation as an additional project reserve."
+                "q": "What if the initiative passes its goal?",
+                "a": "It stays open until its deadline, as on the usual crowdfunding platforms. Before paying, contributors see that the goal has been met and that what they give goes to the project’s additional reserve. The organisation receives that reserve with the campaign’s commission and the payment gateway cost of those payments already deducted. The organisation can close the campaign earlier, with one signature, to settle it now. Payments for any initiative close 20 minutes before its closing time, and a payment confirmed after the close is refunded in full."
               },
               {
                 "q": "How long does a campaign last?",
@@ -2538,7 +2548,7 @@
         "raised": "{raised} of {goal}",
         "progress": "Progress of “{title}”: {percent}%",
         "contributions": "{count, plural, =0 {No contributions yet} one {💛 1 contribution} other {💛 # contributions}}",
-        "closes": "Closes on {date}",
+        "closes": "Closes on {date} (Spanish time)",
         "viewPublic": "View the public page of “{title}”",
         "editInStudio": "Edit in Studio: {title}",
         "poster": "A4 poster with QR: {title}",
@@ -2546,7 +2556,9 @@
         "decideExpired": "Decide what to do with “{title}”",
         "followVote": "See the vote on “{title}”",
         "followRefund": "See the refund for “{title}”",
-        "viewInStudio": "View in Studio: {title}"
+        "viewInStudio": "View in Studio: {title}",
+        "surpassed": "Goal passed! Still raising until {date} (Spanish time). Anything that comes in now goes to the project’s additional reserve.",
+        "paymentsClosed": "Payments are already closed (they close 20 minutes before the closing time); the campaign closes on {date} (Spanish time)."
       },
       "steps": {
         "moderation": "1. Moderation",
@@ -2562,7 +2574,8 @@
         "doubleCheck": "The organisation approves with the signatures it has chosen (by default, two people).",
         "budget": "Supplier quote and campaign goal.",
         "fundraising": "Campaign open: the money is held by PAYCOMET until the goal is reached.",
-        "achievement": "Goal reached: settlement and Before and After photos."
+        "achievement": "Goal reached: settlement and Before and After photos.",
+        "surpassed": "Goal passed: the campaign stays open until its closing date or until you close it, and the money stays held at PAYCOMET until the payout."
       },
       "stepState": {
         "done": "done",
@@ -2601,7 +2614,26 @@
       },
       "newInitiative": "+ New initiative",
       "newTicketing": "+ New ticket sale",
-      "metaTitle": "Dashboard"
+      "metaTitle": "Dashboard",
+      "earlyClose": {
+        "open": "Close “{title}” now to settle it",
+        "confirmLabel": "Confirm closing “{title}”",
+        "confirmBody": "From now on the campaign will take no more payments and you can request its payout. A payment in progress that is confirmed afterwards will be refunded in full. This cannot be undone.",
+        "confirm": "Yes, close it now",
+        "cancel": "Cancel",
+        "sending": "Closing…",
+        "done": "Campaign closed. You can now request its payout in Payouts.",
+        "errors": {
+          "INVALID_INPUT": "We couldn’t close the campaign. Reload the page and try again.",
+          "NOT_FOUND": "We can’t find this campaign in your organisation.",
+          "GOAL_NOT_MET": "The campaign no longer reaches its goal (a payment was refunded): it can’t be closed early.",
+          "WRONG_STATUS": "The campaign is no longer raising: reload the page to see its status.",
+          "RATE_LIMITED": "Too many attempts in a row. Wait a while and try again.",
+          "FORBIDDEN": "Only a signatory of the organisation, with their second factor, can close a campaign.",
+          "SUSPENDED": "The organisation or the campaign is suspended: it can’t be closed now.",
+          "UNKNOWN": "We couldn’t close the campaign. Try again in a moment."
+        }
+      }
     },
     "medals": {
       "title": "KORUM medals",
@@ -3903,7 +3935,7 @@
         "stage": "Who it benefits",
         "stageChoose": "Choose who it benefits",
         "closesOn": "Deadline",
-        "closesOnHint": "At most {days} days from today.",
+        "closesOnHint": "At most {days} days from today. It closes that day at 23:59 (Spanish time) and payments close {minutes} minutes earlier.",
         "description": "Description",
         "ticketingTitle": "Ticket sales with a QR code",
         "ticketSubtype": "Type",
@@ -4343,7 +4375,8 @@
         "progress": "Sent {done} of {total}",
         "underReview": "Part of the transfer is under review: the KORUM team is sorting it out with PAYCOMET. You don’t need to do anything.",
         "photosCta": "Upload the Before and After photos"
-      }
+      },
+      "surplus": "Includes {surplus} raised above the goal (the project’s additional reserve). Of it, {fee} is KORUM’s commission and {gateway} the gateway cost of those payments; {net} remains for the project."
     },
     "expired": {
       "metaTitle": "Expired campaigns",
@@ -5142,7 +5175,8 @@
         "AMOUNT_MISMATCH": "The amount of a payment does not match Paycomet’s",
         "AUTHCODE_MISMATCH": "The authorisation code of a payment does not match Paycomet’s",
         "CLEARING_NEGATIVE": "Paycomet’s in-transit balance is negative",
-        "RAISED_MISMATCH": "The amount raised by an initiative does not match the ledger"
+        "RAISED_MISMATCH": "The amount raised by an initiative does not match the ledger",
+        "OVER_GOAL_MISMATCH": "What a campaign raised above its goal (and its gateway cost) does not match its donations"
       },
       "stuck": {
         "saving": "Saving…",
@@ -6955,7 +6989,11 @@
       "buyVouchers": "Buy vouchers",
       "noProduct": "Contribute without a product",
       "refundNoProduct": "Vouchers sold out: a contribution without a product is not refunded",
-      "voucherPriceAdd": "{price} / voucher + fees"
+      "voucherPriceAdd": "{price} / voucher + fees",
+      "goalSurpassed": "Goal passed!",
+      "closesAt": "Closes on {when} (Spanish time)",
+      "paymentsClosed": "Payments closed",
+      "lessThanADay": "Less than 24 hours left"
     },
     "categories": {
       "comfort": "Infrastructure and comfort",
@@ -6974,7 +7012,10 @@
         "independence": "Full independence from suppliers",
         "deadline": "Deadline",
         "refundNoProduct": "Vouchers sold out: a contribution without a product is not refunded",
-        "saleUntil": "On sale until <strong>{date}</strong>"
+        "saleUntil": "On sale until <strong>{date}</strong>",
+        "paymentsClose": "Payments close {minutes} minutes before the closing time, at {time} (Spanish time).",
+        "paymentsClosed": "Payments have already closed, {minutes} minutes before the closing time (at {time}, Spanish time).",
+        "spanishTime": "Spanish time"
       },
       "plaque": "Includes a commemorative thank-you plaque",
       "matching": "Matching 2x is on: your contribution is doubled while the pool lasts.",
@@ -7005,7 +7046,10 @@
         "gateway": "Payment gateway, platform, handling and refund guarantee",
         "total": "Total target to raise",
         "footnote": "💡 Full transparency: the total already covers the payment gateway cost, the platform service, handling and the 100% refund if the initiative is not achieved, so the school is left with exactly what it needs to pay the real costs.",
-        "hidden": "Budget validated by the organisation ({goal}): the amount requested already covers the payment gateway, the platform, handling and the 100% refund if the goal is not reached in time."
+        "hidden": "Budget validated by the organisation ({goal}): the amount requested already covers the payment gateway, the platform, handling and the 100% refund if the goal is not reached in time.",
+        "surplus": "Project’s additional reserve",
+        "totalRaised": "Total raised",
+        "surplusNote": "This is what was given after the goal was met. Of it, {costs} is the platform’s commission and the payment gateway cost of those payments; the organisation receives the rest for the project."
       },
       "challenge": {
         "heading": "Group challenge: let’s unlock “{reward}”",
@@ -7032,7 +7076,9 @@
       "selfBoost": "The KORUM platform also chipped in and helped reach the goal.",
       "ticketSalesClosed": "Ticket sales for this event have ended",
       "voucherSalesClosed": "The voucher sale has ended",
-      "vouchersSoldOut": "Vouchers sold out. Thank you for wanting to help!"
+      "vouchersSoldOut": "Vouchers sold out. Thank you for wanting to help!",
+      "surpassedNote": "The goal has been met and the campaign stays open: anything given now goes to the project’s additional reserve.",
+      "goalSurpassed": "Goal: {goal} (passed)"
     },
     "share": {
       "title": "Share on KORUM",
@@ -7096,7 +7142,10 @@
       },
       "vouchers": "{sold} of {max} vouchers sold",
       "vouchersOpen": "{sold, plural, one {# voucher sold} other {# vouchers sold}}",
-      "vouchersClosed": "Voucher sale complete!"
+      "vouchersClosed": "Voucher sale complete!",
+      "goalSurpassed": "Goal passed!",
+      "closesAt": "Closes on {when} (Spanish time)",
+      "lessThanADay": "Less than 24 hours left"
     },
     "pass": {
       "title": "Your ticket",
@@ -7233,7 +7282,9 @@
         "total": "Total",
         "vouchersAdd": "{count, plural, one {# voucher} other {# vouchers}} ({amount}) + {fee} Digital handling fees",
         "vouchersInc": "{count, plural, one {# voucher} other {# vouchers}} ({amount}, Digital handling fees included)",
-        "noProduct": "Without a product · worth {count, plural, one {# voucher} other {# vouchers}}"
+        "noProduct": "Without a product · worth {count, plural, one {# voucher} other {# vouchers}}",
+        "surplus": "{donation} to the project’s additional reserve (less the platform’s commission and the gateway cost)",
+        "surplusWithGuarantee": "{donation} to the project’s additional reserve (less the platform’s commission and the gateway cost) + {guarantee} voluntary contribution to KORUM"
       },
       "pay": {
         "bizum": "Pay {total} with Bizum",
@@ -7258,7 +7309,9 @@
         "ended": "This initiative has passed its deadline and no longer accepts contributions.",
         "achievedVouchers": "Vouchers sold out! There are no vouchers left on sale.",
         "soldOutVouchers": "Vouchers sold out! There are no vouchers left on sale.",
-        "endedVouchers": "The voucher sale has ended."
+        "endedVouchers": "The voucher sale has ended.",
+        "paymentsClosed": "Payments close 20 minutes before its closing time, and that moment has passed.",
+        "paymentsClosedVouchers": "Payments for the voucher sale close 20 minutes before its closing time, and that moment has passed."
       },
       "custodyTickets": "Secure payment with Paycomet",
       "tabs": {
@@ -7374,7 +7427,13 @@
         "soldOutError": "{count, plural, =0 {There are no vouchers left. Thanks for trying!} one {Only # voucher left.} other {Only # vouchers left.}}",
         "useAvailable": "{count, plural, one {Choose # voucher} other {Choose # vouchers}}"
       },
-      "refundNoteNoProduct": "The contribution without a product gives no vouchers or tax certificate and is not refunded, unless the organisation cancels the sale."
+      "refundNoteNoProduct": "The contribution without a product gives no vouchers or tax certificate and is not refunded, unless the organisation cancels the sale.",
+      "closesAt": "Open until {when}. Payments close at {time} (Spanish time).",
+      "surpassed": {
+        "title": "Goal passed!",
+        "body": "The goal has been met and the campaign stays open until its closing date. What you give now will go to the project’s additional reserve, with the platform’s commission and the gateway cost of your payment already deducted."
+      },
+      "refundNoteSurpassed": "As the goal has already been met, your contribution does not depend on reaching it: it is only refunded if an earlier payment is refunded and the goal is no longer met."
     },
     "simulator": {
       "metaTitle": "Simulated payment",
@@ -7562,7 +7621,7 @@
       "campaigns": {
         "title": "Choose the campaign you want to support",
         "none": "{name} has no open campaigns right now. Come back soon.",
-        "until": "Until {date}",
+        "until": "Until {date} (Spanish time)",
         "cta": "Support this campaign"
       },
       "thanks": {
@@ -7823,6 +7882,10 @@
         "independence": {
           "q": "Does KORUM choose the contractors for the works?",
           "a": "No. Each organisation freely chooses its own supplier, and KORUM does not intermediate or charge commissions to contractors or equipment suppliers."
+        },
+        "overGoal": {
+          "q": "What if the initiative has already reached its goal?",
+          "a": "It stays open until its closing date and you can keep giving. Before you pay we let you know the goal has been met: what you give goes to the project’s additional reserve, which the organisation receives with the platform’s commission and the payment gateway cost of those payments already deducted. The organisation can close it earlier to settle it; from then on it takes no payments. Payments for any initiative close 20 minutes before its closing time, and a payment confirmed after the close is refunded to you in full."
         }
       },
       "support": {
@@ -8859,7 +8922,9 @@
       "VOUCHER_SALE_CANCELLED": "the organisation cancelled the voucher sale",
       "SUSPENSION_REFUND": "KORUM refunded the money of the suspended campaign",
       "AUTO_REFUND_NO_DECISION": "the deadline to decide passed and the platform refunded the money",
-      "AUTO_REFUND_NO_VOTE": "a smaller project could not be voted on and the platform refunded the money"
+      "AUTO_REFUND_NO_VOTE": "a smaller project could not be voted on and the platform refunded the money",
+      "DEADLINE_WITH_GOAL": "it reached its closing date with its goal met",
+      "CLOSED_EARLY_BY_ENTITY": "the organisation closed it before its closing date"
     },
     "actions": {
       "tenant": {
@@ -9079,7 +9144,9 @@
         "resized_emptied": "No funds left: a reworked campaign dropped to zero and is being refunded",
         "resized_rescaled": "Goal lowered on a reworked campaign: a charge was returned to the person who paid",
         "cover_published": "Campaign cover published",
-        "cover_removed": "Campaign cover removed"
+        "cover_removed": "Campaign cover removed",
+        "goal_surpassed": "Campaign that reaches its goal and stays open until its closing date",
+        "closed_early": "The organisation closed a campaign before its closing date to settle it"
       },
       "resize": {
         "link_resent": "Voting link sent again",
@@ -9176,6 +9243,9 @@
         "cancelled": "Event cancelled",
         "rescheduled": "Event: date changed",
         "reschedule_refund": "Event: refund requested after the date change"
+      },
+      "campaign": {
+        "rate_limited": "Campaigns: too many attempts in a row to close them early"
       }
     },
     "dossier": {
@@ -9249,7 +9319,7 @@
         "requestedAt": "Requested on",
         "approvedAt": "Approved on",
         "executedAt": "Sent on",
-        "gatewayInGoal": "Gateway cost included in the goal",
+        "gatewayInGoal": "Gateway cost (of the goal and of anything raised above it)",
         "escrowOut": "Total that left the piggy bank (sum of the three figures above)"
       },
       "values": {

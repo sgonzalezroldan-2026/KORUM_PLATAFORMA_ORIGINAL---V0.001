@@ -1,5 +1,6 @@
 'use client';
 
+import { PAYMENTS_CLOSE_MINUTES_BEFORE } from '@/core/checkout/payment-cutoff';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { CheckboxField, Field, SelectField, fieldClass } from '@/components/auth/auth-ui';
@@ -96,7 +97,7 @@ export function StudioFields({ draft, context, lock, rewardPresets, ticketFeeUni
         <Field
           type="date"
           label={t('closesOn')}
-          hint={t('closesOnHint', { days: maxDays })}
+          hint={t('closesOnHint', { days: maxDays, minutes: PAYMENTS_CLOSE_MINUTES_BEFORE })}
           value={draft.closesOn}
           min={today}
           max={maxCloseOn}

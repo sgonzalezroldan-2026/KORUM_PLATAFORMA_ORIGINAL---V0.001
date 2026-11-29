@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { initiativeIsPublic } from '@/repositories/entity-standing';
 import { MAX_TICKETS_PER_ORDER } from '@/core/checkout/checkout-limits';
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
@@ -98,7 +99,7 @@ export async function reserveTickets(db: Db, input: TicketReservationInput, now:
       }
     });
     const { ticketMax, ticketPriceCents, ticketFeeMode } = initiative;
-    if (initiative.format !== 'TICKETING' || initiative.status !== 'FUNDRAISING' || initiative.closesAt <= now) throw new TicketReservationError('NOT_ON_SALE');
+    if (initiative.format !== 'TICKETING' || initiative.status !== 'FUNDRAISING' || !paymentsOpen(initiative.closesAt, now)) throw new TicketReservationError('NOT_ON_SALE');
     // Una venta de vales tiene su propia compra (`reserveVouchers`): su tarifa y su tope son otros (Sprint 5.14a).
     if (initiative.ticketSubtype === 'VOUCHER') throw new TicketReservationError('NOT_ON_SALE');
     // Un evento o una entidad suspendidos por un motivo grave no venden (Sprint 5.10d, decisión 96).

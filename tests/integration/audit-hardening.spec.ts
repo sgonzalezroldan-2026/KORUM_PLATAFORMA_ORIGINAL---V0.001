@@ -382,28 +382,41 @@ describe('QA-SEC12 · rastros de seguridad que no se pueden burlar ni desbordar'
     const organization = await createOrganization(db);
     const closed = await createInitiative(db, organization.id, { status: 'EXPIRED' });
     await db.$transaction((tx) => markGoalReached(tx, organization.id, closed.id, new Date()));
-    expect((await db.initiative.findUniqueOrThrow({ where: { id: closed.id }, select: { status: true } })).status).toBe('EXPIRED');
-    expect(await db.auditLog.count({ where: { action: 'initiative.status_changed', targetId: String(closed.id) } })).toBe(0);
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: closed.id }, select: { status: true, goalReachedAt: true } }))).toEqual({ status: 'EXPIRED', goalReachedAt: null });
+    expect(await db.auditLog.count({ where: { action: { in: ['initiative.status_changed', 'initiative.goal_surpassed'] }, targetId: String(closed.id) } })).toBe(0);
 
+    // Desde el Sprint 5.17b una campaña con presupuesto que llega a su meta sigue recaudando hasta su fecha: el rastro es «meta superada», no un cambio de estado.
     const boosted = await createInitiative(db, organization.id, { status: 'FUNDRAISING' });
     const admin = await superadmin();
     await db.$transaction((tx) => markGoalReached(tx, organization.id, boosted.id, new Date(), { triggeredByUserId: admin.userId }));
-    const [change] = await db.auditLog.findMany({ where: { action: 'initiative.status_changed', targetId: String(boosted.id) } });
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: boosted.id }, select: { status: true } })).status).toBe('FUNDRAISING');
+    expect(await db.auditLog.count({ where: { action: 'initiative.status_changed', targetId: String(boosted.id) } })).toBe(0);
+    const [surpassed] = await db.auditLog.findMany({ where: { action: 'initiative.goal_surpassed', targetId: String(boosted.id) } });
     // Para la entidad es un cambio del sistema, igual que el de un cobro; quién ejecutó el Auto-Impulso va solo en el detalle, que ve la consola.
-    expect(change).toMatchObject({ actorType: 'SYSTEM', actorUserId: null, metadataJson: { from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: 'GOAL_REACHED', triggeredByUserId: admin.userId } });
+    expect(surpassed).toMatchObject({ actorType: 'SYSTEM', actorUserId: null, metadataJson: { initiativeId: boosted.id, triggeredByUserId: admin.userId } });
+    // Se anota una sola vez aunque otra aportación vuelva a completarla.
+    await db.$transaction((tx) => markGoalReached(tx, organization.id, boosted.id, new Date()));
+    expect(await db.auditLog.count({ where: { action: 'initiative.goal_surpassed', targetId: String(boosted.id) } })).toBe(1);
     const byPayment = await createInitiative(db, organization.id, { status: 'FUNDRAISING' });
     await db.$transaction((tx) => markGoalReached(tx, organization.id, byPayment.id, new Date()));
     const director: SessionActor = { kind: 'user', userId: (await createUser(db)).id, isSuperadmin: false, memberships: [{ organizationId: organization.id, role: 'DIRECTOR' }], secondFactor: true };
-    const seen = (await getEntityAudit(db, director, organization.id, entityQuery({ accion: 'initiative.status_changed' }))).page.rows;
+    const seen = (await getEntityAudit(db, director, organization.id, entityQuery({ accion: 'initiative.goal_surpassed' }))).page.rows;
     const shape = (id: number) => {
       const entry = seen.find((candidate) => candidate.target.id === String(id))!;
       return { action: entry.action, actor: entry.actor, device: entry.device, statusChange: entry.statusChange, details: entry.details };
     };
     expect(shape(boosted.id)).toEqual(shape(byPayment.id));
     expect(JSON.stringify(seen)).not.toContain(admin.userId);
+
+    // Un evento con entradas que agota su aforo sí cambia de estado, con su motivo y como cambio del sistema.
+    const soldOut = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'TICKETING' });
+    await db.$transaction((tx) => markGoalReached(tx, organization.id, soldOut.id, new Date(), { triggeredByUserId: admin.userId }));
+    const [change] = await db.auditLog.findMany({ where: { action: 'initiative.status_changed', targetId: String(soldOut.id) } });
+    expect(change).toMatchObject({ actorType: 'SYSTEM', actorUserId: null, metadataJson: { from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: 'GOAL_REACHED', triggeredByUserId: admin.userId } });
     // La campaña de otra entidad no se toca aunque se pase su número.
     const foreign = await createInitiative(db, (await createOrganization(db)).id, { status: 'FUNDRAISING' });
     await db.$transaction((tx) => markGoalReached(tx, organization.id, foreign.id, new Date()));
-    expect((await db.initiative.findUniqueOrThrow({ where: { id: foreign.id }, select: { status: true } })).status).toBe('FUNDRAISING');
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: foreign.id }, select: { status: true, goalReachedAt: true } }))).toEqual({ status: 'FUNDRAISING', goalReachedAt: null });
+    expect(await db.auditLog.count({ where: { action: 'initiative.goal_surpassed', targetId: String(foreign.id) } })).toBe(0);
   });
 });

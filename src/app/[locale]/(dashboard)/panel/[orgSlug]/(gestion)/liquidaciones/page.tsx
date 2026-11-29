@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { getEnv } from '@/config/env';
 import { buildJobDeps } from '@/core/jobs/job-deps';
 import { SPLIT_WINDOW_WARNING_DAYS } from '@/core/finance/campaign-window';
+import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requirePanelAccess } from '@/lib/auth/guards';
@@ -49,6 +50,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
   ]);
   const canAct = !actor.isSuperadmin && actor.memberships.some((membership) => membership.organizationId === organization.id && (membership.role === 'DIRECTOR' || membership.role === 'COSIGNER'));
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'long', timeZone: 'Europe/Madrid' });
+  const money = (cents: number) => formatCents(cents, locale);
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
@@ -86,7 +88,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                   [
                     ['raised', initiative.raisedCents],
                     ['korumFee', initiative.korumFeeCents],
-                    ['gateway', initiative.gatewayInGoalCents],
+                    ['gateway', initiative.gatewayInGoalCents + initiative.surplus.surplusGatewayCents],
                     ['net', initiative.netPaidCents]
                   ] as const
                 ).map(([key, cents]) => (
@@ -98,6 +100,12 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                   </div>
                 ))}
               </dl>
+              {initiative.surplus.surplusCents > 0 ? (
+                // Reserva adicional del proyecto (Sprint 5.17b, decisiones 68 y 128): lo recaudado de más lleva la comisión de la campaña y la pasarela de esos pagos.
+                <p className="rounded-xl border border-varsity-emerald/40 bg-emerald-50 p-3 text-sm text-emerald-950" data-testid={`payout-surplus-${initiative.id}`}>
+                  {t('surplus', { surplus: money(initiative.surplus.surplusCents), fee: money(initiative.surplus.surplusFeeCents), gateway: money(initiative.surplus.surplusGatewayCents), net: money(initiative.surplus.surplusNetCents) })}
+                </p>
+              ) : null}
               {initiative.window ? (
                 <p
                   className={initiative.window.daysLeft <= SPLIT_WINDOW_WARNING_DAYS ? 'rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950' : 'text-sm font-semibold text-varsity-navy'}

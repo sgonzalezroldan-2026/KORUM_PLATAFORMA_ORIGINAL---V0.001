@@ -41,6 +41,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'double_check.wrong_signer',
     'activity_fund.rate_limited',
     'expired.rate_limited',
+    'campaign.rate_limited',
     'event.rate_limited',
     'voucher.rate_limited',
     'payout.rate_limited',
@@ -121,6 +122,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'initiative.closed',
     'initiative.expired',
     'initiative.refund_decided',
+    'initiative.goal_surpassed',
+    'initiative.closed_early',
     'initiative.auto_refunded',
     'initiative.refunded',
     'initiative.resize_vote_launched',
@@ -352,7 +355,8 @@ export const INITIATIVE_TARGET_TYPES = ['Initiative', 'INITIATIVE'] as const;
 export const STATUS_CHANGE_REASONS = [
   'PUBLISHED', 'GOAL_REACHED', 'DEADLINE_PASSED', 'DRAFT_DISCARDED', 'PAYOUT_SENT', 'ENTITY_CHOSE_REFUND', 'RESIZE_VOTE_OPENED', 'RESIZE_VOTE_WITHOUT_PROJECT', 'RESIZE_VOTE_APPROVED',
   'RESIZED_LEFT_EMPTY', 'ALL_REFUNDED', 'REOPENED_BY_REVERSAL', 'EVENT_DATE_REACHED', 'EVENT_CANCELLED', 'EVENT_RESCHEDULED', 'EVENT_EMPTIED',
-  'VOUCHER_SALE_CLOSED', 'VOUCHER_SALE_CANCELLED', 'SUSPENSION_REFUND', 'AUTO_REFUND_NO_DECISION', 'AUTO_REFUND_NO_VOTE'
+  'VOUCHER_SALE_CLOSED', 'VOUCHER_SALE_CANCELLED', 'SUSPENSION_REFUND', 'AUTO_REFUND_NO_DECISION', 'AUTO_REFUND_NO_VOTE',
+  'DEADLINE_WITH_GOAL', 'CLOSED_EARLY_BY_ENTITY'
 ] as const;
 export type StatusChangeReason = (typeof STATUS_CHANGE_REASONS)[number];
 export const isStatusChangeReason = (value: unknown): value is StatusChangeReason => typeof value === 'string' && (STATUS_CHANGE_REASONS as readonly string[]).includes(value);

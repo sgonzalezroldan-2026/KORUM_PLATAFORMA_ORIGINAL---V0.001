@@ -218,7 +218,7 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       )}
 
       {/* Las devoluciones de entradas y vales las cuenta la ventana de las condiciones (decisiones 83 y 105); la aportación «sin producto» conserva su aviso (decisión 64). */}
-      {purchase && !offer.voucher?.noProduct ? null : <p className="text-center text-sm italic text-ink-soft">{vouchers ? t('refundNoteNoProduct') : t('refundNote')}</p>}
+      {purchase && !offer.voucher?.noProduct ? null : <p className="text-center text-sm italic text-ink-soft">{vouchers ? t('refundNoteNoProduct') : offer.goalSurpassed ? t('refundNoteSurpassed') : t('refundNote')}</p>}
 
       <PaymentTermsField
         ref={termsRef}
@@ -247,8 +247,8 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
               ? t('summary.ticketsAdd', { count: summary.quantity, price: money(offer.ticket.pricing.priceCents), fee: money(summary.feeCents) })
               : t('summary.ticketsInc', { count: summary.quantity, price: money(offer.ticket?.pricing.priceCents ?? 0) })
             : summary.guaranteeCents > 0
-              ? t('summary.donation', { donation: money(summary.donationCents), guarantee: money(summary.guaranteeCents) })
-              : t('summary.donationOnly', { donation: money(summary.donationCents) })}
+              ? t(offer.goalSurpassed ? 'summary.surplusWithGuarantee' : 'summary.donation', { donation: money(summary.donationCents), guarantee: money(summary.guaranteeCents) })
+              : t(offer.goalSurpassed ? 'summary.surplus' : 'summary.donationOnly', { donation: money(summary.donationCents) })}
         </p>
         <p className="font-corp text-lg font-extrabold text-varsity-navy">
           {`${t('summary.total')}: `}

@@ -9,6 +9,8 @@ import type { SessionActor } from '@/repositories/tenant-guard';
 import { createPrismaClient, type KorumPrismaClient } from '@/lib/prisma';
 import { PreviewEmailProvider } from '@/services/email/preview-email-provider';
 import { MemoryStorage } from '@/services/storage/memory-storage';
+import { closeReachedCampaign } from '@/services/payments/goal-reached';
+import { inTransaction } from '@/lib/db';
 import { TEST_SCHEMA } from './test-schema';
 
 export { TEST_SCHEMA };
@@ -108,6 +110,17 @@ export function createInitiative(db: KorumPrismaClient, organizationId: string, 
       description: 'Iniciativa creada por las pruebas de integración',
       ...overrides
     }
+  });
+}
+
+/**
+ * Desde el Sprint 5.17b una campaña con presupuesto que llega a su meta sigue recaudando hasta su fecha (decisión 68): para liquidarla en una prueba se cierra como lo
+ * haría su fecha (`CAMPAIGN_EXPIRY`), sin mover el reloj de las demás campañas de la base compartida. Devuelve si se cerró.
+ */
+export function closeReachedNow(db: KorumPrismaClient, initiativeId: number, now: Date = new Date()): Promise<boolean> {
+  return inTransaction(db, async (tx) => {
+    const { organizationId } = await tx.initiative.findUniqueOrThrow({ where: { id: initiativeId }, select: { organizationId: true } });
+    return closeReachedCampaign(tx, { id: initiativeId, organizationId }, now, { kind: 'DEADLINE' });
   });
 }
 

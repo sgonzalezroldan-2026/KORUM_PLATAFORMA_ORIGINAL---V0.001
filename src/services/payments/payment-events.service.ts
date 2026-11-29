@@ -2,6 +2,8 @@ import { syncHeldEvent } from '@/core/ticketing/held-event';
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { postJournal } from '@/core/finance/ledger.service';
 import { bpsOf } from '@/core/finance/money';
+import { matchingBonusCents, overGoalGatewayCents, overGoalPortionCents } from '@/core/finance/over-goal';
+import { confirmedAfterClose, paymentsCloseAt } from '@/core/checkout/payment-cutoff';
 import { donationOrTicketPayinLines, gatewayFeeLines, matchingReleaseLines } from '@/core/finance/payment-journals';
 import type { Keyring } from '@/core/security/crypto';
 import { settleTicketSeatInTx } from '@/core/ticketing/ticket-issuance';
@@ -28,8 +30,9 @@ async function releaseMatching(
   occurredAt: Date
 ): Promise<number> {
   // La fila de la iniciativa ya está bloqueada por el `update` de los contadores: dos donaciones nunca gastan la misma bolsa.
-  const initiative = await tx.initiative.findUniqueOrThrow({ where: { id: contribution.initiativeId }, select: { matchingPoolRemainingCents: true } });
-  const bonusCents = Math.min(contribution.amountCents, initiative.matchingPoolRemainingCents);
+  const initiative = await tx.initiative.findUniqueOrThrow({ where: { id: contribution.initiativeId }, select: { matchingPoolRemainingCents: true, raisedCents: true, goalCents: true } });
+  // La bolsa deja de duplicar al llegar a la meta (Sprint 5.17b, decisión 68): solo completa lo que falta, y lo que sobre se reasigna con la regla de la entidad.
+  const bonusCents = matchingBonusCents({ amountCents: contribution.amountCents, poolRemainingCents: initiative.matchingPoolRemainingCents, raisedAfterCents: initiative.raisedCents, goalCents: initiative.goalCents });
   if (bonusCents === 0) return 0;
   // Solo libera la bolsa de un comercio aprobado: si se le devolvió el patrocinio, la bolsa ya no existe y la donación cuenta sola (auditoría del 3.5).
   // Fallar aquí haría que Paycomet reintentara cada donación posterior para siempre.
@@ -165,10 +168,13 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
     });
   }
 
-  // Suma a la campaña mientras recauda o, lograda la meta, hasta aprobar la liquidación: es el excedente de la entidad (Regla 02 §1).
+  // Suma a la campaña mientras recauda o, cerrada con la meta lograda y confirmado por el banco antes del cierre, hasta aprobar la liquidación (Regla 02 §1).
   // Después ya no cabe en ninguna liquidación: el dinero entró, así que se devuelve entero. Un pago **iniciado** después de la fecha límite
   // tampoco cuenta aunque la tarea de vencimiento aún no haya pasado (corre una vez al día): el checkout ya lo rechaza, y esto cubre la carrera.
-  const startedAfterDeadline = initiative.status === 'FUNDRAISING' && contribution.createdAt >= contribution.initiative.closesAt;
+  // Desde el Sprint 5.17b (decisión 79) los pagos se cierran 20 minutos antes: uno empezado después no cuenta. Y el que el banco confirma con la iniciativa ya
+  // cerrada (por su fecha o por la entidad, decisión 68) se devuelve entero: se mide con la hora del banco, así que un aviso que llega tarde no castiga a quien pagó a tiempo.
+  const startedAfterDeadline = initiative.status === 'FUNDRAISING' && contribution.createdAt >= paymentsCloseAt(contribution.initiative.closesAt);
+  const afterClose = confirmedAfterClose(contribution.initiative, occurredAt);
   // Una campaña redimensionada por votación ya está decidida: un cobro que llega después no la engorda (no votó el proyecto), se devuelve (4.4b, H2).
   const resized = contribution.initiative.resizePoll?.status === 'CLOSED_APPROVED';
   // Unos vales que ya no se pueden gastar no se emiten: si el cobro se confirma pasada su validez (la entidad la fija sin mínimo y puede acabar antes que la
@@ -177,7 +183,7 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
   const vouchersExpired = voucherValidity !== null && voucherValidity.getTime() <= processedAt.getTime();
   // Una venta de vales que la entidad canceló (Sprint 5.14c, decisiones 49 y 69) ya no emite vales ni acepta aportaciones «sin producto»: el pago en curso se devuelve entero.
   const voucherSaleCancelled = contribution.initiative.ticketSubtype === 'VOUCHER' && contribution.initiative.voucherCancelledAt !== null;
-  const accepting = !startedAfterDeadline && !resized && !vouchersExpired && !voucherSaleCancelled && (initiative.status === 'FUNDRAISING' || (initiative.status === 'GOAL_REACHED' && !isSettled(contribution.initiative.payout?.status)));
+  const accepting = !startedAfterDeadline && !afterClose && !resized && !vouchersExpired && !voucherSaleCancelled && (initiative.status === 'FUNDRAISING' || (initiative.status === 'GOAL_REACHED' && !isSettled(contribution.initiative.payout?.status)));
   if (!accepting) {
     if (contribution.type === 'TICKET') await releaseTicketHoldInTx(tx, contribution);
     await approveRefundInTx(tx, contribution.id, { lateCharge: true });
@@ -196,10 +202,21 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
     capacityFull = seat.capacityFull;
   }
   const bonusCents = contribution.type === 'DONATION' ? await releaseMatching(tx, { ...contribution, fiscalYear }, order, occurredAt) : 0;
+  // Lo que una donación aporta por encima de la meta va a la reserva adicional del proyecto (Sprint 5.17b): se guarda con el coste real de la pasarela de esa parte,
+  // que la liquidación descuenta (decisión 128). La gestión de Mi Hucha ya cubre su pasarela: ahí no se carga nada a la entidad.
+  if (contribution.type === 'DONATION' && contribution.initiative.format === 'BUDGET') {
+    const overGoalCents = overGoalPortionCents({ raisedAfterCents: initiative.raisedCents + bonusCents, amountCents: contribution.amountCents, goalCents: initiative.goalCents });
+    if (overGoalCents > 0) {
+      const overGatewayCents = pledge ? 0 : overGoalGatewayCents({ gatewayFeeCents, overGoalCents, totalChargedCents: contribution.totalChargedCents });
+      await tx.contribution.update({ where: { id: contribution.id }, data: { overGoalCents, overGoalGatewayCents: overGatewayCents } });
+      await tx.initiative.update({ where: { id: contribution.initiativeId }, data: { overGoalCents: { increment: overGoalCents }, overGoalGatewayCents: { increment: overGatewayCents } } });
+    }
+  }
   // Una venta de vales no tiene una meta que cumplir: sigue a la venta hasta su cierre, también agotada (Sprint 5.14a).
   const voucherSale = contribution.initiative.ticketSubtype === 'VOUCHER';
   if (!voucherSale && initiative.status === 'FUNDRAISING' && (capacityFull || initiative.raisedCents + bonusCents >= initiative.goalCents)) {
-    // Quienes firman saben al instante que toca liquidar; el aviso sale en el propio flujo del cobro (Sprint 2.6). Quienes donaron, por lotes (Sprint 4.4a).
+    // Un evento agotado pasa a liquidable; una campaña con presupuesto sigue recaudando hasta su fecha (Sprint 5.17b) y solo avisa, una vez, de que llegó a la meta.
+    // Quienes firman lo saben al instante; quienes donaron, por lotes (Sprint 4.4a).
     await markGoalReached(tx, contribution.organizationId, contribution.initiativeId, occurredAt);
   }
   // Un cobro de entradas que llega con el evento ya celebrado y sin liquidar sube lo vendido: el mantenimiento proporcional se pone al día (Sprint 5.13).

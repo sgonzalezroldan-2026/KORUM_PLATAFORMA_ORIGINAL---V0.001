@@ -103,12 +103,13 @@ type PollForBroadcast = { id: number; status: string; closesAt: Date; optionsJso
  * ¿Sigue teniendo sentido el aviso? `WAIT`: aún no (la campaña volvió a recaudar); `DROP`: ya no (se descarta). La votación solo se reparte mientras está
  * abierta: un enlace que llega cerrado no sirve.
  */
-function readiness(templateKey: SupporterTemplate, status: string, poll: PollForBroadcast, now: Date, expiredRefundAt: Date | null): 'SEND' | 'WAIT' | 'DROP' {
+function readiness(templateKey: SupporterTemplate, status: string, poll: PollForBroadcast, now: Date, expiredRefundAt: Date | null, goalMet = false): 'SEND' | 'WAIT' | 'DROP' {
   switch (templateKey) {
     case 'initiative.goalReachedSupporter':
       // «¡Lo hemos conseguido!» solo con la meta conseguida: si un contracargo la devolvió a recaudar, espera; si acabó sin lograrla, se descarta (M3 del 4.4a).
       // Una campaña redimensionada tiene su propio aviso (el resultado de la votación).
-      if ((status === 'GOAL_REACHED' || status === 'CLOSED') && !poll) return 'SEND';
+      // Desde el Sprint 5.17b una campaña con presupuesto que llega a su meta sigue recaudando hasta su fecha (decisiones 68 y 131): sale ya, con la meta cumplida.
+      if ((status === 'GOAL_REACHED' || status === 'CLOSED' || (status === 'FUNDRAISING' && goalMet)) && !poll) return 'SEND';
       return poll || ['EXPIRED', 'RESIZE_VOTING', 'REFUNDING', 'REFUNDED', 'CANCELLED'].includes(status) ? 'DROP' : 'WAIT';
     case 'initiative.achievementPhotos':
       return 'SEND';
@@ -158,12 +159,15 @@ async function advance(db: Db, broadcastId: number, run: BroadcastRun): Promise<
         voucherCancelledAt: true,
         voucherValidityShortenedAt: true,
         expiredRefundAt: true,
+        format: true,
+        raisedCents: true,
+        goalCents: true,
         resizePoll: { select: { id: true, status: true, closesAt: true, optionsJson: true, winningOptionIndex: true, newGoalCents: true } }
       }
     });
     const templateKey = broadcast.templateKey;
     const vouchers = isVoucherBroadcast(templateKey);
-    const state = vouchers ? voucherBroadcastReadiness(templateKey, initiative, run.now) : isSupporterTemplate(templateKey) ? readiness(templateKey, initiative.status, initiative.resizePoll, run.now, initiative.expiredRefundAt) : 'DROP';
+    const state = vouchers ? voucherBroadcastReadiness(templateKey, initiative, run.now) : isSupporterTemplate(templateKey) ? readiness(templateKey, initiative.status, initiative.resizePoll, run.now, initiative.expiredRefundAt, initiative.format === 'BUDGET' && initiative.goalCents > 0 && initiative.raisedCents >= initiative.goalCents) : 'DROP';
     if (state !== 'SEND' || !isSupporterTemplate(templateKey)) {
       if (state === 'DROP') await tx.supporterBroadcast.update({ where: { id: broadcast.id }, data: { completedAt: run.now } });
       return { queued: 0, done: true };
@@ -209,8 +213,9 @@ async function advance(db: Db, broadcastId: number, run: BroadcastRun): Promise<
  * función. Lo que quede lo recoge la siguiente ejecución desde su cursor.
  */
 export async function runSupporterBroadcasts(db: Db, run: BroadcastRun): Promise<{ processed: number; queued: number; hasMore: boolean }> {
-  // Las de «¡Lo hemos conseguido!» de una campaña que volvió a recaudar esperan sin ocupar el sitio de las demás: se recorren todas por páginas.
-  const ready = { completedAt: null, NOT: { templateKey: 'initiative.goalReachedSupporter', initiative: { status: 'FUNDRAISING' as const } } };
+  // Las de «¡Lo hemos conseguido!» de una campaña que volvió a recaudar (por debajo de su meta) esperan sin ocupar el sitio de las demás: se recorren todas por
+  // páginas. Una campaña que sigue recaudando con la meta superada (Sprint 5.17b) sí se reparte.
+  const ready = { completedAt: null, NOT: { templateKey: 'initiative.goalReachedSupporter', initiative: { status: 'FUNDRAISING' as const, raisedCents: { lt: db.initiative.fields.goalCents } } } };
   let processed = 0;
   let queued = 0;
   let cursor = 0;

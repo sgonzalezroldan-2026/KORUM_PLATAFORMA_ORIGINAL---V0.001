@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { DelayedTooltip } from '@/components/ui/delayed-tooltip';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -25,6 +25,8 @@ import {
 import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
+import { CLOSING_FORMAT } from '@/lib/closing-format';
+import { EarlyCloseButton } from './early-close-button';
 
 /**
  * Cuadro de mandos de la entidad (Sprint 4.1, `renderSchoolDashboard`): indicadores, filtros ocultos tras «Filtrar» (con contador si hay alguno
@@ -40,11 +42,13 @@ export interface DashboardBoardProps {
   kybStatus: string;
   /** Cuántas firmas exige la entidad (por defecto, dos). */
   signatureMode?: 'DOUBLE' | 'SINGLE';
+  /** Quien mira firma por la entidad: puede cerrar ya una campaña que superó su meta (Sprint 5.17b). */
+  canCloseEarly?: boolean;
 }
 
 const selectClass = 'min-h-11 rounded-xl border-2 border-varsity-navy bg-white px-3 text-base text-ink';
 
-export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySigners, kybStatus, signatureMode = 'DOUBLE' }: DashboardBoardProps) {
+export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySigners, kybStatus, signatureMode = 'DOUBLE', canCloseEarly = false }: DashboardBoardProps) {
   const t = useTranslations('panel.dashboard');
   const format = useFormatter();
   const current = useLocale();
@@ -56,6 +60,15 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySign
   const visible = useMemo(() => filterInitiatives(initiatives, filters), [initiatives, filters]);
   const kpis = useMemo(() => computeKpis(visible), [visible]);
   const count = activeFilterCount(filters);
+  // Tras cerrar ya una campaña (Sprint 5.17b) la tarjeta se recarga sin el botón: el foco va a su enlace «Liquidar», que ya está (WCAG 2.4.3).
+  const focusAfterClose = useRef<number | null>(null);
+  useEffect(() => {
+    if (focusAfterClose.current === null) return;
+    const settle = document.querySelector<HTMLElement>(`[data-testid="settle-${focusAfterClose.current}"]`);
+    if (!settle) return;
+    settle.focus();
+    focusAfterClose.current = null;
+  });
 
   if (initiatives.length === 0) {
     const steps = firstCampaignSteps({ readySigners, kybStatus, signatureMode });
@@ -197,6 +210,8 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySign
             const states = timelineStates(item.stepIndex);
             const currentStep = TIMELINE_STEPS[Math.min(Math.max(item.stepIndex, 0), TIMELINE_STEPS.length - 1)]!;
             const percent = progressPercent(item.raisedCents, item.goalCents);
+            // Una campaña con presupuesto que superó su meta sigue recaudando hasta su fecha; quien firma puede cerrarla ya para liquidar (decisión 68).
+            const surpassed = item.status === 'FUNDRAISING' && item.format === 'BUDGET' && item.goalCents > 0 && item.raisedCents >= item.goalCents;
             return (
               <li key={item.id} className="korum-notebook-sheet flex flex-col gap-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -220,8 +235,20 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySign
                   <progress className="h-2 w-full overflow-hidden rounded-full accent-varsity-emerald" max={100} value={percent} aria-label={t('card.progress', { title: item.title, percent })} />
                   <p className="flex flex-wrap gap-x-4 text-sm text-ink-soft">
                     <span>{t('card.contributions', { count: item.totalContributions })}</span>
-                    {item.status === 'FUNDRAISING' ? <span>{t('card.closes', { date: format.dateTime(new Date(item.closesAt), { dateStyle: 'long', timeZone: 'Europe/Madrid' }) })}</span> : null}
+                    {item.status === 'FUNDRAISING' && !item.paymentsClosed ? <span>{t('card.closes', { date: format.dateTime(new Date(item.closesAt), CLOSING_FORMAT) })}</span> : null}
                   </p>
+                  {item.paymentsClosed ? (
+                    <p className="text-sm font-bold text-amber-950" data-testid={`payments-closed-${item.id}`}>
+                      <span aria-hidden="true">{'⏰ '}</span>
+                      {t('card.paymentsClosed', { date: format.dateTime(new Date(item.closesAt), CLOSING_FORMAT) })}
+                    </p>
+                  ) : null}
+                  {surpassed && !item.paymentsClosed ? (
+                    <p className="text-sm font-bold text-emerald-900" data-testid={`goal-surpassed-${item.id}`}>
+                      <span aria-hidden="true">{'🎉 '}</span>
+                      {t('card.surpassed', { date: format.dateTime(new Date(item.closesAt), CLOSING_FORMAT) })}
+                    </p>
+                  ) : null}
                 </div>
 
                 <ol aria-label={t('timeline.stepsLabel', { title: item.title })} className="grid grid-cols-2 gap-1.5 sm:grid-cols-6">
@@ -240,7 +267,7 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySign
                     </li>
                   ))}
                 </ol>
-                <p className="text-sm text-ink-soft">{t('timeline.now', { step: t(`steps.${currentStep}`), hint: t(`stepTip.${currentStep}`) })}</p>
+                <p className="text-sm text-ink-soft">{t('timeline.now', { step: t(`steps.${currentStep}`), hint: surpassed ? t('stepTip.surpassed') : t(`stepTip.${currentStep}`) })}</p>
 
                 <div className="flex flex-wrap gap-x-5">
                   <Link href={`/panel/${orgSlug}/estudio?iniciativa=${item.id}`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4" data-testid={`edit-in-studio-${item.id}`}>
@@ -253,6 +280,7 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySign
                       {t('card.poster', { title: item.title })}
                     </Link>
                   ) : null}
+                  {surpassed && canCloseEarly && !item.paymentsClosed ? <EarlyCloseButton orgSlug={orgSlug} initiativeId={item.id} title={item.title} onClosed={() => (focusAfterClose.current = item.id)} /> : null}
                   {item.status === 'GOAL_REACHED' ? (
                     <Link href={`/panel/${orgSlug}/liquidaciones`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4" data-testid={`settle-${item.id}`}>
                       <span aria-hidden="true">{'🏆 '}</span>

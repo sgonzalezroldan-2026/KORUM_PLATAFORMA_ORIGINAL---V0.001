@@ -20,7 +20,7 @@ import { approveSponsor, rejectSponsor } from '@/services/sponsors/sponsor-moder
 import { MemoryStorage } from '@/services/storage/memory-storage';
 import { publishSponsorLogo, SponsorLogoRejectedError } from '@/services/storage/sponsor-logo.service';
 import { containsText, jpegWithExif, SECRET_MARKERS } from './image-fixtures';
-import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { closeReachedNow, createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
 import { acceptedTermsFor } from './payment-terms';
 
 /**
@@ -275,6 +275,9 @@ describe('Liquidación con comercios sin revisar (heredado del Sprint 3.5, punto
   it('no se aprueba mientras quede un comercio cobrado sin aprobar ni rechazar; aprobado, sí', async () => {
     const { organization, init, directorActor } = await team({ goalCents: 25_000, bracketFeeCents: 0, maintFeeCents: 0, gatewayFeeCents: 0 });
     const { sponsor } = await paidSponsor(organization.slug, init.id);
+    // Con la meta cumplida sigue recaudando hasta su fecha (Sprint 5.17b): se cierra ya, como su fecha, para liquidarla.
+    expect(await initiativeOf(init.id)).toMatchObject({ status: 'FUNDRAISING', raisedCents: 25_000 });
+    expect(await closeReachedNow(db, init.id)).toBe(true);
     expect(await initiativeOf(init.id)).toMatchObject({ status: 'GOAL_REACHED', raisedCents: 25_000 });
     const payout = await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: init.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 25_000, korumFeeSettledCents: 0 } });
     const members = await db.organizationMember.findMany({ where: { organizationId: organization.id } });

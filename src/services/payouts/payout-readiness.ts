@@ -1,5 +1,5 @@
 import { planPayoutSplits } from '@/core/finance/campaign-window';
-import { payoutFigures, type CampaignPayoutRejection } from '@/core/payouts/campaign-payout-rules';
+import { payoutFigures, type CampaignPayoutRejection, type PayoutFiguresInput } from '@/core/payouts/campaign-payout-rules';
 import type { Db } from '@/lib/db';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
@@ -12,14 +12,9 @@ import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
 
 export type PayoutBlocker = Extract<CampaignPayoutRejection, 'NOT_READY' | 'SPONSORS_PENDING' | 'KYB_NOT_VERIFIED' | 'DESTINATION_ACCOUNT_MISSING' | 'NOTHING_TO_PAY' | 'WINDOW_EXPIRED' | 'REFUND_WINDOW_OPEN'>;
 
-export interface ReadinessInitiative {
+export interface ReadinessInitiative extends PayoutFiguresInput {
   id: number;
   status: string;
-  raisedCents: number;
-  bracketFeeCents: number;
-  maintFeeCents: number;
-  gatewayFeeCents: number;
-  absorbsGatewayCostByKorum: boolean;
 }
 
 export interface ReadinessOrganization {
@@ -70,5 +65,9 @@ export const READINESS_INITIATIVE_SELECT = {
   maintFeeCents: true,
   gatewayFeeCents: true,
   absorbsGatewayCostByKorum: true,
+  // La reserva adicional del proyecto lleva su comisión y su pasarela (Sprint 5.17b).
+  bracketRateAppliedBps: true,
+  overGoalCents: true,
+  overGoalGatewayCents: true,
   firstPayinAt: true
 } as const;

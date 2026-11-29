@@ -25,7 +25,7 @@ import { refundContribution } from '@/services/payments/payment-reversals';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
 import { approveSponsor } from '@/services/sponsors/sponsor-moderation.service';
 import { catalogDossierTexts } from '../support/dossier-texts';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
 import { acceptedTermsFor } from './payment-terms';
 
 /**
@@ -110,6 +110,8 @@ async function settledCampaign(name: string) {
   const second = await paid(organizationId, initiative.id, 1_000);
   const { actor: verified } = await verifiedSuperadmin(db);
   const boost = await executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 1_000, publiclyDisclosed: false, acceptLoss: true });
+  // Con la meta cumplida sigue recaudando hasta su fecha (Sprint 5.17b): se cierra ya, como su fecha, para liquidarla.
+  await closeReachedNow(db, initiative.id);
   const invoice = await db.fileAsset.create({
     data: { bucket: 'korum-private', objectKey: `tests/${uniqueId('factura')}.pdf`, visibility: 'PRIVATE', purpose: 'PROVIDER_INVOICE', mimeType: 'application/pdf', sizeBytes: 2_000, sha256: uniqueId('sha').padEnd(64, '0').slice(0, 64), organizationId }
   });
@@ -182,7 +184,8 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
       ['ESCROW_PAYOUT', 'DIRECTOR', context.directorName, true],
       ['ESCROW_PAYOUT', 'COSIGNER', context.cosignerName, true]
     ]);
-    expect(data.audit.flatMap((row) => (row.statusChange ? [`${row.statusChange.to}:${row.statusChange.reason}`] : []))).toEqual(['GOAL_REACHED:GOAL_REACHED', 'CLOSED:PAYOUT_SENT']);
+    // Desde el Sprint 5.17b la campaña lograda pasa a liquidable al cerrarse en su fecha, con ese motivo.
+    expect(data.audit.flatMap((row) => (row.statusChange ? [`${row.statusChange.to}:${row.statusChange.reason}`] : []))).toEqual(['GOAL_REACHED:DEADLINE_WITH_GOAL', 'CLOSED:PAYOUT_SENT']);
     // La liquidación: lo que salió de la hucha es lo enviado al proyecto, la comisión y la pasarela; y sus envíos, del cobro más antiguo al más reciente.
     expect(data.payout).toMatchObject({ id: context.payoutId, status: 'EXECUTED', netPaidCents: 2_700, korumFeeSettledCents: 200, escrowOutCents: 3_000, iban: { last4: '1332' }, hasProviderInvoice: true });
     expect(data.payout!.splitSummary).toEqual([{ status: 'DONE', count: data.payout!.totalSplits, totalCents: 2_700 }]);
@@ -194,7 +197,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     for (const locale of ['es', 'ca', 'en'] as const) expect(textOf(data, locale)).toContain(context.initiative.walletEscrowId);
     const text = textOf(data);
     for (const cents of [3_000, 2_700, 2_000, 500, 250, 200, 100]) expect(text).toContain(money(cents));
-    expect(text).toContain('Coste de la pasarela incluido en la meta: 1,00 €');
+    expect(text).toContain('Coste de la pasarela (de la meta y de lo recaudado de más): 1,00 €');
     expect(text).not.toContain('NO COINCIDE');
     expect(text).toContain('Toldos para el patio');
     const everything = `${JSON.stringify(data)}\n${text}`;
@@ -537,7 +540,7 @@ describe('QA-SEC13 · expediente desde el panel: solo lo de la entidad', () => {
     // El primer cobro, solo con su día: ninguna hora ligada a una aportación.
     expect(text).toMatch(/Primer cobro: \d{1,2} de [a-z]+ de \d{4} Cerrada el/);
     expect(text).toContain('Las aportaciones son anónimas para la entidad');
-    expect(text).toContain('Coste de la pasarela incluido en la meta: 1,00 €');
+    expect(text).toContain('Coste de la pasarela (de la meta y de lo recaudado de más): 1,00 €');
     const everything = `${JSON.stringify(data)}\n${text}`;
     expect(everything).not.toMatch(/@pruebas\.example|ES91|B12345674/);
     for (const internal of [context.first.paycometOrder!, context.second.paycometOrder!, `"contributionId"`]) expect(everything).not.toContain(internal);

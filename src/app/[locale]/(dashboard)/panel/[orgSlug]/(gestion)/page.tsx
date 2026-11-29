@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { DashboardBoard } from '@/components/panel/dashboard-board';
 import { MedalKit } from '@/components/panel/medal-kit';
@@ -50,7 +51,8 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
     raisedCents: item.raisedCents,
     goalCents: item.goalCents,
     closesAt: item.closesAt.toISOString(),
-    totalContributions: item.totalContributions
+    totalContributions: item.totalContributions,
+    paymentsClosed: item.status === 'FUNDRAISING' && item.closesAt > now && !paymentsOpen(item.closesAt, now)
   }));
   const levels = medalLevels(tiers, org.medalRank, org.completedThisYear);
   const { years, defaultYear } = model182Years(now);
@@ -83,6 +85,7 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
         readySigners={signers.filter((signer) => signer.status === 'ACTIVE').length}
         kybStatus={org.kybStatus}
         signatureMode={org.signatureMode}
+        canCloseEarly={memberships.some((membership) => membership.role === 'DIRECTOR' || membership.role === 'COSIGNER')}
       />
 
       {isSigner ? <Model182Card orgSlug={org.slug} verified={org.ley49 && org.ley49VerifiedAt !== null} years={years} defaultYear={defaultYear} defaultPhone={defaultPhone} /> : null}

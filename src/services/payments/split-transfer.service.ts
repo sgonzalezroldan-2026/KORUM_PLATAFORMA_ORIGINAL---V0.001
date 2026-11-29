@@ -175,7 +175,14 @@ async function approveSignedPayout(db: Db, payoutId: number, signatureSecret: st
       description: `Liquidación aprobada con doble firma: ${initiative.title}`,
       occurredAt: now,
       createdById: 'system',
-      lines: payoutApprovalLines(scope, { raisedCents: initiative.raisedCents, netPaidCents: payout.netPaidCents, bracketFeeCents: initiative.bracketFeeCents, maintFeeCents: initiative.maintFeeCents, gatewayInGoalCents: figures.gatewayInGoalCents })
+      // La comisión y la pasarela de la reserva adicional del proyecto (Sprint 5.17b) van a las mismas cuentas que las de la meta: son comisión de tramo y pasarela recuperada.
+      lines: payoutApprovalLines(scope, {
+        raisedCents: initiative.raisedCents,
+        netPaidCents: payout.netPaidCents,
+        bracketFeeCents: initiative.bracketFeeCents + figures.surplus.surplusFeeCents,
+        maintFeeCents: initiative.maintFeeCents,
+        gatewayInGoalCents: figures.gatewayInGoalCents + figures.surplus.surplusGatewayCents
+      })
     });
     await tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: payout.organizationId, action: 'payout.approved', targetType: 'EscrowPayout', targetId: String(payoutId), metadataJson: { netPaidCents: payout.netPaidCents, splits: plan.length, destinationType: payout.destinationType } } });
     return { approved: true, splits: plan.length };

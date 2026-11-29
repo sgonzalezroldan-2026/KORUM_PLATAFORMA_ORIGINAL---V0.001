@@ -11,7 +11,7 @@ import { resolveUnknownRefund } from '@/services/payments/manual-resolutions';
 import { executePendingRefund, refundContribution, RefundNotAllowedError } from '@/services/payments/payment-reversals';
 import { loadSplitsToResolve, resolveSplitToResolve } from '@/services/admin/payout-review.service';
 import { approvePayout, executeApprovedPayout, PayoutNotAllowedError, resolveUnknownSplit } from '@/services/payments/split-transfer.service';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
 
 const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración' };
 const IP = '10.0.0.1';
@@ -212,17 +212,25 @@ describe('cobros confirmados', () => {
     const notices = await db.outboxMessage.findMany({ where: { organizationId: organization.id, templateKey: 'initiative.goalReached' }, orderBy: { toAddress: 'asc' } });
     expect(notices.map((notice) => notice.userId).sort()).toEqual([director.id, cosigner.id].sort());
     expect(notices.find((notice) => notice.userId === cosigner.id)?.locale).toBe('en');
-    expect(notices[0]?.payloadJson).toEqual({ initiativeId: initiative.id });
+    // Desde el Sprint 5.17b la campaña sigue abierta hasta su fecha: el aviso lo dice, con su cierre, para que puedan cerrarla antes.
+    expect(notices[0]?.payloadJson).toEqual({ initiativeId: initiative.id, stillOpen: true, closesAt: initiative.closesAt.toISOString() });
   });
 
-  it('al cruzar la meta pasa a GOAL_REACHED, y lo que entra después es excedente de la entidad', async () => {
+  it('al cruzar la meta sigue recaudando hasta su fecha con la meta anotada, y lo que entra después es excedente de la entidad (Sprint 5.17b)', async () => {
     const { organization, initiative } = await setup({ goalCents: 5_000 });
+    const goalOf = () => db.initiative.findUniqueOrThrow({ where: { id: initiative.id }, select: { goalReachedAt: true, overGoalCents: true } });
     await paidDonation(organization.id, initiative.id, 3_000);
     expect((await counters(initiative.id)).status).toBe('FUNDRAISING');
+    expect(await goalOf()).toEqual({ goalReachedAt: null, overGoalCents: 0 });
     await paidDonation(organization.id, initiative.id, 3_000);
-    expect(await counters(initiative.id)).toMatchObject({ status: 'GOAL_REACHED', raisedCents: 6_000 });
+    expect(await counters(initiative.id)).toMatchObject({ status: 'FUNDRAISING', raisedCents: 6_000 });
+    const reached = await goalOf();
+    expect(reached.goalReachedAt).not.toBeNull();
+    // La donación que cruza la meta solo cuenta como excedente lo que la pasa (10,00 €); la siguiente, entera.
+    expect(reached.overGoalCents).toBe(1_000);
     await paidDonation(organization.id, initiative.id, 500);
-    expect(await counters(initiative.id)).toMatchObject({ status: 'GOAL_REACHED', raisedCents: 6_500 });
+    expect(await counters(initiative.id)).toMatchObject({ status: 'FUNDRAISING', raisedCents: 6_500 });
+    expect(await goalOf()).toEqual({ goalReachedAt: reached.goalReachedAt, overGoalCents: 1_500 });
   });
 
   it('un cobro que se confirma con la campaña ya cerrada no suma y queda pendiente de devolver entero', async () => {
@@ -443,6 +451,8 @@ describe('QA-P04 · contracargos y publicación', () => {
   it('antes de liquidar: asiento, estado CHARGEBACK y progreso recalculado; vuelve a recaudar si baja de la meta', async () => {
     const { organization, initiative } = await setup({ goalCents: 2_500 });
     const contribution = await paidDonation(organization.id, initiative.id, 2_500, 180);
+    // Lograda y cerrada como su fecha (Sprint 5.17b): un contracargo que la baja de la meta la reabre igual.
+    await closeReachedNow(db, initiative.id);
     expect((await counters(initiative.id)).status).toBe('GOAL_REACHED');
     expect(await deliver('CHARGEBACK', contribution.paycometOrder!, 2_680)).toMatchObject({ status: 200 });
     expect(await statusOf(contribution.id)).toBe('CHARGEBACK');
@@ -507,6 +517,8 @@ describe('liquidación con doble firma y reparto cobro a cobro', () => {
     const createdAt = options.chargedAt ?? new Date('2026-11-01T00:00:00Z');
     const charges = [];
     for (let i = 0; i < 3; i += 1) charges.push(await paidDonation(organization.id, initiative.id, 1_000, 0, { createdAt }));
+    // Con la meta cumplida sigue recaudando hasta su fecha (Sprint 5.17b): se cierra ya, como su fecha, para liquidarla.
+    await closeReachedNow(db, initiative.id);
     // Un pago al proveedor lleva sus datos cifrados (Sprint 4.4a) y su factura válida: así lo que falla es solo que Paycomet aún no lo ofrece.
     const invoice =
       options.destinationType === 'PROVIDER'

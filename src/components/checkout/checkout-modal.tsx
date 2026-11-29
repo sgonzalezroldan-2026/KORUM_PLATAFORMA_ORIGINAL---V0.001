@@ -1,11 +1,12 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { KorumMark } from '@/components/brand/korum-mark';
 import { useHydrated } from '@/components/ui/use-hydrated';
 import type { CheckoutMethod } from '@/core/checkout/checkout-limits';
 import { useRouter } from '@/i18n/navigation';
+import { CLOSING_FORMAT, CLOSING_TIME_FORMAT } from '@/lib/closing-format';
 import { initiativePath } from '@/lib/seo/portal-routes';
 import type { CheckoutStart } from '@/services/checkout/checkout.service';
 import type { SponsorshipStart } from '@/services/checkout/sponsorship.service';
@@ -38,6 +39,7 @@ export interface CheckoutModalProps {
 
 export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startAction, sponsor, initialTab, startSponsorAction }: CheckoutModalProps) {
   const t = useTranslations('portal.checkout');
+  const format = useFormatter();
   const router = useRouter();
   const current = useLocale();
   const locale = isLocale(current) ? current : 'es';
@@ -104,7 +106,20 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
             {offer.title}
           </h2>
           <p className="text-sm text-ink-soft">{t('recipient', { legalName: offer.legalName })}</p>
+          {offer.closedReason === null ? (
+            <p className="text-sm text-ink-soft tabular-nums" data-testid="checkout-closes-at">
+              <span aria-hidden="true">{'⏰ '}</span>
+              {t('closesAt', { when: format.dateTime(new Date(offer.closesAtIso), CLOSING_FORMAT), time: format.dateTime(new Date(offer.paymentsCloseAtIso), CLOSING_TIME_FORMAT) })}
+            </p>
+          ) : null}
         </div>
+
+        {offer.closedReason === null && offer.goalSurpassed ? (
+          <p className="rounded-2xl border-2 border-varsity-emerald bg-emerald-50 p-3 text-sm text-emerald-950" data-testid="checkout-goal-surpassed">
+            <strong className="font-joy">{`🎉 ${t('surpassed.title')}`}</strong>{' '}
+            {t('surpassed.body')}
+          </p>
+        ) : null}
 
         {offer.closedReason ? (
           <div role="status" className="space-y-3 rounded-2xl bg-emerald-50 p-4 text-center">

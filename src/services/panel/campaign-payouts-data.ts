@@ -46,6 +46,8 @@ export interface ReadyInitiativeView {
   netPaidCents: number;
   korumFeeCents: number;
   gatewayInGoalCents: number;
+  /** Reserva adicional del proyecto (Sprint 5.17b): lo recaudado de más, su comisión (ya dentro de `korumFeeCents`) y el coste real de su pasarela. */
+  surplus: { surplusCents: number; surplusFeeCents: number; surplusGatewayCents: number; surplusNetCents: number };
   invoiceRequired: boolean;
   blockers: PayoutBlocker[];
   window: { deadline: string; daysLeft: number } | null;
@@ -147,6 +149,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       netPaidCents: figures.netPaidCents,
       korumFeeCents: figures.korumFeeSettledCents,
       gatewayInGoalCents: figures.gatewayInGoalCents,
+      surplus: figures.surplus,
       invoiceRequired: invoiceRequired(initiative.format),
       // Sin la cuenta de la entidad aún se puede pagar al proveedor: ese bloqueo se dice aparte (`organizationAccount`).
       blockers: await payoutBlockers(db, initiative, rows.organization, { destination: 'PROVIDER', payoutId: initiative.payout?.id ?? null, now }),

@@ -21,7 +21,7 @@ import { checkSponsorMoney } from '@/core/jobs/handlers/sponsor-money-checks';
 import { inTransaction } from '@/lib/db';
 import { assignPooledSponsor, saveSponsorRenewalRule, sendRenewalLink } from '@/services/sponsors/sponsor-renewal-panel.service';
 import { expireCreditPools, queueRenewalLinks, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
-import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId } from './test-database';
+import { closeReachedNow, createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId } from './test-database';
 import { acceptedTermsFor, renewalChoiceFor } from './payment-terms';
 
 /**
@@ -197,6 +197,19 @@ describe('QA-S02 · sin campañas activas, el patrocinio va a la bolsa con su pl
 });
 
 describe('Reasignación según la regla de la entidad', () => {
+  it('Sprint 5.17b · una campaña que la entidad cerró antes de tiempo y que el contracargo del comercio reasignado baja de la meta vuelve a admitir pagos (auditoría financiera, H2)', async () => {
+    const { organization, origin, directorActor } = await team('SOONEST');
+    const soon = await campaign(organization.id, 'Biblioteca de aula', 20, 25_000);
+    const { contribution } = await paidSponsor(organization.slug, origin.id, directorActor);
+    await fail(origin.id);
+    expect(await sweepSponsorMoney(db, new Date(), 50)).toMatchObject({ placed: 1, errors: 0 });
+    // La entidad la cierra con la meta cumplida (lo que hace `closeCampaignEarly`), sin liquidar todavía.
+    await db.initiative.update({ where: { id: soon.id }, data: { status: 'GOAL_REACHED', stepIndex: 5, closedEarlyAt: new Date(Date.now() - 60_000), closedEarlyById: null } });
+    expect(await deliver('CHARGEBACK', contribution.paycometOrder!, contribution.totalChargedCents)).toMatchObject({ status: 200 });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: soon.id }, select: { status: true, raisedCents: true, closedEarlyAt: true, closedEarlyById: true } })).toEqual({ status: 'FUNDRAISING', raisedCents: 0, closedEarlyAt: null, closedEarlyById: null });
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+
   it('SOONEST: va entera a la campaña que cierra antes, que llega a su meta; su liquidación reparte desde el cobro original del comercio', async () => {
     const { organization, origin, directorActor } = await team('SOONEST');
     const soon = await campaign(organization.id, 'Biblioteca de aula', 20, 25_000);
@@ -206,7 +219,9 @@ describe('Reasignación según la regla de la entidad', () => {
     expect(await sweepSponsorMoney(db, new Date(), 50)).toMatchObject({ placed: 1, errors: 0 });
 
     expect(await sponsorOf(sponsorId)).toMatchObject({ status: 'APPROVED', creditPoolAt: null, reassignedCents: 25_000 });
-    expect(await initiativeOf(soon.id)).toMatchObject({ raisedCents: 25_000, totalContributions: 1, status: 'GOAL_REACHED' });
+    // Con la meta cumplida sigue recaudando hasta su fecha (Sprint 5.17b): solo se anota cuándo la alcanzó.
+    expect(await initiativeOf(soon.id)).toMatchObject({ raisedCents: 25_000, totalContributions: 1, status: 'FUNDRAISING' });
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: soon.id }, select: { goalReachedAt: true } })).goalReachedAt).toBeInstanceOf(Date);
     expect((await initiativeOf(soon.id)).firstPayinAt?.getTime()).toBe(contribution.createdAt.getTime());
     expect(await initiativeOf(later.id)).toMatchObject({ raisedCents: 0 });
     expect(await db.sponsorAllocation.findMany({ where: { sponsorId }, select: { initiativeId: true, contributionId: true, amountCents: true, withdrawnAt: true } })).toEqual([{ initiativeId: soon.id, contributionId: contribution.id, amountCents: 25_000, withdrawnAt: null }]);
@@ -215,7 +230,8 @@ describe('Reasignación según la regla de la entidad', () => {
     expect(await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'sponsor.reassigned', organizationId: organization.id } })).toMatchObject({ payloadJson: { sponsorId, amountCents: 25_000, titles: ['Biblioteca de aula'], more: 0 } });
     expect(await db.outboxMessage.count({ where: { templateKey: 'initiative.goalReached', organizationId: organization.id } })).toBe(2);
 
-    // Heredado del 4.2b, punto 1: la liquidación de la campaña que lo recibe reparte desde el cobro del comercio.
+    // Heredado del 4.2b, punto 1: la liquidación de la campaña que lo recibe reparte desde el cobro del comercio (cerrada ya como su fecha, Sprint 5.17b).
+    await closeReachedNow(db, soon.id);
     const payout = await signedPayout(organization, soon.id, 25_000);
     expect(await approvePayout(db, payout.id, TEST_HMAC_SECRET)).toMatchObject({ approved: true, splits: 1 });
     expect(await db.escrowPayoutSplit.findMany({ where: { payoutId: payout.id }, select: { contributionId: true, amountCents: true } })).toEqual([{ contributionId: contribution.id, amountCents: 25_000 }]);
@@ -473,7 +489,8 @@ describe('Sprint 5.8b · La tabla del expediente con bolsas Matching trasladadas
 describe('Sprint 5.8b · La línea de la bolsa del expediente, bolsa a bolsa', () => {
   it('una segunda bolsa en la misma campaña conserva lo que añade aunque la primera se llevara, al contracargarse, el sobrante que había vuelto', async () => {
     const { organization, origin, directorActor } = await team();
-    await db.initiative.update({ where: { id: origin.id }, data: { goalCents: 30_000 } });
+    // Meta de 400,00 €: la bolsa solo duplica hasta completarla (Sprint 5.17b), así que la segunda donación aún se duplica entera y la completa justo.
+    await db.initiative.update({ where: { id: origin.id }, data: { goalCents: 40_000 } });
     const donate = async (amountCents: number) => {
       const donation = await db.contribution.create({ data: { organizationId: organization.id, initiativeId: origin.id, fiscalYear: 2026, type: 'DONATION', amountCents, totalChargedCents: amountCents, paymentMethod: 'BIZUM', paycometOrder: uniqueId('ORD'), status: 'PENDING' } });
       expect(await deliver('PAYMENT', donation.paycometOrder!, amountCents)).toMatchObject({ outcome: 'PROCESSED' });
@@ -484,10 +501,12 @@ describe('Sprint 5.8b · La línea de la bolsa del expediente, bolsa a bolsa', (
     const first = await paidSponsor(organization.slug, origin.id, directorActor, { matchingPool: true });
     await donate(10_000);
     const second = await donate(10_000);
-    expect(await initiativeOf(origin.id)).toMatchObject({ raisedCents: 40_000, status: 'GOAL_REACHED' });
+    // Sigue recaudando con la meta anotada (Sprint 5.17b), y el sobrante de la bolsa sale igual al llegar a ella.
+    expect(await initiativeOf(origin.id)).toMatchObject({ raisedCents: 40_000, status: 'FUNDRAISING' });
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: origin.id }, select: { goalReachedAt: true } })).goalReachedAt).toBeInstanceOf(Date);
     await sweepSponsorMoney(db, new Date(), 50);
     expect(await poolOf(organization.id, first.sponsorId)).toBe(5_000);
-    // El banco retira la segunda donación: su bonus va a la bolsa del comercio, la campaña vuelve a recaudar y todo lo de la bolsa (150,00 €) vuelve a ella.
+    // El banco retira la segunda donación: su bonus va a la bolsa del comercio, la campaña baja de su meta y todo lo de la bolsa (150,00 €) vuelve a ella.
     expect(await deliver('CHARGEBACK', second.paycometOrder!, 10_000)).toMatchObject({ status: 200 });
     await sweepSponsorMoney(db, new Date(), 50);
     expect(await table()).toEqual({ raised: 35_000, lines: 35_000, pool: 10_000, placed: 15_000, ledgerMatches: true });
@@ -511,11 +530,14 @@ describe('Liquidaciones con dinero reasignado (auditoría financiera del 4.2d, B
     const { sponsorId, contribution } = await paidSponsor(organization.slug, origin.id, directorActor, { matchingPool: true });
     const donation = await db.contribution.create({ data: { organizationId: organization.id, initiativeId: origin.id, fiscalYear: 2026, type: 'DONATION', amountCents: 10_000, totalChargedCents: 10_000, paymentMethod: 'BIZUM', paycometOrder: uniqueId('ORD'), status: 'PENDING' } });
     expect(await deliver('PAYMENT', donation.paycometOrder!, 10_000)).toMatchObject({ outcome: 'PROCESSED' });
-    expect(await initiativeOf(origin.id)).toMatchObject({ raisedCents: 20_000, status: 'GOAL_REACHED', matchingPoolRemainingCents: 15_000 });
+    // Con la meta cumplida sigue recaudando hasta su fecha (Sprint 5.17b), pero la bolsa ya no duplica más.
+    expect(await initiativeOf(origin.id)).toMatchObject({ raisedCents: 20_000, status: 'FUNDRAISING', matchingPoolRemainingCents: 15_000 });
 
-    // Al dejar de recaudar, el sobrante (15.000) va a la otra campaña, que llega a su meta.
+    // Al llegar a la meta, el sobrante (15.000) va a la otra campaña, que llega a la suya. Las dos se cierran como su fecha para liquidarlas.
     await sweepSponsorMoney(db, new Date(), 50);
-    expect(await initiativeOf(target.id)).toMatchObject({ raisedCents: 15_000, status: 'GOAL_REACHED' });
+    expect(await initiativeOf(target.id)).toMatchObject({ raisedCents: 15_000, status: 'FUNDRAISING' });
+    expect(await closeReachedNow(db, origin.id)).toBe(true);
+    expect(await closeReachedNow(db, target.id)).toBe(true);
 
     const originPayout = await signedPayout(organization, origin.id, 20_000);
     expect(await approvePayout(db, originPayout.id, TEST_HMAC_SECRET)).toMatchObject({ approved: true });

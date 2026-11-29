@@ -22,7 +22,7 @@
 
 ### 1.3 Iniciativas en `FUNDRAISING` y viralidad en WhatsApp
 
-- Solo se listan iniciativas en `FUNDRAISING` (destacando `⚡ Bono multiplicador 2x activo` si tienen *Matching 2x*). Al llegar al 100 % pasan a `GOAL_REACHED` y se cierran a nuevas aportaciones.
+- Solo se listan iniciativas en `FUNDRAISING` (destacando `⚡ Bono multiplicador 2x activo` si tienen *Matching 2x*). Desde el Sprint 5.17b (decisión 68), una campaña con presupuesto que llega al 100 % **sigue en la lista con «¡Meta superada!» hasta su fecha**: antes de pagar se avisa de que lo nuevo va a la reserva adicional del proyecto, que lleva la comisión de la campaña y la pasarela de esos pagos (decisión 128), y la ficha la enseña en una quinta línea del desglose (decisión 129). Un evento agotado pasa a `GOAL_REACHED` y se cierra. Los pagos de toda iniciativa se cierran 20 minutos antes de su hora de cierre (decisión 79).
 - **`💛 X aportaciones`** bajo la barra (aportaciones completadas de personas y comercios; el Auto-Impulso no cuenta).
 - **Compartir (`📤`):** cada enlace (`/api/og/initiative/[id]?grupo=...`) genera una tarjeta con el logo de la entidad, el porcentaje, los días restantes y el reto del curso o equipo, siempre en positivo.
 
@@ -106,7 +106,9 @@
 ```text
 BUDGETING ──publicar (KYB verificado, ≤ maxCampaignDays)──► FUNDRAISING
 BUDGETING ──descartar──────────────────────────────────────► CANCELLED
-FUNDRAISING ──raisedCents ≥ goalCents (o aforo completo)───► GOAL_REACHED
+FUNDRAISING ──evento: aforo completo──────────────────────► GOAL_REACHED
+FUNDRAISING ──campaña con la meta superada: llega su fecha───► GOAL_REACHED (sigue recaudando hasta entonces, Sprint 5.17b)
+FUNDRAISING ──campaña con la meta superada: la entidad la cierra con una firma──► GOAL_REACHED (Sprint 5.17b)
 FUNDRAISING ──vence la fecha sin meta (CAMPAIGN_EXPIRY)────► EXPIRED (campaña de presupuesto)
 FUNDRAISING ──evento: llega su fecha con ventas───────────► GOAL_REACHED (se liquida por lo vendido, Sprint 5.13)
 FUNDRAISING ──evento: llega su fecha sin ventas───────────► CANCELLED

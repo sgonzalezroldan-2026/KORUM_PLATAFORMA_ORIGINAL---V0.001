@@ -18,7 +18,7 @@ import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.servi
 import { PaymentProviderError, type PaymentProvider } from '@/services/payments/payment-provider';
 import { resolveUnknownRefund } from '@/services/payments/manual-resolutions';
 import { approvePayout, PayoutNotAllowedError } from '@/services/payments/split-transfer.service';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
 
 const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración' };
 const HMAC_SECRET = 'secreto-de-integracion-de-las-firmas-0123456789';
@@ -67,9 +67,11 @@ const deliver = (kind: 'PAYMENT' | 'REFUND' | 'CHARGEBACK', order: string, amoun
   return handlePaymentWebhook(db, mock, rawBody, contentType);
 };
 
-async function paidDonation(organizationId: string, initiativeId: number, amountCents = 2_500, extra: { createdAt?: Date } = {}) {
-  const contribution = await pendingDonation(organizationId, initiativeId, amountCents, extra);
-  expect(await deliver('PAYMENT', contribution.paycometOrder!, amountCents)).toEqual({ status: 200, outcome: 'PROCESSED' });
+/** `bankDateTime` es la hora en la que el banco confirma el cobro: desde el Sprint 5.17b, uno confirmado ya cerrada la iniciativa se devuelve entero. */
+async function paidDonation(organizationId: string, initiativeId: number, amountCents = 2_500, extra: { createdAt?: Date; bankDateTime?: string } = {}) {
+  const { bankDateTime, ...data } = extra;
+  const contribution = await pendingDonation(organizationId, initiativeId, amountCents, data);
+  expect(await deliver('PAYMENT', contribution.paycometOrder!, amountCents, bankDateTime ? { bankDateTime } : {})).toEqual({ status: 200, outcome: 'PROCESSED' });
   return contribution;
 }
 
@@ -296,6 +298,8 @@ describe('decisión del 01-11-2026 · un evento ya celebrado no se reabre por un
   async function reachedEvent(closesAt: Date, format: 'TICKETING' | 'BUDGET') {
     const { organization, initiative } = await setup({ format, goalCents: 2_000 });
     const donations = [await paidDonation(organization.id, initiative.id, 1_000), await paidDonation(organization.id, initiative.id, 1_000)];
+    // Una campaña de presupuesto con la meta cumplida sigue recaudando hasta su fecha (Sprint 5.17b): se cierra ya, como su fecha, para que quede lograda.
+    if (format === 'BUDGET') await closeReachedNow(db, initiative.id);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('GOAL_REACHED');
     await db.initiative.update({ where: { id: initiative.id }, data: { closesAt } });
     return { organization, initiative, donations };
@@ -323,8 +327,11 @@ describe('decisión del 01-11-2026 · un evento ya celebrado no se reabre por un
   /** Campaña lograda con su liquidación firmada por dos personas distintas; después sube la meta por encima de lo recaudado. */
   async function signedPayout(format: 'TICKETING' | 'BUDGET', closesAt: Date) {
     const { organization, initiative } = await setup({ format, goalCents: 3_000, bracketFeeCents: 200, gatewayFeeCents: 100, closesAt });
-    // Pagos iniciados antes de la fecha del evento: uno iniciado después se devuelve entero (Sprint 3.4) y no contaría.
-    for (let i = 0; i < 3; i += 1) await paidDonation(organization.id, initiative.id, 1_000, { createdAt: new Date(Math.min(Date.now(), closesAt.getTime()) - HOUR) });
+    // Pagos iniciados y confirmados por el banco antes de la fecha del evento: uno iniciado (Sprint 3.4) o confirmado (Sprint 5.17b) después se devuelve entero y no contaría.
+    const before = new Date(Math.min(Date.now(), closesAt.getTime()) - HOUR);
+    for (let i = 0; i < 3; i += 1) await paidDonation(organization.id, initiative.id, 1_000, { createdAt: before, bankDateTime: bankDate(before) });
+    // La campaña de presupuesto lograda se cierra como su fecha (Sprint 5.17b) para que su liquidación dependa solo de la meta.
+    if (format === 'BUDGET') await closeReachedNow(db, initiative.id);
     await db.initiative.update({ where: { id: initiative.id }, data: { goalCents: 5_000 } });
     const payout = await db.escrowPayout.create({
       data: { organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200 }

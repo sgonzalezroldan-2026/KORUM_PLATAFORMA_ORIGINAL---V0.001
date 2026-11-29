@@ -432,7 +432,16 @@
       "title": "Meta aconseguida!",
       "body": "«{initiative}» ha arribat als {goal} que necessitava gràcies a {count, plural, one {# aportació} other {# aportacions}}.",
       "next": "El pas següent és la liquidació: la signen les persones signants de l’entitat.",
-      "cta": "Anar al tauler de l’entitat"
+      "cta": "Anar al tauler de l’entitat",
+      "openSubject": "«{initiative}» ha superat la meta!",
+      "openPreheader": "Celebreu-ho. La campanya continua oberta fins a la seva data.",
+      "openNext": "La campanya continua oberta fins al {date} (hora d’Espanya). El que arribi a partir d’ara va a la reserva addicional del projecte, amb la comissió de la campanya i el cost de la passarel·la d’aquests pagaments ja descomptats.",
+      "openClose": "Si preferiu liquidar ja, qualsevol de les persones signants la pot tancar des del tauler: des d’aquell moment no admet més pagaments.",
+      "closedSubject": "«{initiative}» s’ha tancat: ja podeu liquidar",
+      "closedEarly": "Una persona signant ha tancat «{initiative}» abans de la seva data. Ja no admet pagaments.",
+      "closedAtDate": "«{initiative}» ha arribat a la seva data de tancament amb la meta aconseguida. Ja no admet pagaments.",
+      "closedRaised": "Ha reunit {raised} dels {goal} de la seva meta.",
+      "payoutCta": "Anar a Liquidacions"
     },
     "expired": {
       "subject": "«{initiative}» ha reunit {raised}: decidiu què fer",
@@ -1004,7 +1013,8 @@
         "body": "«{initiative}» de {organization} ha arribat a la seva meta gràcies a {count, plural, one {una aportació: la teva} other {# aportacions, i una és la teva}}. Gràcies!",
         "next": "Els diners continuen a la guardiola de la iniciativa a PAYCOMET fins que {organization} signi la liquidació. Quan estigui feta, t’ensenyarem l’Abans i el Després.",
         "cta": "Compartir la fita",
-        "nextSettled": "{organization} ja ha signat la liquidació i els diners han sortit de la guardiola de la iniciativa cap al projecte. Ben aviat t’ensenyarem l’Abans i el Després."
+        "nextSettled": "{organization} ja ha signat la liquidació i els diners han sortit de la guardiola de la iniciativa cap al projecte. Ben aviat t’ensenyarem l’Abans i el Després.",
+        "stillOpen": "La campanya continua oberta fins al {date} (hora d’Espanya): si algú més s’hi vol sumar, el que aporti anirà a la reserva addicional del projecte."
       },
       "photos": {
         "subject": "Mireu com ha quedat: «{initiative}»",
@@ -1790,7 +1800,7 @@
           {
             "title": "Què passa amb els diners",
             "paragraphs": [
-              "Els cobraments els processa Paycomet i els diners queden retinguts fins a assolir la meta. KORUM els registra en un llibre major de doble partida, al cèntim. Si l’última aportació supera la meta, l’excedent es lliura íntegre a l’entitat com a reserva addicional del projecte."
+              "Els cobraments els processa Paycomet i els diners queden retinguts fins a assolir la meta. KORUM els registra en un llibre major de doble partida, al cèntim. Si una campanya supera la meta, continua oberta fins a la seva data i el que es recapta de més va a l’entitat com a reserva addicional del projecte, descomptats la comissió de la campanya i el cost de la passarel·la d’aquests pagaments."
             ]
           },
           {
@@ -1911,8 +1921,8 @@
                 "a": "Si l’entitat el proposa, cada persona que va fer un donatiu rep un email amb el seu enllaç per votar durant 7 dies entre dos i quatre projectes: una persona, un vot. Qui prefereixi recuperar els diners ho demana en votar i se li retornen en aquell moment. Guanya el projecte més votat i es fa amb el que van aportar els qui van votar una opció de projecte, encara que en votessin una altra que no ha guanyat; a qui no vota se li retorna el que és seu. Sense vots a cap projecte o amb empat, es retorna tot a totes les persones."
               },
               {
-                "q": "Què passa si se supera la meta?",
-                "a": "La iniciativa passa a assolida, tanca noves aportacions i l’excedent es lliura íntegre a l’entitat com a reserva addicional del projecte."
+                "q": "I si la iniciativa supera la meta?",
+                "a": "Continua oberta fins a la seva data límit, com a les plataformes de micromecenatge habituals. Abans de pagar, qui aporta veu que la meta ja està aconseguida i que el que aporti va a la reserva addicional del projecte. Aquesta reserva la rep l’entitat amb la comissió de la campanya i el cost de la passarel·la d’aquests pagaments ja descomptats. L’entitat pot tancar la campanya abans, amb una signatura, per liquidar-la ja. Els pagaments de tota iniciativa es tanquen 20 minuts abans de la seva hora de tancament, i un pagament confirmat després del tancament es torna sencer."
               },
               {
                 "q": "Quant dura una campanya?",
@@ -2538,7 +2548,7 @@
         "raised": "{raised} de {goal}",
         "progress": "Avenç de «{title}»: {percent} %",
         "contributions": "{count, plural, =0 {Encara sense aportacions} one {💛 1 aportació} other {💛 # aportacions}}",
-        "closes": "Tanca el {date}",
+        "closes": "Tanca el {date} (hora d’Espanya)",
         "viewPublic": "Veure la fitxa pública de «{title}»",
         "editInStudio": "Editar a l’Estudi: {title}",
         "poster": "Cartell A4 amb QR: {title}",
@@ -2546,7 +2556,9 @@
         "decideExpired": "Decidir què fer amb «{title}»",
         "followVote": "Veure la votació de «{title}»",
         "followRefund": "Veure la devolució de «{title}»",
-        "viewInStudio": "Veure a l’Estudi: {title}"
+        "viewInStudio": "Veure a l’Estudi: {title}",
+        "surpassed": "Meta superada! Continua recaptant fins al {date} (hora d’Espanya). El que arribi ara va a la reserva addicional del projecte.",
+        "paymentsClosed": "Els pagaments ja estan tancats (es tanquen 20 minuts abans de l’hora de tancament); la campanya tanca el {date} (hora d’Espanya)."
       },
       "steps": {
         "moderation": "1. Moderació",
@@ -2562,7 +2574,8 @@
         "doubleCheck": "L’entitat aprova amb les signatures que hagi decidit (per defecte, dues persones).",
         "budget": "Pressupost del proveïdor i meta de la campanya.",
         "fundraising": "Campanya oberta: els diners queden retinguts a PAYCOMET fins a assolir la meta.",
-        "achievement": "Meta assolida: liquidació i fotos d’Abans i Després."
+        "achievement": "Meta assolida: liquidació i fotos d’Abans i Després.",
+        "surpassed": "Meta superada: la campanya continua oberta fins a la seva data o fins que la tanqueu, i els diners continuen retinguts a PAYCOMET fins a la liquidació."
       },
       "stepState": {
         "done": "feta",
@@ -2601,7 +2614,26 @@
       },
       "newInitiative": "+ Nova iniciativa",
       "newTicketing": "+ Nova taquilla",
-      "metaTitle": "Quadre de comandament"
+      "metaTitle": "Quadre de comandament",
+      "earlyClose": {
+        "open": "Tancar «{title}» ja per liquidar-la",
+        "confirmLabel": "Confirmar el tancament de «{title}»",
+        "confirmBody": "Des d’aquest moment la campanya no admetrà més pagaments i en podreu demanar la liquidació. Un pagament que estigui en curs i es confirmi després es tornarà sencer. No es pot desfer.",
+        "confirm": "Sí, tancar-la ja",
+        "cancel": "Cancel·lar",
+        "sending": "Tancant…",
+        "done": "Campanya tancada. Ja en podeu demanar la liquidació a Liquidacions.",
+        "errors": {
+          "INVALID_INPUT": "No hem pogut tancar la campanya. Torna a carregar la pàgina i torna-ho a provar.",
+          "NOT_FOUND": "No trobem aquesta campanya a la vostra entitat.",
+          "GOAL_NOT_MET": "La campanya ja no arriba a la meta (s’ha tornat un pagament): no es pot tancar abans d’hora.",
+          "WRONG_STATUS": "La campanya ja no està recaptant: torna a carregar la pàgina per veure’n l’estat.",
+          "RATE_LIMITED": "Massa intents seguits. Espera una estona i torna-ho a provar.",
+          "FORBIDDEN": "Només una persona signant de l’entitat, amb el seu segon factor, pot tancar una campanya.",
+          "SUSPENDED": "L’entitat o la campanya estan suspeses: ara no es pot tancar.",
+          "UNKNOWN": "No hem pogut tancar la campanya. Torna-ho a provar d’aquí a un moment."
+        }
+      }
     },
     "medals": {
       "title": "Medalles KORUM",
@@ -3903,7 +3935,7 @@
         "stage": "A qui beneficia",
         "stageChoose": "Trieu a qui beneficia",
         "closesOn": "Data límit",
-        "closesOnHint": "Com a màxim {days} dies des d’avui.",
+        "closesOnHint": "Com a màxim {days} dies des d’avui. Tanca aquell dia a les 23:59 (hora d’Espanya) i els pagaments es tanquen {minutes} minuts abans.",
         "description": "Descripció",
         "ticketingTitle": "Taquilla amb codi QR",
         "ticketSubtype": "Tipus",
@@ -4343,7 +4375,8 @@
         "progress": "Enviat {done} de {total}",
         "underReview": "Una part de l’enviament està en revisió: l’equip de KORUM ho resol amb PAYCOMET. No heu de fer res.",
         "photosCta": "Pujar les fotos de l’Abans i el Després"
-      }
+      },
+      "surplus": "Inclou {surplus} recaptats per sobre de la meta (la reserva addicional del projecte). D’això, {fee} són la comissió de KORUM i {gateway}, la passarel·la d’aquests pagaments; per al projecte queden {net}."
     },
     "expired": {
       "metaTitle": "Campanyes vençudes",
@@ -5142,7 +5175,8 @@
         "AMOUNT_MISMATCH": "L’import d’un cobrament no coincideix amb el de Paycomet",
         "AUTHCODE_MISMATCH": "El codi d’autorització d’un cobrament no coincideix amb el de Paycomet",
         "CLEARING_NEGATIVE": "El saldo en trànsit de Paycomet és negatiu",
-        "RAISED_MISMATCH": "El que ha recaptat una iniciativa no coincideix amb el llibre major"
+        "RAISED_MISMATCH": "El que ha recaptat una iniciativa no coincideix amb el llibre major",
+        "OVER_GOAL_MISMATCH": "El que una campanya ha recaptat de més (i la seva passarel·la) no coincideix amb els seus donatius"
       },
       "stuck": {
         "saving": "Desant…",
@@ -6955,7 +6989,11 @@
       "buyVouchers": "Comprar vals",
       "noProduct": "Aportar sense producte",
       "refundNoProduct": "Vals esgotats: l’aportació sense producte no es retorna",
-      "voucherPriceAdd": "{price} / val + despeses"
+      "voucherPriceAdd": "{price} / val + despeses",
+      "goalSurpassed": "Meta superada!",
+      "closesAt": "Tanca el {when} (hora d’Espanya)",
+      "paymentsClosed": "Pagaments tancats",
+      "lessThanADay": "Queden menys de 24 hores"
     },
     "categories": {
       "comfort": "Infraestructura i confort",
@@ -6974,7 +7012,10 @@
         "independence": "Independència total de proveïdors",
         "deadline": "Data límit",
         "refundNoProduct": "Vals esgotats: l’aportació sense producte no es retorna",
-        "saleUntil": "Venda fins al <strong>{date}</strong>"
+        "saleUntil": "Venda fins al <strong>{date}</strong>",
+        "paymentsClose": "Els pagaments es tanquen {minutes} minuts abans de l’hora de tancament, a les {time} (hora d’Espanya).",
+        "paymentsClosed": "Els pagaments ja s’han tancat, {minutes} minuts abans de l’hora de tancament (a les {time}, hora d’Espanya).",
+        "spanishTime": "hora d’Espanya"
       },
       "plaque": "Inclou placa commemorativa d’agraïment",
       "matching": "Matching 2x actiu: la teva aportació es duplica mentre quedi bossa.",
@@ -7005,7 +7046,10 @@
         "gateway": "Passarel·la de pagament, plataforma, gestió i garantia de devolució",
         "total": "Total objectiu a recaptar",
         "footnote": "💡 Transparència total: l’import total ja inclou el cost de la passarel·la de pagament, el servei de la plataforma, la gestió i la devolució del 100 % si la iniciativa no s’aconsegueix, perquè al centre li quedi exactament el necessari per pagar els costos reals.",
-        "hidden": "Pressupost validat per l’entitat ({goal}): l’import sol·licitat ja inclou la passarel·la de pagament, la plataforma, la gestió i la devolució del 100 % si no s’aconsegueix dins de termini."
+        "hidden": "Pressupost validat per l’entitat ({goal}): l’import sol·licitat ja inclou la passarel·la de pagament, la plataforma, la gestió i la devolució del 100 % si no s’aconsegueix dins de termini.",
+        "surplus": "Reserva addicional del projecte",
+        "totalRaised": "Total recaptat",
+        "surplusNote": "És el que s’ha aportat després d’aconseguir la meta. D’això, {costs} són la comissió de la plataforma i el cost de la passarel·la d’aquests pagaments; la resta la rep l’entitat per al projecte."
       },
       "challenge": {
         "heading": "Repte col·lectiu: desbloquegem «{reward}»",
@@ -7032,7 +7076,9 @@
       "selfBoost": "La plataforma KORUM també ha aportat i ha ajudat a aconseguir el repte.",
       "ticketSalesClosed": "La venda d’entrades d’aquest esdeveniment ha acabat",
       "voucherSalesClosed": "La venda de vals ha acabat",
-      "vouchersSoldOut": "Vals esgotats. Gràcies per voler sumar!"
+      "vouchersSoldOut": "Vals esgotats. Gràcies per voler sumar!",
+      "surpassedNote": "La meta ja està aconseguida i la campanya continua oberta: el que s’aporti ara va a la reserva addicional del projecte.",
+      "goalSurpassed": "Meta: {goal} (s’ha superat)"
     },
     "share": {
       "title": "Comparteix a KORUM",
@@ -7096,7 +7142,10 @@
       },
       "vouchers": "{sold} de {max} vals venuts",
       "vouchersOpen": "{sold, plural, one {# val venut} other {# vals venuts}}",
-      "vouchersClosed": "Venda de vals completada!"
+      "vouchersClosed": "Venda de vals completada!",
+      "goalSurpassed": "Meta superada!",
+      "closesAt": "Tanca el {when} (hora d’Espanya)",
+      "lessThanADay": "Queden menys de 24 hores"
     },
     "pass": {
       "title": "La teva entrada",
@@ -7233,7 +7282,9 @@
         "total": "Total",
         "vouchersAdd": "{count, plural, one {# val} other {# vals}} ({amount}) + {fee} de Despeses de gestió digital",
         "vouchersInc": "{count, plural, one {# val} other {# vals}} ({amount}, Despeses de gestió digital incloses)",
-        "noProduct": "Sense producte · equival a {count, plural, one {# val} other {# vals}}"
+        "noProduct": "Sense producte · equival a {count, plural, one {# val} other {# vals}}",
+        "surplus": "{donation} a la reserva addicional del projecte (menys la comissió de la plataforma i la passarel·la)",
+        "surplusWithGuarantee": "{donation} a la reserva addicional del projecte (menys la comissió de la plataforma i la passarel·la) + {guarantee} d’aportació voluntària a KORUM"
       },
       "pay": {
         "bizum": "Pagar {total} amb Bizum",
@@ -7258,7 +7309,9 @@
         "ended": "Aquesta iniciativa ha acabat el termini i ja no admet aportacions.",
         "achievedVouchers": "Vals esgotats! Ja no queden vals a la venda.",
         "soldOutVouchers": "Vals esgotats! Ja no queden vals a la venda.",
-        "endedVouchers": "La venda de vals ha acabat."
+        "endedVouchers": "La venda de vals ha acabat.",
+        "paymentsClosed": "Els pagaments es tanquen 20 minuts abans de la seva hora de tancament, i aquest moment ja ha passat.",
+        "paymentsClosedVouchers": "Els pagaments de la venda de vals es tanquen 20 minuts abans de la seva hora de tancament, i aquest moment ja ha passat."
       },
       "custodyTickets": "Pagament segur amb Paycomet",
       "tabs": {
@@ -7374,7 +7427,13 @@
         "soldOutError": "{count, plural, =0 {Ja no queden vals. Gràcies per intentar-ho!} one {Només queda # val.} other {Només queden # vals.}}",
         "useAvailable": "{count, plural, one {Triar # val} other {Triar # vals}}"
       },
-      "refundNoteNoProduct": "L’aportació sense producte no dona vals ni certificat fiscal i no es retorna, llevat que l’entitat cancel·li la venda."
+      "refundNoteNoProduct": "L’aportació sense producte no dona vals ni certificat fiscal i no es retorna, llevat que l’entitat cancel·li la venda.",
+      "closesAt": "Oberta fins al {when}. Els pagaments es tanquen a les {time} (hora d’Espanya).",
+      "surpassed": {
+        "title": "Meta superada!",
+        "body": "La meta ja està aconseguida i la campanya continua oberta fins a la seva data. El que aportis ara anirà a la reserva addicional del projecte, amb la comissió de la plataforma i el cost de la passarel·la del teu pagament ja descomptats."
+      },
+      "refundNoteSurpassed": "Com que la meta ja està aconseguida, la teva aportació no depèn d’assolir-la: només es torna si es torna un pagament anterior i la meta deixa de complir-se."
     },
     "simulator": {
       "metaTitle": "Pagament simulat",
@@ -7562,7 +7621,7 @@
       "campaigns": {
         "title": "Tria la campanya a la qual vols donar suport",
         "none": "Ara {name} no té campanyes obertes. Torna aviat.",
-        "until": "Fins al {date}",
+        "until": "Fins al {date} (hora d’Espanya)",
         "cta": "Donar suport a aquesta campanya"
       },
       "thanks": {
@@ -7823,6 +7882,10 @@
         "independence": {
           "q": "KORUM tria els proveïdors de les obres?",
           "a": "No. Cada entitat tria lliurement el seu proveïdor i KORUM no intermedia ni cobra comissions als proveïdors d’obres o equipament."
+        },
+        "overGoal": {
+          "q": "I si la iniciativa ja ha arribat a la meta?",
+          "a": "Continua oberta fins a la seva data i hi pots continuar aportant. Abans de pagar t’avisem que la meta està aconseguida: el que aportis va a la reserva addicional del projecte, que rep l’entitat amb la comissió de la plataforma i el cost de la passarel·la d’aquests pagaments ja descomptats. L’entitat la pot tancar abans per liquidar-la; des d’aquell moment no admet pagaments. Els pagaments de qualsevol iniciativa es tanquen 20 minuts abans de la seva hora de tancament, i un pagament que es confirmi després del tancament se’t torna sencer."
         }
       },
       "support": {
@@ -8859,7 +8922,9 @@
       "VOUCHER_SALE_CANCELLED": "l’entitat va cancel·lar la venda de vals",
       "SUSPENSION_REFUND": "KORUM va retornar els diners de la campanya suspesa",
       "AUTO_REFUND_NO_DECISION": "va passar el termini per decidir i la plataforma va retornar els diners",
-      "AUTO_REFUND_NO_VOTE": "no es podia votar un projecte més petit i la plataforma va retornar els diners"
+      "AUTO_REFUND_NO_VOTE": "no es podia votar un projecte més petit i la plataforma va retornar els diners",
+      "DEADLINE_WITH_GOAL": "va arribar a la seva data amb la meta aconseguida",
+      "CLOSED_EARLY_BY_ENTITY": "l’entitat la va tancar abans de la seva data"
     },
     "actions": {
       "tenant": {
@@ -9079,7 +9144,9 @@
         "resized_emptied": "Sense fons: una campanya refeta es va quedar a zero i es reemborsa",
         "resized_rescaled": "Objectiu rebaixat en una campanya refeta: un cobrament va ser retornat a qui va pagar",
         "cover_published": "Portada de campanya publicada",
-        "cover_removed": "Portada de campanya retirada"
+        "cover_removed": "Portada de campanya retirada",
+        "goal_surpassed": "Campanya que arriba a la meta i continua oberta fins a la seva data",
+        "closed_early": "L’entitat va tancar una campanya abans de la seva data per liquidar-la"
       },
       "resize": {
         "link_resent": "Enllaç de vot reenviat",
@@ -9176,6 +9243,9 @@
         "cancelled": "Esdeveniment cancel·lat",
         "rescheduled": "Esdeveniment: canvi de data",
         "reschedule_refund": "Esdeveniment: devolució demanada després del canvi de data"
+      },
+      "campaign": {
+        "rate_limited": "Campanyes: massa intents seguits de tancar-les abans d’hora"
       }
     },
     "dossier": {
@@ -9249,7 +9319,7 @@
         "requestedAt": "Demanada el",
         "approvedAt": "Aprovada el",
         "executedAt": "Enviada el",
-        "gatewayInGoal": "Cost de la passarel·la inclòs a la meta",
+        "gatewayInGoal": "Cost de la passarel·la (de la meta i del que s’ha recaptat de més)",
         "escrowOut": "Total que va sortir de la guardiola (suma de les tres xifres anteriors)"
       },
       "values": {

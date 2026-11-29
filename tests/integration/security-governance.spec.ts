@@ -9,7 +9,7 @@ import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/r
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { approvePayout, executeApprovedPayout, PayoutNotAllowedError } from '@/services/payments/split-transfer.service';
-import { createInitiative, createOrganization, createTestClient, createUser, uniqueId } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, uniqueId } from './test-database';
 
 const SECRET = 'secreto-de-integracion-de-las-firmas-0123456789';
 const NOW = new Date('2026-11-10T10:00:00.000Z');
@@ -518,6 +518,8 @@ describe('QA-SEC03 · doble firma', () => {
     const { rawBody, contentType } = provider.buildNotification({ kind: 'PAYMENT', order: contribution.paycometOrder!, amountCents: 1_000 });
     await handlePaymentWebhook(db, provider, rawBody, contentType);
     expect((await db.contribution.findUniqueOrThrow({ where: { id: contribution.id } })).status).toBe('COMPLETED');
+    // Con la meta cumplida sigue recaudando hasta su fecha (Sprint 5.17b): se cierra ya, como su fecha, para liquidarla.
+    await closeReachedNow(db, initiative.id);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('GOAL_REACHED');
 
     const payout = await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 900, korumFeeSettledCents: 100 } });
