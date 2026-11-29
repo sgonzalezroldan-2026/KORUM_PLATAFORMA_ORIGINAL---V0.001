@@ -79,6 +79,11 @@ export default async function HomePage({ params }: PageProps) {
           <li>
             <TrustBadge icon="💳">{t('badgePayments')}</TrustBadge>
           </li>
+          <li>
+            <TrustBadge icon="✅" tone="emerald">
+              {t('badgeSocial')}
+            </TrustBadge>
+          </li>
         </ul>
         <PatioIllustration className="mt-6 h-auto w-full max-w-xl" />
       </section>

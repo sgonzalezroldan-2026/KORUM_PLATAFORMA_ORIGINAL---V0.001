@@ -29,6 +29,10 @@
 | **Hucha de la iniciativa (`WLT-ESC-XXX`)** | Referencia del dinero retenido de una iniciativa en Paycomet. En público se llama así; "Escrow" es solo el término interno. |
 | **Todo o nada** | Si no se alcanza la meta, se devuelve el 100 % de lo cobrado (o se vota redimensionar). |
 | **Redimensionamiento** | Votación vinculante de los donantes para ejecutar una versión más pequeña del proyecto. |
+| **Revisión de una campaña al 0 %** | Paso previo a publicar una campaña con presupuesto de una categoría sin comisión (Sprint 5.18a3, decisiones 138 a 143): espera sin cobrar, fuera del portal y sin editarse, hasta 5 días, la decisión del Super-Admin. Aprobada, se publica con el sello; rechazada con un motivo de la lista cerrada, vuelve al Estudio; sin respuesta, se publica sola, sin sello. En código, `ExemptCampaignReview`. |
+| **Destino declarado** | Lo que la entidad dice de una campaña al 0 % al enviarla a revisión: a qué va el dinero (de una lista cerrada), a quién se pagará y, si es una actividad, su fecha, con el compromiso de quien firma de destinarlo solo a eso. Ya no cambia al publicarse. |
+| **Justificante del destino** | Documento opcional de una campaña al 0 % (presupuesto, reserva o carta de la ONG) que adelanta su revisión. Privado: lo ven quienes firman y el Super-Admin. No es la factura del proveedor de la liquidación. |
+| **Sello «Causa solidaria revisada por KORUM»** | Marca de la ficha, la tarjeta, el cartel y la tarjeta de WhatsApp de una campaña al 0 % que el Super-Admin aprobó de forma expresa. Dice que se revisó, nunca que se garantiza. |
 | **Reto colectivo** | Premio para un curso o equipo si suma un número de familias. Siempre en positivo. |
 | **Placa conmemorativa** | Reconocimiento físico opcional del logro, independiente del reto. |
 | **Quórum** | Número mínimo de firmas verificadas (`minVotes`) para que una idea pase a la doble firma. |

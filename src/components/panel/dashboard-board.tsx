@@ -243,6 +243,12 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySign
                       {t('card.paymentsClosed', { date: format.dateTime(new Date(item.closesAt), CLOSING_FORMAT) })}
                     </p>
                   ) : null}
+                  {item.exemptReview ? (
+                    <p className={`text-sm font-bold ${item.exemptReview.state === 'REJECTED' ? 'text-red-900' : 'text-amber-950'}`} data-testid={`exempt-review-${item.id}`}>
+                      <span aria-hidden="true">{item.exemptReview.state === 'PENDING' ? '⏳ ' : item.exemptReview.state === 'REJECTED' ? '↩️ ' : '⚠️ '}</span>
+                      {item.exemptReview.state === 'PENDING' ? t('card.exemptPending', { date: format.dateTime(new Date(item.exemptReview.deadlineIso), CLOSING_FORMAT) }) : t(item.exemptReview.state === 'REJECTED' ? 'card.exemptRejected' : item.exemptReview.automatic ? 'card.exemptNotPublishedAuto' : 'card.exemptNotPublished')}
+                    </p>
+                  ) : null}
                   {surpassed && !item.paymentsClosed ? (
                     <p className="text-sm font-bold text-emerald-900" data-testid={`goal-surpassed-${item.id}`}>
                       <span aria-hidden="true">{'🎉 '}</span>

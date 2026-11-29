@@ -108,6 +108,8 @@ export const SUSPENSION_READ_ACTIONS = [
   'activity_fund.receipt',
   'payout.read',
   'payout.invoice_open',
+  // Abrir el justificante de una campaña al 0 % (Sprint 5.18a3): es leer un documento propio, como la factura del proveedor.
+  'exempt_review.evidence_open',
   'expired.read',
   'gate.admin_view',
   'gate.list',

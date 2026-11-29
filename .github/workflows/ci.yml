@@ -13,7 +13,8 @@ jobs:
   quality:
     name: Puertas 1, 2 y 4
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 50 minutos: con todas las puertas el trabajo ya tardaba 29 y el del Sprint 5.18a2 se cortó a los 30 en mitad de las E2E (revisión del CI del Sprint 5.18a3).
+    timeout-minutes: 50
     services:
       postgres:
         image: postgres:16

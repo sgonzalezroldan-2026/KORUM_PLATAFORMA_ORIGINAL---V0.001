@@ -7,7 +7,8 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { MAX_OPEN_DRAFTS, getPosterData, getStudioInitiative, getStudioOverview, loadStudioContext } from '@/repositories/studio.repository';
 import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { discardStudioDraft, publishStudioInitiative, saveStudioDraft, StudioError } from '@/services/panel/studio.service';
-import { createInitiative, createOrganization, createTestClient, createUser } from './test-database';
+import { decideExemptReview } from '@/services/admin/exempt-review-admin.service';
+import { createInitiative, createOrganization, createTestClient, createUser, verifiedSuperadmin } from './test-database';
 
 /**
  * Sprint 4.3 · Estudio de edición contra PostgreSQL real (QA-S01): guardar y publicar recalcula la pizarra en el servidor con las reglas y los cupos de
@@ -360,8 +361,15 @@ describe('correcciones de la auditoría del 4.3', () => {
 
   it('una campaña publicada al 0 % no puede cambiar su texto a uno de equipamiento, y queda rastro', async () => {
     const { organization, director } = await entity();
-    const exempt = budget({ category: 'Comunidad y Viajes', title: 'Excursión de fin de curso', description: 'Autocar y entradas' });
-    const published = await publishStudioInitiative(db, director, organization.id, { draft: exempt, expectedGoalCents: (await saveStudioDraft(db, director, organization.id, exempt)).goalCents });
+    // Desde el Sprint 5.18a3 una campaña al 0 % declara su destino y pasa por la revisión del Super-Admin antes de publicarse.
+    const exempt = budget({ category: 'Comunidad y Viajes', title: 'Excursión de fin de curso', description: 'Autocar y entradas', exemptPurpose: { type: 'COMMUNITY_EVENT', payeeName: 'Autocares del Valle', activityOn: new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10) } });
+    const saved = await saveStudioDraft(db, director, organization.id, exempt);
+    const published = await publishStudioInitiative(db, director, organization.id, { draft: { ...exempt, initiativeId: saved.initiativeId }, expectedGoalCents: saved.goalCents, exemptCommitment: true });
+    expect(published.published).toBe(false);
+    const review = await db.exemptCampaignReview.findFirstOrThrow({ where: { initiativeId: published.initiativeId, status: 'PENDING' } });
+    const { actor } = await verifiedSuperadmin(db);
+    await decideExemptReview(db, actor, review.id, { decision: 'APPROVE' });
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: published.initiativeId } })).status).toBe('FUNDRAISING');
     const error = await reason(saveStudioDraft(db, director, organization.id, { ...exempt, initiativeId: published.initiativeId, description: '12 ventiladores y aire acondicionado' }));
     expect(error.reason).toBe('SEMANTIC_LOCK');
     expect((await db.initiative.findUniqueOrThrow({ where: { id: published.initiativeId } })).description).toBe('Autocar y entradas');

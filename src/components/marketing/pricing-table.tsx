@@ -17,6 +17,8 @@ export async function PricingTable({ pricing, locale }: { pricing: PublicPricing
     [text('tier1Label'), text('tier1Value')],
     [text('tier2Label'), text('tier2Value')],
     [text('tier3Label'), text('tier3Value')],
+    // Sprint 5.18a3 (decisión 142): las causas solidarias van al 0 % y KORUM las revisa; el sello es el reclamo para los colegios.
+    [text('socialLabel'), text('socialValue')],
     [text('maintLabel'), text(pricing.maintActive ? 'maintOn' : 'maintOff')],
     [text('gatewayLabel'), text('gatewayValue')],
     [text('ticketsLabel'), text('ticketsValue')],

@@ -27,6 +27,22 @@ export interface DashboardInitiative {
   totalContributions: number;
   /** Sigue recaudando, pero sus pagos ya se cerraron (20 minutos antes del cierre, Sprint 5.17b): lo calcula el servidor. */
   paymentsClosed?: boolean;
+  /**
+   * Campaña al 0 % todavía en el Estudio (Sprint 5.18a3): en revisión por KORUM (hasta `deadlineIso`), no aprobada, o aprobada pero sin publicar porque algo
+   * cambió. `null` en cualquier otro caso.
+   */
+  exemptReview?: { state: 'PENDING'; deadlineIso: string } | { state: 'REJECTED' } | { state: 'NOT_PUBLISHED'; automatic: boolean } | null;
+}
+
+/** El estado de la revisión que enseña la tarjeta de un borrador al 0 %. */
+export function dashboardExemptReview(item: { status: string; exemptReviewDeadlineAt: Date | null; exemptReviews: ReadonlyArray<{ status: string; publishedAt: Date | null; publishFailure: string | null }> }): DashboardInitiative['exemptReview'] {
+  if (item.status !== 'BUDGETING') return null;
+  if (item.exemptReviewDeadlineAt) return { state: 'PENDING', deadlineIso: item.exemptReviewDeadlineAt.toISOString() };
+  const last = item.exemptReviews[0];
+  if (!last) return null;
+  if (last.status === 'REJECTED') return { state: 'REJECTED' };
+  if ((last.status === 'APPROVED' || last.status === 'AUTO_APPROVED') && last.publishedAt === null && last.publishFailure !== null) return { state: 'NOT_PUBLISHED', automatic: last.status === 'AUTO_APPROVED' };
+  return null;
 }
 
 export interface DashboardFilters {

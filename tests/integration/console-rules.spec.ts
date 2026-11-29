@@ -346,7 +346,7 @@ describe('QA-A04 · campañas al 0 % por revisar', () => {
       expect(rows.find((row) => row.initiativeId === quiet.id)).toMatchObject({ lockTriggered: false });
       for (const hidden of [withFee, withExempt, withMedal, ticketing, cancelled, noGoal]) expect(rows.some((row) => row.initiativeId === hidden.id)).toBe(false);
       // Sin datos personales: solo lo que hace falta para revisar.
-      expect(Object.keys(rows[0]!).sort()).toEqual(['category', 'goalCents', 'initiativeId', 'lastSavedAt', 'lockTriggered', 'organizationId', 'organizationName', 'status', 'title']);
+      expect(Object.keys(rows[0]!).sort()).toEqual(['category', 'goalCents', 'initiativeId', 'lastSavedAt', 'lockTriggered', 'organizationId', 'organizationName', 'review', 'status', 'textChange', 'title']);
     } finally {
       await setGlobalCategoryRule(db, await verified(), { name: exempt, rule: 'EXEMPT' });
     }

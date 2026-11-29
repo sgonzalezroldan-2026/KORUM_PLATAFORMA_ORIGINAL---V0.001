@@ -62,6 +62,22 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
             </p>
           </section>
         ) : null}
+        {overview.exemptReviews.pending > 0 ? (
+          // Campañas al 0 % que esperan la decisión de KORUM (Sprint 5.18a3, decisión 138): sin respuesta en 5 días se publican solas, sin sello.
+          <section aria-labelledby="exempt-reviews-banner" className={`rounded-xl border-2 p-4 ${overview.exemptReviews.dueSoon > 0 ? 'border-red-700 bg-red-50 text-red-950' : 'border-varsity-gold bg-amber-50 text-amber-950'}`} data-testid="exempt-reviews-banner">
+            <h2 id="exempt-reviews-banner" className="font-corp text-lg font-extrabold">
+              <span aria-hidden="true">{'📨 '}</span>
+              {t('exemptReviews.bannerTitle', { count: overview.exemptReviews.pending })}
+            </h2>
+            <p>
+              {overview.exemptReviews.dueSoon > 0 ? `${t('exemptReviews.bannerDueSoon', { count: overview.exemptReviews.dueSoon })} ` : ''}
+              {t('exemptReviews.bannerText')}{' '}
+              <Link href="/admin/revisiones" className="inline-flex min-h-11 items-center font-bold underline">
+                {t('exemptReviews.bannerLink')}
+              </Link>
+            </p>
+          </section>
+        ) : null}
         <ConsoleSummary
           data={{
             openAlerts: overview.openAlerts,
@@ -80,6 +96,9 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
           ))}
           <Link href="/admin/entidades" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-entities">
             {t('nav.entities', { count: overview.pendingKyb })}
+          </Link>
+          <Link href="/admin/revisiones" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-exempt-reviews">
+            {t('nav.exemptReviews', { count: overview.exemptReviews.pending })}
           </Link>
           <Link href="/admin/reglas" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-rules">
             {t('nav.rules')}

@@ -65,6 +65,19 @@ export const PUBLIC_ORGANIZATION_WHERE = {
   suspensions: { none: { liftedAt: null, initiativeId: null, hidesPublic: true } }
 } satisfies Prisma.OrganizationWhereInput;
 
+/**
+ * Campañas, de entre `initiativeIds`, que tienen una suspensión activa, propia o de su entidad (aunque no oculte la ficha). El sello «Causa solidaria revisada
+ * por KORUM» no se enseña en ellas: ni en el portal ni en el cartel (auditoría antifraude del 5.18a3, H6).
+ */
+export async function suspendedInitiativeIds(db: Db, initiativeIds: readonly number[]): Promise<Set<number>> {
+  if (initiativeIds.length === 0) return new Set();
+  const rows = await db.initiative.findMany({
+    where: { id: { in: [...initiativeIds] }, OR: [{ suspensions: { some: { liftedAt: null } } }, { organization: { suspensions: { some: { liftedAt: null, initiativeId: null } } } }] },
+    select: { id: true }
+  });
+  return new Set(rows.map((row) => row.id));
+}
+
 export const PUBLIC_INITIATIVE_WHERE = {
   suspensions: { none: { liftedAt: null, hidesPublic: true } }
 } satisfies Prisma.InitiativeWhereInput;

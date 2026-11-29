@@ -11,9 +11,12 @@ import { computeVoucherBoard } from '@/core/studio/voucher-board';
 import type { RewardPreset, StudioDraft } from '@/core/studio/studio-draft';
 import { Link, useRouter } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
-import { absoluteUrl } from '@/lib/seo/marketing-routes';
 import { StudioBoardView } from './studio-board-view';
 import { StudioFields, type StudioFieldErrors, type StudioLock } from './studio-fields';
+import { StudioExemptSection, type ExemptReviewView } from './studio-exempt-section';
+import { StudioPublishConfirm } from './studio-publish-confirm';
+import { StudioPublishedNotice, StudioSubmittedNotice } from './studio-notices';
+import { EMPTY_EXEMPT_PURPOSE, needsExemptReview } from '@/core/studio/exempt-review-rules';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
 /**
@@ -57,6 +60,11 @@ export interface StudioWorkbenchProps {
    * devolvió un cobro). Su pizarra enseña las cifras guardadas y nada se edita (Sprint 5.6).
    */
   resized?: { originalGoalCents: number; votedGoalCents: number } | null;
+  /** Campaña al 0 % (Sprint 5.18a3): el estado de su revisión por KORUM y el justificante. `null` en una campaña nueva o que nunca se envió. */
+  exemptReview?: ExemptReviewView | null;
+  /** Se acaba de enviar a revisión (`?enviada=1`). */
+  justSubmitted?: boolean;
+  evidenceMaxBytes?: number;
 }
 
 type Message = { tone: 'error' | 'success' | 'info'; text: string; list?: string[] } | null;
@@ -70,6 +78,7 @@ const FIELD_FOR: Partial<Record<PublishBlocker, keyof StudioFieldErrors>> = {
   CLOSING_INVALID: 'closesOn',
   CLOSING_PAST: 'closesOn',
   CLOSING_TOO_LATE: 'closesOn',
+  CLOSING_TOO_SOON_FOR_REVIEW: 'closesOn',
   TICKET_MAX_ZERO: 'ticketMax',
   TICKET_PRICE_ZERO: 'ticketPrice',
   TICKET_FEE_EXCEEDS_PRICE: 'ticketPrice',
@@ -82,7 +91,10 @@ const FIELD_FOR: Partial<Record<PublishBlocker, keyof StudioFieldErrors>> = {
 
 const VOUCHER_LIVE = new Set<PublishBlocker>(['TICKET_PRICE_ZERO', 'TICKET_FEE_EXCEEDS_PRICE', 'VOUCHER_MAX_ZERO', 'VOUCHER_TARGET_ZERO']);
 
-const ERROR_KEYS = ['INVALID_INPUT', 'PROBLEMS', 'BLOCKED', 'NOT_EDITABLE', 'STALE_BOARD', 'QUOTA', 'NOT_PUBLISHABLE', 'TOO_MANY_DRAFTS', 'SEMANTIC_LOCK', 'FORBIDDEN'];
+const ERROR_KEYS = ['INVALID_INPUT', 'PROBLEMS', 'BLOCKED', 'NOT_EDITABLE', 'STALE_BOARD', 'QUOTA', 'NOT_PUBLISHABLE', 'TOO_MANY_DRAFTS', 'SEMANTIC_LOCK', 'IN_REVIEW', 'FORBIDDEN'];
+
+/** Lo que falta del destino de una campaña al 0 %: tras el primer intento se avisa junto a su campo, en la sección del destino. */
+const EXEMPT_FIELD_BLOCKERS = new Set<PublishBlocker>(['EXEMPT_PURPOSE_MISSING', 'EXEMPT_PAYEE_MISSING', 'EXEMPT_ACTIVITY_DATE_MISSING', 'EXEMPT_ACTIVITY_DATE_INVALID']);
 
 /**
  * Aviso de «borrador guardado» de una campaña recién creada. Si Next vuelve a montar el Estudio con la campaña ya en la dirección, el aviso no puede perderse: el
@@ -90,7 +102,7 @@ const ERROR_KEYS = ['INVALID_INPUT', 'PROBLEMS', 'BLOCKED', 'NOT_EDITABLE', 'STA
  */
 let carriedSavedNotice: { initiativeId: number; message: Exclude<Message, null> } | null = null;
 
-export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, rewardPresets, nowIso, today, maxCloseOn, justPublished, shareText, resized = null }: StudioWorkbenchProps) {
+export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, rewardPresets, nowIso, today, maxCloseOn, justPublished, shareText, resized = null, exemptReview = null, justSubmitted = false, evidenceMaxBytes = 4 * 1024 * 1024 }: StudioWorkbenchProps) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('panel.studio');
   const current = useLocale();
@@ -101,6 +113,8 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
   const [busy, setBusy] = useState<'save' | 'publish' | 'discard' | null>(null);
   const [confirming, setConfirming] = useState<'publish' | 'discard' | null>(null);
   const [attempted, setAttempted] = useState(false);
+  // Compromiso de quien firma al enviar una campaña al 0 % a revisión (condiciones para entidades §6.1): se marca cada vez, en la confirmación.
+  const [committed, setCommitted] = useState(false);
   const [message, setMessage] = useState<Message>(() => (carriedSavedNotice !== null && carriedSavedNotice.initiativeId === initialDraft.initiativeId ? carriedSavedNotice.message : null));
   const confirmRef = useRef<HTMLDivElement>(null);
   const publishedRef = useRef<HTMLDivElement>(null);
@@ -137,7 +151,13 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
   const resizedBoard = resizedResult?.kind === 'OK' ? resizedResult.board : null;
   // Lo guardado no cuadra con la meta: se avisa y no se enseña ninguna pizarra (una pizarra de dinero nunca se enseña descuadrada).
   const resizedMismatch = resizedResult?.kind === 'MISMATCH';
-  const blockers = useMemo(() => (editable ? publishBlockers(context, draft, board, now) : []), [context, draft, board, now, editable]);
+  const reviewDone = exemptReview?.approvedReusable === true;
+  const blockers = useMemo(() => (editable ? publishBlockers(context, draft, board, now, { reviewDone }) : []), [context, draft, board, now, editable, reviewDone]);
+  // Campaña al 0 % (Sprint 5.18a3): al publicarla pasa por la revisión de KORUM, salvo que ya tenga una aprobación de este mismo texto.
+  const exemptActive = board.kind === 'BUDGET' && needsExemptReview(draft, board);
+  const reviewNeeded = editable && exemptActive && !reviewDone;
+  // La sección sale en cuanto la categoría es al 0 % (aún sin presupuesto), para que la entidad sepa desde el principio lo que se le pedirá.
+  const showExempt = exemptActive || (board.kind === 'BUDGET' && board.categoryExempt) || (exemptReview?.pendingDeadlineIso ?? null) !== null || (exemptReview?.last ?? null) !== null || (draft.exemptPurpose?.type ?? null) !== null;
   // En vivo solo las fechas (su error se arregla al momento); lo demás, tras el primer intento de guardar o publicar: no se grita a quien aún está escribiendo.
   const live = useMemo<PublishBlocker[]>(
     () => [
@@ -156,13 +176,14 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
   }
   const needsKyb = blockers.includes('KYB');
   // Lo que ya tiene su aviso junto al campo no se repite en la lista del panel (que en móvil queda al final de la página).
-  const blockerList = blockers.filter((blocker) => blocker !== 'KYB' && !(FIELD_FOR[blocker] && attempted));
+  const blockerList = blockers.filter((blocker) => blocker !== 'KYB' && !((FIELD_FOR[blocker] || EXEMPT_FIELD_BLOCKERS.has(blocker)) && attempted));
 
   function change(patch: Partial<StudioDraft>) {
     setDraft((previous) => ({ ...previous, ...patch }));
     carriedSavedNotice = null;
     setMessage(null);
     setConfirming(null);
+    setCommitted(false);
   }
 
   function rememberInitiative(initiativeId: number) {
@@ -208,9 +229,13 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
     setMessage(null);
     const wasNew = draft.initiativeId === null;
     try {
-      const result = await publishStudioAction(orgSlug, { draft, expectedGoalCents: board.goalCents });
+      const result = await publishStudioAction(orgSlug, { draft, expectedGoalCents: board.goalCents, ...(reviewNeeded && committed ? { exemptCommitment: true as const } : {}) });
       if (result.status === 'PUBLISHED') {
         router.replace(`/panel/${orgSlug}/estudio?${new URLSearchParams({ iniciativa: String(result.initiativeId), publicada: '1' }).toString()}`);
+        return;
+      }
+      if (result.status === 'IN_REVIEW') {
+        router.replace(`/panel/${orgSlug}/estudio?${new URLSearchParams({ iniciativa: String(result.initiativeId), enviada: '1' }).toString()}`);
         return;
       }
       if (result.status === 'ERROR') {
@@ -284,32 +309,38 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
                     </Link>
                   </li>
                 ) : null}
-                {blockerList.map((blocker) => (
-                  <li key={blocker}>{t(`blockers.${blocker}`)}</li>
-                ))}
+                {blockerList.map((blocker) =>
+                  // Lo que falta del destino se rellena en su sección, más abajo: el aviso lleva a ella (revisión de experiencia del 5.18a3).
+                  EXEMPT_FIELD_BLOCKERS.has(blocker) ? (
+                    <li key={blocker}>
+                      <a href="#studio-exempt-title" className="inline-flex min-h-11 items-center font-bold text-amber-300 underline underline-offset-4">
+                        {t(`blockers.${blocker}`)}
+                      </a>
+                    </li>
+                  ) : (
+                    <li key={blocker}>{t(`blockers.${blocker}`)}</li>
+                  )
+                )}
               </ul>
             </div>
           )}
           {confirming === 'publish' ? (
-            <div ref={confirmRef} tabIndex={-1} role="alertdialog" aria-labelledby="studio-confirm-title" onKeyDown={onConfirmKey} className="flex flex-col gap-3 rounded-xl bg-amber-50 p-3 text-amber-950">
-              <p id="studio-confirm-title" className="font-bold">
-                {t('confirm.title', { goal })}
-              </p>
-              <p className="text-sm">{t('confirm.body', { date: formatDate(draft.closesOn, locale) })}</p>
-              {draft.format === 'BUDGET' ? <p className="text-sm">{t('confirm.refund')}</p> : null}
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={`${primaryButton} sm:w-auto`} onClick={publish} data-testid="studio-confirm-publish">
-                  {t('confirm.yes')}
-                </button>
-                <button type="button" className={`${secondaryButton} sm:w-auto`} onClick={cancelConfirmation}>
-                  {t('confirm.no')}
-                </button>
-              </div>
-            </div>
+            <StudioPublishConfirm
+              confirmRef={confirmRef}
+              onKeyDown={onConfirmKey}
+              goal={goal}
+              closesOn={formatDate(draft.closesOn, locale)}
+              isBudget={draft.format === 'BUDGET'}
+              reviewNeeded={reviewNeeded}
+              committed={committed}
+              onCommittedChange={setCommitted}
+              onConfirm={publish}
+              onCancel={cancelConfirmation}
+            />
           ) : (
             <button ref={publishButton} type="button" className={primaryButton} disabled={!canPublish} aria-describedby={syncing ? 'studio-syncing' : blockers.length > 0 ? 'studio-publish-hint' : undefined} onClick={() => setConfirming('publish')} data-testid="studio-publish">
               <span aria-hidden="true">{'🚀 '}</span>
-              {busy === 'publish' ? t('actions.publishing') : t('actions.publish')}
+              {busy === 'publish' ? t('actions.publishing') : t(reviewNeeded ? 'actions.publishReview' : 'actions.publish')}
             </button>
           )}
           {blockers.length > 0 ? (
@@ -374,37 +405,17 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
 
   return (
     <div className="flex flex-col gap-5">
-      {justPublished && stored ? (
-        <div ref={publishedRef} tabIndex={-1} role="status" className="flex flex-col gap-2 rounded-2xl border-2 border-varsity-emerald bg-emerald-50 p-4 text-emerald-950" data-testid="studio-published">
-          <p className="font-corp text-lg font-extrabold">{t('published.title', { wallet: stored.walletEscrowId })}</p>
-          <p className="text-sm">{t('published.body')}</p>
-          <div className="flex flex-wrap gap-x-5">
-            {posterHref ? (
-              <Link href={posterHref} className={linkClass} data-testid="published-poster-link">
-                <span aria-hidden="true">{'🖨️ '}</span>
-                {t('links.poster')}
-              </Link>
-            ) : null}
-            {publicHref ? (
-              <Link href={publicHref} className={linkClass}>
-                {t('links.public')}
-              </Link>
-            ) : null}
-          </div>
-          {publicHref ? (
-            // Compartir al momento, que es cuando más se comparte (Sprint 5.5b, heredado del 4.3): la tarjeta de WhatsApp de la ficha ya lleva el avance.
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(shareText ?? t('published.whatsappText', { title: draft.title, url: absoluteUrl(locale, publicHref) }))}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-[#0f7a40] px-4 font-bold text-white hover:bg-[#0b5f31]"
-              data-testid="published-whatsapp-link"
-            >
-              <span aria-hidden="true">{'📲'}</span>
-              {t('published.whatsapp')}
+      {justPublished && stored ? <StudioPublishedNotice publishedRef={publishedRef} walletId={stored.walletEscrowId} posterHref={posterHref} publicHref={publicHref} title={draft.title} {...(shareText ? { shareText } : {})} /> : null}
+      {justSubmitted && exemptReview?.pendingDeadlineIso ? <StudioSubmittedNotice /> : null}
+      {exemptReview?.last?.status === 'REJECTED' && !exemptReview.pendingDeadlineIso ? (
+        <FormAlert tone="error" focusOnShow={false}>
+          <span data-testid="studio-exempt-rejected-banner">
+            {t('exempt.review.rejectedBanner')}{' '}
+            <a href="#studio-exempt-title" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+              {t('exempt.review.rejectedBannerLink')}
             </a>
-          ) : null}
-        </div>
+          </span>
+        </FormAlert>
       ) : null}
       {lock === 'SOFT' ? <FormAlert tone="info">{t(isVoucherDraft(draft) ? 'lock.softVouchers' : 'lock.soft')}</FormAlert> : null}
       {resizedMismatch ? (
@@ -423,7 +434,7 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
               : t('resized.detail', { original: formatCents(resizedBoard.originalGoalCents, locale), goal: formatCents(resizedBoard.goalCents, locale) })}
           </p>
         </div>
-      ) : lock === 'ALL' ? (
+      ) : lock === 'ALL' && !exemptReview?.pendingDeadlineIso ? (
         <FormAlert tone="info">{t('lock.all')}</FormAlert>
       ) : null}
       {board.kind === 'BUDGET' && board.lock.blocked ? (
@@ -448,9 +459,26 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
         </FormAlert>
       ) : null}
       <div className="mobile-stack grid gap-6 lg:grid-cols-12">
-        <section aria-label={t('formLabel')} className="korum-trust-vault p-5 sm:p-6 lg:col-span-7">
-          <StudioFields draft={draft} context={context} lock={lock} rewardPresets={rewardPresets} ticketFeeUnitCents={ticketFeeUnitCents} board={board} today={today} maxCloseOn={maxCloseOn} onChange={change} errors={errors} />
-        </section>
+        <div className="flex flex-col gap-6 lg:col-span-7">
+          <section aria-label={t('formLabel')} className="korum-trust-vault p-5 sm:p-6">
+            <StudioFields draft={draft} context={context} lock={lock} rewardPresets={rewardPresets} ticketFeeUnitCents={ticketFeeUnitCents} board={board} today={today} maxCloseOn={maxCloseOn} onChange={change} errors={errors} />
+          </section>
+          {showExempt ? (
+            <StudioExemptSection
+              orgSlug={orgSlug}
+              // Recién creada, el Estudio se vuelve a montar al llegar la página: hasta entonces no se adjunta (el fichero elegido se perdería).
+              initiativeId={syncing ? null : draft.initiativeId}
+              purpose={draft.exemptPurpose ?? EMPTY_EXEMPT_PURPOSE}
+              onChange={(exemptPurpose) => change({ exemptPurpose })}
+              editable={editable}
+              showErrors={attempted}
+              blockers={blockers}
+              review={exemptReview}
+              today={today}
+              maxBytes={evidenceMaxBytes}
+            />
+          ) : null}
+        </div>
         <div className="lg:col-span-5">
           {resizedMismatch ? null : (
             <StudioBoardView board={board} context={context} contingencyBps={draft.contingencyBps} ticketFeeMode={draft.ticketFeeMode} footer={footer} resized={resizedBoard} resizedSettles={stored?.status === 'GOAL_REACHED' || stored?.status === 'CLOSED'} gatewayCovered={stored?.absorbsGatewayCostByKorum === true} />

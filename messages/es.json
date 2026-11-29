@@ -106,7 +106,8 @@
     "final": {
       "title": "Empieza hoy, sin coste de alta",
       "text": "Da de alta tu entidad en tres pasos y empieza a recoger las ideas de tu comunidad."
-    }
+    },
+    "badgeSocial": "Excursiones, colonias y becas al 0 % de comisión, con el sello «Causa solidaria revisada por KORUM»"
   },
   "status": {
     "initiative": {
@@ -1475,6 +1476,71 @@
         "title": "Vuestro importe sin comisión caduca pronto",
         "body": "A {organization} le queda importe sin comisión de plataforma sin usar, y caduca el {date}. Si tenéis una campaña en mente, es buen momento para publicarla. Lo que os queda está en la lista de abajo."
       }
+    },
+    "exemptReview": {
+      "cta": "Abrir la campaña en el Estudio",
+      "ctaPublished": "Ver el panel",
+      "facts": {
+        "campaign": "Campaña",
+        "lastDay": "Se publica sola, como muy tarde, el",
+        "reason": "Motivo"
+      },
+      "submitted": {
+        "subject": "Hemos recibido «{title}» para revisarla",
+        "preheader": "La revisamos en un máximo de 5 días: como muy tarde se publica el {date}.",
+        "title": "Vuestra campaña al 0 % está en revisión",
+        "body": "Gracias por enviar «{title}». Como es de una categoría sin comisión, KORUM la revisa para asegurar que el dinero va a una causa social. Lo hacemos en un máximo de 5 días: si no os respondemos antes, se publica sola el {date}.",
+        "noCharge": "Mientras tanto no está en el portal ni cobra. Si queréis cambiar algo, retiradla de la revisión desde el Estudio, editadla y volved a enviarla.",
+        "seal": "Si la aprobamos, su ficha, su cartel y su tarjeta de WhatsApp llevarán el sello «Causa solidaria revisada por KORUM», que da confianza a las familias."
+      },
+      "approved": {
+        "approved": {
+          "subject": "«{title}» está aprobada y ya recauda",
+          "title": "¡Campaña aprobada!",
+          "body": "KORUM ha revisado «{title}» y la ha aprobado como causa solidaria.",
+          "subjectNotPublished": "«{title}» está aprobada, pero falta publicarla",
+          "titleNotPublished": "Aprobada, pero sin publicar todavía"
+        },
+        "automatic": {
+          "subject": "«{title}» ya está publicada",
+          "title": "Vuestra campaña ya está publicada",
+          "body": "Han pasado 5 días sin respuesta de KORUM, así que «{title}» se ha publicado sola, como os dijimos.",
+          "subjectNotPublished": "Pasaron los 5 días de «{title}», pero falta publicarla",
+          "titleNotPublished": "Falta publicar vuestra campaña"
+        },
+        "note": "Nota de KORUM: {note}",
+        "publishedSeal": "Ya está en el portal y las familias pueden aportar. Su ficha, su cartel y su tarjeta de WhatsApp llevan el sello «Causa solidaria revisada por KORUM»: es buen momento para compartirla.",
+        "publishedNoSeal": "Ya está en el portal y las familias pueden aportar. Como no llegó a revisarse, no lleva el sello «Causa solidaria revisada por KORUM».",
+        "notPublished": "Pero todavía no se ha podido publicar: {reason} Abridla en el Estudio, revisadla y publicadla. Si no cambiáis el texto, el presupuesto ni el destino, no vuelve a revisión.",
+        "preheader": "Ya está en el portal y las familias pueden aportar.",
+        "preheaderNotPublished": "Falta un paso: publicarla desde el Estudio."
+      },
+      "failures": {
+        "CHANGED": "la campaña cambió mientras se revisaba.",
+        "FIGURES_CHANGED": "la meta ya no sale igual que cuando la enviasteis, porque han cambiado las tarifas o los cupos.",
+        "CLOSING_PAST": "su fecha de cierre ya ha pasado.",
+        "CLOSING_TOO_LATE": "su fecha de cierre pasa del plazo máximo de una campaña.",
+        "QUOTA": "el mantenimiento superaría el tope anual de la entidad.",
+        "KYB": "los documentos del titular no están verificados.",
+        "ENTITY_LEAVING": "la entidad ha pedido la baja en KORUM.",
+        "NOT_PUBLISHABLE": "la entidad o la campaña están suspendidas, o falta algo para publicarla."
+      },
+      "reasons": {
+        "NOT_IN_CATEGORY": "No es una causa de esta categoría (es equipamiento u obra, que va por tramos)",
+        "UNCLEAR_PURPOSE": "No queda claro a qué se destina el dinero, o falta información",
+        "AMOUNT_MISMATCH": "El importe no encaja con lo que se describe",
+        "IDENTIFIES_PERSON": "Señala a una persona o a un menor concreto",
+        "CONTENT_NOT_ALLOWED": "Contenido no permitido",
+        "OTHER": "Otro motivo"
+      },
+      "rejected": {
+        "subject": "«{title}» necesita cambios antes de publicarse",
+        "preheader": "Os contamos el motivo y cómo seguir.",
+        "title": "Vuestra campaña necesita cambios",
+        "body": "KORUM ha revisado «{title}» y, tal como está, no puede publicarse en una categoría sin comisión.",
+        "note": "Lo que os explica KORUM: {note}",
+        "next": "La campaña sigue en el Estudio como borrador, sin cobrar nada. Podéis corregirla y volver a enviarla, o cambiarla a una categoría por tramos y publicarla al momento."
+      }
     }
   },
   "nav": {
@@ -1638,7 +1704,9 @@
       "setupValue": "Gratis",
       "durationLabel": "Duración máxima de una campaña",
       "durationValue": "{maxDays} días desde su publicación",
-      "disclaimer": "La meta final de cada iniciativa la calcula el Estudio de la entidad con su presupuesto real; el simulador de la portada da una estimación."
+      "disclaimer": "La meta final de cada iniciativa la calcula el Estudio de la entidad con su presupuesto real; el simulador de la portada da una estimación.",
+      "socialLabel": "Causas solidarias: excursiones, colonias, viajes de estudios, becas y donaciones",
+      "socialValue": "0 % de comisión. KORUM las revisa en un máximo de 5 días y, si las aprueba, llevan el sello «Causa solidaria revisada por KORUM», que da confianza a las familias"
     },
     "pages": {
       "colegios": {
@@ -1983,6 +2051,10 @@
                 "a": "El alta es gratis. Cada curso tenéis {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después), para vuestras campañas del primer trimestre; después, del {t1Rate} al {t3Rate} según el tamaño de la iniciativa. Las tarifas completas están en la página de precios."
               },
               {
+                "q": "¿Las excursiones, las colonias y las becas pagan comisión?",
+                "a": "No: las causas solidarias (excursiones y salidas, viajes de estudios, actividades de la comunidad, becas y donaciones a una ONG) van al 0 % de comisión. Al publicarlas indicáis a qué va el dinero y a quién se pagará, y si queréis adjuntáis el presupuesto o la reserva. KORUM las revisa en un máximo de 5 días; si las aprueba, se publican con el sello «Causa solidaria revisada por KORUM», y si no responde a tiempo, se publican solas."
+              },
+              {
                 "q": "¿Puede darse de alta un colegio público?",
                 "a": "Sí, siempre a través de su AMPA/AFA, que es la entidad titular de los fondos. Los colegios concertados y privados lo hacen a través de su titular."
               },
@@ -2018,6 +2090,10 @@
               {
                 "q": "¿Cómo se protegen mis datos?",
                 "a": "No usamos cookies de seguimiento, el NIF se guarda cifrado y puedes pedir una copia o la supresión de tus datos cuando quieras."
+              },
+              {
+                "q": "¿Qué significa el sello «Causa solidaria revisada por KORUM»?",
+                "a": "Que KORUM revisó la campaña antes de publicarla y comprobó que su dinero va a una causa social: una excursión, unas colonias, unas becas o una donación solidaria. No es una garantía: de la campaña y de su dinero responde la entidad que la organiza. Y, como en todas, si no se llega a la meta se devuelve el 100 %."
               }
             ]
           }
@@ -2609,7 +2685,11 @@
         "followRefund": "Ver la devolución de «{title}»",
         "viewInStudio": "Ver en Estudio: {title}",
         "surpassed": "¡Meta superada! Sigue recaudando hasta el {date} (hora de España). Lo que llegue ahora va a la reserva adicional del proyecto.",
-        "paymentsClosed": "Los pagos ya están cerrados (se cierran 20 minutos antes de la hora de cierre); la campaña cierra el {date} (hora de España)."
+        "paymentsClosed": "Los pagos ya están cerrados (se cierran 20 minutos antes de la hora de cierre); la campaña cierra el {date} (hora de España).",
+        "exemptPending": "En revisión por KORUM: como muy tarde se publica el {date}",
+        "exemptRejected": "KORUM no la ha aprobado: abridla en el Estudio para ver el motivo",
+        "exemptNotPublished": "Aprobada, pero falta publicarla desde el Estudio",
+        "exemptNotPublishedAuto": "Pasaron los 5 días de la revisión: falta publicarla desde el Estudio"
       },
       "steps": {
         "moderation": "1. Moderación",
@@ -4025,7 +4105,8 @@
         "amountInvalid": "Escribid un importe válido, por ejemplo 1.250,50",
         "amountNegative": "El importe no puede ser negativo",
         "amountTooBig": "El importe es demasiado grande",
-        "publicTitle": "Lo que ven las familias"
+        "publicTitle": "Lo que ven las familias",
+        "closesOnHintExempt": "Como la revisión puede tardar {review} días, una campaña al 0 % debe cerrar al menos {days} días después de hoy."
       },
       "board": {
         "label": "Pizarra TCO de la campaña",
@@ -4037,7 +4118,7 @@
         },
         "base": "Proveedor + instalación",
         "contingency": "Reserva de mantenimiento, riesgos y contingencia ({pct})",
-        "net": "Neto garantizado para la entidad",
+        "net": "Neto para la entidad",
         "internalTitle": "Desglose interno de exenciones y pasarela",
         "line1": "1. Importe exento por defecto",
         "atZero": "{amount} al 0 %",
@@ -4097,7 +4178,13 @@
         "VALIDITY_BEFORE_CLOSE": "Los vales no pueden caducar antes del día de cierre de la venta.",
         "VALIDITY_TOO_LATE": "La validez de los vales no puede pasar de 12 meses desde el cierre de la venta.",
         "VOUCHER_MAX_ZERO": "Indica el tope de vales.",
-        "ENTITY_LEAVING": "Habéis pedido la baja en KORUM: ya no se publica nada nuevo."
+        "ENTITY_LEAVING": "Habéis pedido la baja en KORUM: ya no se publica nada nuevo.",
+        "EXEMPT_PURPOSE_MISSING": "Elegid el destino del dinero.",
+        "EXEMPT_PAYEE_MISSING": "Indicad a quién se pagará (al menos 2 letras).",
+        "EXEMPT_ACTIVITY_DATE_MISSING": "Indicad la fecha de la actividad.",
+        "EXEMPT_ACTIVITY_DATE_INVALID": "La fecha de la actividad no puede ser anterior a hoy ni pasar de dos años.",
+        "CLOSING_TOO_SOON_FOR_REVIEW": "Como la revisión puede tardar 5 días, una campaña al 0 % debe cerrar al menos 12 días después de hoy.",
+        "EXEMPT_COMMITMENT_MISSING": "Marcad el compromiso de destinar lo recaudado solo a lo declarado."
       },
       "errors": {
         "INVALID_INPUT": "Hay datos que no son válidos. Revisad el formulario.",
@@ -4110,7 +4197,8 @@
         "TOO_MANY_DRAFTS": "Hay demasiados borradores abiertos. Publicad o terminad alguno antes de crear otro.",
         "FORBIDDEN": "No tenéis permiso para hacer esto.",
         "generic": "Algo ha fallado. No se ha perdido nada: intentadlo de nuevo.",
-        "SEMANTIC_LOCK": "No se ha guardado: el texto habla de equipamiento o infraestructura y esta campaña se publicó en una categoría al 0 % de comisión. Mantened la descripción original."
+        "SEMANTIC_LOCK": "No se ha guardado: el texto habla de equipamiento o infraestructura y esta campaña se publicó en una categoría al 0 % de comisión. Mantened la descripción original.",
+        "IN_REVIEW": "La campaña está en revisión por KORUM y no se puede cambiar. Si queréis editarla, retiradla primero de la revisión."
       },
       "actions": {
         "publish": "Guardar y publicar en KORUM",
@@ -4121,14 +4209,19 @@
         "saving": "Guardando…",
         "saveChanges": "Guardar cambios",
         "discard": "Descartar este borrador",
-        "discarding": "Descartando…"
+        "discarding": "Descartando…",
+        "publishReview": "Enviar a revisión y publicar"
       },
       "confirm": {
         "title": "¿Publicar la campaña con una meta de {goal}?",
         "body": "Al publicar se reservan los cupos de la entidad y ya no se pueden cambiar el presupuesto, el precio, el aforo ni la fecha de cierre ({date}). Las familias podrán participar desde este momento.",
         "yes": "Sí, publicar",
         "no": "No, seguir editando",
-        "refund": "Si no se llega a la meta, se devuelve el 100 % a cada familia."
+        "refund": "Si no se llega a la meta, se devuelve el 100 % a cada familia.",
+        "reviewTitle": "¿Enviar la campaña a la revisión de KORUM con una meta de {goal}?",
+        "reviewBody": "Como es de una categoría al 0 %, KORUM la revisa antes de publicarla, en un máximo de {days} días; si no os respondemos antes, se publica sola. Mientras tanto no cobra y no se puede editar. Al publicarse se reservan los cupos y ya no cambian el presupuesto, el destino ni la fecha de cierre ({date}). Si se publica sola, sin nuestra revisión, no lleva el sello.",
+        "commitment": "Nos comprometemos a destinar lo recaudado solo a lo declarado. Si al liquidar la factura no corresponde, KORUM podrá cobrar la comisión normal de su tramo (condiciones para entidades, punto 6.1).",
+        "sendToReview": "Sí, enviar a revisión"
       },
       "saved": {
         "draft": "Borrador guardado. Meta actual: {goal}.",
@@ -4177,7 +4270,8 @@
         "guaranteeTickets": "Pago seguro con PAYCOMET. Si el evento se cancela, te devolvemos el 100 % de lo que pagaste, al mismo medio de pago. Hucha de la iniciativa {wallet}.",
         "metaTitle": "Cartel A4 con QR",
         "defaultMessageVouchers": "Escanea el código QR con tu móvil, elige cuántos vales quieres y paga con Bizum o tarjeta en 10 segundos.",
-        "guaranteeVouchers": "Pago seguro con PAYCOMET. Si no gastas ningún vale, puedes pedir la devolución del 100 % durante 14 días. Hucha de la iniciativa {wallet}."
+        "guaranteeVouchers": "Pago seguro con PAYCOMET. Si no gastas ningún vale, puedes pedir la devolución del 100 % durante 14 días. Hucha de la iniciativa {wallet}.",
+        "socialReviewed": "Causa solidaria revisada por KORUM"
       },
       "discard": {
         "title": "¿Descartar este borrador?",
@@ -4282,6 +4376,99 @@
         "boardFee": "Gastos de gestión digital por compra",
         "feeModeAdd": "Sumarlos a quien compra",
         "feeModeInc": "Asumirlos dentro del precio del vale"
+      },
+      "exempt": {
+        "title": "Campaña al 0 %: ¿a qué va el dinero?",
+        "intro": "Las campañas sin comisión son para causas sociales. Antes de publicarse, KORUM las revisa en un máximo de {days} días; si no os respondemos antes, se publican solas. Contadnos en tres datos a qué va el dinero.",
+        "sealPromise": "Si la aprobamos, la ficha, el cartel y la tarjeta de WhatsApp llevan el sello «Causa solidaria revisada por KORUM». Si se publica sola a los {days} días sin que la hayamos revisado, no lleva el sello.",
+        "purposes": {
+          "TRIP_OR_CAMP": "Excursión, salida, colonias, campus o torneo",
+          "STUDY_TRIP": "Viaje de estudios o de fin de curso",
+          "COMMUNITY_EVENT": "Fiesta o actividad de la comunidad",
+          "SCHOLARSHIP": "Becas: comedor, material o actividades para quien lo necesita",
+          "NGO_DONATION": "Donación a una ONG o a una causa solidaria",
+          "OTHER_SOCIAL": "Otra causa social (explicadla en la descripción)"
+        },
+        "purposeHints": {
+          "TRIP_OR_CAMP": "Indicad la empresa de autocares, el albergue o la instalación, y el día de la salida.",
+          "STUDY_TRIP": "Indicad la agencia o el alojamiento, y el día de salida.",
+          "COMMUNITY_EVENT": "Indicad a quién se paga (catering, sonido, alquiler) y el día.",
+          "SCHOLARSHIP": "Indicad a quién se paga (comedor, librería, la propia actividad). Nunca el nombre de una familia ni de un menor.",
+          "NGO_DONATION": "Indicad el nombre de la ONG o de la causa que recibe el dinero.",
+          "OTHER_SOCIAL": "Explicad en la descripción de la campaña a quién ayuda y en qué se gasta."
+        },
+        "fields": {
+          "type": "Destino del dinero",
+          "typeHint": "Elegid el que mejor lo describe.",
+          "typeChoose": "Elegid un destino",
+          "payee": "A quién se pagará",
+          "payeeHint": "Una empresa, un albergue, una ONG o el servicio que se paga. Nunca el nombre de una familia.",
+          "activityRequired": "Fecha de la actividad",
+          "activityOptional": "Fecha de la actividad (opcional)",
+          "activityHint": "El día previsto. Puede ser después del cierre de la campaña."
+        },
+        "evidence": {
+          "title": "Justificante (opcional)",
+          "hint": "El presupuesto, la reserva o la carta de la ONG, en PDF o en foto (hasta 4 MB). No es obligatorio, pero las campañas que lo traen se revisan primero. Solo lo ven quienes firman y KORUM.",
+          "saveFirst": "Guardad el borrador para poder adjuntarlo.",
+          "open": "Ver el justificante",
+          "remove": "Quitar",
+          "removing": "Quitando…",
+          "replace": "Cambiar por otro",
+          "choose": "Elegid el archivo",
+          "upload": "Adjuntar",
+          "uploading": "Adjuntando…",
+          "uploaded": "Justificante adjuntado.",
+          "removed": "Justificante quitado.",
+          "failed": "No se ha podido. Comprobad que es un PDF o una foto y volved a intentarlo.",
+          "tooLarge": "El archivo pasa de 4 MB. Probad con una foto más pequeña o un PDF comprimido.",
+          "rateLimited": "Habéis subido muchos archivos seguidos. Esperad unos minutos y volved a intentarlo."
+        },
+        "review": {
+          "pendingTitle": "En revisión por KORUM",
+          "pendingBody": "No está en el portal ni cobra todavía. Si no os respondemos antes, se publica sola el {date}. Os avisaremos por email.",
+          "withdraw": "Retirarla de la revisión para editarla",
+          "withdrawing": "Retirando…",
+          "withdrawFailed": "No se ha podido retirar: puede que KORUM acabe de decidir. Recargad la página.",
+          "rejectedTitle": "KORUM no ha aprobado esta campaña tal como está",
+          "reason": "Motivo:",
+          "rejectedNext": "Corregidla y volved a enviarla, o elegid una categoría por tramos: entonces se publica al momento.",
+          "failedTitle": "Aprobada, pero no se pudo publicar",
+          "failedReusable": "Revisad la fecha y la pizarra y publicadla: como no habéis cambiado el texto, el presupuesto ni el destino, no vuelve a revisión.",
+          "failedChanged": "Habéis cambiado el texto, el presupuesto o el destino: al publicarla vuelve a revisión.",
+          "sealed": "Revisada y aprobada por KORUM el {date}: lleva el sello «Causa solidaria revisada por KORUM».",
+          "failedTitleAuto": "Pasaron los 5 días, pero no se pudo publicar",
+          "rejectedBanner": "KORUM no ha aprobado esta campaña tal como está.",
+          "rejectedBannerLink": "Ver el motivo y qué hacer"
+        },
+        "reasons": {
+          "NOT_IN_CATEGORY": "No es una causa de esta categoría (es equipamiento u obra, que va por tramos)",
+          "UNCLEAR_PURPOSE": "No queda claro a qué se destina el dinero, o falta información",
+          "AMOUNT_MISMATCH": "El importe no encaja con lo que se describe",
+          "IDENTIFIES_PERSON": "Señala a una persona o a un menor concreto",
+          "CONTENT_NOT_ALLOWED": "Contenido no permitido",
+          "OTHER": "Otro motivo"
+        },
+        "failures": {
+          "CHANGED": "La campaña cambió mientras se revisaba.",
+          "FIGURES_CHANGED": "La meta ya no sale igual que cuando la enviasteis, porque han cambiado las tarifas o los cupos.",
+          "CLOSING_PAST": "Su fecha de cierre ya ha pasado: elegid otra.",
+          "CLOSING_TOO_LATE": "Su fecha de cierre pasa del plazo máximo de una campaña: elegid una anterior.",
+          "QUOTA": "El mantenimiento superaría el tope anual de la entidad.",
+          "KYB": "Los documentos del titular no están verificados.",
+          "ENTITY_LEAVING": "La entidad ha pedido la baja en KORUM.",
+          "NOT_PUBLISHABLE": "La entidad o la campaña están suspendidas, o falta algo para publicarla."
+        },
+        "declared": {
+          "none": "Sin indicar",
+          "activity": "Fecha de la actividad",
+          "noEvidence": "Sin justificante",
+          "locked": "Lo declarado ya no se puede cambiar: es lo que revisó KORUM."
+        }
+      },
+      "submitted": {
+        "title": "Enviada a revisión",
+        "body": "KORUM la revisa en un máximo de {days} días y os avisa por email. Si no os respondemos antes, se publica sola. Mientras tanto no cobra. Si se publica sola, no lleva el sello."
       }
     },
     "payouts": {
@@ -5074,7 +5261,8 @@
       "support": "Soporte ({count, plural, =0 {nada pendiente} one {# consulta} other {# consultas}})",
       "repartos": "Repartos por resolver",
       "settings": "Ajustes",
-      "audit": "Auditoría"
+      "audit": "Auditoría",
+      "exemptReviews": "Campañas al 0 % ({count, plural, =0 {nada por revisar} one {# por revisar} other {# por revisar}})"
     },
     "sections": {
       "business": "Negocio: ingresos reales y proyectados"
@@ -6196,7 +6384,7 @@
       },
       "exempt": {
         "title": "Campañas al 0 % por revisar",
-        "hint": "El candado de equipamiento es un filtro de buena fe. Aquí están las campañas de presupuesto que siguen en una categoría exenta, las más recientes primero, con una marca si el candado saltó alguna vez.",
+        "hint": "Las campañas de presupuesto en categorías al 0 % pasan por tu revisión antes de publicarse. En su bandeja están las que esperan y las que ya recaudan, con el filtro de equipamiento y los cambios de texto.",
         "none": "No hay campañas de presupuesto en categorías al 0 %.",
         "scrollHint": "Desliza la tabla hacia los lados para ver todas las columnas.",
         "region": "Campañas en categorías al 0 %",
@@ -6208,7 +6396,8 @@
           "status": "Estado",
           "goal": "Meta",
           "saved": "Último guardado",
-          "lock": "Filtro de equipamiento"
+          "lock": "Filtro de equipamiento",
+          "review": "Revisión"
         },
         "status": {
           "BUDGETING": "En presupuesto",
@@ -6222,7 +6411,19 @@
           "CANCELLED": "Cancelada"
         },
         "lockYes": "Saltó el filtro: el texto parecía de equipamiento",
-        "lockNo": "No ha saltado"
+        "lockNo": "No ha saltado",
+        "link": "Ir a las campañas al 0 % ({count, plural, =0 {ninguna en la lista} one {# en la lista} other {# en la lista}})",
+        "review": {
+          "APPROVED": "Aprobada por KORUM",
+          "AUTO_APPROVED": "Publicada sola a los 5 días",
+          "NONE": "Sin revisión previa",
+          "PENDING": "En revisión"
+        },
+        "textChanged": "Texto cambiado desde la revisión",
+        "textBefore": "Lo que se revisó",
+        "textAfter": "Lo que pone ahora",
+        "rewardChanged": "Premio del reto (lo que se revisó y lo que pone ahora)",
+        "rewardNone": "Sin premio"
       },
       "fieldErrorServer": "Este valor no se puede guardar ahora. Déjalo como estaba y guarda de nuevo.",
       "fieldErrorMonths": "Escribe un número entero de meses, de {min} a {max}."
@@ -6944,6 +7145,81 @@
     "accessReview": {
       "bannerDue": "Toca revisar quién tiene acceso a la consola (se hace cada 6 meses).",
       "bannerLink": "Revisar el equipo"
+    },
+    "exemptReviews": {
+      "metaTitle": "Campañas al 0 % por revisar",
+      "back": "← Volver a la consola",
+      "title": "Campañas al 0 % por revisar",
+      "intro": "Las campañas de categoría sin comisión esperan tu decisión hasta {days} días, sin cobrar. Si las apruebas, se publican al momento con el sello «Causa solidaria revisada por KORUM»; si no respondes, se publican solas y sin sello. Si las rechazas, vuelven al Estudio con tu motivo.",
+      "pendingTitle": "Por revisar ({count})",
+      "pendingHint": "Primero las que traen justificante; dentro de cada grupo, las que antes vencen.",
+      "publishedTitle": "Campañas en categorías al 0 %",
+      "publishedHint": "Las más recientes primero, con cómo se publicaron y si su texto cambió después de la revisión. Si algo no cuadra, suspéndela desde la ficha de su entidad.",
+      "empty": "No hay campañas esperando revisión.",
+      "dueToday": "Se publica sola hoy",
+      "daysLeft": "{count, plural, one {Queda # día} other {Quedan # días}}",
+      "withEvidence": "Con justificante",
+      "withoutEvidence": "Sin justificante",
+      "lockTriggered": "El filtro de equipamiento saltó alguna vez",
+      "previousRejections": "{count, plural, one {Rechazada # vez antes} other {Rechazada # veces antes}}",
+      "fields": {
+        "category": "Categoría",
+        "goal": "Meta",
+        "purpose": "Destino declarado",
+        "payee": "A quién se pagará",
+        "activity": "Fecha de la actividad",
+        "noDate": "Sin fecha",
+        "submitted": "Enviada",
+        "description": "Descripción",
+        "evidence": "Justificante"
+      },
+      "openEvidence": "Abrir el justificante",
+      "autoNote": "Si no decides antes del {date}, se publica sola y sin sello.",
+      "bannerTitle": "{count, plural, one {# campaña al 0 % espera tu revisión} other {# campañas al 0 % esperan tu revisión}}",
+      "bannerDueSoon": "{count, plural, one {# se publica sola en menos de un día.} other {# se publican solas en menos de un día.}}",
+      "bannerText": "Si no respondes en 5 días, se publican solas y sin sello.",
+      "bannerLink": "Revisarlas",
+      "decision": {
+        "label": "Decisión sobre «{title}»",
+        "question": "¿Qué decides?",
+        "approve": "Aprobar: se publica ya, con el sello",
+        "reject": "No aprobar: vuelve al Estudio con el motivo",
+        "reason": "Motivo",
+        "reasonChoose": "Elige un motivo",
+        "reasons": {
+          "NOT_IN_CATEGORY": "No es una causa de esta categoría (equipamiento u obra: va por tramos)",
+          "UNCLEAR_PURPOSE": "No queda claro a qué se destina el dinero, o falta información",
+          "AMOUNT_MISMATCH": "El importe no encaja con lo que se describe",
+          "IDENTIFIES_PERSON": "Señala a una persona o a un menor concreto",
+          "CONTENT_NOT_ALLOWED": "Contenido no permitido",
+          "OTHER": "Otro motivo"
+        },
+        "reasonMissing": "Elige un motivo de la lista.",
+        "noteRequired": "Explícale a la entidad el motivo y cómo puede corregirlo",
+        "noteOptional": "Nota para la entidad (opcional)",
+        "noteHint": "Llega a quienes firman por email y la ven en el Estudio. Sin datos personales de nadie.",
+        "noteTooShort": "Escribe al menos {min} caracteres.",
+        "sending": "Enviando…",
+        "submitApprove": "Aprobar y publicar",
+        "submitReject": "No aprobar y avisar a la entidad",
+        "done": {
+          "rejected": "«{title}» vuelve al Estudio con tu motivo.",
+          "published": "«{title}» está aprobada y publicada.",
+          "approvedNotPublished": "«{title}» está aprobada, pero no se pudo publicar: la entidad recibe el motivo."
+        },
+        "outcome": {
+          "FAILED": "Algo ha fallado. Recarga la página para ver si se guardó.",
+          "REAUTH_REQUIRED": "Por seguridad, vuelve a confirmar tu segundo factor.",
+          "INVALID_INPUT": "Hay datos que no son válidos.",
+          "INVALID": "Revisa el motivo y el texto.",
+          "NOT_FOUND": "Esta revisión ya no existe.",
+          "NOT_PENDING": "Ya está decidida, quizá desde otra pestaña.",
+          "EXPIRED": "Ya pasó su plazo: se publica sola en la próxima pasada de la tarea diaria."
+        },
+        "reauthLink": "Confirmar ahora",
+        "reload": "Recargar"
+      },
+      "expiredNote": "Pasó su plazo sin decisión: se publica sola, sin sello, en la próxima pasada de la tarea diaria."
     }
   },
   "forbidden": {
@@ -7072,7 +7348,8 @@
       "goalSurpassed": "¡Meta superada!",
       "closesAt": "Cierra el {when} (hora de España)",
       "paymentsClosed": "Pagos cerrados",
-      "lessThanADay": "Quedan menos de 24 horas"
+      "lessThanADay": "Quedan menos de 24 horas",
+      "socialReviewed": "Causa solidaria revisada por KORUM"
     },
     "categories": {
       "comfort": "Infraestructura y Confort",
@@ -7157,7 +7434,8 @@
       "voucherSalesClosed": "La venta de vales ha terminado",
       "vouchersSoldOut": "Vales agotados. ¡Gracias por querer sumar!",
       "surpassedNote": "La meta ya está conseguida y la campaña sigue abierta: lo que se aporte ahora va a la reserva adicional del proyecto.",
-      "goalSurpassed": "Meta: {goal} (superada)"
+      "goalSurpassed": "Meta: {goal} (superada)",
+      "socialReviewedNote": "KORUM revisó esta campaña antes de publicarla: el destino que declara la entidad corresponde a una causa social. De la campaña y de su dinero responde la entidad que la organiza."
     },
     "share": {
       "title": "Compartir en KORUM",
@@ -7224,7 +7502,8 @@
       "vouchersClosed": "¡Venta de vales completada!",
       "goalSurpassed": "¡Meta superada!",
       "closesAt": "Cierra el {when} (hora de España)",
-      "lessThanADay": "Quedan menos de 24 horas"
+      "lessThanADay": "Quedan menos de 24 horas",
+      "socialReviewed": "Causa solidaria revisada por KORUM"
     },
     "pass": {
       "title": "Tu entrada",
@@ -9039,7 +9318,8 @@
         "panel_payout_invoice_open_denied": "Apertura de la factura de una liquidación denegada",
         "panel_sponsor_logo_denied": "Subida del logotipo de un comercio denegada",
         "panel_dossier_denied": "Descarga de un expediente en PDF denegada",
-        "panel_sponsor_invoice_denied": "Subida o apertura de la factura de un comercio denegada"
+        "panel_sponsor_invoice_denied": "Subida o apertura de la factura de un comercio denegada",
+        "panel_exempt_evidence_denied": "Intento denegado de subir o abrir el justificante de una campaña al 0 %"
       },
       "double_check": {
         "denied": "Firma denegada",
@@ -9333,6 +9613,19 @@
       "exemption": {
         "expired": "Importe sin comisión caducado sin usar",
         "balance_tracked": "Importe sin comisión que pasa a tener su plazo"
+      },
+      "exempt_review": {
+        "submitted": "Campaña al 0 % enviada a la revisión de KORUM",
+        "withdrawn": "Campaña al 0 % retirada de la revisión para editarla",
+        "approved": "KORUM aprobó una campaña al 0 %",
+        "auto_approved": "Campaña al 0 % aprobada sola: pasaron 5 días sin respuesta",
+        "rejected": "KORUM no aprobó una campaña al 0 %",
+        "published": "Campaña al 0 % publicada tras su revisión",
+        "publish_failed": "Campaña al 0 % aprobada que no se pudo publicar",
+        "text_changed": "Cambió la descripción de una campaña al 0 % ya revisada",
+        "evidence_uploaded": "Justificante subido: destino de una campaña al 0 %",
+        "evidence_removed": "Justificante quitado: destino de una campaña al 0 %",
+        "evidence_opened": "Justificante abierto: destino de una campaña al 0 %"
       }
     },
     "dossier": {
@@ -9780,6 +10073,11 @@
         "exemption": {
           "granted": "Aviso del importe sin comisión",
           "expiringSoon": "Recordatorio de que el importe sin comisión caduca"
+        },
+        "exemptReview": {
+          "submitted": "Acuse de una campaña al 0 % enviada a revisión",
+          "approved": "Aviso de una campaña al 0 % aprobada o publicada",
+          "rejected": "Aviso de una campaña al 0 % no aprobada"
         }
       },
       "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto y la comisión juntos. Hay que revisar el libro mayor.",

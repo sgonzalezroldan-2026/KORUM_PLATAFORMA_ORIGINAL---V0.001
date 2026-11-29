@@ -160,6 +160,35 @@ enum CategoryRuleType {
   BRACKETS
 }
 
+/// Revisión de una campaña de categoría al 0 % por el Super-Admin (Sprint 5.18a3, decisiones 138 a 143).
+enum ExemptReviewStatus {
+  PENDING // Esperando la revisión: la campaña sigue en el Estudio, sin cobrar, hasta 5 días
+  APPROVED // Aprobada por el Super-Admin: se publica con el sello «Causa solidaria revisada por KORUM»
+  AUTO_APPROVED // Pasaron los 5 días sin respuesta: se publica sola, sin sello
+  REJECTED // Rechazada con un motivo de la lista cerrada y su explicación: vuelve al Estudio
+  WITHDRAWN // La entidad la retiró de la revisión para seguir editándola
+}
+
+/// Motivos cerrados de rechazo de una campaña al 0 % (decisión 139). Siempre van con un texto del Super-Admin que lo explica.
+enum ExemptRejectReason {
+  NOT_IN_CATEGORY // No es una causa de esta categoría (equipamiento u obra: debe ir por tramos)
+  UNCLEAR_PURPOSE // No queda claro a qué se destina el dinero o falta información
+  AMOUNT_MISMATCH // El importe no encaja con lo que se describe
+  IDENTIFIES_PERSON // Señala a una persona o a un menor concreto
+  CONTENT_NOT_ALLOWED // Contenido no permitido
+  OTHER // Otro motivo (el texto lo explica)
+}
+
+/// Destino declarado de una campaña al 0 % (decisión 140): lo elige la entidad al enviarla a revisión y ya no cambia.
+enum ExemptPurposeType {
+  TRIP_OR_CAMP // Excursión, salida, colonias, campus o torneo
+  STUDY_TRIP // Viaje de estudios o de fin de curso
+  COMMUNITY_EVENT // Fiesta o actividad de la comunidad
+  SCHOLARSHIP // Becas: comedor, material o actividades para quien lo necesita
+  NGO_DONATION // Donación a una ONG o a una causa solidaria
+  OTHER_SOCIAL // Otra causa social, explicada en la descripción
+}
+
 /// Parte de la exención sin comisión de una entidad (Sprint 5.18a2, decisión 135).
 enum ExemptionKind {
   DEFAULT // Importe exento por defecto del curso
@@ -564,6 +593,8 @@ enum FilePurpose {
   KYB_DOCUMENT
   PROVIDER_INVOICE
   KORUM_INVOICE_PDF
+  /// Justificante opcional del destino de una campaña al 0 % (presupuesto, reserva o carta de la ONG; Sprint 5.18a3, decisión 140). Lo ven quienes firman y el Super-Admin.
+  EXEMPT_EVIDENCE
   /// Factura que la entidad en modo publicidad emite al comercio y sube tras admitirlo (Sprint 5.16c, decisión 120). La descarga el comercio con su enlace.
   SPONSOR_ENTITY_INVOICE
   SPONSOR_LOGO
@@ -980,6 +1011,7 @@ model Organization {
   suspensions           OrganizationSuspension[]
   exits                 OrganizationExit[]
   exemptionLots         ExemptionLot[]
+  exemptCampaignReviews ExemptCampaignReview[]
 }
 
 /// Una parte de la exención sin comisión de una entidad, con su importe y su plazo (Sprint 5.18a2, decisión 135): el exento por defecto del curso o del alta y
@@ -1232,17 +1264,17 @@ model OrganizationCategory {
 // -----------------------------------------------------------------------------
 
 model Initiative {
-  id                         Int               @id @default(autoincrement())
-  walletEscrowId             String            @unique
+  id                         Int                @id @default(autoincrement())
+  walletEscrowId             String             @unique
   paycometEscrowOrderId      String?
-  format                     InitiativeFormat  @default(BUDGET)
+  format                     InitiativeFormat   @default(BUDGET)
   organizationId             String
   academicYear               String
   title                      String
   category                   String
   stage                      String
-  status                     InitiativeStatus  @default(BUDGETING)
-  stepIndex                  Int               @default(3)
+  status                     InitiativeStatus   @default(BUDGETING)
+  stepIndex                  Int                @default(3)
   closesAt                   DateTime
   /// Fecha del primer cobro: desde aquí corre la ventana de 90 días de Paycomet para repartir fondos.
   firstPayinAt               DateTime?
@@ -1251,33 +1283,33 @@ model Initiative {
   /// da. Si desde el vencimiento no se puede votar (decisión 125), es el propio vencimiento. No se para con una suspensión (decisión 126).
   expiredRefundAt            DateTime?
   quarter                    String
-  raisedCents                Int               @default(0)
+  raisedCents                Int                @default(0)
   goalCents                  Int
-  totalContributions         Int               @default(0)
-  costMatCents               Int               @default(0)
-  costInstCents              Int               @default(0)
-  contingencyBps             Int               @default(1000)
-  showPublicBreakdown        Boolean           @default(true)
-  defaultExemptAppliedCents  Int               @default(0)
-  medalExemptAppliedCents    Int               @default(0)
+  totalContributions         Int                @default(0)
+  costMatCents               Int                @default(0)
+  costInstCents              Int                @default(0)
+  contingencyBps             Int                @default(1000)
+  showPublicBreakdown        Boolean            @default(true)
+  defaultExemptAppliedCents  Int                @default(0)
+  medalExemptAppliedCents    Int                @default(0)
   /// Reserva de cupos de la entidad (exento anual, beca de medalla y tope de mantenimiento). Se reserva al pasar a
   /// FUNDRAISING y se devuelve si la campaña se cancela o se reembolsa. Las dos marcas hacen ambas operaciones idempotentes.
   quotaReservedAt            DateTime?
   quotaReleasedAt            DateTime?
   /// Instantánea de lo que se descontó realmente al reservar, y del curso de esos cupos: se devuelve exactamente esto,
   /// aunque el presupuesto cambie después, y solo si los cupos de la entidad siguen siendo del mismo curso.
-  quotaReservedExemptCents   Int               @default(0)
-  quotaReservedMedalCents    Int               @default(0)
-  quotaReservedMaintCents    Int               @default(0)
+  quotaReservedExemptCents   Int                @default(0)
+  quotaReservedMedalCents    Int                @default(0)
+  quotaReservedMaintCents    Int                @default(0)
   quotaReservedPeriod        String?
-  medalRankApplied           Int               @default(0)
-  bracketRateAppliedBps      Int               @default(0)
-  bracketFeeCents            Int               @default(0)
-  maintFeeCents              Int               @default(0)
-  gatewayFeeCents            Int               @default(0)
-  absorbsGatewayCostByKorum  Boolean           @default(false)
-  matchingPoolTotalCents     Int               @default(0)
-  matchingPoolRemainingCents Int               @default(0)
+  medalRankApplied           Int                @default(0)
+  bracketRateAppliedBps      Int                @default(0)
+  bracketFeeCents            Int                @default(0)
+  maintFeeCents              Int                @default(0)
+  gatewayFeeCents            Int                @default(0)
+  absorbsGatewayCostByKorum  Boolean            @default(false)
+  matchingPoolTotalCents     Int                @default(0)
+  matchingPoolRemainingCents Int                @default(0)
   matchingSponsorName        String?
   ticketSubtype              TicketSubtype?
   /// En una venta de vales (`VOUCHER`), el precio de **un** vale.
@@ -1285,15 +1317,15 @@ model Initiative {
   /// Aforo de un evento o, en una venta de vales, su tope de vales; `null` en una venta de vales sin tope.
   ticketMax                  Int?
   /// Solo lo pagado. Hasta liquidar, la suma de los pases no anulados cuadra con este contador; tras liquidar, un contracargo anula el pase sin recalcular el aforo.
-  ticketsSold                Int               @default(0)
+  ticketsSold                Int                @default(0)
   /// Plazas retenidas por pagos en curso. La base de datos impide que ticketsSold + ticketsHeld supere ticketMax.
-  ticketsHeld                Int               @default(0)
+  ticketsHeld                Int                @default(0)
   ticketFeeMode              TicketFeeMode?
   ticketVenue                String?
   /// Solo ventas de vales: hasta cuándo se pueden gastar (instante final; lo fija la entidad bajo su responsabilidad y sin mínimo, decisión 49). Obligatoria al publicar.
   voucherValidUntil          DateTime?
   /// Solo ventas de vales: al agotarse el tope, la entidad deja seguir aportando «sin producto» (sin vale ni QR). Nunca en un colegio con ánimo de lucro (Sprint 5.14a).
-  voucherNoProductEnabled    Boolean           @default(false)
+  voucherNoProductEnabled    Boolean            @default(false)
   /// Solo ventas de vales **sin tope**: cuántos vales espera vender la entidad. Es un objetivo orientativo (no limita la venta) para la barra de avance, la meta y el
   /// mantenimiento (decisión del promotor del 2026-11-20, Sprint 5.14b). Obligatorio al publicar una venta sin tope; vacío con tope.
   voucherTargetCount         Int?
@@ -1308,10 +1340,10 @@ model Initiative {
   gatePinHash                String?
   gatePinExpiresAt           DateTime?
   /// Código no adivinable de la puerta del evento (10 caracteres): va en el enlace de la portería y se genera al crear el primer PIN. El identificador numérico ya no se usa en la ruta pública: no se puede recorrer.
-  gateCode                   String?           @unique
-  plaqueEnabled              Boolean           @default(true)
-  rewardEnabled              Boolean           @default(true)
-  targetFamiliesPerCourse    Int               @default(35)
+  gateCode                   String?            @unique
+  plaqueEnabled              Boolean            @default(true)
+  rewardEnabled              Boolean            @default(true)
+  targetFamiliesPerCourse    Int                @default(35)
   rewardText                 String?
   description                String
   thanksMessage              String?
@@ -1319,7 +1351,7 @@ model Initiative {
   translationsJson           Json?
   coverFileId                String?
   /// Idea del buzón de la que nació (al completar su doble firma, PRD §4.2). Única: una idea crea una sola iniciativa.
-  sourceIdeaId               Int?              @unique
+  sourceIdeaId               Int?               @unique
   beforeFileId               String?
   afterFileId                String?
   /// Momento en que la liquidación terminó de enviarse (GOAL_REACHED → CLOSED, Sprint 4.4a).
@@ -1334,23 +1366,36 @@ model Initiative {
   /// Caché de lo aportado por familias **por encima de la meta** (suma de `Contribution.overGoalCents` de los cobros completados) y del coste real de la pasarela de
   /// esa parte (`Contribution.overGoalGatewayCents`). Con ellos, la liquidación descuenta de la reserva adicional del proyecto su pasarela y la comisión de la
   /// campaña (decisión 128). Se actualizan en la misma transacción que el asiento del cobro o de su devolución.
-  overGoalCents              Int               @default(0)
-  overGoalGatewayCents       Int               @default(0)
+  overGoalCents              Int                @default(0)
+  overGoalGatewayCents       Int                @default(0)
   /// Medallas (Sprint 5.18a, decisión 132): cuándo contó esta campaña con presupuesto para la medalla de su entidad (al terminar de liquidarse) y en qué curso.
   /// La marca hace el recuento idempotente; una campaña ya contada sigue contando aunque después llegue un contracargo (decisión 133).
   medalCountedAt             DateTime?
   medalCountedPeriod         String?
+  /// Campaña al 0 % (Sprint 5.18a3, decisión 140): destino declarado del dinero, a quién se pagará y fecha de la actividad (`AAAA-MM-DD`, opcional en becas,
+  /// donaciones y otras causas). Se escriben solo en el Estudio (`BUDGETING`) y ya no cambian al publicarse; el Super-Admin revisa lo que se envió.
+  exemptPurposeType          ExemptPurposeType?
+  exemptPayeeName            String?
+  exemptActivityOn           String?
+  /// Justificante opcional del destino (presupuesto, reserva o carta de la ONG): las que lo traen se revisan primero.
+  exemptEvidenceFileId       String?
+  /// Fin del plazo de la revisión en curso (`PENDING`): mientras tiene valor, la campaña no se edita ni se publica desde el Estudio.
+  exemptReviewDeadlineAt     DateTime?
+  /// El Super-Admin la aprobó de forma expresa y se publicó con ella: la ficha, el cartel y la tarjeta llevan el sello «Causa solidaria revisada por KORUM».
+  exemptApprovedAt           DateTime?
   /// Estado de la iniciativa en el último aviso a IndexNow que los buscadores aceptaron (Sprint 5.5b). Distinto del actual y uno de los dos público:
   /// toca avisar (se publicó, se cerró o dejó de ser pública). `null`: nunca se ha avisado.
   indexNowStatus             InitiativeStatus?
-  createdAt                  DateTime          @default(now())
-  updatedAt                  DateTime          @updatedAt
+  createdAt                  DateTime           @default(now())
+  updatedAt                  DateTime           @updatedAt
 
   organization        Organization               @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   coverFile           FileAsset?                 @relation("InitiativeCover", fields: [coverFileId], references: [id], onDelete: SetNull)
   sourceIdea          Idea?                      @relation(fields: [sourceIdeaId], references: [id], onDelete: Restrict)
   beforeFile          FileAsset?                 @relation("InitiativeBefore", fields: [beforeFileId], references: [id], onDelete: SetNull)
   afterFile           FileAsset?                 @relation("InitiativeAfter", fields: [afterFileId], references: [id], onDelete: SetNull)
+  exemptEvidenceFile  FileAsset?                 @relation("InitiativeExemptEvidence", fields: [exemptEvidenceFileId], references: [id], onDelete: SetNull)
+  exemptReviews       ExemptCampaignReview[]
   courses             InitiativeCourseProgress[]
   sponsors            Sponsor[]
   sponsorAllocations  SponsorAllocation[]
@@ -1372,6 +1417,54 @@ model Initiative {
   @@index([organizationId, status])
   @@index([status, closesAt])
   @@index([status, expiredRefundAt])
+  @@index([exemptReviewDeadlineAt])
+}
+
+/// Cada envío de una campaña al 0 % a la revisión del Super-Admin (Sprint 5.18a3, decisiones 138 a 143). Guarda lo que se envió (título, descripción,
+/// categoría y destino declarado) para que la consola vea si el texto cambia después, y su huella (`fingerprint`): una aprobación vale para volver a publicar
+/// la misma campaña sin otra revisión solo si la huella coincide. Rechazada o retirada, la siguiente publicación abre una revisión nueva.
+model ExemptCampaignReview {
+  id                   Int                 @id @default(autoincrement())
+  initiativeId         Int
+  organizationId       String
+  status               ExemptReviewStatus  @default(PENDING)
+  submittedAt          DateTime            @default(now())
+  submittedById        String
+  /// Hasta cuándo se espera al Super-Admin: 5 días desde el envío. Pasado, la tarea diaria la publica sola.
+  deadlineAt           DateTime
+  /// Quien firma aceptó el compromiso de destinar lo recaudado solo a lo declarado (condiciones para entidades §6.1).
+  commitmentAcceptedAt DateTime
+  /// Versión de las condiciones para entidades vigente al aceptar el compromiso (la que sostiene la comisión de su tramo, decisión 143).
+  commitmentVersion    String
+  fingerprint          String
+  title                String
+  description          String
+  /// Premio del reto tal como se envió: también es público, entra en la huella y en «texto cambiado».
+  rewardText           String?
+  category             String
+  goalCents            Int
+  purposeType          ExemptPurposeType
+  payeeName            String
+  activityOn           String?
+  evidenceFileId       String?
+  decidedAt            DateTime?
+  /// `null` en una publicación sola a los 5 días (`AUTO_APPROVED`) o en una retirada.
+  decidedById          String?
+  rejectReason         ExemptRejectReason?
+  /// Texto del Super-Admin: obligatorio al rechazar (llega a quienes firman por email y en el Estudio), opcional al aprobar.
+  decisionNote         String?
+  /// Se publicó con esta aprobación. Sin valor y con `publishFailure`: aprobada, pero no se pudo publicar (cifras o fecha cambiadas): la entidad la publica desde el Estudio.
+  publishedAt          DateTime?
+  publishFailure       String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  initiative   Initiative   @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([status, deadlineAt])
+  @@index([initiativeId, id])
+  @@index([organizationId])
 }
 
 model InitiativeCourseProgress {
@@ -2284,17 +2377,18 @@ model FileAsset {
   deletedAt      DateTime?
   createdAt      DateTime       @default(now())
 
-  organization      Organization?  @relation("OrgFiles", fields: [organizationId], references: [id], onDelete: Restrict)
-  orgLogos          Organization[] @relation("OrgLogo")
-  orgBanners        Organization[] @relation("OrgBanner")
-  initiativeCovers  Initiative[]   @relation("InitiativeCover")
-  initiativeBefores Initiative[]   @relation("InitiativeBefore")
-  initiativeAfters  Initiative[]   @relation("InitiativeAfter")
-  sponsorLogos      Sponsor[]      @relation("SponsorLogo")
-  sponsorInvoices   Sponsor[]      @relation("SponsorEntityInvoice")
-  payoutInvoices    EscrowPayout[] @relation("PayoutProviderInvoice")
-  korumInvoicePdfs  Invoice[]      @relation("InvoicePdf")
-  kybDocument       KybDocument?
+  organization             Organization?  @relation("OrgFiles", fields: [organizationId], references: [id], onDelete: Restrict)
+  orgLogos                 Organization[] @relation("OrgLogo")
+  orgBanners               Organization[] @relation("OrgBanner")
+  initiativeCovers         Initiative[]   @relation("InitiativeCover")
+  initiativeBefores        Initiative[]   @relation("InitiativeBefore")
+  initiativeAfters         Initiative[]   @relation("InitiativeAfter")
+  initiativeExemptEvidence Initiative[]   @relation("InitiativeExemptEvidence")
+  sponsorLogos             Sponsor[]      @relation("SponsorLogo")
+  sponsorInvoices          Sponsor[]      @relation("SponsorEntityInvoice")
+  payoutInvoices           EscrowPayout[] @relation("PayoutProviderInvoice")
+  korumInvoicePdfs         Invoice[]      @relation("InvoicePdf")
+  kybDocument              KybDocument?
 
   @@index([organizationId, purpose])
 }

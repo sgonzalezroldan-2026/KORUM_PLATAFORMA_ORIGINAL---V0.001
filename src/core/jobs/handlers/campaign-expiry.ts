@@ -14,6 +14,7 @@ import type { JobHandler } from '../job-types';
 import { notifySigners } from '../notify';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
 import { closeReachedCampaign } from '@/services/payments/goal-reached';
+import { publishDueExemptReviews, type DueReviewsResult } from '@/services/admin/exempt-review-admin.service';
 
 /**
  * `CAMPAIGN_EXPIRY` (PRD §4.1): una iniciativa `FUNDRAISING` cuya fecha límite ha pasado sin llegar a la meta pasa a `EXPIRED`, una
@@ -41,6 +42,9 @@ import { closeReachedCampaign } from '@/services/payments/goal-reached';
  *
  * Desde el Sprint 5.14c, una **venta de vales** que llega a su cierre hace lo mismo con sus reglas (`closeVoucherSaleAtDate`): se liquida por lo vendido, también
  * agotada (no pasa a `GOAL_REACHED` al agotarse: sigue abierta a la aportación «sin producto» hasta el cierre), y sin nada se cierra sin dinero.
+ *
+ * Desde el Sprint 5.18a3 (decisión 138), antes que nada publica sola, sin sello, cada **campaña al 0 % cuya revisión lleva sus 5 días sin respuesta del
+ * Super-Admin** (`publishDueExemptReviews`). Un fallo ahí no frena los vencimientos del día: la tarea falla al final.
  */
 export const campaignExpiryHandler: JobHandler = async ({ db, now, batchSize, deadline, deps }) => {
   let expired = 0;
@@ -54,6 +58,14 @@ export const campaignExpiryHandler: JobHandler = async ({ db, now, batchSize, de
   let failure: unknown = null;
   const polls = await closeDueResizePolls(db, now, batchSize, deadline);
   const pollDetail = { pollsClosed: polls.closed, resized: polls.resized, pollsRefunding: polls.refunding, pollsFailed: polls.failed };
+  let reviews: DueReviewsResult = { autoApproved: 0, published: 0, failed: 0, hasMore: false, failure: null };
+  try {
+    reviews = await publishDueExemptReviews(db, now, batchSize, deadline);
+  } catch (error) {
+    reviews = { ...reviews, failure: error };
+  }
+  const reviewFailure = reviews.failure;
+  const reviewDetail = { exemptAutoApproved: reviews.autoApproved, exemptPublished: reviews.published, exemptPublishFailed: reviews.failed };
   // Avisos a quienes donaron que conviene repartir ya, sin esperar a la tarea de difusión (el de la fecha sale el mismo día del vencimiento).
   const broadcasts: Array<{ id: number; templateKey: SupporterTemplate }> = [];
   // Una votación que no terminó sus devoluciones (o más votaciones de las que caben) no retrasa el vencimiento de las campañas del día (reauditoría, L2).
@@ -88,18 +100,20 @@ export const campaignExpiryHandler: JobHandler = async ({ db, now, batchSize, de
       // Las campañas ya han vencido: ahora sí, la tarea falla por la votación que no se pudo cerrar (reintento con espera y alerta JOB_FAILED).
       const indexNow = await notifyIndexNow({ db, keyring: () => deps.keyring() });
       if (polls.failure !== null) throw polls.failure;
+      if (reviewFailure !== null) throw reviewFailure;
       if (failure !== null) throw failure;
       if (deadlines.failure !== null) throw deadlines.failure;
       return {
         processed: examined + polls.closed + deadlines.examined,
-        hasMore: polls.hasMore || deadlines.hasMore,
-        detail: { expired, refundedAtExpiry, reachedClosed, autoRefunded: deadlines.refunding.length, expiredReminders: deadlines.reminded, eventsSettle, eventsEmpty, ...pollDetail, indexNowUrls: indexNow.status === 'SENT' ? indexNow.urls : 0 }
+        hasMore: polls.hasMore || deadlines.hasMore || reviews.hasMore,
+        detail: { ...reviewDetail, expired, refundedAtExpiry, reachedClosed, autoRefunded: deadlines.refunding.length, expiredReminders: deadlines.reminded, eventsSettle, eventsEmpty, ...pollDetail, indexNowUrls: indexNow.status === 'SENT' ? indexNow.urls : 0 }
       };
     }
     if (deadline !== undefined && Date.now() > deadline) {
       await pushBroadcasts(db, broadcasts, now, batchSize, deadline, deps.hmacSecret);
+      if (reviewFailure !== null) throw reviewFailure;
       if (failure !== null) throw failure;
-      return { processed: examined + polls.closed, hasMore: true, detail: { expired, refundedAtExpiry, reachedClosed, eventsSettle, eventsEmpty, ...pollDetail } };
+      return { processed: examined + polls.closed, hasMore: true, detail: { ...reviewDetail, expired, refundedAtExpiry, reachedClosed, eventsSettle, eventsEmpty, ...pollDetail } };
     }
     cursor = last.id;
   }

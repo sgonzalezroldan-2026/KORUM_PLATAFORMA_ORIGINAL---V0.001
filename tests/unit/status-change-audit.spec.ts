@@ -72,6 +72,7 @@ function opaqueWrites(code: string): number {
 
 /** Las únicas escrituras opacas admitidas, revisadas una a una: ninguna toca el estado. */
 const OPAQUE_ALLOWED: Record<string, { count: number; why: string }> = {
+  'src/services/panel/exempt-review-publish.ts': { count: 1, why: 'Al publicar una campaña al 0 % ya revisada (Sprint 5.18a3) reescribe solo sus cifras (`pricingColumns`); el cambio de estado lo hace `publishInitiative`, con su rastro.' },
   'src/services/panel/studio.service.ts': { count: 2, why: 'Guardar un borrador (`softColumns` y `pricingColumns`: texto, reto, placa y cifras del presupuesto) y los cambios sin dinero de una campaña publicada (`softColumns`).' },
   'src/services/sponsors/sponsor-money.ts': { count: 2, why: 'Al sacar a un comercio de su campaña de origen: apaga su bolsa Matching o baja lo recaudado y, si procede, el contador de aportaciones.' },
   'src/services/storage/achievement-photos.service.ts': { count: 1, why: 'Guarda la foto del Antes o la del Después.' }
@@ -91,7 +92,7 @@ describe('rastro de los cambios de estado de una iniciativa', () => {
         'src/core/ticketing/event-date-reached.ts',
         'src/core/ticketing/held-event.ts',
         'src/core/ticketing/voucher-sale-close.ts',
-        'src/services/panel/studio.service.ts',
+        'src/services/panel/studio-discard.service.ts',
         'src/services/payments/campaign-close.ts',
         'src/services/payments/goal-reached.ts',
         'src/services/payments/moved-sponsor-reversals.ts',

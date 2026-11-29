@@ -9,7 +9,7 @@ import { WelcomeCelebration } from '@/components/panel/welcome-celebration';
 import { WelcomeUrlCleanup } from '@/components/panel/welcome-url-cleanup';
 import { medalLevels } from '@/core/medals/medal-kit';
 import { isMedalCelebrationActive } from '@/core/medals/medal-progress';
-import type { DashboardInitiative } from '@/core/panel/dashboard';
+import { dashboardExemptReview, type DashboardInitiative } from '@/core/panel/dashboard';
 import { normalizeContactPhone } from '@/core/tax/contact-phone';
 import { model182Years } from '@/core/tax/model182-years';
 import type { Locale } from '@/i18n/routing';
@@ -54,7 +54,8 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
     goalCents: item.goalCents,
     closesAt: item.closesAt.toISOString(),
     totalContributions: item.totalContributions,
-    paymentsClosed: item.status === 'FUNDRAISING' && item.closesAt > now && !paymentsOpen(item.closesAt, now)
+    paymentsClosed: item.status === 'FUNDRAISING' && item.closesAt > now && !paymentsOpen(item.closesAt, now),
+    exemptReview: dashboardExemptReview(item)
   }));
   const levels = medalLevels(tiers, org.medalRank, org.completedThisYear);
   // Subida de nivel reciente (Sprint 5.18a): se celebra 30 días, dentro del mismo curso, con el nombre del nivel en el idioma de la persona.

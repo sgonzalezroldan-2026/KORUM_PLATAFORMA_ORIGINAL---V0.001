@@ -355,6 +355,9 @@ export function resourceArguments(slug: string, target: Targets): Record<string,
     publishStudioAction: [slug, { draft: studioDraft(target.draftId), expectedGoalCents: 100 }],
     removeInitiativeCoverAction: [slug, target.campaignId],
     discardStudioAction: [slug, target.draftId],
+    // Sprint 5.18a3: retirar de la revisión, o quitar el justificante, de una campaña ajena.
+    withdrawExemptReviewAction: [slug, target.draftId],
+    removeExemptEvidenceAction: [slug, target.draftId],
     requestFundSignatureAction: [slug, { payoutId: target.fundPayoutId }],
     cancelFundPayoutAction: [slug, { payoutId: target.fundPayoutId }],
     retryFundPayoutAction: [slug, { payoutId: target.fundPayoutId }],
@@ -433,7 +436,9 @@ export function consolePayload(name: string, victim: Victim): unknown {
     decideSuspendedFundsAction: { suspensionId: 1, initiativeId: victim.campaignId, choice: 'REFUND' },
     announceClosureAction: { organizationId: victim.organizationId, confirm: true },
     cancelClosureAction: { organizationId: victim.organizationId },
-    openBlockedCopyAction: { organizationId: victim.organizationId, purpose: 'CLAIM', reference: 'Referencia de la entidad A' }
+    openBlockedCopyAction: { organizationId: victim.organizationId, purpose: 'CLAIM', reference: 'Referencia de la entidad A' },
+    // Sprint 5.18a3: aprobar una campaña al 0 % en revisión, solo del Super-Admin verificado.
+    decideExemptReviewAction: { reviewId: 1, decision: { decision: 'APPROVE' } }
   };
   return (
     byName[name] ?? {

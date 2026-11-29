@@ -73,6 +73,9 @@ export const FILE_RULES: Record<FilePurpose, FileRule> = {
   KYB_DOCUMENT: { visibility: 'PRIVATE', types: ['application/pdf', ...IMAGES], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
   PROVIDER_INVOICE: { visibility: 'PRIVATE', types: ['application/pdf', ...IMAGES], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
   KORUM_INVOICE_PDF: { visibility: 'PRIVATE', types: ['application/pdf'], maxBytes: 5 * MB, retentionRequired: true, readRoles: SIGNERS },
+  // Sprint 5.18a3 (decisión 140): justificante opcional del destino de una campaña al 0 % (presupuesto, reserva o carta de la ONG). Privado: quienes firman y el
+  // Super-Admin. Sin enviar a revisión, la purga lo borra a los 30 días; enviado, se guarda como el expediente de la campaña.
+  EXEMPT_EVIDENCE: { visibility: 'PRIVATE', types: ['application/pdf', ...IMAGES], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
   // Sprint 5.16c (decisión 120): la factura de la entidad al comercio, en PDF y hasta 4 MB (tope del cuerpo en Vercel). La abren quienes firman y el comercio con su enlace.
   SPONSOR_ENTITY_INVOICE: { visibility: 'PRIVATE', types: ['application/pdf'], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
   // El donante abrirá su propio certificado por una ruta propia (Sprint 3.7), con su sesión; aquí solo quienes firman en la entidad.

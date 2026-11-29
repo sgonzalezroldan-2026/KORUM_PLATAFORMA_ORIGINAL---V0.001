@@ -90,6 +90,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   const title = fitText(plain(initiative.title), 90);
+  const reviewed = initiative.format === 'BUDGET' && initiative.exemptApprovedAt !== null;
   // Con el logotipo a la derecha queda menos sitio para el nombre.
   const entity = fitText(plain(initiative.organization.name), initiative.organization.logoFileId ? 38 : 60);
 
@@ -121,6 +122,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           ) : null}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* Campaña al 0 % aprobada por KORUM (Sprint 5.18a3, decisión 142): el sello también viaja en la tarjeta de WhatsApp. */}
+          {reviewed ? <div style={{ display: 'flex', alignSelf: 'flex-start', fontSize: 26, fontWeight: 800, color: NAVY, background: '#a7f3d0', borderRadius: 999, padding: '6px 20px' }}>{t('socialReviewed')}</div> : null}
           {challenge ? <div style={{ display: 'flex', fontSize: 34, fontWeight: 700, color: GOLD }}>{challenge}</div> : null}
           <div style={{ display: 'flex', width: '100%', height: 30, borderRadius: 15, background: TRACK, overflow: 'hidden' }}>
             <div style={{ display: 'flex', width: `${pct}%`, height: '100%', background: reached ? '#10b981' : GOLD }} />

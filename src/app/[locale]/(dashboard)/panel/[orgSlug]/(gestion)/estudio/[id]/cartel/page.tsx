@@ -85,7 +85,8 @@ export default async function PosterPage({ params }: { params: Promise<{ locale:
           payments: contentT('payments'),
           withKorum: contentT('withKorum', { entity: data.organization.name }),
           qrLabel: contentT('qrLabel'),
-          guarantee: contentT(`guarantee${kind}`, { wallet: data.initiative.walletEscrowId })
+          guarantee: contentT(`guarantee${kind}`, { wallet: data.initiative.walletEscrowId }),
+          socialReviewed: data.initiative.socialReviewed ? contentT('socialReviewed') : null
         }}
       />
     </div>

@@ -106,7 +106,8 @@
     "final": {
       "title": "Start today, free to register",
       "text": "Register your organisation in three steps and start collecting your community’s ideas."
-    }
+    },
+    "badgeSocial": "School trips, camps and grants at 0% commission, with the “Social cause reviewed by KORUM” seal"
   },
   "status": {
     "initiative": {
@@ -1475,6 +1476,71 @@
         "title": "Your commission-free amount expires soon",
         "body": "{organization} still has an unused amount free of platform commission, and it expires on {date}. If you have a campaign in mind, now is a good time to publish it. What you have left is in the list below."
       }
+    },
+    "exemptReview": {
+      "cta": "Open the campaign in the Studio",
+      "ctaPublished": "Open the dashboard",
+      "facts": {
+        "campaign": "Campaign",
+        "lastDay": "It publishes itself, at the latest, on",
+        "reason": "Reason"
+      },
+      "submitted": {
+        "subject": "We have received “{title}” for review",
+        "preheader": "We review it within 5 days at most: at the latest it is published on {date}.",
+        "title": "Your 0% campaign is under review",
+        "body": "Thank you for sending “{title}”. As it is in a commission-free category, KORUM reviews it to make sure the money goes to a social cause. We do this within 5 days at most: if we have not replied by then, it publishes itself on {date}.",
+        "noCharge": "In the meantime it is not on the portal and takes no payments. If you want to change something, withdraw it from review in the Studio, edit it and send it again.",
+        "seal": "If we approve it, its page, its poster and its WhatsApp card will carry the “Social cause reviewed by KORUM” seal, which gives families confidence."
+      },
+      "approved": {
+        "approved": {
+          "subject": "“{title}” is approved and already raising money",
+          "title": "Campaign approved!",
+          "body": "KORUM has reviewed “{title}” and approved it as a social cause.",
+          "subjectNotPublished": "“{title}” is approved, but still needs publishing",
+          "titleNotPublished": "Approved, but not published yet"
+        },
+        "automatic": {
+          "subject": "“{title}” is now published",
+          "title": "Your campaign is now published",
+          "body": "5 days have passed without a reply from KORUM, so “{title}” has published itself, as we told you.",
+          "subjectNotPublished": "The 5 days for “{title}” have passed, but it still needs publishing",
+          "titleNotPublished": "Your campaign still needs publishing"
+        },
+        "note": "Note from KORUM: {note}",
+        "publishedSeal": "It is now on the portal and families can contribute. Its page, its poster and its WhatsApp card carry the “Social cause reviewed by KORUM” seal: it is a good moment to share it.",
+        "publishedNoSeal": "It is now on the portal and families can contribute. As it was not reviewed in time, it does not carry the “Social cause reviewed by KORUM” seal.",
+        "notPublished": "But it could not be published yet: {reason} Open it in the Studio, check it and publish it. If you do not change the text, the budget or what the money is for, it does not go back to review.",
+        "preheader": "It is now on the portal and families can contribute.",
+        "preheaderNotPublished": "One step left: publish it from the Studio."
+      },
+      "failures": {
+        "CHANGED": "the campaign changed while it was being reviewed.",
+        "FIGURES_CHANGED": "the goal no longer comes out the same as when you sent it, because the fees or the allowances have changed.",
+        "CLOSING_PAST": "its closing date has already passed.",
+        "CLOSING_TOO_LATE": "its closing date goes beyond the maximum length of a campaign.",
+        "QUOTA": "the maintenance charge would exceed the organisation’s annual cap.",
+        "KYB": "the account holder’s documents are not verified.",
+        "ENTITY_LEAVING": "the organisation has asked to leave KORUM.",
+        "NOT_PUBLISHABLE": "the organisation or the campaign is suspended, or something is missing to publish it."
+      },
+      "reasons": {
+        "NOT_IN_CATEGORY": "It is not a cause for this category (it is equipment or building work, which goes by brackets)",
+        "UNCLEAR_PURPOSE": "It is not clear what the money is for, or information is missing",
+        "AMOUNT_MISMATCH": "The amount does not match what is described",
+        "IDENTIFIES_PERSON": "It singles out a specific person or child",
+        "CONTENT_NOT_ALLOWED": "Content not allowed",
+        "OTHER": "Another reason"
+      },
+      "rejected": {
+        "subject": "“{title}” needs changes before it can be published",
+        "preheader": "We tell you the reason and how to go on.",
+        "title": "Your campaign needs changes",
+        "body": "KORUM has reviewed “{title}” and, as it stands, it cannot be published in a commission-free category.",
+        "note": "What KORUM explains: {note}",
+        "next": "The campaign stays in the Studio as a draft, without charging anything. You can correct it and send it again, or move it to a bracket category and publish it straight away."
+      }
     }
   },
   "nav": {
@@ -1638,7 +1704,9 @@
       "setupValue": "Free",
       "durationLabel": "Maximum campaign length",
       "durationValue": "{maxDays} days from publication",
-      "disclaimer": "The final goal of each initiative is calculated by the organisation’s Studio with its real quote; the simulator on the home page gives an estimate."
+      "disclaimer": "The final goal of each initiative is calculated by the organisation’s Studio with its real quote; the simulator on the home page gives an estimate.",
+      "socialLabel": "Social causes: school trips, summer camps, study trips, grants and donations",
+      "socialValue": "0% commission. KORUM reviews them within 5 days and, if approved, they carry the “Social cause reviewed by KORUM” seal, which gives families confidence"
     },
     "pages": {
       "colegios": {
@@ -1983,6 +2051,10 @@
                 "a": "Registration is free. Each school year you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later), for your first-term campaigns; after that, from {t1Rate} to {t3Rate} depending on the size of the initiative. Full rates are on the pricing page."
               },
               {
+                "q": "Do school trips, camps and grants pay a commission?",
+                "a": "No: social causes (school trips and outings, study trips, community activities, grants and donations to an NGO) have a 0% commission. When you publish one you say what the money is for and who will be paid, and you can attach the quote or the booking if you wish. KORUM reviews it within 5 days; if approved, it is published with the “Social cause reviewed by KORUM” seal, and if KORUM does not reply in time, it is published automatically."
+              },
+              {
                 "q": "Can a state school register?",
                 "a": "Yes, always through its parents’ association, which is the organisation that owns the funds. Subsidised and private schools do so through their owner."
               },
@@ -2018,6 +2090,10 @@
               {
                 "q": "How is my data protected?",
                 "a": "We do not use tracking cookies, the tax ID is stored encrypted, and you can ask for a copy or the deletion of your data whenever you like."
+              },
+              {
+                "q": "What does the “Social cause reviewed by KORUM” seal mean?",
+                "a": "It means KORUM reviewed the campaign before it was published and checked that its money goes to a social cause: a school trip, a camp, grants or a charitable donation. It is not a guarantee: the organisation running it is responsible for the campaign and its money. And, as with every campaign, if the goal is not reached 100% is refunded."
               }
             ]
           }
@@ -2609,7 +2685,11 @@
         "followRefund": "See the refund for “{title}”",
         "viewInStudio": "View in Studio: {title}",
         "surpassed": "Goal passed! Still raising until {date} (Spanish time). Anything that comes in now goes to the project’s additional reserve.",
-        "paymentsClosed": "Payments are already closed (they close 20 minutes before the closing time); the campaign closes on {date} (Spanish time)."
+        "paymentsClosed": "Payments are already closed (they close 20 minutes before the closing time); the campaign closes on {date} (Spanish time).",
+        "exemptPending": "Under review by KORUM: at the latest it is published on {date}",
+        "exemptRejected": "KORUM has not approved it: open it in the Studio to see the reason",
+        "exemptNotPublished": "Approved, but it still needs publishing from the Studio",
+        "exemptNotPublishedAuto": "The 5-day review has passed: publish it from the Studio"
       },
       "steps": {
         "moderation": "1. Moderation",
@@ -4025,7 +4105,8 @@
         "amountInvalid": "Enter a valid amount, for example 1,250.50",
         "amountNegative": "The amount cannot be negative",
         "amountTooBig": "The amount is too large",
-        "publicTitle": "What families see"
+        "publicTitle": "What families see",
+        "closesOnHintExempt": "As the review can take {review} days, a 0% campaign must close at least {days} days from today."
       },
       "board": {
         "label": "Campaign TCO board",
@@ -4037,7 +4118,7 @@
         },
         "base": "Supplier + installation",
         "contingency": "Reserve for maintenance, risks and contingencies ({pct})",
-        "net": "Net guaranteed for the organisation",
+        "net": "Net for the organisation",
         "internalTitle": "Internal breakdown of exemptions and payment gateway",
         "line1": "1. Default exempt amount",
         "atZero": "{amount} at 0%",
@@ -4097,7 +4178,13 @@
         "VALIDITY_BEFORE_CLOSE": "Vouchers cannot expire before the day the sale closes.",
         "VALIDITY_TOO_LATE": "Vouchers cannot stay valid for more than 12 months after the sale closes.",
         "VOUCHER_MAX_ZERO": "Enter the voucher limit.",
-        "ENTITY_LEAVING": "You have asked to leave KORUM: nothing new is published any more."
+        "ENTITY_LEAVING": "You have asked to leave KORUM: nothing new is published any more.",
+        "EXEMPT_PURPOSE_MISSING": "Choose what the money is for.",
+        "EXEMPT_PAYEE_MISSING": "Say who will be paid (at least 2 letters).",
+        "EXEMPT_ACTIVITY_DATE_MISSING": "Enter the date of the activity.",
+        "EXEMPT_ACTIVITY_DATE_INVALID": "The date of the activity cannot be before today or more than two years away.",
+        "CLOSING_TOO_SOON_FOR_REVIEW": "As the review can take 5 days, a 0% campaign must close at least 12 days after today.",
+        "EXEMPT_COMMITMENT_MISSING": "Tick the commitment to use what is raised only for what was declared."
       },
       "errors": {
         "INVALID_INPUT": "Some data is not valid. Check the form.",
@@ -4110,7 +4197,8 @@
         "TOO_MANY_DRAFTS": "There are too many open drafts. Publish or finish one before creating another.",
         "FORBIDDEN": "You do not have permission to do this.",
         "generic": "Something went wrong. Nothing has been lost: try again.",
-        "SEMANTIC_LOCK": "Nothing was saved: the text mentions equipment or infrastructure and this campaign was published in a 0% commission category. Keep the original description."
+        "SEMANTIC_LOCK": "Nothing was saved: the text mentions equipment or infrastructure and this campaign was published in a 0% commission category. Keep the original description.",
+        "IN_REVIEW": "The campaign is under review by KORUM and cannot be changed. If you want to edit it, withdraw it from review first."
       },
       "actions": {
         "publish": "Save and publish on KORUM",
@@ -4121,14 +4209,19 @@
         "saving": "Saving…",
         "saveChanges": "Save changes",
         "discard": "Discard this draft",
-        "discarding": "Discarding…"
+        "discarding": "Discarding…",
+        "publishReview": "Send for review and publish"
       },
       "confirm": {
         "title": "Publish the campaign with a goal of {goal}?",
         "body": "Publishing reserves the organisation’s allowances, and the budget, price, capacity and closing date ({date}) can no longer be changed. Families will be able to take part from this moment.",
         "yes": "Yes, publish",
         "no": "No, keep editing",
-        "refund": "If the goal is not reached, 100% is refunded to every family."
+        "refund": "If the goal is not reached, 100% is refunded to every family.",
+        "reviewTitle": "Send the campaign for KORUM review with a goal of {goal}?",
+        "reviewBody": "As it is in a 0% category, KORUM reviews it before it is published, within {days} days at most; if we have not replied before then, it publishes itself. In the meantime it takes no payments and cannot be edited. When it is published the allowances are reserved, and the budget, what the money is for and the closing date ({date}) can no longer change. If it publishes itself without our review, it does not carry the seal.",
+        "commitment": "We commit to using what is raised only for what we declared. If, at payout, the invoice does not match, KORUM may charge the normal commission for its bracket (terms for organisations, point 6.1).",
+        "sendToReview": "Yes, send for review"
       },
       "saved": {
         "draft": "Draft saved. Current goal: {goal}.",
@@ -4177,7 +4270,8 @@
         "guaranteeTickets": "Secure payment with PAYCOMET. If the event is cancelled, we refund 100% of what you paid to the same payment method. Initiative piggy bank {wallet}.",
         "metaTitle": "A4 poster with QR code",
         "defaultMessageVouchers": "Scan the QR code with your phone, choose how many vouchers you want and pay by Bizum or card in 10 seconds.",
-        "guaranteeVouchers": "Secure payment with PAYCOMET. If you have not spent any voucher, you can ask for a 100% refund within 14 days. Initiative piggy bank {wallet}."
+        "guaranteeVouchers": "Secure payment with PAYCOMET. If you have not spent any voucher, you can ask for a 100% refund within 14 days. Initiative piggy bank {wallet}.",
+        "socialReviewed": "Social cause reviewed by KORUM"
       },
       "discard": {
         "title": "Discard this draft?",
@@ -4282,6 +4376,99 @@
         "boardFee": "Digital handling fees per purchase",
         "feeModeAdd": "Add them for the buyer",
         "feeModeInc": "Absorb them within the voucher price"
+      },
+      "exempt": {
+        "title": "0% campaign: what is the money for?",
+        "intro": "Commission-free campaigns are for social causes. Before they are published, KORUM reviews them within {days} days at most; if we have not replied by then, they publish themselves. Tell us in three details what the money is for.",
+        "sealPromise": "If we approve it, the page, the poster and the WhatsApp card carry the “Social cause reviewed by KORUM” seal. If it publishes itself after {days} days without our review, it does not carry the seal.",
+        "purposes": {
+          "TRIP_OR_CAMP": "School trip, outing, camp, sports camp or tournament",
+          "STUDY_TRIP": "Study trip or end-of-year trip",
+          "COMMUNITY_EVENT": "Community party or activity",
+          "SCHOLARSHIP": "Grants: school meals, materials or activities for those who need them",
+          "NGO_DONATION": "Donation to an NGO or a charitable cause",
+          "OTHER_SOCIAL": "Another social cause (explain it in the description)"
+        },
+        "purposeHints": {
+          "TRIP_OR_CAMP": "Give the coach company, the hostel or the venue, and the day of the trip.",
+          "STUDY_TRIP": "Give the travel agency or the accommodation, and the departure day.",
+          "COMMUNITY_EVENT": "Say who is paid (catering, sound, rental) and the day.",
+          "SCHOLARSHIP": "Say who is paid (school canteen, bookshop, the activity itself). Never the name of a family or a child.",
+          "NGO_DONATION": "Give the name of the NGO or the cause that receives the money.",
+          "OTHER_SOCIAL": "Explain in the campaign description who it helps and what the money is spent on."
+        },
+        "fields": {
+          "type": "What the money is for",
+          "typeHint": "Choose the one that describes it best.",
+          "typeChoose": "Choose a purpose",
+          "payee": "Who will be paid",
+          "payeeHint": "A company, a hostel, an NGO or the service being paid for. Never the name of a family.",
+          "activityRequired": "Date of the activity",
+          "activityOptional": "Date of the activity (optional)",
+          "activityHint": "The planned day. It can be after the campaign closes."
+        },
+        "evidence": {
+          "title": "Supporting document (optional)",
+          "hint": "The quote, the booking or the NGO’s letter, as a PDF or a photo (up to 4 MB). It is not required, but campaigns that include one are reviewed first. Only the signatories and KORUM can see it.",
+          "saveFirst": "Save the draft to be able to attach it.",
+          "open": "View the supporting document",
+          "remove": "Remove",
+          "removing": "Removing…",
+          "replace": "Replace with another",
+          "choose": "Choose the file",
+          "upload": "Attach",
+          "uploading": "Attaching…",
+          "uploaded": "Supporting document attached.",
+          "removed": "Supporting document removed.",
+          "failed": "It did not work. Check that it is a PDF or a photo and try again.",
+          "tooLarge": "The file is over 4 MB. Try a smaller photo or a compressed PDF.",
+          "rateLimited": "You have uploaded many files in a row. Wait a few minutes and try again."
+        },
+        "review": {
+          "pendingTitle": "Under review by KORUM",
+          "pendingBody": "It is not on the portal and takes no payments yet. If we have not replied by {date}, it publishes itself then. We will let you know by email.",
+          "withdraw": "Withdraw it from review to edit it",
+          "withdrawing": "Withdrawing…",
+          "withdrawFailed": "It could not be withdrawn: KORUM may have just decided. Reload the page.",
+          "rejectedTitle": "KORUM has not approved this campaign as it stands",
+          "reason": "Reason:",
+          "rejectedNext": "Correct it and send it again, or choose a bracket category: then it is published straight away.",
+          "failedTitle": "Approved, but it could not be published",
+          "failedReusable": "Check the date and the board and publish it: as you have not changed the text, the budget or what the money is for, it does not go back to review.",
+          "failedChanged": "You have changed the text, the budget or what the money is for: when you publish it, it goes back to review.",
+          "sealed": "Reviewed and approved by KORUM on {date}: it carries the “Social cause reviewed by KORUM” seal.",
+          "failedTitleAuto": "The 5 days have passed, but it could not be published",
+          "rejectedBanner": "KORUM has not approved this campaign as it stands.",
+          "rejectedBannerLink": "See the reason and what to do"
+        },
+        "reasons": {
+          "NOT_IN_CATEGORY": "It is not a cause for this category (it is equipment or building work, which goes by brackets)",
+          "UNCLEAR_PURPOSE": "It is not clear what the money is for, or information is missing",
+          "AMOUNT_MISMATCH": "The amount does not match what is described",
+          "IDENTIFIES_PERSON": "It singles out a specific person or child",
+          "CONTENT_NOT_ALLOWED": "Content not allowed",
+          "OTHER": "Another reason"
+        },
+        "failures": {
+          "CHANGED": "The campaign changed while it was being reviewed.",
+          "FIGURES_CHANGED": "The goal no longer comes out the same as when you sent it, because the fees or the allowances have changed.",
+          "CLOSING_PAST": "Its closing date has already passed: choose another.",
+          "CLOSING_TOO_LATE": "Its closing date goes beyond the maximum length of a campaign: choose an earlier one.",
+          "QUOTA": "The maintenance charge would exceed the organisation’s annual cap.",
+          "KYB": "The account holder’s documents are not verified.",
+          "ENTITY_LEAVING": "The organisation has asked to leave KORUM.",
+          "NOT_PUBLISHABLE": "The organisation or the campaign is suspended, or something is missing to publish it."
+        },
+        "declared": {
+          "none": "Not given",
+          "activity": "Date of the activity",
+          "noEvidence": "No supporting document",
+          "locked": "What was declared can no longer be changed: it is what KORUM reviewed."
+        }
+      },
+      "submitted": {
+        "title": "Sent for review",
+        "body": "KORUM reviews it within {days} days at most and lets you know by email. If we have not replied before then, it publishes itself. In the meantime it takes no payments. If it publishes itself, it does not carry the seal."
       }
     },
     "payouts": {
@@ -5074,7 +5261,8 @@
       "support": "Support ({count, plural, =0 {nothing pending} one {# enquiry} other {# enquiries}})",
       "repartos": "Payouts to resolve",
       "settings": "Settings",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "exemptReviews": "0% campaigns ({count, plural, =0 {nothing to review} one {# to review} other {# to review}})"
     },
     "sections": {
       "business": "Business: actual and projected revenue"
@@ -6196,7 +6384,7 @@
       },
       "exempt": {
         "title": "0% campaigns to review",
-        "hint": "The equipment lock is a good-faith filter. Here are the budget campaigns that are still in an exempt category, most recent first, with a mark if the lock ever triggered.",
+        "hint": "Budget campaigns in 0% categories go through your review before they are published. Their tray shows those waiting and those already raising money, with the equipment filter and the text changes.",
         "none": "There are no budget campaigns in 0% categories.",
         "scrollHint": "Swipe the table sideways to see all the columns.",
         "region": "Campaigns in 0% categories",
@@ -6208,7 +6396,8 @@
           "status": "Status",
           "goal": "Goal",
           "saved": "Last saved",
-          "lock": "Equipment filter"
+          "lock": "Equipment filter",
+          "review": "Review"
         },
         "status": {
           "BUDGETING": "Budgeting",
@@ -6222,7 +6411,19 @@
           "CANCELLED": "Cancelled"
         },
         "lockYes": "Filter triggered: the text looked like equipment",
-        "lockNo": "Has not triggered"
+        "lockNo": "Has not triggered",
+        "link": "Go to the 0% campaigns ({count, plural, =0 {none on the list} one {# on the list} other {# on the list}})",
+        "review": {
+          "APPROVED": "Approved by KORUM",
+          "AUTO_APPROVED": "Published automatically after 5 days",
+          "NONE": "No prior review",
+          "PENDING": "Under review"
+        },
+        "textChanged": "Text changed since the review",
+        "textBefore": "What was reviewed",
+        "textAfter": "What it says now",
+        "rewardChanged": "Challenge reward (what was reviewed and what it says now)",
+        "rewardNone": "No reward"
       },
       "fieldErrorServer": "This value cannot be saved right now. Leave it as it was and save again.",
       "fieldErrorMonths": "Enter a whole number of months, from {min} to {max}."
@@ -6944,6 +7145,81 @@
     "accessReview": {
       "bannerDue": "It’s time to review who has access to the console (done every 6 months).",
       "bannerLink": "Review the team"
+    },
+    "exemptReviews": {
+      "metaTitle": "0% campaigns to review",
+      "back": "← Back to the console",
+      "title": "0% campaigns to review",
+      "intro": "Campaigns in a commission-free category wait for your decision for up to {days} days, without taking payments. If you approve them, they are published straight away with the “Social cause reviewed by KORUM” seal; if you do not reply, they publish themselves without the seal. If you reject them, they go back to the Studio with your reason.",
+      "pendingTitle": "To review ({count})",
+      "pendingHint": "First those with a supporting document; within each group, those due soonest.",
+      "publishedTitle": "Campaigns in 0% categories",
+      "publishedHint": "Most recent first, with how they were published and whether their text changed after the review. If something does not add up, suspend it from its organisation’s page.",
+      "empty": "There are no campaigns waiting for review.",
+      "dueToday": "Publishes itself today",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "withEvidence": "With supporting document",
+      "withoutEvidence": "No supporting document",
+      "lockTriggered": "The equipment filter triggered at some point",
+      "previousRejections": "{count, plural, one {Rejected # time before} other {Rejected # times before}}",
+      "fields": {
+        "category": "Category",
+        "goal": "Goal",
+        "purpose": "Declared purpose",
+        "payee": "Who will be paid",
+        "activity": "Date of the activity",
+        "noDate": "No date",
+        "submitted": "Sent",
+        "description": "Description",
+        "evidence": "Supporting document"
+      },
+      "openEvidence": "Open the supporting document",
+      "autoNote": "If you do not decide before {date}, it publishes itself without the seal.",
+      "bannerTitle": "{count, plural, one {# 0% campaign is waiting for your review} other {# 0% campaigns are waiting for your review}}",
+      "bannerDueSoon": "{count, plural, one {# publishes itself in less than a day.} other {# publish themselves in less than a day.}}",
+      "bannerText": "If you do not reply within 5 days, they publish themselves without the seal.",
+      "bannerLink": "Review them",
+      "decision": {
+        "label": "Decision on “{title}”",
+        "question": "What do you decide?",
+        "approve": "Approve: it is published now, with the seal",
+        "reject": "Do not approve: it goes back to the Studio with the reason",
+        "reason": "Reason",
+        "reasonChoose": "Choose a reason",
+        "reasons": {
+          "NOT_IN_CATEGORY": "It is not a cause for this category (equipment or building work: goes by brackets)",
+          "UNCLEAR_PURPOSE": "It is not clear what the money is for, or information is missing",
+          "AMOUNT_MISMATCH": "The amount does not match what is described",
+          "IDENTIFIES_PERSON": "It singles out a specific person or child",
+          "CONTENT_NOT_ALLOWED": "Content not allowed",
+          "OTHER": "Another reason"
+        },
+        "reasonMissing": "Choose a reason from the list.",
+        "noteRequired": "Explain the reason to the organisation and how it can fix it",
+        "noteOptional": "Note for the organisation (optional)",
+        "noteHint": "It reaches the signatories by email and they see it in the Studio. No one’s personal data.",
+        "noteTooShort": "Write at least {min} characters.",
+        "sending": "Sending…",
+        "submitApprove": "Approve and publish",
+        "submitReject": "Do not approve and notify the organisation",
+        "done": {
+          "rejected": "“{title}” goes back to the Studio with your reason.",
+          "published": "“{title}” is approved and published.",
+          "approvedNotPublished": "“{title}” is approved, but it could not be published: the organisation receives the reason."
+        },
+        "outcome": {
+          "FAILED": "Something went wrong. Reload the page to see whether it was saved.",
+          "REAUTH_REQUIRED": "For security, confirm your second factor again.",
+          "INVALID_INPUT": "Some data is not valid.",
+          "INVALID": "Check the reason and the text.",
+          "NOT_FOUND": "This review no longer exists.",
+          "NOT_PENDING": "It has already been decided, perhaps from another tab.",
+          "EXPIRED": "Its deadline has passed: it will be published automatically at the next daily run."
+        },
+        "reauthLink": "Confirm now",
+        "reload": "Reload"
+      },
+      "expiredNote": "Its deadline passed without a decision: it will be published automatically, without the seal, at the next daily run."
     }
   },
   "forbidden": {
@@ -7072,7 +7348,8 @@
       "goalSurpassed": "Goal passed!",
       "closesAt": "Closes on {when} (Spanish time)",
       "paymentsClosed": "Payments closed",
-      "lessThanADay": "Less than 24 hours left"
+      "lessThanADay": "Less than 24 hours left",
+      "socialReviewed": "Social cause reviewed by KORUM"
     },
     "categories": {
       "comfort": "Infrastructure and comfort",
@@ -7157,7 +7434,8 @@
       "voucherSalesClosed": "The voucher sale has ended",
       "vouchersSoldOut": "Vouchers sold out. Thank you for wanting to help!",
       "surpassedNote": "The goal has been met and the campaign stays open: anything given now goes to the project’s additional reserve.",
-      "goalSurpassed": "Goal: {goal} (passed)"
+      "goalSurpassed": "Goal: {goal} (passed)",
+      "socialReviewedNote": "KORUM reviewed this campaign before it was published: the purpose the organisation declares corresponds to a social cause. The organisation running it is responsible for the campaign and its money."
     },
     "share": {
       "title": "Share on KORUM",
@@ -7224,7 +7502,8 @@
       "vouchersClosed": "Voucher sale complete!",
       "goalSurpassed": "Goal passed!",
       "closesAt": "Closes on {when} (Spanish time)",
-      "lessThanADay": "Less than 24 hours left"
+      "lessThanADay": "Less than 24 hours left",
+      "socialReviewed": "Social cause reviewed by KORUM"
     },
     "pass": {
       "title": "Your ticket",
@@ -9039,7 +9318,8 @@
         "panel_payout_invoice_open_denied": "Opening of a payout invoice denied",
         "panel_sponsor_logo_denied": "Business logo upload denied",
         "panel_dossier_denied": "Case file PDF download denied",
-        "panel_sponsor_invoice_denied": "Upload or opening of a business invoice denied"
+        "panel_sponsor_invoice_denied": "Upload or opening of a business invoice denied",
+        "panel_exempt_evidence_denied": "Denied attempt to upload or open a 0% campaign’s supporting document"
       },
       "double_check": {
         "denied": "Signature denied",
@@ -9333,6 +9613,19 @@
       "exemption": {
         "expired": "Commission-free amount expired unused",
         "balance_tracked": "Commission-free amount given its deadline"
+      },
+      "exempt_review": {
+        "submitted": "0% campaign sent for KORUM review",
+        "withdrawn": "0% campaign withdrawn from review to edit it",
+        "approved": "KORUM approved a 0% campaign",
+        "auto_approved": "0% campaign approved automatically: 5 days passed without a reply",
+        "rejected": "KORUM did not approve a 0% campaign",
+        "published": "0% campaign published after its review",
+        "publish_failed": "Approved 0% campaign that could not be published",
+        "text_changed": "The description of an already reviewed 0% campaign changed",
+        "evidence_uploaded": "Supporting document uploaded for a 0% campaign’s purpose",
+        "evidence_removed": "Supporting document removed from a 0% campaign’s purpose",
+        "evidence_opened": "Supporting document opened for a 0% campaign’s purpose"
       }
     },
     "dossier": {
@@ -9780,6 +10073,11 @@
         "exemption": {
           "granted": "Notice of the commission-free amount",
           "expiringSoon": "Reminder that the commission-free amount is expiring"
+        },
+        "exemptReview": {
+          "submitted": "Acknowledgement of a 0% campaign sent for review",
+          "approved": "Notice of a 0% campaign approved or published",
+          "rejected": "Notice of a 0% campaign not approved"
         }
       },
       "payoutGapMismatch": "WARNING: less left the piggy bank than the amount for the project and the fee together. The ledger needs to be reviewed.",

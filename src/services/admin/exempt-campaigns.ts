@@ -1,4 +1,5 @@
 import type { Db } from '@/lib/db';
+import { loadPublishedReviewFacts, type PublishedReviewFacts } from './exempt-review-tray';
 
 /**
  * Campañas al 0 % para revisar (Sprint 5.3, aplazado del 5.1): el candado semántico es un filtro de buena fe (DECISIONES_TECNICAS §2.15), así que cada guardado de una
@@ -18,6 +19,9 @@ export interface ExemptCampaignRow {
   lastSavedAt: string;
   /** El candado semántico saltó alguna vez en esta campaña: el texto parecía de equipamiento. */
   lockTriggered: boolean;
+  /** Sprint 5.18a3: cómo se publicó (aprobada por KORUM, sola a los 5 días o sin revisión previa) y si su texto cambió desde la revisión. */
+  review: PublishedReviewFacts['review'];
+  textChange: PublishedReviewFacts['textChange'];
 }
 
 const AUDIT_WINDOW = 500;
@@ -42,11 +46,12 @@ export async function loadExemptCampaigns(db: Db): Promise<ExemptCampaignRow[]> 
   const [initiatives, locks] = await Promise.all([
     db.initiative.findMany({
       where: { id: { in: ids }, format: 'BUDGET', status: { notIn: [...HIDDEN_STATUSES] }, goalCents: { gt: 0 }, bracketFeeCents: 0, defaultExemptAppliedCents: 0, medalExemptAppliedCents: 0 },
-      select: { id: true, title: true, category: true, status: true, goalCents: true, organizationId: true, organization: { select: { name: true } } }
+      select: { id: true, title: true, description: true, rewardText: true, category: true, status: true, goalCents: true, organizationId: true, organization: { select: { name: true } } }
     }),
     db.auditLog.findMany({ where: { action: { in: ['studio.semantic_lock_triggered', 'studio.semantic_lock_after_publish'] }, targetType: 'Initiative', targetId: { in: ids.map(String) } }, select: { targetId: true }, distinct: ['targetId'] })
   ]);
   const locked = new Set(locks.map((lock) => Number(lock.targetId)));
+  const reviews = await loadPublishedReviewFacts(db, initiatives);
 
   return initiatives
     .map(
@@ -59,7 +64,9 @@ export async function loadExemptCampaigns(db: Db): Promise<ExemptCampaignRow[]> 
         organizationName: initiative.organization.name,
         goalCents: initiative.goalCents,
         lastSavedAt: (lastSaved.get(initiative.id) ?? new Date(0)).toISOString(),
-        lockTriggered: locked.has(initiative.id)
+        lockTriggered: locked.has(initiative.id),
+        review: reviews.get(initiative.id)?.review ?? 'NONE',
+        textChange: reviews.get(initiative.id)?.textChange ?? null
       })
     )
     .sort((a, b) => b.lastSavedAt.localeCompare(a.lastSavedAt))

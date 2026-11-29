@@ -89,6 +89,12 @@ export function InitiativeCard({ orgSlug, card, contentLang, shareButton }: Init
                   {t('zeroCommission')}
                 </span>
               ) : null}
+              {card.socialReviewed ? (
+                <span className="korum-stamp-badge text-xs" data-testid="card-social-reviewed">
+                  <span aria-hidden="true">{'✅ '}</span>
+                  {t('socialReviewed')}
+                </span>
+              ) : null}
               <span className="relative z-10">{shareButton}</span>
             </div>
           </div>

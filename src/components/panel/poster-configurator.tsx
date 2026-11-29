@@ -26,7 +26,7 @@ export interface PosterConfiguratorProps {
   /** Idioma en que escribe la entidad: la hoja impresa va en él (la de sus familias), aunque quien la prepara use otro. */
   contentLang: string;
   /** Textos fijos de la hoja, ya traducidos a ese idioma. */
-  sheet: { label: string; platform: string; payments: string; withKorum: string; qrLabel: string; guarantee: string };
+  sheet: { label: string; platform: string; payments: string; withKorum: string; qrLabel: string; guarantee: string; /** Sprint 5.18a3: campaña al 0 % aprobada por KORUM. */ socialReviewed?: string | null };
 }
 
 export function PosterConfigurator({ logoSrc, walletId, qrSvg, qrPng, displayUrl, defaultTitle, defaultMessage, contentLang, sheet }: PosterConfiguratorProps) {
@@ -69,6 +69,12 @@ export function PosterConfigurator({ logoSrc, walletId, qrSvg, qrPng, displayUrl
         <p className="max-w-xl text-base text-ink-soft wrap-anywhere sm:text-xl print:text-lg" data-testid="poster-message">
           {message}
         </p>
+        {sheet.socialReviewed ? (
+          <p className="korum-stamp-badge text-sm" data-testid="poster-social-reviewed">
+            <span aria-hidden="true">{'✅ '}</span>
+            {sheet.socialReviewed}
+          </p>
+        ) : null}
         <div className="rounded-2xl border-2 border-varsity-navy bg-white p-3">
           <div aria-label={sheet.qrLabel} role="img" className="size-44 sm:size-64 print:size-56 [&>svg]:size-full" data-testid="poster-qr" dangerouslySetInnerHTML={{ __html: qrSvg }} />
         </div>

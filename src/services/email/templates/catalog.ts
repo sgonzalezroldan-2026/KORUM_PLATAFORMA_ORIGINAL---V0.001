@@ -25,6 +25,7 @@ import { sponsorAmplified, sponsorDonationReceived, sponsorDonationThanks, spons
 import { kybHolderNotice, orgKybStatus, signerHandover } from './definitions-team';
 import { platformMessage } from './definitions-platform';
 import { exemptionExpiringSoon, exemptionGranted, medalLevelUp } from './definitions-medals';
+import { exemptReviewApproved, exemptReviewRejected, exemptReviewSubmitted } from './definitions-exempt-review';
 import { orgStanding } from './definitions-standing';
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
 import { initiativeAchievementPhotos, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
@@ -138,6 +139,9 @@ const ENTRIES = [
   register('medal.levelUp', medalLevelUp),
   register('exemption.granted', exemptionGranted),
   register('exemption.expiringSoon', exemptionExpiringSoon),
+  register('exemptReview.submitted', exemptReviewSubmitted),
+  register('exemptReview.approved', exemptReviewApproved),
+  register('exemptReview.rejected', exemptReviewRejected),
   register('payout.changed', payoutChanged),
   register('initiative.goalReachedSupporter', initiativeGoalReachedSupporter),
   register('initiative.achievementPhotos', initiativeAchievementPhotos),

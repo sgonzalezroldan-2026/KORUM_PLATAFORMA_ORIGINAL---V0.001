@@ -68,7 +68,25 @@ const cents = (max: number) => z.number().int().min(0).max(max);
  * (U+202E invierte lo que sigue) ni espacios de ancho cero, que sirven para disfrazar lo que se lee. La descripción admite saltos de línea.
  */
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/;
-const plainText = (max: number) => z.string().trim().max(max).refine((text) => !CONTROL.test(text), { message: 'CONTROL_CHARACTERS' });
+export const plainText = (max: number) => z.string().trim().max(max).refine((text) => !CONTROL.test(text), { message: 'CONTROL_CHARACTERS' });
+
+/** Destinos que puede declarar una campaña al 0 % (Sprint 5.18a3, decisión 140). Las reglas, en `exempt-review-rules.ts`. */
+export const EXEMPT_PURPOSE_TYPES = ['TRIP_OR_CAMP', 'STUDY_TRIP', 'COMMUNITY_EVENT', 'SCHOLARSHIP', 'NGO_DONATION', 'OTHER_SOCIAL'] as const;
+export type ExemptPurposeType = (typeof EXEMPT_PURPOSE_TYPES)[number];
+export const EXEMPT_PAYEE_MAX = 120;
+
+/**
+ * Lo que la entidad declara en el borrador de una campaña al 0 %. Todo puede faltar mientras se edita (el borrador se guarda igual); enviarlo a revisión lo
+ * exige (`exemptPurposeBlockers`). Fuera de una categoría al 0 % el servidor lo guarda vacío.
+ */
+export const exemptPurposeSchema = z
+  .object({
+    type: z.enum(EXEMPT_PURPOSE_TYPES).nullable(),
+    payeeName: plainText(EXEMPT_PAYEE_MAX),
+    activityOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable()
+  })
+  .strict();
+export type ExemptPurposeDraft = z.infer<typeof exemptPurposeSchema>;
 
 export const studioDraftSchema = z
   .object({
@@ -106,7 +124,9 @@ export const studioDraftSchema = z
     /** Último día en que se pueden gastar los vales, `AAAA-MM-DD` en hora de España. */
     voucherValidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
     /** Al agotarse el tope, seguir aportando «sin producto». El servidor lo apaga en un colegio con ánimo de lucro (decisión 65). */
-    voucherNoProductEnabled: z.boolean().default(false)
+    voucherNoProductEnabled: z.boolean().default(false),
+    /** Solo campañas al 0 % (Sprint 5.18a3): el destino declarado. Opcional: un cliente anterior que no lo envía sigue funcionando. */
+    exemptPurpose: exemptPurposeSchema.nullable().optional()
   })
   .strict();
 

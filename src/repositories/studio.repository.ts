@@ -7,6 +7,7 @@ import { bracketConfigFor } from '@/core/finance/tco.service';
 import { TICKETING_CATEGORY, type StudioVertical } from '@/core/studio/studio-draft';
 import { isForProfitSchool } from '@/core/ticketing/voucher-rules';
 import type { StudioCategory, StudioContext } from '@/core/studio/studio-board';
+import { suspendedInitiativeIds } from './entity-standing';
 import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { requireOwnedResource } from './ownership';
@@ -63,6 +64,18 @@ const STUDIO_INITIATIVE_VIEW = {
   voucherTargetCount: true,
   coverFileId: true,
   sourceIdeaId: true,
+  // Campaña al 0 % (Sprint 5.18a3): el destino declarado, el justificante, la revisión en curso y la última revisión (para enseñar su resultado y su motivo).
+  exemptPurposeType: true,
+  exemptPayeeName: true,
+  exemptActivityOn: true,
+  exemptEvidenceFileId: true,
+  exemptReviewDeadlineAt: true,
+  exemptApprovedAt: true,
+  exemptReviews: {
+    orderBy: { id: 'desc' },
+    take: 1,
+    select: { id: true, status: true, submittedAt: true, deadlineAt: true, decidedAt: true, rejectReason: true, decisionNote: true, publishedAt: true, publishFailure: true, fingerprint: true }
+  },
   // Votación de redimensionamiento (Sprint 4.4b): si se cerró con un proyecto, el Estudio enseña la campaña en solo lectura con su meta fija (Sprint 5.6).
   resizePoll: { select: { status: true, originalGoalCents: true, newGoalCents: true } }
 } as const;
@@ -186,5 +199,10 @@ export async function getStudioInitiative(db: KorumPrismaClient, actor: SessionA
 export async function getPosterData(db: KorumPrismaClient, actor: SessionActor, organizationId: string, initiativeId: number) {
   const initiative = await getStudioInitiative(db, actor, organizationId, initiativeId);
   const organization = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true, slug: true, contentLocale: true, logoFileId: true, brandPrimary: true } });
-  return { initiative: { id: initiative.id, title: initiative.title, status: initiative.status, walletEscrowId: initiative.walletEscrowId, format: initiative.format, ticketSubtype: initiative.ticketSubtype }, organization };
+  // El sello, como en el portal: solo si KORUM la aprobó y ni ella ni su entidad están suspendidas (auditoría antifraude del 5.18a3).
+  const sealed = initiative.format === 'BUDGET' && initiative.exemptApprovedAt !== null && !(await suspendedInitiativeIds(db, [initiative.id])).has(initiative.id);
+  return {
+    initiative: { id: initiative.id, title: initiative.title, status: initiative.status, walletEscrowId: initiative.walletEscrowId, format: initiative.format, ticketSubtype: initiative.ticketSubtype, socialReviewed: sealed },
+    organization
+  };
 }

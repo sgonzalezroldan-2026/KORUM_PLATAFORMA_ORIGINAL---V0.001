@@ -6,13 +6,15 @@ import { allocateWalletId, quarterOf } from '@/core/ideas/idea-conversion';
 import { computeStudioBoard, evaluateStudioLock, isVoucherDraft, publishBlockers, saveProblems, type PublishBlocker, type StudioBoard, type StudioContext } from '@/core/studio/studio-board';
 import { endOfDayInMadrid, studioDraftSchema, TICKETING_CATEGORY, type StudioDraft } from '@/core/studio/studio-draft';
 import { inTransaction, type Db } from '@/lib/db';
-import { pricingColumns, softColumns } from './studio-columns';
+import { exemptColumns, pricingColumns, softColumns } from './studio-columns';
+import { StudioError } from './studio-error';
+import { needsExemptReview } from '@/core/studio/exempt-review-rules';
+import { claimApprovalInTx, draftFingerprint, ExemptReviewError, findReusableApproval, retainPublishedEvidence, storedFingerprint, submitExemptReview } from './exempt-review.service';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { MAX_OPEN_DRAFTS, loadFreshStudioContext } from '@/repositories/studio.repository';
 import { requireOwnedResource } from '@/repositories/ownership';
 import { assertNotSuspended, recordAudit, type SessionActor } from '@/repositories/tenant-guard';
 import { requireSigner } from './kyb.service';
-import { recordStatusChange } from '@/services/audit/status-change-audit';
 
 /**
  * Guardar y publicar desde el Estudio (Sprint 4.3: `saveInitiativeFromStudio` del prototipo). Las dos personas firmantes, con el segundo factor.
@@ -27,20 +29,7 @@ import { recordStatusChange } from '@/services/audit/status-change-audit';
  *   misma transacción que el guardado y es obligatorio.
  */
 
-export type StudioErrorReason = 'INVALID_INPUT' | 'PROBLEMS' | 'BLOCKED' | 'NOT_EDITABLE' | 'STALE_BOARD' | 'QUOTA' | 'NOT_PUBLISHABLE' | 'TOO_MANY_DRAFTS' | 'SEMANTIC_LOCK';
-
-export class StudioError extends Error {
-  constructor(
-    readonly reason: StudioErrorReason,
-    /** Los motivos concretos (`SaveProblem` o `PublishBlocker`) o los campos no válidos. */
-    readonly detail: readonly string[] = [],
-    /** Identificador de la campaña si el borrador se guardó antes de fallar la publicación. */
-    readonly initiativeId?: number
-  ) {
-    super(`Estudio: ${reason}${detail.length ? ` (${detail.join(', ')})` : ''}.`);
-    this.name = 'StudioError';
-  }
-}
+export { StudioError, type StudioErrorReason } from './studio-error';
 
 export interface SavedStudioDraft {
   initiativeId: number;
@@ -49,7 +38,15 @@ export interface SavedStudioDraft {
   created: boolean;
 }
 
-const publishInputSchema = z.object({ draft: studioDraftSchema, expectedGoalCents: z.number().int().min(0) }).strict();
+/** `exemptCommitment`: en una campaña al 0 %, quien firma se compromete a destinar lo recaudado solo a lo declarado (condiciones para entidades §6.1). */
+const publishInputSchema = z.object({ draft: studioDraftSchema, expectedGoalCents: z.number().int().min(0), exemptCommitment: z.literal(true).optional() }).strict();
+
+export interface PublishOutcome {
+  initiativeId: number;
+  published: boolean;
+  /** Campaña al 0 % enviada a la revisión del Super-Admin (Sprint 5.18a3): no cobra hasta que se publique; como muy tarde, el día de `reviewDeadlineAt`. */
+  reviewDeadlineAt?: Date;
+}
 
 function parseDraft(raw: unknown): StudioDraft {
   const parsed = studioDraftSchema.safeParse(raw);
@@ -83,6 +80,7 @@ async function persistDraft(
     let status: SavedStudioDraft['status'] = 'BUDGETING';
     let created = false;
     let softGoalCents: number | null = null;
+    let exemptTextChanged = false;
 
     if (initiativeId === null) {
       // Cada campaña es permanente (su hucha y sus enlaces no se borran): un tope de borradores abiertos evita llenar la entidad de basura.
@@ -105,6 +103,7 @@ async function persistDraft(
           format: draft.format,
           ...softColumns(draft),
           ...pricingColumns(draft, board, context),
+          ...exemptColumns(draft, board),
           createdAt: now
         },
         select: { id: true }
@@ -112,16 +111,18 @@ async function persistDraft(
       initiativeId = initiative.id;
       created = true;
     } else {
-      // `BUDGETING` primero: la fila queda bloqueada mientras se escribe y una publicación a la vez no se cruza con este guardado.
+      // `BUDGETING` primero: la fila queda bloqueada mientras se escribe y una publicación a la vez no se cruza con este guardado. Una campaña en revisión
+      // (Sprint 5.18a3) no se edita: el Super-Admin está mirando lo que se envió; la entidad la retira primero si quiere cambiarla.
       const { count } = await tx.initiative.updateMany({
-        where: { id: initiativeId, organizationId, status: 'BUDGETING' },
-        data: { title: draft.title, category, stage: draft.stage, closesAt, quarter: quarterOf(closesAt), format: draft.format, ...softColumns(draft), ...pricingColumns(draft, board, context) }
+        where: { id: initiativeId, organizationId, status: 'BUDGETING', exemptReviewDeadlineAt: null },
+        data: { title: draft.title, category, stage: draft.stage, closesAt, quarter: quarterOf(closesAt), format: draft.format, ...softColumns(draft), ...pricingColumns(draft, board, context), ...exemptColumns(draft, board) }
       });
       if (count === 0) {
         const current = await tx.initiative.findFirst({
           where: { id: initiativeId, organizationId },
-          select: { status: true, format: true, ticketSubtype: true, category: true, title: true, goalCents: true, bracketFeeCents: true, bracketRateAppliedBps: true }
+          select: { status: true, format: true, ticketSubtype: true, category: true, title: true, description: true, rewardText: true, goalCents: true, bracketFeeCents: true, bracketRateAppliedBps: true, exemptReviewDeadlineAt: true }
         });
+        if (current?.status === 'BUDGETING' && current.exemptReviewDeadlineAt !== null) throw new StudioError('IN_REVIEW', [], initiativeId);
         // Un evento no se convierte en una venta de vales (ni al revés) una vez publicado: lo vendido es de un tipo concreto.
         const sameKind = current !== null && current.format === draft.format && (current.format !== 'TICKETING' || (current.ticketSubtype ?? 'EVENT') === draft.ticketSubtype);
         if (!current || current.status !== 'FUNDRAISING' || !sameKind) throw new StudioError('NOT_EDITABLE', [], initiativeId);
@@ -133,6 +134,12 @@ async function persistDraft(
         await tx.initiative.updateMany({ where: { id: initiativeId, organizationId, status: 'FUNDRAISING' }, data: softColumns(draft) });
         status = 'FUNDRAISING';
         softGoalCents = current.goalCents;
+        // Campaña al 0 % que cambia su descripción con la campaña recaudando (decisión 141): no se para, pero queda el rastro y la consola la marca como
+        // «texto cambiado desde la revisión», con el antes y el después.
+        exemptTextChanged =
+          current.format === 'BUDGET' &&
+          (current.description.trim() !== draft.description.trim() || (current.rewardText ?? '').trim() !== (softColumns(draft).rewardText ?? '').trim()) &&
+          (await tx.exemptCampaignReview.count({ where: { initiativeId, publishedAt: { not: null } } })) > 0;
       }
     }
 
@@ -141,6 +148,9 @@ async function persistDraft(
     if (!audit) return { initiativeId, status, goalCents, created };
     const metadata = { initiativeId, format: draft.format, created, goalCents, ...(status === 'BUDGETING' ? {} : { softOnly: true }) };
     await recordAudit(tx, signer, { action: 'studio.initiative_saved', organizationId, targetType: 'Initiative', targetId: String(initiativeId), metadata }, { required: true });
+    if (exemptTextChanged) {
+      await recordAudit(tx, signer, { action: 'exempt_review.text_changed', organizationId, targetType: 'Initiative', targetId: String(initiativeId), metadata: { initiativeId, descriptionLength: draft.description.length } }, { required: true });
+    }
     if (status === 'BUDGETING' && board.kind === 'BUDGET' && board.categoryExempt) {
       await recordAudit(tx, signer, { action: 'studio.exempt_category_saved', organizationId, targetType: 'Initiative', targetId: String(initiativeId), metadata: { initiativeId, category } }, { required: true });
     }
@@ -182,11 +192,11 @@ export async function saveStudioDraft(db: KorumPrismaClient, actor: SessionActor
  * Guarda y publica (`BUDGETING` → `FUNDRAISING`). El borrador se guarda aunque falte algo para publicar, para no perder lo escrito; entonces responde
  * `BLOCKED` con la lista de lo que falta. Repetir la llamada con la campaña ya publicada no hace nada más que guardar lo permitido.
  */
-export async function publishStudioInitiative(db: KorumPrismaClient, actor: SessionActor, organizationId: string, raw: unknown, now: Date = new Date()): Promise<{ initiativeId: number; published: boolean }> {
+export async function publishStudioInitiative(db: KorumPrismaClient, actor: SessionActor, organizationId: string, raw: unknown, now: Date = new Date()): Promise<PublishOutcome> {
   const signer = await requireSigner(db, actor, organizationId, 'studio.publish');
   const parsed = publishInputSchema.safeParse(raw);
   if (!parsed.success) throw new StudioError('INVALID_INPUT', [...new Set(parsed.error.issues.map((issue) => issue.path.join('.')))]);
-  const { draft, expectedGoalCents } = parsed.data;
+  const { draft, expectedGoalCents, exemptCommitment } = parsed.data;
   if (draft.initiativeId !== null) {
     await assertOwnedInitiative(db, actor, organizationId, draft.initiativeId);
     await assertNotSuspended(db, signer, organizationId, { action: 'studio.publish', initiativeId: draft.initiativeId, targetType: 'Initiative', targetId: String(draft.initiativeId) });
@@ -199,9 +209,29 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
   const saved = await persistDraftAudited(db, signer, organizationId, draft, context, board, now);
   if (saved.status !== 'BUDGETING') return { initiativeId: saved.initiativeId, published: false };
 
-  const blockers: PublishBlocker[] = publishBlockers(context, draft, board, now);
+  // Campaña al 0 % (Sprint 5.18a3, decisión 138): pasa por la revisión del Super-Admin, salvo que ya tenga una aprobación sin publicar de este mismo texto,
+  // presupuesto y destino (al aprobarla no se pudo publicar porque cambiaron las cifras o la fecha).
+  const reviewed = needsExemptReview(draft, board);
+  const approval = reviewed ? await findReusableApproval(db, saved.initiativeId, await storedFingerprint(db, saved.initiativeId)) : null;
+  const blockers: PublishBlocker[] = publishBlockers(context, draft, board, now, { reviewDone: approval !== null });
   if (blockers.length > 0) throw new StudioError('BLOCKED', blockers, saved.initiativeId);
   if (board.goalCents !== expectedGoalCents) throw new StudioError('STALE_BOARD', [], saved.initiativeId);
+  if (reviewed && approval === null) {
+    if (exemptCommitment !== true) throw new StudioError('BLOCKED', ['EXEMPT_COMMITMENT_MISSING'], saved.initiativeId);
+    try {
+      // Lo que se envía tiene que ser lo que aceptó quien firma: su huella y su meta se comprueban con la campaña bloqueada (auditoría antifraude del 5.18a3, H4).
+      const review = await submitExemptReview(db, signer, organizationId, saved.initiativeId, now, { fingerprint: draftFingerprint(draft), goalCents: board.goalCents });
+      return { initiativeId: saved.initiativeId, published: false, reviewDeadlineAt: review.deadlineAt };
+    } catch (error) {
+      if (error instanceof ExemptReviewError) {
+        if (error.reason === 'IN_REVIEW') throw new StudioError('IN_REVIEW', [], saved.initiativeId);
+        if (error.reason === 'CHANGED') throw new StudioError('STALE_BOARD', [], saved.initiativeId);
+        if (error.reason === 'CLOSING_TOO_SOON') throw new StudioError('BLOCKED', ['CLOSING_TOO_SOON_FOR_REVIEW'], saved.initiativeId);
+        throw new StudioError('NOT_PUBLISHABLE', [], saved.initiativeId);
+      }
+      throw error;
+    }
+  }
 
   try {
     // Lo aceptado se vuelve a escribir y se publica en una sola transacción: la fila queda bloqueada desde el primer momento, así que un guardado de la otra
@@ -209,7 +239,15 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
     const accepted: StudioDraft = { ...draft, initiativeId: saved.initiativeId };
     const result = await inTransaction(db, async (tx) => {
       await persistDraft(tx, signer, organizationId, accepted, context, board, now, { audit: false });
+      // Con una aprobación anterior (auditoría antifraude del 5.18a3, H2): con la fila ya bloqueada, lo guardado tiene que ser lo que se revisó y la aprobación,
+      // la última revisión y sin usar. Se reserva antes de publicar: dos publicaciones a la vez no la usan las dos, y otro texto no la aprovecha.
+      if (approval) {
+        if (!(await claimApprovalInTx(tx, saved.initiativeId, approval.id, now))) throw new PublishGoalChangedError(saved.initiativeId);
+      } else if (needsExemptReview(accepted, board)) {
+        throw new InitiativeNotPublishableError(saved.initiativeId, 'una campaña al 0 % se publica tras su revisión');
+      }
       const published = await publishInitiative(tx, saved.initiativeId, now, { expectedGoalCents: board.goalCents, actorUserId: signer.userId });
+      if (approval && !published.published) throw new InitiativeNotPublishableError(saved.initiativeId, 'ha cambiado de estado mientras se publicaba');
       // Publicar reservó los cupos y, con ello, tomó la fila de la entidad: si el motor de reglas del Super-Admin cambió a la vez los gastos de gestión digital de las
       // entradas, ya están confirmados y se ven aquí. Con otra tarifa que la de la pizarra aceptada, la meta de una taquilla `INC` no sumaría: no se publica (auditoría
       // financiera del 5.3, M3).
@@ -223,6 +261,12 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
       }
       if (published.published) {
         await recordAudit(tx, signer, { action: 'studio.initiative_published', organizationId, targetType: 'Initiative', targetId: String(saved.initiativeId), metadata: { initiativeId: saved.initiativeId, format: draft.format, goalCents: board.goalCents } }, { required: true });
+        // Publicada con su aprobación: la revisión queda cumplida y, si la aprobó el Super-Admin (no si se publicó sola), la campaña lleva el sello.
+        if (approval) {
+          await retainPublishedEvidence(tx, saved.initiativeId, now);
+          if (approval.status === 'APPROVED') await tx.initiative.update({ where: { id: saved.initiativeId }, data: { exemptApprovedAt: now } });
+          await recordAudit(tx, signer, { action: 'exempt_review.published', organizationId, targetType: 'Initiative', targetId: String(saved.initiativeId), metadata: { initiativeId: saved.initiativeId, reviewId: approval.id, automatic: approval.status === 'AUTO_APPROVED', goalCents: board.goalCents } }, { required: true });
+        }
       }
       return published;
     });
@@ -236,18 +280,4 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
   }
 }
 
-/**
- * Descarta un borrador (PRD §4.1, `BUDGETING` → `CANCELLED`): una campaña sin publicar no ha cobrado ni reservado cupos, así que no hay nada que devolver.
- * Libera su sitio entre los borradores abiertos. Una publicada se cancela por el camino de las liquidaciones y los reembolsos (Sprint 4.4), no desde aquí.
- */
-export async function discardStudioDraft(db: KorumPrismaClient, actor: SessionActor, organizationId: string, initiativeId: number): Promise<void> {
-  const signer = await requireSigner(db, actor, organizationId, 'studio.discard');
-  if (!Number.isSafeInteger(initiativeId) || initiativeId < 1 || initiativeId > 2_147_483_647) throw new StudioError('INVALID_INPUT', ['initiativeId']);
-  await assertOwnedInitiative(db, actor, organizationId, initiativeId);
-  await inTransaction(db, async (tx) => {
-    const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, organizationId, status: 'BUDGETING', raisedCents: 0, quotaReservedAt: null }, data: { status: 'CANCELLED' } });
-    if (count === 0) throw new StudioError('NOT_EDITABLE', [], initiativeId);
-    await recordStatusChange(tx, { initiativeId, organizationId, from: 'BUDGETING', to: 'CANCELLED', reason: 'DRAFT_DISCARDED', actorUserId: signer.userId });
-    await recordAudit(tx, signer, { action: 'studio.draft_discarded', organizationId, targetType: 'Initiative', targetId: String(initiativeId), metadata: { initiativeId } }, { required: true });
-  });
-}
+export { discardStudioDraft } from './studio-discard.service';

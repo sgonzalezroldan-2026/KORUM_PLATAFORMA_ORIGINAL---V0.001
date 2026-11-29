@@ -1,5 +1,5 @@
 import { academicYearFor } from '@/core/finance/academic-year';
-import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from './entity-standing';
+import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE, suspendedInitiativeIds } from './entity-standing';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { ResourceNotFoundError } from './tenant-guard';
 
@@ -78,6 +78,8 @@ const PUBLIC_INITIATIVE_VIEW = {
   translationsJson: true,
   /** Imagen representativa de la campaña (Sprint 4.4c): solo su identificador público, nunca el fichero ni su dueño. */
   coverFile: PUBLIC_FILE,
+  /** Aprobada por KORUM tras su revisión (Sprint 5.18a3): el sello «Causa solidaria revisada por KORUM». Solo la fecha, nunca quién ni el motivo. */
+  exemptApprovedAt: true,
   courses: { select: { groupName: true, familiesCount: true } }
 } as const;
 
@@ -90,6 +92,19 @@ export async function getPublicOrganization(db: KorumPrismaClient, slug: string)
   return { ...rest, logoFileId: publicFileId(logoFile), bannerFileId: publicFileId(bannerFile) };
 }
 
+/**
+ * El sello «Causa solidaria revisada por KORUM» solo se enseña mientras ni la campaña ni su entidad tienen una suspensión activa: una suspensión que no oculta
+ * la ficha es justo la herramienta para una campaña que dejó de ser una causa social (auditoría antifraude del 5.18a3, H6). Una sola consulta, y solo si alguna
+ * fila lleva el sello.
+ */
+async function withoutSuspendedSeal<T extends { id: number; exemptApprovedAt: Date | null }>(db: KorumPrismaClient, rows: T[]): Promise<T[]> {
+  const sealed = rows.filter((row) => row.exemptApprovedAt !== null).map((row) => row.id);
+  if (sealed.length === 0) return rows;
+  const hidden = await suspendedInitiativeIds(db, sealed);
+  if (hidden.size === 0) return rows;
+  return rows.map((row) => (hidden.has(row.id) ? { ...row, exemptApprovedAt: null } : row));
+}
+
 /** Campañas abiertas (`FUNDRAISING`) de la entidad: lo que ven las familias en «Iniciativas y taquilla». */
 export async function listPublicInitiatives(db: KorumPrismaClient, slug: string) {
   const rows = await db.initiative.findMany({
@@ -97,7 +112,7 @@ export async function listPublicInitiatives(db: KorumPrismaClient, slug: string)
     select: PUBLIC_INITIATIVE_VIEW,
     orderBy: [{ closesAt: 'asc' }, { id: 'asc' }]
   });
-  return rows.map(({ coverFile, ...row }) => ({ ...row, coverFileId: publicFileId(coverFile) }));
+  return withoutSuspendedSeal(db, rows.map(({ coverFile, ...row }) => ({ ...row, coverFileId: publicFileId(coverFile) })));
 }
 
 /**
@@ -115,7 +130,8 @@ export async function getPublicInitiative(db: KorumPrismaClient, slug: string, i
   });
   if (!initiative) throw new ResourceNotFoundError('Iniciativa');
   const { coverFile, ...rest } = initiative;
-  return { ...rest, coverFileId: publicFileId(coverFile) };
+  const [shown] = await withoutSuspendedSeal(db, [{ ...rest, coverFileId: publicFileId(coverFile) }]);
+  return shown!;
 }
 
 /**
@@ -130,6 +146,8 @@ export async function getPublicInitiativeCard(db: KorumPrismaClient, initiativeI
       title: true,
       format: true,
       status: true,
+      // Sello «Causa solidaria revisada por KORUM» (Sprint 5.18a3): solo si KORUM la aprobó de forma expresa.
+      exemptApprovedAt: true,
       raisedCents: true,
       goalCents: true,
       ticketsSold: true,
@@ -150,7 +168,8 @@ export async function getPublicInitiativeCard(db: KorumPrismaClient, initiativeI
   if (!initiative) throw new ResourceNotFoundError('Iniciativa');
   const { logoFile, ...organization } = initiative.organization;
   const { coverFile, ...rest } = initiative;
-  return { ...rest, coverFileId: publicFileId(coverFile), organization: { ...organization, logoFileId: publicFileId(logoFile) } };
+  const [shown] = await withoutSuspendedSeal(db, [{ ...rest, coverFileId: publicFileId(coverFile), organization: { ...organization, logoFileId: publicFileId(logoFile) } }]);
+  return shown!;
 }
 
 /**

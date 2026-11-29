@@ -8,6 +8,7 @@ import type { BiFilters } from '@/core/finance/bi-summary';
 import { authorizeConsoleSession, requeueTemplateOf } from '@/services/admin/console-alerts.service';
 import { loadConsoleSupport, type ConsoleSupportView } from '@/services/admin/console-support.service';
 import { loadExemptCampaigns, type ExemptCampaignRow } from '@/services/admin/exempt-campaigns';
+import { countPendingExemptReviews, loadExemptReviewTray, type ExemptReviewTrayItem } from '@/services/admin/exempt-review-tray';
 import { loadGlobalRulesView, loadMedalsView, type GlobalRulesView, type MedalsView } from '@/services/admin/global-rules.service';
 import { loadSplitsToResolve, type SplitToResolve } from '@/services/admin/payout-review.service';
 import { loadSettingsView, type SettingsView, type SettingsViewOptions } from '@/services/admin/platform-settings-view';
@@ -122,8 +123,18 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;
-  const [activityFunds, splitsToResolve] = await Promise.all([listActivityFunds(db), loadSplitsToResolve(db)]);
-  return { organizations, pendingKyb, alerts, openAlerts, criticalAlerts, jobs, activityFunds, splitsToResolve, supportWaiting };
+  const [activityFunds, splitsToResolve, exemptReviews] = await Promise.all([listActivityFunds(db), loadSplitsToResolve(db), countPendingExemptReviews(db, new Date())]);
+  return { organizations, pendingKyb, alerts, openAlerts, criticalAlerts, jobs, activityFunds, splitsToResolve, supportWaiting, exemptReviews };
+}
+
+/**
+ * Campañas al 0 % por revisar (Sprint 5.18a3, decisión 138): las pendientes, con lo que se envió y su justificante, y las que ya recaudan al 0 % con cómo se
+ * publicaron y si su texto cambió. Con el segundo factor de la sesión; abrirla queda en la auditoría. Decidir pide además el segundo factor reciente.
+ */
+export async function getConsoleExemptReviews(db: KorumPrismaClient, actor: SessionActor): Promise<{ pending: ExemptReviewTrayItem[]; published: ExemptCampaignRow[] }> {
+  await authorizeConsoleSession(db, actor, 'console.exempt_reviews', 'Initiative');
+  const [pending, published] = await Promise.all([loadExemptReviewTray(db), loadExemptCampaigns(db)]);
+  return { pending, published };
 }
 
 /** Negocio de la consola: ingresos reales (libro mayor) y proyectados, tablas y alertas 💎 / 🚨 (Sprint 5.1). */

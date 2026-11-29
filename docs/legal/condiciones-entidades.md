@@ -1,6 +1,6 @@
 # Condiciones para entidades
 
-> **Documento:** `condiciones-entidades` · **Versión:** 2026-11-29 · **Estado:** VALIDADO por el promotor (2026-11-18; el importe sin comisión que caduca y el tope por campaña de los §6.1 y §7.5, decisiones 135 a 137, el 2026-11-29, Sprint 5.18a2; anular la baja del §15.1 y la página y el dinero de una entidad suspendida del §15.2, decisiones 96 a 98, el 2026-11-27, Sprint 5.10d; el apartado «Cómo se contrata» del §19, el 2026-11-21, Sprint 5.10a; las condiciones de cada campaña de los §5.2 y §6.3 y el punto 7 de «Lo esencial», decisión 87, el 2026-11-21; el cargo por cancelación de los §8 y §9, decisión 63, el 2026-11-19; la campaña que supera la meta del §7.2 y quién paga las devoluciones de los §8 y §9, decisiones 68 a 70, y lo que debáis a KORUM de los §7.6 y §15.2, la validez máxima de los vales del §9 el comercio sin moderar del §10 y el cierre de los pagos del §7.1, decisiones 75, 76, 78 y 79, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `condiciones-entidades` · **Versión:** 2026-11-30 · **Estado:** VALIDADO por el promotor (2026-11-18; la revisión de las campañas al 0 % de los §5.2, §5.3 y §6.1, decisiones 138 a 143, el 2026-11-30, Sprint 5.18a3; el importe sin comisión que caduca y el tope por campaña de los §6.1 y §7.5, decisiones 135 a 137, el 2026-11-29, Sprint 5.18a2; anular la baja del §15.1 y la página y el dinero de una entidad suspendida del §15.2, decisiones 96 a 98, el 2026-11-27, Sprint 5.10d; el apartado «Cómo se contrata» del §19, el 2026-11-21, Sprint 5.10a; las condiciones de cada campaña de los §5.2 y §6.3 y el punto 7 de «Lo esencial», decisión 87, el 2026-11-21; el cargo por cancelación de los §8 y §9, decisión 63, el 2026-11-19; la campaña que supera la meta del §7.2 y quién paga las devoluciones de los §8 y §9, decisiones 68 a 70, y lo que debáis a KORUM de los §7.6 y §15.2, la validez máxima de los vales del §9 el comercio sin moderar del §10 y el cierre de los pagos del §7.1, decisiones 75, 76, 78 y 79, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** AMPA y AFA, titulares de colegios, clubes deportivos, entidades culturales, fundaciones y asociaciones que se dan de alta, y las personas que firman por ellas.
 > **Se acepta en:** el alta de la entidad, junto con el contrato de encargo del tratamiento (Sprint 5.10a). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -83,11 +83,18 @@ La entidad responde de todo lo que publica: títulos, descripciones, presupuesto
 
 - La pizarra del Estudio (la calculadora de vuestra campaña) calcula la meta al céntimo a partir de vuestro presupuesto y de las tarifas vigentes, y os la enseña completa antes de publicar.
 - Una campaña dura como máximo el plazo que fija la plataforma, que hoy es de **60 días**. Ese límite existe porque PAYCOMET solo puede repartir un cobro durante los 90 días siguientes.
-- Las categorías con tarifa reducida o sin comisión son para los proyectos que de verdad encajan en ellas. KORUM puede revisar su uso y corregir la tarifa de las campañas futuras (punto 6.3).
+- **Las campañas al 0 % pasan por una revisión.** Las categorías sin comisión son para causas sociales: excursiones y viajes, actividades de la comunidad, becas y donaciones solidarias. Al publicar una campaña en una de ellas declaráis a qué va el dinero, a quién se pagará y, si es una actividad, en qué fecha, y os comprometéis a destinarlo solo a eso. Si queréis, adjuntáis el presupuesto, la reserva o la carta de la ONG: no es obligatorio, pero las que lo traen se revisan primero.
+  - KORUM la revisa en un máximo de **5 días** para asegurar su fin social. Mientras tanto no cobra ni sale en vuestra página.
+  - Si KORUM la aprueba, se publica en el acto con el sello «Causa solidaria revisada por KORUM» en su ficha, su cartel y su tarjeta para compartir. Si no responde en esos 5 días, se publica sola, sin el sello.
+  - Si KORUM no la aprueba, os dice el motivo y la campaña vuelve al Estudio, sin haber cobrado nada, para que la corrijáis y la volváis a enviar o la publiquéis en una categoría por tramos.
+  - El sello dice que KORUM revisó la campaña antes de publicarla. No garantiza su resultado: de la campaña y de su dinero sigue respondiendo la entidad (punto 5.1).
+- Las demás categorías con tarifa reducida son para los proyectos que de verdad encajan en ellas. KORUM puede revisar su uso y corregir la tarifa de las campañas futuras (punto 6.3).
 
 ### 5.3 Cambios con la campaña en marcha
 
 Podéis mejorar la descripción o el reto mientras la campaña recauda, pero no cambiar su sentido: las familias aportaron a lo que leyeron. KORUM guarda la versión anterior de cada cambio.
+
+En una campaña al 0 % ya revisada no cambian el título, la categoría ni el destino que declarasteis. Si cambiáis la descripción, KORUM ve lo que revisó y lo que pone ahora, y si deja de ser una causa social puede suspender la campaña (punto 15.2).
 
 ## 6. Lo que cuesta KORUM
 
@@ -99,7 +106,7 @@ Todas las tarifas se ven en el Estudio, sobre vuestra propia campaña y antes de
   - **Tienen plazo.** El importe sin comisión del curso vale los meses que indica la [página de precios](/precios) (hoy, tres) desde el 1 de septiembre, o desde el alta si la entidad se da de alta después. La beca de la medalla vale ese mismo plazo desde el 1 de septiembre y, la que se suma al subir de nivel, desde el día de la subida. Cada parte tiene su propio plazo: la de una subida no alarga lo que quedaba de la anterior.
   - **Basta con publicar a tiempo.** Cuenta la fecha en que se publica la campaña, no la de su cierre ni la de su liquidación. Lo que no se usa antes de su fecha caduca y no se recupera. Os avisamos al conseguir cada parte, con su fecha, y os lo recordamos 15 días antes de que caduque.
   - **Cada campaña tiene un tope.** Ninguna campaña puede usar sin comisión más del porcentaje de lo que recibe la entidad ni del importe máximo que indica la página de precios (hoy, el 50 % y 1.500 €); manda el menor. Lo que sobra queda para la campaña siguiente, dentro de su plazo. El Estudio os enseña, antes de publicar, cuánto usa cada campaña y hasta cuándo vale lo que os queda.
-  - **Las categorías al 0 %** (las de causas sociales) no tienen plazo ni tope: no pagan comisión y no gastan ese importe.
+  - **Las categorías al 0 %** (las de causas sociales) no tienen plazo ni tope: no pagan comisión y no gastan ese importe. Se revisan antes de publicarse (punto 5.2) y su dinero va solo a lo que declarasteis: al liquidarlas adjuntáis la factura de ese destino. Si no corresponde a lo declarado, KORUM puede cobrar por esa campaña la comisión normal de su tramo.
 - **Cargo de mantenimiento de la plataforma**, con un tope anual.
 - **Coste de la pasarela de pago**, que es lo que cobra PAYCOMET por procesar los pagos.
 - **Gastos de gestión digital** en entradas y vales, que paga quien compra (sumados al precio) o que van incluidos en él, a vuestra elección.

@@ -1,4 +1,5 @@
 import { isVoucherDraft, type StudioBoard, type StudioContext } from '@/core/studio/studio-board';
+import { needsExemptReview, storedExemptPurpose } from '@/core/studio/exempt-review-rules';
 import { endOfDayInMadrid, type StudioDraft } from '@/core/studio/studio-draft';
 
 /**
@@ -93,4 +94,13 @@ export function softColumns(draft: StudioDraft) {
     rewardText: draft.rewardEnabled && !vouchers ? draft.rewardText : null,
     targetFamiliesPerCourse: draft.targetFamiliesPerCourse
   };
+}
+
+/**
+ * Destino declarado de una campaña al 0 % (Sprint 5.18a3, decisión 140): se guarda solo en el Estudio y mientras la campaña se calcula al 0 % por su categoría.
+ * Si deja de serlo (otra categoría, o el candado de palabras saltó), se vacía, también el justificante, que la purga borra a los 30 días de subirlo.
+ */
+export function exemptColumns(draft: StudioDraft, board: StudioBoard) {
+  const reviewed = needsExemptReview(draft, board) || (board.kind === 'BUDGET' && board.categoryExempt);
+  return { ...storedExemptPurpose(draft.exemptPurpose, reviewed), ...(reviewed ? {} : { exemptEvidenceFileId: null }) };
 }

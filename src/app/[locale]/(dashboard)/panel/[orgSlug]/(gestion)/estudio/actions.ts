@@ -11,6 +11,8 @@ import { InitiativeCoverError, removeInitiativeCover } from '@/services/panel/in
 import { notifyIndexNow } from '@/services/seo/indexnow.service';
 import { getStorageProvider } from '@/services/storage/provider-factory';
 import { discardStudioDraft, publishStudioInitiative, saveStudioDraft, StudioError, type StudioErrorReason } from '@/services/panel/studio.service';
+import { ExemptEvidenceError, removeExemptEvidence } from '@/services/panel/exempt-evidence.service';
+import { ExemptReviewError, withdrawExemptReview } from '@/services/panel/exempt-review.service';
 
 /**
  * Acciones del Estudio de edición (Sprint 4.3). La entidad sale de su `orgSlug` y quien actúa, de la sesión: el servicio (`requireSigner`) exige el
@@ -21,6 +23,9 @@ import { discardStudioDraft, publishStudioInitiative, saveStudioDraft, StudioErr
 export type StudioActionResult =
   | { status: 'SAVED'; initiativeId: number; goalCents: number; created: boolean }
   | { status: 'PUBLISHED'; initiativeId: number }
+  /** Campaña al 0 % enviada a la revisión del Super-Admin (Sprint 5.18a3): no cobra hasta publicarse, como muy tarde el día de `deadlineIso`. */
+  | { status: 'IN_REVIEW'; initiativeId: number; deadlineIso: string }
+  | { status: 'WITHDRAWN' }
   | { status: 'DISCARDED' }
   | { status: 'ERROR'; reason: StudioErrorReason | 'FORBIDDEN'; detail: string[]; initiativeId?: number };
 
@@ -48,6 +53,7 @@ export async function saveStudioAction(orgSlug: string, payload: unknown): Promi
 export async function publishStudioAction(orgSlug: string, payload: unknown): Promise<StudioActionResult> {
   return run(orgSlug, async ({ actor, organizationId, slug }) => {
     const result = await publishStudioInitiative(getPrisma(), actor, organizationId, payload);
+    if (result.reviewDeadlineAt) return { status: 'IN_REVIEW', initiativeId: result.initiativeId, deadlineIso: result.reviewDeadlineAt.toISOString() };
     revalidatePortal(slug);
     // Aviso a los buscadores con la respuesta ya enviada: ni dentro de la transacción ni haciendo esperar a quien publica (IndexNow, Sprint 5.5b).
     if (result.published) after(() => notifyIndexNow({ db: getPrisma(), keyring: getKeyring }, { initiativeIds: [result.initiativeId] }).then(() => undefined));
@@ -81,4 +87,34 @@ export async function discardStudioAction(orgSlug: string, initiativeId: number)
     revalidatePortal(slug);
     return { status: 'DISCARDED' };
   });
+}
+
+/** La entidad retira su campaña al 0 % de la revisión para seguir editándola (Sprint 5.18a3). */
+export async function withdrawExemptReviewAction(orgSlug: string, initiativeId: number): Promise<StudioActionResult> {
+  return run(orgSlug, async ({ actor, organizationId }) => {
+    try {
+      await withdrawExemptReview(getPrisma(), actor, organizationId, initiativeId);
+    } catch (error) {
+      if (error instanceof ExemptReviewError) return { status: 'ERROR', reason: error.reason === 'NOT_FOUND' ? 'FORBIDDEN' : 'NOT_EDITABLE', detail: [] };
+      throw error;
+    }
+    return { status: 'WITHDRAWN' };
+  });
+}
+
+export type EvidenceActionResult = { status: 'OK' } | { status: 'ERROR'; reason: 'FORBIDDEN' | 'NOTHING_TO_REMOVE' | 'NOT_EDITABLE' };
+
+/** Quita el justificante del destino de una campaña al 0 % (subirlo es la ruta `/api/panel/campana-justificante`). */
+export async function removeExemptEvidenceAction(orgSlug: string, initiativeId: number): Promise<EvidenceActionResult> {
+  if (typeof orgSlug !== 'string') return { status: 'ERROR', reason: 'FORBIDDEN' };
+  const organizationId = await findOrganizationIdBySlug(getPrisma(), orgSlug.slice(0, 64));
+  if (!organizationId || !Number.isSafeInteger(initiativeId) || initiativeId < 1 || initiativeId > 2_147_483_647) return { status: 'ERROR', reason: 'FORBIDDEN' };
+  try {
+    await removeExemptEvidence(getPrisma(), getStorageProvider(), await getSessionActor(), organizationId, initiativeId);
+    return { status: 'OK' };
+  } catch (error) {
+    if (error instanceof ExemptEvidenceError) return { status: 'ERROR', reason: error.reason };
+    if (error instanceof TenantAccessError || error instanceof ResourceNotFoundError) return { status: 'ERROR', reason: 'FORBIDDEN' };
+    throw error;
+  }
 }

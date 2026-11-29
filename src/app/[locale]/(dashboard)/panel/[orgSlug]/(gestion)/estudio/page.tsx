@@ -7,7 +7,8 @@ import { StudioPicker } from '@/components/panel/studio-picker';
 import { StudioWorkbench, type StoredPricing } from '@/components/panel/studio-workbench';
 import { findTemplate, draftFromTemplate, REWARD_PRESET_SECTION, templateTextKey } from '@/core/studio/campaign-templates';
 import { effectiveMaxCampaignDays, latestCloseOn } from '@/core/studio/studio-board';
-import { REWARD_PRESETS, VOUCHER_SALE_MAX_DAYS, blankStudioDraft, defaultCloseOn, defaultVoucherValidOn, madridIsoDate, type RewardPreset, type StudioDraft } from '@/core/studio/studio-draft';
+import { draftFromStoredInitiative } from '@/core/studio/stored-draft';
+import { REWARD_PRESETS, VOUCHER_SALE_MAX_DAYS, blankStudioDraft, defaultCloseOn, madridIsoDate, type RewardPreset, type StudioDraft } from '@/core/studio/studio-draft';
 import { Link } from '@/i18n/navigation';
 import { FILE_RULES } from '@/services/storage/file-rules';
 import type { Locale } from '@/i18n/routing';
@@ -16,6 +17,8 @@ import { getPrisma } from '@/lib/prisma';
 import { INITIATIVE_ID_PATTERN } from '@/lib/seo/portal-routes';
 import { MAX_OPEN_DRAFTS, getStudioInitiative, getStudioOverview, type StudioInitiative } from '@/repositories/studio.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
+import type { ExemptReviewView } from '@/components/panel/studio-exempt-section';
+import { exemptFingerprint } from '@/services/panel/exempt-review.service';
 
 /**
  * Estudio de edición de la entidad (Sprint 4.3, `sch-sub-studio`). Sin parámetros enseña el punto de entrada (campañas, empezar en blanco y plantillas);
@@ -26,41 +29,25 @@ export const dynamic = 'force-dynamic';
 
 const DEFAULT_CAMPAIGN_DAYS = 30;
 
-/**
- * Una idea convertida nace con un cierre provisional a `maxCampaignDays` desde hoy, que con el cierre a las 23:59 ya pasa del máximo: en un borrador se
- * enseña el último día permitido en lugar de un error en cuanto se abre.
- */
+/** El borrador de una campaña guardada: la misma función que usa el servidor al publicar tras la revisión de una campaña al 0 % (Sprint 5.18a3). */
 function draftFromStored(initiative: StudioInitiative, firstReward: string, latestClose: string): StudioDraft {
-  const stored = madridIsoDate(initiative.closesAt);
-  const ticketing = initiative.format === 'TICKETING';
-  const vouchers = ticketing && initiative.ticketSubtype === 'VOUCHER';
-  const closesOn = initiative.status === 'BUDGETING' && stored > latestClose ? latestClose : stored;
+  return draftFromStoredInitiative(initiative, { firstReward, latestCloseOn: latestClose });
+}
+
+/**
+ * Estado de la revisión de una campaña al 0 % para el Estudio (Sprint 5.18a3): la revisión en curso, la última decisión con su motivo, si una aprobación sin
+ * publicar sigue valiendo (misma huella: mismo texto, presupuesto y destino) y el justificante. `null` si la campaña nunca se envió ni declaró un destino.
+ */
+function exemptReviewView(initiative: StudioInitiative): ExemptReviewView | null {
+  const last = initiative.exemptReviews[0] ?? null;
+  if (!last && initiative.exemptPurposeType === null && initiative.exemptEvidenceFileId === null) return null;
+  const approved = last !== null && (last.status === 'APPROVED' || last.status === 'AUTO_APPROVED') && last.publishedAt === null;
   return {
-    initiativeId: initiative.id,
-    format: initiative.format,
-    title: initiative.title,
-    category: initiative.category,
-    stage: initiative.stage,
-    closesOn,
-    description: initiative.description,
-    showPublicBreakdown: initiative.showPublicBreakdown,
-    plaqueEnabled: initiative.plaqueEnabled,
-    rewardEnabled: initiative.rewardEnabled,
-    rewardText: initiative.rewardEnabled ? (initiative.rewardText ?? firstReward) : initiative.rewardText,
-    targetFamiliesPerCourse: initiative.targetFamiliesPerCourse,
-    costMatCents: initiative.costMatCents,
-    costInstCents: initiative.costInstCents,
-    contingencyBps: initiative.contingencyBps,
-    ticketSubtype: initiative.ticketSubtype ?? 'EVENT',
-    ticketPriceCents: ticketing ? (initiative.ticketPriceCents ?? 0) : 500,
-    // Una venta de vales sin tope guarda `ticketMax` vacío: en el formulario se enseña el tope de partida por si la entidad decide ponerlo.
-    ticketMax: ticketing ? (initiative.ticketMax ?? (vouchers ? 200 : 0)) : 200,
-    ticketFeeMode: initiative.ticketFeeMode ?? 'ADD',
-    ticketVenue: initiative.ticketVenue,
-    voucherCapped: !vouchers || initiative.ticketMax !== null,
-    voucherTargetCount: initiative.voucherTargetCount ?? (vouchers ? 200 : 0),
-    voucherValidOn: vouchers ? (initiative.voucherValidUntil ? madridIsoDate(initiative.voucherValidUntil) : defaultVoucherValidOn(closesOn)) : null,
-    voucherNoProductEnabled: initiative.voucherNoProductEnabled
+    pendingDeadlineIso: initiative.exemptReviewDeadlineAt?.toISOString() ?? null,
+    last: last ? { status: last.status, rejectReason: last.rejectReason, note: last.decisionNote, publishFailure: last.publishFailure, published: last.publishedAt !== null } : null,
+    approvedReusable: approved && initiative.status === 'BUDGETING' && last.fingerprint === exemptFingerprint(initiative),
+    evidenceFileId: initiative.exemptEvidenceFileId,
+    approvedAtIso: initiative.exemptApprovedAt?.toISOString() ?? null
   };
 }
 
@@ -114,7 +101,8 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
       initiative.format === 'BUDGET' && initiative.resizePoll?.status === 'CLOSED_APPROVED'
         ? { originalGoalCents: initiative.resizePoll.originalGoalCents, votedGoalCents: initiative.resizePoll.newGoalCents ?? initiative.goalCents }
         : null;
-    const lock = resized ? 'ALL' : initiative.status === 'BUDGETING' ? 'NONE' : initiative.status === 'FUNDRAISING' ? 'SOFT' : 'ALL';
+    // En revisión por KORUM (Sprint 5.18a3) no se edita: se retira primero desde la sección del destino.
+    const lock = resized || initiative.exemptReviewDeadlineAt !== null ? 'ALL' : initiative.status === 'BUDGETING' ? 'NONE' : initiative.status === 'FUNDRAISING' ? 'SOFT' : 'ALL';
     const stored: StoredPricing = {
       status: initiative.status,
       walletEscrowId: initiative.walletEscrowId,
@@ -137,6 +125,9 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
           stored={stored}
           resized={resized}
           justPublished={first('publicada') === '1'}
+          justSubmitted={first('enviada') === '1'}
+          exemptReview={exemptReviewView(initiative)}
+          evidenceMaxBytes={FILE_RULES.EXEMPT_EVIDENCE.maxBytes}
           shareText={tContent('published.whatsappText', { title: initiative.title, url: absoluteUrl(context.contentLocale, `/${orgSlug}/iniciativas/${initiative.id}`) })}
         />
         <InitiativeCoverForm orgSlug={orgSlug} initiativeId={initiative.id} coverFileId={initiative.coverFileId} maxBytes={FILE_RULES.INITIATIVE_COVER.maxBytes} canEdit={canEditCover} canRemove={!actor.isSuperadmin && initiative.coverFileId !== null} />

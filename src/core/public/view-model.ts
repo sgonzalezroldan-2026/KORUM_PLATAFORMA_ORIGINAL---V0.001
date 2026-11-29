@@ -62,6 +62,8 @@ export interface InitiativeRow {
   translationsJson?: unknown;
   /** Imagen representativa pública de la campaña (`/api/files/public/{id}`), si la entidad la ha subido (Sprint 4.4c). */
   coverFileId?: string | null;
+  /** La aprobó KORUM tras su revisión (Sprint 5.18a3): lleva el sello. */
+  exemptApprovedAt?: Date | null;
 }
 
 export type { VoucherCardData };
@@ -101,6 +103,8 @@ export interface InitiativeCardData {
   lessThanADay: boolean;
   matching: boolean;
   zeroCommission: boolean;
+  /** Campaña al 0 % aprobada de forma expresa por KORUM (Sprint 5.18a3, decisión 142): sello «Causa solidaria revisada por KORUM». No si se publicó sola. */
+  socialReviewed: boolean;
   /** Imagen representativa pública (`/api/files/public/{id}`) o `null`: sin ella, la tarjeta lleva su degradado de siempre. */
   coverFileId: string | null;
 }
@@ -152,7 +156,8 @@ export function toCardData(row: InitiativeRow, now: Date, fees: TicketFees = NO_
     coverFileId: row.coverFileId ?? null,
     // Solo si el precio ya está calculado (`quotaReservedAt`) y la plataforma no cobra ni comisión de tramos ni mantenimiento.
     // Desde el Sprint 5.17b lo recaudado de más paga el porcentaje de la campaña (decisión 128): con la meta superada y un porcentaje, ya no es «0 %».
-    zeroCommission: row.format === 'BUDGET' && row.quotaReservedAt !== null && row.bracketFeeCents === 0 && row.maintFeeCents === 0 && row.goalCents > 0 && ((row.bracketRateAppliedBps ?? 0) === 0 || row.raisedCents <= row.goalCents)
+    zeroCommission: row.format === 'BUDGET' && row.quotaReservedAt !== null && row.bracketFeeCents === 0 && row.maintFeeCents === 0 && row.goalCents > 0 && ((row.bracketRateAppliedBps ?? 0) === 0 || row.raisedCents <= row.goalCents),
+    socialReviewed: row.format === 'BUDGET' && (row.exemptApprovedAt ?? null) !== null
   };
 }
 

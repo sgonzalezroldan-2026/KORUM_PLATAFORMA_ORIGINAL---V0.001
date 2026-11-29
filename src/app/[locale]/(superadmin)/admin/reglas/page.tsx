@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Block } from '@/components/admin/entity-action';
-import { ExemptCampaigns } from '@/components/admin/exempt-campaigns';
 import { GlobalCategories } from '@/components/admin/global-categories';
 import { GlobalRulesForm } from '@/components/admin/global-rules-form';
 import { MedalsForm } from '@/components/admin/medals-form';
@@ -63,7 +62,10 @@ export default async function AdminRulesPage({ params }: { params: Promise<{ loc
       </Block>
 
       <Block id="campanas-exentas" title={t('exempt.title')} hint={t('exempt.hint')}>
-        <ExemptCampaigns rows={view.exemptCampaigns} locale={locale} />
+        {/* Desde el Sprint 5.18a3 la lista vive en su bandeja, junto a las que esperan revisión: aquí solo el enlace. */}
+        <Link href="/admin/revisiones" className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="rules-exempt-link">
+          {t('exempt.link', { count: view.exemptCampaigns.length })}
+        </Link>
       </Block>
     </div>
   );

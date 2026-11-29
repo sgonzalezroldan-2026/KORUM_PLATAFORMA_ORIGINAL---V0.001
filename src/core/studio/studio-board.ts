@@ -1,5 +1,6 @@
 import { calculateStudioBudgetTCO, calculateStudioTicketingTCO, evaluateMaintenanceCapShutoff, type BracketConfig, type GatewayRates } from '@/core/finance/tco.service';
 import { evaluateSemanticLock } from '@/core/security/semantic-lock';
+import { exemptPurposeBlockers, needsExemptReview, type ExemptPurposeBlocker } from './exempt-review-rules';
 import { endOfDayInMadrid, madridIsoDate, TICKETING_CATEGORY, VOUCHER_SALE_MAX_DAYS, type StudioDraft, type StudioVertical } from './studio-draft';
 import { storedBudgetBoard } from './stored-board';
 import { computeVoucherBoard, voucherUnits, voucherValidityProblem, type VoucherBoard } from './voucher-board';
@@ -283,13 +284,17 @@ export type PublishBlocker =
   | 'VOUCHER_TARGET_ZERO'
   | 'VOUCHER_MAX_ZERO'
   | 'ENTITY_LEAVING'
+  | ExemptPurposeBlocker
   | SaveProblem;
 
 /**
  * Qué falta para publicar. Los pasa quien llama a la pantalla (lista con un enlace a cada cosa) y el servidor al publicar (nunca confía en el
  * botón). Una lista vacía significa que se puede publicar. El candado semántico no impide publicar: avisa y la comisión se cobra por tramos.
+ *
+ * Una campaña al 0 % (Sprint 5.18a3) pide además su destino declarado y un cierre que deje tiempo a la revisión (`exemptPurposeBlockers`). Con
+ * `reviewDone` (ya aprobada, o publicándose tras la revisión) ya no hace falta ese margen.
  */
-export function publishBlockers(context: StudioContext, draft: StudioDraft, board: StudioBoard, now: Date): PublishBlocker[] {
+export function publishBlockers(context: StudioContext, draft: StudioDraft, board: StudioBoard, now: Date, options: { reviewDone?: boolean } = {}): PublishBlocker[] {
   const blockers: PublishBlocker[] = [...saveProblems(context, draft, now)];
   if (!context.kybVerified) blockers.push('KYB');
   if (context.entityLeaving) blockers.push('ENTITY_LEAVING');
@@ -297,6 +302,10 @@ export function publishBlockers(context: StudioContext, draft: StudioDraft, boar
   if (draft.description.trim() === '') blockers.push('DESCRIPTION_MISSING');
   if (board.kind === 'BUDGET') {
     if (board.goalCents <= 0) blockers.push('GOAL_ZERO');
+    if (needsExemptReview(draft, board)) {
+      const exempt = exemptPurposeBlockers(draft, draft.exemptPurpose, now);
+      blockers.push(...(options.reviewDone ? exempt.filter((blocker) => blocker !== 'CLOSING_TOO_SOON_FOR_REVIEW') : exempt));
+    }
   } else if (board.kind === 'VOUCHER') {
     // Con tope, el tope; sin él, el objetivo orientativo (decisión del promotor del 2026-11-20): sin uno de los dos no hay meta ni barra.
     if (voucherUnits(draft) <= 0) blockers.push(draft.voucherCapped ? 'VOUCHER_MAX_ZERO' : 'VOUCHER_TARGET_ZERO');

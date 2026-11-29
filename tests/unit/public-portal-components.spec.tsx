@@ -55,6 +55,7 @@ const card = (overrides: Partial<InitiativeCardData> = {}): InitiativeCardData =
   lessThanADay: false,
   matching: false,
   zeroCommission: false,
+  socialReviewed: false,
   coverFileId: null,
   ...overrides
 });

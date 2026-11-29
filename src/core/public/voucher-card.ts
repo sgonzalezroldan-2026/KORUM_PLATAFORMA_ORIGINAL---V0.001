@@ -97,6 +97,7 @@ export function toVoucherCardData(row: InitiativeRow, voucher: VoucherCardData, 
     lessThanADay: row.closesAt > now && row.closesAt.getTime() - now.getTime() < 86_400_000,
     matching: false,
     coverFileId: row.coverFileId ?? null,
-    zeroCommission: false
+    zeroCommission: false,
+    socialReviewed: false
   };
 }

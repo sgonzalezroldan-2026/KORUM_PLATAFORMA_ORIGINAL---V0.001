@@ -78,6 +78,16 @@ Cuando una entidad elige una categoría `EXEMPT` (`0 %`, distinta de *Taquilla*)
 - Se normalizan acentos, se eliminan primero las expresiones culturales seguras (`obra de teatro`, `obra social`, `obra solidaria`, `taller de pintura`, `mano de obra solidaria`…) y se buscan palabras completas sobre infraestructura y equipamiento, en **castellano, catalán e inglés**. Las listas viven en `src/core/security/semantic-lock.ts`, que es lo que manda.
 - **La lista blanca solo admite expresiones cerradas**, que no puedan continuar con un aparato o una instalación: `fans de` dejaría pasar «fans de techo», y `reforma educativa` dejaría pasar «reforma educativa del gimnasio». Ante la duda se bloquea, porque el candado solo pide elegir una categoría con tramos.
 
+### 4.1 Revisión de las campañas al 0 % por el Super-Admin (Sprint 5.18a3, decisiones 138 a 143)
+
+El candado es la primera barrera; la segunda es la revisión. Toda campaña con presupuesto que se calcula al 0 % por su categoría:
+
+- **Declara su destino** de una lista cerrada (`ExemptPurposeType`), a quién se pagará y, en las actividades con fecha, cuándo; quien firma se compromete a destinarlo solo a eso (`exemptCommitment`) y puede adjuntar un justificante privado (`EXEMPT_EVIDENCE`). Debe cerrar al menos 12 días después del envío.
+- **Espera sin cobrar**, fuera del portal y sin editarse (`Initiative.exemptReviewDeadlineAt`), hasta 5 días. Lo enviado se toma de la base, nunca del navegador, con su huella (`exemptFingerprint`).
+- **El Super-Admin decide** con el segundo factor reciente y una escritura condicional: aprobar publica al momento con el sello; rechazar exige uno de los seis motivos cerrados y un texto de al menos 10 caracteres, sin datos personales. Sin respuesta, `CAMPAIGN_EXPIRY` la publica sola, sin sello.
+- **Lo revisado no cambia:** título, categoría, presupuesto y destino quedan fijos al publicarse; la descripción sí, y la consola marca el cambio con el antes y el después (`exempt_review.text_changed`). Una aprobación solo sirve para publicar después sin otra revisión si la huella no cambió.
+- Al liquidar, la factura debe corresponder al destino declarado (casilla en el Sprint 5.19; cobro de la comisión de su tramo si no corresponde, Sprint 5.20c).
+
 ## 5. Fiscalidad (Ley 49/2002 y Modelo 182)
 
 1. **Separación de conceptos:** recargas (`TOPUP`) y entradas (`TICKET`) nunca aparecen en certificados; solo las **donaciones (`DONATION`) completadas y no reembolsadas**.

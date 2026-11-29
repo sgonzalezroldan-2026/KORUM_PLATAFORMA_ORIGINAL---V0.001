@@ -8,6 +8,7 @@ import { formatBps, formatCents } from '@/core/finance/money';
 import { isVoucherDraft, maxDaysFor, type StudioBoard, type StudioContext } from '@/core/studio/studio-board';
 import { REWARD_PRESETS, STUDIO_LIMITS, STUDIO_STAGES, TICKETING_CATEGORY, defaultVoucherValidOn, type RewardPreset, type StudioDraft } from '@/core/studio/studio-draft';
 import { isLocale } from '@/i18n/routing';
+import { EXEMPT_MIN_OPEN_DAYS, EXEMPT_REVIEW_DAYS } from '@/core/studio/exempt-review-rules';
 import { IntField, MoneyField } from './studio-money-field';
 import { StudioVoucherFields } from './studio-voucher-fields';
 
@@ -97,7 +98,7 @@ export function StudioFields({ draft, context, lock, rewardPresets, ticketFeeUni
         <Field
           type="date"
           label={t('closesOn')}
-          hint={t('closesOnHint', { days: maxDays, minutes: PAYMENTS_CLOSE_MINUTES_BEFORE })}
+          hint={`${t('closesOnHint', { days: maxDays, minutes: PAYMENTS_CLOSE_MINUTES_BEFORE })}${board.kind === 'BUDGET' && board.categoryExempt ? ` ${t('closesOnHintExempt', { days: EXEMPT_REVIEW_DAYS + EXEMPT_MIN_OPEN_DAYS, review: EXEMPT_REVIEW_DAYS })}` : ''}`}
           value={draft.closesOn}
           min={today}
           max={maxCloseOn}

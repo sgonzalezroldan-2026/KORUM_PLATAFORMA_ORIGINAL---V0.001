@@ -23,6 +23,9 @@ const INITIATIVE_VIEW = {
   raisedCents: true,
   goalCents: true,
   totalContributions: true,
+  // Campaña al 0 % (Sprint 5.18a3): revisión en curso y el resultado de la última, para la tarjeta del cuadro de mandos.
+  exemptReviewDeadlineAt: true,
+  exemptReviews: { orderBy: { id: 'desc' }, take: 1, select: { status: true, publishedAt: true, publishFailure: true } },
   costMatCents: true,
   costInstCents: true,
   contingencyBps: true,

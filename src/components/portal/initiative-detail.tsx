@@ -106,9 +106,21 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
                 {category.text}
               </span>
               {card.zeroCommission ? <span className="rounded-full bg-emerald-800 px-3 py-0.5 text-sm font-bold text-white">{`💚 ${t('card.zeroCommission')}`}</span> : null}
+              {card.socialReviewed ? (
+                <span className="korum-stamp-badge text-sm" aria-describedby="social-reviewed-note" data-testid="detail-social-reviewed">
+                  <span aria-hidden="true">{'✅ '}</span>
+                  {t('card.socialReviewed')}
+                </span>
+              ) : null}
               {detail.plaque ? <span className="rounded-full bg-sky-100 px-3 py-0.5 text-sm font-bold text-sky-950">{`🏅 ${t('detail.plaque')}`}</span> : null}
               {card.matching ? <span className="die-cut-sticker px-3! text-sm">{`✨ ${t('card.matching')}`}</span> : null}
             </div>
+            {/* Qué significa el sello y quién responde (auditoría antifraude del 5.18a3, H5): revisado, nunca garantizado. */}
+            {card.socialReviewed ? (
+              <p id="social-reviewed-note" className="text-sm text-ink-soft" data-testid="detail-social-reviewed-note">
+                {t('detail.socialReviewedNote')}
+              </p>
+            ) : null}
             <h1 lang={contentLang} className="font-joy text-2xl font-bold text-varsity-navy wrap-anywhere">
               {card.title}
             </h1>
