@@ -20,6 +20,21 @@
 
 ## Entradas
 
+### Sesión de configuración — Revisión extra y modelos de los agentes · 2026-11-30 · terminado
+
+- **Modelo y esfuerzo usados:** Claude Opus 5.5 (asesor Fable 5.2). Sin código de producción.
+- **Duración:** no estaba en el plan; sesión de conversación con el promotor tras un `/doctor` de Claude Code.
+- **Qué se ha hecho:** [Regla 04 §4](../.agents/rules/04-ejecucion-sin-recortes.md) y [skill de QA](../.agents/skills/korum-qa-harness-gatekeeper/SKILL.md) §4 con la revisión extra; cabeceras de 4 agentes en `.agents/agents/`; tabla de modelos de la [guía de IA](GUIA_IA_CLAUDE_Y_GEMINI.md) §3.3 (añade `korum-legal-fiscal-prereviewer`, que faltaba); líneas 🤖 de los sprints 5.25a, 5.28 y 5.29 en el plan; `.claude/` regenerado.
+- **Decisiones tomadas (promotor, 2026-11-30):**
+  - En la Puerta 3, en paralelo con el War Room: `/code-review high` (`xhigh` si el sprint toca dinero o seguridad; nunca `max` ni `ultra`) y `/security-review` en sprints de pagos, firmas, accesos o datos personales. Antes de la pasada final, una vez, `/simplify`, y después los niveles 1 y 2. Usan el modelo de la sesión: no sustituyen a los auditores, que siguen dando el `APROBADO`.
+  - Agentes: `korum-community-target-psychologist` → Opus · medio; `korum-brand-visual-director` y `korum-family-viral-builder` → Opus · alto; `korum-seo-discoverability-specialist` → Sonnet · alto. Los demás no cambian; `ux-school-director-reviewer` sigue en Sonnet para auditar con un modelo distinto del constructor. Motivo: la interfaz de las familias, la marca y sus textos son la cara de KORUM ante quien aporta, y en la SESIÓN V1 el director de marca trabajaba por debajo del modelo de la sesión.
+  - Sesión principal a Opus 5.5 · alto en el 5.25a, el 5.28 y el 5.29 (antes, Sonnet 5.5 · alto).
+  - Aparcados: workflows de varios agentes para la pasada final (si se retoman, prueba en un sprint grande midiendo con `/usage` y sin reanudar nunca tras una corrección) y la limpieza de skills y conexiones sin uso que propuso `/doctor`.
+- **Pendiente / deuda (con sprint):** nada nuevo.
+- **Puertas:** P1 ✅ (invariantes, `typecheck`, `lint`; `sync-ai-context --check` en verde). P2 a P5 no aplican: solo cambian documentos y configuración de los asistentes.
+- **CI de GitHub (Regla 04 §5.4):** el fallo del 5.18 (`7205c53`) ya lo arregló el 5.18b; la ejecución del 5.18b seguía en curso al cerrar.
+- **Siguiente sprint:** 5.19 · Liquidación: solo a la cuenta de la entidad, entrega automática y firma única · Claude Opus 5.5 · extra alto (alternativa: Claude Fable 5.2 · alto) · 4–6 h. Desde este sprint, con `/code-review xhigh` y `/security-review`.
+
 ### Sprint 5.18b — Margen negativo, vales de 3 meses y tope de la meta (N26) · 2026-11-30 · terminado
 
 - **Modelo y esfuerzo usados:** Claude Opus 5.5 · alto (el que pide la ficha). Auditoría: `fintech-escrow-auditor`, `ux-school-director-reviewer` y `qa-e2e-verifier`, con los modelos fijados en `.claude/agents/`.

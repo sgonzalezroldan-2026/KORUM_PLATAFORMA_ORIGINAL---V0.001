@@ -83,9 +83,12 @@ En Claude Code, los subagentes ya tienen su modelo **y su esfuerzo** fijados en 
 
 | Subagente | Claude | Gemini (Antigravity) |
 | :--- | :--- | :--- |
-| `korum-core-fintech-architect`, `korum-security-gov-engineer`, `fintech-escrow-auditor`, `antifraud-legal-guardian` | Opus 5.5 · alto | Argon · medio |
-| `korum-family-viral-builder`, `korum-backoffice-bi-builder`, `ux-school-director-reviewer` | Sonnet 5.5 · alto | Flash 3.8 · alto |
-| `qa-e2e-verifier`, `korum-seo-discoverability-specialist`, `korum-brand-visual-director`, `korum-community-target-psychologist` | Sonnet 5.5 · medio | Flash 3.8 · alto |
+| `korum-core-fintech-architect`, `korum-security-gov-engineer`, `fintech-escrow-auditor`, `antifraud-legal-guardian`, `korum-legal-fiscal-prereviewer`, `korum-family-viral-builder`, `korum-brand-visual-director` | Opus 5.5 · alto | Argon · medio |
+| `korum-community-target-psychologist` | Opus 5.5 · medio | Argon · medio |
+| `korum-backoffice-bi-builder`, `ux-school-director-reviewer`, `korum-seo-discoverability-specialist` | Sonnet 5.5 · alto | Flash 3.8 · alto |
+| `qa-e2e-verifier` | Sonnet 5.5 · medio | Flash 3.8 · alto |
+
+Revisión del promotor del 2026-11-30: la interfaz de las familias, la marca y los textos para familias suben a Opus porque son la cara de KORUM ante quien aporta; el revisor de experiencia sigue en Sonnet para que audite con un modelo distinto del constructor (Regla 04 §3), y los constructores que casi no se lanzan (la sesión principal construye) se ajustan por si una ficha los usa. Los sprints 5.25a, 5.28 y 5.29 suben además la sesión principal a Opus 5.5 · alto.
 
 Esos son los valores por defecto. Cuando la ficha de un sprint pide otro modelo para un agente (línea **Agente constructor:**), el orquestador lo indica al lanzarlo: por ejemplo, `korum-family-viral-builder` con `opus` en los sprints 3.4, 3.7 y 3.8, y `korum-backoffice-bi-builder` con `opus` en el 4.2 y el 4.4. Para el resto basta con elegir el modelo de la sesión principal.
 

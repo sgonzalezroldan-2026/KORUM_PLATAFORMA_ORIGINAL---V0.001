@@ -63,4 +63,14 @@ En todo sprint con interfaz:
 
 Repetición por niveles (decisión del promotor, 2026-11-17, detalle en la Regla 04 §4): P1 y unitarias **siempre completas**; integración, E2E, recorrido manual y el auditor que falló, **solo el área afectada y sus vecinas**; y **una pasada final completa** antes de cerrar. Si esa pasada encuentra algo, se corrige y se hace otra completa.
 
+Revisión extra en Claude Code (decisión del promotor, 2026-11-30, detalle en la Regla 04 §4):
+
+| Comando | Cuándo | Nivel |
+| :--- | :--- | :--- |
+| `/code-review` | En la P3, en paralelo con el War Room (también en cada pasada final) | `high`; `xhigh` si el sprint toca dinero o seguridad; nunca `max` ni `ultra` |
+| `/security-review` | En la P3, solo si el sprint toca pagos, firmas, accesos o datos personales | El de la sesión |
+| `/simplify` | Una vez, al terminar de construir y antes de la pasada final; después, P1 + unitarias y el área que haya tocado | El de la sesión (o `/effort medium`) |
+
+No sustituyen a los auditores, que siguen dando el `APROBADO`; cada hallazgo se comprueba y, si es real, entra en el bucle de corrección.
+
 Prohibido entregar un sprint con fallos pendientes o pedir al usuario que depure un error reproducible.
