@@ -49,6 +49,8 @@ export interface StudioContext {
   kybVerified: boolean;
   /** La entidad ha pedido la baja o KORUM la cierra (Sprint 5.10d): no se publica nada nuevo; lo que está en marcha termina con sus reglas. */
   entityLeaving?: boolean;
+  /** Último cambio de las tarifas de la entidad (ISO), si consta (Sprint 5.18): va con las condiciones aceptadas para saber si lo que cambió fue la tarifa. */
+  tariffsChangedAt?: string | null;
 }
 
 export interface SemanticLockView {

@@ -19,6 +19,7 @@ import { MAX_OPEN_DRAFTS, getStudioInitiative, getStudioOverview, type StudioIni
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
 import type { ExemptReviewView } from '@/components/panel/studio-exempt-section';
 import { exemptFingerprint } from '@/services/panel/exempt-review.service';
+import { StudioTariffNotice } from '@/components/panel/studio-tariff-notice';
 
 /**
  * Estudio de edición de la entidad (Sprint 4.3, `sch-sub-studio`). Sin parámetros enseña el punto de entrada (campañas, empezar en blanco y plantillas);
@@ -114,13 +115,21 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
       bracketRateAppliedBps: initiative.bracketRateAppliedBps,
       bracketFeeCents: initiative.bracketFeeCents,
       gatewayFeeCents: initiative.gatewayFeeCents,
-      absorbsGatewayCostByKorum: initiative.absorbsGatewayCostByKorum
+      absorbsGatewayCostByKorum: initiative.absorbsGatewayCostByKorum,
+      digitalFee: initiative.digitalFeeFixedCents !== null && initiative.digitalFeeBps !== null ? { fixedCents: initiative.digitalFeeFixedCents, pctBps: initiative.digitalFeeBps } : null
     };
     heading = initiative.title;
     // Quien firma con el segundo factor puede cambiar la imagen; el Super-Admin la ve sin poder tocarla. Una campaña cancelada, vencida o reembolsada ya no se enseña.
     const canEditCover = !actor.isSuperadmin && ['BUDGETING', 'FUNDRAISING', 'GOAL_REACHED', 'CLOSED'].includes(initiative.status);
+    // Tarifas (Sprint 5.18, decisión 87): un borrador guardado antes del último cambio de tarifas lo avisa (la pizarra ya usa las nuevas); una campaña publicada dice
+    // desde cuándo conserva las condiciones que aceptó.
+    const tariffsChangedAt = context.tariffsChangedAt ? new Date(context.tariffsChangedAt) : null;
+    const changedSinceSave = lock === 'NONE' && tariffsChangedAt !== null && tariffsChangedAt.getTime() > initiative.updatedAt.getTime();
+    const acceptedAt = lock === 'NONE' ? null : (initiative.tariffAcceptances[0]?.acceptedAt ?? null);
     workbench = (
       <>
+        {changedSinceSave && tariffsChangedAt ? <StudioTariffNotice kind="changed" at={tariffsChangedAt} locale={locale} /> : null}
+        {acceptedAt ? <StudioTariffNotice kind="kept" at={acceptedAt} locale={locale} sale={vouchers ? 'VOUCHER' : initiative.format === 'TICKETING' ? 'EVENT' : 'BUDGET'} /> : null}
         <StudioWorkbench key={initiative.id} {...common} maxCloseOn={vouchers ? voucherCloseMax : common.maxCloseOn} initialDraft={draftFromStored(initiative, firstReward, vouchers ? voucherCloseMax : common.maxCloseOn)} lock={lock}
           stored={stored}
           resized={resized}

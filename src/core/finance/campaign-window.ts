@@ -135,6 +135,8 @@ export async function publishInitiative(db: Db, initiativeId: number, now: Date 
     if (leaving > 0) throw new InitiativeNotPublishableError(initiativeId, 'la entidad ha pedido la baja');
     const suspended = await tx.organizationSuspension.count({ where: { organizationId: initiative.organizationId, liftedAt: null, OR: [{ initiativeId: null }, { initiativeId }] } });
     if (suspended > 0) throw new InitiativeNotPublishableError(initiativeId, 'la entidad o la campaña están suspendidas');
+    // Una taquilla o venta de vales sale con sus Gastos de gestión digital guardados (Sprint 5.18, decisión 87): el Estudio los escribió con lo aceptado y, si llega sin
+    // ellos por otro camino, la base de datos los toma de la entidad en este mismo cambio de estado (`Initiative_digital_fee_locked`) y ya no deja cambiarlos.
     const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: 'BUDGETING' }, data: { status: 'FUNDRAISING', stepIndex: 4 } });
     if (count === 0) throw new InitiativeNotPublishableError(initiativeId, 'ha cambiado de estado mientras se publicaba');
     await recordStatusChange(tx, { initiativeId, organizationId: initiative.organizationId, from: 'BUDGETING', to: 'FUNDRAISING', reason: 'PUBLISHED', actorUserId: options.actorUserId });

@@ -95,6 +95,7 @@ export async function reserveTickets(db: Db, input: TicketReservationInput, now:
       where: { id: input.initiativeId },
       select: {
         organizationId: true, format: true, ticketSubtype: true, status: true, closesAt: true, ticketMax: true, ticketsSold: true, ticketsHeld: true, ticketPriceCents: true, ticketFeeMode: true,
+        digitalFeeFixedCents: true, digitalFeeBps: true,
         organization: { select: { ticketFeeFixedCents: true, ticketFeeBps: true, contentLocale: true } }
       }
     });
@@ -113,7 +114,11 @@ export async function reserveTickets(db: Db, input: TicketReservationInput, now:
       ticketPriceCents,
       ticketMax: input.quantity,
       feeMode: ticketFeeMode,
-      digitalFeeConfig: { fixedCents: initiative.organization.ticketFeeFixedCents, pctBps: initiative.organization.ticketFeeBps },
+      // Los Gastos de gestión digital con los que se publicó (Sprint 5.18, decisión 87); solo una taquilla anterior que no los guardara lee los de la entidad.
+      digitalFeeConfig:
+        initiative.digitalFeeFixedCents !== null && initiative.digitalFeeBps !== null
+          ? { fixedCents: initiative.digitalFeeFixedCents, pctBps: initiative.digitalFeeBps }
+          : { fixedCents: initiative.organization.ticketFeeFixedCents, pctBps: initiative.organization.ticketFeeBps },
       gatewayConfig: { pctBps: config.gatewayPctBps, fixedCents: config.gatewayFixedCents },
       maintFeeCents: 0
     });

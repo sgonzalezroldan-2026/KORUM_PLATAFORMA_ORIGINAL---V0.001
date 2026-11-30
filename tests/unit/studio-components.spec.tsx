@@ -118,12 +118,18 @@ describe('QA-S01 · Estudio de edición', () => {
     await user.click(screen.getByTestId('studio-publish'));
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent('5.874,00');
+    // Sprint 5.18 (decisión 87): las condiciones en euros y la casilla obligatoria; sin marcarla no se publica.
+    const terms = within(dialog).getByTestId('studio-tariff-terms');
+    expect(terms).toHaveTextContent('Condiciones económicas de esta campaña');
+    expect(plain(within(terms).getByTestId('studio-terms-total').textContent)).toContain('Total para KORUM y la pasarela de pago');
+    expect(screen.getByTestId('studio-confirm-publish')).toBeDisabled();
     expect(mocks.publish).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId('tariff-acceptance-check'));
     await user.click(screen.getByTestId('studio-confirm-publish'));
     expect(mocks.publish).toHaveBeenCalledTimes(1);
     const [slug, payload] = mocks.publish.mock.calls[0]!;
     expect(slug).toBe('cervantes');
-    expect(payload).toMatchObject({ expectedGoalCents: 587_400, draft: { initiativeId: 7, costMatCents: 380_000 } });
+    expect(payload).toMatchObject({ expectedGoalCents: 587_400, tariffAccepted: true, expectedTerms: { kind: 'BUDGET', goalCents: 587_400 }, draft: { initiativeId: 7, costMatCents: 380_000 } });
     expect(Object.keys(payload.draft)).not.toContain('goalCents');
     expect(mocks.replace).toHaveBeenCalledWith('/panel/cervantes/estudio?iniciativa=7&publicada=1');
   });
@@ -133,9 +139,43 @@ describe('QA-S01 · Estudio de edición', () => {
     mocks.publish.mockResolvedValue({ status: 'ERROR', reason: 'STALE_BOARD', detail: [], initiativeId: 7 });
     renderWithIntl(<StudioWorkbench {...props(budget())} />);
     await user.click(screen.getByTestId('studio-publish'));
+    await user.click(screen.getByTestId('tariff-acceptance-check'));
     await user.click(screen.getByTestId('studio-confirm-publish'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('la meta ya no es la que visteis');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Las cifras de la campaña han cambiado');
     expect(mocks.refresh).toHaveBeenCalled();
+  });
+
+  it('las condiciones: solo suma lo que suma, lo exento va aparte, el botón dice por qué no se puede y el tabulador no sale de la confirmación (Sprint 5.18)', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<StudioWorkbench {...props(budget())} />);
+    await user.click(screen.getByTestId('studio-publish'));
+    const terms = screen.getByTestId('studio-tariff-terms');
+    expect(within(terms).getByRole('heading', { name: 'Condiciones económicas de esta campaña' })).toBeInTheDocument();
+    // Lo que va sin comisión no está en la lista que suma el total.
+    expect(within(terms).queryByTestId('studio-terms-exempt')).not.toBeInTheDocument();
+    expect(plain(within(terms).getByTestId('studio-terms-note-exempt').textContent)).toContain('1.000,00 € de la meta van sin comisión');
+    const hint = screen.getByTestId('studio-confirm-hint');
+    expect(screen.getByTestId('studio-confirm-publish')).toHaveAttribute('aria-describedby', hint.id);
+    await user.click(screen.getByTestId('tariff-acceptance-check'));
+    expect(screen.queryByTestId('studio-confirm-hint')).not.toBeInTheDocument();
+    // Del último botón, el tabulador vuelve al primero de la confirmación.
+    screen.getByRole('button', { name: 'No, seguir editando' }).focus();
+    await user.tab();
+    expect(screen.getByRole('alertdialog')).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('si KORUM cambió sus tarifas mientras tanto, lo dice, refresca la pizarra y pide volver a aceptar (Sprint 5.18)', async () => {
+    const user = userEvent.setup();
+    mocks.publish.mockResolvedValue({ status: 'ERROR', reason: 'TARIFF_CHANGED', detail: [], initiativeId: 7 });
+    renderWithIntl(<StudioWorkbench {...props(budget())} />);
+    await user.click(screen.getByTestId('studio-publish'));
+    await user.click(screen.getByTestId('tariff-acceptance-check'));
+    await user.click(screen.getByTestId('studio-confirm-publish'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('KORUM ha cambiado sus tarifas');
+    expect(mocks.refresh).toHaveBeenCalled();
+    await user.click(screen.getByTestId('studio-publish'));
+    expect(screen.getByTestId('tariff-acceptance-check')).not.toBeChecked();
+    expect(screen.getByTestId('studio-confirm-publish')).toBeDisabled();
   });
 
   it('sin los documentos del titular verificados no se publica y se enlaza a los documentos', () => {

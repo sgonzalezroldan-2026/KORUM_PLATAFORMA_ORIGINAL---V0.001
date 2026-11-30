@@ -15,6 +15,8 @@ import { StudioBoardView } from './studio-board-view';
 import { StudioFields, type StudioFieldErrors, type StudioLock } from './studio-fields';
 import { StudioExemptSection, type ExemptReviewView } from './studio-exempt-section';
 import { StudioPublishConfirm } from './studio-publish-confirm';
+import { StudioBlockerList } from './studio-blocker-list';
+import { tariffTermsOf } from '@/core/studio/tariff-terms';
 import { StudioPublishedNotice, StudioSubmittedNotice } from './studio-notices';
 import { EMPTY_EXEMPT_PURPOSE, needsExemptReview } from '@/core/studio/exempt-review-rules';
 import { useFocusPainted } from '@/lib/use-focus-painted';
@@ -40,6 +42,8 @@ export interface StoredPricing {
   gatewayFeeCents: number;
   /** KORUM asume la pasarela de esta campaña (no está dentro de la meta). */
   absorbsGatewayCostByKorum: boolean;
+  /** Taquilla o venta de vales: los Gastos de gestión digital con los que se publicó (Sprint 5.18). Ya publicada, su pizarra enseña estos, no los de hoy. */
+  digitalFee?: { fixedCents: number; pctBps: number } | null;
 }
 
 export interface StudioWorkbenchProps {
@@ -91,7 +95,7 @@ const FIELD_FOR: Partial<Record<PublishBlocker, keyof StudioFieldErrors>> = {
 
 const VOUCHER_LIVE = new Set<PublishBlocker>(['TICKET_PRICE_ZERO', 'TICKET_FEE_EXCEEDS_PRICE', 'VOUCHER_MAX_ZERO', 'VOUCHER_TARGET_ZERO']);
 
-const ERROR_KEYS = ['INVALID_INPUT', 'PROBLEMS', 'BLOCKED', 'NOT_EDITABLE', 'STALE_BOARD', 'QUOTA', 'NOT_PUBLISHABLE', 'TOO_MANY_DRAFTS', 'SEMANTIC_LOCK', 'IN_REVIEW', 'FORBIDDEN'];
+const ERROR_KEYS = ['INVALID_INPUT', 'PROBLEMS', 'BLOCKED', 'NOT_EDITABLE', 'STALE_BOARD', 'QUOTA', 'NOT_PUBLISHABLE', 'TOO_MANY_DRAFTS', 'SEMANTIC_LOCK', 'IN_REVIEW', 'TARIFF_CHANGED', 'FORBIDDEN'];
 
 /** Lo que falta del destino de una campaña al 0 %: tras el primer intento se avisa junto a su campo, en la sección del destino. */
 const EXEMPT_FIELD_BLOCKERS = new Set<PublishBlocker>(['EXEMPT_PURPOSE_MISSING', 'EXEMPT_PAYEE_MISSING', 'EXEMPT_ACTIVITY_DATE_MISSING', 'EXEMPT_ACTIVITY_DATE_INVALID']);
@@ -115,6 +119,8 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
   const [attempted, setAttempted] = useState(false);
   // Compromiso de quien firma al enviar una campaña al 0 % a revisión (condiciones para entidades §6.1): se marca cada vez, en la confirmación.
   const [committed, setCommitted] = useState(false);
+  // Aceptación expresa de las condiciones económicas (Sprint 5.18, decisión 87): se marca cada vez y se pierde con cualquier cambio.
+  const [tariffAccepted, setTariffAccepted] = useState(false);
   const [message, setMessage] = useState<Message>(() => (carriedSavedNotice !== null && carriedSavedNotice.initiativeId === initialDraft.initiativeId ? carriedSavedNotice.message : null));
   const confirmRef = useRef<HTMLDivElement>(null);
   const publishedRef = useRef<HTMLDivElement>(null);
@@ -141,8 +147,10 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
 
   const board = useMemo(() => {
     if (editable || !stored) return computeStudioBoard(context, draft);
-    if (isVoucherDraft(draft)) return computeVoucherBoard(context, draft, stored.maintFeeCents);
-    return draft.format === 'TICKETING' ? computeTicketingBoard(context, draft, stored.maintFeeCents) : storedBudgetBoard({ ...stored, costMatCents: draft.costMatCents, costInstCents: draft.costInstCents, contingencyBps: draft.contingencyBps });
+    // Lo publicado conserva su tarifa (decisión 87): la pizarra de una taquilla o venta de vales ya publicada se calcula con la suya.
+    const published = stored.digitalFee ? { ...context, ticketFee: stored.digitalFee, voucherFee: stored.digitalFee } : context;
+    if (isVoucherDraft(draft)) return computeVoucherBoard(published, draft, stored.maintFeeCents);
+    return draft.format === 'TICKETING' ? computeTicketingBoard(published, draft, stored.maintFeeCents) : storedBudgetBoard({ ...stored, costMatCents: draft.costMatCents, costInstCents: draft.costInstCents, contingencyBps: draft.contingencyBps });
   }, [context, draft, editable, stored]);
   const resizedResult = useMemo(
     () => (resized && stored && draft.format === 'BUDGET' ? tryResizedBudgetBoard({ ...stored, originalGoalCents: resized.originalGoalCents, costMatCents: draft.costMatCents, costInstCents: draft.costInstCents, contingencyBps: draft.contingencyBps }) : null),
@@ -167,6 +175,7 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
     ],
     [context, draft, now, blockers]
   );
+  const terms = useMemo(() => tariffTermsOf(context, draft, board), [context, draft, board]);
   const ticketFeeUnitCents = board.kind === 'TICKETING' ? board.digitalFeeUnitCents : computeTicketingBoard(context, { ...draft, format: 'TICKETING' }).digitalFeeUnitCents;
 
   const errors: StudioFieldErrors = {};
@@ -184,6 +193,7 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
     setMessage(null);
     setConfirming(null);
     setCommitted(false);
+    setTariffAccepted(false);
   }
 
   function rememberInitiative(initiativeId: number) {
@@ -229,7 +239,7 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
     setMessage(null);
     const wasNew = draft.initiativeId === null;
     try {
-      const result = await publishStudioAction(orgSlug, { draft, expectedGoalCents: board.goalCents, ...(reviewNeeded && committed ? { exemptCommitment: true as const } : {}) });
+      const result = await publishStudioAction(orgSlug, { draft, expectedGoalCents: board.goalCents, tariffAccepted: true as const, expectedTerms: terms, ...(reviewNeeded && committed ? { exemptCommitment: true as const } : {}) });
       if (result.status === 'PUBLISHED') {
         router.replace(`/panel/${orgSlug}/estudio?${new URLSearchParams({ iniciativa: String(result.initiativeId), publicada: '1' }).toString()}`);
         return;
@@ -242,8 +252,10 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
         if (result.initiativeId !== undefined) rememberInitiative(result.initiativeId);
         setAttempted(true);
         setMessage(errorMessage(result.reason, result.detail));
-        // En un borrador recién creado, refrescar remontaría la página y se perdería el aviso: se abre ya la campaña guardada con su pizarra al día.
-        if (result.reason === 'STALE_BOARD') {
+        // En un borrador recién creado, refrescar remontaría la página y se perdería el aviso: se abre ya la campaña guardada con su pizarra al día. Con las
+        // tarifas cambiadas, igual: la pizarra nueva trae las condiciones nuevas, que hay que volver a aceptar.
+        setTariffAccepted(false);
+        if (result.reason === 'STALE_BOARD' || result.reason === 'TARIFF_CHANGED') {
           if (wasNew && result.initiativeId !== undefined) router.replace(`/panel/${orgSlug}/estudio?${new URLSearchParams({ iniciativa: String(result.initiativeId) }).toString()}`);
           else router.refresh();
         }
@@ -297,33 +309,7 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
       ) : null}
       {editable ? (
         <>
-          {(blockerList.length > 0 || needsKyb) && (
-            <div className="rounded-xl bg-white/10 p-3 text-sm text-slate-100" data-testid="studio-blockers">
-              <p className="font-bold">{t('blockers.title')}</p>
-              <ul className="ms-5 mt-1 list-disc">
-                {needsKyb ? (
-                  <li>
-                    {t('blockers.KYB')}{' '}
-                    <Link href={`/panel/${orgSlug}/ajustes#documentos`} className="font-bold text-amber-300 underline underline-offset-4">
-                      {t('blockers.kybLink')}
-                    </Link>
-                  </li>
-                ) : null}
-                {blockerList.map((blocker) =>
-                  // Lo que falta del destino se rellena en su sección, más abajo: el aviso lleva a ella (revisión de experiencia del 5.18a3).
-                  EXEMPT_FIELD_BLOCKERS.has(blocker) ? (
-                    <li key={blocker}>
-                      <a href="#studio-exempt-title" className="inline-flex min-h-11 items-center font-bold text-amber-300 underline underline-offset-4">
-                        {t(`blockers.${blocker}`)}
-                      </a>
-                    </li>
-                  ) : (
-                    <li key={blocker}>{t(`blockers.${blocker}`)}</li>
-                  )
-                )}
-              </ul>
-            </div>
-          )}
+          <StudioBlockerList orgSlug={orgSlug} needsKyb={needsKyb} blockers={blockerList} linkedToExempt={EXEMPT_FIELD_BLOCKERS} />
           {confirming === 'publish' ? (
             <StudioPublishConfirm
               confirmRef={confirmRef}
@@ -334,6 +320,9 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
               reviewNeeded={reviewNeeded}
               committed={committed}
               onCommittedChange={setCommitted}
+              terms={terms}
+              tariffAccepted={tariffAccepted}
+              onTariffAcceptedChange={setTariffAccepted}
               onConfirm={publish}
               onCancel={cancelConfirmation}
             />

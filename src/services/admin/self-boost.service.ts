@@ -1,3 +1,5 @@
+import { tariffNoticeChanges } from '@/core/admin/tariff-notice';
+import { noticeEntityTariffChange } from './tariff-notice.service';
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { findBlockingSuspension } from '@/repositories/entity-standing';
 import { postJournal } from '@/core/finance/ledger.service';
@@ -7,7 +9,6 @@ import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor
 import { inTransaction, type Db } from '@/lib/db';
 import { markGoalReached } from '@/services/payments/goal-reached';
 import { loadBiSnapshot } from './bi-snapshot';
-import { hasTicketingOnSale } from './org-admin.service';
 
 /**
  * Acciones del pop-up ejecutivo de una iniciativa (Sprint 5.2): el Auto-Impulso y la corrección de tarifas. Las dos exigen el Super-Admin verificado
@@ -128,15 +129,14 @@ export async function previewNegativeReturnFix(db: Db, initiativeId: number): Pr
       status: true,
       absorbsGatewayCostByKorum: true,
       ticketSubtype: true,
+      format: true,
       organizationId: true,
       organization: { select: { customRules: true, fullIntegrityCheckCents: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true } }
     }
   });
   if (!initiative) return null;
-  const now = new Date();
-  const [hasPublishedTicketing, hasPublishedVouchers] = await Promise.all([hasTicketingOnSale(db, initiative.organizationId, now), hasTicketingOnSale(db, initiative.organizationId, now, 'VOUCHER')]);
   const global = await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { fullIntegrityCheckCents: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true } });
-  return planNegativeReturnFix(initiative, { ...initiative.organization, hasPublishedTicketing, hasPublishedVouchers }, global);
+  return planNegativeReturnFix(initiative, initiative.organization, global);
 }
 
 /**
@@ -161,6 +161,8 @@ export async function fixNegativeReturnTariff(db: Db, actor: VerifiedSuperadminA
     if (!plan || !fixHasEffect(plan)) throw new TariffFixNotNeededError(initiativeId);
     const before = await tx.organization.findUniqueOrThrow({ where: { id: initiative.organizationId }, select: { fullIntegrityCheckCents: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true } });
     if (Object.keys(plan.organization).length > 0) await tx.organization.update({ where: { id: initiative.organizationId }, data: plan.organization });
+    // Es un cambio de las tarifas propias de la entidad (decisión 145, Sprint 5.18): queda su fecha y le llega el aviso, como desde la ficha 360º.
+    const emailsQueued = await noticeEntityTariffChange(tx, initiative.organizationId, tariffNoticeChanges(before, { ...before, ...plan.organization }), now);
     await tx.auditLog.create({
       data: {
         actorType: 'USER',
@@ -169,7 +171,7 @@ export async function fixNegativeReturnTariff(db: Db, actor: VerifiedSuperadminA
         action: 'tariff.negative_return_fixed',
         targetType: 'Initiative',
         targetId: String(initiativeId),
-        metadataJson: { organizationBefore: before, organizationChanges: plan.organization, publishedLeftUntouched: plan.publishedLeftUntouched }
+        metadataJson: { organizationBefore: before, organizationChanges: plan.organization, publishedLeftUntouched: plan.publishedLeftUntouched, emailsQueued }
       }
     });
     return plan;

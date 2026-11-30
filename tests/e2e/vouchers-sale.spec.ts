@@ -90,6 +90,10 @@ test.describe('QA-VAL03 · venta de vales', () => {
 
     await expect(page.getByTestId('studio-publish')).toBeEnabled();
     await page.getByTestId('studio-publish').click();
+    // Sprint 5.18 (decisión 87): la confirmación habla de la venta de vales, y sus condiciones se aceptan con su casilla antes de publicar.
+    await expect(page.getByRole('alertdialog')).toContainText('¿Publicar la venta de vales con una meta de');
+    await expect(page.getByTestId('studio-tariff-terms')).toContainText('Condiciones económicas de esta venta de vales');
+    await page.getByTestId('tariff-acceptance-check').check();
     await page.getByTestId('studio-confirm-publish').click();
     await server(page.getByTestId('studio-published')).toBeVisible(NAVIGATION);
     const initiativeId = Number(new URL(page.url()).searchParams.get('iniciativa'));

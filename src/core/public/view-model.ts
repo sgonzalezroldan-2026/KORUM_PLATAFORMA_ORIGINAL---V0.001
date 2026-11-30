@@ -5,7 +5,7 @@ import { surplusFigures } from '@/core/finance/over-goal';
 import { reportError } from '@/lib/error-reporting';
 import { daysLeft, isAchieved, progressPercent, ticketsAvailable, type PublicFormat } from './catalog';
 import { buildCourseChallenge, orderedGroupNames, type CourseChallengeLine, type CourseProgressRow } from './course-challenge';
-import { buildVoucherCard, toVoucherCardData, type VoucherCardData } from './voucher-card';
+import { buildVoucherCard, publishedDigitalFee, toVoucherCardData, type VoucherCardData } from './voucher-card';
 
 const DAY_MS = 86_400_000;
 
@@ -36,6 +36,9 @@ export interface InitiativeRow {
   ticketsSold: number;
   ticketsHeld: number;
   ticketFeeMode: 'ADD' | 'INC' | null;
+  /** Gastos de gestión digital con los que se publicó la taquilla o la venta de vales (Sprint 5.18): mandan sobre la tarifa actual de la entidad. */
+  digitalFeeFixedCents: number | null;
+  digitalFeeBps: number | null;
   ticketVenue: string | null;
   /** Solo ventas de vales (Sprint 5.14b): validez, «sin producto» al agotarse y objetivo orientativo de una venta sin tope. */
   voucherValidUntil?: Date | null;
@@ -217,7 +220,7 @@ export interface TicketInfoData {
 
 /** Información de taquilla con las mismas fórmulas del Estudio (`calculateStudioTicketingTCO`): `ADD` suma la gestión al precio, `INC` la incluye. */
 export function buildTicketInfo(
-  row: Pick<InitiativeRow, 'format' | 'ticketPriceCents' | 'ticketFeeMode' | 'ticketVenue'> & { ticketSubtype?: InitiativeRow['ticketSubtype'] },
+  row: Pick<InitiativeRow, 'format' | 'ticketPriceCents' | 'ticketFeeMode' | 'ticketVenue' | 'digitalFeeFixedCents' | 'digitalFeeBps'> & { ticketSubtype?: InitiativeRow['ticketSubtype'] },
   fees: TicketFees
 ): TicketInfoData | null {
   // Una venta de vales tiene su tarifa por compra (`VoucherCardData`): la de las entradas, por unidad, no le corresponde.
@@ -226,7 +229,7 @@ export function buildTicketInfo(
     ticketPriceCents: row.ticketPriceCents,
     ticketMax: 1,
     feeMode: row.ticketFeeMode,
-    digitalFeeConfig: { fixedCents: fees.ticketFeeFixedCents, pctBps: fees.ticketFeeBps },
+    digitalFeeConfig: publishedDigitalFee(row) ?? { fixedCents: fees.ticketFeeFixedCents, pctBps: fees.ticketFeeBps },
     // Solo se pregunta por la gestión digital: la pasarela no se enseña a las familias.
     gatewayConfig: { pctBps: 0, fixedCents: 0 },
     maintFeeCents: 0

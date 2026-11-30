@@ -26,6 +26,8 @@ export function pricingTokens(pricing: PublicPricing, locale: MoneyLocale): Pric
     gatewayFixed: formatCents(pricing.gatewayFixedCents, locale),
     ticketFixed: formatCents(pricing.ticketFeeFixedCents, locale),
     ticketRate: formatBps(pricing.ticketFeeBps, locale),
+    voucherFixed: formatCents(pricing.voucherFeeFixedCents, locale),
+    voucherRate: formatBps(pricing.voucherFeeBps, locale),
     maintFee: formatCents(pricing.maintPerInitCents, locale),
     maintCap: formatCents(pricing.maintAnnualCapCents, locale),
     maxDays: String(pricing.maxCampaignDays)

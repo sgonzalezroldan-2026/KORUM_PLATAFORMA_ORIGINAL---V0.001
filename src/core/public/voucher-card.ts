@@ -28,10 +28,16 @@ export interface VoucherCardData {
   noProduct: boolean;
 }
 
+/** La tarifa que guardó la campaña al publicarse (Sprint 5.18, decisión 87), o `null` si es anterior y no la guardó: entonces vale la de la entidad. */
+export function publishedDigitalFee(row: Pick<InitiativeRow, 'digitalFeeFixedCents' | 'digitalFeeBps'>): { fixedCents: number; pctBps: number } | null {
+  return row.digitalFeeFixedCents !== null && row.digitalFeeFixedCents !== undefined && row.digitalFeeBps !== null && row.digitalFeeBps !== undefined ? { fixedCents: row.digitalFeeFixedCents, pctBps: row.digitalFeeBps } : null;
+}
+
 /** Datos públicos de una venta de vales: las mismas reglas que la compra (`voucher-rules`), para que la ficha nunca ofrezca lo que el servidor rechazaría. */
 export function buildVoucherCard(row: InitiativeRow, now: Date, fees: TicketFees): VoucherCardData | null {
   if (row.format !== 'TICKETING' || row.ticketSubtype !== 'VOUCHER' || row.ticketPriceCents === null || row.ticketPriceCents <= 0 || row.ticketFeeMode === null || !row.voucherValidUntil) return null;
-  const fee = { fixedCents: fees.voucherFeeFixedCents ?? 0, pctBps: fees.voucherFeeBps ?? 0 };
+  // La tarifa con la que se publicó la venta (Sprint 5.18); la de la entidad solo si es anterior y no la guardó.
+  const fee = publishedDigitalFee(row) ?? { fixedCents: fees.voucherFeeFixedCents ?? 0, pctBps: fees.voucherFeeBps ?? 0 };
   const capped = row.ticketMax !== null;
   const sale = {
     status: row.status,

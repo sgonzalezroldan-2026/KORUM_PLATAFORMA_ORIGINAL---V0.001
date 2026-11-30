@@ -26,7 +26,7 @@ import {
 import { loadPricingHealth } from '@/services/admin/pricing-health-data';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
 import { seedDatabase } from '@/seed/seed';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, TEST_SCHEMA, uniqueId, verifiedSuperadmin } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, TEST_SCHEMA, currentCourse, signerOf, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
  * Sprint 5.3 · Motor de reglas globales, medallas, categorías, avisos de precios, soporte de KORUM, email directo y alertas con nota contra PostgreSQL real (QA-A03,
@@ -62,6 +62,23 @@ async function restoreMedals() {
 async function restoreRules() {
   const view = await loadGlobalRulesView(db);
   await saveGlobalRules(db, await verified(), original, view.version);
+}
+
+/**
+ * Desde el Sprint 5.18 (decisión 87) bajar el importe sin comisión no quita nada del curso en marcha, así que `restoreRules` ya no deshace una subida en las demás
+ * entidades de la base compartida (la semilla dejaría de cuadrar). Una prueba que sube el exento global guarda antes el de cada entidad y sus partes, y lo repone.
+ */
+async function keepQuotas(): Promise<() => Promise<void>> {
+  const organizations = await db.organization.findMany({ select: { id: true, exemptLimitCents: true, exemptRemainingCents: true } });
+  const lots = await db.exemptionLot.findMany({ select: { id: true, grantedCents: true, remainingCents: true } });
+  const lastLot = lots.reduce((max, lot) => Math.max(max, lot.id), 0);
+  return async () => {
+    for (const organization of organizations) {
+      await db.organization.updateMany({ where: { id: organization.id, OR: [{ exemptLimitCents: { not: organization.exemptLimitCents } }, { exemptRemainingCents: { not: organization.exemptRemainingCents } }] }, data: { exemptLimitCents: organization.exemptLimitCents, exemptRemainingCents: organization.exemptRemainingCents } });
+    }
+    for (const lot of lots) await db.exemptionLot.updateMany({ where: { id: lot.id, OR: [{ grantedCents: { not: lot.grantedCents } }, { remainingCents: { not: lot.remainingCents } }] }, data: { grantedCents: lot.grantedCents, remainingCents: lot.remainingCents } });
+    await db.exemptionLot.deleteMany({ where: { id: { gt: lastLot }, uses: { none: {} } } });
+  };
 }
 
 beforeAll(async () => {
@@ -101,6 +118,7 @@ describe('QA-A04 · motor de reglas globales', () => {
     const plain = await createOrganization(db, { customRules: false, exemptLimitCents: 100_000, exemptRemainingCents: 40_000, t1Bps: 500, sponsorFeeBps: 1_500, maintActive: false });
     const own = await createOrganization(db, { customRules: true, exemptLimitCents: 50_000, exemptRemainingCents: 20_000, t1Bps: 123 });
     const archived = await createOrganization(db, { customRules: false, exemptLimitCents: 100_000, exemptRemainingCents: 100_000, archivedAt: new Date() });
+    const putBack = await keepQuotas();
 
     const result = await save({ exemptLimitCents: 150_000, t1Bps: 700, sponsorFeeBps: 1_700, maintActive: true, maintPerInitCents: 5_000 });
     expect(result.changed).toBe(5);
@@ -119,14 +137,16 @@ describe('QA-A04 · motor de reglas globales', () => {
     expect(audit.metadataJson).toMatchObject({ changes: { t1Bps: { from: original.t1Bps, to: 700 }, exemptLimitCents: { from: original.exemptLimitCents, to: 150_000 } } });
 
     await restoreRules();
-    expect(await db.organization.findUniqueOrThrow({ where: { id: plain.id } })).toMatchObject({ exemptLimitCents: original.exemptLimitCents, t1Bps: original.t1Bps, sponsorFeeBps: original.sponsorFeeBps, maintActive: original.maintActive });
+    // Volver a bajar el importe sin comisión no le quita lo de este curso (decisión 87, Sprint 5.18): la renovación tomará el global; el resto vuelve al momento.
+    expect(await db.organization.findUniqueOrThrow({ where: { id: plain.id } })).toMatchObject({ exemptLimitCents: 150_000, exemptRemainingCents: 90_000, t1Bps: original.t1Bps, sponsorFeeBps: original.sponsorFeeBps, maintActive: original.maintActive });
+    await putBack();
   });
 
-  it('si el límite exento nuevo no cubre lo ya gastado, la entidad conserva lo gastado y al subir otra vez el cupo reaparece exacto (nunca de la nada)', async () => {
+  it('bajar el límite exento por debajo de lo ya gastado no le quita nada del curso, y al subir otra vez el cupo sigue exacto (nunca de la nada)', async () => {
     const org = await createOrganization(db, { customRules: false, exemptLimitCents: original.exemptLimitCents, exemptRemainingCents: original.exemptLimitCents - 60_000 });
     await save({ exemptLimitCents: 30_000 });
-    // Gastó 60.000: su límite queda en 60.000 y el restante a 0; no se recorta lo gastado.
-    expect(await db.organization.findUniqueOrThrow({ where: { id: org.id } })).toMatchObject({ exemptLimitCents: 60_000, exemptRemainingCents: 0 });
+    // Lo concedido se respeta durante su plazo (decisión 87, Sprint 5.18): conserva su límite y lo que le queda hasta la renovación.
+    expect(await db.organization.findUniqueOrThrow({ where: { id: org.id } })).toMatchObject({ exemptLimitCents: original.exemptLimitCents, exemptRemainingCents: original.exemptLimitCents - 60_000 });
     await save({ exemptLimitCents: original.exemptLimitCents });
     expect(await db.organization.findUniqueOrThrow({ where: { id: org.id } })).toMatchObject({ exemptLimitCents: original.exemptLimitCents, exemptRemainingCents: original.exemptLimitCents - 60_000 });
   });
@@ -171,45 +191,55 @@ describe('QA-A04 · motor de reglas globales', () => {
     await restoreRules();
   });
 
-  it('los gastos de gestión digital no cambian con una taquilla a la venta en una entidad sin tarifa propia; una con tarifa propia no lo impide', async () => {
+  it('los gastos de gestión digital cambian aunque haya taquillas a la venta: cada una conserva los suyos y se avisa a quien le afecta (Sprint 5.18, decisión 87)', async () => {
     const view = await loadGlobalRulesView(db);
-    const onSaleElsewhere = await db.initiative.count({ where: { format: 'TICKETING', status: { in: ['FUNDRAISING', 'GOAL_REACHED'] }, closesAt: { gt: new Date() }, organization: { customRules: false, archivedAt: null } } });
-
-    const own = await createOrganization(db, { customRules: true });
-    const ownEvent = await createInitiative(db, own.id, { format: 'TICKETING', status: 'FUNDRAISING', ticketSubtype: 'EVENT', goalCents: 10_000 });
+    const own = await createOrganization(db, { customRules: true, ticketFeeFixedCents: 30, ticketFeeBps: 100 });
+    const ownEvent = await createInitiative(db, own.id, { format: 'TICKETING', status: 'FUNDRAISING', ticketSubtype: 'EVENT', ticketPriceCents: 800, ticketMax: 100, ticketFeeMode: 'ADD', goalCents: 80_000 });
     const plain = await createOrganization(db, { customRules: false });
-    const plainEvent = await createInitiative(db, plain.id, { format: 'TICKETING', status: 'FUNDRAISING', ticketSubtype: 'EVENT', goalCents: 10_000 });
+    const plainEvent = await createInitiative(db, plain.id, { format: 'TICKETING', status: 'FUNDRAISING', ticketSubtype: 'EVENT', ticketPriceCents: 800, ticketMax: 100, ticketFeeMode: 'ADD', goalCents: 80_000 });
+    const signer = await signerOf(db, plain.id);
+    const ownSigner = await signerOf(db, own.id);
+    // Al salir a la venta, la base de datos les guardó la tarifa que tenía su entidad.
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: plainEvent.id }, select: { digitalFeeFixedCents: true, digitalFeeBps: true } })).toEqual({ digitalFeeFixedCents: view.rules.ticketFeeFixedCents, digitalFeeBps: view.rules.ticketFeeBps });
 
-    await expect(saveGlobalRules(db, await verified(), { ...view.rules, ticketFeeBps: view.rules.ticketFeeBps + 50 }, view.version)).rejects.toMatchObject({ reason: 'TICKETING_ON_SALE', fields: ['ticketFeeFixedCents', 'ticketFeeBps'] });
-    expect((await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } })).ticketFeeBps).toBe(view.rules.ticketFeeBps);
-    // Otros cambios sí se guardan con esa taquilla a la venta.
-    await save({ t2Bps: view.rules.t2Bps + 1 });
+    const at = new Date();
+    await save({ ticketFeeBps: view.rules.ticketFeeBps + 50 }, at);
+    const global = await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } });
+    expect(global.ticketFeeBps).toBe(view.rules.ticketFeeBps + 50);
+    expect(global.tariffsChangedAt?.getTime()).toBe(at.getTime());
+    // La entidad sin tarifa propia copia la nueva; su taquilla publicada conserva la de su publicación, y la base de datos no deja cambiarla.
+    expect(await db.organization.findUniqueOrThrow({ where: { id: plain.id }, select: { ticketFeeBps: true, tariffsChangedAt: true } })).toEqual({ ticketFeeBps: view.rules.ticketFeeBps + 50, tariffsChangedAt: at });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: plainEvent.id }, select: { digitalFeeBps: true } })).toEqual({ digitalFeeBps: view.rules.ticketFeeBps });
+    await expect(db.$executeRawUnsafe(`UPDATE "${TEST_SCHEMA}"."Initiative" SET "digitalFeeBps" = $1 WHERE "id" = $2`, view.rules.ticketFeeBps + 50, plainEvent.id)).rejects.toThrow(/KORUM_IMMUTABLE/);
+    // Email informativo a quien firma en la entidad sin tarifa propia, con lo que cambia; a la de tarifa propia no le cambia nada y no se le avisa.
+    const notice = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'tariff.changed', organizationId: plain.id, userId: (signer as { userId: string }).userId } });
+    expect(notice.payloadJson).toMatchObject({ scope: 'GLOBAL', changes: [{ key: 'ticketFeeBps', from: view.rules.ticketFeeBps, to: view.rules.ticketFeeBps + 50 }] });
+    expect(await db.outboxMessage.count({ where: { templateKey: 'tariff.changed', organizationId: own.id, userId: (ownSigner as { userId: string }).userId } })).toBe(0);
+    expect(await db.organization.findUniqueOrThrow({ where: { id: own.id }, select: { tariffsChangedAt: true } })).toEqual({ tariffsChangedAt: null });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: ownEvent.id }, select: { digitalFeeFixedCents: true, digitalFeeBps: true } })).toEqual({ digitalFeeFixedCents: 30, digitalFeeBps: 100 });
 
-    // Al terminar la taquilla de la entidad sin tarifa propia ya no hay nada prometido que cambiar (si no hay otra a la venta en la base compartida).
-    await db.initiative.update({ where: { id: plainEvent.id }, data: { status: 'CLOSED' } });
-    if (onSaleElsewhere === 0) {
-      await save({ ticketFeeBps: view.rules.ticketFeeBps + 50 });
-      expect((await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } })).ticketFeeBps).toBe(view.rules.ticketFeeBps + 50);
-      expect(await db.initiative.findUniqueOrThrow({ where: { id: ownEvent.id } })).toMatchObject({ status: 'FUNDRAISING' });
-    }
+    // Lo que se lee de las reglas globales (la pasarela) llega también a la de tarifa propia, solo con eso.
+    const later = new Date(at.getTime() + 1000);
+    await save({ gatewayFixedCents: view.rules.gatewayFixedCents + 1, ticketFeeFixedCents: view.rules.ticketFeeFixedCents + 5 }, later);
+    const ownNotice = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'tariff.changed', organizationId: own.id, userId: (ownSigner as { userId: string }).userId } });
+    expect(ownNotice.payloadJson).toMatchObject({ changes: [{ key: 'gatewayFixedCents', from: view.rules.gatewayFixedCents, to: view.rules.gatewayFixedCents + 1 }] });
+    expect((ownNotice.payloadJson as { changes: unknown[] }).changes).toHaveLength(1);
+    expect(await db.organization.findUniqueOrThrow({ where: { id: own.id }, select: { tariffsChangedAt: true } })).toEqual({ tariffsChangedAt: later });
+    // Un cambio que no es de tarifas (la duración de las campañas) no avisa ni mueve la fecha.
+    await save({ maxCampaignDays: Math.max(1, view.rules.maxCampaignDays - 1) }, new Date(later.getTime() + 1000));
+    expect((await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } })).tariffsChangedAt?.getTime()).toBe(later.getTime());
     await restoreRules();
   });
 
-  it('la tarifa propia de los vales tampoco cambia con una venta de vales abierta en una entidad sin tarifa propia; y se copia a esas entidades al guardarla (Sprint 5.14a)', async () => {
+  it('la tarifa propia de los vales también cambia con una venta de vales abierta, que conserva la suya; y se copia a las entidades sin tarifa propia (Sprint 5.14a y 5.18)', async () => {
     const view = await loadGlobalRulesView(db);
-    const vouchersElsewhere = await db.initiative.count({ where: { format: 'TICKETING', ticketSubtype: 'VOUCHER', status: { in: ['FUNDRAISING', 'GOAL_REACHED'] }, organization: { customRules: false, archivedAt: null } } });
     const plain = await createOrganization(db, { customRules: false });
     const sale = await createInitiative(db, plain.id, { format: 'TICKETING', status: 'FUNDRAISING', ticketSubtype: 'VOUCHER', ticketPriceCents: 200, ticketFeeMode: 'ADD', goalCents: 20_000, voucherTargetCount: 100, voucherValidUntil: new Date(Date.now() + 10 * 86_400_000) });
 
-    await expect(saveGlobalRules(db, await verified(), { ...view.rules, voucherFeeBps: view.rules.voucherFeeBps + 50 }, view.version)).rejects.toMatchObject({ reason: 'VOUCHERS_ON_SALE', fields: ['voucherFeeFixedCents', 'voucherFeeBps'] });
-    expect((await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } })).voucherFeeBps).toBe(view.rules.voucherFeeBps);
-
-    await db.initiative.update({ where: { id: sale.id }, data: { status: 'CLOSED' } });
-    if (vouchersElsewhere === 0) {
-      await save({ voucherFeeFixedCents: view.rules.voucherFeeFixedCents + 5 });
-      expect((await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } })).voucherFeeFixedCents).toBe(view.rules.voucherFeeFixedCents + 5);
-      expect(await db.organization.findUniqueOrThrow({ where: { id: plain.id } })).toMatchObject({ voucherFeeFixedCents: view.rules.voucherFeeFixedCents + 5 });
-    }
+    await save({ voucherFeeFixedCents: view.rules.voucherFeeFixedCents + 5 });
+    expect((await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } })).voucherFeeFixedCents).toBe(view.rules.voucherFeeFixedCents + 5);
+    expect(await db.organization.findUniqueOrThrow({ where: { id: plain.id } })).toMatchObject({ voucherFeeFixedCents: view.rules.voucherFeeFixedCents + 5 });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: sale.id }, select: { digitalFeeFixedCents: true, digitalFeeBps: true } })).toEqual({ digitalFeeFixedCents: view.rules.voucherFeeFixedCents, digitalFeeBps: view.rules.voucherFeeBps });
     await restoreRules();
   });
 
@@ -612,7 +642,8 @@ describe('auditorías del Sprint 5.3 · cupos, versión y límites', () => {
     await save({ exemptLimitCents: 30_000 });
     try {
       // Gastó 60.000 con un límite global de 30.000: conserva lo gastado en este curso…
-      expect(await db.organization.findUniqueOrThrow({ where: { id: plain.id } })).toMatchObject({ exemptLimitCents: 60_000, exemptRemainingCents: 0 });
+      // Desde el Sprint 5.18 (decisión 87) la bajada no le quita lo de este curso: conserva su límite y lo que le queda.
+      expect(await db.organization.findUniqueOrThrow({ where: { id: plain.id } })).toMatchObject({ exemptLimitCents: original.exemptLimitCents, exemptRemainingCents: original.exemptLimitCents - 60_000 });
       // …pero en el curso siguiente empieza con el límite global, igual que las demás. La de tarifa propia conserva el suyo.
       // Con un reloj del curso: desde el Sprint 5.18a2 el exento del curso caduca el 1 de diciembre y la prueba no puede depender del día en que corre.
       const september = new Date('2026-09-15T10:00:00Z');
@@ -658,6 +689,7 @@ describe('auditorías del Sprint 5.3 · cupos, versión y límites', () => {
 
   it('una renovación de curso a la vez que un guardado del exento global no escribe un límite global ya viejo (M-A)', async () => {
     for (let round = 0; round < 3; round += 1) {
+      const putBack = await keepQuotas();
       const org = await createOrganization(db, { customRules: false, quotaPeriod: '2025-2026', exemptLimitCents: original.exemptLimitCents, exemptRemainingCents: 0 });
       // Con un reloj del curso (el exento del curso caduca el 1 de diciembre, Sprint 5.18a2).
       const september = new Date('2026-09-15T10:00:00Z');
@@ -665,11 +697,13 @@ describe('auditorías del Sprint 5.3 · cupos, versión y límites', () => {
       const after = await db.organization.findUniqueOrThrow({ where: { id: org.id } });
       expect(after, `ronda ${round}`).toMatchObject({ exemptLimitCents: original.exemptLimitCents + 50_000, exemptRemainingCents: original.exemptLimitCents + 50_000 });
       await restoreRules();
+      await putBack();
     }
   });
 
   it('guardar el exento a la vez que una campaña reserva cupo no pierde ni crea cupo: lo gastado + lo reservado cuadra siempre (I2)', async () => {
     for (let round = 0; round < 3; round += 1) {
+      const putBack = await keepQuotas();
       const org = await createOrganization(db, { customRules: false, exemptLimitCents: original.exemptLimitCents, exemptRemainingCents: original.exemptLimitCents });
       const campaign = await createInitiative(db, org.id, { status: 'BUDGETING', defaultExemptAppliedCents: 40_000 });
       await Promise.all([reserveInitiativeQuotas(db, campaign.id), save({ exemptLimitCents: original.exemptLimitCents + 50_000 })]);
@@ -677,6 +711,7 @@ describe('auditorías del Sprint 5.3 · cupos, versión y límites', () => {
       expect(after.exemptLimitCents - after.exemptRemainingCents, `ronda ${round}: gastado + reservado`).toBe(40_000);
       expect(after.exemptLimitCents).toBe(original.exemptLimitCents + 50_000);
       await restoreRules();
+      await putBack();
     }
   });
 
@@ -727,6 +762,43 @@ describe('auditorías del Sprint 5.3 · cupos, versión y límites', () => {
     const stored = (await db.platformSetting.findUniqueOrThrow({ where: { key: 'pricing.acknowledgements' } })).valueJson as Array<{ code: string; fingerprint: string; note: string }>;
     expect(stored.length).toBeLessThanOrEqual(200);
     expect(stored.filter((item) => item.code === target.code && item.fingerprint === target.fingerprint)).toEqual([expect.objectContaining({ note: 'La Hucha es un coste de captación asumido.' })]);
+  });
+});
+
+describe('Sprint 5.18 · lo concedido se respeta durante su plazo (decisión 87)', () => {
+  it('bajar el importe sin comisión global no quita nada del curso en marcha: vale en la renovación; subirlo vale al momento', async () => {
+    const course = currentCourse();
+    const org = await createOrganization(db, { customRules: false, quotaPeriod: course, exemptLimitCents: original.exemptLimitCents, exemptRemainingCents: original.exemptLimitCents });
+    await db.exemptionLot.create({ data: { organizationId: org.id, kind: 'DEFAULT', source: 'COURSE_RENEWAL', period: course, grantedCents: original.exemptLimitCents, remainingCents: original.exemptLimitCents, startsAt: new Date(Date.now() - 86_400_000), expiresAt: new Date(Date.now() + 30 * 86_400_000) } });
+    const putBack = await keepQuotas();
+    try {
+      await save({ exemptLimitCents: Math.floor(original.exemptLimitCents / 2) });
+      expect(await db.organization.findUniqueOrThrow({ where: { id: org.id } })).toMatchObject({ exemptLimitCents: original.exemptLimitCents, exemptRemainingCents: original.exemptLimitCents });
+      expect((await db.exemptionLot.findFirstOrThrow({ where: { organizationId: org.id, kind: 'DEFAULT' } })).remainingCents).toBe(original.exemptLimitCents);
+      // Subirlo por encima de lo que tenía sí vale al momento (es a mejor).
+      await save({ exemptLimitCents: original.exemptLimitCents + 50_000 });
+      expect(await db.organization.findUniqueOrThrow({ where: { id: org.id } })).toMatchObject({ exemptLimitCents: original.exemptLimitCents + 50_000, exemptRemainingCents: original.exemptLimitCents + 50_000 });
+    } finally {
+      await restoreRules();
+      await putBack();
+    }
+  });
+
+  it('subir el tope anual del mantenimiento espera al curso siguiente en quien ya tiene el suyo; bajarlo vale al momento', async () => {
+    const org = await createOrganization(db, { customRules: false, quotaPeriod: '2025-2026', maintActive: true, maintPerInitCents: 4_900, maintAnnualCapCents: original.maintAnnualCapCents, maintPaidCents: original.maintAnnualCapCents });
+    try {
+      await save({ maintAnnualCapCents: original.maintAnnualCapCents + 15_000 });
+      // Ya llegó al tope este curso: no vuelve a pagar mantenimiento hasta el curso siguiente.
+      expect(await db.organization.findUniqueOrThrow({ where: { id: org.id } })).toMatchObject({ maintAnnualCapCents: original.maintAnnualCapCents, maintAnnualCapNextCents: original.maintAnnualCapCents + 15_000 });
+      const september = new Date('2026-09-15T10:00:00Z');
+      expect((await renewOrganizationQuotas(db, org.id, '2026-2027', september)).renewed).toBe(true);
+      expect(await db.organization.findUniqueOrThrow({ where: { id: org.id } })).toMatchObject({ maintAnnualCapCents: original.maintAnnualCapCents + 15_000, maintAnnualCapNextCents: null, maintPaidCents: 0 });
+      // Bajarlo es a mejor: vale al momento y no deja nada pendiente.
+      await save({ maintAnnualCapCents: Math.max(0, original.maintAnnualCapCents - 4_700) });
+      expect(await db.organization.findUniqueOrThrow({ where: { id: org.id } })).toMatchObject({ maintAnnualCapCents: Math.max(0, original.maintAnnualCapCents - 4_700), maintAnnualCapNextCents: null });
+    } finally {
+      await restoreRules();
+    }
   });
 });
 

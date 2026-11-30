@@ -70,6 +70,12 @@ const common = {
   generatedAt: at('2026-11-15T12:00:00Z'),
   entity: { name: 'AMPA Cervantes', legalName: 'Asociación de Madres y Padres del CEIP Cervantes' },
   initiative,
+  // Condiciones aceptadas al publicar y un texto anterior de la ficha (Sprint 5.18).
+  terms: {
+    accepted: { acceptedAt: at('2026-09-01T07:59:00Z'), publishedAt: at('2026-09-01T08:00:00Z'), purpose: 'PUBLISH' as const, kind: 'BUDGET' as const, bracketBps: 500, digitalFeeUnitCents: null, units: null, capped: null, goalCents: 587_400, exemptUsedCents: 100_000, commissionCents: 22_500, maintFeeCents: 0, gatewayCents: 9_900, totalRetainedCents: 32_400 },
+    textVersions: [{ validFrom: at('2026-09-01T08:00:00Z'), replacedAt: at('2026-09-20T18:00:00Z'), description: 'Toldos para dar sombra al patio de Infantil.', rewardText: 'Merienda de fin de curso', rewardEnabled: true, showPublicBreakdown: true }],
+    totalTextVersions: 1
+  },
   ledger: {
     journals: [
       { id: 301, kind: 'PAYIN_DONATION', occurredAt: at('2026-09-02T10:00:00Z'), reference: 'KD-ABC123', reversesId: null, entries: [{ account: 'PSP_CLEARING', direction: 'DEBIT' as const, amountCents: 2_680 }, { account: 'INITIATIVE_ESCROW', direction: 'CREDIT' as const, amountCents: 2_500 }, { account: 'KORUM_REVENUE_GUARANTEE', direction: 'CREDIT' as const, amountCents: 180 }] },
@@ -200,10 +206,41 @@ describe('QA-SEC13 · maquetación del expediente con los textos reales', () => 
   it('primero la entidad y la campaña, después el objeto del expediente con sus firmas y al final lo que lo respalda', () => {
     const headings = (data: DossierData) => linesOf(data, 'es').filter((line) => line.style === 'heading').map((line) => line.text);
     expect(headings(consoleContribution).slice(0, 4)).toEqual(['Campaña', 'Aportación', 'Avisos de Paycomet sobre este pedido', 'Liquidaciones que han enviado este cobro']);
-    expect(headings(entityPayout)).toEqual(['Campaña', 'Liquidación', 'Envíos de la liquidación', 'Firmas', 'Movimientos de la hucha', 'Comprobación con los movimientos', 'Emails enviados', 'Registro de actividad', 'Notas']);
+    expect(headings(entityPayout)).toEqual([
+      'Campaña',
+      'Condiciones económicas aceptadas',
+      'Textos anteriores de la ficha',
+      'Liquidación',
+      'Envíos de la liquidación',
+      'Firmas',
+      'Movimientos de la hucha',
+      'Comprobación con los movimientos',
+      'Emails enviados',
+      'Registro de actividad',
+      'Notas'
+    ]);
     const campaign = headings(consoleInitiative);
     expect(campaign.indexOf('Liquidación')).toBeLessThan(campaign.indexOf('Firmas'));
     expect(campaign.slice(-5)).toEqual(['Libro mayor', 'Comprobación con el libro mayor', 'Emails enviados', 'Registro de actividad', 'Notas']);
+  });
+
+  it('las condiciones económicas aceptadas y los textos anteriores de la ficha salen en los tres expedientes (Sprint 5.18, decisión 87 y L-096)', () => {
+    for (const data of [consoleInitiative, entityPayout, consoleContribution]) {
+      const text = textOf(data, 'es');
+      expect(text).toContain('Comisión de KORUM (5 %): 225,00 €');
+      expect(text).toContain('Total para KORUM y la pasarela de pago: 324,00 €');
+      expect(text).toContain('Toldos para dar sombra al patio de Infantil.');
+      expect(text).toContain('Reto por curso: Merienda de fin de curso');
+    }
+    const none: DossierData = { ...consoleInitiative, terms: { accepted: null, textVersions: [], totalTextVersions: 0 } };
+    expect(textOf(none, 'es')).toContain('No constan condiciones aceptadas');
+    expect(textOf(none, 'es')).toContain('El texto público no ha cambiado desde que se publicó.');
+    const sale: DossierData = {
+      ...consoleInitiative,
+      terms: { accepted: { ...consoleInitiative.terms.accepted!, kind: 'EVENT', bracketBps: null, digitalFeeUnitCents: 55, units: 200, commissionCents: 11_000, gatewayCents: 4_200, totalRetainedCents: 11_000 }, textVersions: [], totalTextVersions: 0 }
+    };
+    expect(textOf(sale, 'es')).toContain('Gastos de gestión digital con las 200 entradas vendidas: 110,00 €');
+    expect(textOf(sale, 'es')).toContain('Total para KORUM y la pasarela si se vende todo el aforo: 110,00 €');
   });
 
   it('los importes salen con el formato de cada idioma, las 4 líneas suman la meta y la liquidación cuadra con lo que salió de la hucha', () => {

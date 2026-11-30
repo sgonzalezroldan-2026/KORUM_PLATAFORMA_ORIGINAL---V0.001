@@ -84,6 +84,8 @@ describe('QA-C05 · catálogos de traducción', () => {
     // «Avisos» se escribe igual en castellano y en catalán; los nombres de idioma y de marca no se traducen.
     // En la exportación de datos (Sprint 2.5): «Sí», «No», «Idea», «Iniciativa», «NIF», «Completada» y «Fallida» son iguales en catalán.
     const SAME_IN_CATALAN = new Set([
+      // Tarifas aceptadas (Sprint 5.18): «Meta» y el patrón «{from} → {to}» se escriben igual en catalán.
+      'audit.dossier.terms.goal', 'email.tariff.facts.goal', 'email.tariff.changed.fromTo',
       // Equipo que firma (Sprint 5.2): «Cofirma» se escribe igual en catalán (el término que usa la propia sección).
       'admin.org360.seats.role.COSIGNER', 'email.signer.handover.seat.COSIGNER', 'panel.approvals.doubleCheck.roles.COSIGNER', 'panel.settings.team.seat.COSIGNER', 'panel.signers.role.COSIGNER',
       // Buzón de ideas y logros (Sprint 3.6): «Compartir», «Foto» y «Publicar foto» se escriben igual en catalán.
@@ -148,6 +150,8 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Expediente exportable (Sprint 5.8b): «no consta», «sí», «no», «Creada el», «Meta», «Enviada el», «cobrada», «enviada», «Entra», «Taquilla» y los medios de pago se escriben igual en catalán; los demás son patrones sin texto traducible.
       'audit.dossier.none', 'audit.dossier.yes', 'audit.dossier.no', 'audit.dossier.labels.createdAt', 'audit.dossier.labels.goal', 'audit.dossier.labels.executedAt', 'audit.dossier.values.refunded', 'audit.dossier.values.member', 'audit.dossier.values.targetNamed', 'audit.dossier.values.target', 'audit.dossier.formats.TICKETING', 'audit.dossier.contributionStatuses.COMPLETED', 'audit.dossier.methods.BIZUM', 'audit.dossier.methods.APPLE_PAY', 'audit.dossier.methods.GOOGLE_PAY', 'audit.dossier.payoutStatuses.EXECUTED', 'audit.dossier.journal.in', 'audit.dossier.statusChangeLine', 'audit.dossier.notificationLine', 'audit.dossier.values.period', 'audit.dossier.movementLineUncounted']);
     const SAME_IN_ENGLISH = new Set(['privacy.export.no',
+      // Tarifas aceptadas (Sprint 5.18): el patrón «{from} → {to}» no tiene texto traducible.
+      'email.tariff.changed.fromTo',
       // Pie de página (Sprint 5.10a): «Cookies» se escribe igual en inglés.
       'nav.legal.cookies',
       // Consola (Sprint 5.2): el guion, «Total» y las unidades son iguales en inglés.

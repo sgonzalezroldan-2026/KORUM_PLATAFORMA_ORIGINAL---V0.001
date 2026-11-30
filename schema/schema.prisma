@@ -672,6 +672,9 @@ model GlobalConfig {
   exemptCapPerCampaignCents Int         @default(150000)
   exemptCapPerCampaignBps   Int         @default(5000)
   creditPoolMaxDays         Int         @default(60)
+  /// Última vez que cambió una tarifa general que afecta a las entidades (Sprint 5.18, decisión 87): la página de precios dice desde cuándo se aplican. `null`:
+  /// sin cambios desde que existe el campo.
+  tariffsChangedAt          DateTime?
   updatedAt                 DateTime    @updatedAt
 }
 
@@ -943,6 +946,13 @@ model Organization {
   /// Copia del tope de descuento por campaña (Sprint 5.18a2): el global o, con `customRules`, el propio de la entidad (ficha 360º).
   exemptCapPerCampaignCents Int                  @default(150000)
   exemptCapPerCampaignBps   Int                  @default(5000)
+  /// Última vez que cambiaron las tarifas de la entidad (Sprint 5.18, decisión 87): por el motor de reglas, si no tiene tarifa propia, o por su ficha 360º. El
+  /// Estudio avisa si un borrador se guardó antes; lo ya publicado conserva lo que aceptó.
+  tariffsChangedAt          DateTime?
+  /// Lo concedido se respeta durante su plazo (Sprint 5.18, decisión 87): un cambio que empeora lo que la entidad tiene en el curso en marcha (bajar su importe sin
+  /// comisión o subir el tope anual del mantenimiento) espera aquí a la renovación del curso siguiente. `null`: nada pendiente.
+  exemptLimitNextCents      Int?
+  maintAnnualCapNextCents   Int?
   maintPaidCents            Int                  @default(0)
   /// Curso al que pertenecen los cupos anuales de arriba (p. ej. "2026-2027"). La renovación anual de cupos lo cambia;
   /// una campaña reservada en un curso anterior ya no devuelve cupo al curso nuevo.
@@ -1012,6 +1022,8 @@ model Organization {
   exits                 OrganizationExit[]
   exemptionLots         ExemptionLot[]
   exemptCampaignReviews ExemptCampaignReview[]
+  tariffAcceptances     TariffAcceptance[]
+  textVersions          InitiativeTextVersion[]
 }
 
 /// Una parte de la exención sin comisión de una entidad, con su importe y su plazo (Sprint 5.18a2, decisión 135): el exento por defecto del curso o del alta y
@@ -1321,6 +1333,10 @@ model Initiative {
   /// Plazas retenidas por pagos en curso. La base de datos impide que ticketsSold + ticketsHeld supere ticketMax.
   ticketsHeld                Int                @default(0)
   ticketFeeMode              TicketFeeMode?
+  /// Taquilla y vales (Sprint 5.18, decisión 87): Gastos de gestión digital con los que se calculó y se publicó (fijo + porcentaje; en los vales, por compra).
+  /// La compra los lee de aquí y no de la tarifa actual de la entidad: lo publicado conserva hasta el final lo aceptado. Vacíos en una campaña con presupuesto.
+  digitalFeeFixedCents       Int?
+  digitalFeeBps              Int?
   ticketVenue                String?
   /// Solo ventas de vales: hasta cuándo se pueden gastar (instante final; lo fija la entidad bajo su responsabilidad y sin mínimo, decisión 49). Obligatoria al publicar.
   voucherValidUntil          DateTime?
@@ -1413,6 +1429,8 @@ model Initiative {
   suspensions         OrganizationSuspension[]
   suspensionFunds     SuspensionFundsDecision[]
   exemptionLotUses    ExemptionLotUse[]
+  tariffAcceptances   TariffAcceptance[]
+  textVersions        InitiativeTextVersion[]
 
   @@index([organizationId, status])
   @@index([status, closesAt])
@@ -1463,6 +1481,69 @@ model ExemptCampaignReview {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@index([status, deadlineAt])
+  @@index([initiativeId, id])
+  @@index([organizationId])
+}
+
+/// Para qué se aceptaron las condiciones económicas de una campaña (Sprint 5.18).
+enum TariffAcceptancePurpose {
+  PUBLISH // Al publicarla desde el Estudio
+  REVIEW // Al enviar una campaña al 0 % a la revisión de KORUM: valen si se publica tras ella con las mismas cifras
+}
+
+/// Condiciones económicas que aceptó quien firma al publicar una campaña, un evento o una venta de vales (Sprint 5.18, decisión 87): la tarifa y los importes
+/// en euros tal como se enseñaron (`termsJson`, con su huella) y quién y cuándo. Es la prueba de lo aceptado: no se cambia ni se borra antes de su plazo (6
+/// años, como el resto del expediente). `publishedAt` marca la aceptación con la que la campaña se publicó de verdad; solo una por campaña.
+model TariffAcceptance {
+  id                 Int                     @id @default(autoincrement())
+  initiativeId       Int
+  organizationId     String
+  purpose            TariffAcceptancePurpose
+  /// Solo `REVIEW`: la revisión con la que se envió.
+  reviewId           Int?
+  acceptedById       String
+  acceptedAt         DateTime
+  /// Lo enseñado, entero (`TariffTerms` de `src/core/studio/tariff-terms.ts`), y su huella.
+  termsJson          Json
+  fingerprint        String
+  goalCents          Int
+  /// Comisión de KORUM (tramos) o, en taquilla y vales, Gastos de gestión digital con todo vendido.
+  commissionCents    Int
+  maintFeeCents      Int
+  /// Pasarela de pago: la que entra en la meta (presupuesto) o la que pagan los Gastos de gestión digital (taquilla y vales).
+  gatewayCents       Int
+  /// Lo que retiene KORUM: comisión + mantenimiento + pasarela (presupuesto) o Gastos de gestión digital + mantenimiento (taquilla y vales).
+  totalRetainedCents Int
+  publishedAt        DateTime?
+  createdAt          DateTime                @default(now())
+
+  initiative   Initiative   @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([initiativeId, id])
+  @@index([organizationId])
+}
+
+/// Texto público de una campaña que ya recaudaba, tal como estaba antes de cambiarse (Sprint 5.18, `L-096`): lo que vio quien aportó hasta `replacedAt`,
+/// para una reclamación o un contracargo. `validFrom`: desde la publicación o el cambio anterior (`null` si no se sabe). No se cambia ni se borra antes de 6 años.
+model InitiativeTextVersion {
+  id                      Int       @id @default(autoincrement())
+  initiativeId            Int
+  organizationId          String
+  description             String
+  rewardEnabled           Boolean
+  rewardText              String?
+  showPublicBreakdown     Boolean
+  plaqueEnabled           Boolean
+  targetFamiliesPerCourse Int
+  validFrom               DateTime?
+  replacedAt              DateTime
+  replacedById            String
+  createdAt               DateTime  @default(now())
+
+  initiative   Initiative   @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
   @@index([initiativeId, id])
   @@index([organizationId])
 }

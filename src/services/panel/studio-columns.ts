@@ -1,6 +1,7 @@
 import { isVoucherDraft, type StudioBoard, type StudioContext } from '@/core/studio/studio-board';
 import { needsExemptReview, storedExemptPurpose } from '@/core/studio/exempt-review-rules';
 import { endOfDayInMadrid, type StudioDraft } from '@/core/studio/studio-draft';
+import { digitalFeeOf } from '@/core/studio/tariff-terms';
 
 /**
  * Columnas que el Estudio escribe en una campaña (Sprint 4.3; venta de vales, Sprint 5.14b). Separado de `studio.service.ts` para que cada módulo quede por
@@ -9,6 +10,15 @@ import { endOfDayInMadrid, type StudioDraft } from '@/core/studio/studio-draft';
 
 /** Campos de una venta de vales: vacíos en cualquier otra campaña (la base de datos lo exige). */
 const NO_VOUCHER_COLUMNS = { voucherValidUntil: null, voucherTargetCount: null, voucherNoProductEnabled: false } as const;
+
+/**
+ * Gastos de gestión digital con los que se calculó la pizarra de una taquilla o venta de vales (Sprint 5.18, decisión 87). Se escriben en cada guardado del borrador y,
+ * por última vez, al publicar: desde entonces la compra los lee de la campaña, no de la tarifa actual de la entidad. Vacíos en una campaña con presupuesto.
+ */
+function digitalFeeColumns(draft: StudioDraft, context: StudioContext) {
+  const fee = digitalFeeOf(context, draft);
+  return { digitalFeeFixedCents: fee?.fixedCents ?? null, digitalFeeBps: fee?.pctBps ?? null };
+}
 
 /** Campos que dependen del formato y de la pizarra: se escriben siempre juntos para que una campaña nunca quede con la mitad de otro formato. */
 export function pricingColumns(draft: StudioDraft, board: StudioBoard, context: StudioContext) {
@@ -30,6 +40,7 @@ export function pricingColumns(draft: StudioDraft, board: StudioBoard, context: 
       ticketMax: null,
       ticketFeeMode: null,
       ticketVenue: null,
+      ...digitalFeeColumns(draft, context),
       ...NO_VOUCHER_COLUMNS
     };
   }
@@ -54,6 +65,7 @@ export function pricingColumns(draft: StudioDraft, board: StudioBoard, context: 
       ticketMax: draft.voucherCapped ? draft.ticketMax : null,
       ticketFeeMode: draft.ticketFeeMode,
       ticketVenue: null,
+      ...digitalFeeColumns(draft, context),
       voucherValidUntil: validUntil,
       voucherTargetCount: !draft.voucherCapped && draft.voucherTargetCount > 0 ? draft.voucherTargetCount : null,
       // Una venta sin tope nunca se agota y un colegio con ánimo de lucro no recibe aportaciones sin nada a cambio (decisión 65): ahí no se guarda aunque llegue marcado.
@@ -79,6 +91,7 @@ export function pricingColumns(draft: StudioDraft, board: StudioBoard, context: 
     ticketMax: draft.ticketMax,
     ticketFeeMode: draft.ticketFeeMode,
     ticketVenue: draft.ticketVenue,
+    ...digitalFeeColumns(draft, context),
     ...NO_VOUCHER_COLUMNS
   };
 }

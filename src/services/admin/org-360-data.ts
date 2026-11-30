@@ -79,6 +79,11 @@ export interface Org360View {
   handover: { id: string; role: 'DIRECTOR' | 'COSIGNER'; expiresAt: string; expired: boolean } | null;
   customRules: boolean;
   tariffs: TariffValues;
+  /**
+   * Lo que este curso conserva la entidad mientras un cambio que lo empeora espera a la renovación (decisión 87, Sprint 5.18). El formulario enseña en `tariffs` lo
+   * decidido (para que guardar otra vez no lo deshaga) y aquí lo que vale hasta entonces. `null`: nada pendiente.
+   */
+  courseKept: { exemptLimitCents: number | null; maintAnnualCapCents: number | null } | null;
   globalTariffs: TariffValues;
   categories: OrgCategoryView[];
   invoices: OrgInvoiceView[];
@@ -152,7 +157,18 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
     seats: members.map((member) => ({ id: member.id, role: member.role as 'DIRECTOR' | 'COSIGNER', roleLabel: member.roleLabel, name: member.user.name, maskedEmail: maskEmail(member.user.email), twoFactor: member.user.twoFactorEnabled, since: member.createdAt.toISOString() })),
     handover: handover ? { id: handover.id, role: handover.role as 'DIRECTOR' | 'COSIGNER', expiresAt: handover.expiresAt.toISOString(), expired: handover.expiresAt <= now } : null,
     customRules: organization.customRules,
-    tariffs: pickTariffValues(organization),
+    tariffs: {
+      ...pickTariffValues(organization),
+      exemptLimitCents: organization.exemptLimitNextCents ?? organization.exemptLimitCents,
+      maintAnnualCapCents: organization.maintAnnualCapNextCents ?? organization.maintAnnualCapCents
+    },
+    courseKept:
+      organization.exemptLimitNextCents === null && organization.maintAnnualCapNextCents === null
+        ? null
+        : {
+            exemptLimitCents: organization.exemptLimitNextCents === null ? null : organization.exemptLimitCents,
+            maintAnnualCapCents: organization.maintAnnualCapNextCents === null ? null : organization.maintAnnualCapCents
+          },
     globalTariffs: pickTariffValues(globalConfig),
     categories: [...byName.values()],
     invoices: invoices.map((invoice) => ({ ...invoice, issuedAt: invoice.issuedAt.toISOString() })),

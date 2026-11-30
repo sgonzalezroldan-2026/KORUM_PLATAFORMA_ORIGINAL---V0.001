@@ -82,7 +82,7 @@ const emptyLedger = (): LedgerPerInitiative => ({
 
 const INITIATIVE_SELECT = {
   id: true, walletEscrowId: true, title: true, organizationId: true, status: true, format: true, quarter: true, closesAt: true, goalCents: true, raisedCents: true, totalContributions: true,
-  bracketFeeCents: true, maintFeeCents: true, gatewayFeeCents: true, absorbsGatewayCostByKorum: true, ticketPriceCents: true, ticketMax: true, ticketsSold: true, ticketFeeMode: true,
+  bracketFeeCents: true, maintFeeCents: true, gatewayFeeCents: true, absorbsGatewayCostByKorum: true, ticketPriceCents: true, ticketMax: true, ticketsSold: true, ticketFeeMode: true, digitalFeeFixedCents: true, digitalFeeBps: true,
   ticketSubtype: true,
   // Suspendida ella o su entidad (Sprint 5.10d): sin 💎.
   suspensions: { where: { liftedAt: null }, select: { id: true }, take: 1 },
@@ -245,7 +245,13 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
           ticketPriceCents: initiative.ticketPriceCents!,
           ticketMax: initiative.ticketMax!,
           feeMode: initiative.ticketFeeMode!,
-          digitalFeeConfig: organization.customRules ? { fixedCents: organization.ticketFeeFixedCents, pctBps: organization.ticketFeeBps } : { fixedCents: rules.ticketFeeFixedCents, pctBps: rules.ticketFeeBps },
+          // La tarifa con la que se publicó la taquilla (Sprint 5.18): las entradas que faltan se venderán con ella. Solo una anterior que no la guardó usa la de hoy.
+          digitalFeeConfig:
+            initiative.digitalFeeFixedCents !== null && initiative.digitalFeeBps !== null
+              ? { fixedCents: initiative.digitalFeeFixedCents, pctBps: initiative.digitalFeeBps }
+              : organization.customRules
+                ? { fixedCents: organization.ticketFeeFixedCents, pctBps: organization.ticketFeeBps }
+                : { fixedCents: rules.ticketFeeFixedCents, pctBps: rules.ticketFeeBps },
           gatewayConfig: { pctBps: rules.gatewayPctBps, fixedCents: rules.gatewayFixedCents },
           maintFeeCents: initiative.maintFeeCents
         })

@@ -12,6 +12,10 @@ import { MemoryStorage } from '@/services/storage/memory-storage';
 import { closeReachedCampaign } from '@/services/payments/goal-reached';
 import { inTransaction } from '@/lib/db';
 import { TEST_SCHEMA } from './test-schema';
+import { computeStudioBoard } from '@/core/studio/studio-board';
+import type { StudioDraft } from '@/core/studio/studio-draft';
+import { tariffTermsOf, type TariffTerms } from '@/core/studio/tariff-terms';
+import { loadFreshStudioContext } from '@/repositories/studio.repository';
 
 export { TEST_SCHEMA };
 
@@ -152,4 +156,13 @@ export async function signerOf(db: KorumPrismaClient, organizationId: string, ro
   const actor: SessionActor = { kind: 'user', userId, isSuperadmin: false, memberships: [{ organizationId, role }], secondFactor: true };
   signerCache.set(key, actor);
   return actor;
+}
+
+/**
+ * Lo que manda el Estudio al publicar desde el Sprint 5.18 (decisión 87): la casilla de las condiciones económicas marcada y las condiciones que enseñó la
+ * pizarra, calculadas aquí igual que en la pantalla, con las reglas y los cupos de la base de datos.
+ */
+export async function withAcceptedTerms<T extends { draft: StudioDraft }>(db: KorumPrismaClient, organizationId: string, payload: T, now: Date = new Date()): Promise<T & { tariffAccepted: true; expectedTerms: TariffTerms }> {
+  const context = await loadFreshStudioContext(db, organizationId, now);
+  return { ...payload, tariffAccepted: true, expectedTerms: tariffTermsOf(context, payload.draft, computeStudioBoard(context, payload.draft)) };
 }

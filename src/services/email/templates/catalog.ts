@@ -26,6 +26,7 @@ import { kybHolderNotice, orgKybStatus, signerHandover } from './definitions-tea
 import { platformMessage } from './definitions-platform';
 import { exemptionExpiringSoon, exemptionGranted, medalLevelUp } from './definitions-medals';
 import { exemptReviewApproved, exemptReviewRejected, exemptReviewSubmitted } from './definitions-exempt-review';
+import { tariffAccepted, tariffChanged } from './definitions-tariffs';
 import { orgStanding } from './definitions-standing';
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
 import { initiativeAchievementPhotos, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
@@ -142,6 +143,8 @@ const ENTRIES = [
   register('exemptReview.submitted', exemptReviewSubmitted),
   register('exemptReview.approved', exemptReviewApproved),
   register('exemptReview.rejected', exemptReviewRejected),
+  register('tariff.accepted', tariffAccepted),
+  register('tariff.changed', tariffChanged),
   register('payout.changed', payoutChanged),
   register('initiative.goalReachedSupporter', initiativeGoalReachedSupporter),
   register('initiative.achievementPhotos', initiativeAchievementPhotos),

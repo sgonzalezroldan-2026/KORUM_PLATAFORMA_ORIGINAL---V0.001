@@ -118,6 +118,12 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     await dialog.getByRole('button', { name: 'No, seguir editando' }).click();
     await expect(dialog).toHaveCount(0);
     await page.getByTestId('studio-publish').click();
+    // Sprint 5.18 (decisión 87): las condiciones en euros, y sin la casilla marcada no se publica.
+    const terms = page.getByTestId('studio-tariff-terms');
+    await expect(terms).toContainText('Condiciones económicas de esta campaña');
+    await expect(terms.getByTestId('studio-terms-total')).toContainText('Total para KORUM y la pasarela de pago');
+    await expect(page.getByTestId('studio-confirm-publish')).toBeDisabled();
+    await page.getByTestId('tariff-acceptance-check').check();
     await page.getByTestId('studio-confirm-publish').click();
     const published = page.getByTestId('studio-published');
     await server(published).toBeVisible(NAVIGATION);
@@ -132,6 +138,8 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     await expect(page.getByLabel('Título de la iniciativa o del evento')).toBeDisabled();
     await expect(page.getByLabel('Descripción')).toBeEnabled();
     await expect(page.getByTestId('studio-goal')).toHaveText(/^5\.874,00\s€$/);
+    // Publicada, dice desde cuándo conserva las condiciones aceptadas (Sprint 5.18).
+    await expect(page.getByTestId('studio-tariff-kept')).toContainText('conserva hasta el final las condiciones económicas que aceptasteis');
     await checkPage(page, isMobile);
 
     // Una campaña recaudando se edita solo en lo que no mueve dinero.
@@ -183,6 +191,8 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     await expect(page.getByTestId('studio-publish')).toBeEnabled();
     await checkPage(page, isMobile);
     await page.getByTestId('studio-publish').click();
+    // Sprint 5.18 (decisión 87): las condiciones económicas se aceptan con su casilla antes de publicar.
+    await page.getByTestId('tariff-acceptance-check').check();
     await page.getByTestId('studio-confirm-publish').click();
     await server(page.getByTestId('studio-published')).toBeVisible(NAVIGATION);
     const { rows } = await withE2eDb((db) =>

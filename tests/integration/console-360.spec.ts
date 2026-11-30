@@ -22,6 +22,7 @@ import { addOrganizationCategory, saveOrganizationTariffs, setOrganizationCatego
 import { executeSelfBoost, fixNegativeReturnTariff, previewNegativeReturnFix, TariffFixNotNeededError } from '@/services/admin/self-boost.service';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { seedDatabase } from '@/seed/seed';
+import { renewOrganizationQuotas } from '@/core/finance/quota-reservation';
 import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, TEST_SCHEMA, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
@@ -406,15 +407,51 @@ describe('QA-A02 · pop-up ejecutivo y corrección de tarifas en 1 clic', () => 
     expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).fullIntegrityCheckCents).toBe(0);
   });
 
-  it('con una taquilla a la venta, la corrección no toca los gastos de gestión de las entradas de la entidad (la compra lee la tarifa actual): auditoría financiera, B1', async () => {
+  it('con una taquilla a la venta, la corrección sube los gastos de gestión de la entidad para las siguientes y la taquilla conserva los suyos (Sprint 5.18, decisión 87)', async () => {
     const { organization } = await organizationWithSigners({ customRules: true, fullIntegrityCheckCents: 0, ticketFeeFixedCents: 0, ticketFeeBps: 0 });
-    await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketPriceCents: 1_000, ticketMax: 50 });
+    const sale = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketPriceCents: 1_000, ticketMax: 50 });
     const { initiative } = await openCampaign(organization.id, 100_000, 85_000, { absorbsGatewayCostByKorum: true, gatewayFeeCents: 6_250 });
     const global = await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } });
     const plan = await fixNegativeReturnTariff(db, verified, initiative.id);
-    expect(plan.organization).toEqual({ fullIntegrityCheckCents: global.fullIntegrityCheckCents });
+    expect(plan.organization).toEqual({ fullIntegrityCheckCents: global.fullIntegrityCheckCents, ticketFeeFixedCents: global.ticketFeeFixedCents, ticketFeeBps: global.ticketFeeBps });
     expect(plan.publishedLeftUntouched).toBe(true);
-    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ ticketFeeFixedCents: 0, ticketFeeBps: 0 });
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ ticketFeeFixedCents: global.ticketFeeFixedCents, ticketFeeBps: global.ticketFeeBps });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: sale.id }, select: { digitalFeeFixedCents: true, digitalFeeBps: true } })).toEqual({ digitalFeeFixedCents: 0, digitalFeeBps: 0 });
+    // Es un cambio de las tarifas propias de la entidad (decisión 145): queda la fecha y le llega el aviso con lo que cambia.
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).tariffsChangedAt).not.toBeNull();
+    const notice = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'tariff.changed', organizationId: organization.id } });
+    expect(notice.payloadJson).toMatchObject({ scope: 'ENTITY', changes: expect.arrayContaining([{ key: 'ticketFeeFixedCents', from: 0, to: global.ticketFeeFixedCents }]) });
+  });
+});
+
+describe('Sprint 5.18 · tarifas propias: lo concedido se respeta durante su plazo (decisión 87)', () => {
+  const OWN = { customRules: true as const, exemptLimitCents: 100_000, exemptCapPerCampaignCents: 150_000, exemptCapPerCampaignBps: 5_000, t1Bps: 500, t2Bps: 400, t3Bps: 300, sponsorFeeBps: 1_500, sponsorDonationFeeBps: 1_500, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200, maintActive: true, maintPerInitCents: 4_900, maintAnnualCapCents: 14_700 };
+
+  it('bajar el importe exento o subir el tope del mantenimiento espera a la renovación; la ficha enseña lo decidido y lo que vale este curso', async () => {
+    const { organization } = await organizationWithSigners({ customRules: true, quotaPeriod: '2025-2026', exemptLimitCents: 100_000, exemptRemainingCents: 70_000, maintActive: true, maintAnnualCapCents: 14_700, maintPaidCents: 14_700 });
+    await db.exemptionLot.create({ data: { organizationId: organization.id, kind: 'DEFAULT', source: 'COURSE_RENEWAL', period: '2025-2026', grantedCents: 100_000, remainingCents: 70_000, startsAt: new Date(Date.now() - 86_400_000), expiresAt: new Date(Date.now() + 30 * 86_400_000) } });
+    await saveOrganizationTariffs(db, verified, organization.id, { ...OWN, exemptLimitCents: 40_000, maintAnnualCapCents: 30_000 });
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ exemptLimitCents: 100_000, exemptRemainingCents: 70_000, exemptLimitNextCents: 40_000, maintAnnualCapCents: 14_700, maintAnnualCapNextCents: 30_000 });
+    expect((await db.exemptionLot.findFirstOrThrow({ where: { organizationId: organization.id, kind: 'DEFAULT' } })).remainingCents).toBe(70_000);
+    const view = (await getOrganization360(db, admin, organization.id))!;
+    expect(view.tariffs).toMatchObject({ exemptLimitCents: 40_000, maintAnnualCapCents: 30_000 });
+    expect(view.courseKept).toEqual({ exemptLimitCents: 100_000, maintAnnualCapCents: 14_700 });
+    // Guardar otra vez lo mismo no lo deshace, ni vuelve a avisar ni mueve la fecha del cambio.
+    const { tariffsChangedAt } = await db.organization.findUniqueOrThrow({ where: { id: organization.id } });
+    const notices = await db.outboxMessage.count({ where: { templateKey: 'tariff.changed', organizationId: organization.id } });
+    expect(notices).toBeGreaterThan(0);
+    await saveOrganizationTariffs(db, verified, organization.id, { ...OWN, exemptLimitCents: 40_000, maintAnnualCapCents: 30_000 }, new Date(Date.now() + 5_000));
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ exemptLimitNextCents: 40_000, maintAnnualCapNextCents: 30_000, tariffsChangedAt });
+    expect(await db.outboxMessage.count({ where: { templateKey: 'tariff.changed', organizationId: organization.id } })).toBe(notices);
+    // En el curso siguiente entra lo decidido.
+    expect((await renewOrganizationQuotas(db, organization.id, '2026-2027', new Date('2026-09-15T10:00:00Z'))).renewed).toBe(true);
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ exemptLimitCents: 40_000, exemptRemainingCents: 40_000, exemptLimitNextCents: null, maintAnnualCapCents: 30_000, maintAnnualCapNextCents: null, maintPaidCents: 0 });
+  });
+
+  it('lo que mejora vale al momento: subir el exento y bajar el tope del mantenimiento', async () => {
+    const { organization } = await organizationWithSigners({ customRules: true, quotaPeriod: '2025-2026', exemptLimitCents: 100_000, exemptRemainingCents: 70_000, maintAnnualCapCents: 14_700 });
+    await saveOrganizationTariffs(db, verified, organization.id, { ...OWN, exemptLimitCents: 150_000, maintAnnualCapCents: 9_800 });
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ exemptLimitCents: 150_000, exemptRemainingCents: 120_000, exemptLimitNextCents: null, maintAnnualCapCents: 9_800, maintAnnualCapNextCents: null });
   });
 });
 
@@ -462,39 +499,44 @@ describe('QA-A03 · tarifas y categorías de una entidad', () => {
 
   const OWN_TARIFF = { customRules: true as const, exemptLimitCents: 100_000, exemptCapPerCampaignCents: 150_000, exemptCapPerCampaignBps: 5_000, t1Bps: 500, t2Bps: 400, t3Bps: 300, sponsorFeeBps: 1_500, sponsorDonationFeeBps: 1_500, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200, maintActive: false, maintPerInitCents: 4_900, maintAnnualCapCents: 14_700 };
 
-  it('con una taquilla a la venta no se cambian los gastos de gestión de las entradas, ni a mano ni volviendo a los valores globales; el resto sí (auditoría financiera, B1)', async () => {
+  it('con una taquilla a la venta se cambian los gastos de gestión de la entidad, a mano o volviendo a los valores globales: la taquilla conserva los suyos y quienes firman reciben el aviso (Sprint 5.18)', async () => {
     const { organization } = await organizationWithSigners({ customRules: true, ticketFeeFixedCents: 0, ticketFeeBps: 0 });
-    await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketPriceCents: 1_000, ticketMax: 50 });
-    await expect(saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, ticketFeeFixedCents: 65 })).rejects.toMatchObject({ reason: 'PUBLISHED_TICKETING' });
-    await expect(saveOrganizationTariffs(db, verified, organization.id, { customRules: false })).rejects.toMatchObject({ reason: 'PUBLISHED_TICKETING' });
-    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ ticketFeeFixedCents: 0, ticketFeeBps: 0, customRules: true });
-    // Dejando los gastos de gestión como están, el resto de la tarifa sí se guarda.
-    await saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, ticketFeeFixedCents: 0, ticketFeeBps: 0, t1Bps: 450 });
-    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ t1Bps: 450, ticketFeeFixedCents: 0 });
+    const sale = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketPriceCents: 1_000, ticketMax: 50 });
+    const at = new Date();
+    await saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, ticketFeeFixedCents: 65 }, at);
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ ticketFeeFixedCents: 65, tariffsChangedAt: at });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: sale.id }, select: { digitalFeeFixedCents: true, digitalFeeBps: true } })).toEqual({ digitalFeeFixedCents: 0, digitalFeeBps: 0 });
+    const notices = await db.outboxMessage.findMany({ where: { templateKey: 'tariff.changed', organizationId: organization.id } });
+    expect(notices.length).toBeGreaterThan(0);
+    expect(notices[0]!.payloadJson).toMatchObject({ scope: 'ENTITY', changes: expect.arrayContaining([{ key: 'ticketFeeFixedCents', from: 0, to: 65 }]) });
+    // Volver a los valores globales también vale con la taquilla a la venta.
+    await saveOrganizationTariffs(db, verified, organization.id, { customRules: false });
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ customRules: false });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: sale.id }, select: { digitalFeeFixedCents: true } })).toEqual({ digitalFeeFixedCents: 0 });
   });
 
-  it('con una venta de vales abierta no se cambia la tarifa de los vales; la de las entradas sí, y al revés (Sprint 5.14a)', async () => {
+  it('con una venta de vales abierta se cambia la tarifa de los vales, y la venta conserva la suya (Sprint 5.14a y 5.18)', async () => {
     const { organization } = await organizationWithSigners({ customRules: true, voucherFeeFixedCents: 45, voucherFeeBps: 200 });
-    await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'VOUCHER', ticketPriceCents: 200, ticketFeeMode: 'ADD', goalCents: 20_000, voucherTargetCount: 100, voucherValidUntil: new Date(Date.now() + 10 * 86_400_000) });
-    await expect(saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, voucherFeeBps: 300 })).rejects.toMatchObject({ reason: 'PUBLISHED_VOUCHERS', fields: ['voucherFeeFixedCents', 'voucherFeeBps'] });
-    // Una venta de vales no bloquea la tarifa de las entradas.
-    await saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, ticketFeeFixedCents: 60 });
-    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ ticketFeeFixedCents: 60, voucherFeeFixedCents: 45, voucherFeeBps: 200 });
-    // Y un evento a la venta no bloquea la de los vales.
-    const { organization: withEvent } = await organizationWithSigners({ customRules: true });
-    await createInitiative(db, withEvent.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'EVENT', ticketPriceCents: 1_000, ticketMax: 50 });
-    await saveOrganizationTariffs(db, verified, withEvent.id, { ...OWN_TARIFF, voucherFeeFixedCents: 30, voucherFeeBps: 100 });
-    expect(await db.organization.findUniqueOrThrow({ where: { id: withEvent.id } })).toMatchObject({ voucherFeeFixedCents: 30, voucherFeeBps: 100 });
+    const sale = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'VOUCHER', ticketPriceCents: 200, ticketFeeMode: 'ADD', goalCents: 20_000, voucherTargetCount: 100, voucherValidUntil: new Date(Date.now() + 10 * 86_400_000) });
+    await saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, voucherFeeBps: 300 });
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ voucherFeeBps: 300 });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: sale.id }, select: { digitalFeeFixedCents: true, digitalFeeBps: true } })).toEqual({ digitalFeeFixedCents: 45, digitalFeeBps: 200 });
+    // Sin cambios de tarifas no hay aviso.
+    const before = await db.outboxMessage.count({ where: { templateKey: 'tariff.changed', organizationId: organization.id } });
+    await saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, voucherFeeBps: 300 });
+    expect(await db.outboxMessage.count({ where: { templateKey: 'tariff.changed', organizationId: organization.id } })).toBe(before);
   });
 
-  it('el límite exento nunca crea cupo de la nada: bajar por debajo de lo gastado se rechaza, y bajar y volver a subir deja el mismo cupo (auditoría financiera, I4)', async () => {
+  it('el límite exento nunca crea cupo de la nada: bajarlo, también por debajo de lo gastado, espera al curso siguiente, y volver a subirlo deja el mismo cupo (I4 y decisión 87)', async () => {
     const { organization } = await organizationWithSigners({ exemptLimitCents: 100_000, exemptRemainingCents: 30_000 });
-    await expect(saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, exemptLimitCents: 20_000 })).rejects.toMatchObject({ reason: 'LIMIT_BELOW_USED' });
-    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).exemptRemainingCents).toBe(30_000);
+    await saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, exemptLimitCents: 20_000 });
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ exemptLimitCents: 100_000, exemptRemainingCents: 30_000, exemptLimitNextCents: 20_000 });
     await saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, exemptLimitCents: 70_000 });
-    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).exemptRemainingCents).toBe(0);
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ exemptRemainingCents: 30_000, exemptLimitNextCents: 70_000 });
     await saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, exemptLimitCents: 100_000 });
-    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).exemptRemainingCents).toBe(30_000);
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ exemptLimitCents: 100_000, exemptRemainingCents: 30_000, exemptLimitNextCents: null });
+    await saveOrganizationTariffs(db, verified, organization.id, { ...OWN_TARIFF, exemptLimitCents: 130_000 });
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ exemptLimitCents: 130_000, exemptRemainingCents: 60_000 });
   });
 
   it('apagar la tarifa propia iguala la entidad a los valores globales', async () => {
@@ -823,18 +865,14 @@ describe('QA-A02 · Auto-Impulso de una campaña que fracasa, con contracargo re
 const FULL_TARIFF = { customRules: true as const, exemptLimitCents: 100_000, exemptCapPerCampaignCents: 150_000, exemptCapPerCampaignBps: 5_000, t1Bps: 500, t2Bps: 400, t3Bps: 300, sponsorFeeBps: 1_500, sponsorDonationFeeBps: 1_500, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200, maintActive: false, maintPerInitCents: 4_900, maintAnnualCapCents: 14_700 };
 
 describe('QA-A03 · tarifas: taquilla en curso y vuelta a los valores globales', () => {
-  it('una taquilla que ya cumplió la meta o ya se celebró pero no se ha liquidado también protege los gastos de gestión de la entidad', async () => {
+  it('una taquilla que ya cumplió la meta o ya se celebró sin liquidar conserva sus gastos de gestión aunque cambien los de la entidad (Sprint 5.18)', async () => {
     const { organization } = await organizationWithSigners({ customRules: true, ticketFeeFixedCents: 50, ticketFeeBps: 100 });
-    await createInitiative(db, organization.id, { status: 'GOAL_REACHED', format: 'TICKETING', closesAt: new Date(Date.now() + 5 * DAY) });
-    await expect(saveOrganizationTariffs(db, verified, organization.id, { ...FULL_TARIFF, ticketFeeFixedCents: 80 })).rejects.toMatchObject({ reason: 'PUBLISHED_TICKETING' });
-    // Un evento ya celebrado y sin liquidar también protege (se puede aplazar y volver a vender, Sprint 5.13).
-    const { organization: held } = await organizationWithSigners({ customRules: true, ticketFeeFixedCents: 50, ticketFeeBps: 100 });
-    await createInitiative(db, held.id, { status: 'GOAL_REACHED', format: 'TICKETING', closesAt: new Date(Date.now() - DAY) });
-    await expect(saveOrganizationTariffs(db, verified, held.id, { ...FULL_TARIFF, ticketFeeFixedCents: 80 })).rejects.toMatchObject({ reason: 'PUBLISHED_TICKETING' });
-    // Una taquilla ya liquidada (cerrada) no protege nada.
-    const { organization: closed } = await organizationWithSigners({ customRules: true, ticketFeeFixedCents: 50, ticketFeeBps: 100 });
-    await createInitiative(db, closed.id, { status: 'CLOSED', format: 'TICKETING', closesAt: new Date(Date.now() - DAY) });
-    await expect(saveOrganizationTariffs(db, verified, closed.id, { ...FULL_TARIFF, ticketFeeFixedCents: 80 })).resolves.toBeUndefined();
+    const reached = await createInitiative(db, organization.id, { status: 'GOAL_REACHED', format: 'TICKETING', closesAt: new Date(Date.now() + 5 * DAY) });
+    const held = await createInitiative(db, organization.id, { status: 'GOAL_REACHED', format: 'TICKETING', closesAt: new Date(Date.now() - DAY) });
+    await expect(saveOrganizationTariffs(db, verified, organization.id, { ...FULL_TARIFF, ticketFeeFixedCents: 80 })).resolves.toBeUndefined();
+    for (const id of [reached.id, held.id]) {
+      expect(await db.initiative.findUniqueOrThrow({ where: { id }, select: { digitalFeeFixedCents: true, digitalFeeBps: true } })).toEqual({ digitalFeeFixedCents: 50, digitalFeeBps: 100 });
+    }
   });
 
   it('una entidad que gastó más cupo exento que el límite global puede volver a las tarifas globales: el cupo restante queda a 0 y no se crea cupo nuevo', async () => {
@@ -842,10 +880,12 @@ describe('QA-A03 · tarifas: taquilla en curso y vuelta a los valores globales',
     const limit = global.exemptLimitCents + 200_000;
     const { organization } = await organizationWithSigners({ customRules: true, exemptLimitCents: limit, exemptRemainingCents: limit - (global.exemptLimitCents + 100_000) });
     await saveOrganizationTariffs(db, verified, organization.id, { customRules: false });
-    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ customRules: false, exemptLimitCents: global.exemptLimitCents, exemptRemainingCents: 0 });
-    // Editando un límite propio por debajo de lo gastado sigue rechazándose.
+    // Vuelve a las globales y conserva lo de este curso (decisión 87, Sprint 5.18): el límite global entra en la renovación, sin crear cupo nuevo.
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ customRules: false, exemptLimitCents: limit, exemptRemainingCents: limit - (global.exemptLimitCents + 100_000), exemptLimitNextCents: global.exemptLimitCents });
+    // Un límite propio por debajo de lo gastado tampoco quita nada del curso: espera a la renovación.
     const { organization: own } = await organizationWithSigners({ customRules: true, exemptLimitCents: 300_000, exemptRemainingCents: 100_000 });
-    await expect(saveOrganizationTariffs(db, verified, own.id, { ...FULL_TARIFF, exemptLimitCents: 150_000 })).rejects.toMatchObject({ reason: 'LIMIT_BELOW_USED' });
+    await saveOrganizationTariffs(db, verified, own.id, { ...FULL_TARIFF, exemptLimitCents: 150_000 });
+    expect(await db.organization.findUniqueOrThrow({ where: { id: own.id } })).toMatchObject({ exemptLimitCents: 300_000, exemptRemainingCents: 100_000, exemptLimitNextCents: 150_000 });
   });
 });
 

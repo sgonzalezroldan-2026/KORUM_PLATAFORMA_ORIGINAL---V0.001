@@ -60,13 +60,6 @@ export interface OrganizationRuleFacts {
   ticketFeeBps: number;
   voucherFeeFixedCents: number;
   voucherFeeBps: number;
-  /**
-   * La entidad tiene una taquilla a la venta. La compra de entradas lee la tarifa **actual** de la entidad (no guarda la de la publicación), así
-   * que cambiar sus gastos de gestión cambiaría lo que paga quien compra o lo que recibe la entidad en una campaña ya prometida (auditoría financiera, B1).
-   */
-  hasPublishedTicketing: boolean;
-  /** Lo mismo con las ventas de vales y su tarifa propia (Sprint 5.14a). */
-  hasPublishedVouchers: boolean;
 }
 
 export interface GlobalRuleFacts {
@@ -88,38 +81,37 @@ export interface NegativeReturnFixPlan {
  * Qué hace el botón «Corregir tarifas en 1 clic» (decisión del promotor, 2026-11-11): solo lo que no se ha prometido. Corrige las tarifas de la
  * entidad para sus próximas campañas; una campaña publicada no se toca (ni su cobertura de pasarela). La cobertura de un borrador no se retira desde aquí:
  * el BI no incluye borradores, así que el botón nunca llega a actuar sobre uno (auditoría financiera del 5.2, M1).
+ *
+ * Desde el Sprint 5.18 (decisión 87) cada taquilla y venta de vales guarda los Gastos de gestión digital con los que se publicó: subir los de la entidad no cambia
+ * las que ya venden, así que se suben aunque tenga alguna abierta. La publicada que pierde por sus gastos sigue con los suyos, y la pantalla lo explica.
  */
 export function planNegativeReturnFix(
-  initiative: { status: InitiativeStatus; absorbsGatewayCostByKorum: boolean; ticketSubtype?: string | null },
+  initiative: { status: InitiativeStatus; absorbsGatewayCostByKorum: boolean; ticketSubtype?: string | null; format?: string },
   organization: OrganizationRuleFacts,
   global: GlobalRuleFacts
 ): NegativeReturnFixPlan {
   const raise: NegativeReturnFixPlan['organization'] = {};
-  // Los gastos de gestión de las entradas no se tocan mientras la entidad tenga una taquilla a la venta: cambiarían lo prometido.
-  let ticketingFeesHeld = false;
-  // Una venta de vales pierde por su tarifa propia: se corrige esa, no la de las entradas (y se retiene igual si hay una venta de vales abierta).
+  // Una venta de vales pierde por su tarifa propia: se corrige esa, no la de las entradas.
   const voucherSale = initiative.ticketSubtype === 'VOUCHER';
+  let feesRaised = false;
   if (organization.customRules) {
     if (organization.fullIntegrityCheckCents < global.fullIntegrityCheckCents) raise.fullIntegrityCheckCents = global.fullIntegrityCheckCents;
-    if (voucherSale && (organization.voucherFeeFixedCents < global.voucherFeeFixedCents || organization.voucherFeeBps < global.voucherFeeBps)) {
-      if (organization.hasPublishedVouchers) ticketingFeesHeld = true;
-      else {
-        if (organization.voucherFeeFixedCents < global.voucherFeeFixedCents) raise.voucherFeeFixedCents = global.voucherFeeFixedCents;
-        if (organization.voucherFeeBps < global.voucherFeeBps) raise.voucherFeeBps = global.voucherFeeBps;
-      }
-    }
-    if (!voucherSale && (organization.ticketFeeFixedCents < global.ticketFeeFixedCents || organization.ticketFeeBps < global.ticketFeeBps)) {
-      if (organization.hasPublishedTicketing) ticketingFeesHeld = true;
-      else {
-        if (organization.ticketFeeFixedCents < global.ticketFeeFixedCents) raise.ticketFeeFixedCents = global.ticketFeeFixedCents;
-        if (organization.ticketFeeBps < global.ticketFeeBps) raise.ticketFeeBps = global.ticketFeeBps;
-      }
+    if (voucherSale) {
+      if (organization.voucherFeeFixedCents < global.voucherFeeFixedCents) raise.voucherFeeFixedCents = global.voucherFeeFixedCents;
+      if (organization.voucherFeeBps < global.voucherFeeBps) raise.voucherFeeBps = global.voucherFeeBps;
+      feesRaised = raise.voucherFeeFixedCents !== undefined || raise.voucherFeeBps !== undefined;
+    } else {
+      if (organization.ticketFeeFixedCents < global.ticketFeeFixedCents) raise.ticketFeeFixedCents = global.ticketFeeFixedCents;
+      if (organization.ticketFeeBps < global.ticketFeeBps) raise.ticketFeeBps = global.ticketFeeBps;
+      feesRaised = raise.ticketFeeFixedCents !== undefined || raise.ticketFeeBps !== undefined;
     }
   }
   const draft = initiative.status === 'BUDGETING';
+  // Una taquilla o venta de vales ya publicada conserva sus gastos: la subida vale para las siguientes, no para esta.
+  const publishedSale = !draft && initiative.format === 'TICKETING' && feesRaised;
   return {
     organization: raise,
-    publishedLeftUntouched: ticketingFeesHeld || (!draft && initiative.absorbsGatewayCostByKorum)
+    publishedLeftUntouched: publishedSale || (!draft && initiative.absorbsGatewayCostByKorum)
   };
 }
 

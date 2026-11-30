@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { saveTariffsAction } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
 import { TARIFF_LIMITS, type TariffValues } from '@/core/admin/org-360-rules';
-import { MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
 import { isLocale } from '@/i18n/routing';
 import { ActionOutcome, FIELD, PRIMARY, useEntityAction } from './entity-action';
 import { useFocusPainted } from '@/lib/use-focus-painted';
@@ -54,7 +54,20 @@ export function parseTariffText(text: string, locale: 'es' | 'ca' | 'en', max: n
  * básicos enteros en el servidor. Apagada, la entidad usa las globales (se ven, sin poder editarse). Solo afecta a campañas futuras. Ninguna combinación se
  * bloquea por «perder dinero» (lo avisa la salud de precios), pero lo imposible se rechaza aquí y en el servidor.
  */
-export function OrgTariffsForm({ organizationId, customRules, tariffs, globalTariffs }: { organizationId: string; customRules: boolean; tariffs: TariffValues; globalTariffs: TariffValues }) {
+/** `courseKept`: lo que la entidad conserva este curso mientras un cambio que lo empeora espera a la renovación (decisión 87, Sprint 5.18). */
+export function OrgTariffsForm({
+  organizationId,
+  customRules,
+  tariffs,
+  globalTariffs,
+  courseKept = null
+}: {
+  organizationId: string;
+  customRules: boolean;
+  tariffs: TariffValues;
+  globalTariffs: TariffValues;
+  courseKept?: { exemptLimitCents: number | null; maintAnnualCapCents: number | null } | null;
+}) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('admin.org360.tariffs');
   const current = useLocale();
@@ -146,6 +159,16 @@ export function OrgTariffsForm({ organizationId, customRules, tariffs, globalTar
         <span>{t('maintActive')}</span>
       </label>
       <p className="text-sm text-ink-soft">{t('futureOnly')}</p>
+      {courseKept ? (
+        <p className="text-sm font-semibold text-varsity-navy" data-testid="tariffs-course-kept">
+          {[
+            courseKept.exemptLimitCents !== null ? t('courseKept.exempt', { amount: formatCents(courseKept.exemptLimitCents, locale) }) : null,
+            courseKept.maintAnnualCapCents !== null ? t('courseKept.maintCap', { amount: formatCents(courseKept.maintAnnualCapCents, locale) }) : null
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </p>
+      ) : null}
       <button type="button" onClick={save} disabled={action.pending} className={`${PRIMARY} self-start`} data-testid="tariffs-save">
         {action.pending ? t('saving') : custom ? t('saveCustom') : t('saveGlobal')}
       </button>

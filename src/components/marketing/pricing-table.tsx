@@ -6,8 +6,11 @@ import { fillTokens, pricingTokens } from '@/lib/seo/pricing-tokens';
 /**
  * Tabla de tarifas de `/precios`. Todo sale de `GlobalConfig` (vía `pricingTokens`): la fila de comisión describe el modo de tramos vigente y la de
  * mantenimiento dice «sin cuota» mientras esté apagado. Los textos van en `marketing.pricing` con marcas `{exempt}`, `{t1Rate}`…
+ *
+ * Desde el Sprint 5.18 (decisión 87) dice desde cuándo valen estas tarifas y que cada campaña conserva las que aceptó al publicarse, y enseña también la tarifa de
+ * los vales (`R-43`).
  */
-export async function PricingTable({ pricing, locale }: { pricing: PublicPricing; locale: Locale }) {
+export async function PricingTable({ pricing, locale, tariffsChangedAt = null }: { pricing: PublicPricing; locale: Locale; tariffsChangedAt?: string | null }) {
   const t = await getTranslations({ locale, namespace: 'marketing.pricing' });
   const tokens = pricingTokens(pricing, locale);
   const text = (key: string) => fillTokens(String(t.raw(key)), tokens);
@@ -22,6 +25,7 @@ export async function PricingTable({ pricing, locale }: { pricing: PublicPricing
     [text('maintLabel'), text(pricing.maintActive ? 'maintOn' : 'maintOff')],
     [text('gatewayLabel'), text('gatewayValue')],
     [text('ticketsLabel'), text('ticketsValue')],
+    [text('vouchersLabel'), text('vouchersValue')],
     [text('sponsorsLabel'), text('sponsorsValue')],
     [text('voluntaryLabel'), text('voluntaryValue')],
     [text('setupLabel'), text('setupValue')],
@@ -57,7 +61,11 @@ export async function PricingTable({ pricing, locale }: { pricing: PublicPricing
           ))}
         </tbody>
       </table>
-      <p className="mt-4 text-sm text-ink-soft">{text('disclaimer')}</p>
+      <p className="mt-4 text-sm text-ink-soft" data-testid="pricing-in-force">
+        {tariffsChangedAt ? `${t('inForceSince', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Europe/Madrid' }).format(new Date(tariffsChangedAt)) })} ` : null}
+        {text('keptPerCampaign')}
+      </p>
+      <p className="mt-2 text-sm text-ink-soft">{text('disclaimer')}</p>
     </section>
   );
 }

@@ -1541,6 +1541,93 @@
         "note": "Lo que os explica KORUM: {note}",
         "next": "La campaña sigue en el Estudio como borrador, sin cobrar nada. Podéis corregirla y volver a enviarla, o cambiarla a una categoría por tramos y publicarla al momento."
       }
+    },
+    "tariff": {
+      "facts": {
+        "campaign": "Campaña",
+        "acceptedAt": "Condiciones aceptadas el",
+        "goal": "Meta",
+        "exempt": "Sin comisión (importe exento y beca)",
+        "commission": "Comisión de KORUM ({rate})",
+        "digitalFee": {
+          "EVENT": "Gastos de gestión digital por entrada",
+          "VOUCHER": "Gastos de gestión digital de una compra de un vale"
+        },
+        "digitalFeeTotal": {
+          "EVENT": "Gastos de gestión digital con las {units} entradas vendidas",
+          "VOUCHER": "Gastos de gestión digital, como mucho ({units} vales)",
+          "VOUCHER_TARGET": "Gastos de gestión digital con los {units} vales del objetivo, como mucho"
+        },
+        "maint": "Mantenimiento de la plataforma",
+        "gateway": "Pasarela de pago (Paycomet)",
+        "gatewayCovered": "Pasarela de pago (Paycomet), ya pagada por los Gastos de gestión digital",
+        "total": "Total para KORUM y la pasarela de pago",
+        "totalSale": {
+          "EVENT": "Total para KORUM y la pasarela si se vende todo el aforo",
+          "VOUCHER": "Total para KORUM y la pasarela, como mucho",
+          "VOUCHER_TARGET": "Total para KORUM y la pasarela con los vales del objetivo, como mucho"
+        }
+      },
+      "accepted": {
+        "subject": "«{title}» se ha publicado con estas condiciones",
+        "preheader": "Lo que se descuenta a la entidad, en euros, y que se mantiene hasta el final.",
+        "title": "Condiciones económicas aceptadas",
+        "body": {
+          "BUDGET": "«{title}» ya está en marcha con las condiciones económicas que aceptó una persona firmante de la entidad al publicarla. Os las enviamos a quienes firmáis por la entidad para que las tengáis a mano.",
+          "EVENT": "El evento «{title}» ya está a la venta con las condiciones económicas que aceptó una persona firmante de la entidad al publicarlo. Os las enviamos a quienes firmáis por la entidad para que las tengáis a mano.",
+          "VOUCHER": "La venta de vales «{title}» ya está abierta con las condiciones económicas que aceptó una persona firmante de la entidad al publicarla. Os las enviamos a quienes firmáis por la entidad para que las tengáis a mano."
+        },
+        "kept": "Se mantienen hasta que termine, aunque KORUM cambie después sus tarifas.",
+        "feeMode": {
+          "ADD": "Los Gastos de gestión digital los paga quien compra, encima del precio.",
+          "INC": "Los Gastos de gestión digital van dentro del precio: salen de lo que recibe la entidad."
+        },
+        "cta": "Ver la campaña en el Estudio"
+      },
+      "changed": {
+        "subject": "KORUM cambia algunas tarifas",
+        "preheader": "Desde el {date}, para lo que publiquéis a partir de ahora.",
+        "title": "Cambian algunas tarifas",
+        "body": {
+          "GLOBAL": "Desde el {date}, estas tarifas de KORUM cambian para todo lo que publiquéis a partir de ese momento:",
+          "ENTITY": "Desde el {date}, estas tarifas propias de vuestra entidad cambian para todo lo que publiquéis a partir de ese momento:"
+        },
+        "published": "Lo que ya tenéis publicado no cambia: cada campaña, evento o venta de vales conserva hasta el final las condiciones que aceptasteis al publicarlo.",
+        "granted": "Lo concedido se respeta durante su plazo: si baja el importe sin comisión o sube el tope anual del mantenimiento, os vale desde el curso siguiente y este curso conserváis lo que teníais. Antes de publicar, el Estudio os enseña siempre las cifras en euros para aceptarlas.",
+        "fromTo": "{from} → {to}",
+        "keys": {
+          "bracketMode": "Forma de aplicar los tramos",
+          "t1MaxCents": "Límite del primer tramo",
+          "t2MaxCents": "Límite del segundo tramo",
+          "t1Bps": "Comisión del primer tramo",
+          "t2Bps": "Comisión del segundo tramo",
+          "t3Bps": "Comisión del tercer tramo",
+          "maintActive": "Cargo de mantenimiento",
+          "maintPerInitCents": "Mantenimiento por campaña",
+          "maintAnnualCapCents": "Tope anual del mantenimiento",
+          "gatewayPctBps": "Pasarela de pago (variable)",
+          "gatewayFixedCents": "Pasarela de pago (fijo por cobro)",
+          "ticketFeeFixedCents": "Gastos de gestión digital de las entradas (fijo)",
+          "ticketFeeBps": "Gastos de gestión digital de las entradas (% del precio)",
+          "voucherFeeFixedCents": "Gastos de gestión digital de los vales (fijo por compra)",
+          "voucherFeeBps": "Gastos de gestión digital de los vales (% de la compra)",
+          "sponsorFeeBps": "Gestión de los comercios en publicidad",
+          "sponsorDonationFeeBps": "Gestión de las donaciones de comercios",
+          "exemptLimitCents": "Importe sin comisión de cada curso",
+          "exemptionValidityMonths": "Validez del importe sin comisión",
+          "exemptCapPerCampaignCents": "Tope sin comisión por campaña (euros)",
+          "exemptCapPerCampaignBps": "Tope sin comisión por campaña (%)"
+        },
+        "values": {
+          "on": "Activado",
+          "off": "Desactivado",
+          "FLAT": "Un solo tramo para toda la campaña",
+          "MARGINAL": "Por partes, cada tramo a su porcentaje",
+          "months": "{months, plural, one {# mes} other {# meses}}"
+        },
+        "ctaGlobal": "Ver las tarifas vigentes",
+        "ctaEntity": "Abrir el Estudio"
+      }
     }
   },
   "nav": {
@@ -1706,7 +1793,11 @@
       "durationValue": "{maxDays} días desde su publicación",
       "disclaimer": "La meta final de cada iniciativa la calcula el Estudio de la entidad con su presupuesto real; el simulador de la portada da una estimación.",
       "socialLabel": "Causas solidarias: excursiones, colonias, viajes de estudios, becas y donaciones",
-      "socialValue": "0 % de comisión. KORUM las revisa en un máximo de 5 días y, si las aprueba, llevan el sello «Causa solidaria revisada por KORUM», que da confianza a las familias"
+      "socialValue": "0 % de comisión. KORUM las revisa en un máximo de 5 días y, si las aprueba, llevan el sello «Causa solidaria revisada por KORUM», que da confianza a las familias",
+      "vouchersLabel": "Vales",
+      "vouchersValue": "«Gastos de gestión digital»: {voucherFixed} más el {voucherRate} de cada compra (no por vale), siempre desglosados antes de pagar",
+      "inForceSince": "Tarifas vigentes desde el {date}.",
+      "keptPerCampaign": "Al publicar cada campaña, evento o venta de vales, la entidad ve y acepta sus cifras en euros, y las conserva hasta el final aunque cambien estas tarifas."
     },
     "pages": {
       "colegios": {
@@ -4191,14 +4282,15 @@
         "PROBLEMS": "No se ha guardado. Corregid esto primero:",
         "BLOCKED": "Se ha guardado el borrador, pero aún no se puede publicar:",
         "NOT_EDITABLE": "Esta campaña ya no se puede editar.",
-        "STALE_BOARD": "Los cupos de la entidad han cambiado y la meta ya no es la que visteis. Hemos recalculado la pizarra: revisadla y volved a publicar.",
+        "STALE_BOARD": "Las cifras de la campaña han cambiado desde que abristeis la pizarra (los cupos de la entidad: exento, beca o tope del mantenimiento). Hemos recalculado la pizarra: revisadla y volved a aceptar las condiciones para publicar.",
         "QUOTA": "La entidad ya no tiene cupo suficiente para esta campaña. Se ha guardado el borrador: revisad la pizarra.",
         "NOT_PUBLISHABLE": "No se ha podido publicar ahora. Se ha guardado el borrador: revisad que todo esté completo e intentadlo de nuevo.",
         "TOO_MANY_DRAFTS": "Hay demasiados borradores abiertos. Publicad o terminad alguno antes de crear otro.",
         "FORBIDDEN": "No tenéis permiso para hacer esto.",
         "generic": "Algo ha fallado. No se ha perdido nada: intentadlo de nuevo.",
         "SEMANTIC_LOCK": "No se ha guardado: el texto habla de equipamiento o infraestructura y esta campaña se publicó en una categoría al 0 % de comisión. Mantened la descripción original.",
-        "IN_REVIEW": "La campaña está en revisión por KORUM y no se puede cambiar. Si queréis editarla, retiradla primero de la revisión."
+        "IN_REVIEW": "La campaña está en revisión por KORUM y no se puede cambiar. Si queréis editarla, retiradla primero de la revisión.",
+        "TARIFF_CHANGED": "KORUM ha cambiado sus tarifas mientras preparabais la campaña. Hemos recalculado la pizarra con las nuevas: revisad las condiciones y volved a aceptarlas para publicar."
       },
       "actions": {
         "publish": "Guardar y publicar en KORUM",
@@ -4213,7 +4305,11 @@
         "publishReview": "Enviar a revisión y publicar"
       },
       "confirm": {
-        "title": "¿Publicar la campaña con una meta de {goal}?",
+        "title": {
+          "BUDGET": "¿Publicar la campaña con una meta de {goal}?",
+          "EVENT": "¿Publicar el evento con una meta de {goal}?",
+          "VOUCHER": "¿Publicar la venta de vales con una meta de {goal}?"
+        },
         "body": "Al publicar se reservan los cupos de la entidad y ya no se pueden cambiar el presupuesto, el precio, el aforo ni la fecha de cierre ({date}). Las familias podrán participar desde este momento.",
         "yes": "Sí, publicar",
         "no": "No, seguir editando",
@@ -4221,7 +4317,9 @@
         "reviewTitle": "¿Enviar la campaña a la revisión de KORUM con una meta de {goal}?",
         "reviewBody": "Como es de una categoría al 0 %, KORUM la revisa antes de publicarla, en un máximo de {days} días; si no os respondemos antes, se publica sola. Mientras tanto no cobra y no se puede editar. Al publicarse se reservan los cupos y ya no cambian el presupuesto, el destino ni la fecha de cierre ({date}). Si se publica sola, sin nuestra revisión, no lleva el sello.",
         "commitment": "Nos comprometemos a destinar lo recaudado solo a lo declarado. Si al liquidar la factura no corresponde, KORUM podrá cobrar la comisión normal de su tramo (condiciones para entidades, punto 6.1).",
-        "sendToReview": "Sí, enviar a revisión"
+        "sendToReview": "Sí, enviar a revisión",
+        "acceptHint": "Para publicar, marcad la casilla de las condiciones económicas.",
+        "acceptHintReview": "Para enviarla, marcad la casilla de las condiciones económicas y la del compromiso."
       },
       "saved": {
         "draft": "Borrador guardado. Meta actual: {goal}.",
@@ -4469,6 +4567,56 @@
       "submitted": {
         "title": "Enviada a revisión",
         "body": "KORUM la revisa en un máximo de {days} días y os avisa por email. Si no os respondemos antes, se publica sola. Mientras tanto no cobra. Si se publica sola, no lleva el sello."
+      },
+      "terms": {
+        "commission": "Comisión de KORUM ({rate})",
+        "digitalFeeTotal": {
+          "EVENT": "Gastos de gestión digital con las {units} entradas vendidas",
+          "VOUCHER": "Gastos de gestión digital, como mucho ({units} vales)",
+          "VOUCHER_TARGET": "Gastos de gestión digital con los {units} vales del objetivo, como mucho"
+        },
+        "maint": "Cargo de mantenimiento de la plataforma",
+        "gateway": "Coste de la pasarela de pago (Paycomet)",
+        "total": "Total para KORUM y la pasarela de pago",
+        "totalSale": {
+          "EVENT": "Total para KORUM y la pasarela si se vende todo el aforo",
+          "VOUCHER": "Total para KORUM y la pasarela, como mucho, si se venden todos los vales",
+          "VOUCHER_TARGET": "Total para KORUM y la pasarela con los vales del objetivo, como mucho (si se venden más, sube en proporción)"
+        },
+        "feeMode": {
+          "ADD": "Los Gastos de gestión digital los paga quien compra, encima del precio.",
+          "INC": "Los Gastos de gestión digital van dentro del precio: salen de lo que recibe la entidad."
+        },
+        "overGoal": "Si la campaña supera su meta, lo recaudado de más paga el mismo {rate} y el coste real de su pasarela.",
+        "title": {
+          "BUDGET": "Condiciones económicas de esta campaña",
+          "EVENT": "Condiciones económicas de este evento",
+          "VOUCHER": "Condiciones económicas de esta venta de vales"
+        },
+        "accept": {
+          "BUDGET": "He revisado y acepto estas condiciones económicas para esta campaña.",
+          "EVENT": "He revisado y acepto estas condiciones económicas para este evento.",
+          "VOUCHER": "He revisado y acepto estas condiciones económicas para esta venta de vales."
+        },
+        "exemptNote": "Además, {amount} de la meta van sin comisión (importe exento y beca de medalla): no se cobran ni suman arriba.",
+        "digitalFeeNote": {
+          "EVENT": "Por cada entrada, {amount} de Gastos de gestión digital.",
+          "VOUCHER": "Los Gastos de gestión digital se cobran por compra, no por vale: una compra de un vale paga {amount}."
+        },
+        "gatewayCoveredNote": "De esos Gastos de gestión digital sale el coste de la pasarela de pago (Paycomet), unos {amount}: no se suma aparte.",
+        "kept": {
+          "BUDGET": "Estas condiciones se mantienen hasta que la campaña termine, aunque KORUM cambie después sus tarifas.",
+          "EVENT": "Estas condiciones se mantienen hasta que el evento termine, aunque KORUM cambie después sus tarifas.",
+          "VOUCHER": "Estas condiciones se mantienen hasta que la venta de vales termine, aunque KORUM cambie después sus tarifas."
+        }
+      },
+      "tariffNotice": {
+        "changed": "KORUM cambió sus tarifas el {date}, después de que guardarais este borrador. La pizarra ya está calculada con las nuevas: revisadla antes de publicar.",
+        "kept": {
+          "BUDGET": "Esta campaña conserva hasta el final las condiciones económicas que aceptasteis el {date}, aunque KORUM cambie sus tarifas.",
+          "EVENT": "Este evento conserva hasta el final las condiciones económicas que aceptasteis el {date}, aunque KORUM cambie sus tarifas.",
+          "VOUCHER": "Esta venta de vales conserva hasta el final las condiciones económicas que aceptasteis el {date}, aunque KORUM cambie sus tarifas."
+        }
       }
     },
     "payouts": {
@@ -5709,7 +5857,7 @@
         "running": "Corrigiendo…",
         "done": "Tarifas corregidas.",
         "explainAvailable": "Sube a los valores globales las tarifas propias de la entidad que están por debajo (para sus próximas campañas).",
-        "explainPublished": "Esta campaña ya está publicada: su pizarra no se toca, para que la entidad reciba lo que se le enseñó (y, si tiene una taquilla a la venta, tampoco los gastos de gestión de sus entradas). El aviso seguirá hasta que termine.",
+        "explainPublished": "Esta campaña ya está publicada: su pizarra no se toca, para que la entidad reciba lo que se le enseñó (y una taquilla o venta de vales conserva los gastos de gestión con los que se publicó). El aviso seguirá hasta que termine.",
         "explainNothing": "No hay tarifas que corregir sin cambiar lo ya prometido a la entidad.",
         "problem": {
           "FAILED": "No se ha podido corregir. Inténtalo de nuevo.",
@@ -5797,8 +5945,6 @@
         "INCOMPLETE": "Faltan documentos o el CIF del titular: no se puede verificar.",
         "LEY49_NOT_DECLARED": "La entidad no ha declarado el régimen de la Ley 49/2002: no se puede acreditar.",
         "SPLIT_ID_IN_USE": "Ese identificador de cuenta destino ya lo usa otra entidad.",
-        "PUBLISHED_TICKETING": "La entidad tiene una taquilla a la venta: sus gastos de gestión de entradas no se cambian mientras tanto, porque cambiarían lo ya prometido. Inténtalo cuando termine.",
-        "PUBLISHED_VOUCHERS": "La entidad tiene una venta de vales abierta: sus gastos de gestión de vales no se cambian mientras tanto, porque cambiarían lo ya prometido. Inténtalo cuando termine.",
         "LIMIT_BELOW_USED": "El importe exento del curso no puede ser menor que lo que la entidad ya ha gastado este curso.",
         "ENTITY_CLOSED": "La entidad ya está cerrada.",
         "INITIATIVE_NOT_LIVE": "Esa campaña ya terminó: no se puede suspender.",
@@ -5960,12 +6106,16 @@
         },
         "fieldError": "Escribe un número positivo, con 2 decimales como máximo y dentro del rango permitido.",
         "maintActive": "Cobrar mantenimiento a esta entidad",
-        "futureOnly": "Si cambias el importe exento del curso, lo que queda por usar sube o baja lo mismo y conserva su fecha; lo ya gastado no cambia y lo que ya caducó no vuelve.",
+        "futureOnly": "Si subes el importe exento del curso, lo que queda por usar sube lo mismo y conserva su fecha; si lo bajas, o subes el tope anual del mantenimiento, la entidad conserva lo de este curso y lo nuevo le vale desde el siguiente. Lo ya gastado no cambia y lo que ya caducó no vuelve.",
         "saving": "Guardando…",
         "saveCustom": "Guardar la tarifa personalizada",
         "saveGlobal": "Volver a los valores globales",
         "doneCustom": "Tarifa personalizada guardada.",
-        "doneGlobal": "La entidad vuelve a los valores globales."
+        "doneGlobal": "La entidad vuelve a los valores globales.",
+        "courseKept": {
+          "exempt": "Este curso la entidad conserva un importe exento de {amount}.",
+          "maintCap": "Este curso la entidad conserva un tope anual del mantenimiento de {amount}."
+        }
       },
       "categories": {
         "title": "Categorías de la entidad",
@@ -6259,8 +6409,6 @@
       "reason": {
         "INVALID": "Revisa los campos marcados: algún valor no es válido.",
         "STALE": "Otra persona ha guardado cambios mientras editabas. Recarga la página para ver sus cambios y vuelve a hacer los tuyos.",
-        "TICKETING_ON_SALE": "No se ha guardado nada. Hay una taquilla a la venta en una entidad sin tarifa propia y los gastos de gestión digital no pueden cambiar hasta que termine, porque cambiarían lo ya prometido a quien compra. Deja esos dos campos como estaban y guarda de nuevo.",
-        "VOUCHERS_ON_SALE": "No se ha guardado nada. Hay una venta de vales abierta en una entidad sin tarifa propia y sus gastos de gestión digital no pueden cambiar hasta que termine, porque cambiarían lo ya prometido a quien compra. Deja esos dos campos como estaban y guarda de nuevo.",
         "CATEGORY_EXISTS": "Ya existe una categoría con ese nombre.",
         "CATEGORY_NOT_FOUND": "Esa categoría ya no existe.",
         "ALERT_CHANGED": "Las reglas han cambiado y este aviso ya es otro.",
@@ -6294,7 +6442,7 @@
           "MARGINAL": "Con el modo marginal la comisión crece de forma continua con el presupuesto: cada tramo cobra solo su parte y no hay efecto escalón."
         },
         "exempt": "Importe exento del curso",
-        "exemptHint": "Es el importe sin comisión de cada entidad al empezar el curso. Si cambia, lo que le queda a cada entidad se mueve lo mismo, con la misma fecha; lo ya gastado no cambia y lo que ya caducó no vuelve.",
+        "exemptHint": "Es el importe sin comisión de cada entidad al empezar el curso. Si sube, lo que le queda a cada entidad sube lo mismo al momento, con la misma fecha. Si baja, no le quita nada del curso en marcha: el nuevo vale desde el curso siguiente. Lo ya gastado no cambia y lo que ya caducó no vuelve.",
         "t1Max": "Límite del tramo 1",
         "t2Max": "Límite del tramo 2",
         "t1": "Comisión del tramo 1",
@@ -6330,7 +6478,7 @@
         "active": "Activar el cargo de mantenimiento globalmente",
         "perInit": "Cargo por iniciativa",
         "cap": "Tope máximo anual por entidad",
-        "capHint": "Al llegar al tope, el resto del curso se muestra 0,00 €."
+        "capHint": "Al llegar al tope, el resto del curso se muestra 0,00 €. Si lo bajas, vale al momento; si lo subes, cada entidad conserva el de este curso y el nuevo le vale desde el siguiente."
       },
       "duration": {
         "title": "Duración de las campañas y de las bolsas de comercios",
@@ -9425,7 +9573,9 @@
         "initiative_saved": "Campaña guardada en el Estudio",
         "initiative_published": "Campaña publicada",
         "draft_discarded": "Borrador descartado",
-        "exempt_category_saved": "Categoría al 0 %: campaña guardada con ella"
+        "exempt_category_saved": "Categoría al 0 %: campaña guardada con ella",
+        "tariff_accepted": "Condiciones económicas de una campaña aceptadas",
+        "public_text_changed": "Texto público de una campaña cambiado con la campaña recaudando (se guarda el anterior)"
       },
       "superadmin": {
         "access": "Consulta de KORUM desde su consola",
@@ -9658,7 +9808,9 @@
         "audit": "Registro de actividad",
         "notes": "Notas",
         "ledgerEntity": "Movimientos de la hucha",
-        "checksEntity": "Comprobación con los movimientos"
+        "checksEntity": "Comprobación con los movimientos",
+        "terms": "Condiciones económicas aceptadas",
+        "textVersions": "Textos anteriores de la ficha"
       },
       "labels": {
         "reference": "Referencia del expediente",
@@ -10078,6 +10230,10 @@
           "submitted": "Acuse de una campaña al 0 % enviada a revisión",
           "approved": "Aviso de una campaña al 0 % aprobada o publicada",
           "rejected": "Aviso de una campaña al 0 % no aprobada"
+        },
+        "tariff": {
+          "accepted": "Condiciones económicas aceptadas al publicar",
+          "changed": "Aviso de un cambio de tarifas"
         }
       },
       "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto y la comisión juntos. Hay que revisar el libro mayor.",
@@ -10085,7 +10241,40 @@
       "matchingUndone": "Bolsa Matching 2x: lo que dejó de añadir al devolverse donaciones",
       "movementLineUncounted": "En toda la campaña · {kind} · {side} · {account} · {total}",
       "movementsOmitted": "Esta campaña tiene {total, number} movimientos: son demasiados para sumarlos aquí. Las comprobaciones de más abajo sí se hacen sobre todos.",
-      "matchingDetail": "Detalle, que no suma (ya está en la línea anterior): {count, plural, one {# liberación} other {# liberaciones}} · {status} · {total}"
+      "matchingDetail": "Detalle, que no suma (ya está en la línea anterior): {count, plural, one {# liberación} other {# liberaciones}} · {status} · {total}",
+      "terms": {
+        "none": "No constan condiciones aceptadas: la campaña aún no se ha publicado o se publicó antes de que se guardaran (diciembre de 2026).",
+        "acceptedAt": "Aceptadas el",
+        "publishedAt": "Publicada con ellas el",
+        "viaReview": "Se aceptaron al enviar la campaña a la revisión de KORUM y se aplicaron al publicarse tras ella, con las mismas cifras.",
+        "goal": "Meta",
+        "exempt": "Sin comisión (importe exento y beca)",
+        "commission": "Comisión de KORUM ({rate})",
+        "digitalFee": {
+          "EVENT": "Gastos de gestión digital por entrada",
+          "VOUCHER": "Gastos de gestión digital de una compra de un vale"
+        },
+        "digitalFeeTotal": {
+          "EVENT": "Gastos de gestión digital con las {units} entradas vendidas",
+          "VOUCHER": "Gastos de gestión digital, como mucho ({units} vales)",
+          "VOUCHER_TARGET": "Gastos de gestión digital con los {units} vales del objetivo, como mucho"
+        },
+        "maint": "Mantenimiento de la plataforma",
+        "gateway": "Pasarela de pago (Paycomet)",
+        "gatewayCovered": "Pasarela de pago (Paycomet), pagada por los Gastos de gestión digital",
+        "total": "Total para KORUM y la pasarela de pago",
+        "totalSale": {
+          "EVENT": "Total para KORUM y la pasarela si se vende todo el aforo",
+          "VOUCHER": "Total para KORUM y la pasarela, como mucho",
+          "VOUCHER_TARGET": "Total para KORUM y la pasarela con los vales del objetivo, como mucho"
+        },
+        "noTextVersions": "El texto público no ha cambiado desde que se publicó.",
+        "textVersionsTruncated": "Se muestran los {shown} cambios más recientes de {total}.",
+        "sincePublication": "la publicación",
+        "textVersion": "Texto que se vio desde {from} hasta {to}:",
+        "reward": "Reto por curso: {reward}",
+        "breakdownShown": "Desglose público a la vista: {shown}"
+      }
     },
     "dossierUi": {
       "title": "Expedientes en PDF",

@@ -2,6 +2,7 @@ import type { MoneyLocale } from '@/core/finance/money';
 import { renderLinesPdf, type PdfLine } from '@/core/pdf/text-pdf';
 import type { DossierActor, DossierAuditRow, DossierData, DossierInitiativeView, DossierJournal, DossierPayoutView, DossierSignature } from './dossier-model';
 import { contributionSection } from './dossier-pdf-contribution';
+import { termsSection } from './dossier-pdf-terms';
 import { DOSSIER_INDENT as INDENT, dossierPdfOptions, DossierSheet as Sheet, type DossierTexts } from './dossier-sheet';
 
 export { dossierPdfOptions, pdfSafeText, type DossierTexts } from './dossier-sheet';
@@ -239,13 +240,16 @@ export function buildDossierLines(data: DossierData, texts: DossierTexts, locale
   if (data.kind === 'contribution') {
     initiativeBrief(sheet, data);
     contributionSection(sheet, data.contribution);
+    termsSection(sheet, data);
   } else if (data.kind === 'initiative') {
     initiativeFull(sheet, data, data.initiative);
+    termsSection(sheet, data);
     statusChangesSection(sheet, data);
     if (data.payout) payoutSection(sheet, data, data.payout);
     signaturesSection(sheet, data.signatures);
   } else {
     initiativeBrief(sheet, data);
+    termsSection(sheet, data);
     payoutSection(sheet, data, data.payout);
     signaturesSection(sheet, data.signatures);
   }

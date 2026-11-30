@@ -225,7 +225,7 @@ describe('QA-FIN13 · la consola no resucita lo caducado', () => {
     expect((await lotsOf(after.organization.id)).filter((row) => row.kind === 'DEFAULT')).toEqual([]);
   });
 
-  it('bajar el límite con dos partes del exento vigentes deja las partes sumando lo mismo que el cupo (H5)', async () => {
+  it('bajar el límite con dos partes del exento vigentes no les quita nada en el curso (decisión 87) y deja las partes sumando lo mismo que el cupo (H5)', async () => {
     const { organization } = await renewedEntity({ customRules: true });
     await db.exemptionLot.create({ data: { organizationId: organization.id, kind: 'DEFAULT', source: 'BALANCE', period: '2026-2027', grantedCents: 20_000, remainingCents: 20_000, startsAt: NOV_15, expiresAt: new Date('2027-02-15T23:00:00Z') } });
     await db.organization.update({ where: { id: organization.id }, data: { exemptRemainingCents: 120_000 } });
@@ -233,7 +233,8 @@ describe('QA-FIN13 · la consola no resucita lo caducado', () => {
     await saveOrganizationTariffs(db, actor, organization.id, { ...tariff, exemptLimitCents: 10_000 }, NOV_20);
     const cache = (await quotasOf(organization.id)).exemptRemainingCents;
     const parts = (await lotsOf(organization.id)).filter((lot) => lot.kind === 'DEFAULT' && lot.expiredAt === null).reduce((sum, lot) => sum + lot.remainingCents, 0);
-    expect([cache, parts]).toEqual([10_000, 10_000]);
+    expect([cache, parts]).toEqual([120_000, 120_000]);
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).exemptLimitNextCents).toBe(10_000);
   });
 
   it('el Estudio calcula con lo vigente: tras la fecha no ofrece exento, y antes enseña cada parte con su fecha y el tope de la entidad', async () => {

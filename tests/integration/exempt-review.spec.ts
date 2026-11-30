@@ -11,7 +11,7 @@ import { loadExemptReviewTray } from '@/services/admin/exempt-review-tray';
 import { draftFingerprint, ExemptReviewError, submitExemptReview, withdrawExemptReview } from '@/services/panel/exempt-review.service';
 import { publishReviewedCampaign } from '@/services/panel/exempt-review-publish';
 import { discardStudioDraft, publishStudioInitiative, saveStudioDraft, StudioError } from '@/services/panel/studio.service';
-import { createOrganization, createTestClient, signerOf, uniqueId, verifiedSuperadmin } from './test-database';
+import { createOrganization, createTestClient, signerOf, uniqueId, verifiedSuperadmin, withAcceptedTerms } from './test-database';
 
 /**
  * QA-FIN14 · Revisión de las campañas al 0 % por el Super-Admin contra PostgreSQL real (Sprint 5.18a3, decisiones 138 a 143): publicar una campaña de categoría
@@ -62,7 +62,7 @@ async function goalOf(organizationId: string, draft: StudioDraft, actor: Awaited
 async function submit(organizationId: string, actor: Awaited<ReturnType<typeof signerOf>>, draft: StudioDraft) {
   const saved = await goalOf(organizationId, draft, actor);
   const { goalCents, ...accepted } = saved;
-  const outcome = await publishStudioInitiative(db, actor, organizationId, { draft: accepted, expectedGoalCents: goalCents, exemptCommitment: true });
+  const outcome = await publishStudioInitiative(db, actor, organizationId, await withAcceptedTerms(db, organizationId, { draft: accepted, expectedGoalCents: goalCents, exemptCommitment: true }));
   return { outcome, draft: accepted, goalCents };
 }
 
@@ -102,7 +102,7 @@ describe('QA-FIN14 · enviar una campaña al 0 % a revisión', () => {
     const { organization, director, exempt } = await entity();
     const saved = await goalOf(organization.id, colonias(exempt), director);
     const { goalCents, ...draft } = saved;
-    const error = await studioError(publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: goalCents }));
+    const error = await studioError(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft, expectedGoalCents: goalCents })));
     expect(error.reason).toBe('BLOCKED');
     expect(error.detail).toEqual(['EXEMPT_COMMITMENT_MISSING']);
     expect(await db.exemptCampaignReview.count({ where: { initiativeId: saved.initiativeId } })).toBe(0);
@@ -112,7 +112,7 @@ describe('QA-FIN14 · enviar una campaña al 0 % a revisión', () => {
     const { organization, director, exempt } = await entity();
     const saved = await goalOf(organization.id, colonias(exempt, { exemptPurpose: null, closesOn: madridIsoDate(new Date(Date.now() + 5 * 86_400_000)) }), director);
     const { goalCents, ...draft } = saved;
-    const error = await studioError(publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: goalCents, exemptCommitment: true }));
+    const error = await studioError(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft, expectedGoalCents: goalCents, exemptCommitment: true })));
     expect(error.reason).toBe('BLOCKED');
     expect(error.detail).toEqual(expect.arrayContaining(['EXEMPT_PURPOSE_MISSING', 'EXEMPT_PAYEE_MISSING', 'CLOSING_TOO_SOON_FOR_REVIEW']));
   });
@@ -130,7 +130,7 @@ describe('QA-FIN14 · enviar una campaña al 0 % a revisión', () => {
     const { organization, director, exempt } = await entity();
     const { outcome, draft, goalCents } = await submit(organization.id, director, colonias(exempt));
     expect((await studioError(saveStudioDraft(db, director, organization.id, { ...draft, description: 'Ahora son toldos para el patio' }))).reason).toBe('IN_REVIEW');
-    expect((await studioError(publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: goalCents, exemptCommitment: true }))).reason).toBe('IN_REVIEW');
+    expect((await studioError(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft, expectedGoalCents: goalCents, exemptCommitment: true })))).reason).toBe('IN_REVIEW');
     await expect(discardStudioDraft(db, director, organization.id, outcome.initiativeId)).rejects.toBeInstanceOf(StudioError);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: outcome.initiativeId } })).description).toBe('Tres días de colonias en la sierra con todo el curso');
 
@@ -256,7 +256,7 @@ describe('QA-FIN14 · aprobada pero sin publicar, y vuelta a publicar sin otra r
     expect(notice.payloadJson).toMatchObject({ published: false, failure: 'FIGURES_CHANGED' });
 
     await db.organizationCategory.updateMany({ where: { organizationId: organization.id, name: exempt }, data: { rule: 'EXEMPT' } });
-    const again = await publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: goalCents });
+    const again = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft, expectedGoalCents: goalCents }));
     expect(again.published).toBe(true);
     expect(await db.exemptCampaignReview.count({ where: { initiativeId: outcome.initiativeId } })).toBe(1);
     expect(await db.exemptCampaignReview.findUniqueOrThrow({ where: { id: review.id } })).toMatchObject({ publishFailure: null });
@@ -318,7 +318,7 @@ describe('QA-FIN14 · correcciones de la auditoría antifraude', () => {
     await db.organizationCategory.updateMany({ where: { organizationId: organization.id, name: exempt }, data: { rule: 'EXEMPT' } });
 
     const other = { ...draft, title: 'Colonias de quinto y sexto' };
-    const error = await studioError(publishStudioInitiative(db, director, organization.id, { draft: other, expectedGoalCents: goalCents }));
+    const error = await studioError(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: other, expectedGoalCents: goalCents })));
     expect(error.detail).toEqual(['EXEMPT_COMMITMENT_MISSING']);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: outcome.initiativeId } })).status).toBe('BUDGETING');
     expect(await db.exemptCampaignReview.findUniqueOrThrow({ where: { id: review.id } })).toMatchObject({ publishedAt: null });
@@ -339,7 +339,7 @@ describe('QA-FIN14 · correcciones de la auditoría antifraude', () => {
     const saved = await goalOf(organization.id, colonias(exempt), director);
     const { goalCents, ...draft } = saved;
     await saveStudioDraft(db, director, organization.id, { ...draft, description: 'Cuatro días de colonias en la sierra' });
-    await expect(submitExemptReview(db, director as Extract<typeof director, { kind: 'user' }>, organization.id, saved.initiativeId, new Date(), { fingerprint: draftFingerprint(draft), goalCents })).rejects.toMatchObject({ reason: 'CHANGED' });
+    await expect(submitExemptReview(db, director as Extract<typeof director, { kind: 'user' }>, organization.id, saved.initiativeId, new Date(), { fingerprint: draftFingerprint(draft), goalCents, terms: (await withAcceptedTerms(db, organization.id, { draft })).expectedTerms })).rejects.toMatchObject({ reason: 'CHANGED' });
     expect(await db.exemptCampaignReview.count({ where: { initiativeId: saved.initiativeId } })).toBe(0);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: saved.initiativeId } })).exemptReviewDeadlineAt).toBeNull();
   });
@@ -360,7 +360,7 @@ describe('QA-FIN14 · correcciones de la auditoría antifraude', () => {
     const file = await db.fileAsset.create({ data: { bucket: 'private', objectKey: uniqueId('evidence'), visibility: 'PRIVATE', purpose: 'EXEMPT_EVIDENCE', mimeType: 'application/pdf', sizeBytes: 10, sha256: 'x'.repeat(64), organizationId: organization.id, deletedAt: new Date() } });
     await db.initiative.update({ where: { id: saved.initiativeId }, data: { exemptEvidenceFileId: file.id } });
     const { goalCents, ...draft } = saved;
-    await publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: goalCents, exemptCommitment: true });
+    await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft, expectedGoalCents: goalCents, exemptCommitment: true }));
     expect((await pendingReview(saved.initiativeId)).evidenceFileId).toBeNull();
     expect((await db.initiative.findUniqueOrThrow({ where: { id: saved.initiativeId } })).exemptEvidenceFileId).toBeNull();
   });
@@ -372,7 +372,7 @@ describe('QA-FIN14 · correcciones de la auditoría antifraude', () => {
     const file = await db.fileAsset.create({ data: { bucket: 'private', objectKey: uniqueId('evidence'), visibility: 'PRIVATE', purpose: 'EXEMPT_EVIDENCE', mimeType: 'application/pdf', sizeBytes: 10, sha256: 'y'.repeat(64), organizationId: organization.id, retainUntil: shortTerm } });
     await db.initiative.update({ where: { id: saved.initiativeId }, data: { exemptEvidenceFileId: file.id } });
     const { goalCents, ...draft } = saved;
-    await publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: goalCents, exemptCommitment: true });
+    await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft, expectedGoalCents: goalCents, exemptCommitment: true }));
     // Enviada, solo se alarga hasta 30 días después del plazo de la revisión: todavía no es el expediente de una campaña publicada.
     const pending = await pendingReview(saved.initiativeId);
     expect((await db.fileAsset.findUniqueOrThrow({ where: { id: file.id } })).retainUntil?.getTime()).toBe(Math.max(shortTerm.getTime(), pending.deadlineAt.getTime() + 30 * 86_400_000));
@@ -399,7 +399,7 @@ describe('QA-FIN14 · correcciones de la auditoría antifraude', () => {
     const file = await db.fileAsset.create({ data: { bucket: 'private', objectKey: uniqueId('evidence'), visibility: 'PRIVATE', purpose: 'EXEMPT_EVIDENCE', mimeType: 'application/pdf', sizeBytes: 10, sha256: 'z'.repeat(64), organizationId: organization.id, retainUntil: soon } });
     await db.initiative.update({ where: { id: saved.initiativeId }, data: { exemptEvidenceFileId: file.id } });
     const { goalCents, ...draft } = saved;
-    await publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: goalCents, exemptCommitment: true });
+    await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft, expectedGoalCents: goalCents, exemptCommitment: true }));
     const review = await pendingReview(saved.initiativeId);
     const afterReview = (await db.fileAsset.findUniqueOrThrow({ where: { id: file.id } })).retainUntil!;
     expect(afterReview.getTime()).toBe(review.deadlineAt.getTime() + 30 * 86_400_000);

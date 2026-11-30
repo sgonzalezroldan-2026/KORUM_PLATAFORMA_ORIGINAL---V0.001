@@ -33,6 +33,8 @@
 | **Destino declarado** | Lo que la entidad dice de una campaña al 0 % al enviarla a revisión: a qué va el dinero (de una lista cerrada), a quién se pagará y, si es una actividad, su fecha, con el compromiso de quien firma de destinarlo solo a eso. Ya no cambia al publicarse. |
 | **Justificante del destino** | Documento opcional de una campaña al 0 % (presupuesto, reserva o carta de la ONG) que adelanta su revisión. Privado: lo ven quienes firman y el Super-Admin. No es la factura del proveedor de la liquidación. |
 | **Sello «Causa solidaria revisada por KORUM»** | Marca de la ficha, la tarjeta, el cartel y la tarjeta de WhatsApp de una campaña al 0 % que el Super-Admin aprobó de forma expresa. Dice que se revisó, nunca que se garantiza. |
+| **Condiciones económicas aceptadas** | Lo que la persona firmante que publica una campaña, un evento o una venta de vales acepta con su casilla: en euros, la comisión (o los Gastos de gestión digital), el mantenimiento, la pasarela y el total que retiene KORUM. Lo publicado las conserva hasta el final, aunque cambien las tarifas (Sprint 5.18). |
+| **Tarifas vigentes desde** | Fecha del último cambio de las tarifas generales, que la página de precios enseña. Un cambio vale al momento para lo que se publique desde entonces. |
 | **Reto colectivo** | Premio para un curso o equipo si suma un número de familias. Siempre en positivo. |
 | **Placa conmemorativa** | Reconocimiento físico opcional del logro, independiente del reto. |
 | **Quórum** | Número mínimo de firmas verificadas (`minVotes`) para que una idea pase a la doble firma. |

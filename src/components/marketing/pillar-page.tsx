@@ -32,10 +32,10 @@ const CTA_ACTION: Record<PillarKey, 'signup' | 'finder'> = {
 
 async function loadPillar(locale: Locale, key: PillarKey) {
   const t = await getTranslations({ locale, namespace: 'marketing.pages' });
-  const { pricing } = await getPublicPlatformConfig();
+  const { pricing, tariffsChangedAt } = await getPublicPlatformConfig();
   // `raw`: el texto lleva marcas {exempt}, {t1Rate}… que se sustituyen con las tarifas vigentes, no variables de ICU.
   const content = fillTokensDeep(parsePillarContent(t.raw(key)), pricingTokens(pricing, locale));
-  return { content, pricing };
+  return { content, pricing, tariffsChangedAt };
 }
 
 export async function pillarMetadata(key: PillarKey, { params }: PillarProps): Promise<Metadata> {
@@ -51,7 +51,7 @@ export async function PillarPage({ pageKey, params }: PillarProps & { pageKey: P
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  const [{ content, pricing }, t, nav] = await Promise.all([loadPillar(locale, pageKey), getTranslations('marketing'), getTranslations('nav')]);
+  const [{ content, pricing, tariffsChangedAt }, t, nav] = await Promise.all([loadPillar(locale, pageKey), getTranslations('marketing'), getTranslations('nav')]);
   const path = pillarByKey(pageKey).path;
   const updated = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Europe/Madrid' }).format(new Date(`${MARKETING_CONTENT_UPDATED}T12:00:00Z`));
   const Illustration = PILLAR_ILLUSTRATIONS[pageKey];
@@ -83,7 +83,7 @@ export async function PillarPage({ pageKey, params }: PillarProps & { pageKey: P
 
         {Illustration ? <Illustration className="mx-auto h-auto w-full max-w-md" /> : null}
 
-        {pageKey === 'precios' ? <PricingTable pricing={pricing} locale={locale} /> : null}
+        {pageKey === 'precios' ? <PricingTable pricing={pricing} locale={locale} tariffsChangedAt={tariffsChangedAt} /> : null}
 
         {content.sections.map((section, sectionIndex) => (
           <section key={section.title} aria-labelledby={`s-${sectionIndex}`} className="flex flex-col gap-3">

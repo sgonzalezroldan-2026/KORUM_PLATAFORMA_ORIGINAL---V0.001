@@ -63,6 +63,8 @@ test('QA-FIN14 · excursión al 0 %: destino declarado, justificante, revisión,
   await expect(dialog).toContainText('revisión de KORUM');
   await expect(page.getByTestId('studio-confirm-publish')).toBeDisabled();
   await page.getByTestId('exempt-commitment-check').check();
+  // Sprint 5.18 (decisión 87): las condiciones económicas se aceptan con su casilla antes de publicar.
+  await page.getByTestId('tariff-acceptance-check').check();
   await page.getByTestId('studio-confirm-publish').click();
   await server(page.getByTestId('studio-submitted')).toBeVisible(NAVIGATION);
   await expect(page).toHaveURL(new RegExp(`/estudio\\?iniciativa=${initiativeId}&enviada=1$`));

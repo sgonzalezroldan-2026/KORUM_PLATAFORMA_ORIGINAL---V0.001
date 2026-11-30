@@ -131,6 +131,9 @@ describe('QA-PAY18 · la reserva adicional del proyecto (decisión 128)', () => 
 const row = (overrides: Partial<InitiativeRow> = {}): InitiativeRow => ({
   id: 1,
   status: 'FUNDRAISING',
+  // Sin tarifa guardada: la ficha usa la de la entidad (Sprint 5.18).
+  digitalFeeFixedCents: null,
+  digitalFeeBps: null,
   walletEscrowId: 'WLT-ESC-101',
   format: 'BUDGET',
   title: 'Toldos para el patio',

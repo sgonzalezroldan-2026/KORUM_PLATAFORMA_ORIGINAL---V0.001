@@ -21,6 +21,9 @@ export interface PublicPricing {
   /** «Gastos de gestión digital» de las entradas: fijo + porcentaje sobre el precio. */
   ticketFeeFixedCents: number;
   ticketFeeBps: number;
+  /** «Gastos de gestión digital» de los vales: fijo + porcentaje, una vez por compra (Sprint 5.14a; en la página de precios desde el 5.18, `R-43`). */
+  voucherFeeFixedCents: number;
+  voucherFeeBps: number;
   maintActive: boolean;
   maintPerInitCents: number;
   maintAnnualCapCents: number;
@@ -44,6 +47,8 @@ export interface GlobalConfigPricingRow {
   gatewayFixedCents: number;
   ticketFeeFixedCents: number;
   ticketFeeBps: number;
+  voucherFeeFixedCents: number;
+  voucherFeeBps: number;
   maintActive: boolean;
   maintPerInitCents: number;
   maintAnnualCapCents: number;
@@ -62,6 +67,8 @@ export function publicPricingFromGlobalConfig(row: GlobalConfigPricingRow): Publ
     gatewayFixedCents: row.gatewayFixedCents,
     ticketFeeFixedCents: row.ticketFeeFixedCents,
     ticketFeeBps: row.ticketFeeBps,
+    voucherFeeFixedCents: row.voucherFeeFixedCents,
+    voucherFeeBps: row.voucherFeeBps,
     maintActive: row.maintActive,
     maintPerInitCents: row.maintPerInitCents,
     maintAnnualCapCents: row.maintAnnualCapCents,
@@ -84,6 +91,8 @@ export const DEFAULT_PUBLIC_PRICING: PublicPricing = {
   gatewayFixedCents: 9,
   ticketFeeFixedCents: 45,
   ticketFeeBps: 200,
+  voucherFeeFixedCents: 45,
+  voucherFeeBps: 200,
   maintActive: false,
   maintPerInitCents: 4900,
   maintAnnualCapCents: 14_700,

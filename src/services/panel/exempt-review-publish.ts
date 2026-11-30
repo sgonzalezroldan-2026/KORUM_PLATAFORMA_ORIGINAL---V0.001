@@ -5,7 +5,9 @@ import { needsExemptReview } from '@/core/studio/exempt-review-rules';
 import { computeStudioBoard, publishBlockers, saveProblems } from '@/core/studio/studio-board';
 import { draftFromStoredInitiative } from '@/core/studio/stored-draft';
 import { inTransaction, type Db } from '@/lib/db';
-import { loadFreshStudioContext } from '@/repositories/studio.repository';
+import { loadFreshStudioContext, loadTariffRates } from '@/repositories/studio.repository';
+import { tariffRatesKey, tariffTermsOf, termsFingerprint } from '@/core/studio/tariff-terms';
+import { acceptanceOfReview, applyTariffAcceptance } from './tariff-acceptance.service';
 import { EVIDENCE_GRACE_DAYS, exemptFingerprint, EXEMPT_FINGERPRINT_FIELDS, extendEvidenceRetention, retainPublishedEvidence } from './exempt-review.service';
 import { pricingColumns } from './studio-columns';
 
@@ -19,6 +21,10 @@ import { pricingColumns } from './studio-columns';
  * **Sin ventana para cambiar lo revisado (auditoría antifraude del 5.18a3, H1):** la decisión no suelta la campaña; sigue bloqueada (`exemptReviewDeadlineAt`)
  * hasta esta publicación, que la suelta en la misma transacción en que publica o en la que anota por qué no pudo. Dentro, con la fila ya bloqueada, se vuelve a
  * comprobar la huella de lo guardado.
+ *
+ * **Con las condiciones aceptadas (Sprint 5.18, decisión 87):** quien firma aceptó las condiciones económicas al enviarla; se publica solo si las de hoy son las
+ * mismas cifras (si el Super-Admin cambió las tarifas en esos días, `FIGURES_CHANGED`: la entidad la publica desde el Estudio y acepta las nuevas, sin otra
+ * revisión) y esa aceptación queda como la aplicada.
  */
 
 export type ReviewPublishFailure =
@@ -84,15 +90,18 @@ export async function publishReviewedCampaign(db: Db, reviewId: number, now: Dat
   const context = await loadFreshStudioContext(db, initiative.organizationId, now);
   const draft = draftFromStoredInitiative(initiative, { firstReward: initiative.rewardText ?? '' });
   const board = computeStudioBoard(context, draft);
+  const accepted = await acceptanceOfReview(db, review.id);
   if (failure === null) {
     const problems = saveProblems(context, draft, now);
     const blockers = publishBlockers(context, draft, board, now, { reviewDone: true });
     if (problems[0]) failure = failureOf(problems[0]);
     else if (blockers[0]) failure = failureOf(blockers[0]);
     else if (!needsExemptReview(draft, board) || board.goalCents !== initiative.goalCents) failure = 'FIGURES_CHANGED';
+    // Sin condiciones aceptadas, o con otras cifras que las aceptadas, no se publica: la entidad acepta las de hoy desde el Estudio.
+    else if (accepted === null || termsFingerprint(tariffTermsOf(context, draft, board)) !== accepted.fingerprint) failure = 'FIGURES_CHANGED';
   }
 
-  if (failure === null) {
+  if (failure === null && accepted !== null) {
     try {
       const published = await inTransaction(db, async (tx) => {
         // La campaña sigue siendo un borrador sin revisión en curso: sus cifras se escriben con las reglas de hoy (la meta es la misma) y se publica en el acto.
@@ -102,6 +111,9 @@ export async function publishReviewedCampaign(db: Db, reviewId: number, now: Dat
         if (exemptFingerprint(locked) !== review.fingerprint) throw new PublishGoalChangedError(initiative.id);
         const result = await publishInitiative(tx, initiative.id, now, { expectedGoalCents: board.goalCents, ...(actorUserId ? { actorUserId } : {}) });
         if (!result.published) return false;
+        // Las tarifas, releídas con la fila de la entidad ya bloqueada: si el Super-Admin las cambió mientras tanto, no se publica con las de antes.
+        if (tariffRatesKey(await loadTariffRates(tx, initiative.organizationId)) !== tariffRatesKey(context)) throw new PublishGoalChangedError(initiative.id);
+        await applyTariffAcceptance(tx, { acceptanceId: accepted.id, organizationId: initiative.organizationId, initiativeId: initiative.id, title: initiative.title, terms: accepted.terms, acceptedAt: accepted.acceptedAt, now });
         const marked = await tx.exemptCampaignReview.updateMany({ where: { id: review.id, publishedAt: null }, data: { publishedAt: now, publishFailure: null } });
         if (marked.count === 0) throw new InitiativeNotPublishableError(initiative.id, 'la revisión ya se había publicado');
         if (!automatic) await tx.initiative.update({ where: { id: initiative.id }, data: { exemptApprovedAt: now } });

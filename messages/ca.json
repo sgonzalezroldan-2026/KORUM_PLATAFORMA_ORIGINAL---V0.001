@@ -1541,6 +1541,93 @@
         "note": "El que us explica KORUM: {note}",
         "next": "La campanya continua a l’Estudi com a esborrany, sense cobrar res. Podeu corregir-la i tornar-la a enviar, o canviar-la a una categoria per trams i publicar-la al moment."
       }
+    },
+    "tariff": {
+      "facts": {
+        "campaign": "Campanya",
+        "acceptedAt": "Condicions acceptades el",
+        "goal": "Meta",
+        "exempt": "Sense comissió (import exempt i beca)",
+        "commission": "Comissió de KORUM ({rate})",
+        "digitalFee": {
+          "EVENT": "Despeses de gestió digital per entrada",
+          "VOUCHER": "Despeses de gestió digital d’una compra d’un val"
+        },
+        "digitalFeeTotal": {
+          "EVENT": "Despeses de gestió digital amb les {units} entrades venudes",
+          "VOUCHER": "Despeses de gestió digital, com a molt ({units} vals)",
+          "VOUCHER_TARGET": "Despeses de gestió digital amb els {units} vals de l’objectiu, com a molt"
+        },
+        "maint": "Manteniment de la plataforma",
+        "gateway": "Passarel·la de pagament (Paycomet)",
+        "gatewayCovered": "Passarel·la de pagament (Paycomet), ja pagada per les Despeses de gestió digital",
+        "total": "Total per a KORUM i la passarel·la de pagament",
+        "totalSale": {
+          "EVENT": "Total per a KORUM i la passarel·la si es ven tot l’aforament",
+          "VOUCHER": "Total per a KORUM i la passarel·la, com a molt",
+          "VOUCHER_TARGET": "Total per a KORUM i la passarel·la amb els vals de l’objectiu, com a molt"
+        }
+      },
+      "accepted": {
+        "subject": "«{title}» s’ha publicat amb aquestes condicions",
+        "preheader": "El que es descompta a l’entitat, en euros, i que es manté fins al final.",
+        "title": "Condicions econòmiques acceptades",
+        "body": {
+          "BUDGET": "«{title}» ja està en marxa amb les condicions econòmiques que va acceptar una persona signant de l’entitat en publicar-la. Us les enviem a les persones que signeu per l’entitat perquè les tingueu a mà.",
+          "EVENT": "L’esdeveniment «{title}» ja és a la venda amb les condicions econòmiques que va acceptar una persona signant de l’entitat en publicar-lo. Us les enviem a les persones que signeu per l’entitat perquè les tingueu a mà.",
+          "VOUCHER": "La venda de vals «{title}» ja és oberta amb les condicions econòmiques que va acceptar una persona signant de l’entitat en publicar-la. Us les enviem a les persones que signeu per l’entitat perquè les tingueu a mà."
+        },
+        "kept": "Es mantenen fins que acabi, encara que KORUM canviï després les seves tarifes.",
+        "feeMode": {
+          "ADD": "Les Despeses de gestió digital les paga qui compra, a sobre del preu.",
+          "INC": "Les Despeses de gestió digital van dins del preu: surten del que rep l’entitat."
+        },
+        "cta": "Veure la campanya a l’Estudi"
+      },
+      "changed": {
+        "subject": "KORUM canvia algunes tarifes",
+        "preheader": "Des del {date}, per al que publiqueu a partir d’ara.",
+        "title": "Canvien algunes tarifes",
+        "body": {
+          "GLOBAL": "Des del {date}, aquestes tarifes de KORUM canvien per a tot el que publiqueu a partir d’aquell moment:",
+          "ENTITY": "Des del {date}, aquestes tarifes pròpies de la vostra entitat canvien per a tot el que publiqueu a partir d’aquell moment:"
+        },
+        "published": "El que ja teniu publicat no canvia: cada campanya, esdeveniment o venda de vals conserva fins al final les condicions que vau acceptar en publicar-lo.",
+        "granted": "El que s’ha concedit es respecta durant el seu termini: si baixa l’import sense comissió o puja el topall anual del manteniment, us val des del curs següent i aquest curs conserveu el que teníeu. Abans de publicar, l’Estudi us mostra sempre les xifres en euros per acceptar-les.",
+        "fromTo": "{from} → {to}",
+        "keys": {
+          "bracketMode": "Manera d’aplicar els trams",
+          "t1MaxCents": "Límit del primer tram",
+          "t2MaxCents": "Límit del segon tram",
+          "t1Bps": "Comissió del primer tram",
+          "t2Bps": "Comissió del segon tram",
+          "t3Bps": "Comissió del tercer tram",
+          "maintActive": "Càrrec de manteniment",
+          "maintPerInitCents": "Manteniment per campanya",
+          "maintAnnualCapCents": "Topall anual del manteniment",
+          "gatewayPctBps": "Passarel·la de pagament (variable)",
+          "gatewayFixedCents": "Passarel·la de pagament (fix per cobrament)",
+          "ticketFeeFixedCents": "Despeses de gestió digital de les entrades (fix)",
+          "ticketFeeBps": "Despeses de gestió digital de les entrades (% del preu)",
+          "voucherFeeFixedCents": "Despeses de gestió digital dels vals (fix per compra)",
+          "voucherFeeBps": "Despeses de gestió digital dels vals (% de la compra)",
+          "sponsorFeeBps": "Gestió dels comerços en publicitat",
+          "sponsorDonationFeeBps": "Gestió de les donacions de comerços",
+          "exemptLimitCents": "Import sense comissió de cada curs",
+          "exemptionValidityMonths": "Validesa de l’import sense comissió",
+          "exemptCapPerCampaignCents": "Topall sense comissió per campanya (euros)",
+          "exemptCapPerCampaignBps": "Topall sense comissió per campanya (%)"
+        },
+        "values": {
+          "on": "Activat",
+          "off": "Desactivat",
+          "FLAT": "Un sol tram per a tota la campanya",
+          "MARGINAL": "Per parts, cada tram al seu percentatge",
+          "months": "{months, plural, one {# mes} other {# mesos}}"
+        },
+        "ctaGlobal": "Veure les tarifes vigents",
+        "ctaEntity": "Obrir l’Estudi"
+      }
     }
   },
   "nav": {
@@ -1706,7 +1793,11 @@
       "durationValue": "{maxDays} dies des de la seva publicació",
       "disclaimer": "La meta final de cada iniciativa la calcula l’Estudi de l’entitat amb el seu pressupost real; el simulador de la portada en dona una estimació.",
       "socialLabel": "Causes solidàries: excursions, colònies, viatges d’estudis, beques i donacions",
-      "socialValue": "0 % de comissió. KORUM les revisa en un màxim de 5 dies i, si les aprova, porten el segell «Causa solidària revisada per KORUM», que dona confiança a les famílies"
+      "socialValue": "0 % de comissió. KORUM les revisa en un màxim de 5 dies i, si les aprova, porten el segell «Causa solidària revisada per KORUM», que dona confiança a les famílies",
+      "vouchersLabel": "Vals",
+      "vouchersValue": "«Despeses de gestió digital»: {voucherFixed} més el {voucherRate} de cada compra (no per val), sempre desglossades abans de pagar",
+      "inForceSince": "Tarifes vigents des del {date}.",
+      "keptPerCampaign": "En publicar cada campanya, esdeveniment o venda de vals, l’entitat veu i accepta les seves xifres en euros, i les conserva fins al final encara que canviïn aquestes tarifes."
     },
     "pages": {
       "colegios": {
@@ -4191,14 +4282,15 @@
         "PROBLEMS": "No s’ha desat. Corregiu això primer:",
         "BLOCKED": "S’ha desat l’esborrany, però encara no es pot publicar:",
         "NOT_EDITABLE": "Aquesta campanya ja no es pot editar.",
-        "STALE_BOARD": "Les quotes de l’entitat han canviat i la meta ja no és la que vau veure. Hem recalculat la pissarra: reviseu-la i torneu a publicar.",
+        "STALE_BOARD": "Les xifres de la campanya han canviat des que vau obrir la pissarra (les quotes de l’entitat: exempt, beca o topall del manteniment). Hem recalculat la pissarra: reviseu-la i torneu a acceptar les condicions per publicar.",
         "QUOTA": "L’entitat ja no té prou quota per a aquesta campanya. S’ha desat l’esborrany: reviseu la pissarra.",
         "NOT_PUBLISHABLE": "No s’ha pogut publicar ara. S’ha desat l’esborrany: reviseu que tot estigui complet i torneu-ho a provar.",
         "TOO_MANY_DRAFTS": "Hi ha massa esborranys oberts. Publiqueu o acabeu-ne algun abans de crear-ne un altre.",
         "FORBIDDEN": "No teniu permís per fer això.",
         "generic": "Alguna cosa ha fallat. No s’ha perdut res: torneu-ho a provar.",
         "SEMANTIC_LOCK": "No s’ha desat: el text parla d’equipament o infraestructura i aquesta campanya es va publicar en una categoria al 0 % de comissió. Mantingueu la descripció original.",
-        "IN_REVIEW": "La campanya està en revisió per KORUM i no es pot canviar. Si la voleu editar, retireu-la primer de la revisió."
+        "IN_REVIEW": "La campanya està en revisió per KORUM i no es pot canviar. Si la voleu editar, retireu-la primer de la revisió.",
+        "TARIFF_CHANGED": "KORUM ha canviat les seves tarifes mentre preparàveu la campanya. Hem recalculat la pissarra amb les noves: reviseu les condicions i torneu-les a acceptar per publicar."
       },
       "actions": {
         "publish": "Desar i publicar a KORUM",
@@ -4213,7 +4305,11 @@
         "publishReview": "Enviar a revisió i publicar"
       },
       "confirm": {
-        "title": "Publicar la campanya amb una meta de {goal}?",
+        "title": {
+          "BUDGET": "Publicar la campanya amb una meta de {goal}?",
+          "EVENT": "Publicar l’esdeveniment amb una meta de {goal}?",
+          "VOUCHER": "Publicar la venda de vals amb una meta de {goal}?"
+        },
         "body": "En publicar es reserven les quotes de l’entitat i ja no es poden canviar el pressupost, el preu, l’aforament ni la data de tancament ({date}). Les famílies podran participar des d’aquest moment.",
         "yes": "Sí, publicar",
         "no": "No, continuar editant",
@@ -4221,7 +4317,9 @@
         "reviewTitle": "Enviar la campanya a la revisió de KORUM amb una meta de {goal}?",
         "reviewBody": "Com que és d’una categoria al 0 %, KORUM la revisa abans de publicar-la, en un màxim de {days} dies; si no us responem abans, es publica sola. Mentrestant no cobra i no es pot editar. En publicar-se es reserven les quotes i ja no canvien el pressupost, la destinació ni la data de tancament ({date}). Si es publica sola, sense la nostra revisió, no porta el segell.",
         "commitment": "Ens comprometem a destinar el que es recapti només al que s’ha declarat. Si en liquidar la factura no hi correspon, KORUM podrà cobrar la comissió normal del seu tram (condicions per a entitats, punt 6.1).",
-        "sendToReview": "Sí, enviar a revisió"
+        "sendToReview": "Sí, enviar a revisió",
+        "acceptHint": "Per publicar, marqueu la casella de les condicions econòmiques.",
+        "acceptHintReview": "Per enviar-la, marqueu la casella de les condicions econòmiques i la del compromís."
       },
       "saved": {
         "draft": "Esborrany desat. Meta actual: {goal}.",
@@ -4469,6 +4567,56 @@
       "submitted": {
         "title": "Enviada a revisió",
         "body": "KORUM la revisa en un màxim de {days} dies i us avisa per correu. Si no us responem abans, es publica sola. Mentrestant no cobra. Si es publica sola, no porta el segell."
+      },
+      "terms": {
+        "commission": "Comissió de KORUM ({rate})",
+        "digitalFeeTotal": {
+          "EVENT": "Despeses de gestió digital amb les {units} entrades venudes",
+          "VOUCHER": "Despeses de gestió digital, com a molt ({units} vals)",
+          "VOUCHER_TARGET": "Despeses de gestió digital amb els {units} vals de l’objectiu, com a molt"
+        },
+        "maint": "Càrrec de manteniment de la plataforma",
+        "gateway": "Cost de la passarel·la de pagament (Paycomet)",
+        "total": "Total per a KORUM i la passarel·la de pagament",
+        "totalSale": {
+          "EVENT": "Total per a KORUM i la passarel·la si es ven tot l’aforament",
+          "VOUCHER": "Total per a KORUM i la passarel·la, com a molt, si es venen tots els vals",
+          "VOUCHER_TARGET": "Total per a KORUM i la passarel·la amb els vals de l’objectiu, com a molt (si se’n venen més, puja en proporció)"
+        },
+        "feeMode": {
+          "ADD": "Les Despeses de gestió digital les paga qui compra, a sobre del preu.",
+          "INC": "Les Despeses de gestió digital van dins del preu: surten del que rep l’entitat."
+        },
+        "overGoal": "Si la campanya supera la meta, el que es recapta de més paga el mateix {rate} i el cost real de la seva passarel·la.",
+        "title": {
+          "BUDGET": "Condicions econòmiques d’aquesta campanya",
+          "EVENT": "Condicions econòmiques d’aquest esdeveniment",
+          "VOUCHER": "Condicions econòmiques d’aquesta venda de vals"
+        },
+        "accept": {
+          "BUDGET": "He revisat i accepto aquestes condicions econòmiques per a aquesta campanya.",
+          "EVENT": "He revisat i accepto aquestes condicions econòmiques per a aquest esdeveniment.",
+          "VOUCHER": "He revisat i accepto aquestes condicions econòmiques per a aquesta venda de vals."
+        },
+        "exemptNote": "A més, {amount} de la meta van sense comissió (import exempt i beca de medalla): no es cobren ni sumen a dalt.",
+        "digitalFeeNote": {
+          "EVENT": "Per cada entrada, {amount} de Despeses de gestió digital.",
+          "VOUCHER": "Les Despeses de gestió digital es cobren per compra, no per val: una compra d’un val paga {amount}."
+        },
+        "gatewayCoveredNote": "D’aquestes Despeses de gestió digital surt el cost de la passarel·la de pagament (Paycomet), uns {amount}: no es suma a part.",
+        "kept": {
+          "BUDGET": "Aquestes condicions es mantenen fins que la campanya acabi, encara que KORUM canviï després les seves tarifes.",
+          "EVENT": "Aquestes condicions es mantenen fins que l’esdeveniment acabi, encara que KORUM canviï després les seves tarifes.",
+          "VOUCHER": "Aquestes condicions es mantenen fins que la venda de vals acabi, encara que KORUM canviï després les seves tarifes."
+        }
+      },
+      "tariffNotice": {
+        "changed": "KORUM va canviar les seves tarifes el {date}, després que deséssiu aquest esborrany. La pissarra ja està calculada amb les noves: reviseu-la abans de publicar.",
+        "kept": {
+          "BUDGET": "Aquesta campanya conserva fins al final les condicions econòmiques que vau acceptar el {date}, encara que KORUM canviï les seves tarifes.",
+          "EVENT": "Aquest esdeveniment conserva fins al final les condicions econòmiques que vau acceptar el {date}, encara que KORUM canviï les seves tarifes.",
+          "VOUCHER": "Aquesta venda de vals conserva fins al final les condicions econòmiques que vau acceptar el {date}, encara que KORUM canviï les seves tarifes."
+        }
       }
     },
     "payouts": {
@@ -5709,7 +5857,7 @@
         "running": "Corregint…",
         "done": "Tarifes corregides.",
         "explainAvailable": "Puja als valors globals les tarifes pròpies de l’entitat que són per sota (per a les seves properes campanyes).",
-        "explainPublished": "Aquesta campanya ja està publicada: la seva pissarra no es toca, perquè l’entitat rebi el que se li va ensenyar (i, si té una taquilla a la venda, tampoc les despeses de gestió de les seves entrades). L’avís continuarà fins que acabi.",
+        "explainPublished": "Aquesta campanya ja està publicada: la seva pissarra no es toca, perquè l’entitat rebi el que se li va ensenyar (i una taquilla o venda de vals conserva les despeses de gestió amb què es va publicar). L’avís continuarà fins que acabi.",
         "explainNothing": "No hi ha tarifes per corregir sense canviar el que ja s’ha promès a l’entitat.",
         "problem": {
           "FAILED": "No s’ha pogut corregir. Torna-ho a provar.",
@@ -5797,8 +5945,6 @@
         "INCOMPLETE": "Falten documents o el CIF del titular: no es pot verificar.",
         "LEY49_NOT_DECLARED": "L’entitat no ha declarat el règim de la Llei 49/2002: no es pot acreditar.",
         "SPLIT_ID_IN_USE": "Aquest identificador de compte destí ja el fa servir una altra entitat.",
-        "PUBLISHED_TICKETING": "L’entitat té una taquilla a la venda: les seves despeses de gestió d’entrades no es canvien mentrestant, perquè canviarien el que ja s’ha promès. Torna-ho a provar quan acabi.",
-        "PUBLISHED_VOUCHERS": "L’entitat té una venda de vals oberta: les seves despeses de gestió de vals no es canvien mentrestant, perquè canviarien el que ja s’ha promès. Torna-ho a provar quan acabi.",
         "LIMIT_BELOW_USED": "L’import exempt del curs no pot ser menor que el que l’entitat ja ha gastat aquest curs.",
         "ENTITY_CLOSED": "L’entitat ja està tancada.",
         "INITIATIVE_NOT_LIVE": "Aquesta campanya ja ha acabat: no es pot suspendre.",
@@ -5960,12 +6106,16 @@
         },
         "fieldError": "Escriu un nombre positiu, amb 2 decimals com a màxim i dins del rang permès.",
         "maintActive": "Cobra manteniment a aquesta entitat",
-        "futureOnly": "Si canvies l’import exempt del curs, el que queda per fer servir puja o baixa igual i conserva la seva data; el que ja s’ha gastat no canvia i el que ja ha caducat no torna.",
+        "futureOnly": "Si apuges l’import exempt del curs, el que queda per fer servir puja igual i conserva la seva data; si l’abaixes, o apuges el topall anual del manteniment, l’entitat conserva el d’aquest curs i el nou li val des del següent. El que ja s’ha gastat no canvia i el que ja ha caducat no torna.",
         "saving": "Desant…",
         "saveCustom": "Desa la tarifa personalitzada",
         "saveGlobal": "Torna als valors globals",
         "doneCustom": "Tarifa personalitzada desada.",
-        "doneGlobal": "L’entitat torna als valors globals."
+        "doneGlobal": "L’entitat torna als valors globals.",
+        "courseKept": {
+          "exempt": "Aquest curs l’entitat conserva un import exempt de {amount}.",
+          "maintCap": "Aquest curs l’entitat conserva un topall anual del manteniment de {amount}."
+        }
       },
       "categories": {
         "title": "Categories de l’entitat",
@@ -6259,8 +6409,6 @@
       "reason": {
         "INVALID": "Revisa els camps marcats: algun valor no és vàlid.",
         "STALE": "Una altra persona ha desat canvis mentre editaves. Recarrega la pàgina per veure’n els canvis i torna a fer els teus.",
-        "TICKETING_ON_SALE": "No s’ha desat res. Hi ha una taquilla a la venda en una entitat sense tarifa pròpia i les despeses de gestió digital no poden canviar fins que acabi, perquè canviarien el que ja s’ha promès a qui compra. Deixa aquests dos camps com estaven i desa de nou.",
-        "VOUCHERS_ON_SALE": "No s’ha desat res. Hi ha una venda de vals oberta en una entitat sense tarifa pròpia i les seves despeses de gestió digital no poden canviar fins que acabi, perquè canviarien el que ja s’ha promès a qui compra. Deixa aquests dos camps com estaven i desa de nou.",
         "CATEGORY_EXISTS": "Ja existeix una categoria amb aquest nom.",
         "CATEGORY_NOT_FOUND": "Aquesta categoria ja no existeix.",
         "ALERT_CHANGED": "Les regles han canviat i aquest avís ja és un altre.",
@@ -6294,7 +6442,7 @@
           "MARGINAL": "Amb el mode marginal la comissió creix de manera contínua amb el pressupost: cada tram cobra només la seva part i no hi ha efecte escaló."
         },
         "exempt": "Import exempt del curs",
-        "exemptHint": "És l’import sense comissió de cada entitat en començar el curs. Si canvia, el que li queda a cada entitat es mou igual, amb la mateixa data; el que ja s’ha gastat no canvia i el que ja ha caducat no torna.",
+        "exemptHint": "És l’import sense comissió de cada entitat en començar el curs. Si puja, el que li queda a cada entitat puja igual al moment, amb la mateixa data. Si baixa, no li treu res del curs en marxa: el nou val des del curs següent. El que ja s’ha gastat no canvia i el que ja ha caducat no torna.",
         "t1Max": "Límit del tram 1",
         "t2Max": "Límit del tram 2",
         "t1": "Comissió del tram 1",
@@ -6330,7 +6478,7 @@
         "active": "Activar el càrrec de manteniment globalment",
         "perInit": "Càrrec per iniciativa",
         "cap": "Topall màxim anual per entitat",
-        "capHint": "En arribar al topall, la resta del curs es mostra 0,00 €."
+        "capHint": "En arribar al topall, la resta del curs es mostra 0,00 €. Si l’abaixes, val al moment; si l’apuges, cada entitat conserva el d’aquest curs i el nou li val des del següent."
       },
       "duration": {
         "title": "Durada de les campanyes i de les borses de comerços",
@@ -9425,7 +9573,9 @@
         "initiative_saved": "Campanya desada a l’Estudi",
         "initiative_published": "Campanya publicada",
         "draft_discarded": "Esborrany descartat",
-        "exempt_category_saved": "Categoria al 0 %: campanya desada amb ella"
+        "exempt_category_saved": "Categoria al 0 %: campanya desada amb ella",
+        "tariff_accepted": "Condicions econòmiques d’una campanya acceptades",
+        "public_text_changed": "Text públic d’una campanya canviat amb la campanya recaptant (es guarda l’anterior)"
       },
       "superadmin": {
         "access": "Consulta de KORUM des de la seva consola",
@@ -9658,7 +9808,9 @@
         "audit": "Registre d’activitat",
         "notes": "Notes",
         "ledgerEntity": "Moviments de la guardiola",
-        "checksEntity": "Comprovació amb els moviments"
+        "checksEntity": "Comprovació amb els moviments",
+        "terms": "Condicions econòmiques acceptades",
+        "textVersions": "Textos anteriors de la fitxa"
       },
       "labels": {
         "reference": "Referència de l’expedient",
@@ -10078,6 +10230,10 @@
           "submitted": "Justificant de recepció d’una campanya al 0 % enviada a revisió",
           "approved": "Avís d’una campanya al 0 % aprovada o publicada",
           "rejected": "Avís d’una campanya al 0 % no aprovada"
+        },
+        "tariff": {
+          "accepted": "Condicions econòmiques acceptades en publicar",
+          "changed": "Avís d’un canvi de tarifes"
         }
       },
       "payoutGapMismatch": "ATENCIÓ: de la guardiola va sortir menys que l’import per al projecte i la comissió junts. Cal revisar el llibre major.",
@@ -10085,7 +10241,40 @@
       "matchingUndone": "Bossa Matching 2x: allò que va deixar d’afegir en retornar-se donacions",
       "movementLineUncounted": "En tota la campanya · {kind} · {side} · {account} · {total}",
       "movementsOmitted": "Aquesta campanya té {total, number} moviments: són massa per sumar-los aquí. Les comprovacions de més avall sí que es fan sobre tots.",
-      "matchingDetail": "Detall, que no suma (ja és a la línia anterior): {count, plural, one {# alliberament} other {# alliberaments}} · {status} · {total}"
+      "matchingDetail": "Detall, que no suma (ja és a la línia anterior): {count, plural, one {# alliberament} other {# alliberaments}} · {status} · {total}",
+      "terms": {
+        "none": "No consten condicions acceptades: la campanya encara no s’ha publicat o es va publicar abans que es guardessin (desembre del 2026).",
+        "acceptedAt": "Acceptades el",
+        "publishedAt": "Publicada amb elles el",
+        "viaReview": "Es van acceptar en enviar la campanya a la revisió de KORUM i es van aplicar en publicar-se després, amb les mateixes xifres.",
+        "goal": "Meta",
+        "exempt": "Sense comissió (import exempt i beca)",
+        "commission": "Comissió de KORUM ({rate})",
+        "digitalFee": {
+          "EVENT": "Despeses de gestió digital per entrada",
+          "VOUCHER": "Despeses de gestió digital d’una compra d’un val"
+        },
+        "digitalFeeTotal": {
+          "EVENT": "Despeses de gestió digital amb les {units} entrades venudes",
+          "VOUCHER": "Despeses de gestió digital, com a molt ({units} vals)",
+          "VOUCHER_TARGET": "Despeses de gestió digital amb els {units} vals de l’objectiu, com a molt"
+        },
+        "maint": "Manteniment de la plataforma",
+        "gateway": "Passarel·la de pagament (Paycomet)",
+        "gatewayCovered": "Passarel·la de pagament (Paycomet), pagada per les Despeses de gestió digital",
+        "total": "Total per a KORUM i la passarel·la de pagament",
+        "totalSale": {
+          "EVENT": "Total per a KORUM i la passarel·la si es ven tot l’aforament",
+          "VOUCHER": "Total per a KORUM i la passarel·la, com a molt",
+          "VOUCHER_TARGET": "Total per a KORUM i la passarel·la amb els vals de l’objectiu, com a molt"
+        },
+        "noTextVersions": "El text públic no ha canviat des que es va publicar.",
+        "textVersionsTruncated": "Es mostren els {shown} canvis més recents de {total}.",
+        "sincePublication": "la publicació",
+        "textVersion": "Text que es va veure des de {from} fins a {to}:",
+        "reward": "Repte per curs: {reward}",
+        "breakdownShown": "Desglossament públic a la vista: {shown}"
+      }
     },
     "dossierUi": {
       "title": "Expedients en PDF",

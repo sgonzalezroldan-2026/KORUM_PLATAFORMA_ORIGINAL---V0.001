@@ -163,16 +163,18 @@ describe('QA-A04 · motor de reglas: formulario con salud de precios en vivo', (
     expect(screen.getByText(/Escribe un valor de 0,00 € a 100,00 %|Escribe un valor de 0 % a 100 %|Escribe un valor de 0,00 % a 100,00 %|Escribe un valor de 0 a 100 %/)).toBeInTheDocument();
   });
 
-  it('un campo que el servidor rechaza (taquilla a la venta) se marca y recibe el foco, con el mensaje de que no se ha guardado nada', async () => {
-    rulesActions.saveRulesAction.mockResolvedValue({ status: 'REJECTED', reason: 'TICKETING_ON_SALE', fields: ['ticketFeeFixedCents', 'ticketFeeBps'] });
+  // Desde el Sprint 5.18 (decisión 87) los gastos de gestión digital se cambian con taquillas a la venta (cada una conserva los suyos): el campo que el servidor
+  // todavía rechaza es la duración de las bolsas con comercios dentro.
+  it('un campo que el servidor rechaza (bolsa de comercios abierta) se marca y recibe el foco, con el mensaje de que no se ha guardado nada', async () => {
+    rulesActions.saveRulesAction.mockResolvedValue({ status: 'REJECTED', reason: 'CREDIT_POOL_OPEN', fields: ['creditPoolMaxDays'] });
     renderAll(form());
     await userEvent.click(screen.getByTestId('rules-save'));
-    expect(await screen.findByText(/No se ha guardado nada\. Hay una taquilla a la venta/)).toBeInTheDocument();
-    const fixed = screen.getByLabelText(/Gastos de gestión digital: fijo por entrada/);
-    expect(fixed).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByLabelText(/Gastos de gestión digital: % sobre el precio/)).toHaveAttribute('aria-invalid', 'true');
-    await waitFor(() => expect(fixed).toHaveFocus(), { timeout: 4000 });
-    expect(screen.getAllByText('Este valor no se puede guardar ahora. Déjalo como estaba y guarda de nuevo.')).toHaveLength(2);
+    expect(await screen.findByText(/No se ha guardado nada\. Hay comercios con dinero en la bolsa/)).toBeInTheDocument();
+    const pool = screen.getByLabelText(/Días que dura la bolsa de un comercio/);
+    expect(pool).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/Gastos de gestión digital: fijo por entrada/)).not.toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(pool).toHaveFocus(), { timeout: 4000 });
+    expect(screen.getAllByText('Este valor no se puede guardar ahora. Déjalo como estaba y guarda de nuevo.')).toHaveLength(1);
   });
 
   it('un fallo de red a mitad de guardado no promete que se pueda repetir: pide comprobar antes, con un botón para recargar', async () => {
@@ -208,11 +210,11 @@ describe('QA-A04 · motor de reglas: formulario con salud de precios en vivo', (
     expect(await screen.findByRole('link', { name: 'Volver a verificar mi identidad' })).toBeInTheDocument();
   });
 
-  it('el rechazo por una taquilla a la venta se explica sin culpar al formulario', async () => {
-    rulesActions.saveRulesAction.mockResolvedValue({ status: 'REJECTED', reason: 'TICKETING_ON_SALE', fields: ['ticketFeeFixedCents', 'ticketFeeBps'] });
+  it('el rechazo por una bolsa de comercios abierta se explica sin culpar al formulario', async () => {
+    rulesActions.saveRulesAction.mockResolvedValue({ status: 'REJECTED', reason: 'CREDIT_POOL_OPEN', fields: ['creditPoolMaxDays'] });
     renderAll(form());
     await userEvent.click(screen.getByTestId('rules-save'));
-    expect(await screen.findByText(/Hay una taquilla a la venta/)).toBeInTheDocument();
+    expect(await screen.findByText(/su fecha límite ya se les comunicó/)).toBeInTheDocument();
   });
 
   it('los niveles de la aportación voluntaria enseñan su importe en el selector', () => {

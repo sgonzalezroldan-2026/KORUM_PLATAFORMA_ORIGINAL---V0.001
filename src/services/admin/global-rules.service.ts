@@ -1,8 +1,6 @@
 import { categoryRuleSchema, categorySchema, reviewNote } from '@/core/admin/org-360-rules';
 import {
   changedRuleKeys,
-  changesTicketFee,
-  changesVoucherFee,
   globalRulesSchema,
   invalidRuleFields,
   MAX_ACKNOWLEDGEMENTS,
@@ -19,6 +17,8 @@ import { SETTING_DEFINITIONS } from '@/services/settings/setting-definitions';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
 import { defaultLotStates, moveLiveDefaultLot, trackUntrackedDefault } from '@/core/finance/exemption-lots';
 import { loadPricingHealth } from './pricing-health-data';
+import { tariffNoticeChanges } from '@/core/admin/tariff-notice';
+import { noticeGlobalTariffChange } from './tariff-notice.service';
 
 /**
  * Motor de reglas globales de la consola (Sprint 5.3, prototipo `sa-sub-rules`): tramos, fee de Mi Hucha, pasarela, gastos de gestión digital,
@@ -31,11 +31,13 @@ import { loadPricingHealth } from './pricing-health-data';
  * - **Las filas se bloquean antes de leer** (la global y las entidades sin tarifa propia): una reserva de cupos o una publicación a la vez se ordena con el guardado y nunca
  *   lee un valor viejo (auditoría financiera del 5.3, I2 y M3).
  * - **Una entidad guarda una copia de sus tarifas.** Las entidades sin tarifa propia (`customRules = false`) las igualan a las globales en la misma transacción,
- *   para que el Estudio, la compra de entradas y el BI lean lo mismo; las de tarifa propia no se tocan. Solo cambia lo que se calcula **desde ese momento**: una campaña
- *   ya publicada conserva su pizarra.
+ *   para que el Estudio y el BI lean lo mismo; las de tarifa propia no se tocan. Solo cambia lo que se calcula **desde ese momento**: una campaña ya publicada
+ *   conserva su pizarra y una taquilla o venta de vales, sus Gastos de gestión digital (Sprint 5.18, decisión 87: la compra los lee de la campaña).
+ * - **Aviso (Sprint 5.18):** un cambio de tarifas deja su fecha (la página de precios dice desde cuándo valen) y sale un email informativo a quienes firman en
+ *   las entidades a las que afecta (`tariff.changed`).
  */
 
-export type GlobalRulesRejection = 'INVALID' | 'STALE' | 'TICKETING_ON_SALE' | 'VOUCHERS_ON_SALE' | 'CREDIT_POOL_OPEN' | 'CATEGORY_EXISTS' | 'CATEGORY_NOT_FOUND' | 'ALERT_CHANGED' | 'ALERT_NOT_FOUND';
+export type GlobalRulesRejection = 'INVALID' | 'STALE' | 'CREDIT_POOL_OPEN' | 'CATEGORY_EXISTS' | 'CATEGORY_NOT_FOUND' | 'ALERT_CHANGED' | 'ALERT_NOT_FOUND';
 
 export class GlobalRulesRejectedError extends Error {
   constructor(
@@ -93,21 +95,6 @@ export async function loadGlobalRulesView(db: Db): Promise<GlobalRulesView> {
   return { rules, version: rulesVersionOf(rules) };
 }
 
-/**
- * Taquillas a la venta de un tipo: las que recaudan y las que ya cumplieron la meta o se celebraron sin liquidar (se pueden reabrir o aplazar). Los eventos
- * incluyen las taquillas sin tipo (anteriores a los tipos); las ventas de vales son las de tipo `VOUCHER`.
- */
-export function ticketingOnSaleWhere(now: Date, kind: 'EVENT' | 'VOUCHER') {
-  return {
-    format: 'TICKETING' as const,
-    status: { in: ['FUNDRAISING' as const, 'GOAL_REACHED' as const] },
-    AND: [
-      { OR: [{ closesAt: { gt: now } }, { payout: null }, { payout: { status: 'PENDING_DOUBLE_CHECK' as const } }] },
-      kind === 'VOUCHER' ? { ticketSubtype: 'VOUCHER' as const } : { OR: [{ ticketSubtype: null }, { ticketSubtype: 'EVENT' as const }] }
-    ]
-  };
-}
-
 /** Quién y desde dónde (HMAC de la IP y familia de navegador), para las operaciones que cambian precios o salen con el nombre de la plataforma. */
 export const auditWho = (actor: VerifiedSuperadminActor, meta?: RequestMeta) => ({ actorType: 'USER' as const, actorUserId: actor.userId, ipHash: meta?.ipHash ?? null, userAgent: coarseUserAgent(meta?.userAgent) });
 
@@ -131,7 +118,7 @@ function tariffCopyOf(rules: GlobalRulesInput) {
     voucherFeeBps: rules.voucherFeeBps,
     maintActive: rules.maintActive,
     maintPerInitCents: rules.maintPerInitCents,
-    maintAnnualCapCents: rules.maintAnnualCapCents,
+    // El tope anual del mantenimiento va aparte: subirlo empeora lo concedido en el curso y espera al siguiente (decisión 87, Sprint 5.18).
     exemptCapPerCampaignCents: rules.exemptCapPerCampaignCents,
     exemptCapPerCampaignBps: rules.exemptCapPerCampaignBps
   };
@@ -139,9 +126,9 @@ function tariffCopyOf(rules: GlobalRulesInput) {
 
 /**
  * Guarda las reglas globales y las propaga a las entidades sin tarifa propia. El límite exento mueve el cupo restante lo mismo (lo ya gastado no cambia; si el
- * límite nuevo no cubre lo gastado, la entidad conserva un límite igual a lo gastado y el cupo restante queda a 0). Con una taquilla a la venta en una de esas
- * entidades **no se pueden cambiar los gastos de gestión digital** (la compra de entradas lee la tarifa actual y cambiaría lo prometido y la meta), y con un comercio en la
- * bolsa **no se puede cambiar la duración de las bolsas** (cambiaría la fecha que ya se le comunicó). Cualquiera de los dos rechaza el guardado entero.
+ * límite nuevo no cubre lo gastado, la entidad conserva un límite igual a lo gastado y el cupo restante queda a 0). Los gastos de gestión digital se pueden cambiar
+ * con taquillas a la venta (Sprint 5.18, decisión 87): cada una cobra los suyos. Con un comercio en la bolsa **no se puede cambiar la duración de las bolsas**
+ * (cambiaría la fecha que ya se le comunicó): rechaza el guardado entero.
  */
 export async function saveGlobalRules(db: Db, actor: VerifiedSuperadminActor, raw: unknown, expectedVersion: string, now: Date = new Date(), meta?: RequestMeta): Promise<{ changed: number; organizationsUpdated: number }> {
   assertVerifiedSuperadmin(actor, 'rules.global_update', now);
@@ -164,17 +151,6 @@ export async function saveGlobalRules(db: Db, actor: VerifiedSuperadminActor, ra
     const eligible = { customRules: false, archivedAt: null };
     await tx.organization.updateMany({ where: eligible, data: { updatedAt: now } });
 
-    if (changesTicketFee(before, next)) {
-      const onSale = await tx.initiative.count({
-        // También un evento ya celebrado sin liquidar: se puede aplazar y volver a vender (Sprint 5.13), y su meta se calculó con la tarifa de entonces.
-        where: { ...ticketingOnSaleWhere(now, 'EVENT'), organization: eligible }
-      });
-      if (onSale > 0) throw new GlobalRulesRejectedError('TICKETING_ON_SALE', ['ticketFeeFixedCents', 'ticketFeeBps']);
-    }
-    // Lo mismo con los vales y su tarifa propia (Sprint 5.14a): una venta abierta cobraría otra cosa de lo que enseñó.
-    if (changesVoucherFee(before, next) && (await tx.initiative.count({ where: { ...ticketingOnSaleWhere(now, 'VOUCHER'), organization: eligible } })) > 0) {
-      throw new GlobalRulesRejectedError('VOUCHERS_ON_SALE', ['voucherFeeFixedCents', 'voucherFeeBps']);
-    }
     if (before.creditPoolMaxDays !== next.creditPoolMaxDays && (await tx.sponsor.count({ where: { creditPoolAt: { not: null } } })) > 0) {
       throw new GlobalRulesRejectedError('CREDIT_POOL_OPEN', ['creditPoolMaxDays']);
     }
@@ -186,22 +162,33 @@ export async function saveGlobalRules(db: Db, actor: VerifiedSuperadminActor, ra
     const exemptChanged = before.exemptLimitCents !== next.exemptLimitCents;
     let organizationsUpdated = 0;
     if (sameCopy) organizationsUpdated = (await tx.organization.updateMany({ where: eligible, data: { ...tariffCopyOf(next), updatedAt: now } })).count;
+    // Lo concedido se respeta durante su plazo (decisión 87, Sprint 5.18): una entidad cuyo tope anual del mantenimiento de este curso queda por debajo del nuevo lo
+    // conserva hasta la renovación (lo nuevo espera en `maintAnnualCapNextCents`); a la que baja, le vale al momento.
+    if (before.maintAnnualCapCents !== next.maintAnnualCapCents) {
+      const waiting = await tx.organization.updateMany({ where: { ...eligible, maintAnnualCapCents: { lt: next.maintAnnualCapCents } }, data: { maintAnnualCapNextCents: next.maintAnnualCapCents, updatedAt: now } });
+      const lowered = await tx.organization.updateMany({ where: { ...eligible, maintAnnualCapCents: { gte: next.maintAnnualCapCents } }, data: { maintAnnualCapCents: next.maintAnnualCapCents, maintAnnualCapNextCents: null, updatedAt: now } });
+      organizationsUpdated = Math.max(organizationsUpdated, waiting.count + lowered.count);
+    }
     if (exemptChanged) {
       // Lo gastado en el curso no cambia: cupo restante = límite nuevo − gastado. Si el límite nuevo no cubre lo gastado por una entidad, esa entidad se queda con un
       // límite igual a lo gastado y el cupo restante a 0: así no se pierde lo gastado y, si el límite global vuelve a subir, el cupo reaparece exacto (nunca se crea
       // cupo de la nada, a diferencia de recortar el límite a lo nuevo). Las filas están bloqueadas desde arriba: ninguna reserva cambia entre la lectura y la escritura.
       // Se agrupan por su resultado: una consulta por cada combinación, no una por entidad. La renovación del curso usa el límite global, no esta copia.
       // Con las partes (Sprint 5.18a2, decisión 135): lo que ya caducó no se resucita. Una entidad cuyo exento del curso caducó solo cambia su límite; la de exento
-      // vigente mueve además su parte, que conserva su fecha.
+      // vigente mueve además su parte, que conserva su fecha. Lo concedido se respeta (decisión 87, Sprint 5.18): a la de exento vigente, una **bajada** no le quita
+      // nada del curso en marcha (su límite y su parte se quedan; la renovación ya toma el límite global nuevo); una subida le vale al momento.
       const states = await defaultLotStates(tx, await tx.organization.findMany({ where: eligible, select: { id: true, quotaPeriod: true } }), now);
       const organizations = await tx.organization.findMany({ where: eligible, select: { id: true, quotaPeriod: true, exemptLimitCents: true, exemptRemainingCents: true } });
       const groups = new Map<string, { limitCents: number; remainingCents: number; ids: string[] }>();
       const remainingOf = new Map<string, number>();
+      const keptIds = new Set<string>();
       for (const organization of organizations) {
         const expired = states.get(organization.id) === 'EXPIRED';
+        const kept = !expired && next.exemptLimitCents < organization.exemptLimitCents;
+        if (kept) keptIds.add(organization.id);
         const usedCents = Math.max(0, organization.exemptLimitCents - organization.exemptRemainingCents);
-        const limitCents = expired ? next.exemptLimitCents : Math.max(next.exemptLimitCents, usedCents);
-        const remainingCents = expired ? organization.exemptRemainingCents : limitCents - usedCents;
+        const limitCents = kept ? organization.exemptLimitCents : expired ? next.exemptLimitCents : Math.max(next.exemptLimitCents, usedCents);
+        const remainingCents = kept || expired ? organization.exemptRemainingCents : limitCents - usedCents;
         remainingOf.set(organization.id, remainingCents);
         const key = `${limitCents}:${remainingCents}`;
         const group = groups.get(key) ?? { limitCents, remainingCents, ids: [] };
@@ -211,12 +198,15 @@ export async function saveGlobalRules(db: Db, actor: VerifiedSuperadminActor, ra
       for (const group of groups.values()) await tx.organization.updateMany({ where: { id: { in: group.ids }, ...eligible }, data: { exemptLimitCents: group.limitCents, exemptRemainingCents: group.remainingCents, updatedAt: now } });
       for (const organization of organizations) {
         const state = states.get(organization.id);
+        if (keptIds.has(organization.id)) continue;
         if (state === 'LIVE') await moveLiveDefaultLot(tx, organization.id, organization.quotaPeriod, remainingOf.get(organization.id) ?? 0, now);
         else if (state === 'UNTRACKED') await trackUntrackedDefault(tx, organization.id, organization.quotaPeriod, now);
       }
       if (!sameCopy) organizationsUpdated = organizations.length;
     }
-    await writeAudit(tx, { ...auditWho(actor, meta), action: 'rules.global_updated', targetType: 'GlobalConfig', targetId: 'GLOBAL', metadata: { changes, organizationsUpdated } });
+    // Fecha del cambio y email informativo a quien le afecta (decisión 87): lo publicado conserva lo que aceptó.
+    const emailsQueued = await noticeGlobalTariffChange(tx, tariffNoticeChanges(before, next), now);
+    await writeAudit(tx, { ...auditWho(actor, meta), action: 'rules.global_updated', targetType: 'GlobalConfig', targetId: 'GLOBAL', metadata: { changes, organizationsUpdated, emailsQueued } });
     return { changed, organizationsUpdated };
   });
 }

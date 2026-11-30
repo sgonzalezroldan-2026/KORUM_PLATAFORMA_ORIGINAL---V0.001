@@ -73,6 +73,8 @@ async function publishTicketing(page: Page, t: T, locale: Lang, slug: string, te
   await fill();
   await expect(page.getByTestId('studio-blockers')).toHaveCount(0);
   await page.getByTestId('studio-publish').click();
+  // Sprint 5.18 (decisión 87): las condiciones económicas se aceptan con su casilla antes de publicar.
+  await page.getByTestId('tariff-acceptance-check').check();
   await page.getByTestId('studio-confirm-publish').click();
   await server(page.getByTestId('studio-published')).toBeVisible(NAVIGATION);
   return Number(new URL(page.url()).searchParams.get('iniciativa'));
@@ -235,6 +237,8 @@ for (const locale of ['es', 'ca'] as const) {
       await checkPage(page, isMobile);
       await page.getByTestId('studio-publish').click();
       await expect(page.getByRole('alertdialog')).toContainText(money(goalCents));
+      // Sprint 5.18 (decisión 87): las condiciones económicas se aceptan con su casilla antes de publicar.
+      await page.getByTestId('tariff-acceptance-check').check();
       await page.getByTestId('studio-confirm-publish').click();
       await server(page.getByTestId('studio-published')).toBeVisible(NAVIGATION);
       await checkPage(page, isMobile);

@@ -148,6 +148,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'studio.exempt_category_saved',
     'studio.semantic_lock_triggered',
     'studio.semantic_lock_after_publish',
+    'studio.tariff_accepted',
+    'studio.public_text_changed',
     'exempt_review.submitted',
     'exempt_review.withdrawn',
     'exempt_review.approved',

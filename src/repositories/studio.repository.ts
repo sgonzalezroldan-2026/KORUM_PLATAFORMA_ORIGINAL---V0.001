@@ -7,6 +7,7 @@ import { bracketConfigFor } from '@/core/finance/tco.service';
 import { TICKETING_CATEGORY, type StudioVertical } from '@/core/studio/studio-draft';
 import { isForProfitSchool } from '@/core/ticketing/voucher-rules';
 import type { StudioCategory, StudioContext } from '@/core/studio/studio-board';
+import type { TariffRates } from '@/core/studio/tariff-terms';
 import { suspendedInitiativeIds } from './entity-standing';
 import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -58,6 +59,10 @@ const STUDIO_INITIATIVE_VIEW = {
   ticketMax: true,
   ticketsSold: true,
   ticketFeeMode: true,
+  // Gastos de gestión digital con los que se publicó una taquilla o venta de vales (Sprint 5.18): la pizarra de una ya publicada enseña los suyos, no los de hoy.
+  digitalFeeFixedCents: true,
+  digitalFeeBps: true,
+  updatedAt: true,
   ticketVenue: true,
   voucherValidUntil: true,
   voucherNoProductEnabled: true,
@@ -76,6 +81,8 @@ const STUDIO_INITIATIVE_VIEW = {
     take: 1,
     select: { id: true, status: true, submittedAt: true, deadlineAt: true, decidedAt: true, rejectReason: true, decisionNote: true, publishedAt: true, publishFailure: true, fingerprint: true }
   },
+  // Condiciones económicas con las que se publicó (Sprint 5.18): el Estudio de una campaña publicada dice desde cuándo las conserva.
+  tariffAcceptances: { where: { publishedAt: { not: null } }, take: 1, select: { acceptedAt: true } },
   // Votación de redimensionamiento (Sprint 4.4b): si se cerró con un proyecto, el Estudio enseña la campaña en solo lectura con su meta fija (Sprint 5.6).
   resizePoll: { select: { status: true, originalGoalCents: true, newGoalCents: true } }
 } as const;
@@ -84,6 +91,15 @@ export type StudioInitiative = NonNullable<Awaited<ReturnType<typeof findStudioI
 
 async function findStudioInitiative(db: Db, organizationId: string, initiativeId: number) {
   return db.initiative.findFirst({ where: { id: initiativeId, organizationId }, select: STUDIO_INITIATIVE_VIEW });
+}
+
+/** Una categoría propia con el mismo nombre que una global manda sobre ella, como en el prototipo (`getEffectiveCategoriesForSchool`); la de taquilla siempre existe. */
+function effectiveCategories(globalCategories: readonly StudioCategory[], customCategories: readonly StudioCategory[]): StudioCategory[] {
+  const byName = new Map<string, StudioCategory>();
+  for (const category of [...globalCategories, ...customCategories]) byName.set(category.name, { name: category.name, icon: category.icon, rule: category.rule });
+  const categories = [...byName.values()];
+  if (!byName.has(TICKETING_CATEGORY)) categories.push({ name: TICKETING_CATEGORY, icon: '🎟️', rule: 'EXEMPT' });
+  return categories;
 }
 
 /**
@@ -120,7 +136,8 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
         voucherFeeBps: true,
         legalForm: true,
         donationPresetsCents: true,
-        defaultDonationIdx: true
+        defaultDonationIdx: true,
+        tariffsChangedAt: true
       }
     }),
     db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } }),
@@ -129,11 +146,7 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
   ]);
   if (!organization) throw new ResourceNotFoundError('Entidad');
 
-  // Una categoría propia con el mismo nombre que una global manda sobre ella, como en el prototipo (`getEffectiveCategoriesForSchool`).
-  const byName = new Map<string, StudioCategory>();
-  for (const category of [...globalCategories, ...customCategories]) byName.set(category.name, { name: category.name, icon: category.icon, rule: category.rule });
-  const categories = [...byName.values()];
-  if (!byName.has(TICKETING_CATEGORY)) categories.push({ name: TICKETING_CATEGORY, icon: '🎟️', rule: 'EXEMPT' });
+  const categories = effectiveCategories(globalCategories, customCategories);
 
   return {
     organizationName: organization.name,
@@ -155,7 +168,35 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
     maxCampaignDays: global.maxCampaignDays,
     categories,
     kybVerified: organization.kybStatus === 'VERIFIED',
+    tariffsChangedAt: organization.tariffsChangedAt?.toISOString() ?? null,
     entityLeaving: (await db.organizationExit.count({ where: { organizationId, status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } } })) > 0
+  };
+}
+
+/**
+ * Solo las tarifas de la entidad (Sprint 5.18): las mismas fuentes que `loadStudioContext` (tramos y pasarela globales, el resto de la copia de la entidad), sin los
+ * cupos. La publicación las vuelve a leer con la fila de la entidad ya bloqueada para no publicar con unas tarifas que el Super-Admin acaba de cambiar.
+ */
+export async function loadTariffRates(db: Db, organizationId: string): Promise<TariffRates> {
+  const [organization, global] = await Promise.all([
+    db.organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      select: { customRules: true, t1Bps: true, t2Bps: true, t3Bps: true, maintActive: true, maintPerInitCents: true, maintAnnualCapCents: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true, exemptCapPerCampaignCents: true, exemptCapPerCampaignBps: true }
+    }),
+    db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { bracketMode: true, t1MaxCents: true, t2MaxCents: true, t1Bps: true, t2Bps: true, t3Bps: true, gatewayPctBps: true, gatewayFixedCents: true } })
+  ]);
+  const [globalCategories, customCategories] = await Promise.all([
+    db.globalCategory.findMany({ select: { name: true, icon: true, rule: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
+    db.organizationCategory.findMany({ where: { organizationId }, select: { name: true, icon: true, rule: true }, orderBy: { id: 'asc' } })
+  ]);
+  return {
+    bracket: bracketConfigFor(global, organization),
+    gateway: { pctBps: global.gatewayPctBps, fixedCents: global.gatewayFixedCents },
+    maint: { active: organization.maintActive, perInitCents: organization.maintPerInitCents, annualCapCents: organization.maintAnnualCapCents },
+    ticketFee: { fixedCents: organization.ticketFeeFixedCents, pctBps: organization.ticketFeeBps },
+    voucherFee: { fixedCents: organization.voucherFeeFixedCents, pctBps: organization.voucherFeeBps },
+    exemptCap: { maxCents: organization.exemptCapPerCampaignCents, maxBps: organization.exemptCapPerCampaignBps },
+    categories: effectiveCategories(globalCategories, customCategories)
   };
 }
 

@@ -31,7 +31,7 @@ export interface VoucherBoard {
   /** La compra más grande: `MAX_VOUCHERS_PER_ORDER` vales. */
   largestQuantity: number;
   feeLargestCents: number;
-  /** Gastos de gestión y pasarela si cada vale fuera una compra (el máximo posible). */
+  /** Gastos de gestión: lo máximo que pueden sumar los vales del tope u objetivo (`maxDigitalFeesCents`). Pasarela: si cada vale fuera una compra. */
   totalDigitalFeesCents: number;
   totalGatewayCostCents: number;
   maintFeeCents: number;
@@ -65,6 +65,31 @@ function worstNetPerVoucherCents(context: StudioContext, draft: StudioDraft): nu
   return worst;
 }
 
+/**
+ * Lo máximo que pueden sumar los Gastos de gestión digital de `units` vales, se compren como se compren (Sprint 5.18, auditoría financiera): con un fijo por compra
+ * suele ser un vale por compra, pero sin fijo el redondeo del porcentaje puede hacer que una compra de varios pague más que la suma por unidad. Es una mochila sin
+ * límite de piezas (1 a `MAX_VOUCHERS_PER_ORDER` vales por compra): hasta M² vales se calcula entera; por encima, el óptimo usa casi solo la compra de mejor gasto
+ * por vale (de cualquier grupo de p compras de otro tamaño se puede quitar un trozo que sume un múltiplo de p), así que se añaden esas y se calcula el resto.
+ */
+export function maxDigitalFeesCents(context: StudioContext, draft: StudioDraft, units: number): number {
+  if (units <= 0 || draft.ticketPriceCents <= 0) return 0;
+  const largest = Math.min(MAX_VOUCHERS_PER_ORDER, units);
+  const fees = [0];
+  for (let quantity = 1; quantity <= largest; quantity += 1) fees.push(chargeOf(context, draft, quantity)?.serviceFeeCents ?? 0);
+  let bestSize = 1;
+  for (let quantity = 2; quantity <= largest; quantity += 1) if (fees[quantity]! * bestSize > fees[bestSize]! * quantity) bestSize = quantity;
+  const square = MAX_VOUCHERS_PER_ORDER * MAX_VOUCHERS_PER_ORDER;
+  const repeats = units > square ? Math.floor((units - square) / bestSize) : 0;
+  const rest = units - repeats * bestSize;
+  const best = new Array<number>(rest + 1).fill(0);
+  for (let n = 1; n <= rest; n += 1) {
+    let value = 0;
+    for (let quantity = 1; quantity <= Math.min(largest, n); quantity += 1) value = Math.max(value, fees[quantity]! + best[n - quantity]!);
+    best[n] = value;
+  }
+  return repeats * fees[bestSize]! + best[rest]!;
+}
+
 /** `maintFeeCents` fija el mantenimiento de una venta ya publicada, que no se recalcula. */
 export function computeVoucherBoard(context: StudioContext, draft: StudioDraft, frozenMaintFeeCents?: number): VoucherBoard {
   const units = voucherUnits(draft);
@@ -91,7 +116,7 @@ export function computeVoucherBoard(context: StudioContext, draft: StudioDraft, 
     buyerOneCents: one?.totalChargedCents ?? 0,
     largestQuantity: MAX_VOUCHERS_PER_ORDER,
     feeLargestCents: largest?.serviceFeeCents ?? 0,
-    totalDigitalFeesCents: feeOneCents * units,
+    totalDigitalFeesCents: maxDigitalFeesCents(context, draft, units),
     totalGatewayCostCents: gatewayOneCents * units,
     maintFeeCents,
     maintShortfallCents: Math.max(0, maintFeeCents - goalCents),

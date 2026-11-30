@@ -1293,7 +1293,7 @@
         "subject": "“{initiative}” is cancelled: we are refunding 100%",
         "preheader": "It goes back in full to your original payment method.",
         "title": "Event cancelled",
-        "body": "{organization} has cancelled “{initiative}”. We are refunding 100% of what you paid for your tickets, digital management fees included. Your tickets are no longer valid.",
+        "body": "{organization} has cancelled “{initiative}”. We are refunding 100% of what you paid for your tickets, digital handling fees included. Your tickets are no longer valid.",
         "how": "It goes back to your original payment method (card or Bizum) without you having to do anything. It may take a few days to show.",
         "cta": "See the organisation’s page"
       },
@@ -1303,7 +1303,7 @@
         "title": "The event has a new date",
         "body": "{organization} has changed the date of “{initiative}”. The new date is {date}.",
         "keep": "If it suits you, you do not need to do anything: your tickets are valid for the new date.",
-        "refund": "If not, you can get 100% back (digital management fees included) until {until} with the button in this email.",
+        "refund": "If not, you can get 100% back (digital handling fees included) until {until} with the button in this email.",
         "private": "This link is only for you: do not forward it.",
         "previousDate": "Previous date",
         "newDate": "New date",
@@ -1541,6 +1541,93 @@
         "note": "What KORUM explains: {note}",
         "next": "The campaign stays in the Studio as a draft, without charging anything. You can correct it and send it again, or move it to a bracket category and publish it straight away."
       }
+    },
+    "tariff": {
+      "facts": {
+        "campaign": "Campaign",
+        "acceptedAt": "Conditions accepted on",
+        "goal": "Goal",
+        "exempt": "Commission-free (exempt amount and grant)",
+        "commission": "KORUM commission ({rate})",
+        "digitalFee": {
+          "EVENT": "Digital handling fee per ticket",
+          "VOUCHER": "Digital handling fee for a one-voucher purchase"
+        },
+        "digitalFeeTotal": {
+          "EVENT": "Digital handling fees with the {units} tickets sold",
+          "VOUCHER": "Digital handling fees, at most ({units} vouchers)",
+          "VOUCHER_TARGET": "Digital handling fees with the {units} target vouchers, at most"
+        },
+        "maint": "Platform maintenance",
+        "gateway": "Payment gateway (Paycomet)",
+        "gatewayCovered": "Payment gateway (Paycomet), already paid by the digital handling fees",
+        "total": "Total for KORUM and the payment gateway",
+        "totalSale": {
+          "EVENT": "Total for KORUM and the gateway if the event sells out",
+          "VOUCHER": "Total for KORUM and the gateway, at most",
+          "VOUCHER_TARGET": "Total for KORUM and the gateway with the target vouchers, at most"
+        }
+      },
+      "accepted": {
+        "subject": "“{title}” has been published with these conditions",
+        "preheader": "What is deducted from the organisation, in euros, and it stays until the end.",
+        "title": "Financial conditions accepted",
+        "body": {
+          "BUDGET": "“{title}” is now live with the financial conditions a signer of the organisation accepted when publishing it. We are sending them to everyone who signs for the organisation so you have them to hand.",
+          "EVENT": "The event “{title}” is now on sale with the financial conditions a signer of the organisation accepted when publishing it. We are sending them to everyone who signs for the organisation so you have them to hand.",
+          "VOUCHER": "The voucher sale “{title}” is now open with the financial conditions a signer of the organisation accepted when publishing it. We are sending them to everyone who signs for the organisation so you have them to hand."
+        },
+        "kept": "They stay until it ends, even if KORUM changes its rates later.",
+        "feeMode": {
+          "ADD": "Buyers pay the digital handling fees on top of the price.",
+          "INC": "The digital handling fees are included in the price: they come out of what the organisation receives."
+        },
+        "cta": "See the campaign in the Studio"
+      },
+      "changed": {
+        "subject": "KORUM is changing some rates",
+        "preheader": "From {date}, for anything you publish from now on.",
+        "title": "Some rates are changing",
+        "body": {
+          "GLOBAL": "From {date}, these KORUM rates change for anything you publish from that moment on:",
+          "ENTITY": "From {date}, these rates of your organisation change for anything you publish from that moment on:"
+        },
+        "published": "What you have already published does not change: each campaign, event or voucher sale keeps, until it ends, the conditions you accepted when publishing it.",
+        "granted": "What has been granted is honoured for its period: if the commission-free amount goes down or the annual maintenance cap goes up, it applies to you from the next school year and you keep what you had this year. Before publishing, the Studio always shows you the figures in euros to accept them.",
+        "fromTo": "{from} → {to}",
+        "keys": {
+          "bracketMode": "How the brackets apply",
+          "t1MaxCents": "First bracket limit",
+          "t2MaxCents": "Second bracket limit",
+          "t1Bps": "First bracket commission",
+          "t2Bps": "Second bracket commission",
+          "t3Bps": "Third bracket commission",
+          "maintActive": "Maintenance charge",
+          "maintPerInitCents": "Maintenance per campaign",
+          "maintAnnualCapCents": "Annual maintenance cap",
+          "gatewayPctBps": "Payment gateway (variable)",
+          "gatewayFixedCents": "Payment gateway (fixed per payment)",
+          "ticketFeeFixedCents": "Ticket digital handling fee (fixed)",
+          "ticketFeeBps": "Ticket digital handling fee (% of the price)",
+          "voucherFeeFixedCents": "Voucher digital handling fee (fixed per purchase)",
+          "voucherFeeBps": "Voucher digital handling fee (% of the purchase)",
+          "sponsorFeeBps": "Handling fee for advertising businesses",
+          "sponsorDonationFeeBps": "Handling fee for business donations",
+          "exemptLimitCents": "Commission-free amount each school year",
+          "exemptionValidityMonths": "Validity of the commission-free amount",
+          "exemptCapPerCampaignCents": "Commission-free cap per campaign (euros)",
+          "exemptCapPerCampaignBps": "Commission-free cap per campaign (%)"
+        },
+        "values": {
+          "on": "On",
+          "off": "Off",
+          "FLAT": "One bracket for the whole campaign",
+          "MARGINAL": "In parts, each bracket at its own rate",
+          "months": "{months, plural, one {# month} other {# months}}"
+        },
+        "ctaGlobal": "See the current rates",
+        "ctaEntity": "Open the Studio"
+      }
     }
   },
   "nav": {
@@ -1667,7 +1754,7 @@
         "Registering an organisation: free.",
         "Each school year you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later), for your first-term campaigns; after that, {t1Rate}, {t2Rate} or {t3Rate} depending on the size of the initiative (bands up to {t1Max} and {t2Max}).",
         "Payment gateway: {gatewayRate} plus {gatewayFixed} per contribution, included in the goal families see.",
-        "Tickets: “digital management fees” of {ticketFixed} plus {ticketRate} of the price.",
+        "Tickets: “digital handling fees” of {ticketFixed} plus {ticketRate} of the price.",
         "Business sponsorship: 100% of the chosen level reaches the initiative; the advertising management fee ({sponsorFee} plus VAT) is added on top.",
         "Maximum campaign length: {maxDays} days."
       ],
@@ -1695,7 +1782,7 @@
       "gatewayLabel": "Payment gateway (Paycomet)",
       "gatewayValue": "{gatewayRate} plus {gatewayFixed} per contribution, included in the goal families see",
       "ticketsLabel": "Tickets",
-      "ticketsValue": "“Digital management fees”: {ticketFixed} plus {ticketRate} of the price, always itemised before paying",
+      "ticketsValue": "“Digital handling fees”: {ticketFixed} plus {ticketRate} of the price, always itemised before paying",
       "sponsorsLabel": "Business sponsorship",
       "sponsorsValue": "100% of the chosen level reaches the initiative. The advertising management fee ({sponsorFee} plus VAT) is added on top and paid by the business",
       "voluntaryLabel": "Voluntary contribution to KORUM",
@@ -1706,7 +1793,11 @@
       "durationValue": "{maxDays} days from publication",
       "disclaimer": "The final goal of each initiative is calculated by the organisation’s Studio with its real quote; the simulator on the home page gives an estimate.",
       "socialLabel": "Social causes: school trips, summer camps, study trips, grants and donations",
-      "socialValue": "0% commission. KORUM reviews them within 5 days and, if approved, they carry the “Social cause reviewed by KORUM” seal, which gives families confidence"
+      "socialValue": "0% commission. KORUM reviews them within 5 days and, if approved, they carry the “Social cause reviewed by KORUM” seal, which gives families confidence",
+      "vouchersLabel": "Vouchers",
+      "vouchersValue": "“Digital handling fees”: {voucherFixed} plus {voucherRate} of each purchase (not per voucher), always itemised before paying",
+      "inForceSince": "Rates in force since {date}.",
+      "keptPerCampaign": "When publishing each campaign, event or voucher sale, the organisation sees and accepts its figures in euros, and keeps them until the end even if these rates change."
     },
     "pages": {
       "colegios": {
@@ -1791,7 +1882,7 @@
           {
             "title": "What it costs",
             "paragraphs": [
-              "Registration is free and each season you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later). Tickets carry “digital management fees” of {ticketFixed} plus {ticketRate} of the price, always itemised before paying."
+              "Registration is free and each season you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later). Tickets carry “digital handling fees” of {ticketFixed} plus {ticketRate} of the price, always itemised before paying."
             ]
           }
         ],
@@ -1960,7 +2051,7 @@
               "The organisation pays nothing to register.",
               "Families contribute to the goal and, if they wish, a voluntary contribution to KORUM that arrives unticked.",
               "Businesses pay the sponsorship level, which arrives in full, plus the advertising management fee.",
-              "Whoever buys a ticket pays the “digital management fees”, always in plain sight."
+              "Whoever buys a ticket pays the “digital handling fees”, always in plain sight."
             ]
           },
           {
@@ -4191,14 +4282,15 @@
         "PROBLEMS": "Nothing was saved. Fix this first:",
         "BLOCKED": "The draft was saved, but it cannot be published yet:",
         "NOT_EDITABLE": "This campaign can no longer be edited.",
-        "STALE_BOARD": "The organisation’s allowances changed and the goal is no longer the one you saw. We recalculated the board: review it and publish again.",
+        "STALE_BOARD": "The campaign figures have changed since you opened the board (the organisation’s allowances: exempt amount, medal grant or maintenance cap). We recalculated the board: review it and accept the conditions again to publish.",
         "QUOTA": "The organisation no longer has enough allowance for this campaign. The draft was saved: review the board.",
         "NOT_PUBLISHABLE": "It could not be published right now. The draft was saved: check that everything is complete and try again.",
         "TOO_MANY_DRAFTS": "There are too many open drafts. Publish or finish one before creating another.",
         "FORBIDDEN": "You do not have permission to do this.",
         "generic": "Something went wrong. Nothing has been lost: try again.",
         "SEMANTIC_LOCK": "Nothing was saved: the text mentions equipment or infrastructure and this campaign was published in a 0% commission category. Keep the original description.",
-        "IN_REVIEW": "The campaign is under review by KORUM and cannot be changed. If you want to edit it, withdraw it from review first."
+        "IN_REVIEW": "The campaign is under review by KORUM and cannot be changed. If you want to edit it, withdraw it from review first.",
+        "TARIFF_CHANGED": "KORUM changed its rates while you were preparing the campaign. We recalculated the board with the new ones: review the conditions and accept them again to publish."
       },
       "actions": {
         "publish": "Save and publish on KORUM",
@@ -4213,7 +4305,11 @@
         "publishReview": "Send for review and publish"
       },
       "confirm": {
-        "title": "Publish the campaign with a goal of {goal}?",
+        "title": {
+          "BUDGET": "Publish the campaign with a goal of {goal}?",
+          "EVENT": "Publish the event with a goal of {goal}?",
+          "VOUCHER": "Publish the voucher sale with a goal of {goal}?"
+        },
         "body": "Publishing reserves the organisation’s allowances, and the budget, price, capacity and closing date ({date}) can no longer be changed. Families will be able to take part from this moment.",
         "yes": "Yes, publish",
         "no": "No, keep editing",
@@ -4221,7 +4317,9 @@
         "reviewTitle": "Send the campaign for KORUM review with a goal of {goal}?",
         "reviewBody": "As it is in a 0% category, KORUM reviews it before it is published, within {days} days at most; if we have not replied before then, it publishes itself. In the meantime it takes no payments and cannot be edited. When it is published the allowances are reserved, and the budget, what the money is for and the closing date ({date}) can no longer change. If it publishes itself without our review, it does not carry the seal.",
         "commitment": "We commit to using what is raised only for what we declared. If, at payout, the invoice does not match, KORUM may charge the normal commission for its bracket (terms for organisations, point 6.1).",
-        "sendToReview": "Yes, send for review"
+        "sendToReview": "Yes, send for review",
+        "acceptHint": "To publish, tick the financial conditions box.",
+        "acceptHintReview": "To send it, tick the financial conditions box and the commitment box."
       },
       "saved": {
         "draft": "Draft saved. Current goal: {goal}.",
@@ -4469,6 +4567,56 @@
       "submitted": {
         "title": "Sent for review",
         "body": "KORUM reviews it within {days} days at most and lets you know by email. If we have not replied before then, it publishes itself. In the meantime it takes no payments. If it publishes itself, it does not carry the seal."
+      },
+      "terms": {
+        "commission": "KORUM commission ({rate})",
+        "digitalFeeTotal": {
+          "EVENT": "Digital handling fees with the {units} tickets sold",
+          "VOUCHER": "Digital handling fees, at most ({units} vouchers)",
+          "VOUCHER_TARGET": "Digital handling fees with the {units} target vouchers, at most"
+        },
+        "maint": "Platform maintenance charge",
+        "gateway": "Payment gateway cost (Paycomet)",
+        "total": "Total for KORUM and the payment gateway",
+        "totalSale": {
+          "EVENT": "Total for KORUM and the gateway if the event sells out",
+          "VOUCHER": "Total for KORUM and the gateway, at most, if every voucher is sold",
+          "VOUCHER_TARGET": "Total for KORUM and the gateway with the target vouchers, at most (it rises in proportion if more are sold)"
+        },
+        "feeMode": {
+          "ADD": "Buyers pay the digital handling fees on top of the price.",
+          "INC": "The digital handling fees are included in the price: they come out of what the organisation receives."
+        },
+        "overGoal": "If the campaign goes past its goal, the extra amount pays the same {rate} and the real cost of its gateway.",
+        "title": {
+          "BUDGET": "Financial conditions of this campaign",
+          "EVENT": "Financial conditions of this event",
+          "VOUCHER": "Financial conditions of this voucher sale"
+        },
+        "accept": {
+          "BUDGET": "I have reviewed and accept these financial conditions for this campaign.",
+          "EVENT": "I have reviewed and accept these financial conditions for this event.",
+          "VOUCHER": "I have reviewed and accept these financial conditions for this voucher sale."
+        },
+        "exemptNote": "In addition, {amount} of the goal is commission-free (exempt amount and medal grant): it is not charged and not added above.",
+        "digitalFeeNote": {
+          "EVENT": "For each ticket, {amount} of digital handling fees.",
+          "VOUCHER": "Digital handling fees are charged per purchase, not per voucher: a one-voucher purchase pays {amount}."
+        },
+        "gatewayCoveredNote": "The payment gateway cost (Paycomet), about {amount}, comes out of those digital handling fees: it is not added separately.",
+        "kept": {
+          "BUDGET": "These conditions stay until the campaign ends, even if KORUM changes its rates later.",
+          "EVENT": "These conditions stay until the event ends, even if KORUM changes its rates later.",
+          "VOUCHER": "These conditions stay until the voucher sale ends, even if KORUM changes its rates later."
+        }
+      },
+      "tariffNotice": {
+        "changed": "KORUM changed its rates on {date}, after you saved this draft. The board is already calculated with the new ones: review it before publishing.",
+        "kept": {
+          "BUDGET": "This campaign keeps, until it ends, the financial conditions you accepted on {date}, even if KORUM changes its rates.",
+          "EVENT": "This event keeps, until it ends, the financial conditions you accepted on {date}, even if KORUM changes its rates.",
+          "VOUCHER": "This voucher sale keeps, until it ends, the financial conditions you accepted on {date}, even if KORUM changes its rates."
+        }
       }
     },
     "payouts": {
@@ -4882,7 +5030,7 @@
         "rescheduleConfirm": "Move it to {date} and notify",
         "tooLate": "The date can no longer be changed: there would not be time for the 14-day refund period before the payout. If the event cannot go ahead, cancel it and 100% will be refunded.",
         "back": "Back",
-        "cancelWarning": "{count, plural, =0 {The event will be closed and door check-in will stop working. This cannot be undone.} one {The ticket sold will be refunded in full, digital management fees included, and we will notify whoever bought it. Door check-in will stop working. This cannot be undone.} other {The # tickets sold will be refunded in full, digital management fees included, and we will notify whoever bought them. Door check-in will stop working. This cannot be undone.}}",
+        "cancelWarning": "{count, plural, =0 {The event will be closed and door check-in will stop working. This cannot be undone.} one {The ticket sold will be refunded in full, digital handling fees included, and we will notify whoever bought it. Door check-in will stop working. This cannot be undone.} other {The # tickets sold will be refunded in full, digital handling fees included, and we will notify whoever bought them. Door check-in will stop working. This cannot be undone.}}",
         "cancelYes": "Yes, cancel the event",
         "cancelNo": "Do not cancel it",
         "cancelledWithSales": "Event cancelled. We are refunding 100% to the buyers and letting them know by email.",
@@ -5709,7 +5857,7 @@
         "running": "Fixing…",
         "done": "Tariffs fixed.",
         "explainAvailable": "Raises to the global values the entity’s own tariffs that are below them (for its next campaigns).",
-        "explainPublished": "This campaign is already published: its board is not touched, so the entity receives what it was shown (and, if it has a box office on sale, neither are the management fees of its tickets). The warning stays until it ends.",
+        "explainPublished": "This campaign is already published: its board is not touched, so the organisation receives what it was shown (and a box office or voucher sale keeps the handling fees it was published with). The warning stays until it ends.",
         "explainNothing": "There are no tariffs to fix without changing what was already promised to the entity.",
         "problem": {
           "FAILED": "Could not fix it. Please try again.",
@@ -5797,8 +5945,6 @@
         "INCOMPLETE": "Documents or the holder’s tax ID are missing: it cannot be verified.",
         "LEY49_NOT_DECLARED": "The entity has not declared the Law 49/2002 regime: it cannot be accredited.",
         "SPLIT_ID_IN_USE": "That destination account identifier is already used by another entity.",
-        "PUBLISHED_TICKETING": "The entity has a box office on sale: its ticket management fees are not changed in the meantime, because they would change what was already promised. Try again when it ends.",
-        "PUBLISHED_VOUCHERS": "The organisation has a voucher sale open: its voucher handling fees are not changed in the meantime, because they would change what was already promised. Try again when it ends.",
         "LIMIT_BELOW_USED": "The commission-free amount for the school year cannot be lower than what the organisation has already spent this school year.",
         "ENTITY_CLOSED": "The entity is already closed.",
         "INITIATIVE_NOT_LIVE": "That campaign has already ended: it cannot be suspended.",
@@ -5948,8 +6094,8 @@
           "t3Bps": "Bracket 3",
           "sponsorFeeBps": "Management fee for businesses with advertising",
           "fullIntegrityCheckCents": "Suggested voluntary contribution (KORUM guarantee)",
-          "ticketFeeFixedCents": "Fixed digital management fees per ticket",
-          "ticketFeeBps": "Variable digital management fees on the price",
+          "ticketFeeFixedCents": "Fixed digital handling fees per ticket",
+          "ticketFeeBps": "Variable digital handling fees on the price",
           "voucherFeeFixedCents": "Digital handling fees for vouchers, fixed per purchase",
           "voucherFeeBps": "Digital handling fees for vouchers, variable on the purchase",
           "maintPerInitCents": "Maintenance charge per initiative",
@@ -5960,12 +6106,16 @@
         },
         "fieldError": "Enter a positive number with at most 2 decimals and within the allowed range.",
         "maintActive": "Charge maintenance to this entity",
-        "futureOnly": "If you change the commission-free amount for the school year, what is left to use goes up or down by the same amount and keeps its date; what has already been spent does not change and what has already expired does not come back.",
+        "futureOnly": "If you raise the year’s commission-free amount, what is left to use goes up by the same amount and keeps its date; if you lower it, or raise the annual maintenance cap, the organisation keeps this year’s and the new one applies from the next year. What has already been spent does not change and what has already expired does not come back.",
         "saving": "Saving…",
         "saveCustom": "Save the custom tariff",
         "saveGlobal": "Go back to the global values",
         "doneCustom": "Custom tariff saved.",
-        "doneGlobal": "The entity is back on the global values."
+        "doneGlobal": "The entity is back on the global values.",
+        "courseKept": {
+          "exempt": "This school year the organisation keeps a commission-free amount of {amount}.",
+          "maintCap": "This school year the organisation keeps an annual maintenance cap of {amount}."
+        }
       },
       "categories": {
         "title": "Entity categories",
@@ -6259,8 +6409,6 @@
       "reason": {
         "INVALID": "Check the marked fields: one of the values is not valid.",
         "STALE": "Someone else saved changes while you were editing. Reload the page to see their changes and make yours again.",
-        "TICKETING_ON_SALE": "Nothing has been saved. A ticket sale is open at an organisation without its own rates and the digital handling fees cannot change until it ends, because they would change what has already been promised to buyers. Leave those two fields as they were and save again.",
-        "VOUCHERS_ON_SALE": "Nothing has been saved. A voucher sale is open at an organisation without its own rates and its digital handling fees cannot change until it ends, because they would change what has already been promised to buyers. Leave those two fields as they were and save again.",
         "CATEGORY_EXISTS": "A category with that name already exists.",
         "CATEGORY_NOT_FOUND": "That category no longer exists.",
         "ALERT_CHANGED": "The rules changed and this warning is now a different one.",
@@ -6294,7 +6442,7 @@
           "MARGINAL": "In marginal mode the commission grows continuously with the budget: each band charges only its own part and there is no cliff effect."
         },
         "exempt": "Commission-free amount per school year",
-        "exemptHint": "This is each organisation’s commission-free amount at the start of the school year. If it changes, what each organisation has left moves by the same amount, keeping its date; what has already been spent does not change and what has already expired does not come back.",
+        "exemptHint": "This is each organisation’s commission-free amount at the start of the school year. If it goes up, what each organisation has left goes up by the same amount at once, keeping its date. If it goes down, nothing is taken from the current year: the new amount applies from the next school year. What has already been spent does not change and what has already expired does not come back.",
         "t1Max": "Band 1 limit",
         "t2Max": "Band 2 limit",
         "t1": "Band 1 fee",
@@ -6330,7 +6478,7 @@
         "active": "Switch on the maintenance charge globally",
         "perInit": "Charge per initiative",
         "cap": "Maximum annual cap per organisation",
-        "capHint": "Once the cap is reached, the rest of the school year shows €0.00."
+        "capHint": "Once the cap is reached, the rest of the school year shows €0.00. Lowering it applies at once; raising it lets each organisation keep this year’s cap, and the new one applies from the next year."
       },
       "duration": {
         "title": "Duration of campaigns and shop credit pools",
@@ -8453,7 +8601,7 @@
       "amount": "We would refund you",
       "rules": {
         "keep": "If you do not ask for a refund, your tickets are valid for the new date.",
-        "refund": "You can ask for it until {date}. You get 100% back, digital management fees included.",
+        "refund": "You can ask for it until {date}. You get 100% back, digital handling fees included.",
         "how": "It goes back to your original payment method (card or Bizum) and may take a few days to show. Your tickets will stop being valid.",
         "used": "{count, plural, one {One of your purchases has already been used at the door: it is not refunded.} other {# of your purchases have already been used at the door: they are not refunded.}}"
       },
@@ -9425,7 +9573,9 @@
         "initiative_saved": "Campaign saved in the Studio",
         "initiative_published": "Campaign published",
         "draft_discarded": "Draft discarded",
-        "exempt_category_saved": "0% category: campaign saved with it"
+        "exempt_category_saved": "0% category: campaign saved with it",
+        "tariff_accepted": "Financial conditions of a campaign accepted",
+        "public_text_changed": "Public text of a fundraising campaign changed (the previous one is kept)"
       },
       "superadmin": {
         "access": "KORUM lookup from its console",
@@ -9658,7 +9808,9 @@
         "audit": "Activity log",
         "notes": "Notes",
         "ledgerEntity": "Piggy bank movements",
-        "checksEntity": "Check against the movements"
+        "checksEntity": "Check against the movements",
+        "terms": "Financial conditions accepted",
+        "textVersions": "Earlier texts of the page"
       },
       "labels": {
         "reference": "Case file reference",
@@ -10078,6 +10230,10 @@
           "submitted": "Acknowledgement of a 0% campaign sent for review",
           "approved": "Notice of a 0% campaign approved or published",
           "rejected": "Notice of a 0% campaign not approved"
+        },
+        "tariff": {
+          "accepted": "Financial conditions accepted on publishing",
+          "changed": "Notice of a change of rates"
         }
       },
       "payoutGapMismatch": "WARNING: less left the piggy bank than the amount for the project and the fee together. The ledger needs to be reviewed.",
@@ -10085,7 +10241,40 @@
       "matchingUndone": "Matching 2x pool: what it stopped adding when donations were refunded",
       "movementLineUncounted": "Over the whole campaign · {kind} · {side} · {account} · {total}",
       "movementsOmitted": "This campaign has {total, number} movements: too many to add up here. The checks further down do cover all of them.",
-      "matchingDetail": "Detail, not added (already in the line above): {count, plural, one {# release from the pool} other {# releases from the pool}} · {status} · {total}"
+      "matchingDetail": "Detail, not added (already in the line above): {count, plural, one {# release from the pool} other {# releases from the pool}} · {status} · {total}",
+      "terms": {
+        "none": "No accepted conditions on record: the campaign has not been published yet or was published before they were stored (December 2026).",
+        "acceptedAt": "Accepted on",
+        "publishedAt": "Published with them on",
+        "viaReview": "They were accepted when the campaign was sent for KORUM review and applied when it was published after it, with the same figures.",
+        "goal": "Goal",
+        "exempt": "Commission-free (exempt amount and grant)",
+        "commission": "KORUM commission ({rate})",
+        "digitalFee": {
+          "EVENT": "Digital handling fee per ticket",
+          "VOUCHER": "Digital handling fee for a one-voucher purchase"
+        },
+        "digitalFeeTotal": {
+          "EVENT": "Digital handling fees with the {units} tickets sold",
+          "VOUCHER": "Digital handling fees, at most ({units} vouchers)",
+          "VOUCHER_TARGET": "Digital handling fees with the {units} target vouchers, at most"
+        },
+        "maint": "Platform maintenance",
+        "gateway": "Payment gateway (Paycomet)",
+        "gatewayCovered": "Payment gateway (Paycomet), paid by the digital handling fees",
+        "total": "Total for KORUM and the payment gateway",
+        "totalSale": {
+          "EVENT": "Total for KORUM and the gateway if the event sells out",
+          "VOUCHER": "Total for KORUM and the gateway, at most",
+          "VOUCHER_TARGET": "Total for KORUM and the gateway with the target vouchers, at most"
+        },
+        "noTextVersions": "The public text has not changed since it was published.",
+        "textVersionsTruncated": "Showing the {shown} most recent changes out of {total}.",
+        "sincePublication": "publication",
+        "textVersion": "Text shown from {from} to {to}:",
+        "reward": "Year-group challenge: {reward}",
+        "breakdownShown": "Public breakdown shown: {shown}"
+      }
     },
     "dossierUi": {
       "title": "Case files in PDF",

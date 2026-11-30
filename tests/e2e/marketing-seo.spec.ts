@@ -330,6 +330,10 @@ test.describe('Página de precios: cifras reales', () => {
     expect(text).toMatch(/1\s% más 0,09\s€ por aportación/);
     expect(text).toMatch(/0,45\s€ más el 2\s%/);
     expect(text).toMatch(/15\s% más IVA/);
+    // Los vales, con su tarifa por compra (Sprint 5.18, R-43).
+    expect(text).toMatch(/Vales «Gastos de gestión digital»: 0,45\s€ más el 2\s% de cada compra \(no por vale\)/);
     expect(text).not.toMatch(/\{\w+\}/);
+    // Cada campaña conserva lo que aceptó al publicarse (decisión 87); la fecha de «vigentes desde» sale cuando la consola ha cambiado alguna tarifa.
+    await expect(page.getByTestId('pricing-in-force')).toContainText('conserva hasta el final aunque cambien estas tarifas');
   });
 });

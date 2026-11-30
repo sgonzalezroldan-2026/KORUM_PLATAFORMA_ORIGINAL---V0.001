@@ -219,7 +219,13 @@ if (fs.existsSync(migrationsDir)) {
     'LegalAcceptance_keep_history',
     // Una aceptación solo se borra con el alta sin verificar a la que pertenece, y la tabla no se vacía (Sprint 5.10b).
     'LegalAcceptance_delete_guard',
-    'LegalAcceptance_no_truncate'
+    'LegalAcceptance_no_truncate',
+    // Lo que acepta quien firma al publicar, los textos anteriores de una campaña que recaudaba y los Gastos de gestión digital de una venta publicada (Sprint 5.18).
+    'TariffAcceptance_keep_history',
+    'TariffAcceptance_no_truncate',
+    'InitiativeTextVersion_keep_history',
+    'InitiativeTextVersion_no_truncate',
+    'Initiative_digital_fee_locked'
   ];
   // Lo que cuenta es el estado FINAL de cada guarda: se recorren las migraciones en orden y gana el último evento (crear/eliminar).
   // Una migración puede eliminar una guarda y otra posterior restaurarla (ocurrió en 1.3); lo que no puede quedar es eliminada.
@@ -248,7 +254,7 @@ if (fs.existsSync(migrationsDir)) {
   if (/DISABLE\s+TRIGGER/i.test(allSql)) errors.push('[LEDGER-GUARD-DISABLED] a migration disables triggers');
   // Borrar la tabla, la función o la columna que protegen las guardas también las quita, sin nombrarlas (auditoría financiera del 5.12a): se vigila igual.
   // `CASCADE` arrastra objetos que no se ven en la migración; solo se admite para lo retirado con su función (las rifas, Sprint 5.12a).
-  const PROTECTED_TABLES = ['LedgerJournal', 'EscrowLedgerEntry', 'AuditLog', 'ResizePoll', 'ResizeVote', 'Initiative', 'LegalDocumentVersion', 'LegalAcceptance'];
+  const PROTECTED_TABLES = ['LedgerJournal', 'EscrowLedgerEntry', 'AuditLog', 'ResizePoll', 'ResizeVote', 'Initiative', 'LegalDocumentVersion', 'LegalAcceptance', 'TariffAcceptance', 'InitiativeTextVersion'];
   const CASCADE_ALLOWED = ['RaffleDraw', 'RaffleNumber'];
   migrationFiles.forEach((file) => {
     const rel = path.relative(ROOT, file);

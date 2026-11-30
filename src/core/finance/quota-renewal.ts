@@ -26,7 +26,7 @@ export async function renewOrganizationQuotas(db: Db, organizationId: string, ne
     // propagar) se ordena con la renovación, que así nunca escribe un límite global ya viejo (auditoría financiera del 5.3, M-A y N2).
     const { count: due } = await tx.organization.updateMany({ where: { id: organizationId, OR: [{ quotaPeriod: null }, { quotaPeriod: { lt: newPeriod } }] }, data: { updatedAt: new Date() } });
     if (due === 0) return { renewed: false };
-    const current = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { quotaPeriod: true, medalRank: true, exemptLimitCents: true, customRules: true, createdAt: true } });
+    const current = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { quotaPeriod: true, medalRank: true, exemptLimitCents: true, customRules: true, createdAt: true, exemptLimitNextCents: true, maintAnnualCapNextCents: true } });
     if (!isLaterAcademicYear(newPeriod, current.quotaPeriod)) return { renewed: false };
     const audit = (action: string, extra: Record<string, unknown> = {}) =>
       tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId, action, targetType: 'Organization', targetId: organizationId, metadataJson: { period: newPeriod, ...extra } as never } });
@@ -44,11 +44,24 @@ export async function renewOrganizationQuotas(db: Db, organizationId: string, ne
     // Una entidad sin tarifa propia empieza el curso con el límite **global** de ese momento: si el límite global bajó por debajo de lo que gastó el curso anterior,
     // su copia se quedó en lo gastado (`saveGlobalRules`) y no debe arrastrar ese límite más alto para siempre (auditoría financiera del 5.3, I1). La de tarifa propia conserva el suyo.
     const global = current.customRules ? null : await tx.globalConfig.findUnique({ where: { id: 'GLOBAL' }, select: { exemptLimitCents: true } });
-    const exemptLimitCents = global?.exemptLimitCents ?? current.exemptLimitCents;
+    // Lo que el Super-Admin dejó para este curso (decisión 87, Sprint 5.18: bajar el exento de la ficha 360º o subir el tope del mantenimiento) entra ahora.
+    const exemptLimitCents = global?.exemptLimitCents ?? current.exemptLimitNextCents ?? current.exemptLimitCents;
     const medalGrantCents = tier?.grantCents ?? 0;
     const { count } = await tx.organization.updateMany({
       where: { id: organizationId, quotaPeriod: current.quotaPeriod },
-      data: { quotaPeriod: newPeriod, exemptLimitCents, exemptRemainingCents: exemptLimitCents, medalGrantAvailableCents: medalGrantCents, medalGrantCourseCents: medalGrantCents, medalGrantUsedInTitle: null, maintPaidCents: 0, completedThisYear: 0 }
+      data: {
+        quotaPeriod: newPeriod,
+        exemptLimitCents,
+        exemptRemainingCents: exemptLimitCents,
+        exemptLimitNextCents: null,
+        ...(current.maintAnnualCapNextCents !== null ? { maintAnnualCapCents: current.maintAnnualCapNextCents } : {}),
+        maintAnnualCapNextCents: null,
+        medalGrantAvailableCents: medalGrantCents,
+        medalGrantCourseCents: medalGrantCents,
+        medalGrantUsedInTitle: null,
+        maintPaidCents: 0,
+        completedThisYear: 0
+      }
     });
     if (count !== 1) return { renewed: false };
 

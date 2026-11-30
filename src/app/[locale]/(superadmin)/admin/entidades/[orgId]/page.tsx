@@ -121,7 +121,7 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Block id="tarifas" title={t('tariffs.title')} hint={t('tariffs.hint')}>
-          <OrgTariffsForm organizationId={organization.id} customRules={view.customRules} tariffs={view.tariffs} globalTariffs={view.globalTariffs} />
+          <OrgTariffsForm organizationId={organization.id} customRules={view.customRules} tariffs={view.tariffs} globalTariffs={view.globalTariffs} courseKept={view.courseKept} />
         </Block>
         <Block id="categorias" title={t('categories.title')} hint={t('categories.hint')}>
           <OrgCategories organizationId={organization.id} categories={view.categories} />

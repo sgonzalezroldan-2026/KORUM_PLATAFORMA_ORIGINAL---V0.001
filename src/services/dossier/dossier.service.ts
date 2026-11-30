@@ -1,3 +1,4 @@
+import { loadDossierTerms } from './dossier-terms';
 import {
   DOSSIER_LIST_LIMIT,
   dossierReference,
@@ -244,7 +245,7 @@ export async function loadDossier(db: Db, scope: DossierScope, subject: DossierS
   const { organizationId, initiativeId } = subject;
   const { view: initiative, entity, sourceIdeaId, payoutId } = await loadInitiative(db, scope, initiativeId);
   const own: OwnEntries = { organizationId, initiativeId, format: initiative.format };
-  const common = { scope, reference: dossierReference(subject.kind, subject.id), generatedAt: now, entity, initiative };
+  const common = { scope, reference: dossierReference(subject.kind, subject.id), generatedAt: now, entity, initiative, terms: await loadDossierTerms(db, initiativeId) };
   const since = initiative.createdAt;
 
   if (subject.kind === 'contribution') {

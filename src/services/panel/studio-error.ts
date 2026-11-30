@@ -3,7 +3,7 @@
  * `studio.service.ts` para que cada módulo quede por debajo de las 300 líneas (Regla 04 §3); el servicio lo vuelve a exportar.
  */
 
-export type StudioErrorReason = 'INVALID_INPUT' | 'PROBLEMS' | 'BLOCKED' | 'NOT_EDITABLE' | 'STALE_BOARD' | 'QUOTA' | 'NOT_PUBLISHABLE' | 'TOO_MANY_DRAFTS' | 'SEMANTIC_LOCK' | 'IN_REVIEW';
+export type StudioErrorReason = 'INVALID_INPUT' | 'PROBLEMS' | 'BLOCKED' | 'NOT_EDITABLE' | 'STALE_BOARD' | 'QUOTA' | 'NOT_PUBLISHABLE' | 'TOO_MANY_DRAFTS' | 'SEMANTIC_LOCK' | 'IN_REVIEW' | 'TARIFF_CHANGED';
 
 export class StudioError extends Error {
   constructor(

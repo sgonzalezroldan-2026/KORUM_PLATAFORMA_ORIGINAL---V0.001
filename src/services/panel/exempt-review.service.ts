@@ -9,6 +9,8 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { requireOwnedResource } from '@/repositories/ownership';
 import { recordAudit, type SessionActor } from '@/repositories/tenant-guard';
 import { requireSigner } from './kyb.service';
+import { recordTariffAcceptance } from './tariff-acceptance.service';
+import type { TariffTerms } from '@/core/studio/tariff-terms';
 
 /**
  * Envío de una campaña al 0 % a la revisión del Super-Admin (Sprint 5.18a3, decisiones 138 y 140), del lado de la entidad.
@@ -122,7 +124,8 @@ export interface SubmittedReview {
  * aceptó, y recibió el compromiso de quien firma. Aquí se bloquea la campaña y, con ella bloqueada, se comprueba que lo guardado sigue siendo lo que aceptó
  * (`expected`: su huella y su meta; si otra persona firmante guardó entre medias, no se envía), que cierra con margen para la revisión y que la entidad no
  * está suspendida ni de baja (auditoría antifraude del 5.18a3, H4). Un justificante que la purga ya borró no se envía (H9). El compromiso guarda la versión de
- * las condiciones para entidades que lo sostiene (H10).
+ * las condiciones para entidades que lo sostiene (H10). Quien firma acepta a la vez las condiciones económicas de la campaña (`terms`, Sprint 5.18, decisión 87):
+ * se guardan con la revisión y valen para publicarla tras ella si las cifras siguen siendo esas.
  */
 export async function submitExemptReview(
   db: KorumPrismaClient,
@@ -130,7 +133,7 @@ export async function submitExemptReview(
   organizationId: string,
   initiativeId: number,
   now: Date,
-  expected: { fingerprint: string; goalCents: number }
+  expected: { fingerprint: string; goalCents: number; terms: TariffTerms }
 ): Promise<SubmittedReview> {
   const deadlineAt = reviewDeadlineFrom(now);
   const terms = await resolveLegalVersion(db, 'condiciones-entidades', 'es');
@@ -193,6 +196,7 @@ export async function submitExemptReview(
         { action: 'exempt_review.submitted', organizationId, targetType: 'Initiative', targetId: String(initiativeId), metadata: { initiativeId, reviewId: review.id, purposeType: stored.exemptPurposeType, withEvidence: evidenceFileId !== null, commitmentVersion } },
         { required: true }
       );
+      await recordTariffAcceptance(tx, signer, { organizationId, initiativeId, purpose: 'REVIEW', reviewId: review.id, terms: expected.terms, now });
       await notifySigners(tx, organizationId, 'exemptReview.submitted', String(review.id), { title: stored.title, lastDay: madridIsoDate(deadlineAt), initiativeId });
       return { reviewId: review.id, deadlineAt };
     });

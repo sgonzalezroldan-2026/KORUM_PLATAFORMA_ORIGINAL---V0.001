@@ -71,7 +71,7 @@ export async function reserveVouchers(db: Db, input: VoucherReservationInput, no
         where: { id: input.initiativeId },
         select: {
           organizationId: true, format: true, status: true, closesAt: true, voucherValidUntil: true, voucherNoProductEnabled: true, ticketPriceCents: true, ticketFeeMode: true,
-          ticketMax: true, ticketsSold: true, ticketsHeld: true,
+          ticketMax: true, ticketsSold: true, ticketsHeld: true, digitalFeeFixedCents: true, digitalFeeBps: true,
           organization: { select: { legalForm: true, voucherFeeFixedCents: true, voucherFeeBps: true, contentLocale: true, archivedAt: true } }
         }
       });
@@ -89,7 +89,8 @@ export async function reserveVouchers(db: Db, input: VoucherReservationInput, no
         priceCents: row.ticketPriceCents!,
         quantity: input.quantity,
         feeMode: row.ticketFeeMode!,
-        fee: { fixedCents: row.organization.voucherFeeFixedCents, pctBps: row.organization.voucherFeeBps }
+        // La tarifa con la que se publicó la venta (Sprint 5.18, decisión 87), no la de hoy de la entidad.
+        fee: row.digitalFeeFixedCents !== null && row.digitalFeeBps !== null ? { fixedCents: row.digitalFeeFixedCents, pctBps: row.digitalFeeBps } : { fixedCents: row.organization.voucherFeeFixedCents, pctBps: row.organization.voucherFeeBps }
       });
       // Sin importe para la hucha no hay asiento posible (unos gastos incluidos que se comen el precio): se cobraría y el webhook fallaría siempre.
       if (charge.amountCents <= 0) throw new VoucherReservationError('NOT_ON_SALE', available);

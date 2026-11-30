@@ -27,6 +27,9 @@ function row(overrides: Partial<InitiativeRow> = {}): InitiativeRow {
   return {
     id: 1,
     status: 'FUNDRAISING',
+    // Sin tarifa guardada: la ficha usa la de la entidad (Sprint 5.18).
+    digitalFeeFixedCents: null,
+    digitalFeeBps: null,
     walletEscrowId: 'WLT-ESC-001',
     format: 'BUDGET',
     title: 'Ventiladores para las aulas',

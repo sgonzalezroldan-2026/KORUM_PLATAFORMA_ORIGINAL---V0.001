@@ -63,6 +63,9 @@ const PUBLIC_INITIATIVE_VIEW = {
   /** Plazas retenidas por pagos en curso: las libres son `ticketMax − ticketsSold − ticketsHeld`. */
   ticketsHeld: true,
   ticketFeeMode: true,
+  /** Gastos de gestión digital con los que se publicó (Sprint 5.18): la ficha enseña los que cobrará la compra. */
+  digitalFeeFixedCents: true,
+  digitalFeeBps: true,
   ticketVenue: true,
   /** Venta de vales (Sprint 5.14b): validez, «sin producto» al agotarse y objetivo orientativo sin tope. */
   voucherValidUntil: true,

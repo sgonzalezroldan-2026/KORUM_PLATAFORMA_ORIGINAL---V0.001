@@ -18,6 +18,8 @@ export interface PublicPlatformConfig {
   contactEmail?: string;
   /** Mi Hucha encendida (Sprint 5.15, `R-33`): apagada, la descripción pública no la nombra. */
   huchaEnabled: boolean;
+  /** Último cambio de las tarifas generales (ISO, Sprint 5.18): la página de precios dice desde cuándo valen. `null` si no consta. */
+  tariffsChangedAt: string | null;
   /** `console`: leída de la consola; `defaults`: valores de lanzamiento por falta de base de datos. */
   source: 'console' | 'defaults';
 }
@@ -28,6 +30,7 @@ export const DEFAULT_PUBLIC_CONFIG: PublicPlatformConfig = {
   crawlers: DEFAULT_CRAWLER_POLICY,
   // Sale apagada (decisión 38): sin base de datos, tampoco se nombra.
   huchaEnabled: false,
+  tariffsChangedAt: null,
   source: 'defaults'
 };
 
@@ -64,6 +67,8 @@ export async function loadPublicPlatformConfig(db: Db): Promise<PublicPlatformCo
   ]);
   return {
     pricing: row ? publicPricingFromGlobalConfig(row) : DEFAULT_PUBLIC_PRICING,
+    // Desde cuándo valen las tarifas generales (Sprint 5.18, decisión 87): la página de precios lo dice.
+    tariffsChangedAt: row?.tariffsChangedAt?.toISOString() ?? null,
     verification: { ...(google ? { google } : {}), ...(bing ? { bing } : {}) },
     crawlers: crawlers ?? DEFAULT_CRAWLER_POLICY,
     ...(company?.supportEmail || company?.privacyEmail ? { contactEmail: company.supportEmail || company.privacyEmail } : {}),

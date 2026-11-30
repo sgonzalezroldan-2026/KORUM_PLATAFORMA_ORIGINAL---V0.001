@@ -56,7 +56,7 @@ describe('QA-A02 · Auto-Impulso: cuándo se puede aportar', () => {
 
 describe('QA-A02 · «Corregir tarifas en 1 clic»: solo lo que no se ha prometido (decisión del promotor, 2026-11-11)', () => {
   const global = { fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200 };
-  const own = { customRules: true, fullIntegrityCheckCents: 0, ticketFeeFixedCents: 10, ticketFeeBps: 300, voucherFeeFixedCents: 20, voucherFeeBps: 100, hasPublishedTicketing: false, hasPublishedVouchers: false };
+  const own = { customRules: true, fullIntegrityCheckCents: 0, ticketFeeFixedCents: 10, ticketFeeBps: 300, voucherFeeFixedCents: 20, voucherFeeBps: 100 };
 
   it('sube a los valores globales solo las tarifas propias que están por debajo', () => {
     const plan = planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false }, own, global);
@@ -64,23 +64,25 @@ describe('QA-A02 · «Corregir tarifas en 1 clic»: solo lo que no se ha prometi
     expect(fixHasEffect(plan)).toBe(true);
   });
 
-  it('con una taquilla a la venta no se tocan los gastos de gestión de las entradas (la compra lee la tarifa actual): cambiarían lo prometido', () => {
-    const plan = planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false }, { ...own, hasPublishedTicketing: true }, global);
-    // La garantía sugerida sí sube; los gastos de gestión fijos y variables se quedan como están y la pantalla lo explica.
-    expect(plan.organization).toEqual({ fullIntegrityCheckCents: 180 });
+  it('una taquilla publicada que pierde por sus gastos los conserva (Sprint 5.18, decisión 87): se suben los de la entidad para las siguientes y la pantalla lo explica', () => {
+    const plan = planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false, format: 'TICKETING', ticketSubtype: 'EVENT' }, own, global);
+    // Cada taquilla guarda los gastos con los que se publicó: subir los de la entidad no cambia lo prometido, así que se suben aunque tenga una a la venta.
+    expect(plan.organization).toEqual({ fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45 });
     expect(plan.publishedLeftUntouched).toBe(true);
-    const onlyTickets = planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false }, { ...own, fullIntegrityCheckCents: 180, hasPublishedTicketing: true }, global);
-    expect(onlyTickets.organization).toEqual({});
-    expect(fixHasEffect(onlyTickets)).toBe(false);
+    // En una campaña con presupuesto que pierde por otra cosa, la subida de los gastos de las entradas no dice que esta se quede igual.
+    expect(planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false, format: 'BUDGET' }, own, global).publishedLeftUntouched).toBe(false);
+    // Nada que subir: no se ofrece.
+    const nothing = planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false, format: 'TICKETING' }, { ...own, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45 }, global);
+    expect(nothing.organization).toEqual({});
+    expect(fixHasEffect(nothing)).toBe(false);
   });
 
-  it('en una venta de vales sube la tarifa de los vales y no la de las entradas; con una venta de vales abierta la retiene (Sprint 5.14a)', () => {
+  it('en una venta de vales sube la tarifa de los vales y no la de las entradas (Sprint 5.14a)', () => {
     const plan = planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false, ticketSubtype: 'VOUCHER' }, own, global);
     expect(plan.organization).toEqual({ fullIntegrityCheckCents: 180, voucherFeeFixedCents: 45, voucherFeeBps: 200 });
-    // Una taquilla de entradas abierta no retiene la tarifa de los vales.
-    expect(planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false, ticketSubtype: 'VOUCHER' }, { ...own, hasPublishedTicketing: true }, global).organization).toMatchObject({ voucherFeeFixedCents: 45 });
-    const held = planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false, ticketSubtype: 'VOUCHER' }, { ...own, fullIntegrityCheckCents: 180, hasPublishedVouchers: true }, global);
-    expect(held).toEqual({ organization: {}, publishedLeftUntouched: true });
+    // La venta de vales publicada conserva los suyos: la subida vale para las siguientes.
+    const published = planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false, format: 'TICKETING', ticketSubtype: 'VOUCHER' }, { ...own, fullIntegrityCheckCents: 180 }, global);
+    expect(published).toEqual({ organization: { voucherFeeFixedCents: 45, voucherFeeBps: 200 }, publishedLeftUntouched: true });
     // Y en un evento no se toca la tarifa de los vales.
     expect(planNegativeReturnFix({ status: 'FUNDRAISING', absorbsGatewayCostByKorum: false, ticketSubtype: 'EVENT' }, own, global).organization).toEqual({ fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45 });
   });

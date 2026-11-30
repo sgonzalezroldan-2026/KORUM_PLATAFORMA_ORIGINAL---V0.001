@@ -199,6 +199,37 @@ export interface DossierContributionView {
   splits: Array<{ source: 'campaign' | 'fund'; payoutId: number; amountCents: number; status: string; executedAt: Date | null }>;
 }
 
+/**
+ * Condiciones económicas y textos públicos de la campaña (Sprint 5.18, decisión 87 y `L-096`). `accepted`: las que aceptó quien firma y con las que se publicó (sin
+ * su nombre: quién fue lo dice el registro de actividad, con el criterio de siempre); `null` si se publicó antes del 5.18 o aún no se ha publicado.
+ * `textVersions`: lo que decía la ficha antes de cada cambio con la campaña recaudando, del más antiguo al más reciente (los más recientes si hay muchos).
+ */
+export interface DossierTerms {
+  accepted: {
+    acceptedAt: Date;
+    publishedAt: Date;
+    purpose: 'PUBLISH' | 'REVIEW';
+    kind: 'BUDGET' | 'EVENT' | 'VOUCHER';
+    bracketBps: number | null;
+    digitalFeeUnitCents: number | null;
+    units: number | null;
+    /** Vales: con tope (`true`) o con objetivo orientativo (`false`). */
+    capped: boolean | null;
+    goalCents: number;
+    exemptUsedCents: number;
+    commissionCents: number;
+    maintFeeCents: number;
+    gatewayCents: number;
+    totalRetainedCents: number;
+  } | null;
+  textVersions: Array<{ validFrom: Date | null; replacedAt: Date; description: string; rewardText: string | null; rewardEnabled: boolean; showPublicBreakdown: boolean }>;
+  /** Cambios que existen en total (la lista puede ser más corta). */
+  totalTextVersions: number;
+}
+
+/** Textos anteriores que caben en el PDF: los más recientes. */
+export const DOSSIER_TEXT_VERSION_LIMIT = 30;
+
 interface DossierCommon {
   scope: DossierScope;
   /** Referencia del expediente: `EXP-A-…` (aportación), `EXP-C-…` (campaña) o `EXP-L-…` (liquidación). */
@@ -206,6 +237,7 @@ interface DossierCommon {
   generatedAt: Date;
   entity: { name: string; legalName: string };
   initiative: DossierInitiativeView;
+  terms: DossierTerms;
   ledger: DossierLedger;
   checks: DossierCheck[];
   signatures: DossierSignature[];

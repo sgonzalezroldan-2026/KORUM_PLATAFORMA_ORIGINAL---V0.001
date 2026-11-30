@@ -8,7 +8,7 @@ import { MAX_OPEN_DRAFTS, getPosterData, getStudioInitiative, getStudioOverview,
 import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { discardStudioDraft, publishStudioInitiative, saveStudioDraft, StudioError } from '@/services/panel/studio.service';
 import { decideExemptReview } from '@/services/admin/exempt-review-admin.service';
-import { createInitiative, createOrganization, createTestClient, createUser, verifiedSuperadmin } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, verifiedSuperadmin, withAcceptedTerms } from './test-database';
 
 /**
  * Sprint 4.3 · Estudio de edición contra PostgreSQL real (QA-S01): guardar y publicar recalcula la pizarra en el servidor con las reglas y los cupos de
@@ -159,7 +159,7 @@ describe('aislamiento y permisos', () => {
     const payload = { draft: budget({ initiativeId: saved.initiativeId }), expectedGoalCents: 587_400 };
 
     await expect(saveStudioDraft(db, other.director, organization.id, budget())).rejects.toBeInstanceOf(TenantAccessError);
-    await expect(publishStudioInitiative(db, other.director, organization.id, payload)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(publishStudioInitiative(db, other.director, organization.id, await withAcceptedTerms(db, organization.id, payload))).rejects.toBeInstanceOf(TenantAccessError);
     await expect(saveStudioDraft(db, { ...director, secondFactor: false } as SessionActor, organization.id, budget())).rejects.toBeInstanceOf(TenantAccessError);
     const superadmin: SessionActor = { kind: 'user', userId: 'root', isSuperadmin: true, memberships: [], secondFactor: true };
     await expect(saveStudioDraft(db, superadmin, organization.id, budget())).rejects.toBeInstanceOf(TenantAccessError);
@@ -196,7 +196,7 @@ describe('aislamiento y permisos', () => {
 describe('publicar', () => {
   it('sin los documentos del titular verificados se guarda el borrador pero no se publica', async () => {
     const { organization, director } = await entity({ kybStatus: 'SUBMITTED' });
-    const error = await reason(publishStudioInitiative(db, director, organization.id, { draft: budget(), expectedGoalCents: 587_400 }));
+    const error = await reason(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 587_400 })));
     expect(error.reason).toBe('BLOCKED');
     expect(error.detail).toContain('KYB');
     const row = await db.initiative.findUniqueOrThrow({ where: { id: error.initiativeId! } });
@@ -206,7 +206,7 @@ describe('publicar', () => {
 
   it('publica con la meta aceptada, reserva los cupos de la entidad y deja la campaña recaudando', async () => {
     const { organization, director } = await entity();
-    const result = await publishStudioInitiative(db, director, organization.id, { draft: budget(), expectedGoalCents: 587_400 });
+    const result = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 587_400 }));
     expect(result.published).toBe(true);
     const row = await db.initiative.findUniqueOrThrow({ where: { id: result.initiativeId } });
     expect(row).toMatchObject({ status: 'FUNDRAISING', stepIndex: 4, goalCents: 587_400, quotaReservedExemptCents: 100_000 });
@@ -217,7 +217,7 @@ describe('publicar', () => {
 
   it('si la meta que se aceptó ya no es la del servidor (cambiaron los cupos), no publica y deja el borrador con la cifra nueva', async () => {
     const { organization, director } = await entity();
-    const error = await reason(publishStudioInitiative(db, director, organization.id, { draft: budget(), expectedGoalCents: 123_400 }));
+    const error = await reason(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 123_400 })));
     expect(error.reason).toBe('STALE_BOARD');
     const row = await db.initiative.findUniqueOrThrow({ where: { id: error.initiativeId! } });
     expect(row.status).toBe('BUDGETING');
@@ -232,20 +232,20 @@ describe('publicar', () => {
     const saved = await saveStudioDraft(db, director, organization.id, budget());
     const row = await db.initiative.findUniqueOrThrow({ where: { id: saved.initiativeId } });
     expect(row.defaultExemptAppliedCents).toBe(30_000);
-    const result = await publishStudioInitiative(db, director, organization.id, { draft: budget({ initiativeId: saved.initiativeId }), expectedGoalCents: saved.goalCents });
+    const result = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget({ initiativeId: saved.initiativeId }), expectedGoalCents: saved.goalCents }));
     expect(result.published).toBe(true);
     expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).exemptRemainingCents).toBe(0);
   });
 
   it('repetir la publicación no hace nada más, y con la campaña recaudando solo se cambian descripción, reto y placa', async () => {
     const { organization, director } = await entity();
-    const first = await publishStudioInitiative(db, director, organization.id, { draft: budget(), expectedGoalCents: 587_400 });
+    const first = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 587_400 }));
     const before = await db.initiative.findUniqueOrThrow({ where: { id: first.initiativeId } });
 
-    const again = await publishStudioInitiative(db, director, organization.id, {
+    const again = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, {
       draft: budget({ initiativeId: first.initiativeId, description: 'Nueva descripción', plaqueEnabled: false, rewardText: 'Otro premio', costMatCents: 1, title: 'Otro título', closesOn: defaultCloseOn(new Date(), 10) }),
       expectedGoalCents: 587_400
-    });
+    }));
     expect(again).toEqual({ initiativeId: first.initiativeId, published: false });
     const after = await db.initiative.findUniqueOrThrow({ where: { id: first.initiativeId } });
     expect(after).toMatchObject({ description: 'Nueva descripción', plaqueEnabled: false, rewardText: 'Otro premio', title: before.title, costMatCents: before.costMatCents, goalCents: before.goalCents });
@@ -269,7 +269,7 @@ describe('publicar', () => {
     const { organization, director } = await entity();
     const saved = await saveStudioDraft(db, director, organization.id, budget());
     const results = await Promise.allSettled([
-      publishStudioInitiative(db, director, organization.id, { draft: budget({ initiativeId: saved.initiativeId }), expectedGoalCents: saved.goalCents }),
+      publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget({ initiativeId: saved.initiativeId }), expectedGoalCents: saved.goalCents })),
       saveStudioDraft(db, director, organization.id, budget({ initiativeId: saved.initiativeId, costMatCents: 100_000, costInstCents: 0 }))
     ]);
     for (const result of results) {
@@ -285,7 +285,7 @@ describe('publicar', () => {
 describe('taquilla', () => {
   it('una taquilla se publica con la meta de la recaudación del aforo, en su categoría; publicada, el aforo y el precio ya no cambian', async () => {
     const { organization, director } = await entity();
-    const result = await publishStudioInitiative(db, director, organization.id, { draft: ticketing(), expectedGoalCents: 100_000 });
+    const result = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: ticketing(), expectedGoalCents: 100_000 }));
     expect(result.published).toBe(true);
     const row = await db.initiative.findUniqueOrThrow({ where: { id: result.initiativeId } });
     expect(row).toMatchObject({ status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'EVENT', ticketMax: 500, ticketPriceCents: 200, goalCents: 100_000, category: TICKETING_CATEGORY, defaultExemptAppliedCents: 0 });
@@ -298,9 +298,9 @@ describe('taquilla', () => {
     const { organization, director } = await entity();
     const inc = await saveStudioDraft(db, director, organization.id, ticketing({ ticketFeeMode: 'INC', ticketPriceCents: 500, ticketMax: 200 }));
     expect(inc.goalCents).toBe(200 * (500 - 55));
-    const free = await reason(publishStudioInitiative(db, director, organization.id, { draft: ticketing({ ticketPriceCents: 0 }), expectedGoalCents: 0 }));
+    const free = await reason(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: ticketing({ ticketPriceCents: 0 }), expectedGoalCents: 0 })));
     expect(free.detail).toContain('TICKET_PRICE_ZERO');
-    const tooCheap = await reason(publishStudioInitiative(db, director, organization.id, { draft: ticketing({ ticketFeeMode: 'INC', ticketPriceCents: 46 }), expectedGoalCents: 0 }));
+    const tooCheap = await reason(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: ticketing({ ticketFeeMode: 'INC', ticketPriceCents: 46 }), expectedGoalCents: 0 })));
     expect(tooCheap.detail).toContain('TICKET_FEE_EXCEEDS_PRICE');
   });
 
@@ -347,7 +347,7 @@ describe('correcciones de la auditoría del 4.3', () => {
       const event = ticketing({ ticketMax: 200, ticketPriceCents: 500 });
       const saved = await saveStudioDraft(db, director, organization.id, event);
       const results = await Promise.allSettled([
-        publishStudioInitiative(db, director, organization.id, { draft: { ...event, initiativeId: saved.initiativeId }, expectedGoalCents: saved.goalCents }),
+        publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: { ...event, initiativeId: saved.initiativeId }, expectedGoalCents: saved.goalCents })),
         saveStudioDraft(db, cosigner, organization.id, ticketing({ initiativeId: saved.initiativeId, ticketMax: 300, ticketPriceCents: 400 }))
       ]);
       for (const result of results) if (result.status === 'rejected') expect(result.reason).toBeInstanceOf(StudioError);
@@ -364,7 +364,7 @@ describe('correcciones de la auditoría del 4.3', () => {
     // Desde el Sprint 5.18a3 una campaña al 0 % declara su destino y pasa por la revisión del Super-Admin antes de publicarse.
     const exempt = budget({ category: 'Comunidad y Viajes', title: 'Excursión de fin de curso', description: 'Autocar y entradas', exemptPurpose: { type: 'COMMUNITY_EVENT', payeeName: 'Autocares del Valle', activityOn: new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10) } });
     const saved = await saveStudioDraft(db, director, organization.id, exempt);
-    const published = await publishStudioInitiative(db, director, organization.id, { draft: { ...exempt, initiativeId: saved.initiativeId }, expectedGoalCents: saved.goalCents, exemptCommitment: true });
+    const published = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: { ...exempt, initiativeId: saved.initiativeId }, expectedGoalCents: saved.goalCents, exemptCommitment: true }));
     expect(published.published).toBe(false);
     const review = await db.exemptCampaignReview.findFirstOrThrow({ where: { initiativeId: published.initiativeId, status: 'PENDING' } });
     const { actor } = await verifiedSuperadmin(db);
@@ -409,7 +409,7 @@ describe('correcciones de la auditoría del 4.3', () => {
     const { organization, director } = await entity();
     const short = await reason(saveStudioDraft(db, director, organization.id, budget({ title: 'Ab' })));
     expect(short).toMatchObject({ reason: 'PROBLEMS', detail: ['TITLE_MISSING'] });
-    const blank = await reason(publishStudioInitiative(db, director, organization.id, { draft: budget({ description: '' }), expectedGoalCents: 587_400 }));
+    const blank = await reason(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget({ description: '' }), expectedGoalCents: 587_400 })));
     expect(blank.reason).toBe('BLOCKED');
     expect(blank.detail).toContain('DESCRIPTION_MISSING');
     expect((await db.initiative.findUniqueOrThrow({ where: { id: blank.initiativeId! } })).description).toBe('');
@@ -422,7 +422,7 @@ describe('correcciones de la auditoría del 4.3', () => {
 
   it('un evento cuyo mantenimiento no cubre lo recaudable no se publica', async () => {
     const { organization, director } = await entity({ maintActive: true });
-    const error = await reason(publishStudioInitiative(db, director, organization.id, { draft: ticketing({ ticketPriceCents: 100, ticketMax: 10 }), expectedGoalCents: 1000 }));
+    const error = await reason(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: ticketing({ ticketPriceCents: 100, ticketMax: 10 }), expectedGoalCents: 1000 })));
     expect(error.detail).toContain('MAINT_EXCEEDS_TAKINGS');
   });
 
@@ -436,7 +436,7 @@ describe('correcciones de la auditoría del 4.3', () => {
     expect((await db.initiative.findUniqueOrThrow({ where: { id: draft.initiativeId } })).status).toBe('CANCELLED');
     expect(await db.auditLog.count({ where: { organizationId: organization.id, action: 'studio.draft_discarded' } })).toBe(1);
     expect((await reason(discardStudioDraft(db, director, organization.id, draft.initiativeId))).reason).toBe('NOT_EDITABLE');
-    const published = await publishStudioInitiative(db, director, organization.id, { draft: budget(), expectedGoalCents: 587_400 });
+    const published = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 587_400 }));
     expect((await reason(discardStudioDraft(db, director, organization.id, published.initiativeId))).reason).toBe('NOT_EDITABLE');
     // Un borrador cancelado ya no cuenta para el tope y no se puede editar.
     expect((await reason(saveStudioDraft(db, director, organization.id, budget({ initiativeId: draft.initiativeId })))).reason).toBe('NOT_EDITABLE');

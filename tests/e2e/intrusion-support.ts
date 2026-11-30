@@ -14,6 +14,10 @@ import type { RegisteredEntity } from './panel-support';
  * invoca una acción como lo hace el navegador, los datos de la entidad atacada, su huella y lo que queda en la auditoría tras cada intento.
  */
 
+
+/** Condiciones económicas con forma válida para la llamada de ataque a «publicar» (Sprint 5.18); sus cifras no importan: la guardia de la entidad responde antes. */
+const ATTACK_TERMS = { kind: 'BUDGET', feeMode: null, bracketBps: 500, digitalFeeFixedCents: null, digitalFeeBps: null, units: null, capped: null, goalCents: 100, exemptUsedCents: 0, commissionCents: 0, digitalFeeUnitCents: null, maintFeeCents: 0, gatewayCents: 0, totalRetainedCents: 0, tariffVersion: null };
+
 export const MANIFEST = path.join(process.cwd(), '.next', 'server', 'server-reference-manifest.json');
 
 export interface ActionRef {
@@ -352,7 +356,8 @@ export function resourceArguments(slug: string, target: Targets): Record<string,
     // Sprint 5.16b: quitar del agradecimiento el nombre de un comercio ajeno.
     setSponsorThanksHiddenAction: [slug, { sponsorId: target.sponsorId, hidden: true }],
     saveStudioAction: [slug, studioDraft(target.draftId)],
-    publishStudioAction: [slug, { draft: studioDraft(target.draftId), expectedGoalCents: 100 }],
+    // Con la casilla de las condiciones y unas condiciones con forma válida (Sprint 5.18): la guardia de la entidad va antes de compararlas con las de verdad.
+    publishStudioAction: [slug, { draft: studioDraft(target.draftId), expectedGoalCents: 100, tariffAccepted: true, expectedTerms: ATTACK_TERMS }],
     removeInitiativeCoverAction: [slug, target.campaignId],
     discardStudioAction: [slug, target.draftId],
     // Sprint 5.18a3: retirar de la revisión, o quitar el justificante, de una campaña ajena.

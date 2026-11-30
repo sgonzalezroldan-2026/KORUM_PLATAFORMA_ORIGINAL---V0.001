@@ -178,6 +178,9 @@ describe('pizarra de vales', () => {
 const row = (overrides: Partial<InitiativeRow> = {}): InitiativeRow => ({
   id: 9,
   status: 'FUNDRAISING',
+  // Sin tarifa guardada: la ficha usa la de la entidad (Sprint 5.18).
+  digitalFeeFixedCents: null,
+  digitalFeeBps: null,
   walletEscrowId: 'WLT-ESC-302',
   format: 'TICKETING',
   title: 'Vales de la cantina',

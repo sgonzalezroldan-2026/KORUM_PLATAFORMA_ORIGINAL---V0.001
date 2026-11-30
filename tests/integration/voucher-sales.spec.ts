@@ -14,7 +14,7 @@ import { startCheckout, type CheckoutStart } from '@/services/checkout/checkout.
 import { settleSimulatedPayment } from '@/services/checkout/payment-simulator';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { publishStudioInitiative, saveStudioDraft, StudioError } from '@/services/panel/studio.service';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, withAcceptedTerms } from './test-database';
 
 /**
  * Sprint 5.14b · La venta de vales de punta a punta contra PostgreSQL real (QA-VAL03): el Estudio la guarda y la publica con su validez, su tope o su objetivo
@@ -80,7 +80,7 @@ async function studioError(promise: Promise<unknown>): Promise<StudioError> {
 
 async function publish(organizationId: string, actor: SessionActor, draft: StudioDraft) {
   const board = computeStudioBoard(await loadStudioContext(db, organizationId), draft);
-  return publishStudioInitiative(db, actor, organizationId, { draft, expectedGoalCents: board.goalCents });
+  return publishStudioInitiative(db, actor, organizationId, await withAcceptedTerms(db, organizationId, { draft, expectedGoalCents: board.goalCents }));
 }
 
 describe('Estudio · guardar y publicar una venta de vales', () => {
@@ -149,7 +149,7 @@ describe('Estudio · guardar y publicar una venta de vales', () => {
     const board = computeStudioBoard(await loadStudioContext(db, organization.id), draft);
     expect(board.goalCents).toBe((200 - 49) * 300);
     await db.organization.update({ where: { id: organization.id }, data: { voucherFeeFixedCents: 60 } });
-    const stale = await studioError(publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: board.goalCents }));
+    const stale = await studioError(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft, expectedGoalCents: board.goalCents })));
     expect(stale.reason).toBe('STALE_BOARD');
   });
 });

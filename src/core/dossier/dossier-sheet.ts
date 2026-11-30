@@ -1,4 +1,4 @@
-import { formatCents, type MoneyLocale } from '@/core/finance/money';
+import { formatBps, formatCents, type MoneyLocale } from '@/core/finance/money';
 import { wrapPdfText, type PdfDocumentOptions, type PdfLine } from '@/core/pdf/text-pdf';
 import type { DossierActor, DossierData } from './dossier-model';
 
@@ -54,6 +54,8 @@ export class DossierSheet {
   }
 
   money = (cents: number) => formatCents(cents, this.locale);
+  /** Un porcentaje guardado en puntos básicos (Sprint 5.18: el tramo de las condiciones aceptadas). */
+  percent = (bps: number) => formatBps(bps, this.locale);
   /** Día, hora, minuto y segundo de España, siempre con dos cifras en la hora. */
   moment = (value: Date) =>
     new Intl.DateTimeFormat(this.dateLocale, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Madrid' }).format(value);
