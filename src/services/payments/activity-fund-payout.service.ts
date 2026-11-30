@@ -1,17 +1,13 @@
-import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
 import { findFundBlockingSuspension } from '@/repositories/entity-standing';
-import type { JournalLine } from '@/core/finance/ledger-accounts';
 import { notifySigners } from '@/core/jobs/notify';
-import { evaluateDoubleCheck } from '@/core/security/double-check-evaluation';
-import { activityFundTargetDigest } from '@/core/security/signature-hash';
+import { FULLY_SIGNED_WHERE } from '@/core/payouts/campaign-payout-rules';
 import { ActivityFundError, fundPayoutIdSchema, withinSplitWindow } from '@/core/sponsors/activity-fund-rules';
 import { inTransaction, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import type { SessionActor } from '@/repositories/tenant-guard';
 import { authorizeFundAction, cancelPendingFundPayout, parseFundPayload, reserveFundAttempt } from '@/services/sponsors/activity-fund.service';
-import { lockInitiatives } from '@/services/sponsors/sponsor-money';
-import { queueReleaseNotice } from '@/services/payouts/release-notice';
+import { approveSignedFundInTx, FundSignaturesRejectedError } from './activity-fund-approval';
 import { recordFundSplitDone } from './activity-fund-splits';
 import { PaymentProviderError, type PaymentProvider } from './payment-provider';
 
@@ -20,31 +16,12 @@ import { PaymentProviderError, type PaymentProvider } from './payment-provider';
  * se aprueba en una transacción que vuelve a comprobar las firmas, la entidad y que cada comercio sigue teniendo su parte en el Fondo; después se envía
  * cada reparto desde el cobro original de su comercio, registrado antes de enviarlo para reanudar sin repetir. Uno de resultado desconocido queda en
  * `SENDING` hasta que el Super-Admin comprueba qué pasó (`resolveUnknownFundSplit`).
+ *
+ * La aprobación en sí vive en `activity-fund-approval.ts` (Sprint 5.19a2): la comparten esta, con sus firmas, y la entrega automática, sin ellas
+ * (`activity-fund-auto-delivery.ts`). El envío de abajo es el mismo para las dos.
  */
 
-/** Lo repartido de un cobro en otras liquidaciones (de campaña o del Fondo, sin las retiradas): un cobro nunca se reparte por encima de lo cobrado. */
-export async function splitUsageOf(tx: Db, contributionIds: readonly number[], excludeFundPayoutId?: number): Promise<Map<number, number>> {
-  // Una detrás de otra: dentro de una transacción solo hay una conexión.
-  const escrow = await tx.escrowPayoutSplit.groupBy({ by: ['contributionId'], where: { contributionId: { in: [...contributionIds] }, status: { not: 'CANCELLED' } }, _sum: { amountCents: true } });
-  const fund = await tx.activityFundSplit.groupBy({
-    by: ['contributionId'],
-    where: { contributionId: { in: [...contributionIds] }, payout: { status: { not: 'CANCELLED' } }, ...(excludeFundPayoutId === undefined ? {} : { payoutId: { not: excludeFundPayoutId } }) },
-    _sum: { amountCents: true }
-  });
-  const used = new Map<number, number>();
-  for (const row of [...escrow, ...fund]) used.set(row.contributionId, (used.get(row.contributionId) ?? 0) + (row._sum.amountCents ?? 0));
-  return used;
-}
-
-/** Firmas guardadas que no superan la comprobación (manipuladas, de otra cuenta destino, de quien perdió el cargo): su auditoría va fuera de la transacción. */
-class FundSignaturesRejectedError extends ActivityFundError {
-  constructor(
-    readonly organizationId: string,
-    readonly reasons: string[]
-  ) {
-    super('WRONG_STATUS');
-  }
-}
+export { splitUsageOf } from './activity-fund-approval';
 
 /**
  * Aprueba la liquidación con sus dos firmas: mueve cada parte del Fondo a lo debido a la entidad y fija la cuenta destino. Si el Fondo ya no tiene lo que
@@ -53,7 +30,7 @@ class FundSignaturesRejectedError extends ActivityFundError {
  */
 export async function approveFundPayout(db: Db, payoutId: number, signatureSecret: string, now: Date = new Date()): Promise<{ approved: boolean }> {
   try {
-    return await inTransaction(db, (tx) => approveInTx(tx, payoutId, signatureSecret, now));
+    return await inTransaction(db, (tx) => approveSignedFundInTx(tx, payoutId, signatureSecret, now));
   } catch (error) {
     // La transacción de la aprobación se deshace entera: el rastro de unas firmas rechazadas se escribe aparte, como en `approvePayout`.
     // Una vez por liquidación: la tarea diaria vuelve a intentarlo y no debe llenar la auditoría con el mismo rechazo (reauditoría financiera del 4.2f).
@@ -74,70 +51,6 @@ export async function approveFundPayout(db: Db, payoutId: number, signatureSecre
   }
 }
 
-async function approveInTx(tx: Db, payoutId: number, signatureSecret: string, now: Date): Promise<{ approved: boolean }> {
-  // Primero las campañas de los cobros de cada reparto, en orden de id: son las filas que bloquean los contracargos (`applyChargebackInTx`,
-  // `movedPayinLines`) y el paso de la bolsa al Fondo. Así una aprobación y un contracargo simultáneos se ordenan y nunca leen los dos el mismo saldo
-  // del Fondo (auditoría financiera del 4.2f, B1). Después, la fila de la entidad (frente a una petición nueva) y la de la liquidación.
-  const { organizationId, splits: planned } = await tx.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { organizationId: true, splits: { select: { contribution: { select: { initiativeId: true } } } } } });
-  const origins = [...new Set(planned.map((split) => split.contribution.initiativeId))].sort((a, b) => a - b);
-  const [first, ...rest] = origins;
-  if (first !== undefined) await lockInitiatives(tx, first, rest, now);
-  const organization = await tx.organization.update({ where: { id: organizationId }, data: { updatedAt: now }, select: { kybStatus: true, archivedAt: true, paycometSplitId: true, generalEmail: true, contentLocale: true } });
-  const payout = await tx.activityFundPayout.update({
-    where: { id: payoutId },
-    data: { amountCents: { increment: 0 } },
-    include: { signatures: true, splits: { include: { contribution: { select: { id: true, status: true, createdAt: true, totalChargedCents: true, paycometOrder: true, paycometAuthCode: true } } } } }
-  });
-  if (payout.status !== 'PENDING_DOUBLE_CHECK') return { approved: false };
-  const account = organization.paycometSplitId;
-  const doubleCheck = await evaluateDoubleCheck(tx, signatureSecret, { organizationId, targetType: 'ACTIVITY_FUND_PAYOUT', targetId: payoutId, targetDigest: activityFundTargetDigest(signatureSecret, payout, account) }, payout.signatures);
-  if (!doubleCheck.complete) throw new FundSignaturesRejectedError(organizationId, doubleCheck.invalid.map((entry) => entry.reason));
-  if (organization.kybStatus !== 'VERIFIED' || organization.archivedAt) throw new ActivityFundError('KYB_NOT_VERIFIED');
-  if (!account) throw new ActivityFundError('DESTINATION_ACCOUNT_MISSING');
-  // Suspendida la entidad (condiciones §15.2), no sale dinero hacia ella salvo que el Super-Admin deje liquidar el Fondo (decisión 100); las firmas siguen valiendo.
-  if (await findFundBlockingSuspension(tx, organizationId)) throw new ActivityFundError('ENTITY_SUSPENDED');
-
-  const total = payout.splits.reduce((sum, split) => sum + split.amountCents, 0);
-  if (total !== payout.amountCents) throw new ActivityFundError('FUND_CHANGED');
-  const used = await splitUsageOf(tx, payout.splits.map((split) => split.contributionId), payoutId);
-  for (const split of payout.splits) {
-    const { contribution } = split;
-    const { balanceCents } = await getAccountBalance(tx, 'ORG_ACTIVITY_FUND', { organizationId, sponsorId: split.sponsorId });
-    const capacity = contribution.totalChargedCents - (used.get(contribution.id) ?? 0);
-    const usable = contribution.status === 'COMPLETED' && contribution.paycometOrder !== null && contribution.paycometAuthCode !== null;
-    if (!usable || balanceCents < split.amountCents || capacity < split.amountCents) throw new ActivityFundError('FUND_CHANGED');
-    if (!withinSplitWindow(contribution.createdAt, now)) throw new ActivityFundError('WINDOW_EXPIRED');
-  }
-
-  const lines: JournalLine[] = payout.splits.map((split) => ({ account: 'ORG_ACTIVITY_FUND', direction: 'DEBIT', amountCents: split.amountCents, organizationId, sponsorId: split.sponsorId }));
-  lines.push({ account: 'ORG_PAYABLE', direction: 'CREDIT', amountCents: payout.amountCents, organizationId });
-  await postJournal(tx, {
-    idempotencyKey: `fund:payout-approval:${payoutId}`,
-    kind: 'ACTIVITY_FUND_PAYOUT_APPROVAL',
-    description: `Liquidación ${payoutId} del Fondo de actividades aprobada con doble firma`,
-    organizationId,
-    occurredAt: now,
-    createdById: 'system',
-    lines
-  });
-  await tx.activityFundPayout.update({ where: { id: payoutId }, data: { status: 'APPROVED', approvedAt: now, destinationSplitId: account } });
-  // Con firma única, cada liberación de dinero se avisa al email general de la entidad, si lo tiene (Sprint 5.19, decisión 37).
-  const generalEmailNotified = await queueReleaseNotice(tx, {
-    kind: 'FUND',
-    mode: doubleCheck.mode,
-    organizationId,
-    generalEmail: organization.generalEmail,
-    locale: organization.contentLocale,
-    payoutId,
-    amountCents: payout.amountCents,
-    signerUserIds: payout.signatures.map((signature) => signature.signerUserId)
-  });
-  await tx.auditLog.create({
-    data: { actorType: 'SYSTEM', organizationId, action: 'activity_fund.payout_approved', targetType: 'ActivityFundPayout', targetId: String(payoutId), metadataJson: { amountCents: payout.amountCents, splits: payout.splits.length, signatureMode: doubleCheck.mode, generalEmailNotified } }
-  });
-  return { approved: true };
-}
-
 export type FundExecutionStatus = 'EXECUTED' | 'FAILED' | 'NEEDS_REVIEW';
 const DAY_LIMIT_MESSAGE = 'Fuera de la ventana de 90 días';
 
@@ -145,8 +58,8 @@ const DAY_LIMIT_MESSAGE = 'Fuera de la ventana de 90 días';
  * Envía los repartos pendientes de una liquidación aprobada. Se puede repetir: lo hecho no se envía otra vez. Un reparto cuyo cobro ya no vale
  * (contracargado o fuera de la ventana) no se envía y queda para revisión del Super-Admin: reintentar no lo arreglaría.
  */
-export async function executeFundPayout(db: Db, provider: PaymentProvider, payoutId: number, now: Date = new Date()): Promise<{ status: FundExecutionStatus; doneCents: number }> {
-  const payout = await db.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { id: true, organizationId: true, status: true, amountCents: true, destinationSplitId: true, organization: { select: { kybStatus: true, archivedAt: true } } } });
+export async function executeFundPayout(db: Db, provider: PaymentProvider, payoutId: number, now: Date = new Date(), stopAt?: number): Promise<{ status: FundExecutionStatus; doneCents: number }> {
+  const payout = await db.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { id: true, organizationId: true, status: true, amountCents: true, destinationSplitId: true, autoDeliveredAt: true, organization: { select: { kybStatus: true, archivedAt: true } } } });
   if (payout.status === 'EXECUTED') return { status: 'EXECUTED', doneCents: payout.amountCents };
   if (payout.status === 'PENDING_DOUBLE_CHECK' || payout.status === 'CANCELLED') throw new ActivityFundError('WRONG_STATUS');
   if (payout.organization.kybStatus !== 'VERIFIED' || payout.organization.archivedAt) throw new ActivityFundError('KYB_NOT_VERIFIED');
@@ -166,6 +79,8 @@ export async function executeFundPayout(db: Db, provider: PaymentProvider, payou
       blocked = true;
       continue;
     }
+    // Con tiempo tasado (la tarea diaria, Sprint 5.19a2) no se empieza otro reparto pasado el límite: lo que falta lo reanuda la siguiente pasada.
+    if (stopAt !== undefined && Date.now() > stopAt) break;
     // Quien se queda la fila es el único que envía el reparto, aunque haya dos ejecuciones a la vez.
     const claim = await db.activityFundSplit.updateMany({ where: { id: split.id, status: { in: ['PENDING', 'FAILED'] } }, data: { status: 'SENDING', sentAt: now, attempts: { increment: 1 } } });
     if (claim.count === 0) continue;
@@ -189,7 +104,8 @@ export async function executeFundPayout(db: Db, provider: PaymentProvider, payou
   }
   await inTransaction(db, async (tx) => {
     const { count } = await tx.activityFundPayout.updateMany({ where: { id: payoutId, status: { in: ['PROCESSING', 'FAILED'] } }, data: { status: 'EXECUTED', executedAt: now } });
-    if (count === 1) await notifySigners(tx, payout.organizationId, 'activityFund.paid', `payout:${payoutId}`, { payoutId, amountCents: payout.amountCents });
+    // El aviso de una entrega automática (Sprint 5.19a2) ya salió al aprobarla; el de «liquidado» habla del destino firmado y es solo de las firmadas.
+    if (count === 1 && payout.autoDeliveredAt === null) await notifySigners(tx, payout.organizationId, 'activityFund.paid', `payout:${payoutId}`, { payoutId, amountCents: payout.amountCents });
   });
   return { status: 'EXECUTED', doneCents };
 }
@@ -243,16 +159,12 @@ const blockedSplit = { status: 'FAILED' as const, OR: BLOCKED_SPLIT_MESSAGES.map
  * - Las aprobadas que no terminaron (un rechazo pasajero de Paycomet, o un reparto desconocido ya resuelto) se reanudan. Las que tienen un reparto de
  *   resultado desconocido o bloqueado esperan a que lo resuelva el Super-Admin (alerta `ACTIVITY_FUND_WINDOW`).
  */
-export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: Date, limit: number, signatureSecret?: string): Promise<{ executed: number; pending: number; approved: number; errors: number }> {
+export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: Date, limit: number, signatureSecret?: string, stopAt?: number): Promise<{ executed: number; pending: number; approved: number; errors: number }> {
   const result = { executed: 0, pending: 0, approved: 0, errors: 0 };
   if (signatureSecret) {
     // Las firmas que exige cada entidad (Sprint 5.2): con firma única basta la de Dirección; con doble firma, las dos. `approveFundPayout` lo vuelve a evaluar.
     const waiting = await db.activityFundPayout.findMany({
-      where: {
-        status: 'PENDING_DOUBLE_CHECK',
-        signatures: { some: { signerRole: 'DIRECTOR' } },
-        OR: [{ organization: { signatureMode: 'SINGLE' } }, { signatures: { some: { signerRole: 'COSIGNER' } } }]
-      },
+      where: { status: 'PENDING_DOUBLE_CHECK', ...FULLY_SIGNED_WHERE },
       orderBy: { id: 'asc' },
       take: limit,
       select: { id: true }
@@ -275,8 +187,13 @@ export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: 
     select: { id: true }
   });
   for (const { id } of open) {
+    // Con tiempo tasado (la tarea diaria): lo que no dé tiempo a reanudar hoy sigue mañana, sin cortar ningún reparto a medias.
+    if (stopAt !== undefined && Date.now() > stopAt) {
+      result.pending += 1;
+      continue;
+    }
     try {
-      if ((await executeFundPayout(db, provider, id, now)).status === 'EXECUTED') result.executed += 1;
+      if ((await executeFundPayout(db, provider, id, now, stopAt)).status === 'EXECUTED') result.executed += 1;
       else result.pending += 1;
     } catch (error) {
       result.errors += 1;

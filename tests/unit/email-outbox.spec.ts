@@ -118,6 +118,9 @@ const SAMPLES: Record<string, unknown> = {
   'payout.released': { initiativeId: 7, payoutId: 12, amountCents: 561_000, signedBy: 'Marta Soler · Presidencia del club' },
   'activityFund.released': { payoutId: 4, amountCents: 25_000, signedBy: 'Marta Soler · Presidencia del club' },
   'org.generalEmailChanged': { removed: false, occurredAt: '2026-11-30T10:00:00.000Z' },
+  // Entrega automática (Sprint 5.19a2, decisión 148): a quienes firman y al email general de la entidad.
+  'payout.autoDelivered': { initiativeId: 7, payoutId: 12, amountCents: 561_000 },
+  'activityFund.autoDelivered': { payoutId: 4, amountCents: 25_000 },
   // Medallas que suben solas (Sprint 5.18a).
   'medal.levelUp': { rank: 2, grantCents: 50_000, availableCents: 70_000, campaigns: 2, period: '2026-2027', grantLastDay: '2027-02-28' },
   // Exenciones con plazo (Sprint 5.18a2): lo que hay sin comisión y hasta cuándo, y el recordatorio de los 15 días.
@@ -175,6 +178,48 @@ const SAMPLES: Record<string, unknown> = {
 
 const render = (templateKey: string, locale: (typeof LOCALES)[number], overrides: Partial<RenderEmailInput> = {}) =>
   renderEmail({ templateKey, locale, payload: SAMPLES[templateKey], createdAt: NOW, appUrl: APP_URL, organization: ORGANIZATION, initiative: initiative(), qrSecret: QR_SECRET, ...overrides });
+
+describe('Sprint 5.19a2 · avisos de la entrega automática', () => {
+  it('a quien firma: qué ha pasado, por qué, que no hay nada que firmar ni justificar, y el botón a su panel; sin hablar de firmas dadas', async () => {
+    const campaign = await render('payout.autoDelivered', 'es');
+    expect(campaign.subject).toMatch(/^Entrega automática: 5\.610,00\s€ de «Techar el patio» a la cuenta de AMPA Colegio Sol$/);
+    expect(campaign.text).toContain('ya había llegado su día de entrega automática');
+    expect(campaign.text).toContain('LQ-12');
+    expect(campaign.text).toContain('No tenéis que firmar nada ni adjuntar ningún justificante');
+    expect(campaign.text).toContain(`${APP_URL}/panel/colegio-sol/logros`);
+    expect(campaign.text).not.toContain('Las firmas están');
+    const fund = await render('activityFund.autoDelivered', 'es');
+    expect(fund.subject).toMatch(/^Entrega automática: 250,00\s€ del Fondo de actividades a la cuenta de AMPA Colegio Sol$/);
+    expect(fund.text).toContain('FA-4');
+    expect(fund.text).toContain(`${APP_URL}/panel/colegio-sol/fondo`);
+    expect(fund.text).not.toContain('destino que firmasteis');
+  });
+
+  it('al email general: el mismo aviso sin botón de entrar (puede leerlo alguien sin cuenta) y diciendo por qué lo recibe, en los tres idiomas', async () => {
+    for (const locale of LOCALES) {
+      for (const templateKey of ['payout.autoDelivered', 'activityFund.autoDelivered']) {
+        const signer = await render(templateKey, locale);
+        const general = await render(templateKey, locale, { payload: { ...(SAMPLES[templateKey] as object), general: true } });
+        expect(signer.html.match(/display:inline-block/g)?.length ?? 0, `${templateKey}:${locale}`).toBe(1);
+        expect(general.html, `${templateKey}:${locale}`).not.toContain('display:inline-block');
+        expect(general.text).not.toContain('/panel/');
+        expect(general.text).not.toBe(signer.text);
+        expect(general.subject).toBe(signer.subject);
+      }
+    }
+    expect((await render('payout.autoDelivered', 'es', { payload: { ...(SAMPLES['payout.autoDelivered'] as object), general: true } })).text).toContain('este es el email general de la entidad');
+  });
+
+  it('los recordatorios del plazo ya dicen que, si nadie liquida, a cinco días del final se entrega sola', async () => {
+    expect((await render('split.windowExpiring', 'es')).text).toContain('la plataforma entregará todo su dinero, de forma automática, a la cuenta verificada de la entidad');
+    expect((await render('split.windowExpiring', 'es')).text).not.toContain('a mano');
+    expect((await render('activityFund.reminder', 'es')).text).toContain('cinco días antes de esa fecha la plataforma entregará todo lo disponible');
+    for (const locale of ['ca', 'en'] as const) {
+      expect((await render('split.windowExpiring', locale)).text).toMatch(/automàtica|automatically/);
+      expect((await render('activityFund.reminder', locale)).text).toMatch(/automàtica|automatically/);
+    }
+  });
+});
 
 describe('Sprint 5.5b · avisos que dicen lo que es verdad al enviarse', () => {
   it('«¡Lo hemos conseguido!» no dice que el dinero espera la firma si la campaña ya se liquidó al salir el mensaje', async () => {

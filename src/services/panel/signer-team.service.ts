@@ -1,7 +1,7 @@
 import { listPendingCosignerInvitations, revokeHandoverInvitation, revokePendingCosignerInvitations } from '@/core/onboarding/invitations';
 import { cosignerCorrectionSchema, handoverCode, invalidFields, maskEmail, ownRoleLabelSchema, signatureModeChangeSchema, type SeatRole } from '@/core/panel/team-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
-import { convertReadyIdeas } from '@/core/security/double-check.service';
+import { convertReadyIdeas } from '@/core/security/double-check-target';
 import { lockGatePinInitiatives, revokeGateAccess } from '@/core/ticketing/gate-revoke';
 import { inTransaction } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';

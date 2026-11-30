@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { ENTITY_VISIBLE_ACTIONS, READ_ACTIONS, auditCategoryOf } from '@/core/audit/audit-catalog';
 import { isContributionInstant } from '@/core/audit/contribution-instant';
 import { shortTitle } from '@/core/audit/audit-query';
-import { DOSSIER_KIND_SLUGS, dossierReference, ENTITY_DOSSIER_KINDS, parseDossierRequest, type DossierData, type DossierInitiativeView, type DossierPayoutView } from '@/core/dossier/dossier-model';
+import { dossierReference, ENTITY_DOSSIER_KINDS, type DossierData, type DossierInitiativeView, type DossierPayoutView } from '@/core/dossier/dossier-model';
+import { DOSSIER_KIND_SLUGS, parseDossierRequest } from '@/core/dossier/dossier-request';
 import { buildDossierLines, dossierPdfOptions, pdfSafeText, renderDossierPdf } from '@/core/dossier/dossier-pdf';
 import { DOSSIER_EMAIL_TEMPLATE_KEYS } from '@/core/dossier/dossier-texts';
 import { formatCents } from '@/core/finance/money';
@@ -53,6 +54,7 @@ const payout: DossierPayoutView = {
   destinationType: 'PROVIDER',
   beneficiaryName: 'Toldos Mediterráneo, S.L.',
   iban: { bank: '2100', last4: '1332' },
+  autoDeliveredAt: null,
   hasProviderInvoice: true,
   purposeConfirmedAt: at('2026-10-21T09:00:00Z'),
   netPaidCents: 561_000,
@@ -565,6 +567,22 @@ describe('QA-SEC13 · el Auto-Impulso no se distingue en el expediente de la ent
     ]);
     // Tampoco si lo de la bolsa es anterior a todo lo demás: sigue al final.
     expect(groupEntityMovements([entry(undone, '2026-09-01T10:00:00Z', 2_000), entry('ESCROW_REFUND_DONOR', '2026-10-06T10:00:00Z', 2_000)]).map((row) => row.kind)).toEqual(['ESCROW_REFUND_DONOR', 'MATCHING_UNDONE']);
+  });
+
+  it('una entrega automática (Sprint 5.19a2): lo dice con su fecha, no dice «pedida el» ni lista firmas de la liquidación, pero sí las de la idea de origen', () => {
+    const automatic: DossierData = { ...entityPayout, payout: { ...entityPayout.payout!, autoDeliveredAt: at('2026-10-22T06:00:00Z'), purposeConfirmedAt: null }, signatures: [] };
+    const text = textOf(automatic, 'es');
+    expect(text).toContain('Entrega automática, sin firmas, el');
+    expect(text).toContain('sin la confirmación del destino del dinero y sin pedir justificante');
+    expect(text).toContain('La liquidación no lleva firmas: es una entrega automática.');
+    expect(text).not.toContain('Pedida el');
+    expect(text).not.toContain('No hay firmas registradas');
+    expect(text).not.toContain('Destino del dinero confirmado por quien la pidió');
+    for (const locale of ['ca', 'en'] as const) expect(textOf(automatic, locale)).toMatch(/Lliurament automàtic, sense signatures, el|Automatic delivery, without signatures, on/);
+    // En el expediente de la campaña, las firmas que aprobaron la idea siguen listadas, cada una con su tipo, bajo la nota de la liquidación.
+    const withIdea = textOf({ ...automatic, signatures: [{ target: 'IDEA_APPROVAL', role: 'DIRECTOR', name: 'Laura Pérez', signedAt: at('2026-09-01T10:00:00Z'), otpVerified: true, hash: 'a'.repeat(64) }] }, 'es');
+    expect(withIdea).toContain('La liquidación no lleva firmas: es una entrega automática.');
+    expect(withIdea).toContain('Laura Pérez');
   });
 
   it('con demasiados movimientos no se suma ninguno (una suma parcial, restada de las tablas, dejaría los que faltan), y se dice', () => {

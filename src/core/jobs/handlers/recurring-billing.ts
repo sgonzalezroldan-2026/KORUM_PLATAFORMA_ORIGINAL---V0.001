@@ -6,6 +6,9 @@ import { resumeFundPayouts } from '@/services/payments/activity-fund-payout.serv
 import { chargePledgeCycle } from '@/services/pledges/pledge-billing';
 import { pledgeModeEnabled, retirePledgeCard } from '@/services/pledges/pledge.service';
 import { stopPledgesAndRefund } from '@/services/pledges/pledge-shutdown';
+import { autoDeliveryStopAt, payoutResumeStopAt } from '@/core/payouts/auto-delivery-rules';
+import { emptyAutoDeliveryRun } from '@/services/payouts/auto-delivery-run';
+import { runFundAutoDeliveries } from '@/services/sponsors/activity-fund-auto-delivery';
 import { checkActivityFunds, checkBlockedSponsorMoney } from '@/services/sponsors/activity-fund-sweeps';
 import { loadInvoicingContext } from '@/services/invoicing/invoicing-context';
 import { sweepSponsorDeadlines } from '@/services/sponsors/sponsor-deadline-sweeps';
@@ -84,22 +87,44 @@ export const sponsorRenewalChargeHandler: JobHandler = async ({ db, now, batchSi
  * bolsa con campañas nuevas); pasa las bolsas vencidas al Fondo de actividades de su entidad (no se devuelven, decisión del promotor del 2026-11-10);
  * recuerda a quienes firman que liquiden el Fondo antes de los 90 días de Paycomet; avisa del dinero de comercios bloqueado; y reanuda las liquidaciones
  * del Fondo que Paycomet no terminó. Lo que falla en un comercio o una liquidación no impide lo demás.
+ *
+ * Desde el Sprint 5.19a2 (decisión 148), además, la **entrega automática** del Fondo: a cinco días del final de la ventana del cobro más antiguo, todo lo
+ * disponible se entrega de una vez a la cuenta verificada de la entidad. Va después de reanudar las firmadas (una liquidación con sus firmas completas sale
+ * como firmada) y antes de vigilar los Fondos, para que un Fondo entregado hoy no deje abierta su alerta de plazo. Un fallo general de esos dos pasos
+ * (Paycomet sin configurar) **no deja los Fondos sin vigilar**: la vigilancia y sus avisos se hacen igual, y después la tarea falla con él, para que se
+ * reintente y la consola lo vea.
  */
-export const creditPoolExpiryHandler: JobHandler = async ({ db, now, batchSize, deps }) => {
+export const creditPoolExpiryHandler: JobHandler = async ({ db, now, batchSize, deadline, deps }) => {
   // Primero los plazos de los comercios en publicidad (Sprint 5.16c): un comercio que queda hoy admitido sin decisión, o una renovación que se suelta, ya se coloca
   // en esta misma pasada.
   const deadlines = await sweepSponsorDeadlines(db, now, batchSize, deps.hmacSecret(), await loadInvoicingContext(db));
   const sweep = await sweepSponsorMoney(db, now, batchSize);
   const expiry = await expireCreditPools(db, now, batchSize);
   await resolveAlert(db, 'CREDIT_POOL_EXPIRED:global', now);
+  let resumed = { executed: 0, pending: 0, approved: 0, errors: 0 };
+  let delivered = emptyAutoDeliveryRun();
+  let payoutFailure: unknown = null;
+  try {
+    if ((await db.activityFundPayout.count({ where: { status: { in: ['PENDING_DOUBLE_CHECK', 'APPROVED', 'PROCESSING', 'FAILED'] } } })) > 0) resumed = await resumeFundPayouts(db, await deps.paymentProvider(), now, batchSize, deps.hmacSecret(), payoutResumeStopAt(Date.now(), deadline));
+  } catch (error) {
+    reportError(error, { stage: 'credit-pool-expiry-fund-resume' });
+    resumed.errors += 1;
+    payoutFailure = error;
+  }
+  try {
+    delivered = await runFundAutoDeliveries(db, deps.paymentProvider, { secret: deps.hmacSecret() }, now, { stopAt: autoDeliveryStopAt(Date.now(), deadline) });
+  } catch (error) {
+    reportError(error, { stage: 'credit-pool-expiry-fund-auto-delivery' });
+    delivered.errors += 1;
+    payoutFailure ??= error;
+  }
   const funds = await checkActivityFunds(db, now);
   const blocked = await checkBlockedSponsorMoney(db, now, batchSize);
-  let resumed = { executed: 0, pending: 0, approved: 0, errors: 0 };
-  if ((await db.activityFundPayout.count({ where: { status: { in: ['PENDING_DOUBLE_CHECK', 'APPROVED', 'PROCESSING', 'FAILED'] } } })) > 0) resumed = await resumeFundPayouts(db, await deps.paymentProvider(), now, batchSize, deps.hmacSecret());
+  if (payoutFailure) throw payoutFailure;
   return {
-    processed: deadlines.tacitlyAdmitted + deadlines.heldReleased + sweep.placed + sweep.pooled + expiry.expired + resumed.executed,
+    processed: deadlines.tacitlyAdmitted + deadlines.heldReleased + sweep.placed + sweep.pooled + expiry.expired + resumed.executed + delivered.delivered + delivered.signed,
     hasMore: false,
-    detail: { ...deadlines, ...sweep, expired: expiry.expired, toFundCents: expiry.toFundCents, fundErrors: expiry.errors, ...funds, ...blocked, fundPayoutsExecuted: resumed.executed, fundPayoutsPending: resumed.pending, fundPayoutsApproved: resumed.approved, fundPayoutErrors: resumed.errors }
+    detail: { ...deadlines, ...sweep, expired: expiry.expired, toFundCents: expiry.toFundCents, fundErrors: expiry.errors, ...funds, ...blocked, fundPayoutsExecuted: resumed.executed, fundPayoutsPending: resumed.pending, fundPayoutsApproved: resumed.approved, fundPayoutErrors: resumed.errors, fundAutoDelivered: delivered.delivered, fundAutoDeliverySigned: delivered.signed, fundAutoDeliveryPending: delivered.pending, fundAutoDeliveryBlocked: delivered.blocked, fundAutoDeliveryErrors: delivered.errors, fundAutoDeliveryDeferred: delivered.deferred }
   };
 };
 

@@ -1,5 +1,4 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { payoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
 import { createInitiativeFromIdea } from '@/core/ideas/idea-conversion';
 import type { DoubleCheckTargetType } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
@@ -9,9 +8,10 @@ import { SIGNATURE_REQUEST_RULE } from '@/lib/rate-limit-rules';
 import { findBlockingSuspension, findFundBlockingSuspension, findPayoutBlockingSuspension } from '@/repositories/entity-standing';
 import { authorizeTenant, recordAudit, recordCrossTenantAttempt, recordMissingResourceProbe, ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { dataHmac, safeEqual } from './data-hmac';
-import { evaluateDoubleCheck, loadSignerMemberships, requiredRolesFor, SIGNER_ROLES, type DoubleCheckContext, type DoubleCheckEvaluation, type SignerMembership, type SignerRole, type StoredSignature } from './double-check-evaluation';
+import { evaluateDoubleCheck, loadSignerMemberships, requiredRolesFor, SIGNER_ROLES, type DoubleCheckContext, type DoubleCheckEvaluation, type SignerMembership, type SignerRole } from './double-check-evaluation';
 import { queueChallengeEmail, revokeOpenChallenges, targetColumns, targetIdOf, type SignatureTarget } from './double-check-email';
-import { activityFundTargetDigest, computeSignatureHash, ideaTargetDigest, payoutDigestFor } from './signature-hash';
+import { lockTarget, type LockedTarget } from './double-check-target';
+import { computeSignatureHash } from './signature-hash';
 
 /**
  * Doble firma mancomunada (skill korum-quorum-antifraud §3): `DIRECTOR` + `COSIGNER`, dos personas distintas (o, si la entidad eligió la firma única, solo `DIRECTOR`), para aprobar una idea,
@@ -38,50 +38,6 @@ export class DoubleCheckNotAllowedError extends Error {
     this.name = 'DoubleCheckNotAllowedError';
     this.reason = reason;
   }
-}
-
-interface LockedTarget {
-  context: DoubleCheckContext;
-  open: boolean;
-  block: Extract<DoubleCheckBlock, 'PROVIDER_INVOICE_MISSING' | 'DESTINATION_ACCOUNT_MISSING'> | null;
-  signatures: Array<StoredSignature & { signerIpHash: string | null; targetDigest: string; membershipId: number }>;
-}
-
-/** Bloquea el objetivo (dos firmantes a la vez se ordenan) y devuelve lo que se firma tal como está ahora. */
-async function lockTarget(tx: Db, secret: string, target: SignatureTarget, now: Date): Promise<LockedTarget> {
-  if (target.targetType === 'IDEA_APPROVAL') {
-    const idea = await tx.idea.update({ where: { id: target.ideaId }, data: { votes: { increment: 0 } }, include: { doubleCheckSignatures: true } });
-    const context = { organizationId: idea.organizationId, targetType: target.targetType, targetId: idea.id, targetDigest: ideaTargetDigest(secret, idea) };
-    return { context, open: idea.phase === 'DOUBLE_CHECK' && idea.expiresAt > now, block: null, signatures: idea.doubleCheckSignatures };
-  }
-  if (target.targetType === 'ACTIVITY_FUND_PAYOUT') {
-    const fund = await tx.activityFundPayout.update({
-      where: { id: target.fundPayoutId },
-      data: { amountCents: { increment: 0 } },
-      include: { signatures: true, splits: { select: { sponsorId: true, amountCents: true } }, organization: { select: { paycometSplitId: true } } }
-    });
-    const account = fund.organization.paycometSplitId;
-    const context = { organizationId: fund.organizationId, targetType: target.targetType, targetId: fund.id, targetDigest: activityFundTargetDigest(secret, fund, account) };
-    return { context, open: fund.status === 'PENDING_DOUBLE_CHECK', block: account ? null : 'DESTINATION_ACCOUNT_MISSING', signatures: fund.signatures };
-  }
-  const payout = await tx.escrowPayout.update({
-    where: { id: target.payoutId },
-    data: { netPaidCents: { increment: 0 } },
-    include: {
-      signatures: true,
-      organization: { select: { paycometSplitId: true } },
-      providerInvoiceFile: { select: { sha256: true, organizationId: true, purpose: true, deletedAt: true } }
-    }
-  });
-  const account = payout.organization.paycometSplitId;
-  const context = { organizationId: payout.organizationId, targetType: target.targetType, targetId: payout.id, targetDigest: payoutDigestFor(secret, payout, account) };
-  // El justificante es opcional (Sprint 5.19, decisión 149), pero el adjunto forma parte de lo firmado: vale si es de esta entidad, se subió como justificante
-  // de una liquidación y sigue guardado (heredado del Sprint 2.2); no basta con que haya un id.
-  const invoice = payout.providerInvoiceFile;
-  const invoiceValid = invoice !== null && invoice.organizationId === payout.organizationId && invoice.purpose === 'PROVIDER_INVOICE' && invoice.deletedAt === null;
-  const block = payout.providerInvoiceFileId !== null && !invoiceValid ? 'PROVIDER_INVOICE_MISSING' : !account ? 'DESTINATION_ACCOUNT_MISSING' : null;
-  // Solo se firma una liquidación hacia la cuenta de la entidad y con el destino del dinero confirmado por quien la pidió: si no, se pide de nuevo antes.
-  return { context, open: payout.status === 'PENDING_DOUBLE_CHECK' && payoutRequestAgainReason(payout) === null, block, signatures: payout.signatures };
 }
 
 /**
@@ -223,29 +179,6 @@ export type CompleteSignatureResult =
   /** Lo que se pidió firmar ha cambiado: hay que volver a revisarlo y pedir un enlace nuevo. */
   | { status: 'TARGET_CHANGED' }
   | { status: 'NOT_ALLOWED'; reason: DoubleCheckBlock };
-
-/**
- * Convierte las ideas que ya esperaban solo la firma de Dirección cuando la entidad pasa a firma única (auditoría de seguridad del 5.2, M2): su firma
- * ya era válida, pero la conversión solo ocurre al firmar y Dirección ya no puede volver a firmar. Dentro de la transacción del cambio de modo, con la
- * entidad bloqueada; vuelve a evaluarlo todo con el modo vigente. Devuelve las iniciativas creadas.
- */
-export async function convertReadyIdeas(tx: Db, secret: string, organizationId: string, now: Date): Promise<number[]> {
-  // Se bloquean antes las ideas candidatas: una firma que se esté completando a la vez termina primero y la consulta siguiente ya la ve (auditoría de seguridad, H2).
-  await tx.idea.updateMany({ where: { organizationId, phase: 'DOUBLE_CHECK' }, data: { votes: { increment: 0 } } });
-  const ideas = await tx.idea.findMany({ where: { organizationId, phase: 'DOUBLE_CHECK', expiresAt: { gt: now }, doubleCheckSignatures: { some: { signerRole: 'DIRECTOR' } } }, orderBy: { id: 'asc' }, select: { id: true } });
-  const created: number[] = [];
-  for (const { id } of ideas) {
-    const target: SignatureTarget = { targetType: 'IDEA_APPROVAL', ideaId: id };
-    const locked = await lockTarget(tx, secret, target, now);
-    if (!locked.open) continue;
-    if (!(await evaluateDoubleCheck(tx, secret, locked.context, locked.signatures)).complete) continue;
-    await tx.idea.update({ where: { id }, data: { phase: 'CONVERTED' } });
-    const { initiativeId } = await createInitiativeFromIdea(tx, id, now);
-    await tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId, action: 'idea.converted', targetType: 'IDEA_APPROVAL', targetId: String(id), metadataJson: { initiativeId, reason: 'SIGNATURE_MODE_SINGLE' } } });
-    created.push(initiativeId);
-  }
-  return created;
-}
 
 function challengeTarget(challenge: { targetType: DoubleCheckTargetType; ideaId: number | null; payoutId: number | null; fundPayoutId: number | null }): SignatureTarget {
   if (challenge.targetType === 'IDEA_APPROVAL') return { targetType: 'IDEA_APPROVAL', ideaId: challenge.ideaId! };

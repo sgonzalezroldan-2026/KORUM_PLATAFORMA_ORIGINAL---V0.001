@@ -1,5 +1,6 @@
 import { evaluateDoubleCheck, requiredRolesFor, type SignerRole } from '@/core/security/double-check-evaluation';
 import { activityFundTargetDigest } from '@/core/security/signature-hash';
+import { autoDeliveryDueAt, autoDeliveryIsDue } from '@/core/payouts/auto-delivery-rules';
 import { planFundPayout } from '@/core/sponsors/activity-fund-rules';
 import type { SponsorLevel } from '@/core/sponsors/sponsorship-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -19,9 +20,13 @@ export interface FundPayoutView {
   id: number;
   reference: string;
   amountCents: number;
-  purpose: string;
+  /** El destino que escribió la entidad. Vacío en una entrega automática, que no lo lleva. */
+  purpose: string | null;
+  /** Entrega automática (Sprint 5.19a2, decisión 148): la ordenó la plataforma, sin firmas ni destino escrito, a cinco días del final del plazo de PAYCOMET. */
+  automatic: boolean;
   status: FundPayoutStatus;
-  cancelReason: 'WITHDRAWN' | 'FUND_CHANGED' | 'WINDOW_EXPIRED' | null;
+  cancelReason: 'WITHDRAWN' | 'FUND_CHANGED' | 'WINDOW_EXPIRED' | 'AUTO_DELIVERY' | null;
+  /** Quién la pidió; vacío en una entrega automática. */
   requestedBy: string;
   createdAt: string;
   executedAt: string | null;
@@ -35,6 +40,10 @@ export interface ActivityFundView {
   availableCents: number;
   /** Fecha límite del primer cobro: antes de ella hay que firmar y enviar la liquidación. */
   deadline: string | null;
+  /** Día en que, si nadie lo ha liquidado, la plataforma entrega sola todo lo disponible (cinco días antes de esa fecha límite). */
+  autoDeliveryAt: string | null;
+  /** Ese día ya ha llegado y el dinero sigue en el Fondo: algo impide la entrega (la consola lo ve como alerta) y saldrá cuando se resuelva. */
+  autoDeliveryDue: boolean;
   /** Dinero del Fondo que ya no se puede repartir (ventana vencida): lo resuelve KORUM con Paycomet. */
   stuckCents: number;
   /** La entidad puede cobrar: documentos del titular verificados y cuenta destino en Paycomet. */
@@ -53,9 +62,10 @@ function payoutView(row: PayoutRow): FundPayoutView {
     reference: `FA-${row.id}`,
     amountCents: row.amountCents,
     purpose: row.purpose,
+    automatic: row.autoDeliveredAt !== null,
     status: row.status,
-    cancelReason: row.cancelReason === 'WITHDRAWN' || row.cancelReason === 'FUND_CHANGED' || row.cancelReason === 'WINDOW_EXPIRED' ? row.cancelReason : null,
-    requestedBy: row.requestedBy.name,
+    cancelReason: row.cancelReason === 'WITHDRAWN' || row.cancelReason === 'FUND_CHANGED' || row.cancelReason === 'WINDOW_EXPIRED' || row.cancelReason === 'AUTO_DELIVERY' ? row.cancelReason : null,
+    requestedBy: row.requestedBy?.name ?? '',
     createdAt: row.createdAt.toISOString(),
     executedAt: row.executedAt?.toISOString() ?? null,
     doneCents: row.splits.filter((split) => split.status === 'DONE').reduce((sum, split) => sum + split.amountCents, 0),
@@ -66,6 +76,7 @@ function payoutView(row: PayoutRow): FundPayoutView {
 export async function loadActivityFund(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, now: Date = new Date()): Promise<ActivityFundView> {
   const rows = await loadActivityFundRows(db, actor, organizationId);
   const plan = planFundPayout(rows.balances, now);
+  const autoDeliveryAt = autoDeliveryDueAt(plan.splits.map((split) => ({ chargedAt: split.chargedAt, availableCents: split.amountCents })));
   const pendingCents = rows.pending?.amountCents ?? 0;
 
   let pending: ActivityFundView['pending'] = null;
@@ -99,6 +110,8 @@ export async function loadActivityFund(db: KorumPrismaClient, secret: string, ac
   return {
     availableCents: Math.max(0, plan.amountCents - pendingCents),
     deadline: plan.deadline?.toISOString() ?? null,
+    autoDeliveryAt: autoDeliveryAt?.toISOString() ?? null,
+    autoDeliveryDue: autoDeliveryIsDue(autoDeliveryAt, now),
     stuckCents: plan.stuckCents,
     payable: rows.organization.kybStatus === 'VERIFIED' && rows.organization.paycometSplitId !== null,
     deposits: rows.deposits.map((deposit) => ({

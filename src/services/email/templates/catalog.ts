@@ -28,7 +28,7 @@ import { exemptionExpiringSoon, exemptionGranted, medalLevelUp } from './definit
 import { exemptReviewApproved, exemptReviewRejected, exemptReviewSubmitted } from './definitions-exempt-review';
 import { tariffAccepted, tariffChanged } from './definitions-tariffs';
 import { orgStanding } from './definitions-standing';
-import { activityFundReleased, orgGeneralEmailChanged, payoutReleased } from './definitions-releases';
+import { activityFundAutoDelivered, activityFundReleased, orgGeneralEmailChanged, payoutAutoDelivered, payoutReleased } from './definitions-releases';
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
 import { initiativeAchievementPhotos, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
 import { eventCancelledBuyer, eventChanged, eventDateReached, eventRescheduledBuyer, gateRefundedPassUsed } from './definitions-events';
@@ -115,6 +115,7 @@ const ENTRIES = [
   register('activityFund.received', activityFundReceived),
   register('activityFund.reminder', activityFundReminder),
   register('activityFund.paid', activityFundPaid),
+  register('activityFund.autoDelivered', activityFundAutoDelivered),
   register('tax.certificateReady', taxCertificateReady),
   register('model182.reminder', model182Reminder),
   register('privacy.inactivityNotice', privacyInactivityNotice),
@@ -138,6 +139,7 @@ const ENTRIES = [
   register('org.standing', orgStanding),
   register('kyb.holderNotice', kybHolderNotice),
   register('payout.executed', payoutExecuted),
+  register('payout.autoDelivered', payoutAutoDelivered),
   register('medal.levelUp', medalLevelUp),
   register('exemption.granted', exemptionGranted),
   register('exemption.expiringSoon', exemptionExpiringSoon),

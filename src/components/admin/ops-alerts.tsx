@@ -32,6 +32,17 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                 {t(`alertType.${alert.type}`)}
                 {alert.organization ? ` · ${alert.organization.name}` : ''}
                 {alert.kind && RECONCILIATION_KINDS.has(alert.kind) ? <span className="mt-1 block text-sm font-normal text-ink-soft">{t(`alerts.kind.${alert.kind}`)}</span> : null}
+                {alert.autoDelivery ? (
+                  <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="auto-delivery-detail">
+                    {[
+                      alert.autoDelivery.initiativeId !== null ? t('alerts.autoDelivery.campaign', { id: alert.autoDelivery.initiativeId }) : t('alerts.autoDelivery.fund'),
+                      // Un motivo sin texto propio en el catálogo (`admin.alerts.autoDelivery.reason.*`) se pinta como «otro motivo», nunca con su código.
+                      t(`alerts.autoDelivery.reason.${alert.autoDelivery.reason && t.has(`alerts.autoDelivery.reason.${alert.autoDelivery.reason}`) ? alert.autoDelivery.reason : 'OTHER'}`),
+                      ...(alert.autoDelivery.dueAt ? [t('alerts.autoDelivery.since', { date: format.dateTime(new Date(alert.autoDelivery.dueAt), { dateStyle: 'medium', timeZone: 'Europe/Madrid' }) })] : [])
+                    ].join(' · ')}
+                    {`. ${t('alerts.autoDelivery.retry')}`}
+                  </span>
+                ) : null}
               </p>
               <p className="text-sm text-ink-soft">{t('alertMeta', { count: alert.occurrences, date: format.dateTime(alert.lastSeenAt, TIME) })}</p>
             </div>

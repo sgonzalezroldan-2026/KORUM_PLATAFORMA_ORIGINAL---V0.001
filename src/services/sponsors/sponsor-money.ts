@@ -30,6 +30,12 @@ export async function lockInitiatives(tx: Db, anchorId: number, others: readonly
   for (const id of rest) await tx.initiative.update({ where: { id }, data: { updatedAt: now } });
 }
 
+/** Lo mismo cuando ninguna es «la de origen»: todas en orden de id, sin repetir. Sin campañas no hace nada. */
+export async function lockInitiativesInOrder(tx: Db, ids: readonly number[], now: Date): Promise<void> {
+  const [first, ...rest] = [...new Set(ids)].sort((a, b) => a - b);
+  if (first !== undefined) await lockInitiatives(tx, first, rest, now);
+}
+
 export const poolBalanceOf = async (tx: Db, organizationId: string, sponsorId: number): Promise<number> =>
   (await getAccountBalance(tx, 'SPONSOR_CREDIT_POOL', { organizationId, sponsorId })).balanceCents;
 

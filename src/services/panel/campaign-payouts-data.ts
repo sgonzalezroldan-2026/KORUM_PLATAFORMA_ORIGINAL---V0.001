@@ -1,4 +1,5 @@
-import { payoutFigures, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
+import { autoDeliveryDueAt, autoDeliveryIsDue, candidateCharges } from '@/core/payouts/auto-delivery-rules';
+import { isPayoutInvoiceValid, payoutFigures, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
 import { declaredPurposeOf, type DeclaredPurpose } from '@/core/studio/exempt-review-rules';
 import { evaluateDoubleCheck, requiredRolesFor, type SignerRole } from '@/core/security/double-check-evaluation';
 import { payoutDigestFor } from '@/core/security/signature-hash';
@@ -6,6 +7,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadCampaignPayoutRows, openPayoutChallengeOf } from '@/repositories/campaign-payout.repository';
 import { listSigners } from '@/repositories/organization.repository';
 import type { SessionActor } from '@/repositories/tenant-guard';
+import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { BLOCKED_PAYOUT_SPLIT_MESSAGES } from '@/services/payments/split-transfer.service';
 import { payoutBlockers, type PayoutBlocker } from '@/services/payouts/payout-readiness';
 import type { DoubleCheckSlot } from './approvals-data';
@@ -58,6 +60,13 @@ export interface ReadyInitiativeView {
   declared: DeclaredPurpose | null;
   blockers: PayoutBlocker[];
   window: { deadline: string; daysLeft: number } | null;
+  /**
+   * Día en que, si nadie la ha liquidado, la plataforma entrega sola todo el dinero a la cuenta de la entidad (Sprint 5.19a2, decisión 148): cinco días antes
+   * de que venza la ventana del cobro más antiguo del que queda algo por repartir, que puede ser el de un comercio llevado a la campaña.
+   */
+  autoDeliveryAt: string | null;
+  /** Ese día ya ha llegado y la campaña sigue sin liquidar: algo impide la entrega (la consola lo ve como alerta) y saldrá cuando se resuelva. */
+  autoDeliveryDue: boolean;
   pending: PendingPayoutView | null;
 }
 
@@ -76,6 +85,8 @@ export interface PayoutHistoryView {
   ibanLast4: string | null;
   netPaidCents: number;
   doneCents: number;
+  /** Entrega automática: la aprobó la plataforma, sin firmas ni casilla del destino, a cinco días del final del plazo de PAYCOMET. */
+  automatic: boolean;
   executedAt: string | null;
   /** Un reparto bloqueado o de resultado desconocido: lo revisa KORUM con Paycomet; la entidad no tiene nada que hacer. */
   underReview: boolean;
@@ -131,7 +142,7 @@ async function pendingView(db: KorumPrismaClient, secret: string, actor: Session
     purposeConfirmed: row.purposeConfirmedAt !== null,
     requestAgain: payoutRequestAgainReason(row),
     invoice: file ? { fileId: file.id, mimeType: file.mimeType, sizeBytes: file.sizeBytes } : null,
-    invoiceValid: file !== null && file.organizationId === organizationId && file.purpose === 'PROVIDER_INVOICE' && file.deletedAt === null,
+    invoiceValid: isPayoutInvoiceValid(file, organizationId),
     stale: !payoutFiguresMatch(row, initiative),
     updatedAt: (row.updatedAt ?? row.createdAt).toISOString(),
     signed: valid.length,
@@ -150,6 +161,9 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
     // Si ya hay una liquidación aprobada (se está enviando), la campaña aparece en el historial, no aquí.
     if (initiative.payout && !pending) continue;
     const window = payoutWindow(initiative.firstPayinAt, now);
+    // Los cobros de la campaña se leen una vez: dan la fecha de la entrega automática y, abajo, lo que impide liquidar.
+    const candidates = await payoutCandidates(db, initiative.id, initiative.payout?.id ?? 0, now);
+    const autoDeliveryAt = autoDeliveryDueAt(candidateCharges(candidates));
     ready.push({
       id: initiative.id,
       title: initiative.title,
@@ -163,8 +177,10 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       surplus: figures.surplus,
       declared: declaredPurposeOf(initiative),
       // Que falte la cuenta de la entidad en Paycomet se dice aparte (`organizationAccount`): lo resuelve KORUM, no la entidad.
-      blockers: (await payoutBlockers(db, initiative, rows.organization, { payoutId: initiative.payout?.id ?? null, now })).filter((blocker) => blocker !== 'DESTINATION_ACCOUNT_MISSING'),
+      blockers: (await payoutBlockers(db, initiative, rows.organization, { payoutId: initiative.payout?.id ?? null, now, candidates })).filter((blocker) => blocker !== 'DESTINATION_ACCOUNT_MISSING'),
       window: window ? { deadline: window.deadline.toISOString(), daysLeft: window.daysLeft } : null,
+      autoDeliveryAt: autoDeliveryAt?.toISOString() ?? null,
+      autoDeliveryDue: autoDeliveryIsDue(autoDeliveryAt, now),
       pending
     });
   }
@@ -184,6 +200,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       ibanLast4: row.beneficiaryIbanLast4,
       netPaidCents: row.netPaidCents,
       doneCents,
+      automatic: row.autoDeliveredAt !== null,
       executedAt: row.executedAt?.toISOString() ?? null,
       underReview,
       photosMissing: row.initiative.status === 'CLOSED' && (row.initiative.beforeFileId === null || row.initiative.afterFileId === null)

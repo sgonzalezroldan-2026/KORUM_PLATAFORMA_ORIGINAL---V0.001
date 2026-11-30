@@ -63,15 +63,16 @@ export function payoutDigestFor(
 
 /**
  * Liquidación del Fondo de actividades (Sprint 4.2f): importe, destino escrito por la entidad (el justificante de uso), cuenta destino y de qué comercio
- * es cada parte. Si cambia cualquiera de esos datos, las firmas dejan de valer.
+ * es cada parte. Si cambia cualquiera de esos datos, las firmas dejan de valer. Una entrega automática (Sprint 5.19a2) no lleva destino escrito ni se firma: su
+ * huella se calcula con el destino vacío solo para que quien bloquea la fila no tenga que distinguirla.
  */
 export function activityFundTargetDigest(
   secret: string,
-  payout: { id: number; organizationId: string; amountCents: number; purpose: string; splits: ReadonlyArray<{ sponsorId: number; amountCents: number }> },
+  payout: { id: number; organizationId: string; amountCents: number; purpose: string | null; splits: ReadonlyArray<{ sponsorId: number; amountCents: number }> },
   destinationAccount: string | null
 ): string {
   const parts = [...payout.splits].sort((a, b) => a.sponsorId - b.sponsorId).flatMap((split) => [split.sponsorId, split.amountCents]);
-  return dataHmac(secret, 'double-check-target-activity-fund-v1', toText([payout.organizationId, payout.id, payout.amountCents, payout.purpose, destinationAccount, ...parts]));
+  return dataHmac(secret, 'double-check-target-activity-fund-v1', toText([payout.organizationId, payout.id, payout.amountCents, payout.purpose ?? '', destinationAccount, ...parts]));
 }
 
 export function ideaTargetDigest(secret: string, idea: { organizationId: string; title: string; category: string; description: string }): string {

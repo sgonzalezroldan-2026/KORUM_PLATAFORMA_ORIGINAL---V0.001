@@ -121,6 +121,11 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                   {`⏳ ${t('window', { date: date(initiative.window.deadline), days: initiative.window.daysLeft })}`}
                 </p>
               ) : null}
+              {initiative.autoDeliveryAt ? (
+                <p className="text-sm text-ink-soft" data-testid={`payout-auto-delivery-${initiative.id}`}>
+                  {initiative.autoDeliveryDue ? t('autoDeliveryDue') : t('autoDelivery', { date: date(initiative.autoDeliveryAt) })}
+                </p>
+              ) : null}
               {initiative.blockers.length > 0 ? (
                 <ul className="flex flex-col gap-2" aria-label={t('blockersLabel')} data-testid={`payout-blockers-${initiative.id}`}>
                   {initiative.blockers.map((blocker) => (

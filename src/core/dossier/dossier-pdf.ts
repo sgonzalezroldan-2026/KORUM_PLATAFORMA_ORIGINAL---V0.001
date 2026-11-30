@@ -76,11 +76,13 @@ function payoutSection(sheet: Sheet, data: DossierData, payout: DossierPayoutVie
   if (payout.iban) sheet.row('labels.iban', payout.iban.bank ? t('values.ibanWithBank', { bank: payout.iban.bank, last4: payout.iban.last4 }) : t('values.iban', { last4: payout.iban.last4 }));
   sheet.row('labels.providerInvoice', sheet.yesNo(payout.hasProviderInvoice));
   if (payout.purposeConfirmedAt) sheet.row('labels.purposeConfirmed', sheet.moment(payout.purposeConfirmedAt));
-  sheet.row('labels.requestedAt', sheet.moment(payout.createdAt));
+  if (payout.autoDeliveredAt) sheet.row('labels.autoDelivered', sheet.moment(payout.autoDeliveredAt));
+  if (!payout.autoDeliveredAt) sheet.row('labels.requestedAt', sheet.moment(payout.createdAt));
   sheet.row('labels.approvedAt', sheet.momentOrNotYet(payout.approvedAt));
   sheet.row('labels.executedAt', sheet.momentOrNotYet(payout.executedAt));
   sheet.row('labels.netPaid', sheet.money(payout.netPaidCents));
   sheet.row('labels.korumFee', sheet.money(payout.korumFeeSettledCents));
+  if (payout.autoDeliveredAt) sheet.text(t('autoDeliveryNote'));
   // Lo que sale de la hucha al aprobar es la suma de las tres cifras: sin la pasarela, la entidad no podría cuadrar su liquidación.
   if (payout.escrowOutCents !== null) {
     const gatewayCents = payout.escrowOutCents - payout.netPaidCents - payout.korumFeeSettledCents;
@@ -102,10 +104,12 @@ function payoutSection(sheet: Sheet, data: DossierData, payout: DossierPayoutVie
   if (payout.totalSplits > payout.splits.length) sheet.text(t('truncated', { shown: payout.splits.length, total: payout.totalSplits }));
 }
 
-function signaturesSection(sheet: Sheet, signatures: readonly DossierSignature[]) {
+function signaturesSection(sheet: Sheet, signatures: readonly DossierSignature[], automatic = false) {
   const { t, role } = sheet.texts;
   sheet.heading(t('sections.signatures'));
-  if (signatures.length === 0) sheet.text(t('empty.signatures'));
+  // Una entrega automática sale sin firmas de la liquidación: se dice, en vez de «aún no hay firmas». Las de la idea de origen, si las hay, van debajo con su tipo.
+  if (automatic) sheet.text(t('autoDeliveryNoSignatures'));
+  else if (signatures.length === 0) sheet.text(t('empty.signatures'));
   for (const signature of signatures) {
     sheet.bullet(
       t('signatureLine', {
@@ -247,12 +251,12 @@ export function buildDossierLines(data: DossierData, texts: DossierTexts, locale
     termsSection(sheet, data);
     statusChangesSection(sheet, data);
     if (data.payout) payoutSection(sheet, data, data.payout);
-    signaturesSection(sheet, data.signatures);
+    signaturesSection(sheet, data.signatures, Boolean(data.payout?.autoDeliveredAt));
   } else {
     initiativeBrief(sheet, data);
     termsSection(sheet, data);
     payoutSection(sheet, data, data.payout);
-    signaturesSection(sheet, data.signatures);
+    signaturesSection(sheet, data.signatures, data.payout.autoDeliveredAt !== null);
   }
   ledgerSection(sheet, data);
   checksSection(sheet, data);

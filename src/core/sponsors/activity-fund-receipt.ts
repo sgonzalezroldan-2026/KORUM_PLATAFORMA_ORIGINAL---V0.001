@@ -14,7 +14,10 @@ export interface FundReceiptData {
   entityName: string;
   legalName: string;
   amountCents: number;
-  purpose: string;
+  /** El destino que escribió y firmó la entidad. Vacío en una entrega automática, que no lo lleva. */
+  purpose: string | null;
+  /** Entrega automática (Sprint 5.19a2): la ordenó la plataforma, sin firmas ni destino escrito. */
+  automatic: boolean;
   requestedAt: Date;
   executedAt: Date;
   sponsors: ReadonlyArray<{ name: string; level: string; amountCents: number; chargedAt: Date }>;
@@ -32,17 +35,19 @@ export function buildFundReceiptLines(data: FundReceiptData, t: FundReceiptTrans
     for (const line of wrapPdfText(text)) lines.push({ style: 'body', text: line });
     lines.push({ style: 'body', text: '' });
   };
-  paragraph(t('intro', { entity: data.entityName, legalName: data.legalName }));
+  paragraph(t(data.automatic ? 'introAutomatic' : 'intro', { entity: data.entityName, legalName: data.legalName }));
 
   lines.push({ style: 'heading', text: t('sections.payout') });
   lines.push({ style: 'body', text: `${t('reference')}: ${data.reference}` });
   lines.push({ style: 'body', text: `${t('amount')}: ${money(data.amountCents)}` });
-  lines.push({ style: 'body', text: `${t('requestedAt')}: ${day(data.requestedAt)}` });
+  lines.push({ style: 'body', text: `${t(data.automatic ? 'automaticAt' : 'requestedAt')}: ${day(data.requestedAt)}` });
   lines.push({ style: 'body', text: `${t('executedAt')}: ${day(data.executedAt)}` });
   lines.push({ style: 'body', text: '' });
 
-  lines.push({ style: 'heading', text: t('sections.purpose') });
-  for (const block of data.purpose.split(/\r?\n/)) paragraph(block);
+  if (!data.automatic && data.purpose !== null) {
+    lines.push({ style: 'heading', text: t('sections.purpose') });
+    for (const block of data.purpose.split(/\r?\n/)) paragraph(block);
+  }
 
   lines.push({ style: 'heading', text: t('sections.origin') });
   paragraph(t('originIntro'));
@@ -52,7 +57,8 @@ export function buildFundReceiptLines(data: FundReceiptData, t: FundReceiptTrans
   lines.push({ style: 'body', text: '' });
 
   lines.push({ style: 'heading', text: t('sections.signatures') });
-  for (const signature of data.signatures) lines.push({ style: 'body', text: `- ${t('signatureLine', { role: signature.role, name: signature.name, date: moment(signature.signedAt) })}` });
+  if (data.automatic) for (const line of wrapPdfText(t('automaticSignatures'))) lines.push({ style: 'body', text: line });
+  else for (const signature of data.signatures) lines.push({ style: 'body', text: `- ${t('signatureLine', { role: signature.role, name: signature.name, date: moment(signature.signedAt) })}` });
   lines.push({ style: 'body', text: '' });
 
   lines.push({ style: 'heading', text: t('sections.notes') });

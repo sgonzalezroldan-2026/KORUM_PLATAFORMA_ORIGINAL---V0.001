@@ -32,7 +32,14 @@ export async function CampaignPayoutHistory({ orgSlug, locale, history, canAct }
           <li key={payout.id} className="korum-trust-vault flex flex-col gap-2 rounded-xl border-2 border-varsity-navy/15 bg-white p-4" data-testid={`payout-history-${payout.initiativeId}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="wrap-break-word font-corp font-extrabold text-varsity-navy">{`${payout.reference} · ${payout.title}`}</span>
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${STATUS_STYLE[payout.status]}`}>{t(`status.${payout.status}`)}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                {payout.automatic ? (
+                  <span className="rounded-full bg-varsity-navy px-2.5 py-0.5 text-xs font-extrabold text-white" data-testid={`payout-automatic-${payout.initiativeId}`}>
+                    {t('automatic')}
+                  </span>
+                ) : null}
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${STATUS_STYLE[payout.status]}`}>{t(`status.${payout.status}`)}</span>
+              </span>
             </div>
             <p className="font-corp tabular-nums text-sm text-ink-soft">{`${payout.walletEscrowId} · ${payout.destinationType === 'PROVIDER' ? t('toProvider', { name: payout.beneficiaryName, bank: payout.ibanBank ?? '····', last4: payout.ibanLast4 ?? '' }) : t('toOrganization', { name: payout.beneficiaryName })}`}</p>
             <p className="font-corp text-lg font-extrabold tabular-nums text-varsity-navy">
@@ -48,6 +55,7 @@ export async function CampaignPayoutHistory({ orgSlug, locale, history, canAct }
                 })}
               </p>
             )}
+            {payout.automatic ? <p className="text-sm text-ink-soft">{t(payout.status === 'EXECUTED' ? 'automaticNote' : 'automaticNotePending')}</p> : null}
             {payout.underReview ? <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950">{t('underReview')}</p> : null}
             {canAct && !payout.underReview && (payout.status === 'FAILED' || payout.status === 'APPROVED' || payout.status === 'PROCESSING') ? <PayoutRetryButton orgSlug={orgSlug} initiativeId={payout.initiativeId} /> : null}
             {payout.photosMissing ? (

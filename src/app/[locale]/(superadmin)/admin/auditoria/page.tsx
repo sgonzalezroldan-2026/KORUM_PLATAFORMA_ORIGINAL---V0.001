@@ -6,7 +6,7 @@ import { AUDIT_FIELD, AUDIT_LABEL, AuditFilters, AuditPager } from '@/components
 import { DossierPicker } from '@/components/audit/dossier-picker';
 import { AUDIT_CATEGORIES } from '@/core/audit/audit-catalog';
 import { activeAuditFilters, AUDIT_QUERY_KEYS, auditQueryString, distinctShortOptions, parseAuditQuery } from '@/core/audit/audit-query';
-import { dossierTyped } from '@/core/dossier/dossier-model';
+import { dossierTyped } from '@/core/dossier/dossier-request';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requireSuperadminAccess } from '@/lib/auth/guards';

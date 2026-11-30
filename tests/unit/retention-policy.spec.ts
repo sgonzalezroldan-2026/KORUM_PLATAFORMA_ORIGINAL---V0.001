@@ -46,8 +46,10 @@ describe('tabla de plazos en el código', () => {
         }
         if (!/\.(ts|tsx)$/.test(entry.name)) continue;
         const text = fs.readFileSync(full, 'utf8');
-        // Detalles de una anotación: `metadata: { … }` o `metadataJson: { … }`; las claves que terminan en `UserId` (o `by`) guardan una cuenta.
-        for (const block of text.matchAll(/metadata(?:Json)?:\s*\{([^}]*)\}/g)) for (const key of block[1]!.matchAll(/\b(\w*UserId|by)\s*:/g)) keys.add(key[1]!);
+        // Detalles de una anotación: `metadata: { … }` o `metadataJson: { … }`; las claves que terminan en `UserId` o en `ById` (o `by`) guardan una cuenta.
+        for (const block of text.matchAll(/metadata(?:Json)?:\s*\{([^}]*)\}/g)) for (const key of block[1]!.matchAll(/\b(\w*UserId|\w*ById|by)\s*:/g)) keys.add(key[1]!);
+        // Lo que viaja a los detalles con `...` desde un tipo propio (el rastro de una entrega automática) tampoco lleva a nadie.
+        for (const block of text.matchAll(/interface \w*Trail\s*\{([^}]*)\}/g)) for (const key of block[1]!.matchAll(/\b(\w*UserId|\w*ById|by)\s*:/g)) keys.add(key[1]!);
       }
     };
     walk(path.join(process.cwd(), 'src'));

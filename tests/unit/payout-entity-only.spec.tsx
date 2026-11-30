@@ -48,6 +48,8 @@ const initiative = (overrides: Partial<ReadyInitiativeView> = {}): ReadyInitiati
   declared: null,
   blockers: [],
   window: null,
+  autoDeliveryAt: null,
+  autoDeliveryDue: false,
   pending: null,
   ...overrides
 });

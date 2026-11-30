@@ -59,10 +59,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         legalName: row.organization.legalName,
         amountCents: row.amountCents,
         purpose: row.purpose,
+        automatic: row.autoDeliveredAt !== null,
         requestedAt: row.createdAt,
         executedAt: row.executedAt,
         sponsors: row.splits.map((split) => ({ name: split.sponsor.name, level: levels(split.sponsor.categoryLevel as never), amountCents: split.amountCents, chargedAt: split.contribution.createdAt })),
-        signatures: row.signatures.map((signature) => ({ role: roles(signature.signerRole as never), name: signature.signer.name, signedAt: signature.signedAt })),
+        // Una entrega automática no tiene firmas: el justificante lo dice y no nombra a nadie.
+        signatures: row.autoDeliveredAt !== null ? [] : row.signatures.map((signature) => ({ role: roles(signature.signerRole as never), name: signature.signer.name, signedAt: signature.signedAt })),
         generatedAt: new Date(),
         locale: lang
       },

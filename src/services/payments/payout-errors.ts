@@ -20,6 +20,10 @@ export type PayoutBlockCode =
   | 'REFUND_WINDOW_OPEN'
   /** KORUM ha suspendido la entidad o esa campaña (Sprint 5.10d) y no ha dejado liquidar su dinero: no sale nada hacia la entidad. */
   | 'ENTITY_SUSPENDED'
+  /** Entrega automática (Sprint 5.19a2): aún no ha llegado el día 85 del cobro más antiguo, así que sin firmas no sale nada. */
+  | 'AUTO_NOT_DUE'
+  /** Entrega automática: tras las comisiones no queda nada que entregar a la entidad. */
+  | 'NOTHING_TO_PAY'
   | 'WRONG_STATUS';
 
 export class PayoutNotAllowedError extends Error {

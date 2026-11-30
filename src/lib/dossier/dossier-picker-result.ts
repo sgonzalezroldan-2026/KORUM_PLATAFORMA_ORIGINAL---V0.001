@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import type { DossierPickerResult } from '@/components/audit/dossier-picker';
-import { DOSSIER_KIND_SLUGS, DOSSIER_QUERY_KEYS, parseDossierRequest, type DossierKind } from '@/core/dossier/dossier-model';
+import type { DossierKind } from '@/core/dossier/dossier-model';
+import { DOSSIER_KIND_SLUGS, DOSSIER_QUERY_KEYS, parseDossierRequest } from '@/core/dossier/dossier-request';
 import type { Locale } from '@/i18n/routing';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { DossierRateLimitError, resolveDossier, type DossierAccess } from '@/repositories/dossier.repository';

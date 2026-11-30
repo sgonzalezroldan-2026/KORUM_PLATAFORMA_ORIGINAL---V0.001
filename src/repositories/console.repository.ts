@@ -39,6 +39,26 @@ export interface ConsoleAlert {
   requeueTemplate: string | null;
   /** Solo `PAYOUT_BLOCKED` y `ACTIVITY_FUND_WINDOW`: las cifras del caso para enseñarlas junto al procedimiento (importes en céntimos, sin datos personales). */
   figures: AlertFigures | null;
+  /** Solo `AUTO_DELIVERY_BLOCKED` (Sprint 5.19a2): a qué le toca la entrega automática, desde cuándo y qué la impide. */
+  autoDelivery: AutoDeliveryAlert | null;
+}
+
+export interface AutoDeliveryAlert {
+  /** Número de la campaña; `null` si es el Fondo de actividades de la entidad. */
+  initiativeId: number | null;
+  reason: string | null;
+  dueAt: string | null;
+}
+
+function autoDeliveryOf(alert: { type: string; targetType: string | null; targetId: string | null; detailJson: Prisma.JsonValue }): AutoDeliveryAlert | null {
+  if (alert.type !== 'AUTO_DELIVERY_BLOCKED') return null;
+  const source = alert.detailJson !== null && typeof alert.detailJson === 'object' && !Array.isArray(alert.detailJson) ? alert.detailJson : {};
+  const text = (key: string, pattern: RegExp) => (typeof source[key] === 'string' && pattern.test(source[key] as string) ? (source[key] as string) : null);
+  return {
+    initiativeId: alert.targetType === 'Initiative' && alert.targetId !== null && /^\d{1,10}$/.test(alert.targetId) ? Number(alert.targetId) : null,
+    reason: text('reason', /^[A-Z_]{1,40}$/),
+    dueAt: text('dueAt', /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/)
+  };
 }
 
 export interface AlertFigures {
@@ -120,7 +140,8 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
       kind: alert.type === 'RECONCILIATION_MISMATCH' ? detailKind(alert.detailJson) : null,
       resolvableId,
       requeueTemplate: alert.type === 'EMAIL_DELIVERY_FAILED' ? requeueTemplateOf(alert.dedupeKey) : null,
-      figures: figuresOf(alert.type, alert.detailJson)
+      figures: figuresOf(alert.type, alert.detailJson),
+      autoDelivery: autoDeliveryOf(alert)
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;
@@ -185,7 +206,7 @@ export async function getConsolePricingHealth(db: KorumPrismaClient, actor: Sess
 async function listActivityFunds(db: KorumPrismaClient) {
   const [entries, open] = await Promise.all([
     db.escrowLedgerEntry.groupBy({ by: ['organizationId', 'direction'], where: { account: 'ORG_ACTIVITY_FUND', organizationId: { not: null } }, _sum: { amountCents: true } }),
-    db.activityFundPayout.findMany({ where: { status: { in: ['PENDING_DOUBLE_CHECK', 'APPROVED', 'PROCESSING', 'FAILED'] } }, orderBy: { id: 'desc' }, select: { organizationId: true, status: true, amountCents: true } })
+    db.activityFundPayout.findMany({ where: { status: { in: ['PENDING_DOUBLE_CHECK', 'APPROVED', 'PROCESSING', 'FAILED'] } }, orderBy: { id: 'desc' }, select: { organizationId: true, status: true, amountCents: true, autoDeliveredAt: true } })
   ]);
   const balance = new Map<string, number>();
   for (const row of entries) {
@@ -198,7 +219,7 @@ async function listActivityFunds(db: KorumPrismaClient) {
   const organizations = await db.organization.findMany({ where: { id: { in: ids } }, orderBy: { name: 'asc' }, take: 50, select: { id: true, name: true, slug: true } });
   return organizations.map((organization) => {
     const payout = open.find((entry) => entry.organizationId === organization.id) ?? null;
-    return { name: organization.name, slug: organization.slug, balanceCents: balance.get(organization.id) ?? 0, openPayout: payout ? { status: payout.status, amountCents: payout.amountCents } : null };
+    return { name: organization.name, slug: organization.slug, balanceCents: balance.get(organization.id) ?? 0, openPayout: payout ? { status: payout.status, amountCents: payout.amountCents, automatic: payout.autoDeliveredAt !== null } : null };
   });
 }
 

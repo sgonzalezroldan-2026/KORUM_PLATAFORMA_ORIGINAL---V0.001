@@ -73,7 +73,8 @@ export async function previewChallenge(db: Db, secret: string, actor: SessionAct
   }
   if (challenge.targetType === 'ACTIVITY_FUND_PAYOUT' && challenge.fundPayoutId !== null) {
     const fund = await db.activityFundPayout.findUnique({ where: { id: challenge.fundPayoutId }, select: { amountCents: true, purpose: true, _count: { select: { splits: true } } } });
-    if (!fund) return INVALID;
+    // Sin destino escrito es una entrega automática (Sprint 5.19a2): no hay nada que firmar en ella.
+    if (!fund || fund.purpose === null) return INVALID;
     return { status: 'READY', targetType: 'ACTIVITY_FUND_PAYOUT', signerRole, expiresAt: challenge.expiresAt, fund: { reference: `FA-${challenge.fundPayoutId}`, amountCents: fund.amountCents, purpose: fund.purpose, sponsors: fund._count.splits } };
   }
   if (challenge.payoutId === null) return INVALID;

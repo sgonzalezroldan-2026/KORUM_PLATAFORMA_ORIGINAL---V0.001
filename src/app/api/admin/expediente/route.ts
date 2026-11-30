@@ -1,4 +1,4 @@
-import { parseDossierRequest } from '@/core/dossier/dossier-model';
+import { parseDossierRequest } from '@/core/dossier/dossier-request';
 import { isLocale } from '@/i18n/routing';
 import { getSessionActor } from '@/lib/auth/session';
 import { dossierFromOwnSite, dossierJson, dossierPdfResponse } from '@/lib/dossier/dossier-response';

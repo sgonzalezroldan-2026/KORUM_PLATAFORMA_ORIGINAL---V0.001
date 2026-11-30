@@ -190,8 +190,11 @@ export async function requestFundSignature(db: KorumPrismaClient, secret: string
   return requestSignature(db, secret, actor, organizationId, { targetType: 'ACTIVITY_FUND_PAYOUT', fundPayoutId: payoutId }, now);
 }
 
-/** Anula una liquidación que espera la doble firma (en la transacción de quien llama): sus enlaces dejan de valer y su dinero vuelve a estar disponible. */
-export async function cancelPendingFundPayout(tx: Db, payoutId: number, reason: 'WITHDRAWN' | 'FUND_CHANGED' | 'WINDOW_EXPIRED', now: Date): Promise<boolean> {
+/**
+ * Anula una liquidación que espera la doble firma (en la transacción de quien llama): sus enlaces dejan de valer y su dinero vuelve a estar disponible.
+ * `AUTO_DELIVERY` (Sprint 5.19a2): la sustituye la entrega automática de todo lo disponible del Fondo.
+ */
+export async function cancelPendingFundPayout(tx: Db, payoutId: number, reason: 'WITHDRAWN' | 'FUND_CHANGED' | 'WINDOW_EXPIRED' | 'AUTO_DELIVERY', now: Date): Promise<boolean> {
   const { count } = await tx.activityFundPayout.updateMany({ where: { id: payoutId, status: 'PENDING_DOUBLE_CHECK' }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason } });
   if (count === 0) return false;
   await revokeOpenChallenges(tx, { targetType: 'ACTIVITY_FUND_PAYOUT', fundPayoutId: payoutId }, now);

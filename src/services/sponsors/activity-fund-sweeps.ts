@@ -1,5 +1,6 @@
 import { notifySigners } from '@/core/jobs/notify';
 import { raiseAlert, resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
+import { FULLY_SIGNED_WHERE } from '@/core/payouts/campaign-payout-rules';
 import { fundNeedsReminder, planFundPayout, splitDeadline } from '@/core/sponsors/activity-fund-rules';
 import { ACTIVITY_FUND_DAY } from '@/core/sponsors/sponsor-reassignment-rules';
 import { getAccountBalance } from '@/core/finance/ledger-balances';
@@ -68,11 +69,7 @@ export async function checkActivityFunds(db: Db, now: Date): Promise<{ funds: nu
   // la cuenta destino): la tarea lo reintenta cada día, pero el día 90 se acerca. Con la misma antelación que el recordatorio, alerta en la consola
   // (reauditoría financiera del 4.2f). Mismo criterio que `resumeFundPayouts`.
   const signedWaiting = await db.activityFundPayout.findMany({
-    where: {
-      status: 'PENDING_DOUBLE_CHECK',
-      signatures: { some: { signerRole: 'DIRECTOR' } },
-      OR: [{ organization: { signatureMode: 'SINGLE' } }, { signatures: { some: { signerRole: 'COSIGNER' } } }]
-    },
+    where: { status: 'PENDING_DOUBLE_CHECK', ...FULLY_SIGNED_WHERE },
     select: { id: true, organizationId: true, amountCents: true, splits: { select: { contribution: { select: { createdAt: true } } } } }
   });
   for (const payout of signedWaiting) {

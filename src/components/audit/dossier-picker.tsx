@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { shortTitle } from '@/core/audit/audit-query';
-import { DOSSIER_KIND_SLUGS, DOSSIER_KINDS, DOSSIER_QUERY_KEYS, type DossierKind } from '@/core/dossier/dossier-model';
+import { DOSSIER_KINDS, type DossierKind } from '@/core/dossier/dossier-model';
+import { DOSSIER_KIND_SLUGS, DOSSIER_QUERY_KEYS } from '@/core/dossier/dossier-request';
 import type { Locale } from '@/i18n/routing';
 import { AUDIT_FIELD, AUDIT_LABEL } from './audit-filters';
 import { DossierResultFocus } from './dossier-result-focus';

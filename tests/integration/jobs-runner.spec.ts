@@ -6,6 +6,7 @@ import { housekeepingHandler } from '@/core/jobs/handlers/housekeeping';
 import { quotaRenewalHandler } from '@/core/jobs/handlers/quota-renewal';
 import { creditPoolExpiryHandler, monthlyTopupHandler, sponsorRenewalChargeHandler, sponsorRenewalNoticeHandler } from '@/core/jobs/handlers/recurring-billing';
 import { splitWindowGuardHandler } from '@/core/jobs/handlers/split-window-guard';
+import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { JOB_LOCK_TTL_MS, runJob } from '@/core/jobs/job-runner';
 import { retryDelayMs, slotKey } from '@/core/jobs/job-schedule';
 import type { JobDeps, JobHandler } from '@/core/jobs/job-types';
@@ -28,6 +29,10 @@ const deps: JobDeps = {
 const MINUTE = 60_000;
 const DAY = 86_400_000;
 const run = (type: JobType, handler: JobHandler, now: Date) => runJob({ db, type, handler, deps, now });
+// `SPLIT_WINDOW_GUARD` entrega sola, desde el Sprint 5.19a2, las campañas conseguidas con un cobro en su día 85: si otra suite dejó alguna en la base compartida,
+// la tarea pide el proveedor de pagos. Con el simulador, esa entrega sale o queda anotada como bloqueada, y la tarea no falla por un proveedor que no existe.
+const guardProvider = new MockPaycometProvider({ secrets: { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración-tareas' } });
+const runGuard = (now: Date) => runJob({ db, type: 'SPLIT_WINDOW_GUARD', handler: splitWindowGuardHandler, deps: { ...deps, paymentProvider: async () => guardProvider }, now });
 /** Un `now` único por prueba (año distinto): las tareas diarias solo se ejecutan una vez por día y la base no se limpia entre pruebas. */
 let year = 2100;
 const uniqueDay = () => new Date(Date.UTC((year += 1), 5, 15, 10, 0, 0));
@@ -233,8 +238,8 @@ describe('QA-P04 · SPLIT_WINDOW_GUARD', () => {
     const fresh = await createInitiative(db, organization.id, { status: 'GOAL_REACHED', firstPayinAt: daysAgo(10), raisedCents: 5_000 });
     const closed = await createInitiative(db, organization.id, { status: 'CLOSED', firstPayinAt: daysAgo(85), raisedCents: 5_000 });
 
-    await run('SPLIT_WINDOW_GUARD', splitWindowGuardHandler, now);
-    await run('SPLIT_WINDOW_GUARD', splitWindowGuardHandler, new Date(now.getTime() + DAY));
+    await runGuard(now);
+    await runGuard(new Date(now.getTime() + DAY));
 
     const alert = (id: number) => db.opsAlert.findUnique({ where: { dedupeKey: `SPLIT_WINDOW_EXPIRING:${id}` } });
     expect(await alert(expiring.id)).toMatchObject({ severity: 'WARNING', status: 'OPEN', occurrences: 2, organizationId: organization.id });
@@ -250,10 +255,10 @@ describe('QA-P04 · SPLIT_WINDOW_GUARD', () => {
     const now = new Date(Date.now() + 5 * DAY);
     const organization = await createOrganization(db);
     const initiative = await createInitiative(db, organization.id, { status: 'GOAL_REACHED', firstPayinAt: new Date(now.getTime() - 82 * DAY) });
-    await run('SPLIT_WINDOW_GUARD', splitWindowGuardHandler, now);
+    await runGuard(now);
     expect((await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `SPLIT_WINDOW_EXPIRING:${initiative.id}` } })).status).toBe('OPEN');
     await db.initiative.update({ where: { id: initiative.id }, data: { status: 'CLOSED' } });
-    await run('SPLIT_WINDOW_GUARD', splitWindowGuardHandler, new Date(now.getTime() + DAY));
+    await runGuard(new Date(now.getTime() + DAY));
     expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `SPLIT_WINDOW_EXPIRING:${initiative.id}` } })).toMatchObject({ status: 'RESOLVED', resolvedAt: expect.any(Date) });
   });
 });

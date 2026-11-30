@@ -1,4 +1,4 @@
-import { planPayoutSplits } from '@/core/finance/campaign-window';
+import { planPayoutSplits, type SplitCandidate } from '@/core/finance/campaign-window';
 import { payoutFigures, type CampaignPayoutRejection, type PayoutFiguresInput } from '@/core/payouts/campaign-payout-rules';
 import type { Db } from '@/lib/db';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
@@ -25,9 +25,9 @@ export interface ReadinessOrganization {
 
 /**
  * Lo que impide hoy liquidar, en el orden en que la entidad lo resuelve. El dinero va siempre a la cuenta de la entidad en Paycomet (Sprint 5.19): sin ella no
- * hay adónde enviarlo. `payoutId` excluye los repartos de la propia liquidación al medir cuánto queda de cada cobro.
+ * hay adónde enviarlo. `payoutId` excluye los repartos de la propia liquidación al medir cuánto queda de cada cobro; `candidates`, si llegan, son los de esa misma liquidación.
  */
-export async function payoutBlockers(tx: Db, initiative: ReadinessInitiative, organization: ReadinessOrganization, options: { payoutId: number | null; now: Date }): Promise<PayoutBlocker[]> {
+export async function payoutBlockers(tx: Db, initiative: ReadinessInitiative, organization: ReadinessOrganization, options: { payoutId: number | null; now: Date; candidates?: readonly SplitCandidate[] }): Promise<PayoutBlocker[]> {
   const blockers: PayoutBlocker[] = [];
   if (initiative.status !== 'GOAL_REACHED') return ['NOT_READY'];
   // Un cambio de fecha (Sprint 5.13) o una compra de vales (Sprint 5.14c) deja 14 días para pedir la devolución: liquidar antes la haría imposible.
@@ -42,7 +42,8 @@ export async function payoutBlockers(tx: Db, initiative: ReadinessInitiative, or
     blockers.push('NOTHING_TO_PAY');
     return blockers;
   }
-  const candidates = await payoutCandidates(tx, initiative.id, options.payoutId ?? 0);
+  // Quien ya leyó los cobros de la campaña (el panel, para la fecha de la entrega automática) los pasa y no se leen otra vez.
+  const candidates = options.candidates ?? (await payoutCandidates(tx, initiative.id, options.payoutId ?? 0));
   try {
     planPayoutSplits(candidates, netPaidCents, options.now);
   } catch {

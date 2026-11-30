@@ -40,19 +40,30 @@ export async function ActivityFundHistory({ orgSlug, locale, history, canAct }: 
                 <span className="flex flex-wrap items-center gap-2 font-bold text-varsity-navy">
                   <span>{payout.reference}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${STATUS_STYLE[payout.status]}`}>
-                    {payout.status === 'CANCELLED' && payout.cancelReason ? t(`cancelReason.${payout.cancelReason}`) : t(`status.${payout.status}`)}
+                    {payout.status === 'CANCELLED' && payout.cancelReason
+                      ? t(`cancelReason.${payout.cancelReason}`)
+                      : payout.automatic && (payout.status === 'APPROVED' || payout.status === 'PROCESSING' || payout.status === 'FAILED')
+                        ? t(`automaticStatus.${payout.status}`)
+                        : t(`status.${payout.status}`)}
                   </span>
+                  {payout.automatic ? (
+                    <span className="rounded-full bg-varsity-navy px-2 py-0.5 text-xs font-extrabold text-white" data-testid={`fund-automatic-${payout.id}`}>
+                      {t('automatic')}
+                    </span>
+                  ) : null}
                 </span>
                 <CurrencyText cents={payout.amountCents} className="font-extrabold text-varsity-navy" />
               </div>
-              <p className="whitespace-pre-line wrap-break-word text-sm">{payout.purpose}</p>
+              <p className="whitespace-pre-line wrap-break-word text-sm">{payout.automatic ? t(payout.status === 'EXECUTED' ? 'automaticPurpose' : 'automaticPurposePending') : payout.purpose}</p>
               <p className="text-xs text-ink-soft">
                 {payout.executedAt
                   ? t('executedOn', { date: date(payout.executedAt) })
-                  : t('requestedOn', {
-                      date: date(payout.createdAt),
-                      name: payout.requestedBy || t('someone')
-                    })}
+                  : payout.automatic
+                    ? t('automaticOn', { date: date(payout.createdAt) })
+                    : t('requestedOn', {
+                        date: date(payout.createdAt),
+                        name: payout.requestedBy || t('someone')
+                      })}
               </p>
               {payout.status === 'EXECUTED' ? (
                 <a

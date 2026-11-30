@@ -31,10 +31,11 @@ export async function raiseAlert(db: Db, input: OpsAlertInput, now: Date = new D
 
 /**
  * Para alertas que describen un estado (facturas atascadas, ventanas por vencer): cierra las abiertas de ese tipo que ya no están entre
- * las claves activas. `activeKeys` debe ser la lista **completa** de lo que sigue mal; una lista recortada cerraría alertas vigentes.
+ * las claves activas. `activeKeys` debe ser la lista **completa** de lo que sigue mal; una lista recortada cerraría alertas vigentes. Con `keyPrefix`
+ * solo se cierran las de ese tipo cuya clave empieza así: cuando dos tareas comparten un tipo de alerta, cada una cierra solo las suyas.
  */
-export async function resolveAlertsNotIn(db: Db, type: OpsAlertType, activeKeys: readonly string[], now: Date = new Date()): Promise<number> {
-  const { count } = await db.opsAlert.updateMany({ where: { type, status: 'OPEN', dedupeKey: { notIn: [...activeKeys] } }, data: { status: 'RESOLVED', resolvedAt: now } });
+export async function resolveAlertsNotIn(db: Db, type: OpsAlertType, activeKeys: readonly string[], now: Date = new Date(), keyPrefix?: string): Promise<number> {
+  const { count } = await db.opsAlert.updateMany({ where: { type, status: 'OPEN', dedupeKey: { notIn: [...activeKeys], ...(keyPrefix === undefined ? {} : { startsWith: keyPrefix }) } }, data: { status: 'RESOLVED', resolvedAt: now } });
   return count;
 }
 

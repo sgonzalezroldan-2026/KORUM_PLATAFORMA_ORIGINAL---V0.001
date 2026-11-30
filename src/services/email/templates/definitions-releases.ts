@@ -8,6 +8,8 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * - `payout.released`: con firma única, una sola persona ha aprobado la liquidación de una campaña. Dice el importe, la campaña y quién firmó.
  * - `activityFund.released`: lo mismo con una liquidación del Fondo de actividades.
  * - `org.generalEmailChanged`: a la dirección **anterior**, cuando la entidad cambia o quita su email general: deja de recibir estos avisos. Sin la dirección nueva.
+ * - `payout.autoDelivered` y `activityFund.autoDelivered` (Sprint 5.19a2, decisión 148): la plataforma ha entregado sola, sin firmas, el dinero de una campaña
+ *   o del Fondo, llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET; una bloqueada sale después). A quienes firman, con el botón a su panel, y al email general (`general`), sin botón.
  */
 
 function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
@@ -55,6 +57,63 @@ export const activityFundReleased: TemplateDefinition<z.infer<typeof fundRelease
   build(payload, context): EmailContent {
     const values = { amount: context.formatMoney(payload.amountCents), organization: organizationOf(context, 'activityFund.released').name };
     return releaseContent(context, payload, { subject: context.t('activityFund.released.subject', values), body: context.t('activityFund.released.body', values), reference: `FA-${payload.payoutId}` });
+  }
+};
+
+/** Lo común de los dos avisos de entrega automática: qué ha pasado, por qué, y que no hay nada que firmar ni que justificar después. */
+function autoDeliveryContent(context: TemplateContext, payload: { amountCents: number; general?: boolean | undefined }, own: { subject: string; body: string; reference: string; next: string; button: NonNullable<EmailContent['button']> }): EmailContent {
+  const { t } = context;
+  return {
+    subject: own.subject,
+    preheader: t('payout.autoDelivered.preheader'),
+    title: t('payout.autoDelivered.title'),
+    paragraphs: [own.body, t('payout.autoDelivered.why'), t('payout.autoDelivered.nothingElse'), payload.general ? t('payout.autoDelivered.generalWhy') : own.next],
+    facts: [
+      { label: t('payout.executed.reference'), value: own.reference },
+      { label: t('payout.executed.amount'), value: context.formatMoney(payload.amountCents) },
+      { label: t('payout.executed.destination'), value: t('payout.executed.destinations.ORGANIZATION') }
+    ],
+    ...(payload.general ? {} : { button: own.button }),
+    footer: 'organization'
+  };
+}
+
+const autoDelivered = { payoutId: z.number().int().positive(), amountCents: z.number().int().positive(), general: z.boolean().optional() };
+
+const autoDeliveredPayload = z.object({ ...autoDelivered, initiativeId: z.number().int().positive() });
+export const payoutAutoDelivered: TemplateDefinition<z.infer<typeof autoDeliveredPayload>> = {
+  schema: autoDeliveredPayload,
+  needs: 'initiative',
+  sender: 'platform',
+  build(payload, context): EmailContent {
+    if (!context.initiative) throw new Error('La plantilla payout.autoDelivered necesita una iniciativa.');
+    const organization = organizationOf(context, 'payout.autoDelivered');
+    const values = { amount: context.formatMoney(payload.amountCents), initiative: context.initiative.title, organization: organization.name };
+    return autoDeliveryContent(context, payload, {
+      subject: context.t('payout.autoDelivered.subject', values),
+      body: context.t('payout.autoDelivered.body', values),
+      reference: `LQ-${payload.payoutId}`,
+      next: context.t('payout.executed.next'),
+      button: { label: context.t('payout.executed.cta'), url: context.url(`/panel/${organization.slug}/logros`) }
+    });
+  }
+};
+
+const fundAutoDeliveredPayload = z.object(autoDelivered);
+export const activityFundAutoDelivered: TemplateDefinition<z.infer<typeof fundAutoDeliveredPayload>> = {
+  schema: fundAutoDeliveredPayload,
+  needs: 'organization',
+  sender: 'platform',
+  build(payload, context): EmailContent {
+    const organization = organizationOf(context, 'activityFund.autoDelivered');
+    const values = { amount: context.formatMoney(payload.amountCents), organization: organization.name };
+    return autoDeliveryContent(context, payload, {
+      subject: context.t('activityFund.autoDelivered.subject', values),
+      body: context.t('activityFund.autoDelivered.body', values),
+      reference: `FA-${payload.payoutId}`,
+      next: context.t('activityFund.autoDelivered.receipt'),
+      button: { label: context.t('activityFund.paid.cta'), url: context.url(`/panel/${organization.slug}/fondo`) }
+    });
   }
 };
 

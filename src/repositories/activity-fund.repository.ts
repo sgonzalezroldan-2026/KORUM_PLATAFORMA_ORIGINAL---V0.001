@@ -22,6 +22,7 @@ const PAYOUT_VIEW = {
   approvedAt: true,
   executedAt: true,
   cancelledAt: true,
+  autoDeliveredAt: true,
   requestedBy: { select: { name: true } },
   splits: { orderBy: { id: 'asc' }, select: { sponsorId: true, amountCents: true, status: true, sponsor: { select: { name: true, categoryLevel: true } } } }
 } as const;
@@ -65,6 +66,7 @@ export async function loadFundReceiptRows(db: KorumPrismaClient, actor: SessionA
       id: true,
       amountCents: true,
       purpose: true,
+      autoDeliveredAt: true,
       createdAt: true,
       approvedAt: true,
       executedAt: true,

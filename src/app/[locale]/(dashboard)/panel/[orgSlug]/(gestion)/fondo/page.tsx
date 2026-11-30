@@ -59,6 +59,11 @@ export default async function ActivityFundPage({ params }: { params: Promise<{ l
             <CurrencyText cents={fund.availableCents} />
           </p>
           {fund.deadline && (fund.availableCents > 0 || fund.pending) ? <p className="font-semibold text-varsity-navy">{`⏳ ${t('summary.deadline', { date: date(fund.deadline) })}`}</p> : null}
+          {fund.autoDeliveryAt && (fund.availableCents > 0 || fund.pending) ? (
+            <p className="text-sm text-ink-soft" data-testid="fund-auto-delivery">
+              {fund.autoDeliveryDue ? t('summary.autoDeliveryDue') : t('summary.autoDelivery', { date: date(fund.autoDeliveryAt) })}
+            </p>
+          ) : null}
           {!empty ? <p className="text-sm text-ink-soft">{t('summary.where')}</p> : null}
           {fund.pending ? (
             <p className="font-semibold tabular-nums text-varsity-navy">

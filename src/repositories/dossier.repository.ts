@@ -1,4 +1,5 @@
-import { ENTITY_DOSSIER_KINDS, type DossierData, type DossierKind, type DossierRequest } from '@/core/dossier/dossier-model';
+import { ENTITY_DOSSIER_KINDS, type DossierData, type DossierKind } from '@/core/dossier/dossier-model';
+import type { DossierRequest } from '@/core/dossier/dossier-request';
 import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';

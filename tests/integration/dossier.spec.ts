@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { parseAuditQuery } from '@/core/audit/audit-query';
-import type { DossierData, DossierRequest } from '@/core/dossier/dossier-model';
+import type { DossierData } from '@/core/dossier/dossier-model';
+import type { DossierRequest } from '@/core/dossier/dossier-request';
 import { buildDossierLines } from '@/core/dossier/dossier-pdf';
 import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
 import { selfBoostLines } from '@/core/finance/payment-journals';

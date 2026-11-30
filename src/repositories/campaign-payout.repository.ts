@@ -24,6 +24,7 @@ const PAYOUT_VIEW = {
   beneficiaryIbanBank: true,
   requestedById: true,
   purposeConfirmedAt: true,
+  autoDeliveredAt: true,
   providerInvoiceFileId: true,
   providerInvoiceFile: INVOICE_VIEW,
   netPaidCents: true,

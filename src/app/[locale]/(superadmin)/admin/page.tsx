@@ -198,7 +198,7 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
                 <span className="font-bold text-varsity-navy">{fund.name}</span>
                 <span className="flex flex-wrap items-center gap-3 text-sm">
                   <CurrencyText cents={fund.balanceCents} className="font-extrabold text-varsity-navy" />
-                  <span className="text-ink-soft">{fund.openPayout ? t(`fundPayout.${fund.openPayout.status}`) : t('fundPayout.NONE')}</span>
+                  <span className="text-ink-soft">{fund.openPayout ? (fund.openPayout.automatic ? t(fund.openPayout.status === 'FAILED' ? 'fundPayout.AUTO_FAILED' : 'fundPayout.AUTO') : t(`fundPayout.${fund.openPayout.status}`)) : t('fundPayout.NONE')}</span>
                 </span>
               </li>
             ))}

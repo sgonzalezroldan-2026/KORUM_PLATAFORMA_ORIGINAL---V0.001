@@ -92,7 +92,9 @@ export type ActivityFundRejection =
   /** Demasiadas peticiones seguidas de la entidad (pedir, retirar y volver a pedir, o reintentar el envío). */
   | 'RATE_LIMITED'
   /** KORUM ha suspendido la entidad (Sprint 5.10d): mientras dure no sale dinero hacia ella. */
-  | 'ENTITY_SUSPENDED';
+  | 'ENTITY_SUSPENDED'
+  /** Entrega automática (Sprint 5.19a2): aún no ha llegado el día 85 del cobro más antiguo, así que sin firmas no sale nada. */
+  | 'AUTO_NOT_DUE';
 
 export class ActivityFundError extends Error {
   readonly reason: ActivityFundRejection;

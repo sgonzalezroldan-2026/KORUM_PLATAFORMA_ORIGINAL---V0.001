@@ -1,6 +1,6 @@
 import { planPayoutSplits } from '@/core/finance/campaign-window';
 import { raiseAlert, resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
-import { CampaignPayoutError, payoutInitiativeSchema, SIGNABLE_PAYOUT_WHERE } from '@/core/payouts/campaign-payout-rules';
+import { CampaignPayoutError, FULLY_SIGNED_WHERE, payoutInitiativeSchema, SIGNABLE_PAYOUT_WHERE } from '@/core/payouts/campaign-payout-rules';
 import { inTransaction, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -24,7 +24,7 @@ export interface SettlementDeps {
 export type PayoutSettlement = { status: PayoutExecutionStatus } | { status: 'NOT_APPROVED'; reason: PayoutBlockCode };
 
 /** Aprueba (si aún espera la doble firma) y envía. Devuelve qué ha pasado, sin lanzar por un bloqueo esperado. */
-export async function settleSignedCampaignPayout(db: Db, providerFactory: () => Promise<PaymentProvider>, payoutId: number, deps: SettlementDeps, now: Date = new Date()): Promise<PayoutSettlement> {
+export async function settleSignedCampaignPayout(db: Db, providerFactory: () => Promise<PaymentProvider>, payoutId: number, deps: SettlementDeps, now: Date = new Date(), stopAt?: number): Promise<PayoutSettlement> {
   const provider = await providerFactory();
   try {
     const { approved } = await approvePayout(db, payoutId, deps.secret, now);
@@ -37,10 +37,17 @@ export async function settleSignedCampaignPayout(db: Db, providerFactory: () => 
     if (error instanceof PayoutNotAllowedError) return { status: 'NOT_APPROVED', reason: error.code };
     throw error;
   }
-  // Un envío que ya no se puede hacer (documentos retirados después de aprobar) es un motivo, no un error (auditoría financiera del 4.4a, M2).
+  return sendApprovedPayout(db, provider, payoutId, now, stopAt);
+}
+
+/**
+ * Envía a PAYCOMET los repartos de una liquidación ya aprobada, con sus firmas o por la entrega automática (Sprint 5.19a2): el envío es el mismo. Un envío
+ * que ya no se puede hacer (documentos retirados después de aprobar) es un motivo, no un error (auditoría financiera del 4.4a, M2).
+ */
+export async function sendApprovedPayout(db: Db, provider: PaymentProvider, payoutId: number, now: Date, stopAt?: number): Promise<PayoutSettlement> {
   try {
-    let result = await executeApprovedPayout(db, provider, payoutId, now);
-    if (result.status === 'NEEDS_REVIEW' && (await replanBlockedSplits(db, payoutId, now)).replanned > 0) result = await executeApprovedPayout(db, provider, payoutId, now);
+    let result = await executeApprovedPayout(db, provider, payoutId, now, stopAt);
+    if (result.status === 'NEEDS_REVIEW' && (await replanBlockedSplits(db, payoutId, now)).replanned > 0) result = await executeApprovedPayout(db, provider, payoutId, now, stopAt);
     return { status: result.status };
   } catch (error) {
     if (error instanceof PayoutNotAllowedError) return { status: 'NOT_APPROVED', reason: error.code };
@@ -122,13 +129,13 @@ export async function retryCampaignPayout(
  * dos firmas y no se pudieron aprobar, replanifica los repartos bloqueados y reanuda los envíos. Las que tienen un reparto de resultado desconocido esperan
  * a que lo resuelva el Super-Admin (`resolveUnknownSplit`).
  */
-export async function resumeCampaignPayouts(db: Db, provider: PaymentProvider, deps: SettlementDeps, now: Date, limit: number): Promise<{ executed: number; pending: number; errors: number }> {
+export async function resumeCampaignPayouts(db: Db, provider: PaymentProvider, deps: SettlementDeps, now: Date, limit: number, stopAt?: number): Promise<{ executed: number; pending: number; errors: number }> {
   const result = { executed: 0, pending: 0, errors: 0 };
   // Solo las que ya tienen todas las firmas que exige su entidad (las dos, o solo la de Dirección con firma única): las que esperan una no ocupan el lote
   // (auditoría financiera del 4.4a, M5).
   const waiting = await db.escrowPayout.findMany({
     // Y solo de campañas que siguen esperando su liquidación: la de un evento cancelado o vuelto a vender no se reintenta cada día (auditoría financiera del 5.13).
-    where: { status: 'PENDING_DOUBLE_CHECK', ...SIGNABLE_PAYOUT_WHERE, initiative: { status: 'GOAL_REACHED' }, signatures: { some: { signerRole: 'DIRECTOR' } }, OR: [{ organization: { signatureMode: 'SINGLE' } }, { signatures: { some: { signerRole: 'COSIGNER' } } }] },
+    where: { status: 'PENDING_DOUBLE_CHECK', ...SIGNABLE_PAYOUT_WHERE, initiative: { status: 'GOAL_REACHED' }, ...FULLY_SIGNED_WHERE },
     orderBy: { id: 'asc' },
     take: limit,
     select: { id: true }
@@ -136,8 +143,13 @@ export async function resumeCampaignPayouts(db: Db, provider: PaymentProvider, d
   // Solo hacia la entidad (Sprint 5.19): una antigua hacia un proveedor no se envía y no debe ocupar el lote cada día.
   const open = await db.escrowPayout.findMany({ where: { status: { in: ['APPROVED', 'PROCESSING', 'FAILED'] }, destinationType: 'ORGANIZATION', splits: { none: { status: 'SENDING' } } }, orderBy: { id: 'asc' }, take: limit, select: { id: true } });
   for (const id of [...waiting.map((row) => row.id), ...open.map((row) => row.id)]) {
+    // Con tiempo tasado (la tarea diaria): lo que no dé tiempo a reanudar hoy sigue mañana, sin cortar ningún reparto a medias.
+    if (stopAt !== undefined && Date.now() > stopAt) {
+      result.pending += 1;
+      continue;
+    }
     try {
-      const settlement = await settleSignedCampaignPayout(db, async () => provider, id, deps, now);
+      const settlement = await settleSignedCampaignPayout(db, async () => provider, id, deps, now, stopAt);
       if (settlement.status === 'EXECUTED') result.executed += 1;
       else result.pending += 1;
     } catch (error) {

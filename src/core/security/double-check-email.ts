@@ -47,7 +47,8 @@ export const outboxKeyOf = (challengeId: string) => `doubleCheck.pending:${chall
 async function targetTitle(tx: Db, target: SignatureTarget): Promise<string> {
   if (target.targetType === 'IDEA_APPROVAL') return (await tx.idea.findUniqueOrThrow({ where: { id: target.ideaId }, select: { title: true } })).title;
   if (target.targetType === 'ESCROW_PAYOUT') return (await tx.escrowPayout.findUniqueOrThrow({ where: { id: target.payoutId }, select: { initiative: { select: { title: true } } } })).initiative.title;
-  const { purpose } = await tx.activityFundPayout.findUniqueOrThrow({ where: { id: target.fundPayoutId }, select: { purpose: true } });
+  // Solo se firma una liquidación con su destino escrito (una entrega automática no lo lleva y no admite firmas).
+  const purpose = (await tx.activityFundPayout.findUniqueOrThrow({ where: { id: target.fundPayoutId }, select: { purpose: true } })).purpose ?? '';
   return purpose.length > 120 ? `${purpose.slice(0, 119)}…` : purpose;
 }
 

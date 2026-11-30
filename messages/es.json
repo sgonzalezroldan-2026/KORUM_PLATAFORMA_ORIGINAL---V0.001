@@ -491,7 +491,7 @@
         "subject": "Quedan {days, plural, one {# día} other {# días}} para liquidar «{initiative}»",
         "preheader": "Paycomet solo permite repartir los fondos durante 90 días.",
         "title": "El plazo para liquidar se agota",
-        "body": "Paycomet solo permite repartir los fondos durante 90 días desde el primer cobro. Plazo restante para «{initiative}»: {days, plural, one {# día} other {# días}}. Si no se liquida a tiempo, habrá que resolverlo a mano.",
+        "body": "Paycomet solo permite repartir los fondos durante 90 días desde el primer cobro. Plazo restante para «{initiative}»: {days, plural, one {# día} other {# días}}. Si está conseguida y nadie la ha liquidado cinco días antes de que venza, la plataforma entregará todo su dinero, de forma automática, a la cuenta verificada de la entidad.",
         "cta": "Liquidar ahora"
       },
       "expired": {
@@ -967,7 +967,7 @@
         "subject": "Liquidad el Fondo de actividades de {organization} antes del {deadline}",
         "preheader": "El plazo de PAYCOMET para enviar el dinero se acaba.",
         "title": "El plazo para liquidar el Fondo se acaba",
-        "body": "En vuestro Fondo de actividades hay {amount} sin liquidar. PAYCOMET solo puede enviarlos a vuestra cuenta hasta el {deadline}.",
+        "body": "En vuestro Fondo de actividades hay {amount} sin liquidar. PAYCOMET solo puede enviarlos a vuestra cuenta hasta el {deadline}. Si nadie lo liquida, cinco días antes de esa fecha la plataforma entregará todo lo disponible, de forma automática, a la cuenta verificada de la entidad.",
         "footnote": "Si ya habéis pedido la liquidación, falta completar la firma."
       },
       "paid": {
@@ -982,6 +982,11 @@
       "released": {
         "subject": "{organization}: liberados {amount} del Fondo de actividades con firma única",
         "body": "Una sola persona firmante ha aprobado una liquidación del Fondo de actividades: PAYCOMET enviará {amount} a la cuenta verificada de {organization}."
+      },
+      "autoDelivered": {
+        "subject": "Entrega automática: {amount} del Fondo de actividades a la cuenta de {organization}",
+        "body": "Nadie había liquidado el Fondo de actividades y quedaban cinco días o menos para que venciera el plazo en que PAYCOMET puede enviar parte de su dinero. Para que no se quedara sin salida, la plataforma ha ordenado hoy la entrega automática de todo lo disponible, {amount}, a la cuenta verificada de {organization}.",
+        "receipt": "Cuando el envío termine, tendréis su justificante en PDF en el panel, con los comercios de los que salió el dinero."
       }
     },
     "payout": {
@@ -1017,6 +1022,15 @@
         "why": "Recibís este aviso porque la entidad eligió la firma única y este es su email general: así alguien más ve cada liberación de dinero.",
         "unexpected": "Si no lo esperabais, hablad con quien firma por la entidad. El detalle está en el panel, en Liquidaciones y en el Registro de actividad.",
         "signedBy": "Firmado por"
+      },
+      "autoDelivered": {
+        "subject": "Entrega automática: {amount} de «{initiative}» a la cuenta de {organization}",
+        "preheader": "La plataforma está enviando el dinero a la cuenta de la entidad: había llegado su día de entrega automática.",
+        "title": "Entrega automática en marcha",
+        "body": "Nadie había liquidado «{initiative}» y ya había llegado su día de entrega automática: cinco días antes de que venza el plazo en que PAYCOMET puede enviar el dinero de su cobro más antiguo. Para que no se quedara sin salida, la plataforma ha ordenado hoy la entrega automática de todo lo que corresponde a la entidad, {amount}, a la cuenta verificada de {organization}.",
+        "why": "PAYCOMET solo puede repartir un cobro durante 90 días. Pasado ese plazo, el dinero ya no podría llegar a la entidad: por eso la plataforma lo entrega antes, sin esperar a las firmas.",
+        "nothingElse": "No tenéis que firmar nada ni adjuntar ningún justificante, ni ahora ni después. Si había una liquidación esperando firmas, ya no hace falta firmarla: sus enlaces han dejado de valer. Queda anotada como «entrega automática» en el panel y en el Registro de actividad.",
+        "generalWhy": "Recibís este aviso porque este es el email general de la entidad. Si no lo esperabais, hablad con quien firma por ella."
       }
     },
     "supporter": {
@@ -3940,7 +3954,9 @@
         "stuck": "{amount} ya no se pueden enviar porque ha pasado el plazo de PAYCOMET. El equipo de KORUM lo revisa con PAYCOMET y os escribirá.",
         "notPayable": "Para recibir el Fondo necesitáis los documentos del titular verificados y la cuenta destino.",
         "notPayableCta": "Ir a los documentos",
-        "inPayout": "En liquidación: {amount}"
+        "inPayout": "En liquidación: {amount}",
+        "autoDelivery": "Si nadie lo liquida antes, a partir del {date} la plataforma entregará todo lo disponible, de forma automática y sin firmas, a la cuenta verificada de la entidad.",
+        "autoDeliveryDue": "Al Fondo ya le toca la entrega automática: la plataforma la hará sola, sin firmas, en su próxima pasada diaria, o en cuanto se resuelva lo que la impida."
       },
       "empty": {
         "title": "Vuestro Fondo está vacío",
@@ -3999,7 +4015,8 @@
         "cancelReason": {
           "WITHDRAWN": "Retirada",
           "FUND_CHANGED": "Anulada: el Fondo cambió",
-          "WINDOW_EXPIRED": "Anulada: pasó el plazo de 90 días"
+          "WINDOW_EXPIRED": "Anulada: pasó el plazo de 90 días",
+          "AUTO_DELIVERY": "Sustituida por la entrega automática"
         },
         "executedOn": "Enviada el {date}",
         "requestedOn": "Pedida por {name} el {date}",
@@ -4010,7 +4027,16 @@
         "retryDone": "Listo: el dinero ya va de camino a vuestra cuenta.",
         "retryPending": "Aún no ha terminado. Lo seguimos intentando cada día; si no se resuelve, el equipo de KORUM os escribirá.",
         "send": "Enviar el dinero ahora",
-        "sending": "Enviando…"
+        "sending": "Enviando…",
+        "automatic": "Entrega automática",
+        "automaticPurpose": "La plataforma entregó todo lo disponible del Fondo a la cuenta de la entidad, sin firmas ni destino escrito, porque el plazo de PAYCOMET estaba a punto de vencer.",
+        "automaticOn": "Ordenada por la plataforma el {date}",
+        "automaticStatus": {
+          "APPROVED": "Enviando",
+          "PROCESSING": "Enviando",
+          "FAILED": "Envío pendiente"
+        },
+        "automaticPurposePending": "La plataforma está entregando todo lo disponible del Fondo a la cuenta de la entidad, sin firmas ni destino escrito, porque el plazo de PAYCOMET estaba a punto de vencer."
       },
       "errors": {
         "INVALID_INPUT": "Escribid para qué se usará el dinero: entre 10 y 500 caracteres, sin enlaces.",
@@ -4053,7 +4079,10 @@
         "originLine": "{name} ({level}): {amount}, pagado el {charged}",
         "signatureLine": "{role}: {name}, el {date}",
         "legal": "KORUM es una plataforma tecnológica y no custodia fondos. Los cobros y los envíos los ejecuta PAYCOMET, entidad de pago autorizada. El destino lo declara la entidad; KORUM no comprueba el uso del dinero. Este justificante no es una factura ni un certificado fiscal.",
-        "generated": "Documento generado el {date}."
+        "generated": "Documento generado el {date}.",
+        "introAutomatic": "KORUM deja constancia de que el dinero del Fondo de actividades de {entity} ({legalName}) que se detalla se ha entregado a su cuenta de forma automática, sin firmas, porque el plazo de PAYCOMET estaba a punto de vencer.",
+        "automaticAt": "Ordenada por la plataforma el",
+        "automaticSignatures": "Ninguna: es una entrega automática. La plataforma envió todo lo disponible del Fondo cuando quedaban cinco días o menos para que venciera el plazo de PAYCOMET, sin firmas y sin destino escrito por la entidad."
       }
     },
     "studio": {
@@ -4827,9 +4856,14 @@
         "executed": "Enviada el {date}",
         "progress": "Enviado {done} de {total}",
         "underReview": "Una parte del envío está en revisión: el equipo de KORUM lo resuelve con PAYCOMET. No tenéis que hacer nada.",
-        "photosCta": "Subir las fotos del Antes y el Después"
+        "photosCta": "Subir las fotos del Antes y el Después",
+        "automatic": "Entrega automática",
+        "automaticNote": "La entregó la plataforma, sin firmas, porque nadie la había liquidado y ya había llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET). No tenéis que firmar ni justificar nada.",
+        "automaticNotePending": "La plataforma la está entregando, sin firmas, porque nadie la había liquidado y ya había llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET). No tenéis que firmar ni justificar nada."
       },
-      "surplus": "Incluye {surplus} recaudados por encima de la meta (la reserva adicional del proyecto). De ellos, {fee} son la comisión de KORUM y {gateway}, la pasarela de esos pagos; para el proyecto quedan {net}."
+      "surplus": "Incluye {surplus} recaudados por encima de la meta (la reserva adicional del proyecto). De ellos, {fee} son la comisión de KORUM y {gateway}, la pasarela de esos pagos; para el proyecto quedan {net}.",
+      "autoDelivery": "Si nadie la liquida antes, a partir del {date} la plataforma entregará todo el dinero, de forma automática y sin firmas, a la cuenta verificada de la entidad.",
+      "autoDeliveryDue": "A esta campaña ya le toca la entrega automática: la plataforma la hará sola, sin firmas, en su próxima pasada diaria, o en cuanto se resuelva lo que la impida."
     },
     "expired": {
       "metaTitle": "Campañas vencidas",
@@ -5442,7 +5476,8 @@
       "PAYOUT_BLOCKED": "Liquidación de campaña bloqueada: hay repartos que no se pueden enviar ni replanificar",
       "SIGNER_HANDOVER_EXPIRED": "Un relevo de firmante caducó sin cerrarse (alerta antigua: ya no se abre; la tarea diaria cierra los relevos caducados)",
       "EXPIRED_DECISION_PENDING": "Campaña vencida sin decidir (alerta antigua: ya no se abre; la plataforma devuelve sola a los 14 días)",
-      "SUSPENDED_FUNDS_WINDOW": "Dinero de una campaña suspendida cerca de los 90 días"
+      "SUSPENDED_FUNDS_WINDOW": "Dinero de una campaña suspendida cerca de los 90 días",
+      "AUTO_DELIVERY_BLOCKED": "Entrega automática bloqueada: le toca y algo la impide (no ha salido nada)"
     },
     "fundsTitle": "{count, plural, =0 {Fondos de actividades} one {Fondos de actividades · # entidad} other {Fondos de actividades · # entidades}}",
     "fundsNone": "Ninguna entidad tiene dinero en su Fondo de actividades.",
@@ -5451,7 +5486,9 @@
       "PENDING_DOUBLE_CHECK": "Liquidación esperando la firma",
       "APPROVED": "Liquidación firmada, enviando",
       "PROCESSING": "Liquidación firmada, enviando",
-      "FAILED": "Liquidación firmada, envío pendiente"
+      "FAILED": "Liquidación firmada, envío pendiente",
+      "AUTO": "Entrega automática, enviando",
+      "AUTO_FAILED": "Entrega automática, envío pendiente"
     },
     "nav": {
       "label": "Secciones de la consola",
@@ -5705,6 +5742,27 @@
         "amountLine": "Importe de la liquidación: {amount}.",
         "unsignedTextGeneric": "Una liquidación del Fondo de actividades tiene las firmas que exige la entidad pero no se ha podido aprobar, y su ventana de 90 días de Paycomet está a punto de vencer.",
         "closeHint": "Cerrarla no arregla el problema: solo deja constancia de que lo gestionas. Si sigue, volverá a abrirse."
+      },
+      "autoDelivery": {
+        "campaign": "Campaña n.º {id}",
+        "fund": "Fondo de actividades",
+        "since": "le toca desde el {date}",
+        "retry": "La tarea diaria lo reintenta sola; la alerta se cierra cuando sale.",
+        "reason": {
+          "KYB_NOT_VERIFIED": "Los documentos del titular no están verificados",
+          "DESTINATION_ACCOUNT_MISSING": "La entidad no tiene su cuenta en PAYCOMET",
+          "ENTITY_SUSPENDED": "La entidad o la campaña están suspendidas y nadie ha decidido qué pasa con su dinero",
+          "REFUND_WINDOW_OPEN": "Sigue abierto un plazo de devolución de 14 días (es lo esperado tras una venta de vales o un cambio de fecha recientes: saldrá sola cuando se cierre)",
+          "SPONSORS_PENDING": "Hay comercios cobrados que la entidad no ha admitido ni rechazado",
+          "WINDOW_EXPIRED": "Los cobros que siguen dentro de sus 90 días no alcanzan para entregarlo todo",
+          "ESCROW_MISMATCH": "La hucha no cuadra con lo recaudado",
+          "FIGURES_CHANGED": "Las cifras cambiaron mientras se preparaba",
+          "NOT_GOAL": "La campaña ya no cumple su meta",
+          "NOTHING_TO_PAY": "Tras las comisiones no queda nada que entregar",
+          "FUND_CHANGED": "El Fondo ya no tiene lo que se iba a entregar (un contracargo o un cobro ya repartido)",
+          "UNEXPECTED": "Un fallo inesperado: está en el registro de errores",
+          "OTHER": "Otro motivo: miradlo en la ficha de la entidad"
+        }
       }
     },
     "jobs": {
@@ -9576,7 +9634,8 @@
         "payout_cancelled": "Liquidación del Fondo retirada",
         "receipt_downloaded": "Justificante del Fondo de actividades descargado",
         "signatures_rejected": "Firmas del Fondo que dejaron de valer",
-        "split_resolved": "Envío del Fondo resuelto a mano tras comprobarlo"
+        "split_resolved": "Envío del Fondo resuelto a mano tras comprobarlo",
+        "auto_delivered": "Entrega automática del Fondo de actividades, sin firmas"
       },
       "expired": {
         "rate_limited": "Campañas vencidas: demasiados intentos seguidos de decidir"
@@ -9590,7 +9649,8 @@
         "signatures_rejected": "Firmas de una liquidación que dejaron de valer",
         "split_resolved": "Liquidación: envío resuelto a mano tras comprobarlo",
         "splits_replanned": "Liquidación: reorganizados sus envíos de dinero",
-        "updated": "Liquidación pedida de nuevo con cambios"
+        "updated": "Liquidación pedida de nuevo con cambios",
+        "auto_delivered": "Entrega automática de una campaña: la plataforma entregó su dinero sin firmas"
       },
       "file": {
         "not_available": "Se pidió un fichero que no está disponible"
@@ -9947,7 +10007,8 @@
         "approvedAt": "Aprobada el",
         "executedAt": "Enviada el",
         "gatewayInGoal": "Coste de la pasarela (de la meta y de lo recaudado de más)",
-        "escrowOut": "Total que salió de la hucha (suma de las tres cifras anteriores)"
+        "escrowOut": "Total que salió de la hucha (suma de las tres cifras anteriores)",
+        "autoDelivered": "Entrega automática, sin firmas, el"
       },
       "values": {
         "numbered": "n.º {id} · {name}",
@@ -10248,7 +10309,8 @@
           "received": "Aviso de dinero recibido en el Fondo de actividades",
           "reminder": "Recordatorio de liquidar el Fondo de actividades",
           "paid": "Aviso de liquidación del Fondo de actividades enviada",
-          "released": "Aviso de liberación del Fondo con firma única al email general"
+          "released": "Aviso de liberación del Fondo con firma única al email general",
+          "autoDelivered": "Aviso de entrega automática del Fondo de actividades"
         },
         "tax": {
           "certificateReady": "Aviso de certificado fiscal disponible"
@@ -10290,7 +10352,8 @@
         "payout": {
           "executed": "Aviso de liquidación enviada",
           "changed": "Aviso de liquidación modificada",
-          "released": "Aviso de liberación con firma única al email general"
+          "released": "Aviso de liberación con firma única al email general",
+          "autoDelivered": "Aviso de entrega automática de una campaña"
         },
         "expired": {
           "decisionReminder": "Recordatorio de decidir sobre una campaña vencida"
@@ -10377,7 +10440,9 @@
         "textVersion": "Texto que se vio desde {from} hasta {to}:",
         "reward": "Reto por curso: {reward}",
         "breakdownShown": "Desglose público a la vista: {shown}"
-      }
+      },
+      "autoDeliveryNote": "Entrega automática: la plataforma envió todo el dinero a la cuenta verificada de la entidad una vez llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET de su cobro más antiguo), sin firmas, sin la confirmación del destino del dinero y sin pedir justificante. Nada de eso se pide después.",
+      "autoDeliveryNoSignatures": "La liquidación no lleva firmas: es una entrega automática."
     },
     "dossierUi": {
       "title": "Expedientes en PDF",

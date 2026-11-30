@@ -491,7 +491,7 @@
         "subject": "{days, plural, one {# day} other {# days}} left to settle “{initiative}”",
         "preheader": "Paycomet only allows paying out funds for 90 days.",
         "title": "The settlement deadline is running out",
-        "body": "Paycomet only allows paying out funds during the 90 days after the first charge. Time left for “{initiative}”: {days, plural, one {# day} other {# days}}. If it is not settled in time, it will have to be resolved by hand.",
+        "body": "Paycomet only allows paying out funds during the 90 days after the first charge. Time left for “{initiative}”: {days, plural, one {# day} other {# days}}. If it has reached its goal and nobody has paid it out five days before the deadline, the platform will automatically deliver all its money to the organisation’s verified account.",
         "cta": "Settle now"
       },
       "expired": {
@@ -967,7 +967,7 @@
         "subject": "Pay out the Activity Fund of {organization} before {deadline}",
         "preheader": "PAYCOMET’s deadline to send the money is running out.",
         "title": "The deadline to pay out the Fund is running out",
-        "body": "Your Activity Fund holds {amount} that has not been paid out. PAYCOMET can only send it to your account until {deadline}.",
+        "body": "Your Activity Fund holds {amount} that has not been paid out. PAYCOMET can only send it to your account until {deadline}. If nobody pays it out, five days before that date the platform will automatically deliver everything available to the organisation’s verified account.",
         "footnote": "If you have already requested the payout, the signature still needs to be completed."
       },
       "paid": {
@@ -982,6 +982,11 @@
       "released": {
         "subject": "{organization}: {amount} from the Activities Fund released with a single signature",
         "body": "A single signatory has approved a payout from the Activities Fund: PAYCOMET will send {amount} to the verified account of {organization}."
+      },
+      "autoDelivered": {
+        "subject": "Automatic delivery: {amount} from the Activity Fund to the account of {organization}",
+        "body": "Nobody had paid out the Activity Fund and there were five days or fewer left before the deadline within which PAYCOMET can send part of its money. So that it would not be left with no way out, the platform has today ordered the automatic delivery of everything available, {amount}, to the verified account of {organization}.",
+        "receipt": "When the transfer finishes, you will have its PDF receipt in the panel, with the businesses the money came from."
       }
     },
     "payout": {
@@ -1017,6 +1022,15 @@
         "why": "You are receiving this notice because the organisation chose single signature and this is its general email: this way someone else sees every release of money.",
         "unexpected": "If you were not expecting it, talk to the person who signs for the organisation. The details are in the dashboard, under Payouts and the Activity log.",
         "signedBy": "Signed by"
+      },
+      "autoDelivered": {
+        "subject": "Automatic delivery: {amount} from “{initiative}” to the account of {organization}",
+        "preheader": "The platform is sending the money to the organisation’s account: its automatic delivery day had arrived.",
+        "title": "Automatic delivery under way",
+        "body": "Nobody had paid out “{initiative}” and its automatic delivery day had already arrived: five days before the deadline within which PAYCOMET can send the money of its oldest charge. So that it would not be left with no way out, the platform has today ordered the automatic delivery of everything due to the organisation, {amount}, to the verified account of {organization}.",
+        "why": "PAYCOMET can only pay out a charge for 90 days. After that, the money could no longer reach the organisation: that is why the platform delivers it earlier, without waiting for the signatures.",
+        "nothingElse": "You do not need to sign anything or attach any supporting document, now or later. If a payout was waiting for signatures, it no longer needs signing: its links have stopped working. It is recorded as an “automatic delivery” in the dashboard and in the Activity log.",
+        "generalWhy": "You are receiving this notice because this is the organisation’s general email. If you were not expecting it, talk to the person who signs for the organisation."
       }
     },
     "supporter": {
@@ -3940,7 +3954,9 @@
         "stuck": "{amount} can no longer be sent because PAYCOMET’s deadline has passed. The KORUM team is reviewing it with PAYCOMET and will write to you.",
         "notPayable": "To receive the Fund you need verified holder’s documents and a destination account.",
         "notPayableCta": "Go to the documents",
-        "inPayout": "Being paid out: {amount}"
+        "inPayout": "Being paid out: {amount}",
+        "autoDelivery": "If nobody pays it out earlier, from {date} the platform will deliver everything available, automatically and without signatures, to the organisation’s verified account.",
+        "autoDeliveryDue": "The Fund is already due for automatic delivery: the platform will do it by itself, without signatures, on its next daily run, or as soon as whatever prevents it is resolved."
       },
       "empty": {
         "title": "Your Fund is empty",
@@ -3999,7 +4015,8 @@
         "cancelReason": {
           "WITHDRAWN": "Withdrawn",
           "FUND_CHANGED": "Cancelled: the Fund changed",
-          "WINDOW_EXPIRED": "Cancelled: the 90-day period passed"
+          "WINDOW_EXPIRED": "Cancelled: the 90-day period passed",
+          "AUTO_DELIVERY": "Replaced by the automatic delivery"
         },
         "executedOn": "Sent on {date}",
         "requestedOn": "Requested by {name} on {date}",
@@ -4010,7 +4027,16 @@
         "retryDone": "Done: the money is on its way to your account.",
         "retryPending": "It has not finished yet. We keep trying every day; if it is not resolved, the KORUM team will write to you.",
         "send": "Send the money now",
-        "sending": "Sending…"
+        "sending": "Sending…",
+        "automatic": "Automatic delivery",
+        "automaticPurpose": "The platform delivered everything available in the Fund to the organisation’s account, without signatures or a written purpose, because PAYCOMET’s deadline was about to pass.",
+        "automaticOn": "Ordered by the platform on {date}",
+        "automaticStatus": {
+          "APPROVED": "Sending",
+          "PROCESSING": "Sending",
+          "FAILED": "Transfer pending"
+        },
+        "automaticPurposePending": "The platform is delivering everything available in the Fund to the organisation’s account, without signatures or a written purpose, because PAYCOMET’s deadline was about to pass."
       },
       "errors": {
         "INVALID_INPUT": "Write what the money will be used for: between 10 and 500 characters, no links.",
@@ -4053,7 +4079,10 @@
         "originLine": "{name} ({level}): {amount}, paid on {charged}",
         "signatureLine": "{role}: {name}, on {date}",
         "legal": "KORUM is a technology platform and does not hold funds. Charges and transfers are executed by PAYCOMET, an authorised payment institution. The purpose is declared by the organisation; KORUM does not check how the money is used. This receipt is not an invoice or a tax certificate.",
-        "generated": "Document generated on {date}."
+        "generated": "Document generated on {date}.",
+        "introAutomatic": "KORUM records that the money from the Activity Fund of {entity} ({legalName}) detailed below has been delivered to its account automatically, without signatures, because PAYCOMET’s deadline was about to pass.",
+        "automaticAt": "Ordered by the platform on",
+        "automaticSignatures": "None: this is an automatic delivery. The platform sent everything available in the Fund with five days or fewer left before PAYCOMET’s deadline, without signatures and without a purpose written by the organisation."
       }
     },
     "studio": {
@@ -4827,9 +4856,14 @@
         "executed": "Sent on {date}",
         "progress": "Sent {done} of {total}",
         "underReview": "Part of the transfer is under review: the KORUM team is sorting it out with PAYCOMET. You don’t need to do anything.",
-        "photosCta": "Upload the Before and After photos"
+        "photosCta": "Upload the Before and After photos",
+        "automatic": "Automatic delivery",
+        "automaticNote": "The platform delivered it, without signatures, because nobody had paid it out and its automatic delivery day had already arrived (five days before PAYCOMET’s deadline). You do not need to sign or justify anything.",
+        "automaticNotePending": "The platform is delivering it, without signatures, because nobody had paid it out and its automatic delivery day had already arrived (five days before PAYCOMET’s deadline). You do not need to sign or justify anything."
       },
-      "surplus": "Includes {surplus} raised above the goal (the project’s additional reserve). Of it, {fee} is KORUM’s commission and {gateway} the gateway cost of those payments; {net} remains for the project."
+      "surplus": "Includes {surplus} raised above the goal (the project’s additional reserve). Of it, {fee} is KORUM’s commission and {gateway} the gateway cost of those payments; {net} remains for the project.",
+      "autoDelivery": "If nobody pays it out earlier, from {date} the platform will deliver all the money, automatically and without signatures, to the organisation’s verified account.",
+      "autoDeliveryDue": "This campaign is already due for automatic delivery: the platform will do it by itself, without signatures, on its next daily run, or as soon as whatever prevents it is resolved."
     },
     "expired": {
       "metaTitle": "Expired campaigns",
@@ -5442,7 +5476,8 @@
       "PAYOUT_BLOCKED": "Campaign payout blocked: some splits cannot be sent or re-planned",
       "SIGNER_HANDOVER_EXPIRED": "A signer handover expired without closing (legacy alert: it is no longer raised; the daily task closes expired handovers)",
       "EXPIRED_DECISION_PENDING": "Expired campaign without a decision (old alert: no longer raised; the platform refunds automatically after 14 days)",
-      "SUSPENDED_FUNDS_WINDOW": "Money of a suspended campaign close to 90 days"
+      "SUSPENDED_FUNDS_WINDOW": "Money of a suspended campaign close to 90 days",
+      "AUTO_DELIVERY_BLOCKED": "Automatic delivery blocked: it is due and something prevents it (nothing has gone out)"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -5451,7 +5486,9 @@
       "PENDING_DOUBLE_CHECK": "Payout awaiting signature",
       "APPROVED": "Payout signed, sending",
       "PROCESSING": "Payout signed, sending",
-      "FAILED": "Payout signed, transfer pending"
+      "FAILED": "Payout signed, transfer pending",
+      "AUTO": "Automatic delivery, sending",
+      "AUTO_FAILED": "Automatic delivery, transfer pending"
     },
     "nav": {
       "label": "Console sections",
@@ -5705,6 +5742,27 @@
         "amountLine": "Settlement amount: {amount}.",
         "unsignedTextGeneric": "An Activities fund settlement has the signatures the organisation requires but could not be approved, and its Paycomet 90-day window is about to end.",
         "closeHint": "Closing it does not fix the problem: it only records that you are handling it. If it continues, it will reopen."
+      },
+      "autoDelivery": {
+        "campaign": "Campaign no. {id}",
+        "fund": "Activity Fund",
+        "since": "due since {date}",
+        "retry": "The daily task retries it by itself; the alert closes when it goes out.",
+        "reason": {
+          "KYB_NOT_VERIFIED": "The holder’s documents are not verified",
+          "DESTINATION_ACCOUNT_MISSING": "The organisation has no account at PAYCOMET",
+          "ENTITY_SUSPENDED": "The organisation or the campaign is suspended and nobody has decided what happens to its money",
+          "REFUND_WINDOW_OPEN": "A 14-day refund period is still open (expected after a recent voucher sale or date change: it will go out by itself when it closes)",
+          "SPONSORS_PENDING": "There are charged businesses the organisation has neither admitted nor rejected",
+          "WINDOW_EXPIRED": "The charges still within their 90 days are not enough to deliver everything",
+          "ESCROW_MISMATCH": "The money box does not match the amount raised",
+          "FIGURES_CHANGED": "The figures changed while it was being prepared",
+          "NOT_GOAL": "The campaign no longer meets its goal",
+          "NOTHING_TO_PAY": "After the fees there is nothing left to deliver",
+          "FUND_CHANGED": "The Fund no longer holds what was going to be delivered (a chargeback or a charge already paid out)",
+          "UNEXPECTED": "An unexpected failure: it is in the error log",
+          "OTHER": "Another reason: check the organisation’s record"
+        }
       }
     },
     "jobs": {
@@ -9576,7 +9634,8 @@
         "payout_cancelled": "Fund payout withdrawn",
         "receipt_downloaded": "Activity fund: receipt downloaded",
         "signatures_rejected": "Fund payout signatures no longer valid",
-        "split_resolved": "Fund transfer resolved by hand after checking"
+        "split_resolved": "Fund transfer resolved by hand after checking",
+        "auto_delivered": "Automatic delivery of the Activity Fund, without signatures"
       },
       "expired": {
         "rate_limited": "Expired campaigns: too many attempts in a row to decide"
@@ -9590,7 +9649,8 @@
         "signatures_rejected": "Payout signatures that stopped being valid",
         "split_resolved": "Payout: transfer resolved by hand after checking it",
         "splits_replanned": "Payout: reorganised its money transfers",
-        "updated": "Payout requested again with changes"
+        "updated": "Payout requested again with changes",
+        "auto_delivered": "Automatic delivery of a campaign: the platform delivered its money without signatures"
       },
       "file": {
         "not_available": "A file that is not available was requested"
@@ -9947,7 +10007,8 @@
         "approvedAt": "Approved on",
         "executedAt": "Sent on",
         "gatewayInGoal": "Gateway cost (of the goal and of anything raised above it)",
-        "escrowOut": "Total that left the piggy bank (sum of the three figures above)"
+        "escrowOut": "Total that left the piggy bank (sum of the three figures above)",
+        "autoDelivered": "Automatic delivery, without signatures, on"
       },
       "values": {
         "numbered": "No. {id} · {name}",
@@ -10248,7 +10309,8 @@
           "received": "Money received in the Activity fund notice",
           "reminder": "Reminder to pay out the Activity fund",
           "paid": "Activity fund payout sent notice",
-          "released": "Single-signature Fund release notice to the general email"
+          "released": "Single-signature Fund release notice to the general email",
+          "autoDelivered": "Automatic delivery notice for the Activity Fund"
         },
         "tax": {
           "certificateReady": "Tax certificate available notice"
@@ -10290,7 +10352,8 @@
         "payout": {
           "executed": "Payout sent notice",
           "changed": "Payout changed notice",
-          "released": "Single-signature release notice to the general email"
+          "released": "Single-signature release notice to the general email",
+          "autoDelivered": "Automatic delivery notice for a campaign"
         },
         "expired": {
           "decisionReminder": "Reminder to decide about an expired campaign"
@@ -10377,7 +10440,9 @@
         "textVersion": "Text shown from {from} to {to}:",
         "reward": "Year-group challenge: {reward}",
         "breakdownShown": "Public breakdown shown: {shown}"
-      }
+      },
+      "autoDeliveryNote": "Automatic delivery: the platform sent all the money to the organisation’s verified account once its automatic delivery day had arrived (five days before PAYCOMET’s deadline for its oldest charge), without signatures, without the confirmation of the use of the money and without asking for a supporting document. None of that is asked for afterwards.",
+      "autoDeliveryNoSignatures": "The payout carries no signatures: it is an automatic delivery."
     },
     "dossierUi": {
       "title": "Case files in PDF",

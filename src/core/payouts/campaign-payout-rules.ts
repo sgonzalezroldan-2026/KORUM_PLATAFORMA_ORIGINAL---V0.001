@@ -102,5 +102,21 @@ export function payoutRequestAgainReason(payout: { destinationType: 'ORGANIZATIO
   return payout.purposeConfirmedAt === null ? 'PURPOSE_NOT_CONFIRMED' : null;
 }
 
+/**
+ * El justificante adjunto a una liquidación sigue valiendo: es de esa entidad, se subió como justificante de una liquidación y no se ha borrado. Lo comparten
+ * la firma, la aprobación, la entrega automática (que lo conserva o lo suelta) y el panel: no basta con que haya un id.
+ */
+export const isPayoutInvoiceValid = (file: { organizationId: string | null; purpose: string; deletedAt: Date | null } | null | undefined, organizationId: string): boolean =>
+  file !== null && file !== undefined && file.organizationId === organizationId && file.purpose === 'PROVIDER_INVOICE' && file.deletedAt === null;
+
+/**
+ * Las firmas que exige cada entidad ya están puestas: las dos, o solo la de Dirección con firma única. Como filtro de la base de datos, para las liquidaciones
+ * de campaña y las del Fondo de actividades; la aprobación lo vuelve a evaluar todo (huella, cargo vigente, personas distintas).
+ */
+export const FULLY_SIGNED_WHERE: { signatures: { some: { signerRole: 'DIRECTOR' } }; OR: Array<{ organization: { signatureMode: 'SINGLE' } } | { signatures: { some: { signerRole: 'COSIGNER' } } }> } = {
+  signatures: { some: { signerRole: 'DIRECTOR' } },
+  OR: [{ organization: { signatureMode: 'SINGLE' } }, { signatures: { some: { signerRole: 'COSIGNER' } } }]
+};
+
 /** La misma regla como filtro de la base de datos: las liquidaciones que se pueden firmar y aprobar tal como están. */
 export const SIGNABLE_PAYOUT_WHERE = { destinationType: 'ORGANIZATION', purposeConfirmedAt: { not: null } } as const;

@@ -81,7 +81,7 @@ async function attachInvoice(tx: Db, organizationId: string, fileId: string, now
  * días desde ahora y se borra (tabla de plazos §3). Sin esto conservaría los 6 años de `attachInvoice` sin ser ya el justificante de nada. Solo si ninguna
  * otra liquidación lo lleva.
  */
-async function detachInvoice(tx: Db, fileId: string, now: Date): Promise<void> {
+export async function detachInvoice(tx: Db, fileId: string, now: Date): Promise<void> {
   if ((await tx.escrowPayout.count({ where: { providerInvoiceFileId: fileId } })) > 0) return;
   await tx.fileAsset.updateMany({ where: { id: fileId, purpose: 'PROVIDER_INVOICE', deletedAt: null }, data: { retainUntil: daysAfter(now, RETENTION.unattachedInvoiceDays) } });
 }

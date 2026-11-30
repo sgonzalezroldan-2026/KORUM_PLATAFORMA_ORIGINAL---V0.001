@@ -8,9 +8,9 @@ import {
   type DossierInitiativeView,
   type DossierKind,
   type DossierPayoutView,
-  type DossierRequest,
   type DossierScope
 } from '@/core/dossier/dossier-model';
+import type { DossierRequest } from '@/core/dossier/dossier-request';
 import { getRaisedFromLedger, toSafeNumber } from '@/core/finance/ledger-balances';
 import { calculatePublicBreakdown4Lines, PublicBreakdownMismatchError } from '@/core/finance/tco.service';
 import type { Prisma } from '@/generated/prisma/client';
@@ -152,7 +152,7 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
   const row = await db.escrowPayout.findUniqueOrThrow({
     where: { id: payoutId },
     select: {
-      id: true, destinationType: true, beneficiaryName: true, beneficiaryIbanLast4: true, beneficiaryIbanBank: true, providerInvoiceFileId: true, purposeConfirmedAt: true, netPaidCents: true, korumFeeSettledCents: true,
+      id: true, destinationType: true, beneficiaryName: true, beneficiaryIbanLast4: true, beneficiaryIbanBank: true, providerInvoiceFileId: true, purposeConfirmedAt: true, autoDeliveredAt: true, netPaidCents: true, korumFeeSettledCents: true,
       status: true, createdAt: true, approvedAt: true, executedAt: true
     }
   });
@@ -166,7 +166,7 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
   return {
     id: row.id, destinationType: row.destinationType, beneficiaryName: row.beneficiaryName,
     iban: row.beneficiaryIbanLast4 ? { bank: row.beneficiaryIbanBank, last4: row.beneficiaryIbanLast4 } : null,
-    hasProviderInvoice: row.providerInvoiceFileId !== null, purposeConfirmedAt: row.purposeConfirmedAt, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, status: row.status, createdAt: row.createdAt,
+    hasProviderInvoice: row.providerInvoiceFileId !== null, purposeConfirmedAt: row.purposeConfirmedAt, autoDeliveredAt: row.autoDeliveredAt, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, status: row.status, createdAt: row.createdAt,
     approvedAt: row.approvedAt, executedAt: row.executedAt, escrowOutCents,
     splits: splits.map((split) => ({ contributionId: split.contributionId, chargedAt: split.contribution.createdAt, amountCents: split.amountCents, status: split.status, executedAt: split.executedAt })),
     splitSummary: summary.map((group) => ({ status: group.status, count: group._count._all, totalCents: toSafeNumber(group._sum.amountCents) })).sort((a, b) => a.status.localeCompare(b.status)),
@@ -268,7 +268,8 @@ export async function loadDossier(db: Db, scope: DossierScope, subject: DossierS
     const journalWhere: Prisma.LedgerJournalWhereInput = { OR: [{ initiativeId }, { entries: { some: { initiativeId } } }, ...(payoutId !== null ? [{ payoutId }] : [])] };
     const payout = payoutId !== null ? await loadPayout(db, scope, payoutId) : null;
     const ledger = await loadDossierLedger(db, scope, journalWhere, own);
-    const signatures = await loadDossierSignatures(db, scope, organizationId, { ideaId: sourceIdeaId, payoutId });
+    // Una entrega automática no la firmó nadie: las firmas que tuviera la liquidación cuando esperaba (de otras cifras) no son suyas y no se enseñan.
+    const signatures = await loadDossierSignatures(db, scope, organizationId, { ideaId: sourceIdeaId, payoutId: payout?.autoDeliveredAt ? null : payoutId });
     const emails = await loadDossierEmails(db, scope, organizationId, since, { payloadJson: { path: ['initiativeId'], equals: initiativeId } });
     const audit = await loadDossierAudit(db, scope, organizationId, { initiativeId });
     const checks: DossierCheck[] = [{ key: 'raised', recordCents: initiative.raisedCents, ledgerCents: await getRaisedFromLedger(db, initiativeId) }, ...(payout ? await payoutChecks(db, payout) : [])];
@@ -278,7 +279,7 @@ export async function loadDossier(db: Db, scope: DossierScope, subject: DossierS
   const payout = await loadPayout(db, scope, subject.id);
   const journalWhere: Prisma.LedgerJournalWhereInput = { OR: [{ payoutId: subject.id }, { reversesJournal: { payoutId: subject.id } }] };
   const ledger = await loadDossierLedger(db, scope, journalWhere, own);
-  const signatures = await loadDossierSignatures(db, scope, organizationId, { ideaId: null, payoutId: subject.id });
+  const signatures = await loadDossierSignatures(db, scope, organizationId, { ideaId: null, payoutId: payout.autoDeliveredAt ? null : subject.id });
   // Solo los avisos de la liquidación de una campaña: la del Fondo de actividades guarda su propio número en el mismo campo, y es otra tabla.
   const emails = await loadDossierEmails(db, scope, organizationId, since, { templateKey: { startsWith: 'payout.' }, OR: [{ payloadJson: { path: ['payoutId'], equals: subject.id } }, { idempotencyKey: { startsWith: `payout.changed:${subject.id}:` } }] });
   const audit = await loadDossierAudit(db, scope, organizationId, { subject: { targetTypes: ['EscrowPayout', 'ESCROW_PAYOUT'], id: subject.id, metadataKey: 'payoutId' }, excludeActions: ACTIVITY_FUND_ACTIONS });
