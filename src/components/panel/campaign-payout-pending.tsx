@@ -7,6 +7,7 @@ import { requestPayoutSignatureAction, retryPayoutAction } from '@/app/[locale]/
 import { FormAlert } from '@/components/auth/auth-ui';
 import { CurrencyText } from '@/components/ui/currency-text';
 import type { PayoutSettlement } from '@/services/payments/campaign-payout-settlement';
+import type { DeclaredPurpose } from '@/core/studio/exempt-review-rules';
 import type { PendingPayoutView } from '@/services/panel/campaign-payouts-data';
 import type { NoticeTone } from './approvals-notice';
 import { useApprovalsNotice } from './approvals-notice';
@@ -21,15 +22,17 @@ function settlementNotice(t: ReturnType<typeof useTranslations<'panel.payouts.pe
 }
 
 /**
- * Liquidación de una campaña que espera la doble firma (Sprint 4.4a): a quién va, la factura, las casillas de las dos personas y pedir (otra vez) el
- * enlace propio. Si las cifras ya no cuadran o la factura dejó de valer, se dice y se ofrece cambiarla (el formulario llega como `editor`). Con las dos
- * firmas y sin aprobar (los documentos aún no estaban verificados), «Reintentar». El estado se dice con texto, no solo con color.
+ * Liquidación de una campaña que espera las firmas (Sprint 4.4a): a quién va (la cuenta de la entidad), el justificante si lo hay, que quien la pidió confirmó
+ * el destino del dinero (Sprint 5.19), las casillas de quienes firman y pedir (otra vez) el enlace propio. Si las cifras ya no cuadran, el justificante dejó
+ * de valer o es una liquidación antigua hacia un proveedor, se dice y se ofrece cambiarla (el formulario llega como `editor`). Con las firmas y sin aprobar
+ * (los documentos aún no estaban verificados), «Reintentar». El estado se dice con texto, no solo con color.
  */
 export function CampaignPayoutPending({
   orgSlug,
   initiativeId,
   payout,
-  invoiceRequired,
+  format: initiativeFormat,
+  declared,
   canAct,
   blocked,
   editor
@@ -37,8 +40,10 @@ export function CampaignPayoutPending({
   orgSlug: string;
   initiativeId: number;
   payout: PendingPayoutView;
-  /** Campaña de presupuesto: su liquidación lleva siempre la factura del proveedor (QA-S03). */
-  invoiceRequired: boolean;
+  /** Campaña con presupuesto, o evento o venta de vales: de qué habla la confirmación del destino. */
+  format: 'BUDGET' | 'TICKETING';
+  /** Campaña al 0 %: su destino declarado, a la vista de quien firma. */
+  declared: DeclaredPurpose | null;
   canAct: boolean;
   /** Falta algo antes de liquidar (lo dice la tarjeta): quien firma no puede pedir su enlace ni cambiarla hasta resolverlo. */
   blocked: boolean;
@@ -47,11 +52,16 @@ export function CampaignPayoutPending({
   const focusPainted = useFocusPainted();
   const t = useTranslations('panel.payouts.pending');
   const tSlots = useTranslations('panel.approvals.doubleCheck');
+  const tPurposes = useTranslations('panel.studio.exempt.purposes');
   const format = useFormatter();
   const announce = useApprovalsNotice();
-  // Sin la factura que hace falta (o con una que ya no vale) no se puede firmar: se abre directamente el cambio.
-  const invoiceMissing = !payout.invoiceValid && (invoiceRequired || payout.destinationType === 'PROVIDER' || payout.invoice !== null);
-  const [editing, setEditing] = useState(payout.stale || invoiceMissing);
+  // Con un justificante adjunto que ya no vale no se puede firmar; tampoco una liquidación antigua hacia un proveedor (el dinero va solo a la entidad) ni una
+  // pedida antes de que existiera la casilla del destino del dinero: en esos casos se abre directamente el cambio, que es pedirla de nuevo.
+  const toProvider = payout.requestAgain === 'PROVIDER_UNAVAILABLE';
+  const purposeMissing = payout.requestAgain === 'PURPOSE_NOT_CONFIRMED';
+  const invoiceInvalid = payout.invoice !== null && !payout.invoiceValid;
+  const mustChange = payout.stale || invoiceInvalid || payout.requestAgain !== null;
+  const [editing, setEditing] = useState(mustChange);
   const editButton = useRef<HTMLButtonElement>(null);
   const editIntro = useRef<HTMLParagraphElement>(null);
   const { error, pending, run } = usePayoutAction();
@@ -67,8 +77,15 @@ export function CampaignPayoutPending({
         <CurrencyText cents={payout.netPaidCents} />
       </p>
       <p className="wrap-break-word text-sm">
-        {payout.destinationType === 'PROVIDER' ? t('toProvider', { name: payout.beneficiaryName, bank: payout.ibanBank ?? '····', last4: payout.ibanLast4 ?? '' }) : t('toOrganization', { name: payout.beneficiaryName })}
+        {toProvider ? t('toProvider', { name: payout.beneficiaryName, bank: payout.ibanBank ?? '····', last4: payout.ibanLast4 ?? '' }) : t('toOrganization', { name: payout.beneficiaryName })}
       </p>
+      {toProvider ? <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="payout-provider-retired">{t('providerRetired')}</p> : null}
+      {purposeMissing ? <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="payout-purpose-missing">{t('purposeMissing')}</p> : null}
+      {payout.purposeConfirmed ? (
+        <p className="wrap-break-word text-sm text-ink" data-testid="payout-purpose-confirmed">
+          {`✅ ${declared ? t('purposeConfirmedDeclared', { purpose: tPurposes(declared.purposeType), payee: declared.payeeName }) : t(`purposeConfirmed.${initiativeFormat}`)}`}
+        </p>
+      ) : null}
       {payout.requestedBy ? <p className="text-sm text-ink-soft" data-testid="payout-requested-by">{t('requestedBy', { name: payout.requestedBy, date: date(payout.updatedAt) })}</p> : null}
       {invoiceHref ? (
         <a href={invoiceHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4">
@@ -76,12 +93,12 @@ export function CampaignPayoutPending({
         </a>
       ) : null}
       {payout.stale ? <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="payout-stale">{t('stale')}</p> : null}
-      {invoiceMissing ? (
-        <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="payout-invoice-missing">
-          {t(payout.invoice ? 'invoiceInvalid' : 'invoiceMissing')}
+      {invoiceInvalid ? (
+        <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="payout-invoice-invalid">
+          {t('invoiceInvalid')}
         </p>
       ) : null}
-      {!payout.invoice && !invoiceMissing ? <p className="text-sm text-ink-soft">{t('noInvoice')}</p> : null}
+      {!payout.invoice ? <p className="text-sm text-ink-soft">{t('noInvoice')}</p> : null}
 
       <p className="font-corp text-lg font-extrabold tabular-nums text-varsity-navy">{tSlots('progress', { signed: payout.signed, total: payout.slots.length })}</p>
       <ul className="mobile-stack grid gap-2 sm:grid-cols-2">
@@ -109,7 +126,7 @@ export function CampaignPayoutPending({
             {pending ? t('sending') : t('send')}
           </button>
         </div>
-      ) : canAct && !blocked && payout.mySlotOpen && !payout.stale && !invoiceMissing ? (
+      ) : canAct && !blocked && payout.mySlotOpen && !mustChange ? (
         <div className="flex flex-col gap-2">
           {payout.myChallengeExpiresAt ? <FormAlert tone="success">{tSlots('sent', { date: date(payout.myChallengeExpiresAt) })}</FormAlert> : null}
           <button
@@ -133,7 +150,7 @@ export function CampaignPayoutPending({
               {t('editIntro')}
             </p>
             {editor}
-            {!payout.stale && !invoiceMissing ? (
+            {!mustChange ? (
               <button
                 type="button"
                 onClick={() => {

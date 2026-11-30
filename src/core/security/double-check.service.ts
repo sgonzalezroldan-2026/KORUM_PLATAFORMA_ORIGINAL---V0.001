@@ -1,4 +1,5 @@
 import { randomBytes, randomInt } from 'node:crypto';
+import { payoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
 import { createInitiativeFromIdea } from '@/core/ideas/idea-conversion';
 import type { DoubleCheckTargetType } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
@@ -74,14 +75,13 @@ async function lockTarget(tx: Db, secret: string, target: SignatureTarget, now: 
   });
   const account = payout.organization.paycometSplitId;
   const context = { organizationId: payout.organizationId, targetType: target.targetType, targetId: payout.id, targetDigest: payoutDigestFor(secret, payout, account) };
-  // La factura vale si es de esta entidad, es una factura de proveedor y sigue guardada (heredado del Sprint 2.2): no basta con que haya un id.
+  // El justificante es opcional (Sprint 5.19, decisión 149), pero el adjunto forma parte de lo firmado: vale si es de esta entidad, se subió como justificante
+  // de una liquidación y sigue guardado (heredado del Sprint 2.2); no basta con que haya un id.
   const invoice = payout.providerInvoiceFile;
   const invoiceValid = invoice !== null && invoice.organizationId === payout.organizationId && invoice.purpose === 'PROVIDER_INVOICE' && invoice.deletedAt === null;
-  // Un pago al proveedor la lleva siempre; una adjunta, aunque el destino sea la entidad, tiene que valer. Que una campaña de presupuesto la adjunte lo
-  // exige quien pide la liquidación (`requestCampaignPayout`, QA-S03).
-  const invoiceNeeded = payout.destinationType === 'PROVIDER' || payout.providerInvoiceFileId !== null;
-  const block = invoiceNeeded && !invoiceValid ? 'PROVIDER_INVOICE_MISSING' : payout.destinationType === 'ORGANIZATION' && !account ? 'DESTINATION_ACCOUNT_MISSING' : null;
-  return { context, open: payout.status === 'PENDING_DOUBLE_CHECK', block, signatures: payout.signatures };
+  const block = payout.providerInvoiceFileId !== null && !invoiceValid ? 'PROVIDER_INVOICE_MISSING' : !account ? 'DESTINATION_ACCOUNT_MISSING' : null;
+  // Solo se firma una liquidación hacia la cuenta de la entidad y con el destino del dinero confirmado por quien la pidió: si no, se pide de nuevo antes.
+  return { context, open: payout.status === 'PENDING_DOUBLE_CHECK' && payoutRequestAgainReason(payout) === null, block, signatures: payout.signatures };
 }
 
 /**

@@ -231,7 +231,7 @@ describe('Webhook de una entrada (deuda del Sprint 2.1)', () => {
     expect((await db.ticketPass.findUniqueOrThrow({ where: { id: inEscrow.pass.id } })).revokedAt).not.toBeNull();
 
     const settled = await buy(initiative.id, 2);
-    await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: initiative.id, status: 'EXECUTED', beneficiaryName: 'Entidad', netPaidCents: 1_000, korumFeeSettledCents: 0 } });
+    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, status: 'EXECUTED', beneficiaryName: 'Entidad', netPaidCents: 1_000, korumFeeSettledCents: 0 } });
     await deliver('CHARGEBACK', settled.reservation.paycometOrder, settled.reservation.totalChargedCents);
     expect((await db.ticketPass.findUniqueOrThrow({ where: { id: settled.pass.id } })).revokedAt).not.toBeNull();
     expect(await counters(initiative.id)).toMatchObject({ ticketsSold: 2 });
@@ -514,7 +514,7 @@ describe('Liquidar lo vendido', () => {
   /** Prepara una liquidación firmada por dos personas de lo que haya recaudado la iniciativa. */
   async function signedPayout(organizationId: string, initiativeId: number) {
     const { raisedCents } = await counters(initiativeId);
-    const payout = await db.escrowPayout.create({ data: { organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'Entidad', netPaidCents: raisedCents, korumFeeSettledCents: 0 } });
+    const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'Entidad', netPaidCents: raisedCents, korumFeeSettledCents: 0 } });
     const { paycometSplitId } = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { paycometSplitId: true } });
     const digest = payoutDigestFor(SIGNATURE_SECRET, { ...payout, providerInvoiceFile: null }, paycometSplitId);
     for (const role of ['DIRECTOR', 'COSIGNER'] as const) {

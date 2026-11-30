@@ -152,7 +152,7 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
   const row = await db.escrowPayout.findUniqueOrThrow({
     where: { id: payoutId },
     select: {
-      id: true, destinationType: true, beneficiaryName: true, beneficiaryIbanLast4: true, beneficiaryIbanBank: true, providerInvoiceFileId: true, netPaidCents: true, korumFeeSettledCents: true,
+      id: true, destinationType: true, beneficiaryName: true, beneficiaryIbanLast4: true, beneficiaryIbanBank: true, providerInvoiceFileId: true, purposeConfirmedAt: true, netPaidCents: true, korumFeeSettledCents: true,
       status: true, createdAt: true, approvedAt: true, executedAt: true
     }
   });
@@ -166,7 +166,7 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
   return {
     id: row.id, destinationType: row.destinationType, beneficiaryName: row.beneficiaryName,
     iban: row.beneficiaryIbanLast4 ? { bank: row.beneficiaryIbanBank, last4: row.beneficiaryIbanLast4 } : null,
-    hasProviderInvoice: row.providerInvoiceFileId !== null, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, status: row.status, createdAt: row.createdAt,
+    hasProviderInvoice: row.providerInvoiceFileId !== null, purposeConfirmedAt: row.purposeConfirmedAt, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, status: row.status, createdAt: row.createdAt,
     approvedAt: row.approvedAt, executedAt: row.executedAt, escrowOutCents,
     splits: splits.map((split) => ({ contributionId: split.contributionId, chargedAt: split.contribution.createdAt, amountCents: split.amountCents, status: split.status, executedAt: split.executedAt })),
     splitSummary: summary.map((group) => ({ status: group.status, count: group._count._all, totalCents: toSafeNumber(group._sum.amountCents) })).sort((a, b) => a.status.localeCompare(b.status)),

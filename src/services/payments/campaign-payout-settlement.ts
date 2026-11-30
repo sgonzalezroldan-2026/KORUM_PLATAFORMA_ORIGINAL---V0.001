@@ -1,13 +1,11 @@
 import { planPayoutSplits } from '@/core/finance/campaign-window';
 import { raiseAlert, resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
-import { CampaignPayoutError, payoutInitiativeSchema } from '@/core/payouts/campaign-payout-rules';
-import type { Keyring } from '@/core/security/crypto';
+import { CampaignPayoutError, payoutInitiativeSchema, SIGNABLE_PAYOUT_WHERE } from '@/core/payouts/campaign-payout-rules';
 import { inTransaction, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import type { SessionActor } from '@/repositories/tenant-guard';
 import { authorizePayoutAction, parsePayoutPayload, reservePayoutAttempt } from '@/services/payouts/campaign-payout.service';
-import { providerDestinationOf } from '@/services/payouts/provider-destination';
 import { payoutCandidates } from './payout-candidates';
 import type { PaymentProvider } from './payment-provider';
 import { approvePayout, BLOCKED_PAYOUT_SPLIT_MESSAGES, executeApprovedPayout, PayoutNotAllowedError, type PayoutBlockCode, type PayoutExecutionStatus } from './split-transfer.service';
@@ -21,7 +19,6 @@ import { approvePayout, BLOCKED_PAYOUT_SPLIT_MESSAGES, executeApprovedPayout, Pa
 
 export interface SettlementDeps {
   secret: string;
-  keyring: Keyring;
 }
 
 export type PayoutSettlement = { status: PayoutExecutionStatus } | { status: 'NOT_APPROVED'; reason: PayoutBlockCode };
@@ -30,8 +27,7 @@ export type PayoutSettlement = { status: PayoutExecutionStatus } | { status: 'NO
 export async function settleSignedCampaignPayout(db: Db, providerFactory: () => Promise<PaymentProvider>, payoutId: number, deps: SettlementDeps, now: Date = new Date()): Promise<PayoutSettlement> {
   const provider = await providerFactory();
   try {
-    const providerDestination = await providerDestinationOf(db, provider, deps, payoutId);
-    const { approved } = await approvePayout(db, payoutId, deps.secret, now, providerDestination ? { providerDestination } : {});
+    const { approved } = await approvePayout(db, payoutId, deps.secret, now);
     if (!approved) {
       // Ya no esperaba la doble firma: la aprobó otra ejecución (se sigue con el envío) o ya está hecha.
       const { status } = await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { status: true } });
@@ -132,12 +128,13 @@ export async function resumeCampaignPayouts(db: Db, provider: PaymentProvider, d
   // (auditoría financiera del 4.4a, M5).
   const waiting = await db.escrowPayout.findMany({
     // Y solo de campañas que siguen esperando su liquidación: la de un evento cancelado o vuelto a vender no se reintenta cada día (auditoría financiera del 5.13).
-    where: { status: 'PENDING_DOUBLE_CHECK', initiative: { status: 'GOAL_REACHED' }, signatures: { some: { signerRole: 'DIRECTOR' } }, OR: [{ organization: { signatureMode: 'SINGLE' } }, { signatures: { some: { signerRole: 'COSIGNER' } } }] },
+    where: { status: 'PENDING_DOUBLE_CHECK', ...SIGNABLE_PAYOUT_WHERE, initiative: { status: 'GOAL_REACHED' }, signatures: { some: { signerRole: 'DIRECTOR' } }, OR: [{ organization: { signatureMode: 'SINGLE' } }, { signatures: { some: { signerRole: 'COSIGNER' } } }] },
     orderBy: { id: 'asc' },
     take: limit,
     select: { id: true }
   });
-  const open = await db.escrowPayout.findMany({ where: { status: { in: ['APPROVED', 'PROCESSING', 'FAILED'] }, splits: { none: { status: 'SENDING' } } }, orderBy: { id: 'asc' }, take: limit, select: { id: true } });
+  // Solo hacia la entidad (Sprint 5.19): una antigua hacia un proveedor no se envía y no debe ocupar el lote cada día.
+  const open = await db.escrowPayout.findMany({ where: { status: { in: ['APPROVED', 'PROCESSING', 'FAILED'] }, destinationType: 'ORGANIZATION', splits: { none: { status: 'SENDING' } } }, orderBy: { id: 'asc' }, take: limit, select: { id: true } });
   for (const id of [...waiting.map((row) => row.id), ...open.map((row) => row.id)]) {
     try {
       const settlement = await settleSignedCampaignPayout(db, async () => provider, id, deps, now);

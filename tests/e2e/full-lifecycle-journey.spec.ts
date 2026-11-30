@@ -12,7 +12,7 @@ import { activateCosigner, checkPage, createKorumReviewer, localized, NAVIGATION
  * y en dos idiomas (castellano y catalán), con cobros simulados:
  *
  *   alta de la entidad ➔ documentos del titular y su verificación ➔ idea de una familia ➔ quórum ➔ doble firma ➔ Estudio ➔ donación + comercio + taquilla ➔
- *   portería ➔ Auto-Impulso ➔ liquidación con factura y fotos Antes/Después ➔ Modelo 182
+ *   portería ➔ Auto-Impulso ➔ liquidación a la cuenta de la entidad y fotos Antes/Después ➔ Modelo 182
  *
  * Nada se prepara por detrás: cada dato nace de una pantalla. La única excepción es el permiso de Super-Admin de la persona de KORUM (una cuenta sin ningún
  * cargo en una entidad), que en producción dan `superadmin:bootstrap` o la invitación desde la consola. Los textos salen del catálogo de cada idioma
@@ -40,7 +40,6 @@ function validCif(): string {
 
 const KYB_KINDS = ['TAX_ID_CARD', 'STATUTES', 'REPRESENTATIVE_ID', 'ACCOUNT_OWNERSHIP', 'LEY49_ACCREDITATION'] as const;
 const DONOR_TAX_ID = '12345678Z';
-const PROVIDER_IBAN = 'ES91 2100 0418 4502 0005 1332';
 const PANEL_SECTIONS = ['', '/aprobaciones', '/estudio', '/liquidaciones', '/logros', '/taquilla', '/vencidas', '/fondo', '/soporte', '/ajustes'];
 
 /** Quien dirige entrega los documentos del titular (con la acreditación de la Ley 49/2002) y los envía a revisión. */
@@ -75,14 +74,13 @@ async function publishTicketing(page: Page, t: T, locale: Lang, slug: string, te
   await page.getByTestId('studio-publish').click();
   // Sprint 5.18 (decisión 87): las condiciones económicas se aceptan con su casilla antes de publicar.
   await page.getByTestId('tariff-acceptance-check').check();
+  await page.getByTestId('purpose-commitment-check').check();
   await page.getByTestId('studio-confirm-publish').click();
   await server(page.getByTestId('studio-published')).toBeVisible(NAVIGATION);
   return Number(new URL(page.url()).searchParams.get('iniciativa'));
 }
 
 const statusOf = (initiativeId: number) => withE2eDb((db) => db.query(`SELECT status FROM "Initiative" WHERE id = $1`, [initiativeId])).then((result) => String(result.rows[0]?.status));
-/** El texto sin espacios: un IBAN no se reconoce si se parte de otra manera. */
-const compact = (text: string) => text.replace(/\s/g, '');
 
 for (const locale of ['es', 'ca'] as const) {
   test(`una entidad nace, convierte una idea de las familias en una campaña, la consigue, la liquida y la declara (${locale})`, async ({ page, browser, isMobile }) => {
@@ -239,6 +237,7 @@ for (const locale of ['es', 'ca'] as const) {
       await expect(page.getByRole('alertdialog')).toContainText(money(goalCents));
       // Sprint 5.18 (decisión 87): las condiciones económicas se aceptan con su casilla antes de publicar.
       await page.getByTestId('tariff-acceptance-check').check();
+      await page.getByTestId('purpose-commitment-check').check();
       await page.getByTestId('studio-confirm-publish').click();
       await server(page.getByTestId('studio-published')).toBeVisible(NAVIGATION);
       await checkPage(page, isMobile);
@@ -411,8 +410,8 @@ for (const locale of ['es', 'ca'] as const) {
       await checkPage(visitor.page, isMobile);
     });
 
-    // ───────────── 10. Liquidación: al proveedor, con su factura y las dos firmas ─────────────
-    await test.step('liquidación al proveedor con factura y doble firma: el dinero sale y la campaña se cierra', async () => {
+    // ───────────── 10. Liquidación: a la cuenta de la entidad, con la casilla del destino y las dos firmas ─────────────
+    await test.step('liquidación a la cuenta de la entidad, sin justificante (es opcional) y con doble firma: el dinero sale y la campaña se cierra', async () => {
       // Desde el Sprint 5.17b la campaña sigue abierta con la meta superada: quien dirige la cierra ya, con una firma, para liquidarla (decisión 68).
       await page.goto(localized(locale, `/panel/${entity.slug}`));
       await page.getByTestId(`early-close-${initiativeId}`).click();
@@ -426,30 +425,27 @@ for (const locale of ['es', 'ca'] as const) {
       await expect(card).toContainText(money(board.goalCents - board.feesCents));
       await checkPage(page, isMobile);
       const form = page.getByTestId(`payout-form-${initiativeId}`);
-      await form.getByLabel(t('panel.payouts.form.toProvider')).check();
-      await form.getByLabel(t('panel.payouts.form.providerName')).fill('Toldos Mediterráneo, S.L.');
-      await form.getByLabel(t('panel.payouts.form.providerTaxId')).fill('B12345674');
-      await form.getByLabel(t('panel.payouts.form.iban')).fill(PROVIDER_IBAN);
-      await form.getByLabel(t('panel.payouts.form.invoiceLabel')).setInputFiles(pdfFile('factura-toldos'));
-      await server(form.getByTestId('payout-invoice-ready')).toContainText('factura-toldos.pdf');
+      // Sprint 5.19 (QA-PAY14): no hay otro destino que la cuenta verificada de la entidad; el justificante es opcional y la casilla del destino, obligatoria.
+      await expect(form.getByRole('radio')).toHaveCount(0);
+      await expect(form.getByLabel(t('panel.payouts.form.invoiceOptional'))).toBeVisible();
+      await form.getByTestId('payout-purpose-check').check();
       const directorSince = Date.now();
       await form.getByRole('button', { name: t('panel.payouts.form.submit') }).click();
       const pending = page.getByTestId(`payout-pending-${initiativeId}`);
       await server(pending).toContainText(t('panel.approvals.doubleCheck.progress', { total: 2, signed: 0 }));
-      // El IBAN del proveedor no se enseña entero a nadie: ni partido en grupos ni seguido. Solo su entidad y sus 4 últimas cifras.
-      const hidden = compact(PROVIDER_IBAN).slice(8, 20);
-      expect(compact(await page.locator('main').innerText())).not.toContain(hidden);
+      await expect(pending).toContainText(t('panel.payouts.pending.noInvoice'));
+      await expect(pending.getByTestId('payout-purpose-confirmed')).toContainText(t('panel.payouts.pending.purposeConfirmed.BUDGET'));
 
       const directorLink = await signingEmail(entity.director, directorSince, ideaTitle);
       const cosignerSince = Date.now();
-      await signWithEmailCode(page, t, directorLink, ideaTitle, async () => expect(compact(await page.locator('main').innerText())).not.toContain(hidden));
+      await signWithEmailCode(page, t, directorLink, ideaTitle, async () => expect(page.getByTestId('sign-payout-purpose')).toContainText(t('panel.sign.payoutPurposeConfirmed.BUDGET')));
       await server(page.getByRole('heading', { name: t('panel.sign.done.partialTitle') })).toBeFocused();
       const cosignerLink = await signingEmail(entity.cosigner, cosignerSince, ideaTitle);
-      // Quien cofirma ve qué firma (importe, destinatario y factura) y tampoco ve el IBAN entero. Abre el enlace en la pestaña donde seguía su firma anterior.
+      // Quien cofirma ve qué firma: el importe, que va a la cuenta de la entidad y que quien la pidió confirmó el destino. Abre el enlace en la pestaña donde seguía su firma anterior.
       await signWithEmailCode(cosigner.page, t, cosignerLink, ideaTitle, async () => {
         await expect(cosigner.page.getByTestId('sign-payout-amount')).toHaveText(money(board.goalCents - board.feesCents));
-        await expect(cosigner.page.getByRole('link', { name: t('panel.sign.payoutInvoice') })).toBeVisible();
-        expect(compact(await cosigner.page.locator('main').innerText())).not.toContain(hidden);
+        await expect(cosigner.page.getByTestId('sign-payout-purpose')).toContainText(t('panel.sign.payoutPurposeConfirmed.BUDGET'));
+        await expect(cosigner.page.getByRole('link', { name: t('panel.sign.payoutInvoice') })).toHaveCount(0);
       });
       await server(cosigner.page.getByRole('heading', { name: t('panel.sign.done.completeTitle') })).toBeVisible();
       await expect(cosigner.page.getByText(t('panel.sign.done.payout.celebrate'))).toBeVisible();

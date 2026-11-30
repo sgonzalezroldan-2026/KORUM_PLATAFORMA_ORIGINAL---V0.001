@@ -40,12 +40,12 @@ Un dato que alguien necesita para defenderse en una reclamación ya abierta se c
 | Liquidación de una campaña o del Fondo de actividades: importes, cuenta destino de la entidad, quién la pidió y quién la firmó | Entidad (las firmas) y KORUM (el pago) | 6 años desde el cierre del ejercicio | No se suprime a petición (RGPD, art. 17.3.b y e): es el justificante de una salida de dinero firmada. Las firmas no se pueden cambiar: siguen unidas a la cuenta de quien firmó mientras exista y quedan sin nadie detrás cuando se suprime. Lo mismo vale para quién pidió la liquidación | Hecho |
 | Destino escrito del Fondo de actividades y su justificante | Entidad | Como la liquidación | No se puede cambiar ni borrar: forma parte de lo firmado. Por eso no debe llevar datos personales ([contrato de encargo](contrato-de-encargo.md), cláusula 5) | Hecho |
 | Condiciones económicas que aceptó quien publicó una campaña, un evento o una venta de vales (tarifa, importes, quién y cuándo), y el texto público de una campaña que recaudaba tal como estaba antes de cada cambio (Sprint 5.18) | Entidad (lo aceptado y sus textos) y KORUM (el registro) | 6 años desde el cierre del ejercicio | No se puede cambiar ni borrar antes (lo impide la base de datos): es la prueba de lo aceptado y de lo que leyó quien aportó, para una reclamación o un contracargo. Quien aceptó queda unido a su cuenta mientras exista | Hecho |
-| Factura o presupuesto previo (proforma) del proveedor, subido y no adjuntado a ninguna liquidación | Entidad | 30 días | Borrado | Hecho |
-| Factura o proforma del proveedor adjunta a una liquidación | Entidad | 6 años desde el cierre del ejercicio en que se adjunta | Borrado | Hecho (Sprint 5.10b; las ya adjuntas se pasaron al 1 de enero siguiente) |
+| Justificante de una liquidación (factura, proforma, albarán u otro; opcional desde el Sprint 5.19), subido y no adjuntado a ninguna liquidación, o que deja de estarlo porque se quita o se sustituye mientras espera firmas (30 días desde entonces) | Entidad | 30 días | Borrado | Hecho (lo que se quita o se sustituye, Sprint 5.19) |
+| Justificante adjunto a una liquidación (factura, proforma, albarán u otro) | Entidad | 6 años desde el cierre del ejercicio en que se adjunta | Borrado | Hecho (Sprint 5.10b; las ya adjuntas se pasaron al 1 de enero siguiente) |
 | Justificante del destino de una campaña al 0 % (presupuesto, reserva o carta de la ONG) de una campaña que no llega a publicarse (retirada, rechazada o descartada) | Entidad | 30 días desde que se sube; si se envía a revisión, hasta 30 días después de su plazo, y otros 30 si la aprobación no se pudo publicar | Borrado | Hecho (Sprint 5.18a3) |
 | Justificante del destino de una campaña al 0 % que se publica | Entidad | 6 años desde el cierre del ejercicio en que se publica | Borrado: es parte del expediente de la campaña y de lo que se comprueba al liquidarla | Hecho (Sprint 5.18a3) |
 | Revisión de una campaña al 0 % por KORUM: lo enviado (título, descripción, premio del reto, categoría, meta y destino declarado), el compromiso de quien firma con la versión de las condiciones que aceptó, la decisión, su motivo y la nota de KORUM | Entidad (lo enviado) y KORUM (la decisión) | Mientras exista la campaña, como el resto de sus textos | No se suprime a petición mientras la campaña exista: es la prueba de por qué tiene 0 % de comisión. No debe llevar datos personales: a quién se paga es una empresa, un albergue o una ONG, nunca una familia, y la nota de KORUM no nombra a nadie (motivo «Señala a una persona o a un menor concreto») | Hecho (Sprint 5.18a3) |
-| Datos de pago de un proveedor (titular, IBAN y NIF, cifrados) | Entidad | No se recogen en producción: el pago directo al proveedor está apagado | — | Sprint 5.19 (retira la opción) |
+| Datos de pago de un proveedor (titular, IBAN y NIF, cifrados) | Entidad | No se recogen: desde el Sprint 5.19 no existe la opción de pagar a un proveedor (solo hubo datos de prueba con el simulador) | — | Hecho en el Sprint 5.19 |
 | Códigos de un solo uso para firmar (enlace y clave) | KORUM | 7 días después de usarse, caducar o anularse | Borrado | Hecho |
 | Código seudónimo de la conexión guardado con cada firma | KORUM | 12 meses | Se vacía; la firma se conserva | Hecho |
 
@@ -274,7 +274,7 @@ Todo lo que no está hecho tiene sprint:
 | Canjes de vales, 1 año desde la liquidación | 5.14c |
 | Contacto y datos de facturación de los comercios | 5.16c (hecho) |
 | Relación entre el voto y la aportación | 5.17 (hecho) |
-| Datos de pago de proveedores: se retira la opción | 5.19 |
+| Datos de pago de proveedores: se retira la opción | 5.19 (hecho) |
 | Facturas de KORUM: se vacía el destinatario a los 6 años | 5.20b |
 | Ejercicio del donativo: el del año en que la campaña se consigue | 5.22 |
 | Retirada de una imagen en 72 horas y limpieza de los ficheros retirados | 5.24a |

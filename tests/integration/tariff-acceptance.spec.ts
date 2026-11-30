@@ -344,3 +344,53 @@ describe('auditoría financiera del 5.18 · el cambio de tarifas que llega mient
     expect(['Texto de la dirección', 'Texto de la presidencia']).toContain(versions[1]!.description);
   });
 });
+
+describe('Sprint 5.19 · decisión 150 · quien publica se compromete a destinar lo recaudado a lo que describe', () => {
+  it('sin la casilla del compromiso no se publica, ni se acepta ni se reserva nada; con ella queda guardado con lo aceptado, en la auditoría y en el email, y no se retoca', async () => {
+    const { organization, director } = await entity();
+    const draft = budget();
+    const context = await loadFreshStudioContext(db, organization.id, new Date());
+    const board = computeStudioBoard(context, draft);
+    const terms = tariffTermsOf(context, draft, board);
+    const missing = await studioError(publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: board.goalCents, tariffAccepted: true, expectedTerms: terms }));
+    expect(missing).toMatchObject({ reason: 'BLOCKED', detail: ['PURPOSE_COMMITMENT_MISSING'] });
+    // El borrador queda guardado para no perder lo escrito, pero nada se ha aceptado, publicado ni reservado.
+    expect(await db.tariffAcceptance.count({ where: { organizationId: organization.id } })).toBe(0);
+    expect(await db.initiative.count({ where: { organizationId: organization.id, status: 'FUNDRAISING' } })).toBe(0);
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).exemptRemainingCents).toBe(100_000);
+    // Una casilla «a medias» no vale: solo `true`.
+    expect(await studioError(publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: board.goalCents, tariffAccepted: true, expectedTerms: terms, purposeCommitment: false }))).toMatchObject({ reason: 'INVALID_INPUT' });
+
+    const result = await publish(organization.id, director, { ...draft, initiativeId: missing.initiativeId ?? null });
+    expect(result.published).toBe(true);
+    const acceptance = await db.tariffAcceptance.findFirstOrThrow({ where: { initiativeId: result.initiativeId } });
+    expect(acceptance).toMatchObject({ purpose: 'PUBLISH', purposeCommitment: true, acceptedById: director.userId });
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'studio.tariff_accepted', organizationId: organization.id, targetId: String(result.initiativeId) } });
+    expect(audit.metadataJson).toMatchObject({ acceptanceId: acceptance.id, purposeCommitment: true });
+    const email = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'tariff.accepted', organizationId: organization.id } });
+    expect(email.payloadJson).toMatchObject({ initiativeId: result.initiativeId, purposeCommitment: true });
+    // El compromiso es parte de lo aceptado: la base no deja retocarlo.
+    await expect(db.$executeRawUnsafe(`UPDATE "${TEST_SCHEMA}"."TariffAcceptance" SET "purposeCommitment" = false WHERE "id" = ${acceptance.id}`)).rejects.toThrow(/KORUM_IMMUTABLE/);
+    expect((await db.tariffAcceptance.findUniqueOrThrow({ where: { id: acceptance.id } })).purposeCommitment).toBe(true);
+  });
+
+  it('también lo llevan un evento con entradas y una venta de vales, y una campaña al 0 % lo deja guardado al enviarse a revisión', async () => {
+    const { organization, director, exempt } = await entity();
+    for (const draft of [event(), vouchers()]) {
+      const context = await loadFreshStudioContext(db, organization.id, new Date());
+      const board = computeStudioBoard(context, draft);
+      const blocked = await studioError(publishStudioInitiative(db, director, organization.id, { draft, expectedGoalCents: board.goalCents, tariffAccepted: true, expectedTerms: tariffTermsOf(context, draft, board) }));
+      expect(blocked).toMatchObject({ reason: 'BLOCKED', detail: ['PURPOSE_COMMITMENT_MISSING'] });
+      const published = await publish(organization.id, director, { ...draft, initiativeId: blocked.initiativeId ?? null });
+      expect(published.published).toBe(true);
+      expect(await db.tariffAcceptance.findFirstOrThrow({ where: { initiativeId: published.initiativeId } })).toMatchObject({ purposeCommitment: true });
+    }
+    const colonias: StudioDraft = {
+      ...budget({ category: exempt, title: 'Colonias de cuarto', description: 'Tres días de colonias en la sierra con todo el curso', costMatCents: 120_000, costInstCents: 0 }),
+      exemptPurpose: { type: 'TRIP_OR_CAMP', payeeName: 'Albergue Sierra Azul', activityOn: madridIsoDate(new Date(Date.now() + 40 * 86_400_000)) }
+    };
+    const sent = await publish(organization.id, director, colonias, { exemptCommitment: true });
+    expect(sent.published).toBe(false);
+    expect(await db.tariffAcceptance.findFirstOrThrow({ where: { initiativeId: sent.initiativeId } })).toMatchObject({ purpose: 'REVIEW', purposeCommitment: true });
+  });
+});

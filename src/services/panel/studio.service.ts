@@ -203,7 +203,7 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
   const signer = await requireSigner(db, actor, organizationId, 'studio.publish');
   const parsed = publishInputSchema.safeParse(raw);
   if (!parsed.success) throw new StudioError('INVALID_INPUT', [...new Set(parsed.error.issues.map((issue) => issue.path.join('.')))]);
-  const { draft, expectedGoalCents, expectedTerms, exemptCommitment } = parsed.data;
+  const { draft, expectedGoalCents, expectedTerms, exemptCommitment, purposeCommitment } = parsed.data;
   if (draft.initiativeId !== null) {
     await assertOwnedInitiative(db, actor, organizationId, draft.initiativeId);
     await assertNotSuspended(db, signer, organizationId, { action: 'studio.publish', initiativeId: draft.initiativeId, targetType: 'Initiative', targetId: String(draft.initiativeId) });
@@ -244,6 +244,9 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
       throw error;
     }
   }
+
+  // Quien publica se compromete a destinar lo recaudado solo a lo que describe la campaña, el evento o la venta (decisión 150): sin su casilla no se publica.
+  if (purposeCommitment !== true) throw new StudioError('BLOCKED', ['PURPOSE_COMMITMENT_MISSING'], saved.initiativeId);
 
   try {
     // Lo aceptado se vuelve a escribir y se publica en una sola transacción: la fila queda bloqueada desde el primer momento, así que un guardado de la otra

@@ -28,6 +28,7 @@ import { exemptionExpiringSoon, exemptionGranted, medalLevelUp } from './definit
 import { exemptReviewApproved, exemptReviewRejected, exemptReviewSubmitted } from './definitions-exempt-review';
 import { tariffAccepted, tariffChanged } from './definitions-tariffs';
 import { orgStanding } from './definitions-standing';
+import { activityFundReleased, orgGeneralEmailChanged, payoutReleased } from './definitions-releases';
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
 import { initiativeAchievementPhotos, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
 import { eventCancelledBuyer, eventChanged, eventDateReached, eventRescheduledBuyer, gateRefundedPassUsed } from './definitions-events';
@@ -146,6 +147,9 @@ const ENTRIES = [
   register('tariff.accepted', tariffAccepted),
   register('tariff.changed', tariffChanged),
   register('payout.changed', payoutChanged),
+  register('payout.released', payoutReleased),
+  register('activityFund.released', activityFundReleased),
+  register('org.generalEmailChanged', orgGeneralEmailChanged),
   register('initiative.goalReachedSupporter', initiativeGoalReachedSupporter),
   register('initiative.achievementPhotos', initiativeAchievementPhotos),
   register('initiative.expiredDecided', initiativeExpiredDecided),

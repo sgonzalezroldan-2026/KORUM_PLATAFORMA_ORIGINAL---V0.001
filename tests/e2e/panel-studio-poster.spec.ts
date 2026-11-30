@@ -124,6 +124,7 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     await expect(terms.getByTestId('studio-terms-total')).toContainText('Total para KORUM y la pasarela de pago');
     await expect(page.getByTestId('studio-confirm-publish')).toBeDisabled();
     await page.getByTestId('tariff-acceptance-check').check();
+    await page.getByTestId('purpose-commitment-check').check();
     await page.getByTestId('studio-confirm-publish').click();
     const published = page.getByTestId('studio-published');
     await server(published).toBeVisible(NAVIGATION);
@@ -193,6 +194,7 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     await page.getByTestId('studio-publish').click();
     // Sprint 5.18 (decisión 87): las condiciones económicas se aceptan con su casilla antes de publicar.
     await page.getByTestId('tariff-acceptance-check').check();
+    await page.getByTestId('purpose-commitment-check').check();
     await page.getByTestId('studio-confirm-publish').click();
     await server(page.getByTestId('studio-published')).toBeVisible(NAVIGATION);
     const { rows } = await withE2eDb((db) =>

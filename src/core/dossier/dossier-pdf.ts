@@ -75,6 +75,7 @@ function payoutSection(sheet: Sheet, data: DossierData, payout: DossierPayoutVie
   sheet.row('labels.beneficiary', payout.beneficiaryName);
   if (payout.iban) sheet.row('labels.iban', payout.iban.bank ? t('values.ibanWithBank', { bank: payout.iban.bank, last4: payout.iban.last4 }) : t('values.iban', { last4: payout.iban.last4 }));
   sheet.row('labels.providerInvoice', sheet.yesNo(payout.hasProviderInvoice));
+  if (payout.purposeConfirmedAt) sheet.row('labels.purposeConfirmed', sheet.moment(payout.purposeConfirmedAt));
   sheet.row('labels.requestedAt', sheet.moment(payout.createdAt));
   sheet.row('labels.approvedAt', sheet.momentOrNotYet(payout.approvedAt));
   sheet.row('labels.executedAt', sheet.momentOrNotYet(payout.executedAt));

@@ -114,7 +114,10 @@ export interface DossierPayoutView {
   beneficiaryName: string;
   /** Código del banco y cuatro últimos dígitos del IBAN del proveedor; nunca la cuenta entera. */
   iban: { bank: string | null; last4: string } | null;
+  /** Lleva un justificante adjunto (factura, proforma, albarán…): es opcional desde el Sprint 5.19. */
   hasProviderInvoice: boolean;
+  /** Cuándo confirmó quien la pidió que el dinero se destina a lo que describe la campaña (Sprint 5.19, decisión 149); `null` en las anteriores. */
+  purposeConfirmedAt: Date | null;
   netPaidCents: number;
   korumFeeSettledCents: number;
   status: string;
@@ -221,6 +224,8 @@ export interface DossierTerms {
     maintFeeCents: number;
     gatewayCents: number;
     totalRetainedCents: number;
+    /** Quien publicó se comprometió a destinar lo recaudado solo a lo que describe (Sprint 5.19, decisión 150); `false` en lo publicado antes. */
+    purposeCommitment: boolean;
   } | null;
   textVersions: Array<{ validFrom: Date | null; replacedAt: Date; description: string; rewardText: string | null; rewardEnabled: boolean; showPublicBreakdown: boolean }>;
   /** Cambios que existen en total (la lista puede ser más corta). */

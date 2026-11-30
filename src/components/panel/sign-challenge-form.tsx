@@ -53,6 +53,7 @@ const subscribeNever = () => () => undefined;
 
 export function SignChallengeForm({ orgSlug, session, nextPath }: { orgSlug: string; session: SignSessionState; nextPath: string }) {
   const t = useTranslations('panel.sign');
+  const tPurposes = useTranslations('panel.studio.exempt.purposes');
   const format = useFormatter();
   const locale = useLocale();
   const hydrated = useHydrated();
@@ -235,13 +236,11 @@ export function SignChallengeForm({ orgSlug, session, nextPath }: { orgSlug: str
               {t('payoutMeta', {
                 wallet: preview.payout.walletEscrowId,
                 amount: money(preview.payout.netPaidCents),
-                destination: t(`destinations.${preview.payout.destinationType}`)
+                destination: t('destinations.ORGANIZATION')
               })}
             </p>
             <p className="wrap-break-word text-sm" data-testid="sign-payout-beneficiary">
-              {preview.payout.ibanLast4
-                ? t('payoutBeneficiaryIban', { name: preview.payout.beneficiaryName, bank: preview.payout.ibanBank ?? '····', last4: preview.payout.ibanLast4 })
-                : t('payoutBeneficiary', { name: preview.payout.beneficiaryName })}
+              {t('payoutBeneficiary', { name: preview.payout.beneficiaryName })}
             </p>
             {preview.payout.requestedBy ? (
               <p className="text-sm text-ink-soft" data-testid="sign-payout-requested">
@@ -249,6 +248,14 @@ export function SignChallengeForm({ orgSlug, session, nextPath }: { orgSlug: str
                   name: preview.payout.requestedBy.name,
                   date: format.dateTime(new Date(preview.payout.requestedBy.at), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' })
                 })}
+              </p>
+            ) : null}
+            <p className="wrap-break-word text-sm" data-testid="sign-payout-purpose">
+              {`✅ ${t(`payoutPurposeConfirmed.${preview.payout.format}`)}`}
+            </p>
+            {preview.payout.declared ? (
+              <p className="wrap-break-word text-sm font-semibold" data-testid="sign-payout-declared">
+                {t('payoutPurposeDeclared', { purpose: tPurposes(preview.payout.declared.purposeType), payee: preview.payout.declared.payeeName })}
               </p>
             ) : null}
             {preview.payout.invoiceFileId ? (

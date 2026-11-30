@@ -25,7 +25,7 @@ export const splitWindowGuardHandler: JobHandler = async ({ db, now, batchSize, 
   // Un fallo al reanudar (Paycomet sin configurar, un error inesperado) se informa y no impide los avisos de la ventana, que son lo urgente.
   if (pendingPayouts > 0) {
     try {
-      resumed = await resumeCampaignPayouts(db, await deps.paymentProvider(), { secret: deps.hmacSecret(), keyring: deps.keyring() }, now, batchSize);
+      resumed = await resumeCampaignPayouts(db, await deps.paymentProvider(), { secret: deps.hmacSecret() }, now, batchSize);
     } catch (error) {
       reportError(error, { stage: 'split-window-guard-resume' });
       resumed.errors += 1;

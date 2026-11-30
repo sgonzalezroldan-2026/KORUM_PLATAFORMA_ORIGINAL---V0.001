@@ -321,6 +321,44 @@ describe('Ajustes generales', () => {
     // Sin el campo, no se toca.
     await saveEntitySettings(db, cosigner, organization.id, valid);
     expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).generalEmail).toBe('secretaria@ampa-pruebas.example');
+
+    // Sprint 5.19 (condiciones §4.3): ponerlo por primera vez no avisa a nadie; cambiarlo o quitarlo avisa a la dirección anterior, que deja de recibir los
+    // avisos de la entidad (entre ellos, cada liberación con firma única). Sin la dirección nueva en el aviso.
+    const notices = () => db.outboxMessage.findMany({ where: { templateKey: 'org.generalEmailChanged', organizationId: organization.id }, orderBy: { id: 'asc' } });
+    expect(await notices()).toHaveLength(0);
+    await saveEntitySettings(db, cosigner, organization.id, { ...valid, generalEmail: 'junta@ampa-pruebas.example' });
+    let sent = await notices();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ toAddress: 'secretaria@ampa-pruebas.example', userId: null });
+    expect(sent[0]!.payloadJson).toMatchObject({ removed: false });
+    expect(JSON.stringify(sent[0]!.payloadJson)).not.toContain('junta@');
+    // Guardar otra cosa sin tocar el email no avisa otra vez.
+    await saveEntitySettings(db, cosigner, organization.id, { ...valid, generalEmail: 'junta@ampa-pruebas.example' });
+    expect(await notices()).toHaveLength(1);
+    await saveEntitySettings(db, cosigner, organization.id, { ...valid, generalEmail: '' });
+    sent = await notices();
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ toAddress: 'junta@ampa-pruebas.example' });
+    expect(sent[1]!.payloadJson).toMatchObject({ removed: true });
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).generalEmail).toBeNull();
+
+    // El email general no se verifica: como mucho tres cambios con aviso por entidad al día, para que cambiarlo en bucle no sirva para escribir a direcciones
+    // ajenas. Pasado el tope el cambio **no se guarda** (ninguna dirección se sustituye sin su aviso) y lo demás del formulario tampoco.
+    await saveEntitySettings(db, cosigner, organization.id, { ...valid, generalEmail: 'uno@ampa-pruebas.example' });
+    await saveEntitySettings(db, cosigner, organization.id, { ...valid, generalEmail: 'dos@ampa-pruebas.example' });
+    expect(await notices()).toHaveLength(3);
+    const lastAudit = await db.auditLog.findFirstOrThrow({ where: { organizationId: organization.id, action: 'organization.settings_updated' }, orderBy: { id: 'desc' } });
+    expect(lastAudit.metadataJson).toMatchObject({ generalEmailChanged: true, previousAddressNotified: true });
+    await expect(saveEntitySettings(db, cosigner, organization.id, { ...valid, generalEmail: 'tres@ampa-pruebas.example' })).rejects.toMatchObject({ fields: ['generalEmailLimit'] });
+    await expect(saveEntitySettings(db, cosigner, organization.id, { ...valid, generalEmail: '' })).rejects.toMatchObject({ fields: ['generalEmailLimit'] });
+    expect(await notices()).toHaveLength(3);
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).generalEmail).toBe('dos@ampa-pruebas.example');
+    // Cada intento rechazado queda anotado, sin ninguna dirección.
+    const limited = await db.auditLog.findMany({ where: { organizationId: organization.id, action: 'organization.general_email_rate_limited' } });
+    expect(limited).toHaveLength(2);
+    expect(JSON.stringify(limited.map((row) => row.metadataJson))).not.toContain('@');
+    // Guardar sin tocar el email sigue funcionando.
+    await saveEntitySettings(db, cosigner, organization.id, { ...valid, generalEmail: 'dos@ampa-pruebas.example' });
   });
 
   it('al bajar el mínimo de firmas, las ideas que ya lo cumplen pasan a la doble firma con su aviso; las caducadas o con pocas firmas, no', async () => {

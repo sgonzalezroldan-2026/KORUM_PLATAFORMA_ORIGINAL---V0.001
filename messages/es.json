@@ -70,7 +70,7 @@
           "bullets": [
             "Sin efectivo y sin hojas de cálculo",
             "Doble firma mancomunada de dos personas (por defecto)",
-            "Cobro directo a la entidad o a su proveedor",
+            "El dinero llega directo a la cuenta verificada de la entidad",
             "Modelo 182 listo en un clic si la entidad se acoge a la Ley 49/2002",
             "Modo portería con QR y medallas anuales"
           ],
@@ -978,6 +978,10 @@
         "receipt": "En el panel tenéis su justificante en PDF, con el destino que firmasteis y de qué comercios salió el dinero.",
         "reference": "Referencia",
         "cta": "Abrir el Fondo de actividades"
+      },
+      "released": {
+        "subject": "{organization}: liberados {amount} del Fondo de actividades con firma única",
+        "body": "Una sola persona firmante ha aprobado una liquidación del Fondo de actividades: PAYCOMET enviará {amount} a la cuenta verificada de {organization}."
       }
     },
     "payout": {
@@ -985,7 +989,7 @@
         "subject": "Liquidación hecha: {amount} de «{initiative}»",
         "preheader": "Las firmas están y el dinero ya va de camino.",
         "title": "¡Liquidación hecha!",
-        "bodyORGANIZATION": "PAYCOMET ha enviado {amount} de la hucha de «{initiative}» a la cuenta de la entidad. Ya podéis pagar al proveedor con su factura.",
+        "bodyORGANIZATION": "PAYCOMET ha enviado {amount} de la hucha de «{initiative}» a la cuenta de la entidad. Ya podéis pagar a vuestro proveedor.",
         "bodyPROVIDER": "PAYCOMET ha enviado {amount} de la hucha de «{initiative}» directamente al proveedor que elegisteis.",
         "next": "El último paso: subid las fotos del Antes y el Después y un mensaje de agradecimiento. Cuando estén las dos fotos, las familias que aportaron recibirán un aviso para verlas.",
         "reference": "Referencia",
@@ -1001,9 +1005,18 @@
         "subject": "La liquidación {reference} de «{initiative}» ha cambiado",
         "preheader": "Tu firma anterior ya no vale: revisa los datos antes de volver a firmar.",
         "title": "La liquidación ha cambiado",
-        "body": "La otra persona firmante ha cambiado el destino, la factura o las cifras de la liquidación de «{initiative}». Las firmas anteriores ya no valen.",
-        "check": "Revisa en Liquidaciones a quién va el dinero y la factura antes de firmar de nuevo. Si no reconoces el cambio, no firmes y escribe a soporte.",
+        "body": "La otra persona firmante ha cambiado el justificante o las cifras de la liquidación de «{initiative}». Las firmas anteriores ya no valen.",
+        "check": "Revisa la liquidación en Liquidaciones antes de firmar de nuevo. Si no reconoces el cambio, no firmes y escribe a soporte.",
         "cta": "Revisar la liquidación"
+      },
+      "released": {
+        "subject": "{organization}: liberados {amount} de «{initiative}» con firma única",
+        "preheader": "Aviso automático de una liberación de dinero de la entidad.",
+        "title": "Se ha liberado dinero de la entidad",
+        "body": "Una sola persona firmante ha aprobado la liquidación de «{initiative}»: PAYCOMET enviará {amount} a la cuenta verificada de {organization}.",
+        "why": "Recibís este aviso porque la entidad eligió la firma única y este es su email general: así alguien más ve cada liberación de dinero.",
+        "unexpected": "Si no lo esperabais, hablad con quien firma por la entidad. El detalle está en el panel, en Liquidaciones y en el Registro de actividad.",
+        "signedBy": "Firmado por"
       }
     },
     "supporter": {
@@ -1240,6 +1253,15 @@
           "body": "KORUM deja que {organization} liquide su Fondo de actividades.",
           "next": "Se liquida como siempre, con vuestras firmas, y solo a la cuenta verificada de la entidad. Lo demás sigue suspendido."
         }
+      },
+      "generalEmailChanged": {
+        "subject": "{organization}: este ya no es su email general",
+        "preheader": "La entidad ha cambiado su email general en KORUM.",
+        "title": "El email general de la entidad ha cambiado",
+        "bodyChanged": "Una persona firmante de {organization} ha cambiado el email general de la entidad en KORUM. Esta dirección era la anterior.",
+        "bodyRemoved": "Una persona firmante de {organization} ha quitado el email general de la entidad en KORUM. Esta dirección era la que tenía.",
+        "effect": "Desde ahora esta dirección deja de recibir los avisos de la entidad, entre ellos el de cada liberación de dinero con firma única.",
+        "unexpected": "Si no lo esperabais, hablad con quien firma por la entidad: el cambio queda anotado en su Registro de actividad."
       }
     },
     "platform": {
@@ -1582,6 +1604,11 @@
         "feeMode": {
           "ADD": "Los Gastos de gestión digital los paga quien compra, encima del precio.",
           "INC": "Los Gastos de gestión digital van dentro del precio: salen de lo que recibe la entidad."
+        },
+        "commitment": {
+          "BUDGET": "Al publicarla, esa persona se comprometió además, en nombre de la entidad, a destinar lo recaudado solo a lo que describe la campaña.",
+          "EVENT": "Al publicarlo, esa persona se comprometió además, en nombre de la entidad, a destinar lo recaudado a la entidad y a lo que describe el evento.",
+          "VOUCHER": "Al publicarla, esa persona se comprometió además, en nombre de la entidad, a destinar lo recaudado a la entidad y a lo que describe la venta."
         },
         "cta": "Ver la campaña en el Estudio"
       },
@@ -2436,7 +2463,7 @@
       "password": "Contraseña",
       "passwordRepeat": "Repite la contraseña",
       "representationDeclared": "Declaro que represento a {legalName} y que los datos son ciertos.",
-      "singleSignatureConfirmed": "Entiendo que la entidad asume la responsabilidad de que una sola persona apruebe y libere dinero, y que nadie más lo revisará."
+      "singleSignatureConfirmed": "Confirmo que la entidad asume la responsabilidad de que una sola persona apruebe y libere el dinero, sin que nadie más lo revise, y que este modo es conforme con los estatutos de la entidad y con lo que haya acordado su órgano de gobierno."
     },
     "hints": {
       "name": "Como os conocen las familias, p. ej. «CEIP Cervantes».",
@@ -3126,10 +3153,8 @@
           "blocked": "Las firmas necesarias están registradas, pero faltan los documentos del titular verificados o la cuenta en PAYCOMET. Se enviará en cuanto estén.",
           "notReadyTitle": "Firmada, pero la campaña aún no se puede liquidar",
           "notReady": "Las firmas necesarias están registradas, pero falta algo antes de liquidar (por ejemplo, decidir sobre un comercio). Lo veréis en Liquidaciones.",
-          "invoiceTitle": "Falta una factura válida",
-          "invoice": "La factura adjunta ya no es válida. Subid otra en Liquidaciones y volved a pedir la liquidación.",
-          "providerTitle": "El pago al proveedor aún no está disponible",
-          "provider": "PAYCOMET aún no ha confirmado el pago directo a proveedores. Cambiad el destino a la cuenta de la entidad en Liquidaciones.",
+          "invoiceTitle": "El justificante ya no es válido",
+          "invoice": "El justificante adjunto ya no es válido. Subid otro o quitadlo en Liquidaciones y volved a pedir la liquidación.",
           "expiredTitle": "Hay cobros fuera de plazo",
           "expired": "Algunos cobros han pasado los 90 días en que PAYCOMET puede enviarlos. El equipo de KORUM lo revisará con vosotros."
         },
@@ -3144,8 +3169,7 @@
       "ideaEffect": "Al completar las firmas que exige la entidad, la idea pasa a presupuestación como iniciativa de la entidad.",
       "payoutMeta": "Hucha {wallet} · {amount} · destino: {destination}",
       "destinations": {
-        "ORGANIZATION": "cuenta de la entidad",
-        "PROVIDER": "proveedor elegido por la entidad"
+        "ORGANIZATION": "cuenta de la entidad"
       },
       "expires": "El enlace vale hasta el {date}.",
       "otpLabel": "Código de 6 dígitos del email",
@@ -3169,7 +3193,7 @@
         "TARGET_CLOSED": "Esta firma ya no está abierta: la idea ha cambiado de fase o ha vencido su plazo.",
         "ALREADY_SIGNED": "Tu firma ya consta (o tu cargo ya ha firmado).",
         "SAME_PERSON": "Las dos firmas tienen que ser de personas distintas, con correos distintos.",
-        "PROVIDER_INVOICE_MISSING": "Falta la factura del proveedor para firmar esta liquidación.",
+        "PROVIDER_INVOICE_MISSING": "El justificante adjunto a esta liquidación ya no es válido: hay que subir otro o quitarlo antes de firmar.",
         "DESTINATION_ACCOUNT_MISSING": "La entidad aún no tiene cuenta destino en Paycomet.",
         "RATE_LIMITED": "Has pedido varios enlaces seguidos. Espera unos minutos antes de pedir otro.",
         "ENTITY_SUSPENDED": "La entidad o la campaña están suspendidas: mientras dure no se firma. El enlace sigue valiendo hasta que caduque."
@@ -3180,10 +3204,14 @@
       "fundEffect": "Con las firmas que exige la entidad, el dinero se envía a la cuenta de la entidad. No se puede deshacer.",
       "fundTitle": "Liquidación {reference} del Fondo de actividades",
       "payoutBeneficiary": "Para: {name}",
-      "payoutBeneficiaryIban": "Para: {name} · IBAN con código de entidad {bank}, acabado en {last4}",
-      "payoutInvoice": "Ver la factura del proveedor",
+      "payoutInvoice": "Ver el justificante",
+      "payoutPurposeConfirmed": {
+        "BUDGET": "Quien la pidió confirmó que el dinero se destina a lo que describe la campaña.",
+        "TICKETING": "Quien la pidió confirmó que el dinero se destina a la entidad y a lo que describe el evento o la venta."
+      },
+      "payoutPurposeDeclared": "Destino declarado de esta campaña: {purpose} · se pagará a {payee}.",
       "payoutEffect": "Con las firmas que exige la entidad, el dinero sale de la hucha de la iniciativa hacia este destino. No se puede deshacer.",
-      "payoutRequestedBy": "Pedida o cambiada por última vez por {name} el {date}. Si no esperabas este destino, no firmes."
+      "payoutRequestedBy": "Pedida o cambiada por última vez por {name} el {date}. Si no esperabas esta liquidación, no firmes."
     },
     "sponsors": {
       "title": "{count, plural, =0 {Comercios amigos} one {Comercios amigos · # por revisar} other {Comercios amigos · # por revisar}}",
@@ -3553,7 +3581,8 @@
           "form": "Revisad los campos marcados.",
           "FORBIDDEN": "No tenéis permiso para cambiar estos ajustes.",
           "generic": "No se han podido guardar. Probad de nuevo en unos segundos.",
-          "generalEmail": "Escribid un email válido o dejadlo vacío."
+          "generalEmail": "Escribid un email válido o dejadlo vacío.",
+          "generalEmailLimit": "Habéis cambiado el email general varias veces hoy. Por seguridad, podréis cambiarlo de nuevo mañana."
         }
       },
       "team": {
@@ -3665,11 +3694,18 @@
             "DOUBLE": "Es lo más seguro: ninguna persona puede mover dinero sola.",
             "SINGLE": "Lo decide la propia entidad y es responsabilidad suya. KORUM no controla quién firma ni revisa los cambios; todo queda registrado y la entidad no puede borrarlo."
           },
+          "generalEmail": {
+            "set": "Cada liberación de dinero se avisa al email general de la entidad, para que alguien más la vea.",
+            "missing": "La entidad no tiene email general: el aviso de cada liberación de dinero no le llega a nadie más. Añadidlo en los datos de contacto de esta página."
+          },
           "change": {
             "SINGLE": {
               "open": "Pasar a firma única",
               "intro": "Al pasar a firma única, el puesto de Cofirma desaparece al momento: esa persona deja de firmar y de entrar al panel (su cuenta no se borra) y recibe un aviso. A partir de ahora aprobar ideas y liberar dinero lo hace solo Dirección.",
-              "confirm": "Entiendo que la entidad asume la responsabilidad de que una sola persona apruebe y libere dinero, que nadie más lo revisará y que el cambio es inmediato.",
+              "above": "Con la firma única, una sola persona aprueba y libera el dinero, sin que nadie más lo revise, y el cambio es inmediato.",
+              "confirm": "Confirmo que la entidad asume esa responsabilidad y que este modo es conforme con los estatutos de la entidad y con lo que haya acordado su órgano de gobierno.",
+              "emailNotice": "Con la firma única, cada liberación de dinero se avisará al email general de la entidad.",
+              "emailNoticeMissing": "Con la firma única, cada liberación de dinero se avisará al email general de la entidad. Aún no lo habéis indicado: añadidlo en los datos de contacto de esta página para que alguien más vea cada liberación.",
               "submit": "Pasar a firma única",
               "effects": {
                 "noReview": "Nadie más comprobará lo que firmes: KORUM no revisa los cambios y cualquier aprobación o pago dependerá solo de Dirección.",
@@ -4280,6 +4316,7 @@
         "EXEMPT_ACTIVITY_DATE_INVALID": "La fecha de la actividad no puede ser anterior a hoy ni pasar de dos años.",
         "CLOSING_TOO_SOON_FOR_REVIEW": "Como la revisión puede tardar 5 días, una campaña al 0 % debe cerrar al menos 12 días después de hoy.",
         "EXEMPT_COMMITMENT_MISSING": "Marcad el compromiso de destinar lo recaudado solo a lo declarado.",
+        "PURPOSE_COMMITMENT_MISSING": "Marcad el compromiso de destinar lo recaudado solo a lo que describe.",
         "GATEWAY_NOT_COVERED": "Con la tarifa de vuestra entidad, los Gastos de gestión digital no cubren el coste del cobro de PAYCOMET en alguna compra. Así no se puede publicar: la tarifa la tiene que corregir KORUM, y a la entidad no le cuesta nada.",
         "GOAL_ABOVE_CAP": "La meta ({goal}) pasa de la meta máxima de vuestra entidad ({cap}). Bajad el presupuesto, el precio o las unidades, o pedid a KORUM que la revise.",
         "GOAL_ABOVE_CAP_CHANGED": "La meta pasa de la meta máxima de vuestra entidad, que KORUM acaba de cambiar. La pizarra ya enseña el tope nuevo: revisadla antes de publicar.",
@@ -4324,9 +4361,14 @@
         "refund": "Si no se llega a la meta, se devuelve el 100 % a cada familia.",
         "reviewTitle": "¿Enviar la campaña a la revisión de KORUM con una meta de {goal}?",
         "reviewBody": "Como es de una categoría al 0 %, KORUM la revisa antes de publicarla, en un máximo de {days} días; si no os respondemos antes, se publica sola. Mientras tanto no cobra y no se puede editar. Al publicarse se reservan los cupos y ya no cambian el presupuesto, el destino ni la fecha de cierre ({date}). Si se publica sola, sin nuestra revisión, no lleva el sello.",
-        "commitment": "Nos comprometemos a destinar lo recaudado solo a lo declarado. Si al liquidar la factura no corresponde, KORUM podrá cobrar la comisión normal de su tramo (condiciones para entidades, punto 6.1).",
+        "commitment": "Nos comprometemos a destinar lo recaudado solo a lo declarado. Si se destina a otra cosa, KORUM podrá cobrar la comisión normal de su tramo (condiciones para entidades, punto 6.1).",
+        "purposeCommitment": {
+          "BUDGET": "Nos comprometemos a destinar lo recaudado solo a lo que describe esta campaña.",
+          "EVENT": "Nos comprometemos a destinar lo recaudado a la entidad y a lo que describe este evento.",
+          "VOUCHER": "Nos comprometemos a destinar lo recaudado a la entidad y a lo que describe esta venta de vales."
+        },
         "sendToReview": "Sí, enviar a revisión",
-        "acceptHint": "Para publicar, marcad la casilla de las condiciones económicas.",
+        "acceptHint": "Para publicar, marcad la casilla de las condiciones económicas y la del compromiso.",
         "acceptHintReview": "Para enviarla, marcad la casilla de las condiciones económicas y la del compromiso."
       },
       "saved": {
@@ -4632,7 +4674,9 @@
     "payouts": {
       "metaTitle": "Liquidaciones",
       "title": "Liquidaciones de las campañas conseguidas",
-      "intro": "Cuando una campaña llega a su meta, el dinero sigue en la hucha de la iniciativa en PAYCOMET hasta que la entidad firma su liquidación (dos personas distintas, o solo Dirección si la entidad eligió firma única). Elegid el destino, adjuntad la factura del proveedor y firmad con vuestro código.",
+      "intro": "Cuando una campaña llega a su meta, el dinero sigue en la hucha de la iniciativa en PAYCOMET hasta que la entidad firma su liquidación (dos personas distintas, o solo Dirección si la entidad eligió firma única). El dinero se entrega solo a la cuenta verificada de la entidad: confirmad a qué se destina, adjuntad un justificante si lo tenéis y firmad con vuestro código.",
+      "generalEmailMissing": "Firmáis con firma única y la entidad no tiene email general: el aviso de cada liberación de dinero no le llega a nadie más.",
+      "generalEmailCta": "Añadir el email general en Ajustes",
       "badge": "100 % conseguido · liquidación",
       "figures": {
         "raised": "Recaudado",
@@ -4665,23 +4709,21 @@
       },
       "form": {
         "destinationLegend": "¿Adónde va el dinero?",
-        "toOrganization": "A la cuenta de la entidad",
-        "toOrganizationHelp": "PAYCOMET lo envía a vuestra cuenta y vosotros pagáis al proveedor con su factura.",
-        "toOrganizationMissing": "La entidad aún no tiene su cuenta en PAYCOMET.",
-        "toProvider": "Directamente al proveedor que habéis elegido",
-        "toProviderHelp": "Con su nombre, su CIF o NIF y su IBAN. KORUM no elige ni cobra nada al proveedor.",
-        "providerSimulated": "En pruebas: pendiente de confirmar con PAYCOMET",
-        "providerName": "Nombre o razón social del proveedor",
-        "providerTaxId": "CIF o NIF del proveedor",
-        "iban": "IBAN del proveedor",
-        "ibanHelp": "Lo guardamos cifrado; quien firma solo verá los 4 últimos dígitos.",
-        "providerNameError": "Escribid el nombre del proveedor (entre {min} y {max} caracteres).",
-        "invoiceLabel": "Factura (o proforma) del proveedor",
-        "invoiceOptional": "Factura del proveedor (opcional)",
-        "invoiceHelp": "PDF o foto, hasta {size} MB. La verán las personas que firman; las familias no.",
-        "invoiceReady": "Factura adjunta: {name}",
-        "invoiceKept": "la que ya subisteis",
-        "uploading": "Subiendo la factura…",
+        "toOrganization": "A la cuenta verificada de {name}",
+        "toOrganizationMissing": "A la cuenta de {name}, cuando esté lista en PAYCOMET",
+        "toOrganizationHelp": "PAYCOMET lo envía a la cuenta de la entidad y vosotros pagáis a vuestro proveedor por vuestros medios.",
+        "invoiceOptional": "Justificante (opcional)",
+        "invoiceHelp": "Si tenéis la factura, la proforma, un albarán u otro justificante, adjuntadlo: queda guardado con la liquidación, por transparencia. Si aún no lo tenéis, podéis liquidar igualmente. PDF o foto, hasta {size} MB. Lo verán las personas que firman; las familias no.",
+        "invoiceReady": "Justificante adjunto: {name}",
+        "invoiceKept": "el que ya subisteis",
+        "invoiceRemove": "Quitar el justificante",
+        "uploading": "Subiendo el justificante…",
+        "declared": "Destino declarado: {purpose} · Se pagará a: {payee}",
+        "purpose": {
+          "BUDGET": "Confirmamos que este dinero se destina a lo que describe la campaña y no a otra cosa.",
+          "TICKETING": "Confirmamos que este dinero se destina a la entidad y a lo que describe este evento o esta venta, y no a otra cosa.",
+          "DECLARED": "Confirmamos que este dinero se destina al destino declarado de esta campaña y no a otra cosa."
+        },
         "effect": "Al pedirla te enviamos por email tu enlace de firma con un código. Si la entidad tiene otra persona firmante, firmará después.",
         "effectUpdate": "Al cambiarla, las firmas que hubiera dejan de valer y se piden de nuevo.",
         "submit": "Pedir la liquidación y firmar",
@@ -4693,16 +4735,13 @@
       },
       "errors": {
         "INVALID_INPUT": "Revisa los datos del formulario.",
-        "INVALID_IBAN": "El IBAN no es válido. Revisad que esté completo (en España, 24 caracteres empezando por ES).",
-        "INVALID_TAX_ID": "El CIF o NIF del proveedor no es válido.",
+        "PURPOSE_NOT_CONFIRMED": "Marcad la casilla del destino del dinero para pedir la liquidación.",
         "NOT_FOUND": "No encontramos esa campaña en vuestra entidad.",
         "NOT_READY": "Esta campaña ya no está lista para liquidar (puede que un contracargo la haya devuelto a recaudar).",
         "SPONSORS_PENDING": "Hay comercios cobrados que aún no habéis admitido ni rechazado.",
         "KYB_NOT_VERIFIED": "Faltan los documentos del titular verificados.",
         "DESTINATION_ACCOUNT_MISSING": "La entidad aún no tiene su cuenta en PAYCOMET para recibir el dinero.",
-        "INVOICE_REQUIRED": "Adjuntad la factura (o proforma) del proveedor.",
-        "INVOICE_INVALID": "Esa factura ya no está disponible. Subidla de nuevo.",
-        "PROVIDER_PAYOUT_UNAVAILABLE": "El pago directo al proveedor aún no está disponible. Elegid la cuenta de la entidad.",
+        "INVOICE_INVALID": "Ese justificante ya no está disponible. Subidlo de nuevo o quitadlo.",
         "NOTHING_TO_PAY": "No queda nada que liquidar en esta campaña.",
         "WINDOW_EXPIRED": "Algunos cobros han pasado los 90 días en que PAYCOMET puede enviarlos. El equipo de KORUM lo revisará con vosotros.",
         "WRONG_STATUS": "La liquidación ya no espera las firmas: ha cambiado mientras tanto.",
@@ -4713,7 +4752,7 @@
         "TARGET_CLOSED": "Esta liquidación ya no espera firmas.",
         "ALREADY_SIGNED": "Tu firma ya consta (o tu cargo ya ha firmado).",
         "SAME_PERSON": "Las dos firmas tienen que ser de personas distintas, con correos distintos.",
-        "PROVIDER_INVOICE_MISSING": "Falta una factura válida del proveedor para firmar.",
+        "PROVIDER_INVOICE_MISSING": "El justificante adjunto ya no es válido: subid otro o quitadlo para poder firmar.",
         "FORBIDDEN": "No tienes permiso para hacer esto.",
         "LINK_NOT_SENT": "La liquidación está pedida, pero no hemos podido enviarte el enlace de firma. Pídelo de nuevo desde aquí en unos minutos.",
         "failed": "No hemos podido completar la operación. Probad de nuevo en unos segundos.",
@@ -4733,18 +4772,25 @@
         "title": "Liquidación {reference} · esperando las firmas",
         "toProvider": "Para el proveedor {name} · IBAN con código de entidad {bank}, acabado en {last4}",
         "toOrganization": "Para la cuenta de {name}",
-        "openInvoice": "Ver la factura del proveedor",
+        "providerRetired": "Esta liquidación se pidió hacia un proveedor y ese destino ya no existe: el dinero se entrega solo a la cuenta de la entidad. Pedidla de nuevo aquí abajo.",
+        "purposeMissing": "Esta liquidación se pidió antes de que hiciera falta confirmar a qué se destina el dinero. Pedidla de nuevo aquí abajo: se volverá a firmar.",
+        "purposeConfirmed": {
+          "BUDGET": "Quien la pidió confirmó que el dinero se destina a lo que describe la campaña.",
+          "TICKETING": "Quien la pidió confirmó que el dinero se destina a la entidad y a lo que describe el evento o la venta."
+        },
+        "purposeConfirmedDeclared": "Quien la pidió confirmó que el dinero se destina al destino declarado: {purpose} · se pagará a {payee}.",
+        "openInvoice": "Ver el justificante",
         "stale": "Lo recaudado ha cambiado desde que se pidió (un contracargo). Pedidla de nuevo con las cifras actuales: se volverá a firmar.",
-        "invoiceInvalid": "La factura ya no es válida. Subid otra para poder firmar.",
-        "noInvoice": "Sin factura adjunta (no hace falta en una taquilla).",
+        "invoiceInvalid": "El justificante ya no es válido. Subid otro o quitadlo para poder firmar.",
+        "noInvoice": "Sin justificante adjunto (es opcional).",
         "retry": "Reintentar el envío ahora",
         "retrying": "Reintentando…",
         "retryDone": "¡Hecho! PAYCOMET ya ha enviado el dinero.",
         "retryPending": "El envío aún no ha terminado. Lo reintentamos solos cada día; aquí verás cómo va.",
         "requestLink": "Pedir mi enlace de firma",
         "waitingOther": "Falta la firma de la otra persona. Ella puede pedir su enlace desde esta página.",
-        "editIntro": "Cambiar el destino o la factura. Las firmas que hubiera se piden de nuevo.",
-        "edit": "Cambiar el destino o la factura",
+        "editIntro": "Cambiar la liquidación: el justificante o las cifras. Las firmas que hubiera se piden de nuevo.",
+        "edit": "Cambiar el justificante",
         "editCancel": "No cambiar nada",
         "notApproved": {
           "NOT_GOAL": "No se ha podido aprobar: la campaña ya no tiene la meta conseguida (un contracargo).",
@@ -4753,14 +4799,14 @@
           "ESCROW_MISMATCH": "La hucha no cuadra con lo recaudado. El equipo de KORUM lo está revisando.",
           "KYB_NOT_VERIFIED": "Las firmas ya cuentan, pero faltan los documentos del titular verificados. Se enviará en cuanto estén.",
           "DESTINATION_ACCOUNT_MISSING": "Las firmas ya cuentan, pero la entidad aún no tiene su cuenta en PAYCOMET.",
-          "INVOICE_INVALID": "La factura adjunta ya no es válida. Subid otra y volved a pedir la liquidación.",
-          "PROVIDER_UNAVAILABLE": "El pago directo al proveedor aún no está disponible. Cambiad el destino a la cuenta de la entidad.",
+          "INVOICE_INVALID": "El justificante adjunto ya no es válido. Subid otro o quitadlo y volved a pedir la liquidación.",
+          "PROVIDER_UNAVAILABLE": "El dinero se entrega solo a la cuenta de la entidad. Pedid la liquidación de nuevo.",
+          "PURPOSE_NOT_CONFIRMED": "Falta confirmar a qué se destina el dinero. Pedid la liquidación de nuevo: se volverá a firmar.",
           "SIGNATURES": "Las firmas no son válidas para lo que hay ahora (algo ha cambiado o alguien ha dejado su cargo). Volved a firmar.",
           "WINDOW_EXPIRED": "Algunos cobros han pasado los 90 días de PAYCOMET. El equipo de KORUM lo revisará con vosotros.",
           "WRONG_STATUS": "La liquidación ha cambiado mientras tanto. Recarga la página.",
           "ENTITY_SUSPENDED": "Las firmas ya cuentan, pero la entidad o la campaña están suspendidas. Se enviará cuando se levante la suspensión."
         },
-        "invoiceMissing": "Falta la factura (o proforma) del proveedor: adjuntadla para poder firmar.",
         "blockedNote": "Se podrá firmar cuando resolváis lo que falta (arriba).",
         "requestedBy": "Pedida o cambiada por última vez por {name} el {date}.",
         "titleSigned": "Liquidación {reference} · firmada, falta enviarla",
@@ -9507,8 +9553,8 @@
         "panel_logros_denied": "Subida de una foto de logros denegada",
         "panel_medalla_denied": "Descarga del kit de medallas denegada",
         "panel_modelo182_denied": "Descarga del Modelo 182 denegada",
-        "panel_payout_invoice_denied": "Subida de la factura de una liquidación denegada",
-        "panel_payout_invoice_open_denied": "Apertura de la factura de una liquidación denegada",
+        "panel_payout_invoice_denied": "Subida del justificante de una liquidación denegada",
+        "panel_payout_invoice_open_denied": "Apertura del justificante de una liquidación denegada",
         "panel_sponsor_logo_denied": "Subida del logotipo de un comercio denegada",
         "panel_dossier_denied": "Descarga de un expediente en PDF denegada",
         "panel_sponsor_invoice_denied": "Subida o apertura de la factura de un comercio denegada",
@@ -9650,6 +9696,7 @@
         "image_published": "Imagen de la entidad publicada",
         "image_removed": "Imagen de la entidad retirada",
         "settings_updated": "Ajustes de la entidad cambiados",
+        "general_email_rate_limited": "Ajustes: demasiados cambios del email general en un día",
         "tariffs_updated": "Tarifas de la entidad cambiadas",
         "suspended": "Entidad o campaña suspendida por KORUM",
         "suspension_lifted": "Suspensión levantada por KORUM",
@@ -9892,7 +9939,8 @@
         "destination": "Destino",
         "beneficiary": "Titular que recibe",
         "iban": "IBAN del proveedor",
-        "providerInvoice": "Factura del proveedor adjunta",
+        "providerInvoice": "Justificante adjunto (opcional)",
+        "purposeConfirmed": "Destino del dinero confirmado por quien la pidió",
         "netPaid": "Importe para el proyecto",
         "korumFee": "Comisión de KORUM",
         "requestedAt": "Pedida el",
@@ -10199,7 +10247,8 @@
         "activityFund": {
           "received": "Aviso de dinero recibido en el Fondo de actividades",
           "reminder": "Recordatorio de liquidar el Fondo de actividades",
-          "paid": "Aviso de liquidación del Fondo de actividades enviada"
+          "paid": "Aviso de liquidación del Fondo de actividades enviada",
+          "released": "Aviso de liberación del Fondo con firma única al email general"
         },
         "tax": {
           "certificateReady": "Aviso de certificado fiscal disponible"
@@ -10235,11 +10284,13 @@
         },
         "org": {
           "kybStatus": "Aviso sobre la verificación del titular",
-          "standing": "Aviso de la baja o de la suspensión de la entidad"
+          "standing": "Aviso de la baja o de la suspensión de la entidad",
+          "generalEmailChanged": "Aviso del cambio del email general a la dirección anterior"
         },
         "payout": {
           "executed": "Aviso de liquidación enviada",
-          "changed": "Aviso de liquidación modificada"
+          "changed": "Aviso de liquidación modificada",
+          "released": "Aviso de liberación con firma única al email general"
         },
         "expired": {
           "decisionReminder": "Recordatorio de decidir sobre una campaña vencida"
@@ -10294,6 +10345,11 @@
         "acceptedAt": "Aceptadas el",
         "publishedAt": "Publicada con ellas el",
         "viaReview": "Se aceptaron al enviar la campaña a la revisión de KORUM y se aplicaron al publicarse tras ella, con las mismas cifras.",
+        "purposeCommitment": {
+          "BUDGET": "Quien la publicó se comprometió, en nombre de la entidad, a destinar lo recaudado solo a lo que describe la campaña.",
+          "EVENT": "Quien lo publicó se comprometió, en nombre de la entidad, a destinar lo recaudado a la entidad y a lo que describe el evento.",
+          "VOUCHER": "Quien la publicó se comprometió, en nombre de la entidad, a destinar lo recaudado a la entidad y a lo que describe la venta."
+        },
         "goal": "Meta",
         "exempt": "Sin comisión (importe exento y beca)",
         "commission": "Comisión de KORUM ({rate})",

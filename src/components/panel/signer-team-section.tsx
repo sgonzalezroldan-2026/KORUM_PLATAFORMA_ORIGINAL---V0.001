@@ -30,7 +30,7 @@ export function SignerTeamSection({ orgSlug, team, canEdit, email }: { orgSlug: 
 
   return (
     <div className="korum-trust-vault flex flex-col gap-4 p-4 sm:p-5">
-      <SignatureModeForm orgSlug={orgSlug} mode={team.signatureMode} canChange={canEdit && isDirector} email={email} />
+      <SignatureModeForm orgSlug={orgSlug} mode={team.signatureMode} generalEmailSet={team.generalEmailSet} canChange={canEdit && isDirector} email={email} />
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label={t('seatsLabel')}>
         {team.seats.map((seat) => (
           <li key={seat.role} className="flex flex-col gap-2 rounded-2xl border-2 border-varsity-navy/20 bg-white p-4" data-testid={`seat-${seat.role}`}>

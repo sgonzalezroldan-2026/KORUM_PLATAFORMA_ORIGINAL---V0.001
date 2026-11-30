@@ -1,0 +1,33 @@
+/**
+ * Por qué una liquidación de campaña no se aprueba o no se envía (separado de `split-transfer.service.ts` en el Sprint 5.19 para que cada módulo quede por
+ * debajo de las 300 líneas, Regla 04 §3, y para que lo compartan la aprobación, el envío y la resolución manual de repartos sin importarse en círculo).
+ */
+
+/** Por qué no se aprueba o no se envía: lo traduce la pantalla de quien firma (Sprint 4.4a). */
+export type PayoutBlockCode =
+  | 'NOT_GOAL'
+  | 'SPONSORS_PENDING'
+  | 'FIGURES_CHANGED'
+  | 'ESCROW_MISMATCH'
+  | 'KYB_NOT_VERIFIED'
+  | 'DESTINATION_ACCOUNT_MISSING'
+  | 'INVOICE_INVALID'
+  | 'PROVIDER_UNAVAILABLE'
+  /** Falta la confirmación del destino del dinero de quien la pidió (decisión 149): hay que pedirla de nuevo. */
+  | 'PURPOSE_NOT_CONFIRMED'
+  | 'SIGNATURES'
+  | 'WINDOW_EXPIRED'
+  | 'REFUND_WINDOW_OPEN'
+  /** KORUM ha suspendido la entidad o esa campaña (Sprint 5.10d) y no ha dejado liquidar su dinero: no sale nada hacia la entidad. */
+  | 'ENTITY_SUSPENDED'
+  | 'WRONG_STATUS';
+
+export class PayoutNotAllowedError extends Error {
+  readonly code: PayoutBlockCode;
+
+  constructor(payoutId: number, reason: string, code: PayoutBlockCode = 'WRONG_STATUS') {
+    super(`La liquidación ${payoutId} no se puede ejecutar: ${reason}.`);
+    this.name = 'PayoutNotAllowedError';
+    this.code = code;
+  }
+}

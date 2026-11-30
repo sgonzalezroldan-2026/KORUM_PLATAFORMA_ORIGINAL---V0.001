@@ -117,7 +117,7 @@ describe('QA-SEC04 · candado semántico', () => {
 });
 
 describe('QA-SEC03 · huella de la firma', () => {
-  const payout = { organizationId: 'ORG', netPaidCents: 2_700, korumFeeSettledCents: 200, destinationType: 'ORGANIZATION' as const, beneficiaryName: 'AFA', beneficiaryDigest: null, providerInvoiceFileId: null, providerInvoiceSha256: null };
+  const payout = { organizationId: 'ORG', netPaidCents: 2_700, korumFeeSettledCents: 200, destinationType: 'ORGANIZATION' as const, beneficiaryName: 'AFA', beneficiaryDigest: null, providerInvoiceFileId: null, providerInvoiceSha256: null, purposeConfirmedAt: null };
   const signedAt = new Date('2026-11-01T10:00:00.000Z');
   const input = { organizationId: 'ORG', targetType: 'ESCROW_PAYOUT' as const, targetId: 1, targetDigest: payoutTargetDigest(SECRET, payout, 'split-a'), signerUserId: 'u1', signerRole: 'DIRECTOR' as const, membershipId: 7, signedAt, otpVerifiedAt: signedAt };
 
@@ -131,6 +131,17 @@ describe('QA-SEC03 · huella de la firma', () => {
     expect(payoutTargetDigest(SECRET, { ...payout, beneficiaryDigest: 'otro-iban' }, 'split-a')).not.toBe(input.targetDigest);
     // El contenido de la factura entra en lo firmado (Sprint 4.4a): otro fichero con el mismo id no vale.
     expect(payoutTargetDigest(SECRET, { ...payout, providerInvoiceFileId: 'f1', providerInvoiceSha256: 'a' }, 'split-a')).not.toBe(payoutTargetDigest(SECRET, { ...payout, providerInvoiceFileId: 'f1', providerInvoiceSha256: 'b' }, 'split-a'));
+  });
+
+  it('la confirmación del destino entra en lo firmado: cada petición tiene la suya, y una liquidación anterior a la casilla conserva su huella (Sprint 5.19)', () => {
+    const first = payoutTargetDigest(SECRET, { ...payout, purposeConfirmedAt: new Date('2026-11-30T10:00:00.000Z') }, 'split-a');
+    const again = payoutTargetDigest(SECRET, { ...payout, purposeConfirmedAt: new Date('2026-11-30T10:00:00.001Z') }, 'split-a');
+    expect(first).not.toBe(input.targetDigest);
+    // Pedirla de nuevo, aunque no cambie nada más, es otra confirmación: las firmas de la anterior ya no valen.
+    expect(again).not.toBe(first);
+    expect(payoutTargetDigest(SECRET, { ...payout, purposeConfirmedAt: new Date('2026-11-30T10:00:00.000Z') }, 'split-a')).toBe(first);
+    // Sin confirmación (las liquidaciones hechas antes del sprint), la huella es la de siempre: se siguen verificando.
+    expect(payoutTargetDigest(SECRET, { ...payout, purposeConfirmedAt: null }, 'split-a')).toBe(input.targetDigest);
   });
 
   it('cualquier campo alterado invalida la firma', () => {

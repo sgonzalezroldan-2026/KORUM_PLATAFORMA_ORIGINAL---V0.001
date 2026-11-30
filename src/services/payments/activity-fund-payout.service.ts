@@ -1,11 +1,9 @@
 import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
 import { findFundBlockingSuspension } from '@/repositories/entity-standing';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
-import { splitTransferLines } from '@/core/finance/payment-journals';
 import { notifySigners } from '@/core/jobs/notify';
 import { evaluateDoubleCheck } from '@/core/security/double-check-evaluation';
 import { activityFundTargetDigest } from '@/core/security/signature-hash';
-import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { ActivityFundError, fundPayoutIdSchema, withinSplitWindow } from '@/core/sponsors/activity-fund-rules';
 import { inTransaction, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
@@ -13,6 +11,8 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import type { SessionActor } from '@/repositories/tenant-guard';
 import { authorizeFundAction, cancelPendingFundPayout, parseFundPayload, reserveFundAttempt } from '@/services/sponsors/activity-fund.service';
 import { lockInitiatives } from '@/services/sponsors/sponsor-money';
+import { queueReleaseNotice } from '@/services/payouts/release-notice';
+import { recordFundSplitDone } from './activity-fund-splits';
 import { PaymentProviderError, type PaymentProvider } from './payment-provider';
 
 /**
@@ -82,7 +82,7 @@ async function approveInTx(tx: Db, payoutId: number, signatureSecret: string, no
   const origins = [...new Set(planned.map((split) => split.contribution.initiativeId))].sort((a, b) => a - b);
   const [first, ...rest] = origins;
   if (first !== undefined) await lockInitiatives(tx, first, rest, now);
-  const organization = await tx.organization.update({ where: { id: organizationId }, data: { updatedAt: now }, select: { kybStatus: true, archivedAt: true, paycometSplitId: true } });
+  const organization = await tx.organization.update({ where: { id: organizationId }, data: { updatedAt: now }, select: { kybStatus: true, archivedAt: true, paycometSplitId: true, generalEmail: true, contentLocale: true } });
   const payout = await tx.activityFundPayout.update({
     where: { id: payoutId },
     data: { amountCents: { increment: 0 } },
@@ -121,27 +121,21 @@ async function approveInTx(tx: Db, payoutId: number, signatureSecret: string, no
     lines
   });
   await tx.activityFundPayout.update({ where: { id: payoutId }, data: { status: 'APPROVED', approvedAt: now, destinationSplitId: account } });
-  await tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId, action: 'activity_fund.payout_approved', targetType: 'ActivityFundPayout', targetId: String(payoutId), metadataJson: { amountCents: payout.amountCents, splits: payout.splits.length } } });
-  return { approved: true };
-}
-
-async function recordFundSplitDone(db: Db, split: { id: number; payoutId: number; amountCents: number; contributionId: number }, organizationId: string, splitAuthCode: string, now: Date): Promise<boolean> {
-  return inTransaction(db, async (tx) => {
-    const { count } = await tx.activityFundSplit.updateMany({ where: { id: split.id, status: 'SENDING' }, data: { status: 'DONE', splitAuthCode, executedAt: now, errorMessage: null } });
-    if (count === 0) return false;
-    await postJournal(tx, {
-      organizationId,
-      contributionId: split.contributionId,
-      idempotencyKey: `fund:split:${split.id}`,
-      kind: 'SPLIT_PAYOUT_ORGANIZATION',
-      description: `Reparto a la entidad del Fondo de actividades desde el cobro ${split.contributionId}`,
-      paycometReference: splitAuthCode,
-      occurredAt: now,
-      createdById: 'system',
-      lines: splitTransferLines(organizationId, split.amountCents)
-    });
-    return true;
+  // Con firma única, cada liberación de dinero se avisa al email general de la entidad, si lo tiene (Sprint 5.19, decisión 37).
+  const generalEmailNotified = await queueReleaseNotice(tx, {
+    kind: 'FUND',
+    mode: doubleCheck.mode,
+    organizationId,
+    generalEmail: organization.generalEmail,
+    locale: organization.contentLocale,
+    payoutId,
+    amountCents: payout.amountCents,
+    signerUserIds: payout.signatures.map((signature) => signature.signerUserId)
   });
+  await tx.auditLog.create({
+    data: { actorType: 'SYSTEM', organizationId, action: 'activity_fund.payout_approved', targetType: 'ActivityFundPayout', targetId: String(payoutId), metadataJson: { amountCents: payout.amountCents, splits: payout.splits.length, signatureMode: doubleCheck.mode, generalEmailNotified } }
+  });
+  return { approved: true };
 }
 
 export type FundExecutionStatus = 'EXECUTED' | 'FAILED' | 'NEEDS_REVIEW';
@@ -293,24 +287,3 @@ export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: 
   return result;
 }
 
-/**
- * Resuelve un reparto del Fondo de resultado desconocido, cuando el Super-Admin ya ha comprobado en Paycomet qué pasó: con `splitAuthCode` se hizo; con
- * `null`, no se hizo y vuelve a estar pendiente. Solo si sigue en `SENDING`: dos resoluciones cruzadas no pueden pagar dos veces.
- */
-export async function resolveUnknownFundSplit(db: Db, actor: VerifiedSuperadminActor, splitId: number, resolution: { splitAuthCode: string | null }, now: Date = new Date()): Promise<void> {
-  assertVerifiedSuperadmin(actor, 'activity_fund.resolve_unknown_split', now);
-  const code = resolution.splitAuthCode;
-  if (code !== null && code.trim() === '') throw new RangeError('El código de autorización del reparto no puede estar vacío');
-  const split = await db.activityFundSplit.findUniqueOrThrow({ where: { id: splitId }, include: { payout: { select: { organizationId: true } } } });
-  await inTransaction(db, async (tx) => {
-    await revalidateActor(tx, actor, 'activity_fund.resolve_unknown_split', now);
-    const applied =
-      code !== null
-        ? await recordFundSplitDone(tx, split, split.payout.organizationId, code, now)
-        : (await tx.activityFundSplit.updateMany({ where: { id: splitId, status: 'SENDING' }, data: { status: 'PENDING', errorMessage: null } })).count === 1;
-    if (!applied) throw new ActivityFundError('WRONG_STATUS');
-    await tx.auditLog.create({
-      data: { actorType: 'USER', actorUserId: actor.userId, organizationId: split.payout.organizationId, action: 'activity_fund.split_resolved', targetType: 'ActivityFundSplit', targetId: String(splitId), metadataJson: { done: code !== null, amountCents: split.amountCents } }
-    });
-  });
-}

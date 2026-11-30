@@ -1,7 +1,6 @@
 'use server';
 
 import { getEnv } from '@/config/env';
-import { getKeyring } from '@/config/keyring';
 import { buildJobDeps } from '@/core/jobs/job-deps';
 import { CampaignPayoutError, type CampaignPayoutRejection } from '@/core/payouts/campaign-payout-rules';
 import { DoubleCheckNotAllowedError, type DoubleCheckBlock } from '@/core/security/double-check.service';
@@ -41,13 +40,11 @@ async function run(orgSlug: string, operation: (context: { actor: SessionActor; 
   }
 }
 
-/** Pide (o cambia) la liquidación con su destino y su factura, y envía a quien la pide su enlace de firma. Si el enlace no sale, queda pedida igualmente. */
+/** Pide (o cambia) la liquidación, con su justificante opcional y la casilla del destino, y envía a quien la pide su enlace de firma. Si el enlace no sale, queda pedida igualmente. */
 export async function requestPayoutAction(orgSlug: string, payload: unknown): Promise<PayoutActionResult> {
   return run(orgSlug, async ({ actor, organizationId }, db) => {
     try {
-      const provider = await buildJobDeps(db).paymentProvider();
-      const deps = { secret: getEnv().DATA_HMAC_SECRET, keyring: getKeyring(), providerPayoutAvailable: typeof provider.providerPayoutAccount === 'function' };
-      const { receipt, updated } = await requestCampaignPayout(db, deps, actor, organizationId, payload);
+      const { receipt, updated } = await requestCampaignPayout(db, { secret: getEnv().DATA_HMAC_SECRET }, actor, organizationId, payload);
       dispatchOutboxSoon(db, [receipt.notificationId], 'outbox-after-campaign-payout');
       return { status: 'OK', expiresAt: receipt.expiresAt.toISOString(), updated };
     } catch (error) {
@@ -70,7 +67,7 @@ export async function requestPayoutSignatureAction(orgSlug: string, payload: unk
 /** Reintenta ya una liquidación con las dos firmas que no se pudo aprobar o enviar (si no, la tarea diaria lo reintenta sola). */
 export async function retryPayoutAction(orgSlug: string, payload: unknown): Promise<PayoutActionResult> {
   return run(orgSlug, async ({ actor, organizationId }, db) => {
-    const { payoutId, ...settlement } = await retryCampaignPayout(db, buildJobDeps(db).paymentProvider, { secret: getEnv().DATA_HMAC_SECRET, keyring: getKeyring() }, actor, organizationId, payload);
+    const { payoutId, ...settlement } = await retryCampaignPayout(db, buildJobDeps(db).paymentProvider, { secret: getEnv().DATA_HMAC_SECRET }, actor, organizationId, payload);
     if (settlement.status === 'EXECUTED') await afterPayoutExecuted(db, payoutId);
     return { status: 'OK', settlement };
   });

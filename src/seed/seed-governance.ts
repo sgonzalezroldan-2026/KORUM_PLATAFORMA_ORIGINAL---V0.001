@@ -54,8 +54,8 @@ async function sign(db: KorumPrismaClient, secrets: SeedSecrets, input: Signatur
 
 /**
  * Liquidaciones de las campañas que alcanzaron la meta: la cerrada (ejecutada) y la que espera la 2ª firma. El destino es la
- * ENTIDAD (su titular legal y su cuenta en Paycomet) y no un proveedor: pagar directamente al IBAN de un tercero está pendiente de confirmar
- * con Paycomet (tarea aplazada) y el importe neto incluye la contingencia, que es de la entidad. La factura del proveedor
+ * ENTIDAD (su titular legal y su cuenta en Paycomet): desde el Sprint 5.19 el dinero se entrega solo a ella (decisión 36) y el importe neto
+ * incluye la contingencia, que es de la entidad. Cada una lleva quién la pidió y su confirmación del destino del dinero. El justificante opcional
  * (PROVIDER_INVOICE) no se adjunta en la semilla (no sube ficheros al almacén): en la que espera la 2ª firma, la entidad la adjunta desde
  * Liquidaciones (Sprint 4.4a) antes de que pueda firmar la segunda persona, y las firmas se vuelven a pedir.
  */
@@ -79,6 +79,9 @@ export async function seedPayouts(db: KorumPrismaClient, seed: KorumSeedData, se
         beneficiaryName: org.legalName,
         netPaidCents: netPaid,
         korumFeeSettledCents: korumFee,
+        // La pidió Dirección, que confirmó con su casilla el destino del dinero (Sprint 5.19, decisión 149): sin eso no se firma ni se aprueba.
+        requestedById: signerUserId(initiative.organizationId, 'DIRECTOR'),
+        purposeConfirmedAt: notAfter(new Date(closesAt.getTime() + DAY_MS), seedNow),
         // Una liquidación enviada recorre después sus estados, como una real (`settleSeedPayout`): solo aprobada admite sus envíos.
         status: 'PENDING_DOUBLE_CHECK',
         createdAt: notAfter(new Date(closesAt.getTime() + DAY_MS), seedNow)

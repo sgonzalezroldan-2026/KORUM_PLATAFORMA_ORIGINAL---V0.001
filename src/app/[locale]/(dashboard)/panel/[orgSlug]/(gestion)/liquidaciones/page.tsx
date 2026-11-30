@@ -7,7 +7,6 @@ import { CampaignPayoutPending } from '@/components/panel/campaign-payout-pendin
 import { CurrencyText } from '@/components/ui/currency-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getEnv } from '@/config/env';
-import { buildJobDeps } from '@/core/jobs/job-deps';
 import { SPLIT_WINDOW_WARNING_DAYS } from '@/core/finance/campaign-window';
 import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
@@ -19,7 +18,8 @@ import { MAX_INVOICE_BYTES } from '@/services/payouts/payout-invoice.service';
 
 /**
  * Liquidaciones de las campañas conseguidas (Sprint 4.4a, prototipo `id="sch-sub-escrow"`, `closeAndPublishAchievedInitiative`): lo que hay en la hucha de
- * cada una, el aviso de los 90 días de Paycomet, lo que falta antes de liquidar, el destino con la factura del proveedor, la doble firma y el historial.
+ * cada una, el aviso de los 90 días de Paycomet, lo que falta antes de liquidar, el destino (solo la cuenta de la entidad, Sprint 5.19), el justificante
+ * opcional, la casilla del destino del dinero, las firmas y el historial. Con firma única y sin email general, lo recuerda (decisión 151).
  * Las fotos Antes / Después y el agradecimiento se publican desde Logros (las familias las ven cuando la liquidación está hecha). Dinámica: depende de la
  * sesión. El Super-Admin la ve sin poder pedir ni firmar.
  */
@@ -42,9 +42,8 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
   const db = getPrisma();
-  const provider = await buildJobDeps(db).paymentProvider();
   const [view, t, format] = await Promise.all([
-    loadCampaignPayouts(db, getEnv().DATA_HMAC_SECRET, actor, organization.id, { providerPayoutAvailable: typeof provider.providerPayoutAccount === 'function' }),
+    loadCampaignPayouts(db, getEnv().DATA_HMAC_SECRET, actor, organization.id),
     getTranslations({ locale, namespace: 'panel.payouts' }),
     getFormatter({ locale })
   ]);
@@ -59,6 +58,14 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
         <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
       </header>
       <ApprovalsNoticeProvider>
+        {view.generalEmailMissing ? (
+          <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="payout-general-email-missing">
+            {t('generalEmailMissing')}{' '}
+            <Link href={`/panel/${organization.slug}/ajustes`} className="font-bold underline underline-offset-4">
+              {t('generalEmailCta')}
+            </Link>
+          </p>
+        ) : null}
         {view.ready.length === 0 && view.history.length === 0 ? (
           <EmptyState
             icon="🏆"
@@ -133,13 +140,14 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                   orgSlug={organization.slug}
                   initiativeId={initiative.id}
                   payout={initiative.pending}
-                  invoiceRequired={initiative.invoiceRequired}
+                  format={initiative.format}
+                  declared={initiative.declared}
                   canAct={canAct}
                   blocked={blocked}
-                  editor={<CampaignPayoutForm orgSlug={organization.slug} initiative={initiative} providerPayoutAvailable={view.providerPayoutAvailable} organizationAccount={view.organizationAccount} maxInvoiceBytes={MAX_INVOICE_BYTES} />}
+                  editor={<CampaignPayoutForm orgSlug={organization.slug} initiative={initiative} beneficiaryName={view.beneficiaryName} organizationAccount={view.organizationAccount} maxInvoiceBytes={MAX_INVOICE_BYTES} />}
                 />
               ) : canAct && !blocked ? (
-                <CampaignPayoutForm orgSlug={organization.slug} initiative={initiative} providerPayoutAvailable={view.providerPayoutAvailable} organizationAccount={view.organizationAccount} maxInvoiceBytes={MAX_INVOICE_BYTES} />
+                <CampaignPayoutForm orgSlug={organization.slug} initiative={initiative} beneficiaryName={view.beneficiaryName} organizationAccount={view.organizationAccount} maxInvoiceBytes={MAX_INVOICE_BYTES} />
               ) : !canAct ? (
                 <p className="text-sm text-ink-soft">{t('readOnly')}</p>
               ) : null}

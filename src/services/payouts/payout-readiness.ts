@@ -24,10 +24,10 @@ export interface ReadinessOrganization {
 }
 
 /**
- * Lo que impide hoy liquidar, en el orden en que la entidad lo resuelve. `destination` decide si hace falta la cuenta de la entidad en Paycomet (un pago al
- * proveedor no la usa). `payoutId` excluye los repartos de la propia liquidación al medir cuánto queda de cada cobro.
+ * Lo que impide hoy liquidar, en el orden en que la entidad lo resuelve. El dinero va siempre a la cuenta de la entidad en Paycomet (Sprint 5.19): sin ella no
+ * hay adónde enviarlo. `payoutId` excluye los repartos de la propia liquidación al medir cuánto queda de cada cobro.
  */
-export async function payoutBlockers(tx: Db, initiative: ReadinessInitiative, organization: ReadinessOrganization, options: { destination: 'ORGANIZATION' | 'PROVIDER'; payoutId: number | null; now: Date }): Promise<PayoutBlocker[]> {
+export async function payoutBlockers(tx: Db, initiative: ReadinessInitiative, organization: ReadinessOrganization, options: { payoutId: number | null; now: Date }): Promise<PayoutBlocker[]> {
   const blockers: PayoutBlocker[] = [];
   if (initiative.status !== 'GOAL_REACHED') return ['NOT_READY'];
   // Un cambio de fecha (Sprint 5.13) o una compra de vales (Sprint 5.14c) deja 14 días para pedir la devolución: liquidar antes la haría imposible.
@@ -36,7 +36,7 @@ export async function payoutBlockers(tx: Db, initiative: ReadinessInitiative, or
   const unreviewed = await tx.sponsor.count({ where: { initiativeId: initiative.id, status: 'PENDING', paidAt: { not: null }, contribution: { status: 'COMPLETED' } } });
   if (unreviewed > 0) blockers.push('SPONSORS_PENDING');
   if (organization.kybStatus !== 'VERIFIED' || organization.archivedAt) blockers.push('KYB_NOT_VERIFIED');
-  if (options.destination === 'ORGANIZATION' && !organization.paycometSplitId) blockers.push('DESTINATION_ACCOUNT_MISSING');
+  if (!organization.paycometSplitId) blockers.push('DESTINATION_ACCOUNT_MISSING');
   const { netPaidCents } = payoutFigures(initiative);
   if (netPaidCents <= 0) {
     blockers.push('NOTHING_TO_PAY');

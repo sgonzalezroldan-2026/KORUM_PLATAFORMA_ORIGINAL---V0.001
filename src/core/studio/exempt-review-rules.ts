@@ -122,3 +122,13 @@ export function textChangedSinceReview(reviewed: { title: string; description: s
 
 /** Días que le quedan a una revisión, redondeados hacia arriba (con 4 días y 2 horas, 5). `0`: vence hoy o ya venció. */
 export const reviewDaysLeft = (deadlineAt: Date, now: Date): number => Math.max(0, Math.ceil((deadlineAt.getTime() - now.getTime()) / DAY_MS));
+
+/** El destino declarado de una campaña al 0 % tal como se enseña a quien pide su liquidación y a quien la firma (Sprint 5.19): qué es y a quién se pagará. */
+export interface DeclaredPurpose {
+  purposeType: ExemptPurposeType;
+  payeeName: string;
+}
+
+export function declaredPurposeOf(initiative: { exemptPurposeType: ExemptPurposeType | null; exemptPayeeName: string | null }): DeclaredPurpose | null {
+  return initiative.exemptPurposeType && initiative.exemptPayeeName ? { purposeType: initiative.exemptPurposeType, payeeName: initiative.exemptPayeeName } : null;
+}

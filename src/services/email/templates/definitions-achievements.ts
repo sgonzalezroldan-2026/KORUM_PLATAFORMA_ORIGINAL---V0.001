@@ -5,8 +5,8 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * Liquidación y logros (Sprint 4.4a, EXPERIENCIA §3 y §4).
  *
  * - `payout.executed`: a quienes firman, cuando el dinero de la hucha ya se ha enviado. El siguiente paso: las fotos del Después y el agradecimiento.
- * - `payout.changed`: a la otra persona firmante, cuando una liquidación que espera firmas cambia (destino, factura o cifras): sus firmas ya no valen.
- *   Sin el nombre del proveedor ni su IBAN (un email puede reenviarse): los ve en el panel.
+ * - `payout.changed`: a la otra persona firmante, cuando una liquidación que espera firmas cambia (el justificante o las cifras; desde el Sprint 5.19 el
+ *   destino es siempre la cuenta de la entidad): sus firmas ya no valen. Sin detalles (un email puede reenviarse): los ve en el panel.
  * - `initiative.goalReachedSupporter`: a quienes donaron, al llegar la campaña al 100 % («¡Lo hemos conseguido!», con *Compartir el logro*). Sin importes de
  *   nadie y sin nombres: el email puede reenviarse.
  * - `initiative.achievementPhotos`: a quienes donaron, cuando la campaña está cerrada y tiene el Antes y el Después («Mirad cómo ha quedado»).

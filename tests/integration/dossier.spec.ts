@@ -30,17 +30,15 @@ import { acceptedTermsFor } from './payment-terms';
 
 /**
  * Sprint 5.8b · QA-SEC13 · expediente exportable contra PostgreSQL real. Una campaña hace su ciclo entero con los servicios de verdad (dos donaciones por
- * el aviso firmado de Paycomet, un Auto-Impulso, la liquidación al proveedor con sus dos firmas y sus envíos) y después se piden sus expedientes:
+ * el aviso firmado de Paycomet, un Auto-Impulso, la liquidación a la cuenta de la entidad con sus dos firmas y sus envíos) y después se piden sus expedientes:
  *
  * - **las cifras cuadran al céntimo con el libro mayor** (lo recaudado, lo cobrado y lo devuelto de cada aportación, lo aprobado y lo enviado de la liquidación);
- * - **no lleva datos personales de más:** ni emails, ni el identificador de la cuenta, ni el IBAN ni el CIF del proveedor, ni el nombre de quien ya no firma;
+ * - **no lleva datos personales de más:** ni emails, ni el identificador de la cuenta, ni el nombre de quien ya no firma (el IBAN de un proveedor de una liquidación antigua lo cubre `tests/unit/dossier-pdf.spec.ts`);
  * - **la entidad solo ve lo suyo:** sus movimientos sumados por tipo para toda la campaña, sin números internos y sin que se note el Auto-Impulso, tampoco cuando KORUM lo recupera;
  * - **una entidad no puede descargar el de otra**, ni el de una aportación; cada descarga queda en la auditoría y cada cuenta tiene su tope por hora.
  */
 
 const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración-expedientes' };
-const IBAN = 'ES91 2100 0418 4502 0005 1332';
-const PROVIDER_TAX_ID = 'B12345674';
 const IP = '10.0.0.1';
 let db: KorumPrismaClient;
 let sponsorTerms: Awaited<ReturnType<typeof acceptedTermsFor>>;
@@ -115,12 +113,10 @@ async function settledCampaign(name: string) {
   const invoice = await db.fileAsset.create({
     data: { bucket: 'korum-private', objectKey: `tests/${uniqueId('factura')}.pdf`, visibility: 'PRIVATE', purpose: 'PROVIDER_INVOICE', mimeType: 'application/pdf', sizeBytes: 2_000, sha256: uniqueId('sha').padEnd(64, '0').slice(0, 64), organizationId }
   });
-  const { payoutId } = await requestCampaignPayout(db, { secret: TEST_HMAC_SECRET, keyring: TEST_KEYRING, providerPayoutAvailable: true }, context.director, organizationId, {
-    destination: 'PROVIDER', initiativeId: initiative.id, invoiceFileId: invoice.id, providerName: 'Toldos Mediterráneo, S.L.', providerTaxId: PROVIDER_TAX_ID, iban: IBAN
-  });
+  const { payoutId } = await requestCampaignPayout(db, { secret: TEST_HMAC_SECRET }, context.director, organizationId, { initiativeId: initiative.id, invoiceFileId: invoice.id, purposeConfirmed: true });
   expect(await completeSignature(db, TEST_HMAC_SECRET, context.director, await linkFor(context.director.userId))).toMatchObject({ status: 'SIGNED', complete: false });
   expect(await completeSignature(db, TEST_HMAC_SECRET, context.cosigner, await linkFor(context.cosigner.userId))).toMatchObject({ status: 'SIGNED', complete: true });
-  expect(await settleSignedCampaignPayout(db, async () => mock, payoutId, { secret: TEST_HMAC_SECRET, keyring: TEST_KEYRING })).toEqual({ status: 'EXECUTED' });
+  expect(await settleSignedCampaignPayout(db, async () => mock, payoutId, { secret: TEST_HMAC_SECRET })).toEqual({ status: 'EXECUTED' });
   return { ...context, first, second, boostId: boost.contributionId, payoutId };
 }
 
@@ -176,7 +172,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     expect(data.ledger.totalJournals).toBe(data.ledger.journals.length);
     const kinds = data.ledger.journals.map((journal) => journal.kind);
     expect(kinds.filter((kind) => kind === 'PAYIN_DONATION')).toHaveLength(2);
-    expect(kinds).toEqual(expect.arrayContaining(['SELF_BOOST_INJECTION', 'PAYOUT_APPROVAL', 'SPLIT_PAYOUT_PROVIDER']));
+    expect(kinds).toEqual(expect.arrayContaining(['SELF_BOOST_INJECTION', 'PAYOUT_APPROVAL', 'SPLIT_PAYOUT_ORGANIZATION']));
     for (const journal of data.ledger.journals) expect(journal.entries.reduce((sum, entry) => sum + (entry.direction === 'DEBIT' ? entry.amountCents : -entry.amountCents), 0)).toBe(0);
     expect(data.ledger.journals.find((journal) => journal.kind === 'PAYIN_DONATION')?.reference).toBe(context.first.paycometOrder);
 
@@ -187,7 +183,8 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     // Desde el Sprint 5.17b la campaña lograda pasa a liquidable al cerrarse en su fecha, con ese motivo.
     expect(data.audit.flatMap((row) => (row.statusChange ? [`${row.statusChange.to}:${row.statusChange.reason}`] : []))).toEqual(['GOAL_REACHED:DEADLINE_WITH_GOAL', 'CLOSED:PAYOUT_SENT']);
     // La liquidación: lo que salió de la hucha es lo enviado al proyecto, la comisión y la pasarela; y sus envíos, del cobro más antiguo al más reciente.
-    expect(data.payout).toMatchObject({ id: context.payoutId, status: 'EXECUTED', netPaidCents: 2_700, korumFeeSettledCents: 200, escrowOutCents: 3_000, iban: { last4: '1332' }, hasProviderInvoice: true });
+    expect(data.payout).toMatchObject({ id: context.payoutId, status: 'EXECUTED', netPaidCents: 2_700, korumFeeSettledCents: 200, escrowOutCents: 3_000, destinationType: 'ORGANIZATION', iban: null, hasProviderInvoice: true });
+    expect(data.payout!.purposeConfirmedAt).toBeInstanceOf(Date);
     expect(data.payout!.splitSummary).toEqual([{ status: 'DONE', count: data.payout!.totalSplits, totalCents: 2_700 }]);
     expect(data.payout!.splits.map((split) => split.contributionId)).toEqual([...data.payout!.splits.map((split) => split.contributionId)].sort((a, b) => a - b));
     expect(data.payout!.splits.reduce((sum, split) => sum + split.amountCents, 0)).toBe(2_700);
@@ -386,7 +383,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     expect(await figures()).toEqual({ raised: 3_000, pool: 1_500, lines: 3_000, match: true });
 
     // Liquidada (basta una liquidación aprobada: el dinero ya no está en la hucha) y después le llega el contracargo al comercio.
-    await db.escrowPayout.create({ data: { organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 3_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
+    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 3_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
     expect(await deliver('CHARGEBACK', order, charge.totalChargedCents)).toMatchObject({ status: 200 });
     // Sus liberaciones quedan sin respaldo, pero ese dinero ya se envió (lo asume KORUM): lo recaudado no baja y la tabla sigue sumándolo.
     expect(await db.contribution.count({ where: { initiativeId, type: 'MATCHING_FUND', status: 'COMPLETED' } })).toBe(0);
@@ -429,7 +426,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     expect(allMatch(forEntity)).toBe(true);
   });
 
-  it('liquidación: lo aprobado y lo enviado coinciden con sus asientos; del IBAN del proveedor, solo el final; y nada del Fondo de actividades con su mismo número', async () => {
+  it('liquidación: lo aprobado y lo enviado coinciden con sus asientos; va a la cuenta de la entidad, con la confirmación del destino; y nada del Fondo de actividades con su mismo número', async () => {
     const context = await settledCampaign('Colegio Expediente Liquidación');
     const organizationId = context.organization.id;
     // Un aviso y un registro de una liquidación del Fondo de actividades (otra tabla) que lleva el mismo número.
@@ -442,7 +439,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
       { key: 'payoutNet', recordCents: 2_700, ledgerCents: 2_700 },
       { key: 'payoutSent', recordCents: 2_700, ledgerCents: 2_700 }
     ]);
-    expect(data.ledger.journals.every((journal) => ['PAYOUT_APPROVAL', 'SPLIT_PAYOUT_PROVIDER'].includes(journal.kind))).toBe(true);
+    expect(data.ledger.journals.every((journal) => ['PAYOUT_APPROVAL', 'SPLIT_PAYOUT_ORGANIZATION'].includes(journal.kind))).toBe(true);
     expect(data.ledger.unbalanced).toBe(0);
     expect(data.signatures).toHaveLength(2);
     expect(data.audit.map((row) => row.action)).toEqual(expect.arrayContaining(['payout.requested', 'payout.approved']));
@@ -450,10 +447,11 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     expect(data.emails.map((group) => group.templateKey)).not.toContain('activityFund.paid');
     expect(data.emails.every((group) => group.templateKey.startsWith('payout.'))).toBe(true);
     const text = textOf(data);
-    expect(text).toContain('termina en 1332');
-    expect(text).toContain('Toldos Mediterráneo, S.L.');
+    // Titular: la razón social de la entidad. Y consta que quien la pidió confirmó el destino del dinero (Sprint 5.19, decisión 149).
+    expect(text).toContain(context.organization.legalName);
+    expect(text).toContain('Destino del dinero confirmado por quien la pidió');
+    expect(text).toContain('Justificante adjunto (opcional)');
     expect(text).toContain('Total que salió de la hucha (suma de las tres cifras anteriores): 30,00 €');
-    expect(`${JSON.stringify(data)}\n${text}`).not.toMatch(/ES91|21000418450200051332|B12345674/);
   });
 
   it('un patrocinio cobrado aquí cuyo dinero ya no está en la hucha no cuenta como cobrado; el que llega de otra campaña sí aparece; y unas cifras que no cuadran se dicen', async () => {

@@ -47,7 +47,7 @@ describe('modo de firma de la entidad', () => {
     actions.changeSignatureModeAction.mockResolvedValue({ status: 'OK' });
     renderWithIntl(
       <ApprovalsNoticeProvider>
-        <SignatureModeForm orgSlug="sol" mode="DOUBLE" canChange email="d@sol.example" />
+        <SignatureModeForm generalEmailSet orgSlug="sol" mode="DOUBLE" canChange email="d@sol.example" />
       </ApprovalsNoticeProvider>
     );
     expect(screen.getByTestId('signature-mode-current')).toHaveTextContent('Doble firma');
@@ -63,7 +63,7 @@ describe('modo de firma de la entidad', () => {
   it('con firma única se ofrece volver a doble firma, y quien no es Dirección solo lee el modo', async () => {
     const { unmount } = renderWithIntl(
       <ApprovalsNoticeProvider>
-        <SignatureModeForm orgSlug="sol" mode="SINGLE" canChange email="d@sol.example" />
+        <SignatureModeForm generalEmailSet orgSlug="sol" mode="SINGLE" canChange email="d@sol.example" />
       </ApprovalsNoticeProvider>
     );
     expect(screen.getByTestId('signature-mode-current')).toHaveTextContent('Firma única');
@@ -71,7 +71,7 @@ describe('modo de firma de la entidad', () => {
     unmount();
     renderWithIntl(
       <ApprovalsNoticeProvider>
-        <SignatureModeForm orgSlug="sol" mode="DOUBLE" canChange={false} email="c@sol.example" />
+        <SignatureModeForm generalEmailSet orgSlug="sol" mode="DOUBLE" canChange={false} email="c@sol.example" />
       </ApprovalsNoticeProvider>
     );
     expect(screen.queryByTestId('signature-mode-open')).not.toBeInTheDocument();
@@ -82,7 +82,7 @@ describe('modo de firma de la entidad', () => {
     actions.changeSignatureModeAction.mockResolvedValue({ status: 'ERROR', reason: 'FORBIDDEN' });
     renderWithIntl(
       <ApprovalsNoticeProvider>
-        <SignatureModeForm orgSlug="sol" mode="DOUBLE" canChange email="d@sol.example" />
+        <SignatureModeForm generalEmailSet orgSlug="sol" mode="DOUBLE" canChange email="d@sol.example" />
       </ApprovalsNoticeProvider>
     );
     await userEvent.click(screen.getByTestId('signature-mode-open'));
@@ -96,7 +96,7 @@ describe('modo de firma de la entidad', () => {
     actions.changeSignatureModeAction.mockResolvedValue({ status: 'ERROR', reason: 'ALREADY_IN_MODE' });
     renderWithIntl(
       <ApprovalsNoticeProvider>
-        <SignatureModeForm orgSlug="sol" mode="DOUBLE" canChange email="d@sol.example" />
+        <SignatureModeForm generalEmailSet orgSlug="sol" mode="DOUBLE" canChange email="d@sol.example" />
       </ApprovalsNoticeProvider>
     );
     await userEvent.click(screen.getByTestId('signature-mode-open'));
@@ -109,7 +109,7 @@ describe('modo de firma de la entidad', () => {
   it('antes de pasar a firma única se cuenta todo lo que cambia (nadie más revisa, portería, lo pendiente) y el foco va a la explicación; al cancelar vuelve al botón', async () => {
     renderWithIntl(
       <ApprovalsNoticeProvider>
-        <SignatureModeForm orgSlug="sol" mode="DOUBLE" canChange email="d@sol.example" />
+        <SignatureModeForm generalEmailSet orgSlug="sol" mode="DOUBLE" canChange email="d@sol.example" />
       </ApprovalsNoticeProvider>
     );
     await userEvent.click(screen.getByTestId('signature-mode-open'));
@@ -127,7 +127,7 @@ describe('modo de firma de la entidad', () => {
   it.each(LOCALES)('el modo y su ayuda salen con texto en %s', (locale) => {
     renderWithIntl(
       <ApprovalsNoticeProvider>
-        <SignatureModeForm orgSlug="sol" mode="SINGLE" canChange email="d@sol.example" />
+        <SignatureModeForm generalEmailSet orgSlug="sol" mode="SINGLE" canChange email="d@sol.example" />
       </ApprovalsNoticeProvider>,
       locale
     );

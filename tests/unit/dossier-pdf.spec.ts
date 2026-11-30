@@ -54,6 +54,7 @@ const payout: DossierPayoutView = {
   beneficiaryName: 'Toldos Mediterráneo, S.L.',
   iban: { bank: '2100', last4: '1332' },
   hasProviderInvoice: true,
+  purposeConfirmedAt: at('2026-10-21T09:00:00Z'),
   netPaidCents: 561_000,
   korumFeeSettledCents: 14_440,
   status: 'EXECUTED',
@@ -72,7 +73,7 @@ const common = {
   initiative,
   // Condiciones aceptadas al publicar y un texto anterior de la ficha (Sprint 5.18).
   terms: {
-    accepted: { acceptedAt: at('2026-09-01T07:59:00Z'), publishedAt: at('2026-09-01T08:00:00Z'), purpose: 'PUBLISH' as const, kind: 'BUDGET' as const, bracketBps: 500, digitalFeeUnitCents: null, units: null, capped: null, goalCents: 587_400, exemptUsedCents: 100_000, commissionCents: 22_500, maintFeeCents: 0, gatewayCents: 9_900, totalRetainedCents: 32_400 },
+    accepted: { acceptedAt: at('2026-09-01T07:59:00Z'), publishedAt: at('2026-09-01T08:00:00Z'), purpose: 'PUBLISH' as const, purposeCommitment: true, kind: 'BUDGET' as const, bracketBps: 500, digitalFeeUnitCents: null, units: null, capped: null, goalCents: 587_400, exemptUsedCents: 100_000, commissionCents: 22_500, maintFeeCents: 0, gatewayCents: 9_900, totalRetainedCents: 32_400 },
     textVersions: [{ validFrom: at('2026-09-01T08:00:00Z'), replacedAt: at('2026-09-20T18:00:00Z'), description: 'Toldos para dar sombra al patio de Infantil.', rewardText: 'Merienda de fin de curso', rewardEnabled: true, showPublicBreakdown: true }],
     totalTextVersions: 1
   },

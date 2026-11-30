@@ -1,4 +1,6 @@
 import { SUSPICIOUS_REASONS } from '@/core/ideas/idea-moderation-rules';
+import { payoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
+import { declaredPurposeOf, type DeclaredPurpose } from '@/core/studio/exempt-review-rules';
 import type { Db } from '@/lib/db';
 import type { SessionActor } from '@/repositories/tenant-guard';
 import type { SignerRole } from './double-check-evaluation';
@@ -23,16 +25,19 @@ export type ChallengePreview =
       targetType: 'ESCROW_PAYOUT';
       signerRole: SignerRole;
       expiresAt: Date;
-      /** Liquidación de campaña (Sprint 4.4a): a quién va, los 4 últimos dígitos del IBAN del proveedor (nunca entero) y la factura que se firma. */
+      /**
+       * Liquidación de campaña (Sprint 4.4a): a quién va (desde el Sprint 5.19, siempre la cuenta de la entidad), el justificante si lo hay y, como quien la
+       * pidió confirmó el destino del dinero, de qué es (campaña, o evento o venta) y lo declarado en una campaña al 0 %. Una que hay que pedir de nuevo
+       * (`payoutRequestAgainReason`) no se enseña: su enlace no sirve.
+       */
       payout: {
         initiativeTitle: string;
         walletEscrowId: string;
         netPaidCents: number;
-        destinationType: 'ORGANIZATION' | 'PROVIDER';
         beneficiaryName: string;
-        ibanBank: string | null;
-        ibanLast4: string | null;
         invoiceFileId: string | null;
+        format: 'BUDGET' | 'TICKETING';
+        declared: DeclaredPurpose | null;
         /** Quién la pidió o la cambió por última vez y cuándo: un cambio de destino no pasa desapercibido (auditoría de seguridad del 4.4a, I1). */
         requestedBy: { name: string; at: Date } | null;
       };
@@ -78,16 +83,15 @@ export async function previewChallenge(db: Db, secret: string, actor: SessionAct
       netPaidCents: true,
       destinationType: true,
       beneficiaryName: true,
-      beneficiaryIbanBank: true,
-      beneficiaryIbanLast4: true,
       providerInvoiceFileId: true,
       requestedById: true,
+      purposeConfirmedAt: true,
       createdAt: true,
       updatedAt: true,
-      initiative: { select: { title: true, walletEscrowId: true } }
+      initiative: { select: { title: true, walletEscrowId: true, format: true, exemptPurposeType: true, exemptPayeeName: true } }
     }
   });
-  if (!payout) return INVALID;
+  if (!payout || payoutRequestAgainReason(payout) !== null) return INVALID;
   const requester = payout.requestedById ? await db.user.findUnique({ where: { id: payout.requestedById }, select: { name: true } }) : null;
   return {
     status: 'READY',
@@ -98,11 +102,10 @@ export async function previewChallenge(db: Db, secret: string, actor: SessionAct
       initiativeTitle: payout.initiative.title,
       walletEscrowId: payout.initiative.walletEscrowId,
       netPaidCents: payout.netPaidCents,
-      destinationType: payout.destinationType,
       beneficiaryName: payout.beneficiaryName,
-      ibanBank: payout.beneficiaryIbanBank,
-      ibanLast4: payout.beneficiaryIbanLast4,
       invoiceFileId: payout.providerInvoiceFileId,
+      format: payout.initiative.format,
+      declared: declaredPurposeOf(payout.initiative),
       requestedBy: requester ? { name: requester.name, at: payout.updatedAt ?? payout.createdAt } : null
     }
   };

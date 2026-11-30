@@ -98,6 +98,7 @@ test.describe('QA-VAL03 · venta de vales', () => {
     await expect(page.getByRole('alertdialog')).toContainText('¿Publicar la venta de vales con una meta de');
     await expect(page.getByTestId('studio-tariff-terms')).toContainText('Condiciones económicas de esta venta de vales');
     await page.getByTestId('tariff-acceptance-check').check();
+    await page.getByTestId('purpose-commitment-check').check();
     await page.getByTestId('studio-confirm-publish').click();
     await server(page.getByTestId('studio-published')).toBeVisible(NAVIGATION);
     const initiativeId = Number(new URL(page.url()).searchParams.get('iniciativa'));

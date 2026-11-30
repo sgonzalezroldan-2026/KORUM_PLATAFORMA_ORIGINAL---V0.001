@@ -1,5 +1,5 @@
 import { DOSSIER_TEXT_VERSION_LIMIT, type DossierTerms } from '@/core/dossier/dossier-model';
-import { tariffTermsSchema } from '@/core/studio/tariff-terms';
+import { purposeCommittedIn, tariffTermsSchema } from '@/core/studio/tariff-terms';
 import type { Db } from '@/lib/db';
 
 /**
@@ -9,7 +9,7 @@ import type { Db } from '@/lib/db';
  */
 export async function loadDossierTerms(db: Db, initiativeId: number): Promise<DossierTerms> {
   const [acceptance, versions, totalTextVersions] = await Promise.all([
-    db.tariffAcceptance.findFirst({ where: { initiativeId, publishedAt: { not: null } }, select: { acceptedAt: true, publishedAt: true, purpose: true, termsJson: true } }),
+    db.tariffAcceptance.findFirst({ where: { initiativeId, publishedAt: { not: null } }, select: { acceptedAt: true, publishedAt: true, purpose: true, termsJson: true, purposeCommitment: true } }),
     db.initiativeTextVersion.findMany({
       where: { initiativeId },
       orderBy: { id: 'desc' },
@@ -35,7 +35,8 @@ export async function loadDossierTerms(db: Db, initiativeId: number): Promise<Do
           commissionCents: parsed.data.commissionCents,
           maintFeeCents: parsed.data.maintFeeCents,
           gatewayCents: parsed.data.gatewayCents,
-          totalRetainedCents: parsed.data.totalRetainedCents
+          totalRetainedCents: parsed.data.totalRetainedCents,
+          purposeCommitment: purposeCommittedIn(acceptance)
         }
       : null;
   return { accepted, textVersions: versions.reverse(), totalTextVersions };

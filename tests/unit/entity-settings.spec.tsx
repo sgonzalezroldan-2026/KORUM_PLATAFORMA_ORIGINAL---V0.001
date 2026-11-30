@@ -265,6 +265,22 @@ describe('Sprint 4.2c · ajustes generales en el panel', () => {
     expect(actions.saveEntitySettingsAction).toHaveBeenCalledWith('colegio-sol', { ...SETTINGS, minVotes: 20, phone: '93 123 45 67', publicIndexing: false });
   });
 
+  it('un guardado rechazado por el tope de cambios del email general lo dice junto al campo y retira el «guardado» de la vez anterior (Sprint 5.19)', async () => {
+    actions.saveEntitySettingsAction.mockResolvedValueOnce({ status: 'OK', ideasToDoubleCheck: 0 }).mockResolvedValueOnce({ status: 'ERROR', reason: 'INVALID', fields: ['generalEmailLimit'] });
+    renderWithIntl(
+      <ApprovalsNoticeProvider>
+        <EntitySettingsForm orgSlug="colegio-sol" initial={SETTINGS} canEdit />
+      </ApprovalsNoticeProvider>
+    );
+    const save = screen.getByRole('button', { name: /Guardar los ajustes/ });
+    await userEvent.click(save);
+    await waitFor(() => expect(screen.getByTestId('approvals-notice')).toHaveTextContent('Ajustes guardados.'));
+    await userEvent.click(save);
+    expect(await screen.findByText('Habéis cambiado el email general varias veces hoy. Por seguridad, podréis cambiarlo de nuevo mañana.')).toBeInTheDocument();
+    // El aviso verde del guardado anterior ya no está junto al error.
+    expect(screen.getByTestId('approvals-notice')).toBeEmptyDOMElement();
+  });
+
   it('en solo lectura no hay botón de guardar y los campos están desactivados', () => {
     renderWithIntl(<EntitySettingsForm orgSlug="colegio-sol" initial={SETTINGS} canEdit={false} />);
     expect(screen.queryByRole('button')).toBeNull();

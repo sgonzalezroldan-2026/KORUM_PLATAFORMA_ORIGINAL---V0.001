@@ -189,3 +189,10 @@ export function tariffRatesKey(rates: TariffRates): string {
 
 /** Clave de texto de los gastos y del total: `VOUCHER_TARGET` en una venta de vales sin tope (su objetivo se puede superar). */
 export const termsTextKind = (terms: Pick<TariffTerms, 'kind' | 'capped'>): 'BUDGET' | 'EVENT' | 'VOUCHER' | 'VOUCHER_TARGET' => (terms.kind === 'VOUCHER' && terms.capped === false ? 'VOUCHER_TARGET' : terms.kind);
+
+/**
+ * ¿Lleva una aceptación guardada el compromiso de destino (Sprint 5.19, decisión 150)? Las guardadas desde entonces lo dicen ellas (`purposeCommitment`). Las
+ * de una campaña al 0 % enviada a revisión antes (`REVIEW`) ya exigían el compromiso de destinar lo recaudado a lo declarado, que es el mismo: como lo
+ * aceptado no se retoca, se reconoce aquí, al leerlas, para el expediente.
+ */
+export const purposeCommittedIn = (acceptance: { purpose: 'PUBLISH' | 'REVIEW'; purposeCommitment: boolean }): boolean => acceptance.purposeCommitment || acceptance.purpose === 'REVIEW';

@@ -279,7 +279,7 @@ describe('Liquidación con comercios sin revisar (heredado del Sprint 3.5, punto
     expect(await initiativeOf(init.id)).toMatchObject({ status: 'FUNDRAISING', raisedCents: 25_000 });
     expect(await closeReachedNow(db, init.id)).toBe(true);
     expect(await initiativeOf(init.id)).toMatchObject({ status: 'GOAL_REACHED', raisedCents: 25_000 });
-    const payout = await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: init.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 25_000, korumFeeSettledCents: 0 } });
+    const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: init.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 25_000, korumFeeSettledCents: 0 } });
     const members = await db.organizationMember.findMany({ where: { organizationId: organization.id } });
     for (const member of members) {
       const signedAt = new Date(Date.now() - HOUR);
@@ -347,7 +347,7 @@ describe('Más caminos de devolución de un comercio (auditoría financiera del 
     await approveSponsor(db, directorActor, organization.id, { sponsorId: sponsor.id }, options);
     await paidDonation(organization.id, init.id, 5_000);
     // Liquidada (aprobada): basta con que exista una liquidación aprobada para que el dinero ya no esté en la hucha.
-    await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: init.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 10_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
+    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: init.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 10_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
     expect(await deliver('CHARGEBACK', order, contribution.totalChargedCents)).toMatchObject({ status: 200 });
     const journal = await db.ledgerJournal.findFirstOrThrow({ where: { contributionId: contribution.id, kind: 'CHARGEBACK' }, include: { entries: true } });
     const amounts = Object.fromEntries(journal.entries.map((entry) => [`${entry.direction}:${entry.account}`, entry.amountCents]));

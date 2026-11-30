@@ -196,6 +196,7 @@ export async function submitExemptReview(
         { action: 'exempt_review.submitted', organizationId, targetType: 'Initiative', targetId: String(initiativeId), metadata: { initiativeId, reviewId: review.id, purposeType: stored.exemptPurposeType, withEvidence: evidenceFileId !== null, commitmentVersion } },
         { required: true }
       );
+      // El compromiso de una campaña al 0 % (destinar lo recaudado solo a lo declarado) ya lo exigió quien llama: queda guardado con lo aceptado (decisión 150).
       await recordTariffAcceptance(tx, signer, { organizationId, initiativeId, purpose: 'REVIEW', reviewId: review.id, terms: expected.terms, now });
       await notifySigners(tx, organizationId, 'exemptReview.submitted', String(review.id), { title: stored.title, lastDay: madridIsoDate(deadlineAt), initiativeId });
       return { reviewId: review.id, deadlineAt };

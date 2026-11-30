@@ -1,8 +1,11 @@
 import { enterDoubleCheck } from '@/core/ideas/idea-quorum';
 import { entitySettingsSchema, settingsToColumns } from '@/core/panel/entity-settings-rules';
 import { inTransaction } from '@/lib/db';
+import { reserveAttempt } from '@/lib/rate-limit';
+import { GENERAL_EMAIL_CHANGE_RULE } from '@/lib/rate-limit-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { recordAudit, type SessionActor } from '@/repositories/tenant-guard';
+import { queueGeneralEmailChangedNotice } from '@/services/payouts/release-notice';
 import { requireSigner } from './kyb.service';
 
 /**
@@ -38,10 +41,29 @@ export async function saveEntitySettings(db: KorumPrismaClient, actor: SessionAc
   if (!parsed.success) throw new EntitySettingsError([...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'form')))]);
   const after = settingsToColumns(parsed.data);
 
+  try {
+    return await persistSettings(db, signer, organizationId, after, now);
+  } catch (error) {
+    // Pasar el tope de cambios del email general deshace el guardado entero, también su rastro: se anota aparte, sin ninguna dirección, como los demás topes.
+    if (error instanceof EntitySettingsError && error.fields.includes('generalEmailLimit')) {
+      await recordAudit(db, signer, { action: 'organization.general_email_rate_limited', organizationId, targetType: 'Organization', targetId: organizationId, metadata: { limit: GENERAL_EMAIL_CHANGE_RULE.limit } });
+    }
+    throw error;
+  }
+}
+
+type Signer = Awaited<ReturnType<typeof requireSigner>>;
+
+async function persistSettings(db: KorumPrismaClient, signer: Signer, organizationId: string, after: ReturnType<typeof settingsToColumns>, now: Date): Promise<SaveEntitySettingsResult> {
   return inTransaction(db, async (tx) => {
     // Primero se bloquea la fila de la entidad: dos guardados a la vez se ordenan y el «antes» de cada auditoría es el real (auditoría del 4.2c).
     await tx.organization.updateMany({ where: { id: organizationId }, data: { updatedAt: now } });
     const before = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: BEFORE });
+    // Cambiar o quitar el email general avisa a la dirección anterior, con un tope diario: pasado el tope el cambio no se guarda (ni nada de este
+    // guardado), así ninguna dirección se sustituye sin su aviso (Sprint 5.19).
+    const generalEmailChanged = after.generalEmail !== undefined && after.generalEmail !== before.generalEmail;
+    const previousEmail = generalEmailChanged ? before.generalEmail : null;
+    if (previousEmail && !(await reserveAttempt(tx, `${GENERAL_EMAIL_CHANGE_RULE.prefix}${organizationId}`, GENERAL_EMAIL_CHANGE_RULE, now))) throw new EntitySettingsError(['generalEmailLimit']);
     await tx.organization.update({ where: { id: organizationId }, data: after });
 
     const ideasToDoubleCheck: number[] = [];
@@ -60,13 +82,15 @@ export async function saveEntitySettings(db: KorumPrismaClient, actor: SessionAc
     }
 
     // El teléfono y el email general pueden ser de una persona: en la auditoría solo consta que cambiaron, no su valor.
-    const { phone: phoneBefore, generalEmail: emailBefore, ...restBefore } = before;
+    const { phone: phoneBefore, generalEmail: _emailBefore, ...restBefore } = before;
     const { phone: phoneAfter, generalEmail: emailAfter, ...restAfter } = after;
-    const generalEmailChanged = emailAfter !== undefined && emailAfter !== emailBefore;
+    // La dirección anterior deja de recibir los avisos de la entidad (entre ellos, cada liberación con firma única): se le dice (condiciones §4.3), en el
+    // idioma que la entidad tenía hasta este guardado.
+    if (previousEmail) await queueGeneralEmailChangedNotice(tx, { organizationId, previousEmail, removed: !emailAfter, locale: before.contentLocale, changedAt: now });
     await recordAudit(
       tx,
       signer,
-      { action: 'organization.settings_updated', organizationId, targetType: 'Organization', targetId: organizationId, metadata: { before: restBefore, after: restAfter, phoneChanged: phoneBefore !== phoneAfter, generalEmailChanged, ideasToDoubleCheck } },
+      { action: 'organization.settings_updated', organizationId, targetType: 'Organization', targetId: organizationId, metadata: { before: restBefore, after: restAfter, phoneChanged: phoneBefore !== phoneAfter, generalEmailChanged, ...(generalEmailChanged ? { previousAddressNotified: previousEmail !== null } : {}), ideasToDoubleCheck } },
       { required: true }
     );
     return { ideasToDoubleCheck, portalChanged: before.contentLocale !== after.contentLocale || before.publicIndexing !== after.publicIndexing };

@@ -8,9 +8,10 @@ import { activateCosigner, registerEntityAndEnterPanel } from './panel-support';
 
 /**
  * Sprint 4.4a · Liquidación de una campaña conseguida (QA-S03), como personas reales con cobros simulados: una familia completa la meta y recibe
- * «¡Lo hemos conseguido!»; quien dirige entra en Liquidaciones desde el cuadro de mandos, ve el aviso de los 90 días, elige pagar al proveedor (simulado),
- * corrige un IBAN mal escrito, adjunta la factura y firma con su enlace y su código; la cofirma ve el destinatario y la factura, firma en su navegador y el
- * dinero sale en el acto. La campaña queda cerrada, con el paso siguiente (las fotos). Catalán, axe, 430 px, sin errores de consola.
+ * «¡Lo hemos conseguido!»; quien dirige entra en Liquidaciones desde el cuadro de mandos, ve el aviso de los 90 días y que el dinero va solo a la cuenta de la
+ * entidad (Sprint 5.19, QA-PAY14: ya no hay otro destino), marca la casilla del destino del dinero, adjunta un albarán como justificante (es opcional) y firma
+ * con su enlace y su código; la cofirma ve el destinatario, la confirmación y el justificante, firma en su navegador y el dinero sale en el acto. La campaña
+ * queda cerrada, con el paso siguiente (las fotos). Catalán, axe, 430 px, sin errores de consola.
  * Sprint 4.4b · Campañas vencidas: la entidad lanza la votación o devuelve el 100 %; las familias votan desde su enlace (una pide su devolución) y gana
  * el proyecto con la meta nueva y la comisión proporcional; la otra campaña se devuelve y el panel enseña el progreso.
  */
@@ -70,7 +71,7 @@ async function checkPage(page: Page, isMobile: boolean) {
 }
 
 test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
-  test('meta → aviso a la familia → Liquidaciones con aviso de 90 días → proveedor con factura → doble firma → enviada y cerrada', async ({ page, browser, request, isMobile }, testInfo) => {
+  test('meta → aviso a la familia → Liquidaciones con aviso de 90 días → solo a la entidad, casilla del destino y justificante opcional → doble firma → enviada y cerrada', async ({ page, browser, request, isMobile }, testInfo) => {
     const errors = trackConsoleErrors(page);
     const entity = await registerEntityAndEnterPanel(page, isMobile);
     const cosigner = await activateCosigner(browser, entity, page.viewportSize());
@@ -135,20 +136,18 @@ test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
     await expect(page.getByTestId(`payout-window-${initiativeId}`)).toContainText(/Liquidadla antes del .+ \(quedan (89|90) días\)/);
     await checkPage(page, isMobile);
 
-    // --- Al proveedor: un IBAN mal escrito y la factura que falta se dicen junto a su campo ---
+    // --- Solo a la cuenta de la entidad (QA-PAY14): no se ofrece otro destino; falta la casilla del destino del dinero y se dice junto a ella ---
     const form = page.getByTestId(`payout-form-${initiativeId}`);
-    await form.getByLabel(/Directamente al proveedor/).check();
-    await form.getByLabel('Nombre o razón social del proveedor').fill('Toldos Mediterráneo, S.L.');
-    await form.getByLabel('CIF o NIF del proveedor').fill('B12345674');
-    await form.getByLabel('IBAN del proveedor').fill('ES91 2100 0418 4502 0005 1333');
+    await expect(page.getByTestId(`payout-destination-${initiativeId}`)).toContainText('A la cuenta verificada de');
+    await expect(form.getByRole('radio')).toHaveCount(0);
+    await expect(form).not.toContainText('IBAN');
     await form.getByRole('button', { name: /Pedir la liquidación y firmar/ }).click();
-    await expect(form.getByRole('alert').first()).toContainText('El IBAN no es válido');
-    await expect(form.getByLabel('IBAN del proveedor')).toBeFocused();
-    await form.getByLabel('IBAN del proveedor').fill('ES91 2100 0418 4502 0005 1332');
-    await form.getByRole('button', { name: /Pedir la liquidación y firmar/ }).click();
-    await expect(form.getByRole('alert')).toContainText('Adjuntad la factura');
-    await form.getByLabel('Factura (o proforma) del proveedor').setInputFiles({ name: 'factura-toldos.pdf', mimeType: 'application/pdf', buffer: PDF });
-    await server(form.getByTestId('payout-invoice-ready')).toContainText('factura-toldos.pdf');
+    await expect(form.getByRole('alert')).toContainText('Marcad la casilla del destino del dinero');
+    await expect(form.getByTestId('payout-purpose-check')).toBeFocused();
+    await form.getByTestId('payout-purpose-check').check();
+    // El justificante es opcional: aquí, un albarán.
+    await form.getByLabel('Justificante (opcional)').setInputFiles({ name: 'albaran-toldos.pdf', mimeType: 'application/pdf', buffer: PDF });
+    await server(form.getByTestId('payout-invoice-ready')).toContainText('albaran-toldos.pdf');
     const directorSince = Date.now();
     await form.getByRole('button', { name: /Pedir la liquidación y firmar/ }).click();
     const notice = page.getByTestId('approvals-notice');
@@ -156,18 +155,20 @@ test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
     await expect(notice).toBeFocused();
     const pending = page.getByTestId(`payout-pending-${initiativeId}`);
     await expect(pending).toContainText('Doble firma: 0 de 2');
-    await expect(pending).toContainText('IBAN con código de entidad 2100, acabado en 1332');
+    await expect(pending).toContainText('Para la cuenta de');
+    await expect(pending.getByTestId('payout-purpose-confirmed')).toContainText('confirmó que el dinero se destina a lo que describe la campaña');
     await expect(page.getByTestId('payout-requested-by')).toContainText('Pedida o cambiada por última vez por');
-    await expect(pending).not.toContainText('2100 0418');
     await checkPage(page, isMobile);
 
     // --- 1ª firma (dirección) con su enlace y su código ---
     const cosignerSince = Date.now();
     const director = await signingEmail(entity.director, directorSince, title);
     await page.goto(director.path);
-    await server(page.getByTestId('sign-payout-beneficiary')).toContainText('Para: Toldos Mediterráneo, S.L. · IBAN con código de entidad 2100, acabado en 1332');
+    await server(page.getByTestId('sign-payout-beneficiary')).toContainText(/^Para: .+/);
+    await expect(page.getByTestId('sign-payout-beneficiary')).not.toContainText('IBAN');
+    await expect(page.getByTestId('sign-payout-purpose')).toContainText('Quien la pidió confirmó que el dinero se destina a lo que describe la campaña');
     await expect(page.getByTestId('sign-payout-requested')).toContainText('Pedida o cambiada por última vez por');
-    await expect(page.getByRole('link', { name: 'Ver la factura del proveedor' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver el justificante' })).toBeVisible();
     await checkPage(page, isMobile);
     await page.getByLabel('Código de 6 dígitos del email').fill(director.otp);
     await page.getByRole('button', { name: 'Firmar' }).click();
@@ -176,7 +177,8 @@ test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
     // --- 2ª firma (cofirma) en su navegador: se aprueba y se envía en el acto ---
     const other = await signingEmail(entity.cosigner, cosignerSince, title);
     await cosigner.page.goto(other.path);
-    await server(cosigner.page.getByTestId('sign-payout-beneficiary')).toContainText('Toldos Mediterráneo');
+    await server(cosigner.page.getByTestId('sign-payout-beneficiary')).toContainText(/^Para: .+/);
+    await expect(cosigner.page.getByTestId('sign-payout-purpose')).toBeVisible();
     await cosigner.page.getByLabel('Código de 6 dígitos del email').fill(other.otp);
     await cosigner.page.getByRole('button', { name: 'Firmar' }).click();
     await server(cosigner.page.getByRole('heading', { name: '¡Firma completa!' })).toBeVisible();
@@ -185,15 +187,16 @@ test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
     await checkPage(cosigner.page, isMobile);
     await cosigner.page.getByRole('link', { name: 'Volver a Liquidaciones' }).click();
 
-    // --- Historial: enviada al proveedor; la campaña está cerrada y el siguiente paso son las fotos ---
+    // --- Historial: enviada a la cuenta de la entidad; la campaña está cerrada y el siguiente paso son las fotos ---
     const history = cosigner.page.getByTestId(`payout-history-${initiativeId}`);
     await server(history).toContainText('Enviada');
-    await expect(history).toContainText('Toldos Mediterráneo, S.L. (IBAN con código de entidad 2100, acabado en 1332)');
+    await expect(history).toContainText('a la cuenta de');
+    await expect(history).not.toContainText('IBAN');
     await expect(cosigner.page.getByTestId(`payout-photos-${initiativeId}`)).toBeVisible();
     await checkPage(cosigner.page, isMobile);
-    const { rows } = await withE2eDb((db) => db.query(`SELECT i.status, p.status AS payout, p."destinationSplitId" FROM "Initiative" i JOIN "EscrowPayout" p ON p."initiativeId" = i.id WHERE i.id = $1`, [initiativeId]));
-    expect(rows[0]).toMatchObject({ status: 'CLOSED', payout: 'EXECUTED' });
-    expect(String(rows[0].destinationSplitId)).toMatch(/^MOCK-PRV-/);
+    const { rows } = await withE2eDb((db) => db.query(`SELECT i.status, p.status AS payout, p."destinationType"::text AS destination, p."destinationSplitId" = o."paycometSplitId" AS "toEntity", p."purposeConfirmedAt" IS NOT NULL AS confirmed FROM "Initiative" i JOIN "EscrowPayout" p ON p."initiativeId" = i.id JOIN "Organization" o ON o.id = i."organizationId" WHERE i.id = $1`, [initiativeId]));
+    // El dinero ha ido a la cuenta de la entidad en PAYCOMET, y consta la confirmación del destino.
+    expect(rows[0]).toMatchObject({ status: 'CLOSED', payout: 'EXECUTED', destination: 'ORGANIZATION', toEntity: true, confirmed: true });
     const executed = await emailTo(entity.director, cosignerSince, (text) => text.includes('¡Liquidación hecha!'));
     expect(executed).toContain('Subir las fotos del Después');
 

@@ -1,17 +1,19 @@
 import { planPayoutSplits, SPLIT_WINDOW_DAYS } from '@/core/finance/campaign-window';
 import { findBlockingSuspension, findPayoutBlockingSuspension } from '@/repositories/entity-standing';
 import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
-import { payoutApprovalLines, splitTransferLines } from '@/core/finance/payment-journals';
-import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
+import { payoutApprovalLines } from '@/core/finance/payment-journals';
+import { payoutFigures, payoutRequestAgainReason, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
 import { isGoalMet } from '@/core/ticketing/ticket-goal';
 import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
 import { shrinkReservedMaintenance } from '@/core/finance/quota-reservation';
-import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { evaluateDoubleCheck, type SignatureInvalidReason } from '@/core/security/double-check-evaluation';
 import { payoutDigestFor } from '@/core/security/signature-hash';
 import { inTransaction, type Db } from '@/lib/db';
+import { queueReleaseNotice } from '@/services/payouts/release-notice';
 import { closeInitiativeAfterPayout } from './campaign-close';
 import { payoutCandidates } from './payout-candidates';
+import { PayoutNotAllowedError } from './payout-errors';
+import { recordSplitDone } from './payout-splits';
 import { PaymentProviderError, type PaymentProvider } from './payment-provider';
 
 /**
@@ -20,36 +22,12 @@ import { PaymentProviderError, type PaymentProvider } from './payment-provider';
  * enviarlo, para reanudar sin repetir: si se corta la conexión, ese reparto queda en `SENDING` y una persona comprueba qué pasó, porque
  * reenviarlo a ciegas podría pagar dos veces. La cuenta destino se fija al aprobar: las firmas valen para esa cuenta y no para otra.
  *
- * El destino es la cuenta de la entidad en Paycomet o, si el proveedor de pagos lo permite, la del proveedor que eligió la entidad (Sprint 4.4a): su
- * cuenta la resuelve quien llama a partir del IBAN descifrado y aquí solo se comprueba que corresponde a lo firmado (`beneficiaryDigest`).
+ * El destino es **siempre** la cuenta verificada de la entidad en Paycomet (Sprint 5.19, decisión 36): el pago directo a un proveedor queda aplazado y una
+ * liquidación que lo tuviera como destino no se aprueba (hay que pedirla de nuevo). Con firma única, la liberación se avisa al email general de la entidad
+ * (decisión 37, `queueReleaseNotice`).
  */
 
-/** Por qué no se aprueba o no se envía: lo traduce la pantalla de quien firma (Sprint 4.4a). */
-export type PayoutBlockCode =
-  | 'NOT_GOAL'
-  | 'SPONSORS_PENDING'
-  | 'FIGURES_CHANGED'
-  | 'ESCROW_MISMATCH'
-  | 'KYB_NOT_VERIFIED'
-  | 'DESTINATION_ACCOUNT_MISSING'
-  | 'INVOICE_INVALID'
-  | 'PROVIDER_UNAVAILABLE'
-  | 'SIGNATURES'
-  | 'WINDOW_EXPIRED'
-  | 'REFUND_WINDOW_OPEN'
-  /** KORUM ha suspendido la entidad o esa campaña (Sprint 5.10d) y no ha dejado liquidar su dinero: no sale nada hacia la entidad. */
-  | 'ENTITY_SUSPENDED'
-  | 'WRONG_STATUS';
-
-export class PayoutNotAllowedError extends Error {
-  readonly code: PayoutBlockCode;
-
-  constructor(payoutId: number, reason: string, code: PayoutBlockCode = 'WRONG_STATUS') {
-    super(`La liquidación ${payoutId} no se puede ejecutar: ${reason}.`);
-    this.name = 'PayoutNotAllowedError';
-    this.code = code;
-  }
-}
+export { PayoutNotAllowedError, type PayoutBlockCode } from './payout-errors';
 
 /** Hay firmas guardadas que no superan la comprobación: manipuladas, sin OTP, de otro importe o de quien ya no tiene el rol. */
 class PayoutSignaturesRejectedError extends PayoutNotAllowedError {
@@ -71,28 +49,25 @@ function assertVerifiedOrganization(payoutId: number, organization: { kybStatus:
 
 /**
  * Con la entidad o la campaña suspendidas no sale dinero hacia la entidad (condiciones §15.2), salvo que el Super-Admin haya dejado liquidar esa campaña
- * (decisión 97), y entonces solo a la cuenta verificada de la propia entidad, nunca a un proveedor.
+ * (decisión 97), y entonces solo a la cuenta verificada de la propia entidad.
  */
-async function assertPayoutNotSuspended(db: Db, payoutId: number, organizationId: string, initiativeId: number, destinationType: string): Promise<void> {
+async function assertPayoutNotSuspended(db: Db, payoutId: number, organizationId: string, initiativeId: number): Promise<void> {
   if (!(await findBlockingSuspension(db, organizationId, initiativeId))) return;
-  if (destinationType !== 'ORGANIZATION' || (await findPayoutBlockingSuspension(db, organizationId, initiativeId))) {
-    throw new PayoutNotAllowedError(payoutId, 'la entidad o la campaña están suspendidas', 'ENTITY_SUSPENDED');
-  }
+  if (await findPayoutBlockingSuspension(db, organizationId, initiativeId)) throw new PayoutNotAllowedError(payoutId, 'la entidad o la campaña están suspendidas', 'ENTITY_SUSPENDED');
 }
 
-/** Cuenta del proveedor resuelta por quien llama desde el IBAN descifrado, y la huella que dio ese IBAN (debe ser la firmada). */
-export interface ProviderDestination {
-  splitId: string;
-  beneficiaryDigest: string;
-}
+const REQUEST_AGAIN_TEXT: Record<PayoutRequestAgainReason, string> = {
+  PROVIDER_UNAVAILABLE: 'el pago directo a un proveedor está aplazado: el dinero se entrega solo a la cuenta de la entidad',
+  PURPOSE_NOT_CONFIRMED: 'falta la confirmación del destino del dinero: hay que pedirla de nuevo'
+};
 
 /**
  * Comprueba las dos firmas y que las cifras cuadran, reparte el neto entre los cobros y mueve el dinero de la hucha a lo debido a la entidad.
  * Las firmas se verifican aquí, en la misma transacción que mueve el dinero: huella, OTP y que cada firmante sigue teniendo su rol.
  */
-export async function approvePayout(db: Db, payoutId: number, signatureSecret: string, now: Date = new Date(), options: { providerDestination?: ProviderDestination } = {}): Promise<{ approved: boolean; splits: number }> {
+export async function approvePayout(db: Db, payoutId: number, signatureSecret: string, now: Date = new Date()): Promise<{ approved: boolean; splits: number }> {
   try {
-    return await approveSignedPayout(db, payoutId, signatureSecret, now, options.providerDestination ?? null);
+    return await approveSignedPayout(db, payoutId, signatureSecret, now);
   } catch (error) {
     // Una vez por liquidación: la tarea diaria vuelve a intentarlo y no debe llenar la auditoría con el mismo rechazo.
     if (error instanceof PayoutSignaturesRejectedError && error.reasons.length > 0) {
@@ -103,7 +78,7 @@ export async function approvePayout(db: Db, payoutId: number, signatureSecret: s
   }
 }
 
-async function approveSignedPayout(db: Db, payoutId: number, signatureSecret: string, now: Date, providerDestination: ProviderDestination | null): Promise<{ approved: boolean; splits: number }> {
+async function approveSignedPayout(db: Db, payoutId: number, signatureSecret: string, now: Date): Promise<{ approved: boolean; splits: number }> {
   return inTransaction(db, async (tx) => {
     const { initiativeId } = await tx.escrowPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { initiativeId: true } });
     // Se bloquea la iniciativa antes de leer nada: un contracargo simultáneo espera, y después ya la verá liquidada.
@@ -112,28 +87,27 @@ async function approveSignedPayout(db: Db, payoutId: number, signatureSecret: st
       where: { id: payoutId },
       include: {
         signatures: true,
-        organization: { select: { paycometSplitId: true, kybStatus: true, archivedAt: true } },
+        organization: { select: { paycometSplitId: true, kybStatus: true, archivedAt: true, generalEmail: true, contentLocale: true } },
         providerInvoiceFile: { select: { sha256: true, organizationId: true, purpose: true, deletedAt: true } }
       }
     });
     if (payout.status !== 'PENDING_DOUBLE_CHECK') return { approved: false, splits: 0 };
-    const account = payout.destinationType === 'PROVIDER' ? (providerDestination?.splitId ?? null) : payout.organization.paycometSplitId;
-    const doubleCheck = await evaluateDoubleCheck(tx, signatureSecret, { organizationId: payout.organizationId, targetType: 'ESCROW_PAYOUT', targetId: payoutId, targetDigest: payoutDigestFor(signatureSecret, payout, payout.organization.paycometSplitId) }, payout.signatures);
+    // Solo a la cuenta verificada de la entidad (decisión 36) y con el destino del dinero confirmado por quien la pidió (decisión 149): una liquidación
+    // pedida hacia un proveedor, o antes de que existiera la casilla, no se aprueba; se pide de nuevo.
+    const requestAgain = payoutRequestAgainReason(payout);
+    if (requestAgain) throw new PayoutNotAllowedError(payoutId, REQUEST_AGAIN_TEXT[requestAgain], requestAgain);
+    const account = payout.organization.paycometSplitId;
+    const doubleCheck = await evaluateDoubleCheck(tx, signatureSecret, { organizationId: payout.organizationId, targetType: 'ESCROW_PAYOUT', targetId: payoutId, targetDigest: payoutDigestFor(signatureSecret, payout, account) }, payout.signatures);
     if (!doubleCheck.complete) throw new PayoutSignaturesRejectedError(payoutId, payout.organizationId, doubleCheck.invalid.map((entry) => entry.reason));
     assertVerifiedOrganization(payoutId, payout.organization);
-    // La factura: de esta entidad, de proveedor y sin borrar (heredado del Sprint 2.2). Su contenido ya está dentro de la huella firmada.
+    // El justificante es opcional (decisión 149), pero el adjunto forma parte de lo firmado: tiene que seguir siendo de esta entidad, un justificante de
+    // liquidación y estar sin borrar (heredado del Sprint 2.2). Su contenido ya está dentro de la huella firmada.
     const invoice = payout.providerInvoiceFile;
-    // Un pago al proveedor la lleva siempre; una adjunta tiene que valer. Que una campaña de presupuesto la adjunte lo exige la petición (QA-S03).
-    const invoiceNeeded = payout.destinationType === 'PROVIDER' || payout.providerInvoiceFileId !== null;
-    if (invoiceNeeded && !(invoice && invoice.organizationId === payout.organizationId && invoice.purpose === 'PROVIDER_INVOICE' && invoice.deletedAt === null)) {
-      throw new PayoutNotAllowedError(payoutId, 'falta una factura válida del proveedor', 'INVOICE_INVALID');
-    }
-    if (payout.destinationType === 'PROVIDER') {
-      if (!providerDestination) throw new PayoutNotAllowedError(payoutId, 'pagar directamente a un proveedor está pendiente de confirmar con Paycomet', 'PROVIDER_UNAVAILABLE');
-      if (payout.beneficiaryDigest === null || providerDestination.beneficiaryDigest !== payout.beneficiaryDigest) throw new PayoutNotAllowedError(payoutId, 'la cuenta del proveedor no es la firmada', 'SIGNATURES');
+    if (payout.providerInvoiceFileId !== null && !(invoice && invoice.organizationId === payout.organizationId && invoice.purpose === 'PROVIDER_INVOICE' && invoice.deletedAt === null)) {
+      throw new PayoutNotAllowedError(payoutId, 'el justificante adjunto ya no es válido', 'INVOICE_INVALID');
     }
     if (!account) throw new PayoutNotAllowedError(payoutId, 'no hay cuenta destino en Paycomet', 'DESTINATION_ACCOUNT_MISSING');
-    await assertPayoutNotSuspended(tx, payoutId, payout.organizationId, initiativeId, payout.destinationType);
+    await assertPayoutNotSuspended(tx, payoutId, payout.organizationId, initiativeId);
 
     // Un evento cuya fecha ya pasó se liquida aunque un contracargo lo baje de la meta: ya no puede vender más.
     const eventHeld = initiative.format === 'TICKETING' && initiative.closesAt <= now;
@@ -184,36 +158,29 @@ async function approveSignedPayout(db: Db, payoutId: number, signatureSecret: st
         gatewayInGoalCents: figures.gatewayInGoalCents + figures.surplus.surplusGatewayCents
       })
     });
-    await tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: payout.organizationId, action: 'payout.approved', targetType: 'EscrowPayout', targetId: String(payoutId), metadataJson: { netPaidCents: payout.netPaidCents, splits: plan.length, destinationType: payout.destinationType } } });
-    return { approved: true, splits: plan.length };
-  });
-}
-
-async function recordSplitDone(
-  db: Db,
-  split: { id: number; payoutId: number; amountCents: number; contributionId: number },
-  payout: { organizationId: string; initiativeId: number; destinationType: 'ORGANIZATION' | 'PROVIDER' },
-  splitAuthCode: string,
-  now: Date
-): Promise<boolean> {
-  const { destinationType, ...scope } = payout;
-  return inTransaction(db, async (tx) => {
-    const { count } = await tx.escrowPayoutSplit.updateMany({ where: { id: split.id, status: 'SENDING' }, data: { status: 'DONE', splitAuthCode, executedAt: now, errorMessage: null } });
-    if (count === 0) return false;
-    // Al proveedor se paga por cuenta de la entidad (sale de lo que se le debe), pero el asiento dice a quién (auditoría financiera del 4.4a, M1).
-    await postJournal(tx, {
-      ...scope,
-      payoutId: split.payoutId,
-      contributionId: split.contributionId,
-      idempotencyKey: `payment:split:${split.id}`,
-      kind: destinationType === 'PROVIDER' ? 'SPLIT_PAYOUT_PROVIDER' : 'SPLIT_PAYOUT_ORGANIZATION',
-      description: destinationType === 'PROVIDER' ? `Reparto al proveedor elegido por la entidad desde el cobro ${split.contributionId}` : `Reparto a la entidad del cobro ${split.contributionId}`,
-      paycometReference: splitAuthCode,
-      occurredAt: now,
-      createdById: 'system',
-      lines: splitTransferLines(payout.organizationId, split.amountCents)
+    // Con firma única, cada liberación de dinero se avisa al email general de la entidad, si lo tiene, para que alguien más la vea (decisión 37).
+    const generalEmailNotified = await queueReleaseNotice(tx, {
+      kind: 'CAMPAIGN',
+      mode: doubleCheck.mode,
+      organizationId: payout.organizationId,
+      generalEmail: payout.organization.generalEmail,
+      locale: payout.organization.contentLocale,
+      payoutId,
+      initiativeId,
+      amountCents: payout.netPaidCents,
+      signerUserIds: payout.signatures.map((signature) => signature.signerUserId)
     });
-    return true;
+    await tx.auditLog.create({
+      data: {
+        actorType: 'SYSTEM',
+        organizationId: payout.organizationId,
+        action: 'payout.approved',
+        targetType: 'EscrowPayout',
+        targetId: String(payoutId),
+        metadataJson: { netPaidCents: payout.netPaidCents, splits: plan.length, destinationType: payout.destinationType, signatureMode: doubleCheck.mode, generalEmailNotified }
+      }
+    });
+    return { approved: true, splits: plan.length };
   });
 }
 
@@ -230,11 +197,13 @@ export async function executeApprovedPayout(db: Db, provider: PaymentProvider, p
   const payout = await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId }, include: { organization: { select: { kybStatus: true, archivedAt: true } } } });
   if (payout.status === 'EXECUTED') return { status: 'EXECUTED', doneCents: payout.netPaidCents };
   if (payout.status === 'PENDING_DOUBLE_CHECK') throw new PayoutNotAllowedError(payoutId, 'aún no está aprobada');
+  // Solo sale dinero hacia la cuenta de la entidad (decisión 36): una liquidación aprobada hacia un proveedor antes del Sprint 5.19 (simulador) ya no se envía.
+  if (payout.destinationType !== 'ORGANIZATION') throw new PayoutNotAllowedError(payoutId, REQUEST_AGAIN_TEXT.PROVIDER_UNAVAILABLE, 'PROVIDER_UNAVAILABLE');
   assertVerifiedOrganization(payoutId, payout.organization);
-  await assertPayoutNotSuspended(db, payoutId, payout.organizationId, payout.initiativeId, payout.destinationType);
+  await assertPayoutNotSuspended(db, payoutId, payout.organizationId, payout.initiativeId);
   const { destinationSplitId } = payout;
   if (!destinationSplitId) throw new PayoutNotAllowedError(payoutId, 'no tiene una cuenta destino fijada al aprobar', 'DESTINATION_ACCOUNT_MISSING');
-  const scope = { organizationId: payout.organizationId, initiativeId: payout.initiativeId, destinationType: payout.destinationType };
+  const scope = { organizationId: payout.organizationId, initiativeId: payout.initiativeId };
 
   await db.escrowPayout.updateMany({ where: { id: payoutId, status: { in: ['APPROVED', 'FAILED'] } }, data: { status: 'PROCESSING' } });
   const splits = await db.escrowPayoutSplit.findMany({ where: { payoutId, status: { not: 'CANCELLED' } }, orderBy: { id: 'asc' }, include: { contribution: { select: { paycometOrder: true, paycometAuthCode: true, createdAt: true, status: true } } } });
@@ -290,30 +259,3 @@ export async function executeApprovedPayout(db: Db, provider: PaymentProvider, p
   return { status: 'EXECUTED', doneCents };
 }
 
-/**
- * Resuelve un reparto de resultado desconocido, cuando una persona ya ha comprobado en Paycomet qué pasó: con `splitAuthCode` se hizo; con
- * `null`, no se hizo y vuelve a estar pendiente. Solo actúa si sigue en `SENDING`: dos resoluciones cruzadas no pueden pagar dos veces.
- * Solo un Super-Admin verificado (`VerifiedSuperadminActor`) puede resolverlo, como `resolveUnknownRefund`.
- */
-export async function resolveUnknownSplit(db: Db, actor: VerifiedSuperadminActor, splitId: number, resolution: { splitAuthCode: string | null }, now: Date = new Date()): Promise<void> {
-  assertVerifiedSuperadmin(actor, 'payout.resolve_unknown_split', now);
-  const code = resolution.splitAuthCode;
-  if (code !== null && code.trim() === '') throw new RangeError('El código de autorización del reparto no puede estar vacío');
-  const split = await db.escrowPayoutSplit.findUniqueOrThrow({ where: { id: splitId }, include: { payout: { select: { organizationId: true, initiativeId: true, destinationType: true } } } });
-  await inTransaction(db, async (tx) => {
-    await revalidateActor(tx, actor, 'payout.resolve_unknown_split', now);
-    const applied = code !== null ? await recordSplitDone(tx, split, split.payout, code, now) : (await tx.escrowPayoutSplit.updateMany({ where: { id: splitId, status: 'SENDING' }, data: { status: 'PENDING', errorMessage: null } })).count === 1;
-    if (!applied) throw new PayoutNotAllowedError(split.payoutId, `el reparto ${splitId} ya no tiene un resultado desconocido`);
-    await tx.auditLog.create({
-      data: {
-        actorType: 'USER',
-        actorUserId: actor.userId,
-        organizationId: split.payout.organizationId,
-        action: 'payout.split_resolved',
-        targetType: 'EscrowPayoutSplit',
-        targetId: String(splitId),
-        metadataJson: { done: code !== null, amountCents: split.amountCents }
-      }
-    });
-  });
-}

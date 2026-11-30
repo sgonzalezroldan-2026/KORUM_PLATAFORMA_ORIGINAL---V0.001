@@ -332,7 +332,7 @@ describe('QA-SEC03 · doble firma', () => {
     const initiative = await createInitiative(db, organizationId, { status: 'GOAL_REACHED', goalCents: 3_000 });
     // Un pago al proveedor lleva sus datos cifrados (Sprint 4.4a); aquí sin factura, que es lo que se comprueba.
     const provider = overrides.destinationType === 'PROVIDER' ? { beneficiaryIbanEnc: 'cifrado', providerCifEnc: 'cifrado', beneficiaryKeyVersion: 1, beneficiaryDigest: 'huella-del-proveedor' } : {};
-    const payout = await db.escrowPayout.create({ data: { organizationId, initiativeId: initiative.id, destinationType: overrides.destinationType ?? 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200, ...provider } });
+    const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId: initiative.id, destinationType: overrides.destinationType ?? 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200, ...provider } });
     return { payout, target: { targetType: 'ESCROW_PAYOUT', payoutId: payout.id } as SignatureTarget };
   }
 
@@ -522,7 +522,7 @@ describe('QA-SEC03 · doble firma', () => {
     await closeReachedNow(db, initiative.id);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('GOAL_REACHED');
 
-    const payout = await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 900, korumFeeSettledCents: 100 } });
+    const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 900, korumFeeSettledCents: 100 } });
     const target = { targetType: 'ESCROW_PAYOUT', payoutId: payout.id } as SignatureTarget;
     const first = await requestSignature(db, SECRET, directorActor, organization.id, target, NOW);
     const signed = await completeSignature(db, SECRET, directorActor, { token: first.token, otp: first.otp }, NOW);
@@ -638,10 +638,10 @@ describe('QA-SEC03 · doble firma', () => {
     expect(result).toEqual({ status: 'NOT_ALLOWED', reason: 'TWO_FACTOR_REQUIRED' });
   });
 
-  it('una liquidación a proveedor no se puede firmar sin su factura', async () => {
+  it('una liquidación antigua hacia un proveedor ya no se puede firmar: el dinero va solo a la cuenta de la entidad (Sprint 5.19, decisión 36)', async () => {
     const { organization, directorActor } = await team();
     const { target } = await payoutTarget(organization.id, { destinationType: 'PROVIDER' });
-    await expect(requestSignature(db, SECRET, directorActor, organization.id, target, NOW)).rejects.toMatchObject({ reason: 'PROVIDER_INVOICE_MISSING' });
+    await expect(requestSignature(db, SECRET, directorActor, organization.id, target, NOW)).rejects.toMatchObject({ reason: 'TARGET_CLOSED' });
     await expect(requestSignature(db, SECRET, directorActor, organization.id, target, NOW)).rejects.toBeInstanceOf(DoubleCheckNotAllowedError);
   });
 });

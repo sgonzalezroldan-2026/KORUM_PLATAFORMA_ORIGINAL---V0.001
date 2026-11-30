@@ -1,4 +1,5 @@
-import { invoiceRequired, payoutFigures, payoutFiguresMatch, payoutWindow } from '@/core/payouts/campaign-payout-rules';
+import { payoutFigures, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
+import { declaredPurposeOf, type DeclaredPurpose } from '@/core/studio/exempt-review-rules';
 import { evaluateDoubleCheck, requiredRolesFor, type SignerRole } from '@/core/security/double-check-evaluation';
 import { payoutDigestFor } from '@/core/security/signature-hash';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -24,8 +25,13 @@ export interface PendingPayoutView {
   /** Quién la pidió o la cambió por última vez (auditoría de seguridad del 4.4a, I1). */
   requestedBy: string | null;
   netPaidCents: number;
+  /** Quien la pidió marcó que el dinero se destina a lo que describe la campaña (Sprint 5.19, decisión 149). Las anteriores no la llevan. */
+  purposeConfirmed: boolean;
+  /** Tal como está no se puede firmar ni aprobar (iba a un proveedor, o le falta esa confirmación): hay que pedirla de nuevo. La misma regla que el servidor. */
+  requestAgain: PayoutRequestAgainReason | null;
+  /** Justificante opcional (factura, proforma, albarán…). */
   invoice: { fileId: string; mimeType: string; sizeBytes: number } | null;
-  /** La factura sigue siendo válida (de la entidad, de proveedor, sin borrar); si no, nadie puede firmar hasta adjuntar otra. */
+  /** El justificante adjunto sigue siendo válido (de la entidad, sin borrar); si no, nadie puede firmar hasta adjuntar otro o quitarlo. */
   invoiceValid: boolean;
   /** Las cifras ya no cuadran con lo recaudado (un contracargo): hay que volver a pedirla, y a firmarla. */
   stale: boolean;
@@ -48,7 +54,8 @@ export interface ReadyInitiativeView {
   gatewayInGoalCents: number;
   /** Reserva adicional del proyecto (Sprint 5.17b): lo recaudado de más, su comisión (ya dentro de `korumFeeCents`) y el coste real de su pasarela. */
   surplus: { surplusCents: number; surplusFeeCents: number; surplusGatewayCents: number; surplusNetCents: number };
-  invoiceRequired: boolean;
+  /** Campaña al 0 %: el destino que declaró al publicarse y a quién se pagará, a la vista de quien pide y de quien firma (decisión 143). */
+  declared: DeclaredPurpose | null;
   blockers: PayoutBlocker[];
   window: { deadline: string; daysLeft: number } | null;
   pending: PendingPayoutView | null;
@@ -81,10 +88,12 @@ export interface CampaignPayoutsView {
   history: PayoutHistoryView[];
   /** Documentos del titular verificados y entidad activa: sin eso no se puede pedir nada. */
   payable: boolean;
-  /** La entidad tiene su cuenta en Paycomet (para recibir el dinero ella). */
+  /** La entidad tiene su cuenta en Paycomet: el dinero solo se entrega ahí (Sprint 5.19, decisión 36). */
   organizationAccount: boolean;
-  /** El proveedor de pagos sabe pagar directamente a un proveedor (hoy solo el simulador: pendiente de Paycomet). */
-  providerPayoutAvailable: boolean;
+  /** Titular de esa cuenta: la razón social de la entidad. */
+  beneficiaryName: string;
+  /** Firma única sin email general: el aviso de cada liberación no le llega a nadie más y el panel lo recuerda (decisión 151). */
+  generalEmailMissing: boolean;
 }
 
 type Rows = Awaited<ReturnType<typeof loadCampaignPayoutRows>>;
@@ -119,6 +128,8 @@ async function pendingView(db: KorumPrismaClient, secret: string, actor: Session
     ibanLast4: row.beneficiaryIbanLast4,
     requestedBy: signers.find((entry) => entry.userId === row.requestedById)?.name ?? null,
     netPaidCents: row.netPaidCents,
+    purposeConfirmed: row.purposeConfirmedAt !== null,
+    requestAgain: payoutRequestAgainReason(row),
     invoice: file ? { fileId: file.id, mimeType: file.mimeType, sizeBytes: file.sizeBytes } : null,
     invoiceValid: file !== null && file.organizationId === organizationId && file.purpose === 'PROVIDER_INVOICE' && file.deletedAt === null,
     stale: !payoutFiguresMatch(row, initiative),
@@ -130,7 +141,7 @@ async function pendingView(db: KorumPrismaClient, secret: string, actor: Session
   };
 }
 
-export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, options: { providerPayoutAvailable: boolean }, now: Date = new Date()): Promise<CampaignPayoutsView> {
+export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, now: Date = new Date()): Promise<CampaignPayoutsView> {
   const rows = await loadCampaignPayoutRows(db, actor, organizationId);
   const ready: ReadyInitiativeView[] = [];
   for (const initiative of rows.ready) {
@@ -150,9 +161,9 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       korumFeeCents: figures.korumFeeSettledCents,
       gatewayInGoalCents: figures.gatewayInGoalCents,
       surplus: figures.surplus,
-      invoiceRequired: invoiceRequired(initiative.format),
-      // Sin la cuenta de la entidad aún se puede pagar al proveedor: ese bloqueo se dice aparte (`organizationAccount`).
-      blockers: await payoutBlockers(db, initiative, rows.organization, { destination: 'PROVIDER', payoutId: initiative.payout?.id ?? null, now }),
+      declared: declaredPurposeOf(initiative),
+      // Que falte la cuenta de la entidad en Paycomet se dice aparte (`organizationAccount`): lo resuelve KORUM, no la entidad.
+      blockers: (await payoutBlockers(db, initiative, rows.organization, { payoutId: initiative.payout?.id ?? null, now })).filter((blocker) => blocker !== 'DESTINATION_ACCOUNT_MISSING'),
       window: window ? { deadline: window.deadline.toISOString(), daysLeft: window.daysLeft } : null,
       pending
     });
@@ -183,6 +194,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
     history,
     payable: rows.organization.kybStatus === 'VERIFIED' && rows.organization.archivedAt === null,
     organizationAccount: rows.organization.paycometSplitId !== null,
-    providerPayoutAvailable: options.providerPayoutAvailable
+    beneficiaryName: rows.organization.legalName,
+    generalEmailMissing: rows.organization.signatureMode === 'SINGLE' && !rows.organization.generalEmail
   };
 }

@@ -442,7 +442,7 @@ Acceso, descarga y supresión en autoservicio desde *Mi cuenta*, con un código 
 - Verificación en dos pasos obligatoria: la contraseña sola no basta.
 - Cada firma pide, además, un código de un solo uso.
 - El dinero solo se entrega a la cuenta verificada de la entidad: quien robe una cuenta no puede desviarlo.
-- Con la doble firma hace falta una segunda persona; con la firma única, cada liberación se avisa al email general de la entidad (Sprint 5.19).
+- Con la doble firma hace falta una segunda persona; con la firma única, cada liberación se avisa al email general de la entidad, si lo ha indicado (construido en el Sprint 5.19; es opcional, decisión 151, y el panel recuerda que falta).
 - Cada cambio de personas firmantes se avisa por email y queda registrado.
 
 **Mi Hucha** (aportación mensual con la tarjeta guardada en PAYCOMET) sale apagada. Sus riesgos (cobros que la persona no recuerda, tarjeta guardada) se evalúan en una revisión de este informe antes de encenderla.
@@ -486,7 +486,7 @@ Todas tienen sprint en el [plan](../PLAN_IMPLEMENTACION_ATOMICO.md). **Ninguna p
 | Plazo de las lecturas de portería y de los canjes de vales; aviso al voluntario | R13 | 5.13 (hecho: lecturas y aviso) y 5.14c (canjes) |
 | Casilla de aceptación y ventana de resumen en cada pago | Todos | 5.15 |
 | Plazos del contacto y de la facturación de los comercios | R9 | 5.16c (hecho) |
-| Aviso de cada liberación de dinero al email general de la entidad, cuando firma una sola persona | R19 | 5.19 |
+| Aviso de cada liberación de dinero al email general de la entidad, cuando firma una sola persona | R19 | 5.19 (hecho) |
 | Destinatario de las facturas vaciado a los 6 años | R9 | 5.20b |
 | Retirada de una imagen en 72 horas y limpieza de ficheros retirados | R3 | 5.24a |
 | Usuario de base de datos con permisos justos; copias de seguridad y restauración probada; plazos en las cuentas de los proveedores; contrato de encargo aceptado con cada proveedor, incluidos el de estadísticas y el de facturación | R2, R11, R14 | 6.1a |

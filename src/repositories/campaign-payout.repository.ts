@@ -5,8 +5,8 @@ import { authorizeTenant, type SessionActor } from './tenant-guard';
 
 /**
  * Lecturas de la pantalla de liquidaciones de una entidad (Sprint 4.4a). Autoriza primero (`DIRECTOR` o `COSIGNER` de **esa** entidad; el Super-Admin entra
- * con registro y en solo lectura) y elige cada campo: del proveedor, su nombre y los 4 últimos dígitos del IBAN, nunca el IBAN ni el CIF (van cifrados y no
- * salen de aquí). De la factura, su tipo y tamaño para enlazarla.
+ * con registro y en solo lectura) y elige cada campo: de una liquidación antigua a un proveedor, su nombre y los 4 últimos dígitos del IBAN, nunca el IBAN ni
+ * el CIF (van cifrados y no salen de aquí). Del justificante, su tipo y tamaño para enlazarlo. De una campaña al 0 %, su destino declarado (Sprint 5.19).
  */
 
 export const PAYOUT_HISTORY_SHOWN = 20;
@@ -23,6 +23,7 @@ const PAYOUT_VIEW = {
   beneficiaryIbanLast4: true,
   beneficiaryIbanBank: true,
   requestedById: true,
+  purposeConfirmedAt: true,
   providerInvoiceFileId: true,
   providerInvoiceFile: INVOICE_VIEW,
   netPaidCents: true,
@@ -36,11 +37,11 @@ const PAYOUT_VIEW = {
 export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'payout.read', targetType: 'Organization' });
   const [organization, ready, history] = await Promise.all([
-    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { legalName: true, kybStatus: true, archivedAt: true, paycometSplitId: true } }),
+    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { legalName: true, kybStatus: true, archivedAt: true, paycometSplitId: true, signatureMode: true, generalEmail: true } }),
     db.initiative.findMany({
       where: { organizationId, status: 'GOAL_REACHED' },
       orderBy: [{ firstPayinAt: 'asc' }, { id: 'asc' }],
-      select: { ...READINESS_INITIATIVE_SELECT, payout: { select: { ...PAYOUT_VIEW, signatures: true } } }
+      select: { ...READINESS_INITIATIVE_SELECT, exemptPurposeType: true, exemptPayeeName: true, payout: { select: { ...PAYOUT_VIEW, signatures: true } } }
     }),
     db.escrowPayout.findMany({
       where: { organizationId, status: { not: 'PENDING_DOUBLE_CHECK' } },
@@ -65,7 +66,7 @@ export async function openPayoutChallengeOf(db: KorumPrismaClient, organizationI
   });
 }
 
-/** Factura de proveedor de esta entidad, para abrirla por URL firmada (la llamada ya comprobó el cargo). `null` si no es suya, igual que si no existiera. */
+/** Justificante de una liquidación de esta entidad (factura, proforma, albarán…), para abrirlo por URL firmada (la llamada ya comprobó el cargo). `null` si no es suya, igual que si no existiera. */
 export async function findPayoutInvoice(db: KorumPrismaClient, organizationId: string, fileId: string) {
   const file = await db.fileAsset.findUnique({ where: { id: fileId }, select: { id: true, bucket: true, objectKey: true, organizationId: true, purpose: true, deletedAt: true } });
   if (!file || file.purpose !== 'PROVIDER_INVOICE' || file.deletedAt !== null) return { file: null, ownerOrganizationId: null };

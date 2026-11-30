@@ -1,8 +1,5 @@
 import type { z } from 'zod';
-import { findBlockingSuspension } from '@/repositories/entity-standing';
-import { beneficiaryDigest, CampaignPayoutError, invoiceRequired, payoutFigures, payoutInitiativeSchema, requestCampaignPayoutSchema, validateProvider } from '@/core/payouts/campaign-payout-rules';
-import { sealProviderBeneficiary } from '@/core/payouts/payout-beneficiary-vault';
-import type { Keyring } from '@/core/security/crypto';
+import { CampaignPayoutError, payoutFigures, payoutInitiativeSchema, requestCampaignPayoutSchema } from '@/core/payouts/campaign-payout-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { revokeOpenChallenges } from '@/core/security/double-check-email';
 import { requestSignature, type SignatureReceipt } from '@/core/security/double-check.service';
@@ -10,14 +7,15 @@ import { inTransaction, type Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
 import { CAMPAIGN_PAYOUT_RULE } from '@/lib/rate-limit-rules';
-import { fiscalRetainUntil } from '@/core/privacy/retention-policy';
+import { daysAfter, fiscalRetainUntil, RETENTION } from '@/core/privacy/retention-policy';
 import { authorizeTenant, recordAudit, recordCrossTenantAttempt, recordMissingResourceProbe, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { payoutBlockers, READINESS_INITIATIVE_SELECT } from './payout-readiness';
 
 /**
- * Pedir la liquidación de una campaña conseguida (Sprint 4.4a, skill de pagos §8, prototipo `closeAndPublishAchievedInitiative`). Una persona firmante elige
- * el destino (la cuenta de la entidad o el proveedor que eligió libremente) y adjunta la factura (o proforma) del proveedor; se fija el neto y se le envía su
- * enlace de firma. Hay una liquidación por campaña: mientras espera la doble firma se puede **cambiar** (otro destino, otra factura, o las cifras tras un
+ * Pedir la liquidación de una campaña conseguida (Sprint 4.4a, skill de pagos §8, prototipo `closeAndPublishAchievedInitiative`). El dinero va **solo a la
+ * cuenta verificada de la entidad** (Sprint 5.19, decisión 36: el pago directo al proveedor queda aplazado). Quien la pide marca que el dinero se destina a lo
+ * que describe la campaña y, si quiere, adjunta un justificante (factura, proforma, albarán…), que es opcional (decisión 149); se fija el neto y se le envía
+ * su enlace de firma. Hay una liquidación por campaña: mientras espera la doble firma se puede **cambiar** (otro justificante, o las cifras tras un
  * contracargo), y entonces las firmas que hubiera dejan de valer (su huella ya no coincide) y los enlaces abiertos se anulan.
  */
 
@@ -66,14 +64,11 @@ export async function reservePayoutAttempt(db: KorumPrismaClient, actor: Session
 }
 
 export interface PayoutRequestDeps {
-  /** `DATA_HMAC_SECRET`: huella de las firmas y del IBAN del proveedor. */
+  /** `DATA_HMAC_SECRET`: huella de las firmas. */
   secret: string;
-  keyring: Keyring;
-  /** El proveedor de pagos sabe pagar a un tercero (hoy, solo el simulador: pendiente de Paycomet). */
-  providerPayoutAvailable: boolean;
 }
 
-/** La factura adjunta: de esta entidad, una factura de proveedor y sin borrar. Se comprueba aquí, al firmar y al aprobar. */
+/** El justificante adjunto: de esta entidad, subido como justificante de una liquidación y sin borrar. Se comprueba aquí, al firmar y al aprobar. */
 async function attachInvoice(tx: Db, organizationId: string, fileId: string, now: Date): Promise<void> {
   const file = await tx.fileAsset.findUnique({ where: { id: fileId }, select: { organizationId: true, purpose: true, deletedAt: true } });
   if (!file || file.organizationId !== organizationId || file.purpose !== 'PROVIDER_INVOICE' || file.deletedAt !== null) throw new CampaignPayoutError('INVOICE_INVALID');
@@ -82,8 +77,18 @@ async function attachInvoice(tx: Db, organizationId: string, fileId: string, now
 }
 
 /**
- * La liquidación ha cambiado mientras esperaba firmas: se avisa a la otra persona firmante (quien la cambió ya lo sabe), para que nadie firme un destino
- * nuevo sin darse cuenta (auditoría de seguridad del 4.4a, I1). Sin el IBAN ni el nombre del proveedor: los ve en el panel con su sesión.
+ * El justificante que deja de estar adjunto (se quitó o se sustituyó por otro mientras la liquidación esperaba firmas) vuelve al plazo de uno sin adjuntar: 30
+ * días desde ahora y se borra (tabla de plazos §3). Sin esto conservaría los 6 años de `attachInvoice` sin ser ya el justificante de nada. Solo si ninguna
+ * otra liquidación lo lleva.
+ */
+async function detachInvoice(tx: Db, fileId: string, now: Date): Promise<void> {
+  if ((await tx.escrowPayout.count({ where: { providerInvoiceFileId: fileId } })) > 0) return;
+  await tx.fileAsset.updateMany({ where: { id: fileId, purpose: 'PROVIDER_INVOICE', deletedAt: null }, data: { retainUntil: daysAfter(now, RETENTION.unattachedInvoiceDays) } });
+}
+
+/**
+ * La liquidación ha cambiado mientras esperaba firmas: se avisa a la otra persona firmante (quien la cambió ya lo sabe), para que nadie firme otra cosa
+ * sin darse cuenta (auditoría de seguridad del 4.4a, I1). El detalle lo ve en el panel con su sesión.
  */
 async function notifyPayoutChanged(tx: Db, organizationId: string, actorUserId: string, payout: { id: number; initiativeId: number }, now: Date): Promise<void> {
   const signers = await tx.organizationMember.findMany({
@@ -115,45 +120,51 @@ export async function requestCampaignPayout(
 ): Promise<{ payoutId: number; netPaidCents: number; updated: boolean; receipt: SignatureReceipt }> {
   const request = parsePayoutPayload(requestCampaignPayoutSchema, payload);
   const user = await authorizePayoutAction(db, actor, organizationId, 'payout.request', request.initiativeId);
-  const provider = request.destination === 'PROVIDER' ? validateProvider(request) : null;
-  if (provider && !deps.providerPayoutAvailable) throw new CampaignPayoutError('PROVIDER_PAYOUT_UNAVAILABLE');
-  // Una campaña suspendida cuyo dinero KORUM ha dejado liquidar (decisión 97) solo se liquida a la cuenta verificada de la entidad, nunca a un proveedor.
-  if (provider && (await findBlockingSuspension(db, organizationId, request.initiativeId))) throw new CampaignPayoutError('PROVIDER_PAYOUT_UNAVAILABLE');
+  // La casilla de quien la pide: el dinero se destina a lo que describe la campaña (decisión 149). Sin ella no se pide nada.
+  if (!request.purposeConfirmed) throw new CampaignPayoutError('PURPOSE_NOT_CONFIRMED');
   await reservePayoutAttempt(db, actor, organizationId, 'request', now);
 
   const saved = await inTransaction(db, async (tx) => {
     // La fila de la iniciativa ordena esta petición frente a un cobro, un contracargo o la aprobación de la liquidación.
     const initiative = await tx.initiative.update({ where: { id: request.initiativeId }, data: { updatedAt: now }, select: READINESS_INITIATIVE_SELECT });
     const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { legalName: true, kybStatus: true, archivedAt: true, paycometSplitId: true } });
-    const existing = await tx.escrowPayout.findUnique({ where: { initiativeId: initiative.id }, select: { id: true, status: true } });
+    const existing = await tx.escrowPayout.findUnique({ where: { initiativeId: initiative.id }, select: { id: true, status: true, providerInvoiceFileId: true } });
     if (existing && existing.status !== 'PENDING_DOUBLE_CHECK') throw new CampaignPayoutError('WRONG_STATUS');
-    const [blocker] = await payoutBlockers(tx, initiative, organization, { destination: request.destination, payoutId: existing?.id ?? null, now });
+    const [blocker] = await payoutBlockers(tx, initiative, organization, { payoutId: existing?.id ?? null, now });
     if (blocker) throw new CampaignPayoutError(blocker);
+    // El justificante es opcional (decisión 149); si se adjunta, tiene que valer.
     if (request.invoiceFileId) await attachInvoice(tx, organizationId, request.invoiceFileId, now);
-    else if (invoiceRequired(initiative.format)) throw new CampaignPayoutError('INVOICE_REQUIRED');
 
     const figures = payoutFigures(initiative);
-    const beneficiary = provider
-      ? { beneficiaryName: request.destination === 'PROVIDER' ? request.providerName : organization.legalName, ...sealProviderBeneficiary(deps.keyring, initiative.id, provider), beneficiaryDigest: beneficiaryDigest(deps.secret, provider), beneficiaryIbanLast4: provider.last4, beneficiaryIbanBank: provider.bank }
-      : { beneficiaryName: organization.legalName, beneficiaryIbanEnc: null, providerCifEnc: null, beneficiaryKeyVersion: null, beneficiaryDigest: null, beneficiaryIbanLast4: null, beneficiaryIbanBank: null };
+    // Siempre a la entidad: una liquidación que esperaba firmas hacia un proveedor (anterior al Sprint 5.19) se reescribe aquí hacia su cuenta.
     const data = {
-      destinationType: request.destination,
-      ...beneficiary,
+      destinationType: 'ORGANIZATION' as const,
+      beneficiaryName: organization.legalName,
+      beneficiaryIbanEnc: null,
+      providerCifEnc: null,
+      beneficiaryKeyVersion: null,
+      beneficiaryDigest: null,
+      beneficiaryIbanLast4: null,
+      beneficiaryIbanBank: null,
       providerInvoiceFileId: request.invoiceFileId,
       netPaidCents: figures.netPaidCents,
       korumFeeSettledCents: figures.korumFeeSettledCents,
       requestedById: user.userId,
+      purposeConfirmedAt: now,
       updatedAt: now
     };
     const payout = existing
       ? await tx.escrowPayout.update({ where: { id: existing.id }, data, select: { id: true } })
       : await tx.escrowPayout.create({ data: { ...data, organizationId, initiativeId: initiative.id, createdAt: now }, select: { id: true } });
-    // Lo firmado ha cambiado: los enlaces abiertos ya no sirven (las firmas guardadas tampoco, porque su huella ya no coincide).
+    // El justificante anterior, si ya no es el adjunto, deja de guardarse como parte de una liquidación.
+    if (existing?.providerInvoiceFileId && existing.providerInvoiceFileId !== request.invoiceFileId) await detachInvoice(tx, existing.providerInvoiceFileId, now);
+    // Lo firmado ha cambiado (como mínimo, la confirmación del destino, que es nueva en cada petición y entra en la huella): los enlaces abiertos ya no
+    // sirven y las firmas guardadas tampoco, porque su huella ya no coincide.
     if (existing) {
       await revokeOpenChallenges(tx, { targetType: 'ESCROW_PAYOUT', payoutId: payout.id }, now);
       await notifyPayoutChanged(tx, organizationId, user.userId, { id: payout.id, initiativeId: initiative.id }, now);
     }
-    // Ni el IBAN ni el CIF van a la auditoría (no se borra): solo el destino, el importe y si hay factura.
+    // A la auditoría van el importe, si hay justificante y que quien la pide confirmó el destino del dinero.
     await recordAudit(
       tx,
       actor,
@@ -162,7 +173,7 @@ export async function requestCampaignPayout(
         organizationId,
         targetType: 'EscrowPayout',
         targetId: String(payout.id),
-        metadata: { initiativeId: initiative.id, destinationType: request.destination, netPaidCents: figures.netPaidCents, invoice: request.invoiceFileId !== null }
+        metadata: { initiativeId: initiative.id, destinationType: 'ORGANIZATION', netPaidCents: figures.netPaidCents, invoice: request.invoiceFileId !== null, purposeConfirmed: true }
       },
       { required: true }
     );

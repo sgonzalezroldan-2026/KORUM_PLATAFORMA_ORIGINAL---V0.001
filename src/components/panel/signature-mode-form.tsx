@@ -10,9 +10,11 @@ import { useFreshCode } from './use-fresh-code';
 
 /**
  * Cuántas firmas exige la entidad (decisión del promotor, 2026-11-12). La entidad la elige y la cambia ella misma, sin esperas ni intervención de KORUM:
- * solo Dirección, con el código reciente y marcando que entiende lo que cambia. Va en texto claro, no solo con color.
+ * solo Dirección, con el código reciente y marcando que entiende lo que cambia. Va en texto claro, no solo con color. Al pasar a firma única (Sprint 5.19,
+ * decisión 37) la casilla lleva la frase sobre los estatutos y el órgano de gobierno, y debajo se dice que cada liberación de dinero se avisa al email general
+ * de la entidad; con firma única y sin ese email, se recuerda que falta (decisión 151: es opcional).
  */
-export function SignatureModeForm({ orgSlug, mode, canChange, email }: { orgSlug: string; mode: 'DOUBLE' | 'SINGLE'; canChange: boolean; email: string }) {
+export function SignatureModeForm({ orgSlug, mode, generalEmailSet, canChange, email }: { orgSlug: string; mode: 'DOUBLE' | 'SINGLE'; generalEmailSet: boolean; canChange: boolean; email: string }) {
   const t = useTranslations('panel.settings.team.mode');
   const router = useRouter();
   const notify = useApprovalsNotice();
@@ -73,6 +75,11 @@ export function SignatureModeForm({ orgSlug, mode, canChange, email }: { orgSlug
         {t(`current.${mode}`)}
       </p>
       <p className="text-sm text-ink-soft">{t(`help.${mode}`)}</p>
+      {mode === 'SINGLE' ? (
+        <p className={generalEmailSet ? 'text-sm text-ink-soft' : 'rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950'} data-testid="signature-mode-general-email" data-set={generalEmailSet}>
+          {t(generalEmailSet ? 'generalEmail.set' : 'generalEmail.missing')}
+        </p>
+      ) : null}
       {canChange ? (
         open ? (
           <div className="flex flex-col gap-3 border-t-2 border-varsity-navy/10 pt-3">
@@ -80,16 +87,33 @@ export function SignatureModeForm({ orgSlug, mode, canChange, email }: { orgSlug
               {t(`change.${target}.intro`)}
             </p>
             {target === 'SINGLE' ? (
-              <ul className="list-disc space-y-1 pl-5 text-sm text-ink" data-testid="signature-mode-effects">
-                {(['noReview', 'gate', 'pending'] as const).map((effect) => (
-                  <li key={effect}>{t(`change.SINGLE.effects.${effect}`)}</li>
-                ))}
-              </ul>
+              <>
+                <ul className="list-disc space-y-1 pl-5 text-sm text-ink" data-testid="signature-mode-effects">
+                  {(['noReview', 'gate', 'pending'] as const).map((effect) => (
+                    <li key={effect}>{t(`change.SINGLE.effects.${effect}`)}</li>
+                  ))}
+                </ul>
+                <p id={`${confirmId}-above`} className="text-sm font-semibold text-ink">
+                  {t('change.SINGLE.above')}
+                </p>
+              </>
             ) : null}
             <label className="flex min-h-11 items-start gap-2 text-sm">
-              <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="korum-check korum-check-start" data-testid="signature-mode-confirm" />
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(event) => setConfirmed(event.target.checked)}
+                aria-describedby={target === 'SINGLE' ? `${confirmId}-above ${confirmId}-notice` : undefined}
+                className="korum-check korum-check-start"
+                data-testid="signature-mode-confirm"
+              />
               <span>{t(`change.${target}.confirm`)}</span>
             </label>
+            {target === 'SINGLE' ? (
+              <p id={`${confirmId}-notice`} className="text-sm text-ink-soft" data-testid="signature-mode-email-notice">
+                {t(generalEmailSet ? 'change.SINGLE.emailNotice' : 'change.SINGLE.emailNoticeMissing')}
+              </p>
+            ) : null}
             {error ? <FormAlert>{error}</FormAlert> : null}
             <div className="flex flex-wrap gap-3">
               <button type="button" disabled={!confirmed || busy} aria-busy={busy} onClick={() => void submit()} className="tactile-btn disabled:opacity-60" data-testid="signature-mode-submit">

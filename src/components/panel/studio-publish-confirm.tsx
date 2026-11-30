@@ -11,7 +11,9 @@ import { StudioTariffTerms } from './studio-tariff-terms';
  * Confirmación de «Guardar y publicar» del Estudio (Sprint 4.3), separada de `studio-workbench.tsx` para aligerarlo (Regla 04 §3). En una campaña al 0 % (Sprint
  * 5.18a3) dice que pasa por la revisión de KORUM y pide la casilla del compromiso de quien firma (condiciones para entidades §6.1) antes de dejar enviarla.
  * Siempre enseña las condiciones económicas en euros y pide aceptarlas con su casilla (Sprint 5.18, decisión 87): sin ella no se publica ni se envía, y el botón
- * dice por qué. Con la confirmación abierta, el tabulador no sale de ella (revisión de experiencia del 5.18).
+ * dice por qué. Con la confirmación abierta, el tabulador no sale de ella (revisión de experiencia del 5.18). Desde el Sprint 5.19 (decisión 150) toda
+ * publicación pide además la casilla del compromiso: destinar lo recaudado solo a lo que describe la campaña, el evento o la venta; en una campaña al 0 % es
+ * la de siempre, con su destino declarado.
  */
 export interface StudioPublishConfirmProps {
   confirmRef: RefObject<HTMLDivElement | null>;
@@ -51,7 +53,7 @@ function trapTab(event: KeyboardEvent<HTMLDivElement>) {
 
 export function StudioPublishConfirm({ confirmRef, onKeyDown, goal, closesOn, isBudget, reviewNeeded, committed, onCommittedChange, terms, tariffAccepted, onTariffAcceptedChange, onConfirm, onCancel }: StudioPublishConfirmProps) {
   const t = useTranslations('panel.studio');
-  const blocked = !tariffAccepted || (reviewNeeded && !committed);
+  const blocked = !tariffAccepted || !committed;
   return (
     <div
       ref={confirmRef}
@@ -70,12 +72,16 @@ export function StudioPublishConfirm({ confirmRef, onKeyDown, goal, closesOn, is
       <p className="text-sm">{reviewNeeded ? t('confirm.reviewBody', { days: EXEMPT_REVIEW_DAYS, date: closesOn }) : t('confirm.body', { date: closesOn })}</p>
       {isBudget ? <p className="text-sm">{t('confirm.refund')}</p> : null}
       <StudioTariffTerms terms={terms} accepted={tariffAccepted} onAcceptedChange={onTariffAcceptedChange} />
-      {reviewNeeded ? (
-        <label className="flex min-h-11 items-start gap-3 rounded-lg bg-white p-2 text-sm font-semibold" data-testid="exempt-commitment">
-          <input type="checkbox" className="korum-check korum-check-start text-varsity-emerald" checked={committed} onChange={(event) => onCommittedChange(event.target.checked)} data-testid="exempt-commitment-check" />
-          <span>{t('confirm.commitment')}</span>
-        </label>
-      ) : null}
+      <label className="flex min-h-11 items-start gap-3 rounded-lg bg-white p-2 text-sm font-semibold" data-testid={reviewNeeded ? 'exempt-commitment' : 'purpose-commitment'}>
+        <input
+          type="checkbox"
+          className="korum-check korum-check-start text-varsity-emerald"
+          checked={committed}
+          onChange={(event) => onCommittedChange(event.target.checked)}
+          data-testid={reviewNeeded ? 'exempt-commitment-check' : 'purpose-commitment-check'}
+        />
+        <span>{reviewNeeded ? t('confirm.commitment') : t(`confirm.purposeCommitment.${terms.kind}`)}</span>
+      </label>
       {blocked ? (
         <p id="studio-confirm-hint" className="text-sm font-semibold" data-testid="studio-confirm-hint">
           {t(reviewNeeded ? 'confirm.acceptHintReview' : 'confirm.acceptHint')}

@@ -125,11 +125,16 @@ describe('QA-S01 · Estudio de edición', () => {
     expect(screen.getByTestId('studio-confirm-publish')).toBeDisabled();
     expect(mocks.publish).not.toHaveBeenCalled();
     await user.click(screen.getByTestId('tariff-acceptance-check'));
+    // Sprint 5.19 (decisión 150): falta el compromiso de destinar lo recaudado solo a lo que describe la campaña; sin él tampoco se publica.
+    expect(screen.getByTestId('studio-confirm-publish')).toBeDisabled();
+    expect(screen.getByTestId('purpose-commitment')).toHaveTextContent('Nos comprometemos a destinar lo recaudado solo a lo que describe esta campaña.');
+    await user.click(screen.getByTestId('purpose-commitment-check'));
     await user.click(screen.getByTestId('studio-confirm-publish'));
     expect(mocks.publish).toHaveBeenCalledTimes(1);
     const [slug, payload] = mocks.publish.mock.calls[0]!;
     expect(slug).toBe('cervantes');
-    expect(payload).toMatchObject({ expectedGoalCents: 587_400, tariffAccepted: true, expectedTerms: { kind: 'BUDGET', goalCents: 587_400 }, draft: { initiativeId: 7, costMatCents: 380_000 } });
+    expect(payload).not.toHaveProperty('exemptCommitment');
+    expect(payload).toMatchObject({ expectedGoalCents: 587_400, tariffAccepted: true, purposeCommitment: true, expectedTerms: { kind: 'BUDGET', goalCents: 587_400 }, draft: { initiativeId: 7, costMatCents: 380_000 } });
     expect(Object.keys(payload.draft)).not.toContain('goalCents');
     expect(mocks.replace).toHaveBeenCalledWith('/panel/cervantes/estudio?iniciativa=7&publicada=1');
   });
@@ -140,6 +145,7 @@ describe('QA-S01 · Estudio de edición', () => {
     renderWithIntl(<StudioWorkbench {...props(budget())} />);
     await user.click(screen.getByTestId('studio-publish'));
     await user.click(screen.getByTestId('tariff-acceptance-check'));
+    await user.click(screen.getByTestId('purpose-commitment-check'));
     await user.click(screen.getByTestId('studio-confirm-publish'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Las cifras de la campaña han cambiado');
     expect(mocks.refresh).toHaveBeenCalled();
@@ -156,7 +162,10 @@ describe('QA-S01 · Estudio de edición', () => {
     expect(plain(within(terms).getByTestId('studio-terms-note-exempt').textContent)).toContain('1.000,00 € de la meta van sin comisión');
     const hint = screen.getByTestId('studio-confirm-hint');
     expect(screen.getByTestId('studio-confirm-publish')).toHaveAttribute('aria-describedby', hint.id);
+    expect(hint).toHaveTextContent('marcad la casilla de las condiciones económicas y la del compromiso');
     await user.click(screen.getByTestId('tariff-acceptance-check'));
+    expect(screen.getByTestId('studio-confirm-hint')).toBeInTheDocument();
+    await user.click(screen.getByTestId('purpose-commitment-check'));
     expect(screen.queryByTestId('studio-confirm-hint')).not.toBeInTheDocument();
     // Del último botón, el tabulador vuelve al primero de la confirmación.
     screen.getByRole('button', { name: 'No, seguir editando' }).focus();
@@ -170,6 +179,7 @@ describe('QA-S01 · Estudio de edición', () => {
     renderWithIntl(<StudioWorkbench {...props(budget())} />);
     await user.click(screen.getByTestId('studio-publish'));
     await user.click(screen.getByTestId('tariff-acceptance-check'));
+    await user.click(screen.getByTestId('purpose-commitment-check'));
     await user.click(screen.getByTestId('studio-confirm-publish'));
     expect(await screen.findByRole('alert')).toHaveTextContent('KORUM ha cambiado sus tarifas');
     expect(mocks.refresh).toHaveBeenCalled();

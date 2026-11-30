@@ -46,6 +46,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'event.rate_limited',
     'voucher.rate_limited',
     'payout.rate_limited',
+    'organization.general_email_rate_limited',
     'file.not_available',
     'gate.pin_blocked',
     'gate.pin_failed',

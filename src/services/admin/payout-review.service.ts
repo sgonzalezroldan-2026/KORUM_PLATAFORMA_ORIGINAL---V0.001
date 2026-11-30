@@ -2,8 +2,9 @@ import type { SplitResolutionInput } from '@/core/admin/console-support-rules';
 import type { VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import type { Db } from '@/lib/db';
 import { ActivityFundError } from '@/core/sponsors/activity-fund-rules';
-import { resolveUnknownFundSplit } from '@/services/payments/activity-fund-payout.service';
-import { PayoutNotAllowedError, resolveUnknownSplit } from '@/services/payments/split-transfer.service';
+import { resolveUnknownFundSplit } from '@/services/payments/activity-fund-splits';
+import { PayoutNotAllowedError } from '@/services/payments/payout-errors';
+import { resolveUnknownSplit } from '@/services/payments/payout-splits';
 
 /**
  * Repartos de resultado desconocido en la consola (Sprint 5.3, heredado del 2.1 y del 4.2f). Cuando Paycomet no confirma si un reparto salió (red caída,

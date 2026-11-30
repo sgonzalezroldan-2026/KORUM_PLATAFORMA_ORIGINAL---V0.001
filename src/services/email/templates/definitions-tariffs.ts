@@ -7,7 +7,8 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * Tarifas (Sprint 5.18, decisión 87). Los dos van a quienes firman, sin datos de ninguna familia.
  *
  * - `tariff.accepted`: una campaña, un evento o una venta de vales se ha publicado con las condiciones económicas que aceptó quien firma, con sus importes en
- *   euros y el día en que se aceptaron. Así la otra persona firmante sabe con qué salió, y la entidad conserva lo aceptado: no cambia hasta el final.
+ *   euros y el día en que se aceptaron. Así la otra persona firmante sabe con qué salió, y la entidad conserva lo aceptado: no cambia hasta el final. Desde el
+ *   Sprint 5.19 dice también el compromiso de quien publicó: destinar lo recaudado solo a lo que describe (decisión 150).
  * - `tariff.changed`: el Super-Admin ha cambiado tarifas que afectan a la entidad. Valen desde ese momento para lo que se publique; lo ya publicado conserva
  *   lo que aceptó y lo concedido (exento del curso, beca de medalla, tope del mantenimiento) se respeta durante su plazo.
  */
@@ -34,7 +35,8 @@ const acceptedPayload = z.object({
   commissionCents: cents,
   maintFeeCents: cents,
   gatewayCents: cents,
-  totalRetainedCents: cents
+  totalRetainedCents: cents,
+  purposeCommitment: z.boolean().optional()
 });
 
 export const tariffAccepted: TemplateDefinition<z.infer<typeof acceptedPayload>> = {
@@ -64,6 +66,7 @@ export const tariffAccepted: TemplateDefinition<z.infer<typeof acceptedPayload>>
     facts.push({ label: t(kind === 'BUDGET' ? 'tariff.facts.total' : `tariff.facts.totalSale.${totals}`), value: money(input.totalRetainedCents) });
     const paragraphs = [t(`tariff.accepted.body.${kind}`, { title: input.title }), t('tariff.accepted.kept')];
     if (kind !== 'BUDGET' && input.feeMode) paragraphs.push(t(`tariff.accepted.feeMode.${input.feeMode}`));
+    if (input.purposeCommitment) paragraphs.push(t(`tariff.accepted.commitment.${kind}`));
     return {
       subject: t('tariff.accepted.subject', { title: input.title }),
       preheader: t('tariff.accepted.preheader'),

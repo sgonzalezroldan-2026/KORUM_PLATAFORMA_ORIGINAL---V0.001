@@ -238,13 +238,13 @@ describe('QA-PAY18 · al llegar su fecha pasa a liquidable y la liquidación des
     const invoice = await db.fileAsset.create({
       data: { bucket: 'korum-private', objectKey: `tests/${uniqueId('factura')}.pdf`, visibility: 'PRIVATE', purpose: 'PROVIDER_INVOICE', mimeType: 'application/pdf', sizeBytes: 2_000, sha256: uniqueId('sha').padEnd(64, '0').slice(0, 64), organizationId: organization.id }
     });
-    const { payoutId } = await requestCampaignPayout(db, { secret: TEST_HMAC_SECRET, keyring: TEST_KEYRING, providerPayoutAvailable: true }, context.director, organization.id, { destination: 'ORGANIZATION', initiativeId: initiative.id, invoiceFileId: invoice.id });
+    const { payoutId } = await requestCampaignPayout(db, { secret: TEST_HMAC_SECRET }, context.director, organization.id, { initiativeId: initiative.id, invoiceFileId: invoice.id, purposeConfirmed: true });
     // Comisión: 2,50 € de tramo + 5 % de 50 € = 5,00 €. Pasarela: 1,00 € de la meta + 0,68 € de lo de más. Neto: 100 − 5 − 1,68 = 93,32 €.
     expect(await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId } })).toMatchObject({ korumFeeSettledCents: 500, netPaidCents: 9_332 });
     const link = async (userId: string) => (await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } })).payloadJson as { token: string; otp: string };
     expect(await completeSignature(db, TEST_HMAC_SECRET, context.director, await link(context.director.userId))).toMatchObject({ status: 'SIGNED' });
     expect(await completeSignature(db, TEST_HMAC_SECRET, context.cosigner, await link(context.cosigner.userId))).toMatchObject({ status: 'SIGNED', complete: true });
-    expect(await settleSignedCampaignPayout(db, async () => mock, payoutId, { secret: TEST_HMAC_SECRET, keyring: TEST_KEYRING })).toEqual({ status: 'EXECUTED' });
+    expect(await settleSignedCampaignPayout(db, async () => mock, payoutId, { secret: TEST_HMAC_SECRET })).toEqual({ status: 'EXECUTED' });
 
     const approval = await db.ledgerJournal.findFirstOrThrow({ where: { payoutId, kind: 'PAYOUT_APPROVAL' }, include: { entries: true } });
     const line = (account: string) => approval.entries.filter((entry) => entry.account === account).reduce((sum, entry) => sum + entry.amountCents, 0);

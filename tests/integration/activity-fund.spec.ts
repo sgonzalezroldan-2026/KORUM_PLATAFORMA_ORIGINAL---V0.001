@@ -12,7 +12,8 @@ import { loadRenewalOffer, startSponsorRenewal } from '@/services/checkout/spons
 import { startSponsorship } from '@/services/checkout/sponsorship.service';
 import { loadActivityFund } from '@/services/panel/activity-fund-data';
 import { loadSplitsToResolve, resolveSplitToResolve } from '@/services/admin/payout-review.service';
-import { resolveUnknownFundSplit, resumeFundPayouts, retryFundPayout, settleSignedFundPayout, splitUsageOf } from '@/services/payments/activity-fund-payout.service';
+import { resumeFundPayouts, retryFundPayout, settleSignedFundPayout, splitUsageOf } from '@/services/payments/activity-fund-payout.service';
+import { resolveUnknownFundSplit } from '@/services/payments/activity-fund-splits';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { cancelFundPayout, requestFundPayout } from '@/services/sponsors/activity-fund.service';
@@ -303,10 +304,20 @@ describe('Firma única (decisión de la entidad, Sprint 5.2) en el Fondo de acti
     expect((await resumeFundPayouts(db, mock, later, 500, TEST_HMAC_SECRET)).approved).toBe(0);
     expect(await db.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId } })).toMatchObject({ status: 'PENDING_DOUBLE_CHECK' });
 
-    await db.organization.update({ where: { id: context.organization.id }, data: { signatureMode: 'SINGLE' } });
+    const generalEmail = `${uniqueId('general')}@pruebas.example`;
+    await db.organization.update({ where: { id: context.organization.id }, data: { signatureMode: 'SINGLE', generalEmail } });
     expect((await resumeFundPayouts(db, mock, later, 500, TEST_HMAC_SECRET)).approved).toBe(1);
     expect(await db.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId } })).toMatchObject({ status: 'EXECUTED' });
     expect((await getTrialBalance(db)).balanced).toBe(true);
+    // QA-SEC14 (Sprint 5.19): con firma única, la liberación del Fondo se avisa una vez al email general de la entidad y queda en la auditoría.
+    const notices = await db.outboxMessage.findMany({ where: { templateKey: 'activityFund.released', organizationId: context.organization.id } });
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatchObject({ toAddress: generalEmail, userId: null });
+    expect(notices[0]!.payloadJson).toMatchObject({ payoutId });
+    const approved = await db.auditLog.findFirstOrThrow({ where: { action: 'activity_fund.payout_approved', targetId: String(payoutId) } });
+    expect(approved.metadataJson).toMatchObject({ signatureMode: 'SINGLE', generalEmailNotified: true });
+    await resumeFundPayouts(db, mock, later, 500, TEST_HMAC_SECRET);
+    expect(await db.outboxMessage.count({ where: { templateKey: 'activityFund.released', organizationId: context.organization.id } })).toBe(1);
   });
 
   it('una persona firmante aprueba y envía ya la liquidación firmada solo por Dirección con «Reintentar», y con doble firma exigida no se salta la segunda firma (auditoría financiera del 5.2, H3)', async () => {

@@ -3,13 +3,13 @@
 import { after } from 'next/server';
 import { z } from 'zod';
 import { getEnv } from '@/config/env';
+import type { DeclaredPurpose } from '@/core/studio/exempt-review-rules';
 import { buildJobDeps } from '@/core/jobs/job-deps';
 import { completeSignature, type DoubleCheckBlock } from '@/core/security/double-check.service';
 import { previewChallenge } from '@/core/security/double-check-preview';
 import { getSessionActor } from '@/lib/auth/session';
 import { reportError } from '@/lib/error-reporting';
 import { getPrisma } from '@/lib/prisma';
-import { getKeyring } from '@/config/keyring';
 import { afterPayoutExecuted } from '@/lib/panel/outbox-soon';
 import { settleSignedFundPayout, type FundSettlement } from '@/services/payments/activity-fund-payout.service';
 import { settleSignedCampaignPayout, type PayoutSettlement } from '@/services/payments/campaign-payout-settlement';
@@ -36,11 +36,10 @@ export type PreviewResult =
         initiativeTitle: string;
         walletEscrowId: string;
         netPaidCents: number;
-        destinationType: 'ORGANIZATION' | 'PROVIDER';
         beneficiaryName: string;
-        ibanBank: string | null;
-        ibanLast4: string | null;
         invoiceFileId: string | null;
+        format: 'BUDGET' | 'TICKETING';
+        declared: DeclaredPurpose | null;
         requestedBy: { name: string; at: string } | null;
       };
     }
@@ -126,7 +125,7 @@ export async function completeSignatureAction(payload: unknown): Promise<SignRes
  */
 async function settleCampaign(db: ReturnType<typeof getPrisma>, payoutId: number): Promise<PayoutSettlement | null> {
   try {
-    return await settleSignedCampaignPayout(db, buildJobDeps(db).paymentProvider, payoutId, { secret: getEnv().DATA_HMAC_SECRET, keyring: getKeyring() });
+    return await settleSignedCampaignPayout(db, buildJobDeps(db).paymentProvider, payoutId, { secret: getEnv().DATA_HMAC_SECRET });
   } catch (error) {
     reportError(error, { stage: 'campaign-payout-settle', payoutId });
     return null;

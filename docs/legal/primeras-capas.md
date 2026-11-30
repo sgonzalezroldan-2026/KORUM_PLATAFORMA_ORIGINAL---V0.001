@@ -226,6 +226,28 @@ En los textos, `{entidad}` es el nombre de la entidad y `{titular}` su titular l
 
 > Con la firma única, cada liberación de dinero se avisará al email general de la entidad.
 
+Si la entidad aún no ha indicado su email general (es opcional, decisión 151), el aviso añade: «Aún no lo habéis indicado: añadidlo en los datos de contacto de esta página para que alguien más vea cada liberación.»
+
+**En el alta** (si se elige «Solo yo»), una sola casilla: «Confirmo que la entidad asume la responsabilidad de que una sola persona apruebe y libere el dinero, sin que nadie más lo revise, y que este modo es conforme con los estatutos de la entidad y con lo que haya acordado su órgano de gobierno.»
+
+## 9 bis. Compromisos de destino del dinero (panel de la entidad; Sprint 5.19, decisiones 149 y 150)
+
+### Al publicar (junto a la casilla de las condiciones económicas)
+
+> ☐ Nos comprometemos a destinar lo recaudado solo a lo que describe esta campaña.
+
+En un evento con entradas: «…a destinar lo recaudado a la entidad y a lo que describe este evento.» En una venta de vales: «…a la entidad y a lo que describe esta venta de vales.» En una campaña al 0 %, la casilla de siempre: «Nos comprometemos a destinar lo recaudado solo a lo declarado. Si se destina a otra cosa, KORUM podrá cobrar la comisión normal de su tramo (condiciones para entidades, punto 6.1).»
+
+### Al pedir una liquidación
+
+> ☐ Confirmamos que este dinero se destina a lo que describe la campaña y no a otra cosa.
+
+En un evento o una venta de vales: «…a la entidad y a lo que describe este evento o esta venta, y no a otra cosa.» En una campaña al 0 %, con el destino declarado y a quién se pagará a la vista: «…al destino declarado de esta campaña y no a otra cosa.»
+
+### Sobre el justificante (opcional)
+
+> Si tenéis la factura, la proforma, un albarán u otro justificante, adjuntadlo: queda guardado con la liquidación, por transparencia. Si aún no lo tenéis, podéis liquidar igualmente.
+
 ## 10. Declarar que la entidad puede facturar con IVA (panel de la entidad)
 
 ### Casilla de confirmación

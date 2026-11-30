@@ -334,7 +334,7 @@ describe('decisión del 01-11-2026 · un evento ya celebrado no se reabre por un
     if (format === 'BUDGET') await closeReachedNow(db, initiative.id);
     await db.initiative.update({ where: { id: initiative.id }, data: { goalCents: 5_000 } });
     const payout = await db.escrowPayout.create({
-      data: { organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200 }
+      data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200 }
     });
     for (const role of ['DIRECTOR', 'COSIGNER'] as const) {
       const user = await createUser(db);

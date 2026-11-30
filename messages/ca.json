@@ -70,7 +70,7 @@
           "bullets": [
             "Sense efectiu i sense fulls de càlcul",
             "Doble signatura mancomunada de dues persones (per defecte)",
-            "Cobrament directe a l’entitat o al seu proveïdor",
+            "Els diners arriben directes al compte verificat de l’entitat",
             "Model 182 a punt amb un clic si l’entitat s’acull a la Llei 49/2002",
             "Mode porteria amb QR i medalles anuals"
           ],
@@ -978,6 +978,10 @@
         "receipt": "Al panell teniu el justificant en PDF, amb la destinació que vau signar i de quins comerços van sortir els diners.",
         "reference": "Referència",
         "cta": "Obrir el Fons d’activitats"
+      },
+      "released": {
+        "subject": "{organization}: alliberats {amount} del Fons d’activitats amb signatura única",
+        "body": "Una sola persona signant ha aprovat una liquidació del Fons d’activitats: PAYCOMET enviarà {amount} al compte verificat de {organization}."
       }
     },
     "payout": {
@@ -985,7 +989,7 @@
         "subject": "Liquidació feta: {amount} de «{initiative}»",
         "preheader": "Les signatures hi són i els diners ja són de camí.",
         "title": "Liquidació feta!",
-        "bodyORGANIZATION": "PAYCOMET ha enviat {amount} de la guardiola de «{initiative}» al compte de l’entitat. Ja podeu pagar el proveïdor amb la seva factura.",
+        "bodyORGANIZATION": "PAYCOMET ha enviat {amount} de la guardiola de «{initiative}» al compte de l’entitat. Ja podeu pagar el vostre proveïdor.",
         "bodyPROVIDER": "PAYCOMET ha enviat {amount} de la guardiola de «{initiative}» directament al proveïdor que vau triar.",
         "next": "L’últim pas: pugeu les fotos de l’Abans i el Després i un missatge d’agraïment. Quan hi hagi les dues fotos, les famílies que hi van contribuir rebran un avís per veure-les.",
         "reference": "Referència",
@@ -1001,9 +1005,18 @@
         "subject": "La liquidació {reference} de «{initiative}» ha canviat",
         "preheader": "La teva signatura anterior ja no val: revisa les dades abans de tornar a signar.",
         "title": "La liquidació ha canviat",
-        "body": "L’altra persona signant ha canviat la destinació, la factura o les xifres de la liquidació de «{initiative}». Les signatures anteriors ja no valen.",
-        "check": "Revisa a Liquidacions a qui van els diners i la factura abans de tornar a signar. Si no reconeixes el canvi, no signis i escriu a suport.",
+        "body": "L’altra persona signant ha canviat el justificant o les xifres de la liquidació de «{initiative}». Les signatures anteriors ja no valen.",
+        "check": "Revisa la liquidació a Liquidacions abans de tornar a signar. Si no reconeixes el canvi, no signis i escriu a suport.",
         "cta": "Revisar la liquidació"
+      },
+      "released": {
+        "subject": "{organization}: alliberats {amount} de «{initiative}» amb signatura única",
+        "preheader": "Avís automàtic d’un alliberament de diners de l’entitat.",
+        "title": "S’han alliberat diners de l’entitat",
+        "body": "Una sola persona signant ha aprovat la liquidació de «{initiative}»: PAYCOMET enviarà {amount} al compte verificat de {organization}.",
+        "why": "Rebeu aquest avís perquè l’entitat va triar la signatura única i aquest és el seu correu general: així algú més veu cada alliberament de diners.",
+        "unexpected": "Si no l’esperàveu, parleu amb qui signa per l’entitat. El detall és al tauler, a Liquidacions i al Registre d’activitat.",
+        "signedBy": "Signat per"
       }
     },
     "supporter": {
@@ -1240,6 +1253,15 @@
           "body": "KORUM deixa que {organization} liquidi el seu Fons d’activitats.",
           "next": "Es liquida com sempre, amb les vostres signatures, i només al compte verificat de l’entitat. La resta continua suspesa."
         }
+      },
+      "generalEmailChanged": {
+        "subject": "{organization}: aquest ja no és el seu correu general",
+        "preheader": "L’entitat ha canviat el seu correu general a KORUM.",
+        "title": "El correu general de l’entitat ha canviat",
+        "bodyChanged": "Una persona signant de {organization} ha canviat el correu general de l’entitat a KORUM. Aquesta adreça era l’anterior.",
+        "bodyRemoved": "Una persona signant de {organization} ha tret el correu general de l’entitat a KORUM. Aquesta adreça era la que tenia.",
+        "effect": "Des d’ara aquesta adreça deixa de rebre els avisos de l’entitat, entre ells el de cada alliberament de diners amb signatura única.",
+        "unexpected": "Si no l’esperàveu, parleu amb qui signa per l’entitat: el canvi queda anotat al seu Registre d’activitat."
       }
     },
     "platform": {
@@ -1582,6 +1604,11 @@
         "feeMode": {
           "ADD": "Les Despeses de gestió digital les paga qui compra, a sobre del preu.",
           "INC": "Les Despeses de gestió digital van dins del preu: surten del que rep l’entitat."
+        },
+        "commitment": {
+          "BUDGET": "En publicar-la, aquesta persona es va comprometre a més, en nom de l’entitat, a destinar el que es recapti només al que descriu la campanya.",
+          "EVENT": "En publicar-lo, aquesta persona es va comprometre a més, en nom de l’entitat, a destinar el que es recapti a l’entitat i al que descriu l’esdeveniment.",
+          "VOUCHER": "En publicar-la, aquesta persona es va comprometre a més, en nom de l’entitat, a destinar el que es recapti a l’entitat i al que descriu la venda."
         },
         "cta": "Veure la campanya a l’Estudi"
       },
@@ -2436,7 +2463,7 @@
       "password": "Contrasenya",
       "passwordRepeat": "Repeteix la contrasenya",
       "representationDeclared": "Declaro que represento {legalName} i que les dades són certes.",
-      "singleSignatureConfirmed": "Entenc que l’entitat assumeix la responsabilitat que una sola persona aprovi i alliberi diners, i que ningú més ho revisarà."
+      "singleSignatureConfirmed": "Confirmo que l’entitat assumeix la responsabilitat que una sola persona aprovi i alliberi els diners, sense que ningú més ho revisi, i que aquest mode és conforme amb els estatuts de l’entitat i amb el que hagi acordat el seu òrgan de govern."
     },
     "hints": {
       "name": "Com us coneixen les famílies, p. ex. «Escola Cervantes».",
@@ -3126,10 +3153,8 @@
           "blocked": "Les signatures necessàries estan registrades, però falten els documents del titular verificats o el compte a PAYCOMET. S’enviarà tan aviat com hi siguin.",
           "notReadyTitle": "Signada, però la campanya encara no es pot liquidar",
           "notReady": "Les signatures necessàries estan registrades, però falta alguna cosa abans de liquidar (per exemple, decidir sobre un comerç). Ho veureu a Liquidacions.",
-          "invoiceTitle": "Falta una factura vàlida",
-          "invoice": "La factura adjunta ja no és vàlida. Pugeu-ne una altra a Liquidacions i torneu a demanar la liquidació.",
-          "providerTitle": "El pagament al proveïdor encara no està disponible",
-          "provider": "PAYCOMET encara no ha confirmat el pagament directe a proveïdors. Canvieu la destinació al compte de l’entitat a Liquidacions.",
+          "invoiceTitle": "El justificant ja no és vàlid",
+          "invoice": "El justificant adjunt ja no és vàlid. Pugeu-ne un altre o traieu-lo a Liquidacions i torneu a demanar la liquidació.",
           "expiredTitle": "Hi ha cobraments fora de termini",
           "expired": "Alguns cobraments han passat els 90 dies en què PAYCOMET els pot enviar. L’equip de KORUM ho revisarà amb vosaltres."
         },
@@ -3144,8 +3169,7 @@
       "ideaEffect": "En completar les signatures que exigeix l’entitat, la idea passa a pressupost com a iniciativa de l’entitat.",
       "payoutMeta": "Guardiola {wallet} · {amount} · destinació: {destination}",
       "destinations": {
-        "ORGANIZATION": "compte de l’entitat",
-        "PROVIDER": "proveïdor triat per l’entitat"
+        "ORGANIZATION": "compte de l’entitat"
       },
       "expires": "L’enllaç val fins al {date}.",
       "otpLabel": "Codi de 6 xifres del correu",
@@ -3169,7 +3193,7 @@
         "TARGET_CLOSED": "Aquesta signatura ja no està oberta: la idea ha canviat de fase o el termini ha vençut.",
         "ALREADY_SIGNED": "La teva signatura ja hi consta (o el teu càrrec ja ha signat).",
         "SAME_PERSON": "Les dues signatures han de ser de persones diferents, amb correus diferents.",
-        "PROVIDER_INVOICE_MISSING": "Falta la factura del proveïdor per signar aquesta liquidació.",
+        "PROVIDER_INVOICE_MISSING": "El justificant adjunt a aquesta liquidació ja no és vàlid: cal pujar-ne un altre o treure’l abans de signar.",
         "DESTINATION_ACCOUNT_MISSING": "L’entitat encara no té compte de destinació a Paycomet.",
         "RATE_LIMITED": "Has demanat diversos enllaços seguits. Espera uns minuts abans de demanar-ne un altre.",
         "ENTITY_SUSPENDED": "L’entitat o la campanya estan suspeses: mentre duri no se signa. L’enllaç continua valent fins que caduqui."
@@ -3180,10 +3204,14 @@
       "fundEffect": "Amb les signatures que exigeix l’entitat, els diners s’envien al compte de l’entitat. No es pot desfer.",
       "fundTitle": "Liquidació {reference} del Fons d’activitats",
       "payoutBeneficiary": "Per a: {name}",
-      "payoutBeneficiaryIban": "Per a: {name} · IBAN amb codi d’entitat {bank}, acabat en {last4}",
-      "payoutInvoice": "Veure la factura del proveïdor",
+      "payoutInvoice": "Veure el justificant",
+      "payoutPurposeConfirmed": {
+        "BUDGET": "Qui la va demanar va confirmar que els diners es destinen al que descriu la campanya.",
+        "TICKETING": "Qui la va demanar va confirmar que els diners es destinen a l’entitat i al que descriu l’esdeveniment o la venda."
+      },
+      "payoutPurposeDeclared": "Destinació declarada d’aquesta campanya: {purpose} · es pagarà a {payee}.",
       "payoutEffect": "Amb les signatures que exigeix l’entitat, els diners surten de la guardiola de la iniciativa cap a aquesta destinació. No es pot desfer.",
-      "payoutRequestedBy": "Demanada o canviada per última vegada per {name} el {date}. Si no esperaves aquesta destinació, no signis."
+      "payoutRequestedBy": "Demanada o canviada per darrera vegada per {name} el {date}. Si no esperaves aquesta liquidació, no signis."
     },
     "sponsors": {
       "title": "{count, plural, =0 {Comerços amics} one {Comerços amics · # per revisar} other {Comerços amics · # per revisar}}",
@@ -3553,7 +3581,8 @@
           "form": "Reviseu els camps marcats.",
           "FORBIDDEN": "No teniu permís per canviar aquesta configuració.",
           "generic": "No s’ha pogut desar. Torneu-ho a provar d’aquí a uns segons.",
-          "generalEmail": "Escriviu un correu vàlid o deixeu-lo buit."
+          "generalEmail": "Escriviu un correu vàlid o deixeu-lo buit.",
+          "generalEmailLimit": "Heu canviat el correu general diverses vegades avui. Per seguretat, el podreu tornar a canviar demà."
         }
       },
       "team": {
@@ -3665,11 +3694,18 @@
             "DOUBLE": "És el més segur: cap persona pot moure diners sola.",
             "SINGLE": "Ho decideix la pròpia entitat i és responsabilitat seva. KORUM no controla qui signa ni revisa els canvis; tot queda registrat i l’entitat no ho pot esborrar."
           },
+          "generalEmail": {
+            "set": "Cada alliberament de diners s’avisa al correu general de l’entitat, perquè algú més el vegi.",
+            "missing": "L’entitat no té correu general: l’avís de cada alliberament de diners no arriba a ningú més. Afegiu-lo a les dades de contacte d’aquesta pàgina."
+          },
           "change": {
             "SINGLE": {
               "open": "Passar a signatura única",
               "intro": "En passar a signatura única, el lloc de Cofirma desapareix a l’instant: aquesta persona deixa de signar i d’entrar al tauler (el seu compte no s’esborra) i rep un avís. A partir d’ara aprovar idees i alliberar diners ho fa només Direcció.",
-              "confirm": "Entenc que l’entitat assumeix la responsabilitat que una sola persona aprovi i alliberi diners, que ningú més ho revisarà i que el canvi és immediat.",
+              "above": "Amb la signatura única, una sola persona aprova i allibera els diners, sense que ningú més ho revisi, i el canvi és immediat.",
+              "confirm": "Confirmo que l’entitat assumeix aquesta responsabilitat i que aquest mode és conforme amb els estatuts de l’entitat i amb el que hagi acordat el seu òrgan de govern.",
+              "emailNotice": "Amb la signatura única, cada alliberament de diners s’avisarà al correu general de l’entitat.",
+              "emailNoticeMissing": "Amb la signatura única, cada alliberament de diners s’avisarà al correu general de l’entitat. Encara no l’heu indicat: afegiu-lo a les dades de contacte d’aquesta pàgina perquè algú més vegi cada alliberament.",
               "submit": "Passar a signatura única",
               "effects": {
                 "noReview": "Ningú més comprovarà el que signis: KORUM no revisa els canvis i qualsevol aprovació o pagament dependrà només de Direcció.",
@@ -4280,6 +4316,7 @@
         "EXEMPT_ACTIVITY_DATE_INVALID": "La data de l’activitat no pot ser anterior a avui ni passar de dos anys.",
         "CLOSING_TOO_SOON_FOR_REVIEW": "Com que la revisió pot trigar 5 dies, una campanya al 0 % ha de tancar almenys 12 dies després d’avui.",
         "EXEMPT_COMMITMENT_MISSING": "Marqueu el compromís de destinar el que es recapti només al que s’ha declarat.",
+        "PURPOSE_COMMITMENT_MISSING": "Marqueu el compromís de destinar el que es recapti només al que descriu.",
         "GATEWAY_NOT_COVERED": "Amb la tarifa de la vostra entitat, les Despeses de gestió digital no cobreixen el cost del cobrament de PAYCOMET en alguna compra. Així no es pot publicar: la tarifa l’ha de corregir KORUM, i a l’entitat no li costa res.",
         "GOAL_ABOVE_CAP": "La meta ({goal}) passa de la meta màxima de la vostra entitat ({cap}). Baixeu el pressupost, el preu o les unitats, o demaneu a KORUM que la revisi.",
         "GOAL_ABOVE_CAP_CHANGED": "La meta passa de la meta màxima de la vostra entitat, que KORUM acaba de canviar. La pissarra ja mostra el topall nou: reviseu-la abans de publicar.",
@@ -4324,9 +4361,14 @@
         "refund": "Si no s’arriba a la meta, es retorna el 100 % a cada família.",
         "reviewTitle": "Enviar la campanya a la revisió de KORUM amb una meta de {goal}?",
         "reviewBody": "Com que és d’una categoria al 0 %, KORUM la revisa abans de publicar-la, en un màxim de {days} dies; si no us responem abans, es publica sola. Mentrestant no cobra i no es pot editar. En publicar-se es reserven les quotes i ja no canvien el pressupost, la destinació ni la data de tancament ({date}). Si es publica sola, sense la nostra revisió, no porta el segell.",
-        "commitment": "Ens comprometem a destinar el que es recapti només al que s’ha declarat. Si en liquidar la factura no hi correspon, KORUM podrà cobrar la comissió normal del seu tram (condicions per a entitats, punt 6.1).",
+        "commitment": "Ens comprometem a destinar el que es recapti només al que s’ha declarat. Si es destina a una altra cosa, KORUM podrà cobrar la comissió normal del seu tram (condicions per a entitats, punt 6.1).",
+        "purposeCommitment": {
+          "BUDGET": "Ens comprometem a destinar el que es recapti només al que descriu aquesta campanya.",
+          "EVENT": "Ens comprometem a destinar el que es recapti a l’entitat i al que descriu aquest esdeveniment.",
+          "VOUCHER": "Ens comprometem a destinar el que es recapti a l’entitat i al que descriu aquesta venda de vals."
+        },
         "sendToReview": "Sí, enviar a revisió",
-        "acceptHint": "Per publicar, marqueu la casella de les condicions econòmiques.",
+        "acceptHint": "Per publicar, marqueu la casella de les condicions econòmiques i la del compromís.",
         "acceptHintReview": "Per enviar-la, marqueu la casella de les condicions econòmiques i la del compromís."
       },
       "saved": {
@@ -4632,7 +4674,9 @@
     "payouts": {
       "metaTitle": "Liquidacions",
       "title": "Liquidacions de les campanyes aconseguides",
-      "intro": "Quan una campanya arriba a la seva meta, els diners continuen a la guardiola de la iniciativa a PAYCOMET fins que l’entitat signa la liquidació (dues persones diferents, o només Direcció si l’entitat va triar signatura única). Trieu la destinació, adjunteu la factura del proveïdor i signeu amb el vostre codi.",
+      "intro": "Quan una campanya arriba a la seva meta, els diners continuen a la guardiola de la iniciativa a PAYCOMET fins que l’entitat signa la liquidació (dues persones diferents, o només Direcció si l’entitat va triar signatura única). Els diners es lliuren només al compte verificat de l’entitat: confirmeu a què es destinen, adjunteu un justificant si el teniu i signeu amb el vostre codi.",
+      "generalEmailMissing": "Signeu amb signatura única i l’entitat no té correu general: l’avís de cada alliberament de diners no arriba a ningú més.",
+      "generalEmailCta": "Afegir el correu general a Ajustos",
       "badge": "100 % aconseguit · liquidació",
       "figures": {
         "raised": "Recaptat",
@@ -4665,23 +4709,21 @@
       },
       "form": {
         "destinationLegend": "On van els diners?",
-        "toOrganization": "Al compte de l’entitat",
-        "toOrganizationHelp": "PAYCOMET els envia al vostre compte i vosaltres pagueu el proveïdor amb la seva factura.",
-        "toOrganizationMissing": "L’entitat encara no té el seu compte a PAYCOMET.",
-        "toProvider": "Directament al proveïdor que heu triat",
-        "toProviderHelp": "Amb el seu nom, el seu CIF o NIF i el seu IBAN. KORUM no tria ni cobra res al proveïdor.",
-        "providerSimulated": "En proves: pendent de confirmar amb PAYCOMET",
-        "providerName": "Nom o raó social del proveïdor",
-        "providerTaxId": "CIF o NIF del proveïdor",
-        "iban": "IBAN del proveïdor",
-        "ibanHelp": "El desem xifrat; qui signa només en veurà els 4 últims dígits.",
-        "providerNameError": "Escriviu el nom del proveïdor (entre {min} i {max} caràcters).",
-        "invoiceLabel": "Factura (o proforma) del proveïdor",
-        "invoiceOptional": "Factura del proveïdor (opcional)",
-        "invoiceHelp": "PDF o foto, fins a {size} MB. La veuran les persones que signen; les famílies, no.",
-        "invoiceReady": "Factura adjunta: {name}",
-        "invoiceKept": "la que ja vau pujar",
-        "uploading": "Pujant la factura…",
+        "toOrganization": "Al compte verificat de {name}",
+        "toOrganizationMissing": "Al compte de {name}, quan estigui a punt a PAYCOMET",
+        "toOrganizationHelp": "PAYCOMET els envia al compte de l’entitat i vosaltres pagueu el vostre proveïdor pels vostres mitjans.",
+        "invoiceOptional": "Justificant (opcional)",
+        "invoiceHelp": "Si teniu la factura, la proforma, un albarà o un altre justificant, adjunteu-lo: queda desat amb la liquidació, per transparència. Si encara no el teniu, podeu liquidar igualment. PDF o foto, fins a {size} MB. El veuran les persones que signen; les famílies, no.",
+        "invoiceReady": "Justificant adjunt: {name}",
+        "invoiceKept": "el que ja vau pujar",
+        "invoiceRemove": "Treure el justificant",
+        "uploading": "Pujant el justificant…",
+        "declared": "Destinació declarada: {purpose} · Es pagarà a: {payee}",
+        "purpose": {
+          "BUDGET": "Confirmem que aquests diners es destinen al que descriu la campanya i no a cap altra cosa.",
+          "TICKETING": "Confirmem que aquests diners es destinen a l’entitat i al que descriu aquest esdeveniment o aquesta venda, i no a cap altra cosa.",
+          "DECLARED": "Confirmem que aquests diners es destinen a la destinació declarada d’aquesta campanya i no a cap altra cosa."
+        },
         "effect": "En demanar-la t’enviem per correu el teu enllaç de signatura amb un codi. Si l’entitat té una altra persona signant, signarà després.",
         "effectUpdate": "En canviar-la, les signatures que hi hagués deixen de valer i es tornen a demanar.",
         "submit": "Demanar la liquidació i signar",
@@ -4693,16 +4735,13 @@
       },
       "errors": {
         "INVALID_INPUT": "Revisa les dades del formulari.",
-        "INVALID_IBAN": "L’IBAN no és vàlid. Reviseu que sigui complet (a Espanya, 24 caràcters començant per ES).",
-        "INVALID_TAX_ID": "El CIF o NIF del proveïdor no és vàlid.",
+        "PURPOSE_NOT_CONFIRMED": "Marqueu la casella de la destinació dels diners per demanar la liquidació.",
         "NOT_FOUND": "No trobem aquesta campanya a la vostra entitat.",
         "NOT_READY": "Aquesta campanya ja no està a punt per liquidar (potser una retrocessió l’ha tornat a recaptar).",
         "SPONSORS_PENDING": "Hi ha comerços cobrats que encara no heu admès ni rebutjat.",
         "KYB_NOT_VERIFIED": "Falten els documents del titular verificats.",
         "DESTINATION_ACCOUNT_MISSING": "L’entitat encara no té el seu compte a PAYCOMET per rebre els diners.",
-        "INVOICE_REQUIRED": "Adjunteu la factura (o proforma) del proveïdor.",
-        "INVOICE_INVALID": "Aquesta factura ja no està disponible. Torneu-la a pujar.",
-        "PROVIDER_PAYOUT_UNAVAILABLE": "El pagament directe al proveïdor encara no està disponible. Trieu el compte de l’entitat.",
+        "INVOICE_INVALID": "Aquest justificant ja no està disponible. Pugeu-lo de nou o traieu-lo.",
         "NOTHING_TO_PAY": "No queda res per liquidar en aquesta campanya.",
         "WINDOW_EXPIRED": "Alguns cobraments han passat els 90 dies en què PAYCOMET els pot enviar. L’equip de KORUM ho revisarà amb vosaltres.",
         "WRONG_STATUS": "La liquidació ja no espera les signatures: ha canviat mentrestant.",
@@ -4713,7 +4752,7 @@
         "TARGET_CLOSED": "Aquesta liquidació ja no espera signatures.",
         "ALREADY_SIGNED": "La teva signatura ja hi consta (o el teu càrrec ja ha signat).",
         "SAME_PERSON": "Les dues signatures han de ser de persones diferents, amb correus diferents.",
-        "PROVIDER_INVOICE_MISSING": "Falta una factura vàlida del proveïdor per signar.",
+        "PROVIDER_INVOICE_MISSING": "El justificant adjunt ja no és vàlid: pugeu-ne un altre o traieu-lo per poder signar.",
         "FORBIDDEN": "No tens permís per fer això.",
         "LINK_NOT_SENT": "La liquidació està demanada, però no t’hem pogut enviar l’enllaç de signatura. Torna-ho a demanar d’aquí a uns minuts, des d’aquesta pàgina.",
         "failed": "No hem pogut completar l’operació. Torna-ho a provar d’aquí a uns segons.",
@@ -4733,18 +4772,25 @@
         "title": "Liquidació {reference} · esperant les signatures",
         "toProvider": "Per al proveïdor {name} · IBAN amb codi d’entitat {bank}, acabat en {last4}",
         "toOrganization": "Per al compte de {name}",
-        "openInvoice": "Veure la factura del proveïdor",
+        "providerRetired": "Aquesta liquidació es va demanar cap a un proveïdor i aquesta destinació ja no existeix: els diners es lliuren només al compte de l’entitat. Demaneu-la de nou aquí sota.",
+        "purposeMissing": "Aquesta liquidació es va demanar abans que calgués confirmar a què es destinen els diners. Demaneu-la de nou aquí sota: es tornarà a signar.",
+        "purposeConfirmed": {
+          "BUDGET": "Qui la va demanar va confirmar que els diners es destinen al que descriu la campanya.",
+          "TICKETING": "Qui la va demanar va confirmar que els diners es destinen a l’entitat i al que descriu l’esdeveniment o la venda."
+        },
+        "purposeConfirmedDeclared": "Qui la va demanar va confirmar que els diners es destinen a la destinació declarada: {purpose} · es pagarà a {payee}.",
+        "openInvoice": "Veure el justificant",
         "stale": "El que s’ha recaptat ha canviat des que es va demanar (una retrocessió). Torneu-la a demanar amb les xifres actuals: es tornarà a signar.",
-        "invoiceInvalid": "La factura ja no és vàlida. Pugeu-ne una altra per poder signar.",
-        "noInvoice": "Sense factura adjunta (no cal en una taquilla).",
+        "invoiceInvalid": "El justificant ja no és vàlid. Pugeu-ne un altre o traieu-lo per poder signar.",
+        "noInvoice": "Sense justificant adjunt (és opcional).",
         "retry": "Reintentar l’enviament ara",
         "retrying": "Reintentant…",
         "retryDone": "Fet! PAYCOMET ja ha enviat els diners.",
         "retryPending": "L’enviament encara no ha acabat. El reintentem nosaltres cada dia; aquí veureu com va.",
         "requestLink": "Demanar el meu enllaç de signatura",
         "waitingOther": "Falta la signatura de l’altra persona. Pot demanar el seu enllaç des d’aquesta pàgina.",
-        "editIntro": "Canviar la destinació o la factura. Les signatures que hi hagués es tornen a demanar.",
-        "edit": "Canviar la destinació o la factura",
+        "editIntro": "Canviar la liquidació: el justificant o les xifres. Les signatures que hi hagués es demanen de nou.",
+        "edit": "Canviar el justificant",
         "editCancel": "No canviar res",
         "notApproved": {
           "NOT_GOAL": "No s’ha pogut aprovar: la campanya ja no té la meta assolida (una retrocessió).",
@@ -4753,14 +4799,14 @@
           "ESCROW_MISMATCH": "La guardiola no quadra amb el que s’ha recaptat. L’equip de KORUM ho està revisant.",
           "KYB_NOT_VERIFIED": "Les signatures ja compten, però falten els documents del titular verificats. S’enviarà tan aviat com hi siguin.",
           "DESTINATION_ACCOUNT_MISSING": "Les signatures ja compten, però l’entitat encara no té el seu compte a PAYCOMET.",
-          "INVOICE_INVALID": "La factura adjunta ja no és vàlida. Pugeu-ne una altra i torneu a demanar la liquidació.",
-          "PROVIDER_UNAVAILABLE": "El pagament directe al proveïdor encara no està disponible. Canvieu la destinació al compte de l’entitat.",
+          "INVOICE_INVALID": "El justificant adjunt ja no és vàlid. Pugeu-ne un altre o traieu-lo i torneu a demanar la liquidació.",
+          "PROVIDER_UNAVAILABLE": "Els diners es lliuren només al compte de l’entitat. Demaneu la liquidació de nou.",
+          "PURPOSE_NOT_CONFIRMED": "Falta confirmar a què es destinen els diners. Demaneu la liquidació de nou: es tornarà a signar.",
           "SIGNATURES": "Les signatures no són vàlides per al que hi ha ara (alguna cosa ha canviat o algú ha deixat el càrrec). Torneu a signar.",
           "WINDOW_EXPIRED": "Alguns cobraments han passat els 90 dies de PAYCOMET. L’equip de KORUM ho revisarà amb vosaltres.",
           "WRONG_STATUS": "La liquidació ha canviat mentrestant. Torna a carregar la pàgina.",
           "ENTITY_SUSPENDED": "Les signatures ja compten, però l’entitat o la campanya estan suspeses. S’enviarà quan s’aixequi la suspensió."
         },
-        "invoiceMissing": "Falta la factura (o proforma) del proveïdor: adjunteu-la per poder signar.",
         "blockedNote": "Es podrà signar quan resolgueu el que falta (a dalt).",
         "requestedBy": "Demanada o canviada per última vegada per {name} el {date}.",
         "titleSigned": "Liquidació {reference} · signada, falta enviar-la",
@@ -9507,8 +9553,8 @@
         "panel_logros_denied": "Pujada d’una foto d’èxits denegada",
         "panel_medalla_denied": "Descàrrega del kit de medalles denegada",
         "panel_modelo182_denied": "Descàrrega del Model 182 denegada",
-        "panel_payout_invoice_denied": "Pujada de la factura d’una liquidació denegada",
-        "panel_payout_invoice_open_denied": "Obertura de la factura d’una liquidació denegada",
+        "panel_payout_invoice_denied": "Pujada del justificant d’una liquidació denegada",
+        "panel_payout_invoice_open_denied": "Obertura del justificant d’una liquidació denegada",
         "panel_sponsor_logo_denied": "Pujada del logotip d’un comerç denegada",
         "panel_dossier_denied": "Descàrrega d’un expedient en PDF denegada",
         "panel_sponsor_invoice_denied": "Pujada o obertura de la factura d’un comerç denegada",
@@ -9650,6 +9696,7 @@
         "image_published": "Imatge de l’entitat publicada",
         "image_removed": "Imatge de l’entitat retirada",
         "settings_updated": "Configuració de l’entitat canviada",
+        "general_email_rate_limited": "Ajustos: massa canvis del correu general en un dia",
         "tariffs_updated": "Tarifes de l’entitat canviades",
         "suspended": "Entitat o campanya suspesa per KORUM",
         "suspension_lifted": "Suspensió aixecada per KORUM",
@@ -9892,7 +9939,8 @@
         "destination": "Destinació",
         "beneficiary": "Titular que rep",
         "iban": "IBAN del proveïdor",
-        "providerInvoice": "Factura del proveïdor adjunta",
+        "providerInvoice": "Justificant adjunt (opcional)",
+        "purposeConfirmed": "Destinació dels diners confirmada per qui la va demanar",
         "netPaid": "Import per al projecte",
         "korumFee": "Comissió de KORUM",
         "requestedAt": "Demanada el",
@@ -10199,7 +10247,8 @@
         "activityFund": {
           "received": "Avís de diners rebuts al Fons d’activitats",
           "reminder": "Recordatori de liquidar el Fons d’activitats",
-          "paid": "Avís de liquidació del Fons d’activitats enviada"
+          "paid": "Avís de liquidació del Fons d’activitats enviada",
+          "released": "Avís d’alliberament del Fons amb signatura única al correu general"
         },
         "tax": {
           "certificateReady": "Avís de certificat fiscal disponible"
@@ -10235,11 +10284,13 @@
         },
         "org": {
           "kybStatus": "Avís sobre la verificació del titular",
-          "standing": "Avís de la baixa o de la suspensió de l’entitat"
+          "standing": "Avís de la baixa o de la suspensió de l’entitat",
+          "generalEmailChanged": "Avís del canvi del correu general a l’adreça anterior"
         },
         "payout": {
           "executed": "Avís de liquidació enviada",
-          "changed": "Avís de liquidació modificada"
+          "changed": "Avís de liquidació modificada",
+          "released": "Avís d’alliberament amb signatura única al correu general"
         },
         "expired": {
           "decisionReminder": "Recordatori de decidir sobre una campanya vençuda"
@@ -10294,6 +10345,11 @@
         "acceptedAt": "Acceptades el",
         "publishedAt": "Publicada amb elles el",
         "viaReview": "Es van acceptar en enviar la campanya a la revisió de KORUM i es van aplicar en publicar-se després, amb les mateixes xifres.",
+        "purposeCommitment": {
+          "BUDGET": "Qui la va publicar es va comprometre, en nom de l’entitat, a destinar el que es recapti només al que descriu la campanya.",
+          "EVENT": "Qui el va publicar es va comprometre, en nom de l’entitat, a destinar el que es recapti a l’entitat i al que descriu l’esdeveniment.",
+          "VOUCHER": "Qui la va publicar es va comprometre, en nom de l’entitat, a destinar el que es recapti a l’entitat i al que descriu la venda."
+        },
         "goal": "Meta",
         "exempt": "Sense comissió (import exempt i beca)",
         "commission": "Comissió de KORUM ({rate})",

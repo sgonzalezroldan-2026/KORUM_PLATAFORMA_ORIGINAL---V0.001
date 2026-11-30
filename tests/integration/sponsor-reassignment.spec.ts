@@ -117,7 +117,7 @@ const inTransactionRelocate = (sponsorId: number, now: Date) => inTransaction(db
 const fail = (initiativeId: number) => db.initiative.update({ where: { id: initiativeId }, data: { status: 'REFUNDING' } });
 
 async function signedPayout(organization: { id: string; paycometSplitId: string | null }, initiativeId: number, netPaidCents: number) {
-  const payout = await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents, korumFeeSettledCents: 0 } });
+  const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents, korumFeeSettledCents: 0 } });
   for (const member of await db.organizationMember.findMany({ where: { organizationId: organization.id } })) {
     const signedAt = new Date(Date.now() - HOUR);
     const signatureHash = computeSignatureHash(TEST_HMAC_SECRET, { organizationId: organization.id, targetType: 'ESCROW_PAYOUT', targetId: payout.id, targetDigest: payoutDigestFor(TEST_HMAC_SECRET, { ...payout, providerInvoiceFile: null }, organization.paycometSplitId), signerUserId: member.userId, signerRole: member.role, membershipId: member.id, signedAt, otpVerifiedAt: signedAt });
@@ -267,7 +267,7 @@ describe('Reasignación según la regla de la entidad', () => {
     expect(await dossierTable(directorActor, organization.id, soon.id)).toEqual({ raised: 0, lines: 0, pool: 0, placed: 0, ledgerMatches: true });
 
     // Se liquida después (basta una liquidación aprobada): la asignación cerrada no es de las que «se quedaron» tras liquidar, porque su dinero sí salió de la hucha.
-    await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: soon.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 100, korumFeeSettledCents: 0, status: 'APPROVED' } });
+    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: soon.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 100, korumFeeSettledCents: 0, status: 'APPROVED' } });
     expect(await dossierTable(directorActor, organization.id, soon.id)).toEqual({ raised: 0, lines: 0, pool: 0, placed: 0, ledgerMatches: true });
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
@@ -437,7 +437,7 @@ describe('Bolsa Matching 2x en una campaña que ya no recauda (heredado del 4.2b
     expect(await initiativeOf(origin.id)).toMatchObject({ raisedCents: 20_000, matchingPoolRemainingCents: 15_000 });
 
     await db.initiative.update({ where: { id: origin.id }, data: { status: 'GOAL_REACHED' } });
-    await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: origin.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 20_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
+    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: origin.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 20_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
     await sweepSponsorMoney(db, new Date(), 50);
     expect(await initiativeOf(target.id)).toMatchObject({ raisedCents: 15_000 });
     expect(await initiativeOf(origin.id)).toMatchObject({ matchingPoolRemainingCents: 0, raisedCents: 20_000 });
@@ -473,7 +473,7 @@ describe('Sprint 5.8b · La tabla del expediente con bolsas Matching trasladadas
 
     // El origen se liquida y el sobrante de P1 (150,00 €) se coloca en la otra campaña.
     await db.initiative.update({ where: { id: origin.id }, data: { status: 'GOAL_REACHED' } });
-    await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: origin.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 20_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
+    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: origin.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 20_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
     await sweepSponsorMoney(db, new Date(), 50);
     expect(await dossierTable(directorActor, organization.id, target.id)).toEqual({ raised: 25_000, lines: 25_000, pool: 5_000, placed: 15_000, ledgerMatches: true });
 

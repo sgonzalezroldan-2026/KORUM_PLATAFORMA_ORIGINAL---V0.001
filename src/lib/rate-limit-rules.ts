@@ -147,6 +147,12 @@ export const SUPPORT_TICKET_DAILY_RULE: RateLimitRule & PurgeRule = { prefix: 's
 export const SUPPORT_ORG_TICKET_RULE: RateLimitRule & PurgeRule = { prefix: 'support:org:', limit: 5, windowMs: 60 * 60_000 };
 export const SUPPORT_ORG_TICKET_DAILY_RULE: RateLimitRule & PurgeRule = { prefix: 'support:day:org:', limit: 12, windowMs: 24 * 3_600_000 };
 
+/**
+ * Cambios del email general de una entidad que avisan a la dirección anterior (Sprint 5.19): el email no se verifica y, sin tope, cambiarlo una y otra vez
+ * serviría para que KORUM escribiera a direcciones ajenas. Pasado el tope el cambio no se guarda, así ninguna dirección se sustituye sin su aviso.
+ */
+export const GENERAL_EMAIL_CHANGE_RULE: RateLimitRule & PurgeRule = { prefix: 'org-general-email:', limit: 3, windowMs: 24 * 3_600_000 };
+
 /** Emails directos de KORUM a una entidad desde la consola (Sprint 5.3): el texto es libre y sale con el nombre de la plataforma, así que tiene tope por entidad y día. */
 export const CONSOLE_DIRECT_EMAIL_RULE: RateLimitRule & PurgeRule = { prefix: 'console:direct-email:org:', limit: 3, windowMs: 24 * 3_600_000 };
 /** Y un tope global por persona y día: una sesión de Super-Admin robada no puede escribir a todas las entidades a la vez (auditoría de seguridad del 5.3, I3). */

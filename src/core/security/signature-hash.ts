@@ -21,6 +21,12 @@ export interface PayoutDigestInput {
   providerInvoiceFileId: string | null;
   /** Huella SHA-256 del contenido de la factura adjunta: cambiar el fichero (aunque conserve su id) invalida las firmas (heredado del Sprint 2.2). */
   providerInvoiceSha256: string | null;
+  /**
+   * Cuándo confirmó quien la pidió el destino del dinero (Sprint 5.19, decisión 149). Entra en lo firmado: cada petición lleva su confirmación, así que pedirla
+   * de nuevo, aunque no cambie nada más, deja sin valor las firmas anteriores (auditoría financiera del 5.19, R1). `null` en las liquidaciones anteriores a
+   * la casilla, cuya huella no cambia: las ya hechas se siguen verificando igual.
+   */
+  purposeConfirmedAt: Date | null;
 }
 
 export function payoutTargetDigest(secret: string, payout: PayoutDigestInput, destinationAccount: string | null): string {
@@ -36,7 +42,8 @@ export function payoutTargetDigest(secret: string, payout: PayoutDigestInput, de
       payout.beneficiaryName,
       payout.beneficiaryDigest,
       payout.providerInvoiceFileId,
-      payout.providerInvoiceSha256
+      payout.providerInvoiceSha256,
+      ...(payout.purposeConfirmedAt ? [payout.purposeConfirmedAt.toISOString()] : [])
     ])
   );
 }

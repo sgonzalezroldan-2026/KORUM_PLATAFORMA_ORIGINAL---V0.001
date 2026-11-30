@@ -47,8 +47,6 @@ function payoutOutcome(done: Done): string | null {
       return 'notReady';
     case 'INVOICE_INVALID':
       return 'invoice';
-    case 'PROVIDER_UNAVAILABLE':
-      return 'provider';
     case 'WINDOW_EXPIRED':
       return 'expired';
     default:
@@ -56,7 +54,7 @@ function payoutOutcome(done: Done): string | null {
   }
 }
 
-const WARNINGS = new Set(['changed', 'blocked', 'expired', 'notReady', 'invoice', 'provider']);
+const WARNINGS = new Set(['changed', 'blocked', 'expired', 'notReady', 'invoice']);
 
 export function SignChallengeResult({ orgSlug, done, resultRef }: { orgSlug: string; done: Done; resultRef: RefObject<HTMLHeadingElement | null> }) {
   const t = useTranslations('panel.sign');

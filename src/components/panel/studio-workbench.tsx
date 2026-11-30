@@ -246,7 +246,7 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
     setMessage(null);
     const wasNew = draft.initiativeId === null;
     try {
-      const result = await publishStudioAction(orgSlug, { draft, expectedGoalCents: board.goalCents, tariffAccepted: true as const, expectedTerms: terms, ...(reviewNeeded && committed ? { exemptCommitment: true as const } : {}) });
+      const result = await publishStudioAction(orgSlug, { draft, expectedGoalCents: board.goalCents, tariffAccepted: true as const, expectedTerms: terms, ...(committed ? { purposeCommitment: true as const } : {}), ...(reviewNeeded && committed ? { exemptCommitment: true as const } : {}) });
       if (result.status === 'PUBLISHED') {
         router.replace(`/panel/${orgSlug}/estudio?${new URLSearchParams({ iniciativa: String(result.initiativeId), publicada: '1' }).toString()}`);
         return;

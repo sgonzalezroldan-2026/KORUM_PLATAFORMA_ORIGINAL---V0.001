@@ -221,6 +221,10 @@ test.describe('Panel de la entidad: equipo que firma, grupos y marca', () => {
     await mode.getByTestId('signature-mode-open').click();
     const submit = mode.getByTestId('signature-mode-submit');
     await expect(submit).toBeDisabled();
+    // Sprint 5.19 (QA-SEC14): la casilla lleva la frase de los estatutos y debajo se dice adónde se avisa cada liberación; aquí la entidad aún no tiene email general.
+    await expect(mode).toContainText('este modo es conforme con los estatutos de la entidad y con lo que haya acordado su órgano de gobierno');
+    await expect(mode.getByTestId('signature-mode-email-notice')).toContainText('cada liberación de dinero se avisará al email general de la entidad');
+    await expect(mode.getByTestId('signature-mode-email-notice')).toContainText('Aún no lo habéis indicado');
     await mode.getByTestId('signature-mode-confirm').check();
     await ageSecondFactor([entity.director]);
     await submit.click();
@@ -228,6 +232,8 @@ test.describe('Panel de la entidad: equipo que firma, grupos y marca', () => {
     await server(teamNotice).toContainText('una sola firma');
     await server(mode).toHaveAttribute('data-mode', 'SINGLE');
     await expect(page.getByTestId('signature-mode-current')).toContainText('Firma única');
+    // Sin email general (es opcional), el panel recuerda que el aviso de cada liberación no le llega a nadie más.
+    await expect(page.getByTestId('signature-mode-general-email')).toContainText('no le llega a nadie más');
     // Con firma única no hay puesto de cofirma ni invitación pendiente.
     await expect(page.getByTestId('seat-COSIGNER-pending')).toHaveCount(0);
     await expect(page.getByTestId('seat-COSIGNER-empty')).toHaveCount(0);

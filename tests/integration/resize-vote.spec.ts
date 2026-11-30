@@ -21,7 +21,7 @@ import { requestCampaignPayout } from '@/services/payouts/campaign-payout.servic
 import { closeDueResizePolls, closeResizePoll } from '@/services/resize/resize-close';
 import { castResizeVote, loadResizeBallot } from '@/services/resize/resize-vote.service';
 import { decideRefund, launchResizeVote } from '@/services/resize/expired-decision.service';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, table, testJobDeps, uniqueId } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, table, testJobDeps, uniqueId } from './test-database';
 
 /**
  * Sprint 4.4b · Campañas vencidas contra PostgreSQL real (QA-S03, la parte que vence sin llegar): la entidad decide (reembolsar o votar); la votación
@@ -264,7 +264,7 @@ describe('QA-S03 · votación vinculante: una persona un voto, devolución en el
     expect(await db.contribution.findUniqueOrThrow({ where: { id: contributions[3]!.id } })).toMatchObject({ status: 'REFUNDED', refundedCents: 2_200 });
     expect(await db.contribution.findUniqueOrThrow({ where: { id: contributions[4]!.id } })).toMatchObject({ status: 'REFUNDED', refundedCents: 1_500 });
     const invoice = await db.fileAsset.create({ data: { bucket: 'korum-private', objectKey: `tests/${uniqueId('factura')}.pdf`, visibility: 'PRIVATE', purpose: 'PROVIDER_INVOICE', mimeType: 'application/pdf', sizeBytes: 2_000, sha256: 'a'.repeat(64), organizationId: organization.id } });
-    const payout = await requestCampaignPayout(db, { secret: SECRET, keyring: TEST_KEYRING, providerPayoutAvailable: false }, director, organization.id, { destination: 'ORGANIZATION', initiativeId: initiative.id, invoiceFileId: invoice.id });
+    const payout = await requestCampaignPayout(db, { secret: SECRET }, director, organization.id, { initiativeId: initiative.id, invoiceFileId: invoice.id, purposeConfirmed: true });
     expect(payout.netPaidCents).toBe(7_000 - 350 - 175 - 315);
 
     // Un cobro que llega después del cierre no engorda la campaña decidida: se devuelve (auditoría financiera, H2).
@@ -276,7 +276,7 @@ describe('QA-S03 · votación vinculante: una persona un voto, devolución en el
     expect(await deliver('CHARGEBACK', contributions[2]!.paycometOrder!, 3_000)).toMatchObject({ status: 200 });
     expect(await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).toMatchObject({ status: 'GOAL_REACHED', raisedCents: 4_000, goalCents: 4_000, bracketFeeCents: 200, maintFeeCents: 100, gatewayFeeCents: 180 });
     expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).maintPaidCents).toBe(100);
-    await expect(requestCampaignPayout(db, { secret: SECRET, keyring: TEST_KEYRING, providerPayoutAvailable: false }, director, organization.id, { destination: 'ORGANIZATION', initiativeId: initiative.id, invoiceFileId: invoice.id })).resolves.toMatchObject({ netPaidCents: 4_000 - 200 - 100 - 180, updated: true });
+    await expect(requestCampaignPayout(db, { secret: SECRET }, director, organization.id, { initiativeId: initiative.id, invoiceFileId: invoice.id, purposeConfirmed: true })).resolves.toMatchObject({ netPaidCents: 4_000 - 200 - 100 - 180, updated: true });
     // Tras el contracargo la pizarra del Estudio sigue cuadrando con la meta que quedó, y lo que recibe el proyecto es lo que paga la liquidación.
     const afterLoss = resizedBudgetBoard({ ...(await getStudioInitiative(db, director, organization.id, initiative.id)), originalGoalCents: 20_000 });
     expect(afterLoss.projectCents + afterLoss.feesCents + afterLoss.roundingCents).toBe(4_000);

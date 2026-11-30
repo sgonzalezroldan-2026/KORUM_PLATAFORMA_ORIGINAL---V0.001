@@ -9,7 +9,7 @@ import { openPayoutInvoice } from '@/services/payouts/payout-invoice.service';
 import { getStorageProvider } from '@/services/storage/provider-factory';
 
 /**
- * Abrir la factura del proveedor de una liquidación (Sprint 4.4a), para que la segunda persona vea lo que firma. Es un enlace normal (`GET`): redirige a una
+ * Abrir el justificante de una liquidación (la factura del proveedor del Sprint 4.4a; desde el 5.19, opcional y de cualquier tipo: factura, proforma, albarán…), para que la segunda persona vea lo que firma. Es un enlace normal (`GET`): redirige a una
  * URL firmada del cubo privado que vive 5 minutos. Solo quienes firman en la entidad con el segundo factor, o el Super-Admin (con registro). Una factura de
  * otra entidad responde igual que una que no existe. Ni la respuesta ni la redirección se guardan en caché, y la dirección firmada no viaja en el `Referer`.
  */

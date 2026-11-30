@@ -6,7 +6,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { resolveUnknownInvoice } from '@/services/invoicing/invoice.service';
 import { resolveUnknownRefund } from '@/services/payments/manual-resolutions';
 import { RefundNotAllowedError } from '@/services/payments/payment-reversals';
-import { resolveUnknownSplit } from '@/services/payments/split-transfer.service';
+import { resolveUnknownSplit } from '@/services/payments/payout-splits';
 import { createTestClient, createUser, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**

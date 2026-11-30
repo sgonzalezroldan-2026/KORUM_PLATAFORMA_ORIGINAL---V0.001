@@ -70,7 +70,7 @@
           "bullets": [
             "No cash and no spreadsheets",
             "Joint double signature by two people (by default)",
-            "Direct payment to the organisation or its supplier",
+            "The money goes straight to the organisation’s verified account",
             "Model 182 ready in one click if the organisation falls under Law 49/2002",
             "Entry-check mode with QR codes and yearly medals"
           ],
@@ -978,6 +978,10 @@
         "receipt": "In the panel you have its PDF receipt, with the purpose you signed and which businesses the money came from.",
         "reference": "Reference",
         "cta": "Open the Activity Fund"
+      },
+      "released": {
+        "subject": "{organization}: {amount} from the Activities Fund released with a single signature",
+        "body": "A single signatory has approved a payout from the Activities Fund: PAYCOMET will send {amount} to the verified account of {organization}."
       }
     },
     "payout": {
@@ -985,7 +989,7 @@
         "subject": "Payout done: {amount} from “{initiative}”",
         "preheader": "The signatures are in and the money is on its way.",
         "title": "Payout done!",
-        "bodyORGANIZATION": "PAYCOMET has sent {amount} from the piggy bank of “{initiative}” to the organisation’s account. You can now pay the supplier with their invoice.",
+        "bodyORGANIZATION": "PAYCOMET has sent {amount} from the piggy bank of “{initiative}” to the organisation’s account. You can now pay your supplier.",
         "bodyPROVIDER": "PAYCOMET has sent {amount} from the piggy bank of “{initiative}” directly to the supplier you chose.",
         "next": "The last step: upload the Before and After photos and a thank-you message. Once both photos are there, the families who contributed will get a notice to see them.",
         "reference": "Reference",
@@ -1001,9 +1005,18 @@
         "subject": "Payout {reference} for “{initiative}” has changed",
         "preheader": "Your previous signature is no longer valid: check the details before signing again.",
         "title": "The payout has changed",
-        "body": "The other signatory has changed the destination, the invoice or the figures of the payout for “{initiative}”. Previous signatures are no longer valid.",
-        "check": "Check in Payouts where the money goes and the invoice before signing again. If you don’t recognise the change, don’t sign and contact support.",
+        "body": "The other signatory has changed the supporting document or the figures of the payout of “{initiative}”. The previous signatures are no longer valid.",
+        "check": "Check the payout under Payouts before signing again. If you do not recognise the change, do not sign and write to support.",
         "cta": "Review the payout"
+      },
+      "released": {
+        "subject": "{organization}: {amount} from “{initiative}” released with a single signature",
+        "preheader": "Automatic notice of a release of the organisation’s money.",
+        "title": "The organisation’s money has been released",
+        "body": "A single signatory has approved the payout of “{initiative}”: PAYCOMET will send {amount} to the verified account of {organization}.",
+        "why": "You are receiving this notice because the organisation chose single signature and this is its general email: this way someone else sees every release of money.",
+        "unexpected": "If you were not expecting it, talk to the person who signs for the organisation. The details are in the dashboard, under Payouts and the Activity log.",
+        "signedBy": "Signed by"
       }
     },
     "supporter": {
@@ -1240,6 +1253,15 @@
           "body": "KORUM allows {organization} to pay out its Activity Fund.",
           "next": "It is paid out as always, with your signatures, and only to the entity’s verified account. Everything else stays suspended."
         }
+      },
+      "generalEmailChanged": {
+        "subject": "{organization}: this is no longer its general email",
+        "preheader": "The organisation has changed its general email on KORUM.",
+        "title": "The organisation’s general email has changed",
+        "bodyChanged": "A signatory of {organization} has changed the organisation’s general email on KORUM. This address was the previous one.",
+        "bodyRemoved": "A signatory of {organization} has removed the organisation’s general email on KORUM. This address was the one it had.",
+        "effect": "From now on this address stops receiving the organisation’s notices, including the one sent for every release of money with a single signature.",
+        "unexpected": "If you were not expecting it, talk to the person who signs for the organisation: the change is recorded in its Activity log."
       }
     },
     "platform": {
@@ -1582,6 +1604,11 @@
         "feeMode": {
           "ADD": "Buyers pay the digital handling fees on top of the price.",
           "INC": "The digital handling fees are included in the price: they come out of what the organisation receives."
+        },
+        "commitment": {
+          "BUDGET": "When publishing it, that person also committed, on behalf of the organisation, to using what is raised only for what the campaign describes.",
+          "EVENT": "When publishing it, that person also committed, on behalf of the organisation, to using what is raised for the organisation and for what the event describes.",
+          "VOUCHER": "When publishing it, that person also committed, on behalf of the organisation, to using what is raised for the organisation and for what the sale describes."
         },
         "cta": "See the campaign in the Studio"
       },
@@ -2436,7 +2463,7 @@
       "password": "Password",
       "passwordRepeat": "Repeat the password",
       "representationDeclared": "I declare that I represent {legalName} and that the details are true.",
-      "singleSignatureConfirmed": "I understand that the organisation takes responsibility for a single person approving and releasing money, and that nobody else will review it."
+      "singleSignatureConfirmed": "I confirm that the organisation takes on the responsibility of one person alone approving and releasing the money, with nobody else checking it, and that this mode complies with the organisation’s statutes and with what its governing body has agreed."
     },
     "hints": {
       "name": "As families know you, e.g. “CEIP Cervantes”.",
@@ -3126,10 +3153,8 @@
           "blocked": "The required signatures are recorded, but the account holder’s documents are not verified or the PAYCOMET account is missing. It will be sent as soon as they are ready.",
           "notReadyTitle": "Signed, but the campaign can’t be paid out yet",
           "notReady": "The required signatures are recorded, but something is missing before the payout (for example, a decision on a local business). You’ll see it in Payouts.",
-          "invoiceTitle": "A valid invoice is missing",
-          "invoice": "The attached invoice is no longer valid. Upload another one in Payouts and request the payout again.",
-          "providerTitle": "Paying the supplier is not available yet",
-          "provider": "PAYCOMET hasn’t confirmed direct payments to suppliers yet. Change the destination to the organisation’s account in Payouts.",
+          "invoiceTitle": "The document is no longer valid",
+          "invoice": "The attached document is no longer valid. Upload another one or remove it under Payouts and request the payout again.",
           "expiredTitle": "Some payments are out of time",
           "expired": "Some payments are past the 90 days in which PAYCOMET can send them. The KORUM team will look into it with you."
         },
@@ -3144,8 +3169,7 @@
       "ideaEffect": "Once the signatures the organisation requires are in, the idea moves to budgeting as an initiative of the organisation.",
       "payoutMeta": "Piggy bank {wallet} · {amount} · to: {destination}",
       "destinations": {
-        "ORGANIZATION": "the organisation’s account",
-        "PROVIDER": "the supplier chosen by the organisation"
+        "ORGANIZATION": "the organisation’s account"
       },
       "expires": "The link is valid until {date}.",
       "otpLabel": "6-digit code from the email",
@@ -3169,7 +3193,7 @@
         "TARGET_CLOSED": "This signature is no longer open: the idea has moved on or its deadline has passed.",
         "ALREADY_SIGNED": "Your signature is already recorded (or your role has already signed).",
         "SAME_PERSON": "The two signatures must come from different people with different email addresses.",
-        "PROVIDER_INVOICE_MISSING": "The supplier’s invoice is needed to sign this payout.",
+        "PROVIDER_INVOICE_MISSING": "The document attached to this payout is no longer valid: another one must be uploaded, or it must be removed, before signing.",
         "DESTINATION_ACCOUNT_MISSING": "The organisation does not have a Paycomet destination account yet.",
         "RATE_LIMITED": "You have requested several links in a row. Please wait a few minutes before asking for another.",
         "ENTITY_SUSPENDED": "The entity or the campaign is suspended: nothing is signed while it lasts. The link is still valid until it expires."
@@ -3180,10 +3204,14 @@
       "fundEffect": "With the signatures the organisation requires, the money is sent to the organisation’s account. This cannot be undone.",
       "fundTitle": "Payout {reference} from the Activity Fund",
       "payoutBeneficiary": "To: {name}",
-      "payoutBeneficiaryIban": "To: {name} · IBAN with bank code {bank}, ending in {last4}",
-      "payoutInvoice": "View the supplier’s invoice",
+      "payoutInvoice": "View the document",
+      "payoutPurposeConfirmed": {
+        "BUDGET": "The person who requested it confirmed that the money goes to what the campaign describes.",
+        "TICKETING": "The person who requested it confirmed that the money goes to the organisation and to what the event or sale describes."
+      },
+      "payoutPurposeDeclared": "Declared purpose of this campaign: {purpose} · to be paid to {payee}.",
       "payoutEffect": "With the signatures the organisation requires, the money leaves the initiative’s piggy bank for this destination. It cannot be undone.",
-      "payoutRequestedBy": "Last requested or changed by {name} on {date}. If you did not expect this destination, do not sign."
+      "payoutRequestedBy": "Requested or last changed by {name} on {date}. If you were not expecting this payout, do not sign."
     },
     "sponsors": {
       "title": "{count, plural, =0 {Local partners} one {Local partners · # to review} other {Local partners · # to review}}",
@@ -3553,7 +3581,8 @@
           "form": "Check the highlighted fields.",
           "FORBIDDEN": "You don’t have permission to change these settings.",
           "generic": "They couldn’t be saved. Please try again in a few seconds.",
-          "generalEmail": "Enter a valid email or leave it empty."
+          "generalEmail": "Enter a valid email or leave it empty.",
+          "generalEmailLimit": "You have changed the general email several times today. For security, you can change it again tomorrow."
         }
       },
       "team": {
@@ -3665,11 +3694,18 @@
             "DOUBLE": "This is the safest option: no one can move money alone.",
             "SINGLE": "The organisation decides this and it is its own responsibility. KORUM does not control who signs or review the changes; everything is recorded and the organisation cannot delete it."
           },
+          "generalEmail": {
+            "set": "Every release of money is notified to the organisation’s general email, so that someone else sees it.",
+            "missing": "The organisation has no general email: the notice of each release of money reaches no one else. Add it in the contact details on this page."
+          },
           "change": {
             "SINGLE": {
               "open": "Switch to single signature",
               "intro": "When you switch to single signature, the Co-signer seat disappears immediately: that person stops signing and can no longer open the panel (their account is not deleted) and is notified. From now on only the Director approves ideas and releases money.",
-              "confirm": "I understand that the organisation takes on the responsibility of a single person approving and releasing money, that nobody else will check it, and that the change is immediate.",
+              "above": "With single signature, one person alone approves and releases the money, with nobody else checking it, and the change is immediate.",
+              "confirm": "I confirm that the organisation takes on that responsibility and that this mode complies with the organisation’s statutes and with what its governing body has agreed.",
+              "emailNotice": "With single signature, every release of money will be notified to the organisation’s general email.",
+              "emailNoticeMissing": "With single signature, every release of money will be notified to the organisation’s general email. You have not provided it yet: add it in the contact details on this page so that someone else sees every release.",
               "submit": "Switch to single signature",
               "effects": {
                 "noReview": "Nobody else will check what you sign: KORUM does not review changes and every approval or payment will depend on the Director alone.",
@@ -4280,6 +4316,7 @@
         "EXEMPT_ACTIVITY_DATE_INVALID": "The date of the activity cannot be before today or more than two years away.",
         "CLOSING_TOO_SOON_FOR_REVIEW": "As the review can take 5 days, a 0% campaign must close at least 12 days after today.",
         "EXEMPT_COMMITMENT_MISSING": "Tick the commitment to use what is raised only for what was declared.",
+        "PURPOSE_COMMITMENT_MISSING": "Tick the commitment to use what is raised only for what it describes.",
         "GATEWAY_NOT_COVERED": "With your organisation’s rate, the digital handling fees do not cover the PAYCOMET charge cost on some purchases. It cannot be published like this: KORUM has to correct the rate, and it costs the organisation nothing.",
         "GOAL_ABOVE_CAP": "The goal ({goal}) is above your organisation’s maximum goal ({cap}). Lower the budget, the price or the number of units, or ask KORUM to review it.",
         "GOAL_ABOVE_CAP_CHANGED": "The goal is above your organisation’s maximum goal, which KORUM has just changed. The board now shows the new cap: check it before publishing.",
@@ -4324,9 +4361,14 @@
         "refund": "If the goal is not reached, 100% is refunded to every family.",
         "reviewTitle": "Send the campaign for KORUM review with a goal of {goal}?",
         "reviewBody": "As it is in a 0% category, KORUM reviews it before it is published, within {days} days at most; if we have not replied before then, it publishes itself. In the meantime it takes no payments and cannot be edited. When it is published the allowances are reserved, and the budget, what the money is for and the closing date ({date}) can no longer change. If it publishes itself without our review, it does not carry the seal.",
-        "commitment": "We commit to using what is raised only for what we declared. If, at payout, the invoice does not match, KORUM may charge the normal commission for its bracket (terms for organisations, point 6.1).",
+        "commitment": "We commit to using what is raised only for what we declared. If it is used for something else, KORUM may charge the normal commission for its bracket (terms for organisations, point 6.1).",
+        "purposeCommitment": {
+          "BUDGET": "We commit to using what is raised only for what this campaign describes.",
+          "EVENT": "We commit to using what is raised for the organisation and for what this event describes.",
+          "VOUCHER": "We commit to using what is raised for the organisation and for what this voucher sale describes."
+        },
         "sendToReview": "Yes, send for review",
-        "acceptHint": "To publish, tick the financial conditions box.",
+        "acceptHint": "To publish, tick the financial conditions box and the commitment box.",
         "acceptHintReview": "To send it, tick the financial conditions box and the commitment box."
       },
       "saved": {
@@ -4632,7 +4674,9 @@
     "payouts": {
       "metaTitle": "Payouts",
       "title": "Payouts of completed campaigns",
-      "intro": "When a campaign reaches its goal, the money stays in the initiative’s piggy bank at PAYCOMET until the organisation signs its payout (two different people, or only the Director if the organisation chose single signature). Choose the destination, attach the supplier’s invoice and sign with your code.",
+      "intro": "When a campaign reaches its goal, the money stays in the initiative’s piggy bank at PAYCOMET until the organisation signs its payout (two different people, or only the Director if the organisation chose single signature). The money is only delivered to the organisation’s verified account: confirm what it is for, attach a supporting document if you have one and sign with your code.",
+      "generalEmailMissing": "You sign with a single signature and the organisation has no general email: the notice of each release of money reaches no one else.",
+      "generalEmailCta": "Add the general email in Settings",
       "badge": "100% reached · payout",
       "figures": {
         "raised": "Raised",
@@ -4665,23 +4709,21 @@
       },
       "form": {
         "destinationLegend": "Where does the money go?",
-        "toOrganization": "To the organisation’s account",
-        "toOrganizationHelp": "PAYCOMET sends it to your account and you pay the supplier with their invoice.",
-        "toOrganizationMissing": "Your organisation does not have its PAYCOMET account yet.",
-        "toProvider": "Directly to the supplier you chose",
-        "toProviderHelp": "With their name, tax ID and IBAN. KORUM does not choose or charge the supplier anything.",
-        "providerSimulated": "Test mode: pending confirmation with PAYCOMET",
-        "providerName": "Supplier’s name or company name",
-        "providerTaxId": "Supplier’s tax ID (CIF or NIF)",
-        "iban": "Supplier’s IBAN",
-        "ibanHelp": "We store it encrypted; signatories will only see the last 4 digits.",
-        "providerNameError": "Write the supplier’s name (between {min} and {max} characters).",
-        "invoiceLabel": "Supplier’s invoice (or pro forma)",
-        "invoiceOptional": "Supplier’s invoice (optional)",
-        "invoiceHelp": "PDF or photo, up to {size} MB. The signatories will see it; families will not.",
-        "invoiceReady": "Invoice attached: {name}",
+        "toOrganization": "To the verified account of {name}",
+        "toOrganizationMissing": "To the account of {name}, once it is ready at PAYCOMET",
+        "toOrganizationHelp": "PAYCOMET sends it to the organisation’s account and you pay your supplier by your own means.",
+        "invoiceOptional": "Supporting document (optional)",
+        "invoiceHelp": "If you have the invoice, the pro forma, a delivery note or any other supporting document, attach it: it is kept with the payout, for transparency. If you do not have it yet, you can still request the payout. PDF or photo, up to {size} MB. The signatories will see it; families will not.",
+        "invoiceReady": "Document attached: {name}",
         "invoiceKept": "the one you already uploaded",
-        "uploading": "Uploading the invoice…",
+        "invoiceRemove": "Remove the document",
+        "uploading": "Uploading the document…",
+        "declared": "Declared purpose: {purpose} · To be paid to: {payee}",
+        "purpose": {
+          "BUDGET": "We confirm that this money goes to what the campaign describes and to nothing else.",
+          "TICKETING": "We confirm that this money goes to the organisation and to what this event or sale describes, and to nothing else.",
+          "DECLARED": "We confirm that this money goes to the declared purpose of this campaign and to nothing else."
+        },
         "effect": "When you request it, we email you your signing link with a code. If the organisation has another signatory, they sign afterwards.",
         "effectUpdate": "If you change it, any existing signatures stop being valid and are requested again.",
         "submit": "Request the payout and sign",
@@ -4693,16 +4735,13 @@
       },
       "errors": {
         "INVALID_INPUT": "Please check the form.",
-        "INVALID_IBAN": "The IBAN is not valid. Check that it is complete (in Spain, 24 characters starting with ES).",
-        "INVALID_TAX_ID": "The supplier’s tax ID (CIF or NIF) is not valid.",
+        "PURPOSE_NOT_CONFIRMED": "Tick the box about what the money is for to request the payout.",
         "NOT_FOUND": "We can’t find that campaign in your organisation.",
         "NOT_READY": "This campaign is no longer ready to be paid out (a chargeback may have sent it back to fundraising).",
         "SPONSORS_PENDING": "Some local businesses have paid and you have not accepted or declined them yet.",
         "KYB_NOT_VERIFIED": "The account holder’s documents are not verified yet.",
         "DESTINATION_ACCOUNT_MISSING": "Your organisation does not have its PAYCOMET account yet to receive the money.",
-        "INVOICE_REQUIRED": "Attach the supplier’s invoice (or pro forma).",
-        "INVOICE_INVALID": "That invoice is no longer available. Please upload it again.",
-        "PROVIDER_PAYOUT_UNAVAILABLE": "Paying the supplier directly is not available yet. Choose the organisation’s account.",
+        "INVOICE_INVALID": "That document is no longer available. Upload it again or remove it.",
         "NOTHING_TO_PAY": "There is nothing left to pay out for this campaign.",
         "WINDOW_EXPIRED": "Some payments are past the 90 days in which PAYCOMET can send them. The KORUM team will look into it with you.",
         "WRONG_STATUS": "The payout is no longer waiting for signatures: it changed in the meantime.",
@@ -4713,7 +4752,7 @@
         "TARGET_CLOSED": "This payout is no longer waiting for signatures.",
         "ALREADY_SIGNED": "Your signature is already recorded (or your role has already signed).",
         "SAME_PERSON": "The two signatures must come from different people, with different email addresses.",
-        "PROVIDER_INVOICE_MISSING": "A valid supplier’s invoice is needed to sign.",
+        "PROVIDER_INVOICE_MISSING": "The attached document is no longer valid: upload another one or remove it to be able to sign.",
         "FORBIDDEN": "You don’t have permission to do this.",
         "LINK_NOT_SENT": "The payout has been requested, but we couldn’t send you the signing link. Ask for it again here in a few minutes.",
         "failed": "We couldn’t complete this. Please try again in a few seconds.",
@@ -4733,18 +4772,25 @@
         "title": "Payout {reference} · waiting for signatures",
         "toProvider": "To the supplier {name} · IBAN with bank code {bank}, ending in {last4}",
         "toOrganization": "To {name}’s account",
-        "openInvoice": "View the supplier’s invoice",
+        "providerRetired": "This payout was requested for a supplier and that destination no longer exists: the money is only delivered to the organisation’s account. Request it again below.",
+        "purposeMissing": "This payout was requested before confirming what the money is for became necessary. Request it again below: it will be signed again.",
+        "purposeConfirmed": {
+          "BUDGET": "The person who requested it confirmed that the money goes to what the campaign describes.",
+          "TICKETING": "The person who requested it confirmed that the money goes to the organisation and to what the event or sale describes."
+        },
+        "purposeConfirmedDeclared": "The person who requested it confirmed that the money goes to the declared purpose: {purpose} · to be paid to {payee}.",
+        "openInvoice": "View the document",
         "stale": "The amount raised has changed since it was requested (a chargeback). Request it again with the current figures: it will be signed again.",
-        "invoiceInvalid": "The invoice is no longer valid. Upload another one to be able to sign.",
-        "noInvoice": "No invoice attached (not needed for ticket sales).",
+        "invoiceInvalid": "The document is no longer valid. Upload another one or remove it to be able to sign.",
+        "noInvoice": "No document attached (it is optional).",
         "retry": "Retry sending now",
         "retrying": "Retrying…",
         "retryDone": "Done! PAYCOMET has sent the money.",
         "retryPending": "Sending hasn’t finished yet. We retry it automatically every day; you’ll see how it goes here.",
         "requestLink": "Request my signing link",
         "waitingOther": "The other person’s signature is missing. They can request their link from this page.",
-        "editIntro": "Change the destination or the invoice. Any existing signatures are requested again.",
-        "edit": "Change the destination or the invoice",
+        "editIntro": "Change the payout: the document or the figures. Any signatures already given are requested again.",
+        "edit": "Change the document",
         "editCancel": "Don’t change anything",
         "notApproved": {
           "NOT_GOAL": "It could not be approved: the campaign no longer has its goal reached (a chargeback).",
@@ -4753,14 +4799,14 @@
           "ESCROW_MISMATCH": "The initiative’s piggy bank doesn’t match the amount raised. The KORUM team is looking into it.",
           "KYB_NOT_VERIFIED": "The signatures already count, but the account holder’s documents are not verified yet. It will be sent as soon as they are.",
           "DESTINATION_ACCOUNT_MISSING": "The signatures already count, but your organisation does not have its PAYCOMET account yet.",
-          "INVOICE_INVALID": "The attached invoice is no longer valid. Upload another one and request the payout again.",
-          "PROVIDER_UNAVAILABLE": "Paying the supplier directly is not available yet. Change the destination to the organisation’s account.",
+          "INVOICE_INVALID": "The attached document is no longer valid. Upload another one or remove it and request the payout again.",
+          "PROVIDER_UNAVAILABLE": "The money is only delivered to the organisation’s account. Request the payout again.",
+          "PURPOSE_NOT_CONFIRMED": "What the money is for has not been confirmed. Request the payout again: it will be signed again.",
           "SIGNATURES": "The signatures are not valid for what is there now (something changed or someone left their role). Please sign again.",
           "WINDOW_EXPIRED": "Some payments are past PAYCOMET’s 90 days. The KORUM team will look into it with you.",
           "WRONG_STATUS": "The payout changed in the meantime. Reload the page.",
           "ENTITY_SUSPENDED": "The signatures count, but the entity or the campaign is suspended. It will be sent when the suspension is lifted."
         },
-        "invoiceMissing": "The supplier’s invoice (or pro forma) is missing: attach it to be able to sign.",
         "blockedNote": "You will be able to sign once you sort out what is missing (above).",
         "requestedBy": "Last requested or changed by {name} on {date}.",
         "titleSigned": "Payout {reference} · signed, still to be sent",
@@ -9507,8 +9553,8 @@
         "panel_logros_denied": "Achievement photo upload denied",
         "panel_medalla_denied": "Medal kit download denied",
         "panel_modelo182_denied": "Form 182 download denied",
-        "panel_payout_invoice_denied": "Payout invoice upload denied",
-        "panel_payout_invoice_open_denied": "Opening of a payout invoice denied",
+        "panel_payout_invoice_denied": "Upload of a payout’s supporting document denied",
+        "panel_payout_invoice_open_denied": "Opening of a payout’s supporting document denied",
         "panel_sponsor_logo_denied": "Business logo upload denied",
         "panel_dossier_denied": "Case file PDF download denied",
         "panel_sponsor_invoice_denied": "Upload or opening of a business invoice denied",
@@ -9650,6 +9696,7 @@
         "image_published": "Organisation image published",
         "image_removed": "Organisation image removed",
         "settings_updated": "Organisation settings changed",
+        "general_email_rate_limited": "Settings: too many changes of the general email in one day",
         "tariffs_updated": "Organisation fees changed",
         "suspended": "Entity or campaign suspended by KORUM",
         "suspension_lifted": "Suspension lifted by KORUM",
@@ -9892,7 +9939,8 @@
         "destination": "Destination",
         "beneficiary": "Receiving account holder",
         "iban": "Supplier’s IBAN",
-        "providerInvoice": "Supplier invoice attached",
+        "providerInvoice": "Supporting document attached (optional)",
+        "purposeConfirmed": "Use of the money confirmed by the person who requested it",
         "netPaid": "Amount for the project",
         "korumFee": "KORUM fee",
         "requestedAt": "Requested on",
@@ -10199,7 +10247,8 @@
         "activityFund": {
           "received": "Money received in the Activity fund notice",
           "reminder": "Reminder to pay out the Activity fund",
-          "paid": "Activity fund payout sent notice"
+          "paid": "Activity fund payout sent notice",
+          "released": "Single-signature Fund release notice to the general email"
         },
         "tax": {
           "certificateReady": "Tax certificate available notice"
@@ -10235,11 +10284,13 @@
         },
         "org": {
           "kybStatus": "Holder verification notice",
-          "standing": "Notice about the entity leaving or being suspended"
+          "standing": "Notice about the entity leaving or being suspended",
+          "generalEmailChanged": "General email change notice to the previous address"
         },
         "payout": {
           "executed": "Payout sent notice",
-          "changed": "Payout changed notice"
+          "changed": "Payout changed notice",
+          "released": "Single-signature release notice to the general email"
         },
         "expired": {
           "decisionReminder": "Reminder to decide about an expired campaign"
@@ -10294,6 +10345,11 @@
         "acceptedAt": "Accepted on",
         "publishedAt": "Published with them on",
         "viaReview": "They were accepted when the campaign was sent for KORUM review and applied when it was published after it, with the same figures.",
+        "purposeCommitment": {
+          "BUDGET": "The person who published it committed, on behalf of the organisation, to using what is raised only for what the campaign describes.",
+          "EVENT": "The person who published it committed, on behalf of the organisation, to using what is raised for the organisation and for what the event describes.",
+          "VOUCHER": "The person who published it committed, on behalf of the organisation, to using what is raised for the organisation and for what the sale describes."
+        },
         "goal": "Goal",
         "exempt": "Commission-free (exempt amount and grant)",
         "commission": "KORUM commission ({rate})",

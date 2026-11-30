@@ -114,6 +114,10 @@ const SAMPLES: Record<string, unknown> = {
   // Liquidación de campañas y avisos a quienes aportaron (Sprint 4.4a).
   'payout.executed': { initiativeId: 7, payoutId: 12, amountCents: 561_000, destinationType: 'PROVIDER' },
   'payout.changed': { initiativeId: 7, payoutId: 12 },
+  // Firma única: aviso de cada liberación al email general de la entidad, y aviso a la dirección anterior cuando ese email cambia (Sprint 5.19, decisión 37).
+  'payout.released': { initiativeId: 7, payoutId: 12, amountCents: 561_000, signedBy: 'Marta Soler · Presidencia del club' },
+  'activityFund.released': { payoutId: 4, amountCents: 25_000, signedBy: 'Marta Soler · Presidencia del club' },
+  'org.generalEmailChanged': { removed: false, occurredAt: '2026-11-30T10:00:00.000Z' },
   // Medallas que suben solas (Sprint 5.18a).
   'medal.levelUp': { rank: 2, grantCents: 50_000, availableCents: 70_000, campaigns: 2, period: '2026-2027', grantLastDay: '2027-02-28' },
   // Exenciones con plazo (Sprint 5.18a2): lo que hay sin comisión y hasta cuándo, y el recordatorio de los 15 días.

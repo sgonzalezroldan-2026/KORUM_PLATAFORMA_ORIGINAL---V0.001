@@ -27,6 +27,8 @@ export function termsSection(sheet: Sheet, data: DossierData) {
     sheet.row('terms.maint', sheet.money(accepted.maintFeeCents));
     sheet.row(accepted.kind === 'BUDGET' ? 'terms.gateway' : 'terms.gatewayCovered', sheet.money(accepted.gatewayCents));
     sheet.row(accepted.kind === 'BUDGET' ? 'terms.total' : `terms.totalSale.${termsTextKind(accepted)}`, sheet.money(accepted.totalRetainedCents));
+    // El compromiso de quien publicó (Sprint 5.19, decisión 150): lo publicado antes no lo llevaba y no se dice nada.
+    if (accepted.purposeCommitment) sheet.text(t(`terms.purposeCommitment.${accepted.kind}`));
   }
 
   sheet.heading(t('sections.textVersions'));

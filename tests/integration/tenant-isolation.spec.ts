@@ -325,8 +325,8 @@ describe('Liquidaciones de campañas (Sprint 4.4a)', () => {
     await expect(loadCampaignPayoutRows(db, sanJose.gatekeeper, sanJose.orgId)).rejects.toBeInstanceOf(TenantAccessError);
     expect((await denied(sanJose.orgId, cervantes.directorId)).some((row) => (row.metadataJson as { attempted?: string } | null)?.attempted === 'payout.read')).toBe(true);
     await expect(loadCampaignPayoutRows(db, superadmin, sanJose.orgId)).resolves.toMatchObject({ ready: [], history: [] });
-    const deps = { secret: TEST_HMAC_SECRET, keyring: TEST_KEYRING, providerPayoutAvailable: true };
-    await expect(requestCampaignPayout(db, deps, withSecondFactor(superadmin), sanJose.orgId, { destination: 'ORGANIZATION', initiativeId: 1, invoiceFileId: null })).rejects.toBeInstanceOf(TenantAccessError);
+    const deps = { secret: TEST_HMAC_SECRET };
+    await expect(requestCampaignPayout(db, deps, withSecondFactor(superadmin), sanJose.orgId, { initiativeId: 1, invoiceFileId: null, purposeConfirmed: true })).rejects.toBeInstanceOf(TenantAccessError);
   });
 });
 

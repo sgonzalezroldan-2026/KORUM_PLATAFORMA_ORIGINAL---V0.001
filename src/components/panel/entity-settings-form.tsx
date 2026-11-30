@@ -46,6 +46,8 @@ export function EntitySettingsForm({ orgSlug, initial, canEdit }: { orgSlug: str
   const describedBy = (key: string, hint: string, errorId: string) => (fields.includes(key) ? `${hint} ${errorId}` : hint);
 
   async function submit() {
+    // El «guardado» de la vez anterior no debe seguir a la vista si este intento se rechaza.
+    notify('');
     const issues = settingsFieldIssues(values);
     if (issues.length > 0) {
       setFields(issues);
@@ -170,7 +172,7 @@ export function EntitySettingsForm({ orgSlug, initial, canEdit }: { orgSlug: str
       <fieldset className="korum-trust-vault flex min-w-0 flex-col gap-3 p-4">
         <legend className="px-1 font-corp text-lg font-extrabold text-varsity-navy">{t('contact.legend')}</legend>
         <Field label={t('contact.phone')} hint={t('contact.phoneHint')} error={error('phone')} type="tel" autoComplete="tel" maxLength={30} readOnly={!canEdit} value={values.phone} onChange={(event) => set('phone', event.target.value)} />
-        <Field label={t('contact.generalEmail')} hint={t('contact.generalEmailHint')} error={error('generalEmail')} type="email" autoComplete="off" maxLength={254} readOnly={!canEdit} value={values.generalEmail ?? ''} onChange={(event) => set('generalEmail', event.target.value)} />
+        <Field label={t('contact.generalEmail')} hint={t('contact.generalEmailHint')} error={error('generalEmail') ?? error('generalEmailLimit')} type="email" autoComplete="off" maxLength={254} readOnly={!canEdit} value={values.generalEmail ?? ''} onChange={(event) => set('generalEmail', event.target.value)} />
       </fieldset>
 
       <fieldset className="korum-trust-vault flex min-w-0 flex-col gap-3 p-4">

@@ -10,7 +10,8 @@ import { PaymentProviderError } from '@/services/payments/payment-provider';
 import { resolveUnknownRefund } from '@/services/payments/manual-resolutions';
 import { executePendingRefund, refundContribution, RefundNotAllowedError } from '@/services/payments/payment-reversals';
 import { loadSplitsToResolve, resolveSplitToResolve } from '@/services/admin/payout-review.service';
-import { approvePayout, executeApprovedPayout, PayoutNotAllowedError, resolveUnknownSplit } from '@/services/payments/split-transfer.service';
+import { resolveUnknownSplit } from '@/services/payments/payout-splits';
+import { approvePayout, executeApprovedPayout, PayoutNotAllowedError } from '@/services/payments/split-transfer.service';
 import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
 
 const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración' };
@@ -254,7 +255,7 @@ describe('cobros confirmados', () => {
   it('un cobro tardío tras liquidar se asienta y queda para devolver: ni se pierde ni se queda atrapado en la hucha', async () => {
     for (const status of ['CLOSED', 'GOAL_REACHED'] as const) {
       const { organization, initiative } = await setup({ status, goalCents: 2_500, raisedCents: 0 });
-      const payout = await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+      const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
       const late = await paidDonation(organization.id, initiative.id, 500);
       expect(await statusOf(late.id), status).toBe('REFUND_PENDING');
       expect((await getAccountBalance(db, 'INITIATIVE_ESCROW', { initiativeId: initiative.id })).balanceCents).toBe(0);
@@ -439,7 +440,7 @@ describe('QA-P02 · reembolso al medio de pago original', () => {
   it('un reembolso desde el panel de Paycomet tras liquidar lo asume KORUM y se refleja', async () => {
     const { organization, initiative } = await setup({ goalCents: 2_500 });
     const contribution = await paidDonation(organization.id, initiative.id);
-    await db.escrowPayout.create({ data: { organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
     expect((await deliver('REFUND', contribution.paycometOrder!, 2_500)).status).toBe(200);
     expect(await statusOf(contribution.id)).toBe('REFUNDED');
     expect((await getAccountBalance(db, 'CHARGEBACK_LOSSES', { organizationId: organization.id })).balanceCents).toBe(2_500);
@@ -526,7 +527,7 @@ describe('liquidación con doble firma y reparto cobro a cobro', () => {
         : null;
     const provider = invoice ? { beneficiaryIbanEnc: 'cifrado', providerCifEnc: 'cifrado', beneficiaryKeyVersion: 1, beneficiaryDigest: 'huella-del-proveedor', providerInvoiceFileId: invoice.id } : {};
     const payout = await db.escrowPayout.create({
-      data: { organizationId: organization.id, initiativeId: initiative.id, destinationType: options.destinationType ?? 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200, ...provider }
+      data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: options.destinationType ?? 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200, ...provider }
     });
     const signer = await createUser(db);
     for (const role of options.sign ?? ['DIRECTOR', 'COSIGNER']) {
@@ -649,9 +650,10 @@ describe('liquidación con doble firma y reparto cobro a cobro', () => {
     expect(provider.calls.every((call) => call.splitId === account && charges.some((charge) => charge.paycometOrder === call.order))).toBe(true);
   });
 
-  it('pagar directamente a un proveedor no existe hasta que lo confirme Paycomet', async () => {
+  it('pagar directamente a un proveedor está aplazado: el dinero se entrega solo a la cuenta de la entidad (Sprint 5.19, decisión 36)', async () => {
     const { payout } = await reachedCampaign({ destinationType: 'PROVIDER' });
-    await expect(approvePayout(db, payout.id, HMAC_SECRET, now)).rejects.toThrow(/pendiente de confirmar con Paycomet/);
+    await expect(approvePayout(db, payout.id, HMAC_SECRET, now)).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' });
+    expect((await db.escrowPayout.findUniqueOrThrow({ where: { id: payout.id } })).status).toBe('PENDING_DOUBLE_CHECK');
   });
 
   it('una ejecución sin aprobar se niega', async () => {

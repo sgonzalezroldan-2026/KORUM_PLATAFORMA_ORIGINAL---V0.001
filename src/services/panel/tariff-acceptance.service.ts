@@ -6,7 +6,8 @@ import { recordAudit, type SessionActor } from '@/repositories/tenant-guard';
 
 /**
  * Condiciones económicas aceptadas (Sprint 5.18, decisión 87). Quien firma las acepta al publicar desde el Estudio (`PUBLISH`) o al enviar una campaña al 0 %
- * a la revisión de KORUM (`REVIEW`); cada aceptación guarda lo que se le enseñó, entero y con su huella, y queda en la auditoría. Al publicarse la campaña se
+ * a la revisión de KORUM (`REVIEW`); cada aceptación guarda lo que se le enseñó, entero y con su huella, y queda en la auditoría. Con ellas se guarda el
+ * compromiso de destinar lo recaudado solo a lo que describe la campaña, el evento o la venta (Sprint 5.19, decisión 150), que tampoco se retoca. Al publicarse la campaña se
  * marca la aceptación que se aplicó (una por campaña, lo exige la base de datos) y quienes firman reciben por email lo aceptado (`tariff.accepted`): la otra
  * persona firmante sabe así con qué condiciones salió la campaña. Todo se escribe en la transacción de quien llama.
  */
@@ -37,7 +38,9 @@ export async function recordTariffAcceptance(
       commissionCents: terms.commissionCents,
       maintFeeCents: terms.maintFeeCents,
       gatewayCents: terms.gatewayCents,
-      totalRetainedCents: terms.totalRetainedCents
+      totalRetainedCents: terms.totalRetainedCents,
+      // Quien llama ya exigió su casilla del compromiso de destino (decisión 150): sin ella no se llega aquí.
+      purposeCommitment: true
     },
     select: { id: true, acceptedAt: true }
   });
@@ -59,6 +62,7 @@ export async function recordTariffAcceptance(
         maintFeeCents: terms.maintFeeCents,
         gatewayCents: terms.gatewayCents,
         totalRetainedCents: terms.totalRetainedCents,
+        purposeCommitment: true,
         ...(terms.bracketBps !== null ? { bracketBps: terms.bracketBps } : {}),
         ...(terms.digitalFeeFixedCents !== null ? { digitalFeeFixedCents: terms.digitalFeeFixedCents, digitalFeeBps: terms.digitalFeeBps } : {})
       }
@@ -99,6 +103,8 @@ export async function applyTariffAcceptance(tx: Db, input: { acceptanceId: numbe
     commissionCents: terms.commissionCents,
     maintFeeCents: terms.maintFeeCents,
     gatewayCents: terms.gatewayCents,
-    totalRetainedCents: terms.totalRetainedCents
+    totalRetainedCents: terms.totalRetainedCents,
+    // Toda aceptación que se aplica lleva el compromiso: la de publicar, por su casilla; la de una campaña al 0 %, por el suyo con lo declarado.
+    purposeCommitment: true
   });
 }

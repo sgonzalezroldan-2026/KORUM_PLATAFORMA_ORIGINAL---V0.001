@@ -49,6 +49,8 @@ export interface HandoverView {
 export interface SignerTeamData {
   /** Cuántas firmas exige la entidad (la elige ella). */
   signatureMode: 'DOUBLE' | 'SINGLE';
+  /** La entidad tiene email general: con firma única recibe el aviso de cada liberación de dinero (Sprint 5.19, decisiones 37 y 151). */
+  generalEmailSet: boolean;
   seats: SeatView[];
   pendingCosigner: { displayName: string; roleLabel: string | null; maskedEmail: string; expired: boolean } | null;
   handover: HandoverView | null;
@@ -66,7 +68,7 @@ export async function loadSignerTeam(db: KorumPrismaClient, actor: SessionActor,
     }),
     listPendingCosignerInvitations(db, organizationId),
     db.signerHandover.findFirst({ where: { organizationId, status: { in: ['AWAITING_CONSENT', 'INVITED'] } } }),
-    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { signatureMode: true } })
+    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { signatureMode: true, generalEmail: true } })
   ]);
   // Siempre «Dirección» y después «Cofirma», sea cual sea el orden del tipo en la base.
   const seats: SeatView[] = [...members].sort((a, b) => Number(a.role !== 'DIRECTOR') - Number(b.role !== 'DIRECTOR')).map((member) => ({ role: member.role as SeatRole, name: member.user.name, roleLabel: member.roleLabel, isMe: member.user.id === myUserId, ready: member.user.twoFactorEnabled }));
@@ -77,6 +79,7 @@ export async function loadSignerTeam(db: KorumPrismaClient, actor: SessionActor,
 
   return {
     signatureMode: organization.signatureMode,
+    generalEmailSet: Boolean(organization.generalEmail),
     seats,
     pendingCosigner: lastInvitation && pendingUser ? { displayName: lastInvitation.displayName ?? '', roleLabel: lastInvitation.roleLabel, maskedEmail: maskEmail(pendingUser.email), expired: lastInvitation.expired } : null,
     handover:

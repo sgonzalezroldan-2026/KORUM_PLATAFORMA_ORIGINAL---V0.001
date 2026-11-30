@@ -12,7 +12,7 @@ import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { approvePayout, executeApprovedPayout } from '@/services/payments/split-transfer.service';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
  * Sprint 5.10d · el dinero de una entidad suspendida contra PostgreSQL real, con cobros de verdad del simulador (auditoría financiera del 5.10d, H10; decisiones 97 y
@@ -41,8 +41,8 @@ afterAll(async () => {
 });
 
 const actorFor = (userId: string, memberships: Array<{ organizationId: string; role: MemberRole }>): Extract<SessionActor, { kind: 'user' }> => ({ kind: 'user', userId, isSuperadmin: false, memberships, secondFactor: true });
-const deps = { secret: SECRET, keyring: TEST_KEYRING, providerPayoutAvailable: true };
-const settleDeps = { secret: SECRET, keyring: TEST_KEYRING };
+const deps = { secret: SECRET };
+const settleDeps = { secret: SECRET };
 
 async function team() {
   const organization = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED' });
@@ -131,13 +131,12 @@ describe('el dinero de una entidad suspendida (decisión 97)', () => {
     const invoice = await invoiceOf(organization.id);
     const { actor } = await verifiedSuperadmin(db, new Date(), 'organization.suspend');
     const suspension = await suspend(organization.id, actor);
-    const request = { destination: 'ORGANIZATION' as const, initiativeId: initiative.id, invoiceFileId: invoice.id };
+    const request = { initiativeId: initiative.id, invoiceFileId: invoice.id, purposeConfirmed: true };
     await expect(requestCampaignPayout(db, deps, director, organization.id, request)).rejects.toMatchObject({ reason: 'ENTITY_SUSPENDED' });
 
     await decideSuspendedFunds(db, actor, { suspensionId: suspension.id, initiativeId: initiative.id, choice: 'RELEASE' });
-    await expect(
-      requestCampaignPayout(db, deps, director, organization.id, { destination: 'PROVIDER', initiativeId: initiative.id, invoiceFileId: invoice.id, providerName: 'Toldos Mediterráneo, S.L.', providerTaxId: 'B12345674', iban: 'ES91 2100 0418 4502 0005 1332' })
-    ).rejects.toMatchObject({ reason: 'PROVIDER_PAYOUT_UNAVAILABLE' });
+    // Liberada, se liquida solo a la cuenta verificada de la entidad: desde el Sprint 5.19 no existe otro destino que pedir (decisión 36).
+    await expect(requestCampaignPayout(db, deps, director, organization.id, { ...request, destination: 'PROVIDER' })).rejects.toMatchObject({ reason: 'INVALID_INPUT' });
     const { payoutId } = await requestCampaignPayout(db, deps, director, organization.id, request);
     expect(await completeSignature(db, SECRET, director, await linkFor(director.userId))).toMatchObject({ status: 'SIGNED' });
     expect(await completeSignature(db, SECRET, cosigner, await linkFor(cosigner.userId))).toMatchObject({ status: 'SIGNED', complete: true });
@@ -148,7 +147,7 @@ describe('el dinero de una entidad suspendida (decisión 97)', () => {
     const context = await team();
     const { organization, director, cosigner } = context;
     const initiative = await reached(organization.id);
-    const { payoutId } = await requestCampaignPayout(db, deps, director, organization.id, { destination: 'ORGANIZATION', initiativeId: initiative.id, invoiceFileId: (await invoiceOf(organization.id)).id });
+    const { payoutId } = await requestCampaignPayout(db, deps, director, organization.id, { initiativeId: initiative.id, invoiceFileId: (await invoiceOf(organization.id)).id, purposeConfirmed: true });
     await completeSignature(db, SECRET, director, await linkFor(director.userId));
     await completeSignature(db, SECRET, cosigner, await linkFor(cosigner.userId));
     await approvePayout(db, payoutId, SECRET);

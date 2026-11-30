@@ -132,7 +132,7 @@ const refundPayload = async (organizationId: string, uuid: string) => {
 async function signedPayout(organizationId: string, initiativeId: number) {
   const initiative = await db.initiative.findUniqueOrThrow({ where: { id: initiativeId } });
   const figures = payoutFigures(initiative);
-  const payout = await db.escrowPayout.create({ data: { organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'Entidad', netPaidCents: figures.netPaidCents, korumFeeSettledCents: figures.korumFeeSettledCents } });
+  const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'Entidad', netPaidCents: figures.netPaidCents, korumFeeSettledCents: figures.korumFeeSettledCents } });
   const { paycometSplitId } = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { paycometSplitId: true } });
   const digest = payoutDigestFor(SIGNATURE_SECRET, { ...payout, providerInvoiceFile: null }, paycometSplitId);
   const members = await db.organizationMember.findMany({ where: { organizationId, role: { in: ['DIRECTOR', 'COSIGNER'] } } });
@@ -149,7 +149,7 @@ async function signedPayout(organizationId: string, initiativeId: number) {
 const readiness = async (initiativeId: number, now: Date) => {
   const initiative = await db.initiative.findUniqueOrThrow({ where: { id: initiativeId } });
   const organization = await db.organization.findUniqueOrThrow({ where: { id: initiative.organizationId } });
-  return payoutBlockers(db, initiative, organization, { destination: 'ORGANIZATION', payoutId: null, now });
+  return payoutBlockers(db, initiative, organization, { payoutId: null, now });
 };
 
 /** Cierra la venta (su último día pasa a hace un minuto) con la tarea diaria. */
