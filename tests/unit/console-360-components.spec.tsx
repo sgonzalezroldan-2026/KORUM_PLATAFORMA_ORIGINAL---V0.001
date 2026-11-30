@@ -57,6 +57,7 @@ afterEach(() => {
 });
 
 const GLOBAL: TariffValues = { exemptLimitCents: 100_000, t1Bps: 500, t2Bps: 400, t3Bps: 300, sponsorFeeBps: 1_500, sponsorDonationFeeBps: 1_500, fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200, maintActive: false, maintPerInitCents: 4_900, maintAnnualCapCents: 14_700, exemptCapPerCampaignCents: 150_000, exemptCapPerCampaignBps: 5_000 };
+const GATEWAY = { pctBps: 100, fixedCents: 9 };
 const withToasts = (node: ReactNode) => <ToastProvider>{node}</ToastProvider>;
 const renderAll = (node: ReactNode, locale: Locale = 'es') => renderWithIntl(withToasts(node), locale);
 
@@ -79,7 +80,7 @@ describe('QA-A03 · tarifas individuales (formulario)', () => {
 
   it('con las tarifas globales los campos se ven, bloqueados, y guardar vuelve a las globales', async () => {
     entityActions.saveTariffsAction.mockResolvedValue({ status: 'DONE' });
-    renderAll(<OrgTariffsForm organizationId="CERVANTES" customRules={false} tariffs={GLOBAL} globalTariffs={GLOBAL} />);
+    renderAll(<OrgTariffsForm organizationId="CERVANTES" customRules={false} tariffs={GLOBAL} globalTariffs={GLOBAL} gateway={GATEWAY} />);
     const field = screen.getByLabelText(/Tramo 1/);
     expect(field).toBeDisabled();
     expect((field as HTMLInputElement).value).toBe('5');
@@ -90,7 +91,7 @@ describe('QA-A03 · tarifas individuales (formulario)', () => {
 
   it('encendida la tarifa propia, guarda enteros en céntimos y puntos básicos', async () => {
     entityActions.saveTariffsAction.mockResolvedValue({ status: 'DONE' });
-    renderAll(<OrgTariffsForm organizationId="CERVANTES" customRules={false} tariffs={GLOBAL} globalTariffs={GLOBAL} />);
+    renderAll(<OrgTariffsForm organizationId="CERVANTES" customRules={false} tariffs={GLOBAL} globalTariffs={GLOBAL} gateway={GATEWAY} />);
     await userEvent.click(screen.getByTestId('tariffs-custom'));
     const t1 = screen.getByLabelText(/Tramo 1/);
     expect(t1).toBeEnabled();
@@ -105,7 +106,7 @@ describe('QA-A03 · tarifas individuales (formulario)', () => {
   });
 
   it('un valor imposible marca su campo, lo anuncia y no llama al servidor', async () => {
-    renderAll(<OrgTariffsForm organizationId="CERVANTES" customRules tariffs={GLOBAL} globalTariffs={GLOBAL} />);
+    renderAll(<OrgTariffsForm organizationId="CERVANTES" customRules tariffs={GLOBAL} globalTariffs={GLOBAL} gateway={GATEWAY} />);
     const t2 = screen.getByLabelText(/Tramo 2/);
     fireEvent.change(t2, { target: { value: '4,567' } });
     await userEvent.click(screen.getByTestId('tariffs-save'));
@@ -117,7 +118,7 @@ describe('QA-A03 · tarifas individuales (formulario)', () => {
 
   it('si caducó el segundo factor lo dice y enlaza a verificar otra vez', async () => {
     entityActions.saveTariffsAction.mockResolvedValue({ status: 'REAUTH_REQUIRED' });
-    renderAll(<OrgTariffsForm organizationId="CERVANTES" customRules tariffs={GLOBAL} globalTariffs={GLOBAL} />);
+    renderAll(<OrgTariffsForm organizationId="CERVANTES" customRules tariffs={GLOBAL} globalTariffs={GLOBAL} gateway={GATEWAY} />);
     await userEvent.click(screen.getByTestId('tariffs-save'));
     expect(await screen.findByTestId('entity-outcome')).toHaveTextContent('código de verificación');
     expect(screen.getByRole('link', { name: /verificar mi identidad/i })).toHaveAttribute('href', expect.stringContaining('/acceso/doble-factor'));

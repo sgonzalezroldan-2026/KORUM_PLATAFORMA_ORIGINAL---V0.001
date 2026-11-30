@@ -25,7 +25,7 @@ export default async function GateLayout({ children, params }: { children: React
         <p className="font-corp flex-1 font-extrabold">{t('mode')}</p>
         <LanguageSwitcher tone="dark" />
       </header>
-      <main id="contenido" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-10">
+      <main id="contenido" tabIndex={-1} className="outline-none mx-auto w-full max-w-3xl flex-1 px-4 pb-10">
         {children}
       </main>
     </div>

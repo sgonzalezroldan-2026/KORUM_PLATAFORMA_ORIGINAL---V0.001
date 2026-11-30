@@ -21,3 +21,11 @@ export class TariffChangedError extends Error {
     this.name = 'TariffChangedError';
   }
 }
+
+/** La meta máxima de la entidad bajó mientras se publicaba (Sprint 5.18b, decisión 146): releída con la fila de la entidad bloqueada, la meta ya no cabe. */
+export class GoalAboveCapError extends Error {
+  constructor(readonly initiativeId: number) {
+    super(`La meta de la campaña ${initiativeId} pasa de la meta máxima de su entidad.`);
+    this.name = 'GoalAboveCapError';
+  }
+}

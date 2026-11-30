@@ -18,7 +18,7 @@ export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main id="contenido" className="mx-auto w-full max-w-2xl flex-1 px-4 py-16">
+      <main id="contenido" tabIndex={-1} className="outline-none mx-auto w-full max-w-2xl flex-1 px-4 py-16">
         <EmptyState
           icon="🧭"
           title={t('title')}

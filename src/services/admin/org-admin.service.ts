@@ -11,7 +11,7 @@ import { noticeEntityTariffChange } from './tariff-notice.service';
  * y dejan en la auditoría el antes y el después, sin datos personales.
  */
 
-export type OrgAdminRejection = 'NOT_FOUND' | 'ARCHIVED' | 'INVALID' | 'LIMIT_BELOW_USED' | 'CATEGORY_EXISTS' | 'CATEGORY_NOT_FOUND';
+export type OrgAdminRejection = 'NOT_FOUND' | 'ARCHIVED' | 'INVALID' | 'STALE' | 'LIMIT_BELOW_USED' | 'CATEGORY_EXISTS' | 'CATEGORY_NOT_FOUND';
 
 export class OrgAdminRejectedError extends Error {
   constructor(

@@ -5,7 +5,9 @@ import { needsExemptReview } from '@/core/studio/exempt-review-rules';
 import { computeStudioBoard, publishBlockers, saveProblems } from '@/core/studio/studio-board';
 import { draftFromStoredInitiative } from '@/core/studio/stored-draft';
 import { inTransaction, type Db } from '@/lib/db';
-import { loadFreshStudioContext, loadTariffRates } from '@/repositories/studio.repository';
+import { loadFreshStudioContext, loadGoalCapCents, loadTariffRates } from '@/repositories/studio.repository';
+import { goalAboveCap } from '@/core/studio/goal-cap';
+import { GoalAboveCapError } from './studio-publish-input';
 import { tariffRatesKey, tariffTermsOf, termsFingerprint } from '@/core/studio/tariff-terms';
 import { acceptanceOfReview, applyTariffAcceptance } from './tariff-acceptance.service';
 import { EVIDENCE_GRACE_DAYS, exemptFingerprint, EXEMPT_FINGERPRINT_FIELDS, extendEvidenceRetention, retainPublishedEvidence } from './exempt-review.service';
@@ -35,6 +37,7 @@ export type ReviewPublishFailure =
   | 'QUOTA'
   | 'KYB'
   | 'ENTITY_LEAVING'
+  | 'GOAL_ABOVE_CAP'
   | 'NOT_PUBLISHABLE';
 
 export interface ReviewPublishOutcome {
@@ -71,6 +74,7 @@ function failureOf(blocker: string): ReviewPublishFailure {
   if (blocker === 'CLOSING_TOO_LATE') return 'CLOSING_TOO_LATE';
   if (blocker === 'KYB') return 'KYB';
   if (blocker === 'ENTITY_LEAVING') return 'ENTITY_LEAVING';
+  if (blocker === 'GOAL_ABOVE_CAP') return 'GOAL_ABOVE_CAP';
   return 'NOT_PUBLISHABLE';
 }
 
@@ -113,6 +117,8 @@ export async function publishReviewedCampaign(db: Db, reviewId: number, now: Dat
         if (!result.published) return false;
         // Las tarifas, releídas con la fila de la entidad ya bloqueada: si el Super-Admin las cambió mientras tanto, no se publica con las de antes.
         if (tariffRatesKey(await loadTariffRates(tx, initiative.organizationId)) !== tariffRatesKey(context)) throw new PublishGoalChangedError(initiative.id);
+        // La meta máxima, releída igual (Sprint 5.18b, decisión 146): si el Super-Admin la bajó durante la revisión, no se publica por encima de ella.
+        if (goalAboveCap(board.goalCents, await loadGoalCapCents(tx, initiative.organizationId))) throw new GoalAboveCapError(initiative.id);
         await applyTariffAcceptance(tx, { acceptanceId: accepted.id, organizationId: initiative.organizationId, initiativeId: initiative.id, title: initiative.title, terms: accepted.terms, acceptedAt: accepted.acceptedAt, now });
         const marked = await tx.exemptCampaignReview.updateMany({ where: { id: review.id, publishedAt: null }, data: { publishedAt: now, publishFailure: null } });
         if (marked.count === 0) throw new InitiativeNotPublishableError(initiative.id, 'la revisión ya se había publicado');
@@ -137,6 +143,7 @@ export async function publishReviewedCampaign(db: Db, reviewId: number, now: Dat
     } catch (error) {
       if (error instanceof InsufficientQuotaError || error instanceof QuotaConcurrencyError) failure = 'QUOTA';
       else if (error instanceof PublishGoalChangedError) failure = 'FIGURES_CHANGED';
+      else if (error instanceof GoalAboveCapError) failure = 'GOAL_ABOVE_CAP';
       else if (error instanceof CampaignDurationError) failure = 'CLOSING_TOO_LATE';
       else if (error instanceof InitiativeNotPublishableError) failure = 'NOT_PUBLISHABLE';
       else throw error;

@@ -8,6 +8,7 @@ import { currentRequestMeta, requireVerifiedSuperadmin } from '@/lib/auth/sessio
 import { getPrisma } from '@/lib/prisma';
 import type { RequestMeta } from '@/repositories/tenant-guard';
 import { acknowledgePricingAlert, addGlobalCategory, GlobalRulesRejectedError, saveGlobalRules, saveMedals, setGlobalCategoryRule } from '@/services/admin/global-rules.service';
+import { saveGlobalGoalCap } from '@/services/admin/goal-cap.service';
 
 /**
  * Acciones del motor de reglas globales (Sprint 5.3). Todas piden el Super-Admin verificado (TOTP de hace menos de 10 minutos): cambian lo que cobra la
@@ -65,5 +66,12 @@ export async function acknowledgePricingAlertAction(payload: unknown): Promise<E
   if (!parsed.success) return { status: 'INVALID_INPUT' };
   return run('pricing.acknowledge', async (actor, meta) => {
     await acknowledgePricingAlert(getPrisma(), actor, parsed.data.target, parsed.data.note, new Date(), meta);
+  });
+}
+
+/** Meta máxima global (Sprint 5.18b, decisiones 77 y 146): vacía, sin límite. El cuerpo lo valida el servicio (`goalCapInputSchema`). */
+export async function saveGlobalGoalCapAction(payload: unknown): Promise<EntityActionResult> {
+  return run('rules.goal_cap_update', async (actor, meta) => {
+    await saveGlobalGoalCap(getPrisma(), actor, payload, new Date(), meta);
   });
 }

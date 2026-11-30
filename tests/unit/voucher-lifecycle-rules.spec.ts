@@ -4,6 +4,7 @@ import {
   planVoucherDates,
   statusAfterVoucherCancel,
   voucherDateBounds,
+  voucherValidMaxDay,
   voucherOutcomeAtClose,
   cancelledAfterSettlement,
   unspentRefundLines,
@@ -171,11 +172,12 @@ describe('cancelar (decisiones 49 y 69)', () => {
 
 describe('cambiar las fechas', () => {
   const publishedAt = new Date('2026-11-01T10:00:00Z');
-  const sale = { status: 'FUNDRAISING', closesAt: day('2026-12-15'), voucherValidUntil: day('2027-09-01'), publishedAt, settled: false, maxCampaignDays: 60 };
+  // Con la validez de 3 meses (decisión 76, Sprint 5.18b): cierre el 15 de diciembre, validez como mucho hasta el 15 de marzo.
+  const sale = { status: 'FUNDRAISING', closesAt: day('2026-12-15'), voucherValidUntil: day('2027-03-01'), publishedAt, settled: false, maxCampaignDays: 60 };
 
   it('alargar o acortar la validez dice cuál de las dos es', () => {
-    const longer = planVoucherDates({ validDay: '2027-10-01' }, sale, NOW);
-    const shorter = planVoucherDates({ validDay: '2027-06-30' }, sale, NOW);
+    const longer = planVoucherDates({ validDay: '2027-03-10' }, sale, NOW);
+    const shorter = planVoucherDates({ validDay: '2027-02-15' }, sale, NOW);
     expect('problem' in longer ? longer.problem : longer.validity).toBe('EXTENDED');
     expect('problem' in shorter ? shorter.problem : shorter.validity).toBe('SHORTENED');
   });
@@ -192,43 +194,57 @@ describe('cambiar las fechas', () => {
     expect(planVoucherDates({ closeDay: '2026-02-30' }, sale, NOW)).toEqual({ problem: 'CLOSE_INVALID' });
   });
 
-  it('la validez: desde el cierre (y hoy) hasta 12 meses después del cierre', () => {
+  it('la validez: desde el cierre (y hoy) hasta 3 meses después del cierre', () => {
     expect(planVoucherDates({ validDay: '2026-12-14' }, sale, NOW)).toEqual({ problem: 'VALIDITY_BEFORE_CLOSE' });
-    expect(planVoucherDates({ validDay: '2027-12-16' }, sale, NOW)).toEqual({ problem: 'VALIDITY_TOO_LATE' });
+    expect(planVoucherDates({ validDay: '2027-03-15' }, sale, NOW)).toMatchObject({ validity: 'EXTENDED' });
+    expect(planVoucherDates({ validDay: '2027-03-16' }, sale, NOW)).toEqual({ problem: 'VALIDITY_TOO_LATE' });
     expect(planVoucherDates({ closeDay: '2026-12-20', validDay: '2026-12-18' }, sale, NOW)).toEqual({ problem: 'VALIDITY_BEFORE_CLOSE' });
+    // Con el cierre más tarde, el máximo se mueve con él.
+    expect(planVoucherDates({ closeDay: '2026-12-20', validDay: '2027-03-20' }, sale, NOW)).toMatchObject({ validity: 'EXTENDED' });
     const closed = { ...sale, status: 'GOAL_REACHED', closesAt: day('2026-11-10') };
     expect(planVoucherDates({ validDay: '2026-11-15' }, closed, NOW)).toEqual({ problem: 'VALIDITY_IN_PAST' });
   });
 
+  it('una venta publicada antes con más de 3 meses conserva su validez y puede acortarla, pero no alargarla (decisión 76)', () => {
+    const legacy = { ...sale, voucherValidUntil: day('2027-09-01') };
+    expect(planVoucherDates({ closeDay: '2026-12-20' }, legacy, NOW)).toMatchObject({ closeChanged: true, validity: null });
+    expect(planVoucherDates({ validDay: '2027-06-30' }, legacy, NOW)).toMatchObject({ validity: 'SHORTENED' });
+    expect(planVoucherDates({ validDay: '2027-10-01' }, legacy, NOW)).toEqual({ problem: 'VALIDITY_TOO_LATE' });
+    expect(voucherValidMaxDay(legacy, '2026-12-15')).toBe('2027-09-01');
+    expect(voucherDateBounds(legacy, NOW, 60).validMaxDay).toBe('2027-09-01');
+    // Una venta nueva no gana margen al mover el cierre antes: su máximo sigue a su cierre.
+    expect(voucherValidMaxDay(sale, '2026-12-10')).toBe('2027-03-10');
+  });
+
   it('acortar la validez abre 14 días de devolución: no cabe si acabarían después de la venta más sus 14 días (día 74 con 60 días; nunca más del 75)', () => {
-    const late = { ...sale, status: 'GOAL_REACHED', closesAt: day('2026-11-19'), publishedAt: new Date(NOW.getTime() - 62 * DAY) };
-    expect(planVoucherDates({ validDay: '2027-06-30' }, late, NOW)).toEqual({ problem: 'SHORTEN_TOO_LATE' });
+    const late = { ...sale, status: 'GOAL_REACHED', closesAt: day('2026-11-19'), voucherValidUntil: day('2027-02-15'), publishedAt: new Date(NOW.getTime() - 62 * DAY) };
+    expect(planVoucherDates({ validDay: '2027-02-01' }, late, NOW)).toEqual({ problem: 'SHORTEN_TOO_LATE' });
     // Alargarla sí cabe: no abre ningún plazo.
-    expect(planVoucherDates({ validDay: '2027-10-01' }, late, NOW)).toMatchObject({ validity: 'EXTENDED' });
-    expect(planVoucherDates({ validDay: '2027-06-30' }, { ...late, publishedAt: new Date(NOW.getTime() - 61 * DAY) }, NOW)).toEqual({ problem: 'SHORTEN_TOO_LATE' });
-    expect(planVoucherDates({ validDay: '2027-06-30' }, { ...late, publishedAt: new Date(NOW.getTime() - 60 * DAY) }, NOW)).toMatchObject({ validity: 'SHORTENED' });
+    expect(planVoucherDates({ validDay: '2027-02-19' }, late, NOW)).toMatchObject({ validity: 'EXTENDED' });
+    expect(planVoucherDates({ validDay: '2027-02-01' }, { ...late, publishedAt: new Date(NOW.getTime() - 61 * DAY) }, NOW)).toEqual({ problem: 'SHORTEN_TOO_LATE' });
+    expect(planVoucherDates({ validDay: '2027-02-01' }, { ...late, publishedAt: new Date(NOW.getTime() - 60 * DAY) }, NOW)).toMatchObject({ validity: 'SHORTENED' });
   });
 
   it('ya liquidada, la validez solo se alarga', () => {
     const settled = { ...sale, status: 'CLOSED', settled: true };
-    expect(planVoucherDates({ validDay: '2027-06-30' }, settled, NOW)).toEqual({ problem: 'VALIDITY_SHORTER_AFTER_PAYOUT' });
-    expect(planVoucherDates({ validDay: '2027-10-01' }, settled, NOW)).toMatchObject({ validity: 'EXTENDED' });
+    expect(planVoucherDates({ validDay: '2027-02-15' }, settled, NOW)).toEqual({ problem: 'VALIDITY_SHORTER_AFTER_PAYOUT' });
+    expect(planVoucherDates({ validDay: '2027-03-10' }, settled, NOW)).toMatchObject({ validity: 'EXTENDED' });
   });
 
   it('los límites siguen la duración máxima de la consola: con 30 días, el cierre no pasa de 30 y acortar no cabe pasado el día 44', () => {
     expect(planVoucherDates({ closeDay: '2026-12-20' }, { ...sale, maxCampaignDays: 30 }, NOW)).toEqual({ problem: 'CLOSE_TOO_LATE' });
-    expect(voucherDateBounds({ publishedAt, closesAt: sale.closesAt }, NOW, 30).closeMaxDay).toBe('2026-11-30');
-    const closed = { ...sale, status: 'GOAL_REACHED', closesAt: day('2026-11-19'), maxCampaignDays: 30 };
-    expect(planVoucherDates({ validDay: '2027-06-30' }, { ...closed, publishedAt: new Date(NOW.getTime() - 31 * DAY) }, NOW)).toEqual({ problem: 'SHORTEN_TOO_LATE' });
-    expect(planVoucherDates({ validDay: '2027-06-30' }, { ...closed, publishedAt: new Date(NOW.getTime() - 30 * DAY) }, NOW)).toMatchObject({ validity: 'SHORTENED' });
+    expect(voucherDateBounds({ publishedAt, closesAt: sale.closesAt, voucherValidUntil: sale.voucherValidUntil }, NOW, 30).closeMaxDay).toBe('2026-11-30');
+    const closed = { ...sale, status: 'GOAL_REACHED', closesAt: day('2026-11-19'), voucherValidUntil: day('2027-02-15'), maxCampaignDays: 30 };
+    expect(planVoucherDates({ validDay: '2027-02-01' }, { ...closed, publishedAt: new Date(NOW.getTime() - 31 * DAY) }, NOW)).toEqual({ problem: 'SHORTEN_TOO_LATE' });
+    expect(planVoucherDates({ validDay: '2027-02-01' }, { ...closed, publishedAt: new Date(NOW.getTime() - 30 * DAY) }, NOW)).toMatchObject({ validity: 'SHORTENED' });
   });
 
   it('sin cambiar nada, lo dice', () => {
-    expect(planVoucherDates({ closeDay: '2026-12-15', validDay: '2027-09-01' }, sale, NOW)).toEqual({ problem: 'NO_CHANGE' });
+    expect(planVoucherDates({ closeDay: '2026-12-15', validDay: '2027-03-01' }, sale, NOW)).toEqual({ problem: 'NO_CHANGE' });
   });
 
   it('los límites que enseña el panel: el último día de venta es el mismo que admite el Estudio (60 días desde la publicación, contados al minuto)', () => {
-    expect(voucherDateBounds({ publishedAt, closesAt: sale.closesAt }, NOW, 60)).toEqual({ closeMaxDay: '2026-12-30', validMinDay: '2026-12-15', validMaxDay: '2027-12-15' });
+    expect(voucherDateBounds({ publishedAt, closesAt: sale.closesAt, voucherValidUntil: sale.voucherValidUntil }, NOW, 60)).toEqual({ closeMaxDay: '2026-12-30', validMinDay: '2026-12-15', validMaxDay: '2027-03-15' });
   });
 });
 

@@ -10,8 +10,8 @@ import { voucherCharge } from '@/core/ticketing/voucher-rules';
 import { voucherHoldLimit } from '@/lib/rate-limit-rules';
 
 /**
- * QA-VAL03 (Sprint 5.14b) · reglas puras de la venta de vales: borrador y pizarra del Estudio, validez (por defecto hasta el inicio del curso siguiente, entre el
- * cierre y 12 meses después), objetivo orientativo sin tope, lo que enseña la ficha y el resumen del pago, con las mismas fórmulas que el motor (`voucherCharge`).
+ * QA-VAL03 (Sprint 5.14b) · reglas puras de la venta de vales: borrador y pizarra del Estudio, validez (desde el Sprint 5.18b, por defecto lo que llegue antes, el
+ * inicio del curso siguiente o 3 meses después del cierre, y como mucho esos 3 meses), objetivo orientativo sin tope, lo que enseña la ficha y el resumen del pago, con las mismas fórmulas que el motor (`voucherCharge`).
  */
 
 const NOW = new Date('2026-11-20T10:00:00.000Z');
@@ -42,19 +42,24 @@ const sale = (overrides: Partial<StudioDraft> = {}): StudioDraft => ({
 });
 
 describe('validez de los vales', () => {
-  it('por defecto, hasta el inicio del curso siguiente: el primer 1 de septiembre posterior al cierre', () => {
-    expect(defaultVoucherValidOn('2026-12-10')).toBe('2027-09-01');
-    expect(defaultVoucherValidOn('2027-03-15')).toBe('2027-09-01');
+  it('por defecto, lo que llegue antes: el inicio del curso siguiente o 3 meses después del cierre (decisión 76)', () => {
+    // A más de 3 meses del 1 de septiembre, los 3 meses.
+    expect(defaultVoucherValidOn('2026-12-10')).toBe('2027-03-10');
+    expect(defaultVoucherValidOn('2027-03-15')).toBe('2027-06-15');
+    // Cerca del verano, el inicio del curso llega antes.
+    expect(defaultVoucherValidOn('2027-06-15')).toBe('2027-09-01');
     expect(defaultVoucherValidOn('2027-08-31')).toBe('2027-09-01');
-    // El mismo 1 de septiembre ya es del curso nuevo: el siguiente es el del año que viene.
-    expect(defaultVoucherValidOn('2027-09-01')).toBe('2028-09-01');
+    // El mismo 1 de septiembre ya es del curso nuevo: el siguiente es el del año que viene, así que mandan los 3 meses.
+    expect(defaultVoucherValidOn('2027-09-01')).toBe('2027-12-01');
+    expect(defaultVoucherValidOn('2027-11-30')).toBe('2028-02-29');
     expect(defaultVoucherValidOn('no-es-fecha')).toBe('');
   });
 
-  it('como mucho 12 meses después del cierre, sin inventar días (un 29 de febrero se queda en el último día del mes)', () => {
-    expect(latestVoucherValidOn('2026-12-10')).toBe('2027-12-10');
-    expect(latestVoucherValidOn('2028-02-29')).toBe('2029-02-28');
-    expect(latestVoucherValidOn('2026-01-31')).toBe('2027-01-31');
+  it('como mucho 3 meses después del cierre, sin inventar días (un 30 de noviembre se queda en el último día de febrero)', () => {
+    expect(latestVoucherValidOn('2026-12-10')).toBe('2027-03-10');
+    expect(latestVoucherValidOn('2026-11-30')).toBe('2027-02-28');
+    expect(latestVoucherValidOn('2027-11-30')).toBe('2028-02-29');
+    expect(latestVoucherValidOn('2026-10-31')).toBe('2027-01-31');
   });
 
   it('la de por defecto siempre cabe entre el cierre y el máximo', () => {
@@ -65,11 +70,12 @@ describe('validez de los vales', () => {
     }
   });
 
-  it('el Estudio no guarda una validez anterior al cierre, posterior a 12 meses ni vacía', () => {
+  it('el Estudio no guarda una validez anterior al cierre, posterior a 3 meses ni vacía', () => {
     const problems = (validOn: string | null) => saveProblems(context(), sale({ voucherValidOn: validOn }), NOW);
     expect(problems('2026-12-10')).toEqual([]);
     expect(problems('2026-12-09')).toContain('VALIDITY_BEFORE_CLOSE');
-    expect(problems('2027-12-11')).toContain('VALIDITY_TOO_LATE');
+    expect(problems('2027-03-10')).toEqual([]);
+    expect(problems('2027-03-11')).toContain('VALIDITY_TOO_LATE');
     expect(problems(null)).toContain('VALIDITY_INVALID');
     expect(problems('2027-02-30')).toContain('VALIDITY_INVALID');
     // Un evento no tiene validez: no se le pide.
@@ -87,7 +93,7 @@ describe('validez de los vales', () => {
 describe('borrador del Estudio', () => {
   it('una venta de vales en blanco: 2 € por vale, con tope, validez por defecto, sin reto por curso ni placa y sin «sin producto»', () => {
     const draft = blankStudioDraft('TICKETING', 'SCHOOL', '2026-12-10', 'VOUCHER');
-    expect(draft).toMatchObject({ ticketSubtype: 'VOUCHER', ticketPriceCents: 200, voucherCapped: true, voucherValidOn: '2027-09-01', rewardEnabled: false, plaqueEnabled: false, voucherNoProductEnabled: false });
+    expect(draft).toMatchObject({ ticketSubtype: 'VOUCHER', ticketPriceCents: 200, voucherCapped: true, voucherValidOn: '2027-03-10', rewardEnabled: false, plaqueEnabled: false, voucherNoProductEnabled: false });
     expect(studioDraftSchema.safeParse(draft).success).toBe(true);
   });
 

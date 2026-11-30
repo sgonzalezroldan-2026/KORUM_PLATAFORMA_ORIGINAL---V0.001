@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { FOURTEEN_DAY_RULE_DAYS, fourteenDayDeadline } from '@/core/finance/fourteen-day-rule';
 import { latestCloseOn } from '@/core/studio/studio-board';
-import { endOfDayInMadrid, latestVoucherValidOn, madridIsoDate, VOUCHER_SALE_MAX_DAYS } from '@/core/studio/studio-draft';
+import { endOfDayInMadrid, madridIsoDate, VOUCHER_SALE_MAX_DAYS, voucherValidMaxDay } from '@/core/studio/studio-draft';
 
 /**
  * Reglas puras de una venta de vales después de publicarse (Sprint 5.14c; decisiones 32, 49, 66 y 67 del promotor y las tomadas al abrir el sprint, 2026-11-20).
@@ -18,7 +18,7 @@ import { endOfDayInMadrid, latestVoucherValidOn, madridIsoDate, VOUCHER_SALE_MAX
  *   dinero ya está en la entidad: se avisa a quien tiene vales sin gastar de que se lo pida a ella.
  * - **Fechas:** cambiar el cierre (solo mientras se vende) no avisa a nadie; alargar la validez avisa a quien tiene vales; acortarla avisa y abre los 14 días para
  *   recuperar lo no gastado (la liquidación espera). Ya liquidada, la validez solo se alarga. Siempre dentro de los límites del Estudio: la venta, 60 días desde
- *   que se publicó; la validez, desde el cierre hasta 12 meses después. Los límites siguen la duración máxima del motor de reglas
+ *   que se publicó; la validez, desde el cierre hasta 3 meses después (decisión 76; una venta publicada antes con más la conserva). Los límites siguen la duración máxima del motor de reglas
  *   (`maxCampaignDays`, nunca más de 60 en vales) y los 14 días de un acortamiento no pasan de la venta más sus 14 días (con 60, el día 74; nunca del 75), para
  *   que siempre queden al menos 15 días de la ventana de 90 de PAYCOMET para liquidar.
  */
@@ -206,17 +206,20 @@ export interface VoucherDatesPlan {
   validity: 'EXTENDED' | 'SHORTENED' | null;
 }
 
+// `voucherValidMaxDay` vive en `studio-draft.ts` (lo usa también el guardado del Estudio) y se vuelve a exportar aquí.
+export { voucherValidMaxDay };
+
 /** Límites de las fechas que enseña el panel: hasta qué día se puede cerrar la venta y entre qué días puede valer. */
-export function voucherDateBounds(sale: { publishedAt: Date; closesAt: Date }, now: Date, maxCampaignDays: number): { closeMaxDay: string; validMinDay: string; validMaxDay: string } {
+export function voucherDateBounds(sale: { publishedAt: Date; closesAt: Date; voucherValidUntil: Date }, now: Date, maxCampaignDays: number): { closeMaxDay: string; validMinDay: string; validMaxDay: string } {
   const closeDay = madridIsoDate(sale.closesAt);
   const today = madridIsoDate(now);
-  return { closeMaxDay: latestCloseOn(sale.publishedAt, voucherSaleMaxDays(maxCampaignDays)), validMinDay: closeDay > today ? closeDay : today, validMaxDay: latestVoucherValidOn(closeDay) };
+  return { closeMaxDay: latestCloseOn(sale.publishedAt, voucherSaleMaxDays(maxCampaignDays)), validMinDay: closeDay > today ? closeDay : today, validMaxDay: voucherValidMaxDay(sale, closeDay) };
 }
 
 /**
  * Comprueba y convierte los días elegidos. El cierre solo cambia mientras la venta está abierta, a un día por venir y sin pasar de la duración máxima del motor de reglas
  * (`maxCampaignDays`, nunca más de 60) desde la publicación;
- * la validez, entre el cierre (y hoy) y 12 meses después del cierre; ya liquidada, solo se alarga.
+ * la validez, entre el cierre (y hoy) y 3 meses después del cierre (decisión 76; una venta publicada antes con más la conserva, `voucherValidMaxDay`); ya liquidada, solo se alarga.
  */
 export function planVoucherDates(
   input: { closeDay?: string | undefined; validDay?: string | undefined },
@@ -240,7 +243,7 @@ export function planVoucherDates(
   const closeDay = madridIsoDate(closesAt);
   if (validDay < closeDay) return { problem: 'VALIDITY_BEFORE_CLOSE' };
   if (validUntil.getTime() <= now.getTime()) return { problem: 'VALIDITY_IN_PAST' };
-  if (validDay > latestVoucherValidOn(closeDay)) return { problem: 'VALIDITY_TOO_LATE' };
+  if (validDay > voucherValidMaxDay(sale, closeDay)) return { problem: 'VALIDITY_TOO_LATE' };
   const validityChanged = validUntil.getTime() !== sale.voucherValidUntil.getTime();
   const validity = !validityChanged ? null : validUntil > sale.voucherValidUntil ? 'EXTENDED' : 'SHORTENED';
   if (validity === 'SHORTENED' && sale.settled) return { problem: 'VALIDITY_SHORTER_AFTER_PAYOUT' };

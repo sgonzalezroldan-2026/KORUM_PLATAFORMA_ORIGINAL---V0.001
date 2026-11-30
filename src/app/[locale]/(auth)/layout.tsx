@@ -17,7 +17,7 @@ export default async function AuthLayout({ children, params }: { children: React
     <PrivateIntlProvider zone="auth">
       <div className="flex min-h-dvh flex-col">
         <SiteHeader />
-        <main id="contenido" className="korum-paper-dots flex-1">
+        <main id="contenido" tabIndex={-1} className="outline-none korum-paper-dots flex-1">
           {children}
         </main>
         <SiteFooter />

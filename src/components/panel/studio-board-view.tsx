@@ -155,7 +155,7 @@ function TicketingRows({ board, mode }: { board: TicketingBoard; mode: 'ADD' | '
       <div className="flex flex-col gap-2 rounded-2xl border border-slate-600 bg-slate-900/60 p-3.5" data-testid="studio-tco-lines">
         <p className="text-xs font-extrabold uppercase text-sky-300">{t('ticketModelTitle')}</p>
         <Row label={t('ticketDigitalFee')} value={t(mode === 'ADD' ? 'perUnitAdd' : 'perUnitInc', { amount: money(board.digitalFeeUnitCents) })} tone="emerald" phrase />
-        <Row label={t('ticketGateway')} value={money(board.totalGatewayCostCents)} />
+        <Row label={t(board.isGatewayCovered ? 'ticketGateway' : 'ticketGatewayNotCovered')} value={money(board.totalGatewayCostCents)} />
         <Row label={t('ticketMaint')} value={money(board.maintFeeCents)} tone="sky" />
       </div>
       <div className="border-t border-slate-600 pt-2">
@@ -171,7 +171,8 @@ function TicketingRows({ board, mode }: { board: TicketingBoard; mode: 'ADD' | '
       ) : null}
       {!board.isGatewayCovered ? (
         <p role="status" className="rounded-xl bg-amber-100 p-2.5 text-xs font-semibold text-amber-950">
-          {t('gatewayNotCovered', { amount: money(board.marginPerTicketCents) })}
+          {/* La cifra en positivo: lo que falta por entrada (revisión de experiencia del 5.18b). El bloqueo y el enlace a KORUM van en «Para publicar falta». */}
+          {board.marginPerTicketCents < 0 ? t('gatewayNotCovered', { amount: money(-board.marginPerTicketCents) }) : t('gatewayNotCoveredZero')}
         </p>
       ) : null}
     </div>
@@ -191,9 +192,11 @@ export interface StudioBoardViewProps {
   resizedSettles?: boolean;
   /** La pasarela de esta campaña ya publicada está cubierta (`absorbsGatewayCostByKorum`): no sale de la meta ni se resta a la entidad. */
   gatewayCovered?: boolean;
+  /** Meta máxima que aplica a la entidad (Sprint 5.18b): se enseña junto a la meta mientras la campaña se prepara. `null`: sin límite o ya publicada. */
+  goalCapCents?: number | null;
 }
 
-export function StudioBoardView({ board, context, contingencyBps, ticketFeeMode, footer, resized = null, resizedSettles = false, gatewayCovered = false }: StudioBoardViewProps) {
+export function StudioBoardView({ board, context, contingencyBps, ticketFeeMode, footer, resized = null, resizedSettles = false, gatewayCovered = false, goalCapCents = null }: StudioBoardViewProps) {
   const t = useTranslations('panel.studio.board');
   const current = useLocale();
   const locale = isLocale(current) ? current : 'es';
@@ -227,6 +230,11 @@ export function StudioBoardView({ board, context, contingencyBps, ticketFeeMode,
             {formatCents(resized ? resized.goalCents : board.goalCents, locale)}
           </span>
         </div>
+        {goalCapCents !== null && !resized ? (
+          <p className={`text-xs font-semibold ${board.goalCents > goalCapCents ? 'text-amber-300' : 'text-slate-300'}`} data-testid="studio-goal-cap">
+            {t('goalCap', { cap: formatCents(goalCapCents, locale) })}
+          </p>
+        ) : null}
         {footer}
       </div>
     </aside>

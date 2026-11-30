@@ -427,6 +427,9 @@ export function consolePayload(name: string, victim: Victim): unknown {
     fixTariffAction: { initiativeId: victim.campaignId },
     saveRulesAction: { rules: { maxCampaignDays: 75 }, expectedVersion: 'una-versión' },
     saveMedalsAction: { medals: [], expectedUpdatedAt: new Date().toISOString() },
+    // Sprint 5.18b: la meta máxima, global y de una entidad, solo del Super-Admin verificado.
+    saveGlobalGoalCapAction: { maxGoalCents: 100, expectedCents: null },
+    saveOrgGoalCapAction: { organizationId: victim.organizationId, goalCap: { maxGoalCents: 100, expectedCents: null } },
     addGlobalCategoryAction: { category: { name: 'Categoría de la entidad A', icon: '🎯', rule: 'EXEMPT' } },
     setGlobalCategoryRuleAction: { category: { name: 'Patios y Deporte', rule: 'EXEMPT' } },
     acknowledgePricingAlertAction: { target: { code: 'BRACKET_CLIFF', fingerprint: 'x', source: 'GLOBAL' }, note: 'Nota escrita por la entidad A.' },

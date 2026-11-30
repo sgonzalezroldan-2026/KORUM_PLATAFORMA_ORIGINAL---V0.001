@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { academicYearFor } from '@/core/finance/academic-year';
 import { quarterOf } from '@/core/ideas/idea-conversion';
+import { defaultVoucherValidOn, latestVoucherValidOn } from '@/core/studio/studio-draft';
 import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { expectBoardRowsReadable, expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
 import { registerEntityAndEnterPanel } from './panel-support';
@@ -9,7 +10,7 @@ import { registerEntityAndEnterPanel } from './panel-support';
  * Sprint 5.14b · La venta de vales como la viven una entidad y una familia (QA-VAL03), con cobros simulados (`PAYCOMET_MODE=mock`):
  *
  * - La entidad crea en el Estudio una venta de vales con su texto libre (sin lista de artículos), ve su pizarra (con tope y sin tope, con su objetivo), la validez
- *   por defecto hasta el inicio del curso siguiente, el aviso si la pone antes del cierre, y la publica.
+ *   por defecto (lo que llegue antes, el inicio del curso siguiente o 3 meses después del cierre), el aviso si la pone antes del cierre, y la publica.
  * - Una familia abre la venta de la semilla (`basket-valles`, iniciativa 9) en el móvil: precio, validez y existencias antes de comprar; compra 2 vales en 10
  *   segundos; ve su pase con el QR y los vales que le quedan; le llega el email con el QR.
  * - Con la venta agotada y «sin producto» activado, el aviso (sin vale, sin certificado y sin devolución) sale antes de pagar y la aportación se cobra sin pase.
@@ -59,11 +60,14 @@ test.describe('QA-VAL03 · venta de vales', () => {
     await page.getByTestId('studio-new-vouchers').click();
     await server(page.getByRole('heading', { level: 1, name: /Nueva venta de vales/ })).toBeVisible();
 
-    // Sin lista de artículos: el texto lo escribe la entidad. Precio de partida 2 €, tope 200 y validez hasta el inicio del curso siguiente.
+    // Sin lista de artículos: el texto lo escribe la entidad. Precio de partida 2 €, tope 200 y validez, por defecto, lo que llegue antes: el inicio del curso siguiente o
+    // 3 meses después del cierre, que es también el máximo (decisión 76, Sprint 5.18b).
     await expect(page.getByTestId('studio-voucher-fields')).toBeVisible();
     await expect(page.getByLabel('Precio de un vale')).toHaveValue('2');
     await expect(page.getByLabel('Tope de vales')).toHaveValue('200');
-    await expect(page.getByTestId('studio-voucher-valid-on')).toHaveValue(/^\d{4}-09-01$/);
+    const closesOn = (await page.getByTestId('studio-voucher-valid-on').getAttribute('min')) ?? '';
+    await expect(page.getByTestId('studio-voucher-valid-on')).toHaveValue(defaultVoucherValidOn(closesOn));
+    await expect(page.getByTestId('studio-voucher-valid-on')).toHaveAttribute('max', latestVoucherValidOn(closesOn));
     await page.getByLabel('Título de la iniciativa o del evento').fill('Vales de la merienda solidaria');
     await page.getByLabel('Descripción').fill('Cada vale vale por una merienda en el puesto del AMPA durante la fiesta.');
     await expect(page.getByTestId('studio-badge')).toHaveText('Vales');

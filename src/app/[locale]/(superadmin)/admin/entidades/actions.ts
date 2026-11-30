@@ -9,6 +9,7 @@ import { getPrisma } from '@/lib/prisma';
 import { announceClosure, cancelClosure, decideSuspendedFunds, liftSuspension, openBlockedCopy, releaseSuspendedFund, StandingRejectedError, suspendEntity, type StandingResult } from '@/services/admin/entity-standing.service';
 import { KybReviewRejectedError, releaseOrganizationCif, reviewKyb } from '@/services/admin/kyb-review.service';
 import { addOrganizationCategory, OrgAdminRejectedError, saveOrganizationTariffs, setOrganizationCategoryRule } from '@/services/admin/org-admin.service';
+import { saveOrganizationGoalCap } from '@/services/admin/goal-cap.service';
 
 /**
  * Acciones de la ficha 360º (Sprint 5.2). Todas piden el Super-Admin verificado (TOTP de hace menos de 10 minutos) y la entidad sale del identificador
@@ -54,6 +55,15 @@ export async function saveTariffsAction(payload: unknown): Promise<EntityActionR
   const parsed = withOrganization.extend({ tariffs: z.unknown() }).safeParse(payload);
   if (!parsed.success) return { status: 'INVALID_INPUT' };
   return run('organization.tariffs_update', (actor) => saveOrganizationTariffs(getPrisma(), actor, parsed.data.organizationId, parsed.data.tariffs));
+}
+
+/** Meta máxima propia de la entidad (Sprint 5.18b, decisión 146): vacía, sigue la global. El cuerpo lo valida el servicio (`goalCapInputSchema`). */
+export async function saveOrgGoalCapAction(payload: unknown): Promise<EntityActionResult> {
+  const parsed = withOrganization.extend({ goalCap: z.unknown() }).safeParse(payload);
+  if (!parsed.success) return { status: 'INVALID_INPUT' };
+  return run('organization.goal_cap_update', async (actor) => {
+    await saveOrganizationGoalCap(getPrisma(), actor, parsed.data.organizationId, parsed.data.goalCap);
+  });
 }
 
 export async function setCategoryRuleAction(payload: unknown): Promise<EntityActionResult> {

@@ -47,7 +47,7 @@ export default async function PanelLayout({ children, params }: { children: Reac
         {/* Cambio importante de la política de privacidad: 30 días (Sprint 5.10b, decisión 90). */}
         <PrivacyChangeBanner locale={locale} />
       </div>
-      <main id="contenido" className="korum-paper-dots flex-1">
+      <main id="contenido" tabIndex={-1} className="outline-none korum-paper-dots flex-1">
         {children}
       </main>
     </div>

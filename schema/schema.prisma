@@ -671,6 +671,9 @@ model GlobalConfig {
   /// categoría exenta no cuenta: sigue al 0 %.
   exemptCapPerCampaignCents Int         @default(150000)
   exemptCapPerCampaignBps   Int         @default(5000)
+  /// Meta máxima global (Sprint 5.18b, decisiones 77 y 146): ninguna campaña, taquilla ni venta de vales se publica con una meta mayor, salvo en una entidad con
+  /// la suya propia (`Organization.maxGoalCents`). `null` (por defecto): sin límite. No es una tarifa: no mueve `tariffsChangedAt` ni avisa por email.
+  maxGoalCents              Int?
   creditPoolMaxDays         Int         @default(60)
   /// Última vez que cambió una tarifa general que afecta a las entidades (Sprint 5.18, decisión 87): la página de precios dice desde cuándo se aplican. `null`:
   /// sin cambios desde que existe el campo.
@@ -946,6 +949,9 @@ model Organization {
   /// Copia del tope de descuento por campaña (Sprint 5.18a2): el global o, con `customRules`, el propio de la entidad (ficha 360º).
   exemptCapPerCampaignCents Int                  @default(150000)
   exemptCapPerCampaignBps   Int                  @default(5000)
+  /// Meta máxima propia de la entidad (Sprint 5.18b, decisiones 77 y 146): si la tiene, manda sobre la global, más alta o más baja. `null`: sigue la global.
+  /// No es una copia de las reglas globales: solo la cambia la ficha 360º.
+  maxGoalCents              Int?
   /// Última vez que cambiaron las tarifas de la entidad (Sprint 5.18, decisión 87): por el motor de reglas, si no tiene tarifa propia, o por su ficha 360º. El
   /// Estudio avisa si un borrador se guardó antes; lo ya publicado conserva lo que aceptó.
   tariffsChangedAt          DateTime?

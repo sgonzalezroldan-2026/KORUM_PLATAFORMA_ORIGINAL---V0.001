@@ -188,7 +188,7 @@ function voucherView(
   now: Date,
   maxCampaignDays: number
 ): VoucherSaleView {
-  const bounds = voucherDateBounds({ publishedAt: row.quotaReservedAt ?? row.createdAt, closesAt: row.closesAt }, now, maxCampaignDays);
+  const bounds = voucherDateBounds({ publishedAt: row.quotaReservedAt ?? row.createdAt, closesAt: row.closesAt, voucherValidUntil: row.voucherValidUntil }, now, maxCampaignDays);
   const canChange = voucherSaleChangeProblem(row, now) === null;
   return {
     validUntil: row.voucherValidUntil.toISOString(),

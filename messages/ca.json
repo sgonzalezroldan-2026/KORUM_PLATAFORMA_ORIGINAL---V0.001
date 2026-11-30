@@ -1523,7 +1523,8 @@
         "QUOTA": "el manteniment superaria el topall anual de l’entitat.",
         "KYB": "els documents del titular no estan verificats.",
         "ENTITY_LEAVING": "l’entitat ha demanat la baixa a KORUM.",
-        "NOT_PUBLISHABLE": "l’entitat o la campanya estan suspeses, o falta alguna cosa per publicar-la."
+        "NOT_PUBLISHABLE": "l’entitat o la campanya estan suspeses, o falta alguna cosa per publicar-la.",
+        "GOAL_ABOVE_CAP": "la seva meta passa de la meta màxima de l’entitat."
       },
       "reasons": {
         "NOT_IN_CATEGORY": "No és una causa d’aquesta categoria (és equipament o obra, que va per trams)",
@@ -4230,7 +4231,7 @@
         "ticketMaint": "Càrrec de manteniment de la plataforma",
         "ticketNet": "Net per a l’entitat si es ven tot l’aforament",
         "maintShortfall": "La recaptació no arriba a cobrir el manteniment: faltarien {amount}.",
-        "gatewayNotCovered": "Amb aquests preus les despeses de gestió no cobreixen la passarel·la ({amount} per entrada). Ho revisa KORUM; no canvia el que rep l’entitat.",
+        "gatewayNotCovered": "Per cada entrada, el cobrament de PAYCOMET costa {amount} més que les Despeses de gestió digital.",
         "badgeTicketing": "Taquilla amb QR",
         "badgeExempt": "Categoria al 0 % de comissió",
         "badgeBracket": "Tram {rate}",
@@ -4245,7 +4246,10 @@
         "exemptCap": "Límit per campanya: aquesta campanya fa servir com a màxim {cap} sense comissió (el {pct} del que rep l’entitat, i mai més de {amount}). Us queden {left} per a la campanya següent, fins a la data de cada part.",
         "exemptPart": "{part, select, MEDAL {Beca de medalla} other {Import exempt}}: {amount} disponibles fins al {date}",
         "exemptCapAmountOnly": "Límit per campanya: aquesta campanya fa servir com a màxim {cap} sense comissió. Us queden {left} per a la campanya següent, fins a la data de cada part.",
-        "exemptNone": "Ara no us queda import sense comissió: el del curs ja s’ha fet servir o ha caducat. El veieu amb les seves dates a la capçalera del panell."
+        "exemptNone": "Ara no us queda import sense comissió: el del curs ja s’ha fet servir o ha caducat. El veieu amb les seves dates a la capçalera del panell.",
+        "ticketGatewayNotCovered": "Cost de la passarel·la (la gestió no el cobreix)",
+        "gatewayNotCoveredZero": "Per cada entrada, les Despeses de gestió digital paguen just el cobrament de PAYCOMET, sense cap marge.",
+        "goalCap": "Meta màxima de la vostra entitat: {cap}"
       },
       "blockers": {
         "title": "Per publicar falta:",
@@ -4267,7 +4271,7 @@
         "VOUCHER_TARGET_ZERO": "Indica l’objectiu de vals.",
         "VALIDITY_INVALID": "Indica fins quan es poden gastar els vals.",
         "VALIDITY_BEFORE_CLOSE": "Els vals no poden caducar abans del dia de tancament de la venda.",
-        "VALIDITY_TOO_LATE": "La validesa dels vals no pot passar de 12 mesos des del tancament de la venda.",
+        "VALIDITY_TOO_LATE": "La validesa dels vals no pot passar de 3 mesos des del tancament de la venda.",
         "VOUCHER_MAX_ZERO": "Indica el límit de vals.",
         "ENTITY_LEAVING": "Heu demanat la baixa a KORUM: ja no es publica res de nou.",
         "EXEMPT_PURPOSE_MISSING": "Trieu la destinació dels diners.",
@@ -4275,7 +4279,11 @@
         "EXEMPT_ACTIVITY_DATE_MISSING": "Indiqueu la data de l’activitat.",
         "EXEMPT_ACTIVITY_DATE_INVALID": "La data de l’activitat no pot ser anterior a avui ni passar de dos anys.",
         "CLOSING_TOO_SOON_FOR_REVIEW": "Com que la revisió pot trigar 5 dies, una campanya al 0 % ha de tancar almenys 12 dies després d’avui.",
-        "EXEMPT_COMMITMENT_MISSING": "Marqueu el compromís de destinar el que es recapti només al que s’ha declarat."
+        "EXEMPT_COMMITMENT_MISSING": "Marqueu el compromís de destinar el que es recapti només al que s’ha declarat.",
+        "GATEWAY_NOT_COVERED": "Amb la tarifa de la vostra entitat, les Despeses de gestió digital no cobreixen el cost del cobrament de PAYCOMET en alguna compra. Així no es pot publicar: la tarifa l’ha de corregir KORUM, i a l’entitat no li costa res.",
+        "GOAL_ABOVE_CAP": "La meta ({goal}) passa de la meta màxima de la vostra entitat ({cap}). Baixeu el pressupost, el preu o les unitats, o demaneu a KORUM que la revisi.",
+        "GOAL_ABOVE_CAP_CHANGED": "La meta passa de la meta màxima de la vostra entitat, que KORUM acaba de canviar. La pissarra ja mostra el topall nou: reviseu-la abans de publicar.",
+        "askKorum": "Escriure a KORUM"
       },
       "errors": {
         "INVALID_INPUT": "Hi ha dades que no són vàlides. Reviseu el formulari.",
@@ -4453,7 +4461,7 @@
         "target": "Objectiu de vals",
         "targetHint": "És orientatiu: no limita la venda. Serveix per a la barra d’avanç i per comprovar que el manteniment queda cobert.",
         "validOn": "Els vals es poden gastar fins al",
-        "validOnHint": "Per defecte, fins a l’inici del curs següent. La pots canviar: des del dia de tancament de la venda fins a 12 mesos després.",
+        "validOnHint": "Per defecte, el que arribi abans: l’inici del curs següent o 3 mesos després del tancament de la venda. La podeu canviar: des del dia de tancament de la venda fins a 3 mesos després.",
         "feeValue": "{fixed} + {pct} per compra",
         "feeExamples": "Es cobren una vegada per compra, no per val: 1 val, {one}; {count} vals, {largest}.",
         "noProduct": "En esgotar-se, deixar continuar aportant «sense producte»",
@@ -4470,10 +4478,11 @@
         "boardNetTarget": "Net per a l’entitat si s’arriba a l’objectiu",
         "boardNetNoteAdd": "Les Despeses de gestió digital les paga qui compra, a sobre del preu. Si es ven menys, l’entitat rep el que s’ha venut, amb el manteniment rebaixat en la mateixa proporció.",
         "boardNetNoteInc": "És el mínim que rep l’entitat si es venen tots, es comprin com es comprin: si es compren diversos vals alhora, es paguen menys despeses i l’entitat sol rebre una mica més. Si es ven menys, rep el que s’ha venut, amb el manteniment rebaixat en la mateixa proporció.",
-        "gatewayNotCovered": "Amb la tarifa actual, les Despeses de gestió digital no cobreixen el cost de la passarel·la en alguna compra. Ho avisarem a l’equip de KORUM: a l’entitat no se li resta res.",
+        "gatewayNotCovered": "En la compra que pitjor surt, el cobrament de PAYCOMET costa {amount} més que les Despeses de gestió digital.",
         "boardFee": "Despeses de gestió digital per compra",
         "feeModeAdd": "Sumar-les a qui compra",
-        "feeModeInc": "Assumir-les dins del preu del val"
+        "feeModeInc": "Assumir-les dins del preu del val",
+        "gatewayNotCoveredZero": "En la compra que pitjor surt, les Despeses de gestió digital paguen just el cobrament de PAYCOMET, sense cap marge."
       },
       "exempt": {
         "title": "Campanya al 0 %: a què van els diners?",
@@ -4555,7 +4564,8 @@
           "QUOTA": "El manteniment superaria el topall anual de l’entitat.",
           "KYB": "Els documents del titular no estan verificats.",
           "ENTITY_LEAVING": "L’entitat ha demanat la baixa a KORUM.",
-          "NOT_PUBLISHABLE": "L’entitat o la campanya estan suspeses, o falta alguna cosa per publicar-la."
+          "NOT_PUBLISHABLE": "L’entitat o la campanya estan suspeses, o falta alguna cosa per publicar-la.",
+          "GOAL_ABOVE_CAP": "La seva meta passa de la meta màxima de l’entitat: ajusteu el pressupost o escriviu a KORUM."
         },
         "declared": {
           "none": "Sense indicar",
@@ -5100,7 +5110,7 @@
           "VALIDITY_INVALID": "Aquesta data de validesa no existeix.",
           "VALIDITY_BEFORE_CLOSE": "Els vals han de valer com a mínim fins a l’últim dia de venda.",
           "VALIDITY_IN_PAST": "La validesa ha d’acabar avui o més endavant.",
-          "VALIDITY_TOO_LATE": "Els vals poden valer com a molt 12 mesos després del tancament de la venda.",
+          "VALIDITY_TOO_LATE": "Els vals poden valer com a molt 3 mesos després del tancament de la venda. Si es va publicar amb una data posterior, la conserva, però no es pot allargar.",
           "VALIDITY_SHORTER_AFTER_PAYOUT": "La venda ja s’ha liquidat: la validesa només es pot allargar.",
           "RATE_LIMITED": "Has fet molts canvis seguits. Espera una estona abans de tornar-ho a provar.",
           "FORBIDDEN": "No tens permís per fer-ho.",
@@ -5927,7 +5937,8 @@
         "facturas": "Factures",
         "negocio": "Negoci",
         "contacto": "Contacte",
-        "situacion": "Suspensió i tancament"
+        "situacion": "Suspensió i tancament",
+        "meta-maxima": "Meta màxima"
       },
       "reauthLink": "Torna a verificar la meva identitat",
       "outcome": {
@@ -5960,7 +5971,8 @@
         "NOT_CLOSED": "L’entitat no està tancada.",
         "NOT_RELEASABLE": "Els diners d’aquesta campanya no es poden liquidar: només es poden retornar.",
         "NO_FUND": "El Fons d’activitats només s’allibera en una suspensió de tota l’entitat.",
-        "ALREADY_RELEASED": "Ja s’ha deixat liquidar el Fons d’activitats."
+        "ALREADY_RELEASED": "Ja s’ha deixat liquidar el Fons d’activitats.",
+        "STALE": "Una altra persona ha desat canvis mentre editaves. Recarrega la pàgina per veure’n els canvis i torna a fer els teus."
       },
       "holder": {
         "title": "Titular legal",
@@ -6115,6 +6127,10 @@
         "courseKept": {
           "exempt": "Aquest curs l’entitat conserva un import exempt de {amount}.",
           "maintCap": "Aquest curs l’entitat conserva un topall anual del manteniment de {amount}."
+        },
+        "shortfall": {
+          "TICKET": "Amb la tarifa d’entrades desada per a aquesta entitat, la pitjor de les entrades de prova (una de {amount}) deixa {fee} de Despeses de gestió digital i el seu cobrament costa {gateway}: l’entitat no pot publicar entrades fins que es corregeixi.",
+          "VOUCHER": "Amb la tarifa de vals desada per a aquesta entitat, la pitjor de les compres de prova (una de {amount}) deixa {fee} de Despeses de gestió digital i el seu cobrament costa {gateway}: l’entitat no pot publicar vendes de vals fins que es corregeixi."
         }
       },
       "categories": {
@@ -6329,6 +6345,10 @@
           "done": "L’entitat ja pot liquidar el seu Fons.",
           "released": "L’entitat pot liquidar el seu Fons d’activitats."
         }
+      },
+      "goalCap": {
+        "title": "Meta màxima",
+        "hint": "Si l’entitat té la seva, mana sobre la global, encara que sigui més alta o més baixa (per exemple, per a la primera campanya d’una entitat nova). Només afecta el que es publiqui a partir d’ara."
       }
     },
     "splits": {
@@ -6383,7 +6403,8 @@
         "duracion": "Durada",
         "medallas": "Medalles",
         "categorias": "Categories",
-        "campanas-exentas": "Campanyes al 0 %"
+        "campanas-exentas": "Campanyes al 0 %",
+        "meta-maxima": "Meta màxima"
       },
       "unit": {
         "eur": "€",
@@ -6574,7 +6595,11 @@
         "rewardNone": "Sense premi"
       },
       "fieldErrorServer": "Aquest valor no es pot desar ara. Deixa’l com estava i desa de nou.",
-      "fieldErrorMonths": "Escriu un nombre enter de mesos, de {min} a {max}."
+      "fieldErrorMonths": "Escriu un nombre enter de mesos, de {min} a {max}.",
+      "goalCap": {
+        "title": "Meta màxima",
+        "hint": "La meta més alta amb què es pot publicar una campanya, una taquilla o una venda de vals. Una entitat amb la seva pròpia meta màxima (a la seva fitxa 360º) fa servir la seva. Només afecta el que es publiqui a partir d’ara."
+      }
     },
     "support": {
       "metaTitle": "Suport · Consola",
@@ -7368,6 +7393,26 @@
         "reload": "Recarregar"
       },
       "expiredNote": "Ha passat el termini sense decisió: es publica sola, sense segell, en la propera passada de la tasca diària."
+    },
+    "goalCap": {
+      "label": "Meta màxima (€)",
+      "global": {
+        "none": "Ara: sense límit.",
+        "current": "Ara: {amount}.",
+        "hint": "Deixa-ho buit per no posar límit (és el que hi ha per defecte).",
+        "savedNone": "Meta màxima global treta: sense límit."
+      },
+      "organization": {
+        "own": "Ara: {amount}, pròpia d’aquesta entitat.",
+        "inherits": "Ara: sense meta màxima pròpia; s’aplica la global, {amount}.",
+        "none": "Ara: sense meta màxima pròpia ni global, així que sense límit.",
+        "hint": "Deixa-ho buit perquè segueixi la global.",
+        "savedNone": "Meta màxima pròpia treta: s’aplica la global."
+      },
+      "saved": "Meta màxima desada: {amount}.",
+      "error": "Escriu un import d’almenys {min}, o deixa-ho buit.",
+      "save": "Desar la meta màxima",
+      "saving": "S’està desant…"
     }
   },
   "forbidden": {
@@ -9617,7 +9662,8 @@
         "exit_download_started": "Comencen els 30 dies per descarregar les dades",
         "exit_closed": "Accés de l’entitat tancat després de la baixa",
         "blocked_copy_opened": "Còpia bloquejada d’una entitat tancada oberta per a una reclamació o una autoritat",
-        "suspension_fund_released": "Fons d’activitats d’una entitat suspesa alliberat per KORUM"
+        "suspension_fund_released": "Fons d’activitats d’una entitat suspesa alliberat per KORUM",
+        "goal_cap_updated": "Meta màxima de l’entitat canviada"
       },
       "payment": {
         "chargeback": "Un cobrament va ser retornat a qui va pagar (contracàrrec)",
@@ -9722,7 +9768,8 @@
         "category_added": "Categoria global afegida",
         "category_rule_set": "Regla d’una categoria global canviada",
         "global_updated": "Regles globals canviades",
-        "medals_updated": "Medalles canviades"
+        "medals_updated": "Medalles canviades",
+        "goal_cap_updated": "Meta màxima global canviada"
       },
       "tariff": {
         "negative_return_fixed": "Tarifa corregida per retorn negatiu"

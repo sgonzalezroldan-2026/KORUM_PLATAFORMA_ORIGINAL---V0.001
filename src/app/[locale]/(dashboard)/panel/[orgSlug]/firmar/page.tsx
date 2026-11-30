@@ -38,7 +38,7 @@ export default async function SignPage({ params }: { params: Promise<{ locale: s
   return (
     <div className="flex min-h-dvh flex-col">
       <ConsoleHeader title={organization.name} subtitle={t('headerSubtitle')} />
-      <main id="contenido" className="korum-paper-dots flex-1">
+      <main id="contenido" tabIndex={-1} className="outline-none korum-paper-dots flex-1">
         <div className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-8">
           <SignChallengeForm orgSlug={organization.slug} session={state} nextPath={localizedPath(locale, `/panel/${organization.slug}/firmar`)} />
         </div>

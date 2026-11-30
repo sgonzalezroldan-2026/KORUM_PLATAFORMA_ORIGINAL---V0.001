@@ -22,7 +22,7 @@ export default async function DevLayout({ children, params }: { children: ReactN
     <PrivateIntlProvider zone="dev">
       <div className="flex min-h-dvh flex-col">
         <SiteHeader />
-        <main id="contenido" className="flex-1">
+        <main id="contenido" tabIndex={-1} className="outline-none flex-1">
           {children}
         </main>
       </div>

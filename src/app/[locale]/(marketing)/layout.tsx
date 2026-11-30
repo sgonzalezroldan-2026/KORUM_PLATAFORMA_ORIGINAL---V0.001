@@ -28,7 +28,7 @@ export default async function MarketingLayout({ children, params }: { children: 
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main id="contenido" className="flex-1">
+      <main id="contenido" tabIndex={-1} className="outline-none flex-1">
         {children}
       </main>
       <SiteFooter />

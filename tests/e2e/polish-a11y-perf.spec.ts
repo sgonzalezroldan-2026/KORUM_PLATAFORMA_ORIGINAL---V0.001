@@ -262,6 +262,9 @@ test.describe('QA-X02 · teclado', () => {
       await expect(skip).toBeVisible();
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/#contenido$/);
+      // El contenido acepta el foco (`tabIndex={-1}`): el salto lo mueve de verdad. Se espera a que llegue antes del siguiente Tab, que si no, con mucha carga, podía salir
+      // del enlace antes de que el navegador terminara de saltar y caer en la barra de demostración (CI del 5.18, 2026-11-30).
+      await expect(page.locator('#contenido')).toBeFocused();
       // El siguiente Tab ya cae dentro del contenido, no vuelve a la cabecera.
       await page.keyboard.press('Tab');
       expect(await page.evaluate(() => document.activeElement?.closest('#contenido') !== null)).toBe(true);

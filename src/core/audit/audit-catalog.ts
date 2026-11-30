@@ -205,6 +205,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'organization.image_removed',
     'organization.settings_updated',
     'organization.tariffs_updated',
+    // Meta máxima propia de la entidad (Sprint 5.18b, decisión 146).
+    'organization.goal_cap_updated',
     // Baja y suspensión (Sprint 5.10d): la entidad ve en su registro quién, cuándo y por qué.
     'organization.suspended',
     'organization.suspension_lifted',
@@ -256,6 +258,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'rules.category_rule_set',
     'rules.global_updated',
     'rules.medals_updated',
+    'rules.goal_cap_updated',
     'tariff.negative_return_fixed',
     'superadmin.bootstrapped',
     'superadmin.invitation_cancelled',

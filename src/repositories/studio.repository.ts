@@ -6,6 +6,7 @@ import { renewOrganizationQuotas } from '@/core/finance/quota-renewal';
 import { bracketConfigFor } from '@/core/finance/tco.service';
 import { TICKETING_CATEGORY, type StudioVertical } from '@/core/studio/studio-draft';
 import { isForProfitSchool } from '@/core/ticketing/voucher-rules';
+import { effectiveGoalCapCents } from '@/core/studio/goal-cap';
 import type { StudioCategory, StudioContext } from '@/core/studio/studio-board';
 import type { TariffRates } from '@/core/studio/tariff-terms';
 import { suspendedInitiativeIds } from './entity-standing';
@@ -137,7 +138,8 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
         legalForm: true,
         donationPresetsCents: true,
         defaultDonationIdx: true,
-        tariffsChangedAt: true
+        tariffsChangedAt: true,
+        maxGoalCents: true
       }
     }),
     db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } }),
@@ -169,6 +171,8 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
     categories,
     kybVerified: organization.kybStatus === 'VERIFIED',
     tariffsChangedAt: organization.tariffsChangedAt?.toISOString() ?? null,
+    // Meta máxima (Sprint 5.18b, decisión 146): la de la entidad o, sin ella, la global.
+    goalCapCents: effectiveGoalCapCents(organization.maxGoalCents, global.maxGoalCents),
     entityLeaving: (await db.organizationExit.count({ where: { organizationId, status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } } })) > 0
   };
 }
@@ -198,6 +202,18 @@ export async function loadTariffRates(db: Db, organizationId: string): Promise<T
     exemptCap: { maxCents: organization.exemptCapPerCampaignCents, maxBps: organization.exemptCapPerCampaignBps },
     categories: effectiveCategories(globalCategories, customCategories)
   };
+}
+
+/**
+ * Meta máxima que aplica hoy a la entidad (Sprint 5.18b, decisiones 77 y 146). La publicación la vuelve a leer con la fila de la entidad ya bloqueada: si el
+ * Super-Admin la bajó mientras se preparaba la campaña, no se publica por encima de ella. `null`: sin límite.
+ */
+export async function loadGoalCapCents(db: Db, organizationId: string): Promise<number | null> {
+  const [organization, global] = await Promise.all([
+    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { maxGoalCents: true } }),
+    db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { maxGoalCents: true } })
+  ]);
+  return effectiveGoalCapCents(organization.maxGoalCents, global.maxGoalCents);
 }
 
 /**
@@ -246,4 +262,15 @@ export async function getPosterData(db: KorumPrismaClient, actor: SessionActor, 
     initiative: { id: initiative.id, title: initiative.title, status: initiative.status, walletEscrowId: initiative.walletEscrowId, format: initiative.format, ticketSubtype: initiative.ticketSubtype, socialReviewed: sealed },
     organization
   };
+}
+
+/**
+ * Cierre y validez guardados de una venta de vales ya publicada (Sprint 5.18b, decisión 76): el Estudio la deja guardar su texto aunque su validez pase de los 3 meses,
+ * porque la conserva. `null` si no hay campaña, es un borrador o no es una venta de vales. `db` ya debe haber pasado la guardia de esa entidad.
+ */
+export async function publishedVoucherOf(db: Db, organizationId: string, initiativeId: number | null): Promise<{ closesAt: Date; voucherValidUntil: Date } | null> {
+  if (initiativeId === null) return null;
+  const row = await db.initiative.findFirst({ where: { id: initiativeId, organizationId }, select: { status: true, ticketSubtype: true, closesAt: true, voucherValidUntil: true } });
+  if (!row || row.status === 'BUDGETING' || row.ticketSubtype !== 'VOUCHER' || row.voucherValidUntil === null) return null;
+  return { closesAt: row.closesAt, voucherValidUntil: row.voucherValidUntil };
 }

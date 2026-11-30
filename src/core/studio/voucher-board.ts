@@ -1,7 +1,7 @@
 import { evaluateMaintenanceCapShutoff, gatewayChargeCostCents } from '@/core/finance/tco.service';
 import { MAX_VOUCHERS_PER_ORDER, voucherCharge, voucherFeeMarginCents } from '@/core/ticketing/voucher-rules';
 import type { StudioContext } from './studio-board';
-import { endOfDayInMadrid, latestVoucherValidOn, type StudioDraft } from './studio-draft';
+import { endOfDayInMadrid, latestVoucherValidOn, voucherValidMaxDay, type StudioDraft } from './studio-draft';
 
 /**
  * Pizarra de una venta de vales en el Estudio (Sprint 5.14b; decisión 32 y las del promotor del 2026-11-19 y del 2026-11-20). Función pura: la pantalla la llama en
@@ -13,8 +13,8 @@ import { endOfDayInMadrid, latestVoucherValidOn, type StudioDraft } from './stud
  *   posible (de 1 a `MAX_VOUCHERS_PER_ORDER` vales, redondeado hacia abajo), así que es lo mínimo que recibe la entidad si se vende todo, se compre como se compre.
  *   Con un fijo por compra el peor caso es casi siempre la compra de un vale; sin fijo, el redondeo del porcentaje puede hacer que una compra de varios deje un
  *   céntimo menos por vale (auditoría financiera del 5.14b). En `ADD` los gastos van aparte y la meta es el precio de todos los vales.
- * - **Pasarela cubierta:** la gestión debe pagar la pasarela tanto en la compra más pequeña (1 vale) como en la más grande (`MAX_VOUCHERS_PER_ORDER`), como
- *   comprueba la salud de precios de la consola.
+ * - **Pasarela cubierta:** la gestión debe pagar la pasarela en toda compra posible (de 1 a `MAX_VOUCHERS_PER_ORDER` vales), con el modo real de la venta; si
+ *   no, la venta no se publica (Sprint 5.18b, decisiones 74 y 147).
  */
 
 export interface VoucherBoard {
@@ -42,6 +42,9 @@ export interface VoucherBoard {
   goalCents: number;
   /** Margen de KORUM en la compra de 1 vale (la pasarela sobre lo cobrado), para el aviso. */
   marginOneCents: number;
+  /** El peor margen de KORUM entre todas las compras posibles, con el modo real de la venta (Sprint 5.18b). */
+  worstMarginCents: number;
+  /** Los Gastos de gestión digital pagan PAYCOMET con margen positivo en toda compra posible: si no, no se publica (decisiones 74 y 147). */
   isGatewayCovered: boolean;
 }
 
@@ -90,6 +93,24 @@ export function maxDigitalFeesCents(context: StudioContext, draft: StudioDraft, 
   return repeats * fees[bestSize]! + best[rest]!;
 }
 
+/**
+ * El peor margen de KORUM en cualquier compra posible (de 1 a `MAX_VOUCHERS_PER_ORDER` vales) con el modo **real** de la venta (Sprint 5.18b, decisiones 74 y 147):
+ * los Gastos de gestión digital que se retienen menos PAYCOMET sobre lo que se cobra de verdad (`importe + gestión` en `ADD`; el importe en `INC`, con la gestión
+ * dentro y nunca más que el importe). Se recorren todas las compras porque el redondeo del porcentaje puede dejar una intermedia un céntimo por debajo de las
+ * de los extremos. `null` si sin precio no hay compra que medir.
+ */
+export function worstVoucherMarginCents(context: StudioContext, draft: StudioDraft): number | null {
+  if (draft.ticketPriceCents <= 0) return null;
+  let worst: number | null = null;
+  for (let quantity = 1; quantity <= MAX_VOUCHERS_PER_ORDER; quantity += 1) {
+    const charge = chargeOf(context, draft, quantity);
+    if (!charge) continue;
+    const margin = charge.serviceFeeCents - (charge.totalChargedCents > 0 ? gatewayChargeCostCents(charge.totalChargedCents, context.gateway) : 0);
+    worst = worst === null ? margin : Math.min(worst, margin);
+  }
+  return worst;
+}
+
 /** `maintFeeCents` fija el mantenimiento de una venta ya publicada, que no se recalcula. */
 export function computeVoucherBoard(context: StudioContext, draft: StudioDraft, frozenMaintFeeCents?: number): VoucherBoard {
   const units = voucherUnits(draft);
@@ -105,7 +126,7 @@ export function computeVoucherBoard(context: StudioContext, draft: StudioDraft, 
       ? evaluateMaintenanceCapShutoff({ active: context.maint.active, perInitCents: context.maint.perInitCents, annualCapCents: context.maint.annualCapCents, alreadyChargedOrReservedCents: context.maint.paidCents }).maintFeeCents
       : 0);
   const oneMargin = one ? voucherFeeMarginCents(one.grossCents, context.voucherFee, context.gateway) : null;
-  const largestMargin = largest ? voucherFeeMarginCents(largest.grossCents, context.voucherFee, context.gateway) : null;
+  const worstMargin = worstVoucherMarginCents(context, draft);
   const gatewayOneCents = one && one.totalChargedCents > 0 ? gatewayChargeCostCents(one.totalChargedCents, context.gateway) : 0;
   return {
     kind: 'VOUCHER',
@@ -123,8 +144,9 @@ export function computeVoucherBoard(context: StudioContext, draft: StudioDraft, 
     netCents: Math.max(0, goalCents - maintFeeCents),
     goalCents,
     marginOneCents: oneMargin?.marginCents ?? 0,
-    // Sin precio no hay compra que medir: no se avisa de nada que no exista.
-    isGatewayCovered: oneMargin === null || largestMargin === null || (oneMargin.marginCents > 0 && largestMargin.marginCents > 0)
+    worstMarginCents: worstMargin ?? 0,
+    // Sin precio no hay compra que medir: no se avisa de nada que no exista. Con el modo real de la venta (Sprint 5.18b): antes se medía siempre como `ADD`.
+    isGatewayCovered: worstMargin === null || worstMargin > 0
   };
 }
 
@@ -132,10 +154,15 @@ export function computeVoucherBoard(context: StudioContext, draft: StudioDraft, 
  * Validez de los vales (decisión 49 y la del promotor del 2026-11-20): la fija la entidad, sin mínimo, pero nunca antes del día de cierre de la venta (un vale no
  * puede caducar mientras se vende) ni más de `VOUCHER_VALIDITY_MAX_MONTHS` meses después (frena una errata). Las fechas `AAAA-MM-DD` se comparan como texto.
  */
-export function voucherValidityProblem(draft: Pick<StudioDraft, 'closesOn' | 'voucherValidOn'>): 'VALIDITY_INVALID' | 'VALIDITY_BEFORE_CLOSE' | 'VALIDITY_TOO_LATE' | null {
+export function voucherValidityProblem(
+  draft: Pick<StudioDraft, 'closesOn' | 'voucherValidOn'>,
+  published?: { closesAt: Date; voucherValidUntil: Date } | null
+): 'VALIDITY_INVALID' | 'VALIDITY_BEFORE_CLOSE' | 'VALIDITY_TOO_LATE' | null {
   if (draft.voucherValidOn === null || endOfDayInMadrid(draft.voucherValidOn) === null) return 'VALIDITY_INVALID';
   if (endOfDayInMadrid(draft.closesOn) === null) return null;
   if (draft.voucherValidOn < draft.closesOn) return 'VALIDITY_BEFORE_CLOSE';
-  if (draft.voucherValidOn > latestVoucherValidOn(draft.closesOn)) return 'VALIDITY_TOO_LATE';
+  // Una venta ya publicada antes del Sprint 5.18b con más de 3 meses conserva su validez (decisión 76): su máximo es el de `voucherValidMaxDay`.
+  const maxDay = published ? voucherValidMaxDay(published, draft.closesOn) : latestVoucherValidOn(draft.closesOn);
+  if (draft.voucherValidOn > maxDay) return 'VALIDITY_TOO_LATE';
   return null;
 }

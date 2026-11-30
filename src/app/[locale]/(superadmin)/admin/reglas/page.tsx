@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Block } from '@/components/admin/entity-action';
 import { GlobalCategories } from '@/components/admin/global-categories';
 import { GlobalRulesForm } from '@/components/admin/global-rules-form';
+import { GoalCapForm } from '@/components/admin/goal-cap-form';
 import { MedalsForm } from '@/components/admin/medals-form';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -40,7 +41,7 @@ export default async function AdminRulesPage({ params }: { params: Promise<{ loc
         </h1>
         <p className="text-ink-soft">{t('intro')}</p>
         <nav aria-label={t('nav.label')} className="flex flex-wrap gap-2">
-          {(['pasarela', 'tramos', 'garantia', 'mantenimiento', 'duracion', 'medallas', 'categorias', 'campanas-exentas'] as const).map((anchor) => (
+          {(['pasarela', 'tramos', 'garantia', 'mantenimiento', 'duracion', 'meta-maxima', 'medallas', 'categorias', 'campanas-exentas'] as const).map((anchor) => (
             <a key={anchor} href={`#${anchor}`} className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy/30 px-4 font-semibold text-varsity-navy hover:bg-varsity-navy/5">
               {t(`nav.${anchor}`)}
             </a>
@@ -52,6 +53,10 @@ export default async function AdminRulesPage({ params }: { params: Promise<{ loc
         exemptCategoryCampaigns={view.exemptCampaigns.filter((row) => row.status === 'FUNDRAISING').length}
         maxMedalGrantCents={view.pricing.maxMedalGrantCents}
       />
+
+      <Block id="meta-maxima" title={t('goalCap.title')} hint={t('goalCap.hint')}>
+        <GoalCapForm scope="GLOBAL" currentCents={view.goalCapCents} />
+      </Block>
 
       <Block id="medallas" title={t('medals.title')} hint={t('medals.hint')}>
         <MedalsForm key={view.medals.updatedAt} tiers={view.medals.tiers} updatedAt={view.medals.updatedAt} />

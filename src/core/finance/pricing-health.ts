@@ -123,19 +123,43 @@ function evaluateHuchaFee(rules: KorumGlobalRulesCents, gateway: { pctBps: numbe
   };
 }
 
-/** Regla 02 §6: el margen de una entrada debe ser estrictamente positivo; a coste cero tampoco está cubierta. */
-function evaluateTicketFee(rules: KorumGlobalRulesCents, gateway: { pctBps: number; fixedCents: number }): PricingAlert | null {
-  const probes = TICKET_PROBE_PRICES_CENTS.map((priceCents) => {
-    const feeCents = rules.ticketFeeFixedCents + bpsOf(priceCents, rules.ticketFeeBps);
-    const gatewayCostCents = gatewayChargeCostCents(priceCents + feeCents, gateway);
-    return { priceCents, feeCents, gatewayCostCents, marginCents: feeCents - gatewayCostCents };
-  });
+/** El peor importe de prueba en el que unos Gastos de gestión digital no dejan margen positivo sobre PAYCOMET, o `null` si todos lo dejan. */
+export interface DigitalFeeShortfall {
+  /** Precio de la entrada o importe de la compra de vales probados. */
+  amountCents: number;
+  feeCents: number;
+  gatewayCostCents: number;
+  /** Lo que se pierde (0 si el margen es justo 0, que tampoco vale: Regla 02 §6). */
+  lossCents: number;
+}
+
+/**
+ * ¿Cubren unos Gastos de gestión digital el coste de PAYCOMET? Con la gestión encima (`ADD`, el caso que la consola prueba) y los importes de prueba de cada tipo
+ * (`TICKET_PROBE_PRICES_CENTS` por entrada, `VOUCHER_PROBE_AMOUNTS_CENTS` por compra de vales). La usan la salud de precios (tarifas globales) y, desde el Sprint 5.18b,
+ * la ficha 360º (tarifa propia de una entidad): una tarifa que no los cubre deja a la entidad sin poder publicar entradas o vales (decisiones 74 y 147).
+ */
+export function digitalFeeShortfall(kind: 'TICKET' | 'VOUCHER', fee: { fixedCents: number; pctBps: number }, gateway: { pctBps: number; fixedCents: number }): DigitalFeeShortfall | null {
+  const probes =
+    kind === 'TICKET'
+      ? TICKET_PROBE_PRICES_CENTS.map((priceCents) => {
+          const feeCents = fee.fixedCents + bpsOf(priceCents, fee.pctBps);
+          const gatewayCostCents = gatewayChargeCostCents(priceCents + feeCents, gateway);
+          return { amountCents: priceCents, feeCents, gatewayCostCents, marginCents: feeCents - gatewayCostCents };
+        })
+      : VOUCHER_PROBE_AMOUNTS_CENTS.map((grossCents) => ({ amountCents: grossCents, ...voucherFeeMarginCents(grossCents, fee, gateway) }));
   const worst = probes.reduce((lowest, probe) => (probe.marginCents < lowest.marginCents ? probe : lowest));
   if (worst.marginCents > 0) return null;
+  return { amountCents: worst.amountCents, feeCents: worst.feeCents, gatewayCostCents: worst.gatewayCostCents, lossCents: Math.abs(worst.marginCents) };
+}
+
+/** Regla 02 §6: el margen de una entrada debe ser estrictamente positivo; a coste cero tampoco está cubierta. */
+function evaluateTicketFee(rules: KorumGlobalRulesCents, gateway: { pctBps: number; fixedCents: number }): PricingAlert | null {
+  const worst = digitalFeeShortfall('TICKET', { fixedCents: rules.ticketFeeFixedCents, pctBps: rules.ticketFeeBps }, gateway);
+  if (!worst) return null;
   return {
     code: 'TICKET_FEE_BELOW_GATEWAY_COST',
     severity: 'CRITICAL',
-    params: { priceCents: worst.priceCents, feeCents: worst.feeCents, gatewayCostCents: worst.gatewayCostCents, lossCents: Math.abs(worst.marginCents) },
+    params: { priceCents: worst.amountCents, feeCents: worst.feeCents, gatewayCostCents: worst.gatewayCostCents, lossCents: worst.lossCents },
     fingerprint: fingerprintOf('TICKET_FEE_BELOW_GATEWAY_COST', rules, TICKET_KEYS),
     settingKeys: [...TICKET_KEYS]
   };
@@ -143,14 +167,12 @@ function evaluateTicketFee(rules: KorumGlobalRulesCents, gateway: { pctBps: numb
 
 /** Lo mismo para los vales, con su tarifa propia y por compra (Sprint 5.14a): el margen de cada compra probada debe ser estrictamente positivo. */
 function evaluateVoucherFee(rules: KorumGlobalRulesCents, gateway: { pctBps: number; fixedCents: number }): PricingAlert | null {
-  const fee = { fixedCents: rules.voucherFeeFixedCents, pctBps: rules.voucherFeeBps };
-  const probes = VOUCHER_PROBE_AMOUNTS_CENTS.map((grossCents) => ({ grossCents, ...voucherFeeMarginCents(grossCents, fee, gateway) }));
-  const worst = probes.reduce((lowest, probe) => (probe.marginCents < lowest.marginCents ? probe : lowest));
-  if (worst.marginCents > 0) return null;
+  const worst = digitalFeeShortfall('VOUCHER', { fixedCents: rules.voucherFeeFixedCents, pctBps: rules.voucherFeeBps }, gateway);
+  if (!worst) return null;
   return {
     code: 'VOUCHER_FEE_BELOW_GATEWAY_COST',
     severity: 'CRITICAL',
-    params: { amountCents: worst.grossCents, feeCents: worst.feeCents, gatewayCostCents: worst.gatewayCostCents, lossCents: Math.abs(worst.marginCents) },
+    params: { amountCents: worst.amountCents, feeCents: worst.feeCents, gatewayCostCents: worst.gatewayCostCents, lossCents: worst.lossCents },
     fingerprint: fingerprintOf('VOUCHER_FEE_BELOW_GATEWAY_COST', rules, VOUCHER_KEYS),
     settingKeys: [...VOUCHER_KEYS]
   };

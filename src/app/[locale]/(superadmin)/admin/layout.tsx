@@ -31,7 +31,7 @@ export default async function AdminLayout({ children, params }: { children: Reac
     <PrivateIntlProvider zone="admin">
       <div className="flex min-h-dvh flex-col">
         <ConsoleHeader title={t('headerTitle')} subtitle={session.email} badge={pricing ? <PricingBadge open={pricing.open} openCritical={pricing.openCritical} /> : null} />
-        <main id="contenido" className="flex-1 bg-varsity-ivory">
+        <main id="contenido" tabIndex={-1} className="outline-none flex-1 bg-varsity-ivory">
           {review?.due ? (
             <p className="border-b-2 border-varsity-gold bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950" data-testid="access-review-due">
               <span aria-hidden="true">{'🔐 '}</span>

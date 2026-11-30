@@ -1,6 +1,7 @@
 import { calculateStudioBudgetTCO, calculateStudioTicketingTCO, evaluateMaintenanceCapShutoff, type BracketConfig, type GatewayRates } from '@/core/finance/tco.service';
 import { evaluateSemanticLock } from '@/core/security/semantic-lock';
 import { exemptPurposeBlockers, needsExemptReview, type ExemptPurposeBlocker } from './exempt-review-rules';
+import { goalAboveCap, MAX_GOAL_CENTS } from './goal-cap';
 import { endOfDayInMadrid, madridIsoDate, TICKETING_CATEGORY, VOUCHER_SALE_MAX_DAYS, type StudioDraft, type StudioVertical } from './studio-draft';
 import { storedBudgetBoard } from './stored-board';
 import { computeVoucherBoard, voucherUnits, voucherValidityProblem, type VoucherBoard } from './voucher-board';
@@ -51,6 +52,8 @@ export interface StudioContext {
   entityLeaving?: boolean;
   /** Último cambio de las tarifas de la entidad (ISO), si consta (Sprint 5.18): va con las condiciones aceptadas para saber si lo que cambió fue la tarifa. */
   tariffsChangedAt?: string | null;
+  /** Meta máxima que aplica a la entidad (Sprint 5.18b, decisión 146): la suya o, sin ella, la global. `null` o ausente: sin límite. */
+  goalCapCents?: number | null;
 }
 
 export interface SemanticLockView {
@@ -235,8 +238,8 @@ export function latestCloseOn(now: Date, maxDays: number): string {
   return day;
 }
 
-/** Lo que cabe en `Initiative.goalCents` (un entero de 32 bits de PostgreSQL): con reglas extremas la meta calculada podría pasarlo y guardar fallaría con un error de la base de datos. */
-export const MAX_GOAL_CENTS = 2_147_483_647;
+/** Lo que cabe en `Initiative.goalCents`: con reglas extremas la meta calculada podría pasarlo y guardar fallaría con un error de la base de datos. */
+export { MAX_GOAL_CENTS };
 
 export type SaveProblem =
   | 'GOAL_TOO_HIGH'
@@ -255,8 +258,11 @@ export function maxDaysFor(context: Pick<StudioContext, 'maxCampaignDays'>, draf
   return isVoucherDraft(draft) ? Math.min(max, VOUCHER_SALE_MAX_DAYS) : max;
 }
 
-/** Lo que impide guardar el borrador. Es poco: un borrador a medias se puede guardar; lo que falta para publicar lo dice `publishBlockers`. */
-export function saveProblems(context: StudioContext, draft: StudioDraft, now: Date): SaveProblem[] {
+/**
+ * Lo que impide guardar el borrador. Es poco: un borrador a medias se puede guardar; lo que falta para publicar lo dice `publishBlockers`. `publishedVoucher`: el
+ * cierre y la validez guardados de una venta de vales ya publicada, que conserva su validez aunque pase de los 3 meses (decisión 76, Sprint 5.18b).
+ */
+export function saveProblems(context: StudioContext, draft: StudioDraft, now: Date, publishedVoucher?: { closesAt: Date; voucherValidUntil: Date } | null): SaveProblem[] {
   const problems: SaveProblem[] = [];
   if (computeStudioBoard(context, draft).goalCents > MAX_GOAL_CENTS) problems.push('GOAL_TOO_HIGH');
   if (draft.title.trim().length < 3) problems.push('TITLE_MISSING');
@@ -268,7 +274,7 @@ export function saveProblems(context: StudioContext, draft: StudioDraft, now: Da
   else if (closesAt.getTime() <= now.getTime()) problems.push('CLOSING_PAST');
   else if (campaignDaysFrom(now, closesAt) > maxDaysFor(context, draft)) problems.push('CLOSING_TOO_LATE');
   if (isVoucherDraft(draft)) {
-    const validity = voucherValidityProblem(draft);
+    const validity = voucherValidityProblem(draft, publishedVoucher);
     if (validity) problems.push(validity);
   }
   return problems;
@@ -283,6 +289,8 @@ export type PublishBlocker =
   | 'TICKET_PRICE_ZERO'
   | 'TICKET_FEE_EXCEEDS_PRICE'
   | 'MAINT_EXCEEDS_TAKINGS'
+  | 'GATEWAY_NOT_COVERED'
+  | 'GOAL_ABOVE_CAP'
   | 'VOUCHER_TARGET_ZERO'
   | 'VOUCHER_MAX_ZERO'
   | 'ENTITY_LEAVING'
@@ -295,6 +303,10 @@ export type PublishBlocker =
  *
  * Una campaña al 0 % (Sprint 5.18a3) pide además su destino declarado y un cierre que deje tiempo a la revisión (`exemptPurposeBlockers`). Con
  * `reviewDone` (ya aprobada, o publicándose tras la revisión) ya no hace falta ese margen.
+ *
+ * Sprint 5.18b: no se publica una meta por encima del tope de la entidad (decisiones 77 y 146), ni una taquilla o venta de vales en la que los Gastos de gestión
+ * digital no cubran el coste de PAYCOMET de algún cobro (decisiones 74 y 147: sin botón, porque pasar la gestión encima del precio no lo arregla; la tarifa la
+ * corrige KORUM). Margen 0 tampoco: la Regla 02 §6 pide margen positivo.
  */
 export function publishBlockers(context: StudioContext, draft: StudioDraft, board: StudioBoard, now: Date, options: { reviewDone?: boolean } = {}): PublishBlocker[] {
   const blockers: PublishBlocker[] = [...saveProblems(context, draft, now)];
@@ -314,14 +326,17 @@ export function publishBlockers(context: StudioContext, draft: StudioDraft, boar
     // Sin importe para la hucha no hay asiento posible: `reserveVouchers` rechazaría cada compra de un vale.
     if (draft.ticketPriceCents <= 0) blockers.push('TICKET_PRICE_ZERO');
     else if (draft.ticketFeeMode === 'INC' && draft.ticketPriceCents <= board.feeOneCents) blockers.push('TICKET_FEE_EXCEEDS_PRICE');
+    else if (!board.isGatewayCovered) blockers.push('GATEWAY_NOT_COVERED');
     if (board.maintShortfallCents > 0) blockers.push('MAINT_EXCEEDS_TAKINGS');
   } else {
     if (draft.ticketMax <= 0) blockers.push('TICKET_MAX_ZERO');
     // Sin importe para la hucha no hay asiento posible: `reserveTickets` rechazaría cada compra (heredado del Sprint 2.3).
     if (draft.ticketPriceCents <= 0) blockers.push('TICKET_PRICE_ZERO');
     else if (draft.ticketFeeMode === 'INC' && draft.ticketPriceCents <= board.digitalFeeUnitCents) blockers.push('TICKET_FEE_EXCEEDS_PRICE');
+    else if (!board.isGatewayCovered) blockers.push('GATEWAY_NOT_COVERED');
     // El mantenimiento se reserva contra el tope anual al publicar: si lo recaudable no lo cubre, la liquidación saldría en negativo.
     if (board.maintShortfallCents > 0) blockers.push('MAINT_EXCEEDS_TAKINGS');
   }
+  if (goalAboveCap(board.goalCents, context.goalCapCents)) blockers.push('GOAL_ABOVE_CAP');
   return [...new Set(blockers)];
 }

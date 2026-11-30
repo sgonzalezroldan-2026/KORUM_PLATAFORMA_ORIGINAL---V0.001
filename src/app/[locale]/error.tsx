@@ -17,7 +17,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   }, [error]);
 
   return (
-    <main id="contenido" className="mx-auto w-full max-w-2xl px-4 py-16">
+    <main id="contenido" tabIndex={-1} className="outline-none mx-auto w-full max-w-2xl px-4 py-16">
       <EmptyState
         icon="🛠️"
         title={t('title')}

@@ -11,7 +11,8 @@ import { MoneyField } from './studio-money-field';
 /**
  * Campos de una venta de vales en el Estudio (Sprint 5.14b; decisión 32). Sin lista de artículos: lo que se puede canjear lo explica la descripción libre de
  * la campaña. Precio único por vale; tope o sin tope (con un objetivo orientativo, decisión del promotor del 2026-11-20); validez que fija la entidad, desde el
- * día de cierre hasta 12 meses después y, por defecto, hasta el inicio del curso siguiente; gastos de gestión por compra, sumados o incluidos; y, al agotarse,
+ * día de cierre hasta 3 meses después y, por defecto, lo que llegue antes, el inicio del curso siguiente o esos 3 meses (decisión 76, Sprint 5.18b); gastos de
+ * gestión por compra, sumados o incluidos; y, al agotarse,
  * la aportación «sin producto», que no se ofrece a un colegio con ánimo de lucro (decisión 65).
  */
 

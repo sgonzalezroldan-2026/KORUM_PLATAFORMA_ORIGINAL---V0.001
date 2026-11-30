@@ -1523,7 +1523,8 @@
         "QUOTA": "the maintenance charge would exceed the organisation’s annual cap.",
         "KYB": "the account holder’s documents are not verified.",
         "ENTITY_LEAVING": "the organisation has asked to leave KORUM.",
-        "NOT_PUBLISHABLE": "the organisation or the campaign is suspended, or something is missing to publish it."
+        "NOT_PUBLISHABLE": "the organisation or the campaign is suspended, or something is missing to publish it.",
+        "GOAL_ABOVE_CAP": "its goal is above the organisation’s maximum goal."
       },
       "reasons": {
         "NOT_IN_CATEGORY": "It is not a cause for this category (it is equipment or building work, which goes by brackets)",
@@ -4230,7 +4231,7 @@
         "ticketMaint": "Platform maintenance charge",
         "ticketNet": "Net for the organisation if every ticket is sold",
         "maintShortfall": "The takings do not cover the maintenance charge: {amount} would be missing.",
-        "gatewayNotCovered": "At these prices the handling fees do not cover the payment gateway ({amount} per ticket). KORUM reviews it; it does not change what the organisation receives.",
+        "gatewayNotCovered": "For each ticket, the PAYCOMET charge costs {amount} more than the digital handling fees.",
         "badgeTicketing": "Ticket sales with QR",
         "badgeExempt": "0% commission category",
         "badgeBracket": "Bracket {rate}",
@@ -4245,7 +4246,10 @@
         "exemptCap": "Per-campaign cap: this campaign uses at most {cap} free of commission ({pct} of what the organisation receives, and never more than {amount}). You have {left} left for your next campaign, until each part’s date.",
         "exemptPart": "{part, select, MEDAL {Medal grant} other {Exempt amount}}: {amount} available until {date}",
         "exemptCapAmountOnly": "Per-campaign cap: this campaign uses at most {cap} free of commission. You have {left} left for your next campaign, until each part’s date.",
-        "exemptNone": "You have no commission-free amount left right now: this school year’s has already been used or has expired. You can see it with its dates at the top of the dashboard."
+        "exemptNone": "You have no commission-free amount left right now: this school year’s has already been used or has expired. You can see it with its dates at the top of the dashboard.",
+        "ticketGatewayNotCovered": "Payment gateway cost (not covered by the handling fee)",
+        "gatewayNotCoveredZero": "For each ticket, the digital handling fees only just pay the PAYCOMET charge, with no margin at all.",
+        "goalCap": "Your organisation’s maximum goal: {cap}"
       },
       "blockers": {
         "title": "Before publishing you still need:",
@@ -4267,7 +4271,7 @@
         "VOUCHER_TARGET_ZERO": "Enter the voucher target.",
         "VALIDITY_INVALID": "Enter until when the vouchers can be spent.",
         "VALIDITY_BEFORE_CLOSE": "Vouchers cannot expire before the day the sale closes.",
-        "VALIDITY_TOO_LATE": "Vouchers cannot stay valid for more than 12 months after the sale closes.",
+        "VALIDITY_TOO_LATE": "Vouchers cannot stay valid for more than 3 months after the sale closes.",
         "VOUCHER_MAX_ZERO": "Enter the voucher limit.",
         "ENTITY_LEAVING": "You have asked to leave KORUM: nothing new is published any more.",
         "EXEMPT_PURPOSE_MISSING": "Choose what the money is for.",
@@ -4275,7 +4279,11 @@
         "EXEMPT_ACTIVITY_DATE_MISSING": "Enter the date of the activity.",
         "EXEMPT_ACTIVITY_DATE_INVALID": "The date of the activity cannot be before today or more than two years away.",
         "CLOSING_TOO_SOON_FOR_REVIEW": "As the review can take 5 days, a 0% campaign must close at least 12 days after today.",
-        "EXEMPT_COMMITMENT_MISSING": "Tick the commitment to use what is raised only for what was declared."
+        "EXEMPT_COMMITMENT_MISSING": "Tick the commitment to use what is raised only for what was declared.",
+        "GATEWAY_NOT_COVERED": "With your organisation’s rate, the digital handling fees do not cover the PAYCOMET charge cost on some purchases. It cannot be published like this: KORUM has to correct the rate, and it costs the organisation nothing.",
+        "GOAL_ABOVE_CAP": "The goal ({goal}) is above your organisation’s maximum goal ({cap}). Lower the budget, the price or the number of units, or ask KORUM to review it.",
+        "GOAL_ABOVE_CAP_CHANGED": "The goal is above your organisation’s maximum goal, which KORUM has just changed. The board now shows the new cap: check it before publishing.",
+        "askKorum": "Write to KORUM"
       },
       "errors": {
         "INVALID_INPUT": "Some data is not valid. Check the form.",
@@ -4453,7 +4461,7 @@
         "target": "Voucher target",
         "targetHint": "It is only a guide: it does not limit the sale. It drives the progress bar and checks that the maintenance fee is covered.",
         "validOn": "Vouchers can be spent until",
-        "validOnHint": "By default, until the start of the next school year. You can change it: from the day the sale closes up to 12 months later.",
+        "validOnHint": "By default, whichever comes first: the start of the next school year or 3 months after the sale closes. You can change it: from the day the sale closes up to 3 months later.",
         "feeValue": "{fixed} + {pct} per purchase",
         "feeExamples": "Charged once per purchase, not per voucher: 1 voucher, {one}; {count} vouchers, {largest}.",
         "noProduct": "When sold out, let people keep contributing “without a product”",
@@ -4470,10 +4478,11 @@
         "boardNetTarget": "Net for the organisation if the target is reached",
         "boardNetNoteAdd": "Buyers pay the Digital handling fees on top of the price. If fewer are sold, the organisation receives what was sold, with the maintenance fee reduced in the same proportion.",
         "boardNetNoteInc": "This is the least the organisation receives if every voucher is sold, however people buy them: buying several at once means lower fees, so the organisation usually receives a little more. If fewer are sold, it receives what was sold, with the maintenance fee reduced in the same proportion.",
-        "gatewayNotCovered": "With the current rate, the Digital handling fees do not cover the payment gateway cost on some purchases. We will let the KORUM team know: nothing is deducted from the organisation.",
+        "gatewayNotCovered": "On the least favourable purchase, the PAYCOMET charge costs {amount} more than the digital handling fees.",
         "boardFee": "Digital handling fees per purchase",
         "feeModeAdd": "Add them for the buyer",
-        "feeModeInc": "Absorb them within the voucher price"
+        "feeModeInc": "Absorb them within the voucher price",
+        "gatewayNotCoveredZero": "On the least favourable purchase, the digital handling fees only just pay the PAYCOMET charge, with no margin at all."
       },
       "exempt": {
         "title": "0% campaign: what is the money for?",
@@ -4555,7 +4564,8 @@
           "QUOTA": "The maintenance charge would exceed the organisation’s annual cap.",
           "KYB": "The account holder’s documents are not verified.",
           "ENTITY_LEAVING": "The organisation has asked to leave KORUM.",
-          "NOT_PUBLISHABLE": "The organisation or the campaign is suspended, or something is missing to publish it."
+          "NOT_PUBLISHABLE": "The organisation or the campaign is suspended, or something is missing to publish it.",
+          "GOAL_ABOVE_CAP": "Its goal is above the organisation’s maximum goal: adjust the budget or write to KORUM."
         },
         "declared": {
           "none": "Not given",
@@ -5100,7 +5110,7 @@
           "VALIDITY_INVALID": "That validity date does not exist.",
           "VALIDITY_BEFORE_CLOSE": "The vouchers must be valid at least until the last day of sale.",
           "VALIDITY_IN_PAST": "The validity must end today or later.",
-          "VALIDITY_TOO_LATE": "Vouchers can be valid at most 12 months after the sale closes.",
+          "VALIDITY_TOO_LATE": "Vouchers can be valid at most 3 months after the sale closes. If the sale was published with a later date, it keeps it, but it cannot be extended.",
           "VALIDITY_SHORTER_AFTER_PAYOUT": "The sale has already been settled: the validity can only be extended.",
           "RATE_LIMITED": "You have made many changes in a row. Wait a while before trying again.",
           "FORBIDDEN": "You do not have permission to do this.",
@@ -5927,7 +5937,8 @@
         "facturas": "Invoices",
         "negocio": "Business",
         "contacto": "Contact",
-        "situacion": "Suspension and closure"
+        "situacion": "Suspension and closure",
+        "meta-maxima": "Maximum goal"
       },
       "reauthLink": "Verify my identity again",
       "outcome": {
@@ -5960,7 +5971,8 @@
         "NOT_CLOSED": "The entity is not closed.",
         "NOT_RELEASABLE": "The money of that campaign cannot be paid out: it can only be refunded.",
         "NO_FUND": "The Activity Fund is only released in a suspension of the whole entity.",
-        "ALREADY_RELEASED": "The Activity Fund has already been released."
+        "ALREADY_RELEASED": "The Activity Fund has already been released.",
+        "STALE": "Someone else saved changes while you were editing. Reload the page to see their changes and make yours again."
       },
       "holder": {
         "title": "Legal holder",
@@ -6115,6 +6127,10 @@
         "courseKept": {
           "exempt": "This school year the organisation keeps a commission-free amount of {amount}.",
           "maintCap": "This school year the organisation keeps an annual maintenance cap of {amount}."
+        },
+        "shortfall": {
+          "TICKET": "With the ticket rate saved for this organisation, the worst of the test tickets (one of {amount}) leaves {fee} in digital handling fees and its charge costs {gateway}: the organisation cannot publish tickets until it is corrected.",
+          "VOUCHER": "With the voucher rate saved for this organisation, the worst of the test purchases (one of {amount}) leaves {fee} in digital handling fees and its charge costs {gateway}: the organisation cannot publish voucher sales until it is corrected."
         }
       },
       "categories": {
@@ -6329,6 +6345,10 @@
           "done": "The entity can now pay out its Fund.",
           "released": "The entity can pay out its Activity Fund."
         }
+      },
+      "goalCap": {
+        "title": "Maximum goal",
+        "hint": "If the organisation has its own, it overrides the global one, whether higher or lower (for example, for a new organisation’s first campaign). It only affects what is published from now on."
       }
     },
     "splits": {
@@ -6383,7 +6403,8 @@
         "duracion": "Duration",
         "medallas": "Medals",
         "categorias": "Categories",
-        "campanas-exentas": "0% campaigns"
+        "campanas-exentas": "0% campaigns",
+        "meta-maxima": "Maximum goal"
       },
       "unit": {
         "eur": "€",
@@ -6574,7 +6595,11 @@
         "rewardNone": "No reward"
       },
       "fieldErrorServer": "This value cannot be saved right now. Leave it as it was and save again.",
-      "fieldErrorMonths": "Enter a whole number of months, from {min} to {max}."
+      "fieldErrorMonths": "Enter a whole number of months, from {min} to {max}.",
+      "goalCap": {
+        "title": "Maximum goal",
+        "hint": "The highest goal a campaign, ticket sale or voucher sale can be published with. An organisation with its own maximum goal (on its 360º record) uses its own. It only affects what is published from now on."
+      }
     },
     "support": {
       "metaTitle": "Support · Console",
@@ -7368,6 +7393,26 @@
         "reload": "Reload"
       },
       "expiredNote": "Its deadline passed without a decision: it will be published automatically, without the seal, at the next daily run."
+    },
+    "goalCap": {
+      "label": "Maximum goal (€)",
+      "global": {
+        "none": "Now: no limit.",
+        "current": "Now: {amount}.",
+        "hint": "Leave it empty for no limit (the default).",
+        "savedNone": "Global maximum goal removed: no limit."
+      },
+      "organization": {
+        "own": "Now: {amount}, this organisation’s own.",
+        "inherits": "Now: no maximum goal of its own; the global one applies, {amount}.",
+        "none": "Now: no maximum goal of its own or global, so no limit.",
+        "hint": "Leave it empty to follow the global one.",
+        "savedNone": "Own maximum goal removed: the global one applies."
+      },
+      "saved": "Maximum goal saved: {amount}.",
+      "error": "Enter an amount of at least {min}, or leave it empty.",
+      "save": "Save the maximum goal",
+      "saving": "Saving…"
     }
   },
   "forbidden": {
@@ -9617,7 +9662,8 @@
         "exit_download_started": "The 30 days to download the data start",
         "exit_closed": "Entity’s access closed after leaving",
         "blocked_copy_opened": "Locked copy of a closed entity opened for a claim or an authority",
-        "suspension_fund_released": "Activity Fund of a suspended entity released by KORUM"
+        "suspension_fund_released": "Activity Fund of a suspended entity released by KORUM",
+        "goal_cap_updated": "Organisation’s maximum goal changed"
       },
       "payment": {
         "chargeback": "A charge was returned to the person who paid (chargeback)",
@@ -9722,7 +9768,8 @@
         "category_added": "Global category added",
         "category_rule_set": "A global category’s rule changed",
         "global_updated": "Global rules changed",
-        "medals_updated": "Medals changed"
+        "medals_updated": "Medals changed",
+        "goal_cap_updated": "Global maximum goal changed"
       },
       "tariff": {
         "negative_return_fixed": "Fee fixed after a negative return"

@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { saveTariffsAction } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
 import { TARIFF_LIMITS, type TariffValues } from '@/core/admin/org-360-rules';
 import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { digitalFeeShortfall } from '@/core/finance/pricing-health';
 import { isLocale } from '@/i18n/routing';
 import { ActionOutcome, FIELD, PRIMARY, useEntityAction } from './entity-action';
 import { useFocusPainted } from '@/lib/use-focus-painted';
@@ -54,19 +55,24 @@ export function parseTariffText(text: string, locale: 'es' | 'ca' | 'en', max: n
  * básicos enteros en el servidor. Apagada, la entidad usa las globales (se ven, sin poder editarse). Solo afecta a campañas futuras. Ninguna combinación se
  * bloquea por «perder dinero» (lo avisa la salud de precios), pero lo imposible se rechaza aquí y en el servidor.
  */
-/** `courseKept`: lo que la entidad conserva este curso mientras un cambio que lo empeora espera a la renovación (decisión 87, Sprint 5.18). */
+/**
+ * `courseKept`: lo que la entidad conserva este curso mientras un cambio que lo empeora espera a la renovación (decisión 87, Sprint 5.18). `gateway`: el coste de PAYCOMET,
+ * para avisar si los Gastos de gestión digital de entradas o vales que aplican hoy a la entidad no lo cubren: con ellos no puede publicar (decisiones 74 y 147).
+ */
 export function OrgTariffsForm({
   organizationId,
   customRules,
   tariffs,
   globalTariffs,
-  courseKept = null
+  courseKept = null,
+  gateway
 }: {
   organizationId: string;
   customRules: boolean;
   tariffs: TariffValues;
   globalTariffs: TariffValues;
   courseKept?: { exemptLimitCents: number | null; maintAnnualCapCents: number | null } | null;
+  gateway: { pctBps: number; fixedCents: number };
 }) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('admin.org360.tariffs');
@@ -81,6 +87,13 @@ export function OrgTariffsForm({
   const [invalid, setInvalid] = useState<NumericField[]>([]);
 
   const shown = custom ? texts : textsOf(globalTariffs, decimal);
+  // Lo que aplica hoy (lo guardado, no lo que se está escribiendo): si no cubre PAYCOMET, la entidad no publica entradas o vales (Sprint 5.18b).
+  const applied = customRules ? tariffs : globalTariffs;
+  const shortfalls = (['TICKET', 'VOUCHER'] as const).flatMap((kind) => {
+    const fee = kind === 'TICKET' ? { fixedCents: applied.ticketFeeFixedCents, pctBps: applied.ticketFeeBps } : { fixedCents: applied.voucherFeeFixedCents, pctBps: applied.voucherFeeBps };
+    const worst = digitalFeeShortfall(kind, fee, gateway);
+    return worst ? [{ kind, worst }] : [];
+  });
   const shownMaint = custom ? maintActive : globalTariffs.maintActive;
 
   const toggleCustom = (next: boolean) => {
@@ -159,6 +172,11 @@ export function OrgTariffsForm({
         <span>{t('maintActive')}</span>
       </label>
       <p className="text-sm text-ink-soft">{t('futureOnly')}</p>
+      {shortfalls.map(({ kind, worst }) => (
+        <p key={kind} role="status" className="rounded-lg border-2 border-red-800 bg-red-50 p-2 text-sm font-semibold text-red-900" data-testid={`tariffs-shortfall-${kind.toLowerCase()}`}>
+          {t(`shortfall.${kind}`, { amount: formatCents(worst.amountCents, locale), fee: formatCents(worst.feeCents, locale), gateway: formatCents(worst.gatewayCostCents, locale) })}
+        </p>
+      ))}
       {courseKept ? (
         <p className="text-sm font-semibold text-varsity-navy" data-testid="tariffs-course-kept">
           {[

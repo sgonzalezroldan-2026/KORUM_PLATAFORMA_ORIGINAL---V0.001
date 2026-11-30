@@ -10,6 +10,7 @@ import { loadConsoleSupport, type ConsoleSupportView } from '@/services/admin/co
 import { loadExemptCampaigns, type ExemptCampaignRow } from '@/services/admin/exempt-campaigns';
 import { countPendingExemptReviews, loadExemptReviewTray, type ExemptReviewTrayItem } from '@/services/admin/exempt-review-tray';
 import { loadGlobalRulesView, loadMedalsView, type GlobalRulesView, type MedalsView } from '@/services/admin/global-rules.service';
+import { loadGoalCaps } from '@/services/admin/goal-cap.service';
 import { loadSplitsToResolve, type SplitToResolve } from '@/services/admin/payout-review.service';
 import { loadSettingsView, type SettingsView, type SettingsViewOptions } from '@/services/admin/platform-settings-view';
 import type { SettingsRuntime } from '@/services/admin/settings-runtime';
@@ -208,18 +209,21 @@ export interface ConsoleRulesView {
   categories: Array<{ name: string; icon: string; rule: 'EXEMPT' | 'BRACKETS' }>;
   pricing: PricingHealthView;
   exemptCampaigns: ExemptCampaignRow[];
+  /** Meta máxima global (Sprint 5.18b, decisión 146). `null`: sin límite. */
+  goalCapCents: number | null;
 }
 
 export async function getConsoleRules(db: KorumPrismaClient, actor: SessionActor): Promise<ConsoleRulesView> {
   await authorizeConsoleSession(db, actor, 'console.rules', 'Console');
-  const [rules, medals, categories, pricing, exemptCampaigns] = await Promise.all([
+  const [rules, medals, categories, pricing, exemptCampaigns, goalCaps] = await Promise.all([
     loadGlobalRulesView(db),
     loadMedalsView(db),
     db.globalCategory.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { name: true, icon: true, rule: true } }),
     loadPricingHealth(db),
-    loadExemptCampaigns(db)
+    loadExemptCampaigns(db),
+    loadGoalCaps(db)
   ]);
-  return { rules, medals, categories, pricing, exemptCampaigns };
+  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents };
 }
 
 /**

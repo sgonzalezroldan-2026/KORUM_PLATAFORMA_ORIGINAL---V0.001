@@ -24,7 +24,7 @@ export default async function AccountLayout({ children, params }: { children: Re
         <SiteHeader />
         {/* Cambio importante de la política de privacidad: 30 días (Sprint 5.10b, decisión 90). */}
         <PrivacyChangeBanner locale={locale} />
-        <main id="contenido" className="korum-paper-dots flex-1 px-4 py-6">
+        <main id="contenido" tabIndex={-1} className="outline-none korum-paper-dots flex-1 px-4 py-6">
           <div className="mx-auto w-full max-w-4xl">{children}</div>
         </main>
         <SiteFooter />

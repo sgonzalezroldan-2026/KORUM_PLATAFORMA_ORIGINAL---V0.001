@@ -17,7 +17,7 @@ const dayOf = (day: string) => `${day}T12:00:00Z`;
 const title = z.string().min(1).max(200);
 const initiativeId = z.number().int().positive();
 
-const FAILURES = ['CHANGED', 'FIGURES_CHANGED', 'CLOSING_PAST', 'CLOSING_TOO_LATE', 'QUOTA', 'KYB', 'ENTITY_LEAVING', 'NOT_PUBLISHABLE'] as const;
+const FAILURES = ['CHANGED', 'FIGURES_CHANGED', 'CLOSING_PAST', 'CLOSING_TOO_LATE', 'QUOTA', 'KYB', 'ENTITY_LEAVING', 'GOAL_ABOVE_CAP', 'NOT_PUBLISHABLE'] as const;
 const REASONS = ['NOT_IN_CATEGORY', 'UNCLEAR_PURPOSE', 'AMOUNT_MISMATCH', 'IDENTIFIES_PERSON', 'CONTENT_NOT_ALLOWED', 'OTHER'] as const;
 
 function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {

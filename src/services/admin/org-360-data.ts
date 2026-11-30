@@ -85,6 +85,10 @@ export interface Org360View {
    */
   courseKept: { exemptLimitCents: number | null; maintAnnualCapCents: number | null } | null;
   globalTariffs: TariffValues;
+  /** Meta máxima (Sprint 5.18b, decisión 146): la propia de la entidad, si la tiene, y la global. `null`: sin ella. */
+  goalCap: { ownCents: number | null; globalCents: number | null };
+  /** Coste de PAYCOMET de la plataforma, para avisar si la tarifa de entradas o vales de la entidad no lo cubre (Sprint 5.18b, decisión 147). */
+  gateway: { pctBps: number; fixedCents: number };
   categories: OrgCategoryView[];
   invoices: OrgInvoiceView[];
   /** Emails directos de KORUM a la entidad de los últimos 12 meses, el más reciente primero (`L-054`). */
@@ -170,6 +174,8 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
             maintAnnualCapCents: organization.maintAnnualCapNextCents === null ? null : organization.maintAnnualCapCents
           },
     globalTariffs: pickTariffValues(globalConfig),
+    goalCap: { ownCents: organization.maxGoalCents, globalCents: globalConfig.maxGoalCents },
+    gateway: { pctBps: globalConfig.gatewayPctBps, fixedCents: globalConfig.gatewayFixedCents },
     categories: [...byName.values()],
     invoices: invoices.map((invoice) => ({ ...invoice, issuedAt: invoice.issuedAt.toISOString() })),
     directMessages: directMessages.map((row) => ({ id: row.id, subject: row.subject, message: row.message, recipients: row.recipients, sentAt: row.createdAt.toISOString() })),

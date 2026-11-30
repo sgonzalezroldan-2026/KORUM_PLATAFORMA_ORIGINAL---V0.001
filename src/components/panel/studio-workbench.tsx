@@ -178,10 +178,17 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
   const terms = useMemo(() => tariffTermsOf(context, draft, board), [context, draft, board]);
   const ticketFeeUnitCents = board.kind === 'TICKETING' ? board.digitalFeeUnitCents : computeTicketingBoard(context, { ...draft, format: 'TICKETING' }).digitalFeeUnitCents;
 
+  // El texto de cada cosa que falta. La meta máxima lleva sus cifras (Sprint 5.18b); si la pantalla aún no la conoce (la bajó el Super-Admin mientras se preparaba), un texto sin cifras.
+  const blockerText = (blocker: string): string => {
+    if (blocker !== 'GOAL_ABOVE_CAP') return t(`blockers.${blocker}`);
+    const cap = context.goalCapCents ?? null;
+    return cap !== null && board.goalCents > cap ? t('blockers.GOAL_ABOVE_CAP', { goal: formatCents(board.goalCents, locale), cap: formatCents(cap, locale) }) : t('blockers.GOAL_ABOVE_CAP_CHANGED');
+  };
+
   const errors: StudioFieldErrors = {};
   for (const problem of editable ? (attempted ? blockers : live) : []) {
     const field = FIELD_FOR[problem];
-    if (field && !errors[field]) errors[field] = t(`blockers.${problem}`);
+    if (field && !errors[field]) errors[field] = blockerText(problem);
   }
   const needsKyb = blockers.includes('KYB');
   // Lo que ya tiene su aviso junto al campo no se repite en la lista del panel (que en móvil queda al final de la página).
@@ -206,7 +213,7 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
 
   function errorMessage(reason: string, detail: string[]): Message {
     const key = ERROR_KEYS.includes(reason) ? reason : 'generic';
-    const list = reason === 'BLOCKED' || reason === 'PROBLEMS' ? detail.map((item) => t(`blockers.${item}`)) : undefined;
+    const list = reason === 'BLOCKED' || reason === 'PROBLEMS' ? detail.map(blockerText) : undefined;
     return { tone: 'error', text: t(`errors.${key}`), ...(list ? { list } : {}) };
   }
 
@@ -255,7 +262,8 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
         // En un borrador recién creado, refrescar remontaría la página y se perdería el aviso: se abre ya la campaña guardada con su pizarra al día. Con las
         // tarifas cambiadas, igual: la pizarra nueva trae las condiciones nuevas, que hay que volver a aceptar.
         setTariffAccepted(false);
-        if (result.reason === 'STALE_BOARD' || result.reason === 'TARIFF_CHANGED') {
+        // Con la meta máxima cambiada en el servidor (Sprint 5.18b), igual: la pantalla vuelve con el tope de ahora y lo dice con sus cifras.
+        if (result.reason === 'STALE_BOARD' || result.reason === 'TARIFF_CHANGED' || (result.reason === 'BLOCKED' && result.detail.includes('GOAL_ABOVE_CAP'))) {
           if (wasNew && result.initiativeId !== undefined) router.replace(`/panel/${orgSlug}/estudio?${new URLSearchParams({ iniciativa: String(result.initiativeId) }).toString()}`);
           else router.refresh();
         }
@@ -309,7 +317,7 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
       ) : null}
       {editable ? (
         <>
-          <StudioBlockerList orgSlug={orgSlug} needsKyb={needsKyb} blockers={blockerList} linkedToExempt={EXEMPT_FIELD_BLOCKERS} />
+          <StudioBlockerList orgSlug={orgSlug} needsKyb={needsKyb} blockers={blockerList} linkedToExempt={EXEMPT_FIELD_BLOCKERS} textOf={blockerText} />
           {confirming === 'publish' ? (
             <StudioPublishConfirm
               confirmRef={confirmRef}
@@ -470,7 +478,7 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
         </div>
         <div className="lg:col-span-5">
           {resizedMismatch ? null : (
-            <StudioBoardView board={board} context={context} contingencyBps={draft.contingencyBps} ticketFeeMode={draft.ticketFeeMode} footer={footer} resized={resizedBoard} resizedSettles={stored?.status === 'GOAL_REACHED' || stored?.status === 'CLOSED'} gatewayCovered={stored?.absorbsGatewayCostByKorum === true} />
+            <StudioBoardView goalCapCents={editable ? (context.goalCapCents ?? null) : null} board={board} context={context} contingencyBps={draft.contingencyBps} ticketFeeMode={draft.ticketFeeMode} footer={footer} resized={resizedBoard} resizedSettles={stored?.status === 'GOAL_REACHED' || stored?.status === 'CLOSED'} gatewayCovered={stored?.absorbsGatewayCostByKorum === true} />
           )}
         </div>
       </div>

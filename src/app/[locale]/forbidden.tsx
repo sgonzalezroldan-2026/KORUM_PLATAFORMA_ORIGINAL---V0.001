@@ -21,7 +21,7 @@ export default function Forbidden() {
       {/* Título propio de la pestaña (WCAG 2.4.2): sin esto quedaba el de la página pedida («Consola · KORUM»). */}
       <DocumentTitle title={`${t('title')} · KORUM`} />
       <SiteHeader />
-      <main id="contenido" className="mx-auto w-full max-w-2xl flex-1 px-4 py-16">
+      <main id="contenido" tabIndex={-1} className="outline-none mx-auto w-full max-w-2xl flex-1 px-4 py-16">
         <EmptyState
           icon="🔒"
           title={t('title')}

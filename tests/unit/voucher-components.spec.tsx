@@ -53,9 +53,10 @@ describe('Estudio · venta de vales', () => {
     expect(screen.getByLabelText('Precio de un vale')).toBeInTheDocument();
     expect(screen.getByLabelText('Tope de vales')).toHaveValue(200);
     const validity = screen.getByLabelText('Los vales se pueden gastar hasta');
-    expect(validity).toHaveValue('2027-09-01');
+    // Por defecto, lo que llegue antes: el inicio del curso o los 3 meses desde el cierre (decisión 76, Sprint 5.18b).
+    expect(validity).toHaveValue('2027-03-10');
     expect(validity).toHaveAttribute('min', '2026-12-10');
-    expect(validity).toHaveAttribute('max', '2027-12-10');
+    expect(validity).toHaveAttribute('max', '2027-03-10');
     expect(plain(screen.getByTestId('studio-voucher-fee').textContent)).toContain('0,45 € + 2 % por compra');
     expect(plain(screen.getByTestId('studio-voucher-fee').textContent)).toContain('1 vale, 0,49 €; 50 vales, 2,45 €');
     await userEvent.click(screen.getByLabelText('Al agotarse, dejar seguir aportando «sin producto»'));

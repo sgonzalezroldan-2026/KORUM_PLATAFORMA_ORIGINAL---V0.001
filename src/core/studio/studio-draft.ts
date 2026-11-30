@@ -165,23 +165,29 @@ export function blankStudioDraft(format: StudioFormat, vertical: StudioVertical,
   };
 }
 
-/** Meses que un vale puede seguir valiendo después del cierre de su venta, como mucho: frena una errata (2036 por 2026) sin limitar a la entidad (Sprint 5.14b). */
-export const VOUCHER_VALIDITY_MAX_MONTHS = 12;
+/**
+ * Meses que un vale puede seguir valiendo después del cierre de su venta, como mucho (decisión 76, Sprint 5.18b; antes 12, decisiones 67 y 71): el dinero no se
+ * retiene más allá de los 90 días de PAYCOMET y una entidad que deja de atender su puesto mucho después de cobrar no deja a las familias sin respuesta.
+ */
+export const VOUCHER_VALIDITY_MAX_MONTHS = 3;
 /** Días que dura como mucho una venta de vales (decisión 32), aunque el motor de reglas admita campañas más largas. */
 export const VOUCHER_SALE_MAX_DAYS = 60;
 
 const isoDay = (year: number, month: number, day: number) => `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
 /**
- * Validez por defecto de los vales: hasta el **inicio del curso siguiente**, el primer 1 de septiembre posterior al cierre de la venta (decisión del promotor del
- * 2026-11-20). La entidad la puede cambiar. `''` si la fecha de cierre no es válida.
+ * Validez por defecto de los vales: la fecha que llegue antes, el **inicio del curso siguiente** (el primer 1 de septiembre posterior al cierre de la venta) o los
+ * **3 meses** desde el cierre (decisión 76, Sprint 5.18b; antes, solo el inicio del curso, decisión 67). La entidad la puede cambiar. `''` si la fecha de cierre no es válida.
  */
 export function defaultVoucherValidOn(closesOn: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(closesOn);
   if (!match) return '';
   const [year, month] = [Number(match[1]), Number(match[2])];
   // El 1 de septiembre de ese año si el cierre es anterior (agosto o antes); si no, el del año siguiente. Un cierre el mismo 1 de septiembre ya es del curso nuevo.
-  return isoDay(month <= 8 ? year : year + 1, 9, 1);
+  const nextCourse = isoDay(month <= 8 ? year : year + 1, 9, 1);
+  const latest = latestVoucherValidOn(closesOn);
+  // Las fechas `AAAA-MM-DD` se comparan como texto.
+  return latest !== '' && latest < nextCourse ? latest : nextCourse;
 }
 
 /** Último día que admite la validez: el cierre de la venta más `VOUCHER_VALIDITY_MAX_MONTHS` meses (el 31 de un mes corto se queda en su último día). */
@@ -193,6 +199,19 @@ export function latestVoucherValidOn(closesOn: string): string {
   const [targetYear, targetMonth] = [Math.floor(total / 12), (total % 12) + 1];
   const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
   return isoDay(targetYear, targetMonth, Math.min(day, lastDay));
+}
+
+/**
+ * Último día que puede valer un vale de una venta ya publicada con el cierre `closeDay` (decisión 76, Sprint 5.18b): 3 meses desde el cierre. Una venta publicada
+ * antes, con una validez mayor, **la conserva** (y puede acortarla); alargarla no pasa de los 3 meses desde el cierre. Si conserva o no se decide con el cierre
+ * de antes del cambio: una venta nueva no gana margen moviendo el cierre antes. Lo usan el cambio de fechas de la taquilla y el guardado del Estudio de una venta
+ * ya publicada. Las fechas `AAAA-MM-DD` se comparan como texto.
+ */
+export function voucherValidMaxDay(sale: { closesAt: Date; voucherValidUntil: Date }, closeDay: string): string {
+  const ruleMax = latestVoucherValidOn(closeDay);
+  const currentValidDay = madridIsoDate(sale.voucherValidUntil);
+  const grandfathered = currentValidDay > latestVoucherValidOn(madridIsoDate(sale.closesAt));
+  return grandfathered && currentValidDay > ruleMax ? currentValidDay : ruleMax;
 }
 
 const MADRID = 'Europe/Madrid';

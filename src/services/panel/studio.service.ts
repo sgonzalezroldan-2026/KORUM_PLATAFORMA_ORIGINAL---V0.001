@@ -4,14 +4,15 @@ import { InsufficientQuotaError, QuotaConcurrencyError } from '@/core/finance/qu
 import { allocateWalletId, quarterOf } from '@/core/ideas/idea-conversion';
 import { computeStudioBoard, evaluateStudioLock, publishBlockers, saveProblems, type PublishBlocker, type StudioBoard, type StudioContext } from '@/core/studio/studio-board';
 import { endOfDayInMadrid, studioDraftSchema, TICKETING_CATEGORY, type StudioDraft } from '@/core/studio/studio-draft';
-import { publishInputSchema, TariffChangedError } from './studio-publish-input';
+import { GoalAboveCapError, publishInputSchema, TariffChangedError } from './studio-publish-input';
+import { goalAboveCap } from '@/core/studio/goal-cap';
 import { inTransaction, type Db } from '@/lib/db';
 import { exemptColumns, pricingColumns, softColumns } from './studio-columns';
 import { StudioError } from './studio-error';
 import { needsExemptReview } from '@/core/studio/exempt-review-rules';
 import { claimApprovalInTx, draftFingerprint, ExemptReviewError, findReusableApproval, retainPublishedEvidence, storedFingerprint, submitExemptReview } from './exempt-review.service';
 import type { KorumPrismaClient } from '@/lib/prisma';
-import { MAX_OPEN_DRAFTS, loadFreshStudioContext, loadTariffRates } from '@/repositories/studio.repository';
+import { MAX_OPEN_DRAFTS, loadFreshStudioContext, loadGoalCapCents, loadTariffRates, publishedVoucherOf } from '@/repositories/studio.repository';
 import { tariffRatesKey, tariffTermsOf, termsMismatch } from '@/core/studio/tariff-terms';
 import { keepReplacedText, PUBLIC_TEXT_SELECT } from './initiative-text-versions';
 import { applyTariffAcceptance, recordTariffAcceptance } from './tariff-acceptance.service';
@@ -189,7 +190,7 @@ export async function saveStudioDraft(db: KorumPrismaClient, actor: SessionActor
     await assertNotSuspended(db, signer, organizationId, { action: 'studio.save', initiativeId: draft.initiativeId, targetType: 'Initiative', targetId: String(draft.initiativeId) });
   }
   const context = await loadFreshStudioContext(db, organizationId, now);
-  const problems = saveProblems(context, draft, now);
+  const problems = saveProblems(context, draft, now, await publishedVoucherOf(db, organizationId, draft.initiativeId));
   if (problems.length > 0) throw new StudioError('PROBLEMS', problems);
   return persistDraftAudited(db, signer, organizationId, draft, context, computeStudioBoard(context, draft), now);
 }
@@ -209,7 +210,7 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
   }
 
   const context = await loadFreshStudioContext(db, organizationId, now);
-  const problems = saveProblems(context, draft, now);
+  const problems = saveProblems(context, draft, now, await publishedVoucherOf(db, organizationId, draft.initiativeId));
   if (problems.length > 0) throw new StudioError('PROBLEMS', problems);
   const board = computeStudioBoard(context, draft);
   const saved = await persistDraftAudited(db, signer, organizationId, draft, context, board, now);
@@ -263,6 +264,8 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
       // están confirmadas y se ven aquí. Con otras tarifas que las de la pizarra aceptada no se publica: el cambio vale al momento para lo que se publique desde
       // entonces (decisión 87; antes, solo los gastos de gestión digital, auditoría financiera del 5.3, M3).
       if (published.published && tariffRatesKey(await loadTariffRates(tx, organizationId)) !== tariffRatesKey(context)) throw new TariffChangedError(saved.initiativeId);
+      // La meta máxima, también releída con la fila bloqueada (Sprint 5.18b, decisión 146): si el Super-Admin la bajó mientras tanto, no se publica por encima.
+      if (published.published && goalAboveCap(board.goalCents, await loadGoalCapCents(tx, organizationId))) throw new GoalAboveCapError(saved.initiativeId);
       if (published.published) {
         await recordAudit(tx, signer, { action: 'studio.initiative_published', organizationId, targetType: 'Initiative', targetId: String(saved.initiativeId), metadata: { initiativeId: saved.initiativeId, format: draft.format, goalCents: board.goalCents } }, { required: true });
         // Lo que aceptó quien firma, guardado y aplicado: la campaña lo conserva hasta el final y quienes firman lo reciben por email.
@@ -282,6 +285,7 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
     if (error instanceof InsufficientQuotaError || error instanceof QuotaConcurrencyError) throw new StudioError('QUOTA', [], saved.initiativeId);
     if (error instanceof PublishGoalChangedError) throw new StudioError('STALE_BOARD', [], saved.initiativeId);
     if (error instanceof TariffChangedError) throw new StudioError('TARIFF_CHANGED', [], saved.initiativeId);
+    if (error instanceof GoalAboveCapError) throw new StudioError('BLOCKED', ['GOAL_ABOVE_CAP'], saved.initiativeId);
     if (error instanceof CampaignDurationError) throw new StudioError('BLOCKED', ['CLOSING_TOO_LATE'], saved.initiativeId);
     if (error instanceof InitiativeNotPublishableError) throw new StudioError('NOT_PUBLISHABLE', [error.message], saved.initiativeId);
     throw error;

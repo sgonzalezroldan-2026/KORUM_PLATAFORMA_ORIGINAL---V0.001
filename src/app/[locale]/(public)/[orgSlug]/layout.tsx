@@ -32,7 +32,7 @@ export default async function PublicLayout({ children, params }: { children: Rea
   return (
     <div className="flex min-h-dvh flex-col">
       <PortalHeader orgSlug={orgSlug} />
-      <main id="contenido" className={clsx('flex-1 px-4 py-6', vertical === 'SPORTS_CLUB' ? 'korum-court-grid' : 'korum-paper-dots')}>
+      <main id="contenido" tabIndex={-1} className={clsx('flex-1 px-4 py-6 outline-none', vertical === 'SPORTS_CLUB' ? 'korum-court-grid' : 'korum-paper-dots')}>
         <div className="mx-auto w-full max-w-6xl">{children}</div>
       </main>
       <SiteFooter />

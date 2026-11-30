@@ -11,6 +11,7 @@ import { OrgSeats } from '@/components/admin/org-seats';
 import { OrgStanding } from '@/components/admin/org-standing';
 import { OrgBlockedModel182 } from '@/components/admin/org-blocked-model182';
 import { OrgTariffsForm } from '@/components/admin/org-tariffs-form';
+import { GoalCapForm } from '@/components/admin/goal-cap-form';
 import { Block } from '@/components/admin/entity-action';
 import { RevenueSourcesChart } from '@/components/admin/revenue-sources-chart';
 import { CurrencyText } from '@/components/ui/currency-text';
@@ -74,7 +75,7 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
           {organization.archived ? ` · ${t('archived')}` : ''}
         </p>
         <nav aria-label={t('nav.label')} className="flex flex-wrap gap-2">
-          {(['titular', 'kyb', 'firmas', 'situacion', 'tarifas', 'categorias', 'facturas', 'contacto', 'negocio'] as const).map((anchor) => (
+          {(['titular', 'kyb', 'firmas', 'situacion', 'tarifas', 'meta-maxima', 'categorias', 'facturas', 'contacto', 'negocio'] as const).map((anchor) => (
             <a key={anchor} href={`#${anchor}`} className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy/30 px-4 font-semibold text-varsity-navy hover:bg-varsity-navy/5">
               {t(`nav.${anchor}`)}
             </a>
@@ -121,12 +122,20 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Block id="tarifas" title={t('tariffs.title')} hint={t('tariffs.hint')}>
-          <OrgTariffsForm organizationId={organization.id} customRules={view.customRules} tariffs={view.tariffs} globalTariffs={view.globalTariffs} courseKept={view.courseKept} />
+          <OrgTariffsForm organizationId={organization.id} customRules={view.customRules} tariffs={view.tariffs} globalTariffs={view.globalTariffs} courseKept={view.courseKept} gateway={view.gateway} />
         </Block>
         <Block id="categorias" title={t('categories.title')} hint={t('categories.hint')}>
           <OrgCategories organizationId={organization.id} categories={view.categories} />
         </Block>
       </div>
+
+      <Block id="meta-maxima" title={t('goalCap.title')} hint={t('goalCap.hint')}>
+        {organization.archived ? (
+          <p className="text-ink-soft">{t('reason.ARCHIVED')}</p>
+        ) : (
+          <GoalCapForm scope="ORGANIZATION" organizationId={organization.id} currentCents={view.goalCap.ownCents} globalCents={view.goalCap.globalCents} />
+        )}
+      </Block>
 
       <Block id="facturas" title={t('invoices.title')} hint={t('invoices.hint')}>
         <OrgInvoices invoices={view.invoices} locale={locale} />

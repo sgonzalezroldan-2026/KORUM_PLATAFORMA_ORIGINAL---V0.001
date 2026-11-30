@@ -24,7 +24,7 @@ export function VoucherRows({ board, mode }: { board: VoucherBoard; mode: 'ADD' 
         <p className="text-xs font-extrabold uppercase text-sky-300">{tv('boardModelTitle')}</p>
         <Row label={tv('boardFee')} value={tv(mode === 'ADD' ? 'boardFeeAdd' : 'boardFeeInc', { amount: money(board.feeOneCents) })} tone="emerald" phrase />
         <Row label={tv('boardFeeLargest', { count: board.largestQuantity })} value={money(board.feeLargestCents)} tone="emerald" />
-        <Row label={t('ticketGateway')} value={money(board.totalGatewayCostCents)} />
+        <Row label={t(board.isGatewayCovered ? 'ticketGateway' : 'ticketGatewayNotCovered')} value={money(board.totalGatewayCostCents)} />
         <Row label={t('ticketMaint')} value={money(board.maintFeeCents)} tone="sky" />
       </div>
       <div className="border-t border-slate-600 pt-2">
@@ -40,7 +40,7 @@ export function VoucherRows({ board, mode }: { board: VoucherBoard; mode: 'ADD' 
       ) : null}
       {!board.isGatewayCovered ? (
         <p role="status" className="rounded-xl bg-amber-100 p-2.5 text-xs font-semibold text-amber-950">
-          {tv('gatewayNotCovered')}
+          {board.worstMarginCents < 0 ? tv('gatewayNotCovered', { amount: money(-board.worstMarginCents) }) : tv('gatewayNotCoveredZero')}
         </p>
       ) : null}
     </div>

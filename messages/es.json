@@ -1523,7 +1523,8 @@
         "QUOTA": "el mantenimiento superaría el tope anual de la entidad.",
         "KYB": "los documentos del titular no están verificados.",
         "ENTITY_LEAVING": "la entidad ha pedido la baja en KORUM.",
-        "NOT_PUBLISHABLE": "la entidad o la campaña están suspendidas, o falta algo para publicarla."
+        "NOT_PUBLISHABLE": "la entidad o la campaña están suspendidas, o falta algo para publicarla.",
+        "GOAL_ABOVE_CAP": "su meta pasa de la meta máxima de la entidad."
       },
       "reasons": {
         "NOT_IN_CATEGORY": "No es una causa de esta categoría (es equipamiento u obra, que va por tramos)",
@@ -4230,7 +4231,7 @@
         "ticketMaint": "Cargo de mantenimiento de la plataforma",
         "ticketNet": "Neto para la entidad si se vende todo el aforo",
         "maintShortfall": "La recaudación no alcanza a cubrir el mantenimiento: faltarían {amount}.",
-        "gatewayNotCovered": "Con estos precios los gastos de gestión no cubren la pasarela ({amount} por entrada). Lo revisa KORUM; no cambia lo que recibe la entidad.",
+        "gatewayNotCovered": "Por cada entrada, el cobro de PAYCOMET cuesta {amount} más que los Gastos de gestión digital.",
         "badgeTicketing": "Taquilla con QR",
         "badgeExempt": "Categoría al 0 % de comisión",
         "badgeBracket": "Tramo {rate}",
@@ -4245,7 +4246,10 @@
         "exemptCap": "Tope por campaña: esta campaña usa como mucho {cap} sin comisión (el {pct} de lo que recibe la entidad, y nunca más de {amount}). Os quedan {left} para la siguiente campaña, hasta la fecha de cada parte.",
         "exemptPart": "{part, select, MEDAL {Beca de medalla} other {Importe exento}}: {amount} disponibles hasta el {date}",
         "exemptCapAmountOnly": "Tope por campaña: esta campaña usa como mucho {cap} sin comisión. Os quedan {left} para la siguiente campaña, hasta la fecha de cada parte.",
-        "exemptNone": "Ahora no os queda importe sin comisión: lo del curso ya se usó o caducó. Lo veis con sus fechas en la cabecera del panel."
+        "exemptNone": "Ahora no os queda importe sin comisión: lo del curso ya se usó o caducó. Lo veis con sus fechas en la cabecera del panel.",
+        "ticketGatewayNotCovered": "Coste de la pasarela (la gestión no lo cubre)",
+        "gatewayNotCoveredZero": "Por cada entrada, los Gastos de gestión digital pagan justo el cobro de PAYCOMET, sin ningún margen.",
+        "goalCap": "Meta máxima de vuestra entidad: {cap}"
       },
       "blockers": {
         "title": "Para publicar falta:",
@@ -4267,7 +4271,7 @@
         "VOUCHER_TARGET_ZERO": "Indica el objetivo de vales.",
         "VALIDITY_INVALID": "Indica hasta cuándo se pueden gastar los vales.",
         "VALIDITY_BEFORE_CLOSE": "Los vales no pueden caducar antes del día de cierre de la venta.",
-        "VALIDITY_TOO_LATE": "La validez de los vales no puede pasar de 12 meses desde el cierre de la venta.",
+        "VALIDITY_TOO_LATE": "La validez de los vales no puede pasar de 3 meses desde el cierre de la venta.",
         "VOUCHER_MAX_ZERO": "Indica el tope de vales.",
         "ENTITY_LEAVING": "Habéis pedido la baja en KORUM: ya no se publica nada nuevo.",
         "EXEMPT_PURPOSE_MISSING": "Elegid el destino del dinero.",
@@ -4275,7 +4279,11 @@
         "EXEMPT_ACTIVITY_DATE_MISSING": "Indicad la fecha de la actividad.",
         "EXEMPT_ACTIVITY_DATE_INVALID": "La fecha de la actividad no puede ser anterior a hoy ni pasar de dos años.",
         "CLOSING_TOO_SOON_FOR_REVIEW": "Como la revisión puede tardar 5 días, una campaña al 0 % debe cerrar al menos 12 días después de hoy.",
-        "EXEMPT_COMMITMENT_MISSING": "Marcad el compromiso de destinar lo recaudado solo a lo declarado."
+        "EXEMPT_COMMITMENT_MISSING": "Marcad el compromiso de destinar lo recaudado solo a lo declarado.",
+        "GATEWAY_NOT_COVERED": "Con la tarifa de vuestra entidad, los Gastos de gestión digital no cubren el coste del cobro de PAYCOMET en alguna compra. Así no se puede publicar: la tarifa la tiene que corregir KORUM, y a la entidad no le cuesta nada.",
+        "GOAL_ABOVE_CAP": "La meta ({goal}) pasa de la meta máxima de vuestra entidad ({cap}). Bajad el presupuesto, el precio o las unidades, o pedid a KORUM que la revise.",
+        "GOAL_ABOVE_CAP_CHANGED": "La meta pasa de la meta máxima de vuestra entidad, que KORUM acaba de cambiar. La pizarra ya enseña el tope nuevo: revisadla antes de publicar.",
+        "askKorum": "Escribir a KORUM"
       },
       "errors": {
         "INVALID_INPUT": "Hay datos que no son válidos. Revisad el formulario.",
@@ -4453,7 +4461,7 @@
         "target": "Objetivo de vales",
         "targetHint": "Es orientativo: no limita la venta. Sirve para la barra de avance y para comprobar que el mantenimiento queda cubierto.",
         "validOn": "Los vales se pueden gastar hasta",
-        "validOnHint": "Por defecto, hasta el inicio del curso siguiente. Puedes cambiarla: desde el día de cierre de la venta hasta 12 meses después.",
+        "validOnHint": "Por defecto, lo que llegue antes: el inicio del curso siguiente o 3 meses después del cierre de la venta. Podéis cambiarla: desde el día de cierre de la venta hasta 3 meses después.",
         "feeValue": "{fixed} + {pct} por compra",
         "feeExamples": "Se cobran una vez por compra, no por vale: 1 vale, {one}; {count} vales, {largest}.",
         "noProduct": "Al agotarse, dejar seguir aportando «sin producto»",
@@ -4470,10 +4478,11 @@
         "boardNetTarget": "Neto para la entidad si se llega al objetivo",
         "boardNetNoteAdd": "Los Gastos de gestión digital los paga quien compra, encima del precio. Si se vende menos, la entidad recibe lo vendido, con el mantenimiento rebajado en la misma proporción.",
         "boardNetNoteInc": "Es lo mínimo que recibe la entidad si se venden todos, se compren como se compren: si se compran varios vales a la vez, se pagan menos gastos y la entidad suele recibir algo más. Si se vende menos, recibe lo vendido, con el mantenimiento rebajado en la misma proporción.",
-        "gatewayNotCovered": "Con la tarifa actual, los Gastos de gestión digital no cubren el coste de la pasarela en alguna compra. Avisaremos al equipo de KORUM: a la entidad no se le resta nada.",
+        "gatewayNotCovered": "En la compra que peor sale, el cobro de PAYCOMET cuesta {amount} más que los Gastos de gestión digital.",
         "boardFee": "Gastos de gestión digital por compra",
         "feeModeAdd": "Sumarlos a quien compra",
-        "feeModeInc": "Asumirlos dentro del precio del vale"
+        "feeModeInc": "Asumirlos dentro del precio del vale",
+        "gatewayNotCoveredZero": "En la compra que peor sale, los Gastos de gestión digital pagan justo el cobro de PAYCOMET, sin ningún margen."
       },
       "exempt": {
         "title": "Campaña al 0 %: ¿a qué va el dinero?",
@@ -4555,7 +4564,8 @@
           "QUOTA": "El mantenimiento superaría el tope anual de la entidad.",
           "KYB": "Los documentos del titular no están verificados.",
           "ENTITY_LEAVING": "La entidad ha pedido la baja en KORUM.",
-          "NOT_PUBLISHABLE": "La entidad o la campaña están suspendidas, o falta algo para publicarla."
+          "NOT_PUBLISHABLE": "La entidad o la campaña están suspendidas, o falta algo para publicarla.",
+          "GOAL_ABOVE_CAP": "Su meta pasa de la meta máxima de la entidad: ajustad el presupuesto o escribid a KORUM."
         },
         "declared": {
           "none": "Sin indicar",
@@ -5100,7 +5110,7 @@
           "VALIDITY_INVALID": "Esa fecha de validez no existe.",
           "VALIDITY_BEFORE_CLOSE": "Los vales tienen que valer al menos hasta el último día de venta.",
           "VALIDITY_IN_PAST": "La validez tiene que acabar hoy o más adelante.",
-          "VALIDITY_TOO_LATE": "Los vales pueden valer como mucho 12 meses después del cierre de la venta.",
+          "VALIDITY_TOO_LATE": "Los vales pueden valer como mucho 3 meses después del cierre de la venta. Si se publicó con una fecha posterior, la conserva, pero no se puede alargar.",
           "VALIDITY_SHORTER_AFTER_PAYOUT": "La venta ya se ha liquidado: la validez solo se puede alargar.",
           "RATE_LIMITED": "Has hecho muchos cambios seguidos. Espera un rato antes de volver a intentarlo.",
           "FORBIDDEN": "No tienes permiso para hacerlo.",
@@ -5927,7 +5937,8 @@
         "facturas": "Facturas",
         "negocio": "Negocio",
         "contacto": "Contacto",
-        "situacion": "Suspensión y cierre"
+        "situacion": "Suspensión y cierre",
+        "meta-maxima": "Meta máxima"
       },
       "reauthLink": "Volver a verificar mi identidad",
       "outcome": {
@@ -5960,7 +5971,8 @@
         "NOT_CLOSED": "La entidad no está cerrada.",
         "NOT_RELEASABLE": "El dinero de esa campaña no se puede liquidar: solo se puede devolver.",
         "NO_FUND": "El Fondo de actividades solo se libera en una suspensión de toda la entidad.",
-        "ALREADY_RELEASED": "Ya se dejó liquidar el Fondo de actividades."
+        "ALREADY_RELEASED": "Ya se dejó liquidar el Fondo de actividades.",
+        "STALE": "Otra persona ha guardado cambios mientras editabas. Recarga la página para ver sus cambios y vuelve a hacer los tuyos."
       },
       "holder": {
         "title": "Titular legal",
@@ -6115,6 +6127,10 @@
         "courseKept": {
           "exempt": "Este curso la entidad conserva un importe exento de {amount}.",
           "maintCap": "Este curso la entidad conserva un tope anual del mantenimiento de {amount}."
+        },
+        "shortfall": {
+          "TICKET": "Con la tarifa de entradas guardada para esta entidad, la peor de las entradas de prueba (una de {amount}) deja {fee} de Gastos de gestión digital y su cobro cuesta {gateway}: la entidad no puede publicar entradas hasta que se corrija.",
+          "VOUCHER": "Con la tarifa de vales guardada para esta entidad, la peor de las compras de prueba (una de {amount}) deja {fee} de Gastos de gestión digital y su cobro cuesta {gateway}: la entidad no puede publicar ventas de vales hasta que se corrija."
         }
       },
       "categories": {
@@ -6329,6 +6345,10 @@
           "done": "La entidad ya puede liquidar su Fondo.",
           "released": "La entidad puede liquidar su Fondo de actividades."
         }
+      },
+      "goalCap": {
+        "title": "Meta máxima",
+        "hint": "Si la entidad tiene la suya, manda sobre la global, aunque sea más alta o más baja (por ejemplo, para la primera campaña de una entidad nueva). Solo afecta a lo que se publique desde ahora."
       }
     },
     "splits": {
@@ -6383,7 +6403,8 @@
         "duracion": "Duración",
         "medallas": "Medallas",
         "categorias": "Categorías",
-        "campanas-exentas": "Campañas al 0 %"
+        "campanas-exentas": "Campañas al 0 %",
+        "meta-maxima": "Meta máxima"
       },
       "unit": {
         "eur": "€",
@@ -6574,7 +6595,11 @@
         "rewardNone": "Sin premio"
       },
       "fieldErrorServer": "Este valor no se puede guardar ahora. Déjalo como estaba y guarda de nuevo.",
-      "fieldErrorMonths": "Escribe un número entero de meses, de {min} a {max}."
+      "fieldErrorMonths": "Escribe un número entero de meses, de {min} a {max}.",
+      "goalCap": {
+        "title": "Meta máxima",
+        "hint": "La meta más alta con la que se puede publicar una campaña, una taquilla o una venta de vales. Una entidad con su propia meta máxima (en su ficha 360º) usa la suya. Solo afecta a lo que se publique desde ahora."
+      }
     },
     "support": {
       "metaTitle": "Soporte · Consola",
@@ -7368,6 +7393,26 @@
         "reload": "Recargar"
       },
       "expiredNote": "Pasó su plazo sin decisión: se publica sola, sin sello, en la próxima pasada de la tarea diaria."
+    },
+    "goalCap": {
+      "label": "Meta máxima (€)",
+      "global": {
+        "none": "Ahora: sin límite.",
+        "current": "Ahora: {amount}.",
+        "hint": "Déjalo vacío para no poner límite (es lo que hay por defecto).",
+        "savedNone": "Meta máxima global quitada: sin límite."
+      },
+      "organization": {
+        "own": "Ahora: {amount}, propia de esta entidad.",
+        "inherits": "Ahora: sin meta máxima propia; aplica la global, {amount}.",
+        "none": "Ahora: sin meta máxima propia ni global, así que sin límite.",
+        "hint": "Déjalo vacío para que siga la global.",
+        "savedNone": "Meta máxima propia quitada: aplica la global."
+      },
+      "saved": "Meta máxima guardada: {amount}.",
+      "error": "Escribe un importe de al menos {min}, o déjalo vacío.",
+      "save": "Guardar la meta máxima",
+      "saving": "Guardando…"
     }
   },
   "forbidden": {
@@ -9617,7 +9662,8 @@
         "exit_download_started": "Empiezan los 30 días para descargar los datos",
         "exit_closed": "Acceso de la entidad cerrado tras la baja",
         "blocked_copy_opened": "Copia bloqueada de una entidad cerrada abierta para una reclamación o una autoridad",
-        "suspension_fund_released": "Fondo de actividades de una entidad suspendida liberado por KORUM"
+        "suspension_fund_released": "Fondo de actividades de una entidad suspendida liberado por KORUM",
+        "goal_cap_updated": "Meta máxima de la entidad cambiada"
       },
       "payment": {
         "chargeback": "Un cobro fue devuelto a quien pagó (contracargo)",
@@ -9722,7 +9768,8 @@
         "category_added": "Categoría global añadida",
         "category_rule_set": "Regla de una categoría global cambiada",
         "global_updated": "Reglas globales cambiadas",
-        "medals_updated": "Medallas cambiadas"
+        "medals_updated": "Medallas cambiadas",
+        "goal_cap_updated": "Meta máxima global cambiada"
       },
       "tariff": {
         "negative_return_fixed": "Tarifa corregida por retorno negativo"
