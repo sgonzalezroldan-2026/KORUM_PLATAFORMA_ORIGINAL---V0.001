@@ -123,11 +123,13 @@ enum InitiativeFormat {
 }
 
 /// Devolución parcial de un cobro (Sprint 5.14c): aprobada (el dinero ya salió de la hucha), retenida para revisarla a mano (llegó un contracargo o una
-/// devolución por otro importe de ese cobro: no se envía) o ya devuelta al medio de pago.
+/// devolución por otro importe de ese cobro: no se envía), ya devuelta al medio de pago o, desde el Sprint 5.19c, anulada por el Super-Admin tras revisarla (con su
+/// contra-asiento: no se devolverá nunca).
 enum PartialRefundStatus {
   PENDING
   ON_HOLD
   REFUNDED
+  CANCELLED
 }
 
 /// Máquina de estados de la iniciativa (transiciones en docs/PRD_3_ENTORNOS_KORUM.md §4).
@@ -2736,6 +2738,10 @@ model PartialRefund {
   /// Reserva antes de pedir la devolución a Paycomet: dos ejecuciones no devuelven dos veces.
   sendingAt      DateTime?
   refundedAt     DateTime?
+  /// Última revisión del Super-Admin de una retenida (Sprint 5.19c): cuándo y qué decidió (`RELEASED`: vuelve a pendiente y se envía; `CANCELLED`: anulada). Quién
+  /// lo hizo y por qué, en la auditoría. La base solo deja salir de `ON_HOLD` con una revisión nueva.
+  reviewedAt     DateTime?
+  reviewOutcome  String?
   createdAt      DateTime            @default(now())
   contribution   Contribution        @relation(fields: [contributionId], references: [id], onDelete: Restrict)
   initiative     Initiative          @relation(fields: [initiativeId], references: [id], onDelete: Restrict)

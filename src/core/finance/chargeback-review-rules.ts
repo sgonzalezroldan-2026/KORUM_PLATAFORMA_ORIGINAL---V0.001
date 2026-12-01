@@ -107,7 +107,8 @@ export const explanationIsUnsafe = (text: string): boolean => noteHasPersonalDat
 export const normalizeExplanation = (value: string): string => safeDisplayText(value, CHARGEBACK_EXPLANATION_MAX * 2 + 2);
 export const explanationLength = (value: string): number => [...value].length;
 
-const explanation = z
+/** La explicación (o nota) que escribe el Super-Admin: limpia, de 20 a 2.000 caracteres y sin datos personales ni enlaces. También la nota de una devolución retenida (5.19c). */
+export const explanationSchema = z
   .string()
   .transform(normalizeExplanation)
   .refine((value) => explanationLength(value) >= CHARGEBACK_EXPLANATION_MIN && explanationLength(value) <= CHARGEBACK_EXPLANATION_MAX, { message: 'LENGTH' })
@@ -115,8 +116,8 @@ const explanation = z
 
 /** Lo que manda la consola al cerrar un caso. El motivo de la lista solo existe al reclamar; el importe no lo elige nadie (es lo que llegó a la campaña). */
 export const chargebackDecisionSchema = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('WON'), explanation }).strict(),
-  z.object({ outcome: z.literal('ASSUMED_BY_KORUM'), explanation }).strict(),
-  z.object({ outcome: z.literal('CLAIMED_FROM_ENTITY'), reason: z.enum(CHARGEBACK_CLAIM_REASONS), explanation }).strict()
+  z.object({ outcome: z.literal('WON'), explanation: explanationSchema }).strict(),
+  z.object({ outcome: z.literal('ASSUMED_BY_KORUM'), explanation: explanationSchema }).strict(),
+  z.object({ outcome: z.literal('CLAIMED_FROM_ENTITY'), reason: z.enum(CHARGEBACK_CLAIM_REASONS), explanation: explanationSchema }).strict()
 ]);
 export type ChargebackDecision = z.infer<typeof chargebackDecisionSchema>;

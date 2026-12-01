@@ -31,7 +31,8 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
             <div className="flex flex-col gap-1 md:flex-row md:items-start md:justify-between">
               <p id={`alert-title-${alert.id}`} className="font-bold text-varsity-navy">
                 <span className={`me-2 rounded-full px-2 py-0.5 text-xs font-extrabold ${SEVERITY_STYLE[alert.severity]}`}>{t(`severity.${alert.severity}`)}</span>
-                {t(`alertType.${alert.type}`)}
+                {/* La de una devolución parcial retenida (Sprint 5.19c) es un descuadre de la conciliación, pero dice qué es. */}
+                {alert.heldRefundId !== null ? t('alerts.heldRefund.title') : t(`alertType.${alert.type}`)}
                 {alert.organization ? ` · ${alert.organization.name}` : ''}
                 {alert.kind && RECONCILIATION_KINDS.has(alert.kind) ? <span className="mt-1 block text-sm font-normal text-ink-soft">{t(`alerts.kind.${alert.kind}`)}</span> : null}
                 {alert.autoDelivery ? (
@@ -55,6 +56,14 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
               <Link href={`/admin/contracargos?caso=${alert.resolvableId}#caso-${alert.resolvableId}`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-chargeback-link">
                 {t('alerts.chargeback.open', { reference: chargebackReference(alert.resolvableId) })}
               </Link>
+            ) : alert.heldRefundId !== null ? (
+              // Una devolución parcial retenida se libera o se anula en «Contracargos»; si ya no está retenida (se devolvió), se cierra con el botón.
+              <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+                <Link href={`/admin/contracargos#devolucion-${alert.heldRefundId}`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-held-refund-link">
+                  {t('alerts.heldRefund.open')}
+                </Link>
+                <ResolveAlertButton alertId={alert.id} describedBy={`alert-title-${alert.id}`} />
+              </div>
             ) : (alert.type === 'REFUND_STUCK' || alert.type === 'INVOICE_STUCK') && alert.resolvableId !== null ? (
               <StuckResolver alertType={alert.type} id={alert.resolvableId} />
             ) : (

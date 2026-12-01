@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Block } from '@/components/admin/entity-action';
 import { ChargebackCases } from '@/components/admin/chargeback-cases';
+import { HeldRefunds } from '@/components/admin/held-refunds';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
 
 /**
  * Contracargos en revisión (Sprint 5.19b, decisión 53): arriba, los abiertos (lo que el banco retiró de algo ya liquidado o ya devuelto, que KORUM discute con el
- * banco a través de PAYCOMET), con su cierre; debajo, los últimos cerrados. Abrirla queda en la auditoría; cerrar un caso pide el segundo factor reciente.
+ * banco a través de PAYCOMET), con su cierre; después, las devoluciones parciales retenidas (Sprint 5.19c), que se liberan o se anulan; debajo, los últimos cerrados. Abrirla queda en la auditoría; cerrar un caso pide el segundo factor reciente.
  */
 export default async function AdminChargebacksPage({ params, searchParams }: { params: Promise<{ locale: Locale }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { locale } = await params;
@@ -66,6 +67,10 @@ export default async function AdminChargebacksPage({ params, searchParams }: { p
           </p>
         ) : null}
         <ChargebackCases cases={view.open} locale={locale} emptyKey="emptyOpen" />
+      </Block>
+
+      <Block id="retenidas" title={t('held.title', { count: view.heldRefunds.filter((item) => item.status === 'ON_HOLD').length })} hint={t('held.hint')}>
+        <HeldRefunds items={view.heldRefunds} locale={locale} />
       </Block>
 
       <Block id="cerrados" title={t('resolvedTitle')} hint={t('resolvedHint')}>

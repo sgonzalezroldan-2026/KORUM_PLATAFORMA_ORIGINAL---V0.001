@@ -101,6 +101,35 @@ export const pledgeCancelled: TemplateDefinition<z.infer<typeof cancelledPayload
   }
 };
 
+/**
+ * KORUM anula la devolución de la gestión de Mi Hucha que estaba retenida (Sprint 5.19c, decisión 160): quien pagó ya recuperó el cobro entero, gestión incluida,
+ * porque lo reclamó con su tarjeta (`CHARGEBACK`) o porque se le devolvió entero (`REFUND`). Se le dice para que no espere otra devolución. Lo envía KORUM.
+ */
+const feeRefundCancelledPayload = z.object({ feeCents: centsSchema, chargedCents: centsSchema, via: z.enum(['CHARGEBACK', 'REFUND']) });
+
+export const pledgeFeeRefundCancelled: TemplateDefinition<z.infer<typeof feeRefundCancelledPayload>> = {
+  schema: feeRefundCancelledPayload,
+  needs: 'organization',
+  sender: 'platform',
+  build(payload, context): EmailContent {
+    const { t } = context;
+    const organization = organizationOf(context, 'pledge.feeRefundCancelled');
+    const values = { organization: organization.name, fee: context.formatMoney(payload.feeCents), charged: context.formatMoney(payload.chargedCents) };
+    return {
+      subject: t('pledge.feeRefundCancelled.subject'),
+      preheader: t('pledge.feeRefundCancelled.preheader', values),
+      title: t('pledge.feeRefundCancelled.title'),
+      paragraphs: [t(payload.via === 'CHARGEBACK' ? 'pledge.feeRefundCancelled.bodyChargeback' : 'pledge.feeRefundCancelled.bodyRefund', values), t('pledge.feeRefundCancelled.nothingElse')],
+      facts: [
+        { label: t('pledge.fee'), value: values.fee },
+        { label: t('pledge.feeRefundCancelled.charged'), value: values.charged }
+      ],
+      button: { label: t('pledge.cancelled.cta', { organization: organization.name }), url: context.url(`/${organization.slug}`) },
+      footer: 'transactional'
+    };
+  }
+};
+
 /** Cambian las condiciones de la aportación mensual (Sprint 5.15; condiciones §10): se aplican a los 30 días y antes se puede cancelar sin coste. */
 const termsChangePayload = z.object({
   version: z.string().min(10).max(20),

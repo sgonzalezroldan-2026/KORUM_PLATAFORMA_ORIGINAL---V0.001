@@ -1,4 +1,6 @@
 import { isNoteClosedAlertType, resolveWithNoteSchema } from '@/core/admin/console-support-rules';
+import { heldRefundOfAlert } from '@/core/finance/partial-refund-review-rules';
+import { heldRefundIsResolvable } from '@/services/admin/held-refunds.service';
 import { resolveAlert } from '@/core/jobs/ops-alerts';
 import type { VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { inTransaction } from '@/lib/db';
@@ -51,6 +53,10 @@ export async function resolveOpsAlertById(db: KorumPrismaClient, actor: SessionA
     const alert = await tx.opsAlert.findFirst({ where: { id: alertId, status: 'OPEN' }, select: { dedupeKey: true, type: true, organizationId: true, targetType: true, targetId: true } });
     if (!alert) return { status: 'NOT_OPEN' };
     if (needsItsForm(alert) || isNoteClosedAlertType(alert.type)) return { status: 'USE_RESOLVER' };
+    // Una devolución parcial retenida que la consola puede resolver (Sprint 5.19c) se cierra al liberarla o anularla, con su asiento; la que no tiene salida allí
+    // (ya devuelta, envío sin respuesta, aviso por otro importe…: N38), con el botón de siempre, para no dejar abierta para siempre una alerta crítica.
+    const heldId = heldRefundOfAlert(alert.dedupeKey);
+    if (heldId !== null && (await heldRefundIsResolvable(tx, heldId))) return { status: 'USE_RESOLVER' };
     if (!(await resolveAlert(tx, alert.dedupeKey))) return { status: 'NOT_OPEN' };
     await recordAudit(tx, actor, { action: 'ops_alert.resolved', organizationId: alert.organizationId, targetType: 'OpsAlert', targetId: alertId, metadata: { type: alert.type } }, { required: true });
     return { status: 'RESOLVED' };

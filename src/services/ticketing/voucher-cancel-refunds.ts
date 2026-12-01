@@ -1,4 +1,5 @@
 import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
+import { partialRejectedAlertKey } from '@/core/jobs/refund-attempts';
 import { dataHmac } from '@/core/security/data-hmac';
 import { inTransaction, type Db } from '@/lib/db';
 import { DONOR_RECIPIENT_SELECT, donorRecipient } from '@/services/notifications/donor-recipient';
@@ -114,7 +115,6 @@ async function approveOne(db: Db, sale: { id: number; organizationId: string }, 
   });
 }
 
-export const partialRejectedAlertKey = (contributionId: number) => `REFUND_REJECTED:partial:${contributionId}`;
 
 /**
  * Envía a Paycomet las devoluciones parciales aprobadas (las de una venta, o todas), hasta el tiempo indicado. Un rechazo deja su alerta y se reintenta con la

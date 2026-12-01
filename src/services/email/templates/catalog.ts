@@ -17,7 +17,7 @@ import { voucherNoProductReceipt, voucherPass } from './definitions-vouchers';
 import { voucherCancelledBuyer, voucherChanged, voucherExpiryReminder, voucherSaleClosed, voucherValidityChanged } from './definitions-voucher-notices';
 import { accountEmailChangeCode, accountEmailChanged, accountPasskeyAdded, supportReceived, supportReplied } from './definitions-account';
 import { ideaCenterReplied, ideaQuorumReached } from './definitions-ideas';
-import { pledgeCancelled, pledgeCharged, pledgeFailed, pledgeSkipped, pledgeTermsChange } from './definitions-pledge';
+import { pledgeCancelled, pledgeCharged, pledgeFailed, pledgeFeeRefundCancelled, pledgeSkipped, pledgeTermsChange } from './definitions-pledge';
 import { activityFundPaid, activityFundReceived, activityFundReminder, sponsorAwaitingDecision, sponsorLateReceived, sponsorToEntityFund } from './definitions-activity-fund';
 import { sponsorCreditPool, sponsorReassigned, sponsorRejected, sponsorRenewalInvite, sponsorRenewalLink, sponsorRenewalNotice, sponsorRenewed, sponsorWelcome } from './definitions-sponsors';
 import { sponsorBadgeEnded, sponsorDecisionReminder, sponsorEntityInvoice, sponsorInvoiceReminder, sponsorReceived, sponsorTacitlyAdmitted } from './definitions-sponsor-deadlines';
@@ -132,6 +132,7 @@ const ENTRIES = [
   register('pledge.skipped', pledgeSkipped),
   register('pledge.failed', pledgeFailed),
   register('pledge.cancelled', pledgeCancelled),
+  register('pledge.feeRefundCancelled', pledgeFeeRefundCancelled),
   register('pledge.termsChange', pledgeTermsChange),
   register('idea.quorumReached', ideaQuorumReached),
   register('idea.centerReplied', ideaCenterReplied),

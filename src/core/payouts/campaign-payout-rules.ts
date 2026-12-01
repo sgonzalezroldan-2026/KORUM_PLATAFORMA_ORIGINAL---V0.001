@@ -28,6 +28,8 @@ export type CampaignPayoutRejection =
   | 'NOTHING_TO_PAY'
   | 'WINDOW_EXPIRED'
   | 'REFUND_WINDOW_OPEN'
+  /** Una devolución parcial de un cobro de la campaña está retenida y la revisa el Super-Admin (Sprint 5.19c): hasta que la resuelva no se liquida. */
+  | 'REFUND_UNDER_REVIEW'
   | 'WRONG_STATUS'
   | 'RATE_LIMITED';
 

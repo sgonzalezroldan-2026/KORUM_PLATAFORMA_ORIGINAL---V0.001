@@ -3,7 +3,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { applyPaymentNotification, type PaymentEventOptions } from './payment-events.service';
 import type { PaymentProvider } from './payment-provider';
 import { holdPartialRefundForReview, PartialRefundReviewError } from './partial-refunds';
-import { PaymentReconciliationError } from './payment-reversals';
+import { safeErrorMessage } from './payment-reversals';
 
 /**
  * Recepción de notificaciones (Regla 01 §3, QA-P01). Una firma inválida responde 401 sin tocar ningún dato de negocio. Una entrega válida
@@ -47,8 +47,6 @@ async function recordRejection(db: Db, providerName: string, reason: string, now
   await db.webhookEvent.updateMany({ where: key, data: { attempts: { increment: 1 } } });
 }
 
-/** Solo los mensajes propios, que no llevan datos de personas; de cualquier otro error, su tipo. */
-const safeErrorMessage = (error: unknown): string => (error instanceof PaymentReconciliationError ? error.message.slice(0, 500) : error instanceof Error ? error.name : 'Error desconocido');
 
 export async function handlePaymentWebhook(db: KorumPrismaClient, provider: PaymentProvider, rawBody: string, contentType: string | null, now: Date = new Date(), options: PaymentEventOptions = {}): Promise<WebhookResult> {
   const check = provider.verifyNotification(rawBody, contentType);

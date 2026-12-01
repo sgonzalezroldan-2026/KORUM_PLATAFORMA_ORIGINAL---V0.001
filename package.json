@@ -76,6 +76,7 @@
     "vitest": "5.0.5"
   },
   "overrides": {
-    "effect": "3.22.4"
+    "effect": "3.22.4",
+    "cross-spawn": "7.1.2"
   }
 }

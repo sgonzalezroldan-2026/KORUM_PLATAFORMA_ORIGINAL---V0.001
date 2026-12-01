@@ -4,8 +4,9 @@ import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor
 import { inTransaction, type Db } from '@/lib/db';
 import { refundContribution, RefundNotAllowedError } from '@/services/payments/payment-reversals';
 import { sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
-import { approveCancelledVoucherRefunds, executePendingPartialRefunds, partialRejectedAlertKey } from '@/services/ticketing/voucher-cancel-refunds';
+import { approveCancelledVoucherRefunds, executePendingPartialRefunds } from '@/services/ticketing/voucher-cancel-refunds';
 import { retryDelayMs } from '../job-schedule';
+import { MAX_REFUND_ATTEMPTS, partialRejectedAlertKey } from '../refund-attempts';
 import type { JobHandler } from '../job-types';
 import { raiseAlert, resolveAlert, resolveAlertsNotIn } from '../ops-alerts';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
@@ -27,7 +28,6 @@ import { recordStatusChange } from '@/services/audit/status-change-audit';
  * mismo lote; las de lo no gastado (parciales) se envían al final (`executePendingPartialRefunds`). Una parcial reservada hace más de 2 horas también avisa.
  */
 
-export const MAX_REFUND_ATTEMPTS = 5;
 /** La espera entre intentos de una devolución parte del intervalo de la tarea (10 min): una menor se cumpliría siempre y no esperaría nada. */
 export const REFUND_RETRY_BASE_MS = 10 * 60_000;
 /** Una devolución reservada hace más de esto sin resolverse se avisa: una caída entre la reserva y la llamada la deja así para siempre. */
@@ -65,7 +65,7 @@ async function flagStuckReservations(db: Db, now: Date): Promise<number> {
     select: { id: true, organizationId: true, initiativeId: true, totalChargedCents: true, refundSendingAt: true }
   });
   // Las devoluciones de lo no gastado de unos vales (Sprint 5.14c) se reservan igual y también pueden quedarse a medias.
-  const partial = await db.partialRefund.findMany({ where: { status: 'PENDING', sendingAt: { not: null } }, select: { contributionId: true, organizationId: true, initiativeId: true, amountCents: true, sendingAt: true } });
+  const partial = await db.partialRefund.findMany({ where: { status: { in: ['PENDING', 'ON_HOLD'] }, sendingAt: { not: null } }, select: { contributionId: true, organizationId: true, initiativeId: true, amountCents: true, sendingAt: true } });
   const rows = [
     ...reserved.map((row) => ({ key: `REFUND_STUCK:${row.id}`, id: row.id, organizationId: row.organizationId, initiativeId: row.initiativeId, amountCents: row.totalChargedCents, reservedAt: row.refundSendingAt, partial: false })),
     ...partial.map((row) => ({ key: `REFUND_STUCK:partial:${row.contributionId}`, id: row.contributionId, organizationId: row.organizationId, initiativeId: row.initiativeId, amountCents: row.amountCents, reservedAt: row.sendingAt, partial: true }))

@@ -3,6 +3,7 @@ import { payoutFigures, type CampaignPayoutRejection, type PayoutFiguresInput } 
 import type { Db } from '@/lib/db';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
+import { heldRefundHoldsPayout } from '@/services/payments/held-refund-state';
 
 /**
  * ¿Se puede pedir ya la liquidación de esta campaña? (Sprint 4.4a). Lo comparten la petición (que lo vuelve a comprobar con la fila bloqueada) y el panel
@@ -10,7 +11,7 @@ import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
  * balde.
  */
 
-export type PayoutBlocker = Extract<CampaignPayoutRejection, 'NOT_READY' | 'SPONSORS_PENDING' | 'KYB_NOT_VERIFIED' | 'DESTINATION_ACCOUNT_MISSING' | 'NOTHING_TO_PAY' | 'WINDOW_EXPIRED' | 'REFUND_WINDOW_OPEN'>;
+export type PayoutBlocker = Extract<CampaignPayoutRejection, 'NOT_READY' | 'SPONSORS_PENDING' | 'KYB_NOT_VERIFIED' | 'DESTINATION_ACCOUNT_MISSING' | 'NOTHING_TO_PAY' | 'WINDOW_EXPIRED' | 'REFUND_WINDOW_OPEN' | 'REFUND_UNDER_REVIEW'>;
 
 export interface ReadinessInitiative extends PayoutFiguresInput {
   id: number;
@@ -32,6 +33,8 @@ export async function payoutBlockers(tx: Db, initiative: ReadinessInitiative, or
   if (initiative.status !== 'GOAL_REACHED') return ['NOT_READY'];
   // Un cambio de fecha (Sprint 5.13) o una compra de vales (Sprint 5.14c) deja 14 días para pedir la devolución: liquidar antes la haría imposible.
   if (await openRefundWindowUntil(tx, initiative.id, options.now)) blockers.push('REFUND_WINDOW_OPEN');
+  // Lo no gastado de unos vales aún sin devolver o retenido con salida en la consola (Sprint 5.19c): liquidar antes lo dejaría en una venta ya cerrada.
+  if (await heldRefundHoldsPayout(tx, initiative.id, options.now)) blockers.push('REFUND_UNDER_REVIEW');
   // Un comercio cobrado sin revisar aún se puede rechazar y devolver: liquidar antes lo impediría (heredado del 3.5).
   const unreviewed = await tx.sponsor.count({ where: { initiativeId: initiative.id, status: 'PENDING', paidAt: { not: null }, contribution: { status: 'COMPLETED' } } });
   if (unreviewed > 0) blockers.push('SPONSORS_PENDING');

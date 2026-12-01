@@ -13,6 +13,8 @@ import { loadGlobalRulesView, loadMedalsView, type GlobalRulesView, type MedalsV
 import { loadGoalCaps } from '@/services/admin/goal-cap.service';
 import { loadChargebackFee } from '@/services/admin/chargeback-fee.service';
 import { countOpenChargebackCases, loadChargebackCases, type ChargebackCasesView } from '@/services/admin/chargeback-cases.service';
+import { loadHeldRefunds, type HeldRefundView } from '@/services/admin/held-refunds.service';
+import { heldRefundOfAlert } from '@/core/finance/partial-refund-review-rules';
 import { loadSplitsToResolve, type SplitToResolve } from '@/services/admin/payout-review.service';
 import { loadSettingsView, type SettingsView, type SettingsViewOptions } from '@/services/admin/platform-settings-view';
 import type { SettingsRuntime } from '@/services/admin/settings-runtime';
@@ -35,6 +37,8 @@ export interface ConsoleAlert {
   kind: string | null;
   /** Solo `REFUND_STUCK` e `INVOICE_STUCK`: el cobro o la factura que se resuelve a mano. */
   resolvableId: number | null;
+  /** Solo la de una devolución parcial retenida (`PARTIAL_REFUND_HELD:{cobro}`, Sprint 5.19c): el cobro, para abrirla en «Contracargos». */
+  heldRefundId: number | null;
   /** Solo `EMAIL_DELIVERY_FAILED` de una plantilla: se pueden volver a poner en cola sus mensajes fallidos (Sprint 5.2). */
   requeueTemplate: string | null;
   /** Solo `PAYOUT_BLOCKED` y `ACTIVITY_FUND_WINDOW`: las cifras del caso para enseñarlas junto al procedimiento (importes en céntimos, sin datos personales). */
@@ -139,6 +143,7 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
       organization: alert.organization,
       kind: alert.type === 'RECONCILIATION_MISMATCH' ? detailKind(alert.detailJson) : null,
       resolvableId,
+      heldRefundId: heldRefundOfAlert(alert.dedupeKey),
       requeueTemplate: alert.type === 'EMAIL_DELIVERY_FAILED' ? requeueTemplateOf(alert.dedupeKey) : null,
       figures: figuresOf(alert.type, alert.detailJson),
       autoDelivery: autoDeliveryOf(alert)
@@ -163,9 +168,11 @@ export async function getConsoleExemptReviews(db: KorumPrismaClient, actor: Sess
  * Contracargos en revisión (Sprint 5.19b, decisión 53): los abiertos, con lo que hace falta para discutirlos con el banco, y los últimos cerrados. Con el segundo
  * factor de la sesión; abrirla queda en la auditoría. Cerrar un caso pide además el segundo factor reciente.
  */
-export async function getConsoleChargebacks(db: KorumPrismaClient, actor: SessionActor, focusId: number | null = null): Promise<ChargebackCasesView> {
+export async function getConsoleChargebacks(db: KorumPrismaClient, actor: SessionActor, focusId: number | null = null): Promise<ChargebackCasesView & { heldRefunds: HeldRefundView[] }> {
   await authorizeConsoleSession(db, actor, 'console.chargebacks', 'Console');
-  return loadChargebackCases(db, focusId);
+  // En la misma página, las devoluciones parciales retenidas por un contracargo o una devolución por otro importe (Sprint 5.19c).
+  const [cases, heldRefunds] = await Promise.all([loadChargebackCases(db, focusId), loadHeldRefunds(db)]);
+  return { ...cases, heldRefunds };
 }
 
 /** Negocio de la consola: ingresos reales (libro mayor) y proyectados, tablas y alertas 💎 / 🚨 (Sprint 5.1). */

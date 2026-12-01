@@ -62,7 +62,8 @@ describe('payoutBlockers: «ventana vencida» solo cuando de verdad vence', () =
       contribution: { findMany },
       sponsorAllocation: { findMany: async () => [] },
       escrowPayoutSplit: { groupBy: async () => [] },
-      activityFundSplit: { groupBy: async () => [] }
+      activityFundSplit: { groupBy: async () => [] },
+      partialRefund: { findMany: async () => [] }
     }) as never;
 
   it('sin cobros dentro de los 90 días para repartir el neto, avisa WINDOW_EXPIRED', async () => {

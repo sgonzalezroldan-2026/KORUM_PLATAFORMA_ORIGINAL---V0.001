@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import type { NotificationCheck, PaymentNotificationKind } from './payment-provider';
+import type { NotificationCheck, PaymentNotification, PaymentNotificationKind } from './payment-provider';
 
 /**
  * Notificaciones de Paycomet (docs.paycomet.com/en/inicio/seguimiento, consultado en octubre de 2026). Funciones puras, compartidas
@@ -19,8 +19,8 @@ export interface NotificationSecrets {
 }
 
 const TRANSACTION_AUTHORIZATION = '1';
-const TRANSACTION_REFUND = '2';
-const TRANSACTION_CHARGEBACK = '106';
+export const TRANSACTION_REFUND = '2';
+export const TRANSACTION_CHARGEBACK = '106';
 
 /** Texto o número, según venga en formulario o en JSON. Nada de `null`, listas ni objetos convertidos a texto. */
 const scalar = z.union([z.string(), z.number()]).transform(String);
@@ -70,7 +70,7 @@ function parseBody(rawBody: string, contentType: string | null): unknown {
   return Object.fromEntries(new URLSearchParams(rawBody));
 }
 
-function kindOf(fields: NotificationFields): PaymentNotificationKind {
+function kindOf(fields: Pick<NotificationFields, 'TransactionType' | 'Response'>): PaymentNotificationKind {
   const ok = fields.Response === 'OK';
   if (fields.TransactionType === TRANSACTION_AUTHORIZATION) return ok ? 'PAYMENT_COMPLETED' : 'PAYMENT_FAILED';
   if (fields.TransactionType === TRANSACTION_REFUND) return ok ? 'REFUND_COMPLETED' : 'REFUND_FAILED';
@@ -86,6 +86,31 @@ function parseBankDate(value: string): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+/** El aviso a partir de sus campos ya leídos (los firmados y los opcionales que se guardan). `null` si el importe no es un entero. */
+function notificationOf(externalEventId: string, fields: Pick<NotificationFields, 'TransactionType' | 'Order' | 'Amount' | 'Currency' | 'BankDateTime' | 'Response' | 'AuthCode'> & Partial<Pick<NotificationFields, 'ErrorID' | 'MethodId' | 'paycometId'>>, card: PaymentNotification['card']): PaymentNotification | null {
+  const { TransactionType, Order, Amount, Currency, BankDateTime, Response, AuthCode, ErrorID, MethodId, paycometId } = fields;
+  const payload: Record<string, string> = { TransactionType, Order, Amount, Currency, BankDateTime, Response };
+  for (const [key, value] of Object.entries({ AuthCode, ErrorID, MethodId, paycometId })) {
+    if (value !== undefined) payload[key] = value;
+  }
+  const amountCents = Number(Amount);
+  if (!Number.isSafeInteger(amountCents)) return null;
+  return { externalEventId, kind: kindOf(fields), order: Order, amountCents, currency: Currency, authCode: AuthCode ?? null, occurredAt: parseBankDate(BankDateTime), payload, card };
+}
+
+/** Los campos firmados que se guardan en `WebhookEvent.payloadJson` (más los opcionales), tal como los dejó `verifyPaycometNotification`. */
+const storedSchema = fieldsSchema.pick({ TransactionType: true, Order: true, Amount: true, Currency: true, BankDateTime: true, Response: true, AuthCode: true, ErrorID: true, MethodId: true, paycometId: true });
+
+/**
+ * Vuelve a montar un aviso ya verificado a partir de lo que se guardó de él (Sprint 5.19c): para asentar después uno que quedó pendiente de una revisión a mano.
+ * Solo se usa con filas `signatureValid`: la firma se comprobó al recibirlo y no se guarda. `null` si lo guardado no tiene la forma esperada.
+ */
+export function notificationFromStoredPayload(externalEventId: string, stored: unknown): PaymentNotification | null {
+  const parsed = storedSchema.safeParse(stored);
+  if (!parsed.success) return null;
+  return notificationOf(externalEventId, parsed.data, null);
+}
+
 export function verifyPaycometNotification(rawBody: string, contentType: string | null, secrets: NotificationSecrets): NotificationCheck {
   const parsed = fieldsSchema.safeParse(parseBody(rawBody, contentType));
   if (!parsed.success) return { valid: false, reason: 'MALFORMED' };
@@ -97,27 +122,9 @@ export function verifyPaycometNotification(rawBody: string, contentType: string 
   // La firma incluye estos dos valores, pero la de otro producto de la misma cuenta también sería correcta para su propia contraseña.
   if (fields.AccountCode !== secrets.accountCode || fields.TpvID !== secrets.terminal) return { valid: false, reason: 'WRONG_TERMINAL' };
 
-  const { TransactionType, Order, Amount, Currency, BankDateTime, Response, AuthCode, ErrorID, MethodId, paycometId, IdUser, TokenUser, CardBrand } = fields;
-  const payload: Record<string, string> = { TransactionType, Order, Amount, Currency, BankDateTime, Response };
-  for (const [key, value] of Object.entries({ AuthCode, ErrorID, MethodId, paycometId })) {
-    if (value !== undefined) payload[key] = value;
-  }
-  const amountCents = Number(Amount);
-  if (!Number.isSafeInteger(amountCents)) return { valid: false, reason: 'MALFORMED' };
-
-  return {
-    valid: true,
-    notification: {
-      // Solo con campos firmados: quien capture una notificación no puede fabricar identificadores nuevos cambiando los demás.
-      externalEventId: `${TransactionType}:${createHash('sha256').update([TransactionType, Order, Amount, Currency, BankDateTime, Response].join('|')).digest('hex')}`,
-      kind: kindOf(fields),
-      order: Order,
-      amountCents,
-      currency: Currency,
-      authCode: AuthCode ?? null,
-      occurredAt: parseBankDate(BankDateTime),
-      payload,
-      card: IdUser && TokenUser ? { idUser: Number(IdUser), tokenUser: TokenUser, brand: CardBrand ?? null } : null
-    }
-  };
+  const { TransactionType, Order, Amount, Currency, BankDateTime, Response, IdUser, TokenUser, CardBrand } = fields;
+  // Solo con campos firmados: quien capture una notificación no puede fabricar identificadores nuevos cambiando los demás.
+  const externalEventId = `${TransactionType}:${createHash('sha256').update([TransactionType, Order, Amount, Currency, BankDateTime, Response].join('|')).digest('hex')}`;
+  const notification = notificationOf(externalEventId, fields, IdUser && TokenUser ? { idUser: Number(IdUser), tokenUser: TokenUser, brand: CardBrand ?? null } : null);
+  return notification ? { valid: true, notification } : { valid: false, reason: 'MALFORMED' };
 }

@@ -838,6 +838,15 @@
         "version": "New version",
         "effective": "Applies from",
         "cta": "Read the new version"
+      },
+      "feeRefundCancelled": {
+        "subject": "Your monthly contribution handling fee has already been refunded",
+        "preheader": "You have already recovered the whole charge ({charged}), fee included.",
+        "title": "You already have the whole charge back",
+        "bodyChargeback": "When you cancelled your monthly contribution to {organization} within its 14 days, you were due a refund of the handling fee ({fee}). You then disputed that charge with your card and got it back in full ({charged}), fee included.",
+        "bodyRefund": "When you cancelled your monthly contribution to {organization} within its 14 days, you were due a refund of the handling fee ({fee}). You then got that charge back in full ({charged}), fee included.",
+        "nothingElse": "That is why we are not sending the fee refund separately: you already have it and do not need to do anything.",
+        "charged": "Charge refunded in full"
       }
     },
     "support": {
@@ -4780,7 +4789,8 @@
         "DESTINATION_ACCOUNT_MISSING": "Your organisation does not have its PAYCOMET account yet.",
         "NOTHING_TO_PAY": "There is nothing left to pay out for this campaign.",
         "WINDOW_EXPIRED": "Some payments are past the 90 days in which PAYCOMET can send them. The KORUM team will look into it with you.",
-        "REFUND_WINDOW_OPEN": "Buyers can still ask for their 14-day refund (after an event date change or after buying vouchers). You will be able to settle when that period ends."
+        "REFUND_WINDOW_OPEN": "Buyers can still ask for their 14-day refund (after an event date change or after buying vouchers). You will be able to settle when that period ends.",
+        "REFUND_UNDER_REVIEW": "The unspent part of some vouchers in this campaign has not been refunded yet, or KORUM is reviewing it. You do not need to do anything and nothing is deducted from you: you will be able to settle once it is resolved."
       },
       "blockerCta": {
         "SPONSORS_PENDING": "Review the local businesses",
@@ -4853,7 +4863,8 @@
         "FILE_EXTENSION_MISMATCH": "The file extension doesn’t match its content. Rename it or save it again.",
         "FILE_RETENTION_REQUIRED": "We couldn’t save the file. Please try again.",
         "REFUND_WINDOW_OPEN": "A 14-day refund period is still open. You will be able to settle when it ends.",
-        "ENTITY_SUSPENDED": "The entity or the campaign is suspended: nothing is paid out while it lasts."
+        "ENTITY_SUSPENDED": "The entity or the campaign is suspended: nothing is paid out while it lasts.",
+        "REFUND_UNDER_REVIEW": "The unspent part of some vouchers has not been refunded yet, or KORUM is reviewing it. You do not need to do anything: you will be able to settle once it is resolved."
       },
       "pending": {
         "title": "Payout {reference} · waiting for signatures",
@@ -5822,11 +5833,16 @@
           "NOTHING_TO_PAY": "After the fees there is nothing left to deliver",
           "FUND_CHANGED": "The Fund no longer holds what was going to be delivered (a chargeback or a charge already paid out)",
           "UNEXPECTED": "An unexpected failure: it is in the error log",
-          "OTHER": "Another reason: check the organisation’s record"
+          "OTHER": "Another reason: check the organisation’s record",
+          "REFUND_UNDER_REVIEW": "The unspent part of some vouchers has not been refunded yet, or is on hold: it is released or cancelled in “Chargebacks under review”"
         }
       },
       "chargeback": {
         "open": "Open case {reference}"
+      },
+      "heldRefund": {
+        "open": "Review the refund on hold",
+        "title": "Partial refund on hold: review it with PAYCOMET"
       }
     },
     "jobs": {
@@ -7681,7 +7697,85 @@
       "entityNotReached": "The organisation could not be asked for information: it has no signatory to write to.",
       "resultSent": "Outcome sent by email to the organisation’s signatories.",
       "resultNotSent": "The outcome did not reach the organisation: it had no signatory to write to.",
-      "claimWaitsPayout": "Claiming from the organisation waits until its payout has been sent: while approved, being sent or failed, that money has not reached it yet."
+      "claimWaitsPayout": "Claiming from the organisation waits until its payout has been sent: while approved, being sent or failed, that money has not reached it yet.",
+      "held": {
+        "title": "{count, plural, =0 {Partial refunds on hold} one {# partial refund on hold} other {# partial refunds on hold}}",
+        "hint": "The unspent part of some vouchers, or the Piggy Bank handling fee, that has not been sent: its charge received a chargeback or a refund for a different amount, or the payout already shared out the charge. Check it with PAYCOMET and release or cancel it. While it can be resolved here, the voucher sale waits to be settled.",
+        "empty": "There are no partial refunds on hold.",
+        "kind": {
+          "pledge": "Piggy Bank handling fee",
+          "vouchers": "{count, plural, one {# unspent voucher} other {# unspent vouchers}}"
+        },
+        "status": {
+          "ON_HOLD": "On hold",
+          "OTHER": "Already refunded"
+        },
+        "fields": {
+          "amount": "What was going to be refunded",
+          "escrow": "Of which, from the campaign’s piggy bank",
+          "charged": "Charge",
+          "approvedAt": "Approved",
+          "order": "PAYCOMET order",
+          "campaign": "Campaign",
+          "campaignNumber": "no. {id}"
+        },
+        "none": "No data",
+        "notices": {
+          "title": "PAYCOMET notices waiting",
+          "none": "None.",
+          "CHARGEBACK": "Chargeback",
+          "REFUND": "Refund for a different amount",
+          "OTHER": "Unrecognised notice",
+          "unmatched": "not for the whole charge"
+        },
+        "dossier": "Contribution record (PDF)",
+        "blocks": {
+          "ALREADY_REFUNDED": "This refund was already sent and PAYCOMET confirmed it, but another notice for that charge arrived afterwards: the person who paid may have recovered the whole charge. It is not resolved here: check it with PAYCOMET.",
+          "SENDING_UNKNOWN": "This refund was being sent and there was no reply: it may already have gone out. Resolve it first in its stuck refund alert, after checking with PAYCOMET; then it is reviewed here.",
+          "NOTICE_UNMATCHED": "A PAYCOMET notice for that charge is not for the whole charge, so it cannot be recorded the usual way. It is not resolved here: check it with PAYCOMET.",
+          "SETTLED_SALE": "The sale has already been settled: if it were cancelled, its money would go back to a closed campaign. It is not resolved here.",
+          "NOTICE_PENDING": "It cannot be released: there is a PAYCOMET notice for that charge that has not been recorded. Sending it would refund the same person twice.",
+          "NO_NOTICE": "It cannot be cancelled: there is no PAYCOMET notice to record, so the person who paid has not got their money back another way and would lose their refund.",
+          "CHARGE_ALREADY_SPLIT": "It cannot be released: the payout already shared out that charge and the fee does not fit in what is left. It is not resolved here: check it with PAYCOMET.",
+          "REST_REFUND_PENDING": "It cannot be cancelled: the rest of that charge has already been approved for refund (the campaign was not achieved). It is not resolved here: check it with PAYCOMET.",
+          "NOTICE_IN_FLIGHT": "A PAYCOMET notice for that charge is being processed right now. Wait a few minutes and reload the page: it will have been recorded or will be waiting for review."
+        },
+        "review": {
+          "label": "Review the refund on hold",
+          "question": "What happened, according to PAYCOMET?",
+          "outcomes": {
+            "RELEASED": "Release it: it is sent to the person who paid",
+            "CANCELLED": "Cancel it: it is not refunded"
+          },
+          "hints": {
+            "RELEASED": "It goes back to pending and the refunds task sends it once.",
+            "CANCELLED": "Its reversing entry returns the amount raised to the campaign and, at the same time, {count, plural, one {the PAYCOMET notice is} other {the # PAYCOMET notices are}} recorded the usual way, which takes the whole purchase out of the sale. If that is not possible, nothing changes.",
+            "CANCELLED_PLEDGE": "Its reversing entry returns the fee to KORUM’s income and, at the same time, {count, plural, one {the PAYCOMET notice is} other {the # PAYCOMET notices are}} recorded the usual way: the person who paid has already recovered the whole charge. If that is not possible, nothing changes."
+          },
+          "note": "Internal note",
+          "noteHint": "What you checked with PAYCOMET. It stays in KORUM’s audit log; the organisation only sees what was decided. No names of the person who paid, personal data or links.",
+          "noteShort": "Write at least {min} characters.",
+          "noteUnsafe": "Remove the personal data (email, phone, account, ID number) and the links.",
+          "submit": "Save the review",
+          "sending": "Saving…",
+          "done": {
+            "RELEASED": "Refund released: it will be sent on the next run.",
+            "CANCELLED": "Refund cancelled.",
+            "notices": "{count, plural, one {The PAYCOMET notice has been recorded.} other {The # PAYCOMET notices have been recorded.}}"
+          },
+          "result": {
+            "FAILED": "It could not be saved. Please try again.",
+            "REAUTH_REQUIRED": "To review it you need to pass the second factor again.",
+            "INVALID_INPUT": "Check the outcome and the note (no personal data or links).",
+            "NOT_FOUND": "This refund no longer exists.",
+            "NOT_HELD": "This refund is no longer on hold: someone else has resolved it or it has already been refunded.",
+            "NOT_ALLOWED": "This refund no longer allows that outcome. Reload the page to see what it allows.",
+            "NOTICE_FAILED": "A PAYCOMET notice for that charge cannot be recorded (for example, its amount does not match the charge), so nothing has changed. Check it with PAYCOMET."
+          },
+          "reauthLink": "Pass the second factor again",
+          "reload": "Reload"
+        }
+      }
     },
     "chargebackFee": {
       "none": "No chargeback fee is recorded at the moment.",
@@ -9954,7 +10048,9 @@
         "refund_reactivated": "Refund reactivated",
         "refund_rejected": "Paycomet rejected a refund",
         "refund_resolved": "Refund resolved by hand",
-        "refund_unknown": "Refund with an unknown outcome"
+        "refund_unknown": "Refund with an unknown outcome",
+        "partial_refund_reviewed": "Review of a voucher refund that was on hold",
+        "partial_refund_reviewed_internal": "Note on the review of a partial refund on hold (KORUM only)"
       },
       "selfboost": {
         "executed": "KORUM Auto-Boost carried out"
@@ -10532,7 +10628,8 @@
           "skipped": "Month without charge for a monthly contribution notice",
           "failed": "Failed charge for a monthly contribution notice",
           "cancelled": "Monthly contribution cancelled notice",
-          "termsChange": "Notice of a change to the monthly contribution terms"
+          "termsChange": "Notice of a change to the monthly contribution terms",
+          "feeRefundCancelled": "Piggy Bank handling fee already refunded with the whole charge"
         },
         "idea": {
           "quorumReached": "Idea reached quorum notice",

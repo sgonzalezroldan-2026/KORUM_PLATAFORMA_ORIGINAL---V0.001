@@ -838,6 +838,15 @@
         "version": "Versión nueva",
         "effective": "Se aplica desde",
         "cta": "Leer la versión nueva"
+      },
+      "feeRefundCancelled": {
+        "subject": "La gestión de tu aportación mensual ya está devuelta",
+        "preheader": "Ya recuperaste el cobro entero ({charged}), gestión incluida.",
+        "title": "Ya tienes de vuelta el cobro entero",
+        "bodyChargeback": "Al cancelar tu aportación mensual a {organization} en sus 14 días, te correspondía la devolución de la gestión ({fee}). Después reclamaste ese cobro con tu tarjeta y se te devolvió entero ({charged}), gestión incluida.",
+        "bodyRefund": "Al cancelar tu aportación mensual a {organization} en sus 14 días, te correspondía la devolución de la gestión ({fee}). Después se te devolvió ese cobro entero ({charged}), gestión incluida.",
+        "nothingElse": "Por eso no te enviamos aparte la devolución de la gestión: ya la tienes y no tienes que hacer nada.",
+        "charged": "Cobro devuelto entero"
       }
     },
     "support": {
@@ -4780,7 +4789,8 @@
         "DESTINATION_ACCOUNT_MISSING": "La entidad aún no tiene su cuenta en PAYCOMET.",
         "NOTHING_TO_PAY": "No queda nada que liquidar en esta campaña.",
         "WINDOW_EXPIRED": "Algunos cobros han pasado los 90 días en que PAYCOMET puede enviarlos. El equipo de KORUM lo revisará con vosotros.",
-        "REFUND_WINDOW_OPEN": "Quienes compraron aún pueden pedir su devolución de 14 días (tras un cambio de fecha del evento o tras comprar vales). Podréis liquidar cuando termine ese plazo."
+        "REFUND_WINDOW_OPEN": "Quienes compraron aún pueden pedir su devolución de 14 días (tras un cambio de fecha del evento o tras comprar vales). Podréis liquidar cuando termine ese plazo.",
+        "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales de esta campaña aún no se ha devuelto, o lo está revisando KORUM. No tenéis que hacer nada y no se os descuenta nada: podréis liquidar cuando se resuelva."
       },
       "blockerCta": {
         "SPONSORS_PENDING": "Revisar los comercios",
@@ -4853,7 +4863,8 @@
         "FILE_EXTENSION_MISMATCH": "La extensión del fichero no coincide con su contenido. Cambiadle el nombre o guardadlo de nuevo.",
         "FILE_RETENTION_REQUIRED": "No hemos podido guardar el fichero. Probad de nuevo.",
         "REFUND_WINDOW_OPEN": "Sigue abierto un plazo de devolución de 14 días. Podréis liquidar cuando termine.",
-        "ENTITY_SUSPENDED": "La entidad o la campaña están suspendidas: mientras dure no se liquida."
+        "ENTITY_SUSPENDED": "La entidad o la campaña están suspendidas: mientras dure no se liquida.",
+        "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales aún no se ha devuelto, o lo revisa KORUM. No tenéis que hacer nada: podréis liquidar cuando se resuelva."
       },
       "pending": {
         "title": "Liquidación {reference} · esperando las firmas",
@@ -5822,11 +5833,16 @@
           "NOTHING_TO_PAY": "Tras las comisiones no queda nada que entregar",
           "FUND_CHANGED": "El Fondo ya no tiene lo que se iba a entregar (un contracargo o un cobro ya repartido)",
           "UNEXPECTED": "Un fallo inesperado: está en el registro de errores",
-          "OTHER": "Otro motivo: miradlo en la ficha de la entidad"
+          "OTHER": "Otro motivo: miradlo en la ficha de la entidad",
+          "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales aún no se ha devuelto, o está retenido: se libera o se anula en «Contracargos en revisión»"
         }
       },
       "chargeback": {
         "open": "Abrir el caso {reference}"
+      },
+      "heldRefund": {
+        "open": "Revisar la devolución retenida",
+        "title": "Devolución parcial retenida: revísala con PAYCOMET"
       }
     },
     "jobs": {
@@ -7681,7 +7697,85 @@
       "entityNotReached": "No se pudo pedir información a la entidad: no tiene ninguna persona firmante a la que escribir.",
       "resultSent": "Resultado enviado por email a quienes firman por la entidad.",
       "resultNotSent": "El resultado no llegó a la entidad: no tenía ninguna persona firmante a la que escribir.",
-      "claimWaitsPayout": "Reclamar a la entidad espera a que su liquidación se haya enviado: aprobada, enviándose o fallida, ese dinero aún no le ha llegado."
+      "claimWaitsPayout": "Reclamar a la entidad espera a que su liquidación se haya enviado: aprobada, enviándose o fallida, ese dinero aún no le ha llegado.",
+      "held": {
+        "title": "{count, plural, =0 {Devoluciones parciales retenidas} one {# devolución parcial retenida} other {# devoluciones parciales retenidas}}",
+        "hint": "Lo no gastado de unos vales o la gestión de Mi Hucha que no se ha enviado: a su cobro le llegó un contracargo o una devolución por otro importe, o la liquidación ya repartió el cobro. Revísalo con PAYCOMET y libéralo o anúlalo. Mientras se puede resolver aquí, la venta de vales espera para liquidarse.",
+        "empty": "No hay ninguna devolución parcial retenida.",
+        "kind": {
+          "pledge": "Gestión de Mi Hucha",
+          "vouchers": "{count, plural, one {# vale sin gastar} other {# vales sin gastar}}"
+        },
+        "status": {
+          "ON_HOLD": "Retenida",
+          "OTHER": "Ya devuelta"
+        },
+        "fields": {
+          "amount": "Lo que se iba a devolver",
+          "escrow": "De eso, de la hucha de la campaña",
+          "charged": "Cobro",
+          "approvedAt": "Aprobada",
+          "order": "Pedido de PAYCOMET",
+          "campaign": "Campaña",
+          "campaignNumber": "n.º {id}"
+        },
+        "none": "Sin dato",
+        "notices": {
+          "title": "Avisos de PAYCOMET que esperan",
+          "none": "Ninguno.",
+          "CHARGEBACK": "Contracargo",
+          "REFUND": "Devolución por otro importe",
+          "OTHER": "Aviso sin reconocer",
+          "unmatched": "no es por el cobro entero"
+        },
+        "dossier": "Expediente de la aportación (PDF)",
+        "blocks": {
+          "ALREADY_REFUNDED": "Esta devolución ya se envió y PAYCOMET la confirmó, pero después llegó otro aviso de ese cobro: quien pagó pudo recuperar el cobro entero. No se resuelve aquí: compruébalo con PAYCOMET.",
+          "SENDING_UNKNOWN": "Esta devolución se estaba enviando y no hubo respuesta: puede haber salido ya. Resuélvela primero en su alerta de devolución atascada, tras comprobarlo con PAYCOMET; después se revisa aquí.",
+          "NOTICE_UNMATCHED": "Un aviso de PAYCOMET de ese cobro no es por el cobro entero, así que no se puede asentar por el camino de siempre. No se resuelve aquí: compruébalo con PAYCOMET.",
+          "SETTLED_SALE": "La venta ya está liquidada: si se anulara, su dinero volvería a una campaña cerrada. No se resuelve aquí.",
+          "NOTICE_PENDING": "No se puede liberar: hay un aviso de PAYCOMET de ese cobro sin asentar. Enviarla devolvería el dinero dos veces a la misma persona.",
+          "NO_NOTICE": "No se puede anular: no hay ningún aviso de PAYCOMET que asentar, así que quien pagó no ha recuperado su dinero por otra vía y perdería su devolución.",
+          "CHARGE_ALREADY_SPLIT": "No se puede liberar: la liquidación ya repartió ese cobro y la gestión no cabe en lo que queda. No se resuelve aquí: compruébalo con PAYCOMET.",
+          "REST_REFUND_PENDING": "No se puede anular: el resto de ese cobro ya está aprobado para devolverse (la campaña no se consiguió). No se resuelve aquí: compruébalo con PAYCOMET.",
+          "NOTICE_IN_FLIGHT": "Un aviso de PAYCOMET de ese cobro se está procesando ahora mismo. Espera unos minutos y recarga la página: se habrá asentado o quedará pendiente de revisar."
+        },
+        "review": {
+          "label": "Revisar la devolución retenida",
+          "question": "¿Qué ha pasado, según PAYCOMET?",
+          "outcomes": {
+            "RELEASED": "Liberarla: se envía a quien pagó",
+            "CANCELLED": "Anularla: no se devuelve"
+          },
+          "hints": {
+            "RELEASED": "Vuelve a pendiente y la tarea de devoluciones la envía una sola vez.",
+            "CANCELLED": "Su contra-asiento devuelve a la campaña lo recaudado y, a la vez, {count, plural, one {se asienta el aviso} other {se asientan los # avisos}} de PAYCOMET por el camino de siempre, que saca la compra entera de la venta. Si no se puede, no cambia nada.",
+            "CANCELLED_PLEDGE": "Su contra-asiento devuelve la gestión a los ingresos de KORUM y, a la vez, {count, plural, one {se asienta el aviso} other {se asientan los # avisos}} de PAYCOMET por el camino de siempre: quien pagó ya recuperó el cobro entero. Si no se puede, no cambia nada."
+          },
+          "note": "Nota interna",
+          "noteHint": "Qué comprobaste con PAYCOMET. Queda en la auditoría de KORUM; la entidad solo ve qué se decidió. Sin nombres de quien pagó, datos personales ni enlaces.",
+          "noteShort": "Escribe al menos {min} caracteres.",
+          "noteUnsafe": "Quita los datos personales (email, teléfono, cuenta, DNI) y los enlaces.",
+          "submit": "Guardar la revisión",
+          "sending": "Guardando…",
+          "done": {
+            "RELEASED": "Devolución liberada: se enviará en la próxima pasada.",
+            "CANCELLED": "Devolución anulada.",
+            "notices": "{count, plural, one {Se ha asentado el aviso de PAYCOMET.} other {Se han asentado los # avisos de PAYCOMET.}}"
+          },
+          "result": {
+            "FAILED": "No se ha podido guardar. Vuelve a intentarlo.",
+            "REAUTH_REQUIRED": "Para revisarla hace falta volver a pasar el segundo factor.",
+            "INVALID_INPUT": "Revisa la salida y la nota (sin datos personales ni enlaces).",
+            "NOT_FOUND": "Esta devolución ya no existe.",
+            "NOT_HELD": "Esta devolución ya no está retenida: otra persona la ha resuelto o ya se ha devuelto.",
+            "NOT_ALLOWED": "Esta devolución ya no admite esa salida. Recarga la página para ver lo que admite.",
+            "NOTICE_FAILED": "Un aviso de PAYCOMET de ese cobro no se puede asentar (por ejemplo, su importe no coincide con el cobro), así que no se ha cambiado nada. Compruébalo con PAYCOMET."
+          },
+          "reauthLink": "Volver a pasar el segundo factor",
+          "reload": "Recargar"
+        }
+      }
     },
     "chargebackFee": {
       "none": "Ahora no se asienta ninguna tasa por contracargo.",
@@ -9954,7 +10048,9 @@
         "refund_reactivated": "Devolución reactivada",
         "refund_rejected": "Paycomet rechazó una devolución",
         "refund_resolved": "Devolución resuelta a mano",
-        "refund_unknown": "Devolución con resultado desconocido"
+        "refund_unknown": "Devolución con resultado desconocido",
+        "partial_refund_reviewed": "Revisión de una devolución de vales que estaba retenida",
+        "partial_refund_reviewed_internal": "Nota de la revisión de una devolución parcial retenida (solo KORUM)"
       },
       "selfboost": {
         "executed": "Auto-Impulso de KORUM ejecutado"
@@ -10532,7 +10628,8 @@
           "skipped": "Aviso de mes sin cobro de una aportación mensual",
           "failed": "Aviso de cobro fallido de una aportación mensual",
           "cancelled": "Aviso de aportación mensual cancelada",
-          "termsChange": "Aviso de cambio de las condiciones de la aportación mensual"
+          "termsChange": "Aviso de cambio de las condiciones de la aportación mensual",
+          "feeRefundCancelled": "Gestión de Mi Hucha ya devuelta con el cobro entero"
         },
         "idea": {
           "quorumReached": "Aviso de idea que alcanza el quórum",

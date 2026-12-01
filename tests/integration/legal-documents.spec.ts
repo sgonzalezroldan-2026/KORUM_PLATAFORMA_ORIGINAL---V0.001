@@ -92,7 +92,9 @@ describe('aviso de 30 días a las entidades (decisiones 54, 58 y 85)', () => {
   it('cada versión que sustituye a la que leían quienes firman se les avisa con «qué cambia» y se les aplica a los 30 días; una traducción que se queda atrás deja de valer', async () => {
     const english = await organizationWithSigners({ director: 'en', cosigner: 'en' });
     const mixed = await organizationWithSigners({ director: 'es', cosigner: 'ca' });
-    const published = new Date('2026-12-01T09:00:00.000Z');
+    // La hora real, no una fija: la preparación de las pruebas archiva los textos de la semilla con la hora en que corre, y una versión publicada antes que ellos
+    // dejaría de ser la última (falló el 1-12-2026 en cuanto pasaron las 9:00 UTC de la fecha fija).
+    const published = new Date();
     const contract = (body: string, providers: string) => `# DPA\n\n${body}\n\n## Anexo III. Proveedores\n\n- ${providers}`;
 
     // La primera traducción al inglés sustituye, para quien lee en inglés, al castellano que leía hasta ahora: aviso, «qué cambia» obligatorio y 30 días.

@@ -12,6 +12,7 @@ import type { Db } from '@/lib/db';
 import { findBlockingSuspension, findPayoutBlockingSuspension } from '@/repositories/entity-standing';
 import { queueAutoDeliveryNotices, queueReleaseNotice } from '@/services/payouts/release-notice';
 import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
+import { heldRefundHoldsPayout } from './held-refund-state';
 import { payoutCandidates } from './payout-candidates';
 import { PayoutNotAllowedError } from './payout-errors';
 
@@ -149,6 +150,7 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
   if (initiative.status !== 'GOAL_REACHED' || !(isGoalMet(initiative) || eventHeld || resized)) throw new PayoutNotAllowedError(payoutId, 'la iniciativa no ha alcanzado la meta', 'NOT_GOAL');
   // Tras un cambio de fecha (Sprint 5.13) o tras comprar vales (Sprint 5.14c), quien compró puede pedir su dinero durante 14 días: hasta que se cierre el plazo no se liquida.
   if (await openRefundWindowUntil(tx, initiativeId, now)) throw new PayoutNotAllowedError(payoutId, 'sigue abierto un plazo de devolución de 14 días', 'REFUND_WINDOW_OPEN');
+  if (await heldRefundHoldsPayout(tx, initiativeId, now)) throw new PayoutNotAllowedError(payoutId, 'lo no gastado de unos vales aún no se ha devuelto o lo revisa KORUM', 'REFUND_UNDER_REVIEW');
   // El dinero de un comercio cobrado y sin revisar ya cuenta para la meta, pero el centro aún puede rechazarlo y devolvérselo: liquidar antes lo
   // haría imposible (heredado del Sprint 3.5, punto 9). La iniciativa está bloqueada: nadie aprueba ni rechaza a un comercio mientras tanto.
   const unreviewed = await tx.sponsor.count({ where: { initiativeId, status: 'PENDING', paidAt: { not: null }, contribution: { status: 'COMPLETED' } } });

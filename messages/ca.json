@@ -838,6 +838,15 @@
         "version": "Versió nova",
         "effective": "S’aplica des del",
         "cta": "Llegir la versió nova"
+      },
+      "feeRefundCancelled": {
+        "subject": "La gestió de la teva aportació mensual ja està retornada",
+        "preheader": "Ja has recuperat el cobrament sencer ({charged}), gestió inclosa.",
+        "title": "Ja tens de tornada el cobrament sencer",
+        "bodyChargeback": "En cancel·lar la teva aportació mensual a {organization} dins dels 14 dies, et corresponia la devolució de la gestió ({fee}). Després vas reclamar aquest cobrament amb la teva targeta i se’t va retornar sencer ({charged}), gestió inclosa.",
+        "bodyRefund": "En cancel·lar la teva aportació mensual a {organization} dins dels 14 dies, et corresponia la devolució de la gestió ({fee}). Després se’t va retornar aquest cobrament sencer ({charged}), gestió inclosa.",
+        "nothingElse": "Per això no t’enviem a part la devolució de la gestió: ja la tens i no has de fer res.",
+        "charged": "Cobrament retornat sencer"
       }
     },
     "support": {
@@ -4780,7 +4789,8 @@
         "DESTINATION_ACCOUNT_MISSING": "L’entitat encara no té el seu compte a PAYCOMET.",
         "NOTHING_TO_PAY": "No queda res per liquidar en aquesta campanya.",
         "WINDOW_EXPIRED": "Alguns cobraments han passat els 90 dies en què PAYCOMET els pot enviar. L’equip de KORUM ho revisarà amb vosaltres.",
-        "REFUND_WINDOW_OPEN": "Qui va comprar encara pot demanar la devolució de 14 dies (després d’un canvi de data de l’esdeveniment o després de comprar vals). Podreu liquidar quan acabi aquest termini."
+        "REFUND_WINDOW_OPEN": "Qui va comprar encara pot demanar la devolució de 14 dies (després d’un canvi de data de l’esdeveniment o després de comprar vals). Podreu liquidar quan acabi aquest termini.",
+        "REFUND_UNDER_REVIEW": "El que no s’ha gastat d’uns vals d’aquesta campanya encara no s’ha retornat, o ho està revisant KORUM. No heu de fer res i no se us descompta res: podreu liquidar quan es resolgui."
       },
       "blockerCta": {
         "SPONSORS_PENDING": "Revisar els comerços",
@@ -4853,7 +4863,8 @@
         "FILE_EXTENSION_MISMATCH": "L’extensió del fitxer no coincideix amb el contingut. Canvia-li el nom o torna’l a desar.",
         "FILE_RETENTION_REQUIRED": "No hem pogut desar el fitxer. Torna-ho a provar.",
         "REFUND_WINDOW_OPEN": "Encara és obert un termini de devolució de 14 dies. Podreu liquidar quan acabi.",
-        "ENTITY_SUSPENDED": "L’entitat o la campanya estan suspeses: mentre duri no es liquida."
+        "ENTITY_SUSPENDED": "L’entitat o la campanya estan suspeses: mentre duri no es liquida.",
+        "REFUND_UNDER_REVIEW": "El que no s’ha gastat d’uns vals encara no s’ha retornat, o ho revisa KORUM. No heu de fer res: podreu liquidar quan es resolgui."
       },
       "pending": {
         "title": "Liquidació {reference} · esperant les signatures",
@@ -5822,11 +5833,16 @@
           "NOTHING_TO_PAY": "Després de les comissions no queda res per lliurar",
           "FUND_CHANGED": "El Fons ja no té el que s’havia de lliurar (un contracàrrec o un cobrament ja repartit)",
           "UNEXPECTED": "Una fallada inesperada: és al registre d’errors",
-          "OTHER": "Un altre motiu: mireu-lo a la fitxa de l’entitat"
+          "OTHER": "Un altre motiu: mireu-lo a la fitxa de l’entitat",
+          "REFUND_UNDER_REVIEW": "El que no s’ha gastat d’uns vals encara no s’ha retornat, o està retingut: s’allibera o s’anul·la a «Retrocessions en revisió»"
         }
       },
       "chargeback": {
         "open": "Obrir el cas {reference}"
+      },
+      "heldRefund": {
+        "open": "Revisar la devolució retinguda",
+        "title": "Devolució parcial retinguda: revisa-la amb PAYCOMET"
       }
     },
     "jobs": {
@@ -7681,7 +7697,85 @@
       "entityNotReached": "No es va poder demanar informació a l’entitat: no té cap persona signant a qui escriure.",
       "resultSent": "Resultat enviat per correu a qui signa per l’entitat.",
       "resultNotSent": "El resultat no va arribar a l’entitat: no tenia cap persona signant a qui escriure.",
-      "claimWaitsPayout": "Reclamar a l’entitat espera que la seva liquidació s’hagi enviat: aprovada, enviant-se o fallida, aquests diners encara no li han arribat."
+      "claimWaitsPayout": "Reclamar a l’entitat espera que la seva liquidació s’hagi enviat: aprovada, enviant-se o fallida, aquests diners encara no li han arribat.",
+      "held": {
+        "title": "{count, plural, =0 {Devolucions parcials retingudes} one {# devolució parcial retinguda} other {# devolucions parcials retingudes}}",
+        "hint": "El que no s’ha gastat d’uns vals o la gestió de la Guardiola que no s’ha enviat: al seu cobrament li va arribar una retrocessió o una devolució per un altre import, o la liquidació ja va repartir el cobrament. Revisa-ho amb PAYCOMET i allibera-la o anul·la-la. Mentre es pot resoldre aquí, la venda de vals espera per liquidar-se.",
+        "empty": "No hi ha cap devolució parcial retinguda.",
+        "kind": {
+          "pledge": "Gestió de la Guardiola",
+          "vouchers": "{count, plural, one {# val sense gastar} other {# vals sense gastar}}"
+        },
+        "status": {
+          "ON_HOLD": "Retinguda",
+          "OTHER": "Ja retornada"
+        },
+        "fields": {
+          "amount": "El que s’havia de retornar",
+          "escrow": "D’això, de la guardiola de la campanya",
+          "charged": "Cobrament",
+          "approvedAt": "Aprovada",
+          "order": "Comanda de PAYCOMET",
+          "campaign": "Campanya",
+          "campaignNumber": "núm. {id}"
+        },
+        "none": "Sense dada",
+        "notices": {
+          "title": "Avisos de PAYCOMET que esperen",
+          "none": "Cap.",
+          "CHARGEBACK": "Retrocessió",
+          "REFUND": "Devolució per un altre import",
+          "OTHER": "Avís no reconegut",
+          "unmatched": "no és pel cobrament sencer"
+        },
+        "dossier": "Expedient de l’aportació (PDF)",
+        "blocks": {
+          "ALREADY_REFUNDED": "Aquesta devolució ja es va enviar i PAYCOMET la va confirmar, però després va arribar un altre avís d’aquest cobrament: qui va pagar podria haver recuperat el cobrament sencer. No es resol aquí: comprova-ho amb PAYCOMET.",
+          "SENDING_UNKNOWN": "Aquesta devolució s’estava enviant i no hi va haver resposta: pot haver sortit ja. Resol-la primer a la seva alerta de devolució encallada, després de comprovar-ho amb PAYCOMET; després es revisa aquí.",
+          "NOTICE_UNMATCHED": "Un avís de PAYCOMET d’aquest cobrament no és pel cobrament sencer, així que no es pot assentar pel camí de sempre. No es resol aquí: comprova-ho amb PAYCOMET.",
+          "SETTLED_SALE": "La venda ja està liquidada: si s’anul·lés, els diners tornarien a una campanya tancada. No es resol aquí.",
+          "NOTICE_PENDING": "No es pot alliberar: hi ha un avís de PAYCOMET d’aquest cobrament sense assentar. Enviar-la retornaria els diners dues vegades a la mateixa persona.",
+          "NO_NOTICE": "No es pot anul·lar: no hi ha cap avís de PAYCOMET per assentar, així que qui va pagar no ha recuperat els diners per una altra via i perdria la seva devolució.",
+          "CHARGE_ALREADY_SPLIT": "No es pot alliberar: la liquidació ja va repartir aquest cobrament i la gestió no hi cap en el que queda. No es resol aquí: comprova-ho amb PAYCOMET.",
+          "REST_REFUND_PENDING": "No es pot anul·lar: la resta d’aquest cobrament ja està aprovada per retornar-se (la campanya no es va aconseguir). No es resol aquí: comprova-ho amb PAYCOMET.",
+          "NOTICE_IN_FLIGHT": "Un avís de PAYCOMET d’aquest cobrament s’està processant ara mateix. Espera uns minuts i recarrega la pàgina: s’haurà assentat o quedarà pendent de revisar."
+        },
+        "review": {
+          "label": "Revisar la devolució retinguda",
+          "question": "Què ha passat, segons PAYCOMET?",
+          "outcomes": {
+            "RELEASED": "Alliberar-la: s’envia a qui va pagar",
+            "CANCELLED": "Anul·lar-la: no es retorna"
+          },
+          "hints": {
+            "RELEASED": "Torna a pendent i la tasca de devolucions l’envia una sola vegada.",
+            "CANCELLED": "El seu contraassentament retorna a la campanya el recaptat i, alhora, {count, plural, one {s’assenta l’avís} other {s’assenten els # avisos}} de PAYCOMET pel camí de sempre, que treu la compra sencera de la venda. Si no es pot, no canvia res.",
+            "CANCELLED_PLEDGE": "El seu contraassentament retorna la gestió als ingressos de KORUM i, alhora, {count, plural, one {s’assenta l’avís} other {s’assenten els # avisos}} de PAYCOMET pel camí de sempre: qui va pagar ja va recuperar el cobrament sencer. Si no es pot, no canvia res."
+          },
+          "note": "Nota per a l’equip de KORUM",
+          "noteHint": "Què vas comprovar amb PAYCOMET. Queda a l’auditoria de KORUM; l’entitat només veu què es va decidir. Sense noms de qui va pagar, dades personals ni enllaços.",
+          "noteShort": "Escriu almenys {min} caràcters.",
+          "noteUnsafe": "Treu les dades personals (correu, telèfon, compte, DNI) i els enllaços.",
+          "submit": "Desar la revisió",
+          "sending": "Desant…",
+          "done": {
+            "RELEASED": "Devolució alliberada: s’enviarà en la propera passada.",
+            "CANCELLED": "Devolució anul·lada.",
+            "notices": "{count, plural, one {S’ha assentat l’avís de PAYCOMET.} other {S’han assentat els # avisos de PAYCOMET.}}"
+          },
+          "result": {
+            "FAILED": "No s’ha pogut desar. Torna-ho a provar.",
+            "REAUTH_REQUIRED": "Per revisar-la cal tornar a passar el segon factor.",
+            "INVALID_INPUT": "Revisa la sortida i la nota (sense dades personals ni enllaços).",
+            "NOT_FOUND": "Aquesta devolució ja no existeix.",
+            "NOT_HELD": "Aquesta devolució ja no està retinguda: una altra persona l’ha resolta o ja s’ha retornat.",
+            "NOT_ALLOWED": "Aquesta devolució ja no admet aquesta sortida. Recarrega la pàgina per veure el que admet.",
+            "NOTICE_FAILED": "Un avís de PAYCOMET d’aquest cobrament no es pot assentar (per exemple, el seu import no coincideix amb el cobrament), així que no s’ha canviat res. Comprova-ho amb PAYCOMET."
+          },
+          "reauthLink": "Tornar a passar el segon factor",
+          "reload": "Recarregar"
+        }
+      }
     },
     "chargebackFee": {
       "none": "Ara no s’assenta cap taxa per retrocessió.",
@@ -9954,7 +10048,9 @@
         "refund_reactivated": "Devolució reactivada",
         "refund_rejected": "Paycomet va rebutjar una devolució",
         "refund_resolved": "Devolució resolta a mà",
-        "refund_unknown": "Devolució amb resultat desconegut"
+        "refund_unknown": "Devolució amb resultat desconegut",
+        "partial_refund_reviewed": "Revisió d’una devolució de vals que estava retinguda",
+        "partial_refund_reviewed_internal": "Nota de la revisió d’una devolució parcial retinguda (només KORUM)"
       },
       "selfboost": {
         "executed": "Autoimpuls de KORUM executat"
@@ -10532,7 +10628,8 @@
           "skipped": "Avís de mes sense cobrament d’una aportació mensual",
           "failed": "Avís de cobrament fallit d’una aportació mensual",
           "cancelled": "Avís d’aportació mensual cancel·lada",
-          "termsChange": "Avís de canvi de les condicions de l’aportació mensual"
+          "termsChange": "Avís de canvi de les condicions de l’aportació mensual",
+          "feeRefundCancelled": "Gestió de la Guardiola ja retornada amb el cobrament sencer"
         },
         "idea": {
           "quorumReached": "Avís d’idea que arriba al quòrum",

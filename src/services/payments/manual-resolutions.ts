@@ -32,7 +32,8 @@ export async function resolveUnknownPartialRefund(db: Db, actor: VerifiedSuperad
     await revalidateActor(tx, actor, 'payment.resolve_unknown_refund', now);
     const contribution = await loadLockedContribution(tx, { id: contributionId });
     const refund = await tx.partialRefund.findUnique({ where: { contributionId }, select: { status: true, sendingAt: true } });
-    if (!contribution || refund?.status !== 'PENDING' || !refund.sendingAt) throw new RefundNotAllowedError(contributionId, 'no tiene una devolución parcial de resultado desconocido');
+    // También una retenida mientras se enviaba (Sprint 5.19c): sin la reserva vuelve a la revisión de la consola; devuelta, se asienta.
+    if (!contribution || (refund?.status !== 'PENDING' && refund?.status !== 'ON_HOLD') || !refund.sendingAt) throw new RefundNotAllowedError(contributionId, 'no tiene una devolución parcial de resultado desconocido');
     if (resolution.refunded) await settlePartialRefundInTx(tx, contributionId, now);
     else await tx.partialRefund.update({ where: { contributionId }, data: { sendingAt: null } });
     await tx.auditLog.create({

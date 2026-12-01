@@ -171,6 +171,20 @@ export type RefundIssuedVariant = 'full' | 'partial' | 'pledgeFee' | 'rest';
 export const refundIssuedKey = (contributionId: number, variant: RefundIssuedVariant = 'full'): string =>
   variant === 'pledgeFee' ? `refund.issued:${contributionId}:fee` : variant === 'rest' ? `refund.issued:${contributionId}:rest` : `refund.issued:${contributionId}`;
 
+/**
+ * La devolución de la gestión de Mi Hucha se anuló porque quien pagó ya recuperó el cobro entero (Sprint 5.19c, decisión 160): se le avisa para que no espere otra
+ * devolución. Una vez por cobro.
+ */
+export async function queuePledgeFeeRefundCancelled(tx: Db, contributionId: number, options: { feeCents: number; via: 'CHARGEBACK' | 'REFUND' }): Promise<void> {
+  const contribution = await tx.contribution.findUniqueOrThrow({ where: { id: contributionId }, select: { organizationId: true, userId: true, guestEmail: true, locale: true, totalChargedCents: true } });
+  const toAddress = await recipientOf(tx, contribution);
+  if (!toAddress) return;
+  await tx.outboxMessage.createMany({
+    data: [{ idempotencyKey: `pledge.feeRefundCancelled:${contributionId}`, templateKey: 'pledge.feeRefundCancelled', locale: contribution.locale, toAddress, userId: contribution.userId, organizationId: contribution.organizationId, payloadJson: { feeCents: options.feeCents, chargedCents: contribution.totalChargedCents, via: options.via } }],
+    skipDuplicates: true
+  });
+}
+
 export async function queueRefundIssued(tx: Db, contributionId: number, options: { amountCents?: number; variant?: RefundIssuedVariant } = {}): Promise<void> {
   const variant = options.variant ?? 'full';
   const contribution = await tx.contribution.findUniqueOrThrow({

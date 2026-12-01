@@ -1,4 +1,5 @@
 import { postJournal, reverseJournal } from '@/core/finance/ledger.service';
+import { PLEDGE_FEE_REASON } from '@/core/finance/partial-refund-review-rules';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
 import { PAYIN_KINDS, refundApprovalLines, refundExecutionLines } from '@/core/finance/payment-journals';
 import { syncHeldEvent } from '@/core/ticketing/held-event';
@@ -38,14 +39,29 @@ export class PaymentReconciliationError extends Error {
  * La devolución parcial de la gestión de Mi Hucha (`PartialRefund.reason`, Sprint 5.15): la única tras la que un cobro aún se puede devolver entero (el resto).
  * Vive aquí y no en `partial-refunds.ts`, que importa este módulo: así no hay importaciones en círculo.
  */
-export const PLEDGE_FEE_REFUND_REASON = 'PLEDGE_FEE_WITHDRAWAL';
+export const PLEDGE_FEE_REFUND_REASON = PLEDGE_FEE_REASON;
+
+/**
+ * La devolución parcial de un cobro que sigue valiendo: una anulada por el Super-Admin (Sprint 5.19c) es como si no existiera, porque su contra-asiento ya deshizo la
+ * aprobación y no se devolverá nunca. `null` si no la hay.
+ *
+ * Solo lo necesitan quienes leen el cobro mientras se anula: la anulación asienta en la misma transacción un aviso del cobro entero, que lo deja contracargado o
+ * devuelto. Así, tras confirmarse, el cobro de una anulada nunca sigue `COMPLETED`, y los lectores que solo miran cobros completados (la liquidación, el certificado,
+ * la salud de precios) no tienen que distinguirla.
+ */
+export function liveRefundOf(tx: Db, contributionId: number): Promise<{ reason: string; amountCents: number } | null> {
+  return tx.partialRefund.findFirst({ where: { contributionId, status: { not: 'CANCELLED' } }, select: { reason: true, amountCents: true } });
+}
+
+/** El mensaje de un error que se puede guardar o enseñar: los propios, que no llevan datos de personas (recortados); de cualquier otro, su tipo. */
+export const safeErrorMessage = (error: unknown, max: number = 500): string => (error instanceof PaymentReconciliationError ? error.message.slice(0, max) : error instanceof Error ? error.name : 'Error desconocido');
 
 /**
  * Lo que queda por devolver de un cobro cuando ya se devolvió (o se va a devolver) su gestión de Mi Hucha: lo cobrado menos esa gestión. `null` si el cobro no
  * tiene ninguna devolución parcial; lanza si tiene una de vales, que no admite devolver el resto (lo gastado es de la entidad).
  */
 async function refundRestOf(tx: Db, contribution: { id: number; totalChargedCents: number }): Promise<{ alreadyCents: number; restCents: number } | null> {
-  const partial = await tx.partialRefund.findUnique({ where: { contributionId: contribution.id }, select: { reason: true, amountCents: true } });
+  const partial = await liveRefundOf(tx, contribution.id);
   if (!partial) return null;
   if (partial.reason !== PLEDGE_FEE_REFUND_REASON) throw new RefundNotAllowedError(contribution.id, 'ya se devolvió lo no gastado de esta compra');
   return { alreadyCents: partial.amountCents, restCents: contribution.totalChargedCents - partial.amountCents };
@@ -56,7 +72,7 @@ async function refundRestOf(tx: Db, contribution: { id: number; totalChargedCent
  * vuelve a devolver. `0` si no la hay (también si la parcial es de vales: esas no se devuelven enteras después).
  */
 export async function refundedPledgeFeeCents(tx: Db, contributionId: number): Promise<number> {
-  const partial = await tx.partialRefund.findUnique({ where: { contributionId }, select: { reason: true, amountCents: true } });
+  const partial = await liveRefundOf(tx, contributionId);
   return partial?.reason === PLEDGE_FEE_REFUND_REASON ? partial.amountCents : 0;
 }
 
@@ -167,9 +183,18 @@ async function undoMatchingBonus(tx: Db, contribution: ContributionRow): Promise
  * cobro deshecho): ya no puede revender, y `CAMPAIGN_EXPIRY` acabaría devolviendo el dinero a quienes asistieron (decisión del 01-11-2026). Ni una campaña
  * redimensionada por votación (Sprint 4.4b): su fecha ya pasó y la votación ya decidió; se liquida lo que queda.
  */
+/**
+ * Vales que aún cuentan como vendidos de una compra cuyo pase ya anuló una devolución de lo no gastado (Sprint 5.14c): los gastados, que esa devolución no quitó.
+ * Solo se llega aquí deshaciendo el cobro entero tras anular esa devolución en la consola (Sprint 5.19c). 0 si el pase no lo anuló una devolución parcial.
+ */
+async function spentAfterPartialRefund(tx: Db, contributionId: number): Promise<number> {
+  const [pass, partial] = [await tx.ticketPass.findUnique({ where: { contributionId }, select: { quantity: true, revokedAt: true } }), await tx.partialRefund.findUnique({ where: { contributionId }, select: { vouchers: true } })];
+  return pass?.revokedAt && partial && partial.vouchers > 0 ? pass.quantity - partial.vouchers : 0;
+}
+
 export async function removeFromInitiative(tx: Db, contribution: ContributionRow, at: Date, payin: Pick<PayinToUndo, 'poolReleasedCents' | 'moved'> = { poolReleasedCents: 0 }): Promise<void> {
   const bonusCents = await undoMatchingBonus(tx, contribution);
-  const releasedTickets = await revokePassInTx(tx, contribution.id, at);
+  const releasedTickets = (await revokePassInTx(tx, contribution.id, at)) || (contribution.type === 'TICKET' ? await spentAfterPartialRefund(tx, contribution.id) : 0);
   let leavesRaised = contribution.amountCents + bonusCents;
   let leavesCount = 1;
   if (contribution.type === 'SPONSORSHIP' && contribution.sponsorId) {

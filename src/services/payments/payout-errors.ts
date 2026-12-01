@@ -18,6 +18,8 @@ export type PayoutBlockCode =
   | 'SIGNATURES'
   | 'WINDOW_EXPIRED'
   | 'REFUND_WINDOW_OPEN'
+  /** Una devolución parcial retenida que revisa el Super-Admin (Sprint 5.19c): liquidar antes dejaría su dinero fuera de la campaña ya cerrada. */
+  | 'REFUND_UNDER_REVIEW'
   /** KORUM ha suspendido la entidad o esa campaña (Sprint 5.10d) y no ha dejado liquidar su dinero: no sale nada hacia la entidad. */
   | 'ENTITY_SUSPENDED'
   /** Entrega automática (Sprint 5.19a2): aún no ha llegado el día 85 del cobro más antiguo, así que sin firmas no sale nada. */

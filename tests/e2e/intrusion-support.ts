@@ -449,6 +449,7 @@ export function consolePayload(name: string, victim: Victim): unknown {
     decideExemptReviewAction: { reviewId: 1, decision: { decision: 'APPROVE' } },
     // Sprint 5.19b: cerrar un contracargo en revisión (reclamándolo a la entidad) y la tasa por contracargo, solo del Super-Admin verificado.
     resolveChargebackCaseAction: { caseId: 1, decision: { outcome: 'CLAIMED_FROM_ENTITY', reason: 'OTHER_BREACH', explanation: 'Explicación escrita por la entidad A contra la entidad B.' } },
+    reviewHeldRefundAction: { contributionId: 1, review: { outcome: 'CANCELLED', note: 'Nota escrita por la entidad A contra la entidad B.' } },
     saveChargebackFeeAction: { feeCents: 0, expectedCents: 0 }
   };
   return (

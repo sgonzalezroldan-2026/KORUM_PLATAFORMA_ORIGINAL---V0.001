@@ -100,6 +100,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'chargeback.case_resolved',
     'chargeback.case_opened_internal',
     'chargeback.case_resolved_internal',
+    'payment.partial_refund_reviewed',
+    'payment.partial_refund_reviewed_internal',
     'payment.refund_after_settlement',
     'payment.refund_reactivated',
     'payment.refund_rejected',
@@ -325,6 +327,8 @@ export const KORUM_INTERNAL_ACTIONS: readonly string[] = [
   'tenant.access_denied_over_cap',
   // Contracargos en revisión que no afectan a la entidad (nada de ese dinero le llegó, Sprint 5.19b, decisión 159): solo en la consola.
   'chargeback.case_opened_internal', 'chargeback.case_resolved_internal',
+  // La revisión de una devolución parcial retenida con la nota del Super-Admin (Sprint 5.19c): la entidad ve la otra fila (qué se decidió, sin la nota).
+  'payment.partial_refund_reviewed_internal',
   'invoice.accepted', 'invoice.rejected', 'invoice.registration_issue', 'invoice.registration_resolved', 'invoice.registration_retry', 'invoice.registration_unknown'];
 
 /** Familia de seguridad: en el panel no se enseñan las filas que dejó el equipo de KORUM al consultar (serían sus consultas por otra puerta). */

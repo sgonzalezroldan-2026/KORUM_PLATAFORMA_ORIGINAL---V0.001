@@ -44,6 +44,7 @@ function payoutOutcome(done: Done): string | null {
     case 'NOT_GOAL':
     case 'SPONSORS_PENDING':
     case 'REFUND_WINDOW_OPEN':
+    case 'REFUND_UNDER_REVIEW':
       return 'notReady';
     case 'INVOICE_INVALID':
       return 'invoice';
