@@ -222,7 +222,7 @@ describe('Contracargos de un comercio cuyo dinero está en el Fondo', () => {
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 
-  it('la tarea diaria anula una liquidación pendiente cuyo Fondo cambió; ya liquidado, el contracargo lo asume KORUM', async () => {
+  it('la tarea diaria anula una liquidación pendiente cuyo Fondo cambió; ya liquidado, el contracargo queda en revisión (Sprint 5.19b)', async () => {
     const context = await team();
     const { contribution, later } = await toFund(context);
     const { payoutId } = await requestFundPayout(db, TEST_HMAC_SECRET, context.director, context.organization.id, { purpose: PURPOSE }, later);
@@ -237,7 +237,9 @@ describe('Contracargos de un comercio cuyo dinero está en el Fondo', () => {
     const { payoutId: done } = await signedFundPayout(executed, paid.later);
     expect(await settleSignedFundPayout(db, async () => mock, done, TEST_HMAC_SECRET, paid.later)).toEqual({ status: 'EXECUTED' });
     expect(await deliver('CHARGEBACK', paid.contribution.paycometOrder!, paid.contribution.totalChargedCents)).toMatchObject({ status: 200 });
-    expect(await journalLines({ kind: 'CHARGEBACK', contributionId: paid.contribution.id })).toEqual({ 'DEBIT:CHARGEBACK_LOSSES': 25_000, 'DEBIT:KORUM_REVENUE_SPONSOR_FEE': 3_750, 'DEBIT:TAX_PAYABLE_VAT': 788, 'CREDIT:PSP_CLEARING': 29_538 });
+    expect(await journalLines({ kind: 'CHARGEBACK', contributionId: paid.contribution.id })).toEqual({ 'DEBIT:CHARGEBACKS_IN_REVIEW': 25_000, 'DEBIT:KORUM_REVENUE_SPONSOR_FEE': 3_750, 'DEBIT:TAX_PAYABLE_VAT': 788, 'CREDIT:PSP_CLEARING': 29_538 });
+    // Lo liquidado con el Fondo llegó entero a la entidad: es lo que se le podría reclamar.
+    expect(await db.chargebackCase.findUniqueOrThrow({ where: { contributionId: paid.contribution.id } })).toMatchObject({ kind: 'SETTLED', amountCents: 25_000, claimableCents: 25_000 });
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 });

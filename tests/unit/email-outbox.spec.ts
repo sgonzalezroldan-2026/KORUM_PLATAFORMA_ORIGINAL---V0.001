@@ -121,6 +121,9 @@ const SAMPLES: Record<string, unknown> = {
   // Entrega automática (Sprint 5.19a2, decisión 148): a quienes firman y al email general de la entidad.
   'payout.autoDelivered': { initiativeId: 7, payoutId: 12, amountCents: 561_000 },
   'activityFund.autoDelivered': { payoutId: 4, amountCents: 25_000 },
+  // Contracargo de algo ya liquidado (Sprint 5.19b, decisión 53): a quienes firman, sin datos de quien pagó.
+  'chargeback.caseOpened': { caseId: 12, initiativeId: 7, amountCents: 2_500, chargedAt: '2026-10-02T10:00:00.000Z' },
+  'chargeback.caseResolved': { caseId: 12, initiativeId: 7, outcome: 'CLAIMED_FROM_ENTITY', amountCents: 2_500, reason: 'EVENT_NOT_HELD', explanation: 'El evento anunciado para el 4 de octubre no se celebró y no se avisó a las familias.' },
   // Medallas que suben solas (Sprint 5.18a).
   'medal.levelUp': { rank: 2, grantCents: 50_000, availableCents: 70_000, campaigns: 2, period: '2026-2027', grantLastDay: '2027-02-28' },
   // Exenciones con plazo (Sprint 5.18a2): lo que hay sin comisión y hasta cuándo, y el recordatorio de los 15 días.
@@ -178,6 +181,42 @@ const SAMPLES: Record<string, unknown> = {
 
 const render = (templateKey: string, locale: (typeof LOCALES)[number], overrides: Partial<RenderEmailInput> = {}) =>
   renderEmail({ templateKey, locale, payload: SAMPLES[templateKey], createdAt: NOW, appUrl: APP_URL, organization: ORGANIZATION, initiative: initiative(), qrSecret: QR_SECRET, ...overrides });
+
+describe('Sprint 5.19b · contracargo de algo ya liquidado', () => {
+  it('al abrirse: qué ha pasado, que no se descuenta nada, cómo contestar citando la referencia y el botón al buzón prioritario; nunca quién pagó', async () => {
+    for (const locale of LOCALES) {
+      const opened = await render('chargeback.caseOpened', locale);
+      expect(opened.subject, locale).toContain('CB-12');
+      expect(opened.text, locale).toContain('CB-12');
+      expect(opened.text, locale).toContain(`${APP_URL}${locale === 'es' ? '' : `/${locale}`}/panel/colegio-sol/soporte#support-korum`);
+    }
+    const opened = await render('chargeback.caseOpened', 'es');
+    expect(opened.text).toContain('No se os descuenta nada');
+    expect(opened.text).toMatch(/25,00\s€ os llegaron y ya se os habían liquidado/);
+    expect(opened.text).not.toContain('@');
+  });
+
+  it('al cerrarse: el resultado con su motivo y la explicación; el importe reclamado solo cuando se reclama; siempre se puede pedir otra revisión', async () => {
+    const claimed = await render('chargeback.caseResolved', 'es');
+    expect(claimed.subject).toMatch(/^Contracargo: os reclamamos 25,00\s€ \(CB-12\)$/);
+    expect(claimed.text).toContain('El evento no se celebró o fue muy distinto de lo anunciado');
+    expect(claimed.text).toContain('Explicación de KORUM: El evento anunciado para el 4 de octubre no se celebró');
+    // Condiciones para entidades §7.4: la documentación en que se apoya la conclusión, a quien la pida.
+    expect(claimed.text).toContain('Si queréis la documentación en que se apoya esta conclusión');
+    // Una explicación de 2.000 caracteres con emojis cabe (se cuenta como la base de datos); una de más, no.
+    expect((await render('chargeback.caseResolved', 'es', { payload: { caseId: 12, initiativeId: 7, outcome: 'WON', amountCents: 2_500, explanation: '👍'.repeat(2_000) } })).subject).toContain('CB-12');
+    await expect(render('chargeback.caseResolved', 'es', { payload: { caseId: 12, initiativeId: 7, outcome: 'WON', amountCents: 2_500, explanation: '👍'.repeat(2_001) } })).rejects.toThrow();
+    expect(claimed.text).toContain('punto 7.6');
+    expect(claimed.text).toContain('se revise de nuevo');
+    for (const outcome of ['WON', 'ASSUMED_BY_KORUM'] as const) {
+      for (const locale of LOCALES) {
+        const closed = await render('chargeback.caseResolved', locale, { payload: { caseId: 12, initiativeId: 7, outcome, amountCents: 2_500, explanation: 'Explicación suficiente para la entidad.' } });
+        expect(closed.subject, `${outcome}:${locale}`).toContain('CB-12');
+        expect(closed.text, `${outcome}:${locale}`).not.toContain('7.6');
+      }
+    }
+  });
+});
 
 describe('Sprint 5.19a2 · avisos de la entrega automática', () => {
   it('a quien firma: qué ha pasado, por qué, que no hay nada que firmar ni justificar, y el botón a su panel; sin hablar de firmas dadas', async () => {

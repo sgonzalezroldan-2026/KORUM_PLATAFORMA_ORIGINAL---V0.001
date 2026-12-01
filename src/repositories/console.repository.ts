@@ -5,12 +5,14 @@ import { loadInitiativePopup, type InitiativePopupView } from '@/services/admin/
 import { listOrganizationsForConsole, loadOrganization360, type Org360View, type OrgListRow } from '@/services/admin/org-360-data';
 import { loadPricingHealth, type PricingHealthView } from '@/services/admin/pricing-health-data';
 import type { BiFilters } from '@/core/finance/bi-summary';
-import { authorizeConsoleSession, requeueTemplateOf } from '@/services/admin/console-alerts.service';
+import { authorizeConsoleSession, requeueTemplateOf, resolvableIdOf } from '@/services/admin/console-alerts.service';
 import { loadConsoleSupport, type ConsoleSupportView } from '@/services/admin/console-support.service';
 import { loadExemptCampaigns, type ExemptCampaignRow } from '@/services/admin/exempt-campaigns';
 import { countPendingExemptReviews, loadExemptReviewTray, type ExemptReviewTrayItem } from '@/services/admin/exempt-review-tray';
 import { loadGlobalRulesView, loadMedalsView, type GlobalRulesView, type MedalsView } from '@/services/admin/global-rules.service';
 import { loadGoalCaps } from '@/services/admin/goal-cap.service';
+import { loadChargebackFee } from '@/services/admin/chargeback-fee.service';
+import { countOpenChargebackCases, loadChargebackCases, type ChargebackCasesView } from '@/services/admin/chargeback-cases.service';
 import { loadSplitsToResolve, type SplitToResolve } from '@/services/admin/payout-review.service';
 import { loadSettingsView, type SettingsView, type SettingsViewOptions } from '@/services/admin/platform-settings-view';
 import type { SettingsRuntime } from '@/services/admin/settings-runtime';
@@ -21,8 +23,6 @@ import { authorizeSuperadmin, recordAudit, recordKorumEntityAccess, TenantAccess
  * `superadmin.access` al Super-Admin). La consola completa (BI, ficha 360º, ajustes) llega con los sprints 5.x.
  */
 
-/** Alertas cuyo `targetId` es el identificador de un cobro o de una factura que una persona puede resolver desde la consola. */
-const RESOLVABLE_TARGETS = { REFUND_STUCK: 'Contribution', INVOICE_STUCK: 'Invoice' } as const;
 
 export interface ConsoleAlert {
   id: string;
@@ -128,8 +128,8 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
     db.supportTicket.count({ where: { target: 'SUPERADMIN', status: { in: ['OPEN', 'IN_PROGRESS'] } } })
   ]);
   const alerts: ConsoleAlert[] = rawAlerts.map((alert) => {
-    const resolvableType = alert.type === 'REFUND_STUCK' || alert.type === 'INVOICE_STUCK' ? RESOLVABLE_TARGETS[alert.type] : null;
-    const resolvableId = resolvableType !== null && alert.targetType === resolvableType && alert.targetId !== null && /^\d{1,10}$/.test(alert.targetId) ? Number(alert.targetId) : null;
+    // El caso que cierra la alerta: la misma tabla con la que el botón genérico se niega a cerrarla.
+    const resolvableId = resolvableIdOf(alert);
     return {
       id: alert.id,
       type: alert.type,
@@ -145,8 +145,8 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;
-  const [activityFunds, splitsToResolve, exemptReviews] = await Promise.all([listActivityFunds(db), loadSplitsToResolve(db), countPendingExemptReviews(db, new Date())]);
-  return { organizations, pendingKyb, alerts, openAlerts, criticalAlerts, jobs, activityFunds, splitsToResolve, supportWaiting, exemptReviews };
+  const [activityFunds, splitsToResolve, exemptReviews, openChargebacks] = await Promise.all([listActivityFunds(db), loadSplitsToResolve(db), countPendingExemptReviews(db, new Date()), countOpenChargebackCases(db)]);
+  return { organizations, pendingKyb, alerts, openAlerts, criticalAlerts, jobs, activityFunds, splitsToResolve, supportWaiting, exemptReviews, openChargebacks };
 }
 
 /**
@@ -157,6 +157,15 @@ export async function getConsoleExemptReviews(db: KorumPrismaClient, actor: Sess
   await authorizeConsoleSession(db, actor, 'console.exempt_reviews', 'Initiative');
   const [pending, published] = await Promise.all([loadExemptReviewTray(db), loadExemptCampaigns(db)]);
   return { pending, published };
+}
+
+/**
+ * Contracargos en revisión (Sprint 5.19b, decisión 53): los abiertos, con lo que hace falta para discutirlos con el banco, y los últimos cerrados. Con el segundo
+ * factor de la sesión; abrirla queda en la auditoría. Cerrar un caso pide además el segundo factor reciente.
+ */
+export async function getConsoleChargebacks(db: KorumPrismaClient, actor: SessionActor, focusId: number | null = null): Promise<ChargebackCasesView> {
+  await authorizeConsoleSession(db, actor, 'console.chargebacks', 'Console');
+  return loadChargebackCases(db, focusId);
 }
 
 /** Negocio de la consola: ingresos reales (libro mayor) y proyectados, tablas y alertas 💎 / 🚨 (Sprint 5.1). */
@@ -232,19 +241,22 @@ export interface ConsoleRulesView {
   exemptCampaigns: ExemptCampaignRow[];
   /** Meta máxima global (Sprint 5.18b, decisión 146). `null`: sin límite. */
   goalCapCents: number | null;
+  /** Tasa de PAYCOMET por cada contracargo (Sprint 5.19b, decisión 72), en céntimos. */
+  chargebackFeeCents: number;
 }
 
 export async function getConsoleRules(db: KorumPrismaClient, actor: SessionActor): Promise<ConsoleRulesView> {
   await authorizeConsoleSession(db, actor, 'console.rules', 'Console');
-  const [rules, medals, categories, pricing, exemptCampaigns, goalCaps] = await Promise.all([
+  const [rules, medals, categories, pricing, exemptCampaigns, goalCaps, chargebackFeeCents] = await Promise.all([
     loadGlobalRulesView(db),
     loadMedalsView(db),
     db.globalCategory.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { name: true, icon: true, rule: true } }),
     loadPricingHealth(db),
     loadExemptCampaigns(db),
-    loadGoalCaps(db)
+    loadGoalCaps(db),
+    loadChargebackFee(db)
   ]);
-  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents };
+  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents, chargebackFeeCents };
 }
 
 /**

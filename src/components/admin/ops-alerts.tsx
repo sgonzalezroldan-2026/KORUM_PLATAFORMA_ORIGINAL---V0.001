@@ -1,11 +1,13 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { EmptyState } from '@/components/ui/empty-state';
+import { chargebackReference } from '@/core/finance/chargeback-review-rules';
+import { Link } from '@/i18n/navigation';
 import type { ConsoleAlert, ConsoleJobRun } from '@/repositories/console.repository';
 import { BlockedMoneyAlert } from './blocked-money-alert';
 import { RequeueEmailsButton, ResolveAlertButton, StuckResolver } from './alert-actions';
 
 /** Tipos de descuadre que la conciliación puede registrar (`detailJson.kind`): cualquier otro valor no se pinta (no tiene texto). */
-const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH']);
+const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH', 'CHARGEBACK_MISMATCH']);
 const SEVERITY_STYLE = { CRITICAL: 'bg-red-100 text-red-950', WARNING: 'bg-amber-100 text-amber-950', INFO: 'bg-slate-100 text-slate-900' } as const;
 /** Las horas se ven en la hora de España: el servidor puede estar en UTC y una hora de diferencia en una alerta confunde. */
 const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
@@ -48,6 +50,11 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
             </div>
             {alert.type === 'PAYOUT_BLOCKED' || alert.type === 'ACTIVITY_FUND_WINDOW' ? (
               <BlockedMoneyAlert alertId={alert.id} type={alert.type} figures={alert.figures} describedBy={`alert-title-${alert.id}`} />
+            ) : alert.type === 'CHARGEBACK_IN_REVIEW' && alert.resolvableId !== null ? (
+              // Un contracargo en revisión se cierra solo desde su caso, con su asiento y el aviso a la entidad.
+              <Link href={`/admin/contracargos?caso=${alert.resolvableId}#caso-${alert.resolvableId}`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-chargeback-link">
+                {t('alerts.chargeback.open', { reference: chargebackReference(alert.resolvableId) })}
+              </Link>
             ) : (alert.type === 'REFUND_STUCK' || alert.type === 'INVOICE_STUCK') && alert.resolvableId !== null ? (
               <StuckResolver alertType={alert.type} id={alert.resolvableId} />
             ) : (

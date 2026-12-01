@@ -1,3 +1,4 @@
+import type { ChargebackOutcomeKey } from '@/core/finance/chargeback-review-rules';
 /**
  * Expediente exportable (Sprint 5.8b, trazabilidad): lo que se sabe de una aportación, de una campaña o de una liquidación, reunido en un PDF para una
  * reclamación, un contracargo o una inspección. Aquí solo está la forma de los datos (lo que viaja en la dirección web, en `dossier-request.ts`); los carga
@@ -202,6 +203,10 @@ export interface DossierContributionView {
   notifications: Array<{ receivedAt: Date; transactionType: string; response: string; amountCents: number | null; status: string }>;
   /** Liquidaciones que repartieron este cobro. */
   splits: Array<{ source: 'campaign' | 'fund'; payoutId: number; amountCents: number; status: string; executedAt: Date | null }>;
+  /** Lecturas de su QR en la puerta o en el puesto de canje (Sprint 5.19b, decisión 72): la prueba de que se usó. Sin quién lo leyó. */
+  checkIns: Array<{ at: Date; quantity: number; accepted: boolean; offline: boolean }>;
+  /** Su caso de contracargo, si el banco lo retiró con el dinero ya fuera de la hucha (Sprint 5.19b, decisión 53). */
+  chargebackCase: { reference: string; status: 'OPEN' | 'RESOLVED'; outcome: ChargebackOutcomeKey | null; amountCents: number; claimableCents: number; openedAt: Date; resolvedAt: Date | null } | null;
 }
 
 /**

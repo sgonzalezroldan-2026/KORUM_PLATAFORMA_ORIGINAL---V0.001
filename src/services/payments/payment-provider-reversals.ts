@@ -1,5 +1,6 @@
 import { postJournal } from '@/core/finance/ledger.service';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
+import { toReviewLines } from '@/core/finance/chargeback-review-rules';
 import { chargebackLines, type ChargebackMode } from '@/core/finance/payment-journals';
 import { revokePassInTx } from '@/core/ticketing/ticket-issuance';
 import type { Db } from '@/lib/db';
@@ -10,6 +11,7 @@ import { korumLossDebits, rectifySponsorFeeAfterReversal, retireMatchingPool } f
 import { refreshSponsorCategory } from '@/services/sponsors/sponsor-category';
 import type { InvoicingContext } from './sponsorship-events';
 import { applyConfirmedPartialRefundInTx, assertNoPartialRefund } from './partial-refunds';
+import { openChargebackCaseInTx, postChargebackFeeInTx } from './chargeback-review';
 
 /**
  * Lo que Paycomet avisa que ya ha pasado con un cobro (Sprint 2.1, separado de `payment-reversals.ts` en el 4.2b): una devolución hecha (pedida por
@@ -95,7 +97,12 @@ export async function applyConfirmedRefundInTx(tx: Db, notification: PaymentNoti
   await settleRefundInTx(tx, contribution.id, occurredAt);
 }
 
-/** Contracargo: asiento, estado `CHARGEBACK` y progreso recalculado, según dónde esté el dinero. Repetirlo no hace nada. */
+/**
+ * Contracargo: asiento, estado `CHARGEBACK` y progreso recalculado, según dónde esté el dinero. Repetirlo no hace nada.
+ *
+ * Lo que ya no estaba en la hucha (liquidado a la entidad, o ya devuelto) **no se asume al momento** (Sprint 5.19b, decisión 53): queda en
+ * `CHARGEBACKS_IN_REVIEW` y abre un caso que el Super-Admin cierra (`chargeback-review.ts`). La tasa de PAYCOMET se asienta con cada contracargo.
+ */
 export async function applyChargebackInTx(tx: Db, notification: PaymentNotification, occurredAt: Date): Promise<boolean> {
   const { order } = notification;
   const contribution = await loadLockedContribution(tx, { paycometOrder: order });
@@ -111,6 +118,7 @@ export async function applyChargebackInTx(tx: Db, notification: PaymentNotificat
   const payin = mode === 'IN_ESCROW' ? await payinLinesOf(tx, contribution, laterOf(occurredAt)) : { lines: [], poolReleasedCents: 0 };
   // Sin la hucha, lo asume KORUM; pero el sobrante de una bolsa Matching 2x sigue en la bolsa y sale de ella (antes de apagarla).
   const lossLines = mode === 'KORUM_LOSS' ? await korumLossLines(tx, contribution) : null;
+  const review = toReviewLines(lossLines ?? chargebackLines(mode, payin.lines, contribution.organizationId, contribution.totalChargedCents), contribution.organizationId);
   await postJournal(tx, {
     idempotencyKey: `payment:chargeback:${contribution.id}`,
     kind: 'CHARGEBACK',
@@ -121,7 +129,7 @@ export async function applyChargebackInTx(tx: Db, notification: PaymentNotificat
     paycometReference: order,
     occurredAt,
     createdById: 'webhook',
-    lines: lossLines ?? chargebackLines(mode, payin.lines, contribution.organizationId, contribution.totalChargedCents)
+    lines: review.lines
   });
   if (mode === 'IN_ESCROW') await removeFromInitiative(tx, contribution, laterOf(occurredAt), payin);
   else {
@@ -131,7 +139,12 @@ export async function applyChargebackInTx(tx: Db, notification: PaymentNotificat
   // La factura del fee de un contracargo no se rectifica sola: lo decide la asesoría fiscal (impago); queda la alerta para no perderla de vista.
   await rectifySponsorFeeAfterReversal(tx, contribution, 'CHARGEBACK', undefined, occurredAt);
   await tx.auditLog.create({
-    data: { actorType: 'WEBHOOK', organizationId: contribution.organizationId, action: 'payment.chargeback', targetType: 'Contribution', targetId: String(contribution.id), metadataJson: { mode, amountCents: notification.amountCents, initiativeId: contribution.initiativeId } }
+    data: { actorType: 'WEBHOOK', organizationId: contribution.organizationId, action: 'payment.chargeback', targetType: 'Contribution', targetId: String(contribution.id), metadataJson: { mode, amountCents: notification.amountCents, initiativeId: contribution.initiativeId, inReviewCents: review.inReviewCents } }
   });
+  const feeCents = await postChargebackFeeInTx(tx, contribution, occurredAt);
+  if (review.inReviewCents > 0) {
+    // Se abre con la hora de proceso (no la del banco, que puede venir desfasada): el cierre siempre es posterior.
+    await openChargebackCaseInTx(tx, { contribution, kind: contribution.status === 'REFUNDED' ? 'ALREADY_REFUNDED' : 'SETTLED', inReviewCents: review.inReviewCents, fromEscrow: mode === 'IN_ESCROW', feeCents, at: new Date() });
+  }
   return true;
 }

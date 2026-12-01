@@ -341,7 +341,7 @@ describe('Más caminos de devolución de un comercio (auditoría financiera del 
     expect(invoices[1]).toMatchObject({ totalAmountCents: -4_538, issuerName: 'KORUM Pruebas, S.L.' });
   });
 
-  it('contracargo con la iniciativa ya liquidada: el sobrante de la bolsa sale de la bolsa y solo el resto es pérdida; la factura queda en la consola', async () => {
+  it('contracargo con la iniciativa ya liquidada: el sobrante de la bolsa sale de la bolsa y solo el resto queda en revisión; la factura queda en la consola', async () => {
     const { organization, init, directorActor } = await team();
     const { sponsor, order, contribution } = await paidSponsor(organization.slug, init.id, { matchingPool: true });
     await approveSponsor(db, directorActor, organization.id, { sponsorId: sponsor.id }, options);
@@ -352,7 +352,9 @@ describe('Más caminos de devolución de un comercio (auditoría financiera del 
     const journal = await db.ledgerJournal.findFirstOrThrow({ where: { contributionId: contribution.id, kind: 'CHARGEBACK' }, include: { entries: true } });
     const amounts = Object.fromEntries(journal.entries.map((entry) => [`${entry.direction}:${entry.account}`, entry.amountCents]));
     // El IVA de la entidad, ya en su Fondo y sin liquidar, sale de allí (Sprint 5.16a): la entidad ya no lo podrá liquidar.
-    expect(amounts).toEqual({ 'DEBIT:MATCHING_POOL': 20_000, 'DEBIT:ORG_ACTIVITY_FUND': 5_250, 'DEBIT:CHARGEBACK_LOSSES': contribution.totalChargedCents - 20_000 - 5_250, 'CREDIT:PSP_CLEARING': contribution.totalChargedCents });
+    expect(amounts).toEqual({ 'DEBIT:MATCHING_POOL': 20_000, 'DEBIT:ORG_ACTIVITY_FUND': 5_250, 'DEBIT:CHARGEBACKS_IN_REVIEW': contribution.totalChargedCents - 20_000 - 5_250, 'CREDIT:PSP_CLEARING': contribution.totalChargedCents });
+    // Sprint 5.19b: de lo que está en revisión, solo lo liberado de la bolsa llegó a la campaña (la gestión y su IVA eran de KORUM).
+    expect(await db.chargebackCase.findUniqueOrThrow({ where: { contributionId: contribution.id } })).toMatchObject({ kind: 'SETTLED', amountCents: contribution.totalChargedCents - 25_250, claimableCents: 5_000 });
     expect((await getAccountBalance(db, 'MATCHING_POOL', { initiativeId: init.id, sponsorId: sponsor.id })).balanceCents).toBe(0);
     expect(await initiativeOf(init.id)).toMatchObject({ matchingPoolTotalCents: 0, matchingPoolRemainingCents: 0, matchingSponsorName: null });
     const invoice = await db.invoice.findFirstOrThrow({ where: { sponsorId: sponsor.id, invoiceType: 'F1' } });

@@ -1,0 +1,190 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { mockNotificationSecrets } from '@/services/payments/provider-factory';
+import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
+import { emailTo, withE2eDb } from './auth-support';
+import { E2E_SCHEMA } from './e2e-database';
+import { E2E_SERVER_ENV } from './e2e-env';
+import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
+import { registerEntityAndEnterPanel } from './panel-support';
+
+/**
+ * Sprint 5.19b · Contracargo de algo ya liquidado (QA-PAY17), en el navegador. Una familia paga 25 € y 1,80 € de aportación voluntaria a una campaña que la entidad
+ * ya ha liquidado; después reclama el pago con su tarjeta. Nada se descuenta a la entidad: quien firma recibe la petición de información con la referencia del
+ * caso y la consola lo enseña en «Contracargos», con el expediente para la disputa. El Super-Admin lo cierra reclamando a la entidad lo que llegó a la campaña
+ * (con motivo y explicación): quien firma recibe el resultado y el registro de actividad de la entidad lo anota. En escritorio, además, la tasa por contracargo del
+ * motor de reglas. axe, 430 px, sin textos sin traducir ni errores de consola.
+ */
+
+const server = expect.configure({ timeout: 30_000 });
+const EXPLANATION = 'El evento anunciado no se celebró y no se avisó a las familias; no consta ninguna lectura del QR.';
+test.describe.configure({ timeout: 300_000 });
+
+const provider = new MockPaycometProvider({ secrets: mockNotificationSecrets(String(E2E_SERVER_ENV.DATA_HMAC_SECRET)) });
+
+/** Lo que Paycomet avisaría, firmado como lo firma el simulador del servidor de pruebas. */
+async function notify(request: APIRequestContext, kind: 'PAYMENT' | 'CHARGEBACK', order: string, amountCents: number) {
+  const { rawBody, contentType } = provider.buildNotification({ kind, order, amountCents });
+  const response = await request.post('/api/webhooks/paycomet', { data: rawBody, headers: { 'content-type': contentType } });
+  expect(response.status()).toBe(200);
+}
+
+async function runOutbox(request: APIRequestContext) {
+  await withE2eDb((db) => db.query(`INSERT INTO "Job" ("idempotencyKey", "type", "payloadJson", "runAt", "updatedAt") VALUES ($1, 'OUTBOX_DISPATCH'::"JobType", '{}', now(), now())`, [`OUTBOX_DISPATCH:e2e-${randomUUID()}`]));
+  const response = await request.get('/api/cron/outbox-dispatch', { headers: { authorization: `Bearer ${E2E_SERVER_ENV.CRON_SECRET}` } });
+  expect(response.status()).toBe(200);
+}
+
+/** Una campaña de la entidad, ya liquidada, con un cobro de 26,80 € (25 € para la campaña y 1,80 € de aportación voluntaria). Devuelve su pedido. */
+async function settledCampaignWithPayment(request: APIRequestContext, slug: string, title: string): Promise<{ initiativeId: number; order: string }> {
+  const { initiativeId, organizationId } = await withE2eDb(async (db) => {
+    const { rows: columns } = await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = 'Initiative' ORDER BY ordinal_position`, [E2E_SCHEMA]);
+    const skip = new Set(['id', 'walletEscrowId', 'organizationId', 'sourceIdeaId', 'gatePinHash', 'gatePinExpiresAt', 'title', 'status', 'stepIndex', 'raisedCents', 'goalCents', 'closesAt', 'totalContributions', 'matchingPoolTotalCents', 'matchingPoolRemainingCents', 'matchingSponsorName', 'firstPayinAt', 'beforeFileId', 'afterFileId', 'coverFileId', 'closedAt']);
+    const copy = columns.map((row) => row.column_name as string).filter((name) => !skip.has(name));
+    const { rows } = await db.query(
+      `INSERT INTO "Initiative" (${copy.map((name) => `"${name}"`).join(', ')}, "walletEscrowId", "organizationId", "title", "status", "stepIndex", "raisedCents", "goalCents", "closesAt")
+       SELECT ${copy.map((name) => `i."${name}"`).join(', ')}, $1, (SELECT id FROM "Organization" WHERE slug = $2), $3, 'FUNDRAISING'::"InitiativeStatus", 4, 0, 100000, now() + interval '30 days'
+       FROM "Initiative" i JOIN "Organization" o ON o.id = i."organizationId" WHERE o.slug = 'cervantes' AND i.format = 'BUDGET' ORDER BY i.id LIMIT 1 RETURNING id, "organizationId"`,
+      [`WLT-ESC-${randomUUID().slice(0, 6).toUpperCase()}`, slug, title]
+    );
+    return { initiativeId: Number(rows[0].id), organizationId: String(rows[0].organizationId) };
+  });
+  const order = `KD${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+  await withE2eDb((db) =>
+    db.query(
+      `INSERT INTO "Contribution" ("organizationId", "initiativeId", "fiscalYear", "type", "amountCents", "guaranteeContributionCents", "totalChargedCents", "paymentMethod", "paycometOrder", "status", "guestEmail")
+       VALUES ($1, $2, EXTRACT(YEAR FROM now())::int, 'DONATION', 2500, 180, 2680, 'BIZUM', $3, 'PENDING', $4)`,
+      [organizationId, initiativeId, order, `familia-${randomUUID().slice(0, 8)}@familias.example`]
+    )
+  );
+  await notify(request, 'PAYMENT', order, 2_680);
+  // Liquidada: basta con una liquidación hecha para que el dinero ya no esté en la hucha.
+  await withE2eDb((db) =>
+    db.query(
+      `INSERT INTO "EscrowPayout" ("organizationId", "initiativeId", "destinationType", "beneficiaryName", "netPaidCents", "korumFeeSettledCents", "status", "purposeConfirmedAt", "updatedAt")
+       VALUES ($1, $2, 'ORGANIZATION', 'AMPA', 2500, 0, 'EXECUTED', now(), now())`,
+      [organizationId, initiativeId]
+    )
+  );
+  return { initiativeId, order };
+}
+
+async function checkPage(page: Page, isMobile: boolean) {
+  if (isMobile) await expectMobileStackIsOneColumn(page);
+  await expectNoHorizontalOverflow(page);
+  await expectNoMissingTranslations(page);
+  await expectNoSeriousA11yViolations(page);
+}
+
+test('contracargo de algo ya liquidado → en revisión sin descontar nada → petición de información → cierre reclamándolo a la entidad → resultado y registro', async ({ page, browser, request, isMobile }, testInfo) => {
+  const errors = trackConsoleErrors(page);
+  // La entidad, con quien firma (los avisos a quienes firman nunca van a un Super-Admin), y en otra ventana el Super-Admin, con su segundo factor recién pasado.
+  const entity = await registerEntityAndEnterPanel(page, isMobile);
+  await withE2eDb((db) => db.query(`UPDATE "Organization" SET "kybStatus" = 'VERIFIED', "paycometSplitId" = $2 WHERE slug = $1`, [entity.slug, `split-e2e-${randomUUID().slice(0, 8)}`]));
+  const adminContext = await browser.newContext({ viewport: page.viewportSize() ?? undefined, isMobile, hasTouch: isMobile });
+  const admin = await adminContext.newPage();
+  const adminErrors = trackConsoleErrors(admin);
+  const korum = await registerEntityAndEnterPanel(admin, isMobile);
+  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now() WHERE lower("email") = lower($1)`, [korum.director]));
+  const title = `Excursión al museo ${testInfo.project.name} ${Date.now().toString(36)}`;
+  const { order } = await settledCampaignWithPayment(request, entity.slug, title);
+
+  const since = Date.now();
+  await notify(request, 'CHARGEBACK', order, 2_680);
+  const caseId = await withE2eDb(async (db) => Number((await db.query(`SELECT c.id FROM "ChargebackCase" c JOIN "Contribution" k ON k.id = c."contributionId" WHERE k."paycometOrder" = $1`, [order])).rows[0].id));
+  const reference = `CB-${caseId}`;
+
+  // --- Quien firma recibe la petición de información, con la referencia y sin datos de quien pagó ---
+  await runOutbox(request);
+  const opened = await emailTo(entity.director, since, (text) => text.includes(reference) && text.includes('No se os descuenta nada'));
+  expect(opened).toContain(`/panel/${entity.slug}/soporte#support-korum`);
+  // Nunca quién pagó: ni su email ni su nombre (la familia pagó como invitada con un email «familia-…»).
+  expect(opened).not.toMatch(/familia-[0-9a-f]{8}@/);
+
+  // --- La consola: el enlace con lo que hay en revisión y la bandeja con el caso ---
+  await admin.goto('/admin');
+  await server(admin.getByTestId('nav-chargebacks')).toContainText(/Contracargos \(\d+ en revisión\)/);
+  await admin.getByTestId('nav-chargebacks').click();
+  await expect(admin).toHaveURL(/\/admin\/contracargos$/);
+  const card = admin.getByTestId(`chargeback-case-${caseId}`);
+  await server(card).toBeVisible();
+  await expect(card).toContainText(`${reference} · ${title}`);
+  await expect(card).toContainText(/26,80\s€/);
+  await expect(card).toContainText(/25,00\s€/);
+  await expect(card).toContainText(order);
+  await expect(card.getByTestId(`chargeback-messages-${caseId}`)).toContainText(`aún no ha escrito citando ${reference}`);
+  // El expediente para la disputa se descarga en PDF.
+  const dossier = await admin.request.get((await card.getByTestId(`chargeback-dossier-${caseId}`).getAttribute('href'))!);
+  expect(dossier.status()).toBe(200);
+  expect(dossier.headers()['content-type']).toContain('application/pdf');
+  await checkPage(admin, isMobile);
+
+  // --- Cerrar reclamando a la entidad: el motivo y la explicación son obligatorios ---
+  await card.getByTestId(`chargeback-outcome-${caseId}-CLAIMED_FROM_ENTITY`).check();
+  await expect(card).toContainText(/Reclamar a la entidad 25,00\s€/);
+  await card.getByTestId(`chargeback-submit-${caseId}`).click();
+  await expect(card.getByText('Elige el motivo de la reclamación.')).toBeVisible();
+  await expect(card.getByText('Escribe al menos 20 caracteres.')).toBeVisible();
+  await card.getByTestId(`chargeback-reason-${caseId}`).selectOption('EVENT_NOT_HELD');
+  await card.getByTestId(`chargeback-explanation-${caseId}`).fill(EXPLANATION);
+  await checkPage(admin, isMobile);
+  const closedSince = Date.now();
+  await card.getByTestId(`chargeback-submit-${caseId}`).click();
+  const result = admin.getByTestId(`chargeback-result-${caseId}`);
+  await server(result).toContainText('Se reclama a la entidad');
+  await expect(result).toContainText(EXPLANATION);
+  await expect(admin.getByTestId('chargebacks-resolved')).toContainText(reference);
+  await checkPage(admin, isMobile);
+
+  // --- En el libro mayor: lo que llegó a la campaña es deuda de la entidad y el resto, pérdida de KORUM; nada sigue en revisión ---
+  const ledger = await withE2eDb(async (db) =>
+    (await db.query(`SELECT e.account, sum(CASE WHEN e.direction = 'DEBIT' THEN e."amountCents" ELSE -e."amountCents" END)::int AS net FROM "EscrowLedgerEntry" e JOIN "LedgerJournal" j ON j.id = e."journalId" JOIN "Contribution" k ON k.id = j."contributionId" WHERE k."paycometOrder" = $1 AND e.account IN ('CHARGEBACKS_IN_REVIEW', 'ORG_CLAIMS_RECEIVABLE', 'CHARGEBACK_LOSSES') GROUP BY e.account`, [order])).rows
+  );
+  expect(Object.fromEntries(ledger.map((row) => [row.account, row.net]))).toEqual({ CHARGEBACKS_IN_REVIEW: 0, ORG_CLAIMS_RECEIVABLE: 2_500, CHARGEBACK_LOSSES: 180 });
+
+  // --- Quien firma recibe el resultado con su motivo; el registro de actividad de la entidad lo anota ---
+  await runOutbox(request);
+  const resolved = await emailTo(entity.director, closedSince, (text) => text.includes(reference) && text.includes('os reclamamos'));
+  expect(resolved).toContain('El evento no se celebró o fue muy distinto de lo anunciado');
+  expect(resolved).toContain(EXPLANATION);
+  await page.goto(`/panel/${entity.slug}/auditoria`);
+  await server(page.getByText('Se cerró la revisión de un contracargo').first()).toBeVisible();
+  await checkPage(page, isMobile);
+
+  // --- En catalán, la bandeja también ---
+  await admin.goto('/ca/admin/contracargos');
+  await server(admin.getByRole('heading', { level: 1, name: 'Retrocessions en revisió' })).toBeVisible();
+  await expectNoMissingTranslations(admin);
+  expect(errors).toEqual([]);
+  expect(adminErrors).toEqual([]);
+  await adminContext.close();
+});
+
+test('la tasa por contracargo del motor de reglas: lo imposible no se guarda; guardarla la deja en la auditoría', async ({ page, isMobile }) => {
+  // Solo en escritorio: cambia un valor global que la otra ejecución leería a la vez.
+  test.skip(isMobile, 'Cambia un valor compartido: una sola ejecución.');
+  const errors = trackConsoleErrors(page);
+  const entity = await registerEntityAndEnterPanel(page, isMobile);
+  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now() WHERE lower("email") = lower($1)`, [entity.director]));
+  try {
+    await page.goto('/admin/reglas#contracargos');
+    const block = page.getByTestId('chargeback-fee');
+    await server(block).toBeVisible();
+    await expect(block.getByTestId('chargeback-fee-status')).toContainText('Ahora no se asienta ninguna tasa por contracargo.');
+    await block.getByTestId('chargeback-fee-input').fill('2000');
+    await block.getByTestId('chargeback-fee-save').click();
+    await expect(block.getByTestId('chargeback-fee-input')).toHaveAttribute('aria-invalid', 'true');
+    await block.getByTestId('chargeback-fee-input').fill('15');
+    await block.getByTestId('chargeback-fee-save').click();
+    await server(block.getByTestId('chargeback-fee-status')).toContainText(/Ahora: 15,00\s€ por contracargo\./);
+    await expect(block.getByTestId('chargeback-fee-status')).toBeFocused();
+    const audit = await withE2eDb((db) => db.query(`SELECT 1 FROM "AuditLog" WHERE "action" = 'rules.chargeback_fee_updated' AND "occurredAt" > now() - interval '5 minutes'`));
+    expect(audit.rowCount).toBeGreaterThanOrEqual(1);
+    await expectNoSeriousA11yViolations(page);
+    await expectNoHorizontalOverflow(page);
+    await expectNoMissingTranslations(page);
+    expect(errors).toEqual([]);
+  } finally {
+    await withE2eDb((db) => db.query(`UPDATE "GlobalConfig" SET "chargebackFeeCents" = 0 WHERE id = 'GLOBAL'`));
+  }
+});

@@ -1670,6 +1670,64 @@
         "ctaGlobal": "Ver las tarifas vigentes",
         "ctaEntity": "Abrir el Estudio"
       }
+    },
+    "chargeback": {
+      "caseOpened": {
+        "subject": "Un pago de «{initiative}» está en revisión ({reference})",
+        "preheader": "No se os descuenta nada. KORUM discute el contracargo y os pide información.",
+        "title": "Un pago reclamado con la tarjeta",
+        "body": "Una persona ha reclamado con su tarjeta (contracargo) un pago que hizo el {date} a «{initiative}», y ese dinero se le ha devuelto por esa vía. De ese pago, {amount} os llegaron y ya se os habían liquidado. KORUM abre una revisión y discute el contracargo a través de PAYCOMET.",
+        "nothingDeducted": "No se os descuenta nada mientras dura la revisión.",
+        "help": "Si tenéis algo que ayude a aclararlo (que el evento se celebró, que se entregó lo prometido o lo que comunicasteis a las familias), escribidnos desde el buzón prioritario de vuestro panel citando la referencia {reference}.",
+        "next": "Al terminar la revisión, que dura hasta que se resuelve la disputa, os diremos su conclusión con su motivo: si no hay engaño ni incumplimiento de la entidad, lo asume KORUM; si lo hay, os reclamaremos ese importe.",
+        "bodyPending": "Una persona ha reclamado con su tarjeta (contracargo) un pago que hizo el {date} a «{initiative}», y ese dinero se le ha devuelto por esa vía. De ese pago, {amount} os corresponden en una liquidación ya aprobada que todavía no os ha llegado entera. KORUM abre una revisión y discute el contracargo a través de PAYCOMET."
+      },
+      "caseResolved": {
+        "WON": {
+          "subject": "Contracargo resuelto a favor de KORUM ({reference})",
+          "preheader": "El dinero ha vuelto: no se os reclama nada.",
+          "title": "La disputa se ha resuelto",
+          "body": "La disputa del pago a «{initiative}» se ha resuelto a favor de KORUM y el dinero ha vuelto. No se os reclama nada y el caso queda cerrado."
+        },
+        "ASSUMED_BY_KORUM": {
+          "subject": "Contracargo cerrado: lo asume KORUM ({reference})",
+          "preheader": "No se os reclama nada.",
+          "title": "Revisión terminada: lo asume KORUM",
+          "body": "Hemos terminado la revisión del pago disputado a «{initiative}». No hemos visto engaño ni incumplimiento de la entidad, así que KORUM asume ese importe ({amount}) y no se os reclama nada. El caso queda cerrado."
+        },
+        "CLAIMED_FROM_ENTITY": {
+          "subject": "Contracargo: os reclamamos {amount} ({reference})",
+          "preheader": "La revisión ha terminado. Os explicamos por qué os reclamamos el importe.",
+          "title": "Revisión terminada: os reclamamos el importe",
+          "body": "Hemos terminado la revisión del pago disputado a «{initiative}». La conclusión es que hubo engaño o incumplimiento de la entidad, así que os reclamamos lo que de ese pago os llegó: {amount}.",
+          "next": "Os enviaremos un aviso aparte con el plazo y la forma de pagarlo, como dicen las condiciones para entidades (punto 7.6). Hasta entonces no tenéis que hacer nada."
+        },
+        "explanation": "Explicación de KORUM: {explanation}",
+        "review": "Si no estáis de acuerdo, podéis pedir que se revise de nuevo desde el buzón prioritario de vuestro panel, citando la referencia {reference}.",
+        "documentation": "Si queréis la documentación en que se apoya esta conclusión, pedidla desde el buzón prioritario de vuestro panel citando la referencia {reference} y os la enviaremos."
+      },
+      "facts": {
+        "reference": "Referencia",
+        "campaign": "Campaña",
+        "paidOn": "Fecha del pago",
+        "amount": "Os llegó",
+        "outcome": "Resultado",
+        "reason": "Motivo",
+        "claimed": "Importe reclamado",
+        "amountPending": "Os corresponde"
+      },
+      "outcomes": {
+        "WON": "Disputa ganada",
+        "ASSUMED_BY_KORUM": "Lo asume KORUM",
+        "CLAIMED_FROM_ENTITY": "Se reclama a la entidad"
+      },
+      "reasons": {
+        "EVENT_NOT_HELD": "El evento no se celebró o fue muy distinto de lo anunciado",
+        "PURPOSE_NOT_MET": "El dinero no se destinó a lo que describía la campaña",
+        "MISLEADING_CAMPAIGN": "La campaña daba información engañosa",
+        "OTHER_BREACH": "Otro incumplimiento de las condiciones"
+      },
+      "cta": "Escribir a KORUM desde el panel"
     }
   },
   "nav": {
@@ -5477,7 +5535,8 @@
       "SIGNER_HANDOVER_EXPIRED": "Un relevo de firmante caducó sin cerrarse (alerta antigua: ya no se abre; la tarea diaria cierra los relevos caducados)",
       "EXPIRED_DECISION_PENDING": "Campaña vencida sin decidir (alerta antigua: ya no se abre; la plataforma devuelve sola a los 14 días)",
       "SUSPENDED_FUNDS_WINDOW": "Dinero de una campaña suspendida cerca de los 90 días",
-      "AUTO_DELIVERY_BLOCKED": "Entrega automática bloqueada: le toca y algo la impide (no ha salido nada)"
+      "AUTO_DELIVERY_BLOCKED": "Entrega automática bloqueada: le toca y algo la impide (no ha salido nada)",
+      "CHARGEBACK_IN_REVIEW": "Contracargo en revisión: se reclamó con la tarjeta un pago de algo ya liquidado o ya devuelto"
     },
     "fundsTitle": "{count, plural, =0 {Fondos de actividades} one {Fondos de actividades · # entidad} other {Fondos de actividades · # entidades}}",
     "fundsNone": "Ninguna entidad tiene dinero en su Fondo de actividades.",
@@ -5503,7 +5562,8 @@
       "repartos": "Repartos por resolver",
       "settings": "Ajustes",
       "audit": "Auditoría",
-      "exemptReviews": "Campañas al 0 % ({count, plural, =0 {nada por revisar} one {# por revisar} other {# por revisar}})"
+      "exemptReviews": "Campañas al 0 % ({count, plural, =0 {nada por revisar} one {# por revisar} other {# por revisar}})",
+      "chargebacks": "Contracargos ({count, plural, =0 {nada en revisión} one {# en revisión} other {# en revisión}})"
     },
     "sections": {
       "business": "Negocio: ingresos reales y proyectados"
@@ -5667,7 +5727,8 @@
         "AUTHCODE_MISMATCH": "El código de autorización de un cobro no coincide con el de Paycomet",
         "CLEARING_NEGATIVE": "El saldo en tránsito de Paycomet es negativo",
         "RAISED_MISMATCH": "Lo recaudado por una iniciativa no coincide con el libro mayor",
-        "OVER_GOAL_MISMATCH": "Lo recaudado de más por una campaña (y su pasarela) no coincide con sus donaciones"
+        "OVER_GOAL_MISMATCH": "Lo recaudado de más por una campaña (y su pasarela) no coincide con sus donaciones",
+        "CHARGEBACK_MISMATCH": "Lo que está en revisión o reclamado tras un contracargo no coincide con sus casos"
       },
       "stuck": {
         "saving": "Guardando…",
@@ -5763,6 +5824,9 @@
           "UNEXPECTED": "Un fallo inesperado: está en el registro de errores",
           "OTHER": "Otro motivo: miradlo en la ficha de la entidad"
         }
+      },
+      "chargeback": {
+        "open": "Abrir el caso {reference}"
       }
     },
     "jobs": {
@@ -6508,7 +6572,8 @@
         "medallas": "Medallas",
         "categorias": "Categorías",
         "campanas-exentas": "Campañas al 0 %",
-        "meta-maxima": "Meta máxima"
+        "meta-maxima": "Meta máxima",
+        "contracargos": "Contracargos"
       },
       "unit": {
         "eur": "€",
@@ -6703,6 +6768,10 @@
       "goalCap": {
         "title": "Meta máxima",
         "hint": "La meta más alta con la que se puede publicar una campaña, una taquilla o una venta de vales. Una entidad con su propia meta máxima (en su ficha 360º) usa la suya. Solo afecta a lo que se publique desde ahora."
+      },
+      "chargebackFee": {
+        "title": "Tasa por contracargo",
+        "hint": "Coste de KORUM, no una tarifa: no cambia la fecha de «vigentes desde» ni se avisa a las entidades."
       }
     },
     "support": {
@@ -7517,6 +7586,112 @@
       "error": "Escribe un importe de al menos {min}, o déjalo vacío.",
       "save": "Guardar la meta máxima",
       "saving": "Guardando…"
+    },
+    "chargebacks": {
+      "metaTitle": "Contracargos en revisión",
+      "title": "Contracargos en revisión",
+      "intro": "Cuando una persona reclama con su tarjeta (contracargo) un pago de algo ya liquidado o ya devuelto, el importe queda en revisión y a la entidad no se le descuenta nada. Discute el contracargo a través de PAYCOMET con el expediente de la aportación y, cuando se resuelva la disputa, cierra el caso: ganado, lo asume KORUM o se reclama a la entidad lo que llegó a la campaña.",
+      "totals": {
+        "inReview": "En revisión ahora",
+        "claimed": "Reclamado a entidades, pendiente de cobro"
+      },
+      "claimedNote": "Lo reclamado queda anotado como deuda de la entidad en el libro mayor; todavía no se le cobra ni se le envía el aviso con el plazo para pagarlo.",
+      "openTitle": "Abiertos ({count})",
+      "openHint": "Del más antiguo al más reciente. Ciérralos cuando se resuelva la disputa.",
+      "resolvedTitle": "Cerrados",
+      "resolvedHint": "Los últimos 100, del más reciente al más antiguo.",
+      "emptyOpen": "No hay ningún contracargo en revisión.",
+      "emptyResolved": "Todavía no se ha cerrado ningún caso.",
+      "kinds": {
+        "SETTLED": "Ya liquidado",
+        "ALREADY_REFUNDED": "Ya devuelto (doble devolución)"
+      },
+      "fields": {
+        "inReview": "En revisión",
+        "claimable": "Llegó a la entidad (lo que se le puede reclamar)",
+        "chargedAt": "Fecha del cobro",
+        "openedAt": "Contracargo recibido",
+        "order": "Pedido de PAYCOMET",
+        "fee": "Tasa de PAYCOMET asentada",
+        "wasInReview": "Estuvo en revisión"
+      },
+      "none": "Sin dato",
+      "dossier": "Descargar el expediente de la aportación (PDF)",
+      "dossierHint": "Recibo, fecha, campaña, avisos firmados de PAYCOMET y lecturas del QR en la puerta o el puesto: lo que se presenta en la disputa. Sin datos de quien pagó.",
+      "entityMessages": "{count, plural, one {La entidad ha escrito # consulta} other {La entidad ha escrito # consultas}} citando {reference}.",
+      "noEntityMessages": "Se pidió información a la entidad; aún no ha escrito citando {reference}.",
+      "entityNotAsked": "No se pidió información a la entidad: a ella no le llegó nada de este dinero.",
+      "toSupport": "Ver en Soporte",
+      "outcomes": {
+        "WON": "Disputa ganada",
+        "ASSUMED_BY_KORUM": "Lo asume KORUM",
+        "CLAIMED_FROM_ENTITY": "Se reclama a la entidad"
+      },
+      "claimedLine": "Motivo: {reason}. Reclamado:",
+      "reasons": {
+        "EVENT_NOT_HELD": "El evento no se celebró o fue muy distinto de lo anunciado",
+        "PURPOSE_NOT_MET": "El dinero no se destinó a lo que describía la campaña",
+        "MISLEADING_CAMPAIGN": "La campaña daba información engañosa",
+        "OTHER_BREACH": "Otro incumplimiento de las condiciones"
+      },
+      "decision": {
+        "label": "Cerrar el caso {reference}",
+        "question": "¿Cómo ha terminado la disputa?",
+        "outcomes": {
+          "WON": "Disputa ganada",
+          "ASSUMED_BY_KORUM": "Lo asume KORUM",
+          "CLAIMED_FROM_ENTITY": "Reclamar a la entidad {amount}"
+        },
+        "hints": {
+          "WON": "PAYCOMET ha devuelto el dinero: nadie pierde nada. Márcalo solo cuando lo veas en PAYCOMET.",
+          "ASSUMED_BY_KORUM": "Sin engaño ni incumplimiento de la entidad: KORUM asume la pérdida.",
+          "CLAIMED_FROM_ENTITY": "Hubo engaño o incumplimiento: lo que llegó a la campaña queda como deuda de la entidad; lo que era de KORUM lo asume KORUM."
+        },
+        "reason": "Motivo de la reclamación",
+        "reasonChoose": "Elige un motivo",
+        "reasonMissing": "Elige el motivo de la reclamación.",
+        "explanation": "Explicación",
+        "explanationHintEntity": "La entidad la recibe con el resultado, por email. Explica en qué te basas, sin datos de quien pagó ni de nadie (ni nombres, ni emails, ni teléfonos).",
+        "explanationHintInternal": "Queda en el caso y en el expediente. A la entidad no se le avisa: no le llegó nada de este dinero.",
+        "explanationShort": "Escribe al menos {min} caracteres.",
+        "sending": "Cerrando…",
+        "submit": "Cerrar el caso",
+        "done": {
+          "WON": "{reference} cerrado: disputa ganada.",
+          "ASSUMED_BY_KORUM": "{reference} cerrado: lo asume KORUM.",
+          "CLAIMED_FROM_ENTITY": "{reference} cerrado: reclamado a la entidad.",
+          "notNotified": "La entidad no tiene ninguna persona firmante a la que escribir: el resultado no le ha llegado por email."
+        },
+        "result": {
+          "FAILED": "No se ha podido cerrar. Vuelve a intentarlo.",
+          "REAUTH_REQUIRED": "Para cerrar un caso hace falta volver a pasar el segundo factor.",
+          "INVALID_INPUT": "No se ha podido leer lo enviado. Recarga la página.",
+          "INVALID": "Revisa el resultado, el motivo y la explicación (sin datos personales ni enlaces).",
+          "NOT_FOUND": "Este caso ya no existe.",
+          "NOT_OPEN": "Otra persona ya ha cerrado este caso.",
+          "OUTCOME_NOT_ALLOWED": "Este caso no se puede cerrar con ese resultado. Recarga la página para ver los que admite."
+        },
+        "reauthLink": "Pasar el segundo factor",
+        "reload": "Recargar",
+        "explanationUnsafe": "Sin datos personales (emails, teléfonos, cuentas, DNI) ni enlaces: la entidad la recibe por email."
+      },
+      "back": "← Volver a la consola",
+      "wonUnavailable": "En este caso solo una parte del cobro estaba ya liquidada: el resto se deshizo de campañas abiertas, de la bolsa del comercio o de los ingresos de KORUM al llegar el contracargo. Si PAYCOMET devuelve el dinero, todavía no se puede registrar aquí como disputa ganada: anótalo en soporte y ciérralo como corresponda.",
+      "openCapped": "Se muestran los {shown} más antiguos de {total}. Ciérralos para ver los siguientes.",
+      "entityNotReached": "No se pudo pedir información a la entidad: no tiene ninguna persona firmante a la que escribir.",
+      "resultSent": "Resultado enviado por email a quienes firman por la entidad.",
+      "resultNotSent": "El resultado no llegó a la entidad: no tenía ninguna persona firmante a la que escribir.",
+      "claimWaitsPayout": "Reclamar a la entidad espera a que su liquidación se haya enviado: aprobada, enviándose o fallida, ese dinero aún no le ha llegado."
+    },
+    "chargebackFee": {
+      "none": "Ahora no se asienta ninguna tasa por contracargo.",
+      "current": "Ahora: {amount} por contracargo.",
+      "label": "Tasa por contracargo (€)",
+      "fieldHint": "Lo que PAYCOMET cobra por cada contracargo. Se asienta como coste de KORUM con cada uno que llegue desde que se guarda; no cambia lo ya asentado ni lo que pagan las entidades.",
+      "error": "Escribe un importe entre 0 y {max}, con dos decimales como mucho.",
+      "save": "Guardar la tasa",
+      "saving": "Guardando…",
+      "saved": "Tasa por contracargo guardada: {amount}."
     }
   },
   "forbidden": {
@@ -9554,7 +9729,8 @@
       "EscrowPayoutSplit": "Envío de una liquidación",
       "ActivityFundSplit": "Envío del Fondo de actividades",
       "OrganizationSuspension": "Suspensión",
-      "OrganizationExit": "Baja de la entidad"
+      "OrganizationExit": "Baja de la entidad",
+      "ChargebackCase": "Caso de contracargo"
     },
     "reasons": {
       "PUBLISHED": "la entidad la publicó",
@@ -9876,7 +10052,8 @@
         "category_rule_set": "Regla de una categoría global cambiada",
         "global_updated": "Reglas globales cambiadas",
         "medals_updated": "Medallas cambiadas",
-        "goal_cap_updated": "Meta máxima global cambiada"
+        "goal_cap_updated": "Meta máxima global cambiada",
+        "chargeback_fee_updated": "Tasa por contracargo cambiada"
       },
       "tariff": {
         "negative_return_fixed": "Tarifa corregida por retorno negativo"
@@ -9930,6 +10107,12 @@
         "evidence_uploaded": "Justificante subido: destino de una campaña al 0 %",
         "evidence_removed": "Justificante quitado: destino de una campaña al 0 %",
         "evidence_opened": "Justificante abierto: destino de una campaña al 0 %"
+      },
+      "chargeback": {
+        "case_opened": "Se abrió la revisión de un contracargo de algo ya liquidado",
+        "case_resolved": "Se cerró la revisión de un contracargo",
+        "case_opened_internal": "Revisión abierta de un contracargo que no afecta a la entidad",
+        "case_resolved_internal": "Revisión cerrada de un contracargo que no afecta a la entidad"
       }
     },
     "dossier": {
@@ -9964,7 +10147,9 @@
         "ledgerEntity": "Movimientos de la hucha",
         "checksEntity": "Comprobación con los movimientos",
         "terms": "Condiciones económicas aceptadas",
-        "textVersions": "Textos anteriores de la ficha"
+        "textVersions": "Textos anteriores de la ficha",
+        "checkIns": "Lecturas del QR en la puerta o el puesto",
+        "chargebackCase": "Contracargo en revisión"
       },
       "labels": {
         "reference": "Referencia del expediente",
@@ -10008,7 +10193,13 @@
         "executedAt": "Enviada el",
         "gatewayInGoal": "Coste de la pasarela (de la meta y de lo recaudado de más)",
         "escrowOut": "Total que salió de la hucha (suma de las tres cifras anteriores)",
-        "autoDelivered": "Entrega automática, sin firmas, el"
+        "autoDelivered": "Entrega automática, sin firmas, el",
+        "chargebackReference": "Referencia del caso",
+        "chargebackOpenedAt": "Contracargo recibido el",
+        "chargebackInReview": "Importe en revisión",
+        "chargebackClaimable": "Llegó a la entidad",
+        "chargebackOutcome": "Resultado",
+        "chargebackResolvedAt": "Cerrado el"
       },
       "values": {
         "numbered": "n.º {id} · {name}",
@@ -10049,7 +10240,8 @@
         "statusChanges": "No hay cambios de estado anotados (se anotan desde noviembre de 2026).",
         "audit": "No hay nada anotado.",
         "movements": "No hay movimientos.",
-        "splitsMissing": "No constan envíos de esta liquidación. Hay que revisar el libro mayor."
+        "splitsMissing": "No constan envíos de esta liquidación. Hay que revisar el libro mayor.",
+        "checkIns": "El QR de esta compra no se ha leído nunca."
       },
       "contributionGroup": "{type} · {status}: {count, plural, one {# aportación} other {# aportaciones}} · {total}",
       "contributionsAnonymous": "Las aportaciones son anónimas para la entidad: aquí aparecen sus totales y, más abajo, los movimientos de la hucha sumados por tipo para toda la campaña, nunca una a una.",
@@ -10157,7 +10349,9 @@
         "INVOICE_VAT": "IVA de una factura de KORUM",
         "REVERSAL": "Corrección de un asiento anterior",
         "ACTIVITY_FUND_DEPOSIT": "Paso al Fondo de actividades",
-        "ACTIVITY_FUND_PAYOUT_APPROVAL": "Liquidación del Fondo de actividades aprobada"
+        "ACTIVITY_FUND_PAYOUT_APPROVAL": "Liquidación del Fondo de actividades aprobada",
+        "CHARGEBACK_RESOLUTION": "Cierre de un contracargo en revisión",
+        "CHARGEBACK_FEE": "Tasa de PAYCOMET por un contracargo"
       },
       "accounts": {
         "PSP_CLEARING": "Dinero cobrado que está en Paycomet",
@@ -10179,7 +10373,10 @@
         "AUTO_BOOST_EXPENSE": "Gasto: Auto-Impulso de KORUM",
         "CHARGEBACK_LOSSES": "Gasto: contracargos y devoluciones tras liquidar que asume KORUM",
         "ORG_ACTIVITY_FUND": "Fondo de actividades de la entidad",
-        "SPONSOR_ENTITY_VAT": "IVA de la entidad pagado por un comercio, a la espera de admitirlo"
+        "SPONSOR_ENTITY_VAT": "IVA de la entidad pagado por un comercio, a la espera de admitirlo",
+        "CHARGEBACKS_IN_REVIEW": "Activo: contracargos de algo ya liquidado, en revisión",
+        "ORG_CLAIMS_RECEIVABLE": "Activo: importes reclamados a la entidad tras un contracargo",
+        "CHARGEBACK_FEES_EXPENSE": "Gasto: tasas de PAYCOMET por contracargos"
       },
       "ledgerIntro": {
         "console": "Cada movimiento de dinero es un asiento con sus apuntes: lo que suma el debe es igual a lo que suma el haber. Los asientos no se editan ni se borran; un error se corrige con otro asiento.",
@@ -10395,6 +10592,10 @@
         "tariff": {
           "accepted": "Condiciones económicas aceptadas al publicar",
           "changed": "Aviso de un cambio de tarifas"
+        },
+        "chargeback": {
+          "caseOpened": "Aviso a la entidad de un pago reclamado con la tarjeta",
+          "caseResolved": "Resultado de la revisión de un contracargo"
         }
       },
       "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto y la comisión juntos. Hay que revisar el libro mayor.",
@@ -10442,7 +10643,18 @@
         "breakdownShown": "Desglose público a la vista: {shown}"
       },
       "autoDeliveryNote": "Entrega automática: la plataforma envió todo el dinero a la cuenta verificada de la entidad una vez llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET de su cobro más antiguo), sin firmas, sin la confirmación del destino del dinero y sin pedir justificante. Nada de eso se pide después.",
-      "autoDeliveryNoSignatures": "La liquidación no lleva firmas: es una entrega automática."
+      "autoDeliveryNoSignatures": "La liquidación no lleva firmas: es una entrega automática.",
+      "checkInLine": {
+        "accepted": "{date}: aceptada, {quantity, plural, one {# unidad} other {# unidades}}",
+        "refused": "{date}: rechazada",
+        "offline": "(leída sin conexión y sincronizada después)"
+      },
+      "chargebackOutcomes": {
+        "OPEN": "En revisión",
+        "WON": "Disputa ganada",
+        "ASSUMED_BY_KORUM": "Lo asume KORUM",
+        "CLAIMED_FROM_ENTITY": "Se reclama a la entidad"
+      }
     },
     "dossierUi": {
       "title": "Expedientes en PDF",

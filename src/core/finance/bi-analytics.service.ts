@@ -220,7 +220,8 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
   const sourcesTotalCents = sumSources(sourcesCents);
   const gatewayNetCostCents = balanceOf('GATEWAY_FEES_EXPENSE') - balanceOf('GATEWAY_FEES_RECOVERED');
   const autoBoostExpenseCents = balanceOf('AUTO_BOOST_EXPENSE');
-  const chargebackLossesCents = balanceOf('CHARGEBACK_LOSSES');
+  // Lo asumido de los contracargos y sus tasas (Sprint 5.19b, decisión 72). Lo que sigue en revisión aún no es pérdida.
+  const chargebackLossesCents = balanceOf('CHARGEBACK_LOSSES') + balanceOf('CHARGEBACK_FEES_EXPENSE');
   return {
     sourcesCents,
     sourcesTotalCents,

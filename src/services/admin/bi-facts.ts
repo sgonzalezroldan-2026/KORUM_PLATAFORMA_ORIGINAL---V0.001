@@ -25,7 +25,9 @@ export const REAL_REVENUE_ACCOUNTS: readonly LedgerAccount[] = [
   'GATEWAY_FEES_EXPENSE',
   'GATEWAY_FEES_RECOVERED',
   'AUTO_BOOST_EXPENSE',
-  'CHARGEBACK_LOSSES'
+  'CHARGEBACK_LOSSES',
+  // Tasas de PAYCOMET por cada contracargo (Sprint 5.19b, decisión 72): cuentan con los contracargos hasta que el 5.20a las mida aparte.
+  'CHARGEBACK_FEES_EXPENSE'
 ];
 
 export async function loadGlobalRules(db: Db): Promise<KorumGlobalRulesCents> {
@@ -131,6 +133,7 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
         row.autoBoost -= signed;
         break;
       case 'CHARGEBACK_LOSSES':
+      case 'CHARGEBACK_FEES_EXPENSE':
         row.chargebacks -= signed;
         break;
       case 'GATEWAY_FEES_EXPENSE': {

@@ -21,9 +21,15 @@ export type ResolveAlertResult = { status: 'RESOLVED' } | { status: 'NOT_OPEN' }
  * Alertas de dinero o facturas sin respuesta: solo se cierran resolviendo el caso (con su comprobación y su auditoría), nunca con un botón genérico.
  * Si el objetivo de la alerta no es un cobro o una factura identificable (dato mal formado), no hay caso que resolver y se puede cerrar sin más.
  */
-const RESOLVED_BY_THEIR_CASE: Record<string, string> = { REFUND_STUCK: 'Contribution', INVOICE_STUCK: 'Invoice' };
-const needsItsForm = (alert: { type: string; targetType: string | null; targetId: string | null }) =>
-  RESOLVED_BY_THEIR_CASE[alert.type] === alert.targetType && alert.targetId !== null && /^\d{1,10}$/.test(alert.targetId);
+// Un contracargo en revisión (Sprint 5.19b) se cierra solo al cerrar su caso en «Contracargos», con su asiento y su aviso a la entidad.
+const RESOLVED_BY_THEIR_CASE: Readonly<Record<string, string>> = { REFUND_STUCK: 'Contribution', INVOICE_STUCK: 'Invoice', CHARGEBACK_IN_REVIEW: 'ChargebackCase' };
+
+/** El número del caso que cierra la alerta (una devolución, una factura o un contracargo), o `null` si se cierra con el botón de siempre. La consola lo usa para su enlace o su formulario. */
+export function resolvableIdOf(alert: { type: string; targetType: string | null; targetId: string | null }): number | null {
+  const caseType = Object.hasOwn(RESOLVED_BY_THEIR_CASE, alert.type) ? RESOLVED_BY_THEIR_CASE[alert.type] : undefined;
+  return caseType !== undefined && alert.targetType === caseType && alert.targetId !== null && /^\d{1,10}$/.test(alert.targetId) ? Number(alert.targetId) : null;
+}
+const needsItsForm = (alert: { type: string; targetType: string | null; targetId: string | null }) => resolvableIdOf(alert) !== null;
 
 /**
  * Una acción de servidor se puede llamar sin pasar por la página: el segundo factor de la sesión se comprueba aquí también, no solo en el `layout`.

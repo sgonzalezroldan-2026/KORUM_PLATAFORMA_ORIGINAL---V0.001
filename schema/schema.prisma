@@ -440,6 +440,9 @@ enum LedgerAccount {
   CHARGEBACK_LOSSES // Gasto: contracargos no recuperables
   ORG_ACTIVITY_FUND // Pasivo: Fondo de actividades de la entidad (bolsas de comercios vencidas, Sprint 4.2f; IVA de la entidad, Sprint 5.16a), por comercio
   SPONSOR_ENTITY_VAT // Pasivo: IVA de la entidad cobrado a un comercio en modo publicidad, a la espera de que la entidad lo admita (Sprint 5.16a), por comercio
+  CHARGEBACKS_IN_REVIEW // Activo: lo que el banco retiró en un contracargo de algo ya liquidado (o ya devuelto) mientras se revisa (Sprint 5.19b, decisión 53), por entidad
+  ORG_CLAIMS_RECEIVABLE // Activo: lo que KORUM reclama a una entidad tras cerrar un contracargo por engaño o incumplimiento (Sprint 5.19b); se cobra con el Sprint 5.20c
+  CHARGEBACK_FEES_EXPENSE // Gasto: tasas que PAYCOMET cobra por cada contracargo (Sprint 5.19b, decisión 72)
 }
 
 enum LedgerDirection {
@@ -467,6 +470,8 @@ enum LedgerJournalKind {
   REVERSAL
   ACTIVITY_FUND_DEPOSIT // Bolsa de un comercio vencida → Fondo de actividades de la entidad
   ACTIVITY_FUND_PAYOUT_APPROVAL // Liquidación del Fondo aprobada con doble firma → lo debido a la entidad
+  CHARGEBACK_RESOLUTION // Cierre de un caso de contracargo: ganado ante el banco, lo asume KORUM o se reclama a la entidad (Sprint 5.19b)
+  CHARGEBACK_FEE // Tasa de PAYCOMET por un contracargo (Sprint 5.19b, decisión 72)
 }
 
 // --- Plataforma, privacidad y operación --------------------------------------
@@ -552,6 +557,8 @@ enum OpsAlertType {
   PAYOUT_BLOCKED
   /// A una campaña conseguida o a un Fondo de actividades les toca la entrega automática (día 85 del cobro más antiguo) y algo la impide: no sale nada (Sprint 5.19a2).
   AUTO_DELIVERY_BLOCKED
+  /// Un contracargo de algo ya liquidado (o ya devuelto) está en revisión (Sprint 5.19b, decisión 53): el Super-Admin lo discute con el banco y cierra el caso.
+  CHARGEBACK_IN_REVIEW
   /// Heredada (Sprint 5.2): ya no se abre. Los relevos caducados los cierra solos la tarea diaria y las alertas antiguas se resuelven al pasar (sin intervención del Super-Admin).
   SIGNER_HANDOVER_EXPIRED
   /// Heredada (Sprint 5.5b): avisaba de una campaña vencida sin decidir cerca del final de la ventana de 90 días. Desde el Sprint 5.17 ya no se abre (la plataforma
@@ -676,6 +683,9 @@ model GlobalConfig {
   /// Meta máxima global (Sprint 5.18b, decisiones 77 y 146): ninguna campaña, taquilla ni venta de vales se publica con una meta mayor, salvo en una entidad con
   /// la suya propia (`Organization.maxGoalCents`). `null` (por defecto): sin límite. No es una tarifa: no mueve `tariffsChangedAt` ni avisa por email.
   maxGoalCents              Int?
+  /// Tasa que PAYCOMET cobra por cada contracargo (Sprint 5.19b, decisión 72): se asienta como coste de KORUM con cada uno. 0 € hasta que PAYCOMET diga su
+  /// tarifa. No es una tarifa de KORUM: no mueve `tariffsChangedAt` ni avisa por email.
+  chargebackFeeCents        Int         @default(0)
   creditPoolMaxDays         Int         @default(60)
   /// Última vez que cambió una tarifa general que afecta a las entidades (Sprint 5.18, decisión 87): la página de precios dice desde cuándo se aplican. `null`:
   /// sin cambios desde que existe el campo.
@@ -1030,6 +1040,7 @@ model Organization {
   exits                 OrganizationExit[]
   exemptionLots         ExemptionLot[]
   exemptCampaignReviews ExemptCampaignReview[]
+  chargebackCases       ChargebackCase[]
   tariffAcceptances     TariffAcceptance[]
   textVersions          InitiativeTextVersion[]
 }
@@ -1420,6 +1431,7 @@ model Initiative {
   afterFile           FileAsset?                 @relation("InitiativeAfter", fields: [afterFileId], references: [id], onDelete: SetNull)
   exemptEvidenceFile  FileAsset?                 @relation("InitiativeExemptEvidence", fields: [exemptEvidenceFileId], references: [id], onDelete: SetNull)
   exemptReviews       ExemptCampaignReview[]
+  chargebackCases     ChargebackCase[]
   courses             InitiativeCourseProgress[]
   sponsors            Sponsor[]
   sponsorAllocations  SponsorAllocation[]
@@ -1970,6 +1982,7 @@ model Contribution {
   ticketPass                 TicketPass?
   /// Devolución de la parte no gastada de una compra de vales (Sprint 5.14c): como mucho una por compra.
   partialRefund              PartialRefund?
+  chargebackCase             ChargebackCase?
   /// Las condiciones que aceptó quien pagó (Sprint 5.15, decisión 48): una por pago, con su versión y su idioma.
   legalAcceptances           LegalAcceptance[]
   walletTransactions         WalletTransaction[]
@@ -2730,4 +2743,76 @@ model PartialRefund {
 
   @@index([status, sendingAt])
   @@index([initiativeId])
+}
+
+// --- Contracargos en revisión (Sprint 5.19b, decisión 53) -----------------------------------------------------------------------------------------------
+
+/// Un contracargo de algo ya liquidado (`SETTLED`) o de un cobro ya devuelto (`ALREADY_REFUNDED`, el banco devuelve otra vez lo devuelto).
+enum ChargebackCaseKind {
+  SETTLED
+  ALREADY_REFUNDED
+}
+
+enum ChargebackCaseStatus {
+  OPEN
+  RESOLVED
+}
+
+/// Cómo se cierra: el banco da la razón a KORUM y devuelve el dinero, lo asume KORUM o se reclama a la entidad (nunca en `ALREADY_REFUNDED`).
+enum ChargebackOutcome {
+  WON
+  ASSUMED_BY_KORUM
+  CLAIMED_FROM_ENTITY
+}
+
+/// Lista cerrada de motivos para reclamar a la entidad (engaño o incumplimiento, condiciones para entidades §7.4).
+enum ChargebackClaimReason {
+  EVENT_NOT_HELD
+  PURPOSE_NOT_MET
+  MISLEADING_CAMPAIGN
+  OTHER_BREACH
+}
+
+/// Caso de un contracargo que llega con el dinero ya fuera de la hucha (Sprint 5.19b, decisión 53). Lo que el banco retiró y antes asumía KORUM al momento
+/// queda en `CHARGEBACKS_IN_REVIEW`; a la entidad no se le descuenta nada. El Super-Admin lo discute con el banco a través de PAYCOMET, pide información a la
+/// entidad y, al terminar, lo cierra con su segundo factor: ganado, lo asume KORUM o se reclama a la entidad lo que llegó a la campaña (`claimableCents`,
+/// que se cobra con el Sprint 5.20c). Un caso por cobro; sus cifras no cambian y, cerrado, nada cambia (lo vigila la base de datos).
+model ChargebackCase {
+  id             Int                    @id @default(autoincrement())
+  contributionId Int                    @unique
+  organizationId String
+  initiativeId   Int
+  kind           ChargebackCaseKind
+  status         ChargebackCaseStatus   @default(OPEN)
+  /// Lo que el banco retiró: el cobro entero (céntimos).
+  chargedCents   Int
+  /// Lo que quedó en revisión (céntimos): la parte del contracargo que ya no estaba en la hucha. Solo si es el cobro entero se puede cerrar como ganado.
+  amountCents    Int
+  /// La parte de lo anterior que llegó a la entidad (lo que entró en la campaña, sin lo que era de KORUM): lo único que se le puede reclamar. 0 si ya estaba devuelto.
+  claimableCents Int
+  /// El asiento salió de la hucha: un comercio cuyo dinero llegó a la entidad por otras campañas o por el Fondo de actividades (no por la liquidación de esta campaña).
+  fromEscrow     Boolean                @default(false)
+  /// Tasa de PAYCOMET asentada con este contracargo (copia de la configuración de ese momento).
+  feeCents       Int                    @default(0)
+  /// Cuándo confirmó PAYCOMET el cobro (la fecha de su asiento): la que se presenta en la disputa y la que ve la entidad.
+  chargedAt      DateTime
+  openedAt       DateTime
+  /// Cuándo se pidió información a quienes firman (si se les escribió): solo si algo de ese dinero llegó a la entidad.
+  entityAskedAt  DateTime?
+  outcome        ChargebackOutcome?
+  claimReason    ChargebackClaimReason?
+  /// Lo que se reclama a la entidad: siempre `claimableCents` (decisión del promotor, 2026-12-01).
+  claimedCents   Int?
+  /// Explicación que recibe la entidad con el resultado (sin datos de quien pagó).
+  explanation    String?
+  resolvedAt     DateTime?
+  resolvedById   String?
+  /// Cuándo se envió el resultado a quienes firman (si salió algún email); vacío si el caso no le afecta o no tenía a quién escribir.
+  resultNotifiedAt DateTime?
+  contribution   Contribution           @relation(fields: [contributionId], references: [id], onDelete: Restrict)
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  initiative     Initiative             @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+
+  @@index([status, openedAt])
+  @@index([organizationId])
 }

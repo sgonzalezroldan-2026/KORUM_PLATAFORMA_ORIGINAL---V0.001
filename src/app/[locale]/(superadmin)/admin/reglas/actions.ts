@@ -9,6 +9,7 @@ import { getPrisma } from '@/lib/prisma';
 import type { RequestMeta } from '@/repositories/tenant-guard';
 import { acknowledgePricingAlert, addGlobalCategory, GlobalRulesRejectedError, saveGlobalRules, saveMedals, setGlobalCategoryRule } from '@/services/admin/global-rules.service';
 import { saveGlobalGoalCap } from '@/services/admin/goal-cap.service';
+import { saveChargebackFee } from '@/services/admin/chargeback-fee.service';
 
 /**
  * Acciones del motor de reglas globales (Sprint 5.3). Todas piden el Super-Admin verificado (TOTP de hace menos de 10 minutos): cambian lo que cobra la
@@ -73,5 +74,12 @@ export async function acknowledgePricingAlertAction(payload: unknown): Promise<E
 export async function saveGlobalGoalCapAction(payload: unknown): Promise<EntityActionResult> {
   return run('rules.goal_cap_update', async (actor, meta) => {
     await saveGlobalGoalCap(getPrisma(), actor, payload, new Date(), meta);
+  });
+}
+
+/** Tasa por contracargo de PAYCOMET (Sprint 5.19b, decisión 72). El cuerpo lo valida el servicio (`chargebackFeeInputSchema`). */
+export async function saveChargebackFeeAction(payload: unknown): Promise<EntityActionResult> {
+  return run('rules.chargeback_fee_update', async (actor, meta) => {
+    await saveChargebackFee(getPrisma(), actor, payload, new Date(), meta);
   });
 }

@@ -141,7 +141,9 @@ const consoleContribution: Extract<DossierData, { kind: 'contribution' }> = {
       { receivedAt: at('2026-09-03T10:00:01Z'), transactionType: '2', response: 'KO', amountCents: 2_680, status: 'FAILED' },
       { receivedAt: at('2026-09-04T10:00:01Z'), transactionType: '77', response: 'OK', amountCents: null, status: 'RECEIVED' }
     ],
-    splits: [{ source: 'campaign', payoutId: 7, amountCents: 2_500, status: 'DONE', executedAt: at('2026-10-25T09:00:00Z') }, { source: 'fund', payoutId: 2, amountCents: 100, status: 'PENDING', executedAt: null }]
+    splits: [{ source: 'campaign', payoutId: 7, amountCents: 2_500, status: 'DONE', executedAt: at('2026-10-25T09:00:00Z') }, { source: 'fund', payoutId: 2, amountCents: 100, status: 'PENDING', executedAt: null }],
+    checkIns: [],
+    chargebackCase: null
   }
 };
 

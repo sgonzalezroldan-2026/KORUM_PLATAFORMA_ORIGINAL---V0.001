@@ -1670,6 +1670,64 @@
         "ctaGlobal": "See the current rates",
         "ctaEntity": "Open the Studio"
       }
+    },
+    "chargeback": {
+      "caseOpened": {
+        "subject": "A payment to “{initiative}” is under review ({reference})",
+        "preheader": "Nothing is deducted from you. KORUM is disputing the chargeback and asks you for information.",
+        "title": "A payment disputed with the card",
+        "body": "Someone has disputed with their card (chargeback) a payment they made on {date} to “{initiative}”, and that money has been returned to them that way. Of that payment, {amount} reached you and had already been paid out to you. KORUM is opening a review and disputing the chargeback through PAYCOMET.",
+        "nothingDeducted": "Nothing is deducted from you while the review lasts.",
+        "help": "If you have anything that helps to clarify it (that the event took place, that what was promised was delivered, or what you told the families), write to us from the priority inbox in your dashboard quoting reference {reference}.",
+        "next": "When the review ends, which lasts until the dispute is decided, we will tell you its conclusion and the reason: if there was no deceit or breach by the organisation, KORUM bears it; if there was, we will claim that amount from you.",
+        "bodyPending": "Someone has disputed with their card (chargeback) a payment they made on {date} to “{initiative}”, and that money has been returned to them that way. Of that payment, {amount} is due to you in a payout that has been approved but has not fully reached you yet. KORUM is opening a review and disputing the chargeback through PAYCOMET."
+      },
+      "caseResolved": {
+        "WON": {
+          "subject": "Chargeback decided in KORUM’s favour ({reference})",
+          "preheader": "The money has come back: nothing is claimed from you.",
+          "title": "The dispute has been decided",
+          "body": "The dispute over the payment to “{initiative}” has been decided in KORUM’s favour and the money has come back. Nothing is claimed from you and the case is closed."
+        },
+        "ASSUMED_BY_KORUM": {
+          "subject": "Chargeback closed: KORUM bears it ({reference})",
+          "preheader": "Nothing is claimed from you.",
+          "title": "Review finished: KORUM bears it",
+          "body": "We have finished the review of the disputed payment to “{initiative}”. We found no deceit or breach by the organisation, so KORUM bears that amount ({amount}) and nothing is claimed from you. The case is closed."
+        },
+        "CLAIMED_FROM_ENTITY": {
+          "subject": "Chargeback: we are claiming {amount} from you ({reference})",
+          "preheader": "The review has finished. We explain why we are claiming the amount.",
+          "title": "Review finished: we are claiming the amount",
+          "body": "We have finished the review of the disputed payment to “{initiative}”. The conclusion is that there was deceit or a breach by the organisation, so we are claiming from you what reached you from that payment: {amount}.",
+          "next": "We will send you a separate notice with the deadline and how to pay it, as the terms for organisations say (section 7.6). Until then you do not need to do anything."
+        },
+        "explanation": "KORUM’s explanation: {explanation}",
+        "review": "If you disagree, you can ask for a new review from the priority inbox in your dashboard, quoting reference {reference}.",
+        "documentation": "If you would like the documentation this conclusion is based on, ask for it from the priority inbox in your dashboard quoting reference {reference} and we will send it to you."
+      },
+      "facts": {
+        "reference": "Reference",
+        "campaign": "Campaign",
+        "paidOn": "Payment date",
+        "amount": "Reached you",
+        "outcome": "Outcome",
+        "reason": "Reason",
+        "claimed": "Amount claimed",
+        "amountPending": "Due to you"
+      },
+      "outcomes": {
+        "WON": "Dispute won",
+        "ASSUMED_BY_KORUM": "KORUM bears it",
+        "CLAIMED_FROM_ENTITY": "Claimed from the organisation"
+      },
+      "reasons": {
+        "EVENT_NOT_HELD": "The event did not take place or was very different from what was announced",
+        "PURPOSE_NOT_MET": "The money was not used for what the campaign described",
+        "MISLEADING_CAMPAIGN": "The campaign gave misleading information",
+        "OTHER_BREACH": "Another breach of the terms"
+      },
+      "cta": "Write to KORUM from the dashboard"
     }
   },
   "nav": {
@@ -5477,7 +5535,8 @@
       "SIGNER_HANDOVER_EXPIRED": "A signer handover expired without closing (legacy alert: it is no longer raised; the daily task closes expired handovers)",
       "EXPIRED_DECISION_PENDING": "Expired campaign without a decision (old alert: no longer raised; the platform refunds automatically after 14 days)",
       "SUSPENDED_FUNDS_WINDOW": "Money of a suspended campaign close to 90 days",
-      "AUTO_DELIVERY_BLOCKED": "Automatic delivery blocked: it is due and something prevents it (nothing has gone out)"
+      "AUTO_DELIVERY_BLOCKED": "Automatic delivery blocked: it is due and something prevents it (nothing has gone out)",
+      "CHARGEBACK_IN_REVIEW": "Chargeback under review: a payment for something already paid out or already refunded was disputed with the card"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -5503,7 +5562,8 @@
       "repartos": "Payouts to resolve",
       "settings": "Settings",
       "audit": "Audit log",
-      "exemptReviews": "0% campaigns ({count, plural, =0 {nothing to review} one {# to review} other {# to review}})"
+      "exemptReviews": "0% campaigns ({count, plural, =0 {nothing to review} one {# to review} other {# to review}})",
+      "chargebacks": "Chargebacks ({count, plural, =0 {none under review} one {# under review} other {# under review}})"
     },
     "sections": {
       "business": "Business: actual and projected revenue"
@@ -5667,7 +5727,8 @@
         "AUTHCODE_MISMATCH": "The authorisation code of a payment does not match Paycomet’s",
         "CLEARING_NEGATIVE": "Paycomet’s in-transit balance is negative",
         "RAISED_MISMATCH": "The amount raised by an initiative does not match the ledger",
-        "OVER_GOAL_MISMATCH": "What a campaign raised above its goal (and its gateway cost) does not match its donations"
+        "OVER_GOAL_MISMATCH": "What a campaign raised above its goal (and its gateway cost) does not match its donations",
+        "CHARGEBACK_MISMATCH": "What is under review or claimed after a chargeback does not match its cases"
       },
       "stuck": {
         "saving": "Saving…",
@@ -5763,6 +5824,9 @@
           "UNEXPECTED": "An unexpected failure: it is in the error log",
           "OTHER": "Another reason: check the organisation’s record"
         }
+      },
+      "chargeback": {
+        "open": "Open case {reference}"
       }
     },
     "jobs": {
@@ -6508,7 +6572,8 @@
         "medallas": "Medals",
         "categorias": "Categories",
         "campanas-exentas": "0% campaigns",
-        "meta-maxima": "Maximum goal"
+        "meta-maxima": "Maximum goal",
+        "contracargos": "Chargebacks"
       },
       "unit": {
         "eur": "€",
@@ -6703,6 +6768,10 @@
       "goalCap": {
         "title": "Maximum goal",
         "hint": "The highest goal a campaign, ticket sale or voucher sale can be published with. An organisation with its own maximum goal (on its 360º record) uses its own. It only affects what is published from now on."
+      },
+      "chargebackFee": {
+        "title": "Fee per chargeback",
+        "hint": "A KORUM cost, not a fee for organisations: it does not change the “in force since” date and organisations are not notified."
       }
     },
     "support": {
@@ -7517,6 +7586,112 @@
       "error": "Enter an amount of at least {min}, or leave it empty.",
       "save": "Save the maximum goal",
       "saving": "Saving…"
+    },
+    "chargebacks": {
+      "metaTitle": "Chargebacks under review",
+      "title": "Chargebacks under review",
+      "intro": "When someone disputes with their card (chargeback) a payment for something already paid out or already refunded, the amount stays under review and nothing is deducted from the organisation. Dispute the chargeback through PAYCOMET using the contribution file and, once the dispute is decided, close the case: won, KORUM bears it, or what reached the campaign is claimed from the organisation.",
+      "totals": {
+        "inReview": "Under review now",
+        "claimed": "Claimed from organisations, not yet collected"
+      },
+      "claimedNote": "What is claimed is recorded as a debt of the organisation in the ledger; it is not collected yet and no notice with a payment deadline is sent yet.",
+      "openTitle": "Open ({count})",
+      "openHint": "Oldest first. Close them once the dispute is decided.",
+      "resolvedTitle": "Closed",
+      "resolvedHint": "The latest 100, newest first.",
+      "emptyOpen": "There are no chargebacks under review.",
+      "emptyResolved": "No case has been closed yet.",
+      "kinds": {
+        "SETTLED": "Already paid out",
+        "ALREADY_REFUNDED": "Already refunded (double refund)"
+      },
+      "fields": {
+        "inReview": "Under review",
+        "claimable": "Reached the organisation (what can be claimed)",
+        "chargedAt": "Charge date",
+        "openedAt": "Chargeback received",
+        "order": "PAYCOMET order",
+        "fee": "PAYCOMET fee recorded",
+        "wasInReview": "Was under review"
+      },
+      "none": "No data",
+      "dossier": "Download the contribution file (PDF)",
+      "dossierHint": "Receipt, date, campaign, signed PAYCOMET notifications and QR scans at the door or the redemption point: what is presented in the dispute. No data about the payer.",
+      "entityMessages": "{count, plural, one {The organisation has sent # message} other {The organisation has sent # messages}} quoting {reference}.",
+      "noEntityMessages": "The organisation was asked for information; it has not written quoting {reference} yet.",
+      "entityNotAsked": "The organisation was not asked for information: none of this money reached it.",
+      "toSupport": "See it in Support",
+      "outcomes": {
+        "WON": "Dispute won",
+        "ASSUMED_BY_KORUM": "KORUM bears it",
+        "CLAIMED_FROM_ENTITY": "Claimed from the organisation"
+      },
+      "claimedLine": "Reason: {reason}. Claimed:",
+      "reasons": {
+        "EVENT_NOT_HELD": "The event did not take place or was very different from what was announced",
+        "PURPOSE_NOT_MET": "The money was not used for what the campaign described",
+        "MISLEADING_CAMPAIGN": "The campaign gave misleading information",
+        "OTHER_BREACH": "Another breach of the terms"
+      },
+      "decision": {
+        "label": "Close case {reference}",
+        "question": "How did the dispute end?",
+        "outcomes": {
+          "WON": "Dispute won",
+          "ASSUMED_BY_KORUM": "KORUM bears it",
+          "CLAIMED_FROM_ENTITY": "Claim {amount} from the organisation"
+        },
+        "hints": {
+          "WON": "PAYCOMET has returned the money: nobody loses anything. Only mark it once you see it in PAYCOMET.",
+          "ASSUMED_BY_KORUM": "No deceit or breach by the organisation: KORUM bears the loss.",
+          "CLAIMED_FROM_ENTITY": "There was deceit or a breach: what reached the campaign becomes a debt of the organisation; what belonged to KORUM is borne by KORUM."
+        },
+        "reason": "Reason for the claim",
+        "reasonChoose": "Choose a reason",
+        "reasonMissing": "Choose the reason for the claim.",
+        "explanation": "Explanation",
+        "explanationHintEntity": "The organisation receives it by email with the outcome. Explain what you base it on, with no data about the payer or anyone else (no names, emails or phone numbers).",
+        "explanationHintInternal": "It stays in the case and the file. The organisation is not notified: none of this money reached it.",
+        "explanationShort": "Write at least {min} characters.",
+        "sending": "Closing…",
+        "submit": "Close the case",
+        "done": {
+          "WON": "{reference} closed: dispute won.",
+          "ASSUMED_BY_KORUM": "{reference} closed: KORUM bears it.",
+          "CLAIMED_FROM_ENTITY": "{reference} closed: claimed from the organisation.",
+          "notNotified": "The organisation has no signatory to write to: the outcome has not reached it by email."
+        },
+        "result": {
+          "FAILED": "It could not be closed. Please try again.",
+          "REAUTH_REQUIRED": "To close a case you need to pass the second factor again.",
+          "INVALID_INPUT": "What was sent could not be read. Reload the page.",
+          "INVALID": "Check the outcome, the reason and the explanation (no personal data or links).",
+          "NOT_FOUND": "This case no longer exists.",
+          "NOT_OPEN": "Someone else has already closed this case.",
+          "OUTCOME_NOT_ALLOWED": "This case cannot be closed with that outcome. Reload the page to see the ones it allows."
+        },
+        "reauthLink": "Pass the second factor",
+        "reload": "Reload",
+        "explanationUnsafe": "No personal data (emails, phone numbers, accounts, ID numbers) or links: the organisation receives it by email."
+      },
+      "back": "← Back to the console",
+      "wonUnavailable": "In this case only part of the charge had already been paid out: the rest was undone from open campaigns, the business’s pool or KORUM’s income when the chargeback arrived. If PAYCOMET returns the money, it cannot be recorded here as a won dispute yet: note it in support and close the case as appropriate.",
+      "openCapped": "Showing the oldest {shown} of {total}. Close them to see the next ones.",
+      "entityNotReached": "The organisation could not be asked for information: it has no signatory to write to.",
+      "resultSent": "Outcome sent by email to the organisation’s signatories.",
+      "resultNotSent": "The outcome did not reach the organisation: it had no signatory to write to.",
+      "claimWaitsPayout": "Claiming from the organisation waits until its payout has been sent: while approved, being sent or failed, that money has not reached it yet."
+    },
+    "chargebackFee": {
+      "none": "No chargeback fee is recorded at the moment.",
+      "current": "Now: {amount} per chargeback.",
+      "label": "Fee per chargeback (€)",
+      "fieldHint": "What PAYCOMET charges for each chargeback. It is recorded as a KORUM cost with every chargeback that arrives after saving; it does not change what was already recorded or what organisations pay.",
+      "error": "Enter an amount between 0 and {max}, with at most two decimals.",
+      "save": "Save the fee",
+      "saving": "Saving…",
+      "saved": "Chargeback fee saved: {amount}."
     }
   },
   "forbidden": {
@@ -9554,7 +9729,8 @@
       "EscrowPayoutSplit": "Payout transfer",
       "ActivityFundSplit": "Activity fund transfer",
       "OrganizationSuspension": "Suspension",
-      "OrganizationExit": "Entity leaving"
+      "OrganizationExit": "Entity leaving",
+      "ChargebackCase": "Chargeback case"
     },
     "reasons": {
       "PUBLISHED": "the organisation published it",
@@ -9876,7 +10052,8 @@
         "category_rule_set": "A global category’s rule changed",
         "global_updated": "Global rules changed",
         "medals_updated": "Medals changed",
-        "goal_cap_updated": "Global maximum goal changed"
+        "goal_cap_updated": "Global maximum goal changed",
+        "chargeback_fee_updated": "Chargeback fee changed"
       },
       "tariff": {
         "negative_return_fixed": "Fee fixed after a negative return"
@@ -9930,6 +10107,12 @@
         "evidence_uploaded": "Supporting document uploaded for a 0% campaign’s purpose",
         "evidence_removed": "Supporting document removed from a 0% campaign’s purpose",
         "evidence_opened": "Supporting document opened for a 0% campaign’s purpose"
+      },
+      "chargeback": {
+        "case_opened": "A review was opened for a chargeback on something already paid out",
+        "case_resolved": "A chargeback review was closed",
+        "case_opened_internal": "Opened review of a chargeback that does not affect the organisation",
+        "case_resolved_internal": "Closed review of a chargeback that does not affect the organisation"
       }
     },
     "dossier": {
@@ -9964,7 +10147,9 @@
         "ledgerEntity": "Piggy bank movements",
         "checksEntity": "Check against the movements",
         "terms": "Financial conditions accepted",
-        "textVersions": "Earlier texts of the page"
+        "textVersions": "Earlier texts of the page",
+        "checkIns": "QR scans at the door or the redemption point",
+        "chargebackCase": "Chargeback under review"
       },
       "labels": {
         "reference": "Case file reference",
@@ -10008,7 +10193,13 @@
         "executedAt": "Sent on",
         "gatewayInGoal": "Gateway cost (of the goal and of anything raised above it)",
         "escrowOut": "Total that left the piggy bank (sum of the three figures above)",
-        "autoDelivered": "Automatic delivery, without signatures, on"
+        "autoDelivered": "Automatic delivery, without signatures, on",
+        "chargebackReference": "Case reference",
+        "chargebackOpenedAt": "Chargeback received on",
+        "chargebackInReview": "Amount under review",
+        "chargebackClaimable": "Reached the organisation",
+        "chargebackOutcome": "Outcome",
+        "chargebackResolvedAt": "Closed on"
       },
       "values": {
         "numbered": "No. {id} · {name}",
@@ -10049,7 +10240,8 @@
         "statusChanges": "No status changes on record (they have been recorded since November 2026).",
         "audit": "Nothing on record.",
         "movements": "There are no movements.",
-        "splitsMissing": "No transfers are on record for this payout. The ledger needs to be reviewed."
+        "splitsMissing": "No transfers are on record for this payout. The ledger needs to be reviewed.",
+        "checkIns": "The QR for this purchase has never been scanned."
       },
       "contributionGroup": "{type} · {status}: {count, plural, one {# contribution} other {# contributions}} · {total}",
       "contributionsAnonymous": "Contributions are anonymous to the organisation: their totals appear here and, further down, the piggy bank movements added up by type for the whole campaign, never one by one.",
@@ -10157,7 +10349,9 @@
         "INVOICE_VAT": "VAT on a KORUM invoice",
         "REVERSAL": "Correction of an earlier entry",
         "ACTIVITY_FUND_DEPOSIT": "Moved to the Activity fund",
-        "ACTIVITY_FUND_PAYOUT_APPROVAL": "Activity fund payout approved"
+        "ACTIVITY_FUND_PAYOUT_APPROVAL": "Activity fund payout approved",
+        "CHARGEBACK_RESOLUTION": "Closing of a chargeback under review",
+        "CHARGEBACK_FEE": "PAYCOMET fee for a chargeback"
       },
       "accounts": {
         "PSP_CLEARING": "Money charged that is held at Paycomet",
@@ -10179,7 +10373,10 @@
         "AUTO_BOOST_EXPENSE": "Expense: KORUM Auto-Boost",
         "CHARGEBACK_LOSSES": "Expense: chargebacks and refunds after payout borne by KORUM",
         "ORG_ACTIVITY_FUND": "The organisation’s Activity fund",
-        "SPONSOR_ENTITY_VAT": "Organisation VAT paid by a business, awaiting acceptance"
+        "SPONSOR_ENTITY_VAT": "Organisation VAT paid by a business, awaiting acceptance",
+        "CHARGEBACKS_IN_REVIEW": "Asset: chargebacks on something already paid out, under review",
+        "ORG_CLAIMS_RECEIVABLE": "Asset: amounts claimed from the organisation after a chargeback",
+        "CHARGEBACK_FEES_EXPENSE": "Expense: PAYCOMET chargeback fees"
       },
       "ledgerIntro": {
         "console": "Every movement of money is an entry with its lines: the debits add up to the same as the credits. Entries are never edited or deleted; a mistake is corrected with another entry.",
@@ -10395,6 +10592,10 @@
         "tariff": {
           "accepted": "Financial conditions accepted on publishing",
           "changed": "Notice of a change of rates"
+        },
+        "chargeback": {
+          "caseOpened": "Notice to the organisation of a payment disputed with the card",
+          "caseResolved": "Outcome of a chargeback review"
         }
       },
       "payoutGapMismatch": "WARNING: less left the piggy bank than the amount for the project and the fee together. The ledger needs to be reviewed.",
@@ -10442,7 +10643,18 @@
         "breakdownShown": "Public breakdown shown: {shown}"
       },
       "autoDeliveryNote": "Automatic delivery: the platform sent all the money to the organisation’s verified account once its automatic delivery day had arrived (five days before PAYCOMET’s deadline for its oldest charge), without signatures, without the confirmation of the use of the money and without asking for a supporting document. None of that is asked for afterwards.",
-      "autoDeliveryNoSignatures": "The payout carries no signatures: it is an automatic delivery."
+      "autoDeliveryNoSignatures": "The payout carries no signatures: it is an automatic delivery.",
+      "checkInLine": {
+        "accepted": "{date}: accepted, {quantity, plural, one {# unit} other {# units}}",
+        "refused": "{date}: refused",
+        "offline": "(scanned offline and synced later)"
+      },
+      "chargebackOutcomes": {
+        "OPEN": "Under review",
+        "WON": "Dispute won",
+        "ASSUMED_BY_KORUM": "KORUM bears it",
+        "CLAIMED_FROM_ENTITY": "Claimed from the organisation"
+      }
     },
     "dossierUi": {
       "title": "Case files in PDF",

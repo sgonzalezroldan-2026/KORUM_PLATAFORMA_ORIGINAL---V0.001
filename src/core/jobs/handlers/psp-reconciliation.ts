@@ -6,6 +6,7 @@ import { PaymentProviderError, type PaymentProvider, type PspCharge } from '@/se
 import type { JobHandler } from '../job-types';
 import { raiseAlert, resolveAlert } from '../ops-alerts';
 import { checkSponsorMoney } from './sponsor-money-checks';
+import { checkChargebackCases } from './chargeback-checks';
 
 /** Cuánto atrás se concilia cada día: las ejecuciones se solapan a propósito, para no perder un cobro que caiga en el límite de dos días. */
 export const RECONCILIATION_WINDOW_MS = 48 * 3_600_000;
@@ -66,6 +67,8 @@ async function checkLedger(db: Db, now: Date): Promise<number> {
   problems += await checkOverGoal(db, now);
   // Dinero de los comercios (Sprint 4.2d): bolsas, colocaciones y cobros repartidos más de una vez.
   problems += await checkSponsorMoney(db, now);
+  // Contracargos en revisión (Sprint 5.19b): lo que dicen los casos y lo que dice el libro, por entidad.
+  problems += await checkChargebackCases(db, now);
   return problems;
 }
 

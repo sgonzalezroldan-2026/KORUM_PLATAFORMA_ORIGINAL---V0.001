@@ -472,7 +472,7 @@ describe('QA-P04 · contracargos y publicación', () => {
     expect(await counters(initiative.id)).toMatchObject({ raisedCents: 2_500, totalContributions: 1 });
   });
 
-  it('después de devolver lo asume KORUM; con la devolución pendiente, no se devuelve también', async () => {
+  it('después de devolver queda en revisión sin poder reclamarse a la entidad (Sprint 5.19b); con la devolución pendiente, no se devuelve también', async () => {
     const { organization, initiative } = await setup();
     const refunded = await paidDonation(organization.id, initiative.id);
     const pending = await paidDonation(organization.id, initiative.id);
@@ -481,7 +481,10 @@ describe('QA-P04 · contracargos y publicación', () => {
     await refundContribution(db, new MockPaycometProvider({ secrets, failRefund: new PaymentProviderError('caído', 'DOWN') }), pending.id, IP);
 
     await deliver('CHARGEBACK', refunded.paycometOrder!, 2_500);
-    expect((await getAccountBalance(db, 'CHARGEBACK_LOSSES', { organizationId: organization.id })).balanceCents).toBe(2_500);
+    // Una doble devolución no se asume al momento: KORUM la discute (Sprint 5.19b, decisión 53), pero nunca se reclama a la entidad.
+    expect((await getAccountBalance(db, 'CHARGEBACK_LOSSES', { organizationId: organization.id })).balanceCents).toBe(0);
+    expect((await getAccountBalance(db, 'CHARGEBACKS_IN_REVIEW', { organizationId: organization.id })).balanceCents).toBe(2_500);
+    expect(await db.chargebackCase.findUniqueOrThrow({ where: { contributionId: refunded.id } })).toMatchObject({ kind: 'ALREADY_REFUNDED', status: 'OPEN', amountCents: 2_500, claimableCents: 0 });
     await deliver('CHARGEBACK', pending.paycometOrder!, 2_500);
     expect(await statusOf(pending.id)).toBe('CHARGEBACK');
     expect((await getAccountBalance(db, 'REFUNDS_PAYABLE', { organizationId: organization.id })).balanceCents).toBe(0);
@@ -687,7 +690,7 @@ describe('liquidación con doble firma y reparto cobro a cobro', () => {
     expect(await db.escrowPayout.findUniqueOrThrow({ where: { id: payout.id } })).toMatchObject({ status: 'PENDING_DOUBLE_CHECK' });
   });
 
-  it('un contracargo tras aprobar lo asume KORUM; uno antes hace que la aprobación se niegue', async () => {
+  it('un contracargo tras aprobar queda en revisión (Sprint 5.19b); uno antes hace que la aprobación se niegue', async () => {
     const before = await reachedCampaign();
     await deliver('CHARGEBACK', before.charges[0]!.paycometOrder!, 1_000);
     await expect(approvePayout(db, before.payout.id, HMAC_SECRET, now)).rejects.toThrow(/no ha alcanzado la meta/);
@@ -695,11 +698,13 @@ describe('liquidación con doble firma y reparto cobro a cobro', () => {
     const after = await reachedCampaign();
     await approvePayout(db, after.payout.id, HMAC_SECRET, now);
     await deliver('CHARGEBACK', after.charges[0]!.paycometOrder!, 1_000);
-    expect((await getAccountBalance(db, 'CHARGEBACK_LOSSES', { organizationId: after.organization.id })).balanceCents).toBe(1_000);
+    expect((await getAccountBalance(db, 'CHARGEBACK_LOSSES', { organizationId: after.organization.id })).balanceCents).toBe(0);
+    expect((await getAccountBalance(db, 'CHARGEBACKS_IN_REVIEW', { organizationId: after.organization.id })).balanceCents).toBe(1_000);
+    expect(await db.chargebackCase.findUniqueOrThrow({ where: { contributionId: after.charges[0]!.id } })).toMatchObject({ kind: 'SETTLED', amountCents: 1_000, claimableCents: 1_000 });
     expect(await getRaisedFromLedger(db, after.initiative.id)).toBe(3_000);
   });
 
-  it('un contracargo con la liquidación fallida no toca la hucha vacía: lo asume KORUM', async () => {
+  it('un contracargo con la liquidación fallida no toca la hucha vacía: queda en revisión (Sprint 5.19b)', async () => {
     const { organization, initiative, payout, charges } = await reachedCampaign();
     await approvePayout(db, payout.id, HMAC_SECRET, now);
     const firstOrder = charges[0]!.paycometOrder!;
@@ -707,7 +712,8 @@ describe('liquidación con doble firma y reparto cobro a cobro', () => {
     expect(await executeApprovedPayout(db, rejecting, payout.id, now)).toMatchObject({ status: 'FAILED' });
     await deliver('CHARGEBACK', charges[2]!.paycometOrder!, 1_000);
     expect((await getAccountBalance(db, 'INITIATIVE_ESCROW', { initiativeId: initiative.id })).balanceCents).toBe(0);
-    expect((await getAccountBalance(db, 'CHARGEBACK_LOSSES', { organizationId: organization.id })).balanceCents).toBe(1_000);
+    expect((await getAccountBalance(db, 'CHARGEBACKS_IN_REVIEW', { organizationId: organization.id })).balanceCents).toBe(1_000);
+    expect((await getAccountBalance(db, 'CHARGEBACK_LOSSES', { organizationId: organization.id })).balanceCents).toBe(0);
     expect(await counters(initiative.id)).toMatchObject({ raisedCents: 3_000, status: 'GOAL_REACHED' });
   });
 

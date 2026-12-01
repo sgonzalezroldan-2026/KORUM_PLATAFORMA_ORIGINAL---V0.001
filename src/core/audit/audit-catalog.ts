@@ -96,6 +96,10 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'activity_fund.signatures_rejected',
     'activity_fund.split_resolved',
     'payment.chargeback',
+    'chargeback.case_opened',
+    'chargeback.case_resolved',
+    'chargeback.case_opened_internal',
+    'chargeback.case_resolved_internal',
     'payment.refund_after_settlement',
     'payment.refund_reactivated',
     'payment.refund_rejected',
@@ -262,6 +266,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'rules.global_updated',
     'rules.medals_updated',
     'rules.goal_cap_updated',
+    'rules.chargeback_fee_updated',
     'tariff.negative_return_fixed',
     'superadmin.bootstrapped',
     'superadmin.invitation_cancelled',
@@ -318,6 +323,8 @@ export const KORUM_DISCRETION_ACTIONS: readonly string[] = ['selfboost.executed'
 export const KORUM_INTERNAL_ACTIONS: readonly string[] = [
   // Denegaciones que pasaron del tope de ruido de una entidad (`tenant-guard.ts`): se guardan enteras para la consola.
   'tenant.access_denied_over_cap',
+  // Contracargos en revisión que no afectan a la entidad (nada de ese dinero le llegó, Sprint 5.19b, decisión 159): solo en la consola.
+  'chargeback.case_opened_internal', 'chargeback.case_resolved_internal',
   'invoice.accepted', 'invoice.rejected', 'invoice.registration_issue', 'invoice.registration_resolved', 'invoice.registration_retry', 'invoice.registration_unknown'];
 
 /** Familia de seguridad: en el panel no se enseñan las filas que dejó el equipo de KORUM al consultar (serían sus consultas por otra puerta). */
@@ -364,7 +371,7 @@ const TARGET_KEYS = [
   'Initiative', 'Organization', 'EscrowPayout', 'ActivityFundPayout', 'Idea', 'IdeaApproval', 'Contribution', 'Sponsor', 'User', 'Passkey', 'Invoice', 'KybDocument', 'FileAsset', 'GateSession',
   'SupportTicket', 'PrivacyRequest', 'SignerHandover', 'ResizePoll', 'WalletSubscription', 'PlatformSetting', 'PlatformSecret', 'GlobalConfig', 'GlobalCategory', 'MedalTier', 'OpsAlert', 'PricingAlert',
   'Job', 'Console', 'Route', 'SuperadminSession', 'Account', 'TicketPass', 'AuditLog', 'OrganizationMember', 'PaymentOrder', 'PaymentMethodToken', 'WebhookEvent', 'MedalTierConfig', 'Gate',
-  'EscrowPayoutSplit', 'ActivityFundSplit', 'OrganizationSuspension', 'OrganizationExit'
+  'EscrowPayoutSplit', 'ActivityFundSplit', 'OrganizationSuspension', 'OrganizationExit', 'ChargebackCase'
 ] as const;
 export type AuditTargetKey = (typeof TARGET_KEYS)[number];
 export const AUDIT_TARGET_KEYS: readonly AuditTargetKey[] = TARGET_KEYS;

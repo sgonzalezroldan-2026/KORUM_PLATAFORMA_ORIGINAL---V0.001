@@ -1670,6 +1670,64 @@
         "ctaGlobal": "Veure les tarifes vigents",
         "ctaEntity": "Obrir l’Estudi"
       }
+    },
+    "chargeback": {
+      "caseOpened": {
+        "subject": "Un pagament de «{initiative}» està en revisió ({reference})",
+        "preheader": "No se us descompta res. KORUM discuteix la retrocessió i us demana informació.",
+        "title": "Un pagament reclamat amb la targeta",
+        "body": "Una persona ha reclamat amb la seva targeta (retrocessió) un pagament que va fer el {date} a «{initiative}», i aquests diners se li han retornat per aquesta via. D’aquest pagament, {amount} us van arribar i ja se us havien liquidat. KORUM obre una revisió i discuteix la retrocessió a través de PAYCOMET.",
+        "nothingDeducted": "No se us descompta res mentre dura la revisió.",
+        "help": "Si teniu alguna cosa que ajudi a aclarir-ho (que l’esdeveniment es va fer, que es va lliurar el que s’havia promès o el que vau comunicar a les famílies), escriviu-nos des de la bústia prioritària del vostre panell citant la referència {reference}.",
+        "next": "En acabar la revisió, que dura fins que es resol la disputa, us direm la conclusió amb el seu motiu: si no hi ha engany ni incompliment de l’entitat, ho assumeix KORUM; si n’hi ha, us reclamarem aquest import.",
+        "bodyPending": "Una persona ha reclamat amb la seva targeta (retrocessió) un pagament que va fer el {date} a «{initiative}», i aquests diners se li han retornat per aquesta via. D’aquest pagament, {amount} us corresponen en una liquidació ja aprovada que encara no us ha arribat sencera. KORUM obre una revisió i discuteix la retrocessió a través de PAYCOMET."
+      },
+      "caseResolved": {
+        "WON": {
+          "subject": "Retrocessió resolta a favor de KORUM ({reference})",
+          "preheader": "Els diners han tornat: no se us reclama res.",
+          "title": "La disputa s’ha resolt",
+          "body": "La disputa del pagament a «{initiative}» s’ha resolt a favor de KORUM i els diners han tornat. No se us reclama res i el cas queda tancat."
+        },
+        "ASSUMED_BY_KORUM": {
+          "subject": "Retrocessió tancada: ho assumeix KORUM ({reference})",
+          "preheader": "No se us reclama res.",
+          "title": "Revisió acabada: ho assumeix KORUM",
+          "body": "Hem acabat la revisió del pagament disputat a «{initiative}». No hem vist engany ni incompliment de l’entitat, així que KORUM assumeix aquest import ({amount}) i no se us reclama res. El cas queda tancat."
+        },
+        "CLAIMED_FROM_ENTITY": {
+          "subject": "Retrocessió: us reclamem {amount} ({reference})",
+          "preheader": "La revisió ha acabat. Us expliquem per què us reclamem l’import.",
+          "title": "Revisió acabada: us reclamem l’import",
+          "body": "Hem acabat la revisió del pagament disputat a «{initiative}». La conclusió és que hi va haver engany o incompliment de l’entitat, així que us reclamem el que d’aquest pagament us va arribar: {amount}.",
+          "next": "Us enviarem un avís a part amb el termini i la forma de pagar-lo, com diuen les condicions per a entitats (punt 7.6). Fins aleshores no heu de fer res."
+        },
+        "explanation": "Explicació de KORUM: {explanation}",
+        "review": "Si no hi esteu d’acord, podeu demanar que es revisi de nou des de la bústia prioritària del vostre panell, citant la referència {reference}.",
+        "documentation": "Si voleu la documentació en què es basa aquesta conclusió, demaneu-la des de la bústia prioritària del vostre panell citant la referència {reference} i us l’enviarem."
+      },
+      "facts": {
+        "reference": "Referència",
+        "campaign": "Campanya",
+        "paidOn": "Data del pagament",
+        "amount": "Us va arribar",
+        "outcome": "Resultat",
+        "reason": "Motiu",
+        "claimed": "Import reclamat",
+        "amountPending": "Us correspon"
+      },
+      "outcomes": {
+        "WON": "Disputa guanyada",
+        "ASSUMED_BY_KORUM": "Ho assumeix KORUM",
+        "CLAIMED_FROM_ENTITY": "Es reclama a l’entitat"
+      },
+      "reasons": {
+        "EVENT_NOT_HELD": "L’esdeveniment no es va fer o va ser molt diferent del que s’havia anunciat",
+        "PURPOSE_NOT_MET": "Els diners no es van destinar al que descrivia la campanya",
+        "MISLEADING_CAMPAIGN": "La campanya donava informació enganyosa",
+        "OTHER_BREACH": "Un altre incompliment de les condicions"
+      },
+      "cta": "Escriure a KORUM des del panell"
     }
   },
   "nav": {
@@ -5477,7 +5535,8 @@
       "SIGNER_HANDOVER_EXPIRED": "Un relleu de signant va caducar sense tancar-se (alerta antiga: ja no s’obre; la tasca diària tanca els relleus caducats)",
       "EXPIRED_DECISION_PENDING": "Campanya vençuda sense decidir (alerta antiga: ja no s’obre; la plataforma retorna sola als 14 dies)",
       "SUSPENDED_FUNDS_WINDOW": "Diners d’una campanya suspesa a prop dels 90 dies",
-      "AUTO_DELIVERY_BLOCKED": "Lliurament automàtic bloquejat: li toca i alguna cosa l’impedeix (no ha sortit res)"
+      "AUTO_DELIVERY_BLOCKED": "Lliurament automàtic bloquejat: li toca i alguna cosa l’impedeix (no ha sortit res)",
+      "CHARGEBACK_IN_REVIEW": "Retrocessió en revisió: es va reclamar amb la targeta un pagament d’alguna cosa ja liquidada o ja retornada"
     },
     "fundsTitle": "{count, plural, =0 {Fons d’activitats} one {Fons d’activitats · # entitat} other {Fons d’activitats · # entitats}}",
     "fundsNone": "Cap entitat no té diners al seu Fons d’activitats.",
@@ -5503,7 +5562,8 @@
       "repartos": "Repartiments per resoldre",
       "settings": "Configuració",
       "audit": "Auditoria",
-      "exemptReviews": "Campanyes al 0 % ({count, plural, =0 {res per revisar} one {# per revisar} other {# per revisar}})"
+      "exemptReviews": "Campanyes al 0 % ({count, plural, =0 {res per revisar} one {# per revisar} other {# per revisar}})",
+      "chargebacks": "Retrocessions ({count, plural, =0 {res en revisió} one {# en revisió} other {# en revisió}})"
     },
     "sections": {
       "business": "Negoci: ingressos reals i projectats"
@@ -5667,7 +5727,8 @@
         "AUTHCODE_MISMATCH": "El codi d’autorització d’un cobrament no coincideix amb el de Paycomet",
         "CLEARING_NEGATIVE": "El saldo en trànsit de Paycomet és negatiu",
         "RAISED_MISMATCH": "El que ha recaptat una iniciativa no coincideix amb el llibre major",
-        "OVER_GOAL_MISMATCH": "El que una campanya ha recaptat de més (i la seva passarel·la) no coincideix amb els seus donatius"
+        "OVER_GOAL_MISMATCH": "El que una campanya ha recaptat de més (i la seva passarel·la) no coincideix amb els seus donatius",
+        "CHARGEBACK_MISMATCH": "El que està en revisió o reclamat després d’una retrocessió no coincideix amb els seus casos"
       },
       "stuck": {
         "saving": "Desant…",
@@ -5763,6 +5824,9 @@
           "UNEXPECTED": "Una fallada inesperada: és al registre d’errors",
           "OTHER": "Un altre motiu: mireu-lo a la fitxa de l’entitat"
         }
+      },
+      "chargeback": {
+        "open": "Obrir el cas {reference}"
       }
     },
     "jobs": {
@@ -6508,7 +6572,8 @@
         "medallas": "Medalles",
         "categorias": "Categories",
         "campanas-exentas": "Campanyes al 0 %",
-        "meta-maxima": "Meta màxima"
+        "meta-maxima": "Meta màxima",
+        "contracargos": "Retrocessions"
       },
       "unit": {
         "eur": "€",
@@ -6703,6 +6768,10 @@
       "goalCap": {
         "title": "Meta màxima",
         "hint": "La meta més alta amb què es pot publicar una campanya, una taquilla o una venda de vals. Una entitat amb la seva pròpia meta màxima (a la seva fitxa 360º) fa servir la seva. Només afecta el que es publiqui a partir d’ara."
+      },
+      "chargebackFee": {
+        "title": "Taxa per retrocessió",
+        "hint": "Cost de KORUM, no una tarifa: no canvia la data de «vigents des de» ni s’avisa les entitats."
       }
     },
     "support": {
@@ -7517,6 +7586,112 @@
       "error": "Escriu un import d’almenys {min}, o deixa-ho buit.",
       "save": "Desar la meta màxima",
       "saving": "S’està desant…"
+    },
+    "chargebacks": {
+      "metaTitle": "Retrocessions en revisió",
+      "title": "Retrocessions en revisió",
+      "intro": "Quan una persona reclama amb la seva targeta (retrocessió) un pagament d’alguna cosa ja liquidada o ja retornada, l’import queda en revisió i a l’entitat no se li descompta res. Discuteix la retrocessió a través de PAYCOMET amb l’expedient de l’aportació i, quan es resolgui la disputa, tanca el cas: guanyat, ho assumeix KORUM o es reclama a l’entitat el que va arribar a la campanya.",
+      "totals": {
+        "inReview": "En revisió ara",
+        "claimed": "Reclamat a entitats, pendent de cobrament"
+      },
+      "claimedNote": "El que es reclama queda anotat com a deute de l’entitat al llibre major; encara no se li cobra ni se li envia l’avís amb el termini per pagar-lo.",
+      "openTitle": "Oberts ({count})",
+      "openHint": "Del més antic al més recent. Tanca’ls quan es resolgui la disputa.",
+      "resolvedTitle": "Tancats",
+      "resolvedHint": "Els 100 darrers, del més recent al més antic.",
+      "emptyOpen": "No hi ha cap retrocessió en revisió.",
+      "emptyResolved": "Encara no s’ha tancat cap cas.",
+      "kinds": {
+        "SETTLED": "Ja liquidat",
+        "ALREADY_REFUNDED": "Ja retornat (doble devolució)"
+      },
+      "fields": {
+        "inReview": "En revisió",
+        "claimable": "Va arribar a l’entitat (el que se li pot reclamar)",
+        "chargedAt": "Data del cobrament",
+        "openedAt": "Retrocessió rebuda",
+        "order": "Comanda de PAYCOMET",
+        "fee": "Taxa de PAYCOMET assentada",
+        "wasInReview": "Va estar en revisió"
+      },
+      "none": "Sense dada",
+      "dossier": "Descarregar l’expedient de l’aportació (PDF)",
+      "dossierHint": "Rebut, data, campanya, avisos signats de PAYCOMET i lectures del QR a la porta o al punt de bescanvi: el que es presenta a la disputa. Sense dades de qui va pagar.",
+      "entityMessages": "{count, plural, one {L’entitat ha escrit # consulta} other {L’entitat ha escrit # consultes}} citant {reference}.",
+      "noEntityMessages": "Es va demanar informació a l’entitat; encara no ha escrit citant {reference}.",
+      "entityNotAsked": "No es va demanar informació a l’entitat: no li va arribar res d’aquests diners.",
+      "toSupport": "Veure-ho a Suport",
+      "outcomes": {
+        "WON": "Disputa guanyada",
+        "ASSUMED_BY_KORUM": "Ho assumeix KORUM",
+        "CLAIMED_FROM_ENTITY": "Es reclama a l’entitat"
+      },
+      "claimedLine": "Motiu: {reason}. Reclamat:",
+      "reasons": {
+        "EVENT_NOT_HELD": "L’esdeveniment no es va fer o va ser molt diferent del que s’havia anunciat",
+        "PURPOSE_NOT_MET": "Els diners no es van destinar al que descrivia la campanya",
+        "MISLEADING_CAMPAIGN": "La campanya donava informació enganyosa",
+        "OTHER_BREACH": "Un altre incompliment de les condicions"
+      },
+      "decision": {
+        "label": "Tancar el cas {reference}",
+        "question": "Com ha acabat la disputa?",
+        "outcomes": {
+          "WON": "Disputa guanyada",
+          "ASSUMED_BY_KORUM": "Ho assumeix KORUM",
+          "CLAIMED_FROM_ENTITY": "Reclamar a l’entitat {amount}"
+        },
+        "hints": {
+          "WON": "PAYCOMET ha retornat els diners: ningú no perd res. Marca-ho només quan ho vegis a PAYCOMET.",
+          "ASSUMED_BY_KORUM": "Sense engany ni incompliment de l’entitat: KORUM assumeix la pèrdua.",
+          "CLAIMED_FROM_ENTITY": "Hi va haver engany o incompliment: el que va arribar a la campanya queda com a deute de l’entitat; el que era de KORUM ho assumeix KORUM."
+        },
+        "reason": "Motiu de la reclamació",
+        "reasonChoose": "Tria un motiu",
+        "reasonMissing": "Tria el motiu de la reclamació.",
+        "explanation": "Explicació",
+        "explanationHintEntity": "L’entitat la rep amb el resultat, per correu. Explica en què et bases, sense dades de qui va pagar ni de ningú (ni noms, ni correus, ni telèfons).",
+        "explanationHintInternal": "Queda al cas i a l’expedient. A l’entitat no se l’avisa: no li va arribar res d’aquests diners.",
+        "explanationShort": "Escriu almenys {min} caràcters.",
+        "sending": "Tancant…",
+        "submit": "Tancar el cas",
+        "done": {
+          "WON": "{reference} tancat: disputa guanyada.",
+          "ASSUMED_BY_KORUM": "{reference} tancat: ho assumeix KORUM.",
+          "CLAIMED_FROM_ENTITY": "{reference} tancat: reclamat a l’entitat.",
+          "notNotified": "L’entitat no té cap persona signant a qui escriure: el resultat no li ha arribat per correu."
+        },
+        "result": {
+          "FAILED": "No s’ha pogut tancar. Torna-ho a provar.",
+          "REAUTH_REQUIRED": "Per tancar un cas cal tornar a passar el segon factor.",
+          "INVALID_INPUT": "No s’ha pogut llegir el que s’ha enviat. Recarrega la pàgina.",
+          "INVALID": "Revisa el resultat, el motiu i l’explicació (sense dades personals ni enllaços).",
+          "NOT_FOUND": "Aquest cas ja no existeix.",
+          "NOT_OPEN": "Una altra persona ja ha tancat aquest cas.",
+          "OUTCOME_NOT_ALLOWED": "Aquest cas no es pot tancar amb aquest resultat. Recarrega la pàgina per veure els que admet."
+        },
+        "reauthLink": "Passar el segon factor",
+        "reload": "Recarregar",
+        "explanationUnsafe": "Sense dades personals (correus, telèfons, comptes, DNI) ni enllaços: l’entitat la rep per correu."
+      },
+      "back": "← Tornar a la consola",
+      "wonUnavailable": "En aquest cas només una part del cobrament ja estava liquidada: la resta es va desfer de campanyes obertes, de la bossa del comerç o dels ingressos de KORUM quan va arribar la retrocessió. Si PAYCOMET retorna els diners, encara no es pot registrar aquí com a disputa guanyada: anota-ho a suport i tanca’l com correspongui.",
+      "openCapped": "Es mostren els {shown} més antics de {total}. Tanca’ls per veure els següents.",
+      "entityNotReached": "No es va poder demanar informació a l’entitat: no té cap persona signant a qui escriure.",
+      "resultSent": "Resultat enviat per correu a qui signa per l’entitat.",
+      "resultNotSent": "El resultat no va arribar a l’entitat: no tenia cap persona signant a qui escriure.",
+      "claimWaitsPayout": "Reclamar a l’entitat espera que la seva liquidació s’hagi enviat: aprovada, enviant-se o fallida, aquests diners encara no li han arribat."
+    },
+    "chargebackFee": {
+      "none": "Ara no s’assenta cap taxa per retrocessió.",
+      "current": "Ara: {amount} per retrocessió.",
+      "label": "Taxa per retrocessió (€)",
+      "fieldHint": "El que PAYCOMET cobra per cada retrocessió. S’assenta com a cost de KORUM amb cadascuna que arribi des que es desa; no canvia el que ja s’ha assentat ni el que paguen les entitats.",
+      "error": "Escriu un import entre 0 i {max}, amb dos decimals com a màxim.",
+      "save": "Desar la taxa",
+      "saving": "Desant…",
+      "saved": "Taxa per retrocessió desada: {amount}."
     }
   },
   "forbidden": {
@@ -9554,7 +9729,8 @@
       "EscrowPayoutSplit": "Enviament d’una liquidació",
       "ActivityFundSplit": "Enviament del Fons d’activitats",
       "OrganizationSuspension": "Suspensió",
-      "OrganizationExit": "Baixa de l’entitat"
+      "OrganizationExit": "Baixa de l’entitat",
+      "ChargebackCase": "Cas de retrocessió"
     },
     "reasons": {
       "PUBLISHED": "l’entitat la va publicar",
@@ -9876,7 +10052,8 @@
         "category_rule_set": "Regla d’una categoria global canviada",
         "global_updated": "Regles globals canviades",
         "medals_updated": "Medalles canviades",
-        "goal_cap_updated": "Meta màxima global canviada"
+        "goal_cap_updated": "Meta màxima global canviada",
+        "chargeback_fee_updated": "Taxa per retrocessió canviada"
       },
       "tariff": {
         "negative_return_fixed": "Tarifa corregida per retorn negatiu"
@@ -9930,6 +10107,12 @@
         "evidence_uploaded": "Justificant pujat: destinació d’una campanya al 0 %",
         "evidence_removed": "Justificant tret: destinació d’una campanya al 0 %",
         "evidence_opened": "Justificant obert: destinació d’una campanya al 0 %"
+      },
+      "chargeback": {
+        "case_opened": "Es va obrir la revisió d’una retrocessió d’alguna cosa ja liquidada",
+        "case_resolved": "Es va tancar la revisió d’una retrocessió",
+        "case_opened_internal": "Revisió oberta d’una retrocessió que no afecta l’entitat",
+        "case_resolved_internal": "Revisió tancada d’una retrocessió que no afecta l’entitat"
       }
     },
     "dossier": {
@@ -9964,7 +10147,9 @@
         "ledgerEntity": "Moviments de la guardiola",
         "checksEntity": "Comprovació amb els moviments",
         "terms": "Condicions econòmiques acceptades",
-        "textVersions": "Textos anteriors de la fitxa"
+        "textVersions": "Textos anteriors de la fitxa",
+        "checkIns": "Lectures del QR a la porta o al punt de bescanvi",
+        "chargebackCase": "Retrocessió en revisió"
       },
       "labels": {
         "reference": "Referència de l’expedient",
@@ -10008,7 +10193,13 @@
         "executedAt": "Enviada el",
         "gatewayInGoal": "Cost de la passarel·la (de la meta i del que s’ha recaptat de més)",
         "escrowOut": "Total que va sortir de la guardiola (suma de les tres xifres anteriors)",
-        "autoDelivered": "Lliurament automàtic, sense signatures, el"
+        "autoDelivered": "Lliurament automàtic, sense signatures, el",
+        "chargebackReference": "Referència del cas",
+        "chargebackOpenedAt": "Retrocessió rebuda el",
+        "chargebackInReview": "Import en revisió",
+        "chargebackClaimable": "Va arribar a l’entitat",
+        "chargebackOutcome": "Resultat",
+        "chargebackResolvedAt": "Tancat el"
       },
       "values": {
         "numbered": "núm. {id} · {name}",
@@ -10049,7 +10240,8 @@
         "statusChanges": "No hi ha canvis d’estat anotats (s’anoten des de novembre del 2026).",
         "audit": "No hi ha res anotat.",
         "movements": "No hi ha moviments.",
-        "splitsMissing": "No consten enviaments d’aquesta liquidació. Cal revisar el llibre major."
+        "splitsMissing": "No consten enviaments d’aquesta liquidació. Cal revisar el llibre major.",
+        "checkIns": "El QR d’aquesta compra no s’ha llegit mai."
       },
       "contributionGroup": "{type} · {status}: {count, plural, one {# aportació} other {# aportacions}} · {total}",
       "contributionsAnonymous": "Les aportacions són anònimes per a l’entitat: aquí n’apareixen els totals i, més avall, els moviments de la guardiola sumats per tipus per a tota la campanya, mai una per una.",
@@ -10157,7 +10349,9 @@
         "INVOICE_VAT": "IVA d’una factura de KORUM",
         "REVERSAL": "Correcció d’un assentament anterior",
         "ACTIVITY_FUND_DEPOSIT": "Pas al Fons d’activitats",
-        "ACTIVITY_FUND_PAYOUT_APPROVAL": "Liquidació del Fons d’activitats aprovada"
+        "ACTIVITY_FUND_PAYOUT_APPROVAL": "Liquidació del Fons d’activitats aprovada",
+        "CHARGEBACK_RESOLUTION": "Tancament d’una retrocessió en revisió",
+        "CHARGEBACK_FEE": "Taxa de PAYCOMET per una retrocessió"
       },
       "accounts": {
         "PSP_CLEARING": "Diners cobrats que són a Paycomet",
@@ -10179,7 +10373,10 @@
         "AUTO_BOOST_EXPENSE": "Despesa: Autoimpuls de KORUM",
         "CHARGEBACK_LOSSES": "Despesa: contracàrrecs i devolucions després de liquidar que assumeix KORUM",
         "ORG_ACTIVITY_FUND": "Fons d’activitats de l’entitat",
-        "SPONSOR_ENTITY_VAT": "IVA de l’entitat pagat per un comerç, a l’espera d’admetre’l"
+        "SPONSOR_ENTITY_VAT": "IVA de l’entitat pagat per un comerç, a l’espera d’admetre’l",
+        "CHARGEBACKS_IN_REVIEW": "Actiu: retrocessions d’alguna cosa ja liquidada, en revisió",
+        "ORG_CLAIMS_RECEIVABLE": "Actiu: imports reclamats a l’entitat després d’una retrocessió",
+        "CHARGEBACK_FEES_EXPENSE": "Despesa: taxes de PAYCOMET per retrocessions"
       },
       "ledgerIntro": {
         "console": "Cada moviment de diners és un assentament amb els seus apunts: allò que suma el deure és igual a allò que suma l’haver. Els assentaments no s’editen ni s’esborren; un error es corregeix amb un altre assentament.",
@@ -10395,6 +10592,10 @@
         "tariff": {
           "accepted": "Condicions econòmiques acceptades en publicar",
           "changed": "Avís d’un canvi de tarifes"
+        },
+        "chargeback": {
+          "caseOpened": "Avís a l’entitat d’un pagament reclamat amb la targeta",
+          "caseResolved": "Resultat de la revisió d’una retrocessió"
         }
       },
       "payoutGapMismatch": "ATENCIÓ: de la guardiola va sortir menys que l’import per al projecte i la comissió junts. Cal revisar el llibre major.",
@@ -10442,7 +10643,18 @@
         "breakdownShown": "Desglossament públic a la vista: {shown}"
       },
       "autoDeliveryNote": "Lliurament automàtic: la plataforma va enviar tots els diners al compte verificat de l’entitat un cop arribat el seu dia de lliurament automàtic (cinc dies abans que venci el termini de PAYCOMET del seu cobrament més antic), sense signatures, sense la confirmació de la destinació dels diners i sense demanar justificant. Res d’això es demana després.",
-      "autoDeliveryNoSignatures": "La liquidació no porta signatures: és un lliurament automàtic."
+      "autoDeliveryNoSignatures": "La liquidació no porta signatures: és un lliurament automàtic.",
+      "checkInLine": {
+        "accepted": "{date}: acceptada, {quantity, plural, one {# unitat} other {# unitats}}",
+        "refused": "{date}: rebutjada",
+        "offline": "(llegida sense connexió i sincronitzada després)"
+      },
+      "chargebackOutcomes": {
+        "OPEN": "En revisió",
+        "WON": "Disputa guanyada",
+        "ASSUMED_BY_KORUM": "Ho assumeix KORUM",
+        "CLAIMED_FROM_ENTITY": "Es reclama a l’entitat"
+      }
     },
     "dossierUi": {
       "title": "Expedients en PDF",

@@ -27,6 +27,7 @@ import { platformMessage } from './definitions-platform';
 import { exemptionExpiringSoon, exemptionGranted, medalLevelUp } from './definitions-medals';
 import { exemptReviewApproved, exemptReviewRejected, exemptReviewSubmitted } from './definitions-exempt-review';
 import { tariffAccepted, tariffChanged } from './definitions-tariffs';
+import { chargebackCaseOpened, chargebackCaseResolved } from './definitions-chargeback';
 import { orgStanding } from './definitions-standing';
 import { activityFundAutoDelivered, activityFundReleased, orgGeneralEmailChanged, payoutAutoDelivered, payoutReleased } from './definitions-releases';
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
@@ -149,6 +150,8 @@ const ENTRIES = [
   register('tariff.accepted', tariffAccepted),
   register('tariff.changed', tariffChanged),
   register('payout.changed', payoutChanged),
+  register('chargeback.caseOpened', chargebackCaseOpened),
+  register('chargeback.caseResolved', chargebackCaseResolved),
   register('payout.released', payoutReleased),
   register('activityFund.released', activityFundReleased),
   register('org.generalEmailChanged', orgGeneralEmailChanged),

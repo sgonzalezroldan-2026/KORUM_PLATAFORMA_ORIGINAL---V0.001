@@ -37,7 +37,11 @@ export const ACCOUNT_RULES: Record<LedgerAccount, AccountRule> = {
   // Fondo de actividades de la entidad (Sprint 4.2f): por comercio, porque cada parte se liquida desde el cobro original de su comercio.
   ORG_ACTIVITY_FUND: { nature: 'LIABILITY', requires: ['organizationId', 'sponsorId'] },
   // IVA de la entidad que paga un comercio en modo publicidad (Sprint 5.16a): espera aquí hasta que la entidad lo admite y pasa a su Fondo de actividades.
-  SPONSOR_ENTITY_VAT: { nature: 'LIABILITY', requires: ['organizationId', 'sponsorId'] }
+  SPONSOR_ENTITY_VAT: { nature: 'LIABILITY', requires: ['organizationId', 'sponsorId'] },
+  // Contracargo de algo ya liquidado (Sprint 5.19b, decisión 53): lo que el banco retiró mientras se revisa, y lo que al cerrarlo se reclama a la entidad.
+  CHARGEBACKS_IN_REVIEW: { nature: 'ASSET', requires: ['organizationId'] },
+  ORG_CLAIMS_RECEIVABLE: { nature: 'ASSET', requires: ['organizationId'] },
+  CHARGEBACK_FEES_EXPENSE: { nature: 'EXPENSE', requires: [] }
 };
 
 /** Cuentas que crecen al DEBE. */

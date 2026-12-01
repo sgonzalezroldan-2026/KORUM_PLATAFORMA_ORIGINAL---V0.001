@@ -446,7 +446,10 @@ export function consolePayload(name: string, victim: Victim): unknown {
     cancelClosureAction: { organizationId: victim.organizationId },
     openBlockedCopyAction: { organizationId: victim.organizationId, purpose: 'CLAIM', reference: 'Referencia de la entidad A' },
     // Sprint 5.18a3: aprobar una campaña al 0 % en revisión, solo del Super-Admin verificado.
-    decideExemptReviewAction: { reviewId: 1, decision: { decision: 'APPROVE' } }
+    decideExemptReviewAction: { reviewId: 1, decision: { decision: 'APPROVE' } },
+    // Sprint 5.19b: cerrar un contracargo en revisión (reclamándolo a la entidad) y la tasa por contracargo, solo del Super-Admin verificado.
+    resolveChargebackCaseAction: { caseId: 1, decision: { outcome: 'CLAIMED_FROM_ENTITY', reason: 'OTHER_BREACH', explanation: 'Explicación escrita por la entidad A contra la entidad B.' } },
+    saveChargebackFeeAction: { feeCents: 0, expectedCents: 0 }
   };
   return (
     byName[name] ?? {

@@ -237,10 +237,10 @@ describe('Reasignación según la regla de la entidad', () => {
     expect(await db.escrowPayoutSplit.findMany({ where: { payoutId: payout.id }, select: { contributionId: true, amountCents: true } })).toEqual([{ contributionId: contribution.id, amountCents: 25_000 }]);
     expect(await dossierTable(directorActor, organization.id, soon.id)).toEqual({ raised: 25_000, lines: 25_000, pool: 0, placed: 25_000, ledgerMatches: true });
 
-    // Contracargo tras liquidar la campaña que lo recibió: el nivel ya salió (lo asume KORUM) y el fee y su IVA se deshacen como en un cobro en la hucha.
+    // Contracargo tras liquidar la campaña que lo recibió: el nivel ya salió (queda en revisión, Sprint 5.19b) y el fee y su IVA se deshacen como en un cobro en la hucha.
     expect(await deliver('CHARGEBACK', contribution.paycometOrder!, contribution.totalChargedCents)).toMatchObject({ status: 200 });
     expect(await linesOf({ contributionId: contribution.id, kind: 'CHARGEBACK' })).toEqual({
-      'DEBIT:CHARGEBACK_LOSSES': 25_000,
+      'DEBIT:CHARGEBACKS_IN_REVIEW': 25_000,
       'DEBIT:KORUM_REVENUE_SPONSOR_FEE': 3_750,
       'DEBIT:TAX_PAYABLE_VAT': 788,
       'CREDIT:PSP_CLEARING': contribution.totalChargedCents
@@ -446,7 +446,7 @@ describe('Bolsa Matching 2x en una campaña que ya no recauda (heredado del 4.2b
     expect(await deliver('CHARGEBACK', contribution.paycometOrder!, contribution.totalChargedCents)).toMatchObject({ status: 200 });
     expect(await linesOf({ contributionId: contribution.id, kind: 'CHARGEBACK' })).toEqual({
       [`DEBIT:INITIATIVE_ESCROW:${target.id}`]: 15_000,
-      'DEBIT:CHARGEBACK_LOSSES': 10_000,
+      'DEBIT:CHARGEBACKS_IN_REVIEW': 10_000,
       'DEBIT:KORUM_REVENUE_SPONSOR_FEE': 3_750,
       'DEBIT:TAX_PAYABLE_VAT': 788,
       'CREDIT:PSP_CLEARING': contribution.totalChargedCents

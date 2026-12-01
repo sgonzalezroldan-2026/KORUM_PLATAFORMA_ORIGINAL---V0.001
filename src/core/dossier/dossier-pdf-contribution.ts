@@ -53,4 +53,23 @@ export function contributionSection(sheet: Sheet, contribution: DossierContribut
   for (const split of contribution.splits) {
     sheet.bullet(t(`contributionSplitLine.${split.source}`, { id: split.payoutId, amount: sheet.money(split.amountCents), status: t(`splitStatuses.${split.status}`), date: sheet.momentOrNotYet(split.executedAt) }));
   }
+
+  // Lo que se presenta al banco en un contracargo (Sprint 5.19b, decisión 72): la prueba de que el pase se usó y el caso, si lo hay.
+  if (contribution.ticketQuantity !== null) {
+    sheet.heading(t('sections.checkIns'));
+    if (contribution.checkIns.length === 0) sheet.text(t('empty.checkIns'));
+    for (const read of contribution.checkIns) {
+      sheet.bullet(t(read.accepted ? 'checkInLine.accepted' : 'checkInLine.refused', { date: sheet.moment(read.at), quantity: read.quantity }) + (read.offline ? ` ${t('checkInLine.offline')}` : ''));
+    }
+  }
+  if (contribution.chargebackCase) {
+    const item = contribution.chargebackCase;
+    sheet.heading(t('sections.chargebackCase'));
+    sheet.row('labels.chargebackReference', item.reference);
+    sheet.row('labels.chargebackOpenedAt', sheet.moment(item.openedAt));
+    sheet.row('labels.chargebackInReview', sheet.money(item.amountCents));
+    sheet.row('labels.chargebackClaimable', sheet.money(item.claimableCents));
+    sheet.row('labels.chargebackOutcome', item.outcome ? t(`chargebackOutcomes.${item.outcome}`) : t('chargebackOutcomes.OPEN'));
+    if (item.resolvedAt) sheet.row('labels.chargebackResolvedAt', sheet.moment(item.resolvedAt));
+  }
 }

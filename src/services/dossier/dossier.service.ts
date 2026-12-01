@@ -17,6 +17,7 @@ import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
 import { entityContributionTypeOf } from './dossier-kinds';
 import { afterPayout, allocationKeptAfterPayout, keptAfterPayout, matchingStillInEscrow } from './dossier-raised';
+import { loadContributionEvidence } from './dossier-chargeback';
 import { ACTIVITY_FUND_ACTIONS, loadDossierAudit, loadDossierEmails, loadDossierLedger, loadDossierSignatures, sumLedgerEntries, type OwnEntries } from './dossier-loaders';
 
 /**
@@ -207,6 +208,7 @@ async function loadContribution(db: Db, contributionId: number): Promise<Dossier
     : [];
   // La cuenta, aparte (una sola relación por consulta dentro de la transacción).
   const account = row.userId ? await db.user.findUnique({ where: { id: row.userId }, select: { gdprAnonymizedAt: true } }) : null;
+  const evidence = await loadContributionEvidence(db, contributionId, row.ticketQuantity !== null);
   const payer: DossierContributionView['payer'] =
     // Lo que añade la bolsa Matching 2x no lo paga nadie en ese momento: es dinero del comercio, cobrado antes con su patrocinio.
     row.type === 'SELF_BOOST' ? { kind: 'korum' } : row.type === 'MATCHING_FUND' ? { kind: 'matching' } : row.sponsor ? { kind: 'sponsor', name: row.sponsor.name } : account ? { kind: account.gdprAnonymizedAt ? 'erasedAccount' : 'account' } : { kind: 'guest' };
@@ -224,7 +226,8 @@ async function loadContribution(db: Db, contributionId: number): Promise<Dossier
     splits: [
       ...payoutSplits.map((split) => ({ source: 'campaign' as const, payoutId: split.payoutId, amountCents: split.amountCents, status: split.status, executedAt: split.executedAt })),
       ...fundSplits.map((split) => ({ source: 'fund' as const, payoutId: split.payoutId, amountCents: split.amountCents, status: split.status, executedAt: split.executedAt }))
-    ]
+    ],
+    ...evidence
   };
 }
 
