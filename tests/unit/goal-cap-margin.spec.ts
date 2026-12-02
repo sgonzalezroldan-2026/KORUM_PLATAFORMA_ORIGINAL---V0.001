@@ -128,12 +128,15 @@ describe('margen negativo de entradas y vales (decisiones 74 y 147)', () => {
   });
 
   it('un margen de 0 tampoco se publica (Regla 02 §6: margen positivo)', () => {
-    // 1 € encima con 0,10 € de gestión: el cobro de 1,10 € cuesta 0,01 + 0,09 = 0,10 €.
-    const zero = context({ ticketFee: { fixedCents: 10, pctBps: 0 } });
+    // 1 € encima con 0,12 € de gestión, que sin IVA son 0,10 € (cuota 2 cts): el cobro de 1,12 € cuesta 0,01 + 0,09 = 0,10 €.
+    const zero = context({ ticketFee: { fixedCents: 12, pctBps: 0 } });
     const draft = tickets({ ticketFeeMode: 'ADD' });
     expect(computeStudioBoard(zero, draft)).toMatchObject({ marginPerTicketCents: 0, isGatewayCovered: false });
     expect(blockersOf(zero, draft)).toContain('GATEWAY_NOT_COVERED');
-    expect(blockersOf(context({ ticketFee: { fixedCents: 11, pctBps: 0 } }), draft)).not.toContain('GATEWAY_NOT_COVERED');
+    // 0,13 € son 0,11 € sin IVA: un céntimo por encima de la pasarela, ya se publica.
+    expect(blockersOf(context({ ticketFee: { fixedCents: 13, pctBps: 0 } }), draft)).not.toContain('GATEWAY_NOT_COVERED');
+    // La de antes, 0,10 € (0,08 € sin IVA), ya no cubre el cobro de 1,10 €: pierde 2 cts y no se publica.
+    expect(computeStudioBoard(context({ ticketFee: { fixedCents: 10, pctBps: 0 } }), draft)).toMatchObject({ marginPerTicketCents: -2, isGatewayCovered: false });
   });
 
   it('una entrada cuya gestión se come el precio sigue diciendo eso, no el margen', () => {
@@ -147,14 +150,17 @@ describe('margen negativo de entradas y vales (decisiones 74 y 147)', () => {
     expect(blockersOf(context(), vouchers({ ticketFeeMode: 'ADD' }))).toEqual([]);
     expect(blockersOf(lowFee, vouchers({ ticketFeeMode: 'INC' }))).toContain('GATEWAY_NOT_COVERED');
     expect(blockersOf(lowFee, vouchers({ ticketFeeMode: 'ADD' }))).toContain('GATEWAY_NOT_COVERED');
-    // El peor margen es el de alguna compra concreta, recalculado a mano.
+    // El peor margen es el de alguna compra concreta, recalculado a mano: la gestión sin su IVA (cuota = redondeo de gestión × 21 / 121) menos la pasarela.
     const draft = vouchers({ ticketPriceCents: 300, ticketFeeMode: 'INC' });
     const expected = Math.min(
       ...Array.from({ length: 50 }, (_, index) => {
         const charge = voucherCharge({ priceCents: 300, quantity: index + 1, feeMode: 'INC', fee: { fixedCents: 45, pctBps: 200 } });
-        return charge.serviceFeeCents - (Math.round((charge.totalChargedCents * 100) / 10_000) + 9);
+        const feeBaseCents = charge.serviceFeeCents - Math.round((charge.serviceFeeCents * 21) / 121);
+        return feeBaseCents - (Math.round((charge.totalChargedCents * 100) / 10_000) + 9);
       })
     );
+    // 1 vale de 3 € con la gestión dentro: 45 + 6 = 51 = 42 de base (cuota 9), y el cobro de 3 € cuesta 3 + 9 = 12: +30, el peor de las 50 compras.
+    expect(expected).toBe(30);
     expect(worstVoucherMarginCents(context(), draft)).toBe(expected);
     expect(computeVoucherBoard(context(), draft).worstMarginCents).toBe(expected);
     // Sin precio no hay compra que medir.
@@ -181,8 +187,9 @@ describe('margen negativo de entradas y vales (decisiones 74 y 147)', () => {
   it('la ficha 360º detecta la tarifa de una entidad que no cubre PAYCOMET, con el peor importe de prueba', () => {
     expect(digitalFeeShortfall('TICKET', { fixedCents: 45, pctBps: 200 }, { pctBps: 100, fixedCents: 9 })).toBeNull();
     expect(digitalFeeShortfall('VOUCHER', { fixedCents: 45, pctBps: 200 }, { pctBps: 100, fixedCents: 9 })).toBeNull();
-    // 0,05 € por entrada: una de 50 € cuesta 0,50 + 0,09 = 0,59 € de cobro.
-    expect(digitalFeeShortfall('TICKET', { fixedCents: 5, pctBps: 0 }, { pctBps: 100, fixedCents: 9 })).toEqual({ amountCents: 5000, feeCents: 5, gatewayCostCents: 59, lossCents: 54 });
-    expect(digitalFeeShortfall('VOUCHER', { fixedCents: 5, pctBps: 0 }, { pctBps: 100, fixedCents: 9 })).toMatchObject({ amountCents: 500_000, feeCents: 5 });
+    // 0,05 € por entrada, que sin IVA son 0,04 € (cuota 1 ct): una de 50 € cuesta 0,50 + 0,09 = 0,59 € de cobro y se pierden 0,55 €.
+    expect(digitalFeeShortfall('TICKET', { fixedCents: 5, pctBps: 0 }, { pctBps: 100, fixedCents: 9 })).toEqual({ amountCents: 5000, feeCents: 5, feeBaseCents: 4, gatewayCostCents: 59, lossCents: 55 });
+    // Vales: la compra de 5.000 € cobra 5.000,05 €, que cuestan 50,00 + 0,09 €; con 4 cts de base se pierden 50,05 €.
+    expect(digitalFeeShortfall('VOUCHER', { fixedCents: 5, pctBps: 0 }, { pctBps: 100, fixedCents: 9 })).toEqual({ amountCents: 500_000, feeCents: 5, feeBaseCents: 4, gatewayCostCents: 5_009, lossCents: 5_005 });
   });
 });

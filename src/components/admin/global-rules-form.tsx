@@ -181,13 +181,13 @@ export function GlobalRulesForm({ rules, version, margins, acknowledgements, huc
           {ticketSample && ticketSample.marginCents > 0 ? (
             <p className="text-sm font-bold tabular-nums text-emerald-800" data-testid="ticket-margin-ok">
               <span aria-hidden="true">{'✔️ '}</span>
-              {t('gateway.ticketOk', { price: money(ticketSample.priceCents), fee: money(ticketSample.feeCents), gateway: money(ticketSample.gatewayCostCents), margin: money(ticketSample.marginCents) })}
+              {t('gateway.ticketOk', { price: money(ticketSample.priceCents), fee: money(ticketSample.feeCents), feeBase: money(ticketSample.feeBaseCents), gateway: money(ticketSample.gatewayCostCents), margin: money(ticketSample.marginCents) })}
             </p>
           ) : null}
           {voucherSample && voucherSample.marginCents > 0 ? (
             <p className="text-sm font-bold tabular-nums text-emerald-800" data-testid="voucher-margin-ok">
               <span aria-hidden="true">{'✔️ '}</span>
-              {t('gateway.voucherOk', { amount: money(voucherSample.grossCents), fee: money(voucherSample.feeCents), gateway: money(voucherSample.gatewayCostCents), margin: money(voucherSample.marginCents) })}
+              {t('gateway.voucherOk', { amount: money(voucherSample.grossCents), fee: money(voucherSample.feeCents), feeBase: money(voucherSample.feeBaseCents), gateway: money(voucherSample.gatewayCostCents), margin: money(voucherSample.marginCents) })}
             </p>
           ) : null}
         </div>

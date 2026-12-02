@@ -37,7 +37,10 @@ test('el motor de reglas enseña los avisos con su cifra junto a cada campo, los
   // Con los valores por defecto saltan la Hucha y el escalón, cada uno junto a sus campos y con su cifra; y las entradas dan margen positivo.
   await expect(hucha(page)).toContainText('Un cargo de 50,00 € en Mi Hucha cuesta 0,59 € de pasarela y cobras 0,25 €');
   await expect(page.getByTestId('block-tramos').locator('[data-pricing-alert="BRACKET_CLIFF"]')).toContainText('Considera el modo marginal');
-  await expect(page.getByTestId('ticket-margin-ok')).toContainText('+0,40 € por entrada');
+  // Sin IVA (Sprint 5.20a, decisión 164): 0,55 € de gestión son 0,45 € de base; menos 0,15 € de PAYCOMET, +0,30 €.
+  await expect(hucha(page)).toContainText('(0,21 € sin IVA): pierdes 0,38 € por cargo. Es rentable hasta 12,00 €.');
+  await expect(page.getByTestId('ticket-margin-ok')).toContainText('gastos de gestión digital 0,55 € (0,45 € sin IVA)');
+  await expect(page.getByTestId('ticket-margin-ok')).toContainText('+0,30 € por entrada');
   for (const id of ['block-pasarela', 'block-tramos', 'block-garantia', 'block-mantenimiento', 'block-duracion', 'block-medallas', 'block-categorias', 'block-campanas-exentas']) await expect(page.getByTestId(id)).toBeVisible();
 
   // «Ajustar» lleva el foco al campo implicado y el aviso se recalcula mientras se escribe.

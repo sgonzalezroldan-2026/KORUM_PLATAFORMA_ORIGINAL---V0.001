@@ -235,14 +235,18 @@ describe('el motor reproduce las comisiones de la semilla', () => {
 describe('QA-FIN03 · margen real en taquilla', () => {
   const event = { ticketMax: 200, digitalFeeConfig: { fixedCents: 45, pctBps: 200 }, gatewayConfig: { pctBps: 100, fixedCents: 9 }, maintFeeCents: 0 };
 
-  it('en ADD, Paycomet cobra sobre 555 cts (6 + 9 = 15) y el margen es exactamente +40 cts por entrada', () => {
+  it('en ADD, Paycomet cobra sobre 555 cts (6 + 9 = 15) y el margen sin IVA es exactamente +30 cts por entrada', () => {
     const tco = calculateStudioTicketingTCO({ ...event, ticketPriceCents: 500, feeMode: 'ADD' });
+    // 55 con el IVA dentro = 45 de base (cuota round(55 × 21 / 121) = 10); 45 − 15 de pasarela = +30; × 200 entradas = 6.000.
     expect(tco).toMatchObject({
       digitalFeeUnitCents: 55,
+      digitalFeeUnitBaseCents: 45,
       buyerUnitChargeCents: 555,
       gatewayUnitCostCents: 15,
-      netKorumMarginPerTicketCents: 40,
-      netKorumMarginAt100Cents: 8_000,
+      netKorumMarginPerTicketCents: 30,
+      netKorumMarginAt100Cents: 6_000,
+      totalDigitalFeesCents: 11_000,
+      totalGatewayCostCents: 3_000,
       grossTicketsCents: 100_000,
       netGuaranteedForSchoolCents: 100_000,
       isGatewayCovered: true
@@ -251,21 +255,24 @@ describe('QA-FIN03 · margen real en taquilla', () => {
 
   it('en INC, los gastos salen del precio y Paycomet cobra sobre el precio', () => {
     const tco = calculateStudioTicketingTCO({ ...event, ticketPriceCents: 1_000, feeMode: 'INC', maintFeeCents: 4_900 });
-    expect(tco).toMatchObject({ digitalFeeUnitCents: 65, buyerUnitChargeCents: 1_000, gatewayUnitCostCents: 19, netKorumMarginPerTicketCents: 46 });
+    // 65 con el IVA dentro = 54 de base (cuota 11); 54 − 19 de pasarela = +35. La entidad recibe lo mismo que antes: el IVA sale de lo que retiene KORUM.
+    expect(tco).toMatchObject({ digitalFeeUnitCents: 65, digitalFeeUnitBaseCents: 54, buyerUnitChargeCents: 1_000, gatewayUnitCostCents: 19, netKorumMarginPerTicketCents: 35 });
     expect(tco.netGuaranteedForSchoolCents).toBe(200_000 - 13_000 - 4_900);
   });
 
   it('a margen cero la pasarela no se considera cubierta y el neto de la entidad no baja de 0', () => {
-    // 5,14 € al comprador: 5 cts + 9 cts de pasarela, justo los 14 cts de gestión.
-    const covered = calculateStudioTicketingTCO({ ...event, ticketPriceCents: 500, feeMode: 'ADD', digitalFeeConfig: { fixedCents: 14, pctBps: 0 } });
+    // 5,17 € al comprador: 5 cts + 9 cts = 14 cts de pasarela, justo la base de los 17 cts de gestión (17 − 3 de IVA = 14).
+    const covered = calculateStudioTicketingTCO({ ...event, ticketPriceCents: 500, feeMode: 'ADD', digitalFeeConfig: { fixedCents: 17, pctBps: 0 } });
+    expect(covered).toMatchObject({ digitalFeeUnitCents: 17, digitalFeeUnitBaseCents: 14, gatewayUnitCostCents: 14 });
     expect(covered.netKorumMarginPerTicketCents).toBe(0);
     expect(covered.isGatewayCovered).toBe(false);
     expect(calculateStudioTicketingTCO({ ...event, ticketPriceCents: 10, feeMode: 'INC' }).netGuaranteedForSchoolCents).toBe(0);
   });
 
-  it('en INC no se retiene más que el precio: una entrada de 0,40 € deja como mucho 0,31 € de margen', () => {
+  it('en INC no se retiene más que el precio: una entrada de 0,40 € deja como mucho 0,24 € de margen sin IVA', () => {
     const cheap = calculateStudioTicketingTCO({ ...event, ticketMax: 100, ticketPriceCents: 40, feeMode: 'INC' });
-    expect(cheap).toMatchObject({ digitalFeeUnitCents: 40, gatewayUnitCostCents: 9, netKorumMarginPerTicketCents: 31, netKorumMarginAt100Cents: 3_100, netGuaranteedForSchoolCents: 0 });
+    // La gestión se queda en los 40 cts del precio: 33 de base (cuota round(40 × 21 / 121) = 7); 33 − 9 de pasarela = +24; × 100 entradas = 2.400.
+    expect(cheap).toMatchObject({ digitalFeeUnitCents: 40, digitalFeeUnitBaseCents: 33, gatewayUnitCostCents: 9, netKorumMarginPerTicketCents: 24, netKorumMarginAt100Cents: 2_400, netGuaranteedForSchoolCents: 0 });
   });
 
   it('un evento gratis en INC no inventa ingresos: sin cobro no hay pasarela ni margen', () => {

@@ -65,9 +65,9 @@ describe('QA-VAL01 · lo que paga una compra de vales', () => {
     expect(() => voucherFeeCents(100, { fixedCents: -1, pctBps: 0 })).toThrow(VoucherPricingError);
   });
 
-  it('margen de KORUM: gestión menos la pasarela sobre lo cobrado', () => {
-    // 10 € + 0,65 € = 10,65 €; pasarela 1 % (11 cts) + 9 cts = 20 cts; margen 45 cts.
-    expect(voucherFeeMarginCents(1_000, FEE, GATEWAY)).toEqual({ feeCents: 65, gatewayCostCents: 20, marginCents: 45 });
+  it('margen de KORUM: gestión sin IVA menos la pasarela sobre lo cobrado', () => {
+    // 10 € + 0,65 € = 10,65 €; pasarela 1 % (11 cts) + 9 cts = 20 cts; 65 con el IVA dentro = 54 de base (cuota 11); margen 54 − 20 = 34 cts.
+    expect(voucherFeeMarginCents(1_000, FEE, GATEWAY)).toEqual({ feeCents: 65, feeBaseCents: 54, gatewayCostCents: 20, marginCents: 34 });
   });
 });
 
@@ -155,27 +155,31 @@ describe('salud de precios de la tarifa de los vales (motor de reglas globales)'
 
   it('con los valores de la semilla la tarifa de los vales cubre la pasarela y no avisa', () => {
     expect(evaluatePricingHealth(defaults).map((alert) => alert.code)).not.toContain('VOUCHER_FEE_BELOW_GATEWAY_COST');
-    expect(sampleVoucherMargin(defaults)).toEqual({ grossCents: 1_000, feeCents: 65, gatewayCostCents: 20, marginCents: 45 });
+    // 0,65 € con el IVA dentro = 0,54 € de base; 54 − 20 de pasarela = +0,34 € sin IVA.
+    expect(sampleVoucherMargin(defaults)).toEqual({ grossCents: 1_000, feeCents: 65, feeBaseCents: 54, gatewayCostCents: 20, marginCents: 34 });
   });
 
   it('sin gastos de gestión avisa con la peor compra y la cifra que se pierde, y cambia la huella al cambiar la tarifa', () => {
     const losing = { ...defaults, voucherFeeFixedCents: 0, voucherFeeBps: 0 };
     const alert = evaluatePricingHealth(losing).find((item) => item.code === 'VOUCHER_FEE_BELOW_GATEWAY_COST');
-    expect(alert).toMatchObject({ severity: 'CRITICAL', params: { amountCents: 500_000, feeCents: 0, gatewayCostCents: 5_009, lossCents: 5_009 }, settingKeys: ['voucherFeeFixedCents', 'voucherFeeBps', 'gatewayPctBps', 'gatewayFixedCents'] });
+    expect(alert).toMatchObject({ severity: 'CRITICAL', params: { amountCents: 500_000, feeCents: 0, feeBaseCents: 0, gatewayCostCents: 5_009, lossCents: 5_009 }, settingKeys: ['voucherFeeFixedCents', 'voucherFeeBps', 'gatewayPctBps', 'gatewayFixedCents'] });
     const other = evaluatePricingHealth({ ...losing, voucherFeeFixedCents: 1 }).find((item) => item.code === 'VOUCHER_FEE_BELOW_GATEWAY_COST');
     expect(other?.fingerprint).not.toBe(alert?.fingerprint);
   });
 
   it('también avisa si las compras pequeñas ganan pero las grandes pierden (porcentaje de los vales por debajo del de la pasarela)', () => {
-    // 1 € fijo y 0 %: con 50 € gana 40 cts; con 50 vales de 100 € (5.000 €), la pasarela es 50,01 € + 9 cts y pierde 49,10 €.
+    // 1 € fijo y 0 %, que sin IVA son 0,83 € (cuota 17 cts): con 50 € gana 23 cts (83 − 51 − 9); con 50 vales de 100 € (5.000 €), la pasarela es 50,01 € + 9 cts
+    // y pierde 50,10 € − 0,83 € = 49,27 €.
     const alert = evaluatePricingHealth({ ...defaults, voucherFeeFixedCents: 100, voucherFeeBps: 0 }).find((item) => item.code === 'VOUCHER_FEE_BELOW_GATEWAY_COST');
-    expect(alert?.params).toMatchObject({ amountCents: 500_000, feeCents: 100, gatewayCostCents: 5_010, lossCents: 4_910 });
+    expect(alert?.params).toMatchObject({ amountCents: 500_000, feeCents: 100, feeBaseCents: 83, gatewayCostCents: 5_010, lossCents: 4_927 });
   });
 
   it('un margen de cero también avisa (Regla 02 §6: debe ser positivo) y nunca lanza con valores raros', () => {
-    // 9 cts + 1,02 %: en 1 € la gestión es 10 cts y la pasarela sobre 1,10 €, 1 + 9 = 10 cts. Margen 0 (en las compras grandes, positivo).
-    const zero = evaluatePricingHealth({ ...defaults, voucherFeeFixedCents: 9, voucherFeeBps: 102 }).find((item) => item.code === 'VOUCHER_FEE_BELOW_GATEWAY_COST');
-    expect(zero?.params).toMatchObject({ amountCents: 100, feeCents: 10, gatewayCostCents: 10, lossCents: 0 });
+    // 11 cts + 1,25 %: en 1 € la gestión es 12 cts, que sin IVA son 10 (cuota 2), y la pasarela sobre 1,12 €, 1 + 9 = 10 cts. Margen 0 (en las compras grandes,
+    // positivo: con 5.000 €, 62,61 € de gestión = 51,74 € de base, frente a 50,72 € de pasarela).
+    const zero = evaluatePricingHealth({ ...defaults, voucherFeeFixedCents: 11, voucherFeeBps: 125 }).find((item) => item.code === 'VOUCHER_FEE_BELOW_GATEWAY_COST');
+    expect(zero?.params).toMatchObject({ amountCents: 100, feeCents: 12, feeBaseCents: 10, gatewayCostCents: 10, lossCents: 0 });
+    expect(voucherFeeMarginCents(500_000, { fixedCents: 11, pctBps: 125 }, GATEWAY)).toEqual({ feeCents: 6_261, feeBaseCents: 5_174, gatewayCostCents: 5_072, marginCents: 102 });
     expect(() => evaluatePricingHealth({ ...defaults, voucherFeeBps: 50_000 })).not.toThrow();
     expect(evaluatePricingHealth({ ...defaults, voucherFeeFixedCents: -1 }).map((item) => item.code)).toContain('RULE_VALUE_INVALID');
     expect(sampleVoucherMargin({ ...defaults, voucherFeeFixedCents: Number.NaN })).toBeNull();

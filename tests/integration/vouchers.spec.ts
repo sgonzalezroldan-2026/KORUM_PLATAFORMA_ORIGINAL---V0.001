@@ -136,8 +136,10 @@ describe('QA-VAL01 · compra de vales en un QR con saldo', () => {
     expect(sum(payin!.entries, 'DEBIT')).toBe(sum(payin!.entries, 'CREDIT'));
     expect(payin!.entries.map(({ account, direction, amountCents }) => ({ account, direction, amountCents })).sort((a, b) => a.account.localeCompare(b.account))).toEqual([
       { account: 'INITIATIVE_ESCROW', direction: 'CREDIT', amountCents: 1_000 },
-      { account: 'KORUM_REVENUE_TICKET_FEE', direction: 'CREDIT', amountCents: 65 },
-      { account: 'PSP_CLEARING', direction: 'DEBIT', amountCents: 1_065 }
+      // Los 65 cts de gestión llevan el IVA dentro: 54 de ingreso y 11 de cuota (round(65 × 21 / 121) = 11; Sprint 5.20a).
+      { account: 'KORUM_REVENUE_TICKET_FEE', direction: 'CREDIT', amountCents: 54 },
+      { account: 'PSP_CLEARING', direction: 'DEBIT', amountCents: 1_065 },
+      { account: 'TAX_PAYABLE_VAT', direction: 'CREDIT', amountCents: 11 }
     ]);
     expect(gateway!.kind).toBe('GATEWAY_FEE');
     expect(await getRaisedFromLedger(db, initiative.id)).toBe(1_000);

@@ -4,11 +4,15 @@ import type { KorumGlobalRulesCents } from '@/types/korum.types';
 import type { RevenueSourceKey } from './bi-analytics.service';
 import { bpsOf } from './money';
 import { bracketConfigFor, calculateBracketFeeCents, calculateStudioBudgetTCO, gatewayChargeCostCents } from './tco.service';
+import { withoutVat } from './vat';
 
 /**
  * Salud de precios (skill korum-tco-calculator §2.1; docs/DECISIONES_TECNICAS.md §6.1). Decisión del promotor: ninguna regla se
  * bloquea. Si una combinación pierde dinero o es incoherente, se avisa con las cifras para que decida el Super-Admin; ninguna
  * función de este módulo impide guardar. Los textos salen de los catálogos (`admin.pricingHealth.<code>`), aquí solo hay cifras.
+ *
+ * Desde el Sprint 5.20a (decisiones 21 y 164) todo margen se mide **sin IVA**: la gestión de Mi Hucha, los Gastos de gestión digital, la comisión por tramos y la
+ * línea de la pasarela llevan el 21 % dentro, y lo que KORUM ingresa es su base. La gestión de comercios ya es una base (su IVA va encima).
  */
 
 export type PricingAlertCode =
@@ -93,8 +97,21 @@ function fingerprintOf(code: PricingAlertCode, rules: KorumGlobalRulesCents, key
   return [code, scope, ...values].filter((part) => part !== '').join('|');
 }
 
+/**
+ * Margen de KORUM en un cobro con su gestión encima (`fijo + %` del importe): la gestión sin su IVA menos lo que PAYCOMET cobra sobre lo cobrado de verdad, el
+ * importe más la gestión. Lo comparten Mi Hucha (por cargo) y las entradas (por entrada); los vales hacen la misma cuenta con su propia validación
+ * (`voucherFeeMarginCents`).
+ */
+function addedFeeMarginCents(amountCents: number, fee: { fixedCents: number; pctBps: number }, gateway: { pctBps: number; fixedCents: number }): { feeCents: number; feeBaseCents: number; gatewayCostCents: number; marginCents: number } {
+  const feeCents = fee.fixedCents + bpsOf(amountCents, fee.pctBps);
+  const feeBaseCents = withoutVat(feeCents);
+  const gatewayCostCents = gatewayChargeCostCents(amountCents + feeCents, gateway);
+  return { feeCents, feeBaseCents, gatewayCostCents, marginCents: feeBaseCents - gatewayCostCents };
+}
+
 function evaluateHuchaFee(rules: KorumGlobalRulesCents, gateway: { pctBps: number; fixedCents: number }): PricingAlert | null {
-  const marginAt = (amountCents: number) => rules.topupFeeCents + bpsOf(amountCents, rules.topupFeeBps) - gatewayChargeCostCents(amountCents, gateway);
+  const chargeAt = (amountCents: number) => addedFeeMarginCents(amountCents, { fixedCents: rules.topupFeeCents, pctBps: rules.topupFeeBps }, gateway);
+  const marginAt = (amountCents: number) => chargeAt(amountCents).marginCents;
   const losing = HUCHA_PROBE_AMOUNTS_CENTS.filter((amountCents) => marginAt(amountCents) < 0);
   if (losing.length === 0) return null;
 
@@ -107,14 +124,16 @@ function evaluateHuchaFee(rules: KorumGlobalRulesCents, gateway: { pctBps: numbe
   let profitableFromCents = 0;
   for (let cents = largestProbeCents; cents >= 100 && marginAt(cents) >= 0; cents -= 100) profitableFromCents = cents;
 
+  const reference = chargeAt(referenceCents);
   return {
     code: 'HUCHA_FEE_BELOW_GATEWAY_COST',
     severity: 'CRITICAL',
     params: {
       amountCents: referenceCents,
-      gatewayCostCents: gatewayChargeCostCents(referenceCents, gateway),
-      feeCents: rules.topupFeeCents + bpsOf(referenceCents, rules.topupFeeBps),
-      lossCents: -marginAt(referenceCents),
+      gatewayCostCents: reference.gatewayCostCents,
+      feeCents: reference.feeCents,
+      feeBaseCents: reference.feeBaseCents,
+      lossCents: -reference.marginCents,
       profitableUpToCents,
       profitableFromCents
     },
@@ -128,6 +147,8 @@ export interface DigitalFeeShortfall {
   /** Precio de la entrada o importe de la compra de vales probados. */
   amountCents: number;
   feeCents: number;
+  /** La gestión sin su IVA: lo que KORUM ingresa de ella y con lo que se mide el margen (decisión 164). */
+  feeBaseCents: number;
   gatewayCostCents: number;
   /** Lo que se pierde (0 si el margen es justo 0, que tampoco vale: Regla 02 §6). */
   lossCents: number;
@@ -141,15 +162,11 @@ export interface DigitalFeeShortfall {
 export function digitalFeeShortfall(kind: 'TICKET' | 'VOUCHER', fee: { fixedCents: number; pctBps: number }, gateway: { pctBps: number; fixedCents: number }): DigitalFeeShortfall | null {
   const probes =
     kind === 'TICKET'
-      ? TICKET_PROBE_PRICES_CENTS.map((priceCents) => {
-          const feeCents = fee.fixedCents + bpsOf(priceCents, fee.pctBps);
-          const gatewayCostCents = gatewayChargeCostCents(priceCents + feeCents, gateway);
-          return { amountCents: priceCents, feeCents, gatewayCostCents, marginCents: feeCents - gatewayCostCents };
-        })
+      ? TICKET_PROBE_PRICES_CENTS.map((priceCents) => ({ amountCents: priceCents, ...addedFeeMarginCents(priceCents, fee, gateway) }))
       : VOUCHER_PROBE_AMOUNTS_CENTS.map((grossCents) => ({ amountCents: grossCents, ...voucherFeeMarginCents(grossCents, fee, gateway) }));
   const worst = probes.reduce((lowest, probe) => (probe.marginCents < lowest.marginCents ? probe : lowest));
   if (worst.marginCents > 0) return null;
-  return { amountCents: worst.amountCents, feeCents: worst.feeCents, gatewayCostCents: worst.gatewayCostCents, lossCents: Math.abs(worst.marginCents) };
+  return { amountCents: worst.amountCents, feeCents: worst.feeCents, feeBaseCents: worst.feeBaseCents, gatewayCostCents: worst.gatewayCostCents, lossCents: Math.abs(worst.marginCents) };
 }
 
 /** Regla 02 §6: el margen de una entrada debe ser estrictamente positivo; a coste cero tampoco está cubierta. */
@@ -159,7 +176,7 @@ function evaluateTicketFee(rules: KorumGlobalRulesCents, gateway: { pctBps: numb
   return {
     code: 'TICKET_FEE_BELOW_GATEWAY_COST',
     severity: 'CRITICAL',
-    params: { priceCents: worst.amountCents, feeCents: worst.feeCents, gatewayCostCents: worst.gatewayCostCents, lossCents: worst.lossCents },
+    params: { priceCents: worst.amountCents, feeCents: worst.feeCents, feeBaseCents: worst.feeBaseCents, gatewayCostCents: worst.gatewayCostCents, lossCents: worst.lossCents },
     fingerprint: fingerprintOf('TICKET_FEE_BELOW_GATEWAY_COST', rules, TICKET_KEYS),
     settingKeys: [...TICKET_KEYS]
   };
@@ -172,7 +189,7 @@ function evaluateVoucherFee(rules: KorumGlobalRulesCents, gateway: { pctBps: num
   return {
     code: 'VOUCHER_FEE_BELOW_GATEWAY_COST',
     severity: 'CRITICAL',
-    params: { amountCents: worst.amountCents, feeCents: worst.feeCents, gatewayCostCents: worst.gatewayCostCents, lossCents: worst.lossCents },
+    params: { amountCents: worst.amountCents, feeCents: worst.feeCents, feeBaseCents: worst.feeBaseCents, gatewayCostCents: worst.gatewayCostCents, lossCents: worst.lossCents },
     fingerprint: fingerprintOf('VOUCHER_FEE_BELOW_GATEWAY_COST', rules, VOUCHER_KEYS),
     settingKeys: [...VOUCHER_KEYS]
   };
@@ -285,6 +302,7 @@ const EXEMPT_CAP_KEYS: readonly RuleKey[] = ['exemptCapPerCampaignCents', 'exemp
  * - `EXEMPT_CAP_NO_REVENUE`: alguna sale sin comisión para KORUM (ingreso 0).
  * - `EXEMPT_CAP_NEGATIVE`: alguna deja a KORUM en negativo: su comisión no cubre la pasarela que la meta no llega a pagar en el peor caso (todas las aportaciones de 5 €,
  *   más cobros de los estimados con la aportación sugerida de 25 €).
+ * Sin IVA (Sprint 5.20a, decisiones 21 y 161): la comisión que cuenta es su base, y de la línea de la pasarela de la meta KORUM solo recupera su base (la cuota la asume).
  * El mantenimiento no se cuenta: deja de cobrarse al llegar a su tope anual, así que el peor caso es sin él. La categoría exenta no entra (sigue al 0 %, decisión 136), ni el
  * Auto-Impulso (lo vigila su aviso 💎).
  */
@@ -305,8 +323,8 @@ function evaluateExemptCap(rules: KorumGlobalRulesCents, maxMedalGrantCents: num
       gatewayConfig: { ...gateway, defaultDonationTicketCents: REFERENCE_DONATION_CENTS }
     });
     const worstGatewayCents = bpsOf(tco.finalGoalCents, gateway.pctBps) + Math.ceil(tco.finalGoalCents / WORST_DONATION_CENTS) * gateway.fixedCents;
-    const uncoveredCents = Math.max(0, worstGatewayCents - tco.gatewayFeeCents);
-    return { netCents, exemptCents: tco.defaultExemptUsedCents + tco.medalExemptUsedCents, feeCents: tco.bracketFeeCents, uncoveredCents };
+    const uncoveredCents = Math.max(0, worstGatewayCents - withoutVat(tco.gatewayFeeCents));
+    return { netCents, exemptCents: tco.defaultExemptUsedCents + tco.medalExemptUsedCents, feeCents: tco.bracketFeeCents, feeBaseCents: withoutVat(tco.bracketFeeCents), uncoveredCents };
   });
   const alerts: PricingAlert[] = [];
   const free = probes.filter((probe) => probe.feeCents === 0);
@@ -321,13 +339,13 @@ function evaluateExemptCap(rules: KorumGlobalRulesCents, maxMedalGrantCents: num
     });
   }
   // Una comisión de 0 tampoco cubre la pasarela del peor caso: también es «en negativo» (auditoría financiera del 5.18a2, H2).
-  const losing = probes.filter((probe) => probe.feeCents < probe.uncoveredCents);
-  const worst = losing.reduce<(typeof probes)[number] | null>((acc, probe) => (acc === null || probe.uncoveredCents - probe.feeCents > acc.uncoveredCents - acc.feeCents ? probe : acc), null);
+  const losing = probes.filter((probe) => probe.feeBaseCents < probe.uncoveredCents);
+  const worst = losing.reduce<(typeof probes)[number] | null>((acc, probe) => (acc === null || probe.uncoveredCents - probe.feeBaseCents > acc.uncoveredCents - acc.feeBaseCents ? probe : acc), null);
   if (worst) {
     alerts.push({
       code: 'EXEMPT_CAP_NEGATIVE',
       severity: 'CRITICAL',
-      params: { netCents: worst.netCents, exemptCents: worst.exemptCents, feeCents: worst.feeCents, uncoveredCents: worst.uncoveredCents, lossCents: worst.uncoveredCents - worst.feeCents, capCents: rules.exemptCapPerCampaignCents, capBps: rules.exemptCapPerCampaignBps },
+      params: { netCents: worst.netCents, exemptCents: worst.exemptCents, feeCents: worst.feeCents, feeBaseCents: worst.feeBaseCents, uncoveredCents: worst.uncoveredCents, lossCents: worst.uncoveredCents - worst.feeBaseCents, capCents: rules.exemptCapPerCampaignCents, capBps: rules.exemptCapPerCampaignBps },
       fingerprint: fingerprintOf('EXEMPT_CAP_NEGATIVE', rules, EXEMPT_CAP_KEYS, `medal=${maxMedalGrantCents}`),
       settingKeys: ['exemptCapPerCampaignCents', 'exemptCapPerCampaignBps']
     });
@@ -407,7 +425,7 @@ export function countOpenPricingAlerts(reviewed: readonly ReviewedPricingAlert[]
 export const VOUCHER_SAMPLE_AMOUNT_CENTS = 1000;
 
 /** Lo que ve quien edita la tarifa de los vales mientras escribe, con una compra de muestra. Mismas fórmulas que `VOUCHER_FEE_BELOW_GATEWAY_COST`; `null` si aún no se puede calcular. */
-export function sampleVoucherMargin(rules: Pick<KorumGlobalRulesCents, 'voucherFeeFixedCents' | 'voucherFeeBps' | 'gatewayPctBps' | 'gatewayFixedCents'>, grossCents: number = VOUCHER_SAMPLE_AMOUNT_CENTS): { grossCents: number; feeCents: number; gatewayCostCents: number; marginCents: number } | null {
+export function sampleVoucherMargin(rules: Pick<KorumGlobalRulesCents, 'voucherFeeFixedCents' | 'voucherFeeBps' | 'gatewayPctBps' | 'gatewayFixedCents'>, grossCents: number = VOUCHER_SAMPLE_AMOUNT_CENTS): { grossCents: number; feeCents: number; feeBaseCents: number; gatewayCostCents: number; marginCents: number } | null {
   const values = [rules.voucherFeeFixedCents, rules.voucherFeeBps, rules.gatewayPctBps, rules.gatewayFixedCents];
   if (!values.every((value) => Number.isSafeInteger(value) && value >= 0 && value <= MAX_RULE_VALUE)) return null;
   return { grossCents, ...voucherFeeMarginCents(grossCents, { fixedCents: rules.voucherFeeFixedCents, pctBps: rules.voucherFeeBps }, { pctBps: rules.gatewayPctBps, fixedCents: rules.gatewayFixedCents }) };
@@ -421,10 +439,8 @@ export const TICKET_SAMPLE_PRICE_CENTS = 500;
  * pasarela sobre `precio + gestión` y qué margen queda. Mismas fórmulas que `TICKET_FEE_BELOW_GATEWAY_COST` (el aviso con la cifra y el botón «Ajustar» sale de ahí).
  * Nunca lanza con valores que aún no se pueden calcular: devuelve `null`.
  */
-export function sampleTicketMargin(rules: Pick<KorumGlobalRulesCents, 'ticketFeeFixedCents' | 'ticketFeeBps' | 'gatewayPctBps' | 'gatewayFixedCents'>, priceCents: number = TICKET_SAMPLE_PRICE_CENTS): { priceCents: number; feeCents: number; gatewayCostCents: number; marginCents: number } | null {
+export function sampleTicketMargin(rules: Pick<KorumGlobalRulesCents, 'ticketFeeFixedCents' | 'ticketFeeBps' | 'gatewayPctBps' | 'gatewayFixedCents'>, priceCents: number = TICKET_SAMPLE_PRICE_CENTS): { priceCents: number; feeCents: number; feeBaseCents: number; gatewayCostCents: number; marginCents: number } | null {
   const values = [rules.ticketFeeFixedCents, rules.ticketFeeBps, rules.gatewayPctBps, rules.gatewayFixedCents];
   if (!values.every((value) => Number.isSafeInteger(value) && value >= 0 && value <= MAX_RULE_VALUE)) return null;
-  const feeCents = rules.ticketFeeFixedCents + bpsOf(priceCents, rules.ticketFeeBps);
-  const gatewayCostCents = gatewayChargeCostCents(priceCents + feeCents, { pctBps: rules.gatewayPctBps, fixedCents: rules.gatewayFixedCents });
-  return { priceCents, feeCents, gatewayCostCents, marginCents: feeCents - gatewayCostCents };
+  return { priceCents, ...addedFeeMarginCents(priceCents, { fixedCents: rules.ticketFeeFixedCents, pctBps: rules.ticketFeeBps }, { pctBps: rules.gatewayPctBps, fixedCents: rules.gatewayFixedCents }) };
 }

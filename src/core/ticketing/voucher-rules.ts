@@ -1,6 +1,7 @@
 import { bpsOf } from '@/core/finance/money';
 import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { gatewayChargeCostCents, type GatewayRates } from '@/core/finance/tco.service';
+import { withoutVat } from '@/core/finance/vat';
 
 /**
  * Reglas puras de los vales (Sprint 5.14a; decisión 32 del promotor, con la 49 y las dos del 2026-11-19). Sin base de datos: las usan la compra, el canje,
@@ -66,12 +67,14 @@ export function voucherCharge(input: { priceCents: number; quantity: number; fee
 
 /**
  * Margen de KORUM en una compra de vales: gastos de gestión menos la pasarela sobre lo cobrado (`importe + gestión`, el caso `ADD`, como en las entradas).
- * La Regla 02 §6 exige que sea estrictamente positivo. Lo usa la salud de precios de la consola.
+ * La Regla 02 §6 exige que sea estrictamente positivo. Lo usa la salud de precios de la consola. Desde el Sprint 5.20a (decisión 164), sin IVA: la gestión lleva
+ * el 21 % dentro y lo que KORUM ingresa es su base (`feeBaseCents`).
  */
-export function voucherFeeMarginCents(grossCents: number, fee: VoucherFeeConfig, gateway: GatewayRates): { feeCents: number; gatewayCostCents: number; marginCents: number } {
+export function voucherFeeMarginCents(grossCents: number, fee: VoucherFeeConfig, gateway: GatewayRates): { feeCents: number; feeBaseCents: number; gatewayCostCents: number; marginCents: number } {
   const feeCents = voucherFeeCents(grossCents, fee);
+  const feeBaseCents = withoutVat(feeCents);
   const gatewayCostCents = gatewayChargeCostCents(grossCents + feeCents, gateway);
-  return { feeCents, gatewayCostCents, marginCents: feeCents - gatewayCostCents };
+  return { feeCents, feeBaseCents, gatewayCostCents, marginCents: feeBaseCents - gatewayCostCents };
 }
 
 // --- La venta ------------------------------------------------------------------------------------------------------------------------------

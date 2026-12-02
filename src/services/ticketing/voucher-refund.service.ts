@@ -7,7 +7,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
 import { EVENT_REFUND_RULE } from '@/lib/rate-limit-rules';
 import { approvePartialRefundInTx } from '@/services/payments/partial-refunds';
-import { approveRefundInTx, loadLockedContribution } from '@/services/payments/payment-reversals';
+import { approveRefundInTx, loadLockedContribution, payinEntriesOf } from '@/services/payments/payment-reversals';
 
 /**
  * Devolución de una compra de vales desde su pase (Sprint 5.14c; decisiones 32, 69 y 70; QA-VAL04). Se pide desde el pase (`/{entidad}/entrada/{pase}?sig=`), sin
@@ -79,8 +79,7 @@ const purchaseOf = (pass: PassRow): VoucherPurchaseState => ({
 /** Lo que vuelve: el 100 % o, con algún vale gastado, la parte de cada línea del cobro que corresponde a lo no gastado, con la misma función que la aprobación. */
 async function refundAmountOf(db: Db, contributionId: number, pass: PassRow, kind: 'FULL' | 'UNSPENT'): Promise<number> {
   if (kind === 'FULL') return pass.contribution.totalChargedCents;
-  const journal = await db.ledgerJournal.findFirst({ where: { contributionId, kind: 'PAYIN_TICKET' }, select: { entries: { select: { direction: true, amountCents: true } } } });
-  return unspentRefundLines(journal?.entries ?? [], pass.quantity - pass.checkedInCount, pass.quantity).reduce((total, line) => total + line.amountCents, 0);
+  return unspentRefundLines(await payinEntriesOf(db, contributionId), pass.quantity - pass.checkedInCount, pass.quantity).reduce((total, line) => total + line.amountCents, 0);
 }
 
 /** Lo que enseña el pase sobre su devolución. `null` si el pase no es de vales. */

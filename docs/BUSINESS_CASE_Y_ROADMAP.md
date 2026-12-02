@@ -1,6 +1,6 @@
 # Business Case, Unit Economics (Paycomet) y Hoja de Ruta Lean · KORUM
 
-> **Decisiones del promotor del 2026-11-17 al 2026-11-19, pendientes de construir salvo las que ya dicen que están construidas.** **Las rifas se retiraron** (papeletas, sorteo, acta y ronda extra) en los Sprints 5.12a y 5.12b, y llegan los **vales** en el 5.14. **Las cifras de este documento cuentan todavía el ingreso con IVA:** desde el Sprint 5.20a el ingreso de KORUM se mide **sin IVA** (el 21 % va dentro de la comisión por tramos, el mantenimiento, los Gastos de gestión digital y la gestión de Mi Hucha; la aportación voluntaria no lleva IVA) y este documento se recalcula en ese sprint. Además: los ingresos por rifas desaparecieron con su retirada (5.12) y entran los de vales (5.14); los de Mi Hucha no existen en el lanzamiento (sale apagada, 5.15); los comercios pasan a dos modos con «gestión» al 15 % (5.16); el Auto-Impulso es un gasto promocional (5.21); y hay que sumar el coste de Veri\*factu por factura si se elige un proveedor (5.23). Hasta el sprint indicado, lo que sigue describe lo que el código hace hoy y **no se adelanta la regla nueva**. Lista completa en [CUMPLIMIENTO §8](CUMPLIMIENTO_LEGAL_Y_PRIVACIDAD.md) (decisiones 21 a 67); orden y fichas en el [plan](PLAN_IMPLEMENTACION_ATOMICO.md).
+> **Decisiones del promotor del 2026-11-17 al 2026-11-19, pendientes de construir salvo las que ya dicen que están construidas.** **Las rifas se retiraron** (papeletas, sorteo, acta y ronda extra) en los Sprints 5.12a y 5.12b, y llegan los **vales** en el 5.14. **Las tablas del §2 y del §3 son el caso inicial, con el ingreso contado con IVA:** desde el Sprint 5.20a el ingreso de KORUM se mide **sin IVA** (el 21 % va dentro de la comisión por tramos, el mantenimiento, la línea de la pasarela, los Gastos de gestión digital y la gestión de Mi Hucha; la aportación voluntaria no lleva IVA), y la recalibración está en el §2.1 y en la nota del §3. Además: los ingresos por rifas desaparecieron con su retirada (5.12) y entran los de vales (5.14); los de Mi Hucha no existen en el lanzamiento (sale apagada, 5.15); los comercios pasan a dos modos con «gestión» al 15 % (5.16); el Auto-Impulso es un gasto promocional (5.21); y hay que sumar el coste de Veri\*factu por factura si se elige un proveedor (5.23). Hasta el sprint indicado, lo que sigue describe lo que el código hace hoy y **no se adelanta la regla nueva**. Lista completa en [CUMPLIMIENTO §8](CUMPLIMIENTO_LEGAL_Y_PRIVACIDAD.md) (decisiones 21 a 67); orden y fichas en el [plan](PLAN_IMPLEMENTACION_ATOMICO.md).
 
 ## 1. Filosofía Financiera: Automatización 100% Autónoma, Coste Mínimo e Independencia Total
 
@@ -10,8 +10,8 @@ KORUM está concebido como una **plataforma SaaS/Fintech pura de alta eficiencia
   - **Tarifa Media Negociada Paycomet (Entidad de Pago Banco de España):** `1,00%` variable (`100 bps`) + `0,09 €` fijo (`9 cts`) por transacción.
   - **Cobertura Matemática Exacta:**
     1. **En Iniciativas de Presupuesto (`BUDGET`):** La calculadora TCO incorpora el coste de pasarela en la Línea 5 (incluyendo los céntimos de redondeo al euro superior) dentro de la meta pública.
-    2. **En Taquilla QR (`TICKETING`):** Los **"Gastos de gestión digital"** (`0,45 € fijo + 2,0%` por defecto = `0,55 €` en una entrada de `5,00 €`) cubren el coste real de Paycomet sobre el cobro bruto (`5,55 € × 1% + 0,09 € = 0,15 €`) y dejan **`+0,40 €` de margen neto limpio por cada entrada vendida**.
-    3. **En cargos de Mi Hucha:** el fee por defecto de `0,25 €` solo cubre el coste de Paycomet en cargos de **menos de 16 €** (`0,25 > 1 % × importe + 0,09`). En un cargo de 50 € se pierden 0,34 €. El fee (fijo + porcentaje) es configurable por el Super-Admin y la consola avisa cuando pierde dinero. Ver §5.
+    2. **En Taquilla QR (`TICKETING`):** Los **"Gastos de gestión digital"** (`0,45 € fijo + 2,0%` por defecto = `0,55 €` en una entrada de `5,00 €`) cubren el coste real de Paycomet sobre el cobro bruto (`5,55 € × 1% + 0,09 € = 0,15 €`) y dejan **`+0,30 €` de margen neto sin IVA por cada entrada vendida** (los `0,55 €` llevan el IVA dentro: `0,45 €` de ingreso; antes de contar el IVA, `+0,40 €`).
+    3. **En cargos de Mi Hucha:** el fee por defecto de `0,25 €` (`0,21 €` sin IVA) solo cubre el coste de Paycomet en cargos de **hasta 12 €** (`0,21 ≥ 1 % × lo cobrado + 0,09`). En un cargo de 50 € se pierden 0,38 €. El fee (fijo + porcentaje) es configurable por el Super-Admin y la consola avisa cuando pierde dinero. Ver §5.
 
 ---
 
@@ -31,6 +31,25 @@ Para un centro o club tipo de **450 familias** que ejecuta de forma autónoma **
 
 > **Objetivos (no datos medidos):** las tarjetas dinámicas para WhatsApp, el modo portería y la automatización del Modelo 182 buscan una tasa de éxito de campañas superior al `90%` y una retención anual de entidades superior al `95%`. Se medirán en el piloto con las métricas de [EXPERIENCIA_DE_PRODUCTO.md](EXPERIENCIA_DE_PRODUCTO.md) §9.
 
+### 2.1 Recalibración con el IVA dentro (Sprint 5.20a, 2026-12-01)
+
+La tabla anterior es el caso inicial: contaba las comisiones enteras como ingreso y una activación del 75 % de la aportación voluntaria, que suponía la casilla premarcada. Desde el Sprint 5.20a el libro mayor y el BI cuentan el ingreso de KORUM **sin IVA** (decisión 21): la comisión por tramos, el mantenimiento, los Gastos de gestión digital y la gestión de Mi Hucha llevan el 21 % dentro y nadie paga más, así que quien ingresa menos es KORUM. Además, KORUM asume el IVA de la línea de la pasarela que retiene al liquidar (decisión 161). Con el mismo centro tipo, la casilla desmarcada (activación del 30 %, **supuesto a medir en el piloto**) y Mi Hucha apagada:
+
+| Fuente | Caso inicial | Sin IVA y con activación del 30 % |
+| :--- | :-: | :-: |
+| Aportación voluntaria (320 aportaciones × 1,80 €; no lleva IVA) | 432,00 € (al 75 %) | 172,80 € |
+| Comisión por tramos (400,00 € con el IVA dentro) | 400,00 € | 330,58 € |
+| Gestión de comercios (su IVA va encima) | 150,00 € | 150,00 € |
+| Gastos de gestión digital menos PAYCOMET (300 entradas × (0,45 € − 0,15 €)) | 120,00 € | 90,00 € |
+| Mi Hucha (apagada en el lanzamiento) | 12,00 € | 0,00 € |
+| IVA de la línea de la pasarela que asume KORUM (un 0,24 % de los 12.000 € de las campañas) | — | −29,00 € |
+| **Total por entidad y año, sin cuota de mantenimiento** | **1.114,00 €** | **unos 715 €** |
+
+- Es una estimación para orientar, no un dato medido. Con la cuota de mantenimiento activa se suman hasta 121,50 € (tres cuotas de 49,00 € con el IVA dentro, 40,50 € de ingreso cada una, hasta el tope de 147,00 €).
+- **Qué mueve la cifra:** cada 10 puntos de activación de la aportación voluntaria son unos 58 € por entidad y año; una campaña que no llega a la meta no deja ingreso y cuesta devoluciones (lo medirá la consola desde el Sprint 5.20a3).
+- **Si PAYCOMET factura sus comisiones con IVA** (pregunta 23 de las [consultas](CONSULTAS_ABOGADO_ASESORIA_PAYCOMET.md)), KORUM lo deduce y la línea de −29 € casi desaparece.
+- La consola enseña ya estas cifras reales, sin IVA, en «Ingresos reales» y en las seis fuentes; la medición del negocio completa llega en el Sprint 5.26.
+
 ---
 
 ## 3. Proyección Financiera Lean a 3 Años (Colegios + Clubes Deportivos)
@@ -43,6 +62,17 @@ Para un centro o club tipo de **450 familias** que ejecuta de forma autónoma **
 | **Infraestructura Cloud, Paycomet Compliance y Veri\*factu** | -6.200 € | -14.500 € | -28.000 € |
 | **Estructura Lean (Automatización Self-Service)** | -36.000 € | -92.000 € | -185.000 € |
 | **EBITDA (Beneficio Operativo Antes de Impuestos)** | **+10.200 €** | **+82.300 €** | **+299.000 €** |
+
+> **Recalibración (Sprint 5.20a, 2026-12-01).** La tabla anterior usa el caso inicial (unos 1.164 € por centro). Con los unos 715 € por entidad y año del §2.1 (sin IVA, activación del 30 % y sin cuota de mantenimiento) y los mismos costes:
+>
+> | Métrica | Año 1 | Año 2 | Año 3 |
+> | :--- | :---: | :---: | :---: |
+> | Centros y clubes activos | 45 | 160 | 420 |
+> | Ingresos netos de KORUM, sin IVA | unos 32.200 € | unos 114.400 € | unos 300.300 € |
+> | Costes previstos (los de la tabla anterior) | −42.200 € | −106.500 € | −213.000 € |
+> | **Resultado operativo** | **unos −10.000 €** | **unos +7.900 €** | **unos +87.300 €** |
+>
+> El primer año no sale en positivo con 45 entidades: harían falta unas 60 activas para cubrir sus costes. Son estimaciones; las palancas son la tasa de campañas conseguidas, la activación de la aportación voluntaria, la cuota de mantenimiento y que cada entidad repita y traiga a otra (Sprints 5.25 y 5.26).
 
 ---
 
@@ -59,8 +89,8 @@ El detalle de cada sprint está en [PLAN_IMPLEMENTACION_ATOMICO.md](PLAN_IMPLEME
 
 ## 5. Supuestos a recalibrar y decisiones de negocio pendientes
 
-1. **Activación de la aportación voluntaria:** el 75% suponía un check premarcado. Con el check desmarcado hay que medir la tasa real en el piloto y recalcular la vía 1 y la proyección del §3.
-2. **Margen de Mi Hucha (resuelto: configurable + aviso):** con `0,25 €` fijos, cualquier cargo de más de 16 € pierde dinero. El fee es **fijo + porcentaje** y lo edita el Super-Admin; mientras la combinación pierda dinero, la consola muestra el aviso `HUCHA_FEE_BELOW_GATEWAY_COST` con la cifra y decide el Super-Admin si ajusta (p. ej. `1% + 0,10 €`) o lo acepta como coste de captación. El valor inicial sigue siendo `0,25 €` + `0 %`; hay que **medir el importe medio real de los cargos en el piloto** antes de fijarlo.
+1. **Activación de la aportación voluntaria:** el 75% suponía un check premarcado. Con el check desmarcado hay que medir la tasa real en el piloto; el §2.1 y la nota del §3 ya están recalculados con un 30 % y con el ingreso sin IVA (Sprint 5.20a).
+2. **Margen de Mi Hucha (resuelto: configurable + aviso):** con `0,25 €` fijos (0,21 € sin IVA), cualquier cargo de más de 12 € pierde dinero (antes de contar el IVA, 16 €). El fee es **fijo + porcentaje** y lo edita el Super-Admin; mientras la combinación pierda dinero, la consola muestra el aviso `HUCHA_FEE_BELOW_GATEWAY_COST` con la cifra y decide el Super-Admin si ajusta (p. ej. `1,25 % + 0,13 €`, que cubre la pasarela también sin IVA) o lo acepta como coste de captación. El valor inicial sigue siendo `0,25 €` + `0 %`; hay que **medir el importe medio real de los cargos en el piloto** antes de fijarlo.
 3. **Efecto escalón de los tramos (resuelto: configurable + aviso):** un neto de 5.000,00 € paga más comisión que uno de 5.000,01 € en modo `FLAT` (ver la skill TCO). El Super-Admin puede cambiar a modo `MARGINAL` y editar umbrales y tarifas; mientras esté en `FLAT`, la consola muestra el aviso `BRACKET_CLIFF`. El valor inicial es `FLAT` porque reproduce el prototipo y la semilla.
 4. **Campañas fallidas:** se devuelve el 100% de lo cobrado, incluida la aportación voluntaria, así que esas campañas no generan ingresos. Falta conocer el coste de las devoluciones (según el promotor, Paycomet no cobra por ellas; pendiente de confirmar por escrito).
 5. **Contracargos:** no estaban modelados. Si llegan tras liquidar, los asume KORUM.

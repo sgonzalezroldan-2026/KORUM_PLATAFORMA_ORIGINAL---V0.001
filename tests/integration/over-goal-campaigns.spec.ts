@@ -250,8 +250,12 @@ describe('QA-PAY18 · al llegar su fecha pasa a liquidable y la liquidación des
     const line = (account: string) => approval.entries.filter((entry) => entry.account === account).reduce((sum, entry) => sum + entry.amountCents, 0);
     expect(line('INITIATIVE_ESCROW')).toBe(10_000);
     expect(line('ORG_PAYABLE')).toBe(9_332);
-    expect(line('KORUM_REVENUE_BRACKET')).toBe(500);
-    expect(line('GATEWAY_FEES_RECOVERED')).toBe(168);
+    // Lo que retiene KORUM no cambia (5,00 € de comisión y 1,68 € de pasarela), pero cada importe lleva el IVA dentro (Sprint 5.20a):
+    // 500 = 413 de ingreso + 87 de cuota; 168 = 139 de pasarela recuperada + 29 de cuota, que asume KORUM (decisión 161).
+    expect(line('KORUM_REVENUE_BRACKET')).toBe(413);
+    expect(line('GATEWAY_FEES_RECOVERED')).toBe(139);
+    expect(line('TAX_PAYABLE_VAT')).toBe(87 + 29);
+    expect(line('KORUM_REVENUE_BRACKET') + line('GATEWAY_FEES_RECOVERED') + line('TAX_PAYABLE_VAT')).toBe(500 + 168);
     expect((await getAccountBalance(db, 'INITIATIVE_ESCROW', { organizationId: organization.id, initiativeId: initiative.id })).balanceCents).toBe(0);
     expect((await getTrialBalance(db)).balanced).toBe(true);
     expect((await read(initiative.id)).status).toBe('CLOSED');

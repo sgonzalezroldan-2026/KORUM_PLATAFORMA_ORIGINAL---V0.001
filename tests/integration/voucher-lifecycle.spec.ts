@@ -332,6 +332,15 @@ describe('QA-VAL05 · puesto, caducidad, cierre, cancelación y liquidación', (
     expect((await db.contribution.findUniqueOrThrow({ where: { id: untouched.reservation.contributionId } })).status).toBe('REFUNDED');
     const partialRefund = await db.partialRefund.findUniqueOrThrow({ where: { contributionId: partial.reservation.contributionId } });
     expect(partialRefund).toMatchObject({ reason: 'VOUCHER_SALE_CANCELLED', vouchers: 7, escrowCents: 1_400, feeCents: 60, amountCents: 1_460, status: 'REFUNDED' });
+    // Los 60 cts de gestión que vuelven se parten otra vez con 21/121 (Sprint 5.20a): 50 de ingreso y 10 de cuota salen de donde entraron; a quien compró le
+    // vuelve lo mismo que antes de separar el IVA. De los 85 cts del cobro (70 + 15) quedan en KORUM 20 de ingreso y 5 de cuota, por los 3 vales gastados.
+    const refundApproval = await db.ledgerJournal.findUniqueOrThrow({ where: { idempotencyKey: `payment:partial-refund-approval:${partial.reservation.contributionId}` }, include: { entries: true } });
+    expect(refundApproval.entries.map(({ account, direction, amountCents }) => ({ account, direction, amountCents })).sort((a, b) => a.account.localeCompare(b.account))).toEqual([
+      { account: 'INITIATIVE_ESCROW', direction: 'DEBIT', amountCents: 1_400 },
+      { account: 'KORUM_REVENUE_TICKET_FEE', direction: 'DEBIT', amountCents: 50 },
+      { account: 'REFUNDS_PAYABLE', direction: 'CREDIT', amountCents: 1_460 },
+      { account: 'TAX_PAYABLE_VAT', direction: 'DEBIT', amountCents: 10 }
+    ]);
     expect(mock.calls.filter((call) => call.operation === 'refund' && call.order === partial.reservation.paycometOrder).map((call) => call.amountCents)).toEqual([1_460]);
     expect((await db.contribution.findUniqueOrThrow({ where: { id: partial.reservation.contributionId } })).status).toBe('COMPLETED');
     expect((await db.contribution.findUniqueOrThrow({ where: { id: exhausted.reservation.contributionId } })).status).toBe('COMPLETED');

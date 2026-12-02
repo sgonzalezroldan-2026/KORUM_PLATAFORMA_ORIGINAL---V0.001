@@ -4363,7 +4363,7 @@
         "ticketMaint": "Platform maintenance charge",
         "ticketNet": "Net for the organisation if every ticket is sold",
         "maintShortfall": "The takings do not cover the maintenance charge: {amount} would be missing.",
-        "gatewayNotCovered": "For each ticket, the PAYCOMET charge costs {amount} more than the digital handling fees.",
+        "gatewayNotCovered": "For each ticket, the PAYCOMET charge costs {amount} more than the digital handling fees net of VAT.",
         "badgeTicketing": "Ticket sales with QR",
         "badgeExempt": "0% commission category",
         "badgeBracket": "Bracket {rate}",
@@ -4380,7 +4380,7 @@
         "exemptCapAmountOnly": "Per-campaign cap: this campaign uses at most {cap} free of commission. You have {left} left for your next campaign, until each part’s date.",
         "exemptNone": "You have no commission-free amount left right now: this school year’s has already been used or has expired. You can see it with its dates at the top of the dashboard.",
         "ticketGatewayNotCovered": "Payment gateway cost (not covered by the handling fee)",
-        "gatewayNotCoveredZero": "For each ticket, the digital handling fees only just pay the PAYCOMET charge, with no margin at all.",
+        "gatewayNotCoveredZero": "For each ticket, the digital handling fees, net of VAT, only just pay the PAYCOMET charge, with no margin at all.",
         "goalCap": "Your organisation’s maximum goal: {cap}"
       },
       "blockers": {
@@ -4616,11 +4616,11 @@
         "boardNetTarget": "Net for the organisation if the target is reached",
         "boardNetNoteAdd": "Buyers pay the Digital handling fees on top of the price. If fewer are sold, the organisation receives what was sold, with the maintenance fee reduced in the same proportion.",
         "boardNetNoteInc": "This is the least the organisation receives if every voucher is sold, however people buy them: buying several at once means lower fees, so the organisation usually receives a little more. If fewer are sold, it receives what was sold, with the maintenance fee reduced in the same proportion.",
-        "gatewayNotCovered": "On the least favourable purchase, the PAYCOMET charge costs {amount} more than the digital handling fees.",
+        "gatewayNotCovered": "On the least favourable purchase, the PAYCOMET charge costs {amount} more than the digital handling fees net of VAT.",
         "boardFee": "Digital handling fees per purchase",
         "feeModeAdd": "Add them for the buyer",
         "feeModeInc": "Absorb them within the voucher price",
-        "gatewayNotCoveredZero": "On the least favourable purchase, the digital handling fees only just pay the PAYCOMET charge, with no margin at all."
+        "gatewayNotCoveredZero": "On the least favourable purchase, the digital handling fees, net of VAT, only just pay the PAYCOMET charge, with no margin at all."
       },
       "exempt": {
         "title": "0% campaign: what is the money for?",
@@ -5597,12 +5597,12 @@
     },
     "kpi": {
       "realTitle": "Actual revenue (already collected)",
-      "realHelp": "Taken from the ledger: only payments that have actually been made count, with no projections. It does not depend on the quarter you pick. Costs borne are the gateway fees KORUM pays, Auto-Boost and chargebacks.",
-      "realSources": "Revenue from the 6 sources",
+      "realHelp": "Taken from the ledger: only payments that have actually been made count, with no projections and excluding VAT (the VAT KORUM collects inside its amounts is not its revenue). It does not depend on the quarter you pick. Costs borne are the gateway fees KORUM pays (including the VAT on the gateway line it withholds at settlement), Auto-Boost and chargebacks.",
+      "realSources": "Revenue from the 6 sources (excl. VAT)",
       "realCosts": "Costs borne by KORUM",
       "realNet": "Actual net revenue",
       "projectionTitle": "Projection at 100% of open campaigns",
-      "projectionHelp": "This is an estimate: it adds up the campaigns that are raising money or have reached their goal, as if they all completed. It includes what has already been collected from them, so do not add the actual and projected figures together. “Weighted” counts each campaign according to how much it has already raised (one at 50% counts half).",
+      "projectionHelp": "This is an estimate: it adds up the campaigns that are raising money or have reached their goal, as if they all completed. It includes what has already been collected from them, so do not add the actual and projected figures together. “Weighted” counts each campaign according to how much it has already raised (one at 50% counts half). Revenue is counted excluding VAT.",
       "potentialGoal": "Potential goal (100%)",
       "raised": "Raised so far",
       "expectedNet": "Expected net revenue (100%)",
@@ -5612,7 +5612,7 @@
     },
     "sources": {
       "title": "Where revenue comes from, by source",
-      "intro": "KORUM’s 6 revenue streams. “Actual” is what has already been collected (ledger); “Projected” is what open campaigns are expected to bring in once completed and includes what they have already collected: do not add the two columns together. In each column, the sources minus the costs add up exactly to the net.",
+      "intro": "KORUM’s 6 revenue streams, excluding VAT. “Actual” is what has already been collected (ledger); “Projected” is what open campaigns are expected to bring in once completed and includes what they have already collected: do not add the two columns together. In each column, the sources minus the costs add up exactly to the net.",
       "regionLabel": "Revenue sources table, scrollable",
       "caption": "KORUM revenue by source: actual and projected",
       "source": "Source",
@@ -5628,7 +5628,7 @@
       },
       "sourcesTotal": "Total of the 6 sources",
       "cost": {
-        "gateway": "Payment gateway cost absorbed",
+        "gateway": "Payment gateway cost absorbed (with the VAT on the line KORUM withholds)",
         "autoBoost": "Auto-Boost contributed by KORUM",
         "chargebacks": "Chargebacks absorbed",
         "sunk": "Auto-Boost and chargebacks already booked on open campaigns"
@@ -5906,17 +5906,17 @@
         "huchaTopupFeeCents": "Piggy Bank handling"
       },
       "message": {
-        "HUCHA_FEE_BELOW_GATEWAY_COST": "A Piggy Bank charge of {amountCents} costs {gatewayCostCents} in gateway fees and you collect {feeCents}: you lose {lossCents} per charge.{profitableUpToCentsRaw, plural, =0 {} other { It is profitable up to {profitableUpToCents}.}}{profitableFromCentsRaw, plural, =0 {} other { It is profitable from {profitableFromCents}.}}",
-        "TICKET_FEE_BELOW_GATEWAY_COST": "With a {priceCents} ticket, the digital handling fees ({feeCents}) {lossCentsRaw, plural, =0 {leave no margin over the gateway cost ({gatewayCostCents}): KORUM earns nothing on that ticket.} other {do not cover the gateway cost ({gatewayCostCents}): you lose {lossCents} per ticket.}}",
-        "VOUCHER_FEE_BELOW_GATEWAY_COST": "With a {amountCents} voucher purchase, the digital handling fees ({feeCents}) {lossCentsRaw, plural, =0 {leave no margin over the gateway ({gatewayCostCents}): KORUM earns nothing on that purchase.} other {do not cover the gateway ({gatewayCostCents}): you lose {lossCents} per purchase.}}",
+        "HUCHA_FEE_BELOW_GATEWAY_COST": "A Piggy Bank charge of {amountCents} costs {gatewayCostCents} in gateway fees and you collect {feeCents} ({feeBaseCents} excluding VAT): you lose {lossCents} per charge.{profitableUpToCentsRaw, plural, =0 {} other { It is profitable up to {profitableUpToCents}.}}{profitableFromCentsRaw, plural, =0 {} other { It is profitable from {profitableFromCents}.}}",
+        "TICKET_FEE_BELOW_GATEWAY_COST": "With a {priceCents} ticket, the digital handling fees ({feeCents}, or {feeBaseCents} excluding VAT) {lossCentsRaw, plural, =0 {leave no margin over the gateway cost ({gatewayCostCents}): KORUM earns nothing on that ticket.} other {do not cover the gateway cost ({gatewayCostCents}): you lose {lossCents} per ticket.}}",
+        "VOUCHER_FEE_BELOW_GATEWAY_COST": "With a {amountCents} voucher purchase, the digital handling fees ({feeCents}, or {feeBaseCents} excluding VAT) {lossCentsRaw, plural, =0 {leave no margin over the gateway ({gatewayCostCents}): KORUM earns nothing on that purchase.} other {do not cover the gateway ({gatewayCostCents}): you lose {lossCents} per purchase.}}",
         "SPONSOR_FEE_BELOW_GATEWAY_COST": "{advertising, select, 1 {With a sponsorship with advertising of {tierCents}} other {With a business donation of {tierCents}}}, the management fee ({feeCents}) does not cover the gateway ({gatewayCostCents}): you lose {lossCents} per payment.",
         "RULE_VALUE_INVALID": "{invalidCount, plural, one {There is # empty, negative or decimal value in the pricing rules.} other {There are # empty, negative or decimal values in the pricing rules.}} Until it is fixed, the other warnings cannot be calculated.",
         "BRACKET_THRESHOLDS_INVALID": "The tier 1 limit ({t1MaxCents}) is higher than the tier 2 limit ({t2MaxCents}): tier 2 is left empty.",
         "BRACKET_CLIFF": "With {exemptCents} exempt, a budget of {thresholdCents} pays {feeAtCents} commission and one 1 cent higher pays {feeAboveCents}: raising the budget lowers the commission.{cliffCount, plural, one {} other { There are # such jumps; the largest drops by {worstDropCents}.}} Consider marginal mode.",
         "BRACKET_RATES_NOT_DECREASING": "The tier rates do not go down as the tier goes up ({t1Bps} · {t2Bps} · {t3Bps}): the opposite of a volume discount.",
-        "SOURCE_NEGATIVE_MARGIN": "This source has accumulated a margin of {marginCents} (revenue minus the gateway cost of its payments).",
+        "SOURCE_NEGATIVE_MARGIN": "This source has accumulated a margin of {marginCents} (revenue excluding VAT minus the gateway cost of its payments).",
         "EXEMPT_CAP_NO_REVENUE": "With the chosen caps, an organisation with the highest exemption ({maxExemptCents}) can run a {netCents} campaign without paying any commission: it uses {exemptCents} free of commission. Lower the percentage ({capBps}) or the amount ({capCents}) of the per-campaign cap.",
-        "EXEMPT_CAP_NEGATIVE": "With the chosen caps, a {netCents} campaign using {exemptCents} free of commission pays {feeCents} in commission, while the payment gateway its goal does not cover if every contribution is €5 comes to {uncoveredCents}: KORUM would lose {lossCents}. Lower the percentage ({capBps}) or the amount ({capCents}) of the per-campaign cap."
+        "EXEMPT_CAP_NEGATIVE": "With the chosen caps, a {netCents} campaign using {exemptCents} free of commission pays {feeCents} in commission ({feeBaseCents} excluding VAT), while the payment gateway its goal does not cover if every contribution is €5, given that KORUM bears the VAT on that line, comes to {uncoveredCents}: KORUM would lose {lossCents}. Lower the percentage ({capBps}) or the amount ({capCents}) of the per-campaign cap."
       },
       "adjust": "Adjust",
       "accept": "Accept and record",
@@ -5999,13 +5999,14 @@
       "matching": "Matching 2x pool",
       "sponsorAmount": "{amount} in full (+{fee} KORUM management)",
       "negativeTitle": "Negative return danger for KORUM! ({net})",
-      "negativeText": "This initiative brings no income to KORUM and KORUM is absorbing {loss} of payment gateway cost.",
+      "negativeText": "This initiative brings no income to KORUM and KORUM is absorbing {loss} of payment gateway cost (the whole line if KORUM absorbs it; if it withholds it at settlement, the VAT on that line).",
       "analysisTitle": "KORUM profitability and Auto-Boost",
       "analysisProfitable": "Profitable Auto-Boost!",
       "missing": "Missing to reach 100%",
-      "netAt100": "KORUM net when the goal is completed",
+      "netAt100": "KORUM net when the goal is completed (excl. VAT)",
+      "assumedGatewayVat": "Of that net, VAT on the PAYCOMET line borne by KORUM (does not raise the alert)",
       "returnAfterBoost": "Return after contributing what is missing",
-      "returnHint": "The return counts what has already been collected plus the bracket fee and maintenance that are settled when the goal is completed. It counts nothing projected and not the sponsorship fee already collected, which KORUM keeps either way.",
+      "returnHint": "The return counts, excluding VAT, what has already been collected plus the bracket fee and maintenance that are settled when the goal is completed, minus the VAT on the gateway line, which KORUM bears. It counts nothing projected and not the sponsorship fee already collected, which KORUM keeps either way.",
       "recoverableNote": "This campaign already has an earlier Self-Boost of {amount}. If the campaign does not succeed it goes back to KORUM; if you contribute now and complete it, it no longer does. That is why it is subtracted from the return.",
       "previousTitle": "Auto-Boosts already contributed",
       "previousItem": "{amount} on {date} · {visibility}",
@@ -6313,8 +6314,8 @@
           "maintCap": "This school year the organisation keeps an annual maintenance cap of {amount}."
         },
         "shortfall": {
-          "TICKET": "With the ticket rate saved for this organisation, the worst of the test tickets (one of {amount}) leaves {fee} in digital handling fees and its charge costs {gateway}: the organisation cannot publish tickets until it is corrected.",
-          "VOUCHER": "With the voucher rate saved for this organisation, the worst of the test purchases (one of {amount}) leaves {fee} in digital handling fees and its charge costs {gateway}: the organisation cannot publish voucher sales until it is corrected."
+          "TICKET": "With the ticket rate saved for this organisation, the worst of the test tickets (one of {amount}) leaves {fee} in digital handling fees excluding VAT and its charge costs {gateway}: the organisation cannot publish tickets until it is corrected.",
+          "VOUCHER": "With the voucher rate saved for this organisation, the worst of the test purchases (one of {amount}) leaves {fee} in digital handling fees excluding VAT and its charge costs {gateway}: the organisation cannot publish voucher sales until it is corrected."
         }
       },
       "categories": {
@@ -6631,11 +6632,11 @@
         "topupPct": "Piggy Bank commission: % of the charge",
         "ticketFixed": "Digital handling fees: fixed per ticket",
         "ticketPct": "Digital handling fees: % of the price",
-        "ticketOk": "On a {price} ticket: digital handling fee {fee}, gateway {gateway}. KORUM net margin: +{margin} per ticket.",
+        "ticketOk": "On a {price} ticket: digital handling fee {fee} ({feeBase} excluding VAT), gateway {gateway}. KORUM net margin, excluding VAT: +{margin} per ticket.",
         "voucherFixed": "Digital handling fees for vouchers: fixed per purchase",
         "voucherPct": "Digital handling fees for vouchers: % of the purchase amount",
         "voucherHint": "Vouchers have their own rate and it is charged once per purchase, not per voucher: someone buying 10 vouchers pays a single fixed fee.",
-        "voucherOk": "On a {amount} voucher purchase: digital handling fee {fee}, gateway {gateway}. KORUM net margin: +{margin} per purchase."
+        "voucherOk": "On a {amount} voucher purchase: digital handling fee {fee} ({feeBase} excluding VAT), gateway {gateway}. KORUM net margin, excluding VAT: +{margin} per purchase."
       },
       "brackets": {
         "title": "Fee bands, exempt amount and shops",
@@ -10457,14 +10458,14 @@
         "MATCHING_POOL": "A business’s Matching 2x pool",
         "ORG_PAYABLE": "Approved and waiting to be sent to the organisation or its supplier",
         "REFUNDS_PAYABLE": "Approved refunds waiting to be sent",
-        "TAX_PAYABLE_VAT": "VAT on KORUM invoices",
+        "TAX_PAYABLE_VAT": "VAT on what KORUM charges",
         "KORUM_REVENUE_GUARANTEE": "KORUM revenue: voluntary contributions",
         "KORUM_REVENUE_BRACKET": "KORUM revenue: bracket fee",
         "KORUM_REVENUE_SPONSOR_FEE": "KORUM revenue: business management fee",
         "KORUM_REVENUE_TICKET_FEE": "KORUM revenue: Digital handling fees",
         "KORUM_REVENUE_MAINTENANCE": "KORUM revenue: platform maintenance",
         "KORUM_REVENUE_TOPUP_FEE": "KORUM revenue: My Piggy Bank handling",
-        "GATEWAY_FEES_RECOVERED": "Gateway cost included in the goal and recovered",
+        "GATEWAY_FEES_RECOVERED": "Gateway cost included in the goal and recovered (excluding its VAT)",
         "GATEWAY_FEES_EXPENSE": "Expense: Paycomet fees",
         "AUTO_BOOST_EXPENSE": "Expense: KORUM Auto-Boost",
         "CHARGEBACK_LOSSES": "Expense: chargebacks and refunds after payout borne by KORUM",

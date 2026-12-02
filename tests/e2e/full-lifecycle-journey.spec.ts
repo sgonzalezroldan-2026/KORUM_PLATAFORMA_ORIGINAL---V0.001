@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { formatCents } from '@/core/finance/money';
+import { vatOf, withoutVat } from '@/core/finance/vat';
 import { validateTaxId } from '@/core/tax/tax-id';
 import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { trackConsoleErrors } from './helpers';
@@ -561,14 +562,17 @@ for (const locale of ['es', 'ca'] as const) {
       // La aportación voluntaria, la gestión del comercio y su IVA son de KORUM y de Hacienda, nunca de la hucha.
       expect(ledger.sum(initiativeId, 'KORUM_REVENUE_GUARANTEE', 'CREDIT')).toBe(funding.voluntaryCents);
       expect(ledger.sum(initiativeId, 'KORUM_REVENUE_SPONSOR_FEE', 'CREDIT')).toBe(funding.sponsorship.feeCents);
-      expect(ledger.sum(initiativeId, 'TAX_PAYABLE_VAT', 'CREDIT')).toBe(funding.sponsorship.vatCents);
+      // El IVA repercutido de la campaña (Sprint 5.20a): el de la gestión del comercio, que va encima, y las cuotas que van dentro de la comisión, el mantenimiento
+      // y la línea de la pasarela que KORUM retiene al liquidar (una cuota por importe).
+      expect(ledger.sum(initiativeId, 'TAX_PAYABLE_VAT', 'CREDIT')).toBe(funding.sponsorship.vatCents + vatOf(board.bracketCents) + vatOf(board.maintCents) + vatOf(board.gatewayCents));
       // El Auto-Impulso es un gasto de KORUM por justo lo que faltaba, y se decidió mostrarlo.
       expect(boost.rows).toEqual([{ amountCents: missingCents, publiclyDisclosed: true }]);
       expect(ledger.sum(initiativeId, 'AUTO_BOOST_EXPENSE', 'DEBIT')).toBe(missingCents);
-      // Al liquidar, las comisiones de la pizarra van a sus cuentas y el resto a la entidad, que queda pagada del todo.
-      expect(ledger.sum(initiativeId, 'KORUM_REVENUE_BRACKET', 'CREDIT')).toBe(board.bracketCents);
-      expect(ledger.sum(initiativeId, 'KORUM_REVENUE_MAINTENANCE', 'CREDIT')).toBe(board.maintCents);
-      expect(ledger.sum(initiativeId, 'GATEWAY_FEES_RECOVERED', 'CREDIT')).toBe(board.gatewayCents);
+      // Al liquidar, las comisiones de la pizarra van a sus cuentas, cada una por su base sin IVA (lo que retiene KORUM es lo mismo: base + cuota), y el resto a
+      // la entidad, que queda pagada del todo con el mismo importe de siempre.
+      expect(ledger.sum(initiativeId, 'KORUM_REVENUE_BRACKET', 'CREDIT')).toBe(withoutVat(board.bracketCents));
+      expect(ledger.sum(initiativeId, 'KORUM_REVENUE_MAINTENANCE', 'CREDIT')).toBe(withoutVat(board.maintCents));
+      expect(ledger.sum(initiativeId, 'GATEWAY_FEES_RECOVERED', 'CREDIT')).toBe(withoutVat(board.gatewayCents));
       expect(ledger.sum(initiativeId, 'ORG_PAYABLE', 'CREDIT')).toBe(board.goalCents - board.feesCents);
       expect(ledger.sum(initiativeId, 'ORG_PAYABLE', 'DEBIT')).toBe(board.goalCents - board.feesCents);
 
@@ -577,8 +581,9 @@ for (const locale of ['es', 'ca'] as const) {
       expect(byId.get(gate.soldOutId)).toMatchObject({ ticketsSold: 4, raisedCents: 4 * gate.soldOutUnitPriceCents });
       expect(ledger.sum(gate.eventId, 'INITIATIVE_ESCROW', 'CREDIT') - ledger.sum(gate.eventId, 'INITIATIVE_ESCROW', 'DEBIT')).toBe(3 * gate.entries.unitPriceCents);
       expect(ledger.sum(gate.soldOutId, 'INITIATIVE_ESCROW', 'CREDIT') - ledger.sum(gate.soldOutId, 'INITIATIVE_ESCROW', 'DEBIT')).toBe(4 * gate.soldOutUnitPriceCents);
-      expect(ledger.sum(gate.eventId, 'KORUM_REVENUE_TICKET_FEE', 'CREDIT')).toBe(3 * gate.entries.unitFeeCents);
-      expect(ledger.sum(gate.soldOutId, 'KORUM_REVENUE_TICKET_FEE', 'CREDIT')).toBe(4 * gate.soldOutUnitFeeCents);
+      // Con el IVA dentro (Sprint 5.20a): el ingreso es la base de la gestión de cada compra (una de 3 entradas en el evento; una de 3 y otra de 1 en el agotado).
+      expect(ledger.sum(gate.eventId, 'KORUM_REVENUE_TICKET_FEE', 'CREDIT')).toBe(withoutVat(3 * gate.entries.unitFeeCents));
+      expect(ledger.sum(gate.soldOutId, 'KORUM_REVENUE_TICKET_FEE', 'CREDIT')).toBe(withoutVat(3 * gate.soldOutUnitFeeCents) + withoutVat(gate.soldOutUnitFeeCents));
     });
 
     expect(errors).toEqual([]);

@@ -1,5 +1,5 @@
 import { postJournal } from '@/core/finance/ledger.service';
-import type { JournalLine } from '@/core/finance/ledger-accounts';
+import { payoutApprovalLines } from '@/core/finance/payment-journals';
 import type { Keyring } from '@/core/security/crypto';
 import type { SignatureReasonKey } from '@/core/security/device-quorum.service';
 import { computeSignatureHash, ideaTargetDigest, payoutDigestFor } from '@/core/security/signature-hash';
@@ -101,13 +101,8 @@ export async function seedPayouts(db: KorumPrismaClient, seed: KorumSeedData, se
       const transferId = `SEED-TRF-${initiative.id}`;
       await settleSeedPayout(db, { payoutId: payout.id, initiativeId: initiative.id, netPaidCents: netPaid, destinationSplitId: paycometSplitId, approvedAt, executedAt, transferId });
       const scope = { organizationId: initiative.organizationId, initiativeId: initiative.id };
-      const approval: JournalLine[] = [
-        { account: 'INITIATIVE_ESCROW', direction: 'DEBIT', amountCents: initiative.raisedCents, ...scope },
-        { account: 'ORG_PAYABLE', direction: 'CREDIT', amountCents: netPaid, organizationId: scope.organizationId }
-      ];
-      if (initiative.bracketFeeCents > 0) approval.push({ account: 'KORUM_REVENUE_BRACKET', direction: 'CREDIT', amountCents: initiative.bracketFeeCents, organizationId: scope.organizationId });
-      if (initiative.maintFeeCents > 0) approval.push({ account: 'KORUM_REVENUE_MAINTENANCE', direction: 'CREDIT', amountCents: initiative.maintFeeCents, organizationId: scope.organizationId });
-      if (gatewayInGoal > 0) approval.push({ account: 'GATEWAY_FEES_RECOVERED', direction: 'CREDIT', amountCents: gatewayInGoal, organizationId: scope.organizationId });
+      // Los mismos apuntes que una liquidación real: la comisión, el mantenimiento y la línea de la pasarela, cada uno con su base y su cuota de IVA (Sprint 5.20a).
+      const approval = payoutApprovalLines(scope, { raisedCents: initiative.raisedCents, netPaidCents: netPaid, bracketFeeCents: initiative.bracketFeeCents, maintFeeCents: initiative.maintFeeCents, gatewayInGoalCents: gatewayInGoal });
       await postJournal(db, {
         ...scope,
         payoutId: payout.id,

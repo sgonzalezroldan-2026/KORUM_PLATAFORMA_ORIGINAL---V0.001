@@ -3,6 +3,7 @@ import { heldRefundAlertKey } from '@/core/finance/partial-refund-review-rules';
 import { raiseAlert } from '@/core/jobs/ops-alerts';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
 import { refundExecutionLines } from '@/core/finance/payment-journals';
+import { vatIncludedFeeOf } from '@/core/finance/vat';
 import { syncHeldEvent } from '@/core/ticketing/held-event';
 import { unspentRefundLines } from '@/core/ticketing/voucher-lifecycle-rules';
 import { inTransaction, type Db } from '@/lib/db';
@@ -54,8 +55,10 @@ export async function approvePledgeFeeRefundInTx(tx: Db, contributionId: number,
   if (!contribution || contribution.status !== 'COMPLETED' || contribution.walletSubscriptionId === null) return null;
   if ((await tx.partialRefund.count({ where: { contributionId } })) > 0) return null;
   const payin = await payinLinesOf(tx, contribution, at);
-  // Lo que se cobró de gestión según el asiento del cobro (no según la configuración de hoy).
-  const feeCents = payin.lines.filter((line) => line.account === 'KORUM_REVENUE_TOPUP_FEE' && line.direction === 'CREDIT').reduce((total, line) => total + line.amountCents, 0);
+  // Lo que se cobró de gestión según el asiento del cobro (no según la configuración de hoy): su base y, desde el Sprint 5.20a, su cuota de IVA. A la familia
+  // le vuelve la gestión entera que pagó.
+  const fee = vatIncludedFeeOf(payin.lines);
+  const feeCents = fee.grossCents;
   if (feeCents <= 0) return null;
   // Un cobro nunca sale por encima de lo cobrado: si una liquidación ya lo repartió tanto que la gestión no cabe, la devolución queda retenida con alerta (no se envía sola).
   const usedCents = await splitUsedCents(tx, contributionId);
@@ -77,7 +80,8 @@ export async function approvePledgeFeeRefundInTx(tx: Db, contributionId: number,
     occurredAt: at,
     createdById: 'system',
     lines: [
-      { account: 'KORUM_REVENUE_TOPUP_FEE', direction: 'DEBIT', amountCents: feeCents, organizationId: contribution.organizationId },
+      { account: 'KORUM_REVENUE_TOPUP_FEE', direction: 'DEBIT', amountCents: fee.baseCents, organizationId: contribution.organizationId },
+      ...(fee.vatCents > 0 ? [{ account: 'TAX_PAYABLE_VAT' as const, direction: 'DEBIT' as const, amountCents: fee.vatCents, organizationId: contribution.organizationId }] : []),
       { account: 'REFUNDS_PAYABLE', direction: 'CREDIT', amountCents: feeCents, organizationId: contribution.organizationId }
     ]
   });

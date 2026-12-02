@@ -104,9 +104,11 @@ describe('QA-A04 · motor de reglas: formulario con salud de precios en vivo', (
     expect((screen.getByLabelText(/Fijo por transacción/) as HTMLInputElement).value).toBe('0,09');
     expect((screen.getByLabelText(/Duración máxima de una campaña/) as HTMLInputElement).value).toBe('60');
     // Con los valores por defecto saltan la Hucha y el escalón, cada uno en su bloque, con su cifra.
-    expect(within(screen.getByTestId('block-pasarela')).getByText(/Un cargo de 50,00 € en Mi Hucha cuesta 0,59 € de pasarela y cobras 0,25 €/)).toBeInTheDocument();
+    // Mi Hucha: 0,25 € con el IVA dentro = 0,21 € de base (cuota 4 cts); 21 − 59 de pasarela = pierde 0,38 €.
+    expect(within(screen.getByTestId('block-pasarela')).getByText(/Un cargo de 50,00 € en Mi Hucha cuesta 0,59 € de pasarela y cobras 0,25 € \(0,21 € sin IVA\): pierdes 0,38 € por cargo/)).toBeInTheDocument();
     expect(within(screen.getByTestId('block-tramos')).getByText(/un presupuesto de 5.000,00 € paga 200,00 € de comisión/)).toBeInTheDocument();
-    expect(screen.getByTestId('ticket-margin-ok')).toHaveTextContent('+0,40 € por entrada');
+    // Entrada de 5 €: 0,55 € con el IVA dentro = 0,45 € de base; 45 − 15 de pasarela = +0,30 € sin IVA.
+    expect(screen.getByTestId('ticket-margin-ok')).toHaveTextContent('En una entrada de 5,00 €: gastos de gestión digital 0,55 € (0,45 € sin IVA), pasarela 0,15 €. Margen neto de KORUM, sin IVA: +0,30 € por entrada.');
   });
 
   it('el aviso se recalcula mientras se escribe y desaparece cuando el valor deja de perder dinero', async () => {

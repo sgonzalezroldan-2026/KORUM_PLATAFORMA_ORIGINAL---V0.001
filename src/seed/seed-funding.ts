@@ -1,5 +1,6 @@
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import type { JournalLine, PostJournalInput } from '@/core/finance/ledger-accounts';
+import { donationOrTicketPayinLines } from '@/core/finance/payment-journals';
 import type { Keyring } from '@/core/security/crypto';
 import { signPass } from '@/core/ticketing/qr-signature';
 import type { Prisma } from '@/generated/prisma/client';
@@ -14,8 +15,9 @@ import type { KorumSeedData } from './seed-types';
 /**
  * Cobros de la semilla: una `Contribution` por pago (con su pase QR en la taquilla) y los asientos de cada movimiento de
  * dinero, siempre con claves de idempotencia `seed:*`, así que volver a ejecutar la semilla no duplica nada.
- * IVA: el fee de los patrocinios lleva IVA (Regla 02 §5, tipo SEED_VAT_BPS, provisional hasta la asesoría fiscal) y se asienta en
- * TAX_PAYABLE_VAT. La comisión por tramos de las entidades no lleva IVA asentado: su factura es un documento informativo.
+ * IVA: la gestión de los comercios lleva su IVA encima (Regla 02 §5, tipo SEED_VAT_BPS) y se asienta en TAX_PAYABLE_VAT. Los Gastos de gestión digital de las
+ * entradas y los vales llevan el IVA dentro (Sprint 5.20a, decisión 21): se asientan partidos en base y cuota, como en un cobro real. Las liquidaciones
+ * (`seed-governance`) hacen lo mismo con la comisión por tramos, el mantenimiento y la línea de la pasarela.
  */
 
 export interface SeedSecrets {
@@ -29,7 +31,6 @@ export interface SeedSecrets {
 
 const CHUNK_SIZE = 500;
 const PAYIN_KIND: Record<PlannedPayment['type'], LedgerJournalKind> = { DONATION: 'PAYIN_DONATION', TICKET: 'PAYIN_TICKET', SPONSORSHIP: 'PAYIN_SPONSOR' };
-const REVENUE_ACCOUNT = { TICKET: 'KORUM_REVENUE_TICKET_FEE', SPONSORSHIP: 'KORUM_REVENUE_SPONSOR_FEE' } as const;
 export const contributionOrder = (key: string) => `SEED-${key}`;
 
 export interface Scope {
@@ -38,16 +39,16 @@ export interface Scope {
 }
 
 function payinLines(payment: PlannedPayment, scope: Scope): JournalLine[] {
+  // Donaciones, entradas y vales: los mismos apuntes que un cobro real (la gestión de entradas y vales, con su base y su cuota de IVA).
+  if (payment.type !== 'SPONSORSHIP') {
+    return donationOrTicketPayinLines(scope, { type: payment.type, amountCents: payment.amountCents, guaranteeCents: payment.guaranteeCents, serviceFeeCents: payment.serviceFeeCents, totalChargedCents: payment.totalChargedCents });
+  }
+  // Comercio: su gestión es una base y su IVA va encima (`taxCents`).
   const lines: JournalLine[] = [
     { account: 'PSP_CLEARING', direction: 'DEBIT', amountCents: payment.totalChargedCents, organizationId: scope.organizationId },
     { account: 'INITIATIVE_ESCROW', direction: 'CREDIT', amountCents: payment.amountCents, ...scope }
   ];
-  if (payment.guaranteeCents > 0) {
-    lines.push({ account: 'KORUM_REVENUE_GUARANTEE', direction: 'CREDIT', amountCents: payment.guaranteeCents, organizationId: scope.organizationId });
-  }
-  if (payment.serviceFeeCents > 0 && payment.type !== 'DONATION') {
-    lines.push({ account: REVENUE_ACCOUNT[payment.type], direction: 'CREDIT', amountCents: payment.serviceFeeCents, organizationId: scope.organizationId });
-  }
+  if (payment.serviceFeeCents > 0) lines.push({ account: 'KORUM_REVENUE_SPONSOR_FEE', direction: 'CREDIT', amountCents: payment.serviceFeeCents, organizationId: scope.organizationId });
   if (payment.taxCents > 0) lines.push({ account: 'TAX_PAYABLE_VAT', direction: 'CREDIT', amountCents: payment.taxCents, organizationId: scope.organizationId });
   return lines;
 }

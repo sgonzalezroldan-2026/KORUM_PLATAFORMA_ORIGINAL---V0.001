@@ -183,7 +183,8 @@ describe('QA-TKT10 · un evento que llega a su fecha se liquida por lo vendido',
     await expectBalanced(organization.id, initiative.id, true);
     const approval = await db.ledgerJournal.findFirstOrThrow({ where: { initiativeId: initiative.id, kind: 'PAYOUT_APPROVAL' }, include: { entries: true } });
     const credited = (account: string) => approval.entries.filter((entry) => entry.account === account && entry.direction === 'CREDIT').reduce((sum, entry) => sum + entry.amountCents, 0);
-    expect({ entity: credited('ORG_PAYABLE'), maintenance: credited('KORUM_REVENUE_MAINTENANCE') }).toEqual({ entity: 18_040, maintenance: 1_960 });
+    // La entidad recibe lo mismo; los 19,60 € de mantenimiento llevan el IVA dentro: 16,20 € de ingreso y 3,40 € de cuota (Sprint 5.20a).
+    expect({ entity: credited('ORG_PAYABLE'), maintenance: credited('KORUM_REVENUE_MAINTENANCE'), vat: credited('TAX_PAYABLE_VAT') }).toEqual({ entity: 18_040, maintenance: 1_620, vat: 340 });
   });
 
   it('un contracargo después de la fecha no reabre la venta y el mantenimiento sigue siendo proporcional a lo que queda', async () => {

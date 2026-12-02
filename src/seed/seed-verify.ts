@@ -1,5 +1,6 @@
 import { bpsOf } from '@/core/finance/money';
 import { getAccountBalance, getRaisedFromLedger, getTrialBalance } from '@/core/finance/ledger.service';
+import { vatOf, withoutVat } from '@/core/finance/vat';
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { SEED_VAT_BPS } from './funding-plan';
@@ -130,12 +131,36 @@ async function verifyInitiative(db: KorumPrismaClient, seed: KorumSeedData, init
 
 /** Cuentas globales de la semilla: IVA, garantía, liquidaciones y pasarela. */
 async function verifyAccounts(db: KorumPrismaClient, seed: KorumSeedData, check: Check): Promise<void> {
-  // IVA de los patrocinios: calculado desde el JSON de comercios, no desde el planificador.
-  const expectedVat = seed.sponsors
-    .filter((sponsor) => sponsor.status === 'APPROVED')
-    .reduce((sum, sponsor) => sum + bpsOf(sponsor.feeGeneratedCents, SEED_VAT_BPS), 0);
-  const vat = await seededBalance(db, 'TAX_PAYABLE_VAT', 'CREDIT');
-  check(vat === expectedVat, `el IVA repercutido en el libro es ${vat} y los patrocinios aprobados de la semilla generan ${expectedVat}`);
+  // IVA repercutido, calculado desde fuentes distintas del planificador (Sprint 5.20a, decisión 21):
+  // - la gestión de los comercios, con su IVA encima, desde el JSON de comercios;
+  // - los Gastos de gestión digital de cada compra de entradas o vales, con el IVA dentro, desde las aportaciones guardadas (lo cobrado menos lo que fue a la hucha);
+  // - la comisión, el mantenimiento y la línea de la pasarela de cada campaña ya liquidada, con el IVA dentro, desde el JSON de iniciativas.
+  const sponsorVat = seed.sponsors.filter((sponsor) => sponsor.status === 'APPROVED').reduce((sum, sponsor) => sum + bpsOf(sponsor.feeGeneratedCents, SEED_VAT_BPS), 0);
+  const purchases = await db.contribution.findMany({ where: { type: 'TICKET', status: 'COMPLETED', paycometOrder: { startsWith: 'SEED-' } }, select: { totalChargedCents: true, amountCents: true, guaranteeContributionCents: true } });
+  const digitalFees = purchases.map((purchase) => purchase.totalChargedCents - purchase.amountCents - purchase.guaranteeContributionCents);
+  const settled = seed.initiatives.filter((initiative) => initiative.status === 'CLOSED');
+  const gatewayLine = (initiative: (typeof settled)[number]) => (initiative.absorbsGatewayCostByKorum ? 0 : initiative.gatewayFeeCents);
+  const total = (amounts: number[], part: (grossCents: number) => number) => amounts.reduce((sum, grossCents) => sum + part(grossCents), 0);
+  const digitalFeeVat = total(digitalFees, vatOf);
+  const payoutVat = total(settled.flatMap((initiative) => [initiative.bracketFeeCents, initiative.maintFeeCents, gatewayLine(initiative)]), vatOf);
+  const expectedVat = sponsorVat + digitalFeeVat + payoutVat;
+  // Saldo neto (abonos menos cargos): una devolución sembrada, que deshace su cuota, no descuadra la comprobación.
+  const checked: LedgerAccount[] = ['TAX_PAYABLE_VAT', 'KORUM_REVENUE_TICKET_FEE', 'KORUM_REVENUE_BRACKET', 'KORUM_REVENUE_MAINTENANCE', 'GATEWAY_FEES_RECOVERED'];
+  const sums = await db.escrowLedgerEntry.groupBy({ by: ['account', 'direction'], where: { account: { in: checked }, journal: SEEDED }, _sum: { amountCents: true } });
+  const net = (account: LedgerAccount) => sums.filter((row) => row.account === account).reduce((total, row) => total + (row.direction === 'CREDIT' ? 1 : -1) * (row._sum.amountCents ?? 0), 0);
+  const vat = net('TAX_PAYABLE_VAT');
+  check(vat === expectedVat, `el IVA repercutido en el libro es ${vat} y la semilla genera ${expectedVat} (comercios ${sponsorVat}, gestión digital ${digitalFeeVat}, liquidaciones ${payoutVat})`);
+  // Y cuenta por cuenta: cada ingreso con el IVA dentro guarda la base de lo suyo, así que dos errores que se compensaran en el total del IVA no pasan.
+  const expectedBases: Array<[LedgerAccount, number]> = [
+    ['KORUM_REVENUE_TICKET_FEE', total(digitalFees, withoutVat)],
+    ['KORUM_REVENUE_BRACKET', total(settled.map((initiative) => initiative.bracketFeeCents), withoutVat)],
+    ['KORUM_REVENUE_MAINTENANCE', total(settled.map((initiative) => initiative.maintFeeCents), withoutVat)],
+    ['GATEWAY_FEES_RECOVERED', total(settled.map(gatewayLine), withoutVat)]
+  ];
+  for (const [account, expectedBase] of expectedBases) {
+    const balance = net(account);
+    check(balance === expectedBase, `${account} guarda ${balance} en el libro y la base sin IVA de la semilla es ${expectedBase}`);
+  }
 
   // Garantía voluntaria: lo que dicen las aportaciones es lo que ingresa KORUM.
   const guarantee = await db.contribution.aggregate({ where: { status: 'COMPLETED', paycometOrder: { startsWith: 'SEED-' } }, _sum: { guaranteeContributionCents: true } });

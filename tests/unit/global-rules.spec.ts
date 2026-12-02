@@ -105,8 +105,9 @@ describe('QA-A04 · reglas globales: los datos imposibles se rechazan, los preci
 });
 
 describe('validador en vivo de los gastos de gestión digital (QA-FIN03)', () => {
-  it('con los valores por defecto, una entrada de 5 € cobra 0,55 €, la pasarela cuesta 0,15 € y quedan +0,40 €', () => {
-    expect(sampleTicketMargin(DEFAULTS)).toEqual({ priceCents: 500, feeCents: 55, gatewayCostCents: 15, marginCents: 40 });
+  it('con los valores por defecto, una entrada de 5 € cobra 0,55 € (0,45 € sin IVA), la pasarela cuesta 0,15 € y quedan +0,30 € sin IVA', () => {
+    // 55 con el IVA dentro = 45 de base (cuota round(55 × 21 / 121) = 10); 45 − 15 de pasarela = +30.
+    expect(sampleTicketMargin(DEFAULTS)).toEqual({ priceCents: 500, feeCents: 55, feeBaseCents: 45, gatewayCostCents: 15, marginCents: 30 });
   });
 
   it('con gastos que no cubren la pasarela el margen es negativo (el aviso con la cifra lo da la salud de precios)', () => {

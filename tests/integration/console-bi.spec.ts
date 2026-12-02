@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { REVENUE_SOURCE_KEYS } from '@/core/finance/bi-analytics.service';
-import { postJournal } from '@/core/finance/ledger.service';
+import { getBalancesByAccount, postJournal } from '@/core/finance/ledger.service';
+import { payoutApprovalLines } from '@/core/finance/payment-journals';
+import { vatOf, withoutVat } from '@/core/finance/vat';
 import { raiseAlert } from '@/core/jobs/ops-alerts';
 import { evaluatePricingHealth } from '@/core/finance/pricing-health';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -13,6 +15,7 @@ import { resolveOpsAlertById, resolveStuckRefund } from '@/services/admin/consol
 import { loadRealSourceMargins } from '@/services/admin/pricing-health-data';
 import { invalidateSettingsCache, updateSetting } from '@/services/settings/settings.service';
 import { seedDatabase } from '@/seed/seed';
+import { loadSeedData } from '@/seed/seed-types';
 import { RefundNotAllowedError } from '@/services/payments/payment-reversals';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, TEST_SCHEMA, uniqueId, verifiedSuperadmin } from './test-database';
 
@@ -57,10 +60,13 @@ const seedRows = async () => (await loadBiSnapshot(db, {})).initiatives.filter((
 
 describe('QA-FIN05 · ingresos reales (libro mayor) por entidad', () => {
   it.each([
-    ['CERVANTES', 53_000],
+    // Sin IVA (Sprint 5.20a): de los 530,00 € de antes salen 63,56 € de cuotas (33,32 € de la comisión de la #4, 11,28 € de su línea de pasarela, que asume
+    // KORUM, y 18,96 € de los Gastos de gestión digital de las 112 compras de entradas).
+    ['CERVANTES', 46_644],
     ['SANJOSE', -389],
-    // 34,58 € de su campaña más 9,66 € de su venta de vales de la semilla (Sprint 5.14b): 13,20 € de gestión de 24 compras menos 3,54 € de pasarela.
-    ['CLUBKORUM', 4_424],
+    // 34,58 € de su campaña más 7,32 € de su venta de vales de la semilla (Sprint 5.14b): 13,20 € de gestión de 24 compras, que sin sus 2,34 € de IVA son
+    // 10,86 €, menos 3,54 € de pasarela.
+    ['CLUBKORUM', 4_190],
     ['MEDITERRANEO', -2_856]
   ])('el neto real de %s es el de su balance: ingresos − gastos === activo − pasivo', async (organizationId, expectedNetCents) => {
     const snapshot = await loadBiSnapshot(db, { organizationId });
@@ -105,12 +111,15 @@ describe('QA-A02 · 6 fuentes y alertas con la semilla, leídas de la base de da
 
   it('#1 (97,4 %) dispara 💎 con las cifras exactas del análisis de la semilla', async () => {
     const row = (await seedRows()).find((candidate) => candidate.id === 1)!;
-    expect(row.sourcesCents).toEqual({ bracketFeeCents: 14_440, supportGuaranteeCents: 8_356, sponsorFeeCents: 12_750, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 });
-    expect(row.netRevenueCents).toBe(35_546);
+    // Sin IVA (Sprint 5.20a): la comisión de 144,40 € cuenta por su base (119,34 €) y KORUM asume la cuota de la línea de la pasarela (13,64 € de 78,60 €).
+    expect(row.sourcesCents).toEqual({ bracketFeeCents: 11_934, supportGuaranteeCents: 8_356, sponsorFeeCents: 12_750, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 });
+    expect(row.gatewayLossCents).toBe(1_364);
+    // 119,34 + 83,56 + 127,50 − 13,64.
+    expect(row.netRevenueCents).toBe(31_676);
     expect(row.missingTo100Cents).toBe(15_000);
-    // Sin los 2,56 € proyectados ni los 127,50 € de fee de patrocinio (KORUM los conserva aporte o no).
-    expect(row.collectedNetRevenueCents).toBe(22_540);
-    expect(row.netProfitAfterBoostCents).toBe(7_540);
+    // Sin los 2,56 € proyectados ni los 127,50 € de fee de patrocinio (KORUM los conserva aporte o no): 119,34 + 81,00 − 13,64.
+    expect(row.collectedNetRevenueCents).toBe(18_670);
+    expect(row.netProfitAfterBoostCents).toBe(3_670);
     expect(row.isProfitableSelfBoost).toBe(true);
     expect(row.isNegativeReturnAlert).toBe(false);
   });
@@ -121,12 +130,14 @@ describe('QA-A02 · 6 fuentes y alertas con la semilla, leídas de la base de da
     expect(eight.sourcesCents).toEqual({ bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 });
     expect(eight.netRevenueCents).toBe(-6_250);
     expect(rows.filter((row) => row.isNegativeReturnAlert).map((row) => row.id)).toEqual([8]);
-    expect(rows.filter((row) => row.isProfitableSelfBoost).map((row) => row.id).sort()).toEqual([1, 2, 5, 7]);
-    // #2 (taquilla): el libro mayor da 86,60 € de margen real (las compras de varias entradas comparten el fijo de Paycomet; el modelo, con una entrada por
-    // cobro, daba 78,40 €). Proyección = lo cobrado + 4 entradas que faltan × 0,40 €; el retorno del 💎 solo cuenta lo cobrado.
-    expect(rows.find((row) => row.id === 2)).toMatchObject({ netRevenueCents: 8_820, collectedNetRevenueCents: 8_660, netProfitAfterBoostCents: 6_660 });
-    expect(rows.find((row) => row.id === 5)).toMatchObject({ netRevenueCents: 61_907, netProfitAfterBoostCents: 9_013 });
-    expect(rows.find((row) => row.id === 7)).toMatchObject({ netRevenueCents: 46_104, netProfitAfterBoostCents: 23_700 });
+    // Sin IVA (Sprint 5.20a), la #5 deja de dar 💎: su retorno pasa de +90,13 € a −27,02 € (comisión 285,64 € y mantenimiento 40,50 € de base, 145,50 € de
+    // aportación voluntaria ya cobrada, menos 48,66 € de cuota de su línea de pasarela: 422,98 € frente a los 450,00 € que faltan).
+    expect(rows.filter((row) => row.isProfitableSelfBoost).map((row) => row.id).sort()).toEqual([1, 2, 7]);
+    // #2 (taquilla): el libro mayor da 67,64 € de margen real sin IVA (88,84 € de gestión sin IVA menos 21,20 € de pasarela; las compras de varias entradas
+    // comparten el fijo de Paycomet). Proyección = lo cobrado + 4 entradas que faltan × 0,30 €; el retorno del 💎 solo cuenta lo cobrado.
+    expect(rows.find((row) => row.id === 2)).toMatchObject({ netRevenueCents: 6_884, collectedNetRevenueCents: 6_764, netProfitAfterBoostCents: 4_764 });
+    expect(rows.find((row) => row.id === 5)).toMatchObject({ netRevenueCents: 50_192, collectedNetRevenueCents: 42_298, netProfitAfterBoostCents: -2_702, isProfitableSelfBoost: false });
+    expect(rows.find((row) => row.id === 7)).toMatchObject({ netRevenueCents: 38_381, netProfitAfterBoostCents: 15_977 });
   });
 
   it('cada fila lleva sus aportaciones y la tabla de entidades suma la proyección', async () => {
@@ -139,15 +150,70 @@ describe('QA-A02 · 6 fuentes y alertas con la semilla, leídas de la base de da
   });
 });
 
+describe('QA-FIN08 · BI y alertas sin IVA (Sprint 5.20a, decisiones 21 y 161)', () => {
+  it('lo real son las bases del libro mayor: la cuota de cada ingreso con el IVA dentro está en TAX_PAYABLE_VAT y no cuenta como ingreso', async () => {
+    const snapshot = await loadBiSnapshot(db, { organizationId: 'CERVANTES' });
+    const balances = Object.fromEntries((await getBalancesByAccount(db, { organizationId: 'CERVANTES' })).map((row) => [row.account, row.balanceCents]));
+    const { sourcesCents } = snapshot.real;
+    // Cada fuente es el saldo de su cuenta de ingreso, al céntimo.
+    expect(sourcesCents).toEqual({
+      bracketFeeCents: balances.KORUM_REVENUE_BRACKET ?? 0,
+      supportGuaranteeCents: balances.KORUM_REVENUE_GUARANTEE ?? 0,
+      sponsorFeeCents: balances.KORUM_REVENUE_SPONSOR_FEE ?? 0,
+      digitalTicketFeeCents: balances.KORUM_REVENUE_TICKET_FEE ?? 0,
+      maintFeeCents: balances.KORUM_REVENUE_MAINTENANCE ?? 0,
+      huchaTopupFeeCents: balances.KORUM_REVENUE_TOPUP_FEE ?? 0
+    });
+    // La comisión de la #4 (192,00 € con el IVA dentro) es ingreso por su base; de la línea de su pasarela (65,00 €) KORUM recupera solo la base.
+    expect(sourcesCents.bracketFeeCents).toBe(withoutVat(19_200));
+    expect(balances.GATEWAY_FEES_RECOVERED).toBe(withoutVat(6_500));
+    expect(snapshot.real.gatewayNetCostCents).toBe((balances.GATEWAY_FEES_EXPENSE ?? 0) - withoutVat(6_500));
+    // Nadie paga más: lo que KORUM retuvo y cobró con el IVA dentro (comisión, pasarela y 196 entradas a 0,55 €) es lo mismo, repartido entre ingreso y cuota.
+    // El resto del IVA de la entidad es el de la gestión de sus comercios, que va encima.
+    const sponsorVat = (await db.sponsor.findMany({ where: { organizationId: 'CERVANTES', status: 'APPROVED' }, select: { feeGeneratedCents: true } })).reduce((sum, sponsor) => sum + Math.round((sponsor.feeGeneratedCents * 2_100) / 10_000), 0);
+    const vatIncludedCents = (balances.TAX_PAYABLE_VAT ?? 0) - sponsorVat;
+    expect(vatIncludedCents).toBe(vatOf(19_200) + vatOf(6_500) + 1_896);
+    expect(sourcesCents.bracketFeeCents + (balances.GATEWAY_FEES_RECOVERED ?? 0) + sourcesCents.digitalTicketFeeCents + vatIncludedCents).toBe(19_200 + 6_500 + 196 * 55);
+    // La aportación voluntaria no lleva IVA: el ingreso es lo que marcaron las familias, entero.
+    const guarantee = await db.contribution.aggregate({ where: { organizationId: 'CERVANTES', status: 'COMPLETED' }, _sum: { guaranteeContributionCents: true } });
+    expect(sourcesCents.supportGuaranteeCents).toBe(guarantee._sum.guaranteeContributionCents);
+  });
+
+  it('lo proyectado cuenta la comisión y el mantenimiento por su base y resta la cuota de la línea de la pasarela; las metas y lo que se publicó no cambian', async () => {
+    const seed = loadSeedData();
+    const rows = await seedRows();
+    for (const initiative of seed.initiatives.filter((candidate) => candidate.status === 'FUNDRAISING' && candidate.format === 'BUDGET')) {
+      const row = rows.find((candidate) => candidate.id === initiative.id)!;
+      const stored = await db.initiative.findUniqueOrThrow({ where: { id: initiative.id }, select: { goalCents: true, bracketFeeCents: true, maintFeeCents: true, gatewayFeeCents: true } });
+      // Lo publicado sigue con el IVA dentro, tal cual: nadie paga más.
+      expect(stored, `iniciativa ${initiative.id}`).toEqual({ goalCents: initiative.goalCents, bracketFeeCents: initiative.bracketFeeCents, maintFeeCents: initiative.maintFeeCents, gatewayFeeCents: initiative.gatewayFeeCents });
+      expect(row.sourcesCents.bracketFeeCents, `iniciativa ${initiative.id}`).toBe(withoutVat(initiative.bracketFeeCents));
+      expect(row.sourcesCents.maintFeeCents, `iniciativa ${initiative.id}`).toBe(withoutVat(initiative.maintFeeCents));
+      // La #8 absorbe la pasarela entera; las demás, solo la cuota de su línea (decisión 161).
+      expect(row.gatewayLossCents, `iniciativa ${initiative.id}`).toBe(initiative.absorbsGatewayCostByKorum ? initiative.gatewayFeeCents : vatOf(initiative.gatewayFeeCents));
+    }
+    const snapshot = await loadBiSnapshot(db, {});
+    expect(snapshot.projection.sourcesTotalCents - snapshot.projection.gatewayLossCents - snapshot.projection.sunkCostsCents).toBe(snapshot.projection.netRevenueCents);
+  });
+
+  it('el ejemplo de la Regla 02 §10: con 350,00 € de comisión (289,26 € de base) y 300,00 € por completar, el 💎 no sale', async () => {
+    const organization = await createOrganization(db);
+    const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING', goalCents: 1_000_000, raisedCents: 970_000, bracketFeeCents: 35_000, gatewayFeeCents: 0, closesAt: new Date(Date.now() + 20 * 86_400_000) });
+    const row = (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((candidate) => candidate.id === initiative.id)!;
+    expect(row).toMatchObject({ missingTo100Cents: 30_000, collectedNetRevenueCents: 28_926, netProfitAfterBoostCents: -1_074, isProfitableSelfBoost: false });
+  });
+});
+
 describe('QA-FIN06 · salud de precios con el libro mayor', () => {
   it('con los valores por defecto avisa de Mi Hucha y del escalón; ninguna fuente de la semilla tiene margen negativo', async () => {
     const margins = await loadRealSourceMargins(db);
     expect(Object.values(margins).every((margin) => margin >= 0)).toBe(true);
     const rules = await loadGlobalRules(db);
     expect(evaluatePricingHealth(rules, margins).map((alert) => alert.code)).toEqual(['HUCHA_FEE_BELOW_GATEWAY_COST', 'BRACKET_CLIFF']);
-    // La taquilla de la semilla: 196 entradas en 112 compras, con 0,55 € de gestión por entrada: 107,80 € de ingreso menos 21,20 € de pasarela real.
+    // La taquilla de la semilla: 196 entradas en 112 compras, con 0,55 € de gestión por entrada: 88,84 € de ingreso sin IVA menos 21,20 € de pasarela real; más
+    // los vales del club (10,86 € sin IVA menos 3,54 €).
     // (Otras suites de este mismo esquema también cobran entradas: aquí basta con que la semilla aporte al menos lo suyo; su cifra exacta está en la fila del #2.)
-    expect(margins.digitalTicketFeeCents).toBeGreaterThanOrEqual(196 * 55 - 2_120);
+    expect(margins.digitalTicketFeeCents).toBeGreaterThanOrEqual(8_884 - 2_120 + 1_086 - 354);
   });
 
   it('el margen real sale de los cobros: una fuente que pierde dinero abre SOURCE_NEGATIVE_MARGIN', async () => {
@@ -216,16 +282,17 @@ describe('QA-OPS01 · alertas, tareas y resolución desde la consola', () => {
   it('una devolución o factura atascada lleva el identificador que se resuelve a mano; las demás no', async () => {
     await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:424242', targetType: 'Contribution', targetId: '424242', detail: {} }, TOP_OF_LIST);
     await raiseAlert(db, { type: 'INVOICE_STUCK', severity: 'CRITICAL', dedupeKey: 'INVOICE_STUCK:737373', targetType: 'Invoice', targetId: '737373', detail: {} }, TOP_OF_LIST);
-    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:mal', targetType: 'Contribution', targetId: '12; DROP', detail: {} }, TOP_OF_LIST);
-    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:otro', targetType: 'Invoice', targetId: '5', detail: {} }, TOP_OF_LIST);
+    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:mal', targetType: 'Contribution', targetId: '858585; DROP', detail: {} }, TOP_OF_LIST);
+    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: 'REFUND_STUCK:otro', targetType: 'Invoice', targetId: '959595', detail: {} }, TOP_OF_LIST);
     const { alerts } = await getConsoleOverview(db, admin);
     expect(alerts.find((alert) => alert.type === 'REFUND_STUCK' && alert.resolvableId === 424_242)).toBeDefined();
     expect(alerts.find((alert) => alert.type === 'INVOICE_STUCK' && alert.resolvableId === 737_373)).toBeDefined();
-    // Un identificador mal formado o de otro tipo de objetivo no se ofrece (otras suites del esquema pueden tener sus propias alertas atascadas).
+    // Un identificador mal formado o de otro tipo de objetivo no se ofrece. Con números propios y altos: otras suites del esquema pueden tener sus propias alertas
+    // atascadas con identificadores pequeños (con «5» y «12», la prueba fallaba según el orden en que se ejecutaran los archivos).
     const offered = alerts.map((alert) => alert.resolvableId);
     expect(offered).toEqual(expect.arrayContaining([424_242, 737_373]));
-    expect(offered).not.toContain(12);
-    expect(offered).not.toContain(5);
+    expect(offered).not.toContain(858_585);
+    expect(offered).not.toContain(959_595);
     await closeAlerts(['REFUND_STUCK:424242', 'INVOICE_STUCK:737373', 'REFUND_STUCK:mal', 'REFUND_STUCK:otro']);
   });
 
@@ -337,6 +404,43 @@ describe('Auditoría 5.1 · campañas que ya no están abiertas, muestra coheren
     expect(row).toMatchObject({ gatewayLossCents: 60, netRevenueCents: 440 });
     // La fila de una campaña cerrada coincide con lo real de la entidad (es la única que tiene).
     expect((await loadBiSnapshot(db, { organizationId: organization.id })).real.netRevenueCents).toBe(440);
+  });
+
+  it('una campaña al 0 % ya liquidada: la cuota de IVA de su pasarela que asumió KORUM es exacta (la del libro) y no enciende el 🚨; una pérdida mayor, sí (decisión 165)', async () => {
+    const organization = await createOrganization(db);
+    // Línea de la pasarela de 78,62 €: 64,98 € de base y 13,64 € de cuota. (78,63 € daría la misma base: la cuota no se deduce de la base, se lee de las cifras.)
+    const initiative = await createInitiative(db, organization.id, { status: 'CLOSED', goalCents: 500_000, raisedCents: 500_000, bracketFeeCents: 0, gatewayFeeCents: 7_862 });
+    const payment = await donation(organization.id, initiative.id);
+    // PAYCOMET costó justo lo que la línea: KORUM pierde solo la cuota.
+    await gatewayJournal(organization.id, initiative.id, payment.id, 7_862);
+    const scope = { organizationId: organization.id, initiativeId: initiative.id };
+    await postJournal(db, { ...scope, idempotencyKey: uniqueId('bi-exenta-liquidada'), kind: 'PAYOUT_APPROVAL', description: 'Liquidación', lines: payoutApprovalLines(scope, { raisedCents: 500_000, netPaidCents: 492_138, bracketFeeCents: 0, maintFeeCents: 0, gatewayInGoalCents: 7_862 }) });
+    const row = await rowOf(organization.id, initiative.id);
+    expect(row).toMatchObject({ gatewayLossCents: 1_364, assumedGatewayVatCents: 1_364, netRevenueCents: -1_364, isNegativeReturnAlert: false });
+    // Si PAYCOMET costó además 1 céntimo más que la línea, esa pérdida ya no es la cuota asumida: enciende el 🚨.
+    await gatewayJournal(organization.id, initiative.id, payment.id, 1);
+    expect(await rowOf(organization.id, initiative.id)).toMatchObject({ gatewayLossCents: 1_365, assumedGatewayVatCents: 1_364, netRevenueCents: -1_365, isNegativeReturnAlert: true });
+  });
+
+  it('una liquidación anterior al Sprint 5.20a (la pasarela recuperada entera, sin cuota) no tiene cuota asumida: su pérdida se ve tal como se escribió', async () => {
+    const organization = await createOrganization(db);
+    const initiative = await createInitiative(db, organization.id, { status: 'CLOSED', goalCents: 500_000, raisedCents: 500_000, bracketFeeCents: 0, gatewayFeeCents: 7_862 });
+    const payment = await donation(organization.id, initiative.id);
+    await gatewayJournal(organization.id, initiative.id, payment.id, 7_900);
+    await postJournal(db, {
+      idempotencyKey: uniqueId('bi-liquidacion-antigua'),
+      kind: 'PAYOUT_APPROVAL',
+      organizationId: organization.id,
+      initiativeId: initiative.id,
+      description: 'Liquidación (asiento anterior al Sprint 5.20a)',
+      lines: [
+        { account: 'INITIATIVE_ESCROW', direction: 'DEBIT', amountCents: 500_000, organizationId: organization.id, initiativeId: initiative.id },
+        { account: 'ORG_PAYABLE', direction: 'CREDIT', amountCents: 492_138, organizationId: organization.id },
+        { account: 'GATEWAY_FEES_RECOVERED', direction: 'CREDIT', amountCents: 7_862, organizationId: organization.id }
+      ]
+    });
+    // PAYCOMET costó 0,38 € más que la línea: pérdida real, sin ninguna cuota que descontar, y con 🚨.
+    expect(await rowOf(organization.id, initiative.id)).toMatchObject({ gatewayLossCents: 38, assumedGatewayVatCents: 0, netRevenueCents: -38, isNegativeReturnAlert: true });
   });
 
   it('la muestra de la aportación voluntaria sale de una sola lectura: nunca es incoherente, ni con todas las donaciones con garantía', async () => {

@@ -90,8 +90,8 @@ test('una tarifa propia que no cubre PAYCOMET: la ficha 360º lo avisa y el Estu
   // Con la gestión encima del precio, igual: no lo arregla (decisión 147) y no se ofrece.
   await page.getByLabel('Quién paga los gastos de gestión digital').selectOption('ADD');
   await expect(blockers).toContainText('los Gastos de gestión digital no cubren el coste del cobro de PAYCOMET');
-  // La pizarra da lo que falta en positivo (1,05 € cobrados cuestan 0,10 € y la gestión es 0,05 €) y la lista lleva al soporte del panel.
-  await expect(page.getByTestId('studio-board')).toContainText(/el cobro de PAYCOMET cuesta 0,05\s€ más que los Gastos de gestión digital/);
+  // La pizarra da lo que falta en positivo y sin IVA (Sprint 5.20a, decisión 164): 1,05 € cobrados cuestan 0,10 € y la gestión de 0,05 € son 0,04 € sin su IVA.
+  await expect(page.getByTestId('studio-board')).toContainText(/el cobro de PAYCOMET cuesta 0,06\s€ más que los Gastos de gestión digital sin su IVA/);
   await expect(page.getByTestId('studio-board')).toContainText('Coste de la pasarela (la gestión no lo cubre)');
   await expect(blockers.getByRole('link', { name: 'Escribir a KORUM' })).toHaveAttribute('href', `/panel/${entity.slug}/soporte`);
   await expect(page.getByTestId('studio-publish')).toBeDisabled();

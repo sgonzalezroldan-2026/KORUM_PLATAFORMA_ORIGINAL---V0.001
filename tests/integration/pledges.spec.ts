@@ -136,7 +136,8 @@ describe('Alta y primer pago', () => {
 
     const journal = await db.ledgerJournal.findFirstOrThrow({ where: { contributionId: pending.id, kind: 'PAYIN_DONATION' }, include: { entries: true } });
     const credits = Object.fromEntries(journal.entries.filter((entry) => entry.direction === 'CREDIT').map((entry) => [entry.account, entry.amountCents]));
-    expect(credits).toEqual({ INITIATIVE_ESCROW: 1_000, KORUM_REVENUE_TOPUP_FEE: 25 });
+    // La donación entra íntegra; la gestión de 0,25 € lleva el IVA dentro: 0,21 € de ingreso y 0,04 € de cuota (Sprint 5.20a).
+    expect(credits).toEqual({ INITIATIVE_ESCROW: 1_000, KORUM_REVENUE_TOPUP_FEE: 21, TAX_PAYABLE_VAT: 4 });
     expect(await db.initiative.findUniqueOrThrow({ where: { id: campaigns[0]?.id ?? 0 }, select: { raisedCents: true } })).toEqual({ raisedCents: 1_000 });
     // Un único email al mes: el de Mi Hucha, no además el recibo genérico.
     const mail = await db.outboxMessage.findMany({ where: { organizationId: org.id }, select: { templateKey: true } });
@@ -220,7 +221,9 @@ describe('Cobro de cada mes (MONTHLY_TOPUP)', () => {
     expect(month).toMatchObject({ status: 'COMPLETED', amountCents: 1_000, totalChargedCents: 1_025, initiativeId: campaigns[0]?.id, isTaxDeductible: true, donorTaxIdHmac: first.donorTaxIdHmac, donorFullName: 'GARCÍA LÓPEZ, ANA' });
     expect(month.paycometAuthCode).toBeTruthy();
     expect(await db.walletSubscription.findUniqueOrThrow({ where: { id: pledge.id } })).toMatchObject({ status: 'ACTIVE', executedMonths: 2 });
-    expect((await getAccountBalance(db, 'KORUM_REVENUE_TOPUP_FEE', { organizationId: org.id })).balanceCents).toBe(50);
+    // Dos meses de gestión (2 × 0,25 €), cada uno con su base (0,21 €) y su cuota (0,04 €).
+    expect((await getAccountBalance(db, 'KORUM_REVENUE_TOPUP_FEE', { organizationId: org.id })).balanceCents).toBe(42);
+    expect((await getAccountBalance(db, 'TAX_PAYABLE_VAT', { organizationId: org.id })).balanceCents).toBe(8);
 
     // La notificación de Paycomet que llega después ya no hace nada.
     const late = mock.buildNotification({ kind: 'PAYMENT', order: month.paycometOrder ?? '', amountCents: 1_025, authCode: month.paycometAuthCode ?? undefined });

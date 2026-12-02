@@ -102,6 +102,10 @@ Además de las respuestas, necesitamos las **credenciales del entorno de pruebas
 
 22. Los pagos de cada campaña, evento o venta de vales se cierran 20 minutos antes de su hora de cierre (Sprint 5.17b): ningún pago nuevo se abre después. ¿Se puede indicar en `/v1/form` hasta cuándo vale la página de pago, para que caduque antes del cierre? ¿Cuánto dura por defecto? Hoy, si el banco confirma un cobro después del cierre, lo devolvemos entero.
 
+#### IVA de sus comisiones
+
+23. ¿Sus comisiones a KORUM (por cobro, por devolución, por reparto y por contracargo) llevan IVA o están exentas como servicios de pago? Si alguna lo lleva, ¿cuál y con qué factura? (Desde el Sprint 5.20a, la línea «pasarela» que KORUM retiene a la entidad al liquidar va en su factura con el IVA dentro. Hemos supuesto que sus comisiones están **exentas**, sin IVA que KORUM pueda deducir: es el peor caso para KORUM, que asume esa cuota, unos 17 € por cada 100 € de pasarela. Si llevan IVA, lo separaremos en el libro mayor para deducirlo. Decisión 162 del promotor.)
+
 ### B. No nos bloquea, pero nos ayuda saberlo
 
 13. ¿Es aceptable usar `/v1/payments/search` con una ventana de 5 minutos como prueba de conexión? ¿Hay un punto de comprobación recomendado? `[L-061]`

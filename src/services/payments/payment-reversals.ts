@@ -76,12 +76,12 @@ export async function refundedPledgeFeeCents(tx: Db, contributionId: number): Pr
   return partial?.reason === PLEDGE_FEE_REFUND_REASON ? partial.amountCents : 0;
 }
 
-/** Las líneas del cobro sin la gestión de Mi Hucha que ya se devolvió: lo que queda por deshacer. */
+/** Las líneas del cobro sin la gestión de Mi Hucha que ya se devolvió (su base y, desde el Sprint 5.20a, su cuota de IVA): lo que queda por deshacer. */
 function withoutRefundedFee(lines: readonly JournalLine[], feeCents: number, contributionId: number): JournalLine[] {
   if (feeCents === 0) return [...lines];
   let pending = feeCents;
   const result = lines.flatMap((line) => {
-    if (pending === 0 || line.account !== 'KORUM_REVENUE_TOPUP_FEE' || line.direction !== 'CREDIT') return [line];
+    if (pending === 0 || (line.account !== 'KORUM_REVENUE_TOPUP_FEE' && line.account !== 'TAX_PAYABLE_VAT') || line.direction !== 'CREDIT') return [line];
     const taken = Math.min(pending, line.amountCents);
     pending -= taken;
     return line.amountCents - taken > 0 ? [{ ...line, amountCents: line.amountCents - taken }] : [];
@@ -108,6 +108,12 @@ export async function loadLockedContribution(tx: Db, where: { id: number } | { p
   if (!reference) return null;
   await tx.initiative.update({ where: { id: reference.initiativeId }, data: { updatedAt: new Date() } });
   return loadContribution(tx, where);
+}
+
+/** Los apuntes del asiento del cobro tal como se escribieron (cuenta, sentido e importe), sin recolocar nada. Vacío si el cobro aún no tiene asiento. */
+export async function payinEntriesOf(db: Db, contributionId: number): Promise<Array<Pick<JournalLine, 'account' | 'direction' | 'amountCents'>>> {
+  const journal = await db.ledgerJournal.findFirst({ where: { contributionId, kind: { in: [...PAYIN_KINDS] } }, select: { entries: { select: { account: true, direction: true, amountCents: true } } } });
+  return journal?.entries ?? [];
 }
 
 /**

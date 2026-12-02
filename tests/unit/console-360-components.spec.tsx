@@ -483,7 +483,7 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
 
   it('con retorno negativo avisa con 🚨 y ofrece corregir solo si hay algo que no rompa lo prometido; una campaña publicada lo explica', async () => {
     consoleActions.fixTariffAction.mockResolvedValue({ status: 'FIXED', organizationChanged: true });
-    await open(popupView({ isNegativeReturnAlert: true, isProfitableSelfBoost: false, netRevenueCents: -6_250, gatewayLossCents: 6_250 }, { fix: { available: true, publishedLeftUntouched: true } }));
+    await open(popupView({ isNegativeReturnAlert: true, tariffFixApplies: true, isProfitableSelfBoost: false, netRevenueCents: -6_250, gatewayLossCents: 6_250 }, { fix: { available: true, publishedLeftUntouched: true } }));
     expect(screen.getByTestId('popup-negative')).toHaveTextContent('retorno negativo');
     // Con retorno negativo no se ofrece el Auto-Impulso: primero se corrigen las tarifas.
     expect(screen.queryByTestId('boost-panel')).not.toBeInTheDocument();
@@ -493,20 +493,20 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
   });
 
   it('si el negativo viene de un Auto-Impulso ya gastado, lo dice así (no como coste de pasarela) y no ofrece subir tarifas; si sin ese gasto seguiría negativo, sí (auditoría financiera del 5.2)', async () => {
-    await open(popupView({ isNegativeReturnAlert: true, isProfitableSelfBoost: false, netRevenueCents: -14_000, gatewayLossCents: 0, sunkCostsCents: 15_000 }, { fix: { available: true, publishedLeftUntouched: false } }));
+    await open(popupView({ isNegativeReturnAlert: true, tariffFixApplies: false, isProfitableSelfBoost: false, netRevenueCents: -14_000, gatewayLossCents: 0, sunkCostsCents: 15_000 }, { fix: { available: true, publishedLeftUntouched: false } }));
     expect(screen.getByTestId('popup-negative-text')).toHaveTextContent('ya ha asumido 150,00 € entre Auto-Impulso y contracargos');
     expect(screen.getByTestId('popup-negative-text')).not.toHaveTextContent('coste de pasarela');
     expect(screen.queryByTestId('fix-panel')).not.toBeInTheDocument();
   });
 
   it('con coste de pasarela y gasto ya asentado a la vez, dice las dos cosas y ofrece corregir las tarifas', async () => {
-    await open(popupView({ isNegativeReturnAlert: true, isProfitableSelfBoost: false, netRevenueCents: -20_000, gatewayLossCents: 6_250, sunkCostsCents: 5_000 }, { fix: { available: true, publishedLeftUntouched: false } }));
+    await open(popupView({ isNegativeReturnAlert: true, tariffFixApplies: true, isProfitableSelfBoost: false, netRevenueCents: -20_000, gatewayLossCents: 6_250, sunkCostsCents: 5_000 }, { fix: { available: true, publishedLeftUntouched: false } }));
     expect(screen.getByTestId('popup-negative-text')).toHaveTextContent('asume 62,50 € de coste de pasarela de pago y ya ha gastado 50,00 €');
     expect(screen.getByTestId('fix-panel')).toBeInTheDocument();
   });
 
   it('sin nada que corregir no hay botón, solo la explicación', async () => {
-    await open(popupView({ isNegativeReturnAlert: true, isProfitableSelfBoost: false, netRevenueCents: -6_250, gatewayLossCents: 6_250 }, { fix: { available: false, publishedLeftUntouched: true } }));
+    await open(popupView({ isNegativeReturnAlert: true, tariffFixApplies: true, isProfitableSelfBoost: false, netRevenueCents: -6_250, gatewayLossCents: 6_250 }, { fix: { available: false, publishedLeftUntouched: true } }));
     expect(screen.queryByTestId('fix-tariff')).not.toBeInTheDocument();
     expect(screen.getByTestId('fix-panel')).toHaveTextContent('su pizarra no se toca');
   });

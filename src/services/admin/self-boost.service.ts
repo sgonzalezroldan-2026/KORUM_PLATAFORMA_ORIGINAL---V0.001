@@ -146,10 +146,11 @@ export async function previewNegativeReturnFix(db: Db, initiativeId: number): Pr
  */
 export async function fixNegativeReturnTariff(db: Db, actor: VerifiedSuperadminActor, initiativeId: number, now: Date = new Date()): Promise<NegativeReturnFixPlan> {
   assertVerifiedSuperadmin(actor, 'tariff.fix_negative_return', now);
-  // Solo una iniciativa con retorno negativo (🚨) cuyo negativo NO se explica por lo ya gastado (Auto-Impulso, contracargos) tiene algo que corregir: subir las
-  // tarifas no arregla un gasto ya hecho, y la pantalla tampoco ofrece el botón en ese caso (auditoría financiera del 5.2, H1).
+  // Solo una iniciativa con retorno negativo (🚨) cuyo negativo NO se explica por lo ya gastado (Auto-Impulso, contracargos) ni por la cuota de IVA de la pasarela
+  // que KORUM asume (decisión 165) tiene algo que corregir: subir las tarifas no arregla ninguna de las dos cosas, y la pantalla tampoco ofrece el botón en ese
+  // caso (auditoría financiera del 5.2, H1).
   const row = (await loadBiSnapshot(db, {})).initiatives.find((candidate) => candidate.id === initiativeId);
-  if (!row?.isNegativeReturnAlert || row.netRevenueCents + row.sunkCostsCents >= 0) throw new TariffFixNotNeededError(initiativeId);
+  if (!row?.tariffFixApplies) throw new TariffFixNotNeededError(initiativeId);
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'tariff.fix_negative_return', now);
     const initiative = await tx.initiative.findUnique({ where: { id: initiativeId }, select: { organizationId: true } });

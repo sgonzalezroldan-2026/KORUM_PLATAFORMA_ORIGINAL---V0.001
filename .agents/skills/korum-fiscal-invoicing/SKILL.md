@@ -6,26 +6,27 @@ description: Fiscalidad y facturación de KORUM. IVA del 21 % incluido en los in
 # Skill · Fiscalidad y facturación (IVA, facturas, Veri\*factu, certificados y Modelo 182)
 
 > **De dónde sale:** decisiones del promotor del 2026-11-17 y del 2026-11-18 ([CUMPLIMIENTO §8](../../../docs/CUMPLIMIENTO_LEGAL_Y_PRIVACIDAD.md), decisiones 21, 22, 23, 27, 28, 42, 44 y 46; detalle en [PRERREVISION_LEGAL_Y_FISCAL.md](../../../docs/PRERREVISION_LEGAL_Y_FISCAL.md) §3.1). Las reglas de dinero mandan en la [Regla 02](../../rules/02-invariantes-financieros.md) §9, §11 y §12; aquí está el cómo.
-> **Estado:** casi todo está **decidido y pendiente de construir**. Cada apartado dice su sprint y qué hace el código hoy. No se adelanta una regla fuera de su sprint.
+> **Estado:** el IVA incluido en el libro mayor y en el BI está **construido (Sprint 5.20a, §1)**; el resto está **decidido y pendiente de construir**. Cada apartado dice su sprint y qué hace el código hoy. No se adelanta una regla fuera de su sprint.
 > **Quién valida:** el promotor. Una duda fiscal nueva se le plantea primero a él (Regla 04 §2). Hay tres consultas a la asesoría que no bloquean nada: la aportación voluntaria sin IVA, el año del donativo «todo o nada» y si el Auto-Impulso es gasto deducible.
 
-## 1. IVA incluido en los ingresos de KORUM (Sprint 5.20a)
+## 1. IVA incluido en los ingresos de KORUM (Sprint 5.20a, construido)
 
 | Ingreso de KORUM | IVA | Quién recibe la factura |
 | :--- | :--- | :--- |
-| Comisión por tramos, mantenimiento y coste de la pasarela (decisión 50; el IVA de la pasarela se cuadra con el promotor al abrir el Sprint 5.20a) | 21 % **dentro** del importe | La entidad: una sola factura completa por liquidación, por todo lo retenido |
+| Comisión por tramos, mantenimiento y coste de la pasarela (decisión 50; la cuota de IVA de la línea de la pasarela la asume KORUM, decisión 161) | 21 % **dentro** del importe | La entidad: una sola factura completa por liquidación, por todo lo retenido |
 | «Gastos de gestión digital» (entradas y vales) | 21 % **dentro** del importe | Quien compra: factura simplificada en su recibo |
 | Gestión de Mi Hucha | 21 % **dentro** del importe | La familia: factura simplificada en su recibo |
 | Gestión de comercios (los dos modos) | 21 % **encima**, como hoy | El comercio: factura completa |
 | **Aportación voluntaria a KORUM** | **No sujeta: sin IVA y sin factura** | Nadie |
 | Auto-Impulso | No es un ingreso: gasto promocional de KORUM | Nadie (la factura a la entidad es por la comisión entera) |
 
-- **Fórmula, en céntimos enteros:** `vatCents = Math.round(grossCents * 21 / 121)` y `baseCents = grossCents - vatCents`. Siempre `baseCents + vatCents === grossCents`. Nada de `Float`.
+- **Fórmula, en céntimos enteros:** `vatCents = Math.round(grossCents * 21 / 121)` y `baseCents = grossCents - vatCents`. Siempre `baseCents + vatCents === grossCents`. Nada de `Float`. **Código:** `src/core/finance/vat.ts` (`splitVatIncluded`, `withoutVat`, `vatOf`, `vatIncludedRevenueLines`, `vatIncludedFeeOf`). **Unidad de redondeo:** una cuota por cada importe que se abona, nunca sobre la suma de varios (la factura del 5.20b redondea igual).
 - **Nadie paga más:** metas, pizarra TCO, desglose público y textos oficiales no cambian. Quien ingresa menos es KORUM.
-- **Libro mayor:** la cuota va a su cuenta de IVA repercutido en el **mismo asiento** que el ingreso (el asiento sigue cuadrando: `Σ DEBIT === Σ CREDIT`). Un reembolso o un contra-asiento revierte también su cuota.
-- **BI y alertas:** ingresos reales, proyección, seis fuentes, 🚨 y 💎 cuentan la **base sin IVA** ([korum-tco-calculator](../korum-tco-calculator/SKILL.md)). Ejemplo del 💎: comisión de 350,00 € = 289,26 € de base; si faltan 300,00 €, el retorno es −10,74 € y el aviso no sale.
+- **Libro mayor:** la cuota va a `TAX_PAYABLE_VAT` en el **mismo asiento** que el ingreso, justo detrás de su base (el asiento sigue cuadrando: `Σ DEBIT === Σ CREDIT`), y la cuenta de ingreso guarda la base. En el cobro (`donationOrTicketPayinLines`): Gastos de gestión digital y gestión de Mi Hucha. En la liquidación (`payoutApprovalLines`): tramo (con la comisión de la reserva adicional), mantenimiento y pasarela recuperada (con la de la reserva adicional). Un reembolso o un contracargo con el dinero aún en la hucha reflejan las líneas del cobro, así que deshacen también la cuota; la devolución de la gestión de Mi Hucha (`approvePledgeFeeRefundInTx`) devuelve base y cuota; lo no gastado de unos vales (`unspentRefundLines`) devuelve la parte de la gestión que se pagó, partida otra vez con 21/121. Los asientos anteriores al sprint (sin cuota) se deshacen tal como se escribieron.
+- **Línea de la pasarela (decisiones 50, 161 y 162):** `GATEWAY_FEES_RECOVERED` es la base de la línea retenida y su cuota va a `TAX_PAYABLE_VAT`; PAYCOMET cuesta lo mismo (`GATEWAY_FEES_EXPENSE`, sin IVA soportado: suposición hasta que PAYCOMET lo confirme, pregunta 23 de las consultas), así que esa cuota la asume KORUM y sale sola en la pasarela neta del BI.
+- **BI y alertas:** ingresos reales, proyección, seis fuentes, 🚨, 💎 y salud de precios cuentan la **base sin IVA** ([korum-tco-calculator](../korum-tco-calculator/SKILL.md)). Ejemplo del 💎: comisión de 350,00 € = 289,26 € de base; si faltan 300,00 €, el retorno es −10,74 € y el aviso no sale (y resta además la cuota de la línea de la pasarela). **Márgenes (decisión 164):** el de una entrada o una compra de vales es `withoutVat(gestión) − pasarela`, también para el bloqueo de publicar.
 - **Aportación voluntaria sin IVA:** solo vale si se mantiene voluntaria, con la casilla desmarcada, de importe libre desde 0 € y sin ninguna ventaja para quien la da. Cambiar cualquiera de las cuatro cosas obliga a volver a preguntarlo.
-- **Hoy:** solo la gestión de comercios calcula IVA (`SPONSOR_FEE_VAT_BPS`) y factura.
+- **Hoy:** todo ingreso con IVA lo separa en el libro mayor; solo la gestión de comercios emite factura (las demás, en el Sprint 5.20b).
 
 ## 2. Facturas (Sprint 5.20b)
 

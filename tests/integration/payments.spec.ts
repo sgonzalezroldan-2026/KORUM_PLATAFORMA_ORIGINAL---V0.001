@@ -676,7 +676,8 @@ describe('liquidación con doble firma y reparto cobro a cobro', () => {
     expect(sent.map((call) => call.amountCents)).toEqual([1_000, 1_000, 700]);
     expect(await db.escrowPayout.findUniqueOrThrow({ where: { id: payout.id } })).toMatchObject({ status: 'EXECUTED', paycometTransferId: expect.stringMatching(/^S/) });
     const balances = Object.fromEntries((await getBalancesByAccount(db, { organizationId: organization.id })).map((row) => [row.account, row.balanceCents]));
-    expect(balances).toMatchObject({ ORG_PAYABLE: 0, KORUM_REVENUE_BRACKET: 200, GATEWAY_FEES_RECOVERED: 100 });
+    // Lo retenido (2,00 € de comisión y 1,00 € de pasarela) se asienta con su base y su cuota (Sprint 5.20a): 200 = 165 + 35 y 100 = 83 + 17.
+    expect(balances).toMatchObject({ ORG_PAYABLE: 0, KORUM_REVENUE_BRACKET: 165, GATEWAY_FEES_RECOVERED: 83, TAX_PAYABLE_VAT: 35 + 17 });
 
     const calls = mock.calls.length;
     expect(await executeApprovedPayout(db, mock, payout.id, now)).toEqual({ status: 'EXECUTED', doneCents: 2_700 });

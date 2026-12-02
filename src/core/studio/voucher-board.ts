@@ -1,4 +1,5 @@
 import { evaluateMaintenanceCapShutoff, gatewayChargeCostCents } from '@/core/finance/tco.service';
+import { withoutVat } from '@/core/finance/vat';
 import { MAX_VOUCHERS_PER_ORDER, voucherCharge, voucherFeeMarginCents } from '@/core/ticketing/voucher-rules';
 import type { StudioContext } from './studio-board';
 import { endOfDayInMadrid, latestVoucherValidOn, voucherValidMaxDay, type StudioDraft } from './studio-draft';
@@ -95,7 +96,7 @@ export function maxDigitalFeesCents(context: StudioContext, draft: StudioDraft, 
 
 /**
  * El peor margen de KORUM en cualquier compra posible (de 1 a `MAX_VOUCHERS_PER_ORDER` vales) con el modo **real** de la venta (Sprint 5.18b, decisiones 74 y 147):
- * los Gastos de gestión digital que se retienen menos PAYCOMET sobre lo que se cobra de verdad (`importe + gestión` en `ADD`; el importe en `INC`, con la gestión
+ * los Gastos de gestión digital que se retienen, sin su IVA (decisión 164), menos PAYCOMET sobre lo que se cobra de verdad (`importe + gestión` en `ADD`; el importe en `INC`, con la gestión
  * dentro y nunca más que el importe). Se recorren todas las compras porque el redondeo del porcentaje puede dejar una intermedia un céntimo por debajo de las
  * de los extremos. `null` si sin precio no hay compra que medir.
  */
@@ -105,7 +106,7 @@ export function worstVoucherMarginCents(context: StudioContext, draft: StudioDra
   for (let quantity = 1; quantity <= MAX_VOUCHERS_PER_ORDER; quantity += 1) {
     const charge = chargeOf(context, draft, quantity);
     if (!charge) continue;
-    const margin = charge.serviceFeeCents - (charge.totalChargedCents > 0 ? gatewayChargeCostCents(charge.totalChargedCents, context.gateway) : 0);
+    const margin = withoutVat(charge.serviceFeeCents) - (charge.totalChargedCents > 0 ? gatewayChargeCostCents(charge.totalChargedCents, context.gateway) : 0);
     worst = worst === null ? margin : Math.min(worst, margin);
   }
   return worst;

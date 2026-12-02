@@ -24,16 +24,23 @@ describe('Gestión de Mi Hucha por cargo', () => {
     expect(Number.isSafeInteger(pledgeFeeCents(333, { topupFeeCents: 0, topupFeeBps: 333 }))).toBe(true);
   });
 
-  it('en el asiento, la gestión va a su cuenta de ingresos y la donación entera a la hucha de la campaña', () => {
+  it('en el asiento, la gestión va a su cuenta de ingresos por su base, su IVA a la suya, y la donación entera a la hucha de la campaña', () => {
     const lines = donationOrTicketPayinLines({ organizationId: 'org', initiativeId: 1 }, { type: 'DONATION', amountCents: 1_000, guaranteeCents: 0, serviceFeeCents: 25, totalChargedCents: 1_025 });
+    // 0,25 € con el IVA dentro = 21 de base + 4 de cuota (round(25 × 21 / 121) = 4). La familia paga lo mismo (10,25 €) y la campaña recibe 10 €.
     expect(lines).toEqual([
       expect.objectContaining({ account: 'PSP_CLEARING', direction: 'DEBIT', amountCents: 1_025 }),
       expect.objectContaining({ account: 'INITIATIVE_ESCROW', direction: 'CREDIT', amountCents: 1_000 }),
-      expect.objectContaining({ account: 'KORUM_REVENUE_TOPUP_FEE', direction: 'CREDIT', amountCents: 25 })
+      expect.objectContaining({ account: 'KORUM_REVENUE_TOPUP_FEE', direction: 'CREDIT', amountCents: 21 }),
+      expect.objectContaining({ account: 'TAX_PAYABLE_VAT', direction: 'CREDIT', amountCents: 4 })
     ]);
-    // Una entrada sigue llevando sus gastos de gestión digital a su propia cuenta.
+    const credited = lines.filter((line) => line.direction === 'CREDIT').reduce((sum, line) => sum + line.amountCents, 0);
+    expect(credited).toBe(1_025);
+    // Una entrada sigue llevando sus gastos de gestión digital a su propia cuenta: 55 = 45 de base + 10 de cuota.
     const ticket = donationOrTicketPayinLines({ organizationId: 'org', initiativeId: 1 }, { type: 'TICKET', amountCents: 500, guaranteeCents: 0, serviceFeeCents: 55, totalChargedCents: 555 });
-    expect(ticket.at(-1)).toMatchObject({ account: 'KORUM_REVENUE_TICKET_FEE', amountCents: 55 });
+    expect(ticket.slice(-2)).toEqual([
+      expect.objectContaining({ account: 'KORUM_REVENUE_TICKET_FEE', direction: 'CREDIT', amountCents: 45 }),
+      expect.objectContaining({ account: 'TAX_PAYABLE_VAT', direction: 'CREDIT', amountCents: 10 })
+    ]);
   });
 });
 

@@ -1,6 +1,7 @@
 import type { BracketMode, KorumGlobalRulesCents } from '@/types/korum.types';
 import { exemptCapCents, type ExemptCap } from './exemption-rules';
 import { assertSafeCents, bpsOf } from './money';
+import { withoutVat } from './vat';
 
 /**
  * Motor TCO en céntimos enteros (Regla 02 §1, §2 y §6; skill korum-tco-calculator §2–§4). Funciones puras y deterministas:
@@ -259,6 +260,8 @@ export function calculateStudioBudgetTCO(input: BudgetTcoInputCents) {
  * Pizarra del Estudio en modo `TICKETING`. En `ADD` los «Gastos de gestión digital» se suman al precio y Paycomet cobra sobre el
  * total del comprador (Regla 02 §6); en `INC` van dentro del precio, así que nunca se retiene más que el precio. Una entrada con
  * cobro 0 no pasa por Paycomet: no tiene coste ni margen. `isGatewayCovered` exige margen estrictamente positivo.
+ * Desde el Sprint 5.20a (decisiones 21 y 164) el margen de KORUM es **sin IVA**: la gestión lleva el 21 % dentro, así que lo que KORUM ingresa de cada entrada es
+ * su base (`digitalFeeUnitBaseCents`). Lo que paga quien compra y lo que recibe la entidad no cambian.
  * `maintShortfallCents` es la parte del mantenimiento que la recaudación no alcanza a cubrir, para que el neto a 0 no la esconda.
  */
 export function calculateStudioTicketingTCO(input: {
@@ -278,7 +281,8 @@ export function calculateStudioTicketingTCO(input: {
   const digitalFeeUnitCents = input.feeMode === 'ADD' ? configuredFeeCents : Math.min(configuredFeeCents, input.ticketPriceCents);
   const buyerUnitChargeCents = input.feeMode === 'ADD' ? input.ticketPriceCents + digitalFeeUnitCents : input.ticketPriceCents;
   const gatewayUnitCostCents = buyerUnitChargeCents > 0 ? gatewayChargeCostCents(buyerUnitChargeCents, input.gatewayConfig) : 0;
-  const netKorumMarginPerTicketCents = digitalFeeUnitCents - gatewayUnitCostCents;
+  const digitalFeeUnitBaseCents = withoutVat(digitalFeeUnitCents);
+  const netKorumMarginPerTicketCents = digitalFeeUnitBaseCents - gatewayUnitCostCents;
 
   const grossTicketsCents = safeProduct(input.ticketPriceCents, input.ticketMax, 'recaudación bruta');
   const totalDigitalFeesCents = safeProduct(digitalFeeUnitCents, input.ticketMax, 'gastos de gestión digital');
@@ -287,10 +291,11 @@ export function calculateStudioTicketingTCO(input: {
 
   return {
     digitalFeeUnitCents,
+    digitalFeeUnitBaseCents,
     buyerUnitChargeCents,
     gatewayUnitCostCents,
     netKorumMarginPerTicketCents,
-    netKorumMarginAt100Cents: totalDigitalFeesCents - totalGatewayCostCents,
+    netKorumMarginAt100Cents: safeProduct(digitalFeeUnitBaseCents, input.ticketMax, 'gastos de gestión digital sin IVA') - totalGatewayCostCents,
     grossTicketsCents,
     totalDigitalFeesCents,
     totalGatewayCostCents,

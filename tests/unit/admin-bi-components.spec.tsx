@@ -141,22 +141,25 @@ describe('Regla 02 §10 · diagnóstico 🚨 y 💎 con texto exacto', () => {
     expect(screen.getByText(/¡Peligro Retorno Negativo!/)).toHaveTextContent('🚨 ¡Peligro Retorno Negativo! (-62,50 €) · Ajustar precios');
   });
 
-  it('💎 Auto-Impulso rentable: texto oficial con lo que falta y el retorno', () => {
+  it('💎 Auto-Impulso rentable: texto oficial con lo que falta y el retorno, sin IVA', () => {
+    // Tramos 150,00 € = 123,97 € de base (cuota round(15.000 × 21 / 121) = 2.603), menos el IVA de la línea de la pasarela (round(1.500 × 21 / 121) = 260):
+    // 12.137 − 10.000 que faltan = +21,37 € (con el IVA dentro eran +50,00 €).
     const row = buildBiInitiativeRow(facts({ raisedCents: 90_000, bracketFeeCents: 15_000 }));
     renderWithIntl(<InitiativeDiagnosis row={row} />);
-    expect(screen.getByText(/Auto-Impulso Rentable/)).toHaveTextContent('💎 ¡Auto-Impulso Rentable! Aportar 100,00 € ➔ Retorno +50,00 €');
+    expect(screen.getByText(/Auto-Impulso Rentable/)).toHaveTextContent('💎 ¡Auto-Impulso Rentable! Aportar 100,00 € ➔ Retorno +21,37 €');
   });
 
   it('en inglés y catalán usa el formato de importes de su idioma', () => {
     const row = buildBiInitiativeRow(facts({ raisedCents: 90_000, bracketFeeCents: 15_000 }));
     renderWithIntl(<InitiativeDiagnosis row={row} />, 'en');
-    expect(screen.getByText(/Profitable Auto-Boost/)).toHaveTextContent('💎 Profitable Auto-Boost! Contribute €100.00 ➔ Return +€50.00');
+    expect(screen.getByText(/Profitable Auto-Boost/)).toHaveTextContent('💎 Profitable Auto-Boost! Contribute €100.00 ➔ Return +€21.37');
   });
 
   it('una campaña a medias dice en llano si completarla compensa a KORUM', () => {
+    // Tramos 40,00 € = 33,06 € de base (cuota 694), menos 2,60 € de IVA de la pasarela: 3.046 − 360.000 = −3.569,54 €.
     const loses = buildBiInitiativeRow(facts({ goalCents: 400_000, raisedCents: 40_000, bracketFeeCents: 4_000 }));
     renderWithIntl(<InitiativeDiagnosis row={loses} />);
-    expect(plain(screen.getByText(/Faltan/).textContent ?? '')).toBe('Faltan 3.600,00 €: completarlos le costaría a KORUM 3.560,00 € más de lo que gana');
+    expect(plain(screen.getByText(/Faltan/).textContent ?? '')).toBe('Faltan 3.600,00 €: completarlos le costaría a KORUM 3.569,54 € más de lo que gana');
   });
 
   it('los trimestres se escriben como una persona los lee, en los tres idiomas', () => {
@@ -192,8 +195,10 @@ describe('Regla 02 §10 · real frente a proyectado, separados', () => {
     renderWithIntl(<BiSummary real={real} projection={projection} />);
     expect(screen.getByRole('heading', { name: 'Ingresos reales (lo ya cobrado)' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Proyección al 100 % de las campañas abiertas' })).toBeInTheDocument();
+    // Lo real llega ya sin IVA del libro mayor: 4.000 + 500 + 3.750 − 600 = 7.650. Lo proyectado es solo la campaña abierta: tramos 100,00 € = 82,64 € de base
+    // (cuota round(10.000 × 21 / 121) = 1.736) + 37,50 € de comercios − 2,60 € de IVA de su línea de pasarela = 117,54 €.
     expect(within(screen.getByTestId('kpi-real-net')).getByText('76,50 €').getAttribute('data-cents')).toBe('7650');
-    expect(within(screen.getByTestId('kpi-expected-net')).getByText('137,50 €').getAttribute('data-cents')).toBe('13750');
+    expect(within(screen.getByTestId('kpi-expected-net')).getByText('117,54 €').getAttribute('data-cents')).toBe('11754');
   });
 
   it('el gráfico suma al céntimo en cada columna: fuentes menos costes igual al neto', () => {
@@ -201,7 +206,7 @@ describe('Regla 02 §10 · real frente a proyectado, separados', () => {
     const chart = screen.getByTestId('revenue-sources');
     expect(within(chart).getAllByRole('row').filter((row) => row.hasAttribute('data-source'))).toHaveLength(6);
     expect(within(screen.getByTestId('sources-net-real')).getByText('76,50 €').getAttribute('data-cents')).toBe('7650');
-    expect(within(screen.getByTestId('sources-net-projected')).getByText('137,50 €').getAttribute('data-cents')).toBe('13750');
+    expect(within(screen.getByTestId('sources-net-projected')).getByText('117,54 €').getAttribute('data-cents')).toBe('11754');
     // Sin proyección de Auto-Impulso ni contracargos: la columna proyectada lo dice con texto.
     expect(within(chart).getAllByText('No se proyecta')).toHaveLength(2);
   });
@@ -213,7 +218,8 @@ describe('QA-FIN06 · insignia y textos de los avisos de precios', () => {
   it('con los valores por defecto, cada aviso se escribe con su cifra exacta en castellano', () => {
     const t = createTranslator({ locale: 'es', messages: es, namespace: 'admin.pricingHealth' });
     const [hucha, cliff] = evaluatePricingHealth(defaults);
-    expect(plain(t(`message.${hucha!.code}`, pricingMessageValues(hucha!, 'es')))).toBe('Un cargo de 50,00 € en Mi Hucha cuesta 0,59 € de pasarela y cobras 0,25 €: pierdes 0,34 € por cargo. Es rentable hasta 16,00 €.');
+    // 0,25 € con el IVA dentro = 0,21 € de base; 21 − 59 de pasarela = −0,38 €; con 12 € la pasarela es 0,21 € (margen 0) y con 13 €, 0,22 €.
+    expect(plain(t(`message.${hucha!.code}`, pricingMessageValues(hucha!, 'es')))).toBe('Un cargo de 50,00 € en Mi Hucha cuesta 0,59 € de pasarela y cobras 0,25 € (0,21 € sin IVA): pierdes 0,38 € por cargo. Es rentable hasta 12,00 €.');
     expect(plain(t(`message.${cliff!.code}`, pricingMessageValues(cliff!, 'es')))).toBe(
       'Con 1.000,00 € exentos, un presupuesto de 5.000,00 € paga 200,00 € de comisión y uno 1 céntimo mayor paga 160,00 €: subir el presupuesto baja la comisión. Hay 2 saltos así; el mayor baja 140,00 €. Considera el modo marginal.'
     );
@@ -247,10 +253,12 @@ describe('QA-FIN06 · insignia y textos de los avisos de precios', () => {
   });
 
   it('un margen de entrada igual a 0 no dice «pierdes»: KORUM no gana nada', () => {
-    // Pasarela de 0,09 € fijos y gastos de gestión de 0,09 € fijos: el margen es exactamente 0 en cualquier precio.
-    const alert = evaluatePricingHealth({ ...defaults, gatewayPctBps: 0, gatewayFixedCents: 9, ticketFeeFixedCents: 9, ticketFeeBps: 0 }).find((candidate) => candidate.code === 'TICKET_FEE_BELOW_GATEWAY_COST');
+    // Pasarela de 0,09 € fijos y gastos de gestión de 0,11 € fijos, que sin IVA son 0,09 € (cuota round(11 × 21 / 121) = 2): el margen es exactamente 0 en
+    // cualquier precio.
+    const alert = evaluatePricingHealth({ ...defaults, gatewayPctBps: 0, gatewayFixedCents: 9, ticketFeeFixedCents: 11, ticketFeeBps: 0 }).find((candidate) => candidate.code === 'TICKET_FEE_BELOW_GATEWAY_COST');
     expect(alert?.params.lossCents).toBe(0);
-    const text = createTranslator({ locale: 'es', messages: es, namespace: 'admin.pricingHealth' })(`message.${alert!.code}`, pricingMessageValues(alert!, 'es'));
+    const text = plain(createTranslator({ locale: 'es', messages: es, namespace: 'admin.pricingHealth' })(`message.${alert!.code}`, pricingMessageValues(alert!, 'es')));
+    expect(text).toBe('Con una entrada de 2,00 €, los gastos de gestión digital (0,11 €, que sin IVA son 0,09 €) no dejan margen sobre la pasarela (0,09 €): KORUM no gana nada con esa entrada.');
     expect(text).toContain('no gana nada');
     expect(text).not.toContain('pierdes');
   });

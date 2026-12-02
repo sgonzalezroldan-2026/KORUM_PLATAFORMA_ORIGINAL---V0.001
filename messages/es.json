@@ -4363,7 +4363,7 @@
         "ticketMaint": "Cargo de mantenimiento de la plataforma",
         "ticketNet": "Neto para la entidad si se vende todo el aforo",
         "maintShortfall": "La recaudación no alcanza a cubrir el mantenimiento: faltarían {amount}.",
-        "gatewayNotCovered": "Por cada entrada, el cobro de PAYCOMET cuesta {amount} más que los Gastos de gestión digital.",
+        "gatewayNotCovered": "Por cada entrada, el cobro de PAYCOMET cuesta {amount} más que los Gastos de gestión digital sin su IVA.",
         "badgeTicketing": "Taquilla con QR",
         "badgeExempt": "Categoría al 0 % de comisión",
         "badgeBracket": "Tramo {rate}",
@@ -4380,7 +4380,7 @@
         "exemptCapAmountOnly": "Tope por campaña: esta campaña usa como mucho {cap} sin comisión. Os quedan {left} para la siguiente campaña, hasta la fecha de cada parte.",
         "exemptNone": "Ahora no os queda importe sin comisión: lo del curso ya se usó o caducó. Lo veis con sus fechas en la cabecera del panel.",
         "ticketGatewayNotCovered": "Coste de la pasarela (la gestión no lo cubre)",
-        "gatewayNotCoveredZero": "Por cada entrada, los Gastos de gestión digital pagan justo el cobro de PAYCOMET, sin ningún margen.",
+        "gatewayNotCoveredZero": "Por cada entrada, los Gastos de gestión digital, sin su IVA, pagan justo el cobro de PAYCOMET, sin ningún margen.",
         "goalCap": "Meta máxima de vuestra entidad: {cap}"
       },
       "blockers": {
@@ -4616,11 +4616,11 @@
         "boardNetTarget": "Neto para la entidad si se llega al objetivo",
         "boardNetNoteAdd": "Los Gastos de gestión digital los paga quien compra, encima del precio. Si se vende menos, la entidad recibe lo vendido, con el mantenimiento rebajado en la misma proporción.",
         "boardNetNoteInc": "Es lo mínimo que recibe la entidad si se venden todos, se compren como se compren: si se compran varios vales a la vez, se pagan menos gastos y la entidad suele recibir algo más. Si se vende menos, recibe lo vendido, con el mantenimiento rebajado en la misma proporción.",
-        "gatewayNotCovered": "En la compra que peor sale, el cobro de PAYCOMET cuesta {amount} más que los Gastos de gestión digital.",
+        "gatewayNotCovered": "En la compra que peor sale, el cobro de PAYCOMET cuesta {amount} más que los Gastos de gestión digital sin su IVA.",
         "boardFee": "Gastos de gestión digital por compra",
         "feeModeAdd": "Sumarlos a quien compra",
         "feeModeInc": "Asumirlos dentro del precio del vale",
-        "gatewayNotCoveredZero": "En la compra que peor sale, los Gastos de gestión digital pagan justo el cobro de PAYCOMET, sin ningún margen."
+        "gatewayNotCoveredZero": "En la compra que peor sale, los Gastos de gestión digital, sin su IVA, pagan justo el cobro de PAYCOMET, sin ningún margen."
       },
       "exempt": {
         "title": "Campaña al 0 %: ¿a qué va el dinero?",
@@ -5597,12 +5597,12 @@
     },
     "kpi": {
       "realTitle": "Ingresos reales (lo ya cobrado)",
-      "realHelp": "Salen del libro mayor: solo cuentan los cobros realizados, sin proyecciones. No dependen del trimestre elegido. Los costes asumidos son la pasarela que paga KORUM, el Auto-Impulso y los contracargos.",
-      "realSources": "Ingresos de las 6 fuentes",
+      "realHelp": "Salen del libro mayor: solo cuentan los cobros realizados, sin proyecciones, y sin IVA (el IVA que KORUM cobra dentro de sus importes no es ingreso suyo). No dependen del trimestre elegido. Los costes asumidos son la pasarela que paga KORUM (también el IVA de la línea de la pasarela que retiene al liquidar), el Auto-Impulso y los contracargos.",
+      "realSources": "Ingresos de las 6 fuentes (sin IVA)",
       "realCosts": "Costes asumidos por KORUM",
       "realNet": "Ingreso neto real",
       "projectionTitle": "Proyección al 100 % de las campañas abiertas",
-      "projectionHelp": "Es una estimación: suma las campañas que están recaudando o ya han llegado a su meta, como si todas se completaran. Incluye lo que ya se ha cobrado de ellas, así que no sumes la cifra real y la proyectada. «Ponderado» cuenta cada campaña según lo que ya lleva recaudado (una al 50 % cuenta la mitad).",
+      "projectionHelp": "Es una estimación: suma las campañas que están recaudando o ya han llegado a su meta, como si todas se completaran. Incluye lo que ya se ha cobrado de ellas, así que no sumes la cifra real y la proyectada. «Ponderado» cuenta cada campaña según lo que ya lleva recaudado (una al 50 % cuenta la mitad). Los ingresos se cuentan sin IVA.",
       "potentialGoal": "Meta potencial (100 %)",
       "raised": "Recaudado ahora",
       "expectedNet": "Ingreso neto esperado (100 %)",
@@ -5612,7 +5612,7 @@
     },
     "sources": {
       "title": "Procedencia de los ingresos por fuente",
-      "intro": "Las 6 vías de ingreso de KORUM. «Real» es lo ya cobrado (libro mayor); «Proyectado» es lo que se espera de las campañas abiertas al completarse e incluye lo que ya han cobrado: no sumes las dos columnas. En cada columna, las fuentes menos los costes suman exactamente el neto.",
+      "intro": "Las 6 vías de ingreso de KORUM, sin IVA. «Real» es lo ya cobrado (libro mayor); «Proyectado» es lo que se espera de las campañas abiertas al completarse e incluye lo que ya han cobrado: no sumes las dos columnas. En cada columna, las fuentes menos los costes suman exactamente el neto.",
       "regionLabel": "Tabla de fuentes de ingresos, desplazable",
       "caption": "Ingresos de KORUM por fuente: reales y proyectados",
       "source": "Fuente",
@@ -5628,7 +5628,7 @@
       },
       "sourcesTotal": "Total de las 6 fuentes",
       "cost": {
-        "gateway": "Coste de pasarela asumido",
+        "gateway": "Coste de pasarela asumido (con el IVA de la línea que KORUM retiene)",
         "autoBoost": "Auto-Impulso aportado por KORUM",
         "chargebacks": "Contracargos asumidos",
         "sunk": "Auto-Impulso y contracargos ya asentados en campañas abiertas"
@@ -5906,17 +5906,17 @@
         "huchaTopupFeeCents": "Gestión de Mi Hucha"
       },
       "message": {
-        "HUCHA_FEE_BELOW_GATEWAY_COST": "Un cargo de {amountCents} en Mi Hucha cuesta {gatewayCostCents} de pasarela y cobras {feeCents}: pierdes {lossCents} por cargo.{profitableUpToCentsRaw, plural, =0 {} other { Es rentable hasta {profitableUpToCents}.}}{profitableFromCentsRaw, plural, =0 {} other { Es rentable desde {profitableFromCents}.}}",
-        "TICKET_FEE_BELOW_GATEWAY_COST": "Con una entrada de {priceCents}, los gastos de gestión digital ({feeCents}) {lossCentsRaw, plural, =0 {no dejan margen sobre la pasarela ({gatewayCostCents}): KORUM no gana nada con esa entrada.} other {no cubren la pasarela ({gatewayCostCents}): pierdes {lossCents} por entrada.}}",
-        "VOUCHER_FEE_BELOW_GATEWAY_COST": "Con una compra de vales de {amountCents}, los gastos de gestión digital ({feeCents}) {lossCentsRaw, plural, =0 {no dejan margen sobre la pasarela ({gatewayCostCents}): KORUM no gana nada con esa compra.} other {no cubren la pasarela ({gatewayCostCents}): pierdes {lossCents} por compra.}}",
+        "HUCHA_FEE_BELOW_GATEWAY_COST": "Un cargo de {amountCents} en Mi Hucha cuesta {gatewayCostCents} de pasarela y cobras {feeCents} ({feeBaseCents} sin IVA): pierdes {lossCents} por cargo.{profitableUpToCentsRaw, plural, =0 {} other { Es rentable hasta {profitableUpToCents}.}}{profitableFromCentsRaw, plural, =0 {} other { Es rentable desde {profitableFromCents}.}}",
+        "TICKET_FEE_BELOW_GATEWAY_COST": "Con una entrada de {priceCents}, los gastos de gestión digital ({feeCents}, que sin IVA son {feeBaseCents}) {lossCentsRaw, plural, =0 {no dejan margen sobre la pasarela ({gatewayCostCents}): KORUM no gana nada con esa entrada.} other {no cubren la pasarela ({gatewayCostCents}): pierdes {lossCents} por entrada.}}",
+        "VOUCHER_FEE_BELOW_GATEWAY_COST": "Con una compra de vales de {amountCents}, los gastos de gestión digital ({feeCents}, que sin IVA son {feeBaseCents}) {lossCentsRaw, plural, =0 {no dejan margen sobre la pasarela ({gatewayCostCents}): KORUM no gana nada con esa compra.} other {no cubren la pasarela ({gatewayCostCents}): pierdes {lossCents} por compra.}}",
         "SPONSOR_FEE_BELOW_GATEWAY_COST": "{advertising, select, 1 {Con un patrocinio con publicidad de {tierCents}} other {Con una donación de un comercio de {tierCents}}}, la gestión ({feeCents}) no cubre la pasarela ({gatewayCostCents}): pierdes {lossCents} por pago.",
         "RULE_VALUE_INVALID": "{invalidCount, plural, one {Hay # valor vacío, negativo o con decimales en las reglas de precios.} other {Hay # valores vacíos, negativos o con decimales en las reglas de precios.}} Mientras no se corrija, no se pueden calcular los demás avisos.",
         "BRACKET_THRESHOLDS_INVALID": "El límite del tramo 1 ({t1MaxCents}) supera al del tramo 2 ({t2MaxCents}): el tramo 2 queda vacío.",
         "BRACKET_CLIFF": "Con {exemptCents} exentos, un presupuesto de {thresholdCents} paga {feeAtCents} de comisión y uno 1 céntimo mayor paga {feeAboveCents}: subir el presupuesto baja la comisión.{cliffCount, plural, one {} other { Hay # saltos así; el mayor baja {worstDropCents}.}} Considera el modo marginal.",
         "BRACKET_RATES_NOT_DECREASING": "Las tarifas por tramos no bajan al subir de tramo ({t1Bps} · {t2Bps} · {t3Bps}): es lo contrario de un descuento por volumen.",
-        "SOURCE_NEGATIVE_MARGIN": "Esta fuente acumula un margen de {marginCents} (ingreso menos la pasarela de sus cobros).",
+        "SOURCE_NEGATIVE_MARGIN": "Esta fuente acumula un margen de {marginCents} (ingreso sin IVA menos la pasarela de sus cobros).",
         "EXEMPT_CAP_NO_REVENUE": "Con los topes elegidos, una entidad con la exención más alta ({maxExemptCents}) puede hacer una campaña de {netCents} sin pagar comisión: usa {exemptCents} exentos. Baja el porcentaje ({capBps}) o el importe ({capCents}) del tope por campaña.",
-        "EXEMPT_CAP_NEGATIVE": "Con los topes elegidos, una campaña de {netCents} con {exemptCents} exentos paga {feeCents} de comisión, y la pasarela que su meta no cubre si todas las aportaciones son de 5 € es {uncoveredCents}: KORUM perdería {lossCents}. Baja el porcentaje ({capBps}) o el importe ({capCents}) del tope por campaña."
+        "EXEMPT_CAP_NEGATIVE": "Con los topes elegidos, una campaña de {netCents} con {exemptCents} exentos paga {feeCents} de comisión ({feeBaseCents} sin IVA), y la pasarela que su meta no cubre si todas las aportaciones son de 5 €, contando que KORUM asume el IVA de esa línea, es {uncoveredCents}: KORUM perdería {lossCents}. Baja el porcentaje ({capBps}) o el importe ({capCents}) del tope por campaña."
       },
       "adjust": "Ajustar",
       "accept": "Aceptar y registrar",
@@ -5999,13 +5999,14 @@
       "matching": "bolsa Matching 2x",
       "sponsorAmount": "{amount} íntegros (+{fee} de gestión de KORUM)",
       "negativeTitle": "¡Peligro de retorno negativo para KORUM! ({net})",
-      "negativeText": "Esta iniciativa no deja ingresos a KORUM y KORUM está asumiendo {loss} de coste de pasarela de pago.",
+      "negativeText": "Esta iniciativa no deja ingresos a KORUM y KORUM está asumiendo {loss} de coste de pasarela de pago (la línea entera si KORUM la absorbe; si la retiene al liquidar, el IVA de esa línea).",
       "analysisTitle": "Rentabilidad y Auto-Impulso de KORUM",
       "analysisProfitable": "¡Auto-Impulso rentable!",
       "missing": "Falta para llegar al 100 %",
-      "netAt100": "Neto de KORUM al completarse la meta",
+      "netAt100": "Neto de KORUM al completarse la meta (sin IVA)",
+      "assumedGatewayVat": "De ese neto, IVA de la línea de PAYCOMET que asume KORUM (no enciende la alerta)",
       "returnAfterBoost": "Retorno tras aportar lo que falta",
-      "returnHint": "El retorno cuenta lo ya cobrado más la comisión de tramos y el mantenimiento que se liquidan al completar la meta. No cuenta nada proyectado ni el fee de patrocinio ya cobrado, que KORUM conserva aporte o no.",
+      "returnHint": "El retorno cuenta, sin IVA, lo ya cobrado más la comisión de tramos y el mantenimiento que se liquidan al completar la meta, menos el IVA de la línea de la pasarela, que asume KORUM. No cuenta nada proyectado ni el fee de patrocinio ya cobrado, que KORUM conserva aporte o no.",
       "recoverableNote": "Ya hay un Auto-Impulso anterior de {amount} en esta campaña. Si la campaña no se consigue, vuelve a KORUM; si aportas ahora y la completas, ya no vuelve. Por eso se resta del retorno.",
       "previousTitle": "Auto-Impulsos ya aportados",
       "previousItem": "{amount} el {date} · {visibility}",
@@ -6313,8 +6314,8 @@
           "maintCap": "Este curso la entidad conserva un tope anual del mantenimiento de {amount}."
         },
         "shortfall": {
-          "TICKET": "Con la tarifa de entradas guardada para esta entidad, la peor de las entradas de prueba (una de {amount}) deja {fee} de Gastos de gestión digital y su cobro cuesta {gateway}: la entidad no puede publicar entradas hasta que se corrija.",
-          "VOUCHER": "Con la tarifa de vales guardada para esta entidad, la peor de las compras de prueba (una de {amount}) deja {fee} de Gastos de gestión digital y su cobro cuesta {gateway}: la entidad no puede publicar ventas de vales hasta que se corrija."
+          "TICKET": "Con la tarifa de entradas guardada para esta entidad, la peor de las entradas de prueba (una de {amount}) deja {fee} de Gastos de gestión digital sin IVA y su cobro cuesta {gateway}: la entidad no puede publicar entradas hasta que se corrija.",
+          "VOUCHER": "Con la tarifa de vales guardada para esta entidad, la peor de las compras de prueba (una de {amount}) deja {fee} de Gastos de gestión digital sin IVA y su cobro cuesta {gateway}: la entidad no puede publicar ventas de vales hasta que se corrija."
         }
       },
       "categories": {
@@ -6631,11 +6632,11 @@
         "topupPct": "Comisión de Mi Hucha: % sobre el cargo",
         "ticketFixed": "Gastos de gestión digital: fijo por entrada",
         "ticketPct": "Gastos de gestión digital: % sobre el precio",
-        "ticketOk": "En una entrada de {price}: gastos de gestión digital {fee}, pasarela {gateway}. Margen neto de KORUM: +{margin} por entrada.",
+        "ticketOk": "En una entrada de {price}: gastos de gestión digital {fee} ({feeBase} sin IVA), pasarela {gateway}. Margen neto de KORUM, sin IVA: +{margin} por entrada.",
         "voucherFixed": "Gastos de gestión digital de los vales: fijo por compra",
         "voucherPct": "Gastos de gestión digital de los vales: % sobre el importe de la compra",
         "voucherHint": "Los vales tienen su propia tarifa y se cobra una vez por compra, no por vale: quien compra 10 vales paga un solo fijo.",
-        "voucherOk": "En una compra de {amount} en vales: gastos de gestión digital {fee}, pasarela {gateway}. Margen neto de KORUM: +{margin} por compra."
+        "voucherOk": "En una compra de {amount} en vales: gastos de gestión digital {fee} ({feeBase} sin IVA), pasarela {gateway}. Margen neto de KORUM, sin IVA: +{margin} por compra."
       },
       "brackets": {
         "title": "Tramos de comisión, exento y comercios",
@@ -10457,14 +10458,14 @@
         "MATCHING_POOL": "Bolsa Matching 2x de un comercio",
         "ORG_PAYABLE": "Aprobado y pendiente de enviar a la entidad o a su proveedor",
         "REFUNDS_PAYABLE": "Devoluciones aprobadas pendientes de enviar",
-        "TAX_PAYABLE_VAT": "IVA de las facturas de KORUM",
+        "TAX_PAYABLE_VAT": "IVA de lo que cobra KORUM",
         "KORUM_REVENUE_GUARANTEE": "Ingreso de KORUM: aportaciones voluntarias",
         "KORUM_REVENUE_BRACKET": "Ingreso de KORUM: comisión por tramos",
         "KORUM_REVENUE_SPONSOR_FEE": "Ingreso de KORUM: gestión de comercios",
         "KORUM_REVENUE_TICKET_FEE": "Ingreso de KORUM: Gastos de gestión digital",
         "KORUM_REVENUE_MAINTENANCE": "Ingreso de KORUM: mantenimiento de la plataforma",
         "KORUM_REVENUE_TOPUP_FEE": "Ingreso de KORUM: gestión de Mi Hucha",
-        "GATEWAY_FEES_RECOVERED": "Coste de la pasarela incluido en la meta y recuperado",
+        "GATEWAY_FEES_RECOVERED": "Coste de la pasarela incluido en la meta y recuperado (sin su IVA)",
         "GATEWAY_FEES_EXPENSE": "Gasto: comisiones de Paycomet",
         "AUTO_BOOST_EXPENSE": "Gasto: Auto-Impulso de KORUM",
         "CHARGEBACK_LOSSES": "Gasto: contracargos y devoluciones tras liquidar que asume KORUM",

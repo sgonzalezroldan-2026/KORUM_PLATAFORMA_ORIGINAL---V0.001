@@ -1,10 +1,15 @@
 import type { LedgerJournalKind } from '@/generated/prisma/enums';
 import type { JournalLine } from './ledger-accounts';
+import { vatIncludedRevenueLines } from './vat';
 
 /**
  * Apuntes de cada operación de dinero (skill korum-escrow-payments §2). Funciones puras: quien llama las registra con `postJournal`
  * dentro de su transacción. Devolver dinero no recalcula nada: refleja línea a línea el asiento del cobro original, así que incluye
  * exactamente lo que se cobró (donación, aportación voluntaria, gastos de gestión, fee e IVA).
+ *
+ * Desde el Sprint 5.20a (decisión 21) los ingresos de KORUM con el IVA dentro se asientan partidos en base y cuota (`vatIncludedRevenueLines`): los Gastos de
+ * gestión digital, la gestión de Mi Hucha, la comisión por tramos, el mantenimiento y la línea de la pasarela que se retiene al liquidar (decisiones 50 y 161).
+ * Lo que paga cada persona, lo que entra en la hucha y lo que recibe la entidad no cambian: solo se parte lo que era ingreso de KORUM.
  */
 
 interface Scope {
@@ -17,6 +22,7 @@ export const PAYIN_KINDS = ['PAYIN_DONATION', 'PAYIN_TICKET', 'PAYIN_SPONSOR'] a
 /**
  * Cobro de una donación o de una entrada. `serviceFeeCents` es lo que se cobra encima para KORUM: en una entrada, los gastos de gestión digital;
  * en una donación, solo existe en la aportación mensual de Mi Hucha (su gestión por cargo, Sprint 3.8). La campaña recibe siempre el 100 %.
+ * Esa gestión lleva el IVA dentro: su base va a la cuenta de ingreso y su cuota a `TAX_PAYABLE_VAT`. La aportación voluntaria no lleva IVA (decisión 22).
  */
 export function donationOrTicketPayinLines(
   scope: Scope,
@@ -28,7 +34,7 @@ export function donationOrTicketPayinLines(
   ];
   if (input.guaranteeCents > 0) lines.push({ account: 'KORUM_REVENUE_GUARANTEE', direction: 'CREDIT', amountCents: input.guaranteeCents, organizationId: scope.organizationId });
   const feeAccount = input.type === 'TICKET' ? 'KORUM_REVENUE_TICKET_FEE' : 'KORUM_REVENUE_TOPUP_FEE';
-  if (input.serviceFeeCents > 0) lines.push({ account: feeAccount, direction: 'CREDIT', amountCents: input.serviceFeeCents, organizationId: scope.organizationId });
+  lines.push(...vatIncludedRevenueLines(feeAccount, input.serviceFeeCents, scope.organizationId));
   return lines;
 }
 
@@ -113,16 +119,22 @@ export function chargebackLines(mode: ChargebackMode, payinLines: readonly Journ
   return [...debit, { account: 'PSP_CLEARING', direction: 'CREDIT', amountCents: totalChargedCents, organizationId }];
 }
 
-/** Aprobación de la liquidación con doble firma: la hucha se reparte entre la entidad, la comisión de KORUM y la pasarela recuperada. */
+/**
+ * Aprobación de la liquidación con doble firma: la hucha se reparte entre la entidad, la comisión de KORUM y la pasarela recuperada. Los tres importes que
+ * retiene KORUM (tramo, mantenimiento y pasarela) irán en su factura a la entidad con el IVA dentro (decisión 50): cada uno se asienta con su base y su cuota.
+ * La pasarela recuperada es, desde entonces, su base: la cuota de esa línea la asume KORUM (decisión 161), porque PAYCOMET sigue costando lo mismo.
+ */
 export function payoutApprovalLines(scope: Scope, input: { raisedCents: number; netPaidCents: number; bracketFeeCents: number; maintFeeCents: number; gatewayInGoalCents: number }): JournalLine[] {
   const { organizationId } = scope;
   const lines: JournalLine[] = [
     { account: 'INITIATIVE_ESCROW', direction: 'DEBIT', amountCents: input.raisedCents, ...scope },
     { account: 'ORG_PAYABLE', direction: 'CREDIT', amountCents: input.netPaidCents, organizationId }
   ];
-  if (input.bracketFeeCents > 0) lines.push({ account: 'KORUM_REVENUE_BRACKET', direction: 'CREDIT', amountCents: input.bracketFeeCents, organizationId });
-  if (input.maintFeeCents > 0) lines.push({ account: 'KORUM_REVENUE_MAINTENANCE', direction: 'CREDIT', amountCents: input.maintFeeCents, organizationId });
-  if (input.gatewayInGoalCents > 0) lines.push({ account: 'GATEWAY_FEES_RECOVERED', direction: 'CREDIT', amountCents: input.gatewayInGoalCents, organizationId });
+  lines.push(
+    ...vatIncludedRevenueLines('KORUM_REVENUE_BRACKET', input.bracketFeeCents, organizationId),
+    ...vatIncludedRevenueLines('KORUM_REVENUE_MAINTENANCE', input.maintFeeCents, organizationId),
+    ...vatIncludedRevenueLines('GATEWAY_FEES_RECOVERED', input.gatewayInGoalCents, organizationId)
+  );
   return lines;
 }
 

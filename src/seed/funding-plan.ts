@@ -1,4 +1,5 @@
 import { bpsOf } from '@/core/finance/money';
+import { KORUM_VAT_BPS } from '@/core/finance/vat';
 import type { ContributionType, PaymentMethod } from '@/generated/prisma/enums';
 import { createRandom, pickWeighted, seedFromText, splitEuros, type Random } from './random';
 import { SEED_REFERENCE_NOW } from './seed-clock';
@@ -23,7 +24,7 @@ const GUARANTEE_ACTIVATION = 0.3;
  * semilla. Provisional hasta que lo confirme la asesoría fiscal (tarea aplazada). La comisión por tramos de las entidades
  * NO lleva IVA asentado: su factura de ejemplo es un documento informativo y esa cuestión sigue abierta.
  */
-export const SEED_VAT_BPS = 2100;
+export const SEED_VAT_BPS = KORUM_VAT_BPS;
 const MAX_TICKETS_PER_PURCHASE = 4;
 
 export class SeedPlanError extends Error {

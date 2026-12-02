@@ -220,7 +220,7 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                     {t(view.row.sunkCostsCents > 0 ? (view.row.gatewayLossCents > 0 ? 'negativeTextBoth' : 'negativeTextSunk') : 'negativeText', { loss: formatCents(view.row.gatewayLossCents, locale), sunk: formatCents(view.row.sunkCostsCents, locale) })}
                   </p>
                   {/* Subir tarifas no arregla lo ya gastado en un Auto-Impulso o un contracargo: solo se ofrece si, sin ese gasto, el neto seguiría siendo negativo. */}
-                  {view.row.netRevenueCents + view.row.sunkCostsCents < 0 ? <TariffFixPanel view={view} onDone={afterAction} /> : null}
+                  {view.row.tariffFixApplies ? <TariffFixPanel view={view} onDone={afterAction} /> : null}
                 </section>
               ) : (
                 <section aria-labelledby={`${headingId}-analysis`} className="flex flex-col gap-2 rounded-2xl border-2 border-patio-rule p-4" data-testid="popup-analysis">
@@ -234,6 +234,13 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                     <Line label={t('netAt100')}>
                       <CurrencyText cents={view.row.netRevenueCents} />
                     </Line>
+                    {view.row.assumedGatewayVatCents > 0 ? (
+                      <Line label={t('assumedGatewayVat')}>
+                        <span data-testid="popup-assumed-vat">
+                          <CurrencyText cents={-view.row.assumedGatewayVatCents} />
+                        </span>
+                      </Line>
+                    ) : null}
                     {view.row.status === 'FUNDRAISING' ? (
                       <Line label={t('returnAfterBoost')}>
                         <span className={view.row.netProfitAfterBoostCents < 0 ? 'text-red-800' : 'text-varsity-emerald'}>

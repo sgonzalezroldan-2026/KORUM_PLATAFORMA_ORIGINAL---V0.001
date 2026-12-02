@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { acceptedTermsFor } from './payment-terms';
 import { signPaymentSimulator } from '@/core/checkout/checkout-rules';
+import { postJournal } from '@/core/finance/ledger.service';
 import { monthlyTopupHandler } from '@/core/jobs/handlers/recurring-billing';
 import type { JobDeps } from '@/core/jobs/job-types';
 import type { LedgerAccount } from '@/generated/prisma/enums';
@@ -11,7 +12,7 @@ import { saveSettingsSection, SettingsRejectedError } from '@/services/admin/pla
 import { settleSimulatedPayment } from '@/services/checkout/payment-simulator';
 import { archiveLegalVersion, LegalVersionConflictError } from '@/services/legal/legal-archive.service';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
-import { executePartialRefund } from '@/services/payments/partial-refunds';
+import { approvePledgeFeeRefundInTx, executePartialRefund } from '@/services/payments/partial-refunds';
 import { applyConfirmedRefundInTx } from '@/services/payments/payment-provider-reversals';
 import { approveRefundInTx, refundContribution } from '@/services/payments/payment-reversals';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
@@ -109,7 +110,9 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
     expect(await db.walletSubscription.findUniqueOrThrow({ where: { id: pledge.id } })).toMatchObject({ status: 'CANCELLED', statusReason: 'BY_FAMILY' });
     expect(await db.partialRefund.findUniqueOrThrow({ where: { contributionId: charge.id } })).toMatchObject({ reason: 'PLEDGE_FEE_WITHDRAWAL', vouchers: 0, amountCents: FEE_CENTS, escrowCents: 0, feeCents: FEE_CENTS, status: 'PENDING' });
     // La gestión sale de los ingresos de KORUM; la hucha de la campaña no se toca.
+    // La gestión vuelve entera (0,25 €): su base y su cuota de IVA salen de donde entraron (Sprint 5.20a).
     expect(await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)).toBe(0);
+    expect(await netOf('TAX_PAYABLE_VAT', charge.id)).toBe(0);
     expect(await netOf('INITIATIVE_ESCROW', charge.id)).toBe(1_000);
     expect(await db.initiative.findUniqueOrThrow({ where: { id: campaign.id }, select: { raisedCents: true } })).toEqual({ raisedCents: 1_000 });
 
@@ -128,6 +131,7 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
     // El libro cuadra: nada en la hucha, nada de gestión y nada pendiente de devolver para este cobro.
     expect(await netOf('INITIATIVE_ESCROW', charge.id)).toBe(0);
     expect(await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)).toBe(0);
+    expect(await netOf('TAX_PAYABLE_VAT', charge.id)).toBe(0);
     expect(await netOf('REFUNDS_PAYABLE', charge.id)).toBe(0);
     // Volver a pedirlo no devuelve nada más.
     expect(await refundContribution(db, mock, charge.id, '127.0.0.1')).toEqual({ refunded: false, outcome: 'ALREADY_REFUNDED' });
@@ -144,6 +148,23 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
     await inTransaction(db, (tx) => applyConfirmedRefundInTx(tx, notice(1_000), new Date()));
     expect(await db.contribution.findUniqueOrThrow({ where: { id: charge.id } })).toMatchObject({ status: 'REFUNDED', refundedCents: 1_025 });
     expect(await netOf('REFUNDS_PAYABLE', charge.id)).toBe(0);
+  });
+
+  it('un aviso de PAYCOMET por el resto de un cobro ya liquidado, con la gestión ya devuelta aparte, no se asienta solo: se revisa a mano', async () => {
+    const { pledge, family, charge, campaign, org } = await activePledge();
+    await cancelPledge(cancelDeps(), family.id, pledge.id);
+    await executePartialRefund(db, mock, charge.id, '127.0.0.1');
+    // La campaña se consigue y se liquida; después PAYCOMET avisa de una devolución hecha desde su panel por el resto (10,00 € de un cobro de 10,25 €).
+    await db.initiative.update({ where: { id: campaign.id }, data: { status: 'CLOSED' } });
+    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: org.id, initiativeId: campaign.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 1_000, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+    const notice = { externalEventId: uniqueId('evt'), kind: 'REFUND_COMPLETED' as const, order: charge.paycometOrder ?? '', amountCents: 1_000, currency: 'EUR', authCode: null, occurredAt: new Date(), payload: {} };
+    // KORUM no pidió devolver ese resto (el cobro sigue completado): no se adivina. Ni asiento de pérdida por el cobro entero ni por el resto (N38, Sprint 6.1b).
+    await expect(inTransaction(db, (tx) => applyConfirmedRefundInTx(tx, notice, new Date()))).rejects.toThrow(/revisa a mano/);
+    expect(await db.ledgerJournal.count({ where: { idempotencyKey: `payment:refund-after-settlement:${charge.id}` } })).toBe(0);
+    expect(await db.contribution.findUniqueOrThrow({ where: { id: charge.id } })).toMatchObject({ status: 'COMPLETED', refundedCents: FEE_CENTS });
+    // La gestión y su cuota quedaron deshechas una sola vez, con su devolución.
+    expect(await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)).toBe(0);
+    expect(await netOf('TAX_PAYABLE_VAT', charge.id)).toBe(0);
   });
 
   it('el aviso de Paycomet del resto que llega después de que la API ya lo asentó no hace nada (ni retiene nada)', async () => {
@@ -171,6 +192,53 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
     expect(buildDonationDocument({ legalName: 'Entidad', cif: 'G08000001', ley49: false, ley49VerifiedAt: null }, row).amountCents).toBe(1_000);
   });
 
+  it('un cobro anterior al Sprint 5.20a (su gestión entera en la cuenta de ingreso, sin cuota de IVA) se deshace tal como se escribió: la gestión y después el resto', async () => {
+    // Se escribe a mano el cobro con el asiento de antes: 10 € a la hucha y 0,25 € de gestión, sin apunte de IVA.
+    const org = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED' });
+    createdOrganizations.push(org.id);
+    const campaign = await createInitiative(db, org.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, raisedCents: 1_000, totalContributions: 1, closesAt: new Date(Date.now() + 120 * DAY_MS) });
+    const family = await createUser(db);
+    const pledge = await db.walletSubscription.create({ data: { userId: family.id, organizationId: org.id, monthlyAmountCents: 1_000, feePerMonthCents: FEE_CENTS, totalMonths: 9, executedMonths: 1, status: 'ACTIVE', activatedAt: new Date(), nextChargeAt: new Date(Date.now() + 30 * DAY_MS) } });
+    const order = uniqueId('KH');
+    const charge = await db.contribution.create({
+      data: { organizationId: org.id, initiativeId: campaign.id, userId: family.id, fiscalYear: 2026, type: 'DONATION', amountCents: 1_000, totalChargedCents: 1_000 + FEE_CENTS, paymentMethod: 'CARD', paycometOrder: order, paycometAuthCode: 'A12345', status: 'COMPLETED', walletSubscriptionId: pledge.id, pledgeCycle: 1 }
+    });
+    await postJournal(db, {
+      idempotencyKey: `test:payin-antiguo:${order}`,
+      kind: 'PAYIN_DONATION',
+      description: `Cobro ${order} (asiento anterior al Sprint 5.20a)`,
+      organizationId: org.id,
+      initiativeId: campaign.id,
+      contributionId: charge.id,
+      lines: [
+        { account: 'PSP_CLEARING', direction: 'DEBIT', amountCents: 1_000 + FEE_CENTS, organizationId: org.id },
+        { account: 'INITIATIVE_ESCROW', direction: 'CREDIT', amountCents: 1_000, organizationId: org.id, initiativeId: campaign.id },
+        { account: 'KORUM_REVENUE_TOPUP_FEE', direction: 'CREDIT', amountCents: FEE_CENTS, organizationId: org.id }
+      ]
+    });
+
+    // La gestión vuelve entera de la cuenta de ingreso: no se carga un IVA que nunca se abonó.
+    expect(await inTransaction(db, (tx) => approvePledgeFeeRefundInTx(tx, charge.id, new Date()))).toEqual({ amountCents: FEE_CENTS });
+    const feeRefund = await db.ledgerJournal.findUniqueOrThrow({ where: { idempotencyKey: `payment:partial-refund-approval:${charge.id}` }, include: { entries: true } });
+    expect(feeRefund.entries.map(({ account, direction, amountCents }) => ({ account, direction, amountCents })).sort((a, b) => a.account.localeCompare(b.account))).toEqual([
+      { account: 'KORUM_REVENUE_TOPUP_FEE', direction: 'DEBIT', amountCents: FEE_CENTS },
+      { account: 'REFUNDS_PAYABLE', direction: 'CREDIT', amountCents: FEE_CENTS }
+    ]);
+    // La campaña no se consigue: se aprueba devolver el resto (la donación), sin tocar otra vez la gestión ni ninguna cuota.
+    await db.initiative.update({ where: { id: campaign.id }, data: { status: 'REFUNDING' } });
+    await inTransaction(db, (tx) => approveRefundInTx(tx, charge.id));
+    const rest = await db.ledgerJournal.findUniqueOrThrow({ where: { idempotencyKey: `payment:refund-approval:${charge.id}` }, include: { entries: true } });
+    expect(rest.entries.map(({ account, direction, amountCents }) => ({ account, direction, amountCents })).sort((a, b) => a.account.localeCompare(b.account))).toEqual([
+      { account: 'INITIATIVE_ESCROW', direction: 'DEBIT', amountCents: 1_000 },
+      { account: 'REFUNDS_PAYABLE', direction: 'CREDIT', amountCents: 1_000 }
+    ]);
+    expect(await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)).toBe(0);
+    expect(await netOf('TAX_PAYABLE_VAT', charge.id)).toBe(0);
+    expect(await netOf('INITIATIVE_ESCROW', charge.id)).toBe(0);
+    expect(await netOf('REFUNDS_PAYABLE', charge.id)).toBe(1_000 + FEE_CENTS);
+    await db.walletSubscription.update({ where: { id: pledge.id }, data: { status: 'CANCELLED' } });
+  });
+
   it('una liquidación no reparte la gestión de un cobro de Mi Hucha mientras sigue en sus 14 días', async () => {
     const { pledge, charge, campaign } = await activePledge();
     const offered = async () => (await payoutCandidates(db, campaign.id, 0)).find((candidate) => candidate.contributionId === charge.id)?.totalChargedCents;
@@ -184,7 +252,10 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
     await db.walletSubscription.update({ where: { id: pledge.id }, data: { activatedAt: new Date(Date.now() - 15 * DAY_MS) } });
     expect(await cancelPledge(cancelDeps(), family.id, pledge.id)).toMatchObject({ status: 'DONE', feeRefundCents: 0, refundContributionIds: [] });
     expect(await db.partialRefund.findUnique({ where: { contributionId: charge.id } })).toBeNull();
-    expect(await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)).toBe(FEE_CENTS);
+    // La gestión se queda en KORUM, con el IVA dentro: 0,25 € = 0,21 € de ingreso + 0,04 € de cuota (Sprint 5.20a).
+    expect(await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)).toBe(21);
+    expect(await netOf('TAX_PAYABLE_VAT', charge.id)).toBe(4);
+    expect((await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)) + (await netOf('TAX_PAYABLE_VAT', charge.id))).toBe(FEE_CENTS);
   });
 });
 

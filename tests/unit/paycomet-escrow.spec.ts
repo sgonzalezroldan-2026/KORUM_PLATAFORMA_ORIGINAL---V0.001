@@ -337,11 +337,20 @@ describe('asientos de cada operación: siempre cuadran y refunden lo cobrado', (
       ['INITIATIVE_ESCROW', 'CREDIT', 2_500],
       ['KORUM_REVENUE_GUARANTEE', 'CREDIT', 180]
     ]);
-    expect(ticket.map((line) => [line.account, line.amountCents])).toEqual([
-      ['PSP_CLEARING', 555],
-      ['INITIATIVE_ESCROW', 500],
-      ['KORUM_REVENUE_TICKET_FEE', 55]
+    // La aportación voluntaria no lleva IVA (decisión 22): ningún apunte en TAX_PAYABLE_VAT en la donación.
+    expect(donation.some((line) => line.account === 'TAX_PAYABLE_VAT')).toBe(false);
+    // Los Gastos de gestión digital llevan el IVA dentro: 55 = 45 de base + 10 de cuota (round(55 × 21 / 121) = 10). Quien compra paga lo mismo (5,55 €).
+    expect(ticket.map((line) => [line.account, line.direction, line.amountCents])).toEqual([
+      ['PSP_CLEARING', 'DEBIT', 555],
+      ['INITIATIVE_ESCROW', 'CREDIT', 500],
+      ['KORUM_REVENUE_TICKET_FEE', 'CREDIT', 45],
+      ['TAX_PAYABLE_VAT', 'CREDIT', 10]
     ]);
+    for (const lines of [donation, ticket]) {
+      const total = (direction: 'DEBIT' | 'CREDIT') => lines.filter((line) => line.direction === direction).reduce((sum, line) => sum + line.amountCents, 0);
+      expect(total('DEBIT')).toBe(total('CREDIT'));
+      assertPostable(lines);
+    }
   });
 
   it('el reembolso devuelve el 100 % de lo cobrado, aportación voluntaria incluida', () => {
@@ -367,7 +376,32 @@ describe('asientos de cada operación: siempre cuadran y refunden lo cobrado', (
   it('la liquidación reparte lo recaudado entre entidad, comisión y pasarela', () => {
     const lines = payoutApprovalLines(scope, { raisedCents: 583_300, netPaidCents: 561_000, bracketFeeCents: 14_440, maintFeeCents: 0, gatewayInGoalCents: 7_860 });
     assertPostable(lines);
-    expect(lines.map((line) => line.account)).toEqual(['INITIATIVE_ESCROW', 'ORG_PAYABLE', 'KORUM_REVENUE_BRACKET', 'GATEWAY_FEES_RECOVERED']);
+    // Cada importe que retiene KORUM se parte en base y cuota, una cuota por importe: tramo 14.440 = 11.934 + 2.506 (round(14.440 × 21 / 121));
+    // pasarela 7.860 = 6.496 + 1.364. La entidad recibe lo mismo (561.000) y la hucha se vacía entera.
+    expect(lines.map((line) => [line.account, line.direction, line.amountCents])).toEqual([
+      ['INITIATIVE_ESCROW', 'DEBIT', 583_300],
+      ['ORG_PAYABLE', 'CREDIT', 561_000],
+      ['KORUM_REVENUE_BRACKET', 'CREDIT', 11_934],
+      ['TAX_PAYABLE_VAT', 'CREDIT', 2_506],
+      ['GATEWAY_FEES_RECOVERED', 'CREDIT', 6_496],
+      ['TAX_PAYABLE_VAT', 'CREDIT', 1_364]
+    ]);
+    const total = (from: JournalLine[], direction: 'DEBIT' | 'CREDIT') => from.filter((line) => line.direction === direction).reduce((sum, line) => sum + line.amountCents, 0);
+    expect(total(lines, 'CREDIT')).toBe(total(lines, 'DEBIT'));
+    // Con mantenimiento: 4.900 = 4.050 + 850, con su cuota justo detrás y sin juntar las cuotas (2.506 + 850 + 1.364 por separado).
+    const withMaint = payoutApprovalLines(scope, { raisedCents: 588_200, netPaidCents: 561_000, bracketFeeCents: 14_440, maintFeeCents: 4_900, gatewayInGoalCents: 7_860 });
+    assertPostable(withMaint);
+    expect(withMaint.map((line) => [line.account, line.amountCents])).toEqual([
+      ['INITIATIVE_ESCROW', 588_200],
+      ['ORG_PAYABLE', 561_000],
+      ['KORUM_REVENUE_BRACKET', 11_934],
+      ['TAX_PAYABLE_VAT', 2_506],
+      ['KORUM_REVENUE_MAINTENANCE', 4_050],
+      ['TAX_PAYABLE_VAT', 850],
+      ['GATEWAY_FEES_RECOVERED', 6_496],
+      ['TAX_PAYABLE_VAT', 1_364]
+    ]);
+    expect(total(withMaint, 'CREDIT')).toBe(total(withMaint, 'DEBIT'));
     assertPostable(splitTransferLines('ORG', 561_000));
   });
 });

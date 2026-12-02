@@ -4363,7 +4363,7 @@
         "ticketMaint": "Càrrec de manteniment de la plataforma",
         "ticketNet": "Net per a l’entitat si es ven tot l’aforament",
         "maintShortfall": "La recaptació no arriba a cobrir el manteniment: faltarien {amount}.",
-        "gatewayNotCovered": "Per cada entrada, el cobrament de PAYCOMET costa {amount} més que les Despeses de gestió digital.",
+        "gatewayNotCovered": "Per cada entrada, el cobrament de PAYCOMET costa {amount} més que les Despeses de gestió digital sense el seu IVA.",
         "badgeTicketing": "Taquilla amb QR",
         "badgeExempt": "Categoria al 0 % de comissió",
         "badgeBracket": "Tram {rate}",
@@ -4380,7 +4380,7 @@
         "exemptCapAmountOnly": "Límit per campanya: aquesta campanya fa servir com a màxim {cap} sense comissió. Us queden {left} per a la campanya següent, fins a la data de cada part.",
         "exemptNone": "Ara no us queda import sense comissió: el del curs ja s’ha fet servir o ha caducat. El veieu amb les seves dates a la capçalera del panell.",
         "ticketGatewayNotCovered": "Cost de la passarel·la (la gestió no el cobreix)",
-        "gatewayNotCoveredZero": "Per cada entrada, les Despeses de gestió digital paguen just el cobrament de PAYCOMET, sense cap marge.",
+        "gatewayNotCoveredZero": "Per cada entrada, les Despeses de gestió digital, sense el seu IVA, paguen just el cobrament de PAYCOMET, sense cap marge.",
         "goalCap": "Meta màxima de la vostra entitat: {cap}"
       },
       "blockers": {
@@ -4616,11 +4616,11 @@
         "boardNetTarget": "Net per a l’entitat si s’arriba a l’objectiu",
         "boardNetNoteAdd": "Les Despeses de gestió digital les paga qui compra, a sobre del preu. Si es ven menys, l’entitat rep el que s’ha venut, amb el manteniment rebaixat en la mateixa proporció.",
         "boardNetNoteInc": "És el mínim que rep l’entitat si es venen tots, es comprin com es comprin: si es compren diversos vals alhora, es paguen menys despeses i l’entitat sol rebre una mica més. Si es ven menys, rep el que s’ha venut, amb el manteniment rebaixat en la mateixa proporció.",
-        "gatewayNotCovered": "En la compra que pitjor surt, el cobrament de PAYCOMET costa {amount} més que les Despeses de gestió digital.",
+        "gatewayNotCovered": "En la compra que pitjor surt, el cobrament de PAYCOMET costa {amount} més que les Despeses de gestió digital sense el seu IVA.",
         "boardFee": "Despeses de gestió digital per compra",
         "feeModeAdd": "Sumar-les a qui compra",
         "feeModeInc": "Assumir-les dins del preu del val",
-        "gatewayNotCoveredZero": "En la compra que pitjor surt, les Despeses de gestió digital paguen just el cobrament de PAYCOMET, sense cap marge."
+        "gatewayNotCoveredZero": "En la compra que pitjor surt, les Despeses de gestió digital, sense el seu IVA, paguen just el cobrament de PAYCOMET, sense cap marge."
       },
       "exempt": {
         "title": "Campanya al 0 %: a què van els diners?",
@@ -5597,12 +5597,12 @@
     },
     "kpi": {
       "realTitle": "Ingressos reals (el que ja s’ha cobrat)",
-      "realHelp": "Surten del llibre major: només compten els cobraments fets, sense projeccions. No depenen del trimestre triat. Els costos assumits són la passarel·la que paga KORUM, l’Autoimpuls i els contracàrrecs.",
-      "realSources": "Ingressos de les 6 fonts",
+      "realHelp": "Surten del llibre major: només compten els cobraments fets, sense projeccions, i sense IVA (l’IVA que KORUM cobra dins dels seus imports no és ingrés seu). No depenen del trimestre triat. Els costos assumits són la passarel·la que paga KORUM (també l’IVA de la línia de la passarel·la que reté en liquidar), l’Autoimpuls i els contracàrrecs.",
+      "realSources": "Ingressos de les 6 fonts (sense IVA)",
       "realCosts": "Costos assumits per KORUM",
       "realNet": "Ingrés net real",
       "projectionTitle": "Projecció al 100 % de les campanyes obertes",
-      "projectionHelp": "És una estimació: suma les campanyes que estan recaptant o que ja han arribat a la meta, com si totes es completessin. Inclou el que ja s’ha cobrat d’aquestes campanyes, així que no sumis la xifra real i la projectada. «Ponderat» compta cada campanya segons el que ja du recaptat (una al 50 % compta la meitat).",
+      "projectionHelp": "És una estimació: suma les campanyes que estan recaptant o que ja han arribat a la meta, com si totes es completessin. Inclou el que ja s’ha cobrat d’aquestes campanyes, així que no sumis la xifra real i la projectada. «Ponderat» compta cada campanya segons el que ja du recaptat (una al 50 % compta la meitat). Els ingressos es compten sense IVA.",
       "potentialGoal": "Meta potencial (100 %)",
       "raised": "Recaptat ara",
       "expectedNet": "Ingrés net esperat (100 %)",
@@ -5612,7 +5612,7 @@
     },
     "sources": {
       "title": "Procedència dels ingressos per font",
-      "intro": "Les 6 vies d’ingrés de KORUM. «Real» és el que ja s’ha cobrat (llibre major); «Projectat» és el que s’espera de les campanyes obertes quan es completin i inclou el que ja han cobrat: no sumis les dues columnes. A cada columna, les fonts menys els costos sumen exactament el net.",
+      "intro": "Les 6 vies d’ingrés de KORUM, sense IVA. «Real» és el que ja s’ha cobrat (llibre major); «Projectat» és el que s’espera de les campanyes obertes quan es completin i inclou el que ja han cobrat: no sumis les dues columnes. A cada columna, les fonts menys els costos sumen exactament el net.",
       "regionLabel": "Taula de fonts d’ingressos, desplaçable",
       "caption": "Ingressos de KORUM per font: reals i projectats",
       "source": "Font",
@@ -5628,7 +5628,7 @@
       },
       "sourcesTotal": "Total de les 6 fonts",
       "cost": {
-        "gateway": "Cost de passarel·la assumit",
+        "gateway": "Cost de passarel·la assumit (amb l’IVA de la línia que KORUM reté)",
         "autoBoost": "Autoimpuls aportat per KORUM",
         "chargebacks": "Contracàrrecs assumits",
         "sunk": "Autoimpuls i contracàrrecs ja assentats en campanyes obertes"
@@ -5906,17 +5906,17 @@
         "huchaTopupFeeCents": "Gestió de la Guardiola"
       },
       "message": {
-        "HUCHA_FEE_BELOW_GATEWAY_COST": "Un càrrec de {amountCents} a la Guardiola costa {gatewayCostCents} de passarel·la i cobres {feeCents}: perds {lossCents} per càrrec.{profitableUpToCentsRaw, plural, =0 {} other { És rendible fins a {profitableUpToCents}.}}{profitableFromCentsRaw, plural, =0 {} other { És rendible a partir de {profitableFromCents}.}}",
-        "TICKET_FEE_BELOW_GATEWAY_COST": "Amb una entrada de {priceCents}, les despeses de gestió digital ({feeCents}) {lossCentsRaw, plural, =0 {no deixen marge sobre la passarel·la ({gatewayCostCents}): KORUM no guanya res amb aquesta entrada.} other {no cobreixen la passarel·la ({gatewayCostCents}): perds {lossCents} per entrada.}}",
-        "VOUCHER_FEE_BELOW_GATEWAY_COST": "Amb una compra de vals de {amountCents}, les despeses de gestió digital ({feeCents}) {lossCentsRaw, plural, =0 {no deixen marge sobre la passarel·la ({gatewayCostCents}): KORUM no hi guanya res amb aquesta compra.} other {no cobreixen la passarel·la ({gatewayCostCents}): perds {lossCents} per compra.}}",
+        "HUCHA_FEE_BELOW_GATEWAY_COST": "Un càrrec de {amountCents} a la Guardiola costa {gatewayCostCents} de passarel·la i cobres {feeCents} ({feeBaseCents} sense IVA): perds {lossCents} per càrrec.{profitableUpToCentsRaw, plural, =0 {} other { És rendible fins a {profitableUpToCents}.}}{profitableFromCentsRaw, plural, =0 {} other { És rendible a partir de {profitableFromCents}.}}",
+        "TICKET_FEE_BELOW_GATEWAY_COST": "Amb una entrada de {priceCents}, les despeses de gestió digital ({feeCents}, que sense IVA són {feeBaseCents}) {lossCentsRaw, plural, =0 {no deixen marge sobre la passarel·la ({gatewayCostCents}): KORUM no guanya res amb aquesta entrada.} other {no cobreixen la passarel·la ({gatewayCostCents}): perds {lossCents} per entrada.}}",
+        "VOUCHER_FEE_BELOW_GATEWAY_COST": "Amb una compra de vals de {amountCents}, les despeses de gestió digital ({feeCents}, que sense IVA són {feeBaseCents}) {lossCentsRaw, plural, =0 {no deixen marge sobre la passarel·la ({gatewayCostCents}): KORUM no hi guanya res amb aquesta compra.} other {no cobreixen la passarel·la ({gatewayCostCents}): perds {lossCents} per compra.}}",
         "SPONSOR_FEE_BELOW_GATEWAY_COST": "{advertising, select, 1 {Amb un patrocini amb publicitat de {tierCents}} other {Amb una donació d’un comerç de {tierCents}}}, la gestió ({feeCents}) no cobreix la passarel·la ({gatewayCostCents}): perds {lossCents} per pagament.",
         "RULE_VALUE_INVALID": "{invalidCount, plural, one {Hi ha # valor buit, negatiu o amb decimals a les regles de preus.} other {Hi ha # valors buits, negatius o amb decimals a les regles de preus.}} Mentre no es corregeixi, no es poden calcular els altres avisos.",
         "BRACKET_THRESHOLDS_INVALID": "El límit del tram 1 ({t1MaxCents}) supera el del tram 2 ({t2MaxCents}): el tram 2 queda buit.",
         "BRACKET_CLIFF": "Amb {exemptCents} exempts, un pressupost de {thresholdCents} paga {feeAtCents} de comissió i un d’1 cèntim més paga {feeAboveCents}: pujar el pressupost abaixa la comissió.{cliffCount, plural, one {} other { Hi ha # salts així; el més gran baixa {worstDropCents}.}} Considera el mode marginal.",
         "BRACKET_RATES_NOT_DECREASING": "Les tarifes per trams no baixen en pujar de tram ({t1Bps} · {t2Bps} · {t3Bps}): és el contrari d’un descompte per volum.",
-        "SOURCE_NEGATIVE_MARGIN": "Aquesta font acumula un marge de {marginCents} (ingrés menys la passarel·la dels seus cobraments).",
+        "SOURCE_NEGATIVE_MARGIN": "Aquesta font acumula un marge de {marginCents} (ingrés sense IVA menys la passarel·la dels seus cobraments).",
         "EXEMPT_CAP_NO_REVENUE": "Amb els límits triats, una entitat amb l’exempció més alta ({maxExemptCents}) pot fer una campanya de {netCents} sense pagar comissió: fa servir {exemptCents} exempts. Baixa el percentatge ({capBps}) o l’import ({capCents}) del límit per campanya.",
-        "EXEMPT_CAP_NEGATIVE": "Amb els límits triats, una campanya de {netCents} amb {exemptCents} exempts paga {feeCents} de comissió, i la passarel·la que la seva meta no cobreix si totes les aportacions són de 5 € és {uncoveredCents}: KORUM perdria {lossCents}. Baixa el percentatge ({capBps}) o l’import ({capCents}) del límit per campanya."
+        "EXEMPT_CAP_NEGATIVE": "Amb els límits triats, una campanya de {netCents} amb {exemptCents} exempts paga {feeCents} de comissió ({feeBaseCents} sense IVA), i la passarel·la que la seva meta no cobreix si totes les aportacions són de 5 €, comptant que KORUM assumeix l’IVA d’aquesta línia, és {uncoveredCents}: KORUM perdria {lossCents}. Baixa el percentatge ({capBps}) o l’import ({capCents}) del límit per campanya."
       },
       "adjust": "Ajustar",
       "accept": "Acceptar i registrar",
@@ -5999,13 +5999,14 @@
       "matching": "bossa Matching 2x",
       "sponsorAmount": "{amount} íntegres (+{fee} de gestió de KORUM)",
       "negativeTitle": "Perill de retorn negatiu per a KORUM! ({net})",
-      "negativeText": "Aquesta iniciativa no deixa ingressos a KORUM i KORUM està assumint {loss} de cost de passarel·la de pagament.",
+      "negativeText": "Aquesta iniciativa no deixa ingressos a KORUM i KORUM està assumint {loss} de cost de passarel·la de pagament (la línia sencera si KORUM l’absorbeix; si la reté en liquidar, l’IVA d’aquesta línia).",
       "analysisTitle": "Rendibilitat i Autoimpuls de KORUM",
       "analysisProfitable": "Autoimpuls rendible!",
       "missing": "Falta per arribar al 100 %",
-      "netAt100": "Net de KORUM en completar-se la meta",
+      "netAt100": "Net de KORUM en completar-se la meta (sense IVA)",
+      "assumedGatewayVat": "D’aquest net, IVA de la línia de PAYCOMET que assumeix KORUM (no encén l’alerta)",
       "returnAfterBoost": "Retorn després d’aportar el que falta",
-      "returnHint": "El retorn compta el que ja s’ha cobrat més la comissió de trams i el manteniment que es liquiden en completar la meta. No compta res de projectat ni el fee de patrocini ja cobrat, que KORUM conserva aporti o no.",
+      "returnHint": "El retorn compta, sense IVA, el que ja s’ha cobrat més la comissió de trams i el manteniment que es liquiden en completar la meta, menys l’IVA de la línia de la passarel·la, que assumeix KORUM. No compta res de projectat ni el fee de patrocini ja cobrat, que KORUM conserva aporti o no.",
       "recoverableNote": "Ja hi ha un Autoimpuls anterior de {amount} en aquesta campanya. Si la campanya no s’aconsegueix, torna a KORUM; si aportes ara i la completes, ja no torna. Per això es resta del retorn.",
       "previousTitle": "Autoimpulsos ja aportats",
       "previousItem": "{amount} el {date} · {visibility}",
@@ -6313,8 +6314,8 @@
           "maintCap": "Aquest curs l’entitat conserva un topall anual del manteniment de {amount}."
         },
         "shortfall": {
-          "TICKET": "Amb la tarifa d’entrades desada per a aquesta entitat, la pitjor de les entrades de prova (una de {amount}) deixa {fee} de Despeses de gestió digital i el seu cobrament costa {gateway}: l’entitat no pot publicar entrades fins que es corregeixi.",
-          "VOUCHER": "Amb la tarifa de vals desada per a aquesta entitat, la pitjor de les compres de prova (una de {amount}) deixa {fee} de Despeses de gestió digital i el seu cobrament costa {gateway}: l’entitat no pot publicar vendes de vals fins que es corregeixi."
+          "TICKET": "Amb la tarifa d’entrades desada per a aquesta entitat, la pitjor de les entrades de prova (una de {amount}) deixa {fee} de Despeses de gestió digital sense IVA i el seu cobrament costa {gateway}: l’entitat no pot publicar entrades fins que es corregeixi.",
+          "VOUCHER": "Amb la tarifa de vals desada per a aquesta entitat, la pitjor de les compres de prova (una de {amount}) deixa {fee} de Despeses de gestió digital sense IVA i el seu cobrament costa {gateway}: l’entitat no pot publicar vendes de vals fins que es corregeixi."
         }
       },
       "categories": {
@@ -6631,11 +6632,11 @@
         "topupPct": "Comissió de la Guardiola: % sobre el càrrec",
         "ticketFixed": "Despeses de gestió digital: fix per entrada",
         "ticketPct": "Despeses de gestió digital: % sobre el preu",
-        "ticketOk": "En una entrada de {price}: despeses de gestió digital {fee}, passarel·la {gateway}. Marge net de KORUM: +{margin} per entrada.",
+        "ticketOk": "En una entrada de {price}: despeses de gestió digital {fee} ({feeBase} sense IVA), passarel·la {gateway}. Marge net de KORUM, sense IVA: +{margin} per entrada.",
         "voucherFixed": "Despeses de gestió digital dels vals: fix per compra",
         "voucherPct": "Despeses de gestió digital dels vals: % sobre l’import de la compra",
         "voucherHint": "Els vals tenen la seva pròpia tarifa i es cobra una vegada per compra, no per val: qui compra 10 vals paga un sol fix.",
-        "voucherOk": "En una compra de {amount} en vals: despeses de gestió digital {fee}, passarel·la {gateway}. Marge net de KORUM: +{margin} per compra."
+        "voucherOk": "En una compra de {amount} en vals: despeses de gestió digital {fee} ({feeBase} sense IVA), passarel·la {gateway}. Marge net de KORUM, sense IVA: +{margin} per compra."
       },
       "brackets": {
         "title": "Trams de comissió, exempt i comerços",
@@ -10457,14 +10458,14 @@
         "MATCHING_POOL": "Bossa Matching 2x d’un comerç",
         "ORG_PAYABLE": "Aprovat i pendent d’enviar a l’entitat o al seu proveïdor",
         "REFUNDS_PAYABLE": "Devolucions aprovades pendents d’enviar",
-        "TAX_PAYABLE_VAT": "IVA de les factures de KORUM",
+        "TAX_PAYABLE_VAT": "IVA del que cobra KORUM",
         "KORUM_REVENUE_GUARANTEE": "Ingrés de KORUM: aportacions voluntàries",
         "KORUM_REVENUE_BRACKET": "Ingrés de KORUM: comissió per trams",
         "KORUM_REVENUE_SPONSOR_FEE": "Ingrés de KORUM: gestió de comerços",
         "KORUM_REVENUE_TICKET_FEE": "Ingrés de KORUM: Despeses de gestió digital",
         "KORUM_REVENUE_MAINTENANCE": "Ingrés de KORUM: manteniment de la plataforma",
         "KORUM_REVENUE_TOPUP_FEE": "Ingrés de KORUM: gestió de La Meva Guardiola",
-        "GATEWAY_FEES_RECOVERED": "Cost de la passarel·la inclòs a la meta i recuperat",
+        "GATEWAY_FEES_RECOVERED": "Cost de la passarel·la inclòs a la meta i recuperat (sense el seu IVA)",
         "GATEWAY_FEES_EXPENSE": "Despesa: comissions de Paycomet",
         "AUTO_BOOST_EXPENSE": "Despesa: Autoimpuls de KORUM",
         "CHARGEBACK_LOSSES": "Despesa: contracàrrecs i devolucions després de liquidar que assumeix KORUM",

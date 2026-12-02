@@ -140,12 +140,13 @@ describe('QA-S01 · candado semántico en vivo', () => {
 });
 
 describe('QA-S01 · taquilla', () => {
-  it('QA-FIN03: entrada de 5,00 € con gestión de 0,55 € sumada al comprador deja un margen de +0,40 €', () => {
+  it('QA-FIN03: entrada de 5,00 € con gestión de 0,55 € sumada al comprador deja un margen de +0,30 € sin IVA', () => {
     const board = computeTicketingBoard(context(), ticketing());
     expect(board.digitalFeeUnitCents).toBe(55);
     expect(board.buyerUnitChargeCents).toBe(555);
     expect(board.gatewayUnitCostCents).toBe(15);
-    expect(board.marginPerTicketCents).toBe(40);
+    // 55 con el IVA dentro = 45 de base (cuota 10); 45 − 15 de pasarela = +30. Lo que paga quien compra (5,55 €) no cambia.
+    expect(board.marginPerTicketCents).toBe(30);
     expect(board.isGatewayCovered).toBe(true);
     expect(board.goalCents).toBe(100_000);
   });

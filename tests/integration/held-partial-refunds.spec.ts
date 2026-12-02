@@ -183,6 +183,8 @@ describe('QA-PAY23 · vales: un contracargo de una compra con lo no gastado pend
     expect(await netOf('INITIATIVE_ESCROW', contributionId)).toBe(0);
     expect(await netOf('REFUNDS_PAYABLE', contributionId)).toBe(0);
     expect(await netOf('KORUM_REVENUE_TICKET_FEE', contributionId)).toBe(0);
+    // La cuota de IVA de la gestión también se deshace entera con el contracargo (Sprint 5.20a).
+    expect(await netOf('TAX_PAYABLE_VAT', contributionId)).toBe(0);
     expect(await db.webhookEvent.findUniqueOrThrow({ where: { id: failed[0]!.id } })).toMatchObject({ status: 'PROCESSED', errorMessage: null });
     expect(await db.opsAlert.findFirst({ where: { dedupeKey: `PARTIAL_REFUND_HELD:${contributionId}`, status: 'OPEN' } })).toBeNull();
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'payment.partial_refund_reviewed', targetId: String(contributionId) } });

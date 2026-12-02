@@ -104,15 +104,19 @@ describe('QA-FIN05 · BI cuadrado y alertas con las 8 iniciativas de la semilla'
     }
   });
 
-  it('#1 al 97,4 % dispara 💎: aportar lo que falta deja retorno positivo', () => {
+  it('#1 al 97,4 % dispara 💎: aportar lo que falta deja retorno positivo, sin IVA', () => {
     const { result } = analyzeSeedInitiative(1);
-    // 144,40 € de tramos + 127,50 € de patrocinios + 83,56 € de aportación voluntaria (81,00 € cobrados y 2,56 € proyectados).
-    expect(result.sourcesCents).toEqual({ bracketFeeCents: 14_440, supportGuaranteeCents: 8_356, sponsorFeeCents: 12_750, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 });
-    expect(result.netRevenueCents).toBe(35_546);
+    // 144,40 € de tramos con el IVA dentro = 119,34 € de base (cuota round(14.440 × 21 / 121) = 2.506) + 127,50 € de patrocinios (ya sin IVA) + 83,56 € de
+    // aportación voluntaria, que no lleva IVA (81,00 € cobrados y 2,56 € proyectados).
+    expect(result.sourcesCents).toEqual({ bracketFeeCents: 11_934, supportGuaranteeCents: 8_356, sponsorFeeCents: 12_750, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 });
+    // La línea de la pasarela de la meta (78,60 €) lleva 13,64 € de IVA que KORUM asume al liquidar (decisión 161): 33.040 − 1.364 = 31.676.
+    expect(result).toMatchObject({ sourcesTotalCents: 33_040, gatewayLossCents: 1_364, gatewayVatCents: 1_364 });
+    expect(result.netRevenueCents).toBe(31_676);
     expect(result.missingTo100Cents).toBe(15_000);
-    // Solo lo cobrado: sin los 2,56 € proyectados y sin los 127,50 € de fee de patrocinio, que KORUM conserva aporte o no.
-    expect(result.collectedNetRevenueCents).toBe(22_540);
-    expect(result.netProfitAfterBoostCents).toBe(7_540);
+    // Solo lo cobrado: sin los 2,56 € proyectados y sin los 127,50 € de fee de patrocinio, que KORUM conserva aporte o no. 11.934 + 8.100 − 1.364 = 18.670.
+    expect(result.collectedNetRevenueCents).toBe(18_670);
+    // 18.670 − 15.000 que faltan = +36,70 € (antes +75,40 €).
+    expect(result.netProfitAfterBoostCents).toBe(3_670);
     expect(result.isProfitableSelfBoost).toBe(true);
     expect(result.isNegativeReturnAlert).toBe(false);
   });
@@ -120,19 +124,26 @@ describe('QA-FIN05 · BI cuadrado y alertas con las 8 iniciativas de la semilla'
   it('#8 exenta de IES Mediterráneo dispara 🚨: KORUM absorbe 62,50 € sin ingresos', () => {
     const { result } = analyzeSeedInitiative(8);
     expect(result.sourcesTotalCents).toBe(0);
+    // Absorbe la pasarela: la pérdida es la línea entera (no solo su IVA), como antes.
     expect(result.gatewayLossCents).toBe(6_250);
+    expect(result.gatewayVatCents).toBe(0);
     expect(result.netRevenueCents).toBe(-6_250);
     expect(result.isNegativeReturnAlert).toBe(true);
     expect(result.isProfitableSelfBoost).toBe(false);
   });
 
-  it('solo las campañas que recaudan pueden disparar 💎 y solo #8 dispara 🚨', () => {
+  it('solo las campañas que recaudan pueden disparar 💎 y solo #8 dispara 🚨; sin IVA, #5 deja de compensar', () => {
     const alerts = ids.map((id) => ({ id, ...analyzeSeedInitiative(id).result }));
     expect(alerts.filter((row) => row.isNegativeReturnAlert).map((row) => row.id)).toEqual([8]);
-    expect(alerts.filter((row) => row.isProfitableSelfBoost).map((row) => row.id)).toEqual([1, 2, 5, 7]);
-    expect(alerts.find((row) => row.id === 2)).toMatchObject({ netRevenueCents: 8_000, netProfitAfterBoostCents: 5_840 });
-    expect(alerts.find((row) => row.id === 5)).toMatchObject({ netRevenueCents: 61_907, netProfitAfterBoostCents: 9_013 });
-    expect(alerts.find((row) => row.id === 7)).toMatchObject({ netRevenueCents: 46_104, netProfitAfterBoostCents: 23_700 });
+    expect(alerts.filter((row) => row.isProfitableSelfBoost).map((row) => row.id)).toEqual([1, 2, 7]);
+    // #2, taquilla de 200 entradas de 5 €: 0,55 € de gestión = 0,45 € de base, menos 0,15 € de pasarela = +0,30 €; × 200 = 6.000; con 196 vendidas, 5.880 − 2.000 que faltan.
+    expect(alerts.find((row) => row.id === 2)).toMatchObject({ netRevenueCents: 6_000, netProfitAfterBoostCents: 3_880 });
+    // #5: tramos 34.563 = 28.564 de base (cuota 5.999), mantenimiento 4.900 = 4.050 (cuota 850), comercios 7.500, aportación voluntaria 14.944 (14.550 cobrados),
+    // menos el IVA de su línea de pasarela, round(28.037 × 21 / 121) = 4.866. Neto 50.192; cobrado 28.564 + 4.050 + 14.550 − 4.866 = 42.298; faltan 45.000: −27,02 €.
+    expect(alerts.find((row) => row.id === 5)).toMatchObject({ netRevenueCents: 50_192, collectedNetRevenueCents: 42_298, gatewayLossCents: 4_866, netProfitAfterBoostCents: -2_702, isProfitableSelfBoost: false });
+    // #7: tramos 30.220 = 24.975 de base (cuota 5.245), aportación voluntaria 15.884 (15.480 cobrados), IVA de la pasarela round(14.280 × 21 / 121) = 2.478.
+    // Neto 38.381; cobrado 24.975 + 15.480 − 2.478 = 37.977; faltan 22.000: +159,77 €.
+    expect(alerts.find((row) => row.id === 7)).toMatchObject({ netRevenueCents: 38_381, netProfitAfterBoostCents: 15_977 });
   });
 
   it('la campaña ya lograda no dispara 💎 aunque sea rentable', () => {
@@ -142,25 +153,32 @@ describe('QA-FIN05 · BI cuadrado y alertas con las 8 iniciativas de la semilla'
 
   it('💎 no cuenta lo que aún no se ha cobrado: la aportación proyectada no justifica gastar dinero real', () => {
     const boost = { ...baseInput, status: 'FUNDRAISING', goalCents: 10_000, raisedCents: 5_000, netDigitalTicketMarginRealizedCents: 0 } as const;
-    // 35 € de tramos + 17 € proyectados = 52 € al 100 %, pero faltan 50 € y solo hay 35 € seguros: no compensa.
-    const projected = analyzeInitiativeProfitabilityAndSelfBoost({ ...boost, bracketFeeCents: 3_500, projectedGuaranteeContributionsAt100Cents: 1_700 });
+    // 42,35 € de tramos con el IVA dentro = 35 € de base (cuota 4.235 × 21 / 121 = 735 justos) + 17 € proyectados = 52 € al 100 %, pero faltan 50 € y solo hay
+    // 35 € seguros: no compensa.
+    const projected = analyzeInitiativeProfitabilityAndSelfBoost({ ...boost, bracketFeeCents: 4_235, projectedGuaranteeContributionsAt100Cents: 1_700 });
     expect(projected).toMatchObject({ netRevenueCents: 5_200, collectedNetRevenueCents: 3_500, netProfitAfterBoostCents: -1_500, isProfitableSelfBoost: false });
     // Con esos mismos 17 € ya cobrados, sí compensa.
-    const realized = analyzeInitiativeProfitabilityAndSelfBoost({ ...boost, bracketFeeCents: 3_500, realizedGuaranteeContributionsCents: 1_700 });
+    const realized = analyzeInitiativeProfitabilityAndSelfBoost({ ...boost, bracketFeeCents: 4_235, realizedGuaranteeContributionsCents: 1_700 });
     expect(realized).toMatchObject({ netProfitAfterBoostCents: 200, isProfitableSelfBoost: true });
+    // Con 35 € con el IVA dentro (28,93 € de base, cuota 607), ni siquiera con los 17 € cobrados: 2.893 + 1.700 − 5.000 = −4,07 €.
+    expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...boost, bracketFeeCents: 3_500, realizedGuaranteeContributionsCents: 1_700 })).toMatchObject({ netProfitAfterBoostCents: -407, isProfitableSelfBoost: false });
   });
 
   it('💎 no cuenta el fee de patrocinio ya cobrado: KORUM lo conserva aporte o no (ejemplo del promotor)', () => {
-    // Faltan 100 €, 20 € de comisión por tramos y 100 € de fee de comercios: aportar da 20 − 100 = −80 €, no «+20 €».
-    const boost = { ...baseInput, status: 'FUNDRAISING', goalCents: 10_000, raisedCents: 0, netDigitalTicketMarginRealizedCents: 0, bracketFeeCents: 2_000, approvedSponsorsFeeCents: 10_000 } as const;
+    // Faltan 100 €, 24,20 € de comisión por tramos con el IVA dentro (20 € de base: cuota 2.420 × 21 / 121 = 420 justos) y 100 € de fee de comercios: aportar da
+    // 20 − 100 = −80 €, no «+20 €».
+    const boost = { ...baseInput, status: 'FUNDRAISING', goalCents: 10_000, raisedCents: 0, netDigitalTicketMarginRealizedCents: 0, bracketFeeCents: 2_420, approvedSponsorsFeeCents: 10_000 } as const;
     expect(analyzeInitiativeProfitabilityAndSelfBoost(boost)).toMatchObject({ netRevenueCents: 12_000, collectedNetRevenueCents: 2_000, netProfitAfterBoostCents: -8_000, isProfitableSelfBoost: false });
-    // Sin comercios, la misma campaña sí compensa si la comisión supera lo que falta.
-    expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...boost, approvedSponsorsFeeCents: 0, bracketFeeCents: 10_100 })).toMatchObject({ netProfitAfterBoostCents: 100, isProfitableSelfBoost: true });
+    // Sin comercios, la misma campaña sí compensa si la base de la comisión supera lo que falta: 122,21 € = 101 € de base (cuota 2.121 justos).
+    expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...boost, approvedSponsorsFeeCents: 0, bracketFeeCents: 12_221 })).toMatchObject({ netProfitAfterBoostCents: 100, isProfitableSelfBoost: true });
+    // Con 101 € con el IVA dentro ya no: su base es 83,47 € (cuota 1.753), 16,53 € menos de lo que falta.
+    expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...boost, approvedSponsorsFeeCents: 0, bracketFeeCents: 10_100 })).toMatchObject({ netProfitAfterBoostCents: -1_653, isProfitableSelfBoost: false });
   });
 
   it('💎 descuenta el Auto-Impulso anterior de una campaña reabierta, que volvería a KORUM si la campaña fracasa (ejemplo del promotor, 2026-11-12)', () => {
-    // Meta 1.000 €, 880 € recaudados tras un contracargo de 120 €, comisión por tramos de 200 € y un primer Auto-Impulso de 150 € todavía puesto.
-    const reopened = { ...baseInput, status: 'FUNDRAISING', goalCents: 100_000, raisedCents: 88_000, bracketFeeCents: 20_000, netDigitalTicketMarginRealizedCents: 0 } as const;
+    // Meta 1.000 €, 880 € recaudados tras un contracargo de 120 €, comisión por tramos de 242 € con el IVA dentro (200 € de base: cuota 24.200 × 21 / 121 = 4.200
+    // justos) y un primer Auto-Impulso de 150 € todavía puesto.
+    const reopened = { ...baseInput, status: 'FUNDRAISING', goalCents: 100_000, raisedCents: 88_000, bracketFeeCents: 24_200, netDigitalTicketMarginRealizedCents: 0 } as const;
     // Sin descontarlo, la pantalla decía «Aportar 120 € ➔ Retorno +80 €».
     expect(analyzeInitiativeProfitabilityAndSelfBoost(reopened)).toMatchObject({ missingTo100Cents: 12_000, netProfitAfterBoostCents: 8_000, recoverableSelfBoostCents: 0, isProfitableSelfBoost: true });
     // Si KORUM aporta queda en 200 − 120 − 150 = −70 €; si no aporta, recupera los 150 € y queda en 0: no compensa.
@@ -169,6 +187,25 @@ describe('QA-FIN05 · BI cuadrado y alertas con las 8 iniciativas de la semilla'
     expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...reopened, recoverableSelfBoostCents: 5_000 })).toMatchObject({ netProfitAfterBoostCents: 3_000, isProfitableSelfBoost: true });
     // Una campaña que ya no recauda no lo resta (no hay nada que decidir).
     expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...reopened, status: 'GOAL_REACHED', recoverableSelfBoostCents: 15_000 })).toMatchObject({ recoverableSelfBoostCents: 0 });
+  });
+
+  it('🚨 no cuenta la cuota de IVA de la pasarela que KORUM asume (decisión 165): una campaña sin comisión no enciende la alarma por esa cuota; si KORUM absorbe la pasarela entera, sí', () => {
+    // Campaña al 0 % de 700 € con 10,00 € de línea de PAYCOMET: KORUM asume 1,74 € de cuota (round(1.000 × 21 / 121) = 174). Neto −1,74 €, pero sin 🚨.
+    const exempt = { ...baseInput, status: 'FUNDRAISING', goalCents: 70_000, raisedCents: 20_000, gatewayFeeCents: 1_000, netDigitalTicketMarginRealizedCents: 0 } as const;
+    expect(analyzeInitiativeProfitabilityAndSelfBoost(exempt)).toMatchObject({ netRevenueCents: -174, gatewayLossCents: 174, gatewayVatCents: 174, isNegativeReturnAlert: false, isProfitableSelfBoost: false });
+    // La misma campaña, si KORUM absorbe la pasarela entera (10,00 €): eso sí es una pérdida que se corrige con tarifas, y enciende el 🚨.
+    expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...exempt, absorbsGatewayCostByKorum: true })).toMatchObject({ netRevenueCents: -1_000, gatewayVatCents: 0, isNegativeReturnAlert: true });
+    // Y una taquilla con margen negativo, también: no tiene cuota asumida que descontar.
+    expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...exempt, format: 'TICKETING', netDigitalTicketMarginAt100Cents: -50 })).toMatchObject({ netRevenueCents: -50, gatewayVatCents: 0, isNegativeReturnAlert: true });
+  });
+
+  it('💎 sin IVA: el ejemplo oficial de la Regla 02 §10 (comisión de 350,00 €, 289,26 € de base, y 300,00 € por completar) no compensa', () => {
+    // Comisión 35.000 con el IVA dentro: cuota round(35.000 × 21 / 121) = 6.074, base 28.926. Sin mantenimiento, sin aportación voluntaria ni comercios.
+    const official = { ...baseInput, status: 'FUNDRAISING', goalCents: 1_000_000, raisedCents: 970_000, bracketFeeCents: 35_000, netDigitalTicketMarginRealizedCents: 0 } as const;
+    // 28.926 − 30.000 que faltan = −10,74 €: el 💎 no sale (con el IVA dentro habría salido con +50,00 €).
+    expect(analyzeInitiativeProfitabilityAndSelfBoost(official)).toMatchObject({ missingTo100Cents: 30_000, collectedNetRevenueCents: 28_926, netProfitAfterBoostCents: -1_074, isProfitableSelfBoost: false });
+    // Con una línea de pasarela de 78,60 € en la meta, su cuota (round(7.860 × 21 / 121) = 1.364) la asume KORUM al liquidar y también resta: −24,38 €.
+    expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...official, gatewayFeeCents: 7_860 })).toMatchObject({ gatewayLossCents: 1_364, collectedNetRevenueCents: 27_562, netProfitAfterBoostCents: -2_438, isProfitableSelfBoost: false });
   });
 
   it('💎 en taquilla cuenta el margen de las entradas vendidas, no el del aforo completo', () => {
@@ -269,10 +306,27 @@ describe('calculateRevenueBreakdown6Sources · cada fuente en su sitio', () => {
     expect(calculateRevenueBreakdown6Sources({ ...absorbing, netDigitalTicketMarginAt100Cents: 8_000 })).toMatchObject({ gatewayLossCents: 0, netRevenueCents: 8_000 });
   });
 
-  it('cada fuente de entrada acaba en su sitio y suma al neto', () => {
+  it('cada fuente de entrada acaba en su sitio y suma al neto, la comisión y el mantenimiento por su base', () => {
     const result = calculateRevenueBreakdown6Sources({ ...baseInput, bracketFeeCents: 1_000, maintFeeCents: 4_900, approvedSponsorsFeeCents: 300, projectedGuaranteeContributionsAt100Cents: 20, allocatedHuchaTopupNetCents: 7 });
-    expect(result.sourcesCents).toEqual({ bracketFeeCents: 1_000, supportGuaranteeCents: 20, sponsorFeeCents: 300, digitalTicketFeeCents: 0, maintFeeCents: 4_900, huchaTopupFeeCents: 7 });
-    expect(result.netRevenueCents).toBe(6_227);
+    // Tramos 1.000 = 826 de base (cuota round(1.000 × 21 / 121) = 174); mantenimiento 4.900 = 4.050 (cuota 850). La aportación voluntaria, los comercios y
+    // Mi Hucha ya llegan sin IVA. Sin línea de pasarela no hay IVA que asumir: 826 + 20 + 300 + 4.050 + 7 = 5.203.
+    expect(result.sourcesCents).toEqual({ bracketFeeCents: 826, supportGuaranteeCents: 20, sponsorFeeCents: 300, digitalTicketFeeCents: 0, maintFeeCents: 4_050, huchaTopupFeeCents: 7 });
+    expect(result).toMatchObject({ gatewayLossCents: 0, gatewayVatCents: 0 });
+    expect(result.netRevenueCents).toBe(5_203);
+  });
+
+  it('el mantenimiento ya asentado sin IVA se suma tal cual, sin quitarle otra vez la cuota', () => {
+    const result = calculateRevenueBreakdown6Sources({ ...baseInput, format: 'TICKETING', maintFeeCents: 0, maintFeeSettledBaseCents: 4_050 });
+    expect(result.sourcesCents.maintFeeCents).toBe(4_050);
+    // Con el proyectado a la vez: 4.900 = 4.050 de base, más los 1.000 ya asentados.
+    expect(calculateRevenueBreakdown6Sources({ ...baseInput, maintFeeCents: 4_900, maintFeeSettledBaseCents: 1_000 }).sourcesCents.maintFeeCents).toBe(5_050);
+  });
+
+  it('la línea de la pasarela: entera si KORUM la absorbe; si la retiene al liquidar, KORUM asume su IVA (decisión 161); en taquilla, nada', () => {
+    // 78,60 € con el IVA dentro: cuota round(7.860 × 21 / 121) = 1.364.
+    expect(calculateRevenueBreakdown6Sources({ ...baseInput, gatewayFeeCents: 7_860 })).toMatchObject({ gatewayLossCents: 1_364, gatewayVatCents: 1_364, netRevenueCents: -1_364 });
+    expect(calculateRevenueBreakdown6Sources({ ...baseInput, gatewayFeeCents: 7_860, absorbsGatewayCostByKorum: true })).toMatchObject({ gatewayLossCents: 7_860, gatewayVatCents: 0, netRevenueCents: -7_860 });
+    expect(calculateRevenueBreakdown6Sources({ ...baseInput, format: 'TICKETING', gatewayFeeCents: 7_860, netDigitalTicketMarginAt100Cents: 500 })).toMatchObject({ gatewayLossCents: 0, gatewayVatCents: 0, netRevenueCents: 500 });
   });
 
   it('una iniciativa de presupuesto ignora el margen de taquilla', () => {
@@ -280,7 +334,8 @@ describe('calculateRevenueBreakdown6Sources · cada fuente en su sitio', () => {
   });
 
   it('Mi Hucha con margen negativo resta del neto sin esconderse', () => {
-    expect(calculateRevenueBreakdown6Sources({ ...baseInput, bracketFeeCents: 100, allocatedHuchaTopupNetCents: -30 }).netRevenueCents).toBe(70);
+    // Tramos 100 = 83 de base (cuota round(100 × 21 / 121) = 17); 83 − 30 = 53.
+    expect(calculateRevenueBreakdown6Sources({ ...baseInput, bracketFeeCents: 100, allocatedHuchaTopupNetCents: -30 }).netRevenueCents).toBe(53);
   });
 
   it('rechaza importes que no son enteros o negativos', () => {

@@ -50,7 +50,7 @@ La aplicación hace mucho y lo hace bien por dentro. Lo que más margen de mejor
 | 6 | Memoria del curso | **Confirmada.** No existe nada parecido | R-24 |
 | 7 | Reducir soporte con autoservicio | **Confirmada a medias.** Recibos, entradas y vales ya se recuperan entrando con el email. Faltan las preguntas de siempre en la ayuda y un camino de soporte para quien pagó como invitado. El cambio de email ya está en el 5.10b | R-08 |
 | 8 | Un solo glosario aplicado por pruebas | **Confirmada.** El glosario existe, pero trata «iniciativa» y «campaña» como sinónimos y ninguna prueba vigila el vocabulario | R-38 |
-| 9 | Control financiero: conciliación y ratios | **Cubierta casi entera.** La alerta de conciliación ya existe y el coste de devoluciones y contracargos es la decisión 72 (Sprint 5.20a). Falta un umbral automático por entidad | R-35 |
+| 9 | Control financiero: conciliación y ratios | **Cubierta casi entera.** La alerta de conciliación ya existe y el coste de devoluciones y contracargos es la decisión 72 (Sprint 5.20a3). Falta un umbral automático por entidad | R-35 |
 
 ---
 
@@ -112,7 +112,7 @@ La aplicación hace mucho y lo hace bien por dentro. Lo que más margen de mejor
 | **R-32** | Avisos de funciones apagadas | La salud de precios enseña como crítico que Mi Hucha pierde 0,34 € por cargo, aunque saldrá apagada. *(UX-18)* | Medio | S | Bajo | **Matiz para el Sprint 5.15** |
 | **R-33** | Mi Hucha visible | Se ve en la portada, en la ayuda y en su página. Al apagarla hay que quitarla de los cuatro sitios a la vez. *(UX-23)* | Medio | S | Medio: dejar un enlace roto | **Matiz para el Sprint 5.15** |
 | **R-34** | Entidades inactivas y campañas en riesgo | No hay lista. *(UX-19, hipótesis 3)* | Medio · crecimiento | M | Bajo | **Matiz para el Sprint 5.26** (dos listas más en su pantalla); la acción la hacen los avisos de R-26 |
-| **R-35** | Control financiero | La conciliación ya avisa y el coste de devoluciones y contracargos es la decisión 72. Falta un aviso automático cuando una entidad supera un porcentaje de contracargos o de devoluciones. *(N, hipótesis 9)* | Medio · riesgo de dinero | S–M | Bajo | **Matiz para el Sprint 5.20a** |
+| **R-35** | Control financiero | La conciliación ya avisa y el coste de devoluciones y contracargos es la decisión 72. Falta un aviso automático cuando una entidad supera un porcentaje de contracargos o de devoluciones. *(N, hipótesis 9)* | Medio · riesgo de dinero | S–M | Bajo | **Matiz para el Sprint 5.20a3** (decisión 163) |
 | **R-36** | Caso de negocio | Ver §7. *(N)* | Alto · decisiones de precio | S | — | **Matiz para los Sprints 5.20a y 5.26** |
 | **R-37** | Hora de los emails | Con el plan gratuito del alojamiento las tareas corren una vez al día: «¡Lo hemos conseguido!» sale a las 01:45 de la madrugada siguiente. Con el plan de pago, cada minuto. *(N)* | Medio · experiencia | S | Bajo | **Matiz para el Sprint 6.1a**, donde ya está previsto el cambio de plan: comprobar además que ningún aviso a familias sale de madrugada |
 
@@ -241,7 +241,7 @@ Cálculo propio sobre el centro tipo del [caso de negocio](BUSINESS_CASE_Y_ROADM
   1. **Cuántas campañas llegan a la meta.** Una que no llega no deja ingreso y cuesta devoluciones. De ahí R-01, R-02, R-07, R-19 y R-26.
   2. **Cuánta gente marca la aportación voluntaria.** Cada 10 puntos son unos 58 € por entidad y año. El texto es oficial y la casilla va desmarcada: no se toca, pero hay que medirlo desde el primer día del piloto (Sprint 5.26).
   3. **Que la entidad repita y traiga a otra.** De ahí R-24, R-25 y R-26.
-- El recálculo completo del caso de negocio ya está previsto en el Sprint 5.20a.
+- El recálculo completo del caso de negocio se hizo en el Sprint 5.20a ([caso de negocio](BUSINESS_CASE_Y_ROADMAP.md) §2.1): con la cuota de IVA de la línea de la pasarela, que KORUM asume (decisión 161), quedan unos 715 € por entidad y año.
 
 ---
 

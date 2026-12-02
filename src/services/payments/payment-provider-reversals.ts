@@ -2,11 +2,12 @@ import { postJournal } from '@/core/finance/ledger.service';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
 import { toReviewLines } from '@/core/finance/chargeback-review-rules';
 import { chargebackLines, type ChargebackMode } from '@/core/finance/payment-journals';
+import { vatIncludedFeeOf } from '@/core/finance/vat';
 import { revokePassInTx } from '@/core/ticketing/ticket-issuance';
 import type { Db } from '@/lib/db';
 import { queueRefundIssued } from '@/services/email/outbox-writers';
 import type { PaymentNotification } from './payment-provider';
-import { approveRefundInTx, isSettled, loadLockedContribution, payinLinesOf, PaymentReconciliationError, refundedPledgeFeeCents, removeFromInitiative, settleRefundInTx, type ContributionRow } from './payment-reversals';
+import { approveRefundInTx, isSettled, loadLockedContribution, payinEntriesOf, payinLinesOf, PaymentReconciliationError, refundedPledgeFeeCents, removeFromInitiative, settleRefundInTx, type ContributionRow } from './payment-reversals';
 import { korumLossDebits, rectifySponsorFeeAfterReversal, retireMatchingPool } from './sponsor-reversals';
 import { refreshSponsorCategory } from '@/services/sponsors/sponsor-category';
 import type { InvoicingContext } from './sponsorship-events';
@@ -40,6 +41,22 @@ async function korumLossLines(tx: Db, contribution: ContributionRow): Promise<Jo
   return [...(await korumLossDebits(tx, contribution)), { account: 'PSP_CLEARING', direction: 'CREDIT', amountCents: contribution.totalChargedCents, organizationId: contribution.organizationId }];
 }
 
+/**
+ * Reembolso de un cobro ya liquidado: la venta se deshace, así que la cuota de IVA de la gestión que KORUM cobró con ella (Gastos de gestión digital o gestión de
+ * Mi Hucha, Sprint 5.20a) deja de deberse y sale de `TAX_PAYABLE_VAT`; lo demás lo asume KORUM. Así su pérdida es la de antes de separar el IVA: lo que ya salió
+ * hacia la entidad. Un cobro anterior al sprint no tiene cuota que deshacer; uno con la gestión de Mi Hucha ya devuelta aparte no llega aquí (se revisa a mano); y la
+ * gestión de un comercio no entra aquí (su IVA va encima y lo corrige su rectificativa). Un **contracargo** de algo ya liquidado no pasa por aquí: su IVA espera a
+ * las rectificativas del Sprint 5.20b (N41).
+ */
+async function withFeeVatUndone(tx: Db, contribution: ContributionRow, lines: JournalLine[]): Promise<JournalLine[]> {
+  // Solo una entrada, unos vales o un cobro de Mi Hucha llevan una gestión con el IVA dentro: para los demás no hace falta leer nada.
+  if (contribution.type === 'SPONSORSHIP' || (contribution.type === 'DONATION' && contribution.walletSubscriptionId === null)) return lines;
+  const vatCents = vatIncludedFeeOf(await payinEntriesOf(tx, contribution.id)).vatCents;
+  const loss = lines.find((line) => line.account === 'CHARGEBACK_LOSSES' && line.direction === 'DEBIT');
+  if (vatCents <= 0 || !loss) return lines;
+  return [...lines.map((line) => (line === loss ? { ...line, amountCents: line.amountCents - vatCents } : line)), { account: 'TAX_PAYABLE_VAT', direction: 'DEBIT', amountCents: vatCents, organizationId: contribution.organizationId }];
+}
+
 /** `expectedCents`: lo que debe traer el aviso; todo el cobro, salvo el resto de un cobro de Mi Hucha con la gestión ya devuelta (Sprint 5.15). */
 function assertMatchesCharge(contribution: ContributionRow, notification: Pick<PaymentNotification, 'order' | 'amountCents' | 'currency'>, label: string, expectedCents: number = contribution.totalChargedCents): void {
   if (notification.currency !== 'EUR') throw new PaymentReconciliationError(`${label} de ${notification.order} en ${notification.currency}: KORUM solo opera en euros.`);
@@ -68,7 +85,9 @@ export async function applyConfirmedRefundInTx(tx: Db, notification: PaymentNoti
     // Ya liquidada, el aforo no se recalcula; pero el pase de quien ha recuperado su dinero deja de valer.
     await revokePassInTx(tx, contribution.id, occurredAt);
     // Antes de apagar la bolsa: el asiento necesita su sobrante tal como está.
-    const lines = await korumLossLines(tx, contribution);
+    // Aquí el cobro no tiene ninguna devolución parcial viva: un aviso por el resto de un cobro con la gestión de Mi Hucha ya devuelta, o con vales devueltos,
+    // no llega (`applyConfirmedPartialRefundInTx` lo manda a revisar a mano mientras el cobro siga `COMPLETED`). Así que el asiento es siempre por el cobro entero.
+    const lines = await withFeeVatUndone(tx, contribution, await korumLossLines(tx, contribution));
     await markSponsorRefunded(tx, contribution, occurredAt);
     await rectifySponsorFeeAfterReversal(tx, contribution, 'REFUND', invoicing, occurredAt);
     await postJournal(tx, {

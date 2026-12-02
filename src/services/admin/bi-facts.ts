@@ -2,6 +2,7 @@ import { projectGuaranteeContributionsAt100, type GuaranteeSample } from '@/core
 import { BI_OPEN_STATUSES, type BiInitiativeFacts, type BiOrganizationFacts } from '@/core/finance/bi-aggregate';
 import { getBalancesByOrganization } from '@/core/finance/ledger-balances';
 import { calculateStudioTicketingTCO } from '@/core/finance/tco.service';
+import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 import type { KorumGlobalRulesCents } from '@/types/korum.types';
@@ -26,7 +27,7 @@ export const REAL_REVENUE_ACCOUNTS: readonly LedgerAccount[] = [
   'GATEWAY_FEES_RECOVERED',
   'AUTO_BOOST_EXPENSE',
   'CHARGEBACK_LOSSES',
-  // Tasas de PAYCOMET por cada contracargo (Sprint 5.19b, decisión 72): cuentan con los contracargos hasta que el 5.20a las mida aparte.
+  // Tasas de PAYCOMET por cada contracargo (Sprint 5.19b, decisión 72): cuentan con los contracargos hasta que el 5.20a3 las mida aparte.
   'CHARGEBACK_FEES_EXPENSE'
 ];
 
@@ -86,12 +87,15 @@ const INITIATIVE_SELECT = {
   id: true, walletEscrowId: true, title: true, organizationId: true, status: true, format: true, quarter: true, closesAt: true, goalCents: true, raisedCents: true, totalContributions: true,
   bracketFeeCents: true, maintFeeCents: true, gatewayFeeCents: true, absorbsGatewayCostByKorum: true, ticketPriceCents: true, ticketMax: true, ticketsSold: true, ticketFeeMode: true, digitalFeeFixedCents: true, digitalFeeBps: true,
   ticketSubtype: true,
+  // Reserva adicional del proyecto (Sprint 5.17b): su pasarela se retiene al liquidar junto a la de la meta.
+  overGoalCents: true, overGoalGatewayCents: true, bracketRateAppliedBps: true,
   // Suspendida ella o su entidad (Sprint 5.10d): sin 💎.
   suspensions: { where: { liftedAt: null }, select: { id: true }, take: 1 },
   organization: { select: { suspensions: { where: { liftedAt: null, initiativeId: null }, select: { id: true }, take: 1 } } }
 } as const;
 
 /**
+ * Desde el Sprint 5.20a cada cuenta de ingreso guarda su base, así que todo lo que sale de aquí es sin IVA (la cuota está en `TAX_PAYABLE_VAT`, que no se lee).
  * Lo cobrado por cada iniciativa según los apuntes del libro: ingreso de cada fuente (neto de devoluciones), los costes asumidos (pasarela
  * neta, Auto-Impulso y contracargos) y la pasarela de los cobros de entradas y de Mi Hucha. Los apuntes de ingreso solo llevan la entidad: la
  * iniciativa sale de su asiento. Una sola consulta: todo sale de la misma lectura.
@@ -240,6 +244,9 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       entitySample: entitySamples.get(initiative.organizationId) ?? { contributions: 0, contributionsWithGuarantee: 0, guaranteeCents: 0 },
       platformSample
     });
+    // La línea de la pasarela que retiene la liquidación, con la misma cuenta que ella (`payoutFigures`): la fila de una campaña ya liquidada saca de aquí, y de
+    // lo recuperado en el libro, la cuota de IVA que KORUM asumió (`settledGatewayVatCents`).
+    const payout = payoutFigures(initiative);
     // Una venta de vales no se proyecta (sus gastos de gestión van por compra y no se sabe cuántas compras habrá): cuenta solo lo ya cobrado (Regla 02 §10).
     const voucherSale = initiative.ticketSubtype === 'VOUCHER';
     const ticketing = !voucherSale && initiative.format === 'TICKETING' && initiative.ticketPriceCents !== null && initiative.ticketMax !== null && initiative.ticketFeeMode !== null;
@@ -266,8 +273,9 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
     // Sin plan de taquilla (campaña de presupuesto o sin precio) no hay nada que proyectar, pero lo ya cobrado no se pierde.
     const ticketMarginAt100Cents = ticketPlan ? ticketMarginRealizedCents + remainingTickets * ticketPlan.netKorumMarginPerTicketCents : ticketMarginRealizedCents;
     // En taquilla solo se cobra el mantenimiento que la recaudación cubre: lo que no alcanza no es ingreso (`maintShortfallCents`).
-    // Una venta de vales tampoco proyecta su mantenimiento (su regla proporcional llega con su liquidación, Sprint 5.14c): solo cuenta el ya asentado.
-    const maintFeeCents = voucherSale ? money.maintFee : initiative.maintFeeCents - (ticketPlan?.maintShortfallCents ?? 0);
+    // Una venta de vales tampoco proyecta su mantenimiento (su regla proporcional llega con su liquidación, Sprint 5.14c): solo cuenta el ya asentado, que en el
+    // libro ya está sin IVA (Sprint 5.20a). El de las demás llega como se publicó, con el IVA dentro, y la fila lo cuenta por su base.
+    const maintFeeCents = voucherSale ? 0 : initiative.maintFeeCents - (ticketPlan?.maintShortfallCents ?? 0);
     facts.push({
       id: initiative.id,
       walletEscrowId: initiative.walletEscrowId,
@@ -285,6 +293,7 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       totalContributions: initiative.totalContributions,
       bracketFeeCents: initiative.bracketFeeCents,
       maintFeeCents,
+      maintFeeSettledBaseCents: voucherSale ? money.maintFee : 0,
       gatewayFeeCents: initiative.gatewayFeeCents,
       absorbsGatewayCostByKorum: initiative.absorbsGatewayCostByKorum,
       realizedGuaranteeCents,
@@ -303,7 +312,9 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
           huchaTopupFeeCents: money.topupFee
         },
         costsCents: money.gatewayExpense - money.gatewayRecovered,
-        sunkCostsCents: money.autoBoost + money.chargebacks
+        sunkCostsCents: money.autoBoost + money.chargebacks,
+        gatewayRetainedCents: payout.gatewayInGoalCents + payout.surplus.surplusGatewayCents,
+        gatewayRecoveredCents: money.gatewayRecovered
       },
       sunkCostsCents: money.autoBoost + money.chargebacks,
       selfBoostStandingCents: money.autoBoost,

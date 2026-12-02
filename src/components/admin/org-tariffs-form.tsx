@@ -174,7 +174,7 @@ export function OrgTariffsForm({
       <p className="text-sm text-ink-soft">{t('futureOnly')}</p>
       {shortfalls.map(({ kind, worst }) => (
         <p key={kind} role="status" className="rounded-lg border-2 border-red-800 bg-red-50 p-2 text-sm font-semibold text-red-900" data-testid={`tariffs-shortfall-${kind.toLowerCase()}`}>
-          {t(`shortfall.${kind}`, { amount: formatCents(worst.amountCents, locale), fee: formatCents(worst.feeCents, locale), gateway: formatCents(worst.gatewayCostCents, locale) })}
+          {t(`shortfall.${kind}`, { amount: formatCents(worst.amountCents, locale), fee: formatCents(worst.feeBaseCents, locale), gateway: formatCents(worst.gatewayCostCents, locale) })}
         </p>
       ))}
       {courseKept ? (

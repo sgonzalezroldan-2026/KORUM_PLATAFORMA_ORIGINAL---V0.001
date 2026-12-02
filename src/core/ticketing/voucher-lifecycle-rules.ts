@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { FOURTEEN_DAY_RULE_DAYS, fourteenDayDeadline } from '@/core/finance/fourteen-day-rule';
+import { VAT_INCLUDED_FEE_ACCOUNTS, vatIncludedFeeOf, vatOf } from '@/core/finance/vat';
+import type { LedgerAccount } from '@/generated/prisma/enums';
 import { latestCloseOn } from '@/core/studio/studio-board';
 import { endOfDayInMadrid, madridIsoDate, VOUCHER_SALE_MAX_DAYS, voucherValidMaxDay } from '@/core/studio/studio-draft';
 
@@ -60,11 +62,30 @@ export function unspentShareCents(lineCents: number, unspent: number, quantity: 
 /**
  * Las líneas que devuelve lo no gastado de una compra: cada línea al haber del cobro (la hucha, los Gastos de gestión digital y, si la hubiera, la aportación
  * voluntaria) pasa al debe en su proporción. La misma función la usan la aprobación y lo que enseña el pase, así que lo prometido es lo devuelto.
+ *
+ * Desde el Sprint 5.20a los Gastos de gestión digital están partidos en el libro en base y cuota de IVA. A quien compró se le devuelve la parte de **la gestión
+ * que pagó** (base + cuota, un solo importe: lo devuelto no depende de cómo esté partido), y esa parte se vuelve a partir con la misma fórmula del 21/121: nunca
+ * sale más base ni más cuota que las del cobro. Un cobro anterior, sin cuota, devuelve su gestión entera de la cuenta de ingreso, como entonces.
  */
-export function unspentRefundLines<L extends { direction: 'DEBIT' | 'CREDIT'; amountCents: number }>(payinLines: readonly L[], unspent: number, quantity: number): Array<L & { direction: 'DEBIT' }> {
-  return payinLines
-    .filter((line) => line.direction === 'CREDIT')
-    .map((line) => ({ ...line, direction: 'DEBIT' as const, amountCents: unspentShareCents(line.amountCents, unspent, quantity) }))
+export function unspentRefundLines<L extends { account: LedgerAccount; direction: 'DEBIT' | 'CREDIT'; amountCents: number }>(payinLines: readonly L[], unspent: number, quantity: number): Array<L & { direction: 'DEBIT' }> {
+  const credits = payinLines.filter((line) => line.direction === 'CREDIT');
+  const fee = vatIncludedFeeOf(credits);
+  const feeShareCents = unspentShareCents(fee.grossCents, unspent, quantity);
+  // La cuota de la parte devuelta, con la fórmula; la base, el resto. Si el cobro no diera para tanto de una de las dos, la otra lleva la diferencia: la suma es
+  // siempre la parte de la gestión que se devuelve.
+  const baseShareCents = Math.min(fee.baseCents, feeShareCents - Math.min(fee.vatCents, vatOf(feeShareCents)));
+  const left = { base: baseShareCents, vat: feeShareCents - baseShareCents };
+  const take = (line: L, part: 'base' | 'vat'): number => {
+    const amountCents = Math.min(line.amountCents, left[part]);
+    left[part] -= amountCents;
+    return amountCents;
+  };
+  return credits
+    .map((line) => {
+      // Un cobro anterior al sprint no tiene cuota: su gestión vuelve en proporción, de su cuenta de ingreso, como cualquier otra línea.
+      const feePart = fee.vatCents === 0 ? null : VAT_INCLUDED_FEE_ACCOUNTS.includes(line.account) ? 'base' : line.account === 'TAX_PAYABLE_VAT' ? 'vat' : null;
+      return { ...line, direction: 'DEBIT' as const, amountCents: feePart ? take(line, feePart) : unspentShareCents(line.amountCents, unspent, quantity) };
+    })
     .filter((line) => line.amountCents > 0);
 }
 

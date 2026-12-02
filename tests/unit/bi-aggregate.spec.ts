@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type BiInitiativeFacts, type BiOrganizationFacts, buildBiInitiativeRow, buildBiOrganizationRows, progressPercent } from '@/core/finance/bi-aggregate';
+import { type BiInitiativeFacts, type BiOrganizationFacts, buildBiInitiativeRow, buildBiOrganizationRows, progressPercent, settledGatewayVatCents } from '@/core/finance/bi-aggregate';
 import { filterByStatus, filterInitiatives, filterOrganizations, forecastByQuarter, summarizeProjection, sumRealRevenues } from '@/core/finance/bi-summary';
 import { REVENUE_SOURCE_KEYS } from '@/core/finance/bi-analytics.service';
 import type { InitiativeStatus } from '@/types/korum.types';
@@ -34,13 +34,19 @@ const facts = (overrides: Partial<BiInitiativeFacts> = {}): BiInitiativeFacts =>
 });
 
 describe('QA-A01 · fila del BI de una iniciativa', () => {
-  it('una campaña abierta proyecta tramos, mantenimiento y aportación voluntaria al 100 %', () => {
+  it('una campaña abierta proyecta tramos, mantenimiento y aportación voluntaria al 100 %, sin IVA', () => {
     const row = buildBiInitiativeRow(facts({ maintFeeCents: 4_900 }));
-    expect(row.sourcesCents).toEqual({ bracketFeeCents: 4_000, supportGuaranteeCents: 900, sponsorFeeCents: 3_750, digitalTicketFeeCents: 0, maintFeeCents: 4_900, huchaTopupFeeCents: 0 });
-    expect(row.netRevenueCents).toBe(4_000 + 900 + 3_750 + 4_900);
+    // Tramos 4.000 con el IVA dentro = 3.306 de base (cuota round(4.000 × 21 / 121) = 694); mantenimiento 4.900 = 4.050 (cuota 850). La aportación voluntaria
+    // y el fee de comercios ya van sin IVA.
+    expect(row.sourcesCents).toEqual({ bracketFeeCents: 3_306, supportGuaranteeCents: 900, sponsorFeeCents: 3_750, digitalTicketFeeCents: 0, maintFeeCents: 4_050, huchaTopupFeeCents: 0 });
+    // KORUM retiene la línea de la pasarela (15,00 €) al liquidar y asume su IVA: round(1.500 × 21 / 121) = 260 (decisión 161).
+    expect(row.gatewayLossCents).toBe(260);
+    expect(row.netRevenueCents).toBe(3_306 + 900 + 3_750 + 4_050 - 260);
     expect(row.progressPct).toBe(50);
-    // Ponderado: el neto por el avance (50 %), redondeado al céntimo.
-    expect(row.weightedNetCents).toBe(Math.round((13_550 * 50_000) / 100_000));
+    // Ponderado: el neto (11.746) por el avance (50 %), redondeado al céntimo.
+    expect(row.weightedNetCents).toBe(Math.round((11_746 * 50_000) / 100_000));
+    // El mantenimiento ya asentado (sin IVA) de una venta de vales pasa tal cual a la fila.
+    expect(buildBiInitiativeRow(facts({ maintFeeCents: 0, maintFeeSettledBaseCents: 4_050 })).sourcesCents.maintFeeCents).toBe(4_050);
   });
 
   const settledSources = { ...{ bracketFeeCents: 4_000, supportGuaranteeCents: 300, sponsorFeeCents: 3_750, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 } };
@@ -66,8 +72,10 @@ describe('QA-A01 · fila del BI de una iniciativa', () => {
   });
 
   it('una campaña abierta con fee de patrocinio: el neto lo incluye y el retorno del 💎 no (el fee se conserva aporte o no)', () => {
-    const row = buildBiInitiativeRow(facts({ goalCents: 100_000, raisedCents: 90_000, bracketFeeCents: 2_000, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 10_000 }));
+    // Comisión de 24,20 € con el IVA dentro = 20,00 € de base (cuota 2.420 × 21 / 121 = 420 justos); sin línea de pasarela, para no mezclar su IVA.
+    const row = buildBiInitiativeRow(facts({ goalCents: 100_000, raisedCents: 90_000, bracketFeeCents: 2_420, gatewayFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 10_000 }));
     expect(row.sourcesCents.sponsorFeeCents).toBe(10_000);
+    expect(row.sourcesCents.bracketFeeCents).toBe(2_000);
     expect(row.netRevenueCents).toBe(12_000);
     expect(row.collectedNetRevenueCents).toBe(2_000);
     // Faltan 100,00 €: aportar da 20 − 100 = −80 €, no «+20 €».
@@ -83,7 +91,8 @@ describe('QA-A01 · fila del BI de una iniciativa', () => {
   });
 
   it('el Auto-Impulso anterior de una campaña reabierta se descuenta del retorno del 💎, todos los que siguen puestos, y con retorno exactamente 0 no hay 💎 (auditoría financiera, H2)', () => {
-    const reopened = { goalCents: 100_000, raisedCents: 88_000, bracketFeeCents: 20_000, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0 };
+    // Comisión de 242,00 € con el IVA dentro = 200,00 € de base (cuota 24.200 × 21 / 121 = 4.200 justos); sin línea de pasarela, para que el retorno siga en cifras redondas.
+    const reopened = { goalCents: 100_000, raisedCents: 88_000, bracketFeeCents: 24_200, gatewayFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0 };
     const one = buildBiInitiativeRow(facts({ ...reopened, selfBoostStandingCents: 15_000, sunkCostsCents: 15_000 }));
     expect(one).toMatchObject({ recoverableSelfBoostCents: 15_000, netProfitAfterBoostCents: -7_000, isProfitableSelfBoost: false });
     // El neto proyectado resta lo ya gastado una sola vez; el 💎 lo resta aparte, sin tocar las 6 fuentes.
@@ -127,7 +136,9 @@ describe('QA-A01 · fila del BI de una iniciativa', () => {
     const low = buildBiInitiativeRow(facts({ ...base, projectedGuaranteeAt100Cents: 0 }));
     const high = buildBiInitiativeRow(facts({ ...base, projectedGuaranteeAt100Cents: 99_999 }));
     expect(low.missingTo100Cents).toBe(10_000);
-    expect(low.netProfitAfterBoostCents).toBe(5_000);
+    // Tramos 15.000 = 12.397 de base (cuota round(15.000 × 21 / 121) = 2.603), menos el IVA de la línea de la pasarela (260): 12.137 − 10.000 = +21,37 €.
+    expect(low.collectedNetRevenueCents).toBe(12_137);
+    expect(low.netProfitAfterBoostCents).toBe(2_137);
     expect(low.isProfitableSelfBoost).toBe(true);
     expect(high.netProfitAfterBoostCents).toBe(low.netProfitAfterBoostCents);
     expect(high.isProfitableSelfBoost).toBe(true);
@@ -141,7 +152,9 @@ describe('QA-A01 · fila del BI de una iniciativa', () => {
   });
 
   it('el ponderado redondea la mitad hacia fuera de cero y nunca supera la meta', () => {
-    const half = buildBiInitiativeRow(facts({ goalCents: 2, raisedCents: 1, bracketFeeCents: 1_001, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0, gatewayFeeCents: 0 }));
+    // Comisión de 12,11 € con el IVA dentro = 10,01 € de base (cuota round(1.211 × 21 / 121) = 210): la mitad de 1.001 es 500,5 → 501.
+    const half = buildBiInitiativeRow(facts({ goalCents: 2, raisedCents: 1, bracketFeeCents: 1_211, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0, gatewayFeeCents: 0 }));
+    expect(half.netRevenueCents).toBe(1_001);
     expect(half.weightedNetCents).toBe(501);
     const negative = buildBiInitiativeRow(facts({ goalCents: 2, raisedCents: 1, absorbsGatewayCostByKorum: true, bracketFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0, gatewayFeeCents: 1_001 }));
     expect(negative.weightedNetCents).toBe(-501);
@@ -301,5 +314,39 @@ describe('QA-FIN05 · ingresos reales por entidad', () => {
     expect(total.sourcesTotalCents).toBe(0);
     expect(total.netRevenueCents).toBe(0);
     expect(Object.values(total.sourcesCents).every((cents) => cents === 0)).toBe(true);
+  });
+});
+
+describe('Sprint 5.20a · 🚨 sin la cuota de IVA de la pasarela que asume KORUM (decisión 165)', () => {
+  const emptySources = { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 };
+
+  it('la cuota asumida de una campaña liquidada es exacta: la línea retenida menos lo recuperado en el libro', () => {
+    // 78,62 € de línea: 64,98 € recuperados y 13,64 € de cuota. 78,63 € daría la misma base, así que la cuota no se deduce de la base: se lee de las cifras.
+    expect(settledGatewayVatCents(7_862, 6_498)).toBe(1_364);
+    expect(settledGatewayVatCents(7_863, 6_498)).toBe(1_365);
+    // Liquidación anterior al sprint: se recuperó la línea entera, no hay cuota.
+    expect(settledGatewayVatCents(7_862, 7_862)).toBe(0);
+    // Sin liquidar, o si KORUM absorbe la pasarela, tampoco.
+    expect(settledGatewayVatCents(7_862, 0)).toBe(0);
+    expect(settledGatewayVatCents(0, 0)).toBe(0);
+    // Unas cifras que cambiaran después de liquidar nunca dan más que la cuota de la línea (17,36 € de 100,00 €): no esconden una pérdida.
+    expect(settledGatewayVatCents(10_000, 6_498)).toBe(1_736);
+    expect(settledGatewayVatCents(5_000, 6_498)).toBe(0);
+  });
+
+  it('una campaña cerrada sin comisión no enciende el 🚨 por esa cuota, pero sí por un céntimo más de pérdida; y el botón de tarifas sigue a la alerta', () => {
+    const closed = (costsCents: number, sunkCostsCents = 0) =>
+      buildBiInitiativeRow(facts({ status: 'CLOSED', settled: { sourcesCents: emptySources, costsCents, sunkCostsCents, gatewayRetainedCents: 7_862, gatewayRecoveredCents: 6_498 } }));
+    expect(closed(1_364)).toMatchObject({ netRevenueCents: -1_364, assumedGatewayVatCents: 1_364, isNegativeReturnAlert: false, tariffFixApplies: false });
+    expect(closed(1_365)).toMatchObject({ netRevenueCents: -1_365, assumedGatewayVatCents: 1_364, isNegativeReturnAlert: true, tariffFixApplies: true });
+    // Si lo negativo es lo ya gastado (un Auto-Impulso o un contracargo), hay 🚨 pero subir tarifas no lo arregla: sin botón.
+    expect(closed(1_364, 500)).toMatchObject({ netRevenueCents: -1_864, isNegativeReturnAlert: true, tariffFixApplies: false });
+  });
+
+  it('una campaña abierta sin comisión tampoco: solo la cuota de su línea queda fuera de la alerta; si KORUM absorbe la pasarela entera, 🚨 con botón', () => {
+    const open = (overrides: Partial<BiInitiativeFacts>) => buildBiInitiativeRow(facts({ status: 'FUNDRAISING', bracketFeeCents: 0, maintFeeCents: 0, gatewayFeeCents: 1_000, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0, ...overrides }));
+    expect(open({})).toMatchObject({ netRevenueCents: -174, assumedGatewayVatCents: 174, isNegativeReturnAlert: false, tariffFixApplies: false });
+    expect(open({ absorbsGatewayCostByKorum: true })).toMatchObject({ netRevenueCents: -1_000, assumedGatewayVatCents: 0, isNegativeReturnAlert: true, tariffFixApplies: true });
+    expect(open({ sunkCostsCents: 300 })).toMatchObject({ netRevenueCents: -474, isNegativeReturnAlert: true, tariffFixApplies: false });
   });
 });

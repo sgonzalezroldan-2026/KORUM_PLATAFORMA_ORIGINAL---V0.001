@@ -18,10 +18,12 @@ describe('QA-FIN06 · salud de precios con los valores por defecto', () => {
     expect(codes(defaults)).toEqual(['HUCHA_FEE_BELOW_GATEWAY_COST', 'BRACKET_CLIFF']);
   });
 
-  it('Mi Hucha: un cargo de 50 € cuesta 0,59 €, cobra 0,25 € y pierde 0,34 €; es rentable hasta 16 €', () => {
+  it('Mi Hucha: un cargo de 50 € cuesta 0,59 €, cobra 0,25 € (0,21 € sin IVA) y pierde 0,38 €; es rentable hasta 12 €', () => {
+    // 25 con el IVA dentro = 21 de base (cuota round(25 × 21 / 121) = 4). PAYCOMET cobra sobre lo cobrado de verdad (50,25 €): 50 + 9 = 59; 21 − 59 = −38.
+    // Con 12 € se cobran 12,25 € y la pasarela es 12 + 9 = 21 (margen 0); con 13 €, 22.
     expect(alertOf(defaults, 'HUCHA_FEE_BELOW_GATEWAY_COST')).toMatchObject({
       severity: 'CRITICAL',
-      params: { amountCents: 5_000, gatewayCostCents: 59, feeCents: 25, lossCents: 34, profitableUpToCents: 1_600, profitableFromCents: 0 }
+      params: { amountCents: 5_000, gatewayCostCents: 59, feeCents: 25, feeBaseCents: 21, lossCents: 38, profitableUpToCents: 1_200, profitableFromCents: 0 }
     });
   });
 
@@ -39,16 +41,27 @@ describe('QA-FIN06 · salud de precios con los valores por defecto', () => {
 });
 
 describe('cada código salta cuando debe y solo cuando debe', () => {
-  it('Mi Hucha con 1 % + 0,10 € no avisa', () => {
-    expect(codes({ ...defaults, topupFeeCents: 10, topupFeeBps: 100 })).not.toContain('HUCHA_FEE_BELOW_GATEWAY_COST');
+  it('Mi Hucha con 1,25 % + 0,13 € no avisa: sin IVA sigue por encima de la pasarela en todos los cargos', () => {
+    // Con 5 €: 13 + 6 = 19 con el IVA dentro = 16 de base, frente a 14 de pasarela (+2); con 100 €: 138 = 114 de base, frente a 110 de pasarela sobre los
+    // 101,38 € cobrados (+4).
+    expect(codes({ ...defaults, topupFeeCents: 13, topupFeeBps: 125 })).not.toContain('HUCHA_FEE_BELOW_GATEWAY_COST');
+    // La de antes, 1 % + 0,10 €, ya no basta: sin su IVA, un cargo de 5 € deja 15 = 12 de base frente a 14 de pasarela. Con 50 €: 60 = 50 de base, frente a
+    // 51 + 9 = 60 de pasarela sobre los 50,60 € cobrados (−10).
+    expect(alertOf({ ...defaults, topupFeeCents: 10, topupFeeBps: 100 }, 'HUCHA_FEE_BELOW_GATEWAY_COST')?.params).toMatchObject({ amountCents: 5_000, feeCents: 60, feeBaseCents: 50, gatewayCostCents: 60, lossCents: 10 });
   });
 
   it('Mi Hucha justo a coste no avisa: no pierde dinero', () => {
-    expect(codes({ ...defaults, topupFeeCents: 9, topupFeeBps: 100 })).not.toContain('HUCHA_FEE_BELOW_GATEWAY_COST');
+    // 1,22 % + 0,11 €: la pasarela (1 % + 0,09 €) con su IVA encima y lo justo para pagarla también sobre la propia gestión. Con 5 €: 17 = 14 de base, frente a
+    // 14; con 10 €: 23 = 19, frente a 19; con 25 €: 42 = 35, frente a 34 (+1); con 50 €: 72 = 60, frente a 60; con 100 €: 133 = 110, frente a 110. Nunca negativo.
+    expect(codes({ ...defaults, topupFeeCents: 11, topupFeeBps: 122 })).not.toContain('HUCHA_FEE_BELOW_GATEWAY_COST');
+    // Con 1,21 % ya no llega en el cargo de 100 €: 132 = 109 de base, frente a 101 + 9 = 110 sobre los 101,32 € cobrados (−1).
+    expect(alertOf({ ...defaults, topupFeeCents: 11, topupFeeBps: 121 }, 'HUCHA_FEE_BELOW_GATEWAY_COST')?.params).toMatchObject({ amountCents: 10_000, feeCents: 132, feeBaseCents: 109, gatewayCostCents: 110, lossCents: 1 });
   });
 
   it('Mi Hucha con porcentaje alto y sin fijo pierde en los cargos bajos: rentable desde, no hasta', () => {
-    expect(alertOf({ ...defaults, topupFeeCents: 0, topupFeeBps: 200 }, 'HUCHA_FEE_BELOW_GATEWAY_COST')?.params).toMatchObject({ amountCents: 500, lossCents: 4, profitableUpToCents: 0, profitableFromCents: 900 });
+    // 2 % sin fijo: con 5 €, 10 = 8 de base frente a 14 (−6); con 10 €, 20 = 17 frente a 19 (−2), el último que pierde; con 14 €, 28 = 23 frente a 23 (0);
+    // con 13 €, 26 = 21 frente a 22 (−1). Rentable desde 14 €.
+    expect(alertOf({ ...defaults, topupFeeCents: 0, topupFeeBps: 200 }, 'HUCHA_FEE_BELOW_GATEWAY_COST')?.params).toMatchObject({ amountCents: 1_000, feeCents: 20, feeBaseCents: 17, lossCents: 2, profitableUpToCents: 0, profitableFromCents: 1_400 });
   });
 
   it('si no se llega a cubrir nunca, ni desde ni hasta', () => {
@@ -58,16 +71,21 @@ describe('cada código salta cuando debe y solo cuando debe', () => {
   it('los gastos de gestión digital por debajo de la pasarela avisan con el peor precio', () => {
     expect(alertOf({ ...defaults, ticketFeeFixedCents: 5, ticketFeeBps: 0 }, 'TICKET_FEE_BELOW_GATEWAY_COST')).toMatchObject({
       severity: 'CRITICAL',
-      // Entrada de 50 € + 0,05 €: 50 cts + 9 cts de pasarela, frente a 5 cts de gestión.
-      params: { priceCents: 5_000, feeCents: 5, gatewayCostCents: 59, lossCents: 54 }
+      // Entrada de 50 € + 0,05 €: 50 cts + 9 cts de pasarela, frente a 4 cts de gestión sin IVA (5 − 1 de cuota).
+      params: { priceCents: 5_000, feeCents: 5, feeBaseCents: 4, gatewayCostCents: 59, lossCents: 55 }
     });
   });
 
   it('una entrada a margen cero también avisa (la Regla 02 §6 exige margen positivo)', () => {
-    // 2 € + 0,11 €: 2 cts + 9 cts de pasarela = 11 cts de coste. Margen 0 en el precio de prueba más bajo y negativo en los altos.
-    expect(codes({ ...defaults, ticketFeeFixedCents: 11, ticketFeeBps: 0 })).toContain('TICKET_FEE_BELOW_GATEWAY_COST');
-    expect(alertOf({ ...defaults, ticketFeeFixedCents: 10, ticketFeeBps: 100, gatewayFixedCents: 10, gatewayPctBps: 0 }, 'TICKET_FEE_BELOW_GATEWAY_COST')).toBeUndefined();
-    expect(alertOf({ ...defaults, ticketFeeFixedCents: 10, ticketFeeBps: 0, gatewayFixedCents: 10, gatewayPctBps: 0 }, 'TICKET_FEE_BELOW_GATEWAY_COST')?.params.lossCents).toBe(0);
+    // 2 € + 0,13 €: 2 cts + 9 cts de pasarela = 11 cts de coste, justo la base de los 13 cts de gestión (13 − 2 de IVA). Margen 0 en el precio de prueba más bajo y
+    // negativo en los altos.
+    expect(alertOf({ ...defaults, ticketFeeFixedCents: 13, ticketFeeBps: 0 }, 'TICKET_FEE_BELOW_GATEWAY_COST')?.params).toMatchObject({ priceCents: 5_000, feeCents: 13, feeBaseCents: 11, gatewayCostCents: 59, lossCents: 48 });
+    // Con pasarela fija de 10 cts: 0,13 € + 1 % deja, sin IVA, de 12 cts (entrada de 2 €: 15 − 3) a 52 cts (50 €: 63 − 11). Siempre por encima: no avisa.
+    expect(alertOf({ ...defaults, ticketFeeFixedCents: 13, ticketFeeBps: 100, gatewayFixedCents: 10, gatewayPctBps: 0 }, 'TICKET_FEE_BELOW_GATEWAY_COST')).toBeUndefined();
+    // 0,12 € fijos = 10 de base (cuota 2), justo los 10 cts de la pasarela en todos los precios: margen 0, avisa sin pérdida.
+    expect(alertOf({ ...defaults, ticketFeeFixedCents: 12, ticketFeeBps: 0, gatewayFixedCents: 10, gatewayPctBps: 0 }, 'TICKET_FEE_BELOW_GATEWAY_COST')?.params).toMatchObject({ feeCents: 12, feeBaseCents: 10, gatewayCostCents: 10, lossCents: 0 });
+    // La combinación que antes no avisaba (0,10 € + 1 %) ya tiene margen 0 en la entrada de 2 €: 12 = 10 de base, frente a 10 de pasarela.
+    expect(alertOf({ ...defaults, ticketFeeFixedCents: 10, ticketFeeBps: 100, gatewayFixedCents: 10, gatewayPctBps: 0 }, 'TICKET_FEE_BELOW_GATEWAY_COST')?.params).toMatchObject({ priceCents: 200, feeCents: 12, feeBaseCents: 10, lossCents: 0 });
   });
 
   it('sin fee de patrocinio se pierde la pasarela de cada comercio', () => {

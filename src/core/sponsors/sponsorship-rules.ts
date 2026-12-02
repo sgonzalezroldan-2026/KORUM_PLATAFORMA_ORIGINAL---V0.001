@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { CHECKOUT_METHODS } from '@/core/checkout/checkout-limits';
 import { bpsOf } from '@/core/finance/money';
+import { KORUM_VAT_BPS } from '@/core/finance/vat';
 import { acceptedTermsSchema } from '@/core/legal/payment-terms';
 import { hasLinkInAddress, hasLinkOrAddress } from '@/core/security/link-text';
 
@@ -13,10 +14,10 @@ import { hasLinkInAddress, hasLinkOrAddress } from '@/core/security/link-text';
  */
 
 /**
- * IVA del fee de gestión publicitaria (21 %). Suposición hasta que la asesoría fiscal lo confirme (skill de pagos §2: «el tipo y la base
- * del IVA los confirma la asesoría fiscal»); es el mismo tipo que usa la semilla y el predeterminado de `Invoice.taxRateBps`.
+ * IVA de la gestión de comercios: el tipo general de KORUM (`KORUM_VAT_BPS`, 21 %), que aquí va **encima** de la gestión y no dentro; es el mismo tipo que usa la
+ * semilla y el predeterminado de `Invoice.taxRateBps`.
  */
-export const SPONSOR_FEE_VAT_BPS = 2100;
+export const SPONSOR_FEE_VAT_BPS = KORUM_VAT_BPS;
 
 /**
  * IVA de la entidad sobre el nivel en modo publicidad (21 %, el general de un servicio de publicidad). Lo paga el comercio encima del nivel y la

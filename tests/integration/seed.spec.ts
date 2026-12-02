@@ -3,6 +3,7 @@ import { ideaTargetDigest, payoutDigestFor } from '@/core/security/signature-has
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { calculateRealRevenueFromLedger } from '@/core/finance/bi-analytics.service';
 import { ACCOUNT_RULES } from '@/core/finance/ledger-accounts';
+import { vatOf, withoutVat } from '@/core/finance/vat';
 import { quarterOf } from '@/core/ideas/idea-conversion';
 import { releaseInitiativeQuotas, reserveInitiativeQuotas } from '@/core/finance/quota-reservation';
 import { getAccountBalance, getBalancesByAccount, getRaisedFromLedger } from '@/core/finance/ledger.service';
@@ -111,8 +112,13 @@ describe('QA-C04 · semilla completa cuadrada al céntimo', () => {
   it('la liquidación de la iniciativa 4 reparte la meta entre entidad, comisión y pasarela y se transfiere a la entidad', async () => {
     const orgBalances = Object.fromEntries((await getBalancesByAccount(db, { organizationId: 'CERVANTES' })).map((balance) => [balance.account, balance]));
     expect(orgBalances.ORG_PAYABLE).toMatchObject({ debitCents: 484_000, creditCents: 484_000, balanceCents: 0 });
-    expect(orgBalances.KORUM_REVENUE_BRACKET!.balanceCents).toBe(19_200);
-    expect(orgBalances.GATEWAY_FEES_RECOVERED!.balanceCents).toBe(6_500);
+    // Lo retenido no cambia (192,00 € de comisión y 65,00 € de pasarela), pero cada importe se asienta con su base y su cuota (Sprint 5.20a):
+    // 19.200 = 15.868 + 3.332 y 6.500 = 5.372 + 1.128.
+    expect(orgBalances.KORUM_REVENUE_BRACKET!.balanceCents).toBe(15_868);
+    expect(orgBalances.GATEWAY_FEES_RECOVERED!.balanceCents).toBe(5_372);
+    const approval = await db.ledgerJournal.findFirstOrThrow({ where: { initiativeId: 4, kind: 'PAYOUT_APPROVAL' }, include: { entries: true } });
+    const credited = (account: string) => approval.entries.filter((entry) => entry.account === account && entry.direction === 'CREDIT').reduce((sum, entry) => sum + entry.amountCents, 0);
+    expect({ entity: credited('ORG_PAYABLE'), bracket: credited('KORUM_REVENUE_BRACKET'), gateway: credited('GATEWAY_FEES_RECOVERED'), vat: credited('TAX_PAYABLE_VAT') }).toEqual({ entity: 484_000, bracket: 15_868, gateway: 5_372, vat: 3_332 + 1_128 });
     const payout = await db.escrowPayout.findUniqueOrThrow({ where: { initiativeId: 4 }, include: { signatures: true } });
     expect(payout).toMatchObject({ status: 'EXECUTED', netPaidCents: 484_000, korumFeeSettledCents: 19_200, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA CEIP Cervantes', beneficiaryIbanEnc: null, beneficiaryDigest: null });
     expect(payout.signatures.map((signature) => signature.signerRole).sort()).toEqual(['COSIGNER', 'DIRECTOR']);
@@ -156,7 +162,12 @@ describe('QA-C04 · semilla completa cuadrada al céntimo', () => {
     expect(passes.every((pass) => verifyPassSignature(SECRETS.qrSecret, pass.uuid, pass.qrHmacSignature))).toBe(true);
     expect(passes.every((pass) => pass.checkedInCount === 0)).toBe(true);
     const fee = await db.escrowLedgerEntry.aggregate({ where: { account: 'KORUM_REVENUE_TICKET_FEE', organizationId: 'CERVANTES' }, _sum: { amountCents: true } });
-    expect(fee._sum.amountCents).toBe(196 * 55);
+    // Los 0,55 € por entrada llevan el IVA dentro y la cuota se calcula por compra (Sprint 5.20a): 107,80 € = 88,84 € de ingreso + 18,96 € de cuota.
+    const expectedBase = passes.reduce((sum, pass) => sum + withoutVat(pass.quantity * 55), 0);
+    expect(fee._sum.amountCents).toBe(expectedBase);
+    expect(expectedBase).toBe(8_884);
+    const vat = await db.escrowLedgerEntry.aggregate({ where: { account: 'TAX_PAYABLE_VAT', organizationId: 'CERVANTES', journal: { initiativeId: 2, kind: 'PAYIN_TICKET' } }, _sum: { amountCents: true } });
+    expect(expectedBase + (vat._sum.amountCents ?? 0)).toBe(196 * 55);
   });
 
   it('la aportación voluntaria va desmarcada por defecto: solo una parte la activa y es ingreso aparte', async () => {
@@ -176,22 +187,27 @@ describe('QA-C04 · semilla completa cuadrada al céntimo', () => {
     const sponsorFees = seed.sponsors.filter((sponsor) => sponsor.organizationId === 'CERVANTES' && sponsor.status === 'APPROVED').reduce((total, sponsor) => total + sponsor.feeGeneratedCents, 0);
     // De las 4 campañas de Cervantes solo la 4 está liquidada: la comisión de la 1 y la 3 todavía no es ingreso real.
     expect(real.sourcesCents).toEqual({
-      bracketFeeCents: initiative4.bracketFeeCents,
+      // Sin IVA (Sprint 5.20a): la comisión por su base y los Gastos de gestión digital sin sus cuotas.
+      bracketFeeCents: withoutVat(initiative4.bracketFeeCents),
       supportGuaranteeCents: guarantee._sum.guaranteeContributionCents,
       sponsorFeeCents: sponsorFees,
-      digitalTicketFeeCents: 196 * 55,
+      digitalTicketFeeCents: 8_884,
       maintFeeCents: 0,
       huchaTopupFeeCents: 0
     });
     const gatewaySpent = await db.escrowLedgerEntry.aggregate({ where: { account: 'GATEWAY_FEES_EXPENSE', organizationId: 'CERVANTES' }, _sum: { amountCents: true } });
-    expect(real.gatewayNetCostCents).toBe(gatewaySpent._sum.amountCents! - initiative4.gatewayFeeCents);
+    // De la línea de la pasarela KORUM solo recupera la base: la cuota la asume (decisión 161).
+    expect(real.gatewayNetCostCents).toBe(gatewaySpent._sum.amountCents! - withoutVat(initiative4.gatewayFeeCents));
   });
 
   it.each([
-    ['CERVANTES', 53_000],
+    // Sin IVA (Sprint 5.20a): de los 530,00 € de antes salen 63,56 € de cuotas (33,32 € de la comisión de la #4, 11,28 € de su línea de pasarela, que asume
+    // KORUM, y 18,96 € de los Gastos de gestión digital de las 112 compras de entradas).
+    ['CERVANTES', 46_644],
     ['SANJOSE', -389],
-    // 34,58 € de su campaña más 9,66 € de su venta de vales de la semilla (Sprint 5.14b): 13,20 € de gestión de 24 compras menos 3,54 € de pasarela.
-    ['CLUBKORUM', 4_424],
+    // 34,58 € de su campaña más 7,32 € de su venta de vales de la semilla (Sprint 5.14b): 13,20 € de gestión de 24 compras, que sin sus 2,34 € de IVA son
+    // 10,86 €, menos 3,54 € de pasarela.
+    ['CLUBKORUM', 4_190],
     ['MEDITERRANEO', -2_856]
   ])('QA-FIN05 · el neto real de %s cuadra con su balance: ingresos − gastos === activo − pasivo', async (organizationId, expectedNetCents) => {
     const balances = await getBalancesByAccount(db, { organizationId });
@@ -278,8 +294,17 @@ describe('QA-C04 · semilla completa cuadrada al céntimo', () => {
     const seeded = { journal: { idempotencyKey: { startsWith: 'seed:' } } };
     const total = async (account: 'TAX_PAYABLE_VAT' | 'ORG_PAYABLE' | 'PSP_CLEARING', direction: 'DEBIT' | 'CREDIT') =>
       (await db.escrowLedgerEntry.aggregate({ where: { account, direction, ...seeded }, _sum: { amountCents: true } }))._sum.amountCents ?? 0;
+    // IVA repercutido de la semilla (Sprint 5.20a): el de la gestión de comercios, que va encima; el de los Gastos de gestión digital de cada compra de entradas
+    // o vales, que va dentro; y el de la comisión, el mantenimiento y la línea de la pasarela de cada campaña ya liquidada, que también va dentro.
     const approvedFees = seed.sponsors.filter((sponsor) => sponsor.status === 'APPROVED').map((sponsor) => sponsor.feeGeneratedCents);
-    expect(await total('TAX_PAYABLE_VAT', 'CREDIT')).toBe(approvedFees.reduce((sum, fee) => sum + Math.round((fee * 2_100) / 10_000), 0));
+    const sponsorVat = approvedFees.reduce((sum, fee) => sum + Math.round((fee * 2_100) / 10_000), 0);
+    const purchases = await db.contribution.findMany({ where: { type: 'TICKET', status: 'COMPLETED', paycometOrder: { startsWith: 'SEED-' } }, select: { totalChargedCents: true, amountCents: true } });
+    const digitalFeeVat = purchases.reduce((sum, purchase) => sum + vatOf(purchase.totalChargedCents - purchase.amountCents), 0);
+    const payoutVat = seed.initiatives
+      .filter((initiative) => initiative.status === 'CLOSED')
+      .reduce((sum, initiative) => sum + vatOf(initiative.bracketFeeCents) + vatOf(initiative.maintFeeCents) + vatOf(initiative.absorbsGatewayCostByKorum ? 0 : initiative.gatewayFeeCents), 0);
+    expect({ sponsorVat, digitalFeeVat, payoutVat }).toEqual({ sponsorVat: 4_253, digitalFeeVat: 1_896 + 234, payoutVat: 3_332 + 1_128 });
+    expect(await total('TAX_PAYABLE_VAT', 'CREDIT')).toBe(sponsorVat + digitalFeeVat + payoutVat);
     expect(await total('ORG_PAYABLE', 'CREDIT')).toBe(await total('ORG_PAYABLE', 'DEBIT'));
     expect(await total('PSP_CLEARING', 'DEBIT')).toBeGreaterThanOrEqual(await total('PSP_CLEARING', 'CREDIT'));
   });

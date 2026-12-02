@@ -203,7 +203,7 @@ describe('QA-A02 · Auto-Impulso de KORUM', () => {
     expect(await db.contribution.count({ where: { initiativeId: losing.initiative.id, type: 'SELF_BOOST' } })).toBe(0);
     expect(await escrowOf(organization.id, losing.initiative.id)).toBe(85_000);
 
-    // Con 300 € de comisión por tramos que se liquidan al completar la meta, aportar 150 € compensa (+150 €).
+    // Con 300 € de comisión por tramos (247,93 € sin IVA) que se liquidan al completar la meta, aportar 150 € compensa (+97,93 €).
     const paying = await openCampaign(organization.id, 100_000, 85_000, { bracketFeeCents: 30_000 });
     await executeSelfBoost(db, verified, { initiativeId: paying.initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: true });
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'selfboost.executed', targetId: String(paying.initiative.id) } });
@@ -238,7 +238,7 @@ describe('QA-A02 · Auto-Impulso de KORUM', () => {
 
   it('el 💎 de una campaña reabierta descuenta el Auto-Impulso anterior, que volvería a KORUM si la campaña fracasa: el servidor tampoco la da por rentable (ejemplo del promotor, 2026-11-12)', async () => {
     const { organization } = await organizationWithSigners();
-    // Meta 1.000 €, 850 € recaudados y 200 € de comisión por tramos: aportar los 150 € que faltan compensa (+50 €).
+    // Meta 1.000 €, 850 € recaudados y 200 € de comisión por tramos (165,29 € sin IVA, Sprint 5.20a): aportar los 150 € que faltan compensa (+15,29 €).
     const { initiative } = await openCampaign(organization.id, 100_000, 85_000, { bracketFeeCents: 20_000 });
     const control = await openCampaign(organization.id, 100_000, 85_000, { bracketFeeCents: 20_000 });
     await executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: false });
@@ -247,10 +247,10 @@ describe('QA-A02 · Auto-Impulso de KORUM', () => {
     await reopen(initiative.id);
     await reopen(control.initiative.id);
     const rows = (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives;
-    // Sin Auto-Impulso anterior: «Aportar 120 € ➔ Retorno +80 €».
-    expect(rows.find((row) => row.id === control.initiative.id)).toMatchObject({ missingTo100Cents: 12_000, netProfitAfterBoostCents: 8_000, recoverableSelfBoostCents: 0, isProfitableSelfBoost: true });
-    // Con él: aportar deja 200 − 120 − 150 = −70 €; no aportar recupera los 150 € si la campaña vence. No compensa.
-    expect(rows.find((row) => row.id === initiative.id)).toMatchObject({ missingTo100Cents: 12_000, netProfitAfterBoostCents: -7_000, recoverableSelfBoostCents: 15_000, isProfitableSelfBoost: false });
+    // Sin Auto-Impulso anterior: «Aportar 120 € ➔ Retorno +45,29 €» (165,29 € de comisión sin IVA menos 120 €).
+    expect(rows.find((row) => row.id === control.initiative.id)).toMatchObject({ missingTo100Cents: 12_000, netProfitAfterBoostCents: 4_529, recoverableSelfBoostCents: 0, isProfitableSelfBoost: true });
+    // Con él: aportar deja 165,29 − 120 − 150 = −104,71 €; no aportar recupera los 150 € si la campaña vence. No compensa.
+    expect(rows.find((row) => row.id === initiative.id)).toMatchObject({ missingTo100Cents: 12_000, netProfitAfterBoostCents: -10_471, recoverableSelfBoostCents: 15_000, isProfitableSelfBoost: false });
     // El servidor recalcula lo mismo: sin aceptar la pérdida no se gasta ni un euro más; la campaña sin Auto-Impulso anterior sí se completa.
     await expect(executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 12_000, publiclyDisclosed: false })).rejects.toMatchObject({ reason: 'NOT_PROFITABLE' });
     expect((await db.contribution.count({ where: { initiativeId: initiative.id, type: 'SELF_BOOST', status: 'COMPLETED' } }))).toBe(1);
@@ -405,6 +405,25 @@ describe('QA-A02 · pop-up ejecutivo y corrección de tarifas en 1 clic', () => 
     const fine = await openCampaign(organization.id, 100_000, 85_000, { absorbsGatewayCostByKorum: false });
     await expect(fixNegativeReturnTariff(db, verified, fine.initiative.id)).rejects.toBeInstanceOf(TariffFixNotNeededError);
     expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).fullIntegrityCheckCents).toBe(0);
+  });
+
+  it('una campaña sin comisión no enciende el 🚨 por la cuota de IVA de la pasarela que asume KORUM: sin botón de tarifas y con el Auto-Impulso como antes (Sprint 5.20a, decisión 165)', async () => {
+    const { organization } = await organizationWithSigners({ customRules: true, fullIntegrityCheckCents: 0 });
+    // Meta 1.000 €, 850 € recaudados, sin comisión y con 10,00 € de línea de PAYCOMET en la meta: KORUM asume 1,74 € de cuota.
+    const { initiative } = await openCampaign(organization.id, 100_000, 85_000, { bracketFeeCents: 0, gatewayFeeCents: 1_000, absorbsGatewayCostByKorum: false });
+    const row = (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((candidate) => candidate.id === initiative.id)!;
+    expect(row).toMatchObject({ netRevenueCents: -174, gatewayLossCents: 174, assumedGatewayVatCents: 174, isNegativeReturnAlert: false, isProfitableSelfBoost: false });
+    // Nada que corregir con tarifas, y las de la entidad no cambian.
+    await expect(fixNegativeReturnTariff(db, verified, initiative.id)).rejects.toBeInstanceOf(TariffFixNotNeededError);
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).fullIntegrityCheckCents).toBe(0);
+    // El Auto-Impulso no compensa (no hay comisión), pero sigue pudiéndose hacer aceptando la pérdida, como antes de separar el IVA.
+    await expect(executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: false })).rejects.toMatchObject({ reason: 'NOT_PROFITABLE' });
+    expect(await executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: false, acceptLoss: true })).toMatchObject({ amountCents: 15_000 });
+    // Si KORUM absorbe la pasarela entera, eso sí enciende el 🚨 y bloquea el Auto-Impulso, como siempre.
+    const absorbed = await openCampaign(organization.id, 100_000, 85_000, { bracketFeeCents: 0, gatewayFeeCents: 1_000, absorbsGatewayCostByKorum: true });
+    const absorbedRow = (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((candidate) => candidate.id === absorbed.initiative.id)!;
+    expect(absorbedRow).toMatchObject({ netRevenueCents: -1_000, assumedGatewayVatCents: 0, isNegativeReturnAlert: true });
+    await expect(executeSelfBoost(db, verified, { initiativeId: absorbed.initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: false, acceptLoss: true })).rejects.toMatchObject({ reason: 'NEGATIVE_RETURN' });
   });
 
   it('con una taquilla a la venta, la corrección sube los gastos de gestión de la entidad para las siguientes y la taquilla conserva los suyos (Sprint 5.18, decisión 87)', async () => {

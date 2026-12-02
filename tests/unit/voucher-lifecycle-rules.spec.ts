@@ -123,15 +123,36 @@ describe('devolución de 14 días (QA-VAL04) y la de lo no gastado al acortarse 
   });
 
   it('lo que enseña el pase y lo que se aprueba salen de las mismas líneas del cobro, redondeadas una a una', () => {
+    // Un cobro anterior al Sprint 5.20a: la gestión entera en su cuenta de ingreso, sin cuota de IVA. Su devolución no cambia.
     const lines = [
-      { direction: 'DEBIT' as const, amountCents: 300 },
-      { direction: 'CREDIT' as const, amountCents: 200 },
-      { direction: 'CREDIT' as const, amountCents: 50 },
-      { direction: 'CREDIT' as const, amountCents: 50 }
+      { account: 'PSP_CLEARING' as const, direction: 'DEBIT' as const, amountCents: 300 },
+      { account: 'INITIATIVE_ESCROW' as const, direction: 'CREDIT' as const, amountCents: 200 },
+      { account: 'KORUM_REVENUE_TICKET_FEE' as const, direction: 'CREDIT' as const, amountCents: 50 },
+      { account: 'KORUM_REVENUE_GUARANTEE' as const, direction: 'CREDIT' as const, amountCents: 50 }
     ];
     // 4 vales con 3 gastados: 50 + 13 + 13 (no 50 + 25).
     expect(unspentRefundLines(lines, 1, 4).map((line) => line.amountCents)).toEqual([50, 13, 13]);
+    expect(unspentRefundLines(lines, 1, 4).map((line) => line.account)).toEqual(['INITIATIVE_ESCROW', 'KORUM_REVENUE_TICKET_FEE', 'KORUM_REVENUE_GUARANTEE']);
     expect(unspentRefundLines(lines, 1, 4).every((line) => line.direction === 'DEBIT')).toBe(true);
+  });
+
+  it('con la gestión partida en base y cuota, devuelve la parte de la gestión pagada (un solo importe) y la vuelve a partir, sin pasarse de lo cobrado', () => {
+    // Cobro de 20,85 €: 20 € a la hucha y 0,85 € de gestión con el IVA dentro = 70 de base + 15 de cuota (round(85 × 21 / 121) = 15).
+    const lines = [
+      { account: 'PSP_CLEARING' as const, direction: 'DEBIT' as const, amountCents: 2_085 },
+      { account: 'INITIATIVE_ESCROW' as const, direction: 'CREDIT' as const, amountCents: 2_000 },
+      { account: 'KORUM_REVENUE_TICKET_FEE' as const, direction: 'CREDIT' as const, amountCents: 70 },
+      { account: 'TAX_PAYABLE_VAT' as const, direction: 'CREDIT' as const, amountCents: 15 }
+    ];
+    // 4 vales con 3 gastados: hucha round(2.000 / 4) = 500; gestión round(85 / 4) = 21 (no 18 + 4 = 22, que saldría de redondear base y cuota por separado),
+    // partida en cuota round(21 × 21 / 121) = 4 y base 17. Total 521.
+    const refund = unspentRefundLines(lines, 1, 4);
+    expect(refund.map((line) => [line.account, line.direction, line.amountCents])).toEqual([
+      ['INITIATIVE_ESCROW', 'DEBIT', 500],
+      ['KORUM_REVENUE_TICKET_FEE', 'DEBIT', 17],
+      ['TAX_PAYABLE_VAT', 'DEBIT', 4]
+    ]);
+    expect(refund.reduce((sum, line) => sum + line.amountCents, 0)).toBe(unspentShareCents(2_000, 1, 4) + unspentShareCents(85, 1, 4));
   });
 });
 

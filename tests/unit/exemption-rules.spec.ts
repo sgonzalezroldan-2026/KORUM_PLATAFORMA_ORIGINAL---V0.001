@@ -194,10 +194,12 @@ describe('QA-FIN13 · salud de precios con el tope por campaña', () => {
     const alerts = evaluatePricingHealth({ ...defaults, exemptCapPerCampaignBps: 7_500 }, {}, { maxMedalGrantCents: 200_000 });
     const negative = alerts.find((alert) => alert.code === 'EXEMPT_CAP_NEGATIVE');
     expect(negative?.severity).toBe('CRITICAL');
-    // El peor de los tamaños probados: una campaña de 2.000 € usa 1.500 € exentos y paga 25 €, menos que la pasarela que su meta no cubre.
-    expect(negative?.params).toMatchObject({ netCents: 200_000, exemptCents: 150_000, feeCents: 2_500 });
+    // El peor de los tamaños probados: una campaña de 2.000 € usa 1.500 € exentos y paga 25 € (20,66 € sin IVA: cuota round(2.500 × 21 / 121) = 434), menos que
+    // la pasarela que su meta no cubre. Meta 2.053 €: peor pasarela 20,53 € + 411 cobros de 5 € × 0,09 € = 57,52 €; de su línea de pasarela (28,00 €) KORUM solo
+    // recupera la base, 23,14 € (cuota 486); sin cubrir 57,52 − 23,14 = 34,38 €; pérdida 34,38 − 20,66 = 13,72 €.
+    expect(negative?.params).toMatchObject({ netCents: 200_000, exemptCents: 150_000, feeCents: 2_500, feeBaseCents: 2_066, uncoveredCents: 3_438, lossCents: 1_372 });
     expect((negative?.params.lossCents ?? 0) > 0).toBe(true);
-    expect(negative?.params.lossCents).toBe((negative?.params.uncoveredCents ?? 0) - 2_500);
+    expect(negative?.params.lossCents).toBe((negative?.params.uncoveredCents ?? 0) - 2_066);
   });
 
   it('la huella cambia con los topes: una aceptación anterior deja de valer', () => {
