@@ -61,13 +61,13 @@ En todo sprint con interfaz:
 
 Repetición por niveles (decisión del promotor, 2026-11-17, detalle en la Regla 04 §4): P1 y unitarias **siempre completas**; integración, E2E, recorrido manual y el auditor que falló, **solo el área afectada y sus vecinas**; y **una pasada final completa** antes de cerrar. Si esa pasada encuentra algo, se corrige y se hace otra completa.
 
-Revisión extra en Claude Code (decisión del promotor, 2026-11-30, detalle en la Regla 04 §4):
+Revisión extra en Claude Code (decisiones del promotor, 2026-11-30 y 2026-12-02, detalle en la Regla 04 §4 y §5.7):
 
 | Comando | Cuándo | Nivel |
 | :--- | :--- | :--- |
 | `/code-review` | En la P3, en paralelo con el War Room (también en cada pasada final) | `high`; `xhigh` si el sprint toca dinero o seguridad; nunca `max` ni `ultra` |
-| `/security-review` | En la P3, solo si el sprint toca pagos, firmas, accesos o datos personales | El de la sesión |
-| `/simplify` | Una vez, al terminar de construir y antes de la pasada final; después, P1 + unitarias y el área que haya tocado | El de la sesión (o `/effort medium`) |
+| `/security-review` | En la P3, solo si el sprint toca accesos, permisos o datos personales (5.11a, 5.11b, 5.22, 6.1…) | El de la sesión |
+| `/simplify` | No en cada sprint: en la **pasada de pulido cada 5 sprints** (sesión aparte, tras el 5.21, el 5.24a, el 5.25d y el 5.28), sobre lo cambiado desde la anterior; después, P1 y P2 completas, la E2E completa y el auditor de cada área tocada | El de la sesión (o `/effort medium`) |
 
 No sustituyen a los auditores, que siguen dando el `APROBADO`; cada hallazgo se comprueba y, si es real, entra en el bucle de corrección.
 

@@ -20,6 +20,20 @@
 
 ## Entradas
 
+### Sesión de configuración — Consumo de la revisión extra y ajustes · 2026-12-02 · terminado
+
+- **Modelo y esfuerzo usados:** Claude Opus 5.5. Sin código de producción.
+- **Duración:** no estaba en el plan; análisis del consumo pedido por el promotor tras probar la revisión extra del 2026-11-30.
+- **Qué se ha hecho:** medido el consumo de los sprints (coste equivalente a precios de la API, leído de las transcripciones): antes, del 5.15 al 5.18b, unos 59 $ por sprint; después, del 5.19 al 5.20a, unos 119 $. La revisión extra explica unos 28 $ por sprint (`/code-review` 45 %, `/simplify` 43 %, `/security-review` 12 %) y cuesta el doble en las sesiones con Fable (35 $ frente a 16 $ con Opus); el resto, la sesión principal con Fable y más vueltas del War Room en sprints de dinero. `/code-review xhigh` encontró fallos reales en cada sprint; `/security-review` no encontró nada en cinco; `/simplify` ordenó código sin encontrar fallos y obligó a reconfirmar auditorías. Cambiados la [Regla 04](../.agents/rules/04-ejecucion-sin-recortes.md) §4 (Puertas 3 y 5) y §5.7 y la [skill de QA](../.agents/skills/korum-qa-harness-gatekeeper/SKILL.md) §4; `.claude/` regenerado.
+- **Decisiones tomadas (promotor, 2026-12-02):**
+  - El modelo de la sesión principal lo elige el promotor a mano en cada sprint; se le sigue diciendo el que recomienda la ficha y su alternativa.
+  - `/code-review` sigue igual (`high`; `xhigh` en sprints de dinero o seguridad).
+  - `/security-review` solo en sprints de accesos, permisos o datos personales (5.11a, 5.11b, 5.22, 6.1…), no en cada sprint de pagos.
+  - `/simplify` deja de pasarse en cada sprint: una pasada de pulido en sesión aparte cada 5 sprints (tras el 5.21, el 5.24a, el 5.25d y el 5.28), con P1, P2, la E2E completa y el auditor de cada área tocada.
+- **Pendiente / deuda (con sprint):** nada nuevo.
+- **Puertas:** P1 ✅ (invariantes; `sync-ai-context --check` en verde). P2 a P5 no aplican: solo cambian documentos y configuración de los asistentes.
+- **Siguiente sprint:** 5.20a2 · Campañas al 0 %: tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad (N42) · Claude Opus 5.5 · alto (alternativa: Claude Fable 5.2 · alto) · 3–4 h. Con `/code-review xhigh`, sin `/security-review` ni `/simplify`. Tras el 5.21, pasada de pulido.
+
 ### Sprint 5.20a — IVA incluido: libro mayor, BI y alertas (N5) · 2026-12-02 · terminado
 
 - **Modelo y esfuerzo usados:** Claude Fable 5.2 · alto (la alternativa de la ficha; la recomendada era Opus 5.5 · extra alto). Las pruebas unitarias que cambiaban de cifra las puso al día `korum-core-fintech-architect`; auditoría, `fintech-escrow-auditor` (los dos con los modelos fijados en `.claude/agents/`). Revisión extra de la Puerta 3: `/code-review xhigh` y `/security-review`; `/simplify` antes de la pasada final.
