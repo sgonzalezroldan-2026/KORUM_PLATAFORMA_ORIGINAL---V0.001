@@ -75,7 +75,8 @@ export async function settleTicketSeatInTx(tx: Db, contribution: ContributionFor
       toAddress: holderEmail,
       userId: contribution.userId,
       organizationId: contribution.organizationId,
-      payloadJson: { passUuid: uuid, serialCode, initiativeId: contribution.initiativeId, quantity, ...summary }
+      // La compra va en el mensaje para su factura simplificada (Sprint 5.20b), que se lee al enviar.
+      payloadJson: { passUuid: uuid, serialCode, initiativeId: contribution.initiativeId, contributionId: contribution.id, quantity, ...summary }
     }
   });
   // Una venta de vales no se agota en el sentido de un evento: sigue abierta (para la aportación «sin producto» y la devolución de 14 días) hasta su cierre.

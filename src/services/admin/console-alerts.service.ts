@@ -34,6 +34,26 @@ export function resolvableIdOf(alert: { type: string; targetType: string | null;
 const needsItsForm = (alert: { type: string; targetType: string | null; targetId: string | null }) => resolvableIdOf(alert) !== null;
 
 /**
+ * Facturas (Sprint 5.20b): una pendiente de emitir se cierra sola al emitirla (la tarea `INVOICE_SUBMIT` la reintenta) y la del contracargo de un comercio, con la
+ * decisión del Super-Admin («anular» si el banco indica fraude o «mantener», decisión 182). Ninguna se cierra con el botón de siempre.
+ */
+export function invoiceAlertKind(alert: { type: string; detailJson: unknown }): 'PENDING' | 'CHARGEBACK_DECISION' | null {
+  if (alert.type === 'INVOICE_PENDING') return 'PENDING';
+  if (alert.type === 'INVOICE_RECTIFY_PENDING' && detailOf(alert.detailJson).cause === 'CHARGEBACK') return 'CHARGEBACK_DECISION';
+  return null;
+}
+
+const detailOf = (detail: unknown): Record<string, unknown> => (detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? (detail as Record<string, unknown>) : {});
+
+/**
+ * Una factura pendiente que el reintento no puede emitir por sí solo: la rectificativa de una factura emitida con otro NIF de KORUM (la emite quien emitió la
+ * original) o la de una liquidación a una entidad sin un NIF válido. Si no se arregla en la plataforma (vuelve el NIF o la entidad lo corrige), se gestiona fuera y
+ * se cierra con una nota, como el dinero que solo se resuelve con Paycomet. Las demás pendientes (faltan los datos del emisor) solo se cierran al emitirse.
+ */
+export const isManualInvoiceAlert = (alert: { type: string; detailJson: unknown }): boolean =>
+  alert.type === 'INVOICE_PENDING' && (detailOf(alert.detailJson).reason === 'ISSUER_CHANGED' || detailOf(alert.detailJson).reason === 'RECIPIENT_TAX_ID');
+
+/**
  * Una acción de servidor se puede llamar sin pasar por la página: el segundo factor de la sesión se comprueba aquí también, no solo en el `layout`.
  * Solo el Super-Admin; cualquier otra sesión se deniega y queda en la auditoría.
  */
@@ -50,9 +70,9 @@ export async function resolveOpsAlertById(db: KorumPrismaClient, actor: SessionA
   await authorizeConsoleSession(db, actor, 'alert.resolve', 'OpsAlert');
   // Cerrar y dejar constancia van juntos: si la auditoría falla, la alerta sigue abierta.
   return inTransaction(db, async (tx): Promise<ResolveAlertResult> => {
-    const alert = await tx.opsAlert.findFirst({ where: { id: alertId, status: 'OPEN' }, select: { dedupeKey: true, type: true, organizationId: true, targetType: true, targetId: true } });
+    const alert = await tx.opsAlert.findFirst({ where: { id: alertId, status: 'OPEN' }, select: { dedupeKey: true, type: true, organizationId: true, targetType: true, targetId: true, detailJson: true } });
     if (!alert) return { status: 'NOT_OPEN' };
-    if (needsItsForm(alert) || isNoteClosedAlertType(alert.type)) return { status: 'USE_RESOLVER' };
+    if (needsItsForm(alert) || isNoteClosedAlertType(alert.type) || invoiceAlertKind(alert) !== null) return { status: 'USE_RESOLVER' };
     // Una devolución parcial retenida que la consola puede resolver (Sprint 5.19c) se cierra al liberarla o anularla, con su asiento; la que no tiene salida allí
     // (ya devuelta, envío sin respuesta, aviso por otro importe…: N38), con el botón de siempre, para no dejar abierta para siempre una alerta crítica.
     const heldId = heldRefundOfAlert(alert.dedupeKey);
@@ -67,7 +87,7 @@ export type ResolveWithNoteResult = { status: 'RESOLVED' } | { status: 'NOT_OPEN
 
 /**
  * Cierra con una nota una alerta de dinero que solo se arregla fuera de la plataforma (`PAYOUT_BLOCKED`, `ACTIVITY_FUND_WINDOW`: un reparto que no se puede enviar y
- * no hay otro cobro desde el que rehacerlo). Decisión del promotor (2026-11-13): la consola **no mueve dinero ni escribe asientos** para estos casos; enseña las cifras
+ * no hay otro cobro desde el que rehacerlo), o una factura que el reintento no puede emitir (`isManualInvoiceAlert`, Sprint 5.20b). Decisión del promotor (2026-11-13): la consola **no mueve dinero ni escribe asientos** para estos casos; enseña las cifras
  * y el procedimiento, y quien lo gestiona con Paycomet lo anota aquí. Sin nota no se cierra. La nota queda en la auditoría con quién y cuándo. Si el problema sigue,
  * la tarea diaria reabre la alerta sola (`raiseAlert`): cerrarla no lo arregla, solo deja constancia de que alguien lo está llevando.
  */
@@ -77,9 +97,9 @@ export async function resolveOpsAlertWithNote(db: KorumPrismaClient, actor: Sess
   if (!parsed.success) return { status: 'INVALID' };
   const { alertId, note } = parsed.data;
   return inTransaction(db, async (tx): Promise<ResolveWithNoteResult> => {
-    const alert = await tx.opsAlert.findFirst({ where: { id: alertId, status: 'OPEN' }, select: { dedupeKey: true, type: true, organizationId: true } });
+    const alert = await tx.opsAlert.findFirst({ where: { id: alertId, status: 'OPEN' }, select: { dedupeKey: true, type: true, organizationId: true, detailJson: true } });
     if (!alert) return { status: 'NOT_OPEN' };
-    if (!isNoteClosedAlertType(alert.type)) return { status: 'NOT_ALLOWED' };
+    if (!isNoteClosedAlertType(alert.type) && !isManualInvoiceAlert(alert)) return { status: 'NOT_ALLOWED' };
     if (!(await resolveAlert(tx, alert.dedupeKey))) return { status: 'NOT_OPEN' };
     // Con `writeAudit`: segunda barrera (limpia direcciones, IP y otros datos que la regla de la nota no detecta) y el mismo criterio que el resto de auditorías del sprint.
     await writeAudit(tx, { actorType: 'USER', actorUserId: actor.kind === 'user' ? actor.userId : null, ipHash: actor.requestMeta?.ipHash ?? null, userAgent: coarseUserAgent(actor.requestMeta?.userAgent), organizationId: alert.organizationId, action: 'ops_alert.resolved_with_note', targetType: 'OpsAlert', targetId: alertId, metadata: { type: alert.type, note } });

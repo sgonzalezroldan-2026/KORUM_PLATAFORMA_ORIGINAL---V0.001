@@ -1,6 +1,7 @@
 import { render } from '@react-email/render';
 import { InvalidPayloadError, TEMPLATE_CATALOG } from './templates/catalog';
-import type { EmailContent, TemplateContext } from './templates/email-content';
+import type { EmailContent, EmailInvoice, TemplateContext } from './templates/email-content';
+import { invoiceBlock } from './templates/invoice-block';
 import { EmailLayout } from './templates/email-layout';
 import { buildPublicUrl, createEmailFormatters, createEmailTranslator, type EmailLocale } from './templates/translator';
 import type { EmailAttachment } from './email-provider';
@@ -29,6 +30,8 @@ export interface RenderEmailInput {
   organization?: TemplateContext['organization'];
   initiative?: TemplateContext['initiative'];
   qrSecret?: string;
+  /** Factura simplificada de la compra, si la plantilla la lleva (Sprint 5.20b): la lee quien envía (`outbox-context.ts`). */
+  invoice?: EmailInvoice;
 }
 
 export interface RenderedEmail {
@@ -46,6 +49,10 @@ export function toPlainText(content: EmailContent, footer: { footer: string; pla
   if (content.highlight) blocks.push(`${content.highlight.label}: ${content.highlight.value}`);
   if (content.facts.length > 0) blocks.push(content.facts.map((fact) => `${fact.label}: ${fact.value}`).join('\n'));
   if (content.button) blocks.push(`${content.button.label}: ${content.button.url}`);
+  if (content.invoice) {
+    blocks.push([content.invoice.title, ...content.invoice.facts.map((fact) => `${fact.label}: ${fact.value}`)].join('\n'));
+    blocks.push(content.invoice.note, `${content.invoice.link.label}: ${content.invoice.link.url}`);
+  }
   if (content.footnote) blocks.push(content.footnote);
   if (content.unsubscribe) blocks.push(`${content.unsubscribe.label}: ${content.unsubscribe.url}`);
   blocks.push('--', footer.footer, footer.platform);
@@ -67,7 +74,8 @@ export async function renderEmail(input: RenderEmailInput): Promise<RenderedEmai
     ...(input.initiative ? { initiative: input.initiative } : {}),
     ...(input.qrSecret ? { qrSecret: input.qrSecret } : {})
   };
-  const content = await template.build(input.payload, context);
+  const built = await template.build(input.payload, context);
+  const content: EmailContent = template.invoice && input.invoice ? { ...built, invoice: invoiceBlock(input.invoice, context) } : built;
 
   const labels = {
     tagline: t('common.tagline'),

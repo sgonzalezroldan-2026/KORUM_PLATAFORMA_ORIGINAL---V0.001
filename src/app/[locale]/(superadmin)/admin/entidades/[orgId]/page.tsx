@@ -17,6 +17,7 @@ import { OrgGatewayRatesForm } from '@/components/admin/org-gateway-rates-form';
 import { Block } from '@/components/admin/entity-action';
 import { RevenueSourcesChart } from '@/components/admin/revenue-sources-chart';
 import { CurrencyText } from '@/components/ui/currency-text';
+import { fiscalPlaceOf } from '@/core/onboarding/fiscal-address';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requireSuperadminAccess } from '@/lib/auth/guards';
@@ -91,6 +92,7 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
             <Fact label={t('holder.legalName')}>{organization.legalName}</Fact>
             <Fact label={t('holder.legalForm')}>{t(`legalForm.${organization.legalForm}` as 'legalForm.OTHER_NONPROFIT')}</Fact>
             <Fact label={t('holder.vertical')}>{t(`vertical.${organization.vertical}` as 'vertical.SCHOOL')}</Fact>
+            <Fact label={t('holder.fiscalAddress')}>{organization.fiscalAddress ? `${organization.fiscalAddress}, ${fiscalPlaceOf(organization)}` : t('holder.none')}</Fact>
             <Fact label={t('holder.cif')}>{organization.cif ?? t('holder.none')}</Fact>
             <Fact label={t('holder.iban')}>{organization.ibanHint ?? t('holder.none')}</Fact>
             <Fact label={t('holder.destination')}>{organization.splitConfigured ? t('holder.destinationYes') : t('holder.destinationNo')}</Fact>

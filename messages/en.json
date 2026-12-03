@@ -1759,6 +1759,25 @@
         "gateway": "Payment gateway line"
       },
       "cta": "Open the campaign in the Studio"
+    },
+    "invoice": {
+      "title": "Your simplified invoice",
+      "number": "Invoice",
+      "numberValue": "{number} · {date}",
+      "line": {
+        "DIGITAL_FEE": "Digital handling fees (VAT included)",
+        "PLEDGE_FEE": "My Piggy Bank handling fee (VAT included)",
+        "BRACKET_FEE": "Platform commission (VAT included)",
+        "MAINTENANCE_FEE": "Platform maintenance (VAT included)",
+        "GATEWAY_FEE": "Payment gateway (VAT included)",
+        "SPONSOR_FEE": "Handling of the contribution (VAT included)"
+      },
+      "base": "Taxable base",
+      "tax": "VAT (21%)",
+      "rectified": "Corrected after refunds",
+      "note": "Issued by {issuer} (tax ID {taxId}) for its handling service. The price of the tickets or vouchers, or the contribution, goes to the entity and is not part of the invoice.",
+      "pending": "Your simplified invoice is being prepared: it will be at this same link as soon as it is ready.",
+      "download": "Download the invoice as a PDF"
     }
   },
   "nav": {
@@ -2557,6 +2576,7 @@
       "province": "Province",
       "city": "Town",
       "postalCode": "Postcode",
+      "fiscalAddress": "Registered address (street and number, optional)",
       "legalName": "Legal name of the holder",
       "legalForm": "Legal form",
       "centerOwnership": "School ownership",
@@ -2576,6 +2596,7 @@
       "name": "As families know you, e.g. “CEIP Cervantes”.",
       "slug": "It will look like this: {url}. Lowercase letters, numbers and hyphens only.",
       "legalName": "E.g. “AFA CEIP Cervantes” or “Club Bàsquet Vallès”.",
+      "fiscalAddress": "It appears on KORUM’s invoices to the entity, together with the town and postcode. You can add it now or later in Settings, but we need it to review your documents.",
       "publicSchool": "A state school registers through its parents’ association (AMPA/AFA).",
       "ley49": "Only if the organisation can prove it. Otherwise families receive a named contribution receipt.",
       "ley49Owner": "The owner of a private or state-funded private school cannot issue donation certificates here.",
@@ -2651,6 +2672,7 @@
       "provinceCode": "Choose the province.",
       "city": "Enter the town.",
       "postalCode": "The postcode has 5 digits.",
+      "fiscalAddress": "Enter the street and number (5 to 200 characters, no links or emails).",
       "legalName": "Enter the holder’s legal name.",
       "legalForm": "Choose the legal form.",
       "centerOwnership": "Choose the school ownership.",
@@ -2726,6 +2748,8 @@
   "panel": {
     "headerSubtitle": "Organisation panel",
     "welcome": "Hello, {name}",
+    "fiscalAddressMissing": "Add the entity’s registered address: it appears on KORUM’s invoices.",
+    "fiscalAddressCta": "Add it in Settings",
     "intro": "From here you’ll manage ideas, campaigns and payments, always with the signatures the organisation has chosen.",
     "wallet": {
       "title": "Organisation piggy bank",
@@ -3545,7 +3569,28 @@
             "FORBIDDEN": "You don’t have permission to change these details.",
             "generic": "They couldn’t be saved. Please try again in a few seconds."
           },
-          "required": "Both details are required to send the documents."
+          "required": "The registered name, the CIF and the registered address are required to send the documents."
+        },
+        "fiscalAddress": {
+          "title": "The entity’s registered address",
+          "intro": "The street and number that appear on KORUM’s invoices to the entity. It is required to send the documents for review, and you can change it whenever you like.",
+          "label": "Registered address (street and number)",
+          "hint": "Together with the postcode, town and province from sign-up: {place}.",
+          "hintNoPlace": "It is added to the postcode, town and province from sign-up.",
+          "requiredToSubmit": "It is required to send the documents for review.",
+          "missing": "Not provided",
+          "save": "Save the registered address",
+          "saving": "Saving…",
+          "saved": "Registered address saved.",
+          "errors": {
+            "TOO_SHORT": "Enter the street and number (at least 5 characters).",
+            "TOO_LONG": "It is too long: 200 characters at most.",
+            "HIDDEN_CHARACTERS": "There are invisible or control characters: delete them and type it again.",
+            "LINK_LIKE": "Enter only the street and number, with no links or email addresses.",
+            "INVALID": "Check the address: 5 to 200 characters, no links or emails.",
+            "FORBIDDEN": "You do not have permission to change the registered address.",
+            "generic": "It could not be saved. Try again in a few seconds."
+          }
         },
         "documents": {
           "legend": "Documents",
@@ -3618,11 +3663,12 @@
           "ready": "Everything’s here: you can now send them for review.",
           "missingTitle": "Still missing before you can send them:",
           "missingCif": "the holder’s CIF",
+          "missingFiscalAddress": "the entity’s registered address",
           "button": "Send the documents for review",
           "sending": "Sending…",
           "sent": "Documents sent. We’ll let you know by email once they have been reviewed.",
           "errors": {
-            "INCOMPLETE": "A document or the holder’s CIF is still missing.",
+            "INCOMPLETE": "A document, the holder’s CIF or the registered address is still missing.",
             "LOCKED": "They had already been sent: reload the page.",
             "FORBIDDEN": "You don’t have permission to send these documents.",
             "generic": "They couldn’t be sent. Please try again in a few seconds."
@@ -4963,7 +5009,8 @@
         "photosCta": "Upload the Before and After photos",
         "automatic": "Automatic delivery",
         "automaticNote": "The platform delivered it, without signatures, because nobody had paid it out and its automatic delivery day had already arrived (five days before PAYCOMET’s deadline). You do not need to sign or justify anything.",
-        "automaticNotePending": "The platform is delivering it, without signatures, because nobody had paid it out and its automatic delivery day had already arrived (five days before PAYCOMET’s deadline). You do not need to sign or justify anything."
+        "automaticNotePending": "The platform is delivering it, without signatures, because nobody had paid it out and its automatic delivery day had already arrived (five days before PAYCOMET’s deadline). You do not need to sign or justify anything.",
+        "korumInvoice": "KORUM invoice {number} (PDF)"
       },
       "surplus": "Includes {surplus} raised above the goal (the project’s additional reserve). Of it, {fee} is KORUM’s commission and {gateway} the gateway cost of those payments; {net} remains for the project.",
       "autoDelivery": "If nobody pays it out earlier, from {date} the platform will deliver all the money, automatically and without signatures, to the organisation’s verified account.",
@@ -5574,7 +5621,7 @@
       "PRIVACY_ERASURE_FAILED": "Erasing an inactive account failed",
       "EMAIL_DELIVERY_FAILED": "Some emails cannot be sent",
       "TRUSTED_IP_MISSING": "Families’ IP addresses are not reaching the idea box: everyone would fall in the same group",
-      "INVOICE_RECTIFY_PENDING": "Fee invoice of a refunded or charged-back business, pending correction",
+      "INVOICE_RECTIFY_PENDING": "Fee invoice of a refunded or charged-back business, waiting to be corrected or decided",
       "ACTIVITY_FUND_WINDOW": "Activity Fund close to (or past) the 90-day deadline",
       "SPONSOR_MONEY_BLOCKED": "A business’s money is blocked while its deadline runs",
       "PAYOUT_BLOCKED": "Campaign payout blocked: some splits cannot be sent or re-planned",
@@ -5584,7 +5631,9 @@
       "AUTO_DELIVERY_BLOCKED": "Automatic delivery blocked: it is due and something prevents it (nothing has gone out)",
       "CHARGEBACK_IN_REVIEW": "Chargeback under review: a payment for something already paid out or already refunded was disputed with the card",
       "PAYMENT_NOTICE_STUCK": "PAYCOMET notice unprocessed for more than a day",
-      "ENTITY_RISK_RATE": "Organisation with many chargebacks or refunds"
+      "ENTITY_RISK_RATE": "Organisation with many chargebacks or refunds",
+      "INVOICE_PENDING": "Invoice waiting to be issued",
+      "INVOICE_RECIPIENT_INCOMPLETE": "Invoice issued to an entity without a registered address"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -5891,6 +5940,46 @@
         "CHARGEBACK": "Chargeback for order {order}",
         "REFUND": "Refund for order {order}",
         "since": "received on {date}"
+      },
+      "invoicePending": {
+        "PURCHASE": "Simplified invoice for a purchase (tickets, vouchers or My Piggy Bank)",
+        "PAYOUT": "Invoice for a payout to the entity",
+        "reason": {
+          "ISSUER_MISSING": "KORUM’s tax ID or company name is missing in Settings",
+          "ISSUER_CHANGED": "KORUM’s tax ID has changed since the original invoice",
+          "RECIPIENT_TAX_ID": "the entity does not have a valid tax ID"
+        },
+        "retry": "The money has already moved; the daily invoice task tries again and the alert closes by itself once it is issued",
+        "manual": "The money has already moved. The daily task tries again and issues it by itself if the entity corrects its tax ID or if KORUM’s tax ID from the original invoice is back in the settings; otherwise, issue it outside the platform with the original invoice’s tax ID and note it here",
+        "manualClose": "Closing it does not issue the invoice or move any money: it only records that it was issued outside the platform.",
+        "manualResolved": "Alert closed with your note."
+      },
+      "sponsorInvoice": {
+        "summary": "Decide on the business’s fee invoice",
+        "legend": "Chargeback on a business’s payment: its invoice stands unless the card issuer reports fraud (the cardholder did not authorise the payment).",
+        "KEEP": {
+          "label": "Keep the invoice",
+          "hint": "No fraud: the fee is still revenue with its VAT and KORUM bears what was not collected."
+        },
+        "VOID": {
+          "label": "Cancel the invoice (the card issuer reports fraud)",
+          "hint": "A corrective invoice is issued and the fee stops being revenue, together with its VAT."
+        },
+        "save": "Save the decision",
+        "saving": "Saving…",
+        "doneVoid": "Invoice cancelled with its corrective invoice",
+        "doneKeep": "Invoice kept",
+        "outcome": {
+          "INVALID": "The request could not be read. Reload the page and try again.",
+          "REAUTH_REQUIRED": "To decide this you need to enter your verification code again.",
+          "NOT_FOUND": "This alert no longer refers to a business’s invoice. Reload the page.",
+          "NOT_OPEN": "This alert is already closed. Reload the page.",
+          "CASE_OPEN": "First close the chargeback in “Chargebacks”: until then it is not known whether the money is lost.",
+          "CHARGEBACK_WON": "The chargeback was won before the card issuer: there was no fraud and the invoice stands.",
+          "ALREADY_REFUNDED": "This payment had already been refunded to the business before the chargeback: its management fee is no longer income and the invoice can only be voided.",
+          "ISSUER_MISSING": "KORUM’s tax ID or company name is missing in Settings: without them no corrective invoice can be issued.",
+          "ISSUER_CHANGED": "KORUM’s tax ID has changed since the invoice was issued: the corrective invoice is handled manually."
+        }
       }
     },
     "jobs": {
@@ -6247,6 +6336,7 @@
         "legalForm": "Legal form",
         "vertical": "Type of entity",
         "cif": "Tax ID (CIF)",
+        "fiscalAddress": "Registered address",
         "iban": "Connected IBAN",
         "destination": "Destination account at Paycomet",
         "destinationYes": "Set up",
@@ -6298,6 +6388,7 @@
         "newTab": "(opens in a new tab)",
         "missing": "Missing",
         "cif": "Holder’s tax ID",
+        "fiscalAddress": "The entity’s registered address",
         "openHint": "The document opens with a link that expires after 5 minutes. It contains personal data: do not download it unless you need to.",
         "reviewTitle": "Your decision",
         "incomplete": "Documents or the tax ID are missing: you can return them with a note, but not verify them.",
@@ -6437,7 +6528,10 @@
           "ACCEPTED": "Accepted",
           "ACCEPTED_WITH_ERRORS": "Accepted with errors",
           "REJECTED": "Rejected"
-        }
+        },
+        "download": "Download invoice {number} as a PDF",
+        "simplified": "Simplified",
+        "pdf": "PDF"
       },
       "business": {
         "title": "What {name} brings to KORUM",
@@ -10222,6 +10316,7 @@
         "image_published": "Organisation image published",
         "image_removed": "Organisation image removed",
         "settings_updated": "Organisation settings changed",
+        "fiscal_address_updated": "Entity registered address changed",
         "general_email_rate_limited": "Settings: too many changes of the general email in one day",
         "tariffs_updated": "Organisation fees changed",
         "suspended": "Entity or campaign suspended by KORUM",
@@ -10261,7 +10356,12 @@
         "registration_issue": "Problem registering an invoice with Veri*factu",
         "registration_resolved": "An invoice’s Veri*factu registration was resolved by hand",
         "registration_retry": "Registering an invoice with Veri*factu was tried again",
-        "registration_unknown": "It is not known whether an invoice was registered with Veri*factu"
+        "registration_unknown": "It is not known whether an invoice was registered with Veri*factu",
+        "simplified_issued": "Simplified invoice issued to the buyer",
+        "simplified_rectified": "Simplified invoice corrected after a refund",
+        "chargeback_voided": "Cancelled a business’s invoice: the card issuer reported fraud",
+        "chargeback_kept": "Kept a business’s invoice after its chargeback",
+        "downloaded": "KORUM invoice downloaded as a PDF"
       },
       "initiative": {
         "status_changed": "Campaign status change",
@@ -11044,5 +11144,43 @@
       "read": "Read the privacy policy",
       "summaryLabel": "What changes:"
     }
+  },
+  "invoiceDocument": {
+    "title": {
+      "F1": "Invoice",
+      "F2": "Simplified invoice",
+      "R1": "Corrective invoice",
+      "R5": "Simplified corrective invoice"
+    },
+    "number": "Number",
+    "issuedAt": "Date of issue",
+    "rectifies": "Corrects, by difference, invoice {number} of {date}.",
+    "issuer": "Issuer",
+    "recipient": "Recipient",
+    "taxId": "Tax ID (NIF)",
+    "recipientPurged": "The recipient’s details were erased when their retention period ended.",
+    "concept": "Description",
+    "detail": "Breakdown",
+    "lineAmounts": "Base {base} · VAT {rate}: {tax} · Total {total}",
+    "line": {
+      "BRACKET_FEE": "Platform commission for the campaign",
+      "MAINTENANCE_FEE": "Platform maintenance charge",
+      "GATEWAY_FEE": "Payment gateway cost (PAYCOMET)",
+      "DIGITAL_FEE": "Digital handling fees",
+      "PLEDGE_FEE": "My Piggy Bank handling fee",
+      "SPONSOR_FEE": "Handling fee on the business’s contribution"
+    },
+    "totals": "Totals",
+    "base": "Taxable base",
+    "tax": "VAT ({rate})",
+    "total": "Total",
+    "vatIncluded": "VAT included",
+    "notes": "Notes",
+    "note": {
+      "purchase": "This invoice is for the KORUM platform’s handling service. The price of the tickets or vouchers, or the contribution, goes to the entity and is not part of this invoice.",
+      "payout": "This invoice covers what the KORUM platform withheld when paying out the campaign: its commission, the maintenance charge and the payment gateway cost, which KORUM pays to PAYCOMET. What the entity received is not part of this invoice.",
+      "sponsor": "This invoice is for the KORUM platform’s handling of the business’s contribution. The contribution goes to the entity and is not part of this invoice."
+    },
+    "generated": "Document generated on {date}."
   }
 }

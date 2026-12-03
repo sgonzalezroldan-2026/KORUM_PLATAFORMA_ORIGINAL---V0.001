@@ -487,7 +487,7 @@ Todas tienen sprint en el [plan](../PLAN_IMPLEMENTACION_ATOMICO.md). **Ninguna p
 | Casilla de aceptación y ventana de resumen en cada pago | Todos | 5.15 |
 | Plazos del contacto y de la facturación de los comercios | R9 | 5.16c (hecho) |
 | Aviso de cada liberación de dinero al email general de la entidad, cuando firma una sola persona | R19 | 5.19 (hecho) |
-| Destinatario de las facturas vaciado a los 6 años | R9 | 5.20b |
+| Destinatario de las facturas vaciado a los 6 años | R9 | 5.20b (hecho) |
 | Retirada de una imagen en 72 horas y limpieza de ficheros retirados | R3 | 5.24a |
 | Usuario de base de datos con permisos justos; copias de seguridad y restauración probada; plazos en las cuentas de los proveedores; contrato de encargo aceptado con cada proveedor, incluidos el de estadísticas y el de facturación | R2, R11, R14 | 6.1a |
 | Plazo de los registros de envío de emails en el proveedor | R9 | 6.1b |

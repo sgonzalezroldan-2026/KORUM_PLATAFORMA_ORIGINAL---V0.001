@@ -42,7 +42,11 @@ beforeAll(() => {
 
 afterEach(() => invalidateSettingsCache());
 
+/** Campañas vencidas con aportaciones sin asiento: al terminar se cierran, para que la tarea de vencimiento y la de devoluciones de otros archivos no las recojan (la base se comparte). */
+const expiredWithoutLedger: number[] = [];
+
 afterAll(async () => {
+  await db.initiative.updateMany({ where: { id: { in: expiredWithoutLedger } }, data: { status: 'CANCELLED' } });
   await db.platformSetting.deleteMany({ where: { key: { in: TOUCHED_SETTINGS } } });
   await db.platformSecret.deleteMany({ where: { key: { in: TOUCHED_SECRETS } } });
   await db.$disconnect();
@@ -299,6 +303,7 @@ describe('QA-REG03 · derecho de supresión', () => {
     const initiative = await createInitiative(db, organization.id);
     const plainOrganization = await createOrganization(db);
     const plainInitiative = await createInitiative(db, plainOrganization.id, { status: 'EXPIRED' });
+    expiredWithoutLedger.push(plainInitiative.id);
     // Sin Ley 49/2002 verificada no hay Modelo 182: su NIF no se conserva.
     const notDeclarable = await contribution(plainOrganization.id, plainInitiative.id, { userId: person.id, donorFullName: 'Jordi Vila', ...sealDonorTaxId('12345678Z', { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }) });
     const fiscal = await contribution(organization.id, initiative.id, { userId: person.id, canonicalEmail: person.canonicalEmail, donorFullName: 'Jordi Vila', donorProvinceCode: '08', ...sealDonorTaxId('12345678Z', { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }) });

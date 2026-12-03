@@ -58,6 +58,15 @@ export async function CampaignPayoutHistory({ orgSlug, locale, history, canAct }
             {payout.automatic ? <p className="text-sm text-ink-soft">{t(payout.status === 'EXECUTED' ? 'automaticNote' : 'automaticNotePending')}</p> : null}
             {payout.underReview ? <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950">{t('underReview')}</p> : null}
             {canAct && !payout.underReview && (payout.status === 'FAILED' || payout.status === 'APPROVED' || payout.status === 'PROCESSING') ? <PayoutRetryButton orgSlug={orgSlug} initiativeId={payout.initiativeId} /> : null}
+            {payout.korumInvoice ? (
+              <a
+                href={`/api/panel/facturas/${payout.korumInvoice.id}?org=${encodeURIComponent(orgSlug)}&lang=${locale}`}
+                className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4"
+                data-testid={`payout-korum-invoice-${payout.initiativeId}`}
+              >
+                {`🧾 ${t('korumInvoice', { number: payout.korumInvoice.number })}`}
+              </a>
+            ) : null}
             {payout.photosMissing ? (
               <Link href={`/panel/${orgSlug}/logros`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4" data-testid={`payout-photos-${payout.initiativeId}`}>
                 {`📷 ${t('photosCta')}`}

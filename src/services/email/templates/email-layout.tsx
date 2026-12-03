@@ -102,6 +102,29 @@ export function EmailLayout({ content, labels, locale }: { content: EmailContent
                         </td>
                       </tr>
                     ) : null}
+                    {content.invoice ? (
+                      <tr>
+                        <td style={cell({ padding: '20px 28px 0', color: INK })} data-email-block="invoice">
+                          <h2 style={{ margin: '0 0 10px', fontSize: 17, lineHeight: '24px', color: NAVY }}>{content.invoice.title}</h2>
+                          {content.invoice.facts.length > 0 ? (
+                            <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} style={{ backgroundColor: PAPER, borderLeft: `4px solid ${NAVY}`, borderRadius: 6, marginBottom: 10 }}>
+                              <tbody>
+                                {content.invoice.facts.map((fact) => (
+                                  <tr key={`${fact.label}:${fact.value}`}>
+                                    <td style={cell({ padding: '6px 12px', fontSize: 13, color: MUTED, width: '52%', verticalAlign: 'top' })}>{fact.label}</td>
+                                    <td style={cell({ padding: '6px 12px', fontSize: 14, color: INK, fontWeight: 700, fontVariantNumeric: 'tabular-nums', verticalAlign: 'top' })}>{fact.value}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          ) : null}
+                          <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: '20px', color: MUTED }}>{content.invoice.note}</p>
+                          <a href={content.invoice.link.url} style={{ color: EMERALD, fontSize: 14, fontWeight: 700 }}>
+                            {content.invoice.link.label}
+                          </a>
+                        </td>
+                      </tr>
+                    ) : null}
                     {content.footnote ? (
                       <tr>
                         <td style={cell({ padding: '16px 28px 0', fontSize: 14, lineHeight: '21px', color: MUTED })}>{content.footnote}</td>

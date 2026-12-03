@@ -67,6 +67,8 @@ export async function queueContributionReceipt(tx: Db, contributionId: number): 
           organizationId: contribution.organizationId,
           payloadJson: {
             initiativeId: contribution.initiativeId,
+            // Para su factura simplificada (Sprint 5.20b), que se lee al enviar.
+            contributionId: contribution.id,
             amountCents: contribution.amountCents,
             feeCents: contribution.totalChargedCents - contribution.amountCents,
             totalCents: contribution.totalChargedCents,
@@ -146,6 +148,7 @@ async function queueNoProductReceipt(
         organizationId: contribution.organizationId,
         payloadJson: {
           initiativeId: contribution.initiativeId,
+          contributionId: contribution.id,
           equivalentVouchers: Math.max(1, Math.round(grossCents / price)),
           amountCents: contribution.amountCents,
           // Lo cobrado (sin la aportación voluntaria) menos lo que llega a la venta: en `ADD` la gestión se sumó y en `INC` iba dentro del importe de los vales.
@@ -202,7 +205,7 @@ export async function queueRefundIssued(tx: Db, contributionId: number, options:
         toAddress,
         userId: contribution.userId,
         organizationId: contribution.organizationId,
-        payloadJson: { initiativeId: contribution.initiativeId, amountCents: options.amountCents ?? contribution.totalChargedCents, ...(variant === 'pledgeFee' ? { pledgeFee: true } : {}) }
+        payloadJson: { initiativeId: contribution.initiativeId, contributionId: contribution.id, amountCents: options.amountCents ?? contribution.totalChargedCents, ...(variant === 'pledgeFee' ? { pledgeFee: true } : {}) }
       }
     ],
     skipDuplicates: true

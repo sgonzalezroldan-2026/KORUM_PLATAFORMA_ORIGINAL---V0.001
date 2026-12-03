@@ -51,6 +51,8 @@
 
 Reglas: solo emails **transaccionales** por defecto (los comerciales exigen consentimiento); remitente *"{Entidad} vía KORUM"*; idioma de la persona; versión HTML y de texto; botón principal único; sin adjuntos pesados (enlaces de descarga). WhatsApp se usa **solo para compartir enlaces** (`wa.me`); no se envían mensajes automáticos por WhatsApp.
 
+**Factura simplificada dentro del recibo (Sprint 5.20b):** `ticket.pass`, `voucher.pass`, `voucher.noProductReceipt`, `pledge.charged` y `refund.issued` llevan, antes del pie, un bloque «Tu factura simplificada» con el número, la fecha, la gestión de KORUM («IVA incluido»), la base, la cuota, lo rectificado por devoluciones y quién la emite, y el enlace «Descargar la factura en PDF», que abre sin cuenta. Si aún se está preparando, lo dice y deja el mismo enlace. Un solo email y sin adjuntos; la aportación voluntaria no se factura.
+
 | `templateKey` | Cuándo | A quién | Contenido y botón |
 | :--- | :--- | :--- | :--- |
 | `auth.magicLink` / `auth.otp` | Al iniciar sesión | Persona | Enlace o código, caducidad visible |

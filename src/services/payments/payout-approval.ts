@@ -1,3 +1,4 @@
+import { issuePayoutInvoiceInTx } from '@/services/invoicing/payout-invoice';
 import { planPayoutSplits, SPLIT_WINDOW_DAYS } from '@/core/finance/campaign-window';
 import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
 import { payoutApprovalLines } from '@/core/finance/payment-journals';
@@ -175,6 +176,8 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
   // Primero aprobada: la base solo admite repartos de una liquidación aprobada. La marca de la entrega automática se pone en este mismo cambio.
   await tx.escrowPayout.update({ where: { id: payoutId }, data: { status: 'APPROVED', approvedAt: now, destinationSplitId: account, ...(door.kind === 'AUTO' ? { autoDeliveredAt: now } : {}) } });
   await tx.escrowPayoutSplit.createMany({ data: plan.map((split) => ({ payoutId, contributionId: split.contributionId, amountCents: split.amountCents })) });
+  // La comisión y la pasarela de la reserva adicional del proyecto (Sprint 5.17b) van a las mismas cuentas que las de la meta: son comisión de tramo y pasarela recuperada.
+  const retained = { bracketFeeCents: initiative.bracketFeeCents + figures.surplus.surplusFeeCents, maintFeeCents: initiative.maintFeeCents, gatewayInGoalCents: figures.gatewayInGoalCents + figures.surplus.surplusGatewayCents };
   await postJournal(tx, {
     ...scope,
     payoutId,
@@ -183,14 +186,7 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
     description: door.kind === 'SIGNED' ? `Liquidación aprobada con doble firma: ${initiative.title}` : `Entrega automática, sin firmas, llegado su día (cinco días antes del final del plazo de PAYCOMET de su cobro más antiguo): ${initiative.title}`,
     occurredAt: now,
     createdById: 'system',
-    // La comisión y la pasarela de la reserva adicional del proyecto (Sprint 5.17b) van a las mismas cuentas que las de la meta: son comisión de tramo y pasarela recuperada.
-    lines: payoutApprovalLines(scope, {
-      raisedCents: initiative.raisedCents,
-      netPaidCents: payout.netPaidCents,
-      bracketFeeCents: initiative.bracketFeeCents + figures.surplus.surplusFeeCents,
-      maintFeeCents: initiative.maintFeeCents,
-      gatewayInGoalCents: figures.gatewayInGoalCents + figures.surplus.surplusGatewayCents
-    })
+    lines: payoutApprovalLines(scope, { raisedCents: initiative.raisedCents, netPaidCents: payout.netPaidCents, ...retained })
   });
   const audit = { actorType: 'SYSTEM' as const, organizationId: payout.organizationId, targetType: 'EscrowPayout', targetId: String(payoutId) };
   if (door.kind === 'SIGNED') {
@@ -215,5 +211,8 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
       data: { ...audit, action: 'payout.auto_delivered', metadataJson: { initiativeId, netPaidCents: payout.netPaidCents, splits: plan.length, invoice: payout.providerInvoiceFileId !== null, discardedSignatures: payout.signatures.length, generalEmailNotified, ...door.trail } }
     });
   }
+  // Una sola factura completa a la entidad por todo lo retenido, con las mismas líneas que el asiento (Sprint 5.20b, decisión 50). Nunca frena la liquidación: sin
+  // los datos del emisor o sin un NIF válido de la entidad, queda pendiente en la consola y la tarea `INVOICE_SUBMIT` la reintenta.
+  await issuePayoutInvoiceInTx(tx, { payoutId, organizationId: payout.organizationId, initiativeTitle: initiative.title, retained }, now);
   return { approved: true, splits: plan.length };
 }

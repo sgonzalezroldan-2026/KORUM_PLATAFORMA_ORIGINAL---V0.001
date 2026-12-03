@@ -204,11 +204,12 @@ export async function seedInvoices(db: KorumPrismaClient, seed: KorumSeedData, p
         verifactuHash: invoice.verifactuHash,
         verifactuQrUrl: invoice.verifactuQrUrl,
         verifactuStatus: 'ACCEPTED',
-        issuedAt: new Date(invoice.issuedAt)
+        issuedAt: new Date(invoice.issuedAt),
+        // Una sola línea, como las facturas anteriores al Sprint 5.20b: la gestión del comercio o lo retenido en la liquidación.
+        lines: { create: [{ position: 1, kind: sponsor ? 'SPONSOR_FEE' : 'BRACKET_FEE', baseAmountCents: invoice.baseAmountCents, taxRateBps: invoice.taxRateBps, taxAmountCents: invoice.taxAmountCents, totalAmountCents: invoice.totalAmountCents }] }
       },
       update: {}
     });
-    await db.invoice.updateMany({ where: { invoiceNumber: invoice.invoiceNumber, recipientTaxIdEnc: null }, data: recipientTaxId });
     previousHash = invoice.verifactuHash;
   }
   for (const ticket of seed.supportTickets) {

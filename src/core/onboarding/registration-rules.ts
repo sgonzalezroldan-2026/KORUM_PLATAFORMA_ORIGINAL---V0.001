@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PILLAR_PAGES } from '@/lib/seo/marketing-routes';
 import { OFFICIAL_CULTURAL_GROUPS, OFFICIAL_SCHOOL_13_COURSES, OFFICIAL_SPORTS_CLUB_GROUPS, type ParticipationGroupCluster } from '@/types/korum.types';
+import { optionalFiscalAddressSchema } from './fiscal-address';
 import { provinceByCode } from './provinces';
 
 /**
@@ -71,6 +72,8 @@ export const registrationSchema = z.object({
   provinceCode: z.string().regex(/^\d{2}$/),
   city: text(2, 60),
   postalCode: z.string().trim().regex(/^\d{5}$/),
+  /** Calle y número del domicilio fiscal (decisión 183): opcional en el alta; sin él, la entidad no podrá enviar sus documentos a revisión. Vacío = sin domicilio. */
+  fiscalAddress: optionalFiscalAddressSchema,
   legalName: plainText(3, 120),
   legalForm: z.enum(LEGAL_FORMS),
   centerOwnership: z.enum(CENTER_OWNERSHIPS),

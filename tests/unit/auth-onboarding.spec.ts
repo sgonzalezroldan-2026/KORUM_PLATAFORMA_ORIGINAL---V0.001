@@ -81,6 +81,12 @@ describe('reglas del alta de una entidad', () => {
       return null;
     };
     expect(failure({ ...withoutCosigner, signatureMode: 'SINGLE' })).toMatchObject({ code: 'INVALID', fields: ['singleSignatureConfirmed'] });
+    // Domicilio fiscal (decisión 183): opcional en el alta (vacío o sin indicar = sin domicilio); lo escrito se limpia y se valida igual que en el panel.
+    expect(validateRegistration(raw).fiscalAddress).toBe('');
+    expect(validateRegistration({ ...raw, fiscalAddress: '   ' }).fiscalAddress).toBe('');
+    expect(validateRegistration({ ...raw, fiscalAddress: '  Carrer  de la Concòrdia,\n12 ' }).fiscalAddress).toBe('Carrer de la Concòrdia, 12');
+    expect(failure({ ...raw, fiscalAddress: 'C/ 1' })).toMatchObject({ code: 'INVALID', fields: ['fiscalAddress'] });
+    expect(failure({ ...raw, fiscalAddress: 'Calle Mayor 5 www.estafa.example' })).toMatchObject({ code: 'INVALID', fields: ['fiscalAddress'] });
     expect(failure({ ...withoutCosigner, signatureMode: 'DOUBLE' })).toMatchObject({ code: 'INVALID', fields: ['cosigner'] });
     expect(failure({ ...raw, signatureMode: undefined })).toMatchObject({ code: 'INVALID', fields: ['signatureMode'] });
     try {

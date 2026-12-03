@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { releaseCifAction, reviewKybAction } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
 import { KYB_NOTE_MAX, noteHasPersonalData } from '@/core/admin/org-360-rules';
+import { fiscalPlaceOf } from '@/core/onboarding/fiscal-address';
 import { requiredKybKinds } from '@/core/panel/entity-settings-rules';
 import type { Org360View } from '@/services/admin/org-360-data';
 import { ActionOutcome, FIELD, OUTLINE, PRIMARY, useEntityAction } from './entity-action';
@@ -81,6 +82,10 @@ export function OrgKybReview({ organization, documents }: { organization: Org360
           <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-patio-rule p-2">
             <span>{t('cif')}</span>
             <span className={organization.cif ? 'font-mono font-bold' : 'font-semibold text-red-900'}>{organization.cif ?? t('missing')}</span>
+          </li>
+          <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-patio-rule p-2" data-testid="kyb-fiscal-address">
+            <span>{t('fiscalAddress')}</span>
+            <span className={organization.fiscalAddress ? 'font-semibold' : 'font-semibold text-red-900'}>{organization.fiscalAddress ? `${organization.fiscalAddress}, ${fiscalPlaceOf(organization)}` : t('missing')}</span>
           </li>
         </ul>
         <p className="text-xs text-ink-soft">{t('openHint')}</p>

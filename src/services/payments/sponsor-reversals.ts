@@ -92,12 +92,12 @@ export async function retireMatchingPool(tx: Db, sponsor: { id: number; status: 
 /**
  * Rectifica la factura del fee de un patrocinio cuyo cobro se ha devuelto por una vía distinta del rechazo (una devolución hecha desde el panel de Paycomet).
  * Sin los datos del emisor, o si cambió el NIF emisor, la devolución sigue adelante (el dinero ya ha vuelto) y la rectificativa queda pendiente en la consola
- * (`INVOICE_RECTIFY_PENDING`). En un **contracargo** no se rectifica: si el fee sigue siendo ingreso (impago) o se anula lo decide la asesoría fiscal; mientras
- * tanto, la misma alerta.
+ * (`INVOICE_RECTIFY_PENDING`). En un **contracargo** de un cobro que no se había devuelto no se rectifica aquí: la misma alerta, con `cause: CHARGEBACK`, y el
+ * Super-Admin decide si se mantiene o se anula (decisión 182, `sponsor-chargeback-invoice.ts`).
  */
 export async function rectifySponsorFeeAfterReversal(tx: Db, contribution: SponsorCharge, cause: 'REFUND' | 'CHARGEBACK', invoicing: InvoicingContext | undefined, at: Date): Promise<void> {
   if (contribution.type !== 'SPONSORSHIP' || !contribution.sponsorId) return;
-  const invoice = await tx.invoice.findFirst({ where: { sponsorId: contribution.sponsorId, invoiceType: 'F1', rectifiedBy: { is: null } }, select: { id: true, invoiceNumber: true } });
+  const invoice = await tx.invoice.findFirst({ where: { sponsorId: contribution.sponsorId, invoiceType: 'F1', rectifications: { none: {} } }, select: { id: true, invoiceNumber: true } });
   if (!invoice) return;
   if (cause === 'REFUND' && invoicing) {
     try {

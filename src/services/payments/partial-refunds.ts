@@ -1,4 +1,5 @@
 import { postJournal } from '@/core/finance/ledger.service';
+import { syncPurchaseInvoiceInTx } from '@/services/invoicing/purchase-invoices';
 import { heldRefundAlertKey } from '@/core/finance/partial-refund-review-rules';
 import { raiseAlert } from '@/core/jobs/ops-alerts';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
@@ -86,6 +87,7 @@ export async function approvePledgeFeeRefundInTx(tx: Db, contributionId: number,
       { account: 'REFUNDS_PAYABLE', direction: 'CREDIT', amountCents: feeCents, organizationId: contribution.organizationId }
     ]
   });
+  await syncPurchaseInvoiceInTx(tx, contributionId, at, { mayIssue: false });
   return { amountCents: feeCents };
 }
 
@@ -143,6 +145,7 @@ export async function approvePartialRefundInTx(tx: Db, contributionId: number, o
   await tx.ticketPass.update({ where: { contributionId }, data: { revokedAt: options.at } });
   await tx.initiative.update({ where: { id: contribution.initiativeId }, data: { raisedCents: { decrement: escrowCents }, ticketsSold: { decrement: unspent } } });
   await syncHeldEvent(tx, contribution.initiativeId, options.at);
+  await syncPurchaseInvoiceInTx(tx, contributionId, options.at, { mayIssue: false });
   return { amountCents, vouchers: unspent };
 }
 

@@ -51,6 +51,9 @@
       "vertical": "SCHOOL",
       "province": "Barcelona",
       "provinceCode": "08",
+      "city": "Sabadell",
+      "postalCode": "08201",
+      "fiscalAddress": "Carrer de la Concòrdia, 12",
       "contentLocale": "ca",
       "signers": [
         { "role": "DIRECTOR", "roleLabel": "Dirección del centro", "name": "Carlos Ruiz", "email": "director@cervantes.example" },
@@ -110,6 +113,9 @@
       "vertical": "SCHOOL",
       "province": "Madrid",
       "provinceCode": "28",
+      "city": "Madrid",
+      "postalCode": "28012",
+      "fiscalAddress": "Calle de la Esperanza, 14",
       "contentLocale": "es",
       "signers": [
         { "role": "DIRECTOR", "roleLabel": "Dirección del colegio", "name": "Elena Vázquez", "email": "direccion@sanjose.example" },
@@ -167,6 +173,9 @@
       "vertical": "SPORTS_CLUB",
       "province": "Barcelona",
       "provinceCode": "08",
+      "city": "Terrassa",
+      "postalCode": "08221",
+      "fiscalAddress": "Carrer de la Pau, 8",
       "contentLocale": "ca",
       "signers": [
         { "role": "DIRECTOR", "roleLabel": "Presidencia del club", "name": "Marc Ribas", "email": "presidencia@basketvalles.example" },
@@ -226,6 +235,9 @@
       "vertical": "SCHOOL",
       "province": "Valencia",
       "provinceCode": "46",
+      "city": "Valencia",
+      "postalCode": "46010",
+      "fiscalAddress": "Avenida del Puerto, 45",
       "contentLocale": "es",
       "signers": [
         { "role": "DIRECTOR", "roleLabel": "Dirección del instituto", "name": "Vicent Martí", "email": "direccio@iesmed.example" },

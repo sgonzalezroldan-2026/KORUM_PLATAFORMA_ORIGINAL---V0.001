@@ -6,6 +6,7 @@ import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/r
 import { loadEntitySettings } from '@/services/panel/entity-settings-data';
 import { EntitySettingsError, saveEntitySettings } from '@/services/panel/entity-settings.service';
 import { KYB_UPLOAD_RULE } from '@/lib/rate-limit-rules';
+import { saveFiscalAddress } from '@/services/panel/fiscal-address.service';
 import { authorizeKybUpload, KybRejectedError, openKybDocument, saveKybIdentity, submitKyb, uploadKybDocument } from '@/services/panel/kyb.service';
 import { MemoryStorage } from '@/services/storage/memory-storage';
 import { containsText, jpegWithExif, SECRET_MARKERS } from './image-fixtures';
@@ -108,7 +109,7 @@ describe('Documentos del titular: subir y sustituir', () => {
     const plain = await team();
     await expect(upload(plain.director, plain.organization.id, 'LEY49_ACCREDITATION')).rejects.toMatchObject({ reason: 'NOT_REQUIRED' });
 
-    const declared = await team({ ley49: true, cif: validCif() });
+    const declared = await team({ ley49: true, cif: validCif(), fiscalAddress: 'Calle Mayor, 5' });
     for (const kind of BASE_KINDS) await upload(declared.director, declared.organization.id, kind);
     await expect(submitKyb(db, declared.director, declared.organization.id)).rejects.toMatchObject({ reason: 'INCOMPLETE', fields: ['LEY49_ACCREDITATION'] });
     await upload(declared.cosigner, declared.organization.id, 'LEY49_ACCREDITATION');
@@ -121,7 +122,8 @@ describe('Datos del titular y envío a revisión', () => {
   it('pide el CIF de una persona jurídica válido y único; con todo entregado pasa a SUBMITTED y queda bloqueado', async () => {
     const { organization, director } = await team({ kybStatus: 'REJECTED', kybReviewNote: 'Falta la segunda cara del DNI.' });
     for (const kind of BASE_KINDS) await upload(director, organization.id, kind);
-    await expect(submitKyb(db, director, organization.id)).rejects.toMatchObject({ reason: 'INCOMPLETE', fields: ['cif'] });
+    // Sin CIF y sin domicilio fiscal (decisión 183): el envío no sale y dice qué falta.
+    await expect(submitKyb(db, director, organization.id)).rejects.toMatchObject({ reason: 'INCOMPLETE', fields: ['cif', 'fiscalAddress'] });
 
     await expect(saveKybIdentity(db, director, organization.id, { legalName: 'AFA del CEIP', cif: '12345678Z' })).rejects.toMatchObject({ reason: 'INVALID', fields: ['cif'] });
     await expect(saveKybIdentity(db, director, organization.id, { legalName: 'AFA www.estafa.example', cif: validCif() })).rejects.toMatchObject({ reason: 'INVALID', fields: ['legalName'] });
@@ -131,10 +133,13 @@ describe('Datos del titular y envío a revisión', () => {
 
     const cif = validCif();
     await expect(saveKybIdentity(db, director, organization.id, { legalName: '  AFA del CEIP Cervantes  ', cif: `${cif.slice(0, 1)}-${cif.slice(1)}`.toLowerCase() })).resolves.toEqual({ legalName: 'AFA del CEIP Cervantes', cif });
+    // Con el CIF pero aún sin domicilio fiscal, tampoco sale; con las firmas de una y otra persona da igual quién lo escriba.
+    await expect(submitKyb(db, director, organization.id)).rejects.toMatchObject({ reason: 'INCOMPLETE', fields: ['fiscalAddress'] });
+    await saveFiscalAddress(db, director, organization.id, { fiscalAddress: '  Carrer de la Concòrdia,   12 ' });
     const now = new Date('2026-11-09T09:00:00Z');
     await submitKyb(db, director, organization.id, now);
     const stored = await db.organization.findUniqueOrThrow({ where: { id: organization.id } });
-    expect(stored).toMatchObject({ kybStatus: 'SUBMITTED', kybReviewNote: null, legalName: 'AFA del CEIP Cervantes', cif });
+    expect(stored).toMatchObject({ kybStatus: 'SUBMITTED', kybReviewNote: null, legalName: 'AFA del CEIP Cervantes', cif, fiscalAddress: 'Carrer de la Concòrdia, 12' });
     expect(stored.kybSubmittedAt?.toISOString()).toBe(now.toISOString());
     const audit = await db.auditLog.findFirstOrThrow({ where: { organizationId: organization.id, action: 'kyb.submitted' } });
     expect(audit.metadataJson).toMatchObject({ from: 'REJECTED' });
@@ -149,7 +154,7 @@ describe('Datos del titular y envío a revisión', () => {
   });
 
   it('una subida y un envío a la vez se ordenan: el envío no deja fuera el documento ni lo acepta después', async () => {
-    const { organization, director, cosigner } = await team({ cif: validCif() });
+    const { organization, director, cosigner } = await team({ cif: validCif(), fiscalAddress: 'Calle Mayor, 5' });
     for (const kind of BASE_KINDS.slice(0, 3)) await upload(director, organization.id, kind);
     const [uploaded, submitted] = await Promise.allSettled([upload(cosigner, organization.id, 'ACCOUNT_OWNERSHIP'), submitKyb(db, director, organization.id)]);
     const status = (await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).kybStatus;
@@ -167,6 +172,60 @@ describe('Datos del titular y envío a revisión', () => {
     const { organization, director, cosigner } = await team();
     await Promise.allSettled([upload(director, organization.id, 'TAX_ID_CARD'), upload(cosigner, organization.id, 'TAX_ID_CARD')]);
     expect(await db.kybDocument.count({ where: { organizationId: organization.id, kind: 'TAX_ID_CARD', replacedAt: null } })).toBe(1);
+  });
+});
+
+describe('Domicilio fiscal de la entidad (decisión 183)', () => {
+  it('lo guardan las dos personas firmantes, limpio y con auditoría que no lleva el valor; sin cambio no deja rastro; la vista lo enseña', async () => {
+    const { organization, director, cosigner } = await team();
+    expect((await loadEntitySettings(db, director, organization.id)).kyb).toMatchObject({ fiscalAddress: null, readiness: { missingFiscalAddress: true, ready: false } });
+    await expect(saveFiscalAddress(db, director, organization.id, { fiscalAddress: '  Calle   Mayor, 12  ' })).resolves.toEqual({ fiscalAddress: 'Calle Mayor, 12', changed: true });
+    await expect(saveFiscalAddress(db, director, organization.id, { fiscalAddress: 'Calle Mayor, 12' })).resolves.toMatchObject({ changed: false });
+    await expect(saveFiscalAddress(db, cosigner, organization.id, { fiscalAddress: 'Plaza de España, s/n' })).resolves.toMatchObject({ changed: true });
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).fiscalAddress).toBe('Plaza de España, s/n');
+    const audit = await db.auditLog.findMany({ where: { organizationId: organization.id, action: 'organization.fiscal_address_updated' }, orderBy: { id: 'asc' } });
+    expect(audit.map((row) => row.metadataJson)).toEqual([{ changed: true, hadBefore: false }, { changed: true, hadBefore: true }]);
+    expect(JSON.stringify(audit.map((row) => row.metadataJson))).not.toMatch(/Mayor|Espa/);
+    const view = (await loadEntitySettings(db, director, organization.id)).kyb;
+    expect(view.fiscalAddress).toBe('Plaza de España, s/n');
+    expect(view.readiness.missingFiscalAddress).toBe(false);
+  });
+
+  it('se puede completar con los documentos enviados o verificados: no depende del estado del KYB', async () => {
+    for (const kybStatus of ['SUBMITTED', 'VERIFIED'] as const) {
+      const { organization, director } = await team({ kybStatus });
+      await expect(saveFiscalAddress(db, director, organization.id, { fiscalAddress: 'Calle Mayor, 12' })).resolves.toMatchObject({ changed: true });
+    }
+  });
+
+  it('rechaza lo no válido sin tocar nada: corto, largo, con enlaces, con caracteres de control, vacío o sin el campo', async () => {
+    const { organization, director } = await team({ fiscalAddress: 'Calle Mayor, 12' });
+    for (const bad of ['C/ 1', 'a'.repeat(201), 'Calle Mayor 5 www.estafa.example', 'Calle\u0000Mayor 5', '', '   ', 42, null]) {
+      await expect(saveFiscalAddress(db, director, organization.id, { fiscalAddress: bad })).rejects.toMatchObject({ reason: 'INVALID', fields: ['fiscalAddress'] });
+    }
+    await expect(saveFiscalAddress(db, director, organization.id, {})).rejects.toMatchObject({ reason: 'INVALID' });
+    await expect(saveFiscalAddress(db, director, organization.id, null)).rejects.toMatchObject({ reason: 'INVALID' });
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).fiscalAddress).toBe('Calle Mayor, 12');
+    expect(await db.auditLog.count({ where: { organizationId: organization.id, action: 'organization.fiscal_address_updated' } })).toBe(0);
+  });
+
+  it('nadie de otra entidad, sin segundo factor o el Super-Admin en su nombre lo cambia; los intentos quedan en la auditoría', async () => {
+    const mine = await team({ fiscalAddress: 'Calle Mayor, 12' });
+    const other = await team();
+    const superadmin = actorFor((await createUser(db, { isSuperadmin: true, twoFactorEnabled: true })).id, [], { isSuperadmin: true });
+    const withoutSecondFactor = { ...mine.director, secondFactor: false } as SessionActor;
+    for (const actor of [other.director, superadmin, withoutSecondFactor]) {
+      await expect(saveFiscalAddress(db, actor, mine.organization.id, { fiscalAddress: 'Calle Falsa, 123' })).rejects.toBeInstanceOf(TenantAccessError);
+    }
+    expect((await db.organization.findUniqueOrThrow({ where: { id: mine.organization.id } })).fiscalAddress).toBe('Calle Mayor, 12');
+    expect(await db.auditLog.count({ where: { organizationId: mine.organization.id, action: 'tenant.access_denied' } })).toBeGreaterThanOrEqual(3);
+  });
+
+  it('la base de datos exige de 5 a 200 caracteres aunque algo se salte la aplicación', async () => {
+    const { organization } = await team();
+    await expect(db.organization.update({ where: { id: organization.id }, data: { fiscalAddress: 'C/ 1' } })).rejects.toThrow();
+    await expect(db.organization.update({ where: { id: organization.id }, data: { fiscalAddress: 'a'.repeat(201) } })).rejects.toThrow();
+    await expect(db.organization.update({ where: { id: organization.id }, data: { fiscalAddress: '🏫🏫🏫🏫🏫' } })).resolves.toBeTruthy();
   });
 });
 

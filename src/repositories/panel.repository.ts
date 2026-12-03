@@ -23,6 +23,7 @@ const OVERVIEW_VIEW = {
   contactPhone: true,
   phone: true,
   kybStatus: true,
+  fiscalAddress: true,
   ley49: true,
   ley49VerifiedAt: true,
   exemptLimitCents: true,
@@ -74,7 +75,9 @@ export async function getPanelOverview(db: KorumPrismaClient, actor: SessionActo
   const dueOf = (kind: 'DEFAULT' | 'MEDAL') => due.find((row) => row.kind === kind)?._sum.remainingCents ?? 0;
   const exemptionLots: ExemptionLotDisplay[] = lots.map((lot) => ({ kind: lot.kind, remainingCents: lot.remainingCents, lastDay: lastValidDayOf(lot.expiresAt) }));
   const expiredLots: ExemptionLotDisplay[] = gone.map((lot) => ({ kind: lot.kind, remainingCents: lot.expiredAt === null ? lot.remainingCents : lot.expiredCents, lastDay: lastValidDayOf(lot.expiresAt) }));
-  const shown = { ...organization, exemptRemainingCents: Math.max(0, organization.exemptRemainingCents - dueOf('DEFAULT')), medalGrantAvailableCents: Math.max(0, organization.medalGrantAvailableCents - dueOf('MEDAL')) };
+  // El domicilio fiscal no sale de aquí: la cabecera y el cuadro de mandos solo saben si falta (decisión 183, aviso de la entidad sin domicilio).
+  const { fiscalAddress, ...withoutAddress } = organization;
+  const shown = { ...withoutAddress, fiscalAddressMissing: !fiscalAddress?.trim(), exemptRemainingCents: Math.max(0, organization.exemptRemainingCents - dueOf('DEFAULT')), medalGrantAvailableCents: Math.max(0, organization.medalGrantAvailableCents - dueOf('MEDAL')) };
   // Primera firma (dirección) antes que la segunda (cofirmante): es el orden en que se firma y en que lo cuenta la pantalla.
   const byRole = (role: string) => (role === 'DIRECTOR' ? 0 : 1);
   return { organization: { ...shown, exemptionLots, expiredLots }, signers: [...signers].sort((a, b) => byRole(a.role) - byRole(b.role)), tiers };

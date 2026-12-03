@@ -1,4 +1,4 @@
-import { canEditKyb, kybHolderSchema, kybIdentitySchema, kybNeedsHolder, kybReadiness, kybRetainUntil, type KybDocumentKind, type KybHolderInput } from '@/core/panel/entity-settings-rules';
+import { canEditKyb, kybHolderSchema, kybIdentitySchema, kybNeedsHolder, kybRetainUntil, kybSubmitReadiness, type KybDocumentKind, type KybHolderInput } from '@/core/panel/entity-settings-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { canOpenKybDocument } from '@/core/panel/kyb-access';
 import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
@@ -203,11 +203,12 @@ export async function submitKyb(db: KorumPrismaClient, actor: SessionActor, orga
   await inTransaction(db, async (tx) => {
     if (!(await lockEditable(tx, organizationId, now))) throw new KybRejectedError('LOCKED');
     const [organization, documents] = await Promise.all([
-      tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { ley49: true, cif: true, kybStatus: true } }),
+      tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { ley49: true, cif: true, fiscalAddress: true, kybStatus: true } }),
       tx.kybDocument.findMany({ where: { organizationId, replacedAt: null }, select: { kind: true } })
     ]);
-    const readiness = kybReadiness({ ley49: organization.ley49, cif: organization.cif, currentKinds: documents.map((document) => document.kind) });
-    if (!readiness.ready) throw new KybRejectedError('INCOMPLETE', [...readiness.missing, ...(readiness.missingTaxId ? ['cif'] : [])]);
+    // El domicilio fiscal (decisión 183) es obligatorio para enviar: se mira con la fila bloqueada, así un guardado a la vez no deja pasar un envío sin él.
+    const readiness = kybSubmitReadiness({ ley49: organization.ley49, cif: organization.cif, fiscalAddress: organization.fiscalAddress, currentKinds: documents.map((document) => document.kind) });
+    if (!readiness.ready) throw new KybRejectedError('INCOMPLETE', [...readiness.missing, ...(readiness.missingTaxId ? ['cif'] : []), ...(readiness.missingFiscalAddress ? ['fiscalAddress'] : [])]);
     await tx.organization.update({ where: { id: organizationId }, data: { kybStatus: 'SUBMITTED', kybSubmittedAt: now, kybReviewNote: null } });
     await recordAudit(
       tx,

@@ -47,6 +47,11 @@ test.describe('Panel de la entidad: documentos del titular y ajustes', () => {
     const entity = await registerEntityAndEnterPanel(page, isMobile);
     const slug = entity.slug;
 
+    // --- Domicilio fiscal (decisión 183): sin él, un recordatorio discreto en el cuadro de mandos; nunca un freno ---
+    const reminder = page.getByTestId('fiscal-address-missing');
+    await expect(reminder).toContainText('Añadid el domicilio fiscal de la entidad: sale en las facturas de KORUM.');
+    await expect(reminder.getByRole('link', { name: 'Añadirlo en Ajustes' })).toHaveAttribute('href', `/panel/${slug}/ajustes#domicilio-fiscal`);
+
     // --- Desde el cuadro de mandos: la cabecera y el paso del estado vacío llevan a los documentos ---
     await expect(page.getByText('Documentos pendientes')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Ir a los documentos' })).toHaveAttribute('href', `/panel/${slug}/ajustes#documentos`);
@@ -59,6 +64,7 @@ test.describe('Panel de la entidad: documentos del titular y ajustes', () => {
     await expect(page.getByText(/IBAN|cuenta bancaria/i)).toHaveCount(0);
     const submitBox = page.getByTestId('kyb-submit');
     await expect(submitBox).toContainText('el CIF del titular');
+    await expect(submitBox).toContainText('el domicilio fiscal de la entidad');
     await expect(page.getByRole('button', { name: /Enviar los documentos a revisión/ })).toHaveCount(0);
     await checkPage(page, errors, isMobile);
 
@@ -73,6 +79,18 @@ test.describe('Panel de la entidad: documentos del titular y ajustes', () => {
     await page.getByRole('button', { name: 'Guardar los datos del titular' }).click();
     await server(page.getByTestId('approvals-notice').first()).toContainText('Datos del titular guardados.');
     await expect(submitBox).not.toContainText('el CIF del titular');
+
+    // --- Domicilio fiscal: obligatorio para enviar; un error se dice junto al campo; uno válido se guarda y desaparece de lo que falta ---
+    const addressField = page.getByLabel('Domicilio fiscal (calle y número)');
+    await expect(addressField).toHaveJSProperty('required', true);
+    await addressField.fill('C/ 1');
+    await page.getByRole('button', { name: 'Guardar el domicilio fiscal' }).click();
+    await expect(page.getByText(/Escribid la calle y el número/)).toBeVisible();
+    await expect(addressField).toBeFocused();
+    await addressField.fill('Carrer de la Concòrdia, 12');
+    await page.getByRole('button', { name: 'Guardar el domicilio fiscal' }).click();
+    await server(page.getByTestId('approvals-notice').first()).toContainText('Domicilio fiscal guardado.');
+    await expect(submitBox).not.toContainText('el domicilio fiscal de la entidad');
 
     // --- Cuatro documentos al cubo privado ---
     for (const kind of KINDS) {
@@ -126,8 +144,8 @@ test.describe('Panel de la entidad: documentos del titular y ajustes', () => {
     await expect(page.getByLabel('CIF del titular')).toHaveCount(0);
     await expect(page.getByText(cif)).toBeVisible();
     await withE2eDb(async (db) => {
-      const { rows } = await db.query(`SELECT "kybStatus", cif FROM "Organization" WHERE slug = $1`, [slug]);
-      expect(rows[0]).toEqual({ kybStatus: 'SUBMITTED', cif });
+      const { rows } = await db.query(`SELECT "kybStatus", cif, "fiscalAddress" FROM "Organization" WHERE slug = $1`, [slug]);
+      expect(rows[0]).toEqual({ kybStatus: 'SUBMITTED', cif, fiscalAddress: 'Carrer de la Concòrdia, 12' });
       const files = await db.query(`SELECT f.visibility, f."retainUntil" FROM "KybDocument" k JOIN "FileAsset" f ON f.id = k."fileId" JOIN "Organization" o ON o.id = k."organizationId" WHERE o.slug = $1`, [slug]);
       expect(files.rows).toHaveLength(5);
       expect(files.rows.every((row) => row.visibility === 'PRIVATE' && row.retainUntil !== null)).toBe(true);

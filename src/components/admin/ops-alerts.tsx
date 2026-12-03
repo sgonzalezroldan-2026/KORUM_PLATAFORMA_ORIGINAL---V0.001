@@ -4,7 +4,9 @@ import { chargebackReference } from '@/core/finance/chargeback-review-rules';
 import { Link } from '@/i18n/navigation';
 import type { ConsoleAlert, ConsoleJobRun } from '@/repositories/console.repository';
 import { BlockedMoneyAlert } from './blocked-money-alert';
+import { InvoiceManualAlert } from './invoice-manual-alert';
 import { RequeueEmailsButton, ResolveAlertButton, StuckResolver } from './alert-actions';
+import { SponsorInvoiceDecision } from './sponsor-invoice-decision';
 
 /** Tipos de descuadre que la conciliación puede registrar (`detailJson.kind`): cualquier otro valor no se pinta (no tiene texto). */
 const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH', 'CHARGEBACK_MISMATCH', 'REFUNDS_PAYABLE_MISMATCH']);
@@ -51,6 +53,13 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                     {t(`alerts.risk.${alert.risk.kind}`, { count: alert.risk.count, charges: alert.risk.charges, days: alert.risk.windowDays, pct: format.number(alert.risk.rateBps / 10_000, { style: 'percent', maximumFractionDigits: 2 }) })}
                   </span>
                 ) : null}
+                {alert.invoice?.kind === 'PENDING' ? (
+                  <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="invoice-pending-detail">
+                    {t(`alerts.invoicePending.${alert.invoice.target}`)}
+                    {alert.invoice.reason ? ` · ${t(`alerts.invoicePending.reason.${alert.invoice.reason}`)}` : ''}
+                    {`. ${t(alert.invoice.manual ? 'alerts.invoicePending.manual' : 'alerts.invoicePending.retry')}`}
+                  </span>
+                ) : null}
                 {alert.stuckNotice ? (
                   <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="stuck-notice-detail">
                     {t(`alerts.stuckNotice.${alert.stuckNotice.notice}`, { order: alert.stuckNotice.order ?? '—' })}
@@ -75,6 +84,10 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                 </Link>
                 <ResolveAlertButton alertId={alert.id} describedBy={`alert-title-${alert.id}`} />
               </div>
+            ) : alert.invoice?.kind === 'CHARGEBACK_DECISION' ? (
+              <SponsorInvoiceDecision alertId={alert.id} describedBy={`alert-title-${alert.id}`} />
+            ) : alert.invoice?.kind === 'PENDING' ? (
+              alert.invoice.manual ? <InvoiceManualAlert alertId={alert.id} describedBy={`alert-title-${alert.id}`} /> : null
             ) : (alert.type === 'REFUND_STUCK' || alert.type === 'INVOICE_STUCK') && alert.resolvableId !== null ? (
               <StuckResolver alertType={alert.type} id={alert.resolvableId} />
             ) : (

@@ -6,8 +6,8 @@ const DATE = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
 
 /**
  * Facturas Veri*factu de la entidad, de la más reciente a la más antigua (las 100 últimas): número, fecha, concepto, total y estado ante el proveedor.
- * Una rectificativa (`R1`) lo dice con texto y su importe puede ser negativo. Solo lectura: reenviar o resolver una factura atascada se hace desde su
- * alerta en la portada.
+ * Una rectificativa (`R1`, `R5`) lo dice con texto y su importe puede ser negativo; una simplificada (`F2`, `R5`, Sprint 5.20b) es la de quien compra. Cada una
+ * se descarga en PDF. Reenviar o resolver una factura atascada se hace desde su alerta en la portada.
  */
 export async function OrgInvoices({ invoices, locale }: { invoices: OrgInvoiceView[]; locale: string }) {
   const t = await getTranslations({ locale, namespace: 'admin.org360.invoices' });
@@ -42,7 +42,16 @@ export async function OrgInvoices({ invoices, locale }: { invoices: OrgInvoiceVi
             <tr key={invoice.id} data-invoice={invoice.invoiceNumber}>
               <th scope="row" className="px-2 py-2 text-start font-mono text-sm font-bold">
                 {invoice.invoiceNumber}
-                {invoice.invoiceType === 'R1' ? <span className="ms-2 rounded bg-amber-100 px-1.5 py-0.5 font-sans text-xs text-amber-950">{t('rectification')}</span> : null}
+                {invoice.invoiceType === 'R1' || invoice.invoiceType === 'R5' ? <span className="ms-2 rounded bg-amber-100 px-1.5 py-0.5 font-sans text-xs text-amber-950">{t('rectification')}</span> : null}
+                {invoice.invoiceType === 'F2' || invoice.invoiceType === 'R5' ? <span className="ms-2 rounded bg-varsity-navy/10 px-1.5 py-0.5 font-sans text-xs text-varsity-navy">{t('simplified')}</span> : null}
+                <a
+                  href={`/api/admin/facturas/${invoice.id}?lang=${locale}`}
+                  className="ms-2 inline-flex min-h-11 min-w-11 items-center justify-center font-sans text-sm underline underline-offset-4"
+                  aria-label={t('download', { number: invoice.invoiceNumber })}
+                  data-testid={`org-invoice-pdf-${invoice.id}`}
+                >
+                  {t('pdf')}
+                </a>
               </th>
               <td className="px-2 py-2 whitespace-nowrap">{format.dateTime(new Date(invoice.issuedAt), DATE)}</td>
               <td className="px-2 py-2">{invoice.concept}</td>

@@ -107,6 +107,10 @@
 | **Ley 49/2002 (`ley49`)** | Régimen fiscal del mecenazgo. Solo con `ley49VerifiedAt` se emiten certificados fiscales y el Modelo 182. |
 | **Modelo 182** | Declaración informativa anual de donativos a la AEAT. |
 | **Justificante nominativo** | Documento de la aportación sin efectos fiscales (entidades sin Ley 49/2002). |
+| **Factura completa** | Factura de KORUM con los datos del destinatario (razón social, NIF y domicilio fiscal): a la entidad, una por liquidación, por todo lo que KORUM retiene (comisión, mantenimiento y pasarela, cada uno en su línea); al comercio, por su gestión. Serie `FAC` (Sprint 5.20b). |
+| **Factura simplificada** | Factura de KORUM sin datos de quien compra, por los Gastos de gestión digital de una entrada o de unos vales, o por la gestión de Mi Hucha. Va dentro del email del recibo, con «IVA incluido» y un enlace al PDF. Serie `FS` (Sprint 5.20b). La aportación voluntaria no se factura. |
+| **Rectificativa** | Factura que corrige otra y dice cuál: por diferencias, en negativo, cuando se devuelve lo facturado (series `REC` de una completa y `RFS` de una simplificada). Una factura emitida nunca se cambia ni se borra (Sprint 5.20b). |
+| **Domicilio fiscal de la entidad** | Calle y número del titular, que exige la factura completa (decisión 183). Se escribe en el alta o en *Ajustes* y es obligatorio para enviar los documentos a verificar; si falta, la liquidación sale igual y la consola avisa. |
 | **Veri\*factu** | Sistema de la AEAT para facturas verificables (huella encadenada y QR). KORUM factura a través de un proveedor homologado. |
 | **HMAC** | Huella con clave de un dato (NIF, IP) que permite buscarlo sin guardarlo en claro. |
 | **EIPD** | Evaluación de impacto en protección de datos. |

@@ -1759,6 +1759,25 @@
         "gateway": "Línea de la pasarela de pago"
       },
       "cta": "Abrir la campaña en el Estudio"
+    },
+    "invoice": {
+      "title": "Tu factura simplificada",
+      "number": "Factura",
+      "numberValue": "{number} · {date}",
+      "line": {
+        "DIGITAL_FEE": "Gastos de gestión digital (IVA incluido)",
+        "PLEDGE_FEE": "Gestión de Mi Hucha (IVA incluido)",
+        "BRACKET_FEE": "Comisión de la plataforma (IVA incluido)",
+        "MAINTENANCE_FEE": "Mantenimiento de la plataforma (IVA incluido)",
+        "GATEWAY_FEE": "Pasarela de pago (IVA incluido)",
+        "SPONSOR_FEE": "Gestión de la aportación (IVA incluido)"
+      },
+      "base": "Base imponible",
+      "tax": "Cuota de IVA (21 %)",
+      "rectified": "Rectificada por devoluciones",
+      "note": "La emite {issuer} (NIF {taxId}) por su servicio de gestión. El precio de las entradas o de los vales, o la aportación, lo recibe la entidad y no forma parte de la factura.",
+      "pending": "Tu factura simplificada se está preparando: la tendrás en este mismo enlace en cuanto esté lista.",
+      "download": "Descargar la factura en PDF"
     }
   },
   "nav": {
@@ -2557,6 +2576,7 @@
       "province": "Provincia",
       "city": "Municipio",
       "postalCode": "Código postal",
+      "fiscalAddress": "Domicilio fiscal (calle y número, opcional)",
       "legalName": "Razón social del titular",
       "legalForm": "Forma jurídica",
       "centerOwnership": "Titularidad del colegio",
@@ -2576,6 +2596,7 @@
       "name": "Como os conocen las familias, p. ej. «CEIP Cervantes».",
       "slug": "Quedará así: {url}. Solo minúsculas, números y guiones.",
       "legalName": "P. ej. «AFA CEIP Cervantes» o «Club Bàsquet Vallès».",
+      "fiscalAddress": "Sale en las facturas de KORUM a la entidad, junto con el municipio y el código postal. Podéis añadirlo ahora o después en Ajustes, pero lo necesitamos para revisar vuestros documentos.",
       "publicSchool": "Un colegio público se da de alta a través de su AMPA/AFA.",
       "ley49": "Solo si la entidad lo puede acreditar. Si no, las familias recibirán un justificante nominativo.",
       "ley49Owner": "La titularidad de un colegio privado o concertado no puede emitir certificados de donación por aquí.",
@@ -2651,6 +2672,7 @@
       "provinceCode": "Elige la provincia.",
       "city": "Escribe el municipio.",
       "postalCode": "El código postal tiene 5 cifras.",
+      "fiscalAddress": "Escribe la calle y el número (de 5 a 200 caracteres, sin enlaces ni emails).",
       "legalName": "Escribe la razón social del titular.",
       "legalForm": "Elige la forma jurídica.",
       "centerOwnership": "Elige la titularidad del colegio.",
@@ -2726,6 +2748,8 @@
   "panel": {
     "headerSubtitle": "Panel de la entidad",
     "welcome": "Hola, {name}",
+    "fiscalAddressMissing": "Añadid el domicilio fiscal de la entidad: sale en las facturas de KORUM.",
+    "fiscalAddressCta": "Añadirlo en Ajustes",
     "intro": "Desde aquí gestionaréis las ideas, las campañas y los pagos, siempre con las firmas que haya decidido la entidad.",
     "wallet": {
       "title": "Hucha de la entidad",
@@ -3545,7 +3569,28 @@
             "FORBIDDEN": "No tenéis permiso para cambiar estos datos.",
             "generic": "No se han podido guardar. Probad de nuevo en unos segundos."
           },
-          "required": "Los dos datos son obligatorios para enviar los documentos."
+          "required": "La razón social, el CIF y el domicilio fiscal son obligatorios para enviar los documentos."
+        },
+        "fiscalAddress": {
+          "title": "Domicilio fiscal de la entidad",
+          "intro": "La calle y el número que salen en las facturas de KORUM a la entidad. Es obligatorio para enviar los documentos a revisión y podéis cambiarlo cuando queráis.",
+          "label": "Domicilio fiscal (calle y número)",
+          "hint": "Con el código postal, el municipio y la provincia del alta: {place}.",
+          "hintNoPlace": "Se añade al código postal, el municipio y la provincia del alta.",
+          "requiredToSubmit": "Es obligatorio para enviar los documentos a revisión.",
+          "missing": "Sin indicar",
+          "save": "Guardar el domicilio fiscal",
+          "saving": "Guardando…",
+          "saved": "Domicilio fiscal guardado.",
+          "errors": {
+            "TOO_SHORT": "Escribid la calle y el número (al menos 5 caracteres).",
+            "TOO_LONG": "Es demasiado largo: como máximo 200 caracteres.",
+            "HIDDEN_CHARACTERS": "Hay caracteres no visibles o de control: borradlos y volved a escribirlo.",
+            "LINK_LIKE": "Escribid solo la calle y el número, sin enlaces ni direcciones de email.",
+            "INVALID": "Revisad el domicilio: de 5 a 200 caracteres, sin enlaces ni emails.",
+            "FORBIDDEN": "No tenéis permiso para cambiar el domicilio fiscal.",
+            "generic": "No se ha podido guardar. Probad de nuevo en unos segundos."
+          }
         },
         "documents": {
           "legend": "Documentos",
@@ -3618,11 +3663,12 @@
           "ready": "Está todo: ya podéis enviarlos a revisión.",
           "missingTitle": "Para enviarlos falta:",
           "missingCif": "el CIF del titular",
+          "missingFiscalAddress": "el domicilio fiscal de la entidad",
           "button": "Enviar los documentos a revisión",
           "sending": "Enviando…",
           "sent": "Documentos enviados. Os avisaremos por email cuando estén revisados.",
           "errors": {
-            "INCOMPLETE": "Aún falta algún documento o el CIF del titular.",
+            "INCOMPLETE": "Aún falta algún documento, el CIF del titular o el domicilio fiscal.",
             "LOCKED": "Ya estaban enviados: recargad la página.",
             "FORBIDDEN": "No tenéis permiso para enviar estos documentos.",
             "generic": "No se han podido enviar. Probad de nuevo en unos segundos."
@@ -4963,7 +5009,8 @@
         "photosCta": "Subir las fotos del Antes y el Después",
         "automatic": "Entrega automática",
         "automaticNote": "La entregó la plataforma, sin firmas, porque nadie la había liquidado y ya había llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET). No tenéis que firmar ni justificar nada.",
-        "automaticNotePending": "La plataforma la está entregando, sin firmas, porque nadie la había liquidado y ya había llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET). No tenéis que firmar ni justificar nada."
+        "automaticNotePending": "La plataforma la está entregando, sin firmas, porque nadie la había liquidado y ya había llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET). No tenéis que firmar ni justificar nada.",
+        "korumInvoice": "Factura de KORUM {number} (PDF)"
       },
       "surplus": "Incluye {surplus} recaudados por encima de la meta (la reserva adicional del proyecto). De ellos, {fee} son la comisión de KORUM y {gateway}, la pasarela de esos pagos; para el proyecto quedan {net}.",
       "autoDelivery": "Si nadie la liquida antes, a partir del {date} la plataforma entregará todo el dinero, de forma automática y sin firmas, a la cuenta verificada de la entidad.",
@@ -5574,7 +5621,7 @@
       "PRIVACY_ERASURE_FAILED": "Falló la supresión de una cuenta inactiva",
       "EMAIL_DELIVERY_FAILED": "Hay emails que no se pueden enviar",
       "TRUSTED_IP_MISSING": "No llega la IP de las familias al firmar ideas: todas quedarían en el mismo grupo",
-      "INVOICE_RECTIFY_PENDING": "Factura del fee de un comercio devuelto o con contracargo, pendiente de rectificar",
+      "INVOICE_RECTIFY_PENDING": "Factura de la gestión de un comercio devuelto o con contracargo, pendiente de rectificar o de decidir",
       "ACTIVITY_FUND_WINDOW": "Fondo de actividades cerca del plazo de 90 días (o pasado)",
       "SPONSOR_MONEY_BLOCKED": "Dinero de un comercio bloqueado con su plazo corriendo",
       "PAYOUT_BLOCKED": "Liquidación de campaña bloqueada: hay repartos que no se pueden enviar ni replanificar",
@@ -5584,7 +5631,9 @@
       "AUTO_DELIVERY_BLOCKED": "Entrega automática bloqueada: le toca y algo la impide (no ha salido nada)",
       "CHARGEBACK_IN_REVIEW": "Contracargo en revisión: se reclamó con la tarjeta un pago de algo ya liquidado o ya devuelto",
       "PAYMENT_NOTICE_STUCK": "Aviso de PAYCOMET sin procesar desde hace más de un día",
-      "ENTITY_RISK_RATE": "Entidad con muchos contracargos o devoluciones"
+      "ENTITY_RISK_RATE": "Entidad con muchos contracargos o devoluciones",
+      "INVOICE_PENDING": "Factura pendiente de emitir",
+      "INVOICE_RECIPIENT_INCOMPLETE": "Factura emitida a una entidad sin domicilio fiscal"
     },
     "fundsTitle": "{count, plural, =0 {Fondos de actividades} one {Fondos de actividades · # entidad} other {Fondos de actividades · # entidades}}",
     "fundsNone": "Ninguna entidad tiene dinero en su Fondo de actividades.",
@@ -5891,6 +5940,46 @@
         "CHARGEBACK": "Contracargo del pedido {order}",
         "REFUND": "Devolución del pedido {order}",
         "since": "recibido el {date}"
+      },
+      "invoicePending": {
+        "PURCHASE": "Factura simplificada de una compra (entradas, vales o Mi Hucha)",
+        "PAYOUT": "Factura de una liquidación a la entidad",
+        "reason": {
+          "ISSUER_MISSING": "faltan el NIF o la razón social de KORUM en Ajustes",
+          "ISSUER_CHANGED": "el NIF de KORUM cambió desde la factura original",
+          "RECIPIENT_TAX_ID": "la entidad no tiene un NIF válido"
+        },
+        "retry": "El dinero ya se movió; la tarea diaria de facturas la vuelve a intentar y la alerta se cierra sola al emitirla",
+        "manual": "El dinero ya se movió. La tarea diaria la vuelve a intentar y sale sola si la entidad corrige su NIF o si el NIF de KORUM de la factura original vuelve a estar en los ajustes; si no, emítela fuera con el NIF de la original y anótalo aquí",
+        "manualClose": "Cerrarla no emite la factura ni mueve dinero: solo deja constancia de que se ha emitido fuera.",
+        "manualResolved": "Alerta cerrada con tu nota."
+      },
+      "sponsorInvoice": {
+        "summary": "Decidir la factura de la gestión del comercio",
+        "legend": "Contracargo del pago de un comercio: su factura se mantiene salvo que la entidad emisora de la tarjeta indique fraude (la persona titular no autorizó el pago).",
+        "KEEP": {
+          "label": "Mantener la factura",
+          "hint": "No hay fraude: la gestión sigue siendo ingreso con su IVA y lo que no se cobró lo asume KORUM."
+        },
+        "VOID": {
+          "label": "Anular la factura (la entidad emisora de la tarjeta indica fraude)",
+          "hint": "Sale una factura rectificativa y la gestión deja de ser ingreso, con su IVA."
+        },
+        "save": "Guardar la decisión",
+        "saving": "Guardando…",
+        "doneVoid": "Factura anulada con su rectificativa",
+        "doneKeep": "Factura mantenida",
+        "outcome": {
+          "INVALID": "No se ha podido leer la petición. Recarga la página e inténtalo de nuevo.",
+          "REAUTH_REQUIRED": "Para decidirlo hace falta que vuelvas a poner tu código de verificación.",
+          "NOT_FOUND": "Esta alerta ya no corresponde a la factura de un comercio. Recarga la página.",
+          "NOT_OPEN": "Esta alerta ya está cerrada. Recarga la página.",
+          "CASE_OPEN": "Primero cierra el contracargo en «Contracargos»: hasta entonces no se sabe si el dinero se pierde.",
+          "CHARGEBACK_WON": "El contracargo se ganó ante la entidad emisora de la tarjeta: no hubo fraude y la factura se mantiene.",
+          "ALREADY_REFUNDED": "Este pago ya se había devuelto al comercio antes del contracargo: su gestión ya no es ingreso y la factura solo se puede anular.",
+          "ISSUER_MISSING": "Faltan el NIF o la razón social de KORUM en Ajustes: sin ellos no sale la rectificativa.",
+          "ISSUER_CHANGED": "El NIF de KORUM cambió desde que se emitió la factura: la rectificativa se gestiona a mano."
+        }
       }
     },
     "jobs": {
@@ -6247,6 +6336,7 @@
         "legalForm": "Forma jurídica",
         "vertical": "Tipo de entidad",
         "cif": "CIF",
+        "fiscalAddress": "Domicilio fiscal",
         "iban": "IBAN conectado",
         "destination": "Cuenta destino en Paycomet",
         "destinationYes": "Configurada",
@@ -6298,6 +6388,7 @@
         "newTab": "(se abre en una pestaña nueva)",
         "missing": "Falta",
         "cif": "CIF del titular",
+        "fiscalAddress": "Domicilio fiscal de la entidad",
         "openHint": "El documento se abre con un enlace que caduca a los 5 minutos. Contiene datos personales: no lo descargues sin necesidad.",
         "reviewTitle": "Tu decisión",
         "incomplete": "Faltan documentos o el CIF: puedes devolverlos con una nota, pero no verificarlos.",
@@ -6437,7 +6528,10 @@
           "ACCEPTED": "Aceptada",
           "ACCEPTED_WITH_ERRORS": "Aceptada con errores",
           "REJECTED": "Rechazada"
-        }
+        },
+        "download": "Descargar la factura {number} en PDF",
+        "simplified": "Simplificada",
+        "pdf": "PDF"
       },
       "business": {
         "title": "Lo que {name} aporta a KORUM",
@@ -10222,6 +10316,7 @@
         "image_published": "Imagen de la entidad publicada",
         "image_removed": "Imagen de la entidad retirada",
         "settings_updated": "Ajustes de la entidad cambiados",
+        "fiscal_address_updated": "Domicilio fiscal de la entidad cambiado",
         "general_email_rate_limited": "Ajustes: demasiados cambios del email general en un día",
         "tariffs_updated": "Tarifas de la entidad cambiadas",
         "suspended": "Entidad o campaña suspendida por KORUM",
@@ -10261,7 +10356,12 @@
         "registration_issue": "Problema al registrar una factura en Veri*factu",
         "registration_resolved": "El registro de una factura en Veri*factu se resolvió a mano",
         "registration_retry": "Se volvió a intentar registrar una factura en Veri*factu",
-        "registration_unknown": "No se sabe si una factura quedó registrada en Veri*factu"
+        "registration_unknown": "No se sabe si una factura quedó registrada en Veri*factu",
+        "simplified_issued": "Factura simplificada emitida a quien compra",
+        "simplified_rectified": "Factura simplificada rectificada por una devolución",
+        "chargeback_voided": "Anulada la factura de un comercio: la entidad emisora de la tarjeta indicó fraude",
+        "chargeback_kept": "Mantenida la factura de un comercio tras su contracargo",
+        "downloaded": "Factura de KORUM descargada en PDF"
       },
       "initiative": {
         "status_changed": "Cambio de estado de una campaña",
@@ -11044,5 +11144,43 @@
       "read": "Leer la política de privacidad",
       "summaryLabel": "Qué cambia:"
     }
+  },
+  "invoiceDocument": {
+    "title": {
+      "F1": "Factura",
+      "F2": "Factura simplificada",
+      "R1": "Factura rectificativa",
+      "R5": "Factura rectificativa simplificada"
+    },
+    "number": "Número",
+    "issuedAt": "Fecha de expedición",
+    "rectifies": "Rectifica, por diferencias, la factura {number} del {date}.",
+    "issuer": "Emisor",
+    "recipient": "Destinatario",
+    "taxId": "NIF",
+    "recipientPurged": "Los datos del destinatario se borraron al cumplirse su plazo de conservación.",
+    "concept": "Concepto",
+    "detail": "Detalle",
+    "lineAmounts": "Base {base} · IVA {rate}: {tax} · Total {total}",
+    "line": {
+      "BRACKET_FEE": "Comisión de la plataforma por la campaña",
+      "MAINTENANCE_FEE": "Cargo de mantenimiento de la plataforma",
+      "GATEWAY_FEE": "Coste de la pasarela de pago (PAYCOMET)",
+      "DIGITAL_FEE": "Gastos de gestión digital",
+      "PLEDGE_FEE": "Gestión de Mi Hucha",
+      "SPONSOR_FEE": "Gestión de la aportación del comercio"
+    },
+    "totals": "Totales",
+    "base": "Base imponible",
+    "tax": "Cuota de IVA ({rate})",
+    "total": "Total",
+    "vatIncluded": "IVA incluido",
+    "notes": "Notas",
+    "note": {
+      "purchase": "Esta factura es del servicio de gestión de la plataforma KORUM. El precio de las entradas o de los vales, o la aportación, lo recibe la entidad y no forma parte de esta factura.",
+      "payout": "Esta factura recoge lo que la plataforma KORUM retuvo al liquidar la campaña: su comisión, el mantenimiento y el coste de la pasarela de pago, que KORUM paga a PAYCOMET. Lo que recibió la entidad no forma parte de esta factura.",
+      "sponsor": "Esta factura es de la gestión de la plataforma KORUM sobre la aportación del comercio. La aportación la recibe la entidad y no forma parte de esta factura."
+    },
+    "generated": "Documento generado el {date}."
   }
 }

@@ -53,3 +53,24 @@ export async function purgeSponsorBilling(db: Db, now: Date, limit: number): Pro
   if (orphans.length > 0) purged += (await db.sponsor.updateMany({ where: { id: { in: orphans.map((row) => row.id) }, billingPurgedAt: null }, data: empty })).count;
   return purged;
 }
+
+/**
+ * Destinatario de las facturas completas de KORUM (tabla de plazos §3.1, Sprint 5.20b): 6 años desde el cierre del ejercicio en que se emitió cada una se borran su
+ * nombre, su NIF y su domicilio. Quedan el número, los importes, las líneas y la huella encadenada, y la factura dice que su destinatario se borró. Las
+ * simplificadas no tienen destinatario. La base de datos solo deja tocar el destinatario para esto (`Invoice_immutable_guard`).
+ */
+export async function purgeInvoiceRecipients(db: Db, now: Date, limit: number): Promise<number> {
+  const due = await db.invoice.findMany({
+    where: { purgedAt: null, issuedAt: { lt: fiscalCutoff(now, RETENTION.fiscalYears) }, OR: [{ recipientName: { not: null } }, { recipientTaxIdEnc: { not: null } }, { recipientAddress: { not: null } }] },
+    orderBy: { id: 'asc' },
+    take: limit,
+    select: { id: true }
+  });
+  if (due.length === 0) return 0;
+  return (
+    await db.invoice.updateMany({
+      where: { id: { in: due.map((row) => row.id) }, purgedAt: null },
+      data: { recipientName: null, recipientTaxIdEnc: null, recipientTaxIdKeyVersion: null, recipientAddress: null, purgedAt: now }
+    })
+  ).count;
+}

@@ -30,7 +30,9 @@ export async function issueFeeInvoice(tx: Db, sponsor: SponsorRow, order: string
       organizationId: sponsor.organizationId,
       issuerTaxId: invoicing.issuerTaxId,
       issuerName: invoicing.issuerName,
-      recipientName: sponsor.name,
+      // La razón social y el domicilio de facturación, si el comercio dio unos distintos de su nombre y su dirección (Sprint 5.16b).
+      recipientName: sponsor.billingName.trim() || sponsor.name,
+      recipientAddress: sponsor.billingAddress.trim() || sponsor.address.trim() || null,
       recipientTaxId: sponsor.cifEnc ? openSponsorTaxId(invoicing.keyring, { organizationId: sponsor.organizationId, cifEnc: sponsor.cifEnc, cifKeyVersion: sponsor.cifKeyVersion }) : '',
       keyring: invoicing.keyring,
       concept:

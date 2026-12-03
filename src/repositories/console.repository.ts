@@ -5,7 +5,7 @@ import { loadInitiativePopup, type InitiativePopupView } from '@/services/admin/
 import { listOrganizationsForConsole, loadOrganization360, type Org360View, type OrgListRow } from '@/services/admin/org-360-data';
 import { loadPricingHealth, type PricingHealthView } from '@/services/admin/pricing-health-data';
 import type { BiFilters } from '@/core/finance/bi-summary';
-import { authorizeConsoleSession, requeueTemplateOf, resolvableIdOf } from '@/services/admin/console-alerts.service';
+import { authorizeConsoleSession, invoiceAlertKind, isManualInvoiceAlert, requeueTemplateOf, resolvableIdOf } from '@/services/admin/console-alerts.service';
 import { loadConsoleSupport, type ConsoleSupportView } from '@/services/admin/console-support.service';
 import { loadExemptCampaigns, type ExemptCampaignRow } from '@/services/admin/exempt-campaigns';
 import { countPendingExemptReviews, loadExemptReviewTray, type ExemptReviewTrayItem } from '@/services/admin/exempt-review-tray';
@@ -51,6 +51,22 @@ export interface ConsoleAlert {
   risk: RiskAlertDetail | null;
   /** Solo `PAYMENT_NOTICE_STUCK` (Sprint 5.20a3, N39): el aviso de PAYCOMET que no se pudo procesar. */
   stuckNotice: StuckNoticeDetail | null;
+  /** Facturas (Sprint 5.20b): pendiente de emitir (se cierra sola) o la del contracargo de un comercio, que decide el Super-Admin (decisión 182). */
+  invoice: InvoiceAlertDetail | null;
+}
+
+export type InvoiceAlertDetail =
+  | { kind: 'PENDING'; target: 'PURCHASE' | 'PAYOUT'; reason: 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID' | null; manual: boolean }
+  | { kind: 'CHARGEBACK_DECISION' };
+
+const PENDING_REASONS = new Set(['ISSUER_MISSING', 'ISSUER_CHANGED', 'RECIPIENT_TAX_ID']);
+
+export function invoiceAlertOf(alert: { type: string; targetType: string | null; detailJson: Prisma.JsonValue }): InvoiceAlertDetail | null {
+  const kind = invoiceAlertKind(alert);
+  if (kind === 'CHARGEBACK_DECISION') return { kind };
+  if (kind !== 'PENDING') return null;
+  const reason = objectOf(alert.detailJson).reason;
+  return { kind, target: alert.targetType === 'EscrowPayout' ? 'PAYOUT' : 'PURCHASE', reason: typeof reason === 'string' && PENDING_REASONS.has(reason) ? (reason as 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID') : null, manual: isManualInvoiceAlert(alert) };
 }
 
 export interface RiskAlertDetail {
@@ -192,7 +208,8 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
       figures: figuresOf(alert.type, alert.detailJson),
       autoDelivery: autoDeliveryOf(alert),
       risk: riskOf(alert.type, alert.detailJson),
-      stuckNotice: stuckNoticeOf(alert.type, alert.detailJson)
+      stuckNotice: stuckNoticeOf(alert.type, alert.detailJson),
+      invoice: invoiceAlertOf(alert)
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;

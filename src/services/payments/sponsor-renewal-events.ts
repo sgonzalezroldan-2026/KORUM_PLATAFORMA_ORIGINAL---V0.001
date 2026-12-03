@@ -135,7 +135,7 @@ export async function releaseHeldRenewalInTx(tx: Db, sponsorId: number, now: Dat
   if (previous.status !== 'APPROVED' && previous.status !== 'CREDIT_POOL') {
     // El año que renovaba se devolvió mientras esperaba (un contracargo): este pago ya no renueva nada y se devuelve entero, como al cobrarse con el año anterior
     // ya no vigente, con la rectificativa de su gestión (auditoría financiera del 5.16c, H7). Sin el NIF emisor no se puede rectificar: espera a la próxima pasada.
-    const invoice = await tx.invoice.findFirst({ where: { sponsorId: held.id, invoiceType: 'F1', rectifiedBy: { is: null } }, select: { id: true } });
+    const invoice = await tx.invoice.findFirst({ where: { sponsorId: held.id, invoiceType: 'F1', rectifications: { none: {} } }, select: { id: true } });
     if (invoice && !invoicing) throw new PaymentReconciliationError(`La renovación ${held.id} se debe devolver y falta el NIF emisor para rectificar su factura.`);
     const charge = await tx.contribution.findFirstOrThrow({ where: { sponsorId: held.id }, select: { id: true } });
     await approveRefundInTx(tx, charge.id, { cause: 'LATE_CHARGE', lateCharge: true, at: now });

@@ -182,6 +182,10 @@ export interface KorumOrganization {
   vertical: OrganizationVertical;
   province: string;
   provinceCode: string;
+  /** Municipio, código postal y calle del domicilio fiscal de la entidad de demostración (datos inventados): la dirección completa de las facturas de KORUM (decisión 183). */
+  city?: string;
+  postalCode?: string;
+  fiscalAddress?: string;
   contentLocale: Locale;
   signers: KorumSigner[];
   contactPhone: string;

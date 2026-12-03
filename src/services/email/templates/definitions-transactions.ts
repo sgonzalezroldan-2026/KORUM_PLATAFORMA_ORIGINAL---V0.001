@@ -71,6 +71,7 @@ const ticketPayload = z.object({
 export const ticketPass: TemplateDefinition<z.infer<typeof ticketPayload>> = {
   schema: ticketPayload,
   needs: 'initiative',
+  invoice: true,
   async build(payload, context) {
     const { t } = context;
     const initiative = requireInitiative(context, 'ticket.pass');
@@ -111,6 +112,7 @@ const refundPayload = z.object({ initiativeId: z.number().int().positive(), amou
 export const refundIssued: TemplateDefinition<z.infer<typeof refundPayload>> = {
   schema: refundPayload,
   needs: 'initiative',
+  invoice: true,
   build(payload, context): EmailContent {
     const { t } = context;
     const initiative = requireInitiative(context, 'refund.issued');

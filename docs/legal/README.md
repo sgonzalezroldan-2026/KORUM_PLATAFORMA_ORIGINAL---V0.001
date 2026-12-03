@@ -89,7 +89,7 @@ Los textos describen la plataforma **como saldrá a cobrar dinero real**, con la
 | Canjes de vales borrados al año de la liquidación | Tabla de plazos §3.6 | 5.14c |
 | El voto sigue unido a la aportación mientras esta se conserve | Privacidad §8; tabla de plazos §3.7 | 5.17 (hecho) |
 | Email general de la entidad (campo nuevo), al que se avisa de la baja y de cada liberación con firma única | Contrato de encargo §17; entidades §4.2 y §15.1 | 5.10d (hecho: lo crea y avisa de la baja y de una suspensión) y 5.19 (hecho: aviso de cada liberación; es opcional y, si cambia, se avisa a la dirección anterior) |
-| Destinatario de las facturas de KORUM vaciado a los 6 años | Tabla de plazos §3.1 | 5.20b |
+| Destinatario de las facturas de KORUM vaciado a los 6 años | Tabla de plazos §3.1 | 5.20b (hecho) |
 | Contrato de encargo aceptado con cada proveedor (también el de estadísticas y el de facturación) y sus datos en el Anexo III; copias de seguridad y registros con plazo | Contrato de encargo §10 y Anexo III; tabla de plazos §3.14; registro de actividades §1 | 6.1a y 6.1b |
 | Procedimientos escritos: brecha de seguridad (48 horas a la entidad, aviso a la Agencia en su nombre y aviso a las personas afectadas), solicitud de derechos fuera de *Mi cuenta*, entrega de la lista de accesos (30 días) y supresiones que se repiten tras restaurar una copia | Contrato de encargo §8, §11 y §12; tabla de plazos §3.14 | 6.1c |
 | Prueba de intrusión externa | Contrato de encargo, Anexo II; evaluación de impacto §9.1 | 6.1e |

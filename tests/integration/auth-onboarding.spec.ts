@@ -441,3 +441,24 @@ describe('firmantes: contraseña + TOTP, e invitación al cofirmante', () => {
     await expect(verifySuperadminSession(db, { userId: admin.id, sessionId: session.id, operation: 'settings.update' })).resolves.toMatchObject({ kind: 'verified-superadmin' });
   });
 });
+
+describe('alta autónoma: domicilio fiscal (decisión 183)', () => {
+  it('es opcional: sin él la entidad nace sin domicilio; con él se guarda limpio y la auditoría del alta no lo repite', async () => {
+    const without = await registerCommunity(db, registration(), context());
+    expect((await db.organization.findUniqueOrThrow({ where: { id: without.organizationId } })).fiscalAddress).toBeNull();
+    const blank = await registerCommunity(db, registration({ fiscalAddress: '   ' }), context());
+    expect((await db.organization.findUniqueOrThrow({ where: { id: blank.organizationId } })).fiscalAddress).toBeNull();
+    const withAddress = await registerCommunity(db, registration({ fiscalAddress: '  Carrer de la Concòrdia,   12 ' }), context());
+    expect((await db.organization.findUniqueOrThrow({ where: { id: withAddress.organizationId } })).fiscalAddress).toBe('Carrer de la Concòrdia, 12');
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'organization.registered', targetId: withAddress.organizationId } });
+    expect(JSON.stringify(audit.metadataJson)).not.toContain('Concòrdia');
+  });
+
+  it('un domicilio demasiado corto, con enlaces o con caracteres de control no crea nada y se señala el campo', async () => {
+    for (const fiscalAddress of ['C/ 1', 'Calle Mayor 5 www.estafa.example', 'Calle\u0000Mayor 5']) {
+      const input = registration({ fiscalAddress });
+      await expect(registerCommunity(db, input, context())).rejects.toMatchObject({ failure: { code: 'INVALID', fields: ['fiscalAddress'] } });
+      expect(await db.organization.count({ where: { slug: input.slug } })).toBe(0);
+    }
+  });
+});

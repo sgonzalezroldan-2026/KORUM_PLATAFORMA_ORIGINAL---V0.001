@@ -1,4 +1,5 @@
-import { kybReadiness, requiredKybKinds, settingsFromColumns, type EntitySettingsInput, type KybDocumentKind, type KybReadiness, type KybStatus } from '@/core/panel/entity-settings-rules';
+import { kybSubmitReadiness, requiredKybKinds, settingsFromColumns, type EntitySettingsInput, type KybDocumentKind, type KybStatus, type KybSubmitReadiness } from '@/core/panel/entity-settings-rules';
+import { fiscalPlaceOf } from '@/core/onboarding/fiscal-address';
 import { canOpenKybDocument } from '@/core/panel/kyb-access';
 import { accentByHex, type EntityAccentId } from '@/core/brand/entity-palette';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
@@ -47,7 +48,11 @@ export interface EntitySettingsData {
     otherSigners: KybOtherSigner[];
     /** Documentos que se sustituyeron y se conservan por ley (no se enseñan, solo cuántos). */
     replacedCount: number;
-    readiness: KybReadiness;
+    readiness: KybSubmitReadiness;
+    /** Calle y número del domicilio fiscal (decisión 183), o `null` si aún no lo hay. */
+    fiscalAddress: string | null;
+    /** Código postal, municipio y provincia que ya tiene la entidad: con la calle forman la dirección de la factura. */
+    fiscalPlace: string;
   };
   settings: EntitySettingsInput;
   /** Grupos de participación e identidad visual (Sprint 4.2e). */
@@ -68,6 +73,10 @@ export async function loadEntitySettings(db: KorumPrismaClient, actor: SessionAc
         legalName: true,
         legalForm: true,
         cif: true,
+        fiscalAddress: true,
+        postalCode: true,
+        city: true,
+        province: true,
         ley49: true,
         ley49VerifiedAt: true,
         kybSubmittedAt: true,
@@ -127,7 +136,9 @@ export async function loadEntitySettings(db: KorumPrismaClient, actor: SessionAc
       })),
       otherSigners: signers.map((signer) => ({ userId: signer.userId, name: signer.user.name.trim(), roleLabel: signer.roleLabel })),
       replacedCount,
-      readiness: kybReadiness({ ley49: organization.ley49, cif: organization.cif, currentKinds: documents.map((document) => document.kind) })
+      readiness: kybSubmitReadiness({ ley49: organization.ley49, cif: organization.cif, fiscalAddress: organization.fiscalAddress, currentKinds: documents.map((document) => document.kind) }),
+      fiscalAddress: organization.fiscalAddress,
+      fiscalPlace: fiscalPlaceOf(organization)
     },
     settings: settingsFromColumns(organization),
     groups: participationGroupsView(organization.vertical, organization.participationGroupsJson),

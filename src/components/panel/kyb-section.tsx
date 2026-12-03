@@ -8,6 +8,7 @@ import { FormAlert } from '@/components/auth/auth-ui';
 import { canEditKyb } from '@/core/panel/entity-settings-rules';
 import type { EntitySettingsData } from '@/services/panel/entity-settings-data';
 import { useApprovalsNotice } from './approvals-notice';
+import { FiscalAddressForm } from './fiscal-address-form';
 import { KybDocumentRow } from './kyb-document-row';
 import { KybIdentityForm } from './kyb-identity-form';
 
@@ -33,7 +34,7 @@ export function KybSection({ orgSlug, kyb, canEdit, maxBytes, legalFormLabel }: 
   const [busy, setBusy] = useState(false);
   const editable = canEdit && canEditKyb(kyb.status);
   const date = kyb.submittedAt ? format.dateTime(new Date(kyb.submittedAt), { dateStyle: 'long', timeZone: 'Europe/Madrid' }) : '';
-  const missing = [...kyb.readiness.missing.map((kind) => t(`documents.kinds.${kind}.title`)), ...(kyb.readiness.missingTaxId ? [t('submit.missingCif')] : [])];
+  const missing = [...kyb.readiness.missing.map((kind) => t(`documents.kinds.${kind}.title`)), ...(kyb.readiness.missingTaxId ? [t('submit.missingCif')] : []), ...(kyb.readiness.missingFiscalAddress ? [t('submit.missingFiscalAddress')] : [])];
 
   async function submit() {
     setBusy(true);
@@ -93,6 +94,14 @@ export function KybSection({ orgSlug, kyb, canEdit, maxBytes, legalFormLabel }: 
         )}
       </section>
 
+      <section aria-labelledby="kyb-address-title" id="domicilio-fiscal" className="korum-trust-vault flex min-w-0 scroll-mt-4 flex-col gap-3 p-4">
+        <h3 id="kyb-address-title" className="font-corp text-lg font-extrabold text-varsity-navy">
+          {t('fiscalAddress.title')}
+        </h3>
+        <p className="text-sm text-ink-soft">{t('fiscalAddress.intro')}</p>
+        <FiscalAddressForm orgSlug={orgSlug} fiscalAddress={kyb.fiscalAddress} place={kyb.fiscalPlace} canEdit={canEdit} requiredToSubmit={editable} onSaved={notify} />
+      </section>
+
       <section aria-labelledby="kyb-documents-title" className="flex flex-col gap-3">
         <h3 id="kyb-documents-title" className="font-corp text-lg font-extrabold text-varsity-navy">
           {t('documents.legend')}
@@ -110,7 +119,7 @@ export function KybSection({ orgSlug, kyb, canEdit, maxBytes, legalFormLabel }: 
           {kyb.readiness.ready ? (
             <p className="font-semibold text-emerald-900">{t('submit.ready')}</p>
           ) : (
-            <div className="text-sm text-ink">
+            <div className="text-sm text-ink" aria-live="polite">
               <p className="font-bold">{t('submit.missingTitle')}</p>
               <ul className="list-disc ps-6">
                 {missing.map((item) => (

@@ -92,6 +92,8 @@ export interface PayoutHistoryView {
   underReview: boolean;
   /** Cerrada sin las dos fotos: el siguiente paso de la entidad (EXPERIENCIA §4, `payout.executed`). */
   photosMissing: boolean;
+  /** Factura de KORUM por lo que retuvo (comisión, mantenimiento y pasarela; Sprint 5.20b). `null` si no retuvo nada o aún está pendiente de emitir. */
+  korumInvoice: { id: number; number: string } | null;
 }
 
 export interface CampaignPayoutsView {
@@ -203,7 +205,8 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       automatic: row.autoDeliveredAt !== null,
       executedAt: row.executedAt?.toISOString() ?? null,
       underReview,
-      photosMissing: row.initiative.status === 'CLOSED' && (row.initiative.beforeFileId === null || row.initiative.afterFileId === null)
+      photosMissing: row.initiative.status === 'CLOSED' && (row.initiative.beforeFileId === null || row.initiative.afterFileId === null),
+      korumInvoice: row.invoices[0] ? { id: row.invoices[0].id, number: row.invoices[0].invoiceNumber } : null
     };
   });
   return {

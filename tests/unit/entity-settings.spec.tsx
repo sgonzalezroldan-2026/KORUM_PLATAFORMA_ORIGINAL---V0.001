@@ -13,6 +13,7 @@ import {
   kybIdentitySchema,
   kybReadiness,
   kybRetainUntil,
+  kybSubmitReadiness,
   requiredKybKinds,
   settingsFieldIssues,
   settingsFromColumns,
@@ -32,9 +33,10 @@ vi.mock('@/i18n/navigation', () => ({
 }));
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
-const actions = { saveKybIdentityAction: vi.fn(), submitKybAction: vi.fn(), saveEntitySettingsAction: vi.fn() };
+const actions = { saveKybIdentityAction: vi.fn(), saveFiscalAddressAction: vi.fn(), submitKybAction: vi.fn(), saveEntitySettingsAction: vi.fn() };
 vi.mock('@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/ajustes/actions', () => ({
   saveKybIdentityAction: (...args: unknown[]) => actions.saveKybIdentityAction(...args),
+  saveFiscalAddressAction: (...args: unknown[]) => actions.saveFiscalAddressAction(...args),
   submitKybAction: (...args: unknown[]) => actions.submitKybAction(...args),
   saveEntitySettingsAction: (...args: unknown[]) => actions.saveEntitySettingsAction(...args)
 }));
@@ -60,7 +62,9 @@ const kyb = (overrides: Partial<EntitySettingsData['kyb']> = {}): EntitySettings
     documents: [{ id: 4, kind: 'STATUTES' as const, uploadedAt: '2026-11-05T10:00:00.000Z', mimeType: 'application/pdf', sizeBytes: 1_258_291, canOpen: true, holderIsViewer: false }],
     otherSigners: [],
     replacedCount: 0,
-    readiness: kybReadiness({ ley49: false, cif: null, currentKinds: ['STATUTES'] })
+    readiness: kybSubmitReadiness({ ley49: false, cif: null, fiscalAddress: null, currentKinds: ['STATUTES'] }),
+    fiscalAddress: null as string | null,
+    fiscalPlace: '08201 Sabadell, Barcelona'
   };
   return { ...base, ...overrides };
 };
@@ -80,6 +84,14 @@ describe('Sprint 4.2c · reglas del KYB', () => {
     expect(kybReadiness({ ley49: true, cif: 'G08451296', currentKinds: all })).toEqual({ missing: [], missingTaxId: false, ready: true });
     expect(kybReadiness({ ley49: true, cif: null, currentKinds: all.slice(1) })).toEqual({ missing: ['TAX_ID_CARD'], missingTaxId: true, ready: false });
     // Un documento sobrante (Ley 49 subida antes de dejar de declararla) no estorba.
+    expect(kybReadiness({ ley49: false, cif: 'G08451296', currentKinds: all }).ready).toBe(true);
+  });
+
+  it('para enviar a revisión hace falta además el domicilio fiscal (decisión 183); la revisión del Super-Admin sigue mirando solo documentos y CIF', () => {
+    const all = requiredKybKinds(false);
+    expect(kybSubmitReadiness({ ley49: false, cif: 'G08451296', fiscalAddress: 'Calle Mayor 5', currentKinds: all })).toEqual({ missing: [], missingTaxId: false, missingFiscalAddress: false, ready: true });
+    expect(kybSubmitReadiness({ ley49: false, cif: 'G08451296', fiscalAddress: null, currentKinds: all })).toMatchObject({ missingFiscalAddress: true, ready: false });
+    expect(kybSubmitReadiness({ ley49: false, cif: 'G08451296', fiscalAddress: '   ', currentKinds: all }).ready).toBe(false);
     expect(kybReadiness({ ley49: false, cif: 'G08451296', currentKinds: all }).ready).toBe(true);
   });
 
@@ -136,6 +148,7 @@ describe('Sprint 4.2c · documentos del titular en el panel', () => {
     expect(screen.getByRole('button', { name: /Sustituir/ })).toBeInTheDocument();
     const missing = screen.getByTestId('kyb-submit');
     expect(missing).toHaveTextContent('el CIF del titular');
+    expect(missing).toHaveTextContent('el domicilio fiscal de la entidad');
     expect(missing).toHaveTextContent('Tarjeta de identificación fiscal (CIF)');
     expect(screen.queryByRole('button', { name: /Enviar los documentos/ })).toBeNull();
     // Nunca el bloque del prototipo: ni IBAN ni «cuenta bancaria».
@@ -145,7 +158,7 @@ describe('Sprint 4.2c · documentos del titular en el panel', () => {
   it('con todo listo se envía; el éxito se anuncia en el aviso de la sección y se refresca', async () => {
     const all = requiredKybKinds(false).map((kind, index) => ({ id: index + 1, kind, uploadedAt: '2026-11-05T10:00:00.000Z', mimeType: 'image/jpeg', sizeBytes: 300_000, canOpen: true, holderIsViewer: false }));
     actions.submitKybAction.mockResolvedValue({ status: 'OK' });
-    renderKyb(kyb({ cif: 'G08451296', documents: all, readiness: kybReadiness({ ley49: false, cif: 'G08451296', currentKinds: all.map((item) => item.kind) }) }));
+    renderKyb(kyb({ cif: 'G08451296', fiscalAddress: 'Carrer de la Concòrdia, 12', documents: all, readiness: kybSubmitReadiness({ ley49: false, cif: 'G08451296', fiscalAddress: 'Carrer de la Concòrdia, 12', currentKinds: all.map((item) => item.kind) }) }));
     expect(screen.getByText('Está todo: ya podéis enviarlos a revisión.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Enviar los documentos a revisión/ }));
     expect(actions.submitKybAction).toHaveBeenCalledWith('colegio-sol');
@@ -158,7 +171,8 @@ describe('Sprint 4.2c · documentos del titular en el panel', () => {
     const view = renderKyb(kyb({ status: 'SUBMITTED', submittedAt: '2026-11-08T10:00:00.000Z', cif: 'G08451296' }));
     expect(screen.getByTestId('kyb-status')).toHaveTextContent(/Enviados el 8 de noviembre de 2026/);
     expect(screen.getByTestId('kyb-status')).toHaveTextContent('escribid a soporte');
-    expect(screen.queryByRole('button')).toBeNull();
+    // Con los documentos enviados solo queda abierto el domicilio fiscal (decisión 183): sigue pudiéndose cambiar o completar.
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Guardar el domicilio fiscal']);
     expect(screen.getByText('G08451296')).toBeInTheDocument();
     view.unmount();
     renderKyb(kyb({ status: 'REJECTED', reviewNote: 'Falta la segunda cara del DNI.' }));
@@ -182,6 +196,46 @@ describe('Sprint 4.2c · documentos del titular en el panel', () => {
     expect(cif).toHaveAttribute('aria-invalid', 'true');
     expect(cif).toHaveFocus();
     expect(actions.saveKybIdentityAction).not.toHaveBeenCalled();
+  });
+
+  it('el domicilio fiscal (decisión 183) es obligatorio para enviar: el campo lo dice, el error va junto al campo con el foco y un guardado válido avisa y refresca', async () => {
+    actions.saveFiscalAddressAction.mockResolvedValue({ status: 'OK' });
+    renderKyb(kyb());
+    const field = screen.getByLabelText('Domicilio fiscal (calle y número)');
+    expect(field).toBeRequired();
+    expect(screen.getByText(/Es obligatorio para enviar los documentos a revisión\. Con el código postal, el municipio y la provincia del alta: 08201 Sabadell, Barcelona\./)).toBeInTheDocument();
+    await userEvent.type(field, 'Calle');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'C/ 1');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el domicilio fiscal' }));
+    expect(await screen.findByText(/Escribid la calle y el número \(al menos 5 caracteres\)/)).toBeInTheDocument();
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveFocus();
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Web www.estafa.example');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el domicilio fiscal' }));
+    expect(await screen.findByText(/sin enlaces ni direcciones de email/)).toBeInTheDocument();
+    expect(actions.saveFiscalAddressAction).not.toHaveBeenCalled();
+    await userEvent.clear(field);
+    await userEvent.type(field, '  Carrer de la Concòrdia,   12 ');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el domicilio fiscal' }));
+    await waitFor(() => expect(actions.saveFiscalAddressAction).toHaveBeenCalledWith('colegio-sol', { fiscalAddress: '  Carrer de la Concòrdia,   12 ' }));
+    await waitFor(() => expect(screen.getByTestId('approvals-notice')).toHaveTextContent('Domicilio fiscal guardado.'));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('un rechazo del servidor se dice junto al campo; sin permiso (Super-Admin) el domicilio se ve en solo lectura', async () => {
+    actions.saveFiscalAddressAction.mockResolvedValue({ status: 'ERROR', reason: 'INVALID', fields: ['fiscalAddress'] });
+    const view = renderKyb(kyb({ status: 'VERIFIED' }));
+    // Verificados: el domicilio sigue editable y ya no es obligatorio para enviar.
+    expect(screen.getByLabelText('Domicilio fiscal (calle y número)')).not.toBeRequired();
+    await userEvent.type(screen.getByLabelText('Domicilio fiscal (calle y número)'), 'Calle Mayor 5');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el domicilio fiscal' }));
+    expect(await screen.findByText(/Revisad el domicilio/)).toBeInTheDocument();
+    view.unmount();
+    renderKyb(kyb({ fiscalAddress: 'Calle Mayor 5' }), false);
+    expect(screen.getByText('Calle Mayor 5, 08201 Sabadell, Barcelona')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Domicilio fiscal (calle y número)')).toBeNull();
   });
 
   it('subir: sin fichero lo dice; un error de la ruta se dice junto al documento', async () => {

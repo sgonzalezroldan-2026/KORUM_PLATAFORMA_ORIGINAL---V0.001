@@ -145,7 +145,7 @@ export async function refundDuplicateRenewal(context: SponsorLinkContext & { inv
         const contributionId = target.contribution!.id;
         if (target.status !== 'CREDIT_POOL' || target.duplicateHeldUntil === null || target.duplicateHeldUntil.getTime() <= now.getTime()) throw new SponsorLinkError('CLOSED');
         if (target.renewals.length > 0) throw new SponsorLinkError('NEXT_PAID');
-        const invoice = await tx.invoice.findFirst({ where: { sponsorId: target.id, invoiceType: 'F1', rectifiedBy: { is: null } }, select: { id: true } });
+        const invoice = await tx.invoice.findFirst({ where: { sponsorId: target.id, invoiceType: 'F1', rectifications: { none: {} } }, select: { id: true } });
         if (invoice && !context.invoicing) throw new SponsorLinkError('INVOICING_UNAVAILABLE');
         // Primero la campaña del cobro, como la tarea que suelta la retención y como `approveRefundInTx`: las dos se ordenan. Después se reclama la retención: si la
         // tarea ganó, ya no queda nada retenido y no se devuelve.

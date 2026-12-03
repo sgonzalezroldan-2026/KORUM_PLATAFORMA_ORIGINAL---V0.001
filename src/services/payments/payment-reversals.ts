@@ -1,4 +1,5 @@
 import { postJournal, reverseJournal } from '@/core/finance/ledger.service';
+import { syncPurchaseInvoiceInTx } from '@/services/invoicing/purchase-invoices';
 import { PLEDGE_FEE_REASON } from '@/core/finance/partial-refund-review-rules';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
 import { PAYIN_KINDS, refundApprovalLines, refundExecutionLines } from '@/core/finance/payment-journals';
@@ -283,6 +284,8 @@ export async function approveRefundInTx(tx: Db, contributionId: number, options:
     lines: refundApprovalLines(withoutRefundedFee(payin.lines, rest?.alreadyCents ?? 0, contributionId), contribution.organizationId, rest?.restCents ?? contribution.totalChargedCents)
   });
   await removeFromInitiative(tx, contribution, at, payin);
+  // Lo que se devuelve de la gestión deshace su factura simplificada (rectificativa por diferencias, Sprint 5.20b).
+  await syncPurchaseInvoiceInTx(tx, contributionId, at, { mayIssue: false });
 }
 
 /** Registra que el dinero ya ha vuelto al medio de pago. Idempotente: lo pueden avisar la respuesta de la API y el webhook. */

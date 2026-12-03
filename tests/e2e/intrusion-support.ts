@@ -127,6 +127,8 @@ export interface Victim extends Targets {
   /** Ficheros privados de B: un documento del titular y la factura de su liquidación. */
   kybFileId: string;
   invoiceFileId: string;
+  /** Factura de KORUM a B por su liquidación (Sprint 5.20b). */
+  korumInvoiceId: number;
   /** Datos de B que no pueden aparecer en ninguna respuesta a quien ataca. */
   needles: string[];
 }
@@ -215,11 +217,20 @@ export async function prepareVictim(entity: RegisteredEntity): Promise<Victim> {
     const kybFileId = await file('KYB_DOCUMENT');
     const invoiceFileId = await file('PROVIDER_INVOICE');
     const document = await db.query(`INSERT INTO "KybDocument" ("organizationId", "kind", "fileId") VALUES ($1, 'STATUTES'::"KybDocumentKind", $2) RETURNING id`, [organizationId, kybFileId]);
-    await db.query(
+    const payout = await db.query(
       `INSERT INTO "EscrowPayout" ("organizationId", "initiativeId", "destinationType", "beneficiaryName", "providerInvoiceFileId", "requestedById", "netPaidCents", "korumFeeSettledCents")
-       VALUES ($1, $2, 'ORGANIZATION'::"PayoutDestination", 'Titular de la entidad B', $3, $4, 45000, 0)`,
+       VALUES ($1, $2, 'ORGANIZATION'::"PayoutDestination", 'Titular de la entidad B', $3, $4, 45000, 0) RETURNING id`,
       [organizationId, payoutCampaignId, invoiceFileId, director.userId]
     );
+    // La factura de KORUM a B por esa liquidación (Sprint 5.20b), en una serie propia de la prueba para no tocar la numeración de las facturas de verdad y ya
+    // aceptada, para que la tarea de envío no la recoja.
+    const invoiceSuffix = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
+    const korumInvoice = await db.query(
+      `INSERT INTO "Invoice" ("invoiceNumber", "series", "invoiceType", "organizationId", "payoutId", "recipientName", "recipientAddress", "concept", "baseAmountCents", "taxAmountCents", "totalAmountCents", "verifactuHash", "verifactuQrUrl", "verifactuStatus")
+       VALUES ($1, 'E2E', 'F1', $2, $3, 'Titular de la entidad B', 'Calle de la entidad B 1', 'Liquidación de la campaña de la entidad B', 4132, 868, 5000, $4, 'https://verifactu.example/intrusion', 'ACCEPTED') RETURNING id`,
+      [`E2E-${invoiceSuffix}`, organizationId, Number(payout.rows[0].id), randomUUID().replace(/-/g, '').repeat(2)]
+    );
+    const korumInvoiceId = Number(korumInvoice.rows[0].id);
 
     // Un relevo de firmante propuesto y sin aceptar.
     const handoverId = fileId();
@@ -248,7 +259,7 @@ export async function prepareVictim(entity: RegisteredEntity): Promise<Victim> {
     );
 
     const needles = [entity.name, entity.director, entity.cosigner, 'de la entidad B', 'Persona Relevo B', 'comercio-b@comercios.example', 'familia-b@familias.example', authorEmail, signerEmail, entry.email, entry.serial, ticketCode, ...wallets];
-    return { organizationId, campaignId, draftId, eventId, payoutCampaignId, ideaId, signatureId: Number(signature.rows[0].id), sponsorId, fundPayoutId, handoverId, gateSessionId, ticketCode, documentId: Number(document.rows[0].id), kybFileId, invoiceFileId, needles };
+    return { organizationId, campaignId, draftId, eventId, payoutCampaignId, ideaId, signatureId: Number(signature.rows[0].id), sponsorId, fundPayoutId, handoverId, gateSessionId, ticketCode, documentId: Number(document.rows[0].id), kybFileId, invoiceFileId, korumInvoiceId, needles };
   });
 }
 
@@ -392,6 +403,7 @@ export function entityArguments(slug: string): Record<string, unknown[]> {
     resendInvitationAction: [slug],
     saveEntitySettingsAction: [slug, { minVotes: 5, defaultContributionCents: 2500 }],
     saveKybIdentityAction: [slug, { cif: 'G12345674', legalName: 'Nombre escrito por la entidad A' }],
+    saveFiscalAddressAction: [slug, { fiscalAddress: 'Calle escrita por la entidad A, 1' }],
     submitKybAction: [slug],
     removeEntityImageAction: [slug, 'logo'],
     saveEntityAccentAction: [slug, { accent: 'navy' }],
@@ -461,7 +473,9 @@ export function consolePayload(name: string, victim: Victim): unknown {
     saveRiskThresholdsAction: {
       thresholds: { chargebackAlertBps: 1, chargebackAlertMin: 1, refundAlertBps: 1, refundAlertMin: 1 },
       expected: { chargebackAlertBps: 100, chargebackAlertMin: 2, refundAlertBps: 1000, refundAlertMin: 5 }
-    }
+    },
+    // Sprint 5.20b: la factura de la gestión de un comercio con contracargo (decisión 182), solo del Super-Admin verificado.
+    decideSponsorInvoiceAction: { alertId: 'alerta-de-la-entidad-b', decision: 'VOID' }
   };
   return (
     byName[name] ?? {

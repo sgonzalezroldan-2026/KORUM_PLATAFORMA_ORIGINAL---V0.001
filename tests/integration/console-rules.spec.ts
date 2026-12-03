@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { releaseInitiativeQuotas, renewOrganizationQuotas, reserveInitiativeQuotas } from '@/core/finance/quota-reservation';
-import { raiseAlert } from '@/core/jobs/ops-alerts';
+import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
 import type { Prisma } from '@/generated/prisma/client';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
 import type { VerifiedSuperadminActor } from '@/core/security/verified-actor';
@@ -409,6 +409,25 @@ describe('QA-A04 · alertas de dinero que solo se arreglan con Paycomet', () => 
     const audit = audits[1]!;
     expect(audit.metadataJson).toMatchObject({ type: 'PAYOUT_BLOCKED', note: 'Paycomet repondrá el importe por escrito; lo sigue el promotor.' });
     expect(await resolveOpsAlertWithNote(db, admin, { alertId: alertRow.id, note: 'Otra nota suficientemente larga' })).toEqual({ status: 'NOT_OPEN' });
+  });
+
+  it('una factura que el reintento no puede emitir (otro NIF emisor o una entidad sin NIF válido) se cierra con nota; la que espera los datos del emisor, no (Sprint 5.20b)', async () => {
+    const org = await createOrganization(db);
+    const pending = async (reason: string) => {
+      const dedupeKey = `INVOICE_PENDING:Contribution:${uniqueId('c')}`;
+      await raiseAlert(db, { type: 'INVOICE_PENDING', severity: 'WARNING', dedupeKey, organizationId: org.id, targetType: 'Contribution', targetId: '0', detail: { contributionId: 0, reason, action: 'RECTIFY' } });
+      return db.opsAlert.findUniqueOrThrow({ where: { dedupeKey } });
+    };
+    const changed = await pending('ISSUER_CHANGED');
+    const missing = await pending('ISSUER_MISSING');
+    const shown = (await getConsoleOverview(db, admin)).alerts;
+    expect(shown.find((alert) => alert.id === changed.id)?.invoice).toMatchObject({ kind: 'PENDING', reason: 'ISSUER_CHANGED', manual: true });
+    expect(shown.find((alert) => alert.id === missing.id)?.invoice).toMatchObject({ kind: 'PENDING', reason: 'ISSUER_MISSING', manual: false });
+    expect(await resolveOpsAlertById(db, admin, changed.id)).toEqual({ status: 'USE_RESOLVER' });
+    expect(await resolveOpsAlertWithNote(db, admin, { alertId: missing.id, note: 'Nota larga suficiente para valer' })).toEqual({ status: 'NOT_ALLOWED' });
+    expect(await resolveOpsAlertWithNote(db, admin, { alertId: changed.id, note: 'Rectificativa emitida fuera con el NIF de la original' })).toEqual({ status: 'RESOLVED' });
+    expect(await db.auditLog.findFirst({ where: { action: 'ops_alert.resolved_with_note', targetId: changed.id } })).toMatchObject({ metadataJson: { type: 'INVOICE_PENDING', note: 'Rectificativa emitida fuera con el NIF de la original' } });
+    await resolveAlert(db, missing.dedupeKey);
   });
 
   it('una alerta de otro tipo no se cierra con nota, y una persona que no es Super-Admin se deniega', async () => {

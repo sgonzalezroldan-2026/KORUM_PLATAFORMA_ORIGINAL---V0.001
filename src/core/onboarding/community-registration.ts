@@ -174,6 +174,7 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
         provinceCode: input.provinceCode,
         city: input.city,
         postalCode: input.postalCode,
+        fiscalAddress: input.fiscalAddress === '' ? null : input.fiscalAddress,
         contactEmail: input.director.email,
         contactPhone: input.director.phone,
         walletId: newWalletId(),

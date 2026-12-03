@@ -331,7 +331,8 @@ describe('QA-P02 · reembolso al medio de pago original', () => {
     // El aviso de devolución sale con el asiento y por el importe total devuelto, voluntaria incluida (QA-NOT01).
     const notice = await db.outboxMessage.findUniqueOrThrow({ where: { idempotencyKey: `refund.issued:${contribution.id}` } });
     expect(notice).toMatchObject({ templateKey: 'refund.issued', status: 'PENDING', toAddress: contribution.guestEmail });
-    expect(notice.payloadJson).toEqual({ initiativeId: initiative.id, amountCents: 2_680 });
+    // Con la compra, para enlazar su rectificativa si la tiene (Sprint 5.20b); una donación no lleva ninguna.
+    expect(notice.payloadJson).toEqual({ initiativeId: initiative.id, contributionId: contribution.id, amountCents: 2_680 });
   });
 
   it('repetirlo no devuelve dos veces; el aviso posterior del webhook tampoco', async () => {

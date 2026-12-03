@@ -84,3 +84,26 @@ export const vatOnTopOf = (costCents: number): number => bpsOf(costCents, KORUM_
 
 /** Un coste con su IVA encima: lo que paga la campaña por la pasarela desde la decisión 173. */
 export const withVatOnTop = (costCents: number): number => costCents + vatOnTopOf(costCents);
+
+/** La gestión que KORUM cobró en un cobro, leída de su asiento: la cuenta de ingreso, su base y su cuota. `null` si el cobro no la llevaba. */
+export interface PayinFee {
+  account: LedgerAccount;
+  baseCents: number;
+  vatCents: number;
+}
+
+/**
+ * La gestión de un cobro para deshacerla con él (Sprint 5.20b): la de una compra o un cobro de Mi Hucha lleva el IVA dentro (`vatIncludedFeeOf`); la de un comercio,
+ * encima, en `KORUM_REVENUE_SPONSOR_FEE` (en su cobro, toda la cuota de `TAX_PAYABLE_VAT` es la de esa gestión; el IVA de la entidad va a `SPONSOR_ENTITY_VAT`).
+ */
+export function feeOfPayin(type: string, payinLines: ReadonlyArray<Pick<JournalLine, 'account' | 'direction' | 'amountCents'>>): PayinFee | null {
+  const credited = (account: LedgerAccount) => payinLines.filter((line) => line.direction === 'CREDIT' && line.account === account).reduce((total, line) => total + line.amountCents, 0);
+  if (type === 'SPONSORSHIP') {
+    const baseCents = credited('KORUM_REVENUE_SPONSOR_FEE');
+    return baseCents > 0 ? { account: 'KORUM_REVENUE_SPONSOR_FEE', baseCents, vatCents: credited('TAX_PAYABLE_VAT') } : null;
+  }
+  const account = VAT_INCLUDED_FEE_ACCOUNTS.find((candidate) => credited(candidate) > 0);
+  if (!account) return null;
+  const { baseCents, vatCents } = vatIncludedFeeOf(payinLines);
+  return { account, baseCents, vatCents };
+}

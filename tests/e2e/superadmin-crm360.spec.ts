@@ -22,6 +22,23 @@ async function enterAsSuperadmin(page: Page, isMobile: boolean): Promise<Registe
 }
 
 /**
+ * Una factura completa de KORUM a la entidad recién creada (Sprint 5.20b), con su línea, para descargarla desde la ficha 360º. Va en una serie propia de la
+ * prueba y ya aceptada, para no tocar la numeración de las facturas de verdad ni que la recoja la tarea de envío. Devuelve su número.
+ */
+async function seedEntityInvoice(slug: string): Promise<string> {
+  const invoiceNumber = `E2E-360-${randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase()}`;
+  await withE2eDb(async (db) => {
+    const invoice = await db.query<{ id: number }>(
+      `INSERT INTO "Invoice" ("invoiceNumber", "series", "invoiceType", "organizationId", "recipientName", "recipientAddress", "concept", "baseAmountCents", "taxAmountCents", "totalAmountCents", "verifactuHash", "verifactuQrUrl", "verifactuStatus")
+       SELECT $1, 'E2E', 'F1', o.id, o."legalName", 'Calle Mayor 1, 08201 Sabadell', 'Liquidación de una campaña', 826, 174, 1000, $2, 'https://verifactu.example/360', 'ACCEPTED' FROM "Organization" o WHERE o.slug = $3 RETURNING id`,
+      [invoiceNumber, randomUUID().replace(/-/g, '').repeat(2), slug]
+    );
+    await db.query(`INSERT INTO "InvoiceLine" ("invoiceId", "position", "kind", "baseAmountCents", "taxRateBps", "taxAmountCents", "totalAmountCents") VALUES ($1, 1, 'BRACKET_FEE', 826, 2100, 174, 1000)`, [invoice.rows[0]!.id]);
+  });
+  return invoiceNumber;
+}
+
+/**
  * Copia de la iniciativa 1 de la semilla como campaña recaudando (faltan 150 €): la copia no tiene cobros ni asientos, así que el Auto-Impulso se prueba
  * entera sin alterar lo que leen las demás pruebas, y **pasa a la entidad recién creada por la propia prueba** (`ownerSlug`): una copia en una entidad de la
  * semilla (Cervantes…) añadiría tarjetas y logros a su portada y comercios con campaña a las pruebas de familias y comercios. Devuelve su identificador,
@@ -207,6 +224,7 @@ async function prepareKyb(slug: string, status: 'SUBMITTED' | 'PENDING') {
 test('la ficha 360º enseña titular, firmas, tarifas, categorías, facturas y negocio; las tarifas rechazan lo imposible y se guardan', async ({ page, isMobile }) => {
   const errors = trackConsoleErrors(page);
   const entity = await enterAsSuperadmin(page, isMobile);
+  const invoiceNumber = await seedEntityInvoice(entity.slug);
   await page.goto('/admin');
 
   // Desde la tabla de entidades (columna «Gestión»).
@@ -227,6 +245,22 @@ test('la ficha 360º enseña titular, firmas, tarifas, categorías, facturas y n
   // Una sola tabla de iniciativas (sin el top 10 de la portada).
   await expect(page.getByTestId('bi-top10')).toHaveCount(0);
   await expect(page.getByTestId('block-facturas')).toBeVisible();
+  // Cada factura se descarga en PDF (Sprint 5.20b) y la descarga queda en la auditoría como un acceso de KORUM a los datos de la entidad.
+  const invoiceRow = page.getByTestId('org-invoices').locator(`tr[data-invoice="${invoiceNumber}"]`);
+  await expect(invoiceRow).toContainText('Liquidación de una campaña');
+  const pdfLink = invoiceRow.getByRole('link', { name: `Descargar la factura ${invoiceNumber} en PDF` });
+  await expect(pdfLink).toHaveText('PDF');
+  const invoicePdf = await page.request.get((await pdfLink.getAttribute('href'))!, { headers: { 'sec-fetch-site': 'same-origin' } });
+  expect(invoicePdf.status()).toBe(200);
+  expect(invoicePdf.headers()['content-type']).toContain('application/pdf');
+  expect((await invoicePdf.body()).subarray(0, 5).toString('latin1')).toBe('%PDF-');
+  await withE2eDb(async (db) => {
+    const { rows } = await db.query<{ action: string }>(
+      `SELECT a.action FROM "AuditLog" a JOIN "Invoice" i ON a."targetId" = i.id::text AND a."targetType" = 'Invoice' WHERE i."invoiceNumber" = $1 ORDER BY a.id`,
+      [invoiceNumber]
+    );
+    expect(rows.map((row) => row.action)).toContain('invoice.downloaded');
+  });
   await expect(page.getByTestId('block-categorias').getByTestId('categories-list')).toBeVisible();
 
   // Tarifas: un decimal de más se rechaza en el campo; con valores válidos se guarda y la ficha lo recuerda.

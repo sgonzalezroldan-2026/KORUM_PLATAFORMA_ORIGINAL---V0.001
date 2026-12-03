@@ -3,7 +3,8 @@ import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
 import { redactText } from '@/lib/redact';
 import { EmailConfigurationError, EmailSendError, type EmailProvider } from './email-provider';
-import { EmailContextError, loadEmailContext } from './outbox-context';
+import { purchaseInvoicePath, signPurchaseInvoiceLink } from '@/core/tax/purchase-invoice-link';
+import { EmailContextError, loadEmailContext, loadEmailInvoice } from './outbox-context';
 import { isUndeliverableAddress, scrubSecrets, secretsExpired } from './outbox-secrets';
 import { renderEmail, UnknownTemplateError } from './render-email';
 import type { EmailSender } from './provider-factory';
@@ -38,6 +39,8 @@ export interface OutboxDeps {
   appUrl: () => string;
   /** `QR_HMAC_SECRET`, para componer el QR de las entradas. */
   qrSecret: () => string;
+  /** `DATA_HMAC_SECRET`, para firmar el enlace a la factura simplificada de una compra (Sprint 5.20b). Sin él, el email sale sin ese bloque. */
+  documentsSecret?: () => string;
 }
 
 export interface DispatchOptions {
@@ -119,6 +122,10 @@ async function deliver(db: Db, deps: OutboxDeps, row: Row, now: Date): Promise<O
   try {
     if (!template) throw new UnknownTemplateError(row.templateKey);
     const context = await loadEmailContext(db, row, template.needs);
+    const documentsSecret = template.invoice ? deps.documentsSecret?.() : undefined;
+    const invoice = documentsSecret
+      ? await loadEmailInvoice(db, row, (contributionId) => `${deps.appUrl().replace(/\/+$/, '')}${purchaseInvoicePath(signPurchaseInvoiceLink(documentsSecret, contributionId), row.locale)}`)
+      : undefined;
     const rendered = await renderEmail({
       templateKey: row.templateKey,
       locale: row.locale,
@@ -127,7 +134,8 @@ async function deliver(db: Db, deps: OutboxDeps, row: Row, now: Date): Promise<O
       appUrl: deps.appUrl(),
       qrSecret: deps.qrSecret(),
       ...(context.organization ? { organization: context.organization } : {}),
-      ...(context.initiative ? { initiative: context.initiative } : {})
+      ...(context.initiative ? { initiative: context.initiative } : {}),
+      ...(invoice ? { invoice } : {})
     });
     const sender = await deps.sender();
     if (!sender) throw new EmailConfigurationError(['email.fromAddress']);

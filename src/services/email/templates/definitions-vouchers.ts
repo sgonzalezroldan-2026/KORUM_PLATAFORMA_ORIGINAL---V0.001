@@ -30,6 +30,7 @@ const passPayload = z.object({
 export const voucherPass: TemplateDefinition<z.infer<typeof passPayload>> = {
   schema: passPayload,
   needs: 'initiative',
+  invoice: true,
   async build(payload, context) {
     const { t } = context;
     const { initiative, organization } = requireBoth(context, 'voucher.pass');
@@ -80,6 +81,7 @@ const noProductPayload = z.object({
 export const voucherNoProductReceipt: TemplateDefinition<z.infer<typeof noProductPayload>> = {
   schema: noProductPayload,
   needs: 'initiative',
+  invoice: true,
   build(payload, context): EmailContent {
     const { t } = context;
     const { initiative, organization } = requireBoth(context, 'voucher.noProductReceipt');

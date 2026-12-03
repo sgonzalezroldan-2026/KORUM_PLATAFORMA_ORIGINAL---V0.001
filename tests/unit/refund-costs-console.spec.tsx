@@ -154,6 +154,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   autoDelivery: null,
   risk: null,
   stuckNotice: null,
+  invoice: null,
   ...overrides
 });
 

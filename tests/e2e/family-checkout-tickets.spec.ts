@@ -242,6 +242,23 @@ test.describe('QA-F07 · taquilla', () => {
 
     const message = await emailTo(email, since);
     expect(message).toMatch(/\/cervantes\/entrada\/[0-9a-f-]{36}\?sig=/);
+
+    // Factura simplificada de los Gastos de gestión digital (Sprint 5.20b, decisión 21): dentro del mismo email, sin adjuntos, y su enlace abre el PDF sin cuenta.
+    expect(message).toContain('Tu factura simplificada');
+    expect(message).toMatch(/Factura: FS-\d{4}-\d{4,} · /);
+    expect(message).toContain('Gastos de gestión digital (IVA incluido)');
+    expect(message).toMatch(/Cuota de IVA \(21 %\): 0,\d\d\s€/);
+    const invoiceLink = /Descargar la factura en PDF: (https?:\/\/\S+\/api\/factura\?t=\S+)/.exec(message)?.[1];
+    expect(invoiceLink, 'enlace de la factura simplificada').toBeTruthy();
+    const invoiceUrl = new URL(invoiceLink!);
+    const pdf = await page.request.get(invoiceUrl.pathname + invoiceUrl.search);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()['content-type']).toContain('application/pdf');
+    expect(pdf.headers()['x-robots-tag']).toContain('noindex');
+    expect((await pdf.body()).subarray(0, 5).toString('latin1')).toBe('%PDF-');
+    // Con la firma tocada, la misma respuesta que una compra sin factura.
+    const forged = await page.request.get(invoiceUrl.pathname + invoiceUrl.search.replace(/\.([0-9a-f])/, (_, digit: string) => `.${digit === '0' ? '1' : '0'}`));
+    expect(forged.status()).toBe(404);
     expect(errors).toEqual([]);
   });
 });

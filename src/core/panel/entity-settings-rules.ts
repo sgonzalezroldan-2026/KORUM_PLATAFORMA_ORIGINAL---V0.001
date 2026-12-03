@@ -64,6 +64,21 @@ export function kybReadiness(input: { ley49: boolean; cif: string | null; curren
   return { missing, missingTaxId, ready: missing.length === 0 && !missingTaxId };
 }
 
+export interface KybSubmitReadiness extends KybReadiness {
+  /** Falta el domicilio fiscal de la entidad: sale en la factura de KORUM y es obligatorio para enviar los documentos (decisión 183). */
+  missingFiscalAddress: boolean;
+}
+
+/**
+ * ¿Puede la entidad enviar sus documentos a revisión? Lo mismo que `kybReadiness` y, además, el domicilio fiscal. Solo vale para el envío: la revisión del
+ * Super-Admin sigue mirando `kybReadiness`, para no dejar sin verificar a una entidad que ya había enviado sus documentos antes de existir este dato.
+ */
+export function kybSubmitReadiness(input: { ley49: boolean; cif: string | null; currentKinds: readonly string[]; fiscalAddress: string | null }): KybSubmitReadiness {
+  const base = kybReadiness(input);
+  const missingFiscalAddress = !input.fiscalAddress?.trim();
+  return { ...base, missingFiscalAddress, ready: base.ready && !missingFiscalAddress };
+}
+
 /** Plazo legal de un documento del titular (tabla de plazos §3.9): mientras dure la relación + 6 años. Se cuenta desde que deja de ser el vigente. */
 export function kybRetainUntil(from: Date): Date {
   return yearsAfter(from, RETENTION.ownerDocumentYears);

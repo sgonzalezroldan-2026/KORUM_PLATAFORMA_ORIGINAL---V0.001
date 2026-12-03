@@ -19,6 +19,11 @@ export interface EmailContent {
   footnote?: string;
   /** Enlace para darse de baja de esta clase de emails (LSSI art. 21.2, Sprint 5.16c): va al final, pequeño, aparte del botón principal. */
   unsubscribe?: { label: string; url: string };
+  /**
+   * Factura simplificada de la compra (Sprint 5.20b, decisión 21): número, importes con su IVA y el enlace al PDF, en un bloque propio debajo de los datos. La
+   * pone quien compone el email, no la plantilla.
+   */
+  invoice?: { title: string; facts: Array<{ label: string; value: string }>; note: string; link: { label: string; url: string } };
   /** Pie legal: operación de la persona con una entidad (`transactional`), aviso a quien gestiona una entidad (`organization`) o acción sobre la cuenta (`account`). */
   footer: 'transactional' | 'organization' | 'account';
   attachments?: EmailAttachment[];
@@ -56,6 +61,27 @@ export interface TemplateContext {
   qrSecret?: string;
 }
 
+/**
+ * Factura simplificada de la compra de un email (Sprint 5.20b), leída al enviar: la emitida con lo que ya la rectifica, o «en preparación» si la emisión
+ * quedó pendiente. La URL es el enlace firmado del PDF, que vale en los dos casos.
+ */
+export type EmailInvoice =
+  | {
+      status: 'ISSUED';
+      invoiceNumber: string;
+      issuedAt: Date;
+      issuerName: string | null;
+      issuerTaxId: string | null;
+      lines: ReadonlyArray<{ kind: string; totalAmountCents: number }>;
+      baseAmountCents: number;
+      taxAmountCents: number;
+      totalAmountCents: number;
+      /** Suma de sus rectificativas (negativa si hubo devoluciones; 0 sin ninguna). */
+      rectifiedCents: number;
+      url: string;
+    }
+  | { status: 'PENDING'; url: string };
+
 export interface TemplateDefinition<Payload> {
   /** Forma esperada de `payloadJson`. Un mensaje que no la cumple es un error nuestro y se marca como fallido, no se reintenta. */
   schema: ZodType<Payload>;
@@ -65,5 +91,7 @@ export interface TemplateDefinition<Payload> {
   needs?: 'initiative' | 'organization';
   /** Quién aparece como remitente: por defecto, la entidad («Entidad vía KORUM»); `platform` lo deja como KORUM (un texto que escribe el equipo de KORUM no debe parecer del centro). */
   sender?: 'organization' | 'platform';
+  /** El email de una compra lleva el bloque de su factura simplificada (`contributionId` en el payload; Sprint 5.20b). */
+  invoice?: boolean;
   build: (payload: Payload, context: TemplateContext) => EmailContent | Promise<EmailContent>;
 }

@@ -2,6 +2,7 @@ import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
 import { syncHeldEvent } from '@/core/ticketing/held-event';
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { postJournal } from '@/core/finance/ledger.service';
+import { syncPurchaseInvoiceInTx } from '@/services/invoicing/purchase-invoices';
 import { bpsOf } from '@/core/finance/money';
 import { matchingBonusCents, overGoalGatewayCents, overGoalPortionCents } from '@/core/finance/over-goal';
 import { confirmedAfterClose, paymentsCloseAt } from '@/core/checkout/payment-cutoff';
@@ -227,6 +228,8 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
   }
   // Un cobro de entradas que llega con el evento ya celebrado y sin liquidar sube lo vendido: el mantenimiento proporcional se pone al día (Sprint 5.13).
   if (contribution.type === 'TICKET') await syncHeldEvent(tx, contribution.initiativeId, processedAt);
+  // La factura simplificada de la gestión (entradas, vales o Mi Hucha; Sprint 5.20b) sale con su asiento, antes del recibo que la lleva.
+  await syncPurchaseInvoiceInTx(tx, contribution.id, occurredAt, { mayIssue: true, ...(options.invoicing ? { invoicing: options.invoicing } : {}) });
   // El recibo se escribe en la misma transacción que el asiento: o existen los dos o ninguno.
   await queueContributionReceipt(tx, contribution.id);
 }

@@ -14,6 +14,7 @@ export function buildOutboxDeps(db: Db): OutboxDeps {
     provider: () => getEmailProvider(db),
     sender: () => resolveEmailSender(db),
     appUrl: () => env.NEXT_PUBLIC_APP_URL,
-    qrSecret: () => env.QR_HMAC_SECRET
+    qrSecret: () => env.QR_HMAC_SECRET,
+    documentsSecret: () => env.DATA_HMAC_SECRET
   };
 }

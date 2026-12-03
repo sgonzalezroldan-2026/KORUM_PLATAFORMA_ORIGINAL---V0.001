@@ -30,10 +30,10 @@ Sustituye a cualquier orden anterior. Las fichas están en «FASE 5 (continuaci�
 | 10 | 5.17 · Campañas vencidas y campañas que superan la meta | N7, N24 | 2 | 3–4 h |
 | 11 | 5.18a, 5.18a2, 5.18a3, 5.18 y 5.18b · Medallas que suben solas; caducidad y tope de las exenciones; revisión de las campañas exentas; tarifas aceptadas en cada campaña; márgenes, vales de 3 meses y tope de la meta | P23, N28, N29, N30, N9, N26 | 5 | 2–3 h, 4–5 h, 4–5 h, 4–6 h y 2–3 h |
 | 12 | 5.19, 5.19a2, 5.19b y 5.19c · Liquidación solo a la entidad, compromisos de destino y firma única; entrega automática; contracargos tras liquidar; devoluciones parciales retenidas | N11, N12, N32, N21, N27 | 4 | 4–6 h, 3–4 h, 3–4 h y 2–3 h |
-| 13 | 5.20a, 5.20a2, 5.20a3, 5.20b y 5.20c · IVA incluido; campañas al 0 % (tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad); coste de devoluciones y contracargos, aviso por porcentaje y conciliación de devoluciones; facturas; deudas de la entidad | N5, N42, N26, N39, N47, N25, N44, N46 | 5 | 4–6 h, 3–4 h, 3–4 h, 4–6 h y 3–4 h |
+| 13 | 5.20a, 5.20a2, 5.20a3, 5.20b, 5.20b2 y 5.20c · IVA incluido; campañas al 0 % (tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad); coste de devoluciones y contracargos, aviso por porcentaje y conciliación de devoluciones; facturas; la entidad paga las devoluciones que provoca; deudas de la entidad | N5, N42, N26, N39, N47, N41, N23, N25, N44, N46 | 6 | 4–6 h, 3–4 h, 3–4 h, 4–6 h, 3–4 h y 3–4 h |
 | 14 | 5.21 · Auto-Impulso | N10 | 1 | 3–5 h |
-| 15 | 5.22 · Donativos y Modelo 182 | N17, N18 | 1 | 3–5 h |
-| 16 | 5.23 · Veri\*factu | N6, P2b | 1–2 | 4–6 h |
+| 15 | 5.22 · Donativos y Modelo 182 | N17, N18, N49 | 1 | 3–5 h |
+| 16 | 5.23 · Veri\*factu | N6, P2b, N51 | 1–2 | 4–6 h |
 | 17 | 5.11 · Endurecimiento | P18, N45 | 2 | 4–6 h |
 | 18 | 5.24 · Cambios pequeños y deuda menor | N19, P26, P24, P8, P9 | 2 | 3–6 h |
 | 19 | 5.25 · Mejoras de la revisión crítica y exención por recomendación | P12 | 6 | 4–6 h (la sexta, 3–4 h) |
@@ -43,7 +43,7 @@ Sustituye a cualquier orden anterior. Las fichas están en «FASE 5 (continuaci�
 | 23 | 5.29 · Landing y mensaje de valor | P11 | por lotes | 3–4 h |
 | 24 | SESIÓN I1 · Revisión de nativo de catalán e inglés | P20 | 1 | 1–2 h + 3–4 h |
 | 25 | 6.1a, 6.1b y 6.1c · Preproducción | 6.1, P14, P2a | 3 | 4–6 h + gestiones del promotor |
-| 26 | 6.1d · Rendimiento medido | P4 | 1 | 3–5 h |
+| 26 | 6.1d · Rendimiento medido | P4, N50 | 1 | 3–5 h |
 | 27 | 6.1e · Correcciones de las revisiones externas | P21, P6, P7 | 1–3 | 3–5 h |
 | 28 | 6.2 · Piloto con 3 entidades | 6.2, P15 | semanas | sesiones de 1–3 h |
 
@@ -684,7 +684,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Lo que deja el 5.14a (2026-11-19):** el canje (`lookupVoucherBalance` y `redeemVouchers`, con `clientScanId` y solo con red) ya está; el puesto es su pantalla. Hoy `setGatePin` admite una venta de vales (es una taquilla) pero «Taquilla y portería» no la lista, `CAMPAIGN_EXPIRY` no la cierra al acabar la venta (se queda `FUNDRAISING`, sin poder comprar ni liquidar) y `cancelEvent`/`rescheduleEvent` la rechazan (`NOT_AN_EVENT`): este sprint les da sus reglas. La purga de las lecturas al año (`purgeOldGateReadings`) ya cubre los canjes por ser `TicketCheckIn`; hay que comprobarlo con una venta de vales liquidada. **El PIN del puesto** caduca hoy con `gatePinExpiry(closesAt)` (cierre de la venta + 6 h): en una venta de vales debe salir de `voucherValidUntil` (los vales se gastan hasta su validez, que puede ser posterior al cierre), con su propio tope, y lo mismo la duración de la sesión del puesto.
   - **Lo que deja el 5.14b (2026-11-20):** el Estudio ya crea y publica ventas de vales (con tope o con objetivo orientativo, `voucherTargetCount`, decisión 66; validez por defecto hasta el inicio del curso siguiente, entre el cierre y 12 meses después, decisión 67; venta de 60 días como máximo, ya comprobada en el Estudio); la ficha, la compra, el pase, `voucher.pass`, `voucher.noProductReceipt`, «Mi cuenta», el cartel y la tarjeta social están hechos, y hay una venta de demostración en la semilla (iniciativa 9). Para este sprint: (1) el **mantenimiento proporcional** de una venta que no se agota se mide con lo vendido sobre el tope o, sin tope, sobre el objetivo (decisión 66); la meta de una venta `INC` supone una compra por vale (lo mínimo), así que lo cobrado puede superarla; (2) con la venta publicada, el Estudio no deja cambiar la validez ni el cierre: eso es el «cambio de fecha» de este sprint; (3) el texto de la devolución de 14 días ya sale en la ficha, el pago, el pase, el email y el cartel: este sprint construye el botón.
   - **Alcance:** puesto de canje con lector móvil y PIN (se lee el QR, se ve el saldo y se teclea cuántos vales se gastan); devolución del 100 % con un clic durante 14 días si no se ha gastado ningún vale de esa compra; después, a fondo perdido; recordatorio automático una semana antes de caducar; cancelación antes de liquidar (se devuelve el 100 % de lo no gastado) y, después de liquidar, aviso a quienes compraron de que responde la entidad (decisión 49); cambio de fecha (regla del 5.13); liquidación por lo vendido al cerrar la venta, pasados los 14 días; venta de 60 días como máximo; los canjes y las sesiones del puesto se borran al año de liquidarse la venta, como las lecturas de portería del 5.13 ([tabla de plazos](legal/tabla-de-plazos.md) §3.6). Como en la portería (SESIÓN D1, `L-125`), el Super-Admin no entra en el puesto ni crea su PIN.
-  - **Decisiones 69 y 70 (2026-11-20):** los costes de la devolución de 14 días y de las devoluciones por cancelación o cambio de fecha (gestión devuelta, pasarela y devolución) los paga la entidad, pero **ese cobro a la entidad se construye en el Sprint 5.20b**: aquí la familia recupera el 100 % por la plataforma y, hasta entonces, el coste lo asume KORUM, como en las entradas. Conviene dejar en cada devolución el dato de su coste para que el 5.20b lo descuente sin reconstruirlo.
+  - **Decisiones 69 y 70 (2026-11-20):** los costes de la devolución de 14 días y de las devoluciones por cancelación o cambio de fecha (gestión devuelta, pasarela y devolución) los paga la entidad, pero **ese cobro a la entidad se construye en el Sprint 5.20b2** (separado del 5.20b por decisión del promotor, 2026-12-03): aquí la familia recupera el 100 % por la plataforma y, hasta entonces, el coste lo asume KORUM, como en las entradas. Conviene dejar en cada devolución el dato de su coste para que el 5.20b2 lo descuente sin reconstruirlo.
   - **Skills:** `korum-ticketing-qr`, `korum-escrow-payments`, `korum-nextjs-multitenant-ui`.
   - **Gate QA:** `QA-VAL04`, `QA-VAL05`.
   - ⛓️ **Depende de:** la respuesta de Paycomet sobre la venta de vales solo para cobros reales; se construye contra el simulador.
@@ -929,14 +929,23 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
     - **`MASS_REFUND`.** Ya no deja atrás devoluciones cuando muchas esperan su reintento (N47).
     - **Detalle técnico:** [DECISIONES_TECNICAS](DECISIONES_TECNICAS.md) §2.58.
 
-- [ ] **SPRINT 5.20b — Facturas: completa a entidades y comercios, simplificada en el recibo (N5):**
+- [x] **SPRINT 5.20b — Facturas: completa a entidades y comercios, simplificada en el recibo (N5, N41):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** una sola factura completa a la entidad por todo lo retenido en cada liquidación (comisión, mantenimiento y coste de la pasarela, decisión 50), con base, IVA y total; factura simplificada a familias y compradores dentro del email del recibo, con enlace al PDF y sin adjuntos; ninguna factura por la aportación voluntaria; rectificativa que identifica la factura que corrige; contracargo de un comercio facturado: se anula solo si el banco indica fraude (decisión 27); cada factura cuadra al céntimo con su asiento; a los 6 años desde el cierre del ejercicio se borra el PDF y se vacían el nombre y el NIF del destinatario, sin romper la cadena de facturas ([tabla de plazos](legal/tabla-de-plazos.md) §3.1).
   - **Skills:** `korum-fiscal-invoicing`, `korum-escrow-payments`.
-  - **Añadido (decisión 63 del promotor, 2026-11-19; N23):** cargo por cancelación. Si la entidad cancela un evento o una venta de vales, las familias siguen recuperando el 100 % por la plataforma y la entidad paga a KORUM la gestión devuelta y el coste de la pasarela y de las devoluciones, sin excepciones, con su factura. **Al abrir el sprint, proponer al promotor cómo se cobra** (descuento de la siguiente liquidación, factura, plazo, impago) antes de escribir código; y el aviso en el panel antes de confirmar la cancelación.
-  - **Añadido (decisiones 69 y 70 del promotor, 2026-11-20; N23):** la misma regla para el **cambio de fecha** de un evento o de una venta de vales y para la **devolución de vales en 14 días**. Con el dinero aún retenido, devuelve la plataforma (la familia recupera el 100 %) y la entidad paga a KORUM, **descontado de la liquidación de esa misma venta**, la gestión devuelta y el coste de la pasarela y de las devoluciones; lo que esa venta no cubra (en una cancelación se devuelve todo) se cobra como se decida para la decisión 63. Aviso del coste en el panel antes de confirmar un cambio de fecha. Las condiciones para entidades (§8 y §9) ya lo dicen (versión 2026-11-20).
-  - **Gate QA:** `QA-FIS11`, `QA-FIS12`, `QA-PAY19`.
+  - **Separado (decisión del promotor al abrirlo, 2026-12-03):** el cargo por cancelación, cambio de fecha y devolución de vales en 14 días (N23, decisiones 63, 69 y 70) pasa al **Sprint 5.20b2**, con las decisiones 179 y 180 ya tomadas.
+  - **Gate QA:** `QA-FIS11`, `QA-FIS12`.
+  - **Hecho (2026-12-03):** el promotor tomó las decisiones 181 a 183 al abrirlo. Cada liquidación aprobada (firmada o entrega automática) emite **una factura completa** (`F1`, serie FAC) a la entidad por lo retenido, con una línea por importe (comisión, mantenimiento y pasarela), cada una con su base y su cuota como en su asiento; se descarga en PDF desde Liquidaciones. Cada compra con gestión (entradas, vales y Mi Hucha) emite en su cobro una **factura simplificada** (`F2`, serie FS) que va dentro del email del recibo, con «IVA incluido» y un enlace firmado al PDF sin cuenta; lo que el libro deshace después (devoluciones, lo no gastado de unos vales, la gestión de Mi Hucha en 14 días) sale como **rectificativa por diferencias** (`R5`, serie RFS). La aportación voluntaria no se factura. **N41:** el contracargo de algo ya liquidado, al cerrarse como perdido, rectifica la cuota de su gestión; la gestión de un comercio con contracargo se mantiene salvo que el Super-Admin marque en su aviso que el banco indicó fraude (`R1`). Domicilio fiscal de la entidad en el alta y en Ajustes, obligatorio para enviar los documentos a verificar, sin frenar nunca una liquidación (la consola avisa). Sin datos del emisor, la factura queda pendiente (alerta `INVOICE_PENDING`) y la tarea `INVOICE_SUBMIT` la reintenta sin frenar el dinero. El destinatario de cada factura completa se vacía a los 6 años del cierre del ejercicio. La leyenda y el QR de Veri\*factu en el PDF llegan con el registro real (5.23). Detalle en DECISIONES §2.59 y en la [bitácora](BITACORA_SPRINTS.md).
+
+- [ ] **SPRINT 5.20b2 — La entidad paga las devoluciones que provoca: cancelación, cambio de fecha y vales en 14 días (N23):**
+  - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
+  - ⏱️ **Duración estimada:** 3–4 h.
+  - **De dónde sale:** decisión del promotor al abrir el 5.20b (2026-12-03): se separa del 5.20b para no mezclar las facturas con un cobro nuevo a la entidad.
+  - **Alcance (decisiones 63, 69, 70, 179 y 180; N23):** si la entidad cancela un evento o una venta de vales, cambia la fecha o alguien devuelve sus vales en 14 días, las familias siguen recuperando el 100 % por la plataforma y la entidad paga a KORUM la gestión devuelta (con su IVA dentro) y el coste de la pasarela y de las devoluciones (con su IVA encima, como la decisión 173): KORUM ni gana ni pierde. El cargo nace cuando terminan las devoluciones; se descuenta de lo que quede por liquidar de esa venta y el resto queda como deuda de la entidad, con su factura emitida en ese momento y visible en su panel; el aviso y el cobro de esa deuda, con el 5.20c (decisión 75). Si cancela KORUM por una suspensión, la entidad no paga. Lo devuelto al acortarse la validez de unos vales cuenta como un cambio de fecha. Aviso del coste en el panel antes de confirmar una cancelación o un cambio de fecha. Las condiciones para entidades §8 y §9 añaden «con su IVA» (nueva versión).
+  - **Skills:** `korum-escrow-payments`, `korum-fiscal-invoicing`, `korum-ticketing-qr`, `korum-nextjs-multitenant-ui`.
+  - **Gate QA:** `QA-PAY19`.
+  - ⛓️ **Depende de:** el Sprint 5.20b (facturas).
 
 - [ ] **SPRINT 5.20c — Deudas de la entidad: detección automática y gestión desde la consola (N25):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
@@ -945,7 +954,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Skills:** `korum-escrow-payments`, `korum-fiscal-invoicing`, `korum-nextjs-multitenant-ui`.
   - **Añadido (N33, decisión 143, Sprint 5.18a3):** si la factura de una campaña al 0 % no corresponde al destino declarado, el Super-Admin lo marca en la consola, con motivo y auditoría, y la comisión normal de su tramo pasa a ser una deuda de la entidad que sigue este mismo circuito (aviso, cobro desde liquidaciones posteriores); la cláusula ya está en las condiciones para entidades §6.1.
   - **Gate QA:** `QA-PAY20`.
-  - ⛓️ **Depende de:** los Sprints 5.10d (suspensión), 5.19b (reclamaciones tras un contracargo) y 5.20b (cargos a la entidad).
+  - ⛓️ **Depende de:** los Sprints 5.10d (suspensión), 5.19b (reclamaciones tras un contracargo) y 5.20b2 (cargos a la entidad).
 
 - [ ] **SPRINT 5.21 — Auto-Impulso: siempre visible, compensado en el reparto y 💎 sin IVA (N10):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
@@ -956,19 +965,22 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Gate QA:** `QA-FIN09`, `QA-PAY15`.
   - ⛓️ **Depende de:** el Sprint 5.20a.
 
-- [ ] **SPRINT 5.22 — Donativos y Modelo 182 (N17, N18):**
+- [ ] **SPRINT 5.22 — Donativos y Modelo 182 (N17, N18, N49):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `korum-legal-fiscal-prereviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 3–5 h.
   - **Alcance (decisiones 28, 42, 46 y 51):** el certificado fiscal solo está disponible cuando la campaña se consigue y cuenta en ese año; el Modelo 182 de cada ejercicio recoge las campañas consolidadas en él; una campaña que un contracargo reabre deja sus certificados en suspenso; texto del certificado con las menciones del art. 24 de la Ley 49/2002 y el proyecto final tras un redimensionamiento (`L-028`, `L-114`); persona de contacto editable (`L-030`); declaración complementaria y sustitutiva (`L-032`); colegios con ánimo de lucro: entradas, vales y patrocinio con publicidad de comercios, que al admitirse entra directo en su Fondo de actividades; **comprobación del Modelo 182 campo a campo** contra el diseño oficial vigente y fichero de prueba con un caso de cada tipo.
+  - **N49:** los borrados «6 años desde el cierre del ejercicio» cortan el 1 de enero a las 00:00 de España, no de UTC (`fiscalCutoff`), como el ejercicio de las facturas y de los donativos.
   - **Skills:** `korum-fiscal-invoicing`, `korum-quorum-antifraud`.
   - **Gate QA:** `QA-FIS13`, `QA-FIS14`.
   - ⛓️ **Depende de:** el certificado digital del promotor para subir el fichero al entorno de pruebas de la Agencia Tributaria.
 
-- [ ] **SPRINT 5.23 — Veri\*factu (N6):**
+- [ ] **SPRINT 5.23 — Veri\*factu (N6, N51):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 1–2 entregas de 4–6 h.
   - **Alcance (decisión 44):** al empezar, se vuelve a comprobar la fecha de obligación en el BOE y se comparan las dos vías con precios reales: un proveedor o el envío directo a la Agencia Tributaria con el certificado de KORUM; el promotor elige. Después: adaptador real de `InvoicingProvider`, registro de la rectificativa con sus campos (`L-141`), NIF del destinatario cuando proceda, leyenda de la factura, QR y su entorno de pruebas, envío en el propio flujo de emisión y cuadre al céntimo de todas las facturas con el libro mayor.
   - **Skills:** `korum-fiscal-invoicing`, `korum-escrow-payments`.
+  - **Añadido (Sprint 5.20b, 2026-12-03):** el PDF de cada factura (completa, simplificada y rectificativas, `src/core/tax/invoice-document.ts`) y el bloque de la factura en el email del recibo aún no llevan la leyenda «Factura verificable en la sede electrónica de la AEAT» ni el QR: se añaden aquí, con el registro real; el registro de cada rectificativa simplificada lleva `TipoFactura = R5`.
+  - **N51 (Sprint 5.20b):** las facturas de demostración de la semilla llevan los datos del emisor y el domicilio de la entidad, como las reales.
   - **Gate QA:** `QA-FIS15`.
   - ⛓️ **Depende de:** los precios de los proveedores (P2b) y el certificado digital de KORUM.
 
@@ -1124,10 +1136,10 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Heredado del Sprint 2.2:** validar con PostgreSQL real (CI o `TEST_DATABASE_URL`) la concurrencia de `signIdea`, `requestSignature` y `completeSignature`. En local la base tiene una sola conexión: los bloqueos solo se han revisado leyendo el código.
   - **Heredado del Sprint 2.1:** antes de cualquier despliegue fuera de local, también una demo, `env.ts` debe rechazar los secretos publicados en `ci.yml` y `playwright.config.ts`. Antes de cobrar dinero real: confirmar el `AuthCode` de cada cobro contra la API, validar los formatos de las notificaciones con el sandbox y ver la CI con PostgreSQL real, porque los bloqueos entre transacciones solo se han revisado leyendo el código.
 
-- [ ] **SPRINT 6.1d — Rendimiento medido en la preproducción (P4):**
+- [ ] **SPRINT 6.1d — Rendimiento medido en la preproducción (P4, N50):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 3–5 h.
-  - **Alcance:** medir en la preproducción (LCP, INP, JavaScript inicial y consultas lentas) y optimizar solo lo que salga mal, incluida la deuda de volumen anotada: `loadLedgerPerInitiative` con `GROUP BY`, `loadBiSnapshot` por una sola fila, propagación de ajustes por lotes, cursor en el cierre de donaciones y la pulsación de «Filtrar».
+  - **Alcance:** medir en la preproducción (LCP, INP, JavaScript inicial y consultas lentas) y optimizar solo lo que salga mal, incluida la deuda de volumen anotada: `loadLedgerPerInitiative` con `GROUP BY`, `loadBiSnapshot` por una sola fila, propagación de ajustes por lotes, cursor en el cierre de donaciones, la pulsación de «Filtrar» y el bloqueo único de la cadena de facturas dentro de cada cobro con gestión (N50, del Sprint 5.20b).
   - **Gate QA:** `QA-X03` y los presupuestos de rendimiento de EXPERIENCIA §7.
 
 - [ ] **SPRINT 6.1e — Correcciones tras la accesibilidad real, la revisión externa y la prueba de intrusión y de carga (P21, P6, P7):**

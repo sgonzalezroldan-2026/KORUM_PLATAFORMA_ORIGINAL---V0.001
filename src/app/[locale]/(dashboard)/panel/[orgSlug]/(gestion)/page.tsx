@@ -12,6 +12,7 @@ import { isMedalCelebrationActive } from '@/core/medals/medal-progress';
 import { dashboardExemptReview, type DashboardInitiative } from '@/core/panel/dashboard';
 import { normalizeContactPhone } from '@/core/tax/contact-phone';
 import { model182Years } from '@/core/tax/model182-years';
+import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requirePanelAccess } from '@/lib/auth/guards';
 import { loadPanelOverview } from '@/lib/panel/overview';
@@ -78,6 +79,16 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
         <h1 className="font-joy text-3xl font-bold text-varsity-navy">{t('welcome', { name: organization.name })}</h1>
         <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
       </header>
+
+      {/* Recordatorio, nunca un freno (decisión 183): sale en las facturas de KORUM; no impide liquidar ni la entrega automática. */}
+      {isSigner && !actor.isSuperadmin && org.fiscalAddressMissing ? (
+        <p className="max-w-3xl rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="fiscal-address-missing">
+          {t('fiscalAddressMissing')}{' '}
+          <Link href={`/panel/${org.slug}/ajustes#domicilio-fiscal`} className="font-bold underline underline-offset-4">
+            {t('fiscalAddressCta')}
+          </Link>
+        </p>
+      ) : null}
 
       {welcome ? <WelcomeCelebration locale={locale} entityName={organization.name} /> : null}
       {bienvenida !== undefined ? <WelcomeUrlCleanup /> : null}

@@ -238,7 +238,7 @@ describe('Webhook de una entrada (deuda del Sprint 2.1)', () => {
     expect(await counters(initiative.id)).toMatchObject({ ticketsSold: 2 });
   });
 
-  it('un reembolso desde el panel de PAYCOMET de unas entradas ya liquidadas deshace la cuota de IVA de su gestión: KORUM pierde lo que es, no la cuota de una venta deshecha (Sprint 5.20a)', async () => {
+  it('un reembolso desde el panel de PAYCOMET de unas entradas ya liquidadas deshace la gestión con su cuota de IVA: KORUM pierde solo lo que llegó a la entidad (Sprints 5.20a y 5.20b, N41)', async () => {
     const { organization, initiative } = await eventSetup();
     const { reservation, pass } = await buy(initiative.id, 2);
     const feeCents = reservation.totalChargedCents - reservation.amountCents;
@@ -248,18 +248,19 @@ describe('Webhook de una entrada (deuda del Sprint 2.1)', () => {
     expect(await deliver('REFUND', reservation.paycometOrder, reservation.totalChargedCents)).toEqual({ status: 200, outcome: 'PROCESSED' });
     expect((await db.ticketPass.findUniqueOrThrow({ where: { id: pass.id } })).revokedAt).not.toBeNull();
     const journal = await db.ledgerJournal.findUniqueOrThrow({ where: { idempotencyKey: `payment:refund-after-settlement:${reservation.contributionId}` }, include: { entries: true } });
-    // Quien compró recupera todo lo que pagó; de eso, la cuota de la gestión deja de deberse a Hacienda y el resto lo asume KORUM.
+    // Quien compró recupera todo lo que pagó; de eso, la gestión deja de ser ingreso con su cuota (la rectificativa la anula) y lo que llegó a la entidad lo asume KORUM.
     expect(journal.entries.map(({ account, direction, amountCents }) => ({ account, direction, amountCents })).sort((a, b) => a.account.localeCompare(b.account))).toEqual([
-      { account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: reservation.totalChargedCents - feeVatCents },
+      { account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: reservation.amountCents },
+      { account: 'KORUM_REVENUE_TICKET_FEE', direction: 'DEBIT', amountCents: feeCents - feeVatCents },
       { account: 'PSP_CLEARING', direction: 'CREDIT', amountCents: reservation.totalChargedCents },
       { account: 'TAX_PAYABLE_VAT', direction: 'DEBIT', amountCents: feeVatCents }
     ]);
-    // En los asientos de ese cobro no queda IVA repercutido, y la base de la gestión (lo que KORUM cobró) compensa parte de la pérdida: el neto es lo que salió
-    // hacia la entidad, como antes de separar el IVA.
+    // En los asientos de ese cobro no queda ni IVA repercutido ni ingreso por la gestión: la pérdida de KORUM es lo que salió hacia la entidad.
     const entries = await db.escrowLedgerEntry.findMany({ where: { journal: { contributionId: reservation.contributionId } }, select: { account: true, direction: true, amountCents: true } });
     const net = (account: string) => entries.filter((entry) => entry.account === account).reduce((sum, entry) => sum + (entry.direction === 'CREDIT' ? entry.amountCents : -entry.amountCents), 0);
     expect(net('TAX_PAYABLE_VAT')).toBe(0);
-    expect(net('KORUM_REVENUE_TICKET_FEE') + net('CHARGEBACK_LOSSES')).toBe(-reservation.amountCents);
+    expect(net('KORUM_REVENUE_TICKET_FEE')).toBe(0);
+    expect(net('CHARGEBACK_LOSSES')).toBe(-reservation.amountCents);
   });
 });
 

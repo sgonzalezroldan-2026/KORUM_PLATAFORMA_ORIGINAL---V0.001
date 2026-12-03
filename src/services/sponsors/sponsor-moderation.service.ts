@@ -225,7 +225,7 @@ export async function rejectSponsor(
       // Pasados sus 14 días el comercio ya está admitido aunque la tarea no haya pasado (decisión 78), salvo con el plazo parado por una suspensión (decisión 119).
       const suspension = await findBlockingSuspension(tx, sponsor.organizationId, sponsor.initiativeId);
       if (!canStillReject(sponsor.decisionDeadlineAt, now, suspension?.createdAt ?? null)) throw new SponsorModerationError('DEADLINE_PASSED');
-      const invoice = await tx.invoice.findFirst({ where: { sponsorId: sponsor.id, invoiceType: 'F1', rectifiedBy: { is: null } }, select: { id: true } });
+      const invoice = await tx.invoice.findFirst({ where: { sponsorId: sponsor.id, invoiceType: 'F1', rectifications: { none: {} } }, select: { id: true } });
       if (invoice && !options.invoicing) throw new SponsorModerationError('INVOICING_UNAVAILABLE');
 
       await approveRefundInTx(tx, sponsor.contribution.id, { cause: 'SPONSOR_REJECTED', at: now });

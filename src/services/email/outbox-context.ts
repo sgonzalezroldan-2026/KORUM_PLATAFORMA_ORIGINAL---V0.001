@@ -1,5 +1,6 @@
 import type { Db } from '@/lib/db';
-import type { TemplateContext } from './templates/email-content';
+import { purchasePendingKey } from '@/services/invoicing/purchase-invoices';
+import type { EmailInvoice, TemplateContext } from './templates/email-content';
 
 /**
  * Datos de la entidad y de la iniciativa que necesita una plantilla, leídos al enviar (no al escribir el mensaje): así el recibo o el
@@ -50,4 +51,52 @@ export async function loadEmailContext(db: Db, message: { organizationId: string
   }
   if (needs) throw new EmailContextError(`La plantilla necesita ${needs === 'initiative' ? 'una iniciativa' : 'una entidad'} y el mensaje no la indica.`);
   return {};
+}
+
+const contributionIdOf = (payload: unknown): number | undefined => {
+  const value = typeof payload === 'object' && payload !== null ? (payload as { contributionId?: unknown }).contributionId : undefined;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+};
+
+/**
+ * Factura simplificada de la compra del mensaje (Sprint 5.20b), leída al enviar: la emitida con lo que ya la rectifica o, si su emisión quedó pendiente, «en
+ * preparación». `undefined` si el mensaje no cita una compra (los escritos antes del sprint), si la compra no es de la entidad del mensaje o si no lleva factura
+ * (una donación, o una compra sin gestión). El enlace lo firma quien envía con su secreto.
+ */
+export async function loadEmailInvoice(db: Db, message: { organizationId: string | null; payloadJson: unknown }, link: (contributionId: number) => string): Promise<EmailInvoice | undefined> {
+  const contributionId = contributionIdOf(message.payloadJson);
+  if (contributionId === undefined || !message.organizationId) return undefined;
+  const contribution = await db.contribution.findUnique({ where: { id: contributionId }, select: { organizationId: true } });
+  if (!contribution || contribution.organizationId !== message.organizationId) return undefined;
+  const invoice = await db.invoice.findFirst({
+    where: { contributionId, invoiceType: 'F2' },
+    select: {
+      invoiceNumber: true,
+      issuedAt: true,
+      issuerName: true,
+      issuerTaxId: true,
+      baseAmountCents: true,
+      taxAmountCents: true,
+      totalAmountCents: true,
+      lines: { orderBy: { position: 'asc' }, select: { kind: true, totalAmountCents: true } },
+      rectifications: { select: { totalAmountCents: true } }
+    }
+  });
+  if (invoice) {
+    return {
+      status: 'ISSUED',
+      invoiceNumber: invoice.invoiceNumber,
+      issuedAt: invoice.issuedAt,
+      issuerName: invoice.issuerName,
+      issuerTaxId: invoice.issuerTaxId,
+      lines: invoice.lines,
+      baseAmountCents: invoice.baseAmountCents,
+      taxAmountCents: invoice.taxAmountCents,
+      totalAmountCents: invoice.totalAmountCents,
+      rectifiedCents: invoice.rectifications.reduce((sum, rectification) => sum + rectification.totalAmountCents, 0),
+      url: link(contributionId)
+    };
+  }
+  const pending = await db.opsAlert.findUnique({ where: { dedupeKey: purchasePendingKey(contributionId) }, select: { status: true } });
+  return pending?.status === 'OPEN' ? { status: 'PENDING', url: link(contributionId) } : undefined;
 }

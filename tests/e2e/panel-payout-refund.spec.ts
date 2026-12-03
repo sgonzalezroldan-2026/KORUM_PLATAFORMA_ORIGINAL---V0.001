@@ -1,10 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
 import { activateCosigner, registerEntityAndEnterPanel } from './panel-support';
+import { validateTaxId } from '@/core/tax/tax-id';
 
 /**
  * Sprint 4.4a · Liquidación de una campaña conseguida (QA-S03), como personas reales con cobros simulados: una familia completa la meta y recibe
@@ -70,13 +71,24 @@ async function checkPage(page: Page, isMobile: boolean) {
   await expectNoSeriousA11yViolations(page);
 }
 
+/** Un CIF con dígito de control válido y distinto en cada ejecución: sin él, la factura de KORUM a la entidad no se puede emitir (Sprint 5.20b). */
+function validCif(): string {
+  for (let number = 3_000_000 + randomInt(6_000_000); ; number += 1) {
+    for (const control of '0123456789') {
+      const cif = `G${number}${control}`;
+      if (validateTaxId(cif).valid) return cif;
+    }
+  }
+}
+
 test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
   test('meta → aviso a la familia → Liquidaciones con aviso de 90 días → solo a la entidad, casilla del destino y justificante opcional → doble firma → enviada y cerrada', async ({ page, browser, request, isMobile }, testInfo) => {
     const errors = trackConsoleErrors(page);
     const entity = await registerEntityAndEnterPanel(page, isMobile);
     const cosigner = await activateCosigner(browser, entity, page.viewportSize());
     const cosignerErrors = trackConsoleErrors(cosigner.page);
-    await withE2eDb((db) => db.query(`UPDATE "Organization" SET "kybStatus" = 'VERIFIED', "paycometSplitId" = $2 WHERE slug = $1`, [entity.slug, `split-e2e-${randomUUID().slice(0, 8)}`]));
+    // Titular verificado con su CIF: la factura de KORUM por lo retenido sale a su nombre (Sprint 5.20b).
+    await withE2eDb((db) => db.query(`UPDATE "Organization" SET "kybStatus" = 'VERIFIED', "paycometSplitId" = $2, "cif" = $3 WHERE slug = $1`, [entity.slug, `split-e2e-${randomUUID().slice(0, 8)}`, validCif()]));
     const title = `Toldos del patio ${testInfo.project.name} ${Date.now().toString(36)}`;
     const initiativeId = await openCampaign(entity.slug, title);
 
@@ -199,6 +211,29 @@ test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
     expect(rows[0]).toMatchObject({ status: 'CLOSED', payout: 'EXECUTED', destination: 'ORGANIZATION', toEntity: true, confirmed: true });
     const executed = await emailTo(entity.director, cosignerSince, (text) => text.includes('¡Liquidación hecha!'));
     expect(executed).toContain('Subir las fotos del Después');
+
+    // --- Factura de KORUM por lo retenido (Sprint 5.20b, decisión 50): una sola y completa, a la entidad, con su PDF en el historial ---
+    const korumInvoice = cosigner.page.getByTestId(`payout-korum-invoice-${initiativeId}`);
+    await expect(korumInvoice).toContainText(/Factura de KORUM FAC-\d{4}-\d{4,} \(PDF\)/);
+    const invoicePdf = await cosigner.page.request.get((await korumInvoice.getAttribute('href'))!, { headers: { 'sec-fetch-site': 'same-origin' } });
+    expect(invoicePdf.status()).toBe(200);
+    expect(invoicePdf.headers()['content-type']).toContain('application/pdf');
+    expect(invoicePdf.headers()['content-disposition']).toMatch(/attachment; filename="KORUM-FAC-\d{4}-\d{4,}\.pdf"/);
+    expect((await invoicePdf.body()).subarray(0, 5).toString('latin1')).toBe('%PDF-');
+    // Lo facturado cuadra con lo que la liquidación retuvo (meta − neto) y la descarga queda en la auditoría de la entidad.
+    await withE2eDb(async (db) => {
+      const { rows } = await db.query<{ type: string; total: number; retained: number; lines: number; downloads: number }>(
+        `SELECT inv."invoiceType" AS type, inv."totalAmountCents" AS total, i."goalCents" - p."netPaidCents" AS retained,
+                (SELECT count(*)::int FROM "InvoiceLine" l WHERE l."invoiceId" = inv.id) AS lines,
+                (SELECT count(*)::int FROM "AuditLog" a WHERE a.action = 'invoice.downloaded' AND a."targetId" = inv.id::text) AS downloads
+           FROM "Invoice" inv JOIN "EscrowPayout" p ON p.id = inv."payoutId" JOIN "Initiative" i ON i.id = p."initiativeId" WHERE p."initiativeId" = $1`,
+        [initiativeId]
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ type: 'F1', downloads: 1 });
+      expect(rows[0]!.total).toBe(rows[0]!.retained);
+      expect(rows[0]!.lines).toBeGreaterThanOrEqual(1);
+    });
 
     // --- La misma página en catalán ---
     await page.goto(`/ca/panel/${entity.slug}/liquidaciones`);

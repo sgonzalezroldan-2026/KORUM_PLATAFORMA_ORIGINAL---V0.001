@@ -10,6 +10,7 @@ import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/r
 import { buildOutboxDeps } from '@/services/email/outbox-deps';
 import { dispatchOutbox } from '@/services/email/outbox-processor';
 import { EntitySettingsError, saveEntitySettings } from '@/services/panel/entity-settings.service';
+import { saveFiscalAddress } from '@/services/panel/fiscal-address.service';
 import { KybRejectedError, saveKybIdentity, submitKyb, type KybRejection } from '@/services/panel/kyb.service';
 
 /**
@@ -42,6 +43,14 @@ async function run(orgSlug: string, operation: (context: { actor: SessionActor; 
 export async function saveKybIdentityAction(orgSlug: string, payload: unknown): Promise<SettingsActionResult> {
   return run(orgSlug, async ({ actor, organizationId }) => {
     await saveKybIdentity(getPrisma(), actor, organizationId, payload);
+    return { status: 'OK' };
+  });
+}
+
+/** Domicilio fiscal de la entidad (decisión 183): calle y número. Lo guardan las personas firmantes, en cualquier estado del KYB. */
+export async function saveFiscalAddressAction(orgSlug: string, payload: unknown): Promise<SettingsActionResult> {
+  return run(orgSlug, async ({ actor, organizationId }) => {
+    await saveFiscalAddress(getPrisma(), actor, organizationId, payload);
     return { status: 'OK' };
   });
 }

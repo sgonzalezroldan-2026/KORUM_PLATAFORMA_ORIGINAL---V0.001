@@ -303,7 +303,9 @@ describe('N47 · las devoluciones que esperan su reintento no dejan atrás a las
       while ((await db.contribution.findUniqueOrThrow({ where: { id: donation.id } })).status !== 'REFUNDED') {
         rounds += 1;
         if (rounds > 60) throw new Error('La devolución de la otra campaña no salió');
-        await massRefundHandler({ db, now, batchSize: 1, deps: jobDeps });
+        // La base se comparte: una aportación rota que otro archivo dejó en una campaña en devolución hace fallar esa vuelta (la tarea relanza su fallo al final,
+        // como debe) y después espera su reintento. Lo que se comprueba aquí es que la devolución de esta campaña sale igual.
+        await massRefundHandler({ db, now, batchSize: 1, deps: jobDeps }).catch(() => undefined);
       }
       // Las que esperan siguen esperando: ni se aprobaron ni se pidieron a PAYCOMET.
       for (const row of rejected) expect((await db.contribution.findUniqueOrThrow({ where: { id: row.id } })).status).toBe('COMPLETED');

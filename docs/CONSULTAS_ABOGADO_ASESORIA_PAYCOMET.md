@@ -110,6 +110,7 @@ Además de las respuestas, necesitamos las **credenciales del entorno de pruebas
 
 13. ¿Es aceptable usar `/v1/payments/search` con una ventana de 5 minutos como prueba de conexión? ¿Hay un punto de comprobación recomendado? `[L-061]`
 14. Empezaremos repartiendo solo a la cuenta verificada de cada entidad. Para más adelante: ¿ofrecen el pago al IBAN de un proveedor que elige la entidad, con verificación del titular por su parte? `[L-104]`
+24. Cuando nos avisan de un contracargo, ¿el aviso (o la consulta del cobro) trae el motivo que da el banco, por ejemplo «fraude: el titular no autorizó el pago» frente a «producto no recibido» o «importe incorrecto»? Si un comercio que pagó su gestión con tarjeta la reclama por fraude anulamos nuestra factura; si no, se mantiene. Hoy lo marca a mano el Super-Admin tras ver el motivo en su panel (decisión 182, Sprint 5.20b); si su aviso lo trae, lo leeremos solo.
 
 #### Cobros mensuales con tarjeta guardada
 

@@ -104,6 +104,8 @@ export async function registerEntity(page: Page, t: T, locale: Lang, options: { 
   await page.getByLabel(t('registration.fields.province')).selectOption('08');
   await page.getByLabel(t('registration.fields.city')).fill('Sabadell');
   await page.getByLabel(t('registration.fields.postalCode')).fill('08201');
+  // Domicilio fiscal (decisión 183): opcional en el alta, pero sin él no se pueden enviar los documentos a revisión.
+  await page.getByLabel(t('registration.fields.fiscalAddress')).fill('Carrer de la Concòrdia, 12');
   await page.getByLabel(t('registration.fields.legalName')).fill(legalName);
   await page.getByLabel(t('registration.fields.legalForm')).selectOption('PARENTS_ASSOCIATION');
   if (options.ley49) await page.getByLabel(t('registration.fields.ley49')).check();

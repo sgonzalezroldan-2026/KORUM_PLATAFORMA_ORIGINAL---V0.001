@@ -52,6 +52,7 @@ export interface RegisteredTemplate {
   secretFields: readonly string[];
   needs: TemplateDefinition<unknown>['needs'];
   sender: NonNullable<TemplateDefinition<unknown>['sender']>;
+  invoice: boolean;
   build: (rawPayload: unknown, context: TemplateContext) => Promise<EmailContent>;
 }
 
@@ -62,6 +63,7 @@ function register<Payload>(templateKey: string, definition: TemplateDefinition<P
       secretFields: definition.secretFields ?? [],
       needs: definition.needs,
       sender: definition.sender ?? 'organization',
+      invoice: definition.invoice ?? false,
       build: async (rawPayload, context) => {
         const parsed = definition.schema.safeParse(rawPayload);
         // Solo la ruta del campo, nunca su valor: el payload puede llevar enlaces o códigos de un solo uso.

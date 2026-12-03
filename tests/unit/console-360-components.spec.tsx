@@ -135,6 +135,8 @@ const ORG: Org360View['organization'] = {
   vertical: 'SCHOOL',
   province: 'Madrid',
   city: null,
+  postalCode: null,
+  fiscalAddress: null,
   cif: 'G08451296',
   ibanHint: 'ES•• •••• 1332',
   walletId: 'WLT-ORG-SOL',

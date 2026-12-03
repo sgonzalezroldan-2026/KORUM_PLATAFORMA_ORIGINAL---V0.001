@@ -184,6 +184,12 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
           ownWithMissing: `/api/panel/fondo/${none.fundPayoutId}/justificante?org=${attacker.slug}&lang=es`
         },
         {
+          what: 'factura de KORUM de una liquidación (Sprint 5.20b)',
+          theirs: `/api/panel/facturas/${victim.korumInvoiceId}?org=${victimEntity.slug}&lang=es`,
+          ownWithTheirs: `/api/panel/facturas/${victim.korumInvoiceId}?org=${attacker.slug}&lang=es`,
+          ownWithMissing: `/api/panel/facturas/${none.fundPayoutId}?org=${attacker.slug}&lang=es`
+        },
+        {
           what: 'factura de la entidad a un comercio (Sprint 5.16c)',
           theirs: `/api/panel/comercios/factura?orgSlug=${victimEntity.slug}&sponsorId=${victim.sponsorId}`,
           ownWithTheirs: `/api/panel/comercios/factura?orgSlug=${attacker.slug}&sponsorId=${victim.sponsorId}`,
@@ -212,6 +218,13 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
       const consoleDossier = await page.request.get(`/api/admin/expediente?expediente=campana:${victim.payoutCampaignId}&lang=es`, { maxRedirects: 0, headers: sameSite });
       expect.soft(consoleDossier.status(), 'expediente de la consola').toBe(403);
       clean(await consoleDossier.text(), 'expediente de la consola');
+      // Facturas (Sprint 5.20b): la de la consola es solo del Super-Admin; la de una compra solo se abre con su enlace firmado.
+      const consoleInvoice = await page.request.get(`/api/admin/facturas/${victim.korumInvoiceId}?lang=es`, { maxRedirects: 0, headers: sameSite });
+      expect.soft(consoleInvoice.status(), 'factura desde la consola').toBe(403);
+      clean(await consoleInvoice.text(), 'factura desde la consola');
+      const forgedLink = await page.request.get(`/api/factura?t=${victim.korumInvoiceId}.${'0'.repeat(64)}&lang=es`, { maxRedirects: 0 });
+      expect.soft(forgedLink.status(), 'factura de una compra con el enlace falsificado').toBe(404);
+      clean(await forgedLink.text(), 'factura de una compra con el enlace falsificado');
       const contributionDossier = await page.request.get(`/api/panel/expediente?org=${attacker.slug}&expediente=aportacion:1&lang=es`, { maxRedirects: 0, headers: sameSite });
       expect.soft(contributionDossier.status(), 'expediente de una aportación desde el panel').toBe(404);
       const picker = await page.request.get(`/panel/${attacker.slug}/auditoria?expediente=campana:${victim.payoutCampaignId}`);
@@ -297,7 +310,9 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
         `/api/panel/fondo/${victim.fundPayoutId}/justificante?org=${victimEntity.slug}&lang=es`,
         `/api/panel/medalla?orgSlug=${victimEntity.slug}&nivel=plata&tipo=informe&locale=es`,
         `/api/panel/expediente?org=${victimEntity.slug}&expediente=campana:${victim.payoutCampaignId}&lang=es`,
-        `/api/admin/expediente?expediente=campana:${victim.payoutCampaignId}&lang=es`
+        `/api/admin/expediente?expediente=campana:${victim.payoutCampaignId}&lang=es`,
+        `/api/panel/facturas/${victim.korumInvoiceId}?org=${victimEntity.slug}&lang=es`,
+        `/api/admin/facturas/${victim.korumInvoiceId}?lang=es`
       ]) {
         const response = await anonymous.request.get(route, { maxRedirects: 0, headers: sameSite });
         expect.soft([response.status(), response.headers()['location']], `${route} sin sesión`).toEqual([403, undefined]);

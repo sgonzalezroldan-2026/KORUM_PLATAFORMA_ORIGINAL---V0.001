@@ -30,6 +30,8 @@ export interface RegistrationDraft {
   provinceCode: string;
   city: string;
   postalCode: string;
+  /** Calle y número del domicilio fiscal (opcional en el alta, decisión 183). */
+  fiscalAddress: string;
   legalName: string;
   legalForm: string;
   centerOwnership: string;
@@ -83,6 +85,7 @@ export function CommunityStep({ draft, errors, update, appHost }: StepProps & { 
         />
         <Field label={t('fields.city')} value={draft.city} error={errors.city} onChange={(event) => update({ city: event.target.value })} required maxLength={60} autoComplete="address-level2" />
         <Field label={t('fields.postalCode')} value={draft.postalCode} error={errors.postalCode} onChange={(event) => update({ postalCode: event.target.value.replace(/\D/g, '').slice(0, 5) })} required inputMode="numeric" autoComplete="postal-code" />
+        <Field label={t('fields.fiscalAddress')} hint={t('hints.fiscalAddress')} value={draft.fiscalAddress} error={errors.fiscalAddress} onChange={(event) => update({ fiscalAddress: event.target.value })} maxLength={200} autoComplete="street-address" />
       </div>
 
       <h3 className="font-corp text-lg font-extrabold text-varsity-navy">{t('legalTitle')}</h3>

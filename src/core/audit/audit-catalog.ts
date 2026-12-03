@@ -114,6 +114,13 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'initiative.gateway_cover_internal',
     'invoice.issued',
     'invoice.rectified',
+    // Facturas simplificadas a quien compra (Sprint 5.20b, decisión 21) y la decisión del Super-Admin sobre la factura de un comercio con contracargo (decisión 182).
+    'invoice.simplified_issued',
+    'invoice.simplified_rectified',
+    'invoice.chargeback_voided',
+    'invoice.chargeback_kept',
+    // Descargar una factura de KORUM en PDF (Sprint 5.20b): la entidad, las de sus liquidaciones; la consola, cualquiera.
+    'invoice.downloaded',
     'invoice.accepted',
     'invoice.rejected',
     'invoice.registration_issue',
@@ -217,6 +224,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'organization.image_published',
     'organization.image_removed',
     'organization.settings_updated',
+    // Domicilio fiscal de la entidad (Sprint 5.20b, decisión 183): consta que cambió, nunca el valor.
+    'organization.fiscal_address_updated',
     'organization.tariffs_updated',
     // Meta máxima propia de la entidad (Sprint 5.18b, decisión 146).
     'organization.goal_cap_updated',
@@ -341,7 +350,9 @@ export const KORUM_INTERNAL_ACTIONS: readonly string[] = [
   'payment.partial_refund_reviewed_internal',
   // El motivo de «KORUM cubre la pasarela» (Sprint 5.20a2): la entidad ve la otra fila y recibe el motivo por email; aquí se conserva aunque el email se purgue.
   'initiative.gateway_cover_internal',
-  'invoice.accepted', 'invoice.rejected', 'invoice.registration_issue', 'invoice.registration_resolved', 'invoice.registration_retry', 'invoice.registration_unknown'];
+  'invoice.accepted', 'invoice.rejected', 'invoice.registration_issue', 'invoice.registration_resolved', 'invoice.registration_retry', 'invoice.registration_unknown',
+  // Las facturas simplificadas son de KORUM a quien compra (una por compra, Sprint 5.20b): en el registro de la entidad solo serían ruido. Y la factura de un comercio es de KORUM al comercio.
+  'invoice.simplified_issued', 'invoice.simplified_rectified', 'invoice.chargeback_voided', 'invoice.chargeback_kept'];
 
 /** Familia de seguridad: en el panel no se enseñan las filas que dejó el equipo de KORUM al consultar (serían sus consultas por otra puerta). */
 export const SECURITY_ACTIONS: readonly string[] = BY_CATEGORY.security;
@@ -361,7 +372,7 @@ export const ANONYMOUS_AUTHOR_ACTIONS: ReadonlySet<string> = new Set(['support.t
  * Lecturas que también puede hacer el Super-Admin (abrir un documento del titular o una factura, descargar un justificante, un expediente, el Modelo 182 o el kit de medallas).
  * La entidad solo las ve cuando las hizo una persona que firma hoy por ella: si no, serían una forma indirecta de ver las consultas de KORUM.
  */
-export const READ_ACTIONS: readonly string[] = ['kyb.document_opened', 'payout.invoice_opened', 'activity_fund.receipt_downloaded', 'tax.model182_exported', 'panel.medal_kit_downloaded', 'dossier.downloaded', 'exempt_review.evidence_opened'];
+export const READ_ACTIONS: readonly string[] = ['kyb.document_opened', 'payout.invoice_opened', 'invoice.downloaded', 'activity_fund.receipt_downloaded', 'tax.model182_exported', 'panel.medal_kit_downloaded', 'dossier.downloaded', 'exempt_review.evidence_opened'];
 
 /**
  * Sondeos de recursos. La aplicación responde igual a «no existe» y a «es de otra entidad»; el registro de la entidad tampoco los distingue (los dos salen como

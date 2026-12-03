@@ -602,6 +602,11 @@ enum OpsAlertType {
   PAYMENT_NOTICE_STUCK
   /// Una entidad llega al porcentaje de contracargos o de devoluciones provocadas de sus cobros de los últimos 90 días (Sprint 5.20a3, `R-35`, decisiones 176 a 178).
   ENTITY_RISK_RATE
+  /// Una factura que debía salir sola no se ha podido emitir (faltan los datos del emisor en `/admin/ajustes`, o los del destinatario no son válidos; Sprint 5.20b,
+  /// decisión 183): el dinero ya se movió y la tarea `INVOICE_SUBMIT` la vuelve a intentar cada día; la alerta se cierra sola al emitirla.
+  INVOICE_PENDING
+  /// Se emitió la factura de una liquidación a una entidad sin domicilio fiscal (Sprint 5.20b, decisión 183): la factura sale igual y la consola avisa.
+  INVOICE_RECIPIENT_INCOMPLETE
 }
 
 enum OpsAlertSeverity {
@@ -956,6 +961,9 @@ model Organization {
   /// Municipio y código postal que declara la entidad en el alta: el buscador de la portada los usa (ARQUITECTURA_LANDING §1.1).
   city                      String?
   postalCode                String?
+  /// Domicilio fiscal de la entidad (calle y número), para su factura completa (Sprint 5.20b, decisión 183): se pide en el alta, se edita en Ajustes y hace falta para
+  /// enviar los documentos a revisión. Con el código postal, el municipio y la provincia forma la dirección de la factura.
+  fiscalAddress             String?
   /// Email y móvil de quien dirige, tal como los dio en el alta (son de esa persona: solo se le enseñan a ella).
   contactEmail              String?
   contactPhone              String?
@@ -2061,6 +2069,7 @@ model Contribution {
   fundDeposits               ActivityFundDeposit[]
   fundSplits                 ActivityFundSplit[]
   resizeVotes                ResizeVote[]
+  invoices                   Invoice[]
 
   @@unique([walletSubscriptionId, pledgeCycle])
   @@index([initiativeId, status])
@@ -2450,24 +2459,33 @@ model ResizeVote {
 model Invoice {
   id                       Int                    @id @default(autoincrement())
   invoiceNumber            String                 @unique
-  /// Una misma operación (un patrocinio, una liquidación) nunca genera dos facturas aunque se reintente.
+  /// Una misma operación (un patrocinio, una liquidación, cada ajuste de una compra) nunca genera dos facturas aunque se reintente.
   idempotencyKey           String?                @unique
   /// NIF con el que se calculó la huella: la cadena se comprueba siempre con el mismo, aunque cambie el ajuste de la consola.
   issuerTaxId              String?
   /// Razón social del emisor al emitirla (`invoicing.issuerName`): una factura emitida no cambia aunque cambie el ajuste (Sprint 4.2b).
   issuerName               String?
+  /// Domicilio del emisor al emitirla (`platform.company.address` de la consola, Sprint 5.20b): una factura completa lo exige y no cambia aunque KORUM se mude.
+  issuerAddress            String?
+  /// `FAC` (completa), `REC` (rectificativa de una completa), `FS` (simplificada) y `RFS` (rectificativa de una simplificada), cada una con su numeración por año.
   series                   String                 @default("K")
-  /// Tipo Veri*factu: `F1` (factura completa) o `R1` (rectificativa por error fundado en derecho, p. ej. un patrocinio devuelto, Sprint 4.2b).
+  /// Tipo Veri*factu: `F1` completa, `F2` simplificada (Sprint 5.20b: la de quien compra entradas o vales o paga Mi Hucha, dentro de su recibo), `R1` rectificativa
+  /// de una completa y `R5` rectificativa de una simplificada. Una rectificativa es por diferencias (importes en negativo).
   invoiceType              String                 @default("F1")
-  /// Factura que corrige esta rectificativa (por diferencias: importes en negativo). Una factura solo se rectifica una vez.
-  rectifiesInvoiceId       Int?                   @unique
+  /// Factura que corrige esta rectificativa. Una simplificada puede tener varias (cada devolución parcial de unos vales); la suma nunca pasa de lo facturado.
+  rectifiesInvoiceId       Int?
   organizationId           String
   sponsorId                Int?
   payoutId                 Int?
-  recipientName            String
+  /// La compra (entradas, vales o cobro de Mi Hucha) de una factura simplificada o de su rectificativa (Sprint 5.20b): la factura sigue a lo que dice el libro mayor de ese cobro.
+  contributionId           Int?
+  /// Nombre o razón social del destinatario. Vacío en una simplificada (art. 7 RD 1619/2012) y en una factura con el plazo de conservación cumplido.
+  recipientName            String?
   /// NIF del destinatario, cifrado con su número de factura como contexto. No forma parte de la huella Veri*factu (solo el del emisor).
   recipientTaxIdEnc        String?
   recipientTaxIdKeyVersion Int?
+  /// Domicilio del destinatario de una factura completa tal como era al emitirla (Sprint 5.20b). Una entidad sin domicilio fiscal lo deja vacío y la consola avisa.
+  recipientAddress         String?
   concept                  String
   baseAmountCents          Int
   taxRateBps               Int                    @default(2100)
@@ -2482,12 +2500,53 @@ model Invoice {
   issuedAt                 DateTime               @default(now())
   /// Momento en que se reservó el envío al proveedor (`PENDING → SENT`). Si lleva horas sin resolverse, hay un envío de resultado desconocido.
   sentAt                   DateTime?
+  /// Cumplidos 6 años desde el cierre de su ejercicio (tabla de plazos §3.1), se borran el nombre, el NIF y el domicilio del destinatario: quedan el número, los importes y la huella.
+  purgedAt                 DateTime?
   organization             Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   sponsor                  Sponsor?               @relation(fields: [sponsorId], references: [id], onDelete: Restrict)
   payout                   EscrowPayout?          @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  contribution             Contribution?          @relation(fields: [contributionId], references: [id], onDelete: Restrict)
   pdfFile                  FileAsset?             @relation("InvoicePdf", fields: [pdfFileId], references: [id], onDelete: Restrict)
   rectifiesInvoice         Invoice?               @relation("InvoiceRectification", fields: [rectifiesInvoiceId], references: [id], onDelete: Restrict)
-  rectifiedBy              Invoice?               @relation("InvoiceRectification")
+  rectifications           Invoice[]              @relation("InvoiceRectification")
+  lines                    InvoiceLine[]
+
+  @@index([rectifiesInvoiceId])
+  @@index([contributionId])
+  @@index([payoutId])
+  @@index([series, id])
+  @@index([organizationId, id])
+}
+
+/// Qué factura cada línea (Sprint 5.20b). Cada una corresponde a un importe del libro mayor con su propia cuota de IVA (Regla 02 §11: una cuota por importe).
+enum InvoiceLineKind {
+  /// Comisión de la campaña por su tramo (con la de la reserva adicional).
+  BRACKET_FEE
+  /// Cargo de mantenimiento de la plataforma.
+  MAINTENANCE_FEE
+  /// Coste de la pasarela de pago que KORUM retiene al liquidar (con el de la reserva adicional).
+  GATEWAY_FEE
+  /// Gastos de gestión digital de unas entradas o unos vales.
+  DIGITAL_FEE
+  /// Gestión de Mi Hucha.
+  PLEDGE_FEE
+  /// Gestión de un comercio (IVA encima).
+  SPONSOR_FEE
+}
+
+/// Línea de una factura: base, cuota y total en céntimos (Sprint 5.20b). La suma de las líneas es la de la factura; en una rectificativa, en negativo.
+model InvoiceLine {
+  id               Int             @id @default(autoincrement())
+  invoiceId        Int
+  position         Int
+  kind             InvoiceLineKind
+  baseAmountCents  Int
+  taxRateBps       Int             @default(2100)
+  taxAmountCents   Int
+  totalAmountCents Int
+  invoice          Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@unique([invoiceId, position])
 }
 
 /// Email directo de KORUM a quienes firman por una entidad (`L-054`): el texto se conserva 12 meses (tabla de plazos §3.5) para poder demostrar qué se dijo; la bandeja de

@@ -55,6 +55,9 @@ export interface Org360View {
     vertical: string;
     province: string;
     city: string | null;
+    postalCode: string | null;
+    /** Calle y número del domicilio fiscal (decisión 183); con el código postal, el municipio y la provincia, la dirección de la factura de KORUM. `null`: aún sin indicar. */
+    fiscalAddress: string | null;
     cif: string | null;
     /** `ES•• •••• 1234`: solo los últimos cuatro caracteres. */
     ibanHint: string | null;
@@ -126,7 +129,8 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
     db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } }),
     db.globalCategory.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { name: true, icon: true, rule: true } }),
     db.organizationCategory.findMany({ where: { organizationId }, orderBy: { id: 'asc' }, select: { name: true, icon: true, rule: true, isCustom: true } }),
-    db.invoice.findMany({ where: { organizationId }, orderBy: { id: 'desc' }, take: MAX_INVOICES, select: { id: true, invoiceNumber: true, issuedAt: true, invoiceType: true, concept: true, totalAmountCents: true, verifactuStatus: true } }),
+    // Las facturas completas a la entidad y a sus comercios, con sus rectificativas: las simplificadas de cada compra son de quien compra y no caben aquí.
+    db.invoice.findMany({ where: { organizationId, invoiceType: { in: ['F1', 'R1'] } }, orderBy: { id: 'desc' }, take: MAX_INVOICES, select: { id: true, invoiceNumber: true, issuedAt: true, invoiceType: true, concept: true, totalAmountCents: true, verifactuStatus: true } }),
     // Lo que la purga aún no ha borrado, pero nunca más de 12 meses aunque la purga se retrase.
     db.platformDirectMessage.findMany({ where: { organizationId, createdAt: { gte: daysBefore(now, RETENTION.directMessageDays) } }, orderBy: { id: 'desc' }, take: MAX_DIRECT_MESSAGES, select: { id: true, subject: true, message: true, recipients: true, createdAt: true } }),
     loadBiSnapshot(db, { organizationId }),
@@ -148,6 +152,8 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
       vertical: organization.vertical,
       province: organization.province,
       city: organization.city,
+      postalCode: organization.postalCode,
+      fiscalAddress: organization.fiscalAddress,
       cif: organization.cif,
       ibanHint: hint(organization.iban),
       walletId: organization.walletId,

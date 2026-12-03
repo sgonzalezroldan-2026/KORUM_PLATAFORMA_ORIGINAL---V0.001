@@ -1,4 +1,5 @@
 import { reverseJournal } from '@/core/finance/ledger.service';
+import { syncPurchaseInvoiceInTx } from '@/services/invoicing/purchase-invoices';
 import { heldRefundActions, heldRefundAlertKey, PLEDGE_FEE_REASON, type HeldRefundBlock, type PartialRefundReviewOutcome } from '@/core/finance/partial-refund-review-rules';
 import { queuePledgeFeeRefundCancelled } from '@/services/email/outbox-writers';
 import { resolveAlert } from '@/core/jobs/ops-alerts';
@@ -118,6 +119,8 @@ export async function reviewHeldRefundInTx(
     const via = notices.some((notice) => notice.notification?.kind === 'CHARGEBACK') ? 'CHARGEBACK' : 'REFUND';
     await queuePledgeFeeRefundCancelled(tx, contributionId, { feeCents: refund.amountCents, via });
   }
+  // Anulada la devolución, lo facturado vuelve a seguir al libro: la rectificativa que la acompañó se compensa (o la deshace el aviso que llegó después).
+  await syncPurchaseInvoiceInTx(tx, contributionId, at, { mayIssue: false });
   await resolveAlert(tx, heldRefundAlertKey(contributionId), at);
   return { ...base, noticesSettled: notices.length };
 }

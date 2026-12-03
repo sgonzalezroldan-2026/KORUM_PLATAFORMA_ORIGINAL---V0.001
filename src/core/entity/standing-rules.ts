@@ -125,6 +125,8 @@ export const SUSPENSION_READ_ACTIONS = [
   'entity.standing_view',
   // Abrir la factura de la entidad a un comercio (Sprint 5.16c).
   'sponsor.entity_invoice_open',
+  // Descargar la factura de KORUM de una liquidación (Sprint 5.20b).
+  'invoice.read',
   // Solo del Super-Admin (no pasa por la guardia de una entidad), pero es una lectura.
   'organization.list'
 ] as const;
@@ -143,6 +145,8 @@ export const SUSPENSION_EXCEPTION_ACTIONS = [
   'support.ticket_answer',
   'support.korum_message',
   'kyb.identity_update',
+  // El domicilio fiscal es un dato del titular que se pide para enviar los documentos (Sprint 5.20b, decisión 183): se completa también suspendida, como ellos.
+  'organization.fiscal_address_update',
   'kyb.document_upload',
   'kyb.submit',
   'payout.invoice_upload',

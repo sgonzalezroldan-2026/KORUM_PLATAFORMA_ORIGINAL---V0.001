@@ -114,6 +114,8 @@ export async function seedOrganizations(db: KorumPrismaClient, seed: KorumSeedDa
       },
       update: {}
     });
+    // Una base sembrada antes de la decisión 183: se completa el domicilio fiscal de las entidades que aún no lo tienen (sin tocar el que alguien haya escrito).
+    if (org.fiscalAddress) await db.organization.updateMany({ where: { id: org.id, fiscalAddress: null }, data: { fiscalAddress: org.fiscalAddress, ...(org.city ? { city: org.city } : {}), ...(org.postalCode ? { postalCode: org.postalCode } : {}) } });
     // Una base sembrada antes del Sprint 5.16a: la entidad principal pasa a publicidad (la migración las deja todas en donación).
     if (ADVERTISING_SEED_ORGANIZATIONS.has(org.id)) await db.organization.updateMany({ where: { id: org.id, sponsorVatDeclaredAt: null }, data: advertisingOf(org.id, KYB_REVIEWED_AT) });
 

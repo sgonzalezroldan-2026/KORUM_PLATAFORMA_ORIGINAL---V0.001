@@ -34,6 +34,7 @@ const chargedPayload = z.object({
 export const pledgeCharged: TemplateDefinition<z.infer<typeof chargedPayload>> = {
   schema: chargedPayload,
   needs: 'initiative',
+  invoice: true,
   build(payload, context): EmailContent {
     const { t } = context;
     const organization = organizationOf(context, 'pledge.charged');

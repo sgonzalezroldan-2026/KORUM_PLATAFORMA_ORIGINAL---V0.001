@@ -26,7 +26,7 @@ import {
   purgeResolvedOpsAlerts,
   purgeUnverifiedSignups
 } from '@/core/privacy/retention-cleanup';
-import { purgeSponsorBilling, purgeSponsorContacts } from '@/core/privacy/retention-sponsors';
+import { purgeInvoiceRecipients, purgeSponsorBilling, purgeSponsorContacts } from '@/core/privacy/retention-sponsors';
 import { unlinkExpiredAuditRows, unlinkExpiredContributions, unlinkExpiredHandovers, unlinkExpiredPollCreators, unlinkOldSecurityTraces } from '@/core/privacy/retention-unlink';
 import type { JobHandler } from '../job-types';
 
@@ -76,6 +76,7 @@ export const dataRetentionPurgeHandler: JobHandler = async ({ db, now, batchSize
   // Sprint 5.16c (tabla de plazos §3.8, `L-039`): contacto y datos de facturación de los comercios cobrados.
   await step('sponsorContacts', () => purgeSponsorContacts(db, now, batchSize));
   await step('sponsorBilling', () => purgeSponsorBilling(db, now, batchSize));
+  await step('invoiceRecipients', () => purgeInvoiceRecipients(db, now, batchSize));
   await step('unactivatedInvitees', () => purgeUnactivatedInvitees(db, now, batchSize));
   await step('unverifiedSignups', () => purgeUnverifiedSignups(db, now, batchSize));
   // Desvincular a la persona de lo que se conserva (Sprint 5.10b): rastros de seguridad a los 12 meses; el resto, a los 6 años desde el cierre del ejercicio.

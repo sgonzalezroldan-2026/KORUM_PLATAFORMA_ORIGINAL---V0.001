@@ -37,7 +37,7 @@ Un dato que alguien necesita para defenderse en una reclamación ya abierta se c
 | Aportaciones y compras: email, grupo elegido, importe, medio de pago (sin sus números) y número de pedido | KORUM | 6 años desde el cierre del ejercicio | Se quitan los emails y la aportación deja de estar unida a la cuenta de la persona, si la hizo con una. Quedan el importe, la fecha y el grupo, sin nadie detrás. Los cobros de una aportación mensual siguen unidos a la cuenta mientras exista (apartado 3.11) | Hecho (la separación de la cuenta, desde el Sprint 5.10b) |
 | Avisos automáticos que PAYCOMET envía con cada cobro | KORUM | 6 años desde el cierre del ejercicio | Borrado | Hecho |
 | Avisos de pago rechazados porque su firma no era válida | KORUM | 90 días | Borrado | Hecho |
-| Facturas emitidas por KORUM (destinatario, concepto, importes) y su PDF | KORUM | 6 años desde el cierre del ejercicio | Se borra el PDF y se vacían el nombre y el NIF del destinatario. Quedan el número, los importes y la huella, para no romper la cadena de facturas | Sprint 5.20b (hoy se conservan sin plazo) |
+| Facturas emitidas por KORUM (destinatario, concepto, importes) y su PDF | KORUM | 6 años desde el cierre del ejercicio | Se vacían el nombre, el NIF y el domicilio del destinatario (el PDF no se guarda: se genera al descargarlo y desde entonces dice que esos datos ya no se conservan). Quedan el número, los importes y la huella, para no romper la cadena de facturas. Una factura simplificada no lleva datos de quien compra | Sprint 5.20b (hecho, 2026-12-03) |
 | Liquidación de una campaña o del Fondo de actividades: importes, cuenta destino de la entidad, quién la pidió y quién la firmó | Entidad (las firmas) y KORUM (el pago) | 6 años desde el cierre del ejercicio | No se suprime a petición (RGPD, art. 17.3.b y e): es el justificante de una salida de dinero firmada. Las firmas no se pueden cambiar: siguen unidas a la cuenta de quien firmó mientras exista y quedan sin nadie detrás cuando se suprime. Lo mismo vale para quién pidió la liquidación | Hecho |
 | Destino escrito del Fondo de actividades y su justificante | Entidad | Como la liquidación | No se puede cambiar ni borrar: forma parte de lo firmado. Por eso no debe llevar datos personales ([contrato de encargo](contrato-de-encargo.md), cláusula 5) | Hecho |
 | Condiciones económicas que aceptó quien publicó una campaña, un evento o una venta de vales (tarifa, importes, quién y cuándo), y el texto público de una campaña que recaudaba tal como estaba antes de cada cambio (Sprint 5.18) | Entidad (lo aceptado y sus textos) y KORUM (el registro) | 6 años desde el cierre del ejercicio | No se puede cambiar ni borrar antes (lo impide la base de datos): es la prueba de lo aceptado y de lo que leyó quien aportó, para una reclamación o un contracargo. Quien aceptó queda unido a su cuenta mientras exista | Hecho |
@@ -276,7 +276,7 @@ Todo lo que no está hecho tiene sprint:
 | Contacto y datos de facturación de los comercios | 5.16c (hecho) |
 | Relación entre el voto y la aportación | 5.17 (hecho) |
 | Datos de pago de proveedores: se retira la opción | 5.19 (hecho) |
-| Facturas de KORUM: se vacía el destinatario a los 6 años | 5.20b |
+| Facturas de KORUM: se vacía el destinatario a los 6 años | 5.20b (hecho) |
 | Ejercicio del donativo: el del año en que la campaña se consigue | 5.22 |
 | Retirada de una imagen en 72 horas y limpieza de los ficheros retirados | 5.24a |
 | Copias de seguridad y plazos en las cuentas de los proveedores | 6.1a y 6.1b |

@@ -4,6 +4,7 @@ import { hasLinkOrAddress } from '@/core/security/link-text';
 import { safeDisplayText } from '@/core/security/safe-text';
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import { ACCOUNT_RULES, type JournalLine } from './ledger-accounts';
+import type { PayinFee } from './vat';
 
 /**
  * Contracargo de algo ya liquidado: revisión y decisión (Sprint 5.19b, decisión 53; condiciones para entidades §7.4). Funciones puras: el motor de pagos las
@@ -77,14 +78,23 @@ export function allowedOutcomes(kind: ChargebackCaseKindKey, claimableCents: num
 }
 
 /** Asiento del cierre. `amountCents` es lo que estaba en revisión y `claimedCents`, lo reclamado (solo al reclamar). */
-export function resolutionLines(input: { outcome: ChargebackOutcomeKey; amountCents: number; claimedCents: number; organizationId: string }): JournalLine[] {
+export function resolutionLines(input: { outcome: ChargebackOutcomeKey; amountCents: number; claimedCents: number; organizationId: string; fee?: PayinFee | null }): JournalLine[] {
   const { outcome, amountCents, claimedCents, organizationId } = input;
   const release: JournalLine = { account: 'CHARGEBACKS_IN_REVIEW', direction: 'CREDIT', amountCents, organizationId };
   if (outcome === 'WON') return [{ account: 'PSP_CLEARING', direction: 'DEBIT', amountCents, organizationId }, release];
-  if (outcome === 'ASSUMED_BY_KORUM') return [{ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents, organizationId }, release];
-  if (!Number.isSafeInteger(claimedCents) || claimedCents <= 0 || claimedCents > amountCents) throw new Error(`Reclamación de ${claimedCents} sobre un caso de ${amountCents}.`);
-  const lines: JournalLine[] = [{ account: 'ORG_CLAIMS_RECEIVABLE', direction: 'DEBIT', amountCents: claimedCents, organizationId }];
-  if (amountCents > claimedCents) lines.push({ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: amountCents - claimedCents, organizationId });
+  if (outcome !== 'ASSUMED_BY_KORUM' && (!Number.isSafeInteger(claimedCents) || claimedCents <= 0 || claimedCents > amountCents)) throw new Error(`Reclamación de ${claimedCents} sobre un caso de ${amountCents}.`);
+  const claimed = outcome === 'ASSUMED_BY_KORUM' ? 0 : claimedCents;
+  const lines: JournalLine[] = claimed > 0 ? [{ account: 'ORG_CLAIMS_RECEIVABLE', direction: 'DEBIT', amountCents: claimed, organizationId }] : [];
+  let lostCents = amountCents - claimed;
+  // Perdido el contracargo, la venta de una compra queda sin cobrar: su gestión deja de ser ingreso con su cuota de IVA, que se recupera con la rectificativa de su
+  // factura simplificada (Sprint 5.20b, N41, decisión 181). La gestión nunca se reclama a la entidad, así que cabe siempre en lo que asume KORUM.
+  const fee = input.fee;
+  if (fee && fee.baseCents > 0 && fee.vatCents >= 0 && fee.baseCents + fee.vatCents <= lostCents) {
+    lines.push({ account: fee.account, direction: 'DEBIT', amountCents: fee.baseCents, organizationId });
+    if (fee.vatCents > 0) lines.push({ account: 'TAX_PAYABLE_VAT', direction: 'DEBIT', amountCents: fee.vatCents, organizationId });
+    lostCents -= fee.baseCents + fee.vatCents;
+  }
+  if (lostCents > 0) lines.push({ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: lostCents, organizationId });
   return [...lines, release];
 }
 

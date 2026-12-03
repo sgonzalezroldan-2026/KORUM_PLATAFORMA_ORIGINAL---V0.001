@@ -1,17 +1,26 @@
-import { bpsOf } from '@/core/finance/money';
+import { negatedLines, totalsOf, vatOnTopLine, type InvoiceLineAmounts } from '@/core/finance/invoice-lines';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import type { Keyring } from '@/core/security/crypto';
 import { validateTaxId } from '@/core/tax/tax-id';
-import { openInvoiceRecipientTaxId, sealInvoiceRecipientTaxId } from '@/core/tax/tax-id-vault';
-import { inTransaction, isRootDb, isUniqueViolation, QUEUED_TRANSACTION, type Db } from '@/lib/db';
+import { openInvoiceRecipientTaxId } from '@/core/tax/tax-id-vault';
+import { inTransaction, type Db } from '@/lib/db';
+import { appendToChain, recordOfInvoice, type InvoiceRecipient } from './invoice-chain';
 import { InvoicingProviderError, type InvoicingProvider } from './invoicing-provider';
-import { computeVerifactuHash, formatCents, generatedAtOf, invoiceYearOf, issueDateOf, verifactuQrUrl, type VerifactuRecord } from './verifactu-record';
+import { computeVerifactuHash } from './verifactu-record';
+
+export { recordOfInvoice } from './invoice-chain';
 
 /**
- * Facturas de KORUM (skill korum-escrow-payments §10, QA-REG02). La numeración y la huella se fijan dentro de una transacción con un bloqueo,
- * porque cada factura encadena con la anterior: dos a la vez se pondrían en cola. El proveedor se llama **después** de confirmar, para no
- * tener una conexión externa dentro de la transacción, y un resultado desconocido queda en `SENT` hasta que lo compruebe una persona.
+ * Facturas de KORUM (skill korum-fiscal-invoicing §2; QA-REG02, QA-FIS11). La numeración, la huella y las líneas se fijan en `invoice-chain.ts`; aquí, qué
+ * factura se emite y cómo se rectifica. El proveedor se llama **después** de confirmar, para no tener una conexión externa dentro de la transacción, y un
+ * resultado desconocido queda en `SENT` hasta que lo compruebe una persona.
  */
+
+/** Quién emite: siempre KORUM, con los datos de `/admin/ajustes` al emitir. */
+export interface InvoiceIssuer {
+  taxId: string;
+  name: string;
+}
 
 export interface IssueInvoiceInput {
   idempotencyKey: string;
@@ -22,6 +31,7 @@ export interface IssueInvoiceInput {
   recipientName: string;
   /** En claro solo en memoria: se guarda cifrado con el número de la factura como contexto. */
   recipientTaxId: string;
+  recipientAddress?: string | null;
   /** Llavero con el que se cifra el NIF del destinatario. */
   keyring: Keyring;
   concept: string;
@@ -31,112 +41,83 @@ export interface IssueInvoiceInput {
   payoutId?: number;
 }
 
-const INVOICE_TYPE = 'F1';
-/** Rectificativa por error fundado en derecho (art. 80 LIVA): un patrocinio devuelto anula el servicio facturado. Serie propia (art. 15 RD 1619/2012). */
-const RECTIFYING_TYPE = 'R1';
-
-async function nextInvoiceNumber(tx: Db, year: number, series: 'FAC' | 'REC' = 'FAC'): Promise<string> {
-  const prefix = `${series}-${year}-`;
-  const latest = await tx.invoice.findFirst({ where: { invoiceNumber: { startsWith: prefix } }, orderBy: { id: 'desc' }, select: { invoiceNumber: true } });
-  const sequence = latest ? Number(latest.invoiceNumber.slice(prefix.length)) + 1 : 1;
-  if (!Number.isSafeInteger(sequence)) throw new Error(`Numeración de facturas ilegible tras ${latest?.invoiceNumber}.`);
-  return `${prefix}${String(sequence).padStart(4, '0')}`;
+function validRecipient(name: string, rawTaxId: string, address: string | null | undefined, keyring: Keyring): InvoiceRecipient {
+  const recipient = validateTaxId(rawTaxId);
+  if (!recipient.valid) throw new RangeError('El NIF del destinatario de la factura no es válido.');
+  return { name, taxId: recipient.normalized, address: address?.trim() ? address.trim() : null, keyring };
 }
 
-/** Reconstruye el registro desde lo guardado: el mismo que se usó para calcular la huella. */
-export function recordOfInvoice(
-  invoice: { invoiceNumber: string; invoiceType?: string; taxAmountCents: number; totalAmountCents: number; prevVerifactuHash: string | null; issuedAt: Date },
-  issuerTaxId: string
-): VerifactuRecord {
-  return {
-    issuerTaxId,
-    invoiceNumber: invoice.invoiceNumber,
-    issueDate: issueDateOf(invoice.issuedAt),
-    invoiceType: invoice.invoiceType ?? INVOICE_TYPE,
-    taxTotal: formatCents(invoice.taxAmountCents),
-    amountTotal: formatCents(invoice.totalAmountCents),
-    previousHash: invoice.prevVerifactuHash,
-    generatedAt: generatedAtOf(invoice.issuedAt)
-  };
-}
-
-interface ChainedInvoice extends Omit<IssueInvoiceInput, 'recipientTaxId'> {
-  /** NIF del destinatario ya validado y normalizado. */
-  recipientTaxId: string;
-  series: 'FAC' | 'REC';
-  invoiceType: string;
-  /** Importes ya calculados: negativos en una rectificativa por diferencias. */
-  taxAmountCents: number;
-  totalAmountCents: number;
-  rectifiesInvoiceId?: number;
-}
-
-/** Escribe una factura al final de la cadena, con su número y su huella. Repetirla con la misma clave devuelve la misma factura. */
-async function appendToChain(db: Db, input: ChainedInvoice, now: Date) {
-  const existing = await db.invoice.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-  if (existing) return existing;
-  try {
-    return await inTransaction(db, async (tx) => {
-      // Una sola fila que todas las emisiones deben bloquear: la numeración y la cadena no admiten dos a la vez.
-      await tx.globalConfig.update({ where: { id: 'GLOBAL' }, data: { updatedAt: new Date() } });
-      const repeated = await tx.invoice.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-      if (repeated) return repeated;
-
-      const previous = await tx.invoice.findFirst({ orderBy: { id: 'desc' }, select: { verifactuHash: true, issuedAt: true } });
-      // Se fija tras el bloqueo y nunca antes que la anterior: quien esperó turno en Nochevieja no queda detrás con un año pasado. En segundos,
-      // porque la huella se debe poder recalcular con lo que queda guardado.
-      const issuedAt = new Date(Math.max(Math.floor(now.getTime() / 1000) * 1000, previous?.issuedAt.getTime() ?? 0));
-      const invoiceNumber = await nextInvoiceNumber(tx, invoiceYearOf(issuedAt), input.series);
-      const { taxAmountCents, totalAmountCents, invoiceType } = input;
-      const record = recordOfInvoice({ invoiceNumber, invoiceType, taxAmountCents, totalAmountCents, prevVerifactuHash: previous?.verifactuHash ?? null, issuedAt }, input.issuerTaxId);
-      const invoice = await tx.invoice.create({
-        data: {
-          invoiceNumber,
-          series: input.series,
-          invoiceType,
-          rectifiesInvoiceId: input.rectifiesInvoiceId ?? null,
-          idempotencyKey: input.idempotencyKey,
-          organizationId: input.organizationId,
-          sponsorId: input.sponsorId ?? null,
-          payoutId: input.payoutId ?? null,
-          recipientName: input.recipientName,
-          issuerTaxId: input.issuerTaxId,
-          issuerName: input.issuerName ?? null,
-          ...sealInvoiceRecipientTaxId(input.keyring, invoiceNumber, input.recipientTaxId),
-          concept: input.concept,
-          baseAmountCents: input.baseAmountCents,
-          taxRateBps: input.taxRateBps,
-          taxAmountCents,
-          totalAmountCents,
-          prevVerifactuHash: record.previousHash,
-          verifactuHash: computeVerifactuHash(record),
-          verifactuQrUrl: verifactuQrUrl(record),
-          verifactuStatus: 'PENDING',
-          issuedAt
-        }
-      });
-      await tx.auditLog.create({
-        data: { actorType: 'SYSTEM', organizationId: input.organizationId, action: input.rectifiesInvoiceId ? 'invoice.rectified' : 'invoice.issued', targetType: 'Invoice', targetId: String(invoice.id), metadataJson: { invoiceNumber, totalAmountCents, rectifiesInvoiceId: input.rectifiesInvoiceId ?? null } }
-      });
-      return invoice;
-    }, QUEUED_TRANSACTION);
-  } catch (error) {
-    // Dos llamadas con la misma clave a la vez: se devuelve la que ganó. Dentro de una transacción ajena la violación la aborta y no se puede consultar nada más en ella:
-    // que lo reintente quien la abrió (al reintentar, la clave ya existe y devuelve la misma factura).
-    if (!isUniqueViolation(error) || !isRootDb(db)) throw error;
-    const winner = await db.invoice.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-    if (!winner) throw error;
-    return winner;
-  }
-}
-
-/** Crea la factura en `PENDING`, con su número y su huella. Repetirla con la misma clave devuelve la misma factura. */
+/** Factura completa de la gestión de un comercio: una línea con el IVA **encima** de la base (Sprint 3.5). Repetirla con la misma clave devuelve la misma factura. */
 export async function issueInvoice(db: Db, input: IssueInvoiceInput, now: Date = new Date()) {
   if (!Number.isSafeInteger(input.baseAmountCents) || input.baseAmountCents <= 0) throw new RangeError('La base de la factura debe ser un importe positivo.');
-  const recipient = validateTaxId(input.recipientTaxId);
-  if (!recipient.valid) throw new RangeError('El NIF del destinatario de la factura no es válido.');
-  const taxAmountCents = bpsOf(input.baseAmountCents, input.taxRateBps);
-  return appendToChain(db, { ...input, recipientTaxId: recipient.normalized, series: 'FAC', invoiceType: INVOICE_TYPE, taxAmountCents, totalAmountCents: input.baseAmountCents + taxAmountCents }, now);
+  const recipient = validRecipient(input.recipientName, input.recipientTaxId, input.recipientAddress, input.keyring);
+  return appendToChain(
+    db,
+    {
+      idempotencyKey: input.idempotencyKey,
+      invoiceType: 'F1',
+      organizationId: input.organizationId,
+      issuerTaxId: input.issuerTaxId,
+      issuerName: input.issuerName ?? null,
+      recipient,
+      concept: input.concept,
+      lines: [vatOnTopLine('SPONSOR_FEE', input.baseAmountCents, input.taxRateBps)],
+      ...(input.sponsorId === undefined ? {} : { sponsorId: input.sponsorId }),
+      ...(input.payoutId === undefined ? {} : { payoutId: input.payoutId })
+    },
+    now
+  );
+}
+
+export interface CompleteInvoiceInput {
+  idempotencyKey: string;
+  organizationId: string;
+  issuer: InvoiceIssuer;
+  recipient: { name: string; taxId: string; address: string | null };
+  keyring: Keyring;
+  concept: string;
+  /** Una por importe del libro mayor, con su propia cuota. */
+  lines: InvoiceLineAmounts[];
+  payoutId?: number;
+}
+
+/** Factura completa con varias líneas con el IVA dentro: la de una liquidación a la entidad, por todo lo retenido (decisión 50). */
+export async function issueCompleteInvoice(db: Db, input: CompleteInvoiceInput, now: Date = new Date()) {
+  if (input.lines.some((line) => line.totalAmountCents <= 0)) throw new RangeError('Una factura completa solo lleva importes positivos.');
+  return appendToChain(
+    db,
+    {
+      idempotencyKey: input.idempotencyKey,
+      invoiceType: 'F1',
+      organizationId: input.organizationId,
+      issuerTaxId: input.issuer.taxId,
+      issuerName: input.issuer.name,
+      recipient: validRecipient(input.recipient.name, input.recipient.taxId, input.recipient.address, input.keyring),
+      concept: input.concept,
+      lines: input.lines,
+      ...(input.payoutId === undefined ? {} : { payoutId: input.payoutId })
+    },
+    now
+  );
+}
+
+export interface SimplifiedInvoiceInput {
+  idempotencyKey: string;
+  organizationId: string;
+  contributionId: number;
+  issuer: InvoiceIssuer;
+  concept: string;
+  lines: InvoiceLineAmounts[];
+}
+
+/** Factura simplificada (art. 4 RD 1619/2012) de quien compra entradas o vales o paga Mi Hucha: sin destinatario, dentro de su recibo. */
+export async function issueSimplifiedInvoice(db: Db, input: SimplifiedInvoiceInput, now: Date = new Date()) {
+  if (input.lines.some((line) => line.totalAmountCents <= 0)) throw new RangeError('Una factura simplificada solo lleva importes positivos.');
+  return appendToChain(
+    db,
+    { idempotencyKey: input.idempotencyKey, invoiceType: 'F2', organizationId: input.organizationId, contributionId: input.contributionId, issuerTaxId: input.issuer.taxId, issuerName: input.issuer.name, recipient: null, concept: input.concept, lines: input.lines },
+    now
+  );
 }
 
 export class RectificationNotAllowedError extends Error {
@@ -157,40 +138,67 @@ export interface RectifyInvoiceInput {
   concept: string;
 }
 
+export interface RectifyByDifferenceInput extends RectifyInvoiceInput {
+  idempotencyKey: string;
+  /** Lo que cambia, por diferencias: en negativo lo que se anula. */
+  lines: InvoiceLineAmounts[];
+}
+
 /**
- * Rectificativa por diferencias de una factura completa: los mismos importes en negativo, de modo que la suma de ambas es cero. Va en su propia
- * serie (`REC-AAAA-NNNN`), apunta a la que corrige y entra en la misma cadena Veri*factu. Una factura se rectifica una sola vez: repetirlo
- * devuelve la misma rectificativa. El NIF del destinatario se descifra con la clave de la original y se vuelve a cifrar con el número nuevo.
+ * Rectificativa por diferencias (art. 15 RD 1619/2012): `R1` de una completa, `R5` de una simplificada. Va en su propia serie, apunta a la que corrige y entra
+ * en la misma cadena Veri*factu. Lo facturado nunca queda en negativo. El NIF del destinatario de una completa se descifra con la clave de la original y se
+ * vuelve a cifrar con el número nuevo; el domicilio es el de la original.
  */
-export async function rectifyInvoice(db: Db, input: RectifyInvoiceInput, now: Date = new Date()) {
-  const original = await db.invoice.findUniqueOrThrow({ where: { id: input.invoiceId } });
-  if (original.invoiceType !== INVOICE_TYPE || original.rectifiesInvoiceId !== null) throw new RangeError(`La factura ${original.invoiceNumber} no es una factura completa: no se rectifica.`);
-  if (!original.recipientTaxIdEnc) throw new RangeError(`La factura ${original.invoiceNumber} no guarda el NIF del destinatario.`);
+export async function rectifyByDifference(db: Db, input: RectifyByDifferenceInput, now: Date = new Date()) {
+  // La misma rectificativa repetida (un aviso de PAYCOMET que llega dos veces) devuelve la que ya existe, antes de comprobar lo que queda por rectificar.
+  const existing = await db.invoice.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
+  if (existing) return existing;
+  const original = await db.invoice.findUniqueOrThrow({ where: { id: input.invoiceId }, include: { rectifications: { select: { totalAmountCents: true } } } });
+  const complete = original.invoiceType === 'F1';
+  if (!complete && original.invoiceType !== 'F2') throw new RangeError(`La factura ${original.invoiceNumber} es una rectificativa: se rectifica la original.`);
+  if (original.purgedAt) throw new RectificationNotAllowedError(original.invoiceNumber, 'ya se borró su destinatario al cumplir su plazo');
   if (original.issuerTaxId !== input.issuerTaxId) throw new RectificationNotAllowedError(original.invoiceNumber, 'el NIF emisor ha cambiado desde que se emitió');
-  const recipientTaxId = openInvoiceRecipientTaxId(input.keyring, { invoiceNumber: original.invoiceNumber, recipientTaxIdEnc: original.recipientTaxIdEnc, recipientTaxIdKeyVersion: original.recipientTaxIdKeyVersion });
+  const difference = totalsOf(input.lines).totalAmountCents;
+  const assertNotNegative = (rectified: readonly { totalAmountCents: number }[]) => {
+    const already = rectified.reduce((total, rectification) => total + rectification.totalAmountCents, 0);
+    if (original.totalAmountCents + already + difference < 0) throw new RangeError(`La rectificativa dejaría la factura ${original.invoiceNumber} en negativo.`);
+  };
+  assertNotNegative(original.rectifications);
+  let recipient: InvoiceRecipient | null = null;
+  if (complete) {
+    if (!original.recipientTaxIdEnc || !original.recipientName) throw new RangeError(`La factura ${original.invoiceNumber} no guarda el NIF del destinatario.`);
+    const taxId = openInvoiceRecipientTaxId(input.keyring, { invoiceNumber: original.invoiceNumber, recipientTaxIdEnc: original.recipientTaxIdEnc, recipientTaxIdKeyVersion: original.recipientTaxIdKeyVersion });
+    recipient = { name: original.recipientName, taxId, address: original.recipientAddress, keyring: input.keyring };
+  }
   return appendToChain(
     db,
     {
-      idempotencyKey: `invoice:rectify:${original.id}`,
+      idempotencyKey: input.idempotencyKey,
+      invoiceType: complete ? 'R1' : 'R5',
       organizationId: original.organizationId,
       issuerTaxId: original.issuerTaxId,
-      issuerName: original.issuerName ?? input.issuerName,
-      recipientName: original.recipientName,
-      recipientTaxId,
-      keyring: input.keyring,
-      concept: `${input.concept} · Rectifica ${original.invoiceNumber}`.slice(0, 300),
-      baseAmountCents: -original.baseAmountCents,
-      taxRateBps: original.taxRateBps,
-      taxAmountCents: -original.taxAmountCents,
-      totalAmountCents: -original.totalAmountCents,
-      series: 'REC',
-      invoiceType: RECTIFYING_TYPE,
+      issuerName: original.issuerName ?? input.issuerName ?? null,
+      recipient,
+      concept: `${input.concept} · Rectifica ${original.invoiceNumber}`,
+      lines: input.lines,
       rectifiesInvoiceId: original.id,
+      // Otra rectificativa de la misma factura escrita mientras tanto cuenta: se vuelve a sumar con la cadena bloqueada.
+      checkLocked: async (tx) => assertNotNegative(await tx.invoice.findMany({ where: { rectifiesInvoiceId: original.id }, select: { totalAmountCents: true } })),
       ...(original.sponsorId === null ? {} : { sponsorId: original.sponsorId }),
-      ...(original.payoutId === null ? {} : { payoutId: original.payoutId })
+      ...(original.payoutId === null ? {} : { payoutId: original.payoutId }),
+      ...(original.contributionId === null ? {} : { contributionId: original.contributionId })
     },
     now
   );
+}
+
+/**
+ * Rectificativa que anula una factura entera: sus mismas líneas en negativo, de modo que la suma de ambas es cero. Repetirla devuelve la misma rectificativa
+ * (una factura se anula una sola vez).
+ */
+export async function rectifyInvoice(db: Db, input: RectifyInvoiceInput, now: Date = new Date()) {
+  const original = await db.invoice.findUniqueOrThrow({ where: { id: input.invoiceId }, include: { lines: { orderBy: { position: 'asc' } } } });
+  return rectifyByDifference(db, { ...input, idempotencyKey: `invoice:rectify:${original.id}`, lines: negatedLines(original.lines) }, now);
 }
 
 export type SubmitInvoiceOutcome = 'ACCEPTED' | 'ACCEPTED_WITH_ERRORS' | 'REJECTED' | 'RETRY_LATER' | 'UNKNOWN' | 'ALREADY_SENT';
@@ -273,18 +281,22 @@ export interface ChainCheck {
   brokenLinks: string[];
   /** Huella distinta de la que da el registro. Las facturas de demostración de la semilla no llevan NIF emisor ni huella oficial: no se recalculan. */
   wrongHashes: string[];
+  /** Factura cuyas líneas no suman lo que dice su cabecera (Sprint 5.20b). */
+  wrongLines: string[];
 }
 
 const OFFICIAL_HASH = /^[0-9A-F]{64}$/;
 
-/** Recorre la cadena: cada factura debe apuntar a la anterior, y su huella debe salir de sus propios datos. */
+/** Recorre la cadena: cada factura debe apuntar a la anterior, su huella debe salir de sus propios datos y sus líneas deben sumar lo que dice. */
 export async function verifyInvoiceChain(db: Db): Promise<ChainCheck> {
-  const invoices = await db.invoice.findMany({ orderBy: { id: 'asc' } });
-  const result: ChainCheck = { checked: invoices.length, brokenLinks: [], wrongHashes: [] };
+  const invoices = await db.invoice.findMany({ orderBy: { id: 'asc' }, include: { lines: { select: { baseAmountCents: true, taxAmountCents: true, totalAmountCents: true } } } });
+  const result: ChainCheck = { checked: invoices.length, brokenLinks: [], wrongHashes: [], wrongLines: [] };
   let previousHash: string | null = null;
   for (const invoice of invoices) {
     if (invoice.prevVerifactuHash !== previousHash) result.brokenLinks.push(invoice.invoiceNumber);
     if (invoice.issuerTaxId && OFFICIAL_HASH.test(invoice.verifactuHash) && computeVerifactuHash(recordOfInvoice(invoice, invoice.issuerTaxId)) !== invoice.verifactuHash) result.wrongHashes.push(invoice.invoiceNumber);
+    const sums = totalsOf(invoice.lines);
+    if (sums.baseAmountCents !== invoice.baseAmountCents || sums.taxAmountCents !== invoice.taxAmountCents || sums.totalAmountCents !== invoice.totalAmountCents) result.wrongLines.push(invoice.invoiceNumber);
     previousHash = invoice.verifactuHash;
   }
   return result;

@@ -14,6 +14,7 @@ import { GatewayCoverError, setGatewayCover, type GatewayCoverRejection } from '
 import type { InitiativePopupView } from '@/services/admin/initiative-popup';
 import { executeSelfBoost, fixNegativeReturnTariff, TariffFixNotNeededError } from '@/services/admin/self-boost.service';
 import { InvoiceNotAllowedError } from '@/services/invoicing/invoice.service';
+import { decideSponsorChargebackInvoice, SPONSOR_INVOICE_DECISIONS, SponsorInvoiceDecisionError, type SponsorInvoiceDecisionErrorCode } from '@/services/invoicing/sponsor-chargeback-invoice';
 import { RefundNotAllowedError } from '@/services/payments/payment-reversals';
 
 /**
@@ -177,6 +178,28 @@ export async function setGatewayCoverAction(payload: unknown): Promise<GatewayCo
   } catch (error) {
     if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
     if (error instanceof GatewayCoverError) return { status: error.reason, fields: error.fields };
+    throw error;
+  }
+}
+
+export type SponsorInvoiceActionResult = { status: 'DONE' | 'INVALID' | 'REAUTH_REQUIRED' | SponsorInvoiceDecisionErrorCode };
+
+const sponsorInvoiceInput = z.object({ alertId: z.string().trim().min(1).max(40), decision: z.enum(SPONSOR_INVOICE_DECISIONS) });
+
+/**
+ * Factura de la gestión de un comercio con contracargo (Sprint 5.20b, decisión 182): «anular la factura» si el banco indica fraude, o «mantenerla». Pide el
+ * Super-Admin verificado (segundo factor de hace menos de 10 minutos) y queda en la auditoría.
+ */
+export async function decideSponsorInvoiceAction(payload: unknown): Promise<SponsorInvoiceActionResult> {
+  const parsed = sponsorInvoiceInput.safeParse(payload);
+  if (!parsed.success) return { status: 'INVALID' };
+  try {
+    const actor = await requireVerifiedSuperadmin('invoice.chargeback_decision');
+    await decideSponsorChargebackInvoice(getPrisma(), actor, parsed.data.alertId, parsed.data.decision, new Date(), await currentRequestMeta());
+    return { status: 'DONE' };
+  } catch (error) {
+    if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
+    if (error instanceof SponsorInvoiceDecisionError) return { status: error.code };
     throw error;
   }
 }

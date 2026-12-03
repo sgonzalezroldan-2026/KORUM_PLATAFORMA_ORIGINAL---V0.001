@@ -384,7 +384,7 @@ describe('Más caminos de devolución de un comercio (auditoría financiera del 
     const first = await rectifyInvoice(db, { invoiceId: original.id, issuerTaxId: invoicing.issuerTaxId, keyring: TEST_KEYRING, concept: 'Prueba' });
     const again = await rectifyInvoice(db, { invoiceId: original.id, issuerTaxId: invoicing.issuerTaxId, keyring: TEST_KEYRING, concept: 'Prueba' });
     expect(again.id).toBe(first.id);
-    await expect(rectifyInvoice(db, { invoiceId: first.id, issuerTaxId: invoicing.issuerTaxId, keyring: TEST_KEYRING, concept: 'Prueba' })).rejects.toThrow(/no es una factura completa/);
+    await expect(rectifyInvoice(db, { invoiceId: first.id, issuerTaxId: invoicing.issuerTaxId, keyring: TEST_KEYRING, concept: 'Prueba' })).rejects.toThrow(/es una rectificativa: se rectifica la original/);
     expect(first).toMatchObject({ issuerTaxId: original.issuerTaxId, issuerName: 'KORUM Pruebas, S.L.' });
   });
 });

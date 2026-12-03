@@ -9,7 +9,7 @@ import { issueInvoice, submitInvoice, submitPendingInvoices, verifyInvoiceChain 
 import { MockInvoicingProvider, rejectedByProvider, unknownOutcome } from '@/services/invoicing/mock-invoicing';
 import { getInvoicingProvider } from '@/services/invoicing/provider-factory';
 import { computeVerifactuHash } from '@/services/invoicing/verifactu-record';
-import { createInitiative, createOrganization, createTestClient, uniqueId } from './test-database';
+import { createInitiative, createOrganization, createTestClient, table, uniqueId } from './test-database';
 
 const ENCRYPTION_KEY = randomBytes(32).toString('base64');
 const HMAC_SECRET = 'secreto-de-integracion-de-los-nif-0123456789';
@@ -26,6 +26,17 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.$disconnect();
 });
+
+/**
+ * Simula a alguien que retoca una factura con acceso directo a la base, saltándose su candado (`Invoice_immutable_guard`, Sprint 5.20b): la huella encadenada
+ * lo tiene que delatar igual. Base y total se mueven a la vez, porque la comprobación `base + IVA = total` no se puede saltar.
+ */
+async function tamperTotal(invoiceId: number, deltaCents: number): Promise<void> {
+  await db.$transaction([
+    db.$executeRawUnsafe(`SET LOCAL session_replication_role = replica`),
+    db.$executeRawUnsafe(`UPDATE ${table('Invoice')} SET "baseAmountCents" = "baseAmountCents" + $1, "totalAmountCents" = "totalAmountCents" + $1 WHERE "id" = $2`, deltaCents, invoiceId)
+  ]);
+}
 
 const director = (organizationId: string): SessionActor => ({ kind: 'user', userId: uniqueId('user'), isSuperadmin: false, memberships: [{ organizationId, role: 'DIRECTOR' }] });
 const request = (organizationId: string, fiscalYear = 2026) => ({ organizationId, fiscalYear, contactPhone: '934000000', contactName: 'García Pérez Ana' });
@@ -234,9 +245,9 @@ describe('QA-REG02 · facturas Veri*factu', () => {
     const organization = await createOrganization(db);
     await submitPendingInvoices(db, new MockInvoicingProvider());
     const invoice = await issueInvoice(db, base(organization.id));
-    await db.invoice.update({ where: { id: invoice.id }, data: { totalAmountCents: invoice.totalAmountCents + 1 } });
+    await tamperTotal(invoice.id, 1);
     expect(await submitInvoice(db, new MockInvoicingProvider(), invoice.id)).toBe('ACCEPTED_WITH_ERRORS');
-    await db.invoice.update({ where: { id: invoice.id }, data: { totalAmountCents: invoice.totalAmountCents } });
+    await tamperTotal(invoice.id, -1);
     expect(await db.auditLog.count({ where: { action: 'invoice.registration_issue', targetId: String(invoice.id) } })).toBe(1);
   });
 
@@ -265,12 +276,24 @@ describe('QA-REG02 · facturas Veri*factu', () => {
     expect(await db.auditLog.count({ where: { action: 'invoice.registration_unknown', targetId: String(lost.id) } })).toBe(1);
   });
 
-  it('retocar una factura se detecta', async () => {
+  it('la base de datos no deja retocar ni borrar una factura emitida (Sprint 5.20b)', async () => {
     const organization = await createOrganization(db);
     const invoice = await issueInvoice(db, base(organization.id));
-    await db.invoice.update({ where: { id: invoice.id }, data: { totalAmountCents: invoice.totalAmountCents + 100 } });
+    await expect(db.invoice.update({ where: { id: invoice.id }, data: { baseAmountCents: invoice.baseAmountCents + 100, totalAmountCents: invoice.totalAmountCents + 100 } })).rejects.toThrow(/Invoice_immutable_guard/);
+    await expect(db.invoice.update({ where: { id: invoice.id }, data: { concept: 'Otro concepto' } })).rejects.toThrow(/Invoice_immutable_guard/);
+    await expect(db.invoice.update({ where: { id: invoice.id }, data: { recipientName: 'Otra razón social' } })).rejects.toThrow(/Invoice_immutable_guard/);
+    await expect(db.$executeRawUnsafe(`DELETE FROM ${table('Invoice')} WHERE "id" = $1`, invoice.id)).rejects.toThrow(/Invoice_immutable_guard/);
+    await expect(db.$executeRawUnsafe(`UPDATE ${table('InvoiceLine')} SET "totalAmountCents" = "totalAmountCents" + 1, "baseAmountCents" = "baseAmountCents" + 1 WHERE "invoiceId" = $1`, invoice.id)).rejects.toThrow(/InvoiceLine_immutable_guard/);
+    // Su envío a Veri*factu sí cambia.
+    await db.invoice.update({ where: { id: invoice.id }, data: { providerReference: 'REF-1' } });
+  });
+
+  it('retocar una factura saltándose la base de datos se detecta', async () => {
+    const organization = await createOrganization(db);
+    const invoice = await issueInvoice(db, base(organization.id));
+    await tamperTotal(invoice.id, 100);
     expect((await verifyInvoiceChain(db)).wrongHashes).toContain(invoice.invoiceNumber);
-    await db.invoice.update({ where: { id: invoice.id }, data: { totalAmountCents: invoice.totalAmountCents } });
+    await tamperTotal(invoice.id, -100);
     expect((await verifyInvoiceChain(db)).wrongHashes).not.toContain(invoice.invoiceNumber);
   });
 

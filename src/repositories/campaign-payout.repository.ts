@@ -51,7 +51,9 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
       select: {
         ...PAYOUT_VIEW,
         initiative: { select: { id: true, title: true, walletEscrowId: true, status: true, beforeFileId: true, afterFileId: true } },
-        splits: { where: { status: { not: 'CANCELLED' } }, select: { amountCents: true, status: true, errorMessage: true } }
+        splits: { where: { status: { not: 'CANCELLED' } }, select: { amountCents: true, status: true, errorMessage: true } },
+        // La factura de KORUM por lo retenido (Sprint 5.20b, decisión 50) y sus rectificativas: la entidad la descarga desde aquí.
+        invoices: { where: { invoiceType: 'F1' }, select: { id: true, invoiceNumber: true }, take: 1 }
       }
     })
   ]);

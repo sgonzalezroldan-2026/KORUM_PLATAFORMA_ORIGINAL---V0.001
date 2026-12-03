@@ -14,6 +14,7 @@ import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor
 import { inTransaction, type Db } from '@/lib/db';
 import type { RequestMeta } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
+import { purchaseFeeNet, syncPurchaseInvoiceInTx } from '@/services/invoicing/purchase-invoices';
 import { caseOrigin, chargebackLedgerTotals, deliveredByCase, isDelivered } from './chargeback-delivery';
 import { auditWho } from './global-rules.service';
 
@@ -218,8 +219,10 @@ export async function resolveChargebackCase(
       contributionId: found.contributionId,
       occurredAt: now,
       createdById: actor.userId,
-      lines: resolutionLines({ outcome: decision.outcome, amountCents: found.amountCents, claimedCents: claimedCents ?? 0, organizationId: found.organizationId })
+      // La gestión de una compra perdida deja de ser ingreso con su cuota (N41); la de un comercio solo se anula si el banco indica fraude (decisión 182, en su alerta).
+      lines: resolutionLines({ outcome: decision.outcome, amountCents: found.amountCents, claimedCents: claimedCents ?? 0, organizationId: found.organizationId, fee: decision.outcome === 'WON' || found.contribution.type === 'SPONSORSHIP' ? null : await purchaseFeeNet(tx, found.contributionId) })
     });
+    await syncPurchaseInvoiceInTx(tx, found.contributionId, now, { mayIssue: false });
     await resolveAlert(tx, `CHARGEBACK_IN_REVIEW:case:${caseId}`, now);
     await writeAudit(tx, {
       ...auditWho(actor, meta),
