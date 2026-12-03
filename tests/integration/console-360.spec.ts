@@ -765,7 +765,7 @@ describe('QA-A03 · firmas, relevos caducados y ficha 360º', () => {
     const view = (await getOrganization360(db, admin, 'CERVANTES'))!;
     expect(view.business.initiatives.length).toBeGreaterThan(0);
     for (const row of view.business.initiatives) expect(row.organizationId).toBe('CERVANTES');
-    expect(view.business.real.sourcesTotalCents - view.business.real.gatewayNetCostCents - view.business.real.autoBoostExpenseCents - view.business.real.chargebackLossesCents).toBe(view.business.real.netRevenueCents);
+    expect(view.business.real.sourcesTotalCents - view.business.real.gatewayNetCostCents - view.business.real.autoBoostExpenseCents - view.business.real.chargebackLossesCents - view.business.real.refundFeesCents).toBe(view.business.real.netRevenueCents);
     expect(view.business.projection.sourcesTotalCents - view.business.projection.gatewayLossCents - view.business.projection.sunkCostsCents).toBe(view.business.projection.netRevenueCents);
   });
 

@@ -5582,7 +5582,9 @@
       "EXPIRED_DECISION_PENDING": "Expired campaign without a decision (old alert: no longer raised; the platform refunds automatically after 14 days)",
       "SUSPENDED_FUNDS_WINDOW": "Money of a suspended campaign close to 90 days",
       "AUTO_DELIVERY_BLOCKED": "Automatic delivery blocked: it is due and something prevents it (nothing has gone out)",
-      "CHARGEBACK_IN_REVIEW": "Chargeback under review: a payment for something already paid out or already refunded was disputed with the card"
+      "CHARGEBACK_IN_REVIEW": "Chargeback under review: a payment for something already paid out or already refunded was disputed with the card",
+      "PAYMENT_NOTICE_STUCK": "PAYCOMET notice unprocessed for more than a day",
+      "ENTITY_RISK_RATE": "Organisation with many chargebacks or refunds"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -5666,7 +5668,8 @@
         "gateway": "Payment gateway cost absorbed (what KORUM covers and, where published with the VAT included, the VAT on the line it withholds)",
         "autoBoost": "Auto-Boost contributed by KORUM",
         "chargebacks": "Chargebacks absorbed",
-        "sunk": "Auto-Boost and chargebacks already booked on open campaigns"
+        "refundFees": "PAYCOMET cost of refunding",
+        "sunk": "Auto-Boost, chargebacks and refund costs already booked on open campaigns"
       },
       "notProjected": "Not projected",
       "net": "Net revenue",
@@ -5774,7 +5777,8 @@
         "CLEARING_NEGATIVE": "Paycomet’s in-transit balance is negative",
         "RAISED_MISMATCH": "The amount raised by an initiative does not match the ledger",
         "OVER_GOAL_MISMATCH": "What a campaign raised above its goal (and its gateway cost) does not match its donations",
-        "CHARGEBACK_MISMATCH": "What is under review or claimed after a chargeback does not match its cases"
+        "CHARGEBACK_MISMATCH": "What is under review or claimed after a chargeback does not match its cases",
+        "REFUNDS_PAYABLE_MISMATCH": "What is pending refund in the ledger does not match the refunds approved and not yet made"
       },
       "stuck": {
         "saving": "Saving…",
@@ -5878,6 +5882,15 @@
       "heldRefund": {
         "open": "Review the refund on hold",
         "title": "Partial refund on hold: review it with PAYCOMET"
+      },
+      "risk": {
+        "CHARGEBACKS": "{count, plural, one {# chargeback} other {# chargebacks}} in {charges, plural, one {# payment} other {# payments}} over the last {days} days ({pct}).",
+        "REFUNDS": "{count, plural, one {# caused refund} other {# caused refunds}} in {charges, plural, one {# payment} other {# payments}} over the last {days} days ({pct})."
+      },
+      "stuckNotice": {
+        "CHARGEBACK": "Chargeback for order {order}",
+        "REFUND": "Refund for order {order}",
+        "since": "received on {date}"
       }
     },
     "jobs": {
@@ -6098,8 +6111,8 @@
       },
       "genericTitle": "Initiative file",
       "retry": "Try again",
-      "negativeTextSunk": "This initiative leaves no revenue for KORUM because KORUM has already taken on {sunk} between Auto-Boost and chargebacks on this campaign. It is not a pricing problem: it is a cost already spent.",
-      "negativeTextBoth": "This initiative leaves no revenue for KORUM: KORUM takes on {loss} of payment gateway cost and has already spent {sunk} between Auto-Boost and chargebacks on this campaign.",
+      "negativeTextSunk": "This initiative leaves no revenue for KORUM because KORUM has already taken on {sunk} between Auto-Boost, chargebacks and the cost of refunding on this campaign. It is not a pricing problem: it is a cost already spent.",
+      "negativeTextBoth": "This initiative leaves no revenue for KORUM: KORUM takes on {loss} of payment gateway cost and has already spent {sunk} between Auto-Boost, chargebacks and the cost of refunding on this campaign.",
       "coveredGateway": "Of that net, payment gateway covered by KORUM (does not raise the alert)",
       "gatewayCover": {
         "title": "Payment gateway (PAYCOMET)",
@@ -6666,6 +6679,8 @@
         "campanas-exentas": "0% campaigns",
         "meta-maxima": "Maximum goal",
         "contracargos": "Chargebacks",
+        "devoluciones": "Refunds",
+        "avisos-de-riesgo": "Risk alerts",
         "campanas-al-0": "Limit of campaigns at 0%"
       },
       "unit": {
@@ -6865,6 +6880,14 @@
       "chargebackFee": {
         "title": "Fee per chargeback",
         "hint": "A KORUM cost, not a fee for organisations: it does not change the “in force since” date and organisations are not notified."
+      },
+      "refundFee": {
+        "title": "Cost per refund",
+        "hint": "A KORUM cost, not a fee for organisations: it does not change the “in force since” date and organisations are not notified. €0 until PAYCOMET states its fee."
+      },
+      "riskAlerts": {
+        "title": "Risk alerts",
+        "hint": "They open an alert in this console when an organisation builds up too many chargebacks, or too many refunds caused by it or by buyers, over its payments in the last 90 days. The organisation is not notified and the alert closes by itself once it drops below the threshold. Refunds count as caused when they come from a cancelled event or voucher sale, a date change, vouchers returned within 14 days, a business that was not accepted or a refunded My Piggy Bank fee; never from a campaign that does not reach its goal."
       },
       "exemptSlots": {
         "title": "Campaigns at 0% per school year",
@@ -7867,6 +7890,62 @@
       "save": "Save the fee",
       "saving": "Saving…",
       "saved": "Chargeback fee saved: {amount}."
+    },
+    "refundFee": {
+      "none": "No refund cost is recorded at the moment.",
+      "current": "Now: {amount} per refund.",
+      "label": "Cost per refund (€)",
+      "fieldHint": "What PAYCOMET charges for each refund, full or partial. It is recorded as a KORUM cost with every refund confirmed after saving; it does not change what was already recorded, what the payer gets back or what organisations pay.",
+      "error": "Enter an amount between 0 and {max}, with at most two decimals.",
+      "save": "Save the cost",
+      "saving": "Saving…",
+      "saved": "Cost per refund saved: {amount}."
+    },
+    "riskAlerts": {
+      "current": {
+        "chargebacks": "Chargebacks: alert from {pct} of payments, with at least {min, plural, one {# chargeback} other {# chargebacks}}.",
+        "refunds": "Caused refunds: alert from {pct} of payments, with at least {min, plural, one {# refund} other {# refunds}}."
+      },
+      "fields": {
+        "chargebackAlertBps": {
+          "label": "Chargebacks: share of payments (%)",
+          "hint": "Over the organisation’s payments in the last 90 days. 1% by default."
+        },
+        "chargebackAlertMin": {
+          "label": "Chargebacks: minimum number",
+          "hint": "Below this number there is no alert, even above the percentage. 2 by default."
+        },
+        "refundAlertBps": {
+          "label": "Caused refunds: share of payments (%)",
+          "hint": "Over the organisation’s payments in the last 90 days. 10% by default."
+        },
+        "refundAlertMin": {
+          "label": "Caused refunds: minimum number",
+          "hint": "Below this number there is no alert, even above the percentage. 5 by default."
+        }
+      },
+      "errorPct": "Enter a percentage between 0.01 and {max}, with at most two decimals.",
+      "errorCount": "Enter a whole number between 1 and {max}.",
+      "save": "Save the alerts",
+      "saving": "Saving…",
+      "saved": "Risk alerts saved. They apply from the next daily check."
+    },
+    "refundCosts": {
+      "title": "Cost of refunds and chargebacks",
+      "hint": "Across the whole platform and since the start, read from the ledger: it does not follow the filters above. Use it to calibrate the commission if PAYCOMET charges for refunds.",
+      "refunds": "Refunds",
+      "refundsDetail": "PAYCOMET’s fee on refunded payments, what it charges to refund them and what KORUM puts in when refunding a payment already paid out.",
+      "chargebacks": "Chargebacks",
+      "chargebacksDetail": "What KORUM absorbed when closing them and PAYCOMET’s fee for each one.",
+      "total": "Total cost",
+      "totalDetail": "Refunds and chargebacks together.",
+      "average": "Per average failed campaign",
+      "noFailed": "No failed campaigns yet",
+      "averageDetail": "{count, plural, =0 {No budget campaign refunded yet.} one {Over # budget campaign that was not achieved, refunded or being refunded.} other {Over # budget campaigns that were not achieved, refunded or being refunded.}}",
+      "commission": "Campaign commission (excl. VAT)",
+      "commissionDetail": "What KORUM has collected as tiered commission at payout.",
+      "uncovered": "The commission does not cover this cost: {amount} short. Consider adjusting it in the rules engine.",
+      "covered": "The commission covers the cost of refunds and chargebacks."
     },
     "exemptSlots": {
       "label": "Campaigns at 0% per school year",
@@ -10272,6 +10351,8 @@
         "medals_updated": "Medals changed",
         "goal_cap_updated": "Global maximum goal changed",
         "chargeback_fee_updated": "Chargeback fee changed",
+        "refund_fee_updated": "Cost per refund changed",
+        "risk_alerts_updated": "Risk alerts changed",
         "exempt_slots_updated": "Global limit of 0% campaigns changed"
       },
       "tariff": {
@@ -10570,7 +10651,8 @@
         "ACTIVITY_FUND_DEPOSIT": "Moved to the Activity fund",
         "ACTIVITY_FUND_PAYOUT_APPROVAL": "Activity fund payout approved",
         "CHARGEBACK_RESOLUTION": "Closing of a chargeback under review",
-        "CHARGEBACK_FEE": "PAYCOMET fee for a chargeback"
+        "CHARGEBACK_FEE": "PAYCOMET fee for a chargeback",
+        "REFUND_FEE": "PAYCOMET cost for a refund"
       },
       "accounts": {
         "PSP_CLEARING": "Money charged that is held at Paycomet",
@@ -10595,7 +10677,8 @@
         "SPONSOR_ENTITY_VAT": "Organisation VAT paid by a business, awaiting acceptance",
         "CHARGEBACKS_IN_REVIEW": "Asset: chargebacks on something already paid out, under review",
         "ORG_CLAIMS_RECEIVABLE": "Asset: amounts claimed from the organisation after a chargeback",
-        "CHARGEBACK_FEES_EXPENSE": "Expense: PAYCOMET chargeback fees"
+        "CHARGEBACK_FEES_EXPENSE": "Expense: PAYCOMET chargeback fees",
+        "REFUND_FEES_EXPENSE": "Expense: PAYCOMET refund costs"
       },
       "ledgerIntro": {
         "console": "Every movement of money is an entry with its lines: the debits add up to the same as the credits. Entries are never edited or deleted; a mistake is corrected with another entry.",

@@ -1,0 +1,177 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { OpsAlerts } from '@/components/admin/ops-alerts';
+import { PaycometFeeForm } from '@/components/admin/paycomet-fee-form';
+import { RefundCostsPanel } from '@/components/admin/refund-costs';
+import { RiskAlertsForm } from '@/components/admin/risk-alerts-form';
+import { ToastProvider } from '@/components/ui/toast-provider';
+import { summarizeRefundCosts } from '@/core/finance/refund-costs';
+import type { ConsoleAlert } from '@/repositories/console.repository';
+import { renderWithIntl } from '../utils/render-with-intl';
+
+/**
+ * Sprint 5.20a3 · Lo que ve la consola: el coste por devolución y los avisos de riesgo en el motor de reglas (QA-PAY25, QA-PAY26), el coste de devolver en el
+ * negocio (QA-FIN11) y las alertas nuevas (QA-PAY24). Lo que mueve dinero se prueba contra PostgreSQL real en `tests/integration/refund-costs.spec.ts`.
+ */
+
+const saveRefundFee = vi.fn();
+const saveRisk = vi.fn();
+vi.mock('@/app/[locale]/(superadmin)/admin/reglas/actions', () => ({
+  saveChargebackFeeAction: vi.fn(),
+  saveRefundFeeAction: (payload: unknown) => saveRefundFee(payload),
+  saveRiskThresholdsAction: (payload: unknown) => saveRisk(payload)
+}));
+const refresh = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => ({ refresh }),
+  Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>
+}));
+vi.mock('@/app/[locale]/(superadmin)/admin/actions', () => ({ resolveAlertAction: vi.fn(), requeueEmailsAction: vi.fn(), resolveStuckRefundAction: vi.fn(), resolveStuckInvoiceAction: vi.fn(), closeBlockedMoneyAlertAction: vi.fn() }));
+vi.mock('@/components/account/reauth-dialog', () => ({ ReauthDialog: () => null }));
+vi.mock('next-intl/server', async () => {
+  const { createTranslator, createFormatter } = await import('next-intl');
+  const catalogs = { es: (await import('../../messages/es.json')).default, ca: (await import('../../messages/ca.json')).default, en: (await import('../../messages/en.json')).default };
+  return {
+    getTranslations: async ({ locale, namespace }: { locale: 'es' | 'ca' | 'en'; namespace: string }) => createTranslator({ locale, messages: catalogs[locale], namespace: namespace as never }),
+    getFormatter: async ({ locale }: { locale: string }) => createFormatter({ locale, timeZone: 'Europe/Madrid' })
+  };
+});
+
+const plain = (text: string | null | undefined) => (text ?? '').replace(/[  ]/g, ' ');
+const DEFAULTS = { chargebackAlertBps: 100, chargebackAlertMin: 2, refundAlertBps: 1_000, refundAlertMin: 5 };
+
+describe('QA-PAY25 · coste por devolución en el motor de reglas', () => {
+  it('enseña el coste actual y guarda el nuevo con lo que se veía', async () => {
+    saveRefundFee.mockResolvedValueOnce({ status: 'DONE' });
+    renderWithIntl(
+      <ToastProvider>
+        <PaycometFeeForm kind="refund" currentCents={0} />
+      </ToastProvider>
+    );
+    expect(screen.getByTestId('refund-fee-status')).toHaveTextContent('Ahora no se asienta ningún coste por devolución.');
+    fireEvent.change(screen.getByTestId('refund-fee-input'), { target: { value: '0,35' } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('refund-fee-save'));
+    });
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(saveRefundFee).toHaveBeenCalledWith({ feeCents: 35, expectedCents: 0 });
+  });
+
+  it('no envía un importe imposible', () => {
+    renderWithIntl(
+      <ToastProvider>
+        <PaycometFeeForm kind="refund" currentCents={35} />
+      </ToastProvider>
+    );
+    expect(plain(screen.getByTestId('refund-fee-status').textContent)).toContain('Ahora: 0,35 € por devolución.');
+    fireEvent.change(screen.getByTestId('refund-fee-input'), { target: { value: '1500' } });
+    fireEvent.click(screen.getByTestId('refund-fee-save'));
+    expect(screen.getAllByRole('alert').map((node) => plain(node.textContent))).toContain('Escribe un importe entre 0 y 1.000,00 €, con dos decimales como mucho.');
+    expect(saveRefundFee).not.toHaveBeenCalled();
+  });
+});
+
+describe('QA-PAY26 · avisos de riesgo en el motor de reglas', () => {
+  it('enseña los umbrales y guarda porcentajes en puntos básicos y mínimos enteros', async () => {
+    saveRisk.mockResolvedValueOnce({ status: 'DONE' });
+    renderWithIntl(
+      <ToastProvider>
+        <RiskAlertsForm current={DEFAULTS} />
+      </ToastProvider>
+    );
+    const status = plain(screen.getByTestId('risk-alerts-status').textContent);
+    expect(status).toContain('Contracargos: aviso desde el 1 % de los cobros, con al menos 2 contracargos.');
+    expect(status).toContain('Devoluciones provocadas: aviso desde el 10 % de los cobros, con al menos 5 devoluciones.');
+    fireEvent.change(screen.getByTestId('risk-alerts-chargebackAlertBps'), { target: { value: '0,75' } });
+    fireEvent.change(screen.getByTestId('risk-alerts-refundAlertMin'), { target: { value: '8' } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('risk-alerts-save'));
+    });
+    await waitFor(() => expect(saveRisk).toHaveBeenCalled());
+    expect(saveRisk).toHaveBeenCalledWith({ thresholds: { ...DEFAULTS, chargebackAlertBps: 75, refundAlertMin: 8 }, expected: DEFAULTS });
+  });
+
+  it('un porcentaje de 0 o un mínimo con decimales no se envían y dicen por qué', () => {
+    renderWithIntl(
+      <ToastProvider>
+        <RiskAlertsForm current={DEFAULTS} />
+      </ToastProvider>
+    );
+    fireEvent.change(screen.getByTestId('risk-alerts-refundAlertBps'), { target: { value: '0' } });
+    fireEvent.change(screen.getByTestId('risk-alerts-chargebackAlertMin'), { target: { value: '2,5' } });
+    fireEvent.click(screen.getByTestId('risk-alerts-save'));
+    const errors = screen.getAllByRole('alert').map((node) => plain(node.textContent));
+    expect(errors).toContain('Escribe un número entero entre 1 y 1000.');
+    expect(errors.some((text) => text.startsWith('Escribe un porcentaje entre 0,01 y 100 %'))).toBe(true);
+    expect(screen.getByTestId('risk-alerts-refundAlertBps')).toHaveAttribute('aria-invalid', 'true');
+    expect(saveRisk).not.toHaveBeenCalled();
+  });
+});
+
+const facts = { refundedGatewayCents: 1_200, refundLossesCents: 0, refundFeesCents: 300, chargebackLossesCents: 2_680, chargebackFeesCents: 1_500, failedCampaigns: 2, failedCampaignsCostCents: 901, achievedCommissionCents: 10_000 };
+
+describe('QA-FIN11 · coste de devoluciones y contracargos en el negocio', () => {
+  it('enseña el coste, la campaña fallida media y que la comisión lo cubre', () => {
+    renderWithIntl(<RefundCostsPanel costs={summarizeRefundCosts(facts)} />);
+    expect(plain(screen.getByTestId('refund-costs-refunds').textContent)).toContain('15,00 €');
+    expect(plain(screen.getByTestId('refund-costs-chargebacks').textContent)).toContain('41,80 €');
+    expect(plain(screen.getByTestId('refund-costs-total').textContent)).toContain('56,80 €');
+    expect(plain(screen.getByTestId('refund-costs-average').textContent)).toContain('4,51 €');
+    expect(plain(screen.getByTestId('refund-costs-average').textContent)).toContain('Sobre 2 campañas con presupuesto');
+    expect(screen.getByTestId('refund-costs-covered')).toBeTruthy();
+    expect(screen.queryByTestId('refund-costs-uncovered')).toBeNull();
+  });
+
+  it('avisa de lo que la comisión no cubre; sin campañas fallidas lo dice con palabras', () => {
+    renderWithIntl(<RefundCostsPanel costs={summarizeRefundCosts({ ...facts, failedCampaigns: 0, failedCampaignsCostCents: 0, achievedCommissionCents: 5_000 })} />);
+    expect(plain(screen.getByTestId('refund-costs-uncovered').textContent)).toContain('La comisión no cubre este coste: faltan 6,80 €.');
+    expect(screen.getByTestId('refund-costs-average')).toHaveTextContent('Aún no hay campañas fallidas');
+  });
+
+  it('también en catalán y en inglés', () => {
+    const { unmount } = renderWithIntl(<RefundCostsPanel costs={summarizeRefundCosts(facts)} />, 'ca');
+    expect(screen.getByTestId('refund-costs-covered')).toHaveTextContent('La comissió cobreix');
+    unmount();
+    renderWithIntl(<RefundCostsPanel costs={summarizeRefundCosts(facts)} />, 'en');
+    expect(screen.getByTestId('refund-costs-covered')).toHaveTextContent('The commission covers');
+  });
+});
+
+const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
+  id: 'alerta-1',
+  type: 'ENTITY_RISK_RATE',
+  severity: 'WARNING',
+  occurrences: 1,
+  lastSeenAt: new Date('2026-12-10T06:00:00.000Z'),
+  organization: { id: 'org_1', name: 'AMPA Sol' },
+  kind: null,
+  resolvableId: null,
+  heldRefundId: null,
+  requeueTemplate: null,
+  figures: null,
+  autoDelivery: null,
+  risk: null,
+  stuckNotice: null,
+  ...overrides
+});
+
+describe('QA-PAY24 y QA-PAY26 · alertas nuevas en la consola', () => {
+  it('el aviso de riesgo dice cuántos, de cuántos cobros y qué porcentaje; el aviso atascado, qué pedido', async () => {
+    const alerts = [
+      alert({ risk: { kind: 'CHARGEBACKS', count: 3, charges: 120, rateBps: 250, windowDays: 90 } }),
+      alert({ id: 'alerta-2', risk: { kind: 'REFUNDS', count: 1, charges: 1, rateBps: 10_000, windowDays: 90 } }),
+      alert({ id: 'alerta-3', type: 'PAYMENT_NOTICE_STUCK', severity: 'CRITICAL', organization: null, stuckNotice: { notice: 'REFUND', order: 'KD000123', receivedAt: '2026-12-08T10:00:00.000Z' } }),
+      alert({ id: 'alerta-4', type: 'RECONCILIATION_MISMATCH', severity: 'CRITICAL', kind: 'REFUNDS_PAYABLE_MISMATCH' })
+    ];
+    renderWithIntl(<ToastProvider>{await OpsAlerts({ alerts, openTotal: 4, locale: 'es' })}</ToastProvider>);
+    const risks = screen.getAllByTestId('risk-detail').map((node) => plain(node.textContent));
+    expect(risks[0]).toBe('3 contracargos en 120 cobros de los últimos 90 días (2,5 %).');
+    expect(risks[1]).toBe('1 devolución provocada en 1 cobro de los últimos 90 días (100 %).');
+    expect(screen.getAllByText(/Entidad con muchos contracargos o devoluciones/)).toHaveLength(2);
+    expect(plain(screen.getByTestId('stuck-notice-detail').textContent)).toContain('Devolución del pedido KD000123 · recibido el 8 dic 2026');
+    expect(screen.getByText(/Aviso de PAYCOMET sin procesar/)).toBeTruthy();
+    expect(screen.getByText('Lo pendiente de devolver en el libro mayor no coincide con las devoluciones aprobadas y aún sin hacer')).toBeTruthy();
+  });
+});

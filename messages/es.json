@@ -5582,7 +5582,9 @@
       "EXPIRED_DECISION_PENDING": "Campaña vencida sin decidir (alerta antigua: ya no se abre; la plataforma devuelve sola a los 14 días)",
       "SUSPENDED_FUNDS_WINDOW": "Dinero de una campaña suspendida cerca de los 90 días",
       "AUTO_DELIVERY_BLOCKED": "Entrega automática bloqueada: le toca y algo la impide (no ha salido nada)",
-      "CHARGEBACK_IN_REVIEW": "Contracargo en revisión: se reclamó con la tarjeta un pago de algo ya liquidado o ya devuelto"
+      "CHARGEBACK_IN_REVIEW": "Contracargo en revisión: se reclamó con la tarjeta un pago de algo ya liquidado o ya devuelto",
+      "PAYMENT_NOTICE_STUCK": "Aviso de PAYCOMET sin procesar desde hace más de un día",
+      "ENTITY_RISK_RATE": "Entidad con muchos contracargos o devoluciones"
     },
     "fundsTitle": "{count, plural, =0 {Fondos de actividades} one {Fondos de actividades · # entidad} other {Fondos de actividades · # entidades}}",
     "fundsNone": "Ninguna entidad tiene dinero en su Fondo de actividades.",
@@ -5666,7 +5668,8 @@
         "gateway": "Coste de pasarela asumido (la que KORUM cubre y, en lo publicado con el IVA dentro, el IVA de la línea que retiene)",
         "autoBoost": "Auto-Impulso aportado por KORUM",
         "chargebacks": "Contracargos asumidos",
-        "sunk": "Auto-Impulso y contracargos ya asentados en campañas abiertas"
+        "refundFees": "Coste de PAYCOMET por devolver",
+        "sunk": "Auto-Impulso, contracargos y coste por devolver ya asentados en campañas abiertas"
       },
       "notProjected": "No se proyecta",
       "net": "Ingreso neto",
@@ -5774,7 +5777,8 @@
         "CLEARING_NEGATIVE": "El saldo en tránsito de Paycomet es negativo",
         "RAISED_MISMATCH": "Lo recaudado por una iniciativa no coincide con el libro mayor",
         "OVER_GOAL_MISMATCH": "Lo recaudado de más por una campaña (y su pasarela) no coincide con sus donaciones",
-        "CHARGEBACK_MISMATCH": "Lo que está en revisión o reclamado tras un contracargo no coincide con sus casos"
+        "CHARGEBACK_MISMATCH": "Lo que está en revisión o reclamado tras un contracargo no coincide con sus casos",
+        "REFUNDS_PAYABLE_MISMATCH": "Lo pendiente de devolver en el libro mayor no coincide con las devoluciones aprobadas y aún sin hacer"
       },
       "stuck": {
         "saving": "Guardando…",
@@ -5878,6 +5882,15 @@
       "heldRefund": {
         "open": "Revisar la devolución retenida",
         "title": "Devolución parcial retenida: revísala con PAYCOMET"
+      },
+      "risk": {
+        "CHARGEBACKS": "{count, plural, one {# contracargo} other {# contracargos}} en {charges, plural, one {# cobro} other {# cobros}} de los últimos {days} días ({pct}).",
+        "REFUNDS": "{count, plural, one {# devolución provocada} other {# devoluciones provocadas}} en {charges, plural, one {# cobro} other {# cobros}} de los últimos {days} días ({pct})."
+      },
+      "stuckNotice": {
+        "CHARGEBACK": "Contracargo del pedido {order}",
+        "REFUND": "Devolución del pedido {order}",
+        "since": "recibido el {date}"
       }
     },
     "jobs": {
@@ -6098,8 +6111,8 @@
       },
       "genericTitle": "Ficha de la iniciativa",
       "retry": "Reintentar",
-      "negativeTextSunk": "Esta iniciativa no deja ingresos a KORUM porque KORUM ya ha asumido {sunk} entre Auto-Impulso y contracargos de esta campaña. No es un problema de tarifas: es un coste ya gastado.",
-      "negativeTextBoth": "Esta iniciativa no deja ingresos a KORUM: KORUM asume {loss} de coste de pasarela de pago y ya ha gastado {sunk} entre Auto-Impulso y contracargos de esta campaña.",
+      "negativeTextSunk": "Esta iniciativa no deja ingresos a KORUM porque KORUM ya ha asumido {sunk} entre Auto-Impulso, contracargos y el coste de devolver de esta campaña. No es un problema de tarifas: es un coste ya gastado.",
+      "negativeTextBoth": "Esta iniciativa no deja ingresos a KORUM: KORUM asume {loss} de coste de pasarela de pago y ya ha gastado {sunk} entre Auto-Impulso, contracargos y el coste de devolver de esta campaña.",
       "coveredGateway": "De ese neto, pasarela que cubre KORUM (no enciende la alerta)",
       "gatewayCover": {
         "title": "Pasarela de pago (PAYCOMET)",
@@ -6666,6 +6679,8 @@
         "campanas-exentas": "Campañas al 0 %",
         "meta-maxima": "Meta máxima",
         "contracargos": "Contracargos",
+        "devoluciones": "Devoluciones",
+        "avisos-de-riesgo": "Avisos de riesgo",
         "campanas-al-0": "Tope de campañas al 0 %"
       },
       "unit": {
@@ -6865,6 +6880,14 @@
       "chargebackFee": {
         "title": "Tasa por contracargo",
         "hint": "Coste de KORUM, no una tarifa: no cambia la fecha de «vigentes desde» ni se avisa a las entidades."
+      },
+      "refundFee": {
+        "title": "Coste por devolución",
+        "hint": "Coste de KORUM, no una tarifa: no cambia la fecha de «vigentes desde» ni se avisa a las entidades. 0 € hasta que PAYCOMET diga su tarifa."
+      },
+      "riskAlerts": {
+        "title": "Avisos de riesgo",
+        "hint": "Abren un aviso en esta consola cuando una entidad acumula demasiados contracargos, o demasiadas devoluciones que provoca ella o quien compra, sobre sus cobros de los últimos 90 días. No se avisa a la entidad y el aviso se cierra solo al bajar del umbral. Cuentan como provocadas las de un evento o una venta de vales cancelados, un cambio de fecha, los vales devueltos en 14 días, un comercio no admitido y la gestión de Mi Hucha devuelta; nunca las de una campaña que no se consigue."
       },
       "exemptSlots": {
         "title": "Campañas al 0 % por curso",
@@ -7867,6 +7890,62 @@
       "save": "Guardar la tasa",
       "saving": "Guardando…",
       "saved": "Tasa por contracargo guardada: {amount}."
+    },
+    "refundFee": {
+      "none": "Ahora no se asienta ningún coste por devolución.",
+      "current": "Ahora: {amount} por devolución.",
+      "label": "Coste por devolución (€)",
+      "fieldHint": "Lo que PAYCOMET cobra por cada devolución, entera o parcial. Se asienta como coste de KORUM con cada devolución que se confirme desde que se guarda; no cambia lo ya asentado, lo que recupera quien pagó ni lo que pagan las entidades.",
+      "error": "Escribe un importe entre 0 y {max}, con dos decimales como mucho.",
+      "save": "Guardar el coste",
+      "saving": "Guardando…",
+      "saved": "Coste por devolución guardado: {amount}."
+    },
+    "riskAlerts": {
+      "current": {
+        "chargebacks": "Contracargos: aviso desde el {pct} de los cobros, con al menos {min, plural, one {# contracargo} other {# contracargos}}.",
+        "refunds": "Devoluciones provocadas: aviso desde el {pct} de los cobros, con al menos {min, plural, one {# devolución} other {# devoluciones}}."
+      },
+      "fields": {
+        "chargebackAlertBps": {
+          "label": "Contracargos: porcentaje de los cobros (%)",
+          "hint": "Sobre los cobros de la entidad de los últimos 90 días. 1 % por defecto."
+        },
+        "chargebackAlertMin": {
+          "label": "Contracargos: número mínimo",
+          "hint": "Con menos no se avisa, aunque se pase del porcentaje. 2 por defecto."
+        },
+        "refundAlertBps": {
+          "label": "Devoluciones provocadas: porcentaje de los cobros (%)",
+          "hint": "Sobre los cobros de la entidad de los últimos 90 días. 10 % por defecto."
+        },
+        "refundAlertMin": {
+          "label": "Devoluciones provocadas: número mínimo",
+          "hint": "Con menos no se avisa, aunque se pase del porcentaje. 5 por defecto."
+        }
+      },
+      "errorPct": "Escribe un porcentaje entre 0,01 y {max}, con dos decimales como mucho.",
+      "errorCount": "Escribe un número entero entre 1 y {max}.",
+      "save": "Guardar los avisos",
+      "saving": "Guardando…",
+      "saved": "Avisos de riesgo guardados. Se aplican en la próxima revisión diaria."
+    },
+    "refundCosts": {
+      "title": "Coste de devoluciones y contracargos",
+      "hint": "De toda la plataforma y desde el principio, leído del libro mayor: no sigue los filtros de arriba. Sirve para calibrar la comisión si PAYCOMET cobra por devolver.",
+      "refunds": "Devoluciones",
+      "refundsDetail": "La comisión de PAYCOMET de los cobros devueltos, lo que cobra por devolverlos y lo que KORUM pone al devolver un cobro ya liquidado.",
+      "chargebacks": "Contracargos",
+      "chargebacksDetail": "Lo que KORUM asumió al cerrarlos y la tasa de PAYCOMET de cada uno.",
+      "total": "Coste total",
+      "totalDetail": "Devoluciones y contracargos juntos.",
+      "average": "Por campaña fallida media",
+      "noFailed": "Aún no hay campañas fallidas",
+      "averageDetail": "{count, plural, =0 {Ninguna campaña con presupuesto devuelta todavía.} one {Sobre # campaña con presupuesto que no se consiguió, devuelta o en devolución.} other {Sobre # campañas con presupuesto que no se consiguieron, devueltas o en devolución.}}",
+      "commission": "Comisión de las campañas (sin IVA)",
+      "commissionDetail": "Lo que KORUM ha cobrado de comisión por tramos al liquidar.",
+      "uncovered": "La comisión no cubre este coste: faltan {amount}. Valora ajustarla en el motor de reglas.",
+      "covered": "La comisión cubre el coste de las devoluciones y los contracargos."
     },
     "exemptSlots": {
       "label": "Campañas al 0 % por curso",
@@ -10272,6 +10351,8 @@
         "medals_updated": "Medallas cambiadas",
         "goal_cap_updated": "Meta máxima global cambiada",
         "chargeback_fee_updated": "Tasa por contracargo cambiada",
+        "refund_fee_updated": "Coste por devolución cambiado",
+        "risk_alerts_updated": "Avisos de riesgo cambiados",
         "exempt_slots_updated": "Tope global de campañas al 0 % cambiado"
       },
       "tariff": {
@@ -10570,7 +10651,8 @@
         "ACTIVITY_FUND_DEPOSIT": "Paso al Fondo de actividades",
         "ACTIVITY_FUND_PAYOUT_APPROVAL": "Liquidación del Fondo de actividades aprobada",
         "CHARGEBACK_RESOLUTION": "Cierre de un contracargo en revisión",
-        "CHARGEBACK_FEE": "Tasa de PAYCOMET por un contracargo"
+        "CHARGEBACK_FEE": "Tasa de PAYCOMET por un contracargo",
+        "REFUND_FEE": "Coste de PAYCOMET por una devolución"
       },
       "accounts": {
         "PSP_CLEARING": "Dinero cobrado que está en Paycomet",
@@ -10595,7 +10677,8 @@
         "SPONSOR_ENTITY_VAT": "IVA de la entidad pagado por un comercio, a la espera de admitirlo",
         "CHARGEBACKS_IN_REVIEW": "Activo: contracargos de algo ya liquidado, en revisión",
         "ORG_CLAIMS_RECEIVABLE": "Activo: importes reclamados a la entidad tras un contracargo",
-        "CHARGEBACK_FEES_EXPENSE": "Gasto: tasas de PAYCOMET por contracargos"
+        "CHARGEBACK_FEES_EXPENSE": "Gasto: tasas de PAYCOMET por contracargos",
+        "REFUND_FEES_EXPENSE": "Gasto: coste de PAYCOMET por devoluciones"
       },
       "ledgerIntro": {
         "console": "Cada movimiento de dinero es un asiento con sus apuntes: lo que suma el debe es igual a lo que suma el haber. Los asientos no se editan ni se borran; un error se corrige con otro asiento.",

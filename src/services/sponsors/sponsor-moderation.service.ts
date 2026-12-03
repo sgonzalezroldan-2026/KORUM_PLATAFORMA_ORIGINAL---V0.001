@@ -228,7 +228,7 @@ export async function rejectSponsor(
       const invoice = await tx.invoice.findFirst({ where: { sponsorId: sponsor.id, invoiceType: 'F1', rectifiedBy: { is: null } }, select: { id: true } });
       if (invoice && !options.invoicing) throw new SponsorModerationError('INVOICING_UNAVAILABLE');
 
-      await approveRefundInTx(tx, sponsor.contribution.id, { at: now });
+      await approveRefundInTx(tx, sponsor.contribution.id, { cause: 'SPONSOR_REJECTED', at: now });
       // Un comercio no admitido no se publica: si el centro ya había subido su logotipo, se retira (quien llama borra el objeto del almacén).
       // Sin distintivo: el año de conservación de su contacto empieza hoy (tabla de plazos §3.8; auditoría de seguridad del 5.16c, 7).
       await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'REJECTED', logoFileId: null, expiresAt: now } });

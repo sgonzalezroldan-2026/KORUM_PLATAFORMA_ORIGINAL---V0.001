@@ -10,13 +10,14 @@ import { JobRuns, OpsAlerts } from '@/components/admin/ops-alerts';
 import { PricingHealthPanel } from '@/components/admin/pricing-health-panel';
 import { SplitsToResolve } from '@/components/admin/splits-to-resolve';
 import { RevenueSourcesChart } from '@/components/admin/revenue-sources-chart';
+import { RefundCostsPanel } from '@/components/admin/refund-costs';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requireSuperadminAccess } from '@/lib/auth/guards';
 import { getPricingHealthForRequest } from '@/lib/console-pricing';
 import { getPrisma } from '@/lib/prisma';
-import { getConsoleBusiness, getConsoleOverview } from '@/repositories/console.repository';
+import { getConsoleBusiness, getConsoleOverview, getRefundCosts } from '@/repositories/console.repository';
 import { parseBiFilters } from '@/services/admin/bi-snapshot';
 
 export const dynamic = 'force-dynamic';
@@ -41,7 +42,7 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
   const { actor } = await requireSuperadminAccess(locale);
   const filters = parseBiFilters(await searchParams);
   const db = getPrisma();
-  const [overview, business, pricing] = await Promise.all([getConsoleOverview(db, actor), getConsoleBusiness(db, actor, filters), getPricingHealthForRequest()]);
+  const [overview, business, pricing, refundCosts] = await Promise.all([getConsoleOverview(db, actor), getConsoleBusiness(db, actor, filters), getPricingHealthForRequest(), getRefundCosts(db, actor)]);
   const t = await getTranslations({ locale, namespace: 'admin' });
 
   return (
@@ -139,6 +140,12 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
             {t('sources.title')}
           </h3>
           <RevenueSourcesChart real={business.real} projection={business.projection} />
+        </section>
+        <section aria-labelledby="refund-costs-title" className="flex flex-col gap-2">
+          <h3 id="refund-costs-title" className={H3}>
+            {t('refundCosts.title')}
+          </h3>
+          <RefundCostsPanel costs={refundCosts} />
         </section>
         <section aria-labelledby="orgs-title" className="flex flex-col gap-2">
           <h3 id="orgs-title" className={H3}>

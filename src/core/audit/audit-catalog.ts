@@ -277,6 +277,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'rules.goal_cap_updated',
     'rules.exempt_slots_updated',
     'rules.chargeback_fee_updated',
+    'rules.refund_fee_updated',
+    'rules.risk_alerts_updated',
     'tariff.negative_return_fixed',
     'superadmin.bootstrapped',
     'superadmin.invitation_cancelled',

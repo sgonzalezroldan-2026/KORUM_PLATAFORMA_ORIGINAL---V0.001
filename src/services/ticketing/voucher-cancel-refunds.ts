@@ -6,6 +6,7 @@ import { DONOR_RECIPIENT_SELECT, donorRecipient } from '@/services/notifications
 import { approvePartialRefundInTx, executePartialRefund } from '@/services/payments/partial-refunds';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
 import { approveRefundInTx, loadLockedContribution, RefundNotAllowedError } from '@/services/payments/payment-reversals';
+import { voucherSaleCancelCause } from '@/services/payments/refund-fee';
 
 /**
  * Devoluciones de una venta de vales que la entidad canceló **antes de liquidarla** (Sprint 5.14c, decisión 69; condiciones de entradas y vales §4.5 y §4.6). El
@@ -58,6 +59,8 @@ export async function approveCancelledVoucherRefunds(db: Db, options: { now: Dat
   const sales = await db.initiative.findMany({ where: { ...cancelledWithWork(db), ...(options.initiativeId ? { id: options.initiativeId } : {}) }, orderBy: { id: 'asc' }, take: 50, select: { id: true, organizationId: true } });
   let approved = 0;
   for (const sale of sales) {
+    // Quién la canceló decide de quién es la devolución: la entidad, o KORUM al devolver el dinero de una suspensión (no cuenta en el aviso de riesgo).
+    const cause = await voucherSaleCancelCause(db, sale.id);
     let cursor = 0;
     for (;;) {
       if (options.deadline !== undefined && Date.now() > options.deadline) return { approved, hasMore: true };
@@ -65,7 +68,7 @@ export async function approveCancelledVoucherRefunds(db: Db, options: { now: Dat
       for (const row of rows) {
         if (cancellationRefundOf(row) === null) continue;
         try {
-          if (await approveOne(db, sale, row.id, options)) approved += 1;
+          if (await approveOne(db, sale, row.id, cause, options)) approved += 1;
         } catch (error) {
           // Una compra que no se puede tratar no frena a las demás ni la tarea de devoluciones de toda la plataforma: se vuelve a mirar en la ejecución
           // siguiente y, si no es algo esperable (la venta se liquidó a la vez), queda una alerta crítica con la compra para que la revise una persona.
@@ -82,7 +85,7 @@ export async function approveCancelledVoucherRefunds(db: Db, options: { now: Dat
   return { approved, hasMore: false };
 }
 
-async function approveOne(db: Db, sale: { id: number; organizationId: string }, contributionId: number, options: { now: Date; hmacSecret: string }): Promise<boolean> {
+async function approveOne(db: Db, sale: { id: number; organizationId: string }, contributionId: number, cause: 'VOUCHER_SALE_CANCELLED' | 'KORUM_SUSPENSION', options: { now: Date; hmacSecret: string }): Promise<boolean> {
   return inTransaction(db, async (tx) => {
     // Con la venta bloqueada se vuelve a mirar: un canje, una devolución de 14 días o la liquidación que llegaron a la vez ya están hechos.
     const locked = await loadLockedContribution(tx, { id: contributionId });
@@ -90,9 +93,9 @@ async function approveOne(db: Db, sale: { id: number; organizationId: string }, 
     await tx.ticketPass.updateMany({ where: { contributionId }, data: { checkedInCount: { increment: 0 } } });
     const row = await tx.contribution.findUniqueOrThrow({ where: { id: contributionId }, select: ROW_SELECT });
     const kind = cancellationRefundOf(row);
-    if (kind === 'FULL') await approveRefundInTx(tx, contributionId, { at: options.now });
+    if (kind === 'FULL') await approveRefundInTx(tx, contributionId, { cause, at: options.now });
     else if (kind === 'UNSPENT') {
-      if (!(await approvePartialRefundInTx(tx, contributionId, { reason: 'VOUCHER_SALE_CANCELLED', at: options.now }))) return false;
+      if (!(await approvePartialRefundInTx(tx, contributionId, { reason: 'VOUCHER_SALE_CANCELLED', at: options.now, causedByKorum: cause === 'KORUM_SUSPENSION' }))) return false;
     } else return false;
     // Un aviso de la cancelación por persona (aunque comprara varias veces); cada devolución lleva además su «Devolución realizada».
     const recipient = donorRecipient(row);

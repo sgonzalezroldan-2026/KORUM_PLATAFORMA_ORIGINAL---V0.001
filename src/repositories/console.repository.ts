@@ -12,6 +12,8 @@ import { countPendingExemptReviews, loadExemptReviewTray, type ExemptReviewTrayI
 import { loadGlobalRulesView, loadMedalsView, type GlobalRulesView, type MedalsView } from '@/services/admin/global-rules.service';
 import { loadGoalCaps } from '@/services/admin/goal-cap.service';
 import { loadChargebackFee } from '@/services/admin/chargeback-fee.service';
+import { loadRefundCosts } from '@/services/admin/refund-cost-facts';
+import type { RefundCostSummary, RiskThresholds } from '@/core/finance/refund-costs';
 import { countOpenChargebackCases, loadChargebackCases, type ChargebackCasesView } from '@/services/admin/chargeback-cases.service';
 import { loadHeldRefunds, type HeldRefundView } from '@/services/admin/held-refunds.service';
 import { heldRefundOfAlert } from '@/core/finance/partial-refund-review-rules';
@@ -45,6 +47,48 @@ export interface ConsoleAlert {
   figures: AlertFigures | null;
   /** Solo `AUTO_DELIVERY_BLOCKED` (Sprint 5.19a2): a qué le toca la entrega automática, desde cuándo y qué la impide. */
   autoDelivery: AutoDeliveryAlert | null;
+  /** Solo `ENTITY_RISK_RATE` (Sprint 5.20a3, decisiones 176 y 177): qué se pasó del umbral y con qué cifras. */
+  risk: RiskAlertDetail | null;
+  /** Solo `PAYMENT_NOTICE_STUCK` (Sprint 5.20a3, N39): el aviso de PAYCOMET que no se pudo procesar. */
+  stuckNotice: StuckNoticeDetail | null;
+}
+
+export interface RiskAlertDetail {
+  kind: 'CHARGEBACKS' | 'REFUNDS';
+  count: number;
+  charges: number;
+  rateBps: number;
+  windowDays: number;
+}
+
+export interface StuckNoticeDetail {
+  notice: 'CHARGEBACK' | 'REFUND';
+  order: string | null;
+  receivedAt: string | null;
+}
+
+const objectOf = (detail: Prisma.JsonValue): Record<string, Prisma.JsonValue | undefined> => (detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? detail : {});
+const countOf = (source: Record<string, Prisma.JsonValue | undefined>, key: string): number | null => {
+  const value = source[key];
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+};
+
+export function riskOf(type: string, detail: Prisma.JsonValue): RiskAlertDetail | null {
+  if (type !== 'ENTITY_RISK_RATE') return null;
+  const source = objectOf(detail);
+  const kind = source.kind === 'CHARGEBACKS' || source.kind === 'REFUNDS' ? source.kind : null;
+  const [count, charges, rateBps, windowDays] = [countOf(source, 'count'), countOf(source, 'charges'), countOf(source, 'rateBps'), countOf(source, 'windowDays')];
+  if (kind === null || count === null || charges === null || rateBps === null || windowDays === null) return null;
+  return { kind, count, charges, rateBps, windowDays };
+}
+
+export function stuckNoticeOf(type: string, detail: Prisma.JsonValue): StuckNoticeDetail | null {
+  if (type !== 'PAYMENT_NOTICE_STUCK') return null;
+  const source = objectOf(detail);
+  const notice = source.notice === 'CHARGEBACK' || source.notice === 'REFUND' ? source.notice : null;
+  if (notice === null) return null;
+  const text = (key: string, pattern: RegExp) => (typeof source[key] === 'string' && pattern.test(source[key] as string) ? (source[key] as string) : null);
+  return { notice, order: text('order', /^[A-Za-z0-9_-]{1,40}$/), receivedAt: text('receivedAt', /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/) };
 }
 
 export interface AutoDeliveryAlert {
@@ -146,7 +190,9 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
       heldRefundId: heldRefundOfAlert(alert.dedupeKey),
       requeueTemplate: alert.type === 'EMAIL_DELIVERY_FAILED' ? requeueTemplateOf(alert.dedupeKey) : null,
       figures: figuresOf(alert.type, alert.detailJson),
-      autoDelivery: autoDeliveryOf(alert)
+      autoDelivery: autoDeliveryOf(alert),
+      risk: riskOf(alert.type, alert.detailJson),
+      stuckNotice: stuckNoticeOf(alert.type, alert.detailJson)
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;
@@ -183,6 +229,12 @@ export async function getConsoleBusiness(db: KorumPrismaClient, actor: SessionAc
     await recordKorumEntityAccess(db, actor, filters.organizationId, 'console.business', { targetType: 'Organization', targetId: filters.organizationId });
   }
   return loadBiSnapshot(db, filters);
+}
+
+/** Lo que cuestan a KORUM las devoluciones y los contracargos, de toda la plataforma (Sprint 5.20a3, decisión 72). No sigue los filtros del negocio. */
+export async function getRefundCosts(db: KorumPrismaClient, actor: SessionActor): Promise<RefundCostSummary> {
+  await authorizeSuperadmin(db, actor, 'console.refund_costs', 'Console');
+  return loadRefundCosts(db);
 }
 
 /** Ficha ejecutiva de una iniciativa (pop-up de las tablas, Sprint 5.2). `null` si no existe. */
@@ -252,6 +304,10 @@ export interface ConsoleRulesView {
   chargebackFeeCents: number;
   /** Campañas al 0 % por curso del motor de reglas (Sprint 5.20a2, decisión 166). */
   exemptCampaignsPerYear: number;
+  /** Coste de PAYCOMET por cada devolución confirmada (Sprint 5.20a3, decisión 175), en céntimos. */
+  refundFeeCents: number;
+  /** Umbrales de los avisos de riesgo de cada entidad (Sprint 5.20a3, decisiones 176 a 178). */
+  riskThresholds: RiskThresholds;
 }
 
 export async function getConsoleRules(db: KorumPrismaClient, actor: SessionActor): Promise<ConsoleRulesView> {
@@ -264,9 +320,10 @@ export async function getConsoleRules(db: KorumPrismaClient, actor: SessionActor
     loadExemptCampaigns(db),
     loadGoalCaps(db),
     loadChargebackFee(db),
-    db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { exemptCampaignsPerYear: true } })
+    db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { exemptCampaignsPerYear: true, refundFeeCents: true, chargebackAlertBps: true, chargebackAlertMin: true, refundAlertBps: true, refundAlertMin: true } })
   ]);
-  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents, chargebackFeeCents, exemptCampaignsPerYear: slots.exemptCampaignsPerYear };
+  const { exemptCampaignsPerYear, refundFeeCents, ...riskThresholds } = slots;
+  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents, chargebackFeeCents, exemptCampaignsPerYear, refundFeeCents, riskThresholds };
 }
 
 /**

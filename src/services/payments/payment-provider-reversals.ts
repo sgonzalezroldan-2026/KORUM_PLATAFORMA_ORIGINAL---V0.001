@@ -13,6 +13,7 @@ import { refreshSponsorCategory } from '@/services/sponsors/sponsor-category';
 import type { InvoicingContext } from './sponsorship-events';
 import { applyConfirmedPartialRefundInTx, assertNoPartialRefund } from './partial-refunds';
 import { openChargebackCaseInTx, postChargebackFeeInTx } from './chargeback-review';
+import { postRefundFeeInTx } from './refund-fee';
 
 /**
  * Lo que Paycomet avisa que ya ha pasado con un cobro (Sprint 2.1, separado de `payment-reversals.ts` en el 4.2b): una devolución hecha (pedida por
@@ -81,7 +82,7 @@ export async function applyConfirmedRefundInTx(tx: Db, notification: PaymentNoti
   assertMatchesCharge(contribution, notification, 'Reembolso', contribution.totalChargedCents - (await refundedPledgeFeeCents(tx, contribution.id)));
   // Un patrocinio reasignado (Sprint 4.2d) no sigue el camino «ya liquidada»: su dinero puede estar en la bolsa o en otras campañas, y sale de allí.
   if (contribution.status === 'COMPLETED' && isSettled(contribution.initiative.payout?.status) && !(await isMovedSponsorship(tx, contribution))) {
-    await tx.contribution.update({ where: { id: contribution.id }, data: { status: 'REFUNDED', refundedCents: contribution.totalChargedCents, refundedAt: occurredAt } });
+    await tx.contribution.update({ where: { id: contribution.id }, data: { status: 'REFUNDED', refundCause: 'PAYMENT_PROVIDER', refundedCents: contribution.totalChargedCents, refundedAt: occurredAt } });
     // Ya liquidada, el aforo no se recalcula; pero el pase de quien ha recuperado su dinero deja de valer.
     await revokePassInTx(tx, contribution.id, occurredAt);
     // Antes de apagar la bolsa: el asiento necesita su sobrante tal como está.
@@ -102,6 +103,8 @@ export async function applyConfirmedRefundInTx(tx: Db, notification: PaymentNoti
       createdById: 'webhook',
       lines
     });
+    // También esta devolución la cobra PAYCOMET (Sprint 5.20a3, decisión 175).
+    await postRefundFeeInTx(tx, { contributionId: contribution.id, organizationId: contribution.organizationId, initiativeId: contribution.initiativeId, order: notification.order, partial: false, occurredAt });
     await queueRefundIssued(tx, contribution.id);
     await tx.auditLog.create({
       data: { actorType: 'WEBHOOK', organizationId: contribution.organizationId, action: 'payment.refund_after_settlement', targetType: 'Contribution', targetId: String(contribution.id), metadataJson: { amountCents: contribution.totalChargedCents } }
@@ -109,7 +112,7 @@ export async function applyConfirmedRefundInTx(tx: Db, notification: PaymentNoti
     return;
   }
   if (contribution.status === 'COMPLETED') {
-    await approveRefundInTx(tx, contribution.id, { at: laterOf(occurredAt) });
+    await approveRefundInTx(tx, contribution.id, { cause: 'PAYMENT_PROVIDER', at: laterOf(occurredAt) });
     // Una devolución hecha fuera del rechazo del comercio (desde el panel de Paycomet) también anula la factura del fee.
     await rectifySponsorFeeAfterReversal(tx, contribution, 'REFUND', invoicing, occurredAt);
   }

@@ -14,6 +14,8 @@ import { applyMovedUndo, movedPayinLines } from './moved-sponsor-reversals';
 import { PaymentProviderError, type PaymentProvider } from './payment-provider';
 import { retireMatchingPool, splitReleasedPool, type PayinToUndo } from './sponsor-reversals';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
+import type { RefundCause } from '@/generated/prisma/enums';
+import { closedInitiativeRefundCause, postRefundFeeInTx } from './refund-fee';
 
 /**
  * Lo que deshace un cobro: reembolsos al medio de pago original y contracargos (Regla 02 §7). El reembolso devuelve siempre el 100 % de
@@ -253,9 +255,10 @@ export async function removeFromInitiative(tx: Db, contribution: ContributionRow
 
 /**
  * Aprueba el reembolso dentro de la transacción de quien llama: asiento, contadores y estado. Repetirla no hace nada. Con `lateCharge`, el
- * cobro acaba de entrar y no formó parte de ninguna liquidación: se puede devolver aunque la iniciativa ya esté liquidada.
+ * cobro acaba de entrar y no formó parte de ninguna liquidación: se puede devolver aunque la iniciativa ya esté liquidada. `cause` es por qué se devuelve
+ * (Sprint 5.20a3, decisión 177): se guarda en el cobro y el aviso de riesgo de la consola cuenta solo las que provoca la entidad o quien compra.
  */
-export async function approveRefundInTx(tx: Db, contributionId: number, options: { lateCharge?: boolean; at?: Date } = {}): Promise<void> {
+export async function approveRefundInTx(tx: Db, contributionId: number, options: { cause: RefundCause; lateCharge?: boolean; at?: Date }): Promise<void> {
   const contribution = await loadLockedContribution(tx, { id: contributionId });
   if (!contribution) throw new RefundNotAllowedError(contributionId, 'no existe');
   if (contribution.status !== 'COMPLETED') return;
@@ -267,7 +270,7 @@ export async function approveRefundInTx(tx: Db, contributionId: number, options:
   // Un patrocinio reasignado no depende de que su campaña de origen esté liquidada: lo que salió con ella lo asume KORUM y el resto vuelve de donde está.
   if (!options.lateCharge && !payin.moved && isSettled(contribution.initiative.payout?.status)) throw new RefundNotAllowedError(contributionId, 'la iniciativa ya está liquidada');
 
-  await tx.contribution.update({ where: { id: contributionId }, data: { status: 'REFUND_PENDING' } });
+  await tx.contribution.update({ where: { id: contributionId }, data: { status: 'REFUND_PENDING', refundCause: options.cause } });
   await postJournal(tx, {
     idempotencyKey: `payment:refund-approval:${contributionId}`,
     kind: 'ESCROW_REFUND_DONOR',
@@ -305,6 +308,8 @@ export async function settleRefundInTx(tx: Db, contributionId: number, occurredA
     createdById: 'system',
     lines: refundExecutionLines(contribution.organizationId, amountCents)
   });
+  // Lo que PAYCOMET cobre por devolver (Sprint 5.20a3, decisión 175), en la misma transacción y una sola vez.
+  await postRefundFeeInTx(tx, { contributionId, organizationId: contribution.organizationId, initiativeId: contribution.initiativeId, order: contribution.paycometOrder, partial: false, occurredAt });
   await queueRefundIssued(tx, contributionId, feeCents > 0 ? { amountCents, variant: 'rest' } : {});
   return true;
 }
@@ -371,7 +376,8 @@ export async function refundContribution(db: Db, provider: PaymentProvider, cont
     if (contribution.type !== 'DONATION' && contribution.type !== 'TICKET') throw new RefundNotAllowedError(contributionId, `las aportaciones de tipo ${contribution.type} no se reembolsan así`);
     if (!REFUNDABLE_INITIATIVE_STATUSES.has(contribution.initiative.status)) throw new RefundNotAllowedError(contributionId, `la iniciativa está en estado ${contribution.initiative.status}`);
     if (contribution.status !== 'COMPLETED') throw new RefundNotAllowedError(contributionId, `está en estado ${contribution.status}`);
-    await approveRefundInTx(tx, contributionId, { at: now });
+    const cause = await closedInitiativeRefundCause(tx, { id: contribution.initiativeId, format: contribution.initiative.format, ticketSubtype: contribution.initiative.ticketSubtype });
+    await approveRefundInTx(tx, contributionId, { cause, at: now });
   });
   return executePendingRefund(db, provider, contributionId, originalIp, now);
 }

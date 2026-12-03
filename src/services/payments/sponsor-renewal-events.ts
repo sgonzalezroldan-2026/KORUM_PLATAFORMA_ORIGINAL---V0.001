@@ -47,7 +47,7 @@ export async function completeRenewalInTx(
     // El año anterior ya no está vigente (no admitido o devuelto): este cobro se devuelve entero, sin factura. Su dinero está en la bolsa (lo dijo su
     // asiento de cobro): marcado como salido del origen, la devolución lo saca de ahí y no toca la campaña de referencia.
     await tx.sponsor.update({ where: { id: sponsor.id }, data: { reassignedCents: sponsor.amountCents } });
-    await approveRefundInTx(tx, contribution.id, { lateCharge: true, at: occurredAt });
+    await approveRefundInTx(tx, contribution.id, { cause: 'LATE_CHARGE', lateCharge: true, at: occurredAt });
     await tx.auditLog.create({
       data: { actorType: 'WEBHOOK', organizationId: sponsor.organizationId, action: 'sponsor.renewal_refunded', targetType: 'Sponsor', targetId: String(sponsor.id), metadataJson: { reason: previous.renewals.length > 0 ? 'ALREADY_RENEWED' : 'PREVIOUS_NOT_ACTIVE', renewedFromId } }
     });
@@ -138,7 +138,7 @@ export async function releaseHeldRenewalInTx(tx: Db, sponsorId: number, now: Dat
     const invoice = await tx.invoice.findFirst({ where: { sponsorId: held.id, invoiceType: 'F1', rectifiedBy: { is: null } }, select: { id: true } });
     if (invoice && !invoicing) throw new PaymentReconciliationError(`La renovación ${held.id} se debe devolver y falta el NIF emisor para rectificar su factura.`);
     const charge = await tx.contribution.findFirstOrThrow({ where: { sponsorId: held.id }, select: { id: true } });
-    await approveRefundInTx(tx, charge.id, { lateCharge: true, at: now });
+    await approveRefundInTx(tx, charge.id, { cause: 'LATE_CHARGE', lateCharge: true, at: now });
     if (invoice && invoicing) await rectifyInvoice(tx, { invoiceId: invoice.id, issuerTaxId: invoicing.issuerTaxId, issuerName: invoicing.issuerName, keyring: invoicing.keyring, concept: 'Anulación del servicio de gestión: renovación de un año ya no vigente' }, now);
     await tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: held.organizationId, action: 'sponsor.renewal_refunded', targetType: 'Sponsor', targetId: String(held.id), metadataJson: { reason: 'PREVIOUS_NOT_ACTIVE', renewedFromId: held.renewedFromId } } });
     return true;

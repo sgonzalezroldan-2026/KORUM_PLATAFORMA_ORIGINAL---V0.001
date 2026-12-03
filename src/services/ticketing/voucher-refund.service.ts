@@ -115,7 +115,7 @@ export async function claimVoucherRefund(db: KorumPrismaClient, qrSecret: string
     const offer = voucherRefundOffer(purchaseOf(pass), now);
     if ('block' in offer) throw new VoucherRefundError(offer.block);
     let refundedCents = pass.contribution.totalChargedCents;
-    if (offer.kind === 'FULL') await approveRefundInTx(tx, pass.contribution.id, { at: now });
+    if (offer.kind === 'FULL') await approveRefundInTx(tx, pass.contribution.id, { cause: 'VOUCHER_WITHDRAWAL', at: now });
     else {
       const approval = await approvePartialRefundInTx(tx, pass.contribution.id, { reason: 'VOUCHER_VALIDITY_SHORTENED', at: now });
       if (!approval) throw new VoucherRefundError('NOT_PAID');

@@ -47,6 +47,7 @@ Implementación (Sprint 1.2), que es la única puerta de entrada al libro:
 | **Contracargo** de 2.500 antes de liquidar | DEBIT `INITIATIVE_ESCROW` 2.500 · CREDIT `PSP_CLEARING` 2.500 (si ya se liquidó o ya se había devuelto: DEBIT `CHARGEBACKS_IN_REVIEW`, Sprint 5.19b) |
 | **Cierre del caso** de un contracargo de 2.680 ya liquidado (2.500 a la campaña + 180 de aportación voluntaria) | Ganado: DEBIT `PSP_CLEARING` 2.680 · Lo asume KORUM: DEBIT `CHARGEBACK_LOSSES` 2.680 · Se reclama a la entidad: DEBIT `ORG_CLAIMS_RECEIVABLE` 2.500 · DEBIT `CHARGEBACK_LOSSES` 180; siempre CREDIT `CHARGEBACKS_IN_REVIEW` 2.680 |
 | **Tasa de PAYCOMET** por un contracargo (motor de reglas) | DEBIT `CHARGEBACK_FEES_EXPENSE` · CREDIT `PSP_CLEARING` |
+| **Coste por devolución** de PAYCOMET (motor de reglas, Sprint 5.20a3, decisión 175): una vez por cada devolución confirmada, entera o parcial; nunca en un contracargo | DEBIT `REFUND_FEES_EXPENSE` · CREDIT `PSP_CLEARING` (asiento `REFUND_FEE`, clave `payment:refund-fee:[partial:]{cobro}`) |
 
 > El patrocinio con IVA es un ejemplo de estructura: el tipo y la base del IVA los confirma la asesoría fiscal.
 >

@@ -131,7 +131,7 @@ export async function castResizeVote(db: KorumPrismaClient, secret: string, payl
     let refundedCents = 0;
     if (wantsRefund) {
       for (const donation of donations) {
-        await approveRefundInTx(tx, donation.id, { at: now });
+        await approveRefundInTx(tx, donation.id, { cause: 'RESIZE_VOTE', at: now });
         // Lo que sale de verdad: sin la gestión de Mi Hucha que ya se devolvió en sus 14 días (Sprint 5.15).
         refundedCents += donation.totalChargedCents - (await refundedPledgeFeeCents(tx, donation.id));
       }

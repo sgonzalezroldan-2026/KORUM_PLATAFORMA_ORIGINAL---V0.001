@@ -160,5 +160,5 @@ export async function refundFeeOfStoppedPledgeInTx(tx: Db, contribution: { id: n
   const subscription = await tx.walletSubscription.findUnique({ where: { id: contribution.walletSubscriptionId }, select: { status: true, statusReason: true, activatedAt: true } });
   if (subscription?.status !== 'CANCELLED' || subscription.statusReason !== 'SERVICE_DISABLED' || subscription.activatedAt !== null) return;
   await tx.walletSubscription.update({ where: { id: contribution.walletSubscriptionId }, data: { activatedAt: occurredAt } });
-  await approvePledgeFeeRefundInTx(tx, contribution.id, occurredAt);
+  await approvePledgeFeeRefundInTx(tx, contribution.id, occurredAt, { causedByKorum: true });
 }

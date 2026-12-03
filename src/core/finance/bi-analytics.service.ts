@@ -257,6 +257,7 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
   gatewayNetCostCents: number;
   autoBoostExpenseCents: number;
   chargebackLossesCents: number;
+  refundFeesCents: number;
   netRevenueCents: number;
 } {
   const balanceOf = (account: LedgerAccount) => assertSafeCents(balances.find((row) => row.account === account)?.balanceCents ?? 0, `saldo de ${account}`);
@@ -266,13 +267,16 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
   const autoBoostExpenseCents = balanceOf('AUTO_BOOST_EXPENSE');
   // Lo asumido de los contracargos y sus tasas (Sprint 5.19b, decisión 72). Lo que sigue en revisión aún no es pérdida.
   const chargebackLossesCents = balanceOf('CHARGEBACK_LOSSES') + balanceOf('CHARGEBACK_FEES_EXPENSE');
+  // Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175): un coste más, aparte de los contracargos.
+  const refundFeesCents = balanceOf('REFUND_FEES_EXPENSE');
   return {
     sourcesCents,
     sourcesTotalCents,
     gatewayNetCostCents,
     autoBoostExpenseCents,
     chargebackLossesCents,
-    netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents, 'ingreso neto real')
+    refundFeesCents,
+    netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents, 'ingreso neto real')
   };
 }
 

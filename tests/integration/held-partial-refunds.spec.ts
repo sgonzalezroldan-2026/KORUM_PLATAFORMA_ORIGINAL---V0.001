@@ -332,7 +332,7 @@ describe('QA-PAY23 · la gestión de Mi Hucha retenida', () => {
   it('con el resto del cobro ya aprobado para devolver (campaña fallida), anularla no se ofrece: descuadraría las devoluciones pendientes', async () => {
     const { charge, order, campaign } = await pledgeFeePending();
     await db.initiative.update({ where: { id: campaign.id }, data: { status: 'REFUNDING' } });
-    await inTransaction(db, (tx) => approveRefundInTx(tx, charge.id));
+    await inTransaction(db, (tx) => approveRefundInTx(tx, charge.id, { cause: 'CAMPAIGN_FAILED' }));
     expect((await notify('CHARGEBACK', order, charge.totalChargedCents)).status).toBe(500);
     const { actor } = await verifiedSuperadmin(db);
     await expect(reviewHeldRefund(db, actor, charge.id, { outcome: 'CANCELLED', note: NOTE })).rejects.toMatchObject({ reason: 'NOT_ALLOWED', block: 'REST_REFUND_PENDING' });

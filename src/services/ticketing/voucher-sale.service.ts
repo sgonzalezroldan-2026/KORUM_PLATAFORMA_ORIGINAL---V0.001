@@ -124,7 +124,7 @@ export async function cancelVoucherSaleInTx(tx: Db, initiativeId: number, organi
       action: 'voucher.sale_cancelled',
       targetType: 'Initiative',
       targetId: String(initiativeId),
-      metadataJson: { previousStatus: sale.status, settled: sale.settled, vouchersSold: sale.ticketsSold, raisedCents: sale.raisedCents }
+      metadataJson: { previousStatus: sale.status, settled: sale.settled, vouchersSold: sale.ticketsSold, raisedCents: sale.raisedCents, reason: input.reason }
     }
   });
   await notifySigners(tx, organizationId, 'voucher.changed', `${initiativeId}:cancel`, { initiativeId, change: 'CANCELLED', settled: sale.settled, vouchersSold: sale.ticketsSold });

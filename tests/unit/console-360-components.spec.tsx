@@ -519,7 +519,7 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
 
   it('si el negativo viene de un Auto-Impulso ya gastado, lo dice así (no como coste de pasarela) y no ofrece subir tarifas; si sin ese gasto seguiría negativo, sí (auditoría financiera del 5.2)', async () => {
     await open(popupView({ isNegativeReturnAlert: true, tariffFixApplies: false, isProfitableSelfBoost: false, netRevenueCents: -14_000, gatewayLossCents: 0, sunkCostsCents: 15_000 }, { fix: { available: true, publishedLeftUntouched: false } }));
-    expect(screen.getByTestId('popup-negative-text')).toHaveTextContent('ya ha asumido 150,00 € entre Auto-Impulso y contracargos');
+    expect(screen.getByTestId('popup-negative-text')).toHaveTextContent('ya ha asumido 150,00 € entre Auto-Impulso, contracargos y el coste de devolver');
     expect(screen.getByTestId('popup-negative-text')).not.toHaveTextContent('coste de pasarela');
     expect(screen.queryByTestId('fix-panel')).not.toBeInTheDocument();
   });

@@ -122,6 +122,32 @@ enum InitiativeFormat {
   TICKETING
 }
 
+/// Por qué se devuelve entero un cobro (Sprint 5.20a3, decisión 177).
+enum RefundCause {
+  /// Campaña con presupuesto que no se consiguió (vencida, devuelta por la entidad o sola, votación sin proyecto o redimensionada que se queda sin nada).
+  CAMPAIGN_FAILED
+  /// Votación de un proyecto más pequeño: quien vota devolver y quien no vota el proyecto.
+  RESIZE_VOTE
+  /// El banco confirmó el cobro con la iniciativa ya cerrada, sin plaza o con los vales caducados: se devuelve entero.
+  LATE_CHARGE
+  /// La entidad canceló el evento con entradas.
+  EVENT_CANCELLED
+  /// El evento cambió de fecha y quien compró pidió su dinero.
+  EVENT_RESCHEDULED
+  /// La entidad canceló la venta de vales antes de liquidarla.
+  VOUCHER_SALE_CANCELLED
+  /// Quien compró vales los devolvió en sus 14 días (o al acortarse su validez).
+  VOUCHER_WITHDRAWAL
+  /// La entidad no admitió a un comercio en modo publicidad.
+  SPONSOR_REJECTED
+  /// Renovación de un comercio pagada dos veces: la devuelve el botón de su email.
+  SPONSOR_DUPLICATE
+  /// PAYCOMET avisó de una devolución que KORUM no pidió.
+  PAYMENT_PROVIDER
+  /// KORUM devuelve el dinero de una iniciativa suspendida.
+  KORUM_SUSPENSION
+}
+
 /// Devolución parcial de un cobro (Sprint 5.14c): aprobada (el dinero ya salió de la hucha), retenida para revisarla a mano (llegó un contracargo o una
 /// devolución por otro importe de ese cobro: no se envía), ya devuelta al medio de pago o, desde el Sprint 5.19c, anulada por el Super-Admin tras revisarla (con su
 /// contra-asiento: no se devolverá nunca).
@@ -445,6 +471,7 @@ enum LedgerAccount {
   CHARGEBACKS_IN_REVIEW // Activo: lo que el banco retiró en un contracargo de algo ya liquidado (o ya devuelto) mientras se revisa (Sprint 5.19b, decisión 53), por entidad
   ORG_CLAIMS_RECEIVABLE // Activo: lo que KORUM reclama a una entidad tras cerrar un contracargo por engaño o incumplimiento (Sprint 5.19b); se cobra con el Sprint 5.20c
   CHARGEBACK_FEES_EXPENSE // Gasto: tasas que PAYCOMET cobra por cada contracargo (Sprint 5.19b, decisión 72)
+  REFUND_FEES_EXPENSE // Gasto: lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisiones 72 y 175)
 }
 
 enum LedgerDirection {
@@ -474,6 +501,7 @@ enum LedgerJournalKind {
   ACTIVITY_FUND_PAYOUT_APPROVAL // Liquidación del Fondo aprobada con doble firma → lo debido a la entidad
   CHARGEBACK_RESOLUTION // Cierre de un caso de contracargo: ganado ante el banco, lo asume KORUM o se reclama a la entidad (Sprint 5.19b)
   CHARGEBACK_FEE // Tasa de PAYCOMET por un contracargo (Sprint 5.19b, decisión 72)
+  REFUND_FEE // Coste de PAYCOMET por una devolución (Sprint 5.20a3, decisión 175)
 }
 
 // --- Plataforma, privacidad y operación --------------------------------------
@@ -569,6 +597,11 @@ enum OpsAlertType {
   /// Una campaña suspendida por KORUM tiene dinero cerca de los 90 días de PAYCOMET (Sprint 5.10d, decisión 97): el Super-Admin decide devolverlo o dejar que la
   /// entidad lo liquide; si nadie decide, la plataforma lo devuelve sola antes del día 81 del cobro.
   SUSPENDED_FUNDS_WINDOW
+  /// Un aviso de PAYCOMET de devolución o de contracargo lleva más de un día sin asentarse (`FAILED` o recibido y sin procesar) y no lo explica una devolución
+  /// parcial retenida (Sprint 5.20a3, N39): el banco movió dinero que el libro mayor aún no refleja.
+  PAYMENT_NOTICE_STUCK
+  /// Una entidad llega al porcentaje de contracargos o de devoluciones provocadas de sus cobros de los últimos 90 días (Sprint 5.20a3, `R-35`, decisiones 176 a 178).
+  ENTITY_RISK_RATE
 }
 
 enum OpsAlertSeverity {
@@ -688,6 +721,16 @@ model GlobalConfig {
   /// Tasa que PAYCOMET cobra por cada contracargo (Sprint 5.19b, decisión 72): se asienta como coste de KORUM con cada uno. 0 € hasta que PAYCOMET diga su
   /// tarifa. No es una tarifa de KORUM: no mueve `tariffsChangedAt` ni avisa por email.
   chargebackFeeCents        Int         @default(0)
+  /// Coste que PAYCOMET cobra por cada devolución, entera o parcial (Sprint 5.20a3, decisiones 72 y 175): se asienta como coste de KORUM con cada devolución
+  /// confirmada. 0 € hasta que PAYCOMET diga su tarifa (pregunta 5). No es una tarifa de KORUM: no mueve `tariffsChangedAt` ni avisa por email.
+  refundFeeCents            Int         @default(0)
+  /// Aviso de riesgo por entidad (Sprint 5.20a3, `R-35`, decisiones 176 a 178): la consola avisa cuando, en los últimos 90 días, los contracargos de una entidad llegan
+  /// a este porcentaje de sus cobros (en puntos básicos: 100 = 1 %) y a este mínimo, o sus devoluciones provocadas (por la entidad o por quien compra) llegan a los suyos.
+  /// Solo en la consola, sin email a la entidad. No es una tarifa.
+  chargebackAlertBps        Int         @default(100)
+  chargebackAlertMin        Int         @default(2)
+  refundAlertBps            Int         @default(1000)
+  refundAlertMin            Int         @default(5)
   /// Campañas al 0 % que puede enviar a revisión cada entidad en un curso (Sprint 5.20a2, decisiones 166 y 169 a 171): una campaña ocupa su plaza desde que se envía a
   /// la revisión y la libera si se rechaza, se retira, se descarta el borrador de una aprobada sin publicar o se devuelve el 100 %. La siguiente se publica con la comisión de su tramo. Manda la de la entidad si la tiene.
   /// No es una tarifa: no mueve `tariffsChangedAt` ni avisa por email.
@@ -1993,6 +2036,9 @@ model Contribution {
   refundedAt                 DateTime?
   /// Devolución pedida a Paycomet sin confirmar: mientras esté puesta no se vuelve a pedir, para no devolver dos veces.
   refundSendingAt            DateTime?
+  /// Por qué se aprobó su devolución entera (Sprint 5.20a3, decisión 177): el aviso de riesgo cuenta solo las que provoca la entidad o quien compra. `null` en las
+  /// aprobadas antes de existir el campo.
+  refundCause                RefundCause?
   /// Solo las donaciones de una aportación mensual (Mi Hucha `PLEDGE`): de cuál y de qué mes. Un mes nunca se cobra dos veces.
   walletSubscriptionId       Int?
   pledgeCycle                Int?
@@ -2550,6 +2596,8 @@ model AuditLog {
   @@index([organizationId, occurredAt])
   @@index([actorUserId, occurredAt])
   @@index([action, occurredAt])
+  /// Último evento de un objeto (Sprint 5.20a3): el motivo con el que se cerró una iniciativa, que lee cada devolución de `MASS_REFUND`.
+  @@index([targetType, targetId, action])
 }
 
 /// Webhooks recibidos. La unicidad (provider, externalEventId) hace la recepción idempotente.
@@ -2763,6 +2811,9 @@ model PartialRefund {
   /// lo hizo y por qué, en la auditoría. La base solo deja salir de `ON_HOLD` con una revisión nueva.
   reviewedAt     DateTime?
   reviewOutcome  String?
+  /// La provoca KORUM, no la entidad ni quien compra (Sprint 5.20a3, decisión 177): la gestión de Mi Hucha devuelta porque KORUM la apaga, o los vales de una venta
+  /// que KORUM cancela al devolver el dinero de una suspensión. No cuenta en el aviso de riesgo de la entidad.
+  causedByKorum  Boolean             @default(false)
   createdAt      DateTime            @default(now())
   contribution   Contribution        @relation(fields: [contributionId], references: [id], onDelete: Restrict)
   initiative     Initiative          @relation(fields: [initiativeId], references: [id], onDelete: Restrict)

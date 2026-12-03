@@ -134,7 +134,7 @@ export async function claimEventRefund(db: KorumPrismaClient, secret: string, pa
     if (refundable.length === 0) throw new EventRefundError('NOTHING_TO_REFUND');
     let refundedCents = 0;
     for (const purchase of refundable) {
-      await approveRefundInTx(tx, purchase.id, { at: now });
+      await approveRefundInTx(tx, purchase.id, { cause: 'EVENT_RESCHEDULED', at: now });
       refundedCents += purchase.totalChargedCents;
     }
     const organizationId = (await tx.initiative.findUniqueOrThrow({ where: { id: linked.reschedule.initiativeId }, select: { organizationId: true } })).organizationId;

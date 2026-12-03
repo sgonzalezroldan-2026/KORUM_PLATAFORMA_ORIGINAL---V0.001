@@ -27,7 +27,9 @@ import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.servi
 import { approvePayout, executeApprovedPayout } from '@/services/payments/split-transfer.service';
 import { payoutBlockers } from '@/services/payouts/payout-readiness';
 import { claimVoucherRefund, loadVoucherRefund, VoucherRefundError } from '@/services/ticketing/voucher-refund.service';
-import { cancelVoucherSale, changeVoucherDates } from '@/services/ticketing/voucher-sale.service';
+import { cancelVoucherSale, cancelVoucherSaleInTx, changeVoucherDates } from '@/services/ticketing/voucher-sale.service';
+import { loadEntityRiskCounts } from '@/core/jobs/handlers/refund-checks';
+import { inTransaction } from '@/lib/db';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
@@ -331,7 +333,9 @@ describe('QA-VAL05 · puesto, caducidad, cierre, cancelación y liquidación', (
     // Sin gastar nada: el 100 %. Con 3 de 10 gastados: 7/10 de cada línea (14 € de vales y 60 cts de los 85 de gestión). Con todo gastado: nada.
     expect((await db.contribution.findUniqueOrThrow({ where: { id: untouched.reservation.contributionId } })).status).toBe('REFUNDED');
     const partialRefund = await db.partialRefund.findUniqueOrThrow({ where: { contributionId: partial.reservation.contributionId } });
-    expect(partialRefund).toMatchObject({ reason: 'VOUCHER_SALE_CANCELLED', vouchers: 7, escrowCents: 1_400, feeCents: 60, amountCents: 1_460, status: 'REFUNDED' });
+    expect(partialRefund).toMatchObject({ reason: 'VOUCHER_SALE_CANCELLED', vouchers: 7, escrowCents: 1_400, feeCents: 60, amountCents: 1_460, status: 'REFUNDED', causedByKorum: false });
+    // La canceló la entidad: cuenta en su aviso de riesgo (Sprint 5.20a3, decisión 177).
+    expect((await db.contribution.findUniqueOrThrow({ where: { id: untouched.reservation.contributionId } })).refundCause).toBe('VOUCHER_SALE_CANCELLED');
     // Los 60 cts de gestión que vuelven se parten otra vez con 21/121 (Sprint 5.20a): 50 de ingreso y 10 de cuota salen de donde entraron; a quien compró le
     // vuelve lo mismo que antes de separar el IVA. De los 85 cts del cobro (70 + 15) quedan en KORUM 20 de ingreso y 5 de cuota, por los 3 vales gastados.
     const refundApproval = await db.ledgerJournal.findUniqueOrThrow({ where: { idempotencyKey: `payment:partial-refund-approval:${partial.reservation.contributionId}` }, include: { entries: true } });
@@ -383,6 +387,20 @@ describe('QA-VAL05 · puesto, caducidad, cierre, cancelación y liquidación', (
     expect(closed).toMatchObject({ status: 'CANCELLED', raisedCents: 0, ticketsSold: 0 });
     expect(closed.quotaReleasedAt).not.toBeNull();
     expect((await db.contribution.findUniqueOrThrow({ where: { id: first.reservation.contributionId } })).status).toBe('REFUNDED');
+  });
+
+  it('cancelada por KORUM al devolver el dinero de una suspensión: las devoluciones son de KORUM y no cuentan en el aviso de riesgo de la entidad', async () => {
+    const { organization, initiative, sale, director } = await voucherSale({ ticketMax: 100 });
+    const partial = await buy(initiative.id, 4);
+    const untouched = await buy(initiative.id, 2);
+    const stand = await standFor(organization.id, initiative.id, director);
+    await spend(stand, sale, partial.pass.uuid, 1);
+    await inTransaction(db, (tx) => cancelVoucherSaleInTx(tx, initiative.id, organization.id, { actorUserId: null, now: new Date(), reason: 'SUSPENSION_REFUND' }));
+    await massRefundHandler({ db, now: new Date(), batchSize: 50, deps: jobDeps });
+    expect(await db.contribution.findUniqueOrThrow({ where: { id: untouched.reservation.contributionId } })).toMatchObject({ status: 'REFUNDED', refundCause: 'KORUM_SUSPENSION' });
+    expect(await db.partialRefund.findUniqueOrThrow({ where: { contributionId: partial.reservation.contributionId } })).toMatchObject({ vouchers: 3, status: 'REFUNDED', causedByKorum: true });
+    const counts = await loadEntityRiskCounts(db, new Date());
+    expect(counts.get(organization.id)).toMatchObject({ charges: 2, refunds: 0 });
   });
 
   it('un pago que se confirma con la venta ya cancelada se devuelve entero', async () => {

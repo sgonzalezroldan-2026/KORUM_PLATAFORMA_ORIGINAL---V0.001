@@ -911,7 +911,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - ⛓️ **Depende de:** el Sprint 5.20a.
   - **Hecho (2026-12-02):** respuestas del promotor al abrirlo en las decisiones 169 a 174. Una entidad publica como mucho 3 campañas de categoría al 0 % por **curso escolar** (ajustable en el motor de reglas y en la ficha 360º, con auditoría y sin email); la plaza se ocupa al enviarla a revisión y se libera si se rechaza, se retira, se descarta su borrador o se devuelve el 100 %; la cuarta se publica como una normal, con la comisión de su tramo, y la pizarra lo explica y dice cuántas quedan; dos envíos a la vez no ocupan la misma plaza. **Toda campaña con presupuesto nueva**, no solo las de al 0 %, lleva el IVA de PAYCOMET encima en su línea de la pasarela (690 € → 702 €; 3.000 € netos → 3.152 €), también en la reserva adicional, y lo publicado antes conserva lo suyo. El coste de PAYCOMET propio de una entidad vale en todos sus cobros, su pizarra, sus entradas y vales y el BI, y se avisa como una tarifa. «KORUM cubre la pasarela» queda como decisión expresa del Super-Admin desde el pop-up de la campaña (segundo factor, explicación, auditoría y aviso; la entidad recibe la línea al liquidar), y en el BI cuenta como coste sin encender el 🚨 salvo en una campaña que no se consigue. N42 cerrado. Detalle en DECISIONES §2.57 y en la [bitácora](BITACORA_SPRINTS.md).
 
-- [ ] **SPRINT 5.20a3 — Coste de devoluciones y contracargos en la consola, aviso por porcentaje y conciliación de las devoluciones pendientes (N26, N39, N47):**
+- [x] **SPRINT 5.20a3 — Coste de devoluciones y contracargos en la consola, aviso por porcentaje y conciliación de las devoluciones pendientes (N26, N39, N47):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 3–4 h.
   - **De dónde sale:** decisiones 163 y 168 del promotor (2026-12-01 y 2026-12-02): se separa del Sprint 5.20a para no mezclar el cambio del libro mayor con pantallas y tareas nuevas.
@@ -919,8 +919,15 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **`R-35` (SESIÓN R1):** aviso automático cuando una entidad supera un porcentaje de contracargos o de devoluciones. **Al abrir el sprint, proponer al promotor los porcentajes** (y desde dónde se ajustan en la consola), con el formato «qué pasa hoy, ejemplo, opciones, recomendación».
   - **N39 (auditoría financiera del 5.19c):** conciliación diaria de lo pendiente de devolver: el saldo de `REFUNDS_PAYABLE` por entidad frente a las devoluciones completas `REFUND_PENDING` y las parciales `PENDING`/`ON_HOLD` (cada anulada con su contra-asiento), y una alerta para los avisos de devolución o contracargo de PAYCOMET que se quedan en `FAILED` más de un día sin una devolución retenida que los explique.
   - **Skills:** `korum-escrow-payments`, `korum-tco-calculator`, `korum-nextjs-multitenant-ui`.
-  - **Gate QA:** `QA-FIN11`, `QA-PAY24`.
+  - **Gate QA:** `QA-FIN11`, `QA-PAY24`, `QA-PAY25`, `QA-PAY26`.
   - ⛓️ **Depende de:** el Sprint 5.20a; lo que PAYCOMET responda sobre el coste de las devoluciones (pregunta 5), solo para cobros reales; se construye contra el simulador.
+  - **Hecho (2026-12-03):** el promotor tomó las decisiones 175 a 178 al abrirlo.
+    - **Coste por devolución.** Hay un campo «Coste por devolución de PAYCOMET» en el motor de reglas, a 0 € hasta que PAYCOMET diga su tarifa. Cada devolución confirmada, entera o parcial, lo asienta una vez como coste de KORUM; un contracargo, nunca. Cada devolución entera guarda por qué se devolvió (`refundCause`). Cada parcial guarda si la provocó KORUM (`causedByKorum`).
+    - **Coste en la consola.** La portada mide desde el libro mayor lo que cuestan las devoluciones y los contracargos: en total, por campaña fallida media y frente a la comisión sin IVA. Si la comisión no lo cubre, avisa. El BI y las seis fuentes restan también el coste por devolución.
+    - **Aviso de riesgo.** Solo en la consola: salta al 1 % de contracargos (mínimo 2) o al 10 % de devoluciones que provoca la entidad o quien compra (mínimo 5), sobre sus cobros de 90 días. Nunca cuentan las de una campaña que no se consigue ni las que decide KORUM. Los umbrales están en el bloque «Avisos de riesgo» del motor de reglas, con auditoría. El aviso se cierra solo al bajar del umbral.
+    - **Conciliación diaria.** Compara lo pendiente de devolver por entidad (N39) y avisa de los avisos de PAYCOMET sin asentar desde hace más de un día, salvo los que ya están explicados por su mismo importe.
+    - **`MASS_REFUND`.** Ya no deja atrás devoluciones cuando muchas esperan su reintento (N47).
+    - **Detalle técnico:** [DECISIONES_TECNICAS](DECISIONES_TECNICAS.md) §2.58.
 
 - [ ] **SPRINT 5.20b — Facturas: completa a entidades y comercios, simplificada en el recibo (N5):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.

@@ -5582,7 +5582,9 @@
       "EXPIRED_DECISION_PENDING": "Campanya vençuda sense decidir (alerta antiga: ja no s’obre; la plataforma retorna sola als 14 dies)",
       "SUSPENDED_FUNDS_WINDOW": "Diners d’una campanya suspesa a prop dels 90 dies",
       "AUTO_DELIVERY_BLOCKED": "Lliurament automàtic bloquejat: li toca i alguna cosa l’impedeix (no ha sortit res)",
-      "CHARGEBACK_IN_REVIEW": "Retrocessió en revisió: es va reclamar amb la targeta un pagament d’alguna cosa ja liquidada o ja retornada"
+      "CHARGEBACK_IN_REVIEW": "Retrocessió en revisió: es va reclamar amb la targeta un pagament d’alguna cosa ja liquidada o ja retornada",
+      "PAYMENT_NOTICE_STUCK": "Avís de PAYCOMET sense processar des de fa més d’un dia",
+      "ENTITY_RISK_RATE": "Entitat amb moltes retrocessions o devolucions"
     },
     "fundsTitle": "{count, plural, =0 {Fons d’activitats} one {Fons d’activitats · # entitat} other {Fons d’activitats · # entitats}}",
     "fundsNone": "Cap entitat no té diners al seu Fons d’activitats.",
@@ -5666,7 +5668,8 @@
         "gateway": "Cost de passarel·la assumit (la que KORUM cobreix i, en el que s’ha publicat amb l’IVA a dins, l’IVA de la línia que reté)",
         "autoBoost": "Autoimpuls aportat per KORUM",
         "chargebacks": "Contracàrrecs assumits",
-        "sunk": "Autoimpuls i contracàrrecs ja assentats en campanyes obertes"
+        "refundFees": "Cost de PAYCOMET per retornar",
+        "sunk": "Autoimpuls, contracàrrecs i cost per retornar ja assentats en campanyes obertes"
       },
       "notProjected": "No es projecta",
       "net": "Ingrés net",
@@ -5774,7 +5777,8 @@
         "CLEARING_NEGATIVE": "El saldo en trànsit de Paycomet és negatiu",
         "RAISED_MISMATCH": "El que ha recaptat una iniciativa no coincideix amb el llibre major",
         "OVER_GOAL_MISMATCH": "El que una campanya ha recaptat de més (i la seva passarel·la) no coincideix amb els seus donatius",
-        "CHARGEBACK_MISMATCH": "El que està en revisió o reclamat després d’una retrocessió no coincideix amb els seus casos"
+        "CHARGEBACK_MISMATCH": "El que està en revisió o reclamat després d’una retrocessió no coincideix amb els seus casos",
+        "REFUNDS_PAYABLE_MISMATCH": "El que queda per retornar al llibre major no coincideix amb les devolucions aprovades i encara sense fer"
       },
       "stuck": {
         "saving": "Desant…",
@@ -5878,6 +5882,15 @@
       "heldRefund": {
         "open": "Revisar la devolució retinguda",
         "title": "Devolució parcial retinguda: revisa-la amb PAYCOMET"
+      },
+      "risk": {
+        "CHARGEBACKS": "{count, plural, one {# retrocessió} other {# retrocessions}} en {charges, plural, one {# cobrament} other {# cobraments}} dels últims {days} dies ({pct}).",
+        "REFUNDS": "{count, plural, one {# devolució provocada} other {# devolucions provocades}} en {charges, plural, one {# cobrament} other {# cobraments}} dels últims {days} dies ({pct})."
+      },
+      "stuckNotice": {
+        "CHARGEBACK": "Retrocessió de la comanda {order}",
+        "REFUND": "Devolució de la comanda {order}",
+        "since": "rebut el {date}"
       }
     },
     "jobs": {
@@ -6098,8 +6111,8 @@
       },
       "genericTitle": "Fitxa de la iniciativa",
       "retry": "Torna-ho a provar",
-      "negativeTextSunk": "Aquesta iniciativa no deixa ingressos a KORUM perquè KORUM ja ha assumit {sunk} entre Autoimpuls i contracàrrecs d’aquesta campanya. No és un problema de tarifes: és un cost ja gastat.",
-      "negativeTextBoth": "Aquesta iniciativa no deixa ingressos a KORUM: KORUM assumeix {loss} de cost de passarel·la de pagament i ja ha gastat {sunk} entre Autoimpuls i contracàrrecs d’aquesta campanya.",
+      "negativeTextSunk": "Aquesta iniciativa no deixa ingressos a KORUM perquè KORUM ja ha assumit {sunk} entre Autoimpuls, contracàrrecs i el cost de retornar d’aquesta campanya. No és un problema de tarifes: és un cost ja gastat.",
+      "negativeTextBoth": "Aquesta iniciativa no deixa ingressos a KORUM: KORUM assumeix {loss} de cost de passarel·la de pagament i ja ha gastat {sunk} entre Autoimpuls, contracàrrecs i el cost de retornar d’aquesta campanya.",
       "coveredGateway": "D’aquest net, passarel·la que cobreix KORUM (no encén l’alerta)",
       "gatewayCover": {
         "title": "Passarel·la de pagament (PAYCOMET)",
@@ -6666,6 +6679,8 @@
         "campanas-exentas": "Campanyes al 0 %",
         "meta-maxima": "Meta màxima",
         "contracargos": "Retrocessions",
+        "devoluciones": "Devolucions",
+        "avisos-de-riesgo": "Avisos de risc",
         "campanas-al-0": "Límit de campanyes al 0 %"
       },
       "unit": {
@@ -6865,6 +6880,14 @@
       "chargebackFee": {
         "title": "Taxa per retrocessió",
         "hint": "Cost de KORUM, no una tarifa: no canvia la data de «vigents des de» ni s’avisa les entitats."
+      },
+      "refundFee": {
+        "title": "Cost per devolució",
+        "hint": "Cost de KORUM, no una tarifa: no canvia la data de «vigents des de» ni s’avisa les entitats. 0 € fins que PAYCOMET digui la seva tarifa."
+      },
+      "riskAlerts": {
+        "title": "Avisos de risc",
+        "hint": "Obren un avís en aquesta consola quan una entitat acumula massa retrocessions, o massa devolucions que provoca ella o qui compra, sobre els seus cobraments dels últims 90 dies. No s’avisa l’entitat i l’avís es tanca sol en baixar del llindar. Compten com a provocades les d’un esdeveniment o una venda de vals cancel·lats, un canvi de data, els vals retornats en 14 dies, un comerç no admès i la gestió de La Meva Guardiola retornada; mai les d’una campanya que no s’aconsegueix."
       },
       "exemptSlots": {
         "title": "Campanyes al 0 % per curs",
@@ -7867,6 +7890,62 @@
       "save": "Desar la taxa",
       "saving": "Desant…",
       "saved": "Taxa per retrocessió desada: {amount}."
+    },
+    "refundFee": {
+      "none": "Ara no s’assenta cap cost per devolució.",
+      "current": "Ara: {amount} per devolució.",
+      "label": "Cost per devolució (€)",
+      "fieldHint": "El que PAYCOMET cobra per cada devolució, sencera o parcial. S’assenta com a cost de KORUM amb cada devolució que es confirmi des que es desa; no canvia el que ja s’ha assentat, el que recupera qui va pagar ni el que paguen les entitats.",
+      "error": "Escriu un import entre 0 i {max}, amb dos decimals com a màxim.",
+      "save": "Desar el cost",
+      "saving": "Desant…",
+      "saved": "Cost per devolució desat: {amount}."
+    },
+    "riskAlerts": {
+      "current": {
+        "chargebacks": "Retrocessions: avís des del {pct} dels cobraments, amb almenys {min, plural, one {# retrocessió} other {# retrocessions}}.",
+        "refunds": "Devolucions provocades: avís des del {pct} dels cobraments, amb almenys {min, plural, one {# devolució} other {# devolucions}}."
+      },
+      "fields": {
+        "chargebackAlertBps": {
+          "label": "Retrocessions: percentatge dels cobraments (%)",
+          "hint": "Sobre els cobraments de l’entitat dels últims 90 dies. 1 % per defecte."
+        },
+        "chargebackAlertMin": {
+          "label": "Retrocessions: nombre mínim",
+          "hint": "Amb menys no s’avisa, encara que se superi el percentatge. 2 per defecte."
+        },
+        "refundAlertBps": {
+          "label": "Devolucions provocades: percentatge dels cobraments (%)",
+          "hint": "Sobre els cobraments de l’entitat dels últims 90 dies. 10 % per defecte."
+        },
+        "refundAlertMin": {
+          "label": "Devolucions provocades: nombre mínim",
+          "hint": "Amb menys no s’avisa, encara que se superi el percentatge. 5 per defecte."
+        }
+      },
+      "errorPct": "Escriu un percentatge entre 0,01 i {max}, amb dos decimals com a màxim.",
+      "errorCount": "Escriu un nombre enter entre 1 i {max}.",
+      "save": "Desar els avisos",
+      "saving": "Desant…",
+      "saved": "Avisos de risc desats. S’apliquen a la propera revisió diària."
+    },
+    "refundCosts": {
+      "title": "Cost de devolucions i retrocessions",
+      "hint": "De tota la plataforma i des del començament, llegit del llibre major: no segueix els filtres de dalt. Serveix per calibrar la comissió si PAYCOMET cobra per retornar.",
+      "refunds": "Devolucions",
+      "refundsDetail": "La comissió de PAYCOMET dels cobraments retornats, el que cobra per retornar-los i el que KORUM hi posa en retornar un cobrament ja liquidat.",
+      "chargebacks": "Retrocessions",
+      "chargebacksDetail": "El que KORUM va assumir en tancar-les i la taxa de PAYCOMET de cadascuna.",
+      "total": "Cost total",
+      "totalDetail": "Devolucions i retrocessions juntes.",
+      "average": "Per campanya fallida mitjana",
+      "noFailed": "Encara no hi ha campanyes fallides",
+      "averageDetail": "{count, plural, =0 {Encara cap campanya amb pressupost retornada.} one {Sobre # campanya amb pressupost que no es va aconseguir, retornada o en devolució.} other {Sobre # campanyes amb pressupost que no es van aconseguir, retornades o en devolució.}}",
+      "commission": "Comissió de les campanyes (sense IVA)",
+      "commissionDetail": "El que KORUM ha cobrat de comissió per trams en liquidar.",
+      "uncovered": "La comissió no cobreix aquest cost: hi falten {amount}. Valora ajustar-la al motor de regles.",
+      "covered": "La comissió cobreix el cost de les devolucions i les retrocessions."
     },
     "exemptSlots": {
       "label": "Campanyes al 0 % per curs",
@@ -10272,6 +10351,8 @@
         "medals_updated": "Medalles canviades",
         "goal_cap_updated": "Meta màxima global canviada",
         "chargeback_fee_updated": "Taxa per retrocessió canviada",
+        "refund_fee_updated": "Cost per devolució canviat",
+        "risk_alerts_updated": "Avisos de risc canviats",
         "exempt_slots_updated": "Límit global de campanyes al 0 % canviat"
       },
       "tariff": {
@@ -10570,7 +10651,8 @@
         "ACTIVITY_FUND_DEPOSIT": "Pas al Fons d’activitats",
         "ACTIVITY_FUND_PAYOUT_APPROVAL": "Liquidació del Fons d’activitats aprovada",
         "CHARGEBACK_RESOLUTION": "Tancament d’una retrocessió en revisió",
-        "CHARGEBACK_FEE": "Taxa de PAYCOMET per una retrocessió"
+        "CHARGEBACK_FEE": "Taxa de PAYCOMET per una retrocessió",
+        "REFUND_FEE": "Cost de PAYCOMET per una devolució"
       },
       "accounts": {
         "PSP_CLEARING": "Diners cobrats que són a Paycomet",
@@ -10595,7 +10677,8 @@
         "SPONSOR_ENTITY_VAT": "IVA de l’entitat pagat per un comerç, a l’espera d’admetre’l",
         "CHARGEBACKS_IN_REVIEW": "Actiu: retrocessions d’alguna cosa ja liquidada, en revisió",
         "ORG_CLAIMS_RECEIVABLE": "Actiu: imports reclamats a l’entitat després d’una retrocessió",
-        "CHARGEBACK_FEES_EXPENSE": "Despesa: taxes de PAYCOMET per retrocessions"
+        "CHARGEBACK_FEES_EXPENSE": "Despesa: taxes de PAYCOMET per retrocessions",
+        "REFUND_FEES_EXPENSE": "Despesa: cost de PAYCOMET per devolucions"
       },
       "ledgerIntro": {
         "console": "Cada moviment de diners és un assentament amb els seus apunts: allò que suma el deure és igual a allò que suma l’haver. Els assentaments no s’editen ni s’esborren; un error es corregeix amb un altre assentament.",

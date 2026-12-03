@@ -63,19 +63,18 @@ afterAll(async () => {
 const ctx = (now: Date) => ({ db, now, batchSize: 50, deps: jobDeps });
 const actorFor = (userId: string, organizationId: string, role: 'DIRECTOR' | 'COSIGNER' | 'FAMILY', secondFactor = true): Extract<SessionActor, { kind: 'user' }> => ({ kind: 'user', userId, isSuperadmin: false, memberships: [{ organizationId, role }], secondFactor });
 
-/** `MASS_REFUND` recorre lo pendiente de toda la base compartida: se ejecuta mientras quede trabajo, como `job-drain.ts` (ver `resize-vote.spec.ts`). */
-async function runMassRefund(now: Date): Promise<void> {
-  for (let round = 0; round < 20; round += 1) {
-    let result: Awaited<ReturnType<typeof massRefundHandler>>;
-    try {
-      result = await massRefundHandler(ctx(now));
-    } catch (error) {
-      if (round === 0) throw error;
-      return;
-    }
-    if (!result.hasMore || result.processed === 0) return;
+/**
+ * `MASS_REFUND` recorre lo pendiente de toda la base compartida (N47, Sprint 5.20a3): se ejecuta hasta que no queda nada por devolver de la iniciativa de la
+ * prueba y ya no está devolviéndose, sin depender de lo que dejen pendiente las pruebas anteriores. Un fallo de la tarea nunca se calla.
+ */
+async function runMassRefund(now: Date, initiativeId: number): Promise<void> {
+  const pending = () =>
+    db.contribution.count({ where: { initiativeId, type: { in: ['DONATION', 'TICKET'] }, OR: [{ status: 'REFUND_PENDING' }, { status: 'COMPLETED', initiative: { status: { in: ['REFUNDING', 'CANCELLED'] } } }] } });
+  for (let round = 0; round < 40; round += 1) {
+    await massRefundHandler(ctx(now));
+    if ((await pending()) === 0 && (await db.initiative.findUniqueOrThrow({ where: { id: initiativeId } })).status !== 'REFUNDING') return;
   }
-  throw new Error('MASS_REFUND sigue con trabajo tras 20 lotes');
+  throw new Error(`MASS_REFUND no terminó con la iniciativa ${initiativeId} tras 40 lotes`);
 }
 
 /** Entidad verificada con sus dos personas firmantes y un evento de 100 entradas a 5 € (meta 500 €) con 49 € de mantenimiento y sus cupos reservados. */
@@ -253,7 +252,7 @@ describe('QA-TKT10 · cancelar el evento devuelve el 100 %', () => {
     // Repetirlo no hace nada distinto.
     await expect(cancelEvent(db, director, organization.id, { initiativeId: initiative.id })).rejects.toMatchObject({ reason: 'WRONG_STATUS' });
 
-    await runMassRefund(new Date());
+    await runMassRefund(new Date(), initiative.id);
     const purchases = await db.contribution.findMany({ where: { initiativeId: initiative.id, type: 'TICKET' } });
     expect(purchases.every((row) => row.status === 'REFUNDED' && row.refundedCents === row.totalChargedCents)).toBe(true);
     expect(purchases.find((row) => row.paycometOrder === ana.paycometOrder)?.refundedCents).toBe(ana.totalChargedCents);
@@ -343,7 +342,7 @@ describe('QA-TKT10 · cambiar la fecha: enlace de devolución durante 14 días',
     expect((await loadEventRefund(db, SECRET, organization.slug, signEventRefundToken('otro-secreto-de-integracion-de-eventos-0123456789', reschedule.id, ana1.contributionId))).status).toBe('INVALID');
     await expect(claimEventRefund(db, SECRET, { orgSlug: organization.slug, token: 'basura' }, { ip: '10.9.8.7' })).rejects.toMatchObject({ reason: 'INVALID_LINK' });
 
-    await runMassRefund(new Date());
+    await runMassRefund(new Date(), initiative.id);
     expect(await db.contribution.count({ where: { paycometOrder: { in: [ana1.paycometOrder, ana2.paycometOrder] }, status: 'REFUNDED' } })).toBe(2);
     await expectBalanced(organization.id, initiative.id);
     expect(await db.auditLog.count({ where: { action: 'event.reschedule_refund', targetId: String(initiative.id) } })).toBe(1);

@@ -7,7 +7,7 @@ import { BlockedMoneyAlert } from './blocked-money-alert';
 import { RequeueEmailsButton, ResolveAlertButton, StuckResolver } from './alert-actions';
 
 /** Tipos de descuadre que la conciliación puede registrar (`detailJson.kind`): cualquier otro valor no se pinta (no tiene texto). */
-const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH', 'CHARGEBACK_MISMATCH']);
+const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH', 'CHARGEBACK_MISMATCH', 'REFUNDS_PAYABLE_MISMATCH']);
 const SEVERITY_STYLE = { CRITICAL: 'bg-red-100 text-red-950', WARNING: 'bg-amber-100 text-amber-950', INFO: 'bg-slate-100 text-slate-900' } as const;
 /** Las horas se ven en la hora de España: el servidor puede estar en UTC y una hora de diferencia en una alerta confunde. */
 const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
@@ -44,6 +44,17 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                       ...(alert.autoDelivery.dueAt ? [t('alerts.autoDelivery.since', { date: format.dateTime(new Date(alert.autoDelivery.dueAt), { dateStyle: 'medium', timeZone: 'Europe/Madrid' }) })] : [])
                     ].join(' · ')}
                     {`. ${t('alerts.autoDelivery.retry')}`}
+                  </span>
+                ) : null}
+                {alert.risk ? (
+                  <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="risk-detail">
+                    {t(`alerts.risk.${alert.risk.kind}`, { count: alert.risk.count, charges: alert.risk.charges, days: alert.risk.windowDays, pct: format.number(alert.risk.rateBps / 10_000, { style: 'percent', maximumFractionDigits: 2 }) })}
+                  </span>
+                ) : null}
+                {alert.stuckNotice ? (
+                  <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="stuck-notice-detail">
+                    {t(`alerts.stuckNotice.${alert.stuckNotice.notice}`, { order: alert.stuckNotice.order ?? '—' })}
+                    {alert.stuckNotice.receivedAt ? ` · ${t('alerts.stuckNotice.since', { date: format.dateTime(new Date(alert.stuckNotice.receivedAt), TIME) })}` : ''}
                   </span>
                 ) : null}
               </p>

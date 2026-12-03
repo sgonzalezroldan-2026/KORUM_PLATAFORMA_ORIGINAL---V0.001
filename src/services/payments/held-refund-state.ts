@@ -11,7 +11,7 @@ import type { PaymentNotification } from './payment-provider';
  */
 
 /** Los avisos se guardan con el nombre del proveedor que los verificó (el simulador firma como PAYCOMET). */
-const NOTICE_PROVIDER = 'paycomet';
+export const NOTICE_PROVIDER = 'paycomet';
 /**
  * Un aviso recibido (`RECEIVED`) que no ha terminado su proceso en este tiempo no está en curso: el proceso se cayó entre guardarlo y su transacción, y cuenta como
  * pendiente (se puede asentar al anular). Uno más reciente está en curso: otra entrega va por delante y se espera a que termine.

@@ -41,7 +41,9 @@ export const ACCOUNT_RULES: Record<LedgerAccount, AccountRule> = {
   // Contracargo de algo ya liquidado (Sprint 5.19b, decisión 53): lo que el banco retiró mientras se revisa, y lo que al cerrarlo se reclama a la entidad.
   CHARGEBACKS_IN_REVIEW: { nature: 'ASSET', requires: ['organizationId'] },
   ORG_CLAIMS_RECEIVABLE: { nature: 'ASSET', requires: ['organizationId'] },
-  CHARGEBACK_FEES_EXPENSE: { nature: 'EXPENSE', requires: [] }
+  CHARGEBACK_FEES_EXPENSE: { nature: 'EXPENSE', requires: [] },
+  // Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175): coste de KORUM, como la tasa por contracargo.
+  REFUND_FEES_EXPENSE: { nature: 'EXPENSE', requires: [] }
 };
 
 /** Cuentas que crecen al DEBE. */

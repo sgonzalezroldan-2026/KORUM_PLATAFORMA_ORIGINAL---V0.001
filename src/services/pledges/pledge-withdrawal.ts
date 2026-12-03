@@ -65,7 +65,7 @@ export async function cancelPledgeInTx(tx: Db, input: PledgeCancelInput): Promis
   let feeRefundCents = 0;
   const refundContributionIds: number[] = [];
   for (const charge of charges) {
-    const approved = await approvePledgeFeeRefundInTx(tx, charge.id, input.now);
+    const approved = await approvePledgeFeeRefundInTx(tx, charge.id, input.now, { causedByKorum: input.reason === 'SERVICE_DISABLED' });
     if (!approved) continue;
     feeRefundCents += approved.amountCents;
     refundContributionIds.push(charge.id);

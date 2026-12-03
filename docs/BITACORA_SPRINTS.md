@@ -20,6 +20,63 @@
 
 ## Entradas
 
+### Sprint 5.20a3 — Coste de devoluciones y contracargos en la consola, aviso por porcentaje y conciliación de las devoluciones pendientes (N26, N39, N47) · 2026-12-03 · terminado
+
+- **Inicio:** 2026-12-03 12:41 (hora de España). Estimado 3–4 h; freno al doble, 8 h (Regla 04 §4, Puerta 5.5).
+- **Modelo y esfuerzo usados:** Claude Opus 5.5 · alto, el de la ficha.
+  - Auditoría: dos `fintech-escrow-auditor` a la vez en la primera pasada final (cuentas y asientos; casos raros) y `qa-e2e-verifier`.
+  - Revisión extra: `/code-review xhigh` una vez. Sin `/security-review` ni `/simplify`, como manda la Regla 04.
+- **Duración:** estimada en 3–4 h; real, unas 2 h 25 min (de 12:41 a 15:05), con 2 resúmenes automáticos de la conversación. Del promotor: cuatro decisiones al abrir (175 a 178) y ninguna espera después.
+- **Consumo** (`scripts/medir-consumo-sesion.mjs`, estimación a precio de la API): unos **55,5 $** en total.
+  - Sesión principal: 30,0 $ (54 %).
+  - Dos auditores financieros: 14,3 $ (26 %).
+  - `/code-review xhigh`: 9,3 $ (17 %).
+  - Asesor: 1,6 $.
+  - `qa-e2e-verifier`: 0,5 $.
+- **Pasadas finales:** 1 de 3. **Primera** (14:40): integración completa 1.411/1.411; E2E completa 628 pasadas y 2 fallos (la prueba del BI esperaba 6 filas en el pie de las seis fuentes y ahora hay 7, con el coste por devolución: corregida la prueba); dos `fintech-escrow-auditor` a la vez y `/code-review xhigh`: **0 GRAVE**, 5 LEVE (fecha del aviso atascado que no se veía; venta de vales cancelada por una suspensión de KORUM contada como de la entidad; gestión de Mi Hucha devuelta al apagarla contada en el aviso de riesgo; avisos ya explicados que se marcaban como atascados; panel de costes con la devolución tras liquidar en «Contracargos» y su pasarela contada dos veces) y 5 menores de `/code-review` (textos del pop-up, índice de la auditoría, `waiting` de `MASS_REFUND`, comentario del esquema, campañas suspendidas en la media); todo corregido. Una observación al registro (N48, 5.20c).
+- **Decisiones del promotor al abrir (2026-12-03, todas las recomendadas):** (175) campo «Coste por devolución de PAYCOMET» en el motor de reglas, a 0 €, asentado como coste de KORUM con cada devolución confirmada, entera o parcial, como la tasa por contracargo (no es tarifa: no avisa ni mueve «vigentes desde»); (176) aviso de contracargos de una entidad al llegar al 1 % de sus cobros de los últimos 90 días con al menos 2; (177) aviso de devoluciones al llegar al 10 % con al menos 5, contando solo las que provoca la entidad o quien compra (cancelación de evento o venta de vales, cambio de fecha, vales en 14 días, comercio rechazado, gestión de Mi Hucha), nunca las de campañas que no llegan a la meta; (178) los porcentajes y mínimos, en un bloque «Avisos de riesgo» del motor de reglas con auditoría; el aviso solo en la consola, sin email a la entidad, y se cierra solo al bajar del límite. Supuestos anunciados sin objeción: «campaña fallida media» = coste de las devoluciones de las campañas que no se consiguieron ÷ número de esas campañas; «la comisión no lo cubre» = histórico, comisión sin IVA de las campañas conseguidas frente al coste de devoluciones y contracargos.
+- **Qué se ha hecho:**
+  - **Coste por devolución (decisión 175).** Asiento `REFUND_FEE` (`REFUND_FEES_EXPENSE` contra `PSP_CLEARING`) con cada devolución confirmada, entera o parcial, una sola vez y nunca en un contracargo. El campo está en el motor de reglas (`#devoluciones`), a 0 €, con auditoría.
+  - **Causa de cada devolución.** `approveRefundInTx` la exige: 13 llamadas, cada una con su causa. Las parciales guardan `causedByKorum`.
+  - **Coste en la consola (decisión 72).** Panel «Coste de devoluciones y contracargos» en la portada (`#negocio`): devoluciones, contracargos, total, campaña fallida media y comisión sin IVA, con el aviso si la comisión no lo cubre. El BI y las seis fuentes restan el coste por devolución.
+  - **Aviso de riesgo (decisiones 176 a 178).** `ENTITY_RISK_RATE` solo en la consola. Umbrales en el bloque «Avisos de riesgo» del motor de reglas, con auditoría y comprobación de que nadie los cambió a la vez.
+  - **Conciliación diaria (N39).** `REFUNDS_PAYABLE` por entidad (`REFUNDS_PAYABLE_MISMATCH`) y avisos de PAYCOMET atascados (`PAYMENT_NOTICE_STUCK`), con su detalle en la consola.
+  - **`MASS_REFUND` (N47).** Aparta antes de leer las devoluciones que esperan su reintento. La prueba `event-schedule.spec.ts` ya no depende de lo que dejan las demás.
+  - **Documentación al día:** QA (`QA-PAY24` a `QA-PAY26`, `QA-FIN11`), CUMPLIMIENTO §8 (decisiones 175 a 178), DECISIONES §2.58, AGENTS.md, Regla 02, skill de pagos, registro de deuda (N26, N39, N47, `R-35`) y plan.
+- **Decisiones del promotor (al abrir, las cuatro recomendadas; CUMPLIMIENTO §8):**
+  - **175:** el campo «Coste por devolución de PAYCOMET», en el motor de reglas, a 0 €.
+  - **176:** aviso de contracargos al 1 %, con un mínimo de 2, sobre los cobros de 90 días.
+  - **177:** aviso de devoluciones al 10 %, con un mínimo de 5, contando solo las que provocan la entidad o quien compra; nunca las de una campaña que no se consigue.
+  - **178:** umbrales en el bloque «Avisos de riesgo» del motor de reglas, con auditoría; el aviso sale solo en la consola y se cierra solo.
+  - **Decisiones técnicas** de la primera pasada final: [DECISIONES_TECNICAS](DECISIONES_TECNICAS.md) §2.58, «Ajustes de la primera pasada final».
+- **Suposición usada (Regla 04 §2.5):** el coste por devolución sigue a 0 € y todo se construye contra el simulador hasta que PAYCOMET conteste la pregunta 5 (su tarifa por devolución). Bloquea el paso a cobros reales (6.1).
+- **Archivos creados:**
+  - Migración: `prisma/migrations/20261222090000_refund_costs_and_risk/`.
+  - Lógica: `src/core/finance/refund-costs.ts`, `src/core/jobs/handlers/refund-checks.ts`, `src/services/payments/refund-fee.ts`, `src/services/admin/refund-cost-facts.ts`, `src/services/admin/paycomet-costs.service.ts`.
+  - Pantallas: `src/components/admin/refund-costs.tsx`, `src/components/admin/risk-alerts-form.tsx`. `chargeback-fee-form.tsx` pasa a ser `paycomet-fee-form.tsx`, que sirve para los dos costes.
+  - Pruebas: `tests/unit/refund-costs.spec.ts`, `tests/unit/refund-costs-console.spec.tsx`, `tests/integration/refund-costs.spec.ts`, `tests/e2e/refund-costs.spec.ts`.
+- **Primera pasada final, lo encontrado (0 GRAVE; todo LEVE, corregido y confirmado):**
+  - La fecha de un aviso atascado no se veía: a la expresión regular le faltaban las barras.
+  - Una venta de vales que KORUM cancela por una suspensión, y la gestión de Mi Hucha devuelta al apagarla, contaban en el aviso de riesgo de la entidad. Ahora: motivo en la auditoría de la cancelación, causa `KORUM_SUSPENSION` y `PartialRefund.causedByKorum`, con un trigger que no deja reescribirla.
+  - Se marcaban como atascados avisos ya explicados: con su devolución parcial retenida, o con su efecto ya en el libro. Ahora solo se dan por explicados si coinciden con lo asentado **por su mismo importe**; esta última parte la pidió el auditor en la primera vuelta intermedia.
+  - El panel ponía en «Contracargos» la devolución hecha tras liquidar y contaba dos veces su pasarela. Ahora va a «Devoluciones» con `refundLossesCents`. Las campañas devueltas por una suspensión no cuentan como fallidas.
+  - Menores de `/code-review`: textos del pop-up del 🚨, índice `AuditLog(targetType, targetId, action)`, el `waiting` de `MASS_REFUND` y el comentario de `RefundCause` en el esquema.
+  - La E2E del BI esperaba 6 filas en el pie de las seis fuentes; ahora son 7.
+  - Confirmaciones: el auditor de casos raros, **APROBADO** en la primera vuelta intermedia; el de cuentas y asientos, en la segunda; `qa-e2e-verifier`, **APROBADO** sin hallazgos. No hizo falta otra pasada final: solo hubo leves (Puerta 5.4).
+- **Repetido tras las correcciones (niveles 1 y 2):**
+  - Puerta 1 y unitarias completas: 2.620/2.620.
+  - Integración del área: 12 archivos, 252/252. Después, `refund-costs`, `held-partial-refunds` y `jobs-payments-ops`: 41/41.
+  - E2E del área con la compilación nueva: 9 archivos, 49 pasadas, 3 omitidas y 0 fallos, entre ellos `tenant-intrusion.spec.ts`, con las dos acciones nuevas de la consola en su censo.
+- **Pendiente / deuda (con sprint):** **N48**, observación de la auditoría financiera: falta en la consola una herramienta para dar por revisado a mano un aviso de PAYCOMET que nunca se podrá asentar; su alerta vuelve a abrirse cada día. Va al **Sprint 5.20c**. Lo demás del sprint, sin deuda.
+- **CI de los commits anteriores:** las tres últimas ejecuciones de `CI` en `main` están en verde. Las dos canceladas del 2 de diciembre las sustituyó la siguiente, que pasó. Nada que arreglar.
+- **Puertas:**
+  - **P1** ✅ invariantes (con el tamaño de los archivos y `.claude/` sincronizado), `typecheck` y `lint`.
+  - **P2** ✅ unitarias 2.620/2.620 e integración completa 1.411/1.411 en la pasada final; después, la del área corregida.
+  - **P3** ✅ dos `fintech-escrow-auditor` APROBADO y `/code-review xhigh` revisado y corregido.
+  - **P4** ✅ E2E completa (628 pasadas; los 2 fallos, de la prueba del BI, corregidos) y E2E del área con 49 pasadas, 3 omitidas y 0 fallos. `qa-e2e-verifier` APROBADO y recorrido manual con el MCP a 1.440 y 430 px en es, ca y en: alertas nuevas con su fecha, panel de costes, las seis fuentes cuadradas al céntimo, sin desbordes y 0 errores de consola.
+  - **P5** ✅ una pasada final de 3, sin hallazgos graves.
+- **Siguiente sprint:** 5.20b · Facturas: completa a entidades y comercios, simplificada en el recibo (N5) · Claude Opus 5.5 · extra alto · 4–6 h (freno a las 12 h). Con `/code-review xhigh` una vez y dos auditores financieros en la primera pasada final. Plan: 104 sprints y sesiones, 79 hechos y 25 pendientes. Tras el 5.21, pasada de pulido.
+
 ### Sesión de configuración — Bucle de pasadas finales del 5.20a2: gravedad, topes y medición del consumo · 2026-12-03 · terminado
 
 - **Modelo y esfuerzo usados:** Claude Opus 5.5. Sin código de producción.

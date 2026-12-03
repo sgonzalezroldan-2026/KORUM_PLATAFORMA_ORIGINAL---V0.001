@@ -10,6 +10,7 @@ import type { RequestMeta } from '@/repositories/tenant-guard';
 import { acknowledgePricingAlert, addGlobalCategory, GlobalRulesRejectedError, saveGlobalRules, saveMedals, setGlobalCategoryRule } from '@/services/admin/global-rules.service';
 import { saveGlobalGoalCap } from '@/services/admin/goal-cap.service';
 import { saveChargebackFee } from '@/services/admin/chargeback-fee.service';
+import { saveRefundFee, saveRiskThresholds } from '@/services/admin/paycomet-costs.service';
 import { saveGlobalExemptSlotsCap } from '@/services/admin/exempt-slots-cap.service';
 
 /**
@@ -82,6 +83,20 @@ export async function saveGlobalGoalCapAction(payload: unknown): Promise<EntityA
 export async function saveChargebackFeeAction(payload: unknown): Promise<EntityActionResult> {
   return run('rules.chargeback_fee_update', async (actor, meta) => {
     await saveChargebackFee(getPrisma(), actor, payload, new Date(), meta);
+  });
+}
+
+/** Coste por devolución de PAYCOMET (Sprint 5.20a3, decisión 175). El cuerpo lo valida el servicio (`refundFeeInputSchema`). */
+export async function saveRefundFeeAction(payload: unknown): Promise<EntityActionResult> {
+  return run('rules.refund_fee_update', async (actor, meta) => {
+    await saveRefundFee(getPrisma(), actor, payload, new Date(), meta);
+  });
+}
+
+/** Avisos de riesgo de contracargos y devoluciones (Sprint 5.20a3, decisiones 176 a 178). El cuerpo lo valida el servicio (`riskThresholdsInputSchema`). */
+export async function saveRiskThresholdsAction(payload: unknown): Promise<EntityActionResult> {
+  return run('rules.risk_alerts_update', async (actor, meta) => {
+    await saveRiskThresholds(getPrisma(), actor, payload, new Date(), meta);
   });
 }
 

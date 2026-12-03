@@ -380,10 +380,12 @@ describe('calculateRealRevenueFromLedger · ingresos reales desde el libro mayor
       { account: 'GATEWAY_FEES_RECOVERED', balanceCents: 250 },
       { account: 'AUTO_BOOST_EXPENSE', balanceCents: 80 },
       { account: 'CHARGEBACK_LOSSES', balanceCents: 20 },
+      // Coste por devolución de PAYCOMET (Sprint 5.20a3, decisión 175): un coste aparte de los contracargos.
+      { account: 'REFUND_FEES_EXPENSE', balanceCents: 30 },
       { account: 'INITIATIVE_ESCROW', balanceCents: 999_999 }
     ]);
     expect(real.sourcesCents).toEqual({ bracketFeeCents: 200, supportGuaranteeCents: 100, sponsorFeeCents: 300, digitalTicketFeeCents: 400, maintFeeCents: 500, huchaTopupFeeCents: 600 });
-    expect(real).toMatchObject({ sourcesTotalCents: 2_100, gatewayNetCostCents: 450, autoBoostExpenseCents: 80, chargebackLossesCents: 20, netRevenueCents: 1_550 });
+    expect(real).toMatchObject({ sourcesTotalCents: 2_100, gatewayNetCostCents: 450, autoBoostExpenseCents: 80, chargebackLossesCents: 20, refundFeesCents: 30, netRevenueCents: 1_520 });
   });
 
   it('sin movimientos, todo es cero: ningún ingreso inventado', () => {

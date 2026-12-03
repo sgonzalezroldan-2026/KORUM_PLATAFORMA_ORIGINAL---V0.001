@@ -455,7 +455,13 @@ export function consolePayload(name: string, victim: Victim): unknown {
     saveGlobalExemptSlotsAction: { cap: 9, expected: 3 },
     saveOrgExemptSlotsAction: { organizationId: victim.organizationId, slots: { cap: 9, expected: null } },
     saveOrgGatewayRatesAction: { organizationId: victim.organizationId, gateway: { rates: { pctBps: 1, fixedCents: 1 }, expected: null } },
-    setGatewayCoverAction: { initiativeId: victim.campaignId, cover: true, expectedCovered: false, note: 'Explicación escrita por la entidad A para la campaña de la entidad B.' }
+    setGatewayCoverAction: { initiativeId: victim.campaignId, cover: true, expectedCovered: false, note: 'Explicación escrita por la entidad A para la campaña de la entidad B.' },
+    // Sprint 5.20a3: el coste por devolución de PAYCOMET y los avisos de riesgo del motor de reglas, solo del Super-Admin verificado.
+    saveRefundFeeAction: { feeCents: 0, expectedCents: 0 },
+    saveRiskThresholdsAction: {
+      thresholds: { chargebackAlertBps: 1, chargebackAlertMin: 1, refundAlertBps: 1, refundAlertMin: 1 },
+      expected: { chargebackAlertBps: 100, chargebackAlertMin: 2, refundAlertBps: 1000, refundAlertMin: 5 }
+    }
   };
   return (
     byName[name] ?? {

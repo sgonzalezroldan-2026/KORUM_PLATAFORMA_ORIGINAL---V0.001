@@ -152,7 +152,7 @@ export async function refundDuplicateRenewal(context: SponsorLinkContext & { inv
         await tx.initiative.update({ where: { id: target.contribution!.initiativeId }, data: { updatedAt: now } });
         const { count } = await tx.sponsor.updateMany({ where: { id: target.id, status: 'CREDIT_POOL', duplicateHeldUntil: { gt: now } }, data: { duplicateHeldUntil: null } });
         if (count !== 1) throw new SponsorLinkError('CLOSED');
-        await approveRefundInTx(tx, contributionId, { lateCharge: true, at: now });
+        await approveRefundInTx(tx, contributionId, { cause: 'SPONSOR_DUPLICATE', lateCharge: true, at: now });
         const refunded = await tx.contribution.findUniqueOrThrow({ where: { id: contributionId }, select: { status: true, totalChargedCents: true } });
         if (refunded.status !== 'REFUND_PENDING') throw new SponsorLinkError('CLOSED');
         await tx.sponsor.update({ where: { id: target.id }, data: { status: 'REFUNDED', creditPoolAt: null, autoRenew: false } });

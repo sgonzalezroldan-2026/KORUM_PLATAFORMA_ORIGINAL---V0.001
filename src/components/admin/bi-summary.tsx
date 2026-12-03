@@ -29,7 +29,7 @@ export function BiSummary({ real, projection }: { real: BiRealRevenue; projectio
           <div className={CARD}>
             <dt className="text-sm font-semibold text-ink-soft">{t('realCosts')}</dt>
             <dd className="font-corp text-2xl font-extrabold text-varsity-navy">
-              <CurrencyText cents={-(real.gatewayNetCostCents + real.autoBoostExpenseCents + real.chargebackLossesCents)} />
+              <CurrencyText cents={-(real.gatewayNetCostCents + real.autoBoostExpenseCents + real.chargebackLossesCents + real.refundFeesCents)} />
             </dd>
           </div>
           <div className={CARD}>

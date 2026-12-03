@@ -132,7 +132,7 @@ describe('QA-OPS01 · MASS_REFUND', () => {
     const { organization, initiative } = await setup();
     const late = await paidDonation(organization.id, initiative.id);
     // Un cobro tardío acaba en REFUND_PENDING aunque la iniciativa no esté en REFUNDING.
-    await db.$transaction((tx) => approveRefundInTx(tx, late.id, { lateCharge: true }));
+    await db.$transaction((tx) => approveRefundInTx(tx, late.id, { cause: 'LATE_CHARGE', lateCharge: true }));
     await db.initiative.update({ where: { id: initiative.id }, data: { status: 'CLOSED' } });
     const sponsorship = await db.contribution.create({
       data: { organizationId: organization.id, initiativeId: initiative.id, fiscalYear: 2026, type: 'SPONSORSHIP', amountCents: 25_000, totalChargedCents: 25_000, paymentMethod: 'CARD', paycometOrder: uniqueId('SPO'), status: 'COMPLETED' }
@@ -167,7 +167,7 @@ describe('QA-OPS01 · MASS_REFUND', () => {
     const now = new Date(Date.now() + 8 * DAY);
     const { organization, initiative } = await setup();
     const donation = await paidDonation(organization.id, initiative.id);
-    await db.$transaction((tx) => approveRefundInTx(tx, donation.id, { lateCharge: true }));
+    await db.$transaction((tx) => approveRefundInTx(tx, donation.id, { cause: 'LATE_CHARGE', lateCharge: true }));
     await db.contribution.update({ where: { id: donation.id }, data: { refundSendingAt: new Date(now.getTime() - 3 * HOUR) } });
     await run('MASS_REFUND', massRefundHandler, now, mockDeps);
     expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `REFUND_STUCK:${donation.id}` } })).toMatchObject({ severity: 'CRITICAL', status: 'OPEN', detailJson: { initiativeId: initiative.id } });

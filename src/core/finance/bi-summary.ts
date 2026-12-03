@@ -110,6 +110,8 @@ export interface BiRealRevenue {
   gatewayNetCostCents: number;
   autoBoostExpenseCents: number;
   chargebackLossesCents: number;
+  /** Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175). */
+  refundFeesCents: number;
   netRevenueCents: number;
 }
 
@@ -125,5 +127,14 @@ export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealReven
   const gatewayNetCostCents = sum(parts, (part) => part.gatewayNetCostCents);
   const autoBoostExpenseCents = sum(parts, (part) => part.autoBoostExpenseCents);
   const chargebackLossesCents = sum(parts, (part) => part.chargebackLossesCents);
-  return { sourcesCents, sourcesTotalCents, gatewayNetCostCents, autoBoostExpenseCents, chargebackLossesCents, netRevenueCents: sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents };
+  const refundFeesCents = sum(parts, (part) => part.refundFeesCents);
+  return {
+    sourcesCents,
+    sourcesTotalCents,
+    gatewayNetCostCents,
+    autoBoostExpenseCents,
+    chargebackLossesCents,
+    refundFeesCents,
+    netRevenueCents: sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents
+  };
 }

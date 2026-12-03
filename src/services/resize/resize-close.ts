@@ -137,7 +137,7 @@ async function refundNonVotersOrFinish(db: Db, pollId: number, now: Date): Promi
     const projectVoters = new Set(poll.votes.flatMap((vote) => (vote.wantsRefund ? [] : [vote.canonicalEmail])));
     const nonVoters = (await completedDonations(tx, initiative.id)).filter((row) => row.canonical === null || !projectVoters.has(row.canonical));
     const batch = nonVoters.slice(0, NON_VOTER_REFUND_BATCH);
-    for (const donation of batch) await approveRefundInTx(tx, donation.id, { at: now });
+    for (const donation of batch) await approveRefundInTx(tx, donation.id, { cause: 'RESIZE_VOTE', at: now });
     if (batch.length > 0) {
       await audit('resize.non_voters_refunded', { donations: batch.length });
       return 'MORE';

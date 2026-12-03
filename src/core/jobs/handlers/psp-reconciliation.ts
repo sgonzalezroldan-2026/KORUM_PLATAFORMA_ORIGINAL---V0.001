@@ -7,6 +7,7 @@ import type { JobHandler } from '../job-types';
 import { raiseAlert, resolveAlert } from '../ops-alerts';
 import { checkSponsorMoney } from './sponsor-money-checks';
 import { checkChargebackCases } from './chargeback-checks';
+import { checkEntityRiskRates, checkRefundsPayable, flagStuckNotices } from './refund-checks';
 
 /** Cuánto atrás se concilia cada día: las ejecuciones se solapan a propósito, para no perder un cobro que caiga en el límite de dos días. */
 export const RECONCILIATION_WINDOW_MS = 48 * 3_600_000;
@@ -69,6 +70,8 @@ async function checkLedger(db: Db, now: Date): Promise<number> {
   problems += await checkSponsorMoney(db, now);
   // Contracargos en revisión (Sprint 5.19b): lo que dicen los casos y lo que dice el libro, por entidad.
   problems += await checkChargebackCases(db, now);
+  // Lo pendiente de devolver (Sprint 5.20a3, N39): por entidad, el libro y las devoluciones aprobadas sin hacer.
+  problems += await checkRefundsPayable(db, now);
   return problems;
 }
 
@@ -161,6 +164,9 @@ export const pspReconciliationHandler: JobHandler = async ({ db, now, deps }) =>
   }
   const ledgerProblems = await checkLedger(db, now);
   const chargebacks = await flagUnconfirmedChargebacks(db, now);
+  // Sprint 5.20a3: avisos de PAYCOMET atascados más de un día (N39) y el aviso de riesgo de cada entidad (R-35).
+  const stuckNotices = await flagStuckNotices(db, now);
+  const riskAlerts = await checkEntityRiskRates(db, now);
   await db.platformSetting.upsert({ where: { key: LAST_RECONCILED_KEY }, create: { key: LAST_RECONCILED_KEY, valueJson: now.toISOString() }, update: { valueJson: now.toISOString() } });
-  return { processed: psp.length, hasMore: false, detail: { differences: differences.length, ledgerProblems, chargebacks } };
+  return { processed: psp.length, hasMore: false, detail: { differences: differences.length, ledgerProblems, chargebacks, stuckNotices, riskAlerts } };
 };

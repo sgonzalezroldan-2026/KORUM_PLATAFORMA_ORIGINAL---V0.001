@@ -296,20 +296,23 @@ describe('QA-A01 · filtros del BI', () => {
 });
 
 describe('QA-FIN05 · ingresos reales por entidad', () => {
-  const part = (sources: Partial<Record<(typeof REVENUE_SOURCE_KEYS)[number], number>>, costs: { gateway?: number; boost?: number; chargebacks?: number } = {}) => ({
+  const part = (sources: Partial<Record<(typeof REVENUE_SOURCE_KEYS)[number], number>>, costs: { gateway?: number; boost?: number; chargebacks?: number; refundFees?: number } = {}) => ({
     sourcesCents: { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0, ...sources },
     gatewayNetCostCents: costs.gateway ?? 0,
     autoBoostExpenseCents: costs.boost ?? 0,
-    chargebackLossesCents: costs.chargebacks ?? 0
+    chargebackLossesCents: costs.chargebacks ?? 0,
+    refundFeesCents: costs.refundFees ?? 0
   });
 
   it('suma fuentes y costes de varias entidades y el neto sale de la misma identidad', () => {
-    const total = sumRealRevenues([part({ supportGuaranteeCents: 1_000, digitalTicketFeeCents: 10_780 }, { gateway: 1_500, boost: 200 }), part({ bracketFeeCents: 4_000, sponsorFeeCents: 3_750 }, { gateway: 500, chargebacks: 100 })]);
+    const total = sumRealRevenues([part({ supportGuaranteeCents: 1_000, digitalTicketFeeCents: 10_780 }, { gateway: 1_500, boost: 200 }), part({ bracketFeeCents: 4_000, sponsorFeeCents: 3_750 }, { gateway: 500, chargebacks: 100, refundFees: 40 })]);
     expect(total.sourcesTotalCents).toBe(19_530);
     expect(total.gatewayNetCostCents).toBe(2_000);
     expect(total.autoBoostExpenseCents).toBe(200);
     expect(total.chargebackLossesCents).toBe(100);
-    expect(total.netRevenueCents).toBe(19_530 - 2_300);
+    // El coste por devolución de PAYCOMET (Sprint 5.20a3, decisión 175) es un coste más del neto.
+    expect(total.refundFeesCents).toBe(40);
+    expect(total.netRevenueCents).toBe(19_530 - 2_340);
   });
 
   it('sin entidades no hay ingresos ni costes (nunca una cifra inventada)', () => {

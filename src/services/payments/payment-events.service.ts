@@ -188,7 +188,7 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
   const accepting = !startedAfterDeadline && !afterClose && !resized && !vouchersExpired && !voucherSaleCancelled && (initiative.status === 'FUNDRAISING' || (initiative.status === 'GOAL_REACHED' && !isSettled(contribution.initiative.payout?.status)));
   if (!accepting) {
     if (contribution.type === 'TICKET') await releaseTicketHoldInTx(tx, contribution);
-    await approveRefundInTx(tx, contribution.id, { lateCharge: true });
+    await approveRefundInTx(tx, contribution.id, { cause: 'LATE_CHARGE', lateCharge: true });
     return;
   }
   let capacityFull = false;
@@ -198,7 +198,7 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
     const seat = await settleTicketSeatInTx(tx, contribution, options.qrSecret, occurredAt);
     if (!seat.issued) {
       // Pago tardío sin plaza: el dinero entró, así que se devuelve entero. No llegó a contar en el aforo.
-      await approveRefundInTx(tx, contribution.id, { lateCharge: true });
+      await approveRefundInTx(tx, contribution.id, { cause: 'LATE_CHARGE', lateCharge: true });
       return;
     }
     capacityFull = seat.capacityFull;

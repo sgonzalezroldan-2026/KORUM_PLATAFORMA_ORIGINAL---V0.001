@@ -29,8 +29,10 @@ export const REAL_REVENUE_ACCOUNTS: readonly LedgerAccount[] = [
   'GATEWAY_FEES_RECOVERED',
   'AUTO_BOOST_EXPENSE',
   'CHARGEBACK_LOSSES',
-  // Tasas de PAYCOMET por cada contracargo (Sprint 5.19b, decisión 72): cuentan con los contracargos hasta que el 5.20a3 las mida aparte.
-  'CHARGEBACK_FEES_EXPENSE'
+  // Tasas de PAYCOMET por cada contracargo (Sprint 5.19b, decisión 72): cuentan con los contracargos; su medida aparte, en «Coste de devolver» (Sprint 5.20a3).
+  'CHARGEBACK_FEES_EXPENSE',
+  // Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175): coste ya gastado de la iniciativa, como el Auto-Impulso y los contracargos.
+  'REFUND_FEES_EXPENSE'
 ];
 
 export async function loadGlobalRules(db: Db): Promise<KorumGlobalRulesCents> {
@@ -76,6 +78,7 @@ interface LedgerPerInitiative {
   gatewayRecovered: number;
   autoBoost: number;
   chargebacks: number;
+  refundFees: number;
   /** Pasarela de los cobros de entradas y de las aportaciones mensuales de Mi Hucha (para su margen). */
   gatewayTicket: number;
   gatewayHucha: number;
@@ -89,7 +92,7 @@ interface LedgerPerInitiative {
 }
 
 const emptyLedger = (): LedgerPerInitiative => ({
-  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0
+  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, refundFees: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0
 });
 
 const INITIATIVE_SELECT = {
@@ -148,6 +151,9 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
       case 'CHARGEBACK_LOSSES':
       case 'CHARGEBACK_FEES_EXPENSE':
         row.chargebacks -= signed;
+        break;
+      case 'REFUND_FEES_EXPENSE':
+        row.refundFees -= signed;
         break;
       case 'GATEWAY_FEES_EXPENSE': {
         // Un gasto de pasarela está al debe: sube con cada cobro y baja si se corrige (un contra-asiento también cuenta).
@@ -329,13 +335,13 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
           huchaTopupFeeCents: money.topupFee
         },
         costsCents: money.gatewayExpense - money.gatewayRecovered,
-        sunkCostsCents: money.autoBoost + money.chargebacks,
+        sunkCostsCents: money.autoBoost + money.chargebacks + money.refundFees,
         gatewayRetainedCents: payout.gatewayInGoalCents + payout.surplus.surplusGatewayCents,
         gatewayRecoveredCents: money.gatewayRecovered,
         ownFeeGatewayCents: money.gatewayHucha + money.gatewaySponsor,
         coveredOverGoalGatewayCents: money.coveredOverGoalGateway
       },
-      sunkCostsCents: money.autoBoost + money.chargebacks,
+      sunkCostsCents: money.autoBoost + money.chargebacks + money.refundFees,
       selfBoostStandingCents: money.autoBoost,
       voucherSale,
       suspended: initiative.suspensions.length > 0 || initiative.organization.suspensions.length > 0

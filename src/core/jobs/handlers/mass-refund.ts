@@ -120,17 +120,27 @@ async function closeFinishedRefunds(db: Db, limit: number, now: Date): Promise<n
 
 export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, deadline: callDeadline }) => {
   const vouchers = await approveCancelledVoucherRefunds(db, { now, batchSize, hmacSecret: deps.hmacSecret(), deadline: callDeadline });
-  const exhausted = await db.opsAlert.findMany({ where: { type: 'REFUND_REJECTED', status: 'OPEN', occurrences: { gte: MAX_REFUND_ATTEMPTS } }, select: { targetId: true } });
-  const exhaustedIds = exhausted.flatMap((alert) => (alert.targetId ? [Number(alert.targetId)] : []));
-  const fetched = await loadCandidates(db, batchSize * FETCH_FACTOR, exhaustedIds);
-
-  // Las que esperan su turno se apartan antes de recortar el lote: no deben ocupar los huecos de las que sí toca devolver.
-  const waiting = await db.opsAlert.findMany({ where: { dedupeKey: { in: fetched.map(rejectedKey) }, status: 'OPEN' }, select: { targetId: true, occurrences: true, lastSeenAt: true } });
-  const waitingUntil = new Map(waiting.map((alert) => [Number(alert.targetId), alert.lastSeenAt.getTime() + retryDelayMs(Math.max(1, alert.occurrences), REFUND_RETRY_BASE_MS)]));
-  const due = fetched.filter((id) => (waitingUntil.get(id) ?? 0) <= now.getTime());
+  // Las agotadas y las que esperan su turno tras un rechazo se apartan **antes de leer** (Sprint 5.20a3, N47): si se apartaran después, muchas devoluciones antiguas
+  // esperando su reintento llenarían la lectura y las de otras iniciativas, que sí toca devolver, se quedarían atrás. Solo las de devoluciones enteras: la de una
+  // parcial lleva su propia clave y no aparta la devolución entera del mismo cobro (el resto de un cobro de Mi Hucha).
+  const rejections = await db.opsAlert.findMany({ where: { type: 'REFUND_REJECTED', status: 'OPEN' }, select: { dedupeKey: true, targetId: true, occurrences: true, lastSeenAt: true } });
+  const ownAlerts = rejections.filter((alert) => alert.targetId !== null && alert.dedupeKey === rejectedKey(Number(alert.targetId)));
+  // Solo las que aún están por devolver: una alerta de un cobro que ya se devolvió por otro camino (la cierra `closeSettledRejections`) no aparta nada ni se
+  // cuenta como «esperando».
+  const live = new Set(
+    ownAlerts.length === 0
+      ? []
+      : (await db.contribution.findMany({ where: { id: { in: ownAlerts.map((alert) => Number(alert.targetId)) }, status: { in: ['REFUND_PENDING', 'COMPLETED'] } }, select: { id: true } })).map((row) => row.id)
+  );
+  const ownRejections = ownAlerts.filter((alert) => live.has(Number(alert.targetId)));
+  const exhaustedIds = ownRejections.filter((alert) => alert.occurrences >= MAX_REFUND_ATTEMPTS).map((alert) => Number(alert.targetId));
+  const waitingIds = ownRejections
+    .filter((alert) => alert.occurrences < MAX_REFUND_ATTEMPTS && alert.lastSeenAt.getTime() + retryDelayMs(Math.max(1, alert.occurrences), REFUND_RETRY_BASE_MS) > now.getTime())
+    .map((alert) => Number(alert.targetId));
+  const due = await loadCandidates(db, batchSize * FETCH_FACTOR, [...exhaustedIds, ...waitingIds]);
   const batch = due.slice(0, batchSize);
 
-  const counts = { refunded: 0, rejected: 0, unknown: 0, inProgress: 0, notAllowed: 0, waiting: fetched.length - due.length, failed: 0 };
+  const counts = { refunded: 0, rejected: 0, unknown: 0, inProgress: 0, notAllowed: 0, waiting: waitingIds.length, failed: 0 };
   const failures: unknown[] = [];
   const deadline = callDeadline ?? Date.now() + REFUND_TIME_BUDGET_MS;
   let started = 0;
@@ -185,7 +195,7 @@ export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, 
   if (firstFailure !== undefined && progressed === 0) throw firstFailure;
   return {
     processed: started + partial.refunded,
-    hasMore: vouchers.hasMore || due.length > started || fetched.length >= batchSize * FETCH_FACTOR,
+    hasMore: vouchers.hasMore || due.length > started || due.length >= batchSize * FETCH_FACTOR,
     detail: { ...counts, stuck, closed, sponsorsPlaced: sponsors.placed, sponsorsPooled: sponsors.pooled, voucherRefundsApproved: vouchers.approved, partialRefunded: partial.refunded, partialRejected: partial.failed }
   };
 };

@@ -3,6 +3,7 @@ import { acceptedTermsFor } from './payment-terms';
 import { signPaymentSimulator } from '@/core/checkout/checkout-rules';
 import { postJournal } from '@/core/finance/ledger.service';
 import { monthlyTopupHandler } from '@/core/jobs/handlers/recurring-billing';
+import { checkRefundsPayable } from '@/core/jobs/handlers/refund-checks';
 import type { JobDeps } from '@/core/jobs/job-types';
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import { inTransaction } from '@/lib/db';
@@ -101,40 +102,57 @@ async function netOf(account: LedgerAccount, contributionId: number): Promise<nu
 
 describe('Cancelar en los 14 días: solo la gestión', () => {
   it('se devuelve la gestión con su asiento y su email; la donación sigue en la campaña; y si la campaña no se consigue, vuelve el resto, una sola vez', async () => {
-    const { pledge, family, charge, campaign } = await activePledge();
-    expect(pledge.activatedAt).not.toBeNull();
-    expect(charge.totalChargedCents).toBe(1_000 + FEE_CENTS);
+    // QA-PAY25 (Sprint 5.20a3, decisión 175): cada devolución confirmada, la parcial y la del resto, asienta el coste de PAYCOMET una vez.
+    await db.globalConfig.update({ where: { id: 'GLOBAL' }, data: { refundFeeCents: 30 } });
+    try {
+      const { pledge, family, charge, campaign, org } = await activePledge();
+      expect(pledge.activatedAt).not.toBeNull();
+      expect(charge.totalChargedCents).toBe(1_000 + FEE_CENTS);
 
-    const cancelled = await cancelPledge(cancelDeps(), family.id, pledge.id);
-    expect(cancelled).toMatchObject({ status: 'DONE', feeRefundCents: FEE_CENTS, refundContributionIds: [charge.id] });
-    expect(await db.walletSubscription.findUniqueOrThrow({ where: { id: pledge.id } })).toMatchObject({ status: 'CANCELLED', statusReason: 'BY_FAMILY' });
-    expect(await db.partialRefund.findUniqueOrThrow({ where: { contributionId: charge.id } })).toMatchObject({ reason: 'PLEDGE_FEE_WITHDRAWAL', vouchers: 0, amountCents: FEE_CENTS, escrowCents: 0, feeCents: FEE_CENTS, status: 'PENDING' });
-    // La gestión sale de los ingresos de KORUM; la hucha de la campaña no se toca.
-    // La gestión vuelve entera (0,25 €): su base y su cuota de IVA salen de donde entraron (Sprint 5.20a).
-    expect(await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)).toBe(0);
-    expect(await netOf('TAX_PAYABLE_VAT', charge.id)).toBe(0);
-    expect(await netOf('INITIATIVE_ESCROW', charge.id)).toBe(1_000);
-    expect(await db.initiative.findUniqueOrThrow({ where: { id: campaign.id }, select: { raisedCents: true } })).toEqual({ raisedCents: 1_000 });
+      const cancelled = await cancelPledge(cancelDeps(), family.id, pledge.id);
+      expect(cancelled).toMatchObject({ status: 'DONE', feeRefundCents: FEE_CENTS, refundContributionIds: [charge.id] });
+      expect(await db.walletSubscription.findUniqueOrThrow({ where: { id: pledge.id } })).toMatchObject({ status: 'CANCELLED', statusReason: 'BY_FAMILY' });
+      expect(await db.partialRefund.findUniqueOrThrow({ where: { contributionId: charge.id } })).toMatchObject({ reason: 'PLEDGE_FEE_WITHDRAWAL', vouchers: 0, amountCents: FEE_CENTS, escrowCents: 0, feeCents: FEE_CENTS, status: 'PENDING' });
+      // La gestión sale de los ingresos de KORUM; la hucha de la campaña no se toca.
+      // La gestión vuelve entera (0,25 €): su base y su cuota de IVA salen de donde entraron (Sprint 5.20a).
+      expect(await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)).toBe(0);
+      expect(await netOf('TAX_PAYABLE_VAT', charge.id)).toBe(0);
+      expect(await netOf('INITIATIVE_ESCROW', charge.id)).toBe(1_000);
+      expect(await db.initiative.findUniqueOrThrow({ where: { id: campaign.id }, select: { raisedCents: true } })).toEqual({ raisedCents: 1_000 });
+      // QA-PAY24: lo pendiente de devolver de la entidad es la gestión aprobada, y cuadra.
+      await checkRefundsPayable(db, new Date());
+      expect(await db.opsAlert.findUnique({ where: { dedupeKey: `RECONCILIATION_MISMATCH:REFUNDS:${org.id}` } })).toBeNull();
 
-    // Se envía a Paycomet por el importe de la gestión y queda asentada, con su email propio.
-    expect(await executePartialRefund(db, mock, charge.id, '127.0.0.1')).toEqual({ refunded: true, outcome: 'REFUNDED' });
-    expect(mock.calls.at(-1)).toMatchObject({ operation: 'refund', order: charge.paycometOrder, amountCents: FEE_CENTS });
-    expect(await db.contribution.findUniqueOrThrow({ where: { id: charge.id } })).toMatchObject({ status: 'COMPLETED', refundedCents: FEE_CENTS });
-    expect(await db.outboxMessage.findUniqueOrThrow({ where: { idempotencyKey: `refund.issued:${charge.id}:fee` }, select: { payloadJson: true } })).toMatchObject({ payloadJson: { amountCents: FEE_CENTS, pledgeFee: true } });
+      // Se envía a Paycomet por el importe de la gestión y queda asentada, con su email propio.
+      expect(await executePartialRefund(db, mock, charge.id, '127.0.0.1')).toEqual({ refunded: true, outcome: 'REFUNDED' });
+      expect(mock.calls.at(-1)).toMatchObject({ operation: 'refund', order: charge.paycometOrder, amountCents: FEE_CENTS });
+      expect(await db.contribution.findUniqueOrThrow({ where: { id: charge.id } })).toMatchObject({ status: 'COMPLETED', refundedCents: FEE_CENTS });
+      expect(await db.outboxMessage.findUniqueOrThrow({ where: { idempotencyKey: `refund.issued:${charge.id}:fee` }, select: { payloadJson: true } })).toMatchObject({ payloadJson: { amountCents: FEE_CENTS, pledgeFee: true } });
 
-    // La campaña no se consigue: vuelve el resto (la donación), no otra vez la gestión.
-    await db.initiative.update({ where: { id: campaign.id }, data: { status: 'REFUNDING' } });
-    expect(await refundContribution(db, mock, charge.id, '127.0.0.1')).toEqual({ refunded: true, outcome: 'REFUNDED' });
-    expect(mock.calls.at(-1)).toMatchObject({ operation: 'refund', order: charge.paycometOrder, amountCents: 1_000 });
-    expect(await db.contribution.findUniqueOrThrow({ where: { id: charge.id } })).toMatchObject({ status: 'REFUNDED', refundedCents: 1_000 + FEE_CENTS });
-    expect(await db.outboxMessage.findUniqueOrThrow({ where: { idempotencyKey: `refund.issued:${charge.id}:rest` }, select: { payloadJson: true } })).toMatchObject({ payloadJson: { amountCents: 1_000 } });
-    // El libro cuadra: nada en la hucha, nada de gestión y nada pendiente de devolver para este cobro.
-    expect(await netOf('INITIATIVE_ESCROW', charge.id)).toBe(0);
-    expect(await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)).toBe(0);
-    expect(await netOf('TAX_PAYABLE_VAT', charge.id)).toBe(0);
-    expect(await netOf('REFUNDS_PAYABLE', charge.id)).toBe(0);
-    // Volver a pedirlo no devuelve nada más.
-    expect(await refundContribution(db, mock, charge.id, '127.0.0.1')).toEqual({ refunded: false, outcome: 'ALREADY_REFUNDED' });
+      // La campaña no se consigue: vuelve el resto (la donación), no otra vez la gestión.
+      await db.initiative.update({ where: { id: campaign.id }, data: { status: 'REFUNDING' } });
+      expect(await refundContribution(db, mock, charge.id, '127.0.0.1')).toEqual({ refunded: true, outcome: 'REFUNDED' });
+      expect(mock.calls.at(-1)).toMatchObject({ operation: 'refund', order: charge.paycometOrder, amountCents: 1_000 });
+      expect(await db.contribution.findUniqueOrThrow({ where: { id: charge.id } })).toMatchObject({ status: 'REFUNDED', refundedCents: 1_000 + FEE_CENTS });
+      expect(await db.outboxMessage.findUniqueOrThrow({ where: { idempotencyKey: `refund.issued:${charge.id}:rest` }, select: { payloadJson: true } })).toMatchObject({ payloadJson: { amountCents: 1_000 } });
+      // El libro cuadra: nada en la hucha, nada de gestión y nada pendiente de devolver para este cobro.
+      expect(await netOf('INITIATIVE_ESCROW', charge.id)).toBe(0);
+      expect(await netOf('KORUM_REVENUE_TOPUP_FEE', charge.id)).toBe(0);
+      expect(await netOf('TAX_PAYABLE_VAT', charge.id)).toBe(0);
+      expect(await netOf('REFUNDS_PAYABLE', charge.id)).toBe(0);
+      // Volver a pedirlo no devuelve nada más.
+      expect(await refundContribution(db, mock, charge.id, '127.0.0.1')).toEqual({ refunded: false, outcome: 'ALREADY_REFUNDED' });
+      // Dos devoluciones, dos costes de PAYCOMET, cada uno una sola vez; el cobro guarda por qué se devolvió el resto.
+      expect(await db.ledgerJournal.count({ where: { kind: 'REFUND_FEE', contributionId: charge.id } })).toBe(2);
+      expect(await db.ledgerJournal.findUnique({ where: { idempotencyKey: `payment:refund-fee:partial:${charge.id}` } })).not.toBeNull();
+      expect(await db.ledgerJournal.findUnique({ where: { idempotencyKey: `payment:refund-fee:${charge.id}` } })).not.toBeNull();
+      expect(await netOf('REFUND_FEES_EXPENSE', charge.id)).toBe(-60);
+      expect(await db.contribution.findUniqueOrThrow({ where: { id: charge.id } })).toMatchObject({ refundCause: 'CAMPAIGN_FAILED' });
+      await checkRefundsPayable(db, new Date());
+      expect(await db.opsAlert.findUnique({ where: { dedupeKey: `RECONCILIATION_MISMATCH:REFUNDS:${org.id}` } })).toBeNull();
+    } finally {
+      await db.globalConfig.update({ where: { id: 'GLOBAL' }, data: { refundFeeCents: 0 } });
+    }
   });
 
   it('el aviso de Paycomet del resto de un cobro con la gestión ya devuelta se confirma; uno por otro importe se revisa a mano', async () => {
@@ -142,7 +160,7 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
     await cancelPledge(cancelDeps(), family.id, pledge.id);
     await executePartialRefund(db, mock, charge.id, '127.0.0.1');
     await db.initiative.update({ where: { id: campaign.id }, data: { status: 'REFUNDING' } });
-    await inTransaction(db, (tx) => approveRefundInTx(tx, charge.id));
+    await inTransaction(db, (tx) => approveRefundInTx(tx, charge.id, { cause: 'CAMPAIGN_FAILED' }));
     const notice = (amountCents: number) => ({ externalEventId: uniqueId('evt'), kind: 'REFUND_COMPLETED' as const, order: charge.paycometOrder ?? '', amountCents, currency: 'EUR', authCode: null, occurredAt: new Date(), payload: {} });
     await expect(inTransaction(db, (tx) => applyConfirmedRefundInTx(tx, notice(1_025), new Date()))).rejects.toThrow(/revisa a mano/);
     await inTransaction(db, (tx) => applyConfirmedRefundInTx(tx, notice(1_000), new Date()));
@@ -218,7 +236,7 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
     });
 
     // La gestión vuelve entera de la cuenta de ingreso: no se carga un IVA que nunca se abonó.
-    expect(await inTransaction(db, (tx) => approvePledgeFeeRefundInTx(tx, charge.id, new Date()))).toEqual({ amountCents: FEE_CENTS });
+    expect(await inTransaction(db, (tx) => approvePledgeFeeRefundInTx(tx, charge.id, new Date(), { causedByKorum: false }))).toEqual({ amountCents: FEE_CENTS });
     const feeRefund = await db.ledgerJournal.findUniqueOrThrow({ where: { idempotencyKey: `payment:partial-refund-approval:${charge.id}` }, include: { entries: true } });
     expect(feeRefund.entries.map(({ account, direction, amountCents }) => ({ account, direction, amountCents })).sort((a, b) => a.account.localeCompare(b.account))).toEqual([
       { account: 'KORUM_REVENUE_TOPUP_FEE', direction: 'DEBIT', amountCents: FEE_CENTS },
@@ -226,7 +244,7 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
     ]);
     // La campaña no se consigue: se aprueba devolver el resto (la donación), sin tocar otra vez la gestión ni ninguna cuota.
     await db.initiative.update({ where: { id: campaign.id }, data: { status: 'REFUNDING' } });
-    await inTransaction(db, (tx) => approveRefundInTx(tx, charge.id));
+    await inTransaction(db, (tx) => approveRefundInTx(tx, charge.id, { cause: 'CAMPAIGN_FAILED' }));
     const rest = await db.ledgerJournal.findUniqueOrThrow({ where: { idempotencyKey: `payment:refund-approval:${charge.id}` }, include: { entries: true } });
     expect(rest.entries.map(({ account, direction, amountCents }) => ({ account, direction, amountCents })).sort((a, b) => a.account.localeCompare(b.account))).toEqual([
       { account: 'INITIATIVE_ESCROW', direction: 'DEBIT', amountCents: 1_000 },
@@ -333,7 +351,7 @@ describe('Mi Hucha apagada con aportaciones vivas (decisión 106)', () => {
       expect(stopped.cancelled).toBeGreaterThanOrEqual(1);
       expect(stopped.refundContributionIds).toContain(live.charge.id);
       expect(await db.walletSubscription.findUniqueOrThrow({ where: { id: live.pledge.id } })).toMatchObject({ status: 'CANCELLED', statusReason: 'SERVICE_DISABLED' });
-      expect(await db.partialRefund.findUniqueOrThrow({ where: { contributionId: live.charge.id } })).toMatchObject({ status: 'REFUNDED', amountCents: FEE_CENTS });
+      expect(await db.partialRefund.findUniqueOrThrow({ where: { contributionId: live.charge.id } })).toMatchObject({ status: 'REFUNDED', amountCents: FEE_CENTS, causedByKorum: true });
       expect(await db.outboxMessage.findUniqueOrThrow({ where: { idempotencyKey: `pledge.cancelled:${live.pledge.id}` }, select: { payloadJson: true } })).toMatchObject({ payloadJson: { reason: 'SERVICE_DISABLED', feeRefundCents: FEE_CENTS } });
       // Con Mi Hucha apagada, la tarea diaria no cobra y no deja ninguna viva.
       const jobDeps: JobDeps = { ...testJobDeps(), paymentProvider: async () => mock, invoicingProvider: () => { throw new Error('sin facturación'); }, refundOriginalIp: async () => '127.0.0.1' };
