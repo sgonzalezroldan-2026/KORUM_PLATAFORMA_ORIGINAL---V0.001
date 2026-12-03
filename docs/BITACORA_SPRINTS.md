@@ -20,6 +20,25 @@
 
 ## Entradas
 
+### Sesión de configuración — Bucle de pasadas finales del 5.20a2: gravedad, topes y medición del consumo · 2026-12-03 · terminado
+
+- **Modelo y esfuerzo usados:** Claude Opus 5.5. Sin código de producción.
+- **Duración:** no estaba en el plan; pedida por el promotor al ver que el 5.20a2 llevaba muchas horas en marcha. Unas 5 h de reloj, casi todas esperando sus respuestas; consumo de esta sesión, unos 9 $ (`scripts/medir-consumo-sesion.mjs`).
+- **Qué se ha encontrado:** el 5.20a2 hizo **19 pasadas finales completas** en unas 12 horas, con 11 resúmenes automáticos de la conversación y unos **450–470 $** estimados a precio de la API (los auditores financiero y antifraude, cerca del 67 %; un sprint normal, como el 5.18a, unos 77 $, con la sesión principal en el 80 %). Causa: la regla de «auditores nuevos en cada pasada final» (2026-12-02, 17:08; el 5.20a2 empezó a las 17:11) sumada a «cero hallazgos de cualquier gravedad» y a encargos del constructor que pedían a los auditores «informar de todo, aunque sea menor». De la pasada 1 a la 11 salieron, entre muchos textos, fallos graves reales (pasadas 4, 8, 10 y 11); de la 12 a la 19, solo detalles leves, sobre todo de la revisión de experiencia. El promotor pidió desde esta sesión a la del 5.20a2 que cerrara con una sola revisión de experiencia y una sola verificación en navegador. La medición del 2026-12-02 contaba dos veces algunos mensajes (la transcripción repite el mismo en varias líneas); el script nuevo los cuenta una sola vez.
+- **Qué se ha hecho:** [Regla 04](../.agents/rules/04-ejecucion-sin-recortes.md) §3.2 (tamaño de los archivos), §4 (Puertas 3 y 5) y §5.1, §5.4 y §5.7; [skill de QA](../.agents/skills/korum-qa-harness-gatekeeper/SKILL.md) §1, §4, §5 (encargo fijo a los auditores) y §6 (medición del consumo); formato del dictamen de `fintech-escrow-auditor`, `antifraud-legal-guardian`, `ux-school-director-reviewer` y `qa-e2e-verifier` (alcance, gravedad y observaciones); escáner `verify-invariants.mjs` con el máximo de 500 líneas en `src/` (hoy ninguno lo pasa; el mayor, 497); script nuevo `scripts/medir-consumo-sesion.mjs`; `.claude/` regenerado.
+- **Decisiones tomadas (promotor, 2026-12-03):**
+  - Cada hallazgo lleva la gravedad `GRAVE` o `LEVE`, que pone el auditor; **todo se sigue corrigiendo**. Lo `LEVE` lo confirma el mismo auditor y no abre otra pasada final; lo `GRAVE` abre otra pasada solo de su especialidad.
+  - Como mucho **3 pasadas finales** por sprint y freno al **doble de la duración estimada**: al llegar, la sesión se para y el promotor decide. El contador va en la entrada «en curso» de la bitácora.
+  - En los sprints de dinero, **dos auditores financieros a la vez** en la primera pasada final (cuentas y asientos; casos raros).
+  - Encargo fijo a los auditores: solo lo cambiado en el sprint; lo anterior o fuera de alcance, como observación al registro de deuda.
+  - `/code-review` una vez por sprint y otra solo sobre la corrección de un hallazgo grave; como mucho 2 vueltas intermedias por auditor en cada pasada; 30 minutos para arreglar un CI en rojo al cerrar; procedimiento para una prueba que falla a veces.
+  - Tamaño de los archivos por responsabilidad: ~300 líneas de referencia y 500 de máximo en `src/`.
+  - Consumo de cada sprint medido y anotado en la bitácora al cerrarlo.
+  - Sin cambios en los modelos de los auditores (no hay datos que lo justifiquen) ni en la Puerta 4.
+- **Pendiente / deuda (con sprint):** nada nuevo. La primera prueba real de las reglas nuevas es el 5.20a3.
+- **Puertas:** P1 ✅ (invariantes, con la comprobación nueva del tamaño, y `sync-ai-context --check` en verde; lint del script nuevo sin errores). P2 a P5 no aplican: solo cambian documentos, configuración de los asistentes y dos scripts de apoyo.
+- **Siguiente sprint:** 5.20a3 · Coste de devoluciones y contracargos en la consola, aviso por porcentaje y conciliación de las devoluciones pendientes (N26, N39, N47) · Claude Opus 5.5 · alto · 3–4 h (freno a las 8 h). Con `/code-review xhigh` una vez, dos auditores financieros en la primera pasada final, sin `/security-review` ni `/simplify`. Tras el 5.21, pasada de pulido.
+
 ### Sprint 5.20a2 — Campañas al 0 %: tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad (N42) · 2026-12-02 · terminado
 
 - **Modelo y esfuerzo usados:** Claude Opus 5.5 · alto (el de la ficha). Auditoría: `fintech-escrow-auditor` y `antifraud-legal-guardian` en las vueltas intermedias; en la pasada final, auditores nuevos (`fintech-escrow-auditor`, `antifraud-legal-guardian`, `ux-school-director-reviewer` y `qa-e2e-verifier`), con los modelos fijados en `.claude/agents/`. Revisión extra de la Puerta 3: `/code-review xhigh`; sin `/security-review` ni `/simplify` (Regla 04).

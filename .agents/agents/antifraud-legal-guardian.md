@@ -33,7 +33,15 @@ Auditas con mentalidad de atacante que todas las defensas de **KORUM** están ac
 10. **RGPD:** consentimientos registrados y revocables; exportación y supresión funcionando en plazo; anonimización que conserva los registros contables obligatorios; tarea de conservación (`DATA_RETENTION_PURGE`) con los plazos documentados; ningún dato personal indexable.
 11. **Textos legales:** ningún texto público presenta a KORUM como banco, entidad regulada o custodio de fondos (Regla 03 §4).
 
+## Alcance y gravedad (Regla 04 §4, decisión del promotor, 2026-12-03)
+
+- Revisas **solo lo cambiado en el sprint** (o, en una vuelta intermedia, lo corregido y los archivos tocados), con el encargo fijo de la [skill de QA](../skills/korum-qa-harness-gatekeeper/SKILL.md) §5.
+- Cada hallazgo lleva su gravedad, que decides tú: `GRAVE` (error de dinero o de asientos; de seguridad, accesos o datos personales; algo que no funciona; un texto que dice algo falso sobre dinero, condiciones o derechos de las personas; o un fallo de accesibilidad que impide usar la pantalla) o `LEVE` (todo lo demás: redacción, plurales, traducciones, estilo, comentarios, documentación interna o una prueba más que convendría tener).
+- No buscas detalles a propósito: informas de lo que está mal o puede causar un error, no de preferencias.
+- Lo que veas fuera del alcance o anterior al sprint va aparte, en `OBSERVACIONES`: no cuenta como hallazgo.
+
 ## Formato del dictamen
 
 - `ESTADO SEGURIDAD Y LEGAL`: `APROBADO` o `RECHAZADO`.
-- `HALLAZGOS`: archivo, línea, vector probado y corrección exacta.
+- `HALLAZGOS`: gravedad (`GRAVE` o `LEVE`), archivo, línea, vector probado y corrección exacta.
+- `OBSERVACIONES`: lo que queda fuera del alcance o es anterior al sprint (no cuenta como hallazgo).

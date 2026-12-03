@@ -347,6 +347,21 @@ if (fs.existsSync(anatomyPath) && fs.existsSync(prototypePath)) {
   errors.push('[ANATOMY-MISSING] anatomy index or prototype not found');
 }
 
+// 6b. File size (Regla 04 §3.2, decisión del promotor 2026-12-03): split by responsibility; ~300 lines is the reference and
+// 500 the maximum for hand-written code in src/ (generated code is skipped). Tests have no cap. A data catalog that truly
+// needs more goes into this list with its reason, as `'src/…/file.ts': 'motivo'`.
+const MAX_SOURCE_LINES = 500;
+const FILE_SIZE_EXCEPTIONS = {};
+const sourceFiles = walkFiles(path.join(ROOT, 'src'), ['.ts', '.tsx']);
+for (const file of sourceFiles) {
+  const rel = path.relative(ROOT, file).split(path.sep).join('/');
+  if (Object.hasOwn(FILE_SIZE_EXCEPTIONS, rel)) continue;
+  const lineCount = fs.readFileSync(file, 'utf8').split(/\r?\n/).length;
+  if (lineCount > MAX_SOURCE_LINES) {
+    errors.push(`[FILE-SIZE] ${rel} tiene ${lineCount} líneas (máximo ${MAX_SOURCE_LINES}): divídelo por responsabilidad (Regla 04 §3.2)`);
+  }
+}
+
 // 7. Every sprint in the plan must carry its recommended AI model line (🤖)
 const planPath = path.join(ROOT, 'docs', 'PLAN_IMPLEMENTACION_ATOMICO.md');
 let sprintsChecked = 0;
@@ -383,5 +398,6 @@ if (errors.length > 0) {
 console.log(
   `✅ KORUM INVARIANT GATE PASSED: Prisma Int-cents OK, ${codeFiles.length} code file(s) clean, ` +
     `${seedInitiativesCount} seed initiatives reconciled to 0 cents drift, ${docFiles.length} doc file(s) coherent, ` +
-    `${anchorsChecked} prototype anchors verified, ${sprintsChecked} open sprints with AI model, ${migrationsChecked} migration(s) keep ledger guards, .claude/ in sync.`
+    `${anchorsChecked} prototype anchors verified, ${sprintsChecked} open sprints with AI model, ${migrationsChecked} migration(s) keep ledger guards, ` +
+    `${sourceFiles.length} src file(s) within ${MAX_SOURCE_LINES} lines, .claude/ in sync.`
 );

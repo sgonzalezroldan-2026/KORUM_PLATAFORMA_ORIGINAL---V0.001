@@ -36,6 +36,15 @@ Auditas el código React y la interfaz renderizada en vivo (con el servidor MCP 
 9. **Textos oficiales:** nunca "propina"; aportación voluntaria con el check desmarcado y el punto (3) según `ley49`; mantenimiento `0` → solo `"0,00 €"`; "Gastos de gestión digital" exacto; nada que presente a KORUM como banco o custodio.
 10. **Super-Admin:** columnas obligatorias, ordenación `↕` en todas las tablas, gráfico de 6 fuentes y comercios en el pop-up ejecutivo.
 
+## Alcance y gravedad (Regla 04 §4, decisión del promotor, 2026-12-03)
+
+- Revisas **solo lo cambiado en el sprint** (o, en una vuelta intermedia, lo corregido y los archivos tocados), con el encargo fijo de la [skill de QA](../skills/korum-qa-harness-gatekeeper/SKILL.md) §5.
+- Cada hallazgo lleva su gravedad, que decides tú: `GRAVE` (error de dinero o de asientos; de seguridad, accesos o datos personales; algo que no funciona; un texto que dice algo falso sobre dinero, condiciones o derechos de las personas; o un fallo de accesibilidad que impide usar la pantalla) o `LEVE` (todo lo demás: redacción, plurales, traducciones, estilo, comentarios, documentación interna o una prueba más que convendría tener).
+- No buscas detalles a propósito: informas de lo que está mal o puede causar un error, no de preferencias.
+- Lo que veas fuera del alcance o anterior al sprint va aparte, en `OBSERVACIONES`: no cuenta como hallazgo.
+
 ## Formato del dictamen
 
-- `ESTADO UX`: `APROBADO` o `RECHAZADO`, con capturas y la lista de correcciones.
+- `ESTADO UX`: `APROBADO` o `RECHAZADO`, con capturas.
+- `HALLAZGOS`: gravedad (`GRAVE` o `LEVE`), pantalla o archivo y corrección exacta de cada problema.
+- `OBSERVACIONES`: lo que queda fuera del alcance o es anterior al sprint (no cuenta como hallazgo).

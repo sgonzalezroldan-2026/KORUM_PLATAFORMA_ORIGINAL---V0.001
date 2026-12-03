@@ -24,7 +24,7 @@ node .agents/skills/korum-qa-harness-gatekeeper/scripts/verify-invariants.mjs
 
 Falla con código `1` si detecta:
 
-- **Código y esquema:** `Float` en Prisma; placeholders (`TODO`, `FIXME`, `// ...`); textos prohibidos (`"propina"`, `"(Desactivado)"`); secretos expuestos con `NEXT_PUBLIC_`; descuadres de `>= 1` céntimo en `seed_data.json`; archivos con doble extensión.
+- **Código y esquema:** `Float` en Prisma; placeholders (`TODO`, `FIXME`, `// ...`); textos prohibidos (`"propina"`, `"(Desactivado)"`); secretos expuestos con `NEXT_PUBLIC_`; descuadres de `>= 1` céntimo en `seed_data.json`; archivos con doble extensión; archivos de `src/` de más de 500 líneas (Regla 04 §3.2, con su lista de excepciones).
 - **Libro mayor:** que las migraciones de `prisma/migrations/` siguen creando los triggers de inmutabilidad y de cuadre y el `CHECK (amountCents > 0)`, y que ninguna los borra ni los desactiva.
 - **Coherencia de la documentación:** restos de la marca descartada; activos de `docs/brand/` citados que no existen; el nombre antiguo del rol de cofirmante (hoy `COSIGNER`); anclas de [korum-v8-anatomy.md](../korum-nextjs-multitenant-ui/references/korum-v8-anatomy.md) que ya no coinciden con su línea del prototipo; y `.claude/` desincronizado respecto a `.agents/` (se corrige con `node scripts/sync-ai-context.mjs`).
 
@@ -58,19 +58,41 @@ En todo sprint con interfaz:
        ▲                                                                                          │
        └─ SI HAY ≥ 1 FALLO: corregir la causa raíz ─► repetir P1+unitarias (siempre) + área afectada ◄──┘
 
-[Sin correcciones pendientes] ──► PASADA FINAL COMPLETA (todas las puertas desde la 1, todos los auditores) ──► 0 fallos
+[Sin correcciones pendientes] ──► PASADA FINAL COMPLETA (todas las puertas desde la 1, auditores nuevos) ──► 0 fallos
+        │  solo LEVE ──► corregir + niveles 1 y 2 + confirma el MISMO auditor ──► cerrar
+        │  algún GRAVE ──► corregir + otra pasada final SOLO de su especialidad (auditor nuevo + integración y E2E completas)
+        └─ tope: 3 pasadas finales o el doble del ⏱️ ──► parar e informar al promotor, que decide
 ```
 
-Repetición por niveles (decisión del promotor, 2026-11-17, detalle en la Regla 04 §4): P1 y unitarias **siempre completas**; integración, E2E, recorrido manual y el auditor que falló, **solo el área afectada y sus vecinas**; y **una pasada final completa** antes de cerrar. Si esa pasada encuentra algo, se corrige y se hace otra completa.
+Repetición por niveles (decisiones del promotor, 2026-11-17 y 2026-12-03, detalle en la Regla 04 §4): P1 y unitarias **siempre completas**; integración, E2E, recorrido manual y el auditor que falló, **solo el área afectada y sus vecinas**; y una **pasada final completa** antes de cerrar, con auditores nuevos (dos financieros a la vez en la primera pasada de un sprint de dinero). Lo `LEVE` que encuentre se corrige y lo confirma el mismo auditor, sin otra pasada; lo `GRAVE` abre otra pasada solo de su especialidad. Como mucho **3 pasadas finales** y **el doble de la duración estimada**: al llegar, se para y se informa al promotor. El número de pasada y sus hallazgos se anotan en la entrada «en curso» de la bitácora, para que no se pierdan en un resumen de la conversación. Una prueba que falla a veces: 3 repeticiones solas, la suite completa una vez más y, si pasa, al registro de deuda.
 
 Revisión extra en Claude Code (decisiones del promotor, 2026-11-30 y 2026-12-02, detalle en la Regla 04 §4 y §5.7):
 
 | Comando | Cuándo | Nivel |
 | :--- | :--- | :--- |
-| `/code-review` | En la P3, en paralelo con el War Room (también en cada pasada final) | `high`; `xhigh` si el sprint toca dinero o seguridad; nunca `max` ni `ultra` |
+| `/code-review` | **Una vez por sprint**, en la P3, en paralelo con la primera revisión del War Room; se repite solo sobre la corrección de un hallazgo `GRAVE`, nunca en cada pasada final | `high`; `xhigh` si el sprint toca dinero o seguridad; nunca `max` ni `ultra` |
 | `/security-review` | En la P3, solo si el sprint toca accesos, permisos o datos personales (5.11a, 5.11b, 5.22, 6.1…) | El de la sesión |
 | `/simplify` | No en cada sprint: en la **pasada de pulido cada 5 sprints** (sesión aparte, tras el 5.21, el 5.24a, el 5.25d y el 5.28), sobre lo cambiado desde la anterior; después, P1 y P2 completas, la E2E completa y el auditor de cada área tocada | El de la sesión (o `/effort medium`) |
 
 No sustituyen a los auditores, que siguen dando el `APROBADO`; cada hallazgo se comprueba y, si es real, entra en el bucle de corrección.
 
 Prohibido entregar un sprint con fallos pendientes o pedir al usuario que depure un error reproducible.
+
+## 5. Encargo fijo a los auditores (decisión del promotor, 2026-12-03)
+
+Todo encargo a `fintech-escrow-auditor`, `antifraud-legal-guardian`, `ux-school-director-reviewer` o `qa-e2e-verifier` se escribe con esta plantilla, rellenando lo que va entre corchetes. No se añaden peticiones como «informa de todo lo que veas, aunque sea menor»: en el Sprint 5.20a2 ese añadido, junto con la pasada final sin topes, llevó a 19 pasadas.
+
+```text
+Auditoría [primera revisión | pasada final N.º X | vuelta intermedia N.º Y] del Sprint [X.Y] de KORUM, como [auditor].
+Alcance: SOLO lo cambiado en el sprint ([git diff de main + archivos nuevos] | [lista de lo corregido y archivos tocados, en una vuelta intermedia]).
+[Solo en el segundo financiero de la primera pasada final de un sprint de dinero: céntrate en los casos raros: cambios de estado, deshacer o volver atrás, concurrencia y cobros que llegan tarde.]
+Qué hace el sprint: [resumen de 3 a 6 líneas y decisiones que construye].
+Pruebas: [no ejecutes integración ni E2E, que ya corren en segundo plano | ejecuta solo: …].
+Dictamen con tu formato: APROBADO o RECHAZADO; cada hallazgo con su gravedad, GRAVE o LEVE, según la Regla 04 §4 (Puerta 3), archivo:línea y corrección exacta. La gravedad la decides tú.
+Lo que veas fuera del alcance o anterior al sprint va aparte, como OBSERVACIONES: no cuenta como hallazgo.
+No busques detalles a propósito: informa de lo que esté mal o pueda causar un error, no de preferencias de estilo.
+```
+
+## 6. Medir el consumo de cada sprint (decisión del promotor, 2026-12-03)
+
+Al cerrar el sprint (o la sesión de pulido), `node scripts/medir-consumo-sesion.mjs` da, de la sesión más reciente del proyecto, la duración, los resúmenes automáticos de la conversación y el coste estimado a precio de la API de la sesión principal, del asesor y de cada tipo de subagente (cada respuesta contada una sola vez). El total y las partes principales van a la entrada de la bitácora (Regla 04 §5.1). Si una sesión mezcla varios trabajos, se acota con `--desde` y `--hasta`. Es una estimación para comparar sprints entre sí y detectar desvíos, no la factura de la suscripción.
