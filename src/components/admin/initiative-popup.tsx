@@ -10,6 +10,7 @@ import { useRouter } from '@/i18n/navigation';
 import { isLocale, type Locale } from '@/i18n/routing';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import type { InitiativePopupView } from '@/services/admin/initiative-popup';
+import { GatewayCoverPanel } from './gateway-cover-panel';
 import { SelfBoostPanel, TariffFixPanel } from './popup-actions';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
@@ -30,6 +31,8 @@ function Line({ label, children }: { label: string; children: React.ReactNode })
  * Ficha ejecutiva de una iniciativa (`sa-init-popup-modal`, Sprint 5.2). Diálogo nativo: atrapa el foco, se cierra con Escape y devuelve el foco a
  * la fila que lo abrió. Pide sus datos al abrirse (la misma fila del BI que la tabla: las cifras no pueden diferir) y, tras una acción, los recarga.
  */
+type NoticeTone = 'success' | 'warning';
+
 export function InitiativePopup({ initiativeId, onClose }: { initiativeId: number | null; onClose: () => void }) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('admin.popup');
@@ -42,7 +45,7 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [reload, setReload] = useState(0);
   const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; tone: NoticeTone } | null>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -69,9 +72,10 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
   }, [initiativeId, reload]);
 
   // Tras una acción el panel desaparece y el aviso de éxito vive **dentro** del diálogo (un aviso global quedaría tapado por el fondo modal y no se anunciaría).
+  // `warning`: la acción no se hizo (otra persona cambió lo mismo antes) y el pop-up enseña cómo está ahora; no lleva la marca de hecho.
   const afterAction = useCallback(
-    (message: string) => {
-      setNotice(message);
+    (message: string, tone: NoticeTone = 'success') => {
+      setNotice({ text: message, tone });
       setReload((value) => value + 1);
       router.refresh();
       focusPainted(() => noticeRef.current);
@@ -142,9 +146,16 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
             </div>
           ) : null}
           {notice ? (
-            <p ref={noticeRef} tabIndex={-1} role="status" className="rounded-xl border-2 border-varsity-emerald bg-emerald-50 p-3 font-bold text-emerald-950" data-testid="popup-notice">
-              <span aria-hidden="true">{'✅ '}</span>
-              {notice}
+            <p
+              ref={noticeRef}
+              tabIndex={-1}
+              role={notice.tone === 'warning' ? 'alert' : 'status'}
+              className={notice.tone === 'warning' ? 'rounded-xl border-2 border-amber-600 bg-amber-50 p-3 font-bold text-amber-950' : 'rounded-xl border-2 border-varsity-emerald bg-emerald-50 p-3 font-bold text-emerald-950'}
+              data-testid="popup-notice"
+              data-tone={notice.tone}
+            >
+              <span aria-hidden="true">{notice.tone === 'warning' ? '⚠️ ' : '✅ '}</span>
+              {notice.text}
             </p>
           ) : null}
 
@@ -241,6 +252,13 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                         </span>
                       </Line>
                     ) : null}
+                    {view.row.coveredGatewayCents > 0 ? (
+                      <Line label={t('coveredGateway')}>
+                        <span data-testid="popup-covered-gateway">
+                          <CurrencyText cents={-view.row.coveredGatewayCents} />
+                        </span>
+                      </Line>
+                    ) : null}
                     {view.row.status === 'FUNDRAISING' ? (
                       <Line label={t('returnAfterBoost')}>
                         <span className={view.row.netProfitAfterBoostCents < 0 ? 'text-red-800' : 'text-varsity-emerald'}>
@@ -257,6 +275,8 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                   ) : null}
                 </section>
               )}
+
+              {view.gatewayCover ? <GatewayCoverPanel key={`${view.row.id}-${String(view.gatewayCover.covered)}`} initiativeId={view.row.id} cover={view.gatewayCover} onDone={afterAction} /> : null}
 
               {/* Con retorno negativo no se ofrece aportar (como en el prototipo): primero se corrigen las tarifas. */}
               {view.boost.availableCents > 0 && !view.row.isNegativeReturnAlert ? <SelfBoostPanel key={`${view.row.id}-${view.row.raisedCents}`} view={view} onDone={afterAction} onStale={() => setReload((value) => value + 1)} /> : null}

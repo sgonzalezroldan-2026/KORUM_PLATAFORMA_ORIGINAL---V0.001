@@ -24,6 +24,8 @@ export interface CheckoutOffer {
   closedReason: 'achieved' | 'soldOut' | 'ended' | 'paymentsClosed' | null;
   /** La campaña ya superó su meta y sigue abierta (Sprint 5.17b): lo que se aporte va a la reserva adicional del proyecto. */
   goalSurpassed: boolean;
+  /** KORUM cubre la pasarela de esta campaña (decisión 174): de lo que vaya a la reserva adicional solo se descuenta la comisión. */
+  gatewayCovered: boolean;
   /** Cierre de la iniciativa y de sus pagos (20 minutos antes, decisión 79), en ISO. */
   closesAtIso: string;
   paymentsCloseAtIso: string;
@@ -185,7 +187,7 @@ export function buildCheckoutPayload(offer: CheckoutOffer, draft: CheckoutDraft,
   // Una compra de vales no se apunta a un curso (`reserveVouchers` no recibe grupo) ni lleva la aportación voluntaria a KORUM, como las entradas.
   if (offer.kind === 'VOUCHER') return { kind: 'VOUCHER' as const, ...common, groupName: null, quantity: draft.quantity, mode: offer.voucher?.noProduct ? ('NO_PRODUCT' as const) : ('VOUCHERS' as const) };
   const fiscal = offer.certificate && draft.wantsCertificate ? { taxId: taxId.trim(), fullName: draft.fullName.trim(), provinceCode: draft.provinceCode } : null;
-  return { kind: 'DONATION' as const, ...common, amountCents: donationCents(offer, draft, locale) ?? 0, guaranteeCents: guaranteeCents(draft), fiscal };
+  return { kind: 'DONATION' as const, ...common, amountCents: donationCents(offer, draft, locale) ?? 0, guaranteeCents: guaranteeCents(draft), fiscal, expectedGatewayCovered: offer.gatewayCovered };
 }
 
 /**

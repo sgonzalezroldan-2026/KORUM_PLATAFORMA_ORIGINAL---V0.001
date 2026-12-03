@@ -52,6 +52,9 @@ test.describe('Sprint 5.17b · campaña que supera la meta y pagos cerrados 20 m
     const stamp = `${testInfo.project.name} ${Date.now().toString(36)}`;
     // 120 € de 100 €: 20 € de más, con 0,50 € de pasarela de esos pagos y el 5 % de comisión (1,00 €).
     const surpassedId = await campaign(entity.slug, `Toldos superados ${stamp}`, 10 * 24 * 60, { cents: 2_000, gatewayCents: 50 });
+    // La misma con «KORUM cubre la pasarela» (Sprint 5.20a2, decisión 174): lo aportado de más solo paga la comisión (1,00 €).
+    const coveredId = await campaign(entity.slug, `Toldos cubiertos ${stamp}`, 10 * 24 * 60, { cents: 2_000, gatewayCents: 50 });
+    await withE2eDb((db) => db.query(`UPDATE "Initiative" SET "absorbsGatewayCostByKorum" = true, "gatewayCoveredAt" = now() WHERE id = $1`, [coveredId]));
     // Sin llegar a la meta (40 €): a 19 minutos del cierre ya no admite pagos.
     const closingId = await campaign(entity.slug, `Porterías a punto de cerrar ${stamp}`, 19, null, 4_000);
 
@@ -97,6 +100,29 @@ test.describe('Sprint 5.17b · campaña que supera la meta y pagos cerrados 20 m
     await expect(modal).not.toContainText('Si no se llega a la meta en el plazo');
     await expect(modal.getByTestId('checkout-closes-at')).toContainText(/Abierta hasta el .+\. Los pagos se cierran a las \d{1,2}:\d{2} \(hora de España\)\./);
     await expect(modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ })).toBeVisible();
+    await checkPage(family, isMobile);
+
+    // --- KORUM cubre la pasarela: la quinta línea y el pago dicen que la pasarela de lo aportado de más la paga KORUM ---
+    await family.goto(`/${entity.slug}/iniciativas/${coveredId}`);
+    await server(family.getByTestId('public-breakdown-surplus')).toContainText(/De ello, 1,00\s€ son la comisión de la plataforma; la pasarela de esos pagos la paga KORUM/);
+    await family.getByTestId('detail-cta').click();
+    const coveredModal = family.locator('#checkout-modal');
+    await expect(coveredModal).toBeVisible(NAVIGATION);
+    await expect(coveredModal.getByTestId('checkout-goal-surpassed')).toContainText('con la comisión de la plataforma ya descontada; la pasarela de tu pago la paga KORUM.');
+    await checkPage(family, isMobile);
+
+    // --- KORUM deja de cubrirla mientras la familia elige: al pulsar no se cobra nada, se le dice y el aviso de arriba deja de prometerlo ---
+    await withE2eDb((db) => db.query(`UPDATE "Initiative" SET "absorbsGatewayCostByKorum" = false, "gatewayCoveredAt" = NULL, "gatewayCoveredById" = NULL WHERE id = $1`, [coveredId]));
+    const paymentsBefore = await withE2eDb(async (db) => Number((await db.query(`SELECT count(*) AS n FROM "Contribution" WHERE "initiativeId" = $1`, [coveredId])).rows[0].n));
+    await coveredModal.getByLabel('📧 Tu email para enviarte al instante tu recibo o tus entradas QR').fill(`cubierta-${Date.now().toString(36)}@familia.example`);
+    await coveredModal.getByTestId('payment-terms-check').check();
+    await coveredModal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
+    await server(coveredModal).toContainText('La pasarela de pago de esta campaña ya no la paga KORUM: se ha actualizado mientras elegías. No se te ha cobrado nada. Ahora el coste de la pasarela de tu pago se descuenta de lo que va a la reserva adicional del proyecto');
+    await expect(coveredModal.getByTestId('checkout-goal-surpassed')).toContainText('con la comisión de la plataforma y el coste de la pasarela de tu pago ya descontados.');
+    await expect(coveredModal.getByTestId('checkout-goal-surpassed')).not.toContainText('la paga KORUM');
+    // El botón estaba desactivado mientras se enviaba: el foco va al aviso, para no tener que recorrer el diálogo desde el principio.
+    await expect(coveredModal.getByTestId('checkout-form-message')).toBeFocused();
+    expect(await withE2eDb(async (db) => Number((await db.query(`SELECT count(*) AS n FROM "Contribution" WHERE "initiativeId" = $1`, [coveredId])).rows[0].n))).toBe(paymentsBefore);
     await checkPage(family, isMobile);
 
     // --- A 19 minutos del cierre: la ficha y el pago dicen que ya no se admiten pagos ---

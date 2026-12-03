@@ -450,7 +450,12 @@ export function consolePayload(name: string, victim: Victim): unknown {
     // Sprint 5.19b: cerrar un contracargo en revisión (reclamándolo a la entidad) y la tasa por contracargo, solo del Super-Admin verificado.
     resolveChargebackCaseAction: { caseId: 1, decision: { outcome: 'CLAIMED_FROM_ENTITY', reason: 'OTHER_BREACH', explanation: 'Explicación escrita por la entidad A contra la entidad B.' } },
     reviewHeldRefundAction: { contributionId: 1, review: { outcome: 'CANCELLED', note: 'Nota escrita por la entidad A contra la entidad B.' } },
-    saveChargebackFeeAction: { feeCents: 0, expectedCents: 0 }
+    saveChargebackFeeAction: { feeCents: 0, expectedCents: 0 },
+    // Sprint 5.20a2: el tope de campañas al 0 % (global y de una entidad), el coste de PAYCOMET de una entidad y «KORUM cubre la pasarela», solo del Super-Admin verificado.
+    saveGlobalExemptSlotsAction: { cap: 9, expected: 3 },
+    saveOrgExemptSlotsAction: { organizationId: victim.organizationId, slots: { cap: 9, expected: null } },
+    saveOrgGatewayRatesAction: { organizationId: victim.organizationId, gateway: { rates: { pctBps: 1, fixedCents: 1 }, expected: null } },
+    setGatewayCoverAction: { initiativeId: victim.campaignId, cover: true, expectedCovered: false, note: 'Explicación escrita por la entidad A para la campaña de la entidad B.' }
   };
   return (
     byName[name] ?? {

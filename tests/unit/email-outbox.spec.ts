@@ -134,6 +134,9 @@ const SAMPLES: Record<string, unknown> = {
   'exemptReview.submitted': { title: 'Colonias de 5º', lastDay: '2026-12-04', initiativeId: 7 },
   'exemptReview.approved': { title: 'Colonias de 5º', initiativeId: 7, automatic: false, published: false, failure: 'CLOSING_PAST', note: 'Todo correcto' },
   'exemptReview.rejected': { title: 'Colonias de 5º', initiativeId: 7, reason: 'UNCLEAR_PURPOSE', note: 'Indicad el albergue y el día de la salida.' },
+  // «KORUM cubre la pasarela» (Sprint 5.20a2, decisión 174).
+  'gateway.covered': { title: 'Colonias de 5º', initiativeId: 7, amountCents: 1_200, note: 'Campaña solidaria de arranque' },
+  'gateway.uncovered': { title: 'Colonias de 5º', initiativeId: 7, amountCents: 1_200, note: '' },
   // Tarifas (Sprint 5.18): las condiciones aceptadas al publicar y el aviso de un cambio de tarifas.
   'tariff.accepted': {
     title: 'Toldos para el patio',
@@ -258,6 +261,15 @@ describe('Sprint 5.19a2 · avisos de la entrega automática', () => {
       expect((await render('split.windowExpiring', locale)).text).toMatch(/automàtica|automatically/);
       expect((await render('activityFund.reminder', locale)).text).toMatch(/automàtica|automatically/);
     }
+  });
+});
+
+describe('Sprint 5.20a2 · el aviso de cambio de tarifas y el coste de PAYCOMET', () => {
+  it('si cambia el coste de PAYCOMET, dice que en lo ya publicado se aplica a lo recaudado por encima de la meta; si no, no', async () => {
+    const gateway = { ...(SAMPLES['tariff.changed'] as object), scope: 'ENTITY', changes: [{ key: 'gatewayPctBps', from: 100, to: 120 }] };
+    expect((await render('tariff.changed', 'es', { payload: gateway })).text).toContain('de lo que una campaña recaude por encima de su meta se descuenta el coste real de la pasarela de cada pago');
+    expect((await render('tariff.changed', 'es')).text).not.toContain('Con una salvedad');
+    for (const locale of ['ca', 'en'] as const) expect((await render('tariff.changed', locale, { payload: gateway })).text).toMatch(/PAYCOMET s’aplica a cada cobrament|PAYCOMET cost applies to each payment/);
   });
 });
 

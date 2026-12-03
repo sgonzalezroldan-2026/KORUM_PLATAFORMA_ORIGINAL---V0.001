@@ -10,6 +10,7 @@ import type { RequestMeta } from '@/repositories/tenant-guard';
 import { acknowledgePricingAlert, addGlobalCategory, GlobalRulesRejectedError, saveGlobalRules, saveMedals, setGlobalCategoryRule } from '@/services/admin/global-rules.service';
 import { saveGlobalGoalCap } from '@/services/admin/goal-cap.service';
 import { saveChargebackFee } from '@/services/admin/chargeback-fee.service';
+import { saveGlobalExemptSlotsCap } from '@/services/admin/exempt-slots-cap.service';
 
 /**
  * Acciones del motor de reglas globales (Sprint 5.3). Todas piden el Super-Admin verificado (TOTP de hace menos de 10 minutos): cambian lo que cobra la
@@ -81,5 +82,12 @@ export async function saveGlobalGoalCapAction(payload: unknown): Promise<EntityA
 export async function saveChargebackFeeAction(payload: unknown): Promise<EntityActionResult> {
   return run('rules.chargeback_fee_update', async (actor, meta) => {
     await saveChargebackFee(getPrisma(), actor, payload, new Date(), meta);
+  });
+}
+
+/** Campañas al 0 % por curso (Sprint 5.20a2, decisiones 166 y 169 a 171). El cuerpo lo valida el servicio (`globalExemptSlotsInputSchema`). */
+export async function saveGlobalExemptSlotsAction(payload: unknown): Promise<EntityActionResult> {
+  return run('rules.exempt_slots_update', async (actor, meta) => {
+    await saveGlobalExemptSlotsCap(getPrisma(), actor, payload, new Date(), meta);
   });
 }

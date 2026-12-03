@@ -71,9 +71,9 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
             </h2>
             <p>
               {overview.exemptReviews.dueSoon > 0 ? `${t('exemptReviews.bannerDueSoon', { count: overview.exemptReviews.dueSoon })} ` : ''}
-              {t('exemptReviews.bannerText')}{' '}
+              {t('exemptReviews.bannerText', { count: overview.exemptReviews.pending })}{' '}
               <Link href="/admin/revisiones" className="inline-flex min-h-11 items-center font-bold underline">
-                {t('exemptReviews.bannerLink')}
+                {t('exemptReviews.bannerLink', { count: overview.exemptReviews.pending })}
               </Link>
             </p>
           </section>

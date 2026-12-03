@@ -69,7 +69,8 @@ async function persistDraft(
   context: StudioContext,
   board: StudioBoard,
   now: Date,
-  options: { audit?: boolean } = {}
+  /** `publishing`: la escritura de lo aceptado dentro de la publicación (el destino de una campaña sin plaza al 0 % no llega a lo publicado). */
+  options: { audit?: boolean; publishing?: boolean } = {}
 ): Promise<SavedStudioDraft> {
   const audit = options.audit !== false;
   const closesAt = endOfDayInMadrid(draft.closesOn);
@@ -104,7 +105,7 @@ async function persistDraft(
           format: draft.format,
           ...softColumns(draft),
           ...pricingColumns(draft, board, context),
-          ...exemptColumns(draft, board),
+          ...exemptColumns(draft, board, { publishing: options.publishing === true }),
           createdAt: now
         },
         select: { id: true }
@@ -116,7 +117,7 @@ async function persistDraft(
       // (Sprint 5.18a3) no se edita: el Super-Admin está mirando lo que se envió; la entidad la retira primero si quiere cambiarla.
       const { count } = await tx.initiative.updateMany({
         where: { id: initiativeId, organizationId, status: 'BUDGETING', exemptReviewDeadlineAt: null },
-        data: { title: draft.title, category, stage: draft.stage, closesAt, quarter: quarterOf(closesAt), format: draft.format, ...softColumns(draft), ...pricingColumns(draft, board, context), ...exemptColumns(draft, board) }
+        data: { title: draft.title, category, stage: draft.stage, closesAt, quarter: quarterOf(closesAt), format: draft.format, ...softColumns(draft), ...pricingColumns(draft, board, context), ...exemptColumns(draft, board, { publishing: options.publishing === true }) }
       });
       if (count === 0) {
         // Con la campaña recaudando, el guardado de arriba no tocó nada: se bloquea su fila antes de leerla, para que dos guardados a la vez de las dos personas firmantes
@@ -237,7 +238,7 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
     } catch (error) {
       if (error instanceof ExemptReviewError) {
         if (error.reason === 'IN_REVIEW') throw new StudioError('IN_REVIEW', [], saved.initiativeId);
-        if (error.reason === 'CHANGED') throw new StudioError('STALE_BOARD', [], saved.initiativeId);
+        if (error.reason === 'CHANGED' || error.reason === 'NO_SLOT') throw new StudioError('STALE_BOARD', [], saved.initiativeId);
         if (error.reason === 'CLOSING_TOO_SOON') throw new StudioError('BLOCKED', ['CLOSING_TOO_SOON_FOR_REVIEW'], saved.initiativeId);
         throw new StudioError('NOT_PUBLISHABLE', [], saved.initiativeId);
       }
@@ -253,7 +254,7 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
     // persona firmante no puede cambiar el formato, la taquilla o el texto entre la comprobación y la publicación. Si algo falla, el borrador de arriba sigue guardado.
     const accepted: StudioDraft = { ...draft, initiativeId: saved.initiativeId };
     const result = await inTransaction(db, async (tx) => {
-      await persistDraft(tx, signer, organizationId, accepted, context, board, now, { audit: false });
+      await persistDraft(tx, signer, organizationId, accepted, context, board, now, { audit: false, publishing: true });
       // Con una aprobación anterior (auditoría antifraude del 5.18a3, H2): con la fila ya bloqueada, lo guardado tiene que ser lo que se revisó y la aprobación,
       // la última revisión y sin usar. Se reserva antes de publicar: dos publicaciones a la vez no la usan las dos, y otro texto no la aprovecha.
       if (approval) {

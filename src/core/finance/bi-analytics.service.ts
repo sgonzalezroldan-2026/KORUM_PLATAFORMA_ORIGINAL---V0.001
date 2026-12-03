@@ -14,7 +14,8 @@ import { vatOf, withoutVat } from './vat';
  * base y la cuota va a `TAX_PAYABLE_VAT`). En lo proyectado, la comisión por tramos y el mantenimiento de una campaña llegan como se publicaron, con el IVA
  * dentro, y aquí se les quita; el margen de taquilla y el de Mi Hucha ya llegan sin IVA. La aportación voluntaria no lleva IVA y la gestión de comercios ya es
  * una base. **La línea de la pasarela (decisiones 50 y 161):** KORUM la retiene al liquidar con el IVA dentro y PAYCOMET le sigue costando lo mismo, así que la
- * cuota de esa línea es un coste que asume KORUM en toda campaña con presupuesto que no absorbe la pasarela.
+ * cuota de esa línea es un coste que asume KORUM en lo publicado antes del Sprint 5.20a2 (IVA dentro) que KORUM no cubre; con el IVA encima (decisión 173),
+ * ninguna.
  */
 
 export const REVENUE_SOURCE_KEYS = ['bracketFeeCents', 'supportGuaranteeCents', 'sponsorFeeCents', 'digitalTicketFeeCents', 'maintFeeCents', 'huchaTopupFeeCents'] as const;
@@ -107,8 +108,13 @@ export interface InitiativeRevenueInput {
   maintFeeCents: number;
   /** Mantenimiento ya asentado en el libro mayor, **sin IVA**, que se suma tal cual (una venta de vales no proyecta el suyo: solo cuenta el asentado). */
   maintFeeSettledBaseCents?: number;
-  /** Pasarela estimada de la iniciativa (la línea de la meta, con el IVA dentro): si KORUM la absorbe es pérdida entera; si no, KORUM asume su cuota de IVA. */
+  /**
+   * Pasarela estimada de la iniciativa (la línea de la meta): si KORUM la cubre (decisión 174) es su coste; si no y la línea lleva el IVA dentro (lo publicado antes del
+   * Sprint 5.20a2), KORUM asume su cuota (decisión 161); con el IVA encima (decisión 173), la base de la línea cubre el coste (salvo los céntimos del redondeo al euro, como siempre) y no hay cuota que asumir.
+   */
   gatewayFeeCents: number;
+  /** La línea se publicó con su IVA encima (decisión 173). */
+  gatewayVatOnTop: boolean;
   absorbsGatewayCostByKorum: boolean;
   realizedGuaranteeContributionsCents: number;
   projectedGuaranteeContributionsAt100Cents: number;
@@ -121,16 +127,19 @@ export interface InitiativeRevenueInput {
 
 /**
  * Las 6 fuentes de una iniciativa proyectadas al 100 %, y el neto: `Σ fuentes − gatewayLossCents`. Lo ya cobrado nunca se
- * pierde: una iniciativa que absorbe la pasarela o de taquilla no proyecta aportación voluntaria, pero sí conserva la real.
- * Todo sin IVA. `gatewayLossCents` es lo que la pasarela le cuesta a KORUM: el margen negativo de taquilla; en una campaña con presupuesto, la línea entera si
- * KORUM la absorbe o, si la retiene al liquidar, la cuota de IVA de esa línea (`gatewayVatCents`, decisión 161).
+ * pierde: toda campaña con presupuesto proyecta la aportación voluntaria, también si KORUM cubre su pasarela; una de taquilla no la proyecta, pero sí conserva
+ * la real. Todo sin IVA. `gatewayLossCents` es lo que la pasarela le cuesta a KORUM: el margen negativo de taquilla; en una campaña con presupuesto, el coste de
+ * la pasarela cubierta (`coveredGatewayCents`: la línea sin su IVA encima, o entera si se publicó con el IVA dentro) o, en lo publicado con el IVA dentro y no
+ * cubierto, la cuota de IVA de esa línea (`gatewayVatCents`, decisión 161).
  */
 export function calculateRevenueBreakdown6Sources(input: InitiativeRevenueInput): {
   sourcesCents: RevenueSources;
   sourcesTotalCents: number;
   gatewayLossCents: number;
-  /** De `gatewayLossCents`, la cuota de IVA de la línea de la pasarela que KORUM retiene al liquidar y asume (0 si la absorbe entera o en taquilla). */
+  /** De `gatewayLossCents`, la cuota de IVA de la línea de la pasarela que KORUM retiene al liquidar y asume (0 si la cubre, si va encima o en taquilla). */
   gatewayVatCents: number;
+  /** De `gatewayLossCents`, el coste de PAYCOMET de una campaña que KORUM cubre a propósito (decisión 174); 0 si no la cubre. */
+  coveredGatewayCents: number;
   netRevenueCents: number;
 } {
   assertAmount(input.bracketFeeCents, 'comisión por tramos');
@@ -144,7 +153,8 @@ export function calculateRevenueBreakdown6Sources(input: InitiativeRevenueInput)
   assertSafeCents(input.allocatedHuchaTopupNetCents, 'margen de Mi Hucha');
 
   const isBudget = input.format === 'BUDGET';
-  const projectsGuarantee = isBudget && !input.absorbsGatewayCostByKorum;
+  // El pago ofrece la aportación voluntaria en toda campaña con presupuesto, también si KORUM cubre su pasarela (decisión 174, un botón que se pulsa después de publicar).
+  const projectsGuarantee = isBudget;
   const ticketMarginCents = isBudget ? 0 : input.netDigitalTicketMarginAt100Cents;
 
   const sourcesCents: RevenueSources = {
@@ -157,28 +167,34 @@ export function calculateRevenueBreakdown6Sources(input: InitiativeRevenueInput)
   };
   // El margen de taquilla ya descuenta la pasarela: «absorber» solo añade pérdida en las campañas de presupuesto.
   // La línea de la pasarela que KORUM retiene al liquidar lleva el IVA dentro y PAYCOMET cuesta lo mismo: esa cuota la asume KORUM (decisión 161).
-  const gatewayVatCents = isBudget && !input.absorbsGatewayCostByKorum ? vatOf(input.gatewayFeeCents) : 0;
-  const gatewayLossCents = ticketMarginCents < 0 ? -ticketMarginCents : isBudget && input.absorbsGatewayCostByKorum ? input.gatewayFeeCents : gatewayVatCents;
+  // Con el IVA encima (decisión 173) no hay cuota que asumir: la base de la línea cubre el coste estimado de PAYCOMET (más los céntimos del redondeo al euro).
+  const gatewayVatCents = isBudget && !input.absorbsGatewayCostByKorum && !input.gatewayVatOnTop ? vatOf(input.gatewayFeeCents) : 0;
+  // Si KORUM la cubre, paga PAYCOMET y no retiene nada: el coste es la línea sin su IVA encima (o la línea entera, si se publicó con el IVA dentro).
+  const coveredGatewayCents = isBudget && input.absorbsGatewayCostByKorum ? (input.gatewayVatOnTop ? withoutVat(input.gatewayFeeCents) : input.gatewayFeeCents) : 0;
+  const gatewayLossCents = ticketMarginCents < 0 ? -ticketMarginCents : coveredGatewayCents + gatewayVatCents;
   const sourcesTotalCents = sumSources(sourcesCents);
-  return { sourcesCents, sourcesTotalCents, gatewayLossCents, gatewayVatCents, netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayLossCents, 'ingreso neto') };
+  return { sourcesCents, sourcesTotalCents, gatewayLossCents, gatewayVatCents, coveredGatewayCents, netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayLossCents, 'ingreso neto') };
 }
 
 /**
- * 🚨 Retorno negativo (Regla 02 §10, decisión 165): el neto es negativo **sin contar** la cuota de IVA de la línea de la pasarela que KORUM asume, que es una
- * pérdida pequeña y conocida que no se arregla con tarifas. La única definición: la usan el análisis y las filas del BI.
+ * 🚨 Retorno negativo (Regla 02 §10, decisiones 165 y 174): el neto es negativo **sin contar** lo que KORUM asume a propósito de la pasarela: la cuota de IVA de la
+ * línea que retiene en lo publicado antes del Sprint 5.20a2 (pequeña y conocida) y el coste de PAYCOMET de una campaña que el Super-Admin decidió cubrir. Ninguno es
+ * un precio mal puesto ni se arregla con tarifas. La única definición: la usan el análisis y las filas del BI.
  */
-export const isNegativeReturn = (netRevenueCents: number, assumedGatewayVatCents: number): boolean => netRevenueCents + assumedGatewayVatCents < 0;
+export const isNegativeReturn = (netRevenueCents: number, deliberateGatewayCents: number): boolean => netRevenueCents + deliberateGatewayCents < 0;
 
 /**
  * Rentabilidad al 100 % y alertas de cada tabla (Regla 02 §10):
  * 🚨 `isNegativeReturnAlert` si el neto al 100 % es negativo **sin contar la cuota de IVA de la línea de la pasarela que KORUM asume** (decisión 165: es una
- * pérdida pequeña y conocida que no se arregla con tarifas, así que no enciende la alarma, aunque sí resta del neto y del 💎); 💎 `isProfitableSelfBoost` si está recaudando y a KORUM le compensa aportar lo que falta.
+ * pérdida pequeña y conocida que no se arregla con tarifas) **ni el coste de PAYCOMET de una campaña que KORUM decidió cubrir** (decisión 174: es una decisión, no
+ * un precio mal puesto); ninguno enciende la alarma, aunque los dos restan del neto y del 💎; 💎 `isProfitableSelfBoost` si está recaudando y a KORUM le compensa aportar lo que falta.
  * El 💎 lleva a gastar dinero real, así que no cuenta nada proyectado (decisión del promotor): si KORUM completa la meta, las aportaciones
  * voluntarias y las entradas que faltaban ya no llegarán. `collectedNetRevenueCents` es lo ya cobrado más la comisión de tramos y el
  * mantenimiento, que aún no se han cobrado pero se liquidan precisamente al completar la meta, y **sin el fee de patrocinio**: KORUM
  * lo conserva aporte o no (Regla 02 §5), así que no es un retorno que provoque el Auto-Impulso.
  * Sin IVA (Sprint 5.20a): con una comisión de 350,00 € (289,26 € de base) y 300,00 € por completar, el retorno es −10,74 € y el 💎 no sale; y de ese retorno
- * se resta además la cuota de IVA de la línea de la pasarela, que KORUM asume al liquidar (decisión 161).
+ * se resta además la cuota de IVA de la línea de la pasarela, que KORUM asume al liquidar en lo publicado antes del Sprint 5.20a2 (decisión 161; con
+ * `gatewayVatOnTop`, 0).
  */
 export function analyzeInitiativeProfitabilityAndSelfBoost(
   input: InitiativeRevenueInput & {
@@ -215,7 +231,7 @@ export function analyzeInitiativeProfitabilityAndSelfBoost(
     missingTo100Cents,
     recoverableSelfBoostCents: recoverableCents,
     netProfitAfterBoostCents,
-    isNegativeReturnAlert: isNegativeReturn(breakdown.netRevenueCents, breakdown.gatewayVatCents),
+    isNegativeReturnAlert: isNegativeReturn(breakdown.netRevenueCents, breakdown.gatewayVatCents + breakdown.coveredGatewayCents),
     isProfitableSelfBoost: input.status === 'FUNDRAISING' && missingTo100Cents > 0 && netProfitAfterBoostCents > 0
   };
 }

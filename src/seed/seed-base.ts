@@ -153,6 +153,8 @@ export async function seedInitiatives(db: KorumPrismaClient, seed: KorumSeedData
         voucherValidUntil: initiative.voucherValidUntil ? new Date(initiative.voucherValidUntil) : null,
         createdAt,
         firstPayinAt: plan?.firstPayinAt ?? null,
+        // «KORUM cubre la pasarela» (decisión 174) va siempre con su fecha: en la semilla, la de publicación.
+        gatewayCoveredAt: initiative.absorbsGatewayCostByKorum ? createdAt : null,
         // Todas las campañas de la semilla están publicadas: reservaron sus cupos en su curso. Cancelar una del curso actual los
         // devuelve a la entidad; una de un curso pasado cierra la reserva sin abonar nada (`releaseInitiativeQuotas`).
         quotaReservedAt: createdAt,

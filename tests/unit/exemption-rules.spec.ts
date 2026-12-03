@@ -120,6 +120,7 @@ describe('QA-FIN13 · tope de descuento por campaña (decisión 136)', () => {
     medalGrantAvailableCents: 0,
     bracketConfig: { mode: 'FLAT', t1MaxCents: 500_000, t2MaxCents: 1_500_000, ratesBps: { t1: 500, t2: 400, t3: 300 } },
     maintConfig: { active: false, perInitCents: 0, annualCapCents: 0, alreadyChargedOrReservedCents: 0 },
+    gatewayVatOnTop: false,
     gatewayConfig: { pctBps: 100, fixedCents: 9, defaultDonationTicketCents: 2_500 }
   };
 
@@ -195,9 +196,10 @@ describe('QA-FIN13 · salud de precios con el tope por campaña', () => {
     const negative = alerts.find((alert) => alert.code === 'EXEMPT_CAP_NEGATIVE');
     expect(negative?.severity).toBe('CRITICAL');
     // El peor de los tamaños probados: una campaña de 2.000 € usa 1.500 € exentos y paga 25 € (20,66 € sin IVA: cuota round(2.500 × 21 / 121) = 434), menos que
-    // la pasarela que su meta no cubre. Meta 2.053 €: peor pasarela 20,53 € + 411 cobros de 5 € × 0,09 € = 57,52 €; de su línea de pasarela (28,00 €) KORUM solo
-    // recupera la base, 23,14 € (cuota 486); sin cubrir 57,52 − 23,14 = 34,38 €; pérdida 34,38 − 20,66 = 13,72 €.
-    expect(negative?.params).toMatchObject({ netCents: 200_000, exemptCents: 150_000, feeCents: 2_500, feeBaseCents: 2_066, uncoveredCents: 3_438, lossCents: 1_372 });
+    // la pasarela que su meta no cubre. Su línea de pasarela lleva el IVA de PAYCOMET encima (decisión 173): 27,54 € de PAYCOMET + 5,78 € de IVA + 0,68 € de
+    // redondeo = 34,00 €, meta 2.059 €. Peor pasarela: 20,59 € + 412 cobros de 5 € × 0,09 € = 57,67 €; de la línea KORUM recupera la base, 28,10 €
+    // (cuota 590); sin cubrir 57,67 − 28,10 = 29,57 €; pérdida 29,57 − 20,66 = 8,91 €.
+    expect(negative?.params).toMatchObject({ netCents: 200_000, exemptCents: 150_000, feeCents: 2_500, feeBaseCents: 2_066, uncoveredCents: 2_957, lossCents: 891 });
     expect((negative?.params.lossCents ?? 0) > 0).toBe(true);
     expect(negative?.params.lossCents).toBe((negative?.params.uncoveredCents ?? 0) - 2_066);
   });

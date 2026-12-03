@@ -111,8 +111,10 @@ if (fs.existsSync(seedPath)) {
       if (init.format === 'BUDGET') {
         const contingency = Math.round(((init.costMatCents + init.costInstCents) * init.contingencyBps) / 10000);
         const net = init.costMatCents + init.costInstCents + contingency;
-        const gwInGoal = init.absorbsGatewayCostByKorum ? 0 : init.gatewayFeeCents;
-        const tcoSum = net + init.bracketFeeCents + init.maintFeeCents + gwInGoal;
+        // Con «KORUM cubre la pasarela» (decisión 174) la línea va dentro de la meta; solo una campaña publicada antes con «KORUM asume la pasarela» la tiene fuera
+        // (la misma regla que `gatewayLineInGoal`): con la marca puesta se acepta también la suma sin la línea.
+        const withLine = net + init.bracketFeeCents + init.maintFeeCents + init.gatewayFeeCents;
+        const tcoSum = withLine !== init.goalCents && init.absorbsGatewayCostByKorum ? withLine - init.gatewayFeeCents : withLine;
         if (tcoSum !== init.goalCents) {
           errors.push(`[SEED-DRIFT] Initiative #${init.id} (${init.title}): TCO sum ${tcoSum} !== goalCents ${init.goalCents}`);
         }
@@ -225,7 +227,12 @@ if (fs.existsSync(migrationsDir)) {
     'TariffAcceptance_no_truncate',
     'InitiativeTextVersion_keep_history',
     'InitiativeTextVersion_no_truncate',
-    'Initiative_digital_fee_locked'
+    'Initiative_digital_fee_locked',
+    // La pasarela con su IVA encima no cambia tras publicar y «KORUM cubre la pasarela» solo cuando y donde se puede; el coste propio de PAYCOMET va entero (Sprint 5.20a2).
+    'Initiative_gateway_terms_locked',
+    'Initiative_gateway_covered_check',
+    'Initiative_gateway_vat_on_top_check',
+    'Organization_gateway_rates_check'
   ];
   // Lo que cuenta es el estado FINAL de cada guarda: se recorren las migraciones en orden y gana el último evento (crear/eliminar).
   // Una migración puede eliminar una guarda y otra posterior restaurarla (ocurrió en 1.3); lo que no puede quedar es eliminada.

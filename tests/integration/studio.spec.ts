@@ -75,7 +75,7 @@ describe('guardar el borrador', () => {
   it('crea la campaña en presupuestación con la pizarra calculada por el servidor, y deja rastro', async () => {
     const { organization, director } = await entity();
     const saved = await saveStudioDraft(db, director, organization.id, budget());
-    expect(saved).toMatchObject({ status: 'BUDGETING', created: true, goalCents: 587_400 });
+    expect(saved).toMatchObject({ status: 'BUDGETING', created: true, goalCents: 589_000 });
 
     const row = await db.initiative.findUniqueOrThrow({ where: { id: saved.initiativeId } });
     expect(row).toMatchObject({
@@ -83,12 +83,12 @@ describe('guardar el borrador', () => {
       status: 'BUDGETING',
       stepIndex: 3,
       format: 'BUDGET',
-      goalCents: 587_400,
+      goalCents: 589_000,
       defaultExemptAppliedCents: 100_000,
       bracketRateAppliedBps: 400,
       bracketFeeCents: 18_440,
       maintFeeCents: 0,
-      gatewayFeeCents: 7_960,
+      gatewayFeeCents: 9_560,
       costMatCents: 380_000,
       raisedCents: 0
     });
@@ -97,7 +97,7 @@ describe('guardar el borrador', () => {
     // Guardar no reserva cupos: eso ocurre al publicar.
     expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).exemptRemainingCents).toBe(100_000);
     const audit = await db.auditLog.findFirstOrThrow({ where: { organizationId: organization.id, action: 'studio.initiative_saved' } });
-    expect(audit.metadataJson).toMatchObject({ initiativeId: saved.initiativeId, created: true, goalCents: 587_400 });
+    expect(audit.metadataJson).toMatchObject({ initiativeId: saved.initiativeId, created: true, goalCents: 589_000 });
   });
 
   it('actualizar un borrador recalcula todo y conserva la hucha; también la puede editar la cofirma', async () => {
@@ -107,9 +107,10 @@ describe('guardar el borrador', () => {
     expect(second).toMatchObject({ initiativeId: first.initiativeId, created: false });
     const row = await db.initiative.findUniqueOrThrow({ where: { id: first.initiativeId } });
     // 1.000 € + 10 % = 1.100 €. Con el tope por campaña (Sprint 5.18a2, 50 % y 1.500 €) usa 550 € exentos y 550 € al 5 % = 27,50 €; 46 cobros de 25 €.
+    // PAYCOMET: 11,28 € + 46 × 0,09 € = 15,42 €, más su IVA encima (3,24 €, decisión 173); meta redondeada a 1.147 €.
     expect(row.bracketFeeCents).toBe(2_750);
     expect(row.defaultExemptAppliedCents).toBe(55_000);
-    expect(row.goalCents).toBe(114_300);
+    expect(row.goalCents).toBe(114_700);
     expect(await db.initiative.count({ where: { organizationId: organization.id } })).toBe(1);
   });
 
@@ -156,7 +157,7 @@ describe('aislamiento y permisos', () => {
     const { organization, director } = await entity();
     const other = await entity();
     const saved = await saveStudioDraft(db, director, organization.id, budget());
-    const payload = { draft: budget({ initiativeId: saved.initiativeId }), expectedGoalCents: 587_400 };
+    const payload = { draft: budget({ initiativeId: saved.initiativeId }), expectedGoalCents: 589_000 };
 
     await expect(saveStudioDraft(db, other.director, organization.id, budget())).rejects.toBeInstanceOf(TenantAccessError);
     await expect(publishStudioInitiative(db, other.director, organization.id, await withAcceptedTerms(db, organization.id, payload))).rejects.toBeInstanceOf(TenantAccessError);
@@ -196,7 +197,7 @@ describe('aislamiento y permisos', () => {
 describe('publicar', () => {
   it('sin los documentos del titular verificados se guarda el borrador pero no se publica', async () => {
     const { organization, director } = await entity({ kybStatus: 'SUBMITTED' });
-    const error = await reason(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 587_400 })));
+    const error = await reason(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 589_000 })));
     expect(error.reason).toBe('BLOCKED');
     expect(error.detail).toContain('KYB');
     const row = await db.initiative.findUniqueOrThrow({ where: { id: error.initiativeId! } });
@@ -206,10 +207,10 @@ describe('publicar', () => {
 
   it('publica con la meta aceptada, reserva los cupos de la entidad y deja la campaña recaudando', async () => {
     const { organization, director } = await entity();
-    const result = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 587_400 }));
+    const result = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 589_000 }));
     expect(result.published).toBe(true);
     const row = await db.initiative.findUniqueOrThrow({ where: { id: result.initiativeId } });
-    expect(row).toMatchObject({ status: 'FUNDRAISING', stepIndex: 4, goalCents: 587_400, quotaReservedExemptCents: 100_000 });
+    expect(row).toMatchObject({ status: 'FUNDRAISING', stepIndex: 4, goalCents: 589_000, quotaReservedExemptCents: 100_000 });
     expect(row.quotaReservedAt).not.toBeNull();
     expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).exemptRemainingCents).toBe(0);
     expect(await db.auditLog.count({ where: { organizationId: organization.id, action: 'studio.initiative_published' } })).toBe(1);
@@ -221,7 +222,7 @@ describe('publicar', () => {
     expect(error.reason).toBe('STALE_BOARD');
     const row = await db.initiative.findUniqueOrThrow({ where: { id: error.initiativeId! } });
     expect(row.status).toBe('BUDGETING');
-    expect(row.goalCents).toBe(587_400);
+    expect(row.goalCents).toBe(589_000);
     expect((await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).exemptRemainingCents).toBe(100_000);
   });
 
@@ -239,12 +240,12 @@ describe('publicar', () => {
 
   it('repetir la publicación no hace nada más, y con la campaña recaudando solo se cambian descripción, reto y placa', async () => {
     const { organization, director } = await entity();
-    const first = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 587_400 }));
+    const first = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 589_000 }));
     const before = await db.initiative.findUniqueOrThrow({ where: { id: first.initiativeId } });
 
     const again = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, {
       draft: budget({ initiativeId: first.initiativeId, description: 'Nueva descripción', plaqueEnabled: false, rewardText: 'Otro premio', costMatCents: 1, title: 'Otro título', closesOn: defaultCloseOn(new Date(), 10) }),
-      expectedGoalCents: 587_400
+      expectedGoalCents: 589_000
     }));
     expect(again).toEqual({ initiativeId: first.initiativeId, published: false });
     const after = await db.initiative.findUniqueOrThrow({ where: { id: first.initiativeId } });
@@ -388,7 +389,7 @@ describe('correcciones de la auditoría del 4.3', () => {
     const { organization, director } = await entity({ quotaPeriod: '2020-2021', exemptRemainingCents: 0 });
     const saved = await saveStudioDraft(db, director, organization.id, budget());
     expect((await db.initiative.findUniqueOrThrow({ where: { id: saved.initiativeId } })).defaultExemptAppliedCents).toBe(100_000);
-    expect(saved.goalCents).toBe(587_400);
+    expect(saved.goalCents).toBe(589_000);
   });
 
   it('seis creaciones a la vez con 17 borradores abiertos no pasan de 20', async () => {
@@ -409,7 +410,7 @@ describe('correcciones de la auditoría del 4.3', () => {
     const { organization, director } = await entity();
     const short = await reason(saveStudioDraft(db, director, organization.id, budget({ title: 'Ab' })));
     expect(short).toMatchObject({ reason: 'PROBLEMS', detail: ['TITLE_MISSING'] });
-    const blank = await reason(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget({ description: '' }), expectedGoalCents: 587_400 })));
+    const blank = await reason(publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget({ description: '' }), expectedGoalCents: 589_000 })));
     expect(blank.reason).toBe('BLOCKED');
     expect(blank.detail).toContain('DESCRIPTION_MISSING');
     expect((await db.initiative.findUniqueOrThrow({ where: { id: blank.initiativeId! } })).description).toBe('');
@@ -436,7 +437,7 @@ describe('correcciones de la auditoría del 4.3', () => {
     expect((await db.initiative.findUniqueOrThrow({ where: { id: draft.initiativeId } })).status).toBe('CANCELLED');
     expect(await db.auditLog.count({ where: { organizationId: organization.id, action: 'studio.draft_discarded' } })).toBe(1);
     expect((await reason(discardStudioDraft(db, director, organization.id, draft.initiativeId))).reason).toBe('NOT_EDITABLE');
-    const published = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 587_400 }));
+    const published = await publishStudioInitiative(db, director, organization.id, await withAcceptedTerms(db, organization.id, { draft: budget(), expectedGoalCents: 589_000 }));
     expect((await reason(discardStudioDraft(db, director, organization.id, published.initiativeId))).reason).toBe('NOT_EDITABLE');
     // Un borrador cancelado ya no cuenta para el tope y no se puede editar.
     expect((await reason(saveStudioDraft(db, director, organization.id, budget({ initiativeId: draft.initiativeId })))).reason).toBe('NOT_EDITABLE');

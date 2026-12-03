@@ -688,6 +688,10 @@ model GlobalConfig {
   /// Tasa que PAYCOMET cobra por cada contracargo (Sprint 5.19b, decisión 72): se asienta como coste de KORUM con cada uno. 0 € hasta que PAYCOMET diga su
   /// tarifa. No es una tarifa de KORUM: no mueve `tariffsChangedAt` ni avisa por email.
   chargebackFeeCents        Int         @default(0)
+  /// Campañas al 0 % que puede enviar a revisión cada entidad en un curso (Sprint 5.20a2, decisiones 166 y 169 a 171): una campaña ocupa su plaza desde que se envía a
+  /// la revisión y la libera si se rechaza, se retira, se descarta el borrador de una aprobada sin publicar o se devuelve el 100 %. La siguiente se publica con la comisión de su tramo. Manda la de la entidad si la tiene.
+  /// No es una tarifa: no mueve `tariffsChangedAt` ni avisa por email.
+  exemptCampaignsPerYear    Int         @default(3)
   creditPoolMaxDays         Int         @default(60)
   /// Última vez que cambió una tarifa general que afecta a las entidades (Sprint 5.18, decisión 87): la página de precios dice desde cuándo se aplican. `null`:
   /// sin cambios desde que existe el campo.
@@ -966,6 +970,12 @@ model Organization {
   /// Meta máxima propia de la entidad (Sprint 5.18b, decisiones 77 y 146): si la tiene, manda sobre la global, más alta o más baja. `null`: sigue la global.
   /// No es una copia de las reglas globales: solo la cambia la ficha 360º.
   maxGoalCents              Int?
+  /// Campañas al 0 % por curso propias de la entidad (Sprint 5.20a2, decisión 166): si las tiene, mandan sobre las globales. `null`: sigue las globales.
+  exemptCampaignsPerYear    Int?
+  /// Coste de PAYCOMET propio de la entidad (Sprint 5.20a2, decisiones 167 y 172): porcentaje y fijo por cobro, los dos o ninguno. Vale para todo lo suyo (línea de la
+  /// pasarela de sus campañas, margen de sus entradas y vales, coste asentado en cada cobro y BI). Es una tarifa: cambiarlo avisa a la entidad. `null`: el global.
+  gatewayPctBps             Int?
+  gatewayFixedCents         Int?
   /// Última vez que cambiaron las tarifas de la entidad (Sprint 5.18, decisión 87): por el motor de reglas, si no tiene tarifa propia, o por su ficha 360º. El
   /// Estudio avisa si un borrador se guardó antes; lo ya publicado conserva lo que aceptó.
   tariffsChangedAt          DateTime?
@@ -1340,7 +1350,15 @@ model Initiative {
   bracketFeeCents            Int                @default(0)
   maintFeeCents              Int                @default(0)
   gatewayFeeCents            Int                @default(0)
+  /// La línea de la pasarela lleva el IVA de su factura **encima** (Sprint 5.20a2, decisión 173): la campaña paga a PAYCOMET con su IVA y KORUM ni gana ni pierde con
+  /// él (salvo los céntimos del redondeo al euro, que siguen en la línea). Se fija al publicar (toda campaña con presupuesto publicada desde el sprint) y la base no deja cambiarla después; las anteriores, `false`: KORUM asume esa cuota.
+  gatewayVatOnTop            Boolean            @default(false)
+  /// «KORUM cubre la pasarela» (decisión 174): el Super-Admin lo activa en una campaña con presupuesto ya publicada; al liquidar, KORUM no retiene la línea de la
+  /// pasarela (la recibe la entidad) ni la de lo recaudado de más, y asume el coste de PAYCOMET. La meta no cambia. Se puede quitar hasta que se pide la liquidación,
+  /// salvo en una campaña rehecha por votación o publicada antes con la pasarela fuera de su meta (`LINE_OUTSIDE_GOAL`), que KORUM sigue pagando.
   absorbsGatewayCostByKorum  Boolean            @default(false)
+  gatewayCoveredAt           DateTime?
+  gatewayCoveredById         String?
   matchingPoolTotalCents     Int                @default(0)
   matchingPoolRemainingCents Int                @default(0)
   matchingSponsorName        String?
@@ -1401,8 +1419,8 @@ model Initiative {
   closedEarlyAt              DateTime?
   closedEarlyById            String?
   /// Caché de lo aportado por familias **por encima de la meta** (suma de `Contribution.overGoalCents` de los cobros completados) y del coste real de la pasarela de
-  /// esa parte (`Contribution.overGoalGatewayCents`). Con ellos, la liquidación descuenta de la reserva adicional del proyecto su pasarela y la comisión de la
-  /// campaña (decisión 128). Se actualizan en la misma transacción que el asiento del cobro o de su devolución.
+  /// esa parte (`Contribution.overGoalGatewayCents`; 0 en un pago hecho mientras KORUM cubre la pasarela, decisión 174). Con ellos, la liquidación descuenta de la
+  /// reserva adicional del proyecto su pasarela y la comisión de la campaña (decisión 128). Se actualizan en la misma transacción que el asiento del cobro o de su devolución.
   overGoalCents              Int                @default(0)
   overGoalGatewayCents       Int                @default(0)
   /// Medallas (Sprint 5.18a, decisión 132): cuándo contó esta campaña con presupuesto para la medalla de su entidad (al terminar de liquidarse) y en qué curso.
@@ -1951,9 +1969,12 @@ model Contribution {
   guaranteeContributionCents Int                   @default(0)
   matchedBonusCents          Int                   @default(0)
   /// Parte de esta donación que llegó con la meta ya cumplida (Sprint 5.17b): va a la reserva adicional del proyecto. La donación que cruza la meta solo cuenta lo que
-  /// la pasa. Con ella, el coste real de la pasarela de esa parte (en proporción al cobro; `0` en Mi Hucha, cuya gestión ya la cubre).
+  /// la pasa. Con ella, el coste real de la pasarela de esa parte (en proporción al cobro; `0` en Mi Hucha, cuya gestión ya la cubre, y en un pago hecho mientras KORUM cubre la pasarela (decisión 174)).
   overGoalCents              Int                   @default(0)
   overGoalGatewayCents       Int                   @default(0)
+  /// La pasarela de la campaña estaba cubierta por KORUM al empezar este pago (decisión 174): a quien paga por encima de la meta se le dijo que la pasarela de su
+  /// pago la paga KORUM, así que el cobro la guarda a 0 (`overGoalGatewayCents`) aunque KORUM la deje de cubrir mientras el banco lo confirma.
+  gatewayCoverPromised       Boolean               @default(false)
   totalChargedCents          Int
   isTaxDeductible            Boolean               @default(false)
   /// Datos del donante para el Modelo 182 (solo DONATION en entidades ley49 verificadas).

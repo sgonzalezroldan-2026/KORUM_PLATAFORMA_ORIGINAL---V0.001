@@ -1,7 +1,9 @@
+import { effectiveGatewayRates } from '@/core/finance/gateway-rates';
 import { projectGuaranteeContributionsAt100, type GuaranteeSample } from '@/core/finance/bi-analytics.service';
 import { BI_OPEN_STATUSES, type BiInitiativeFacts, type BiOrganizationFacts } from '@/core/finance/bi-aggregate';
 import { getBalancesByOrganization } from '@/core/finance/ledger-balances';
 import { calculateStudioTicketingTCO } from '@/core/finance/tco.service';
+import { overGoalGatewayCents } from '@/core/finance/over-goal';
 import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
@@ -77,15 +79,22 @@ interface LedgerPerInitiative {
   /** Pasarela de los cobros de entradas y de las aportaciones mensuales de Mi Hucha (para su margen). */
   gatewayTicket: number;
   gatewayHucha: number;
+  /** Pasarela de los cobros de comercios, que paga su gestión (Sprint 5.20a2: no entra en «KORUM cubre la pasarela»). */
+  gatewaySponsor: number;
+  /**
+   * Pasarela de lo recaudado de más de los pagos hechos mientras KORUM cubría la pasarela (decisión 174): el pago la guardó a 0 y no se recupera al liquidar,
+   * aunque KORUM la dejara de cubrir después. Se calcula con la misma regla que la que se guarda (`overGoalGatewayCents`) sobre el coste asentado del cobro.
+   */
+  coveredOverGoalGateway: number;
 }
 
 const emptyLedger = (): LedgerPerInitiative => ({
-  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, gatewayTicket: 0, gatewayHucha: 0
+  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0
 });
 
 const INITIATIVE_SELECT = {
   id: true, walletEscrowId: true, title: true, organizationId: true, status: true, format: true, quarter: true, closesAt: true, goalCents: true, raisedCents: true, totalContributions: true,
-  bracketFeeCents: true, maintFeeCents: true, gatewayFeeCents: true, absorbsGatewayCostByKorum: true, ticketPriceCents: true, ticketMax: true, ticketsSold: true, ticketFeeMode: true, digitalFeeFixedCents: true, digitalFeeBps: true,
+  bracketFeeCents: true, maintFeeCents: true, gatewayFeeCents: true, gatewayVatOnTop: true, absorbsGatewayCostByKorum: true, ticketPriceCents: true, ticketMax: true, ticketsSold: true, ticketFeeMode: true, digitalFeeFixedCents: true, digitalFeeBps: true,
   ticketSubtype: true,
   // Reserva adicional del proyecto (Sprint 5.17b): su pasarela se retiene al liquidar junto a la de la meta.
   overGoalCents: true, overGoalGatewayCents: true, bracketRateAppliedBps: true,
@@ -103,7 +112,7 @@ const INITIATIVE_SELECT = {
 async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerInitiative>> {
   const entries = await db.escrowLedgerEntry.findMany({
     where: { journal: { initiativeId: { not: null } }, account: { in: [...REAL_REVENUE_ACCOUNTS] } },
-    select: { account: true, direction: true, amountCents: true, journal: { select: { initiativeId: true, contribution: { select: { type: true, walletSubscriptionId: true } } } } }
+    select: { account: true, direction: true, amountCents: true, journal: { select: { initiativeId: true, contribution: { select: { type: true, walletSubscriptionId: true, status: true, overGoalCents: true, overGoalGatewayCents: true, totalChargedCents: true } } } } }
   });
   const byInitiative = new Map<number, LedgerPerInitiative>();
   for (const entry of entries) {
@@ -148,6 +157,12 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
         if (!contribution) break;
         if (contribution.type === 'TICKET') row.gatewayTicket += cost;
         else if (contribution.type === 'DONATION' && contribution.walletSubscriptionId !== null) row.gatewayHucha += cost;
+        else if (contribution.type === 'SPONSORSHIP') row.gatewaySponsor += cost;
+        // Una donación por encima de la meta que guardó su pasarela a 0 por estar cubierta (decisión 174): esa parte la cubrió KORUM a propósito. Una que la guardó
+        // a 0 por la regla (un importe mínimo) da 0 también aquí; una devuelta o contracargada no cuenta (su coste es el de devolver).
+        if (contribution.type === 'DONATION' && contribution.walletSubscriptionId === null && contribution.status === 'COMPLETED' && cost > 0 && contribution.overGoalCents > 0 && contribution.overGoalGatewayCents === 0) {
+          row.coveredOverGoalGateway += overGoalGatewayCents({ gatewayFeeCents: cost, overGoalCents: contribution.overGoalCents, totalChargedCents: contribution.totalChargedCents });
+        }
         break;
       }
       default:
@@ -179,7 +194,7 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       orderBy: { name: 'asc' },
       select: {
         id: true, slug: true, name: true, province: true, health: true, medalRank: true, completedThisYear: true, completedHistorical: true, activeSponsorsCount: true, historicalSponsorsCount: true,
-        customRules: true, ticketFeeFixedCents: true, ticketFeeBps: true, donationPresetsCents: true, defaultDonationIdx: true
+        customRules: true, ticketFeeFixedCents: true, ticketFeeBps: true, donationPresetsCents: true, defaultDonationIdx: true, gatewayPctBps: true, gatewayFixedCents: true
       }
     }),
     // Las campañas abiertas entran siempre (proyección y KPIs): el tope solo recorta las ya terminadas, las más antiguas primero.
@@ -262,7 +277,8 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
               : organization.customRules
                 ? { fixedCents: organization.ticketFeeFixedCents, pctBps: organization.ticketFeeBps }
                 : { fixedCents: rules.ticketFeeFixedCents, pctBps: rules.ticketFeeBps },
-          gatewayConfig: { pctBps: rules.gatewayPctBps, fixedCents: rules.gatewayFixedCents },
+          // El coste de PAYCOMET de la entidad, si tiene uno propio (Sprint 5.20a2, decisión 172).
+          gatewayConfig: effectiveGatewayRates(rules, organization),
           maintFeeCents: initiative.maintFeeCents
         })
       : null;
@@ -295,6 +311,7 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       maintFeeCents,
       maintFeeSettledBaseCents: voucherSale ? money.maintFee : 0,
       gatewayFeeCents: initiative.gatewayFeeCents,
+      gatewayVatOnTop: initiative.gatewayVatOnTop,
       absorbsGatewayCostByKorum: initiative.absorbsGatewayCostByKorum,
       realizedGuaranteeCents,
       projectedGuaranteeAt100Cents: projection.projectedCents,
@@ -314,7 +331,9 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
         costsCents: money.gatewayExpense - money.gatewayRecovered,
         sunkCostsCents: money.autoBoost + money.chargebacks,
         gatewayRetainedCents: payout.gatewayInGoalCents + payout.surplus.surplusGatewayCents,
-        gatewayRecoveredCents: money.gatewayRecovered
+        gatewayRecoveredCents: money.gatewayRecovered,
+        ownFeeGatewayCents: money.gatewayHucha + money.gatewaySponsor,
+        coveredOverGoalGatewayCents: money.coveredOverGoalGateway
       },
       sunkCostsCents: money.autoBoost + money.chargebacks,
       selfBoostStandingCents: money.autoBoost,

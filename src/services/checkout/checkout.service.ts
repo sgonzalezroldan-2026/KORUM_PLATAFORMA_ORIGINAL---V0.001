@@ -52,6 +52,8 @@ export type CheckoutStart =
   | { status: 'SOLD_OUT'; available: number }
   /** La venta de vales cambió mientras se elegía (p. ej. volvieron a quedar vales y ya no se ofrece «sin producto»): hay que volver a mirar la ficha. */
   | { status: 'CHANGED' }
+  /** La pasarela que el pago decía que pagaba KORUM ya no está cubierta (decisión 174): no se ha cobrado nada. */
+  | { status: 'GATEWAY_CHANGED' }
   /** Se publicó otra versión de las condiciones mientras se pagaba: la nueva, para volver a marcar la casilla. */
   | { status: 'TERMS_CHANGED'; terms: PaymentTermsOffer }
   | { status: 'RATE_LIMITED' }
@@ -92,7 +94,7 @@ async function createIntent(deps: CheckoutDeps, input: CheckoutInput, buyer: { u
     }
     const intent = await createDonationIntent(
       deps.db,
-      { organizationId: context.organizationId, initiativeId: context.id, amountCents: input.amountCents, guaranteeCents: input.guaranteeCents, buyer, groupName, fiscal: input.fiscal, method: input.method, locale: input.locale },
+      { organizationId: context.organizationId, initiativeId: context.id, amountCents: input.amountCents, guaranteeCents: input.guaranteeCents, buyer, groupName, fiscal: input.fiscal, method: input.method, locale: input.locale, expectedGatewayCovered: input.expectedGatewayCovered },
       { keyring: deps.keyring, hmacSecret: deps.hmacSecret },
       now
     );
@@ -165,6 +167,7 @@ export async function startCheckout(deps: CheckoutDeps, raw: unknown, context: C
     if (error instanceof DonationIntentError) {
       if (error.reason === 'INVALID_AMOUNT') return { status: 'INVALID', field: 'amount' };
       if (error.reason === 'FISCAL_NOT_AVAILABLE') return { status: 'INVALID', field: 'fiscal' };
+      if (error.reason === 'GATEWAY_CHANGED') return { status: 'GATEWAY_CHANGED' };
       return { status: 'CLOSED' };
     }
     if (error instanceof VoucherReservationError) {

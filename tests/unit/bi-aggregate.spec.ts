@@ -23,6 +23,7 @@ const facts = (overrides: Partial<BiInitiativeFacts> = {}): BiInitiativeFacts =>
   maintFeeCents: 0,
   gatewayFeeCents: 1_500,
   absorbsGatewayCostByKorum: false,
+  gatewayVatOnTop: false,
   realizedGuaranteeCents: 300,
   projectedGuaranteeAt100Cents: 900,
   approvedSponsorsFeeCents: 3_750,
@@ -123,11 +124,13 @@ describe('QA-A01 · fila del BI de una iniciativa', () => {
     expect(row.isNegativeReturnAlert).toBe(false);
   });
 
-  it('🚨 retorno negativo: una campaña que absorbe la pasarela y no ingresa nada pierde exactamente la pasarela', () => {
+  it('una campaña cuya pasarela cubre KORUM (decisión 174) pierde exactamente la pasarela, lo cuenta como coste y no enciende el 🚨', () => {
     const row = buildBiInitiativeRow(facts({ absorbsGatewayCostByKorum: true, bracketFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0, gatewayFeeCents: 6_250 }));
     expect(row.netRevenueCents).toBe(-6_250);
     expect(row.gatewayLossCents).toBe(6_250);
-    expect(row.isNegativeReturnAlert).toBe(true);
+    expect(row.coveredGatewayCents).toBe(6_250);
+    expect(row.isNegativeReturnAlert).toBe(false);
+    expect(row.tariffFixApplies).toBe(false);
     expect(row.isProfitableSelfBoost).toBe(false);
   });
 
@@ -343,10 +346,45 @@ describe('Sprint 5.20a · 🚨 sin la cuota de IVA de la pasarela que asume KORU
     expect(closed(1_364, 500)).toMatchObject({ netRevenueCents: -1_864, isNegativeReturnAlert: true, tariffFixApplies: false });
   });
 
-  it('una campaña abierta sin comisión tampoco: solo la cuota de su línea queda fuera de la alerta; si KORUM absorbe la pasarela entera, 🚨 con botón', () => {
+  it('una campaña abierta sin comisión tampoco: la cuota de su línea queda fuera de la alerta, y la pasarela entera si KORUM la cubre (decisión 174)', () => {
     const open = (overrides: Partial<BiInitiativeFacts>) => buildBiInitiativeRow(facts({ status: 'FUNDRAISING', bracketFeeCents: 0, maintFeeCents: 0, gatewayFeeCents: 1_000, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0, ...overrides }));
     expect(open({})).toMatchObject({ netRevenueCents: -174, assumedGatewayVatCents: 174, isNegativeReturnAlert: false, tariffFixApplies: false });
-    expect(open({ absorbsGatewayCostByKorum: true })).toMatchObject({ netRevenueCents: -1_000, assumedGatewayVatCents: 0, isNegativeReturnAlert: true, tariffFixApplies: true });
+    expect(open({ absorbsGatewayCostByKorum: true })).toMatchObject({ netRevenueCents: -1_000, assumedGatewayVatCents: 0, coveredGatewayCents: 1_000, isNegativeReturnAlert: false, tariffFixApplies: false });
+    // Un céntimo más de pérdida que lo cubierto sí avisa: un Auto-Impulso perdido, por ejemplo, sin botón de tarifas.
+    expect(open({ absorbsGatewayCostByKorum: true, sunkCostsCents: 1 })).toMatchObject({ netRevenueCents: -1_001, isNegativeReturnAlert: true, tariffFixApplies: false });
     expect(open({ sunkCostsCents: 300 })).toMatchObject({ netRevenueCents: -474, isNegativeReturnAlert: true, tariffFixApplies: false });
+  });
+
+  it('cerrada y cubierta: lo cubierto es la pasarela de la meta, no la de Mi Hucha ni la de los comercios, que pagan sus gestiones; su pérdida sigue avisando', () => {
+    // El caso de la auditoría final: 40 cobros de Mi Hucha de 10,30 € con 25 céntimos de gestión sin IVA (1.000) y 46 de PAYCOMET cada uno (1.840); 5.000 de la meta.
+    const closed = (ownFeeGatewayCents: number) =>
+      buildBiInitiativeRow(
+        facts({
+          status: 'CLOSED',
+          absorbsGatewayCostByKorum: true,
+          settled: { sourcesCents: { ...emptySources, huchaTopupFeeCents: 1_000 }, costsCents: 6_840, gatewayRetainedCents: 0, gatewayRecoveredCents: 0, ownFeeGatewayCents }
+        })
+      );
+    expect(closed(1_840)).toMatchObject({ netRevenueCents: -5_840, coveredGatewayCents: 5_000, isNegativeReturnAlert: true, tariffFixApplies: true });
+    // Sin pérdida en Mi Hucha (su gestión cubre su pasarela), la cobertura no enciende el 🚨.
+    const covered = buildBiInitiativeRow(
+      facts({ status: 'CLOSED', absorbsGatewayCostByKorum: true, settled: { sourcesCents: { ...emptySources, huchaTopupFeeCents: 2_000 }, costsCents: 6_840, ownFeeGatewayCents: 1_840 } })
+    );
+    expect(covered).toMatchObject({ netRevenueCents: -4_840, coveredGatewayCents: 5_000, isNegativeReturnAlert: false });
+  });
+
+  it('cerrada tras dejar de cubrirla: la pasarela de lo recaudado de más que KORUM cubrió en cada pago sigue sin encender el 🚨, y nada más', () => {
+    // El caso de la auditoría final: 942 de PAYCOMET hasta la meta (lo estimado, base 992 recuperada) y 2 × 59 de dos pagos de 50 € por encima de ella hechos con
+    // la pasarela cubierta, que no se recuperan: neto −68 (942 + 118 − 992).
+    const closed = (costsCents: number, coveredOverGoalGatewayCents?: number) =>
+      buildBiInitiativeRow(
+        facts({ status: 'CLOSED', gatewayVatOnTop: true, settled: { sourcesCents: emptySources, costsCents, gatewayRetainedCents: 1_200, gatewayRecoveredCents: 992, coveredOverGoalGatewayCents } })
+      );
+    expect(closed(68, 118)).toMatchObject({ netRevenueCents: -68, coveredGatewayCents: 68, isNegativeReturnAlert: false });
+    // Sin pagos cubiertos, la misma pérdida avisa; y un céntimo más de lo cubierto, también.
+    expect(closed(68)).toMatchObject({ netRevenueCents: -68, coveredGatewayCents: 0, isNegativeReturnAlert: true });
+    expect(closed(119, 118)).toMatchObject({ netRevenueCents: -119, coveredGatewayCents: 118, isNegativeReturnAlert: true });
+    // En una campaña que no se consigue, lo pagado es el coste de devolver: avisa igual.
+    expect(buildBiInitiativeRow(facts({ status: 'REFUNDED', gatewayVatOnTop: true, settled: { sourcesCents: emptySources, costsCents: 68, coveredOverGoalGatewayCents: 118 } }))).toMatchObject({ coveredGatewayCents: 0, isNegativeReturnAlert: true });
   });
 });

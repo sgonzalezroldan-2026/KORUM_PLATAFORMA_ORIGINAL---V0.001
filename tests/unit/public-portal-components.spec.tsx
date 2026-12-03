@@ -207,6 +207,17 @@ describe('Regla 03 §6 · el reto se cuenta solo en positivo', () => {
     expect(screen.getByText(/💡 Transparencia total: el importe total ya incluye el coste de la pasarela de pago/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/escrow|banco|propina/i);
   });
+
+  it('la reserva adicional dice quién paga su pasarela: la campaña, o KORUM si la cubre (decisión 174)', () => {
+    const breakdown = { providerCents: 300_000, installCents: 50_000, contingencyCents: 35_000, escrowAndGuaranteeCents: 15_000, realExecutionCents: 385_000, totalGoalCents: 400_000, contingencyBps: 1000 };
+    const { unmount } = renderWithIntl(<PublicBreakdown breakdown={breakdown} surplus={{ surplusCents: 50_000, costsCents: 3_180, gatewayCovered: false }} />);
+    expect(screen.getByTestId('public-breakdown-surplus')).toHaveTextContent(/son la comisión de la plataforma y el coste de la pasarela de esos pagos/);
+    unmount();
+    renderWithIntl(<PublicBreakdown breakdown={breakdown} surplus={{ surplusCents: 50_000, costsCents: 2_500, gatewayCovered: true }} />);
+    const note = screen.getByTestId('public-breakdown-surplus');
+    expect(note).toHaveTextContent(/son la comisión de la plataforma; la pasarela de esos pagos la paga KORUM/);
+    expect(note).not.toHaveTextContent(/y el coste de la pasarela de esos pagos/);
+  });
 });
 
 describe('Compartir', () => {

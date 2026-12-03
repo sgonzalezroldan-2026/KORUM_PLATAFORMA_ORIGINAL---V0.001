@@ -38,6 +38,7 @@ const INITIATIVE_VIEW = {
   maintFeeCents: true,
   gatewayFeeCents: true,
   absorbsGatewayCostByKorum: true,
+  gatewayVatOnTop: true,
   matchingPoolTotalCents: true,
   matchingPoolRemainingCents: true,
   ticketSubtype: true,

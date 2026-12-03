@@ -1,3 +1,4 @@
+import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
 import { syncHeldEvent } from '@/core/ticketing/held-event';
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { postJournal } from '@/core/finance/ledger.service';
@@ -144,8 +145,9 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
     })
   });
 
-  const config = await tx.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { gatewayPctBps: true, gatewayFixedCents: true } });
-  const gatewayFeeCents = bpsOf(contribution.totalChargedCents, config.gatewayPctBps) + config.gatewayFixedCents;
+  // El coste de PAYCOMET de la entidad del cobro: el suyo propio, si lo tiene, o el global (Sprint 5.20a2, decisión 172).
+  const gateway = await loadGatewayRates(tx, contribution.organizationId);
+  const gatewayFeeCents = bpsOf(contribution.totalChargedCents, gateway.pctBps) + gateway.fixedCents;
   if (gatewayFeeCents > 0) {
     await postJournal(tx, { ...common, idempotencyKey: `payment:gateway:${order}`, kind: 'GATEWAY_FEE', description: `Comisión de Paycomet de ${order}`, lines: gatewayFeeLines(contribution.organizationId, gatewayFeeCents) });
   }
@@ -156,7 +158,7 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
   const initiative = await tx.initiative.update({
     where: { id: contribution.initiativeId },
     data: { raisedCents: { increment: contribution.amountCents }, totalContributions: { increment: 1 } },
-    select: { status: true, goalCents: true, firstPayinAt: true, raisedCents: true }
+    select: { status: true, goalCents: true, firstPayinAt: true, raisedCents: true, absorbsGatewayCostByKorum: true }
   });
   if (!initiative.firstPayinAt) await tx.initiative.update({ where: { id: contribution.initiativeId }, data: { firstPayinAt: occurredAt } });
   if (contribution.groupName) {
@@ -203,11 +205,15 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
   }
   const bonusCents = contribution.type === 'DONATION' ? await releaseMatching(tx, { ...contribution, fiscalYear }, order, occurredAt) : 0;
   // Lo que una donación aporta por encima de la meta va a la reserva adicional del proyecto (Sprint 5.17b): se guarda con el coste real de la pasarela de esa parte,
-  // que la liquidación descuenta (decisión 128). La gestión de Mi Hucha ya cubre su pasarela: ahí no se carga nada a la entidad.
+  // que la liquidación descuenta (decisión 128). La gestión de Mi Hucha ya cubre su pasarela: ahí no se carga nada a la entidad. Con «KORUM cubre la pasarela»
+  // (decisión 174) tampoco: a quien paga se le dice que esa pasarela la paga KORUM, así que el pago la guarda a 0 y, si KORUM deja de cubrirla antes de la
+  // liquidación, solo se retiene la de los pagos hechos sin cobertura. La fila de la campaña ya está bloqueada (el `update` de arriba) y quien cubre o deja de
+  // cubrir bloquea la misma, así que la marca que se lee aquí es la de este pago; y un pago empezado con la pasarela cubierta guarda esa promesa
+  // (`gatewayCoverPromised`), por si KORUM la deja de cubrir mientras el banco lo confirma.
   if (contribution.type === 'DONATION' && contribution.initiative.format === 'BUDGET') {
     const overGoalCents = overGoalPortionCents({ raisedAfterCents: initiative.raisedCents + bonusCents, amountCents: contribution.amountCents, goalCents: initiative.goalCents });
     if (overGoalCents > 0) {
-      const overGatewayCents = pledge ? 0 : overGoalGatewayCents({ gatewayFeeCents, overGoalCents, totalChargedCents: contribution.totalChargedCents });
+      const overGatewayCents = pledge || initiative.absorbsGatewayCostByKorum || contribution.gatewayCoverPromised ? 0 : overGoalGatewayCents({ gatewayFeeCents, overGoalCents, totalChargedCents: contribution.totalChargedCents });
       await tx.contribution.update({ where: { id: contribution.id }, data: { overGoalCents, overGoalGatewayCents: overGatewayCents } });
       await tx.initiative.update({ where: { id: contribution.initiativeId }, data: { overGoalCents: { increment: overGoalCents }, overGoalGatewayCents: { increment: overGatewayCents } } });
     }

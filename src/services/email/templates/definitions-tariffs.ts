@@ -115,7 +115,14 @@ export const tariffChanged: TemplateDefinition<z.infer<typeof changedPayload>> =
       subject: t('tariff.changed.subject'),
       preheader: t('tariff.changed.preheader', { date }),
       title: t('tariff.changed.title'),
-      paragraphs: [t(`tariff.changed.body.${input.scope}`, { date }), t('tariff.changed.published'), t('tariff.changed.granted')],
+      // El coste de PAYCOMET (global o propio, decisión 172) se aplica a cada cobro: en lo ya publicado no cambia la meta, pero sí lo que se descuenta de lo recaudado
+      // por encima de ella. Se dice justo después de «lo publicado no cambia».
+      paragraphs: [
+        t(`tariff.changed.body.${input.scope}`, { date }),
+        t('tariff.changed.published'),
+        ...(input.changes.some((change) => change.key === 'gatewayPctBps' || change.key === 'gatewayFixedCents') ? [t('tariff.changed.gatewayLive')] : []),
+        t('tariff.changed.granted')
+      ],
       facts: input.changes.map((change) => ({ label: t(`tariff.changed.keys.${change.key}`), value: t('tariff.changed.fromTo', { from: formatNotice(change.key, change.from, context), to: formatNotice(change.key, change.to, context) }) })),
       // Las generales están en la página de precios; las propias de la entidad, en su Estudio (la pizarra ya las usa).
       button: input.scope === 'GLOBAL' ? { label: t('tariff.changed.ctaGlobal'), url: context.url('/precios') } : { label: t('tariff.changed.ctaEntity'), url: context.url(`/panel/${organization.slug}/estudio`) },

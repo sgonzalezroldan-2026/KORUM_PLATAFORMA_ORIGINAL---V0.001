@@ -212,7 +212,7 @@ describe('Solo se paga lo que está abierto, y solo en su entidad', () => {
   it('un pago iniciado después de la fecha límite se devuelve entero aunque la campaña aún figure como abierta', async () => {
     const { org, init } = await schoolSetup();
     const now = new Date();
-    const intent = await createDonationIntent(db, { organizationId: org.id, initiativeId: init.id, amountCents: 2_000, guaranteeCents: 0, buyer: { guestEmail: 'tarde@familia.example' }, groupName: null, fiscal: null, method: 'BIZUM', locale: 'es' }, { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, now);
+    const intent = await createDonationIntent(db, { organizationId: org.id, initiativeId: init.id, amountCents: 2_000, guaranteeCents: 0, buyer: { guestEmail: 'tarde@familia.example' }, groupName: null, fiscal: null, method: 'BIZUM', locale: 'es', expectedGatewayCovered: false }, { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, now);
     // La tarea de vencimiento aún no ha pasado: sigue en FUNDRAISING, pero el plazo terminó antes de iniciar el pago.
     await db.initiative.update({ where: { id: init.id }, data: { closesAt: new Date(now.getTime() - 1_000) } });
     const { rawBody, contentType } = mock.buildNotification({ kind: 'PAYMENT', order: intent.paycometOrder, amountCents: 2_000 });
@@ -315,7 +315,7 @@ describe('Página de pago, simulador y límites', () => {
 
   it('una donación cuenta en el ejercicio del cobro: iniciada en Nochevieja y cobrada pasada la medianoche es del año nuevo', async () => {
     const { org, init } = await schoolSetup({}, { closesAt: new Date('2027-02-01T00:00:00Z') });
-    const intent = await createDonationIntent(db, { organizationId: org.id, initiativeId: init.id, amountCents: 2_000, guaranteeCents: 0, buyer: { guestEmail: 'nochevieja@familia.example' }, groupName: null, fiscal: null, method: 'BIZUM', locale: 'es' }, { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, new Date('2026-12-31T22:58:00Z'));
+    const intent = await createDonationIntent(db, { organizationId: org.id, initiativeId: init.id, amountCents: 2_000, guaranteeCents: 0, buyer: { guestEmail: 'nochevieja@familia.example' }, groupName: null, fiscal: null, method: 'BIZUM', locale: 'es', expectedGatewayCovered: false }, { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, new Date('2026-12-31T22:58:00Z'));
     expect((await db.contribution.findUniqueOrThrow({ where: { id: intent.contributionId } })).fiscalYear).toBe(2026);
     const { rawBody, contentType } = mock.buildNotification({ kind: 'PAYMENT', order: intent.paycometOrder, amountCents: 2_000, bankDateTime: '20261231230300' });
     expect(await handlePaymentWebhook(db, mock, rawBody, contentType, new Date('2026-12-31T23:03:00Z'), { qrSecret: QR_SECRET })).toEqual({ status: 200, outcome: 'PROCESSED' });

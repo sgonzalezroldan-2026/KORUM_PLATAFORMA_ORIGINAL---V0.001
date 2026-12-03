@@ -141,7 +141,7 @@ describe('una venta de vales no es un evento ni una campaña con meta', () => {
     const facts: BiInitiativeFacts = {
       id: 1, walletEscrowId: 'WLT-ESC-1', title: 'Paradita de bisutería', organizationId: 'org', organizationName: 'AMPA', organizationSlug: 'ampa', province: 'Barcelona',
       status: 'FUNDRAISING', format: 'TICKETING', quarter: 'Q4', closesAt: NOW.toISOString(), goalCents: 20_000, raisedCents: 19_000, totalContributions: 10,
-      bracketFeeCents: 0, maintFeeCents: 0, gatewayFeeCents: 0, absorbsGatewayCostByKorum: false, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0,
+      bracketFeeCents: 0, maintFeeCents: 0, gatewayFeeCents: 0, absorbsGatewayCostByKorum: false, gatewayVatOnTop: false, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0,
       approvedSponsorsFeeCents: 0, ticketMarginAt100Cents: 50_000, ticketMarginRealizedCents: 50_000, huchaTopupNetCents: 0,
       settled: { sourcesCents: { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 }, costsCents: 0 }
     };

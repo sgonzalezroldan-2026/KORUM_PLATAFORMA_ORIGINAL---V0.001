@@ -43,7 +43,14 @@ function BudgetRows({ board, context, contingencyBps, gatewayCovered }: { board:
           phrase={medal !== null}
         />
         {board.categoryExempt ? (
-          <Row label={t('line3Exempt')} value={money(0)} />
+          <>
+            <Row label={t('line3Exempt')} value={money(0)} />
+            {gatewayCovered ? null : (
+              <p className="text-xs leading-snug text-emerald-200" data-testid="studio-exempt-gateway-note">
+                {t('exemptGatewayNote')}
+              </p>
+            )}
+          </>
         ) : (
           <Row label={t('line3', { taxable: money(board.taxableCents), rate: formatBps(board.rateBps, locale) })} value={money(board.bracketFeeCents)} />
         )}
@@ -73,7 +80,7 @@ function BudgetRows({ board, context, contingencyBps, gatewayCovered }: { board:
         ) : null}
         <Row label={t('line4')} value={money(board.maintFeeCents)} tone="sky" />
         <div className="flex flex-col gap-1 border-t border-slate-600 pt-2">
-          <Row label={t('line5')} value={money(board.gatewayFeeCents)} />
+          <Row label={t(board.gatewayVatOnTop ? 'line5VatOnTop' : 'line5')} value={money(board.gatewayFeeCents)} />
           {gatewayCovered ? (
             <p className="text-xs leading-snug text-emerald-200" data-testid="studio-gateway-covered">
               {t('gatewayCoveredNote')}
@@ -90,6 +97,7 @@ function BudgetRows({ board, context, contingencyBps, gatewayCovered }: { board:
                 fixed: money(context.gateway.fixedCents),
                 fixedTotal: money(detail.fixedCents),
                 rounding: money(detail.roundingCents),
+                vat: money(detail.vatCents),
                 net: money(board.netCents),
                 fee: money(board.bracketFeeCents),
                 maint: money(board.maintFeeCents),

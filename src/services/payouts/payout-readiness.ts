@@ -69,6 +69,7 @@ export const READINESS_INITIATIVE_SELECT = {
   maintFeeCents: true,
   gatewayFeeCents: true,
   absorbsGatewayCostByKorum: true,
+  gatewayVatOnTop: true,
   // La reserva adicional del proyecto lleva su comisión y su pasarela (Sprint 5.17b).
   bracketRateAppliedBps: true,
   overGoalCents: true,

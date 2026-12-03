@@ -7,7 +7,8 @@ import { isLocale, type Locale } from '@/i18n/routing';
 import { breadcrumbJsonLd, faqJsonLd, type JsonLdNode } from '@/lib/seo/json-ld';
 import { MARKETING_CONTENT_UPDATED, pillarByKey, type PillarKey } from '@/lib/seo/marketing-routes';
 import { buildPageMetadata } from '@/lib/seo/metadata';
-import { fillTokensDeep, pricingTokens } from '@/lib/seo/pricing-tokens';
+import { localizedPricingTokens } from '@/lib/seo/localized-pricing-tokens';
+import { fillTokensDeep } from '@/lib/seo/pricing-tokens';
 import { getPublicPlatformConfig } from '@/services/marketing/public-config';
 import { CtaBand } from './cta-band';
 import { PILLAR_ILLUSTRATIONS } from './illustrations';
@@ -34,7 +35,7 @@ async function loadPillar(locale: Locale, key: PillarKey) {
   const t = await getTranslations({ locale, namespace: 'marketing.pages' });
   const { pricing, tariffsChangedAt } = await getPublicPlatformConfig();
   // `raw`: el texto lleva marcas {exempt}, {t1Rate}… que se sustituyen con las tarifas vigentes, no variables de ICU.
-  const content = fillTokensDeep(parsePillarContent(t.raw(key)), pricingTokens(pricing, locale));
+  const content = fillTokensDeep(parsePillarContent(t.raw(key)), await localizedPricingTokens(pricing, locale));
   return { content, pricing, tariffsChangedAt };
 }
 

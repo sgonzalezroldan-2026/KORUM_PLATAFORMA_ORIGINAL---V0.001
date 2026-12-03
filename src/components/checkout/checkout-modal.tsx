@@ -48,6 +48,8 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
   const tabsId = useId();
   const showTabs = sponsor !== null && offer.kind === 'DONATION' && offer.closedReason === null;
   const [tab, setTab] = useState<'family' | 'sponsor'>(showTabs ? initialTab : 'family');
+  // Si KORUM deja de cubrir la pasarela mientras se elige (decisión 174), el pago lo detecta y el aviso de la meta superada deja de prometerlo.
+  const [gatewayCovered, setGatewayCovered] = useState(offer.gatewayCovered);
   // Lo escrito en la pestaña de comercio se conserva en memoria al pasar a la de familia y volver (el formulario se desmonta al cambiar).
   const [typed, setTyped] = useState<{ draft: SponsorDraft; taxId: string } | null>(null);
   // `false` en el servidor y al hidratar, `true` después: lo que dependa del navegador no descuadra el HTML.
@@ -117,7 +119,7 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
         {offer.closedReason === null && offer.goalSurpassed ? (
           <p className="rounded-2xl border-2 border-varsity-emerald bg-emerald-50 p-3 text-sm text-emerald-950" data-testid="checkout-goal-surpassed">
             <strong className="font-joy">{`🎉 ${t('surpassed.title')}`}</strong>{' '}
-            {t('surpassed.body')}
+            {t(gatewayCovered ? 'surpassed.bodyCovered' : 'surpassed.body')}
           </p>
         ) : null}
 
@@ -156,7 +158,7 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
               {tab === 'sponsor' && sponsor ? (
                 <SponsorForm key={restoredSponsor ? 'restored' : 'fresh'} orgSlug={offer.orgSlug} initiativeId={offer.initiativeId} offer={sponsor} entity={{ name: offer.entityName, holder: offer.legalName, company: offer.company }} provinces={offer.provinces} initial={typed?.draft ?? restoredSponsor ?? initialSponsorDraft(sponsor)} initialTaxId={typed?.taxId ?? ''} onChange={(draft, taxId) => setTyped({ draft, taxId })} startAction={startSponsorAction} />
               ) : (
-                <CheckoutForm key={restored ? 'restored' : 'fresh'} offer={offer} initial={restored ?? initialDraft(offer)} askTaxIdAgain={restored?.wantsCertificate ?? false} startAction={startAction} />
+                <CheckoutForm key={restored ? 'restored' : 'fresh'} offer={offer} initial={restored ?? initialDraft(offer)} askTaxIdAgain={restored?.wantsCertificate ?? false} startAction={startAction} onGatewayCoverLost={() => setGatewayCovered(false)} />
               )}
             </div>
           </>

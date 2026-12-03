@@ -13,6 +13,8 @@ export interface PublicPricing {
   /** Tope de descuento por campaña (decisión 136): como mucho este importe y este porcentaje de lo que recibe la entidad. */
   exemptCapPerCampaignCents: number;
   exemptCapPerCampaignBps: number;
+  /** Campañas al 0 % que puede publicar una entidad cada curso, la global (Sprint 5.20a2, decisiones 166 y 169): la siguiente paga la comisión de su tramo. */
+  exemptCampaignsPerYear: number;
   bracket: BracketConfig;
   /** Fee de gestión publicitaria sobre el nivel de patrocinio, sin IVA. */
   sponsorFeeBps: number;
@@ -36,6 +38,7 @@ export interface GlobalConfigPricingRow {
   exemptionValidityMonths: number;
   exemptCapPerCampaignCents: number;
   exemptCapPerCampaignBps: number;
+  exemptCampaignsPerYear: number;
   bracketMode: BracketConfig['mode'];
   t1MaxCents: number;
   t2MaxCents: number;
@@ -61,6 +64,7 @@ export function publicPricingFromGlobalConfig(row: GlobalConfigPricingRow): Publ
     exemptionValidityMonths: row.exemptionValidityMonths,
     exemptCapPerCampaignCents: row.exemptCapPerCampaignCents,
     exemptCapPerCampaignBps: row.exemptCapPerCampaignBps,
+    exemptCampaignsPerYear: row.exemptCampaignsPerYear,
     bracket: { mode: row.bracketMode, t1MaxCents: row.t1MaxCents, t2MaxCents: row.t2MaxCents, ratesBps: { t1: row.t1Bps, t2: row.t2Bps, t3: row.t3Bps } },
     sponsorFeeBps: row.sponsorFeeBps,
     gatewayPctBps: row.gatewayPctBps,
@@ -85,6 +89,7 @@ export const DEFAULT_PUBLIC_PRICING: PublicPricing = {
   exemptionValidityMonths: 3,
   exemptCapPerCampaignCents: 150_000,
   exemptCapPerCampaignBps: 5_000,
+  exemptCampaignsPerYear: 3,
   bracket: { mode: 'FLAT', t1MaxCents: 500_000, t2MaxCents: 1_500_000, ratesBps: { t1: 500, t2: 400, t3: 300 } },
   sponsorFeeBps: 1500,
   gatewayPctBps: 100,

@@ -6,6 +6,9 @@ import { resolveLegalVersion } from '@/services/legal/legal-archive.service';
 import { notifySigners } from '@/core/jobs/notify';
 import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
+import { ExemptionLotsConcurrencyError, lockOrganizationRow } from '@/core/finance/exemption-lots';
+import { exemptSlotAvailable } from '@/core/studio/exempt-slots';
+import { loadExemptSlots } from '@/repositories/exempt-slots.repository';
 import { requireOwnedResource } from '@/repositories/ownership';
 import { recordAudit, type SessionActor } from '@/repositories/tenant-guard';
 import { requireSigner } from './kyb.service';
@@ -24,7 +27,7 @@ import type { TariffTerms } from '@/core/studio/tariff-terms';
  */
 
 export class ExemptReviewError extends Error {
-  constructor(readonly reason: 'IN_REVIEW' | 'NOT_EDITABLE' | 'NOT_PENDING' | 'NOT_PUBLISHABLE' | 'NOT_FOUND' | 'CHANGED' | 'CLOSING_TOO_SOON') {
+  constructor(readonly reason: 'IN_REVIEW' | 'NOT_EDITABLE' | 'NOT_PENDING' | 'NOT_PUBLISHABLE' | 'NOT_FOUND' | 'CHANGED' | 'CLOSING_TOO_SOON' | 'NO_SLOT') {
     super(`Revisión de la campaña al 0 %: ${reason}.`);
     this.name = 'ExemptReviewError';
   }
@@ -151,6 +154,16 @@ export async function submitExemptReview(
         tx.organizationSuspension.count({ where: { organizationId, liftedAt: null, OR: [{ initiativeId: null }, { initiativeId }] } })
       ]);
       if (leaving > 0 || suspended > 0) throw new ExemptReviewError('NOT_PUBLISHABLE');
+      // Campañas al 0 % del curso (Sprint 5.20a2, decisiones 166 y 170): se cuentan otra vez con la fila de la entidad bloqueada, así que dos envíos a la vez no
+      // ocupan la misma plaza. Sin plaza, la pizarra de hoy ya no es al 0 %: la pantalla recalcula (con la comisión de su tramo, decisión 171).
+      // Si la fila está ocupada (la consola guarda a la vez las tarifas de la entidad), la pantalla recalcula, como con cualquier otro cambio.
+      try {
+        await lockOrganizationRow(tx, organizationId);
+      } catch (error) {
+        if (error instanceof ExemptionLotsConcurrencyError) throw new ExemptReviewError('CHANGED');
+        throw error;
+      }
+      if (!exemptSlotAvailable(await loadExemptSlots(tx, organizationId, now), initiativeId)) throw new ExemptReviewError('NO_SLOT');
       const stored = await tx.initiative.findUniqueOrThrow({ where: { id: initiativeId }, select: { ...EXEMPT_FINGERPRINT_FIELDS, goalCents: true, closesAt: true, exemptEvidenceFileId: true } });
       if (stored.exemptPurposeType === null || stored.exemptPayeeName === null || stored.goalCents <= 0) throw new ExemptReviewError('NOT_PUBLISHABLE');
       const fingerprint = exemptFingerprint(stored);

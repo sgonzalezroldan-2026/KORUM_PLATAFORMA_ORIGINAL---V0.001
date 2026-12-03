@@ -7,8 +7,8 @@ import { assertSafeCents, bpsOf } from '@/core/finance/money';
  *
  * Función pura en céntimos enteros. `roundingCents` es el céntimo que puede sobrar del redondeo de la reserva: no es de KORUM, la liquidación paga a la
  * entidad `recaudado − comisiones`, así que también le llega. Lo que recibe el proyecto (`entityCents`) usa la misma fórmula que la liquidación
- * (`payoutFigures`, probado al céntimo en `studio-resized.spec.tsx`): si KORUM asume la pasarela (`absorbsGatewayCostByKorum`), esa pasarela no está dentro
- * de la meta ni se le descuenta a la entidad.
+ * (`payoutFigures`, probado al céntimo en `studio-resized.spec.tsx`): si KORUM cubre la pasarela (`absorbsGatewayCostByKorum`, decisión 174), su línea no se
+ * descuenta al liquidar (la recibe la entidad y KORUM paga a PAYCOMET).
  */
 
 /** Lo más que puede sobrar del redondeo de la reserva con un proyecto presupuestado (`resizedFigures` nunca deja más). */
@@ -24,7 +24,7 @@ export interface ResizedBoardInput {
   bracketFeeCents: number;
   maintFeeCents: number;
   gatewayFeeCents: number;
-  /** KORUM asume la pasarela de esta campaña: no forma parte de la meta. */
+  /** KORUM cubre la pasarela de esta campaña (decisión 174): su línea no se descuenta al liquidar y la recibe la entidad. */
   absorbsGatewayCostByKorum: boolean;
 }
 

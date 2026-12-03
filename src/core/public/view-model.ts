@@ -58,8 +58,12 @@ export interface InitiativeRow {
   /** Reserva adicional del proyecto (Sprint 5.17b): datos internos para derivar la quinta línea del desglose; nunca se reenvían al navegador. */
   bracketRateAppliedBps?: number;
   absorbsGatewayCostByKorum?: boolean;
+  /** La pasarela, con su IVA encima (decisión 173): también la de la reserva adicional. */
+  gatewayVatOnTop?: boolean;
   overGoalCents?: number;
   overGoalGatewayCents?: number;
+  /** La línea de la pasarela de la meta: la reserva adicional se asienta con ella (`surplusFigures`). */
+  gatewayFeeCents?: number;
   courses: CourseProgressRow[];
   /** Traducciones opcionales del contenido: `{ ca: { title, description }, en: { … } }`. */
   translationsJson?: unknown;
@@ -244,18 +248,23 @@ export function buildTicketInfo(
   };
 }
 
-/** La reserva adicional del proyecto que se enseña en la ficha (decisión 129): en bruto, y cuánto de ella es comisión y pasarela (decisión 128). */
-export function publicSurplus(row: Pick<InitiativeRow, 'format' | 'raisedCents' | 'goalCents' | 'bracketRateAppliedBps' | 'absorbsGatewayCostByKorum' | 'overGoalCents' | 'overGoalGatewayCents'>): { surplusCents: number; costsCents: number } | null {
+/**
+ * La reserva adicional del proyecto que se enseña en la ficha (decisión 129): en bruto, y cuánto de ella es comisión y pasarela (decisión 128). Si KORUM cubre la
+ * pasarela (decisión 174), la reserva no paga la suya (`gatewayCovered`) y la ficha lo dice.
+ */
+export function publicSurplus(row: Pick<InitiativeRow, 'format' | 'raisedCents' | 'goalCents' | 'bracketRateAppliedBps' | 'absorbsGatewayCostByKorum' | 'gatewayVatOnTop' | 'gatewayFeeCents' | 'overGoalCents' | 'overGoalGatewayCents'>): { surplusCents: number; costsCents: number; gatewayCovered: boolean } | null {
   const figures = surplusFigures({
     format: row.format,
     raisedCents: row.raisedCents,
     goalCents: row.goalCents,
     bracketRateAppliedBps: row.bracketRateAppliedBps ?? 0,
     absorbsGatewayCostByKorum: row.absorbsGatewayCostByKorum ?? false,
+    gatewayVatOnTop: row.gatewayVatOnTop ?? false,
+    gatewayFeeCents: row.gatewayFeeCents ?? 0,
     overGoalCents: row.overGoalCents ?? 0,
     overGoalGatewayCents: row.overGoalGatewayCents ?? 0
   });
-  return figures.surplusCents > 0 ? { surplusCents: figures.surplusCents, costsCents: figures.surplusFeeCents + figures.surplusGatewayCents } : null;
+  return figures.surplusCents > 0 ? { surplusCents: figures.surplusCents, costsCents: figures.surplusFeeCents + figures.surplusGatewayCents, gatewayCovered: row.absorbsGatewayCostByKorum ?? false } : null;
 }
 
 export interface InitiativeDetailData {
@@ -268,7 +277,7 @@ export interface InitiativeDetailData {
   paymentsCloseAtIso: string;
   breakdown: BreakdownState;
   /** Quinta línea del desglose (decisión 129): la reserva adicional del proyecto y lo que lleva de comisión y pasarela. `null` sin nada recaudado de más. */
-  surplus: { surplusCents: number; costsCents: number } | null;
+  surplus: { surplusCents: number; costsCents: number; gatewayCovered: boolean } | null;
   ticket: TicketInfoData | null;
   plaque: boolean;
   matchingSponsorName: string | null;

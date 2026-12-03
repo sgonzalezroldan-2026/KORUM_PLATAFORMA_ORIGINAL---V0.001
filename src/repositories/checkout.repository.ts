@@ -25,6 +25,8 @@ export async function getCheckoutContext(db: KorumPrismaClient, slug: string, in
         plaqueEnabled: true,
         ticketSubtype: true,
         ticketMax: true,
+        /** «KORUM cubre la pasarela» (decisión 174): lo aportado por encima de la meta no paga la pasarela de su pago, y el pago lo dice. */
+        absorbsGatewayCostByKorum: true,
         organization: {
           select: {
             name: true,

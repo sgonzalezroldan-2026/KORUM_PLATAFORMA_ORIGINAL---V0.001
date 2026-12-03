@@ -1,3 +1,4 @@
+import { withoutVat, withVatOnTop } from './vat';
 import { bpsOf } from './money';
 
 /**
@@ -57,6 +58,10 @@ export interface SurplusInput {
   bracketRateAppliedBps: number;
   /** Si KORUM asume la pasarela de la campaña, también asume la de su reserva adicional. */
   absorbsGatewayCostByKorum: boolean;
+  /** La campaña paga la pasarela con su IVA encima (decisión 173): también la de su reserva adicional. */
+  gatewayVatOnTop: boolean;
+  /** La línea de la pasarela de la meta (`Initiative.gatewayFeeCents`): al liquidar se asienta junto a la de la reserva, con una sola cuota (Regla 02 §11). */
+  gatewayFeeCents: number;
 }
 
 export interface SurplusFigures {
@@ -72,6 +77,22 @@ export interface SurplusFigures {
 
 const NO_SURPLUS: SurplusFigures = { surplusCents: 0, surplusFeeCents: 0, surplusGatewayCents: 0, surplusNetCents: 0 };
 
+/**
+ * La pasarela de la reserva adicional con el IVA de PAYCOMET encima (decisión 173). Al liquidar va en la misma línea que la de la meta y la cuota se calcula una
+ * sola vez sobre la suma (21/121), así que «coste + 21 %» por separado puede dejar la base un céntimo por debajo o por encima de lo que cuesta PAYCOMET. Es el
+ * importe más pequeño con el que la base de la línea entera llega a la base de la meta más el coste de la reserva: como la base crece de céntimo en céntimo
+ * (o se queda igual), sube exactamente ese coste. KORUM ni gana ni pierde, tampoco el céntimo, y la entidad no paga IVA de más. Queda a un céntimo de
+ * `withVatOnTop(coste)`: se parte de ahí y se ajusta.
+ */
+export function surplusGatewayWithVatOnTop(goalLineCents: number, costCents: number): number {
+  if (costCents <= 0) return 0;
+  const target = withoutVat(goalLineCents) + costCents;
+  let gateway = withVatOnTop(costCents);
+  while (withoutVat(goalLineCents + gateway) < target) gateway += 1;
+  while (gateway > 0 && withoutVat(goalLineCents + gateway - 1) >= target) gateway -= 1;
+  return gateway;
+}
+
 export function surplusFigures(input: SurplusInput): SurplusFigures {
   if (input.format !== 'BUDGET' || input.goalCents <= 0) return NO_SURPLUS;
   const surplusCents = Math.max(0, input.raisedCents - input.goalCents);
@@ -79,7 +100,11 @@ export function surplusFigures(input: SurplusInput): SurplusFigures {
   const surplusFeeCents = Math.min(surplusCents, bpsOf(surplusCents, Math.max(0, input.bracketRateAppliedBps)));
   // Un contracargo puede dejar menos reserva que la suma de las partes por encima de la meta: su pasarela se reparte en proporción a lo que queda.
   const counted = Math.min(surplusCents, input.overGoalCents);
-  const gateway = input.absorbsGatewayCostByKorum || input.overGoalCents <= 0 ? 0 : Math.round((input.overGoalGatewayCents * counted) / input.overGoalCents);
+  const cost = input.absorbsGatewayCostByKorum || input.overGoalCents <= 0 ? 0 : Math.round((input.overGoalGatewayCents * counted) / input.overGoalCents);
+  // Con el IVA encima (decisión 173), como la línea de la meta: KORUM lo factura y Hacienda se queda su cuota, así que la reserva paga el coste más su IVA.
+  // La línea de la meta que se retiene al liquidar: 0 si KORUM la cubre (y entonces también cubre la de la reserva: `cost` es 0).
+  const goalLineCents = input.absorbsGatewayCostByKorum ? 0 : input.gatewayFeeCents;
+  const gateway = input.gatewayVatOnTop ? surplusGatewayWithVatOnTop(goalLineCents, cost) : cost;
   const surplusGatewayCents = Math.min(gateway, surplusCents - surplusFeeCents);
   return { surplusCents, surplusFeeCents, surplusGatewayCents, surplusNetCents: surplusCents - surplusFeeCents - surplusGatewayCents };
 }

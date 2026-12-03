@@ -79,7 +79,7 @@ describe('QA-PAY18 · lo que pasa de la meta y su pasarela', () => {
 });
 
 describe('QA-PAY18 · la reserva adicional del proyecto (decisión 128)', () => {
-  const base: SurplusInput = { format: 'BUDGET', raisedCents: 350_000, goalCents: 300_000, overGoalCents: 50_000, overGoalGatewayCents: 680, bracketRateAppliedBps: 500, absorbsGatewayCostByKorum: false };
+  const base: SurplusInput = { format: 'BUDGET', raisedCents: 350_000, goalCents: 300_000, overGoalCents: 50_000, overGoalGatewayCents: 680, bracketRateAppliedBps: 500, absorbsGatewayCostByKorum: false, gatewayVatOnTop: false, gatewayFeeCents: 5_200 };
 
   it('el ejemplo del promotor: 500 € de más al 5 % en 20 aportaciones de 25 € → la entidad recibe 468,20 €', () => {
     expect(surplusFigures(base)).toEqual({ surplusCents: 50_000, surplusFeeCents: 2_500, surplusGatewayCents: 680, surplusNetCents: 46_820 });
@@ -116,7 +116,9 @@ describe('QA-PAY18 · la reserva adicional del proyecto (decisión 128)', () => 
         overGoalCents,
         overGoalGatewayCents: Math.min(overGoalCents, next(10_000)),
         bracketRateAppliedBps: next(10_001),
-        absorbsGatewayCostByKorum: next(4) === 0
+        absorbsGatewayCostByKorum: next(4) === 0,
+        gatewayVatOnTop: false,
+        gatewayFeeCents: next(100_000)
       };
       input.raisedCents = input.goalCents + next(400_000);
       const figures = surplusFigures(input);
@@ -167,6 +169,7 @@ const row = (overrides: Partial<InitiativeRow> = {}): InitiativeRow => ({
   courses: [],
   bracketRateAppliedBps: 500,
   absorbsGatewayCostByKorum: false,
+  gatewayVatOnTop: false,
   overGoalCents: 50_000,
   overGoalGatewayCents: 680,
   ...overrides
@@ -207,7 +210,9 @@ describe('QA-PAY18 · la tarjeta y la ficha de una campaña que superó su meta'
   });
 
   it('la quinta línea del desglose: la reserva adicional en bruto y lo que lleva de comisión y pasarela (decisión 129)', () => {
-    expect(publicSurplus(row())).toEqual({ surplusCents: 50_000, costsCents: 3_180 });
+    expect(publicSurplus(row())).toEqual({ surplusCents: 50_000, costsCents: 3_180, gatewayCovered: false });
     expect(publicSurplus(row({ raisedCents: 300_000 }))).toBeNull();
+    // KORUM cubre la pasarela (decisión 174): la reserva solo paga la comisión y la ficha dice que la pasarela la paga KORUM.
+    expect(publicSurplus(row({ absorbsGatewayCostByKorum: true }))).toEqual({ surplusCents: 50_000, costsCents: 2_500, gatewayCovered: true });
   });
 });

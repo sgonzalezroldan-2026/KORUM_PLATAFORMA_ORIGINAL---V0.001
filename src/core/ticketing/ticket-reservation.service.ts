@@ -1,3 +1,4 @@
+import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
 import { randomBytes } from 'node:crypto';
 import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { initiativeIsPublic } from '@/repositories/entity-standing';
@@ -109,7 +110,8 @@ export async function reserveTickets(db: Db, input: TicketReservationInput, now:
     const available = Math.max(0, ticketMax - initiative.ticketsSold - initiative.ticketsHeld);
     if (input.quantity > available) throw new TicketReservationError('SOLD_OUT', available);
 
-    const config = await tx.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { gatewayPctBps: true, gatewayFixedCents: true } });
+    // El coste de PAYCOMET de la entidad de la taquilla (Sprint 5.20a2, decisión 172).
+    const gateway = await loadGatewayRates(tx, initiative.organizationId);
     const pricing = calculateStudioTicketingTCO({
       ticketPriceCents,
       ticketMax: input.quantity,
@@ -119,7 +121,7 @@ export async function reserveTickets(db: Db, input: TicketReservationInput, now:
         initiative.digitalFeeFixedCents !== null && initiative.digitalFeeBps !== null
           ? { fixedCents: initiative.digitalFeeFixedCents, pctBps: initiative.digitalFeeBps }
           : { fixedCents: initiative.organization.ticketFeeFixedCents, pctBps: initiative.organization.ticketFeeBps },
-      gatewayConfig: { pctBps: config.gatewayPctBps, fixedCents: config.gatewayFixedCents },
+      gatewayConfig: gateway,
       maintFeeCents: 0
     });
     const serviceFeeCents = pricing.totalDigitalFeesCents;

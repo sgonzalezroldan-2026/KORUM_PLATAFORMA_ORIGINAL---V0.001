@@ -115,6 +115,7 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
       bracketRateAppliedBps: initiative.bracketRateAppliedBps,
       bracketFeeCents: initiative.bracketFeeCents,
       gatewayFeeCents: initiative.gatewayFeeCents,
+      gatewayVatOnTop: initiative.gatewayVatOnTop,
       absorbsGatewayCostByKorum: initiative.absorbsGatewayCostByKorum,
       digitalFee: initiative.digitalFeeFixedCents !== null && initiative.digitalFeeBps !== null ? { fixedCents: initiative.digitalFeeFixedCents, pctBps: initiative.digitalFeeBps } : null
     };

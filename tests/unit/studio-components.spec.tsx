@@ -70,8 +70,8 @@ describe('QA-S01 · Estudio de edición', () => {
     const maintenance = within(lines).getByText(/Cargo de mantenimiento de la plataforma/).closest('div');
     expect(plain(maintenance?.textContent)).toContain('0,00 €');
     expect(document.body.textContent).not.toMatch(/desactivad/i);
-    expect(plain(screen.getByTestId('studio-goal').textContent)).toBe('5.874,00 €');
-    expect(plain(screen.getByTestId('studio-gateway-formula').textContent)).toContain('Suma cuadrada: 5.610,00 € + 184,40 € + 0,00 € + 79,60 € = 5.874,00 €');
+    expect(plain(screen.getByTestId('studio-goal').textContent)).toBe('5.890,00 €');
+    expect(plain(screen.getByTestId('studio-gateway-formula').textContent)).toContain('Suma cuadrada: 5.610,00 € + 184,40 € + 0,00 € + 95,60 € = 5.890,00 €');
   });
 
   it('cambiar el presupuesto recalcula la pizarra en vivo', async () => {
@@ -117,7 +117,7 @@ describe('QA-S01 · Estudio de edición', () => {
     renderWithIntl(<StudioWorkbench {...props(budget())} />);
     await user.click(screen.getByTestId('studio-publish'));
     const dialog = screen.getByRole('alertdialog');
-    expect(dialog).toHaveTextContent('5.874,00');
+    expect(dialog).toHaveTextContent('5.890,00');
     // Sprint 5.18 (decisión 87): las condiciones en euros y la casilla obligatoria; sin marcarla no se publica.
     const terms = within(dialog).getByTestId('studio-tariff-terms');
     expect(terms).toHaveTextContent('Condiciones económicas de esta campaña');
@@ -134,7 +134,7 @@ describe('QA-S01 · Estudio de edición', () => {
     const [slug, payload] = mocks.publish.mock.calls[0]!;
     expect(slug).toBe('cervantes');
     expect(payload).not.toHaveProperty('exemptCommitment');
-    expect(payload).toMatchObject({ expectedGoalCents: 587_400, tariffAccepted: true, purposeCommitment: true, expectedTerms: { kind: 'BUDGET', goalCents: 587_400 }, draft: { initiativeId: 7, costMatCents: 380_000 } });
+    expect(payload).toMatchObject({ expectedGoalCents: 589_000, tariffAccepted: true, purposeCommitment: true, expectedTerms: { kind: 'BUDGET', goalCents: 589_000 }, draft: { initiativeId: 7, costMatCents: 380_000 } });
     expect(Object.keys(payload.draft)).not.toContain('goalCents');
     expect(mocks.replace).toHaveBeenCalledWith('/panel/cervantes/estudio?iniciativa=7&publicada=1');
   });
@@ -196,7 +196,7 @@ describe('QA-S01 · Estudio de edición', () => {
   });
 
   it('con la campaña ya recaudando solo se pueden tocar la descripción y el reto; el presupuesto queda bloqueado', () => {
-    const stored = { status: 'FUNDRAISING', walletEscrowId: 'WLT-ESC-AAAAAA', raisedCents: 1000, goalCents: 587_400, maintFeeCents: 0, defaultExemptAppliedCents: 100_000, medalExemptAppliedCents: 0, bracketRateAppliedBps: 400, bracketFeeCents: 18_440, gatewayFeeCents: 7960, absorbsGatewayCostByKorum: false };
+    const stored = { status: 'FUNDRAISING', walletEscrowId: 'WLT-ESC-AAAAAA', raisedCents: 1000, goalCents: 587_400, maintFeeCents: 0, defaultExemptAppliedCents: 100_000, medalExemptAppliedCents: 0, bracketRateAppliedBps: 400, bracketFeeCents: 18_440, gatewayFeeCents: 7960, gatewayVatOnTop: false, absorbsGatewayCostByKorum: false };
     renderWithIntl(<StudioWorkbench {...props(budget(), { lock: 'SOFT', stored })} />);
     expect(screen.getByLabelText('Presupuesto del proveedor (€)')).toBeDisabled();
     expect(screen.getByLabelText('Título de la iniciativa o del evento')).toBeDisabled();
@@ -213,7 +213,7 @@ describe('QA-S01 · Estudio de edición', () => {
     unmount();
     renderWithIntl(<StudioWorkbench {...props(budget())} />, 'en');
     expect(screen.getByText('The organisation’s internal audit')).toBeInTheDocument();
-    expect(plain(screen.getByTestId('studio-goal').textContent)).toBe('€5,874.00');
+    expect(plain(screen.getByTestId('studio-goal').textContent)).toBe('€5,890.00');
   });
 });
 

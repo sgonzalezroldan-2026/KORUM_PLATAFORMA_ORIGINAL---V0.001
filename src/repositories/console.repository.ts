@@ -250,20 +250,23 @@ export interface ConsoleRulesView {
   goalCapCents: number | null;
   /** Tasa de PAYCOMET por cada contracargo (Sprint 5.19b, decisión 72), en céntimos. */
   chargebackFeeCents: number;
+  /** Campañas al 0 % por curso del motor de reglas (Sprint 5.20a2, decisión 166). */
+  exemptCampaignsPerYear: number;
 }
 
 export async function getConsoleRules(db: KorumPrismaClient, actor: SessionActor): Promise<ConsoleRulesView> {
   await authorizeConsoleSession(db, actor, 'console.rules', 'Console');
-  const [rules, medals, categories, pricing, exemptCampaigns, goalCaps, chargebackFeeCents] = await Promise.all([
+  const [rules, medals, categories, pricing, exemptCampaigns, goalCaps, chargebackFeeCents, slots] = await Promise.all([
     loadGlobalRulesView(db),
     loadMedalsView(db),
     db.globalCategory.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { name: true, icon: true, rule: true } }),
     loadPricingHealth(db),
     loadExemptCampaigns(db),
     loadGoalCaps(db),
-    loadChargebackFee(db)
+    loadChargebackFee(db),
+    db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { exemptCampaignsPerYear: true } })
   ]);
-  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents, chargebackFeeCents };
+  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents, chargebackFeeCents, exemptCampaignsPerYear: slots.exemptCampaignsPerYear };
 }
 
 /**

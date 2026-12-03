@@ -569,7 +569,7 @@
       "schoolName": "IES Mediterráneo",
       "province": "Valencia",
       "academicYear": "2026-2027",
-      "title": "Campaña Exenta sin Cobertura de Pasarela (Becas y Salidas)",
+      "title": "Campaña Exenta con la Pasarela a cargo de KORUM (Becas y Salidas)",
       "category": "Solidaridad y Becas",
       "stage": "ESO",
       "status": "FUNDRAISING",
@@ -595,7 +595,7 @@
       "rewardEnabled": true,
       "targetFamiliesPerCourse": 30,
       "rewardText": "Concierto Fin de Trimestre",
-      "description": "Caso de auditoría configurado al 0% de comisión sin cobrar gastos a familias y sin cobertura de pasarela para disparar la alerta roja de retorno negativo en el BI.",
+      "description": "Caso de auditoría al 0% de comisión publicado con KORUM asumiendo la pasarela fuera de la meta (modelo anterior): KORUM la cubre, no se puede dejar de cubrir y no enciende la alerta de retorno negativo del BI.",
       "courses": [
         { "groupName": "3º de ESO", "familiesCount": 18 }
       ]

@@ -35,6 +35,8 @@ export function pricingColumns(draft: StudioDraft, board: StudioBoard, context: 
       bracketFeeCents: board.bracketFeeCents,
       maintFeeCents: board.maintFeeCents,
       gatewayFeeCents: board.gatewayFeeCents,
+      // Con su IVA encima (decisión 173): lo guarda la aplicación con el borrador y al publicar; la base de datos no deja cambiarlo después (`Initiative_gateway_terms_locked`).
+      gatewayVatOnTop: board.gatewayVatOnTop,
       ticketSubtype: null,
       ticketPriceCents: null,
       ticketMax: null,
@@ -59,6 +61,7 @@ export function pricingColumns(draft: StudioDraft, board: StudioBoard, context: 
       maintFeeCents: board.maintFeeCents,
       // Como en los eventos: la pasarela la pagan los gastos de gestión digital, no la hucha.
       gatewayFeeCents: 0,
+      gatewayVatOnTop: false,
       ticketSubtype: 'VOUCHER' as const,
       ticketPriceCents: draft.ticketPriceCents,
       // Sin tope, `ticketMax` queda vacío (el motor del 5.14a vende sin límite) y el objetivo orientativo va aparte; un objetivo a 0 no se guarda (la base lo exige positivo).
@@ -86,6 +89,7 @@ export function pricingColumns(draft: StudioDraft, board: StudioBoard, context: 
     // En taquilla la pasarela ya la pagan los gastos de gestión digital (cuentas `KORUM_REVENUE_TICKET_FEE` y `GATEWAY_FEES_EXPENSE`): guardarla aquí haría que la
     // liquidación la restara otra vez de la hucha. La pizarra la enseña como coste cubierto, no como parte de la meta (auditoría financiera del 4.3).
     gatewayFeeCents: 0,
+    gatewayVatOnTop: false,
     ticketSubtype: draft.ticketSubtype,
     ticketPriceCents: draft.ticketPriceCents,
     ticketMax: draft.ticketMax,
@@ -111,9 +115,12 @@ export function softColumns(draft: StudioDraft) {
 
 /**
  * Destino declarado de una campaña al 0 % (Sprint 5.18a3, decisión 140): se guarda solo en el Estudio y mientras la campaña se calcula al 0 % por su categoría.
- * Si deja de serlo (otra categoría, o el candado de palabras saltó), se vacía, también el justificante, que la purga borra a los 30 días de subirlo.
+ * Si deja de serlo (otra categoría, o el candado de palabras saltó), se vacía, también el justificante, que la purga borra a los 30 días de subirlo. Si solo faltan
+ * plazas de campañas al 0 % este curso (Sprint 5.20a2), se conserva en el borrador: puede ser pasajero (otra revisión rechazada o retirada, o el curso siguiente).
+ * Pero al publicarse así, con la comisión de su tramo y sin revisión, se vacía como cualquier otra: no es una causa revisada ni hay a quién pagar que declarar.
  */
-export function exemptColumns(draft: StudioDraft, board: StudioBoard) {
-  const reviewed = needsExemptReview(draft, board) || (board.kind === 'BUDGET' && board.categoryExempt);
+export function exemptColumns(draft: StudioDraft, board: StudioBoard, options: { publishing?: boolean } = {}) {
+  const keepWhileDraft = options.publishing !== true && board.kind === 'BUDGET' && board.lock.slotsExhausted;
+  const reviewed = needsExemptReview(draft, board) || (board.kind === 'BUDGET' && board.categoryExempt) || keepWhileDraft;
   return { ...storedExemptPurpose(draft.exemptPurpose, reviewed), ...(reviewed ? {} : { exemptEvidenceFileId: null }) };
 }

@@ -16,6 +16,8 @@ export function pricingTokens(pricing: PublicPricing, locale: MoneyLocale): Pric
     exemptMonths: String(pricing.exemptionValidityMonths),
     exemptCapPct: formatBps(pricing.exemptCapPerCampaignBps, locale),
     exemptCap: formatCents(pricing.exemptCapPerCampaignCents, locale),
+    // Sprint 5.20a2 (decisiones 166 y 169): cuántas campañas al 0 % por curso; las condiciones remiten a la página de precios para la cifra.
+    exemptCampaigns: String(pricing.exemptCampaignsPerYear),
     t1Max: formatCents(bracket.t1MaxCents, locale),
     t2Max: formatCents(bracket.t2MaxCents, locale),
     t1Rate: formatBps(bracket.ratesBps.t1, locale),
@@ -32,6 +34,20 @@ export function pricingTokens(pricing: PublicPricing, locale: MoneyLocale): Pric
     maintCap: formatCents(pricing.maintAnnualCapCents, locale),
     maxDays: String(pricing.maxCampaignDays)
   };
+}
+
+/** Frases del catálogo que dependen de una cifra con plural o la sustituyen entera (Sprint 5.20a2): ya traducidas. */
+export interface PricingPhrases {
+  /** `marketing.pricing.exemptCampaignsClause` con su número: «hasta 3 campañas por curso…», «una campaña por curso…». */
+  exemptCampaignsClause: string;
+  /** `marketing.pricing.socialFaq` (con `{exemptCampaigns}`) o, si no hay ninguna campaña al 0 % por curso, `socialFaqNone`, en bruto. */
+  socialFaq: string;
+}
+
+/** Las marcas de `pricingTokens` más las que salen de frases traducidas: `{exemptCampaigns}` y la respuesta de la FAQ de las causas solidarias. */
+export function pricingTokensWith(pricing: PublicPricing, locale: MoneyLocale, phrases: PricingPhrases): PricingTokens {
+  const tokens = { ...pricingTokens(pricing, locale), exemptCampaigns: phrases.exemptCampaignsClause };
+  return { ...tokens, socialFaq: fillTokens(phrases.socialFaq, tokens) };
 }
 
 /** Sustituye cada `{token}` conocido; un token desconocido se deja tal cual para que una prueba lo detecte. */

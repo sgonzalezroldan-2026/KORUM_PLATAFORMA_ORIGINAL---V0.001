@@ -61,6 +61,7 @@ const facts = (overrides: Partial<BiInitiativeFacts>): BiInitiativeFacts => ({
   maintFeeCents: 0,
   gatewayFeeCents: 1_500,
   absorbsGatewayCostByKorum: false,
+  gatewayVatOnTop: false,
   realizedGuaranteeCents: 0,
   projectedGuaranteeAt100Cents: 0,
   approvedSponsorsFeeCents: 0,
@@ -136,7 +137,8 @@ describe('QA-A01 · tablas ordenables de la consola', () => {
 
 describe('Regla 02 §10 · diagnóstico 🚨 y 💎 con texto exacto', () => {
   it('🚨 retorno negativo: texto oficial con la cifra', () => {
-    const row = buildBiInitiativeRow(facts({ absorbsGatewayCostByKorum: true, bracketFeeCents: 0, gatewayFeeCents: 6_250 }));
+    // Una taquilla cuyos Gastos de gestión digital no cubren la pasarela: 62,50 € de margen negativo con el aforo completo.
+    const row = buildBiInitiativeRow(facts({ format: 'TICKETING', bracketFeeCents: 0, gatewayFeeCents: 0, ticketMarginAt100Cents: -6_250 }));
     renderWithIntl(<InitiativeDiagnosis row={row} />);
     expect(screen.getByText(/¡Peligro Retorno Negativo!/)).toHaveTextContent('🚨 ¡Peligro Retorno Negativo! (-62,50 €) · Ajustar precios');
   });

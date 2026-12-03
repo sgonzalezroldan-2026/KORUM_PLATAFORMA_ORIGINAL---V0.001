@@ -41,8 +41,9 @@ export interface BiInitiativeFacts {
   maintFeeCents: number;
   /** Mantenimiento ya asentado en el libro, sin IVA, de una venta de vales (que no proyecta el suyo). */
   maintFeeSettledBaseCents?: number;
-  /** La línea de la pasarela de la meta, con el IVA dentro. */
+  /** La línea de la pasarela de la meta: con el IVA dentro o, desde el Sprint 5.20a2, encima (`gatewayVatOnTop`, decisión 173). */
   gatewayFeeCents: number;
+  gatewayVatOnTop: boolean;
   absorbsGatewayCostByKorum: boolean;
   /** Aportación voluntaria ya cobrada (libro mayor, neta de devoluciones) y la esperada al llegar al 100 %. */
   realizedGuaranteeCents: number;
@@ -66,6 +67,16 @@ export interface BiInitiativeFacts {
     gatewayRetainedCents?: number;
     /** Lo que el libro dice que KORUM recuperó de esa línea: su base desde el Sprint 5.20a; la línea entera en una liquidación anterior. */
     gatewayRecoveredCents?: number;
+    /**
+     * Pasarela de los cobros que la pagan con su propia gestión (Mi Hucha y comercios, Regla 02 §1): no forma parte de la línea de la meta, así que
+     * «KORUM cubre la pasarela» (decisión 174) no la cubre y su pérdida, si la hay, sigue avisando.
+     */
+    ownFeeGatewayCents?: number;
+    /**
+     * Pasarela de lo recaudado de más de los pagos hechos mientras KORUM cubría la pasarela (decisión 174): no se recupera al liquidar aunque KORUM la dejara de
+     * cubrir después, así que sigue siendo una cobertura decidida y no enciende el 🚨.
+     */
+    coveredOverGoalGatewayCents?: number;
   };
   /**
    * Auto-Impulso y contracargos ya asentados en el libro de esta iniciativa. En una fila abierta son un coste **ya gastado**: baja el neto proyectado (no el 💎, que
@@ -99,8 +110,10 @@ export interface BiInitiativeRow {
   progressPct: number;
   sourcesCents: RevenueSources;
   /**
-   * Coste de pasarela que asume KORUM: la línea entera si la absorbe, el margen de taquilla negativo o, en una campaña con presupuesto, la cuota de IVA de la
-   * línea que retiene al liquidar (decisión 161). Nunca incluye el Auto-Impulso ni los contracargos de una campaña abierta.
+   * Coste de pasarela que asume KORUM: si la cubre (decisión 174), en lo proyectado la línea sin su IVA encima (o entera si se publicó con el IVA dentro) y,
+   * en lo asentado, la pasarela de la meta y la de lo recaudado de más; el margen de taquilla
+   * negativo; o, en una campaña con presupuesto publicada con el IVA dentro, la cuota de IVA de la línea que retiene al liquidar (decisión 161). Nunca incluye
+   * el Auto-Impulso ni los contracargos de una campaña abierta.
    */
   gatewayLossCents: number;
   /**
@@ -126,6 +139,8 @@ export interface BiInitiativeRow {
    * 🚨** ni ofrece corregir tarifas (decisión 165): no es un precio mal puesto.
    */
   assumedGatewayVatCents: number;
+  /** De `gatewayLossCents`, el coste de PAYCOMET de una campaña que KORUM cubre a propósito (decisión 174): resta del neto y no enciende el 🚨. */
+  coveredGatewayCents: number;
   isNegativeReturnAlert: boolean;
   /**
    * El 🚨 se puede corregir con tarifas: sigue siendo negativo sin lo ya gastado (Auto-Impulso, contracargos), que subir precios no arregla. Lo leen la ficha (el
@@ -184,18 +199,38 @@ export function settledGatewayVatCents(retainedCents: number, recoveredCents: nu
   return Math.max(0, Math.min(retainedCents - recoveredCents, vatOf(retainedCents)));
 }
 
+/** Campañas que no se consiguieron: la pasarela que KORUM pagó en ellas no es una cobertura decidida (decisión 174), es el coste de devolver. */
+const FAILED_STATUSES: ReadonlySet<InitiativeStatus> = new Set<InitiativeStatus>(['EXPIRED', 'RESIZE_VOTING', 'REFUNDING', 'REFUNDED', 'CANCELLED']);
+
 /**
  * Fila de una campaña que ya no está abierta (cerrada, vencida, en votación, en devolución o devuelta): no proyecta nada, es lo realmente
  * asentado en su libro. Así una campaña devuelta lleva la pasarela que KORUM pagó y no recupera, y una cerrada que absorbía la pasarela, su pérdida.
- * Aquí el 💎 nunca salta (no está recaudando) y el 🚨 sí, si lo asentado es negativo sin contar la cuota de IVA de la pasarela que KORUM asumió (decisión 165).
+ * Aquí el 💎 nunca salta (no está recaudando) y el 🚨 sí, si lo asentado es negativo sin contar la cuota de IVA de la pasarela que KORUM asumió (decisión 165)
+ * ni la pasarela que KORUM decidió cubrir (`coveredGatewayCents`, decisión 174: la de la meta y la de lo recaudado de más), salvo en una campaña que no se consiguió (`FAILED_STATUSES`):
+ * ahí la pasarela pagada es el coste de devolver y sí avisa.
  */
 function buildSettledRow(facts: BiInitiativeFacts): BiInitiativeRow {
   const { sourcesCents, costsCents } = facts.settled;
   const sunkCents = facts.settled.sunkCostsCents ?? 0;
   const sourcesTotalCents = REVENUE_SOURCE_KEYS.reduce((total, key) => total + sourcesCents[key], 0);
   const netRevenueCents = assertSafeCents(sourcesTotalCents - costsCents - sunkCents, 'ingreso neto asentado');
-  const assumedGatewayVatCents = settledGatewayVatCents(facts.settled.gatewayRetainedCents ?? 0, facts.settled.gatewayRecoveredCents ?? 0);
-  const isNegativeReturnAlert = isNegativeReturn(netRevenueCents, assumedGatewayVatCents);
+  // Con el IVA encima (decisión 173), la cuota que se separa al liquidar la pagó la campaña: KORUM no asume nada. Si KORUM la cubrió (decisión 174), la pasarela neta
+  // asentada es lo que eligió asumir.
+  const assumedGatewayVatCents = facts.gatewayVatOnTop ? 0 : settledGatewayVatCents(facts.settled.gatewayRetainedCents ?? 0, facts.settled.gatewayRecoveredCents ?? 0);
+  // Solo en una campaña conseguida: en una vencida o devuelta, lo pagado a PAYCOMET es el coste de la garantía de devolución, como en cualquier otra, y avisa.
+  // La pasarela de la meta y la de lo recaudado de más (decisión 174); no la de Mi Hucha ni la de los comercios, que la pagan sus gestiones: una pérdida en
+  // ellas no queda tapada al cerrar la campaña.
+  // Si KORUM la dejó de cubrir antes de liquidar, sigue contando como cubierta la de lo recaudado de más de los pagos hechos mientras la cubría (sin pasar de la
+  // pasarela neta asentada).
+  const coverableCents = Math.max(0, costsCents - (facts.settled.ownFeeGatewayCents ?? 0));
+  const coveredGatewayCents =
+    facts.format !== 'BUDGET' || FAILED_STATUSES.has(facts.status)
+      ? 0
+      : facts.absorbsGatewayCostByKorum
+        ? coverableCents
+        : Math.min(coverableCents, facts.settled.coveredOverGoalGatewayCents ?? 0);
+  const deliberateCents = assumedGatewayVatCents + coveredGatewayCents;
+  const isNegativeReturnAlert = isNegativeReturn(netRevenueCents, deliberateCents);
   const missingTo100Cents = Math.max(0, facts.goalCents - facts.raisedCents);
   return {
     ...rowIdentity(facts),
@@ -209,8 +244,9 @@ function buildSettledRow(facts: BiInitiativeFacts): BiInitiativeRow {
     netProfitAfterBoostCents: netRevenueCents - missingTo100Cents,
     recoverableSelfBoostCents: 0,
     assumedGatewayVatCents,
+    coveredGatewayCents,
     isNegativeReturnAlert,
-    tariffFixApplies: isNegativeReturnAlert && isNegativeReturn(netRevenueCents + sunkCents, assumedGatewayVatCents),
+    tariffFixApplies: isNegativeReturnAlert && isNegativeReturn(netRevenueCents + sunkCents, deliberateCents),
     isProfitableSelfBoost: false
   };
 }
@@ -230,6 +266,7 @@ export function buildBiInitiativeRow(facts: BiInitiativeFacts): BiInitiativeRow 
     maintFeeCents: facts.maintFeeCents,
     maintFeeSettledBaseCents: facts.maintFeeSettledBaseCents ?? 0,
     gatewayFeeCents: facts.gatewayFeeCents,
+    gatewayVatOnTop: facts.gatewayVatOnTop,
     absorbsGatewayCostByKorum: facts.absorbsGatewayCostByKorum,
     realizedGuaranteeContributionsCents: facts.realizedGuaranteeCents,
     projectedGuaranteeContributionsAt100Cents: Math.max(facts.projectedGuaranteeAt100Cents, facts.realizedGuaranteeCents),
@@ -241,7 +278,7 @@ export function buildBiInitiativeRow(facts: BiInitiativeFacts): BiInitiativeRow 
   });
   const sunkCents = facts.sunkCostsCents ?? 0;
   const netRevenueCents = assertSafeCents(analysis.netRevenueCents - sunkCents, 'ingreso neto');
-  const isNegativeReturnAlert = isNegativeReturn(netRevenueCents, analysis.gatewayVatCents);
+  const isNegativeReturnAlert = isNegativeReturn(netRevenueCents, analysis.gatewayVatCents + analysis.coveredGatewayCents);
   return {
     ...rowIdentity(facts),
     sourcesCents: analysis.sourcesCents,
@@ -254,6 +291,7 @@ export function buildBiInitiativeRow(facts: BiInitiativeFacts): BiInitiativeRow 
     netProfitAfterBoostCents: analysis.netProfitAfterBoostCents,
     recoverableSelfBoostCents: analysis.recoverableSelfBoostCents,
     assumedGatewayVatCents: analysis.gatewayVatCents,
+    coveredGatewayCents: analysis.coveredGatewayCents,
     isNegativeReturnAlert,
     // Sin lo ya gastado, el neto es el del análisis.
     tariffFixApplies: isNegativeReturnAlert && analysis.isNegativeReturnAlert,

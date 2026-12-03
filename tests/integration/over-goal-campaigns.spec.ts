@@ -5,6 +5,10 @@ import { campaignExpiryHandler } from '@/core/jobs/handlers/campaign-expiry';
 import { checkOverGoal } from '@/core/jobs/handlers/psp-reconciliation';
 import type { JobDeps } from '@/core/jobs/job-types';
 import { completeSignature } from '@/core/security/double-check.service';
+import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
+import { withoutVat } from '@/core/finance/vat';
+import { loadBiSnapshot } from '@/services/admin/bi-snapshot';
+import { setGatewayCover } from '@/services/admin/gateway-cover.service';
 import type { MemberRole } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
@@ -14,7 +18,7 @@ import { runSupporterBroadcasts } from '@/services/notifications/supporter-broad
 import { formatBankDateTime, MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
  * Sprint 5.17b · campañas que superan la meta, contra PostgreSQL real (QA-PAY18 y QA-PAY21; decisiones 68, 79, 128, 129 y 131).
@@ -76,6 +80,11 @@ async function donate(organizationId: string, initiativeId: number, amountCents:
 /** Campaña de 300 € al 5 % (15 € de tramo y 9 € de pasarela dentro de la meta). */
 const campaign = (organizationId: string, overrides: Parameters<typeof createInitiative>[2] = {}) =>
   createInitiative(db, organizationId, { status: 'FUNDRAISING', goalCents: 30_000, costMatCents: 25_000, costInstCents: 1_000, contingencyBps: 0, bracketRateAppliedBps: 500, bracketFeeCents: 1_500, gatewayFeeCents: 900, ...overrides });
+/**
+ * Campaña de 50 € con la pasarela y su IVA encima (decisión 173), con sus cuatro líneas sumando la meta: 46,29 € de proyecto + 2,50 € de comisión + 1,21 € de
+ * pasarela. Con la línea fuera de la meta, «KORUM cubre la pasarela» no se podría poner (`LINE_OUTSIDE_GOAL`).
+ */
+const SMALL_ON_TOP = { goalCents: 5_000, costMatCents: 4_629, costInstCents: 0, bracketFeeCents: 250, gatewayFeeCents: 121, gatewayVatOnTop: true } as const;
 const read = (id: number) => db.initiative.findUniqueOrThrow({ where: { id } });
 const outbox = (organizationId: string, templateKey: string) => db.outboxMessage.findMany({ where: { organizationId, templateKey }, orderBy: { id: 'asc' } });
 
@@ -179,7 +188,7 @@ describe('QA-PAY18 · la entidad cierra antes de tiempo con una firma', () => {
     await expect(closeCampaignEarly(db, director, organization.id, { initiativeId: initiative.id })).rejects.toMatchObject({ reason: 'WRONG_STATUS' });
 
     // Ningún pago nuevo...
-    await expect(createDonationIntent(db, { organizationId: organization.id, initiativeId: initiative.id, amountCents: 1_000, guaranteeCents: 0, buyer: { guestEmail: 'tarde@pruebas.example' }, groupName: null, fiscal: null, method: 'BIZUM', locale: 'es' }, { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET })).rejects.toMatchObject({ reason: 'NOT_OPEN' });
+    await expect(createDonationIntent(db, { organizationId: organization.id, initiativeId: initiative.id, amountCents: 1_000, guaranteeCents: 0, buyer: { guestEmail: 'tarde@pruebas.example' }, groupName: null, fiscal: null, method: 'BIZUM', locale: 'es', expectedGatewayCovered: false }, { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET })).rejects.toMatchObject({ reason: 'NOT_OPEN' });
     // ... y el que estaba en curso se devuelve entero.
     // La hora del banco va en segundos: se confirma un par de segundos después del cierre.
     expect(await deliver('PAYMENT', inFlight.paycometOrder!, 2_000, new Date(Date.now() + 2_000))).toEqual({ status: 200, outcome: 'PROCESSED' });
@@ -262,12 +271,205 @@ describe('QA-PAY18 · al llegar su fecha pasa a liquidable y la liquidación des
   });
 });
 
+describe('QA-FIN16 · con el IVA de PAYCOMET encima (decisión 173), la base de la línea de la pasarela es su coste: KORUM ni gana ni pierde al liquidar', () => {
+  const COVER_NOTE = 'Campaña solidaria de arranque: KORUM asume la pasarela de pago.';
+  type Team = Awaited<ReturnType<typeof team>>;
+
+  /** Cierra la campaña en su fecha, pide la liquidación, la firman las dos personas y se aprueba: devuelve los apuntes de su asiento. */
+  async function settle(context: Team, initiativeId: number) {
+    await db.initiative.update({ where: { id: initiativeId }, data: { closesAt: new Date(Date.now() - MINUTE) } });
+    await campaignExpiryHandler({ db, now: new Date(), batchSize: 50, deps: jobDeps });
+    expect((await read(initiativeId)).status).toBe('GOAL_REACHED');
+    return payout(context, initiativeId);
+  }
+  async function payout(context: Team, initiativeId: number) {
+    const { payoutId } = await requestCampaignPayout(db, { secret: TEST_HMAC_SECRET }, context.director, context.organization.id, { initiativeId, invoiceFileId: null, purposeConfirmed: true });
+    const link = async (userId: string) => (await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } })).payloadJson as { token: string; otp: string };
+    expect(await completeSignature(db, TEST_HMAC_SECRET, context.director, await link(context.director.userId))).toMatchObject({ status: 'SIGNED' });
+    expect(await completeSignature(db, TEST_HMAC_SECRET, context.cosigner, await link(context.cosigner.userId))).toMatchObject({ status: 'SIGNED', complete: true });
+    expect(await settleSignedCampaignPayout(db, async () => mock, payoutId, { secret: TEST_HMAC_SECRET })).toEqual({ status: 'EXECUTED' });
+    const approval = await db.ledgerJournal.findFirstOrThrow({ where: { payoutId, kind: 'PAYOUT_APPROVAL' }, include: { entries: true } });
+    const line = (account: string) => approval.entries.filter((entry) => entry.account === account).reduce((sum, entry) => sum + entry.amountCents, 0);
+    return { payout: await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId } }), line };
+  }
+
+  it('con reserva adicional: la línea de la meta y la de lo recaudado de más se asientan juntas y su base es lo que cuesta PAYCOMET, al céntimo', async () => {
+    const context = await team();
+    // 1,00 € de coste estimado en la meta, con su IVA encima: 1,21 €.
+    const initiative = await campaign(context.organization.id, SMALL_ON_TOP);
+    for (let i = 0; i < 4; i += 1) await donate(context.organization.id, initiative.id, 2_500);
+    expect(await read(initiative.id)).toMatchObject({ raisedCents: 10_000, overGoalCents: 5_000, overGoalGatewayCents: 68 });
+    const { payout: settled, line } = await settle(context, initiative.id);
+    // Lo de más: 2,50 € de comisión (5 % de 50 €) y 0,68 € de PAYCOMET con su IVA: 0,82 €. Neto: 100 − 5,00 − 1,21 − 0,82 = 92,97 €.
+    expect(settled).toMatchObject({ korumFeeSettledCents: 500, netPaidCents: 9_297 });
+    expect(line('ORG_PAYABLE')).toBe(9_297);
+    // La pasarela recuperada es exactamente el coste (1,00 € + 0,68 €) y su cuota la pagó la campaña: KORUM no asume nada.
+    expect(line('GATEWAY_FEES_RECOVERED')).toBe(100 + 68);
+    expect(line('GATEWAY_FEES_RECOVERED')).toBe(withoutVat(121 + 82));
+    expect(line('KORUM_REVENUE_BRACKET')).toBe(413);
+    expect(line('TAX_PAYABLE_VAT')).toBe(87 + 35);
+    expect(line('KORUM_REVENUE_BRACKET') + line('GATEWAY_FEES_RECOVERED') + line('TAX_PAYABLE_VAT')).toBe(500 + 121 + 82);
+    expect((await getAccountBalance(db, 'INITIATIVE_ESCROW', { organizationId: context.organization.id, initiativeId: initiative.id })).balanceCents).toBe(0);
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+
+  it('sin reserva adicional, la base de la línea es su coste; si KORUM la cubre, no se retiene nada de la pasarela y la entidad la recibe', async () => {
+    const context = await team();
+    const plain = await campaign(context.organization.id, SMALL_ON_TOP);
+    for (let i = 0; i < 2; i += 1) await donate(context.organization.id, plain.id, 2_500);
+    const first = await settle(context, plain.id);
+    expect(first.payout).toMatchObject({ korumFeeSettledCents: 250, netPaidCents: 5_000 - 250 - 121 });
+    expect(first.line('GATEWAY_FEES_RECOVERED')).toBe(100);
+    expect(first.line('TAX_PAYABLE_VAT')).toBe(43 + 21);
+
+    const covered = await campaign(context.organization.id, SMALL_ON_TOP);
+    for (let i = 0; i < 2; i += 1) await donate(context.organization.id, covered.id, 2_500);
+    const { actor } = await verifiedSuperadmin(db);
+    expect(await setGatewayCover(db, actor, { initiativeId: covered.id, cover: true, expectedCovered: false, note: COVER_NOTE })).toBe(true);
+    const second = await settle(context, covered.id);
+    expect(second.payout).toMatchObject({ korumFeeSettledCents: 250, netPaidCents: 5_000 - 250 });
+    expect(second.line('GATEWAY_FEES_RECOVERED')).toBe(0);
+    expect(second.line('TAX_PAYABLE_VAT')).toBe(43);
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+
+  it('dejar de cubrir la pasarela no retiene la de los pagos por encima de la meta hechos mientras KORUM la cubría: solo la de los posteriores', async () => {
+    const context = await team();
+    const initiative = await campaign(context.organization.id, SMALL_ON_TOP);
+    const { actor } = await verifiedSuperadmin(db);
+    expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: true, expectedCovered: false, note: COVER_NOTE })).toBe(true);
+    // Con la pasarela cubierta, a quien paga por encima de la meta se le dice que esa pasarela la paga KORUM: el pago la guarda a 0.
+    for (let i = 0; i < 4; i += 1) await donate(context.organization.id, initiative.id, 2_500);
+    expect(await read(initiative.id)).toMatchObject({ raisedCents: 10_000, overGoalCents: 5_000, overGoalGatewayCents: 0 });
+    expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: false, expectedCovered: true, note: COVER_NOTE })).toBe(true);
+    // Sin cobertura, el pago siguiente guarda su pasarela (0,25 € + 0,09 €).
+    await donate(context.organization.id, initiative.id, 2_500);
+    expect(await read(initiative.id)).toMatchObject({ raisedCents: 12_500, overGoalCents: 7_500, overGoalGatewayCents: 34 });
+    const { payout: settled, line } = await settle(context, initiative.id);
+    // Se recupera la línea de la meta (1,00 € de coste) y solo los 0,34 € del último pago, con su IVA encima: 1,21 € + 0,41 €.
+    expect(line('GATEWAY_FEES_RECOVERED')).toBe(100 + 34);
+    expect(line('GATEWAY_FEES_RECOVERED')).toBe(withoutVat(121 + 41));
+    // Comisión: 2,50 € de la meta y 3,75 € (5 %) de los 75 € de más. Neto: 125 − 6,25 − 1,21 − 0,41 = 117,13 €.
+    expect(settled).toMatchObject({ korumFeeSettledCents: 625, netPaidCents: 11_713 });
+    expect(line('ORG_PAYABLE')).toBe(11_713);
+    // En el BI, la pasarela de los dos pagos cubiertos (2 × 0,34 €) sigue siendo una cobertura decidida: de los 1,70 € pagados a PAYCOMET se recuperaron 1,34 €
+    // y los 0,36 € que faltan caben en ella, así que cuentan como cubiertos y no encienden el 🚨.
+    const row = (await loadBiSnapshot(db, { organizationId: context.organization.id })).initiatives.find((candidate) => candidate.id === initiative.id)!;
+    expect(row).toMatchObject({ coveredGatewayCents: 36, isNegativeReturnAlert: false });
+    expect((await getAccountBalance(db, 'INITIATIVE_ESCROW', { organizationId: context.organization.id, initiativeId: initiative.id })).balanceCents).toBe(0);
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+
+  it('un pago empezado con la pasarela cubierta la guarda a 0 aunque KORUM la deje de cubrir antes de que el banco lo confirme; si ya no está cubierta, se avisa sin cobrar', async () => {
+    const context = await team();
+    const initiative = await campaign(context.organization.id, SMALL_ON_TOP);
+    for (let i = 0; i < 2; i += 1) await donate(context.organization.id, initiative.id, 2_500);
+    const { actor } = await verifiedSuperadmin(db);
+    expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: true, expectedCovered: false, note: COVER_NOTE })).toBe(true);
+    const start = (expectedGatewayCovered: boolean) =>
+      createDonationIntent(db, { organizationId: context.organization.id, initiativeId: initiative.id, amountCents: 2_500, guaranteeCents: 0, buyer: { guestEmail: `${uniqueId('familia')}@pruebas.example` }, groupName: null, fiscal: null, method: 'BIZUM', locale: 'es', expectedGatewayCovered }, { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET });
+    // A quien paga se le dice que la pasarela de su pago la paga KORUM: la intención guarda esa promesa.
+    const promised = await start(true);
+    expect(await db.contribution.findUniqueOrThrow({ where: { id: promised.contributionId } })).toMatchObject({ gatewayCoverPromised: true });
+    expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: false, expectedCovered: true, note: COVER_NOTE })).toBe(true);
+    // El banco lo confirma ya sin cobertura: el pago guarda su pasarela a 0, como se le prometió.
+    expect(await deliver('PAYMENT', promised.paycometOrder, promised.totalChargedCents)).toEqual({ status: 200, outcome: 'PROCESSED' });
+    expect(await db.contribution.findUniqueOrThrow({ where: { id: promised.contributionId } })).toMatchObject({ status: 'COMPLETED', overGoalCents: 2_500, overGoalGatewayCents: 0 });
+    expect(await read(initiative.id)).toMatchObject({ raisedCents: 7_500, overGoalCents: 2_500, overGoalGatewayCents: 0 });
+    // Quien pulsa con el texto de antes, ya sin cobertura, no paga: se le avisa y no se crea ningún pago.
+    const before = await db.contribution.count({ where: { initiativeId: initiative.id } });
+    await expect(start(true)).rejects.toMatchObject({ reason: 'GATEWAY_CHANGED' });
+    expect(await db.contribution.count({ where: { initiativeId: initiative.id } })).toBe(before);
+    // Con el texto al día, el pago sigue y ya no promete nada: su pasarela se retiene.
+    const plain = await start(false);
+    expect(await db.contribution.findUniqueOrThrow({ where: { id: plain.contributionId } })).toMatchObject({ gatewayCoverPromised: false });
+    expect(await deliver('PAYMENT', plain.paycometOrder, plain.totalChargedCents)).toEqual({ status: 200, outcome: 'PROCESSED' });
+    expect(await read(initiative.id)).toMatchObject({ raisedCents: 10_000, overGoalCents: 5_000, overGoalGatewayCents: 34 });
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+
+  it('el contracargo de un pago por encima de la meta hecho con la pasarela cubierta resta lo que ese pago guardó (pasarela 0), sin tocar la de los pagos sin cobertura', async () => {
+    const context = await team();
+    const initiative = await campaign(context.organization.id, SMALL_ON_TOP);
+    for (let i = 0; i < 2; i += 1) await donate(context.organization.id, initiative.id, 2_500);
+    const { actor } = await verifiedSuperadmin(db);
+    expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: true, expectedCovered: false, note: COVER_NOTE })).toBe(true);
+    const covered = await donate(context.organization.id, initiative.id, 2_500);
+    expect(covered).toMatchObject({ overGoalCents: 2_500, overGoalGatewayCents: 0 });
+    expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: false, expectedCovered: true, note: COVER_NOTE })).toBe(true);
+    const retained = await donate(context.organization.id, initiative.id, 2_500);
+    expect(retained).toMatchObject({ overGoalCents: 2_500, overGoalGatewayCents: 34 });
+    expect(await read(initiative.id)).toMatchObject({ raisedCents: 10_000, overGoalCents: 5_000, overGoalGatewayCents: 34 });
+    // El banco retira el pago cubierto: sale de la reserva adicional con su pasarela guardada (0) y la del otro pago sigue entera.
+    await deliver('CHARGEBACK', covered.paycometOrder!, 2_500);
+    expect(await read(initiative.id)).toMatchObject({ raisedCents: 7_500, overGoalCents: 2_500, overGoalGatewayCents: 34 });
+    // Y el del pago sin cobertura resta sus 0,34 €: la reserva adicional queda a cero.
+    await deliver('CHARGEBACK', retained.paycometOrder!, 2_500);
+    expect(await read(initiative.id)).toMatchObject({ raisedCents: 5_000, overGoalCents: 0, overGoalGatewayCents: 0 });
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+
+  it('por debajo de la meta, el inicio del pago responde igual esté o no cubierta la pasarela: no dice antes de tiempo que KORUM la cubre', async () => {
+    const context = await team();
+    const initiative = await campaign(context.organization.id, SMALL_ON_TOP);
+    await donate(context.organization.id, initiative.id, 2_500);
+    const { actor } = await verifiedSuperadmin(db);
+    const start = (expectedGatewayCovered: boolean) =>
+      createDonationIntent(db, { organizationId: context.organization.id, initiativeId: initiative.id, amountCents: 1_000, guaranteeCents: 0, buyer: { guestEmail: `${uniqueId('familia')}@pruebas.example` }, groupName: null, fiscal: null, method: 'BIZUM', locale: 'es', expectedGatewayCovered }, { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET });
+    // Sin cobertura y por debajo de la meta, un cuerpo manipulado que dice «cubierta» no recibe GATEWAY_CHANGED: el pago sigue como cualquier otro.
+    const uncovered = await start(true);
+    expect(await db.contribution.findUniqueOrThrow({ where: { id: uncovered.contributionId } })).toMatchObject({ gatewayCoverPromised: false });
+    expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: true, expectedCovered: false, note: COVER_NOTE })).toBe(true);
+    // Con cobertura, la misma respuesta; la promesa sale siempre del servidor.
+    const covered = await start(true);
+    expect(await db.contribution.findUniqueOrThrow({ where: { id: covered.contributionId } })).toMatchObject({ gatewayCoverPromised: true });
+  });
+
+  it('cubrir la pasarela y pedir la liquidación a la vez: gane quien gane, lo que se liquida cuadra con la marca que queda', async () => {
+    const context = await team();
+    const initiative = await campaign(context.organization.id, SMALL_ON_TOP);
+    for (let i = 0; i < 2; i += 1) await donate(context.organization.id, initiative.id, 2_500);
+    await db.initiative.update({ where: { id: initiative.id }, data: { closesAt: new Date(Date.now() - MINUTE) } });
+    await campaignExpiryHandler({ db, now: new Date(), batchSize: 50, deps: jobDeps });
+    const { actor } = await verifiedSuperadmin(db);
+    const [cover, request] = await Promise.allSettled([
+      setGatewayCover(db, actor, { initiativeId: initiative.id, cover: true, expectedCovered: false, note: COVER_NOTE }),
+      requestCampaignPayout(db, { secret: TEST_HMAC_SECRET }, context.director, context.organization.id, { initiativeId: initiative.id, invoiceFileId: null, purposeConfirmed: true })
+    ]);
+    expect(request.status).toBe('fulfilled');
+    if (cover.status === 'rejected') expect(cover.reason).toMatchObject({ reason: 'PAYOUT_REQUESTED' });
+    const final = await read(initiative.id);
+    expect(final.absorbsGatewayCostByKorum).toBe(cover.status === 'fulfilled');
+    const requested = await db.escrowPayout.findFirstOrThrow({ where: { initiativeId: initiative.id } });
+    expect(requested.netPaidCents).toBe(payoutFigures(final).netPaidCents);
+  });
+
+  it('en una campaña que no se consigue, la pasarela pagada es el coste de devolver aunque KORUM la cubriera: cuenta como pérdida y enciende el 🚨', async () => {
+    const context = await team();
+    const initiative = await campaign(context.organization.id, { goalCents: 50_000, bracketFeeCents: 2_500, gatewayFeeCents: 1_210, gatewayVatOnTop: true });
+    for (let i = 0; i < 2; i += 1) await donate(context.organization.id, initiative.id, 2_500);
+    const { actor } = await verifiedSuperadmin(db);
+    expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: true, expectedCovered: false, note: COVER_NOTE })).toBe(true);
+    const open = (await loadBiSnapshot(db, { organizationId: context.organization.id })).initiatives.find((row) => row.id === initiative.id)!;
+    expect(open).toMatchObject({ coveredGatewayCents: 1_000, isNegativeReturnAlert: false });
+
+    await db.initiative.update({ where: { id: initiative.id }, data: { closesAt: new Date(Date.now() - MINUTE) } });
+    await campaignExpiryHandler({ db, now: new Date(), batchSize: 50, deps: jobDeps });
+    expect(['EXPIRED', 'REFUNDING', 'REFUNDED']).toContain((await read(initiative.id)).status);
+    const failed = (await loadBiSnapshot(db, { organizationId: context.organization.id })).initiatives.find((row) => row.id === initiative.id)!;
+    expect(failed.coveredGatewayCents).toBe(0);
+    expect(failed.gatewayLossCents).toBeGreaterThan(0);
+    expect(failed.netRevenueCents).toBeLessThan(0);
+    expect(failed.isNegativeReturnAlert).toBe(true);
+  });
+});
+
 describe('QA-PAY21 · los pagos se cierran 20 minutos antes y un cobro confirmado tras el cierre se devuelve entero', () => {
   it('a 21 minutos se abre el pago; a 19, no; el que el banco confirma con la campaña ya cerrada se devuelve', async () => {
     const { organization } = await team();
     const closesAt = new Date(Date.now() + 30 * MINUTE);
     const initiative = await campaign(organization.id, { closesAt });
-    const intent = (now: Date) => createDonationIntent(db, { organizationId: organization.id, initiativeId: initiative.id, amountCents: 1_000, guaranteeCents: 0, buyer: { guestEmail: 'familia@pruebas.example' }, groupName: null, fiscal: null, method: 'BIZUM', locale: 'es' }, { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, now);
+    const intent = (now: Date) => createDonationIntent(db, { organizationId: organization.id, initiativeId: initiative.id, amountCents: 1_000, guaranteeCents: 0, buyer: { guestEmail: 'familia@pruebas.example' }, groupName: null, fiscal: null, method: 'BIZUM', locale: 'es', expectedGatewayCovered: false }, { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, now);
     const opened = await intent(new Date(closesAt.getTime() - 21 * MINUTE));
     await expect(intent(new Date(closesAt.getTime() - 19 * MINUTE))).rejects.toBeInstanceOf(DonationIntentError);
 

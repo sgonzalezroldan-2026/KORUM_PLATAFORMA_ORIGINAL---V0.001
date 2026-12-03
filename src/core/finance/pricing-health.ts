@@ -302,7 +302,8 @@ const EXEMPT_CAP_KEYS: readonly RuleKey[] = ['exemptCapPerCampaignCents', 'exemp
  * - `EXEMPT_CAP_NO_REVENUE`: alguna sale sin comisión para KORUM (ingreso 0).
  * - `EXEMPT_CAP_NEGATIVE`: alguna deja a KORUM en negativo: su comisión no cubre la pasarela que la meta no llega a pagar en el peor caso (todas las aportaciones de 5 €,
  *   más cobros de los estimados con la aportación sugerida de 25 €).
- * Sin IVA (Sprint 5.20a, decisiones 21 y 161): la comisión que cuenta es su base, y de la línea de la pasarela de la meta KORUM solo recupera su base (la cuota la asume).
+ * Sin IVA (Sprint 5.20a, decisión 21): la comisión que cuenta es su base, y de la línea de la pasarela de la meta KORUM recupera su base; desde el Sprint 5.20a2 la
+ * línea de una campaña nueva lleva su IVA encima (decisión 173), así que esa base cubre el coste estimado de PAYCOMET (más los céntimos del redondeo al euro).
  * El mantenimiento no se cuenta: deja de cobrarse al llegar a su tope anual, así que el peor caso es sin él. La categoría exenta no entra (sigue al 0 %, decisión 136), ni el
  * Auto-Impulso (lo vigila su aviso 💎).
  */
@@ -320,7 +321,8 @@ function evaluateExemptCap(rules: KorumGlobalRulesCents, maxMedalGrantCents: num
       exemptCap: { maxCents: rules.exemptCapPerCampaignCents, maxBps: rules.exemptCapPerCampaignBps },
       bracketConfig,
       maintConfig: { active: false, perInitCents: 0, annualCapCents: 0, alreadyChargedOrReservedCents: 0 },
-      gatewayConfig: { ...gateway, defaultDonationTicketCents: REFERENCE_DONATION_CENTS }
+      gatewayConfig: { ...gateway, defaultDonationTicketCents: REFERENCE_DONATION_CENTS },
+      gatewayVatOnTop: true
     });
     const worstGatewayCents = bpsOf(tco.finalGoalCents, gateway.pctBps) + Math.ceil(tco.finalGoalCents / WORST_DONATION_CENTS) * gateway.fixedCents;
     const uncoveredCents = Math.max(0, worstGatewayCents - withoutVat(tco.gatewayFeeCents));

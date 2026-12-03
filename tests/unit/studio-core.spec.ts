@@ -56,12 +56,13 @@ describe('QA-S01 · pizarra de presupuesto', () => {
   it('cuadra al céntimo con una meta en euros enteros (caso calculado a mano)', () => {
     const board = computeBudgetBoard(context(), budget());
     // 5.100,00 € + 10 % = 5.610,00 €; 1.000,00 € exentos; resto 4.610,00 € al 4 % (tramo 2 del neto) = 184,40 €; 232 cobros de 25 €.
+    // PAYCOMET: 1 % de 5.794,40 € (57,94 €) + 232 × 0,09 € (20,88 €) = 78,82 €, más su IVA del 21 % encima (16,55 €, decisión 173) = 95,37 €; redondeo a 5.890,00 €.
     expect(board.netCents).toBe(561_000);
     expect(board.defaultExemptCents).toBe(100_000);
     expect(board.rateBps).toBe(400);
     expect(board.bracketFeeCents).toBe(18_440);
-    expect(board.gatewayFeeCents).toBe(7_960);
-    expect(board.goalCents).toBe(587_400);
+    expect(board.gatewayFeeCents).toBe(9_560);
+    expect(board.goalCents).toBe(589_000);
     expect(board.netCents + board.bracketFeeCents + board.maintFeeCents + board.gatewayFeeCents).toBe(board.goalCents);
   });
 
@@ -108,7 +109,8 @@ describe('QA-S01 · pizarra de presupuesto', () => {
       bracketRateAppliedBps: live.rateBps,
       bracketFeeCents: live.bracketFeeCents,
       maintFeeCents: 0,
-      gatewayFeeCents: live.gatewayFeeCents
+      gatewayFeeCents: live.gatewayFeeCents,
+      gatewayVatOnTop: false
     });
     expect(frozen.goalCents).toBe(live.goalCents);
     expect(frozen.netCents + frozen.bracketFeeCents + frozen.maintFeeCents + frozen.gatewayFeeCents).toBe(frozen.goalCents);
@@ -127,7 +129,7 @@ describe('QA-S01 · candado semántico en vivo', () => {
   });
 
   it('una categoría con tramos no pide el candado, y una bloqueada paga la comisión por tramos', () => {
-    expect(lock('Ventiladores', 'aulas', 'Infraestructura y Confort')).toEqual({ requested: false, blocked: false, term: null });
+    expect(lock('Ventiladores', 'aulas', 'Infraestructura y Confort')).toEqual({ requested: false, blocked: false, term: null, slotsExhausted: false });
     const blocked = computeBudgetBoard(context(), budget({ category: 'Comunidad y Viajes', title: 'Ventiladores para el comedor' }));
     expect(blocked.categoryExempt).toBe(false);
     expect(blocked.lock.blocked).toBe(true);

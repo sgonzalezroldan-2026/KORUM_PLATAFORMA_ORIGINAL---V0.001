@@ -112,6 +112,8 @@ export function createInitiative(db: KorumPrismaClient, organizationId: string, 
       quarter: quarterOf(closesAt),
       goalCents: 583_300,
       description: 'Iniciativa creada por las pruebas de integración',
+      // «KORUM cubre la pasarela» va siempre con su fecha (decisión 174, CHECK de la base): la prueba que la pone no tiene que acordarse.
+      ...(overrides.absorbsGatewayCostByKorum && overrides.gatewayCoveredAt === undefined ? { gatewayCoveredAt: new Date() } : {}),
       ...overrides
     }
   });

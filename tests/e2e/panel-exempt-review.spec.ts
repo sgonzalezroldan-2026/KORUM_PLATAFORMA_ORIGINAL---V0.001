@@ -82,7 +82,7 @@ test('QA-FIN14 · excursión al 0 %: destino declarado, justificante, revisión,
   await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now() WHERE lower("email") = lower($1)`, [entity.director]));
   await page.goto('/admin');
   await server(page.getByTestId('exempt-reviews-banner')).toBeVisible(NAVIGATION);
-  await page.getByTestId('exempt-reviews-banner').getByRole('link', { name: 'Revisarlas' }).click();
+  await page.getByTestId('exempt-reviews-banner').getByRole('link', { name: /^Revisar las? campañas?$/ }).click();
   await server(page.getByRole('heading', { level: 1, name: 'Campañas al 0 % por revisar' })).toBeVisible(NAVIGATION);
   const reviewId = (await withE2eDb((db) => db.query<{ id: number }>(`SELECT id FROM "ExemptCampaignReview" WHERE "initiativeId" = $1 AND status = 'PENDING'`, [initiativeId]))).rows[0]!.id;
   const card = page.getByTestId(`exempt-review-${reviewId}`);

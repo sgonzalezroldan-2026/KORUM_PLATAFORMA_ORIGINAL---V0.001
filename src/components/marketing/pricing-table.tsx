@@ -1,7 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import type { PublicPricing } from '@/core/finance/public-pricing';
 import type { Locale } from '@/i18n/routing';
-import { fillTokens, pricingTokens } from '@/lib/seo/pricing-tokens';
+import { localizedPricingTokens } from '@/lib/seo/localized-pricing-tokens';
+import { fillTokens } from '@/lib/seo/pricing-tokens';
 
 /**
  * Tabla de tarifas de `/precios`. Todo sale de `GlobalConfig` (vía `pricingTokens`): la fila de comisión describe el modo de tramos vigente y la de
@@ -12,7 +13,7 @@ import { fillTokens, pricingTokens } from '@/lib/seo/pricing-tokens';
  */
 export async function PricingTable({ pricing, locale, tariffsChangedAt = null }: { pricing: PublicPricing; locale: Locale; tariffsChangedAt?: string | null }) {
   const t = await getTranslations({ locale, namespace: 'marketing.pricing' });
-  const tokens = pricingTokens(pricing, locale);
+  const tokens = await localizedPricingTokens(pricing, locale);
   const text = (key: string) => fillTokens(String(t.raw(key)), tokens);
 
   const rows: Array<[label: string, value: string]> = [
@@ -20,8 +21,9 @@ export async function PricingTable({ pricing, locale, tariffsChangedAt = null }:
     [text('tier1Label'), text('tier1Value')],
     [text('tier2Label'), text('tier2Value')],
     [text('tier3Label'), text('tier3Value')],
-    // Sprint 5.18a3 (decisión 142): las causas solidarias van al 0 % y KORUM las revisa; el sello es el reclamo para los colegios.
-    [text('socialLabel'), text('socialValue')],
+    // Sprint 5.18a3 (decisión 142): las causas solidarias van al 0 % y KORUM las revisa; el sello es el reclamo para los colegios. Con el tope
+    // global de campañas al 0 % a 0 (Sprint 5.20a2), la fila no promete el 0 %, la revisión ni el sello.
+    [text('socialLabel'), text(pricing.exemptCampaignsPerYear > 0 ? 'socialValue' : 'socialValueNone')],
     [text('maintLabel'), text(pricing.maintActive ? 'maintOn' : 'maintOff')],
     [text('gatewayLabel'), text('gatewayValue')],
     [text('ticketsLabel'), text('ticketsValue')],

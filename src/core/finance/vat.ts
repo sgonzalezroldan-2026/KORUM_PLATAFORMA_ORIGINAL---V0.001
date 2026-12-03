@@ -1,13 +1,15 @@
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import type { JournalLine } from './ledger-accounts';
-import { assertSafeCents } from './money';
+import { assertSafeCents, bpsOf } from './money';
 
 /**
  * IVA incluido en los ingresos de KORUM (Sprint 5.20a, decisión 21; Regla 02 §11; skill korum-fiscal-invoicing §1). Funciones puras, en céntimos enteros.
  *
- * La comisión por tramos, el mantenimiento, la línea de la pasarela que KORUM retiene al liquidar (decisiones 50 y 161), los «Gastos de gestión digital» y la
- * gestión de Mi Hucha llevan el 21 % **dentro** del importe que se muestra y se cobra: nadie paga más y quien ingresa menos es KORUM. En el libro mayor, cada uno
- * de esos importes se parte en su base (la cuenta de ingreso) y su cuota (`TAX_PAYABLE_VAT`), en el mismo asiento.
+ * La comisión por tramos, el mantenimiento, la línea de la pasarela que KORUM retiene al liquidar (decisiones 50 y 161; en lo publicado desde el Sprint 5.20a2
+ * esa línea lleva además el IVA de PAYCOMET encima, `vatOnTopOf`, decisión 173), los «Gastos de gestión digital» y la gestión de Mi Hucha llevan el 21 %
+ * **dentro** del importe que se muestra y se cobra: nadie paga más por la comisión, el mantenimiento ni las gestiones (salvo la línea de la pasarela de lo
+ * publicado desde el Sprint 5.20a2, que paga su IVA, decisión 173). En el libro mayor, cada uno de esos importes se parte en su base (la cuenta de ingreso) y
+ * su cuota (`TAX_PAYABLE_VAT`), en el mismo asiento.
  *
  * - **Unidad de redondeo:** una cuota por cada importe que se abona (`Math.round(importe × 21 / 121)`), nunca sobre la suma de varios. La factura del Sprint
  *   5.20b debe cuadrar al céntimo con su asiento, así que redondea igual.
@@ -72,3 +74,13 @@ export function vatIncludedFeeOf(payinLines: ReadonlyArray<Pick<JournalLine, 'ac
   const vatCents = baseCents > 0 ? credited(['TAX_PAYABLE_VAT']) : 0;
   return { baseCents, vatCents, grossCents: baseCents + vatCents };
 }
+
+/**
+ * El IVA que se suma **encima** de un coste que KORUM vuelve a facturar (Sprint 5.20a2, decisión 173): la pasarela de PAYCOMET. PAYCOMET le cobra a KORUM, KORUM se
+ * lo factura a la entidad y Hacienda se queda el 21 % de lo facturado: para que KORUM ni gane ni pierda, la campaña paga el coste más su IVA
+ * (`Math.round(coste × 21 / 100)`, la mitad hacia arriba). Así la base de la línea (`withoutVat`) vuelve a cubrir el coste.
+ */
+export const vatOnTopOf = (costCents: number): number => bpsOf(costCents, KORUM_VAT_BPS);
+
+/** Un coste con su IVA encima: lo que paga la campaña por la pasarela desde la decisión 173. */
+export const withVatOnTop = (costCents: number): number => costCents + vatOnTopOf(costCents);

@@ -4,12 +4,14 @@ import { liveExemptionLots, syncExemptionLots } from '@/core/finance/exemption-l
 import { lastValidDayOf } from '@/core/finance/exemption-rules';
 import { renewOrganizationQuotas } from '@/core/finance/quota-renewal';
 import { bracketConfigFor } from '@/core/finance/tco.service';
+import { effectiveGatewayRates, ORGANIZATION_GATEWAY_SELECT } from '@/core/finance/gateway-rates';
 import { TICKETING_CATEGORY, type StudioVertical } from '@/core/studio/studio-draft';
 import { isForProfitSchool } from '@/core/ticketing/voucher-rules';
 import { effectiveGoalCapCents } from '@/core/studio/goal-cap';
 import type { StudioCategory, StudioContext } from '@/core/studio/studio-board';
 import type { TariffRates } from '@/core/studio/tariff-terms';
 import { suspendedInitiativeIds } from './entity-standing';
+import { loadExemptSlots } from './exempt-slots.repository';
 import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { requireOwnedResource } from './ownership';
@@ -54,6 +56,7 @@ const STUDIO_INITIATIVE_VIEW = {
   bracketFeeCents: true,
   maintFeeCents: true,
   gatewayFeeCents: true,
+  gatewayVatOnTop: true,
   absorbsGatewayCostByKorum: true,
   ticketSubtype: true,
   ticketPriceCents: true,
@@ -139,7 +142,8 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
         donationPresetsCents: true,
         defaultDonationIdx: true,
         tariffsChangedAt: true,
-        maxGoalCents: true
+        maxGoalCents: true,
+        ...ORGANIZATION_GATEWAY_SELECT
       }
     }),
     db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } }),
@@ -156,7 +160,8 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
     contentLocale: organization.contentLocale,
     vertical: organization.vertical as StudioVertical,
     bracket: bracketConfigFor(global, organization),
-    gateway: { pctBps: global.gatewayPctBps, fixedCents: global.gatewayFixedCents },
+    // El coste de PAYCOMET de la entidad, si tiene uno propio (Sprint 5.20a2, decisión 172).
+    gateway: effectiveGatewayRates(global, organization),
     donationTicketCents: organization.donationPresetsCents[organization.defaultDonationIdx] ?? 2500,
     exemptRemainingCents: organization.exemptRemainingCents,
     medalGrantAvailableCents: organization.medalGrantAvailableCents,
@@ -173,6 +178,8 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
     tariffsChangedAt: organization.tariffsChangedAt?.toISOString() ?? null,
     // Meta máxima (Sprint 5.18b, decisión 146): la de la entidad o, sin ella, la global.
     goalCapCents: effectiveGoalCapCents(organization.maxGoalCents, global.maxGoalCents),
+    // Plazas de campañas al 0 % del curso (Sprint 5.20a2, decisiones 166 y 169 a 171).
+    exemptSlots: await loadExemptSlots(db, organizationId, now),
     entityLeaving: (await db.organizationExit.count({ where: { organizationId, status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } } })) > 0
   };
 }
@@ -185,7 +192,7 @@ export async function loadTariffRates(db: Db, organizationId: string): Promise<T
   const [organization, global] = await Promise.all([
     db.organization.findUniqueOrThrow({
       where: { id: organizationId },
-      select: { customRules: true, t1Bps: true, t2Bps: true, t3Bps: true, maintActive: true, maintPerInitCents: true, maintAnnualCapCents: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true, exemptCapPerCampaignCents: true, exemptCapPerCampaignBps: true }
+      select: { customRules: true, t1Bps: true, t2Bps: true, t3Bps: true, maintActive: true, maintPerInitCents: true, maintAnnualCapCents: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true, exemptCapPerCampaignCents: true, exemptCapPerCampaignBps: true, ...ORGANIZATION_GATEWAY_SELECT }
     }),
     db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { bracketMode: true, t1MaxCents: true, t2MaxCents: true, t1Bps: true, t2Bps: true, t3Bps: true, gatewayPctBps: true, gatewayFixedCents: true } })
   ]);
@@ -195,7 +202,7 @@ export async function loadTariffRates(db: Db, organizationId: string): Promise<T
   ]);
   return {
     bracket: bracketConfigFor(global, organization),
-    gateway: { pctBps: global.gatewayPctBps, fixedCents: global.gatewayFixedCents },
+    gateway: effectiveGatewayRates(global, organization),
     maint: { active: organization.maintActive, perInitCents: organization.maintPerInitCents, annualCapCents: organization.maintAnnualCapCents },
     ticketFee: { fixedCents: organization.ticketFeeFixedCents, pctBps: organization.ticketFeeBps },
     voucherFee: { fixedCents: organization.voucherFeeFixedCents, pctBps: organization.voucherFeeBps },

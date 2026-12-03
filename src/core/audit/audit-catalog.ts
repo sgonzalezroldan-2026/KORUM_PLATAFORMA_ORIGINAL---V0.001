@@ -108,6 +108,10 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'payment.refund_resolved',
     'payment.refund_unknown',
     'selfboost.executed',
+    // «KORUM cubre la pasarela» de una campaña (Sprint 5.20a2, decisión 174): la entidad ve quién y cuándo.
+    'initiative.gateway_covered',
+    'initiative.gateway_uncovered',
+    'initiative.gateway_cover_internal',
     'invoice.issued',
     'invoice.rectified',
     'invoice.accepted',
@@ -216,6 +220,9 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'organization.tariffs_updated',
     // Meta máxima propia de la entidad (Sprint 5.18b, decisión 146).
     'organization.goal_cap_updated',
+    // Tope de campañas al 0 % y coste de PAYCOMET propios de la entidad (Sprint 5.20a2, decisiones 166, 167 y 172).
+    'organization.exempt_slots_updated',
+    'organization.gateway_rates_updated',
     // Baja y suspensión (Sprint 5.10d): la entidad ve en su registro quién, cuándo y por qué.
     'organization.suspended',
     'organization.suspension_lifted',
@@ -268,6 +275,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'rules.global_updated',
     'rules.medals_updated',
     'rules.goal_cap_updated',
+    'rules.exempt_slots_updated',
     'rules.chargeback_fee_updated',
     'tariff.negative_return_fixed',
     'superadmin.bootstrapped',
@@ -329,6 +337,8 @@ export const KORUM_INTERNAL_ACTIONS: readonly string[] = [
   'chargeback.case_opened_internal', 'chargeback.case_resolved_internal',
   // La revisión de una devolución parcial retenida con la nota del Super-Admin (Sprint 5.19c): la entidad ve la otra fila (qué se decidió, sin la nota).
   'payment.partial_refund_reviewed_internal',
+  // El motivo de «KORUM cubre la pasarela» (Sprint 5.20a2): la entidad ve la otra fila y recibe el motivo por email; aquí se conserva aunque el email se purgue.
+  'initiative.gateway_cover_internal',
   'invoice.accepted', 'invoice.rejected', 'invoice.registration_issue', 'invoice.registration_resolved', 'invoice.registration_retry', 'invoice.registration_unknown'];
 
 /** Familia de seguridad: en el panel no se enseñan las filas que dejó el equipo de KORUM al consultar (serían sus consultas por otra puerta). */

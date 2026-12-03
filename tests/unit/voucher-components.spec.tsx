@@ -189,6 +189,7 @@ const OFFER: CheckoutOffer = {
   kind: 'VOUCHER',
   closedReason: null,
   goalSurpassed: false,
+  gatewayCovered: false,
   closesAtIso: '2026-12-15T22:59:59.999Z',
   paymentsCloseAtIso: '2026-12-15T22:39:59.999Z',
   donation: null,

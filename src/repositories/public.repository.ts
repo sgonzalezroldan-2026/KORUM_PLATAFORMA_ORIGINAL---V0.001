@@ -210,7 +210,7 @@ export async function listPricingFacts(db: KorumPrismaClient, slug: string, init
   return db.initiative.findMany({
     where: { id: { in: [...initiativeIds] }, status: { in: [...PUBLIC_STATUSES] }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
     // Con la reserva adicional del proyecto (Sprint 5.17b): de ella se derivan la quinta línea del desglose y lo que lleva de comisión y pasarela.
-    select: { id: true, costMatCents: true, costInstCents: true, contingencyBps: true, bracketFeeCents: true, maintFeeCents: true, quotaReservedAt: true, bracketRateAppliedBps: true, absorbsGatewayCostByKorum: true, overGoalCents: true, overGoalGatewayCents: true }
+    select: { id: true, costMatCents: true, costInstCents: true, contingencyBps: true, bracketFeeCents: true, maintFeeCents: true, quotaReservedAt: true, bracketRateAppliedBps: true, absorbsGatewayCostByKorum: true, gatewayVatOnTop: true, gatewayFeeCents: true, overGoalCents: true, overGoalGatewayCents: true }
   });
 }
 

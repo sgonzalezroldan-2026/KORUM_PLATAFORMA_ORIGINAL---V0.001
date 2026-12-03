@@ -1,6 +1,7 @@
 import { calculateStudioBudgetTCO, calculateStudioTicketingTCO, evaluateMaintenanceCapShutoff, type BracketConfig, type GatewayRates } from '@/core/finance/tco.service';
 import { evaluateSemanticLock } from '@/core/security/semantic-lock';
 import { exemptPurposeBlockers, needsExemptReview, type ExemptPurposeBlocker } from './exempt-review-rules';
+import { exemptSlotAvailable, type ExemptSlots } from './exempt-slots';
 import { goalAboveCap, MAX_GOAL_CENTS } from './goal-cap';
 import { endOfDayInMadrid, madridIsoDate, TICKETING_CATEGORY, VOUCHER_SALE_MAX_DAYS, type StudioDraft, type StudioVertical } from './studio-draft';
 import { storedBudgetBoard } from './stored-board';
@@ -54,6 +55,11 @@ export interface StudioContext {
   tariffsChangedAt?: string | null;
   /** Meta máxima que aplica a la entidad (Sprint 5.18b, decisión 146): la suya o, sin ella, la global. `null` o ausente: sin límite. */
   goalCapCents?: number | null;
+  /**
+   * Plazas de campañas al 0 % del curso (Sprint 5.20a2, decisiones 166 y 169 a 171). Sin ellas (pizarras de prueba), no hay tope. Con todas ocupadas, una campaña nueva
+   * de una categoría al 0 % se calcula con la comisión de su tramo y no pasa por la revisión.
+   */
+  exemptSlots?: ExemptSlots;
 }
 
 export interface SemanticLockView {
@@ -63,6 +69,11 @@ export interface SemanticLockView {
   blocked: boolean;
   /** Palabra que lo ha bloqueado, para explicárselo a la entidad. */
   term: string | null;
+  /**
+   * La entidad ya ha usado las campañas al 0 % de este curso (decisión 171): esta se calcula con la comisión de su tramo. Solo si la categoría lo pide y el candado
+   * de palabras no saltó (si saltó, manda su explicación).
+   */
+  slotsExhausted: boolean;
 }
 
 export interface BudgetBoard {
@@ -78,7 +89,9 @@ export interface BudgetBoard {
   bracketFeeCents: number;
   maintFeeCents: number;
   /** Solo en una pizarra calculada: una ya publicada no guarda cómo se estimó la pasarela. */
-  gatewayDetail: { estTransactions: number; variableCents: number; fixedCents: number; roundingCents: number } | null;
+  gatewayDetail: { estTransactions: number; variableCents: number; fixedCents: number; vatCents: number; roundingCents: number } | null;
+  /** La línea de la pasarela lleva su IVA encima (decisión 173): toda pizarra calculada y lo publicado desde el Sprint 5.20a2. */
+  gatewayVatOnTop: boolean;
   gatewayFeeCents: number;
   goalCents: number;
   categoryExempt: boolean;
@@ -124,16 +137,17 @@ export function findCategory(context: StudioContext, name: string): StudioCatego
  * Candado semántico en vivo: una categoría al 0 % solo vale si el título y la descripción no hablan de equipamiento o infraestructura
  * («ventiladores», «toldos»). Es un filtro de buena fe; el Super-Admin revisa las campañas al 0 % (auditoría `studio.exempt_category_saved`).
  */
-export function evaluateStudioLock(context: StudioContext, draft: Pick<StudioDraft, 'category' | 'title' | 'description'>): SemanticLockView {
+export function evaluateStudioLock(context: StudioContext, draft: Pick<StudioDraft, 'category' | 'title' | 'description'> & { initiativeId?: number | null }): SemanticLockView {
   const requested = findCategory(context, draft.category)?.rule === 'EXEMPT';
-  if (!requested) return { requested: false, blocked: false, term: null };
+  if (!requested) return { requested: false, blocked: false, term: null, slotsExhausted: false };
   const result = evaluateSemanticLock(`${draft.title} ${draft.description}`);
-  return { requested: true, blocked: result.isBlocked, term: result.matchedTerm };
+  const slotsExhausted = !result.isBlocked && !exemptSlotAvailable(context.exemptSlots, draft.initiativeId ?? null);
+  return { requested: true, blocked: result.isBlocked, term: result.matchedTerm, slotsExhausted };
 }
 
 export function computeBudgetBoard(context: StudioContext, draft: StudioDraft): BudgetBoard {
   const lock = evaluateStudioLock(context, draft);
-  const categoryExempt = lock.requested && !lock.blocked;
+  const categoryExempt = lock.requested && !lock.blocked && !lock.slotsExhausted;
   const tco = calculateStudioBudgetTCO({
     costMatCents: draft.costMatCents,
     costInstCents: draft.costInstCents,
@@ -146,7 +160,9 @@ export function computeBudgetBoard(context: StudioContext, draft: StudioDraft): 
     ...(context.exemptionLots ? { exemptionOrder: context.exemptionLots } : {}),
     bracketConfig: context.bracket,
     maintConfig: { active: context.maint.active, perInitCents: context.maint.perInitCents, annualCapCents: context.maint.annualCapCents, alreadyChargedOrReservedCents: context.maint.paidCents },
-    gatewayConfig: { ...context.gateway, defaultDonationTicketCents: context.donationTicketCents }
+    gatewayConfig: { ...context.gateway, defaultDonationTicketCents: context.donationTicketCents },
+    // Toda campaña nueva paga a PAYCOMET con su IVA encima (decisión 173).
+    gatewayVatOnTop: true
   });
   return {
     kind: 'BUDGET',
@@ -160,7 +176,8 @@ export function computeBudgetBoard(context: StudioContext, draft: StudioDraft): 
     rateBps: tco.bracketRateBps,
     bracketFeeCents: tco.bracketFeeCents,
     maintFeeCents: tco.maintFeeCents,
-    gatewayDetail: { estTransactions: tco.estTransactions, variableCents: tco.rawVariableGatewayCents, fixedCents: tco.rawFixedGatewayCents, roundingCents: tco.roundingBufferCents },
+    gatewayDetail: { estTransactions: tco.estTransactions, variableCents: tco.rawVariableGatewayCents, fixedCents: tco.rawFixedGatewayCents, vatCents: tco.gatewayVatOnTopCents, roundingCents: tco.roundingBufferCents },
+    gatewayVatOnTop: true,
     gatewayFeeCents: tco.gatewayFeeCents,
     goalCents: tco.finalGoalCents,
     categoryExempt,

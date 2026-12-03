@@ -124,12 +124,13 @@ describe('QA-A02 · 6 fuentes y alertas con la semilla, leídas de la base de da
     expect(row.isNegativeReturnAlert).toBe(false);
   });
 
-  it('#8 exenta dispara 🚨: KORUM absorbe 62,50 € sin ingresos; las demás alertas son las de la semilla', async () => {
+  it('#8 exenta: KORUM cubre sus 62,50 € de pasarela (decisión 174), sin ingresos y sin 🚨; las demás alertas son las de la semilla', async () => {
     const rows = await seedRows();
     const eight = rows.find((candidate) => candidate.id === 8)!;
     expect(eight.sourcesCents).toEqual({ bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 });
     expect(eight.netRevenueCents).toBe(-6_250);
-    expect(rows.filter((row) => row.isNegativeReturnAlert).map((row) => row.id)).toEqual([8]);
+    expect(eight).toMatchObject({ coveredGatewayCents: 6_250, isNegativeReturnAlert: false, tariffFixApplies: false });
+    expect(rows.filter((row) => row.isNegativeReturnAlert).map((row) => row.id)).toEqual([]);
     // Sin IVA (Sprint 5.20a), la #5 deja de dar 💎: su retorno pasa de +90,13 € a −27,02 € (comisión 285,64 € y mantenimiento 40,50 € de base, 145,50 € de
     // aportación voluntaria ya cobrada, menos 48,66 € de cuota de su línea de pasarela: 422,98 € frente a los 450,00 € que faltan).
     expect(rows.filter((row) => row.isProfitableSelfBoost).map((row) => row.id).sort()).toEqual([1, 2, 7]);
@@ -189,7 +190,7 @@ describe('QA-FIN08 · BI y alertas sin IVA (Sprint 5.20a, decisiones 21 y 161)',
       expect(stored, `iniciativa ${initiative.id}`).toEqual({ goalCents: initiative.goalCents, bracketFeeCents: initiative.bracketFeeCents, maintFeeCents: initiative.maintFeeCents, gatewayFeeCents: initiative.gatewayFeeCents });
       expect(row.sourcesCents.bracketFeeCents, `iniciativa ${initiative.id}`).toBe(withoutVat(initiative.bracketFeeCents));
       expect(row.sourcesCents.maintFeeCents, `iniciativa ${initiative.id}`).toBe(withoutVat(initiative.maintFeeCents));
-      // La #8 absorbe la pasarela entera; las demás, solo la cuota de su línea (decisión 161).
+      // La #8 la cubre KORUM entera (decisión 174); las demás, solo la cuota de su línea (decisión 161), que la semilla publicó con el IVA dentro.
       expect(row.gatewayLossCents, `iniciativa ${initiative.id}`).toBe(initiative.absorbsGatewayCostByKorum ? initiative.gatewayFeeCents : vatOf(initiative.gatewayFeeCents));
     }
     const snapshot = await loadBiSnapshot(db, {});

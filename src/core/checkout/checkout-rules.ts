@@ -43,7 +43,9 @@ export const checkoutInputSchema = z.discriminatedUnion('kind', [
     ...common,
     amountCents: centsSchema.min(DONATION_MIN_CENTS).max(DONATION_MAX_CENTS),
     guaranteeCents: centsSchema.max(GUARANTEE_MAX_CENTS),
-    fiscal: fiscalSchema.nullable()
+    fiscal: fiscalSchema.nullable(),
+    /** Si el pago le dijo que la pasarela la paga KORUM (decisión 174): si ya no es así, se le avisa antes de cobrar (`GATEWAY_CHANGED`). */
+    expectedGatewayCovered: z.boolean().default(false)
   }),
   z.object({
     kind: z.literal('TICKET'),

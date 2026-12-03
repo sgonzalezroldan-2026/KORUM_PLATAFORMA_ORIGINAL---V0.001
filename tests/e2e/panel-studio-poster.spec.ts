@@ -54,16 +54,16 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     await expect(page.getByTestId('studio-blockers')).toContainText('Falta el presupuesto');
     await expect(page.getByTestId('studio-blockers')).toContainText('Los documentos del titular aún no están verificados');
 
-    // --- Pizarra en vivo: 3.800 € + 1.300 € + 10 % = 5.610 €; mantenimiento a 0,00 €; meta 5.874,00 € ---
+    // --- Pizarra en vivo: 3.800 € + 1.300 € + 10 % = 5.610 €; mantenimiento a 0,00 €; meta 5.890,00 € (pasarela de PAYCOMET con su IVA encima, decisión 173) ---
     await page.getByLabel('Presupuesto del proveedor (€)').fill('3800');
     await page.getByLabel('Instalación u obra (€)').fill('1300');
-    await expect(page.getByTestId('studio-goal')).toHaveText(/^5\.874,00\s€$/);
+    await expect(page.getByTestId('studio-goal')).toHaveText(/^5\.890,00\s€$/);
     const lines = page.getByTestId('studio-tco-lines');
     await expect(lines).toContainText(/1\. Importe exento por defecto\s*1\.000,00\s€ al 0\s%/);
     await expect(lines).toContainText(/3\. Resto sujeto a tramo \(4\.610,00\s€ al 4\s%\)\s*184,40\s€/);
     await expect(lines).toContainText(/4\. Cargo de mantenimiento de la plataforma\s*0,00\s€/);
-    await expect(lines).toContainText(/5\. Coste de la pasarela de pago \(Paycomet\)\s*79,60\s€/);
-    await expect(page.getByTestId('studio-gateway-formula')).toContainText(/Suma cuadrada: 5\.610,00\s€ \+ 184,40\s€ \+ 0,00\s€ \+ 79,60\s€ = 5\.874,00\s€/);
+    await expect(lines).toContainText(/5\. Coste de la pasarela de pago \(Paycomet\), con su IVA\s*95,60\s€/);
+    await expect(page.getByTestId('studio-gateway-formula')).toContainText(/Suma cuadrada: 5\.610,00\s€ \+ 184,40\s€ \+ 0,00\s€ \+ 95,60\s€ = 5\.890,00\s€/);
     await expect(page.locator('body')).not.toContainText(/desactivad/i);
     await checkPage(page, isMobile);
 
@@ -86,7 +86,7 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     await category.selectOption('Infraestructura y Confort');
     await page.getByLabel('Título de la iniciativa o del evento').fill('Aulas más frescas y confortables');
     await page.getByLabel('Descripción').fill('Ventilación y sombra para que se estudie mejor.');
-    await expect(page.getByTestId('studio-goal')).toHaveText(/^5\.874,00\s€$/);
+    await expect(page.getByTestId('studio-goal')).toHaveText(/^5\.890,00\s€$/);
 
     // --- Fecha: más de 60 días se avisa junto al campo ---
     await page.getByLabel('Fecha límite').fill(new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10));
@@ -96,7 +96,7 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
 
     // --- Guardar borrador: la campaña existe y la dirección apunta a ella ---
     await page.getByTestId('studio-save').click();
-    await server(page.getByText(/Borrador guardado\. Meta actual: 5\.874,00\s€/)).toBeVisible();
+    await server(page.getByText(/Borrador guardado\. Meta actual: 5\.890,00\s€/)).toBeVisible();
     await expect(page).toHaveURL(/\/estudio\?iniciativa=\d+$/);
     const initiativeId = Number(new URL(page.url()).searchParams.get('iniciativa'));
     expect(initiativeId).toBeGreaterThan(0);
@@ -114,7 +114,7 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     await page.getByTestId('studio-publish').click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toBeFocused();
-    await expect(dialog).toContainText(/meta de 5\.874,00\s€/);
+    await expect(dialog).toContainText(/meta de 5\.890,00\s€/);
     await dialog.getByRole('button', { name: 'No, seguir editando' }).click();
     await expect(dialog).toHaveCount(0);
     await page.getByTestId('studio-publish').click();
@@ -138,7 +138,7 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     await expect(page.getByLabel('Presupuesto del proveedor (€)')).toBeDisabled();
     await expect(page.getByLabel('Título de la iniciativa o del evento')).toBeDisabled();
     await expect(page.getByLabel('Descripción')).toBeEnabled();
-    await expect(page.getByTestId('studio-goal')).toHaveText(/^5\.874,00\s€$/);
+    await expect(page.getByTestId('studio-goal')).toHaveText(/^5\.890,00\s€$/);
     // Publicada, dice desde cuándo conserva las condiciones aceptadas (Sprint 5.18).
     await expect(page.getByTestId('studio-tariff-kept')).toContainText('conserva hasta el final las condiciones económicas que aceptasteis');
     await checkPage(page, isMobile);

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createTranslator } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parsePillarContent, collectFaq } from '@/components/marketing/pillar-content';
 import { simulateImpact, SIMULATOR_AVERAGE_CONTRIBUTION_CENTS, SIMULATOR_LIMITS, SIMULATOR_SPONSOR_LEVEL_CENTS } from '@/core/finance/impact-simulator';
@@ -11,13 +12,22 @@ import { breadcrumbJsonLd, faqJsonLd, organizationJsonLd, serializeJsonLd, websi
 import { buildLlmsTxt } from '@/lib/seo/llms';
 import { absoluteUrl, languageAlternates, localizedPath, MARKETING_CONTENT_UPDATED, MARKETING_PATHS, PILLAR_PAGES } from '@/lib/seo/marketing-routes';
 import { buildPageMetadata, DESCRIPTION_MAX, TITLE_MAX, TITLE_SUFFIX } from '@/lib/seo/metadata';
-import { fillTokens, fillTokensDeep, pricingTokens } from '@/lib/seo/pricing-tokens';
+import { fillTokens, fillTokensDeep, pricingTokens, pricingTokensWith, type PricingTokens } from '@/lib/seo/pricing-tokens';
 import sitemap from '@/app/sitemap';
 import ca from '../../messages/ca.json';
 import en from '../../messages/en.json';
 import es from '../../messages/es.json';
 
 const CATALOGS = { es, ca, en } as const;
+
+/** Las marcas de la web pública como las arma `localizedPricingTokens` en el servidor, con el traductor de cada catálogo (Sprint 5.20a2). */
+const localizedTokens = (locale: Locale, exemptCampaignsPerYear = DEFAULT_PUBLIC_PRICING.exemptCampaignsPerYear): PricingTokens => {
+  const t = createTranslator({ locale, messages: CATALOGS[locale], namespace: 'marketing.pricing' });
+  return pricingTokensWith({ ...DEFAULT_PUBLIC_PRICING, exemptCampaignsPerYear }, locale, {
+    exemptCampaignsClause: t('exemptCampaignsClause', { count: exemptCampaignsPerYear }),
+    socialFaq: String(t.raw(exemptCampaignsPerYear > 0 ? 'socialFaq' : 'socialFaqNone'))
+  });
+};
 
 // El sitemap lee las entidades y las iniciativas públicas: aquí se sustituye la base de datos por datos de prueba.
 const repository = vi.hoisted(() => ({ listIndexableOrganizations: vi.fn(), listIndexableInitiatives: vi.fn() }));
@@ -39,6 +49,7 @@ describe('QA-M01 · simulador de impacto (misma pizarra TCO que el Estudio)', ()
       exemptCap: { maxCents: DEFAULT_PUBLIC_PRICING.exemptCapPerCampaignCents, maxBps: DEFAULT_PUBLIC_PRICING.exemptCapPerCampaignBps },
       bracketConfig: DEFAULT_PUBLIC_PRICING.bracket,
       maintConfig: { active: false, perInitCents: 4900, annualCapCents: 14_700, alreadyChargedOrReservedCents: 0 },
+      gatewayVatOnTop: true,
       gatewayConfig: { pctBps: 100, fixedCents: 9, defaultDonationTicketCents: 2500 }
     });
     expect(result.goalCents).toBe(tco.finalGoalCents);
@@ -150,7 +161,8 @@ describe('formatBps y marcas de tarifas', () => {
       maintActive: p.maintActive,
       maintPerInitCents: p.maintPerInitCents,
       maintAnnualCapCents: p.maintAnnualCapCents,
-      maxCampaignDays: p.maxCampaignDays
+      maxCampaignDays: p.maxCampaignDays,
+      exemptCampaignsPerYear: p.exemptCampaignsPerYear
     }).toEqual({
       exemptLimitCents: defaultOf('exemptLimitCents'),
       bracketMode: defaultOf('bracketMode'),
@@ -167,14 +179,66 @@ describe('formatBps y marcas de tarifas', () => {
       maintActive: defaultOf('maintActive'),
       maintPerInitCents: defaultOf('maintPerInitCents'),
       maintAnnualCapCents: defaultOf('maintAnnualCapCents'),
-      maxCampaignDays: defaultOf('maxCampaignDays')
+      maxCampaignDays: defaultOf('maxCampaignDays'),
+      exemptCampaignsPerYear: defaultOf('exemptCampaignsPerYear')
     });
+  });
+});
+
+describe('QA-FIN15 · la web pública dice cuántas campañas al 0 % hay por curso, con la gramática de cada idioma (Sprint 5.20a2)', () => {
+  const clause = (locale: Locale, count: number) => createTranslator({ locale, messages: CATALOGS[locale], namespace: 'marketing.pricing' })('exemptCampaignsClause', { count });
+
+  it('0, 1 o varias, sin «1 campañas» ni «0 campañas»', () => {
+    expect(clause('es', 3)).toBe('hasta 3 campañas por curso (la siguiente paga la comisión de su tramo)');
+    expect(clause('es', 1)).toBe('una campaña por curso (la siguiente paga la comisión de su tramo)');
+    expect(clause('es', 0)).toBe('por ahora ninguna campaña por curso: todas pagan la comisión de su tramo');
+    expect(clause('ca', 1)).toBe('una campanya per curs (la següent paga la comissió del seu tram)');
+    expect(clause('en', 1)).toBe('one campaign per school year (the next one pays its bracket commission)');
+    expect(clause('en', 12)).toBe('up to 12 campaigns per school year (the next one pays its bracket commission)');
+  });
+
+  it('la etiqueta de la portada dice cuántas por curso y que la pasarela se aplica siempre', () => {
+    const badge = (locale: Locale, count: number) => createTranslator({ locale, messages: CATALOGS[locale], namespace: 'home' })('badgeSocial', { count });
+    expect(badge('es', 3)).toBe('Hasta 3 excursiones, colonias o becas por curso al 0 % de comisión de la plataforma; la pasarela de pago se aplica siempre');
+    expect(badge('es', 1)).toBe('Una excursión, colonia o beca por curso al 0 % de comisión de la plataforma; la pasarela de pago se aplica siempre');
+    expect(badge('ca', 3)).toContain('Fins a 3 excursions');
+    expect(badge('ca', 1)).toContain('Una excursió, colònia o beca per curs');
+    expect(badge('en', 1)).toBe('One school trip, camp or grant per school year at 0% platform commission; the payment gateway cost always applies');
+    expect(badge('en', 3)).toContain('Up to 3 school trips');
+  });
+
+  it('la tabla de precios y la pregunta frecuente llevan la marca {exemptCampaigns} y que la pasarela se aplica siempre', () => {
+    for (const locale of LOCALES) {
+      const pricing = CATALOGS[locale].marketing.pricing as Record<string, string>;
+      expect(pricing.socialValue, locale).toContain('{exemptCampaigns}');
+      expect(pricing.socialFaq, locale).toContain('{exemptCampaigns}');
+      expect(JSON.stringify(CATALOGS[locale].marketing.pages.faq), locale).toContain('{socialFaq}');
+      const faq = localizedTokens(locale).socialFaq ?? '';
+      expect(faq, locale).toContain(String(localizedTokens(locale).exemptCampaigns));
+      expect(faq, locale).not.toMatch(/\{\w+\}/);
+    }
+    expect(localizedTokens('es').socialFaq).toContain('van al 0 % de comisión de la plataforma, hasta 3 campañas por curso');
+  });
+
+  it('con el tope global a 0, ni la tabla de precios ni la FAQ prometen el 0 %, la revisión o el sello', () => {
+    for (const locale of LOCALES) {
+      const pricing = CATALOGS[locale].marketing.pricing as Record<string, string>;
+      // El nombre del sello, tal como lo cita la fila con campañas al 0 %.
+      const seal = (pricing.socialValue ?? '').match(/[«“](.+?)[»”]/)?.[1] ?? '';
+      expect(seal.length, locale).toBeGreaterThan(10);
+      for (const text of [pricing.socialValueNone ?? '', localizedTokens(locale, 0).socialFaq ?? '']) {
+        expect(text.length, locale).toBeGreaterThan(40);
+        expect(text, locale).not.toContain(seal);
+        expect(text, locale).not.toMatch(/^(No|No:)\b/);
+        expect(text, locale).not.toMatch(/\{\w+\}/);
+      }
+    }
   });
 });
 
 describe('QA-SEO01 · contenido de las páginas pilar en los 3 idiomas', () => {
   for (const locale of LOCALES) {
-    const tokens = pricingTokens(DEFAULT_PUBLIC_PRICING, locale);
+    const tokens = localizedTokens(locale);
     const pages = CATALOGS[locale].marketing.pages as Record<string, unknown>;
 
     it(`${locale}: las 8 páginas existen, validan su estructura y no dejan marcas sin sustituir`, () => {

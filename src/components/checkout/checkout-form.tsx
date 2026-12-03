@@ -26,7 +26,7 @@ import { VoucherQuantityField } from './voucher-quantity-field';
  */
 
 type FormError =
-  | { kind: 'email' | 'amount' | 'form' | 'closed' | 'rateLimited' | 'unavailable' | 'network' | 'quantity' | 'changed' | 'terms' | 'termsChanged' }
+  | { kind: 'email' | 'amount' | 'form' | 'closed' | 'rateLimited' | 'unavailable' | 'network' | 'quantity' | 'changed' | 'gatewayChanged' | 'terms' | 'termsChanged' }
   | { kind: 'soldOut'; available: number }
   | { kind: 'fiscal'; detail: Exclude<FiscalError, null> };
 
@@ -38,9 +38,11 @@ export interface CheckoutFormProps {
   /** Se vuelve de un pago rechazado con el certificado pedido: el NIF se vuelve a pedir. */
   askTaxIdAgain: boolean;
   startAction: (payload: unknown) => Promise<CheckoutStart>;
+  /** La pasarela que el pago decía que pagaba KORUM ya no está cubierta (decisión 174): el aviso de la meta superada, que pinta el modal, pasa a decirlo. */
+  onGatewayCoverLost?: () => void;
 }
 
-export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, startAction }: CheckoutFormProps) {
+export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, startAction, onGatewayCoverLost }: CheckoutFormProps) {
   const t = useTranslations('portal.checkout');
   const tTerms = useTranslations('portal.terms');
   const money = useMoney();
@@ -56,6 +58,7 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
   const [pending, startTransition] = useTransition();
   const ready = useHydrated();
   const form = useRef<HTMLFormElement>(null);
+  const messageRef = useRef<HTMLDivElement>(null);
 
   const update = (patch: Partial<CheckoutDraft>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
@@ -116,6 +119,12 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       case 'CHANGED':
         setError({ kind: 'changed' });
         return;
+      case 'GATEWAY_CHANGED':
+        // El texto de la meta superada pasa a decir lo de ahora: la pasarela de este pago ya no la paga KORUM. El siguiente envío ya no lo promete.
+        setError({ kind: 'gatewayChanged' });
+        setOffer((previous) => ({ ...previous, gatewayCovered: false }));
+        onGatewayCoverLost?.();
+        return;
       case 'CLOSED':
         setError({ kind: 'closed' });
         return;
@@ -157,7 +166,10 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       termsRef.current?.scrollIntoView({ block: 'center' });
       return;
     }
-    if (!['email', 'amount', 'fiscal', 'quantity'].includes(error.kind)) return;
+    if (!['email', 'amount', 'fiscal', 'quantity'].includes(error.kind)) {
+      messageRef.current?.focus();
+      return;
+    }
     const invalid = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
     invalid?.focus();
     invalid?.scrollIntoView({ block: 'center' });
@@ -247,8 +259,8 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
               ? t('summary.ticketsAdd', { count: summary.quantity, price: money(offer.ticket.pricing.priceCents), fee: money(summary.feeCents) })
               : t('summary.ticketsInc', { count: summary.quantity, price: money(offer.ticket?.pricing.priceCents ?? 0) })
             : summary.guaranteeCents > 0
-              ? t(offer.goalSurpassed ? 'summary.surplusWithGuarantee' : 'summary.donation', { donation: money(summary.donationCents), guarantee: money(summary.guaranteeCents) })
-              : t(offer.goalSurpassed ? 'summary.surplus' : 'summary.donationOnly', { donation: money(summary.donationCents) })}
+              ? t(offer.goalSurpassed ? (offer.gatewayCovered ? 'summary.surplusWithGuaranteeCovered' : 'summary.surplusWithGuarantee') : 'summary.donation', { donation: money(summary.donationCents), guarantee: money(summary.guaranteeCents) })
+              : t(offer.goalSurpassed ? (offer.gatewayCovered ? 'summary.surplusCovered' : 'summary.surplus') : 'summary.donationOnly', { donation: money(summary.donationCents) })}
         </p>
         <p className="font-corp text-lg font-extrabold text-varsity-navy">
           {`${t('summary.total')}: `}
@@ -257,7 +269,7 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       </div>
 
       {message ? (
-        <div role={fieldError ? 'status' : 'alert'} className="space-y-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-bold text-red-900">
+        <div ref={messageRef} tabIndex={-1} role={fieldError ? 'status' : 'alert'} className="space-y-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-bold text-red-900" data-testid="checkout-form-message">
           <p>{message}</p>
           {error?.kind === 'soldOut' && error.available > 0 ? (
             <button type="button" onClick={() => update({ quantity: clampQuantity(error.available, error.available, vouchers ? maxTickets : undefined) })} className="min-h-11 rounded-lg bg-white px-3 font-extrabold text-varsity-navy underline">

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { payoutFigures, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, requestCampaignPayoutSchema } from '@/core/payouts/campaign-payout-rules';
 
 /** Campaña con presupuesto sin nada recaudado de más (Sprint 5.17b): los campos de la reserva adicional, a cero. */
-const NO_SURPLUS_INPUT = { format: 'BUDGET' as 'BUDGET' | 'TICKETING', goalCents: 0, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0 };
+const NO_SURPLUS_INPUT = { format: 'BUDGET' as 'BUDGET' | 'TICKETING', goalCents: 0, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0, gatewayVatOnTop: false };
 
 /**
  * Sprint 4.4a · reglas puras de la liquidación de una campaña: cifras al céntimo y petición estricta. Desde el Sprint 5.19 (decisiones 36 y 149) la petición ya

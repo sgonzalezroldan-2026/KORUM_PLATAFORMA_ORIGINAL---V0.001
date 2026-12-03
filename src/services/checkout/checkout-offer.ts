@@ -8,6 +8,14 @@ import type { CheckoutOffer } from '@/components/checkout/checkout-draft';
 import type { CheckoutContext } from '@/repositories/checkout.repository';
 
 /**
+ * Si el pago dice que la pasarela la paga KORUM (decisión 174): solo en una campaña con presupuesto que ya superó su meta, como la quinta línea de la ficha
+ * (`publicSurplus`); antes de superarla no se dice a nadie que KORUM la cubre.
+ */
+export function offerGatewayCovered(surpassed: boolean, format: CheckoutContext['format'], absorbsGatewayCostByKorum: boolean): boolean {
+  return surpassed && format === 'BUDGET' && absorbsGatewayCostByKorum;
+}
+
+/**
  * Lo que el checkout enseña a la familia, construido en el servidor con los datos públicos de la ficha y las condiciones de la entidad. Solo
  * datos públicos y derivados: nunca correos de otras personas ni importes internos de la pizarra.
  */
@@ -55,6 +63,7 @@ export function buildCheckoutOffer(input: {
     closedReason,
     // Antes de pagar se avisa de que la meta ya está conseguida y de que lo nuevo va a la reserva adicional del proyecto (decisión 68).
     goalSurpassed: card.surpassed,
+    gatewayCovered: offerGatewayCovered(card.surpassed, context.format, context.absorbsGatewayCostByKorum),
     closesAtIso: detail.closesAtIso,
     paymentsCloseAtIso: detail.paymentsCloseAtIso,
     donation: ticketing ? null : { presetsCents: organization.donationPresetsCents, defaultIdx: organization.defaultDonationIdx },

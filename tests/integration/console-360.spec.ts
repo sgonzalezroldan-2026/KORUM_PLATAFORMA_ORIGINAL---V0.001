@@ -62,6 +62,14 @@ async function organizationWithSigners(overrides: Parameters<typeof createOrgani
 }
 
 /** Campaña recaudando con su cobro y su asiento: la hucha tiene exactamente lo recaudado, como en producción. */
+/**
+ * Un evento con 🚨 (Sprint 5.20a2): unos Gastos de gestión digital a 0 no cubren la pasarela de ninguna entrada. Desde la decisión 174, la campaña cuya pasarela
+ * cubre KORUM ya no sirve de ejemplo: es una decisión del Super-Admin, no un precio mal puesto, y no enciende el 🚨.
+ */
+async function lossMakingEvent(organizationId: string) {
+  return openCampaign(organizationId, 50_000, 20_000, { format: 'TICKETING', ticketSubtype: 'EVENT', ticketFeeMode: 'ADD', ticketPriceCents: 1_000, ticketMax: 50, digitalFeeFixedCents: 0, digitalFeeBps: 0 });
+}
+
 async function openCampaign(organizationId: string, goalCents = 100_000, raisedCents = 85_000, overrides: Parameters<typeof createInitiative>[2] = {}) {
   const initiative = await createInitiative(db, organizationId, { status: 'FUNDRAISING', goalCents, raisedCents, totalContributions: 5, firstPayinAt: new Date(), ...overrides });
   const order = uniqueId('KO');
@@ -370,7 +378,7 @@ describe('QA-A02 · pop-up ejecutivo y corrección de tarifas en 1 clic', () => 
     expect(await db.auditLog.count({ where: { actorUserId: stranger.id, action: 'tenant.access_denied' } })).toBeGreaterThanOrEqual(2);
   });
 
-  it('con la cobertura de pasarela de una campaña publicada no se toca: no hay nada que corregir y no cambia ni una fila', async () => {
+  it('una campaña cuya pasarela cubre KORUM no tiene 🚨 (decisión 174): no hay nada que corregir y no cambia ni una fila', async () => {
     const { organization } = await organizationWithSigners({ customRules: false });
     const { initiative } = await openCampaign(organization.id, 100_000, 85_000, { absorbsGatewayCostByKorum: true, gatewayFeeCents: 6_250 });
     const plan = await previewNegativeReturnFix(db, initiative.id);
@@ -382,14 +390,15 @@ describe('QA-A02 · pop-up ejecutivo y corrección de tarifas en 1 clic', () => 
 
   it('con tarifa propia por debajo de las globales la sube para las próximas campañas, pero la campaña publicada queda como estaba', async () => {
     const { organization } = await organizationWithSigners({ customRules: true, fullIntegrityCheckCents: 0, ticketFeeFixedCents: 10, ticketFeeBps: 300 });
-    const { initiative } = await openCampaign(organization.id, 100_000, 85_000, { absorbsGatewayCostByKorum: true, gatewayFeeCents: 6_250 });
+    const { initiative } = await lossMakingEvent(organization.id);
     const global = await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } });
     const plan = await fixNegativeReturnTariff(db, verified, initiative.id);
     expect(plan.organization).toEqual({ fullIntegrityCheckCents: global.fullIntegrityCheckCents, ticketFeeFixedCents: global.ticketFeeFixedCents });
     const org = await db.organization.findUniqueOrThrow({ where: { id: organization.id } });
     // Sube lo que estaba por debajo; lo que ya era mayor que el global (300 > 200) no se baja.
     expect(org).toMatchObject({ fullIntegrityCheckCents: global.fullIntegrityCheckCents, ticketFeeFixedCents: global.ticketFeeFixedCents, ticketFeeBps: 300 });
-    expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).absorbsGatewayCostByKorum).toBe(true);
+    // El evento ya publicado conserva sus Gastos de gestión digital (decisión 87).
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: initiative.id }, select: { digitalFeeFixedCents: true, digitalFeeBps: true } })).toEqual({ digitalFeeFixedCents: 0, digitalFeeBps: 0 });
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'tariff.negative_return_fixed', targetId: String(initiative.id) } });
     expect(audit.metadataJson).toMatchObject({ organizationBefore: { fullIntegrityCheckCents: 0, ticketFeeFixedCents: 10, ticketFeeBps: 300 }, publishedLeftUntouched: true });
     // Repetirlo ya no hace nada.
@@ -419,19 +428,20 @@ describe('QA-A02 · pop-up ejecutivo y corrección de tarifas en 1 clic', () => 
     // El Auto-Impulso no compensa (no hay comisión), pero sigue pudiéndose hacer aceptando la pérdida, como antes de separar el IVA.
     await expect(executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: false })).rejects.toMatchObject({ reason: 'NOT_PROFITABLE' });
     expect(await executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: false, acceptLoss: true })).toMatchObject({ amountCents: 15_000 });
-    // Si KORUM absorbe la pasarela entera, eso sí enciende el 🚨 y bloquea el Auto-Impulso, como siempre.
-    const absorbed = await openCampaign(organization.id, 100_000, 85_000, { bracketFeeCents: 0, gatewayFeeCents: 1_000, absorbsGatewayCostByKorum: true });
-    const absorbedRow = (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((candidate) => candidate.id === absorbed.initiative.id)!;
-    expect(absorbedRow).toMatchObject({ netRevenueCents: -1_000, assumedGatewayVatCents: 0, isNegativeReturnAlert: true });
-    await expect(executeSelfBoost(db, verified, { initiativeId: absorbed.initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: false, acceptLoss: true })).rejects.toMatchObject({ reason: 'NEGATIVE_RETURN' });
+    // Si KORUM cubre la pasarela entera (decisión 174), es su decisión: cuenta como coste, no enciende el 🚨 y el Auto-Impulso sigue como en cualquier otra.
+    const covered = await openCampaign(organization.id, 100_000, 85_000, { bracketFeeCents: 0, gatewayFeeCents: 1_000, absorbsGatewayCostByKorum: true });
+    const coveredRow = (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((candidate) => candidate.id === covered.initiative.id)!;
+    expect(coveredRow).toMatchObject({ netRevenueCents: -1_000, assumedGatewayVatCents: 0, coveredGatewayCents: 1_000, isNegativeReturnAlert: false, tariffFixApplies: false });
+    await expect(fixNegativeReturnTariff(db, verified, covered.initiative.id)).rejects.toBeInstanceOf(TariffFixNotNeededError);
+    await expect(executeSelfBoost(db, verified, { initiativeId: covered.initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: false })).rejects.toMatchObject({ reason: 'NOT_PROFITABLE' });
   });
 
   it('con una taquilla a la venta, la corrección sube los gastos de gestión de la entidad para las siguientes y la taquilla conserva los suyos (Sprint 5.18, decisión 87)', async () => {
     const { organization } = await organizationWithSigners({ customRules: true, fullIntegrityCheckCents: 0, ticketFeeFixedCents: 0, ticketFeeBps: 0 });
-    const sale = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketPriceCents: 1_000, ticketMax: 50 });
-    const { initiative } = await openCampaign(organization.id, 100_000, 85_000, { absorbsGatewayCostByKorum: true, gatewayFeeCents: 6_250 });
+    // La taquilla toma al publicarse los gastos de su entidad, 0 € (`initiative_digital_fee_locked`): pierde la pasarela en cada entrada y enciende el 🚨.
+    const sale = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'EVENT', ticketFeeMode: 'ADD', ticketPriceCents: 1_000, ticketMax: 50 });
     const global = await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } });
-    const plan = await fixNegativeReturnTariff(db, verified, initiative.id);
+    const plan = await fixNegativeReturnTariff(db, verified, sale.id);
     expect(plan.organization).toEqual({ fullIntegrityCheckCents: global.fullIntegrityCheckCents, ticketFeeFixedCents: global.ticketFeeFixedCents, ticketFeeBps: global.ticketFeeBps });
     expect(plan.publishedLeftUntouched).toBe(true);
     expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ ticketFeeFixedCents: global.ticketFeeFixedCents, ticketFeeBps: global.ticketFeeBps });
@@ -873,7 +883,7 @@ describe('QA-A02 · Auto-Impulso de una campaña que fracasa, con contracargo re
 
   it('el servidor no ejecuta un Auto-Impulso en una campaña con retorno negativo (🚨) aunque llegue acceptLoss', async () => {
     const { organization } = await organizationWithSigners({ customRules: false });
-    const { initiative } = await openCampaign(organization.id, 100_000, 85_000, { absorbsGatewayCostByKorum: true, gatewayFeeCents: 6_250 });
+    const { initiative } = await lossMakingEvent(organization.id);
     const row = (await loadBiSnapshot(db, {})).initiatives.find((candidate) => candidate.id === initiative.id);
     expect(row?.isNegativeReturnAlert).toBe(true);
     await expect(executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 15_000, publiclyDisclosed: true, acceptLoss: true })).rejects.toMatchObject({ reason: 'NEGATIVE_RETURN' });

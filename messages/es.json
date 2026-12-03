@@ -107,7 +107,7 @@
       "title": "Empieza hoy, sin coste de alta",
       "text": "Da de alta tu entidad en tres pasos y empieza a recoger las ideas de tu comunidad."
     },
-    "badgeSocial": "Excursiones, colonias y becas al 0 % de comisión, con el sello «Causa solidaria revisada por KORUM»"
+    "badgeSocial": "{count, plural, one {Una excursión, colonia o beca por curso} other {Hasta # excursiones, colonias o becas por curso}} al 0 % de comisión de la plataforma; la pasarela de pago se aplica siempre"
   },
   "status": {
     "initiative": {
@@ -436,7 +436,7 @@
       "cta": "Ir al panel",
       "openSubject": "¡«{initiative}» ha superado su meta!",
       "openPreheader": "Celebradlo. La campaña sigue abierta hasta su fecha.",
-      "openNext": "La campaña sigue abierta hasta el {date} (hora de España). Lo que llegue a partir de ahora va a la reserva adicional del proyecto, con la comisión de la campaña y el coste de la pasarela de esos pagos ya descontados.",
+      "openNext": "La campaña sigue abierta hasta el {date} (hora de España). Lo que llegue a partir de ahora va a la reserva adicional del proyecto, con la comisión de la campaña y el coste de la pasarela de esos pagos (con su IVA) ya descontados (si KORUM cubre la pasarela de la campaña, esa no se descuenta).",
       "openClose": "Si preferís liquidar ya, cualquiera de las personas firmantes puede cerrarla desde el panel: desde ese momento no admite más pagos.",
       "closedSubject": "«{initiative}» se ha cerrado: ya podéis liquidar",
       "closedEarly": "Una persona firmante ha cerrado «{initiative}» antes de su fecha. Ya no admite pagos.",
@@ -1605,7 +1605,7 @@
           "VOUCHER_TARGET": "Gastos de gestión digital con los {units} vales del objetivo, como mucho"
         },
         "maint": "Mantenimiento de la plataforma",
-        "gateway": "Pasarela de pago (Paycomet)",
+        "gateway": "Pasarela de pago (Paycomet), con su IVA",
         "gatewayCovered": "Pasarela de pago (Paycomet), ya pagada por los Gastos de gestión digital",
         "total": "Total para KORUM y la pasarela de pago",
         "totalSale": {
@@ -1644,6 +1644,7 @@
           "ENTITY": "Desde el {date}, estas tarifas propias de vuestra entidad cambian para todo lo que publiquéis a partir de ese momento:"
         },
         "published": "Lo que ya tenéis publicado no cambia: cada campaña, evento o venta de vales conserva hasta el final las condiciones que aceptasteis al publicarlo.",
+        "gatewayLive": "Con una salvedad: el coste de PAYCOMET se aplica a cada cobro, así que en lo ya publicado la meta no cambia, pero de lo que una campaña recaude por encima de su meta se descuenta el coste real de la pasarela de cada pago, ya con el coste nuevo.",
         "granted": "Lo concedido se respeta durante su plazo: si baja el importe sin comisión o sube el tope anual del mantenimiento, os vale desde el curso siguiente y este curso conserváis lo que teníais. Antes de publicar, el Estudio os enseña siempre las cifras en euros para aceptarlas.",
         "fromTo": "{from} → {to}",
         "keys": {
@@ -1737,6 +1738,27 @@
         "OTHER_BREACH": "Otro incumplimiento de las condiciones"
       },
       "cta": "Escribir a KORUM desde el panel"
+    },
+    "gatewayCover": {
+      "covered": {
+        "subject": "KORUM cubre la pasarela de pago de «{title}»",
+        "preheader": "Al liquidar, recibiréis también la línea de la pasarela de pago.",
+        "title": "KORUM cubre la pasarela de pago",
+        "body": "KORUM ha decidido pagar el coste de la pasarela de pago (PAYCOMET) de «{title}». Al liquidar la campaña recibiréis también la línea de la pasarela de la meta, {amount}, en lugar de que se retenga; si recaudáis más de la meta, tampoco se retiene la pasarela de lo recaudado de más."
+      },
+      "uncovered": {
+        "subject": "La pasarela de pago de «{title}» vuelve a retenerse al liquidar",
+        "preheader": "La campaña vuelve a lo que se publicó.",
+        "title": "La pasarela de pago vuelve a retenerse",
+        "body": "KORUM ha dejado de cubrir la pasarela de pago de «{title}» antes de que se pidiera su liquidación. Al liquidar, la línea de la pasarela de la meta, {amount}, vuelve a retenerse, como se publicó; si recaudáis más de la meta, también se retiene la pasarela de lo que se pague por encima de ella desde ahora (la de los pagos hechos mientras KORUM la cubría la sigue pagando KORUM)."
+      },
+      "note": "Explicación de KORUM: {note}",
+      "goalUnchanged": "La meta y las cuatro líneas del desglose público de la campaña no cambian.",
+      "facts": {
+        "campaign": "Campaña",
+        "gateway": "Línea de la pasarela de pago"
+      },
+      "cta": "Abrir la campaña en el Estudio"
     }
   },
   "nav": {
@@ -1862,7 +1884,7 @@
       "figures": [
         "Alta de entidades: gratis.",
         "Cada curso tenéis {exempt} sin comisión durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después), para vuestras campañas del primer trimestre; después, {t1Rate}, {t2Rate} o {t3Rate} según el tamaño de la iniciativa (tramos hasta {t1Max} y {t2Max}).",
-        "Pasarela de pago: {gatewayRate} más {gatewayFixed} por aportación, incluida en la meta que ven las familias.",
+        "Pasarela de pago: {gatewayRate} más {gatewayFixed} por aportación, con su IVA, incluida en la meta que ven las familias.",
         "Entradas: «Gastos de gestión digital» de {ticketFixed} más el {ticketRate} del precio.",
         "Patrocinio de comercios: el 100 % del nivel elegido llega a la iniciativa; el fee de gestión publicitaria ({sponsorFee} más IVA) se suma encima.",
         "Duración máxima de una campaña: {maxDays} días."
@@ -1889,7 +1911,7 @@
       "maintOff": "Sin cuota de mantenimiento",
       "maintOn": "{maintFee} por campaña, con un tope anual de {maintCap}",
       "gatewayLabel": "Pasarela de pago (Paycomet)",
-      "gatewayValue": "{gatewayRate} más {gatewayFixed} por aportación, incluidos en la meta que ven las familias",
+      "gatewayValue": "{gatewayRate} más {gatewayFixed} por aportación, con su IVA, incluidos en la meta que ven las familias",
       "ticketsLabel": "Entradas",
       "ticketsValue": "«Gastos de gestión digital»: {ticketFixed} más el {ticketRate} del precio, siempre desglosados antes de pagar",
       "sponsorsLabel": "Patrocinio de comercios",
@@ -1902,7 +1924,11 @@
       "durationValue": "{maxDays} días desde su publicación",
       "disclaimer": "La meta final de cada iniciativa la calcula el Estudio de la entidad con su presupuesto real; el simulador de la portada da una estimación.",
       "socialLabel": "Causas solidarias: excursiones, colonias, viajes de estudios, becas y donaciones",
-      "socialValue": "0 % de comisión. KORUM las revisa en un máximo de 5 días y, si las aprueba, llevan el sello «Causa solidaria revisada por KORUM», que da confianza a las familias",
+      "socialValue": "0 % de comisión de la plataforma, {exemptCampaigns}; la pasarela de pago se aplica siempre. KORUM las revisa en un máximo de 5 días y, si las aprueba, llevan el sello «Causa solidaria revisada por KORUM», que da confianza a las familias",
+      "socialValueNone": "Por ahora, con carácter general, la comisión de su tramo, como el resto de campañas; la pasarela de pago se aplica siempre",
+      "exemptCampaignsClause": "{count, plural, =0 {por ahora ninguna campaña por curso: todas pagan la comisión de su tramo} one {una campaña por curso (la siguiente paga la comisión de su tramo)} other {hasta # campañas por curso (la siguiente paga la comisión de su tramo)}}",
+      "socialFaq": "No: las causas solidarias (excursiones y salidas, viajes de estudios, actividades de la comunidad, becas y donaciones a una ONG) van al 0 % de comisión de la plataforma, {exemptCampaigns}; la pasarela de pago se aplica siempre. Al publicarlas indicáis a qué va el dinero y a quién se pagará, y si queréis adjuntáis el presupuesto o la reserva. KORUM las revisa en un máximo de 5 días; si las aprueba, se publican con el sello «Causa solidaria revisada por KORUM», y si no responde a tiempo, se publican solas.",
+      "socialFaqNone": "Ahora, con carácter general, sí: pagan la comisión de su tramo, como el resto de campañas, y la pasarela de pago se aplica siempre. Si KORUM vuelve a abrir campañas al 0 %, la página de precios dirá cuántas por curso.",
       "vouchersLabel": "Vales",
       "vouchersValue": "«Gastos de gestión digital»: {voucherFixed} más el {voucherRate} de cada compra (no por vale), siempre desglosados antes de pagar",
       "inForceSince": "Tarifas vigentes desde el {date}.",
@@ -1929,7 +1955,7 @@
             "title": "Quién firma y quién cobra",
             "paragraphs": [
               "Un colegio público participa siempre a través de su AMPA/AFA, que es la entidad titular de los fondos. Los colegios concertados y privados se dan de alta a través de su titular.",
-              "Por defecto, aprobar una idea y liberar fondos exige la firma de dos personas distintas: la dirección del centro y la presidencia del AMPA/AFA; la entidad puede decidir, bajo su responsabilidad, que firme solo la dirección. El dinero se cobra con Paycomet, queda retenido hasta lograr la meta y se paga a la entidad o directamente a su proveedor con la factura delante."
+              "Por defecto, aprobar una idea y liberar fondos exige la firma de dos personas distintas: la dirección del centro y la presidencia del AMPA/AFA; la entidad puede decidir, bajo su responsabilidad, que firme solo la dirección. El dinero se cobra con Paycomet, queda retenido hasta lograr la meta y se entrega a la cuenta verificada de la entidad, que paga a su proveedor."
             ]
           },
           {
@@ -2113,7 +2139,7 @@
           {
             "title": "Qué pasa con el dinero",
             "paragraphs": [
-              "Los cobros los procesa Paycomet y el dinero queda retenido hasta lograr la meta. KORUM lo registra en un libro mayor de doble partida, al céntimo. Si una campaña supera su meta, sigue abierta hasta su fecha y lo que se recauda de más va a la entidad como reserva adicional del proyecto, descontados la comisión de la campaña y el coste de la pasarela de esos pagos."
+              "Los cobros los procesa Paycomet y el dinero queda retenido hasta lograr la meta. KORUM lo registra en un libro mayor de doble partida, al céntimo. Si una campaña supera su meta, sigue abierta hasta su fecha y lo que se recauda de más va a la entidad como reserva adicional del proyecto, descontados la comisión de la campaña y el coste de la pasarela de esos pagos, con su IVA."
             ]
           },
           {
@@ -2235,7 +2261,7 @@
               },
               {
                 "q": "¿Y si la iniciativa supera su meta?",
-                "a": "Sigue abierta hasta su fecha límite, como en las plataformas de micromecenazgo habituales. Antes de pagar, quien aporta ve que la meta ya está conseguida y que lo que aporte va a la reserva adicional del proyecto. Esa reserva la recibe la entidad con la comisión de la campaña y el coste de la pasarela de esos pagos ya descontados. La entidad puede cerrar la campaña antes, con una firma, para liquidarla ya. Los pagos de toda iniciativa se cierran 20 minutos antes de su hora de cierre, y un pago confirmado después del cierre se devuelve entero."
+                "a": "Sigue abierta hasta su fecha límite, como en las plataformas de micromecenazgo habituales. Antes de pagar, quien aporta ve que la meta ya está conseguida y que lo que aporte va a la reserva adicional del proyecto. Esa reserva la recibe la entidad con la comisión de la campaña y el coste de la pasarela de esos pagos (con su IVA) ya descontados. La entidad puede cerrar la campaña antes, con una firma, para liquidarla ya. Los pagos de toda iniciativa se cierran 20 minutos antes de su hora de cierre, y un pago confirmado después del cierre se devuelve entero."
               },
               {
                 "q": "¿Cuánto dura una campaña?",
@@ -2252,7 +2278,7 @@
               },
               {
                 "q": "¿Las excursiones, las colonias y las becas pagan comisión?",
-                "a": "No: las causas solidarias (excursiones y salidas, viajes de estudios, actividades de la comunidad, becas y donaciones a una ONG) van al 0 % de comisión. Al publicarlas indicáis a qué va el dinero y a quién se pagará, y si queréis adjuntáis el presupuesto o la reserva. KORUM las revisa en un máximo de 5 días; si las aprueba, se publican con el sello «Causa solidaria revisada por KORUM», y si no responde a tiempo, se publican solas."
+                "a": "{socialFaq}"
               },
               {
                 "q": "¿Puede darse de alta un colegio público?",
@@ -4352,8 +4378,9 @@
         "line3Exempt": "3. Comisión de la plataforma (categoría al 0 %)",
         "line4": "4. Cargo de mantenimiento de la plataforma",
         "line5": "5. Coste de la pasarela de pago (Paycomet)",
+        "line5VatOnTop": "5. Coste de la pasarela de pago (Paycomet), con su IVA",
         "gatewayCoveredNote": "El coste de la pasarela de pago está cubierto: no se resta de lo que recibe la entidad.",
-        "gatewayFormula": "Cómo se calcula: {pct} variable sobre {subtotal} ({variable}) + {count, plural, one {# aportación estimada} other {# aportaciones estimadas}} (según la aportación sugerida de {ticket}) × {fixed} ({fixedTotal}) + {rounding} de redondeo al euro. Suma cuadrada: {net} + {fee} + {maint} + {gateway} = {goal}.",
+        "gatewayFormula": "Cómo se calcula: {pct} variable sobre {subtotal} ({variable}) + {count, plural, one {# aportación estimada} other {# aportaciones estimadas}} (según la aportación sugerida de {ticket}) × {fixed} ({fixedTotal}) + {vat} de IVA (21 %) sobre ese coste de PAYCOMET + {rounding} de redondeo al euro. Suma cuadrada: {net} + {fee} + {maint} + {gateway} = {goal}.",
         "ticketGross": "Recaudación bruta del aforo (aforo × precio)",
         "ticketModelTitle": "Gastos de gestión digital (taquilla con QR)",
         "ticketDigitalFee": "Gastos de gestión digital por entrada",
@@ -4381,7 +4408,8 @@
         "exemptNone": "Ahora no os queda importe sin comisión: lo del curso ya se usó o caducó. Lo veis con sus fechas en la cabecera del panel.",
         "ticketGatewayNotCovered": "Coste de la pasarela (la gestión no lo cubre)",
         "gatewayNotCoveredZero": "Por cada entrada, los Gastos de gestión digital, sin su IVA, pagan justo el cobro de PAYCOMET, sin ningún margen.",
-        "goalCap": "Meta máxima de vuestra entidad: {cap}"
+        "goalCap": "Meta máxima de vuestra entidad: {cap}",
+        "exemptGatewayNote": "0 % de comisión de la plataforma: KORUM no cobra comisión por esta campaña. El coste de la pasarela de pago (PAYCOMET), con su IVA, se aplica siempre, porque es de un tercero y no de KORUM."
       },
       "blockers": {
         "title": "Para publicar falta:",
@@ -4423,7 +4451,7 @@
         "PROBLEMS": "No se ha guardado. Corregid esto primero:",
         "BLOCKED": "Se ha guardado el borrador, pero aún no se puede publicar:",
         "NOT_EDITABLE": "Esta campaña ya no se puede editar.",
-        "STALE_BOARD": "Las cifras de la campaña han cambiado desde que abristeis la pizarra (los cupos de la entidad: exento, beca o tope del mantenimiento). Hemos recalculado la pizarra: revisadla y volved a aceptar las condiciones para publicar.",
+        "STALE_BOARD": "Las cifras de la campaña han cambiado desde que abristeis la pizarra (los cupos de la entidad: exento, beca, tope del mantenimiento o campañas al 0 % del curso). Hemos recalculado la pizarra: revisadla y volved a aceptar las condiciones para publicar.",
         "QUOTA": "La entidad ya no tiene cupo suficiente para esta campaña. Se ha guardado el borrador: revisad la pizarra.",
         "NOT_PUBLISHABLE": "No se ha podido publicar ahora. Se ha guardado el borrador: revisad que todo esté completo e intentadlo de nuevo.",
         "TOO_MANY_DRAFTS": "Hay demasiados borradores abiertos. Publicad o terminad alguno antes de crear otro.",
@@ -4724,7 +4752,7 @@
           "VOUCHER_TARGET": "Gastos de gestión digital con los {units} vales del objetivo, como mucho"
         },
         "maint": "Cargo de mantenimiento de la plataforma",
-        "gateway": "Coste de la pasarela de pago (Paycomet)",
+        "gateway": "Coste de la pasarela de pago (Paycomet), con su IVA",
         "total": "Total para KORUM y la pasarela de pago",
         "totalSale": {
           "EVENT": "Total para KORUM y la pasarela si se vende todo el aforo",
@@ -4735,7 +4763,7 @@
           "ADD": "Los Gastos de gestión digital los paga quien compra, encima del precio.",
           "INC": "Los Gastos de gestión digital van dentro del precio: salen de lo que recibe la entidad."
         },
-        "overGoal": "Si la campaña supera su meta, lo recaudado de más paga el mismo {rate} y el coste real de su pasarela.",
+        "overGoal": "Si la campaña supera su meta, lo recaudado de más paga el mismo {rate} y el coste real de su pasarela, con su IVA encima.",
         "title": {
           "BUDGET": "Condiciones económicas de esta campaña",
           "EVENT": "Condiciones económicas de este evento",
@@ -4765,6 +4793,13 @@
           "EVENT": "Este evento conserva hasta el final las condiciones económicas que aceptasteis el {date}, aunque KORUM cambie sus tarifas.",
           "VOUCHER": "Esta venta de vales conserva hasta el final las condiciones económicas que aceptasteis el {date}, aunque KORUM cambie sus tarifas."
         }
+      },
+      "exemptSlots": {
+        "left": "{left, plural, =0 {No os quedan campañas al 0 % este curso.} one {Os queda # campaña al 0 % este curso (de {cap}), contando esta.} other {Os quedan # campañas al 0 % este curso (de {cap}), contando esta.}}",
+        "holder": "Esta campaña ya tiene su plaza de las campañas al 0 % del curso.",
+        "gatewayAlways": "El 0 % es de la comisión de la plataforma; la pasarela de pago se aplica siempre.",
+        "exhaustedTitle": "{cap, plural, =0 {Vuestra entidad no tiene campañas al 0 % este curso.} other {Ya habéis usado {used, plural, one {# campaña} other {# campañas}} al 0 % de este curso (tope: {cap}).}}",
+        "exhaustedBody": "{cap, plural, =0 {Esta campaña se publica como una campaña normal, con la comisión de su tramo (y lo que os quede de importe exento y de beca), sin pasar por la revisión. La pizarra ya lo aplica.} other {Esta campaña se publica como una campaña normal, con la comisión de su tramo (y lo que os quede de importe exento y de beca), sin pasar por la revisión. La pizarra ya lo aplica. Una plaza vuelve si una campaña al 0 % se rechaza, se retira, se descarta su borrador o se devuelve.}}"
       }
     },
     "payouts": {
@@ -5597,7 +5632,7 @@
     },
     "kpi": {
       "realTitle": "Ingresos reales (lo ya cobrado)",
-      "realHelp": "Salen del libro mayor: solo cuentan los cobros realizados, sin proyecciones, y sin IVA (el IVA que KORUM cobra dentro de sus importes no es ingreso suyo). No dependen del trimestre elegido. Los costes asumidos son la pasarela que paga KORUM (también el IVA de la línea de la pasarela que retiene al liquidar), el Auto-Impulso y los contracargos.",
+      "realHelp": "Salen del libro mayor: solo cuentan los cobros realizados, sin proyecciones, y sin IVA (el IVA que KORUM cobra dentro de sus importes no es ingreso suyo). No dependen del trimestre elegido. Los costes asumidos son la pasarela que paga KORUM (la que decide cubrir y, en las campañas publicadas con el IVA dentro, el IVA de la línea de la pasarela que retiene al liquidar), el Auto-Impulso y los contracargos.",
       "realSources": "Ingresos de las 6 fuentes (sin IVA)",
       "realCosts": "Costes asumidos por KORUM",
       "realNet": "Ingreso neto real",
@@ -5628,7 +5663,7 @@
       },
       "sourcesTotal": "Total de las 6 fuentes",
       "cost": {
-        "gateway": "Coste de pasarela asumido (con el IVA de la línea que KORUM retiene)",
+        "gateway": "Coste de pasarela asumido (la que KORUM cubre y, en lo publicado con el IVA dentro, el IVA de la línea que retiene)",
         "autoBoost": "Auto-Impulso aportado por KORUM",
         "chargebacks": "Contracargos asumidos",
         "sunk": "Auto-Impulso y contracargos ya asentados en campañas abiertas"
@@ -5916,7 +5951,7 @@
         "BRACKET_RATES_NOT_DECREASING": "Las tarifas por tramos no bajan al subir de tramo ({t1Bps} · {t2Bps} · {t3Bps}): es lo contrario de un descuento por volumen.",
         "SOURCE_NEGATIVE_MARGIN": "Esta fuente acumula un margen de {marginCents} (ingreso sin IVA menos la pasarela de sus cobros).",
         "EXEMPT_CAP_NO_REVENUE": "Con los topes elegidos, una entidad con la exención más alta ({maxExemptCents}) puede hacer una campaña de {netCents} sin pagar comisión: usa {exemptCents} exentos. Baja el porcentaje ({capBps}) o el importe ({capCents}) del tope por campaña.",
-        "EXEMPT_CAP_NEGATIVE": "Con los topes elegidos, una campaña de {netCents} con {exemptCents} exentos paga {feeCents} de comisión ({feeBaseCents} sin IVA), y la pasarela que su meta no cubre si todas las aportaciones son de 5 €, contando que KORUM asume el IVA de esa línea, es {uncoveredCents}: KORUM perdería {lossCents}. Baja el porcentaje ({capBps}) o el importe ({capCents}) del tope por campaña."
+        "EXEMPT_CAP_NEGATIVE": "Con los topes elegidos, una campaña de {netCents} con {exemptCents} exentos paga {feeCents} de comisión ({feeBaseCents} sin IVA), y la pasarela que su meta no cubre si todas las aportaciones son de 5 €, contando solo la base de su línea (la campaña paga encima el IVA de PAYCOMET), es {uncoveredCents}: KORUM perdería {lossCents}. Baja el porcentaje ({capBps}) o el importe ({capCents}) del tope por campaña."
       },
       "adjust": "Ajustar",
       "accept": "Aceptar y registrar",
@@ -5999,14 +6034,14 @@
       "matching": "bolsa Matching 2x",
       "sponsorAmount": "{amount} íntegros (+{fee} de gestión de KORUM)",
       "negativeTitle": "¡Peligro de retorno negativo para KORUM! ({net})",
-      "negativeText": "Esta iniciativa no deja ingresos a KORUM y KORUM está asumiendo {loss} de coste de pasarela de pago (la línea entera si KORUM la absorbe; si la retiene al liquidar, el IVA de esa línea).",
+      "negativeText": "Esta iniciativa no deja ingresos a KORUM y KORUM está asumiendo {loss} de coste de pasarela de pago (lo pagado a PAYCOMET que la línea de la pasarela o los Gastos de gestión digital no recuperan: en una campaña que no se consigue, el coste de devolver; en una conseguida, lo que PAYCOMET cobró por encima de lo estimado en su línea; en entradas o vales, lo que los Gastos de gestión digital no cubren).",
       "analysisTitle": "Rentabilidad y Auto-Impulso de KORUM",
       "analysisProfitable": "¡Auto-Impulso rentable!",
       "missing": "Falta para llegar al 100 %",
       "netAt100": "Neto de KORUM al completarse la meta (sin IVA)",
       "assumedGatewayVat": "De ese neto, IVA de la línea de PAYCOMET que asume KORUM (no enciende la alerta)",
       "returnAfterBoost": "Retorno tras aportar lo que falta",
-      "returnHint": "El retorno cuenta, sin IVA, lo ya cobrado más la comisión de tramos y el mantenimiento que se liquidan al completar la meta, menos el IVA de la línea de la pasarela, que asume KORUM. No cuenta nada proyectado ni el fee de patrocinio ya cobrado, que KORUM conserva aporte o no.",
+      "returnHint": "El retorno cuenta, sin IVA, lo ya cobrado más la comisión de tramos y el mantenimiento que se liquidan al completar la meta, menos la pasarela que KORUM cubre y, en lo publicado con el IVA dentro, el IVA de la línea de la pasarela, que asume KORUM. No cuenta nada proyectado ni el fee de patrocinio ya cobrado, que KORUM conserva aporte o no.",
       "recoverableNote": "Ya hay un Auto-Impulso anterior de {amount} en esta campaña. Si la campaña no se consigue, vuelve a KORUM; si aportas ahora y la completas, ya no vuelve. Por eso se resta del retorno.",
       "previousTitle": "Auto-Impulsos ya aportados",
       "previousItem": "{amount} el {date} · {visibility}",
@@ -6064,7 +6099,39 @@
       "genericTitle": "Ficha de la iniciativa",
       "retry": "Reintentar",
       "negativeTextSunk": "Esta iniciativa no deja ingresos a KORUM porque KORUM ya ha asumido {sunk} entre Auto-Impulso y contracargos de esta campaña. No es un problema de tarifas: es un coste ya gastado.",
-      "negativeTextBoth": "Esta iniciativa no deja ingresos a KORUM: KORUM asume {loss} de coste de pasarela de pago y ya ha gastado {sunk} entre Auto-Impulso y contracargos de esta campaña."
+      "negativeTextBoth": "Esta iniciativa no deja ingresos a KORUM: KORUM asume {loss} de coste de pasarela de pago y ya ha gastado {sunk} entre Auto-Impulso y contracargos de esta campaña.",
+      "coveredGateway": "De ese neto, pasarela que cubre KORUM (no enciende la alerta)",
+      "gatewayCover": {
+        "title": "Pasarela de pago (PAYCOMET)",
+        "statusRetained": "La línea de la pasarela de la meta ({line}) y la pasarela de lo recaudado por encima de la meta, si lo hay (salvo la de los pagos hechos mientras KORUM la cubría), se retienen al liquidar, como se publicó.",
+        "statusCovered": "KORUM cubre la pasarela de esta campaña desde el {date}: al liquidar, la entidad recibe también la línea de la pasarela ({line}), tampoco se retiene la de lo recaudado por encima de la meta y KORUM paga a PAYCOMET (unos {cost} por la meta).",
+        "statusLegacy": "Esta campaña se publicó con KORUM asumiendo la pasarela: su línea ({line}) no está dentro de la meta y KORUM paga a PAYCOMET (unos {cost} por la meta, y también la pasarela de lo recaudado por encima de ella).",
+        "explainCover": "Si KORUM la cubre, la meta y las cuatro líneas del desglose público no cambian; al liquidar, la entidad recibe también los {line} de la línea de la pasarela, tampoco se retiene la de lo recaudado por encima de la meta y KORUM paga a PAYCOMET (unos {cost} por la meta). El BI lo cuenta como coste, sin encender el 🚨. Quienes firman reciben el aviso con tu explicación.",
+        "explainUncover": "Si dejas de cubrirla, al liquidar se vuelve a retener la línea de la pasarela ({line}) y la pasarela de lo que se recaude por encima de la meta desde ahora, como se publicó; la de los pagos hechos mientras KORUM la cubría la sigue pagando KORUM. Quienes firman reciben el aviso con tu explicación.",
+        "noteLabel": "Explicación para la entidad",
+        "noteHint": "De {min} a {max} caracteres ({count, plural, one {# escrito} other {# escritos}}), sin emails, teléfonos, cuentas, DNI, enlaces ni nombres de personas: les llega a quienes firman.",
+        "cover": "KORUM cubre la pasarela",
+        "uncover": "Dejar de cubrir la pasarela",
+        "running": "Guardando…",
+        "locked": "Ya no se puede cambiar. Solo se puede cambiar mientras la campaña recauda o está conseguida, si no se ha rehecho por votación y antes de pedir su liquidación.",
+        "lockedLegacy": "No se puede dejar de cubrir: la pasarela nunca entró en su meta, así que retenerla al liquidar le quitaría ese dinero al proyecto.",
+        "doneCovered": "Hecho: KORUM cubre la pasarela de esta campaña. Quienes firman reciben el aviso.",
+        "doneUncovered": "Hecho: la pasarela de esta campaña vuelve a retenerse al liquidar. Quienes firman reciben el aviso.",
+        "reauthLink": "Volver a pasar el segundo factor",
+        "problem": {
+          "INVALID": "Escribe una explicación de {min} a {max} caracteres, sin emails, teléfonos, cuentas, DNI, enlaces ni nombres de personas.",
+          "NOT_FOUND": "No se encuentra la campaña. Recarga la página.",
+          "NOT_BUDGET": "Solo se puede en una campaña con presupuesto.",
+          "NOT_OPEN": "Solo se puede en una campaña recaudando o conseguida.",
+          "RESIZED": "Esta campaña se rehízo por votación: su reparto ya se calculó y ya no se puede cambiar.",
+          "LINE_OUTSIDE_GOAL": "La pasarela de esta campaña no está dentro de su meta (se publicó con KORUM asumiéndola): no se puede cambiar quién la paga.",
+          "PAYOUT_REQUESTED": "Ya se ha pedido la liquidación de esta campaña: ya no se puede cambiar.",
+          "STALE": "Otra persona lo ha cambiado mientras tanto: te enseñamos cómo está ahora. Revísalo antes de volver a cambiarlo.",
+          "REAUTH_REQUIRED": "Por seguridad, vuelve a pasar el segundo factor.",
+          "FAILED": "No se ha podido guardar. Vuelve a intentarlo."
+        },
+        "statusNoPayout": "Esta campaña no se va a liquidar: se ha devuelto o cancelado, así que no hay pasarela que retener ni que cubrir."
+      }
     },
     "entities": {
       "metaTitle": "Entidades · Consola",
@@ -6534,6 +6601,14 @@
       "goalCap": {
         "title": "Meta máxima",
         "hint": "Si la entidad tiene la suya, manda sobre la global, aunque sea más alta o más baja (por ejemplo, para la primera campaña de una entidad nueva). Solo afecta a lo que se publique desde ahora."
+      },
+      "exemptSlots": {
+        "title": "Campañas al 0 % por curso",
+        "hint": "Si la entidad tiene su propio tope, manda sobre el global, más alto o más bajo. Una campaña ocupa su plaza desde que se envía a revisión; la recupera si se rechaza, se retira, se descarta su borrador o se devuelve el 100 %."
+      },
+      "gatewayRates": {
+        "title": "Coste de PAYCOMET de esta entidad",
+        "hint": "Si PAYCOMET le aplica a esta entidad un coste distinto, escríbelo aquí. Vale desde ahora para todo lo de la entidad: la línea de la pasarela de las campañas que publique, el margen de sus entradas y vales y el coste que se anota en cada cobro, también en lo ya publicado (lo publicado conserva su meta). Es una tarifa: quienes firman reciben el aviso por email."
       }
     },
     "splits": {
@@ -6590,7 +6665,8 @@
         "categorias": "Categorías",
         "campanas-exentas": "Campañas al 0 %",
         "meta-maxima": "Meta máxima",
-        "contracargos": "Contracargos"
+        "contracargos": "Contracargos",
+        "campanas-al-0": "Tope de campañas al 0 %"
       },
       "unit": {
         "eur": "€",
@@ -6666,7 +6742,7 @@
           "capCentsHint": "Para no limitar por importe, pon uno igual o mayor que el exento más la beca de Oro.",
           "capBps": "Tope por campaña, en % de lo que recibe la entidad",
           "capBpsHint": "100 % es sin límite por porcentaje. Manda el menor de los dos.",
-          "categoryNote": "Las categorías al 0 % no tienen tope: siguen sin comisión. {count, plural, =0 {Ahora no hay ninguna campaña al 0 % recaudando.} one {Ahora hay # campaña al 0 % recaudando: la ves abajo, en «Campañas al 0 % para revisar».} other {Ahora hay # campañas al 0 % recaudando: las ves abajo, en «Campañas al 0 % para revisar».}}"
+          "categoryNote": "Las categorías al 0 % no tienen tope por campaña: siguen sin comisión mientras a la entidad le queden campañas al 0 % del curso. {count, plural, =0 {Ahora no hay ninguna campaña al 0 % recaudando.} one {Ahora hay # campaña al 0 % recaudando: la ves abajo, en «Campañas al 0 % para revisar».} other {Ahora hay # campañas al 0 % recaudando: las ves abajo, en «Campañas al 0 % para revisar».}}"
         }
       },
       "guarantee": {
@@ -6789,6 +6865,10 @@
       "chargebackFee": {
         "title": "Tasa por contracargo",
         "hint": "Coste de KORUM, no una tarifa: no cambia la fecha de «vigentes desde» ni se avisa a las entidades."
+      },
+      "exemptSlots": {
+        "title": "Campañas al 0 % por curso",
+        "hint": "Cuántas campañas de una categoría al 0 % puede enviar cada entidad en un curso. La siguiente se publica con la comisión de su tramo. Una entidad con su propio tope (en su ficha 360º) usa el suyo. Lo ya enviado conserva su plaza."
       }
     },
     "support": {
@@ -7540,8 +7620,8 @@
       "autoNote": "Si no decides antes del {date}, se publica sola y sin sello.",
       "bannerTitle": "{count, plural, one {# campaña al 0 % espera tu revisión} other {# campañas al 0 % esperan tu revisión}}",
       "bannerDueSoon": "{count, plural, one {# se publica sola en menos de un día.} other {# se publican solas en menos de un día.}}",
-      "bannerText": "Si no respondes en 5 días, se publican solas y sin sello.",
-      "bannerLink": "Revisarlas",
+      "bannerText": "{count, plural, one {Si no respondes en 5 días, se publica sola y sin sello.} other {Si no respondes en 5 días, se publican solas y sin sello.}}",
+      "bannerLink": "{count, plural, one {Revisar la campaña} other {Revisar las campañas}}",
       "decision": {
         "label": "Decisión sobre «{title}»",
         "question": "¿Qué decides?",
@@ -7787,6 +7867,37 @@
       "save": "Guardar la tasa",
       "saving": "Guardando…",
       "saved": "Tasa por contracargo guardada: {amount}."
+    },
+    "exemptSlots": {
+      "label": "Campañas al 0 % por curso",
+      "global": {
+        "current": "Ahora: {count, plural, =0 {ninguna campaña al 0 %} one {# campaña al 0 % por curso} other {# campañas al 0 % por curso}}.",
+        "hint": "Un número entero. 0 deja a todas las entidades sin campañas al 0 % (salvo las que tengan su propio tope).",
+        "error": "Escribe un número entero entre 0 y {max}."
+      },
+      "organization": {
+        "own": "Ahora: la entidad tiene su propio tope, {count, plural, =0 {ninguna campaña al 0 %} one {# campaña al 0 % por curso} other {# campañas al 0 % por curso}}. Este curso {used, plural, =0 {no ha enviado ninguna todavía} one {lleva # enviada} other {lleva # enviadas}}.",
+        "inherits": "Ahora: sin tope propio; aplica el global, {count, plural, =0 {ninguna campaña al 0 %} one {# por curso} other {# por curso}}. Este curso {used, plural, =0 {no ha enviado ninguna todavía} one {lleva # enviada} other {lleva # enviadas}}.",
+        "hint": "Déjalo vacío para que siga el global.",
+        "error": "Escribe un número entero entre 0 y {max}, o déjalo vacío.",
+        "savedNone": "Tope propio quitado: aplica el global."
+      },
+      "saved": "Guardado: {count, plural, =0 {ninguna campaña al 0 %} one {# campaña al 0 % por curso} other {# campañas al 0 % por curso}}.",
+      "save": "Guardar el tope",
+      "saving": "Guardando…"
+    },
+    "gatewayRates": {
+      "rates": "{pct} + {fixed} por cobro",
+      "own": "Ahora: la entidad tiene su propio coste, {rates}.",
+      "inherits": "Ahora: sin coste propio; aplica el global, {rates}.",
+      "pctLabel": "Porcentaje por cobro (%)",
+      "fixedLabel": "Fijo por cobro (€)",
+      "hint": "Los dos o ninguno. Déjalos vacíos para que siga el coste global del motor de reglas.",
+      "error": "Escribe los dos valores (un porcentaje de 0 a 100 y un fijo de 0 a 100 €) o deja los dos vacíos.",
+      "saved": "Coste de PAYCOMET guardado: {rates}. Si cambia lo que se le aplica a la entidad, quienes firman reciben el aviso.",
+      "savedNone": "Coste propio quitado: aplica el global.",
+      "save": "Guardar el coste",
+      "saving": "Guardando…"
     }
   },
   "forbidden": {
@@ -7972,7 +8083,8 @@
         "hidden": "Presupuesto validado por la entidad ({goal}): el importe solicitado ya incluye la pasarela de pago, la plataforma, la gestión y la devolución del 100 % si no se consigue en plazo.",
         "surplus": "Reserva adicional del proyecto",
         "totalRaised": "Total recaudado",
-        "surplusNote": "Es lo aportado después de conseguir la meta. De ello, {costs} son la comisión de la plataforma y el coste de la pasarela de esos pagos; el resto lo recibe la entidad para el proyecto."
+        "surplusNote": "Es lo aportado después de conseguir la meta. De ello, {costs} son la comisión de la plataforma y el coste de la pasarela de esos pagos; el resto lo recibe la entidad para el proyecto.",
+        "surplusNoteCovered": "Es lo aportado después de conseguir la meta. De ello, {costs} son la comisión de la plataforma; la pasarela de esos pagos la paga KORUM y el resto lo recibe la entidad para el proyecto."
       },
       "challenge": {
         "heading": "Reto colectivo: desbloqueamos «{reward}»",
@@ -8209,7 +8321,9 @@
         "vouchersInc": "{count, plural, one {# vale} other {# vales}} ({amount}, Gastos de gestión digital incluidos)",
         "noProduct": "Sin producto · equivale a {count, plural, one {# vale} other {# vales}}",
         "surplus": "{donation} a la reserva adicional del proyecto (menos la comisión de la plataforma y la pasarela)",
-        "surplusWithGuarantee": "{donation} a la reserva adicional del proyecto (menos la comisión de la plataforma y la pasarela) + {guarantee} de aportación voluntaria a KORUM"
+        "surplusCovered": "{donation} a la reserva adicional del proyecto (menos la comisión de la plataforma; la pasarela la paga KORUM)",
+        "surplusWithGuarantee": "{donation} a la reserva adicional del proyecto (menos la comisión de la plataforma y la pasarela) + {guarantee} de aportación voluntaria a KORUM",
+        "surplusWithGuaranteeCovered": "{donation} a la reserva adicional del proyecto (menos la comisión de la plataforma; la pasarela la paga KORUM) + {guarantee} de aportación voluntaria a KORUM"
       },
       "pay": {
         "bizum": "Pagar {total} con Bizum",
@@ -8225,7 +8339,8 @@
         "rateLimited": "Has hecho muchos intentos seguidos. Espera unos minutos y vuelve a probar.",
         "unavailable": "No hemos podido abrir el pago seguro. No se te ha cobrado nada: vuelve a intentarlo en unos minutos.",
         "network": "Se ha cortado la conexión. No se te ha cobrado nada: comprueba tu conexión y vuelve a intentarlo.",
-        "changed": "La venta ha cambiado mientras elegías (vuelve a haber vales a la venta). No se te ha cobrado nada: vuelve a abrir la ficha."
+        "changed": "La venta ha cambiado mientras elegías (vuelve a haber vales a la venta). No se te ha cobrado nada: vuelve a abrir la ficha.",
+        "gatewayChanged": "La pasarela de pago de esta campaña ya no la paga KORUM: se ha actualizado mientras elegías. No se te ha cobrado nada. Ahora el coste de la pasarela de tu pago se descuenta de lo que va a la reserva adicional del proyecto; si te parece bien, vuelve a pulsar el botón."
       },
       "closed": {
         "title": "Ya no se puede aportar",
@@ -8356,7 +8471,8 @@
       "closesAt": "Abierta hasta el {when}. Los pagos se cierran a las {time} (hora de España).",
       "surpassed": {
         "title": "¡Meta superada!",
-        "body": "La meta ya está conseguida y la campaña sigue abierta hasta su fecha. Lo que aportes ahora irá a la reserva adicional del proyecto, con la comisión de la plataforma y el coste de la pasarela de tu pago ya descontados."
+        "body": "La meta ya está conseguida y la campaña sigue abierta hasta su fecha. Lo que aportes ahora irá a la reserva adicional del proyecto, con la comisión de la plataforma y el coste de la pasarela de tu pago ya descontados.",
+        "bodyCovered": "La meta ya está conseguida y la campaña sigue abierta hasta su fecha. Lo que aportes ahora irá a la reserva adicional del proyecto, con la comisión de la plataforma ya descontada; la pasarela de tu pago la paga KORUM."
       },
       "refundNoteSurpassed": "Como la meta ya está conseguida, tu aportación no depende de lograrla: solo se devuelve si un pago anterior se devuelve y la meta deja de cumplirse."
     },
@@ -10041,7 +10157,9 @@
         "exit_closed": "Acceso de la entidad cerrado tras la baja",
         "blocked_copy_opened": "Copia bloqueada de una entidad cerrada abierta para una reclamación o una autoridad",
         "suspension_fund_released": "Fondo de actividades de una entidad suspendida liberado por KORUM",
-        "goal_cap_updated": "Meta máxima de la entidad cambiada"
+        "goal_cap_updated": "Meta máxima de la entidad cambiada",
+        "exempt_slots_updated": "Tope de campañas al 0 % de la entidad cambiado",
+        "gateway_rates_updated": "Coste de PAYCOMET de la entidad cambiado"
       },
       "payment": {
         "chargeback": "Un cobro fue devuelto a quien pagó (contracargo)",
@@ -10081,7 +10199,10 @@
         "cover_published": "Portada de campaña publicada",
         "cover_removed": "Portada de campaña retirada",
         "goal_surpassed": "Campaña que llega a su meta y sigue abierta hasta su fecha",
-        "closed_early": "La entidad cerró una campaña antes de su fecha para liquidarla"
+        "closed_early": "La entidad cerró una campaña antes de su fecha para liquidarla",
+        "gateway_covered": "KORUM cubre la pasarela de pago de una campaña",
+        "gateway_uncovered": "KORUM deja de cubrir la pasarela de pago de una campaña",
+        "gateway_cover_internal": "Motivo de KORUM al cubrir o dejar de cubrir la pasarela de pago (solo KORUM)"
       },
       "resize": {
         "link_resent": "Enlace de voto reenviado",
@@ -10150,7 +10271,8 @@
         "global_updated": "Reglas globales cambiadas",
         "medals_updated": "Medallas cambiadas",
         "goal_cap_updated": "Meta máxima global cambiada",
-        "chargeback_fee_updated": "Tasa por contracargo cambiada"
+        "chargeback_fee_updated": "Tasa por contracargo cambiada",
+        "exempt_slots_updated": "Tope global de campañas al 0 % cambiado"
       },
       "tariff": {
         "negative_return_fixed": "Tarifa corregida por retorno negativo"
@@ -10694,6 +10816,10 @@
         "chargeback": {
           "caseOpened": "Aviso a la entidad de un pago reclamado con la tarjeta",
           "caseResolved": "Resultado de la revisión de un contracargo"
+        },
+        "gateway": {
+          "covered": "KORUM cubre la pasarela de pago",
+          "uncovered": "La pasarela de pago vuelve a retenerse"
         }
       },
       "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto y la comisión juntos. Hay que revisar el libro mayor.",
@@ -10725,7 +10851,7 @@
           "VOUCHER_TARGET": "Gastos de gestión digital con los {units} vales del objetivo, como mucho"
         },
         "maint": "Mantenimiento de la plataforma",
-        "gateway": "Pasarela de pago (Paycomet)",
+        "gateway": "Pasarela de pago (Paycomet), con su IVA",
         "gatewayCovered": "Pasarela de pago (Paycomet), pagada por los Gastos de gestión digital",
         "total": "Total para KORUM y la pasarela de pago",
         "totalSale": {

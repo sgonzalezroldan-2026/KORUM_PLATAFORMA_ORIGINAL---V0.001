@@ -13,6 +13,8 @@ export function storedBudgetBoard(stored: {
   bracketFeeCents: number;
   maintFeeCents: number;
   gatewayFeeCents: number;
+  /** La línea de la pasarela se publicó con su IVA encima (decisión 173). */
+  gatewayVatOnTop: boolean;
 }): BudgetBoard {
   const baseCents = stored.costMatCents + stored.costInstCents;
   const contingencyCents = bpsOf(baseCents, stored.contingencyBps);
@@ -32,8 +34,9 @@ export function storedBudgetBoard(stored: {
     maintFeeCents: stored.maintFeeCents,
     gatewayDetail: null,
     gatewayFeeCents: stored.gatewayFeeCents,
+    gatewayVatOnTop: stored.gatewayVatOnTop,
     goalCents: stored.goalCents,
     categoryExempt: stored.bracketRateAppliedBps === 0 && stored.bracketFeeCents === 0 && netCents > 0,
-    lock: { requested: false, blocked: false, term: null }
+    lock: { requested: false, blocked: false, term: null, slotsExhausted: false }
   };
 }

@@ -68,6 +68,7 @@ function analyzeSeedInitiative(id: number) {
       maintFeeCents: initiative.maintFeeCents,
       gatewayFeeCents: initiative.gatewayFeeCents,
       absorbsGatewayCostByKorum: initiative.absorbsGatewayCostByKorum ?? false,
+      gatewayVatOnTop: false,
       realizedGuaranteeContributionsCents: realized,
       projectedGuaranteeContributionsAt100Cents: projection.projectedCents,
       approvedSponsorsFeeCents: seed.sponsors.filter((sponsor) => sponsor.initiativeId === id && sponsor.status === 'APPROVED').reduce((total, sponsor) => total + sponsor.feeGeneratedCents, 0),
@@ -84,6 +85,7 @@ const baseInput: InitiativeRevenueInput = {
   maintFeeCents: 0,
   gatewayFeeCents: 0,
   absorbsGatewayCostByKorum: false,
+  gatewayVatOnTop: false,
   realizedGuaranteeContributionsCents: 0,
   projectedGuaranteeContributionsAt100Cents: 0,
   approvedSponsorsFeeCents: 0,
@@ -121,20 +123,20 @@ describe('QA-FIN05 · BI cuadrado y alertas con las 8 iniciativas de la semilla'
     expect(result.isNegativeReturnAlert).toBe(false);
   });
 
-  it('#8 exenta de IES Mediterráneo dispara 🚨: KORUM absorbe 62,50 € sin ingresos', () => {
+  it('#8 exenta de IES Mediterráneo: KORUM cubre los 62,50 € de su pasarela (decisión 174), lo cuenta como coste y no enciende el 🚨', () => {
     const { result } = analyzeSeedInitiative(8);
     expect(result.sourcesTotalCents).toBe(0);
-    // Absorbe la pasarela: la pérdida es la línea entera (no solo su IVA), como antes.
+    // Cubre la pasarela: la pérdida es la línea entera (no solo su IVA), pero es una decisión del Super-Admin, no un precio mal puesto.
     expect(result.gatewayLossCents).toBe(6_250);
     expect(result.gatewayVatCents).toBe(0);
     expect(result.netRevenueCents).toBe(-6_250);
-    expect(result.isNegativeReturnAlert).toBe(true);
+    expect(result.isNegativeReturnAlert).toBe(false);
     expect(result.isProfitableSelfBoost).toBe(false);
   });
 
-  it('solo las campañas que recaudan pueden disparar 💎 y solo #8 dispara 🚨; sin IVA, #5 deja de compensar', () => {
+  it('solo las campañas que recaudan pueden disparar 💎 y ninguna de la semilla dispara 🚨 (la #8 la cubre KORUM); sin IVA, #5 deja de compensar', () => {
     const alerts = ids.map((id) => ({ id, ...analyzeSeedInitiative(id).result }));
-    expect(alerts.filter((row) => row.isNegativeReturnAlert).map((row) => row.id)).toEqual([8]);
+    expect(alerts.filter((row) => row.isNegativeReturnAlert).map((row) => row.id)).toEqual([]);
     expect(alerts.filter((row) => row.isProfitableSelfBoost).map((row) => row.id)).toEqual([1, 2, 7]);
     // #2, taquilla de 200 entradas de 5 €: 0,55 € de gestión = 0,45 € de base, menos 0,15 € de pasarela = +0,30 €; × 200 = 6.000; con 196 vendidas, 5.880 − 2.000 que faltan.
     expect(alerts.find((row) => row.id === 2)).toMatchObject({ netRevenueCents: 6_000, netProfitAfterBoostCents: 3_880 });
@@ -189,12 +191,12 @@ describe('QA-FIN05 · BI cuadrado y alertas con las 8 iniciativas de la semilla'
     expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...reopened, status: 'GOAL_REACHED', recoverableSelfBoostCents: 15_000 })).toMatchObject({ recoverableSelfBoostCents: 0 });
   });
 
-  it('🚨 no cuenta la cuota de IVA de la pasarela que KORUM asume (decisión 165): una campaña sin comisión no enciende la alarma por esa cuota; si KORUM absorbe la pasarela entera, sí', () => {
+  it('🚨 no cuenta lo que KORUM asume a propósito de la pasarela (decisiones 165 y 174): ni la cuota de IVA de la línea ni la pasarela entera que decide cubrir', () => {
     // Campaña al 0 % de 700 € con 10,00 € de línea de PAYCOMET: KORUM asume 1,74 € de cuota (round(1.000 × 21 / 121) = 174). Neto −1,74 €, pero sin 🚨.
     const exempt = { ...baseInput, status: 'FUNDRAISING', goalCents: 70_000, raisedCents: 20_000, gatewayFeeCents: 1_000, netDigitalTicketMarginRealizedCents: 0 } as const;
     expect(analyzeInitiativeProfitabilityAndSelfBoost(exempt)).toMatchObject({ netRevenueCents: -174, gatewayLossCents: 174, gatewayVatCents: 174, isNegativeReturnAlert: false, isProfitableSelfBoost: false });
-    // La misma campaña, si KORUM absorbe la pasarela entera (10,00 €): eso sí es una pérdida que se corrige con tarifas, y enciende el 🚨.
-    expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...exempt, absorbsGatewayCostByKorum: true })).toMatchObject({ netRevenueCents: -1_000, gatewayVatCents: 0, isNegativeReturnAlert: true });
+    // La misma campaña, si KORUM cubre la pasarela entera (10,00 €): es su decisión, cuenta como coste y tampoco enciende el 🚨.
+    expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...exempt, absorbsGatewayCostByKorum: true })).toMatchObject({ netRevenueCents: -1_000, gatewayVatCents: 0, coveredGatewayCents: 1_000, isNegativeReturnAlert: false });
     // Y una taquilla con margen negativo, también: no tiene cuota asumida que descontar.
     expect(analyzeInitiativeProfitabilityAndSelfBoost({ ...exempt, format: 'TICKETING', netDigitalTicketMarginAt100Cents: -50 })).toMatchObject({ netRevenueCents: -50, gatewayVatCents: 0, isNegativeReturnAlert: true });
   });
@@ -282,10 +284,10 @@ describe('projectGuaranteeContributionsAt100 · sin constantes inventadas', () =
 });
 
 describe('calculateRevenueBreakdown6Sources · cada fuente en su sitio', () => {
-  it('lo ya cobrado no se pierde al absorber la pasarela, pero no se proyecta más', () => {
+  it('si KORUM cubre la pasarela, la aportación voluntaria se sigue proyectando (el pago la sigue ofreciendo) y la pasarela cuenta como coste', () => {
     const result = calculateRevenueBreakdown6Sources({ ...baseInput, absorbsGatewayCostByKorum: true, gatewayFeeCents: 1_000, realizedGuaranteeContributionsCents: 300, projectedGuaranteeContributionsAt100Cents: 900 });
-    expect(result.sourcesCents.supportGuaranteeCents).toBe(300);
-    expect(result).toMatchObject({ gatewayLossCents: 1_000, netRevenueCents: -700 });
+    expect(result.sourcesCents.supportGuaranteeCents).toBe(900);
+    expect(result).toMatchObject({ gatewayLossCents: 1_000, coveredGatewayCents: 1_000, netRevenueCents: -100 });
   });
 
   it('la proyección nunca baja de lo ya cobrado', () => {
@@ -353,6 +355,7 @@ describe('calculateRevenueBreakdown6Sources · cada fuente en su sitio', () => {
         maintFeeCents: amount(),
         gatewayFeeCents: amount(),
         absorbsGatewayCostByKorum: random() < 0.3,
+        gatewayVatOnTop: false,
         realizedGuaranteeContributionsCents: amount(),
         projectedGuaranteeContributionsAt100Cents: amount(),
         approvedSponsorsFeeCents: amount(),

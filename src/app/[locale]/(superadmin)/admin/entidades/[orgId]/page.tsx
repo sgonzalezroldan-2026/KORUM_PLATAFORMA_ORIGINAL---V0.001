@@ -12,6 +12,8 @@ import { OrgStanding } from '@/components/admin/org-standing';
 import { OrgBlockedModel182 } from '@/components/admin/org-blocked-model182';
 import { OrgTariffsForm } from '@/components/admin/org-tariffs-form';
 import { GoalCapForm } from '@/components/admin/goal-cap-form';
+import { ExemptSlotsForm } from '@/components/admin/exempt-slots-form';
+import { OrgGatewayRatesForm } from '@/components/admin/org-gateway-rates-form';
 import { Block } from '@/components/admin/entity-action';
 import { RevenueSourcesChart } from '@/components/admin/revenue-sources-chart';
 import { CurrencyText } from '@/components/ui/currency-text';
@@ -136,6 +138,23 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
           <GoalCapForm scope="ORGANIZATION" organizationId={organization.id} currentCents={view.goalCap.ownCents} globalCents={view.goalCap.globalCents} />
         )}
       </Block>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Block id="campanas-al-0" title={t('exemptSlots.title')} hint={t('exemptSlots.hint')}>
+          {organization.archived ? (
+            <p className="text-ink-soft">{t('reason.ARCHIVED')}</p>
+          ) : (
+            <ExemptSlotsForm scope="ORGANIZATION" organizationId={organization.id} current={view.exemptSlots.ownCap} globalCap={view.exemptSlots.globalCap} usedCount={view.exemptSlots.usedCount} />
+          )}
+        </Block>
+        <Block id="pasarela" title={t('gatewayRates.title')} hint={t('gatewayRates.hint')}>
+          {organization.archived ? (
+            <p className="text-ink-soft">{t('reason.ARCHIVED')}</p>
+          ) : (
+            <OrgGatewayRatesForm organizationId={organization.id} own={view.gatewayRates.own} global={view.gatewayRates.global} />
+          )}
+        </Block>
+      </div>
 
       <Block id="facturas" title={t('invoices.title')} hint={t('invoices.hint')}>
         <OrgInvoices invoices={view.invoices} locale={locale} />

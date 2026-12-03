@@ -9,7 +9,8 @@ import type { Db } from '@/lib/db';
  * deshace, no sale ningún email.
  *
  * - **Motor de reglas (`GLOBAL`):** las entidades sin tarifa propia reciben todo lo que cambia; las de tarifa propia, solo lo que se lee de las reglas globales
- *   (pasarela, límites y modo de los tramos, meses del exento), y nada si no cambia nada de eso.
+ *   (pasarela, límites y modo de los tramos, meses del exento), y nada si no cambia nada de eso. Una entidad con coste de PAYCOMET propio (Sprint 5.20a2,
+ *   decisión 172) no recibe el cambio de la pasarela global, que no le aplica.
  * - **Ficha 360º (`ENTITY`):** solo esa entidad.
  *
  * `noticeId` hace única la tanda: cada guardado avisa una vez a cada persona de cada entidad.
@@ -36,24 +37,35 @@ async function queueNotice(tx: Db, organizationIds: readonly string[], payload: 
   return count;
 }
 
+const GATEWAY_NOTICE_KEYS: ReadonlySet<string> = new Set(['gatewayPctBps', 'gatewayFixedCents']);
+
 /** Cambio de las reglas globales. Devuelve cuántos emails se han puesto en la bandeja. */
 export async function noticeGlobalTariffChange(tx: Db, changes: readonly TariffNoticeChange[], now: Date): Promise<number> {
   if (changes.length === 0) return 0;
   const effectiveAt = now.toISOString();
   const noticeId = `G${now.getTime()}`;
   await tx.globalConfig.update({ where: { id: 'GLOBAL' }, data: { tariffsChangedAt: now } });
-  const eligible = { customRules: false, archivedAt: null };
-  const custom = { customRules: true, archivedAt: null };
   const shared = globalOnlyChanges(changes);
-  await tx.organization.updateMany({ where: eligible, data: { tariffsChangedAt: now } });
-  if (shared.length > 0) await tx.organization.updateMany({ where: custom, data: { tariffsChangedAt: now } });
-  const [eligibleIds, customIds] = await Promise.all([
-    tx.organization.findMany({ where: eligible, select: { id: true } }),
-    shared.length > 0 ? tx.organization.findMany({ where: custom, select: { id: true } }) : Promise.resolve([])
-  ]);
-  const toEligible = await queueNotice(tx, eligibleIds.map((row) => row.id), { scope: 'GLOBAL', effectiveAt, changes: [...changes] }, noticeId);
-  const toCustom = await queueNotice(tx, customIds.map((row) => row.id), { scope: 'GLOBAL', effectiveAt, changes: shared }, noticeId);
-  return toEligible + toCustom;
+  const withoutGateway = (list: readonly TariffNoticeChange[]) => list.filter((change) => !GATEWAY_NOTICE_KEYS.has(change.key));
+  // Cuatro grupos: tarifa global o propia, y pasarela global o propia. Cada entidad recibe solo lo que de verdad le cambia.
+  const organizations = await tx.organization.findMany({ where: { archivedAt: null }, select: { id: true, customRules: true, gatewayPctBps: true } });
+  const groups = new Map<string, { changes: TariffNoticeChange[]; ids: string[] }>();
+  for (const organization of organizations) {
+    const ownGateway = organization.gatewayPctBps !== null;
+    const base = organization.customRules ? shared : [...changes];
+    const list = ownGateway ? withoutGateway(base) : base;
+    if (list.length === 0) continue;
+    const key = `${organization.customRules ? 'C' : 'E'}${ownGateway ? 'G' : 'g'}`;
+    const group = groups.get(key) ?? { changes: list, ids: [] };
+    group.ids.push(organization.id);
+    groups.set(key, group);
+  }
+  let queued = 0;
+  for (const group of groups.values()) {
+    await tx.organization.updateMany({ where: { id: { in: group.ids } }, data: { tariffsChangedAt: now } });
+    queued += await queueNotice(tx, group.ids, { scope: 'GLOBAL', effectiveAt, changes: group.changes }, noticeId);
+  }
+  return queued;
 }
 
 /** Cambio de las tarifas propias de una entidad desde su ficha 360º. */

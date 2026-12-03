@@ -122,7 +122,9 @@ export function chargebackLines(mode: ChargebackMode, payinLines: readonly Journ
 /**
  * Aprobación de la liquidación con doble firma: la hucha se reparte entre la entidad, la comisión de KORUM y la pasarela recuperada. Los tres importes que
  * retiene KORUM (tramo, mantenimiento y pasarela) irán en su factura a la entidad con el IVA dentro (decisión 50): cada uno se asienta con su base y su cuota.
- * La pasarela recuperada es, desde entonces, su base: la cuota de esa línea la asume KORUM (decisión 161), porque PAYCOMET sigue costando lo mismo.
+ * La pasarela recuperada es, desde entonces, su base. En lo publicado antes del Sprint 5.20a2 la línea lleva el IVA dentro y su cuota la asume KORUM (decisión 161),
+ * porque PAYCOMET sigue costando lo mismo; en lo publicado desde entonces (`gatewayVatOnTop`, decisión 173) la línea lleva el IVA de PAYCOMET encima y su base cubre el
+ * coste (más los céntimos del redondeo al euro, como siempre): KORUM ni gana ni pierde con PAYCOMET. Si KORUM cubre la pasarela (decisión 174), la línea llega aquí a 0 y la recibe la entidad.
  */
 export function payoutApprovalLines(scope: Scope, input: { raisedCents: number; netPaidCents: number; bracketFeeCents: number; maintFeeCents: number; gatewayInGoalCents: number }): JournalLine[] {
   const { organizationId } = scope;

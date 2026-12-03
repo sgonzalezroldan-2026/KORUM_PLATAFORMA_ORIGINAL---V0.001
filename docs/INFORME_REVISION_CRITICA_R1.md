@@ -241,7 +241,7 @@ Cálculo propio sobre el centro tipo del [caso de negocio](BUSINESS_CASE_Y_ROADM
   1. **Cuántas campañas llegan a la meta.** Una que no llega no deja ingreso y cuesta devoluciones. De ahí R-01, R-02, R-07, R-19 y R-26.
   2. **Cuánta gente marca la aportación voluntaria.** Cada 10 puntos son unos 58 € por entidad y año. El texto es oficial y la casilla va desmarcada: no se toca, pero hay que medirlo desde el primer día del piloto (Sprint 5.26).
   3. **Que la entidad repita y traiga a otra.** De ahí R-24, R-25 y R-26.
-- El recálculo completo del caso de negocio se hizo en el Sprint 5.20a ([caso de negocio](BUSINESS_CASE_Y_ROADMAP.md) §2.1): con la cuota de IVA de la línea de la pasarela, que KORUM asume (decisión 161), quedan unos 715 € por entidad y año.
+- El recálculo completo del caso de negocio se hizo en el Sprint 5.20a ([caso de negocio](BUSINESS_CASE_Y_ROADMAP.md) §2.1): con la cuota de IVA de la línea de la pasarela, que KORUM asume (decisión 161), quedan unos 715 € por entidad y año; desde el Sprint 5.20a2 esa cuota la paga cada campaña nueva (decisión 173) y quedan unos 743 €.
 
 ---
 

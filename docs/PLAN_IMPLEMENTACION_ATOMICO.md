@@ -30,11 +30,11 @@ Sustituye a cualquier orden anterior. Las fichas están en «FASE 5 (continuaci�
 | 10 | 5.17 · Campañas vencidas y campañas que superan la meta | N7, N24 | 2 | 3–4 h |
 | 11 | 5.18a, 5.18a2, 5.18a3, 5.18 y 5.18b · Medallas que suben solas; caducidad y tope de las exenciones; revisión de las campañas exentas; tarifas aceptadas en cada campaña; márgenes, vales de 3 meses y tope de la meta | P23, N28, N29, N30, N9, N26 | 5 | 2–3 h, 4–5 h, 4–5 h, 4–6 h y 2–3 h |
 | 12 | 5.19, 5.19a2, 5.19b y 5.19c · Liquidación solo a la entidad, compromisos de destino y firma única; entrega automática; contracargos tras liquidar; devoluciones parciales retenidas | N11, N12, N32, N21, N27 | 4 | 4–6 h, 3–4 h, 3–4 h y 2–3 h |
-| 13 | 5.20a, 5.20a2, 5.20a3, 5.20b y 5.20c · IVA incluido; campañas al 0 % (tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad); coste de devoluciones y contracargos, aviso por porcentaje y conciliación de devoluciones; facturas; deudas de la entidad | N5, N42, N26, N39, N25 | 5 | 4–6 h, 3–4 h, 3–4 h, 4–6 h y 3–4 h |
+| 13 | 5.20a, 5.20a2, 5.20a3, 5.20b y 5.20c · IVA incluido; campañas al 0 % (tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad); coste de devoluciones y contracargos, aviso por porcentaje y conciliación de devoluciones; facturas; deudas de la entidad | N5, N42, N26, N39, N47, N25, N44, N46 | 5 | 4–6 h, 3–4 h, 3–4 h, 4–6 h y 3–4 h |
 | 14 | 5.21 · Auto-Impulso | N10 | 1 | 3–5 h |
 | 15 | 5.22 · Donativos y Modelo 182 | N17, N18 | 1 | 3–5 h |
 | 16 | 5.23 · Veri\*factu | N6, P2b | 1–2 | 4–6 h |
-| 17 | 5.11 · Endurecimiento | P18 | 2 | 4–6 h |
+| 17 | 5.11 · Endurecimiento | P18, N45 | 2 | 4–6 h |
 | 18 | 5.24 · Cambios pequeños y deuda menor | N19, P26, P24, P8, P9 | 2 | 3–6 h |
 | 19 | 5.25 · Mejoras de la revisión crítica y exención por recomendación | P12 | 6 | 4–6 h (la sexta, 3–4 h) |
 | 20 | 5.26 · Medición del negocio | P19 | 1 | 4–6 h |
@@ -897,7 +897,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Gate QA:** `QA-FIS10`, `QA-FIN08`.
   - **Hecho (2026-12-02):** cada ingreso de KORUM con el IVA dentro se asienta partido en su base (su cuenta de ingreso) y su cuota (`TAX_PAYABLE_VAT`), una cuota por importe: Gastos de gestión digital y gestión de Mi Hucha al cobrarse; comisión por tramos, mantenimiento y línea de la pasarela al liquidar. Lo que paga cada persona, lo que entra en la hucha, lo que recibe la entidad y lo que se devuelve no cambian; las devoluciones deshacen también la cuota. La cuota de la línea de la pasarela la asume KORUM (decisión 161) y las comisiones de PAYCOMET se suponen sin IVA (decisión 162, pregunta 23 a PAYCOMET). El BI (lo real, lo proyectado y las seis fuentes), el 🚨, el 💎, la salud de precios y el bloqueo de publicar entradas y vales cuentan sin IVA (decisión 164). El 🚨 no cuenta la cuota de la pasarela que KORUM asume (decisión 165); el reembolso de un cobro ya liquidado deshace la cuota de su gestión. Caso de negocio recalculado (§2.1: unos 715 € por entidad y año). Lo que queda: N40 (6.1b), N41 (5.20b) y N42 (5.20a2). Detalle en DECISIONES §2.56 y en la [bitácora](BITACORA_SPRINTS.md).
 
-- [ ] **SPRINT 5.20a2 — Campañas al 0 %: tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad (N42):**
+- [x] **SPRINT 5.20a2 — Campañas al 0 %: tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad (N42):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 3–4 h.
   - **De dónde sale:** decisiones 165 a 168 del promotor (2026-12-02, en la revisión del Sprint 5.20a). Va antes del 5.20a3 y de las facturas.
@@ -909,8 +909,9 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Skills:** `korum-tco-calculator`, `korum-escrow-payments`, `korum-fiscal-invoicing`, `korum-nextjs-multitenant-ui`.
   - **Gate QA:** `QA-FIN15`, `QA-FIN16`.
   - ⛓️ **Depende de:** el Sprint 5.20a.
+  - **Hecho (2026-12-02):** respuestas del promotor al abrirlo en las decisiones 169 a 174. Una entidad publica como mucho 3 campañas de categoría al 0 % por **curso escolar** (ajustable en el motor de reglas y en la ficha 360º, con auditoría y sin email); la plaza se ocupa al enviarla a revisión y se libera si se rechaza, se retira, se descarta su borrador o se devuelve el 100 %; la cuarta se publica como una normal, con la comisión de su tramo, y la pizarra lo explica y dice cuántas quedan; dos envíos a la vez no ocupan la misma plaza. **Toda campaña con presupuesto nueva**, no solo las de al 0 %, lleva el IVA de PAYCOMET encima en su línea de la pasarela (690 € → 702 €; 3.000 € netos → 3.152 €), también en la reserva adicional, y lo publicado antes conserva lo suyo. El coste de PAYCOMET propio de una entidad vale en todos sus cobros, su pizarra, sus entradas y vales y el BI, y se avisa como una tarifa. «KORUM cubre la pasarela» queda como decisión expresa del Super-Admin desde el pop-up de la campaña (segundo factor, explicación, auditoría y aviso; la entidad recibe la línea al liquidar), y en el BI cuenta como coste sin encender el 🚨 salvo en una campaña que no se consigue. N42 cerrado. Detalle en DECISIONES §2.57 y en la [bitácora](BITACORA_SPRINTS.md).
 
-- [ ] **SPRINT 5.20a3 — Coste de devoluciones y contracargos en la consola, aviso por porcentaje y conciliación de las devoluciones pendientes (N26, N39):**
+- [ ] **SPRINT 5.20a3 — Coste de devoluciones y contracargos en la consola, aviso por porcentaje y conciliación de las devoluciones pendientes (N26, N39, N47):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 3–4 h.
   - **De dónde sale:** decisiones 163 y 168 del promotor (2026-12-01 y 2026-12-02): se separa del Sprint 5.20a para no mezclar el cambio del libro mayor con pantallas y tareas nuevas.

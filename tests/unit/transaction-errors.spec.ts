@@ -51,7 +51,7 @@ describe('recordAudit y los errores de base de datos', () => {
 });
 
 describe('payoutBlockers: «ventana vencida» solo cuando de verdad vence', () => {
-  const initiative = { id: 7, status: 'GOAL_REACHED', format: 'BUDGET' as const, raisedCents: 100_000, goalCents: 100_000, bracketFeeCents: 1_000, maintFeeCents: 0, gatewayFeeCents: 0, absorbsGatewayCostByKorum: true, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0 };
+  const initiative = { id: 7, status: 'GOAL_REACHED', format: 'BUDGET' as const, raisedCents: 100_000, goalCents: 100_000, bracketFeeCents: 1_000, maintFeeCents: 0, gatewayFeeCents: 0, absorbsGatewayCostByKorum: true, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0, gatewayVatOnTop: false };
   const organization = { kybStatus: 'VERIFIED', archivedAt: null, paycometSplitId: 'split-1' };
   const options = { payoutId: null, now: new Date('2026-11-13T10:00:00Z') };
   const fakeTx = (findMany: () => Promise<unknown[]>) =>

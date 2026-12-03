@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { discardStudioAction, publishStudioAction, saveStudioAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/estudio/actions';
 import { FormAlert, primaryButton, secondaryButton } from '@/components/auth/auth-ui';
+import { StudioExemptSlotsNotice } from './studio-exempt-slots-notice';
 import { formatCents } from '@/core/finance/money';
 import { tryResizedBudgetBoard } from '@/core/studio/resized-board';
 import { computeStudioBoard, computeTicketingBoard, isVoucherDraft, publishBlockers, saveProblems, storedBudgetBoard, type PublishBlocker, type StudioContext } from '@/core/studio/studio-board';
@@ -40,7 +41,9 @@ export interface StoredPricing {
   bracketRateAppliedBps: number;
   bracketFeeCents: number;
   gatewayFeeCents: number;
-  /** KORUM asume la pasarela de esta campaña (no está dentro de la meta). */
+  /** La línea de la pasarela se publicó con su IVA encima (decisión 173). */
+  gatewayVatOnTop: boolean;
+  /** KORUM cubre la pasarela de esta campaña (decisión 174): al liquidar no se retiene y la recibe la entidad. */
   absorbsGatewayCostByKorum: boolean;
   /** Taquilla o venta de vales: los Gastos de gestión digital con los que se publicó (Sprint 5.18). Ya publicada, su pizarra enseña estos, no los de hoy. */
   digitalFee?: { fixedCents: number; pctBps: number } | null;
@@ -434,6 +437,7 @@ export function StudioWorkbench({ orgSlug, context, initialDraft, lock, stored, 
       ) : lock === 'ALL' && !exemptReview?.pendingDeadlineIso ? (
         <FormAlert tone="info">{t('lock.all')}</FormAlert>
       ) : null}
+      {board.kind === 'BUDGET' && editable ? <StudioExemptSlotsNotice lock={board.lock} slots={context.exemptSlots} initiativeId={draft.initiativeId} /> : null}
       {board.kind === 'BUDGET' && board.lock.blocked ? (
         <div role="status" className="rounded-2xl border-2 border-red-700 bg-red-50 p-3.5 text-sm text-red-950" data-testid="studio-lock-alert">
           <p className="font-extrabold">

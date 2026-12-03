@@ -9,8 +9,9 @@ import { assertSafeCents, bpsOf } from '@/core/finance/money';
  * - **Las 4 líneas públicas siguen sumando la meta** (Regla 02 §1): el presupuesto y la instalación se reparten en la misma proporción que tenían, con la
  *   reserva de la línea 3 calculada con su fórmula de siempre, y la línea 4 es el resto. Ese resto cubre las comisiones nuevas y, como mucho, un céntimo
  *   del redondeo de la reserva, que no es de KORUM: la liquidación paga a la entidad `recaudado − comisiones`, así que ese céntimo también le llega.
- * - **Si KORUM asume la pasarela** (`absorbsGatewayCostByKorum`), esa pasarela nunca estuvo dentro de la meta ni se descuenta al liquidar (`payoutFigures`):
- *   baja en la misma proporción como coste de KORUM, pero no le quita sitio al proyecto ni aparece en la línea 4 (auditoría financiera del Sprint 5.6).
+ * - **Si KORUM cubre la pasarela** (`absorbsGatewayCostByKorum`, decisión 174), su línea no se descuenta al liquidar (`payoutFigures`: la recibe la entidad y KORUM
+ *   paga a PAYCOMET): baja en la misma proporción como coste de KORUM, pero no le quita sitio al proyecto ni aparece en la línea 4 (auditoría financiera del
+ *   Sprint 5.6). La marca ya no cambia una vez rehecha la campaña (`RESIZED` en `gateway-cover.service.ts` y en la base de datos): estas cifras se calculan con ella.
  */
 
 export interface ResizeFiguresInput {
@@ -22,7 +23,7 @@ export interface ResizeFiguresInput {
   costMatCents: number;
   costInstCents: number;
   contingencyBps: number;
-  /** KORUM asume la pasarela de esta campaña: no forma parte de la meta. */
+  /** KORUM cubre la pasarela de esta campaña (decisión 174), o la asumía fuera de la meta en lo publicado antes: su línea no se descuenta al liquidar. */
   absorbsGatewayCostByKorum: boolean;
 }
 
@@ -70,7 +71,7 @@ export function resizedFigures(input: ResizeFiguresInput): ResizedFigures {
   const bracketFeeCents = scaleDown(assertCents(input.bracketFeeCents, 'tramo'), newGoal, originalGoal);
   const maintFeeCents = scaleDown(assertCents(input.maintFeeCents, 'mantenimiento'), newGoal, originalGoal);
   const gatewayFeeCents = scaleDown(assertCents(input.gatewayFeeCents, 'pasarela'), newGoal, originalGoal);
-  // Lo que se descuenta de la meta al liquidar: la pasarela solo si va dentro de la meta.
+  // Lo que se descuenta de la meta al liquidar: la pasarela, salvo si KORUM la cubre.
   const feesCents = bracketFeeCents + maintFeeCents + (input.absorbsGatewayCostByKorum ? 0 : gatewayFeeCents);
   if (feesCents > newGoal) throw new RangeError(`Las comisiones (${feesCents}) superan la meta nueva (${newGoal}).`);
 

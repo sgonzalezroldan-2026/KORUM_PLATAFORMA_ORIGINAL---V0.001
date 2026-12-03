@@ -235,6 +235,19 @@ describe('detalle guardado e inicios de sesión fallidos', () => {
     expect(auditDetailsOf(['a', 'b'])).toEqual([]);
   });
 
+  it('la nota de una fila interna de KORUM (el porqué de «KORUM cubre la pasarela») se enseña entera en la consola; la de cualquier otra fila, recortada', () => {
+    const note = 'Campaña solidaria de arranque. '.repeat(70).slice(0, 2000);
+    const internal = Object.fromEntries(auditDetailsOf({ cover: true, note }, 'initiative.gateway_cover_internal').map((detail) => [detail.key, detail.value]));
+    expect(internal.note).toBe(note);
+    expect(internal.cover).toBe('true');
+    const visible = Object.fromEntries(auditDetailsOf({ cover: true, note }, 'initiative.gateway_covered').map((detail) => [detail.key, detail.value]));
+    expect(visible.note!.length).toBeLessThanOrEqual(241);
+    // Entera, pero limpia: un email escrito en la nota no sale.
+    const dirty = Object.fromEntries(auditDetailsOf({ note: `${note.slice(0, 1500)} ana@ejemplo.com` }, 'initiative.gateway_cover_internal').map((detail) => [detail.key, detail.value]));
+    expect(dirty.note).not.toContain('ana@ejemplo.com');
+    expect(dirty.note!.length).toBeGreaterThan(1500);
+  });
+
   it('un fallo suelto no se anota; al tercero sí, y después cada vez más espaciado: mil fallos dejan nueve filas', () => {
     const noted = Array.from({ length: 1000 }, (_, index) => index + 1).filter(failedSignInIsNoteworthy);
     expect(noted).toEqual([3, 8, 18, 38, 78, 158, 318, 638]);

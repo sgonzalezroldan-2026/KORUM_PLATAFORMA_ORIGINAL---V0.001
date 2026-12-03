@@ -11,6 +11,7 @@ import {
   type BracketConfig,
   type BudgetTcoInputCents
 } from '@/core/finance/tco.service';
+import { withoutVat } from '@/core/finance/vat';
 import { createRandom, type Random } from '@/seed/random';
 import { loadSeedData } from '@/seed/seed-types';
 import type { BracketMode } from '@/types/korum.types';
@@ -49,6 +50,8 @@ function randomBudget(random: Random, mode: BracketMode): BudgetTcoInputCents {
       annualCapCents: pick(random, [0, 14_700, between(random, 0, 30_000)]),
       alreadyChargedOrReservedCents: pick(random, [0, 4_900, 9_800, 14_700, between(random, 0, 30_000)])
     },
+    // La mitad con la pasarela con su IVA encima, como toda campaña nueva desde el Sprint 5.20a2 (decisión 173).
+    gatewayVatOnTop: random() < 0.5,
     gatewayConfig: {
       pctBps: between(random, 0, 300),
       fixedCents: between(random, 0, 50),
@@ -86,6 +89,9 @@ describe('QA-FIN02 · fuzzing 1.000x del redondeo en BUDGET', () => {
         expect(tco.roundingBufferCents, context).toBeGreaterThanOrEqual(0);
         expect(tco.roundingBufferCents, context).toBeLessThanOrEqual(99);
         expect(tco.gatewayFeeCents - tco.rawGatewayFeeCents, context).toBe(tco.roundingBufferCents);
+        // Con el IVA encima, la base de la línea (lo que KORUM recupera al liquidar) cubre siempre el coste estimado de PAYCOMET: KORUM no asume ninguna cuota.
+        if (input.gatewayVatOnTop) expect(withoutVat(tco.gatewayFeeCents), context).toBeGreaterThanOrEqual(tco.rawGatewayFeeCents - tco.gatewayVatOnTopCents);
+        else expect(tco.gatewayVatOnTopCents, context).toBe(0);
         for (const [name, value] of Object.entries(tco)) {
           // El tope por campaña (Sprint 5.18a2) es `null` cuando no limita.
           if (name === 'exemptCapAppliedCents' && value === null) continue;
@@ -226,6 +232,7 @@ describe('el motor reproduce las comisiones de la semilla', () => {
       medalGrantAvailableCents: 100_000,
       bracketConfig: FLAT,
       maintConfig: { active: false, perInitCents: 4_900, annualCapCents: 14_700, alreadyChargedOrReservedCents: 0 },
+      gatewayVatOnTop: false,
       gatewayConfig: { pctBps: 100, fixedCents: 9, defaultDonationTicketCents: 2_500 }
     });
     expect(tco).toMatchObject({ netGuaranteedForSchoolCents: 561_000, bracketFeeCents: 14_440, gatewayFeeCents: 7_860, finalGoalCents: 583_300, medalSavedCents: 4_000, taxableCents: 361_000 });
@@ -339,6 +346,7 @@ describe('QA-FIN04 · tope anual de mantenimiento (Colegio San José: 49 €/cam
         medalGrantAvailableCents: 0,
         bracketConfig: FLAT,
         maintConfig: { ...maint, alreadyChargedOrReservedCents },
+        gatewayVatOnTop: false,
         gatewayConfig: { pctBps: 100, fixedCents: 9, defaultDonationTicketCents: 2_500 }
       });
     const third = budget(9_800);

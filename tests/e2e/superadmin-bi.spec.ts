@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { withE2eDb } from './auth-support';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
+import { cloneLossMakingEvent } from './negative-return-support';
 import { registerEntityAndEnterPanel } from './panel-support';
 
 /**
@@ -38,7 +39,9 @@ async function raiseAlert(type: string, severity: string, dedupeKey: string, ext
 
 test('el Super-Admin ve lo real y lo proyectado por separado, con las 6 fuentes cuadradas y las tablas ordenables', async ({ page, isMobile }) => {
   const errors = trackConsoleErrors(page);
-  await enterAsSuperadmin(page, isMobile);
+  const entity = await enterAsSuperadmin(page, isMobile);
+  // Una taquilla que pierde dinero en cada entrada, para el 🚨 (la semilla ya no tiene ninguna: decisión 174).
+  await cloneLossMakingEvent(entity.slug);
 
   await page.goto('/admin');
   await server(page.getByRole('heading', { level: 1, name: 'Resumen de la plataforma' })).toBeVisible();
@@ -100,7 +103,7 @@ test('el Super-Admin ve lo real y lo proyectado por separado, con las 6 fuentes 
   const low = await netColumn();
   expect([...low].sort((a, b) => a - b)).toEqual(low);
 
-  // Diagnóstico con el texto oficial: la iniciativa exenta de la semilla pierde dinero, y toda campaña rentable de completar lo dice con sus cifras.
+  // Diagnóstico con el texto oficial: la taquilla sin margen de la prueba pierde dinero, y toda campaña rentable de completar lo dice con sus cifras.
   const global = page.getByTestId('bi-global');
   const negative = global.locator('[data-diagnosis="negative"]');
   expect(await negative.count()).toBeGreaterThanOrEqual(1);

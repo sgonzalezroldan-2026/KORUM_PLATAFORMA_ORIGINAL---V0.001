@@ -1,3 +1,4 @@
+import { KORUM_INTERNAL_ACTIONS } from '@/core/audit/audit-catalog';
 import { dataHmac, HMAC_PURPOSE } from '@/core/security/crypto';
 import type { AuditActorType } from '@/generated/prisma/enums';
 import type { Prisma } from '@/generated/prisma/client';
@@ -14,6 +15,11 @@ import { redactText } from '@/lib/redact';
 export const REDACTED = '[redactado]';
 const MAX_DEPTH = 4;
 const MAX_STRING = 300;
+/**
+ * La nota del Super-Admin en las filas solo de KORUM (`*_internal`, Sprints 5.19c y 5.20a2) es lo único que conserva su motivo cuando el email se purga: se guarda
+ * entera. Ya llega validada (`explanationSchema`: de 20 a 2.000 caracteres, sin datos personales ni enlaces) y aun así pasa por `redactText`.
+ */
+export const MAX_INTERNAL_NOTE = 4_000; // Unidades de texto de JavaScript: un emoji ocupa dos, así que 2.000 caracteres caben siempre.
 const MAX_ENTRIES = 40;
 
 /** Palabras que, en el nombre de un campo, delatan un dato personal o un secreto. Se comparan por trozos del nombre (`donorTaxId` → donor, tax, id). */
@@ -43,7 +49,7 @@ export function isSensitiveKey(key: string): boolean {
 }
 
 /** Copia limpia de `metadata`, apta para `AuditLog.metadataJson`. Profundidad y tamaño acotados: un objeto enorme no llena la auditoría. */
-export function sanitizeAuditMetadata(value: unknown, depth = 0): Prisma.InputJsonValue | null {
+export function sanitizeAuditMetadata(value: unknown, depth = 0, maxString = MAX_STRING): Prisma.InputJsonValue | null {
   if (value === null || value === undefined) return null;
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
   if (typeof value === 'boolean') return value;
@@ -51,7 +57,7 @@ export function sanitizeAuditMetadata(value: unknown, depth = 0): Prisma.InputJs
   if (typeof value === 'string') {
     // Primero se limpia y después se recorta: un email cortado por la mitad ya no lo reconocería el limpiador.
     const clean = redactText(value);
-    return clean.length > MAX_STRING ? `${clean.slice(0, MAX_STRING)}…` : clean;
+    return clean.length > maxString ? `${clean.slice(0, maxString)}…` : clean;
   }
   if (value instanceof Date) return value.toISOString();
   if (depth >= MAX_DEPTH) return REDACTED;
@@ -84,6 +90,9 @@ const AGENT_MAX = 200;
 
 export async function writeAudit(db: Db, entry: AuditEntry): Promise<void> {
   const metadata = entry.metadata ? sanitizeAuditMetadata(entry.metadata) : null;
+  if (KORUM_INTERNAL_ACTIONS.includes(entry.action) && typeof entry.metadata?.note === 'string' && metadata !== null && typeof metadata === 'object' && !Array.isArray(metadata)) {
+    (metadata as Record<string, Prisma.InputJsonValue | null>).note = sanitizeAuditMetadata(entry.metadata.note, 1, MAX_INTERNAL_NOTE);
+  }
   await db.auditLog.create({
     data: {
       actorType: entry.actorType,

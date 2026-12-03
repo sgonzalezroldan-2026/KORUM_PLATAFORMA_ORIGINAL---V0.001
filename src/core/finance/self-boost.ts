@@ -79,8 +79,8 @@ export interface NegativeReturnFixPlan {
 
 /**
  * Qué hace el botón «Corregir tarifas en 1 clic» (decisión del promotor, 2026-11-11): solo lo que no se ha prometido. Corrige las tarifas de la
- * entidad para sus próximas campañas; una campaña publicada no se toca (ni su cobertura de pasarela). La cobertura de un borrador no se retira desde aquí:
- * el BI no incluye borradores, así que el botón nunca llega a actuar sobre uno (auditoría financiera del 5.2, M1).
+ * entidad para sus próximas campañas; una campaña publicada no se toca (ni su cobertura de pasarela). «KORUM cubre la pasarela» solo existe en campañas
+ * publicadas (decisión 174) y este botón no la toca.
  *
  * Desde el Sprint 5.18 (decisión 87) cada taquilla y venta de vales guarda los Gastos de gestión digital con los que se publicó: subir los de la entidad no cambia
  * las que ya venden, así que se suben aunque tenga alguna abierta. La publicada que pierde por sus gastos sigue con los suyos, y la pantalla lo explica.

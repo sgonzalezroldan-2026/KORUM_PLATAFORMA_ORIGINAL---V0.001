@@ -5,6 +5,7 @@ import { createTranslator } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { StudioBoardView } from '@/components/panel/studio-board-view';
+import { StudioExemptSlotsNotice } from '@/components/panel/studio-exempt-slots-notice';
 import { InitiativeCard } from '@/components/portal/initiative-card';
 import { useCategoryLabel } from '@/components/portal/use-category-label';
 import { standardCategoryKey } from '@/core/public/category-label';
@@ -180,7 +181,7 @@ describe('Pizarra del Estudio: pasarela cubierta', () => {
     maintenance: { active: false },
     bracket: { mode: 'FLAT', t1MaxCents: 100_000, t2MaxCents: 500_000 }
   } as unknown as StudioContext;
-  const board = storedBudgetBoard({ costMatCents: 100_000, costInstCents: 0, contingencyBps: 1_000, goalCents: 112_000, defaultExemptAppliedCents: 100_000, medalExemptAppliedCents: 0, bracketRateAppliedBps: 500, bracketFeeCents: 500, maintFeeCents: 0, gatewayFeeCents: 1_700 });
+  const board = storedBudgetBoard({ costMatCents: 100_000, costInstCents: 0, contingencyBps: 1_000, goalCents: 112_000, defaultExemptAppliedCents: 100_000, medalExemptAppliedCents: 0, bracketRateAppliedBps: 500, bracketFeeCents: 500, maintFeeCents: 0, gatewayFeeCents: 1_700, gatewayVatOnTop: false });
 
   it('si la pasarela está cubierta lo dice sin decir que KORUM la asume', () => {
     renderWithIntl(<StudioBoardView board={board} context={CONTEXT} contingencyBps={1_000} ticketFeeMode="ADD" gatewayCovered />, 'es');
@@ -193,6 +194,11 @@ describe('Pizarra del Estudio: pasarela cubierta', () => {
     renderWithIntl(<StudioBoardView board={board} context={CONTEXT} contingencyBps={1_000} ticketFeeMode="ADD" />, 'es');
     expect(screen.queryByTestId('studio-gateway-covered')).not.toBeInTheDocument();
     expect(within(screen.getByTestId('studio-tco-lines')).getByText('5. Coste de la pasarela de pago (Paycomet)')).toBeInTheDocument();
+  });
+
+  it('con el IVA de PAYCOMET encima (decisión 173), la línea 5 lo dice, como la aceptación de tarifas y la ficha 360º', () => {
+    renderWithIntl(<StudioBoardView board={{ ...board, gatewayVatOnTop: true }} context={CONTEXT} contingencyBps={1_000} ticketFeeMode="ADD" />, 'es');
+    expect(within(screen.getByTestId('studio-tco-lines')).getByText('5. Coste de la pasarela de pago (Paycomet), con su IVA')).toBeInTheDocument();
   });
 });
 
@@ -301,4 +307,63 @@ describe('Tarjeta social y pase anulado de una entrada (revisión de experiencia
     for (const locale of ['es', 'ca', 'en'] as const) expect(translator(locale, 'portal.pass')('revoked.description')).toMatch(/puerta|porta|door/i);
   });
 
+});
+
+describe('Campañas al 0 % agotadas en el Estudio (Sprint 5.20a2)', () => {
+  const translator = (locale: 'es' | 'ca' | 'en', namespace: string) => {
+    const messages = JSON.parse(readFileSync(join(process.cwd(), `messages/${locale}.json`), 'utf8'));
+    return createTranslator({ locale, messages, namespace: namespace as never }) as unknown as (key: string, values?: Record<string, unknown>) => string;
+  };
+  const lock = { requested: true, blocked: false, term: null, slotsExhausted: true };
+  it('dice las campañas usadas y el tope, aunque el tope haya bajado por debajo de lo usado', () => {
+    const { unmount } = renderWithIntl(<StudioExemptSlotsNotice lock={lock} slots={{ cap: 1, usedCount: 2, holderIds: [] }} initiativeId={null} />, 'es');
+    expect(screen.getByTestId('studio-exempt-slots-exhausted').textContent).toMatch(/Ya habéis usado 2 campañas al 0\s%\sde este curso \(tope: 1\)\./);
+    unmount();
+    renderWithIntl(<StudioExemptSlotsNotice lock={lock} slots={{ cap: 3, usedCount: 1, holderIds: [] }} initiativeId={null} />, 'en');
+    expect(screen.getByTestId('studio-exempt-slots-exhausted').textContent).toContain('You have already used 1 campaign at 0% this school year (limit: 3).');
+  });
+
+  it('con tope 0 no promete que una plaza vuelva; con tope mayor, sí', () => {
+    const { unmount } = renderWithIntl(<StudioExemptSlotsNotice lock={lock} slots={{ cap: 0, usedCount: 0, holderIds: [] }} initiativeId={null} />, 'es');
+    expect(screen.getByTestId('studio-exempt-slots-exhausted').textContent).not.toContain('Una plaza vuelve');
+    unmount();
+    renderWithIntl(<StudioExemptSlotsNotice lock={lock} slots={{ cap: 3, usedCount: 3, holderIds: [] }} initiativeId={null} />, 'es');
+    expect(screen.getByTestId('studio-exempt-slots-exhausted').textContent).toContain('Una plaza vuelve');
+  });
+
+  it('sin plazas dice también que el 0 % es la comisión de la plataforma y que la pasarela se aplica siempre, en los tres idiomas', () => {
+    for (const locale of ['es', 'ca', 'en'] as const) {
+      const { unmount } = renderWithIntl(<StudioExemptSlotsNotice lock={lock} slots={{ cap: 0, usedCount: 0, holderIds: [] }} initiativeId={null} />, locale);
+      expect(screen.getByTestId('studio-exempt-slots-gateway').textContent).toBe(translator(locale, 'panel.studio.exemptSlots')('gatewayAlways'));
+      unmount();
+    }
+  });
+
+  it('el contador de la explicación de «KORUM cubre la pasarela» concuerda en número', () => {
+    const hint = (locale: 'es' | 'ca' | 'en', count: number) => translator(locale, 'admin.popup.gatewayCover')('noteHint', { min: 20, max: 500, count });
+    expect(hint('es', 1)).toContain('(1 escrito)');
+    expect(hint('es', 2)).toContain('(2 escritos)');
+    expect(hint('ca', 1)).toContain('(1 escrit)');
+    expect(hint('ca', 0)).toContain('(0 escrits)');
+    expect(hint('en', 1)).toContain('(1 written)');
+  });
+
+  it('la campaña que ya tiene su plaza (en revisión o aprobada) no se cuenta contra sí misma: lo dice en lugar de las que quedan', () => {
+    const open = { requested: true, blocked: false, term: null, slotsExhausted: false };
+    renderWithIntl(<StudioExemptSlotsNotice lock={open} slots={{ cap: 3, usedCount: 3, holderIds: [42] }} initiativeId={42} />, 'es');
+    const notice = screen.getByTestId('studio-exempt-slots-left');
+    // Se anuncia como el de agotadas (role=status), al aparecer o cambiar con el presupuesto o la categoría.
+    expect(notice).toHaveAttribute('role', 'status');
+    expect(notice.textContent).toContain(translator('es', 'panel.studio.exemptSlots')('holder'));
+    expect(notice.textContent).not.toMatch(/Os quedan/);
+  });
+
+  it('el aviso de campañas al 0 % pendientes de revisión concuerda en número con el título', () => {
+    for (const locale of ['es', 'ca', 'en'] as const) {
+      const t = translator(locale, 'admin.exemptReviews');
+      expect(t('bannerText', { count: 1 })).not.toBe(t('bannerText', { count: 2 }));
+      expect(t('bannerLink', { count: 1 })).not.toBe(t('bannerLink', { count: 2 }));
+    }
+    expect(translator('es', 'admin.exemptReviews')('bannerText', { count: 1 })).toBe('Si no respondes en 5 días, se publica sola y sin sello.');
+  });
 });

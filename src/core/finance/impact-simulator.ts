@@ -81,7 +81,9 @@ export function simulateImpact(pricing: PublicPricing, inputs: ImpactInputs): Im
     exemptCap: { maxCents: pricing.exemptCapPerCampaignCents, maxBps: pricing.exemptCapPerCampaignBps },
     bracketConfig: pricing.bracket,
     maintConfig: { active: pricing.maintActive, perInitCents: pricing.maintPerInitCents, annualCapCents: pricing.maintAnnualCapCents, alreadyChargedOrReservedCents: 0 },
-    gatewayConfig: { pctBps: pricing.gatewayPctBps, fixedCents: pricing.gatewayFixedCents, defaultDonationTicketCents: SIMULATOR_SUGGESTED_DONATION_CENTS }
+    gatewayConfig: { pctBps: pricing.gatewayPctBps, fixedCents: pricing.gatewayFixedCents, defaultDonationTicketCents: SIMULATOR_SUGGESTED_DONATION_CENTS },
+    // Como una campaña nueva del Estudio: PAYCOMET con su IVA encima (decisión 173).
+    gatewayVatOnTop: true
   });
 
   const sponsorsCents = inputs.sponsors * SIMULATOR_SPONSOR_LEVEL_CENTS;

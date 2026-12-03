@@ -2,7 +2,8 @@ import { getTranslations } from 'next-intl/server';
 import { LOCALES } from '@/i18n/routing';
 import { buildLlmsTxt, type LlmsSection } from '@/lib/seo/llms';
 import { absoluteUrl, PILLAR_PAGES } from '@/lib/seo/marketing-routes';
-import { fillTokensDeep, pricingTokens } from '@/lib/seo/pricing-tokens';
+import { localizedPricingTokens } from '@/lib/seo/localized-pricing-tokens';
+import { fillTokensDeep } from '@/lib/seo/pricing-tokens';
 import { getPublicPlatformConfig } from '@/services/marketing/public-config';
 
 // Las cifras salen de la consola: se releen cada 10 minutos.
@@ -16,7 +17,7 @@ export async function GET() {
   const sections: LlmsSection[] = [];
 
   for (const locale of LOCALES) {
-    const tokens = pricingTokens(pricing, locale);
+    const tokens = await localizedPricingTokens(pricing, locale);
     const llms = await getTranslations({ locale, namespace: 'marketing.llms' });
     const pages = await getTranslations({ locale, namespace: 'marketing.pages' });
     const languages = await getTranslations({ locale, namespace: 'languageSwitcher' });

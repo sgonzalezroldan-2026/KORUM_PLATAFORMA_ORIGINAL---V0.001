@@ -3,13 +3,16 @@
 import { z } from 'zod';
 import type { VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
-import { requireVerifiedSuperadmin } from '@/lib/auth/session';
+import { currentRequestMeta, requireVerifiedSuperadmin } from '@/lib/auth/session';
+import type { RequestMeta } from '@/repositories/tenant-guard';
 import { dispatchOutboxSoon } from '@/lib/panel/outbox-soon';
 import { getPrisma } from '@/lib/prisma';
 import { announceClosure, cancelClosure, decideSuspendedFunds, liftSuspension, openBlockedCopy, releaseSuspendedFund, StandingRejectedError, suspendEntity, type StandingResult } from '@/services/admin/entity-standing.service';
 import { KybReviewRejectedError, releaseOrganizationCif, reviewKyb } from '@/services/admin/kyb-review.service';
 import { addOrganizationCategory, OrgAdminRejectedError, saveOrganizationTariffs, setOrganizationCategoryRule } from '@/services/admin/org-admin.service';
 import { saveOrganizationGoalCap } from '@/services/admin/goal-cap.service';
+import { saveOrganizationExemptSlotsCap } from '@/services/admin/exempt-slots-cap.service';
+import { saveOrganizationGatewayRates } from '@/services/admin/org-gateway-rates.service';
 
 /**
  * Acciones de la ficha 360º (Sprint 5.2). Todas piden el Super-Admin verificado (TOTP de hace menos de 10 minutos) y la entidad sale del identificador
@@ -24,10 +27,11 @@ export type EntityActionResult =
 
 const organizationId = z.string().trim().min(1).max(80);
 
-async function run(operation: string, work: (actor: VerifiedSuperadminActor) => Promise<string | void>): Promise<EntityActionResult> {
+// `meta`: desde dónde se hizo (huella de la IP y navegador resumido), para la auditoría, como en el motor de reglas.
+async function run(operation: string, work: (actor: VerifiedSuperadminActor, meta: RequestMeta) => Promise<string | void>): Promise<EntityActionResult> {
   try {
     const actor = await requireVerifiedSuperadmin(operation);
-    const detail = await work(actor);
+    const detail = await work(actor, await currentRequestMeta());
     return detail ? { status: 'DONE', detail } : { status: 'DONE' };
   } catch (error) {
     if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
@@ -54,28 +58,46 @@ export async function releaseCifAction(payload: unknown): Promise<EntityActionRe
 export async function saveTariffsAction(payload: unknown): Promise<EntityActionResult> {
   const parsed = withOrganization.extend({ tariffs: z.unknown() }).safeParse(payload);
   if (!parsed.success) return { status: 'INVALID_INPUT' };
-  return run('organization.tariffs_update', (actor) => saveOrganizationTariffs(getPrisma(), actor, parsed.data.organizationId, parsed.data.tariffs));
+  return run('organization.tariffs_update', (actor, meta) => saveOrganizationTariffs(getPrisma(), actor, parsed.data.organizationId, parsed.data.tariffs, new Date(), meta));
 }
 
 /** Meta máxima propia de la entidad (Sprint 5.18b, decisión 146): vacía, sigue la global. El cuerpo lo valida el servicio (`goalCapInputSchema`). */
 export async function saveOrgGoalCapAction(payload: unknown): Promise<EntityActionResult> {
   const parsed = withOrganization.extend({ goalCap: z.unknown() }).safeParse(payload);
   if (!parsed.success) return { status: 'INVALID_INPUT' };
-  return run('organization.goal_cap_update', async (actor) => {
-    await saveOrganizationGoalCap(getPrisma(), actor, parsed.data.organizationId, parsed.data.goalCap);
+  return run('organization.goal_cap_update', async (actor, meta) => {
+    await saveOrganizationGoalCap(getPrisma(), actor, parsed.data.organizationId, parsed.data.goalCap, new Date(), meta);
+  });
+}
+
+/** Campañas al 0 % por curso propias de la entidad (Sprint 5.20a2, decisión 166): vacío, sigue el global. El cuerpo lo valida el servicio. */
+export async function saveOrgExemptSlotsAction(payload: unknown): Promise<EntityActionResult> {
+  const parsed = withOrganization.extend({ slots: z.unknown() }).safeParse(payload);
+  if (!parsed.success) return { status: 'INVALID_INPUT' };
+  return run('organization.exempt_slots_update', async (actor, meta) => {
+    await saveOrganizationExemptSlotsCap(getPrisma(), actor, parsed.data.organizationId, parsed.data.slots, new Date(), meta);
+  });
+}
+
+/** Coste de PAYCOMET propio de la entidad (Sprint 5.20a2, decisiones 167 y 172): vacío, sigue el global; avisa como un cambio de tarifas. El cuerpo lo valida el servicio. */
+export async function saveOrgGatewayRatesAction(payload: unknown): Promise<EntityActionResult> {
+  const parsed = withOrganization.extend({ gateway: z.unknown() }).safeParse(payload);
+  if (!parsed.success) return { status: 'INVALID_INPUT' };
+  return run('organization.gateway_rates_update', async (actor, meta) => {
+    await saveOrganizationGatewayRates(getPrisma(), actor, parsed.data.organizationId, parsed.data.gateway, new Date(), meta);
   });
 }
 
 export async function setCategoryRuleAction(payload: unknown): Promise<EntityActionResult> {
   const parsed = withOrganization.extend({ category: z.unknown() }).safeParse(payload);
   if (!parsed.success) return { status: 'INVALID_INPUT' };
-  return run('organization.category_rule', (actor) => setOrganizationCategoryRule(getPrisma(), actor, parsed.data.organizationId, parsed.data.category));
+  return run('organization.category_rule', (actor, meta) => setOrganizationCategoryRule(getPrisma(), actor, parsed.data.organizationId, parsed.data.category, new Date(), meta));
 }
 
 export async function addCategoryAction(payload: unknown): Promise<EntityActionResult> {
   const parsed = withOrganization.extend({ category: z.unknown() }).safeParse(payload);
   if (!parsed.success) return { status: 'INVALID_INPUT' };
-  return run('organization.category_add', (actor) => addOrganizationCategory(getPrisma(), actor, parsed.data.organizationId, parsed.data.category));
+  return run('organization.category_add', (actor, meta) => addOrganizationCategory(getPrisma(), actor, parsed.data.organizationId, parsed.data.category, new Date(), meta));
 }
 
 /**

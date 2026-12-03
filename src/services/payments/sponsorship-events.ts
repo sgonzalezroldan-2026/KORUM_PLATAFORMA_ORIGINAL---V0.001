@@ -1,3 +1,4 @@
+import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { confirmedAfterClose, paymentsCloseAt } from '@/core/checkout/payment-cutoff';
 import { postJournal } from '@/core/finance/ledger.service';
@@ -103,8 +104,9 @@ export async function completeSponsorshipInTx(
       toCreditPool: sponsor.renewedFromId !== null || late
     })
   });
-  const config = await tx.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { gatewayPctBps: true, gatewayFixedCents: true } });
-  const gatewayFeeCents = bpsOf(contribution.totalChargedCents, config.gatewayPctBps) + config.gatewayFixedCents;
+  // El coste de PAYCOMET de la entidad del cobro: el suyo propio, si lo tiene, o el global (Sprint 5.20a2, decisión 172).
+  const gateway = await loadGatewayRates(tx, contribution.organizationId);
+  const gatewayFeeCents = bpsOf(contribution.totalChargedCents, gateway.pctBps) + gateway.fixedCents;
   if (gatewayFeeCents > 0) {
     await postJournal(tx, { ...common, idempotencyKey: `payment:gateway:${order}`, kind: 'GATEWAY_FEE', description: `Comisión de Paycomet de ${order}`, lines: gatewayFeeLines(contribution.organizationId, gatewayFeeCents) });
   }

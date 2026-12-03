@@ -107,7 +107,7 @@
       "title": "Start today, free to register",
       "text": "Register your organisation in three steps and start collecting your community’s ideas."
     },
-    "badgeSocial": "School trips, camps and grants at 0% commission, with the “Social cause reviewed by KORUM” seal"
+    "badgeSocial": "{count, plural, one {One school trip, camp or grant per school year} other {Up to # school trips, camps or grants per school year}} at 0% platform commission; the payment gateway cost always applies"
   },
   "status": {
     "initiative": {
@@ -436,7 +436,7 @@
       "cta": "Go to the dashboard",
       "openSubject": "“{initiative}” has passed its goal!",
       "openPreheader": "Time to celebrate. The campaign stays open until its closing date.",
-      "openNext": "The campaign stays open until {date} (Spanish time). Anything that comes in from now on goes to the project’s additional reserve, with the campaign’s commission and the payment gateway cost of those payments already deducted.",
+      "openNext": "The campaign stays open until {date} (Spanish time). Anything that comes in from now on goes to the project’s additional reserve, with the campaign’s commission and the payment gateway cost of those payments (VAT included) already deducted (if KORUM covers the campaign’s gateway, that is not deducted).",
       "openClose": "If you would rather settle now, any of the signatories can close it from the dashboard: from that moment it takes no more payments.",
       "closedSubject": "“{initiative}” has closed: you can now settle it",
       "closedEarly": "A signatory has closed “{initiative}” before its closing date. It no longer takes payments.",
@@ -1605,7 +1605,7 @@
           "VOUCHER_TARGET": "Digital handling fees with the {units} target vouchers, at most"
         },
         "maint": "Platform maintenance",
-        "gateway": "Payment gateway (Paycomet)",
+        "gateway": "Payment gateway (Paycomet), with its VAT",
         "gatewayCovered": "Payment gateway (Paycomet), already paid by the digital handling fees",
         "total": "Total for KORUM and the payment gateway",
         "totalSale": {
@@ -1644,6 +1644,7 @@
           "ENTITY": "From {date}, these rates of your organisation change for anything you publish from that moment on:"
         },
         "published": "What you have already published does not change: each campaign, event or voucher sale keeps, until it ends, the conditions you accepted when publishing it.",
+        "gatewayLive": "With one exception: the PAYCOMET cost applies to each payment, so in what is already published the goal does not change, but the actual gateway cost of each payment, at the new cost, is deducted from anything a campaign raises above its goal.",
         "granted": "What has been granted is honoured for its period: if the commission-free amount goes down or the annual maintenance cap goes up, it applies to you from the next school year and you keep what you had this year. Before publishing, the Studio always shows you the figures in euros to accept them.",
         "fromTo": "{from} → {to}",
         "keys": {
@@ -1737,6 +1738,27 @@
         "OTHER_BREACH": "Another breach of the terms"
       },
       "cta": "Write to KORUM from the dashboard"
+    },
+    "gatewayCover": {
+      "covered": {
+        "subject": "KORUM covers the payment gateway of “{title}”",
+        "preheader": "On payout, you will also receive the payment gateway line.",
+        "title": "KORUM covers the payment gateway",
+        "body": "KORUM has decided to pay the payment gateway cost (PAYCOMET) of “{title}”. When the campaign is paid out you will also receive the goal’s payment gateway line, {amount}, instead of it being withheld; if you raise more than the goal, the gateway on the extra is not withheld either."
+      },
+      "uncovered": {
+        "subject": "The payment gateway of “{title}” is withheld again on payout",
+        "preheader": "The campaign goes back to what was published.",
+        "title": "The payment gateway is withheld again",
+        "body": "KORUM has stopped covering the payment gateway of “{title}” before its payout was requested. On payout, the goal’s payment gateway line, {amount}, is withheld again, as published; if you raise more than the goal, the gateway on payments above it from now on is withheld too (KORUM still pays it on payments made while it was covering it)."
+      },
+      "note": "KORUM’s explanation: {note}",
+      "goalUnchanged": "The campaign’s goal and the four lines of its public breakdown do not change.",
+      "facts": {
+        "campaign": "Campaign",
+        "gateway": "Payment gateway line"
+      },
+      "cta": "Open the campaign in the Studio"
     }
   },
   "nav": {
@@ -1862,7 +1884,7 @@
       "figures": [
         "Registering an organisation: free.",
         "Each school year you get {exempt} with no commission for {exemptMonths} months from 1 September (or from sign-up, if you join later), for your first-term campaigns; after that, {t1Rate}, {t2Rate} or {t3Rate} depending on the size of the initiative (bands up to {t1Max} and {t2Max}).",
-        "Payment gateway: {gatewayRate} plus {gatewayFixed} per contribution, included in the goal families see.",
+        "Payment gateway: {gatewayRate} plus {gatewayFixed} per contribution, plus VAT, included in the goal families see.",
         "Tickets: “digital handling fees” of {ticketFixed} plus {ticketRate} of the price.",
         "Business sponsorship: 100% of the chosen level reaches the initiative; the advertising management fee ({sponsorFee} plus VAT) is added on top.",
         "Maximum campaign length: {maxDays} days."
@@ -1889,7 +1911,7 @@
       "maintOff": "No maintenance fee",
       "maintOn": "{maintFee} per campaign, up to a yearly cap of {maintCap}",
       "gatewayLabel": "Payment gateway (Paycomet)",
-      "gatewayValue": "{gatewayRate} plus {gatewayFixed} per contribution, included in the goal families see",
+      "gatewayValue": "{gatewayRate} plus {gatewayFixed} per contribution, plus VAT, included in the goal families see",
       "ticketsLabel": "Tickets",
       "ticketsValue": "“Digital handling fees”: {ticketFixed} plus {ticketRate} of the price, always itemised before paying",
       "sponsorsLabel": "Business sponsorship",
@@ -1902,7 +1924,11 @@
       "durationValue": "{maxDays} days from publication",
       "disclaimer": "The final goal of each initiative is calculated by the organisation’s Studio with its real quote; the simulator on the home page gives an estimate.",
       "socialLabel": "Social causes: school trips, summer camps, study trips, grants and donations",
-      "socialValue": "0% commission. KORUM reviews them within 5 days and, if approved, they carry the “Social cause reviewed by KORUM” seal, which gives families confidence",
+      "socialValue": "0% platform commission, {exemptCampaigns}; the payment gateway cost always applies. KORUM reviews them within 5 days and, if approved, they carry the “Social cause reviewed by KORUM” seal, which gives families confidence",
+      "socialValueNone": "For now, as a general rule, their bracket commission, like any other campaign; the payment gateway cost always applies",
+      "exemptCampaignsClause": "{count, plural, =0 {currently no campaigns per school year: all pay their bracket commission} one {one campaign per school year (the next one pays its bracket commission)} other {up to # campaigns per school year (the next one pays its bracket commission)}}",
+      "socialFaq": "No: social causes (school trips and outings, study trips, community activities, grants and donations to an NGO) have a 0% platform commission, {exemptCampaigns}; the payment gateway cost always applies. When you publish one you say what the money is for and who will be paid, and you can attach the quote or the booking if you wish. KORUM reviews it within 5 days; if approved, it is published with the “Social cause reviewed by KORUM” seal, and if KORUM does not reply in time, it is published automatically.",
+      "socialFaqNone": "For now, as a general rule, yes: they pay their bracket commission like any other campaign, and the payment gateway cost always applies. If KORUM opens 0% campaigns again, the pricing page will say how many per school year.",
       "vouchersLabel": "Vouchers",
       "vouchersValue": "“Digital handling fees”: {voucherFixed} plus {voucherRate} of each purchase (not per voucher), always itemised before paying",
       "inForceSince": "Rates in force since {date}.",
@@ -1929,7 +1955,7 @@
             "title": "Who signs and who gets paid",
             "paragraphs": [
               "A state school always takes part through its parents’ association, which is the organisation that owns the funds. Subsidised and private schools register through their owner.",
-              "By default, approving an idea and releasing funds requires the signatures of two different people: the head of the school and the chair of the parents’ association; the organisation can decide, at its own responsibility, that only the head signs. Money is collected through Paycomet, held until the goal is reached, and paid to the organisation or directly to its supplier with the invoice in hand."
+              "By default, approving an idea and releasing funds requires the signatures of two different people: the head of the school and the chair of the parents’ association; the organisation can decide, at its own responsibility, that only the head signs. Money is collected through Paycomet, held until the goal is reached, and delivered to the organisation’s verified account, which pays its supplier."
             ]
           },
           {
@@ -2113,7 +2139,7 @@
           {
             "title": "What happens to the money",
             "paragraphs": [
-              "Payments are processed by Paycomet and the money is held until the goal is reached. KORUM records it in a double-entry ledger, to the cent. If a campaign passes its goal, it stays open until its closing date and anything raised above it goes to the organisation as an additional project reserve, less the campaign’s commission and the gateway cost of those payments."
+              "Payments are processed by Paycomet and the money is held until the goal is reached. KORUM records it in a double-entry ledger, to the cent. If a campaign passes its goal, it stays open until its closing date and anything raised above it goes to the organisation as an additional project reserve, less the campaign’s commission and the gateway cost of those payments, with its VAT."
             ]
           },
           {
@@ -2235,7 +2261,7 @@
               },
               {
                 "q": "What if the initiative passes its goal?",
-                "a": "It stays open until its deadline, as on the usual crowdfunding platforms. Before paying, contributors see that the goal has been met and that what they give goes to the project’s additional reserve. The organisation receives that reserve with the campaign’s commission and the payment gateway cost of those payments already deducted. The organisation can close the campaign earlier, with one signature, to settle it now. Payments for any initiative close 20 minutes before its closing time, and a payment confirmed after the close is refunded in full."
+                "a": "It stays open until its deadline, as on the usual crowdfunding platforms. Before paying, contributors see that the goal has been met and that what they give goes to the project’s additional reserve. The organisation receives that reserve with the campaign’s commission and the payment gateway cost of those payments (VAT included) already deducted. The organisation can close the campaign earlier, with one signature, to settle it now. Payments for any initiative close 20 minutes before its closing time, and a payment confirmed after the close is refunded in full."
               },
               {
                 "q": "How long does a campaign last?",
@@ -2252,7 +2278,7 @@
               },
               {
                 "q": "Do school trips, camps and grants pay a commission?",
-                "a": "No: social causes (school trips and outings, study trips, community activities, grants and donations to an NGO) have a 0% commission. When you publish one you say what the money is for and who will be paid, and you can attach the quote or the booking if you wish. KORUM reviews it within 5 days; if approved, it is published with the “Social cause reviewed by KORUM” seal, and if KORUM does not reply in time, it is published automatically."
+                "a": "{socialFaq}"
               },
               {
                 "q": "Can a state school register?",
@@ -4352,8 +4378,9 @@
         "line3Exempt": "3. Platform commission (0% category)",
         "line4": "4. Platform maintenance charge",
         "line5": "5. Payment gateway cost (Paycomet)",
+        "line5VatOnTop": "5. Payment gateway cost (Paycomet), with its VAT",
         "gatewayCoveredNote": "The payment gateway cost is covered: it is not deducted from what the organisation receives.",
-        "gatewayFormula": "How it is calculated: {pct} variable on {subtotal} ({variable}) + {count, plural, one {# estimated contribution} other {# estimated contributions}} (based on the suggested contribution of {ticket}) × {fixed} ({fixedTotal}) + {rounding} rounding up to the euro. Balanced total: {net} + {fee} + {maint} + {gateway} = {goal}.",
+        "gatewayFormula": "How it is calculated: {pct} variable on {subtotal} ({variable}) + {count, plural, one {# estimated contribution} other {# estimated contributions}} (based on the suggested contribution of {ticket}) × {fixed} ({fixedTotal}) + {vat} VAT (21%) on that PAYCOMET cost + {rounding} rounding up to the euro. Balanced total: {net} + {fee} + {maint} + {gateway} = {goal}.",
         "ticketGross": "Gross takings at full capacity (capacity × price)",
         "ticketModelTitle": "Digital handling fees (QR ticket sales)",
         "ticketDigitalFee": "Digital handling fee per ticket",
@@ -4381,7 +4408,8 @@
         "exemptNone": "You have no commission-free amount left right now: this school year’s has already been used or has expired. You can see it with its dates at the top of the dashboard.",
         "ticketGatewayNotCovered": "Payment gateway cost (not covered by the handling fee)",
         "gatewayNotCoveredZero": "For each ticket, the digital handling fees, net of VAT, only just pay the PAYCOMET charge, with no margin at all.",
-        "goalCap": "Your organisation’s maximum goal: {cap}"
+        "goalCap": "Your organisation’s maximum goal: {cap}",
+        "exemptGatewayNote": "0% platform commission: KORUM charges no commission on this campaign. The payment gateway cost (PAYCOMET), with its VAT, always applies, because it belongs to a third party, not to KORUM."
       },
       "blockers": {
         "title": "Before publishing you still need:",
@@ -4423,7 +4451,7 @@
         "PROBLEMS": "Nothing was saved. Fix this first:",
         "BLOCKED": "The draft was saved, but it cannot be published yet:",
         "NOT_EDITABLE": "This campaign can no longer be edited.",
-        "STALE_BOARD": "The campaign figures have changed since you opened the board (the organisation’s allowances: exempt amount, medal grant or maintenance cap). We recalculated the board: review it and accept the conditions again to publish.",
+        "STALE_BOARD": "The campaign figures have changed since you opened the board (the organisation’s allowances: exempt amount, medal grant, maintenance cap or 0% campaigns this school year). We recalculated the board: review it and accept the conditions again to publish.",
         "QUOTA": "The organisation no longer has enough allowance for this campaign. The draft was saved: review the board.",
         "NOT_PUBLISHABLE": "It could not be published right now. The draft was saved: check that everything is complete and try again.",
         "TOO_MANY_DRAFTS": "There are too many open drafts. Publish or finish one before creating another.",
@@ -4724,7 +4752,7 @@
           "VOUCHER_TARGET": "Digital handling fees with the {units} target vouchers, at most"
         },
         "maint": "Platform maintenance charge",
-        "gateway": "Payment gateway cost (Paycomet)",
+        "gateway": "Payment gateway cost (Paycomet), with its VAT",
         "total": "Total for KORUM and the payment gateway",
         "totalSale": {
           "EVENT": "Total for KORUM and the gateway if the event sells out",
@@ -4735,7 +4763,7 @@
           "ADD": "Buyers pay the digital handling fees on top of the price.",
           "INC": "The digital handling fees are included in the price: they come out of what the organisation receives."
         },
-        "overGoal": "If the campaign goes past its goal, the extra amount pays the same {rate} and the real cost of its gateway.",
+        "overGoal": "If the campaign goes past its goal, the extra amount pays the same {rate} and the real cost of its gateway, with its VAT on top.",
         "title": {
           "BUDGET": "Financial conditions of this campaign",
           "EVENT": "Financial conditions of this event",
@@ -4765,6 +4793,13 @@
           "EVENT": "This event keeps, until it ends, the financial conditions you accepted on {date}, even if KORUM changes its rates.",
           "VOUCHER": "This voucher sale keeps, until it ends, the financial conditions you accepted on {date}, even if KORUM changes its rates."
         }
+      },
+      "exemptSlots": {
+        "left": "{left, plural, =0 {You have no campaigns at 0% left this school year.} one {You have # campaign at 0% left this school year (out of {cap}), counting this one.} other {You have # campaigns at 0% left this school year (out of {cap}), counting this one.}}",
+        "holder": "This campaign already has its place among this school year’s 0% campaigns.",
+        "gatewayAlways": "The 0% refers to the platform commission; the payment gateway cost always applies.",
+        "exhaustedTitle": "{cap, plural, =0 {Your organisation has no campaigns at 0% this school year.} other {You have already used {used, plural, one {# campaign} other {# campaigns}} at 0% this school year (limit: {cap}).}}",
+        "exhaustedBody": "{cap, plural, =0 {This campaign is published as a normal campaign, with its bracket’s commission (and whatever exempt amount and grant you have left), without going through review. The board already applies it.} other {This campaign is published as a normal campaign, with its bracket’s commission (and whatever exempt amount and grant you have left), without going through review. The board already applies it. A place comes back if a 0% campaign is rejected, withdrawn, its draft is discarded or it is refunded.}}"
       }
     },
     "payouts": {
@@ -5597,7 +5632,7 @@
     },
     "kpi": {
       "realTitle": "Actual revenue (already collected)",
-      "realHelp": "Taken from the ledger: only payments that have actually been made count, with no projections and excluding VAT (the VAT KORUM collects inside its amounts is not its revenue). It does not depend on the quarter you pick. Costs borne are the gateway fees KORUM pays (including the VAT on the gateway line it withholds at settlement), Auto-Boost and chargebacks.",
+      "realHelp": "Taken from the ledger: only payments that have actually been made count, with no projections and excluding VAT (the VAT KORUM collects inside its amounts is not its revenue). It does not depend on the quarter you pick. Costs borne are the gateway fees KORUM pays (those it decides to cover and, in campaigns published with the VAT included, the VAT on the gateway line it withholds at settlement), Auto-Boost and chargebacks.",
       "realSources": "Revenue from the 6 sources (excl. VAT)",
       "realCosts": "Costs borne by KORUM",
       "realNet": "Actual net revenue",
@@ -5628,7 +5663,7 @@
       },
       "sourcesTotal": "Total of the 6 sources",
       "cost": {
-        "gateway": "Payment gateway cost absorbed (with the VAT on the line KORUM withholds)",
+        "gateway": "Payment gateway cost absorbed (what KORUM covers and, where published with the VAT included, the VAT on the line it withholds)",
         "autoBoost": "Auto-Boost contributed by KORUM",
         "chargebacks": "Chargebacks absorbed",
         "sunk": "Auto-Boost and chargebacks already booked on open campaigns"
@@ -5916,7 +5951,7 @@
         "BRACKET_RATES_NOT_DECREASING": "The tier rates do not go down as the tier goes up ({t1Bps} · {t2Bps} · {t3Bps}): the opposite of a volume discount.",
         "SOURCE_NEGATIVE_MARGIN": "This source has accumulated a margin of {marginCents} (revenue excluding VAT minus the gateway cost of its payments).",
         "EXEMPT_CAP_NO_REVENUE": "With the chosen caps, an organisation with the highest exemption ({maxExemptCents}) can run a {netCents} campaign without paying any commission: it uses {exemptCents} free of commission. Lower the percentage ({capBps}) or the amount ({capCents}) of the per-campaign cap.",
-        "EXEMPT_CAP_NEGATIVE": "With the chosen caps, a {netCents} campaign using {exemptCents} free of commission pays {feeCents} in commission ({feeBaseCents} excluding VAT), while the payment gateway its goal does not cover if every contribution is €5, given that KORUM bears the VAT on that line, comes to {uncoveredCents}: KORUM would lose {lossCents}. Lower the percentage ({capBps}) or the amount ({capCents}) of the per-campaign cap."
+        "EXEMPT_CAP_NEGATIVE": "With the chosen caps, a {netCents} campaign using {exemptCents} free of commission pays {feeCents} in commission ({feeBaseCents} excluding VAT), while the payment gateway its goal does not cover if every contribution is €5, counting only the base of its line (the campaign pays PAYCOMET’s VAT on top), comes to {uncoveredCents}: KORUM would lose {lossCents}. Lower the percentage ({capBps}) or the amount ({capCents}) of the per-campaign cap."
       },
       "adjust": "Adjust",
       "accept": "Accept and record",
@@ -5999,14 +6034,14 @@
       "matching": "Matching 2x pool",
       "sponsorAmount": "{amount} in full (+{fee} KORUM management)",
       "negativeTitle": "Negative return danger for KORUM! ({net})",
-      "negativeText": "This initiative brings no income to KORUM and KORUM is absorbing {loss} of payment gateway cost (the whole line if KORUM absorbs it; if it withholds it at settlement, the VAT on that line).",
+      "negativeText": "This initiative brings no income to KORUM and KORUM is absorbing {loss} of payment gateway cost (what was paid to PAYCOMET that the gateway line or the Digital management fees do not recover: in a campaign that is not achieved, the cost of refunding; in an achieved one, what PAYCOMET charged above the estimate in its line; in tickets or vouchers, what the Digital management fees do not cover).",
       "analysisTitle": "KORUM profitability and Auto-Boost",
       "analysisProfitable": "Profitable Auto-Boost!",
       "missing": "Missing to reach 100%",
       "netAt100": "KORUM net when the goal is completed (excl. VAT)",
       "assumedGatewayVat": "Of that net, VAT on the PAYCOMET line borne by KORUM (does not raise the alert)",
       "returnAfterBoost": "Return after contributing what is missing",
-      "returnHint": "The return counts, excluding VAT, what has already been collected plus the bracket fee and maintenance that are settled when the goal is completed, minus the VAT on the gateway line, which KORUM bears. It counts nothing projected and not the sponsorship fee already collected, which KORUM keeps either way.",
+      "returnHint": "The return counts, excluding VAT, what has already been collected plus the bracket fee and maintenance that are settled when the goal is completed, minus the gateway KORUM covers and, where published with the VAT included, the VAT on the gateway line, which KORUM bears. It counts nothing projected and not the sponsorship fee already collected, which KORUM keeps either way.",
       "recoverableNote": "This campaign already has an earlier Self-Boost of {amount}. If the campaign does not succeed it goes back to KORUM; if you contribute now and complete it, it no longer does. That is why it is subtracted from the return.",
       "previousTitle": "Auto-Boosts already contributed",
       "previousItem": "{amount} on {date} · {visibility}",
@@ -6064,7 +6099,39 @@
       "genericTitle": "Initiative file",
       "retry": "Try again",
       "negativeTextSunk": "This initiative leaves no revenue for KORUM because KORUM has already taken on {sunk} between Auto-Boost and chargebacks on this campaign. It is not a pricing problem: it is a cost already spent.",
-      "negativeTextBoth": "This initiative leaves no revenue for KORUM: KORUM takes on {loss} of payment gateway cost and has already spent {sunk} between Auto-Boost and chargebacks on this campaign."
+      "negativeTextBoth": "This initiative leaves no revenue for KORUM: KORUM takes on {loss} of payment gateway cost and has already spent {sunk} between Auto-Boost and chargebacks on this campaign.",
+      "coveredGateway": "Of that net, payment gateway covered by KORUM (does not raise the alert)",
+      "gatewayCover": {
+        "title": "Payment gateway (PAYCOMET)",
+        "statusRetained": "The goal’s payment gateway line ({line}) and the gateway on anything raised above the goal, if any (except on payments made while KORUM was covering it), are withheld on payout, as published.",
+        "statusCovered": "KORUM has covered this campaign’s payment gateway since {date}: on payout, the organisation also receives the gateway line ({line}), the gateway on anything raised above the goal is not withheld either, and KORUM pays PAYCOMET (about {cost} for the goal).",
+        "statusLegacy": "This campaign was published with KORUM absorbing the payment gateway: its line ({line}) is not part of the goal and KORUM pays PAYCOMET (about {cost} for the goal, and also the gateway on anything raised above it).",
+        "explainCover": "If KORUM covers it, the goal and the four lines of the public breakdown do not change; on payout, the organisation also receives the {line} gateway line, the gateway on anything raised above the goal is not withheld either, and KORUM pays PAYCOMET (about {cost} for the goal). The BI counts it as a cost, without raising the 🚨. Signatories receive the notice with your explanation.",
+        "explainUncover": "If you stop covering it, the gateway line ({line}) and the gateway on anything raised above the goal from now on are withheld again on payout, as published; KORUM still pays the gateway on payments made while it was covering it. Signatories receive the notice with your explanation.",
+        "noteLabel": "Explanation for the organisation",
+        "noteHint": "{min} to {max} characters ({count, plural, one {# written} other {# written}}), with no emails, phone numbers, accounts, ID numbers, links or names of people: it goes to the signatories.",
+        "cover": "KORUM covers the gateway",
+        "uncover": "Stop covering the gateway",
+        "running": "Saving…",
+        "locked": "This can no longer be changed. It can only be changed while the campaign is fundraising or has reached its goal, if it has not been reworked by a vote and before its payout is requested.",
+        "lockedLegacy": "It cannot stop being covered: the gateway was never part of its goal, so withholding it on payout would take that money from the project.",
+        "doneCovered": "Done: KORUM covers this campaign’s payment gateway. Signatories receive the notice.",
+        "doneUncovered": "Done: this campaign’s payment gateway is withheld again on payout. Signatories receive the notice.",
+        "reauthLink": "Go through the second factor again",
+        "problem": {
+          "INVALID": "Write an explanation of {min} to {max} characters, with no emails, phone numbers, accounts, ID numbers, links or names of people.",
+          "NOT_FOUND": "The campaign cannot be found. Reload the page.",
+          "NOT_BUDGET": "Only possible for a campaign with a budget.",
+          "NOT_OPEN": "Only possible for a campaign that is fundraising or has reached its goal.",
+          "RESIZED": "This campaign was reworked by a vote: its split has already been calculated and can no longer change.",
+          "LINE_OUTSIDE_GOAL": "This campaign’s payment gateway is not part of its goal (it was published with KORUM absorbing it): who pays it cannot be changed.",
+          "PAYOUT_REQUESTED": "This campaign’s payout has already been requested: it can no longer be changed.",
+          "STALE": "Someone else changed it in the meantime: this is how it stands now. Check it before changing it again.",
+          "REAUTH_REQUIRED": "For security, go through the second factor again.",
+          "FAILED": "It could not be saved. Try again."
+        },
+        "statusNoPayout": "This campaign will not be paid out: it has been refunded or cancelled, so there is no gateway to withhold or cover."
+      }
     },
     "entities": {
       "metaTitle": "Entities · Console",
@@ -6320,7 +6387,7 @@
       },
       "categories": {
         "title": "Entity categories",
-        "hint": "Exempt (0%) or by brackets. A global category with another rule here only changes for this entity.",
+        "hint": "Exempt (0%) or by brackets. A global category with another rule here only changes for this organisation.",
         "source": {
           "OVERRIDE": "own rule",
           "CUSTOM": "own"
@@ -6534,6 +6601,14 @@
       "goalCap": {
         "title": "Maximum goal",
         "hint": "If the organisation has its own, it overrides the global one, whether higher or lower (for example, for a new organisation’s first campaign). It only affects what is published from now on."
+      },
+      "exemptSlots": {
+        "title": "Campaigns at 0% per school year",
+        "hint": "If the organisation has its own limit, it overrides the global one, higher or lower. A campaign takes its place from the moment it is sent for review; it gets it back if it is rejected, withdrawn, its draft is discarded or it is refunded in full."
+      },
+      "gatewayRates": {
+        "title": "PAYCOMET cost for this organisation",
+        "hint": "If PAYCOMET applies a different cost to this organisation, enter it here. It applies from now on to everything the organisation does: the payment gateway line of the campaigns it publishes, the margin of its tickets and vouchers and the cost recorded on each payment, also in what is already published (what is published keeps its goal). It is a tariff: signatories receive the notice by email."
       }
     },
     "splits": {
@@ -6590,7 +6665,8 @@
         "categorias": "Categories",
         "campanas-exentas": "0% campaigns",
         "meta-maxima": "Maximum goal",
-        "contracargos": "Chargebacks"
+        "contracargos": "Chargebacks",
+        "campanas-al-0": "Limit of campaigns at 0%"
       },
       "unit": {
         "eur": "€",
@@ -6666,7 +6742,7 @@
           "capCentsHint": "To avoid capping by amount, enter one equal to or higher than the exempt amount plus the Gold grant.",
           "capBps": "Per-campaign cap, as a % of what the organisation receives",
           "capBpsHint": "100% means no cap by percentage. The lower of the two applies.",
-          "categoryNote": "Categories at 0% have no cap: they remain commission-free. {count, plural, =0 {There are no campaigns at 0% raising funds right now.} one {There is # campaign at 0% raising funds right now: you can see it below, in “Campaigns at 0% to review”.} other {There are # campaigns at 0% raising funds right now: you can see them below, in “Campaigns at 0% to review”.}}"
+          "categoryNote": "Categories at 0% have no per-campaign cap: they remain commission-free while the organisation still has 0% campaigns left for the school year. {count, plural, =0 {There are no campaigns at 0% raising funds right now.} one {There is # campaign at 0% raising funds right now: you can see it below, in “Campaigns at 0% to review”.} other {There are # campaigns at 0% raising funds right now: you can see them below, in “Campaigns at 0% to review”.}}"
         }
       },
       "guarantee": {
@@ -6789,6 +6865,10 @@
       "chargebackFee": {
         "title": "Fee per chargeback",
         "hint": "A KORUM cost, not a fee for organisations: it does not change the “in force since” date and organisations are not notified."
+      },
+      "exemptSlots": {
+        "title": "Campaigns at 0% per school year",
+        "hint": "How many campaigns in a 0% category each organisation can send in a school year. The next one is published with its bracket’s commission. An organisation with its own limit (in its 360º profile) uses its own. Campaigns already sent keep their place."
       }
     },
     "support": {
@@ -7538,10 +7618,10 @@
       },
       "openEvidence": "Open the supporting document",
       "autoNote": "If you do not decide before {date}, it publishes itself without the seal.",
-      "bannerTitle": "{count, plural, one {# 0% campaign is waiting for your review} other {# 0% campaigns are waiting for your review}}",
+      "bannerTitle": "{count, plural, one {# campaign at 0% is waiting for your review} other {# campaigns at 0% are waiting for your review}}",
       "bannerDueSoon": "{count, plural, one {# publishes itself in less than a day.} other {# publish themselves in less than a day.}}",
-      "bannerText": "If you do not reply within 5 days, they publish themselves without the seal.",
-      "bannerLink": "Review them",
+      "bannerText": "{count, plural, one {If you do not reply within 5 days, it publishes itself without the seal.} other {If you do not reply within 5 days, they publish themselves without the seal.}}",
+      "bannerLink": "{count, plural, one {Review the campaign} other {Review the campaigns}}",
       "decision": {
         "label": "Decision on “{title}”",
         "question": "What do you decide?",
@@ -7787,6 +7867,37 @@
       "save": "Save the fee",
       "saving": "Saving…",
       "saved": "Chargeback fee saved: {amount}."
+    },
+    "exemptSlots": {
+      "label": "Campaigns at 0% per school year",
+      "global": {
+        "current": "Now: {count, plural, =0 {no campaigns at 0%} one {# campaign at 0% per school year} other {# campaigns at 0% per school year}}.",
+        "hint": "A whole number. 0 leaves every organisation without campaigns at 0% (except those with their own limit).",
+        "error": "Enter a whole number between 0 and {max}."
+      },
+      "organization": {
+        "own": "Now: the organisation has its own limit, {count, plural, =0 {no campaigns at 0%} one {# campaign at 0% per school year} other {# campaigns at 0% per school year}}. This school year it has sent {used, plural, =0 {none yet} one {# so far} other {# so far}}.",
+        "inherits": "Now: no limit of its own; the global one applies, {count, plural, =0 {no campaigns at 0%} one {# per school year} other {# per school year}}. This school year it has sent {used, plural, =0 {none yet} one {# so far} other {# so far}}.",
+        "hint": "Leave it empty to follow the global one.",
+        "error": "Enter a whole number between 0 and {max}, or leave it empty.",
+        "savedNone": "Own limit removed: the global one applies."
+      },
+      "saved": "Saved: {count, plural, =0 {no campaigns at 0%} one {# campaign at 0% per school year} other {# campaigns at 0% per school year}}.",
+      "save": "Save the limit",
+      "saving": "Saving…"
+    },
+    "gatewayRates": {
+      "rates": "{pct} + {fixed} per payment",
+      "own": "Now: the organisation has its own cost, {rates}.",
+      "inherits": "Now: no cost of its own; the global one applies, {rates}.",
+      "pctLabel": "Percentage per payment (%)",
+      "fixedLabel": "Fixed amount per payment (€)",
+      "hint": "Both or neither. Leave them empty to follow the global cost in the rules engine.",
+      "error": "Enter both values (a percentage from 0 to 100 and a fixed amount from 0 to €100) or leave both empty.",
+      "saved": "PAYCOMET cost saved: {rates}. If what applies to the organisation changes, signatories receive the notice.",
+      "savedNone": "Own cost removed: the global one applies.",
+      "save": "Save the cost",
+      "saving": "Saving…"
     }
   },
   "forbidden": {
@@ -7972,7 +8083,8 @@
         "hidden": "Budget validated by the organisation ({goal}): the amount requested already covers the payment gateway, the platform, handling and the 100% refund if the goal is not reached in time.",
         "surplus": "Project’s additional reserve",
         "totalRaised": "Total raised",
-        "surplusNote": "This is what was given after the goal was met. Of it, {costs} is the platform’s commission and the payment gateway cost of those payments; the organisation receives the rest for the project."
+        "surplusNote": "This is what was given after the goal was met. Of it, {costs} is the platform’s commission and the payment gateway cost of those payments; the organisation receives the rest for the project.",
+        "surplusNoteCovered": "This is what was given after the goal was met. Of it, {costs} is the platform’s commission; KORUM pays the payment gateway cost of those payments and the organisation receives the rest for the project."
       },
       "challenge": {
         "heading": "Group challenge: let’s unlock “{reward}”",
@@ -8209,7 +8321,9 @@
         "vouchersInc": "{count, plural, one {# voucher} other {# vouchers}} ({amount}, Digital handling fees included)",
         "noProduct": "Without a product · worth {count, plural, one {# voucher} other {# vouchers}}",
         "surplus": "{donation} to the project’s additional reserve (less the platform’s commission and the gateway cost)",
-        "surplusWithGuarantee": "{donation} to the project’s additional reserve (less the platform’s commission and the gateway cost) + {guarantee} voluntary contribution to KORUM"
+        "surplusCovered": "{donation} to the project’s additional reserve (less the platform’s commission; KORUM pays the gateway cost)",
+        "surplusWithGuarantee": "{donation} to the project’s additional reserve (less the platform’s commission and the gateway cost) + {guarantee} voluntary contribution to KORUM",
+        "surplusWithGuaranteeCovered": "{donation} to the project’s additional reserve (less the platform’s commission; KORUM pays the gateway cost) + {guarantee} voluntary contribution to KORUM"
       },
       "pay": {
         "bizum": "Pay {total} with Bizum",
@@ -8225,7 +8339,8 @@
         "rateLimited": "You have made many attempts in a row. Wait a few minutes and try again.",
         "unavailable": "We could not open the secure payment. You have not been charged: please try again in a few minutes.",
         "network": "The connection dropped. You have not been charged: check your connection and try again.",
-        "changed": "The sale changed while you were choosing (vouchers are on sale again). You have not been charged: open the page again."
+        "changed": "The sale changed while you were choosing (vouchers are on sale again). You have not been charged: open the page again.",
+        "gatewayChanged": "KORUM no longer pays this campaign’s payment gateway: it was updated while you were choosing. You have not been charged anything. The gateway cost of your payment is now deducted from what goes to the project’s additional reserve; if that is fine with you, press the button again."
       },
       "closed": {
         "title": "Contributions are closed",
@@ -8356,7 +8471,8 @@
       "closesAt": "Open until {when}. Payments close at {time} (Spanish time).",
       "surpassed": {
         "title": "Goal passed!",
-        "body": "The goal has been met and the campaign stays open until its closing date. What you give now will go to the project’s additional reserve, with the platform’s commission and the gateway cost of your payment already deducted."
+        "body": "The goal has been met and the campaign stays open until its closing date. What you give now will go to the project’s additional reserve, with the platform’s commission and the gateway cost of your payment already deducted.",
+        "bodyCovered": "The goal has been met and the campaign stays open until its closing date. What you give now will go to the project’s additional reserve, with the platform’s commission already deducted; KORUM pays the gateway cost of your payment."
       },
       "refundNoteSurpassed": "As the goal has already been met, your contribution does not depend on reaching it: it is only refunded if an earlier payment is refunded and the goal is no longer met."
     },
@@ -10041,7 +10157,9 @@
         "exit_closed": "Entity’s access closed after leaving",
         "blocked_copy_opened": "Locked copy of a closed entity opened for a claim or an authority",
         "suspension_fund_released": "Activity Fund of a suspended entity released by KORUM",
-        "goal_cap_updated": "Organisation’s maximum goal changed"
+        "goal_cap_updated": "Organisation’s maximum goal changed",
+        "exempt_slots_updated": "Organisation’s limit of 0% campaigns changed",
+        "gateway_rates_updated": "Organisation’s PAYCOMET cost changed"
       },
       "payment": {
         "chargeback": "A charge was returned to the person who paid (chargeback)",
@@ -10081,7 +10199,10 @@
         "cover_published": "Campaign cover published",
         "cover_removed": "Campaign cover removed",
         "goal_surpassed": "Campaign that reaches its goal and stays open until its closing date",
-        "closed_early": "The organisation closed a campaign before its closing date to settle it"
+        "closed_early": "The organisation closed a campaign before its closing date to settle it",
+        "gateway_covered": "KORUM covers a campaign’s payment gateway",
+        "gateway_uncovered": "KORUM stops covering a campaign’s payment gateway",
+        "gateway_cover_internal": "KORUM’s reason for covering or no longer covering the payment gateway (KORUM only)"
       },
       "resize": {
         "link_resent": "Voting link sent again",
@@ -10150,7 +10271,8 @@
         "global_updated": "Global rules changed",
         "medals_updated": "Medals changed",
         "goal_cap_updated": "Global maximum goal changed",
-        "chargeback_fee_updated": "Chargeback fee changed"
+        "chargeback_fee_updated": "Chargeback fee changed",
+        "exempt_slots_updated": "Global limit of 0% campaigns changed"
       },
       "tariff": {
         "negative_return_fixed": "Fee fixed after a negative return"
@@ -10694,6 +10816,10 @@
         "chargeback": {
           "caseOpened": "Notice to the organisation of a payment disputed with the card",
           "caseResolved": "Outcome of a chargeback review"
+        },
+        "gateway": {
+          "covered": "KORUM covers the payment gateway",
+          "uncovered": "The payment gateway is withheld again"
         }
       },
       "payoutGapMismatch": "WARNING: less left the piggy bank than the amount for the project and the fee together. The ledger needs to be reviewed.",
@@ -10725,7 +10851,7 @@
           "VOUCHER_TARGET": "Digital handling fees with the {units} target vouchers, at most"
         },
         "maint": "Platform maintenance",
-        "gateway": "Payment gateway (Paycomet)",
+        "gateway": "Payment gateway (Paycomet), with its VAT",
         "gatewayCovered": "Payment gateway (Paycomet), paid by the digital handling fees",
         "total": "Total for KORUM and the payment gateway",
         "totalSale": {

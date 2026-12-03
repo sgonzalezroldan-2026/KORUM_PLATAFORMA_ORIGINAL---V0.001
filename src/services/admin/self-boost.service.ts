@@ -146,8 +146,8 @@ export async function previewNegativeReturnFix(db: Db, initiativeId: number): Pr
  */
 export async function fixNegativeReturnTariff(db: Db, actor: VerifiedSuperadminActor, initiativeId: number, now: Date = new Date()): Promise<NegativeReturnFixPlan> {
   assertVerifiedSuperadmin(actor, 'tariff.fix_negative_return', now);
-  // Solo una iniciativa con retorno negativo (🚨) cuyo negativo NO se explica por lo ya gastado (Auto-Impulso, contracargos) ni por la cuota de IVA de la pasarela
-  // que KORUM asume (decisión 165) tiene algo que corregir: subir las tarifas no arregla ninguna de las dos cosas, y la pantalla tampoco ofrece el botón en ese
+  // Solo una iniciativa con retorno negativo (🚨) cuyo negativo NO se explica por lo ya gastado (Auto-Impulso, contracargos) ni por lo que KORUM asume a propósito
+  // de la pasarela (la cuota de IVA, decisión 165, y la pasarela cubierta, decisión 174) tiene algo que corregir: subir las tarifas no arregla ninguna de las dos cosas, y la pantalla tampoco ofrece el botón en ese
   // caso (auditoría financiera del 5.2, H1).
   const row = (await loadBiSnapshot(db, {})).initiatives.find((candidate) => candidate.id === initiativeId);
   if (!row?.tariffFixApplies) throw new TariffFixNotNeededError(initiativeId);

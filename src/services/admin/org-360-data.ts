@@ -1,4 +1,6 @@
 import { pickTariffValues, type TariffValues } from '@/core/admin/org-360-rules';
+import { effectiveGatewayRates, ownGatewayRates } from '@/core/finance/gateway-rates';
+import { loadOrganizationExemptSlots, type OrganizationExemptSlotsView } from './exempt-slots-cap.service';
 import { loadOrgStanding, type OrgStandingView } from './org-standing-data';
 import { kybReadiness, type KybReadiness } from '@/core/panel/entity-settings-rules';
 import { maskEmail } from '@/core/panel/team-rules';
@@ -87,8 +89,15 @@ export interface Org360View {
   globalTariffs: TariffValues;
   /** Meta máxima (Sprint 5.18b, decisión 146): la propia de la entidad, si la tiene, y la global. `null`: sin ella. */
   goalCap: { ownCents: number | null; globalCents: number | null };
-  /** Coste de PAYCOMET de la plataforma, para avisar si la tarifa de entradas o vales de la entidad no lo cubre (Sprint 5.18b, decisión 147). */
+  /**
+   * Coste de PAYCOMET que aplica a la entidad (el propio, si lo tiene, o el global; Sprint 5.20a2, decisión 172), para avisar si la tarifa de entradas o vales de la
+   * entidad no lo cubre (Sprint 5.18b, decisión 147).
+   */
   gateway: { pctBps: number; fixedCents: number };
+  /** Coste de PAYCOMET propio de la entidad (`null`: sigue el global) y el global (Sprint 5.20a2, decisiones 167 y 172). */
+  gatewayRates: { own: { pctBps: number; fixedCents: number } | null; global: { pctBps: number; fixedCents: number } };
+  /** Campañas al 0 % por curso (Sprint 5.20a2, decisiones 166 y 169 a 171): el tope propio, el global y las que ya ocupan plaza en el curso. */
+  exemptSlots: OrganizationExemptSlotsView;
   categories: OrgCategoryView[];
   invoices: OrgInvoiceView[];
   /** Emails directos de KORUM a la entidad de los últimos 12 meses, el más reciente primero (`L-054`). */
@@ -110,7 +119,7 @@ const MAX_DIRECT_MESSAGES = 50;
 export async function loadOrganization360(db: Db, organizationId: string, now: Date = new Date()): Promise<Org360View | null> {
   const organization = await db.organization.findUnique({ where: { id: organizationId } });
   if (!organization) return null;
-  const [documents, members, handover, globalConfig, globalCategories, ownCategories, invoices, directMessages, business, standing] = await Promise.all([
+  const [documents, members, handover, globalConfig, globalCategories, ownCategories, invoices, directMessages, business, standing, exemptSlots] = await Promise.all([
     db.kybDocument.findMany({ where: { organizationId, replacedAt: null }, orderBy: { id: 'asc' }, select: { id: true, kind: true, createdAt: true } }),
     db.organizationMember.findMany({ where: { organizationId, role: { in: ['DIRECTOR', 'COSIGNER'] }, user: { gdprAnonymizedAt: null } }, orderBy: { id: 'asc' }, select: { id: true, role: true, roleLabel: true, createdAt: true, user: { select: { name: true, email: true, twoFactorEnabled: true } } } }),
     db.signerHandover.findFirst({ where: { organizationId, status: 'INVITED' }, select: { id: true, role: true, expiresAt: true } }),
@@ -121,7 +130,8 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
     // Lo que la purga aún no ha borrado, pero nunca más de 12 meses aunque la purga se retrase.
     db.platformDirectMessage.findMany({ where: { organizationId, createdAt: { gte: daysBefore(now, RETENTION.directMessageDays) } }, orderBy: { id: 'desc' }, take: MAX_DIRECT_MESSAGES, select: { id: true, subject: true, message: true, recipients: true, createdAt: true } }),
     loadBiSnapshot(db, { organizationId }),
-    loadOrgStanding(db, organizationId, now)
+    loadOrgStanding(db, organizationId, now),
+    loadOrganizationExemptSlots(db, organizationId, now)
   ]);
 
   // Una categoría propia con el mismo nombre que una global manda sobre ella (como en el Estudio).
@@ -175,7 +185,9 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
           },
     globalTariffs: pickTariffValues(globalConfig),
     goalCap: { ownCents: organization.maxGoalCents, globalCents: globalConfig.maxGoalCents },
-    gateway: { pctBps: globalConfig.gatewayPctBps, fixedCents: globalConfig.gatewayFixedCents },
+    gateway: effectiveGatewayRates(globalConfig, organization),
+    gatewayRates: { own: ownGatewayRates(organization), global: { pctBps: globalConfig.gatewayPctBps, fixedCents: globalConfig.gatewayFixedCents } },
+    exemptSlots,
     categories: [...byName.values()],
     invoices: invoices.map((invoice) => ({ ...invoice, issuedAt: invoice.issuedAt.toISOString() })),
     directMessages: directMessages.map((row) => ({ id: row.id, subject: row.subject, message: row.message, recipients: row.recipients, sentAt: row.createdAt.toISOString() })),

@@ -20,6 +20,7 @@ import { calculateStudioTicketingTCO } from '@/core/finance/tco.service';
 import { orderedGroupClusters, orderedGroupNames } from '@/core/public/course-challenge';
 import { seatHoldLimit } from '@/lib/rate-limit-rules';
 import { DONATION_MIN_CENTS } from '@/core/checkout/checkout-limits';
+import { offerGatewayCovered } from '@/services/checkout/checkout-offer';
 
 /** QA-F04 · QA-F07 · QA-F10 · reglas puras del checkout y del borrador que se recupera tras un pago rechazado. */
 
@@ -35,6 +36,7 @@ const offer = (overrides: Partial<CheckoutOffer> = {}): CheckoutOffer => ({
   kind: 'DONATION',
   closedReason: null,
   goalSurpassed: false,
+  gatewayCovered: false,
   closesAtIso: '2026-12-15T22:59:59.999Z',
   paymentsCloseAtIso: '2026-12-15T22:39:59.999Z',
   donation: { presetsCents: [1_000, 2_500, 5_000], defaultIdx: 1 },
@@ -92,6 +94,13 @@ describe('QA-F04 · lo que se ofrece', () => {
     expect(acceptedGroup('3º de Primaria', false, names)).toBeNull();
     expect(acceptedGroup('Mamá de Lucas', true, names)).toBeNull();
   });
+
+  it('la pasarela que paga KORUM solo se dice en el pago con la meta ya superada (decisión 174)', () => {
+    expect(offerGatewayCovered(true, 'BUDGET', true)).toBe(true);
+    expect(offerGatewayCovered(false, 'BUDGET', true)).toBe(false);
+    expect(offerGatewayCovered(true, 'BUDGET', false)).toBe(false);
+    expect(offerGatewayCovered(true, 'TICKETING', true)).toBe(false);
+  });
 });
 
 describe('Validación de lo que llega del navegador', () => {
@@ -108,6 +117,10 @@ describe('Validación de lo que llega del navegador', () => {
     expect(DONATION_MIN_CENTS).toBe(500);
     expect(checkoutInputSchema.safeParse({ ...base, amountCents: 499 }).success).toBe(false);
     expect(checkoutInputSchema.safeParse({ ...base, amountCents: 500, guaranteeCents: 0 }).success).toBe(true);
+    // La promesa de «la pasarela la paga KORUM» (decisión 174): sin ella, el pago no promete nada; con ella, viaja tal cual y debe ser un sí o un no.
+    expect(checkoutInputSchema.parse(base)).toMatchObject({ expectedGatewayCovered: false });
+    expect(checkoutInputSchema.parse({ ...base, expectedGatewayCovered: true })).toMatchObject({ expectedGatewayCovered: true });
+    expect(checkoutInputSchema.safeParse({ ...base, expectedGatewayCovered: 'yes' }).success).toBe(false);
     // Sin la casilla de las condiciones marcada no se paga (decisión 48): ni sin ella, ni desmarcada, ni con una versión inventada.
     expect(checkoutInputSchema.safeParse({ ...base, terms: null }).success).toBe(false);
     expect(checkoutInputSchema.safeParse({ ...base, terms: { ...terms, accepted: false } }).success).toBe(false);
@@ -197,6 +210,9 @@ describe('QA-F10 · reintentar sin perder lo introducido (y sin guardar el NIF)'
     expect(buildCheckoutPayload(current, restored!, '12345678Z', 'es', 'CARD', true)).toMatchObject({ kind: 'DONATION', amountCents: 3_000, guaranteeCents: 200, groupName: '3º de Primaria', fiscal: { taxId: '12345678Z', provinceCode: '08' }, terms: { accepted: true, version: '2026-11-27', locale: 'es' } });
     // La casilla no se guarda en el borrador: sin marcarla otra vez, la petición no lleva condiciones aceptadas.
     expect(buildCheckoutPayload(current, restored!, '12345678Z', 'es', 'CARD', false)).toMatchObject({ terms: null });
+    // El pago envía lo que la oferta le dijo sobre la pasarela de su aportación, para que el servidor no cobre si ya no es así.
+    expect(buildCheckoutPayload(current, restored!, '12345678Z', 'es', 'CARD', true)).toMatchObject({ expectedGatewayCovered: false });
+    expect(buildCheckoutPayload({ ...current, gatewayCovered: true }, restored!, '12345678Z', 'es', 'CARD', true)).toMatchObject({ expectedGatewayCovered: true });
   });
 
   it('sin sessionStorage (otra pestaña), la URL de reintento recupera importe, aportación voluntaria y cantidad', () => {

@@ -4,6 +4,7 @@ import { categoryRuleSchema, categorySchema, invalidTariffFields, pickTariffValu
 import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
 import { tariffNoticeChanges } from '@/core/admin/tariff-notice';
 import { noticeEntityTariffChange } from './tariff-notice.service';
+import { coarseUserAgent, type RequestMeta } from '@/repositories/tenant-guard';
 
 /**
  * Acciones de la ficha 360º sobre una entidad (Sprint 5.2): sus tarifas propias y sus categorías. Quién firma por la entidad lo regula ella misma (decisión del promotor, 2026-11-12): el Super-Admin no da de baja ni confirma puestos.
@@ -31,8 +32,9 @@ async function lockOrganization(tx: Db, organizationId: string, now: Date) {
   throw new OrgAdminRejectedError(exists ? 'ARCHIVED' : 'NOT_FOUND');
 }
 
-const audit = (tx: Db, actor: VerifiedSuperadminActor, organizationId: string, action: string, targetType: string, targetId: string, metadata: Record<string, unknown>) =>
-  tx.auditLog.create({ data: { actorType: 'USER', actorUserId: actor.userId, organizationId, action, targetType, targetId, metadataJson: metadata as never } });
+// Con quién y desde dónde (huella de la IP y navegador resumido), como el motor de reglas (`auditWho`).
+const audit = (tx: Db, actor: VerifiedSuperadminActor, organizationId: string, action: string, targetType: string, targetId: string, metadata: Record<string, unknown>, meta?: RequestMeta) =>
+  tx.auditLog.create({ data: { actorType: 'USER', actorUserId: actor.userId, ipHash: meta?.ipHash ?? null, userAgent: coarseUserAgent(meta?.userAgent), organizationId, action, targetType, targetId, metadataJson: metadata as never } });
 
 /**
  * Tarifas propias de la entidad. Con `customRules` encendido se guardan sus once campos (enteros: céntimos y puntos básicos; Zod rechaza lo imposible);
@@ -41,7 +43,7 @@ const audit = (tx: Db, actor: VerifiedSuperadminActor, organizationId: string, a
  * venta de vales publicada, sus Gastos de gestión digital (Sprint 5.18, decisión 87: se pueden cambiar con ventas abiertas). Un cambio deja su fecha y avisa por
  * email a quienes firman en la entidad (`tariff.changed`).
  */
-export async function saveOrganizationTariffs(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date()): Promise<void> {
+export async function saveOrganizationTariffs(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<void> {
   assertVerifiedSuperadmin(actor, 'organization.tariffs_update', now);
   const parsed = tariffSchema.safeParse(raw);
   if (!parsed.success) throw new OrgAdminRejectedError('INVALID', invalidTariffFields(parsed.error));
@@ -83,12 +85,12 @@ export async function saveOrganizationTariffs(db: Db, actor: VerifiedSuperadminA
     // Se compara con lo ya decidido (lo que espera al curso siguiente incluido): guardar otra vez lo mismo no vuelve a avisar ni mueve la fecha (auditoría financiera del 5.18).
     const decided = { ...before, exemptLimitCents: before.exemptLimitNextCents ?? before.exemptLimitCents, maintAnnualCapCents: before.maintAnnualCapNextCents ?? before.maintAnnualCapCents };
     const emailsQueued = await noticeEntityTariffChange(tx, organizationId, tariffNoticeChanges(decided, { ...data, exemptLimitCents: values.exemptLimitCents, maintAnnualCapCents: values.maintAnnualCapCents }), now);
-    await audit(tx, actor, organizationId, 'organization.tariffs_updated', 'Organization', organizationId, { before, after: data, emailsQueued });
+    await audit(tx, actor, organizationId, 'organization.tariffs_updated', 'Organization', organizationId, { before, after: data, emailsQueued }, meta);
   });
 }
 
 /** Categoría que se pasa a exenta (0 %) o a por tramos para esta entidad. Una global se «sobrescribe» con una fila propia del mismo nombre. */
-export async function setOrganizationCategoryRule(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date()): Promise<void> {
+export async function setOrganizationCategoryRule(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<void> {
   assertVerifiedSuperadmin(actor, 'organization.category_rule', now);
   const parsed = categoryRuleSchema.safeParse(raw);
   if (!parsed.success) throw new OrgAdminRejectedError('INVALID', ['name']);
@@ -104,12 +106,12 @@ export async function setOrganizationCategoryRule(db: Db, actor: VerifiedSuperad
       if (!global) throw new OrgAdminRejectedError('CATEGORY_NOT_FOUND', ['name']);
       await tx.organizationCategory.create({ data: { organizationId, name, icon: global.icon, rule, isCustom: false } });
     }
-    await audit(tx, actor, organizationId, 'organization.category_rule_set', 'Organization', organizationId, { name, rule, before: own?.rule ?? null });
+    await audit(tx, actor, organizationId, 'organization.category_rule_set', 'Organization', organizationId, { name, rule, before: own?.rule ?? null }, meta);
   });
 }
 
 /** Categoría propia nueva de la entidad (el nombre no puede repetir una suya ni una global: para cambiar una global se usa su regla). */
-export async function addOrganizationCategory(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date()): Promise<void> {
+export async function addOrganizationCategory(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<void> {
   assertVerifiedSuperadmin(actor, 'organization.category_add', now);
   const parsed = categorySchema.safeParse(raw);
   if (!parsed.success) throw new OrgAdminRejectedError('INVALID', [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'form')))]);
@@ -120,7 +122,7 @@ export async function addOrganizationCategory(db: Db, actor: VerifiedSuperadminA
       await lockOrganization(tx, organizationId, now);
       if (await tx.globalCategory.findUnique({ where: { name }, select: { id: true } })) throw new OrgAdminRejectedError('CATEGORY_EXISTS', ['name']);
       await tx.organizationCategory.create({ data: { organizationId, name, icon, rule, isCustom: true } });
-      await audit(tx, actor, organizationId, 'organization.category_added', 'Organization', organizationId, { name, rule });
+      await audit(tx, actor, organizationId, 'organization.category_added', 'Organization', organizationId, { name, rule }, meta);
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw new OrgAdminRejectedError('CATEGORY_EXISTS', ['name']);

@@ -34,12 +34,13 @@ vi.mock('@/app/[locale]/(superadmin)/admin/entidades/actions', () => ({
   setCategoryRuleAction: (...args: unknown[]) => entityActions.setCategoryRuleAction(...args),
   addCategoryAction: (...args: unknown[]) => entityActions.addCategoryAction(...args)
 }));
-const consoleActions = { requeueEmailsAction: vi.fn(), loadInitiativePopupAction: vi.fn(), executeSelfBoostAction: vi.fn(), fixTariffAction: vi.fn(), resolveAlertAction: vi.fn(), resolveStuckAction: vi.fn() };
+const consoleActions = { requeueEmailsAction: vi.fn(), loadInitiativePopupAction: vi.fn(), executeSelfBoostAction: vi.fn(), fixTariffAction: vi.fn(), resolveAlertAction: vi.fn(), resolveStuckAction: vi.fn(), setGatewayCoverAction: vi.fn() };
 vi.mock('@/app/[locale]/(superadmin)/admin/actions', () => ({
   requeueEmailsAction: (...args: unknown[]) => consoleActions.requeueEmailsAction(...args),
   loadInitiativePopupAction: (...args: unknown[]) => consoleActions.loadInitiativePopupAction(...args),
   executeSelfBoostAction: (...args: unknown[]) => consoleActions.executeSelfBoostAction(...args),
   fixTariffAction: (...args: unknown[]) => consoleActions.fixTariffAction(...args),
+  setGatewayCoverAction: (...args: unknown[]) => consoleActions.setGatewayCoverAction(...args),
   resolveAlertAction: (...args: unknown[]) => consoleActions.resolveAlertAction(...args),
   resolveStuckAction: (...args: unknown[]) => consoleActions.resolveStuckAction(...args)
 }));
@@ -321,6 +322,7 @@ const popupView = (overrides: Partial<InitiativePopupView['row']> = {}, rest: Pa
     maintFeeCents: 0,
     gatewayFeeCents: 1_500,
     absorbsGatewayCostByKorum: false,
+    gatewayVatOnTop: false,
     realizedGuaranteeCents: 0,
     projectedGuaranteeAt100Cents: 0,
     approvedSponsorsFeeCents: 0,
@@ -335,6 +337,7 @@ const popupView = (overrides: Partial<InitiativePopupView['row']> = {}, rest: Pa
     sponsors: [{ id: 5, name: 'Panadería Luna', categoryLevel: 'ORO', status: 'APPROVED', amountCents: 25_000, feeCents: 3_750, isMatchingPool: false }],
     boost: { availableCents: 15_000, defaultDisclosure: 'SHOW', previous: [] },
     fix: null,
+    gatewayCover: null,
     ...rest
   };
 };
@@ -367,6 +370,28 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
     const note = screen.getByTestId('popup-recoverable-boost');
     expect(note).toHaveTextContent('Ya hay un Auto-Impulso anterior de 150,00 €');
     expect(note).toHaveTextContent('vuelve a KORUM');
+  });
+
+  it('«KORUM cubre la pasarela» que otra persona cambió antes: el aviso es una advertencia (ámbar, en alerta y sin la marca de hecho), no un éxito', async () => {
+    consoleActions.setGatewayCoverAction.mockResolvedValue({ status: 'STALE' });
+    await open(popupView({}, { gatewayCover: { available: true, lineInGoal: true, covered: false, lineCents: 1_210, costCents: 1_000, coveredAt: null, settles: true } }));
+    await userEvent.type(screen.getByTestId('gateway-cover-note'), 'Campaña solidaria de arranque del barrio.');
+    await userEvent.click(screen.getByTestId('gateway-cover-toggle'));
+    const notice = await screen.findByTestId('popup-notice');
+    expect(notice).toHaveAttribute('role', 'alert');
+    expect(notice).toHaveAttribute('data-tone', 'warning');
+    expect(notice).toHaveTextContent('Otra persona lo ha cambiado mientras tanto');
+    expect(notice.textContent).not.toContain('✅');
+    await waitFor(() => expect(notice).toHaveFocus());
+  });
+
+  it('«KORUM cubre la pasarela» en una campaña devuelta o cancelada: no dice que su pasarela se retiene al liquidar, porque no se liquida', async () => {
+    await open(popupView({}, { gatewayCover: { available: false, lineInGoal: true, covered: false, lineCents: 1_210, costCents: 1_000, coveredAt: null, settles: false } }));
+    const status = screen.getByTestId('gateway-cover-status');
+    expect(status).toHaveTextContent('Esta campaña no se va a liquidar');
+    expect(status.textContent).not.toContain('se retienen al liquidar');
+    // Tampoco añade el párrafo de «no se puede cambiar»: el estado ya lo explica todo.
+    expect(screen.queryByTestId('gateway-cover-locked')).not.toBeInTheDocument();
   });
 
   it('sin Auto-Impulso anterior no sale esa nota', async () => {

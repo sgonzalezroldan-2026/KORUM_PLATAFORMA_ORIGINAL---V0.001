@@ -9,6 +9,7 @@ import {
   INITIATIVE_TARGET_TYPES,
   isInitiativeStatus,
   isStatusChangeReason,
+  KORUM_INTERNAL_ACTIONS,
   PROBE_ACTIONS,
   READ_ACTIONS,
   SECURITY_ACTIONS,
@@ -21,7 +22,7 @@ import type { Db } from '@/lib/db';
 import { coarseUserAgent } from '@/repositories/tenant-guard';
 import { consoleActor, entityActor, loadAccounts, loadEntityMembers, loadFormerSignerIds, loadKorumPeriods, type AuditActorView, type AuditScope, type KorumPeriods } from './audit-people';
 import { auditTargetOf, loadTargetNames, type AuditTargetView } from './audit-targets';
-import { sanitizeAuditMetadata } from './audit.service';
+import { MAX_INTERNAL_NOTE, sanitizeAuditMetadata } from './audit.service';
 
 /**
  * Lectura de la auditoría para el visor (Sprint 5.8a). Dos alcances y ninguno más:
@@ -193,13 +194,20 @@ function statusChangeOf(action: string, metadata: Prisma.JsonValue): AuditRowVie
   return { from, to, reason: isStatusChangeReason(reason) ? reason : null };
 }
 
-/** El detalle guardado, vuelto a limpiar (las filas antiguas no pasaron todas por el limpiador) y aplanado a pares de texto. */
-export function auditDetailsOf(metadata: Prisma.JsonValue): Array<{ key: string; value: string }> {
+/**
+ * El detalle guardado, vuelto a limpiar (las filas antiguas no pasaron todas por el limpiador) y aplanado a pares de texto. La nota de una fila interna
+ * de KORUM (`KORUM_INTERNAL_ACTIONS`: el porqué de «KORUM cubre la pasarela» o de la revisión de una devolución retenida) se enseña entera, con su
+ * mismo tope que al guardarla: es el único sitio donde se puede leer después.
+ */
+export function auditDetailsOf(metadata: Prisma.JsonValue, action?: string): Array<{ key: string; value: string }> {
   const clean = sanitizeAuditMetadata(metadata);
   if (clean === null || typeof clean !== 'object' || Array.isArray(clean)) return [];
+  const raw = metadata !== null && typeof metadata === 'object' && !Array.isArray(metadata) ? metadata : null;
+  const internalNote = action !== undefined && KORUM_INTERNAL_ACTIONS.includes(action) && typeof raw?.note === 'string' ? sanitizeAuditMetadata(raw.note, 1, MAX_INTERNAL_NOTE) : null;
   return Object.entries(clean as Record<string, unknown>)
     .slice(0, DETAILS_MAX_KEYS)
     .map(([key, value]) => {
+      if (key === 'note' && typeof internalNote === 'string') return { key, value: internalNote };
       const text = value === null ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
       return { key: key.slice(0, 60), value: text.length > DETAIL_MAX ? `${text.slice(0, DETAIL_MAX)}…` : text };
     });
@@ -248,7 +256,7 @@ export async function searchAudit(db: Db, searchScope: AuditScope, filters: Audi
       device: scope.kind === 'console' || actor.kind === 'member' || actor.kind === 'gate' ? deviceOf(row.userAgent) : null,
       network: scope.kind === 'console' && row.ipHash ? row.ipHash.slice(0, 8) : null,
       statusChange: statusChangeOf(row.action, row.metadataJson),
-      details: scope.kind === 'console' ? auditDetailsOf(row.metadataJson) : []
+      details: scope.kind === 'console' ? auditDetailsOf(row.metadataJson, row.action) : []
     };
   });
   return { rows, nextBefore: found.length > pageSize ? (page[page.length - 1]?.id ?? null) : null };

@@ -38,7 +38,7 @@ export async function saveGlobalGoalCap(db: Db, actor: VerifiedSuperadminActor, 
 }
 
 /** Guarda la meta máxima propia de una entidad (vacía: sigue la global). Una entidad archivada no se toca. Devuelve si cambió algo. */
-export async function saveOrganizationGoalCap(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date()): Promise<boolean> {
+export async function saveOrganizationGoalCap(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<boolean> {
   assertVerifiedSuperadmin(actor, 'organization.goal_cap_update', now);
   const parsed = goalCapInputSchema.safeParse(raw);
   if (!parsed.success) throw new OrgAdminRejectedError('INVALID', ['maxGoalCents']);
@@ -55,8 +55,7 @@ export async function saveOrganizationGoalCap(db: Db, actor: VerifiedSuperadminA
     if (before === maxGoalCents) return false;
     await tx.organization.update({ where: { id: organizationId }, data: { maxGoalCents } });
     await writeAudit(tx, {
-      actorType: 'USER',
-      actorUserId: actor.userId,
+      ...auditWho(actor, meta),
       organizationId,
       action: 'organization.goal_cap_updated',
       targetType: 'Organization',

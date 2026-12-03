@@ -123,7 +123,7 @@ export async function AuditEntryList({ rows, variant }: { rows: AuditRowView[]; 
                       {row.details.map((detail) => (
                         <div key={detail.key} className="flex flex-wrap gap-x-2">
                           <dt className="font-semibold text-ink-soft">{detail.key}</dt>
-                          <dd className="break-all text-varsity-navy">{detail.value}</dd>
+                          <dd className="whitespace-pre-wrap break-all text-varsity-navy">{detail.value}</dd>
                         </div>
                       ))}
                     </dl>

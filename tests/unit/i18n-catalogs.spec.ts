@@ -187,7 +187,11 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Expediente exportable (Sprint 5.8b): «no» y los medios de pago se escriben igual en inglés; los demás son patrones sin texto traducible.
       'audit.dossier.no', 'audit.dossier.values.member', 'audit.dossier.values.targetNamed', 'audit.dossier.values.target', 'audit.dossier.methods.BIZUM', 'audit.dossier.methods.APPLE_PAY', 'audit.dossier.methods.GOOGLE_PAY', 'audit.dossier.notificationLine', 'audit.dossier.emailLine', 'audit.dossier.movementLineUncounted']);
     const sameByNature = (locale: string, key: string) =>
-      key.startsWith('languageSwitcher.') || key === 'brand.name' || (locale === 'ca' ? SAME_IN_CATALAN : SAME_IN_ENGLISH).has(key);
+      key.startsWith('languageSwitcher.') ||
+      key === 'brand.name' ||
+      // Una marca sola (p. ej. `{socialFaq}` en la FAQ, Sprint 5.20a2) no tiene texto que traducir: la frase está traducida en su propia clave.
+      /^\{\w+\}$/.test(flat.es![key] ?? '') ||
+      (locale === 'ca' ? SAME_IN_CATALAN : SAME_IN_ENGLISH).has(key);
     const sameAsSpanish = (locale: string) => spanishKeys.filter((key) => flat[locale]![key] === flat.es![key] && !sameByNature(locale, key));
     expect(sameAsSpanish('ca')).toEqual([]);
     expect(sameAsSpanish('en')).toEqual([]);
@@ -210,5 +214,15 @@ describe('idiomas del enrutado', () => {
     expect([...LOCALES]).toEqual([...SUPPORTED_LOCALES]);
     expect(routing.defaultLocale).toBe(DEFAULT_LOCALE);
     expect(routing.localePrefix).toBe('as-needed');
+  });
+});
+
+describe('Sprint 5.20a2 · los enlaces de la navegación del motor de reglas tienen nombres distintos (WCAG 2.4.4)', () => {
+  it('en cada idioma, ningún par de secciones comparte texto, que llevaría a sitios distintos con el mismo nombre', () => {
+    for (const [locale, catalog] of Object.entries(CATALOGS)) {
+      const nav = ((catalog.admin as Catalog).rules as Catalog).nav as Record<string, string>;
+      const labels = Object.entries(nav).filter(([key]) => key !== 'label').map(([, text]) => text);
+      expect(new Set(labels).size, locale).toBe(labels.length);
+    }
   });
 });

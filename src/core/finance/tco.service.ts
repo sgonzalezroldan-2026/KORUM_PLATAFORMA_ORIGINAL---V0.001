@@ -1,7 +1,7 @@
 import type { BracketMode, KorumGlobalRulesCents } from '@/types/korum.types';
 import { exemptCapCents, type ExemptCap } from './exemption-rules';
 import { assertSafeCents, bpsOf } from './money';
-import { withoutVat } from './vat';
+import { vatOnTopOf, withoutVat } from './vat';
 
 /**
  * Motor TCO en céntimos enteros (Regla 02 §1, §2 y §6; skill korum-tco-calculator §2–§4). Funciones puras y deterministas:
@@ -53,6 +53,11 @@ export interface BudgetTcoInputCents {
   bracketConfig: BracketConfig;
   maintConfig: MaintenanceConfig;
   gatewayConfig: GatewayRates & { defaultDonationTicketCents: number };
+  /**
+   * La línea de la pasarela lleva su IVA encima (Sprint 5.20a2, decisión 173): toda campaña nueva. `false` reproduce lo publicado antes, con la cuota que asume KORUM
+   * (decisión 161). Obligatorio: cada llamada dice cuál calcula.
+   */
+  gatewayVatOnTop: boolean;
 }
 
 /** Importe de referencia si la entidad no tiene aportación sugerida, y mínimo para que la estimación de cobros sea razonable. */
@@ -227,7 +232,11 @@ export function calculateStudioBudgetTCO(input: BudgetTcoInputCents) {
   const estTransactions = subtotalBeforeGatewayCents > 0 ? ceilDiv(subtotalBeforeGatewayCents, ticketRefCents) : 0;
   const rawVariableGatewayCents = bpsOf(subtotalBeforeGatewayCents, input.gatewayConfig.pctBps);
   const rawFixedGatewayCents = safeProduct(estTransactions, input.gatewayConfig.fixedCents, 'fijo de pasarela');
-  const rawGatewayFeeCents = rawVariableGatewayCents + rawFixedGatewayCents;
+  const rawGatewayCostCents = rawVariableGatewayCents + rawFixedGatewayCents;
+  // El IVA de la factura de KORUM sobre ese coste, encima (decisión 173): antes del redondeo al euro, la base de la línea vuelve a ser exactamente el coste
+  // estimado de PAYCOMET; los céntimos del redondeo siguen siendo parte de la línea, con su base y su cuota.
+  const gatewayVatOnTopCents = input.gatewayVatOnTop ? vatOnTopOf(rawGatewayCostCents) : 0;
+  const rawGatewayFeeCents = rawGatewayCostCents + gatewayVatOnTopCents;
 
   const unroundedGoalCents = assertSafeCents(subtotalBeforeGatewayCents + rawGatewayFeeCents, 'meta');
   const finalGoalCents = safeProduct(ceilDiv(unroundedGoalCents, 100), 100, 'meta');
@@ -249,6 +258,8 @@ export function calculateStudioBudgetTCO(input: BudgetTcoInputCents) {
     estTransactions,
     rawVariableGatewayCents,
     rawFixedGatewayCents,
+    /** IVA de la línea de la pasarela, encima del coste estimado (0 si la cuota la asume KORUM). */
+    gatewayVatOnTopCents,
     rawGatewayFeeCents,
     roundingBufferCents,
     gatewayFeeCents: rawGatewayFeeCents + roundingBufferCents,

@@ -13,7 +13,7 @@ import { DONATION_MAX_CENTS, DONATION_MIN_CENTS, GUARANTEE_MAX_CENTS, type Check
  * plazo** (`closesAt`): la tarea que la marca como vencida corre una vez al día, así que el cobro no puede fiarse de su estado (Sprint 2.4).
  */
 
-export type DonationIntentBlock = 'NOT_FOUND' | 'NOT_OPEN' | 'INVALID_AMOUNT' | 'FISCAL_NOT_AVAILABLE';
+export type DonationIntentBlock = 'NOT_FOUND' | 'NOT_OPEN' | 'INVALID_AMOUNT' | 'FISCAL_NOT_AVAILABLE' | 'GATEWAY_CHANGED';
 
 export class DonationIntentError extends Error {
   readonly reason: DonationIntentBlock;
@@ -36,6 +36,8 @@ export interface DonationIntentInput {
   fiscal: CheckoutFiscal | null;
   method: CheckoutMethod;
   locale: 'es' | 'ca' | 'en';
+  /** El pago le dijo que la pasarela de su aportación la paga KORUM (decisión 174). */
+  expectedGatewayCovered: boolean;
 }
 
 export interface DonationIntent {
@@ -51,13 +53,19 @@ export async function createDonationIntent(db: Db, input: DonationIntentInput, k
 
   const initiative = await db.initiative.findFirst({
     where: { id: input.initiativeId, organizationId: input.organizationId },
-    select: { format: true, status: true, closesAt: true, organization: { select: { ley49: true, ley49VerifiedAt: true, archivedAt: true } } }
+    select: { format: true, status: true, closesAt: true, raisedCents: true, goalCents: true, absorbsGatewayCostByKorum: true, organization: { select: { ley49: true, ley49VerifiedAt: true, archivedAt: true } } }
   });
   if (!initiative || initiative.organization.archivedAt) throw new DonationIntentError('NOT_FOUND');
   // Una campaña o una entidad suspendidas por un motivo grave no admiten pagos (Sprint 5.10d, decisión 96).
   if (!(await initiativeIsPublic(db, input.initiativeId))) throw new DonationIntentError('NOT_FOUND');
   // Solo las campañas de presupuesto reciben donaciones: la taquilla vende entradas (`reserveTickets`).
   if (initiative.format !== 'BUDGET' || initiative.status !== 'FUNDRAISING' || !paymentsOpen(initiative.closesAt, now)) throw new DonationIntentError('NOT_OPEN');
+
+  // «KORUM cubre la pasarela» (decisión 174): si el pago lo prometió y KORUM la dejó de cubrir mientras se elegía, no se cobra sin decirlo. Si está cubierta, el
+  // pago guarda la promesa y el cobro la respeta aunque KORUM la deje de cubrir mientras el banco lo confirma (`payment-events.service.ts`). Solo se mira con la
+  // meta superada, como la oferta (`offerGatewayCovered`): por debajo de ella nadie sabe si KORUM la cubre, y responder distinto lo diría.
+  const surpassed = initiative.goalCents > 0 && initiative.raisedCents >= initiative.goalCents;
+  if (input.expectedGatewayCovered && surpassed && !initiative.absorbsGatewayCostByKorum) throw new DonationIntentError('GATEWAY_CHANGED');
 
   const certificate = canIssueTaxCertificate(initiative.organization);
   if (input.fiscal && !certificate) throw new DonationIntentError('FISCAL_NOT_AVAILABLE');
@@ -87,6 +95,7 @@ export async function createDonationIntent(db: Db, input: DonationIntentInput, k
       paymentMethod: input.method,
       paycometOrder,
       status: 'PENDING',
+      gatewayCoverPromised: initiative.absorbsGatewayCostByKorum,
       createdAt: now
     },
     select: { id: true }

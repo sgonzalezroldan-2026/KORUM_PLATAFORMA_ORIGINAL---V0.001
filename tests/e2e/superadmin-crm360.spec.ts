@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { withE2eDb } from './auth-support';
 import { expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
+import { cloneLossMakingEvent } from './negative-return-support';
 import { registerEntityAndEnterPanel, type RegisteredEntity } from './panel-support';
 
 /**
@@ -110,9 +111,11 @@ test('el pop-up de una iniciativa enseña enlace público, comercios y análisis
 
 test('la campaña con retorno negativo avisa con 🚨 y explica por qué no se toca lo ya publicado', async ({ page, isMobile }) => {
   const errors = trackConsoleErrors(page);
-  await enterAsSuperadmin(page, isMobile);
+  const entity = await enterAsSuperadmin(page, isMobile);
+  const loss = await cloneLossMakingEvent(entity.slug);
   await page.goto('/admin');
-  const negative = page.getByTestId('bi-global').locator('tbody tr', { has: page.locator('[data-diagnosis="negative"]') }).first();
+  const negative = page.getByTestId('bi-global').locator('tbody tr', { hasText: loss.title });
+  await server(negative.locator('[data-diagnosis="negative"]')).toBeVisible();
   await server(negative).toBeVisible();
   await negative.getByTestId('open-popup').click();
   const popup = page.getByTestId('initiative-popup');

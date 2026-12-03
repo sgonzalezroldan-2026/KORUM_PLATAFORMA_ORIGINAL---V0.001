@@ -4,12 +4,13 @@ import { z } from 'zod';
 import { splitResolutionSchema } from '@/core/admin/console-support-rules';
 import { SelfBoostNotAllowedError } from '@/core/finance/self-boost';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
-import { getSessionActor, requireVerifiedSuperadmin } from '@/lib/auth/session';
+import { currentRequestMeta, getSessionActor, requireVerifiedSuperadmin } from '@/lib/auth/session';
 import { getPrisma } from '@/lib/prisma';
 import { getInitiativePopup } from '@/repositories/console.repository';
 import { TenantAccessError } from '@/repositories/tenant-guard';
 import { requeueFailedEmails, resolveOpsAlertById, resolveOpsAlertWithNote, resolveStuckInvoice, resolveStuckRefund } from '@/services/admin/console-alerts.service';
 import { resolveSplitToResolve } from '@/services/admin/payout-review.service';
+import { GatewayCoverError, setGatewayCover, type GatewayCoverRejection } from '@/services/admin/gateway-cover.service';
 import type { InitiativePopupView } from '@/services/admin/initiative-popup';
 import { executeSelfBoost, fixNegativeReturnTariff, TariffFixNotNeededError } from '@/services/admin/self-boost.service';
 import { InvoiceNotAllowedError } from '@/services/invoicing/invoice.service';
@@ -159,6 +160,23 @@ export async function resolveSplitAction(payload: unknown): Promise<SplitActionR
     return await resolveSplitToResolve(getPrisma(), actor, parsed.data);
   } catch (error) {
     if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
+    throw error;
+  }
+}
+
+export type GatewayCoverActionResult = { status: 'DONE' | 'UNCHANGED' | 'REAUTH_REQUIRED' } | { status: GatewayCoverRejection; fields: string[] };
+
+/**
+ * «KORUM cubre la pasarela» (Sprint 5.20a2, decisión 174): pone o quita la marca en una campaña con presupuesto publicada y sin liquidación pedida. Cambia lo que
+ * paga KORUM: pide el Super-Admin verificado. El cuerpo (campaña, marca vista y explicación) lo valida el servicio.
+ */
+export async function setGatewayCoverAction(payload: unknown): Promise<GatewayCoverActionResult> {
+  try {
+    const actor = await requireVerifiedSuperadmin('initiative.gateway_cover');
+    return { status: (await setGatewayCover(getPrisma(), actor, payload, new Date(), await currentRequestMeta())) ? 'DONE' : 'UNCHANGED' };
+  } catch (error) {
+    if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
+    if (error instanceof GatewayCoverError) return { status: error.reason, fields: error.fields };
     throw error;
   }
 }

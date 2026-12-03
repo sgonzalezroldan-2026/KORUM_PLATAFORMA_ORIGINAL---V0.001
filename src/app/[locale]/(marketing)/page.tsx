@@ -79,11 +79,14 @@ export default async function HomePage({ params }: PageProps) {
           <li>
             <TrustBadge icon="💳">{t('badgePayments')}</TrustBadge>
           </li>
-          <li>
-            <TrustBadge icon="✅" tone="emerald">
-              {t('badgeSocial')}
-            </TrustBadge>
-          </li>
+          {/* Dice cuántas campañas al 0 % hay por curso y que la pasarela se aplica siempre; con el tope global a 0 no se enseña (Sprint 5.20a2). */}
+          {config.pricing.exemptCampaignsPerYear > 0 ? (
+            <li>
+              <TrustBadge icon="✅" tone="emerald">
+                {t('badgeSocial', { count: config.pricing.exemptCampaignsPerYear })}
+              </TrustBadge>
+            </li>
+          ) : null}
         </ul>
         <PatioIllustration className="mt-6 h-auto w-full max-w-xl" />
       </section>

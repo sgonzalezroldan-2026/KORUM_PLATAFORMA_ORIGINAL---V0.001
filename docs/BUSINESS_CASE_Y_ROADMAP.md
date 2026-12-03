@@ -33,21 +33,22 @@ Para un centro o club tipo de **450 familias** que ejecuta de forma autónoma **
 
 ### 2.1 Recalibración con el IVA dentro (Sprint 5.20a, 2026-12-01)
 
-La tabla anterior es el caso inicial: contaba las comisiones enteras como ingreso y una activación del 75 % de la aportación voluntaria, que suponía la casilla premarcada. Desde el Sprint 5.20a el libro mayor y el BI cuentan el ingreso de KORUM **sin IVA** (decisión 21): la comisión por tramos, el mantenimiento, los Gastos de gestión digital y la gestión de Mi Hucha llevan el 21 % dentro y nadie paga más, así que quien ingresa menos es KORUM. Además, KORUM asume el IVA de la línea de la pasarela que retiene al liquidar (decisión 161). Con el mismo centro tipo, la casilla desmarcada (activación del 30 %, **supuesto a medir en el piloto**) y Mi Hucha apagada:
+La tabla anterior es el caso inicial: contaba las comisiones enteras como ingreso y una activación del 75 % de la aportación voluntaria, que suponía la casilla premarcada. Desde el Sprint 5.20a el libro mayor y el BI cuentan el ingreso de KORUM **sin IVA** (decisión 21): la comisión por tramos, el mantenimiento, los Gastos de gestión digital y la gestión de Mi Hucha llevan el 21 % dentro y nadie paga más, así que quien ingresa menos es KORUM. En lo publicado antes del Sprint 5.20a2, KORUM asume además el IVA de la línea de la pasarela que retiene al liquidar (decisión 161); desde ese sprint esa cuota la paga cada campaña nueva (decisión 173) y, como los cobros reales empiezan en el Sprint 6.1, en producción esa pérdida no se dará. Con el mismo centro tipo, la casilla desmarcada (activación del 30 %, **supuesto a medir en el piloto**) y Mi Hucha apagada:
 
-| Fuente | Caso inicial | Sin IVA y con activación del 30 % |
+| Fuente | Caso inicial | Sin IVA, con activación del 30 % y desde el Sprint 5.20a2 |
 | :--- | :-: | :-: |
 | Aportación voluntaria (320 aportaciones × 1,80 €; no lleva IVA) | 432,00 € (al 75 %) | 172,80 € |
 | Comisión por tramos (400,00 € con el IVA dentro) | 400,00 € | 330,58 € |
 | Gestión de comercios (su IVA va encima) | 150,00 € | 150,00 € |
 | Gastos de gestión digital menos PAYCOMET (300 entradas × (0,45 € − 0,15 €)) | 120,00 € | 90,00 € |
 | Mi Hucha (apagada en el lanzamiento) | 12,00 € | 0,00 € |
-| IVA de la línea de la pasarela que asume KORUM (un 0,24 % de los 12.000 € de las campañas) | — | −29,00 € |
-| **Total por entidad y año, sin cuota de mantenimiento** | **1.114,00 €** | **unos 715 €** |
+| IVA de la línea de la pasarela que asume KORUM (en lo publicado antes del Sprint 5.20a2 era un 0,24 % de los 12.000 € de las campañas: −29,00 €) | — | 0,00 € |
+| **Total por entidad y año, sin cuota de mantenimiento** | **1.114,00 €** | **unos 743 €** |
 
 - Es una estimación para orientar, no un dato medido. Con la cuota de mantenimiento activa se suman hasta 121,50 € (tres cuotas de 49,00 € con el IVA dentro, 40,50 € de ingreso cada una, hasta el tope de 147,00 €).
 - **Qué mueve la cifra:** cada 10 puntos de activación de la aportación voluntaria son unos 58 € por entidad y año; una campaña que no llega a la meta no deja ingreso y cuesta devoluciones (lo medirá la consola desde el Sprint 5.20a3).
-- **Si PAYCOMET factura sus comisiones con IVA** (pregunta 23 de las [consultas](CONSULTAS_ABOGADO_ASESORIA_PAYCOMET.md)), KORUM lo deduce y la línea de −29 € casi desaparece.
+- **Si PAYCOMET factura sus comisiones con IVA** (pregunta 23 de las [consultas](CONSULTAS_ABOGADO_ASESORIA_PAYCOMET.md)), KORUM lo deduce y la cuota que asumía en lo publicado antes del Sprint 5.20a2 deja de ser un coste.
+- **Desde el Sprint 5.20a2 (decisión 173)** toda campaña con presupuesto nueva paga esa cuota: su línea de la pasarela lleva el IVA de PAYCOMET encima (una meta de 700 € pasa a 702 €). Por eso esa línea queda a 0,00 € (en el Sprint 5.20a eran −29 € y el total, unos 715 €); los −29 € solo se dan en lo publicado antes. Si el Super-Admin decide que KORUM cubra la pasarela de una campaña (decisión 174), ese coste lo asume KORUM a propósito.
 - La consola enseña ya estas cifras reales, sin IVA, en «Ingresos reales» y en las seis fuentes; la medición del negocio completa llega en el Sprint 5.26.
 
 ---
@@ -63,16 +64,16 @@ La tabla anterior es el caso inicial: contaba las comisiones enteras como ingres
 | **Estructura Lean (Automatización Self-Service)** | -36.000 € | -92.000 € | -185.000 € |
 | **EBITDA (Beneficio Operativo Antes de Impuestos)** | **+10.200 €** | **+82.300 €** | **+299.000 €** |
 
-> **Recalibración (Sprint 5.20a, 2026-12-01).** La tabla anterior usa el caso inicial (unos 1.164 € por centro). Con los unos 715 € por entidad y año del §2.1 (sin IVA, activación del 30 % y sin cuota de mantenimiento) y los mismos costes:
+> **Recalibración (Sprint 5.20a, 2026-12-01; puesta al día en el Sprint 5.20a2, 2026-12-02).** La tabla anterior usa el caso inicial (unos 1.164 € por centro). Con los unos 743 € por entidad y año del §2.1 (sin IVA, activación del 30 % y sin cuota de mantenimiento) y los mismos costes:
 >
 > | Métrica | Año 1 | Año 2 | Año 3 |
 > | :--- | :---: | :---: | :---: |
 > | Centros y clubes activos | 45 | 160 | 420 |
-> | Ingresos netos de KORUM, sin IVA | unos 32.200 € | unos 114.400 € | unos 300.300 € |
+> | Ingresos netos de KORUM, sin IVA | unos 33.500 € | unos 118.900 € | unos 312.200 € |
 > | Costes previstos (los de la tabla anterior) | −42.200 € | −106.500 € | −213.000 € |
-> | **Resultado operativo** | **unos −10.000 €** | **unos +7.900 €** | **unos +87.300 €** |
+> | **Resultado operativo** | **unos −8.700 €** | **unos +12.400 €** | **unos +99.200 €** |
 >
-> El primer año no sale en positivo con 45 entidades: harían falta unas 60 activas para cubrir sus costes. Son estimaciones; las palancas son la tasa de campañas conseguidas, la activación de la aportación voluntaria, la cuota de mantenimiento y que cada entidad repita y traiga a otra (Sprints 5.25 y 5.26).
+> El primer año no sale en positivo con 45 entidades: harían falta unas 57 activas para cubrir sus costes. Son estimaciones; las palancas son la tasa de campañas conseguidas, la activación de la aportación voluntaria, la cuota de mantenimiento y que cada entidad repita y traiga a otra (Sprints 5.25 y 5.26).
 
 ---
 
