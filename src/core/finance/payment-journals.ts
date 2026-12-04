@@ -126,12 +126,16 @@ export function chargebackLines(mode: ChargebackMode, payinLines: readonly Journ
  * porque PAYCOMET sigue costando lo mismo; en lo publicado desde entonces (`gatewayVatOnTop`, decisión 173) la línea lleva el IVA de PAYCOMET encima y su base cubre el
  * coste (más los céntimos del redondeo al euro, como siempre): KORUM ni gana ni pierde con PAYCOMET. Si KORUM cubre la pasarela (decisión 174), la línea llega aquí a 0 y la recibe la entidad.
  */
-export function payoutApprovalLines(scope: Scope, input: { raisedCents: number; netPaidCents: number; bracketFeeCents: number; maintFeeCents: number; gatewayInGoalCents: number }): JournalLine[] {
+export function payoutApprovalLines(
+  scope: Scope,
+  input: { raisedCents: number; netPaidCents: number; bracketFeeCents: number; maintFeeCents: number; gatewayInGoalCents: number; entityChargeDeductedCents: number }
+): JournalLine[] {
   const { organizationId } = scope;
-  const lines: JournalLine[] = [
-    { account: 'INITIATIVE_ESCROW', direction: 'DEBIT', amountCents: input.raisedCents, ...scope },
-    { account: 'ORG_PAYABLE', direction: 'CREDIT', amountCents: input.netPaidCents, organizationId }
-  ];
+  const lines: JournalLine[] = [{ account: 'INITIATIVE_ESCROW', direction: 'DEBIT', amountCents: input.raisedCents, ...scope }];
+  // Una venta que el cargo a la entidad se lleva entera (decisión 184) no entrega nada: el libro no admite un apunte a cero.
+  if (input.netPaidCents > 0) lines.push({ account: 'ORG_PAYABLE', direction: 'CREDIT', amountCents: input.netPaidCents, organizationId });
+  // Lo que la entidad debe por las devoluciones que provocó se cobra de lo que queda de esa venta (Sprint 5.20b2, decisión 179).
+  if (input.entityChargeDeductedCents > 0) lines.push({ account: 'ORG_CHARGES_RECEIVABLE', direction: 'CREDIT', amountCents: input.entityChargeDeductedCents, organizationId });
   lines.push(
     ...vatIncludedRevenueLines('KORUM_REVENUE_BRACKET', input.bracketFeeCents, organizationId),
     ...vatIncludedRevenueLines('KORUM_REVENUE_MAINTENANCE', input.maintFeeCents, organizationId),

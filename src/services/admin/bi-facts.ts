@@ -32,7 +32,10 @@ export const REAL_REVENUE_ACCOUNTS: readonly LedgerAccount[] = [
   // Tasas de PAYCOMET por cada contracargo (Sprint 5.19b, decisión 72): cuentan con los contracargos; su medida aparte, en «Coste de devolver» (Sprint 5.20a3).
   'CHARGEBACK_FEES_EXPENSE',
   // Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175): coste ya gastado de la iniciativa, como el Auto-Impulso y los contracargos.
-  'REFUND_FEES_EXPENSE'
+  'REFUND_FEES_EXPENSE',
+  // Lo que paga la entidad por las devoluciones que provoca (Sprint 5.20b2, decisión 179): rebaja ese coste. La gestión devuelta que vuelve a cobrar y la pasarela
+  // que recupera van a sus cuentas de siempre (`KORUM_REVENUE_TICKET_FEE`, `GATEWAY_FEES_RECOVERED`).
+  'REFUND_FEES_RECOVERED'
 ];
 
 export async function loadGlobalRules(db: Db): Promise<KorumGlobalRulesCents> {
@@ -153,6 +156,7 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
         row.chargebacks -= signed;
         break;
       case 'REFUND_FEES_EXPENSE':
+      case 'REFUND_FEES_RECOVERED':
         row.refundFees -= signed;
         break;
       case 'GATEWAY_FEES_EXPENSE': {
@@ -266,8 +270,9 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       platformSample
     });
     // La línea de la pasarela que retiene la liquidación, con la misma cuenta que ella (`payoutFigures`): la fila de una campaña ya liquidada saca de aquí, y de
-    // lo recuperado en el libro, la cuota de IVA que KORUM asumió (`settledGatewayVatCents`).
-    const payout = payoutFigures(initiative);
+    // lo recuperado en el libro, la cuota de IVA que KORUM asumió (`settledGatewayVatCents`). Sin el cargo a la entidad por sus devoluciones (Sprint 5.20b2): solo
+    // cambia lo que recibe la entidad, no la línea de la pasarela, y lo que KORUM recupera con él ya está en el libro mayor.
+    const payout = payoutFigures({ ...initiative, entityChargeCents: 0 });
     // Una venta de vales no se proyecta (sus gastos de gestión van por compra y no se sabe cuántas compras habrá): cuenta solo lo ya cobrado (Regla 02 §10).
     const voucherSale = initiative.ticketSubtype === 'VOUCHER';
     const ticketing = !voucherSale && initiative.format === 'TICKETING' && initiative.ticketPriceCents !== null && initiative.ticketMax !== null && initiative.ticketFeeMode !== null;
@@ -290,7 +295,9 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       : null;
     // Lo ya cobrado más lo que dejarán las entradas que faltan por vender, al margen modelado de una entrada: la proyección nunca queda por
     // debajo de lo cobrado (las compras de varias entradas comparten el fijo de la pasarela, así que lo real suele superar al modelo).
-    const ticketMarginRealizedCents = money.ticketFee - money.gatewayTicket;
+    // Una taquilla no retiene pasarela al liquidar: lo que recupera en `GATEWAY_FEES_RECOVERED` es la del cargo a la entidad por sus devoluciones (Sprint 5.20b2),
+    // que devuelve a KORUM la pasarela de esos cobros. Cuenta en su margen, como la gestión que vuelve a cobrar con él.
+    const ticketMarginRealizedCents = money.ticketFee - money.gatewayTicket + (initiative.format === 'TICKETING' ? money.gatewayRecovered : 0);
     const remainingTickets = ticketPlan ? Math.max(0, initiative.ticketMax! - initiative.ticketsSold) : 0;
     // Sin plan de taquilla (campaña de presupuesto o sin precio) no hay nada que proyectar, pero lo ya cobrado no se pierde.
     const ticketMarginAt100Cents = ticketPlan ? ticketMarginRealizedCents + remainingTickets * ticketPlan.netKorumMarginPerTicketCents : ticketMarginRealizedCents;

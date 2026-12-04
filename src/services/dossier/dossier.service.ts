@@ -5,6 +5,7 @@ import {
   type DossierCheck,
   type DossierContributionView,
   type DossierData,
+  type DossierEntityCharge,
   type DossierInitiativeView,
   type DossierKind,
   type DossierPayoutView,
@@ -146,6 +147,9 @@ async function loadInitiative(db: Db, scope: DossierScope, initiativeId: number)
   return { view, entity: row.organization, sourceIdeaId: row.sourceIdeaId, payoutId: payout?.id ?? null };
 }
 
+/** La aprobó la plataforma sin firmas: una entrega automática (Sprint 5.19a2) o una venta cerrada por el cargo por las devoluciones (Sprint 5.20b2). */
+const unsigned = (payout: { autoDeliveredAt: Date | null; closedByChargeAt: Date | null }): boolean => payout.autoDeliveredAt !== null || payout.closedByChargeAt !== null;
+
 /** ¿Tiene ya la liquidación su asiento de aprobación? (La de ejemplo de una base sembrada antes del 5.8b está enviada sin fecha de aprobación.) */
 const isApproved = (payout: { approvedAt: Date | null; status: string }): boolean => payout.approvedAt !== null || payout.status === 'EXECUTED';
 
@@ -153,7 +157,7 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
   const row = await db.escrowPayout.findUniqueOrThrow({
     where: { id: payoutId },
     select: {
-      id: true, destinationType: true, beneficiaryName: true, beneficiaryIbanLast4: true, beneficiaryIbanBank: true, providerInvoiceFileId: true, purposeConfirmedAt: true, autoDeliveredAt: true, netPaidCents: true, korumFeeSettledCents: true,
+      id: true, destinationType: true, beneficiaryName: true, beneficiaryIbanLast4: true, beneficiaryIbanBank: true, providerInvoiceFileId: true, purposeConfirmedAt: true, autoDeliveredAt: true, closedByChargeAt: true, netPaidCents: true, korumFeeSettledCents: true,
       status: true, createdAt: true, approvedAt: true, executedAt: true
     }
   });
@@ -164,10 +168,12 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
       ? (await db.escrowPayoutSplit.findMany({ where: { payoutId }, orderBy: { id: 'desc' }, take: DOSSIER_LIST_LIMIT, select: { contributionId: true, amountCents: true, status: true, executedAt: true, contribution: { select: { createdAt: true } } } })).reverse()
       : [];
   const escrowOutCents = isApproved(row) ? await sumLedgerEntries(db, 'INITIATIVE_ESCROW', 'DEBIT', { payoutId, kind: 'PAYOUT_APPROVAL' }) : null;
+  // El cargo por las devoluciones que provocó la entidad (Sprint 5.20b2) también sale de la hucha al aprobar: se enseña aparte, no como pasarela.
+  const entityChargeDeductedCents = isApproved(row) ? await sumLedgerEntries(db, 'ORG_CHARGES_RECEIVABLE', 'CREDIT', { payoutId, kind: 'PAYOUT_APPROVAL' }) : 0;
   return {
     id: row.id, destinationType: row.destinationType, beneficiaryName: row.beneficiaryName,
     iban: row.beneficiaryIbanLast4 ? { bank: row.beneficiaryIbanBank, last4: row.beneficiaryIbanLast4 } : null,
-    hasProviderInvoice: row.providerInvoiceFileId !== null, purposeConfirmedAt: row.purposeConfirmedAt, autoDeliveredAt: row.autoDeliveredAt, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, status: row.status, createdAt: row.createdAt,
+    hasProviderInvoice: row.providerInvoiceFileId !== null, purposeConfirmedAt: row.purposeConfirmedAt, autoDeliveredAt: row.autoDeliveredAt, closedByChargeAt: row.closedByChargeAt, entityChargeDeductedCents, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, status: row.status, createdAt: row.createdAt,
     approvedAt: row.approvedAt, executedAt: row.executedAt, escrowOutCents,
     splits: splits.map((split) => ({ contributionId: split.contributionId, chargedAt: split.contribution.createdAt, amountCents: split.amountCents, status: split.status, executedAt: split.executedAt })),
     splitSummary: summary.map((group) => ({ status: group.status, count: group._count._all, totalCents: toSafeNumber(group._sum.amountCents) })).sort((a, b) => a.status.localeCompare(b.status)),
@@ -179,13 +185,15 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
  * Lo aprobado y lo enviado de una liquidación, frente a sus asientos. Sin aprobar aún no hay asiento con el que comparar. Lo enviado se compara siempre que
  * haya envíos registrados **o** el libro diga que salió dinero: un libro con envíos y ninguno registrado es justo lo que hay que señalar.
  */
-async function payoutChecks(db: Db, payout: DossierPayoutView): Promise<DossierCheck[]> {
+async function payoutChecks(db: Db, payout: DossierPayoutView, charge: DossierEntityCharge | null): Promise<DossierCheck[]> {
   if (!isApproved(payout)) return [];
   const approved = await sumLedgerEntries(db, 'ORG_PAYABLE', 'CREDIT', { payoutId: payout.id, kind: 'PAYOUT_APPROVAL' });
   const sentLedger = await sumLedgerEntries(db, 'ORG_PAYABLE', 'DEBIT', { payoutId: payout.id, kind: { in: [...SPLIT_KINDS] } });
   const sentRecord = payout.splitSummary.find((group) => group.status === 'DONE')?.totalCents ?? 0;
   const checks: DossierCheck[] = [{ key: 'payoutNet', recordCents: payout.netPaidCents, ledgerCents: approved }];
   if (payout.totalSplits > 0 || sentLedger > 0) checks.push({ key: 'payoutSent', recordCents: sentRecord, ledgerCents: sentLedger });
+  // Lo descontado del cargo que guarda la venta, frente a lo que el asiento de la aprobación abonó a `ORG_CHARGES_RECEIVABLE` (Sprint 5.20b2).
+  if (charge || payout.entityChargeDeductedCents > 0) checks.push({ key: 'entityChargeDeducted', recordCents: charge?.deductedCents ?? 0, ledgerCents: payout.entityChargeDeductedCents });
   return checks;
 }
 
@@ -244,11 +252,17 @@ async function contributionChecks(db: Db, contribution: DossierContributionView)
   return checks;
 }
 
+/** El cargo a la entidad por las devoluciones que provocó en la venta, si lo tiene (Sprint 5.20b2). */
+async function loadEntityCharge(db: Db, initiativeId: number): Promise<DossierEntityCharge | null> {
+  return db.entityRefundCharge.findUnique({ where: { initiativeId }, select: { id: true, refunds: true, totalCents: true, deductedCents: true, debtCents: true, createdAt: true } });
+}
+
 export async function loadDossier(db: Db, scope: DossierScope, subject: DossierSubject, now: Date): Promise<DossierData> {
   const { organizationId, initiativeId } = subject;
   const { view: initiative, entity, sourceIdeaId, payoutId } = await loadInitiative(db, scope, initiativeId);
   const own: OwnEntries = { organizationId, initiativeId, format: initiative.format };
-  const common = { scope, reference: dossierReference(subject.kind, subject.id), generatedAt: now, entity, initiative, terms: await loadDossierTerms(db, initiativeId) };
+  const entityCharge = subject.kind === 'contribution' ? null : await loadEntityCharge(db, initiativeId);
+  const common = { scope, reference: dossierReference(subject.kind, subject.id), generatedAt: now, entity, initiative, terms: await loadDossierTerms(db, initiativeId), entityCharge };
   const since = initiative.createdAt;
 
   if (subject.kind === 'contribution') {
@@ -271,21 +285,22 @@ export async function loadDossier(db: Db, scope: DossierScope, subject: DossierS
     const journalWhere: Prisma.LedgerJournalWhereInput = { OR: [{ initiativeId }, { entries: { some: { initiativeId } } }, ...(payoutId !== null ? [{ payoutId }] : [])] };
     const payout = payoutId !== null ? await loadPayout(db, scope, payoutId) : null;
     const ledger = await loadDossierLedger(db, scope, journalWhere, own);
-    // Una entrega automática no la firmó nadie: las firmas que tuviera la liquidación cuando esperaba (de otras cifras) no son suyas y no se enseñan.
-    const signatures = await loadDossierSignatures(db, scope, organizationId, { ideaId: sourceIdeaId, payoutId: payout?.autoDeliveredAt ? null : payoutId });
+    // Una entrega automática o una venta cerrada por el cargo no la firmó nadie: las firmas que tuviera la liquidación cuando esperaba (de otras cifras) no son
+    // suyas y no se enseñan.
+    const signatures = await loadDossierSignatures(db, scope, organizationId, { ideaId: sourceIdeaId, payoutId: payout && unsigned(payout) ? null : payoutId });
     const emails = await loadDossierEmails(db, scope, organizationId, since, { payloadJson: { path: ['initiativeId'], equals: initiativeId } });
     const audit = await loadDossierAudit(db, scope, organizationId, { initiativeId });
-    const checks: DossierCheck[] = [{ key: 'raised', recordCents: initiative.raisedCents, ledgerCents: await getRaisedFromLedger(db, initiativeId) }, ...(payout ? await payoutChecks(db, payout) : [])];
+    const checks: DossierCheck[] = [{ key: 'raised', recordCents: initiative.raisedCents, ledgerCents: await getRaisedFromLedger(db, initiativeId) }, ...(payout ? await payoutChecks(db, payout, entityCharge) : [])];
     return { ...common, kind: 'initiative', payout, ledger, checks, signatures, emails, audit: audit.rows, auditTruncated: audit.truncated };
   }
 
   const payout = await loadPayout(db, scope, subject.id);
   const journalWhere: Prisma.LedgerJournalWhereInput = { OR: [{ payoutId: subject.id }, { reversesJournal: { payoutId: subject.id } }] };
   const ledger = await loadDossierLedger(db, scope, journalWhere, own);
-  const signatures = await loadDossierSignatures(db, scope, organizationId, { ideaId: null, payoutId: payout.autoDeliveredAt ? null : subject.id });
+  const signatures = await loadDossierSignatures(db, scope, organizationId, { ideaId: null, payoutId: unsigned(payout) ? null : subject.id });
   // Solo los avisos de la liquidación de una campaña: la del Fondo de actividades guarda su propio número en el mismo campo, y es otra tabla.
   const emails = await loadDossierEmails(db, scope, organizationId, since, { templateKey: { startsWith: 'payout.' }, OR: [{ payloadJson: { path: ['payoutId'], equals: subject.id } }, { idempotencyKey: { startsWith: `payout.changed:${subject.id}:` } }] });
   const audit = await loadDossierAudit(db, scope, organizationId, { subject: { targetTypes: ['EscrowPayout', 'ESCROW_PAYOUT'], id: subject.id, metadataKey: 'payoutId' }, excludeActions: ACTIVITY_FUND_ACTIONS });
-  const checks = await payoutChecks(db, payout);
+  const checks = await payoutChecks(db, payout, entityCharge);
   return { ...common, kind: 'payout', payout, ledger, checks, signatures, emails, audit: audit.rows, auditTruncated: audit.truncated };
 }

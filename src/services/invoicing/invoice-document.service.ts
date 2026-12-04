@@ -28,6 +28,7 @@ const INVOICE_SELECT = {
   totalAmountCents: true,
   organizationId: true,
   payoutId: true,
+  entityRefundChargeId: true,
   sponsorId: true,
   contributionId: true,
   rectifiesInvoice: { select: { invoiceNumber: true, issuedAt: true } },
@@ -61,7 +62,8 @@ function documentOf(row: InvoiceRow, keyring: Keyring | null): InvoiceDocumentDa
   };
 }
 
-const noteOf = (row: InvoiceRow): InvoiceDocumentInput['note'] => (row.contributionId !== null && row.sponsorId === null ? 'purchase' : row.payoutId !== null && row.sponsorId === null ? 'payout' : 'sponsor');
+const noteOf = (row: InvoiceRow): InvoiceDocumentInput['note'] =>
+  row.entityRefundChargeId !== null ? 'entityCharge' : row.contributionId !== null && row.sponsorId === null ? 'purchase' : row.payoutId !== null && row.sponsorId === null ? 'payout' : 'sponsor';
 
 export interface InvoicePdf {
   bytes: Uint8Array;
@@ -85,7 +87,7 @@ export async function renderPurchaseInvoicePdf(db: Db, contributionId: number, l
 
 /**
  * Una factura completa (o su rectificativa) con las rectificativas que la corrigen. `scope` limita lo que se puede abrir: la entidad, solo las de sus
- * liquidaciones; la consola, cualquiera. `null` si no existe o no entra en ese alcance (quien llama responde igual en los dos casos).
+ * liquidaciones y las de sus cargos por devoluciones (Sprint 5.20b2); la consola, cualquiera. `null` si no existe o no entra en ese alcance (quien llama responde igual en los dos casos).
  */
 export async function renderInvoicePdf(
   db: Db,
@@ -98,7 +100,7 @@ export async function renderInvoicePdf(
 ): Promise<InvoicePdf | null> {
   const row = await findInvoice(db, invoiceId);
   if (!row) return null;
-  if (scope.kind === 'organizationPayouts' && (row.organizationId !== scope.organizationId || row.payoutId === null || row.sponsorId !== null)) return null;
+  if (scope.kind === 'organizationPayouts' && (row.organizationId !== scope.organizationId || (row.payoutId === null && row.entityRefundChargeId === null) || row.sponsorId !== null)) return null;
   const rectifications = await db.invoice.findMany({ where: { rectifiesInvoiceId: row.id }, orderBy: { id: 'asc' }, select: INVOICE_SELECT });
   const rows = [row, ...rectifications];
   return { bytes: renderInvoiceDocumentPdf({ invoices: rows.map((invoice) => documentOf(invoice, keyring)), note: noteOf(row), generatedAt: now, locale }, t), invoiceNumber: row.invoiceNumber, organizationId: row.organizationId };

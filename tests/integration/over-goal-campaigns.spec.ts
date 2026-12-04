@@ -441,7 +441,7 @@ describe('QA-FIN16 · con el IVA de PAYCOMET encima (decisión 173), la base de 
     const final = await read(initiative.id);
     expect(final.absorbsGatewayCostByKorum).toBe(cover.status === 'fulfilled');
     const requested = await db.escrowPayout.findFirstOrThrow({ where: { initiativeId: initiative.id } });
-    expect(requested.netPaidCents).toBe(payoutFigures(final).netPaidCents);
+    expect(requested.netPaidCents).toBe(payoutFigures({ ...final, entityChargeCents: 0 }).netPaidCents);
   });
 
   it('en una campaña que no se consigue, la pasarela pagada es el coste de devolver aunque KORUM la cubriera: cuenta como pérdida y enciende el 🚨', async () => {

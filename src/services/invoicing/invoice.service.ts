@@ -79,6 +79,8 @@ export interface CompleteInvoiceInput {
   /** Una por importe del libro mayor, con su propia cuota. */
   lines: InvoiceLineAmounts[];
   payoutId?: number;
+  /** Factura del cargo a la entidad por las devoluciones que provocó (Sprint 5.20b2). */
+  entityRefundChargeId?: number;
 }
 
 /** Factura completa con varias líneas con el IVA dentro: la de una liquidación a la entidad, por todo lo retenido (decisión 50). */
@@ -95,7 +97,8 @@ export async function issueCompleteInvoice(db: Db, input: CompleteInvoiceInput, 
       recipient: validRecipient(input.recipient.name, input.recipient.taxId, input.recipient.address, input.keyring),
       concept: input.concept,
       lines: input.lines,
-      ...(input.payoutId === undefined ? {} : { payoutId: input.payoutId })
+      ...(input.payoutId === undefined ? {} : { payoutId: input.payoutId }),
+      ...(input.entityRefundChargeId === undefined ? {} : { entityRefundChargeId: input.entityRefundChargeId })
     },
     now
   );
@@ -186,7 +189,8 @@ export async function rectifyByDifference(db: Db, input: RectifyByDifferenceInpu
       checkLocked: async (tx) => assertNotNegative(await tx.invoice.findMany({ where: { rectifiesInvoiceId: original.id }, select: { totalAmountCents: true } })),
       ...(original.sponsorId === null ? {} : { sponsorId: original.sponsorId }),
       ...(original.payoutId === null ? {} : { payoutId: original.payoutId }),
-      ...(original.contributionId === null ? {} : { contributionId: original.contributionId })
+      ...(original.contributionId === null ? {} : { contributionId: original.contributionId }),
+      ...(original.entityRefundChargeId === null ? {} : { entityRefundChargeId: original.entityRefundChargeId })
     },
     now
   );

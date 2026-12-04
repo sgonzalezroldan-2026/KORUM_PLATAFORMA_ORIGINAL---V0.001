@@ -4859,7 +4859,8 @@
         "raised": "Recaudado",
         "korumFee": "Comisión de KORUM",
         "gateway": "Pasarela de pago",
-        "net": "Para el proyecto"
+        "net": "Para el proyecto",
+        "entityCharge": "Cargo por devoluciones"
       },
       "window": "Liquidadla antes del {date} ({days, plural, one {queda # día} other {quedan # días}}): PAYCOMET solo puede enviar el dinero durante los 90 días siguientes al primer cobro.",
       "blockersLabel": "Lo que falta antes de liquidar",
@@ -4871,7 +4872,8 @@
         "NOTHING_TO_PAY": "No queda nada que liquidar en esta campaña.",
         "WINDOW_EXPIRED": "Algunos cobros han pasado los 90 días en que PAYCOMET puede enviarlos. El equipo de KORUM lo revisará con vosotros.",
         "REFUND_WINDOW_OPEN": "Quienes compraron aún pueden pedir su devolución de 14 días (tras un cambio de fecha del evento o tras comprar vales). Podréis liquidar cuando termine ese plazo.",
-        "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales de esta campaña aún no se ha devuelto, o lo está revisando KORUM. No tenéis que hacer nada y no se os descuenta nada: podréis liquidar cuando se resuelva."
+        "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales de esta campaña aún no se ha devuelto, o lo está revisando KORUM. No tenéis que hacer nada y no se os descuenta nada: podréis liquidar cuando se resuelva.",
+        "CHARGE_TAKES_ALL": "Las devoluciones que paga la entidad en esta venta se llevan todo lo que quedaba: no hay nada que entregar. La plataforma cerrará la venta sola, sin firmas, y aquí veréis la factura del cargo y lo que quede por pagar."
       },
       "blockerCta": {
         "SPONSORS_PENDING": "Revisar los comercios",
@@ -4945,7 +4947,8 @@
         "FILE_RETENTION_REQUIRED": "No hemos podido guardar el fichero. Probad de nuevo.",
         "REFUND_WINDOW_OPEN": "Sigue abierto un plazo de devolución de 14 días. Podréis liquidar cuando termine.",
         "ENTITY_SUSPENDED": "La entidad o la campaña están suspendidas: mientras dure no se liquida.",
-        "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales aún no se ha devuelto, o lo revisa KORUM. No tenéis que hacer nada: podréis liquidar cuando se resuelva."
+        "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales aún no se ha devuelto, o lo revisa KORUM. No tenéis que hacer nada: podréis liquidar cuando se resuelva.",
+        "CHARGE_TAKES_ALL": "No queda nada que liquidar: las devoluciones que paga la entidad se llevan todo. La plataforma cerrará la venta sola."
       },
       "pending": {
         "title": "Liquidación {reference} · esperando las firmas",
@@ -5010,11 +5013,28 @@
         "automatic": "Entrega automática",
         "automaticNote": "La entregó la plataforma, sin firmas, porque nadie la había liquidado y ya había llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET). No tenéis que firmar ni justificar nada.",
         "automaticNotePending": "La plataforma la está entregando, sin firmas, porque nadie la había liquidado y ya había llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET). No tenéis que firmar ni justificar nada.",
-        "korumInvoice": "Factura de KORUM {number} (PDF)"
+        "korumInvoice": "Factura de KORUM {number} (PDF)",
+        "closedByCharge": "Cerrada por el cargo",
+        "closedByChargeNote": "La plataforma cerró esta venta sin entregar nada: el cargo por las devoluciones que paga la entidad se llevó todo lo que quedaba. Su factura y lo que quede por pagar están en «Cargos por devoluciones»."
       },
       "surplus": "Incluye {surplus} recaudados por encima de la meta (la reserva adicional del proyecto). De ellos, {fee} son la comisión de KORUM y {gateway}, la pasarela de esos pagos; para el proyecto quedan {net}.",
       "autoDelivery": "Si nadie la liquida antes, a partir del {date} la plataforma entregará todo el dinero, de forma automática y sin firmas, a la cuenta verificada de la entidad.",
-      "autoDeliveryDue": "A esta campaña ya le toca la entrega automática: la plataforma la hará sola, sin firmas, en su próxima pasada diaria, o en cuanto se resuelva lo que la impida."
+      "autoDeliveryDue": "A esta campaña ya le toca la entrega automática: la plataforma la hará sola, sin firmas, en su próxima pasada diaria, o en cuanto se resuelva lo que la impida.",
+      "entityCharge": "Las devoluciones que paga la entidad en esta venta ({refunds, plural, one {# compra} other {# compras}}) cuestan {total} con su IVA: los Gastos de gestión digital devueltos a quien compró, la pasarela de pago de esos cobros y el coste de devolverlos. Se descuentan de lo que queda: el neto para el proyecto ya lo tiene en cuenta.",
+      "entityChargeDebt": "Lo que queda de la venta solo cubre {deducted}: los otros {debt} quedarán como deuda de la entidad con KORUM, que os dirá cómo pagarla.",
+      "charges": {
+        "title": "Cargos por devoluciones",
+        "intro": "Si la entidad cancela o cambia la fecha de un evento o de una venta de vales, o acorta la validez de unos vales, y cuando alguien devuelve sus vales en sus 14 días, quien compró recupera el 100 %. La entidad paga a KORUM los Gastos de gestión digital devueltos y el coste de PAYCOMET de esos cobros y de devolverlos, con su IVA. Se descuenta de lo que queda de esa venta y, si no alcanza, el resto queda como deuda con KORUM. Si las devoluciones las hace KORUM por una suspensión, la entidad no paga nada.",
+        "refunds": "{refunds, plural, one {# devolución} other {# devoluciones}}",
+        "total": "Cargo con IVA",
+        "deducted": "Descontado de la liquidación {payout}: {amount}",
+        "debt": "Pendiente de pagar a KORUM: {amount}. KORUM os dirá cómo pagarlo.",
+        "noDebt": "Cubierto entero con lo que quedaba de la venta.",
+        "invoice": "Factura de KORUM {number} (PDF)",
+        "invoicePending": "La factura de este cargo se está emitiendo y aparecerá aquí.",
+        "debtTotal": "En total, pendiente de pagar a KORUM: {amount}.",
+        "truncated": "Se ven los {shown} cargos más recientes de {total}; el total pendiente de pagar los cuenta todos."
+      }
     },
     "expired": {
       "metaTitle": "Campañas vencidas",
@@ -5291,7 +5311,9 @@
           "DATE_TOO_LATE": "Esa fecha es demasiado lejana: tiene que quedar tiempo para liquidar dentro del plazo de PAYCOMET.",
           "RATE_LIMITED": "Has hecho muchos cambios seguidos. Espera un rato antes de volver a intentarlo.",
           "FORBIDDEN": "No tienes permiso para hacerlo."
-        }
+        },
+        "chargeCancel": "Estas devoluciones las paga la entidad: KORUM os cobrará {amount} con su IVA (los Gastos de gestión digital devueltos y el coste de PAYCOMET de esos cobros y de devolverlos). Se descuenta de lo que quede de esta venta y, si no alcanza, el resto queda como deuda con KORUM.",
+        "chargeChange": "Cada compra que pida su dinero os costará unos {perPurchase} con su IVA (los Gastos de gestión digital devueltos y el coste de PAYCOMET); {purchases, plural, one {como hay una sola compra, como mucho {maximum}} other {si lo piden las # compras, como mucho {maximum}}}. Se descuenta de lo que quede de esta venta y, si no alcanza, el resto queda como deuda con KORUM."
       },
       "closedState": "Evento cancelado: quien compró recupera el 100 % y la portería está cerrada.",
       "closedEmpty": "Evento cerrado sin ventas: no hay nada que devolver y la portería está cerrada.",
@@ -5347,7 +5369,9 @@
           "FORBIDDEN": "No tienes permiso para hacerlo.",
           "SHORTEN_TOO_LATE": "Ya no se puede acortar la validez: los 14 días para recuperar lo no gastado retrasarían demasiado la liquidación (el dinero solo puede esperar retenido un tiempo limitado). Puedes alargarla o cancelar la venta."
         },
-        "cancelledStateEmpty": "Venta cancelada sin haber vendido ningún vale: no hay nada que devolver ni liquidar y el puesto está cerrado."
+        "cancelledStateEmpty": "Venta cancelada sin haber vendido ningún vale: no hay nada que devolver ni liquidar y el puesto está cerrado.",
+        "chargeCancel": "Estas devoluciones las paga la entidad: KORUM os cobrará {amount} con su IVA (los Gastos de gestión digital devueltos y el coste de PAYCOMET de esos cobros y de devolverlos). Se descuenta de lo gastado, que es lo que se os liquida y, si no alcanza, el resto queda como deuda con KORUM.",
+        "chargeShorten": "Si acortáis la validez, cada compra que pida lo no gastado os costará unos {perPurchase} con su IVA (los Gastos de gestión digital devueltos y el coste de PAYCOMET); {purchases, plural, one {como hay una sola compra con vales sin gastar, como mucho {maximum}} other {si lo piden las # compras con vales sin gastar, como mucho {maximum}}}. Se descuenta de lo que quede de esta venta y, si no alcanza, el resto queda como deuda con KORUM."
       },
       "pinVouchers": {
         "none": "Este puesto aún no tiene PIN: nadie puede abrirlo todavía.",
@@ -5827,7 +5851,8 @@
         "RAISED_MISMATCH": "Lo recaudado por una iniciativa no coincide con el libro mayor",
         "OVER_GOAL_MISMATCH": "Lo recaudado de más por una campaña (y su pasarela) no coincide con sus donaciones",
         "CHARGEBACK_MISMATCH": "Lo que está en revisión o reclamado tras un contracargo no coincide con sus casos",
-        "REFUNDS_PAYABLE_MISMATCH": "Lo pendiente de devolver en el libro mayor no coincide con las devoluciones aprobadas y aún sin hacer"
+        "REFUNDS_PAYABLE_MISMATCH": "Lo pendiente de devolver en el libro mayor no coincide con las devoluciones aprobadas y aún sin hacer",
+        "ENTITY_CHARGE_MISMATCH": "Lo que debe la entidad por las devoluciones que provocó no coincide con sus cargos"
       },
       "stuck": {
         "saving": "Guardando…",
@@ -5922,7 +5947,8 @@
           "FUND_CHANGED": "El Fondo ya no tiene lo que se iba a entregar (un contracargo o un cobro ya repartido)",
           "UNEXPECTED": "Un fallo inesperado: está en el registro de errores",
           "OTHER": "Otro motivo: miradlo en la ficha de la entidad",
-          "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales aún no se ha devuelto, o está retenido: se libera o se anula en «Contracargos en revisión»"
+          "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales aún no se ha devuelto, o está retenido: se libera o se anula en «Contracargos en revisión»",
+          "CHARGE_TAKES_ALL": "El cargo por las devoluciones que provocó la entidad se lo lleva todo: la venta se cierra sin entregar nada"
         }
       },
       "chargeback": {
@@ -8028,7 +8054,7 @@
       "title": "Coste de devoluciones y contracargos",
       "hint": "De toda la plataforma y desde el principio, leído del libro mayor: no sigue los filtros de arriba. Sirve para calibrar la comisión si PAYCOMET cobra por devolver.",
       "refunds": "Devoluciones",
-      "refundsDetail": "La comisión de PAYCOMET de los cobros devueltos, lo que cobra por devolverlos y lo que KORUM pone al devolver un cobro ya liquidado.",
+      "refundsDetail": "La comisión de PAYCOMET de los cobros devueltos, lo que cobra por devolverlos y lo que KORUM pone al devolver un cobro ya liquidado, menos lo que pagan las entidades por las devoluciones que provocan.",
       "chargebacks": "Contracargos",
       "chargebacksDetail": "Lo que KORUM asumió al cerrarlos y la tasa de PAYCOMET de cada uno.",
       "total": "Coste total",
@@ -10139,7 +10165,8 @@
       "AUTO_REFUND_NO_DECISION": "pasó el plazo para decidir y la plataforma devolvió el dinero",
       "AUTO_REFUND_NO_VOTE": "no se podía votar un proyecto más pequeño y la plataforma devolvió el dinero",
       "DEADLINE_WITH_GOAL": "llegó a su fecha con la meta conseguida",
-      "CLOSED_EARLY_BY_ENTITY": "la entidad la cerró antes de su fecha"
+      "CLOSED_EARLY_BY_ENTITY": "la entidad la cerró antes de su fecha",
+      "CLOSED_BY_CHARGE": "la plataforma la cerró: el cargo por las devoluciones que provocó la entidad se llevó todo lo que quedaba"
     },
     "actions": {
       "tenant": {
@@ -10210,7 +10237,8 @@
         "split_resolved": "Liquidación: envío resuelto a mano tras comprobarlo",
         "splits_replanned": "Liquidación: reorganizados sus envíos de dinero",
         "updated": "Liquidación pedida de nuevo con cambios",
-        "auto_delivered": "Entrega automática de una campaña: la plataforma entregó su dinero sin firmas"
+        "auto_delivered": "Entrega automática de una campaña: la plataforma entregó su dinero sin firmas",
+        "closed_by_charge": "Venta cerrada por la plataforma: el cargo por las devoluciones se llevó todo lo que quedaba"
       },
       "file": {
         "not_available": "Se pidió un fichero que no está disponible"
@@ -10513,6 +10541,9 @@
         "case_resolved": "Se cerró la revisión de un contracargo",
         "case_opened_internal": "Revisión abierta de un contracargo que no afecta a la entidad",
         "case_resolved_internal": "Revisión cerrada de un contracargo que no afecta a la entidad"
+      },
+      "entity_charge": {
+        "created": "Cargo a la entidad por las devoluciones que provocó"
       }
     },
     "dossier": {
@@ -10549,7 +10580,8 @@
         "terms": "Condiciones económicas aceptadas",
         "textVersions": "Textos anteriores de la ficha",
         "checkIns": "Lecturas del QR en la puerta o el puesto",
-        "chargebackCase": "Contracargo en revisión"
+        "chargebackCase": "Contracargo en revisión",
+        "entityCharge": "Cargo por las devoluciones que provocó la entidad"
       },
       "labels": {
         "reference": "Referencia del expediente",
@@ -10592,14 +10624,22 @@
         "approvedAt": "Aprobada el",
         "executedAt": "Enviada el",
         "gatewayInGoal": "Coste de la pasarela (de la meta y de lo recaudado de más)",
-        "escrowOut": "Total que salió de la hucha (suma de las tres cifras anteriores)",
+        "escrowOut": "Total que salió de la hucha (suma de las cifras anteriores)",
         "autoDelivered": "Entrega automática, sin firmas, el",
+        "closedByCharge": "Cerrada por la plataforma, sin firmas, el",
+        "entityChargeDeducted": "Cargo por las devoluciones que provocó la entidad, descontado",
         "chargebackReference": "Referencia del caso",
         "chargebackOpenedAt": "Contracargo recibido el",
         "chargebackInReview": "Importe en revisión",
         "chargebackClaimable": "Llegó a la entidad",
         "chargebackOutcome": "Resultado",
-        "chargebackResolvedAt": "Cerrado el"
+        "chargebackResolvedAt": "Cerrado el",
+        "entityChargeReference": "Referencia del cargo",
+        "entityChargeCreatedAt": "Creado el",
+        "entityChargeRefunds": "Devoluciones que paga",
+        "entityChargeTotal": "Total del cargo, con IVA",
+        "entityChargeDeductedAtPayout": "Descontado de la liquidación",
+        "entityChargeDebt": "Queda como deuda de la entidad"
       },
       "values": {
         "numbered": "n.º {id} · {name}",
@@ -10615,7 +10655,8 @@
         "notRefunded": "no se ha devuelto nada",
         "notYet": "todavía no",
         "period": "del {from} al {to}",
-        "noDate": "sin fecha anotada"
+        "noDate": "sin fecha anotada",
+        "closedByChargeStatus": "cerrada por la plataforma, sin envío"
       },
       "formats": {
         "BUDGET": "Presupuesto",
@@ -10641,6 +10682,7 @@
         "audit": "No hay nada anotado.",
         "movements": "No hay movimientos.",
         "splitsMissing": "No constan envíos de esta liquidación. Hay que revisar el libro mayor.",
+        "splitsClosedByCharge": "No hay envíos: la venta se cerró sin dinero para la entidad.",
         "checkIns": "El QR de esta compra no se ha leído nunca."
       },
       "contributionGroup": "{type} · {status}: {count, plural, one {# aportación} other {# aportaciones}} · {total}",
@@ -10752,7 +10794,8 @@
         "ACTIVITY_FUND_PAYOUT_APPROVAL": "Liquidación del Fondo de actividades aprobada",
         "CHARGEBACK_RESOLUTION": "Cierre de un contracargo en revisión",
         "CHARGEBACK_FEE": "Tasa de PAYCOMET por un contracargo",
-        "REFUND_FEE": "Coste de PAYCOMET por una devolución"
+        "REFUND_FEE": "Coste de PAYCOMET por una devolución",
+        "ENTITY_REFUND_CHARGE": "Cargo a la entidad por las devoluciones que provocó"
       },
       "accounts": {
         "PSP_CLEARING": "Dinero cobrado que está en Paycomet",
@@ -10778,12 +10821,15 @@
         "CHARGEBACKS_IN_REVIEW": "Activo: contracargos de algo ya liquidado, en revisión",
         "ORG_CLAIMS_RECEIVABLE": "Activo: importes reclamados a la entidad tras un contracargo",
         "CHARGEBACK_FEES_EXPENSE": "Gasto: tasas de PAYCOMET por contracargos",
-        "REFUND_FEES_EXPENSE": "Gasto: coste de PAYCOMET por devoluciones"
+        "REFUND_FEES_EXPENSE": "Gasto: coste de PAYCOMET por devoluciones",
+        "ORG_CHARGES_RECEIVABLE": "Activo: lo que la entidad debe por las devoluciones que provocó",
+        "REFUND_FEES_RECOVERED": "Ingreso de KORUM: coste de las devoluciones que paga la entidad que las provoca (sin su IVA)"
       },
       "ledgerIntro": {
         "console": "Cada movimiento de dinero es un asiento con sus apuntes: lo que suma el debe es igual a lo que suma el haber. Los asientos no se editan ni se borran; un error se corrige con otro asiento.",
         "entity": "Lo que entra y lo que sale de la hucha de la campaña y de lo aprobado para enviar a la entidad o a su proveedor. Los movimientos que dependen de aportaciones de familias (cobros, lo que añade la bolsa Matching 2x, devoluciones y envíos) se suman por tipo para toda la campaña, entre su primer y su último día, sin la hora ni el importe de cada aportación. Lo que añade la bolsa Matching 2x va sin días ni número. Los demás se muestran por día. No se editan ni se borran; un error se corrige con otro movimiento.",
-        "entityGap": "Cuando sale de la hucha más de lo que se aprueba enviar, la diferencia es la comisión de KORUM y el coste de la pasarela, que ya estaban incluidos en la meta."
+        "entityGap": "Cuando sale de la hucha más de lo que se aprueba enviar, la diferencia es la comisión de KORUM y el coste de la pasarela, que ya estaban incluidos en la meta.",
+        "entityGapCharge": "En esta venta, la diferencia incluye también el cargo por las devoluciones que provocó la entidad, descontado al aprobar la liquidación: ese importe no estaba en la meta."
       },
       "ledgerBalanced": "Comprobado: en {count, plural, one {el asiento de la lista} other {los # asientos de la lista}} el debe es igual al haber.",
       "ledgerUnbalanced": "ATENCIÓN: {count, plural, one {hay # asiento} other {hay # asientos}} en la lista cuyo debe no es igual a su haber.",
@@ -10802,7 +10848,8 @@
         "charged": "Total cobrado",
         "payoutNet": "Importe aprobado para el proyecto",
         "payoutSent": "Importe ya enviado",
-        "refunded": "Importe devuelto"
+        "refunded": "Importe devuelto",
+        "entityChargeDeducted": "Cargo por las devoluciones descontado al liquidar"
       },
       "emailsIntro": "Avisos que la plataforma ha puesto en su bandeja de salida, por tipo de aviso y estado. Aquí no figuran ni el email del destinatario ni el contenido.",
       "emailLine": "{template} · {status} · {count, plural, one {# email} other {# emails}} · {when}",
@@ -11005,7 +11052,7 @@
           "uncovered": "La pasarela de pago vuelve a retenerse"
         }
       },
-      "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto y la comisión juntos. Hay que revisar el libro mayor.",
+      "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto, la comisión y el cargo por las devoluciones juntos. Hay que revisar el libro mayor.",
       "matchingAdded": "Lo que ha añadido la bolsa Matching 2x de un comercio: {total}",
       "matchingUndone": "Bolsa Matching 2x: lo que dejó de añadir al devolverse donaciones",
       "movementLineUncounted": "En toda la campaña · {kind} · {side} · {account} · {total}",
@@ -11051,6 +11098,8 @@
       },
       "autoDeliveryNote": "Entrega automática: la plataforma envió todo el dinero a la cuenta verificada de la entidad una vez llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET de su cobro más antiguo), sin firmas, sin la confirmación del destino del dinero y sin pedir justificante. Nada de eso se pide después.",
       "autoDeliveryNoSignatures": "La liquidación no lleva firmas: es una entrega automática.",
+      "closedByChargeNote": "Venta cerrada por la plataforma: lo que la entidad paga por las devoluciones que provocó se llevó todo lo que quedaba, así que no se envió nada a la entidad. La cerró la plataforma, sin firmas (si alguien la había pedido o firmado antes, esa petición y sus firmas dejaron de valer); la parte del cargo que la venta no alcanzó a cubrir queda como deuda de la entidad, con su factura.",
+      "closedByChargeNoSignatures": "La liquidación no lleva firmas: la cerró la plataforma porque el cargo por las devoluciones se llevó todo lo que quedaba.",
       "checkInLine": {
         "accepted": "{date}: aceptada, {quantity, plural, one {# unidad} other {# unidades}}",
         "refused": "{date}: rechazada",
@@ -11061,7 +11110,8 @@
         "WON": "Disputa ganada",
         "ASSUMED_BY_KORUM": "Lo asume KORUM",
         "CLAIMED_FROM_ENTITY": "Se reclama a la entidad"
-      }
+      },
+      "entityChargeIntro": "Lo que la entidad paga a KORUM por las devoluciones que provocó en esta venta (cancelarla, cambiar su fecha, acortar la validez de los vales o vales devueltos en 14 días): los Gastos de gestión digital devueltos, el coste de la pasarela y el de cada devolución, con su IVA y su factura. Se descuenta de la liquidación de la venta; lo que no cubre queda como deuda de la entidad con KORUM."
     },
     "dossierUi": {
       "title": "Expedientes en PDF",
@@ -11168,7 +11218,10 @@
       "GATEWAY_FEE": "Coste de la pasarela de pago (PAYCOMET)",
       "DIGITAL_FEE": "Gastos de gestión digital",
       "PLEDGE_FEE": "Gestión de Mi Hucha",
-      "SPONSOR_FEE": "Gestión de la aportación del comercio"
+      "SPONSOR_FEE": "Gestión de la aportación del comercio",
+      "REFUNDED_DIGITAL_FEE": "Gastos de gestión digital devueltos a quien compró",
+      "REFUNDED_GATEWAY_FEE": "Coste de la pasarela de pago (PAYCOMET) de lo devuelto",
+      "REFUND_COST": "Coste de las devoluciones (PAYCOMET)"
     },
     "totals": "Totales",
     "base": "Base imponible",
@@ -11179,7 +11232,8 @@
     "note": {
       "purchase": "Esta factura es del servicio de gestión de la plataforma KORUM. El precio de las entradas o de los vales, o la aportación, lo recibe la entidad y no forma parte de esta factura.",
       "payout": "Esta factura recoge lo que la plataforma KORUM retuvo al liquidar la campaña: su comisión, el mantenimiento y el coste de la pasarela de pago, que KORUM paga a PAYCOMET. Lo que recibió la entidad no forma parte de esta factura.",
-      "sponsor": "Esta factura es de la gestión de la plataforma KORUM sobre la aportación del comercio. La aportación la recibe la entidad y no forma parte de esta factura."
+      "sponsor": "Esta factura es de la gestión de la plataforma KORUM sobre la aportación del comercio. La aportación la recibe la entidad y no forma parte de esta factura.",
+      "entityCharge": "Esta factura recoge lo que la entidad paga a la plataforma KORUM por las devoluciones que provocó en una venta: los gastos de gestión digital devueltos a quienes compraron, con el IVA incluido, y el coste de la pasarela de pago y de las devoluciones, que KORUM paga a PAYCOMET, con el IVA encima."
     },
     "generated": "Documento generado el {date}."
   }

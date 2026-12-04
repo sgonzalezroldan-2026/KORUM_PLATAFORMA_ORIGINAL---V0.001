@@ -18,8 +18,8 @@ import { voucherSaleCancelCause } from '@/services/payments/refund-fee';
  *
  * Lo gastado se queda en la hucha y se liquida a la entidad cuando se cierran los plazos (`openRefundWindowUntil` bloquea la liquidación mientras quede alguna
  * compra por tratar). Cada persona recibe una vez el aviso de la cancelación (`voucher.cancelledBuyer`) y, por cada devolución, «Devolución realizada». Lo hace
- * la tarea `MASS_REFUND` por lotes, y el panel lo adelanta al cancelar. **Hasta el Sprint 5.20b lo asume KORUM** (gestión devuelta, pasarela y devoluciones);
- * desde entonces lo paga la entidad (decisiones 63 y 69).
+ * la tarea `MASS_REFUND` por lotes, y el panel lo adelanta al cancelar. La gestión devuelta, la pasarela y las devoluciones
+ * las paga la entidad, con su IVA, salvo si la canceló KORUM por una suspensión (Sprint 5.20b2, decisiones 63, 69 y 179: `services/payments/entity-charge.ts`).
  */
 
 /**

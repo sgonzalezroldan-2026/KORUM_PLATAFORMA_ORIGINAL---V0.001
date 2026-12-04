@@ -55,6 +55,8 @@ const payout: DossierPayoutView = {
   beneficiaryName: 'Toldos Mediterráneo, S.L.',
   iban: { bank: '2100', last4: '1332' },
   autoDeliveredAt: null,
+  closedByChargeAt: null,
+  entityChargeDeductedCents: 0,
   hasProviderInvoice: true,
   purposeConfirmedAt: at('2026-10-21T09:00:00Z'),
   netPaidCents: 561_000,
@@ -103,7 +105,9 @@ const common = {
     { occurredAt: at('2026-10-19T10:00:00Z'), action: 'initiative.status_changed', actor: { kind: 'system' as const }, target: { type: 'Initiative', id: '12', name: null }, statusChange: { from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: null } },
     { occurredAt: at('2026-10-22T09:00:00Z'), action: 'tenant.resource_not_found', actor: { kind: 'other' as const }, target: { type: 'EscrowPayout', id: null, name: null }, statusChange: null }
   ],
-  auditTruncated: true
+  auditTruncated: true,
+  // Sin cargo por las devoluciones: es una campaña con presupuesto (Sprint 5.20b2).
+  entityCharge: null
 };
 
 const consoleInitiative: DossierData = { ...common, scope: 'console', kind: 'initiative', reference: dossierReference('initiative', 12), payout };
@@ -259,7 +263,8 @@ describe('QA-SEC13 · maquetación del expediente con los textos reales', () => 
     expect(lines.line1Cents + lines.line2Cents + lines.line3Cents + lines.line4Cents).toBe(initiative.goalCents);
     const text = textOf(consoleInitiative, 'es');
     expect(text).toContain('Coste de la pasarela (de la meta y de lo recaudado de más): 78,60 €');
-    expect(text).toContain('Total que salió de la hucha (suma de las tres cifras anteriores): 5.833,00 €');
+    expect(text).toContain('Total que salió de la hucha (suma de las cifras anteriores): 5.833,00 €');
+    expect(text).not.toContain('Cargo por las devoluciones');
     expect(text).toContain('cobrada aquí; el dinero pasó a la bolsa del comercio. Lo que de esa bolsa se destina a esta campaña consta en la línea de patrocinios colocados');
     // Como valor de «Estado:», con mayúscula inicial, igual que el estado de la campaña.
     expect(text).toContain('Estado: Cerrada');
@@ -367,7 +372,7 @@ describe('QA-SEC13 · maquetación del expediente con los textos reales', () => 
     expect(textOf(withPayout({ splitSummary: [], totalSplits: 0 }), 'es')).toContain('No constan envíos de esta liquidación');
     // Si de la hucha salió menos que el proyecto y la comisión juntos, se dice (y el total sigue a la vista).
     const short = textOf(withPayout({ escrowOutCents: 500_000 }), 'es');
-    expect(short).toContain('Total que salió de la hucha (suma de las tres cifras anteriores): 5.000,00 €');
+    expect(short).toContain('Total que salió de la hucha (suma de las cifras anteriores): 5.000,00 €');
     expect(short).toContain('ATENCIÓN: de la hucha salió menos');
     expect(short).not.toContain('Coste de la pasarela (de la meta y de lo recaudado de más)');
     // Una campaña cerrada sin fecha guardada no está «todavía sin cerrar».
@@ -585,6 +590,50 @@ describe('QA-SEC13 · el Auto-Impulso no se distingue en el expediente de la ent
     const withIdea = textOf({ ...automatic, signatures: [{ target: 'IDEA_APPROVAL', role: 'DIRECTOR', name: 'Laura Pérez', signedAt: at('2026-09-01T10:00:00Z'), otpVerified: true, hash: 'a'.repeat(64) }] }, 'es');
     expect(withIdea).toContain('La liquidación no lleva firmas: es una entrega automática.');
     expect(withIdea).toContain('Laura Pérez');
+  });
+
+  it('el cargo por las devoluciones que provocó la entidad (Sprint 5.20b2) sale en su fila y no se cuenta como pasarela', () => {
+    // Una taquilla (sin pasarela en la meta): 100,00 € de la hucha = 84,00 € para la entidad + 10,00 € de mantenimiento + 6,00 € de cargo descontado.
+    const ticketing: DossierData = { ...entityPayout, payout: { ...entityPayout.payout!, netPaidCents: 8_400, korumFeeSettledCents: 1_000, entityChargeDeductedCents: 600, escrowOutCents: 10_000 } };
+    const text = textOf(ticketing, 'es');
+    expect(text).toContain('Cargo por las devoluciones que provocó la entidad, descontado: 6,00 €');
+    expect(text).toContain('Coste de la pasarela (de la meta y de lo recaudado de más): 0,00 €');
+    expect(text).toContain('Total que salió de la hucha (suma de las cifras anteriores): 100,00 €');
+    expect(text).not.toContain('Cerrada por la plataforma');
+    for (const locale of ['ca', 'en'] as const) expect(textOf(ticketing, locale)).toMatch(/Càrrec per les devolucions que va provocar l’entitat, descomptat|Charge for the refunds caused by the organisation, deducted/);
+  });
+
+  it('una venta cerrada por el cargo (Sprint 5.20b2, decisión 184): sin «pedida el», sin firmas de la liquidación y sin la falsa alarma de envíos que faltan', () => {
+    const closed: DossierData = {
+      ...entityPayout,
+      payout: { ...entityPayout.payout!, closedByChargeAt: at('2026-10-22T06:00:00Z'), purposeConfirmedAt: null, netPaidCents: 0, korumFeeSettledCents: 300, entityChargeDeductedCents: 700, escrowOutCents: 1_000, status: 'EXECUTED', splits: [], splitSummary: [], totalSplits: 0 },
+      signatures: [],
+      // El cargo de la venta: 9,00 €, de los que la liquidación cubrió 7,00 € y 2,00 € quedan como deuda.
+      entityCharge: { id: 31, refunds: 3, totalCents: 900, deductedCents: 700, debtCents: 200, createdAt: at('2026-10-22T06:00:00Z') }
+    };
+    const text = textOf(closed, 'es');
+    expect(text).toContain('Cerrada por la plataforma, sin firmas, el');
+    // Nada dice que se enviara: ni «enviada», ni destino, ni titular, ni fecha de envío.
+    expect(text).toContain('Estado: Cerrada por la plataforma, sin envío');
+    for (const sent of ['Estado: Enviada', 'Enviada el', 'Destino:', 'Titular que recibe', 'Nadie la pidió']) expect(text).not.toContain(sent);
+    expect(text).toContain('la parte del cargo que la venta no alcanzó a cubrir queda como deuda de la entidad');
+    // Su propio apartado, con lo descontado y la deuda, y la explicación de la diferencia de la hucha.
+    expect(text).toMatch(/Cargo por las devoluciones que provocó la entidad\s+Lo que la entidad paga a KORUM/);
+    expect(text).toContain('Referencia del cargo: CD-31');
+    expect(text).toContain('Total del cargo, con IVA: 9,00 €');
+    expect(text).toContain('Descontado de la liquidación: 7,00 €');
+    expect(text).toContain('Queda como deuda de la entidad: 2,00 €');
+    expect(text).toContain('la diferencia incluye también el cargo por las devoluciones que provocó la entidad');
+    expect(text).toContain('Venta cerrada por la plataforma');
+    expect(text).toContain('La liquidación no lleva firmas: la cerró la plataforma porque el cargo por las devoluciones se llevó todo lo que quedaba.');
+    expect(text).toContain('No hay envíos: la venta se cerró sin dinero para la entidad.');
+    expect(text).toContain('Cargo por las devoluciones que provocó la entidad, descontado: 7,00 €');
+    expect(text).toContain('Coste de la pasarela (de la meta y de lo recaudado de más): 0,00 €');
+    expect(text).not.toContain('Pedida el');
+    expect(text).not.toContain('No constan envíos');
+    expect(text).not.toContain('No hay firmas registradas');
+    expect(text).not.toContain('Entrega automática');
+    for (const locale of ['ca', 'en'] as const) expect(textOf(closed, locale)).toMatch(/Tancada per la plataforma, sense signatures, el|Closed by the platform, without signatures, on/);
   });
 
   it('con demasiados movimientos no se suma ninguno (una suma parcial, restada de las tablas, dejaría los que faltan), y se dice', () => {

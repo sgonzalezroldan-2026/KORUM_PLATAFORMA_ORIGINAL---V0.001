@@ -13,7 +13,17 @@ import { renderLinesPdf, wrapPdfText, type PdfLine } from '@/core/pdf/text-pdf';
 
 export type InvoiceDocumentTranslator = (key: string, values?: Record<string, string>) => string;
 export type InvoiceDocumentType = 'F1' | 'F2' | 'R1' | 'R5';
-export type InvoiceDocumentLineKind = 'BRACKET_FEE' | 'MAINTENANCE_FEE' | 'GATEWAY_FEE' | 'DIGITAL_FEE' | 'PLEDGE_FEE' | 'SPONSOR_FEE';
+export type InvoiceDocumentLineKind =
+  | 'BRACKET_FEE'
+  | 'MAINTENANCE_FEE'
+  | 'GATEWAY_FEE'
+  | 'DIGITAL_FEE'
+  | 'PLEDGE_FEE'
+  | 'SPONSOR_FEE'
+  // El cargo a la entidad por las devoluciones que provocó (Sprint 5.20b2).
+  | 'REFUNDED_DIGITAL_FEE'
+  | 'REFUNDED_GATEWAY_FEE'
+  | 'REFUND_COST';
 
 export interface InvoiceDocumentLine {
   kind: InvoiceDocumentLineKind;
@@ -43,7 +53,7 @@ export interface InvoiceDocumentData {
 export interface InvoiceDocumentInput {
   invoices: readonly InvoiceDocumentData[];
   /** Nota del pie: de qué es la factura y de qué no (`purchase` a quien compra, `payout` a la entidad, `sponsor` al comercio). */
-  note: 'purchase' | 'payout' | 'sponsor';
+  note: 'purchase' | 'payout' | 'sponsor' | 'entityCharge';
   generatedAt: Date;
   locale: 'es' | 'ca' | 'en';
 }

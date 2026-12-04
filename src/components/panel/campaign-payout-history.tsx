@@ -15,7 +15,8 @@ const STATUS_STYLE: Record<HistoryStatus, string> = {
 
 /**
  * Historial de liquidaciones de campañas (Sprint 4.4a): estado con texto, destino, importe enviado y, ya hecha, el siguiente paso (fotos del Después).
- * Las que Paycomet no terminó se pueden reintentar; las que tienen un reparto en revisión las resuelve KORUM (la entidad no tiene que hacer nada).
+ * Las que Paycomet no terminó se pueden reintentar; las que tienen un reparto en revisión las resuelve KORUM (la entidad no tiene que hacer nada). Una venta que la
+ * plataforma cerró porque el cargo por sus devoluciones se lo llevó todo (Sprint 5.20b2) no envió nada: lo dice en vez del importe y del envío.
  */
 export async function CampaignPayoutHistory({ orgSlug, locale, history, canAct }: { orgSlug: string; locale: Locale; history: PayoutHistoryView[]; canAct: boolean }) {
   const [t, format] = await Promise.all([getTranslations({ locale, namespace: 'panel.payouts.history' }), getFormatter({ locale })]);
@@ -33,27 +34,38 @@ export async function CampaignPayoutHistory({ orgSlug, locale, history, canAct }
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="wrap-break-word font-corp font-extrabold text-varsity-navy">{`${payout.reference} · ${payout.title}`}</span>
               <span className="flex flex-wrap items-center gap-2">
+                {payout.closedByCharge ? (
+                  <span className="rounded-full bg-varsity-navy px-2.5 py-0.5 text-xs font-extrabold text-white" data-testid={`payout-closed-by-charge-${payout.initiativeId}`}>
+                    {t('closedByCharge')}
+                  </span>
+                ) : null}
                 {payout.automatic ? (
                   <span className="rounded-full bg-varsity-navy px-2.5 py-0.5 text-xs font-extrabold text-white" data-testid={`payout-automatic-${payout.initiativeId}`}>
                     {t('automatic')}
                   </span>
                 ) : null}
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${STATUS_STYLE[payout.status]}`}>{t(`status.${payout.status}`)}</span>
+                {payout.closedByCharge ? null : <span className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${STATUS_STYLE[payout.status]}`}>{t(`status.${payout.status}`)}</span>}
               </span>
             </div>
-            <p className="font-corp tabular-nums text-sm text-ink-soft">{`${payout.walletEscrowId} · ${payout.destinationType === 'PROVIDER' ? t('toProvider', { name: payout.beneficiaryName, bank: payout.ibanBank ?? '····', last4: payout.ibanLast4 ?? '' }) : t('toOrganization', { name: payout.beneficiaryName })}`}</p>
-            <p className="font-corp text-lg font-extrabold tabular-nums text-varsity-navy">
-              <CurrencyText cents={payout.netPaidCents} />
-            </p>
-            {payout.status === 'EXECUTED' && payout.executedAt ? (
-              <p className="text-sm text-emerald-950">{`✅ ${t('executed', { date: date(payout.executedAt) })}`}</p>
+            {payout.closedByCharge ? (
+              <p className="text-sm text-ink-soft">{`${payout.walletEscrowId} · ${t('closedByChargeNote')}`}</p>
             ) : (
-              <p className="text-sm text-ink-soft">
-                {t('progress', {
-                  done: formatCents(payout.doneCents, locale),
-                  total: formatCents(payout.netPaidCents, locale)
-                })}
-              </p>
+              <>
+                <p className="font-corp tabular-nums text-sm text-ink-soft">{`${payout.walletEscrowId} · ${payout.destinationType === 'PROVIDER' ? t('toProvider', { name: payout.beneficiaryName, bank: payout.ibanBank ?? '····', last4: payout.ibanLast4 ?? '' }) : t('toOrganization', { name: payout.beneficiaryName })}`}</p>
+                <p className="font-corp text-lg font-extrabold tabular-nums text-varsity-navy">
+                  <CurrencyText cents={payout.netPaidCents} />
+                </p>
+                {payout.status === 'EXECUTED' && payout.executedAt ? (
+                  <p className="text-sm text-emerald-950">{`✅ ${t('executed', { date: date(payout.executedAt) })}`}</p>
+                ) : (
+                  <p className="text-sm text-ink-soft">
+                    {t('progress', {
+                      done: formatCents(payout.doneCents, locale),
+                      total: formatCents(payout.netPaidCents, locale)
+                    })}
+                  </p>
+                )}
+              </>
             )}
             {payout.automatic ? <p className="text-sm text-ink-soft">{t(payout.status === 'EXECUTED' ? 'automaticNote' : 'automaticNotePending')}</p> : null}
             {payout.underReview ? <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950">{t('underReview')}</p> : null}

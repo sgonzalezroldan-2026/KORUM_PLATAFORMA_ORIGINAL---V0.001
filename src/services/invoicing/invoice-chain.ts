@@ -72,6 +72,8 @@ export interface ChainedInvoice {
   sponsorId?: number;
   payoutId?: number;
   contributionId?: number;
+  /** El cargo a la entidad por las devoluciones que provocó (Sprint 5.20b2). */
+  entityRefundChargeId?: number;
   /** Comprobación con la cadena ya bloqueada, justo antes de escribir (una rectificativa no deja lo facturado en negativo). */
   checkLocked?: (tx: Db) => Promise<void>;
 }
@@ -123,6 +125,7 @@ export async function appendToChain(db: Db, input: ChainedInvoice, now: Date) {
           sponsorId: input.sponsorId ?? null,
           payoutId: input.payoutId ?? null,
           contributionId: input.contributionId ?? null,
+          entityRefundChargeId: input.entityRefundChargeId ?? null,
           recipientName: recipient?.name ?? null,
           recipientAddress: recipient?.address ?? null,
           ...(recipient ? sealInvoiceRecipientTaxId(recipient.keyring, invoiceNumber, recipient.taxId) : {}),

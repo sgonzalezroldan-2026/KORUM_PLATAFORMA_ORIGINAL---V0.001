@@ -45,6 +45,7 @@ const initiative = (overrides: Partial<ReadyInitiativeView> = {}): ReadyInitiati
   korumFeeCents: 20_000,
   gatewayInGoalCents: 10_000,
   surplus: { surplusCents: 0, surplusFeeCents: 0, surplusGatewayCents: 0, surplusNetCents: 0 },
+  entityCharge: null,
   declared: null,
   blockers: [],
   window: null,

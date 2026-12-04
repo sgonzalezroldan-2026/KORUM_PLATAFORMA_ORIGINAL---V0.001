@@ -3,6 +3,7 @@ import { madridIsoDate } from '@/core/studio/studio-draft';
 import { eventChangeProblem, latestEventDate, latestRescheduleDay } from '@/core/ticketing/event-schedule-rules';
 import { cancelledAfterSettlement, isSettledPayout, voucherDateBounds, voucherSaleChangeProblem } from '@/core/ticketing/voucher-lifecycle-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
+import { entityChargeWarning, type EntityChargeWarning } from '@/services/payments/entity-charge-estimate';
 import { openRefundWindowUntil, voucherRefundState } from '@/services/ticketing/reschedule-window';
 import { authorizeTenant, type SessionActor } from './tenant-guard';
 
@@ -40,6 +41,11 @@ export interface GateEventView {
   /** Evento con entradas o venta de vales (Sprint 5.14c): una venta de vales lleva su puesto, su validez y su propia cancelación. */
   kind: 'EVENT' | 'VOUCHER';
   voucher: VoucherSaleView | null;
+  /**
+   * Lo que pagaría la entidad por las devoluciones si cancela ahora (exacto) o si cambia la fecha o acorta la validez (por compra que pida su dinero y como
+   * máximo), para avisarlo antes de confirmar (Sprint 5.20b2, decisión 186). `null` si ya no se puede cambiar o una cancelación no le costaría nada.
+   */
+  chargeWarning: EntityChargeWarning | null;
 }
 
 export interface VoucherSaleView {
@@ -156,6 +162,17 @@ export async function loadGateAdmin(db: KorumPrismaClient, actor: SessionActor, 
   const refundOpen = new Map<number, Date | null>();
   // En una venta de vales, la fecha real del último plazo (una cancelación por tratar no tiene fecha: se trata en minutos).
   for (const row of rows) refundOpen.set(row.id, row.ticketSubtype === 'VOUCHER' ? (await voucherRefundState(db, row.id, now)).until : await openRefundWindowUntil(db, row.id, now));
+  // El coste de cancelar o de cambiar, solo de lo que aún se puede cambiar: después de liquidar unos vales, de lo que pase responde la entidad sin la plataforma.
+  const warnings = new Map<number, EntityChargeWarning>();
+  for (const row of rows) {
+    const changeable =
+      row.ticketSubtype === 'VOUCHER'
+        ? voucherSaleChangeProblem(row, now) === null && !isSettledPayout(row.payout?.status ?? null)
+        : eventChangeProblem({ format: row.format, ticketSubtype: row.ticketSubtype, status: row.status, payoutStatus: row.payout?.status ?? null }) === null;
+    if (!changeable) continue;
+    const warning = await entityChargeWarning(db, { id: row.id, organizationId, ticketSubtype: row.ticketSubtype });
+    if (warning.cancelCents > 0 || warning.maximumCents > 0) warnings.set(row.id, warning);
+  }
   return rows.map((row) => ({
     id: row.id,
     title: row.title,
@@ -170,6 +187,7 @@ export async function loadGateAdmin(db: KorumPrismaClient, actor: SessionActor, 
     pinExpiresAt: row.gatePinExpiresAt?.toISOString() ?? null,
     sessions: row.gateSessions.map((session) => ({ id: session.id, deviceLabel: session.deviceLabel, createdAt: session.createdAt.toISOString(), scans: session._count.checkIns })),
     kind: row.ticketSubtype === 'VOUCHER' ? ('VOUCHER' as const) : ('EVENT' as const),
+    chargeWarning: warnings.get(row.id) ?? null,
     voucher: row.ticketSubtype === 'VOUCHER' && row.voucherValidUntil ? voucherView({ ...row, voucherValidUntil: row.voucherValidUntil }, refundOpen.get(row.id) ?? null, now, config.maxCampaignDays) : null,
     schedule: {
       canChange: eventChangeProblem({ format: row.format, ticketSubtype: row.ticketSubtype, status: row.status, payoutStatus: row.payout?.status ?? null }) === null,

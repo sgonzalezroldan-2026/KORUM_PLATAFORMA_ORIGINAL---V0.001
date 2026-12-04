@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
+import { emailTo, holdingChargeClosings, uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
@@ -39,11 +39,17 @@ async function openCampaign(slug: string, title: string): Promise<number> {
   });
 }
 
-/** Pasa una tarea como lo haría el cron (con su secreto), en una ejecución propia: la del hueco actual puede haberla gastado otra prueba. */
+/**
+ * Pasa una tarea como lo haría el cron (con su secreto), en una ejecución propia: la del hueco actual puede haberla gastado otra prueba. `SPLIT_WINDOW_GUARD`
+ * espera a que ninguna otra prueba esté mirando una venta antes de que esa tarea la cierre (`holdingChargeClosings`, Sprint 5.20b2).
+ */
 async function runCron(request: APIRequestContext, type: 'SPLIT_WINDOW_GUARD' | 'CREDIT_POOL_EXPIRY' | 'MASS_REFUND' | 'OUTBOX_DISPATCH', slug: string) {
-  await withE2eDb((db) => db.query(`INSERT INTO "Job" ("idempotencyKey", "type", "payloadJson", "runAt", "updatedAt") VALUES ($1, $2::"JobType", '{}', now(), now())`, [`${type}:e2e-${randomUUID()}`, type]));
-  const response = await request.get(`/api/cron/${slug}`, { headers: { authorization: `Bearer ${E2E_SERVER_ENV.CRON_SECRET}` } });
-  expect(response.status()).toBe(200);
+  const run = async () => {
+    await withE2eDb((db) => db.query(`INSERT INTO "Job" ("idempotencyKey", "type", "payloadJson", "runAt", "updatedAt") VALUES ($1, $2::"JobType", '{}', now(), now())`, [`${type}:e2e-${randomUUID()}`, type]));
+    const response = await request.get(`/api/cron/${slug}`, { headers: { authorization: `Bearer ${E2E_SERVER_ENV.CRON_SECRET}` } });
+    expect(response.status()).toBe(200);
+  };
+  await (type === 'SPLIT_WINDOW_GUARD' ? holdingChargeClosings(run) : run());
 }
 
 async function checkPage(page: Page, isMobile: boolean) {

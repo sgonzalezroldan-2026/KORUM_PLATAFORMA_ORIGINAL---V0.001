@@ -1,5 +1,5 @@
 import { autoDeliveryDueAt, autoDeliveryIsDue, candidateCharges } from '@/core/payouts/auto-delivery-rules';
-import { isPayoutInvoiceValid, payoutFigures, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
+import { isPayoutInvoiceValid, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
 import { declaredPurposeOf, type DeclaredPurpose } from '@/core/studio/exempt-review-rules';
 import { evaluateDoubleCheck, requiredRolesFor, type SignerRole } from '@/core/security/double-check-evaluation';
 import { payoutDigestFor } from '@/core/security/signature-hash';
@@ -7,6 +7,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadCampaignPayoutRows, openPayoutChallengeOf } from '@/repositories/campaign-payout.repository';
 import { listSigners } from '@/repositories/organization.repository';
 import type { SessionActor } from '@/repositories/tenant-guard';
+import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { BLOCKED_PAYOUT_SPLIT_MESSAGES } from '@/services/payments/split-transfer.service';
 import { payoutBlockers, type PayoutBlocker } from '@/services/payouts/payout-readiness';
@@ -58,6 +59,11 @@ export interface ReadyInitiativeView {
   surplus: { surplusCents: number; surplusFeeCents: number; surplusGatewayCents: number; surplusNetCents: number };
   /** Campaña al 0 %: el destino que declaró al publicarse y a quién se pagará, a la vista de quien pide y de quien firma (decisión 143). */
   declared: DeclaredPurpose | null;
+  /**
+   * Lo que la entidad paga por las devoluciones que provocó en esta venta (Sprint 5.20b2, decisiones 179 y 184): lo que se descuenta del neto y lo que quedaría
+   * como deuda. `null` si no hay cargo.
+   */
+  entityCharge: { refunds: number; totalCents: number; deductedCents: number; debtCents: number } | null;
   blockers: PayoutBlocker[];
   window: { deadline: string; daysLeft: number } | null;
   /**
@@ -87,6 +93,8 @@ export interface PayoutHistoryView {
   doneCents: number;
   /** Entrega automática: la aprobó la plataforma, sin firmas ni casilla del destino, a cinco días del final del plazo de PAYCOMET. */
   automatic: boolean;
+  /** Venta cerrada por la plataforma sin entregar nada: el cargo por las devoluciones que provocó la entidad se llevó todo (Sprint 5.20b2, decisión 184). */
+  closedByCharge: boolean;
   executedAt: string | null;
   /** Un reparto bloqueado o de resultado desconocido: lo revisa KORUM con Paycomet; la entidad no tiene nada que hacer. */
   underReview: boolean;
@@ -96,9 +104,30 @@ export interface PayoutHistoryView {
   korumInvoice: { id: number; number: string } | null;
 }
 
+/** Un cargo a la entidad por las devoluciones que provocó en una venta (Sprint 5.20b2; decisiones 179 y 184), con su factura. */
+export interface EntityChargeView {
+  id: number;
+  reference: string;
+  initiativeId: number;
+  title: string;
+  walletEscrowId: string;
+  createdAt: string;
+  refunds: number;
+  totalCents: number;
+  /** Lo descontado de la liquidación de esa venta (`payoutReference`), si la hubo. */
+  deductedCents: number;
+  payoutReference: string | null;
+  /** Lo que queda como deuda con KORUM. Su aviso y su cobro, con el Sprint 5.20c. */
+  debtCents: number;
+  invoice: { id: number; number: string } | null;
+}
+
 export interface CampaignPayoutsView {
   ready: ReadyInitiativeView[];
   history: PayoutHistoryView[];
+  charges: EntityChargeView[];
+  /** De todos los cargos de la entidad, no solo de los de la lista: cuántos hay y lo que queda por pagar a KORUM. */
+  chargeTotals: { count: number; debtCents: number };
   /** Documentos del titular verificados y entidad activa: sin eso no se puede pedir nada. */
   payable: boolean;
   /** La entidad tiene su cuenta en Paycomet: el dinero solo se entrega ahí (Sprint 5.19, decisión 36). */
@@ -114,7 +143,7 @@ type PendingRow = NonNullable<Rows['ready'][number]['payout']>;
 
 const reference = (id: number) => `LQ-${id}`;
 
-async function pendingView(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, organization: Rows['organization'], row: PendingRow, initiative: Rows['ready'][number], now: Date): Promise<PendingPayoutView> {
+async function pendingView(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, organization: Rows['organization'], row: PendingRow, initiative: Rows['ready'][number] & { entityChargeCents: number }, now: Date): Promise<PendingPayoutView> {
   const splitId = organization.paycometSplitId;
   const evaluation = await evaluateDoubleCheck(db, secret, { organizationId, targetType: 'ESCROW_PAYOUT', targetId: row.id, targetDigest: payoutDigestFor(secret, row, splitId) }, row.signatures);
   const invalid = new Set(evaluation.invalid.map((entry) => entry.signatureId));
@@ -158,14 +187,22 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
   const rows = await loadCampaignPayoutRows(db, actor, organizationId);
   const ready: ReadyInitiativeView[] = [];
   for (const initiative of rows.ready) {
-    const figures = payoutFigures(initiative);
-    const pending = initiative.payout && initiative.payout.status === 'PENDING_DOUBLE_CHECK' ? await pendingView(db, secret, actor, organizationId, rows.organization, initiative.payout, initiative, now) : null;
     // Si ya hay una liquidación aprobada (se está enviando), la campaña aparece en el historial, no aquí.
-    if (initiative.payout && !pending) continue;
+    if (initiative.payout && initiative.payout.status !== 'PENDING_DOUBLE_CHECK') continue;
+    // Las cifras con el cargo se leen una vez: las mismas dan el neto que se enseña y lo que impide liquidar.
+    const { charge, figures } = await payoutFiguresWithCharge(db, initiative);
     const window = payoutWindow(initiative.firstPayinAt, now);
     // Los cobros de la campaña se leen una vez: dan la fecha de la entrega automática y, abajo, lo que impide liquidar.
     const candidates = await payoutCandidates(db, initiative.id, initiative.payout?.id ?? 0, now);
-    const autoDeliveryAt = autoDeliveryDueAt(candidateCharges(candidates));
+    // Que falte la cuenta de la entidad en Paycomet se dice aparte (`organizationAccount`): lo resuelve KORUM, no la entidad.
+    const blockers = (await payoutBlockers(db, initiative, rows.organization, { payoutId: initiative.payout?.id ?? null, now, candidates, figures })).filter((blocker) => blocker !== 'DESTINATION_ACCOUNT_MISSING');
+    // Una venta que el cargo por sus devoluciones se lleva entera no entrega nada ni hay que liquidarla: la cierra la plataforma (Sprint 5.20b2, decisión 184).
+    // Ni el plazo para liquidar ni la entrega automática a su cuenta le aplican, y decirlo sería falso. La liquidación que esperaba firmas tampoco se enseña: ya
+    // no se puede firmar ni volver a pedir, y la plataforma la cerrará (sus firmas dejan de valer).
+    const takenByCharge = blockers.includes('CHARGE_TAKES_ALL');
+    const pending =
+      initiative.payout && !takenByCharge ? await pendingView(db, secret, actor, organizationId, rows.organization, initiative.payout, { ...initiative, entityChargeCents: charge.totalCents }, now) : null;
+    const autoDeliveryAt = takenByCharge ? null : autoDeliveryDueAt(candidateCharges(candidates));
     ready.push({
       id: initiative.id,
       title: initiative.title,
@@ -177,10 +214,10 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       korumFeeCents: figures.korumFeeSettledCents,
       gatewayInGoalCents: figures.gatewayInGoalCents,
       surplus: figures.surplus,
+      entityCharge: charge.totalCents > 0 ? { refunds: charge.refunds, ...figures.entityCharge } : null,
       declared: declaredPurposeOf(initiative),
-      // Que falte la cuenta de la entidad en Paycomet se dice aparte (`organizationAccount`): lo resuelve KORUM, no la entidad.
-      blockers: (await payoutBlockers(db, initiative, rows.organization, { payoutId: initiative.payout?.id ?? null, now, candidates })).filter((blocker) => blocker !== 'DESTINATION_ACCOUNT_MISSING'),
-      window: window ? { deadline: window.deadline.toISOString(), daysLeft: window.daysLeft } : null,
+      blockers,
+      window: window && !takenByCharge ? { deadline: window.deadline.toISOString(), daysLeft: window.daysLeft } : null,
       autoDeliveryAt: autoDeliveryAt?.toISOString() ?? null,
       autoDeliveryDue: autoDeliveryIsDue(autoDeliveryAt, now),
       pending
@@ -203,15 +240,35 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       netPaidCents: row.netPaidCents,
       doneCents,
       automatic: row.autoDeliveredAt !== null,
+      closedByCharge: row.closedByChargeAt !== null,
       executedAt: row.executedAt?.toISOString() ?? null,
       underReview,
-      photosMissing: row.initiative.status === 'CLOSED' && (row.initiative.beforeFileId === null || row.initiative.afterFileId === null),
+      // Una venta cerrada por el cargo no entregó nada: no hay un «después» que enseñar.
+      photosMissing: row.closedByChargeAt === null && row.initiative.status === 'CLOSED' && (row.initiative.beforeFileId === null || row.initiative.afterFileId === null),
       korumInvoice: row.invoices[0] ? { id: row.invoices[0].id, number: row.invoices[0].invoiceNumber } : null
     };
   });
+  const charges = rows.charges.map(
+    (row): EntityChargeView => ({
+      id: row.id,
+      reference: `CD-${row.id}`,
+      initiativeId: row.initiative.id,
+      title: row.initiative.title,
+      walletEscrowId: row.initiative.walletEscrowId,
+      createdAt: row.createdAt.toISOString(),
+      refunds: row.refunds,
+      totalCents: row.totalCents,
+      deductedCents: row.deductedCents,
+      payoutReference: row.payoutId === null ? null : reference(row.payoutId),
+      debtCents: row.debtCents,
+      invoice: row.invoices[0] ? { id: row.invoices[0].id, number: row.invoices[0].invoiceNumber } : null
+    })
+  );
   return {
     ready,
     history,
+    charges,
+    chargeTotals: rows.chargeTotals,
     payable: rows.organization.kybStatus === 'VERIFIED' && rows.organization.archivedAt === null,
     organizationAccount: rows.organization.paycometSplitId !== null,
     beneficiaryName: rows.organization.legalName,

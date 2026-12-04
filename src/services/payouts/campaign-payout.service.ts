@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { CampaignPayoutError, payoutFigures, payoutInitiativeSchema, requestCampaignPayoutSchema } from '@/core/payouts/campaign-payout-rules';
+import { CampaignPayoutError, payoutInitiativeSchema, requestCampaignPayoutSchema } from '@/core/payouts/campaign-payout-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { revokeOpenChallenges } from '@/core/security/double-check-email';
 import { requestSignature, type SignatureReceipt } from '@/core/security/double-check.service';
@@ -9,6 +9,7 @@ import { reserveAttempt } from '@/lib/rate-limit';
 import { CAMPAIGN_PAYOUT_RULE } from '@/lib/rate-limit-rules';
 import { daysAfter, fiscalRetainUntil, RETENTION } from '@/core/privacy/retention-policy';
 import { authorizeTenant, recordAudit, recordCrossTenantAttempt, recordMissingResourceProbe, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
+import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
 import { payoutBlockers, READINESS_INITIATIVE_SELECT } from './payout-readiness';
 
 /**
@@ -135,7 +136,7 @@ export async function requestCampaignPayout(
     // El justificante es opcional (decisión 149); si se adjunta, tiene que valer.
     if (request.invoiceFileId) await attachInvoice(tx, organizationId, request.invoiceFileId, now);
 
-    const figures = payoutFigures(initiative);
+    const { figures } = await payoutFiguresWithCharge(tx, initiative);
     // Siempre a la entidad: una liquidación que esperaba firmas hacia un proveedor (anterior al Sprint 5.19) se reescribe aquí hacia su cuenta.
     const data = {
       destinationType: 'ORGANIZATION' as const,

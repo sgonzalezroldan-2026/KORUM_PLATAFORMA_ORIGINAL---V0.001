@@ -15,12 +15,12 @@ import { recordStatusChange } from '@/services/audit/status-change-audit';
  */
 export async function closeInitiativeAfterPayout(
   tx: Db,
-  payout: { payoutId: number; initiativeId: number; organizationId: string; netPaidCents: number; destinationType: 'ORGANIZATION' | 'PROVIDER'; automatic?: boolean },
+  payout: { payoutId: number; initiativeId: number; organizationId: string; netPaidCents: number; destinationType: 'ORGANIZATION' | 'PROVIDER'; automatic?: boolean; closedByCharge?: boolean },
   now: Date
 ): Promise<boolean> {
   const { count } = await tx.initiative.updateMany({ where: { id: payout.initiativeId, status: 'GOAL_REACHED' }, data: { status: 'CLOSED', closedAt: now, stepIndex: 6 } });
   if (count === 0) return false;
-  await recordStatusChange(tx, { initiativeId: payout.initiativeId, organizationId: payout.organizationId, from: 'GOAL_REACHED', to: 'CLOSED', reason: 'PAYOUT_SENT' });
+  await recordStatusChange(tx, { initiativeId: payout.initiativeId, organizationId: payout.organizationId, from: 'GOAL_REACHED', to: 'CLOSED', reason: payout.closedByCharge ? 'CLOSED_BY_CHARGE' : 'PAYOUT_SENT' });
   await tx.auditLog.create({
     data: { actorType: 'SYSTEM', organizationId: payout.organizationId, action: 'initiative.closed', targetType: 'Initiative', targetId: String(payout.initiativeId), metadataJson: { payoutId: payout.payoutId, netPaidCents: payout.netPaidCents, ...(payout.automatic ? { automatic: true } : {}) } }
   });

@@ -452,7 +452,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     expect(text).toContain(context.organization.legalName);
     expect(text).toContain('Destino del dinero confirmado por quien la pidió');
     expect(text).toContain('Justificante adjunto (opcional)');
-    expect(text).toContain('Total que salió de la hucha (suma de las tres cifras anteriores): 30,00 €');
+    expect(text).toContain('Total que salió de la hucha (suma de las cifras anteriores): 30,00 €');
   });
 
   it('un patrocinio cobrado aquí cuyo dinero ya no está en la hucha no cuenta como cobrado; el que llega de otra campaña sí aparece; y unas cifras que no cuadran se dicen', async () => {

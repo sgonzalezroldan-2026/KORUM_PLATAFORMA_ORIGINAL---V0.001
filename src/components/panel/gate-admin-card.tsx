@@ -236,9 +236,9 @@ export function GateAdminCard({ orgSlug, event, canAct }: { orgSlug: string; eve
       )}
 
       {voucher ? (
-        <VoucherSalePanel orgSlug={orgSlug} saleId={event.id} ticketsSold={event.ticketsSold} sale={voucher} canAct={canAct} />
+        <VoucherSalePanel orgSlug={orgSlug} saleId={event.id} ticketsSold={event.ticketsSold} sale={voucher} canAct={canAct} chargeWarning={event.chargeWarning} />
       ) : (
-        <EventSchedulePanel orgSlug={orgSlug} eventId={event.id} ticketsSold={event.ticketsSold} schedule={event.schedule} canAct={canAct} closed={closed} />
+        <EventSchedulePanel orgSlug={orgSlug} eventId={event.id} ticketsSold={event.ticketsSold} schedule={event.schedule} canAct={canAct} closed={closed} chargeWarning={event.chargeWarning} />
       )}
     </li>
   );

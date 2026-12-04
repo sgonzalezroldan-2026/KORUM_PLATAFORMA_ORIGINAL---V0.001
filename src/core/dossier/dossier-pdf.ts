@@ -1,6 +1,6 @@
 import type { MoneyLocale } from '@/core/finance/money';
 import { renderLinesPdf, type PdfLine } from '@/core/pdf/text-pdf';
-import type { DossierActor, DossierAuditRow, DossierData, DossierInitiativeView, DossierJournal, DossierPayoutView, DossierSignature } from './dossier-model';
+import type { DossierEntityCharge, DossierActor, DossierAuditRow, DossierData, DossierInitiativeView, DossierJournal, DossierPayoutView, DossierSignature } from './dossier-model';
 import { contributionSection } from './dossier-pdf-contribution';
 import { termsSection } from './dossier-pdf-terms';
 import { DOSSIER_INDENT as INDENT, dossierPdfOptions, DossierSheet as Sheet, type DossierTexts } from './dossier-sheet';
@@ -70,31 +70,41 @@ function payoutSection(sheet: Sheet, data: DossierData, payout: DossierPayoutVie
   const { t } = sheet.texts;
   sheet.heading(t('sections.payout'));
   sheet.row('labels.payout', String(payout.id));
-  sheet.row('labels.status', sheet.capital(t(`payoutStatuses.${payout.status}`)));
-  sheet.row('labels.destination', t(`destinations.${payout.destinationType}`));
-  sheet.row('labels.beneficiary', payout.beneficiaryName);
+  // Una venta cerrada por el cargo no envió nada: ni «enviada», ni destino, ni titular, ni fecha de envío.
+  const closedByCharge = payout.closedByChargeAt !== null;
+  sheet.row('labels.status', sheet.capital(closedByCharge ? t('values.closedByChargeStatus') : t(`payoutStatuses.${payout.status}`)));
+  if (!closedByCharge) {
+    sheet.row('labels.destination', t(`destinations.${payout.destinationType}`));
+    sheet.row('labels.beneficiary', payout.beneficiaryName);
+  }
   if (payout.iban) sheet.row('labels.iban', payout.iban.bank ? t('values.ibanWithBank', { bank: payout.iban.bank, last4: payout.iban.last4 }) : t('values.iban', { last4: payout.iban.last4 }));
-  sheet.row('labels.providerInvoice', sheet.yesNo(payout.hasProviderInvoice));
+  if (!closedByCharge) sheet.row('labels.providerInvoice', sheet.yesNo(payout.hasProviderInvoice));
   if (payout.purposeConfirmedAt) sheet.row('labels.purposeConfirmed', sheet.moment(payout.purposeConfirmedAt));
   if (payout.autoDeliveredAt) sheet.row('labels.autoDelivered', sheet.moment(payout.autoDeliveredAt));
-  if (!payout.autoDeliveredAt) sheet.row('labels.requestedAt', sheet.moment(payout.createdAt));
+  if (payout.closedByChargeAt) sheet.row('labels.closedByCharge', sheet.moment(payout.closedByChargeAt));
+  // Ni la entrega automática ni la venta cerrada por el cargo las pidió nadie.
+  if (!payout.autoDeliveredAt && !payout.closedByChargeAt) sheet.row('labels.requestedAt', sheet.moment(payout.createdAt));
   sheet.row('labels.approvedAt', sheet.momentOrNotYet(payout.approvedAt));
-  sheet.row('labels.executedAt', sheet.momentOrNotYet(payout.executedAt));
+  if (!closedByCharge) sheet.row('labels.executedAt', sheet.momentOrNotYet(payout.executedAt));
   sheet.row('labels.netPaid', sheet.money(payout.netPaidCents));
   sheet.row('labels.korumFee', sheet.money(payout.korumFeeSettledCents));
+  // El cargo por las devoluciones que provocó la entidad (Sprint 5.20b2) sale de la hucha al aprobar, en su propia fila: no es pasarela.
+  if (payout.entityChargeDeductedCents > 0) sheet.row('labels.entityChargeDeducted', sheet.money(payout.entityChargeDeductedCents));
   if (payout.autoDeliveredAt) sheet.text(t('autoDeliveryNote'));
-  // Lo que sale de la hucha al aprobar es la suma de las tres cifras: sin la pasarela, la entidad no podría cuadrar su liquidación.
+  if (payout.closedByChargeAt) sheet.text(t('closedByChargeNote'));
+  // Lo que sale de la hucha al aprobar es la suma de las cifras: sin la pasarela, la entidad no podría cuadrar su liquidación.
   if (payout.escrowOutCents !== null) {
-    const gatewayCents = payout.escrowOutCents - payout.netPaidCents - payout.korumFeeSettledCents;
+    const gatewayCents = payout.escrowOutCents - payout.netPaidCents - payout.korumFeeSettledCents - payout.entityChargeDeductedCents;
     if (gatewayCents >= 0) sheet.row('labels.gatewayInGoal', sheet.money(gatewayCents));
     sheet.row('labels.escrowOut', sheet.money(payout.escrowOutCents));
-    // Si de la hucha salió menos que el proyecto y la comisión juntos, algo no cuadra: se dice, no se calla.
+    // Si de la hucha salió menos que el proyecto, la comisión y el cargo descontado juntos, algo no cuadra: se dice, no se calla.
     if (gatewayCents < 0) sheet.text(t('payoutGapMismatch'));
   }
 
   sheet.heading(t('sections.splits'));
   sheet.intro(t('splitsIntro'));
-  if (payout.totalSplits === 0) sheet.text(t(['PENDING_DOUBLE_CHECK', 'APPROVED'].includes(payout.status) ? 'empty.splits' : 'empty.splitsMissing'));
+  // Una venta cerrada por el cargo no envía nada: no es un envío que falte.
+  if (payout.totalSplits === 0) sheet.text(t(payout.closedByChargeAt ? 'empty.splitsClosedByCharge' : ['PENDING_DOUBLE_CHECK', 'APPROVED'].includes(payout.status) ? 'empty.splits' : 'empty.splitsMissing'));
   for (const group of payout.splitSummary) sheet.bullet(t('splitSummaryLine', { status: t(`splitStatuses.${group.status}`), count: group.count, total: sheet.money(group.totalCents) }));
   // Cobro a cobro, solo en la consola: la fecha y el importe de cada cobro dirían a la entidad de quién es cada aportación.
   if (data.scope !== 'console') return;
@@ -104,11 +114,26 @@ function payoutSection(sheet: Sheet, data: DossierData, payout: DossierPayoutVie
   if (payout.totalSplits > payout.splits.length) sheet.text(t('truncated', { shown: payout.splits.length, total: payout.totalSplits }));
 }
 
-function signaturesSection(sheet: Sheet, signatures: readonly DossierSignature[], automatic = false) {
+/** El cargo a la entidad por las devoluciones que provocó (Sprint 5.20b2): lo que suma, lo descontado al liquidar y lo que queda como deuda, con su factura. */
+function entityChargeSection(sheet: Sheet, charge: DossierEntityCharge) {
+  const { t } = sheet.texts;
+  sheet.heading(t('sections.entityCharge'));
+  sheet.intro(t('entityChargeIntro'));
+  sheet.row('labels.entityChargeReference', `CD-${charge.id}`);
+  sheet.row('labels.entityChargeCreatedAt', sheet.moment(charge.createdAt));
+  sheet.row('labels.entityChargeRefunds', String(charge.refunds));
+  sheet.row('labels.entityChargeTotal', sheet.money(charge.totalCents));
+  sheet.row('labels.entityChargeDeductedAtPayout', sheet.money(charge.deductedCents));
+  sheet.row('labels.entityChargeDebt', sheet.money(charge.debtCents));
+}
+
+function signaturesSection(sheet: Sheet, signatures: readonly DossierSignature[], payout: DossierPayoutView | null) {
   const { t, role } = sheet.texts;
   sheet.heading(t('sections.signatures'));
-  // Una entrega automática sale sin firmas de la liquidación: se dice, en vez de «aún no hay firmas». Las de la idea de origen, si las hay, van debajo con su tipo.
-  if (automatic) sheet.text(t('autoDeliveryNoSignatures'));
+  // Una entrega automática o una venta cerrada por el cargo salen sin firmas de la liquidación: se dice, en vez de «aún no hay firmas». Las de la idea de
+  // origen, si las hay, van debajo con su tipo.
+  if (payout?.autoDeliveredAt) sheet.text(t('autoDeliveryNoSignatures'));
+  else if (payout?.closedByChargeAt) sheet.text(t('closedByChargeNoSignatures'));
   else if (signatures.length === 0) sheet.text(t('empty.signatures'));
   for (const signature of signatures) {
     sheet.bullet(
@@ -152,6 +177,8 @@ function ledgerSection(sheet: Sheet, data: DossierData) {
   sheet.heading(t('sections.ledgerEntity'));
   sheet.intro(t('ledgerIntro.entity'));
   sheet.intro(t('ledgerIntro.entityGap'));
+  // El cargo por las devoluciones descontado al liquidar también sale de la hucha y no estaba en la meta (Sprint 5.20b2): se dice, para que la diferencia cuadre.
+  if ((data.payout?.entityChargeDeductedCents ?? 0) > 0) sheet.intro(t('ledgerIntro.entityGapCharge'));
   if (data.ledger.movementsOmitted) sheet.text(t('movementsOmitted', { total: data.ledger.totalJournals }));
   else if (data.ledger.movements.length === 0) sheet.text(t('empty.movements'));
   for (const movement of data.ledger.movements) {
@@ -251,12 +278,14 @@ export function buildDossierLines(data: DossierData, texts: DossierTexts, locale
     termsSection(sheet, data);
     statusChangesSection(sheet, data);
     if (data.payout) payoutSection(sheet, data, data.payout);
-    signaturesSection(sheet, data.signatures, Boolean(data.payout?.autoDeliveredAt));
+    if (data.entityCharge) entityChargeSection(sheet, data.entityCharge);
+    signaturesSection(sheet, data.signatures, data.payout);
   } else {
     initiativeBrief(sheet, data);
     termsSection(sheet, data);
     payoutSection(sheet, data, data.payout);
-    signaturesSection(sheet, data.signatures, data.payout.autoDeliveredAt !== null);
+    if (data.entityCharge) entityChargeSection(sheet, data.entityCharge);
+    signaturesSection(sheet, data.signatures, data.payout);
   }
   ledgerSection(sheet, data);
   checksSection(sheet, data);

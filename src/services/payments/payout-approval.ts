@@ -4,7 +4,7 @@ import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
 import { payoutApprovalLines } from '@/core/finance/payment-journals';
 import { shrinkReservedMaintenance } from '@/core/finance/quota-reservation';
 import { autoDeliveryDueAt, autoDeliveryIsDue, candidateCharges } from '@/core/payouts/auto-delivery-rules';
-import { isPayoutInvoiceValid, payoutFigures, payoutRequestAgainReason, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
+import { isPayoutInvoiceValid, payoutRequestAgainReason, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
 import { evaluateDoubleCheck, type SignatureInvalidReason } from '@/core/security/double-check-evaluation';
 import { payoutDigestFor } from '@/core/security/signature-hash';
 import { isGoalMet } from '@/core/ticketing/ticket-goal';
@@ -13,6 +13,8 @@ import type { Db } from '@/lib/db';
 import { findBlockingSuspension, findPayoutBlockingSuspension } from '@/repositories/entity-standing';
 import { queueAutoDeliveryNotices, queueReleaseNotice } from '@/services/payouts/release-notice';
 import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
+import { createEntityChargeInTx, payoutFiguresWithCharge } from './entity-charge';
+import { closeInitiativeAfterPayout } from './campaign-close';
 import { heldRefundHoldsPayout } from './held-refund-state';
 import { payoutCandidates } from './payout-candidates';
 import { PayoutNotAllowedError } from './payout-errors';
@@ -25,7 +27,12 @@ import { PayoutNotAllowedError } from './payout-errors';
  * - **Entrega automática** (`approveAutoDeliveryInTx`, decisión 148): sin firmas ni confirmación, pero solo si el cobro más antiguo del que queda algo por
  *   repartir ha llegado a su día 85. Se comprueba aquí, con la iniciativa bloqueada, y la base de datos lo vuelve a exigir al aprobar.
  *
- * Todo lo demás es idéntico y no se salta nunca: solo a la cuenta verificada de la entidad, documentos verificados, sin suspensión, meta conseguida, ningún
+ * - **Cerrada por el cargo** (`approveClosedByChargeInTx`, Sprint 5.20b2, decisión 184): una venta cuyas devoluciones provocadas por la entidad se llevan todo
+ *   lo que queda. No entrega nada (neto 0), así que no pide firmas, ni confirmación, ni documentos ni cuenta; la cierra la plataforma sola y la base de datos
+ *   solo lo admite con neto 0 y con su cargo escrito.
+ *
+ * En un evento o una venta de vales, el cargo a la entidad por las devoluciones que provocó nace aquí (`createEntityChargeInTx`): se descuenta de lo que queda
+ * y el resto es deuda suya, con su propia factura. Todo lo demás es idéntico y no se salta nunca: solo a la cuenta verificada de la entidad, documentos verificados, sin suspensión, meta conseguida, ningún
  * plazo de devolución abierto, ningún comercio sin decidir, cifras y hucha cuadradas y un plan de repartos que no pasa de lo cobrado.
  */
 
@@ -70,9 +77,9 @@ export interface AutoDeliveryTrail {
   previousNetPaidCents: number | null;
 }
 
-type Gate = { kind: 'SIGNED'; signatureSecret: string } | { kind: 'AUTO'; trail: AutoDeliveryTrail };
+type Gate = { kind: 'SIGNED'; signatureSecret: string } | { kind: 'AUTO'; trail: AutoDeliveryTrail } | { kind: 'CHARGE'; trail: AutoDeliveryTrail };
 /** Por qué puerta ha pasado, con lo que cada una deja para el final: el modo de firma evaluado, o el rastro de lo que había antes. */
-type Door = { kind: 'SIGNED'; mode: SignatureMode } | { kind: 'AUTO'; trail: AutoDeliveryTrail };
+type Door = { kind: 'SIGNED'; mode: SignatureMode } | { kind: 'AUTO'; trail: AutoDeliveryTrail } | { kind: 'CHARGE'; trail: AutoDeliveryTrail };
 
 /** Lo que se firma de una liquidación tal como está guardada: la misma huella para preguntar si ya tiene sus firmas y para aprobarla con ellas. */
 const signatureTargetOf = (signatureSecret: string, payout: Parameters<typeof payoutDigestFor>[1] & { id: number }, account: string | null) =>
@@ -102,6 +109,14 @@ export const approveSignedPayoutInTx = (tx: Db, payoutId: number, signatureSecre
 export const approveAutoDeliveryInTx = (tx: Db, payoutId: number, now: Date, trail: AutoDeliveryTrail = { reused: false, previousPurposeConfirmedAt: null, previousNetPaidCents: null }): Promise<PayoutApproval> =>
   approveInTx(tx, payoutId, { kind: 'AUTO', trail }, now);
 
+/**
+ * Cierra sin firmas una venta que el cargo a la entidad se lleva entera (decisión 184): la liquidación, ya escrita con neto 0 y su marca, se aprueba, se da por
+ * hecha (no hay nada que enviar) y la venta se cierra. Si le queda algo para la entidad, o algo lo impide, lanza y no se mueve nada.
+ */
+export async function approveClosedByChargeInTx(tx: Db, payoutId: number, now: Date, trail: AutoDeliveryTrail): Promise<PayoutApproval> {
+  return approveInTx(tx, payoutId, { kind: 'CHARGE', trail }, now);
+}
+
 async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Promise<PayoutApproval> {
   const { initiativeId } = await tx.escrowPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { initiativeId: true } });
   // Se bloquea la iniciativa antes de leer nada: un contracargo simultáneo espera, y después ya la verá liquidada.
@@ -128,6 +143,10 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
     const doubleCheck = await evaluateDoubleCheck(tx, gate.signatureSecret, signatureTargetOf(gate.signatureSecret, payout, account), payout.signatures);
     if (!doubleCheck.complete) throw new PayoutSignaturesRejectedError(payoutId, payout.organizationId, doubleCheck.invalid.map((entry) => entry.reason));
     door = { kind: 'SIGNED', mode: doubleCheck.mode };
+  } else if (gate.kind === 'CHARGE') {
+    // No sale nada hacia la entidad: ni firmas ni confirmación del destino. Que de verdad no quede nada se comprueba con las cifras, más abajo.
+    if (payout.closedByChargeAt === null || payout.destinationType !== 'ORGANIZATION') throw new PayoutNotAllowedError(payoutId, 'no está escrita como una venta cerrada por el cargo', 'WRONG_STATUS');
+    door = gate;
   } else {
     // Sin firmas solo sale el dinero cuando el plazo de PAYCOMET está a punto de vencer (decisión 148), y nunca hacia un proveedor.
     if (payout.destinationType !== 'ORGANIZATION') throw new PayoutNotAllowedError(payoutId, REQUEST_AGAIN_TEXT.PROVIDER_UNAVAILABLE, 'PROVIDER_UNAVAILABLE');
@@ -135,13 +154,14 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
     door = gate;
   }
 
-  assertVerifiedOrganization(payoutId, payout.organization);
+  // Sin nada que enviar, la entidad no necesita documentos verificados ni cuenta en PAYCOMET para cerrar la venta.
+  if (door.kind !== 'CHARGE') assertVerifiedOrganization(payoutId, payout.organization);
   // El justificante es opcional (decisión 149), pero el adjunto forma parte de lo firmado: tiene que seguir siendo de esta entidad, un justificante de
   // liquidación y estar sin borrar (heredado del Sprint 2.2). Su contenido ya está dentro de la huella firmada.
   if (payout.providerInvoiceFileId !== null && !isPayoutInvoiceValid(payout.providerInvoiceFile, payout.organizationId)) {
     throw new PayoutNotAllowedError(payoutId, 'el justificante adjunto ya no es válido', 'INVOICE_INVALID');
   }
-  if (!account) throw new PayoutNotAllowedError(payoutId, 'no hay cuenta destino en Paycomet', 'DESTINATION_ACCOUNT_MISSING');
+  if (!account && door.kind !== 'CHARGE') throw new PayoutNotAllowedError(payoutId, 'no hay cuenta destino en Paycomet', 'DESTINATION_ACCOUNT_MISSING');
   await assertPayoutNotSuspended(tx, payoutId, payout.organizationId, initiativeId);
 
   // Un evento cuya fecha ya pasó se liquida aunque un contracargo lo baje de la meta: ya no puede vender más.
@@ -156,23 +176,35 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
   // haría imposible (heredado del Sprint 3.5, punto 9). La iniciativa está bloqueada: nadie aprueba ni rechaza a un comercio mientras tanto.
   const unreviewed = await tx.sponsor.count({ where: { initiativeId, status: 'PENDING', paidAt: { not: null }, contribution: { status: 'COMPLETED' } } });
   if (unreviewed > 0) throw new PayoutNotAllowedError(payoutId, `hay ${unreviewed} comercio(s) cobrado(s) sin aprobar ni rechazar`, 'SPONSORS_PENDING');
-  const figures = payoutFigures(initiative);
+  // Lo que la entidad paga por las devoluciones que provocó en esta venta, leído con la iniciativa bloqueada: se descuenta del neto (Sprint 5.20b2, decisión 179).
+  const { charge, figures } = await payoutFiguresWithCharge(tx, initiative);
   if (payout.korumFeeSettledCents !== figures.korumFeeSettledCents || payout.netPaidCents !== figures.netPaidCents) {
     throw new PayoutNotAllowedError(payoutId, 'el reparto no suma lo recaudado; hay que recalcularlo', 'FIGURES_CHANGED');
   }
+  // Una venta solo se cierra por el cargo si el cargo se lo lleva todo; con algo para la entidad, se liquida como siempre.
+  if (door.kind === 'CHARGE' && (figures.netPaidCents !== 0 || charge.totalCents <= 0)) throw new PayoutNotAllowedError(payoutId, 'a la venta le queda dinero para la entidad', 'FIGURES_CHANGED');
+  if (door.kind !== 'CHARGE' && figures.netPaidCents <= 0) throw new PayoutNotAllowedError(payoutId, 'tras las comisiones no queda nada que entregar', 'NOTHING_TO_PAY');
   const scope = { organizationId: payout.organizationId, initiativeId: payout.initiativeId };
   const escrow = (await getAccountBalance(tx, 'INITIATIVE_ESCROW', scope)).balanceCents;
   if (escrow !== initiative.raisedCents) throw new PayoutNotAllowedError(payoutId, `la hucha tiene ${escrow} céntimos y lo recaudado es ${initiative.raisedCents}`, 'ESCROW_MISMATCH');
 
-  let plan;
-  try {
-    plan = planPayoutSplits(candidates, payout.netPaidCents, now);
-  } catch {
-    throw new PayoutNotAllowedError(payoutId, `no quedan cobros dentro de la ventana de ${SPLIT_WINDOW_DAYS} días para repartir el neto`, 'WINDOW_EXPIRED');
+  let plan: ReturnType<typeof planPayoutSplits> = [];
+  if (door.kind !== 'CHARGE') {
+    try {
+      plan = planPayoutSplits(candidates, payout.netPaidCents, now);
+    } catch {
+      throw new PayoutNotAllowedError(payoutId, `no quedan cobros dentro de la ventana de ${SPLIT_WINDOW_DAYS} días para repartir el neto`, 'WINDOW_EXPIRED');
+    }
   }
   // Un evento liquidado por lo vendido cobra menos mantenimiento del reservado al publicarlo: la diferencia vuelve al tope anual de la entidad, como en una
   // campaña redimensionada (auditoría financiera del Sprint 5.13). Se hace aquí, al fijar las cifras, porque hasta liquidar lo vendido aún puede cambiar.
   if (initiative.format === 'TICKETING') await shrinkReservedMaintenance(tx, initiativeId, initiative.maintFeeCents);
+  // El cargo nace antes de aprobar: la base de datos solo deja cerrar una venta por el cargo con el cargo de esa liquidación ya escrito.
+  // Una venta tiene un solo cargo y nace aquí: si ya tuviera uno (no debería: el de deuda es de ventas que ya no se liquidan), descontarlo otra vez dejaría la
+  // deuda de la entidad en negativo, así que no se aprueba.
+  const chargeWritten = (await tx.entityRefundCharge.count({ where: { initiativeId } })) > 0;
+  if (chargeWritten && charge.totalCents > 0) throw new PayoutNotAllowedError(payoutId, 'la venta ya tiene escrito su cargo por las devoluciones', 'FIGURES_CHANGED');
+  if (charge.totalCents > 0) await createEntityChargeInTx(tx, { initiative, amounts: charge, availableCents: figures.entityCharge.deductedCents, payoutId }, now);
   // Primero aprobada: la base solo admite repartos de una liquidación aprobada. La marca de la entrega automática se pone en este mismo cambio.
   await tx.escrowPayout.update({ where: { id: payoutId }, data: { status: 'APPROVED', approvedAt: now, destinationSplitId: account, ...(door.kind === 'AUTO' ? { autoDeliveredAt: now } : {}) } });
   await tx.escrowPayoutSplit.createMany({ data: plan.map((split) => ({ payoutId, contributionId: split.contributionId, amountCents: split.amountCents })) });
@@ -183,10 +215,15 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
     payoutId,
     idempotencyKey: `payment:payout-approval:${payoutId}`,
     kind: 'PAYOUT_APPROVAL',
-    description: door.kind === 'SIGNED' ? `Liquidación aprobada con doble firma: ${initiative.title}` : `Entrega automática, sin firmas, llegado su día (cinco días antes del final del plazo de PAYCOMET de su cobro más antiguo): ${initiative.title}`,
+    description:
+      door.kind === 'SIGNED'
+        ? `Liquidación aprobada con doble firma: ${initiative.title}`
+        : door.kind === 'AUTO'
+          ? `Entrega automática, sin firmas, llegado su día (cinco días antes del final del plazo de PAYCOMET de su cobro más antiguo): ${initiative.title}`
+          : `Venta cerrada por la plataforma: el cargo por las devoluciones que provocó la entidad se lleva todo lo que quedaba: ${initiative.title}`,
     occurredAt: now,
     createdById: 'system',
-    lines: payoutApprovalLines(scope, { raisedCents: initiative.raisedCents, netPaidCents: payout.netPaidCents, ...retained })
+    lines: payoutApprovalLines(scope, { raisedCents: initiative.raisedCents, netPaidCents: payout.netPaidCents, ...retained, entityChargeDeductedCents: figures.entityCharge.deductedCents })
   });
   const audit = { actorType: 'SYSTEM' as const, organizationId: payout.organizationId, targetType: 'EscrowPayout', targetId: String(payoutId) };
   if (door.kind === 'SIGNED') {
@@ -202,7 +239,9 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
       amountCents: payout.netPaidCents,
       signerUserIds: payout.signatures.map((signature) => signature.signerUserId)
     });
-    await tx.auditLog.create({ data: { ...audit, action: 'payout.approved', metadataJson: { netPaidCents: payout.netPaidCents, splits: plan.length, destinationType: payout.destinationType, signatureMode: door.mode, generalEmailNotified } } });
+    await tx.auditLog.create({ data: { ...audit, action: 'payout.approved', metadataJson: { netPaidCents: payout.netPaidCents, splits: plan.length, destinationType: payout.destinationType, signatureMode: door.mode, generalEmailNotified, entityChargeDeductedCents: figures.entityCharge.deductedCents } } });
+  } else if (door.kind === 'CHARGE') {
+    await tx.auditLog.create({ data: { ...audit, action: 'payout.closed_by_charge', metadataJson: { initiativeId, entityChargeCents: charge.totalCents, deductedCents: figures.entityCharge.deductedCents, debtCents: figures.entityCharge.debtCents, discardedSignatures: payout.signatures.length, ...door.trail } } });
   } else {
     // Nadie de la entidad la ha aprobado: se avisa ya, en esta misma transacción, a quienes firman y al email general (con cualquier modo de firma), antes
     // incluso de que PAYCOMET termine de enviar. Así se enteran aunque el envío se quede a medias, y de que los enlaces de firma que tuvieran ya no sirven.
@@ -214,5 +253,12 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
   // Una sola factura completa a la entidad por todo lo retenido, con las mismas líneas que el asiento (Sprint 5.20b, decisión 50). Nunca frena la liquidación: sin
   // los datos del emisor o sin un NIF válido de la entidad, queda pendiente en la consola y la tarea `INVOICE_SUBMIT` la reintenta.
   await issuePayoutInvoiceInTx(tx, { payoutId, organizationId: payout.organizationId, initiativeTitle: initiative.title, retained }, now);
+  if (door.kind === 'CHARGE') {
+    // No hay nada que enviar: la liquidación se da por hecha en esta misma transacción y la venta se cierra. Sin el aviso de «liquidación hecha», que hablaría
+    // de un dinero que no sale; el cargo, su factura y lo que quede de deuda se ven en Liquidaciones (su aviso y su cobro, en el Sprint 5.20c).
+    await tx.escrowPayout.update({ where: { id: payoutId }, data: { status: 'PROCESSING' } });
+    await tx.escrowPayout.update({ where: { id: payoutId }, data: { status: 'EXECUTED', executedAt: now } });
+    await closeInitiativeAfterPayout(tx, { payoutId, initiativeId, organizationId: payout.organizationId, netPaidCents: 0, destinationType: 'ORGANIZATION', automatic: true, closedByCharge: true }, now);
+  }
   return { approved: true, splits: plan.length };
 }

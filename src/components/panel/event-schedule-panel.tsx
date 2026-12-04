@@ -1,11 +1,14 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cancelEventAction, rescheduleEventAction, type EventChangeResult } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/taquilla/actions';
 import { FormAlert, primaryButton, secondaryButton } from '@/components/auth/auth-ui';
+import { formatCents } from '@/core/finance/money';
 import { useRouter } from '@/i18n/navigation';
+import { isLocale } from '@/i18n/routing';
 import type { EventScheduleView } from '@/repositories/gate-admin.repository';
+import type { EntityChargeWarning } from '@/services/payments/entity-charge-estimate';
 
 /**
  * Fecha y cancelación de un evento en «Taquilla y portería» (Sprint 5.13, decisión 30 del promotor). Cambiar la fecha avisa a quienes compraron con un
@@ -14,6 +17,9 @@ import type { EventScheduleView } from '@/repositories/gate-admin.repository';
  *
  * Al confirmar la cancelación, el foco va al aviso (no al botón que cancela): un lector de pantalla lo lee entero y un Intro sin querer no cancela nada. Un
  * evento ya cancelado solo enseña la confirmación de quien acaba de cancelarlo; su estado lo dice la tarjeta.
+ *
+ * Antes de confirmar, dice lo que pagará la entidad por esas devoluciones (Sprint 5.20b2, decisión 186): el cargo exacto si cancela y, si cambia la fecha, lo que
+ * costaría cada compra que pida su dinero y lo máximo.
  */
 
 type Mode = 'idle' | 'reschedule' | 'cancel';
@@ -28,11 +34,14 @@ interface PanelProps {
   canAct: boolean;
   /** El evento está cancelado (devolviéndose, devuelto o cerrado sin ventas). */
   closed: boolean;
+  chargeWarning: EntityChargeWarning | null;
 }
 
-export function EventSchedulePanel({ orgSlug, eventId, ticketsSold, schedule, canAct, closed }: PanelProps) {
+export function EventSchedulePanel({ orgSlug, eventId, ticketsSold, schedule, canAct, closed, chargeWarning }: PanelProps) {
   const t = useTranslations('panel.gate.schedule');
   const format = useFormatter();
+  const locale = useLocale();
+  const money = (cents: number) => formatCents(cents, isLocale(locale) ? locale : 'es');
   const router = useRouter();
   const dateId = useId();
   const hintId = useId();
@@ -139,6 +148,7 @@ export function EventSchedulePanel({ orgSlug, eventId, ticketsSold, schedule, ca
               />
               <p id={hintId} className="text-sm text-ink-soft">
                 {t('rescheduleHint', { count: ticketsSold, latest: format.dateTime(new Date(`${schedule.latestDay}T12:00:00Z`), { dateStyle: 'long', timeZone: 'UTC' }) })}
+                {chargeWarning && chargeWarning.maximumCents > 0 ? ` ${t('chargeChange', { perPurchase: money(chargeWarning.perPurchaseCents), purchases: chargeWarning.purchases, maximum: money(chargeWarning.maximumCents) })}` : null}
               </p>
               <button type="button" className={primaryButton} disabled={busy || day === '' || day === schedule.currentDay} onClick={() => void run(() => rescheduleEventAction(orgSlug, { initiativeId: eventId, newDay: day }))} data-testid="event-reschedule-confirm">
                 {pickedDay ? t('rescheduleConfirm', { date: pickedDay }) : t('rescheduleChoose')}
@@ -157,6 +167,7 @@ export function EventSchedulePanel({ orgSlug, eventId, ticketsSold, schedule, ca
         <div ref={cancelBoxRef} tabIndex={-1} role="alertdialog" aria-labelledby={cancelTextId} className="flex flex-col gap-2 rounded-xl border-2 border-red-700 p-3" data-testid="event-cancel-confirm">
           <p id={cancelTextId} className="font-semibold">
             {t('cancelWarning', { count: ticketsSold })}
+            {chargeWarning && chargeWarning.cancelCents > 0 ? ` ${t('chargeCancel', { amount: money(chargeWarning.cancelCents) })}` : null}
           </p>
           <button type="button" className={DANGER_BUTTON} disabled={busy} onClick={() => void run(() => cancelEventAction(orgSlug, { initiativeId: eventId }))} data-testid="event-cancel-yes">
             {t('cancelYes')}

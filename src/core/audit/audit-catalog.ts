@@ -83,6 +83,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'payout.updated',
     'payout.approved',
     'payout.auto_delivered',
+    'payout.closed_by_charge',
+    'entity_charge.created',
     'payout.invoice_opened',
     'payout.invoice_uploaded',
     'payout.signatures_rejected',
@@ -415,7 +417,7 @@ export const STATUS_CHANGE_REASONS = [
   'PUBLISHED', 'GOAL_REACHED', 'DEADLINE_PASSED', 'DRAFT_DISCARDED', 'PAYOUT_SENT', 'ENTITY_CHOSE_REFUND', 'RESIZE_VOTE_OPENED', 'RESIZE_VOTE_WITHOUT_PROJECT', 'RESIZE_VOTE_APPROVED',
   'RESIZED_LEFT_EMPTY', 'ALL_REFUNDED', 'REOPENED_BY_REVERSAL', 'EVENT_DATE_REACHED', 'EVENT_CANCELLED', 'EVENT_RESCHEDULED', 'EVENT_EMPTIED',
   'VOUCHER_SALE_CLOSED', 'VOUCHER_SALE_CANCELLED', 'SUSPENSION_REFUND', 'AUTO_REFUND_NO_DECISION', 'AUTO_REFUND_NO_VOTE',
-  'DEADLINE_WITH_GOAL', 'CLOSED_EARLY_BY_ENTITY'
+  'DEADLINE_WITH_GOAL', 'CLOSED_EARLY_BY_ENTITY', 'CLOSED_BY_CHARGE'
 ] as const;
 export type StatusChangeReason = (typeof STATUS_CHANGE_REASONS)[number];
 export const isStatusChangeReason = (value: unknown): value is StatusChangeReason => typeof value === 'string' && (STATUS_CHANGE_REASONS as readonly string[]).includes(value);

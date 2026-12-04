@@ -1,8 +1,9 @@
 import { planPayoutSplits, type SplitCandidate } from '@/core/finance/campaign-window';
-import { payoutFigures, type CampaignPayoutRejection, type PayoutFiguresInput } from '@/core/payouts/campaign-payout-rules';
+import type { CampaignPayoutRejection, PayoutFigures } from '@/core/payouts/campaign-payout-rules';
 import type { Db } from '@/lib/db';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
+import { payoutFiguresWithCharge, type ChargeableInitiative } from '@/services/payments/entity-charge';
 import { heldRefundHoldsPayout } from '@/services/payments/held-refund-state';
 
 /**
@@ -11,12 +12,9 @@ import { heldRefundHoldsPayout } from '@/services/payments/held-refund-state';
  * balde.
  */
 
-export type PayoutBlocker = Extract<CampaignPayoutRejection, 'NOT_READY' | 'SPONSORS_PENDING' | 'KYB_NOT_VERIFIED' | 'DESTINATION_ACCOUNT_MISSING' | 'NOTHING_TO_PAY' | 'WINDOW_EXPIRED' | 'REFUND_WINDOW_OPEN' | 'REFUND_UNDER_REVIEW'>;
+export type PayoutBlocker = Extract<CampaignPayoutRejection, 'NOT_READY' | 'SPONSORS_PENDING' | 'KYB_NOT_VERIFIED' | 'DESTINATION_ACCOUNT_MISSING' | 'NOTHING_TO_PAY' | 'CHARGE_TAKES_ALL' | 'WINDOW_EXPIRED' | 'REFUND_WINDOW_OPEN' | 'REFUND_UNDER_REVIEW'>;
 
-export interface ReadinessInitiative extends PayoutFiguresInput {
-  id: number;
-  status: string;
-}
+export type ReadinessInitiative = ChargeableInitiative & { status: string };
 
 export interface ReadinessOrganization {
   kybStatus: string;
@@ -26,9 +24,15 @@ export interface ReadinessOrganization {
 
 /**
  * Lo que impide hoy liquidar, en el orden en que la entidad lo resuelve. El dinero va siempre a la cuenta de la entidad en Paycomet (Sprint 5.19): sin ella no
- * hay adónde enviarlo. `payoutId` excluye los repartos de la propia liquidación al medir cuánto queda de cada cobro; `candidates`, si llegan, son los de esa misma liquidación.
+ * hay adónde enviarlo. `payoutId` excluye los repartos de la propia liquidación al medir cuánto queda de cada cobro; `candidates`, si llegan, son los de esa misma liquidación;
+ * `figures`, si llegan, son las cifras con el cargo que ya enseña quien llama (el panel), para que las cifras y lo que impide liquidar salgan de la misma lectura.
  */
-export async function payoutBlockers(tx: Db, initiative: ReadinessInitiative, organization: ReadinessOrganization, options: { payoutId: number | null; now: Date; candidates?: readonly SplitCandidate[] }): Promise<PayoutBlocker[]> {
+export async function payoutBlockers(
+  tx: Db,
+  initiative: ReadinessInitiative,
+  organization: ReadinessOrganization,
+  options: { payoutId: number | null; now: Date; candidates?: readonly SplitCandidate[]; figures?: PayoutFigures }
+): Promise<PayoutBlocker[]> {
   const blockers: PayoutBlocker[] = [];
   if (initiative.status !== 'GOAL_REACHED') return ['NOT_READY'];
   // Un cambio de fecha (Sprint 5.13) o una compra de vales (Sprint 5.14c) deja 14 días para pedir la devolución: liquidar antes la haría imposible.
@@ -38,9 +42,16 @@ export async function payoutBlockers(tx: Db, initiative: ReadinessInitiative, or
   // Un comercio cobrado sin revisar aún se puede rechazar y devolver: liquidar antes lo impediría (heredado del 3.5).
   const unreviewed = await tx.sponsor.count({ where: { initiativeId: initiative.id, status: 'PENDING', paidAt: { not: null }, contribution: { status: 'COMPLETED' } } });
   if (unreviewed > 0) blockers.push('SPONSORS_PENDING');
+  // El neto ya descuenta lo que la entidad paga por las devoluciones que provocó (Sprint 5.20b2, decisión 179).
+  const figures = options.figures ?? (await payoutFiguresWithCharge(tx, initiative)).figures;
+  const { netPaidCents } = figures;
+  // Si ese cargo se lo lleva todo, la venta la cierra la plataforma sola (decisión 184): no hace falta la cuenta ni los documentos, porque no sale dinero.
+  if (netPaidCents === 0 && figures.entityCharge.totalCents > 0) {
+    blockers.push('CHARGE_TAKES_ALL');
+    return blockers;
+  }
   if (organization.kybStatus !== 'VERIFIED' || organization.archivedAt) blockers.push('KYB_NOT_VERIFIED');
   if (!organization.paycometSplitId) blockers.push('DESTINATION_ACCOUNT_MISSING');
-  const { netPaidCents } = payoutFigures(initiative);
   if (netPaidCents <= 0) {
     blockers.push('NOTHING_TO_PAY');
     return blockers;

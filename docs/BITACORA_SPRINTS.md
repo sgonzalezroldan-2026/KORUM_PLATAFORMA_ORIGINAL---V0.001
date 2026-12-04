@@ -20,6 +20,96 @@
 
 ## Entradas
 
+### Sprint 5.20b2 — La entidad paga las devoluciones que provoca: cancelación, cambio de fecha y vales en 14 días (N23) · 2026-12-03 · terminado
+
+- **Inicio:** 2026-12-03 22:09 (hora de España). Estimado en la ficha 3–4 h; el promotor lo reestima a 5–6 h al abrirlo: freno al doble, a las 12 h (hasta el 2026-12-04 10:09; Regla 04 §4, Puerta 5.5).
+- **Modelo y esfuerzo usados:** Claude Opus 5.5 · extra alto, el de la ficha; asesor Claude Fable 5.2.
+  - Auditoría: dos `fintech-escrow-auditor` a la vez (cuentas y asientos; casos raros) en la primera pasada final y uno nuevo en la segunda; `ux-school-director-reviewer` y `qa-e2e-verifier` con el recorrido en navegador.
+  - Revisión extra: `/code-review xhigh` una vez y otra sobre la corrección del `GRAVE`, como manda la Regla 04. Sin `/security-review`: el sprint no toca accesos, permisos ni datos personales.
+- **Duración:** estimada en 3–4 h en la ficha y reestimada a 5–6 h al abrir; real, unas 5 h 30 min de reloj (de 22:09 a 03:40; 4,4 h de trabajo según el script de consumo), dentro del freno de 12 h y con 7 resúmenes automáticos de la conversación. Del promotor: las respuestas al abrir y ninguna espera después.
+- **Consumo** (`scripts/medir-consumo-sesion.mjs`, estimación a precio de la API): unos **113,5 $** en total.
+  - Sesión principal: 66,9 $ (59 %).
+  - Auditores: `fintech-escrow-auditor` 23,4 $ en 3 lanzamientos (21 %); `ux-school-director-reviewer` 1,3 $ (1 %); `qa-e2e-verifier` 0,5 $ (menos del 1 %).
+  - Revisión extra: `general-purpose` 13,3 $ en 2 lanzamientos (12 %: los dos `/code-review xhigh`).
+  - Asesor: 8,1 $ (7 %).
+- **Decisiones del promotor al abrir (2026-12-03):** 184: si el cargo se come todo lo que queda de una venta, la plataforma la cierra sola, sin firmas, con su factura y la deuda que quede a la vista en el panel. 185: la pasarela de lo devuelto se cobra con la tarifa de PAYCOMET de la entidad (global o propia): el fijo entero por cada cobro devuelto y el porcentaje en proporción a lo devuelto; los dos a la vez si la tarifa los tiene. 186: el aviso antes de cambiar la fecha o acortar la validez dice el coste aproximado por persona que pida la devolución y el máximo si la piden todas; el de cancelar, el coste exacto. Pregunta abierta sin bloqueo: el coste por devolución sigue siendo global (sin valor por entidad) hasta que PAYCOMET diga su tarifa.
+- **Pasadas finales:** 2 de 3. La 1 (01:15) encontró un `GRAVE` financiero (el expediente de una liquidación con cargo); la 2 (02:19), solo financiera, ninguno: solo un `LEVE`, corregido y confirmado.
+- **Estado a la 01:15 del 2026-12-04 (para retomar tras un resumen):** código construido (migración `20261224090000_entity_refund_charges`, reglas puras, cargo, cierre por el cargo, deuda, factura, conciliación, BI, avisos del panel y Liquidaciones); condiciones para entidades en su versión 2026-12-04.1 (§8 y §9); CUMPLIMIENTO §8 con 184 a 186; DECISIONES §2.60; Regla 02, AGENTS.md y skills de taquilla, pagos y facturas al día (`.claude/` regenerado); N23 resuelto en el registro; QA-PAY19 ampliado; glosario y experiencia. Puerta 1 en verde; `tests/integration/entity-refund-charge.spec.ts` (7 casos) en verde. La primera integración completa dio 1474 de 1475: la cancelación de una venta de vales del 5.14c (`voucher-lifecycle.spec.ts`) esperaba 8,50 € y ahora se liquidan 6,40 €, porque se descuenta el cargo; la prueba comprueba ya el cargo (gestión devuelta 1,45 €, pasarela entera de la compra devuelta y, de la parcial, el fijo entero y el porcentaje en proporción). Unitarias completas: 1 fallo de catálogo (el enlace «Factura de KORUM {number} (PDF)» se escribe igual en catalán, añadido a la lista como el del historial). Texto del aviso con una sola compra corregido en los tres idiomas («como hay una sola compra, como mucho…») y la E2E de «Taquilla y portería» comprueba los dos avisos de coste.
+- **Pasada final N.º 1 (01:15):** Puerta 1, integración completa, compilación y E2E completa en modo CI encadenadas en segundo plano; a la vez, dos `fintech-escrow-auditor` (cuentas y asientos; casos raros), sin base de datos, y `/code-review xhigh`; después, `ux-school-director-reviewer` y `qa-e2e-verifier` con el recorrido en navegador.
+  - **Resultado de la N.º 1 (02:00):** integración completa 1.475/1.475. Los dos `fintech-escrow-auditor`, **RECHAZADO** con el mismo `GRAVE`: el expediente en PDF de una liquidación con cargo sumaba lo descontado dentro de la pasarela y, en una venta cerrada por el cargo, decía «pedida el», enseñaba firmas y avisaba de envíos que faltaban. `LEVE`: «Coste de devolver» restaba también la pasarela de lo no gastado de unos vales, que no cuenta como coste; una devolución ya hecha cuyo cobro recibe después un contracargo salía del cargo; la fila abierta del BI no sumaba la pasarela que recupera el cargo. `/code-review xhigh`, 12 hallazgos: reales y corregidos, las dos pasadas diarias que dejaban esperando a las ventas siguientes si una no se podía cerrar (CR1 y CR8), Liquidaciones que ponía plazo y entrega automática a una venta que el cargo se lleva entera (CR2), las firmas del expediente (CR3, el mismo `GRAVE`), la aprobación que descontaría un cargo que ya existiera (CR4, imposible hoy: guarda), la alerta de una factura sin nada que facturar que no se cerraba (CR6), la rectificativa que no quedaba unida al cargo (CR7), el aviso del panel que leía dos veces las compras (CR9) y el formato que el editor había cambiado en cinco pantallas (CR12, devuelto al estilo del proyecto sin cambiar nada de lo que hacen); sin cambio, el coste de devolver del BI que podría quedar negativo (CR5: refleja el libro), `CHARGE_TAKES_ALL` (CR10: se usa) y el cargo de devoluciones anteriores al sprint (CR11: solo hay datos del simulador y las condiciones ya decían que las paga la entidad; se le dice al promotor). Observaciones: la métrica de la entrega automática cuenta un cierre por el cargo como entrega (casi imposible: los cierres van antes) y **N52** al registro (5.20c).
+  - **Correcciones (02:00):** expediente (`dossier-model.ts`, `dossier.service.ts`, `dossier-pdf.ts`, textos en es/ca/en), Liquidaciones (`campaign-payouts-data.ts`), `charge-settlement.ts` (recorrido por identificador), `payout-approval.ts`, `entity-charge-invoice.ts`, `invoice.service.ts`, `entity-charge-estimate.ts`, `refund-cost-facts.ts`, `entity-charge.ts` y `bi-facts.ts`; pruebas nuevas en `dossier-pdf.spec.ts` (2) y `entity-refund-charge.spec.ts` (el contracargo tras la devolución, lo que resta «Coste de devolver», Liquidaciones y el expediente de la venta cerrada). Repetido: Puerta 1 completa (verde) y unitarias (2 pruebas pasaron de 5 s con la E2E en marcha; se repiten al terminar). Siguen: la integración de lo tocado y, como hubo un `GRAVE` financiero, la **pasada final N.º 2 solo de esa especialidad** (un `fintech-escrow-auditor` nuevo, integración y E2E completas), con `/code-review xhigh` sobre la corrección del `GRAVE`; `ux-school-director-reviewer` y `qa-e2e-verifier` de la N.º 1, sobre el árbol corregido.
+  - **`/code-review xhigh` sobre la corrección del `GRAVE` (02:15):** 11 hallazgos, todos corregidos menos uno (con `CHARGE_TAKES_ALL` y otros bloqueos a la vez, Liquidaciones esconde el plazo: refleja las cifras de hoy). Lo corregido: motivo propio del cierre (`CLOSED_BY_CHARGE`), apartado del cargo y comparación de lo descontado con el libro en el expediente, sin destino ni fecha de envío en una venta cerrada por el cargo, total de la deuda en la lista de cargos (y aviso si se corta), Liquidaciones sin liquidación pendiente ni fotos que faltan en esa venta y con sus cifras leídas una vez. Pruebas ampliadas en `dossier-pdf.spec.ts` y `entity-refund-charge.spec.ts`.
+- **Pasada final N.º 2 (02:19), solo financiera:** un `fintech-escrow-auditor` nuevo; Puerta 1, integración completa, compilación, los 4 archivos E2E que fallaron por tiempo en la N.º 1 (solos, 3 veces) y la E2E completa, encadenados en segundo plano. A la vez, `ux-school-director-reviewer` (de la N.º 1, sin navegador): **APROBADO** con 3 `LEVE`, corregidos y confirmados por él en una vuelta intermedia: el nombre oficial de la tarifa («Gastos de gestión digital devueltos») en los avisos, la lista de cargos y el expediente, en los tres idiomas; la región viva del aviso al acortar la validez de unos vales, siempre presente; y la redacción de «Creado el» y del aviso de cancelar una venta de vales. Repetidos tras corregir: Puerta 1 (verde). El typecheck de la cadena encontró una declaración doble en la prueba nueva de integración, ya corregida.
+  - **Resultado de la N.º 2 (03:00):**
+    - **Pruebas:** integración completa 1.476/1.476. Los 4 archivos E2E que fallaron en la N.º 1, solos y 3 veces: 39/39. E2E completa en modo CI: 632 en verde y 36 omitidas, sin fallos. Las cuatro pruebas pasan solas y en la suite completa, así que se anotan como inestables, **N53** → pasada de pulido tras el 5.21. La causa es la espera del email en la E2E, que consulta las 22.568 vistas previas en cada intento, y en la N.º 1 las unitarias corrían a la vez.
+    - **`fintech-escrow-auditor` nuevo:** RECHAZADO solo por un `LEVE`, ya corregido. La tarea del plazo de 90 días seguía pidiendo por email que liquidaran una venta que el cargo se lleva entera y que hoy no se puede cerrar. Ahora no se lo pide: la alerta de la consola sigue y hay una prueba de integración nueva. El mismo auditor lo confirmó en una vuelta intermedia: **APROBADO**. Sin `GRAVE`, no se abre otra pasada final.
+    - **Repetido tras corregir:** Puerta 1, unitarias (2.667) e integración de `entity-refund-charge`, `auto-delivery` y `jobs-runner` (52/52), todo en verde.
+    - **Observaciones sin cambio:** N52 (5.20c); el aviso de cancelar dice «lo que quede» aunque en un evento cancelado entero todo sea deuda, y «si no alcanza» lo cubre.
+  - **Cierre revisado con el asesor (03:10–03:40), sin otra pasada final:**
+    - **Tarea del plazo de 90 días:** el salto del aviso va dentro de un `try/catch`. Si las cifras de una venta no se pueden calcular, se informa y esa venta recibe el aviso como siempre, sin cortar las demás. El mismo `fintech-escrow-auditor` lo confirmó en su segunda vuelta intermedia: **APROBADO**.
+    - **Nombre de la tarifa:** quedaba «la gestión devuelta» en el aviso del cargo de la tarjeta de Liquidaciones (`panel.payouts.entityCharge`), en los tres idiomas. Ya dice «los Gastos de gestión digital devueltos». El mismo `ux-school-director-reviewer` lo confirmó en su segunda vuelta: **APROBADO**.
+    - **E2E nueva** en `panel-event-schedule.spec.ts`, la venta que el cargo se lleva entera:
+      - dos compras de 1 € piden su dinero tras el cambio de fecha, se compra otra después y llega la fecha;
+      - Liquidaciones avisa de que no hay nada que entregar, sin formulario, plazo ni entrega automática, y con axe, 1024 y 430 px;
+      - la tarea diaria cierra la venta: «Cerrada por el cargo», la deuda, el total pendiente y el PDF de la factura.
+      - Esa tarea cierra en toda la base las ventas que el cargo se lleva enteras. Para que la de otra prueba no cierre la venta antes de mirarla, la prueba guarda un candado de la base (`holdingChargeClosings` en `tests/e2e/auth-support.ts`) desde que llega la fecha hasta mirar Liquidaciones, y quien pasa `SPLIT_WINDOW_GUARD` en las E2E lo espera.
+    - **Repetido:**
+      - Puerta 1 completa y unitarias (2.667).
+      - Compilación de producción.
+      - E2E en modo CI: la nueva y `auto-delivery` en escritorio y móvil, 6/6. Ya con el candado, `panel-event-schedule`, `auto-delivery` y `vouchers-station` (el panel de vales con los textos corregidos), tres veces cada una y a la vez: 30/30.
+      - Integración completa: 1.477/1.477.
+    - Sin hallazgos `GRAVE`: no se abre otra pasada final.
+- **Qué se ha hecho** (detalle en DECISIONES §2.60):
+  - **Un cargo por venta** (`EntityRefundCharge`, asiento `ENTITY_REFUND_CHARGE`, factura completa) por las devoluciones que provoca la entidad: cancelar o cambiar la fecha de un evento, cancelar una venta de vales, acortar su validez o los vales devueltos en 14 días. Nunca si cancela KORUM por una suspensión. Lleva la gestión devuelta, con su IVA dentro, y la pasarela de esos cobros y el coste de devolverlos, con su IVA encima. En una devolución de solo una parte, el fijo de PAYCOMET va entero y el porcentaje en proporción (decisión 185). Las familias siguen recuperando el 100 %.
+  - **Tres momentos, una vez por venta:**
+    - al aprobar la liquidación, descontado en el mismo asiento;
+    - la venta que el cargo se lleva entera la cierra la plataforma sola, sin firmas, con neto 0 y motivo `CLOSED_BY_CHARGE` (decisión 184);
+    - en una venta devuelta o cancelada, nace entero como deuda cuando ya no queda ninguna devolución por hacer.
+  - **Deuda y conciliación:** lo que no cubre la venta queda en `ORG_CHARGES_RECEIVABLE`. La conciliación diaria lo compara con la deuda de los cargos (`ENTITY_CHARGE_MISMATCH`). «Coste de devolver» y el BI restan lo que recupera el cargo.
+  - **Panel:**
+    - «Taquilla y portería» avisa del coste antes de cancelar (exacto) y antes de cambiar la fecha o acortar la validez (por compra y máximo; decisión 186).
+    - Liquidaciones enseña lo descontado en cada venta y la lista «Cargos por devoluciones», con lo pendiente de pagar a KORUM y su factura.
+    - El expediente lleva el apartado del cargo y lo compara con el libro.
+    - La tarea del plazo de 90 días no pide liquidar una venta que el cargo se lleva entera.
+  - **Documentos al día:**
+    - Condiciones para entidades en la versión 2026-12-04.1 (§8 y §9).
+    - CUMPLIMIENTO §8 (decisiones 184 a 186), DECISIONES §2.60, Regla 02 §4 y §11, AGENTS.md.
+    - Skills de taquilla, pagos y facturas, con `.claude/` regenerado.
+    - Glosario, EXPERIENCIA y QA (`QA-PAY19`).
+    - Registro de deuda: N23 resuelto; N52 y N53 nuevos.
+- **Suposición usada (Regla 04 §2.5):**
+  - El coste por devolución de PAYCOMET sigue a 0 € en el motor de reglas hasta que PAYCOMET diga su tarifa.
+  - Sus comisiones se suponen sin IVA que deducir (decisión 162).
+  - Las dos bloquean el paso a cobros reales (6.1).
+- **Archivos creados:**
+  - Migración: `prisma/migrations/20261224090000_entity_refund_charges/`.
+  - Lógica: `src/core/finance/entity-refund-charge.ts`, `src/core/jobs/handlers/entity-charge-checks.ts`, `src/services/payments/entity-charge.ts`, `src/services/payments/entity-charge-estimate.ts`, `src/services/payouts/charge-settlement.ts` y `src/services/invoicing/entity-charge-invoice.ts`.
+  - Pantalla: `src/components/panel/entity-charges.tsx`.
+  - Pruebas: `tests/unit/entity-refund-charge.spec.ts` y `tests/integration/entity-refund-charge.spec.ts`.
+- **Pendiente / deuda (con sprint):**
+  - El aviso de la deuda a la entidad, su cobro desde liquidaciones posteriores, el bloqueo de publicar y la suspensión → **5.20c**, el siguiente (decisión 75).
+  - **N52** (una devolución aprobada y aún sin hacer que acaba en contracargo sigue en el cargo) → **5.20c**.
+  - **N53** (cuatro pruebas E2E inestables bajo carga por la espera del email) → pasada de pulido tras el 5.21.
+  - Pregunta abierta al promotor, sin bloqueo: el coste por devolución propio de cada entidad (hoy solo global). Si lo quiere, entra en el 5.20c.
+- **CI de los commits anteriores:** las cinco últimas ejecuciones de `CI` en `main` están en verde; la última es la del 5.20b. Nada que arreglar.
+- **Puertas:**
+  - **P1** ✅ invariantes (1.293 archivos de código, 69 migraciones con sus guardas, 1.015 archivos de `src` dentro de 500 líneas, `.claude/` sincronizado), `typecheck` y `lint`.
+  - **P2** ✅ unitarias 2.667/2.667 (1 omitida) e integración completa 1.476/1.476 en la pasada final 2. Tras las últimas correcciones, integración completa 1.477/1.477.
+  - **P3** ✅ `fintech-escrow-auditor` APROBADO en la pasada 2 (su `LEVE` y el `try/catch` de la tarea, confirmados) y `ux-school-director-reviewer` APROBADO (sus 3 `LEVE` y el texto del cargo, confirmados). Los dos `/code-review xhigh`, revisados y corregidos.
+  - **P4** ✅ E2E completa en modo CI: 632 pasadas, 36 omitidas y 0 fallos. Tras las últimas correcciones, la E2E nueva de la venta cerrada por el cargo, la de la entrega automática y la del puesto de vales, tres veces y a la vez: 30/30. `qa-e2e-verifier` APROBADO con el recorrido con el MCP: avisos de coste, lista de cargos, 430 px, catalán e inglés y 0 errores de consola.
+    - La descarga de la factura del cargo la completé yo en el navegador.
+    - En la entidad de prueba, sin CIF, la factura esperaba con su alerta, como está previsto.
+    - Con el CIF puesto, `INVOICE_SUBMIT` la emitió y cerró la alerta. El PDF responde 200 con `application/pdf`.
+  - **P5** ✅ 2 pasadas finales de 3; la última, sin hallazgos graves.
+- **Decisiones del promotor al cerrar (2026-12-04):**
+  - 187: el coste por devolución de PAYCOMET también propio de cada entidad (la opción B de la pregunta abierta), avisado como una tarifa.
+  - 188: la entidad paga lo que debe desde su panel, sabiendo antes qué paga, si lleva IVA y si con ese pago queda saldada; automático y en el libro mayor.
+  - 189: el Super-Admin baja o anula una deuda (una negociación, un error) con un asiento nuevo y, si llevaba factura, su rectificativa; nada se edita.
+  - El 5.20c se parte en dos: 5.20c (la consola, con la 189) y 5.20c2 (el pago desde el panel y la 187). Las cinco preguntas de detalle de los dos están en la ficha del 5.20c, para hacerlas al abrirlo. N54 a N56 anotados en el registro y `QA-PAY27` en los criterios.
+- **Siguiente sprint:** 5.20c · Deudas de la entidad: detección, aviso, cobro de liquidaciones posteriores y ajuste desde la consola (N25, N54) · Claude Opus 5.5 · extra alto · 4–5 h (freno a las 10 h). Empieza con las cinco preguntas de su ficha.
+  - Plan: 106 sprints y sesiones, 81 hechos y 25 pendientes.
+  - Tras el 5.21, pasada de pulido.
+
 ### Sprint 5.20b — Facturas: completa a entidades y comercios, simplificada en el recibo (N5, N41) · 2026-12-03 · terminado
 
 - **Inicio:** 2026-12-03 15:52 (hora de España). Estimado 4–6 h; freno al doble, 12 h (Regla 04 §4, Puerta 5.5).

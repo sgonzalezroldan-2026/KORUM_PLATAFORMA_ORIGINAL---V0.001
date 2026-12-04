@@ -143,7 +143,7 @@ describe('QA-FIN11 · el coste de devolver sale del libro mayor (decisión 72)',
       expect(after.chargebackFeesCents - before.chargebackFeesCents).toBe(1_500);
       expect(after.failedCampaigns - before.failedCampaigns).toBe(1);
       expect(after.failedCampaignsCostCents - before.failedCampaignsCostCents).toBe(gatewayCents + 80);
-      expect(after.totalCostCents).toBe(after.refundedGatewayCents + after.refundLossesCents + after.refundFeesCents + after.chargebackLossesCents + after.chargebackFeesCents);
+      expect(after.totalCostCents).toBe(Math.max(0, after.refundedGatewayCents + after.refundLossesCents + after.refundFeesCents - after.recoveredFromEntitiesCents) + after.chargebackLossesCents + after.chargebackFeesCents);
     } finally {
       await db.globalConfig.update({ where: { id: 'GLOBAL' }, data: { refundFeeCents: 0, chargebackFeeCents: 0 } });
     }

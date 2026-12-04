@@ -3,6 +3,7 @@ import { releaseInitiativeQuotas } from '@/core/finance/quota-reservation';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { inTransaction, type Db } from '@/lib/db';
 import { refundContribution, RefundNotAllowedError } from '@/services/payments/payment-reversals';
+import { bornDebtCharges } from '@/services/payouts/charge-settlement';
 import { sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { approveCancelledVoucherRefunds, executePendingPartialRefunds } from '@/services/ticketing/voucher-cancel-refunds';
 import { retryDelayMs } from '../job-schedule';
@@ -189,6 +190,9 @@ export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, 
   // Antes de cerrar las devueltas: el patrocinio de comercios aprobados no se devuelve, se reasigna (Sprint 4.2d) y así su hucha queda vacía.
   const sponsors = await sweepSponsorMoney(db, now, batchSize);
   const closed = await closeFinishedRefunds(db, batchSize, now);
+  // Un evento o una venta de vales que se queda sin dinero, ya sin nada por devolver: lo que la entidad paga por las devoluciones que provocó nace como deuda
+  // suya, con su factura (Sprint 5.20b2, decisión 179). Las que se liquidan lo descuentan al aprobar su liquidación.
+  const debtCharges = await bornDebtCharges(db, now, batchSize);
   // Si alguna avanzó, el fallo de otra es cosa suya (ya cuenta como intento de esa aportación). Si ninguna avanzó, apunta a algo general: la tarea falla y se reintenta.
   const progressed = counts.refunded + counts.rejected + counts.unknown + counts.inProgress + counts.notAllowed;
   const firstFailure = failures[0];
@@ -196,7 +200,7 @@ export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, 
   return {
     processed: started + partial.refunded,
     hasMore: vouchers.hasMore || due.length > started || due.length >= batchSize * FETCH_FACTOR,
-    detail: { ...counts, stuck, closed, sponsorsPlaced: sponsors.placed, sponsorsPooled: sponsors.pooled, voucherRefundsApproved: vouchers.approved, partialRefunded: partial.refunded, partialRejected: partial.failed }
+    detail: { ...counts, stuck, closed, sponsorsPlaced: sponsors.placed, sponsorsPooled: sponsors.pooled, voucherRefundsApproved: vouchers.approved, partialRefunded: partial.refunded, partialRejected: partial.failed, debtCharges }
   };
 };
 

@@ -125,6 +125,8 @@ Reglas: solo emails **transaccionales** por defecto (los comerciales exigen cons
 | `privacy.inactivityNotice` | 3 años sin actividad (`DATA_RETENTION_PURGE`) | Persona | Que su cuenta se suprimirá el día `eraseOn` si no vuelve a entrar, qué se conserva por ley y que basta con iniciar sesión para conservarla; *Entrar en mi cuenta* |
 | `support.reply` | Respuesta a un ticket | Remitente | Respuesta y enlace al hilo |
 
+**Sin email, a propósito (Sprint 5.20b2):** el cargo a la entidad por las devoluciones que provoca, la deuda que su venta no cubre y la venta que la plataforma cierra porque el cargo se la lleva entera **no envían email**: se ven en Liquidaciones (tarjeta de la venta, historial y «Cargos por devoluciones», con su factura). El aviso de la deuda llega con el Sprint 5.20c. Antes de decidir, «Taquilla y portería» avisa del coste: el importe si se cancela y, si se cambia la fecha o se acorta la validez, lo que costaría cada compra que pidiera su dinero y lo máximo si lo pidieran todas (decisión 186).
+
 ---
 
 ## 5. Estados de pantalla

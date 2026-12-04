@@ -267,8 +267,9 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
   const autoBoostExpenseCents = balanceOf('AUTO_BOOST_EXPENSE');
   // Lo asumido de los contracargos y sus tasas (Sprint 5.19b, decisión 72). Lo que sigue en revisión aún no es pérdida.
   const chargebackLossesCents = balanceOf('CHARGEBACK_LOSSES') + balanceOf('CHARGEBACK_FEES_EXPENSE');
-  // Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175): un coste más, aparte de los contracargos.
-  const refundFeesCents = balanceOf('REFUND_FEES_EXPENSE');
+  // Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175): un coste más, aparte de los contracargos. Menos lo que paga la entidad por las
+  // devoluciones que provoca (Sprint 5.20b2, decisión 179): ese coste lo recupera KORUM con su cargo.
+  const refundFeesCents = balanceOf('REFUND_FEES_EXPENSE') - balanceOf('REFUND_FEES_RECOVERED');
   return {
     sourcesCents,
     sourcesTotalCents,

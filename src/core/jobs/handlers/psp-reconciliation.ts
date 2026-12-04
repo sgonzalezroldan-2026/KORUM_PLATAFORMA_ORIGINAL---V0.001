@@ -7,6 +7,7 @@ import type { JobHandler } from '../job-types';
 import { raiseAlert, resolveAlert } from '../ops-alerts';
 import { checkSponsorMoney } from './sponsor-money-checks';
 import { checkChargebackCases } from './chargeback-checks';
+import { checkEntityCharges } from './entity-charge-checks';
 import { checkEntityRiskRates, checkRefundsPayable, flagStuckNotices } from './refund-checks';
 
 /** Cuánto atrás se concilia cada día: las ejecuciones se solapan a propósito, para no perder un cobro que caiga en el límite de dos días. */
@@ -72,6 +73,8 @@ async function checkLedger(db: Db, now: Date): Promise<number> {
   problems += await checkChargebackCases(db, now);
   // Lo pendiente de devolver (Sprint 5.20a3, N39): por entidad, el libro y las devoluciones aprobadas sin hacer.
   problems += await checkRefundsPayable(db, now);
+  // Lo que deben las entidades por las devoluciones que provocaron (Sprint 5.20b2): por entidad, el libro y la deuda de sus cargos.
+  problems += await checkEntityCharges(db, now);
   return problems;
 }
 

@@ -73,7 +73,7 @@ export interface DossierLedger {
 
 /** Una cifra de la ficha frente a la misma cifra reconstruida desde los apuntes del libro mayor. */
 export interface DossierCheck {
-  key: 'raised' | 'charged' | 'refunded' | 'payoutNet' | 'payoutSent';
+  key: 'raised' | 'charged' | 'refunded' | 'payoutNet' | 'payoutSent' | 'entityChargeDeducted';
   recordCents: number;
   ledgerCents: number;
 }
@@ -121,6 +121,13 @@ export interface DossierPayoutView {
   purposeConfirmedAt: Date | null;
   /** Entrega automática (Sprint 5.19a2, decisión 148): cuándo la aprobó la plataforma, sin firmas ni confirmación del destino. `null` en las firmadas. */
   autoDeliveredAt: Date | null;
+  /**
+   * Venta cerrada por la plataforma (Sprint 5.20b2, decisión 184): el cargo por las devoluciones que provocó la entidad se llevó todo lo que quedaba; no la
+   * pidió ni la firmó nadie y no salió dinero hacia la entidad. `null` en las demás.
+   */
+  closedByChargeAt: Date | null;
+  /** Lo que se descontó del cargo por las devoluciones al aprobarla (haber de `ORG_CHARGES_RECEIVABLE` en su asiento); 0 si no hay cargo o aún no se ha aprobado. */
+  entityChargeDeductedCents: number;
   netPaidCents: number;
   korumFeeSettledCents: number;
   status: string;
@@ -128,8 +135,8 @@ export interface DossierPayoutView {
   approvedAt: Date | null;
   executedAt: Date | null;
   /**
-   * Lo que salió de la hucha al aprobarse (debe de `INITIATIVE_ESCROW` en su asiento de aprobación): el importe para el proyecto, la comisión de KORUM y el
-   * coste de la pasarela incluido en la meta. `null` si aún no se ha aprobado.
+   * Lo que salió de la hucha al aprobarse (debe de `INITIATIVE_ESCROW` en su asiento de aprobación): el importe para el proyecto, la comisión de KORUM, el
+   * cargo por las devoluciones descontado y el coste de la pasarela incluido en la meta. `null` si aún no se ha aprobado.
    */
   escrowOutCents: number | null;
   /** Solo en la consola: los envíos cobro a cobro (los más recientes si hay muchos). */
@@ -242,6 +249,16 @@ export interface DossierTerms {
 /** Textos anteriores que caben en el PDF: los más recientes. */
 export const DOSSIER_TEXT_VERSION_LIMIT = 30;
 
+/** El cargo a la entidad por las devoluciones que provocó en la venta (Sprint 5.20b2), con sus importes guardados: lo descontado al liquidar y la deuda. */
+export interface DossierEntityCharge {
+  id: number;
+  refunds: number;
+  totalCents: number;
+  deductedCents: number;
+  debtCents: number;
+  createdAt: Date;
+}
+
 interface DossierCommon {
   scope: DossierScope;
   /** Referencia del expediente: `EXP-A-…` (aportación), `EXP-C-…` (campaña) o `EXP-L-…` (liquidación). */
@@ -250,6 +267,8 @@ interface DossierCommon {
   entity: { name: string; legalName: string };
   initiative: DossierInitiativeView;
   terms: DossierTerms;
+  /** Solo en el expediente de una campaña o de una liquidación; `null` si la venta no tiene cargo. */
+  entityCharge: DossierEntityCharge | null;
   ledger: DossierLedger;
   checks: DossierCheck[];
   signatures: DossierSignature[];

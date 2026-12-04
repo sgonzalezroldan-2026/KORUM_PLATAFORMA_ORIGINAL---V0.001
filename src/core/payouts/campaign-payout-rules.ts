@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SPLIT_WINDOW_DAYS } from '@/core/finance/campaign-window';
+import { settleEntityCharge } from '@/core/finance/entity-refund-charge';
 import { surplusFigures, type SurplusFigures, type SurplusInput } from '@/core/finance/over-goal';
 
 /**
@@ -8,6 +9,9 @@ import { surplusFigures, type SurplusFigures, type SurplusInput } from '@/core/f
  * - **Cifras:** a la entidad va lo recaudado menos la comisión de KORUM (tramo + mantenimiento) y la pasarela incluida en la meta, y de la reserva adicional
  *   del proyecto (lo recaudado de más, Sprint 5.17b) su comisión y su pasarela. Es la misma cuenta que comprueba `approvePayout` en la transacción que mueve
  *   el dinero.
+ * - **Cargo a la entidad (Sprint 5.20b2, decisión 179):** en un evento o una venta de vales, lo que la entidad paga por las devoluciones que provocó se descuenta
+ *   de lo que queda; si no alcanza, el resto es deuda suya y la venta no entrega nada (la cierra la plataforma, decisión 184). Lo pasa siempre quien llama
+ *   (`entityChargeFor`, 0 en una campaña con presupuesto): obligatorio, para que ninguna cuenta del neto se olvide de él.
  * - **Destino (Sprint 5.19, decisión 36):** solo la cuenta verificada de la entidad. El pago directo a un proveedor queda aplazado: ya no se puede pedir.
  * - **Justificante (decisión 149):** adjuntar la factura, la proforma, el albarán o lo que la entidad tenga es **opcional**, por transparencia; nunca impide
  *   liquidar. Lo que sí es obligatorio es la casilla de quien la pide: el dinero se destina a lo que describe la campaña.
@@ -26,6 +30,8 @@ export type CampaignPayoutRejection =
   | 'DESTINATION_ACCOUNT_MISSING'
   | 'INVOICE_INVALID'
   | 'NOTHING_TO_PAY'
+  /** El cargo por las devoluciones que provocó la entidad se lleva todo lo que queda (Sprint 5.20b2, decisión 184): la plataforma cierra la venta sola. */
+  | 'CHARGE_TAKES_ALL'
   | 'WINDOW_EXPIRED'
   | 'REFUND_WINDOW_OPEN'
   /** Una devolución parcial de un cobro de la campaña está retenida y la revisa el Super-Admin (Sprint 5.19c): hasta que la resuelva no se liquida. */
@@ -56,6 +62,8 @@ export interface PayoutFiguresInput extends Omit<SurplusInput, 'raisedCents' | '
   maintFeeCents: number;
   gatewayFeeCents: number;
   absorbsGatewayCostByKorum: boolean;
+  /** Lo que la entidad paga por las devoluciones que provocó en esta venta (Sprint 5.20b2): el cargo entero, con su IVA. */
+  entityChargeCents: number;
 }
 
 export interface PayoutFigures {
@@ -65,6 +73,8 @@ export interface PayoutFigures {
   gatewayInGoalCents: number;
   /** Reserva adicional del proyecto (lo recaudado por encima de la meta) con su comisión y el coste real de su pasarela (decisiones 68 y 128). */
   surplus: SurplusFigures;
+  /** El cargo a la entidad: lo que se descuenta de esta liquidación y lo que queda como deuda suya (decisión 179). */
+  entityCharge: { totalCents: number; deductedCents: number; debtCents: number };
 }
 
 /**
@@ -75,7 +85,10 @@ export function payoutFigures(initiative: PayoutFiguresInput): PayoutFigures {
   const gatewayInGoalCents = initiative.absorbsGatewayCostByKorum ? 0 : initiative.gatewayFeeCents;
   const surplus = surplusFigures(initiative);
   const korumFeeSettledCents = initiative.bracketFeeCents + initiative.maintFeeCents + surplus.surplusFeeCents;
-  return { netPaidCents: initiative.raisedCents - korumFeeSettledCents - gatewayInGoalCents - surplus.surplusGatewayCents, korumFeeSettledCents, gatewayInGoalCents, surplus };
+  const beforeCharge = initiative.raisedCents - korumFeeSettledCents - gatewayInGoalCents - surplus.surplusGatewayCents;
+  // El cargo se cobra de lo que queda tras la comisión de KORUM; lo que no alcanza es deuda (nunca deja el neto en negativo por sí solo).
+  const { deductedCents, debtCents } = settleEntityCharge(initiative.entityChargeCents, beforeCharge);
+  return { netPaidCents: beforeCharge - deductedCents, korumFeeSettledCents, gatewayInGoalCents, surplus, entityCharge: { totalCents: initiative.entityChargeCents, deductedCents, debtCents } };
 }
 
 /** ¿Siguen valiendo las cifras de una liquidación pedida? Un contracargo posterior las descuadra y hay que volver a pedirla (y a firmarla). */

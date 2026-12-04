@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { fixedPartOf, refundGatewayCents } from '@/core/finance/entity-refund-charge';
 import { getAccountBalance } from '@/core/finance/ledger.service';
+import { vatOnTopOf } from '@/core/finance/vat';
 import { reserveInitiativeQuotas } from '@/core/finance/quota-reservation';
 import { campaignExpiryHandler } from '@/core/jobs/handlers/campaign-expiry';
 import { massRefundHandler } from '@/core/jobs/handlers/mass-refund';
 import { supporterBroadcastHandler } from '@/core/jobs/handlers/supporter-broadcast';
 import type { JobDeps } from '@/core/jobs/job-types';
-import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
+import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
 import { purgeOldGateReadings } from '@/core/privacy/retention-purge';
 import { computeSignatureHash, payoutDigestFor } from '@/core/security/signature-hash';
 import { madridIsoDate } from '@/core/studio/studio-draft';
@@ -133,7 +135,7 @@ const refundPayload = async (organizationId: string, uuid: string) => {
 /** Liquidación firmada por las dos personas con las cifras de ahora (lo que pide y firma el panel). */
 async function signedPayout(organizationId: string, initiativeId: number) {
   const initiative = await db.initiative.findUniqueOrThrow({ where: { id: initiativeId } });
-  const figures = payoutFigures(initiative);
+  const { figures } = await payoutFiguresWithCharge(db, initiative);
   const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'Entidad', netPaidCents: figures.netPaidCents, korumFeeSettledCents: figures.korumFeeSettledCents } });
   const { paycometSplitId } = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { paycometSplitId: true } });
   const digest = payoutDigestFor(SIGNATURE_SECRET, { ...payout, providerInvoiceFile: null }, paycometSplitId);
@@ -370,10 +372,22 @@ describe('QA-VAL05 · puesto, caducidad, cierre, cancelación y liquidación', (
     expect(mock.calls.filter((call) => call.operation === 'refund' && call.order === partial.reservation.paycometOrder)).toHaveLength(1);
     await expect(cancelVoucherSale(db, director, organization.id, { initiativeId: initiative.id })).rejects.toMatchObject({ reason: 'ALREADY_CANCELLED' });
 
-    // Lo gastado se liquida a la entidad pasados los 14 días: 10 € menos 1,50 € de mantenimiento.
+    // Lo gastado se liquida a la entidad pasados los 14 días: 10 € menos 1,50 € de mantenimiento y menos lo que paga la entidad por las devoluciones de su
+    // cancelación (Sprint 5.20b2, decisiones 63, 179 y 185): la gestión devuelta (60 cts de la parcial y los 85 de la entera) y el coste de PAYCOMET, con su IVA
+    // encima: el del cobro devuelto entero y, del de lo no gastado, el fijo entero y el porcentaje en proporción (7 de 10).
     expect(await readiness(initiative.id, new Date(exhausted.pass.issuedAt.getTime() + 15 * DAY))).not.toContain('REFUND_WINDOW_OPEN');
     const payout = await settle(organization.id, initiative.id, new Date(exhausted.pass.issuedAt.getTime() + 15 * DAY));
-    expect(payout.netPaidCents).toBe(850);
+    const gatewayOf = async (contributionId: number) =>
+      (await db.escrowLedgerEntry.aggregate({ where: { journal: { contributionId, kind: 'GATEWAY_FEE' }, account: 'GATEWAY_FEES_EXPENSE', direction: 'DEBIT' }, _sum: { amountCents: true } }))._sum.amountCents ?? 0;
+    const partialRow = await db.contribution.findUniqueOrThrow({ where: { id: partial.reservation.contributionId } });
+    const partialGateway = await gatewayOf(partialRow.id);
+    const gatewayCharged =
+      (await gatewayOf(untouched.reservation.contributionId)) +
+      refundGatewayCents({ gatewayCents: partialGateway, gatewayFixedCents: fixedPartOf(partialRow.gatewayFixedCents, 0, partialGateway), chargedCents: partialRow.totalChargedCents, refundedCents: 1_460 });
+    const charge = await db.entityRefundCharge.findUniqueOrThrow({ where: { initiativeId: initiative.id } });
+    expect(charge).toMatchObject({ payoutId: payout.id, refunds: 2, digitalFeeCents: 145, gatewayCents: gatewayCharged, gatewayVatCents: vatOnTopOf(gatewayCharged), debtCents: 0 });
+    expect(charge.deductedCents).toBe(charge.totalCents);
+    expect(payout.netPaidCents).toBe(850 - charge.totalCents);
     expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('CLOSED');
   });
 

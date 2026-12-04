@@ -93,6 +93,11 @@ export interface RefundCostFacts {
   refundLossesCents: number;
   /** Saldo de `REFUND_FEES_EXPENSE`: lo que PAYCOMET cobró por devolver. */
   refundFeesCents: number;
+  /**
+   * Lo que pagan las entidades por las devoluciones que provocan (Sprint 5.20b2, decisión 179), sin IVA: la pasarela de esos cobros y el coste de devolverlos
+   * que su cargo recupera (`GATEWAY_FEES_RECOVERED` de sus asientos y `REFUND_FEES_RECOVERED`). Rebaja el coste de las devoluciones.
+   */
+  recoveredFromEntitiesCents: number;
   /** Saldo de `CHARGEBACK_LOSSES` sin `refundLossesCents`: lo que KORUM asumió de los contracargos. */
   chargebackLossesCents: number;
   /** Saldo de `CHARGEBACK_FEES_EXPENSE`: las tasas por contracargo. */
@@ -117,7 +122,8 @@ export interface RefundCostSummary extends RefundCostFacts {
 
 export function summarizeRefundCosts(facts: RefundCostFacts): RefundCostSummary {
   const check = (cents: number, label: string) => assertSafeCents(cents, label);
-  const refundsCostCents = check(facts.refundedGatewayCents + facts.refundFeesCents + facts.refundLossesCents, 'coste de las devoluciones');
+  // Lo recuperado de las entidades incluye la parte de la pasarela de lo no gastado de unos vales, que no está en `refundedGatewayCents`: nunca baja de 0.
+  const refundsCostCents = check(Math.max(0, facts.refundedGatewayCents + facts.refundFeesCents + facts.refundLossesCents - facts.recoveredFromEntitiesCents), 'coste de las devoluciones');
   const chargebacksCostCents = check(facts.chargebackLossesCents + facts.chargebackFeesCents, 'coste de los contracargos');
   const totalCostCents = check(refundsCostCents + chargebacksCostCents, 'coste de devolver');
   const averageFailedCampaignCents = facts.failedCampaigns > 0 ? Math.round(facts.failedCampaignsCostCents / facts.failedCampaigns) : null;

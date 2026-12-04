@@ -210,6 +210,7 @@ const campaignPayout = (overrides: Partial<PayoutHistoryView> = {}): PayoutHisto
   netPaidCents: 270_000,
   doneCents: 270_000,
   automatic: true,
+  closedByCharge: false,
   executedAt: NOW.toISOString(),
   underReview: false,
   photosMissing: false,

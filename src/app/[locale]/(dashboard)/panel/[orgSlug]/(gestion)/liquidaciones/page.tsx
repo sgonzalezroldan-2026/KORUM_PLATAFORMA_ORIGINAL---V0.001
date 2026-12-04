@@ -4,6 +4,7 @@ import { ApprovalsNoticeProvider } from '@/components/panel/approvals-notice';
 import { CampaignPayoutForm } from '@/components/panel/campaign-payout-form';
 import { CampaignPayoutHistory } from '@/components/panel/campaign-payout-history';
 import { CampaignPayoutPending } from '@/components/panel/campaign-payout-pending';
+import { EntityCharges } from '@/components/panel/entity-charges';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getEnv } from '@/config/env';
@@ -21,7 +22,8 @@ import { MAX_INVOICE_BYTES } from '@/services/payouts/payout-invoice.service';
  * cada una, el aviso de los 90 días de Paycomet, lo que falta antes de liquidar, el destino (solo la cuenta de la entidad, Sprint 5.19), el justificante
  * opcional, la casilla del destino del dinero, las firmas y el historial. Con firma única y sin email general, lo recuerda (decisión 151).
  * Las fotos Antes / Después y el agradecimiento se publican desde Logros (las familias las ven cuando la liquidación está hecha). Dinámica: depende de la
- * sesión. El Super-Admin la ve sin poder pedir ni firmar.
+ * sesión. El Super-Admin la ve sin poder pedir ni firmar. En un evento o una venta de vales, el cargo por las devoluciones que paga la entidad se descuenta del neto
+ * y, abajo, cada cargo con su factura y lo que quede como deuda (Sprint 5.20b2).
  */
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +68,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
             </Link>
           </p>
         ) : null}
-        {view.ready.length === 0 && view.history.length === 0 ? (
+        {view.ready.length === 0 && view.history.length === 0 && view.charges.length === 0 ? (
           <EmptyState
             icon="🏆"
             title={t('empty.title')}
@@ -90,12 +92,13 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                 </h2>
                 <p className="font-corp text-sm tabular-nums text-ink-soft">{initiative.walletEscrowId}</p>
               </div>
-              <dl className="mobile-stack grid gap-2 font-corp tabular-nums sm:grid-cols-2 lg:grid-cols-4">
+              <dl className={`mobile-stack grid gap-2 font-corp tabular-nums sm:grid-cols-2 ${initiative.entityCharge ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
                 {(
                   [
                     ['raised', initiative.raisedCents],
                     ['korumFee', initiative.korumFeeCents],
                     ['gateway', initiative.gatewayInGoalCents + initiative.surplus.surplusGatewayCents],
+                    ...(initiative.entityCharge ? ([['entityCharge', initiative.entityCharge.deductedCents]] as const) : []),
                     ['net', initiative.netPaidCents]
                   ] as const
                 ).map(([key, cents]) => (
@@ -111,6 +114,13 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                 // Reserva adicional del proyecto (Sprint 5.17b, decisiones 68 y 128): lo recaudado de más lleva la comisión de la campaña y la pasarela de esos pagos.
                 <p className="rounded-xl border border-varsity-emerald/40 bg-emerald-50 p-3 text-sm text-emerald-950" data-testid={`payout-surplus-${initiative.id}`}>
                   {t('surplus', { surplus: money(initiative.surplus.surplusCents), fee: money(initiative.surplus.surplusFeeCents), gateway: money(initiative.surplus.surplusGatewayCents), net: money(initiative.surplus.surplusNetCents) })}
+                </p>
+              ) : null}
+              {initiative.entityCharge ? (
+                // Lo que la entidad paga por las devoluciones que provocó en esta venta (Sprint 5.20b2, decisión 179): se descuenta de lo que queda y el resto es deuda.
+                <p className="rounded-xl border border-varsity-navy/20 bg-slate-50 p-3 text-sm text-ink" data-testid={`payout-entity-charge-${initiative.id}`}>
+                  {t('entityCharge', { refunds: initiative.entityCharge.refunds, total: money(initiative.entityCharge.totalCents) })}
+                  {initiative.entityCharge.debtCents > 0 ? ` ${t('entityChargeDebt', { deducted: money(initiative.entityCharge.deductedCents), debt: money(initiative.entityCharge.debtCents) })}` : null}
                 </p>
               ) : null}
               {initiative.window ? (
@@ -164,6 +174,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
         })}
 
         <CampaignPayoutHistory orgSlug={organization.slug} locale={locale} history={view.history} canAct={canAct} />
+        <EntityCharges orgSlug={organization.slug} locale={locale} charges={view.charges} totals={view.chargeTotals} />
       </ApprovalsNoticeProvider>
     </div>
   );

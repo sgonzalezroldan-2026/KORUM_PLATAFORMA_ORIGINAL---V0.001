@@ -4859,7 +4859,8 @@
         "raised": "Recaptat",
         "korumFee": "Comissió de KORUM",
         "gateway": "Passarel·la de pagament",
-        "net": "Per al projecte"
+        "net": "Per al projecte",
+        "entityCharge": "Càrrec per devolucions"
       },
       "window": "Liquideu-la abans del {date} ({days, plural, one {queda # dia} other {queden # dies}}): PAYCOMET només pot enviar els diners durant els 90 dies següents al primer cobrament.",
       "blockersLabel": "El que falta abans de liquidar",
@@ -4871,7 +4872,8 @@
         "NOTHING_TO_PAY": "No queda res per liquidar en aquesta campanya.",
         "WINDOW_EXPIRED": "Alguns cobraments han passat els 90 dies en què PAYCOMET els pot enviar. L’equip de KORUM ho revisarà amb vosaltres.",
         "REFUND_WINDOW_OPEN": "Qui va comprar encara pot demanar la devolució de 14 dies (després d’un canvi de data de l’esdeveniment o després de comprar vals). Podreu liquidar quan acabi aquest termini.",
-        "REFUND_UNDER_REVIEW": "El que no s’ha gastat d’uns vals d’aquesta campanya encara no s’ha retornat, o ho està revisant KORUM. No heu de fer res i no se us descompta res: podreu liquidar quan es resolgui."
+        "REFUND_UNDER_REVIEW": "El que no s’ha gastat d’uns vals d’aquesta campanya encara no s’ha retornat, o ho està revisant KORUM. No heu de fer res i no se us descompta res: podreu liquidar quan es resolgui.",
+        "CHARGE_TAKES_ALL": "Les devolucions que paga l’entitat en aquesta venda s’emporten tot el que quedava: no hi ha res per lliurar. La plataforma tancarà la venda sola, sense signatures, i aquí veureu la factura del càrrec i el que quedi per pagar."
       },
       "blockerCta": {
         "SPONSORS_PENDING": "Revisar els comerços",
@@ -4945,7 +4947,8 @@
         "FILE_RETENTION_REQUIRED": "No hem pogut desar el fitxer. Torna-ho a provar.",
         "REFUND_WINDOW_OPEN": "Encara és obert un termini de devolució de 14 dies. Podreu liquidar quan acabi.",
         "ENTITY_SUSPENDED": "L’entitat o la campanya estan suspeses: mentre duri no es liquida.",
-        "REFUND_UNDER_REVIEW": "El que no s’ha gastat d’uns vals encara no s’ha retornat, o ho revisa KORUM. No heu de fer res: podreu liquidar quan es resolgui."
+        "REFUND_UNDER_REVIEW": "El que no s’ha gastat d’uns vals encara no s’ha retornat, o ho revisa KORUM. No heu de fer res: podreu liquidar quan es resolgui.",
+        "CHARGE_TAKES_ALL": "No queda res per liquidar: les devolucions que paga l’entitat s’ho emporten tot. La plataforma tancarà la venda sola."
       },
       "pending": {
         "title": "Liquidació {reference} · esperant les signatures",
@@ -5010,11 +5013,28 @@
         "automatic": "Lliurament automàtic",
         "automaticNote": "La va lliurar la plataforma, sense signatures, perquè ningú no l’havia liquidat i ja havia arribat el seu dia de lliurament automàtic (cinc dies abans que venci el termini de PAYCOMET). No heu de signar ni justificar res.",
         "automaticNotePending": "La plataforma l’està lliurant, sense signatures, perquè ningú no l’havia liquidat i ja havia arribat el seu dia de lliurament automàtic (cinc dies abans que venci el termini de PAYCOMET). No heu de signar ni justificar res.",
-        "korumInvoice": "Factura de KORUM {number} (PDF)"
+        "korumInvoice": "Factura de KORUM {number} (PDF)",
+        "closedByCharge": "Tancada pel càrrec",
+        "closedByChargeNote": "La plataforma va tancar aquesta venda sense lliurar res: el càrrec per les devolucions que paga l’entitat es va emportar tot el que quedava. La seva factura i el que quedi per pagar són a «Càrrecs per devolucions»."
       },
       "surplus": "Inclou {surplus} recaptats per sobre de la meta (la reserva addicional del projecte). D’això, {fee} són la comissió de KORUM i {gateway}, la passarel·la d’aquests pagaments; per al projecte queden {net}.",
       "autoDelivery": "Si ningú no la liquida abans, a partir del {date} la plataforma lliurarà tots els diners, de manera automàtica i sense signatures, al compte verificat de l’entitat.",
-      "autoDeliveryDue": "A aquesta campanya ja li toca el lliurament automàtic: la plataforma el farà sola, sense signatures, en la seva propera passada diària, o tan bon punt es resolgui el que l’impedeixi."
+      "autoDeliveryDue": "A aquesta campanya ja li toca el lliurament automàtic: la plataforma el farà sola, sense signatures, en la seva propera passada diària, o tan bon punt es resolgui el que l’impedeixi.",
+      "entityCharge": "Les devolucions que paga l’entitat en aquesta venda ({refunds, plural, one {# compra} other {# compres}}) costen {total} amb el seu IVA: les despeses de gestió digital retornades a qui va comprar, la passarel·la de pagament d’aquests cobraments i el cost de retornar-los. Es descompten del que queda: el net per al projecte ja ho té en compte.",
+      "entityChargeDebt": "El que queda de la venda només cobreix {deducted}: els altres {debt} quedaran com a deute de l’entitat amb KORUM, que us dirà com pagar-lo.",
+      "charges": {
+        "title": "Càrrecs per devolucions",
+        "intro": "Si l’entitat cancel·la o canvia la data d’un esdeveniment o d’una venda de vals, o escurça la validesa d’uns vals, i quan algú retorna els seus vals en els seus 14 dies, qui va comprar recupera el 100 %. L’entitat paga a KORUM les despeses de gestió digital retornades i el cost de PAYCOMET d’aquests cobraments i de retornar-los, amb el seu IVA. Es descompta del que queda d’aquella venda i, si no n’hi ha prou, la resta queda com a deute amb KORUM. Si les devolucions les fa KORUM per una suspensió, l’entitat no paga res.",
+        "refunds": "{refunds, plural, one {# devolució} other {# devolucions}}",
+        "total": "Càrrec amb IVA",
+        "deducted": "Descomptat de la liquidació {payout}: {amount}",
+        "debt": "Pendent de pagar a KORUM: {amount}. KORUM us dirà com pagar-lo.",
+        "noDebt": "Cobert sencer amb el que quedava de la venda.",
+        "invoice": "Factura de KORUM {number} (PDF)",
+        "invoicePending": "La factura d’aquest càrrec s’està emetent i apareixerà aquí.",
+        "debtTotal": "En total, pendent de pagar a KORUM: {amount}.",
+        "truncated": "Es veuen els {shown} càrrecs més recents de {total}; el total pendent de pagar els compta tots."
+      }
     },
     "expired": {
       "metaTitle": "Campanyes vençudes",
@@ -5291,7 +5311,9 @@
           "DATE_TOO_LATE": "Aquesta data és massa llunyana: ha de quedar temps per liquidar dins del termini de PAYCOMET.",
           "RATE_LIMITED": "Has fet molts canvis seguits. Espera una estona abans de tornar-ho a provar.",
           "FORBIDDEN": "No tens permís per fer-ho."
-        }
+        },
+        "chargeCancel": "Aquestes devolucions les paga l’entitat: KORUM us cobrarà {amount} amb el seu IVA (les despeses de gestió digital retornades i el cost de PAYCOMET d’aquests cobraments i de retornar-los). Es descompta del que quedi d’aquesta venda i, si no n’hi ha prou, la resta queda com a deute amb KORUM.",
+        "chargeChange": "Cada compra que demani els seus diners us costarà uns {perPurchase} amb el seu IVA (les despeses de gestió digital retornades i el cost de PAYCOMET); {purchases, plural, one {com que només hi ha una compra, com a molt {maximum}} other {si ho demanen les # compres, com a molt {maximum}}}. Es descompta del que quedi d’aquesta venda i, si no n’hi ha prou, la resta queda com a deute amb KORUM."
       },
       "closedState": "Esdeveniment cancel·lat: qui va comprar recupera el 100 % i la porteria està tancada.",
       "closedEmpty": "Esdeveniment tancat sense vendes: no hi ha res a retornar i la porteria està tancada.",
@@ -5347,7 +5369,9 @@
           "FORBIDDEN": "No tens permís per fer-ho.",
           "SHORTEN_TOO_LATE": "Ja no es pot escurçar la validesa: els 14 dies per recuperar el que no s’ha gastat endarreririen massa la liquidació (els diners només poden esperar retinguts un temps limitat). Pots allargar-la o cancel·lar la venda."
         },
-        "cancelledStateEmpty": "Venda cancel·lada sense haver venut cap val: no hi ha res a retornar ni a liquidar i el punt és tancat."
+        "cancelledStateEmpty": "Venda cancel·lada sense haver venut cap val: no hi ha res a retornar ni a liquidar i el punt és tancat.",
+        "chargeCancel": "Aquestes devolucions les paga l’entitat: KORUM us cobrarà {amount} amb el seu IVA (les despeses de gestió digital retornades i el cost de PAYCOMET d’aquests cobraments i de retornar-los). Es descompta del que s’ha gastat, que és el que se us liquida i, si no n’hi ha prou, la resta queda com a deute amb KORUM.",
+        "chargeShorten": "Si escurceu la validesa, cada compra que demani el que no ha gastat us costarà uns {perPurchase} amb el seu IVA (les despeses de gestió digital retornades i el cost de PAYCOMET); {purchases, plural, one {com que només hi ha una compra amb vals sense gastar, com a molt {maximum}} other {si ho demanen les # compres amb vals sense gastar, com a molt {maximum}}}. Es descompta del que quedi d’aquesta venda i, si no n’hi ha prou, la resta queda com a deute amb KORUM."
       },
       "pinVouchers": {
         "none": "Aquest punt encara no té PIN: ningú no el pot obrir encara.",
@@ -5827,7 +5851,8 @@
         "RAISED_MISMATCH": "El que ha recaptat una iniciativa no coincideix amb el llibre major",
         "OVER_GOAL_MISMATCH": "El que una campanya ha recaptat de més (i la seva passarel·la) no coincideix amb els seus donatius",
         "CHARGEBACK_MISMATCH": "El que està en revisió o reclamat després d’una retrocessió no coincideix amb els seus casos",
-        "REFUNDS_PAYABLE_MISMATCH": "El que queda per retornar al llibre major no coincideix amb les devolucions aprovades i encara sense fer"
+        "REFUNDS_PAYABLE_MISMATCH": "El que queda per retornar al llibre major no coincideix amb les devolucions aprovades i encara sense fer",
+        "ENTITY_CHARGE_MISMATCH": "El que deu l’entitat per les devolucions que va provocar no coincideix amb els seus càrrecs"
       },
       "stuck": {
         "saving": "Desant…",
@@ -5922,7 +5947,8 @@
           "FUND_CHANGED": "El Fons ja no té el que s’havia de lliurar (un contracàrrec o un cobrament ja repartit)",
           "UNEXPECTED": "Una fallada inesperada: és al registre d’errors",
           "OTHER": "Un altre motiu: mireu-lo a la fitxa de l’entitat",
-          "REFUND_UNDER_REVIEW": "El que no s’ha gastat d’uns vals encara no s’ha retornat, o està retingut: s’allibera o s’anul·la a «Retrocessions en revisió»"
+          "REFUND_UNDER_REVIEW": "El que no s’ha gastat d’uns vals encara no s’ha retornat, o està retingut: s’allibera o s’anul·la a «Retrocessions en revisió»",
+          "CHARGE_TAKES_ALL": "El càrrec per les devolucions que va provocar l’entitat s’ho emporta tot: la venda es tanca sense lliurar res"
         }
       },
       "chargeback": {
@@ -8028,7 +8054,7 @@
       "title": "Cost de devolucions i retrocessions",
       "hint": "De tota la plataforma i des del començament, llegit del llibre major: no segueix els filtres de dalt. Serveix per calibrar la comissió si PAYCOMET cobra per retornar.",
       "refunds": "Devolucions",
-      "refundsDetail": "La comissió de PAYCOMET dels cobraments retornats, el que cobra per retornar-los i el que KORUM hi posa en retornar un cobrament ja liquidat.",
+      "refundsDetail": "La comissió de PAYCOMET dels cobraments retornats, el que cobra per retornar-los i el que KORUM hi posa en retornar un cobrament ja liquidat, menys el que paguen les entitats per les devolucions que provoquen.",
       "chargebacks": "Retrocessions",
       "chargebacksDetail": "El que KORUM va assumir en tancar-les i la taxa de PAYCOMET de cadascuna.",
       "total": "Cost total",
@@ -10139,7 +10165,8 @@
       "AUTO_REFUND_NO_DECISION": "va passar el termini per decidir i la plataforma va retornar els diners",
       "AUTO_REFUND_NO_VOTE": "no es podia votar un projecte més petit i la plataforma va retornar els diners",
       "DEADLINE_WITH_GOAL": "va arribar a la seva data amb la meta aconseguida",
-      "CLOSED_EARLY_BY_ENTITY": "l’entitat la va tancar abans de la seva data"
+      "CLOSED_EARLY_BY_ENTITY": "l’entitat la va tancar abans de la seva data",
+      "CLOSED_BY_CHARGE": "la plataforma la va tancar: el càrrec per les devolucions que va provocar l’entitat es va endur tot el que quedava"
     },
     "actions": {
       "tenant": {
@@ -10210,7 +10237,8 @@
         "split_resolved": "Liquidació: enviament resolt a mà després de comprovar-lo",
         "splits_replanned": "Liquidació: reorganitzats els seus enviaments de diners",
         "updated": "Liquidació demanada de nou amb canvis",
-        "auto_delivered": "Lliurament automàtic d’una campanya: la plataforma en va lliurar els diners sense signatures"
+        "auto_delivered": "Lliurament automàtic d’una campanya: la plataforma en va lliurar els diners sense signatures",
+        "closed_by_charge": "Venda tancada per la plataforma: el càrrec per les devolucions es va endur tot el que quedava"
       },
       "file": {
         "not_available": "Es va demanar un fitxer que no està disponible"
@@ -10513,6 +10541,9 @@
         "case_resolved": "Es va tancar la revisió d’una retrocessió",
         "case_opened_internal": "Revisió oberta d’una retrocessió que no afecta l’entitat",
         "case_resolved_internal": "Revisió tancada d’una retrocessió que no afecta l’entitat"
+      },
+      "entity_charge": {
+        "created": "Càrrec a l’entitat per les devolucions que va provocar"
       }
     },
     "dossier": {
@@ -10549,7 +10580,8 @@
         "terms": "Condicions econòmiques acceptades",
         "textVersions": "Textos anteriors de la fitxa",
         "checkIns": "Lectures del QR a la porta o al punt de bescanvi",
-        "chargebackCase": "Retrocessió en revisió"
+        "chargebackCase": "Retrocessió en revisió",
+        "entityCharge": "Càrrec per les devolucions que va provocar l’entitat"
       },
       "labels": {
         "reference": "Referència de l’expedient",
@@ -10592,14 +10624,22 @@
         "approvedAt": "Aprovada el",
         "executedAt": "Enviada el",
         "gatewayInGoal": "Cost de la passarel·la (de la meta i del que s’ha recaptat de més)",
-        "escrowOut": "Total que va sortir de la guardiola (suma de les tres xifres anteriors)",
+        "escrowOut": "Total que va sortir de la guardiola (suma de les xifres anteriors)",
         "autoDelivered": "Lliurament automàtic, sense signatures, el",
+        "closedByCharge": "Tancada per la plataforma, sense signatures, el",
+        "entityChargeDeducted": "Càrrec per les devolucions que va provocar l’entitat, descomptat",
         "chargebackReference": "Referència del cas",
         "chargebackOpenedAt": "Retrocessió rebuda el",
         "chargebackInReview": "Import en revisió",
         "chargebackClaimable": "Va arribar a l’entitat",
         "chargebackOutcome": "Resultat",
-        "chargebackResolvedAt": "Tancat el"
+        "chargebackResolvedAt": "Tancat el",
+        "entityChargeReference": "Referència del càrrec",
+        "entityChargeCreatedAt": "Creat el",
+        "entityChargeRefunds": "Devolucions que paga",
+        "entityChargeTotal": "Total del càrrec, amb IVA",
+        "entityChargeDeductedAtPayout": "Descomptat de la liquidació",
+        "entityChargeDebt": "Queda com a deute de l’entitat"
       },
       "values": {
         "numbered": "núm. {id} · {name}",
@@ -10615,7 +10655,8 @@
         "notRefunded": "no s’ha retornat res",
         "notYet": "encara no",
         "period": "del {from} al {to}",
-        "noDate": "sense data anotada"
+        "noDate": "sense data anotada",
+        "closedByChargeStatus": "tancada per la plataforma, sense enviament"
       },
       "formats": {
         "BUDGET": "Pressupost",
@@ -10641,6 +10682,7 @@
         "audit": "No hi ha res anotat.",
         "movements": "No hi ha moviments.",
         "splitsMissing": "No consten enviaments d’aquesta liquidació. Cal revisar el llibre major.",
+        "splitsClosedByCharge": "No hi ha enviaments: la venda es va tancar sense diners per a l’entitat.",
         "checkIns": "El QR d’aquesta compra no s’ha llegit mai."
       },
       "contributionGroup": "{type} · {status}: {count, plural, one {# aportació} other {# aportacions}} · {total}",
@@ -10752,7 +10794,8 @@
         "ACTIVITY_FUND_PAYOUT_APPROVAL": "Liquidació del Fons d’activitats aprovada",
         "CHARGEBACK_RESOLUTION": "Tancament d’una retrocessió en revisió",
         "CHARGEBACK_FEE": "Taxa de PAYCOMET per una retrocessió",
-        "REFUND_FEE": "Cost de PAYCOMET per una devolució"
+        "REFUND_FEE": "Cost de PAYCOMET per una devolució",
+        "ENTITY_REFUND_CHARGE": "Càrrec a l’entitat per les devolucions que va provocar"
       },
       "accounts": {
         "PSP_CLEARING": "Diners cobrats que són a Paycomet",
@@ -10778,12 +10821,15 @@
         "CHARGEBACKS_IN_REVIEW": "Actiu: retrocessions d’alguna cosa ja liquidada, en revisió",
         "ORG_CLAIMS_RECEIVABLE": "Actiu: imports reclamats a l’entitat després d’una retrocessió",
         "CHARGEBACK_FEES_EXPENSE": "Despesa: taxes de PAYCOMET per retrocessions",
-        "REFUND_FEES_EXPENSE": "Despesa: cost de PAYCOMET per devolucions"
+        "REFUND_FEES_EXPENSE": "Despesa: cost de PAYCOMET per devolucions",
+        "ORG_CHARGES_RECEIVABLE": "Actiu: el que l’entitat deu per les devolucions que va provocar",
+        "REFUND_FEES_RECOVERED": "Ingrés de KORUM: cost de les devolucions que paga l’entitat que les provoca (sense el seu IVA)"
       },
       "ledgerIntro": {
         "console": "Cada moviment de diners és un assentament amb els seus apunts: allò que suma el deure és igual a allò que suma l’haver. Els assentaments no s’editen ni s’esborren; un error es corregeix amb un altre assentament.",
         "entity": "Allò que entra i allò que surt de la guardiola de la campanya i d’allò que s’ha aprovat per enviar a l’entitat o al seu proveïdor. Els moviments que depenen d’aportacions de famílies (cobraments, allò que afegeix la bossa Matching 2x, devolucions i enviaments) se sumen per tipus per a tota la campanya, entre el primer i l’últim dia, sense l’hora ni l’import de cada aportació. Allò que afegeix la bossa Matching 2x va sense dies ni nombre. Els altres es mostren per dia. No s’editen ni s’esborren; un error es corregeix amb un altre moviment.",
-        "entityGap": "Quan surt de la guardiola més del que s’aprova enviar, la diferència és la comissió de KORUM i el cost de la passarel·la, que ja estaven inclosos a la meta."
+        "entityGap": "Quan surt de la guardiola més del que s’aprova enviar, la diferència és la comissió de KORUM i el cost de la passarel·la, que ja estaven inclosos a la meta.",
+        "entityGapCharge": "En aquesta venda, la diferència inclou també el càrrec per les devolucions que va provocar l’entitat, descomptat en aprovar la liquidació: aquest import no era a la meta."
       },
       "ledgerBalanced": "Comprovat: en {count, plural, one {l’assentament de la llista} other {els # assentaments de la llista}} el deure és igual a l’haver.",
       "ledgerUnbalanced": "ATENCIÓ: {count, plural, one {hi ha # assentament} other {hi ha # assentaments}} a la llista en què el deure no és igual a l’haver.",
@@ -10802,7 +10848,8 @@
         "charged": "Total cobrat",
         "payoutNet": "Import aprovat per al projecte",
         "payoutSent": "Import ja enviat",
-        "refunded": "Import retornat"
+        "refunded": "Import retornat",
+        "entityChargeDeducted": "Càrrec per les devolucions descomptat en liquidar"
       },
       "emailsIntro": "Avisos que la plataforma ha posat a la seva safata de sortida, per tipus d’avís i estat. Aquí no hi consten ni el correu electrònic del destinatari ni el contingut.",
       "emailLine": "{template} · {status} · {count, plural, one {# correu} other {# correus}} · {when}",
@@ -11005,7 +11052,7 @@
           "uncovered": "La passarel·la de pagament torna a retenir-se"
         }
       },
-      "payoutGapMismatch": "ATENCIÓ: de la guardiola va sortir menys que l’import per al projecte i la comissió junts. Cal revisar el llibre major.",
+      "payoutGapMismatch": "ATENCIÓ: de la guardiola va sortir menys que l’import per al projecte, la comissió i el càrrec per les devolucions junts. Cal revisar el llibre major.",
       "matchingAdded": "Allò que ha afegit la bossa Matching 2x d’un comerç: {total}",
       "matchingUndone": "Bossa Matching 2x: allò que va deixar d’afegir en retornar-se donacions",
       "movementLineUncounted": "En tota la campanya · {kind} · {side} · {account} · {total}",
@@ -11051,6 +11098,8 @@
       },
       "autoDeliveryNote": "Lliurament automàtic: la plataforma va enviar tots els diners al compte verificat de l’entitat un cop arribat el seu dia de lliurament automàtic (cinc dies abans que venci el termini de PAYCOMET del seu cobrament més antic), sense signatures, sense la confirmació de la destinació dels diners i sense demanar justificant. Res d’això es demana després.",
       "autoDeliveryNoSignatures": "La liquidació no porta signatures: és un lliurament automàtic.",
+      "closedByChargeNote": "Venda tancada per la plataforma: el que l’entitat paga per les devolucions que va provocar es va endur tot el que quedava, així que no es va enviar res a l’entitat. La va tancar la plataforma, sense signatures (si algú l’havia demanada o signada abans, aquella petició i les seves signatures van deixar de valer); la part del càrrec que la venda no va arribar a cobrir queda com a deute de l’entitat, amb la seva factura.",
+      "closedByChargeNoSignatures": "La liquidació no porta signatures: la va tancar la plataforma perquè el càrrec per les devolucions es va endur tot el que quedava.",
       "checkInLine": {
         "accepted": "{date}: acceptada, {quantity, plural, one {# unitat} other {# unitats}}",
         "refused": "{date}: rebutjada",
@@ -11061,7 +11110,8 @@
         "WON": "Disputa guanyada",
         "ASSUMED_BY_KORUM": "Ho assumeix KORUM",
         "CLAIMED_FROM_ENTITY": "Es reclama a l’entitat"
-      }
+      },
+      "entityChargeIntro": "El que l’entitat paga a KORUM per les devolucions que va provocar en aquesta venda (cancel·lar-la, canviar-ne la data, escurçar la validesa dels vals o vals retornats en 14 dies): les despeses de gestió digital retornades, el cost de la passarel·la i el de cada devolució, amb el seu IVA i la seva factura. Es descompta de la liquidació de la venda; el que no cobreix queda com a deute de l’entitat amb KORUM."
     },
     "dossierUi": {
       "title": "Expedients en PDF",
@@ -11168,7 +11218,10 @@
       "GATEWAY_FEE": "Cost de la passarel·la de pagament (PAYCOMET)",
       "DIGITAL_FEE": "Despeses de gestió digital",
       "PLEDGE_FEE": "Gestió de La meva Guardiola",
-      "SPONSOR_FEE": "Gestió de l’aportació del comerç"
+      "SPONSOR_FEE": "Gestió de l’aportació del comerç",
+      "REFUNDED_DIGITAL_FEE": "Despeses de gestió digital retornades a qui va comprar",
+      "REFUNDED_GATEWAY_FEE": "Cost de la passarel·la de pagament (PAYCOMET) del que s’ha retornat",
+      "REFUND_COST": "Cost de les devolucions (PAYCOMET)"
     },
     "totals": "Totals",
     "base": "Base imposable",
@@ -11179,7 +11232,8 @@
     "note": {
       "purchase": "Aquesta factura és del servei de gestió de la plataforma KORUM. El preu de les entrades o dels vals, o l’aportació, el rep l’entitat i no forma part d’aquesta factura.",
       "payout": "Aquesta factura recull el que la plataforma KORUM va retenir en liquidar la campanya: la seva comissió, el manteniment i el cost de la passarel·la de pagament, que KORUM paga a PAYCOMET. El que va rebre l’entitat no forma part d’aquesta factura.",
-      "sponsor": "Aquesta factura és de la gestió de la plataforma KORUM sobre l’aportació del comerç. L’aportació la rep l’entitat i no forma part d’aquesta factura."
+      "sponsor": "Aquesta factura és de la gestió de la plataforma KORUM sobre l’aportació del comerç. L’aportació la rep l’entitat i no forma part d’aquesta factura.",
+      "entityCharge": "Aquesta factura recull el que l’entitat paga a la plataforma KORUM per les devolucions que va provocar en una venda: les despeses de gestió digital retornades a qui va comprar, amb l’IVA inclòs, i el cost de la passarel·la de pagament i de les devolucions, que KORUM paga a PAYCOMET, amb l’IVA a sobre."
     },
     "generated": "Document generat el {date}."
   }

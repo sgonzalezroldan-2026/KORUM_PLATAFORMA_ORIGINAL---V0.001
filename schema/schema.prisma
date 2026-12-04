@@ -472,6 +472,8 @@ enum LedgerAccount {
   ORG_CLAIMS_RECEIVABLE // Activo: lo que KORUM reclama a una entidad tras cerrar un contracargo por engaño o incumplimiento (Sprint 5.19b); se cobra con el Sprint 5.20c
   CHARGEBACK_FEES_EXPENSE // Gasto: tasas que PAYCOMET cobra por cada contracargo (Sprint 5.19b, decisión 72)
   REFUND_FEES_EXPENSE // Gasto: lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisiones 72 y 175)
+  ORG_CHARGES_RECEIVABLE // Activo: lo que la entidad debe a KORUM por las devoluciones que provoca y que su venta no cubrió (Sprint 5.20b2, decisiones 63, 69, 70 y 179), por entidad; se cobra con el Sprint 5.20c
+  REFUND_FEES_RECOVERED // Ingreso: el coste de las devoluciones que la entidad paga a KORUM cuando las provoca ella (Sprint 5.20b2, decisión 180)
 }
 
 enum LedgerDirection {
@@ -502,6 +504,7 @@ enum LedgerJournalKind {
   CHARGEBACK_RESOLUTION // Cierre de un caso de contracargo: ganado ante el banco, lo asume KORUM o se reclama a la entidad (Sprint 5.19b)
   CHARGEBACK_FEE // Tasa de PAYCOMET por un contracargo (Sprint 5.19b, decisión 72)
   REFUND_FEE // Coste de PAYCOMET por una devolución (Sprint 5.20a3, decisión 175)
+  ENTITY_REFUND_CHARGE // Cargo a la entidad por las devoluciones que provoca: gestión devuelta, pasarela y coste de devolver, con su IVA (Sprint 5.20b2)
 }
 
 // --- Plataforma, privacidad y operación --------------------------------------
@@ -1104,6 +1107,7 @@ model Organization {
   exemptionLots         ExemptionLot[]
   exemptCampaignReviews ExemptCampaignReview[]
   chargebackCases       ChargebackCase[]
+  entityRefundCharges   EntityRefundCharge[]
   tariffAcceptances     TariffAcceptance[]
   textVersions          InitiativeTextVersion[]
 }
@@ -1503,6 +1507,7 @@ model Initiative {
   exemptEvidenceFile  FileAsset?                 @relation("InitiativeExemptEvidence", fields: [exemptEvidenceFileId], references: [id], onDelete: SetNull)
   exemptReviews       ExemptCampaignReview[]
   chargebackCases     ChargebackCase[]
+  entityRefundCharge  EntityRefundCharge?
   courses             InitiativeCourseProgress[]
   sponsors            Sponsor[]
   sponsorAllocations  SponsorAllocation[]
@@ -2027,6 +2032,9 @@ model Contribution {
   /// pago la paga KORUM, así que el cobro la guarda a 0 (`overGoalGatewayCents`) aunque KORUM la deje de cubrir mientras el banco lo confirma.
   gatewayCoverPromised       Boolean               @default(false)
   totalChargedCents          Int
+  /// Parte fija del coste de PAYCOMET de este cobro, con la tarifa de su entidad al cobrarlo (Sprint 5.20b2, decisión 185): si se devuelve solo una parte, la
+  /// entidad que la provoca paga el fijo entero y el porcentaje en proporción a lo devuelto. Vacío en los cobros anteriores (se calcula con la tarifa vigente).
+  gatewayFixedCents          Int?
   isTaxDeductible            Boolean               @default(false)
   /// Datos del donante para el Modelo 182 (solo DONATION en entidades ley49 verificadas).
   donorFullName              String?
@@ -2326,6 +2334,9 @@ model EscrowPayout {
   /// Entrega automática (Sprint 5.19a2, decisión 148): cuándo la aprobó la plataforma, sin firmas ni confirmación del destino, cinco días antes de que venciera
   /// la ventana de PAYCOMET del cobro más antiguo. Solo se pone al aprobarla; con ella, `requestedById` y `purposeConfirmedAt` van vacíos.
   autoDeliveredAt       DateTime?
+  /// Venta cerrada por el cargo a la entidad (Sprint 5.20b2, decisión 184): las devoluciones que provocó se llevan todo lo que quedaba y la plataforma la cierra
+  /// sola, sin firmas ni confirmación del destino, con neto 0 y su cargo descontado. Solo se pone al crearla o reescribirla, junto con su aprobación.
+  closedByChargeAt      DateTime?
   netPaidCents          Int
   korumFeeSettledCents  Int
   /// Cuenta destino fijada al aprobar: las firmas valen para esa cuenta, aunque la entidad cambie la suya después.
@@ -2344,6 +2355,7 @@ model EscrowPayout {
   invoices              Invoice[]
   ledgerJournals        LedgerJournal[]
   splits                EscrowPayoutSplit[]
+  entityRefundCharge    EntityRefundCharge?
 }
 
 /// Un reparto de una liquidación: Paycomet reparte cobro a cobro, y cada cobro tiene su ventana de 90 días.
@@ -2479,6 +2491,8 @@ model Invoice {
   payoutId                 Int?
   /// La compra (entradas, vales o cobro de Mi Hucha) de una factura simplificada o de su rectificativa (Sprint 5.20b): la factura sigue a lo que dice el libro mayor de ese cobro.
   contributionId           Int?
+  /// Cargo a la entidad por las devoluciones que provocó (Sprint 5.20b2): su factura completa.
+  entityRefundChargeId     Int?
   /// Nombre o razón social del destinatario. Vacío en una simplificada (art. 7 RD 1619/2012) y en una factura con el plazo de conservación cumplido.
   recipientName            String?
   /// NIF del destinatario, cifrado con su número de factura como contexto. No forma parte de la huella Veri*factu (solo el del emisor).
@@ -2506,6 +2520,7 @@ model Invoice {
   sponsor                  Sponsor?               @relation(fields: [sponsorId], references: [id], onDelete: Restrict)
   payout                   EscrowPayout?          @relation(fields: [payoutId], references: [id], onDelete: Restrict)
   contribution             Contribution?          @relation(fields: [contributionId], references: [id], onDelete: Restrict)
+  entityRefundCharge       EntityRefundCharge?    @relation(fields: [entityRefundChargeId], references: [id], onDelete: Restrict)
   pdfFile                  FileAsset?             @relation("InvoicePdf", fields: [pdfFileId], references: [id], onDelete: Restrict)
   rectifiesInvoice         Invoice?               @relation("InvoiceRectification", fields: [rectifiesInvoiceId], references: [id], onDelete: Restrict)
   rectifications           Invoice[]              @relation("InvoiceRectification")
@@ -2513,6 +2528,7 @@ model Invoice {
 
   @@index([rectifiesInvoiceId])
   @@index([contributionId])
+  @@index([entityRefundChargeId])
   @@index([payoutId])
   @@index([series, id])
   @@index([organizationId, id])
@@ -2532,6 +2548,12 @@ enum InvoiceLineKind {
   PLEDGE_FEE
   /// Gestión de un comercio (IVA encima).
   SPONSOR_FEE
+  /// Cargo a la entidad (Sprint 5.20b2): Gastos de gestión digital devueltos a quien compró, con su IVA dentro, como se cobraron.
+  REFUNDED_DIGITAL_FEE
+  /// Cargo a la entidad: coste de la pasarela de pago de lo devuelto, con su IVA encima (decisiones 180 y 185).
+  REFUNDED_GATEWAY_FEE
+  /// Cargo a la entidad: coste de cada devolución que cobra PAYCOMET, con su IVA encima (decisión 180).
+  REFUND_COST
 }
 
 /// Línea de una factura: base, cuota y total en céntimos (Sprint 5.20b). La suma de las líneas es la de la factura; en una rectificativa, en negativo.
@@ -2915,41 +2937,77 @@ enum ChargebackClaimReason {
 /// entidad y, al terminar, lo cierra con su segundo factor: ganado, lo asume KORUM o se reclama a la entidad lo que llegó a la campaña (`claimableCents`,
 /// que se cobra con el Sprint 5.20c). Un caso por cobro; sus cifras no cambian y, cerrado, nada cambia (lo vigila la base de datos).
 model ChargebackCase {
-  id             Int                    @id @default(autoincrement())
-  contributionId Int                    @unique
-  organizationId String
-  initiativeId   Int
-  kind           ChargebackCaseKind
-  status         ChargebackCaseStatus   @default(OPEN)
+  id               Int                    @id @default(autoincrement())
+  contributionId   Int                    @unique
+  organizationId   String
+  initiativeId     Int
+  kind             ChargebackCaseKind
+  status           ChargebackCaseStatus   @default(OPEN)
   /// Lo que el banco retiró: el cobro entero (céntimos).
-  chargedCents   Int
+  chargedCents     Int
   /// Lo que quedó en revisión (céntimos): la parte del contracargo que ya no estaba en la hucha. Solo si es el cobro entero se puede cerrar como ganado.
-  amountCents    Int
+  amountCents      Int
   /// La parte de lo anterior que llegó a la entidad (lo que entró en la campaña, sin lo que era de KORUM): lo único que se le puede reclamar. 0 si ya estaba devuelto.
-  claimableCents Int
+  claimableCents   Int
   /// El asiento salió de la hucha: un comercio cuyo dinero llegó a la entidad por otras campañas o por el Fondo de actividades (no por la liquidación de esta campaña).
-  fromEscrow     Boolean                @default(false)
+  fromEscrow       Boolean                @default(false)
   /// Tasa de PAYCOMET asentada con este contracargo (copia de la configuración de ese momento).
-  feeCents       Int                    @default(0)
+  feeCents         Int                    @default(0)
   /// Cuándo confirmó PAYCOMET el cobro (la fecha de su asiento): la que se presenta en la disputa y la que ve la entidad.
-  chargedAt      DateTime
-  openedAt       DateTime
+  chargedAt        DateTime
+  openedAt         DateTime
   /// Cuándo se pidió información a quienes firman (si se les escribió): solo si algo de ese dinero llegó a la entidad.
-  entityAskedAt  DateTime?
-  outcome        ChargebackOutcome?
-  claimReason    ChargebackClaimReason?
+  entityAskedAt    DateTime?
+  outcome          ChargebackOutcome?
+  claimReason      ChargebackClaimReason?
   /// Lo que se reclama a la entidad: siempre `claimableCents` (decisión del promotor, 2026-12-01).
-  claimedCents   Int?
+  claimedCents     Int?
   /// Explicación que recibe la entidad con el resultado (sin datos de quien pagó).
-  explanation    String?
-  resolvedAt     DateTime?
-  resolvedById   String?
+  explanation      String?
+  resolvedAt       DateTime?
+  resolvedById     String?
   /// Cuándo se envió el resultado a quienes firman (si salió algún email); vacío si el caso no le afecta o no tenía a quién escribir.
   resultNotifiedAt DateTime?
-  contribution   Contribution           @relation(fields: [contributionId], references: [id], onDelete: Restrict)
-  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  initiative     Initiative             @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  contribution     Contribution           @relation(fields: [contributionId], references: [id], onDelete: Restrict)
+  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  initiative       Initiative             @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
 
   @@index([status, openedAt])
   @@index([organizationId])
+}
+
+// --- Cargos a la entidad por las devoluciones que provoca (Sprint 5.20b2, decisiones 63, 69, 70, 179, 180 y 184 a 186) -------------------------------------
+
+/// Lo que la entidad paga a KORUM por las devoluciones que provocó en un evento o una venta de vales: cancelarla, cambiar su fecha, acortar la validez de sus
+/// vales o los vales devueltos en 14 días (nunca lo que devuelve KORUM por una suspensión). Uno por iniciativa, que nace una sola vez: al liquidarla (y se
+/// descuenta de lo que queda), al terminar de devolverse una que se queda sin dinero (todo es deuda) o cuando el cargo se lo lleva todo y la plataforma la
+/// cierra sola (decisión 184). No se retoca ni se borra; lo que la entidad pague de la deuda lo lleva el libro mayor (Sprint 5.20c).
+model EntityRefundCharge {
+  id                 Int           @id @default(autoincrement())
+  organizationId     String
+  initiativeId       Int           @unique
+  /// La liquidación de la que se descuenta (vacío si no hubo ninguna: todo es deuda).
+  payoutId           Int?          @unique
+  /// Devoluciones que cuenta (enteras y de lo no gastado de unos vales).
+  refunds            Int
+  /// Gastos de gestión digital devueltos, con su IVA dentro (como se cobraron), y esa cuota.
+  digitalFeeCents    Int
+  digitalFeeVatCents Int
+  /// Coste de PAYCOMET de lo devuelto (sin IVA) y su IVA encima: el fijo entero de cada cobro y el porcentaje en proporción a lo devuelto (decisión 185).
+  gatewayCents       Int
+  gatewayVatCents    Int
+  /// Coste de las devoluciones que cobra PAYCOMET (sin IVA) y su IVA encima: el asentado o, si aún no se ha confirmado, el del motor de reglas.
+  refundCostCents    Int
+  refundCostVatCents Int
+  totalCents         Int
+  /// Lo que se descuenta de la liquidación de la venta y lo que queda como deuda de la entidad: suman `totalCents`.
+  deductedCents      Int
+  debtCents          Int
+  createdAt          DateTime      @default(now())
+  organization       Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  initiative         Initiative    @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  payout             EscrowPayout? @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  invoices           Invoice[]
+
+  @@index([organizationId, id])
 }

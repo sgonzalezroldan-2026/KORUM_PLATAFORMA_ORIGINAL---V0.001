@@ -26,6 +26,8 @@ export type PayoutBlockCode =
   | 'AUTO_NOT_DUE'
   /** Entrega automática: tras las comisiones no queda nada que entregar a la entidad. */
   | 'NOTHING_TO_PAY'
+  /** El cargo por las devoluciones que provocó la entidad se lleva todo (Sprint 5.20b2): no hay nada que entregar; la venta la cierra la plataforma. */
+  | 'CHARGE_TAKES_ALL'
   | 'WRONG_STATUS';
 
 export class PayoutNotAllowedError extends Error {

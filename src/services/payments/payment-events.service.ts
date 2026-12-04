@@ -121,10 +121,13 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
   // Una donación cuenta en el ejercicio en que se **cobra** (hora de España), no en el que se empezó a pagar: la iniciada el 31-12 a las 23:58 y
   // confirmada pasada la medianoche es del año nuevo para el Modelo 182 y el certificado.
   const fiscalYear = contribution.type === 'DONATION' ? spanishFiscalYear(occurredAt) : contribution.fiscalYear;
+  // El coste de PAYCOMET de la entidad del cobro: el suyo propio, si lo tiene, o el global (Sprint 5.20a2, decisión 172). Su parte fija se guarda con el cobro
+  // (Sprint 5.20b2, decisión 185): si la entidad provoca la devolución de solo una parte, paga ese fijo entero y el porcentaje en proporción.
+  const gateway = await loadGatewayRates(tx, contribution.organizationId);
   // Dos notificaciones distintas del mismo pedido no pueden acreditarlo dos veces.
   const { count } = await tx.contribution.updateMany({
     where: { id: contribution.id, status: { in: ['PENDING', 'FAILED'] } },
-    data: { status: 'COMPLETED', paycometAuthCode: notification.authCode, fiscalYear }
+    data: { status: 'COMPLETED', paycometAuthCode: notification.authCode, fiscalYear, gatewayFixedCents: gateway.fixedCents }
   });
   if (count === 0) return;
   // El primer cobro de Mi Hucha guarda la tarjeta y activa la aportación mensual, vaya donde vaya el dinero de ese mes.
@@ -146,8 +149,6 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
     })
   });
 
-  // El coste de PAYCOMET de la entidad del cobro: el suyo propio, si lo tiene, o el global (Sprint 5.20a2, decisión 172).
-  const gateway = await loadGatewayRates(tx, contribution.organizationId);
   const gatewayFeeCents = bpsOf(contribution.totalChargedCents, gateway.pctBps) + gateway.fixedCents;
   if (gatewayFeeCents > 0) {
     await postJournal(tx, { ...common, idempotencyKey: `payment:gateway:${order}`, kind: 'GATEWAY_FEE', description: `Comisión de Paycomet de ${order}`, lines: gatewayFeeLines(contribution.organizationId, gatewayFeeCents) });

@@ -110,7 +110,7 @@ describe('QA-PAY26 · avisos de riesgo en el motor de reglas', () => {
   });
 });
 
-const facts = { refundedGatewayCents: 1_200, refundLossesCents: 0, refundFeesCents: 300, chargebackLossesCents: 2_680, chargebackFeesCents: 1_500, failedCampaigns: 2, failedCampaignsCostCents: 901, achievedCommissionCents: 10_000 };
+const facts = { refundedGatewayCents: 1_200, refundLossesCents: 0, refundFeesCents: 300, recoveredFromEntitiesCents: 0, chargebackLossesCents: 2_680, chargebackFeesCents: 1_500, failedCampaigns: 2, failedCampaignsCostCents: 901, achievedCommissionCents: 10_000 };
 
 describe('QA-FIN11 · coste de devoluciones y contracargos en el negocio', () => {
   it('enseña el coste, la campaña fallida media y que la comisión lo cubre', () => {

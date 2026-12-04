@@ -43,7 +43,11 @@ export const ACCOUNT_RULES: Record<LedgerAccount, AccountRule> = {
   ORG_CLAIMS_RECEIVABLE: { nature: 'ASSET', requires: ['organizationId'] },
   CHARGEBACK_FEES_EXPENSE: { nature: 'EXPENSE', requires: [] },
   // Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175): coste de KORUM, como la tasa por contracargo.
-  REFUND_FEES_EXPENSE: { nature: 'EXPENSE', requires: [] }
+  REFUND_FEES_EXPENSE: { nature: 'EXPENSE', requires: [] },
+  // Lo que la entidad paga a KORUM por las devoluciones que provoca (Sprint 5.20b2, decisiones 63, 69, 70 y 179): lo que su venta no cubrió queda como deuda,
+  // por entidad, y el coste de devolver que recupera KORUM. La gestión y la pasarela vuelven a sus cuentas de siempre.
+  ORG_CHARGES_RECEIVABLE: { nature: 'ASSET', requires: ['organizationId'] },
+  REFUND_FEES_RECOVERED: { nature: 'REVENUE', requires: [] }
 };
 
 /** Cuentas que crecen al DEBE. */

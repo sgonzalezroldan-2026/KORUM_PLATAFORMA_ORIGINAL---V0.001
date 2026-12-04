@@ -77,6 +77,7 @@ const facts = (overrides: Partial<RefundCostFacts> = {}): RefundCostFacts => ({
   refundedGatewayCents: 0,
   refundLossesCents: 0,
   refundFeesCents: 0,
+  recoveredFromEntitiesCents: 0,
   chargebackLossesCents: 0,
   chargebackFeesCents: 0,
   failedCampaigns: 0,
@@ -99,6 +100,14 @@ describe('QA-FIN11 · coste de devoluciones y contracargos (decisión 72)', () =
     expect(summary.refundsCostCents).toBe(10_200);
     expect(summary.chargebacksCostCents).toBe(2_500);
     expect(summary.totalCostCents).toBe(12_700);
+  });
+
+  it('lo que pagan las entidades por las devoluciones que provocan rebaja su coste, sin bajar nunca de 0 (Sprint 5.20b2)', () => {
+    expect(summarizeRefundCosts(facts({ refundedGatewayCents: 900, refundFeesCents: 200, recoveredFromEntitiesCents: 700 })).refundsCostCents).toBe(400);
+    // La pasarela de lo no gastado de unos vales se recupera y no estaba en `refundedGatewayCents`: el coste se queda en 0.
+    const summary = summarizeRefundCosts(facts({ refundedGatewayCents: 100, recoveredFromEntitiesCents: 160, chargebackFeesCents: 50 }));
+    expect(summary.refundsCostCents).toBe(0);
+    expect(summary.totalCostCents).toBe(50);
   });
 
   it('si la comisión no lo cubre, dice cuánto falta', () => {

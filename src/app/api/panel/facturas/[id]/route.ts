@@ -9,7 +9,7 @@ import { findOrganizationIdBySlug } from '@/repositories/organization.repository
 import { TenantAccessError } from '@/repositories/tenant-guard';
 
 /**
- * Factura de KORUM de una liquidación de la entidad, en PDF (Sprint 5.20b, decisión 50): la persona sale de la sesión (firmante con segundo factor) y la
+ * Factura de KORUM de una liquidación de la entidad, o del cargo por las devoluciones que provocó (Sprint 5.20b2), en PDF (Sprint 5.20b, decisión 50): la persona sale de la sesión (firmante con segundo factor) y la
  * entidad, de su `orgSlug`. Una factura de otra entidad, de un comercio o de una compra responde igual que una que no existe. Solo lectura (`GET`).
  */
 

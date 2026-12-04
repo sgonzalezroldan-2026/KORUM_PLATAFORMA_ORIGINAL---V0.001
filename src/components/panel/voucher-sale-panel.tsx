@@ -1,11 +1,14 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cancelVoucherSaleAction, changeVoucherDatesAction, type VoucherSaleResult } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/taquilla/actions';
 import { FormAlert, primaryButton, secondaryButton } from '@/components/auth/auth-ui';
+import { formatCents } from '@/core/finance/money';
 import { useRouter } from '@/i18n/navigation';
+import { isLocale } from '@/i18n/routing';
 import type { VoucherSaleView } from '@/repositories/gate-admin.repository';
+import type { EntityChargeWarning } from '@/services/payments/entity-charge-estimate';
 
 /**
  * Fechas y cancelación de una venta de vales en «Taquilla y portería» (Sprint 5.14c; decisiones 32, 49, 67, 69 y 71 del promotor).
@@ -15,6 +18,8 @@ import type { VoucherSaleView } from '@/repositories/gate-admin.repository';
  * - **Cancelar:** los vales dejan de valer y nadie más compra. Antes de liquidar, la plataforma devuelve a cada persona lo que no haya gastado y lo gastado se
  *   liquida a la entidad; después, avisamos a quien tiene vales sin gastar de que os pida a vosotros la devolución. Pide confirmación (avisa por email y no se deshace); el foco va al aviso, no al botón que
  *   cancela. Solo quienes firman, con segundo factor.
+ * - **Lo que cuesta (Sprint 5.20b2, decisión 186):** antes de cancelar, el cargo exacto por esas devoluciones; al acortar la validez, lo que costaría cada compra que
+ *   pida lo no gastado y lo máximo. Ya liquidada, de lo que pase responde la entidad sin la plataforma y no hay cargo.
  */
 
 type Mode = 'idle' | 'dates' | 'cancel';
@@ -28,11 +33,15 @@ interface PanelProps {
   ticketsSold: number;
   sale: VoucherSaleView;
   canAct: boolean;
+  /** Lo que pagará la entidad por las devoluciones si cancela, o si acorta la validez (Sprint 5.20b2, decisión 186). */
+  chargeWarning: EntityChargeWarning | null;
 }
 
-export function VoucherSalePanel({ orgSlug, saleId, ticketsSold, sale, canAct }: PanelProps) {
+export function VoucherSalePanel({ orgSlug, saleId, ticketsSold, sale, canAct, chargeWarning }: PanelProps) {
   const t = useTranslations('panel.gate.vouchers');
   const format = useFormatter();
+  const locale = useLocale();
+  const money = (cents: number) => formatCents(cents, isLocale(locale) ? locale : 'es');
   const router = useRouter();
   const closeId = useId();
   const validId = useId();
@@ -98,6 +107,8 @@ export function VoucherSalePanel({ orgSlug, saleId, ticketsSold, sale, canAct }:
   const cancelSale = () => run(() => cancelVoucherSaleAction(orgSlug, { initiativeId: saleId }), (result) => t(result.settled ? 'cancelledSettled' : ticketsSold > 0 ? 'cancelledWithSales' : 'cancelledEmpty'));
 
   const unchanged = (closeDay === sale.closeDay || !sale.canChangeClose) && validDay === sale.validDay;
+  // Acortar la validez abre 14 días para recuperar lo no gastado: el aviso de lo que costaría solo sale mientras se acorta.
+  const shortening = validDay !== '' && validDay < sale.validDay && !sale.settled;
   // El mínimo de la validez sigue al cierre elegido (un vale no caduca mientras se vende).
   const validMin = closeDay > sale.validMinDay ? closeDay : sale.validMinDay;
 
@@ -142,6 +153,14 @@ export function VoucherSalePanel({ orgSlug, saleId, ticketsSold, sale, canAct }:
           <p id={datesHintId} className="text-sm text-ink-soft">
             {t(sale.settled ? 'datesHintSettled' : sale.canChangeClose ? 'datesHint' : 'datesHintClosed', { count: ticketsSold, closeMax: dayText(sale.closeMaxDay), validMax: dayText(sale.validMaxDay) })}
           </p>
+          {/* La región viva está siempre: un lector de pantalla no anuncia una que nace ya llena. */}
+          <div role="status" aria-live="polite">
+            {shortening && chargeWarning && chargeWarning.maximumCents > 0 ? (
+              <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="voucher-shorten-charge">
+                {t('chargeShorten', { perPurchase: money(chargeWarning.perPurchaseCents), purchases: chargeWarning.purchases, maximum: money(chargeWarning.maximumCents) })}
+              </p>
+            ) : null}
+          </div>
           <button type="button" className={primaryButton} disabled={busy || unchanged || closeDay === '' || validDay === ''} onClick={() => void saveDates()} data-testid="voucher-dates-confirm">
             {unchanged ? t('datesChoose') : t('datesConfirm')}
           </button>
@@ -153,6 +172,7 @@ export function VoucherSalePanel({ orgSlug, saleId, ticketsSold, sale, canAct }:
         <div ref={cancelBoxRef} tabIndex={-1} role="alertdialog" aria-labelledby={cancelTextId} className="flex flex-col gap-2 rounded-xl border-2 border-red-700 p-3" data-testid="voucher-cancel-confirm">
           <p id={cancelTextId} className="font-semibold">
             {t(sale.settled ? 'cancelWarningSettled' : 'cancelWarning', { count: ticketsSold })}
+            {!sale.settled && chargeWarning && chargeWarning.cancelCents > 0 ? ` ${t('chargeCancel', { amount: money(chargeWarning.cancelCents) })}` : null}
           </p>
           <button type="button" className={DANGER_BUTTON} disabled={busy} onClick={() => void cancelSale()} data-testid="voucher-cancel-yes">
             {t('cancelYes')}

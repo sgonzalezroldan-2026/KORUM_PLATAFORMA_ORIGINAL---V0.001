@@ -69,6 +69,24 @@ export async function withE2eDb<T>(fn: (client: pg.Client) => Promise<T>): Promi
   }
 }
 
+/** Candado de la base (de sesión) que comparten las pruebas que pasan `SPLIT_WINDOW_GUARD` y las que miran una venta antes de que esa tarea la cierre. */
+const CHARGE_CLOSINGS_LOCK = 520_202;
+
+/**
+ * La tarea diaria `SPLIT_WINDOW_GUARD` cierra sola, en toda la base, las ventas que el cargo a la entidad se lleva enteras (Sprint 5.20b2): una prueba que la
+ * pasa a la vez que otra mira su venta antes del cierre se la cerraría. Mientras dura `fn`, ninguna otra prueba la pasa (las dos esperan este candado).
+ */
+export async function holdingChargeClosings<T>(fn: () => Promise<T>): Promise<T> {
+  return withE2eDb(async (client) => {
+    await client.query('SELECT pg_advisory_lock($1)', [CHARGE_CLOSINGS_LOCK]);
+    try {
+      return await fn();
+    } finally {
+      await client.query('SELECT pg_advisory_unlock($1)', [CHARGE_CLOSINGS_LOCK]);
+    }
+  });
+}
+
 async function runWithE2eDb<T>(fn: (client: pg.Client) => Promise<T>): Promise<T> {
   const url = new URL(e2eDatabaseUrl());
   url.searchParams.delete('schema');

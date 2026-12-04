@@ -25,6 +25,7 @@ const PAYOUT_VIEW = {
   requestedById: true,
   purposeConfirmedAt: true,
   autoDeliveredAt: true,
+  closedByChargeAt: true,
   providerInvoiceFileId: true,
   providerInvoiceFile: INVOICE_VIEW,
   netPaidCents: true,
@@ -37,7 +38,7 @@ const PAYOUT_VIEW = {
 
 export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'payout.read', targetType: 'Organization' });
-  const [organization, ready, history] = await Promise.all([
+  const [organization, ready, history, charges, chargeTotals] = await Promise.all([
     db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { legalName: true, kybStatus: true, archivedAt: true, paycometSplitId: true, signatureMode: true, generalEmail: true } }),
     db.initiative.findMany({
       where: { organizationId, status: 'GOAL_REACHED' },
@@ -55,9 +56,28 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
         // La factura de KORUM por lo retenido (Sprint 5.20b, decisión 50) y sus rectificativas: la entidad la descarga desde aquí.
         invoices: { where: { invoiceType: 'F1' }, select: { id: true, invoiceNumber: true }, take: 1 }
       }
-    })
+    }),
+    // Lo que la entidad paga por las devoluciones que provocó (Sprint 5.20b2): cada cargo con lo descontado, lo que queda como deuda y su factura.
+    db.entityRefundCharge.findMany({
+      where: { organizationId, totalCents: { gt: 0 } },
+      orderBy: { id: 'desc' },
+      take: PAYOUT_HISTORY_SHOWN,
+      select: {
+        id: true,
+        createdAt: true,
+        refunds: true,
+        totalCents: true,
+        deductedCents: true,
+        debtCents: true,
+        payoutId: true,
+        initiative: { select: { id: true, title: true, walletEscrowId: true } },
+        invoices: { where: { invoiceType: 'F1' }, select: { id: true, invoiceNumber: true }, take: 1 }
+      }
+    }),
+    // De todos sus cargos, no solo de los que caben en la lista: cuántos hay y lo que queda como deuda (hasta el Sprint 5.20c, solo se ve aquí).
+    db.entityRefundCharge.aggregate({ where: { organizationId, totalCents: { gt: 0 } }, _count: { _all: true }, _sum: { debtCents: true } })
   ]);
-  return { organization, ready, history };
+  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all, debtCents: chargeTotals._sum.debtCents ?? 0 } };
 }
 
 /** Enlace de firma vigente de esta persona para la liquidación (para decirle que ya lo tiene en su email y hasta cuándo vale). */

@@ -19,7 +19,8 @@ import { approveRefundInTx, loadLockedContribution, payinEntriesOf } from '@/ser
  * - Fuera de esos plazos, o con todos los vales gastados, no se devuelve: lo no gastado se queda en la entidad para su causa. Vale también con la venta cancelada
  *   por la entidad (la plataforma ya devuelve sola lo no gastado si no se había liquidado).
  * - Se aprueba aquí, con la venta y el pase bloqueados (un canje simultáneo espera y después ve el pase anulado), y se envía a Paycomet al momento; si no se
- *   puede, la tarea `MASS_REFUND` lo recoge. Hasta el Sprint 5.20b, la gestión devuelta y el coste de la devolución los asume KORUM (decisión 70).
+ *   puede, la tarea `MASS_REFUND` lo recoge. La gestión devuelta, la pasarela y el coste de la devolución
+ *   los paga la entidad, con su IVA (Sprint 5.20b2, decisión 70: `services/payments/entity-charge.ts`).
  * - Con límite de intentos por red (el de los enlaces de devolución). La auditoría guarda la serie del pase, cuántos vales y cuánto, nunca quién.
  */
 

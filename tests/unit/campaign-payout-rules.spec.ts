@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { payoutFigures, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, requestCampaignPayoutSchema } from '@/core/payouts/campaign-payout-rules';
 
 /** Campaña con presupuesto sin nada recaudado de más (Sprint 5.17b): los campos de la reserva adicional, a cero. */
-const NO_SURPLUS_INPUT = { format: 'BUDGET' as 'BUDGET' | 'TICKETING', goalCents: 0, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0, gatewayVatOnTop: false };
+const NO_SURPLUS_INPUT = { format: 'BUDGET' as 'BUDGET' | 'TICKETING', goalCents: 0, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0, gatewayVatOnTop: false, entityChargeCents: 0 };
 
 /**
  * Sprint 4.4a · reglas puras de la liquidación de una campaña: cifras al céntimo y petición estricta. Desde el Sprint 5.19 (decisiones 36 y 149) la petición ya
@@ -15,8 +15,9 @@ describe('cifras de la liquidación al céntimo', () => {
   it('neto = recaudado − (tramo + mantenimiento) − pasarela de la meta; si KORUM absorbe la pasarela, no se descuenta', () => {
     const base = { ...NO_SURPLUS_INPUT, raisedCents: 583_300, goalCents: 583_300, bracketFeeCents: 14_440, maintFeeCents: 0, gatewayFeeCents: 7_860, absorbsGatewayCostByKorum: false };
     const none = { surplusCents: 0, surplusFeeCents: 0, surplusGatewayCents: 0, surplusNetCents: 0 };
-    expect(payoutFigures(base)).toEqual({ netPaidCents: 561_000, korumFeeSettledCents: 14_440, gatewayInGoalCents: 7_860, surplus: none });
-    expect(payoutFigures({ ...base, absorbsGatewayCostByKorum: true })).toEqual({ netPaidCents: 568_860, korumFeeSettledCents: 14_440, gatewayInGoalCents: 0, surplus: none });
+    const noCharge = { totalCents: 0, deductedCents: 0, debtCents: 0 };
+    expect(payoutFigures(base)).toEqual({ netPaidCents: 561_000, korumFeeSettledCents: 14_440, gatewayInGoalCents: 7_860, surplus: none, entityCharge: noCharge });
+    expect(payoutFigures({ ...base, absorbsGatewayCostByKorum: true })).toEqual({ netPaidCents: 568_860, korumFeeSettledCents: 14_440, gatewayInGoalCents: 0, surplus: none, entityCharge: noCharge });
   });
 
   it('desde el Sprint 5.17b lo recaudado de más lleva la comisión de la campaña y la pasarela de esos pagos (decisiones 68 y 128)', () => {
