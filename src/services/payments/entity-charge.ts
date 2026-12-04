@@ -11,10 +11,11 @@ import {
   type RefundForCharge
 } from '@/core/finance/entity-refund-charge';
 import { postJournal } from '@/core/finance/ledger.service';
-import { payoutFigures, type PayoutFigures, type PayoutFiguresInput } from '@/core/payouts/campaign-payout-rules';
+import { payoutFigures, type DebtCollectionInput, type PayoutFigures, type PayoutFiguresInput } from '@/core/payouts/campaign-payout-rules';
 import { refundFeeKey } from '@/core/finance/refund-costs';
 import type { Db } from '@/lib/db';
 import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
+import { createEntityDebtInTx, debtInputFor } from '@/services/debts/entity-debts';
 import { issueEntityChargeInvoiceInTx } from '@/services/invoicing/entity-charge-invoice';
 import { loadRefundFee } from './refund-fee';
 
@@ -28,7 +29,8 @@ import { loadRefundFee } from './refund-fee';
  *   de esa devolución, tal como se devolvió; la pasarela, del asiento del coste de PAYCOMET de su cobro; el coste de devolver, del asiento de la devolución o,
  *   si aún no se ha confirmado, del motor de reglas de hoy (la diferencia, si cambia antes de confirmarse, la asume KORUM).
  * - **Uno por venta, una sola vez** (`EntityRefundCharge`, único por iniciativa): al aprobar su liquidación, al terminar de devolverse una venta que se queda sin
- *   dinero o al cerrarla la plataforma porque el cargo se lo lleva todo. Desde entonces se leen sus importes guardados: no se recalcula.
+ *   dinero o al cerrarla la plataforma porque el cargo se lo lleva todo. Desde entonces se leen sus importes guardados: no se recalcula. Lo que la venta no
+ *   cubre nace como deuda de la entidad (`EntityDebt`, Sprint 5.20c), con su aviso y su plazo.
  */
 
 /**
@@ -111,15 +113,19 @@ export async function entityChargeFor(db: Db, initiative: { id: number; organiza
 }
 
 /** Lo que necesita una iniciativa para calcular su liquidación con el cargo: sus cifras y saber de qué entidad y de qué tipo es. */
-export type ChargeableInitiative = Omit<PayoutFiguresInput, 'entityChargeCents'> & { id: number; organizationId: string; format: string };
+export type ChargeableInitiative = Omit<PayoutFiguresInput, 'entityChargeCents' | 'debt'> & { id: number; organizationId: string; format: string };
 
 /**
- * Las cifras de la liquidación de una venta con el cargo que hoy le toca (Sprint 5.20b2): las usan la petición, el panel, la aprobación y la entrega
- * automática, para que ninguna se olvide de descontarlo.
+ * Las cifras de la liquidación de una venta con el cargo que hoy le toca (Sprint 5.20b2) y lo que se descuenta hoy de las deudas de la entidad (Sprint 5.20c):
+ * las usan la petición, el panel, la aprobación y la entrega automática, para que ninguna se olvide de descontarlos. Quien aprueba bloquea antes las deudas.
  */
-export async function payoutFiguresWithCharge(db: Db, initiative: ChargeableInitiative): Promise<{ charge: EntityChargeAmounts; figures: PayoutFigures }> {
-  const charge = await entityChargeFor(db, initiative);
-  return { charge, figures: payoutFigures({ ...initiative, entityChargeCents: charge.totalCents }) };
+export async function payoutFiguresWithCharge(
+  db: Db,
+  initiative: ChargeableInitiative,
+  now: Date
+): Promise<{ charge: EntityChargeAmounts; debt: DebtCollectionInput; figures: PayoutFigures }> {
+  const [charge, debt] = await Promise.all([entityChargeFor(db, initiative), debtInputFor(db, initiative.organizationId, now)]);
+  return { charge, debt, figures: payoutFigures({ ...initiative, entityChargeCents: charge.totalCents, debt }) };
 }
 
 export interface ChargeBirth {
@@ -178,5 +184,7 @@ export async function createEntityChargeInTx(tx: Db, birth: ChargeBirth, now: Da
     }
   });
   await issueEntityChargeInvoiceInTx(tx, { chargeId: charge.id, organizationId: birth.initiative.organizationId, initiativeTitle: birth.initiative.title, amounts: birth.amounts }, now);
+  // Lo que la venta no cubrió es deuda de la entidad (Sprint 5.20c, decisión 190): nace con su aviso y su plazo.
+  await createEntityDebtInTx(tx, { organizationId: birth.initiative.organizationId, initiativeId: birth.initiative.id, origin: 'REFUND_CHARGE', sourceId: charge.id, amountCents: debtCents }, now);
   return charge;
 }

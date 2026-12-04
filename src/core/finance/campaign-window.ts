@@ -1,6 +1,7 @@
 import { inTransaction, type Db } from '@/lib/db';
 import { reserveInitiativeQuotas } from './quota-reservation';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
+import { hasOverdueDebt } from '@/services/debts/entity-debts';
 
 /**
  * Ventana de 90 días de Paycomet y duración de las campañas (Regla 02 §4): solo se puede repartir un cobro durante los 90 días
@@ -36,6 +37,14 @@ export class PublishGoalChangedError extends Error {
   constructor(initiativeId: number) {
     super(`La meta de la iniciativa ${initiativeId} ha cambiado mientras se publicaba.`);
     this.name = 'PublishGoalChangedError';
+  }
+}
+
+/** La entidad tiene una deuda con KORUM vencida (Sprint 5.20c, decisión 192): no publica nada nuevo hasta pagarla, o hasta que KORUM amplíe el plazo o la desbloquee. */
+export class EntityDebtOverdueError extends Error {
+  constructor(initiativeId: number) {
+    super(`La iniciativa ${initiativeId} no se puede publicar: la entidad tiene una deuda vencida con KORUM.`);
+    this.name = 'EntityDebtOverdueError';
   }
 }
 
@@ -135,6 +144,8 @@ export async function publishInitiative(db: Db, initiativeId: number, now: Date 
     if (leaving > 0) throw new InitiativeNotPublishableError(initiativeId, 'la entidad ha pedido la baja');
     const suspended = await tx.organizationSuspension.count({ where: { organizationId: initiative.organizationId, liftedAt: null, OR: [{ initiativeId: null }, { initiativeId }] } });
     if (suspended > 0) throw new InitiativeNotPublishableError(initiativeId, 'la entidad o la campaña están suspendidas');
+    // Ni con una deuda con KORUM vencida y sin desbloquear (Sprint 5.20c, decisión 192). También cuando se publica sola una campaña al 0 % tras su revisión.
+    if (await hasOverdueDebt(tx, initiative.organizationId, now)) throw new EntityDebtOverdueError(initiativeId);
     // Una taquilla o venta de vales sale con sus Gastos de gestión digital guardados (Sprint 5.18, decisión 87): el Estudio los escribió con lo aceptado y, si llega sin
     // ellos por otro camino, la base de datos los toma de la entidad en este mismo cambio de estado (`Initiative_digital_fee_locked`) y ya no deja cambiarlos.
     const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: 'BUDGETING' }, data: { status: 'FUNDRAISING', stepIndex: 4 } });

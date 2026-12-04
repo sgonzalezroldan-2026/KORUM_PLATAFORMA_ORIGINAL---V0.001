@@ -12,7 +12,7 @@ import { heldRefundHoldsPayout } from '@/services/payments/held-refund-state';
  * balde.
  */
 
-export type PayoutBlocker = Extract<CampaignPayoutRejection, 'NOT_READY' | 'SPONSORS_PENDING' | 'KYB_NOT_VERIFIED' | 'DESTINATION_ACCOUNT_MISSING' | 'NOTHING_TO_PAY' | 'CHARGE_TAKES_ALL' | 'WINDOW_EXPIRED' | 'REFUND_WINDOW_OPEN' | 'REFUND_UNDER_REVIEW'>;
+export type PayoutBlocker = Extract<CampaignPayoutRejection, 'NOT_READY' | 'SPONSORS_PENDING' | 'KYB_NOT_VERIFIED' | 'DESTINATION_ACCOUNT_MISSING' | 'NOTHING_TO_PAY' | 'CHARGE_TAKES_ALL' | 'DEBT_TAKES_ALL' | 'WINDOW_EXPIRED' | 'REFUND_WINDOW_OPEN' | 'REFUND_UNDER_REVIEW'>;
 
 export type ReadinessInitiative = ChargeableInitiative & { status: string };
 
@@ -42,12 +42,17 @@ export async function payoutBlockers(
   // Un comercio cobrado sin revisar aún se puede rechazar y devolver: liquidar antes lo impediría (heredado del 3.5).
   const unreviewed = await tx.sponsor.count({ where: { initiativeId: initiative.id, status: 'PENDING', paidAt: { not: null }, contribution: { status: 'COMPLETED' } } });
   if (unreviewed > 0) blockers.push('SPONSORS_PENDING');
-  // El neto ya descuenta lo que la entidad paga por las devoluciones que provocó (Sprint 5.20b2, decisión 179).
-  const figures = options.figures ?? (await payoutFiguresWithCharge(tx, initiative)).figures;
+  // El neto ya descuenta lo que la entidad paga por las devoluciones que provocó (Sprint 5.20b2, decisión 179) y lo que debe a KORUM (Sprint 5.20c, decisión 191).
+  const figures = options.figures ?? (await payoutFiguresWithCharge(tx, initiative, options.now)).figures;
   const { netPaidCents } = figures;
   // Si ese cargo se lo lleva todo, la venta la cierra la plataforma sola (decisión 184): no hace falta la cuenta ni los documentos, porque no sale dinero.
-  if (netPaidCents === 0 && figures.entityCharge.totalCents > 0) {
+  if (netPaidCents === 0 && figures.debt.collectedCents === 0 && figures.entityCharge.totalCents > 0) {
     blockers.push('CHARGE_TAKES_ALL');
+    return blockers;
+  }
+  // Y lo mismo si es la deuda de la entidad con KORUM la que se lleva lo que queda (decisión 191).
+  if (netPaidCents === 0 && figures.debt.collectedCents > 0) {
+    blockers.push('DEBT_TAKES_ALL');
     return blockers;
   }
   if (organization.kybStatus !== 'VERIFIED' || organization.archivedAt) blockers.push('KYB_NOT_VERIFIED');

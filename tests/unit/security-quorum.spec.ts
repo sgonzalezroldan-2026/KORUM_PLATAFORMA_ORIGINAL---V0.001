@@ -117,7 +117,7 @@ describe('QA-SEC04 · candado semántico', () => {
 });
 
 describe('QA-SEC03 · huella de la firma', () => {
-  const payout = { organizationId: 'ORG', netPaidCents: 2_700, korumFeeSettledCents: 200, destinationType: 'ORGANIZATION' as const, beneficiaryName: 'AFA', beneficiaryDigest: null, providerInvoiceFileId: null, providerInvoiceSha256: null, purposeConfirmedAt: null };
+  const payout = { organizationId: 'ORG', netPaidCents: 2_700, korumFeeSettledCents: 200, destinationType: 'ORGANIZATION' as const, beneficiaryName: 'AFA', beneficiaryDigest: null, providerInvoiceFileId: null, providerInvoiceSha256: null, purposeConfirmedAt: null, debtCollectedCents: 0 };
   const signedAt = new Date('2026-11-01T10:00:00.000Z');
   const input = { organizationId: 'ORG', targetType: 'ESCROW_PAYOUT' as const, targetId: 1, targetDigest: payoutTargetDigest(SECRET, payout, 'split-a'), signerUserId: 'u1', signerRole: 'DIRECTOR' as const, membershipId: 7, signedAt, otpVerifiedAt: signedAt };
 
@@ -142,6 +142,13 @@ describe('QA-SEC03 · huella de la firma', () => {
     expect(payoutTargetDigest(SECRET, { ...payout, purposeConfirmedAt: new Date('2026-11-30T10:00:00.000Z') }, 'split-a')).toBe(first);
     // Sin confirmación (las liquidaciones hechas antes del sprint), la huella es la de siempre: se siguen verificando.
     expect(payoutTargetDigest(SECRET, { ...payout, purposeConfirmedAt: null }, 'split-a')).toBe(input.targetDigest);
+  });
+
+  it('lo que se descuenta de las deudas de la entidad entra en lo firmado; sin descuento, la huella es la de siempre (Sprint 5.20c, decisión 191)', () => {
+    const withDebt = payoutTargetDigest(SECRET, { ...payout, netPaidCents: 2_600, debtCollectedCents: 100 }, 'split-a');
+    expect(withDebt).not.toBe(payoutTargetDigest(SECRET, { ...payout, netPaidCents: 2_600, debtCollectedCents: 0 }, 'split-a'));
+    expect(withDebt).not.toBe(payoutTargetDigest(SECRET, { ...payout, netPaidCents: 2_600, debtCollectedCents: 101 }, 'split-a'));
+    expect(payoutTargetDigest(SECRET, { ...payout, debtCollectedCents: 0 }, 'split-a')).toBe(input.targetDigest);
   });
 
   it('cualquier campo alterado invalida la firma', () => {

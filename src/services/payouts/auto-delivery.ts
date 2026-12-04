@@ -3,6 +3,7 @@ import { isPayoutInvoiceValid, payoutFiguresMatch } from '@/core/payouts/campaig
 import { revokeOpenChallenges } from '@/core/security/double-check-email';
 import { inTransaction, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
+import { lockOutstandingDebts } from '@/services/debts/entity-debts';
 import { sendApprovedPayout } from '@/services/payments/campaign-payout-settlement';
 import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
 import { approveAutoDeliveryInTx, approveSignedPayoutInTx, signedApprovalReady } from '@/services/payments/payout-approval';
@@ -12,7 +13,7 @@ import type { PaymentProvider } from '@/services/payments/payment-provider';
 import type { PayoutExecutionStatus } from '@/services/payments/split-transfer.service';
 import { runAutoDeliveryQueue, type AutoDeliveryDeps, type AutoDeliveryRun } from './auto-delivery-run';
 import { detachInvoice } from './campaign-payout.service';
-import { writeAndCloseByChargeInTx } from './charge-settlement';
+import { writeAndCloseWithoutMoneyInTx } from './charge-settlement';
 import { READINESS_INITIATIVE_SELECT } from './payout-readiness';
 
 /**
@@ -31,7 +32,7 @@ import { READINESS_INITIATIVE_SELECT } from './payout-readiness';
  * - **Si había una liquidación a medio firmar, se reutiliza:** conserva su justificante (si sigue valiendo), se anulan sus enlaces de firma, se recalculan
  *   sus cifras y se vacían quién la pidió y su confirmación del destino, que no son de una entrega automática (quedan en su auditoría).
  * - **Una venta que el cargo por las devoluciones que provocó la entidad se lleva entera** (Sprint 5.20b2, decisión 184) no tiene nada que entregar: llegado
- *   su día, se cierra por el cargo (`writeAndCloseByChargeInTx`), como lo hace la tarea antes de las entregas, y con los mismos bloqueos.
+ *   su día, se cierra por el cargo (`writeAndCloseWithoutMoneyInTx`), como lo hace la tarea antes de las entregas, y con los mismos bloqueos.
  * - **Lo firmado manda:** con la liquidación bloqueada (una firma que se esté registrando en ese instante termina antes y aquí ya se ve), si tiene todas las
  *   firmas que exige la entidad, válidas para las cifras de hoy, se aprueba **con ellas, en esta misma transacción**, y sale como firmada. Una entrega
  *   automática nunca descarta unas firmas completas y válidas.
@@ -64,6 +65,7 @@ const EXISTING_PAYOUT = {
   status: true,
   netPaidCents: true,
   korumFeeSettledCents: true,
+  debtCollectedCents: true,
   purposeConfirmedAt: true,
   providerInvoiceFileId: true,
   providerInvoiceFile: { select: { organizationId: true, purpose: true, deletedAt: true } }
@@ -84,10 +86,17 @@ async function approveInOneTransaction(db: Db, initiativeId: number, deps: AutoD
     if (!autoDeliveryIsDue(dueAt, now)) return null;
 
     try {
-      // El neto, con lo que la entidad paga por las devoluciones que provocó (Sprint 5.20b2): si se lo lleva todo, no se entrega nada y la venta se cierra.
-      const { charge, figures } = await payoutFiguresWithCharge(tx, initiative);
-      if (figures.netPaidCents === 0 && charge.totalCents > 0) {
-        const payoutId = await writeAndCloseByChargeInTx(tx, { initiativeId, organizationId: initiative.organizationId, korumFeeSettledCents: figures.korumFeeSettledCents, existing }, now);
+      // El neto, con lo que la entidad paga por las devoluciones que provocó (Sprint 5.20b2) y lo que debe a KORUM (Sprint 5.20c): si se lo llevan todo, no se
+      // entrega nada y la liquidación se cierra. Las deudas, bloqueadas antes de leerlas: otra liquidación de la entidad que las descuenta a la vez espera.
+      await lockOutstandingDebts(tx, initiative.organizationId, now);
+      const { charge, debt, figures } = await payoutFiguresWithCharge(tx, initiative, now);
+      if (figures.netPaidCents === 0 && (charge.totalCents > 0 || figures.debt.collectedCents > 0)) {
+        const by = figures.debt.collectedCents > 0 ? 'DEBT' : 'CHARGE';
+        const payoutId = await writeAndCloseWithoutMoneyInTx(
+          tx,
+          { by, initiativeId, organizationId: initiative.organizationId, korumFeeSettledCents: figures.korumFeeSettledCents, debtCollectedCents: figures.debt.collectedCents, existing },
+          now
+        );
         return { payoutId, reused: existing !== null, automatic: true };
       }
       if (figures.netPaidCents <= 0) throw new PayoutNotAllowedError(existing?.id ?? 0, 'tras las comisiones no queda nada que entregar', 'NOTHING_TO_PAY');
@@ -95,7 +104,7 @@ async function approveInOneTransaction(db: Db, initiativeId: number, deps: AutoD
 
       // Lo firmado manda: completas, válidas para las cifras de hoy y con su justificante (si lo lleva) en regla, se aprueba con ellas. Un bloqueo de verdad
       // (documentos, suspensión, plazo de devolución…) lo es igual para las dos puertas y deshace la transacción.
-      if (existing && (existing.providerInvoiceFileId === null || invoiceValid) && payoutFiguresMatch(existing, { ...initiative, entityChargeCents: charge.totalCents }) && (await signedApprovalReady(tx, existing.id, deps.secret))) {
+      if (existing && (existing.providerInvoiceFileId === null || invoiceValid) && payoutFiguresMatch(existing, { ...initiative, entityChargeCents: charge.totalCents, debt }) && (await signedApprovalReady(tx, existing.id, deps.secret))) {
         const { approved } = await approveSignedPayoutInTx(tx, existing.id, deps.secret, now);
         if (!approved) throw new PayoutNotAllowedError(existing.id, 'la liquidación ya no esperaba su aprobación', 'WRONG_STATUS');
         return { payoutId: existing.id, reused: true, automatic: false };
@@ -117,6 +126,7 @@ async function approveInOneTransaction(db: Db, initiativeId: number, deps: AutoD
         providerInvoiceFileId: keptInvoiceId,
         netPaidCents: figures.netPaidCents,
         korumFeeSettledCents: figures.korumFeeSettledCents,
+        debtCollectedCents: figures.debt.collectedCents,
         requestedById: null,
         purposeConfirmedAt: null,
         updatedAt: now

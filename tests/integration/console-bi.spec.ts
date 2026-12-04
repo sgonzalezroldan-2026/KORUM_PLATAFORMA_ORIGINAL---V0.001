@@ -415,7 +415,7 @@ describe('Auditoría 5.1 · campañas que ya no están abiertas, muestra coheren
     // PAYCOMET costó justo lo que la línea: KORUM pierde solo la cuota.
     await gatewayJournal(organization.id, initiative.id, payment.id, 7_862);
     const scope = { organizationId: organization.id, initiativeId: initiative.id };
-    await postJournal(db, { ...scope, idempotencyKey: uniqueId('bi-exenta-liquidada'), kind: 'PAYOUT_APPROVAL', description: 'Liquidación', lines: payoutApprovalLines(scope, { raisedCents: 500_000, netPaidCents: 492_138, bracketFeeCents: 0, maintFeeCents: 0, gatewayInGoalCents: 7_862, entityChargeDeductedCents: 0 }) });
+    await postJournal(db, { ...scope, idempotencyKey: uniqueId('bi-exenta-liquidada'), kind: 'PAYOUT_APPROVAL', description: 'Liquidación', lines: payoutApprovalLines(scope, { raisedCents: 500_000, netPaidCents: 492_138, bracketFeeCents: 0, maintFeeCents: 0, gatewayInGoalCents: 7_862, entityChargeDeductedCents: 0, debtCollected: { chargesCents: 0, claimsCents: 0 } }) });
     const row = await rowOf(organization.id, initiative.id);
     expect(row).toMatchObject({ gatewayLossCents: 1_364, assumedGatewayVatCents: 1_364, netRevenueCents: -1_364, isNegativeReturnAlert: false });
     // Si PAYCOMET costó además 1 céntimo más que la línea, esa pérdida ya no es la cuota asumida: enciende el 🚨.

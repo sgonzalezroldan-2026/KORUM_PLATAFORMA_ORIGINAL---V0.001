@@ -211,6 +211,8 @@ const campaignPayout = (overrides: Partial<PayoutHistoryView> = {}): PayoutHisto
   doneCents: 270_000,
   automatic: true,
   closedByCharge: false,
+  closedByDebt: false,
+  debtCollectedCents: 0,
   executedAt: NOW.toISOString(),
   underReview: false,
   photosMissing: false,

@@ -76,6 +76,11 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
               <Link href={`/admin/contracargos?caso=${alert.resolvableId}#caso-${alert.resolvableId}`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-chargeback-link">
                 {t('alerts.chargeback.open', { reference: chargebackReference(alert.resolvableId) })}
               </Link>
+            ) : alert.type === 'ENTITY_DEBT_FULL_COLLECTION' ? (
+              // Se cierra sola cuando la entidad ya no tiene ninguna deuda que se cobre entera (pagada, rebajada o con el plazo ampliado): se gestiona en «Deudas».
+              <Link href="/admin/deudas#abiertas" className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-debt-link">
+                {t('alerts.debt.open')}
+              </Link>
             ) : alert.heldRefundId !== null ? (
               // Una devolución parcial retenida se libera o se anula en «Contracargos»; si ya no está retenida (se devolvió), se cierra con el botón.
               <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">

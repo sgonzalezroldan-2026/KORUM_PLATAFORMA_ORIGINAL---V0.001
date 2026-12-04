@@ -4,7 +4,7 @@ import { reserveInitiativeQuotas } from '@/core/finance/quota-reservation';
 import { campaignExpiryHandler } from '@/core/jobs/handlers/campaign-expiry';
 import { massRefundHandler } from '@/core/jobs/handlers/mass-refund';
 import type { JobDeps } from '@/core/jobs/job-types';
-import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
+import { NO_DEBT, payoutFigures } from '@/core/payouts/campaign-payout-rules';
 import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
 import { purgeOldGateReadings } from '@/core/privacy/retention-purge';
 import { computeSignatureHash, payoutDigestFor } from '@/core/security/signature-hash';
@@ -123,7 +123,7 @@ async function reachDate(initiativeId: number) {
 /** Liquidación firmada por las dos personas con las cifras de ahora (lo que pide y firma el panel). */
 async function signedPayout(organizationId: string, initiativeId: number) {
   const initiative = await db.initiative.findUniqueOrThrow({ where: { id: initiativeId } });
-  const { figures } = await payoutFiguresWithCharge(db, initiative);
+  const { figures } = await payoutFiguresWithCharge(db, initiative, new Date());
   const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'Entidad', netPaidCents: figures.netPaidCents, korumFeeSettledCents: figures.korumFeeSettledCents } });
   const { paycometSplitId } = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { paycometSplitId: true } });
   const digest = payoutDigestFor(SIGNATURE_SECRET, { ...payout, providerInvoiceFile: null }, paycometSplitId);
@@ -168,7 +168,7 @@ describe('QA-TKT10 · un evento que llega a su fecha se liquida por lo vendido',
     expect(held).toMatchObject({ status: 'GOAL_REACHED', stepIndex: 5, ticketsSold: 40, raisedCents: 20_000 });
     // 49 € × 200 / 500 = 19,60 € (decisión del 2026-11-19): la entidad recibe 180,40 €.
     expect(held.maintFeeCents).toBe(1_960);
-    expect(payoutFigures({ ...held, entityChargeCents: 0 })).toMatchObject({ netPaidCents: 18_040, korumFeeSettledCents: 1_960 });
+    expect(payoutFigures({ ...held, entityChargeCents: 0, debt: NO_DEBT })).toMatchObject({ netPaidCents: 18_040, korumFeeSettledCents: 1_960 });
     expect(await db.auditLog.count({ where: { action: 'event.date_reached', targetId: String(initiative.id) } })).toBe(1);
     const notices = await db.outboxMessage.findMany({ where: { templateKey: 'event.dateReached', organizationId: organization.id } });
     expect(notices).toHaveLength(2);

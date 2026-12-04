@@ -73,7 +73,7 @@ export interface DossierLedger {
 
 /** Una cifra de la ficha frente a la misma cifra reconstruida desde los apuntes del libro mayor. */
 export interface DossierCheck {
-  key: 'raised' | 'charged' | 'refunded' | 'payoutNet' | 'payoutSent' | 'entityChargeDeducted';
+  key: 'raised' | 'charged' | 'refunded' | 'payoutNet' | 'payoutSent' | 'entityChargeDeducted' | 'debtCollected';
   recordCents: number;
   ledgerCents: number;
 }
@@ -126,8 +126,18 @@ export interface DossierPayoutView {
    * pidió ni la firmó nadie y no salió dinero hacia la entidad. `null` en las demás.
    */
   closedByChargeAt: Date | null;
-  /** Lo que se descontó del cargo por las devoluciones al aprobarla (haber de `ORG_CHARGES_RECEIVABLE` en su asiento); 0 si no hay cargo o aún no se ha aprobado. */
+  /**
+   * Cerrada por la plataforma (Sprint 5.20c, decisión 191): lo que la entidad debía a KORUM se llevó todo lo que quedaba; no la pidió ni la firmó nadie y no salió
+   * dinero hacia la entidad. `null` en las demás.
+   */
+  closedByDebtAt: Date | null;
+  /**
+   * Lo que se descontó del cargo por las devoluciones de esta venta al aprobarla: el haber de `ORG_CHARGES_RECEIVABLE` en su asiento menos lo que ese mismo haber
+   * cobró de deudas anteriores por cargos (Sprint 5.20c); 0 si no hay cargo o aún no se ha aprobado.
+   */
   entityChargeDeductedCents: number;
+  /** Lo que la liquidación descontó de las deudas de la entidad con KORUM (Sprint 5.20c), como lo guarda la liquidación. */
+  debtCollectedCents: number;
   netPaidCents: number;
   korumFeeSettledCents: number;
   status: string;
@@ -256,6 +266,8 @@ export interface DossierEntityCharge {
   totalCents: number;
   deductedCents: number;
   debtCents: number;
+  /** Lo que queda hoy de esa deuda (Sprint 5.20c: lo descontado de liquidaciones posteriores, lo rebajado y lo dejado de reclamar ya no cuentan); `null` sin deuda. */
+  debtOutstandingCents: number | null;
   createdAt: Date;
 }
 

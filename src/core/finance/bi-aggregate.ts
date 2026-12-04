@@ -55,9 +55,9 @@ export interface BiInitiativeFacts {
   /** Margen neto real de las aportaciones mensuales de Mi Hucha de esta iniciativa. */
   huchaTopupNetCents: number;
   /**
-   * Lo realmente asentado en el libro mayor para esta iniciativa (fuentes brutas y costes asumidos: pasarela neta de lo recuperado, Auto-Impulso y
-   * contracargos). Es la fila de una campaña que ya no está abierta: no proyecta nada y lleva todos sus costes, también la pasarela de los cobros
-   * devueltos, que KORUM no recupera. `costsCents` es solo la pasarela neta de lo recuperado; el Auto-Impulso y los contracargos van aparte en `sunkCostsCents`.
+   * Lo realmente asentado en el libro mayor para esta iniciativa (fuentes brutas y costes asumidos: pasarela neta de lo recuperado, Auto-Impulso,
+   * contracargos, coste por devolver y deudas de la entidad que no se cobran). Es la fila de una campaña que ya no está abierta: no proyecta nada y lleva todos sus costes, también la pasarela de los cobros
+   * devueltos, que KORUM no recupera. `costsCents` es solo la pasarela neta de lo recuperado; el resto va aparte en `sunkCostsCents`.
    */
   settled: {
     sourcesCents: RevenueSources;
@@ -79,7 +79,7 @@ export interface BiInitiativeFacts {
     coveredOverGoalGatewayCents?: number;
   };
   /**
-   * Auto-Impulso y contracargos ya asentados en el libro de esta iniciativa. En una fila abierta son un coste **ya gastado**: baja el neto proyectado (no el 💎, que
+   * Auto-Impulso, contracargos, coste por devolver y deudas de la entidad que no se cobran, ya asentados en el libro de esta iniciativa. En una fila abierta son un coste **ya gastado**: baja el neto proyectado (no el 💎, que
    * es el margen de aportar lo que falta). Sin él, la pérdida no aparecería hasta el cierre (auditoría financiera del 5.2, I2).
    */
   sunkCostsCents?: number;
@@ -117,7 +117,7 @@ export interface BiInitiativeRow {
    */
   gatewayLossCents: number;
   /**
-   * Auto-Impulso y contracargos ya asentados en la campaña: un coste ya gastado, aparte de la pasarela (también en las filas que no están abiertas, donde es
+   * Auto-Impulso, contracargos, coste por devolver y deudas de la entidad que no se cobran, ya asentados en la campaña: un coste ya gastado, aparte de la pasarela (también en las filas que no están abiertas, donde es
    * lo asentado en el libro). Identidad de toda fila: `Σ 6 fuentes − gatewayLossCents − sunkCostsCents = netRevenueCents`.
    */
   sunkCostsCents: number;
@@ -143,7 +143,7 @@ export interface BiInitiativeRow {
   coveredGatewayCents: number;
   isNegativeReturnAlert: boolean;
   /**
-   * El 🚨 se puede corregir con tarifas: sigue siendo negativo sin lo ya gastado (Auto-Impulso, contracargos), que subir precios no arregla. Lo leen la ficha (el
+   * El 🚨 se puede corregir con tarifas: sigue siendo negativo sin lo ya gastado (Auto-Impulso, contracargos, coste por devolver, deudas que no se cobran), que subir precios no arregla. Lo leen la ficha (el
    * botón) y el servidor (`fixNegativeReturnTariff`): una sola regla para los dos.
    */
   tariffFixApplies: boolean;

@@ -6,6 +6,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { getConsoleChargebacks } from '@/repositories/console.repository';
 import { TenantAccessError } from '@/repositories/tenant-guard';
 import { ChargebackDecisionError, loadChargebackCases, resolveChargebackCase } from '@/services/admin/chargeback-cases.service';
+import { adjustEntityDebt } from '@/services/admin/entity-debts-admin.service';
 import { saveChargebackFee } from '@/services/admin/chargeback-fee.service';
 import { GlobalRulesRejectedError } from '@/services/admin/global-rules.service';
 import { loadDossier } from '@/services/dossier/dossier.service';
@@ -195,6 +196,16 @@ describe('QA-PAY17 · cierre del caso por el Super-Admin', () => {
     // La apertura y el cierre salen en el expediente de la aportación (por su contributionId).
     expect(await db.auditLog.count({ where: { action: { in: ['chargeback.case_opened', 'chargeback.case_resolved'] }, metadataJson: { path: ['contributionId'], equals: contribution.id } } })).toBe(2);
     expect((await getTrialBalance(db)).balanced).toBe(true);
+
+    // Y nace su deuda (Sprint 5.20c, decisión 190): lo reclamado, con su plazo y su aviso. Rebajarla es pérdida de KORUM, sin factura que rectificar (decisión 193).
+    const debt = await db.entityDebt.findUniqueOrThrow({ where: { chargebackCaseId: opened.id } });
+    expect(debt).toMatchObject({ organizationId: organization.id, initiativeId: initiative.id, origin: 'CHARGEBACK_CLAIM', originalCents: 2_500, outstandingCents: 2_500, settledAt: null });
+    expect((await outbox(organization.id, 'debt.created')).map((message) => message.payloadJson)).toContainEqual({ debtId: debt.id, initiativeId: initiative.id, origin: 'CHARGEBACK_CLAIM', amountCents: 2_500, dueAt: debt.dueAt.toISOString() });
+    expect(await adjustEntityDebt(db, actor, debt.id, { action: 'REDUCE', reason: 'CASE_REVIEW', amountCents: 500, expectedOutstandingCents: 2_500, explanation: EXPLANATION })).toMatchObject({ outstandingCents: 2_000, rectificationNumber: null });
+    expect(await balance('ORG_CLAIMS_RECEIVABLE', organization.id)).toBe(2_000);
+    expect(await balance('CHARGEBACK_LOSSES', organization.id)).toBe(680);
+    await checkChargebackCases(db, new Date());
+    expect(await db.opsAlert.count({ where: { organizationId: organization.id, type: 'RECONCILIATION_MISMATCH', status: 'OPEN' } })).toBe(0);
 
     // Cerrado, ya no se cierra otra vez ni cambia (la base de datos tampoco lo deja).
     await expect(resolveChargebackCase(db, actor, opened.id, { outcome: 'WON', explanation: EXPLANATION })).rejects.toMatchObject({ reason: 'NOT_OPEN' });

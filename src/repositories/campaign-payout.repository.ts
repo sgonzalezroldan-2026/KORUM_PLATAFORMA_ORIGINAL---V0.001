@@ -26,6 +26,8 @@ const PAYOUT_VIEW = {
   purposeConfirmedAt: true,
   autoDeliveredAt: true,
   closedByChargeAt: true,
+  closedByDebtAt: true,
+  debtCollectedCents: true,
   providerInvoiceFileId: true,
   providerInvoiceFile: INVOICE_VIEW,
   netPaidCents: true,
@@ -38,7 +40,7 @@ const PAYOUT_VIEW = {
 
 export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'payout.read', targetType: 'Organization' });
-  const [organization, ready, history, charges, chargeTotals] = await Promise.all([
+  const [organization, ready, history, charges, chargeTotals, debts] = await Promise.all([
     db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { legalName: true, kybStatus: true, archivedAt: true, paycometSplitId: true, signatureMode: true, generalEmail: true } }),
     db.initiative.findMany({
       where: { organizationId, status: 'GOAL_REACHED' },
@@ -75,9 +77,27 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
       }
     }),
     // De todos sus cargos, no solo de los que caben en la lista: cuántos hay y lo que queda como deuda (hasta el Sprint 5.20c, solo se ve aquí).
-    db.entityRefundCharge.aggregate({ where: { organizationId, totalCents: { gt: 0 } }, _count: { _all: true }, _sum: { debtCents: true } })
+    db.entityRefundCharge.aggregate({ where: { organizationId, totalCents: { gt: 0 } }, _count: { _all: true } }),
+    // Lo que la entidad debe hoy a KORUM (Sprint 5.20c): cada deuda sin saldar, de la más antigua a la más nueva, con su origen y su plazo.
+    db.entityDebt.findMany({
+      where: { organizationId, settledAt: null },
+      orderBy: [{ noticeAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        origin: true,
+        entityRefundChargeId: true,
+        chargebackCaseId: true,
+        originalCents: true,
+        outstandingCents: true,
+        noticeAt: true,
+        originalDueAt: true,
+        dueAt: true,
+        publishBlockLiftedAt: true,
+        initiative: { select: { id: true, title: true, walletEscrowId: true } }
+      }
+    })
   ]);
-  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all, debtCents: chargeTotals._sum.debtCents ?? 0 } };
+  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all }, debts };
 }
 
 /** Enlace de firma vigente de esta persona para la liquidación (para decirle que ya lo tiene en su email y hasta cuándo vale). */

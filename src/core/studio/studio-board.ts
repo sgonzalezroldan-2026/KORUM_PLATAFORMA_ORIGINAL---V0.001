@@ -51,6 +51,8 @@ export interface StudioContext {
   kybVerified: boolean;
   /** La entidad ha pedido la baja o KORUM la cierra (Sprint 5.10d): no se publica nada nuevo; lo que está en marcha termina con sus reglas. */
   entityLeaving?: boolean;
+  /** La entidad tiene una deuda con KORUM vencida y sin desbloquear (Sprint 5.20c, decisión 192): no se publica nada nuevo; lo que está en marcha sigue. */
+  entityDebtOverdue?: boolean;
   /** Último cambio de las tarifas de la entidad (ISO), si consta (Sprint 5.18): va con las condiciones aceptadas para saber si lo que cambió fue la tarifa. */
   tariffsChangedAt?: string | null;
   /** Meta máxima que aplica a la entidad (Sprint 5.18b, decisión 146): la suya o, sin ella, la global. `null` o ausente: sin límite. */
@@ -311,6 +313,7 @@ export type PublishBlocker =
   | 'VOUCHER_TARGET_ZERO'
   | 'VOUCHER_MAX_ZERO'
   | 'ENTITY_LEAVING'
+  | 'ENTITY_DEBT_OVERDUE'
   | ExemptPurposeBlocker
   | SaveProblem;
 
@@ -329,6 +332,7 @@ export function publishBlockers(context: StudioContext, draft: StudioDraft, boar
   const blockers: PublishBlocker[] = [...saveProblems(context, draft, now)];
   if (!context.kybVerified) blockers.push('KYB');
   if (context.entityLeaving) blockers.push('ENTITY_LEAVING');
+  if (context.entityDebtOverdue) blockers.push('ENTITY_DEBT_OVERDUE');
   if (draft.stage.trim() === '') blockers.push('STAGE_MISSING');
   if (draft.description.trim() === '') blockers.push('DESCRIPTION_MISSING');
   if (board.kind === 'BUDGET') {

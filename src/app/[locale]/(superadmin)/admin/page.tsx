@@ -104,6 +104,9 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
           <Link href="/admin/contracargos" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-chargebacks">
             {t('nav.chargebacks', { count: overview.openChargebacks })}
           </Link>
+          <Link href="/admin/deudas" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-debts">
+            {t('nav.debts', { count: overview.openDebts })}
+          </Link>
           <Link href="/admin/reglas" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-rules">
             {t('nav.rules')}
           </Link>

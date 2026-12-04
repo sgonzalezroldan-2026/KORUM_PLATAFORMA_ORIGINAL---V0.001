@@ -135,7 +135,7 @@ const refundPayload = async (organizationId: string, uuid: string) => {
 /** Liquidación firmada por las dos personas con las cifras de ahora (lo que pide y firma el panel). */
 async function signedPayout(organizationId: string, initiativeId: number) {
   const initiative = await db.initiative.findUniqueOrThrow({ where: { id: initiativeId } });
-  const { figures } = await payoutFiguresWithCharge(db, initiative);
+  const { figures } = await payoutFiguresWithCharge(db, initiative, new Date());
   const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'Entidad', netPaidCents: figures.netPaidCents, korumFeeSettledCents: figures.korumFeeSettledCents } });
   const { paycometSplitId } = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { paycometSplitId: true } });
   const digest = payoutDigestFor(SIGNATURE_SECRET, { ...payout, providerInvoiceFile: null }, paycometSplitId);

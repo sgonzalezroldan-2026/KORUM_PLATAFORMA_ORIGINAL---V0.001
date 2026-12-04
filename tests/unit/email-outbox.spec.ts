@@ -125,6 +125,13 @@ const SAMPLES: Record<string, unknown> = {
   // Contracargo de algo ya liquidado (Sprint 5.19b, decisión 53): a quienes firman, sin datos de quien pagó.
   'chargeback.caseOpened': { caseId: 12, initiativeId: 7, amountCents: 2_500, chargedAt: '2026-10-02T10:00:00.000Z' },
   'chargeback.caseResolved': { caseId: 12, initiativeId: 7, outcome: 'CLAIMED_FROM_ENTITY', amountCents: 2_500, reason: 'EVENT_NOT_HELD', explanation: 'El evento anunciado para el 4 de octubre no se celebró y no se avisó a las familias.' },
+  // Deudas de la entidad (Sprint 5.20c, decisiones 190 a 194): a quienes firman y al email general, sin datos de quien pagó.
+  'debt.created': { debtId: 9, initiativeId: 7, origin: 'REFUND_CHARGE', amountCents: 3_210, dueAt: '2027-01-03T22:59:00.000Z' },
+  'debt.reminder': { debtId: 9, initiativeId: 7, origin: 'REFUND_CHARGE', amountCents: 3_210, dueAt: '2027-01-03T22:59:00.000Z', daysLeft: 7 },
+  'debt.overdue': { debtId: 9, initiativeId: 7, origin: 'CHARGEBACK_CLAIM', amountCents: 2_500, dueAt: '2027-01-03T22:59:00.000Z' },
+  'debt.fullCollection': { debtId: 9, initiativeId: 7, origin: 'CHARGEBACK_CLAIM', amountCents: 2_500, dueAt: '2027-01-03T22:59:00.000Z' },
+  'debt.collected': { initiativeId: 7, payoutId: 12, collectedCents: 1_000, netPaidCents: 40_000, outstandingCents: 2_210 },
+  'debt.adjusted': { debtId: 9, initiativeId: 7, change: 'REDUCED', explanation: 'Acordado con la Presidencia tras revisar las devoluciones.', amountCents: 1_000, outstandingCents: 2_210 },
   // Medallas que suben solas (Sprint 5.18a).
   'medal.levelUp': { rank: 2, grantCents: 50_000, availableCents: 70_000, campaigns: 2, period: '2026-2027', grantLastDay: '2027-02-28' },
   // Exenciones con plazo (Sprint 5.18a2): lo que hay sin comisión y hasta cuándo, y el recordatorio de los 15 días.
@@ -236,6 +243,64 @@ describe('Sprint 5.19a2 · avisos de la entrega automática', () => {
     expect(fund.text).toContain('FA-4');
     expect(fund.text).toContain(`${APP_URL}/panel/colegio-sol/fondo`);
     expect(fund.text).not.toContain('destino que firmasteis');
+  });
+
+  it('deudas (Sprint 5.20c): dicen de dónde salen, cuánto queda y hasta cuándo, que se descuentan de las liquidaciones y cómo hablar con KORUM; nunca prometen pagar desde el panel', async () => {
+    const created = await render('debt.created', 'es');
+    expect(created.subject).toContain('DE-9');
+    expect(created.text).toContain('32,10');
+    expect(created.text).toContain('3 de enero de 2027');
+    expect(created.text).toContain('cargo por las devoluciones');
+    expect(created.text).toContain('buzón prioritario');
+    expect(created.text).toContain(`${APP_URL}/panel/colegio-sol/liquidaciones#deudas`);
+    const claim = await render('debt.overdue', 'es');
+    expect(claim.text).toContain('no podéis publicar nada nuevo');
+    expect(claim.text).not.toContain('reclamó con su tarjeta');
+    expect((await render('debt.created', 'es', { payload: { ...(SAMPLES['debt.overdue'] as object) } })).text).toContain('reclamó con su tarjeta');
+    expect(claim.text).toContain('una parte mayor');
+    // Con el bloqueo levantado no dice que no se pueda publicar; con otra deuda más antigua, no promete cuánto se descuenta (lo decide esa, decisión 191).
+    const liftedOverdue = await render('debt.overdue', 'es', { payload: { ...(SAMPLES['debt.overdue'] as object), blockLifted: true } });
+    expect(liftedOverdue.text).not.toContain('no podéis publicar nada nuevo');
+    expect(liftedOverdue.text).toContain('no os impide publicar');
+    // El resumen de la bandeja habla solo de esta deuda: otra vencida sin levantar seguiría bloqueando.
+    expect(liftedOverdue.html).toContain('el bloqueo de esta deuda: no os impide publicar');
+    const olderOverdue = await render('debt.overdue', 'es', { payload: { ...(SAMPLES['debt.overdue'] as object), older: true } });
+    expect(olderOverdue.text).not.toContain('una parte mayor');
+    expect(olderOverdue.text).toContain('vuestra deuda más antigua');
+    const olderCreated = await render('debt.created', 'es', { payload: { ...(SAMPLES['debt.created'] as object), older: true } });
+    expect(olderCreated.text).not.toContain('que puede ser toda la liquidación');
+    expect(olderCreated.text).toContain('vuestra deuda más antigua');
+    // En plazo, una liquidación pequeña se la puede llevar entera: el primer aviso no promete que solo se descuente una parte.
+    expect((await render('debt.created', 'es')).text).toContain('que puede ser toda la liquidación si es pequeña');
+    const liftedFull = await render('debt.fullCollection', 'es', { payload: { ...(SAMPLES['debt.fullCollection'] as object), blockLifted: true } });
+    expect(liftedFull.text).toContain('aunque sea todo lo que ibais a recibir');
+    expect(liftedFull.text).not.toContain('sin poder publicar');
+    expect((await render('debt.fullCollection', 'es')).text).toContain('sin poder publicar');
+    expect((await render('debt.reminder', 'es')).subject).toContain('Quedan 7 días');
+    expect((await render('debt.reminder', 'es', { payload: { ...(SAMPLES['debt.reminder'] as object), daysLeft: 1 } })).subject).toContain('Queda 1 día');
+    const all = await render('debt.collected', 'es', { payload: { ...(SAMPLES['debt.collected'] as object), netPaidCents: 0, outstandingCents: 0 } });
+    expect(all.text).toContain('cerrado sin firmas');
+    expect(all.text).toContain('ya no debéis nada');
+    expect((await render('debt.collected', 'es')).text).toContain('Os quedan por pagar 22,10');
+    const writtenOff = await render('debt.adjusted', 'es', { payload: { ...(SAMPLES['debt.adjusted'] as object), writtenOff: true, outstandingCents: 0 } });
+    expect(writtenOff.subject).toContain('deja de reclamaros');
+    expect(writtenOff.text).toContain('queda saldada');
+    expect(writtenOff.text).toContain('Acordado con la Presidencia');
+    const extended = await render('debt.adjusted', 'es', { payload: { debtId: 9, initiativeId: 7, change: 'EXTENDED', explanation: 'Plazo pedido por la entidad.', dueAt: '2027-02-10T22:59:00.000Z' } });
+    expect(extended.text).toContain('10 de febrero de 2027');
+    const lifted = await render('debt.adjusted', 'es', { payload: { debtId: 9, initiativeId: 7, change: 'BLOCK_LIFTED', explanation: 'Revisado con la entidad.' } });
+    expect(lifted.text).toContain('sigue pendiente');
+    for (const locale of LOCALES) {
+      for (const templateKey of ['debt.created', 'debt.reminder', 'debt.overdue', 'debt.fullCollection', 'debt.collected', 'debt.adjusted']) {
+        const signer = await render(templateKey, locale);
+        const general = await render(templateKey, locale, { payload: { ...(SAMPLES[templateKey] as object), general: true } });
+        expect(signer.html.match(/display:inline-block/g)?.length ?? 0, `${templateKey}:${locale}`).toBe(1);
+        expect(general.html, `${templateKey}:${locale}`).not.toContain('display:inline-block');
+        expect(general.text).not.toContain('/panel/');
+        expect(general.subject).toBe(signer.subject);
+        expect(signer.text, `${templateKey}:${locale}`).not.toMatch(/pagar desde el panel|pagadla desde|pay from the panel|pagar des del panell/i);
+      }
+    }
   });
 
   it('al email general: el mismo aviso sin botón de entrar (puede leerlo alguien sin cuenta) y diciendo por qué lo recibe, en los tres idiomas', async () => {

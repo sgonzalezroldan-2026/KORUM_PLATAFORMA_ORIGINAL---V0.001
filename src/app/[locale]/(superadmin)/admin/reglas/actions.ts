@@ -12,6 +12,7 @@ import { saveGlobalGoalCap } from '@/services/admin/goal-cap.service';
 import { saveChargebackFee } from '@/services/admin/chargeback-fee.service';
 import { saveRefundFee, saveRiskThresholds } from '@/services/admin/paycomet-costs.service';
 import { saveGlobalExemptSlotsCap } from '@/services/admin/exempt-slots-cap.service';
+import { saveDebtRules } from '@/services/admin/debt-rules.service';
 
 /**
  * Acciones del motor de reglas globales (Sprint 5.3). Todas piden el Super-Admin verificado (TOTP de hace menos de 10 minutos): cambian lo que cobra la
@@ -97,6 +98,13 @@ export async function saveRefundFeeAction(payload: unknown): Promise<EntityActio
 export async function saveRiskThresholdsAction(payload: unknown): Promise<EntityActionResult> {
   return run('rules.risk_alerts_update', async (actor, meta) => {
     await saveRiskThresholds(getPrisma(), actor, payload, new Date(), meta);
+  });
+}
+
+/** Deudas de las entidades con KORUM (Sprint 5.20c, decisión 191): plazo, cobro entero, importe pequeño y porcentajes. El cuerpo lo valida el servicio (`debtRulesInputSchema`). */
+export async function saveDebtRulesAction(payload: unknown): Promise<EntityActionResult> {
+  return run('rules.debt_rules_update', async (actor, meta) => {
+    await saveDebtRules(getPrisma(), actor, payload, new Date(), meta);
   });
 }
 

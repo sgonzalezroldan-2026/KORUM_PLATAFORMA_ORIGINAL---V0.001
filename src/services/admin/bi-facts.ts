@@ -4,7 +4,7 @@ import { BI_OPEN_STATUSES, type BiInitiativeFacts, type BiOrganizationFacts } fr
 import { getBalancesByOrganization } from '@/core/finance/ledger-balances';
 import { calculateStudioTicketingTCO } from '@/core/finance/tco.service';
 import { overGoalGatewayCents } from '@/core/finance/over-goal';
-import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
+import { NO_DEBT, payoutFigures } from '@/core/payouts/campaign-payout-rules';
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 import type { KorumGlobalRulesCents } from '@/types/korum.types';
@@ -35,7 +35,9 @@ export const REAL_REVENUE_ACCOUNTS: readonly LedgerAccount[] = [
   'REFUND_FEES_EXPENSE',
   // Lo que paga la entidad por las devoluciones que provoca (Sprint 5.20b2, decisión 179): rebaja ese coste. La gestión devuelta que vuelve a cobrar y la pasarela
   // que recupera van a sus cuentas de siempre (`KORUM_REVENUE_TICKET_FEE`, `GATEWAY_FEES_RECOVERED`).
-  'REFUND_FEES_RECOVERED'
+  'REFUND_FEES_RECOVERED',
+  // Lo que se deja de reclamar de un cargo por devoluciones porque la entidad no lo paga (Sprint 5.20c, decisión 193): pérdida de KORUM que resta del neto.
+  'ORG_DEBT_WRITE_OFFS'
 ];
 
 export async function loadGlobalRules(db: Db): Promise<KorumGlobalRulesCents> {
@@ -82,6 +84,8 @@ interface LedgerPerInitiative {
   autoBoost: number;
   chargebacks: number;
   refundFees: number;
+  /** Lo que KORUM deja de reclamar del cargo por las devoluciones de esta venta porque la entidad no lo paga (Sprint 5.20c, decisión 193): una pérdida ya ocurrida. */
+  debtWriteOffs: number;
   /** Pasarela de los cobros de entradas y de las aportaciones mensuales de Mi Hucha (para su margen). */
   gatewayTicket: number;
   gatewayHucha: number;
@@ -95,7 +99,7 @@ interface LedgerPerInitiative {
 }
 
 const emptyLedger = (): LedgerPerInitiative => ({
-  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, refundFees: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0
+  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, refundFees: 0, debtWriteOffs: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0
 });
 
 const INITIATIVE_SELECT = {
@@ -112,7 +116,7 @@ const INITIATIVE_SELECT = {
 /**
  * Desde el Sprint 5.20a cada cuenta de ingreso guarda su base, así que todo lo que sale de aquí es sin IVA (la cuota está en `TAX_PAYABLE_VAT`, que no se lee).
  * Lo cobrado por cada iniciativa según los apuntes del libro: ingreso de cada fuente (neto de devoluciones), los costes asumidos (pasarela
- * neta, Auto-Impulso y contracargos) y la pasarela de los cobros de entradas y de Mi Hucha. Los apuntes de ingreso solo llevan la entidad: la
+ * neta, Auto-Impulso, contracargos, coste por devolver y deudas de la entidad que no se cobran) y la pasarela de los cobros de entradas y de Mi Hucha. Los apuntes de ingreso solo llevan la entidad: la
  * iniciativa sale de su asiento. Una sola consulta: todo sale de la misma lectura.
  */
 async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerInitiative>> {
@@ -158,6 +162,9 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
       case 'REFUND_FEES_EXPENSE':
       case 'REFUND_FEES_RECOVERED':
         row.refundFees -= signed;
+        break;
+      case 'ORG_DEBT_WRITE_OFFS':
+        row.debtWriteOffs -= signed;
         break;
       case 'GATEWAY_FEES_EXPENSE': {
         // Un gasto de pasarela está al debe: sube con cada cobro y baja si se corrige (un contra-asiento también cuenta).
@@ -209,8 +216,13 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
     }),
     // Las campañas abiertas entran siempre (proyección y KPIs): el tope solo recorta las ya terminadas, las más antiguas primero.
     db.initiative.findMany({ where: { organization: { archivedAt: null }, status: { in: [...BI_OPEN_STATUSES] } }, orderBy: { id: 'desc' }, select: INITIATIVE_SELECT }),
+    // Una venta cancelada entra solo si tiene cargo por las devoluciones que provocó (Sprint 5.20b2): su ingreso, su coste de devolver y lo que KORUM deje de
+    // reclamar de su deuda (Sprint 5.20c) son de su fila, como en una venta devuelta.
     db.initiative.findMany({
-      where: { organization: { archivedAt: null }, status: { notIn: ['BUDGETING', 'CANCELLED', ...BI_OPEN_STATUSES] } },
+      where: {
+        organization: { archivedAt: null },
+        OR: [{ status: { notIn: ['BUDGETING', 'CANCELLED', ...BI_OPEN_STATUSES] } }, { status: 'CANCELLED', entityRefundCharge: { isNot: null } }]
+      },
       orderBy: { id: 'desc' },
       take: BI_MAX_INITIATIVES + 1,
       select: INITIATIVE_SELECT
@@ -245,7 +257,7 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
   const organizationOfInitiative = new Map<number, string>(visible.map((initiative) => [initiative.id, initiative.organizationId]));
   for (const [initiativeId, sample] of donationSample) {
     const organizationId = organizationOfInitiative.get(initiativeId);
-    if (organizationId === undefined) continue; // Una iniciativa fuera de la vista (borrador, cancelada o archivada) no cuenta.
+    if (organizationId === undefined) continue; // Una iniciativa fuera de la vista (borrador, cancelada sin cargo o archivada) no cuenta.
     addSample(platformSample, sample);
     const entity = entitySamples.get(organizationId) ?? { contributions: 0, contributionsWithGuarantee: 0, guaranteeCents: 0 };
     addSample(entity, sample);
@@ -271,8 +283,8 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
     });
     // La línea de la pasarela que retiene la liquidación, con la misma cuenta que ella (`payoutFigures`): la fila de una campaña ya liquidada saca de aquí, y de
     // lo recuperado en el libro, la cuota de IVA que KORUM asumió (`settledGatewayVatCents`). Sin el cargo a la entidad por sus devoluciones (Sprint 5.20b2): solo
-    // cambia lo que recibe la entidad, no la línea de la pasarela, y lo que KORUM recupera con él ya está en el libro mayor.
-    const payout = payoutFigures({ ...initiative, entityChargeCents: 0 });
+    // cambia lo que recibe la entidad, no la línea de la pasarela, y lo que KORUM recupera con él ya está en el libro mayor. Tampoco las deudas de la entidad (Sprint 5.20c).
+    const payout = payoutFigures({ ...initiative, entityChargeCents: 0, debt: NO_DEBT });
     // Una venta de vales no se proyecta (sus gastos de gestión van por compra y no se sabe cuántas compras habrá): cuenta solo lo ya cobrado (Regla 02 §10).
     const voucherSale = initiative.ticketSubtype === 'VOUCHER';
     const ticketing = !voucherSale && initiative.format === 'TICKETING' && initiative.ticketPriceCents !== null && initiative.ticketMax !== null && initiative.ticketFeeMode !== null;
@@ -342,13 +354,13 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
           huchaTopupFeeCents: money.topupFee
         },
         costsCents: money.gatewayExpense - money.gatewayRecovered,
-        sunkCostsCents: money.autoBoost + money.chargebacks + money.refundFees,
+        sunkCostsCents: money.autoBoost + money.chargebacks + money.refundFees + money.debtWriteOffs,
         gatewayRetainedCents: payout.gatewayInGoalCents + payout.surplus.surplusGatewayCents,
         gatewayRecoveredCents: money.gatewayRecovered,
         ownFeeGatewayCents: money.gatewayHucha + money.gatewaySponsor,
         coveredOverGoalGatewayCents: money.coveredOverGoalGateway
       },
-      sunkCostsCents: money.autoBoost + money.chargebacks + money.refundFees,
+      sunkCostsCents: money.autoBoost + money.chargebacks + money.refundFees + money.debtWriteOffs,
       selfBoostStandingCents: money.autoBoost,
       voucherSale,
       suspended: initiative.suspensions.length > 0 || initiative.organization.suspensions.length > 0

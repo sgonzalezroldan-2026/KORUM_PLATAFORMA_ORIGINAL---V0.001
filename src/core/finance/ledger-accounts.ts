@@ -47,7 +47,8 @@ export const ACCOUNT_RULES: Record<LedgerAccount, AccountRule> = {
   // Lo que la entidad paga a KORUM por las devoluciones que provoca (Sprint 5.20b2, decisiones 63, 69, 70 y 179): lo que su venta no cubrió queda como deuda,
   // por entidad, y el coste de devolver que recupera KORUM. La gestión y la pasarela vuelven a sus cuentas de siempre.
   ORG_CHARGES_RECEIVABLE: { nature: 'ASSET', requires: ['organizationId'] },
-  REFUND_FEES_RECOVERED: { nature: 'REVENUE', requires: [] }
+  REFUND_FEES_RECOVERED: { nature: 'REVENUE', requires: [] },
+  ORG_DEBT_WRITE_OFFS: { nature: 'EXPENSE', requires: ['organizationId'] }
 };
 
 /** Cuentas que crecen al DEBE. */

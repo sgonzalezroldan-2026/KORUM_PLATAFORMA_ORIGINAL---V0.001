@@ -6,9 +6,10 @@ import type { EntityChargeView } from '@/services/panel/campaign-payouts-data';
 
 /**
  * Cargos por devoluciones (Sprint 5.20b2; decisiones 63, 69, 70, 179, 184 y 185): lo que la entidad paga a KORUM por las devoluciones que provocó en cada venta,
- * cuánto se descontó de su liquidación, lo que queda como deuda (su aviso y su cobro llegan con el Sprint 5.20c) y la factura, que descarga quien firma.
+ * cuánto se descontó de su liquidación, lo que quedó como deuda (lo que queda hoy, con su plazo, en «Lo que debéis a KORUM», Sprint 5.20c) y la factura, que
+ * descarga quien firma.
  */
-export async function EntityCharges({ orgSlug, locale, charges, totals }: { orgSlug: string; locale: Locale; charges: EntityChargeView[]; totals: { count: number; debtCents: number } }) {
+export async function EntityCharges({ orgSlug, locale, charges, totals }: { orgSlug: string; locale: Locale; charges: EntityChargeView[]; totals: { count: number } }) {
   const [t, format] = await Promise.all([getTranslations({ locale, namespace: 'panel.payouts.charges' }), getFormatter({ locale })]);
   if (charges.length === 0) return null;
   const date = (iso: string) =>
@@ -24,11 +25,6 @@ export async function EntityCharges({ orgSlug, locale, charges, totals }: { orgS
         {t('title')}
       </h2>
       <p className="max-w-3xl text-sm text-ink-soft">{t('intro')}</p>
-      {totals.debtCents > 0 ? (
-        <p className="w-fit rounded-xl border-2 border-amber-300 bg-amber-50 p-3 font-corp text-sm font-extrabold tabular-nums text-amber-950" data-testid="entity-charges-debt-total">
-          {t('debtTotal', { amount: money(totals.debtCents) })}
-        </p>
-      ) : null}
       <ul className="flex flex-col gap-3">
         {charges.map((charge) => (
           <li

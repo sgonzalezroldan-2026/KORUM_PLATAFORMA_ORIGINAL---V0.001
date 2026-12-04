@@ -102,7 +102,7 @@ export async function seedPayouts(db: KorumPrismaClient, seed: KorumSeedData, se
       await settleSeedPayout(db, { payoutId: payout.id, initiativeId: initiative.id, netPaidCents: netPaid, destinationSplitId: paycometSplitId, approvedAt, executedAt, transferId });
       const scope = { organizationId: initiative.organizationId, initiativeId: initiative.id };
       // Los mismos apuntes que una liquidación real: la comisión, el mantenimiento y la línea de la pasarela, cada uno con su base y su cuota de IVA (Sprint 5.20a).
-      const approval = payoutApprovalLines(scope, { raisedCents: initiative.raisedCents, netPaidCents: netPaid, bracketFeeCents: initiative.bracketFeeCents, maintFeeCents: initiative.maintFeeCents, gatewayInGoalCents: gatewayInGoal, entityChargeDeductedCents: 0 });
+      const approval = payoutApprovalLines(scope, { raisedCents: initiative.raisedCents, netPaidCents: netPaid, bracketFeeCents: initiative.bracketFeeCents, maintFeeCents: initiative.maintFeeCents, gatewayInGoalCents: gatewayInGoal, entityChargeDeductedCents: 0, debtCollected: { chargesCents: 0, claimsCents: 0 } });
       await postJournal(db, {
         ...scope,
         payoutId: payout.id,

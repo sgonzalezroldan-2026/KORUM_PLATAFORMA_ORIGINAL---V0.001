@@ -475,7 +475,13 @@ export function consolePayload(name: string, victim: Victim): unknown {
       expected: { chargebackAlertBps: 100, chargebackAlertMin: 2, refundAlertBps: 1000, refundAlertMin: 5 }
     },
     // Sprint 5.20b: la factura de la gestión de un comercio con contracargo (decisión 182), solo del Super-Admin verificado.
-    decideSponsorInvoiceAction: { alertId: 'alerta-de-la-entidad-b', decision: 'VOID' }
+    decideSponsorInvoiceAction: { alertId: 'alerta-de-la-entidad-b', decision: 'VOID' },
+    // Sprint 5.20c: ajustar una deuda de una entidad y los umbrales de las deudas, solo del Super-Admin verificado.
+    adjustEntityDebtAction: { debtId: 1, adjustment: { action: 'LIFT_BLOCK', explanation: 'Explicación escrita por la entidad A sobre la deuda de la entidad B.' } },
+    saveDebtRulesAction: {
+      rules: { termDays: 365, fullCollectionDays: 730, smallCents: 0, inTermBps: 0, overdueBps: 0 },
+      expected: { termDays: 30, fullCollectionDays: 60, smallCents: 10000, inTermBps: 2500, overdueBps: 5000 }
+    }
   };
   return (
     byName[name] ?? {

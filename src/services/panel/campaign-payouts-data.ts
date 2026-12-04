@@ -1,5 +1,6 @@
+import { debtBlocksPublishing, debtReference, debtStage, displayedDebtStage, fullCollectionAt, fullCollectionShownFrom, governingDebt, type DebtRules, type DebtStage } from '@/core/finance/entity-debt-rules';
 import { autoDeliveryDueAt, autoDeliveryIsDue, candidateCharges } from '@/core/payouts/auto-delivery-rules';
-import { isPayoutInvoiceValid, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
+import { isPayoutInvoiceValid, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, type DebtCollectionInput, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
 import { declaredPurposeOf, type DeclaredPurpose } from '@/core/studio/exempt-review-rules';
 import { evaluateDoubleCheck, requiredRolesFor, type SignerRole } from '@/core/security/double-check-evaluation';
 import { payoutDigestFor } from '@/core/security/signature-hash';
@@ -7,6 +8,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadCampaignPayoutRows, openPayoutChallengeOf } from '@/repositories/campaign-payout.repository';
 import { listSigners } from '@/repositories/organization.repository';
 import type { SessionActor } from '@/repositories/tenant-guard';
+import { loadDebtRules } from '@/services/debts/entity-debts';
 import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { BLOCKED_PAYOUT_SPLIT_MESSAGES } from '@/services/payments/split-transfer.service';
@@ -64,6 +66,8 @@ export interface ReadyInitiativeView {
    * como deuda. `null` si no hay cargo.
    */
   entityCharge: { refunds: number; totalCents: number; deductedCents: number; debtCents: number } | null;
+  /** Lo que se descontaría hoy de las deudas de la entidad con KORUM (Sprint 5.20c, decisión 191) y con qué etapa. `null` si no debe nada. */
+  debtCollection: { collectedCents: number; stage: DebtStage } | null;
   blockers: PayoutBlocker[];
   window: { deadline: string; daysLeft: number } | null;
   /**
@@ -95,6 +99,10 @@ export interface PayoutHistoryView {
   automatic: boolean;
   /** Venta cerrada por la plataforma sin entregar nada: el cargo por las devoluciones que provocó la entidad se llevó todo (Sprint 5.20b2, decisión 184). */
   closedByCharge: boolean;
+  /** Cerrada por la plataforma sin entregar nada: lo que la entidad debía a KORUM se llevó todo (Sprint 5.20c, decisión 191). */
+  closedByDebt: boolean;
+  /** Lo que la liquidación descontó de las deudas de la entidad. */
+  debtCollectedCents: number;
   executedAt: string | null;
   /** Un reparto bloqueado o de resultado desconocido: lo revisa KORUM con Paycomet; la entidad no tiene nada que hacer. */
   underReview: boolean;
@@ -117,17 +125,51 @@ export interface EntityChargeView {
   /** Lo descontado de la liquidación de esa venta (`payoutReference`), si la hubo. */
   deductedCents: number;
   payoutReference: string | null;
-  /** Lo que queda como deuda con KORUM. Su aviso y su cobro, con el Sprint 5.20c. */
+  /** Lo que quedó como deuda con KORUM al nacer el cargo (lo pendiente hoy, en la lista de deudas). */
   debtCents: number;
   invoice: { id: number; number: string } | null;
 }
 
+/** Una deuda de la entidad con KORUM sin saldar (Sprint 5.20c): de dónde sale, cuánto queda, hasta cuándo y en qué etapa está. */
+export interface EntityDebtView {
+  id: number;
+  reference: string;
+  origin: 'REFUND_CHARGE' | 'CHARGEBACK_CLAIM';
+  /** El cargo (`CD-n`) o el caso de contracargo (`CB-n`) de donde sale. */
+  sourceReference: string;
+  initiativeId: number;
+  title: string;
+  walletEscrowId: string;
+  originalCents: number;
+  outstandingCents: number;
+  noticeAt: string;
+  dueAt: string;
+  /** Desde qué día cada liquidación la cobra entera: el de la deuda más antigua, que decide la etapa del cobro (decisión 191). */
+  fullCollectionFrom: string;
+  /** Su etapa, sin decir más de lo que se cobra de verdad (`displayedDebtStage`). */
+  stage: DebtStage;
+  /** Vencida y sin levantar: no deja publicar nada nuevo (decisión 192). */
+  blocksPublishing: boolean;
+  /** Vencida, pero el Super-Admin levantó su bloqueo (decisión 194). */
+  blockLifted: boolean;
+}
+
+export interface DebtSummaryView {
+  debts: EntityDebtView[];
+  outstandingCents: number;
+  publishBlocked: boolean;
+  /** La etapa con la que se cobra hoy de cada liquidación (la de la deuda más antigua, decisión 191); `null` sin deudas. */
+  collectionStage: DebtStage | null;
+  rules: DebtRules;
+}
+
 export interface CampaignPayoutsView {
   ready: ReadyInitiativeView[];
+  debts: DebtSummaryView;
   history: PayoutHistoryView[];
   charges: EntityChargeView[];
-  /** De todos los cargos de la entidad, no solo de los de la lista: cuántos hay y lo que queda por pagar a KORUM. */
-  chargeTotals: { count: number; debtCents: number };
+  /** De todos los cargos de la entidad, no solo de los de la lista: cuántos hay (lo que queda por pagar a KORUM está en `debts`). */
+  chargeTotals: { count: number };
   /** Documentos del titular verificados y entidad activa: sin eso no se puede pedir nada. */
   payable: boolean;
   /** La entidad tiene su cuenta en Paycomet: el dinero solo se entrega ahí (Sprint 5.19, decisión 36). */
@@ -143,7 +185,16 @@ type PendingRow = NonNullable<Rows['ready'][number]['payout']>;
 
 const reference = (id: number) => `LQ-${id}`;
 
-async function pendingView(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, organization: Rows['organization'], row: PendingRow, initiative: Rows['ready'][number] & { entityChargeCents: number }, now: Date): Promise<PendingPayoutView> {
+async function pendingView(
+  db: KorumPrismaClient,
+  secret: string,
+  actor: SessionActor,
+  organizationId: string,
+  organization: Rows['organization'],
+  row: PendingRow,
+  initiative: Rows['ready'][number] & { entityChargeCents: number; debt: DebtCollectionInput },
+  now: Date
+): Promise<PendingPayoutView> {
   const splitId = organization.paycometSplitId;
   const evaluation = await evaluateDoubleCheck(db, secret, { organizationId, targetType: 'ESCROW_PAYOUT', targetId: row.id, targetDigest: payoutDigestFor(secret, row, splitId) }, row.signatures);
   const invalid = new Set(evaluation.invalid.map((entry) => entry.signatureId));
@@ -186,11 +237,13 @@ async function pendingView(db: KorumPrismaClient, secret: string, actor: Session
 export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, now: Date = new Date()): Promise<CampaignPayoutsView> {
   const rows = await loadCampaignPayoutRows(db, actor, organizationId);
   const ready: ReadyInitiativeView[] = [];
+  let debtRules: DebtRules | null = null;
   for (const initiative of rows.ready) {
     // Si ya hay una liquidación aprobada (se está enviando), la campaña aparece en el historial, no aquí.
     if (initiative.payout && initiative.payout.status !== 'PENDING_DOUBLE_CHECK') continue;
     // Las cifras con el cargo se leen una vez: las mismas dan el neto que se enseña y lo que impide liquidar.
-    const { charge, figures } = await payoutFiguresWithCharge(db, initiative);
+    const { charge, debt, figures } = await payoutFiguresWithCharge(db, initiative, now);
+    debtRules ??= debt.rules;
     const window = payoutWindow(initiative.firstPayinAt, now);
     // Los cobros de la campaña se leen una vez: dan la fecha de la entrega automática y, abajo, lo que impide liquidar.
     const candidates = await payoutCandidates(db, initiative.id, initiative.payout?.id ?? 0, now);
@@ -199,9 +252,10 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
     // Una venta que el cargo por sus devoluciones se lleva entera no entrega nada ni hay que liquidarla: la cierra la plataforma (Sprint 5.20b2, decisión 184).
     // Ni el plazo para liquidar ni la entrega automática a su cuenta le aplican, y decirlo sería falso. La liquidación que esperaba firmas tampoco se enseña: ya
     // no se puede firmar ni volver a pedir, y la plataforma la cerrará (sus firmas dejan de valer).
-    const takenByCharge = blockers.includes('CHARGE_TAKES_ALL');
+    // Lo mismo si lo que la entidad debe a KORUM se lo lleva todo (Sprint 5.20c, decisión 191): la cierra la plataforma, sin firmas.
+    const takenByCharge = blockers.includes('CHARGE_TAKES_ALL') || blockers.includes('DEBT_TAKES_ALL');
     const pending =
-      initiative.payout && !takenByCharge ? await pendingView(db, secret, actor, organizationId, rows.organization, initiative.payout, { ...initiative, entityChargeCents: charge.totalCents }, now) : null;
+      initiative.payout && !takenByCharge ? await pendingView(db, secret, actor, organizationId, rows.organization, initiative.payout, { ...initiative, entityChargeCents: charge.totalCents, debt }, now) : null;
     const autoDeliveryAt = takenByCharge ? null : autoDeliveryDueAt(candidateCharges(candidates));
     ready.push({
       id: initiative.id,
@@ -215,6 +269,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       gatewayInGoalCents: figures.gatewayInGoalCents,
       surplus: figures.surplus,
       entityCharge: charge.totalCents > 0 ? { refunds: charge.refunds, ...figures.entityCharge } : null,
+      debtCollection: figures.debt.stage === null ? null : { collectedCents: figures.debt.collectedCents, stage: figures.debt.stage },
       declared: declaredPurposeOf(initiative),
       blockers,
       window: window && !takenByCharge ? { deadline: window.deadline.toISOString(), daysLeft: window.daysLeft } : null,
@@ -241,10 +296,12 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       doneCents,
       automatic: row.autoDeliveredAt !== null,
       closedByCharge: row.closedByChargeAt !== null,
+      closedByDebt: row.closedByDebtAt !== null,
+      debtCollectedCents: row.debtCollectedCents,
       executedAt: row.executedAt?.toISOString() ?? null,
       underReview,
-      // Una venta cerrada por el cargo no entregó nada: no hay un «después» que enseñar.
-      photosMissing: row.closedByChargeAt === null && row.initiative.status === 'CLOSED' && (row.initiative.beforeFileId === null || row.initiative.afterFileId === null),
+      // Una venta cerrada por el cargo o por la deuda no entregó nada: no hay un «después» que enseñar.
+      photosMissing: row.closedByChargeAt === null && row.closedByDebtAt === null && row.initiative.status === 'CLOSED' && (row.initiative.beforeFileId === null || row.initiative.afterFileId === null),
       korumInvoice: row.invoices[0] ? { id: row.invoices[0].id, number: row.invoices[0].invoiceNumber } : null
     };
   });
@@ -264,8 +321,30 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       invoice: row.invoices[0] ? { id: row.invoices[0].id, number: row.invoices[0].invoiceNumber } : null
     })
   );
+  const rules = debtRules ?? (await loadDebtRules(db));
+  const governing = governingDebt(rows.debts);
+  const collectionStage = governing ? debtStage(governing, now, rules) : null;
+  const governingFull = governing ? fullCollectionAt(governing, rules) : null;
+  const debtViews = rows.debts.map((row): EntityDebtView => ({
+    id: row.id,
+    reference: debtReference(row.id),
+    origin: row.origin,
+    sourceReference: row.origin === 'REFUND_CHARGE' ? `CD-${row.entityRefundChargeId ?? 0}` : `CB-${row.chargebackCaseId ?? 0}`,
+    initiativeId: row.initiative.id,
+    title: row.initiative.title,
+    walletEscrowId: row.initiative.walletEscrowId,
+    originalCents: row.originalCents,
+    outstandingCents: row.outstandingCents,
+    noticeAt: row.noticeAt.toISOString(),
+    dueAt: row.dueAt.toISOString(),
+    fullCollectionFrom: fullCollectionShownFrom(governingFull ?? fullCollectionAt(row, rules)).toISOString(),
+    stage: displayedDebtStage(debtStage(row, now, rules), collectionStage ?? 'IN_TERM'),
+    blocksPublishing: debtBlocksPublishing({ ...row, settledAt: null }, now),
+    blockLifted: row.publishBlockLiftedAt !== null && now.getTime() > row.dueAt.getTime()
+  }));
   return {
     ready,
+    debts: { debts: debtViews, outstandingCents: debtViews.reduce((sum, debt) => sum + debt.outstandingCents, 0), publishBlocked: debtViews.some((debt) => debt.blocksPublishing), collectionStage, rules },
     history,
     charges,
     chargeTotals: rows.chargeTotals,

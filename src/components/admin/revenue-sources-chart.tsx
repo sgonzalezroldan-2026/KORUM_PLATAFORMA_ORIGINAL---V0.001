@@ -36,7 +36,7 @@ function Bar({ cents, maxCents, tone }: { cents: number; maxCents: number; tone:
 export function RevenueSourcesChart({ real, projection }: { real: BiRealRevenue; projection: BiProjection }) {
   const t = useTranslations('admin.sources');
   const maxCents = Math.max(...REVENUE_SOURCE_KEYS.flatMap((key) => [real.sourcesCents[key], projection.sourcesCents[key]]), 0);
-  const realCosts = real.gatewayNetCostCents + real.autoBoostExpenseCents + real.chargebackLossesCents + real.refundFeesCents;
+  const realCosts = real.gatewayNetCostCents + real.autoBoostExpenseCents + real.chargebackLossesCents + real.refundFeesCents + real.debtWriteOffsCents;
 
   return (
     <div className="korum-trust-vault flex flex-col gap-3 p-4 md:p-6" data-testid="revenue-sources">
@@ -122,6 +122,15 @@ export function RevenueSourcesChart({ real, projection }: { real: BiRealRevenue;
               </th>
               <td className="px-2 py-1 text-end text-ink-soft">
                 <CurrencyText cents={-real.refundFeesCents} />
+              </td>
+              <td className="px-2 py-1 text-end text-ink-soft">{t('notProjected')}</td>
+            </tr>
+            <tr data-row="debt-write-offs">
+              <th scope="row" className="px-2 py-1 text-start font-semibold text-ink-soft">
+                {t('cost.debtWriteOffs')}
+              </th>
+              <td className="px-2 py-1 text-end text-ink-soft" data-testid="sources-debt-write-offs">
+                <CurrencyText cents={-real.debtWriteOffsCents} />
               </td>
               <td className="px-2 py-1 text-end text-ink-soft">{t('notProjected')}</td>
             </tr>

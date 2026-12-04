@@ -36,7 +36,7 @@ describe('QA-FIS11 · la factura de una liquidación tiene una línea por import
   });
 
   it('una cuota por importe: la factura suma lo mismo que las cuentas del asiento de la aprobación', () => {
-    const journal = payoutApprovalLines(SCOPE, { raisedCents: 583_300, netPaidCents: 558_500, bracketFeeCents: 14_440, maintFeeCents: 2_500, gatewayInGoalCents: 7_860, entityChargeDeductedCents: 0 });
+    const journal = payoutApprovalLines(SCOPE, { raisedCents: 583_300, netPaidCents: 558_500, bracketFeeCents: 14_440, maintFeeCents: 2_500, gatewayInGoalCents: 7_860, entityChargeDeductedCents: 0, debtCollected: { chargesCents: 0, claimsCents: 0 } });
     expect(() => validateJournal({ idempotencyKey: 'test:factura', kind: 'PAYOUT_APPROVAL', description: 'Prueba de la factura', organizationId: ORG, initiativeId: SCOPE.initiativeId, lines: journal })).not.toThrow();
     const totals = totalsOf(payoutInvoiceLines(retained));
     expect(totals.taxAmountCents).toBe(credited(journal, 'TAX_PAYABLE_VAT'));

@@ -136,7 +136,8 @@ export async function requestCampaignPayout(
     // El justificante es opcional (decisión 149); si se adjunta, tiene que valer.
     if (request.invoiceFileId) await attachInvoice(tx, organizationId, request.invoiceFileId, now);
 
-    const { figures } = await payoutFiguresWithCharge(tx, initiative);
+    // Con lo que la entidad debe hoy a KORUM (Sprint 5.20c, decisión 191): entra en lo firmado y se vuelve a calcular al aprobarla.
+    const { figures } = await payoutFiguresWithCharge(tx, initiative, now);
     // Siempre a la entidad: una liquidación que esperaba firmas hacia un proveedor (anterior al Sprint 5.19) se reescribe aquí hacia su cuenta.
     const data = {
       destinationType: 'ORGANIZATION' as const,
@@ -150,6 +151,7 @@ export async function requestCampaignPayout(
       providerInvoiceFileId: request.invoiceFileId,
       netPaidCents: figures.netPaidCents,
       korumFeeSettledCents: figures.korumFeeSettledCents,
+      debtCollectedCents: figures.debt.collectedCents,
       requestedById: user.userId,
       purposeConfirmedAt: now,
       updatedAt: now
@@ -174,7 +176,7 @@ export async function requestCampaignPayout(
         organizationId,
         targetType: 'EscrowPayout',
         targetId: String(payout.id),
-        metadata: { initiativeId: initiative.id, destinationType: 'ORGANIZATION', netPaidCents: figures.netPaidCents, invoice: request.invoiceFileId !== null, purposeConfirmed: true }
+        metadata: { initiativeId: initiative.id, destinationType: 'ORGANIZATION', netPaidCents: figures.netPaidCents, debtCollectedCents: figures.debt.collectedCents, invoice: request.invoiceFileId !== null, purposeConfirmed: true }
       },
       { required: true }
     );

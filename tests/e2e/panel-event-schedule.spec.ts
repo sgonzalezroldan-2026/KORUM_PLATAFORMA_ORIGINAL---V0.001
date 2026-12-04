@@ -312,8 +312,9 @@ test.describe('Sprint 5.20b2 · el cargo a la entidad se lleva toda la venta', (
     const charged = page.getByTestId(`entity-charge-${eventId}`);
     await expect(charged).toContainText('2 devoluciones');
     await expect(charged).toContainText(euros(charge));
-    await expect(page.getByTestId(`entity-charge-debt-${eventId}`)).toContainText(`Pendiente de pagar a KORUM: ${euros(debt)}`);
-    await expect(page.getByTestId('entity-charges-debt-total')).toContainText(`En total, pendiente de pagar a KORUM: ${euros(debt)}`);
+    await expect(page.getByTestId(`entity-charge-debt-${eventId}`)).toContainText(`Quedó pendiente de pagar a KORUM: ${euros(debt)}`);
+    // Lo que quedó como deuda nace como deuda con KORUM, con su plazo, en «Lo que debéis a KORUM» (Sprint 5.20c).
+    await expect(page.getByTestId('organization-debts-total')).toContainText(`En total, pendiente de pagar a KORUM: ${euros(debt)}`);
     const invoice = page.getByTestId(`entity-charge-invoice-${eventId}`);
     await expect(invoice).toContainText(/Factura de KORUM FAC-\d{4}-\d{4,} \(PDF\)/);
     const pdf = await page.request.get((await invoice.getAttribute('href'))!, { headers: { 'sec-fetch-site': 'same-origin' } });

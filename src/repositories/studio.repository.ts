@@ -10,6 +10,7 @@ import { isForProfitSchool } from '@/core/ticketing/voucher-rules';
 import { effectiveGoalCapCents } from '@/core/studio/goal-cap';
 import type { StudioCategory, StudioContext } from '@/core/studio/studio-board';
 import type { TariffRates } from '@/core/studio/tariff-terms';
+import { hasOverdueDebt } from '@/services/debts/entity-debts';
 import { suspendedInitiativeIds } from './entity-standing';
 import { loadExemptSlots } from './exempt-slots.repository';
 import type { Db } from '@/lib/db';
@@ -180,7 +181,9 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
     goalCapCents: effectiveGoalCapCents(organization.maxGoalCents, global.maxGoalCents),
     // Plazas de campañas al 0 % del curso (Sprint 5.20a2, decisiones 166 y 169 a 171).
     exemptSlots: await loadExemptSlots(db, organizationId, now),
-    entityLeaving: (await db.organizationExit.count({ where: { organizationId, status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } } })) > 0
+    entityLeaving: (await db.organizationExit.count({ where: { organizationId, status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } } })) > 0,
+    // Una deuda con KORUM vencida y sin desbloquear (Sprint 5.20c, decisión 192): el Estudio lo dice antes de publicar o de enviar a revisión.
+    entityDebtOverdue: await hasOverdueDebt(db, organizationId, now)
   };
 }
 

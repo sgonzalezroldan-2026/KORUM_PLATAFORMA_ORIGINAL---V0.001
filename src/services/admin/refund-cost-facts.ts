@@ -1,6 +1,6 @@
 import { CHARGED_REFUND_CAUSES } from '@/core/finance/entity-refund-charge';
 import { getAccountBalance } from '@/core/finance/ledger-balances';
-import { summarizeRefundCosts, type RefundCostSummary } from '@/core/finance/refund-costs';
+import { forgivenWholeRefundGateway, summarizeRefundCosts, type RefundCostSummary } from '@/core/finance/refund-costs';
 import type { Prisma } from '@/generated/prisma/client';
 import type { ContributionStatus, InitiativeStatus } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
@@ -15,7 +15,10 @@ import type { Db } from '@/lib/db';
  *   que KORUM puso de su bolsillo, que el libro asienta en `CHARGEBACK_LOSSES` pero es una devolución.
  * - Lo que pagan las entidades por las devoluciones que provocan (Sprint 5.20b2, decisión 179) rebaja el coste de las devoluciones: la pasarela de los cobros
  *   devueltos enteros que ya recuperó el cargo de su venta (la misma que cuenta el primer punto: la de una devolución parcial, que el cargo también cobra, aquí
- *   no es un coste y no se resta) y el coste de devolver que recuperan los cargos (`REFUND_FEES_RECOVERED`), sin IVA.
+ *   no es un coste y no se resta) y el coste de devolver que recuperan los cargos (`REFUND_FEES_RECOVERED`), sin IVA. Lo que el Super-Admin rebaja de un cargo
+ *   (Sprint 5.20c, decisión 193) deshace con su asiento esa recuperación y ya no se resta (de su pasarela, solo la parte de los cobros devueltos enteros, en
+ *   proporción: `forgivenWholeRefundGateway`); lo que da por perdido porque no se paga es otro coste, que el BI cuenta
+ *   aparte («Deudas de entidades que no se cobran»).
  * - Una campaña fallida es una campaña con presupuesto que se devolvió o se está devolviendo (`REFUNDING`, `REFUNDED`) porque no se consiguió: no la que KORUM
  *   devolvió por una suspensión. Su coste, la comisión de sus cobros devueltos y lo que PAYCOMET cobró por devolverlos.
  */
@@ -31,11 +34,40 @@ async function expenseOf(db: Db, where: Prisma.EscrowLedgerEntryWhereInput): Pro
   return sumOf('DEBIT') - sumOf('CREDIT');
 }
 
+/** Saldo al debe de los apuntes que cumplan `where`, por la iniciativa de su asiento. */
+async function debitsByInitiative(db: Db, where: Prisma.EscrowLedgerEntryWhereInput): Promise<Map<number, number>> {
+  const rows = await db.escrowLedgerEntry.findMany({ where, select: { direction: true, amountCents: true, journal: { select: { initiativeId: true } } } });
+  const byInitiative = new Map<number, number>();
+  for (const row of rows) {
+    const initiativeId = row.journal.initiativeId;
+    if (initiativeId === null) continue;
+    byInitiative.set(initiativeId, (byInitiative.get(initiativeId) ?? 0) + (row.direction === 'DEBIT' ? row.amountCents : -row.amountCents));
+  }
+  return byInitiative;
+}
+
+/** De la pasarela recuperada que las rebajas de las deudas deshicieron, la de los cobros devueltos enteros de cada venta (la que el primer punto resta). */
+async function forgivenRecoveredGateway(db: Db, recoveredWhere: Prisma.EscrowLedgerEntryWhereInput): Promise<number> {
+  const forgiven = await debitsByInitiative(db, { account: 'GATEWAY_FEES_RECOVERED', journal: { kind: 'ENTITY_DEBT_ADJUSTMENT' } });
+  if (forgiven.size === 0) return 0;
+  const initiativeIds = [...forgiven.keys()];
+  const [whole, charges] = await Promise.all([
+    debitsByInitiative(db, { ...recoveredWhere, journal: { ...(recoveredWhere.journal as Prisma.LedgerJournalWhereInput), initiativeId: { in: initiativeIds } } }),
+    db.entityRefundCharge.findMany({ where: { initiativeId: { in: initiativeIds } }, select: { initiativeId: true, gatewayCents: true } })
+  ]);
+  return forgivenWholeRefundGateway(charges.map((charge) => ({ forgivenCents: forgiven.get(charge.initiativeId) ?? 0, wholeRefundGatewayCents: whole.get(charge.initiativeId) ?? 0, chargeGatewayCents: charge.gatewayCents })));
+}
+
 export async function loadRefundCosts(db: Db): Promise<RefundCostSummary> {
   const failedInitiative = { format: 'BUDGET' as const, status: { in: FAILED_CAMPAIGN }, contributions: { none: { refundCause: 'KORUM_SUSPENSION' as const } } };
   // Cobros devueltos antes de liquidar: los que no tienen el asiento de la devolución tras liquidar.
   const refundedBeforeSettlement = { status: { in: REFUNDED }, ledgerJournals: { none: { idempotencyKey: { startsWith: AFTER_SETTLEMENT } } } };
-  const [refundedGatewayCents, refundLossesCents, refundFees, chargebackLosses, chargebackFees, bracket, failedCampaigns, failedGatewayCents, failedFeesCents, recoveredGateway, recoveredRefundFees] = await Promise.all([
+  // La pasarela de los cobros devueltos enteros que ya recuperó el cargo de su venta.
+  const recoveredWholeGateway: Prisma.EscrowLedgerEntryWhereInput = {
+    account: 'GATEWAY_FEES_EXPENSE',
+    journal: { contribution: { ...refundedBeforeSettlement, type: 'TICKET', refundCause: { in: [...CHARGED_REFUND_CAUSES] }, initiative: { entityRefundCharge: { isNot: null } } } }
+  };
+  const [refundedGatewayCents, refundLossesCents, refundFees, chargebackLosses, chargebackFees, bracket, failedCampaigns, failedGatewayCents, failedFeesCents, recoveredGateway, recoveredRefundFees, forgivenGateway] = await Promise.all([
     expenseOf(db, { account: 'GATEWAY_FEES_EXPENSE', journal: { contribution: refundedBeforeSettlement } }),
     expenseOf(db, { account: 'CHARGEBACK_LOSSES', journal: { idempotencyKey: { startsWith: AFTER_SETTLEMENT } } }),
     getAccountBalance(db, 'REFUND_FEES_EXPENSE'),
@@ -45,14 +77,16 @@ export async function loadRefundCosts(db: Db): Promise<RefundCostSummary> {
     db.initiative.count({ where: failedInitiative }),
     expenseOf(db, { account: 'GATEWAY_FEES_EXPENSE', journal: { contribution: { ...refundedBeforeSettlement, initiative: failedInitiative } } }),
     expenseOf(db, { account: 'REFUND_FEES_EXPENSE', journal: { initiative: failedInitiative } }),
-    expenseOf(db, { account: 'GATEWAY_FEES_EXPENSE', journal: { contribution: { ...refundedBeforeSettlement, type: 'TICKET', refundCause: { in: [...CHARGED_REFUND_CAUSES] }, initiative: { entityRefundCharge: { isNot: null } } } } }),
-    getAccountBalance(db, 'REFUND_FEES_RECOVERED')
+    expenseOf(db, recoveredWholeGateway),
+    getAccountBalance(db, 'REFUND_FEES_RECOVERED'),
+    // La pasarela recuperada que una rebaja de la deuda deshizo, en la parte de los cobros devueltos enteros.
+    forgivenRecoveredGateway(db, recoveredWholeGateway)
   ]);
   return summarizeRefundCosts({
     refundedGatewayCents,
     refundLossesCents,
     refundFeesCents: refundFees.balanceCents,
-    recoveredFromEntitiesCents: recoveredGateway + recoveredRefundFees.balanceCents,
+    recoveredFromEntitiesCents: recoveredGateway - forgivenGateway + recoveredRefundFees.balanceCents,
     chargebackLossesCents: chargebackLosses.balanceCents - refundLossesCents,
     chargebackFeesCents: chargebackFees.balanceCents,
     failedCampaigns,

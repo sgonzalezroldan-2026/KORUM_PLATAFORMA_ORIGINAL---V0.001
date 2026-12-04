@@ -1,0 +1,315 @@
+import { z } from 'zod';
+import { endOfDayInMadrid, madridIsoDate } from '@/core/studio/studio-draft';
+import type { EntityDebtOrigin, LedgerAccount } from '@/generated/prisma/enums';
+import type { InvoiceLineAmounts } from './invoice-lines';
+import type { JournalLine } from './ledger-accounts';
+import { assertSafeCents } from './money';
+import { KORUM_VAT_BPS, splitVatIncluded } from './vat';
+
+/**
+ * Reglas puras de las deudas de la entidad con KORUM (Sprint 5.20c, decisiones 190 a 194). Sin base de datos.
+ *
+ * - **Plazo:** la entidad tiene `termDays` días (30) desde el primer aviso para pagar, hasta las 23:59 de España del último día. Mientras tanto todo sigue igual
+ *   y cada liquidación suya descuenta una parte pequeña. Vencida, no publica nada nuevo (lo que ya recauda sigue) y se descuenta más. Pasados
+ *   `fullCollectionDays` días (60) desde el aviso, cada liquidación la cobra entera y la consola avisa al Super-Admin para que llame. Si el Super-Admin amplía el
+ *   plazo, el día del cobro entero se mueve los mismos días (`originalDueAt` guarda el plazo con el que nació). Un cambio del plazo en el motor de reglas no
+ *   mueve el de las deudas que ya existen ni su cobro entero; uno del día del cobro entero sí vale para ellas, contado desde su aviso.
+ * - **Cuánto se descuenta de una liquidación (decisión 191):** la deuda entera si cabe en el importe pequeño (`smallCents`, 100 €) o en el porcentaje de su etapa
+ *   sobre lo que recibiría la entidad (25 % en plazo, 50 % vencida, 100 % desde el cobro entero); si no cabe, lo mayor de los dos. Nunca más de lo que recibiría.
+ *   Varias deudas se suman; la más antigua decide la etapa y se cobran de la más antigua a la más nueva.
+ */
+
+const DAY_MS = 86_400_000;
+
+/** Referencia de una deuda para la entidad y la consola: `DE-n`. */
+export const debtReference = (debtId: number): string => `DE-${debtId}`;
+
+export interface DebtRules {
+  termDays: number;
+  fullCollectionDays: number;
+  smallCents: number;
+  inTermBps: number;
+  overdueBps: number;
+}
+
+/** Los valores de partida del motor de reglas (decisión 191). */
+export const DEFAULT_DEBT_RULES: DebtRules = Object.freeze({ termDays: 30, fullCollectionDays: 60, smallCents: 10_000, inTermBps: 2_500, overdueBps: 5_000 });
+
+/** Límites del motor de reglas (los mismos que la base, `GlobalConfig_debt_rules_check`): el porcentaje vencida nunca es menor que el de en plazo. */
+export const DEBT_RULE_LIMITS = Object.freeze({ termDaysMax: 365, fullCollectionDaysMax: 730, smallCentsMax: 100_000_000 });
+
+export const debtRulesSchema = z
+  .object({
+    termDays: z.number().int().min(1).max(DEBT_RULE_LIMITS.termDaysMax),
+    fullCollectionDays: z.number().int().min(2).max(DEBT_RULE_LIMITS.fullCollectionDaysMax),
+    smallCents: z.number().int().min(0).max(DEBT_RULE_LIMITS.smallCentsMax),
+    inTermBps: z.number().int().min(0).max(10_000),
+    overdueBps: z.number().int().min(0).max(10_000)
+  })
+  .strict()
+  .refine((rules) => rules.fullCollectionDays > rules.termDays, { path: ['fullCollectionDays'], message: 'AFTER_TERM' })
+  .refine((rules) => rules.overdueBps >= rules.inTermBps, { path: ['overdueBps'], message: 'BELOW_IN_TERM' });
+
+export type DebtStage = 'IN_TERM' | 'OVERDUE' | 'FULL';
+
+/** Lo que hace falta de una deuda viva para saber cuánto se cobra de ella. */
+export interface OutstandingDebt {
+  id: number;
+  origin: EntityDebtOrigin;
+  outstandingCents: number;
+  noticeAt: Date;
+  /** El plazo con el que nació la deuda; `dueAt` es el de hoy, que el Super-Admin puede haber ampliado. */
+  originalDueAt: Date;
+  dueAt: Date;
+}
+
+/** Lo que hace falta de una deuda para saber su etapa. */
+export type DebtTerms = Pick<OutstandingDebt, 'noticeAt' | 'originalDueAt' | 'dueAt'>;
+
+/** Día `AAAA-MM-DD` que cae `days` días de calendario después de otro (sin horas: un cambio de hora no lo mueve). */
+export function addCalendarDays(isoDate: string, days: number): string {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const moved = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, (day ?? 1) + days));
+  return moved.toISOString().slice(0, 10);
+}
+
+/** Días de calendario de España entre dos instantes (`to` − `from`), sin importar la hora. */
+export function calendarDaysBetween(from: Date, to: Date): number {
+  const start = Date.parse(`${madridIsoDate(from)}T00:00:00Z`);
+  const end = Date.parse(`${madridIsoDate(to)}T00:00:00Z`);
+  return Math.round((end - start) / DAY_MS);
+}
+
+function endOfMadridDay(isoDate: string): Date {
+  const end = endOfDayInMadrid(isoDate);
+  if (!end) throw new RangeError(`Fecha no válida: ${isoDate}`);
+  return end;
+}
+
+/** Hasta cuándo se paga una deuda avisada en `noticeAt`: el final (23:59 de España) del día `termDays` desde el aviso. */
+export function debtDueAt(noticeAt: Date, rules: Pick<DebtRules, 'termDays'>): Date {
+  return endOfMadridDay(addCalendarDays(madridIsoDate(noticeAt), rules.termDays));
+}
+
+/**
+ * Desde cuándo cada liquidación la cobra entera: el final del día `fullCollectionDays` desde el aviso (60 por defecto), más los días que el Super-Admin haya
+ * ampliado el plazo. Nunca antes del plazo: si el motor de reglas acerca el cobro entero por debajo del plazo de una deuda que ya existe, empieza al vencer.
+ */
+export function fullCollectionAt(debt: DebtTerms, rules: Pick<DebtRules, 'fullCollectionDays'>): Date {
+  const extendedDays = Math.max(0, calendarDaysBetween(debt.originalDueAt, debt.dueAt));
+  const full = endOfMadridDay(addCalendarDays(madridIsoDate(debt.noticeAt), rules.fullCollectionDays + extendedDays));
+  return full.getTime() > debt.dueAt.getTime() ? full : debt.dueAt;
+}
+
+/**
+ * El día que se enseña como «desde el … se cobra entera»: el siguiente al de `fullCollectionAt`, que es el último minuto en que aún está vencida (las 0:00 de
+ * España del día siguiente; los cambios de hora son de madrugada, así que un minuto después de las 23:59 siempre es el día siguiente).
+ */
+export const fullCollectionShownFrom = (fullAt: Date): Date => new Date(fullAt.getTime() + 60_000);
+
+/** Plazo nuevo que elige el Super-Admin (`AAAA-MM-DD`): el final de ese día en España. `null` si la fecha no existe. */
+export const extendedDueAt = (isoDate: string): Date | null => endOfDayInMadrid(isoDate);
+
+export function debtStage(debt: DebtTerms, now: Date, rules: Pick<DebtRules, 'fullCollectionDays'>): DebtStage {
+  if (now.getTime() <= debt.dueAt.getTime()) return 'IN_TERM';
+  return now.getTime() <= fullCollectionAt(debt, rules).getTime() ? 'OVERDUE' : 'FULL';
+}
+
+/** ¿Bloquea publicar? Solo una deuda vencida, sin pagar y a la que el Super-Admin no ha levantado el bloqueo (decisiones 192 y 194). */
+export function debtBlocksPublishing(debt: { dueAt: Date; settledAt: Date | null; publishBlockLiftedAt: Date | null }, now: Date): boolean {
+  return debt.settledAt === null && debt.publishBlockLiftedAt === null && now.getTime() > debt.dueAt.getTime();
+}
+
+/** La más antigua primero (por su aviso y, a igualdad, por su número): así se cobran. */
+export const oldestFirst = <T extends { id: number; noticeAt: Date }>(debts: readonly T[]): T[] =>
+  [...debts].sort((left, right) => left.noticeAt.getTime() - right.noticeAt.getTime() || left.id - right.id);
+
+/** La deuda viva más antigua de una lista (la que decide la etapa del cobro, decisión 191), o `null` si no queda ninguna. */
+export function governingDebt<T extends { id: number; noticeAt: Date; outstandingCents: number }>(debts: readonly T[]): T | null {
+  return oldestFirst(debts.filter((debt) => debt.outstandingCents > 0))[0] ?? null;
+}
+
+/**
+ * Cómo se enseña la etapa de una deuda cuando la entidad debe varias (decisión 191): la suya, salvo que diga más de lo que se cobra de verdad. Una deuda que por
+ * su cuenta ya se cobraría entera, mientras la más antigua no, se enseña como vencida; una vencida, mientras la más antigua ya se cobra entera, como entera.
+ */
+export function displayedDebtStage(own: DebtStage, governing: DebtStage): DebtStage {
+  if (governing === 'FULL') return own === 'IN_TERM' ? 'IN_TERM' : 'FULL';
+  return own === 'FULL' ? 'OVERDUE' : own;
+}
+
+export interface DebtCollection {
+  collectedCents: number;
+  /** La etapa que manda (la de la deuda viva más antigua, decisión 191); `null` si la entidad no debe nada. */
+  stage: DebtStage | null;
+  /** Lo que se descuenta de cada deuda, de la más antigua a la más nueva. Solo las que reciben algo. */
+  allocations: { debtId: number; origin: EntityDebtOrigin; cents: number }[];
+}
+
+/** Dónde lleva el libro mayor lo que se debe de cada origen: el cargo por las devoluciones (Sprint 5.20b2) o lo reclamado tras un contracargo (Sprint 5.19b). */
+export const DEBT_RECEIVABLE_ACCOUNT: Readonly<Record<EntityDebtOrigin, Extract<LedgerAccount, 'ORG_CHARGES_RECEIVABLE' | 'ORG_CLAIMS_RECEIVABLE'>>> = Object.freeze({
+  REFUND_CHARGE: 'ORG_CHARGES_RECEIVABLE',
+  CHARGEBACK_CLAIM: 'ORG_CLAIMS_RECEIVABLE'
+});
+
+/** Lo descontado de las deudas, por la cuenta que salda: así lo abona el asiento de la liquidación. */
+export function collectedByAccount(allocations: DebtCollection['allocations']): { chargesCents: number; claimsCents: number } {
+  let chargesCents = 0;
+  let claimsCents = 0;
+  for (const allocation of allocations) {
+    if (DEBT_RECEIVABLE_ACCOUNT[allocation.origin] === 'ORG_CHARGES_RECEIVABLE') chargesCents += allocation.cents;
+    else claimsCents += allocation.cents;
+  }
+  return { chargesCents, claimsCents };
+}
+
+export const NO_DEBT_COLLECTION: DebtCollection = Object.freeze({ collectedCents: 0, stage: null, allocations: [] });
+
+/** Parte de un importe en puntos básicos, hacia abajo (a favor de la entidad), sin desbordar. */
+function bpsFloor(amountCents: number, bps: number): number {
+  return Number((BigInt(amountCents) * BigInt(bps)) / 10_000n);
+}
+
+/** Cuánto descuenta de las deudas una liquidación que dejaría `availableCents` a la entidad (tras la comisión de KORUM y el cargo de la venta). */
+export function debtCollection(availableCents: number, debts: readonly OutstandingDebt[], now: Date, rules: DebtRules): DebtCollection {
+  assertSafeCents(availableCents, 'lo que recibiría la entidad');
+  const live = oldestFirst(debts.filter((debt) => debt.outstandingCents > 0));
+  // La más antigua decide la etapa (decisión 191), también si el Super-Admin le amplió el plazo.
+  const oldest = live[0];
+  if (!oldest) return NO_DEBT_COLLECTION;
+  const stage = debtStage(oldest, now, rules);
+  if (availableCents <= 0) return { collectedCents: 0, stage, allocations: [] };
+  const totalCents = live.reduce((sum, debt) => sum + assertSafeCents(debt.outstandingCents, 'deuda'), 0);
+  const stageCents = stage === 'FULL' ? availableCents : bpsFloor(availableCents, stage === 'IN_TERM' ? rules.inTermBps : rules.overdueBps);
+  const collectedCents = Math.min(totalCents, availableCents, Math.max(rules.smallCents, stageCents));
+  const allocations: DebtCollection['allocations'] = [];
+  let rest = collectedCents;
+  for (const debt of live) {
+    if (rest <= 0) break;
+    const cents = Math.min(rest, debt.outstandingCents);
+    allocations.push({ debtId: debt.id, origin: debt.origin, cents });
+    rest -= cents;
+  }
+  return { collectedCents, stage, allocations };
+}
+
+/**
+ * Aviso que toca hoy a una deuda viva (decisión 190): al nacer, a los 15 días del aviso, 7 días y 1 día antes del plazo, al vencer y en el cobro entero. La
+ * tarea diaria manda solo el último que ya ha llegado; cada uno sale una vez (la clave lleva el día del plazo, así que ampliarlo vuelve a armar los
+ * recordatorios). `daysLeft` son los días de calendario que quedan hasta el último día del plazo.
+ */
+export type DebtNotice =
+  | { kind: 'CREATED'; key: string }
+  | { kind: 'REMINDER'; key: string; daysLeft: number }
+  | { kind: 'OVERDUE'; key: string }
+  | { kind: 'FULL'; key: string };
+
+export const DEBT_REMINDER_AFTER_NOTICE_DAYS = 15;
+export const DEBT_REMINDER_BEFORE_DUE_DAYS = [7, 1] as const;
+
+export function dueDebtNotice(debt: { id: number } & DebtTerms, now: Date, rules: Pick<DebtRules, 'fullCollectionDays'>): DebtNotice {
+  const dueDay = madridIsoDate(debt.dueAt);
+  const stage = debtStage(debt, now, rules);
+  if (stage === 'FULL') return { kind: 'FULL', key: `debt:${debt.id}:full:${dueDay}` };
+  if (stage === 'OVERDUE') return { kind: 'OVERDUE', key: `debt:${debt.id}:overdue:${dueDay}` };
+  const daysLeft = calendarDaysBetween(now, debt.dueAt);
+  const sinceNotice = calendarDaysBetween(debt.noticeAt, now);
+  if (sinceNotice > 0) {
+    for (const before of [...DEBT_REMINDER_BEFORE_DUE_DAYS].sort((left, right) => left - right)) {
+      if (daysLeft <= before) return { kind: 'REMINDER', key: `debt:${debt.id}:before-${before}:${dueDay}`, daysLeft };
+    }
+    if (sinceNotice >= DEBT_REMINDER_AFTER_NOTICE_DAYS) return { kind: 'REMINDER', key: `debt:${debt.id}:after-${DEBT_REMINDER_AFTER_NOTICE_DAYS}`, daysLeft };
+  }
+  return { kind: 'CREATED', key: `debt:${debt.id}:created` };
+}
+
+export type DebtAdjustReason = 'AGREEMENT' | 'CALCULATION_ERROR' | 'CASE_REVIEW' | 'UNPAID_WRITE_OFF' | 'OTHER';
+export const DEBT_ADJUST_REASONS: readonly DebtAdjustReason[] = ['AGREEMENT', 'CALCULATION_ERROR', 'CASE_REVIEW', 'UNPAID_WRITE_OFF', 'OTHER'];
+
+/**
+ * Lo que se perdona de una deuda que llevaba factura (el cargo por las devoluciones que provocó), repartido entre sus líneas para su rectificativa: de la última
+ * a la primera (primero el coste de devolver, después la pasarela y por último la gestión), sin pasar de lo que a cada línea le queda sin rectificar. Una línea
+ * que se rectifica entera devuelve su base y su cuota exactas; una parte, partida con el IVA dentro (21/121), como el resto de rectificativas por diferencias.
+ */
+export interface RectifiableLine {
+  kind: 'REFUNDED_DIGITAL_FEE' | 'REFUNDED_GATEWAY_FEE' | 'REFUND_COST';
+  baseAmountCents: number;
+  taxAmountCents: number;
+  totalAmountCents: number;
+}
+
+export function forgivenLines(remaining: readonly RectifiableLine[], forgivenCents: number): RectifiableLine[] {
+  assertSafeCents(forgivenCents, 'importe perdonado');
+  const available = remaining.reduce((sum, line) => sum + Math.max(0, line.totalAmountCents), 0);
+  if (forgivenCents <= 0 || forgivenCents > available) throw new RangeError(`No se pueden perdonar ${forgivenCents} céntimos de una factura a la que le quedan ${available}.`);
+  const result: RectifiableLine[] = [];
+  let rest = forgivenCents;
+  for (const line of [...remaining].reverse()) {
+    if (rest <= 0) break;
+    const take = Math.min(rest, Math.max(0, line.totalAmountCents));
+    if (take <= 0) continue;
+    if (take === line.totalAmountCents) {
+      result.push({ ...line });
+    } else {
+      // Partida con 21/121, pero sin pasar de la base ni de la cuota que le quedan a la línea: varias rebajas pequeñas redondean cada una por su lado y, sin este
+      // tope, se llevarían más cuota de la que tenía la línea y el resto ya no cuadraría base + cuota.
+      const minVat = Math.max(0, take - line.baseAmountCents);
+      const maxVat = Math.min(line.taxAmountCents, take);
+      const vatCents = Math.min(maxVat, Math.max(minVat, splitVatIncluded(take).vatCents));
+      result.push({ kind: line.kind, baseAmountCents: take - vatCents, taxAmountCents: vatCents, totalAmountCents: take });
+    }
+    rest -= take;
+  }
+  return result.reverse();
+}
+
+/** Lo que queda sin rectificar de cada línea de una factura: la línea original más lo que ya le restaron sus rectificativas (en negativo), sin bajar de cero. */
+export function remainingInvoiceLines(original: readonly RectifiableLine[], rectified: readonly RectifiableLine[]): RectifiableLine[] {
+  return original.map((line) => {
+    const done = rectified.filter((other) => other.kind === line.kind);
+    const sum = (pick: (value: RectifiableLine) => number) => done.reduce((total, other) => total + pick(other), 0);
+    return {
+      kind: line.kind,
+      baseAmountCents: Math.max(0, line.baseAmountCents + sum((other) => other.baseAmountCents)),
+      taxAmountCents: Math.max(0, line.taxAmountCents + sum((other) => other.taxAmountCents)),
+      totalAmountCents: Math.max(0, line.totalAmountCents + sum((other) => other.totalAmountCents))
+    };
+  });
+}
+
+/** Las líneas de la rectificativa por lo perdonado: en negativo, con el tipo de IVA de KORUM. */
+export const forgivenInvoiceLines = (forgiven: readonly RectifiableLine[]): InvoiceLineAmounts[] =>
+  forgiven.map((line) => ({ kind: line.kind, baseAmountCents: -line.baseAmountCents, taxRateBps: KORUM_VAT_BPS, taxAmountCents: -line.taxAmountCents, totalAmountCents: -line.totalAmountCents }));
+
+/** De qué cuenta de ingreso sale la base de cada línea del cargo por las devoluciones (las mismas que su asiento, `entityChargeLines`). */
+const REVENUE_OF_LINE: Readonly<Record<RectifiableLine['kind'], Extract<LedgerAccount, 'KORUM_REVENUE_TICKET_FEE' | 'GATEWAY_FEES_RECOVERED' | 'REFUND_FEES_RECOVERED'>>> = Object.freeze({
+  REFUNDED_DIGITAL_FEE: 'KORUM_REVENUE_TICKET_FEE',
+  REFUNDED_GATEWAY_FEE: 'GATEWAY_FEES_RECOVERED',
+  REFUND_COST: 'REFUND_FEES_RECOVERED'
+});
+
+/**
+ * El asiento de un ajuste del Super-Admin (decisión 193). Siempre baja lo que se debe (abono en la cuenta de la deuda); el cargo va:
+ *
+ * - **Perdonar el cargo por las devoluciones** (con su factura): deja de ser ingreso de KORUM, con su cuota, línea a línea como su rectificativa.
+ * - **Dejar de reclamar el cargo** porque no se paga: pérdida de KORUM (`ORG_DEBT_WRITE_OFFS`); el ingreso y la factura no se tocan.
+ * - **Lo reclamado tras un contracargo** (sin IVA ni factura), se perdone o se deje de reclamar: es lo que pierde KORUM por ese contracargo (`CHARGEBACK_LOSSES`),
+ *   como si lo hubiera asumido al cerrar el caso.
+ */
+export function debtAdjustmentLines(input: { origin: EntityDebtOrigin; writtenOff: boolean; organizationId: string; amountCents: number; forgiven: readonly RectifiableLine[] }): JournalLine[] {
+  assertSafeCents(input.amountCents, 'ajuste de la deuda');
+  if (input.amountCents <= 0) throw new RangeError('Un ajuste de la deuda tiene que bajar algo.');
+  const organizationId = input.organizationId;
+  const credit: JournalLine = { account: DEBT_RECEIVABLE_ACCOUNT[input.origin], direction: 'CREDIT', amountCents: input.amountCents, organizationId };
+  if (input.origin === 'CHARGEBACK_CLAIM') return [{ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: input.amountCents, organizationId }, credit];
+  if (input.writtenOff) return [{ account: 'ORG_DEBT_WRITE_OFFS', direction: 'DEBIT', amountCents: input.amountCents, organizationId }, credit];
+  const total = input.forgiven.reduce((sum, line) => sum + line.totalAmountCents, 0);
+  if (total !== input.amountCents) throw new RangeError(`Las líneas perdonadas (${total}) no suman lo perdonado (${input.amountCents}).`);
+  const debits: JournalLine[] = [];
+  for (const line of input.forgiven) {
+    if (line.baseAmountCents + line.taxAmountCents !== line.totalAmountCents) throw new RangeError('Una línea perdonada no cuadra su base y su cuota.');
+    if (line.baseAmountCents > 0) debits.push({ account: REVENUE_OF_LINE[line.kind], direction: 'DEBIT', amountCents: line.baseAmountCents, organizationId });
+    if (line.taxAmountCents > 0) debits.push({ account: 'TAX_PAYABLE_VAT', direction: 'DEBIT', amountCents: line.taxAmountCents, organizationId });
+  }
+  return [...debits, credit];
+}

@@ -5,7 +5,7 @@ import { resumeCampaignPayouts } from '@/services/payments/campaign-payout-settl
 import { runCampaignAutoDeliveries } from '@/services/payouts/auto-delivery';
 import { emptyAutoDeliveryRun } from '@/services/payouts/auto-delivery-run';
 import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
-import { closeSalesTakenByCharge } from '@/services/payouts/charge-settlement';
+import { closeAllTakenWhole } from '@/services/payouts/charge-settlement';
 import { READINESS_INITIATIVE_SELECT } from '@/services/payouts/payout-readiness';
 import type { JobHandler } from '../job-types';
 import { notifySigners } from '../notify';
@@ -52,7 +52,7 @@ export const splitWindowGuardHandler: JobHandler = async ({ db, now, batchSize, 
   // del plazo no pueden quedarse sin salir porque haya muchas entregas el mismo día.
   let chargeClosings = { closed: 0, blocked: 0 };
   try {
-    chargeClosings = await closeSalesTakenByCharge(db, now, batchSize);
+    chargeClosings = await closeAllTakenWhole(db, now, batchSize);
   } catch (error) {
     reportError(error, { stage: 'split-window-guard-charge-closing' });
   }
@@ -91,12 +91,13 @@ export const splitWindowGuardHandler: JobHandler = async ({ db, now, batchSize, 
     const beingSent = initiative.payout !== null && BEING_SENT_STATUSES.has(initiative.payout.status);
     if (initiative.status === 'EXPIRED' || beingSent) continue;
     // Una venta que el cargo a la entidad se lleva entera no tiene nada que liquidar: la cierra la plataforma sola (decisión 184), también si hoy algo se lo
-    // impide. La alerta sigue para la consola, pero no se pide a quienes firman que liquiden (Liquidaciones tampoco les enseña ese plazo).
+    // impide; y lo mismo una liquidación que la deuda de la entidad con KORUM se lleva entera (Sprint 5.20c, decisión 191). La alerta sigue para la consola,
+    // pero no se pide a quienes firman que liquiden (Liquidaciones tampoco les enseña ese plazo).
     // Si sus cifras no se pueden calcular, se informa y se avisa como siempre: una venta con un dato raro no deja sin aviso a las siguientes.
-    if (initiative.format === 'TICKETING' && initiative.status === 'GOAL_REACHED') {
+    if (initiative.status === 'GOAL_REACHED') {
       try {
-        const { figures } = await payoutFiguresWithCharge(db, initiative);
-        if (figures.netPaidCents === 0 && figures.entityCharge.totalCents > 0) continue;
+        const { figures } = await payoutFiguresWithCharge(db, initiative, now);
+        if (figures.netPaidCents === 0 && (figures.entityCharge.totalCents > 0 || figures.debt.collectedCents > 0)) continue;
       } catch (error) {
         reportError(error, { stage: 'split-window-guard-charge-figures', initiativeId: initiative.id });
       }

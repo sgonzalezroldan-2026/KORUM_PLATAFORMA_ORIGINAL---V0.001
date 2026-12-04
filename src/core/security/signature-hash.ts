@@ -27,6 +27,11 @@ export interface PayoutDigestInput {
    * la casilla, cuya huella no cambia: las ya hechas se siguen verificando igual.
    */
   purposeConfirmedAt: Date | null;
+  /**
+   * Lo que la liquidación descuenta de las deudas de la entidad con KORUM (Sprint 5.20c, decisión 191). Entra en lo firmado solo si descuenta algo: la huella de
+   * las liquidaciones sin deuda (todas las anteriores) no cambia.
+   */
+  debtCollectedCents: number;
 }
 
 export function payoutTargetDigest(secret: string, payout: PayoutDigestInput, destinationAccount: string | null): string {
@@ -43,7 +48,8 @@ export function payoutTargetDigest(secret: string, payout: PayoutDigestInput, de
       payout.beneficiaryDigest,
       payout.providerInvoiceFileId,
       payout.providerInvoiceSha256,
-      ...(payout.purposeConfirmedAt ? [payout.purposeConfirmedAt.toISOString()] : [])
+      ...(payout.purposeConfirmedAt ? [payout.purposeConfirmedAt.toISOString()] : []),
+      ...(payout.debtCollectedCents > 0 ? ['debt', payout.debtCollectedCents] : [])
     ])
   );
 }

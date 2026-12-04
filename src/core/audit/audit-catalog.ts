@@ -84,7 +84,14 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'payout.approved',
     'payout.auto_delivered',
     'payout.closed_by_charge',
+    'payout.closed_by_debt',
     'entity_charge.created',
+    'entity_debt.created',
+    'entity_debt.collected',
+    'entity_debt.forgiven',
+    'entity_debt.written_off',
+    'entity_debt.extended',
+    'entity_debt.block_lifted',
     'payout.invoice_opened',
     'payout.invoice_uploaded',
     'payout.signatures_rejected',
@@ -290,6 +297,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'rules.chargeback_fee_updated',
     'rules.refund_fee_updated',
     'rules.risk_alerts_updated',
+    'rules.debt_rules_updated',
     'tariff.negative_return_fixed',
     'superadmin.bootstrapped',
     'superadmin.invitation_cancelled',
@@ -400,7 +408,7 @@ const TARGET_KEYS = [
   'Initiative', 'Organization', 'EscrowPayout', 'ActivityFundPayout', 'Idea', 'IdeaApproval', 'Contribution', 'Sponsor', 'User', 'Passkey', 'Invoice', 'KybDocument', 'FileAsset', 'GateSession',
   'SupportTicket', 'PrivacyRequest', 'SignerHandover', 'ResizePoll', 'WalletSubscription', 'PlatformSetting', 'PlatformSecret', 'GlobalConfig', 'GlobalCategory', 'MedalTier', 'OpsAlert', 'PricingAlert',
   'Job', 'Console', 'Route', 'SuperadminSession', 'Account', 'TicketPass', 'AuditLog', 'OrganizationMember', 'PaymentOrder', 'PaymentMethodToken', 'WebhookEvent', 'MedalTierConfig', 'Gate',
-  'EscrowPayoutSplit', 'ActivityFundSplit', 'OrganizationSuspension', 'OrganizationExit', 'ChargebackCase'
+  'EscrowPayoutSplit', 'ActivityFundSplit', 'OrganizationSuspension', 'OrganizationExit', 'ChargebackCase', 'EntityDebt'
 ] as const;
 export type AuditTargetKey = (typeof TARGET_KEYS)[number];
 export const AUDIT_TARGET_KEYS: readonly AuditTargetKey[] = TARGET_KEYS;
@@ -417,7 +425,7 @@ export const STATUS_CHANGE_REASONS = [
   'PUBLISHED', 'GOAL_REACHED', 'DEADLINE_PASSED', 'DRAFT_DISCARDED', 'PAYOUT_SENT', 'ENTITY_CHOSE_REFUND', 'RESIZE_VOTE_OPENED', 'RESIZE_VOTE_WITHOUT_PROJECT', 'RESIZE_VOTE_APPROVED',
   'RESIZED_LEFT_EMPTY', 'ALL_REFUNDED', 'REOPENED_BY_REVERSAL', 'EVENT_DATE_REACHED', 'EVENT_CANCELLED', 'EVENT_RESCHEDULED', 'EVENT_EMPTIED',
   'VOUCHER_SALE_CLOSED', 'VOUCHER_SALE_CANCELLED', 'SUSPENSION_REFUND', 'AUTO_REFUND_NO_DECISION', 'AUTO_REFUND_NO_VOTE',
-  'DEADLINE_WITH_GOAL', 'CLOSED_EARLY_BY_ENTITY', 'CLOSED_BY_CHARGE'
+  'DEADLINE_WITH_GOAL', 'CLOSED_EARLY_BY_ENTITY', 'CLOSED_BY_CHARGE', 'CLOSED_BY_DEBT'
 ] as const;
 export type StatusChangeReason = (typeof STATUS_CHANGE_REASONS)[number];
 export const isStatusChangeReason = (value: unknown): value is StatusChangeReason => typeof value === 'string' && (STATUS_CHANGE_REASONS as readonly string[]).includes(value);

@@ -65,15 +65,16 @@ test('el Super-Admin ve lo real y lo proyectado por separado, con las 6 fuentes 
     let sources = 0;
     for (const row of await chart.locator('[data-source]').all()) sources += await cents(row.locator('td').nth(column));
     const footer = await chart.locator('tfoot tr').all();
-    // Total de fuentes, 5 filas de costes (pasarela, Auto-Impulso, contracargos, coste por devolución desde el Sprint 5.20a3 y lo ya gastado de la proyección) y neto.
-    expect(footer).toHaveLength(7);
+    // Total de fuentes, 6 filas de costes (pasarela, Auto-Impulso, contracargos, coste por devolución desde el Sprint 5.20a3, deudas que no se cobran desde el
+    // Sprint 5.20c y lo ya gastado de la proyección) y neto.
+    expect(footer).toHaveLength(8);
     expect(await cents(footer[0]!.locator('td').nth(column)), `total de fuentes, columna ${column}`).toBe(sources);
     let net = sources;
-    for (const cost of footer.slice(1, 6)) {
+    for (const cost of footer.slice(1, 7)) {
       const cell = cost.locator('td').nth(column);
       if ((await cell.locator('[data-cents]').count()) > 0) net += await cents(cell);
     }
-    expect(await cents(footer[6]!.locator('td').nth(column)), `neto, columna ${column}`).toBe(net);
+    expect(await cents(footer[7]!.locator('td').nth(column)), `neto, columna ${column}`).toBe(net);
   }
   // El neto proyectado de la tabla es el mismo que el del KPI «Ingreso neto esperado».
   expect(await cents(page.getByTestId('sources-net-projected'))).toBe(await cents(page.getByTestId('kpi-expected-net')));

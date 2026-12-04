@@ -155,7 +155,7 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
         expect.soft(html, route).toContain('NEXT_HTTP_ERROR_FALLBACK;404');
       }
       // La consola es solo del Super-Admin.
-      for (const route of ['/admin', '/admin/entidades', `/admin/entidades/${victim.organizationId}`, '/admin/reglas', '/admin/contracargos', '/admin/soporte', '/admin/ajustes', '/admin/auditoria', `/admin/auditoria?entidad=${victim.organizationId}`]) {
+      for (const route of ['/admin', '/admin/entidades', `/admin/entidades/${victim.organizationId}`, '/admin/reglas', '/admin/contracargos', '/admin/deudas', '/admin/soporte', '/admin/ajustes', '/admin/auditoria', `/admin/auditoria?entidad=${victim.organizationId}`]) {
         const response = await page.request.get(route);
         expect.soft(response.status(), route).toBe(403);
         clean(await response.text(), route);

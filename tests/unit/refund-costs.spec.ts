@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ENTITY_CAUSED_REFUND_CAUSES,
   entityRiskBreaches,
+  forgivenWholeRefundGateway,
   reachesThreshold,
   REFUND_FEE_MAX_CENTS,
   refundFeeKey,
@@ -118,5 +119,30 @@ describe('QA-FIN11 · coste de devoluciones y contracargos (decisión 72)', () =
     expect(summarizeRefundCosts(facts()).averageFailedCampaignCents).toBeNull();
     expect(summarizeRefundCosts(facts({ failedCampaigns: 3, failedCampaignsCostCents: 1_000 })).averageFailedCampaignCents).toBe(333);
     expect(summarizeRefundCosts(facts({ failedCampaigns: 2, failedCampaignsCostCents: 1_001 })).averageFailedCampaignCents).toBe(501);
+  });
+});
+
+describe('Sprint 5.20c · la pasarela que una rebaja de la deuda deshace, en el coste de devolver', () => {
+  it('solo cuenta la parte de los cobros devueltos enteros, en proporción y hacia abajo; nunca más de lo recuperado de esa venta', () => {
+    // Una venta de vales: su cargo cobró 3,00 € de pasarela, 2,00 € de dos compras devueltas enteras y 1,00 € de lo no gastado (devoluciones de solo una parte).
+    // Rebajar 1,50 € de esa pasarela deshace 1,00 € de lo que el coste de devolver había restado como recuperado (1,50 × 2/3), no 1,50 €.
+    expect(forgivenWholeRefundGateway([{ forgivenCents: 150, wholeRefundGatewayCents: 200, chargeGatewayCents: 300 }])).toBe(100);
+    // Hacia abajo: 1 céntimo × 2/3 → 0.
+    expect(forgivenWholeRefundGateway([{ forgivenCents: 1, wholeRefundGatewayCents: 200, chargeGatewayCents: 300 }])).toBe(0);
+    // Toda la pasarela del cargo: lo recuperado entero, nunca más (ni aunque el libro diga más de lo que cobró el cargo).
+    expect(forgivenWholeRefundGateway([{ forgivenCents: 300, wholeRefundGatewayCents: 200, chargeGatewayCents: 300 }])).toBe(200);
+    expect(forgivenWholeRefundGateway([{ forgivenCents: 300, wholeRefundGatewayCents: 400, chargeGatewayCents: 300 }])).toBe(300);
+    // Una venta sin devoluciones enteras (solo lo no gastado) no resta nada; varias ventas se suman.
+    expect(forgivenWholeRefundGateway([{ forgivenCents: 90, wholeRefundGatewayCents: 0, chargeGatewayCents: 90 }])).toBe(0);
+    expect(
+      forgivenWholeRefundGateway([
+        { forgivenCents: 150, wholeRefundGatewayCents: 200, chargeGatewayCents: 300 },
+        { forgivenCents: 50, wholeRefundGatewayCents: 50, chargeGatewayCents: 50 }
+      ])
+    ).toBe(150);
+    // Rebajada toda la pasarela del cargo, KORUM vuelve a pagar la de las dos compras devueltas enteras (2,00 €), no 3,00 €: lo recuperado queda en 0, no en −1,00 €.
+    const recovered = 200 - forgivenWholeRefundGateway([{ forgivenCents: 300, wholeRefundGatewayCents: 200, chargeGatewayCents: 300 }]);
+    expect(recovered).toBe(0);
+    expect(summarizeRefundCosts(facts({ refundedGatewayCents: 200, recoveredFromEntitiesCents: recovered })).refundsCostCents).toBe(200);
   });
 });

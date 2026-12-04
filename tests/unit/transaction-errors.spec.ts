@@ -63,7 +63,10 @@ describe('payoutBlockers: «ventana vencida» solo cuando de verdad vence', () =
       sponsorAllocation: { findMany: async () => [] },
       escrowPayoutSplit: { groupBy: async () => [] },
       activityFundSplit: { groupBy: async () => [] },
-      partialRefund: { findMany: async () => [] }
+      partialRefund: { findMany: async () => [] },
+      // Sin deudas de la entidad con KORUM (Sprint 5.20c): las cifras no descuentan nada.
+      entityDebt: { findMany: async () => [] },
+      globalConfig: { findUnique: async () => null }
     }) as never;
 
   it('sin cobros dentro de los 90 días para repartir el neto, avisa WINDOW_EXPIRED', async () => {

@@ -17,6 +17,7 @@ import { writeAudit } from '@/services/audit/audit.service';
 import { purchaseFeeNet, syncPurchaseInvoiceInTx } from '@/services/invoicing/purchase-invoices';
 import { caseOrigin, chargebackLedgerTotals, deliveredByCase, isDelivered } from './chargeback-delivery';
 import { auditWho } from './global-rules.service';
+import { createEntityDebtInTx } from '@/services/debts/entity-debts';
 
 /**
  * Contracargos en revisión en la consola (Sprint 5.19b, decisión 53). Un caso se abre solo al asentar el contracargo (`chargeback-review.ts`); aquí el Super-Admin
@@ -223,6 +224,10 @@ export async function resolveChargebackCase(
       lines: resolutionLines({ outcome: decision.outcome, amountCents: found.amountCents, claimedCents: claimedCents ?? 0, organizationId: found.organizationId, fee: decision.outcome === 'WON' || found.contribution.type === 'SPONSORSHIP' ? null : await purchaseFeeNet(tx, found.contributionId) })
     });
     await syncPurchaseInvoiceInTx(tx, found.contributionId, now, { mayIssue: false });
+    // Lo reclamado es una deuda de la entidad (Sprint 5.20c, decisiones 190 y 194): nace con su aviso y su plazo, y se cobra de sus liquidaciones si no la paga.
+    if (claimedCents !== null && claimedCents > 0) {
+      await createEntityDebtInTx(tx, { organizationId: found.organizationId, initiativeId: found.initiativeId, origin: 'CHARGEBACK_CLAIM', sourceId: caseId, amountCents: claimedCents }, now);
+    }
     await resolveAlert(tx, `CHARGEBACK_IN_REVIEW:case:${caseId}`, now);
     await writeAudit(tx, {
       ...auditWho(actor, meta),

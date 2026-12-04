@@ -1,0 +1,138 @@
+import { chargebackReference } from '@/core/finance/chargeback-review-rules';
+import { debtBlocksPublishing, debtReference, debtStage, displayedDebtStage, fullCollectionAt, fullCollectionShownFrom, governingDebt, type DebtAdjustReason, type DebtRules, type DebtStage } from '@/core/finance/entity-debt-rules';
+import type { EntityDebtMovementKind, EntityDebtOrigin } from '@/generated/prisma/enums';
+import type { Db } from '@/lib/db';
+import { loadDebtRules } from '@/services/debts/entity-debts';
+
+/**
+ * Lo que ve el Super-Admin en «Deudas» (Sprint 5.20c, decisión 190): las deudas vivas de todas las entidades, de la más antigua a la más nueva, con lo que
+ * queda, su plazo, su etapa (en plazo, vencida o cobro entero; cuando una entidad debe varias, la del cobro la decide la más antigua, decisión 191) y si bloquea
+ * publicar; y las saldadas de los últimos 90 días. Cada una con sus movimientos (lo
+ * descontado de cada liquidación, lo rebajado y lo que se dejó de reclamar), sin datos de personas.
+ */
+
+export interface DebtMovementView {
+  kind: EntityDebtMovementKind;
+  amountCents: number;
+  createdAt: string;
+  reason: DebtAdjustReason | null;
+  payoutReference: string | null;
+  rectificationNumber: string | null;
+}
+
+export interface DebtConsoleRow {
+  id: number;
+  reference: string;
+  organizationId: string;
+  organizationName: string;
+  initiativeId: number;
+  initiativeTitle: string;
+  origin: EntityDebtOrigin;
+  sourceReference: string;
+  originalCents: number;
+  outstandingCents: number;
+  noticeAt: string;
+  dueAt: string;
+  /** Desde qué día cada liquidación la cobra entera (el de la deuda viva más antigua de la entidad, decisión 191). */
+  fullCollectionFrom: string;
+  stage: DebtStage;
+  blocksPublishing: boolean;
+  blockLifted: boolean;
+  settledAt: string | null;
+  /** Factura del cargo (solo las deudas por devoluciones): sin ella, la deuda no se puede rebajar (sí dejar de reclamar). */
+  invoiceNumber: string | null;
+  movements: DebtMovementView[];
+}
+
+export interface DebtsConsoleView {
+  open: DebtConsoleRow[];
+  settled: DebtConsoleRow[];
+  outstandingCents: number;
+  overdue: number;
+  blocking: number;
+  fullCollection: number;
+  rules: DebtRules;
+}
+
+const SETTLED_WINDOW_DAYS = 90;
+const SETTLED_LIMIT = 50;
+
+const ROW_SELECT = {
+  id: true,
+  organizationId: true,
+  initiativeId: true,
+  origin: true,
+  entityRefundChargeId: true,
+  chargebackCaseId: true,
+  originalCents: true,
+  outstandingCents: true,
+  noticeAt: true,
+  originalDueAt: true,
+  dueAt: true,
+  publishBlockLiftedAt: true,
+  settledAt: true,
+  organization: { select: { name: true } },
+  initiative: { select: { title: true } },
+  entityRefundCharge: { select: { invoices: { where: { invoiceType: 'F1' as const }, select: { invoiceNumber: true }, take: 1 } } },
+  movements: { orderBy: { id: 'asc' as const }, select: { kind: true, amountCents: true, createdAt: true, reason: true, payoutId: true, invoice: { select: { invoiceNumber: true } } } }
+} as const;
+
+export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<DebtsConsoleView> {
+  const since = new Date(now.getTime() - SETTLED_WINDOW_DAYS * 86_400_000);
+  const [rules, open, settled] = await Promise.all([
+    loadDebtRules(db),
+    db.entityDebt.findMany({ where: { settledAt: null }, orderBy: [{ noticeAt: 'asc' }, { id: 'asc' }], select: ROW_SELECT }),
+    db.entityDebt.findMany({ where: { settledAt: { gte: since } }, orderBy: { settledAt: 'desc' }, take: SETTLED_LIMIT, select: ROW_SELECT })
+  ]);
+  type Row = (typeof open)[number];
+  // La deuda viva más antigua de cada entidad decide la etapa del cobro de todas las suyas y desde cuándo se cobran enteras (decisión 191).
+  const governing = new Map<string, { stage: DebtStage; fullAt: Date }>();
+  for (const organizationId of new Set(open.map((row) => row.organizationId))) {
+    const oldest = governingDebt(open.filter((row) => row.organizationId === organizationId));
+    if (oldest) governing.set(organizationId, { stage: debtStage(oldest, now, rules), fullAt: fullCollectionAt(oldest, rules) });
+  }
+  const view = (row: Row): DebtConsoleRow => {
+    const entity = row.settledAt === null ? governing.get(row.organizationId) : undefined;
+    return {
+    id: row.id,
+    reference: debtReference(row.id),
+    organizationId: row.organizationId,
+    organizationName: row.organization.name,
+    initiativeId: row.initiativeId,
+    initiativeTitle: row.initiative.title,
+    origin: row.origin,
+    sourceReference: row.origin === 'REFUND_CHARGE' ? `CD-${row.entityRefundChargeId ?? 0}` : chargebackReference(row.chargebackCaseId ?? 0),
+    originalCents: row.originalCents,
+    outstandingCents: row.outstandingCents,
+    noticeAt: row.noticeAt.toISOString(),
+    dueAt: row.dueAt.toISOString(),
+    fullCollectionFrom: fullCollectionShownFrom(entity?.fullAt ?? fullCollectionAt(row, rules)).toISOString(),
+    stage: displayedDebtStage(debtStage(row, now, rules), entity?.stage ?? 'IN_TERM'),
+    blocksPublishing: debtBlocksPublishing(row, now),
+    blockLifted: row.publishBlockLiftedAt !== null,
+    settledAt: row.settledAt?.toISOString() ?? null,
+    invoiceNumber: row.entityRefundCharge?.invoices[0]?.invoiceNumber ?? null,
+    movements: row.movements.map((movement) => ({
+      kind: movement.kind,
+      amountCents: movement.amountCents,
+      createdAt: movement.createdAt.toISOString(),
+      reason: movement.reason,
+      payoutReference: movement.payoutId === null ? null : `LQ-${movement.payoutId}`,
+      rectificationNumber: movement.invoice?.invoiceNumber ?? null
+    }))
+    };
+  };
+  const rows = open.map(view);
+  return {
+    open: rows,
+    settled: settled.map(view),
+    outstandingCents: rows.reduce((sum, row) => sum + row.outstandingCents, 0),
+    overdue: rows.filter((row) => row.stage !== 'IN_TERM').length,
+    blocking: rows.filter((row) => row.blocksPublishing).length,
+    fullCollection: rows.filter((row) => row.stage === 'FULL').length,
+    rules
+  };
+}
+
+/** Deudas vivas, para el aviso del cuadro de mandos de la consola. */
+export const countOpenDebts = (db: Db): Promise<number> => db.entityDebt.count({ where: { settledAt: null } });

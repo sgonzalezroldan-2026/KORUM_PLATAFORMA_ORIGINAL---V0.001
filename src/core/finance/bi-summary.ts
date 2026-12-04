@@ -22,7 +22,7 @@ export interface BiProjection {
   sourcesCents: RevenueSources;
   sourcesTotalCents: number;
   gatewayLossCents: number;
-  /** Auto-Impulso y contracargos ya asentados en las campañas abiertas: un coste ya gastado, aparte de la pasarela. */
+  /** Auto-Impulso, contracargos, coste por devolver y deudas que no se cobran, ya asentados en las campañas abiertas: un coste ya gastado, aparte de la pasarela. */
   sunkCostsCents: number;
   netRevenueCents: number;
 }
@@ -112,6 +112,8 @@ export interface BiRealRevenue {
   chargebackLossesCents: number;
   /** Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175). */
   refundFeesCents: number;
+  /** Lo que se da por perdido de los cargos por devoluciones que las entidades no pagan (Sprint 5.20c, decisión 193). */
+  debtWriteOffsCents: number;
   netRevenueCents: number;
 }
 
@@ -128,6 +130,7 @@ export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealReven
   const autoBoostExpenseCents = sum(parts, (part) => part.autoBoostExpenseCents);
   const chargebackLossesCents = sum(parts, (part) => part.chargebackLossesCents);
   const refundFeesCents = sum(parts, (part) => part.refundFeesCents);
+  const debtWriteOffsCents = sum(parts, (part) => part.debtWriteOffsCents);
   return {
     sourcesCents,
     sourcesTotalCents,
@@ -135,6 +138,7 @@ export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealReven
     autoBoostExpenseCents,
     chargebackLossesCents,
     refundFeesCents,
-    netRevenueCents: sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents
+    debtWriteOffsCents,
+    netRevenueCents: sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents
   };
 }

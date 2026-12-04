@@ -8,6 +8,7 @@ import { GoalCapForm } from '@/components/admin/goal-cap-form';
 import { MedalsForm } from '@/components/admin/medals-form';
 import { PaycometFeeForm } from '@/components/admin/paycomet-fee-form';
 import { RiskAlertsForm } from '@/components/admin/risk-alerts-form';
+import { DebtRulesForm } from '@/components/admin/debt-rules-form';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requireSuperadminAccess } from '@/lib/auth/guards';
@@ -44,7 +45,7 @@ export default async function AdminRulesPage({ params }: { params: Promise<{ loc
         </h1>
         <p className="text-ink-soft">{t('intro')}</p>
         <nav aria-label={t('nav.label')} className="flex flex-wrap gap-2">
-          {(['pasarela', 'tramos', 'garantia', 'mantenimiento', 'duracion', 'meta-maxima', 'campanas-al-0', 'contracargos', 'devoluciones', 'avisos-de-riesgo', 'medallas', 'categorias', 'campanas-exentas'] as const).map((anchor) => (
+          {(['pasarela', 'tramos', 'garantia', 'mantenimiento', 'duracion', 'meta-maxima', 'campanas-al-0', 'contracargos', 'devoluciones', 'avisos-de-riesgo', 'deudas', 'medallas', 'categorias', 'campanas-exentas'] as const).map((anchor) => (
             <a key={anchor} href={`#${anchor}`} className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy/30 px-4 font-semibold text-varsity-navy hover:bg-varsity-navy/5">
               {t(`nav.${anchor}`)}
             </a>
@@ -75,6 +76,10 @@ export default async function AdminRulesPage({ params }: { params: Promise<{ loc
 
       <Block id="avisos-de-riesgo" title={t('riskAlerts.title')} hint={t('riskAlerts.hint')}>
         <RiskAlertsForm current={view.riskThresholds} />
+      </Block>
+
+      <Block id="deudas" title={t('debtRules.title')} hint={t('debtRules.hint')}>
+        <DebtRulesForm current={view.debtRules} />
       </Block>
 
       <Block id="medallas" title={t('medals.title')} hint={t('medals.hint')}>

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PassActions } from '@/components/checkout/pass-actions';
 import { StudioWorkbench, type StoredPricing, type StudioWorkbenchProps } from '@/components/panel/studio-workbench';
 import { calculatePublicBreakdown4Lines } from '@/core/finance/tco.service';
-import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
+import { NO_DEBT, payoutFigures } from '@/core/payouts/campaign-payout-rules';
 import { resizedFigures } from '@/core/resize/resize-figures';
 import { MAX_RESIZED_ROUNDING_CENTS, resizedBudgetBoard } from '@/core/studio/resized-board';
 import type { StudioContext } from '@/core/studio/studio-board';
@@ -12,7 +12,7 @@ import { blankStudioDraft, TICKETING_CATEGORY, type StudioDraft } from '@/core/s
 import { renderWithIntl } from '../utils/render-with-intl';
 
 /** Una campaña redimensionada nunca tiene reserva adicional: su meta es lo recaudado (Sprint 5.17b). */
-const NO_SURPLUS = { format: 'BUDGET' as const, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0, gatewayVatOnTop: false, entityChargeCents: 0 };
+const NO_SURPLUS = { format: 'BUDGET' as const, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0, gatewayVatOnTop: false, entityChargeCents: 0, debt: NO_DEBT };
 
 /**
  * Sprint 5.6 · Repaso del Estudio: la pizarra de una campaña rehecha por votación (Sprint 4.4b) se enseña en solo lectura, con sus cifras guardadas y

@@ -16,6 +16,9 @@ import { loadRefundCosts } from '@/services/admin/refund-cost-facts';
 import type { RefundCostSummary, RiskThresholds } from '@/core/finance/refund-costs';
 import { countOpenChargebackCases, loadChargebackCases, type ChargebackCasesView } from '@/services/admin/chargeback-cases.service';
 import { loadHeldRefunds, type HeldRefundView } from '@/services/admin/held-refunds.service';
+import { countOpenDebts, loadDebtsConsole, type DebtsConsoleView } from '@/services/admin/entity-debts-console';
+import { loadDebtRules } from '@/services/debts/entity-debts';
+import type { DebtRules } from '@/core/finance/entity-debt-rules';
 import { heldRefundOfAlert } from '@/core/finance/partial-refund-review-rules';
 import { loadSplitsToResolve, type SplitToResolve } from '@/services/admin/payout-review.service';
 import { loadSettingsView, type SettingsView, type SettingsViewOptions } from '@/services/admin/platform-settings-view';
@@ -213,8 +216,8 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;
-  const [activityFunds, splitsToResolve, exemptReviews, openChargebacks] = await Promise.all([listActivityFunds(db), loadSplitsToResolve(db), countPendingExemptReviews(db, new Date()), countOpenChargebackCases(db)]);
-  return { organizations, pendingKyb, alerts, openAlerts, criticalAlerts, jobs, activityFunds, splitsToResolve, supportWaiting, exemptReviews, openChargebacks };
+  const [activityFunds, splitsToResolve, exemptReviews, openChargebacks, openDebts] = await Promise.all([listActivityFunds(db), loadSplitsToResolve(db), countPendingExemptReviews(db, new Date()), countOpenChargebackCases(db), countOpenDebts(db)]);
+  return { organizations, pendingKyb, alerts, openAlerts, criticalAlerts, jobs, activityFunds, splitsToResolve, supportWaiting, exemptReviews, openChargebacks, openDebts };
 }
 
 /**
@@ -236,6 +239,15 @@ export async function getConsoleChargebacks(db: KorumPrismaClient, actor: Sessio
   // En la misma página, las devoluciones parciales retenidas por un contracargo o una devolución por otro importe (Sprint 5.19c).
   const [cases, heldRefunds] = await Promise.all([loadChargebackCases(db, focusId), loadHeldRefunds(db)]);
   return { ...cases, heldRefunds };
+}
+
+/**
+ * Deudas de las entidades con KORUM (Sprint 5.20c, decisión 190): las vivas, con su etapa y sus movimientos, y las saldadas de los últimos 90 días. Con el
+ * segundo factor de la sesión; abrirla queda en la auditoría. Cambiar una deuda pide además el segundo factor reciente.
+ */
+export async function getConsoleDebts(db: KorumPrismaClient, actor: SessionActor): Promise<DebtsConsoleView> {
+  await authorizeConsoleSession(db, actor, 'console.debts', 'Console');
+  return loadDebtsConsole(db);
 }
 
 /** Negocio de la consola: ingresos reales (libro mayor) y proyectados, tablas y alertas 💎 / 🚨 (Sprint 5.1). */
@@ -325,11 +337,13 @@ export interface ConsoleRulesView {
   refundFeeCents: number;
   /** Umbrales de los avisos de riesgo de cada entidad (Sprint 5.20a3, decisiones 176 a 178). */
   riskThresholds: RiskThresholds;
+  /** Umbrales de las deudas de las entidades (Sprint 5.20c, decisión 191). */
+  debtRules: DebtRules;
 }
 
 export async function getConsoleRules(db: KorumPrismaClient, actor: SessionActor): Promise<ConsoleRulesView> {
   await authorizeConsoleSession(db, actor, 'console.rules', 'Console');
-  const [rules, medals, categories, pricing, exemptCampaigns, goalCaps, chargebackFeeCents, slots] = await Promise.all([
+  const [rules, medals, categories, pricing, exemptCampaigns, goalCaps, chargebackFeeCents, slots, debtRules] = await Promise.all([
     loadGlobalRulesView(db),
     loadMedalsView(db),
     db.globalCategory.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { name: true, icon: true, rule: true } }),
@@ -337,10 +351,11 @@ export async function getConsoleRules(db: KorumPrismaClient, actor: SessionActor
     loadExemptCampaigns(db),
     loadGoalCaps(db),
     loadChargebackFee(db),
-    db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { exemptCampaignsPerYear: true, refundFeeCents: true, chargebackAlertBps: true, chargebackAlertMin: true, refundAlertBps: true, refundAlertMin: true } })
+    db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { exemptCampaignsPerYear: true, refundFeeCents: true, chargebackAlertBps: true, chargebackAlertMin: true, refundAlertBps: true, refundAlertMin: true } }),
+    loadDebtRules(db)
   ]);
   const { exemptCampaignsPerYear, refundFeeCents, ...riskThresholds } = slots;
-  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents, chargebackFeeCents, exemptCampaignsPerYear, refundFeeCents, riskThresholds };
+  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents, chargebackFeeCents, exemptCampaignsPerYear, refundFeeCents, riskThresholds, debtRules };
 }
 
 /**

@@ -147,8 +147,12 @@ async function loadInitiative(db: Db, scope: DossierScope, initiativeId: number)
   return { view, entity: row.organization, sourceIdeaId: row.sourceIdeaId, payoutId: payout?.id ?? null };
 }
 
-/** La aprobó la plataforma sin firmas: una entrega automática (Sprint 5.19a2) o una venta cerrada por el cargo por las devoluciones (Sprint 5.20b2). */
-const unsigned = (payout: { autoDeliveredAt: Date | null; closedByChargeAt: Date | null }): boolean => payout.autoDeliveredAt !== null || payout.closedByChargeAt !== null;
+/**
+ * La aprobó la plataforma sin firmas: una entrega automática (Sprint 5.19a2), una venta cerrada por el cargo por las devoluciones (Sprint 5.20b2) o una liquidación
+ * cerrada por lo que la entidad debía a KORUM (Sprint 5.20c).
+ */
+const unsigned = (payout: { autoDeliveredAt: Date | null; closedByChargeAt: Date | null; closedByDebtAt: Date | null }): boolean =>
+  payout.autoDeliveredAt !== null || payout.closedByChargeAt !== null || payout.closedByDebtAt !== null;
 
 /** ¿Tiene ya la liquidación su asiento de aprobación? (La de ejemplo de una base sembrada antes del 5.8b está enviada sin fecha de aprobación.) */
 const isApproved = (payout: { approvedAt: Date | null; status: string }): boolean => payout.approvedAt !== null || payout.status === 'EXECUTED';
@@ -157,7 +161,7 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
   const row = await db.escrowPayout.findUniqueOrThrow({
     where: { id: payoutId },
     select: {
-      id: true, destinationType: true, beneficiaryName: true, beneficiaryIbanLast4: true, beneficiaryIbanBank: true, providerInvoiceFileId: true, purposeConfirmedAt: true, autoDeliveredAt: true, closedByChargeAt: true, netPaidCents: true, korumFeeSettledCents: true,
+      id: true, destinationType: true, beneficiaryName: true, beneficiaryIbanLast4: true, beneficiaryIbanBank: true, providerInvoiceFileId: true, purposeConfirmedAt: true, autoDeliveredAt: true, closedByChargeAt: true, closedByDebtAt: true, debtCollectedCents: true, netPaidCents: true, korumFeeSettledCents: true,
       status: true, createdAt: true, approvedAt: true, executedAt: true
     }
   });
@@ -168,12 +172,15 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
       ? (await db.escrowPayoutSplit.findMany({ where: { payoutId }, orderBy: { id: 'desc' }, take: DOSSIER_LIST_LIMIT, select: { contributionId: true, amountCents: true, status: true, executedAt: true, contribution: { select: { createdAt: true } } } })).reverse()
       : [];
   const escrowOutCents = isApproved(row) ? await sumLedgerEntries(db, 'INITIATIVE_ESCROW', 'DEBIT', { payoutId, kind: 'PAYOUT_APPROVAL' }) : null;
-  // El cargo por las devoluciones que provocó la entidad (Sprint 5.20b2) también sale de la hucha al aprobar: se enseña aparte, no como pasarela.
-  const entityChargeDeductedCents = isApproved(row) ? await sumLedgerEntries(db, 'ORG_CHARGES_RECEIVABLE', 'CREDIT', { payoutId, kind: 'PAYOUT_APPROVAL' }) : 0;
+  // El cargo por las devoluciones que provocó la entidad (Sprint 5.20b2) también sale de la hucha al aprobar: se enseña aparte, no como pasarela. Ese mismo haber
+  // de `ORG_CHARGES_RECEIVABLE` lleva lo que la liquidación cobró de deudas anteriores por cargos (Sprint 5.20c): se separa con sus movimientos.
+  const chargesCredit = isApproved(row) ? await sumLedgerEntries(db, 'ORG_CHARGES_RECEIVABLE', 'CREDIT', { payoutId, kind: 'PAYOUT_APPROVAL' }) : 0;
+  const chargeDebtsCollected = await db.entityDebtMovement.aggregate({ where: { payoutId, kind: 'PAYOUT_COLLECTION', debt: { origin: 'REFUND_CHARGE' } }, _sum: { amountCents: true } });
+  const entityChargeDeductedCents = chargesCredit - (chargeDebtsCollected._sum.amountCents ?? 0);
   return {
     id: row.id, destinationType: row.destinationType, beneficiaryName: row.beneficiaryName,
     iban: row.beneficiaryIbanLast4 ? { bank: row.beneficiaryIbanBank, last4: row.beneficiaryIbanLast4 } : null,
-    hasProviderInvoice: row.providerInvoiceFileId !== null, purposeConfirmedAt: row.purposeConfirmedAt, autoDeliveredAt: row.autoDeliveredAt, closedByChargeAt: row.closedByChargeAt, entityChargeDeductedCents, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, status: row.status, createdAt: row.createdAt,
+    hasProviderInvoice: row.providerInvoiceFileId !== null, purposeConfirmedAt: row.purposeConfirmedAt, autoDeliveredAt: row.autoDeliveredAt, closedByChargeAt: row.closedByChargeAt, closedByDebtAt: row.closedByDebtAt, entityChargeDeductedCents, debtCollectedCents: row.debtCollectedCents, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, status: row.status, createdAt: row.createdAt,
     approvedAt: row.approvedAt, executedAt: row.executedAt, escrowOutCents,
     splits: splits.map((split) => ({ contributionId: split.contributionId, chargedAt: split.contribution.createdAt, amountCents: split.amountCents, status: split.status, executedAt: split.executedAt })),
     splitSummary: summary.map((group) => ({ status: group.status, count: group._count._all, totalCents: toSafeNumber(group._sum.amountCents) })).sort((a, b) => a.status.localeCompare(b.status)),
@@ -194,6 +201,11 @@ async function payoutChecks(db: Db, payout: DossierPayoutView, charge: DossierEn
   if (payout.totalSplits > 0 || sentLedger > 0) checks.push({ key: 'payoutSent', recordCents: sentRecord, ledgerCents: sentLedger });
   // Lo descontado del cargo que guarda la venta, frente a lo que el asiento de la aprobación abonó a `ORG_CHARGES_RECEIVABLE` (Sprint 5.20b2).
   if (charge || payout.entityChargeDeductedCents > 0) checks.push({ key: 'entityChargeDeducted', recordCents: charge?.deductedCents ?? 0, ledgerCents: payout.entityChargeDeductedCents });
+  // Lo descontado de las deudas de la entidad (Sprint 5.20c), frente a lo que el asiento abonó a las dos cuentas de lo que debe menos el cargo de esta venta.
+  const claimsCredit = await sumLedgerEntries(db, 'ORG_CLAIMS_RECEIVABLE', 'CREDIT', { payoutId: payout.id, kind: 'PAYOUT_APPROVAL' });
+  const chargesCredit = await sumLedgerEntries(db, 'ORG_CHARGES_RECEIVABLE', 'CREDIT', { payoutId: payout.id, kind: 'PAYOUT_APPROVAL' });
+  const debtLedger = claimsCredit + chargesCredit - (charge?.deductedCents ?? 0);
+  if (payout.debtCollectedCents > 0 || debtLedger !== 0) checks.push({ key: 'debtCollected', recordCents: payout.debtCollectedCents, ledgerCents: debtLedger });
   return checks;
 }
 
@@ -254,7 +266,11 @@ async function contributionChecks(db: Db, contribution: DossierContributionView)
 
 /** El cargo a la entidad por las devoluciones que provocó en la venta, si lo tiene (Sprint 5.20b2). */
 async function loadEntityCharge(db: Db, initiativeId: number): Promise<DossierEntityCharge | null> {
-  return db.entityRefundCharge.findUnique({ where: { initiativeId }, select: { id: true, refunds: true, totalCents: true, deductedCents: true, debtCents: true, createdAt: true } });
+  const charge = await db.entityRefundCharge.findUnique({ where: { initiativeId }, select: { id: true, refunds: true, totalCents: true, deductedCents: true, debtCents: true, createdAt: true } });
+  if (!charge) return null;
+  // Lo que queda hoy de la deuda que dejó (Sprint 5.20c): la deuda guarda lo descontado después, lo rebajado y lo dejado de reclamar.
+  const debt = charge.debtCents > 0 ? await db.entityDebt.findUnique({ where: { entityRefundChargeId: charge.id }, select: { outstandingCents: true } }) : null;
+  return { ...charge, debtOutstandingCents: debt?.outstandingCents ?? null };
 }
 
 export async function loadDossier(db: Db, scope: DossierScope, subject: DossierSubject, now: Date): Promise<DossierData> {

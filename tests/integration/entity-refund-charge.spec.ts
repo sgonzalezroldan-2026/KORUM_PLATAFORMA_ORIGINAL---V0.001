@@ -26,7 +26,7 @@ import { executePartialRefund } from '@/services/payments/partial-refunds';
 import { executePendingRefund } from '@/services/payments/payment-reversals';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { approvePayout } from '@/services/payments/split-transfer.service';
-import { closeSaleTakenByCharge } from '@/services/payouts/charge-settlement';
+import { closeTakenWhole } from '@/services/payouts/charge-settlement';
 import { loadDossier } from '@/services/dossier/dossier.service';
 import { loadCampaignPayouts } from '@/services/panel/campaign-payouts-data';
 import { claimEventRefund } from '@/services/ticketing/event-refund-link.service';
@@ -179,7 +179,7 @@ async function reachDate(initiativeId: number) {
 /** Liquidación firmada por las dos personas con las cifras de ahora, con el cargo descontado (lo que pide y firma el panel). */
 async function signedPayout(organizationId: string, initiativeId: number) {
   const initiative = await db.initiative.findUniqueOrThrow({ where: { id: initiativeId } });
-  const { charge, figures } = await payoutFiguresWithCharge(db, initiative);
+  const { charge, figures } = await payoutFiguresWithCharge(db, initiative, new Date());
   const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'Entidad', netPaidCents: figures.netPaidCents, korumFeeSettledCents: figures.korumFeeSettledCents } });
   const { paycometSplitId } = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { paycometSplitId: true } });
   const digest = payoutDigestFor(SIGNATURE_SECRET, { ...payout, providerInvoiceFile: null }, paycometSplitId);
@@ -371,14 +371,14 @@ describe('QA-PAY19 · el cargo se lleva toda la venta (decisión 184)', () => {
     expect(expected.totalCents).toBeGreaterThan(100);
 
     // Con el plazo de devolución abierto, no se cierra.
-    expect(await closeSaleTakenByCharge(db, initiative.id, new Date())).toBeNull();
+    expect(await closeTakenWhole(db, initiative.id, new Date())).toBeNull();
     expect(await db.escrowPayout.count({ where: { initiativeId: initiative.id } })).toBe(0);
 
     const afterWindow = new Date(reschedule.refundUntil.getTime() + 60_000);
     // En Liquidaciones, mientras la plataforma no la cierra: no dice que haya plazo para liquidarla ni que se entregue dinero a la cuenta de la entidad.
     const view = await loadCampaignPayouts(db, SIGNATURE_SECRET, director, organization.id, afterWindow);
     expect(view.ready.find((row) => row.id === initiative.id)).toMatchObject({ blockers: ['CHARGE_TAKES_ALL'], window: null, autoDeliveryAt: null, autoDeliveryDue: false, netPaidCents: 0 });
-    const result = await closeSaleTakenByCharge(db, initiative.id, afterWindow);
+    const result = await closeTakenWhole(db, initiative.id, afterWindow);
     expect(result).toMatchObject({ payoutId: expect.any(Number) });
     const payoutId = (result as { payoutId: number }).payoutId;
     const payout = await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId } });
@@ -408,7 +408,7 @@ describe('QA-PAY19 · el cargo se lleva toda la venta (decisión 184)', () => {
     expect(closing.metadataJson).toMatchObject({ reason: 'CLOSED_BY_CHARGE' });
 
     // Ya cerrada, otra pasada no hace nada.
-    expect(await closeSaleTakenByCharge(db, initiative.id, afterWindow)).toBeNull();
+    expect(await closeTakenWhole(db, initiative.id, afterWindow)).toBeNull();
     const rows = await loadCampaignPayoutRows(db, director, organization.id);
     expect(rows.history.find((row) => row.id === payoutId)?.closedByChargeAt).toEqual(afterWindow);
   });

@@ -474,6 +474,7 @@ enum LedgerAccount {
   REFUND_FEES_EXPENSE // Gasto: lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisiones 72 y 175)
   ORG_CHARGES_RECEIVABLE // Activo: lo que la entidad debe a KORUM por las devoluciones que provoca y que su venta no cubrió (Sprint 5.20b2, decisiones 63, 69, 70 y 179), por entidad; se cobra con el Sprint 5.20c
   REFUND_FEES_RECOVERED // Ingreso: el coste de las devoluciones que la entidad paga a KORUM cuando las provoca ella (Sprint 5.20b2, decisión 180)
+  ORG_DEBT_WRITE_OFFS // Gasto: deuda de una entidad que KORUM perdona o da por perdida desde la consola (Sprint 5.20c, decisión 193)
 }
 
 enum LedgerDirection {
@@ -505,6 +506,7 @@ enum LedgerJournalKind {
   CHARGEBACK_FEE // Tasa de PAYCOMET por un contracargo (Sprint 5.19b, decisión 72)
   REFUND_FEE // Coste de PAYCOMET por una devolución (Sprint 5.20a3, decisión 175)
   ENTITY_REFUND_CHARGE // Cargo a la entidad por las devoluciones que provoca: gestión devuelta, pasarela y coste de devolver, con su IVA (Sprint 5.20b2)
+  ENTITY_DEBT_ADJUSTMENT // El Super-Admin baja o da por perdida una deuda de la entidad (Sprint 5.20c, decisión 193)
 }
 
 // --- Plataforma, privacidad y operación --------------------------------------
@@ -610,6 +612,9 @@ enum OpsAlertType {
   INVOICE_PENDING
   /// Se emitió la factura de una liquidación a una entidad sin domicilio fiscal (Sprint 5.20b, decisión 183): la factura sale igual y la consola avisa.
   INVOICE_RECIPIENT_INCOMPLETE
+  /// Una deuda de una entidad llega al día del cobro entero (60 días desde el aviso, Sprint 5.20c, decisión 190) sin pagarse: el Super-Admin llama a la entidad o
+  /// decide (ampliar el plazo, levantar el bloqueo, bajarla o suspender). Se cierra sola cuando la entidad ya no debe nada vencido de ese día.
+  ENTITY_DEBT_FULL_COLLECTION
 }
 
 enum OpsAlertSeverity {
@@ -739,6 +744,13 @@ model GlobalConfig {
   chargebackAlertMin        Int         @default(2)
   refundAlertBps            Int         @default(1000)
   refundAlertMin            Int         @default(5)
+  /// Deudas de la entidad con KORUM (Sprint 5.20c, decisiones 190 y 191): plazo para pagarla desde el aviso, día (desde el aviso) en que cada liquidación la cobra
+  /// entera, importe que se cobra siempre entero si cabe, y parte de lo que recibiría la entidad que se descuenta en plazo y ya vencida. No son tarifas.
+  debtTermDays              Int         @default(30)
+  debtFullCollectionDays    Int         @default(60)
+  debtSmallCents            Int         @default(10000)
+  debtInTermBps             Int         @default(2500)
+  debtOverdueBps            Int         @default(5000)
   /// Campañas al 0 % que puede enviar a revisión cada entidad en un curso (Sprint 5.20a2, decisiones 166 y 169 a 171): una campaña ocupa su plaza desde que se envía a
   /// la revisión y la libera si se rechaza, se retira, se descarta el borrador de una aprobada sin publicar o se devuelve el 100 %. La siguiente se publica con la comisión de su tramo. Manda la de la entidad si la tiene.
   /// No es una tarifa: no mueve `tariffsChangedAt` ni avisa por email.
@@ -1108,6 +1120,8 @@ model Organization {
   exemptCampaignReviews ExemptCampaignReview[]
   chargebackCases       ChargebackCase[]
   entityRefundCharges   EntityRefundCharge[]
+  entityDebts           EntityDebt[]
+  entityDebtMovements   EntityDebtMovement[]
   tariffAcceptances     TariffAcceptance[]
   textVersions          InitiativeTextVersion[]
 }
@@ -1508,6 +1522,7 @@ model Initiative {
   exemptReviews       ExemptCampaignReview[]
   chargebackCases     ChargebackCase[]
   entityRefundCharge  EntityRefundCharge?
+  entityDebts         EntityDebt[]
   courses             InitiativeCourseProgress[]
   sponsors            Sponsor[]
   sponsorAllocations  SponsorAllocation[]
@@ -2174,14 +2189,15 @@ model LedgerJournal {
   /// así nadie puede ampliar un asiento ya confirmado. No se expone en el cliente.
   postedTxId        BigInt            @default(dbgenerated("txid_current()")) @ignore
 
-  organization      Organization?       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  initiative        Initiative?         @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
-  contribution      Contribution?       @relation(fields: [contributionId], references: [id], onDelete: Restrict)
-  walletTransaction WalletTransaction?  @relation(fields: [walletTxId], references: [id], onDelete: Restrict)
-  payout            EscrowPayout?       @relation(fields: [payoutId], references: [id], onDelete: Restrict)
-  reversesJournal   LedgerJournal?      @relation("JournalReversal", fields: [reversesJournalId], references: [id], onDelete: Restrict)
-  reversedBy        LedgerJournal?      @relation("JournalReversal")
+  organization      Organization?        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  initiative        Initiative?          @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  contribution      Contribution?        @relation(fields: [contributionId], references: [id], onDelete: Restrict)
+  walletTransaction WalletTransaction?   @relation(fields: [walletTxId], references: [id], onDelete: Restrict)
+  payout            EscrowPayout?        @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  reversesJournal   LedgerJournal?       @relation("JournalReversal", fields: [reversesJournalId], references: [id], onDelete: Restrict)
+  reversedBy        LedgerJournal?       @relation("JournalReversal")
   entries           EscrowLedgerEntry[]
+  debtMovements     EntityDebtMovement[]
 
   @@index([organizationId, occurredAt])
   @@index([initiativeId])
@@ -2337,6 +2353,12 @@ model EscrowPayout {
   /// Venta cerrada por el cargo a la entidad (Sprint 5.20b2, decisión 184): las devoluciones que provocó se llevan todo lo que quedaba y la plataforma la cierra
   /// sola, sin firmas ni confirmación del destino, con neto 0 y su cargo descontado. Solo se pone al crearla o reescribirla, junto con su aprobación.
   closedByChargeAt      DateTime?
+  /// Lo que la liquidación descuenta de las deudas de la entidad con KORUM (Sprint 5.20c, decisión 191): se calcula al pedirla y se vuelve a calcular al aprobarla
+  /// (si cambia, las firmas ya no valen). Entra en lo firmado. 0 si la entidad no debe nada.
+  debtCollectedCents    Int                    @default(0)
+  /// Liquidación que la deuda de la entidad se lleva entera (Sprint 5.20c, decisión 191): no entrega nada, así que la plataforma la cierra sola, sin firmas ni
+  /// confirmación del destino, con neto 0. Solo se pone al pedirla (o en la entrega automática), junto con su aprobación.
+  closedByDebtAt        DateTime?
   netPaidCents          Int
   korumFeeSettledCents  Int
   /// Cuenta destino fijada al aprobar: las firmas valen para esa cuenta, aunque la entidad cambie la suya después.
@@ -2356,6 +2378,7 @@ model EscrowPayout {
   ledgerJournals        LedgerJournal[]
   splits                EscrowPayoutSplit[]
   entityRefundCharge    EntityRefundCharge?
+  debtMovements         EntityDebtMovement[]
 }
 
 /// Un reparto de una liquidación: Paycomet reparte cobro a cobro, y cada cobro tiene su ventana de 90 días.
@@ -2525,6 +2548,7 @@ model Invoice {
   rectifiesInvoice         Invoice?               @relation("InvoiceRectification", fields: [rectifiesInvoiceId], references: [id], onDelete: Restrict)
   rectifications           Invoice[]              @relation("InvoiceRectification")
   lines                    InvoiceLine[]
+  debtMovements            EntityDebtMovement[]
 
   @@index([rectifiesInvoiceId])
   @@index([contributionId])
@@ -2971,6 +2995,7 @@ model ChargebackCase {
   contribution     Contribution           @relation(fields: [contributionId], references: [id], onDelete: Restrict)
   organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   initiative       Initiative             @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  entityDebt       EntityDebt?
 
   @@index([status, openedAt])
   @@index([organizationId])
@@ -3008,6 +3033,97 @@ model EntityRefundCharge {
   initiative         Initiative    @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
   payout             EscrowPayout? @relation(fields: [payoutId], references: [id], onDelete: Restrict)
   invoices           Invoice[]
+  entityDebt         EntityDebt?
 
   @@index([organizationId, id])
+}
+
+// --- Deudas de la entidad con KORUM (Sprint 5.20c, decisiones 190 a 194) ----------------------------------------------------------------------------------
+
+enum EntityDebtOrigin {
+  /// La parte del cargo por las devoluciones que provocó que su venta no cubrió (`EntityRefundCharge.debtCents`, Sprint 5.20b2).
+  REFUND_CHARGE
+  /// Lo que se le reclama al cerrar un contracargo de algo ya liquidado (`ChargebackCase.claimedCents`, Sprint 5.19b).
+  CHARGEBACK_CLAIM
+}
+
+enum EntityDebtMovementKind {
+  /// Lo que una liquidación de la entidad descuenta de la deuda (decisión 191).
+  PAYOUT_COLLECTION
+  /// Lo que el Super-Admin perdona (acuerdo, error de cálculo, revisión del caso u otro motivo): lo asume KORUM y, si la deuda llevaba factura, sale su rectificativa.
+  FORGIVEN
+  /// Lo que el Super-Admin da por perdido porque no se paga: lo asume KORUM y la factura no se toca (decisión 193).
+  WRITTEN_OFF
+}
+
+enum EntityDebtAdjustReason {
+  AGREEMENT
+  CALCULATION_ERROR
+  CASE_REVIEW
+  UNPAID_WRITE_OFF
+  OTHER
+}
+
+/// Lo que una entidad debe a KORUM (decisiones 190 a 194). Nace con su origen (un cargo o un contracargo reclamado), se avisa por email y se paga en
+/// `debtTermDays` días; vencida, bloquea publicar y se cobra de las liquidaciones de la entidad con los umbrales del motor de reglas. No se edita: lo que la baja
+/// es un movimiento (`EntityDebtMovement`), y lo pendiente lo calcula la base (migración `20261225090000_entity_debts`).
+model EntityDebt {
+  id                   Int                  @id @default(autoincrement())
+  organizationId       String
+  origin               EntityDebtOrigin
+  entityRefundChargeId Int?                 @unique
+  chargebackCaseId     Int?                 @unique
+  /// La campaña, el evento o la venta de vales de donde sale la deuda.
+  initiativeId         Int
+  originalCents        Int
+  /// Importe menos sus movimientos: lo mantiene la base, nunca la aplicación.
+  outstandingCents     Int
+  /// Primer aviso a la entidad (el día que nace; en las que ya existían, el día de la migración): desde aquí cuentan el plazo y el cobro entero.
+  noticeAt             DateTime
+  /// Hasta cuándo se paga sin bloqueo. Solo se alarga (el Super-Admin, en un acuerdo), nunca se acorta.
+  dueAt                DateTime
+  /// El plazo con el que nació la deuda (lo pone la base al crearla y no cambia): si el Super-Admin amplía el plazo, el cobro entero se mueve los mismos días.
+  originalDueAt        DateTime
+  /// El Super-Admin dejó publicar a la entidad aunque la deuda esté vencida (decisión 194). No cambia lo que se cobra de las liquidaciones.
+  publishBlockLiftedAt DateTime?
+  /// Cuándo quedó a 0 (la pone la base).
+  settledAt            DateTime?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  organization         Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  initiative           Initiative           @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  entityRefundCharge   EntityRefundCharge?  @relation(fields: [entityRefundChargeId], references: [id], onDelete: Restrict)
+  chargebackCase       ChargebackCase?      @relation(fields: [chargebackCaseId], references: [id], onDelete: Restrict)
+  movements            EntityDebtMovement[]
+
+  @@index([organizationId, settledAt])
+  @@index([settledAt, dueAt])
+}
+
+/// Lo que baja una deuda: inmutable y con su asiento. La base no deja bajarla de 0 ni descontar de una liquidación más de lo que ella dice.
+model EntityDebtMovement {
+  id             Int                     @id @default(autoincrement())
+  debtId         Int
+  organizationId String
+  kind           EntityDebtMovementKind
+  amountCents    Int
+  journalId      Int
+  /// La liquidación que la cobra (solo `PAYOUT_COLLECTION`).
+  payoutId       Int?
+  /// Motivo y explicación del Super-Admin (solo `FORGIVEN` y `WRITTEN_OFF`).
+  reason         EntityDebtAdjustReason?
+  explanation    String?
+  actorUserId    String?
+  /// Rectificativa de la factura del cargo por lo perdonado (solo `FORGIVEN` de una deuda que llevaba factura).
+  invoiceId      Int?
+  createdAt      DateTime                @default(now())
+  debt           EntityDebt              @relation(fields: [debtId], references: [id], onDelete: Restrict)
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  journal        LedgerJournal           @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  payout         EscrowPayout?           @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  invoice        Invoice?                @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@unique([debtId, payoutId])
+  @@index([organizationId])
+  @@index([payoutId])
 }

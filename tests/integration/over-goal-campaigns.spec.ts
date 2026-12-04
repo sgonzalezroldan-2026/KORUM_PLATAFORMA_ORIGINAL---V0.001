@@ -5,7 +5,7 @@ import { campaignExpiryHandler } from '@/core/jobs/handlers/campaign-expiry';
 import { checkOverGoal } from '@/core/jobs/handlers/psp-reconciliation';
 import type { JobDeps } from '@/core/jobs/job-types';
 import { completeSignature } from '@/core/security/double-check.service';
-import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
+import { NO_DEBT, payoutFigures } from '@/core/payouts/campaign-payout-rules';
 import { withoutVat } from '@/core/finance/vat';
 import { loadBiSnapshot } from '@/services/admin/bi-snapshot';
 import { setGatewayCover } from '@/services/admin/gateway-cover.service';
@@ -441,7 +441,7 @@ describe('QA-FIN16 · con el IVA de PAYCOMET encima (decisión 173), la base de 
     const final = await read(initiative.id);
     expect(final.absorbsGatewayCostByKorum).toBe(cover.status === 'fulfilled');
     const requested = await db.escrowPayout.findFirstOrThrow({ where: { initiativeId: initiative.id } });
-    expect(requested.netPaidCents).toBe(payoutFigures({ ...final, entityChargeCents: 0 }).netPaidCents);
+    expect(requested.netPaidCents).toBe(payoutFigures({ ...final, entityChargeCents: 0, debt: NO_DEBT }).netPaidCents);
   });
 
   it('en una campaña que no se consigue, la pasarela pagada es el coste de devolver aunque KORUM la cubriera: cuenta como pérdida y enciende el 🚨', async () => {

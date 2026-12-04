@@ -56,7 +56,9 @@ const payout: DossierPayoutView = {
   iban: { bank: '2100', last4: '1332' },
   autoDeliveredAt: null,
   closedByChargeAt: null,
+  closedByDebtAt: null,
   entityChargeDeductedCents: 0,
+  debtCollectedCents: 0,
   hasProviderInvoice: true,
   purposeConfirmedAt: at('2026-10-21T09:00:00Z'),
   netPaidCents: 561_000,
@@ -609,7 +611,7 @@ describe('QA-SEC13 · el Auto-Impulso no se distingue en el expediente de la ent
       payout: { ...entityPayout.payout!, closedByChargeAt: at('2026-10-22T06:00:00Z'), purposeConfirmedAt: null, netPaidCents: 0, korumFeeSettledCents: 300, entityChargeDeductedCents: 700, escrowOutCents: 1_000, status: 'EXECUTED', splits: [], splitSummary: [], totalSplits: 0 },
       signatures: [],
       // El cargo de la venta: 9,00 €, de los que la liquidación cubrió 7,00 € y 2,00 € quedan como deuda.
-      entityCharge: { id: 31, refunds: 3, totalCents: 900, deductedCents: 700, debtCents: 200, createdAt: at('2026-10-22T06:00:00Z') }
+      entityCharge: { id: 31, refunds: 3, totalCents: 900, deductedCents: 700, debtCents: 200, debtOutstandingCents: 150, createdAt: at('2026-10-22T06:00:00Z') }
     };
     const text = textOf(closed, 'es');
     expect(text).toContain('Cerrada por la plataforma, sin firmas, el');
@@ -623,6 +625,8 @@ describe('QA-SEC13 · el Auto-Impulso no se distingue en el expediente de la ent
     expect(text).toContain('Total del cargo, con IVA: 9,00 €');
     expect(text).toContain('Descontado de la liquidación: 7,00 €');
     expect(text).toContain('Queda como deuda de la entidad: 2,00 €');
+    // Lo que queda hoy de esa deuda, tras descontarse 0,50 € de una liquidación posterior (Sprint 5.20c).
+    expect(text).toContain('Lo que queda hoy de esa deuda: 1,50 €');
     expect(text).toContain('la diferencia incluye también el cargo por las devoluciones que provocó la entidad');
     expect(text).toContain('Venta cerrada por la plataforma');
     expect(text).toContain('La liquidación no lleva firmas: la cerró la plataforma porque el cargo por las devoluciones se llevó todo lo que quedaba.');

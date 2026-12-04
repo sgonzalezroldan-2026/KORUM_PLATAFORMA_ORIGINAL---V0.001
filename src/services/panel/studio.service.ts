@@ -1,5 +1,5 @@
 import { academicYearFor } from '@/core/finance/academic-year';
-import { CampaignDurationError, InitiativeNotPublishableError, PublishGoalChangedError, publishInitiative } from '@/core/finance/campaign-window';
+import { CampaignDurationError, EntityDebtOverdueError, InitiativeNotPublishableError, PublishGoalChangedError, publishInitiative } from '@/core/finance/campaign-window';
 import { InsufficientQuotaError, QuotaConcurrencyError } from '@/core/finance/quota-reservation';
 import { allocateWalletId, quarterOf } from '@/core/ideas/idea-conversion';
 import { computeStudioBoard, evaluateStudioLock, publishBlockers, saveProblems, type PublishBlocker, type StudioBoard, type StudioContext } from '@/core/studio/studio-board';
@@ -240,6 +240,7 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
         if (error.reason === 'IN_REVIEW') throw new StudioError('IN_REVIEW', [], saved.initiativeId);
         if (error.reason === 'CHANGED' || error.reason === 'NO_SLOT') throw new StudioError('STALE_BOARD', [], saved.initiativeId);
         if (error.reason === 'CLOSING_TOO_SOON') throw new StudioError('BLOCKED', ['CLOSING_TOO_SOON_FOR_REVIEW'], saved.initiativeId);
+        if (error.reason === 'DEBT_OVERDUE') throw new StudioError('BLOCKED', ['ENTITY_DEBT_OVERDUE'], saved.initiativeId);
         throw new StudioError('NOT_PUBLISHABLE', [], saved.initiativeId);
       }
       throw error;
@@ -291,6 +292,7 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
     if (error instanceof TariffChangedError) throw new StudioError('TARIFF_CHANGED', [], saved.initiativeId);
     if (error instanceof GoalAboveCapError) throw new StudioError('BLOCKED', ['GOAL_ABOVE_CAP'], saved.initiativeId);
     if (error instanceof CampaignDurationError) throw new StudioError('BLOCKED', ['CLOSING_TOO_LATE'], saved.initiativeId);
+    if (error instanceof EntityDebtOverdueError) throw new StudioError('BLOCKED', ['ENTITY_DEBT_OVERDUE'], saved.initiativeId);
     if (error instanceof InitiativeNotPublishableError) throw new StudioError('NOT_PUBLISHABLE', [error.message], saved.initiativeId);
     throw error;
   }

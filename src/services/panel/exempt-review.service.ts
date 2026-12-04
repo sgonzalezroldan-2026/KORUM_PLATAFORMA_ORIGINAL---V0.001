@@ -9,6 +9,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { ExemptionLotsConcurrencyError, lockOrganizationRow } from '@/core/finance/exemption-lots';
 import { exemptSlotAvailable } from '@/core/studio/exempt-slots';
 import { loadExemptSlots } from '@/repositories/exempt-slots.repository';
+import { hasOverdueDebt } from '@/services/debts/entity-debts';
 import { requireOwnedResource } from '@/repositories/ownership';
 import { recordAudit, type SessionActor } from '@/repositories/tenant-guard';
 import { requireSigner } from './kyb.service';
@@ -27,7 +28,7 @@ import type { TariffTerms } from '@/core/studio/tariff-terms';
  */
 
 export class ExemptReviewError extends Error {
-  constructor(readonly reason: 'IN_REVIEW' | 'NOT_EDITABLE' | 'NOT_PENDING' | 'NOT_PUBLISHABLE' | 'NOT_FOUND' | 'CHANGED' | 'CLOSING_TOO_SOON' | 'NO_SLOT') {
+  constructor(readonly reason: 'IN_REVIEW' | 'NOT_EDITABLE' | 'NOT_PENDING' | 'NOT_PUBLISHABLE' | 'NOT_FOUND' | 'CHANGED' | 'CLOSING_TOO_SOON' | 'NO_SLOT' | 'DEBT_OVERDUE') {
     super(`Revisión de la campaña al 0 %: ${reason}.`);
     this.name = 'ExemptReviewError';
   }
@@ -154,6 +155,8 @@ export async function submitExemptReview(
         tx.organizationSuspension.count({ where: { organizationId, liftedAt: null, OR: [{ initiativeId: null }, { initiativeId }] } })
       ]);
       if (leaving > 0 || suspended > 0) throw new ExemptReviewError('NOT_PUBLISHABLE');
+      // Con una deuda con KORUM vencida y sin desbloquear tampoco se envía a revisión (Sprint 5.20c, decisión 192).
+      if (await hasOverdueDebt(tx, organizationId, now)) throw new ExemptReviewError('DEBT_OVERDUE');
       // Campañas al 0 % del curso (Sprint 5.20a2, decisiones 166 y 170): se cuentan otra vez con la fila de la entidad bloqueada, así que dos envíos a la vez no
       // ocupan la misma plaza. Sin plaza, la pizarra de hoy ya no es al 0 %: la pantalla recalcula (con la comisión de su tramo, decisión 171).
       // Si la fila está ocupada (la consola guarda a la vez las tarifas de la entidad), la pantalla recalcula, como con cualquier otro cambio.

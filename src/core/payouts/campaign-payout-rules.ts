@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SPLIT_WINDOW_DAYS } from '@/core/finance/campaign-window';
+import { debtCollection, DEFAULT_DEBT_RULES, type DebtCollection, type DebtRules, type OutstandingDebt } from '@/core/finance/entity-debt-rules';
 import { settleEntityCharge } from '@/core/finance/entity-refund-charge';
 import { surplusFigures, type SurplusFigures, type SurplusInput } from '@/core/finance/over-goal';
 
@@ -12,6 +13,9 @@ import { surplusFigures, type SurplusFigures, type SurplusInput } from '@/core/f
  * - **Cargo a la entidad (Sprint 5.20b2, decisión 179):** en un evento o una venta de vales, lo que la entidad paga por las devoluciones que provocó se descuenta
  *   de lo que queda; si no alcanza, el resto es deuda suya y la venta no entrega nada (la cierra la plataforma, decisión 184). Lo pasa siempre quien llama
  *   (`entityChargeFor`, 0 en una campaña con presupuesto): obligatorio, para que ninguna cuenta del neto se olvide de él.
+ * - **Deudas de la entidad (Sprint 5.20c, decisión 191):** de lo que queda tras el cargo se descuenta lo que la entidad debe a KORUM, con los umbrales del
+ *   motor de reglas (`debtCollection`). Si se lo lleva todo, la plataforma cierra la liquidación sola. También es obligatorio: quien no tenga deudas que mirar
+ *   (el BI) pasa `NO_DEBT` a propósito.
  * - **Destino (Sprint 5.19, decisión 36):** solo la cuenta verificada de la entidad. El pago directo a un proveedor queda aplazado: ya no se puede pedir.
  * - **Justificante (decisión 149):** adjuntar la factura, la proforma, el albarán o lo que la entidad tenga es **opcional**, por transparencia; nunca impide
  *   liquidar. Lo que sí es obligatorio es la casilla de quien la pide: el dinero se destina a lo que describe la campaña.
@@ -32,6 +36,8 @@ export type CampaignPayoutRejection =
   | 'NOTHING_TO_PAY'
   /** El cargo por las devoluciones que provocó la entidad se lleva todo lo que queda (Sprint 5.20b2, decisión 184): la plataforma cierra la venta sola. */
   | 'CHARGE_TAKES_ALL'
+  /** Lo que la entidad debe a KORUM se lleva todo lo que queda (Sprint 5.20c, decisión 191): la plataforma cierra la liquidación sola, sin firmas. */
+  | 'DEBT_TAKES_ALL'
   | 'WINDOW_EXPIRED'
   | 'REFUND_WINDOW_OPEN'
   /** Una devolución parcial de un cobro de la campaña está retenida y la revisa el Super-Admin (Sprint 5.19c): hasta que la resuelva no se liquida. */
@@ -64,7 +70,18 @@ export interface PayoutFiguresInput extends Omit<SurplusInput, 'raisedCents' | '
   absorbsGatewayCostByKorum: boolean;
   /** Lo que la entidad paga por las devoluciones que provocó en esta venta (Sprint 5.20b2): el cargo entero, con su IVA. */
   entityChargeCents: number;
+  /** Las deudas vivas de la entidad, los umbrales y el momento en que se mira (Sprint 5.20c): la etapa de cada deuda depende del día. */
+  debt: DebtCollectionInput;
 }
+
+export interface DebtCollectionInput {
+  rules: DebtRules;
+  debts: readonly OutstandingDebt[];
+  now: Date;
+}
+
+/** Sin deudas que descontar: solo para quien no mira lo que recibe la entidad (el BI, que mide lo de KORUM). */
+export const NO_DEBT: DebtCollectionInput = Object.freeze({ rules: DEFAULT_DEBT_RULES, debts: [], now: new Date(0) });
 
 export interface PayoutFigures {
   netPaidCents: number;
@@ -75,6 +92,8 @@ export interface PayoutFigures {
   surplus: SurplusFigures;
   /** El cargo a la entidad: lo que se descuenta de esta liquidación y lo que queda como deuda suya (decisión 179). */
   entityCharge: { totalCents: number; deductedCents: number; debtCents: number };
+  /** Lo que se descuenta de las deudas de la entidad con KORUM, de cuál y con qué etapa (decisión 191). */
+  debt: DebtCollection;
 }
 
 /**
@@ -88,13 +107,25 @@ export function payoutFigures(initiative: PayoutFiguresInput): PayoutFigures {
   const beforeCharge = initiative.raisedCents - korumFeeSettledCents - gatewayInGoalCents - surplus.surplusGatewayCents;
   // El cargo se cobra de lo que queda tras la comisión de KORUM; lo que no alcanza es deuda (nunca deja el neto en negativo por sí solo).
   const { deductedCents, debtCents } = settleEntityCharge(initiative.entityChargeCents, beforeCharge);
-  return { netPaidCents: beforeCharge - deductedCents, korumFeeSettledCents, gatewayInGoalCents, surplus, entityCharge: { totalCents: initiative.entityChargeCents, deductedCents, debtCents } };
+  // Las deudas de la entidad se cobran de lo que le quedaría tras el cargo: nunca de la comisión de KORUM ni del cargo de esta misma venta.
+  const debt = debtCollection(Math.max(0, beforeCharge - deductedCents), initiative.debt.debts, initiative.debt.now, initiative.debt.rules);
+  return {
+    netPaidCents: beforeCharge - deductedCents - debt.collectedCents,
+    korumFeeSettledCents,
+    gatewayInGoalCents,
+    surplus,
+    entityCharge: { totalCents: initiative.entityChargeCents, deductedCents, debtCents },
+    debt
+  };
 }
 
-/** ¿Siguen valiendo las cifras de una liquidación pedida? Un contracargo posterior las descuadra y hay que volver a pedirla (y a firmarla). */
-export function payoutFiguresMatch(payout: { netPaidCents: number; korumFeeSettledCents: number }, initiative: PayoutFiguresInput): boolean {
+/**
+ * ¿Siguen valiendo las cifras de una liquidación pedida? Un contracargo posterior las descuadra, y también una deuda nueva, pagada o que cambia de etapa: hay
+ * que volver a pedirla (y a firmarla).
+ */
+export function payoutFiguresMatch(payout: { netPaidCents: number; korumFeeSettledCents: number; debtCollectedCents: number }, initiative: PayoutFiguresInput): boolean {
   const current = payoutFigures(initiative);
-  return payout.netPaidCents === current.netPaidCents && payout.korumFeeSettledCents === current.korumFeeSettledCents;
+  return payout.netPaidCents === current.netPaidCents && payout.korumFeeSettledCents === current.korumFeeSettledCents && payout.debtCollectedCents === current.debt.collectedCents;
 }
 
 /** Último día para repartir desde el primer cobro (90 días de Paycomet) y cuántos quedan, redondeando hacia abajo. */

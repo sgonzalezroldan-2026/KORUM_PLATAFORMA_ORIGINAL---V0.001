@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { blankStudioDraft, defaultCloseOn, madridIsoDate, type StudioDraft } from '@/core/studio/studio-draft';
-import { payoutFigures } from '@/core/payouts/campaign-payout-rules';
+import { NO_DEBT, payoutFigures } from '@/core/payouts/campaign-payout-rules';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
 import { ENTITY_VISIBLE_ACTIONS, KORUM_INTERNAL_ACTIONS } from '@/core/audit/audit-catalog';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -281,7 +281,7 @@ describe('QA-FIN16 · «KORUM cubre la pasarela» (decisión 174)', () => {
     const email = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'gateway.covered', organizationId: organization.id } });
     expect(email.payloadJson).toMatchObject({ initiativeId: initiative.id, amountCents: 5_200, note: NOTE });
     // Al liquidar, KORUM no retiene la línea: la entidad recibe lo recaudado menos la comisión.
-    const figures = payoutFigures({ ...covered, entityChargeCents: 0 });
+    const figures = payoutFigures({ ...covered, entityChargeCents: 0, debt: NO_DEBT });
     expect(figures).toMatchObject({ gatewayInGoalCents: 0, netPaidCents: 315_200 - 10_000 });
     // La misma marca otra vez no hace nada; quien tenía otra en pantalla, STALE.
     expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: true, expectedCovered: true, note: NOTE })).toBe(false);
@@ -354,7 +354,7 @@ describe('QA-FIN16 · «KORUM cubre la pasarela» (decisión 174)', () => {
       db.$executeRawUnsafe(`UPDATE ${table('Initiative')} SET "absorbsGatewayCostByKorum" = false, "gatewayCoveredAt" = NULL, "gatewayCoveredById" = NULL WHERE "id" = $1`, legacy.id)
     ).rejects.toThrow(/fuera de su meta/);
     expect(await db.initiative.findUniqueOrThrow({ where: { id: legacy.id } })).toMatchObject({ absorbsGatewayCostByKorum: true, goalCents: 450_000 });
-    expect(payoutFigures({ ...(await db.initiative.findUniqueOrThrow({ where: { id: legacy.id } })), entityChargeCents: 0 })).toMatchObject({ gatewayInGoalCents: 0 });
+    expect(payoutFigures({ ...(await db.initiative.findUniqueOrThrow({ where: { id: legacy.id } })), entityChargeCents: 0, debt: NO_DEBT })).toMatchObject({ gatewayInGoalCents: 0 });
     expect(await db.auditLog.count({ where: { action: 'initiative.gateway_uncovered', organizationId: organization.id } })).toBe(0);
     // Con la línea dentro de la meta, en cambio, se quita como siempre.
     const normal = await openBudget(organization.id, { absorbsGatewayCostByKorum: true });

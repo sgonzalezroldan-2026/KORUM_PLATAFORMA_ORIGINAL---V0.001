@@ -120,6 +120,21 @@ export interface RefundCostSummary extends RefundCostFacts {
   uncoveredCents: number;
 }
 
+/**
+ * De la pasarela que una rebaja de la deuda deshizo en el cargo de una venta (Sprint 5.20c, decisión 193), la parte que corresponde a sus cobros devueltos enteros:
+ * la única que el coste de devolver había restado como recuperada. La línea de la pasarela del cargo también cobra la de las devoluciones de solo una parte (lo no
+ * gastado de unos vales), que aquí no es un coste: lo rebajado se reparte en proporción, redondeando hacia abajo, y nunca pasa de lo recuperado de esa venta.
+ */
+export function forgivenWholeRefundGateway(sales: readonly { forgivenCents: number; wholeRefundGatewayCents: number; chargeGatewayCents: number }[]): number {
+  let total = 0;
+  for (const sale of sales) {
+    if (sale.forgivenCents <= 0 || sale.chargeGatewayCents <= 0 || sale.wholeRefundGatewayCents <= 0) continue;
+    const whole = Math.min(sale.wholeRefundGatewayCents, sale.chargeGatewayCents);
+    total += Math.min(whole, Math.floor((Math.min(sale.forgivenCents, sale.chargeGatewayCents) * whole) / sale.chargeGatewayCents));
+  }
+  return assertSafeCents(total, 'pasarela rebajada de devoluciones enteras');
+}
+
 export function summarizeRefundCosts(facts: RefundCostFacts): RefundCostSummary {
   const check = (cents: number, label: string) => assertSafeCents(cents, label);
   // Lo recuperado de las entidades incluye la parte de la pasarela de lo no gastado de unos vales, que no está en `refundedGatewayCents`: nunca baja de 0.

@@ -1,4 +1,4 @@
-import { CampaignDurationError, InitiativeNotPublishableError, PublishGoalChangedError, publishInitiative } from '@/core/finance/campaign-window';
+import { CampaignDurationError, EntityDebtOverdueError, InitiativeNotPublishableError, PublishGoalChangedError, publishInitiative } from '@/core/finance/campaign-window';
 import { InsufficientQuotaError, QuotaConcurrencyError } from '@/core/finance/quota-reservation';
 import { notifySigners } from '@/core/jobs/notify';
 import { needsExemptReview } from '@/core/studio/exempt-review-rules';
@@ -37,6 +37,7 @@ export type ReviewPublishFailure =
   | 'QUOTA'
   | 'KYB'
   | 'ENTITY_LEAVING'
+  | 'ENTITY_DEBT_OVERDUE'
   | 'GOAL_ABOVE_CAP'
   | 'NOT_PUBLISHABLE';
 
@@ -74,6 +75,7 @@ function failureOf(blocker: string): ReviewPublishFailure {
   if (blocker === 'CLOSING_TOO_LATE') return 'CLOSING_TOO_LATE';
   if (blocker === 'KYB') return 'KYB';
   if (blocker === 'ENTITY_LEAVING') return 'ENTITY_LEAVING';
+  if (blocker === 'ENTITY_DEBT_OVERDUE') return 'ENTITY_DEBT_OVERDUE';
   if (blocker === 'GOAL_ABOVE_CAP') return 'GOAL_ABOVE_CAP';
   return 'NOT_PUBLISHABLE';
 }
@@ -145,6 +147,7 @@ export async function publishReviewedCampaign(db: Db, reviewId: number, now: Dat
       else if (error instanceof PublishGoalChangedError) failure = 'FIGURES_CHANGED';
       else if (error instanceof GoalAboveCapError) failure = 'GOAL_ABOVE_CAP';
       else if (error instanceof CampaignDurationError) failure = 'CLOSING_TOO_LATE';
+      else if (error instanceof EntityDebtOverdueError) failure = 'ENTITY_DEBT_OVERDUE';
       else if (error instanceof InitiativeNotPublishableError) failure = 'NOT_PUBLISHABLE';
       else throw error;
     }

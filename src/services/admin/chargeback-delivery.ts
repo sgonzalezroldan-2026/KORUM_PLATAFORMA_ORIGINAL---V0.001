@@ -7,7 +7,8 @@ import type { Db } from '@/lib/db';
  *
  * **¿Ya le llegó?** Una liquidación aprobada, enviándose o fallida aún no ha mandado ese dinero: reclamarlo sería cobrar a la entidad algo que quizá nunca reciba
  * (un reparto fallido que no se puede replanificar). Por eso solo se reclama cuando el dinero salió de verdad:
- * - el de una campaña, cuando su liquidación está **hecha** (`EXECUTED`);
+ * - el de una campaña, cuando su liquidación está **hecha** (`EXECUTED`); también la que cerró la plataforma porque el cargo por las devoluciones (Sprint 5.20b2) o
+ *   lo que la entidad debía a KORUM (Sprint 5.20c) se lo llevó todo: ese dinero pagó lo que la entidad debía, así que le llegó;
  * - el de un comercio que llegó a la entidad por otras campañas o por el Fondo de actividades (`fromEscrow`), cuando la entidad no tiene ninguna liquidación de
  *   campaña ni del Fondo a medio enviar;
  * - el de un comercio de esa campaña, cuando además no hay ninguna liquidación del Fondo a medio enviar: su IVA de la entidad pudo pasar al Fondo y salir por ahí

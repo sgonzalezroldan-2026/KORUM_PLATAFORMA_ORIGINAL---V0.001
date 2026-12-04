@@ -4,6 +4,7 @@ import { raiseAlert, resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
 import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
 import { anonymizeEntityContent, closeOrganizationInTx } from './entity-closure';
+import { runDebtSweep } from '@/services/debts/debt-sweep';
 import { queueStandingNotice } from './standing-notices';
 import { recordFundsDecision, REFUNDABLE_SUSPENDED_STATUSES, refundSuspendedInitiativeInTx, SETTLING_PAYOUT_STATUSES, staleReleaseWhere, SuspendedFundsError, undecidedUnder } from './suspended-funds';
 
@@ -65,6 +66,9 @@ const entitySuspended = async (db: Db, organizationId: string) => (await db.orga
 export interface LifecycleResult {
   noticesEnded: number;
   downloadWindows: number;
+  /** Avisos de deudas escritos y entidades con la alerta del cobro entero abierta (Sprint 5.20c). */
+  debtNotices: number;
+  debtAlerts: number;
   closed: number;
   fundAlerts: number;
   autoRefunds: number;
@@ -291,8 +295,13 @@ async function guarded(result: LifecycleResult, work: () => Promise<unknown>): P
 }
 
 export async function runEntityLifecycle(db: Db, now: Date, limit: number): Promise<LifecycleResult> {
-  const result: LifecycleResult = { noticesEnded: 0, downloadWindows: 0, closed: 0, fundAlerts: 0, autoRefunds: 0, errors: 0, outbox: [] };
+  const result: LifecycleResult = { noticesEnded: 0, downloadWindows: 0, debtNotices: 0, debtAlerts: 0, closed: 0, fundAlerts: 0, autoRefunds: 0, errors: 0, outbox: [] };
   await advanceEntityExits(db, now, limit, result);
   await guardSuspendedFunds(db, now, limit, result);
+  // Deudas con KORUM (Sprint 5.20c, decisión 190): sus avisos y la alerta del cobro entero.
+  const debts = await runDebtSweep(db, now, limit);
+  result.debtNotices = debts.notices;
+  result.debtAlerts = debts.fullCollectionAlerts;
+  result.errors += debts.errors;
   return result;
 }

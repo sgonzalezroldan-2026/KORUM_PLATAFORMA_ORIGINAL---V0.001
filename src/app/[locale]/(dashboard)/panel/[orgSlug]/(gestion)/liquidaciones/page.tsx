@@ -5,6 +5,7 @@ import { CampaignPayoutForm } from '@/components/panel/campaign-payout-form';
 import { CampaignPayoutHistory } from '@/components/panel/campaign-payout-history';
 import { CampaignPayoutPending } from '@/components/panel/campaign-payout-pending';
 import { EntityCharges } from '@/components/panel/entity-charges';
+import { OrganizationDebts } from '@/components/panel/organization-debts';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getEnv } from '@/config/env';
@@ -23,7 +24,8 @@ import { MAX_INVOICE_BYTES } from '@/services/payouts/payout-invoice.service';
  * opcional, la casilla del destino del dinero, las firmas y el historial. Con firma única y sin email general, lo recuerda (decisión 151).
  * Las fotos Antes / Después y el agradecimiento se publican desde Logros (las familias las ven cuando la liquidación está hecha). Dinámica: depende de la
  * sesión. El Super-Admin la ve sin poder pedir ni firmar. En un evento o una venta de vales, el cargo por las devoluciones que paga la entidad se descuenta del neto
- * y, abajo, cada cargo con su factura y lo que quede como deuda (Sprint 5.20b2).
+ * y, abajo, cada cargo con su factura y lo que quede como deuda (Sprint 5.20b2). Lo que la entidad debe a KORUM se ve arriba, con su plazo, y lo que se descontará de
+ * cada liquidación, en su tarjeta (Sprint 5.20c).
  */
 export const dynamic = 'force-dynamic';
 
@@ -68,7 +70,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
             </Link>
           </p>
         ) : null}
-        {view.ready.length === 0 && view.history.length === 0 && view.charges.length === 0 ? (
+        {view.ready.length === 0 && view.history.length === 0 && view.charges.length === 0 && view.debts.debts.length === 0 ? (
           <EmptyState
             icon="🏆"
             title={t('empty.title')}
@@ -81,8 +83,12 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
           />
         ) : null}
 
+        <OrganizationDebts orgSlug={organization.slug} locale={locale} summary={view.debts} />
+
         {view.ready.map((initiative) => {
           const blocked = initiative.blockers.length > 0 || !view.payable;
+          const debtCollected = initiative.debtCollection?.collectedCents ?? 0;
+          const columns = 4 + (initiative.entityCharge ? 1 : 0) + (debtCollected > 0 ? 1 : 0);
           return (
             <section key={initiative.id} aria-labelledby={`payout-${initiative.id}`} className="korum-trust-vault flex flex-col gap-4 rounded-2xl border-2 border-varsity-navy bg-white p-5" data-testid={`payout-ready-${initiative.id}`}>
               <div className="flex flex-col gap-1">
@@ -92,13 +98,14 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                 </h2>
                 <p className="font-corp text-sm tabular-nums text-ink-soft">{initiative.walletEscrowId}</p>
               </div>
-              <dl className={`mobile-stack grid gap-2 font-corp tabular-nums sm:grid-cols-2 ${initiative.entityCharge ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+              <dl className={`mobile-stack grid gap-2 font-corp tabular-nums sm:grid-cols-2 ${columns === 6 ? 'lg:grid-cols-6' : columns === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
                 {(
                   [
                     ['raised', initiative.raisedCents],
                     ['korumFee', initiative.korumFeeCents],
                     ['gateway', initiative.gatewayInGoalCents + initiative.surplus.surplusGatewayCents],
                     ...(initiative.entityCharge ? ([['entityCharge', initiative.entityCharge.deductedCents]] as const) : []),
+                    ...(debtCollected > 0 ? ([['debtCollected', debtCollected]] as const) : []),
                     ['net', initiative.netPaidCents]
                   ] as const
                 ).map(([key, cents]) => (
@@ -121,6 +128,15 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                 <p className="rounded-xl border border-varsity-navy/20 bg-slate-50 p-3 text-sm text-ink" data-testid={`payout-entity-charge-${initiative.id}`}>
                   {t('entityCharge', { refunds: initiative.entityCharge.refunds, total: money(initiative.entityCharge.totalCents) })}
                   {initiative.entityCharge.debtCents > 0 ? ` ${t('entityChargeDebt', { deducted: money(initiative.entityCharge.deductedCents), debt: money(initiative.entityCharge.debtCents) })}` : null}
+                </p>
+              ) : null}
+              {initiative.debtCollection && debtCollected > 0 ? (
+                // Lo que la entidad debe a KORUM se descuenta de esta liquidación (Sprint 5.20c, decisión 191): cuánto, de cuánto en total y en qué etapa.
+                <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid={`payout-debt-collection-${initiative.id}`}>
+                  {t('debtCollection', { amount: money(debtCollected), total: money(view.debts.outstandingCents), stage: initiative.debtCollection.stage })}{' '}
+                  <a href="#deudas" className="font-bold underline underline-offset-4">
+                    {t('debtCollectionCta')}
+                  </a>
                 </p>
               ) : null}
               {initiative.window ? (

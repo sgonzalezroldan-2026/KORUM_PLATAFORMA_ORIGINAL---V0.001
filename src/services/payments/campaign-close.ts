@@ -11,16 +11,17 @@ import { recordStatusChange } from '@/services/audit/status-change-audit';
  * Una campaña con presupuesto cuenta aquí para la medalla de su entidad, que puede subir de nivel con su beca (Sprint 5.18a, decisión 132).
  *
  * Una **entrega automática** (Sprint 5.19a2, decisión 148) cierra igual: medalla y fotos. Su aviso a quienes firman y al email general ya salió al aprobarla
- * (`payout.autoDelivered`, con el paso siguiente), así que aquí no se repite el de «liquidación hecha», que habla de unas firmas que no hubo.
+ * (`payout.autoDelivered`, con el paso siguiente), así que aquí no se repite el de «liquidación hecha», que habla de unas firmas que no hubo. Tampoco en una
+ * venta cerrada por el cargo ni en una liquidación que la deuda de la entidad se lleva entera (Sprint 5.20c): su aviso (`debt.collected`) ya salió al aprobarla.
  */
 export async function closeInitiativeAfterPayout(
   tx: Db,
-  payout: { payoutId: number; initiativeId: number; organizationId: string; netPaidCents: number; destinationType: 'ORGANIZATION' | 'PROVIDER'; automatic?: boolean; closedByCharge?: boolean },
+  payout: { payoutId: number; initiativeId: number; organizationId: string; netPaidCents: number; destinationType: 'ORGANIZATION' | 'PROVIDER'; automatic?: boolean; closedByCharge?: boolean; closedByDebt?: boolean },
   now: Date
 ): Promise<boolean> {
   const { count } = await tx.initiative.updateMany({ where: { id: payout.initiativeId, status: 'GOAL_REACHED' }, data: { status: 'CLOSED', closedAt: now, stepIndex: 6 } });
   if (count === 0) return false;
-  await recordStatusChange(tx, { initiativeId: payout.initiativeId, organizationId: payout.organizationId, from: 'GOAL_REACHED', to: 'CLOSED', reason: payout.closedByCharge ? 'CLOSED_BY_CHARGE' : 'PAYOUT_SENT' });
+  await recordStatusChange(tx, { initiativeId: payout.initiativeId, organizationId: payout.organizationId, from: 'GOAL_REACHED', to: 'CLOSED', reason: payout.closedByCharge ? 'CLOSED_BY_CHARGE' : payout.closedByDebt ? 'CLOSED_BY_DEBT' : 'PAYOUT_SENT' });
   await tx.auditLog.create({
     data: { actorType: 'SYSTEM', organizationId: payout.organizationId, action: 'initiative.closed', targetType: 'Initiative', targetId: String(payout.initiativeId), metadataJson: { payoutId: payout.payoutId, netPaidCents: payout.netPaidCents, ...(payout.automatic ? { automatic: true } : {}) } }
   });

@@ -152,7 +152,9 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Facturas (Sprint 5.20b): «Factura», «Factura simplificada», «Factura rectificativa», «Número», «NIF», «Total» y «Simplificada» se escriben igual en catalán; los demás son patrones.
       'admin.org360.invoices.pdf', 'admin.org360.invoices.simplified', 'email.invoice.number', 'email.invoice.numberValue', 'invoiceDocument.lineAmounts', 'invoiceDocument.number', 'invoiceDocument.taxId', 'invoiceDocument.title.F1', 'invoiceDocument.title.F2', 'invoiceDocument.title.R1', 'invoiceDocument.title.R5', 'invoiceDocument.total', 'panel.payouts.history.korumInvoice',
       // Cargos por devoluciones (Sprint 5.20b2): el mismo enlace a la factura que en el historial de liquidaciones.
-      'panel.payouts.charges.invoice']);
+      'panel.payouts.charges.invoice',
+      // Deudas de la entidad (Sprint 5.20c): «Factura», «Publicar», «Rectificativa {number}» y «de {amount}» se escriben igual en catalán.
+      'admin.debts.fields.invoice', 'admin.debts.fields.publishing', 'admin.debts.movements.rectification', 'panel.payouts.debts.of']);
     const SAME_IN_ENGLISH = new Set(['privacy.export.no',
       // Facturas (Sprint 5.20b): «Total» es igual en inglés y «{number} · {date}» es un patrón.
       'admin.org360.invoices.pdf', 'email.invoice.numberValue', 'invoiceDocument.total',
