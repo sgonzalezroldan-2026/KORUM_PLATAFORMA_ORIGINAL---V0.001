@@ -171,7 +171,11 @@ export const SUSPENSION_EXCEPTION_ACTIONS = [
   'gate.sync',
   'voucher.redeem',
   'gate.pin_set',
-  'gate.code_rotate'
+  'gate.code_rotate',
+  // Pagar lo que la entidad debe a KORUM, desde su panel o pidiendo que se descuente entero de sus liquidaciones, es cumplir una obligación (Sprint 5.20c2,
+  // decisiones 202 y 206): se puede también suspendida y, si la suspensión es por una deuda vencida, pagarla la levanta.
+  'entity_debt.pay',
+  'entity_debt.full_deduction'
 ] as const;
 
 /**

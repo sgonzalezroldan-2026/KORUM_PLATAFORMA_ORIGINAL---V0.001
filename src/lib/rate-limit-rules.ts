@@ -24,6 +24,12 @@ export const EXPIRED_DECISION_RULE: RateLimitRule & PurgeRule = { prefix: 'expir
 /** Cerrar una campaña antes de su fecha (Sprint 5.17b), por entidad y persona firmante: avisa a quienes firman. */
 export const EARLY_CLOSE_RULE: RateLimitRule & PurgeRule = { prefix: 'early-close:', limit: 10, windowMs: 60 * 60_000 };
 
+/**
+ * Pagar una deuda desde el panel (Sprint 5.20c2), por entidad y persona firmante: cada intento abre una página de pago en PAYCOMET. Diez por hora bastan para
+ * pagar y reintentar con otra tarjeta; más es un bucle o un abuso.
+ */
+export const DEBT_PAYMENT_RULE: RateLimitRule & PurgeRule = { prefix: 'debt-payment:', limit: 10, windowMs: 60 * 60_000 };
+
 /** Cancelar o cambiar de fecha un evento (Sprint 5.13), por entidad y persona firmante: cada cambio avisa por email a todas las personas que compraron. */
 export const EVENT_CHANGE_RULE: RateLimitRule & PurgeRule = { prefix: 'event-change:', limit: 10, windowMs: 60 * 60_000 };
 

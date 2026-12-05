@@ -394,3 +394,25 @@ describe('Sprint 5.20a · 🚨 sin la cuota de IVA de la pasarela que asume KORU
     expect(buildBiInitiativeRow(facts({ status: 'REFUNDED', gatewayVatOnTop: true, settled: { sourcesCents: emptySources, costsCents: 68, coveredOverGoalGatewayCents: 118 } }))).toMatchObject({ coveredGatewayCents: 0, isNegativeReturnAlert: true });
   });
 });
+
+describe('Sprint 5.20c2 · N63 · una rebaja de la deuda no enciende el 🚨 (decisión 200)', () => {
+  const emptySources = { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 };
+
+  it('la venta cerrada con un cargo rebajado por el Super-Admin baja el neto, pero la rebaja es una decisión: sin 🚨 ni «Ajustar precios»; un céntimo más de pérdida sí avisa', () => {
+    // Un cargo de 6,00 € (gestión devuelta y pasarela) del que KORUM rebaja 4,00 €: el neto baja 4,00 €, sin que nada esté mal puesto.
+    const closed = (costsCents: number, forgivenDebtCents?: number) => buildBiInitiativeRow(facts({ status: 'CLOSED', format: 'TICKETING', settled: { sourcesCents: emptySources, costsCents }, forgivenDebtCents }));
+    expect(closed(400, 400)).toMatchObject({ netRevenueCents: -400, isNegativeReturnAlert: false, tariffFixApplies: false });
+    expect(closed(401, 400)).toMatchObject({ netRevenueCents: -401, isNegativeReturnAlert: true });
+    // Sin la rebaja, la misma pérdida avisa como siempre.
+    expect(closed(400)).toMatchObject({ isNegativeReturnAlert: true, tariffFixApplies: true });
+    // Una cifra negativa nunca resta del margen deliberado: se trata como cero.
+    expect(closed(400, -50)).toMatchObject({ isNegativeReturnAlert: true });
+  });
+
+  it('en una fila abierta, lo rebajado tampoco cuenta para el 🚨 ni para el botón de tarifas', () => {
+    const open = (overrides: Partial<BiInitiativeFacts>) =>
+      buildBiInitiativeRow(facts({ status: 'FUNDRAISING', bracketFeeCents: 0, maintFeeCents: 0, gatewayFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0, ...overrides }));
+    expect(open({ sunkCostsCents: 300, forgivenDebtCents: 300 })).toMatchObject({ netRevenueCents: -300, isNegativeReturnAlert: false, tariffFixApplies: false });
+    expect(open({ sunkCostsCents: 300 })).toMatchObject({ netRevenueCents: -300, isNegativeReturnAlert: true });
+  });
+});

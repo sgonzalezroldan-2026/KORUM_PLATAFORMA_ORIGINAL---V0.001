@@ -42,6 +42,8 @@ export interface ConsoleAlert {
   kind: string | null;
   /** Solo `REFUND_STUCK` e `INVOICE_STUCK`: el cobro o la factura que se resuelve a mano. */
   resolvableId: number | null;
+  /** Solo `REFUND_STUCK`: la devolución es de lo que sobró de un pago de deuda (Sprint 5.20c2), no de una aportación. */
+  debtPayment: boolean;
   /** Solo la de una devolución parcial retenida (`PARTIAL_REFUND_HELD:{cobro}`, Sprint 5.19c): el cobro, para abrirla en «Contracargos». */
   heldRefundId: number | null;
   /** Solo `EMAIL_DELIVERY_FAILED` de una plantilla: se pueden volver a poner en cola sus mensajes fallidos (Sprint 5.2). */
@@ -56,6 +58,27 @@ export interface ConsoleAlert {
   stuckNotice: StuckNoticeDetail | null;
   /** Facturas (Sprint 5.20b): pendiente de emitir (se cierra sola) o la del contracargo de un comercio, que decide el Super-Admin (decisión 182). */
   invoice: InvoiceAlertDetail | null;
+  /** Solo `ENTITY_DEBT_PAYMENT_CHARGEBACK` (Sprint 5.20c2): si la devolución de lo que sobraba seguía pedida al llegar, o si PAYCOMET la hizo después. */
+  debtChargeback: DebtChargebackAlertDetail | null;
+}
+
+/** Lo que la alerta del contracargo de un pago de deuda añade: la devolución de lo que sobraba (en curso o hecha dos veces) y las suspensiones que levantó. */
+export interface DebtChargebackAlertDetail {
+  refund: { kind: 'REFUND_IN_FLIGHT' } | { kind: 'REFUNDED_TWICE'; amountCents: number } | null;
+  liftedSuspensions: number;
+  /** Ese pago quitó «Descontad toda la deuda» al saldarla y no vuelve sola. */
+  fullDeductionOff: boolean;
+}
+
+export function debtChargebackOf(type: string, detail: Prisma.JsonValue): DebtChargebackAlertDetail | null {
+  if (type !== 'ENTITY_DEBT_PAYMENT_CHARGEBACK') return null;
+  const source = objectOf(detail);
+  const twice = countOf(source, 'excessRefundedAfterChargebackCents');
+  const refund: DebtChargebackAlertDetail['refund'] = twice !== null && twice > 0 ? { kind: 'REFUNDED_TWICE', amountCents: twice } : source.refundInFlight === true ? { kind: 'REFUND_IN_FLIGHT' } : null;
+  const lifted = source.liftedSuspensions;
+  const liftedSuspensions = Array.isArray(lifted) ? lifted.filter((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0).length : 0;
+  const fullDeductionOff = source.fullDeductionOff === true;
+  return refund === null && liftedSuspensions === 0 && !fullDeductionOff ? null : { refund, liftedSuspensions, fullDeductionOff };
 }
 
 export type InvoiceAlertDetail =
@@ -206,13 +229,15 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
       organization: alert.organization,
       kind: alert.type === 'RECONCILIATION_MISMATCH' ? detailKind(alert.detailJson) : null,
       resolvableId,
+      debtPayment: alert.targetType === 'EntityDebtPayment',
       heldRefundId: heldRefundOfAlert(alert.dedupeKey),
       requeueTemplate: alert.type === 'EMAIL_DELIVERY_FAILED' ? requeueTemplateOf(alert.dedupeKey) : null,
       figures: figuresOf(alert.type, alert.detailJson),
       autoDelivery: autoDeliveryOf(alert),
       risk: riskOf(alert.type, alert.detailJson),
       stuckNotice: stuckNoticeOf(alert.type, alert.detailJson),
-      invoice: invoiceAlertOf(alert)
+      invoice: invoiceAlertOf(alert),
+      debtChargeback: debtChargebackOf(alert.type, alert.detailJson)
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;

@@ -13,6 +13,7 @@ import type { SignatureMode } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 import { findBlockingSuspension, findPayoutBlockingSuspension } from '@/repositories/entity-standing';
 import { queueDebtCollectedNotice } from '@/services/debts/debt-notices';
+import { afterDebtsPaidInTx } from '@/services/debts/debt-standing';
 import { lockOutstandingDebts, recordPayoutCollectionsInTx } from '@/services/debts/entity-debts';
 import { queueAutoDeliveryNotices, queueReleaseNotice } from '@/services/payouts/release-notice';
 import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
@@ -260,8 +261,27 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
   if (figures.debt.collectedCents > 0) {
     await recordPayoutCollectionsInTx(tx, { organizationId: payout.organizationId, payoutId, journalId: journal.id, collection: figures.debt });
     await queueDebtCollectedNotice(tx, { organizationId: payout.organizationId, initiativeId, payoutId, collectedCents: figures.debt.collectedCents, netPaidCents: payout.netPaidCents });
+    const paidDebtIds = figures.debt.allocations.map((allocation) => allocation.debtId);
+    // Saldada la deuda, la marca «Descontad toda la deuda» se quita sola y, sin ninguna vencida, la suspensión por deuda vencida se levanta (decisiones 202 y 206).
+    const effects = await afterDebtsPaidInTx(tx, payout.organizationId, now, paidDebtIds);
     await tx.auditLog.create({
-      data: { actorType: 'SYSTEM', organizationId: payout.organizationId, action: 'entity_debt.collected', targetType: 'EscrowPayout', targetId: String(payoutId), metadataJson: { initiativeId, collectedCents: figures.debt.collectedCents, stage: figures.debt.stage, debts: figures.debt.allocations.map((allocation) => allocation.debtId) } }
+      data: {
+        actorType: 'SYSTEM',
+        organizationId: payout.organizationId,
+        action: 'entity_debt.collected',
+        targetType: 'EscrowPayout',
+        targetId: String(payoutId),
+        metadataJson: {
+          initiativeId,
+          collectedCents: figures.debt.collectedCents,
+          stage: figures.debt.stage,
+          fullDeduction: figures.debt.fullDeduction,
+          debts: paidDebtIds,
+          fullDeductionCleared: effects.fullDeductionCleared,
+          liftedSuspensions: effects.liftedSuspensionIds,
+          suspensionKept: effects.suspensionKept
+        }
+      }
     });
   }
   const audit = { actorType: 'SYSTEM' as const, organizationId: payout.organizationId, targetType: 'EscrowPayout', targetId: String(payoutId) };

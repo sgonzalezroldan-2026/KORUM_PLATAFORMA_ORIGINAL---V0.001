@@ -51,7 +51,7 @@ async function activityFundCents(db: Db, organizationId: string): Promise<number
 
 export async function loadOrgStanding(db: Db, organizationId: string, now: Date = new Date()): Promise<OrgStandingView> {
   const [standing, live, organization, releases] = await Promise.all([
-    loadEntityStandingView(db, organizationId),
+    loadEntityStandingView(db, organizationId, now),
     db.initiative.findMany({ where: { organizationId, status: { notIn: ['CLOSED', 'REFUNDED', 'CANCELLED'] } }, orderBy: { id: 'asc' }, take: 200, select: { id: true, title: true, status: true } }),
     db.organization.findUnique({ where: { id: organizationId }, select: { archivedAt: true } }),
     db.suspensionFundRelease.findMany({ where: { suspension: { organizationId, liftedAt: null } }, select: { suspensionId: true } })

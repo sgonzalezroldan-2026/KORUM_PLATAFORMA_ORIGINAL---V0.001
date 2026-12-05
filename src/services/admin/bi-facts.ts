@@ -96,10 +96,12 @@ interface LedgerPerInitiative {
    * aunque KORUM la dejara de cubrir después. Se calcula con la misma regla que la que se guarda (`overGoalGatewayCents`) sobre el coste asentado del cobro.
    */
   coveredOverGoalGateway: number;
+  /** Ingreso del cargo de la venta que el Super-Admin rebajó (asientos `ENTITY_DEBT_ADJUSTMENT`, decisión 200): resta del neto y no enciende el 🚨. */
+  debtForgiven: number;
 }
 
 const emptyLedger = (): LedgerPerInitiative => ({
-  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, refundFees: 0, debtWriteOffs: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0
+  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, refundFees: 0, debtWriteOffs: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0, debtForgiven: 0
 });
 
 const INITIATIVE_SELECT = {
@@ -119,10 +121,13 @@ const INITIATIVE_SELECT = {
  * neta, Auto-Impulso, contracargos, coste por devolver y deudas de la entidad que no se cobran) y la pasarela de los cobros de entradas y de Mi Hucha. Los apuntes de ingreso solo llevan la entidad: la
  * iniciativa sale de su asiento. Una sola consulta: todo sale de la misma lectura.
  */
+/** Cuentas de ingreso de un cargo a la entidad (Sprint 5.20b2) que una rebaja de su deuda deshace. */
+const FORGIVABLE_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>(['KORUM_REVENUE_TICKET_FEE', 'GATEWAY_FEES_RECOVERED', 'REFUND_FEES_RECOVERED']);
+
 async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerInitiative>> {
   const entries = await db.escrowLedgerEntry.findMany({
     where: { journal: { initiativeId: { not: null } }, account: { in: [...REAL_REVENUE_ACCOUNTS] } },
-    select: { account: true, direction: true, amountCents: true, journal: { select: { initiativeId: true, contribution: { select: { type: true, walletSubscriptionId: true, status: true, overGoalCents: true, overGoalGatewayCents: true, totalChargedCents: true } } } } }
+    select: { account: true, direction: true, amountCents: true, journal: { select: { initiativeId: true, kind: true, contribution: { select: { type: true, walletSubscriptionId: true, status: true, overGoalCents: true, overGoalGatewayCents: true, totalChargedCents: true } } } } }
   });
   const byInitiative = new Map<number, LedgerPerInitiative>();
   for (const entry of entries) {
@@ -130,6 +135,9 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
     if (initiativeId === null) continue;
     const row = byInitiative.get(initiativeId) ?? emptyLedger();
     const signed = entry.direction === 'CREDIT' ? entry.amountCents : -entry.amountCents;
+    // Una rebaja del cargo saca el ingreso de sus cuentas de siempre (gestión, pasarela y coste de devolver recuperados): se cuenta además como decisión. Lo que se
+    // deja de reclamar va a `ORG_DEBT_WRITE_OFFS` y lo de un contracargo a `CHARGEBACK_LOSSES`: costes ya gastados, no rebajas.
+    if (entry.journal.kind === 'ENTITY_DEBT_ADJUSTMENT' && FORGIVABLE_ACCOUNTS.has(entry.account)) row.debtForgiven -= signed;
     switch (entry.account) {
       case 'KORUM_REVENUE_GUARANTEE':
         row.guarantee += signed;
@@ -362,6 +370,7 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       },
       sunkCostsCents: money.autoBoost + money.chargebacks + money.refundFees + money.debtWriteOffs,
       selfBoostStandingCents: money.autoBoost,
+      forgivenDebtCents: money.debtForgiven,
       voucherSale,
       suspended: initiative.suspensions.length > 0 || initiative.organization.suspensions.length > 0
     });

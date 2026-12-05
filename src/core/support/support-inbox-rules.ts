@@ -40,8 +40,15 @@ export const answerTicketSchema = z
   .refine((value) => value.reply !== undefined || value.status !== undefined);
 export type AnswerTicketInput = z.infer<typeof answerTicketSchema>;
 
-/** Temas con los que la entidad escribe a KORUM: sobre una campaña, un pago o una liquidación, la cuenta o cualquier otra cosa. */
-export const ENTITY_TOPICS = ['INITIATIVE', 'PAYMENT', 'ACCOUNT', 'OTHER'] as const;
+/**
+ * Temas con los que la entidad escribe a KORUM: sobre una campaña, un pago o una liquidación, la cuenta, un acuerdo para pagar lo que debe (Sprint 5.20c2, decisión
+ * 195: se abre desde la deuda en Liquidaciones con su referencia DE-n) o cualquier otra cosa.
+ */
+export const ENTITY_TOPICS = ['INITIATIVE', 'PAYMENT', 'ACCOUNT', 'DEBT_AGREEMENT', 'OTHER'] as const;
+export type EntityTopic = (typeof ENTITY_TOPICS)[number];
+
+/** La referencia de una deuda que llega en `?acuerdo=` (DE-n); cualquier otra cosa se ignora. */
+export const DEBT_AGREEMENT_REFERENCE = /^DE-[1-9][0-9]{0,9}$/;
 
 export const entityMessageSchema = z
   .object({

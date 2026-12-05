@@ -132,6 +132,9 @@ const SAMPLES: Record<string, unknown> = {
   'debt.fullCollection': { debtId: 9, initiativeId: 7, origin: 'CHARGEBACK_CLAIM', amountCents: 2_500, dueAt: '2027-01-03T22:59:00.000Z' },
   'debt.collected': { initiativeId: 7, payoutId: 12, collectedCents: 1_000, netPaidCents: 40_000, outstandingCents: 2_210 },
   'debt.adjusted': { debtId: 9, initiativeId: 7, change: 'REDUCED', explanation: 'Acordado con la Presidencia tras revisar las devoluciones.', amountCents: 1_000, outstandingCents: 2_210 },
+  // Pago de las deudas desde el panel (Sprint 5.20c2, decisiones 188 y 203): justificante y contracargo del pago.
+  'debt.paymentReceived': { paymentId: 4, order: 'KE0123456789ABCDEF', method: 'CARD', amountCents: 2_500, appliedCents: 2_000, excessCents: 500, outstandingCents: 1_210, debts: [{ debtId: 9, cents: 2_000 }] },
+  'debt.paymentChargedBack': { paymentId: 4, order: 'KE0123456789ABCDEF', amountCents: 2_500, reversedCents: 2_000, paidAt: '2026-12-20T10:00:00.000Z', outstandingCents: 3_210, blocked: true },
   // Medallas que suben solas (Sprint 5.18a).
   'medal.levelUp': { rank: 2, grantCents: 50_000, availableCents: 70_000, campaigns: 2, period: '2026-2027', grantLastDay: '2027-02-28' },
   // Exenciones con plazo (Sprint 5.18a2): lo que hay sin comisión y hasta cuándo, y el recordatorio de los 15 días.

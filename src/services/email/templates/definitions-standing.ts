@@ -30,7 +30,9 @@ const payload = z.object({
   effectiveAt: z.string().datetime().optional(),
   shortNotice: z.enum(['FRAUD', 'REPEATED_SERIOUS_BREACH', 'LAW_OR_AUTHORITY']).optional(),
   downloadEndsAt: z.string().datetime().optional(),
-  supportEmail: z.string().email().max(254).optional()
+  supportEmail: z.string().email().max(254).optional(),
+  /** Solo en `LIFTED`: se levantó sola al pagar la entidad toda su deuda vencida (decisión 206, Sprint 5.20c2), no por una decisión del Super-Admin. */
+  liftedBy: z.enum(['DEBT_PAYMENT']).optional()
 });
 type Payload = z.infer<typeof payload>;
 
@@ -76,7 +78,8 @@ export const orgStanding: TemplateDefinition<Payload> = {
       if (input.correctionDeadline) facts.push({ label: t('org.standing.facts.deadline'), value: context.formatDate(input.correctionDeadline) });
       paragraphs.push(review(input, t));
     } else if (input.stage === 'LIFTED') {
-      paragraphs.push(t(input.initiativeTitle ? 'org.standing.lifted.bodyInitiative' : 'org.standing.lifted.bodyEntity', { ...values, initiative: input.initiativeTitle ?? '' }));
+      const byDebt = input.liftedBy === 'DEBT_PAYMENT' ? 'Debt' : '';
+      paragraphs.push(t(input.initiativeTitle ? `org.standing.lifted.bodyInitiative${byDebt}` : `org.standing.lifted.bodyEntity${byDebt}`, { ...values, initiative: input.initiativeTitle ?? '' }));
     } else if (input.stage === 'CLOSURE_ANNOUNCED') {
       paragraphs.push(t('org.standing.closureAnnounced.body', values));
       if (input.reason) facts.push({ label: t('org.standing.facts.reason'), value: t(`org.standing.reasons.${input.reason}`) });

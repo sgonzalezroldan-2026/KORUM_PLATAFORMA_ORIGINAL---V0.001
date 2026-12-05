@@ -94,3 +94,44 @@ export async function queueDebtAdjustedNotice(tx: Db, debt: { id: number; organi
     ...(change.kind === 'EXTENDED' ? { dueAt: change.dueAt.toISOString() } : {})
   });
 }
+
+/**
+ * Justificante de un pago de deuda desde el panel (decisión 188): cuánto se pagó, a qué deudas fue, lo que queda y, si sobraba algo porque otro pago o una
+ * liquidación se cruzaron, que se devuelve entero. A quienes firman (la otra persona firmante se entera así) y al email general. Sin datos de la tarjeta.
+ */
+export async function queueDebtPaymentNotice(
+  tx: Db,
+  payment: { id: number; organizationId: string; paycometOrder: string; method: 'CARD' | 'BIZUM'; amountCents: number; appliedCents: number; excessCents: number; allocations: { debtId: number; cents: number }[] }
+): Promise<void> {
+  const remaining = await tx.entityDebt.aggregate({ where: { organizationId: payment.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  await notifyEntity(tx, payment.organizationId, 'debt.paymentReceived', `debt-payment:${payment.id}`, {
+    paymentId: payment.id,
+    order: payment.paycometOrder,
+    method: payment.method,
+    amountCents: payment.amountCents,
+    appliedCents: payment.appliedCents,
+    excessCents: payment.excessCents,
+    outstandingCents: remaining._sum.outstandingCents ?? 0,
+    debts: payment.allocations.map((allocation) => ({ debtId: allocation.debtId, cents: allocation.cents }))
+  });
+}
+
+/** El banco de la entidad ha devuelto un pago de deuda (decisión 203): la deuda vuelve a como estaba, con su plazo, y se puede volver a pagar. */
+export async function queueDebtPaymentChargebackNotice(
+  tx: Db,
+  payment: { id: number; organizationId: string; paycometOrder: string; amountCents: number; reversedCents: number; paidAt: Date; fullDeductionOff: boolean },
+  now: Date
+): Promise<void> {
+  const remaining = await tx.entityDebt.aggregate({ where: { organizationId: payment.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  const overdue = await tx.entityDebt.count({ where: { organizationId: payment.organizationId, settledAt: null, publishBlockLiftedAt: null, dueAt: { lt: now } } });
+  await notifyEntity(tx, payment.organizationId, 'debt.paymentChargedBack', `debt-payment:${payment.id}:chargeback`, {
+    paymentId: payment.id,
+    order: payment.paycometOrder,
+    amountCents: payment.amountCents,
+    reversedCents: payment.reversedCents,
+    paidAt: payment.paidAt.toISOString(),
+    outstandingCents: remaining._sum.outstandingCents ?? 0,
+    ...(overdue > 0 ? { blocked: true } : {}),
+    ...(payment.fullDeductionOff ? { fullDeductionOff: true } : {})
+  });
+}

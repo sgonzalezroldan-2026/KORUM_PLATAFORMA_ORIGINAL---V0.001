@@ -66,6 +66,8 @@ describe('payoutBlockers: «ventana vencida» solo cuando de verdad vence', () =
       partialRefund: { findMany: async () => [] },
       // Sin deudas de la entidad con KORUM (Sprint 5.20c): las cifras no descuentan nada.
       entityDebt: { findMany: async () => [] },
+      // Sin «descontad toda la deuda» (Sprint 5.20c2).
+      organization: { findUniqueOrThrow: async () => ({ debtFullDeductionAt: null }) },
       globalConfig: { findUnique: async () => null }
     }) as never;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTicketSchema, ENTITY_TOPICS, entityMessageSchema, planTicketAnswer, REPLY_MAX, REPLY_MIN } from '@/core/support/support-inbox-rules';
+import { answerTicketSchema, DEBT_AGREEMENT_REFERENCE, ENTITY_TOPICS, entityMessageSchema, planTicketAnswer, REPLY_MAX, REPLY_MIN } from '@/core/support/support-inbox-rules';
 
 const CODE = 'TCK-7K3M9Q';
 
@@ -57,10 +57,16 @@ describe('Sprint 4.4c · reglas de la bandeja de soporte del centro', () => {
   });
 
   describe('lo que la entidad escribe a KORUM', () => {
-    it('admite los cuatro temas de la entidad y ninguno más (tampoco la rectificación de datos de una persona)', () => {
-      expect([...ENTITY_TOPICS]).toEqual(['INITIATIVE', 'PAYMENT', 'ACCOUNT', 'OTHER']);
+    it('admite los cinco temas de la entidad y ninguno más (tampoco la rectificación de datos de una persona)', () => {
+      // Desde el Sprint 5.20c2, también el acuerdo para pagar una deuda (decisión 195).
+      expect([...ENTITY_TOPICS]).toEqual(['INITIATIVE', 'PAYMENT', 'ACCOUNT', 'DEBT_AGREEMENT', 'OTHER']);
       for (const topic of ENTITY_TOPICS) expect(entityMessageSchema.safeParse({ topic, subject: 'Una duda de la liquidación', message: 'Necesitamos saber cuándo llega el dinero a la cuenta.' }).success).toBe(true);
       expect(entityMessageSchema.safeParse({ topic: 'RECTIFICATION', subject: 'Una duda de la liquidación', message: 'Necesitamos saber cuándo llega el dinero a la cuenta.' }).success).toBe(false);
+    });
+
+    it('«pedir un acuerdo» solo prepara el mensaje con una referencia de deuda bien formada (DE-n)', () => {
+      for (const reference of ['DE-1', 'DE-42', 'DE-2147483647']) expect(DEBT_AGREEMENT_REFERENCE.test(reference)).toBe(true);
+      for (const reference of ['DE-0', 'DE-012', 'de-1', 'DE-1x', 'DE-12345678901', 'CB-1', 'DE-', ' DE-1']) expect(DEBT_AGREEMENT_REFERENCE.test(reference)).toBe(false);
     });
 
     it('exige asunto y mensaje con su mínimo, y no deja pasar campos que fijan la bandeja ni la entidad', () => {

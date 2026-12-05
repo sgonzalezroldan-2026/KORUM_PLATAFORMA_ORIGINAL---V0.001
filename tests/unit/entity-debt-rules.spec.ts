@@ -6,6 +6,7 @@ import {
   debtBlocksPublishing,
   debtCollection,
   debtDueAt,
+  debtFullCollectionBaseAt,
   debtReference,
   debtRulesSchema,
   debtStage,
@@ -39,50 +40,55 @@ const rules: DebtRules = { ...DEFAULT_DEBT_RULES };
 // después (60 desde el aviso).
 const noticeAt = at('2026-12-04T11:00:00Z');
 const dueAt = debtDueAt(noticeAt, rules);
-const terms = { noticeAt, originalDueAt: dueAt, dueAt };
+const terms = { noticeAt, originalDueAt: dueAt, originalFullCollectionAt: debtFullCollectionBaseAt(noticeAt, rules), dueAt };
 const debt = (id: number, outstandingCents: number, notice: Date = noticeAt, origin: OutstandingDebt['origin'] = 'REFUND_CHARGE'): OutstandingDebt => ({
   id,
   origin,
   outstandingCents,
   noticeAt: notice,
   originalDueAt: debtDueAt(notice, rules),
+  originalFullCollectionAt: debtFullCollectionBaseAt(notice, rules),
   dueAt: debtDueAt(notice, rules)
 });
 
 describe('Decisión 191 · plazo y etapas de una deuda', () => {
   it('el plazo termina a las 23:59 de España del día 30 desde el aviso, y el cobro entero el día 60', () => {
     expect(dueAt.toISOString()).toBe('2027-01-03T22:59:00.000Z');
-    expect(fullCollectionAt(terms, rules).toISOString()).toBe('2027-02-02T22:59:00.000Z');
+    expect(fullCollectionAt(terms).toISOString()).toBe('2027-02-02T22:59:00.000Z');
     // Lo que se enseña es el primer día en que se cobra entera: el 3 de febrero (las 0:00 de España).
-    expect(fullCollectionShownFrom(fullCollectionAt(terms, rules)).toISOString()).toBe('2027-02-02T23:00:00.000Z');
+    expect(fullCollectionShownFrom(fullCollectionAt(terms)).toISOString()).toBe('2027-02-02T23:00:00.000Z');
     // También con el horario de verano: un plazo que acaba el 15 de junio se enseña desde el 16.
     expect(fullCollectionShownFrom(extendedDueAt('2027-06-15')!).toISOString()).toBe('2027-06-15T22:00:00.000Z');
     expect(debtReference(12)).toBe('DE-12');
   });
 
   it('en plazo hasta el último milisegundo, vencida después y entera desde el día 60', () => {
-    expect(debtStage(terms, dueAt, rules)).toBe('IN_TERM');
-    expect(debtStage(terms, new Date(dueAt.getTime() + 1), rules)).toBe('OVERDUE');
-    const full = fullCollectionAt(terms, rules);
-    expect(debtStage(terms, full, rules)).toBe('OVERDUE');
-    expect(debtStage(terms, new Date(full.getTime() + 1), rules)).toBe('FULL');
+    expect(debtStage(terms, dueAt)).toBe('IN_TERM');
+    expect(debtStage(terms, new Date(dueAt.getTime() + 1))).toBe('OVERDUE');
+    const full = fullCollectionAt(terms);
+    expect(debtStage(terms, full)).toBe('OVERDUE');
+    expect(debtStage(terms, new Date(full.getTime() + 1))).toBe('FULL');
   });
 
   it('un plazo ampliado por el Super-Admin termina a las 23:59 de ese día y mueve con él el cobro entero', () => {
     const extended = extendedDueAt('2027-02-15');
     expect(extended?.toISOString()).toBe('2027-02-15T22:59:00.000Z');
     // 43 días más de plazo (del 3 de enero al 15 de febrero): el cobro entero pasa del 2 de febrero al 17 de marzo.
-    expect(fullCollectionAt({ ...terms, dueAt: extended! }, rules).toISOString()).toBe('2027-03-17T22:59:00.000Z');
+    expect(fullCollectionAt({ ...terms, dueAt: extended! }).toISOString()).toBe('2027-03-17T22:59:00.000Z');
     expect(extendedDueAt('2027-02-30')).toBeNull();
   });
 
-  it('el cobro entero se cuenta desde el aviso: cambiar el plazo en el motor de reglas no lo mueve en las deudas que ya existen', () => {
-    // La deuda nació con 30 días de plazo; después el motor de reglas baja el plazo a 10 días: su cobro entero sigue siendo el día 60 desde el aviso.
-    const shorterTerm: DebtRules = { ...rules, termDays: 10 };
-    expect(fullCollectionAt(terms, shorterTerm).toISOString()).toBe('2027-02-02T22:59:00.000Z');
-    // Si el motor acerca el cobro entero por debajo de su plazo, empieza al vencer, nunca antes.
-    expect(fullCollectionAt(terms, { fullCollectionDays: 20 }).toISOString()).toBe(dueAt.toISOString());
-    expect(debtStage(terms, new Date(dueAt.getTime() + 1), { fullCollectionDays: 20 })).toBe('FULL');
+  it('decisión 199: el día del cobro entero se fija al nacer y cambiar el motor de reglas no lo mueve en las deudas que ya existen', () => {
+    // Nace con 60 días: el cobro entero, el 2 de febrero a las 23:59 de España.
+    expect(debtFullCollectionBaseAt(noticeAt, rules).toISOString()).toBe('2027-02-02T22:59:00.000Z');
+    // Una deuda nacida con el motor a 90 días conserva su día aunque después el motor baje a 40: la etapa se lee de lo guardado, sin el motor.
+    const bornWith90 = { ...terms, originalFullCollectionAt: debtFullCollectionBaseAt(noticeAt, { fullCollectionDays: 90 }) };
+    expect(fullCollectionAt(bornWith90).toISOString()).toBe('2027-03-04T22:59:00.000Z');
+    expect(debtStage(bornWith90, at('2027-02-20T10:00:00Z'))).toBe('OVERDUE');
+    // Si lo guardado quedara antes del plazo de hoy, empieza al vencer, nunca antes.
+    const early = { ...terms, originalFullCollectionAt: new Date(dueAt.getTime() - 86_400_000) };
+    expect(fullCollectionAt(early).toISOString()).toBe(dueAt.toISOString());
+    expect(debtStage(early, new Date(dueAt.getTime() + 1))).toBe('FULL');
   });
 });
 
@@ -109,7 +115,7 @@ describe('Decisión 191 · cuánto descuenta cada liquidación', () => {
   });
 
   it('una deuda pequeña (hasta 100 €) se cobra entera, aunque pase del porcentaje de su etapa', () => {
-    expect(debtCollection(20_000, [debt(1, 8_000)], inTerm, rules)).toEqual({ collectedCents: 8_000, stage: 'IN_TERM', allocations: [{ debtId: 1, origin: 'REFUND_CHARGE', cents: 8_000 }] });
+    expect(debtCollection(20_000, [debt(1, 8_000)], inTerm, rules)).toEqual({ collectedCents: 8_000, stage: 'IN_TERM', fullDeduction: false, allocations: [{ debtId: 1, origin: 'REFUND_CHARGE', cents: 8_000 }] });
   });
 
   it('una deuda que cabe en el 25 % de lo que recibe la entidad se cobra entera', () => {
@@ -124,7 +130,7 @@ describe('Decisión 191 · cuánto descuenta cada liquidación', () => {
 
   it('nunca se descuenta más de lo que recibiría la entidad', () => {
     expect(debtCollection(5_000, [debt(1, 50_000)], inTerm, rules).collectedCents).toBe(5_000);
-    expect(debtCollection(0, [debt(1, 50_000)], inTerm, rules)).toEqual({ collectedCents: 0, stage: 'IN_TERM', allocations: [] });
+    expect(debtCollection(0, [debt(1, 50_000)], inTerm, rules)).toEqual({ collectedCents: 0, stage: 'IN_TERM', fullDeduction: false, allocations: [] });
   });
 
   it('vencida, el 50 %; desde el día 60, todo lo que haga falta', () => {
@@ -141,6 +147,7 @@ describe('Decisión 191 · cuánto descuenta cada liquidación', () => {
     expect(collection).toEqual({
       collectedCents: 50_000,
       stage: 'OVERDUE',
+      fullDeduction: false,
       allocations: [
         { debtId: 7, origin: 'CHARGEBACK_CLAIM', cents: 30_000 },
         { debtId: 3, origin: 'REFUND_CHARGE', cents: 20_000 }
@@ -148,6 +155,23 @@ describe('Decisión 191 · cuánto descuenta cada liquidación', () => {
     });
     // El asiento abona cada parte a su cuenta: lo reclamado tras el contracargo y el cargo por las devoluciones.
     expect(collectedByAccount(collection.allocations)).toEqual({ chargesCents: 20_000, claimsCents: 30_000 });
+  });
+
+  it('«descontad toda la deuda» (decisión 202): todo lo que quepa en cualquier etapa, nunca más de lo que recibiría la entidad ni de lo que se debe', () => {
+    // En plazo descontaría el 25 % (250 €); con la marca, los 900 € que se deben.
+    expect(debtCollection(100_000, [debt(1, 90_000)], inTerm, rules, true)).toEqual({ collectedCents: 90_000, stage: 'IN_TERM', fullDeduction: true, allocations: [{ debtId: 1, origin: 'REFUND_CHARGE', cents: 90_000 }] });
+    // Vencida y con más deuda que liquidación: toda la liquidación, no el 50 %.
+    expect(debtCollection(100_000, [debt(1, 150_000)], overdue, rules, true)).toMatchObject({ collectedCents: 100_000, stage: 'OVERDUE', fullDeduction: true });
+    // Varias deudas: se sigue pagando primero la más antigua.
+    const older = debt(7, 30_000, at('2026-11-20T10:00:00Z'), 'CHARGEBACK_CLAIM');
+    const newer = debt(3, 40_000, at('2026-12-20T10:00:00Z'));
+    expect(debtCollection(50_000, [newer, older], inTerm, rules, true).allocations).toEqual([
+      { debtId: 7, origin: 'CHARGEBACK_CLAIM', cents: 30_000 },
+      { debtId: 3, origin: 'REFUND_CHARGE', cents: 20_000 }
+    ]);
+    // Sin nada que recibir, nada; sin deudas, nada aunque la marca siga puesta.
+    expect(debtCollection(0, [debt(1, 90_000)], inTerm, rules, true).collectedCents).toBe(0);
+    expect(debtCollection(100_000, [], inTerm, rules, true)).toBe(NO_DEBT_COLLECTION);
   });
 
   it('la más antigua decide aunque una más nueva haya vencido antes (el Super-Admin amplió el plazo de la antigua)', () => {
@@ -181,19 +205,19 @@ describe('Decisión 190 · el aviso que toca cada día', () => {
   const day = (iso: string) => at(iso);
   it('al nacer, a los 15 días, 7 días y 1 día antes del plazo, al vencer y en el cobro entero', () => {
     const row = { id: 9, ...terms };
-    expect(dueDebtNotice(row, noticeAt, rules)).toEqual({ kind: 'CREATED', key: 'debt:9:created' });
-    expect(dueDebtNotice(row, day('2026-12-18T10:00:00Z'), rules)).toEqual({ kind: 'CREATED', key: 'debt:9:created' });
-    expect(dueDebtNotice(row, day('2026-12-19T10:00:00Z'), rules)).toEqual({ kind: 'REMINDER', key: 'debt:9:after-15', daysLeft: 15 });
-    expect(dueDebtNotice(row, day('2026-12-27T10:00:00Z'), rules)).toEqual({ kind: 'REMINDER', key: 'debt:9:before-7:2027-01-03', daysLeft: 7 });
-    expect(dueDebtNotice(row, day('2027-01-02T10:00:00Z'), rules)).toEqual({ kind: 'REMINDER', key: 'debt:9:before-1:2027-01-03', daysLeft: 1 });
-    expect(dueDebtNotice(row, day('2027-01-04T10:00:00Z'), rules)).toEqual({ kind: 'OVERDUE', key: 'debt:9:overdue:2027-01-03' });
-    expect(dueDebtNotice(row, day('2027-02-03T10:00:00Z'), rules)).toEqual({ kind: 'FULL', key: 'debt:9:full:2027-01-03' });
+    expect(dueDebtNotice(row, noticeAt)).toEqual({ kind: 'CREATED', key: 'debt:9:created' });
+    expect(dueDebtNotice(row, day('2026-12-18T10:00:00Z'))).toEqual({ kind: 'CREATED', key: 'debt:9:created' });
+    expect(dueDebtNotice(row, day('2026-12-19T10:00:00Z'))).toEqual({ kind: 'REMINDER', key: 'debt:9:after-15', daysLeft: 15 });
+    expect(dueDebtNotice(row, day('2026-12-27T10:00:00Z'))).toEqual({ kind: 'REMINDER', key: 'debt:9:before-7:2027-01-03', daysLeft: 7 });
+    expect(dueDebtNotice(row, day('2027-01-02T10:00:00Z'))).toEqual({ kind: 'REMINDER', key: 'debt:9:before-1:2027-01-03', daysLeft: 1 });
+    expect(dueDebtNotice(row, day('2027-01-04T10:00:00Z'))).toEqual({ kind: 'OVERDUE', key: 'debt:9:overdue:2027-01-03' });
+    expect(dueDebtNotice(row, day('2027-02-03T10:00:00Z'))).toEqual({ kind: 'FULL', key: 'debt:9:full:2027-01-03' });
   });
 
   it('ampliar el plazo vuelve a armar los recordatorios de antes del plazo, pero no repite el de los 15 días', () => {
     const extended = { id: 9, ...terms, dueAt: extendedDueAt('2027-02-15')! };
-    expect(dueDebtNotice(extended, day('2027-01-10T10:00:00Z'), rules)).toEqual({ kind: 'REMINDER', key: 'debt:9:after-15', daysLeft: 36 });
-    expect(dueDebtNotice(extended, day('2027-02-08T10:00:00Z'), rules)).toEqual({ kind: 'REMINDER', key: 'debt:9:before-7:2027-02-15', daysLeft: 7 });
+    expect(dueDebtNotice(extended, day('2027-01-10T10:00:00Z'))).toEqual({ kind: 'REMINDER', key: 'debt:9:after-15', daysLeft: 36 });
+    expect(dueDebtNotice(extended, day('2027-02-08T10:00:00Z'))).toEqual({ kind: 'REMINDER', key: 'debt:9:before-7:2027-02-15', daysLeft: 7 });
   });
 });
 

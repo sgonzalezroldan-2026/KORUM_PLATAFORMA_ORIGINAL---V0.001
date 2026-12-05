@@ -54,7 +54,7 @@ async function chargebackOfSettledCampaign(request: APIRequestContext, slug: str
     );
     return { initiativeId: Number(rows[0].id), organizationId: String(rows[0].organizationId) };
   });
-  const order = `KE${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+  const order = `KD${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
   await withE2eDb((db) =>
     db.query(
       `INSERT INTO "Contribution" ("organizationId", "initiativeId", "fiscalYear", "type", "amountCents", "guaranteeContributionCents", "totalChargedCents", "paymentMethod", "paycometOrder", "status", "guestEmail")
@@ -147,7 +147,7 @@ test('deuda de la entidad: nace al reclamar un contracargo → aviso, consola y 
   await withE2eDb(async (db) => {
     await db.query('BEGIN');
     await db.query('SET LOCAL session_replication_role = replica');
-    await db.query(`UPDATE "EntityDebt" SET "noticeAt" = now() - interval '40 days', "dueAt" = now() - interval '10 days', "originalDueAt" = now() - interval '10 days' WHERE id = $1`, [debtId]);
+    await db.query(`UPDATE "EntityDebt" SET "noticeAt" = now() - interval '40 days', "dueAt" = now() - interval '10 days', "originalDueAt" = now() - interval '10 days', "originalFullCollectionAt" = now() + interval '20 days' WHERE id = $1`, [debtId]);
     await db.query('COMMIT');
   });
   await page.reload();
@@ -158,6 +158,7 @@ test('deuda de la entidad: nace al reclamar un contracargo → aviso, consola y 
   await page.goto(`/panel/${entity.slug}/estudio?nueva=presupuesto&plantilla=playground`);
   await server(page.getByTestId('studio-blockers')).toContainText('Tenéis una deuda vencida con KORUM');
   await expect(page.getByTestId('studio-publish')).toBeDisabled();
+  await expect(page.getByTestId('studio-debt-link')).toHaveAttribute('href', `/panel/${entity.slug}/liquidaciones#deudas`);
   await admin.reload();
   await server(card.getByTestId(`debt-stage-${debtId}`)).toContainText('Vencida');
   await expect(card.getByTestId(`debt-block-${debtId}`)).toContainText('Bloqueado');
@@ -378,4 +379,141 @@ test('los umbrales de las deudas en el motor de reglas: lo imposible no se guard
   } finally {
     await withE2eDb((db) => db.query(`UPDATE "GlobalConfig" SET "debtTermDays" = 30, "debtFullCollectionDays" = 60, "debtSmallCents" = 10000, "debtInTermBps" = 2500, "debtOverdueBps" = 5000 WHERE id = 'GLOBAL'`));
   }
+});
+
+/** Desde el formulario de pago de Liquidaciones, paga con el simulador de PAYCOMET y vuelve a la pantalla del resultado. Devuelve el pedido `KE`. */
+async function payFromPanel(page: Page, isMobile: boolean): Promise<string> {
+  await page.getByTestId('debt-pay-submit').click();
+  await server(page).toHaveURL(/\/liquidaciones\/pago-deuda\/simulador\?pedido=KE[0-9A-F]{16}$/);
+  const order = new URL(page.url()).searchParams.get('pedido')!;
+  await server(page.getByTestId('debt-simulator')).toBeVisible();
+  await checkPage(page, isMobile);
+  await page.getByRole('button', { name: 'Confirmar el pago' }).click();
+  await server(page).toHaveURL(new RegExp(`/liquidaciones/pago-deuda\\?pedido=${order}$`));
+  await server(page.getByTestId('debt-result-COMPLETED')).toContainText('ya se ha descontado de lo que debéis');
+  await expect(page.getByRole('heading', { level: 1, name: 'Pago recibido' })).toBeVisible();
+  return order;
+}
+
+test('pagar la deuda desde el panel: una parte con tarjeta (mínimo 5 €), justificante, pedir un acuerdo, «descontad toda la deuda» y el resto con Bizum, que la salda', async ({ page, browser, request, isMobile }, testInfo) => {
+  const errors = trackConsoleErrors(page);
+  const entity = await registerEntityAndEnterPanel(page, isMobile);
+  await withE2eDb((db) => db.query(`UPDATE "Organization" SET "kybStatus" = 'VERIFIED', "paycometSplitId" = $2 WHERE slug = $1`, [entity.slug, `split-e2e-${randomUUID().slice(0, 8)}`]));
+  const adminContext = await browser.newContext({ viewport: page.viewportSize() ?? undefined, isMobile, hasTouch: isMobile });
+  const admin = await adminContext.newPage();
+  const korum = await registerEntityAndEnterPanel(admin, isMobile);
+  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now() WHERE lower("email") = lower($1)`, [korum.director]));
+
+  // --- Una deuda de 25,00 €: lo que se reclama a la entidad tras un contracargo (no lleva IVA) ---
+  const caseId = await chargebackOfSettledCampaign(request, entity.slug, `Excursión al museo ${testInfo.project.name} ${Date.now().toString(36)}`);
+  await admin.goto('/admin/contracargos');
+  const claim = admin.getByTestId(`chargeback-case-${caseId}`);
+  await server(claim).toBeVisible();
+  await claim.getByTestId(`chargeback-outcome-${caseId}-CLAIMED_FROM_ENTITY`).check();
+  await claim.getByTestId(`chargeback-reason-${caseId}`).selectOption('EVENT_NOT_HELD');
+  await claim.getByTestId(`chargeback-explanation-${caseId}`).fill(CLAIM);
+  await claim.getByTestId(`chargeback-submit-${caseId}`).click();
+  await server(admin.getByTestId(`chargeback-result-${caseId}`)).toContainText('Se reclama a la entidad');
+  await adminContext.close();
+  const debtId = await withE2eDb(async (db) => Number((await db.query(`SELECT id FROM "EntityDebt" WHERE "chargebackCaseId" = $1`, [caseId])).rows[0].id));
+  const reference = `DE-${debtId}`;
+
+  // --- Liquidaciones: el formulario dice qué se paga, que no lleva IVA y lo que quedará ---
+  await page.goto(`/panel/${entity.slug}/liquidaciones#deudas`);
+  const form = page.getByTestId('debt-payment-form');
+  await server(form).toBeVisible();
+  await expect(form).toContainText(`Pagáis la deuda ${reference}`);
+  await expect(form.getByTestId('debt-pay-amount')).toHaveValue('25,00');
+  await expect(form.getByTestId('debt-pay-vat')).toContainText('Lo reclamado tras un contracargo no lleva IVA');
+  await expect(form.getByTestId('debt-pay-settles')).toContainText(/Con 25,00\s€ quedan saldadas todas vuestras deudas con KORUM/);
+  await expect(page.getByTestId('debt-full-deduction-state')).toContainText('Cada liquidación descuenta solo la parte de su etapa.');
+  // Menos de 5 € no se puede pagar mientras se deba más: el error se anuncia junto al campo.
+  await form.getByTestId('debt-pay-amount').fill('3');
+  await form.getByTestId('debt-pay-submit').click();
+  await expect(form.getByText(/Escribid un importe de al menos 5,00\s€/)).toBeVisible();
+  await expect(form.getByTestId('debt-pay-amount')).toHaveAttribute('aria-invalid', 'true');
+  await expect(form.getByTestId('debt-pay-amount')).toBeFocused();
+  await form.getByTestId('debt-pay-amount').fill('10');
+  await expect(form.getByTestId('debt-pay-settles')).toContainText(/Pagáis 10,00\s€ y seguiréis debiendo 15,00\s€/);
+  await expect(form.getByTestId('debt-pay-submit')).toHaveText(/Pagar 10,00\s€ con tarjeta/);
+  await checkPage(page, isMobile);
+
+  // --- Paga 10 € con tarjeta en el simulador de PAYCOMET: el aviso firmado baja la deuda y la pantalla lo dice ---
+  const since = Date.now();
+  const firstOrder = await payFromPanel(page, isMobile);
+  await expect(page.getByTestId('debt-result-applied')).toContainText(/10,00\s€/);
+  await expect(page.getByTestId('debt-result-outstanding')).toContainText(/15,00\s€/);
+  await expect(page.getByTestId('debt-result-excess')).toHaveCount(0);
+  await checkPage(page, isMobile);
+  await page.getByTestId('debt-result-back').click();
+  await server(page.getByTestId('organization-debts-total')).toContainText(/15,00\s€/);
+  const firstPaymentId = await withE2eDb(async (db) => Number((await db.query(`SELECT id FROM "EntityDebtPayment" WHERE "paycometOrder" = $1`, [firstOrder])).rows[0].id));
+  await expect(page.getByTestId(`debt-payment-${firstPaymentId}`)).toContainText(firstOrder);
+
+  // --- El justificante llega a quien firma: lo pagado, el pedido y lo que queda; no es una factura ---
+  await runOutbox(request);
+  const receipt = await emailTo(entity.director, since, (text) => text.includes(firstOrder) && text.includes('Hemos recibido vuestro pago'));
+  expect(receipt).toMatch(/Hemos recibido vuestro pago de 10,00\s€ con tarjeta/);
+  expect(receipt).toMatch(/Os quedan 15,00\s€ por pagar/);
+  expect(receipt).toContain('Este justificante no es una factura');
+
+  // --- Pedir un acuerdo: el buzón prioritario se abre con el tema y el asunto de esta deuda ---
+  await page.getByTestId(`organization-debt-agreement-${debtId}`).click();
+  await server(page.getByTestId('support-agreement-hint')).toContainText(reference);
+  const support = page.getByTestId('support-korum-form');
+  await expect(support.getByLabel('Sobre qué escribís')).toHaveValue('DEBT_AGREEMENT');
+  await expect(support.getByLabel('Asunto')).toHaveValue(`Acuerdo para pagar la deuda ${reference}`);
+  await checkPage(page, isMobile);
+
+  // --- «Descontad toda la deuda»: se pide con un clic y queda guardado ---
+  await page.goto(`/panel/${entity.slug}/liquidaciones#deudas`);
+  await server(page.getByTestId('debt-full-deduction-toggle')).toHaveText('Descontad toda la deuda');
+  await page.getByTestId('debt-full-deduction-toggle').click();
+  await server(page.getByTestId('debt-full-deduction-state')).toContainText('Habéis pedido que cada liquidación descuente toda la deuda.');
+  expect((await withE2eDb((db) => db.query(`SELECT "debtFullDeductionAt" IS NOT NULL AS "on" FROM "Organization" WHERE slug = $1`, [entity.slug]))).rows[0].on).toBe(true);
+
+  // --- La deuda vence sin pagarse y KORUM suspende la entidad por ella (se simula en la base: el plazo no se puede adelantar) ---
+  await withE2eDb(async (db) => {
+    await db.query('BEGIN');
+    await db.query('SET LOCAL session_replication_role = replica');
+    await db.query(`UPDATE "EntityDebt" SET "noticeAt" = now() - interval '40 days', "dueAt" = now() - interval '10 days', "originalDueAt" = now() - interval '10 days', "originalFullCollectionAt" = now() + interval '20 days' WHERE id = $1`, [debtId]);
+    await db.query('COMMIT');
+    await db.query(
+      `INSERT INTO "OrganizationSuspension" ("organizationId", "reason", "facts", "hidesPublic", "createdById") SELECT id, 'OVERDUE_DEBT'::"SuspensionReason", $2, false, 'e2e-superadmin' FROM "Organization" WHERE slug = $1`,
+      [entity.slug, `La deuda ${reference} venció hace 10 días sin pagarse.`]
+    );
+  });
+  // El aviso de la suspensión ofrece pagarla desde Liquidaciones y dice que se levanta sola; el formulario sigue ahí, porque pagar no se bloquea.
+  await page.reload();
+  const suspended = page.getByTestId('suspension-debt');
+  await server(suspended).toContainText('la suspensión se levanta sola');
+  await expect(page.getByTestId('suspension-debt-link')).toHaveAttribute('href', `/panel/${entity.slug}/liquidaciones#deudas`);
+  await expect(page.getByTestId('organization-debts-blocked')).toBeVisible();
+  await checkPage(page, isMobile);
+
+  // --- El resto, 15 € con Bizum, también suspendida: la deuda queda saldada, «descontad toda la deuda» se quita sola y la suspensión se levanta sola ---
+  await expect(form.getByTestId('debt-pay-amount')).toHaveValue('15,00');
+  await form.getByTestId('debt-pay-method-BIZUM').check();
+  await expect(form.getByTestId('debt-pay-submit')).toHaveText(/Pagar 15,00\s€ con Bizum/);
+  await payFromPanel(page, isMobile);
+  await expect(page.getByTestId('debt-result-outstanding')).toContainText(/0,00\s€/);
+  await page.getByTestId('debt-result-back').click();
+  await server(page.getByTestId('organization-debts-none')).toBeVisible();
+  await expect(page.getByTestId('debt-payment-form')).toHaveCount(0);
+  await expect(page.getByTestId('debt-full-deduction')).toHaveCount(0);
+  await expect(page.getByTestId('suspension-banner')).toHaveCount(0);
+  await checkPage(page, isMobile);
+  const { rows } = await withE2eDb((db) =>
+    db.query(
+      `SELECT d."settledAt" IS NOT NULL AS settled, o."debtFullDeductionAt" IS NULL AS cleared, s."liftedByDebtPayment" AS lifted
+       FROM "EntityDebt" d JOIN "Organization" o ON o.id = d."organizationId" JOIN "OrganizationSuspension" s ON s."organizationId" = o.id WHERE d.id = $1`,
+      [debtId]
+    )
+  );
+  expect(rows[0]).toEqual({ settled: true, cleared: true, lifted: true });
+  // Quien firma recibe que la suspensión se ha levantado sola, sin que lo decida nadie.
+  await runOutbox(request);
+  const lifted = await emailTo(entity.director, since, (text) => text.includes('se ha levantado sola'));
+  expect(lifted).toContain('ya no tenéis ninguna deuda vencida con KORUM sin pagar');
+  expect(errors).toEqual([]);
 });

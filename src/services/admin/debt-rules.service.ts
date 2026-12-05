@@ -11,8 +11,9 @@ import { GlobalRulesRejectedError, auditWho } from './global-rules.service';
  * verificado, la fila bloqueada antes de leerla, sin pisar lo que otra persona guardó mientras tanto (`STALE`) y el antes y el después en la auditoría.
  * **No es una tarifa:** no mueve la fecha de «vigentes desde» ni avisa a las entidades.
  *
- * El plazo vale para las deudas que nazcan desde que se guarda (cada una guarda el suyo); el día del cobro entero, el importe pequeño y los porcentajes valen al
- * momento para todas, en la siguiente liquidación y en el siguiente repaso diario. Los propios de cada entidad llegan en el Sprint 5.20c2.
+ * El plazo y el día del cobro entero valen para las deudas que nazcan desde que se guarda (cada una guarda los suyos, `originalDueAt` y
+ * `originalFullCollectionAt`, decisión 199); el importe pequeño y los porcentajes valen al momento para todas, en la siguiente liquidación y en el siguiente
+ * repaso diario. Los propios de cada entidad llegan en el Sprint 5.20c2b.
  */
 
 export const debtRulesInputSchema = z.object({ rules: debtRulesSchema, expected: z.object(debtRulesSchema.shape).strict() }).strict();

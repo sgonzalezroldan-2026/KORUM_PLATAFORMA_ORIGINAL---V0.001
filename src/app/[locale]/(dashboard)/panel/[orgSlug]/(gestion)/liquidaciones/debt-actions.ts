@@ -1,0 +1,103 @@
+'use server';
+
+import { headers } from 'next/headers';
+import { z } from 'zod';
+import { getEnv } from '@/config/env';
+import { isLocale, type Locale } from '@/i18n/routing';
+import { getSessionActor } from '@/lib/auth/session';
+import { dispatchOutboxSoon } from '@/lib/panel/outbox-soon';
+import { getPrisma } from '@/lib/prisma';
+import { localizedPath } from '@/lib/seo/marketing-routes';
+import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
+import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
+import { setDebtFullDeduction, type DebtFullDeductionRejection } from '@/services/debts/debt-full-deduction';
+import { debtPaymentPath, settleSimulatedDebtPayment, startDebtPayment, type DebtPaymentRejection } from '@/services/debts/debt-payments';
+import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
+import { getPaymentProvider, PaymentConfigurationError } from '@/services/payments/provider-factory';
+
+/**
+ * Acciones del pago de las deudas desde el panel (Sprint 5.20c2, decisiones 188, 202 y 206). La entidad sale de su `orgSlug` y quien actúa, de la sesión con el
+ * segundo factor superado; el servicio comprueba que firma por esa entidad y recalcula lo que se debe. Nunca se fía de un importe o una deuda del navegador.
+ */
+
+export type DebtPaymentActionResult = { status: 'REDIRECT'; url: string } | { status: 'REJECTED'; reason: DebtPaymentRejection | 'FORBIDDEN' };
+export type DebtFullDeductionActionResult = { status: 'SAVED'; on: boolean } | { status: 'REJECTED'; reason: DebtFullDeductionRejection | 'FORBIDDEN' };
+
+async function context(orgSlug: string): Promise<{ actor: SessionActor; organizationId: string } | null> {
+  const db = getPrisma();
+  const organizationId = await findOrganizationIdBySlug(db, orgSlug.slice(0, 64));
+  if (!organizationId) return null;
+  const actor = await getSessionActor();
+  // Sin el segundo factor lo rechaza el servicio (`requireDebtSigner`), que deja el acceso denegado en la auditoría.
+  if (actor.kind !== 'user') return null;
+  return { actor, organizationId };
+}
+
+async function clientIp(): Promise<string | null> {
+  const requestHeaders = await headers();
+  return requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() || requestHeaders.get('x-real-ip')?.trim() || null;
+}
+
+/** Empieza el pago y devuelve la página de PAYCOMET (o la del simulador). */
+export async function payDebtAction(orgSlug: string, locale: string, payload: unknown): Promise<DebtPaymentActionResult> {
+  const scope = await context(orgSlug);
+  if (!scope || !isLocale(locale)) return { status: 'REJECTED', reason: 'FORBIDDEN' };
+  const db = getPrisma();
+  let provider;
+  try {
+    provider = await getPaymentProvider(db);
+  } catch (error) {
+    if (error instanceof PaymentConfigurationError) return { status: 'REJECTED', reason: 'UNAVAILABLE' };
+    throw error;
+  }
+  try {
+    const result = await startDebtPayment({ db, provider, hmacSecret: getEnv().DATA_HMAC_SECRET }, scope.actor, scope.organizationId, { payload, locale, ip: await clientIp() });
+    return result.status === 'REDIRECT' ? result : { status: 'REJECTED', reason: result.reason };
+  } catch (error) {
+    if (error instanceof TenantAccessError) return { status: 'REJECTED', reason: 'FORBIDDEN' };
+    throw error;
+  }
+}
+
+const simulatorInput = z.object({ orgSlug: z.string().min(1).max(80), locale: z.string(), order: z.string().max(40), approve: z.boolean() });
+
+/**
+ * Confirma o rechaza un pago de deuda del simulador. Solo con `PAYCOMET_MODE=mock`: con cobros reales responde `null` sin hacer nada. Quien no firma por esa entidad
+ * recibe «FORBIDDEN», como en las demás acciones del panel.
+ */
+export async function settleSimulatedDebtPaymentAction(raw: unknown): Promise<{ url: string } | { status: 'REJECTED'; reason: 'FORBIDDEN' } | null> {
+  const parsed = simulatorInput.safeParse(raw);
+  if (!parsed.success || !isLocale(parsed.data.locale) || getEnv().PAYCOMET_MODE !== 'mock') return null;
+  const locale: Locale = parsed.data.locale;
+  const scope = await context(parsed.data.orgSlug);
+  if (!scope) return { status: 'REJECTED', reason: 'FORBIDDEN' };
+  const db = getPrisma();
+  const provider = await getPaymentProvider(db);
+  if (!(provider instanceof MockPaycometProvider)) return null;
+  try {
+    const outcome = await settleSimulatedDebtPayment(db, provider, scope.actor, scope.organizationId, { order: parsed.data.order, approve: parsed.data.approve });
+    if (outcome === 'INVALID') return null;
+  } catch (error) {
+    if (error instanceof TenantAccessError) return { status: 'REJECTED', reason: 'FORBIDDEN' };
+    throw error;
+  }
+  // Como el aviso real de PAYCOMET: el justificante sale en cuanto se ha respondido (a quienes firman y al email general).
+  const payment = await db.entityDebtPayment.findFirst({ where: { paycometOrder: parsed.data.order, organizationId: scope.organizationId }, select: { id: true } });
+  if (payment) {
+    const notices = await db.outboxMessage.findMany({ where: { organizationId: scope.organizationId, status: 'PENDING', templateKey: { in: ['debt.paymentReceived'] }, idempotencyKey: { contains: `:debt-payment:${payment.id}` } }, select: { id: true }, take: 10 });
+    dispatchOutboxSoon(db, notices.map((notice) => notice.id), 'outbox-after-debt-payment');
+  }
+  return { url: `${localizedPath(locale, debtPaymentPath(parsed.data.orgSlug))}?${new URLSearchParams({ pedido: parsed.data.order }).toString()}` };
+}
+
+/** «Descontad toda la deuda»: la pide o la quita una persona firmante. */
+export async function setDebtFullDeductionAction(orgSlug: string, payload: unknown): Promise<DebtFullDeductionActionResult> {
+  const scope = await context(orgSlug);
+  if (!scope) return { status: 'REJECTED', reason: 'FORBIDDEN' };
+  try {
+    return await setDebtFullDeduction(getPrisma(), scope.actor, scope.organizationId, payload);
+  } catch (error) {
+    if (error instanceof TenantAccessError) return { status: 'REJECTED', reason: 'FORBIDDEN' };
+    throw error;
+  }
+}

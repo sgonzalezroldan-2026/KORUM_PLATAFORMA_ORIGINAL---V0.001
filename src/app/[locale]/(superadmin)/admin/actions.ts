@@ -15,6 +15,7 @@ import type { InitiativePopupView } from '@/services/admin/initiative-popup';
 import { executeSelfBoost, fixNegativeReturnTariff, TariffFixNotNeededError } from '@/services/admin/self-boost.service';
 import { InvoiceNotAllowedError } from '@/services/invoicing/invoice.service';
 import { decideSponsorChargebackInvoice, SPONSOR_INVOICE_DECISIONS, SponsorInvoiceDecisionError, type SponsorInvoiceDecisionErrorCode } from '@/services/invoicing/sponsor-chargeback-invoice';
+import { DebtRefundNotAllowedError, resolveStuckDebtRefund } from '@/services/debts/debt-payment-refunds';
 import { RefundNotAllowedError } from '@/services/payments/payment-reversals';
 
 /**
@@ -40,6 +41,8 @@ export async function resolveAlertAction(payload: unknown): Promise<AlertActionR
 const positiveId = z.number().int().positive().max(2_147_483_647);
 const stuckInput = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('REFUND'), contributionId: positiveId, refunded: z.boolean() }),
+  // Lo que sobró de un pago de deuda (Sprint 5.20c2).
+  z.object({ kind: z.literal('DEBT_REFUND'), paymentId: positiveId, refunded: z.boolean() }),
   z.object({ kind: z.literal('INVOICE_RETRY'), invoiceId: positiveId }),
   z.object({ kind: z.literal('INVOICE_REGISTERED'), invoiceId: positiveId, status: z.enum(['ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED']), providerReference: z.string().trim().max(120).nullable() })
 ]);
@@ -51,14 +54,15 @@ export async function resolveStuckAction(payload: unknown): Promise<AlertActionR
   const input = parsed.data;
   try {
     const db = getPrisma();
-    const actor = await requireVerifiedSuperadmin(input.kind === 'REFUND' ? 'payment.resolve_unknown_refund' : 'invoice.resolve_unknown');
+    const actor = await requireVerifiedSuperadmin(input.kind === 'REFUND' || input.kind === 'DEBT_REFUND' ? 'payment.resolve_unknown_refund' : 'invoice.resolve_unknown');
     if (input.kind === 'REFUND') await resolveStuckRefund(db, actor, input.contributionId, input.refunded);
+    else if (input.kind === 'DEBT_REFUND') await resolveStuckDebtRefund(db, actor, input.paymentId, input.refunded);
     else if (input.kind === 'INVOICE_RETRY') await resolveStuckInvoice(db, actor, input.invoiceId, { registered: false });
     else await resolveStuckInvoice(db, actor, input.invoiceId, { registered: true, status: input.status, providerReference: input.providerReference?.length ? input.providerReference : null });
     return { status: 'RESOLVED' };
   } catch (error) {
     if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
-    if (error instanceof RefundNotAllowedError || error instanceof InvoiceNotAllowedError) return { status: 'NOT_ALLOWED' };
+    if (error instanceof RefundNotAllowedError || error instanceof DebtRefundNotAllowedError || error instanceof InvoiceNotAllowedError) return { status: 'NOT_ALLOWED' };
     throw error;
   }
 }

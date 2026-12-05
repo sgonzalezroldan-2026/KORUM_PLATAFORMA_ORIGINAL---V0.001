@@ -1,4 +1,5 @@
 import { getAccountBalance, getRaisedFromLedger } from '@/core/finance/ledger-balances';
+import { isDebtPaymentOrder } from '@/core/finance/entity-debt-payment-rules';
 import { reconcileCharges, type LocalCharge, type ReconciliationDifference } from '@/core/finance/reconciliation';
 import type { ContributionStatus, ContributionType } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
@@ -42,7 +43,22 @@ async function loadLocalCharges(db: Db, orders: string[], from: Date, graceEnd: 
   }
   rows.push(...(await db.contribution.findMany({ where: { ...base, createdAt: { gte: from, lte: graceEnd } }, select })));
   const unique = new Map(rows.map((row) => [row.id, row]));
-  return [...unique.values()].flatMap((row) => (row.paycometOrder ? [{ contributionId: row.id, organizationId: row.organizationId, order: row.paycometOrder, totalChargedCents: row.totalChargedCents, authCode: row.paycometAuthCode, createdAt: row.createdAt }] : []));
+  const contributions = [...unique.values()].flatMap((row) => (row.paycometOrder ? [{ contributionId: row.id, organizationId: row.organizationId, order: row.paycometOrder, totalChargedCents: row.totalChargedCents, authCode: row.paycometAuthCode, createdAt: row.createdAt }] : []));
+  return [...contributions, ...(await loadDebtPaymentCharges(db, orders, from, graceEnd))];
+}
+
+/** Los pagos de deuda que la entidad hizo desde su panel (Sprint 5.20c2, pedidos `KE`) también son cobros de PAYCOMET y se concilian igual. */
+async function loadDebtPaymentCharges(db: Db, orders: string[], from: Date, graceEnd: Date): Promise<LocalCharge[]> {
+  const select = { id: true, organizationId: true, paycometOrder: true, amountCents: true, paycometAuthCode: true, createdAt: true } as const;
+  const base = { status: { in: ['COMPLETED' as const, 'CHARGEBACK' as const] } };
+  const own = orders.filter(isDebtPaymentOrder);
+  const rows = [];
+  for (let start = 0; start < own.length; start += MAX_ORDERS_PER_QUERY) {
+    rows.push(...(await db.entityDebtPayment.findMany({ where: { ...base, paycometOrder: { in: own.slice(start, start + MAX_ORDERS_PER_QUERY) } }, select })));
+  }
+  rows.push(...(await db.entityDebtPayment.findMany({ where: { ...base, createdAt: { gte: from, lte: graceEnd } }, select })));
+  const unique = new Map(rows.map((row) => [row.id, row]));
+  return [...unique.values()].map((row) => ({ contributionId: null, debtPaymentId: row.id, organizationId: row.organizationId, order: row.paycometOrder, totalChargedCents: row.amountCents, authCode: row.paycometAuthCode, createdAt: row.createdAt }));
 }
 
 /** Controles internos: lo que el libro debe cumplir con independencia de Paycomet. */

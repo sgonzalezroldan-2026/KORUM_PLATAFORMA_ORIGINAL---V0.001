@@ -37,6 +37,15 @@ export function StudioBlockerList({ orgSlug, needsKyb, blockers, linkedToExempt,
           ) : (
             <li key={blocker}>
               {textOf(blocker)}
+              {blocker === 'ENTITY_DEBT_OVERDUE' ? (
+                // La deuda vencida se ve y se paga en Liquidaciones (Sprint 5.20c2, N60).
+                <>
+                  {' '}
+                  <Link href={`/panel/${orgSlug}/liquidaciones#deudas`} className="inline-flex min-h-11 items-center font-bold text-amber-300 underline underline-offset-4" data-testid="studio-debt-link">
+                    {t('blockers.debtLink')}
+                  </Link>
+                </>
+              ) : null}
               {ASK_KORUM.has(blocker) ? (
                 <>
                   {' '}

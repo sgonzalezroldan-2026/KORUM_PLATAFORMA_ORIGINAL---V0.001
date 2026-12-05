@@ -86,6 +86,9 @@ export function DebtAdjustForm({
     if (action === null) return;
     if (explanationShort || explanationUnsafe || reasonMissing || amountWrong || dateWrong || invoiceMissing) {
       setShowErrors(true);
+      // El foco va al primer campo con error, en el orden del formulario (como el motor de reglas): quien usa un lector de pantalla oye qué corregir.
+      const first = reasonMissing || invoiceMissing ? 'reason' : amountWrong ? 'amount' : dateWrong ? 'due' : 'explanation';
+      focusPainted(() => document.getElementById(`${id}-${first}`));
       return;
     }
     startTransition(async () => {

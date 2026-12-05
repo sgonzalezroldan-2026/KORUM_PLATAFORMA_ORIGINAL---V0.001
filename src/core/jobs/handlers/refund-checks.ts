@@ -1,4 +1,5 @@
 import { getAccountBalance, getBalancesByOrganization } from '@/core/finance/ledger-balances';
+import { isDebtPaymentOrder } from '@/core/finance/entity-debt-payment-rules';
 import { heldRefundAlertKey } from '@/core/finance/partial-refund-review-rules';
 import { ENTITY_CAUSED_REFUND_CAUSES, entityRiskBreaches, RISK_WINDOW_DAYS, type EntityRiskCounts, type RiskThresholds } from '@/core/finance/refund-costs';
 import type { ContributionStatus, ContributionType } from '@/generated/prisma/enums';
@@ -13,11 +14,13 @@ import { raiseAlert, resolveAlertsNotIn } from '../ops-alerts';
  * - **Lo pendiente de devolver (N39):** por entidad, el saldo de `REFUNDS_PAYABLE` debe ser lo que esperan sus devoluciones aprobadas y aún no hechas: las enteras
  *   (`REFUND_PENDING`, por lo cobrado menos la parte que ya va por una devolución parcial viva, la gestión de Mi Hucha) y las parciales `PENDING` u `ON_HOLD`. Una
  *   anulada no cuenta: su contra-asiento ya deshizo su aprobación. Un apunte sin entidad también se ve: el saldo total debe ser la suma de las entidades.
- *   Descuadre → alerta crítica `RECONCILIATION_MISMATCH` (`REFUNDS_PAYABLE_MISMATCH`); cuadrado, se cierra sola.
+ *   Descuadre → alerta crítica `RECONCILIATION_MISMATCH` (`REFUNDS_PAYABLE_MISMATCH`); cuadrado, se cierra sola. Desde el Sprint 5.20c2, también lo que sobró de un
+ *   pago de deuda de la entidad y aún no se le ha devuelto.
  * - **Avisos atascados (N39):** un aviso de PAYCOMET de devolución o de contracargo, verificado y confirmado, que lleva más de un día sin asentarse (falló al
  *   procesarse, o se recibió y su proceso se cayó), que no explica una devolución parcial retenida (esa ya tiene su alerta y su revisión en «Contracargos») y cuyo
  *   efecto no está ya en el libro por otro camino (el cobro ya devuelto o ya en contracargo, o su devolución parcial ya hecha por ese importe, p. ej. por la
  *   respuesta de PAYCOMET a la petición). El banco movió dinero que el libro mayor aún no refleja → alerta crítica `PAYMENT_NOTICE_STUCK`; asentado, se cierra sola.
+ *   Igual con los avisos de un pago de deuda (pedido `KE`, Sprint 5.20c2): ya explicado si el pago está en contracargo por lo cobrado o si lo que sobraba ya se devolvió.
  * - **Riesgo por entidad (`R-35`, decisiones 176 a 178):** de los cobros de los últimos 90 días de cada entidad, qué parte acabó en contracargo y qué parte se devolvió
  *   por algo que provocó la entidad o quien compra. Al llegar al umbral del motor de reglas, aviso `ENTITY_RISK_RATE` solo en la consola; al bajar, se cierra.
  */
@@ -43,18 +46,20 @@ async function readPendingSnapshot(db: Db) {
       select: { organizationId: true, totalChargedCents: true, partialRefund: { select: { status: true, amountCents: true } } }
     });
     const partial = await tx.partialRefund.groupBy({ by: ['organizationId'], where: { status: { in: ['PENDING', 'ON_HOLD'] } }, _sum: { amountCents: true } });
-    return { balances, total: total.balanceCents, full, partial };
+    const debtExcess = await tx.entityDebtPayment.groupBy({ by: ['organizationId'], where: { status: 'COMPLETED', excessCents: { gt: 0 }, excessRefundedAt: null, excessCancelledAt: null }, _sum: { excessCents: true } });
+    return { balances, total: total.balanceCents, full, partial, debtExcess };
   };
   return isRootDb(db) ? db.$transaction((tx) => read(tx as unknown as Db), { isolationLevel: 'RepeatableRead', maxWait: 10_000, timeout: 30_000 }) : read(db);
 }
 
 export async function checkRefundsPayable(db: Db, now: Date): Promise<number> {
-  const { balances, total, full, partial } = await readPendingSnapshot(db);
+  const { balances, total, full, partial, debtExcess } = await readPendingSnapshot(db);
   const expected = new Map<string, number>();
   const add = (organizationId: string, cents: number) => expected.set(organizationId, (expected.get(organizationId) ?? 0) + cents);
   // La devolución entera de un cobro con la gestión de Mi Hucha ya devuelta (o por devolver) aparte es por el resto: esa parte la cuenta su parcial.
   for (const row of full) add(row.organizationId, row.totalChargedCents - (row.partialRefund && row.partialRefund.status !== 'CANCELLED' ? row.partialRefund.amountCents : 0));
   for (const row of partial) add(row.organizationId, row._sum.amountCents ?? 0);
+  for (const row of debtExcess) add(row.organizationId, row._sum.excessCents ?? 0);
 
   const ledger = new Map([...balances].map(([organizationId, rows]) => [organizationId, rows.find((row) => row.account === 'REFUNDS_PAYABLE')?.balanceCents ?? 0]));
   const wrong: string[] = [];
@@ -107,6 +112,17 @@ function alreadyExplained(
   return partial?.status === 'REFUNDED' && cents === partial.amountCents;
 }
 
+/**
+ * Un aviso de un pago de deuda ya asentado: el contracargo de lo cobrado (o, con lo que sobraba ya devuelto, de lo que quedaba tras esa devolución), o la
+ * devolución de lo que sobraba, por ese mismo importe.
+ */
+function debtPaymentNoticeExplained(payment: { status: string; amountCents: number; excessCents: number; excessRefundedAt: Date | null }, notice: 'CHARGEBACK' | 'REFUND', amount: unknown): boolean {
+  if (typeof amount !== 'string' || !/^\d{1,15}$/.test(amount)) return false;
+  const cents = Number(amount);
+  if (notice === 'CHARGEBACK') return payment.status === 'CHARGEBACK' && (cents === payment.amountCents || (payment.excessRefundedAt !== null && cents === payment.amountCents - payment.excessCents));
+  return payment.excessRefundedAt !== null && cents === payment.excessCents;
+}
+
 export async function flagStuckNotices(db: Db, now: Date): Promise<number> {
   const events = await db.webhookEvent.findMany({
     where: {
@@ -133,6 +149,12 @@ export async function flagStuckNotices(db: Db, now: Date): Promise<number> {
       ? []
       : await db.contribution.findMany({ where: { paycometOrder: { in: orders } }, select: { id: true, paycometOrder: true, organizationId: true, status: true, totalChargedCents: true, partialRefund: { select: { status: true, amountCents: true } } } });
   const chargeOf = new Map(charges.map((row) => [row.paycometOrder, row]));
+  const debtOrders = orders.filter(isDebtPaymentOrder);
+  const debtPayments =
+    debtOrders.length === 0
+      ? []
+      : await db.entityDebtPayment.findMany({ where: { paycometOrder: { in: debtOrders } }, select: { paycometOrder: true, organizationId: true, status: true, amountCents: true, excessCents: true, excessRefundedAt: true } });
+  const debtPaymentOf = new Map(debtPayments.map((row) => [row.paycometOrder, row]));
   const heldKeys = charges.map((row) => heldRefundAlertKey(row.id));
   const held = new Set(heldKeys.length === 0 ? [] : (await db.opsAlert.findMany({ where: { dedupeKey: { in: heldKeys }, status: 'OPEN' }, select: { dedupeKey: true } })).map((row) => row.dedupeKey));
   const stuck: string[] = [];
@@ -142,6 +164,8 @@ export async function flagStuckNotices(db: Db, now: Date): Promise<number> {
     const charge = order ? chargeOf.get(order) : undefined;
     const notice = payload?.TransactionType === TRANSACTION_CHARGEBACK ? 'CHARGEBACK' : 'REFUND';
     if (charge && alreadyExplained(charge, notice, payload?.Amount, held.has(heldRefundAlertKey(charge.id)))) continue;
+    const debtPayment = order ? debtPaymentOf.get(order) : undefined;
+    if (debtPayment && debtPaymentNoticeExplained(debtPayment, notice, payload?.Amount)) continue;
     const key = `PAYMENT_NOTICE_STUCK:${event.id}`;
     stuck.push(key);
     await raiseAlert(
@@ -150,7 +174,7 @@ export async function flagStuckNotices(db: Db, now: Date): Promise<number> {
         type: 'PAYMENT_NOTICE_STUCK',
         severity: 'CRITICAL',
         dedupeKey: key,
-        organizationId: charge?.organizationId ?? null,
+        organizationId: charge?.organizationId ?? debtPayment?.organizationId ?? null,
         targetType: 'WebhookEvent',
         targetId: String(event.id),
         detail: { order, notice, receivedAt: event.receivedAt.toISOString() }

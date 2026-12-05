@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { sendToKorumAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/soporte/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
-import { ENTITY_TOPICS } from '@/core/support/support-inbox-rules';
+import { ENTITY_TOPICS, type EntityTopic } from '@/core/support/support-inbox-rules';
 import { cleanSupportText, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN } from '@/core/support/support-rules';
 import { cleanIdeaText } from '@/core/ideas/idea-rules';
 import { useApprovalsNotice } from './approvals-notice';
@@ -13,9 +13,10 @@ import { useApprovalsNotice } from './approvals-notice';
 /**
  * Buzón prioritario de la entidad hacia KORUM (Sprint 4.4c, prototipo `function submitSchoolTicketToSuperAdmin`). Quien firma escribe con la sesión
  * y el segundo factor; el servidor añade la entidad y el acuse sale a su correo. Los mismos mínimos que el servidor se comprueban aquí, junto al campo y
- * moviendo el foco al primero que falla; el éxito se anuncia en el aviso de la página y el formulario se vacía.
+ * moviendo el foco al primero que falla; el éxito se anuncia en el aviso de la página y el formulario se vacía. Desde una deuda («pedir un acuerdo», Sprint 5.20c2)
+ * llega con el tema y el asunto ya puestos (`preset`), que se pueden cambiar.
  */
-export function SupportKorumForm({ orgSlug, canAct }: { orgSlug: string; canAct: boolean }) {
+export function SupportKorumForm({ orgSlug, canAct, preset }: { orgSlug: string; canAct: boolean; preset?: { topic: EntityTopic; subject: string } }) {
   const t = useTranslations('panel.support.korum');
   const te = useTranslations('panel.support.errors');
   const locale = useLocale();
@@ -24,8 +25,8 @@ export function SupportKorumForm({ orgSlug, canAct }: { orgSlug: string; canAct:
   const ids = { topic: useId(), subject: useId(), message: useId(), counter: useId(), limits: useId(), subjectError: useId(), messageError: useId() };
   const subjectField = useRef<HTMLInputElement>(null);
   const messageField = useRef<HTMLTextAreaElement>(null);
-  const [topic, setTopic] = useState<(typeof ENTITY_TOPICS)[number]>('OTHER');
-  const [subject, setSubject] = useState('');
+  const [topic, setTopic] = useState<EntityTopic>(preset?.topic ?? 'OTHER');
+  const [subject, setSubject] = useState(preset?.subject ?? '');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setErrorText] = useState<{ text: string; field: 'subject' | 'message' | null; at: number } | null>(null);
@@ -69,7 +70,7 @@ export function SupportKorumForm({ orgSlug, canAct }: { orgSlug: string; canAct:
         <label htmlFor={ids.topic} className="font-bold text-varsity-navy">
           {t('topicLabel')}
         </label>
-        <select id={ids.topic} value={topic} onChange={(event) => setTopic(event.target.value as (typeof ENTITY_TOPICS)[number])} className="min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 py-2 font-semibold">
+        <select id={ids.topic} value={topic} onChange={(event) => setTopic(event.target.value as EntityTopic)} className="min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 py-2 font-semibold">
           {ENTITY_TOPICS.map((option) => (
             <option key={option} value={option}>
               {t(`topics.${option}`)}

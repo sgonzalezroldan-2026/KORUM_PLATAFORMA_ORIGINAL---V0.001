@@ -105,7 +105,9 @@ export async function EntityDebts({ debts, locale, emptyKey }: { debts: DebtCons
                       <span className="font-semibold">
                         {movement.kind === 'PAYOUT_COLLECTION'
                           ? t('movements.PAYOUT_COLLECTION', { payout: movement.payoutReference ?? '' })
-                          : t(`movements.${movement.kind}`, { reason: movement.reason ? t(`reasons.${movement.reason}`) : '' })}
+                          : movement.kind === 'PANEL_PAYMENT' || movement.kind === 'PANEL_PAYMENT_REVERSED'
+                            ? t(`movements.${movement.kind}`, { order: movement.paymentOrder ?? '' })
+                            : t(`movements.${movement.kind}`, { reason: movement.reason ? t(`reasons.${movement.reason}`) : '' })}
                       </span>
                       <span className="font-corp tabular-nums">
                         <CurrencyText cents={movement.amountCents} />

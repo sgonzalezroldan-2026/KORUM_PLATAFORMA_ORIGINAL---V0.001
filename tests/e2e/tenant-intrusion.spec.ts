@@ -67,7 +67,7 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
       await test.step('censo de acciones del panel con la entidad de otra persona', async () => {
         // Cada acción del manifiesto tiene sus argumentos preparados, y no sobra ninguno: una acción nueva (o una que desaparece) obliga a revisar la prueba.
         expect(panelActions.map((action) => action.name).sort()).toEqual(Object.keys(forVictim).sort());
-        expect(panelActions.length).toBeGreaterThanOrEqual(47); // 45 hasta el 5.12a, que retiró dos acciones de la taquilla; 43 tras él, 45 desde el 5.13 (cancelar y cambiar la fecha de un evento) y 47 desde el 5.14c (cancelar y cambiar las fechas de una venta de vales).
+        expect(panelActions.length).toBeGreaterThanOrEqual(50); // 45 hasta el 5.12a, que retiró dos acciones de la taquilla; 43 tras él, 45 desde el 5.13 (cancelar y cambiar la fecha de un evento), 47 desde el 5.14c (cancelar y cambiar las fechas de una venta de vales) y 50 desde el 5.20c2 (pagar una deuda, «descontad toda la deuda» y el simulador de ese pago).
         // Control: la misma llamada con la entidad propia sí llega a la acción y funciona. Lo que sigue se niega por la entidad, no por cómo se llama.
         const own = await invoke(page, urlOf('resendInvitationAction'), byName.get('resendInvitationAction')!.id, [attacker.slug]);
         expect(['SENT', 'NOT_NEEDED']).toContain(statusOf(own.result));
@@ -139,7 +139,7 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
     // ───────────── 3. Páginas, documentos y subidas de B ─────────────
     await test.step('páginas del panel, documentos, facturas, Modelo 182 y subidas de otra entidad', async () => {
       const clean = (body: string, what: string) => expect.soft(leaksIn(body, victim), `${what}: datos de B en la respuesta`).toEqual([]);
-      for (const section of ['', '/aprobaciones', '/estudio', `/estudio?iniciativa=${victim.draftId}`, `/estudio/${victim.campaignId}/cartel`, '/liquidaciones', '/logros', '/taquilla', '/vencidas', '/fondo', '/soporte', '/ajustes', '/auditoria', '/auditoria?familia=money']) {
+      for (const section of ['', '/aprobaciones', '/estudio', `/estudio?iniciativa=${victim.draftId}`, `/estudio/${victim.campaignId}/cartel`, '/liquidaciones', '/liquidaciones/pago-deuda?pedido=KE0123456789ABCDEF', '/liquidaciones/pago-deuda/simulador?pedido=KE0123456789ABCDEF', '/logros', '/taquilla', '/vencidas', '/fondo', '/soporte', '/soporte?acuerdo=DE-1', '/ajustes', '/auditoria', '/auditoria?familia=money']) {
         const response = await page.request.get(`/panel/${victimEntity.slug}${section}`);
         expect.soft(response.status(), `/panel/{B}${section}`).toBe(403);
         clean(await response.text(), `/panel/{B}${section}`);

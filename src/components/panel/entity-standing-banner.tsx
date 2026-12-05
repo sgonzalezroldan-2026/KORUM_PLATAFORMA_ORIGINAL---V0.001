@@ -8,6 +8,8 @@ import type { EntityStandingView } from '@/services/entity/standing-view';
  *
  * - **Suspensión** (de toda la entidad o de una campaña): el motivo, los hechos que escribió KORUM, el plazo para corregirlo, qué no se puede hacer mientras dure,
  *   lo que sí (las excepciones de §15.2) y cómo pedir la revisión (el formulario de ayuda del panel).
+ * - **Deuda vencida** (Sprint 5.20c2, decisión 206): se puede pagar desde Liquidaciones, también suspendida, y, si KORUM no ha anunciado el cierre, la
+ *   suspensión se levanta sola en cuanto no queda ninguna deuda vencida sin pagar.
  * - **Baja o cierre:** en qué fase está, hasta cuándo se descargan los datos y dónde está cada cosa (registro de actividad, expedientes, Modelo 182 y facturas).
  *
  * Componente de servidor: los textos se traducen aquí y no guarda nada en el navegador. El estado no se dice solo con color: cada aviso tiene su titular.
@@ -37,6 +39,14 @@ export async function EntityStandingBanner({ locale, slug, standing }: { locale:
               <p className="wrap-break-word whitespace-pre-line">{suspension.facts}</p>
             </div>
             {suspension.correctionDeadline ? <p>{t('suspension.deadline', { date: date(suspension.correctionDeadline) })}</p> : null}
+            {suspension.reason === 'OVERDUE_DEBT' ? (
+              <p data-testid="suspension-debt">
+                {t(standing.hasOverdueDebt && !(standing.exit && standing.exit.origin !== 'ENTITY') ? 'suspension.debtLifts' : 'suspension.debtPay')}{' '}
+                <Link href={`/panel/${slug}/liquidaciones#deudas`} className={`${link} text-red-950`} data-testid="suspension-debt-link">
+                  {t('suspension.debtLink')}
+                </Link>
+              </p>
+            ) : null}
             {brief ? null : (
               <>
                 <p>{t(suspension.initiative ? 'suspension.limitsInitiative' : 'suspension.limitsEntity')}</p>

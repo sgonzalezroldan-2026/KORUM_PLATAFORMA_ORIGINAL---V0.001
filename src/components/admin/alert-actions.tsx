@@ -137,7 +137,7 @@ type InvoiceChoice = 'RETRY' | 'ACCEPTED' | 'ACCEPTED_WITH_ERRORS' | 'REJECTED';
  * segundo factor reciente; si caducó, lo dice y enlaza a pasarlo otra vez. «Sí devolvió» asienta la devolución sin más prueba que esa persona.
  * Es la única forma de cerrar estas alertas.
  */
-export function StuckResolver({ alertType, id }: { alertType: 'REFUND_STUCK' | 'INVOICE_STUCK'; id: number }) {
+export function StuckResolver({ alertType, id, debtPayment = false }: { alertType: 'REFUND_STUCK' | 'INVOICE_STUCK'; id: number; debtPayment?: boolean }) {
   const t = useTranslations('admin.alerts');
   const ts = useTranslations('admin.alerts.stuck');
   const router = useRouter();
@@ -157,7 +157,8 @@ export function StuckResolver({ alertType, id }: { alertType: 'REFUND_STUCK' | '
       setFailed(false);
       try {
         let outcome: AlertActionResult;
-        if (isRefund) outcome = await resolveStuckAction({ kind: 'REFUND', contributionId: id, refunded: refundChoice === 'REFUNDED' });
+        if (isRefund && debtPayment) outcome = await resolveStuckAction({ kind: 'DEBT_REFUND', paymentId: id, refunded: refundChoice === 'REFUNDED' });
+        else if (isRefund) outcome = await resolveStuckAction({ kind: 'REFUND', contributionId: id, refunded: refundChoice === 'REFUNDED' });
         else if (invoiceChoice === 'RETRY') outcome = await resolveStuckAction({ kind: 'INVOICE_RETRY', invoiceId: id });
         else outcome = await resolveStuckAction({ kind: 'INVOICE_REGISTERED', invoiceId: id, status: invoiceChoice as 'ACCEPTED' | 'ACCEPTED_WITH_ERRORS' | 'REJECTED', providerReference: reference.trim() || null });
         setResult(outcome);
@@ -174,7 +175,7 @@ export function StuckResolver({ alertType, id }: { alertType: 'REFUND_STUCK' | '
   const options: Array<{ value: string; label: string }> = isRefund
     ? [
         { value: 'REFUNDED', label: ts('refund.done') },
-        { value: 'NOT_REFUNDED', label: ts('refund.notDone') }
+        { value: 'NOT_REFUNDED', label: ts(debtPayment ? 'refund.notDoneDebt' : 'refund.notDone') }
       ]
     : [
         { value: 'RETRY', label: ts('invoice.retry') },
@@ -207,7 +208,7 @@ export function StuckResolver({ alertType, id }: { alertType: 'REFUND_STUCK' | '
             <input type="text" value={reference} maxLength={120} onChange={(event) => setReference(event.target.value)} className={FIELD} autoComplete="off" />
           </label>
         ) : null}
-        {isRefund && refundChoice === 'REFUNDED' ? <p className="text-sm text-amber-950">{ts('refund.warning')}</p> : null}
+        {isRefund && refundChoice === 'REFUNDED' ? <p className="text-sm text-amber-950">{ts(debtPayment ? 'refund.warningDebt' : 'refund.warning')}</p> : null}
         <button type="button" onClick={submit} disabled={!ready || pending} className={BUTTON} data-testid="stuck-submit">
           {pending ? ts('saving') : ts('save')}
         </button>

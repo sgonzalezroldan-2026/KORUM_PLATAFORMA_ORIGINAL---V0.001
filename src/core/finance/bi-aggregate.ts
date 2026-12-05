@@ -85,6 +85,12 @@ export interface BiInitiativeFacts {
   sunkCostsCents?: number;
   /** Auto-Impulso anterior que sigue puesto en la campaña (neto de lo devuelto): vuelve a KORUM si vence sin meta, así que el 💎 lo descuenta. */
   selfBoostStandingCents?: number;
+  /**
+   * Lo que el Super-Admin rebajó del cargo de esta venta (Sprint 5.20c2, N63, decisión 200): deshace el ingreso del cargo y resta del neto, pero es una decisión
+   * suya y no un precio mal puesto, así que **no enciende el 🚨** ni ofrece «Ajustar precios», como la pasarela que KORUM decide cubrir. Lo que deja de reclamar
+   * porque no se paga ya es un coste gastado (`sunkCostsCents`).
+   */
+  forgivenDebtCents?: number;
   /** Venta de vales (Sprint 5.14a): no se proyecta y nunca lleva 💎. */
   voucherSale?: boolean;
   /** La campaña o su entidad están suspendidas (Sprint 5.10d): no se ofrece el Auto-Impulso. */
@@ -229,7 +235,7 @@ function buildSettledRow(facts: BiInitiativeFacts): BiInitiativeRow {
       : facts.absorbsGatewayCostByKorum
         ? coverableCents
         : Math.min(coverableCents, facts.settled.coveredOverGoalGatewayCents ?? 0);
-  const deliberateCents = assumedGatewayVatCents + coveredGatewayCents;
+  const deliberateCents = assumedGatewayVatCents + coveredGatewayCents + Math.max(0, facts.forgivenDebtCents ?? 0);
   const isNegativeReturnAlert = isNegativeReturn(netRevenueCents, deliberateCents);
   const missingTo100Cents = Math.max(0, facts.goalCents - facts.raisedCents);
   return {
@@ -278,7 +284,8 @@ export function buildBiInitiativeRow(facts: BiInitiativeFacts): BiInitiativeRow 
   });
   const sunkCents = facts.sunkCostsCents ?? 0;
   const netRevenueCents = assertSafeCents(analysis.netRevenueCents - sunkCents, 'ingreso neto');
-  const isNegativeReturnAlert = isNegativeReturn(netRevenueCents, analysis.gatewayVatCents + analysis.coveredGatewayCents);
+  const deliberateCents = analysis.gatewayVatCents + analysis.coveredGatewayCents + Math.max(0, facts.forgivenDebtCents ?? 0);
+  const isNegativeReturnAlert = isNegativeReturn(netRevenueCents, deliberateCents);
   return {
     ...rowIdentity(facts),
     sourcesCents: analysis.sourcesCents,
@@ -294,7 +301,7 @@ export function buildBiInitiativeRow(facts: BiInitiativeFacts): BiInitiativeRow 
     coveredGatewayCents: analysis.coveredGatewayCents,
     isNegativeReturnAlert,
     // Sin lo ya gastado, el neto es el del análisis.
-    tariffFixApplies: isNegativeReturnAlert && analysis.isNegativeReturnAlert,
+    tariffFixApplies: isNegativeReturnAlert && analysis.isNegativeReturnAlert && isNegativeReturn(analysis.netRevenueCents, deliberateCents),
     // Una venta de vales no tiene meta que completar: nunca lleva Auto-Impulso (Sprint 5.14a).
     isProfitableSelfBoost: facts.voucherSale !== true && facts.suspended !== true && analysis.isProfitableSelfBoost,
     suspended: facts.suspended === true

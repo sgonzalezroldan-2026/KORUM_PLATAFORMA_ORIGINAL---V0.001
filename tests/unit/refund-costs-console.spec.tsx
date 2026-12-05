@@ -7,7 +7,7 @@ import { RefundCostsPanel } from '@/components/admin/refund-costs';
 import { RiskAlertsForm } from '@/components/admin/risk-alerts-form';
 import { ToastProvider } from '@/components/ui/toast-provider';
 import { summarizeRefundCosts } from '@/core/finance/refund-costs';
-import type { ConsoleAlert } from '@/repositories/console.repository';
+import { debtChargebackOf, type ConsoleAlert } from '@/repositories/console.repository';
 import { renderWithIntl } from '../utils/render-with-intl';
 
 /**
@@ -148,6 +148,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   organization: { id: 'org_1', name: 'AMPA Sol' },
   kind: null,
   resolvableId: null,
+  debtPayment: false,
   heldRefundId: null,
   requeueTemplate: null,
   figures: null,
@@ -155,6 +156,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   risk: null,
   stuckNotice: null,
   invoice: null,
+  debtChargeback: null,
   ...overrides
 });
 
@@ -174,5 +176,28 @@ describe('QA-PAY24 y QA-PAY26 · alertas nuevas en la consola', () => {
     expect(plain(screen.getByTestId('stuck-notice-detail').textContent)).toContain('Devolución del pedido KD000123 · recibido el 8 dic 2026');
     expect(screen.getByText(/Aviso de PAYCOMET sin procesar/)).toBeTruthy();
     expect(screen.getByText('Lo pendiente de devolver en el libro mayor no coincide con las devoluciones aprobadas y aún sin hacer')).toBeTruthy();
+  });
+
+  it('el contracargo de un pago de deuda dice si la devolución de lo que sobraba seguía en camino o si salió dos veces, con su importe, y si ese pago levantó una suspensión (Sprint 5.20c2)', async () => {
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: true, excessRefundedCents: 0 })).toEqual({ refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 0, fullDeductionOff: false });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, excessRefundedAfterChargebackCents: 1_250 })).toEqual({ refund: { kind: 'REFUNDED_TWICE', amountCents: 1_250 }, liftedSuspensions: 0, fullDeductionOff: false });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, excessRefundedCents: 300, liftedSuspensions: [] })).toBeNull();
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { excessRefundedAfterChargebackCents: -5 })).toBeNull();
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [7, 'x', -1, 1.5] })).toEqual({ refund: null, liftedSuspensions: 1, fullDeductionOff: false });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [], fullDeductionOff: true })).toEqual({ refund: null, liftedSuspensions: 0, fullDeductionOff: true });
+    expect(debtChargebackOf('REFUND_STUCK', { refundInFlight: true })).toBeNull();
+    const alerts = [
+      alert({ id: 'deuda-1', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 0, fullDeductionOff: false } }),
+      alert({ id: 'deuda-2', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUNDED_TWICE', amountCents: 1_250 }, liftedSuspensions: 0, fullDeductionOff: false } }),
+      alert({ id: 'deuda-3', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'WARNING', risk: null, debtChargeback: { refund: null, liftedSuspensions: 1, fullDeductionOff: true } }),
+      alert({ id: 'deuda-4', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 2, fullDeductionOff: false } })
+    ];
+    renderWithIntl(<ToastProvider>{await OpsAlerts({ alerts, openTotal: 4, locale: 'es' })}</ToastProvider>);
+    const details = screen.getAllByTestId('debt-chargeback-detail').map((node) => plain(node.textContent));
+    expect(details[0]).toContain('ya se había pedido a PAYCOMET devolver lo que sobraba');
+    expect(details[1]).toBe('PAYCOMET devolvió lo que sobraba (12,50 €) después del contracargo: ese dinero salió dos veces y lo ha perdido KORUM (ya está en el libro mayor).');
+    expect(details[2]).toBe('Este pago levantó sola una suspensión por deuda vencida y el contracargo no la vuelve a poner: si hace falta, se suspende de nuevo desde la ficha 360º de la entidad. Este pago quitó «Descontad toda la deuda» al saldarla y no vuelve sola: la entidad lo sabe por email y puede volver a pedirla.');
+    expect(details[3]).toContain('ya se había pedido a PAYCOMET devolver lo que sobraba');
+    expect(details[3]).toContain('Este pago levantó solas 2 suspensiones por deuda vencida y el contracargo no las vuelve a poner');
   });
 });

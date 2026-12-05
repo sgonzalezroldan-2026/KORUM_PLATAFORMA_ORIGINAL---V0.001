@@ -68,6 +68,8 @@ describe('qué puede hacer una entidad suspendida (condiciones §15.2, decisión
     }
     // Lo ya pagado se sigue dando (decisión 102) y rechazar un comercio solo le devuelve su dinero (decisión 101).
     for (const action of ['gate.check_in', 'gate.sync', 'voucher.redeem', 'gate.pin_set', 'gate.code_rotate', 'sponsor.reject']) expect(suspensionPolicyOf(action)).toBe('EXCEPTION');
+    // Pagar lo que se debe a KORUM desde el panel y pedir que cada liquidación lo descuente entero (Sprint 5.20c2, decisión 206): también suspendida.
+    for (const action of ['entity_debt.pay', 'entity_debt.full_deduction']) expect(suspensionPolicyOf(action)).toBe('EXCEPTION');
     expect(isFundReleaseAction('activity_fund.request')).toBe(true);
     expect(isBlockedCopyAction('audit.read')).toBe(true);
     expect(isBlockedCopyAction('kyb.document_open')).toBe(false);

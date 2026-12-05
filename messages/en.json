@@ -1199,13 +1199,15 @@
           "bodyEntity": "KORUM has suspended the activity of {organization} on the platform.",
           "bodyInitiative": "KORUM has suspended the campaign “{initiative}” of {organization}.",
           "factsIntro": "The facts it is based on:",
-          "limits": "While it lasts you can enter the dashboard and see everything, but you cannot publish, change, sign or move money. You can always download your data, remove images and texts, answer people’s requests about their data, upload the documents we ask for, hand over a signing seat and ask to leave."
+          "limits": "While it lasts you can enter the dashboard and see everything, but you cannot publish, change, sign or move money. You can always download your data, remove images and texts, answer people’s requests about their data, upload the documents we ask for, pay what you owe KORUM, hand over a signing seat and ask to leave."
         },
         "lifted": {
           "subject": "{organization}: the suspension has been lifted",
           "preheader": "Everything works as before.",
           "title": "Suspension lifted",
           "bodyEntity": "KORUM has lifted the suspension of {organization}. The dashboard works as before and nothing has been deleted.",
+          "bodyEntityDebt": "The suspension of {organization} has been lifted automatically: you no longer have any overdue debt with KORUM left unpaid. The dashboard works as before and nothing has been deleted.",
+          "bodyInitiativeDebt": "The suspension of the campaign “{initiative}” of {organization} has been lifted automatically: you no longer have any overdue debt with KORUM left unpaid. It works as before.",
           "bodyInitiative": "KORUM has lifted the suspension of the campaign “{initiative}” of {organization}. It works as before."
         },
         "closureAnnounced": {
@@ -1746,8 +1748,8 @@
         "preheader": "It is deducted from your payouts. Due by {date}.",
         "title": "A debt with KORUM",
         "body": "You owe KORUM {amount} for “{initiative}” and have until {date} to pay it.",
-        "what": "You don’t have to do anything: it is deducted automatically from your next payouts. While it is within its term, part of each payout is deducted, which may be the whole payout if it is small (the terms for organisations, point 7.6, say how much), and you can keep publishing. If {date} passes and it has not been paid in full, you won’t be able to publish anything new until it is settled (what is already running carries on) and each payout will deduct more.",
-        "whatOlder": "You don’t have to do anything: it is deducted automatically from your next payouts, after what you already owed. How much is deducted from each one is decided by your oldest debt (the terms for organisations, point 7.6, explain it). If {date} passes and it has not been paid in full, you won’t be able to publish anything new until it is settled (what is already running carries on)."
+        "what": "You can pay it from Payouts in your panel; otherwise it is deducted automatically from your next payouts. While it is within its term, part of each payout is deducted, which may be the whole payout if it is small (the terms for organisations, point 7.6, say how much), and you can keep publishing. If {date} passes and it has not been paid in full, you won’t be able to publish anything new until it is settled (what is already running carries on) and each payout will deduct more.",
+        "whatOlder": "You can pay it from Payouts in your panel; otherwise it is deducted automatically from your next payouts, after what you already owed. How much is deducted from each one is decided by your oldest debt (the terms for organisations, point 7.6, explain it). If {date} passes and it has not been paid in full, you won’t be able to publish anything new until it is settled (what is already running carries on)."
       },
       "origins": {
         "REFUND_CHARGE": "It is the part of the charge for the refunds the organisation caused (the refunded handling fee and the PAYCOMET cost of each refund) that the sale did not cover. You will find its invoice in Payouts.",
@@ -1762,8 +1764,8 @@
         "preheader": "You have {amount} left to pay by {date}.",
         "title": "Reminder of your debt",
         "body": "You still owe KORUM {amount} for “{initiative}” and the term ends on {date}.",
-        "what": "It is still being deducted from your payouts. If it has not been paid in full by {date}, you won’t be able to publish anything new until it is settled (what is already running carries on) and each payout will deduct more.",
-        "whatOlder": "It is still being deducted from your payouts, after what you owed before; how much is decided by your oldest debt. If it has not been paid in full by {date}, you won’t be able to publish anything new until it is settled (what is already running carries on)."
+        "what": "You can pay it from Payouts in your panel; otherwise it is still being deducted from your payouts. If it has not been paid in full by {date}, you won’t be able to publish anything new until it is settled (what is already running carries on) and each payout will deduct more.",
+        "whatOlder": "You can pay it from Payouts in your panel; otherwise it is still being deducted from your payouts, after what you owed before; how much is decided by your oldest debt. If it has not been paid in full by {date}, you won’t be able to publish anything new until it is settled (what is already running carries on)."
       },
       "overdue": {
         "subject": "Your debt with KORUM is overdue ({reference})",
@@ -1786,7 +1788,7 @@
         "block": "Until it is settled you still can’t publish anything new.",
         "blockLifted": "KORUM has lifted the block on this debt, so it does not stop you publishing."
       },
-      "disagree": "If you would like to pay it another way, or you disagree, write to KORUM from the priority inbox in your panel quoting reference {reference}.",
+      "disagree": "If you need more time or another arrangement, or you disagree, write to KORUM from the priority inbox in your panel quoting reference {reference}.",
       "generalWhy": "You are receiving this notice because this is the organisation’s general email address. If you did not expect it, talk to the people who sign for it.",
       "collected": {
         "subject": "{collected} deducted from your debt with KORUM",
@@ -1837,9 +1839,41 @@
         "received": "The organisation receives",
         "outstandingAll": "Total you still owe",
         "reduced": "Reduction",
-        "writtenOff": "No longer claimed"
+        "writtenOff": "No longer claimed",
+        "receipt": "Receipt (order)",
+        "method": "Payment method",
+        "paid": "Paid",
+        "paidDebt": "Applied to {reference}",
+        "refunded": "Refunded"
       },
-      "cta": "See the debt in Payouts"
+      "cta": "See the debt in Payouts",
+      "paymentReceived": {
+        "subject": "Receipt: you paid {amount} towards your debt with KORUM",
+        "preheader": "You still owe {outstanding}.",
+        "preheaderSettled": "You no longer owe KORUM anything.",
+        "title": "Payment received",
+        "body": "We have received your payment of {amount} by {method} (order {order}) and it has reduced what you owe KORUM by {applied}.",
+        "bodyNothing": "We have received your payment of {amount} by {method} (order {order}), but when it arrived you no longer owed KORUM anything.",
+        "excess": "{excess} was more than you owed, because another payment or a payout had already reduced the debt: we are refunding it in full to the same payment method within a few days.",
+        "remaining": "You still owe {outstanding}. You can pay it from Payouts, or it will keep being deducted from your payouts.",
+        "settled": "With this payment you no longer owe KORUM anything.",
+        "notInvoice": "This receipt is not an invoice: a charge’s VAT is already in its invoice, and what is claimed after a chargeback carries no VAT. KORUM covers PAYCOMET’s fee for this payment.",
+        "methods": {
+          "CARD": "card",
+          "BIZUM": "Bizum"
+        }
+      },
+      "paymentChargedBack": {
+        "subject": "Your {amount} payment to KORUM has been reversed by a chargeback",
+        "preheader": "What it paid is owed again. You owe {outstanding}.",
+        "title": "Payment reversed by a chargeback",
+        "body": "The {amount} payment you made on {date} (order {order}) towards your debt with KORUM was disputed through the payment method and reversed that way (a chargeback).",
+        "back": "The {reversed} it took off the debt is owed again, with each debt’s original term. If that term has passed, the debt is overdue again.",
+        "nothingBack": "That payment had not reduced any debt, so what you owe does not change.",
+        "blocked": "Because a debt is overdue again, you cannot publish anything new until it is paid.",
+        "next": "You can pay it again from Payouts in your panel, or it will keep being deducted from your payouts. If you think this is a mistake, check with the provider of your card or Bizum.",
+        "fullDeductionOff": "That payment settled what you owed and switched off “Deduct the whole debt”. It does not come back by itself: if you want your payouts to deduct as much as they can again, ask for it again in Payouts."
+      }
     },
     "gatewayCover": {
       "covered": {
@@ -4582,7 +4616,7 @@
         "VALIDITY_TOO_LATE": "Vouchers cannot stay valid for more than 3 months after the sale closes.",
         "VOUCHER_MAX_ZERO": "Enter the voucher limit.",
         "ENTITY_LEAVING": "You have asked to leave KORUM: nothing new is published any more.",
-        "ENTITY_DEBT_OVERDUE": "You have an overdue debt with KORUM: nothing new is published or sent for review until it is paid. What is already running carries on and drafts are saved. You can see it in Payouts.",
+        "ENTITY_DEBT_OVERDUE": "You have an overdue debt with KORUM: nothing new is published or sent for review until it is paid. What is already running carries on and drafts are saved.",
         "EXEMPT_PURPOSE_MISSING": "Choose what the money is for.",
         "EXEMPT_PAYEE_MISSING": "Say who will be paid (at least 2 letters).",
         "EXEMPT_ACTIVITY_DATE_MISSING": "Enter the date of the activity.",
@@ -4593,7 +4627,8 @@
         "GATEWAY_NOT_COVERED": "With your organisation’s rate, the digital handling fees do not cover the PAYCOMET charge cost on some purchases. It cannot be published like this: KORUM has to correct the rate, and it costs the organisation nothing.",
         "GOAL_ABOVE_CAP": "The goal ({goal}) is above your organisation’s maximum goal ({cap}). Lower the budget, the price or the number of units, or ask KORUM to review it.",
         "GOAL_ABOVE_CAP_CHANGED": "The goal is above your organisation’s maximum goal, which KORUM has just changed. The board now shows the new cap: check it before publishing.",
-        "askKorum": "Write to KORUM"
+        "askKorum": "Write to KORUM",
+        "debtLink": "See and pay the debt in Payouts"
       },
       "errors": {
         "INVALID_INPUT": "Some data is not valid. Check the form.",
@@ -5148,7 +5183,7 @@
       },
       "debts": {
         "title": "What you owe KORUM",
-        "intro": "If the organisation owes KORUM anything (the charge for the refunds it caused that its sale did not cover, or what KORUM claimed when closing a chargeback), it is deducted automatically from your payouts, starting with the oldest debt: from each one, the whole debt if it is no more than {small}; otherwise, up to {inTerm} of what you receive while it is within term ({term, plural, one {# day} other {# days}} from the notice) and up to {overdue} once it is overdue, or {small} if that is more. Once {full} days have passed since the notice, all of it. An overdue debt blocks publishing anything new; what is already published carries on as before.",
+        "intro": "If the organisation owes KORUM anything (the charge for the refunds it caused that its sale did not cover, or what KORUM claimed when closing a chargeback), you can pay it here by card or Bizum, in full or in parts; otherwise it is deducted automatically from your payouts, starting with the oldest debt: from each one, the whole debt if it is no more than {small}; otherwise, up to {inTerm} of what you receive while it is within term ({term, plural, one {# day} other {# days}} from the notice) and up to {overdue} once it is overdue, or {small} if that is more. Once {full} days have passed since the notice, all of it. An overdue debt blocks publishing anything new; what is already published carries on as before.",
         "blocked": "You have an overdue debt: you cannot publish anything new (or send a 0% campaign for review) until it is paid or KORUM extends its term. What is already published keeps raising money and selling.",
         "total": "In total, still to pay to KORUM: {amount}",
         "stages": {
@@ -5165,11 +5200,138 @@
         "dueInTerm": "Due by {date}. If it is not paid by then, you will not be able to publish anything new; from {full}, each payout will collect it in full.",
         "dueOverdue": "It was due on {date}: you cannot publish anything new. From {full}, each payout will collect it in full.",
         "dueFull": "It was due on {date}. Each payout collects it in full.",
-        "help": "If you would like to pay it another way, or you disagree, write to KORUM from the priority inbox quoting its reference.",
+        "help": "If you need more time or another arrangement, ask from the debt itself; if you disagree with it, write to KORUM from the priority inbox quoting its reference.",
         "helpCta": "Write to KORUM",
         "dueInTermCollectedInFull": "Due by {date}. If it is not paid by then, you will not be able to publish anything new. It is already collected in full from each payout, because your oldest debt is collected in full.",
         "dueOverdueLifted": "It was due on {date}, but KORUM has lifted its block: it does not stop you publishing. From {full}, each payout will collect it in full.",
-        "dueFullLifted": "It was due on {date}. Each payout collects it in full; KORUM has lifted its block, so it does not stop you publishing."
+        "dueFullLifted": "It was due on {date}. Each payout collects it in full; KORUM has lifted its block, so it does not stop you publishing.",
+        "pay": {
+          "title": "Pay now",
+          "what": "What you are paying",
+          "all": "All debts: {amount}",
+          "one": "{reference} · {title}: {amount}",
+          "single": "You are paying debt {reference} · {title}, with {amount} still to pay.",
+          "amount": "Amount in euros",
+          "amountHint": "Between {min} and {max}. You can pay part of it now and the rest later.",
+          "amountErrors": {
+            "BELOW_MINIMUM": "Enter an amount of at least {min}, in euros (for example, 25.50).",
+            "ABOVE_OUTSTANDING": "You cannot pay more than you owe: {max} at most."
+          },
+          "method": "How you pay",
+          "methods": {
+            "CARD": "Card, Apple Pay or Google Pay",
+            "BIZUM": "Bizum"
+          },
+          "methodsShort": {
+            "CARD": "card",
+            "BIZUM": "Bizum"
+          },
+          "before": "Before you pay",
+          "settlesAll": "Paying {amount} settles all your debts with KORUM.",
+          "settlesOne": "Paying {amount} settles debt {reference}.",
+          "remainsAll": "You pay {amount} and will still owe {remaining}, which you can pay later or will be deducted from your payouts.",
+          "remainsOne": "You pay {amount} of debt {reference} and {remaining} will remain, which you can pay later or will be deducted from your payouts.",
+          "oldestFirst": "The oldest debt is paid first.",
+          "vatInvoice": "That debt’s VAT is already in invoice {number}: this payment does not come with another invoice.",
+          "vatClaim": "What is claimed after a chargeback carries no VAT: it is money that reached the campaign, not a KORUM service.",
+          "vatPendingInvoice": "That debt’s VAT goes in the charge’s invoice, which you will see in Payouts once it is issued: this payment does not come with another invoice.",
+          "feeOnKorum": "KORUM covers PAYCOMET’s fee for this payment: the debt goes down by exactly what you pay. The receipt reaches you by email.",
+          "payoutPending": "You have a payout waiting to be signed: if you pay now, what is deducted from it changes and it will have to be requested again.",
+          "sending": "Opening the payment page…",
+          "submit": "Pay {amount} by {method}",
+          "errors": {
+            "FAILED": "The payment could not be started. Please try again in a moment.",
+            "INVALID_INPUT": "Check the amount and the payment method.",
+            "NOT_FOUND": "That debt is no longer outstanding. Reload the page to see what remains.",
+            "NOTHING_OWED": "You no longer owe KORUM anything.",
+            "BELOW_MINIMUM": "The amount is now below the minimum for what is owed. Reload the page and check it.",
+            "ABOVE_OUTSTANDING": "What is owed has gone down in the meantime (perhaps because of a payout). Reload the page and check the amount.",
+            "PAYMENT_IN_PROGRESS": "A payment is already in progress. Wait for PAYCOMET to confirm it (a few minutes) before paying again.",
+            "RATE_LIMITED": "You have started many payments in a row. Please wait a few minutes.",
+            "UNAVAILABLE": "Paying from the panel is not available right now. What you owe is still deducted from your payouts.",
+            "FORBIDDEN": "To pay you must sign for the organisation and have completed the second factor recently."
+          },
+          "reauthLink": "Complete the second factor"
+        },
+        "fullDeduction": {
+          "stateOn": "You have asked for every payout to deduct the whole debt.",
+          "stateOff": "Each payout deducts only the share for its stage.",
+          "explainOn": "Every payout, including automatic delivery, deducts as much as it can until what you owe is settled. It switches off by itself once settled.",
+          "explainOff": "If you want to settle it sooner, you can ask for every payout, including automatic delivery, to deduct as much as it can (at most, everything you were due to receive).",
+          "locked": "It cannot be changed while a payout is waiting to be signed, because it would change what is deducted from it.",
+          "saving": "Saving…",
+          "turnOn": "Deduct the whole debt",
+          "turnOff": "Go back to deducting only each stage’s share",
+          "savedOn": "Done: every payout will deduct the whole debt.",
+          "savedOff": "Done: each payout goes back to deducting only its stage’s share.",
+          "errors": {
+            "FAILED": "It could not be saved. Please try again.",
+            "INVALID_INPUT": "It could not be saved. Reload the page.",
+            "NOTHING_OWED": "You no longer owe KORUM anything.",
+            "PAYOUT_PENDING": "It cannot be changed while a payout is waiting to be signed, because it would change what is deducted from it.",
+            "UNCHANGED": "Another signer had already changed it: here is how it stands now.",
+            "FORBIDDEN": "To change it you must sign for the organisation and have completed the second factor recently."
+          }
+        },
+        "none": "You do not owe KORUM anything.",
+        "agreement": "Ask KORUM for an arrangement on this debt",
+        "vatInvoice": "Its VAT is in invoice {number}; paying it does not create another invoice.",
+        "vatClaim": "No VAT: it is what reached the campaign from a disputed payment, not a KORUM service.",
+        "vatPendingInvoice": "Its VAT goes in the charge’s invoice, which will appear in Payouts once issued; paying it does not create another invoice.",
+        "inProgress": "A payment of {amount} is in progress (order {order}): wait for PAYCOMET to confirm it before paying again.",
+        "inProgressCta": "See how it is going",
+        "payments": {
+          "title": "Your payments",
+          "line": "Order {order} · {date} · {method}",
+          "methods": {
+            "CARD": "Card",
+            "BIZUM": "Bizum"
+          },
+          "status": {
+            "COMPLETED": "Paid",
+            "CHARGEBACK": "Reversed by a chargeback"
+          },
+          "amounts": "Paid {amount} · reduced the debt by {applied}",
+          "excessRefunded": "{amount} was more than you owed: it has been refunded to your payment method.",
+          "excessPending": "{amount} was more than you owed: it is being refunded to your payment method within a few days.",
+          "chargedBack": "This payment was reversed by a chargeback: what it took off the debt is owed again, with each debt’s term."
+        },
+        "result": {
+          "metaTitle": "Debt payment",
+          "back": "Back to Payouts",
+          "notFound": {
+            "title": "We cannot find this payment",
+            "text": "The link may be incomplete or the payment may belong to another organisation. Your payments are in Payouts."
+          },
+          "titles": {
+            "PENDING": "Waiting for confirmation",
+            "COMPLETED": "Payment received",
+            "FAILED": "The payment was not completed",
+            "CHARGEBACK": "Payment reversed by a chargeback"
+          },
+          "texts": {
+            "PENDING": "PAYCOMET has not confirmed the payment yet. It usually takes a few seconds; the debt goes down as soon as its notice arrives.",
+            "COMPLETED": "Thank you: the payment is recorded and has been taken off what you owe.",
+            "COMPLETED_NOTHING": "The payment is recorded, but when it arrived you no longer owed KORUM anything: we are refunding it in full to the same payment method within a few days.",
+            "FAILED": "Nothing was charged. You can try again from Payouts.",
+            "CHARGEBACK": "What it took off the debt is owed again, with each debt’s term. You can pay it again from Payouts."
+          },
+          "order": "Order",
+          "method": "Payment method",
+          "methods": {
+            "CARD": "Card, Apple Pay or Google Pay",
+            "BIZUM": "Bizum"
+          },
+          "amount": "Amount paid",
+          "applied": "Applied to the debt",
+          "excessRefunded": "Overpaid and already refunded",
+          "excessPending": "Overpaid, being refunded",
+          "outstanding": "Total you still owe",
+          "excessWhy": "It was more than you owed because, while you were paying, another payment or a payout had already reduced the debt. The extra is refunded in full to the same payment method within a few days.",
+          "receipt": "The receipt is emailed to the signers and to the organisation’s general email. It is not an invoice: a charge’s VAT is already in its invoice.",
+          "refresh": "Check again",
+          "simulatorInvalid": "This payment is no longer pending. Go back to Payouts to start another."
+        }
       }
     },
     "expired": {
@@ -5327,7 +5489,8 @@
           "INITIATIVE": "A campaign or an event",
           "PAYMENT": "A payment or a payout",
           "ACCOUNT": "The organisation’s account or team",
-          "OTHER": "Something else"
+          "OTHER": "Something else",
+          "DEBT_AGREEMENT": "An arrangement to pay a debt"
         },
         "subjectLabel": "Subject",
         "messageLabel": "Message",
@@ -5343,7 +5506,9 @@
         },
         "sentTitle": "What you have written to KORUM",
         "sentEmpty": "You have not written to KORUM yet.",
-        "replyFrom": "Reply from KORUM:"
+        "replyFrom": "Reply from KORUM:",
+        "agreementSubject": "Arrangement to pay debt {reference}",
+        "agreementHint": "Tell us what you need to pay debt {reference} (for example, more time) and KORUM will reply to the email of whoever writes."
       },
       "confirmResolve": {
         "text": "Resolve without replying? The family will get no reply or notice, and the enquiry cannot be reopened.",
@@ -5541,9 +5706,12 @@
         "deadline": "Deadline to put it right: until {date}.",
         "limitsEntity": "While it lasts you can see everything, but you cannot publish, change, sign or move money.",
         "limitsInitiative": "While it lasts, that campaign cannot be changed or signed and its money does not move. The rest of the dashboard works as always.",
-        "allowed": "You can always download your data, remove images and texts, answer people’s requests about their data, upload the documents we ask for, hand over a signing seat and ask to leave. Asking to leave does not lift the suspension.",
+        "allowed": "You can always download your data, remove images and texts, answer people’s requests about their data, upload the documents we ask for, pay what you owe KORUM, hand over a signing seat and ask to leave. Asking to leave does not lift the suspension.",
         "hidden": "While it lasts, it is not shown on the public page and does not accept payments.",
         "visible": "While it lasts, it is still shown on the public page and accepts contributions.",
+        "debtLifts": "You can pay the debt from Payouts, even now: as soon as no overdue debt is left unpaid, the suspension is lifted automatically.",
+        "debtPay": "You can pay the debt from Payouts, even now.",
+        "debtLink": "Pay the debt in Payouts",
         "review": "Ask us to review it",
         "money": "Money held stays with PAYCOMET while this is cleared up; before its 90-day deadline it is either refunded to the people who gave it or you are allowed to pay it out, depending on each campaign. Families who have already paid are still looked after: the gate validates tickets and the stand redeems vouchers."
       },
@@ -5794,7 +5962,8 @@
       "ENTITY_RISK_RATE": "Organisation with many chargebacks or refunds",
       "INVOICE_PENDING": "Invoice waiting to be issued",
       "INVOICE_RECIPIENT_INCOMPLETE": "Invoice issued to an entity without a registered address",
-      "ENTITY_DEBT_FULL_COLLECTION": "Organisation with a debt now deducted in full: worth calling them"
+      "ENTITY_DEBT_FULL_COLLECTION": "Organisation with a debt now deducted in full: worth calling them",
+      "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Chargeback of a debt payment: the debt is back (check whether that payment lifted a suspension)"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -6001,6 +6170,8 @@
           "legend": "Check in Paycomet what happened to this refund and tell us here.",
           "done": "Paycomet did refund the money",
           "notDone": "Paycomet did not refund the money (it can be tried again)",
+          "notDoneDebt": "Paycomet did not refund the money (it will be requested again, unless the payment has already had a chargeback: then it is no longer refunded)",
+          "warningDebt": "If you mark it as refunded, KORUM treats it as refunded with no check other than yours; if the payment has already had a chargeback, that money left twice and KORUM loses it. It is recorded.",
           "warning": "If you mark it as refunded, KORUM treats it as refunded with no check other than yours. It is recorded."
         },
         "invoice": {
@@ -6104,6 +6275,12 @@
       "risk": {
         "CHARGEBACKS": "{count, plural, one {# chargeback} other {# chargebacks}} in {charges, plural, one {# payment} other {# payments}} over the last {days} days ({pct}).",
         "REFUNDS": "{count, plural, one {# caused refund} other {# caused refunds}} in {charges, plural, one {# payment} other {# payments}} over the last {days} days ({pct})."
+      },
+      "debtChargeback": {
+        "refundInFlight": "When the chargeback arrived, PAYCOMET had already been asked to refund the surplus of that payment: if it does, that money leaves twice and KORUM loses it. It is posted automatically as soon as PAYCOMET answers; if it does not, it will show up as a stuck refund.",
+        "refundedTwice": "PAYCOMET refunded the surplus ({amount}) after the chargeback: that money left twice and KORUM has lost it (already in the ledger).",
+        "suspensionLifted": "{count, plural, one {This payment lifted a suspension for an overdue debt automatically and the chargeback does not put it back} other {This payment lifted # suspensions for an overdue debt automatically and the chargeback does not put them back}}: if needed, suspend the organisation again from its 360º profile.",
+        "fullDeductionOff": "This payment switched off “Deduct the whole debt” when it settled the debt, and it does not come back by itself: the organisation is told by email and can ask for it again."
       },
       "stuckNotice": {
         "CHARGEBACK": "Chargeback for order {order}",
@@ -7155,7 +7332,7 @@
       },
       "debtRules": {
         "title": "Organisation debts",
-        "hint": "What an organisation owes KORUM (the charge for the refunds it caused that its sale did not cover, or the amount claimed when a chargeback is closed) is deducted automatically from its payouts. Here you set the payment term, when it starts being collected in full and how much is deducted from each payout. It applies at once to payouts approved from now on and to new debts; the term of existing debts does not change, but the days until full collection also apply to them."
+        "hint": "What an organisation owes KORUM (the charge for the refunds it caused that its sale did not cover, or the amount claimed when a chargeback is closed) is deducted automatically from its payouts. Here you set the payment term, when it starts being collected in full and how much is deducted from each payout. It applies at once to payouts approved from now on and to new debts; the term and the full-collection date of existing debts do not change."
       },
       "exemptSlots": {
         "title": "Campaigns at 0% per school year",
@@ -7183,7 +7360,8 @@
         "PAYMENT": "A payment",
         "ACCOUNT": "The account",
         "RECTIFICATION": "Correct personal data",
-        "OTHER": "Another enquiry"
+        "OTHER": "Another enquiry",
+        "DEBT_AGREEMENT": "Arrangement to pay a debt"
       },
       "from": "From {origin} · {date}",
       "sender": "Contact: {email}",
@@ -8201,7 +8379,9 @@
         "PAYOUT_COLLECTION": "Deducted from payout {payout}",
         "FORGIVEN": "Reduced · {reason}",
         "WRITTEN_OFF": "Written off · {reason}",
-        "rectification": "Corrective invoice {number}"
+        "rectification": "Corrective invoice {number}",
+        "PANEL_PAYMENT": "Paid from the panel (order {order})",
+        "PANEL_PAYMENT_REVERSED": "Owed again: chargeback of payment {order}"
       },
       "reasons": {
         "AGREEMENT": "Agreement with the organisation",
@@ -8256,7 +8436,7 @@
           "SETTLED": "This debt is already settled.",
           "AMOUNT_TOO_HIGH": "The amount is more than what remains to be paid. Reload the page: a payout may have deducted something.",
           "INVOICE_UNAVAILABLE": "Reducing this charge needs its issued invoice and the issuer details. Meanwhile, it can only be written off.",
-          "DATE_NOT_LATER": "Choose a day after the current term and after today, at most one year from today.",
+          "DATE_NOT_LATER": "Choose a day after the current term and after today, and no more than one year from today.",
           "NOT_BLOCKING": "This debt no longer blocks publishing.",
           "STALE": "What remains to be paid changed while you were looking (for example, a payout deducted something). Reload the page and decide again."
         },
@@ -10647,7 +10827,7 @@
         "general_email_rate_limited": "Settings: too many changes of the general email in one day",
         "tariffs_updated": "Organisation fees changed",
         "suspended": "Entity or campaign suspended by KORUM",
-        "suspension_lifted": "Suspension lifted by KORUM",
+        "suspension_lifted": "Suspension lifted (by KORUM, or automatically when the overdue debt was paid)",
         "suspension_funds_decided": "Decision on the money of a suspended campaign",
         "closure_announced": "Announced by KORUM: closure of the entity",
         "closure_cancelled": "Cancelled: closure of the entity",
@@ -10851,7 +11031,19 @@
         "forgiven": "Debt with KORUM reduced by KORUM",
         "written_off": "Debt with KORUM written off: no longer claimed",
         "extended": "Term extended for a debt with KORUM",
-        "block_lifted": "Publishing block for a debt, lifted"
+        "block_lifted": "Publishing block for a debt, lifted",
+        "payment_started": "Debt payment started from the panel",
+        "payment_completed": "Debt payment collected",
+        "payment_failed": "Debt payment not completed",
+        "payment_excess_refunded": "Overpaid part of a debt payment refunded",
+        "payment_excess_refunded_after_chargeback": "Chargeback and refund: KORUM loses the overpaid part of a debt payment",
+        "payment_refund_rejected": "PAYCOMET rejected the refund of an overpaid debt payment",
+        "payment_refund_unknown": "Refund of an overpaid debt payment with an unknown outcome",
+        "payment_charged_back": "Debt payment reversed by a chargeback: the debt is back",
+        "full_deduction_on": "Asked for every payout to deduct the whole debt",
+        "full_deduction_off": "Back to deducting only each stage’s share",
+        "full_deduction_cleared": "Debt settled: whole-debt deduction switched off",
+        "suspension_kept": "Debt paid without lifting the suspension, because KORUM had already announced the closure"
       }
     },
     "dossier": {
@@ -11109,7 +11301,10 @@
         "CHARGEBACK_FEE": "PAYCOMET fee for a chargeback",
         "REFUND_FEE": "PAYCOMET cost for a refund",
         "ENTITY_REFUND_CHARGE": "Charge to the organisation for the refunds it caused",
-        "ENTITY_DEBT_ADJUSTMENT": "Adjustment of an organisation’s debt with KORUM"
+        "ENTITY_DEBT_ADJUSTMENT": "Adjustment of an organisation’s debt with KORUM",
+        "ENTITY_DEBT_PAYMENT": "Debt payment from the panel",
+        "ENTITY_DEBT_PAYMENT_REFUND": "Refund of an overpaid debt payment",
+        "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Chargeback of a debt payment"
       },
       "accounts": {
         "PSP_CLEARING": "Money charged that is held at Paycomet",
@@ -11370,7 +11565,9 @@
           "overdue": "Notice of an overdue debt",
           "fullCollection": "Notice that the debt is deducted in full",
           "collected": "Debt deduction from a payout",
-          "adjusted": "Change made by KORUM to a debt"
+          "adjusted": "Change made by KORUM to a debt",
+          "paymentReceived": "Debt payment receipt",
+          "paymentChargedBack": "Notice of a debt payment reversed by a chargeback"
         },
         "gateway": {
           "covered": "KORUM covers the payment gateway",

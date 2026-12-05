@@ -3,6 +3,7 @@ import { releaseInitiativeQuotas } from '@/core/finance/quota-reservation';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { inTransaction, type Db } from '@/lib/db';
 import { refundContribution, RefundNotAllowedError } from '@/services/payments/payment-reversals';
+import { refundPendingDebtPaymentExcesses, reservedDebtRefunds } from '@/services/debts/debt-payment-refunds';
 import { bornDebtCharges } from '@/services/payouts/charge-settlement';
 import { sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { approveCancelledVoucherRefunds, executePendingPartialRefunds } from '@/services/ticketing/voucher-cancel-refunds';
@@ -27,6 +28,9 @@ import { recordStatusChange } from '@/services/audit/status-change-audit';
  *
  * Desde el Sprint 5.14c, primero aprueba las devoluciones de las ventas de vales canceladas antes de liquidarse (decisión 69): las completas las envía este
  * mismo lote; las de lo no gastado (parciales) se envían al final (`executePendingPartialRefunds`). Una parcial reservada hace más de 2 horas también avisa.
+ *
+ * Desde el Sprint 5.20c2, también devuelve lo que sobró de un pago de deuda que la entidad hizo desde su panel (`refundPendingDebtPaymentExcesses`), con sus
+ * propias alertas (objetivo `EntityDebtPayment`) y la misma espera entre intentos.
  */
 
 /** La espera entre intentos de una devolución parte del intervalo de la tarea (10 min): una menor se cumpliría siempre y no esperaría nada. */
@@ -67,14 +71,18 @@ async function flagStuckReservations(db: Db, now: Date): Promise<number> {
   });
   // Las devoluciones de lo no gastado de unos vales (Sprint 5.14c) se reservan igual y también pueden quedarse a medias.
   const partial = await db.partialRefund.findMany({ where: { status: { in: ['PENDING', 'ON_HOLD'] }, sendingAt: { not: null } }, select: { contributionId: true, organizationId: true, initiativeId: true, amountCents: true, sendingAt: true } });
+  // Y la de lo que sobró de un pago de deuda (Sprint 5.20c2).
+  const debtRefunds = await reservedDebtRefunds(db);
   const rows = [
     ...reserved.map((row) => ({ key: `REFUND_STUCK:${row.id}`, id: row.id, organizationId: row.organizationId, initiativeId: row.initiativeId, amountCents: row.totalChargedCents, reservedAt: row.refundSendingAt, partial: false })),
-    ...partial.map((row) => ({ key: `REFUND_STUCK:partial:${row.contributionId}`, id: row.contributionId, organizationId: row.organizationId, initiativeId: row.initiativeId, amountCents: row.amountCents, reservedAt: row.sendingAt, partial: true }))
+    ...partial.map((row) => ({ key: `REFUND_STUCK:partial:${row.contributionId}`, id: row.contributionId, organizationId: row.organizationId, initiativeId: row.initiativeId, amountCents: row.amountCents, reservedAt: row.sendingAt, partial: true })),
+    ...debtRefunds.map((row) => ({ ...row, initiativeId: null, partial: false, debtPayment: true }))
   ];
   const limit = now.getTime() - STUCK_REFUND_AFTER_MS;
   const stuck = rows.filter((row) => row.reservedAt !== null && row.reservedAt.getTime() < limit);
   for (const row of stuck) {
-    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: row.key, organizationId: row.organizationId, targetType: 'Contribution', targetId: String(row.id), detail: { initiativeId: row.initiativeId, amountCents: row.amountCents, reservedAt: row.reservedAt?.toISOString() ?? null, ...(row.partial ? { partial: true } : {}) } }, now);
+    const debtPayment = 'debtPayment' in row;
+    await raiseAlert(db, { type: 'REFUND_STUCK', severity: 'CRITICAL', dedupeKey: row.key, organizationId: row.organizationId, targetType: debtPayment ? 'EntityDebtPayment' : 'Contribution', targetId: String(row.id), detail: { initiativeId: row.initiativeId, amountCents: row.amountCents, reservedAt: row.reservedAt?.toISOString() ?? null, ...(row.partial ? { partial: true } : {}), ...(debtPayment ? { debtPayment: true } : {}) } }, now);
   }
   // Las alertas de las que ya se resolvieron (la reserva se liberó o se devolvió) se cierran solas.
   await resolveAlertsNotIn(db, 'REFUND_STUCK', rows.map((row) => row.key), now);
@@ -83,7 +91,8 @@ async function flagStuckReservations(db: Db, now: Date): Promise<number> {
 
 /** Cierra las alertas de rechazo de devoluciones que ya no están pendientes: se hicieron por otra vía (el panel de Paycomet, su notificación). */
 async function closeSettledRejections(db: Db, now: Date): Promise<void> {
-  const open = await db.opsAlert.findMany({ where: { type: 'REFUND_REJECTED', status: 'OPEN' }, select: { targetId: true }, take: 1_000 });
+  // Solo las de aportaciones: las de un pago de deuda (`EntityDebtPayment`) las cierra su propia tarea.
+  const open = await db.opsAlert.findMany({ where: { type: 'REFUND_REJECTED', status: 'OPEN', targetType: 'Contribution' }, select: { targetId: true }, take: 1_000 });
   const ids = open.flatMap((alert) => (alert.targetId ? [Number(alert.targetId)] : []));
   if (ids.length === 0) return;
   // «Sigue pendiente» incluye `COMPLETED`: una aportación cuyo reembolso ni siquiera llegó a aprobarse (fallo interno) sigue por devolver, y cerrar
@@ -185,6 +194,10 @@ export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, 
   const partial = (await db.partialRefund.count({ where: { status: 'PENDING', sendingAt: null } })) > 0 && Date.now() <= deadline
     ? await executePendingPartialRefunds(db, await deps.paymentProvider(), await deps.refundOriginalIp(), { now, batchSize, deadline, skip: partialSkip })
     : { refunded: 0, failed: 0 };
+  // Lo que sobró de los pagos de deuda (Sprint 5.20c2): mismo presupuesto de tiempo, y antes de avisar de las reservas atascadas.
+  const debtRefunds = Date.now() <= deadline
+    ? await refundPendingDebtPaymentExcesses(db, { provider: deps.paymentProvider, originalIp: deps.refundOriginalIp }, { now, batchSize, deadline })
+    : { refunded: 0, rejected: 0, unknown: 0, failed: 0, waiting: 0, hasMore: true };
   const stuck = await flagStuckReservations(db, now);
   await closeSettledRejections(db, now);
   // Antes de cerrar las devueltas: el patrocinio de comercios aprobados no se devuelve, se reasigna (Sprint 4.2d) y así su hucha queda vacía.
@@ -194,13 +207,13 @@ export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, 
   // suya, con su factura (Sprint 5.20b2, decisión 179). Las que se liquidan lo descuentan al aprobar su liquidación.
   const debtCharges = await bornDebtCharges(db, now, batchSize);
   // Si alguna avanzó, el fallo de otra es cosa suya (ya cuenta como intento de esa aportación). Si ninguna avanzó, apunta a algo general: la tarea falla y se reintenta.
-  const progressed = counts.refunded + counts.rejected + counts.unknown + counts.inProgress + counts.notAllowed;
-  const firstFailure = failures[0];
+  const progressed = counts.refunded + counts.rejected + counts.unknown + counts.inProgress + counts.notAllowed + debtRefunds.refunded + debtRefunds.rejected + debtRefunds.unknown;
+  const firstFailure = failures[0] ?? ('firstFailure' in debtRefunds ? debtRefunds.firstFailure : undefined);
   if (firstFailure !== undefined && progressed === 0) throw firstFailure;
   return {
-    processed: started + partial.refunded,
-    hasMore: vouchers.hasMore || due.length > started || due.length >= batchSize * FETCH_FACTOR,
-    detail: { ...counts, stuck, closed, sponsorsPlaced: sponsors.placed, sponsorsPooled: sponsors.pooled, voucherRefundsApproved: vouchers.approved, partialRefunded: partial.refunded, partialRejected: partial.failed, debtCharges }
+    processed: started + partial.refunded + debtRefunds.refunded,
+    hasMore: vouchers.hasMore || debtRefunds.hasMore || due.length > started || due.length >= batchSize * FETCH_FACTOR,
+    detail: { ...counts, stuck, closed, sponsorsPlaced: sponsors.placed, sponsorsPooled: sponsors.pooled, voucherRefundsApproved: vouchers.approved, partialRefunded: partial.refunded, partialRejected: partial.failed, debtCharges, debtPaymentRefunded: debtRefunds.refunded, debtPaymentRefundRejected: debtRefunds.rejected + debtRefunds.failed, debtPaymentRefundUnknown: debtRefunds.unknown }
   };
 };
 

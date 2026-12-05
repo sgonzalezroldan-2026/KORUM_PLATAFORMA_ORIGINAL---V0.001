@@ -70,7 +70,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
             </Link>
           </p>
         ) : null}
-        {view.ready.length === 0 && view.history.length === 0 && view.charges.length === 0 && view.debts.debts.length === 0 ? (
+        {view.ready.length === 0 && view.history.length === 0 && view.charges.length === 0 && view.debts.debts.length === 0 && view.debts.payments.length === 0 && view.debts.paymentInProgress === null ? (
           <EmptyState
             icon="🏆"
             title={t('empty.title')}
@@ -83,7 +83,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
           />
         ) : null}
 
-        <OrganizationDebts orgSlug={organization.slug} locale={locale} summary={view.debts} />
+        <OrganizationDebts orgSlug={organization.slug} locale={locale} summary={view.debts} canAct={canAct} />
 
         {view.ready.map((initiative) => {
           const blocked = initiative.blockers.length > 0 || !view.payable;

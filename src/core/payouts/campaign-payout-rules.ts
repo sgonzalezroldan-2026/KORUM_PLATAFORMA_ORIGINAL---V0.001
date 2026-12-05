@@ -78,10 +78,12 @@ export interface DebtCollectionInput {
   rules: DebtRules;
   debts: readonly OutstandingDebt[];
   now: Date;
+  /** La entidad pidió «descontad toda la deuda» (decisión 202): se descuenta todo lo que quepa. */
+  fullDeduction: boolean;
 }
 
 /** Sin deudas que descontar: solo para quien no mira lo que recibe la entidad (el BI, que mide lo de KORUM). */
-export const NO_DEBT: DebtCollectionInput = Object.freeze({ rules: DEFAULT_DEBT_RULES, debts: [], now: new Date(0) });
+export const NO_DEBT: DebtCollectionInput = Object.freeze({ rules: DEFAULT_DEBT_RULES, debts: [], now: new Date(0), fullDeduction: false });
 
 export interface PayoutFigures {
   netPaidCents: number;
@@ -108,7 +110,7 @@ export function payoutFigures(initiative: PayoutFiguresInput): PayoutFigures {
   // El cargo se cobra de lo que queda tras la comisión de KORUM; lo que no alcanza es deuda (nunca deja el neto en negativo por sí solo).
   const { deductedCents, debtCents } = settleEntityCharge(initiative.entityChargeCents, beforeCharge);
   // Las deudas de la entidad se cobran de lo que le quedaría tras el cargo: nunca de la comisión de KORUM ni del cargo de esta misma venta.
-  const debt = debtCollection(Math.max(0, beforeCharge - deductedCents), initiative.debt.debts, initiative.debt.now, initiative.debt.rules);
+  const debt = debtCollection(Math.max(0, beforeCharge - deductedCents), initiative.debt.debts, initiative.debt.now, initiative.debt.rules, initiative.debt.fullDeduction);
   return {
     netPaidCents: beforeCharge - deductedCents - debt.collectedCents,
     korumFeeSettledCents,

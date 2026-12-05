@@ -1,4 +1,4 @@
-import { DEFAULT_DEBT_RULES, debtDueAt, type DebtCollection, type DebtRules, type OutstandingDebt } from '@/core/finance/entity-debt-rules';
+import { DEFAULT_DEBT_RULES, debtDueAt, debtFullCollectionBaseAt, type DebtCollection, type DebtRules, type OutstandingDebt } from '@/core/finance/entity-debt-rules';
 import type { DebtCollectionInput } from '@/core/payouts/campaign-payout-rules';
 import type { EntityDebtOrigin } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
@@ -26,7 +26,7 @@ export async function hasOverdueDebt(db: Db, organizationId: string, now: Date):
   return (await db.entityDebt.count({ where: { organizationId, settledAt: null, publishBlockLiftedAt: null, dueAt: { lt: now } } })) > 0;
 }
 
-const OUTSTANDING_SELECT = { id: true, origin: true, outstandingCents: true, noticeAt: true, originalDueAt: true, dueAt: true } as const;
+const OUTSTANDING_SELECT = { id: true, origin: true, outstandingCents: true, noticeAt: true, originalDueAt: true, originalFullCollectionAt: true, dueAt: true } as const;
 
 /** Las deudas sin saldar de una entidad, de la más antigua a la más nueva. */
 export async function outstandingDebtsOf(db: Db, organizationId: string): Promise<OutstandingDebt[]> {
@@ -41,10 +41,17 @@ export async function lockOutstandingDebts(tx: Db, organizationId: string, now: 
   await tx.entityDebt.updateMany({ where: { organizationId, settledAt: null }, data: { updatedAt: now } });
 }
 
-/** Lo que necesitan las cifras de una liquidación para descontar las deudas: las vivas, los umbrales y el momento. */
+/**
+ * Lo que necesitan las cifras de una liquidación para descontar las deudas: las vivas, los umbrales, el momento y si la entidad pidió «descontad toda la deuda»
+ * (decisión 202).
+ */
 export async function debtInputFor(db: Db, organizationId: string, now: Date): Promise<DebtCollectionInput> {
-  const [debts, rules] = await Promise.all([outstandingDebtsOf(db, organizationId), loadDebtRules(db)]);
-  return { debts, rules, now };
+  const [debts, rules, organization] = await Promise.all([
+    outstandingDebtsOf(db, organizationId),
+    loadDebtRules(db),
+    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { debtFullDeductionAt: true } })
+  ]);
+  return { debts, rules, now, fullDeduction: organization.debtFullDeductionAt !== null };
 }
 
 export interface DebtBirth {
@@ -64,6 +71,10 @@ export async function createEntityDebtInTx(tx: Db, birth: DebtBirth, now: Date):
   if (birth.amountCents <= 0) return null;
   const rules = await loadDebtRules(tx);
   const dueAt = debtDueAt(now, rules);
+  // El día del cobro entero se fija al nacer, con el motor de reglas de hoy (decisión 199); nunca antes del plazo. Si el motor lo pusiera en el plazo o antes
+  // (sus reglas no lo dejan), un milisegundo después: el mismo día, así que `fullCollectionAt` lo deja en el plazo y no un día más tarde.
+  const fullBase = debtFullCollectionBaseAt(now, rules);
+  const originalFullCollectionAt = fullBase.getTime() > dueAt.getTime() ? fullBase : new Date(dueAt.getTime() + 1);
   const source = birth.origin === 'REFUND_CHARGE' ? { entityRefundChargeId: birth.sourceId } : { chargebackCaseId: birth.sourceId };
   const debt = await tx.entityDebt.create({
     data: {
@@ -77,6 +88,7 @@ export async function createEntityDebtInTx(tx: Db, birth: DebtBirth, now: Date):
       dueAt,
       // La base lo vuelve a poner igual al plazo: es el plazo con el que nace.
       originalDueAt: dueAt,
+      originalFullCollectionAt,
       createdAt: now
     },
     select: { id: true, noticeAt: true, dueAt: true }

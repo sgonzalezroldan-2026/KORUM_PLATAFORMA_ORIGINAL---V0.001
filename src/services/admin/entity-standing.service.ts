@@ -135,33 +135,63 @@ export async function liftSuspension(db: Db, actor: VerifiedSuperadminActor, raw
   const input = parse(liftSuspensionSchema, raw);
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'organization.suspension_lift', now);
-    const suspension = await tx.organizationSuspension.findUnique({ where: { id: input.suspensionId }, select: { id: true, organizationId: true, initiativeId: true, liftedAt: true, createdAt: true, initiative: { select: { title: true } } } });
+    const suspension = await tx.organizationSuspension.findUnique({ where: { id: input.suspensionId }, select: LIFT_SELECT });
     if (!suspension) throw new StandingRejectedError('NOT_FOUND');
     await lockOrganization(tx, suspension.organizationId, now);
-    const { count } = await tx.organizationSuspension.updateMany({ where: { id: suspension.id, liftedAt: null }, data: { liftedAt: now, liftedById: actor.userId, liftNote: input.note || null } });
-    if (count !== 1) throw new StandingRejectedError('NOT_SUSPENDED');
-    // El plazo de los comercios en publicidad estaba parado (decisión 119): vuelve a correr, con al menos 7 días.
-    const sponsorsResumed = await resumeSponsorDeadlines(tx, suspension.organizationId, suspension.initiativeId, now, suspension.createdAt);
-    await audit(tx, actor, suspension.organizationId, 'organization.suspension_lifted', 'OrganizationSuspension', String(suspension.id), {
-      suspensionId: suspension.id,
-      scope: suspension.initiativeId === null ? 'ENTITY' : 'INITIATIVE',
-      initiativeId: suspension.initiativeId,
-      sponsorsResumed
-    });
-    // Si la causa se corrige, el cierre que se anunció por ella ya no tiene motivo: se anula a la vez (el panel vuelve a funcionar como antes).
-    let closureCancelled = false;
-    if (suspension.initiativeId === null) {
-      const closure = await tx.organizationExit.findFirst({ where: { organizationId: suspension.organizationId, origin: 'KORUM_CLOSURE', status: { in: ['NOTICE', 'WINDING_DOWN'] } }, select: { id: true } });
-      if (closure) {
-        await tx.organizationExit.update({ where: { id: closure.id }, data: { status: 'CANCELLED', cancelledAt: now, cancelledById: actor.userId } });
-        await audit(tx, actor, suspension.organizationId, 'organization.closure_cancelled', 'OrganizationExit', String(closure.id), { exitId: closure.id, withSuspensionLift: true });
-        closureCancelled = true;
-      }
-    }
-    await resolveAlertsNotIn(tx, 'SUSPENDED_FUNDS_WINDOW', await openFundsAlertKeys(tx), now);
-    const outbox = await queueStandingNotice(tx, suspension.organizationId, `lifted:${suspension.id}`, { stage: 'LIFTED', occurredAt: now, initiativeTitle: suspension.initiative?.title });
-    return { outbox, ...(closureCancelled ? { detail: 'CLOSURE_CANCELLED' } : {}) };
+    return liftSuspensionInTx(tx, suspension, { kind: 'USER', userId: actor.userId, note: input.note || null }, now);
   });
+}
+
+const LIFT_SELECT = { id: true, organizationId: true, initiativeId: true, liftedAt: true, createdAt: true, initiative: { select: { title: true } } } as const;
+
+/** Quién levanta una suspensión: el Super-Admin, o la plataforma sola cuando la entidad paga toda su deuda vencida (decisión 206). */
+export type SuspensionLifter = { kind: 'USER'; userId: string; note: string | null } | { kind: 'DEBT_PAID' };
+
+/**
+ * Levanta una suspensión, con la fila de la entidad ya bloqueada por quien llama: el plazo de los comercios vuelve a correr, el cierre que se anunció por ella se
+ * anula, se cierran las alertas del dinero suspendido y se avisa a quienes firman. La base solo deja levantarla una vez, y sola solo una por deuda vencida.
+ */
+export async function liftSuspensionInTx(
+  tx: Db,
+  suspension: { id: number; organizationId: string; initiativeId: number | null; createdAt: Date; initiative: { title: string } | null },
+  lifter: SuspensionLifter,
+  now: Date
+): Promise<StandingResult> {
+  const lifted = lifter.kind === 'USER' ? { liftedAt: now, liftedById: lifter.userId, liftNote: lifter.note } : { liftedAt: now, liftedByDebtPayment: true };
+  const { count } = await tx.organizationSuspension.updateMany({ where: { id: suspension.id, liftedAt: null }, data: lifted });
+  if (count !== 1) throw new StandingRejectedError('NOT_SUSPENDED');
+  const record = (action: string, targetType: string, targetId: string, metadata: Record<string, string | number | boolean | null>) =>
+    tx.auditLog.create({
+      data: { ...(lifter.kind === 'USER' ? { actorType: 'USER' as const, actorUserId: lifter.userId } : { actorType: 'SYSTEM' as const }), organizationId: suspension.organizationId, action, targetType, targetId, metadataJson: metadata }
+    });
+  // El plazo de los comercios en publicidad estaba parado (decisión 119): vuelve a correr, con al menos 7 días.
+  const sponsorsResumed = await resumeSponsorDeadlines(tx, suspension.organizationId, suspension.initiativeId, now, suspension.createdAt);
+  await record('organization.suspension_lifted', 'OrganizationSuspension', String(suspension.id), {
+    suspensionId: suspension.id,
+    scope: suspension.initiativeId === null ? 'ENTITY' : 'INITIATIVE',
+    initiativeId: suspension.initiativeId,
+    sponsorsResumed,
+    ...(lifter.kind === 'DEBT_PAID' ? { byDebtPayment: true } : {})
+  });
+  // Si la causa se corrige, el cierre que se anunció por ella ya no tiene motivo: se anula a la vez (el panel vuelve a funcionar como antes). La plataforma sola
+  // no anula un cierre: con uno anunciado o en curso, quien paga su deuda no ve levantada la suspensión sin el Super-Admin (`afterDebtsPaidInTx` no la levanta).
+  let closureCancelled = false;
+  if (suspension.initiativeId === null && lifter.kind === 'USER') {
+    const closure = await tx.organizationExit.findFirst({ where: { organizationId: suspension.organizationId, origin: 'KORUM_CLOSURE', status: { in: ['NOTICE', 'WINDING_DOWN'] } }, select: { id: true } });
+    if (closure) {
+      await tx.organizationExit.update({ where: { id: closure.id }, data: { status: 'CANCELLED', cancelledAt: now, cancelledById: lifter.userId } });
+      await record('organization.closure_cancelled', 'OrganizationExit', String(closure.id), { exitId: closure.id, withSuspensionLift: true });
+      closureCancelled = true;
+    }
+  }
+  await resolveAlertsNotIn(tx, 'SUSPENDED_FUNDS_WINDOW', await openFundsAlertKeys(tx), now);
+  const outbox = await queueStandingNotice(tx, suspension.organizationId, `lifted:${suspension.id}`, {
+    stage: 'LIFTED',
+    occurredAt: now,
+    initiativeTitle: suspension.initiative?.title,
+    liftedBy: lifter.kind === 'DEBT_PAID' ? 'DEBT_PAYMENT' : undefined
+  });
+  return { outbox, ...(closureCancelled ? { detail: 'CLOSURE_CANCELLED' } : {}) };
 }
 
 /** Claves de las alertas de dinero suspendido que siguen teniendo sentido (suspensión activa y sin decidir): las demás se resuelven. */

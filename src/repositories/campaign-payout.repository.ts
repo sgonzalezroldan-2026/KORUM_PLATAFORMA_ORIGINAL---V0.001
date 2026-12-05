@@ -40,8 +40,8 @@ const PAYOUT_VIEW = {
 
 export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'payout.read', targetType: 'Organization' });
-  const [organization, ready, history, charges, chargeTotals, debts] = await Promise.all([
-    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { legalName: true, kybStatus: true, archivedAt: true, paycometSplitId: true, signatureMode: true, generalEmail: true } }),
+  const [organization, ready, history, charges, chargeTotals, debts, debtPayments] = await Promise.all([
+    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { legalName: true, kybStatus: true, archivedAt: true, paycometSplitId: true, signatureMode: true, generalEmail: true, debtFullDeductionAt: true } }),
     db.initiative.findMany({
       where: { organizationId, status: 'GOAL_REACHED' },
       orderBy: [{ firstPayinAt: 'asc' }, { id: 'asc' }],
@@ -91,13 +91,23 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
         outstandingCents: true,
         noticeAt: true,
         originalDueAt: true,
+        originalFullCollectionAt: true,
         dueAt: true,
         publishBlockLiftedAt: true,
-        initiative: { select: { id: true, title: true, walletEscrowId: true } }
+        initiative: { select: { id: true, title: true, walletEscrowId: true } },
+        // La factura del cargo, para decir antes de pagar que el IVA ya va en ella (Sprint 5.20c2, decisión 188).
+        entityRefundCharge: { select: { invoices: { where: { invoiceType: 'F1' }, select: { invoiceNumber: true }, take: 1 } } }
       }
+    }),
+    // Los últimos pagos de deuda desde el panel (Sprint 5.20c2): el que está en curso y los cobrados o devueltos por el banco, con su justificante.
+    db.entityDebtPayment.findMany({
+      where: { organizationId, status: { in: ['PENDING', 'COMPLETED', 'CHARGEBACK'] } },
+      orderBy: { id: 'desc' },
+      take: PAYOUT_HISTORY_SHOWN,
+      select: { id: true, paycometOrder: true, status: true, paymentMethod: true, amountCents: true, appliedCents: true, excessCents: true, excessRefundedAt: true, completedAt: true, chargebackAt: true, createdAt: true }
     })
   ]);
-  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all }, debts };
+  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all }, debts, debtPayments };
 }
 
 /** Enlace de firma vigente de esta persona para la liquidación (para decirle que ya lo tiene en su email y hasta cuándo vale). */

@@ -11,12 +11,13 @@ import { KORUM_VAT_BPS, splitVatIncluded } from './vat';
  *
  * - **Plazo:** la entidad tiene `termDays` días (30) desde el primer aviso para pagar, hasta las 23:59 de España del último día. Mientras tanto todo sigue igual
  *   y cada liquidación suya descuenta una parte pequeña. Vencida, no publica nada nuevo (lo que ya recauda sigue) y se descuenta más. Pasados
- *   `fullCollectionDays` días (60) desde el aviso, cada liquidación la cobra entera y la consola avisa al Super-Admin para que llame. Si el Super-Admin amplía el
- *   plazo, el día del cobro entero se mueve los mismos días (`originalDueAt` guarda el plazo con el que nació). Un cambio del plazo en el motor de reglas no
- *   mueve el de las deudas que ya existen ni su cobro entero; uno del día del cobro entero sí vale para ellas, contado desde su aviso.
+ *   `fullCollectionDays` días (60) desde el aviso, cada liquidación la cobra entera y la consola avisa al Super-Admin para que llame. Los dos días se fijan al
+ *   nacer la deuda (`originalDueAt` y, desde el Sprint 5.20c2, `originalFullCollectionAt`, decisión 199): cambiar el motor de reglas vale solo para las deudas
+ *   nuevas. Si el Super-Admin amplía el plazo, el día del cobro entero se mueve los mismos días.
  * - **Cuánto se descuenta de una liquidación (decisión 191):** la deuda entera si cabe en el importe pequeño (`smallCents`, 100 €) o en el porcentaje de su etapa
  *   sobre lo que recibiría la entidad (25 % en plazo, 50 % vencida, 100 % desde el cobro entero); si no cabe, lo mayor de los dos. Nunca más de lo que recibiría.
- *   Varias deudas se suman; la más antigua decide la etapa y se cobran de la más antigua a la más nueva.
+ *   Varias deudas se suman; la más antigua decide la etapa y se cobran de la más antigua a la más nueva. Si la entidad pidió «descontad toda la deuda» (decisión
+ *   202), se descuenta todo lo que quepa, sin los porcentajes de la etapa.
  */
 
 const DAY_MS = 86_400_000;
@@ -60,11 +61,13 @@ export interface OutstandingDebt {
   noticeAt: Date;
   /** El plazo con el que nació la deuda; `dueAt` es el de hoy, que el Super-Admin puede haber ampliado. */
   originalDueAt: Date;
+  /** El día del cobro entero con el que nació (decisión 199): no cambia aunque cambie el motor de reglas. */
+  originalFullCollectionAt: Date;
   dueAt: Date;
 }
 
 /** Lo que hace falta de una deuda para saber su etapa. */
-export type DebtTerms = Pick<OutstandingDebt, 'noticeAt' | 'originalDueAt' | 'dueAt'>;
+export type DebtTerms = Pick<OutstandingDebt, 'noticeAt' | 'originalDueAt' | 'originalFullCollectionAt' | 'dueAt'>;
 
 /** Día `AAAA-MM-DD` que cae `days` días de calendario después de otro (sin horas: un cambio de hora no lo mueve). */
 export function addCalendarDays(isoDate: string, days: number): string {
@@ -92,12 +95,20 @@ export function debtDueAt(noticeAt: Date, rules: Pick<DebtRules, 'termDays'>): D
 }
 
 /**
- * Desde cuándo cada liquidación la cobra entera: el final del día `fullCollectionDays` desde el aviso (60 por defecto), más los días que el Super-Admin haya
- * ampliado el plazo. Nunca antes del plazo: si el motor de reglas acerca el cobro entero por debajo del plazo de una deuda que ya existe, empieza al vencer.
+ * El día del cobro entero con el que nace una deuda avisada en `noticeAt` (decisión 199): el final (23:59 de España) del día `fullCollectionDays` desde el aviso,
+ * con el valor del motor de reglas de ese momento. Se guarda en la deuda (`originalFullCollectionAt`) y no cambia.
  */
-export function fullCollectionAt(debt: DebtTerms, rules: Pick<DebtRules, 'fullCollectionDays'>): Date {
+export function debtFullCollectionBaseAt(noticeAt: Date, rules: Pick<DebtRules, 'fullCollectionDays'>): Date {
+  return endOfMadridDay(addCalendarDays(madridIsoDate(noticeAt), rules.fullCollectionDays));
+}
+
+/**
+ * Desde cuándo cada liquidación la cobra entera: el día con el que nació (`originalFullCollectionAt`), más los días que el Super-Admin haya ampliado el plazo.
+ * Nunca antes del plazo de hoy.
+ */
+export function fullCollectionAt(debt: DebtTerms): Date {
   const extendedDays = Math.max(0, calendarDaysBetween(debt.originalDueAt, debt.dueAt));
-  const full = endOfMadridDay(addCalendarDays(madridIsoDate(debt.noticeAt), rules.fullCollectionDays + extendedDays));
+  const full = endOfMadridDay(addCalendarDays(madridIsoDate(debt.originalFullCollectionAt), extendedDays));
   return full.getTime() > debt.dueAt.getTime() ? full : debt.dueAt;
 }
 
@@ -110,9 +121,9 @@ export const fullCollectionShownFrom = (fullAt: Date): Date => new Date(fullAt.g
 /** Plazo nuevo que elige el Super-Admin (`AAAA-MM-DD`): el final de ese día en España. `null` si la fecha no existe. */
 export const extendedDueAt = (isoDate: string): Date | null => endOfDayInMadrid(isoDate);
 
-export function debtStage(debt: DebtTerms, now: Date, rules: Pick<DebtRules, 'fullCollectionDays'>): DebtStage {
+export function debtStage(debt: DebtTerms, now: Date): DebtStage {
   if (now.getTime() <= debt.dueAt.getTime()) return 'IN_TERM';
-  return now.getTime() <= fullCollectionAt(debt, rules).getTime() ? 'OVERDUE' : 'FULL';
+  return now.getTime() <= fullCollectionAt(debt).getTime() ? 'OVERDUE' : 'FULL';
 }
 
 /** ¿Bloquea publicar? Solo una deuda vencida, sin pagar y a la que el Super-Admin no ha levantado el bloqueo (decisiones 192 y 194). */
@@ -142,6 +153,8 @@ export interface DebtCollection {
   collectedCents: number;
   /** La etapa que manda (la de la deuda viva más antigua, decisión 191); `null` si la entidad no debe nada. */
   stage: DebtStage | null;
+  /** Se descontó todo lo que cabía porque la entidad lo pidió (decisión 202), no por los porcentajes de su etapa. */
+  fullDeduction: boolean;
   /** Lo que se descuenta de cada deuda, de la más antigua a la más nueva. Solo las que reciben algo. */
   allocations: { debtId: number; origin: EntityDebtOrigin; cents: number }[];
 }
@@ -163,24 +176,27 @@ export function collectedByAccount(allocations: DebtCollection['allocations']): 
   return { chargesCents, claimsCents };
 }
 
-export const NO_DEBT_COLLECTION: DebtCollection = Object.freeze({ collectedCents: 0, stage: null, allocations: [] });
+export const NO_DEBT_COLLECTION: DebtCollection = Object.freeze({ collectedCents: 0, stage: null, fullDeduction: false, allocations: [] });
 
 /** Parte de un importe en puntos básicos, hacia abajo (a favor de la entidad), sin desbordar. */
 function bpsFloor(amountCents: number, bps: number): number {
   return Number((BigInt(amountCents) * BigInt(bps)) / 10_000n);
 }
 
-/** Cuánto descuenta de las deudas una liquidación que dejaría `availableCents` a la entidad (tras la comisión de KORUM y el cargo de la venta). */
-export function debtCollection(availableCents: number, debts: readonly OutstandingDebt[], now: Date, rules: DebtRules): DebtCollection {
+/**
+ * Cuánto descuenta de las deudas una liquidación que dejaría `availableCents` a la entidad (tras la comisión de KORUM y el cargo de la venta). Con
+ * `fullDeduction` (la entidad pidió «descontad toda la deuda», decisión 202), todo lo que quepa.
+ */
+export function debtCollection(availableCents: number, debts: readonly OutstandingDebt[], now: Date, rules: DebtRules, fullDeduction = false): DebtCollection {
   assertSafeCents(availableCents, 'lo que recibiría la entidad');
   const live = oldestFirst(debts.filter((debt) => debt.outstandingCents > 0));
   // La más antigua decide la etapa (decisión 191), también si el Super-Admin le amplió el plazo.
   const oldest = live[0];
   if (!oldest) return NO_DEBT_COLLECTION;
-  const stage = debtStage(oldest, now, rules);
-  if (availableCents <= 0) return { collectedCents: 0, stage, allocations: [] };
+  const stage = debtStage(oldest, now);
+  if (availableCents <= 0) return { collectedCents: 0, stage, fullDeduction, allocations: [] };
   const totalCents = live.reduce((sum, debt) => sum + assertSafeCents(debt.outstandingCents, 'deuda'), 0);
-  const stageCents = stage === 'FULL' ? availableCents : bpsFloor(availableCents, stage === 'IN_TERM' ? rules.inTermBps : rules.overdueBps);
+  const stageCents = fullDeduction || stage === 'FULL' ? availableCents : bpsFloor(availableCents, stage === 'IN_TERM' ? rules.inTermBps : rules.overdueBps);
   const collectedCents = Math.min(totalCents, availableCents, Math.max(rules.smallCents, stageCents));
   const allocations: DebtCollection['allocations'] = [];
   let rest = collectedCents;
@@ -190,7 +206,7 @@ export function debtCollection(availableCents: number, debts: readonly Outstandi
     allocations.push({ debtId: debt.id, origin: debt.origin, cents });
     rest -= cents;
   }
-  return { collectedCents, stage, allocations };
+  return { collectedCents, stage, fullDeduction, allocations };
 }
 
 /**
@@ -207,9 +223,9 @@ export type DebtNotice =
 export const DEBT_REMINDER_AFTER_NOTICE_DAYS = 15;
 export const DEBT_REMINDER_BEFORE_DUE_DAYS = [7, 1] as const;
 
-export function dueDebtNotice(debt: { id: number } & DebtTerms, now: Date, rules: Pick<DebtRules, 'fullCollectionDays'>): DebtNotice {
+export function dueDebtNotice(debt: { id: number } & DebtTerms, now: Date): DebtNotice {
   const dueDay = madridIsoDate(debt.dueAt);
-  const stage = debtStage(debt, now, rules);
+  const stage = debtStage(debt, now);
   if (stage === 'FULL') return { kind: 'FULL', key: `debt:${debt.id}:full:${dueDay}` };
   if (stage === 'OVERDUE') return { kind: 'OVERDUE', key: `debt:${debt.id}:overdue:${dueDay}` };
   const daysLeft = calendarDaysBetween(now, debt.dueAt);

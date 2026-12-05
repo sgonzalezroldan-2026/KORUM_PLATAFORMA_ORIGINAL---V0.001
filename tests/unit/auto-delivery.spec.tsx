@@ -283,6 +283,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   organization: { id: 'org_1', name: 'AMPA Sol' },
   kind: null,
   resolvableId: null,
+  debtPayment: false,
   heldRefundId: null,
   requeueTemplate: null,
   figures: null,
@@ -290,6 +291,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   risk: null,
   stuckNotice: null,
   invoice: null,
+  debtChargeback: null,
   ...overrides
 });
 

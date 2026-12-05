@@ -13,10 +13,12 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * - `debt.fullCollection`: desde hoy, cada liquidación la cobra entera.
  * - `debt.collected`: una liquidación aprobada ha descontado algo de las deudas.
  * - `debt.adjusted`: el Super-Admin la ha rebajado, ha dejado de reclamar una parte, ha ampliado el plazo o ha levantado el bloqueo.
+ * - `debt.paymentReceived` (Sprint 5.20c2, decisión 188): el justificante de un pago desde el panel, con lo que bajó cada deuda y, si sobraba algo, que se devuelve.
+ * - `debt.paymentChargedBack` (Sprint 5.20c2, decisión 203): el banco devolvió un pago y la deuda vuelve a como estaba, con su plazo.
  *
- * Solo dicen lo que existe hoy: la deuda se descuenta de las liquidaciones, y para otra forma de pago o un desacuerdo se escribe a KORUM desde el buzón prioritario
- * del panel. El pago desde el panel llega en el Sprint 5.20c2. Si la entidad debe otra deuda más antigua (`older`), no prometen cuánto se descuenta, porque lo
- * decide esa (decisión 191); si el Super-Admin levantó el bloqueo de esta (`blockLifted`), no dicen que no se pueda publicar.
+ * La deuda se paga desde el panel (Liquidaciones), se descuenta de las liquidaciones (entera, si la entidad lo pide) y para un acuerdo o un desacuerdo se escribe a
+ * KORUM desde el buzón prioritario. Si la entidad debe otra deuda más antigua (`older`), no prometen cuánto se descuenta, porque lo decide esa (decisión 191); si
+ * el Super-Admin levantó el bloqueo de esta (`blockLifted`), no dicen que no se pueda publicar.
  */
 
 const ORIGINS = ['REFUND_CHARGE', 'CHARGEBACK_CLAIM'] as const;
@@ -179,6 +181,107 @@ export const debtAdjusted: TemplateDefinition<z.infer<typeof adjustedPayload>> =
         { label: t('debt.facts.campaign'), value: initiative.title },
         ...(payload.change === 'REDUCED' ? [{ label: t(payload.writtenOff ? 'debt.facts.writtenOff' : 'debt.facts.reduced'), value: values.amount }, { label: t('debt.facts.outstanding'), value: values.outstanding }] : []),
         ...(payload.change === 'EXTENDED' ? [{ label: t('debt.facts.dueAt'), value: values.date }] : [])
+      ],
+      ...(payload.general ? {} : { button: { label: t('debt.cta'), url: payoutsUrl(context, organization.slug) } }),
+      footer: 'organization'
+    };
+  }
+};
+
+const paymentReceivedPayload = z.object({
+  paymentId: z.number().int().positive(),
+  order: z.string().regex(/^KE[0-9A-F]{16}$/),
+  method: z.enum(['CARD', 'BIZUM']),
+  amountCents: z.number().int().positive(),
+  appliedCents: z.number().int().min(0),
+  excessCents: z.number().int().min(0),
+  outstandingCents: z.number().int().min(0),
+  debts: z.array(z.object({ debtId: z.number().int().positive(), cents: z.number().int().positive() })).max(100),
+  general: z.boolean().optional()
+});
+
+/**
+ * Justificante de un pago de deuda desde el panel. No es una factura: un cargo ya lleva su IVA en su factura y lo reclamado tras un contracargo no lo lleva
+ * (decisión 188). Si sobró algo (otro pago o una liquidación pagaron antes), se dice que se devuelve entero al mismo medio de pago.
+ */
+export const debtPaymentReceived: TemplateDefinition<z.infer<typeof paymentReceivedPayload>> = {
+  schema: paymentReceivedPayload,
+  needs: 'organization',
+  sender: 'platform',
+  build(payload, context): EmailContent {
+    const { t } = context;
+    const organization = organizationOf(context, 'debt.paymentReceived');
+    const values = {
+      amount: context.formatMoney(payload.amountCents),
+      applied: context.formatMoney(payload.appliedCents),
+      excess: context.formatMoney(payload.excessCents),
+      outstanding: context.formatMoney(payload.outstandingCents),
+      method: t(`debt.paymentReceived.methods.${payload.method}`),
+      order: payload.order
+    };
+    return {
+      subject: t('debt.paymentReceived.subject', values),
+      preheader: t(payload.outstandingCents > 0 ? 'debt.paymentReceived.preheader' : 'debt.paymentReceived.preheaderSettled', values),
+      title: t('debt.paymentReceived.title'),
+      paragraphs: [
+        t(payload.appliedCents > 0 ? 'debt.paymentReceived.body' : 'debt.paymentReceived.bodyNothing', values),
+        ...(payload.excessCents > 0 ? [t('debt.paymentReceived.excess', values)] : []),
+        ...(payload.appliedCents > 0 ? [t(payload.outstandingCents > 0 ? 'debt.paymentReceived.remaining' : 'debt.paymentReceived.settled', values)] : []),
+        t('debt.paymentReceived.notInvoice'),
+        ...(payload.general ? [t('debt.generalWhy')] : [])
+      ],
+      facts: [
+        { label: t('debt.facts.receipt'), value: payload.order },
+        { label: t('debt.facts.method'), value: values.method },
+        { label: t('debt.facts.paid'), value: values.amount },
+        ...payload.debts.map((debt) => ({ label: t('debt.facts.paidDebt', { reference: debtReference(debt.debtId) }), value: context.formatMoney(debt.cents) })),
+        ...(payload.excessCents > 0 ? [{ label: t('debt.facts.refunded'), value: values.excess }] : []),
+        { label: t('debt.facts.outstandingAll'), value: values.outstanding }
+      ],
+      ...(payload.general ? {} : { button: { label: t('debt.cta'), url: payoutsUrl(context, organization.slug) } }),
+      footer: 'organization'
+    };
+  }
+};
+
+const paymentChargedBackPayload = z.object({
+  paymentId: z.number().int().positive(),
+  order: z.string().regex(/^KE[0-9A-F]{16}$/),
+  amountCents: z.number().int().positive(),
+  reversedCents: z.number().int().min(0),
+  paidAt: z.string().datetime(),
+  outstandingCents: z.number().int().min(0),
+  blocked: z.boolean().optional(),
+  /** Ese pago saldó la deuda y quitó «Descontad toda la deuda», que no vuelve sola. */
+  fullDeductionOff: z.boolean().optional(),
+  general: z.boolean().optional()
+});
+
+/** El banco de la entidad devolvió un pago de deuda (decisión 203): lo pagado vuelve a deberse, con el plazo de cada deuda, y se puede volver a pagar. */
+export const debtPaymentChargedBack: TemplateDefinition<z.infer<typeof paymentChargedBackPayload>> = {
+  schema: paymentChargedBackPayload,
+  needs: 'organization',
+  sender: 'platform',
+  build(payload, context): EmailContent {
+    const { t } = context;
+    const organization = organizationOf(context, 'debt.paymentChargedBack');
+    const values = { amount: context.formatMoney(payload.amountCents), reversed: context.formatMoney(payload.reversedCents), outstanding: context.formatMoney(payload.outstandingCents), date: context.formatDate(payload.paidAt), order: payload.order };
+    return {
+      subject: t('debt.paymentChargedBack.subject', values),
+      preheader: t('debt.paymentChargedBack.preheader', values),
+      title: t('debt.paymentChargedBack.title'),
+      paragraphs: [
+        t('debt.paymentChargedBack.body', values),
+        t(payload.reversedCents > 0 ? 'debt.paymentChargedBack.back' : 'debt.paymentChargedBack.nothingBack', values),
+        ...(payload.blocked ? [t('debt.paymentChargedBack.blocked')] : []),
+        ...(payload.fullDeductionOff ? [t('debt.paymentChargedBack.fullDeductionOff')] : []),
+        t('debt.paymentChargedBack.next'),
+        ...(payload.general ? [t('debt.generalWhy')] : [])
+      ],
+      facts: [
+        { label: t('debt.facts.receipt'), value: payload.order },
+        { label: t('debt.facts.paid'), value: values.amount },
+        { label: t('debt.facts.outstandingAll'), value: values.outstanding }
       ],
       ...(payload.general ? {} : { button: { label: t('debt.cta'), url: payoutsUrl(context, organization.slug) } }),
       footer: 'organization'

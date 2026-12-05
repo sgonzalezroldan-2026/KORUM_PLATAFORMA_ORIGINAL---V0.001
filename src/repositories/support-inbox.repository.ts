@@ -1,5 +1,6 @@
+import { debtReference } from '@/core/finance/entity-debt-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
-import type { InboxStatus } from '@/core/support/support-inbox-rules';
+import { DEBT_AGREEMENT_REFERENCE, type InboxStatus } from '@/core/support/support-inbox-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { authorizeTenant, type SessionActor } from './tenant-guard';
 
@@ -27,6 +28,8 @@ export interface SupportInboxView {
   families: { waiting: InboxTicket[]; resolved: InboxTicket[]; waitingCount: number };
   /** Lo que la entidad ha escrito a KORUM, lo más reciente primero. */
   sent: InboxTicket[];
+  /** La deuda de esta entidad sobre la que se pide un acuerdo (`?acuerdo=DE-n`, Sprint 5.20c2), o `null` si no es suya o no existe. */
+  agreementReference: string | null;
 }
 
 /** Tope de consultas por lista: una entidad con muchas ve las primeras y las resueltas más recientes. */
@@ -50,14 +53,17 @@ export async function countWaitingFamilyTickets(db: KorumPrismaClient, actor: Se
   return db.supportTicket.count({ where: { organizationId, target: 'ORGANIZATION', fromOrganization: false, status: { in: ['OPEN', 'IN_PROGRESS'] } } });
 }
 
-export async function loadSupportInbox(db: KorumPrismaClient, actor: SessionActor, organizationId: string): Promise<SupportInboxView> {
+export async function loadSupportInbox(db: KorumPrismaClient, actor: SessionActor, organizationId: string, options: { agreement?: string } = {}): Promise<SupportInboxView> {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'support.inbox_read', targetType: 'SupportTicket' });
   const own = { organizationId, target: 'ORGANIZATION', fromOrganization: false } as const;
-  const [waiting, resolved, waitingCount, sent] = await Promise.all([
+  // Solo una deuda de esta misma entidad prepara el mensaje; la referencia de otra se ignora igual que una inexistente.
+  const agreementId = options.agreement !== undefined && DEBT_AGREEMENT_REFERENCE.test(options.agreement) ? Number(options.agreement.slice(3)) : null;
+  const [waiting, resolved, waitingCount, sent, agreementDebt] = await Promise.all([
     db.supportTicket.findMany({ where: { ...own, status: { in: ['OPEN', 'IN_PROGRESS'] } }, orderBy: { id: 'asc' }, take: WAITING_LIMIT, select: TICKET_SELECT }),
     db.supportTicket.findMany({ where: { ...own, status: 'RESOLVED' }, orderBy: { resolvedAt: 'desc' }, take: RESOLVED_LIMIT, select: TICKET_SELECT }),
     db.supportTicket.count({ where: { ...own, status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
-    db.supportTicket.findMany({ where: { organizationId, fromOrganization: true }, orderBy: { id: 'desc' }, take: SENT_LIMIT, select: TICKET_SELECT })
+    db.supportTicket.findMany({ where: { organizationId, fromOrganization: true }, orderBy: { id: 'desc' }, take: SENT_LIMIT, select: TICKET_SELECT }),
+    agreementId !== null && Number.isSafeInteger(agreementId) && agreementId <= 2_147_483_647 ? db.entityDebt.findFirst({ where: { id: agreementId, organizationId }, select: { id: true } }) : null
   ]);
-  return { families: { waiting: waiting.map(toView), resolved: resolved.map(toView), waitingCount }, sent: sent.map(toView) };
+  return { families: { waiting: waiting.map(toView), resolved: resolved.map(toView), waitingCount }, sent: sent.map(toView), agreementReference: agreementDebt ? debtReference(agreementDebt.id) : null };
 }

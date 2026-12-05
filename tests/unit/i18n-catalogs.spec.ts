@@ -154,7 +154,9 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Cargos por devoluciones (Sprint 5.20b2): el mismo enlace a la factura que en el historial de liquidaciones.
       'panel.payouts.charges.invoice',
       // Deudas de la entidad (Sprint 5.20c): «Factura», «Publicar», «Rectificativa {number}» y «de {amount}» se escriben igual en catalán.
-      'admin.debts.fields.invoice', 'admin.debts.fields.publishing', 'admin.debts.movements.rectification', 'panel.payouts.debts.of']);
+      'admin.debts.fields.invoice', 'admin.debts.fields.publishing', 'admin.debts.movements.rectification', 'panel.payouts.debts.of',
+      // Pago de las deudas desde el panel (Sprint 5.20c2): «Bizum» es un nombre propio y «{reference} · {title}: {amount}» es un patrón.
+      'email.debt.paymentReceived.methods.BIZUM', 'panel.payouts.debts.pay.methods.BIZUM', 'panel.payouts.debts.pay.methodsShort.BIZUM', 'panel.payouts.debts.pay.one', 'panel.payouts.debts.payments.methods.BIZUM', 'panel.payouts.debts.result.methods.BIZUM']);
     const SAME_IN_ENGLISH = new Set(['privacy.export.no',
       // Facturas (Sprint 5.20b): «Total» es igual en inglés y «{number} · {date}» es un patrón.
       'admin.org360.invoices.pdf', 'email.invoice.numberValue', 'invoiceDocument.total',
@@ -193,7 +195,9 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Visor de la auditoría (Sprint 5.8a): «KORUM» es un nombre propio, «Idea» se escribe igual y los demás son patrones sin texto traducible.
       'audit.actor.korum', 'audit.actor.korumNamed', 'audit.actor.member', 'audit.actor.person', 'audit.actor.personNoName', 'audit.list.targetWithId', 'audit.list.targetWithName', 'audit.entity.memberOption', 'audit.targets.Idea',
       // Expediente exportable (Sprint 5.8b): «no» y los medios de pago se escriben igual en inglés; los demás son patrones sin texto traducible.
-      'audit.dossier.no', 'audit.dossier.values.member', 'audit.dossier.values.targetNamed', 'audit.dossier.values.target', 'audit.dossier.methods.BIZUM', 'audit.dossier.methods.APPLE_PAY', 'audit.dossier.methods.GOOGLE_PAY', 'audit.dossier.notificationLine', 'audit.dossier.emailLine', 'audit.dossier.movementLineUncounted']);
+      'audit.dossier.no', 'audit.dossier.values.member', 'audit.dossier.values.targetNamed', 'audit.dossier.values.target', 'audit.dossier.methods.BIZUM', 'audit.dossier.methods.APPLE_PAY', 'audit.dossier.methods.GOOGLE_PAY', 'audit.dossier.notificationLine', 'audit.dossier.emailLine', 'audit.dossier.movementLineUncounted',
+      // Pago de las deudas desde el panel (Sprint 5.20c2): «Bizum» es un nombre propio y «{reference} · {title}: {amount}» es un patrón.
+      'email.debt.paymentReceived.methods.BIZUM', 'panel.payouts.debts.pay.methods.BIZUM', 'panel.payouts.debts.pay.methodsShort.BIZUM', 'panel.payouts.debts.pay.one', 'panel.payouts.debts.payments.methods.BIZUM', 'panel.payouts.debts.result.methods.BIZUM']);
     const sameByNature = (locale: string, key: string) =>
       key.startsWith('languageSwitcher.') ||
       key === 'brand.name' ||

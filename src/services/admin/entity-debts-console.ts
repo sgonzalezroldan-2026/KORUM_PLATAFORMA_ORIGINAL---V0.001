@@ -17,6 +17,8 @@ export interface DebtMovementView {
   createdAt: string;
   reason: DebtAdjustReason | null;
   payoutReference: string | null;
+  /** El pedido del pago desde el panel (KE…), en un pago o en su vuelta atrás por un contracargo (Sprint 5.20c2). */
+  paymentOrder: string | null;
   rectificationNumber: string | null;
 }
 
@@ -68,13 +70,14 @@ const ROW_SELECT = {
   outstandingCents: true,
   noticeAt: true,
   originalDueAt: true,
+  originalFullCollectionAt: true,
   dueAt: true,
   publishBlockLiftedAt: true,
   settledAt: true,
   organization: { select: { name: true } },
   initiative: { select: { title: true } },
   entityRefundCharge: { select: { invoices: { where: { invoiceType: 'F1' as const }, select: { invoiceNumber: true }, take: 1 } } },
-  movements: { orderBy: { id: 'asc' as const }, select: { kind: true, amountCents: true, createdAt: true, reason: true, payoutId: true, invoice: { select: { invoiceNumber: true } } } }
+  movements: { orderBy: { id: 'asc' as const }, select: { kind: true, amountCents: true, createdAt: true, reason: true, payoutId: true, invoice: { select: { invoiceNumber: true } }, debtPayment: { select: { paycometOrder: true } } } }
 } as const;
 
 export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<DebtsConsoleView> {
@@ -89,7 +92,7 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
   const governing = new Map<string, { stage: DebtStage; fullAt: Date }>();
   for (const organizationId of new Set(open.map((row) => row.organizationId))) {
     const oldest = governingDebt(open.filter((row) => row.organizationId === organizationId));
-    if (oldest) governing.set(organizationId, { stage: debtStage(oldest, now, rules), fullAt: fullCollectionAt(oldest, rules) });
+    if (oldest) governing.set(organizationId, { stage: debtStage(oldest, now), fullAt: fullCollectionAt(oldest) });
   }
   const view = (row: Row): DebtConsoleRow => {
     const entity = row.settledAt === null ? governing.get(row.organizationId) : undefined;
@@ -106,8 +109,8 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
     outstandingCents: row.outstandingCents,
     noticeAt: row.noticeAt.toISOString(),
     dueAt: row.dueAt.toISOString(),
-    fullCollectionFrom: fullCollectionShownFrom(entity?.fullAt ?? fullCollectionAt(row, rules)).toISOString(),
-    stage: displayedDebtStage(debtStage(row, now, rules), entity?.stage ?? 'IN_TERM'),
+    fullCollectionFrom: fullCollectionShownFrom(entity?.fullAt ?? fullCollectionAt(row)).toISOString(),
+    stage: displayedDebtStage(debtStage(row, now), entity?.stage ?? 'IN_TERM'),
     blocksPublishing: debtBlocksPublishing(row, now),
     blockLifted: row.publishBlockLiftedAt !== null,
     settledAt: row.settledAt?.toISOString() ?? null,
@@ -118,6 +121,7 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
       createdAt: movement.createdAt.toISOString(),
       reason: movement.reason,
       payoutReference: movement.payoutId === null ? null : `LQ-${movement.payoutId}`,
+      paymentOrder: movement.debtPayment?.paycometOrder ?? null,
       rectificationNumber: movement.invoice?.invoiceNumber ?? null
     }))
     };

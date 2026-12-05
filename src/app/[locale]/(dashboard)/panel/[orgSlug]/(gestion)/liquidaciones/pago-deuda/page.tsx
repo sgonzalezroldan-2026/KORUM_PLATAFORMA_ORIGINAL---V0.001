@@ -1,0 +1,96 @@
+import type { Metadata } from 'next';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { CurrencyText } from '@/components/ui/currency-text';
+import { EmptyState } from '@/components/ui/empty-state';
+import { DEBT_PAYMENT_ORDER_PATTERN } from '@/core/finance/entity-debt-payment-rules';
+import { Link } from '@/i18n/navigation';
+import type { Locale } from '@/i18n/routing';
+import { requirePanelAccess } from '@/lib/auth/guards';
+import { getPrisma } from '@/lib/prisma';
+import { loadDebtPaymentResult } from '@/services/debts/debt-payments';
+
+/**
+ * Vuelta de la página de PAYCOMET tras pagar una deuda (Sprint 5.20c2). Enseña lo que ya está guardado, que lo decide el aviso de PAYCOMET y nunca la vuelta: cobrado
+ * (lo que bajó, lo que sobraba y se devuelve, y lo que queda), esperando la confirmación, no cobrado o devuelto por el banco. Solo un pago de esta entidad y para
+ * quien firma por ella; el número de pedido no da acceso a nada por sí solo. Dinámica: depende de la sesión.
+ */
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'panel.payouts.debts.result' });
+  return { title: t('metaTitle'), robots: { index: false, follow: false } };
+}
+
+const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
+
+export default async function DebtPaymentResultPage({ params, searchParams }: { params: Promise<{ locale: Locale; orgSlug: string }>; searchParams: Promise<{ pedido?: string | string[] }> }) {
+  const { locale, orgSlug } = await params;
+  setRequestLocale(locale);
+  const { actor, organization } = await requirePanelAccess(locale, orgSlug);
+  const t = await getTranslations({ locale, namespace: 'panel.payouts.debts.result' });
+  const order = first((await searchParams).pedido);
+  const result = DEBT_PAYMENT_ORDER_PATTERN.test(order) ? await loadDebtPaymentResult(getPrisma(), actor, organization.id, order) : null;
+  const back = (
+    <Link href={`/panel/${organization.slug}/liquidaciones#deudas`} className="tactile-btn w-fit" data-testid="debt-result-back">
+      {t('back')}
+    </Link>
+  );
+  if (!result) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8">
+        <EmptyState icon="🔎" title={t('notFound.title')} description={t('notFound.text')} headingLevel={1} action={back} />
+      </div>
+    );
+  }
+  const tone = result.status === 'COMPLETED' ? 'border-varsity-emerald bg-emerald-50 text-emerald-950' : result.status === 'PENDING' ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-red-300 bg-red-50 text-red-950';
+  return (
+    <section className="korum-trust-vault mx-auto flex max-w-2xl flex-col gap-4 px-4 py-8" aria-labelledby="debt-result-title" data-testid="debt-result">
+      <h1 id="debt-result-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+        {t(`titles.${result.status}`)}
+      </h1>
+      <p role="status" className={`rounded-xl border-2 p-3 font-semibold ${tone}`} data-testid={`debt-result-${result.status}`}>
+        {/* Un pago que llega cuando ya no se debía nada no ha bajado ninguna deuda: se dice así, y que se devuelve entero. */}
+        {t(result.status === 'COMPLETED' && result.appliedCents === 0 ? 'texts.COMPLETED_NOTHING' : `texts.${result.status}`)}
+      </p>
+      <dl className="mobile-stack grid gap-2 rounded-2xl border border-varsity-navy/15 bg-white p-4 font-corp tabular-nums sm:grid-cols-2">
+        <dt className="font-bold text-ink-soft">{t('order')}</dt>
+        <dd className="wrap-break-word font-extrabold text-varsity-navy sm:text-end">{result.order}</dd>
+        <dt className="font-bold text-ink-soft">{t('method')}</dt>
+        <dd className="font-extrabold text-varsity-navy sm:text-end">{t(`methods.${result.method}`)}</dd>
+        <dt className="font-bold text-ink-soft">{t('amount')}</dt>
+        <dd className="sm:text-end">
+          <CurrencyText cents={result.amountCents} className="font-extrabold text-varsity-navy" />
+        </dd>
+        {result.status === 'COMPLETED' ? (
+          <>
+            <dt className="font-bold text-ink-soft">{t('applied')}</dt>
+            <dd className="sm:text-end" data-testid="debt-result-applied">
+              <CurrencyText cents={result.appliedCents} className="font-extrabold text-varsity-navy" />
+            </dd>
+          </>
+        ) : null}
+        {result.status === 'COMPLETED' && result.excessCents > 0 ? (
+          <>
+            <dt className="font-bold text-ink-soft">{t(result.excessRefunded ? 'excessRefunded' : 'excessPending')}</dt>
+            <dd className="sm:text-end" data-testid="debt-result-excess">
+              <CurrencyText cents={result.excessCents} className="font-extrabold text-varsity-navy" />
+            </dd>
+          </>
+        ) : null}
+        <dt className="font-bold text-ink-soft">{t('outstanding')}</dt>
+        <dd className="sm:text-end" data-testid="debt-result-outstanding">
+          <CurrencyText cents={result.outstandingCents} className="font-extrabold text-varsity-navy" />
+        </dd>
+      </dl>
+      {result.status === 'COMPLETED' && result.excessCents > 0 ? <p className="text-sm text-ink">{t('excessWhy')}</p> : null}
+      {result.status === 'COMPLETED' ? <p className="text-sm text-ink-soft">{t('receipt')}</p> : null}
+      {result.status === 'PENDING' ? (
+        <Link href={{ pathname: `/panel/${organization.slug}/liquidaciones/pago-deuda`, query: { pedido: result.order } }} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4" data-testid="debt-result-refresh">
+          {t('refresh')}
+        </Link>
+      ) : null}
+      {back}
+    </section>
+  );
+}

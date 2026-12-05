@@ -417,7 +417,11 @@ export function entityArguments(slug: string): Record<string, unknown[]> {
     changeSponsorModeAction: [slug, { mode: 'ADVERTISING', declaresVatInvoicing: true }],
     setSponsorThanksAction: [slug, { enabled: true }],
     requestFundPayoutAction: [slug, { purpose: 'Destino escrito por la entidad A para un dinero que no es suyo.' }],
-    sendToKorumAction: [slug, 'es', { subject: 'Consulta de prueba de intrusión', message: 'Un mensaje que no debe llegar en nombre de otra entidad.' }],
+    // Sprint 5.20c2: pagar la deuda de otra entidad, pedir que se le descuente entera y confirmar en el simulador un pago suyo.
+    payDebtAction: [slug, 'es', { debtId: null, amountCents: 500, method: 'CARD' }],
+    setDebtFullDeductionAction: [slug, { on: true }],
+    settleSimulatedDebtPaymentAction: [{ orgSlug: slug, locale: 'es', order: 'KE0123456789ABCDEF', approve: true }],
+    sendToKorumAction: [slug, 'es', { topic: 'DEBT_AGREEMENT', subject: 'Consulta de prueba de intrusión', message: 'Un mensaje que no debe llegar en nombre de otra entidad.' }],
     // Sprint 5.10d: pedir o anular la baja de otra entidad.
     requestEntityExitAction: [slug, { confirm: true }],
     cancelEntityExitAction: [slug, { confirm: true }],

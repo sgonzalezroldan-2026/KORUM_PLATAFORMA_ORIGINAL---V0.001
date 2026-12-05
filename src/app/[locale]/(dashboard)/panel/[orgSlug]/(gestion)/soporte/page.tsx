@@ -21,11 +21,16 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
   return { title: t('metaTitle') };
 }
 
-export default async function SupportPage({ params }: { params: Promise<{ locale: Locale; orgSlug: string }> }) {
+export default async function SupportPage({ params, searchParams }: { params: Promise<{ locale: Locale; orgSlug: string }>; searchParams: Promise<{ acuerdo?: string | string[] }> }) {
   const { locale, orgSlug } = await params;
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
-  const [view, t, format] = await Promise.all([loadSupportInbox(getPrisma(), actor, organization.id), getTranslations({ locale, namespace: 'panel.support' }), getFormatter({ locale })]);
+  const agreement = (await searchParams).acuerdo;
+  const [view, t, format] = await Promise.all([
+    loadSupportInbox(getPrisma(), actor, organization.id, { agreement: typeof agreement === 'string' ? agreement.slice(0, 16) : undefined }),
+    getTranslations({ locale, namespace: 'panel.support' }),
+    getFormatter({ locale })
+  ]);
   const canAct = !actor.isSuperadmin && actor.memberships.some((membership) => membership.organizationId === organization.id && (membership.role === 'DIRECTOR' || membership.role === 'COSIGNER'));
 
   return (
@@ -72,7 +77,17 @@ export default async function SupportPage({ params }: { params: Promise<{ locale
             {t('korum.title')}
           </h2>
           <p className="max-w-3xl text-ink-soft">{t('korum.intro')}</p>
-          <SupportKorumForm orgSlug={organization.slug} canAct={canAct} />
+          {view.agreementReference && canAct ? (
+            <p className="max-w-3xl rounded-xl border-2 border-amber-300 bg-amber-50 p-3 font-semibold text-amber-950" data-testid="support-agreement-hint">
+              {t('korum.agreementHint', { reference: view.agreementReference })}
+            </p>
+          ) : null}
+          <SupportKorumForm
+            key={view.agreementReference ?? 'none'}
+            orgSlug={organization.slug}
+            canAct={canAct}
+            preset={view.agreementReference ? { topic: 'DEBT_AGREEMENT', subject: t('korum.agreementSubject', { reference: view.agreementReference }) } : undefined}
+          />
           <h3 className="font-corp text-lg font-extrabold text-varsity-navy">{t('korum.sentTitle')}</h3>
           {view.sent.length === 0 ? (
             <p className="text-ink-soft" data-testid="support-sent-empty">

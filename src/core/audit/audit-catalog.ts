@@ -92,6 +92,18 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'entity_debt.written_off',
     'entity_debt.extended',
     'entity_debt.block_lifted',
+    // Pago desde el panel y «descontad toda la deuda» (Sprint 5.20c2, decisiones 188, 201 a 203).
+    'entity_debt.payment_started',
+    'entity_debt.payment_completed',
+    'entity_debt.payment_failed',
+    'entity_debt.payment_excess_refunded',
+    'entity_debt.payment_excess_refunded_after_chargeback',
+    'entity_debt.payment_refund_rejected',
+    'entity_debt.payment_refund_unknown',
+    'entity_debt.payment_charged_back',
+    'entity_debt.full_deduction_on',
+    'entity_debt.full_deduction_off',
+    'entity_debt.full_deduction_cleared',
     'payout.invoice_opened',
     'payout.invoice_uploaded',
     'payout.signatures_rejected',
@@ -244,6 +256,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     // Baja y suspensión (Sprint 5.10d): la entidad ve en su registro quién, cuándo y por qué.
     'organization.suspended',
     'organization.suspension_lifted',
+    // Una deuda pagada que no levanta la suspensión porque KORUM ya anunció el cierre de la entidad (Sprint 5.20c2, decisión 206).
+    'entity_debt.suspension_kept',
     'organization.suspension_funds_decided',
     'organization.suspension_fund_released',
     'organization.closure_announced',

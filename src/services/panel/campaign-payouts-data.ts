@@ -8,6 +8,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadCampaignPayoutRows, openPayoutChallengeOf } from '@/repositories/campaign-payout.repository';
 import { listSigners } from '@/repositories/organization.repository';
 import type { SessionActor } from '@/repositories/tenant-guard';
+import { DEBT_PAYMENT_PENDING_MINUTES } from '@/core/finance/entity-debt-payment-rules';
 import { loadDebtRules } from '@/services/debts/entity-debts';
 import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
@@ -152,6 +153,21 @@ export interface EntityDebtView {
   blocksPublishing: boolean;
   /** Vencida, pero el Super-Admin levantó su bloqueo (decisión 194). */
   blockLifted: boolean;
+  /** La factura del cargo, que ya lleva su IVA (Sprint 5.20c2, decisión 188): se cita antes de pagar. `null` en lo reclamado tras un contracargo, que no lleva IVA. */
+  invoiceNumber: string | null;
+}
+
+/** Un pago de deuda desde el panel (Sprint 5.20c2): en curso, cobrado o devuelto por el banco. Su número de pedido es el del justificante. */
+export interface DebtPaymentView {
+  id: number;
+  order: string;
+  status: 'PENDING' | 'COMPLETED' | 'CHARGEBACK';
+  method: 'CARD' | 'BIZUM';
+  amountCents: number;
+  appliedCents: number;
+  excessCents: number;
+  excessRefunded: boolean;
+  at: string;
 }
 
 export interface DebtSummaryView {
@@ -161,6 +177,14 @@ export interface DebtSummaryView {
   /** La etapa con la que se cobra hoy de cada liquidación (la de la deuda más antigua, decisión 191); `null` sin deudas. */
   collectionStage: DebtStage | null;
   rules: DebtRules;
+  /** «Descontad toda la deuda» (decisión 202): cada liquidación descuenta todo lo que pueda hasta saldarla. */
+  fullDeduction: boolean;
+  /** Una liquidación de campaña espera firmas: pagar cambia lo que se descuenta de ella (hay que pedirla de nuevo) y la marca no se puede cambiar. */
+  payoutPending: boolean;
+  /** Un pago empezado hace menos de 30 minutos y sin respuesta de PAYCOMET: no se empieza otro (`DEBT_PAYMENT_PENDING_MINUTES`). */
+  paymentInProgress: DebtPaymentView | null;
+  /** Los pagos cobrados o devueltos por el banco, del más nuevo al más antiguo (los últimos 20). */
+  payments: DebtPaymentView[];
 }
 
 export interface CampaignPayoutsView {
@@ -323,8 +347,8 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
   );
   const rules = debtRules ?? (await loadDebtRules(db));
   const governing = governingDebt(rows.debts);
-  const collectionStage = governing ? debtStage(governing, now, rules) : null;
-  const governingFull = governing ? fullCollectionAt(governing, rules) : null;
+  const collectionStage = governing ? debtStage(governing, now) : null;
+  const governingFull = governing ? fullCollectionAt(governing) : null;
   const debtViews = rows.debts.map((row): EntityDebtView => ({
     id: row.id,
     reference: debtReference(row.id),
@@ -337,14 +361,40 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
     outstandingCents: row.outstandingCents,
     noticeAt: row.noticeAt.toISOString(),
     dueAt: row.dueAt.toISOString(),
-    fullCollectionFrom: fullCollectionShownFrom(governingFull ?? fullCollectionAt(row, rules)).toISOString(),
-    stage: displayedDebtStage(debtStage(row, now, rules), collectionStage ?? 'IN_TERM'),
+    fullCollectionFrom: fullCollectionShownFrom(governingFull ?? fullCollectionAt(row)).toISOString(),
+    stage: displayedDebtStage(debtStage(row, now), collectionStage ?? 'IN_TERM'),
     blocksPublishing: debtBlocksPublishing({ ...row, settledAt: null }, now),
-    blockLifted: row.publishBlockLiftedAt !== null && now.getTime() > row.dueAt.getTime()
+    blockLifted: row.publishBlockLiftedAt !== null && now.getTime() > row.dueAt.getTime(),
+    invoiceNumber: row.entityRefundCharge?.invoices[0]?.invoiceNumber ?? null
   }));
+  const payments = rows.debtPayments.map(
+    (row): DebtPaymentView => ({
+      id: row.id,
+      order: row.paycometOrder,
+      status: row.status === 'PENDING' || row.status === 'CHARGEBACK' ? row.status : 'COMPLETED',
+      method: row.paymentMethod === 'BIZUM' ? 'BIZUM' : 'CARD',
+      amountCents: row.amountCents,
+      appliedCents: row.appliedCents,
+      excessCents: row.excessCents,
+      excessRefunded: row.excessRefundedAt !== null,
+      at: (row.chargebackAt ?? row.completedAt ?? row.createdAt).toISOString()
+    })
+  );
+  const inProgressSince = now.getTime() - DEBT_PAYMENT_PENDING_MINUTES * 60_000;
+  const paymentInProgress = payments.find((payment) => payment.status === 'PENDING' && new Date(payment.at).getTime() > inProgressSince) ?? null;
   return {
     ready,
-    debts: { debts: debtViews, outstandingCents: debtViews.reduce((sum, debt) => sum + debt.outstandingCents, 0), publishBlocked: debtViews.some((debt) => debt.blocksPublishing), collectionStage, rules },
+    debts: {
+      debts: debtViews,
+      outstandingCents: debtViews.reduce((sum, debt) => sum + debt.outstandingCents, 0),
+      publishBlocked: debtViews.some((debt) => debt.blocksPublishing),
+      collectionStage,
+      rules,
+      fullDeduction: rows.organization.debtFullDeductionAt !== null,
+      payoutPending: rows.ready.some((initiative) => initiative.payout?.status === 'PENDING_DOUBLE_CHECK'),
+      paymentInProgress,
+      payments: payments.filter((payment) => payment.status !== 'PENDING')
+    },
     history,
     charges,
     chargeTotals: rows.chargeTotals,

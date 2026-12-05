@@ -37,10 +37,15 @@ export interface EntityStandingView {
   suspensions: SuspensionView[];
   entitySuspension: SuspensionView | null;
   exit: ExitView | null;
+  /**
+   * Le queda alguna deuda vencida sin pagar (Sprint 5.20c2). Solo entonces pagarla levanta sola la suspensión por deuda vencida: si el Super-Admin le amplió el
+   * plazo, ya no queda nada vencido que pagar y la suspensión la levanta él (decisión 206).
+   */
+  hasOverdueDebt: boolean;
 }
 
-export async function loadEntityStandingView(db: Db, organizationId: string): Promise<EntityStandingView> {
-  const [suspensions, exit] = await Promise.all([
+export async function loadEntityStandingView(db: Db, organizationId: string, now: Date = new Date()): Promise<EntityStandingView> {
+  const [suspensions, exit, overdueDebts] = await Promise.all([
     db.organizationSuspension.findMany({
       where: { organizationId, liftedAt: null },
       orderBy: [{ initiativeId: { sort: 'asc', nulls: 'first' } }, { id: 'asc' }],
@@ -58,7 +63,8 @@ export async function loadEntityStandingView(db: Db, organizationId: string): Pr
     db.organizationExit.findFirst({
       where: { organizationId, status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } },
       select: { id: true, origin: true, status: true, requestedAt: true, closureReason: true, closureShortNotice: true, closureEffectiveAt: true, downloadEndsAt: true }
-    })
+    }),
+    db.entityDebt.count({ where: { organizationId, settledAt: null, dueAt: { lt: now } } })
   ]);
   const views: SuspensionView[] = suspensions.map((row) => ({
     id: row.id,
@@ -79,7 +85,8 @@ export async function loadEntityStandingView(db: Db, organizationId: string): Pr
           status: exit.status as ExitView['status'],
           cancellable: exit.origin === 'ENTITY' && exitIsCancellable(exit.status)
         }
-      : null
+      : null,
+    hasOverdueDebt: overdueDebts > 0
   };
 }
 

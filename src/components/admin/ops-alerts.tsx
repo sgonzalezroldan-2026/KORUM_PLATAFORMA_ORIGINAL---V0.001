@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { EmptyState } from '@/components/ui/empty-state';
 import { chargebackReference } from '@/core/finance/chargeback-review-rules';
+import { formatCents, type MoneyLocale } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import type { ConsoleAlert, ConsoleJobRun } from '@/repositories/console.repository';
 import { BlockedMoneyAlert } from './blocked-money-alert';
@@ -60,6 +61,21 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                     {`. ${t(alert.invoice.manual ? 'alerts.invoicePending.manual' : 'alerts.invoicePending.retry')}`}
                   </span>
                 ) : null}
+                {alert.debtChargeback ? (
+                  <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="debt-chargeback-detail">
+                    {[
+                      alert.debtChargeback.refund?.kind === 'REFUNDED_TWICE'
+                        ? t('alerts.debtChargeback.refundedTwice', { amount: formatCents(alert.debtChargeback.refund.amountCents, locale as MoneyLocale) })
+                        : alert.debtChargeback.refund?.kind === 'REFUND_IN_FLIGHT'
+                          ? t('alerts.debtChargeback.refundInFlight')
+                          : null,
+                      alert.debtChargeback.liftedSuspensions > 0 ? t('alerts.debtChargeback.suspensionLifted', { count: alert.debtChargeback.liftedSuspensions }) : null,
+                      alert.debtChargeback.fullDeductionOff ? t('alerts.debtChargeback.fullDeductionOff') : null
+                    ]
+                      .filter((text): text is string => text !== null)
+                      .join(' ')}
+                  </span>
+                ) : null}
                 {alert.stuckNotice ? (
                   <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="stuck-notice-detail">
                     {t(`alerts.stuckNotice.${alert.stuckNotice.notice}`, { order: alert.stuckNotice.order ?? '—' })}
@@ -81,6 +97,14 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
               <Link href="/admin/deudas#abiertas" className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-debt-link">
                 {t('alerts.debt.open')}
               </Link>
+            ) : alert.type === 'ENTITY_DEBT_PAYMENT_CHARGEBACK' ? (
+              // El banco devolvió un pago de deuda: la deuda ya ha vuelto sola. Si con ese pago se levantó una suspensión, decide el Super-Admin si vuelve; después la cierra.
+              <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+                <Link href="/admin/deudas#abiertas" className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-debt-payment-link">
+                  {t('alerts.debt.open')}
+                </Link>
+                <ResolveAlertButton alertId={alert.id} describedBy={`alert-title-${alert.id}`} />
+              </div>
             ) : alert.heldRefundId !== null ? (
               // Una devolución parcial retenida se libera o se anula en «Contracargos»; si ya no está retenida (se devolvió), se cierra con el botón.
               <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
@@ -94,7 +118,7 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
             ) : alert.invoice?.kind === 'PENDING' ? (
               alert.invoice.manual ? <InvoiceManualAlert alertId={alert.id} describedBy={`alert-title-${alert.id}`} /> : null
             ) : (alert.type === 'REFUND_STUCK' || alert.type === 'INVOICE_STUCK') && alert.resolvableId !== null ? (
-              <StuckResolver alertType={alert.type} id={alert.resolvableId} />
+              <StuckResolver alertType={alert.type} id={alert.resolvableId} debtPayment={alert.debtPayment} />
             ) : (
               <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-start">
                 {alert.requeueTemplate !== null ? <RequeueEmailsButton alertId={alert.id} describedBy={`alert-title-${alert.id}`} /> : null}

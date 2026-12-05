@@ -19,6 +19,7 @@ import { inTransaction, type Db } from '@/lib/db';
 import type { RequestMeta } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
 import { queueDebtAdjustedNotice } from '@/services/debts/debt-notices';
+import { clearFullDeductionIfSettledInTx } from '@/services/debts/debt-standing';
 import { RectificationNotAllowedError, rectifyByDifference } from '@/services/invoicing/invoice.service';
 import type { InvoicingContext } from '@/services/payments/sponsor-fee-invoice';
 import { auditWho } from './global-rules.service';
@@ -209,6 +210,8 @@ export async function adjustEntityDebt(
       }
     });
     const { outstandingCents } = await tx.entityDebt.findUniqueOrThrow({ where: { id: debt.id }, select: { outstandingCents: true } });
+    // Si con esto la entidad ya no debe nada, «Descontad toda la deuda» se quita sola (decisión 202). La suspensión por deuda vencida no: la levanta el Super-Admin.
+    if (outstandingCents === 0) await clearFullDeductionIfSettledInTx(tx, debt.organizationId);
     await writeAudit(tx, {
       ...who,
       organizationId: debt.organizationId,

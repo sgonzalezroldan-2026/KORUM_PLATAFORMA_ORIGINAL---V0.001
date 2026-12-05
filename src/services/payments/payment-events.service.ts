@@ -19,6 +19,8 @@ import { clearPartialRefundClaimInTx } from './partial-refunds';
 import type { PaymentNotification } from './payment-provider';
 import { markGoalReached } from './goal-reached';
 import { completeSponsorshipInTx, type InvoicingContext } from './sponsorship-events';
+import { isDebtPaymentOrder } from '@/core/finance/entity-debt-payment-rules';
+import { applyDebtPaymentNotification } from '@/services/debts/debt-payment-events';
 
 /**
  * Efecto de cada notificación de la entidad de pago, dentro de la transacción del webhook: el asiento y los contadores se confirman
@@ -236,6 +238,8 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
 }
 
 export async function applyPaymentNotification(tx: Db, notification: PaymentNotification, receivedAt: Date, options: PaymentEventOptions = {}): Promise<void> {
+  // El pago de una deuda desde el panel (pedido `KE`, Sprint 5.20c2) no es una aportación: tiene su propio camino.
+  if (isDebtPaymentOrder(notification.order)) return applyDebtPaymentNotification(tx, notification, receivedAt);
   const occurredAt = notification.occurredAt ?? receivedAt;
   switch (notification.kind) {
     case 'PAYMENT_COMPLETED':

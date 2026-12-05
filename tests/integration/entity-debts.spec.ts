@@ -333,7 +333,7 @@ describe('QA-PAY20 · se descuenta de las liquidaciones (decisión 191)', () => 
     expect(afterSecond.outstandingCents).toBeGreaterThan(100);
 
     // En el cobro entero, una venta de 1 € se la lleva la deuda entera: la plataforma la cierra sin firmas y sin dinero para la entidad.
-    const fullAt = new Date(fullCollectionAt(debt, RULES).getTime() + HOUR);
+    const fullAt = new Date(fullCollectionAt(debt).getTime() + HOUR);
     const fourth = await eventIn(organization.id, 100, 'Mercadillo solidario');
     await buyTicket(fourth.id);
     await reachDate(fourth.id);
@@ -404,7 +404,7 @@ describe('QA-PAY20 · avisos y alerta del cobro entero (decisión 190)', () => {
       before7: new Date(debt.dueAt.getTime() - 6 * DAY - 12 * HOUR),
       before1: new Date(debt.dueAt.getTime() - 12 * HOUR),
       overdue: new Date(debt.dueAt.getTime() + HOUR),
-      full: new Date(fullCollectionAt(debt, RULES).getTime() + HOUR)
+      full: new Date(fullCollectionAt(debt).getTime() + HOUR)
     };
     // Antes de los 15 días no hay nada nuevo que decir.
     await runDebtSweep(db, new Date(debt.noticeAt.getTime() + 3 * DAY), 50);
@@ -603,7 +603,7 @@ describe('QA-PAY20 · el Super-Admin la rebaja, deja de reclamarla, amplía el p
     const { actor } = await verifiedSuperadmin(db);
     const farDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(Date.now() + 200 * DAY));
     await adjustEntityDebt(db, actor, older.id, { action: 'EXTEND', dueOn: farDay, explanation: EXPLANATION });
-    const newerFull = new Date(fullCollectionAt(newer, RULES).getTime() + HOUR);
+    const newerFull = new Date(fullCollectionAt(newer).getTime() + HOUR);
     await runDebtSweep(db, newerFull, 50);
     const sent = (await db.outboxMessage.findMany({ where: { organizationId: organization.id, userId: null, payloadJson: { path: ['debtId'], equals: newer.id } }, select: { idempotencyKey: true } })).map((message) => message.idempotencyKey);
     expect(sent.some((key) => key.includes(':overdue:'))).toBe(true);

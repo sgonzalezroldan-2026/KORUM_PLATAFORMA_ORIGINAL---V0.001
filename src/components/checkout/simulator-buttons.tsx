@@ -4,7 +4,10 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { useHydrated } from '@/components/ui/use-hydrated';
 
-/** Botones del simulador de pagos: confirman o rechazan el pago y llevan a la pantalla de resultado, como la vuelta de Paycomet. */
+/**
+ * Botones del simulador de pagos: confirman o rechazan el pago y llevan a la pantalla de resultado, como la vuelta de Paycomet. El pago de una deuda desde el panel
+ * (Sprint 5.20c2) no tiene iniciativa ni firma en el enlace: lo comprueba la sesión de quien firma.
+ */
 export function SimulatorButtons({
   orgSlug,
   initiativeId,
@@ -13,10 +16,10 @@ export function SimulatorButtons({
   settle
 }: {
   orgSlug: string;
-  initiativeId: number;
+  initiativeId?: number;
   order: string;
-  signature: string;
-  settle: (input: unknown) => Promise<{ url: string } | null>;
+  signature?: string;
+  settle: (input: unknown) => Promise<{ url: string } | { status: 'REJECTED'; reason: string } | null>;
 }) {
   const t = useTranslations('portal.simulator');
   const locale = useLocale();
@@ -28,7 +31,7 @@ export function SimulatorButtons({
     startTransition(async () => {
       try {
         const result = await settle({ orgSlug, initiativeId, locale, order, signature, approve });
-        if (result) window.location.assign(result.url);
+        if (result && 'url' in result) window.location.assign(result.url);
         else setFailed(true);
       } catch {
         setFailed(true);
