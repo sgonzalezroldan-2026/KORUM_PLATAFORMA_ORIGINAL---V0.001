@@ -40,7 +40,7 @@ export async function loadSplitsToResolve(db: Db): Promise<SplitToResolve[]> {
       where: { status: 'SENDING' },
       orderBy: { id: 'asc' },
       take: LIMIT,
-      select: { id: true, payoutId: true, amountCents: true, sentAt: true, contribution: { select: { paycometOrder: true } }, payout: { select: { destinationSplitId: true, organization: { select: { name: true, slug: true } } } } }
+      select: { id: true, payoutId: true, amountCents: true, debtCents: true, sentAt: true, contribution: { select: { paycometOrder: true } }, payout: { select: { destinationSplitId: true, organization: { select: { name: true, slug: true } } } } }
     })
   ]);
   const view = (kind: SplitToResolve['kind'], row: (typeof campaign)[number]): SplitToResolve => ({
@@ -54,7 +54,7 @@ export async function loadSplitsToResolve(db: Db): Promise<SplitToResolve[]> {
     destinationSplitId: row.payout.destinationSplitId,
     sentAt: row.sentAt?.toISOString() ?? null
   });
-  return [...campaign.map((row) => view('CAMPAIGN', row)), ...fund.map((row) => view('FUND', row))];
+  return [...campaign.map((row) => view('CAMPAIGN', row)), ...fund.map((row) => view('FUND', { ...row, amountCents: row.amountCents - row.debtCents }))];
 }
 
 export type SplitResolutionResult = { status: 'RESOLVED'; done: boolean } | { status: 'NOT_SENDING' };

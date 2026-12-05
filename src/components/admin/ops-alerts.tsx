@@ -76,6 +76,11 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                       .join(' ')}
                   </span>
                 ) : null}
+                {alert.suspendedForDebtOnly ? (
+                  <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="suspended-debt-only-detail">
+                    {t('alerts.suspendedFunds.debtOnly')}
+                  </span>
+                ) : null}
                 {alert.stuckNotice ? (
                   <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="stuck-notice-detail">
                     {t(`alerts.stuckNotice.${alert.stuckNotice.notice}`, { order: alert.stuckNotice.order ?? '—' })}

@@ -12,7 +12,7 @@ import { GlobalRulesRejectedError } from '@/services/admin/global-rules.service'
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { refundContribution } from '@/services/payments/payment-reversals';
-import { createInitiative, createOrganization, createTestClient, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
  * Sprint 5.20a3 contra PostgreSQL real (N26, N39, N47; decisiones 72 y 175 a 178):
@@ -68,13 +68,27 @@ async function paidDonation(organizationId: string, initiativeId: number, amount
 const refundFeeJournals = (contributionId: number) => db.ledgerJournal.count({ where: { kind: 'REFUND_FEE', contributionId } });
 
 describe('QA-PAY25 · coste por devolución de PAYCOMET (decisión 175)', () => {
-  it('el motor de reglas lo guarda con el Super-Admin verificado, sin pisar a otra persona y con su auditoría', async () => {
+  it('el motor de reglas lo guarda con el Super-Admin verificado, sin pisar a otra persona y con su auditoría; es una tarifa: se avisa a quien no tiene uno propio (decisión 208)', async () => {
     const { actor } = await verifiedSuperadmin(db, new Date(), 'rules.refund_fee_update');
+    // Dos entidades con su firmante: una sigue el coste general y la otra tiene el suyo (Sprint 5.20c2b, N56).
+    const general = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED' });
+    const own = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED', refundFeeCents: 40 });
+    for (const organization of [general, own]) {
+      const signer = await createUser(db, { twoFactorEnabled: true });
+      await db.organizationMember.create({ data: { organizationId: organization.id, userId: signer.id, role: 'DIRECTOR' } });
+    }
+    const notices = (organizationId: string) => db.outboxMessage.findMany({ where: { organizationId, templateKey: 'tariff.changed' }, select: { payloadJson: true } });
+    const startedAt = new Date();
     try {
       expect(await saveRefundFee(db, actor, { feeCents: 35, expectedCents: 0 })).toBe(true);
       expect((await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } })).refundFeeCents).toBe(35);
       const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'rules.refund_fee_updated', actorUserId: actor.userId }, orderBy: { id: 'desc' } });
-      expect(audit.metadataJson).toEqual({ changes: { refundFeeCents: { from: 0, to: 35 } } });
+      expect(audit.metadataJson).toEqual({ changes: { refundFeeCents: { from: 0, to: 35 } }, emailsQueued: '[redactado]' });
+      // La que sigue el general recibe el aviso con el cambio y mueve su «vigentes desde»; la que tiene el suyo, no.
+      expect(await notices(general.id)).toEqual([{ payloadJson: expect.objectContaining({ scope: 'GLOBAL', changes: [{ key: 'refundFeeCents', from: 0, to: 35 }] }) }]);
+      expect(await notices(own.id)).toEqual([]);
+      expect((await db.organization.findUniqueOrThrow({ where: { id: general.id } })).tariffsChangedAt?.getTime()).toBeGreaterThanOrEqual(startedAt.getTime());
+      expect((await db.organization.findUniqueOrThrow({ where: { id: own.id } })).tariffsChangedAt).toBeNull();
       // Lo mismo otra vez no cambia nada ni deja otra auditoría; con lo que se veía antes, otra persona ya lo cambió.
       expect(await saveRefundFee(db, actor, { feeCents: 35, expectedCents: 35 })).toBe(false);
       await expect(saveRefundFee(db, actor, { feeCents: 50, expectedCents: 0 })).rejects.toMatchObject({ reason: 'STALE' });
@@ -83,6 +97,8 @@ describe('QA-PAY25 · coste por devolución de PAYCOMET (decisión 175)', () => 
       expect(await db.auditLog.count({ where: { action: 'rules.refund_fee_updated', actorUserId: actor.userId } })).toBe(1);
     } finally {
       await db.globalConfig.update({ where: { id: 'GLOBAL' }, data: { refundFeeCents: 0 } });
+      // Los avisos de este cambio global se quedan sin enviar en la base compartida: fuera, para no contar en otras pruebas.
+      await db.outboxMessage.deleteMany({ where: { templateKey: 'tariff.changed', status: 'PENDING', createdAt: { gte: startedAt } } });
     }
   });
 

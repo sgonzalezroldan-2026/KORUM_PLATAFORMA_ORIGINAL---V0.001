@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { announceClosureAction, cancelClosureAction, openBlockedCopyAction, suspendEntityAction } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
-import { addDays, BLOCKED_COPY_PURPOSES, SUSPENSION_REASONS, suspensionHidesPublic, FACTS_MAX, FACTS_MIN, CLOSURE_SHORT_NOTICES, shortNoticeFits, type SuspensionReason } from '@/core/entity/standing-rules';
+import { addDays, BLOCKED_COPY_PURPOSES, reasonFitsScope, SUSPENSION_REASONS, suspensionHidesPublic, FACTS_MAX, FACTS_MIN, CLOSURE_SHORT_NOTICES, shortNoticeFits, type SuspensionReason } from '@/core/entity/standing-rules';
 import { madridIsoDate } from '@/core/studio/studio-draft';
 import { ActionOutcome, FIELD, OUTLINE, PRIMARY, useEntityAction } from './entity-action';
 
@@ -15,11 +15,17 @@ export function SuspendForm({ organizationId, initiatives, entitySuspended }: { 
   const { run, pending, outcome, failed, t } = useEntityAction();
   const id = useId();
   const [scope, setScope] = useState(entitySuspended ? (initiatives[0] ? String(initiatives[0].id) : '') : '');
-  const [reason, setReason] = useState<SuspensionReason>('KYB_DOCUMENTS');
+  const [reason, setReason] = useState<SuspensionReason | ''>('KYB_DOCUMENTS');
   const [facts, setFacts] = useState('');
   const [deadline, setDeadline] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const factsOk = facts.trim().length >= FACTS_MIN && facts.trim().length <= FACTS_MAX;
+  // El alcance que se ve y se envía: el elegido si sigue en la lista (tras suspender una campaña, esa ya no está y la lista vuelve a la primera opción).
+  const scopes = [...(entitySuspended ? [] : ['']), ...initiatives.map((initiative) => String(initiative.id))];
+  const effectiveScope = scopes.includes(scope) ? scope : (scopes[0] ?? '');
+  // El motivo, solo si cabe en ese alcance: la deuda vencida suspende solo a toda la entidad. Si no cabe, hay que elegir otro (nunca se cambia sin decirlo).
+  const effectiveReason = reason !== '' && reasonFitsScope(reason, effectiveScope === '') ? reason : '';
+  const ready = confirmed && factsOk && effectiveReason !== '';
   // El plazo, entre mañana y un año (el servidor lo vuelve a comprobar).
   const today = new Date();
   const minDay = madridIsoDate(addDays(today, 1));
@@ -32,7 +38,8 @@ export function SuspendForm({ organizationId, initiatives, entitySuspended }: { 
       data-testid="standing-suspend-form"
       onSubmit={(event) => {
         event.preventDefault();
-        run(() => suspendEntityAction({ organizationId, initiativeId: scope, reason, facts, correctionDeadline: deadline }), t('standing.suspend.done'), () => {
+        if (effectiveReason === '') return;
+        run(() => suspendEntityAction({ organizationId, initiativeId: effectiveScope, reason: effectiveReason, facts, correctionDeadline: deadline }), t('standing.suspend.done'), () => {
           setFacts('');
           setDeadline('');
           setConfirmed(false);
@@ -42,7 +49,17 @@ export function SuspendForm({ organizationId, initiatives, entitySuspended }: { 
       <h3 className="font-corp text-lg font-extrabold text-varsity-navy">{t('standing.suspend.title')}</h3>
       <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor={`${id}-scope`}>
         {t('standing.suspend.scope')}
-        <select id={`${id}-scope`} className={FIELD} value={scope} onChange={(event) => setScope(event.target.value)} data-testid="standing-scope">
+        <select
+          id={`${id}-scope`}
+          className={FIELD}
+          value={effectiveScope}
+          onChange={(event) => {
+            setScope(event.target.value);
+            // La deuda vencida solo suspende a toda la entidad: al elegir una campaña, ese motivo deja de estar en la lista y hay que elegir otro.
+            if (reason !== '' && !reasonFitsScope(reason, event.target.value === '')) setReason('');
+          }}
+          data-testid="standing-scope"
+        >
           {entitySuspended ? null : <option value="">{t('standing.suspend.scopeEntity')}</option>}
           {initiatives.map((initiative) => (
             <option key={initiative.id} value={String(initiative.id)}>
@@ -53,16 +70,29 @@ export function SuspendForm({ organizationId, initiatives, entitySuspended }: { 
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor={`${id}-reason`}>
         {t('standing.suspend.reason')}
-        <select id={`${id}-reason`} className={FIELD} value={reason} onChange={(event) => setReason(event.target.value as SuspensionReason)} data-testid="standing-reason" aria-describedby={`${id}-visibility`}>
-          {SUSPENSION_REASONS.map((value) => (
+        <select
+          id={`${id}-reason`}
+          className={FIELD}
+          value={effectiveReason}
+          onChange={(event) => setReason(event.target.value as SuspensionReason)}
+          aria-invalid={effectiveReason === ''}
+          data-testid="standing-reason"
+          aria-describedby={`${id}-visibility`}
+        >
+          {effectiveReason === '' ? (
+            <option value="" disabled>
+              {t('standing.suspend.reasonPick')}
+            </option>
+          ) : null}
+          {SUSPENSION_REASONS.filter((value) => reasonFitsScope(value, effectiveScope === '')).map((value) => (
             <option key={value} value={value}>
               {t(`standing.reasons.${value}`)}
             </option>
           ))}
         </select>
       </label>
-      <p id={`${id}-visibility`} className="text-sm text-ink-soft" data-testid="standing-visibility">
-        {t(suspensionHidesPublic(reason) ? 'standing.suspend.hides' : 'standing.suspend.keeps')}
+      <p id={`${id}-visibility`} className={effectiveReason === '' ? 'text-sm font-semibold text-varsity-navy' : 'text-sm text-ink-soft'} aria-live="polite" data-testid="standing-visibility">
+        {effectiveReason === '' ? t('standing.suspend.reasonReset') : t(suspensionHidesPublic(effectiveReason) ? 'standing.suspend.hides' : 'standing.suspend.keeps')}
       </p>
       <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor={`${id}-facts`}>
         {t('standing.suspend.facts')}
@@ -80,10 +110,10 @@ export function SuspendForm({ organizationId, initiatives, entitySuspended }: { 
         <span>{t('standing.suspend.confirm')}</span>
       </label>
       <ActionOutcome outcome={outcome} failed={failed} />
-      <button type="submit" className={`${PRIMARY} w-fit`} disabled={pending || !confirmed || !factsOk} aria-describedby={confirmed && factsOk ? undefined : `${id}-needs`} data-testid="standing-suspend-submit">
+      <button type="submit" className={`${PRIMARY} w-fit`} disabled={pending || !ready} aria-describedby={ready ? undefined : `${id}-needs`} data-testid="standing-suspend-submit">
         {t('standing.suspend.submit')}
       </button>
-      {confirmed && factsOk ? null : (
+      {ready ? null : (
         <p id={`${id}-needs`} className="text-xs text-ink-soft">
           {t('standing.suspend.needs')}
         </p>

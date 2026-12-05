@@ -86,6 +86,8 @@ describe('QA-C05 · catálogos de traducción', () => {
     const SAME_IN_CATALAN = new Set([
       // Tarifas aceptadas (Sprint 5.18): «Meta» y el patrón «{from} → {to}» se escriben igual en catalán.
       'audit.dossier.terms.goal', 'email.tariff.facts.goal', 'email.tariff.changed.fromTo',
+      // Umbrales de deuda (Sprint 5.20c2b): el mismo patrón.
+      'email.debt.rulesChanged.fromTo',
       // Equipo que firma (Sprint 5.2): «Cofirma» se escribe igual en catalán (el término que usa la propia sección).
       'admin.org360.seats.role.COSIGNER', 'email.signer.handover.seat.COSIGNER', 'panel.approvals.doubleCheck.roles.COSIGNER', 'panel.settings.team.seat.COSIGNER', 'panel.signers.role.COSIGNER',
       // Buzón de ideas y logros (Sprint 3.6): «Compartir», «Foto» y «Publicar foto» se escriben igual en catalán.
@@ -161,7 +163,7 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Facturas (Sprint 5.20b): «Total» es igual en inglés y «{number} · {date}» es un patrón.
       'admin.org360.invoices.pdf', 'email.invoice.numberValue', 'invoiceDocument.total',
       // Tarifas aceptadas (Sprint 5.18): el patrón «{from} → {to}» no tiene texto traducible.
-      'email.tariff.changed.fromTo',
+      'email.tariff.changed.fromTo', 'email.debt.rulesChanged.fromTo',
       // Pie de página (Sprint 5.10a): «Cookies» se escribe igual en inglés.
       'nav.legal.cookies',
       // Consola (Sprint 5.2): el guion, «Total» y las unidades son iguales en inglés.

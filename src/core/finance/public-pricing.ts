@@ -20,6 +20,8 @@ export interface PublicPricing {
   sponsorFeeBps: number;
   gatewayPctBps: number;
   gatewayFixedCents: number;
+  /** Coste de PAYCOMET por cada devolución que provoca la entidad (decisiones 175 y 208; desde el Sprint 5.20c2b, una tarifa que se ve en la página de precios). */
+  refundFeeCents: number;
   /** «Gastos de gestión digital» de las entradas: fijo + porcentaje sobre el precio. */
   ticketFeeFixedCents: number;
   ticketFeeBps: number;
@@ -48,6 +50,7 @@ export interface GlobalConfigPricingRow {
   sponsorFeeBps: number;
   gatewayPctBps: number;
   gatewayFixedCents: number;
+  refundFeeCents: number;
   ticketFeeFixedCents: number;
   ticketFeeBps: number;
   voucherFeeFixedCents: number;
@@ -69,6 +72,7 @@ export function publicPricingFromGlobalConfig(row: GlobalConfigPricingRow): Publ
     sponsorFeeBps: row.sponsorFeeBps,
     gatewayPctBps: row.gatewayPctBps,
     gatewayFixedCents: row.gatewayFixedCents,
+    refundFeeCents: row.refundFeeCents,
     ticketFeeFixedCents: row.ticketFeeFixedCents,
     ticketFeeBps: row.ticketFeeBps,
     voucherFeeFixedCents: row.voucherFeeFixedCents,
@@ -94,6 +98,7 @@ export const DEFAULT_PUBLIC_PRICING: PublicPricing = {
   sponsorFeeBps: 1500,
   gatewayPctBps: 100,
   gatewayFixedCents: 9,
+  refundFeeCents: 0,
   ticketFeeFixedCents: 45,
   ticketFeeBps: 200,
   voucherFeeFixedCents: 45,

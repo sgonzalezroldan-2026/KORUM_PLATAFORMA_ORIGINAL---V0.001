@@ -22,7 +22,7 @@ import { cancelFundPayout, requestFundPayout, requestFundSignature } from '@/ser
  */
 
 export type FundActionResult =
-  | { status: 'OK'; expiresAt?: string; executed?: boolean }
+  | { status: 'OK'; expiresAt?: string; executed?: boolean; debtCollectedCents?: number; closedByDebt?: boolean }
   | { status: 'ERROR'; reason: ActivityFundRejection | DoubleCheckBlock | 'FORBIDDEN' | 'LINK_NOT_SENT' };
 
 async function run(orgSlug: string, operation: (context: { actor: SessionActor; organizationId: string }, db: ReturnType<typeof getPrisma>) => Promise<FundActionResult>): Promise<FundActionResult> {
@@ -51,13 +51,16 @@ function dispatchSoon(ids: number[]): void {
   );
 }
 
-/** Pide la liquidación del Fondo con su destino y envía a quien la pide su enlace de firma. Si el enlace no sale, la liquidación queda pedida igualmente. */
+/**
+ * Pide la liquidación del Fondo con su destino y envía a quien la pide su enlace de firma. Si el enlace no sale, la liquidación queda pedida igualmente. Si la
+ * deuda de la entidad con KORUM se la lleva entera (Sprint 5.20c2b), la plataforma la cierra sin firmas y no hay enlace.
+ */
 export async function requestFundPayoutAction(orgSlug: string, payload: unknown): Promise<FundActionResult> {
   return run(orgSlug, async ({ actor, organizationId }, db) => {
     try {
-      const { receipt } = await requestFundPayout(db, getEnv().DATA_HMAC_SECRET, actor, organizationId, payload);
+      const { receipt, debtCollectedCents, closedByDebt } = await requestFundPayout(db, getEnv().DATA_HMAC_SECRET, actor, organizationId, payload);
       if (receipt) dispatchSoon([receipt.notificationId]);
-      return { status: 'OK', ...(receipt ? { expiresAt: receipt.expiresAt.toISOString() } : {}) };
+      return { status: 'OK', ...(receipt ? { expiresAt: receipt.expiresAt.toISOString() } : {}), ...(debtCollectedCents > 0 ? { debtCollectedCents } : {}), ...(closedByDebt ? { closedByDebt } : {}) };
     } catch (error) {
       // La liquidación ya existe: si lo que falló es el enlace (límite de peticiones…), se dice, y se puede volver a pedir desde la propia liquidación.
       if (error instanceof DoubleCheckNotAllowedError) return { status: 'ERROR', reason: 'LINK_NOT_SENT' };

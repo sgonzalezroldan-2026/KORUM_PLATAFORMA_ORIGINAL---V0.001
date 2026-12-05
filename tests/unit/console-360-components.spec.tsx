@@ -1,12 +1,15 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
+import es from '../../messages/es.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OrgCategories } from '@/components/admin/org-categories';
 import { OrgKybReview } from '@/components/admin/org-kyb-review';
 import { OrgSeats } from '@/components/admin/org-seats';
 import { OrgTariffsForm, parseTariffText, toInputText } from '@/components/admin/org-tariffs-form';
 import { InitiativePopup } from '@/components/admin/initiative-popup';
+import { SuspendForm } from '@/components/admin/org-standing-forms';
 import { RequeueEmailsButton } from '@/components/admin/alert-actions';
 import { ToastProvider } from '@/components/ui/toast-provider';
 import type { TariffValues } from '@/core/admin/org-360-rules';
@@ -26,13 +29,17 @@ vi.mock('@/i18n/navigation', () => ({
 }));
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
-const entityActions = { reviewKybAction: vi.fn(), releaseCifAction: vi.fn(), saveTariffsAction: vi.fn(), setCategoryRuleAction: vi.fn(), addCategoryAction: vi.fn() };
+const entityActions = { reviewKybAction: vi.fn(), releaseCifAction: vi.fn(), saveTariffsAction: vi.fn(), setCategoryRuleAction: vi.fn(), addCategoryAction: vi.fn(), suspendEntityAction: vi.fn() };
 vi.mock('@/app/[locale]/(superadmin)/admin/entidades/actions', () => ({
   reviewKybAction: (...args: unknown[]) => entityActions.reviewKybAction(...args),
   releaseCifAction: (...args: unknown[]) => entityActions.releaseCifAction(...args),
   saveTariffsAction: (...args: unknown[]) => entityActions.saveTariffsAction(...args),
   setCategoryRuleAction: (...args: unknown[]) => entityActions.setCategoryRuleAction(...args),
-  addCategoryAction: (...args: unknown[]) => entityActions.addCategoryAction(...args)
+  addCategoryAction: (...args: unknown[]) => entityActions.addCategoryAction(...args),
+  suspendEntityAction: (...args: unknown[]) => entityActions.suspendEntityAction(...args),
+  announceClosureAction: vi.fn(),
+  cancelClosureAction: vi.fn(),
+  openBlockedCopyAction: vi.fn()
 }));
 const consoleActions = { requeueEmailsAction: vi.fn(), loadInitiativePopupAction: vi.fn(), executeSelfBoostAction: vi.fn(), fixTariffAction: vi.fn(), resolveAlertAction: vi.fn(), resolveStuckAction: vi.fn(), setGatewayCoverAction: vi.fn() };
 vi.mock('@/app/[locale]/(superadmin)/admin/actions', () => ({
@@ -542,5 +549,44 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
     await open(popupView(), locale);
     expect(screen.getByRole('heading', { name: 'Patio cubierto' })).toBeInTheDocument();
     expect(screen.getByTestId('boost-start').textContent).toMatch(/150/);
+  });
+});
+
+describe('Sprint 5.20c2b · suspender: el alcance y el motivo que se envían son los que se ven', () => {
+  it('la deuda vencida solo suspende a toda la entidad: al elegir una campaña hay que elegir otro motivo, con aviso y sin poder enviar hasta hacerlo', async () => {
+    entityActions.suspendEntityAction.mockResolvedValue({ status: 'DONE' });
+    renderAll(<SuspendForm organizationId="org-1" initiatives={[{ id: 7, title: 'Huerto escolar' }]} entitySuspended={false} />);
+    const reason = screen.getByTestId('standing-reason');
+    await userEvent.selectOptions(reason, 'OVERDUE_DEBT');
+    await userEvent.selectOptions(screen.getByTestId('standing-scope'), '7');
+    expect(reason).toHaveValue('');
+    expect(reason).toHaveAttribute('aria-invalid', 'true');
+    expect(within(reason).queryByRole('option', { name: 'Deuda vencida con KORUM sin pagar' })).toBeNull();
+    expect(screen.getByTestId('standing-visibility')).toHaveTextContent('la deuda vencida solo puede suspender a toda la entidad');
+    fireEvent.change(screen.getByTestId('standing-facts'), { target: { value: 'Hechos comprobados de esta campaña.' } });
+    await userEvent.click(screen.getByTestId('standing-suspend-confirm'));
+    expect(screen.getByTestId('standing-suspend-submit')).toBeDisabled();
+    await userEvent.selectOptions(reason, 'FRAUD');
+    expect(screen.getByTestId('standing-suspend-submit')).toBeEnabled();
+    await userEvent.click(screen.getByTestId('standing-suspend-submit'));
+    expect(entityActions.suspendEntityAction).toHaveBeenCalledWith(expect.objectContaining({ organizationId: 'org-1', initiativeId: '7', reason: 'FRAUD' }));
+  });
+
+  it('si la campaña elegida deja de estar en la lista (se acaba de suspender), se ve y se envía la primera opción, y vuelve la deuda vencida', async () => {
+    entityActions.suspendEntityAction.mockResolvedValue({ status: 'DONE' });
+    const view = renderAll(<SuspendForm organizationId="org-1" initiatives={[{ id: 7, title: 'Huerto escolar' }, { id: 8, title: 'Toldos' }]} entitySuspended={false} />);
+    await userEvent.selectOptions(screen.getByTestId('standing-scope'), '7');
+    view.rerender(
+      <NextIntlClientProvider locale="es" messages={es}>
+        {withToasts(<SuspendForm organizationId="org-1" initiatives={[{ id: 8, title: 'Toldos' }]} entitySuspended={false} />)}
+      </NextIntlClientProvider>
+    );
+    expect(screen.getByTestId('standing-scope')).toHaveValue('');
+    expect(within(screen.getByTestId('standing-reason')).getByRole('option', { name: 'Deuda vencida con KORUM sin pagar' })).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByTestId('standing-reason'), 'OVERDUE_DEBT');
+    fireEvent.change(screen.getByTestId('standing-facts'), { target: { value: 'Deuda vencida sin pagar desde hace un mes.' } });
+    await userEvent.click(screen.getByTestId('standing-suspend-confirm'));
+    await userEvent.click(screen.getByTestId('standing-suspend-submit'));
+    expect(entityActions.suspendEntityAction).toHaveBeenCalledWith(expect.objectContaining({ initiativeId: '', reason: 'OVERDUE_DEBT' }));
   });
 });

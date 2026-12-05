@@ -1,7 +1,8 @@
 import { autoDeliveryChargeRange, autoDeliveryDueAt, autoDeliveryIsDue } from '@/core/payouts/auto-delivery-rules';
-import { ActivityFundError, planFundPayout, type ActivityFundRejection, type FundPlan } from '@/core/sponsors/activity-fund-rules';
+import { ActivityFundError, allocateFundDebt, planFundPayout, type ActivityFundRejection, type FundPlan } from '@/core/sponsors/activity-fund-rules';
 import { inTransaction, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
+import { fundDebtCollection, lockOutstandingDebts } from '@/services/debts/entity-debts';
 import { approveAutoFundInTx, approveSignedFundInTx, fundSignedApprovalReady } from '@/services/payments/activity-fund-approval';
 import { executeFundPayout, type FundExecutionStatus } from '@/services/payments/activity-fund-payout.service';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
@@ -27,6 +28,9 @@ import { lockInitiativesInOrder } from './sponsor-money';
  *   cubría, si lo hay. Solo si el Fondo ya no tiene lo que se firmó (un contracargo) o algún cobro suyo pasó sus 90 días, se anula y sigue la automática.
  * - **Lo que ya no se puede repartir** (un cobro fuera de su ventana o deshecho) no entra y no adelanta la entrega de lo demás: lo sigue viendo la consola
  *   con su alerta `ACTIVITY_FUND_WINDOW`.
+ * - **La deuda con KORUM se descuenta primero** (Sprint 5.20c2b, decisiones 205 y 207), con los mismos umbrales que una liquidación de campaña y dentro de
+ *   lo que nace: el importe, lo descontado y su reparto por cobros, del más antiguo al más nuevo. Si se lo lleva todo, la plataforma la cierra sin enviar
+ *   nada. Con la entidad suspendida solo por una deuda vencida, se descuenta todo lo que quepa y sale solo si eso levanta la suspensión.
  */
 
 export type FundAutoDelivery =
@@ -73,7 +77,7 @@ async function approveWithItsSignatures(tx: Db, payoutId: number, deps: AutoDeli
   try {
     return (await approveSignedFundInTx(tx, payoutId, deps.secret, now)).approved;
   } catch (error) {
-    if (error instanceof ActivityFundError && (error.reason === 'FUND_CHANGED' || error.reason === 'WINDOW_EXPIRED')) return false;
+    if (error instanceof ActivityFundError && (error.reason === 'FUND_CHANGED' || error.reason === 'WINDOW_EXPIRED' || error.reason === 'DEBT_CHANGED')) return false;
     throw error;
   }
 }
@@ -84,6 +88,8 @@ async function approveInOneTransaction(db: Db, organizationId: string, deps: Aut
   const origins = await originsOf(db, [...(await fundBalancesOf(db, organizationId)).map((entry) => entry.contributionId), ...waiting.map((split) => split.contributionId)]);
   return inTransaction(db, async (tx) => {
     await lockInitiativesInOrder(tx, origins, now);
+    // El mismo orden que una liquidación de campaña: campañas, deudas, entidad.
+    await lockOutstandingDebts(tx, organizationId, now);
     await tx.organization.update({ where: { id: organizationId }, data: { updatedAt: now } });
     const plan = planFundPayout(await fundBalancesOf(tx, organizationId), now);
     const dueAt = dueAtOf(plan);
@@ -99,16 +105,21 @@ async function approveInOneTransaction(db: Db, organizationId: string, deps: Aut
         if (await approveWithItsSignatures(tx, pending.id, deps, now)) return { payoutId: pending.id, replacedPayoutId: null, automatic: false };
         await cancelPendingFundPayout(tx, pending.id, 'AUTO_DELIVERY', now);
       }
+      // Lo que se descuenta de la deuda, con las deudas ya bloqueadas: la aprobación lo vuelve a calcular y tiene que dar lo mismo.
+      const debt = await fundDebtCollection(tx, organizationId, plan.amountCents, now);
+      const splits = allocateFundDebt(plan.splits, debt.collectedCents);
       const created = await tx.activityFundPayout.create({
         data: {
           organizationId,
           amountCents: plan.amountCents,
+          debtCollectedCents: debt.collectedCents,
+          closedByDebtAt: debt.collectedCents === plan.amountCents ? now : null,
           // Sin destino escrito ni quién la pidió: es lo que la distingue, y la base de datos no admite una mezcla.
           purpose: null,
           requestedById: null,
           autoDeliveredAt: now,
           createdAt: now,
-          splits: { create: plan.splits.map((split) => ({ sponsorId: split.sponsorId, contributionId: split.contributionId, amountCents: split.amountCents, createdAt: now })) }
+          splits: { create: splits.map((split) => ({ sponsorId: split.sponsorId, contributionId: split.contributionId, amountCents: split.amountCents, debtCents: split.debtCents, createdAt: now })) }
         },
         select: { id: true }
       });

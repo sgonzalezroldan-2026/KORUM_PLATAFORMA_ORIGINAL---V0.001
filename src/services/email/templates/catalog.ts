@@ -32,7 +32,7 @@ import { gatewayCovered, gatewayUncovered } from './definitions-gateway-cover';
 import { orgStanding } from './definitions-standing';
 import { activityFundAutoDelivered, activityFundReleased, orgGeneralEmailChanged, payoutAutoDelivered, payoutReleased } from './definitions-releases';
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
-import { debtAdjusted, debtCollected, debtCreated, debtFullCollection, debtOverdue, debtPaymentChargedBack, debtPaymentReceived, debtReminder } from './definitions-debts';
+import { debtAdjusted, debtCollected, debtCreated, debtFullCollection, debtFundCollected, debtOverdue, debtPaymentChargedBack, debtPaymentReceived, debtReminder, debtRulesChanged } from './definitions-debts';
 import { initiativeAchievementPhotos, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
 import { eventCancelledBuyer, eventChanged, eventDateReached, eventRescheduledBuyer, gateRefundedPassUsed } from './definitions-events';
 import { expiredDecisionReminder, initiativeExpiredDecided, initiativeExpiredSupporter, initiativeRefundingSupporter, initiativeResizeClosed, initiativeResizePoll, initiativeResizeResult } from './definitions-resize';
@@ -162,9 +162,11 @@ const ENTRIES = [
   register('debt.overdue', debtOverdue),
   register('debt.fullCollection', debtFullCollection),
   register('debt.collected', debtCollected),
+  register('debt.fundCollected', debtFundCollected),
   register('debt.adjusted', debtAdjusted),
   register('debt.paymentReceived', debtPaymentReceived),
   register('debt.paymentChargedBack', debtPaymentChargedBack),
+  register('debt.rulesChanged', debtRulesChanged),
   register('gateway.covered', gatewayCovered),
   register('gateway.uncovered', gatewayUncovered),
   register('payout.released', payoutReleased),

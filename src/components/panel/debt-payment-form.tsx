@@ -146,15 +146,18 @@ export function DebtPaymentForm({ orgSlug, debts, payoutPending }: { orgSlug: st
           </label>
         ))}
       </fieldset>
-      <div className="flex flex-col gap-2 rounded-xl border border-varsity-navy/20 bg-slate-50 p-3 text-sm text-ink" aria-live="polite" data-testid="debt-pay-summary">
+      <div className="flex flex-col gap-2 rounded-xl border border-varsity-navy/20 bg-slate-50 p-3 text-sm text-ink" data-testid="debt-pay-summary">
         <p className="font-bold text-varsity-navy">{t('before')}</p>
-        {remaining !== null && amountCents !== null ? (
-          <p className="font-corp tabular-nums" data-testid="debt-pay-settles">
-            {remaining === 0
-              ? t(target === 'ALL' ? 'settlesAll' : 'settlesOne', { amount: money(amountCents), reference: chosen[0]?.reference ?? '' })
-              : t(target === 'ALL' ? 'remainsAll' : 'remainsOne', { amount: money(amountCents), remaining: money(remaining), reference: chosen[0]?.reference ?? '' })}
-          </p>
-        ) : null}
+        {/* Solo la línea que cambia con el importe es región viva (N70): un lector de pantalla no relee la caja entera con cada tecla. */}
+        <div aria-live="polite" aria-atomic="true">
+          {remaining !== null && amountCents !== null ? (
+            <p className="font-corp tabular-nums" data-testid="debt-pay-settles">
+              {remaining === 0
+                ? t(target === 'ALL' ? 'settlesAll' : 'settlesOne', { amount: money(amountCents), reference: chosen[0]?.reference ?? '' })
+                : t(target === 'ALL' ? 'remainsAll' : 'remainsOne', { amount: money(amountCents), remaining: money(remaining), reference: chosen[0]?.reference ?? '' })}
+            </p>
+          ) : null}
+        </div>
         {target === 'ALL' && debts.length > 1 ? <p>{t('oldestFirst')}</p> : null}
         {vatLines.map((line) => (
           <p key={line} data-testid="debt-pay-vat">

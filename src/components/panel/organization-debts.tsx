@@ -17,6 +17,9 @@ const STAGE_STYLE = { IN_TERM: 'bg-slate-100 text-slate-900', OVERDUE: 'bg-amber
  * Desde el Sprint 5.20c2, quien firma la paga desde aquí (decisiones 188 y 201), pide que se descuente entera de las liquidaciones (decisión 202) o pide un acuerdo
  * a KORUM por el buzón prioritario, citando la deuda; y ve sus pagos con su justificante. El Super-Admin lo ve sin poder pagar. Si ya no se debe nada pero hay
  * pagos, se enseñan igual.
+ *
+ * Desde el Sprint 5.20c2b dice si los umbrales son los particulares de la entidad (decisión 209) y, suspendida por una deuda vencida, que cada liquidación descuenta
+ * primero toda la deuda que quepa (decisión 207).
  */
 export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { orgSlug: string; locale: Locale; summary: DebtSummaryView; canAct: boolean }) {
   if (summary.debts.length === 0 && summary.payments.length === 0 && summary.paymentInProgress === null) return null;
@@ -43,6 +46,16 @@ export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { 
             inTerm: formatBps(rules.inTermBps, locale),
             overdue: formatBps(rules.overdueBps, locale)
           })}
+        </p>
+      ) : null}
+      {summary.debts.length > 0 && summary.ownRules ? (
+        <p className="max-w-3xl text-sm text-ink-soft" data-testid="organization-debts-own-rules">
+          {t('ownRules')}
+        </p>
+      ) : null}
+      {summary.suspendedForDebt ? (
+        <p className="max-w-3xl rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="organization-debts-suspended">
+          {t('suspendedForDebt')}
         </p>
       ) : null}
       {summary.publishBlocked ? (

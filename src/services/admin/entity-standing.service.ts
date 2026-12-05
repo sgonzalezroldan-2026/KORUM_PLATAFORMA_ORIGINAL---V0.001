@@ -7,6 +7,7 @@ import {
   fundReleaseSchema,
   liftSuspensionSchema,
   parseCorrectionDeadline,
+  reasonFitsScope,
   shortNoticeFits,
   suspendSchema,
   suspensionHidesPublic
@@ -35,6 +36,7 @@ export type StandingRejection =
   | 'ENTITY_CLOSED'
   | 'INITIATIVE_NOT_LIVE'
   | 'ALREADY_SUSPENDED'
+  | 'NO_OVERDUE_DEBT'
   | 'NOT_SUSPENDED'
   | 'ALREADY_DECIDED'
   | 'NOT_IN_SCOPE'
@@ -84,6 +86,7 @@ export interface StandingResult {
 export async function suspendEntity(db: Db, actor: VerifiedSuperadminActor, raw: unknown, now: Date = new Date()): Promise<StandingResult> {
   assertVerifiedSuperadmin(actor, 'organization.suspend', now);
   const input = parse(suspendSchema, raw);
+  if (!reasonFitsScope(input.reason, input.initiativeId === undefined)) throw new StandingRejectedError('INVALID', ['initiativeId']);
   const deadline = parseCorrectionDeadline(input.correctionDeadline, now);
   if (deadline === 'INVALID') throw new StandingRejectedError('INVALID', ['correctionDeadline']);
   const supportEmail = await korumSupportEmail(db);
@@ -92,6 +95,10 @@ export async function suspendEntity(db: Db, actor: VerifiedSuperadminActor, raw:
       await revalidateActor(tx, actor, 'organization.suspend', now);
       const organization = await lockOrganization(tx, input.organizationId, now);
       if (organization.archivedAt) throw new StandingRejectedError('ENTITY_CLOSED');
+      // Por una deuda vencida solo si la hay (decisión 207): una suspensión así sin nada vencido no se levantaría al pagar ni dejaría liquidar.
+      if (input.reason === 'OVERDUE_DEBT' && (await tx.entityDebt.count({ where: { organizationId: input.organizationId, settledAt: null, dueAt: { lt: now } } })) === 0) {
+        throw new StandingRejectedError('NO_OVERDUE_DEBT', ['reason']);
+      }
       let initiativeTitle: string | undefined;
       if (input.initiativeId !== undefined) {
         const initiative = await tx.initiative.findFirst({ where: { id: input.initiativeId, organizationId: input.organizationId }, select: { status: true, title: true } });

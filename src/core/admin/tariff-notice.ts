@@ -7,6 +7,8 @@
  *   aportación voluntaria (la deciden las familias), la gestión de Mi Hucha (tiene su propio aviso de 30 días, decisión 87) ni los plazos.
  * - **A quién afecta:** la pasarela, los límites y el modo de los tramos y los meses de validez del exento se leen de las reglas globales en todas las entidades;
  *   el resto es una copia que solo tienen igual a la global las entidades sin tarifa propia.
+ * - **Coste por devolución (Sprint 5.20c2b, decisión 208):** desde que la entidad paga las devoluciones que provoca (Sprint 5.20b2), también es una tarifa. Se lee
+ *   de las reglas globales salvo en las entidades con uno propio (decisión 187), que no reciben su cambio global.
  */
 
 export const TARIFF_NOTICE_KEYS = [
@@ -30,12 +32,13 @@ export const TARIFF_NOTICE_KEYS = [
   'exemptLimitCents',
   'exemptionValidityMonths',
   'exemptCapPerCampaignCents',
-  'exemptCapPerCampaignBps'
+  'exemptCapPerCampaignBps',
+  'refundFeeCents'
 ] as const;
 export type TariffNoticeKey = (typeof TARIFF_NOTICE_KEYS)[number];
 
 /** Las que se leen de las reglas globales en todas las entidades, también en las de tarifa propia. */
-export const GLOBAL_ONLY_NOTICE_KEYS: ReadonlySet<TariffNoticeKey> = new Set<TariffNoticeKey>(['bracketMode', 't1MaxCents', 't2MaxCents', 'gatewayPctBps', 'gatewayFixedCents', 'exemptionValidityMonths']);
+export const GLOBAL_ONLY_NOTICE_KEYS: ReadonlySet<TariffNoticeKey> = new Set<TariffNoticeKey>(['bracketMode', 't1MaxCents', 't2MaxCents', 'gatewayPctBps', 'gatewayFixedCents', 'exemptionValidityMonths', 'refundFeeCents']);
 
 export type TariffNoticeFormat = 'cents' | 'bps' | 'bool' | 'mode' | 'months';
 
@@ -60,7 +63,8 @@ export const TARIFF_NOTICE_FORMAT: Record<TariffNoticeKey, TariffNoticeFormat> =
   exemptLimitCents: 'cents',
   exemptionValidityMonths: 'months',
   exemptCapPerCampaignCents: 'cents',
-  exemptCapPerCampaignBps: 'bps'
+  exemptCapPerCampaignBps: 'bps',
+  refundFeeCents: 'cents'
 };
 
 export type TariffNoticeValue = number | boolean | string;

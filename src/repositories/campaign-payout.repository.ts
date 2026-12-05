@@ -1,6 +1,7 @@
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { READINESS_INITIATIVE_SELECT } from '@/services/payouts/payout-readiness';
+import { hasDebtSuspension } from './entity-standing';
 import { authorizeTenant, type SessionActor } from './tenant-guard';
 
 /**
@@ -40,8 +41,24 @@ const PAYOUT_VIEW = {
 
 export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'payout.read', targetType: 'Organization' });
-  const [organization, ready, history, charges, chargeTotals, debts, debtPayments] = await Promise.all([
-    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { legalName: true, kybStatus: true, archivedAt: true, paycometSplitId: true, signatureMode: true, generalEmail: true, debtFullDeductionAt: true } }),
+  const [organization, ready, history, charges, chargeTotals, debts, debtPayments, fundPending, debtSuspended] = await Promise.all([
+    db.organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      select: {
+        legalName: true,
+        kybStatus: true,
+        archivedAt: true,
+        paycometSplitId: true,
+        signatureMode: true,
+        generalEmail: true,
+        debtFullDeductionAt: true,
+        debtTermDays: true,
+        debtFullCollectionDays: true,
+        debtSmallCents: true,
+        debtInTermBps: true,
+        debtOverdueBps: true
+      }
+    }),
     db.initiative.findMany({
       where: { organizationId, status: 'GOAL_REACHED' },
       orderBy: [{ firstPayinAt: 'asc' }, { id: 'asc' }],
@@ -105,9 +122,13 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
       orderBy: { id: 'desc' },
       take: PAYOUT_HISTORY_SHOWN,
       select: { id: true, paycometOrder: true, status: true, paymentMethod: true, amountCents: true, appliedCents: true, excessCents: true, excessRefundedAt: true, completedAt: true, chargebackAt: true, createdAt: true }
-    })
+    }),
+    // Una liquidación del Fondo pedida también descuenta la deuda (Sprint 5.20c2b): mientras espera firmas, «Descontad toda la deuda» no se cambia.
+    db.activityFundPayout.count({ where: { organizationId, status: 'PENDING_DOUBLE_CHECK' } }),
+    // Suspendida por una deuda vencida, cada liquidación descuenta primero toda la deuda que quepa (decisión 207).
+    hasDebtSuspension(db, organizationId)
   ]);
-  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all }, debts, debtPayments };
+  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all }, debts, debtPayments, fundPayoutPending: fundPending > 0, debtSuspended };
 }
 
 /** Enlace de firma vigente de esta persona para la liquidación (para decirle que ya lo tiene en su email y hasta cuándo vale). */

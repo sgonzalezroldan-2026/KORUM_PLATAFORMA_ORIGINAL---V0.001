@@ -358,13 +358,22 @@ test('los umbrales de las deudas en el motor de reglas: lo imposible no se guard
     const block = page.getByTestId('debt-rules');
     await server(block).toBeVisible();
     await expect(block.getByTestId('debt-rules-status')).toContainText('Plazo de 30 días desde el aviso; pasados 60 días se cobra entera.');
-    // El cobro entero antes del plazo no se guarda.
-    await block.getByTestId('debt-rules-fullCollectionDays').fill('20');
+    // El cobro entero el mismo día que el plazo no se guarda (por encima del suelo de 30 días, decisión 209).
+    await block.getByTestId('debt-rules-fullCollectionDays').fill('30');
     await block.getByTestId('debt-rules-save').click();
     await expect(block.getByTestId('debt-rules-fullCollectionDays')).toHaveAttribute('aria-invalid', 'true');
     await expect(block.getByText('El cobro entero tiene que llegar después del plazo para pagar.')).toBeVisible();
     await expect(block.getByTestId('debt-rules-fullCollectionDays')).toBeFocused();
     await block.getByTestId('debt-rules-fullCollectionDays').fill('75');
+    // Endurecer alguno avisa a las entidades que siguen los generales y pide el motivo (decisión 210).
+    await block.getByTestId('debt-rules-termDays').fill('20');
+    await expect(block.getByTestId('debt-rules-notice')).toContainText('Un umbral queda más exigente');
+    await block.getByTestId('debt-rules-save').click();
+    await expect(block.getByTestId('debt-rules-explanation')).toHaveAttribute('aria-invalid', 'true');
+    await expect(block.getByTestId('debt-rules-explanation-error')).toContainText('Escribe el motivo');
+    await expect(block.getByTestId('debt-rules-explanation')).toBeFocused();
+    await block.getByTestId('debt-rules-termDays').fill('30');
+    await expect(block.getByTestId('debt-rules-notice')).toContainText('Ningún umbral queda más exigente');
     await block.getByTestId('debt-rules-inTermBps').fill('20');
     await block.getByTestId('debt-rules-save').click();
     await server(block.getByTestId('debt-rules-status')).toContainText('pasados 75 días se cobra entera');

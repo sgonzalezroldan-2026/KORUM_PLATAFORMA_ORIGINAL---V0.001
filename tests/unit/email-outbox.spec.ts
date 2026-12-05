@@ -131,10 +131,20 @@ const SAMPLES: Record<string, unknown> = {
   'debt.overdue': { debtId: 9, initiativeId: 7, origin: 'CHARGEBACK_CLAIM', amountCents: 2_500, dueAt: '2027-01-03T22:59:00.000Z' },
   'debt.fullCollection': { debtId: 9, initiativeId: 7, origin: 'CHARGEBACK_CLAIM', amountCents: 2_500, dueAt: '2027-01-03T22:59:00.000Z' },
   'debt.collected': { initiativeId: 7, payoutId: 12, collectedCents: 1_000, netPaidCents: 40_000, outstandingCents: 2_210 },
+  // Lo descontado de una liquidación del Fondo de actividades (Sprint 5.20c2b).
+  'debt.fundCollected': { fundPayoutId: 5, collectedCents: 1_000, netPaidCents: 24_000, outstandingCents: 2_210 },
   'debt.adjusted': { debtId: 9, initiativeId: 7, change: 'REDUCED', explanation: 'Acordado con la Presidencia tras revisar las devoluciones.', amountCents: 1_000, outstandingCents: 2_210 },
   // Pago de las deudas desde el panel (Sprint 5.20c2, decisiones 188 y 203): justificante y contracargo del pago.
   'debt.paymentReceived': { paymentId: 4, order: 'KE0123456789ABCDEF', method: 'CARD', amountCents: 2_500, appliedCents: 2_000, excessCents: 500, outstandingCents: 1_210, debts: [{ debtId: 9, cents: 2_000 }] },
   'debt.paymentChargedBack': { paymentId: 4, order: 'KE0123456789ABCDEF', amountCents: 2_500, reversedCents: 2_000, paidAt: '2026-12-20T10:00:00.000Z', outstandingCents: 3_210, blocked: true },
+  // Umbrales de deuda propios de una entidad, más exigentes (Sprint 5.20c2b, decisión 209).
+  'debt.rulesChanged': {
+    before: { termDays: 30, fullCollectionDays: 60, smallCents: 10_000, inTermBps: 2_500, overdueBps: 5_000 },
+    after: { termDays: 20, fullCollectionDays: 45, smallCents: 10_000, inTermBps: 3_000, overdueBps: 5_000 },
+    stricter: ['termDays', 'fullCollectionDays', 'inTermBps'],
+    own: true,
+    explanation: 'Deudas anteriores pagadas tarde, según las condiciones para entidades (§7.6).'
+  },
   // Medallas que suben solas (Sprint 5.18a).
   'medal.levelUp': { rank: 2, grantCents: 50_000, availableCents: 70_000, campaigns: 2, period: '2026-2027', grantLastDay: '2027-02-28' },
   // Exenciones con plazo (Sprint 5.18a2): lo que hay sin comisión y hasta cuándo, y el recordatorio de los 15 días.
@@ -285,6 +295,21 @@ describe('Sprint 5.19a2 · avisos de la entrega automática', () => {
     expect(all.text).toContain('cerrado sin firmas');
     expect(all.text).toContain('ya no debéis nada');
     expect((await render('debt.collected', 'es')).text).toContain('Os quedan por pagar 22,10');
+    const fund = await render('debt.fundCollected', 'es');
+    expect(fund.text).toContain('FA-5');
+    expect(fund.text).toContain('Os quedan por pagar 22,10');
+    const fundAll = await render('debt.fundCollected', 'es', { payload: { ...(SAMPLES['debt.fundCollected'] as object), netPaidCents: 0, outstandingCents: 0 } });
+    expect(fundAll.text).toContain('ya no debéis nada');
+    // Umbrales más exigentes (decisiones 209 y 210): los propios de la entidad o los generales que sigue, siempre con el motivo.
+    const own = await render('debt.rulesChanged', 'es');
+    expect(own.text).toContain('unos umbrales de deuda propios');
+    expect(own.text).toContain('Motivo de KORUM: Deudas anteriores pagadas tarde');
+    const generalText = { es: 'los umbrales de deuda generales', ca: 'els llindars de deute generals', en: 'the general debt thresholds' } as const;
+    for (const locale of ['es', 'ca', 'en'] as const) {
+      const general = await render('debt.rulesChanged', locale, { payload: { ...(SAMPLES['debt.rulesChanged'] as object), own: false, globalRules: true } });
+      expect(general.text).toContain(generalText[locale]);
+      expect(general.text).not.toContain(locale === 'es' ? 'umbrales de deuda propios' : locale === 'ca' ? 'llindars de deute propis' : 'own debt thresholds');
+    }
     const writtenOff = await render('debt.adjusted', 'es', { payload: { ...(SAMPLES['debt.adjusted'] as object), writtenOff: true, outstandingCents: 0 } });
     expect(writtenOff.subject).toContain('deja de reclamaros');
     expect(writtenOff.text).toContain('queda saldada');

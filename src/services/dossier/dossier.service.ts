@@ -221,7 +221,7 @@ async function loadContribution(db: Db, contributionId: number): Promise<Dossier
     }
   });
   const payoutSplits = (await db.escrowPayoutSplit.findMany({ where: { contributionId }, orderBy: { id: 'desc' }, take: DOSSIER_LIST_LIMIT, select: { payoutId: true, amountCents: true, status: true, executedAt: true } })).reverse();
-  const fundSplits = (await db.activityFundSplit.findMany({ where: { contributionId }, orderBy: { id: 'desc' }, take: DOSSIER_LIST_LIMIT, select: { payoutId: true, amountCents: true, status: true, executedAt: true } })).reverse();
+  const fundSplits = (await db.activityFundSplit.findMany({ where: { contributionId }, orderBy: { id: 'desc' }, take: DOSSIER_LIST_LIMIT, select: { payoutId: true, amountCents: true, debtCents: true, status: true, executedAt: true } })).reverse();
   // Solo los avisos con firma válida de ese pedido, y de cada uno solo los campos que firma Paycomet (la tarjeta nunca se guarda en `WebhookEvent`).
   const notices = row.paycometOrder
     ? (await db.webhookEvent.findMany({ where: { signatureValid: true, payloadJson: { path: ['Order'], equals: row.paycometOrder } }, orderBy: { id: 'desc' }, take: DOSSIER_LIST_LIMIT, select: { receivedAt: true, status: true, payloadJson: true } })).reverse()
@@ -245,7 +245,8 @@ async function loadContribution(db: Db, contributionId: number): Promise<Dossier
     }),
     splits: [
       ...payoutSplits.map((split) => ({ source: 'campaign' as const, payoutId: split.payoutId, amountCents: split.amountCents, status: split.status, executedAt: split.executedAt })),
-      ...fundSplits.map((split) => ({ source: 'fund' as const, payoutId: split.payoutId, amountCents: split.amountCents, status: split.status, executedAt: split.executedAt }))
+      // Del Fondo, lo que se envió a la entidad: lo descontado de su deuda con KORUM no sale de PAYCOMET (Sprint 5.20c2b), y un reparto que la deuda se llevó entero no se lista.
+      ...fundSplits.filter((split) => split.amountCents > split.debtCents).map((split) => ({ source: 'fund' as const, payoutId: split.payoutId, amountCents: split.amountCents - split.debtCents, status: split.status, executedAt: split.executedAt }))
     ],
     ...evidence
   };

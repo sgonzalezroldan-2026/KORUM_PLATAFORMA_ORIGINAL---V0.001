@@ -33,8 +33,9 @@ export async function lockTarget(tx: Db, secret: string, target: SignatureTarget
     });
     const account = fund.organization.paycometSplitId;
     // Una entrega automática (Sprint 5.19a2) no lleva destino escrito ni admite firmas: nace y se aprueba en la misma transacción, y aquí está siempre cerrada.
+    // La que la deuda se lleva entera (Sprint 5.20c2b) tampoco: la cierra la plataforma sin firmas, al pedirla o desde la tarea diaria.
     const context = { organizationId: fund.organizationId, targetType: target.targetType, targetId: fund.id, targetDigest: activityFundTargetDigest(secret, fund, account) };
-    return { context, open: fund.status === 'PENDING_DOUBLE_CHECK' && fund.autoDeliveredAt === null, block: account ? null : 'DESTINATION_ACCOUNT_MISSING', signatures: fund.signatures };
+    return { context, open: fund.status === 'PENDING_DOUBLE_CHECK' && fund.autoDeliveredAt === null && fund.closedByDebtAt === null, block: account ? null : 'DESTINATION_ACCOUNT_MISSING', signatures: fund.signatures };
   }
   const payout = await tx.escrowPayout.update({
     where: { id: target.payoutId },

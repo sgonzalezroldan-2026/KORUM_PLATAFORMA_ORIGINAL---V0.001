@@ -7,6 +7,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadActivityFundRows, openFundChallengeOf } from '@/repositories/activity-fund.repository';
 import { listSigners } from '@/repositories/organization.repository';
 import type { SessionActor } from '@/repositories/tenant-guard';
+import { fundDebtCollection } from '@/services/debts/entity-debts';
 import type { DoubleCheckSlot } from './approvals-data';
 
 /**
@@ -19,18 +20,24 @@ export type FundPayoutStatus = 'PENDING_DOUBLE_CHECK' | 'APPROVED' | 'PROCESSING
 export interface FundPayoutView {
   id: number;
   reference: string;
+  /** Todo lo que sale del Fondo. */
   amountCents: number;
+  /** De eso, lo que se descuenta para las deudas de la entidad con KORUM (Sprint 5.20c2b), y lo que recibe la entidad. */
+  debtCollectedCents: number;
+  netCents: number;
+  /** La deuda se lo llevó todo: la plataforma la cerró sin firmas y no salió dinero hacia la entidad. */
+  closedByDebt: boolean;
   /** El destino que escribió la entidad. Vacío en una entrega automática, que no lo lleva. */
   purpose: string | null;
   /** Entrega automática (Sprint 5.19a2, decisión 148): la ordenó la plataforma, sin firmas ni destino escrito, a cinco días del final del plazo de PAYCOMET. */
   automatic: boolean;
   status: FundPayoutStatus;
-  cancelReason: 'WITHDRAWN' | 'FUND_CHANGED' | 'WINDOW_EXPIRED' | 'AUTO_DELIVERY' | null;
+  cancelReason: (typeof CANCEL_REASONS)[number] | null;
   /** Quién la pidió; vacío en una entrega automática. */
   requestedBy: string;
   createdAt: string;
   executedAt: string | null;
-  /** Lo ya enviado a la cuenta de la entidad (repartos hechos). */
+  /** Lo ya enviado a la cuenta de la entidad (repartos hechos, sin lo que se quedó para la deuda). */
   doneCents: number;
   splits: Array<{ sponsor: string; level: SponsorLevel; amountCents: number; done: boolean }>;
 }
@@ -48,10 +55,18 @@ export interface ActivityFundView {
   stuckCents: number;
   /** La entidad puede cobrar: documentos del titular verificados y cuenta destino en Paycomet. */
   payable: boolean;
+  /**
+   * Lo que descontaría hoy para las deudas de la entidad con KORUM una liquidación de lo disponible (Sprint 5.20c2b), y lo que recibiría la entidad; `null` si
+   * no debe nada o no hay nada disponible. Con `netCents` a 0, al pedirla la plataforma la cierra sin firmas y no hacen falta documentos ni cuenta.
+   */
+  debt: { collectedCents: number; netCents: number } | null;
   deposits: Array<{ id: number; sponsor: string; level: SponsorLevel; amountCents: number; createdAt: string; chargedAt: string; origin: string }>;
   pending: (FundPayoutView & { signed: number; slots: DoubleCheckSlot[]; mySlotOpen: boolean; myChallengeExpiresAt: string | null }) | null;
   history: FundPayoutView[];
 }
+
+const CANCEL_REASONS = ['WITHDRAWN', 'FUND_CHANGED', 'WINDOW_EXPIRED', 'AUTO_DELIVERY', 'DEBT_CHANGED'] as const;
+const cancelReasonOf = (reason: string | null): FundPayoutView['cancelReason'] => ((CANCEL_REASONS as readonly string[]).includes(reason ?? '') ? (reason as FundPayoutView['cancelReason']) : null);
 
 type Rows = Awaited<ReturnType<typeof loadActivityFundRows>>;
 type PayoutRow = NonNullable<Rows['pending']> | Rows['history'][number];
@@ -61,14 +76,17 @@ function payoutView(row: PayoutRow): FundPayoutView {
     id: row.id,
     reference: `FA-${row.id}`,
     amountCents: row.amountCents,
+    debtCollectedCents: row.debtCollectedCents,
+    netCents: row.amountCents - row.debtCollectedCents,
+    closedByDebt: row.closedByDebtAt !== null,
     purpose: row.purpose,
     automatic: row.autoDeliveredAt !== null,
     status: row.status,
-    cancelReason: row.cancelReason === 'WITHDRAWN' || row.cancelReason === 'FUND_CHANGED' || row.cancelReason === 'WINDOW_EXPIRED' || row.cancelReason === 'AUTO_DELIVERY' ? row.cancelReason : null,
+    cancelReason: cancelReasonOf(row.cancelReason),
     requestedBy: row.requestedBy?.name ?? '',
     createdAt: row.createdAt.toISOString(),
     executedAt: row.executedAt?.toISOString() ?? null,
-    doneCents: row.splits.filter((split) => split.status === 'DONE').reduce((sum, split) => sum + split.amountCents, 0),
+    doneCents: row.splits.filter((split) => split.status === 'DONE').reduce((sum, split) => sum + split.amountCents - split.debtCents, 0),
     splits: row.splits.map((split) => ({ sponsor: split.sponsor.name, level: split.sponsor.categoryLevel as SponsorLevel, amountCents: split.amountCents, done: split.status === 'DONE' }))
   };
 }
@@ -102,18 +120,25 @@ export async function loadActivityFund(db: KorumPrismaClient, secret: string, ac
       ...payoutView(rows.pending),
       signed: valid.length,
       slots,
-      mySlotOpen: myRole !== null && requiredRoles.includes(myRole) && !iSigned && !evaluation.validRoles.includes(myRole),
+      // La que la deuda se lleva entera no se firma (la cierra la plataforma, `lockTarget`): no se ofrece el enlace.
+      mySlotOpen: rows.pending.closedByDebtAt === null && myRole !== null && requiredRoles.includes(myRole) && !iSigned && !evaluation.validRoles.includes(myRole),
       myChallengeExpiresAt: challenge ? challenge.expiresAt.toISOString() : null
     };
   }
 
+  const availableCents = Math.max(0, plan.amountCents - pendingCents);
+  // Lo que se descontaría hoy: el mismo cálculo que al pedirla (sin bloquear nada; al pedirla y al aprobarla se vuelve a hacer).
+  const collection = availableCents > 0 && !rows.pending ? await fundDebtCollection(db, organizationId, availableCents, now) : null;
+  const debt = collection && collection.collectedCents > 0 ? { collectedCents: collection.collectedCents, netCents: availableCents - collection.collectedCents } : null;
+
   return {
-    availableCents: Math.max(0, plan.amountCents - pendingCents),
+    availableCents,
     deadline: plan.deadline?.toISOString() ?? null,
     autoDeliveryAt: autoDeliveryAt?.toISOString() ?? null,
     autoDeliveryDue: autoDeliveryIsDue(autoDeliveryAt, now),
     stuckCents: plan.stuckCents,
     payable: rows.organization.kybStatus === 'VERIFIED' && rows.organization.paycometSplitId !== null,
+    debt,
     deposits: rows.deposits.map((deposit) => ({
       id: deposit.id,
       sponsor: deposit.sponsor.name,

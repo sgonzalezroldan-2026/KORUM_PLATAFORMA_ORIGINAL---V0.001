@@ -20,6 +20,149 @@
 
 ## Entradas
 
+### Sprint 5.20c2b — Deudas del Fondo de actividades, umbrales de cada entidad y coste por devolución propio de cada entidad (N56, N57, N68, N70) · 2026-12-05 · terminado
+
+- **Inicio:** 2026-12-05 09:12 (hora de España). Estimado en la ficha 4–5 h; al abrirlo, con las decisiones 207 a 209, se reestimó en 5–6 h (ficha actualizada): freno al doble, a las 12 h (hasta las 21:12; Regla 04 §4, Puerta 5.5).
+- **Modelo y esfuerzo:** Claude Opus 5.5 · extra alto, el de la ficha.
+- **Preguntas de apertura y respuestas del promotor (09:20–09:55), decisiones 207 a 209 en CUMPLIMIENTO §8:**
+  - **1C (N68, decisión 207):** con la entidad suspendida solo por una deuda vencida (sin otro motivo ni cierre anunciado), puede pedir y firmar sus liquidaciones de campaña y del Fondo y le alcanza la entrega automática; cada liquidación descuenta primero toda la deuda que quepa; si la salda, la suspensión se levanta en ese acto y la entidad recibe el resto; si no, todo va a la deuda y se cierra sin entregar nada; esas campañas no se devuelven solas el día 78. El dinero nunca llega a una entidad suspendida. Toca permisos de una entidad suspendida: lleva `/security-review`. Reestimado a 5–6 h: freno a las 12 h (hasta las 21:12).
+  - **2B (decisión 208, cambia la 175):** el coste por devolución general también se avisa como tarifa a las entidades sin coste propio y mueve «vigentes desde».
+  - **3B (decisión 209, precisa la 205):** umbrales de cada entidad en los dos sentidos, según el riesgo, con criterios escritos en las condiciones, motivo del Super-Admin en la auditoría, **email solo si alguno se endurece**, y suelo de 15 días de plazo y 30 hasta el cobro entero. El promotor pidió que se le dijeran las contraindicaciones jurídicas: modificación unilateral (art. 1256 CC; art. 85 TRLGDCU, que trata como consumidor a una asociación sin ánimo de lucro; arts. 5 y 7 LCGC); se cubren con los criterios escritos, el motivo, el aviso al endurecer, el suelo, sin efecto hacia atrás y la revisión por el buzón prioritario.
+  - **Lo demás, como se propuso:** el Fondo descuenta la deuda al liquidarse (pedida o entrega automática), con los mismos umbrales y «Descontad toda la deuda», y se cierra sin firmas si la deuda se lo lleva todo; sin barrido diario del Fondo. N56 en todo lo suyo, avisado como tarifa. N70. Condiciones §7.6, §10.4 y §15.2 en una versión nueva.
+- **Estado (11:25):** código construido (Fondo con deuda al pedir, firmar, aprobar y en la entrega automática; cierre sin firmas; decisión 207 en liquidaciones, Fondo y día 78; umbrales propios con suelo y aviso al endurecer; coste por devolución propio y aviso del general como tarifa; N70; `/precios`). Puerta 1 y unitarias en verde; integración de lo que ya había, en verde (`activity-fund`, `entity-debts`, `entity-debt-payments`, `auto-delivery`, `entity-suspension-money`, `entity-exit-suspension`, `campaign-payout`, `refund-costs`). Falta: prueba de integración nueva del Fondo con deuda, E2E, documentos (condiciones v2026-12-05.1, DECISIONES §2.63, reglas y skills) y las puertas 3 a 5.
+- **Estado (12:10):** prueba de integración nueva `activity-fund-debts.spec.ts` (11 pruebas, en verde; encontró una acción de auditoría sin catálogo, `activity_fund.closed_by_debt`, ya añadida); `refund-costs.spec.ts` ajustada a la auditoría que oculta `emailsQueued`; lecturas en serie dentro de las transacciones de la ficha 360º. Documentos: condiciones v2026-12-05.1 (§6.1, §7.6, §10.4 y §15.2) y su índice, DECISIONES §2.63, Regla 02 §4, §5 y §7, skills de pagos y de taquilla (`sync-ai-context`), AGENTS.md, CUMPLIMIENTO §8 (187, 205, 207 a 209 construidas), REGISTRO (N56, N57, N68 y N70 cerrados), QA-PAY27b, GLOSARIO y EXPERIENCIA. Puerta 1 y unitarias (120 archivos, 2.747 pruebas) en verde. E2E nueva `fund-debts.spec.ts` (Fondo con deuda, cierre por la deuda con la entidad suspendida, ficha 360º) corriendo con la compilación de producción y las suites vecinas. Siguiente: primera revisión del War Room con `/code-review xhigh` y `/security-review`.
+- **Estado (12:35):** revisión del asesor: `suspendedOnlyForDebt` exigía solo la suspensión `OVERDUE_DEBT`; con su plazo ampliado (o rebajada) ya no queda nada vencido que pagar y la campaña conseguida se habría quedado sin devolver el día 78 y sin entrega automática. Ahora exige además una deuda vencida sin pagar en el momento de la operación, que llega hasta la guardia de la entidad, la firma y la aprobación (`now`); el panel dice «suspendida por la deuda» solo si queda una vencida. Prueba nueva en `activity-fund-debts.spec.ts` (y la del día 78, con la deuda vencida de verdad). E2E nueva `fund-debts.spec.ts` (Fondo con deuda, cierre por la deuda con la suspensión levantada, ficha 360º con coste por devolución y umbrales propios); dos ajustes de prueba (el bloque de deudas desaparece sin deudas ni pagos; el error del cobro entero, ya por encima del suelo de 30). **Decisión 210 del promotor (12:15):** endurecer los umbrales generales también se avisa, con motivo obligatorio, a cada entidad que los sigue (`saveDebtRules`, `DebtRulesForm`, `debt.rulesChanged` con `globalRules`); condiciones §7.6 ajustadas en la misma versión 2026-12-05.1. Puerta 1, unitarias (2.747), integración del área (10 archivos, 155 pruebas, y `entity-debts.spec.ts`) y E2E del área (183, 15 omitidas a propósito) en verde, la E2E antes de la decisión 210. Plan: ficha con la duración 5–6 h y el alcance. Siguiente: E2E del motor de reglas y primera revisión del War Room.
+- **Primera revisión (13:45):**
+  - **`fintech-escrow-auditor`:** APROBADO, sin hallazgos.
+  - **`antifraud-legal-guardian`:** RECHAZADO con un GRAVE. La consola dejaba suspender una sola campaña por deuda vencida, mientras las condiciones prometen el alivio de la decisión 207 solo cuando se suspende la entidad entera. Corregido:
+    - `reasonFitsScope`: `suspendEntity` rechaza esa suspensión y el formulario ya no la ofrece;
+    - condiciones §15.2 en la misma versión 2026-12-05.1;
+    - una prueba de integración y una unitaria.
+    - Lo confirma en la vuelta intermedia 1: APROBADO.
+  - **`/code-review xhigh`**, lo que se corrigió:
+    - la migración sube al suelo los umbrales generales guardados por debajo antes de exigirlo;
+    - una liquidación del Fondo que la deuda se lleva entera ya no admite firmas (`lockTarget`);
+    - el comentario de `requestFundPayout`;
+    - textos de la consola: «Umbrales generales» en Deudas, y el aviso `debtOnly`, que decía «se bloquea» cuando en realidad se cierra sin entregar nada.
+  - **`/code-review xhigh`**, lo que no era un fallo:
+    - `payout.cancel` no existe y `activity_fund.cancel` ya estaba permitida;
+    - `retry` no usa el reloj de la deuda;
+    - los emails de la deuda salen con la bandeja, como los de la firma.
+    - Las consultas en paralelo de `entity-charge.ts`, de antes del sprint, van a N71.
+  - **`/security-review`:** sin hallazgos.
+  - **`ux-school-director-reviewer`:** APROBADO, sin hallazgos. Una observación anterior al sprint (dos avisos vivos al pedir la liquidación del Fondo) va a N73.
+  - **Recorrido con el MCP (1440 y 430):** sin fallos, en Fondo con deuda, Liquidaciones con umbrales propios, ficha 360º (suelo, motivo, aviso de 4 umbrales, coste propio), Reglas, Deudas, Precios y los emails de umbrales y de tarifa. Una observación anterior al sprint va a N72.
+  - **Repetido:** Puerta 1, unitarias (2.748) e integración del área (8 archivos, 106 pruebas).
+- **Pasada final N.º 1 (13:20–13:45):** dos `fintech-escrow-auditor` (cuentas y asientos; casos raros), `antifraud-legal-guardian` y `/code-review xhigh` sobre la corrección del GRAVE anterior. La E2E móvil de `fund-debts.spec.ts`, que falló una vez, pasa sola 3 de 3.
+  - **Los dos `fintech-escrow-auditor`:** APROBADO, sin hallazgos. Sus observaciones:
+    - el contracargo de un pago del Fondo que ya pagó una deuda deja esa deuda rebajada (pregunta para el promotor, **N74** → 5.20c3);
+    - no se puede retirar una liquidación con la entidad suspendida solo por deuda (**N75** → 5.20c3);
+    - la suspensión de una sola campaña por deuda sin restricción en la base (corregido abajo).
+  - **`antifraud-legal-guardian`:** RECHAZADO.
+    - **`GRAVE`:** el email de umbrales endurecidos y las condiciones §7.6 prometían que la deuda no se cobraría entera antes de 30 días, pero antes de esa etapa una deuda pequeña, o que cabe en el porcentaje, se descuenta entera. Corregido solo en el texto (email en es, ca y en; condiciones §7.6, en la misma versión 2026-12-05.1; CUMPLIMIENTO 209): el suelo es de días (15 para pagar, 30 hasta la etapa del cobro entero) y antes se descuenta según el importe pequeño y los porcentajes.
+    - **`LEVE`:** CUMPLIMIENTO 205 no remitía a la 209. Corregido.
+  - **`/code-review xhigh`** (3 importantes, 2 menores, 1 anterior), todos corregidos:
+    - una liquidación del Fondo cerrada por la deuda ya no ofrece casillas ni enlace de firma, y dice que la plataforma la cierra sola;
+    - el formulario de suspender usa el alcance que se ve (tras suspender una campaña, la lista vuelve a «Toda la entidad») y ya no cambia el motivo sin decirlo: «Elegid un motivo», con aviso y el envío bloqueado;
+    - reintentar entra en las excepciones de la suspensión solo por deuda, porque aprueba la firmada con la regla de la 207, y el envío de lo aprobado sigue con la comprobación estricta;
+    - en la base, la suspensión por deuda vencida nueva solo puede ser de toda la entidad;
+    - suspender por deuda vencida exige una deuda vencida sin pagar (`NO_OVERDUE_DEBT`).
+    - Con una prueba de integración y una unitaria.
+  - **Repetido:** Puerta 1 y unitarias (2.748).
+- **Segunda ronda de correcciones (13:45–14:10).** La integración completa dio 1.518/1.520: dos pruebas propias del sprint. Una suspendía por una deuda aún en plazo, que ahora se rechaza con `NO_OVERDUE_DEBT`. La otra creaba una campaña recaudando que se quedaba con el dinero del comercio en vez del Fondo. Las dos se corrigieron en la prueba, no en el código.
+  - **Lo que pidió el `/code-review` sobre la corrección del GRAVE**, todo corregido:
+    - el `CHECK` de la base habría hecho fallar la migración en una base con suspensiones antiguas de una sola campaña, y el historial de suspensiones no se puede retocar. Pasa a un trigger que solo vigila las suspensiones nuevas. Se deshace el filtro que dejaba fuera del levantamiento a las antiguas de una campaña, que se levantan al pagar como hasta ahora;
+    - reintentar una liquidación de campaña ya aprobada con la entidad suspendida ya no replanifica sus repartos antes de comprobar la suspensión: responde `NOT_APPROVED` (`ENTITY_SUSPENDED`) sin tocar nada;
+    - la tarea que retoma las liquidaciones del Fondo respeta su hora de parada y cuenta como pendiente una que no se pudo cerrar o que la suspensión frena, en vez de contarla como error;
+    - la página del Fondo ya no dice «no se puede enviar» en una liquidación que cierra la plataforma, el título de la tarjeta lo dice y retirarla no habla de enlaces de firma;
+    - condiciones §15.2: «si KORUM amplía su plazo, la rebaja hasta saldarla o deja de reclamarla y ya no os queda ninguna vencida».
+  - **Pruebas nuevas:**
+    - integración: reintentar una campaña firmada con la suspensión solo por deuda la aprueba, salda la deuda y levanta la suspensión; una ya aprobada antes de suspender no se envía ni se replanifica;
+    - unitarias: la tarjeta del Fondo que cierra la plataforma y el formulario de suspender, con el motivo que no cabe en una campaña y la lista que cambia.
+  - **Repetido:** Puerta 1 en verde (los dos avisos de `lint` son los ficheros temporales del recorrido, que se borran antes del commit) y unitarias 2.751/2.751 (14:10). `activity-fund-debts.spec.ts` 14/14.
+- **Pasada final N.º 2 (desde las 14:10):** la abre el GRAVE de `antifraud-legal-guardian`, así que es de su especialidad: un `antifraud-legal-guardian` nuevo, la integración completa y la E2E completa. A la vez se completa la pasada N.º 1 con `ux-school-director-reviewer` y `qa-e2e-verifier`, y el recorrido con el navegador.
+  - **`antifraud-legal-guardian` nuevo (14:12–14:18): RECHAZADO.** En accesos, permisos, segundo factor, auditoría, aislamiento entre entidades y datos personales, sin hallazgos.
+    - **`GRAVE`:** la frase del suelo de las condiciones §7.6 decía que, hasta los 30 días, cada liquidación descuenta según el importe pequeño y los porcentajes. No recogía que, con «Descontad toda la deuda» o con la entidad suspendida por una deuda vencida, se descuenta toda la que quepa, que con un plazo propio de 15 días puede pasar antes del día 30. El email ya lo decía. Corregido en §7.6 (misma versión 2026-12-05.1, aún sin publicar) y en la decisión 209.
+    - **`LEVE`:** el plazo de 30 días y los 60 días de §7.6 no decían que son los generales de hoy, que el Super-Admin puede cambiar. Ahora llevan «(hoy, con los generales)».
+  - **Repetido (14:25):** invariantes y las unitarias que leen los textos legales, 33/33. La integración que estaba en marcha empezó antes de la corrección y sus pruebas leen los textos legales, así que se repite entera.
+- **Pasada final N.º 3 (desde las 14:25), la última que permite la regla:** un `antifraud-legal-guardian` nuevo, la integración completa (otra vez) y la E2E completa.
+  - **`antifraud-legal-guardian` nuevo (14:25–14:34): RECHAZADO solo por dos `LEVE`, sin ningún `GRAVE`**, así que no se abre otra pasada final. Comprueba que los textos (condiciones §7.6, §10.4 y §15.2, emails, panel y consola) coinciden con el código en los tres idiomas.
+    - **`LEVE`:** las condiciones prometían el recordatorio de los 15 días, que con un plazo propio de 15 a 22 días no sale (manda el de 7 días). Ahora: «a los 15 días del aviso (si aún quedan más de 7 días de plazo)».
+    - **`LEVE`:** la página de precios decía que quien compró recupera lo que pagó al cambiar la fecha o acortar la validez, cuando solo lo recupera quien lo pide en los 14 días. Corregido en es, ca y en.
+    - **Vuelta intermedia N.º 1 del mismo auditor (14:40): APROBADO.**
+    - Sus observaciones sobre dos textos anteriores al sprint (la introducción de las deudas en Liquidaciones con los umbrales de hoy y «una parte mayor» en el email de una deuda que vence) van al registro como **N76** → 5.20c3.
+  - **Repetido:** Puerta 1 y unitarias 2.751/2.751 (14:42). La integración que había en marcha se paró para corregir las condiciones, que leen sus pruebas, y se relanzó entera.
+  - **Integración completa (14:20–14:38): 1.521/1.521.** La de antes de la corrección de las condiciones también había dado 1.521/1.521.
+  - **Compilación y E2E completa (14:38–15:07):** 644 en verde, 2 inestables que pasan al reintentarlas y 1 fallo.
+    - El fallo es `refund-costs.spec.ts` en móvil: agota sus 30 s en los dos intentos, ya en el tercer idioma de la portada de la consola, que el sprint no cambia.
+    - Las inestables son `panel-moderation-doublecheck.spec.ts` y `vouchers-sale.spec.ts` en escritorio, las dos en la espera del email (N53).
+    - Solas, 3 de 3 cada una.
+    - **E2E completa otra vez (15:10–15:40): 646 en verde** y solo `vouchers-sale.spec.ts` necesitó el reintento.
+    - Anotadas como inestables: las del email, en **N53**; la de la consola, nueva, en **N77** (pasada de pulido tras el 5.21).
+  - **Integración continua de GitHub (15:00):** `CI` en verde en `main` en los tres últimos commits (03209d8, 17ac88b y c184357). Nada que arreglar.
+  - **Recorrido con el navegador (desde las 15:48):** servidor de producción en el :3100, con una entidad con 100 € en su Fondo y una deuda de 25 €, y un Super-Admin. Primero `ux-school-director-reviewer`, después `qa-e2e-verifier`: los dos usan el mismo navegador del MCP.
+  - **`ux-school-director-reviewer` (15:48–15:53): APROBADO con un `LEVE`.** Revisó en el navegador, a 1440 y 430 y en es, ca y en: la ficha 360º, Reglas, Fondo, Liquidaciones y Precios. Sin desbordes, una columna en móvil, foco, errores anunciados y aviso del email con la cuenta de umbrales endurecidos.
+    - **`LEVE`:** la página de precios decía «Hoy PAYCOMET no cobra nada más por devolver», cuando el 0 € del motor de reglas es provisional hasta que PAYCOMET diga su tarifa. Ahora: «Hoy KORUM no repercute ningún coste por cada devolución» (es, ca y en).
+    - **Vuelta intermedia N.º 1 (15:55): APROBADO.**
+    - Sus observaciones (la mención a la «decisión 207» en un aviso de la consola y la mezcla de tú y vosotros en el Fondo, anterior al sprint) no son fallos.
+  - **Repetido (15:56–16:10):** Puerta 1, unitarias 2.751/2.751, compilación y `marketing-seo.spec.ts` (la página de precios) en escritorio y móvil, 153/153. Se rehízo la preparación del recorrido, porque la E2E rehace el esquema.
+  - **`qa-e2e-verifier` (16:00–16:05): RECHAZADO con un `GRAVE` de texto.** El recorrido con el navegador está en verde: 0 errores de consola y sin desbordes. Cubre el Fondo con la deuda descontada, la liquidación FA-1 pedida, Liquidaciones, los umbrales propios con su suelo y su aviso, la suspensión que se rechaza sin deuda vencida, Deudas y Precios.
+    - **`GRAVE`:** en «Reglas» de la consola, la ayuda del coste por devolución decía «Coste de KORUM, no una tarifa: no cambia la fecha de "vigentes desde" ni se avisa a las entidades». Desde este sprint sí es una tarifa (decisiones 187 y 208). Corregido en es, ca y en.
+    - Se corrigió a la vez la ayuda del campo, que decía que no cambia «lo que pagan las entidades», cuando la entidad lo paga, con su IVA, en las devoluciones que provoca. También DECISIONES_TECNICAS, que decía «Ninguno es una tarifa».
+  - **Repetido (16:05–16:12):**
+    - Puerta 1 en verde.
+    - Unitarias completas: `vat.spec.ts` (fuzzing) y `seed-clock.spec.ts` agotaron sus 5 s, con el servidor del recorrido levantado. Solas, 3 de 3; la suite completa siguiente, 2.751/2.751. Anotadas en N69.
+    - Compilación y E2E de la zona (`refund-costs`, `fund-debts` y `entity-debts`, escritorio y móvil), 16/16.
+  - **Tope de pasadas:** este GRAVE abre otra pasada final de la especialidad de QA, y ya van tres. Por la Regla 04 §4 (Puerta 5.5), la sesión se para y se informa al promotor, que decide si autoriza otra (16:12).
+- **Decisión del promotor (16:15):** cerrar con la confirmación del mismo `qa-e2e-verifier` en una vuelta intermedia, sin otra pasada final. Se le planteó con un informe corto en la conversación: los hallazgos de cada pasada por gravedad y que, desde la pasada N.º 1, todos los `GRAVE` eran textos que explicaban mal una regla, ninguno en cálculos, asientos, permisos ni datos personales.
+  - **`qa-e2e-verifier`, vuelta intermedia N.º 1 (16:18): APROBADO.** Comprueba los textos frente al código: `paycomet-costs.service.ts` y `tariff-notice.ts`, con las entidades de coste propio fuera del aviso. La tasa por contracargo sigue sin ser una tarifa y su texto no cambia.
+- **Vuelta intermedia de `fintech-escrow-auditor` al cerrar (16:25–16:32): APROBADO, sin hallazgos.** La pidió la revisión del asesor, porque los dos financieros de la pasada N.º 1 aprobaron antes de las correcciones de código de la segunda ronda, que tocan su terreno: reintentar con la suspensión solo por deuda, la comprobación antes de replanificar, la tarea que retoma el Fondo, `NO_OVERDUE_DEBT` (también con un pago a la vez), el trigger que sustituye al `CHECK` y `mySlotOpen`. Sus tres observaciones, sin dinero de por medio, van a **N78** → 5.20c3.
+- **Barrido de textos desfasados al cerrar (asesor):** la decisión 175 de CUMPLIMIENTO dice ahora que la 208 la cambia y QA-PAY25 que el coste por devolución es una tarifa desde este sprint. No queda ningún `_scope_check` ni otro texto sobre el `CHECK` sustituido. La E2E inestable nueva del sprint (`fund-debts.spec.ts`) va a **N77**. Sin la clave de la base ni finales CRLF en los cambios.
+- **Pasadas finales:** 3 de 3, el tope de la Regla 04, más la decisión del promotor de cerrar con la vuelta intermedia de QA.
+  - La N.º 1 encontró 2 `GRAVE` y 2 `LEVE`, todos de texto:
+    - un `GRAVE` de seguridad y legal: la promesa de los 30 días en el email y las condiciones;
+    - un `GRAVE` de QA: el coste por devolución, «no una tarifa», en la consola;
+    - un `LEVE` de seguridad y legal y otro de experiencia.
+  - La N.º 2, solo de seguridad y legal, encontró 1 `GRAVE` y 1 `LEVE` de texto en las condiciones.
+  - La N.º 3, de la misma especialidad, solo 2 `LEVE`.
+  - Los auditores de dinero no encontraron nada ni en la primera revisión ni en la pasada N.º 1; las N.º 2 y N.º 3 eran solo de seguridad y legal.
+- **Puertas:**
+  - P1 ✅ (invariantes, `typecheck` y `lint`).
+  - P2 ✅: unitarias 2.751/2.751; integración completa 1.521/1.521 en la N.º 3.
+  - P3 ✅, todos APROBADO: dos `fintech-escrow-auditor`, `antifraud-legal-guardian` (tres, uno por pasada), `ux-school-director-reviewer` y `qa-e2e-verifier`. También `/code-review xhigh` sobre el sprint y sobre la corrección del `GRAVE` de la primera revisión y de la pasada N.º 1, con todo lo que encontró corregido. No se repitió sobre los dos últimos `GRAVE` (pasada N.º 2 y QA), que eran solo de texto. `/security-review`, sin hallazgos.
+  - P4 ✅: E2E completa con `CI=1` en escritorio y móvil, 646 en verde y 0 fallos en la última; después, la de precios (153/153) y la de la zona (16/16). Recorrido con el MCP de `ux-school-director-reviewer` y `qa-e2e-verifier`, más el de la primera revisión.
+  - P5 ✅: todo lo encontrado, corregido y confirmado.
+- **Duración:** estimada 5–6 h; real **7 h 25 min** (09:12–16:37), por debajo del freno (21:12). Lo que la alargó fueron las tres vueltas sobre los textos de las condiciones y la segunda E2E completa por la prueba inestable, no el código.
+  - **Recalibrado:** los cinco últimos sprints de dinero de la serie 5.20 duraron de media 7,0 h, con un punto medio estimado de 5,6 h (alrededor de un 25 % más):
+    - 5.20b, 6 h 15 min;
+    - 5.20b2, 5 h 30 min;
+    - 5.20c, 10 h 20 min;
+    - 5.20c2, 5 h 26 min;
+    - 5.20c2b, 7 h 25 min.
+  - Las fichas pendientes de la misma serie se ajustan: 5.20c3 de 5–6 h a 6–7 h, 5.20c4 de 3–4 h a 4–5 h y 5.21 de 3–5 h a 4–6 h.
+- **Consumo medido** (`node scripts/medir-consumo-sesion.mjs` a las 16:15, estimación a precio de la API): **192,00 $**, con 10 resúmenes automáticos de la conversación.
+  - sesión principal: 98,11 $ (51 %);
+  - asesor: 18,09 $ (9 %);
+  - `general-purpose` (`/code-review` y `/security-review`): 25,30 $ en 4 (13 %);
+  - `antifraud-legal-guardian`: 24,98 $ en 4 (13 %);
+  - `fintech-escrow-auditor`: 21,75 $ en 3 (11 %);
+  - `ux-school-director-reviewer`: 2,37 $ en 2 (1 %);
+  - `qa-e2e-verifier`: 1,39 $ en 1 (1 %).
+- **Archivos nuevos:**
+  - migración `20261227090000_fund_debts_entity_rules`;
+  - `src/services/admin/org-debt-rules.service.ts`;
+  - `src/components/admin/debt-rules-fields.tsx`, `org-debt-rules-form.tsx` y `org-refund-fee-form.tsx`;
+  - `tests/integration/activity-fund-debts.spec.ts` y `tests/e2e/fund-debts.spec.ts`.
+  - Los temporales del recorrido (`tests/e2e/zz-*.ts`, `.playwright-mcp/`) se borraron.
+- **Para el promotor al cerrar:**
+  - el texto nuevo de las condiciones para entidades, v2026-12-05.1 (§6.1, §7.6, §10.4 y §15.2), que se publica con el commit;
+  - las contraindicaciones jurídicas de las condiciones particulares según el riesgo y cómo se cubren;
+  - la pregunta N74, que se le hará al abrir el 5.20c3.
+- **Pendiente / deuda:**
+  - N71 a N76 y N78 → 5.20c3;
+  - N77 (E2E de la consola, nueva), N53 (ampliada con dos E2E del email) y N69 (ampliada con dos unitarias) → pasada de pulido tras el 5.21.
+- **Siguiente sprint:** 5.20c3 · Campañas al 0 % cuyo dinero no fue a su destino, deuda manual, baja con deuda o contracargos abiertos y avisos de PAYCOMET revisados a mano (N32, N33, N35, N48, N61, N64, N67, N71 a N76) · Claude Opus 5.5 · extra alto · 6–7 h (freno a las 14 h). Empieza con la pregunta N74 y las de su ficha. El plan tiene **109 sprints: 84 hechos y 25 por hacer**.
+
 ### Sprint 5.20c2 — La entidad paga lo que debe desde su panel, «descontad toda la deuda», pedir un acuerdo y lo que queda de las deudas de la consola (N55, N60, N62, N63; parte de N57) · 2026-12-04 · terminado
 
 - **Inicio:** 2026-12-04 20:24 (hora de España). Estimado en la ficha 4–5 h: freno al doble, a las 10 h (hasta las 06:24 del 2026-12-05; Regla 04 §4, Puerta 5.5).

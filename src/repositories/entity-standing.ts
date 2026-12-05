@@ -1,3 +1,4 @@
+import { OPEN_EXIT_STATUSES } from '@/core/entity/standing-rules';
 import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
 
@@ -48,6 +49,55 @@ export async function findPayoutBlockingSuspension(db: Db, organizationId: strin
  */
 export async function findFundBlockingSuspension(db: Db, organizationId: string): Promise<BlockingSuspension | null> {
   return db.organizationSuspension.findFirst({ where: { organizationId, initiativeId: null, liftedAt: null, fundRelease: { is: null } }, select: { id: true, reason: true, initiativeId: true, createdAt: true } });
+}
+
+/**
+ * ¿Tiene la entidad una suspensión de toda ella por una deuda vencida? Mientras dure, cada liquidación suya (de campaña o del Fondo, firmada o automática)
+ * descuenta primero toda la deuda que quepa, como si hubiera pedido «Descontad toda la deuda» (decisión 207).
+ */
+export async function hasDebtSuspension(db: Db, organizationId: string): Promise<boolean> {
+  return (await db.organizationSuspension.count({ where: { organizationId, initiativeId: null, reason: 'OVERDUE_DEBT', liftedAt: null } })) > 0;
+}
+
+/**
+ * ¿Es solo una deuda vencida lo que hoy impide liquidar (decisión 207)? Todas las suspensiones activas que alcanzan a esa liquidación y no la han liberado son de
+ * toda la entidad por `OVERDUE_DEBT`, y KORUM no ha anunciado su cierre (con el cierre anunciado, pagar la deuda no levantaría la suspensión). Entonces la entidad
+ * puede pedir y firmar la liquidación, y la aprobación solo deja salir dinero hacia ella si esa misma liquidación salda la deuda y la suspensión se levanta.
+ * Además tiene que quedar **alguna deuda vencida sin saldar** (el mismo criterio con el que se levanta la suspensión, `afterDebtsPaidInTx`): si ya no queda
+ * ninguna (KORUM amplió su plazo o la rebajó), pagar no levantaría nada, la suspensión la levanta KORUM (condiciones §15.2) y vale lo de siempre: no se liquida
+ * y el día 78 se devuelve.
+ * `scope`: la campaña (con sus suspensiones y las de la entidad) o el Fondo de actividades (solo las de toda la entidad).
+ */
+export async function suspendedOnlyForDebt(db: Db, organizationId: string, scope: { initiativeId: number } | 'FUND', now: Date = new Date()): Promise<boolean> {
+  const where = scope === 'FUND' ? { organizationId, liftedAt: null, initiativeId: null, fundRelease: { is: null } } : { organizationId, liftedAt: null, OR: [{ initiativeId: null }, { initiativeId: scope.initiativeId }] };
+  const active = await db.organizationSuspension.findMany({ where, orderBy: { id: 'asc' }, select: { id: true, reason: true, initiativeId: true } });
+  if (active.length === 0) return false;
+  for (const suspension of active) {
+    if (suspension.reason === 'OVERDUE_DEBT' && suspension.initiativeId === null) continue;
+    // Otra suspensión cuenta solo si no ha liberado esta campaña (decisión 97); en el Fondo ya vienen solo las que no lo han liberado (decisión 100).
+    if (scope !== 'FUND' && (await suspensionReleasesPayout(db, suspension.id, scope.initiativeId))) continue;
+    return false;
+  }
+  const closure = await db.organizationExit.findFirst({ where: { organizationId, origin: 'KORUM_CLOSURE', status: { in: [...OPEN_EXIT_STATUSES] } }, select: { id: true } });
+  if (closure !== null) return false;
+  return (await db.entityDebt.count({ where: { organizationId, settledAt: null, dueAt: { lt: now } } })) > 0;
+}
+
+/**
+ * La suspensión que impide **pedir o firmar** la liquidación de esa campaña: la de `findPayoutBlockingSuspension`, salvo que sea solo por una deuda vencida
+ * (decisión 207). Para enviar el dinero vale siempre la estricta, que comprueba el propio envío: lo aprobado no sale hacia una entidad suspendida.
+ */
+export async function findPayoutRequestBlockingSuspension(db: Db, organizationId: string, initiativeId: number, now: Date = new Date()): Promise<BlockingSuspension | null> {
+  const blocking = await findPayoutBlockingSuspension(db, organizationId, initiativeId);
+  if (!blocking) return null;
+  return (await suspendedOnlyForDebt(db, organizationId, { initiativeId }, now)) ? null : blocking;
+}
+
+/** Lo mismo para pedir o firmar la liquidación del Fondo de actividades (decisión 207). */
+export async function findFundRequestBlockingSuspension(db: Db, organizationId: string, now: Date = new Date()): Promise<BlockingSuspension | null> {
+  const blocking = await findFundBlockingSuspension(db, organizationId);
+  if (!blocking) return null;
+  return (await suspendedOnlyForDebt(db, organizationId, 'FUND', now)) ? null : blocking;
 }
 
 /** Por el identificador de la campaña (la entidad sale de ella): para los servicios que solo conocen la iniciativa. */

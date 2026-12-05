@@ -17,7 +17,7 @@ import type { RefundCostSummary, RiskThresholds } from '@/core/finance/refund-co
 import { countOpenChargebackCases, loadChargebackCases, type ChargebackCasesView } from '@/services/admin/chargeback-cases.service';
 import { loadHeldRefunds, type HeldRefundView } from '@/services/admin/held-refunds.service';
 import { countOpenDebts, loadDebtsConsole, type DebtsConsoleView } from '@/services/admin/entity-debts-console';
-import { loadDebtRules } from '@/services/debts/entity-debts';
+import { loadGlobalDebtRules } from '@/services/debts/entity-debts';
 import type { DebtRules } from '@/core/finance/entity-debt-rules';
 import { heldRefundOfAlert } from '@/core/finance/partial-refund-review-rules';
 import { loadSplitsToResolve, type SplitToResolve } from '@/services/admin/payout-review.service';
@@ -60,6 +60,8 @@ export interface ConsoleAlert {
   invoice: InvoiceAlertDetail | null;
   /** Solo `ENTITY_DEBT_PAYMENT_CHARGEBACK` (Sprint 5.20c2): si la devolución de lo que sobraba seguía pedida al llegar, o si PAYCOMET la hizo después. */
   debtChargeback: DebtChargebackAlertDetail | null;
+  /** Solo `SUSPENDED_FUNDS_WINDOW` (Sprint 5.20c2b, decisión 207): suspendida solo por una deuda vencida, no se devuelve sola. */
+  suspendedForDebtOnly: boolean;
 }
 
 /** Lo que la alerta del contracargo de un pago de deuda añade: la devolución de lo que sobraba (en curso o hecha dos veces) y las suspensiones que levantó. */
@@ -237,7 +239,8 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
       risk: riskOf(alert.type, alert.detailJson),
       stuckNotice: stuckNoticeOf(alert.type, alert.detailJson),
       invoice: invoiceAlertOf(alert),
-      debtChargeback: debtChargebackOf(alert.type, alert.detailJson)
+      debtChargeback: debtChargebackOf(alert.type, alert.detailJson),
+      suspendedForDebtOnly: alert.type === 'SUSPENDED_FUNDS_WINDOW' && objectOf(alert.detailJson).debtOnly === 1
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;
@@ -377,7 +380,7 @@ export async function getConsoleRules(db: KorumPrismaClient, actor: SessionActor
     loadGoalCaps(db),
     loadChargebackFee(db),
     db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { exemptCampaignsPerYear: true, refundFeeCents: true, chargebackAlertBps: true, chargebackAlertMin: true, refundAlertBps: true, refundAlertMin: true } }),
-    loadDebtRules(db)
+    loadGlobalDebtRules(db)
   ]);
   const { exemptCampaignsPerYear, refundFeeCents, ...riskThresholds } = slots;
   return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents, chargebackFeeCents, exemptCampaignsPerYear, refundFeeCents, riskThresholds, debtRules };

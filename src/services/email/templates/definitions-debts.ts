@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CHARGEBACK_EXPLANATION_MAX, explanationLength } from '@/core/finance/chargeback-review-rules';
+import { formatBps } from '@/core/finance/money';
 import { debtReference } from '@/core/finance/entity-debt-rules';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
 
@@ -15,6 +16,8 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * - `debt.adjusted`: el Super-Admin la ha rebajado, ha dejado de reclamar una parte, ha ampliado el plazo o ha levantado el bloqueo.
  * - `debt.paymentReceived` (Sprint 5.20c2, decisión 188): el justificante de un pago desde el panel, con lo que bajó cada deuda y, si sobraba algo, que se devuelve.
  * - `debt.paymentChargedBack` (Sprint 5.20c2, decisión 203): el banco devolvió un pago y la deuda vuelve a como estaba, con su plazo.
+ * - `debt.rulesChanged` (Sprint 5.20c2b, decisiones 209 y 210): KORUM ha dejado a la entidad unos umbrales de deuda más exigentes (los suyos o los generales que
+ *   sigue), con el motivo.
  *
  * La deuda se paga desde el panel (Liquidaciones), se descuenta de las liquidaciones (entera, si la entidad lo pide) y para un acuerdo o un desacuerdo se escribe a
  * KORUM desde el buzón prioritario. Si la entidad debe otra deuda más antigua (`older`), no prometen cuánto se descuenta, porque lo decide esa (decisión 191); si
@@ -125,6 +128,44 @@ export const debtCollected: TemplateDefinition<z.infer<typeof collectedPayload>>
       facts: [
         { label: t('debt.facts.payout'), value: `LQ-${payload.payoutId}` },
         { label: t('debt.facts.campaign'), value: initiative.title },
+        { label: t('debt.facts.collected'), value: values.collected },
+        { label: t('debt.facts.received'), value: values.net },
+        { label: t('debt.facts.outstandingAll'), value: values.outstanding }
+      ],
+      ...(payload.general ? {} : { button: { label: t('debt.cta'), url: payoutsUrl(context, organization.slug) } }),
+      footer: 'organization'
+    };
+  }
+};
+
+const fundCollectedPayload = z.object({
+  fundPayoutId: z.number().int().positive(),
+  collectedCents: z.number().int().positive(),
+  netPaidCents: z.number().int().min(0),
+  outstandingCents: z.number().int().min(0),
+  general: z.boolean().optional()
+});
+
+/** Lo mismo al liquidar el Fondo de actividades (Sprint 5.20c2b, decisión 191 en el Fondo): sin campaña, con la referencia `FA-n` de la liquidación. */
+export const debtFundCollected: TemplateDefinition<z.infer<typeof fundCollectedPayload>> = {
+  schema: fundCollectedPayload,
+  needs: 'organization',
+  sender: 'platform',
+  build(payload, context): EmailContent {
+    const { t } = context;
+    const organization = organizationOf(context, 'debt.fundCollected');
+    const values = { collected: context.formatMoney(payload.collectedCents), net: context.formatMoney(payload.netPaidCents), outstanding: context.formatMoney(payload.outstandingCents) };
+    return {
+      subject: t('debt.collected.subject', values),
+      preheader: t('debt.fundCollected.preheader'),
+      title: t('debt.collected.title'),
+      paragraphs: [
+        t(payload.netPaidCents > 0 ? 'debt.fundCollected.body' : 'debt.fundCollected.bodyAll', values),
+        t(payload.outstandingCents > 0 ? 'debt.collected.remaining' : 'debt.collected.settled', values),
+        ...(payload.general ? [t('debt.generalWhy')] : [])
+      ],
+      facts: [
+        { label: t('debt.facts.payout'), value: `FA-${payload.fundPayoutId}` },
         { label: t('debt.facts.collected'), value: values.collected },
         { label: t('debt.facts.received'), value: values.net },
         { label: t('debt.facts.outstandingAll'), value: values.outstanding }
@@ -283,6 +324,68 @@ export const debtPaymentChargedBack: TemplateDefinition<z.infer<typeof paymentCh
         { label: t('debt.facts.paid'), value: values.amount },
         { label: t('debt.facts.outstandingAll'), value: values.outstanding }
       ],
+      ...(payload.general ? {} : { button: { label: t('debt.cta'), url: payoutsUrl(context, organization.slug) } }),
+      footer: 'organization'
+    };
+  }
+};
+
+const RULE_KEYS = ['termDays', 'fullCollectionDays', 'smallCents', 'inTermBps', 'overdueBps'] as const;
+const rulesValues = z.object({
+  termDays: z.number().int().min(0),
+  fullCollectionDays: z.number().int().min(0),
+  smallCents: z.number().int().min(0),
+  inTermBps: z.number().int().min(0).max(10_000),
+  overdueBps: z.number().int().min(0).max(10_000)
+});
+const rulesChangedPayload = z.object({
+  before: rulesValues,
+  after: rulesValues,
+  stricter: z.array(z.enum(RULE_KEYS)).min(1).max(RULE_KEYS.length),
+  own: z.boolean(),
+  globalRules: z.boolean().optional(),
+  explanation: z.string().min(1).refine((value) => explanationLength(value) <= CHARGEBACK_EXPLANATION_MAX),
+  general: z.boolean().optional()
+});
+
+function ruleValue(key: (typeof RULE_KEYS)[number], value: number, context: TemplateContext): string {
+  if (key === 'smallCents') return context.formatMoney(value);
+  if (key === 'inTermBps' || key === 'overdueBps') return formatBps(value, context.locale);
+  return context.t('debt.rulesChanged.days', { days: value });
+}
+
+/**
+ * KORUM ha dejado a la entidad unos umbrales de deuda más exigentes que los que se le aplicaban (Sprint 5.20c2b, decisión 209; condiciones para entidades §7.6):
+ * cada umbral con su valor de antes y el de ahora (marcando los que endurecen), desde cuándo vale cada uno y el motivo. Se puede pedir que se revisen por el buzón
+ * prioritario.
+ */
+export const debtRulesChanged: TemplateDefinition<z.infer<typeof rulesChangedPayload>> = {
+  schema: rulesChangedPayload,
+  needs: 'organization',
+  sender: 'platform',
+  build(payload, context): EmailContent {
+    const { t } = context;
+    const organization = organizationOf(context, 'debt.rulesChanged');
+    const stricter = new Set(payload.stricter);
+    const changed = RULE_KEYS.filter((key) => payload.before[key] !== payload.after[key]);
+    const termsChanged = stricter.has('termDays') || stricter.has('fullCollectionDays');
+    const collectionChanged = stricter.has('smallCents') || stricter.has('inTermBps') || stricter.has('overdueBps');
+    return {
+      subject: t('debt.rulesChanged.subject'),
+      preheader: t('debt.rulesChanged.preheader'),
+      title: t('debt.rulesChanged.title'),
+      paragraphs: [
+        t(payload.own ? 'debt.rulesChanged.bodyOwn' : payload.globalRules ? 'debt.rulesChanged.bodyGlobalRules' : 'debt.rulesChanged.bodyGeneral'),
+        ...(termsChanged ? [t('debt.rulesChanged.whenTerms')] : []),
+        ...(collectionChanged ? [t('debt.rulesChanged.whenCollection')] : []),
+        t('debt.rulesChanged.explanation', { explanation: payload.explanation }),
+        t('debt.rulesChanged.review'),
+        ...(payload.general ? [t('debt.generalWhy')] : [])
+      ],
+      facts: changed.map((key) => ({
+        label: t(stricter.has(key) ? `debt.rulesChanged.stricterLabels.${key}` : `debt.rulesChanged.labels.${key}`),
+        value: t('debt.rulesChanged.fromTo', { from: ruleValue(key, payload.before[key], context), to: ruleValue(key, payload.after[key], context) })
+      })),
       ...(payload.general ? {} : { button: { label: t('debt.cta'), url: payoutsUrl(context, organization.slug) } }),
       footer: 'organization'
     };

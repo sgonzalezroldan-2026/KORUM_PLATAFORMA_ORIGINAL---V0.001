@@ -151,7 +151,7 @@ export async function settleDebtPaymentRefundInTx(tx: Db, paymentId: number, occ
         })
   });
   // También esta devolución la cobra PAYCOMET (decisión 175): coste de KORUM.
-  const feeCents = await loadRefundFee(tx);
+  const feeCents = await loadRefundFee(tx, payment.organizationId);
   if (feeCents > 0) {
     await postJournal(tx, { ...scope, idempotencyKey: `payment:refund-fee:debt:${payment.id}`, kind: 'REFUND_FEE', description: `Coste de PAYCOMET por la devolución de ${payment.paycometOrder}`, lines: refundFeeLines(payment.organizationId, feeCents) });
   }

@@ -135,6 +135,8 @@ export interface DebtPaymentResultView {
   excessCents: number;
   excessRefunded: boolean;
   outstandingCents: number;
+  /** A qué deudas fue (N70, Sprint 5.20c2b): un cargo ya lleva su IVA en su factura; lo reclamado tras un contracargo no lleva IVA. `null` si no bajó ninguna. */
+  paid: 'CHARGE' | 'CLAIM' | 'BOTH' | null;
 }
 
 /** Lo que ve quien vuelve de pagar: el estado que ya está guardado (lo decide el aviso de PAYCOMET, nunca la vuelta). Solo un pago de su entidad. */
@@ -142,9 +144,12 @@ export async function loadDebtPaymentResult(db: KorumPrismaClient, actor: Sessio
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'payout.read', targetType: 'Organization', targetId: organizationId });
   const payment = await db.entityDebtPayment.findFirst({
     where: { paycometOrder: order.slice(0, 40), organizationId },
-    select: { paycometOrder: true, status: true, paymentMethod: true, amountCents: true, appliedCents: true, excessCents: true, excessRefundedAt: true }
+    select: { id: true, paycometOrder: true, status: true, paymentMethod: true, amountCents: true, appliedCents: true, excessCents: true, excessRefundedAt: true }
   });
   if (!payment) return null;
+  const origins = new Set((await db.entityDebtMovement.findMany({ where: { debtPaymentId: payment.id, kind: 'PANEL_PAYMENT' }, select: { debt: { select: { origin: true } } } })).map((movement) => movement.debt.origin));
+  const charge = origins.has('REFUND_CHARGE');
+  const claim = origins.has('CHARGEBACK_CLAIM');
   const remaining = await db.entityDebt.aggregate({ where: { organizationId, settledAt: null }, _sum: { outstandingCents: true } });
   return {
     order: payment.paycometOrder,
@@ -154,6 +159,7 @@ export async function loadDebtPaymentResult(db: KorumPrismaClient, actor: Sessio
     appliedCents: payment.appliedCents,
     excessCents: payment.excessCents,
     excessRefunded: payment.excessRefundedAt !== null,
-    outstandingCents: remaining._sum.outstandingCents ?? 0
+    outstandingCents: remaining._sum.outstandingCents ?? 0,
+    paid: charge && claim ? 'BOTH' : charge ? 'CHARGE' : claim ? 'CLAIM' : null
   };
 }

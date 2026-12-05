@@ -14,6 +14,8 @@ import { OrgTariffsForm } from '@/components/admin/org-tariffs-form';
 import { GoalCapForm } from '@/components/admin/goal-cap-form';
 import { ExemptSlotsForm } from '@/components/admin/exempt-slots-form';
 import { OrgGatewayRatesForm } from '@/components/admin/org-gateway-rates-form';
+import { OrgRefundFeeForm } from '@/components/admin/org-refund-fee-form';
+import { OrgDebtRulesForm } from '@/components/admin/org-debt-rules-form';
 import { Block } from '@/components/admin/entity-action';
 import { RevenueSourcesChart } from '@/components/admin/revenue-sources-chart';
 import { CurrencyText } from '@/components/ui/currency-text';
@@ -154,6 +156,23 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
             <p className="text-ink-soft">{t('reason.ARCHIVED')}</p>
           ) : (
             <OrgGatewayRatesForm organizationId={organization.id} own={view.gatewayRates.own} global={view.gatewayRates.global} />
+          )}
+        </Block>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Block id="coste-devolucion" title={t('refundFeeOwn.title')} hint={t('refundFeeOwn.hint')}>
+          {organization.archived ? (
+            <p className="text-ink-soft">{t('reason.ARCHIVED')}</p>
+          ) : (
+            <OrgRefundFeeForm organizationId={organization.id} ownCents={view.refundFee.ownCents} globalCents={view.refundFee.globalCents} />
+          )}
+        </Block>
+        <Block id="umbrales-deuda" title={t('debtRulesOwn.title')} hint={t('debtRulesOwn.hint')}>
+          {organization.archived ? (
+            <p className="text-ink-soft">{t('reason.ARCHIVED')}</p>
+          ) : (
+            <OrgDebtRulesForm organizationId={organization.id} own={view.debtRules.own} global={view.debtRules.global} />
           )}
         </Block>
       </div>

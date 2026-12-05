@@ -222,6 +222,11 @@ export function SignChallengeForm({ orgSlug, session, nextPath }: { orgSlug: str
           <>
             <p className="font-corp text-lg font-extrabold text-varsity-navy">{t('fundTitle', { reference: preview.fund.reference })}</p>
             <p className="font-corp tabular-nums">{t('fundMeta', { amount: money(preview.fund.amountCents), count: preview.fund.sponsors })}</p>
+            {preview.fund.debtCollectedCents > 0 ? (
+              <p className="font-corp font-semibold tabular-nums text-varsity-navy" data-testid="sign-fund-debt">
+                {t('fundDebt', { debt: money(preview.fund.debtCollectedCents), net: money(preview.fund.amountCents - preview.fund.debtCollectedCents) })}
+              </p>
+            ) : null}
             <p className="text-sm font-semibold text-ink-soft">{t('fundPurpose')}</p>
             <p className="whitespace-pre-line wrap-break-word">{preview.fund.purpose}</p>
             <p className="text-sm font-semibold text-varsity-navy">{t('fundEffect')}</p>

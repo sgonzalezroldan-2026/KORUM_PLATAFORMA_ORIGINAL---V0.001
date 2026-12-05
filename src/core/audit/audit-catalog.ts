@@ -112,6 +112,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'activity_fund.payout_requested',
     'activity_fund.payout_approved',
     'activity_fund.auto_delivered',
+    // La deuda de la entidad con KORUM se llevó todo lo que salía del Fondo: la plataforma la cerró sin firmas ni envío (Sprint 5.20c2b).
+    'activity_fund.closed_by_debt',
     'activity_fund.payout_cancelled',
     'activity_fund.receipt_downloaded',
     'activity_fund.signatures_rejected',
@@ -253,6 +255,9 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     // Tope de campañas al 0 % y coste de PAYCOMET propios de la entidad (Sprint 5.20a2, decisiones 166, 167 y 172).
     'organization.exempt_slots_updated',
     'organization.gateway_rates_updated',
+    // Coste por devolución y umbrales de las deudas propios de la entidad (Sprint 5.20c2b, decisiones 187, 208 y 209).
+    'organization.refund_fee_updated',
+    'organization.debt_rules_updated',
     // Baja y suspensión (Sprint 5.10d): la entidad ve en su registro quién, cuándo y por qué.
     'organization.suspended',
     'organization.suspension_lifted',

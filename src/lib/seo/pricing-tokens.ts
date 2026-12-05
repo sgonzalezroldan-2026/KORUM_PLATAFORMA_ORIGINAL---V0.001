@@ -26,6 +26,7 @@ export function pricingTokens(pricing: PublicPricing, locale: MoneyLocale): Pric
     sponsorFee: formatBps(pricing.sponsorFeeBps, locale),
     gatewayRate: formatBps(pricing.gatewayPctBps, locale),
     gatewayFixed: formatCents(pricing.gatewayFixedCents, locale),
+    refundFee: formatCents(pricing.refundFeeCents, locale),
     ticketFixed: formatCents(pricing.ticketFeeFixedCents, locale),
     ticketRate: formatBps(pricing.ticketFeeBps, locale),
     voucherFixed: formatCents(pricing.voucherFeeFixedCents, locale),

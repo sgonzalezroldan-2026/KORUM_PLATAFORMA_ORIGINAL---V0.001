@@ -1671,7 +1671,8 @@
           "exemptLimitCents": "Importe sin comisión de cada curso",
           "exemptionValidityMonths": "Validez del importe sin comisión",
           "exemptCapPerCampaignCents": "Tope sin comisión por campaña (euros)",
-          "exemptCapPerCampaignBps": "Tope sin comisión por campaña (%)"
+          "exemptCapPerCampaignBps": "Tope sin comisión por campaña (%)",
+          "refundFeeCents": "Coste de PAYCOMET por cada devolución que provoquéis"
         },
         "values": {
           "on": "Activado",
@@ -1681,7 +1682,8 @@
           "months": "{months, plural, one {# mes} other {# meses}}"
         },
         "ctaGlobal": "Ver las tarifas vigentes",
-        "ctaEntity": "Abrir el Estudio"
+        "ctaEntity": "Abrir el Estudio",
+        "refundFeeLive": "El coste por devolución se aplica a cada devolución que provoquéis (al cancelar o cambiar la fecha de un evento o de una venta de vales, al acortar la validez de unos vales o cuando alguien devuelve sus vales en los 14 días): también en lo ya publicado vale el coste que esté vigente cuando se confirme cada devolución."
       }
     },
     "chargeback": {
@@ -1873,6 +1875,39 @@
         "blocked": "Como alguna deuda vuelve vencida, no podéis publicar nada nuevo hasta pagarla.",
         "next": "Podéis volver a pagarla desde Liquidaciones, en vuestro panel, o se seguirá descontando de vuestras liquidaciones. Si creéis que es un error, consultadlo con la entidad de vuestra tarjeta o de vuestro Bizum.",
         "fullDeductionOff": "Ese pago saldó lo que debíais y quitó «Descontad toda la deuda». No vuelve sola: si queréis que vuestras liquidaciones vuelvan a descontar todo lo que puedan, pedidlo de nuevo en Liquidaciones."
+      },
+      "rulesChanged": {
+        "subject": "KORUM cambia los umbrales de vuestras deudas",
+        "preheader": "Alguno será más exigente. Os explicamos por qué.",
+        "title": "Umbrales de deuda más exigentes",
+        "bodyOwn": "KORUM ha fijado para vuestra entidad unos umbrales de deuda propios, según el riesgo que aprecia en ella y en sus deudas (condiciones para entidades, §7.6). Alguno es más exigente que el que se os aplicaba: abajo tenéis cada cambio, con el valor de antes y el de ahora.",
+        "bodyGeneral": "KORUM ha quitado los umbrales de deuda propios de vuestra entidad y vuelven a aplicarse los generales. Alguno es más exigente que el que se os aplicaba: abajo tenéis cada cambio, con el valor de antes y el de ahora.",
+        "bodyGlobalRules": "KORUM ha cambiado los umbrales de deuda generales, los que se aplican a vuestra entidad (condiciones para entidades, §7.6). Alguno es más exigente que antes: abajo tenéis cada cambio, con el valor de antes y el de ahora.",
+        "whenTerms": "El plazo para pagar y el día del cobro entero valen solo para las deudas que nazcan desde hoy: las que ya tenéis conservan los suyos.",
+        "whenCollection": "Lo que se descuenta de cada liquidación (el importe que se cobra entero y los porcentajes) vale desde vuestra siguiente liquidación, también para las deudas que ya tenéis.",
+        "explanation": "Motivo de KORUM: {explanation}",
+        "review": "Si no estáis de acuerdo, podéis pedir que se revisen escribiendo a KORUM desde el buzón prioritario de vuestro panel. Nunca tendréis menos de 15 días para pagar una deuda, y el cobro entero (cuando cada liquidación descuenta toda la deuda, aunque sea todo lo que ibais a recibir) no empezará antes de 30 días desde el aviso. Antes, cada liquidación descuenta según el importe que se cobra entero y los porcentajes que se os aplican, que veis siempre en Liquidaciones: la deuda entera si no pasa de ese importe o si cabe en el porcentaje y, si no, una parte. Si pedís «Descontad toda la deuda» o la entidad está suspendida por una deuda vencida, cada liquidación descuenta toda la deuda que quepa.",
+        "days": "{days, plural, one {# día} other {# días}}",
+        "fromTo": "{from} → {to}",
+        "labels": {
+          "termDays": "Plazo para pagar, desde el aviso",
+          "fullCollectionDays": "Cobro entero, desde el aviso",
+          "smallCents": "Se cobra entera si no pasa de",
+          "inTermBps": "Descuento en plazo",
+          "overdueBps": "Descuento vencida"
+        },
+        "stricterLabels": {
+          "termDays": "Plazo para pagar, desde el aviso (más exigente)",
+          "fullCollectionDays": "Cobro entero, desde el aviso (más exigente)",
+          "smallCents": "Se cobra entera si no pasa de (más exigente)",
+          "inTermBps": "Descuento en plazo (más exigente)",
+          "overdueBps": "Descuento vencida (más exigente)"
+        }
+      },
+      "fundCollected": {
+        "preheader": "Al liquidar vuestro Fondo de actividades.",
+        "body": "Al liquidar vuestro Fondo de actividades se han descontado {collected} para pagar lo que debéis a KORUM. La entidad recibe {net}.",
+        "bodyAll": "Al liquidar vuestro Fondo de actividades se ha descontado todo lo que ibais a recibir, {collected}, para pagar lo que debéis a KORUM. Esta liquidación no os deja dinero y la plataforma la ha cerrado sin firmas."
       }
     },
     "gatewayCover": {
@@ -2087,7 +2122,10 @@
       "vouchersLabel": "Vales",
       "vouchersValue": "«Gastos de gestión digital»: {voucherFixed} más el {voucherRate} de cada compra (no por vale), siempre desglosados antes de pagar",
       "inForceSince": "Tarifas vigentes desde el {date}.",
-      "keptPerCampaign": "Al publicar cada campaña, evento o venta de vales, la entidad ve y acepta sus cifras en euros, y las conserva hasta el final aunque cambien estas tarifas."
+      "keptPerCampaign": "Al publicar cada campaña, evento o venta de vales, la entidad ve y acepta sus cifras en euros, y las conserva hasta el final aunque cambien estas tarifas.",
+      "refundsLabel": "Devoluciones que provoca la entidad",
+      "refundsValue": "Si cancela o cambia la fecha de un evento o de una venta de vales, acorta la validez de unos vales o alguien devuelve sus vales en los 14 días, quien compró recupera lo que pagó si la entidad cancela y, en los demás casos, si lo pide en los 14 días (en unos vales, lo que no ha gastado) y la entidad paga, con su IVA, los «Gastos de gestión digital» devueltos, la pasarela de lo devuelto y {refundFee} por cada devolución, lo que cobra PAYCOMET por devolver. El panel avisa del coste antes de decidir",
+      "refundsValueNoFee": "Si cancela o cambia la fecha de un evento o de una venta de vales, acorta la validez de unos vales o alguien devuelve sus vales en los 14 días, quien compró recupera lo que pagó si la entidad cancela y, en los demás casos, si lo pide en los 14 días (en unos vales, lo que no ha gastado) y la entidad paga, con su IVA, los «Gastos de gestión digital» devueltos y la pasarela de lo devuelto. Hoy KORUM no repercute ningún coste por cada devolución. El panel avisa del coste antes de decidir"
     },
     "pages": {
       "colegios": {
@@ -3405,7 +3443,9 @@
           "changedTitle": "La liquidación se ha anulado",
           "blockedTitle": "Firmada, pero aún no se puede enviar",
           "expiredTitle": "La liquidación se ha anulado",
-          "expired": "Algún cobro de la liquidación ha pasado el plazo de 90 días en que PAYCOMET puede enviarlo. La hemos anulado: pedidla de nuevo con lo que se pueda liquidar y el equipo de KORUM revisará el resto."
+          "expired": "Algún cobro de la liquidación ha pasado el plazo de 90 días en que PAYCOMET puede enviarlo. La hemos anulado: pedidla de nuevo con lo que se pueda liquidar y el equipo de KORUM revisará el resto.",
+          "debtChangedTitle": "La liquidación se ha anulado",
+          "debtChanged": "Desde que se pidió ha cambiado lo que se descuenta de vuestra deuda con KORUM (otra liquidación, un pago, una rebaja o un vencimiento), así que lo firmado ya no vale. La hemos anulado: pedidla de nuevo con las cifras de hoy."
         },
         "ctaDocuments": "Ir a los documentos del titular",
         "ctaPayouts": "Volver a Liquidaciones",
@@ -3478,7 +3518,8 @@
       },
       "payoutPurposeDeclared": "Destino declarado de esta campaña: {purpose} · se pagará a {payee}.",
       "payoutEffect": "Con las firmas que exige la entidad, el dinero sale de la hucha de la iniciativa hacia este destino. No se puede deshacer.",
-      "payoutRequestedBy": "Pedida o cambiada por última vez por {name} el {date}. Si no esperabas esta liquidación, no firmes."
+      "payoutRequestedBy": "Pedida o cambiada por última vez por {name} el {date}. Si no esperabas esta liquidación, no firmes.",
+      "fundDebt": "De este importe se descuentan {debt} de lo que la entidad debe a KORUM: a la cuenta de la entidad llegan {net}."
     },
     "sponsors": {
       "title": "{count, plural, =0 {Comercios amigos} one {Comercios amigos · # por revisar} other {Comercios amigos · # por revisar}}",
@@ -4231,7 +4272,10 @@
         "notPayableCta": "Ir a los documentos",
         "inPayout": "En liquidación: {amount}",
         "autoDelivery": "Si nadie lo liquida antes, a partir del {date} la plataforma entregará todo lo disponible, de forma automática y sin firmas, a la cuenta verificada de la entidad.",
-        "autoDeliveryDue": "Al Fondo ya le toca la entrega automática: la plataforma la hará sola, sin firmas, en su próxima pasada diaria, o en cuanto se resuelva lo que la impida."
+        "autoDeliveryDue": "Al Fondo ya le toca la entrega automática: la plataforma la hará sola, sin firmas, en su próxima pasada diaria, o en cuanto se resuelva lo que la impida.",
+        "debt": "De esta liquidación se descontarían {debt} de lo que la entidad debe a KORUM: a vuestra cuenta llegarían {net}.",
+        "debtAll": "Lo que hay en el Fondo ({debt}) se descontaría entero de lo que la entidad debe a KORUM: no llegaría nada a vuestra cuenta y la plataforma cerraría la liquidación al pedirla, sin firmas.",
+        "debtCta": "Ver lo que debéis a KORUM"
       },
       "empty": {
         "title": "Vuestro Fondo está vacío",
@@ -4258,7 +4302,11 @@
         "submit": "Pedir la liquidación y mi enlace de firma",
         "sending": "Pidiendo…",
         "requested": "Liquidación pedida. Te hemos enviado tu enlace de firma y tu código; valen hasta el {date}.",
-        "requestedNoLink": "Liquidación pedida. Pide tu enlace de firma desde la propia liquidación."
+        "requestedNoLink": "Liquidación pedida. Pide tu enlace de firma desde la propia liquidación.",
+        "leadClosedByDebt": "Hoy hay <amount></amount> en el Fondo y se descuentan enteros de lo que la entidad debe a KORUM. Contad igualmente para qué era el dinero: sale en el justificante.",
+        "effectClosedByDebt": "Al pedirla, la plataforma la cierra sola, sin firmas: no sale dinero hacia vuestra cuenta y vuestra deuda baja en ese importe.",
+        "submitClosedByDebt": "Descontarlo de la deuda",
+        "requestedClosedByDebt": "Hecho: se han descontado {debt} de lo que la entidad debe a KORUM y la liquidación queda cerrada."
       },
       "pending": {
         "title": "Liquidación {reference} · esperando la firma",
@@ -4274,7 +4322,11 @@
         "cancelNo": "No, mantenerla",
         "cancelled": "Liquidación retirada. Podéis pedirla de nuevo cuando queráis.",
         "allSigned": "Ya están las firmas que exige la entidad: falta enviar el dinero.",
-        "titleSigned": "Liquidación {reference} · firmada, falta enviarla"
+        "titleSigned": "Liquidación {reference} · firmada, falta enviarla",
+        "debt": "Se descuentan {debt} de lo que la entidad debe a KORUM: a vuestra cuenta llegan {net}.",
+        "closedByDebt": "La deuda con KORUM se lleva todo lo que ibais a recibir, así que esta liquidación no necesita firmas: la plataforma la cierra sola y lo intenta cada día. Si para entonces la deuda ya no se la lleva entera, la anulará y podréis pedirla de nuevo.",
+        "titleClosedByDebt": "Liquidación {reference} · la cierra la plataforma",
+        "cancelConfirmClosedByDebt": "Al retirarla, el dinero vuelve a estar disponible para pedirla de nuevo (por ejemplo, con otro uso)."
       },
       "history": {
         "title": "Liquidaciones",
@@ -4291,7 +4343,8 @@
           "WITHDRAWN": "Retirada",
           "FUND_CHANGED": "Anulada: el Fondo cambió",
           "WINDOW_EXPIRED": "Anulada: pasó el plazo de 90 días",
-          "AUTO_DELIVERY": "Sustituida por la entrega automática"
+          "AUTO_DELIVERY": "Sustituida por la entrega automática",
+          "DEBT_CHANGED": "Anulada: cambió lo que se descuenta de la deuda"
         },
         "executedOn": "Enviada el {date}",
         "requestedOn": "Pedida por {name} el {date}",
@@ -4311,7 +4364,9 @@
           "PROCESSING": "Enviando",
           "FAILED": "Envío pendiente"
         },
-        "automaticPurposePending": "La plataforma está entregando todo lo disponible del Fondo a la cuenta de la entidad, sin firmas ni destino escrito, porque el plazo de PAYCOMET estaba a punto de vencer."
+        "automaticPurposePending": "La plataforma está entregando todo lo disponible del Fondo a la cuenta de la entidad, sin firmas ni destino escrito, porque el plazo de PAYCOMET estaba a punto de vencer.",
+        "debt": "Descontado de lo que la entidad debía a KORUM: {debt} · a vuestra cuenta: {net}",
+        "closedByDebt": "Cerrada por la deuda"
       },
       "errors": {
         "INVALID_INPUT": "Escribid para qué se usará el dinero: entre 10 y 500 caracteres, sin enlaces.",
@@ -4334,7 +4389,8 @@
         "RATE_LIMITED": "Habéis hecho varias peticiones seguidas. Esperad un rato antes de volver a intentarlo.",
         "failed": "No hemos podido completar la acción. Probad de nuevo en unos segundos.",
         "WINDOW_EXPIRED": "Algún cobro de la liquidación ha pasado el plazo de 90 días de PAYCOMET. La liquidación se ha anulado: pedidla de nuevo con lo que se pueda liquidar.",
-        "ENTITY_SUSPENDED": "La entidad está suspendida: mientras dure no sale dinero del Fondo."
+        "ENTITY_SUSPENDED": "La entidad está suspendida: mientras dure no sale dinero del Fondo.",
+        "DEBT_CHANGED": "Ha cambiado lo que se descuenta de vuestra deuda con KORUM (otra liquidación, un pago, una rebaja o un vencimiento). La liquidación se ha anulado: pedidla de nuevo con las cifras de hoy."
       },
       "receipt": {
         "title": "Justificante de liquidación del Fondo de actividades",
@@ -4344,7 +4400,8 @@
           "purpose": "Para qué se usará (destino firmado por la entidad)",
           "origin": "De dónde procede el dinero",
           "signatures": "Firmas",
-          "notes": "Notas"
+          "notes": "Notas",
+          "purposeClosedByDebt": "Para qué era el dinero (lo escribió la entidad al pedir la liquidación)"
         },
         "reference": "Referencia",
         "amount": "Importe enviado",
@@ -4357,7 +4414,12 @@
         "generated": "Documento generado el {date}.",
         "introAutomatic": "KORUM deja constancia de que el dinero del Fondo de actividades de {entity} ({legalName}) que se detalla se ha entregado a su cuenta de forma automática, sin firmas, porque el plazo de PAYCOMET estaba a punto de vencer.",
         "automaticAt": "Ordenada por la plataforma el",
-        "automaticSignatures": "Ninguna: es una entrega automática. La plataforma envió todo lo disponible del Fondo cuando quedaban cinco días o menos para que venciera el plazo de PAYCOMET, sin firmas y sin destino escrito por la entidad."
+        "automaticSignatures": "Ninguna: es una entrega automática. La plataforma envió todo lo disponible del Fondo cuando quedaban cinco días o menos para que venciera el plazo de PAYCOMET, sin firmas y sin destino escrito por la entidad.",
+        "amountFund": "Importe del Fondo",
+        "debt": "Descontado de lo que la entidad debía a KORUM (condiciones para entidades, punto 7.6)",
+        "closedAt": "Cerrada el",
+        "introClosedByDebt": "KORUM deja constancia de que el dinero del Fondo de actividades de {entity} ({legalName}) que se detalla se ha descontado entero de lo que la entidad debía a KORUM: no se envió nada a su cuenta y la plataforma cerró la liquidación sin firmas.",
+        "closedByDebtSignatures": "Ninguna: lo que la entidad debía a KORUM se llevó todo el importe, así que no salió dinero hacia su cuenta y no hacía falta firmar."
       }
     },
     "studio": {
@@ -5183,7 +5245,7 @@
       },
       "debts": {
         "title": "Lo que debéis a KORUM",
-        "intro": "Si la entidad debe algo a KORUM (el cargo por las devoluciones que provocó y su venta no cubrió, o lo que KORUM le reclamó al cerrar un contracargo), podéis pagarlo desde aquí con tarjeta o Bizum, entero o por partes; si no, se descuenta solo de vuestras liquidaciones, empezando por la deuda más antigua: de cada una, la deuda entera si no pasa de {small}; si no, hasta el {inTerm} de lo que recibís mientras está en plazo ({term, plural, one {# día} other {# días}} desde el aviso) y hasta el {overdue} cuando vence, o {small} si es más. Pasados {full} días desde el aviso, entera. Una deuda vencida no deja publicar nada nuevo; lo que ya está publicado sigue igual.",
+        "intro": "Si la entidad debe algo a KORUM (el cargo por las devoluciones que provocó y su venta no cubrió, o lo que KORUM le reclamó al cerrar un contracargo), podéis pagarlo desde aquí con tarjeta o Bizum, entero o por partes; si no, se descuenta solo de vuestras liquidaciones (de campañas y del Fondo de actividades), empezando por la deuda más antigua: de cada una, la deuda entera si no pasa de {small}; si no, hasta el {inTerm} de lo que recibís mientras está en plazo ({term, plural, one {# día} other {# días}} desde el aviso) y hasta el {overdue} cuando vence, o {small} si es más. Pasados {full} días desde el aviso, entera. Una deuda vencida no deja publicar nada nuevo; lo que ya está publicado sigue igual.",
         "blocked": "Tenéis una deuda vencida: no podéis publicar nada nuevo (ni enviar a revisión una campaña al 0 %) hasta que se pague o KORUM amplíe su plazo. Lo que ya está publicado sigue recaudando y vendiendo.",
         "total": "En total, pendiente de pagar a KORUM: {amount}",
         "stages": {
@@ -5328,10 +5390,17 @@
           "excessPending": "Sobraba y se devuelve",
           "outstanding": "Os queda por pagar en total",
           "excessWhy": "Sobraba porque, mientras pagabais, otro pago o una liquidación ya habían bajado la deuda. Lo que sobra se devuelve entero al mismo medio de pago, en unos días.",
-          "receipt": "El justificante llega por email a quienes firman y al email general de la entidad. No es una factura: el IVA de un cargo ya va en su factura.",
+          "receipt": "El justificante llega por email a quienes firman y al email general de la entidad. No es una factura.",
           "refresh": "Volver a mirar",
-          "simulatorInvalid": "Este pago ya no está pendiente. Volved a Liquidaciones para empezar otro."
-        }
+          "simulatorInvalid": "Este pago ya no está pendiente. Volved a Liquidaciones para empezar otro.",
+          "receiptVat": {
+            "CHARGE": "El IVA del cargo ya va en su factura.",
+            "CLAIM": "Lo reclamado tras un contracargo no lleva IVA.",
+            "BOTH": "El IVA de los cargos ya va en sus facturas, y lo reclamado tras un contracargo no lleva IVA."
+          }
+        },
+        "ownRules": "Estos umbrales son los particulares de vuestra entidad: KORUM puede fijarlos, más o menos exigentes que los generales, según el riesgo de la entidad y de sus deudas (condiciones para entidades, punto 7.6). Si no estáis de acuerdo, escribidnos por el buzón prioritario.",
+        "suspendedForDebt": "Mientras la entidad esté suspendida por una deuda vencida, cada liquidación (de una campaña o del Fondo de actividades, también la entrega automática) descuenta primero toda la deuda que quepa. Lo que quede solo llega a vuestra cuenta si con eso deja de haber deudas vencidas y se levanta la suspensión."
       }
     },
     "expired": {
@@ -6326,6 +6395,9 @@
           "ISSUER_MISSING": "Faltan el NIF o la razón social de KORUM en Ajustes: sin ellos no sale la rectificativa.",
           "ISSUER_CHANGED": "El NIF de KORUM cambió desde que se emitió la factura: la rectificativa se gestiona a mano."
         }
+      },
+      "suspendedFunds": {
+        "debtOnly": "Suspendida solo por una deuda vencida (decisión 207): no se devuelve sola el día 78. Su liquidación, o la entrega automática del día 85, descuenta antes toda la deuda que quepa y solo entrega a la entidad si eso levanta la suspensión. Si la deuda se lo lleva todo, la plataforma la cierra sin entregar nada a la entidad; si otra cosa la impide, lo dice su propia alerta."
       }
     },
     "jobs": {
@@ -6660,6 +6732,7 @@
         "ENTITY_CLOSED": "La entidad ya está cerrada.",
         "INITIATIVE_NOT_LIVE": "Esa campaña ya terminó: no se puede suspender.",
         "ALREADY_SUSPENDED": "Ya hay una suspensión activa con ese alcance.",
+        "NO_OVERDUE_DEBT": "La entidad no tiene ninguna deuda vencida sin pagar: no se puede suspender por ese motivo.",
         "NOT_SUSPENDED": "Esa suspensión ya no está activa.",
         "ALREADY_DECIDED": "Ya se decidió qué hacer con ese dinero.",
         "NOT_IN_SCOPE": "Esa campaña no está dentro de la suspensión.",
@@ -6956,6 +7029,8 @@
           "scopeEntity": "Toda la entidad",
           "scopeInitiative": "Solo la campaña «{title}»",
           "reason": "Motivo (condiciones §15.2)",
+          "reasonPick": "Elegid un motivo",
+          "reasonReset": "Elegid el motivo: la deuda vencida solo puede suspender a toda la entidad, no una campaña.",
           "hides": "Con este motivo, la página y las campañas suspendidas dejan de verse y de admitir pagos.",
           "keeps": "Con este motivo, la página y las campañas siguen viéndose y admitiendo aportaciones.",
           "facts": "Hechos en que se basa",
@@ -6964,7 +7039,7 @@
           "confirm": "He comprobado los hechos y el motivo.",
           "submit": "Suspender y avisar",
           "done": "Suspensión aplicada y aviso enviado.",
-          "needs": "Escribid los hechos (al menos 10 caracteres) y marcad la casilla para poder suspender."
+          "needs": "Elegid el motivo, escribid los hechos (al menos 10 caracteres) y marcad la casilla para poder suspender."
         },
         "lift": {
           "note": "Nota al levantarla (opcional)",
@@ -7062,6 +7137,14 @@
       "gatewayRates": {
         "title": "Coste de PAYCOMET de esta entidad",
         "hint": "Si PAYCOMET le aplica a esta entidad un coste distinto, escríbelo aquí. Vale desde ahora para todo lo de la entidad: la línea de la pasarela de las campañas que publique, el margen de sus entradas y vales y el coste que se anota en cada cobro, también en lo ya publicado (lo publicado conserva su meta). Es una tarifa: quienes firman reciben el aviso por email."
+      },
+      "refundFeeOwn": {
+        "title": "Coste por devolución de esta entidad",
+        "hint": "Si PAYCOMET cobra a esta entidad otro importe por cada devolución, escríbelo aquí. Vale desde ahora para todo lo de la entidad: lo que se anota al confirmarse cada devolución, el cargo por las devoluciones que provoca y el aviso de lo que costarían. Es una tarifa: quienes firman reciben el aviso por email."
+      },
+      "debtRulesOwn": {
+        "title": "Umbrales de las deudas de esta entidad",
+        "hint": "Lo que la entidad debe a KORUM se descuenta de sus liquidaciones con estos umbrales. Puedes fijarle unos propios, más o menos exigentes que los generales, según el riesgo de la entidad y de sus deudas. El plazo y el cobro entero valen para las deudas que nazcan desde ahora; el importe pequeño y los porcentajes, desde la siguiente liquidación."
       }
     },
     "splits": {
@@ -7324,7 +7407,7 @@
       },
       "refundFee": {
         "title": "Coste por devolución",
-        "hint": "Coste de KORUM, no una tarifa: no cambia la fecha de «vigentes desde» ni se avisa a las entidades. 0 € hasta que PAYCOMET diga su tarifa."
+        "hint": "Es una tarifa: al cambiarlo se avisa a quienes firman en las entidades que siguen el general (las que no tienen uno propio) y se mueve la fecha de «vigentes desde». 0 € hasta que PAYCOMET diga su tarifa."
       },
       "riskAlerts": {
         "title": "Avisos de riesgo",
@@ -8338,7 +8421,7 @@
         "blocking": "Bloquean publicar",
         "fullCollection": "Se cobran enteras"
       },
-      "rules": "Plazo de {term, plural, one {# día} other {# días}} desde el aviso; pasados {full} días se cobra entera. Cada liquidación descuenta la deuda entera si no pasa de {small} o del porcentaje de su etapa ({inTerm} en plazo, {overdue} vencida); si no, lo mayor de los dos.",
+      "rules": "Umbrales generales: plazo de {term, plural, one {# día} other {# días}} desde el aviso; pasados {full} días se cobra entera. Cada liquidación descuenta la deuda entera si no pasa de {small} o del porcentaje de su etapa ({inTerm} en plazo, {overdue} vencida); si no, lo mayor de los dos. Las entidades con umbrales propios los tienen en su ficha 360º.",
       "rulesLink": "Cambiar los umbrales",
       "openTitle": "Deudas vivas ({count})",
       "openHint": "De la más antigua a la más nueva, que es como se cobran. Rebajar una deuda o dejar de reclamarla, ampliar su plazo o levantar su bloqueo pide el segundo factor reciente y avisa a la entidad.",
@@ -8458,7 +8541,7 @@
       "none": "Ahora no se asienta ningún coste por devolución.",
       "current": "Ahora: {amount} por devolución.",
       "label": "Coste por devolución (€)",
-      "fieldHint": "Lo que PAYCOMET cobra por cada devolución, entera o parcial. Se asienta como coste de KORUM con cada devolución que se confirme desde que se guarda; no cambia lo ya asentado, lo que recupera quien pagó ni lo que pagan las entidades.",
+      "fieldHint": "Lo que PAYCOMET cobra por cada devolución, entera o parcial. Desde que se guarda, se asienta como coste de KORUM con cada devolución que se confirme, y la entidad lo paga, con su IVA, en las devoluciones que provoca (cancelar o cambiar la fecha de un evento o una venta de vales, acortar la validez de unos vales o vales devueltos en 14 días). No cambia lo ya asentado ni lo que recupera quien pagó.",
       "error": "Escribe un importe entre 0 y {max}, con dos decimales como mucho.",
       "save": "Guardar el coste",
       "saving": "Guardando…",
@@ -8522,6 +8605,12 @@
       "errorPct": "Escribe un porcentaje entre 0 y 100, con dos decimales como mucho.",
       "errorAfterTerm": "El cobro entero tiene que llegar después del plazo para pagar.",
       "errorBelowInTerm": "Vencida no se puede descontar menos que en plazo.",
+      "explanationLabel": "Motivo (obligatorio si algún umbral se endurece: lo reciben las entidades)",
+      "explanationHint": "De {min} a {max} caracteres, sin datos personales ni enlaces. Queda en la auditoría y, si algún umbral se endurece, llega por email a las entidades que siguen los generales.",
+      "explanationError": "Escribe el motivo, de {min} a {max} caracteres.",
+      "explanationRejected": "El motivo no puede llevar emails, teléfonos, cuentas, DNI ni enlaces. Reescríbelo sin ellos.",
+      "willNotify": "{count, plural, one {Un umbral queda más exigente} other {# umbrales quedan más exigentes}}: quienes firman en cada entidad que sigue los generales, y su email general, recibirán un aviso con los valores y el motivo. Las entidades con umbrales propios no lo reciben.",
+      "willNotNotify": "Ningún umbral queda más exigente: no se avisa a las entidades.",
       "save": "Guardar las deudas",
       "saving": "Guardando…",
       "saved": "Umbrales de las deudas guardados. Valen desde ahora para las liquidaciones que se aprueben."
@@ -8572,6 +8661,33 @@
       "saved": "Coste de PAYCOMET guardado: {rates}. Si cambia lo que se le aplica a la entidad, quienes firman reciben el aviso.",
       "savedNone": "Coste propio quitado: aplica el global.",
       "save": "Guardar el coste",
+      "saving": "Guardando…"
+    },
+    "refundFeeOwn": {
+      "own": "Ahora: la entidad tiene su propio coste, {fee} por devolución.",
+      "inherits": "Ahora: sin coste propio; aplica el general, {fee} por devolución.",
+      "label": "Coste por cada devolución (€)",
+      "hint": "Déjalo vacío para que siga el coste general del motor de reglas.",
+      "error": "Escribe un importe entre 0 y {max}, con dos decimales como mucho, o déjalo vacío.",
+      "saved": "Coste por devolución guardado: {fee}. Si cambia lo que se le aplica a la entidad, quienes firman reciben el aviso.",
+      "savedNone": "Coste propio quitado: aplica el general.",
+      "save": "Guardar el coste",
+      "saving": "Guardando…"
+    },
+    "debtRulesOwn": {
+      "own": "Ahora tiene umbrales propios. {rules}",
+      "inherits": "Ahora sigue los generales. {rules}",
+      "criteria": "Criterios de las condiciones para entidades (§7.6): deudas anteriores pagadas tarde, rebajadas o que se dejaron de reclamar; un acuerdo de pago incumplido; contracargos o devoluciones por encima de lo normal; lo que se debe frente a lo que la entidad recauda. Nunca menos de 15 días para pagar ni de 30 hasta el cobro entero.",
+      "emptyHint": "Los cinco o ninguno. Déjalos todos vacíos para que siga los generales del motor de reglas.",
+      "explanationLabel": "Motivo (lo recibe la entidad si algún umbral endurece)",
+      "explanationHint": "Cita el criterio de las condiciones que aplicas. De {min} a {max} caracteres, sin datos personales ni enlaces. Queda en la auditoría.",
+      "explanationError": "Escribe el motivo, de {min} a {max} caracteres.",
+      "explanationRejected": "El motivo no puede llevar emails, teléfonos, cuentas, DNI ni enlaces. Reescríbelo sin ellos.",
+      "willNotify": "{count, plural, one {Un umbral queda más exigente que el que se le aplica} other {# umbrales quedan más exigentes que los que se le aplican}}: quienes firman y el email general recibirán un aviso con los valores y el motivo.",
+      "willNotNotify": "Ningún umbral queda más exigente: no se avisa a la entidad.",
+      "saved": "Umbrales propios guardados.",
+      "savedNone": "Umbrales propios quitados: sigue los generales.",
+      "save": "Guardar los umbrales",
       "saving": "Guardando…"
     }
   },
@@ -10700,7 +10816,8 @@
         "receipt_downloaded": "Justificante del Fondo de actividades descargado",
         "signatures_rejected": "Firmas del Fondo que dejaron de valer",
         "split_resolved": "Envío del Fondo resuelto a mano tras comprobarlo",
-        "auto_delivered": "Entrega automática del Fondo de actividades, sin firmas"
+        "auto_delivered": "Entrega automática del Fondo de actividades, sin firmas",
+        "closed_by_debt": "Liquidación del Fondo cerrada por la plataforma: la deuda con KORUM se llevó todo lo que salía"
       },
       "expired": {
         "rate_limited": "Campañas vencidas: demasiados intentos seguidos de decidir"
@@ -10840,7 +10957,9 @@
         "suspension_fund_released": "Fondo de actividades de una entidad suspendida liberado por KORUM",
         "goal_cap_updated": "Meta máxima de la entidad cambiada",
         "exempt_slots_updated": "Tope de campañas al 0 % de la entidad cambiado",
-        "gateway_rates_updated": "Coste de PAYCOMET de la entidad cambiado"
+        "gateway_rates_updated": "Coste de PAYCOMET de la entidad cambiado",
+        "refund_fee_updated": "Coste por devolución de la entidad cambiado",
+        "debt_rules_updated": "Umbrales propios de deuda de una entidad cambiados"
       },
       "payment": {
         "chargeback": "Un cobro fue devuelto a quien pagó (contracargo)",
@@ -11567,7 +11686,9 @@
           "collected": "Descuento de la deuda en una liquidación",
           "adjusted": "Cambio de KORUM en una deuda",
           "paymentReceived": "Justificante de un pago de deuda",
-          "paymentChargedBack": "Aviso de un pago de deuda devuelto por un contracargo"
+          "paymentChargedBack": "Aviso de un pago de deuda devuelto por un contracargo",
+          "rulesChanged": "Aviso de umbrales de deuda más exigentes",
+          "fundCollected": "Descuento de la deuda al liquidar el Fondo de actividades"
         },
         "gateway": {
           "covered": "KORUM cubre la pasarela de pago",

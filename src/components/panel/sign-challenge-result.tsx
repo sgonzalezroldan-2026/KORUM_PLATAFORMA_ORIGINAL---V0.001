@@ -22,6 +22,8 @@ function fundOutcome(done: Done): string | null {
   if (settlement.status === 'NOT_APPROVED') {
     if (settlement.reason === 'FUND_CHANGED') return 'changed';
     if (settlement.reason === 'WINDOW_EXPIRED') return 'expired';
+    // Cambió lo que se descuenta de la deuda con KORUM (Sprint 5.20c2b): se anuló como cuando cambia el Fondo.
+    if (settlement.reason === 'DEBT_CHANGED') return 'debtChanged';
     return settlement.reason === 'KYB_NOT_VERIFIED' || settlement.reason === 'DESTINATION_ACCOUNT_MISSING' ? 'blocked' : 'pending';
   }
   return 'pending';
@@ -55,7 +57,7 @@ function payoutOutcome(done: Done): string | null {
   }
 }
 
-const WARNINGS = new Set(['changed', 'blocked', 'expired', 'notReady', 'invoice']);
+const WARNINGS = new Set(['changed', 'debtChanged', 'blocked', 'expired', 'notReady', 'invoice']);
 
 export function SignChallengeResult({ orgSlug, done, resultRef }: { orgSlug: string; done: Done; resultRef: RefObject<HTMLHeadingElement | null> }) {
   const t = useTranslations('panel.sign');

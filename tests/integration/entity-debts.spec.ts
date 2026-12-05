@@ -21,7 +21,7 @@ import { loadBiFacts, loadGlobalRules } from '@/services/admin/bi-facts';
 import { saveDebtRules } from '@/services/admin/debt-rules.service';
 import { adjustEntityDebt } from '@/services/admin/entity-debts-admin.service';
 import { runDebtSweep } from '@/services/debts/debt-sweep';
-import { hasOverdueDebt, loadDebtRules } from '@/services/debts/entity-debts';
+import { hasOverdueDebt, loadGlobalDebtRules } from '@/services/debts/entity-debts';
 import { loadCampaignPayouts } from '@/services/panel/campaign-payouts-data';
 import { submitExemptReview } from '@/services/panel/exempt-review.service';
 import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
@@ -78,7 +78,7 @@ beforeAll(async () => {
   jobDeps = { ...testJobDeps(), paymentProvider: async () => mock, invoicingProvider: () => { throw new Error('sin facturación'); }, refundOriginalIp: async () => '10.0.0.1' };
   const config = await db.globalConfig.upsert({ where: { id: 'GLOBAL' }, create: { id: 'GLOBAL' }, update: {} });
   previousRefundFee = config.refundFeeCents;
-  previousRules = await loadDebtRules(db);
+  previousRules = await loadGlobalDebtRules(db);
   await db.globalConfig.update({ where: { id: 'GLOBAL' }, data: { refundFeeCents: REFUND_FEE, ...rulesData(RULES) } });
   snapshot = await snapshotSettings(db);
   await ensureCompanyAddress(db);
@@ -621,15 +621,37 @@ describe('QA-PAY20 · el Super-Admin la rebaja, deja de reclamarla, amplía el p
 describe('QA-PAY20 · umbrales en el motor de reglas', () => {
   it('el Super-Admin verificado los cambia sin pisar lo que otra persona guardó, con su auditoría; la base no admite umbrales sin sentido', async () => {
     const { actor } = await verifiedSuperadmin(db);
-    const current = await loadDebtRules(db);
+    const current = await loadGlobalDebtRules(db);
     const next = { ...current, termDays: current.termDays + 5, fullCollectionDays: current.fullCollectionDays + 5 };
     await expect(saveDebtRules(db, actor, { rules: { ...next, overdueBps: next.inTermBps - 1 }, expected: current })).rejects.toMatchObject({ reason: 'INVALID' });
     await expect(saveDebtRules(db, actor, { rules: next, expected: { ...current, smallCents: current.smallCents + 1 } })).rejects.toMatchObject({ reason: 'STALE' });
     expect(await saveDebtRules(db, actor, { rules: next, expected: current })).toBe(true);
-    expect(await loadDebtRules(db)).toEqual(next);
+    expect(await loadGlobalDebtRules(db)).toEqual(next);
     expect(await saveDebtRules(db, actor, { rules: next, expected: next })).toBe(false);
     expect((await db.auditLog.findFirstOrThrow({ where: { action: 'rules.debt_rules_updated' }, orderBy: { id: 'desc' } })).metadataJson).toMatchObject({ changes: { termDays: { from: current.termDays, to: next.termDays } } });
     await expect(db.globalConfig.update({ where: { id: 'GLOBAL' }, data: { debtFullCollectionDays: next.termDays } })).rejects.toThrow();
-    expect(await saveDebtRules(db, actor, { rules: current, expected: next })).toBe(true);
+    // Volver a los de antes endurece el plazo y el cobro entero (decisión 210): sin motivo no se guarda; con él, lo reciben las entidades que siguen los generales.
+    const follows = await team();
+    const ownRules = await team();
+    await db.organization.update({ where: { id: ownRules.organization.id }, data: { debtTermDays: 20, debtFullCollectionDays: 40, debtSmallCents: 5_000, debtInTermBps: 2_000, debtOverdueBps: 4_000 } });
+    await expect(saveDebtRules(db, actor, { rules: current, expected: next })).rejects.toMatchObject({ reason: 'INVALID', fields: ['explanation'] });
+    await expect(saveDebtRules(db, actor, { rules: current, expected: next, explanation: 'Llamad al 600 112 233 para hablarlo con KORUM, por favor.' })).rejects.toMatchObject({ reason: 'INVALID', fields: ['explanation'] });
+    expect(await loadGlobalDebtRules(db)).toEqual(next);
+    const reason = 'Revisado el riesgo general: más deudas vencidas sin pagar en el último trimestre.';
+    expect(await saveDebtRules(db, actor, { rules: current, expected: next, explanation: reason })).toBe(true);
+    const notices = await db.outboxMessage.findMany({ where: { templateKey: 'debt.rulesChanged', organizationId: { in: [follows.organization.id, ownRules.organization.id] } } });
+    // Las dos personas que firman y el email general de la que sigue los generales; nada a la que tiene los suyos.
+    expect(notices.map((message) => message.organizationId)).toEqual([follows.organization.id, follows.organization.id, follows.organization.id]);
+    expect(notices[0]!.payloadJson).toMatchObject({ own: false, globalRules: true, explanation: reason, stricter: ['termDays', 'fullCollectionDays'], before: next, after: current });
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'rules.debt_rules_updated' }, orderBy: { id: 'desc' } });
+    expect(audit.metadataJson).toMatchObject({ stricter: ['termDays', 'fullCollectionDays'], explanation: reason });
+    expect((audit.metadataJson as { organizationsNotified: number }).organizationsNotified).toBeGreaterThanOrEqual(1);
+    // Mejorarlos no pide motivo ni avisa a nadie.
+    const before = await db.outboxMessage.count({ where: { templateKey: 'debt.rulesChanged' } });
+    expect(await saveDebtRules(db, actor, { rules: next, expected: current })).toBe(true);
+    expect(await db.outboxMessage.count({ where: { templateKey: 'debt.rulesChanged' } })).toBe(before);
+    expect((await db.auditLog.findFirstOrThrow({ where: { action: 'rules.debt_rules_updated' }, orderBy: { id: 'desc' } })).metadataJson).toMatchObject({ stricter: [], explanation: null, organizationsNotified: 0 });
+    expect(await saveDebtRules(db, actor, { rules: current, expected: next, explanation: reason })).toBe(true);
+    await db.outboxMessage.deleteMany({ where: { templateKey: 'debt.rulesChanged', status: 'PENDING' } });
   });
 });

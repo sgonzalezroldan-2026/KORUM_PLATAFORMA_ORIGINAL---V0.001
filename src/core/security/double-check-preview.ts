@@ -47,8 +47,11 @@ export type ChallengePreview =
       targetType: 'ACTIVITY_FUND_PAYOUT';
       signerRole: SignerRole;
       expiresAt: Date;
-      /** Liquidación del Fondo de actividades (Sprint 4.2f): importe, para qué es y de cuántos comercios sale (sin sus datos). */
-      fund: { reference: string; amountCents: number; purpose: string; sponsors: number };
+      /**
+       * Liquidación del Fondo de actividades (Sprint 4.2f): importe, para qué es y de cuántos comercios sale (sin sus datos). Desde el Sprint 5.20c2b, también
+       * lo que se descuenta de la deuda de la entidad con KORUM, que forma parte de lo firmado.
+       */
+      fund: { reference: string; amountCents: number; debtCollectedCents: number; purpose: string; sponsors: number };
     }
   | { status: 'INVALID_LINK' };
 
@@ -72,10 +75,10 @@ export async function previewChallenge(db: Db, secret: string, actor: SessionAct
     return { status: 'READY', targetType: 'IDEA_APPROVAL', signerRole, expiresAt: challenge.expiresAt, idea: { ...idea, revalidatedVotes } };
   }
   if (challenge.targetType === 'ACTIVITY_FUND_PAYOUT' && challenge.fundPayoutId !== null) {
-    const fund = await db.activityFundPayout.findUnique({ where: { id: challenge.fundPayoutId }, select: { amountCents: true, purpose: true, _count: { select: { splits: true } } } });
+    const fund = await db.activityFundPayout.findUnique({ where: { id: challenge.fundPayoutId }, select: { amountCents: true, debtCollectedCents: true, purpose: true, _count: { select: { splits: true } } } });
     // Sin destino escrito es una entrega automática (Sprint 5.19a2): no hay nada que firmar en ella.
     if (!fund || fund.purpose === null) return INVALID;
-    return { status: 'READY', targetType: 'ACTIVITY_FUND_PAYOUT', signerRole, expiresAt: challenge.expiresAt, fund: { reference: `FA-${challenge.fundPayoutId}`, amountCents: fund.amountCents, purpose: fund.purpose, sponsors: fund._count.splits } };
+    return { status: 'READY', targetType: 'ACTIVITY_FUND_PAYOUT', signerRole, expiresAt: challenge.expiresAt, fund: { reference: `FA-${challenge.fundPayoutId}`, amountCents: fund.amountCents, debtCollectedCents: fund.debtCollectedCents, purpose: fund.purpose, sponsors: fund._count.splits } };
   }
   if (challenge.payoutId === null) return INVALID;
   const payout = await db.escrowPayout.findUnique({

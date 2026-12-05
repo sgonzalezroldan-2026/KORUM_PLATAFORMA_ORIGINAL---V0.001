@@ -74,11 +74,13 @@ export function payoutDigestFor(
  */
 export function activityFundTargetDigest(
   secret: string,
-  payout: { id: number; organizationId: string; amountCents: number; purpose: string | null; splits: ReadonlyArray<{ sponsorId: number; amountCents: number }> },
+  payout: { id: number; organizationId: string; amountCents: number; debtCollectedCents: number; purpose: string | null; splits: ReadonlyArray<{ sponsorId: number; amountCents: number }> },
   destinationAccount: string | null
 ): string {
   const parts = [...payout.splits].sort((a, b) => a.sponsorId - b.sponsorId).flatMap((split) => [split.sponsorId, split.amountCents]);
-  return dataHmac(secret, 'double-check-target-activity-fund-v1', toText([payout.organizationId, payout.id, payout.amountCents, payout.purpose ?? '', destinationAccount, ...parts]));
+  // Lo que se descuenta para las deudas de la entidad (Sprint 5.20c2b) también se firma; sin deuda, la huella es la de siempre y las firmas anteriores valen.
+  const debt = payout.debtCollectedCents > 0 ? ['debt', payout.debtCollectedCents] : [];
+  return dataHmac(secret, 'double-check-target-activity-fund-v1', toText([payout.organizationId, payout.id, payout.amountCents, payout.purpose ?? '', destinationAccount, ...parts, ...debt]));
 }
 
 export function ideaTargetDigest(secret: string, idea: { organizationId: string; title: string; category: string; description: string }): string {

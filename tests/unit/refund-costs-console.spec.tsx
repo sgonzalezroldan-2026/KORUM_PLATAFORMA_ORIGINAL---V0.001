@@ -157,6 +157,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   stuckNotice: null,
   invoice: null,
   debtChargeback: null,
+  suspendedForDebtOnly: false,
   ...overrides
 });
 

@@ -72,6 +72,16 @@ export default async function ActivityFundPage({ params }: { params: Promise<{ l
               })}
             </p>
           ) : null}
+          {fund.debt ? (
+            <p className="rounded-xl border-2 border-varsity-navy/20 bg-varsity-ivory p-3 text-sm font-semibold text-varsity-navy" data-testid="fund-debt">
+              {fund.debt.netCents > 0
+                ? t('summary.debt', { debt: formatCents(fund.debt.collectedCents, locale), net: formatCents(fund.debt.netCents, locale) })
+                : t('summary.debtAll', { debt: formatCents(fund.debt.collectedCents, locale) })}{' '}
+              <Link href={`/panel/${organization.slug}/liquidaciones#deudas`} className="font-bold underline underline-offset-4">
+                {t('summary.debtCta')}
+              </Link>
+            </p>
+          ) : null}
           {fund.stuckCents > 0 ? (
             <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="fund-stuck">
               {t('summary.stuck', {
@@ -79,7 +89,8 @@ export default async function ActivityFundPage({ params }: { params: Promise<{ l
               })}
             </p>
           ) : null}
-          {!fund.payable && !empty ? (
+          {/* Si la deuda se lo lleva todo, no hace falta cuenta ni documentos: no sale dinero hacia la entidad (Sprint 5.20c2b). */}
+          {!fund.payable && !empty && fund.debt?.netCents !== 0 && !fund.pending?.closedByDebt ? (
             <FormAlert tone="info">
               {t('summary.notPayable')}{' '}
               <Link href={`/panel/${organization.slug}/ajustes#documentos`} className="font-bold underline underline-offset-4">
@@ -91,8 +102,8 @@ export default async function ActivityFundPage({ params }: { params: Promise<{ l
 
         {fund.pending ? (
           <ActivityFundPending orgSlug={organization.slug} payout={fund.pending} canAct={canAct} />
-        ) : fund.availableCents > 0 && fund.payable && canAct ? (
-          <ActivityFundRequestForm orgSlug={organization.slug} availableCents={fund.availableCents} />
+        ) : fund.availableCents > 0 && (fund.payable || fund.debt?.netCents === 0) && canAct ? (
+          <ActivityFundRequestForm orgSlug={organization.slug} availableCents={fund.availableCents} closesByDebt={fund.debt?.netCents === 0} />
         ) : empty ? (
           <EmptyState
             title={t('empty.title')}

@@ -9,8 +9,9 @@ import type { Db } from '@/lib/db';
  * deshace, no sale ningún email.
  *
  * - **Motor de reglas (`GLOBAL`):** las entidades sin tarifa propia reciben todo lo que cambia; las de tarifa propia, solo lo que se lee de las reglas globales
- *   (pasarela, límites y modo de los tramos, meses del exento), y nada si no cambia nada de eso. Una entidad con coste de PAYCOMET propio (Sprint 5.20a2,
- *   decisión 172) no recibe el cambio de la pasarela global, que no le aplica.
+ *   (pasarela, límites y modo de los tramos, meses del exento, coste por devolución), y nada si no cambia nada de eso. Una entidad con coste de PAYCOMET propio
+ *   (Sprint 5.20a2, decisión 172) no recibe el cambio de la pasarela global, que no le aplica; ni una con coste por devolución propio (Sprint 5.20c2b,
+ *   decisiones 187 y 208) el del coste por devolución global.
  * - **Ficha 360º (`ENTITY`):** solo esa entidad.
  *
  * `noticeId` hace única la tanda: cada guardado avisa una vez a cada persona de cada entidad.
@@ -38,6 +39,7 @@ async function queueNotice(tx: Db, organizationIds: readonly string[], payload: 
 }
 
 const GATEWAY_NOTICE_KEYS: ReadonlySet<string> = new Set(['gatewayPctBps', 'gatewayFixedCents']);
+const REFUND_FEE_NOTICE_KEY = 'refundFeeCents';
 
 /** Cambio de las reglas globales. Devuelve cuántos emails se han puesto en la bandeja. */
 export async function noticeGlobalTariffChange(tx: Db, changes: readonly TariffNoticeChange[], now: Date): Promise<number> {
@@ -47,15 +49,18 @@ export async function noticeGlobalTariffChange(tx: Db, changes: readonly TariffN
   await tx.globalConfig.update({ where: { id: 'GLOBAL' }, data: { tariffsChangedAt: now } });
   const shared = globalOnlyChanges(changes);
   const withoutGateway = (list: readonly TariffNoticeChange[]) => list.filter((change) => !GATEWAY_NOTICE_KEYS.has(change.key));
-  // Cuatro grupos: tarifa global o propia, y pasarela global o propia. Cada entidad recibe solo lo que de verdad le cambia.
-  const organizations = await tx.organization.findMany({ where: { archivedAt: null }, select: { id: true, customRules: true, gatewayPctBps: true } });
+  const withoutRefundFee = (list: readonly TariffNoticeChange[]) => list.filter((change) => change.key !== REFUND_FEE_NOTICE_KEY);
+  // Ocho grupos: tarifa, pasarela y coste por devolución, cada uno global o propio. Cada entidad recibe solo lo que de verdad le cambia.
+  const organizations = await tx.organization.findMany({ where: { archivedAt: null }, select: { id: true, customRules: true, gatewayPctBps: true, refundFeeCents: true } });
   const groups = new Map<string, { changes: TariffNoticeChange[]; ids: string[] }>();
   for (const organization of organizations) {
     const ownGateway = organization.gatewayPctBps !== null;
+    const ownRefundFee = organization.refundFeeCents !== null;
     const base = organization.customRules ? shared : [...changes];
-    const list = ownGateway ? withoutGateway(base) : base;
+    const gatewayApplied = ownGateway ? withoutGateway(base) : base;
+    const list = ownRefundFee ? withoutRefundFee(gatewayApplied) : gatewayApplied;
     if (list.length === 0) continue;
-    const key = `${organization.customRules ? 'C' : 'E'}${ownGateway ? 'G' : 'g'}`;
+    const key = `${organization.customRules ? 'C' : 'E'}${ownGateway ? 'G' : 'g'}${ownRefundFee ? 'R' : 'r'}`;
     const group = groups.get(key) ?? { changes: list, ids: [] };
     group.ids.push(organization.id);
     groups.set(key, group);

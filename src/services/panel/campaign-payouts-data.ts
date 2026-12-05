@@ -1,4 +1,4 @@
-import { debtBlocksPublishing, debtReference, debtStage, displayedDebtStage, fullCollectionAt, fullCollectionShownFrom, governingDebt, type DebtRules, type DebtStage } from '@/core/finance/entity-debt-rules';
+import { debtBlocksPublishing, debtReference, debtStage, displayedDebtStage, fullCollectionAt, fullCollectionShownFrom, governingDebt, ownDebtRules, type DebtRules, type DebtStage } from '@/core/finance/entity-debt-rules';
 import { autoDeliveryDueAt, autoDeliveryIsDue, candidateCharges } from '@/core/payouts/auto-delivery-rules';
 import { isPayoutInvoiceValid, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, type DebtCollectionInput, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
 import { declaredPurposeOf, type DeclaredPurpose } from '@/core/studio/exempt-review-rules';
@@ -177,9 +177,13 @@ export interface DebtSummaryView {
   /** La etapa con la que se cobra hoy de cada liquidación (la de la deuda más antigua, decisión 191); `null` sin deudas. */
   collectionStage: DebtStage | null;
   rules: DebtRules;
+  /** Los umbrales son los particulares de la entidad, fijados por KORUM según su riesgo (decisión 209), y no los generales. */
+  ownRules: boolean;
   /** «Descontad toda la deuda» (decisión 202): cada liquidación descuenta todo lo que pueda hasta saldarla. */
   fullDeduction: boolean;
-  /** Una liquidación de campaña espera firmas: pagar cambia lo que se descuenta de ella (hay que pedirla de nuevo) y la marca no se puede cambiar. */
+  /** Suspendida por una deuda vencida (decisión 207): cada liquidación descuenta primero toda la deuda que quepa, la haya pedido o no. */
+  suspendedForDebt: boolean;
+  /** Una liquidación (de campaña o del Fondo) espera firmas: pagar cambia lo que se descuenta de ella (hay que pedirla de nuevo) y la marca no se puede cambiar. */
   payoutPending: boolean;
   /** Un pago empezado hace menos de 30 minutos y sin respuesta de PAYCOMET: no se empieza otro (`DEBT_PAYMENT_PENDING_MINUTES`). */
   paymentInProgress: DebtPaymentView | null;
@@ -345,7 +349,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       invoice: row.invoices[0] ? { id: row.invoices[0].id, number: row.invoices[0].invoiceNumber } : null
     })
   );
-  const rules = debtRules ?? (await loadDebtRules(db));
+  const rules = debtRules ?? (await loadDebtRules(db, organizationId));
   const governing = governingDebt(rows.debts);
   const collectionStage = governing ? debtStage(governing, now) : null;
   const governingFull = governing ? fullCollectionAt(governing) : null;
@@ -390,8 +394,11 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       publishBlocked: debtViews.some((debt) => debt.blocksPublishing),
       collectionStage,
       rules,
+      ownRules: ownDebtRules(rows.organization) !== null,
       fullDeduction: rows.organization.debtFullDeductionAt !== null,
-      payoutPending: rows.ready.some((initiative) => initiative.payout?.status === 'PENDING_DOUBLE_CHECK'),
+      // Solo si queda alguna deuda vencida: es lo que, pagado con una liquidación, levanta la suspensión (decisión 207). Sin ninguna, la levanta KORUM.
+      suspendedForDebt: rows.debtSuspended && rows.debts.some((debt) => debt.dueAt.getTime() < now.getTime()),
+      payoutPending: rows.fundPayoutPending || rows.ready.some((initiative) => initiative.payout?.status === 'PENDING_DOUBLE_CHECK'),
       paymentInProgress,
       payments: payments.filter((payment) => payment.status !== 'PENDING')
     },

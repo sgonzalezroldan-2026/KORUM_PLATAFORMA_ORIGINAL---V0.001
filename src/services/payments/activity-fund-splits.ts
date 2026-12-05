@@ -9,7 +9,8 @@ import { inTransaction, type Db } from '@/lib/db';
  * marcarlo como hecho con su asiento, y resolver a mano el que quedó con resultado desconocido.
  */
 
-export async function recordFundSplitDone(db: Db, split: { id: number; payoutId: number; amountCents: number; contributionId: number }, organizationId: string, splitAuthCode: string, now: Date): Promise<boolean> {
+/** Marca hecho un reparto enviado, con el asiento de lo que se envió: lo que sale con ese comercio menos lo que se quedó para la deuda (Sprint 5.20c2b). */
+export async function recordFundSplitDone(db: Db, split: { id: number; payoutId: number; amountCents: number; debtCents: number; contributionId: number }, organizationId: string, splitAuthCode: string, now: Date): Promise<boolean> {
   return inTransaction(db, async (tx) => {
     const { count } = await tx.activityFundSplit.updateMany({ where: { id: split.id, status: 'SENDING' }, data: { status: 'DONE', splitAuthCode, executedAt: now, errorMessage: null } });
     if (count === 0) return false;
@@ -22,7 +23,7 @@ export async function recordFundSplitDone(db: Db, split: { id: number; payoutId:
       paycometReference: splitAuthCode,
       occurredAt: now,
       createdById: 'system',
-      lines: splitTransferLines(organizationId, split.amountCents)
+      lines: splitTransferLines(organizationId, split.amountCents - split.debtCents)
     });
     return true;
   });
@@ -45,7 +46,7 @@ export async function resolveUnknownFundSplit(db: Db, actor: VerifiedSuperadminA
         : (await tx.activityFundSplit.updateMany({ where: { id: splitId, status: 'SENDING' }, data: { status: 'PENDING', errorMessage: null } })).count === 1;
     if (!applied) throw new ActivityFundError('WRONG_STATUS');
     await tx.auditLog.create({
-      data: { actorType: 'USER', actorUserId: actor.userId, organizationId: split.payout.organizationId, action: 'activity_fund.split_resolved', targetType: 'ActivityFundSplit', targetId: String(splitId), metadataJson: { done: code !== null, amountCents: split.amountCents } }
+      data: { actorType: 'USER', actorUserId: actor.userId, organizationId: split.payout.organizationId, action: 'activity_fund.split_resolved', targetType: 'ActivityFundSplit', targetId: String(splitId), metadataJson: { done: code !== null, amountCents: split.amountCents - split.debtCents } }
     });
   });
 }

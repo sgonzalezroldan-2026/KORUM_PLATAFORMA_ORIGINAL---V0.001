@@ -15,6 +15,8 @@ const DEPOSITS_SHOWN = 50;
 const PAYOUT_VIEW = {
   id: true,
   amountCents: true,
+  debtCollectedCents: true,
+  closedByDebtAt: true,
   purpose: true,
   status: true,
   cancelReason: true,
@@ -24,7 +26,7 @@ const PAYOUT_VIEW = {
   cancelledAt: true,
   autoDeliveredAt: true,
   requestedBy: { select: { name: true } },
-  splits: { orderBy: { id: 'asc' }, select: { sponsorId: true, amountCents: true, status: true, sponsor: { select: { name: true, categoryLevel: true } } } }
+  splits: { orderBy: { id: 'asc' }, select: { sponsorId: true, amountCents: true, debtCents: true, status: true, sponsor: { select: { name: true, categoryLevel: true } } } }
 } as const;
 
 export async function loadActivityFundRows(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
@@ -65,13 +67,15 @@ export async function loadFundReceiptRows(db: KorumPrismaClient, actor: SessionA
     select: {
       id: true,
       amountCents: true,
+      debtCollectedCents: true,
+      closedByDebtAt: true,
       purpose: true,
       autoDeliveredAt: true,
       createdAt: true,
       approvedAt: true,
       executedAt: true,
       organization: { select: { name: true, legalName: true } },
-      splits: { orderBy: { id: 'asc' }, select: { amountCents: true, executedAt: true, sponsor: { select: { name: true, categoryLevel: true } }, contribution: { select: { createdAt: true } } } },
+      splits: { orderBy: { id: 'asc' }, select: { amountCents: true, debtCents: true, executedAt: true, sponsor: { select: { name: true, categoryLevel: true } }, contribution: { select: { createdAt: true } } } },
       signatures: { orderBy: { signedAt: 'asc' }, select: { signerRole: true, signedAt: true, signer: { select: { name: true } } } }
     }
   });

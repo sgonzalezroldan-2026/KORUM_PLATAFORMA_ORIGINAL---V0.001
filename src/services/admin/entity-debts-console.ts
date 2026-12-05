@@ -2,7 +2,7 @@ import { chargebackReference } from '@/core/finance/chargeback-review-rules';
 import { debtBlocksPublishing, debtReference, debtStage, displayedDebtStage, fullCollectionAt, fullCollectionShownFrom, governingDebt, type DebtAdjustReason, type DebtRules, type DebtStage } from '@/core/finance/entity-debt-rules';
 import type { EntityDebtMovementKind, EntityDebtOrigin } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
-import { loadDebtRules } from '@/services/debts/entity-debts';
+import { loadGlobalDebtRules } from '@/services/debts/entity-debts';
 
 /**
  * Lo que ve el Super-Admin en «Deudas» (Sprint 5.20c, decisión 190): las deudas vivas de todas las entidades, de la más antigua a la más nueva, con lo que
@@ -77,13 +77,13 @@ const ROW_SELECT = {
   organization: { select: { name: true } },
   initiative: { select: { title: true } },
   entityRefundCharge: { select: { invoices: { where: { invoiceType: 'F1' as const }, select: { invoiceNumber: true }, take: 1 } } },
-  movements: { orderBy: { id: 'asc' as const }, select: { kind: true, amountCents: true, createdAt: true, reason: true, payoutId: true, invoice: { select: { invoiceNumber: true } }, debtPayment: { select: { paycometOrder: true } } } }
+  movements: { orderBy: { id: 'asc' as const }, select: { kind: true, amountCents: true, createdAt: true, reason: true, payoutId: true, fundPayoutId: true, invoice: { select: { invoiceNumber: true } }, debtPayment: { select: { paycometOrder: true } } } }
 } as const;
 
 export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<DebtsConsoleView> {
   const since = new Date(now.getTime() - SETTLED_WINDOW_DAYS * 86_400_000);
   const [rules, open, settled] = await Promise.all([
-    loadDebtRules(db),
+    loadGlobalDebtRules(db),
     db.entityDebt.findMany({ where: { settledAt: null }, orderBy: [{ noticeAt: 'asc' }, { id: 'asc' }], select: ROW_SELECT }),
     db.entityDebt.findMany({ where: { settledAt: { gte: since } }, orderBy: { settledAt: 'desc' }, take: SETTLED_LIMIT, select: ROW_SELECT })
   ]);
@@ -120,7 +120,8 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
       amountCents: movement.amountCents,
       createdAt: movement.createdAt.toISOString(),
       reason: movement.reason,
-      payoutReference: movement.payoutId === null ? null : `LQ-${movement.payoutId}`,
+      // De una liquidación de campaña (LQ) o, desde el Sprint 5.20c2b, del Fondo de actividades (FA).
+      payoutReference: movement.payoutId !== null ? `LQ-${movement.payoutId}` : movement.fundPayoutId !== null ? `FA-${movement.fundPayoutId}` : null,
       paymentOrder: movement.debtPayment?.paycometOrder ?? null,
       rectificationNumber: movement.invoice?.invoiceNumber ?? null
     }))

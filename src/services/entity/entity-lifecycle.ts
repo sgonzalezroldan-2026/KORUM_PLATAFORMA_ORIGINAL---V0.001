@@ -2,6 +2,7 @@ import { addDays, daysSince, ENTITY_MONEY_ACCOUNTS, EXIT_DOWNLOAD_DAYS, RUNNING_
 import { naturalBalance } from '@/core/finance/ledger-accounts';
 import { raiseAlert, resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
 import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
+import { suspendedOnlyForDebt } from '@/repositories/entity-standing';
 import { reportError } from '@/lib/error-reporting';
 import { anonymizeEntityContent, closeOrganizationInTx } from './entity-closure';
 import { runDebtSweep } from '@/services/debts/debt-sweep';
@@ -16,7 +17,9 @@ import { recordFundsDecision, REFUNDABLE_SUSPENDED_STATUSES, refundSuspendedInit
  *    suspendida entera** (decisión 104: «lo que esté en marcha sigue parado hasta que se aclare»); un cierre decidido por KORUM, sí.
  * 2. **Dinero de lo suspendido** (decisiones 97 y 100): una campaña suspendida con cobros de hace 75 días o más y sin decidir abre la alerta crítica
  *    `SUSPENDED_FUNDS_WINDOW`; el día 78 la plataforma devuelve sola lo aportado, antes del día 81, que es hasta cuando se supone que se puede devolver. Una liquidación
- *    ya aprobada y el Fondo de actividades solo avisan: su dinero no se devuelve, lo libera (o no) el Super-Admin.
+ *    ya aprobada y el Fondo de actividades solo avisan: su dinero no se devuelve, lo libera (o no) el Super-Admin. **Suspendida solo por una deuda vencida**
+ *    (decisión 207, Sprint 5.20c2b), una campaña conseguida no se devuelve sola: la liquidación (o la entrega automática del día 85) descuenta antes toda la
+ *    deuda que quepa y solo entrega a la entidad si eso levanta la suspensión. La alerta se abre igual y lo dice; con el Fondo, lo mismo.
  */
 
 const DAY_MS = 86_400_000;
@@ -188,7 +191,7 @@ export async function guardSuspendedFunds(db: Db, now: Date, limit: number, resu
         ]
       },
       orderBy: { firstPayinAt: 'asc' },
-      select: { id: true, title: true, firstPayinAt: true, payout: { select: { status: true } }, suspensionFunds: { where: { suspensionId: suspension.id }, select: { id: true } } }
+      select: { id: true, title: true, status: true, firstPayinAt: true, payout: { select: { status: true } }, suspensionFunds: { where: { suspensionId: suspension.id }, select: { id: true } } }
     });
     for (const initiative of initiatives) {
       if (handled >= limit) break;
@@ -201,11 +204,13 @@ export async function guardSuspendedFunds(db: Db, now: Date, limit: number, resu
       // La clave cuenta como activa desde ya: un fallo al devolver nunca cierra la alerta (H1). Cuando haya decisión, la consulta deja de traerla.
       activeKeys.push(dedupeKey);
       const settling = initiative.payout !== null && initiative.payout.status !== 'PENDING_DOUBLE_CHECK';
-      if (days < SUSPENDED_FUNDS_AUTO_REFUND_DAY || settling) {
+      // Conseguida y suspendida solo por una deuda vencida (decisión 207): su liquidación sigue y descuenta la deuda; nunca se devuelve sola.
+      const debtOnly = !settling && initiative.status === 'GOAL_REACHED' && (await suspendedOnlyForDebt(db, suspension.organizationId, { initiativeId: initiative.id }, now));
+      if (days < SUSPENDED_FUNDS_AUTO_REFUND_DAY || settling || debtOnly) {
         await alert(suspension, dedupeKey, 'Initiative', String(initiative.id), {
           initiativeId: initiative.id,
           daysSinceFirstCharge: days,
-          ...(settling ? { blocked: 'ALREADY_SETTLED' } : { autoRefundOn: addDays(initiative.firstPayinAt!, SUSPENDED_FUNDS_AUTO_REFUND_DAY).toISOString() })
+          ...(settling ? { blocked: 'ALREADY_SETTLED' } : debtOnly ? { debtOnly: 1 } : { autoRefundOn: addDays(initiative.firstPayinAt!, SUSPENDED_FUNDS_AUTO_REFUND_DAY).toISOString() })
         });
         result.fundAlerts += 1;
         continue;
@@ -252,7 +257,8 @@ export async function guardSuspendedFunds(db: Db, now: Date, limit: number, resu
         handled += 1;
         const dedupeKey = `SUSPENDED_FUNDS_WINDOW:${suspension.id}:fund`;
         activeKeys.push(dedupeKey);
-        await alert(suspension, dedupeKey, 'Organization', suspension.organizationId, { fundCents: fund.cents, daysSinceFirstCharge: daysSince(fund.oldestChargeAt, now), ...(fund.settling ? { blocked: 'ALREADY_SETTLED' } : {}) });
+        const debtOnly = await suspendedOnlyForDebt(db, suspension.organizationId, 'FUND', now);
+        await alert(suspension, dedupeKey, 'Organization', suspension.organizationId, { fundCents: fund.cents, daysSinceFirstCharge: daysSince(fund.oldestChargeAt, now), ...(fund.settling ? { blocked: 'ALREADY_SETTLED' } : {}), ...(debtOnly ? { debtOnly: 1 } : {}) });
         result.fundAlerts += 1;
       }
     }
@@ -278,8 +284,9 @@ async function fundAtRisk(db: Db, organizationId: string): Promise<{ cents: numb
   const oldestDeposit = withMoney.length > 0
     ? await db.activityFundDeposit.findFirst({ where: { organizationId, sponsorId: { in: withMoney.map(([id]) => id) } }, orderBy: { contribution: { createdAt: 'asc' } }, select: { contribution: { select: { createdAt: true } } } })
     : null;
-  const settlingPayouts = await db.activityFundPayout.findMany({ where: { organizationId, status: { in: ['APPROVED', 'PROCESSING', 'FAILED'] } }, select: { amountCents: true, splits: { select: { contribution: { select: { createdAt: true } } } } } });
-  const settlingCents = settlingPayouts.reduce((total, payout) => total + payout.amountCents, 0);
+  const settlingPayouts = await db.activityFundPayout.findMany({ where: { organizationId, status: { in: ['APPROVED', 'PROCESSING', 'FAILED'] } }, select: { amountCents: true, debtCollectedCents: true, splits: { select: { contribution: { select: { createdAt: true } } } } } });
+  // Lo descontado de la deuda con KORUM ya no es de la entidad ni sale hacia ella (Sprint 5.20c2b): solo cuenta lo que falta por enviar.
+  const settlingCents = settlingPayouts.reduce((total, payout) => total + payout.amountCents - payout.debtCollectedCents, 0);
   const dates = [oldestDeposit?.contribution.createdAt, ...settlingPayouts.flatMap((payout) => payout.splits.map((split) => split.contribution.createdAt))].filter((date): date is Date => date !== undefined);
   const oldestChargeAt = dates.length > 0 ? new Date(Math.min(...dates.map((date) => date.getTime()))) : null;
   return { cents: inFund + settlingCents, oldestChargeAt, settling: settlingCents > 0 };

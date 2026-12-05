@@ -5,7 +5,7 @@ import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
 import { SIGNATURE_REQUEST_RULE } from '@/lib/rate-limit-rules';
-import { findBlockingSuspension, findFundBlockingSuspension, findPayoutBlockingSuspension } from '@/repositories/entity-standing';
+import { findBlockingSuspension, findFundRequestBlockingSuspension, findPayoutRequestBlockingSuspension } from '@/repositories/entity-standing';
 import { authorizeTenant, recordAudit, recordCrossTenantAttempt, recordMissingResourceProbe, ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { dataHmac, safeEqual } from './data-hmac';
 import { evaluateDoubleCheck, loadSignerMemberships, requiredRolesFor, SIGNER_ROLES, type DoubleCheckContext, type DoubleCheckEvaluation, type SignerMembership, type SignerRole } from './double-check-evaluation';
@@ -106,14 +106,16 @@ async function signerBlock(tx: Db, locked: LockedTarget, evaluation: DoubleCheck
 
 /**
  * Una entidad suspendida no firma (condiciones §15.2; Sprint 5.10d): ni ideas ni liquidaciones del Fondo. Una liquidación de campaña sí, si el Super-Admin dejó
- * liquidar el dinero de esa campaña (decisión 97). Lo comprueba aquí el servicio, que es quien sabe sobre qué se firma.
+ * liquidar el dinero de esa campaña (decisión 97), y cualquier liquidación (de campaña o del Fondo) si la suspensión es solo por una deuda vencida (decisión
+ * 207): cada liquidación paga primero la deuda, y su aprobación solo deja salir dinero hacia la entidad si la suspensión se levanta con ella. Lo comprueba aquí
+ * el servicio, que es quien sabe sobre qué se firma.
  */
-async function suspendedForSignature(db: Db, organizationId: string, target: SignatureTarget): Promise<number | null> {
-  if (target.targetType === 'ACTIVITY_FUND_PAYOUT') return (await findFundBlockingSuspension(db, organizationId))?.id ?? null;
+async function suspendedForSignature(db: Db, organizationId: string, target: SignatureTarget, now: Date): Promise<number | null> {
+  if (target.targetType === 'ACTIVITY_FUND_PAYOUT') return (await findFundRequestBlockingSuspension(db, organizationId, now))?.id ?? null;
   if (target.targetType !== 'ESCROW_PAYOUT') return (await findBlockingSuspension(db, organizationId, null))?.id ?? null;
   const payout = await db.escrowPayout.findUnique({ where: { id: target.payoutId }, select: { initiativeId: true } });
   if (!payout) return null;
-  return (await findPayoutBlockingSuspension(db, organizationId, payout.initiativeId))?.id ?? null;
+  return (await findPayoutRequestBlockingSuspension(db, organizationId, payout.initiativeId, now))?.id ?? null;
 }
 
 /** La persona de la sesión pide firmar. Su rol sale de la base de datos, y el Super-Admin nunca firma por otra persona. */
@@ -131,7 +133,7 @@ export async function requestSignature(db: KorumPrismaClient, secret: string, ac
     await recordCrossTenantAttempt(db, actor, { ...probe, ownerOrganizationId: owner });
     throw new ResourceNotFoundError(target.targetType);
   }
-  const suspensionId = await suspendedForSignature(db, organizationId, target);
+  const suspensionId = await suspendedForSignature(db, organizationId, target, now);
   if (suspensionId !== null) {
     await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId, targetType: target.targetType, targetId: String(targetId), metadata: { attempted: 'double_check.request', reason: 'ENTITY_SUSPENDED', suspensionId } });
     throw new TenantAccessError('ENTITY_SUSPENDED');
@@ -199,7 +201,7 @@ export async function completeSignature(db: KorumPrismaClient, secret: string, a
   const targetId = targetIdOf(target);
   const signerRole = challenge.signerRole as SignerRole;
   // Suspendida la entidad (o esa campaña, si es su liquidación), el enlace no se usa: queda abierto por si la suspensión se levanta antes de que caduque.
-  const suspensionId = await suspendedForSignature(db, challenge.organizationId, target);
+  const suspensionId = await suspendedForSignature(db, challenge.organizationId, target, now);
   if (suspensionId !== null) {
     await recordAudit(db, actor, { action: 'double_check.denied', organizationId: challenge.organizationId, targetType: challenge.targetType, targetId: String(targetId), metadata: { stage: 'complete', reason: 'ENTITY_SUSPENDED', challengeId: challenge.id, suspensionId } });
     return { status: 'NOT_ALLOWED', reason: 'ENTITY_SUSPENDED' };
@@ -213,7 +215,7 @@ export async function completeSignature(db: KorumPrismaClient, secret: string, a
     };
     const locked = await lockTarget(tx, secret, target, now);
     // Otra vez con el objetivo bloqueado: una suspensión que se confirme entre la comprobación de arriba y este momento también se ve (Sprint 5.10d).
-    if ((await suspendedForSignature(tx, challenge.organizationId, target)) !== null) return notAllowed('ENTITY_SUSPENDED');
+    if ((await suspendedForSignature(tx, challenge.organizationId, target, now)) !== null) return notAllowed('ENTITY_SUSPENDED');
 
     // Reservar el intento antes de comparar: dos peticiones a la vez no pueden probar más códigos de los permitidos ni usar el enlace dos veces.
     const reserved = await tx.doubleCheckChallenge.updateMany({ where: { id: challenge.id, consumedAt: null, revokedAt: null, expiresAt: { gt: now }, attempts: { lt: MAX_OTP_ATTEMPTS } }, data: { attempts: { increment: 1 } } });

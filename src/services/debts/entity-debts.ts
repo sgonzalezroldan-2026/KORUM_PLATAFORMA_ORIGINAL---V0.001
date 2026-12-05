@@ -1,7 +1,8 @@
-import { DEFAULT_DEBT_RULES, debtDueAt, debtFullCollectionBaseAt, type DebtCollection, type DebtRules, type OutstandingDebt } from '@/core/finance/entity-debt-rules';
+import { DEFAULT_DEBT_RULES, debtCollection, debtDueAt, debtFullCollectionBaseAt, ownDebtRules, type DebtCollection, type DebtRules, type OutstandingDebt } from '@/core/finance/entity-debt-rules';
 import type { DebtCollectionInput } from '@/core/payouts/campaign-payout-rules';
 import type { EntityDebtOrigin } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
+import { hasDebtSuspension } from '@/repositories/entity-standing';
 import { queueDebtNotice } from './debt-notices';
 
 /**
@@ -9,13 +10,22 @@ import { queueDebtNotice } from './debt-notices';
  * descuenta de una liquidación. Las cuentas, en `src/core/finance/entity-debt-rules.ts`.
  */
 
-export async function loadDebtRules(db: Db): Promise<DebtRules> {
-  const config = await db.globalConfig.findUnique({
-    where: { id: 'GLOBAL' },
-    select: { debtTermDays: true, debtFullCollectionDays: true, debtSmallCents: true, debtInTermBps: true, debtOverdueBps: true }
-  });
+const RULE_COLUMNS = { debtTermDays: true, debtFullCollectionDays: true, debtSmallCents: true, debtInTermBps: true, debtOverdueBps: true } as const;
+
+/** Los umbrales generales, los del motor de reglas. */
+export async function loadGlobalDebtRules(db: Db): Promise<DebtRules> {
+  const config = await db.globalConfig.findUnique({ where: { id: 'GLOBAL' }, select: RULE_COLUMNS });
   if (!config) return DEFAULT_DEBT_RULES;
   return { termDays: config.debtTermDays, fullCollectionDays: config.debtFullCollectionDays, smallCents: config.debtSmallCents, inTermBps: config.debtInTermBps, overdueBps: config.debtOverdueBps };
+}
+
+/**
+ * Los umbrales que valen para una entidad (decisiones 205 y 209): los suyos, si el Super-Admin le ha fijado unos en su ficha 360º (en bloque: los cinco o
+ * ninguno), o los del motor de reglas.
+ */
+export async function loadDebtRules(db: Db, organizationId: string): Promise<DebtRules> {
+  const own = ownDebtRules(await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: RULE_COLUMNS }));
+  return own ?? loadGlobalDebtRules(db);
 }
 
 /**
@@ -46,12 +56,24 @@ export async function lockOutstandingDebts(tx: Db, organizationId: string, now: 
  * (decisión 202).
  */
 export async function debtInputFor(db: Db, organizationId: string, now: Date): Promise<DebtCollectionInput> {
-  const [debts, rules, organization] = await Promise.all([
-    outstandingDebtsOf(db, organizationId),
-    loadDebtRules(db),
-    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { debtFullDeductionAt: true } })
-  ]);
-  return { debts, rules, now, fullDeduction: organization.debtFullDeductionAt !== null };
+  // Una detrás de otra: dentro de una transacción solo hay una conexión.
+  const debts = await outstandingDebtsOf(db, organizationId);
+  const organization = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { debtFullDeductionAt: true, ...RULE_COLUMNS } });
+  const rules = ownDebtRules(organization) ?? (await loadGlobalDebtRules(db));
+  // Suspendida por una deuda vencida, cada liquidación descuenta primero toda la deuda que quepa, la haya pedido o no (decisión 207). Con la suspensión aún puesta
+  // pero sin ninguna deuda vencida (KORUM amplió su plazo o la rebajó), ya no es «por la deuda»: se descuenta por etapas, como siempre.
+  const overdue = debts.some((debt) => debt.dueAt.getTime() < now.getTime());
+  const suspendedForDebt = overdue && (await hasDebtSuspension(db, organizationId));
+  return { debts, rules, now, fullDeduction: organization.debtFullDeductionAt !== null || suspendedForDebt, suspendedForDebt };
+}
+
+/**
+ * Lo que descuenta para las deudas una liquidación del Fondo de actividades que saca `amountCents` (Sprint 5.20c2b, decisión 191 en el Fondo): con los mismos
+ * umbrales, etapas y «Descontad toda la deuda» que una de campaña. En el Fondo no hay comisión de KORUM: lo que recibiría la entidad es todo lo que sale.
+ */
+export async function fundDebtCollection(db: Db, organizationId: string, amountCents: number, now: Date): Promise<DebtCollection & { suspendedForDebt: boolean }> {
+  const input = await debtInputFor(db, organizationId, now);
+  return { ...debtCollection(amountCents, input.debts, input.now, input.rules, input.fullDeduction), suspendedForDebt: input.suspendedForDebt === true };
 }
 
 export interface DebtBirth {
@@ -69,7 +91,8 @@ export interface DebtBirth {
  */
 export async function createEntityDebtInTx(tx: Db, birth: DebtBirth, now: Date): Promise<{ id: number } | null> {
   if (birth.amountCents <= 0) return null;
-  const rules = await loadDebtRules(tx);
+  // Con los umbrales de la entidad de hoy: su plazo y su día del cobro entero quedan fijados en la deuda (decisión 209: un cambio vale para las nuevas).
+  const rules = await loadDebtRules(tx, birth.organizationId);
   const dueAt = debtDueAt(now, rules);
   // El día del cobro entero se fija al nacer, con el motor de reglas de hoy (decisión 199); nunca antes del plazo. Si el motor lo pusiera en el plazo o antes
   // (sus reglas no lo dejan), un milisegundo después: el mismo día, así que `fullCollectionAt` lo deja en el plazo y no un día más tarde.
@@ -113,9 +136,13 @@ export async function createEntityDebtInTx(tx: Db, birth: DebtBirth, now: Date):
 
 /**
  * Lo que una liquidación aprobada descuenta de cada deuda (decisión 191): un movimiento por deuda, con el asiento de la aprobación, que la base suma para
- * bajar lo pendiente (y no deja pasar de lo que la liquidación dice que descuenta).
+ * bajar lo pendiente (y no deja pasar de lo que la liquidación dice que descuenta). La liquidación es de una campaña (`payoutId`) o, desde el Sprint 5.20c2b,
+ * del Fondo de actividades (`fundPayoutId`).
  */
-export async function recordPayoutCollectionsInTx(tx: Db, input: { organizationId: string; payoutId: number; journalId: number; collection: DebtCollection }): Promise<void> {
+export async function recordPayoutCollectionsInTx(
+  tx: Db,
+  input: { organizationId: string; source: { payoutId: number } | { fundPayoutId: number }; journalId: number; collection: DebtCollection }
+): Promise<void> {
   if (input.collection.allocations.length === 0) return;
   await tx.entityDebtMovement.createMany({
     data: input.collection.allocations.map((allocation) => ({
@@ -124,7 +151,7 @@ export async function recordPayoutCollectionsInTx(tx: Db, input: { organizationI
       kind: 'PAYOUT_COLLECTION' as const,
       amountCents: allocation.cents,
       journalId: input.journalId,
-      payoutId: input.payoutId
+      ...input.source
     }))
   });
 }

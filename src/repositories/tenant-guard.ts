@@ -1,6 +1,6 @@
 import { hasAcceptedConfidentiality } from '@/core/admin/console-confidentiality';
-import { BLOCKED_COPY_HOURS, isBlockedCopyAction, isFundReleaseAction, isReleaseAction, suspensionPolicyOf } from '@/core/entity/standing-rules';
-import { findBlockingSuspension, findFundBlockingSuspension, findPayoutBlockingSuspension } from './entity-standing';
+import { BLOCKED_COPY_HOURS, isBlockedCopyAction, isDebtReliefAction, isFundReleaseAction, isReleaseAction, suspensionPolicyOf } from '@/core/entity/standing-rules';
+import { findBlockingSuspension, findFundBlockingSuspension, findFundRequestBlockingSuspension, findPayoutBlockingSuspension, findPayoutRequestBlockingSuspension } from './entity-standing';
 import type { Prisma } from '@/generated/prisma/client';
 import type { MemberRole } from '@/generated/prisma/enums';
 import { isTransactionDb, type Db } from '@/lib/db';
@@ -122,6 +122,8 @@ export interface GuardOptions extends AccessTarget {
   /** Nombre de la operación, p. ej. `initiative.list`. */
   action: string;
   allowSuperadmin?: boolean;
+  /** Momento de la operación, para saber si la suspensión es solo por una deuda que ya ha vencido (decisión 207); por defecto, ahora. */
+  now?: Date;
 }
 
 export interface AuditEntry {
@@ -249,11 +251,13 @@ export async function authorizeTenant(db: KorumPrismaClient, actor: SessionActor
     const scoped = initiativeId !== null && Number.isSafeInteger(initiativeId) ? initiativeId : null;
     // Liquidar una campaña cuyo dinero KORUM ha dejado liquidar (decisión 97) vuelve a funcionar, solo sobre esa campaña.
     // Y liquidar el Fondo de actividades, si el Super-Admin lo ha permitido (decisión 100).
+    // Pedir o firmar con la entidad suspendida solo por una deuda vencida (decisión 207): cada liquidación paga primero la deuda.
+    const debtRelief = isDebtReliefAction(options.action);
     const blocking =
       scoped !== null && isReleaseAction(options.action)
-        ? await findPayoutBlockingSuspension(db, organizationId, scoped)
+        ? await (debtRelief ? findPayoutRequestBlockingSuspension(db, organizationId, scoped, options.now) : findPayoutBlockingSuspension(db, organizationId, scoped))
         : isFundReleaseAction(options.action)
-          ? await findFundBlockingSuspension(db, organizationId)
+          ? await (debtRelief ? findFundRequestBlockingSuspension(db, organizationId, options.now) : findFundBlockingSuspension(db, organizationId))
           : await findBlockingSuspension(db, organizationId, scoped);
     if (blocking) {
       await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId, ...target, metadata: { attempted: options.action, reason: 'ENTITY_SUSPENDED', suspensionId: blocking.id, ...describeActor(actor) } });

@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
 import {
@@ -13,7 +13,9 @@ import {
 } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/fondo/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
 import { CurrencyText } from '@/components/ui/currency-text';
+import { formatCents } from '@/core/finance/money';
 import { FUND_PURPOSE_MAX, FUND_PURPOSE_MIN } from '@/core/sponsors/activity-fund-rules';
+import { isLocale } from '@/i18n/routing';
 import type { ActivityFundView } from '@/services/panel/activity-fund-data';
 import { useApprovalsNotice } from './approvals-notice';
 import { useFocusPainted } from '@/lib/use-focus-painted';
@@ -24,7 +26,7 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
  */
 
 /** Motivos que cambian lo que se ve (la tarjeta o el formulario desaparecen al recargar): se dicen en el aviso de la página, que sobrevive al refresco. */
-const PAGE_LEVEL = new Set(['LINK_NOT_SENT', 'FUND_CHANGED', 'WINDOW_EXPIRED', 'WRONG_STATUS', 'PAYOUT_PENDING']);
+const PAGE_LEVEL = new Set(['LINK_NOT_SENT', 'FUND_CHANGED', 'WINDOW_EXPIRED', 'DEBT_CHANGED', 'WRONG_STATUS', 'PAYOUT_PENDING']);
 
 function useFundAction() {
   const tErrors = useTranslations('panel.fund.errors');
@@ -54,8 +56,11 @@ function useFundAction() {
   return { error, pending, run };
 }
 
-/** Pedir la liquidación: para qué usará la entidad el dinero (lo firman las personas que exige la entidad y sale en el justificante). */
-export function ActivityFundRequestForm({ orgSlug, availableCents }: { orgSlug: string; availableCents: number }) {
+/**
+ * Pedir la liquidación: para qué usará la entidad el dinero (lo firman las personas que exige la entidad y sale en el justificante). Si la deuda de la entidad
+ * con KORUM se lo lleva todo (Sprint 5.20c2b, `closesByDebt`), no hay nada que firmar: la plataforma la cierra al pedirla.
+ */
+export function ActivityFundRequestForm({ orgSlug, availableCents, closesByDebt = false }: { orgSlug: string; availableCents: number; closesByDebt?: boolean }) {
   const t = useTranslations('panel.fund.request');
   const announce = useApprovalsNotice();
   const ids = { field: useId(), help: useId(), error: useId() };
@@ -63,6 +68,8 @@ export function ActivityFundRequestForm({ orgSlug, availableCents }: { orgSlug: 
   const [fieldError, setFieldError] = useState<string | null>(null);
   const { error, pending, run } = useFundAction();
   const format = useFormatter();
+  const current = useLocale();
+  const locale = isLocale(current) ? current : 'es';
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -77,15 +84,17 @@ export function ActivityFundRequestForm({ orgSlug, availableCents }: { orgSlug: 
       () => requestFundPayoutAction(orgSlug, { purpose }),
       (result) =>
         announce(
-          result.expiresAt
-            ? t('requested', {
-                date: format.dateTime(new Date(result.expiresAt), {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                  timeZone: 'Europe/Madrid'
+          result.closedByDebt
+            ? t('requestedClosedByDebt', { debt: formatCents(result.debtCollectedCents ?? 0, locale) })
+            : result.expiresAt
+              ? t('requested', {
+                  date: format.dateTime(new Date(result.expiresAt), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                    timeZone: 'Europe/Madrid'
+                  })
                 })
-              })
-            : t('requestedNoLink')
+              : t('requestedNoLink')
         )
     );
   };
@@ -94,7 +103,7 @@ export function ActivityFundRequestForm({ orgSlug, availableCents }: { orgSlug: 
     <form onSubmit={submit} noValidate aria-busy={pending} className="korum-trust-vault flex flex-col gap-3 rounded-2xl border-2 border-varsity-navy bg-white p-5" data-testid="fund-request">
       <h2 className="font-corp text-xl font-extrabold text-varsity-navy">{t('title')}</h2>
       <p>
-        {t.rich('lead', {
+        {t.rich(closesByDebt ? 'leadClosedByDebt' : 'lead', {
           amount: () => <CurrencyText cents={availableCents} className="font-extrabold text-varsity-navy" />
         })}
       </p>
@@ -120,10 +129,10 @@ export function ActivityFundRequestForm({ orgSlug, availableCents }: { orgSlug: 
           {fieldError}
         </p>
       ) : null}
-      <p className="text-sm text-ink-soft">{t('effect')}</p>
+      <p className="text-sm text-ink-soft">{t(closesByDebt ? 'effectClosedByDebt' : 'effect')}</p>
       {error ? <FormAlert>{error}</FormAlert> : null}
       <button type="submit" disabled={pending} className="tactile-btn self-start disabled:opacity-60">
-        {pending ? t('sending') : `🛡️ ${t('submit')}`}
+        {pending ? t('sending') : `🛡️ ${t(closesByDebt ? 'submitClosedByDebt' : 'submit')}`}
       </button>
     </form>
   );
@@ -145,6 +154,8 @@ export function ActivityFundPending({ orgSlug, payout, canAct }: { orgSlug: stri
     focusPainted(() => (open ? confirmButton.current : cancelButton.current));
   };
   const { error, pending, run } = useFundAction();
+  const current = useLocale();
+  const locale = isLocale(current) ? current : 'es';
   const date = (iso: string) =>
     format.dateTime(new Date(iso), {
       dateStyle: 'medium',
@@ -155,11 +166,16 @@ export function ActivityFundPending({ orgSlug, payout, canAct }: { orgSlug: stri
   return (
     <section aria-labelledby="fund-pending" className="korum-trust-vault flex flex-col gap-3 rounded-2xl border-2 border-varsity-navy bg-white p-5" data-testid="fund-pending">
       <h2 id="fund-pending" className="font-corp text-xl font-extrabold text-varsity-navy">
-        {t(payout.slots.length > 0 && payout.signed === payout.slots.length ? 'titleSigned' : 'title', { reference: payout.reference })}
+        {t(payout.closedByDebt ? 'titleClosedByDebt' : payout.slots.length > 0 && payout.signed === payout.slots.length ? 'titleSigned' : 'title', { reference: payout.reference })}
       </h2>
       <p className="font-corp text-2xl font-extrabold tabular-nums text-varsity-navy">
         <CurrencyText cents={payout.amountCents} />
       </p>
+      {payout.debtCollectedCents > 0 ? (
+        <p className="font-semibold tabular-nums text-varsity-navy" data-testid="fund-pending-debt">
+          {t('debt', { debt: formatCents(payout.debtCollectedCents, locale), net: formatCents(payout.netCents, locale) })}
+        </p>
+      ) : null}
       <p className="text-sm font-semibold text-ink-soft">
         {t('purpose', {
           name: payout.requestedBy || t('someone'),
@@ -178,56 +194,65 @@ export function ActivityFundPending({ orgSlug, payout, canAct }: { orgSlug: stri
           ))}
         </ul>
       </details>
-      <p className="font-corp text-lg font-extrabold tabular-nums text-varsity-navy">{tSlots('progress', { signed: payout.signed, total: payout.slots.length })}</p>
-      <ul className="mobile-stack grid gap-2 sm:grid-cols-2">
-        {payout.slots.map((slot) => (
-          <li key={slot.role} className={clsx('flex flex-col gap-0.5 rounded-lg border-2 p-3', slot.signedBy ? 'border-varsity-emerald bg-emerald-50' : 'border-dashed border-stone-300 bg-stone-50')}>
-            <span className="text-sm font-extrabold text-varsity-navy">{slot.holderLabel ?? tSlots(`roles.${slot.role}`)}</span>
-            {slot.signedBy ? (
-              <span className="text-sm text-emerald-950">{`✅ ${tSlots('signedBy', { name: slot.signedBy.name || (slot.signedBy.roleLabel ?? ''), date: date(slot.signedBy.signedAt) })}`}</span>
-            ) : (
-              <span className="text-sm text-ink-soft">{`⏳ ${tSlots('pending')}`}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      {/* Ya tiene las firmas que exige la entidad pero no se aprobó (p. ej. pasó a firma única con la firma de Dirección puesta): se puede aprobar y enviar ya. */}
-      {canAct && payout.slots.length > 0 && payout.signed === payout.slots.length ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-ink-soft">{t('allSigned')}</p>
-          <FundRetryButton orgSlug={orgSlug} payoutId={payout.id} primary />
-        </div>
-      ) : canAct && payout.mySlotOpen ? (
-        <div className="flex flex-col gap-2">
-          {payout.myChallengeExpiresAt ? <FormAlert tone="success">{tSlots('sent', { date: date(payout.myChallengeExpiresAt) })}</FormAlert> : null}
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() =>
-              run(
-                () => requestFundSignatureAction(orgSlug, { payoutId: payout.id }),
-                (result) =>
-                  announce(
-                    tSlots('sent', {
-                      date: result.expiresAt ? date(result.expiresAt) : ''
-                    })
-                  )
-              )
-            }
-            className={
-              payout.myChallengeExpiresAt ? 'min-h-11 self-start font-semibold text-varsity-navy underline underline-offset-4 disabled:opacity-60' : 'tactile-btn self-start disabled:opacity-60'
-            }
-          >
-            {payout.myChallengeExpiresAt ? tSlots('resend') : `🛡️ ${t('requestLink')}`}
-          </button>
-        </div>
+      {/* La que la deuda se lleva entera no se firma: la cierra la plataforma (Sprint 5.20c2b). Sin casillas ni enlace de firma; se puede retirar. */}
+      {payout.closedByDebt ? (
+        <p className="font-semibold text-varsity-navy" data-testid="fund-pending-closed-by-debt">
+          {t('closedByDebt')}
+        </p>
       ) : (
-        <p className="text-sm text-ink-soft">{canAct ? t('waitingOther') : tSlots('readOnly')}</p>
+        <>
+          <p className="font-corp text-lg font-extrabold tabular-nums text-varsity-navy">{tSlots('progress', { signed: payout.signed, total: payout.slots.length })}</p>
+          <ul className="mobile-stack grid gap-2 sm:grid-cols-2">
+            {payout.slots.map((slot) => (
+              <li key={slot.role} className={clsx('flex flex-col gap-0.5 rounded-lg border-2 p-3', slot.signedBy ? 'border-varsity-emerald bg-emerald-50' : 'border-dashed border-stone-300 bg-stone-50')}>
+                <span className="text-sm font-extrabold text-varsity-navy">{slot.holderLabel ?? tSlots(`roles.${slot.role}`)}</span>
+                {slot.signedBy ? (
+                  <span className="text-sm text-emerald-950">{`✅ ${tSlots('signedBy', { name: slot.signedBy.name || (slot.signedBy.roleLabel ?? ''), date: date(slot.signedBy.signedAt) })}`}</span>
+                ) : (
+                  <span className="text-sm text-ink-soft">{`⏳ ${tSlots('pending')}`}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {/* Ya tiene las firmas que exige la entidad pero no se aprobó (p. ej. pasó a firma única con la firma de Dirección puesta): se puede aprobar y enviar ya. */}
+          {canAct && payout.slots.length > 0 && payout.signed === payout.slots.length ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-ink-soft">{t('allSigned')}</p>
+              <FundRetryButton orgSlug={orgSlug} payoutId={payout.id} primary />
+            </div>
+          ) : canAct && payout.mySlotOpen ? (
+            <div className="flex flex-col gap-2">
+              {payout.myChallengeExpiresAt ? <FormAlert tone="success">{tSlots('sent', { date: date(payout.myChallengeExpiresAt) })}</FormAlert> : null}
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  run(
+                    () => requestFundSignatureAction(orgSlug, { payoutId: payout.id }),
+                    (result) =>
+                      announce(
+                        tSlots('sent', {
+                          date: result.expiresAt ? date(result.expiresAt) : ''
+                        })
+                      )
+                  )
+                }
+                className={
+                  payout.myChallengeExpiresAt ? 'min-h-11 self-start font-semibold text-varsity-navy underline underline-offset-4 disabled:opacity-60' : 'tactile-btn self-start disabled:opacity-60'
+                }
+              >
+                {payout.myChallengeExpiresAt ? tSlots('resend') : `🛡️ ${t('requestLink')}`}
+              </button>
+            </div>
+          ) : (
+            <p className="text-sm text-ink-soft">{canAct ? t('waitingOther') : tSlots('readOnly')}</p>
+          )}
+        </>
       )}
       {canAct ? (
         confirmCancel ? (
           <div className="flex flex-col gap-2 rounded-xl border-2 border-amber-300 bg-amber-50 p-3" role="group" aria-label={t('cancelConfirmLabel')}>
-            <p className="text-sm font-semibold text-amber-950">{t('cancelConfirm')}</p>
+            <p className="text-sm font-semibold text-amber-950">{t(payout.closedByDebt ? 'cancelConfirmClosedByDebt' : 'cancelConfirm')}</p>
             <div className="flex flex-wrap gap-2">
               <button
                 ref={confirmButton}

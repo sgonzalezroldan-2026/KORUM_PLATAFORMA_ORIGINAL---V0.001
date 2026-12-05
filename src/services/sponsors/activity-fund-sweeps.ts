@@ -54,14 +54,14 @@ export async function checkActivityFunds(db: Db, now: Date): Promise<{ funds: nu
   // y no puede salir. Lo resuelve el Super-Admin con Paycomet (auditoría financiera del 4.2f, I1).
   const blocked = await db.activityFundPayout.findMany({
     where: { status: { in: ['APPROVED', 'PROCESSING', 'FAILED'] }, splits: { some: { status: 'FAILED', OR: BLOCKED_SPLIT_MESSAGES.map((message) => ({ errorMessage: { startsWith: message } })) } } },
-    select: { id: true, organizationId: true, amountCents: true, splits: { where: { status: 'FAILED' }, select: { amountCents: true } } }
+    select: { id: true, organizationId: true, amountCents: true, splits: { where: { status: 'FAILED' }, select: { amountCents: true, debtCents: true } } }
   });
   for (const payout of blocked) {
     const dedupeKey = `ACTIVITY_FUND_WINDOW:payout:${payout.id}`;
     active.push(dedupeKey);
     await raiseAlert(
       db,
-      { type: 'ACTIVITY_FUND_WINDOW', severity: 'CRITICAL', dedupeKey, organizationId: payout.organizationId, targetType: 'ActivityFundPayout', targetId: String(payout.id), detail: { reason: 'SPLIT_BLOCKED', amountCents: payout.amountCents, blockedCents: payout.splits.reduce((sum, split) => sum + split.amountCents, 0) } },
+      { type: 'ACTIVITY_FUND_WINDOW', severity: 'CRITICAL', dedupeKey, organizationId: payout.organizationId, targetType: 'ActivityFundPayout', targetId: String(payout.id), detail: { reason: 'SPLIT_BLOCKED', amountCents: payout.amountCents, blockedCents: payout.splits.reduce((sum, split) => sum + split.amountCents - split.debtCents, 0) } },
       now
     );
   }

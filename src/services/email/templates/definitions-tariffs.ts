@@ -121,6 +121,8 @@ export const tariffChanged: TemplateDefinition<z.infer<typeof changedPayload>> =
         t(`tariff.changed.body.${input.scope}`, { date }),
         t('tariff.changed.published'),
         ...(input.changes.some((change) => change.key === 'gatewayPctBps' || change.key === 'gatewayFixedCents') ? [t('tariff.changed.gatewayLive')] : []),
+        // El coste por devolución (decisión 208) se aplica a cada devolución que provoca la entidad, también en lo ya publicado.
+        ...(input.changes.some((change) => change.key === 'refundFeeCents') ? [t('tariff.changed.refundFeeLive')] : []),
         t('tariff.changed.granted')
       ],
       facts: input.changes.map((change) => ({ label: t(`tariff.changed.keys.${change.key}`), value: t('tariff.changed.fromTo', { from: formatNotice(change.key, change.from, context), to: formatNotice(change.key, change.to, context) }) })),

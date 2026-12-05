@@ -150,6 +150,8 @@ describe('QA-PAY22 · justificante del Fondo de una entrega automática', () => 
     entityName: 'AMPA CEIP Cervantes',
     legalName: 'Asociación de Madres y Padres del CEIP Cervantes',
     amountCents: 25_000,
+    debtCollectedCents: 0,
+    closedByDebt: false,
     purpose: null,
     automatic: true,
     requestedAt: NOW,
@@ -184,6 +186,9 @@ const fundPayout = (overrides: Partial<FundPayoutView> = {}): FundPayoutView => 
   id: 9,
   reference: 'FA-9',
   amountCents: 25_000,
+  debtCollectedCents: 0,
+  netCents: 25_000,
+  closedByDebt: false,
   purpose: null,
   automatic: true,
   status: 'EXECUTED',
@@ -292,6 +297,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   stuckNotice: null,
   invoice: null,
   debtChargeback: null,
+  suspendedForDebtOnly: false,
   ...overrides
 });
 

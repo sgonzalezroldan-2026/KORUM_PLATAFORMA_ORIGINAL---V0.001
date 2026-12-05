@@ -30,13 +30,13 @@ export function parsePayoutPayload<T extends z.ZodType>(schema: T, payload: unkn
 }
 
 /** Solo `DIRECTOR` o `COSIGNER` de **esa** entidad, con el segundo factor en esta sesión. El Super-Admin no pide ni firma por la entidad. */
-export async function authorizePayoutAction(db: KorumPrismaClient, actor: SessionActor, organizationId: string, action: Action, initiativeId?: number): Promise<UserActor> {
+export async function authorizePayoutAction(db: KorumPrismaClient, actor: SessionActor, organizationId: string, action: Action, initiativeId?: number, now: Date = new Date()): Promise<UserActor> {
   const target = initiativeId === undefined ? { targetType: 'Organization', targetId: organizationId } : { targetType: 'Initiative', targetId: String(initiativeId) };
   if (actor.kind !== 'user' || actor.secondFactor !== true) {
     await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId, ...target, metadata: { reason: 'SECOND_FACTOR_REQUIRED', attempted: action } });
     throw new TenantAccessError(actor.kind === 'user' ? 'ROLE_NOT_ALLOWED' : 'ANONYMOUS');
   }
-  await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action, targetType: target.targetType, ...(initiativeId === undefined ? {} : { targetId: initiativeId }), allowSuperadmin: false });
+  await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action, targetType: target.targetType, ...(initiativeId === undefined ? {} : { targetId: initiativeId }), allowSuperadmin: false, now });
   if (initiativeId !== undefined) {
     const owner = await db.initiative.findUnique({ where: { id: initiativeId }, select: { organizationId: true } });
     // Igual que una iniciativa inexistente: no se confirma que exista en otra entidad, y queda en la auditoría.
@@ -120,7 +120,7 @@ export async function requestCampaignPayout(
   now: Date = new Date()
 ): Promise<{ payoutId: number; netPaidCents: number; updated: boolean; receipt: SignatureReceipt }> {
   const request = parsePayoutPayload(requestCampaignPayoutSchema, payload);
-  const user = await authorizePayoutAction(db, actor, organizationId, 'payout.request', request.initiativeId);
+  const user = await authorizePayoutAction(db, actor, organizationId, 'payout.request', request.initiativeId, now);
   // La casilla de quien la pide: el dinero se destina a lo que describe la campaña (decisión 149). Sin ella no se pide nada.
   if (!request.purposeConfirmed) throw new CampaignPayoutError('PURPOSE_NOT_CONFIRMED');
   await reservePayoutAttempt(db, actor, organizationId, 'request', now);
@@ -189,7 +189,7 @@ export async function requestCampaignPayout(
 /** Vuelve a pedir el enlace de firma propio de la liquidación de una campaña que espera la doble firma (el anterior deja de valer). */
 export async function requestPayoutSignature(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, payload: unknown, now: Date = new Date()): Promise<SignatureReceipt> {
   const { initiativeId } = parsePayoutPayload(payoutInitiativeSchema, payload);
-  await authorizePayoutAction(db, actor, organizationId, 'payout.sign_link', initiativeId);
+  await authorizePayoutAction(db, actor, organizationId, 'payout.sign_link', initiativeId, now);
   const payout = await db.escrowPayout.findUnique({ where: { initiativeId }, select: { id: true, status: true } });
   if (!payout || payout.status !== 'PENDING_DOUBLE_CHECK') throw new CampaignPayoutError('WRONG_STATUS');
   return requestSignature(db, secret, actor, organizationId, { targetType: 'ESCROW_PAYOUT', payoutId: payout.id }, now);

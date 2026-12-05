@@ -35,6 +35,12 @@ export type SuspensionReason = (typeof SUSPENSION_REASONS)[number];
 const HIDING_REASONS: ReadonlySet<SuspensionReason> = new Set(['FRAUD', 'ILLEGAL_USE', 'ETHICS_HARMFUL_CONTENT', 'ETHICS_FOREIGN_PURPOSE', 'ETHICS_MISLEADING_MONEY', 'PSP_OR_AUTHORITY']);
 export const suspensionHidesPublic = (reason: SuspensionReason): boolean => HIDING_REASONS.has(reason);
 
+/**
+ * Una deuda vencida es de la entidad, no de una campaña: la suspensión por ese motivo es siempre de toda la entidad (condiciones §7.6 y §15.2), que es la que se
+ * levanta sola al pagarla y la que deja liquidar pagando primero la deuda (decisiones 206 y 207). Los demás motivos valen para la entidad o para una campaña.
+ */
+export const reasonFitsScope = (reason: SuspensionReason, entityWide: boolean): boolean => entityWide || reason !== 'OVERDUE_DEBT';
+
 export const CLOSURE_SHORT_NOTICES = ['FRAUD', 'REPEATED_SERIOUS_BREACH', 'LAW_OR_AUTHORITY'] as const;
 export type ClosureShortNotice = (typeof CLOSURE_SHORT_NOTICES)[number];
 
@@ -188,6 +194,15 @@ export const isReleaseAction = (action: string): boolean => (SUSPENSION_RELEASE_
 /** Liquidar el Fondo de actividades de una entidad suspendida cuando el Super-Admin lo ha permitido (decisión 100), con sus firmas y solo a su cuenta verificada. */
 export const SUSPENSION_FUND_RELEASE_ACTIONS = ['activity_fund.request', 'activity_fund.sign_link', 'activity_fund.retry'] as const;
 export const isFundReleaseAction = (action: string): boolean => (SUSPENSION_FUND_RELEASE_ACTIONS as readonly string[]).includes(action);
+
+/**
+ * Con la entidad suspendida solo por una deuda vencida (decisión 207) se puede pedir la liquidación de una campaña o del Fondo y su enlace de firma: cada liquidación
+ * descuenta primero toda la deuda que quepa, y el dinero solo llega a la entidad si esa liquidación salda la deuda y la suspensión se levanta. Reintentar también:
+ * aprueba la que ya tiene sus firmas y no se llegó a aprobar (con la misma regla), y el envío de lo ya aprobado vuelve a comprobar la suspensión estricta
+ * (`assertPayoutNotSuspended`, `executeFundPayout`): lo aprobado no sale hacia una entidad suspendida.
+ */
+export const SUSPENSION_DEBT_RELIEF_ACTIONS = ['payout.request', 'payout.sign_link', 'payout.retry', 'activity_fund.request', 'activity_fund.sign_link', 'activity_fund.retry'] as const;
+export const isDebtReliefAction = (action: string): boolean => (SUSPENSION_DEBT_RELIEF_ACTIONS as readonly string[]).includes(action);
 
 /** Operaciones cuya suspensión comprueba su propio servicio, que es quien sabe sobre qué campaña se firma (pedir un enlace de firma). */
 export const SUSPENSION_SERVICE_CHECKED_ACTIONS = ['double_check.request'] as const;

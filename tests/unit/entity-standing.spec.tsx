@@ -12,10 +12,12 @@ import {
   CLOSURE_SHORT_NOTICES,
   exitIsCancellable,
   isBlockedCopyAction,
+  isDebtReliefAction,
   isFundReleaseAction,
   isReleaseAction,
   blockedCopySchema,
   parseCorrectionDeadline,
+  reasonFitsScope,
   shortNoticeFits,
   suspendSchema,
   suspensionHidesPublic,
@@ -109,6 +111,14 @@ describe('motivos, página pública y avisos más cortos (decisiones 96 y 99)', 
     expect(suspensionHidesPublic('KYB_DOCUMENTS')).toBe(false);
     expect(suspensionHidesPublic('OVERDUE_DEBT')).toBe(false);
     expect(suspensionHidesPublic('SERIOUS_BREACH')).toBe(false);
+  });
+
+  it('la deuda vencida es de la entidad: ese motivo solo suspende a toda la entidad; los demás valen también para una campaña (decisión 207)', () => {
+    for (const reason of SUSPENSION_REASONS) expect(reasonFitsScope(reason, true)).toBe(true);
+    expect(SUSPENSION_REASONS.filter((reason) => !reasonFitsScope(reason, false))).toEqual(['OVERDUE_DEBT']);
+    // Con la entidad suspendida solo por una deuda vencida (decisión 207) se pide, se firma y se reintenta; el envío de lo aprobado comprueba la suspensión estricta.
+    expect(['payout.request', 'payout.sign_link', 'payout.retry', 'activity_fund.request', 'activity_fund.sign_link', 'activity_fund.retry'].every(isDebtReliefAction)).toBe(true);
+    expect(isDebtReliefAction('activity_fund.cancel')).toBe(false);
   });
 
   it('el aviso de cierre es de 30 días salvo fraude, incumplimientos graves repetidos o una ley o una autoridad, cada uno con su causa', () => {

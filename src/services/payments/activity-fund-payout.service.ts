@@ -6,7 +6,7 @@ import { inTransaction, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import type { SessionActor } from '@/repositories/tenant-guard';
-import { authorizeFundAction, cancelPendingFundPayout, parseFundPayload, reserveFundAttempt } from '@/services/sponsors/activity-fund.service';
+import { authorizeFundAction, cancelStaleFundPayout, closeFundPayoutByDebt, isStaleFundRejection, parseFundPayload, reserveFundAttempt } from '@/services/sponsors/activity-fund.service';
 import { approveSignedFundInTx, FundSignaturesRejectedError } from './activity-fund-approval';
 import { recordFundSplitDone } from './activity-fund-splits';
 import { PaymentProviderError, type PaymentProvider } from './payment-provider';
@@ -24,9 +24,10 @@ import { PaymentProviderError, type PaymentProvider } from './payment-provider';
 export { splitUsageOf } from './activity-fund-approval';
 
 /**
- * Aprueba la liquidación con sus dos firmas: mueve cada parte del Fondo a lo debido a la entidad y fija la cuenta destino. Si el Fondo ya no tiene lo que
- * se firmó (un contracargo de un comercio, `FUND_CHANGED`) o algún cobro ya pasó su ventana de 90 días (`WINDOW_EXPIRED`), se anula, para que la entidad
- * la pida de nuevo con lo que haya. Devuelve `approved: false` si ya no esperaba la doble firma (otra ejecución la aprobó o se retiró).
+ * Aprueba la liquidación con sus dos firmas: mueve cada parte del Fondo a lo debido a la entidad (y a sus deudas con KORUM, Sprint 5.20c2b) y fija la cuenta
+ * destino. Si el Fondo ya no tiene lo que se firmó (un contracargo de un comercio, `FUND_CHANGED`), algún cobro ya pasó su ventana de 90 días
+ * (`WINDOW_EXPIRED`) o la deuda que se descontaría ya no es la que se firmó (`DEBT_CHANGED`), se anula, para que la entidad la pida de nuevo con lo que haya.
+ * Devuelve `approved: false` si ya no esperaba la doble firma (otra ejecución la aprobó o se retiró).
  */
 export async function approveFundPayout(db: Db, payoutId: number, signatureSecret: string, now: Date = new Date()): Promise<{ approved: boolean }> {
   try {
@@ -38,15 +39,7 @@ export async function approveFundPayout(db: Db, payoutId: number, signatureSecre
     if (error instanceof FundSignaturesRejectedError && error.reasons.length > 0 && !alreadyAudited) {
       await db.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: error.organizationId, action: 'activity_fund.signatures_rejected', targetType: 'ActivityFundPayout', targetId: String(payoutId), metadataJson: { reasons: error.reasons } } });
     }
-    if (error instanceof ActivityFundError && (error.reason === 'FUND_CHANGED' || error.reason === 'WINDOW_EXPIRED')) {
-      const reason = error.reason;
-      await inTransaction(db, async (tx) => {
-        if (await cancelPendingFundPayout(tx, payoutId, reason, now)) {
-          const { organizationId } = await tx.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { organizationId: true } });
-          await tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId, action: 'activity_fund.payout_cancelled', targetType: 'ActivityFundPayout', targetId: String(payoutId), metadataJson: { reason } } });
-        }
-      });
-    }
+    if (error instanceof ActivityFundError && isStaleFundRejection(error.reason)) await cancelStaleFundPayout(db, payoutId, error.reason, now);
     throw error;
   }
 }
@@ -59,7 +52,10 @@ const DAY_LIMIT_MESSAGE = 'Fuera de la ventana de 90 días';
  * (contracargado o fuera de la ventana) no se envía y queda para revisión del Super-Admin: reintentar no lo arreglaría.
  */
 export async function executeFundPayout(db: Db, provider: PaymentProvider, payoutId: number, now: Date = new Date(), stopAt?: number): Promise<{ status: FundExecutionStatus; doneCents: number }> {
-  const payout = await db.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { id: true, organizationId: true, status: true, amountCents: true, destinationSplitId: true, autoDeliveredAt: true, organization: { select: { kybStatus: true, archivedAt: true } } } });
+  const payout = await db.activityFundPayout.findUniqueOrThrow({
+    where: { id: payoutId },
+    select: { id: true, organizationId: true, status: true, amountCents: true, debtCollectedCents: true, destinationSplitId: true, autoDeliveredAt: true, organization: { select: { kybStatus: true, archivedAt: true } } }
+  });
   if (payout.status === 'EXECUTED') return { status: 'EXECUTED', doneCents: payout.amountCents };
   if (payout.status === 'PENDING_DOUBLE_CHECK' || payout.status === 'CANCELLED') throw new ActivityFundError('WRONG_STATUS');
   if (payout.organization.kybStatus !== 'VERIFIED' || payout.organization.archivedAt) throw new ActivityFundError('KYB_NOT_VERIFIED');
@@ -71,7 +67,8 @@ export async function executeFundPayout(db: Db, provider: PaymentProvider, payou
   const splits = await db.activityFundSplit.findMany({ where: { payoutId }, orderBy: { id: 'asc' }, include: { contribution: { select: { paycometOrder: true, paycometAuthCode: true, createdAt: true, status: true } } } });
   let blocked = false;
   for (const split of splits) {
-    if (split.status === 'DONE' || split.status === 'SENDING') continue;
+    // Uno que la deuda se lleva entero ya quedó hecho al aprobar (Sprint 5.20c2b): no se envía.
+    if (split.status === 'DONE' || split.status === 'SENDING' || split.debtCents >= split.amountCents) continue;
     const { contribution } = split;
     const expired = !withinSplitWindow(contribution.createdAt, now);
     if (expired || contribution.status !== 'COMPLETED' || !contribution.paycometOrder || !contribution.paycometAuthCode) {
@@ -85,7 +82,8 @@ export async function executeFundPayout(db: Db, provider: PaymentProvider, payou
     const claim = await db.activityFundSplit.updateMany({ where: { id: split.id, status: { in: ['PENDING', 'FAILED'] } }, data: { status: 'SENDING', sentAt: now, attempts: { increment: 1 } } });
     if (claim.count === 0) continue;
     try {
-      const { splitAuthCode } = await provider.splitTransfer({ order: contribution.paycometOrder, authCode: contribution.paycometAuthCode, splitId: destination, amountCents: split.amountCents });
+      // Solo la parte que no va a la deuda de la entidad: la otra se queda en KORUM.
+      const { splitAuthCode } = await provider.splitTransfer({ order: contribution.paycometOrder, authCode: contribution.paycometAuthCode, splitId: destination, amountCents: split.amountCents - split.debtCents });
       await recordFundSplitDone(db, split, payout.organizationId, splitAuthCode, now);
     } catch (error) {
       if (!(error instanceof PaymentProviderError)) throw error;
@@ -94,7 +92,8 @@ export async function executeFundPayout(db: Db, provider: PaymentProvider, payou
     }
   }
 
-  // El estado sale de la base, no de esta ejecución: otra puede seguir enviando a la vez.
+  // El estado sale de la base, no de esta ejecución: otra puede seguir enviando a la vez. `doneCents` cuenta lo que ha salido del Fondo (lo enviado y lo que
+  // se quedó para la deuda), para compararlo con todo lo que sale.
   const current = await db.activityFundSplit.findMany({ where: { payoutId }, select: { status: true, amountCents: true } });
   const doneCents = current.filter((split) => split.status === 'DONE').reduce((sum, split) => sum + split.amountCents, 0);
   if (blocked || current.some((split) => split.status === 'SENDING')) return { status: 'NEEDS_REVIEW', doneCents };
@@ -105,7 +104,7 @@ export async function executeFundPayout(db: Db, provider: PaymentProvider, payou
   await inTransaction(db, async (tx) => {
     const { count } = await tx.activityFundPayout.updateMany({ where: { id: payoutId, status: { in: ['PROCESSING', 'FAILED'] } }, data: { status: 'EXECUTED', executedAt: now } });
     // El aviso de una entrega automática (Sprint 5.19a2) ya salió al aprobarla; el de «liquidado» habla del destino firmado y es solo de las firmadas.
-    if (count === 1 && payout.autoDeliveredAt === null) await notifySigners(tx, payout.organizationId, 'activityFund.paid', `payout:${payoutId}`, { payoutId, amountCents: payout.amountCents });
+    if (count === 1 && payout.autoDeliveredAt === null) await notifySigners(tx, payout.organizationId, 'activityFund.paid', `payout:${payoutId}`, { payoutId, amountCents: payout.amountCents - payout.debtCollectedCents });
   });
   return { status: 'EXECUTED', doneCents };
 }
@@ -136,7 +135,7 @@ export async function settleSignedFundPayout(db: Db, provider: () => Promise<Pay
  */
 export async function retryFundPayout(db: KorumPrismaClient, provider: () => Promise<PaymentProvider>, actor: SessionActor, organizationId: string, payload: unknown, now: Date = new Date(), signatureSecret?: string): Promise<{ status: FundExecutionStatus }> {
   const { payoutId } = parseFundPayload(fundPayoutIdSchema, payload);
-  await authorizeFundAction(db, actor, organizationId, 'activity_fund.retry', payoutId);
+  await authorizeFundAction(db, actor, organizationId, 'activity_fund.retry', payoutId, now);
   await reserveFundAttempt(db, actor, organizationId, 'retry', now);
   const { status } = await db.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { status: true } });
   if (status === 'PENDING_DOUBLE_CHECK' && signatureSecret) {
@@ -161,6 +160,26 @@ const blockedSplit = { status: 'FAILED' as const, OR: BLOCKED_SPLIT_MESSAGES.map
  */
 export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: Date, limit: number, signatureSecret?: string, stopAt?: number): Promise<{ executed: number; pending: number; approved: number; errors: number }> {
   const result = { executed: 0, pending: 0, approved: 0, errors: 0 };
+  // Las que la deuda de la entidad se lleva enteras y no se llegaron a cerrar al pedirlas (Sprint 5.20c2b): se cierran ahora, sin firmas. Si la deuda ya no se
+  // las lleva enteras, se anulan; si algo más lo impide, siguen esperando.
+  const closable = await db.activityFundPayout.findMany({ where: { status: 'PENDING_DOUBLE_CHECK', closedByDebtAt: { not: null }, autoDeliveredAt: null }, orderBy: { id: 'asc' }, take: limit, select: { id: true } });
+  for (const { id } of closable) {
+    if (stopAt !== undefined && Date.now() > stopAt) {
+      result.pending += 1;
+      continue;
+    }
+    try {
+      if ((await closeFundPayoutByDebt(db, id, now)).approved) result.approved += 1;
+      else result.pending += 1;
+    } catch (error) {
+      // Lo que hoy lo impide (por ejemplo, otra suspensión) se reintenta mañana: sigue pendiente.
+      result.pending += 1;
+      if (!(error instanceof ActivityFundError)) {
+        result.errors += 1;
+        reportError(error, { stage: 'activity-fund-close-by-debt', payoutId: id });
+      }
+    }
+  }
   if (signatureSecret) {
     // Las firmas que exige cada entidad (Sprint 5.2): con firma única basta la de Dirección; con doble firma, las dos. `approveFundPayout` lo vuelve a evaluar.
     const waiting = await db.activityFundPayout.findMany({
@@ -196,8 +215,10 @@ export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: 
       if ((await executeFundPayout(db, provider, id, now, stopAt)).status === 'EXECUTED') result.executed += 1;
       else result.pending += 1;
     } catch (error) {
-      result.errors += 1;
       result.pending += 1;
+      // Una liquidación de una entidad suspendida espera a que se levante: no es un fallo que avisar cada día (como en las de campaña, auditoría del 5.10d, H7).
+      if (error instanceof ActivityFundError && error.reason === 'ENTITY_SUSPENDED') continue;
+      result.errors += 1;
       reportError(error, { stage: 'activity-fund-resume', payoutId: id });
     }
   }

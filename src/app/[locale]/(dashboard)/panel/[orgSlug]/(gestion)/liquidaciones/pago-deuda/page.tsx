@@ -84,7 +84,12 @@ export default async function DebtPaymentResultPage({ params, searchParams }: { 
         </dd>
       </dl>
       {result.status === 'COMPLETED' && result.excessCents > 0 ? <p className="text-sm text-ink">{t('excessWhy')}</p> : null}
-      {result.status === 'COMPLETED' ? <p className="text-sm text-ink-soft">{t('receipt')}</p> : null}
+      {result.status === 'COMPLETED' ? (
+        <p className="text-sm text-ink-soft" data-testid="debt-result-receipt">
+          {/* Si lleva IVA o no depende de a qué deudas fue (N70): el cargo ya lo lleva en su factura; lo reclamado tras un contracargo no lo lleva. */}
+          {result.paid === null ? t('receipt') : `${t('receipt')} ${t(`receiptVat.${result.paid}`)}`}
+        </p>
+      ) : null}
       {result.status === 'PENDING' ? (
         <Link href={{ pathname: `/panel/${organization.slug}/liquidaciones/pago-deuda`, query: { pedido: result.order } }} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4" data-testid="debt-result-refresh">
           {t('refresh')}

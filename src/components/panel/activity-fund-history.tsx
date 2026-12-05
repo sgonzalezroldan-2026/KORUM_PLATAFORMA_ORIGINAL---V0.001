@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { CurrencyText } from '@/components/ui/currency-text';
+import { formatCents } from '@/core/finance/money';
 import type { Locale } from '@/i18n/routing';
 import type { FundPayoutView } from '@/services/panel/activity-fund-data';
 import { FundRetryButton } from './activity-fund-actions';
@@ -42,9 +43,11 @@ export async function ActivityFundHistory({ orgSlug, locale, history, canAct }: 
                   <span className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${STATUS_STYLE[payout.status]}`}>
                     {payout.status === 'CANCELLED' && payout.cancelReason
                       ? t(`cancelReason.${payout.cancelReason}`)
-                      : payout.automatic && (payout.status === 'APPROVED' || payout.status === 'PROCESSING' || payout.status === 'FAILED')
-                        ? t(`automaticStatus.${payout.status}`)
-                        : t(`status.${payout.status}`)}
+                      : payout.closedByDebt && payout.status === 'EXECUTED'
+                        ? t('closedByDebt')
+                        : payout.automatic && (payout.status === 'APPROVED' || payout.status === 'PROCESSING' || payout.status === 'FAILED')
+                          ? t(`automaticStatus.${payout.status}`)
+                          : t(`status.${payout.status}`)}
                   </span>
                   {payout.automatic ? (
                     <span className="rounded-full bg-varsity-navy px-2 py-0.5 text-xs font-extrabold text-white" data-testid={`fund-automatic-${payout.id}`}>
@@ -54,6 +57,11 @@ export async function ActivityFundHistory({ orgSlug, locale, history, canAct }: 
                 </span>
                 <CurrencyText cents={payout.amountCents} className="font-extrabold text-varsity-navy" />
               </div>
+              {payout.debtCollectedCents > 0 ? (
+                <p className="text-sm font-semibold tabular-nums text-varsity-navy" data-testid={`fund-history-debt-${payout.id}`}>
+                  {t('debt', { debt: formatCents(payout.debtCollectedCents, locale), net: formatCents(payout.netCents, locale) })}
+                </p>
+              ) : null}
               <p className="whitespace-pre-line wrap-break-word text-sm">{payout.automatic ? t(payout.status === 'EXECUTED' ? 'automaticPurpose' : 'automaticPurposePending') : payout.purpose}</p>
               <p className="text-xs text-ink-soft">
                 {payout.executedAt

@@ -56,7 +56,7 @@ export const withinSplitWindow = (chargedAt: Date, now: Date): boolean => now.ge
 
 /** Qué se puede liquidar hoy del Fondo: cada comercio con saldo, dentro de su ventana y con su cobro repartible. Suma exacta al céntimo. */
 export function planFundPayout(balances: readonly FundBalance[], now: Date): FundPlan {
-  const ordered = [...balances].filter((entry) => entry.balanceCents > 0).sort((a, b) => a.chargedAt.getTime() - b.chargedAt.getTime() || a.sponsorId - b.sponsorId);
+  const ordered = [...balances].filter((entry) => entry.balanceCents > 0).sort((a, b) => a.chargedAt.getTime() - b.chargedAt.getTime() || a.sponsorId - b.sponsorId || a.contributionId - b.contributionId);
   const splits: FundPlan['splits'] = [];
   let stuckCents = 0;
   for (const entry of ordered) {
@@ -66,6 +66,22 @@ export function planFundPayout(balances: readonly FundBalance[], now: Date): Fun
   }
   const first = splits[0];
   return { splits, amountCents: splits.reduce((sum, split) => sum + split.amountCents, 0), deadline: first ? splitDeadline(first.chargedAt) : null, stuckCents };
+}
+
+/**
+ * Reparte entre los repartos de una liquidación del Fondo lo que se descuenta para las deudas de la entidad (Sprint 5.20c2b, decisión 191 en el Fondo), de los
+ * cobros más antiguos a los más nuevos: los primeros en caducar se quedan en KORUM y no hay que enviarlos a PAYCOMET. Los repartos llegan ya en ese orden
+ * (`planFundPayout`). Suma exacta al céntimo; nunca más de lo que sale con cada comercio.
+ */
+export function allocateFundDebt<T extends { amountCents: number }>(splits: readonly T[], debtCents: number): Array<T & { debtCents: number }> {
+  const totalCents = splits.reduce((sum, split) => sum + split.amountCents, 0);
+  if (!Number.isSafeInteger(debtCents) || debtCents < 0 || debtCents > totalCents) throw new RangeError('Lo descontado de la deuda debe ser un entero de céntimos entre 0 y lo que sale del Fondo.');
+  let rest = debtCents;
+  return splits.map((split) => {
+    const cents = Math.min(rest, split.amountCents);
+    rest -= cents;
+    return { ...split, debtCents: cents };
+  });
 }
 
 /** Hay que recordar la liquidación: el primer cobro del Fondo vence en `FUND_REMINDER_DAYS` días o menos. */
@@ -94,7 +110,12 @@ export type ActivityFundRejection =
   /** KORUM ha suspendido la entidad (Sprint 5.10d): mientras dure no sale dinero hacia ella. */
   | 'ENTITY_SUSPENDED'
   /** Entrega automática (Sprint 5.19a2): aún no ha llegado el día 85 del cobro más antiguo, así que sin firmas no sale nada. */
-  | 'AUTO_NOT_DUE';
+  | 'AUTO_NOT_DUE'
+  /**
+   * Lo que la entidad debe a KORUM cambió desde que se pidió (una deuda nueva o pagada, o que pasó de etapa) y la liquidación descontaría otra cantidad
+   * (Sprint 5.20c2b): se anula y hay que pedirla de nuevo.
+   */
+  | 'DEBT_CHANGED';
 
 export class ActivityFundError extends Error {
   readonly reason: ActivityFundRejection;

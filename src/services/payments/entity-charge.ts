@@ -66,7 +66,7 @@ export async function chargedRefundsOf(db: Db, initiative: { id: number; organiz
     db.ledgerJournal.findMany({ where: { idempotencyKey: { in: approvalKeys } }, select: { idempotencyKey: true, entries: { select: { account: true, direction: true, amountCents: true } } } }),
     db.ledgerJournal.findMany({ where: { contributionId: { in: ids }, kind: 'GATEWAY_FEE' }, select: { contributionId: true, entries: { select: { account: true, direction: true, amountCents: true } } } }),
     db.ledgerJournal.findMany({ where: { idempotencyKey: { in: feeKeys } }, select: { idempotencyKey: true, entries: { select: { account: true, direction: true, amountCents: true } } } }),
-    loadRefundFee(db),
+    loadRefundFee(db, initiative.organizationId),
     loadGatewayRates(db, initiative.organizationId)
   ]);
   type Entry = { account: string; direction: string; amountCents: number };

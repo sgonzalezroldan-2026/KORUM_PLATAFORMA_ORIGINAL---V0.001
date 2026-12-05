@@ -8,18 +8,29 @@ import type { Db } from '@/lib/db';
  *
  * El coste se asienta **al confirmarse** la devolución, en la misma transacción que su asiento de ejecución y una sola vez por devolución (su clave): la entera
  * (`settleRefundInTx`) y la parcial (`settlePartialRefundInTx`). Nunca cuando el banco hace la devolución por un contracargo: ahí PAYCOMET cobra la tasa por
- * contracargo, que ya se asienta aparte. Con el importe del motor de reglas en el momento de confirmarse; a 0 € no se asienta nada.
+ * contracargo, que ya se asienta aparte. Con el importe que vale para la entidad en el momento de confirmarse (el suyo o el del motor de reglas, decisión 187);
+ * a 0 € no se asienta nada.
  */
 
-export async function loadRefundFee(db: Db): Promise<number> {
+/** El coste por devolución del motor de reglas (el general). */
+export async function loadGlobalRefundFee(db: Db): Promise<number> {
   return (await db.globalConfig.findUnique({ where: { id: 'GLOBAL' }, select: { refundFeeCents: true } }))?.refundFeeCents ?? 0;
+}
+
+/**
+ * El coste por devolución que vale para la entidad: el suyo, si el Super-Admin le ha puesto uno en su ficha 360º (Sprint 5.20c2b, decisión 187), o el general.
+ * Vale en todo lo suyo: el que se asienta al confirmarse cada devolución, el del cargo por las devoluciones que provoca y el del aviso de lo que costaría.
+ */
+export async function loadRefundFee(db: Db, organizationId: string): Promise<number> {
+  const own = (await db.organization.findUnique({ where: { id: organizationId }, select: { refundFeeCents: true } }))?.refundFeeCents ?? null;
+  return own ?? loadGlobalRefundFee(db);
 }
 
 export async function postRefundFeeInTx(
   tx: Db,
   refund: { contributionId: number; organizationId: string; initiativeId: number; order: string | null; partial: boolean; occurredAt: Date }
 ): Promise<number> {
-  const feeCents = await loadRefundFee(tx);
+  const feeCents = await loadRefundFee(tx, refund.organizationId);
   if (feeCents <= 0) return 0;
   await postJournal(tx, {
     idempotencyKey: refundFeeKey(refund.contributionId, refund.partial),

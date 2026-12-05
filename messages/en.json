@@ -1671,7 +1671,8 @@
           "exemptLimitCents": "Commission-free amount each school year",
           "exemptionValidityMonths": "Validity of the commission-free amount",
           "exemptCapPerCampaignCents": "Commission-free cap per campaign (euros)",
-          "exemptCapPerCampaignBps": "Commission-free cap per campaign (%)"
+          "exemptCapPerCampaignBps": "Commission-free cap per campaign (%)",
+          "refundFeeCents": "PAYCOMET cost for each refund you cause"
         },
         "values": {
           "on": "On",
@@ -1681,7 +1682,8 @@
           "months": "{months, plural, one {# month} other {# months}}"
         },
         "ctaGlobal": "See the current rates",
-        "ctaEntity": "Open the Studio"
+        "ctaEntity": "Open the Studio",
+        "refundFeeLive": "The refund cost applies to each refund you cause (cancelling or rescheduling an event or a voucher sale, shortening the validity of vouchers, or when someone returns their vouchers within 14 days): on what is already published too, the cost in force when each refund is confirmed applies."
       }
     },
     "chargeback": {
@@ -1873,6 +1875,39 @@
         "blocked": "Because a debt is overdue again, you cannot publish anything new until it is paid.",
         "next": "You can pay it again from Payouts in your panel, or it will keep being deducted from your payouts. If you think this is a mistake, check with the provider of your card or Bizum.",
         "fullDeductionOff": "That payment settled what you owed and switched off “Deduct the whole debt”. It does not come back by itself: if you want your payouts to deduct as much as they can again, ask for it again in Payouts."
+      },
+      "rulesChanged": {
+        "subject": "KORUM is changing your debt thresholds",
+        "preheader": "Some will be stricter. Here’s why.",
+        "title": "Stricter debt thresholds",
+        "bodyOwn": "KORUM has set debt thresholds specific to your organisation, based on the risk it sees in it and in its debts (terms for organisations, §7.6). At least one is stricter than the one that applied to you: each change is listed below, with the previous and the new value.",
+        "bodyGeneral": "KORUM has removed your organisation’s own debt thresholds and the general ones apply again. At least one is stricter than the one that applied to you: each change is listed below, with the previous and the new value.",
+        "bodyGlobalRules": "KORUM has changed the general debt thresholds, the ones that apply to your organisation (terms for organisations, §7.6). At least one is stricter than before: each change is listed below, with the previous and the new value.",
+        "whenTerms": "The payment term and the day full collection starts apply only to debts created from today: the debts you already have keep theirs.",
+        "whenCollection": "What is deducted from each payout (the amount collected in full and the percentages) applies from your next payout, including to the debts you already have.",
+        "explanation": "KORUM’s reason: {explanation}",
+        "review": "If you disagree, you can ask for a review by writing to KORUM from the priority inbox in your panel. You will never have less than 15 days to pay a debt, and full collection (when each payout deducts the whole debt, even if it is everything you were going to receive) will not start earlier than 30 days after the notice. Before then, each payout deducts according to the amount collected in full and the percentages that apply to you, which you can always see in Payouts: the whole debt if it is no more than that amount or fits within the percentage and, if not, a part. If you ask to “Deduct the whole debt” or the organisation is suspended for an overdue debt, each payout deducts all the debt that fits.",
+        "days": "{days, plural, one {# day} other {# days}}",
+        "fromTo": "{from} → {to}",
+        "labels": {
+          "termDays": "Time to pay, from the notice",
+          "fullCollectionDays": "Full collection, from the notice",
+          "smallCents": "Collected in full if no more than",
+          "inTermBps": "Deduction within the term",
+          "overdueBps": "Deduction once overdue"
+        },
+        "stricterLabels": {
+          "termDays": "Time to pay, from the notice (stricter)",
+          "fullCollectionDays": "Full collection, from the notice (stricter)",
+          "smallCents": "Collected in full if no more than (stricter)",
+          "inTermBps": "Deduction within the term (stricter)",
+          "overdueBps": "Deduction once overdue (stricter)"
+        }
+      },
+      "fundCollected": {
+        "preheader": "When paying out your Activity Fund.",
+        "body": "When paying out your Activity Fund, {collected} was deducted to pay what you owe KORUM. The organisation receives {net}.",
+        "bodyAll": "When paying out your Activity Fund, everything you were going to receive, {collected}, was deducted to pay what you owe KORUM. This payout leaves you no money and the platform has closed it without signatures."
       }
     },
     "gatewayCover": {
@@ -2087,7 +2122,10 @@
       "vouchersLabel": "Vouchers",
       "vouchersValue": "“Digital handling fees”: {voucherFixed} plus {voucherRate} of each purchase (not per voucher), always itemised before paying",
       "inForceSince": "Rates in force since {date}.",
-      "keptPerCampaign": "When publishing each campaign, event or voucher sale, the organisation sees and accepts its figures in euros, and keeps them until the end even if these rates change."
+      "keptPerCampaign": "When publishing each campaign, event or voucher sale, the organisation sees and accepts its figures in euros, and keeps them until the end even if these rates change.",
+      "refundsLabel": "Refunds the organisation causes",
+      "refundsValue": "If it cancels or reschedules an event or a voucher sale, shortens the validity of vouchers, or someone returns their vouchers within 14 days, the buyer gets back what they paid if the organisation cancels and, in the other cases, if they ask within 14 days (for vouchers, what they have not spent) and the organisation pays, with VAT, the refunded “Digital handling fees”, the gateway cost of what is refunded and {refundFee} per refund, which is what PAYCOMET charges for refunding. The panel shows the cost before you decide",
+      "refundsValueNoFee": "If it cancels or reschedules an event or a voucher sale, shortens the validity of vouchers, or someone returns their vouchers within 14 days, the buyer gets back what they paid if the organisation cancels and, in the other cases, if they ask within 14 days (for vouchers, what they have not spent) and the organisation pays, with VAT, the refunded “Digital handling fees” and the gateway cost of what is refunded. Today KORUM does not pass on any cost per refund. The panel shows the cost before you decide"
     },
     "pages": {
       "colegios": {
@@ -3405,7 +3443,9 @@
           "changedTitle": "The payout has been cancelled",
           "blockedTitle": "Signed, but it cannot be sent yet",
           "expiredTitle": "The payout has been cancelled",
-          "expired": "A charge in the payout has passed the 90-day period in which PAYCOMET can send it. We have cancelled it: request it again with what can be paid out and the KORUM team will review the rest."
+          "expired": "A charge in the payout has passed the 90-day period in which PAYCOMET can send it. We have cancelled it: request it again with what can be paid out and the KORUM team will review the rest.",
+          "debtChangedTitle": "The payout has been cancelled",
+          "debtChanged": "Since it was requested, what is deducted for your debt with KORUM has changed (another payout, a payment, a reduction or a due date), so what was signed is no longer valid. We have cancelled it: request it again with today’s figures."
         },
         "ctaDocuments": "Go to the holder’s documents",
         "ctaPayouts": "Back to Payouts",
@@ -3478,7 +3518,8 @@
       },
       "payoutPurposeDeclared": "Declared purpose of this campaign: {purpose} · to be paid to {payee}.",
       "payoutEffect": "With the signatures the organisation requires, the money leaves the initiative’s piggy bank for this destination. It cannot be undone.",
-      "payoutRequestedBy": "Requested or last changed by {name} on {date}. If you were not expecting this payout, do not sign."
+      "payoutRequestedBy": "Requested or last changed by {name} on {date}. If you were not expecting this payout, do not sign.",
+      "fundDebt": "{debt} of this amount is deducted from what the organisation owes KORUM: {net} reaches the organisation’s account."
     },
     "sponsors": {
       "title": "{count, plural, =0 {Local partners} one {Local partners · # to review} other {Local partners · # to review}}",
@@ -4231,7 +4272,10 @@
         "notPayableCta": "Go to the documents",
         "inPayout": "Being paid out: {amount}",
         "autoDelivery": "If nobody pays it out earlier, from {date} the platform will deliver everything available, automatically and without signatures, to the organisation’s verified account.",
-        "autoDeliveryDue": "The Fund is already due for automatic delivery: the platform will do it by itself, without signatures, on its next daily run, or as soon as whatever prevents it is resolved."
+        "autoDeliveryDue": "The Fund is already due for automatic delivery: the platform will do it by itself, without signatures, on its next daily run, or as soon as whatever prevents it is resolved.",
+        "debt": "{debt} of what the organisation owes KORUM would be deducted from this payout: {net} would reach your account.",
+        "debtAll": "What is in the Fund ({debt}) would be deducted in full from what the organisation owes KORUM: nothing would reach your account and the platform would close the payout when you request it, with no signatures.",
+        "debtCta": "See what you owe KORUM"
       },
       "empty": {
         "title": "Your Fund is empty",
@@ -4258,7 +4302,11 @@
         "submit": "Request the payout and my signing link",
         "sending": "Requesting…",
         "requested": "Payout requested. We have sent you your signing link and code; they are valid until {date}.",
-        "requestedNoLink": "Payout requested. Request your signing link from the payout itself."
+        "requestedNoLink": "Payout requested. Request your signing link from the payout itself.",
+        "leadClosedByDebt": "Today there is <amount></amount> in the Fund and it is deducted in full from what the organisation owes KORUM. Tell us anyway what the money was for: it appears on the receipt.",
+        "effectClosedByDebt": "When you request it, the platform closes it on its own, with no signatures: no money goes to your account and your debt goes down by that amount.",
+        "submitClosedByDebt": "Deduct it from the debt",
+        "requestedClosedByDebt": "Done: {debt} has been deducted from what the organisation owes KORUM and the payout is closed."
       },
       "pending": {
         "title": "Payout {reference} · awaiting signature",
@@ -4274,7 +4322,11 @@
         "cancelNo": "No, keep it",
         "cancelled": "Payout withdrawn. You can request it again whenever you want.",
         "allSigned": "The signatures the organisation requires are all in: the money still has to be sent.",
-        "titleSigned": "Payout {reference} · signed, still to be sent"
+        "titleSigned": "Payout {reference} · signed, still to be sent",
+        "debt": "{debt} is deducted from what the organisation owes KORUM: {net} reaches your account.",
+        "closedByDebt": "The debt with KORUM takes everything you were going to receive, so this payout needs no signatures: the platform closes it itself and tries every day. If by then the debt no longer takes all of it, it will cancel it and you can request it again.",
+        "titleClosedByDebt": "Payout {reference} · the platform closes it",
+        "cancelConfirmClosedByDebt": "Once withdrawn, the money becomes available again to request it anew (for example, with a different purpose)."
       },
       "history": {
         "title": "Payouts",
@@ -4291,7 +4343,8 @@
           "WITHDRAWN": "Withdrawn",
           "FUND_CHANGED": "Cancelled: the Fund changed",
           "WINDOW_EXPIRED": "Cancelled: the 90-day period passed",
-          "AUTO_DELIVERY": "Replaced by the automatic delivery"
+          "AUTO_DELIVERY": "Replaced by the automatic delivery",
+          "DEBT_CHANGED": "Cancelled: what is deducted for the debt changed"
         },
         "executedOn": "Sent on {date}",
         "requestedOn": "Requested by {name} on {date}",
@@ -4311,7 +4364,9 @@
           "PROCESSING": "Sending",
           "FAILED": "Transfer pending"
         },
-        "automaticPurposePending": "The platform is delivering everything available in the Fund to the organisation’s account, without signatures or a written purpose, because PAYCOMET’s deadline was about to pass."
+        "automaticPurposePending": "The platform is delivering everything available in the Fund to the organisation’s account, without signatures or a written purpose, because PAYCOMET’s deadline was about to pass.",
+        "debt": "Deducted from what the organisation owed KORUM: {debt} · to your account: {net}",
+        "closedByDebt": "Closed by the debt"
       },
       "errors": {
         "INVALID_INPUT": "Write what the money will be used for: between 10 and 500 characters, no links.",
@@ -4334,7 +4389,8 @@
         "RATE_LIMITED": "You have made several requests in a row. Wait a while before trying again.",
         "failed": "We could not complete the action. Try again in a few seconds.",
         "WINDOW_EXPIRED": "A charge in the payout has passed PAYCOMET’s 90-day period. The payout has been cancelled: request it again with what can be paid out.",
-        "ENTITY_SUSPENDED": "The entity is suspended: no money leaves the Fund while it lasts."
+        "ENTITY_SUSPENDED": "The entity is suspended: no money leaves the Fund while it lasts.",
+        "DEBT_CHANGED": "What is deducted for your debt with KORUM has changed (another payout, a payment, a reduction or a due date). The payout has been cancelled: request it again with today’s figures."
       },
       "receipt": {
         "title": "Activity Fund payout receipt",
@@ -4344,7 +4400,8 @@
           "purpose": "What it will be used for (purpose signed by the organisation)",
           "origin": "Where the money comes from",
           "signatures": "Signatures",
-          "notes": "Notes"
+          "notes": "Notes",
+          "purposeClosedByDebt": "What the money was for (written by the organisation when requesting the payout)"
         },
         "reference": "Reference",
         "amount": "Amount sent",
@@ -4357,7 +4414,12 @@
         "generated": "Document generated on {date}.",
         "introAutomatic": "KORUM records that the money from the Activity Fund of {entity} ({legalName}) detailed below has been delivered to its account automatically, without signatures, because PAYCOMET’s deadline was about to pass.",
         "automaticAt": "Ordered by the platform on",
-        "automaticSignatures": "None: this is an automatic delivery. The platform sent everything available in the Fund with five days or fewer left before PAYCOMET’s deadline, without signatures and without a purpose written by the organisation."
+        "automaticSignatures": "None: this is an automatic delivery. The platform sent everything available in the Fund with five days or fewer left before PAYCOMET’s deadline, without signatures and without a purpose written by the organisation.",
+        "amountFund": "Amount from the Fund",
+        "debt": "Deducted from what the organisation owed KORUM (terms for organisations, point 7.6)",
+        "closedAt": "Closed on",
+        "introClosedByDebt": "KORUM records that the money from the Activity Fund of {entity} ({legalName}) detailed below has been deducted in full from what the organisation owed KORUM: nothing was sent to its account and the platform closed the payout with no signatures.",
+        "closedByDebtSignatures": "None: what the organisation owed KORUM took the whole amount, so no money went to its account and no signatures were needed."
       }
     },
     "studio": {
@@ -5183,7 +5245,7 @@
       },
       "debts": {
         "title": "What you owe KORUM",
-        "intro": "If the organisation owes KORUM anything (the charge for the refunds it caused that its sale did not cover, or what KORUM claimed when closing a chargeback), you can pay it here by card or Bizum, in full or in parts; otherwise it is deducted automatically from your payouts, starting with the oldest debt: from each one, the whole debt if it is no more than {small}; otherwise, up to {inTerm} of what you receive while it is within term ({term, plural, one {# day} other {# days}} from the notice) and up to {overdue} once it is overdue, or {small} if that is more. Once {full} days have passed since the notice, all of it. An overdue debt blocks publishing anything new; what is already published carries on as before.",
+        "intro": "If the organisation owes KORUM anything (the charge for the refunds it caused that its sale did not cover, or what KORUM claimed when closing a chargeback), you can pay it here by card or Bizum, in full or in parts; otherwise it is deducted automatically from your payouts (from campaigns and from the Activity Fund), starting with the oldest debt: from each one, the whole debt if it is no more than {small}; otherwise, up to {inTerm} of what you receive while it is within term ({term, plural, one {# day} other {# days}} from the notice) and up to {overdue} once it is overdue, or {small} if that is more. Once {full} days have passed since the notice, all of it. An overdue debt blocks publishing anything new; what is already published carries on as before.",
         "blocked": "You have an overdue debt: you cannot publish anything new (or send a 0% campaign for review) until it is paid or KORUM extends its term. What is already published keeps raising money and selling.",
         "total": "In total, still to pay to KORUM: {amount}",
         "stages": {
@@ -5328,10 +5390,17 @@
           "excessPending": "Overpaid, being refunded",
           "outstanding": "Total you still owe",
           "excessWhy": "It was more than you owed because, while you were paying, another payment or a payout had already reduced the debt. The extra is refunded in full to the same payment method within a few days.",
-          "receipt": "The receipt is emailed to the signers and to the organisation’s general email. It is not an invoice: a charge’s VAT is already in its invoice.",
+          "receipt": "The receipt is emailed to the signers and to the organisation’s general email. It is not an invoice.",
           "refresh": "Check again",
-          "simulatorInvalid": "This payment is no longer pending. Go back to Payouts to start another."
-        }
+          "simulatorInvalid": "This payment is no longer pending. Go back to Payouts to start another.",
+          "receiptVat": {
+            "CHARGE": "The charge’s VAT is already in its invoice.",
+            "CLAIM": "What is claimed after a chargeback carries no VAT.",
+            "BOTH": "The charges’ VAT is already in their invoices, and what is claimed after a chargeback carries no VAT."
+          }
+        },
+        "ownRules": "These thresholds are your organisation’s own: KORUM may set them, stricter or more lenient than the general ones, according to the risk of the organisation and its debts (terms for organisations, point 7.6). If you disagree, write to us through the priority inbox.",
+        "suspendedForDebt": "While the organisation is suspended for an overdue debt, each payout (from a campaign or from the Activity Fund, including the automatic delivery) first deducts all the debt that fits. What is left only reaches your account if that leaves no overdue debts and the suspension is lifted."
       }
     },
     "expired": {
@@ -6326,6 +6395,9 @@
           "ISSUER_MISSING": "KORUM’s tax ID or company name is missing in Settings: without them no corrective invoice can be issued.",
           "ISSUER_CHANGED": "KORUM’s tax ID has changed since the invoice was issued: the corrective invoice is handled manually."
         }
+      },
+      "suspendedFunds": {
+        "debtOnly": "Suspended only for an overdue debt (decision 207): it is not refunded automatically on day 78. Its payout, or the automatic delivery on day 85, first deducts all the debt that fits and only pays the organisation if that lifts the suspension. If the debt takes it all, the platform closes it without paying anything to the organisation; if something else prevents it, its own alert says so."
       }
     },
     "jobs": {
@@ -6660,6 +6732,7 @@
         "ENTITY_CLOSED": "The entity is already closed.",
         "INITIATIVE_NOT_LIVE": "That campaign has already ended: it cannot be suspended.",
         "ALREADY_SUSPENDED": "There is already an active suspension with that scope.",
+        "NO_OVERDUE_DEBT": "The organisation has no unpaid overdue debt: it cannot be suspended for that reason.",
         "NOT_SUSPENDED": "That suspension is no longer active.",
         "ALREADY_DECIDED": "What to do with that money has already been decided.",
         "NOT_IN_SCOPE": "That campaign is not within the suspension.",
@@ -6956,6 +7029,8 @@
           "scopeEntity": "The whole entity",
           "scopeInitiative": "Only the campaign “{title}”",
           "reason": "Reason (terms §15.2)",
+          "reasonPick": "Choose a reason",
+          "reasonReset": "Choose the reason: an overdue debt can only suspend the whole organisation, not one campaign.",
           "hides": "With this reason, the page and the suspended campaigns stop being shown and accepting payments.",
           "keeps": "With this reason, the page and the campaigns are still shown and accept contributions.",
           "facts": "Facts it is based on",
@@ -6964,7 +7039,7 @@
           "confirm": "I have checked the facts and the reason.",
           "submit": "Suspend and notify",
           "done": "Suspension applied and notice sent.",
-          "needs": "Write the facts (at least 10 characters) and tick the box to suspend."
+          "needs": "Choose the reason, write the facts (at least 10 characters) and tick the box to suspend."
         },
         "lift": {
           "note": "Note when lifting it (optional)",
@@ -7062,6 +7137,14 @@
       "gatewayRates": {
         "title": "PAYCOMET cost for this organisation",
         "hint": "If PAYCOMET applies a different cost to this organisation, enter it here. It applies from now on to everything the organisation does: the payment gateway line of the campaigns it publishes, the margin of its tickets and vouchers and the cost recorded on each payment, also in what is already published (what is published keeps its goal). It is a tariff: signatories receive the notice by email."
+      },
+      "refundFeeOwn": {
+        "title": "Refund cost for this organisation",
+        "hint": "If PAYCOMET charges this organisation a different amount for each refund, enter it here. It applies from now on to everything the organisation does: what is recorded when each refund is confirmed, the charge for the refunds it causes and the notice of what they would cost. It is a tariff: signatories receive the notice by email."
+      },
+      "debtRulesOwn": {
+        "title": "Debt thresholds for this organisation",
+        "hint": "What the organisation owes KORUM is deducted from its payouts using these thresholds. You can set its own, stricter or more lenient than the general ones, according to the risk of the organisation and its debts. The term and full collection apply to debts created from now on; the small amount and the percentages, from the next payout."
       }
     },
     "splits": {
@@ -7324,7 +7407,7 @@
       },
       "refundFee": {
         "title": "Cost per refund",
-        "hint": "A KORUM cost, not a fee for organisations: it does not change the “in force since” date and organisations are not notified. €0 until PAYCOMET states its fee."
+        "hint": "It is a fee: changing it notifies the signatories of the organisations that follow the general one (those without their own) and moves the “in force since” date. €0 until PAYCOMET states its fee."
       },
       "riskAlerts": {
         "title": "Risk alerts",
@@ -8338,7 +8421,7 @@
         "blocking": "Blocking publishing",
         "fullCollection": "Collected in full"
       },
-      "rules": "Term of {term, plural, one {# day} other {# days}} from the notice; once {full} days have passed it is collected in full. Each payout deducts the whole debt if it is no more than {small} or the percentage for its stage ({inTerm} within term, {overdue} overdue); otherwise, the larger of the two.",
+      "rules": "General thresholds: term of {term, plural, one {# day} other {# days}} from the notice; once {full} days have passed it is collected in full. Each payout deducts the whole debt if it is no more than {small} or the percentage for its stage ({inTerm} within term, {overdue} overdue); otherwise, the larger of the two. Organisations with their own thresholds have them on their 360º profile.",
       "rulesLink": "Change the settings",
       "openTitle": "Open debts ({count})",
       "openHint": "From oldest to newest, which is the order they are collected in. Reducing a debt or writing it off, extending its term or lifting its block needs a recent second factor and notifies the organisation.",
@@ -8458,7 +8541,7 @@
       "none": "No refund cost is recorded at the moment.",
       "current": "Now: {amount} per refund.",
       "label": "Cost per refund (€)",
-      "fieldHint": "What PAYCOMET charges for each refund, full or partial. It is recorded as a KORUM cost with every refund confirmed after saving; it does not change what was already recorded, what the payer gets back or what organisations pay.",
+      "fieldHint": "What PAYCOMET charges for each refund, full or partial. From the moment it is saved, it is recorded as a KORUM cost with every refund confirmed, and the organisation pays it, with VAT, on the refunds it causes (cancelling or rescheduling an event or a voucher sale, shortening the validity of vouchers, or vouchers returned within 14 days). It does not change what was already recorded or what the payer gets back.",
       "error": "Enter an amount between 0 and {max}, with at most two decimals.",
       "save": "Save the cost",
       "saving": "Saving…",
@@ -8522,6 +8605,12 @@
       "errorPct": "Enter a percentage between 0 and 100, with at most two decimals.",
       "errorAfterTerm": "Full collection must start after the payment term.",
       "errorBelowInTerm": "The overdue deduction cannot be lower than the within-term one.",
+      "explanationLabel": "Reason (required if any threshold gets stricter: organisations receive it)",
+      "explanationHint": "From {min} to {max} characters, with no personal data or links. It is kept in the audit log and, if any threshold gets stricter, emailed to the organisations that follow the general ones.",
+      "explanationError": "Write the reason, from {min} to {max} characters.",
+      "explanationRejected": "The reason cannot contain emails, phone numbers, accounts, ID numbers or links. Rewrite it without them.",
+      "willNotify": "{count, plural, one {One threshold becomes stricter} other {# thresholds become stricter}}: signatories of each organisation that follows the general ones, and its general email address, will receive a notice with the values and the reason. Organisations with their own thresholds do not receive it.",
+      "willNotNotify": "No threshold becomes stricter: organisations are not notified.",
       "save": "Save debt settings",
       "saving": "Saving…",
       "saved": "Debt settings saved. They apply from now on to payouts that are approved."
@@ -8572,6 +8661,33 @@
       "saved": "PAYCOMET cost saved: {rates}. If what applies to the organisation changes, signatories receive the notice.",
       "savedNone": "Own cost removed: the global one applies.",
       "save": "Save the cost",
+      "saving": "Saving…"
+    },
+    "refundFeeOwn": {
+      "own": "Now: the organisation has its own cost, {fee} per refund.",
+      "inherits": "Now: no cost of its own; the general one applies, {fee} per refund.",
+      "label": "Cost per refund (€)",
+      "hint": "Leave it empty to follow the general cost in the rules engine.",
+      "error": "Enter an amount between 0 and {max}, with at most two decimals, or leave it empty.",
+      "saved": "Refund cost saved: {fee}. If what applies to the organisation changes, signatories receive the notice.",
+      "savedNone": "Own cost removed: the general one applies.",
+      "save": "Save the cost",
+      "saving": "Saving…"
+    },
+    "debtRulesOwn": {
+      "own": "It now has its own thresholds. {rules}",
+      "inherits": "It now follows the general ones. {rules}",
+      "criteria": "Criteria in the terms for organisations (§7.6): previous debts paid late, reduced or no longer claimed; a broken payment arrangement; chargebacks or refunds above normal; what is owed compared with what the organisation raises. Never less than 15 days to pay or 30 until full collection.",
+      "emptyHint": "All five or none. Leave them all empty to follow the general ones in the rules engine.",
+      "explanationLabel": "Reason (the organisation receives it if any threshold gets stricter)",
+      "explanationHint": "Quote the criterion from the terms you are applying. From {min} to {max} characters, with no personal data or links. It is kept in the audit log.",
+      "explanationError": "Write the reason, from {min} to {max} characters.",
+      "explanationRejected": "The reason cannot contain emails, phone numbers, accounts, ID numbers or links. Rewrite it without them.",
+      "willNotify": "{count, plural, one {One threshold becomes stricter than the one that applies to it} other {# thresholds become stricter than the ones that apply to it}}: signatories and the general email address will receive a notice with the values and the reason.",
+      "willNotNotify": "No threshold becomes stricter: the organisation is not notified.",
+      "saved": "Own thresholds saved.",
+      "savedNone": "Own thresholds removed: it follows the general ones.",
+      "save": "Save the thresholds",
       "saving": "Saving…"
     }
   },
@@ -10700,7 +10816,8 @@
         "receipt_downloaded": "Activity fund: receipt downloaded",
         "signatures_rejected": "Fund payout signatures no longer valid",
         "split_resolved": "Fund transfer resolved by hand after checking",
-        "auto_delivered": "Automatic delivery of the Activity Fund, without signatures"
+        "auto_delivered": "Automatic delivery of the Activity Fund, without signatures",
+        "closed_by_debt": "Activity Fund payout closed by the platform: the debt with KORUM took everything that was going out"
       },
       "expired": {
         "rate_limited": "Expired campaigns: too many attempts in a row to decide"
@@ -10840,7 +10957,9 @@
         "suspension_fund_released": "Activity Fund of a suspended entity released by KORUM",
         "goal_cap_updated": "Organisation’s maximum goal changed",
         "exempt_slots_updated": "Organisation’s limit of 0% campaigns changed",
-        "gateway_rates_updated": "Organisation’s PAYCOMET cost changed"
+        "gateway_rates_updated": "Organisation’s PAYCOMET cost changed",
+        "refund_fee_updated": "Organisation’s refund cost changed",
+        "debt_rules_updated": "Own debt thresholds of an organisation changed"
       },
       "payment": {
         "chargeback": "A charge was returned to the person who paid (chargeback)",
@@ -11567,7 +11686,9 @@
           "collected": "Debt deduction from a payout",
           "adjusted": "Change made by KORUM to a debt",
           "paymentReceived": "Debt payment receipt",
-          "paymentChargedBack": "Notice of a debt payment reversed by a chargeback"
+          "paymentChargedBack": "Notice of a debt payment reversed by a chargeback",
+          "rulesChanged": "Notice of stricter debt thresholds",
+          "fundCollected": "Debt deduction from an Activity Fund payout"
         },
         "gateway": {
           "covered": "KORUM covers the payment gateway",

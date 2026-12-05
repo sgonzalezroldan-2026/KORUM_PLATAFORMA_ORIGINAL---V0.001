@@ -12,7 +12,8 @@ import { KybReviewRejectedError, releaseOrganizationCif, reviewKyb } from '@/ser
 import { addOrganizationCategory, OrgAdminRejectedError, saveOrganizationTariffs, setOrganizationCategoryRule } from '@/services/admin/org-admin.service';
 import { saveOrganizationGoalCap } from '@/services/admin/goal-cap.service';
 import { saveOrganizationExemptSlotsCap } from '@/services/admin/exempt-slots-cap.service';
-import { saveOrganizationGatewayRates } from '@/services/admin/org-gateway-rates.service';
+import { saveOrganizationGatewayRates, saveOrganizationRefundFee } from '@/services/admin/org-gateway-rates.service';
+import { saveOrganizationDebtRules } from '@/services/admin/org-debt-rules.service';
 
 /**
  * Acciones de la ficha 360º (Sprint 5.2). Todas piden el Super-Admin verificado (TOTP de hace menos de 10 minutos) y la entidad sale del identificador
@@ -85,6 +86,27 @@ export async function saveOrgGatewayRatesAction(payload: unknown): Promise<Entit
   if (!parsed.success) return { status: 'INVALID_INPUT' };
   return run('organization.gateway_rates_update', async (actor, meta) => {
     await saveOrganizationGatewayRates(getPrisma(), actor, parsed.data.organizationId, parsed.data.gateway, new Date(), meta);
+  });
+}
+
+/** Coste por devolución propio de la entidad (Sprint 5.20c2b, decisiones 187 y 208): vacío, sigue el general; avisa como un cambio de tarifas. El cuerpo lo valida el servicio. */
+export async function saveOrgRefundFeeAction(payload: unknown): Promise<EntityActionResult> {
+  const parsed = withOrganization.extend({ refundFee: z.unknown() }).safeParse(payload);
+  if (!parsed.success) return { status: 'INVALID_INPUT' };
+  return run('organization.refund_fee_update', async (actor, meta) => {
+    await saveOrganizationRefundFee(getPrisma(), actor, parsed.data.organizationId, parsed.data.refundFee, new Date(), meta);
+  });
+}
+
+/**
+ * Umbrales de las deudas propios de la entidad (Sprint 5.20c2b, decisión 209), con el motivo del Super-Admin: vacíos, sigue los generales. Si alguno endurece, la
+ * entidad recibe un email. El cuerpo lo valida el servicio.
+ */
+export async function saveOrgDebtRulesAction(payload: unknown): Promise<EntityActionResult> {
+  const parsed = withOrganization.extend({ debtRules: z.unknown() }).safeParse(payload);
+  if (!parsed.success) return { status: 'INVALID_INPUT' };
+  return run('organization.debt_rules_update', async (actor, meta) => {
+    await saveOrganizationDebtRules(getPrisma(), actor, parsed.data.organizationId, parsed.data.debtRules, new Date(), meta);
   });
 }
 

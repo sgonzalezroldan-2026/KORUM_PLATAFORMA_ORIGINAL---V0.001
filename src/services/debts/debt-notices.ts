@@ -1,5 +1,6 @@
-import type { DebtNotice } from '@/core/finance/entity-debt-rules';
+import type { DebtNotice, DebtRules } from '@/core/finance/entity-debt-rules';
 import { notifySigners } from '@/core/jobs/notify';
+import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import type { Prisma } from '@/generated/prisma/client';
 import type { EntityDebtOrigin } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
@@ -77,6 +78,17 @@ export async function queueDebtCollectedNotice(tx: Db, input: { organizationId: 
   });
 }
 
+/** Lo mismo al liquidar el Fondo de actividades (Sprint 5.20c2b): con su propia clave, que no choca con la de una liquidación de campaña del mismo número. */
+export async function queueFundDebtCollectedNotice(tx: Db, input: { organizationId: string; fundPayoutId: number; collectedCents: number; netPaidCents: number }): Promise<void> {
+  const remaining = await tx.entityDebt.aggregate({ where: { organizationId: input.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  await notifyEntity(tx, input.organizationId, 'debt.fundCollected', `fund-payout:${input.fundPayoutId}`, {
+    fundPayoutId: input.fundPayoutId,
+    collectedCents: input.collectedCents,
+    netPaidCents: input.netPaidCents,
+    outstandingCents: remaining._sum.outstandingCents ?? 0
+  });
+}
+
 /** Lo que el Super-Admin ha cambiado en una deuda (decisiones 193 y 194). */
 export type DebtAdjustmentNotice =
   | { kind: 'REDUCED'; amountCents: number; outstandingCents: number; writtenOff: boolean }
@@ -134,4 +146,58 @@ export async function queueDebtPaymentChargebackNotice(
     ...(overdue > 0 ? { blocked: true } : {}),
     ...(payment.fullDeductionOff ? { fullDeductionOff: true } : {})
   });
+}
+
+/**
+ * KORUM ha dejado a la entidad unos umbrales de deuda **más exigentes** que los que se le aplicaban (decisión 209): los de antes y los de ahora, cuáles endurecen,
+ * desde cuándo valen y el motivo del Super-Admin (sin datos personales: se comprueba al escribirlo). Si solo mejoran, no se llama. Los generales, más abajo.
+ */
+export async function queueDebtRulesChangedNotice(
+  tx: Db,
+  organizationId: string,
+  change: { before: DebtRules; after: DebtRules; stricter: (keyof DebtRules)[]; own: boolean; explanation: string },
+  at: Date
+): Promise<number> {
+  return notifyEntity(tx, organizationId, 'debt.rulesChanged', `debt-rules:${organizationId}:${at.getTime()}`, {
+    before: { ...change.before },
+    after: { ...change.after },
+    stricter: [...change.stricter],
+    own: change.own,
+    explanation: change.explanation
+  });
+}
+
+/**
+ * KORUM ha endurecido los umbrales **generales** de las deudas (decisión 210): el mismo aviso que con los propios (`debt.rulesChanged` con `globalRules`) a quienes
+ * firman y al email general de cada entidad que los sigue (sin umbrales propios, que van los cinco o ninguno, y sin archivar). Se escribe en dos lecturas y una
+ * escritura, no una por entidad, dentro de la transacción de quien los guarda: con muchas entidades no la alarga. Devuelve a cuántas entidades se avisa y cuántos
+ * mensajes se escribieron.
+ */
+export async function queueGlobalDebtRulesNotice(
+  tx: Db,
+  change: { before: DebtRules; after: DebtRules; stricter: (keyof DebtRules)[]; explanation: string },
+  at: Date
+): Promise<{ organizations: number; queued: number }> {
+  const templateKey = 'debt.rulesChanged';
+  const key = `debt-rules:global:${at.getTime()}`;
+  const payload: Prisma.InputJsonObject = { before: { ...change.before }, after: { ...change.after }, stricter: [...change.stricter], own: false, globalRules: true, explanation: change.explanation };
+  // Una detrás de otra: dentro de una transacción solo hay una conexión.
+  const organizations = await tx.organization.findMany({ where: { archivedAt: null, debtTermDays: null }, select: { id: true, generalEmail: true, contentLocale: true }, orderBy: { id: 'asc' } });
+  if (organizations.length === 0) return { organizations: 0, queued: 0 };
+  const ids = organizations.map((organization) => organization.id);
+  const signers = await tx.organizationMember.findMany({
+    where: { organizationId: { in: ids }, role: { in: [...SIGNER_ROLES] }, user: { gdprAnonymizedAt: null, isSuperadmin: false } },
+    select: { organizationId: true, userId: true, user: { select: { email: true, locale: true } } }
+  });
+  const data: Prisma.OutboxMessageCreateManyInput[] = [
+    ...signers.map((signer) => ({ idempotencyKey: `${templateKey}:${key}:${signer.organizationId}:${signer.userId}`, templateKey, locale: signer.user.locale, toAddress: signer.user.email, userId: signer.userId, organizationId: signer.organizationId, payloadJson: payload })),
+    ...organizations.flatMap((organization) =>
+      organization.generalEmail
+        ? [{ idempotencyKey: `${templateKey}:general:${key}:${organization.id}`, templateKey, locale: organization.contentLocale, toAddress: organization.generalEmail, organizationId: organization.id, payloadJson: { ...payload, general: true } }]
+        : []
+    )
+  ];
+  if (data.length === 0) return { organizations: organizations.length, queued: 0 };
+  const { count } = await tx.outboxMessage.createMany({ data, skipDuplicates: true });
+  return { organizations: organizations.length, queued: count };
 }

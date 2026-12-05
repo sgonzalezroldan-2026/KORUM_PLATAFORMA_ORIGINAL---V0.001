@@ -5,13 +5,17 @@ import { inTransaction, type Db } from '@/lib/db';
 import type { RequestMeta } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
 import { GlobalRulesRejectedError, auditWho } from './global-rules.service';
+import { noticeGlobalTariffChange } from './tariff-notice.service';
 
 /**
  * Dos módulos del motor de reglas del Sprint 5.20a3, con la misma forma que la tasa por contracargo (`chargeback-fee.service.ts`): Super-Admin verificado, la fila
- * bloqueada antes de leerla, sin pisar lo que otra persona guardó mientras tanto (`STALE`) y el antes y el después en la auditoría. **Ninguno es una tarifa de
- * KORUM:** no mueven la fecha de «vigentes desde» ni avisan a las entidades.
+ * bloqueada antes de leerla, sin pisar lo que otra persona guardó mientras tanto (`STALE`) y el antes y el después en la auditoría.
  *
- * - **Coste por devolución de PAYCOMET (decisión 175):** se asienta como coste de KORUM con cada devolución que se confirme desde que se guarda; lo ya asentado no cambia.
+ * - **Coste por devolución de PAYCOMET (decisión 175):** se asienta como coste de KORUM con cada devolución que se confirme desde que se guarda; lo ya asentado no
+ *   cambia. **Es una tarifa** desde el Sprint 5.20c2b (decisión 208, que cambia la 175): la entidad lo paga en el cargo por las devoluciones que provoca, así que
+ *   su cambio mueve la fecha de «vigentes desde» (la general y la de cada entidad a la que afecta) y avisa por email (`tariff.changed`) a quienes firman en las
+ *   entidades sin coste por devolución propio.
+ * - **Los avisos de riesgo no son una tarifa:** no mueven la fecha de «vigentes desde» ni avisan a las entidades.
  * - **Avisos de riesgo (decisiones 176 a 178):** porcentaje y mínimo de contracargos y de devoluciones provocadas que abren el aviso de una entidad en la consola.
  *   La tarea diaria los aplica en su siguiente pasada.
  */
@@ -32,7 +36,8 @@ export async function saveRefundFee(db: Db, actor: VerifiedSuperadminActor, raw:
     if (before !== expectedCents) throw new GlobalRulesRejectedError('STALE');
     if (before === feeCents) return false;
     await tx.globalConfig.update({ where: { id: 'GLOBAL' }, data: { refundFeeCents: feeCents } });
-    await writeAudit(tx, { ...auditWho(actor, meta), action: 'rules.refund_fee_updated', targetType: 'GlobalConfig', targetId: 'GLOBAL', metadata: { changes: { refundFeeCents: { from: before, to: feeCents } } } });
+    const emailsQueued = await noticeGlobalTariffChange(tx, [{ key: 'refundFeeCents', from: before, to: feeCents }], now);
+    await writeAudit(tx, { ...auditWho(actor, meta), action: 'rules.refund_fee_updated', targetType: 'GlobalConfig', targetId: 'GLOBAL', metadata: { changes: { refundFeeCents: { from: before, to: feeCents } }, emailsQueued } });
     return true;
   });
 }

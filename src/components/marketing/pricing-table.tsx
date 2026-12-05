@@ -28,6 +28,9 @@ export async function PricingTable({ pricing, locale, tariffsChangedAt = null }:
     [text('gatewayLabel'), text('gatewayValue')],
     [text('ticketsLabel'), text('ticketsValue')],
     [text('vouchersLabel'), text('vouchersValue')],
+    // Sprint 5.20c2b (decisión 208): lo que paga la entidad por las devoluciones que provoca, con el coste por devolución de PAYCOMET, que ya es una tarifa (sin
+    // él, la fila no lo nombra).
+    [text('refundsLabel'), text(pricing.refundFeeCents > 0 ? 'refundsValue' : 'refundsValueNoFee')],
     [text('sponsorsLabel'), text('sponsorsValue')],
     [text('voluntaryLabel'), text('voluntaryValue')],
     [text('setupLabel'), text('setupValue')],

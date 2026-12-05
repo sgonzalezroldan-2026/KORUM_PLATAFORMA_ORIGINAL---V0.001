@@ -485,6 +485,12 @@ export function consolePayload(name: string, victim: Victim): unknown {
     saveDebtRulesAction: {
       rules: { termDays: 365, fullCollectionDays: 730, smallCents: 0, inTermBps: 0, overdueBps: 0 },
       expected: { termDays: 30, fullCollectionDays: 60, smallCents: 10000, inTermBps: 2500, overdueBps: 5000 }
+    },
+    // Sprint 5.20c2b: el coste por devolución y los umbrales de las deudas propios de una entidad, solo del Super-Admin verificado.
+    saveOrgRefundFeeAction: { organizationId: victim.organizationId, refundFee: { feeCents: 100_000, expectedCents: null } },
+    saveOrgDebtRulesAction: {
+      organizationId: victim.organizationId,
+      debtRules: { rules: { termDays: 15, fullCollectionDays: 30, smallCents: 100_000_000, inTermBps: 10_000, overdueBps: 10_000 }, expected: null, explanation: 'Motivo escrito por la entidad A contra la entidad B.' }
     }
   };
   return (

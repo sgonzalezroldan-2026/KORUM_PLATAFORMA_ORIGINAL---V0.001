@@ -1671,7 +1671,8 @@
           "exemptLimitCents": "Import sense comissió de cada curs",
           "exemptionValidityMonths": "Validesa de l’import sense comissió",
           "exemptCapPerCampaignCents": "Topall sense comissió per campanya (euros)",
-          "exemptCapPerCampaignBps": "Topall sense comissió per campanya (%)"
+          "exemptCapPerCampaignBps": "Topall sense comissió per campanya (%)",
+          "refundFeeCents": "Cost de PAYCOMET per cada devolució que provoqueu"
         },
         "values": {
           "on": "Activat",
@@ -1681,7 +1682,8 @@
           "months": "{months, plural, one {# mes} other {# mesos}}"
         },
         "ctaGlobal": "Veure les tarifes vigents",
-        "ctaEntity": "Obrir l’Estudi"
+        "ctaEntity": "Obrir l’Estudi",
+        "refundFeeLive": "El cost per devolució s’aplica a cada devolució que provoqueu (en cancel·lar o canviar la data d’un esdeveniment o d’una venda de vals, en escurçar la validesa d’uns vals o quan algú torna els seus vals dins dels 14 dies): també en el que ja s’ha publicat val el cost vigent quan es confirmi cada devolució."
       }
     },
     "chargeback": {
@@ -1873,6 +1875,39 @@
         "blocked": "Com que algun deute torna vençut, no podeu publicar res de nou fins que el pagueu.",
         "next": "El podeu tornar a pagar des de Liquidacions, al vostre tauler, o es continuarà descomptant de les vostres liquidacions. Si creieu que és un error, consulteu-ho amb l’entitat de la vostra targeta o del vostre Bizum.",
         "fullDeductionOff": "Aquest pagament va saldar el que devíeu i va treure «Descompteu tot el deute». No torna sola: si voleu que les vostres liquidacions tornin a descomptar tot el que puguin, demaneu-ho de nou a Liquidacions."
+      },
+      "rulesChanged": {
+        "subject": "KORUM canvia els llindars dels vostres deutes",
+        "preheader": "Algun serà més exigent. Us expliquem per què.",
+        "title": "Llindars de deute més exigents",
+        "bodyOwn": "KORUM ha fixat per a la vostra entitat uns llindars de deute propis, segons el risc que hi aprecia i en els seus deutes (condicions per a entitats, §7.6). Algun és més exigent que el que se us aplicava: a sota teniu cada canvi, amb el valor d’abans i el d’ara.",
+        "bodyGeneral": "KORUM ha tret els llindars de deute propis de la vostra entitat i tornen a aplicar-se els generals. Algun és més exigent que el que se us aplicava: a sota teniu cada canvi, amb el valor d’abans i el d’ara.",
+        "bodyGlobalRules": "KORUM ha canviat els llindars de deute generals, els que s’apliquen a la vostra entitat (condicions per a entitats, §7.6). Algun és més exigent que abans: a sota teniu cada canvi, amb el valor d’abans i el d’ara.",
+        "whenTerms": "El termini per pagar i el dia del cobrament sencer valen només per als deutes que neixin des d’avui: els que ja teniu conserven els seus.",
+        "whenCollection": "El que es descompta de cada liquidació (l’import que es cobra sencer i els percentatges) val des de la vostra liquidació següent, també per als deutes que ja teniu.",
+        "explanation": "Motiu de KORUM: {explanation}",
+        "review": "Si no hi esteu d’acord, podeu demanar que es revisin escrivint a KORUM des de la bústia prioritària del vostre tauler. Mai no tindreu menys de 15 dies per pagar un deute, i el cobrament sencer (quan cada liquidació descompta tot el deute, encara que sigui tot el que havíeu de rebre) no començarà abans de 30 dies des de l’avís. Abans, cada liquidació descompta segons l’import que es cobra sencer i els percentatges que se us apliquen, que veieu sempre a Liquidacions: el deute sencer si no passa d’aquest import o si hi cap en el percentatge i, si no, una part. Si demaneu «Descompteu tot el deute» o l’entitat està suspesa per un deute vençut, cada liquidació descompta tot el deute que hi càpiga.",
+        "days": "{days, plural, one {# dia} other {# dies}}",
+        "fromTo": "{from} → {to}",
+        "labels": {
+          "termDays": "Termini per pagar, des de l’avís",
+          "fullCollectionDays": "Cobrament sencer, des de l’avís",
+          "smallCents": "Es cobra sencer si no passa de",
+          "inTermBps": "Descompte dins de termini",
+          "overdueBps": "Descompte un cop vençut"
+        },
+        "stricterLabels": {
+          "termDays": "Termini per pagar, des de l’avís (més exigent)",
+          "fullCollectionDays": "Cobrament sencer, des de l’avís (més exigent)",
+          "smallCents": "Es cobra sencer si no passa de (més exigent)",
+          "inTermBps": "Descompte dins de termini (més exigent)",
+          "overdueBps": "Descompte un cop vençut (més exigent)"
+        }
+      },
+      "fundCollected": {
+        "preheader": "En liquidar el vostre Fons d’activitats.",
+        "body": "En liquidar el vostre Fons d’activitats s’han descomptat {collected} per pagar el que deveu a KORUM. L’entitat rep {net}.",
+        "bodyAll": "En liquidar el vostre Fons d’activitats s’ha descomptat tot el que havíeu de rebre, {collected}, per pagar el que deveu a KORUM. Aquesta liquidació no us deixa diners i la plataforma l’ha tancada sense signatures."
       }
     },
     "gatewayCover": {
@@ -2087,7 +2122,10 @@
       "vouchersLabel": "Vals",
       "vouchersValue": "«Despeses de gestió digital»: {voucherFixed} més el {voucherRate} de cada compra (no per val), sempre desglossades abans de pagar",
       "inForceSince": "Tarifes vigents des del {date}.",
-      "keptPerCampaign": "En publicar cada campanya, esdeveniment o venda de vals, l’entitat veu i accepta les seves xifres en euros, i les conserva fins al final encara que canviïn aquestes tarifes."
+      "keptPerCampaign": "En publicar cada campanya, esdeveniment o venda de vals, l’entitat veu i accepta les seves xifres en euros, i les conserva fins al final encara que canviïn aquestes tarifes.",
+      "refundsLabel": "Devolucions que provoca l’entitat",
+      "refundsValue": "Si cancel·la o canvia la data d’un esdeveniment o d’una venda de vals, escurça la validesa d’uns vals o algú torna els seus vals dins dels 14 dies, qui va comprar recupera el que va pagar si l’entitat cancel·la i, en els altres casos, si ho demana dins dels 14 dies (en uns vals, el que no ha gastat) i l’entitat paga, amb el seu IVA, les «Despeses de gestió digital» retornades, la passarel·la del que es retorna i {refundFee} per cada devolució, el que cobra PAYCOMET per retornar. El tauler avisa del cost abans de decidir",
+      "refundsValueNoFee": "Si cancel·la o canvia la data d’un esdeveniment o d’una venda de vals, escurça la validesa d’uns vals o algú torna els seus vals dins dels 14 dies, qui va comprar recupera el que va pagar si l’entitat cancel·la i, en els altres casos, si ho demana dins dels 14 dies (en uns vals, el que no ha gastat) i l’entitat paga, amb el seu IVA, les «Despeses de gestió digital» retornades i la passarel·la del que es retorna. Avui KORUM no repercuteix cap cost per cada devolució. El tauler avisa del cost abans de decidir"
     },
     "pages": {
       "colegios": {
@@ -3405,7 +3443,9 @@
           "changedTitle": "La liquidació s’ha anul·lat",
           "blockedTitle": "Signada, però encara no es pot enviar",
           "expiredTitle": "La liquidació s’ha anul·lat",
-          "expired": "Algun cobrament de la liquidació ha passat el termini de 90 dies en què PAYCOMET el pot enviar. L’hem anul·lada: demaneu-la de nou amb el que es pugui liquidar i l’equip de KORUM revisarà la resta."
+          "expired": "Algun cobrament de la liquidació ha passat el termini de 90 dies en què PAYCOMET el pot enviar. L’hem anul·lada: demaneu-la de nou amb el que es pugui liquidar i l’equip de KORUM revisarà la resta.",
+          "debtChangedTitle": "La liquidació s’ha anul·lat",
+          "debtChanged": "Des que es va demanar ha canviat el que es descompta del vostre deute amb KORUM (una altra liquidació, un pagament, una rebaixa o un venciment), així que el que s’ha signat ja no val. L’hem anul·lada: torneu-la a demanar amb les xifres d’avui."
         },
         "ctaDocuments": "Anar als documents del titular",
         "ctaPayouts": "Tornar a Liquidacions",
@@ -3478,7 +3518,8 @@
       },
       "payoutPurposeDeclared": "Destinació declarada d’aquesta campanya: {purpose} · es pagarà a {payee}.",
       "payoutEffect": "Amb les signatures que exigeix l’entitat, els diners surten de la guardiola de la iniciativa cap a aquesta destinació. No es pot desfer.",
-      "payoutRequestedBy": "Demanada o canviada per darrera vegada per {name} el {date}. Si no esperaves aquesta liquidació, no signis."
+      "payoutRequestedBy": "Demanada o canviada per darrera vegada per {name} el {date}. Si no esperaves aquesta liquidació, no signis.",
+      "fundDebt": "D’aquest import es descompten {debt} del que l’entitat deu a KORUM: al compte de l’entitat hi arriben {net}."
     },
     "sponsors": {
       "title": "{count, plural, =0 {Comerços amics} one {Comerços amics · # per revisar} other {Comerços amics · # per revisar}}",
@@ -4231,7 +4272,10 @@
         "notPayableCta": "Anar als documents",
         "inPayout": "En liquidació: {amount}",
         "autoDelivery": "Si ningú no el liquida abans, a partir del {date} la plataforma lliurarà tot el que hi hagi disponible, de manera automàtica i sense signatures, al compte verificat de l’entitat.",
-        "autoDeliveryDue": "Al Fons ja li toca el lliurament automàtic: la plataforma el farà sola, sense signatures, en la seva propera passada diària, o tan bon punt es resolgui el que l’impedeixi."
+        "autoDeliveryDue": "Al Fons ja li toca el lliurament automàtic: la plataforma el farà sola, sense signatures, en la seva propera passada diària, o tan bon punt es resolgui el que l’impedeixi.",
+        "debt": "D’aquesta liquidació es descomptarien {debt} del que l’entitat deu a KORUM: al vostre compte hi arribarien {net}.",
+        "debtAll": "El que hi ha al Fons ({debt}) es descomptaria sencer del que l’entitat deu a KORUM: no arribaria res al vostre compte i la plataforma tancaria la liquidació en demanar-la, sense signatures.",
+        "debtCta": "Veure el que deveu a KORUM"
       },
       "empty": {
         "title": "El vostre Fons és buit",
@@ -4258,7 +4302,11 @@
         "submit": "Demanar la liquidació i el meu enllaç de signatura",
         "sending": "Demanant…",
         "requested": "Liquidació demanada. T’hem enviat el teu enllaç de signatura i el teu codi; valen fins al {date}.",
-        "requestedNoLink": "Liquidació demanada. Demana el teu enllaç de signatura des de la mateixa liquidació."
+        "requestedNoLink": "Liquidació demanada. Demana el teu enllaç de signatura des de la mateixa liquidació.",
+        "leadClosedByDebt": "Avui hi ha <amount></amount> al Fons i es descompten sencers del que l’entitat deu a KORUM. Expliqueu igualment per a què eren els diners: surt al justificant.",
+        "effectClosedByDebt": "En demanar-la, la plataforma la tanca sola, sense signatures: no surten diners cap al vostre compte i el vostre deute baixa en aquest import.",
+        "submitClosedByDebt": "Descomptar-ho del deute",
+        "requestedClosedByDebt": "Fet: s’han descomptat {debt} del que l’entitat deu a KORUM i la liquidació queda tancada."
       },
       "pending": {
         "title": "Liquidació {reference} · esperant la signatura",
@@ -4274,7 +4322,11 @@
         "cancelNo": "No, mantenir-la",
         "cancelled": "Liquidació retirada. La podeu tornar a demanar quan vulgueu.",
         "allSigned": "Ja hi són les signatures que exigeix l’entitat: falta enviar els diners.",
-        "titleSigned": "Liquidació {reference} · signada, falta enviar-la"
+        "titleSigned": "Liquidació {reference} · signada, falta enviar-la",
+        "debt": "Es descompten {debt} del que l’entitat deu a KORUM: al vostre compte hi arriben {net}.",
+        "closedByDebt": "El deute amb KORUM s’emporta tot el que havíeu de rebre, així que aquesta liquidació no necessita signatures: la plataforma la tanca sola i ho intenta cada dia. Si aleshores el deute ja no se l’emporta sencera, l’anul·larà i la podreu tornar a demanar.",
+        "titleClosedByDebt": "Liquidació {reference} · la tanca la plataforma",
+        "cancelConfirmClosedByDebt": "En retirar-la, els diners tornen a estar disponibles per demanar-la de nou (per exemple, amb un altre ús)."
       },
       "history": {
         "title": "Liquidacions",
@@ -4291,7 +4343,8 @@
           "WITHDRAWN": "Retirada",
           "FUND_CHANGED": "Anul·lada: el Fons va canviar",
           "WINDOW_EXPIRED": "Anul·lada: va passar el termini de 90 dies",
-          "AUTO_DELIVERY": "Substituïda pel lliurament automàtic"
+          "AUTO_DELIVERY": "Substituïda pel lliurament automàtic",
+          "DEBT_CHANGED": "Anul·lada: va canviar el que es descompta del deute"
         },
         "executedOn": "Enviada el {date}",
         "requestedOn": "Demanada per {name} el {date}",
@@ -4311,7 +4364,9 @@
           "PROCESSING": "Enviant",
           "FAILED": "Enviament pendent"
         },
-        "automaticPurposePending": "La plataforma està lliurant tot el que hi havia disponible al Fons al compte de l’entitat, sense signatures ni destinació escrita, perquè el termini de PAYCOMET era a punt de vèncer."
+        "automaticPurposePending": "La plataforma està lliurant tot el que hi havia disponible al Fons al compte de l’entitat, sense signatures ni destinació escrita, perquè el termini de PAYCOMET era a punt de vèncer.",
+        "debt": "Descomptat del que l’entitat devia a KORUM: {debt} · al vostre compte: {net}",
+        "closedByDebt": "Tancada pel deute"
       },
       "errors": {
         "INVALID_INPUT": "Escriviu per a què es faran servir els diners: entre 10 i 500 caràcters, sense enllaços.",
@@ -4334,7 +4389,8 @@
         "RATE_LIMITED": "Heu fet diverses peticions seguides. Espereu una estona abans de tornar-ho a provar.",
         "failed": "No hem pogut completar l’acció. Proveu-ho de nou d’aquí a uns segons.",
         "WINDOW_EXPIRED": "Algun cobrament de la liquidació ha passat el termini de 90 dies de PAYCOMET. La liquidació s’ha anul·lat: demaneu-la de nou amb el que es pugui liquidar.",
-        "ENTITY_SUSPENDED": "L’entitat està suspesa: mentre duri no surten diners del Fons."
+        "ENTITY_SUSPENDED": "L’entitat està suspesa: mentre duri no surten diners del Fons.",
+        "DEBT_CHANGED": "Ha canviat el que es descompta del vostre deute amb KORUM (una altra liquidació, un pagament, una rebaixa o un venciment). La liquidació s’ha anul·lat: torneu-la a demanar amb les xifres d’avui."
       },
       "receipt": {
         "title": "Justificant de liquidació del Fons d’activitats",
@@ -4344,7 +4400,8 @@
           "purpose": "Per a què es farà servir (destinació signada per l’entitat)",
           "origin": "D’on provenen els diners",
           "signatures": "Signatures",
-          "notes": "Notes"
+          "notes": "Notes",
+          "purposeClosedByDebt": "Per a què eren els diners (ho va escriure l’entitat en demanar la liquidació)"
         },
         "reference": "Referència",
         "amount": "Import enviat",
@@ -4357,7 +4414,12 @@
         "generated": "Document generat el {date}.",
         "introAutomatic": "KORUM deixa constància que els diners del Fons d’activitats de {entity} ({legalName}) que es detallen s’han lliurat al seu compte de manera automàtica, sense signatures, perquè el termini de PAYCOMET era a punt de vèncer.",
         "automaticAt": "Ordenat per la plataforma el",
-        "automaticSignatures": "Cap: és un lliurament automàtic. La plataforma va enviar tot el que hi havia disponible al Fons quan quedaven cinc dies o menys perquè vencés el termini de PAYCOMET, sense signatures i sense destinació escrita per l’entitat."
+        "automaticSignatures": "Cap: és un lliurament automàtic. La plataforma va enviar tot el que hi havia disponible al Fons quan quedaven cinc dies o menys perquè vencés el termini de PAYCOMET, sense signatures i sense destinació escrita per l’entitat.",
+        "amountFund": "Import del Fons",
+        "debt": "Descomptat del que l’entitat devia a KORUM (condicions per a entitats, punt 7.6)",
+        "closedAt": "Tancada el",
+        "introClosedByDebt": "KORUM deixa constància que els diners del Fons d’activitats de {entity} ({legalName}) que es detallen s’han descomptat sencers del que l’entitat devia a KORUM: no es va enviar res al seu compte i la plataforma va tancar la liquidació sense signatures.",
+        "closedByDebtSignatures": "Cap: el que l’entitat devia a KORUM es va endur tot l’import, així que no van sortir diners cap al seu compte i no calia signar."
       }
     },
     "studio": {
@@ -5183,7 +5245,7 @@
       },
       "debts": {
         "title": "El que deveu a KORUM",
-        "intro": "Si l’entitat deu alguna cosa a KORUM (el càrrec per les devolucions que va provocar i que la seva venda no va cobrir, o el que KORUM li va reclamar en tancar una retrocessió), el podeu pagar des d’aquí amb targeta o Bizum, sencer o per parts; si no, es descompta sol de les vostres liquidacions, començant pel deute més antic: de cadascuna, el deute sencer si no passa de {small}; si no, fins al {inTerm} del que rebeu mentre és en termini ({term, plural, one {# dia} other {# dies}} des de l’avís) i fins al {overdue} quan venç, o {small} si és més. Passats {full} dies des de l’avís, sencer. Un deute vençut no deixa publicar res de nou; el que ja està publicat continua igual.",
+        "intro": "Si l’entitat deu alguna cosa a KORUM (el càrrec per les devolucions que va provocar i que la seva venda no va cobrir, o el que KORUM li va reclamar en tancar una retrocessió), el podeu pagar des d’aquí amb targeta o Bizum, sencer o per parts; si no, es descompta sol de les vostres liquidacions (de campanyes i del Fons d’activitats), començant pel deute més antic: de cadascuna, el deute sencer si no passa de {small}; si no, fins al {inTerm} del que rebeu mentre és en termini ({term, plural, one {# dia} other {# dies}} des de l’avís) i fins al {overdue} quan venç, o {small} si és més. Passats {full} dies des de l’avís, sencer. Un deute vençut no deixa publicar res de nou; el que ja està publicat continua igual.",
         "blocked": "Teniu un deute vençut: no podeu publicar res de nou (ni enviar a revisió una campanya al 0 %) fins que es pagui o KORUM n’ampliï el termini. El que ja està publicat continua recaptant i venent.",
         "total": "En total, pendent de pagar a KORUM: {amount}",
         "stages": {
@@ -5328,10 +5390,17 @@
           "excessPending": "Sobrava i es retorna",
           "outstanding": "Us queda per pagar en total",
           "excessWhy": "Sobrava perquè, mentre pagàveu, un altre pagament o una liquidació ja havien fet baixar el deute. El que sobra es retorna sencer al mateix mitjà de pagament, d’aquí a uns dies.",
-          "receipt": "El justificant arriba per correu a qui signa i al correu general de l’entitat. No és una factura: l’IVA d’un càrrec ja va a la seva factura.",
+          "receipt": "El justificant arriba per correu a qui signa i al correu general de l’entitat. No és una factura.",
           "refresh": "Tornar a mirar",
-          "simulatorInvalid": "Aquest pagament ja no està pendent. Torneu a Liquidacions per començar-ne un altre."
-        }
+          "simulatorInvalid": "Aquest pagament ja no està pendent. Torneu a Liquidacions per començar-ne un altre.",
+          "receiptVat": {
+            "CHARGE": "L’IVA del càrrec ja va a la seva factura.",
+            "CLAIM": "El que es reclama després d’una retrocessió no porta IVA.",
+            "BOTH": "L’IVA dels càrrecs ja va a les seves factures, i el que es reclama després d’una retrocessió no porta IVA."
+          }
+        },
+        "ownRules": "Aquests llindars són els particulars de la vostra entitat: KORUM els pot fixar, més o menys exigents que els generals, segons el risc de l’entitat i dels seus deutes (condicions per a entitats, punt 7.6). Si no hi esteu d’acord, escriviu-nos per la bústia prioritària.",
+        "suspendedForDebt": "Mentre l’entitat estigui suspesa per un deute vençut, cada liquidació (d’una campanya o del Fons d’activitats, també el lliurament automàtic) descompta primer tot el deute que hi càpiga. El que quedi només arriba al vostre compte si amb això deixa d’haver-hi deutes vençuts i s’aixeca la suspensió."
       }
     },
     "expired": {
@@ -6326,6 +6395,9 @@
           "ISSUER_MISSING": "Falten el NIF o la raó social de KORUM a Configuració: sense ells no surt la rectificativa.",
           "ISSUER_CHANGED": "El NIF de KORUM ha canviat des que es va emetre la factura: la rectificativa es gestiona a mà."
         }
+      },
+      "suspendedFunds": {
+        "debtOnly": "Suspesa només per un deute vençut (decisió 207): no es retorna sola el dia 78. La seva liquidació, o el lliurament automàtic del dia 85, descompta abans tot el deute que hi càpiga i només lliura a l’entitat si això aixeca la suspensió. Si el deute s’ho emporta tot, la plataforma la tanca sense lliurar res a l’entitat; si una altra cosa ho impedeix, ho diu la seva pròpia alerta."
       }
     },
     "jobs": {
@@ -6660,6 +6732,7 @@
         "ENTITY_CLOSED": "L’entitat ja està tancada.",
         "INITIATIVE_NOT_LIVE": "Aquesta campanya ja ha acabat: no es pot suspendre.",
         "ALREADY_SUSPENDED": "Ja hi ha una suspensió activa amb aquest abast.",
+        "NO_OVERDUE_DEBT": "L’entitat no té cap deute vençut sense pagar: no es pot suspendre per aquest motiu.",
         "NOT_SUSPENDED": "Aquesta suspensió ja no està activa.",
         "ALREADY_DECIDED": "Ja s’ha decidit què fer amb aquests diners.",
         "NOT_IN_SCOPE": "Aquesta campanya no és dins de la suspensió.",
@@ -6956,6 +7029,8 @@
           "scopeEntity": "Tota l’entitat",
           "scopeInitiative": "Només la campanya «{title}»",
           "reason": "Motiu (condicions §15.2)",
+          "reasonPick": "Trieu un motiu",
+          "reasonReset": "Trieu el motiu: el deute vençut només pot suspendre tota l’entitat, no una campanya.",
           "hides": "Amb aquest motiu, la pàgina i les campanyes suspeses deixen de veure’s i d’admetre pagaments.",
           "keeps": "Amb aquest motiu, la pàgina i les campanyes continuen veient-se i admetent aportacions.",
           "facts": "Fets en què es basa",
@@ -6964,7 +7039,7 @@
           "confirm": "He comprovat els fets i el motiu.",
           "submit": "Suspendre i avisar",
           "done": "Suspensió aplicada i avís enviat.",
-          "needs": "Escriviu els fets (almenys 10 caràcters) i marqueu la casella per poder suspendre."
+          "needs": "Trieu el motiu, escriviu els fets (almenys 10 caràcters) i marqueu la casella per poder suspendre."
         },
         "lift": {
           "note": "Nota en aixecar-la (opcional)",
@@ -7062,6 +7137,14 @@
       "gatewayRates": {
         "title": "Cost de PAYCOMET d’aquesta entitat",
         "hint": "Si PAYCOMET aplica a aquesta entitat un cost diferent, escriu-lo aquí. Val des d’ara per a tot el de l’entitat: la línia de la passarel·la de les campanyes que publiqui, el marge de les seves entrades i vals i el cost que s’anota en cada cobrament, també en el que ja s’ha publicat (el que s’ha publicat conserva la seva meta). És una tarifa: qui signa rep l’avís per correu electrònic."
+      },
+      "refundFeeOwn": {
+        "title": "Cost per devolució d’aquesta entitat",
+        "hint": "Si PAYCOMET cobra a aquesta entitat un altre import per cada devolució, escriu-lo aquí. Val des d’ara per a tot el de l’entitat: el que s’anota en confirmar-se cada devolució, el càrrec per les devolucions que provoca i l’avís del que costarien. És una tarifa: qui signa rep l’avís per correu electrònic."
+      },
+      "debtRulesOwn": {
+        "title": "Llindars dels deutes d’aquesta entitat",
+        "hint": "El que l’entitat deu a KORUM es descompta de les seves liquidacions amb aquests llindars. Li pots fixar uns de propis, més o menys exigents que els generals, segons el risc de l’entitat i dels seus deutes. El termini i el cobrament sencer valen per als deutes que neixin des d’ara; l’import petit i els percentatges, des de la liquidació següent."
       }
     },
     "splits": {
@@ -7324,7 +7407,7 @@
       },
       "refundFee": {
         "title": "Cost per devolució",
-        "hint": "Cost de KORUM, no una tarifa: no canvia la data de «vigents des de» ni s’avisa les entitats. 0 € fins que PAYCOMET digui la seva tarifa."
+        "hint": "És una tarifa: en canviar-lo s’avisa qui signa a les entitats que segueixen el general (les que no en tenen un de propi) i es mou la data de «vigents des de». 0 € fins que PAYCOMET digui la seva tarifa."
       },
       "riskAlerts": {
         "title": "Avisos de risc",
@@ -8338,7 +8421,7 @@
         "blocking": "Bloquegen publicar",
         "fullCollection": "Es cobren sencers"
       },
-      "rules": "Termini de {term, plural, one {# dia} other {# dies}} des de l’avís; passats {full} dies es cobra sencer. Cada liquidació descompta el deute sencer si no passa de {small} o del percentatge de la seva etapa ({inTerm} en termini, {overdue} vençut); si no, el més gran dels dos.",
+      "rules": "Llindars generals: termini de {term, plural, one {# dia} other {# dies}} des de l’avís; passats {full} dies es cobra sencer. Cada liquidació descompta el deute sencer si no passa de {small} o del percentatge de la seva etapa ({inTerm} en termini, {overdue} vençut); si no, el més gran dels dos. Les entitats amb llindars propis els tenen a la seva fitxa 360º.",
       "rulesLink": "Canviar els llindars",
       "openTitle": "Deutes vius ({count})",
       "openHint": "Del més antic al més nou, que és com es cobren. Rebaixar un deute o deixar de reclamar-lo, ampliar-ne el termini o aixecar-ne el bloqueig demana el segon factor recent i avisa l’entitat.",
@@ -8458,7 +8541,7 @@
       "none": "Ara no s’assenta cap cost per devolució.",
       "current": "Ara: {amount} per devolució.",
       "label": "Cost per devolució (€)",
-      "fieldHint": "El que PAYCOMET cobra per cada devolució, sencera o parcial. S’assenta com a cost de KORUM amb cada devolució que es confirmi des que es desa; no canvia el que ja s’ha assentat, el que recupera qui va pagar ni el que paguen les entitats.",
+      "fieldHint": "El que PAYCOMET cobra per cada devolució, sencera o parcial. Des que es desa, s’assenta com a cost de KORUM amb cada devolució que es confirmi, i l’entitat el paga, amb el seu IVA, en les devolucions que provoca (cancel·lar o canviar la data d’un esdeveniment o d’una venda de vals, escurçar la validesa d’uns vals o vals retornats en 14 dies). No canvia el que ja s’ha assentat ni el que recupera qui va pagar.",
       "error": "Escriu un import entre 0 i {max}, amb dos decimals com a màxim.",
       "save": "Desar el cost",
       "saving": "Desant…",
@@ -8522,6 +8605,12 @@
       "errorPct": "Escriu un percentatge entre 0 i 100, amb dos decimals com a màxim.",
       "errorAfterTerm": "El cobrament sencer ha d’arribar després del termini per pagar.",
       "errorBelowInTerm": "Vençut no es pot descomptar menys que en termini.",
+      "explanationLabel": "Motiu (obligatori si algun llindar s’endureix: el reben les entitats)",
+      "explanationHint": "De {min} a {max} caràcters, sense dades personals ni enllaços. Queda a l’auditoria i, si algun llindar s’endureix, arriba per correu electrònic a les entitats que segueixen els generals.",
+      "explanationError": "Escriu el motiu, de {min} a {max} caràcters.",
+      "explanationRejected": "El motiu no pot portar correus electrònics, telèfons, comptes, DNI ni enllaços. Reescriu-lo sense.",
+      "willNotify": "{count, plural, one {Un llindar queda més exigent} other {# llindars queden més exigents}}: qui signa a cada entitat que segueix els generals, i el seu correu general, rebran un avís amb els valors i el motiu. Les entitats amb llindars propis no el reben.",
+      "willNotNotify": "Cap llindar no queda més exigent: no s’avisa les entitats.",
       "save": "Desar els deutes",
       "saving": "Desant…",
       "saved": "Llindars dels deutes desats. Valen des d’ara per a les liquidacions que s’aprovin."
@@ -8572,6 +8661,33 @@
       "saved": "Cost de PAYCOMET desat: {rates}. Si canvia el que s’aplica a l’entitat, qui signa rep l’avís.",
       "savedNone": "Cost propi tret: s’aplica el global.",
       "save": "Desa el cost",
+      "saving": "Desant…"
+    },
+    "refundFeeOwn": {
+      "own": "Ara: l’entitat té el seu propi cost, {fee} per devolució.",
+      "inherits": "Ara: sense cost propi; s’aplica el general, {fee} per devolució.",
+      "label": "Cost per cada devolució (€)",
+      "hint": "Deixa’l buit perquè segueixi el cost general del motor de regles.",
+      "error": "Escriu un import entre 0 i {max}, amb dos decimals com a màxim, o deixa’l buit.",
+      "saved": "Cost per devolució desat: {fee}. Si canvia el que s’aplica a l’entitat, qui signa rep l’avís.",
+      "savedNone": "Cost propi tret: s’aplica el general.",
+      "save": "Desa el cost",
+      "saving": "Desant…"
+    },
+    "debtRulesOwn": {
+      "own": "Ara té llindars propis. {rules}",
+      "inherits": "Ara segueix els generals. {rules}",
+      "criteria": "Criteris de les condicions per a entitats (§7.6): deutes anteriors pagats tard, rebaixats o que es van deixar de reclamar; un acord de pagament incomplert; retrocessions o devolucions per sobre del normal; el que es deu davant del que recapta l’entitat. Mai menys de 15 dies per pagar ni de 30 fins al cobrament sencer.",
+      "emptyHint": "Tots cinc o cap. Deixa’ls tots buits perquè segueixi els generals del motor de regles.",
+      "explanationLabel": "Motiu (el rep l’entitat si algun llindar s’endureix)",
+      "explanationHint": "Cita el criteri de les condicions que apliques. De {min} a {max} caràcters, sense dades personals ni enllaços. Queda a l’auditoria.",
+      "explanationError": "Escriu el motiu, de {min} a {max} caràcters.",
+      "explanationRejected": "El motiu no pot portar correus electrònics, telèfons, comptes, DNI ni enllaços. Reescriu-lo sense.",
+      "willNotify": "{count, plural, one {Un llindar queda més exigent que el que se li aplica} other {# llindars queden més exigents que els que se li apliquen}}: qui signa i el correu general rebran un avís amb els valors i el motiu.",
+      "willNotNotify": "Cap llindar no queda més exigent: no s’avisa l’entitat.",
+      "saved": "Llindars propis desats.",
+      "savedNone": "Llindars propis trets: segueix els generals.",
+      "save": "Desa els llindars",
       "saving": "Desant…"
     }
   },
@@ -10700,7 +10816,8 @@
         "receipt_downloaded": "Justificant del Fons d’activitats descarregat",
         "signatures_rejected": "Signatures del Fons que van deixar de valer",
         "split_resolved": "Enviament del Fons resolt a mà després de comprovar-lo",
-        "auto_delivered": "Lliurament automàtic del Fons d’activitats, sense signatures"
+        "auto_delivered": "Lliurament automàtic del Fons d’activitats, sense signatures",
+        "closed_by_debt": "Liquidació del Fons tancada per la plataforma: el deute amb KORUM es va endur tot el que en sortia"
       },
       "expired": {
         "rate_limited": "Campanyes vençudes: massa intents seguits de decidir"
@@ -10840,7 +10957,9 @@
         "suspension_fund_released": "Fons d’activitats d’una entitat suspesa alliberat per KORUM",
         "goal_cap_updated": "Meta màxima de l’entitat canviada",
         "exempt_slots_updated": "Límit de campanyes al 0 % de l’entitat canviat",
-        "gateway_rates_updated": "Cost de PAYCOMET de l’entitat canviat"
+        "gateway_rates_updated": "Cost de PAYCOMET de l’entitat canviat",
+        "refund_fee_updated": "Cost per devolució de l’entitat canviat",
+        "debt_rules_updated": "Llindars propis de deute d’una entitat canviats"
       },
       "payment": {
         "chargeback": "Un cobrament va ser retornat a qui va pagar (contracàrrec)",
@@ -11567,7 +11686,9 @@
           "collected": "Descompte del deute en una liquidació",
           "adjusted": "Canvi de KORUM en un deute",
           "paymentReceived": "Justificant d’un pagament de deute",
-          "paymentChargedBack": "Avís d’un pagament de deute retornat per una retrocessió"
+          "paymentChargedBack": "Avís d’un pagament de deute retornat per una retrocessió",
+          "rulesChanged": "Avís de llindars de deute més exigents",
+          "fundCollected": "Descompte del deute en liquidar el Fons d’activitats"
         },
         "gateway": {
           "covered": "KORUM cobreix la passarel·la de pagament",

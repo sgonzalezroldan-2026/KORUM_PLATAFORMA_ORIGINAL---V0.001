@@ -40,7 +40,7 @@ async function livePurchases(db: Db, initiative: InitiativeRef) {
   const [payins, gateways, refundFeeNow, rates] = await Promise.all([
     db.ledgerJournal.findMany({ where: { contributionId: { in: ids }, kind: 'PAYIN_TICKET' }, select: { contributionId: true, entries: { select: { account: true, direction: true, amountCents: true } } } }),
     db.ledgerJournal.findMany({ where: { contributionId: { in: ids }, kind: 'GATEWAY_FEE' }, select: { contributionId: true, entries: { select: { account: true, direction: true, amountCents: true } } } }),
-    loadRefundFee(db),
+    loadRefundFee(db, initiative.organizationId),
     loadGatewayRates(db, initiative.organizationId)
   ]);
   const feeOf = new Map<number | null, number>(payins.map((journal) => [journal.contributionId, vatIncludedFeeOf(journal.entries).grossCents]));

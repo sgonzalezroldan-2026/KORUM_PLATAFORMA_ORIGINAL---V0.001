@@ -36,13 +36,17 @@ export interface DebtRules {
 /** Los valores de partida del motor de reglas (decisión 191). */
 export const DEFAULT_DEBT_RULES: DebtRules = Object.freeze({ termDays: 30, fullCollectionDays: 60, smallCents: 10_000, inTermBps: 2_500, overdueBps: 5_000 });
 
-/** Límites del motor de reglas (los mismos que la base, `GlobalConfig_debt_rules_check`): el porcentaje vencida nunca es menor que el de en plazo. */
-export const DEBT_RULE_LIMITS = Object.freeze({ termDaysMax: 365, fullCollectionDaysMax: 730, smallCentsMax: 100_000_000 });
+/**
+ * Límites de los umbrales, generales o de una entidad (los mismos que la base, `GlobalConfig_debt_rules_check` y `Organization_debt_rules_check`): el porcentaje
+ * vencida nunca es menor que el de en plazo, y nunca menos de 15 días para pagar ni de 30 hasta el cobro entero (suelo de las condiciones para entidades §7.6,
+ * decisión 209).
+ */
+export const DEBT_RULE_LIMITS = Object.freeze({ termDaysMin: 15, termDaysMax: 365, fullCollectionDaysMin: 30, fullCollectionDaysMax: 730, smallCentsMax: 100_000_000 });
 
 export const debtRulesSchema = z
   .object({
-    termDays: z.number().int().min(1).max(DEBT_RULE_LIMITS.termDaysMax),
-    fullCollectionDays: z.number().int().min(2).max(DEBT_RULE_LIMITS.fullCollectionDaysMax),
+    termDays: z.number().int().min(DEBT_RULE_LIMITS.termDaysMin).max(DEBT_RULE_LIMITS.termDaysMax),
+    fullCollectionDays: z.number().int().min(DEBT_RULE_LIMITS.fullCollectionDaysMin).max(DEBT_RULE_LIMITS.fullCollectionDaysMax),
     smallCents: z.number().int().min(0).max(DEBT_RULE_LIMITS.smallCentsMax),
     inTermBps: z.number().int().min(0).max(10_000),
     overdueBps: z.number().int().min(0).max(10_000)
@@ -50,6 +54,36 @@ export const debtRulesSchema = z
   .strict()
   .refine((rules) => rules.fullCollectionDays > rules.termDays, { path: ['fullCollectionDays'], message: 'AFTER_TERM' })
   .refine((rules) => rules.overdueBps >= rules.inTermBps, { path: ['overdueBps'], message: 'BELOW_IN_TERM' });
+
+/** Las columnas de los umbrales propios de una entidad (decisiones 205 y 209): los cinco o ninguno. */
+export interface OwnDebtRuleColumns {
+  debtTermDays: number | null;
+  debtFullCollectionDays: number | null;
+  debtSmallCents: number | null;
+  debtInTermBps: number | null;
+  debtOverdueBps: number | null;
+}
+
+/** Los umbrales propios de una entidad, o `null` si sigue los generales (la base no deja tener solo algunos). */
+export function ownDebtRules(row: OwnDebtRuleColumns): DebtRules | null {
+  const { debtTermDays, debtFullCollectionDays, debtSmallCents, debtInTermBps, debtOverdueBps } = row;
+  if (debtTermDays === null || debtFullCollectionDays === null || debtSmallCents === null || debtInTermBps === null || debtOverdueBps === null) return null;
+  return { termDays: debtTermDays, fullCollectionDays: debtFullCollectionDays, smallCents: debtSmallCents, inTermBps: debtInTermBps, overdueBps: debtOverdueBps };
+}
+
+/**
+ * ¿Endurecen unos umbrales nuevos a la entidad frente a los que tenía (decisión 209)? Menos días para pagar o hasta el cobro entero, o más descontado de cada
+ * liquidación (un importe que se cobra entero mayor, o un porcentaje mayor). Solo entonces se le avisa por email. Devuelve qué umbrales se endurecen.
+ */
+export function debtRulesStricter(before: DebtRules, after: DebtRules): (keyof DebtRules)[] {
+  const stricter: (keyof DebtRules)[] = [];
+  if (after.termDays < before.termDays) stricter.push('termDays');
+  if (after.fullCollectionDays < before.fullCollectionDays) stricter.push('fullCollectionDays');
+  if (after.smallCents > before.smallCents) stricter.push('smallCents');
+  if (after.inTermBps > before.inTermBps) stricter.push('inTermBps');
+  if (after.overdueBps > before.overdueBps) stricter.push('overdueBps');
+  return stricter;
+}
 
 export type DebtStage = 'IN_TERM' | 'OVERDUE' | 'FULL';
 

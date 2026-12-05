@@ -78,8 +78,10 @@ export interface DebtCollectionInput {
   rules: DebtRules;
   debts: readonly OutstandingDebt[];
   now: Date;
-  /** La entidad pidió «descontad toda la deuda» (decisión 202): se descuenta todo lo que quepa. */
+  /** Se descuenta todo lo que quepa: la entidad pidió «descontad toda la deuda» (decisión 202) o está suspendida por una deuda vencida (decisión 207). */
   fullDeduction: boolean;
+  /** La entidad está suspendida por una deuda vencida (decisión 207): por eso se descuenta todo lo que quepa, aunque no lo haya pedido. */
+  suspendedForDebt?: boolean;
 }
 
 /** Sin deudas que descontar: solo para quien no mira lo que recibe la entidad (el BI, que mide lo de KORUM). */

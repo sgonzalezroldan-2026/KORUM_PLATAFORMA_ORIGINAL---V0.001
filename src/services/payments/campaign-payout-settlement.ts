@@ -6,6 +6,7 @@ import { reportError } from '@/lib/error-reporting';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import type { SessionActor } from '@/repositories/tenant-guard';
 import { authorizePayoutAction, parsePayoutPayload, reservePayoutAttempt } from '@/services/payouts/campaign-payout.service';
+import { assertPayoutNotSuspended } from './payout-approval';
 import { payoutCandidates } from './payout-candidates';
 import type { PaymentProvider } from './payment-provider';
 import { approvePayout, BLOCKED_PAYOUT_SPLIT_MESSAGES, executeApprovedPayout, PayoutNotAllowedError, type PayoutBlockCode, type PayoutExecutionStatus } from './split-transfer.service';
@@ -116,11 +117,21 @@ export async function retryCampaignPayout(
   now: Date = new Date()
 ): Promise<PayoutSettlement & { payoutId: number }> {
   const { initiativeId } = parsePayoutPayload(payoutInitiativeSchema, payload);
-  await authorizePayoutAction(db, actor, organizationId, 'payout.retry', initiativeId);
+  await authorizePayoutAction(db, actor, organizationId, 'payout.retry', initiativeId, now);
   await reservePayoutAttempt(db, actor, organizationId, 'retry', now);
   const payout = await db.escrowPayout.findUnique({ where: { initiativeId }, select: { id: true, status: true } });
   if (!payout || payout.status === 'EXECUTED') throw new CampaignPayoutError('WRONG_STATUS');
-  if (payout.status !== 'PENDING_DOUBLE_CHECK') await replanBlockedSplits(db, payout.id, now);
+  if (payout.status !== 'PENDING_DOUBLE_CHECK') {
+    // Lo ya aprobado no sale hacia una entidad suspendida (tampoco si es solo por una deuda, que deja pasar la puerta para aprobar la firmada, decisión 207): se
+    // comprueba antes de replanificar nada.
+    try {
+      await assertPayoutNotSuspended(db, payout.id, organizationId, initiativeId);
+    } catch (error) {
+      if (error instanceof PayoutNotAllowedError) return { status: 'NOT_APPROVED', reason: error.code, payoutId: payout.id };
+      throw error;
+    }
+    await replanBlockedSplits(db, payout.id, now);
+  }
   return { ...(await settleSignedCampaignPayout(db, providerFactory, payout.id, deps, now)), payoutId: payout.id };
 }
 

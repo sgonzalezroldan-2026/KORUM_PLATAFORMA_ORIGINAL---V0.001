@@ -43,7 +43,7 @@ export type PreviewResult =
         requestedBy: { name: string; at: string } | null;
       };
     }
-  | { status: 'READY'; targetType: 'ACTIVITY_FUND_PAYOUT'; expiresAt: string; fund: { reference: string; amountCents: number; purpose: string; sponsors: number } }
+  | { status: 'READY'; targetType: 'ACTIVITY_FUND_PAYOUT'; expiresAt: string; fund: { reference: string; amountCents: number; debtCollectedCents: number; purpose: string; sponsors: number } }
   | { status: 'INVALID_LINK' | 'LOGIN_REQUIRED' | 'TWO_FACTOR_REQUIRED' };
 
 export type SignResult =

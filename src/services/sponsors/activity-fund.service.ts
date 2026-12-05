@@ -4,12 +4,14 @@ import { notifySigners } from '@/core/jobs/notify';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { revokeOpenChallenges } from '@/core/security/double-check-email';
 import { requestSignature, type SignatureReceipt } from '@/core/security/double-check.service';
-import { ActivityFundError, fundPayoutIdSchema, planFundPayout, requestFundPayoutSchema, splitDeadline, type FundBalance } from '@/core/sponsors/activity-fund-rules';
+import { ActivityFundError, allocateFundDebt, fundPayoutIdSchema, planFundPayout, requestFundPayoutSchema, splitDeadline, type FundBalance } from '@/core/sponsors/activity-fund-rules';
 import { inTransaction, type Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
 import { ACTIVITY_FUND_RULE } from '@/lib/rate-limit-rules';
 import { authorizeTenant, recordAudit, recordCrossTenantAttempt, recordMissingResourceProbe, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
+import { fundDebtCollection } from '@/services/debts/entity-debts';
+import { closeFundPayoutByDebtInTx } from '@/services/payments/activity-fund-approval';
 import { lockInitiatives, poolBalanceOf } from './sponsor-money';
 
 /**
@@ -110,13 +112,13 @@ export function parseFundPayload<T extends z.ZodType>(schema: T, payload: unknow
 type Action = 'activity_fund.request' | 'activity_fund.cancel' | 'activity_fund.sign_link' | 'activity_fund.retry';
 
 /** Solo `DIRECTOR` o `COSIGNER` de **esa** entidad, con el segundo factor en esta sesión. El Super-Admin no pide ni retira por la entidad. */
-export async function authorizeFundAction(db: KorumPrismaClient, actor: SessionActor, organizationId: string, action: Action, payoutId?: number): Promise<Extract<SessionActor, { kind: 'user' }>> {
+export async function authorizeFundAction(db: KorumPrismaClient, actor: SessionActor, organizationId: string, action: Action, payoutId?: number, now: Date = new Date()): Promise<Extract<SessionActor, { kind: 'user' }>> {
   const target = payoutId === undefined ? { targetType: 'Organization', targetId: organizationId } : { targetType: 'ActivityFundPayout', targetId: String(payoutId) };
   if (actor.kind !== 'user' || actor.secondFactor !== true) {
     await recordAudit(db, actor, { action: 'tenant.access_denied', organizationId, ...target, metadata: { reason: 'SECOND_FACTOR_REQUIRED', attempted: action } });
     throw new TenantAccessError(actor.kind === 'user' ? 'ROLE_NOT_ALLOWED' : 'ANONYMOUS');
   }
-  await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action, targetType: target.targetType, ...(payoutId === undefined ? {} : { targetId: payoutId }), allowSuperadmin: false });
+  await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action, targetType: target.targetType, ...(payoutId === undefined ? {} : { targetId: payoutId }), allowSuperadmin: false, now });
   if (payoutId !== undefined) {
     const owner = await db.activityFundPayout.findUnique({ where: { id: payoutId }, select: { organizationId: true } });
     // Igual que un recurso inexistente: no se confirma que exista en otra entidad, y queda en la auditoría.
@@ -133,9 +135,23 @@ export async function authorizeFundAction(db: KorumPrismaClient, actor: SessionA
   return actor;
 }
 
+export interface FundPayoutRequested {
+  payoutId: number;
+  /** Todo lo que sale del Fondo. */
+  amountCents: number;
+  /** De eso, lo que se descuenta para las deudas de la entidad con KORUM (Sprint 5.20c2b); el resto va a su cuenta. */
+  debtCollectedCents: number;
+  /** La deuda se lo llevaba todo: la plataforma la ha cerrado sin firmas y no hay enlace que enviar. */
+  closedByDebt: boolean;
+  receipt: SignatureReceipt | null;
+}
+
 /**
- * Pide la liquidación de lo que hoy se puede liquidar del Fondo, con el destino que escribe la entidad. La entidad debe tener los documentos del titular
- * verificados y su cuenta destino en Paycomet. Después envía a quien la pide su enlace de firma (si falla, lo puede volver a pedir desde el panel).
+ * Pide la liquidación de lo que hoy se puede liquidar del Fondo, con el destino que escribe la entidad. Primero se descuenta lo que la entidad debe a KORUM
+ * (Sprint 5.20c2b, decisión 191 en el Fondo), con los mismos umbrales que una liquidación de campaña y de los cobros más antiguos a los más nuevos; queda
+ * fijado y se firma. Si queda algo para la entidad, debe tener los documentos del titular verificados y su cuenta destino en PAYCOMET, y después se envía a
+ * quien la pide su enlace de firma (si falla, lo puede volver a pedir desde el panel). Si la deuda se lo lleva todo no hace falta nada de eso: la plataforma
+ * la cierra sin firmas en una segunda transacción (esta bloquea la fila de la entidad, y la aprobación bloquea antes las deudas).
  */
 export async function requestFundPayout(
   db: KorumPrismaClient,
@@ -144,36 +160,89 @@ export async function requestFundPayout(
   organizationId: string,
   payload: unknown,
   now: Date = new Date()
-): Promise<{ payoutId: number; amountCents: number; receipt: SignatureReceipt | null }> {
+): Promise<FundPayoutRequested> {
   const { purpose } = parseFundPayload(requestFundPayoutSchema, payload);
-  const user = await authorizeFundAction(db, actor, organizationId, 'activity_fund.request');
+  const user = await authorizeFundAction(db, actor, organizationId, 'activity_fund.request', undefined, now);
   // Pedir, retirar y volver a pedir estrenaría cada vez el límite de enlaces de firma (su clave lleva la liquidación): este va por entidad.
   await reserveFundAttempt(db, actor, organizationId, 'request', now);
   const payout = await inTransaction(db, async (tx) => {
     // La fila de la entidad ordena dos peticiones simultáneas: la segunda ya ve la primera esperando la doble firma.
     const organization = await tx.organization.update({ where: { id: organizationId }, data: { updatedAt: now }, select: { kybStatus: true, paycometSplitId: true, archivedAt: true } });
-    if (organization.kybStatus !== 'VERIFIED' || organization.archivedAt) throw new ActivityFundError('KYB_NOT_VERIFIED');
-    if (!organization.paycometSplitId) throw new ActivityFundError('DESTINATION_ACCOUNT_MISSING');
+    if (organization.archivedAt) throw new ActivityFundError('KYB_NOT_VERIFIED');
     if ((await tx.activityFundPayout.count({ where: { organizationId, status: 'PENDING_DOUBLE_CHECK' } })) > 0) throw new ActivityFundError('PAYOUT_PENDING');
     const plan = planFundPayout(await fundBalancesOf(tx, organizationId), now);
     if (plan.amountCents <= 0) throw new ActivityFundError('NOTHING_TO_PAY');
+    const debt = await fundDebtCollection(tx, organizationId, plan.amountCents, now);
+    const closedByDebt = debt.collectedCents === plan.amountCents;
+    // Solo si sale dinero hacia la entidad hacen falta sus documentos verificados y su cuenta destino.
+    if (!closedByDebt && organization.kybStatus !== 'VERIFIED') throw new ActivityFundError('KYB_NOT_VERIFIED');
+    if (!closedByDebt && !organization.paycometSplitId) throw new ActivityFundError('DESTINATION_ACCOUNT_MISSING');
+    const splits = allocateFundDebt(plan.splits, debt.collectedCents);
     const created = await tx.activityFundPayout.create({
       data: {
         organizationId,
         amountCents: plan.amountCents,
+        debtCollectedCents: debt.collectedCents,
+        closedByDebtAt: closedByDebt ? now : null,
         purpose,
         requestedById: user.userId,
         createdAt: now,
-        splits: { create: plan.splits.map((split) => ({ sponsorId: split.sponsorId, contributionId: split.contributionId, amountCents: split.amountCents, createdAt: now })) }
+        splits: { create: splits.map((split) => ({ sponsorId: split.sponsorId, contributionId: split.contributionId, amountCents: split.amountCents, debtCents: split.debtCents, createdAt: now })) }
       },
-      select: { id: true, amountCents: true }
+      select: { id: true, amountCents: true, debtCollectedCents: true }
     });
     // El destino no va a la auditoría (texto libre, y la auditoría no se borra): solo su longitud.
-    await recordAudit(tx, actor, { action: 'activity_fund.payout_requested', organizationId, targetType: 'ActivityFundPayout', targetId: String(created.id), metadata: { amountCents: created.amountCents, splits: plan.splits.length, purposeLength: purpose.length } }, { required: true });
-    return created;
+    await recordAudit(
+      tx,
+      actor,
+      {
+        action: 'activity_fund.payout_requested',
+        organizationId,
+        targetType: 'ActivityFundPayout',
+        targetId: String(created.id),
+        metadata: { amountCents: created.amountCents, debtCollectedCents: created.debtCollectedCents, closedByDebt, splits: plan.splits.length, purposeLength: purpose.length }
+      },
+      { required: true }
+    );
+    return { ...created, closedByDebt };
   });
+  const base = { payoutId: payout.id, amountCents: payout.amountCents, debtCollectedCents: payout.debtCollectedCents, closedByDebt: payout.closedByDebt };
+  // Sin nada para la entidad no hay nada que firmar: la plataforma la cierra ya. Si la deuda ya no se la lleva entera, se anula; si algo más lo impide, sigue
+  // esperando sin admitir firmas (`lockTarget`) y la tarea diaria lo reintenta (`resumeFundPayouts`). En los dos casos se dice el motivo a quien la pidió.
+  if (payout.closedByDebt) {
+    await closeFundPayoutByDebt(db, payout.id, now);
+    return { ...base, receipt: null };
+  }
   const receipt = await requestSignature(db, secret, actor, organizationId, { targetType: 'ACTIVITY_FUND_PAYOUT', fundPayoutId: payout.id }, now);
-  return { payoutId: payout.id, amountCents: payout.amountCents, receipt };
+  return { ...base, receipt };
+}
+
+/** Motivos por los que lo que se pidió ya no se puede aprobar tal cual: la liquidación se anula y la entidad la pide de nuevo con lo que haya. */
+const STALE_REASONS = ['FUND_CHANGED', 'WINDOW_EXPIRED', 'DEBT_CHANGED'] as const;
+export type StaleFundReason = (typeof STALE_REASONS)[number];
+export const isStaleFundRejection = (reason: ActivityFundError['reason']): reason is StaleFundReason => (STALE_REASONS as readonly string[]).includes(reason);
+
+/** Anula la liquidación que ya no se puede aprobar tal cual, con su auditoría, en su propia transacción (la de la aprobación ya se deshizo). */
+export async function cancelStaleFundPayout(db: Db, payoutId: number, reason: StaleFundReason, now: Date): Promise<void> {
+  await inTransaction(db, async (tx) => {
+    if (await cancelPendingFundPayout(tx, payoutId, reason, now)) {
+      const { organizationId } = await tx.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { organizationId: true } });
+      await tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId, action: 'activity_fund.payout_cancelled', targetType: 'ActivityFundPayout', targetId: String(payoutId), metadataJson: { reason } } });
+    }
+  });
+}
+
+/**
+ * Cierra sin firmas la liquidación que la deuda de la entidad con KORUM se lleva entera (Sprint 5.20c2b), en su propia transacción: al pedirla o desde la tarea
+ * diaria. Si ya no se la lleva entera, la anula como una firmada (`DEBT_CHANGED`); si algo más lo impide, sigue esperando. Lanza el motivo en los dos casos.
+ */
+export async function closeFundPayoutByDebt(db: Db, payoutId: number, now: Date = new Date()): Promise<{ approved: boolean }> {
+  try {
+    return await inTransaction(db, (tx) => closeFundPayoutByDebtInTx(tx, payoutId, now));
+  } catch (error) {
+    if (error instanceof ActivityFundError && isStaleFundRejection(error.reason)) await cancelStaleFundPayout(db, payoutId, error.reason, now);
+    throw error;
+  }
 }
 
 /** Límite de peticiones del Fondo por entidad; al pasarlo queda en la auditoría y se responde `RATE_LIMITED`. */
@@ -186,15 +255,16 @@ export async function reserveFundAttempt(db: KorumPrismaClient, actor: SessionAc
 /** Vuelve a pedir el enlace de firma de una liquidación del Fondo que espera la doble firma (el anterior deja de valer). */
 export async function requestFundSignature(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, payload: unknown, now: Date = new Date()): Promise<SignatureReceipt> {
   const { payoutId } = parseFundPayload(fundPayoutIdSchema, payload);
-  await authorizeFundAction(db, actor, organizationId, 'activity_fund.sign_link', payoutId);
+  await authorizeFundAction(db, actor, organizationId, 'activity_fund.sign_link', payoutId, now);
   return requestSignature(db, secret, actor, organizationId, { targetType: 'ACTIVITY_FUND_PAYOUT', fundPayoutId: payoutId }, now);
 }
 
 /**
  * Anula una liquidación que espera la doble firma (en la transacción de quien llama): sus enlaces dejan de valer y su dinero vuelve a estar disponible.
- * `AUTO_DELIVERY` (Sprint 5.19a2): la sustituye la entrega automática de todo lo disponible del Fondo.
+ * `AUTO_DELIVERY` (Sprint 5.19a2): la sustituye la entrega automática de todo lo disponible del Fondo. `DEBT_CHANGED` (Sprint 5.20c2b): la deuda que
+ * descontaría ya no es la que se pidió.
  */
-export async function cancelPendingFundPayout(tx: Db, payoutId: number, reason: 'WITHDRAWN' | 'FUND_CHANGED' | 'WINDOW_EXPIRED' | 'AUTO_DELIVERY', now: Date): Promise<boolean> {
+export async function cancelPendingFundPayout(tx: Db, payoutId: number, reason: 'WITHDRAWN' | 'FUND_CHANGED' | 'WINDOW_EXPIRED' | 'AUTO_DELIVERY' | 'DEBT_CHANGED', now: Date): Promise<boolean> {
   const { count } = await tx.activityFundPayout.updateMany({ where: { id: payoutId, status: 'PENDING_DOUBLE_CHECK' }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason } });
   if (count === 0) return false;
   await revokeOpenChallenges(tx, { targetType: 'ACTIVITY_FUND_PAYOUT', fundPayoutId: payoutId }, now);

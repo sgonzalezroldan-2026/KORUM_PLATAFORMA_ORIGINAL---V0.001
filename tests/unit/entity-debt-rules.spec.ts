@@ -9,6 +9,7 @@ import {
   debtFullCollectionBaseAt,
   debtReference,
   debtRulesSchema,
+  debtRulesStricter,
   debtStage,
   DEFAULT_DEBT_RULES,
   displayedDebtStage,
@@ -20,6 +21,7 @@ import {
   fullCollectionShownFrom,
   governingDebt,
   NO_DEBT_COLLECTION,
+  ownDebtRules,
   remainingInvoiceLines,
   type DebtRules,
   type OutstandingDebt,
@@ -236,6 +238,37 @@ describe('Decisión 191 · umbrales del motor de reglas', () => {
     const parsed = debtRulesSchema.safeParse({ ...DEFAULT_DEBT_RULES, ...change });
     expect(parsed.success).toBe(false);
     expect(parsed.error?.issues.map((issue) => issue.path[0])).toContain(field);
+  });
+});
+
+describe('Decisión 209 · umbrales propios de una entidad, su suelo y cuándo endurecen', () => {
+  it('el suelo: nunca menos de 15 días para pagar ni de 30 hasta el cobro entero; justo en el suelo, sí', () => {
+    expect(debtRulesSchema.safeParse({ ...DEFAULT_DEBT_RULES, termDays: 14, fullCollectionDays: 45 }).success).toBe(false);
+    expect(debtRulesSchema.safeParse({ ...DEFAULT_DEBT_RULES, termDays: 15, fullCollectionDays: 29 }).success).toBe(false);
+    expect(debtRulesSchema.safeParse({ ...DEFAULT_DEBT_RULES, termDays: 15, fullCollectionDays: 30 }).success).toBe(true);
+  });
+
+  it('los cinco o ninguno: con uno vacío sigue los generales', () => {
+    const own = { debtTermDays: 20, debtFullCollectionDays: 45, debtSmallCents: 5_000, debtInTermBps: 3_000, debtOverdueBps: 6_000 };
+    expect(ownDebtRules(own)).toEqual({ termDays: 20, fullCollectionDays: 45, smallCents: 5_000, inTermBps: 3_000, overdueBps: 6_000 });
+    expect(ownDebtRules({ ...own, debtSmallCents: null })).toBeNull();
+    expect(ownDebtRules({ debtTermDays: null, debtFullCollectionDays: null, debtSmallCents: null, debtInTermBps: null, debtOverdueBps: null })).toBeNull();
+  });
+
+  it('endurece: menos días o más descontado de cada liquidación; dice cuáles', () => {
+    const before: DebtRules = DEFAULT_DEBT_RULES;
+    expect(debtRulesStricter(before, { ...before, termDays: 20, fullCollectionDays: 45, inTermBps: 3_000 })).toEqual(['termDays', 'fullCollectionDays', 'inTermBps']);
+    expect(debtRulesStricter(before, { ...before, smallCents: 20_000, overdueBps: 7_500 })).toEqual(['smallCents', 'overdueBps']);
+  });
+
+  it('no endurece: lo mismo o más suave (más días, menos descontado) no se avisa', () => {
+    const before: DebtRules = DEFAULT_DEBT_RULES;
+    expect(debtRulesStricter(before, before)).toEqual([]);
+    expect(debtRulesStricter(before, { termDays: 45, fullCollectionDays: 90, smallCents: 5_000, inTermBps: 1_000, overdueBps: 2_500 })).toEqual([]);
+  });
+
+  it('mezcla: si uno se suaviza y otro endurece, se avisa por el que endurece', () => {
+    expect(debtRulesStricter(DEFAULT_DEBT_RULES, { ...DEFAULT_DEBT_RULES, termDays: 60, fullCollectionDays: 90, inTermBps: 2_600 })).toEqual(['inTermBps']);
   });
 });
 

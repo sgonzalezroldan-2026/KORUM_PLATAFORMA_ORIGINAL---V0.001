@@ -1,4 +1,5 @@
 import { pickTariffValues, type TariffValues } from '@/core/admin/org-360-rules';
+import { ownDebtRules, type DebtRules } from '@/core/finance/entity-debt-rules';
 import { effectiveGatewayRates, ownGatewayRates } from '@/core/finance/gateway-rates';
 import { loadOrganizationExemptSlots, type OrganizationExemptSlotsView } from './exempt-slots-cap.service';
 import { loadOrgStanding, type OrgStandingView } from './org-standing-data';
@@ -99,6 +100,10 @@ export interface Org360View {
   gateway: { pctBps: number; fixedCents: number };
   /** Coste de PAYCOMET propio de la entidad (`null`: sigue el global) y el global (Sprint 5.20a2, decisiones 167 y 172). */
   gatewayRates: { own: { pctBps: number; fixedCents: number } | null; global: { pctBps: number; fixedCents: number } };
+  /** Coste por devolución de PAYCOMET propio de la entidad (`null`: sigue el general) y el general (Sprint 5.20c2b, decisiones 187 y 208). */
+  refundFee: { ownCents: number | null; globalCents: number };
+  /** Umbrales de las deudas propios de la entidad (`null`: sigue los generales) y los generales (Sprint 5.20c2b, decisión 209). */
+  debtRules: { own: DebtRules | null; global: DebtRules };
   /** Campañas al 0 % por curso (Sprint 5.20a2, decisiones 166 y 169 a 171): el tope propio, el global y las que ya ocupan plaza en el curso. */
   exemptSlots: OrganizationExemptSlotsView;
   categories: OrgCategoryView[];
@@ -193,6 +198,11 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
     goalCap: { ownCents: organization.maxGoalCents, globalCents: globalConfig.maxGoalCents },
     gateway: effectiveGatewayRates(globalConfig, organization),
     gatewayRates: { own: ownGatewayRates(organization), global: { pctBps: globalConfig.gatewayPctBps, fixedCents: globalConfig.gatewayFixedCents } },
+    refundFee: { ownCents: organization.refundFeeCents, globalCents: globalConfig.refundFeeCents },
+    debtRules: {
+      own: ownDebtRules(organization),
+      global: { termDays: globalConfig.debtTermDays, fullCollectionDays: globalConfig.debtFullCollectionDays, smallCents: globalConfig.debtSmallCents, inTermBps: globalConfig.debtInTermBps, overdueBps: globalConfig.debtOverdueBps }
+    },
     exemptSlots,
     categories: [...byName.values()],
     invoices: invoices.map((invoice) => ({ ...invoice, issuedAt: invoice.issuedAt.toISOString() })),
