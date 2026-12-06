@@ -111,16 +111,21 @@ export function debtPaymentRefundAfterChargebackLines(organizationId: string, ex
 
 /**
  * El contracargo de un pago de deuda (decisión 203): el banco retira de PAYCOMET todo lo cobrado. Lo que bajó de las deudas vuelve a deberse; lo que sobraba y
- * no se había devuelto ya no se devuelve; lo que sobraba y ya se había devuelto lo pierde KORUM (salió dos veces).
+ * no se había devuelto ya no se devuelve; lo que sobraba y ya se había devuelto lo pierde KORUM (salió dos veces). Con la entidad ya cerrada (`entityClosed`,
+ * Sprint 5.20c3b, decisión 217) lo que bajó de las deudas no vuelve a deberse, porque una entidad cerrada no recibe deudas desde la plataforma: también lo
+ * pierde KORUM.
  */
 export function debtPaymentChargebackLines(
   organizationId: string,
-  input: { amountCents: number; reversed: DebtPaymentAllocation['allocations']; excessPendingCents: number; excessRefundedCents: number }
+  input: { amountCents: number; reversed: DebtPaymentAllocation['allocations']; excessPendingCents: number; excessRefundedCents: number; entityClosed: boolean }
 ): JournalLine[] {
   const lines: JournalLine[] = [];
-  for (const [account, cents] of byReceivable(input.reversed)) lines.push({ account, direction: 'DEBIT', amountCents: cents, organizationId });
+  // Con la entidad ya cerrada (decisión 217) la deuda no vuelve: lo que pagó lo pierde KORUM, en la misma línea que lo que sobraba y ya se había devuelto.
+  const reversedCents = input.reversed.reduce((total, part) => total + part.cents, 0);
+  const lossCents = (input.entityClosed ? reversedCents : 0) + input.excessRefundedCents;
+  if (!input.entityClosed) for (const [account, cents] of byReceivable(input.reversed)) lines.push({ account, direction: 'DEBIT', amountCents: cents, organizationId });
   if (input.excessPendingCents > 0) lines.push({ account: 'REFUNDS_PAYABLE', direction: 'DEBIT', amountCents: input.excessPendingCents, organizationId });
-  if (input.excessRefundedCents > 0) lines.push({ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: input.excessRefundedCents, organizationId });
+  if (lossCents > 0) lines.push({ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: lossCents, organizationId });
   lines.push({ account: 'PSP_CLEARING', direction: 'CREDIT', amountCents: input.amountCents, organizationId });
   return lines;
 }

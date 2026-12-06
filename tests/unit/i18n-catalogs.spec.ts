@@ -88,6 +88,8 @@ describe('QA-C05 · catálogos de traducción', () => {
       'audit.dossier.terms.goal', 'email.tariff.facts.goal', 'email.tariff.changed.fromTo',
       // Umbrales de deuda (Sprint 5.20c2b): el mismo patrón.
       'email.debt.rulesChanged.fromTo',
+      // Certificado de saldo cero (Sprint 5.20c3b): «NIF» se escribe igual en catalán.
+      'panel.settings.exit.certificatePdf.taxId',
       // Equipo que firma (Sprint 5.2): «Cofirma» se escribe igual en catalán (el término que usa la propia sección).
       'admin.org360.seats.role.COSIGNER', 'email.signer.handover.seat.COSIGNER', 'panel.approvals.doubleCheck.roles.COSIGNER', 'panel.settings.team.seat.COSIGNER', 'panel.signers.role.COSIGNER',
       // Buzón de ideas y logros (Sprint 3.6): «Compartir», «Foto» y «Publicar foto» se escriben igual en catalán.

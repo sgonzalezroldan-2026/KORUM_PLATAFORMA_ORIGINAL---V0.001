@@ -9,6 +9,13 @@ import { ActionOutcome, FIELD, OUTLINE, PRIMARY, useEntityAction } from './entit
 import { BlockedCopyForm, CancelClosureButton, ClosureForm, SuspendForm } from './org-standing-forms';
 
 /**
+ * La baja operativa en la ficha 360º: con algo pendiente, espera a quedar a 0; ya a 0, los 30 días empiezan en la próxima pasada de la tarea diaria, salvo si
+ * la baja la pidió la entidad y sigue suspendida entera (decisión 104): entonces esperan a que el Super-Admin levante la suspensión.
+ */
+const operationalKey = (exit: NonNullable<OrgStandingView['exit']>, entitySuspended: boolean) =>
+  !exit.clear ? 'OPERATIONAL' : exit.origin === 'ENTITY' && entitySuspended ? 'OPERATIONAL_CLEAR_SUSPENDED' : 'OPERATIONAL_CLEAR';
+
+/**
  * Bloque «Suspensión y cierre» de la ficha 360º (Sprint 5.10d; condiciones para entidades §15.2). Enseña lo que está activo (con el motivo, los hechos y si la
  * página está oculta), deja levantarlo, decidir el dinero de lo suspendido (devolverlo o dejar que la entidad lo liquide, según lo que cada campaña admite), dejar
  * liquidar su Fondo de actividades, anunciar o anular el cierre y, con la entidad ya cerrada, abrir su copia bloqueada y entregar su Modelo 182.
@@ -76,7 +83,24 @@ export function OrgStanding({ organizationId, orgSlug, standing, copyOpen, model
       {standing.exit ? (
         <div className="flex flex-col gap-2 rounded-xl border-2 border-varsity-navy/20 p-3" data-testid="standing-exit" data-status={standing.exit.status} data-origin={standing.exit.origin}>
           <p className="font-semibold">{t(`standing.exit.${standing.exit.origin}`, { date: date(standing.exit.requestedAt) })}</p>
-          <p className="text-sm">{t(`standing.exit.status.${standing.exit.status}`, { effective: standing.exit.closureEffectiveAt ? date(standing.exit.closureEffectiveAt) : '', until: standing.exit.downloadEndsAt ? date(standing.exit.downloadEndsAt) : '' })}</p>
+          <p className="text-sm">
+            {t(`standing.exit.status.${standing.exit.operational ? operationalKey(standing.exit, entitySuspension !== null) : standing.exit.status}`, { effective: standing.exit.closureEffectiveAt ? date(standing.exit.closureEffectiveAt) : '', until: standing.exit.downloadEndsAt ? date(standing.exit.downloadEndsAt) : '' })}
+          </p>
+          {standing.exit.held ? (
+            <p className="text-sm font-semibold" data-testid="standing-exit-held">
+              {t('standing.exit.held')}
+            </p>
+          ) : null}
+          {standing.exit.debtCents > 0 ? (
+            <p className="text-sm font-semibold" data-testid="standing-exit-debt">
+              {t('standing.exit.debt')} <CurrencyText cents={standing.exit.debtCents} />
+            </p>
+          ) : null}
+          {standing.exit.openCases > 0 ? (
+            <p className="text-sm font-semibold" data-testid="standing-exit-cases">
+              {t('standing.exit.cases', { count: standing.exit.openCases })}
+            </p>
+          ) : null}
           {closureOpen ? <CancelClosureButton organizationId={organizationId} /> : null}
         </div>
       ) : null}

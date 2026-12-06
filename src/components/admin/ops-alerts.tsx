@@ -70,7 +70,8 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                           ? t('alerts.debtChargeback.refundInFlight')
                           : null,
                       alert.debtChargeback.liftedSuspensions > 0 ? t('alerts.debtChargeback.suspensionLifted', { count: alert.debtChargeback.liftedSuspensions }) : null,
-                      alert.debtChargeback.fullDeductionOff ? t('alerts.debtChargeback.fullDeductionOff') : null
+                      alert.debtChargeback.fullDeductionOff ? t('alerts.debtChargeback.fullDeductionOff') : null,
+                      alert.debtChargeback.entityClosed ? t('alerts.debtChargeback.entityClosed') : null
                     ]
                       .filter((text): text is string => text !== null)
                       .join(' ')}

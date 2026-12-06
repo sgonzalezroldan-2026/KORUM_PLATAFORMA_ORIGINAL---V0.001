@@ -204,6 +204,8 @@ export interface DebtSummaryView {
   fullDeduction: boolean;
   /** Suspendida por una deuda vencida (decisión 207): cada liquidación descuenta primero toda la deuda que quepa, la haya pedido o no. */
   suspendedForDebt: boolean;
+  /** Con la baja pedida o el cierre anunciado (decisión 215): cada liquidación descuenta toda la deuda que quepa, salvo la de una campaña al 0 %. */
+  leaving: boolean;
   /** Una liquidación (de campaña o del Fondo) espera firmas: pagar cambia lo que se descuenta de ella (hay que pedirla de nuevo) y la marca no se puede cambiar. */
   payoutPending: boolean;
   /** Un pago empezado hace menos de 30 minutos y sin respuesta de PAYCOMET: no se empieza otro (`DEBT_PAYMENT_PENDING_MINUTES`). */
@@ -286,10 +288,12 @@ async function pendingView(
 }
 
 /**
- * Lo que impide liquidar en el panel: lo de `payoutBlockers` y, solo aquí, `EXEMPT_SUSPENDED`. Una campaña al 0 % nunca paga deudas (decisión 211): con la
- * entidad o la campaña suspendidas (también solo por una deuda vencida) queda parada y no se ofrece pedirla ni firmarla, que el servidor rechazaría.
+ * Lo que impide liquidar en el panel: lo de `payoutBlockers` y, solo aquí, la suspensión, con la misma comprobación que el servidor al pedirla
+ * (`findPayoutRequestBlockingSuspension`). Una campaña al 0 % nunca paga deudas (decisión 211): con la entidad o la campaña suspendidas (también solo por una
+ * deuda vencida) queda parada (`EXEMPT_SUSPENDED`). Cualquier otra campaña, igual con una suspensión que no es solo por una deuda vencida (`PAYOUT_SUSPENDED`,
+ * Sprint 5.20c3b, N83): ni se ofrece pedirla ni firmarla, que el servidor rechazaría, ni se anuncian su plazo ni su entrega automática, que no saldría.
  */
-export type PanelPayoutBlocker = PayoutBlocker | 'EXEMPT_SUSPENDED';
+export type PanelPayoutBlocker = PayoutBlocker | 'EXEMPT_SUSPENDED' | 'PAYOUT_SUSPENDED';
 
 export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, now: Date = new Date()): Promise<CampaignPayoutsView> {
   const rows = await loadCampaignPayoutRows(db, actor, organizationId);
@@ -307,8 +311,8 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
     const candidates = await payoutCandidates(db, initiative.id, initiative.payout?.id ?? 0, now);
     // Que falte la cuenta de la entidad en Paycomet se dice aparte (`organizationAccount`): lo resuelve KORUM, no la entidad.
     const readiness = (await payoutBlockers(db, initiative, rows.organization, { payoutId: initiative.payout?.id ?? null, now, candidates, figures })).filter((blocker) => blocker !== 'DESTINATION_ACCOUNT_MISSING');
-    const exemptHeld = initiative.exemptPurposeType !== null && (await findPayoutRequestBlockingSuspension(db, organizationId, initiative.id, now)) !== null;
-    const blockers: PanelPayoutBlocker[] = exemptHeld ? ['EXEMPT_SUSPENDED', ...readiness] : readiness;
+    const held = (await findPayoutRequestBlockingSuspension(db, organizationId, initiative.id, now)) !== null;
+    const blockers: PanelPayoutBlocker[] = held ? [initiative.exemptPurposeType !== null ? 'EXEMPT_SUSPENDED' : 'PAYOUT_SUSPENDED', ...readiness] : readiness;
     // Una venta que el cargo por sus devoluciones se lleva entera no entrega nada ni hay que liquidarla: la cierra la plataforma (Sprint 5.20b2, decisión 184).
     // Ni el plazo para liquidar ni la entrega automática a su cuenta le aplican, y decirlo sería falso. La liquidación que esperaba firmas tampoco se enseña: ya
     // no se puede firmar ni volver a pedir, y la plataforma la cerrará (sus firmas dejan de valer).
@@ -316,8 +320,8 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
     const takenByCharge = blockers.includes('CHARGE_TAKES_ALL') || blockers.includes('DEBT_TAKES_ALL');
     const pending =
       initiative.payout && !takenByCharge ? await pendingView(db, secret, actor, organizationId, rows.organization, initiative.payout, { ...initiative, entityChargeCents: charge.totalCents, debt }, now) : null;
-    // Parada por la suspensión, a una campaña al 0 % no le llega la entrega automática: anunciarla sería falso.
-    const autoDeliveryAt = takenByCharge || exemptHeld ? null : autoDeliveryDueAt(candidateCharges(candidates));
+    // Parada por la suspensión no le llega la entrega automática: anunciarla sería falso.
+    const autoDeliveryAt = takenByCharge || held ? null : autoDeliveryDueAt(candidateCharges(candidates));
     ready.push({
       id: initiative.id,
       title: initiative.title,
@@ -333,7 +337,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       debtCollection: figures.debt.stage === null ? null : { collectedCents: figures.debt.collectedCents, stage: figures.debt.stage },
       declared: declaredPurposeOf(initiative),
       blockers,
-      window: window && !takenByCharge && !exemptHeld ? { deadline: window.deadline.toISOString(), daysLeft: window.daysLeft } : null,
+      window: window && !takenByCharge && !held ? { deadline: window.deadline.toISOString(), daysLeft: window.daysLeft } : null,
       autoDeliveryAt: autoDeliveryAt?.toISOString() ?? null,
       autoDeliveryDue: autoDeliveryIsDue(autoDeliveryAt, now),
       pending
@@ -434,6 +438,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       fullDeduction: rows.organization.debtFullDeductionAt !== null,
       // Solo si queda alguna deuda vencida: es lo que, pagado con una liquidación, levanta la suspensión (decisión 207). Sin ninguna, la levanta KORUM.
       suspendedForDebt: rows.debtSuspended && rows.debts.some((debt) => debt.dueAt.getTime() < now.getTime()),
+      leaving: rows.leaving && rows.debts.length > 0,
       // Una liquidación pedida de una campaña al 0 % no descuenta deuda (decisión 211): no impide «Descontad toda la deuda».
       payoutPending: rows.fundPayoutPending || rows.ready.some((initiative) => initiative.payout?.status === 'PENDING_DOUBLE_CHECK' && initiative.exemptPurposeType === null),
       paymentInProgress,

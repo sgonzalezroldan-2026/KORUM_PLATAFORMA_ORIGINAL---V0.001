@@ -1,10 +1,10 @@
-import { addDays, daysSince, ENTITY_MONEY_ACCOUNTS, EXIT_DOWNLOAD_DAYS, RUNNING_INITIATIVE_STATUSES, SUSPENDED_FUNDS_ALERT_DAY, SUSPENDED_FUNDS_AUTO_REFUND_DAY } from '@/core/entity/standing-rules';
-import { naturalBalance } from '@/core/finance/ledger-accounts';
+import { addDays, daysSince, EXIT_DOWNLOAD_DAYS, exitBalanceIsClear, exitNeedsAcknowledgement, SUSPENDED_FUNDS_ALERT_DAY, SUSPENDED_FUNDS_AUTO_REFUND_DAY } from '@/core/entity/standing-rules';
 import { raiseAlert, resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
 import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
 import { suspendedOnlyForDebt } from '@/repositories/entity-standing';
 import { reportError } from '@/lib/error-reporting';
 import { anonymizeEntityContent, closeOrganizationInTx } from './entity-closure';
+import { entityHasPendingMoney, loadExitBalance } from './exit-balance';
 import { runDebtSweep } from '@/services/debts/debt-sweep';
 import { queueStandingNotice } from './standing-notices';
 import { recordFundsDecision, REFUNDABLE_SUSPENDED_STATUSES, refundSuspendedInitiativeInTx, SETTLING_PAYOUT_STATUSES, staleReleaseWhere, SuspendedFundsError, undecidedUnder } from './suspended-funds';
@@ -14,7 +14,10 @@ import { recordFundsDecision, REFUNDABLE_SUSPENDED_STATUSES, refundSuspendedInit
  *
  * 1. **Bajas:** el aviso de un cierre por KORUM que ya venció pasa a terminar lo que estaba en marcha; una baja sin nada en marcha ni dinero por mover abre sus
  *    30 días de descarga (con aviso); y una cuyos 30 días han pasado se cierra, con aviso. Una baja que pidió la propia entidad **no avanza mientras esté
- *    suspendida entera** (decisión 104: «lo que esté en marcha sigue parado hasta que se aclare»); un cierre decidido por KORUM, sí.
+ *    suspendida entera** (decisión 104: «lo que esté en marcha sigue parado hasta que se aclare»); un cierre decidido por KORUM, sí. Con deuda con KORUM o con
+ *    contracargos abiertos que se le pueden reclamar, la baja (también un cierre de KORUM) queda en «baja operativa» y no abre los 30 días ni se cierra hasta
+ *    quedar a 0 (Sprint 5.20c3b, decisiones 197 y 216); suspendida solo por una deuda vencida, también llega a la baja operativa, porque sus liquidaciones siguen
+ *    (decisión 207), pero los 30 días esperan a que no quede ninguna suspensión.
  * 2. **Dinero de lo suspendido** (decisiones 97 y 100): una campaña suspendida con cobros de hace 75 días o más y sin decidir abre la alerta crítica
  *    `SUSPENDED_FUNDS_WINDOW`; el día 78 la plataforma devuelve sola lo aportado, antes del día 81, que es hasta cuando se supone que se puede devolver. Una liquidación
  *    ya aprobada y el Fondo de actividades solo avisan: su dinero no se devuelve, lo libera (o no) el Super-Admin. **Suspendida solo por una deuda vencida**
@@ -23,39 +26,6 @@ import { recordFundsDecision, REFUNDABLE_SUSPENDED_STATUSES, refundSuspendedInit
  */
 
 const DAY_MS = 86_400_000;
-
-/** ¿Queda algo en marcha, vales que aún se pueden gastar o dinero por mover a nombre de la entidad? Sin nada, empieza a contar el plazo de descarga. */
-export async function entityHasPendingMoney(db: Db, organizationId: string, now: Date = new Date()): Promise<boolean> {
-  const [running, vouchers, payouts, fundPayouts, refunds, partials] = await Promise.all([
-    db.initiative.count({ where: { organizationId, status: { in: [...RUNNING_INITIATIVE_STATUSES] } } }),
-    // Una venta de vales ya liquidada sigue en marcha mientras sus vales valgan: las familias tienen que poder gastarlos (auditorías del 5.10d, A2 y H9).
-    db.initiative.count({ where: { organizationId, ticketSubtype: 'VOUCHER', voucherCancelledAt: null, voucherValidUntil: { gt: now }, status: { in: ['GOAL_REACHED', 'CLOSED'] } } }),
-    db.escrowPayout.count({ where: { organizationId, status: { in: [...SETTLING_PAYOUT_STATUSES] } } }),
-    db.activityFundPayout.count({ where: { organizationId, status: { in: ['PENDING_DOUBLE_CHECK', 'APPROVED', 'PROCESSING', 'FAILED'] } } }),
-    db.contribution.count({ where: { organizationId, status: 'REFUND_PENDING' } }),
-    db.partialRefund.count({ where: { organizationId, status: { in: ['PENDING', 'ON_HOLD'] } } })
-  ]);
-  if (running + vouchers + payouts + fundPayouts + refunds + partials > 0) return true;
-  const balances = await entityBalances(db, organizationId, [...ENTITY_MONEY_ACCOUNTS]);
-  return [...balances.values()].some((balance) => balance !== 0);
-}
-
-/** Saldo de cada cuenta del libro mayor a nombre de la entidad (por la entidad del apunte o por la de su campaña). */
-async function entityBalances(db: Db, organizationId: string, accounts: Array<(typeof ENTITY_MONEY_ACCOUNTS)[number]>): Promise<Map<string, number>> {
-  const sums = await db.escrowLedgerEntry.groupBy({
-    by: ['account', 'direction'],
-    where: { account: { in: accounts }, OR: [{ organizationId }, { initiative: { organizationId } }] },
-    _sum: { amountCents: true }
-  });
-  const byAccount = new Map<string, { debit: number; credit: number }>();
-  for (const row of sums) {
-    const current = byAccount.get(row.account) ?? { debit: 0, credit: 0 };
-    if (row.direction === 'DEBIT') current.debit += row._sum.amountCents ?? 0;
-    else current.credit += row._sum.amountCents ?? 0;
-    byAccount.set(row.account, current);
-  }
-  return new Map([...byAccount].map(([account, { debit, credit }]) => [account, naturalBalance(account as (typeof ENTITY_MONEY_ACCOUNTS)[number], debit, credit)]));
-}
 
 const systemAudit = (tx: Db, organizationId: string, action: string, targetType: string, targetId: string, metadata: Record<string, string | number | boolean | null>) =>
   tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId, action, targetType, targetId, metadataJson: metadata } });
@@ -66,8 +36,17 @@ const lockOrganization = (tx: Db, organizationId: string, now: Date) => tx.organ
 /** Suspendida entera: una baja pedida por la propia entidad espera a que se aclare (decisión 104). */
 const entitySuspended = async (db: Db, organizationId: string) => (await db.organizationSuspension.count({ where: { organizationId, initiativeId: null, liftedAt: null } })) > 0;
 
+/**
+ * Suspendida entera por algo que no es una deuda vencida. Suspendida solo por la deuda (decisión 207), sus liquidaciones siguen y lo que queda en marcha termina:
+ * su baja puede quedar en «baja operativa» y avisarse (decisión 216). Abrir los 30 días o cerrarla sigue esperando a que no quede ninguna suspensión.
+ */
+const suspendedBeyondDebt = async (db: Db, organizationId: string) =>
+  (await db.organizationSuspension.count({ where: { organizationId, initiativeId: null, liftedAt: null, reason: { not: 'OVERDUE_DEBT' } } })) > 0;
+
 export interface LifecycleResult {
   noticesEnded: number;
+  /** Bajas que han quedado en «baja operativa»: nada en marcha, pero con deuda o contracargos abiertos (Sprint 5.20c3b, decisión 216). */
+  operational: number;
   downloadWindows: number;
   /** Avisos de deudas escritos y entidades con la alerta del cobro entero abierta (Sprint 5.20c). */
   debtNotices: number;
@@ -95,16 +74,36 @@ export async function advanceEntityExits(db: Db, now: Date, limit: number, resul
     );
   }
 
-  // 1b. Termina lo que estaba en marcha: empiezan los 30 días de descarga.
-  const winding = await db.organizationExit.findMany({ where: { status: 'WINDING_DOWN' }, orderBy: { id: 'asc' }, take: limit, select: { id: true, organizationId: true, origin: true } });
-  for (const exit of winding) {
+  // 1b. Termina lo que estaba en marcha: empiezan los 30 días de descarga. Si la entidad aún debe algo a KORUM o tiene contracargos abiertos, queda antes en «baja
+  // operativa» (decisiones 197 y 216, también en un cierre de KORUM): se anota y se avisa una vez, y la baja espera, sin plazo máximo, a que quede a 0.
+  const winding = (afterId: number) =>
+    db.organizationExit.findMany({ where: { status: 'WINDING_DOWN', id: { gt: afterId } }, orderBy: { id: 'asc' }, take: limit, select: { id: true, organizationId: true, origin: true, operationalAt: true } });
+  await everyPage(winding, limit, async (exit) => {
+    const before = result.operational + result.downloadWindows;
     await guarded(result, async () => {
-      if (exit.origin === 'ENTITY' && (await entitySuspended(db, exit.organizationId))) return;
+      // Una baja que ya está en «baja operativa» y sigue sin quedar a 0 se salta con solo leer lo pendiente: puede esperar meses y se mira cada día.
+      if (exit.operationalAt !== null && !exitBalanceIsClear(await loadExitBalance(db, exit.organizationId, now))) return;
+      if (exit.origin === 'ENTITY' && (await suspendedBeyondDebt(db, exit.organizationId))) return;
       if (await entityHasPendingMoney(db, exit.organizationId, now)) return;
       await inTransaction(db, async (tx) => {
         await lockOrganization(tx, exit.organizationId, now);
-        if (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) return;
+        if (exit.origin === 'ENTITY' && (await suspendedBeyondDebt(tx, exit.organizationId))) return;
         if (await entityHasPendingMoney(tx, exit.organizationId, now)) return;
+        const balance = await loadExitBalance(tx, exit.organizationId, now);
+        if (!exitBalanceIsClear(balance)) {
+          // Solo un pago de deuda que aún se mueve (su aviso puede llegar en minutos, o falta devolver lo que sobró): se espera sin avisar de nada.
+          if (!exitNeedsAcknowledgement(balance)) return;
+          const { count } = await tx.organizationExit.updateMany({ where: { id: exit.id, status: 'WINDING_DOWN', operationalAt: null }, data: { operationalAt: now } });
+          if (count !== 1) return;
+          await systemAudit(tx, exit.organizationId, 'organization.exit_operational', 'OrganizationExit', String(exit.id), { exitId: exit.id, debtCents: balance.debtCents, openCases: balance.openCases });
+          result.outbox.push(
+            ...(await queueStandingNotice(tx, exit.organizationId, `operational:${exit.id}`, { stage: 'EXIT_OPERATIONAL', occurredAt: now, debtCents: String(balance.debtCents), openCases: String(balance.openCases) }))
+          );
+          result.operational += 1;
+          return;
+        }
+        // Sin nada pendiente, los 30 días no empiezan con la entidad aún suspendida (decisión 104): una suspensión por deuda se levanta sola al pagarla.
+        if (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) return;
         const endsAt = addDays(now, EXIT_DOWNLOAD_DAYS);
         const { count } = await tx.organizationExit.updateMany({ where: { id: exit.id, status: 'WINDING_DOWN' }, data: { status: 'DOWNLOAD_WINDOW', downloadStartsAt: now, downloadEndsAt: endsAt } });
         if (count !== 1) return;
@@ -113,30 +112,35 @@ export async function advanceEntityExits(db: Db, now: Date, limit: number, resul
         result.downloadWindows += 1;
       });
     });
-  }
+    return result.operational + result.downloadWindows > before;
+  });
 
   // 1c. Pasados los 30 días: limpieza por lotes y cierre del acceso. Si falla, alerta para el Super-Admin (no se queda solo en el registro de errores).
-  const due = await db.organizationExit.findMany({ where: { status: 'DOWNLOAD_WINDOW', downloadEndsAt: { lte: now } }, orderBy: { id: 'asc' }, take: limit, select: { id: true, organizationId: true, origin: true } });
-  for (const exit of due) {
+  const due = (afterId: number) =>
+    db.organizationExit.findMany({ where: { status: 'DOWNLOAD_WINDOW', downloadEndsAt: { lte: now }, id: { gt: afterId } }, orderBy: { id: 'asc' }, take: limit, select: { id: true, organizationId: true, origin: true } });
+  await everyPage(due, limit, async (exit) => {
     try {
-      // Con la fila de la entidad bloqueada: una suspensión que llegue a la vez se ve antes de borrar nada, que no tiene vuelta atrás (decisión 104).
+      // Con la fila de la entidad bloqueada: una suspensión que llegue a la vez se ve antes de borrar nada, que no tiene vuelta atrás (decisión 104). Tampoco se
+      // cierra si en los 30 días ha nacido una deuda o se ha abierto un contracargo que se le puede reclamar (decisión 216): espera, con el panel abierto.
       const stillSuspended = await inTransaction(db, async (tx) => {
         await lockOrganization(tx, exit.organizationId, now);
-        return exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId));
+        return (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) || !exitBalanceIsClear(await loadExitBalance(tx, exit.organizationId, now));
       });
-      if (stillSuspended) continue;
+      if (stillSuspended) return false;
       // Ideas y firmas, por lotes y fuera de la transacción del cierre: en una entidad grande no caben en una sola (auditoría de seguridad del 5.10d, M5). Es
       // idempotente y ya tocaba: han pasado los 30 días.
       const cleaned = await anonymizeEntityContent(db, exit.organizationId, async (tx) => {
         await lockOrganization(tx, exit.organizationId, now);
-        return exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId));
+        return (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) || !exitBalanceIsClear(await loadExitBalance(tx, exit.organizationId, now));
       });
-      if (cleaned.stopped) continue;
+      if (cleaned.stopped) return true;
       const closed = await inTransaction(
         db,
         async (tx) => {
           await lockOrganization(tx, exit.organizationId, now);
           if (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) return false;
+          // Una deuda o un contracargo reclamable que llegue a la vez: no se cierra, espera a que quede a 0 (decisión 216).
+          if (!exitBalanceIsClear(await loadExitBalance(tx, exit.organizationId, now))) return false;
           // Si algo hubiera vuelto a entrar (un cobro tardío), no se cierra con dinero dentro: lo revisa el Super-Admin.
           if (await entityHasPendingMoney(tx, exit.organizationId, now)) {
             await raiseAlert(tx, { type: 'ESCROW_LEFTOVER', severity: 'CRITICAL', dedupeKey: `ENTITY_EXIT_MONEY:${exit.id}`, organizationId: exit.organizationId, targetType: 'OrganizationExit', targetId: String(exit.id), detail: { exitId: exit.id } }, now);
@@ -153,11 +157,33 @@ export async function advanceEntityExits(db: Db, now: Date, limit: number, resul
         { timeout: 60_000 }
       );
       if (closed) result.closed += 1;
+      return true;
     } catch (error) {
       result.errors += 1;
       reportError(error, { stage: 'entity-lifecycle-close', exitId: exit.id });
       await raiseAlert(db, { type: 'JOB_FAILED', severity: 'CRITICAL', dedupeKey: `ENTITY_CLOSE:${exit.id}`, organizationId: exit.organizationId, targetType: 'OrganizationExit', targetId: String(exit.id), detail: { exitId: exit.id, error: error instanceof Error ? error.name : 'Error' } }, now).catch(() => undefined);
+      return true;
     }
+  });
+}
+
+/**
+ * Las bajas de una fase, por páginas de `limit` (Sprint 5.20c3b): una baja operativa, o una cuyo cierre espera a que la entidad quede a 0, puede seguir semanas o
+ * meses en su fase (decisión 216, sin plazo máximo), y leer solo las `limit` primeras dejaría sin mirar nunca a las que vienen detrás. Las que esperan se saltan
+ * y se sigue leyendo; las que avanzan (`work` devuelve `true`) cuentan, y con `limit` de ellas la pasada para: el resto, en la siguiente.
+ */
+export async function everyPage<T extends { id: number }>(read: (afterId: number) => Promise<T[]>, limit: number, work: (exit: T) => Promise<boolean>): Promise<void> {
+  let afterId = 0;
+  let advanced = 0;
+  for (;;) {
+    const page = await read(afterId);
+    for (const exit of page) {
+      if (await work(exit)) advanced += 1;
+      if (advanced >= limit) return;
+    }
+    const last = page.at(-1);
+    if (page.length < limit || !last) return;
+    afterId = last.id;
   }
 }
 
@@ -302,7 +328,7 @@ async function guarded(result: LifecycleResult, work: () => Promise<unknown>): P
 }
 
 export async function runEntityLifecycle(db: Db, now: Date, limit: number): Promise<LifecycleResult> {
-  const result: LifecycleResult = { noticesEnded: 0, downloadWindows: 0, debtNotices: 0, debtAlerts: 0, closed: 0, fundAlerts: 0, autoRefunds: 0, errors: 0, outbox: [] };
+  const result: LifecycleResult = { noticesEnded: 0, operational: 0, downloadWindows: 0, debtNotices: 0, debtAlerts: 0, closed: 0, fundAlerts: 0, autoRefunds: 0, errors: 0, outbox: [] };
   await advanceEntityExits(db, now, limit, result);
   await guardSuspendedFunds(db, now, limit, result);
   // Deudas con KORUM (Sprint 5.20c, decisión 190): sus avisos y la alerta del cobro entero.

@@ -28,3 +28,12 @@ export async function loadBreachReceiptRow(db: KorumPrismaClient, actor: Session
     }
   });
 }
+
+/**
+ * La entidad para su certificado de saldo cero (Sprint 5.20c3b, decisión 217): quienes firman en ella, con su segundo factor, o el Super-Admin con registro. Solo
+ * lo que sale en el documento; si está ya cerrada (`archivedAt`), `null`: su panel ya no existe y el certificado no se emite.
+ */
+export async function loadZeroBalanceOrganization(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
+  await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'entity.zero_balance_certificate', targetType: 'Organization', targetId: organizationId });
+  return db.organization.findFirst({ where: { id: organizationId, archivedAt: null }, select: { name: true, legalName: true, cif: true } });
+}

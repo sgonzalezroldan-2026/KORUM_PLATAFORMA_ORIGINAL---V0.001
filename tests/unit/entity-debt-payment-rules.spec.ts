@@ -125,7 +125,7 @@ describe('QA-PAY27 · a qué deudas va lo cobrado (decisión 188)', () => {
       expect(payin.every((line) => line.amountCents > 0)).toBe(true);
       // Contracargo, con lo que sobraba aún por devolver o ya devuelto.
       const refunded = random(2) === 0;
-      const chargeback = debtPaymentChargebackLines(ORG, { amountCents: amount, reversed: allocation.allocations, excessPendingCents: refunded ? 0 : allocation.excessCents, excessRefundedCents: refunded ? allocation.excessCents : 0 });
+      const chargeback = debtPaymentChargebackLines(ORG, { amountCents: amount, reversed: allocation.allocations, excessPendingCents: refunded ? 0 : allocation.excessCents, excessRefundedCents: refunded ? allocation.excessCents : 0, entityClosed: false });
       expect(balance(chargeback).debit).toBe(balance(chargeback).credit);
       expect(chargeback.every((line) => line.amountCents > 0)).toBe(true);
     }
@@ -153,7 +153,7 @@ describe('QA-PAY27 · asientos del pago, de lo que sobra y del contracargo (deci
   });
 
   it('contracargo con lo que sobraba aún por devolver: la deuda vuelve y lo que sobraba ya no se devuelve', () => {
-    const lines = debtPaymentChargebackLines(ORG, { amountCents: 10_000, reversed: allocation.allocations, excessPendingCents: 2_000, excessRefundedCents: 0 });
+    const lines = debtPaymentChargebackLines(ORG, { amountCents: 10_000, reversed: allocation.allocations, excessPendingCents: 2_000, excessRefundedCents: 0, entityClosed: false });
     expect(sumOf(lines, 'ORG_CLAIMS_RECEIVABLE', 'DEBIT')).toBe(3_000);
     expect(sumOf(lines, 'ORG_CHARGES_RECEIVABLE', 'DEBIT')).toBe(5_000);
     expect(sumOf(lines, 'REFUNDS_PAYABLE', 'DEBIT')).toBe(2_000);
@@ -162,20 +162,38 @@ describe('QA-PAY27 · asientos del pago, de lo que sobra y del contracargo (deci
   });
 
   it('contracargo con lo que sobraba ya devuelto: eso salió dos veces y lo pierde KORUM', () => {
-    const lines = debtPaymentChargebackLines(ORG, { amountCents: 10_000, reversed: allocation.allocations, excessPendingCents: 0, excessRefundedCents: 2_000 });
+    const lines = debtPaymentChargebackLines(ORG, { amountCents: 10_000, reversed: allocation.allocations, excessPendingCents: 0, excessRefundedCents: 2_000, entityClosed: false });
     expect(sumOf(lines, 'CHARGEBACK_LOSSES', 'DEBIT')).toBe(2_000);
     expect(sumOf(lines, 'REFUNDS_PAYABLE', 'DEBIT')).toBe(0);
     expect(balance(lines)).toEqual({ debit: 10_000, credit: 10_000 });
   });
 
   it('contracargo de solo lo que quedaba tras devolver lo que sobraba: el banco retira 8.000, la deuda vuelve entera y KORUM no pierde nada', () => {
-    const lines = debtPaymentChargebackLines(ORG, { amountCents: 10_000 - 2_000, reversed: allocation.allocations, excessPendingCents: 0, excessRefundedCents: 0 });
+    const lines = debtPaymentChargebackLines(ORG, { amountCents: 10_000 - 2_000, reversed: allocation.allocations, excessPendingCents: 0, excessRefundedCents: 0, entityClosed: false });
     expect(sumOf(lines, 'CHARGEBACK_LOSSES', 'DEBIT')).toBe(0);
     expect(sumOf(lines, 'ORG_CLAIMS_RECEIVABLE', 'DEBIT') + sumOf(lines, 'ORG_CHARGES_RECEIVABLE', 'DEBIT')).toBe(8_000);
     expect(balance(lines)).toEqual({ debit: 8_000, credit: 8_000 });
     // Cobro, devolución de lo que sobraba y contracargo: PAYCOMET queda como antes del pago.
     const all = [...debtPaymentLines(ORG, 10_000, allocation), ...debtPaymentRefundLines(ORG, 2_000), ...lines];
     expect(sumOf(all, 'PSP_CLEARING', 'DEBIT')).toBe(sumOf(all, 'PSP_CLEARING', 'CREDIT'));
+  });
+
+  it('contracargo con la entidad ya cerrada (Sprint 5.20c3b, decisión 217): la deuda no vuelve y lo que se pagó lo pierde KORUM, en una sola línea con lo que sobraba ya devuelto', () => {
+    const pending = debtPaymentChargebackLines(ORG, { amountCents: 10_000, reversed: allocation.allocations, excessPendingCents: 2_000, excessRefundedCents: 0, entityClosed: true });
+    expect(pending).toEqual([
+      { account: 'REFUNDS_PAYABLE', direction: 'DEBIT', amountCents: 2_000, organizationId: ORG },
+      { account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: 8_000, organizationId: ORG },
+      { account: 'PSP_CLEARING', direction: 'CREDIT', amountCents: 10_000, organizationId: ORG }
+    ]);
+    const refunded = debtPaymentChargebackLines(ORG, { amountCents: 10_000, reversed: allocation.allocations, excessPendingCents: 0, excessRefundedCents: 2_000, entityClosed: true });
+    expect(refunded).toEqual([
+      { account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: 10_000, organizationId: ORG },
+      { account: 'PSP_CLEARING', direction: 'CREDIT', amountCents: 10_000, organizationId: ORG }
+    ]);
+    for (const lines of [pending, refunded]) {
+      expect(sumOf(lines, 'ORG_CLAIMS_RECEIVABLE', 'DEBIT') + sumOf(lines, 'ORG_CHARGES_RECEIVABLE', 'DEBIT') + sumOf(lines, 'ORG_BREACH_RECEIVABLE', 'DEBIT')).toBe(0);
+      expect(balance(lines)).toEqual({ debit: 10_000, credit: 10_000 });
+    }
   });
 
   it('lo que sobraba, devuelto después del contracargo (la devolución ya estaba pedida): también lo pierde KORUM, sin tocar lo pendiente de devolver', () => {
@@ -185,7 +203,7 @@ describe('QA-PAY27 · asientos del pago, de lo que sobra y del contracargo (deci
       { account: 'PSP_CLEARING', direction: 'CREDIT', amountCents: 2_000, organizationId: ORG }
     ]);
     // Con el contracargo, que ya dio lo que sobraba por retirado: en total, lo mismo que si la devolución hubiera llegado antes.
-    const chargeback = debtPaymentChargebackLines(ORG, { amountCents: 10_000, reversed: allocation.allocations, excessPendingCents: 2_000, excessRefundedCents: 0 });
+    const chargeback = debtPaymentChargebackLines(ORG, { amountCents: 10_000, reversed: allocation.allocations, excessPendingCents: 2_000, excessRefundedCents: 0, entityClosed: false });
     const before = debtPaymentLines(ORG, 10_000, allocation);
     const all = [...before, ...chargeback, ...lines];
     expect(sumOf(all, 'CHARGEBACK_LOSSES', 'DEBIT')).toBe(2_000);

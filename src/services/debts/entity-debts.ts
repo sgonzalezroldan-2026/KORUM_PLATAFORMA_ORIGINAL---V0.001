@@ -1,4 +1,5 @@
 import { DEFAULT_DEBT_RULES, debtCollection, debtDueAt, debtFullCollectionBaseAt, ownDebtRules, type DebtCollection, type DebtRules, type OutstandingDebt } from '@/core/finance/entity-debt-rules';
+import { OPEN_EXIT_STATUSES } from '@/core/entity/standing-rules';
 import type { DebtCollectionInput } from '@/core/payouts/campaign-payout-rules';
 import type { EntityBreachKind, EntityBreachReason, EntityDebtOrigin } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
@@ -52,8 +53,8 @@ export async function lockOutstandingDebts(tx: Db, organizationId: string, now: 
 }
 
 /**
- * Lo que necesitan las cifras de una liquidación para descontar las deudas: las vivas, los umbrales, el momento y si la entidad pidió «descontad toda la deuda»
- * (decisión 202).
+ * Lo que necesitan las cifras de una liquidación para descontar las deudas: las vivas, los umbrales, el momento y si se descuenta toda la deuda que quepa: porque
+ * la entidad lo pidió («descontad toda la deuda», decisión 202), porque está suspendida por una deuda vencida (decisión 207) o porque se va (decisión 215).
  */
 export async function debtInputFor(db: Db, organizationId: string, now: Date): Promise<DebtCollectionInput> {
   // Una detrás de otra: dentro de una transacción solo hay una conexión.
@@ -64,7 +65,27 @@ export async function debtInputFor(db: Db, organizationId: string, now: Date): P
   // pero sin ninguna deuda vencida (KORUM amplió su plazo o la rebajó), ya no es «por la deuda»: se descuenta por etapas, como siempre.
   const overdue = debts.some((debt) => debt.dueAt.getTime() < now.getTime());
   const suspendedForDebt = overdue && (await hasDebtSuspension(db, organizationId));
-  return { debts, rules, now, fullDeduction: organization.debtFullDeductionAt !== null || suspendedForDebt, suspendedForDebt };
+  // Con la baja pedida o el cierre anunciado, no habrá más liquidaciones de las que cobrarla: cada una descuenta toda la deuda que quepa (decisión 215).
+  const leaving = debts.length > 0 && (await isLeaving(db, organizationId));
+  return { debts, rules, now, fullDeduction: organization.debtFullDeductionAt !== null || suspendedForDebt || leaving, suspendedForDebt };
+}
+
+/** ¿Se va la entidad? Una baja pedida por ella o un cierre anunciado por KORUM, aún abiertos (decisión 215). */
+export async function isLeaving(db: Db, organizationId: string): Promise<boolean> {
+  return (await db.organizationExit.count({ where: { organizationId, status: { in: [...OPEN_EXIT_STATUSES] } } })) > 0;
+}
+
+/**
+ * ¿Cambiaría pedir o anular la baja lo que se descuenta de una liquidación ya pedida? Solo si la entidad debe algo y hoy se descuenta por etapas (sin
+ * «descontad toda la deuda» ni la suspensión por deuda vencida): entonces la baja pasa a descontarla entera y lo firmado dejaría de valer (decisión 215).
+ */
+export async function exitChangesDebtCollection(db: Db, organizationId: string, now: Date): Promise<boolean> {
+  const debts = await outstandingDebtsOf(db, organizationId);
+  if (debts.length === 0) return false;
+  const organization = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { debtFullDeductionAt: true } });
+  if (organization.debtFullDeductionAt !== null) return false;
+  const overdue = debts.some((debt) => debt.dueAt.getTime() < now.getTime());
+  return !(overdue && (await hasDebtSuspension(db, organizationId)));
 }
 
 /**

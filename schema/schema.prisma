@@ -1304,25 +1304,33 @@ enum ClosureShortNotice {
 
 /// Baja de una entidad o cierre por KORUM (Sprint 5.10d, decisiones 55, 56 y 98; contrato de encargo §14). Uno abierto por entidad (índice único parcial).
 model OrganizationExit {
-  id                 Int                 @id @default(autoincrement())
-  organizationId     String
-  origin             EntityExitOrigin
-  status             EntityExitStatus
+  id                    Int                 @id @default(autoincrement())
+  organizationId        String
+  origin                EntityExitOrigin
+  status                EntityExitStatus
   /// Persona firmante que pidió la baja, o Super-Admin que anunció el cierre.
-  requestedById      String
-  requestedAt        DateTime            @default(now())
+  requestedById         String
+  requestedAt           DateTime            @default(now())
   /// Solo en un cierre por KORUM: su motivo y, si el aviso es más corto, por qué.
-  closureReason      SuspensionReason?
-  closureShortNotice ClosureShortNotice?
+  closureReason         SuspensionReason?
+  closureShortNotice    ClosureShortNotice?
   /// Solo en un cierre por KORUM: cuándo termina el aviso y empieza a terminar lo que estaba en marcha.
-  closureEffectiveAt DateTime?
+  closureEffectiveAt    DateTime?
   /// Empieza y termina el plazo de 30 días para descargar (desde que termina lo último que estaba en marcha).
-  downloadStartsAt   DateTime?
-  downloadEndsAt     DateTime?
-  closedAt           DateTime?
-  cancelledAt        DateTime?
-  cancelledById      String?
-  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  downloadStartsAt      DateTime?
+  downloadEndsAt        DateTime?
+  /// Baja pedida con deuda o con contracargos abiertos (Sprint 5.20c3b, decisión 197): cuándo marcó la casilla quien la pidió, y lo que la entidad debía y los
+  /// contracargos que tenía abiertos en ese momento (los calcula el servidor). Los tres o ninguno; no cambian.
+  debtAcknowledgedAt    DateTime?
+  acknowledgedDebtCents Int?
+  acknowledgedOpenCases Int?
+  /// «Baja operativa» (decisión 216): ya no queda nada en marcha, pero la entidad aún debe algo a KORUM o tiene contracargos abiertos. La baja espera, sin plazo
+  /// máximo, a que quede a 0 € y sin contracargos abiertos; entonces empiezan los 30 días de descarga. Se pone una vez y no cambia.
+  operationalAt         DateTime?
+  closedAt              DateTime?
+  cancelledAt           DateTime?
+  cancelledById         String?
+  organization          Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@index([status])
   @@index([organizationId, status])

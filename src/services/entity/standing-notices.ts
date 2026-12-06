@@ -9,7 +9,7 @@ import { getSetting, InvalidSettingError } from '@/services/settings/settings.se
  * general recibe el aviso en el idioma en que la entidad redacta sus contenidos. Devuelve los ids escritos para enviarlos al momento.
  */
 
-export type StandingStage = 'SUSPENDED' | 'LIFTED' | 'CLOSURE_ANNOUNCED' | 'CLOSURE_CANCELLED' | 'EXIT_REQUESTED' | 'EXIT_CANCELLED' | 'DOWNLOAD_WINDOW' | 'CLOSED' | 'FUNDS_REFUND' | 'FUNDS_RELEASE' | 'FUND_RELEASE';
+export type StandingStage = 'SUSPENDED' | 'LIFTED' | 'CLOSURE_ANNOUNCED' | 'CLOSURE_CANCELLED' | 'EXIT_REQUESTED' | 'EXIT_CANCELLED' | 'EXIT_OPERATIONAL' | 'DOWNLOAD_WINDOW' | 'CLOSED' | 'FUNDS_REFUND' | 'FUNDS_RELEASE' | 'FUND_RELEASE';
 
 /** Email de soporte de KORUM, si está configurado en la consola (el aviso de una suspensión lo da para pedir la revisión). */
 export async function korumSupportEmail(db: Db): Promise<string | undefined> {

@@ -1,4 +1,4 @@
-import { daysSince, SUSPENDED_FUNDS_AUTO_REFUND_DAY, type SuspensionReason } from '@/core/entity/standing-rules';
+import { daysSince, exitBalanceIsClear, SUSPENDED_FUNDS_AUTO_REFUND_DAY, type SuspensionReason } from '@/core/entity/standing-rules';
 import { naturalBalance } from '@/core/finance/ledger-accounts';
 import type { Db } from '@/lib/db';
 import { loadEntityStandingView } from '@/services/entity/standing-view';
@@ -36,7 +36,24 @@ export interface OrgStandingView {
     /** Solo en la de toda la entidad: lo que hay en su Fondo de actividades y si ya se dejó liquidarlo. */
     fund: { cents: number; released: boolean } | null;
   }>;
-  exit: { id: number; origin: 'ENTITY' | 'KORUM_CLOSURE'; status: string; requestedAt: string; closureEffectiveAt: string | null; downloadEndsAt: string | null; closureShortNotice: string | null } | null;
+  exit: {
+    id: number;
+    origin: 'ENTITY' | 'KORUM_CLOSURE';
+    status: string;
+    requestedAt: string;
+    closureEffectiveAt: string | null;
+    downloadEndsAt: string | null;
+    closureShortNotice: string | null;
+    /** «Baja operativa» (Sprint 5.20c3b, decisión 216): ya no queda nada en marcha, pero la entidad aún debe algo o tiene contracargos abiertos. */
+    operational: boolean;
+    /** En los 30 días de descarga ha nacido algo pendiente (una deuda, un contracargo que se le puede reclamar…): el cierre espera, sin plazo, a que quede a 0. */
+    held: boolean;
+    /** A 0 y sin nada en marcha, lo mismo que mira la tarea diaria (y el certificado de saldo cero): en «baja operativa», los 30 días empiezan en su próxima pasada. */
+    clear: boolean;
+    /** Lo que la entidad debe a KORUM y sus contracargos abiertos que se le pueden reclamar: la baja no termina hasta que los dos sean 0. */
+    debtCents: number;
+    openCases: number;
+  } | null;
   liveInitiatives: Array<{ id: number; title: string; status: string }>;
   /** Cerrada (`archivedAt`): solo queda abrir su copia bloqueada para una reclamación, una autoridad o la propia entidad. */
   closedAt: string | null;
@@ -124,7 +141,12 @@ export async function loadOrgStanding(db: Db, organizationId: string, now: Date 
           requestedAt: exit.requestedAt.toISOString(),
           closureEffectiveAt: exit.closureEffectiveAt?.toISOString() ?? null,
           downloadEndsAt: exit.downloadEndsAt?.toISOString() ?? null,
-          closureShortNotice: exit.closureShortNotice
+          closureShortNotice: exit.closureShortNotice,
+          operational: exit.operational,
+          held: exit.status === 'DOWNLOAD_WINDOW' && standing.balance !== null && !exitBalanceIsClear(standing.balance),
+          clear: standing.certificateAvailable,
+          debtCents: standing.balance?.debtCents ?? 0,
+          openCases: standing.balance?.openCases ?? 0
         }
       : null,
     liveInitiatives: live,

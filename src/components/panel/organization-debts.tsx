@@ -61,6 +61,11 @@ export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { 
           {t('suspendedForDebt')}
         </p>
       ) : null}
+      {summary.leaving ? (
+        <p className="max-w-3xl rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="organization-debts-leaving">
+          {t('leaving')}
+        </p>
+      ) : null}
       {summary.publishBlocked ? (
         <p role="status" className="rounded-xl border-2 border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-950" data-testid="organization-debts-blocked">
           {`⛔ ${t('blocked')}`}

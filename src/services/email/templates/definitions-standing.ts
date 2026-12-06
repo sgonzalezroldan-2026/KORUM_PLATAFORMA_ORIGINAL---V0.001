@@ -10,14 +10,17 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  *   (el formulario de ayuda del panel o el email de soporte), condiciones §15.2.
  * - `LIFTED`: la suspensión se levanta y todo vuelve a funcionar.
  * - `CLOSURE_ANNOUNCED` / `CLOSURE_CANCELLED`: KORUM anuncia el cierre (30 días antes, o menos con una de las tres excepciones) o lo anula.
- * - `EXIT_REQUESTED` / `EXIT_CANCELLED`: una persona firmante pide o anula la baja (decisiones 55 y 98).
+ * - `EXIT_REQUESTED` / `EXIT_CANCELLED`: una persona firmante pide o anula la baja (decisiones 55 y 98). Si la pidió con deuda o con contracargos abiertos, el
+ *   aviso dice lo que reconoció y que la baja no termina hasta quedar a 0 (decisión 197).
+ * - `EXIT_OPERATIONAL`: terminó lo que estaba en marcha, pero la entidad aún debe algo a KORUM o tiene contracargos abiertos: «baja operativa» hasta quedar a 0
+ *   (decisión 216), con lo que debe, los contracargos y cómo pagar desde el panel.
  * - `DOWNLOAD_WINDOW`: terminó lo que estaba en marcha; 30 días para descargar los datos (contrato de encargo §14.2).
  * - `CLOSED`: se ha cerrado el acceso y la página ya no es pública. Sin botón: ya no se entra.
  * - `FUNDS_REFUND` / `FUNDS_RELEASE`: lo decidido con el dinero de una campaña suspendida cerca de los 90 días (decisión 97): se devuelve a quienes aportaron, o la
  *   entidad puede liquidarla con sus firmas y solo a su cuenta verificada. `FUND_RELEASE`: lo mismo con su Fondo de actividades (decisión 100).
  */
 
-const STAGES = ['SUSPENDED', 'LIFTED', 'CLOSURE_ANNOUNCED', 'CLOSURE_CANCELLED', 'EXIT_REQUESTED', 'EXIT_CANCELLED', 'DOWNLOAD_WINDOW', 'CLOSED', 'FUNDS_REFUND', 'FUNDS_RELEASE', 'FUND_RELEASE'] as const;
+const STAGES = ['SUSPENDED', 'LIFTED', 'CLOSURE_ANNOUNCED', 'CLOSURE_CANCELLED', 'EXIT_REQUESTED', 'EXIT_CANCELLED', 'EXIT_OPERATIONAL', 'DOWNLOAD_WINDOW', 'CLOSED', 'FUNDS_REFUND', 'FUNDS_RELEASE', 'FUND_RELEASE'] as const;
 
 const payload = z.object({
   stage: z.enum(STAGES),
@@ -32,7 +35,10 @@ const payload = z.object({
   downloadEndsAt: z.string().datetime().optional(),
   supportEmail: z.string().email().max(254).optional(),
   /** Solo en `LIFTED`: se levantó sola al pagar la entidad toda su deuda vencida (decisión 206, Sprint 5.20c2), no por una decisión del Super-Admin. */
-  liftedBy: z.enum(['DEBT_PAYMENT']).optional()
+  liftedBy: z.enum(['DEBT_PAYMENT']).optional(),
+  /** En `EXIT_REQUESTED` (si se reconoció) y en `EXIT_OPERATIONAL`: lo que la entidad debía a KORUM, en céntimos, y sus contracargos abiertos (Sprint 5.20c3b). */
+  debtCents: z.string().regex(/^\d{1,10}$/).optional(),
+  openCases: z.string().regex(/^\d{1,6}$/).optional()
 });
 type Payload = z.infer<typeof payload>;
 
@@ -48,6 +54,7 @@ const KEY: Record<Payload['stage'], string> = {
   CLOSURE_CANCELLED: 'closureCancelled',
   EXIT_REQUESTED: 'exitRequested',
   EXIT_CANCELLED: 'exitCancelled',
+  EXIT_OPERATIONAL: 'exitOperational',
   DOWNLOAD_WINDOW: 'downloadWindow',
   CLOSED: 'closed',
   FUNDS_REFUND: 'fundsRefund',
@@ -88,6 +95,18 @@ export const orgStanding: TemplateDefinition<Payload> = {
       paragraphs.push(t('org.standing.closureAnnounced.next'), review(input, t));
     } else if (input.stage === 'FUNDS_REFUND' || input.stage === 'FUNDS_RELEASE') {
       paragraphs.push(t(`${key}.body`, { ...values, initiative: input.initiativeTitle ?? '' }), t(`${key}.next`));
+    } else if (input.stage === 'EXIT_REQUESTED' || input.stage === 'EXIT_OPERATIONAL') {
+      paragraphs.push(t(`${key}.body`, values), t(`${key}.next`));
+      // Lo que la entidad debe y sus contracargos abiertos (decisiones 197 y 216): la baja no termina hasta quedar a 0, y se paga desde el panel.
+      const debtCents = Number(input.debtCents ?? '0');
+      const openCases = Number(input.openCases ?? '0');
+      if (debtCents > 0 || openCases > 0) {
+        if (debtCents > 0) facts.push({ label: t('org.standing.facts.debt'), value: context.formatMoney(debtCents) });
+        if (openCases > 0) facts.push({ label: t('org.standing.facts.openCases'), value: String(openCases) });
+        paragraphs.push(t('org.standing.exitDebt.waits'));
+        if (debtCents > 0) paragraphs.push(t('org.standing.exitDebt.pay'));
+        if (openCases > 0) paragraphs.push(t('org.standing.exitDebt.cases'));
+      }
     } else if (input.stage === 'DOWNLOAD_WINDOW' || input.stage === 'CLOSED') {
       paragraphs.push(t(`${key}.body`, values));
       if (input.downloadEndsAt) facts.push({ label: t('org.standing.facts.downloadUntil'), value: context.formatDate(input.downloadEndsAt) });

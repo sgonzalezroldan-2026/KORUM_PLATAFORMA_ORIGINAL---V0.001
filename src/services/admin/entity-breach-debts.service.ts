@@ -153,10 +153,13 @@ export async function imposeBreachDebt(
   const kind = breachKindFor(input.reason);
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'debt.breach', now);
-    const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { archivedAt: true, ...ORG_BRACKET_SELECT } });
-    if (!organization) throw new BreachDebtError('NOT_FOUND');
+    // La fila de la entidad, bloqueada antes que la de la iniciativa y con el mismo bloqueo que el cierre de la tarea diaria (Sprint 5.20c3b): o el cierre espera
+    // a esta deuda y la ve, o esta espera al cierre y lo ve aquí. Al revés, se esperarían la una a la otra, o el trigger `EntityDebt_open_entity` la rechazaría
+    // con un error sin traducir en vez de «entidad cerrada».
+    const { count: open } = await tx.organization.updateMany({ where: { id: organizationId, archivedAt: null }, data: { updatedAt: now } });
     // Una entidad cerrada ya no tiene liquidaciones de las que descontar ni panel desde el que pagar: lo que deba se reclama fuera de la plataforma.
-    if (organization.archivedAt !== null) throw new BreachDebtError('ARCHIVED');
+    if (open === 0) throw new BreachDebtError((await tx.organization.count({ where: { id: organizationId } })) === 0 ? 'NOT_FOUND' : 'ARCHIVED');
+    const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: ORG_BRACKET_SELECT });
     // La iniciativa bloqueada antes de leer lo ya puesto: dos deudas a la vez por la misma campaña no pasan juntas del tope.
     const { count } = await tx.initiative.updateMany({ where: { id: input.initiativeId, organizationId }, data: { updatedAt: now } });
     if (count === 0) throw new BreachDebtError('NOT_FOUND', ['initiativeId']);

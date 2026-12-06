@@ -7,10 +7,10 @@ import type { JobHandler } from '../job-types';
  */
 export const entityLifecycleHandler: JobHandler = async ({ db, now, batchSize }) => {
   const result = await runEntityLifecycle(db, now, batchSize);
-  const processed = result.noticesEnded + result.downloadWindows + result.closed + result.fundAlerts + result.autoRefunds + result.debtNotices;
+  const processed = result.noticesEnded + result.operational + result.downloadWindows + result.closed + result.fundAlerts + result.autoRefunds + result.debtNotices;
   return {
     processed,
     hasMore: false,
-    detail: { noticesEnded: result.noticesEnded, downloadWindows: result.downloadWindows, closed: result.closed, fundAlerts: result.fundAlerts, autoRefunds: result.autoRefunds, debtNotices: result.debtNotices, debtAlerts: result.debtAlerts, errors: result.errors }
+    detail: { noticesEnded: result.noticesEnded, operational: result.operational, downloadWindows: result.downloadWindows, closed: result.closed, fundAlerts: result.fundAlerts, autoRefunds: result.autoRefunds, debtNotices: result.debtNotices, debtAlerts: result.debtAlerts, errors: result.errors }
   };
 };

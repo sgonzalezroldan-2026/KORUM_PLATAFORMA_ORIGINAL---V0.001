@@ -1175,7 +1175,9 @@
           "reason": "Motivo",
           "deadline": "Plazo para corregirlo",
           "effective": "Fecha del cierre",
-          "downloadUntil": "Podéis descargar vuestros datos hasta"
+          "downloadUntil": "Podéis descargar vuestros datos hasta",
+          "debt": "Lo que debéis a KORUM",
+          "openCases": "Contracargos abiertos"
         },
         "reasons": {
           "FRAUD": "Indicios de uso fraudulento de la plataforma",
@@ -1243,12 +1245,24 @@
           "body": "Una persona que firma por {organization} ha anulado la baja.",
           "next": "Seguís en KORUM como antes y podéis volver a publicar."
         },
+        "exitOperational": {
+          "subject": "{organization}: la salida de KORUM espera a que no debáis nada",
+          "preheader": "Ya terminó lo que estaba en marcha.",
+          "title": "Baja operativa",
+          "body": "Ya ha terminado todo lo que {organization} tenía en marcha en KORUM, pero la entidad aún debe algo a KORUM o tiene contracargos abiertos.",
+          "next": "Hasta que quede a 0, la entidad está en «baja operativa»: no se publica nada nuevo y el panel sigue abierto para pagar y para descargar vuestros datos. En cuanto no debáis nada ni quede ningún contracargo abierto empezarán, sin que tengáis que hacer nada, los 30 días para descargar vuestros datos; después se cierra la cuenta."
+        },
+        "exitDebt": {
+          "waits": "Lo que se debe a KORUM no se perdona al salir: la salida no termina hasta que la entidad no deba nada ni tenga contracargos abiertos, sin plazo máximo. Mientras tanto, cada liquidación que quede descuenta toda la deuda que quepa.",
+          "pay": "Podéis pagarlo desde Liquidaciones, en el panel, con tarjeta o Bizum, de una vez o por partes. Si necesitáis un acuerdo (fraccionarlo o más plazo), escribid a KORUM desde el buzón prioritario del panel.",
+          "cases": "Un contracargo abierto termina cuando se resuelve la disputa. Si KORUM la pierde y ese dinero llegó a la entidad, se le puede reclamar como una deuda, también ahora."
+        },
         "downloadWindow": {
           "subject": "{organization}: 30 días para descargar vuestros datos",
           "preheader": "Ya terminó lo que estaba en marcha.",
           "title": "Descargad vuestros datos",
           "body": "Ya ha terminado todo lo que {organization} tenía en marcha en KORUM.",
-          "next": "Desde el panel podéis descargar el registro de actividad, los expedientes de vuestras campañas y liquidaciones, el fichero del Modelo 182 y vuestras facturas. Después se cierra el acceso al panel y vuestra página deja de ser pública."
+          "next": "Desde el panel podéis descargar el registro de actividad, los expedientes de vuestras campañas y liquidaciones, el fichero del Modelo 182, vuestras facturas y el certificado de que no debéis nada a KORUM. Después se cierra el acceso al panel y vuestra página deja de ser pública."
         },
         "closed": {
           "subject": "{organization}: vuestra cuenta en KORUM se ha cerrado",
@@ -4165,12 +4179,16 @@
           "ENTITY": {
             "NOTICE": "Habéis pedido la baja.",
             "WINDING_DOWN": "Habéis pedido la baja. Lo que está en marcha está terminando.",
-            "DOWNLOAD_WINDOW": "Habéis pedido la baja. Podéis descargar vuestros datos hasta el {date}."
+            "DOWNLOAD_WINDOW": "Habéis pedido la baja. Podéis descargar vuestros datos hasta el {date}.",
+            "OPERATIONAL": "Habéis pedido la baja. Ya terminó lo que estaba en marcha: la baja espera a que no debáis nada a KORUM ni tengáis contracargos abiertos («baja operativa»).",
+            "OPERATIONAL_CLEAR": "Habéis pedido la baja. Ya no debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar: os avisaremos por email cuando empiecen los 30 días para descargar vuestros datos."
           },
           "CLOSURE": {
             "NOTICE": "KORUM ha anunciado el cierre de vuestra cuenta.",
             "WINDING_DOWN": "KORUM está cerrando vuestra cuenta. Lo que está en marcha está terminando.",
-            "DOWNLOAD_WINDOW": "KORUM está cerrando vuestra cuenta. Podéis descargar vuestros datos hasta el {date}."
+            "DOWNLOAD_WINDOW": "KORUM está cerrando vuestra cuenta. Podéis descargar vuestros datos hasta el {date}.",
+            "OPERATIONAL": "KORUM está cerrando vuestra cuenta. Ya terminó lo que estaba en marcha: el cierre espera a que no debáis nada a KORUM ni tengáis contracargos abiertos.",
+            "OPERATIONAL_CLEAR": "KORUM está cerrando vuestra cuenta. Ya no debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar: os avisaremos por email cuando empiecen los 30 días para descargar vuestros datos."
           }
         },
         "help": "Lo que está en marcha termina con sus reglas y después tenéis 30 días para descargar vuestros datos.",
@@ -4184,10 +4202,12 @@
             "closed": "Después se cierra el acceso al panel, la página deja de ser pública y se borran las ideas, las consultas, los voluntarios, las imágenes y lo que publicabais de cada comercio.",
             "kept": "KORUM conserva lo que la ley le obliga a guardar (los movimientos de dinero, las firmas y las facturas) y una copia bloqueada de los datos fiscales de vuestros donantes y de vuestro registro de actividad, sin uso salvo para una reclamación, una autoridad o si nos la pedís.",
             "cancel": "Hasta que empiecen los 30 días, cualquiera de las personas que firman puede anularla.",
-            "suspended": "Pedir la baja no levanta la suspensión: lo que está en marcha sigue parado hasta que se aclare."
+            "suspended": "Pedir la baja no levanta la suspensión: lo que está en marcha sigue parado hasta que se aclare.",
+            "debt": "Lo que debéis a KORUM no se perdona al salir: desde que la pidáis, cada liquidación descuenta toda la deuda que quepa, y la baja no termina hasta que no debáis nada ni tengáis contracargos abiertos («baja operativa», sin plazo máximo)."
           },
           "confirm": "Entiendo lo que pasa y quiero pedir la baja de la entidad.",
-          "submit": "Pedir la baja"
+          "submit": "Pedir la baja",
+          "acknowledge": "Reconozco, en nombre de la entidad, lo que debe a KORUM y su responsabilidad sobre los contracargos abiertos, y que la baja no termina hasta quedar a 0."
         },
         "cancel": {
           "open": "Anular la baja",
@@ -4211,7 +4231,45 @@
           "TOO_LATE": "Ya han empezado los 30 días para descargar los datos: la baja ya no se puede anular.",
           "NOT_CANCELLABLE": "El cierre lo ha decidido KORUM: no se anula desde el panel.",
           "NOT_FOUND": "No hay ninguna baja pedida.",
+          "DEBT_NOT_ACKNOWLEDGED": "La entidad debe algo a KORUM o tiene contracargos abiertos: revisad lo que tenéis pendiente y marcad la casilla que lo reconoce.",
+          "BALANCE_CHANGED": "Lo que tenéis pendiente con KORUM ha cambiado mientras teníais la página abierta. Ya veis lo de ahora: revisadlo y volved a marcar las casillas para pedirla.",
+          "PAYOUT_PENDING": "No se puede mientras haya una liquidación pendiente de firma que descuenta deuda, porque cambiaría lo que se descuenta de ella: firmadla o retiradla antes.",
           "generic": "No se ha podido hacer. Probad de nuevo en unos segundos."
+        },
+        "balance": {
+          "title": "Lo que tenéis pendiente con KORUM",
+          "debt": "Debéis a KORUM {amount}.",
+          "openCases": "{count, plural, one {Tenéis # contracargo abierto que se os puede reclamar.} other {Tenéis # contracargos abiertos que se os pueden reclamar.}}",
+          "clear": "No debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar.",
+          "inFlight": "Hay un pago de deuda que aún se está confirmando o devolviendo. Cuando termine, la baja sigue sola.",
+          "inFlightBefore": "Hay un pago de deuda que aún se está confirmando o devolviendo. Cuando termine, veréis aquí lo que quede pendiente.",
+          "chargePending": "Queda por calcular el cargo por las devoluciones de una venta cancelada o devuelta. Cuando nazca lo veréis en Liquidaciones; hasta entonces no se puede emitir el certificado de saldo cero.",
+          "chargePendingBefore": "Queda por calcular el cargo por las devoluciones de una venta cancelada o devuelta: será una deuda con KORUM, que no se perdona al salir. Cuando nazca lo veréis en Liquidaciones.",
+          "waits": "La baja no termina hasta que no debáis nada a KORUM ni tengáis contracargos abiertos, sin plazo máximo. Mientras tanto, cada liquidación descuenta toda la deuda que quepa.",
+          "waitsBefore": "Si pedís la baja, no termina hasta que no debáis nada a KORUM ni tengáis contracargos abiertos, sin plazo máximo, y desde que la pidáis cada liquidación descuenta toda la deuda que quepa.",
+          "pay": "Pagar lo que debéis",
+          "agreement": "Pedir un acuerdo",
+          "keep": "Mientras quede algo pendiente, y después durante los plazos legales (de 4 a 6 años), KORUM conserva lo necesario para reclamarlo o para defenderse (artículo 17.3.e del Reglamento General de Protección de Datos).",
+          "keepAfter": "Durante los plazos legales (de 4 a 6 años), KORUM conserva lo necesario para atender una reclamación o para defenderse (artículo 17.3.e del Reglamento General de Protección de Datos).",
+          "certificate": "Descargar el certificado de saldo cero"
+        },
+        "certificatePdf": {
+          "fileName": "certificado-saldo-cero-{date}.pdf",
+          "title": "Certificado de saldo cero",
+          "intro": "La plataforma KORUM certifica que, a {date}, {legalName} ({entity}) no debe nada a KORUM ni tiene contracargos abiertos que se le puedan reclamar.",
+          "sections": {
+            "facts": "Datos",
+            "notes": "Notas"
+          },
+          "issuer": "Lo emite",
+          "entity": "Entidad",
+          "taxId": "NIF",
+          "asOf": "Situación a",
+          "debt": "Deuda con KORUM",
+          "cases": "Contracargos abiertos que se le puedan reclamar",
+          "casesNone": "ninguno",
+          "dispute": "Este certificado dice la situación en esa fecha y hora. Quien pagó aún puede reclamar un cobro con su tarjeta (un contracargo). Si ocurre antes de que se cierre la cuenta de la entidad, se trata como dicen las condiciones para entidades (punto 7.4). Si ocurre después, KORUM ya no se lo reclamará a la entidad desde la plataforma; solo si hubo engaño podría reclamarlo por otras vías.",
+          "generated": "Generado el {date}."
         }
       },
       "suspendedReadOnly": "La entidad está suspendida: mientras dure, estos ajustes no se pueden cambiar. Los documentos del titular, el equipo que firma y la baja siguen abiertos. Mirad el aviso de arriba.",
@@ -5080,7 +5138,8 @@
         "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales de esta campaña aún no se ha devuelto, o lo está revisando KORUM. No tenéis que hacer nada y no se os descuenta nada: podréis liquidar cuando se resuelva.",
         "CHARGE_TAKES_ALL": "Las devoluciones que paga la entidad en esta venta se llevan todo lo que quedaba: no hay nada que entregar. La plataforma cerrará la venta sola, sin firmas, y aquí veréis la factura del cargo y lo que quede por pagar.",
         "DEBT_TAKES_ALL": "Lo que la entidad debe a KORUM se lleva todo lo que queda: no hay nada que entregar. La plataforma cerrará la liquidación sola, sin firmas, y lo descontado aparecerá en el historial de liquidaciones.",
-        "EXEMPT_SUSPENDED": "Con la entidad o la campaña suspendidas, esta campaña al 0 % no se puede liquidar: queda parada y, si KORUM no la libera, se devuelve a quienes aportaron. Su dinero nunca paga deudas, ni siquiera con una suspensión solo por una deuda vencida."
+        "EXEMPT_SUSPENDED": "Con la entidad o la campaña suspendidas, esta campaña al 0 % no se puede liquidar: queda parada y, si KORUM no la libera, se devuelve a quienes aportaron. Su dinero nunca paga deudas, ni siquiera con una suspensión solo por una deuda vencida.",
+        "PAYOUT_SUSPENDED": "Con la entidad o la campaña suspendidas, esta campaña no se puede liquidar ni le llega la entrega automática: queda parada hasta que KORUM levante la suspensión o deje liquidarla y, si no, se devuelve a quienes aportaron."
       },
       "blockerCta": {
         "SPONSORS_PENDING": "Revisar los comercios",
@@ -5409,6 +5468,7 @@
         },
         "ownRules": "Estos umbrales son los particulares de vuestra entidad: KORUM puede fijarlos, más o menos exigentes que los generales, según el riesgo de la entidad y de sus deudas (condiciones para entidades, punto 7.6). Si no estáis de acuerdo, escribidnos por el buzón prioritario.",
         "suspendedForDebt": "Mientras la entidad esté suspendida por una deuda vencida, cada liquidación (de una campaña, un evento o una venta de vales, o del Fondo de actividades, también la entrega automática) descuenta primero toda la deuda que quepa, salvo la de una campaña al 0 %, que nunca paga deudas: queda parada como con cualquier suspensión y, si KORUM no la libera, se devuelve a quienes aportaron. Lo que quede solo llega a vuestra cuenta si con eso deja de haber deudas vencidas y se levanta la suspensión.",
+        "leaving": "Con la baja pedida o el cierre anunciado por KORUM, cada liquidación (de una campaña, un evento o una venta de vales, o del Fondo de actividades, también la entrega automática) descuenta toda la deuda que quepa, salvo la de una campaña al 0 %, que nunca paga deudas. La baja no termina hasta que no debáis nada ni tengáis contracargos abiertos.",
         "breachReason": "Motivo: {reason}",
         "breachReasons": {
           "EXEMPT_PURPOSE_MISUSE": "el dinero de una campaña al 0 % no fue al destino que declarasteis",
@@ -5839,13 +5899,22 @@
         "notice": "El cierre empieza el {date}. Hasta entonces seguís como ahora.",
         "windingDown": "No se publica nada nuevo. Lo que está en marcha termina con sus reglas; cuando termine todo, tendréis 30 días para descargar vuestros datos.",
         "download": "Podéis descargar vuestros datos hasta el {date}. Después se cierra el acceso al panel y vuestra página deja de ser pública.",
+        "downloadHeld": "La cuenta no se cerrará mientras quede algo pendiente con KORUM (una deuda, un contracargo que se os pueda reclamar, un pago de deuda que aún se confirma o un cargo por calcular), aunque pase esa fecha: seguiréis pudiendo entrar al panel para pagar y descargar vuestros datos.",
         "whatToDownload": "Qué conviene descargar: el registro de actividad, los expedientes de campañas y liquidaciones, el fichero del Modelo 182 y vuestras facturas.",
         "links": {
           "audit": "Registro de actividad y expedientes",
           "payouts": "Liquidaciones y facturas",
           "model182": "Modelo 182"
         },
-        "cancelLink": "Anular la baja"
+        "cancelLink": "Anular la baja",
+        "operational": "Ya terminó lo que estaba en marcha, pero la baja espera a que no debáis nada a KORUM ni tengáis contracargos abiertos («baja operativa», sin plazo máximo). Mientras tanto no se publica nada nuevo.",
+        "operationalClosure": "Ya terminó lo que estaba en marcha, pero el cierre espera a que no debáis nada a KORUM ni tengáis contracargos abiertos. Mientras tanto no se publica nada nuevo.",
+        "operationalClear": "Ya terminó lo que estaba en marcha y ya no debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar: os avisaremos por email cuando empiecen los 30 días para descargar vuestros datos. Mientras tanto no se publica nada nuevo.",
+        "operationalClosureClear": "Ya terminó lo que estaba en marcha y ya no debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar: os avisaremos por email cuando empiecen los 30 días para descargar vuestros datos antes del cierre. Mientras tanto no se publica nada nuevo.",
+        "owes": "Debéis a KORUM {amount}.",
+        "cases": "{count, plural, one {Tenéis # contracargo abierto que se os puede reclamar.} other {Tenéis # contracargos abiertos que se os pueden reclamar.}}",
+        "pay": "Pagar lo que debéis",
+        "certificate": "Certificado de saldo cero"
       }
     }
   },
@@ -6144,7 +6213,8 @@
       "weightedNet": "Ingreso neto ponderado",
       "averageProgress": "Avance medio de la red",
       "percent": "{value} %",
-      "realPenalties": "Más {amount} de penalizaciones por incumplimiento (sin IVA), que suman al neto."
+      "realPenalties": "Más {amount} de penalizaciones por incumplimiento (sin IVA), que suman al neto.",
+      "realClosed": "Incluye {amount} de {count, plural, one {# entidad ya cerrada} other {# entidades ya cerradas}}, que ya no salen en las tablas ni en los filtros."
     },
     "sources": {
       "title": "Procedencia de los ingresos por fuente",
@@ -6401,7 +6471,8 @@
         "refundInFlight": "Cuando llegó el contracargo ya se había pedido a PAYCOMET devolver lo que sobraba de ese pago: si la hace, ese dinero sale dos veces y lo pierde KORUM. Se asienta solo en cuanto PAYCOMET responda; si no responde, aparecerá como devolución atascada.",
         "refundedTwice": "PAYCOMET devolvió lo que sobraba ({amount}) después del contracargo: ese dinero salió dos veces y lo ha perdido KORUM (ya está en el libro mayor).",
         "suspensionLifted": "{count, plural, one {Este pago levantó sola una suspensión por deuda vencida y el contracargo no la vuelve a poner} other {Este pago levantó solas # suspensiones por deuda vencida y el contracargo no las vuelve a poner}}: si hace falta, se suspende de nuevo desde la ficha 360º de la entidad.",
-        "fullDeductionOff": "Este pago quitó «Descontad toda la deuda» al saldarla y no vuelve sola: la entidad lo sabe por email y puede volver a pedirla."
+        "fullDeductionOff": "Este pago quitó «Descontad toda la deuda» al saldarla y no vuelve sola: la entidad lo sabe por email y puede volver a pedirla.",
+        "entityClosed": "La entidad ya estaba cerrada: la deuda no vuelve y lo que se había pagado lo pierde KORUM (ya está en el libro mayor). Si hubo engaño, se reclama fuera de la plataforma con la copia bloqueada."
       },
       "stuckNotice": {
         "CHARGEBACK": "Contracargo del pedido {order}",
@@ -7141,8 +7212,14 @@
           "status": {
             "NOTICE": "En aviso hasta el {effective}.",
             "WINDING_DOWN": "Terminando lo que estaba en marcha.",
-            "DOWNLOAD_WINDOW": "Plazo de descarga hasta el {until}."
-          }
+            "DOWNLOAD_WINDOW": "Plazo de descarga hasta el {until}.",
+            "OPERATIONAL": "Baja operativa: ya no queda nada en marcha, pero espera a que la entidad no deba nada ni tenga contracargos abiertos.",
+            "OPERATIONAL_CLEAR": "Baja operativa: ya no queda nada pendiente. Los 30 días de descarga empiezan en la próxima pasada de la tarea diaria.",
+            "OPERATIONAL_CLEAR_SUSPENDED": "Baja operativa: ya no queda nada pendiente, pero la entidad sigue suspendida. Los 30 días de descarga empiezan cuando se levante la suspensión."
+          },
+          "debt": "Debe a KORUM:",
+          "cases": "{count, plural, one {# contracargo abierto que se le puede reclamar.} other {# contracargos abiertos que se le pueden reclamar.}}",
+          "held": "El cierre espera: en el plazo de descarga ha nacido algo pendiente (una deuda o un contracargo que se le puede reclamar) y no se cierra hasta que quede a 0."
         },
         "blocked": {
           "intro": "Sus datos fiscales y su registro de actividad son una copia bloqueada: solo se abren para una reclamación, una autoridad o porque la propia entidad pide su copia, durante 24 horas y con su anotación.",
@@ -8494,6 +8571,7 @@
       "resultSent": "Resultado enviado por email a quienes firman por la entidad.",
       "resultNotSent": "El resultado no llegó a la entidad: no tenía ninguna persona firmante a la que escribir.",
       "claimWaitsPayout": "Reclamar a la entidad espera a que su liquidación se haya enviado: aprobada, enviándose o fallida, ese dinero aún no le ha llegado.",
+      "entityClosed": "Esta entidad ya está cerrada: no se le puede reclamar desde la plataforma. El caso se cierra como ganado o lo asume KORUM; si hubo engaño, KORUM lo reclama fuera de la plataforma con la copia bloqueada de sus datos.",
       "held": {
         "title": "{count, plural, =0 {Devoluciones parciales retenidas} one {# devolución parcial retenida} other {# devoluciones parciales retenidas}}",
         "hint": "Lo no gastado de unos vales o la gestión de Mi Hucha que no se ha enviado: a su cobro le llegó un contracargo o una devolución por otro importe, o la liquidación ya repartió el cobro. Revísalo con PAYCOMET y libéralo o anúlalo. Mientras se puede resolver aquí, la venta de vales espera para liquidarse.",
@@ -10977,7 +11055,8 @@
         "panel_dossier_denied": "Descarga de un expediente en PDF denegada",
         "panel_sponsor_invoice_denied": "Subida o apertura de la factura de un comercio denegada",
         "panel_exempt_evidence_denied": "Intento denegado de subir o abrir el justificante de una campaña al 0 %",
-        "panel_debt_receipt_denied": "Penalización: descarga de su justificante denegada"
+        "panel_debt_receipt_denied": "Penalización: descarga de su justificante denegada",
+        "panel_zero_balance_denied": "Descarga del certificado de saldo cero denegada"
       },
       "double_check": {
         "denied": "Firma denegada",
@@ -11131,8 +11210,10 @@
         "closure_effective": "Terminó el aviso de cierre",
         "exit_requested": "Baja de la entidad pedida",
         "exit_cancelled": "Baja de la entidad anulada",
+        "exit_operational": "Baja operativa: espera a que la entidad no deba nada ni tenga contracargos abiertos",
         "exit_download_started": "Empiezan los 30 días para descargar los datos",
         "exit_closed": "Acceso de la entidad cerrado tras la baja",
+        "zero_balance_certificate_downloaded": "Certificado de saldo cero descargado",
         "blocked_copy_opened": "Copia bloqueada de una entidad cerrada abierta para una reclamación o una autoridad",
         "suspension_fund_released": "Fondo de actividades de una entidad suspendida liberado por KORUM",
         "goal_cap_updated": "Meta máxima de la entidad cambiada",

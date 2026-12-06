@@ -135,6 +135,8 @@ export const SUSPENSION_READ_ACTIONS = [
   'invoice.read',
   // El justificante de una penalización por incumplimiento (Sprint 5.20c3): un documento suyo, como una factura.
   'entity_debt.receipt',
+  // El certificado de saldo cero (Sprint 5.20c3b, decisión 197): un documento suyo que dice que no debe nada a KORUM.
+  'entity.zero_balance_certificate',
   // Solo del Super-Admin (no pasa por la guardia de una entidad), pero es una lectura.
   'organization.list'
 ] as const;
@@ -279,7 +281,40 @@ export const blockedCopySchema = z
 export const BLOCKED_COPY_ACTIONS = ['audit.read', 'dossier.read', 'tax.model182_export', 'contribution.list'] as const;
 export const isBlockedCopyAction = (action: string): boolean => (BLOCKED_COPY_ACTIONS as readonly string[]).includes(action);
 
-export const requestExitSchema = z.object({ confirm: z.literal(true) }).strict();
+const countOf = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+
+/**
+ * Pedir la baja (decisiones 55 y 197). Con deuda con KORUM o con contracargos abiertos hace falta además la casilla que la reconoce (`acknowledgeDebt`), junto
+ * con lo que el formulario enseñaba al marcarla (`acknowledgedDebtCents`, `acknowledgedOpenCases`). Lo que se debe lo calcula el servidor en ese momento y lo
+ * enseñado solo sirve para comprobar que coincide: si cambió mientras tanto, no se pide (`BALANCE_CHANGED`), para que nunca se guarde como reconocido un
+ * importe que la persona no vio. La casilla y las dos cifras van juntas o no va ninguna.
+ */
+export const requestExitSchema = z
+  .object({ confirm: z.literal(true), acknowledgeDebt: z.literal(true).optional(), acknowledgedDebtCents: countOf.optional(), acknowledgedOpenCases: countOf.optional() })
+  .strict()
+  .refine((data) => (data.acknowledgeDebt === true) === (data.acknowledgedDebtCents !== undefined) && (data.acknowledgeDebt === true) === (data.acknowledgedOpenCases !== undefined));
+
+/**
+ * Lo que una entidad que se va aún tiene con KORUM (Sprint 5.20c3b, decisiones 197 y 216): sus deudas sin saldar, los contracargos abiertos en los que algo de
+ * ese dinero le llegó (los únicos que se le pueden reclamar) y los pagos de deuda que aún se mueven (uno que se acaba de empezar en PAYCOMET, o lo que sobró de
+ * uno y falta devolver) y los cargos por las devoluciones de una venta que aún no han nacido (una deuda que ya se sabe que llegará). La baja no abre los 30 días
+ * de descarga, ni se cierra, ni se certifica el saldo cero mientras quede algo.
+ */
+export interface ExitBalance {
+  debtCents: number;
+  debts: number;
+  /** La deuda pendiente más antigua: «Pedir un acuerdo» la cita en el buzón prioritario, como en Liquidaciones (Sprint 5.20c2). */
+  oldestDebtId: number | null;
+  openCases: number;
+  openCaseCents: number;
+  paymentsInFlight: number;
+  /** Ventas devueltas o canceladas cuyo cargo por las devoluciones que pagó la entidad aún no ha nacido (Sprint 5.20b2). */
+  chargesPending: number;
+}
+
+export const exitBalanceIsClear = (balance: ExitBalance): boolean => balance.debts === 0 && balance.openCases === 0 && balance.paymentsInFlight === 0 && balance.chargesPending === 0;
+/** ¿Hace falta la casilla que reconoce la deuda al pedir la baja? Solo con deuda o con contracargos abiertos que se le puedan reclamar. */
+export const exitNeedsAcknowledgement = (balance: ExitBalance): boolean => balance.debtCents > 0 || balance.openCases > 0;
 export const cancelExitSchema = z.object({ confirm: z.literal(true) }).strict();
 
 /** Email general de la entidad: opcional, en minúsculas, con la misma forma que comprueba la base. */

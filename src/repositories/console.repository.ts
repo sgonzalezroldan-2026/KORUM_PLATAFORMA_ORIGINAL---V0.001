@@ -71,6 +71,8 @@ export interface DebtChargebackAlertDetail {
   liftedSuspensions: number;
   /** Ese pago quitó «Descontad toda la deuda» al saldarla y no vuelve sola. */
   fullDeductionOff: boolean;
+  /** La entidad ya estaba cerrada: la deuda no vuelve y lo pierde KORUM (Sprint 5.20c3b, decisión 217). */
+  entityClosed: boolean;
 }
 
 export function debtChargebackOf(type: string, detail: Prisma.JsonValue): DebtChargebackAlertDetail | null {
@@ -81,7 +83,8 @@ export function debtChargebackOf(type: string, detail: Prisma.JsonValue): DebtCh
   const lifted = source.liftedSuspensions;
   const liftedSuspensions = Array.isArray(lifted) ? lifted.filter((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0).length : 0;
   const fullDeductionOff = source.fullDeductionOff === true;
-  return refund === null && liftedSuspensions === 0 && !fullDeductionOff ? null : { refund, liftedSuspensions, fullDeductionOff };
+  const entityClosed = source.entityClosed === true;
+  return refund === null && liftedSuspensions === 0 && !fullDeductionOff && !entityClosed ? null : { refund, liftedSuspensions, fullDeductionOff, entityClosed };
 }
 
 export type InvoiceAlertDetail =

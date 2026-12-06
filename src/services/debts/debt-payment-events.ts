@@ -32,7 +32,9 @@ import { lockOutstandingDebts, outstandingDebtsOf } from './entity-debts';
  * - **Contracargo (decisión 203):** la deuda vuelve a como estaba, con su plazo; lo que sobraba sin devolver ya no se devuelve y, si ya se devolvió, lo pierde
  *   KORUM; la tasa del contracargo la asume KORUM y la consola lo ve (`ENTITY_DEBT_PAYMENT_CHARGEBACK`). Si la devolución de lo que sobraba ya se había pedido
  *   y no se sabe si PAYCOMET la hizo, su reserva se queda (la consola la sigue viendo como devolución atascada) y la alerta sale en rojo: si al final se hizo,
- *   también lo pierde KORUM.
+ *   también lo pierde KORUM. **Con la entidad ya cerrada** (Sprint 5.20c3b, decisión 217) la deuda no vuelve: una entidad cerrada no recibe deudas desde la
+ *   plataforma, así que lo que bajó lo pierde KORUM (`CHARGEBACK_LOSSES`), sin aviso a la entidad, que ya no tiene panel; la alerta de la consola lo dice y, si hubo
+ *   engaño, KORUM lo reclama fuera de la plataforma.
  */
 
 /** Bloquea el pago (dos avisos del mismo pedido van uno detrás de otro) y lo devuelve; sin pago, el aviso no es de KORUM. */
@@ -224,6 +226,10 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
   assertSameCharge(payment, notification, 'Contracargo', chargedBackCents);
   const lostRefundCents = netOfRefund ? 0 : excessRefundedCents;
   await lockOutstandingDebts(tx, payment.organizationId, processedAt);
+  // Con la fila de la entidad bloqueada (después de las deudas, el mismo orden que el cobro): el cierre de la tarea diaria la bloquea antes de comprobar que no
+  // queda nada pendiente, así que o este contracargo ve la entidad ya cerrada o el cierre ve la deuda que vuelve y espera.
+  await tx.organization.updateMany({ where: { id: payment.organizationId }, data: { updatedAt: processedAt } });
+  const entityClosed = (await tx.organization.findUniqueOrThrow({ where: { id: payment.organizationId }, select: { archivedAt: true } })).archivedAt !== null;
   const paid = await tx.entityDebtMovement.findMany({ where: { debtPaymentId: payment.id, kind: 'PANEL_PAYMENT' }, orderBy: { id: 'asc' }, select: { debtId: true, amountCents: true, debt: { select: { origin: true } } } });
   const reversed: DebtPaymentAllocation['allocations'] = paid.map((movement) => ({ debtId: movement.debtId, origin: movement.debt.origin, cents: movement.amountCents }));
   const excessPendingCents = payment.excessCents - excessRefundedCents;
@@ -239,10 +245,12 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
     ...scope,
     idempotencyKey: `debt-payment:chargeback:${payment.paycometOrder}`,
     kind: 'ENTITY_DEBT_PAYMENT_CHARGEBACK',
-    description: `Contracargo del pago de deuda ${payment.paycometOrder}: la deuda vuelve a como estaba`,
-    lines: debtPaymentChargebackLines(payment.organizationId, { amountCents: chargedBackCents, reversed, excessPendingCents, excessRefundedCents: lostRefundCents })
+    description: entityClosed
+      ? `Contracargo del pago de deuda ${payment.paycometOrder} con la entidad ya cerrada: lo pierde KORUM`
+      : `Contracargo del pago de deuda ${payment.paycometOrder}: la deuda vuelve a como estaba`,
+    lines: debtPaymentChargebackLines(payment.organizationId, { amountCents: chargedBackCents, reversed, excessPendingCents, excessRefundedCents: lostRefundCents, entityClosed })
   });
-  if (reversed.length > 0) {
+  if (reversed.length > 0 && !entityClosed) {
     await tx.entityDebtMovement.createMany({
       data: reversed.map((part) => ({ debtId: part.debtId, organizationId: payment.organizationId, kind: 'PANEL_PAYMENT_REVERSED' as const, amountCents: part.cents, journalId: journal.id, debtPaymentId: payment.id }))
     });
@@ -267,11 +275,11 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
       organizationId: payment.organizationId,
       targetType: 'EntityDebtPayment',
       targetId: String(payment.id),
-      detail: { order: payment.paycometOrder, amountCents: payment.amountCents, chargedBackCents, reversedCents, excessRefundedCents, lostRefundCents, refundInFlight, feeCents, liftedSuspensions: lifted, fullDeductionOff }
+      detail: { order: payment.paycometOrder, amountCents: payment.amountCents, chargedBackCents, reversedCents, excessRefundedCents, lostRefundCents, refundInFlight, feeCents, liftedSuspensions: lifted, fullDeductionOff, entityClosed }
     },
     processedAt
   );
-  await queueDebtPaymentChargebackNotice(tx, { id: payment.id, organizationId: payment.organizationId, paycometOrder: payment.paycometOrder, amountCents: payment.amountCents, reversedCents, paidAt: payment.completedAt ?? payment.createdAt, fullDeductionOff }, processedAt);
+  if (!entityClosed) await queueDebtPaymentChargebackNotice(tx, { id: payment.id, organizationId: payment.organizationId, paycometOrder: payment.paycometOrder, amountCents: payment.amountCents, reversedCents, paidAt: payment.completedAt ?? payment.createdAt, fullDeductionOff }, processedAt);
   await tx.auditLog.create({
     data: {
       actorType: 'WEBHOOK',
@@ -279,7 +287,7 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
       action: 'entity_debt.payment_charged_back',
       targetType: 'EntityDebtPayment',
       targetId: String(payment.id),
-      metadataJson: { amountCents: payment.amountCents, chargedBackCents, reversedCents, excessPendingCents, excessRefundedCents, lostRefundCents, refundInFlight, feeCents, liftedSuspensions: lifted, fullDeductionOff }
+      metadataJson: { amountCents: payment.amountCents, chargedBackCents, reversedCents, excessPendingCents, excessRefundedCents, lostRefundCents, refundInFlight, feeCents, liftedSuspensions: lifted, fullDeductionOff, entityClosed }
     }
   });
 }

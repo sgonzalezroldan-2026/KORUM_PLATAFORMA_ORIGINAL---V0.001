@@ -137,7 +137,7 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
           {t('sections.business')}
         </h2>
         <BiFiltersForm options={business.options} filters={business.filters} />
-        <BiSummary real={business.real} projection={business.projection} />
+        <BiSummary real={business.real} realClosed={business.realClosed} projection={business.projection} />
         <section aria-labelledby="sources-title" className="flex flex-col gap-2">
           <h3 id="sources-title" className={H3}>
             {t('sources.title')}

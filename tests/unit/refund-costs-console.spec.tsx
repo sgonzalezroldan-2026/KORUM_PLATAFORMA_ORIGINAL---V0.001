@@ -179,26 +179,30 @@ describe('QA-PAY24 y QA-PAY26 · alertas nuevas en la consola', () => {
     expect(screen.getByText('Lo pendiente de devolver en el libro mayor no coincide con las devoluciones aprobadas y aún sin hacer')).toBeTruthy();
   });
 
-  it('el contracargo de un pago de deuda dice si la devolución de lo que sobraba seguía en camino o si salió dos veces, con su importe, y si ese pago levantó una suspensión (Sprint 5.20c2)', async () => {
-    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: true, excessRefundedCents: 0 })).toEqual({ refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 0, fullDeductionOff: false });
-    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, excessRefundedAfterChargebackCents: 1_250 })).toEqual({ refund: { kind: 'REFUNDED_TWICE', amountCents: 1_250 }, liftedSuspensions: 0, fullDeductionOff: false });
+  it('el contracargo de un pago de deuda dice si la devolución de lo que sobraba seguía en camino o si salió dos veces, con su importe, y si ese pago levantó una suspensión (Sprint 5.20c2) o llegó con la entidad ya cerrada (Sprint 5.20c3b, decisión 217)', async () => {
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: true, excessRefundedCents: 0 })).toEqual({ refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, excessRefundedAfterChargebackCents: 1_250 })).toEqual({ refund: { kind: 'REFUNDED_TWICE', amountCents: 1_250 }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false });
     expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, excessRefundedCents: 300, liftedSuspensions: [] })).toBeNull();
     expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { excessRefundedAfterChargebackCents: -5 })).toBeNull();
-    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [7, 'x', -1, 1.5] })).toEqual({ refund: null, liftedSuspensions: 1, fullDeductionOff: false });
-    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [], fullDeductionOff: true })).toEqual({ refund: null, liftedSuspensions: 0, fullDeductionOff: true });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [7, 'x', -1, 1.5] })).toEqual({ refund: null, liftedSuspensions: 1, fullDeductionOff: false, entityClosed: false });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [], fullDeductionOff: true, entityClosed: false })).toEqual({ refund: null, liftedSuspensions: 0, fullDeductionOff: true, entityClosed: false });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [], entityClosed: true })).toEqual({ refund: null, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: true });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, entityClosed: 'sí' })).toBeNull();
     expect(debtChargebackOf('REFUND_STUCK', { refundInFlight: true })).toBeNull();
     const alerts = [
-      alert({ id: 'deuda-1', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 0, fullDeductionOff: false } }),
-      alert({ id: 'deuda-2', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUNDED_TWICE', amountCents: 1_250 }, liftedSuspensions: 0, fullDeductionOff: false } }),
-      alert({ id: 'deuda-3', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'WARNING', risk: null, debtChargeback: { refund: null, liftedSuspensions: 1, fullDeductionOff: true } }),
-      alert({ id: 'deuda-4', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 2, fullDeductionOff: false } })
+      alert({ id: 'deuda-1', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false } }),
+      alert({ id: 'deuda-2', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUNDED_TWICE', amountCents: 1_250 }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false } }),
+      alert({ id: 'deuda-3', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'WARNING', risk: null, debtChargeback: { refund: null, liftedSuspensions: 1, fullDeductionOff: true, entityClosed: false } }),
+      alert({ id: 'deuda-4', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 2, fullDeductionOff: false, entityClosed: false } }),
+      alert({ id: 'deuda-5', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: null, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: true } })
     ];
-    renderWithIntl(<ToastProvider>{await OpsAlerts({ alerts, openTotal: 4, locale: 'es' })}</ToastProvider>);
+    renderWithIntl(<ToastProvider>{await OpsAlerts({ alerts, openTotal: 5, locale: 'es' })}</ToastProvider>);
     const details = screen.getAllByTestId('debt-chargeback-detail').map((node) => plain(node.textContent));
     expect(details[0]).toContain('ya se había pedido a PAYCOMET devolver lo que sobraba');
     expect(details[1]).toBe('PAYCOMET devolvió lo que sobraba (12,50 €) después del contracargo: ese dinero salió dos veces y lo ha perdido KORUM (ya está en el libro mayor).');
     expect(details[2]).toBe('Este pago levantó sola una suspensión por deuda vencida y el contracargo no la vuelve a poner: si hace falta, se suspende de nuevo desde la ficha 360º de la entidad. Este pago quitó «Descontad toda la deuda» al saldarla y no vuelve sola: la entidad lo sabe por email y puede volver a pedirla.');
     expect(details[3]).toContain('ya se había pedido a PAYCOMET devolver lo que sobraba');
     expect(details[3]).toContain('Este pago levantó solas 2 suspensiones por deuda vencida y el contracargo no las vuelve a poner');
+    expect(details[4]).toBe('La entidad ya estaba cerrada: la deuda no vuelve y lo que se había pagado lo pierde KORUM (ya está en el libro mayor). Si hubo engaño, se reclama fuera de la plataforma con la copia bloqueada.');
   });
 });

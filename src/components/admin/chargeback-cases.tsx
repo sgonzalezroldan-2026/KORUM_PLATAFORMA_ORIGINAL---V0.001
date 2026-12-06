@@ -97,6 +97,11 @@ export async function ChargebackCases({ cases, locale, emptyKey }: { cases: Char
               {t('claimWaitsPayout')}
             </p>
           ) : null}
+          {item.entityClosed ? (
+            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950" data-testid={`chargeback-entity-closed-${item.id}`}>
+              {t('entityClosed')}
+            </p>
+          ) : null}
           {item.status === 'OPEN' && !item.allowedOutcomes.includes('WON') ? (
             <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950" data-testid={`chargeback-won-unavailable-${item.id}`}>
               {t('wonUnavailable')}

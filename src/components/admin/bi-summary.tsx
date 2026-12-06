@@ -10,7 +10,7 @@ const CARD = 'korum-trust-vault flex flex-col gap-1 p-4';
  * Lo real y lo proyectado, en dos bloques con su propio titular y nunca mezclados (Regla 02 §10): el primero sale del libro mayor y solo
  * cuenta lo ya cobrado; el segundo, de las campañas abiertas al 100 %.
  */
-export function BiSummary({ real, projection }: { real: BiRealRevenue; projection: BiProjection }) {
+export function BiSummary({ real, realClosed = null, projection }: { real: BiRealRevenue; realClosed?: { revenue: BiRealRevenue; organizations: number } | null; projection: BiProjection }) {
   const t = useTranslations('admin.kpi');
   const current = useLocale();
   const locale: MoneyLocale = isLocale(current) ? current : 'es';
@@ -46,6 +46,11 @@ export function BiSummary({ real, projection }: { real: BiRealRevenue; projectio
             <dd className={`font-corp text-2xl font-extrabold ${real.netRevenueCents < 0 ? 'text-red-800' : 'text-varsity-emerald'}`} data-testid="kpi-real-net">
               <CurrencyText cents={real.netRevenueCents} />
             </dd>
+            {realClosed ? (
+              <dd className="text-sm text-ink-soft" data-testid="kpi-real-closed">
+                {t('realClosed', { amount: formatCents(realClosed.revenue.netRevenueCents, locale), count: realClosed.organizations })}
+              </dd>
+            ) : null}
           </div>
         </dl>
       </section>

@@ -8,6 +8,9 @@ import { loadBiFacts, loadGlobalRules } from './bi-facts';
 /**
  * Vista de negocio de la consola (Sprint 5.1): lo real (libro mayor) y lo proyectado (campañas abiertas al 100 %) siempre por separado, con
  * los filtros de provincia, entidad, estado de acompañamiento y trimestre. Quien llama ya pasó `authorizeSuperadmin`.
+ *
+ * **Entidades cerradas** (Sprint 5.20c3b, N64): no salen en las tablas, en la proyección ni en los filtros, pero lo que KORUM cobró o perdió con ellas (también lo
+ * que les dejó de reclamar al cerrarse con deuda) es real: sin filtros de entidad, suma a lo real y se dice aparte (`realClosed`).
  */
 
 export interface BiSnapshot {
@@ -23,8 +26,10 @@ export interface BiSnapshot {
   initiatives: BiInitiativeRow[];
   projection: BiProjection;
   forecast: BiQuarterForecast[];
-  /** Todo lo cobrado hasta hoy por las entidades elegidas: no depende del trimestre. */
+  /** Todo lo cobrado hasta hoy por las entidades elegidas: no depende del trimestre. Sin filtros de entidad, también lo de las ya cerradas. */
   real: BiRealRevenue;
+  /** La parte de `real` que es de entidades ya cerradas y cuántas son; `null` con un filtro de entidad, de provincia o de estado, o si no hay ninguna. */
+  realClosed: { revenue: BiRealRevenue; organizations: number } | null;
 }
 
 const filterSchemas = {
@@ -61,7 +66,12 @@ export async function loadBiSnapshot(db: Db, filters: BiFilters): Promise<BiSnap
   const organizationIds = new Set(organizations.map((organization) => organization.id));
   const rows = filterInitiatives(allRows, organizationIds, filters);
 
-  const real = sumRealRevenues(organizations.map((organization) => calculateRealRevenueFromLedger(facts.ledgerBalancesByOrganization.get(organization.id) ?? [])));
+  const activeParts = organizations.map((organization) => calculateRealRevenueFromLedger(facts.ledgerBalancesByOrganization.get(organization.id) ?? []));
+  // Las entidades que no están entre las vivas son las cerradas (`archivedAt`): solo cuentan sin un filtro que elija entidades, que no las incluye.
+  const activeIds = new Set(facts.organizations.map((organization) => organization.id));
+  const filteredByEntity = filters.province !== undefined || filters.organizationId !== undefined || filters.health !== undefined;
+  const closedParts = filteredByEntity ? [] : [...facts.ledgerBalancesByOrganization].filter(([organizationId]) => !activeIds.has(organizationId)).map(([, balances]) => calculateRealRevenueFromLedger(balances));
+  const real = sumRealRevenues([...activeParts, ...closedParts]);
 
   return {
     filters,
@@ -75,6 +85,7 @@ export async function loadBiSnapshot(db: Db, filters: BiFilters): Promise<BiSnap
     initiatives: rows,
     projection: summarizeProjection(rows),
     forecast: forecastByQuarter(rows),
-    real
+    real,
+    realClosed: closedParts.length > 0 ? { revenue: sumRealRevenues(closedParts), organizations: closedParts.length } : null
   };
 }

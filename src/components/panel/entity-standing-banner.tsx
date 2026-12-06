@@ -1,4 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
+import { exitBalanceIsClear } from '@/core/entity/standing-rules';
+import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import type { EntityStandingView } from '@/services/entity/standing-view';
@@ -11,6 +13,8 @@ import type { EntityStandingView } from '@/services/entity/standing-view';
  * - **Deuda vencida** (Sprint 5.20c2, decisión 206): se puede pagar desde Liquidaciones, también suspendida, y, si KORUM no ha anunciado el cierre, la
  *   suspensión se levanta sola en cuanto no queda ninguna deuda vencida sin pagar.
  * - **Baja o cierre:** en qué fase está, hasta cuándo se descargan los datos y dónde está cada cosa (registro de actividad, expedientes, Modelo 182 y facturas).
+ *   Si la entidad debe algo a KORUM o tiene contracargos abiertos (Sprint 5.20c3b, decisiones 197 y 216), cuánto, dónde pagarlo y que la baja espera a quedar a 0
+ *   («baja operativa»); ya a 0, durante los 30 días de descarga, el certificado de saldo cero (decisión 217).
  *
  * Componente de servidor: los textos se traducen aquí y no guarda nada en el navegador. El estado no se dice solo con color: cada aviso tiene su titular.
  */
@@ -69,8 +73,24 @@ export async function EntityStandingBanner({ locale, slug, standing }: { locale:
               {t(standing.exit.origin === 'ENTITY' ? 'exit.titleEntity' : 'exit.titleClosure')}
             </p>
             {standing.exit.status === 'NOTICE' && standing.exit.closureEffectiveAt ? <p>{t('exit.notice', { date: date(standing.exit.closureEffectiveAt) })}</p> : null}
-            {standing.exit.status === 'WINDING_DOWN' ? <p>{t('exit.windingDown')}</p> : null}
+            {standing.exit.status === 'WINDING_DOWN' ? (
+              <p data-testid="exit-banner-phase">{t(standing.exit.operational ? `exit.${standing.exit.origin === 'ENTITY' ? 'operational' : 'operationalClosure'}${standing.certificateAvailable ? 'Clear' : ''}` : 'exit.windingDown')}</p>
+            ) : null}
             {standing.exit.status === 'DOWNLOAD_WINDOW' && standing.exit.downloadEndsAt ? <p className="font-semibold">{t('exit.download', { date: date(standing.exit.downloadEndsAt) })}</p> : null}
+            {standing.balance && standing.balance.debtCents > 0 ? (
+              <p className="font-corp font-bold tabular-nums" data-testid="exit-banner-debt">
+                {t('exit.owes', { amount: formatCents(standing.balance.debtCents, locale) })}{' '}
+                <Link href={{ pathname: `/panel/${slug}/liquidaciones`, hash: 'deudas' }} className={link}>
+                  {t('exit.pay')}
+                </Link>
+              </p>
+            ) : null}
+            {standing.balance && standing.balance.openCases > 0 ? <p data-testid="exit-banner-cases">{t('exit.cases', { count: standing.balance.openCases })}</p> : null}
+            {standing.exit.status === 'DOWNLOAD_WINDOW' && standing.balance && !exitBalanceIsClear(standing.balance) ? (
+              <p className="font-semibold" data-testid="exit-banner-held">
+                {t('exit.downloadHeld')}
+              </p>
+            ) : null}
             <p>{t('exit.whatToDownload')}</p>
             <ul className="flex flex-wrap gap-x-4">
               <li>
@@ -88,6 +108,13 @@ export async function EntityStandingBanner({ locale, slug, standing }: { locale:
                   {t('exit.links.model182')}
                 </Link>
               </li>
+              {standing.certificateAvailable ? (
+                <li>
+                  <a href={`/api/panel/saldo-cero?${new URLSearchParams({ org: slug, lang: locale }).toString()}`} className={link} data-testid="exit-banner-certificate">
+                    {t('exit.certificate')}
+                  </a>
+                </li>
+              ) : null}
             </ul>
             {standing.exit.cancellable ? (
               <Link href={`/panel/${slug}/ajustes#baja`} className={`${link} self-start`}>

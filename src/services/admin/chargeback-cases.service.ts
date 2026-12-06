@@ -68,6 +68,8 @@ export interface ChargebackCaseView {
   resultNotified: boolean;
   /** Algo se le podría reclamar, pero su liquidación aún no se ha enviado: reclamarlo espera (auditoría financiera del sprint). */
   claimWaitsPayout: boolean;
+  /** La entidad ya está cerrada y algo de ese dinero le llegó: no se le puede reclamar desde la plataforma (Sprint 5.20c3b, decisión 217). */
+  entityClosed: boolean;
   /** Consultas que la entidad ha escrito a KORUM citando la referencia del caso. */
   entityMessages: number;
   allowedOutcomes: ChargebackOutcomeKey[];
@@ -92,7 +94,7 @@ export const CHARGEBACK_LIST_LIMIT = 100;
 const CASE_SELECT = {
   id: true, kind: true, status: true, contributionId: true, initiativeId: true, organizationId: true, chargedCents: true, amountCents: true, claimableCents: true, fromEscrow: true, feeCents: true,
   chargedAt: true, openedAt: true, entityAskedAt: true, resultNotifiedAt: true, outcome: true, claimReason: true, claimedCents: true, explanation: true, resolvedAt: true,
-  organization: { select: { name: true } },
+  organization: { select: { name: true, archivedAt: true } },
   initiative: { select: { title: true } },
   contribution: { select: { paycometOrder: true, type: true } }
 } as const;
@@ -154,9 +156,10 @@ export async function loadChargebackCases(db: Db, focusId: number | null = null,
     feeCents: row.feeCents,
     entityAsked: row.entityAskedAt !== null,
     resultNotified: row.resultNotifiedAt !== null,
-    claimWaitsPayout: row.status === 'OPEN' && claimable(row) && !delivered(row),
+    claimWaitsPayout: row.status === 'OPEN' && claimable(row) && row.organization.archivedAt === null && !delivered(row),
+    entityClosed: row.status === 'OPEN' && claimable(row) && row.organization.archivedAt !== null,
     entityMessages: messages.get(row.id) ?? 0,
-    allowedOutcomes: allowedOutcomes(row.kind, row.claimableCents, row.amountCents === row.chargedCents, delivered(row)),
+    allowedOutcomes: allowedOutcomes(row.kind, row.claimableCents, row.amountCents === row.chargedCents, delivered(row), row.organization.archivedAt !== null),
     outcome: row.outcome,
     claimReason: row.claimReason,
     claimedCents: row.claimedCents,
@@ -184,12 +187,19 @@ export async function resolveChargebackCase(
   const decision = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'chargeback.resolve', now);
-    const found = await tx.chargebackCase.findUnique({ where: { id: caseId }, select: { id: true, status: true, kind: true, chargedCents: true, amountCents: true, claimableCents: true, fromEscrow: true, contribution: { select: { type: true } }, organizationId: true, initiativeId: true, contributionId: true } });
+    const found = await tx.chargebackCase.findUnique({ where: { id: caseId }, select: { id: true, status: true, kind: true, chargedCents: true, amountCents: true, claimableCents: true, fromEscrow: true, contribution: { select: { type: true } }, organizationId: true, initiativeId: true, contributionId: true, organization: { select: { archivedAt: true } } } });
     if (!found) throw new ChargebackDecisionError('NOT_FOUND');
     if (found.status !== 'OPEN') throw new ChargebackDecisionError('NOT_OPEN');
     // Reclamar solo lo que ya salió hacia la entidad: si su liquidación aún se está enviando (o falló), espera. Solo hace falta mirarlo al reclamar.
     const delivered = decision.outcome === 'CLAIMED_FROM_ENTITY' && (await isDelivered(tx, caseOrigin(found)));
-    if (!allowedOutcomes(found.kind, found.claimableCents, found.amountCents === found.chargedCents, delivered).includes(decision.outcome)) throw new ChargebackDecisionError('OUTCOME_NOT_ALLOWED', ['outcome']);
+    // Una entidad ya cerrada no recibe reclamaciones desde la plataforma (decisión 217): su panel ya no existe y no podría pagarla ni discutirla. Al reclamar, con
+    // la fila de la entidad bloqueada como la bloquea su cierre: un cierre a la vez o termina antes (y aquí se ve) o espera a que nazca la deuda (y no cierra).
+    let closed = found.organization.archivedAt !== null;
+    if (decision.outcome === 'CLAIMED_FROM_ENTITY') {
+      await tx.organization.updateMany({ where: { id: found.organizationId }, data: { updatedAt: now } });
+      closed = (await tx.organization.findUniqueOrThrow({ where: { id: found.organizationId }, select: { archivedAt: true } })).archivedAt !== null;
+    }
+    if (!allowedOutcomes(found.kind, found.claimableCents, found.amountCents === found.chargedCents, delivered, closed).includes(decision.outcome)) throw new ChargebackDecisionError('OUTCOME_NOT_ALLOWED', ['outcome']);
     const claimedCents = decision.outcome === 'CLAIMED_FROM_ENTITY' ? found.claimableCents : null;
     const claimReason = decision.outcome === 'CLAIMED_FROM_ENTITY' ? decision.reason : null;
     // La entidad solo recibe el resultado si el caso le afecta (algo de ese dinero le llegó); consta que se le avisó solo si salió algún email. Se escribe antes

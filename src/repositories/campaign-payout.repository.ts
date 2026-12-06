@@ -1,3 +1,4 @@
+import { OPEN_EXIT_STATUSES } from '@/core/entity/standing-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { READINESS_INITIATIVE_SELECT } from '@/services/payouts/payout-readiness';
@@ -41,7 +42,7 @@ const PAYOUT_VIEW = {
 
 export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'payout.read', targetType: 'Organization' });
-  const [organization, ready, history, charges, chargeTotals, debts, closedBreaches, debtPayments, fundPending, debtSuspended] = await Promise.all([
+  const [organization, ready, history, charges, chargeTotals, debts, closedBreaches, debtPayments, fundPending, debtSuspended, leaving] = await Promise.all([
     db.organization.findUniqueOrThrow({
       where: { id: organizationId },
       select: {
@@ -146,9 +147,11 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
     // Una liquidación del Fondo pedida también descuenta la deuda (Sprint 5.20c2b): mientras espera firmas, «Descontad toda la deuda» no se cambia.
     db.activityFundPayout.count({ where: { organizationId, status: 'PENDING_DOUBLE_CHECK' } }),
     // Suspendida por una deuda vencida, cada liquidación descuenta primero toda la deuda que quepa (decisión 207).
-    hasDebtSuspension(db, organizationId)
+    hasDebtSuspension(db, organizationId),
+    // Con la baja pedida o el cierre anunciado, también (Sprint 5.20c3b, decisión 215).
+    db.organizationExit.count({ where: { organizationId, status: { in: [...OPEN_EXIT_STATUSES] } } })
   ]);
-  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all }, debts, closedBreaches, debtPayments, fundPayoutPending: fundPending > 0, debtSuspended };
+  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all }, debts, closedBreaches, debtPayments, fundPayoutPending: fundPending > 0, debtSuspended, leaving: leaving > 0 };
 }
 
 /** Enlace de firma vigente de esta persona para la liquidación (para decirle que ya lo tiene en su email y hasta cuándo vale). */

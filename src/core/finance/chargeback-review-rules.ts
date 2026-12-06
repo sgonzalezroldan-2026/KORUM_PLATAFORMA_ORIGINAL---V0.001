@@ -71,10 +71,11 @@ export function claimableCentsOf(input: { kind: ChargebackCaseKindKey; inReviewC
  * solo se registra si lo que está en revisión es el cobro entero (`wholeCharge`): si no, al llegar el contracargo el resto se deshizo de campañas abiertas, de
  * la bolsa del comercio o de los ingresos de KORUM, y devolverlo ahí espera a saber cómo avisa PAYCOMET de una disputa ganada (Sprint 6.1b). La base de datos
  * aplica la misma regla. Reclamar, además, solo cuando ese dinero ya salió hacia la entidad (`delivered`: su liquidación se envió; una aprobada, enviándose o
- * fallida aún no le ha llegado, y reclamarlo sería cobrarle lo que quizá nunca reciba).
+ * fallida aún no le ha llegado, y reclamarlo sería cobrarle lo que quizá nunca reciba). Nunca a una entidad ya cerrada (`entityClosed`, Sprint 5.20c3b, decisión
+ * 217): su caso se cierra como ganado o lo asume KORUM y, si hubo engaño, KORUM lo reclama fuera de la plataforma con la copia bloqueada.
  */
-export function allowedOutcomes(kind: ChargebackCaseKindKey, claimableCents: number, wholeCharge: boolean, delivered: boolean): ChargebackOutcomeKey[] {
-  return CHARGEBACK_OUTCOMES.filter((outcome) => (outcome === 'WON' ? wholeCharge : outcome === 'CLAIMED_FROM_ENTITY' ? kind === 'SETTLED' && claimableCents > 0 && delivered : true));
+export function allowedOutcomes(kind: ChargebackCaseKindKey, claimableCents: number, wholeCharge: boolean, delivered: boolean, entityClosed: boolean): ChargebackOutcomeKey[] {
+  return CHARGEBACK_OUTCOMES.filter((outcome) => (outcome === 'WON' ? wholeCharge : outcome === 'CLAIMED_FROM_ENTITY' ? kind === 'SETTLED' && claimableCents > 0 && delivered && !entityClosed : true));
 }
 
 /** Asiento del cierre. `amountCents` es lo que estaba en revisión y `claimedCents`, lo reclamado (solo al reclamar). */

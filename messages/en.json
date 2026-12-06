@@ -1175,7 +1175,9 @@
           "reason": "Reason",
           "deadline": "Deadline to put it right",
           "effective": "Closure date",
-          "downloadUntil": "You can download your data until"
+          "downloadUntil": "You can download your data until",
+          "debt": "What you owe KORUM",
+          "openCases": "Open chargebacks"
         },
         "reasons": {
           "FRAUD": "Signs of fraudulent use of the platform",
@@ -1243,12 +1245,24 @@
           "body": "A person who signs for {organization} has cancelled the request to leave.",
           "next": "You stay on KORUM as before and can publish again."
         },
+        "exitOperational": {
+          "subject": "{organization}: leaving KORUM waits until you owe nothing",
+          "preheader": "Everything that was running has ended.",
+          "title": "Leaving, on hold",
+          "body": "Everything {organization} had running on KORUM has now ended, but the organisation still owes KORUM something or has open chargebacks.",
+          "next": "Until it is down to 0, the organisation is “leaving, on hold”: nothing new is published and the dashboard stays open so you can pay and download your data. As soon as you owe nothing and no chargeback is open, the 30 days to download your data will start without you having to do anything; after that the account closes."
+        },
+        "exitDebt": {
+          "waits": "What is owed to KORUM is not written off on leaving: leaving does not end until the organisation owes nothing and has no open chargebacks, with no time limit. Meanwhile, every remaining payout deducts as much of the debt as fits.",
+          "pay": "You can pay it from Payouts, in the dashboard, by card or Bizum, all at once or in parts. If you need an arrangement (instalments or more time), write to KORUM from the priority inbox in the dashboard.",
+          "cases": "An open chargeback ends when the dispute is settled. If KORUM loses it and that money reached the organisation, it can be claimed from the organisation as a debt, including now."
+        },
         "downloadWindow": {
           "subject": "{organization}: 30 days to download your data",
           "preheader": "Everything that was running has ended.",
           "title": "Download your data",
           "body": "Everything {organization} had running on KORUM has now ended.",
-          "next": "From the dashboard you can download the activity log, the files of your campaigns and payouts, the Form 182 file and your invoices. After that, access to the dashboard closes and your page stops being public."
+          "next": "From the dashboard you can download the activity log, the files of your campaigns and payouts, the Form 182 file, your invoices and the certificate that you owe KORUM nothing. After that, access to the dashboard closes and your page stops being public."
         },
         "closed": {
           "subject": "{organization}: your KORUM account has been closed",
@@ -4165,12 +4179,16 @@
           "ENTITY": {
             "NOTICE": "You have asked to leave.",
             "WINDING_DOWN": "You have asked to leave. Whatever is running is ending.",
-            "DOWNLOAD_WINDOW": "You have asked to leave. You can download your data until {date}."
+            "DOWNLOAD_WINDOW": "You have asked to leave. You can download your data until {date}.",
+            "OPERATIONAL": "You have asked to leave. Everything that was running has ended: leaving waits until you owe KORUM nothing and have no open chargebacks (“leaving, on hold”).",
+            "OPERATIONAL_CLEAR": "You have asked to leave. You no longer owe KORUM anything and have no open chargebacks that can be claimed from you: we will email you when the 30 days to download your data begin."
           },
           "CLOSURE": {
             "NOTICE": "KORUM has announced the closure of your account.",
             "WINDING_DOWN": "KORUM is closing your account. Whatever is running is ending.",
-            "DOWNLOAD_WINDOW": "KORUM is closing your account. You can download your data until {date}."
+            "DOWNLOAD_WINDOW": "KORUM is closing your account. You can download your data until {date}.",
+            "OPERATIONAL": "KORUM is closing your account. Everything that was running has ended: the closure waits until you owe KORUM nothing and have no open chargebacks.",
+            "OPERATIONAL_CLEAR": "KORUM is closing your account. You no longer owe KORUM anything and have no open chargebacks that can be claimed from you: we will email you when the 30 days to download your data begin."
           }
         },
         "help": "Whatever is running ends under its own rules and then you have 30 days to download your data.",
@@ -4184,10 +4202,12 @@
             "closed": "After that, access to the dashboard closes, the page stops being public and the ideas, enquiries, volunteers, images and what you published for each business are deleted.",
             "kept": "KORUM keeps what the law requires it to keep (money movements, signatures and invoices) and a locked copy of your donors’ tax data and your activity log, unused except for a claim, an authority or if you ask us for it.",
             "cancel": "Until the 30 days start, any of the people who sign can cancel it.",
-            "suspended": "Asking to leave does not lift the suspension: whatever is running stays on hold until it is cleared up."
+            "suspended": "Asking to leave does not lift the suspension: whatever is running stays on hold until it is cleared up.",
+            "debt": "What you owe KORUM is not written off on leaving: from the moment you ask, every payout deducts as much of the debt as fits, and leaving does not end until you owe nothing and have no open chargebacks (“leaving, on hold”, with no time limit)."
           },
           "confirm": "I understand what happens and I want to ask for the entity to leave.",
-          "submit": "Ask to leave"
+          "submit": "Ask to leave",
+          "acknowledge": "On behalf of the organisation, I acknowledge what it owes KORUM and its responsibility for the open chargebacks, and that leaving does not end until it is down to 0."
         },
         "cancel": {
           "open": "Cancel the request to leave",
@@ -4211,7 +4231,45 @@
           "TOO_LATE": "The 30 days to download the data have started: the request to leave can no longer be cancelled.",
           "NOT_CANCELLABLE": "The closure was decided by KORUM: it is not cancelled from the dashboard.",
           "NOT_FOUND": "There is no request to leave.",
+          "DEBT_NOT_ACKNOWLEDGED": "The organisation owes KORUM something or has open chargebacks: check what is outstanding and tick the box that acknowledges it.",
+          "BALANCE_CHANGED": "What you have outstanding with KORUM changed while you had the page open. You now see the current figures: check them and tick the boxes again to request it.",
+          "PAYOUT_PENDING": "It cannot be done while a payout that deducts debt is waiting to be signed, because it would change what is deducted from it: sign it or withdraw it first.",
           "generic": "It could not be done. Try again in a few seconds."
+        },
+        "balance": {
+          "title": "What you still have outstanding with KORUM",
+          "debt": "You owe KORUM {amount}.",
+          "openCases": "{count, plural, one {You have # open chargeback that can be claimed from you.} other {You have # open chargebacks that can be claimed from you.}}",
+          "clear": "You owe KORUM nothing and have no open chargebacks that can be claimed from you.",
+          "inFlight": "A debt payment is still being confirmed or refunded. When it finishes, leaving carries on by itself.",
+          "inFlightBefore": "A debt payment is still being confirmed or refunded. When it finishes, you will see here whatever is still outstanding.",
+          "chargePending": "The charge for the refunds of a cancelled or refunded sale is still to be worked out. Once it is raised you will see it under Payouts; until then the zero-balance certificate cannot be issued.",
+          "chargePendingBefore": "The charge for the refunds of a cancelled or refunded sale is still to be worked out: it will be a debt with KORUM, which is not written off when you leave. Once it is raised you will see it under Payouts.",
+          "waits": "Leaving does not end until you owe KORUM nothing and have no open chargebacks, with no time limit. Meanwhile, every payout deducts as much of the debt as fits.",
+          "waitsBefore": "If you ask to leave, it does not end until you owe KORUM nothing and have no open chargebacks, with no time limit, and from the moment you ask, every payout deducts as much of the debt as fits.",
+          "pay": "Pay what you owe",
+          "agreement": "Ask for an arrangement",
+          "keep": "While anything is outstanding, and afterwards for the legal periods (4 to 6 years), KORUM keeps what it needs to claim it or to defend itself (Article 17.3.e of the General Data Protection Regulation).",
+          "keepAfter": "For the legal periods (4 to 6 years), KORUM keeps what it needs to handle a claim or to defend itself (Article 17.3.e of the General Data Protection Regulation).",
+          "certificate": "Download the zero-balance certificate"
+        },
+        "certificatePdf": {
+          "fileName": "zero-balance-certificate-{date}.pdf",
+          "title": "Zero-balance certificate",
+          "intro": "The KORUM platform certifies that, as of {date}, {legalName} ({entity}) owes KORUM nothing and has no open chargebacks that can be claimed from it.",
+          "sections": {
+            "facts": "Details",
+            "notes": "Notes"
+          },
+          "issuer": "Issued by",
+          "entity": "Organisation",
+          "taxId": "Tax ID",
+          "asOf": "Situation as of",
+          "debt": "Debt with KORUM",
+          "cases": "Open chargebacks that can be claimed from it",
+          "casesNone": "none",
+          "dispute": "This certificate states the situation at that date and time. A person who paid can still claim a payment back through their card (a chargeback). If that happens before the organisation’s account closes, it is handled as the terms for organisations say (point 7.4). If it happens afterwards, KORUM will no longer claim it from the organisation through the platform; only if there was deceit could it claim it by other means.",
+          "generated": "Generated on {date}."
         }
       },
       "suspendedReadOnly": "The entity is suspended: these settings cannot be changed while it lasts. The holder’s documents, the signing team and leaving are still open. See the notice above.",
@@ -5080,7 +5138,8 @@
         "REFUND_UNDER_REVIEW": "The unspent part of some vouchers in this campaign has not been refunded yet, or KORUM is reviewing it. You do not need to do anything and nothing is deducted from you: you will be able to settle once it is resolved.",
         "CHARGE_TAKES_ALL": "The refunds the organisation pays for in this sale take everything that was left: there is nothing to send. The platform will close the sale on its own, with no signatures, and you will see the charge invoice and anything left to pay here.",
         "DEBT_TAKES_ALL": "What the organisation owes KORUM takes everything left: there is nothing to send. The platform will close the payout on its own, with no signatures, and the amount deducted will appear in the payout history.",
-        "EXEMPT_SUSPENDED": "With the organisation or the campaign suspended, this 0% campaign cannot be paid out: it is put on hold and, unless KORUM releases it, it is refunded to those who contributed. Its money never pays debts, not even under a suspension only for an overdue debt."
+        "EXEMPT_SUSPENDED": "With the organisation or the campaign suspended, this 0% campaign cannot be paid out: it is put on hold and, unless KORUM releases it, it is refunded to those who contributed. Its money never pays debts, not even under a suspension only for an overdue debt.",
+        "PAYOUT_SUSPENDED": "With the organisation or the campaign suspended, this campaign cannot be paid out and automatic delivery does not reach it: it is put on hold until KORUM lifts the suspension or allows it to be paid out and, if not, it is refunded to those who contributed."
       },
       "blockerCta": {
         "SPONSORS_PENDING": "Review the local businesses",
@@ -5409,6 +5468,7 @@
         },
         "ownRules": "These thresholds are your organisation’s own: KORUM may set them, stricter or more lenient than the general ones, according to the risk of the organisation and its debts (terms for organisations, point 7.6). If you disagree, write to us through the priority inbox.",
         "suspendedForDebt": "While the organisation is suspended for an overdue debt, each payout (from a campaign, an event or a voucher sale, or from the Activity Fund, including the automatic delivery) first deducts all the debt that fits, except that of a 0% campaign, which never pays debts: it is put on hold as with any suspension and, unless KORUM releases it, it is refunded to those who contributed. What is left only reaches your account if that leaves no overdue debts and the suspension is lifted.",
+        "leaving": "With the request to leave made or the closure announced by KORUM, every payout (of a campaign, an event or a voucher sale, or of the Activity Fund, including automatic delivery) deducts as much of the debt as fits, except that of a 0% campaign, which never pays debts. Leaving does not end until you owe nothing and have no open chargebacks.",
         "breachReason": "Reason: {reason}",
         "breachReasons": {
           "EXEMPT_PURPOSE_MISUSE": "the money from a 0% campaign did not go to the purpose you declared",
@@ -5839,13 +5899,22 @@
         "notice": "The closure starts on {date}. Until then you carry on as now.",
         "windingDown": "Nothing new is published. Whatever is running ends under its own rules; when everything has ended, you will have 30 days to download your data.",
         "download": "You can download your data until {date}. After that, access to the dashboard closes and your page stops being public.",
+        "downloadHeld": "The account will not close while anything is outstanding with KORUM (a debt, a chargeback that can be claimed from you, a debt payment still being confirmed or a charge still to be worked out), even after that date: you will still be able to enter the dashboard to pay and download your data.",
         "whatToDownload": "What to download: the activity log, the campaign and payout files, the Form 182 file and your invoices.",
         "links": {
           "audit": "Activity log and files",
           "payouts": "Payouts and invoices",
           "model182": "Form 182"
         },
-        "cancelLink": "Cancel the request to leave"
+        "cancelLink": "Cancel the request to leave",
+        "operational": "Everything that was running has ended, but leaving waits until you owe KORUM nothing and have no open chargebacks (“leaving, on hold”, with no time limit). Meanwhile nothing new is published.",
+        "operationalClosure": "Everything that was running has ended, but the closure waits until you owe KORUM nothing and have no open chargebacks. Meanwhile nothing new is published.",
+        "operationalClear": "Everything that was running has ended and you no longer owe KORUM anything or have open chargebacks that can be claimed from you: we will email you when the 30 days to download your data begin. Meanwhile nothing new is published.",
+        "operationalClosureClear": "Everything that was running has ended and you no longer owe KORUM anything or have open chargebacks that can be claimed from you: we will email you when the 30 days to download your data before the closure begin. Meanwhile nothing new is published.",
+        "owes": "You owe KORUM {amount}.",
+        "cases": "{count, plural, one {You have # open chargeback that can be claimed from you.} other {You have # open chargebacks that can be claimed from you.}}",
+        "pay": "Pay what you owe",
+        "certificate": "Zero-balance certificate"
       }
     }
   },
@@ -6144,7 +6213,8 @@
       "weightedNet": "Weighted net revenue",
       "averageProgress": "Average network progress",
       "percent": "{value}%",
-      "realPenalties": "Plus {amount} in breach penalties (no VAT), which add to the net."
+      "realPenalties": "Plus {amount} in breach penalties (no VAT), which add to the net.",
+      "realClosed": "Includes {amount} from {count, plural, one {# organisation already closed} other {# organisations already closed}}, which no longer appear in the tables or filters."
     },
     "sources": {
       "title": "Where revenue comes from, by source",
@@ -6401,7 +6471,8 @@
         "refundInFlight": "When the chargeback arrived, PAYCOMET had already been asked to refund the surplus of that payment: if it does, that money leaves twice and KORUM loses it. It is posted automatically as soon as PAYCOMET answers; if it does not, it will show up as a stuck refund.",
         "refundedTwice": "PAYCOMET refunded the surplus ({amount}) after the chargeback: that money left twice and KORUM has lost it (already in the ledger).",
         "suspensionLifted": "{count, plural, one {This payment lifted a suspension for an overdue debt automatically and the chargeback does not put it back} other {This payment lifted # suspensions for an overdue debt automatically and the chargeback does not put them back}}: if needed, suspend the organisation again from its 360º profile.",
-        "fullDeductionOff": "This payment switched off “Deduct the whole debt” when it settled the debt, and it does not come back by itself: the organisation is told by email and can ask for it again."
+        "fullDeductionOff": "This payment switched off “Deduct the whole debt” when it settled the debt, and it does not come back by itself: the organisation is told by email and can ask for it again.",
+        "entityClosed": "The organisation was already closed: the debt does not come back and KORUM loses what had been paid (it is already in the ledger). If there was deceit, it is claimed outside the platform using the locked copy."
       },
       "stuckNotice": {
         "CHARGEBACK": "Chargeback for order {order}",
@@ -7141,8 +7212,14 @@
           "status": {
             "NOTICE": "Under notice until {effective}.",
             "WINDING_DOWN": "Ending whatever was running.",
-            "DOWNLOAD_WINDOW": "Download period until {until}."
-          }
+            "DOWNLOAD_WINDOW": "Download period until {until}.",
+            "OPERATIONAL": "Leaving, on hold: nothing is running any more, but it waits until the organisation owes nothing and has no open chargebacks.",
+            "OPERATIONAL_CLEAR": "Leaving, on hold: nothing is outstanding any more. The 30 days to download start on the next run of the daily task.",
+            "OPERATIONAL_CLEAR_SUSPENDED": "Leaving, on hold: nothing is outstanding any more, but the organisation is still suspended. The 30 days to download start when the suspension is lifted."
+          },
+          "debt": "Owes KORUM:",
+          "cases": "{count, plural, one {# open chargeback that can be claimed from it.} other {# open chargebacks that can be claimed from it.}}",
+          "held": "Closure is on hold: something new came up during the download period (a debt or a chargeback that can be claimed from it), and it will not close until everything is settled."
         },
         "blocked": {
           "intro": "Its tax data and activity log are a locked copy: they are only opened for a claim, an authority or because the entity itself asks for its copy, for 24 hours and with a record.",
@@ -8494,6 +8571,7 @@
       "resultSent": "Outcome sent by email to the organisation’s signatories.",
       "resultNotSent": "The outcome did not reach the organisation: it had no signatory to write to.",
       "claimWaitsPayout": "Claiming from the organisation waits until its payout has been sent: while approved, being sent or failed, that money has not reached it yet.",
+      "entityClosed": "This organisation is already closed: nothing can be claimed from it through the platform. The case is closed as won or assumed by KORUM; if there was deceit, KORUM claims it outside the platform using the locked copy of its data.",
       "held": {
         "title": "{count, plural, =0 {Partial refunds on hold} one {# partial refund on hold} other {# partial refunds on hold}}",
         "hint": "The unspent part of some vouchers, or the Piggy Bank handling fee, that has not been sent: its charge received a chargeback or a refund for a different amount, or the payout already shared out the charge. Check it with PAYCOMET and release or cancel it. While it can be resolved here, the voucher sale waits to be settled.",
@@ -10977,7 +11055,8 @@
         "panel_dossier_denied": "Case file PDF download denied",
         "panel_sponsor_invoice_denied": "Upload or opening of a business invoice denied",
         "panel_exempt_evidence_denied": "Denied attempt to upload or open a 0% campaign’s supporting document",
-        "panel_debt_receipt_denied": "Penalty: denied download of its receipt"
+        "panel_debt_receipt_denied": "Penalty: denied download of its receipt",
+        "panel_zero_balance_denied": "Download of the zero-balance certificate denied"
       },
       "double_check": {
         "denied": "Signature denied",
@@ -11131,8 +11210,10 @@
         "closure_effective": "Closure notice period ended",
         "exit_requested": "Entity asked to leave",
         "exit_cancelled": "Entity’s request to leave cancelled",
+        "exit_operational": "Leaving on hold: waits until the organisation owes nothing and has no open chargebacks",
         "exit_download_started": "The 30 days to download the data start",
         "exit_closed": "Entity’s access closed after leaving",
+        "zero_balance_certificate_downloaded": "Zero-balance certificate downloaded",
         "blocked_copy_opened": "Locked copy of a closed entity opened for a claim or an authority",
         "suspension_fund_released": "Activity Fund of a suspended entity released by KORUM",
         "goal_cap_updated": "Organisation’s maximum goal changed",

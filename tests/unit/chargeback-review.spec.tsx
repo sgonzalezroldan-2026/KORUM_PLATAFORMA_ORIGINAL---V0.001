@@ -68,13 +68,16 @@ describe('QA-PAY17 · reglas del contracargo en revisión', () => {
   });
 
   it('reclamar solo existe en lo liquidado con algo que llegó a la entidad; ganar, solo si lo que está en revisión es el cobro entero', () => {
-    expect(allowedOutcomes('SETTLED', 2_500, true, true)).toEqual(['WON', 'ASSUMED_BY_KORUM', 'CLAIMED_FROM_ENTITY']);
-    expect(allowedOutcomes('SETTLED', 0, true, true)).toEqual(['WON', 'ASSUMED_BY_KORUM']);
-    expect(allowedOutcomes('ALREADY_REFUNDED', 0, true, true)).toEqual(['WON', 'ASSUMED_BY_KORUM']);
+    expect(allowedOutcomes('SETTLED', 2_500, true, true, false)).toEqual(['WON', 'ASSUMED_BY_KORUM', 'CLAIMED_FROM_ENTITY']);
+    expect(allowedOutcomes('SETTLED', 0, true, true, false)).toEqual(['WON', 'ASSUMED_BY_KORUM']);
+    expect(allowedOutcomes('ALREADY_REFUNDED', 0, true, true, false)).toEqual(['WON', 'ASSUMED_BY_KORUM']);
+    // Una entidad ya cerrada no recibe reclamaciones desde la plataforma (decisión 217): ganado o lo asume KORUM.
+    expect(allowedOutcomes('SETTLED', 2_500, true, true, true)).toEqual(['WON', 'ASSUMED_BY_KORUM']);
+    expect(allowedOutcomes('SETTLED', 5_000, false, true, true)).toEqual(['ASSUMED_BY_KORUM']);
     // Un comercio con parte del dinero en campañas abiertas o en su bolsa: ese resto ya se deshizo, así que «ganado» no se puede registrar todavía.
-    expect(allowedOutcomes('SETTLED', 5_000, false, true)).toEqual(['ASSUMED_BY_KORUM', 'CLAIMED_FROM_ENTITY']);
+    expect(allowedOutcomes('SETTLED', 5_000, false, true, false)).toEqual(['ASSUMED_BY_KORUM', 'CLAIMED_FROM_ENTITY']);
     // La liquidación aprobada pero aún sin enviar (o fallida): todavía no se reclama a la entidad lo que quizá nunca reciba.
-    expect(allowedOutcomes('SETTLED', 2_500, true, false)).toEqual(['WON', 'ASSUMED_BY_KORUM']);
+    expect(allowedOutcomes('SETTLED', 2_500, true, false, false)).toEqual(['WON', 'ASSUMED_BY_KORUM']);
   });
 
   it('cada cierre vacía la revisión y cuadra: ganado vuelve a PAYCOMET, asumido es pérdida, reclamado es deuda de la entidad y el resto pérdida', () => {

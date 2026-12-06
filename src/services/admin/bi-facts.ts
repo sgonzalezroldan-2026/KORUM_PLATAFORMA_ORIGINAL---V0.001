@@ -252,14 +252,17 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
     db.initiative.findMany({ where: { organization: { archivedAt: null }, status: { in: [...BI_OPEN_STATUSES] } }, orderBy: { id: 'desc' }, select: INITIATIVE_SELECT }),
     // Una venta cancelada entra solo si tiene cargo por las devoluciones que provocó (Sprint 5.20b2): su ingreso, su coste de devolver y lo que KORUM deje de
     // reclamar de su deuda (Sprint 5.20c) son de su fila, como en una venta devuelta. Lo mismo una iniciativa cancelada con una deuda por incumplimiento
-    // (Sprint 5.20c3): la penalización y lo que se deje de reclamar de ella son de su fila.
+    // (Sprint 5.20c3): la penalización y lo que se deje de reclamar de ella son de su fila. Y cualquier otra cancelada con algún apunte en las cuentas del BI
+    // (Sprint 5.20c3b, N64), como la venta que cancela KORUM por una suspensión, cuyas devoluciones no paga la entidad: su pasarela y su coste de devolver bajan
+    // el neto de la entidad y tienen que salir en alguna fila.
     db.initiative.findMany({
       where: {
         organization: { archivedAt: null },
         OR: [
           { status: { notIn: ['BUDGETING', 'CANCELLED', ...BI_OPEN_STATUSES] } },
           { status: 'CANCELLED', entityRefundCharge: { isNot: null } },
-          { status: 'CANCELLED', entityDebts: { some: { origin: 'BREACH' } } }
+          { status: 'CANCELLED', entityDebts: { some: { origin: 'BREACH' } } },
+          { status: 'CANCELLED', ledgerJournals: { some: { entries: { some: { account: { in: [...REAL_REVENUE_ACCOUNTS] } } } } } }
         ]
       },
       orderBy: { id: 'desc' },
@@ -296,7 +299,7 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
   const organizationOfInitiative = new Map<number, string>(visible.map((initiative) => [initiative.id, initiative.organizationId]));
   for (const [initiativeId, sample] of donationSample) {
     const organizationId = organizationOfInitiative.get(initiativeId);
-    if (organizationId === undefined) continue; // Una iniciativa fuera de la vista (borrador, cancelada sin cargo o archivada) no cuenta.
+    if (organizationId === undefined) continue; // Una iniciativa fuera de la vista (borrador, cancelada sin nada en el libro o de una entidad cerrada) no cuenta.
     addSample(platformSample, sample);
     const entity = entitySamples.get(organizationId) ?? { contributions: 0, contributionsWithGuarantee: 0, guaranteeCents: 0 };
     addSample(entity, sample);

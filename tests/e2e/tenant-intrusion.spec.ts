@@ -219,6 +219,10 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
       }
       const medal = await page.request.get(`/api/panel/medalla?orgSlug=${victimEntity.slug}&nivel=plata&tipo=informe&locale=es`, { maxRedirects: 0, headers: sameSite });
       expect.soft(medal.status(), 'informe de medalla').toBe(403);
+      // Certificado de saldo cero (Sprint 5.20c3b): solo de la entidad propia, y sin decir si la otra debe algo.
+      const zeroBalance = await page.request.get(`/api/panel/saldo-cero?org=${victimEntity.slug}&lang=es`, { maxRedirects: 0, headers: sameSite });
+      expect.soft(zeroBalance.status(), 'certificado de saldo cero de B').toBe(403);
+      clean(await zeroBalance.text(), 'certificado de saldo cero de B');
       // Expediente exportable (Sprint 5.8b): el de la consola es solo del Super-Admin; el de una aportación no existe para una entidad (tampoco de las suyas);
       // y el selector del panel, con una campaña de B, dice «no encontrado» sin su título.
       const consoleDossier = await page.request.get(`/api/admin/expediente?expediente=campana:${victim.payoutCampaignId}&lang=es`, { maxRedirects: 0, headers: sameSite });
@@ -316,6 +320,7 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
         `/api/panel/fondo/${victim.fundPayoutId}/justificante?org=${victimEntity.slug}&lang=es`,
         `/api/panel/deudas/${victim.breachDebtId}/justificante?org=${victimEntity.slug}&lang=es`,
         `/api/panel/medalla?orgSlug=${victimEntity.slug}&nivel=plata&tipo=informe&locale=es`,
+        `/api/panel/saldo-cero?org=${victimEntity.slug}&lang=es`,
         `/api/panel/expediente?org=${victimEntity.slug}&expediente=campana:${victim.payoutCampaignId}&lang=es`,
         `/api/admin/expediente?expediente=campana:${victim.payoutCampaignId}&lang=es`,
         `/api/panel/facturas/${victim.korumInvoiceId}?org=${victimEntity.slug}&lang=es`,

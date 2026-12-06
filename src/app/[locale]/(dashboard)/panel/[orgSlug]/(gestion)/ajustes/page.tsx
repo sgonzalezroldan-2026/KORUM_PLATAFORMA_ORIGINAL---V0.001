@@ -4,9 +4,12 @@ import { ApprovalsNoticeProvider } from '@/components/panel/approvals-notice';
 import { EntityAccentForm } from '@/components/panel/entity-accent-form';
 import { EntityBrandPreview } from '@/components/panel/entity-brand-preview';
 import { EntityImageForm } from '@/components/panel/entity-image-form';
-import { EntityExitSection, type ExitSectionState } from '@/components/panel/entity-exit-section';
+import { EntityExitSection, type ExitBalanceState, type ExitSectionState } from '@/components/panel/entity-exit-section';
 import { EntitySettingsForm } from '@/components/panel/entity-settings-form';
 import { KybSection } from '@/components/panel/kyb-section';
+import { exitNeedsAcknowledgement } from '@/core/entity/standing-rules';
+import { debtReference } from '@/core/finance/entity-debt-rules';
+import { formatCents } from '@/core/finance/money';
 import { ParticipationGroupsForm } from '@/components/panel/participation-groups-form';
 import { SignerTeamSection } from '@/components/panel/signer-team-section';
 import { SponsorSettingsSection } from '@/components/panel/sponsor-settings-section';
@@ -47,13 +50,35 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
     getAuthSession(),
     getTranslations({ locale, namespace: 'panel.settings' }),
     getTranslations({ locale, namespace: 'registration.legalForm' }),
-    loadEntityStandingForPanel(getPrisma(), actor, organization.id),
+    loadEntityStandingForPanel(getPrisma(), actor, organization.id, { withBalance: true }),
     getFormatter({ locale })
   ]);
   const exit = standing.exit;
+  // Lo que la entidad tiene pendiente con KORUM (decisiones 197 y 216): se enseña antes de pedir la baja y mientras dura; a 0, el certificado de saldo cero (217).
+  const exitBalance: ExitBalanceState | undefined = standing.balance
+    ? {
+        debtLabel: standing.balance.debtCents > 0 ? formatCents(standing.balance.debtCents, locale) : null,
+        debtCents: standing.balance.debtCents,
+        openCases: standing.balance.openCases,
+        inFlight: standing.balance.paymentsInFlight > 0,
+        chargesPending: standing.balance.chargesPending > 0,
+        agreementReference: standing.balance.oldestDebtId !== null ? debtReference(standing.balance.oldestDebtId) : null,
+        needsAcknowledgement: exitNeedsAcknowledgement(standing.balance)
+      }
+    : undefined;
+  const certificateHref = standing.certificateAvailable ? `/api/panel/saldo-cero?${new URLSearchParams({ org: organization.slug, lang: locale }).toString()}` : null;
   const exitState: ExitSectionState = exit
-    ? { status: exit.status, origin: exit.origin, cancellable: exit.cancellable, suspended: standing.entitySuspension !== null, downloadEndsLabel: exit.downloadEndsAt ? format.dateTime(exit.downloadEndsAt, { dateStyle: 'long', timeZone: 'Europe/Madrid' }) : null }
-    : { status: 'NONE', origin: null, cancellable: false, suspended: standing.entitySuspension !== null, downloadEndsLabel: null };
+    ? {
+        status: exit.status,
+        origin: exit.origin,
+        cancellable: exit.cancellable,
+        suspended: standing.entitySuspension !== null,
+        downloadEndsLabel: exit.downloadEndsAt ? format.dateTime(exit.downloadEndsAt, { dateStyle: 'long', timeZone: 'Europe/Madrid' }) : null,
+        operational: exit.operational,
+        ...(exitBalance ? { balance: exitBalance } : {}),
+        certificateHref
+      }
+    : { status: 'NONE', origin: null, cancellable: false, suspended: standing.entitySuspension !== null, downloadEndsLabel: null, ...(exitBalance ? { balance: exitBalance } : {}), certificateHref: null };
   // El Super-Admin entra al panel para ayudar, pero no cambia los datos ni los documentos de la entidad.
   const logoSrc = data.brand.logoFileId ? publicFileSrc(data.brand.logoFileId) : null;
   const bannerSrc = data.brand.bannerFileId ? publicFileSrc(data.brand.bannerFileId) : null;
