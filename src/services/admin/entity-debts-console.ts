@@ -1,6 +1,7 @@
 import { chargebackReference } from '@/core/finance/chargeback-review-rules';
 import { debtBlocksPublishing, debtReference, debtStage, displayedDebtStage, fullCollectionAt, fullCollectionShownFrom, governingDebt, type DebtAdjustReason, type DebtRules, type DebtStage } from '@/core/finance/entity-debt-rules';
-import type { EntityDebtMovementKind, EntityDebtOrigin } from '@/generated/prisma/enums';
+import { breachHasInvoice } from '@/core/finance/entity-breach-debt-rules';
+import type { EntityBreachKind, EntityBreachReason, EntityDebtMovementKind, EntityDebtOrigin } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 import { loadGlobalDebtRules } from '@/services/debts/entity-debts';
 
@@ -41,8 +42,12 @@ export interface DebtConsoleRow {
   blocksPublishing: boolean;
   blockLifted: boolean;
   settledAt: string | null;
-  /** Factura del cargo (solo las deudas por devoluciones): sin ella, la deuda no se puede rebajar (sí dejar de reclamar). */
+  /** ¿Lleva factura? El cargo por las devoluciones y la comisión que correspondía de una deuda por incumplimiento: rebajarla pide su rectificativa. */
+  invoiced: boolean;
+  /** Su factura, si ya se emitió: sin ella, la deuda no se puede rebajar (sí dejar de reclamar). */
   invoiceNumber: string | null;
+  /** Una deuda por incumplimiento que puso KORUM (Sprint 5.20c3): su tipo, su motivo y la explicación que recibió la entidad. */
+  breach: { kind: EntityBreachKind; reason: EntityBreachReason; explanation: string; capCents: number | null } | null;
   movements: DebtMovementView[];
 }
 
@@ -76,7 +81,12 @@ const ROW_SELECT = {
   settledAt: true,
   organization: { select: { name: true } },
   initiative: { select: { title: true } },
+  breachKind: true,
+  breachReason: true,
+  breachExplanation: true,
+  breachCapCents: true,
   entityRefundCharge: { select: { invoices: { where: { invoiceType: 'F1' as const }, select: { invoiceNumber: true }, take: 1 } } },
+  invoices: { where: { invoiceType: 'F1' as const }, select: { invoiceNumber: true }, take: 1 },
   movements: { orderBy: { id: 'asc' as const }, select: { kind: true, amountCents: true, createdAt: true, reason: true, payoutId: true, fundPayoutId: true, invoice: { select: { invoiceNumber: true } }, debtPayment: { select: { paycometOrder: true } } } }
 } as const;
 
@@ -104,7 +114,7 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
     initiativeId: row.initiativeId,
     initiativeTitle: row.initiative.title,
     origin: row.origin,
-    sourceReference: row.origin === 'REFUND_CHARGE' ? `CD-${row.entityRefundChargeId ?? 0}` : chargebackReference(row.chargebackCaseId ?? 0),
+    sourceReference: row.origin === 'REFUND_CHARGE' ? `CD-${row.entityRefundChargeId ?? 0}` : row.origin === 'CHARGEBACK_CLAIM' ? chargebackReference(row.chargebackCaseId ?? 0) : debtReference(row.id),
     originalCents: row.originalCents,
     outstandingCents: row.outstandingCents,
     noticeAt: row.noticeAt.toISOString(),
@@ -114,7 +124,12 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
     blocksPublishing: debtBlocksPublishing(row, now),
     blockLifted: row.publishBlockLiftedAt !== null,
     settledAt: row.settledAt?.toISOString() ?? null,
-    invoiceNumber: row.entityRefundCharge?.invoices[0]?.invoiceNumber ?? null,
+    invoiced: row.origin === 'REFUND_CHARGE' || (row.origin === 'BREACH' && breachHasInvoice(row.breachKind)),
+    invoiceNumber: row.entityRefundCharge?.invoices[0]?.invoiceNumber ?? row.invoices[0]?.invoiceNumber ?? null,
+    breach:
+      row.origin === 'BREACH' && row.breachKind && row.breachReason && row.breachExplanation
+        ? { kind: row.breachKind, reason: row.breachReason, explanation: row.breachExplanation, capCents: row.breachCapCents }
+        : null,
     movements: row.movements.map((movement) => ({
       kind: movement.kind,
       amountCents: movement.amountCents,

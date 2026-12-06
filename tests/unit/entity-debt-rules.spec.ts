@@ -156,7 +156,7 @@ describe('Decisión 191 · cuánto descuenta cada liquidación', () => {
       ]
     });
     // El asiento abona cada parte a su cuenta: lo reclamado tras el contracargo y el cargo por las devoluciones.
-    expect(collectedByAccount(collection.allocations)).toEqual({ chargesCents: 20_000, claimsCents: 30_000 });
+    expect(collectedByAccount(collection.allocations)).toEqual({ ORG_CHARGES_RECEIVABLE: 20_000, ORG_CLAIMS_RECEIVABLE: 30_000, ORG_BREACH_RECEIVABLE: 0 });
   });
 
   it('«descontad toda la deuda» (decisión 202): todo lo que quepa en cualquier etapa, nunca más de lo que recibiría la entidad ni de lo que se debe', () => {

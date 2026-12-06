@@ -259,6 +259,7 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
   chargebackLossesCents: number;
   refundFeesCents: number;
   debtWriteOffsCents: number;
+  penaltiesCents: number;
   netRevenueCents: number;
 } {
   const balanceOf = (account: LedgerAccount) => assertSafeCents(balances.find((row) => row.account === account)?.balanceCents ?? 0, `saldo de ${account}`);
@@ -274,6 +275,9 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
   // Lo que el Super-Admin da por perdido de un cargo por devoluciones porque la entidad no lo paga (Sprint 5.20c, decisión 193): el ingreso facturado se queda y
   // la pérdida va aquí. (Rebajar un cargo deshace su ingreso, y lo que se deja de reclamar tras un contracargo es pérdida de contracargos.)
   const debtWriteOffsCents = balanceOf('ORG_DEBT_WRITE_OFFS');
+  // Las penalizaciones por incumplimiento (Sprint 5.20c3, decisión 196): indemnizaciones sin IVA, fuera de las 6 fuentes, que suman al neto (netas de lo rebajado).
+  // La comisión que correspondía por incumplimiento ya está en la fuente de los tramos.
+  const penaltiesCents = balanceOf('KORUM_REVENUE_PENALTY');
   return {
     sourcesCents,
     sourcesTotalCents,
@@ -282,7 +286,8 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
     chargebackLossesCents,
     refundFeesCents,
     debtWriteOffsCents,
-    netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents, 'ingreso neto real')
+    penaltiesCents,
+    netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents + penaltiesCents, 'ingreso neto real')
   };
 }
 

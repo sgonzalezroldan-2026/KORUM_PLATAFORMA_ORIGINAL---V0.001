@@ -374,7 +374,7 @@ describe('asientos de cada operación: siempre cuadran y refunden lo cobrado', (
   });
 
   it('la liquidación reparte lo recaudado entre entidad, comisión y pasarela', () => {
-    const lines = payoutApprovalLines(scope, { raisedCents: 583_300, netPaidCents: 561_000, bracketFeeCents: 14_440, maintFeeCents: 0, gatewayInGoalCents: 7_860, entityChargeDeductedCents: 0, debtCollected: { chargesCents: 0, claimsCents: 0 } });
+    const lines = payoutApprovalLines(scope, { raisedCents: 583_300, netPaidCents: 561_000, bracketFeeCents: 14_440, maintFeeCents: 0, gatewayInGoalCents: 7_860, entityChargeDeductedCents: 0, debtCollected: { ORG_CHARGES_RECEIVABLE: 0, ORG_CLAIMS_RECEIVABLE: 0, ORG_BREACH_RECEIVABLE: 0 } });
     assertPostable(lines);
     // Cada importe que retiene KORUM se parte en base y cuota, una cuota por importe: tramo 14.440 = 11.934 + 2.506 (round(14.440 × 21 / 121));
     // pasarela 7.860 = 6.496 + 1.364. La entidad recibe lo mismo (561.000) y la hucha se vacía entera.
@@ -389,7 +389,7 @@ describe('asientos de cada operación: siempre cuadran y refunden lo cobrado', (
     const total = (from: JournalLine[], direction: 'DEBIT' | 'CREDIT') => from.filter((line) => line.direction === direction).reduce((sum, line) => sum + line.amountCents, 0);
     expect(total(lines, 'CREDIT')).toBe(total(lines, 'DEBIT'));
     // Con mantenimiento: 4.900 = 4.050 + 850, con su cuota justo detrás y sin juntar las cuotas (2.506 + 850 + 1.364 por separado).
-    const withMaint = payoutApprovalLines(scope, { raisedCents: 588_200, netPaidCents: 561_000, bracketFeeCents: 14_440, maintFeeCents: 4_900, gatewayInGoalCents: 7_860, entityChargeDeductedCents: 0, debtCollected: { chargesCents: 0, claimsCents: 0 } });
+    const withMaint = payoutApprovalLines(scope, { raisedCents: 588_200, netPaidCents: 561_000, bracketFeeCents: 14_440, maintFeeCents: 4_900, gatewayInGoalCents: 7_860, entityChargeDeductedCents: 0, debtCollected: { ORG_CHARGES_RECEIVABLE: 0, ORG_CLAIMS_RECEIVABLE: 0, ORG_BREACH_RECEIVABLE: 0 } });
     assertPostable(withMaint);
     expect(withMaint.map((line) => [line.account, line.amountCents])).toEqual([
       ['INITIATIVE_ESCROW', 588_200],

@@ -201,10 +201,12 @@ async function payoutChecks(db: Db, payout: DossierPayoutView, charge: DossierEn
   if (payout.totalSplits > 0 || sentLedger > 0) checks.push({ key: 'payoutSent', recordCents: sentRecord, ledgerCents: sentLedger });
   // Lo descontado del cargo que guarda la venta, frente a lo que el asiento de la aprobación abonó a `ORG_CHARGES_RECEIVABLE` (Sprint 5.20b2).
   if (charge || payout.entityChargeDeductedCents > 0) checks.push({ key: 'entityChargeDeducted', recordCents: charge?.deductedCents ?? 0, ledgerCents: payout.entityChargeDeductedCents });
-  // Lo descontado de las deudas de la entidad (Sprint 5.20c), frente a lo que el asiento abonó a las dos cuentas de lo que debe menos el cargo de esta venta.
+  // Lo descontado de las deudas de la entidad (Sprint 5.20c), frente a lo que el asiento abonó a las cuentas de lo que debe menos el cargo de esta venta; también
+  // las deudas por un incumplimiento (Sprint 5.20c3, `ORG_BREACH_RECEIVABLE`).
   const claimsCredit = await sumLedgerEntries(db, 'ORG_CLAIMS_RECEIVABLE', 'CREDIT', { payoutId: payout.id, kind: 'PAYOUT_APPROVAL' });
   const chargesCredit = await sumLedgerEntries(db, 'ORG_CHARGES_RECEIVABLE', 'CREDIT', { payoutId: payout.id, kind: 'PAYOUT_APPROVAL' });
-  const debtLedger = claimsCredit + chargesCredit - (charge?.deductedCents ?? 0);
+  const breachCredit = await sumLedgerEntries(db, 'ORG_BREACH_RECEIVABLE', 'CREDIT', { payoutId: payout.id, kind: 'PAYOUT_APPROVAL' });
+  const debtLedger = claimsCredit + chargesCredit + breachCredit - (charge?.deductedCents ?? 0);
   if (payout.debtCollectedCents > 0 || debtLedger !== 0) checks.push({ key: 'debtCollected', recordCents: payout.debtCollectedCents, ledgerCents: debtLedger });
   return checks;
 }

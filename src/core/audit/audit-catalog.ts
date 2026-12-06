@@ -34,6 +34,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'api.panel_modelo182_denied',
     'api.panel_payout_invoice_denied',
     'api.panel_payout_invoice_open_denied',
+    'api.panel_debt_receipt_denied',
     'api.panel_sponsor_logo_denied',
     'api.panel_sponsor_invoice_denied',
     'double_check.denied',
@@ -92,6 +93,9 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'entity_debt.written_off',
     'entity_debt.extended',
     'entity_debt.block_lifted',
+    // Deuda manual por un incumplimiento (Sprint 5.20c3, decisión 196) y la descarga del justificante de una penalización.
+    'entity_debt.breach_imposed',
+    'entity_debt.receipt_downloaded',
     // Pago desde el panel y «descontad toda la deuda» (Sprint 5.20c2, decisiones 188, 201 a 203).
     'entity_debt.payment_started',
     'entity_debt.payment_completed',
@@ -401,7 +405,7 @@ export const ANONYMOUS_AUTHOR_ACTIONS: ReadonlySet<string> = new Set(['support.t
  * Lecturas que también puede hacer el Super-Admin (abrir un documento del titular o una factura, descargar un justificante, un expediente, el Modelo 182 o el kit de medallas).
  * La entidad solo las ve cuando las hizo una persona que firma hoy por ella: si no, serían una forma indirecta de ver las consultas de KORUM.
  */
-export const READ_ACTIONS: readonly string[] = ['kyb.document_opened', 'payout.invoice_opened', 'invoice.downloaded', 'activity_fund.receipt_downloaded', 'tax.model182_exported', 'panel.medal_kit_downloaded', 'dossier.downloaded', 'exempt_review.evidence_opened'];
+export const READ_ACTIONS: readonly string[] = ['kyb.document_opened', 'payout.invoice_opened', 'invoice.downloaded', 'activity_fund.receipt_downloaded', 'tax.model182_exported', 'panel.medal_kit_downloaded', 'dossier.downloaded', 'exempt_review.evidence_opened', 'entity_debt.receipt_downloaded'];
 
 /**
  * Sondeos de recursos. La aplicación responde igual a «no existe» y a «es de otra entidad»; el registro de la entidad tampoco los distingue (los dos salen como

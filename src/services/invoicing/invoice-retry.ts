@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { resolveAlert } from '@/core/jobs/ops-alerts';
 import { inTransaction, type Db } from '@/lib/db';
+import { retryEntityBreachInvoiceInTx } from './entity-breach-invoice';
 import { retryEntityChargeInvoiceInTx } from './entity-charge-invoice';
 import { RectificationNotAllowedError, rectifyInvoice } from './invoice.service';
 import type { InvoicingContext } from '@/services/payments/sponsorship-events';
@@ -72,6 +73,10 @@ async function retryOne(db: Db, alert: RetriedAlert, invoicing: InvoicingContext
   // El cargo a la entidad por las devoluciones que provocó (Sprint 5.20b2): sus importes se releen del cargo guardado, que no cambia.
   if (alert.type === 'INVOICE_PENDING' && alert.targetType === 'EntityRefundCharge') {
     return (await inTransaction(db, (tx) => retryEntityChargeInvoiceInTx(tx, id, invoicing, now))) !== 'PENDING';
+  }
+  // La comisión que correspondía de una deuda por incumplimiento (Sprint 5.20c3): su importe se relee de la deuda guardada, que no cambia.
+  if (alert.type === 'INVOICE_PENDING' && alert.targetType === 'EntityDebt') {
+    return (await inTransaction(db, (tx) => retryEntityBreachInvoiceInTx(tx, id, invoicing, now))) !== 'PENDING';
   }
   if (alert.type === 'INVOICE_RECTIFY_PENDING' && rectifyDetailSchema.safeParse(alert.detailJson).data?.cause === 'REFUND') {
     // Un comercio devuelto sin los datos del emisor: su rectificativa sale en cuanto los haya. La de un contracargo la decide el Super-Admin (decisión 182).

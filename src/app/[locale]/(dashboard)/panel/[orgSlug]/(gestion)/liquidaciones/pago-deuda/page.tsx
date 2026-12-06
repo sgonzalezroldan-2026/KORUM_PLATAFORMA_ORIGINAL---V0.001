@@ -87,7 +87,7 @@ export default async function DebtPaymentResultPage({ params, searchParams }: { 
       {result.status === 'COMPLETED' ? (
         <p className="text-sm text-ink-soft" data-testid="debt-result-receipt">
           {/* Si lleva IVA o no depende de a qué deudas fue (N70): el cargo ya lo lleva en su factura; lo reclamado tras un contracargo no lo lleva. */}
-          {result.paid === null ? t('receipt') : `${t('receipt')} ${t(`receiptVat.${result.paid}`)}`}
+          {[t('receipt'), ...result.paid.map((tag) => t(`receiptVat.${tag}`))].join(' ')}
         </p>
       ) : null}
       {result.status === 'PENDING' ? (

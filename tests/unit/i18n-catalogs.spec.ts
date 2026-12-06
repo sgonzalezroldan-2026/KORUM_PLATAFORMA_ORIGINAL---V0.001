@@ -158,8 +158,12 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Deudas de la entidad (Sprint 5.20c): «Factura», «Publicar», «Rectificativa {number}» y «de {amount}» se escriben igual en catalán.
       'admin.debts.fields.invoice', 'admin.debts.fields.publishing', 'admin.debts.movements.rectification', 'panel.payouts.debts.of',
       // Pago de las deudas desde el panel (Sprint 5.20c2): «Bizum» es un nombre propio y «{reference} · {title}: {amount}» es un patrón.
-      'email.debt.paymentReceived.methods.BIZUM', 'panel.payouts.debts.pay.methods.BIZUM', 'panel.payouts.debts.pay.methodsShort.BIZUM', 'panel.payouts.debts.pay.one', 'panel.payouts.debts.payments.methods.BIZUM', 'panel.payouts.debts.result.methods.BIZUM']);
+      'email.debt.paymentReceived.methods.BIZUM', 'panel.payouts.debts.pay.methods.BIZUM', 'panel.payouts.debts.pay.methodsShort.BIZUM', 'panel.payouts.debts.pay.one', 'panel.payouts.debts.payments.methods.BIZUM', 'panel.payouts.debts.result.methods.BIZUM',
+      // Deuda manual y liquidaciones al 0 % (Sprint 5.20c3): «Iniciativa», «liquidada», «Enviada» e «IVA» son iguales en catalán, y «—» no se traduce.
+      'admin.org360.breach.initiative', 'admin.org360.breach.statuses.CLOSED', 'panel.payouts.debts.receipt.initiative', 'panel.payouts.debts.receipt.vat', 'admin.exemptReviews.payouts.status.EXECUTED', 'admin.exemptReviews.payouts.fields.none']);
     const SAME_IN_ENGLISH = new Set(['privacy.export.no',
+      // Liquidaciones al 0 % (Sprint 5.20c3): «—» no se traduce.
+      'admin.exemptReviews.payouts.fields.none',
       // Facturas (Sprint 5.20b): «Total» es igual en inglés y «{number} · {date}» es un patrón.
       'admin.org360.invoices.pdf', 'email.invoice.numberValue', 'invoiceDocument.total',
       // Tarifas aceptadas (Sprint 5.18): el patrón «{from} → {to}» no tiene texto traducible.

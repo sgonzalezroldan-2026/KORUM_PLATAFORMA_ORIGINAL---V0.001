@@ -48,7 +48,12 @@ export const ACCOUNT_RULES: Record<LedgerAccount, AccountRule> = {
   // por entidad, y el coste de devolver que recupera KORUM. La gestión y la pasarela vuelven a sus cuentas de siempre.
   ORG_CHARGES_RECEIVABLE: { nature: 'ASSET', requires: ['organizationId'] },
   REFUND_FEES_RECOVERED: { nature: 'REVENUE', requires: [] },
-  ORG_DEBT_WRITE_OFFS: { nature: 'EXPENSE', requires: ['organizationId'] }
+  ORG_DEBT_WRITE_OFFS: { nature: 'EXPENSE', requires: ['organizationId'] },
+  // Lo que la entidad debe por un incumplimiento de las condiciones que pone el Super-Admin (Sprint 5.20c3, decisión 196), aparte de los cargos y de lo reclamado
+  // tras un contracargo, y la penalización por incumplimiento (sin IVA: indemnización, art. 78.Tres.1.º de la Ley del IVA). La comisión que correspondía va a
+  // `KORUM_REVENUE_BRACKET` con su cuota.
+  ORG_BREACH_RECEIVABLE: { nature: 'ASSET', requires: ['organizationId'] },
+  KORUM_REVENUE_PENALTY: { nature: 'REVENUE', requires: [] }
 };
 
 /** Cuentas que crecen al DEBE. */

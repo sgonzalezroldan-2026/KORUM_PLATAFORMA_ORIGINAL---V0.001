@@ -766,7 +766,7 @@ describe('QA-A03 · firmas, relevos caducados y ficha 360º', () => {
     expect(view.business.initiatives.length).toBeGreaterThan(0);
     for (const row of view.business.initiatives) expect(row.organizationId).toBe('CERVANTES');
     expect(view.business.real.sourcesTotalCents - view.business.real.gatewayNetCostCents - view.business.real.autoBoostExpenseCents - view.business.real.chargebackLossesCents - view.business.real.refundFeesCents).toBe(view.business.real.netRevenueCents);
-    expect(view.business.projection.sourcesTotalCents - view.business.projection.gatewayLossCents - view.business.projection.sunkCostsCents).toBe(view.business.projection.netRevenueCents);
+    expect(view.business.projection.sourcesTotalCents - view.business.projection.gatewayLossCents - view.business.projection.sunkCostsCents + view.business.projection.penaltiesCents).toBe(view.business.projection.netRevenueCents);
   });
 
   it('la lista de entidades trae a todas, incluidas las que esperan revisión', async () => {

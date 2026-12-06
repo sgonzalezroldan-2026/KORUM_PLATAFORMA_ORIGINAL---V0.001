@@ -6,6 +6,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadUserActor } from '@/repositories/actor';
 import { loadActivityFundRows, loadFundReceiptRows } from '@/repositories/activity-fund.repository';
 import { loadCampaignPayoutRows } from '@/repositories/campaign-payout.repository';
+import { loadBreachReceiptRow } from '@/repositories/entity-debt.repository';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
 import { requestFundPayout } from '@/services/sponsors/activity-fund.service';
 import { listContributions } from '@/repositories/contribution.repository';
@@ -327,6 +328,17 @@ describe('Liquidaciones de campañas (Sprint 4.4a)', () => {
     await expect(loadCampaignPayoutRows(db, superadmin, sanJose.orgId)).resolves.toMatchObject({ ready: [], history: [] });
     const deps = { secret: TEST_HMAC_SECRET };
     await expect(requestCampaignPayout(db, deps, withSecondFactor(superadmin), sanJose.orgId, { initiativeId: 1, invoiceFileId: null, purposeConfirmed: true })).rejects.toBeInstanceOf(TenantAccessError);
+  });
+});
+
+describe('Justificante de una penalización (Sprint 5.20c3)', () => {
+  it('el director de Cervantes no lee el justificante de San José; la portería no entra; el Super-Admin lo lee con registro', async () => {
+    await expect(loadBreachReceiptRow(db, cervantes.director, sanJose.orgId, 1)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(loadBreachReceiptRow(db, sanJose.gatekeeper, sanJose.orgId, 1)).rejects.toBeInstanceOf(TenantAccessError);
+    expect((await denied(sanJose.orgId, cervantes.directorId)).some((row) => (row.metadataJson as { attempted?: string } | null)?.attempted === 'entity_debt.receipt')).toBe(true);
+    // San José no tiene penalizaciones: el Super-Admin no encuentra nada, y su lectura queda registrada.
+    await expect(loadBreachReceiptRow(db, superadmin, sanJose.orgId, 1)).resolves.toBeNull();
+    expect(await db.auditLog.count({ where: { action: 'superadmin.access', actorUserId: superadminId, organizationId: sanJose.orgId } })).toBeGreaterThanOrEqual(1);
   });
 });
 

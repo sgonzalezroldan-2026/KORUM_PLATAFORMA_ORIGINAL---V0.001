@@ -2,7 +2,7 @@ import type { Db } from '@/lib/db';
 import { RENEWABLE_ORGANIZATION_WHERE, RENEWAL_EMAILS_WHERE, PAID_RENEWAL_WHERE } from '@/core/sponsors/sponsor-mode-rules';
 import { NOT_LEAVING_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { reportError } from '@/lib/error-reporting';
-import { resumeFundPayouts } from '@/services/payments/activity-fund-payout.service';
+import { emptyFundResume, resumeFundPayouts } from '@/services/payments/activity-fund-payout.service';
 import { chargePledgeCycle } from '@/services/pledges/pledge-billing';
 import { pledgeModeEnabled, retirePledgeCard } from '@/services/pledges/pledge.service';
 import { stopPledgesAndRefund } from '@/services/pledges/pledge-shutdown';
@@ -101,7 +101,7 @@ export const creditPoolExpiryHandler: JobHandler = async ({ db, now, batchSize, 
   const sweep = await sweepSponsorMoney(db, now, batchSize);
   const expiry = await expireCreditPools(db, now, batchSize);
   await resolveAlert(db, 'CREDIT_POOL_EXPIRED:global', now);
-  let resumed = { executed: 0, pending: 0, approved: 0, errors: 0 };
+  let resumed = emptyFundResume();
   let delivered = emptyAutoDeliveryRun();
   let payoutFailure: unknown = null;
   try {
@@ -124,7 +124,7 @@ export const creditPoolExpiryHandler: JobHandler = async ({ db, now, batchSize, 
   return {
     processed: deadlines.tacitlyAdmitted + deadlines.heldReleased + sweep.placed + sweep.pooled + expiry.expired + resumed.executed + delivered.delivered + delivered.signed,
     hasMore: false,
-    detail: { ...deadlines, ...sweep, expired: expiry.expired, toFundCents: expiry.toFundCents, fundErrors: expiry.errors, ...funds, ...blocked, fundPayoutsExecuted: resumed.executed, fundPayoutsPending: resumed.pending, fundPayoutsApproved: resumed.approved, fundPayoutErrors: resumed.errors, fundAutoDelivered: delivered.delivered, fundAutoDeliverySigned: delivered.signed, fundAutoDeliveryPending: delivered.pending, fundAutoDeliveryBlocked: delivered.blocked, fundAutoDeliveryErrors: delivered.errors, fundAutoDeliveryDeferred: delivered.deferred }
+    detail: { ...deadlines, ...sweep, expired: expiry.expired, toFundCents: expiry.toFundCents, fundErrors: expiry.errors, ...funds, ...blocked, fundPayoutsExecuted: resumed.executed, fundPayoutsPending: resumed.pending, fundPayoutsApproved: resumed.approved, fundPayoutsCancelled: resumed.cancelled, fundPayoutErrors: resumed.errors, fundAutoDelivered: delivered.delivered, fundAutoDeliverySigned: delivered.signed, fundAutoDeliveryPending: delivered.pending, fundAutoDeliveryBlocked: delivered.blocked, fundAutoDeliveryErrors: delivered.errors, fundAutoDeliveryDeferred: delivered.deferred }
   };
 };
 

@@ -1,6 +1,8 @@
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { CurrencyText } from '@/components/ui/currency-text';
 import type { BiProjection, BiRealRevenue } from '@/core/finance/bi-summary';
+import { formatCents, type MoneyLocale } from '@/core/finance/money';
+import { isLocale } from '@/i18n/routing';
 
 const CARD = 'korum-trust-vault flex flex-col gap-1 p-4';
 
@@ -10,6 +12,8 @@ const CARD = 'korum-trust-vault flex flex-col gap-1 p-4';
  */
 export function BiSummary({ real, projection }: { real: BiRealRevenue; projection: BiProjection }) {
   const t = useTranslations('admin.kpi');
+  const current = useLocale();
+  const locale: MoneyLocale = isLocale(current) ? current : 'es';
   const { kpis } = projection;
 
   return (
@@ -25,6 +29,11 @@ export function BiSummary({ real, projection }: { real: BiRealRevenue; projectio
             <dd className="font-corp text-2xl font-extrabold text-varsity-navy">
               <CurrencyText cents={real.sourcesTotalCents} />
             </dd>
+            {real.penaltiesCents !== 0 ? (
+              <dd className="text-sm text-ink-soft" data-testid="kpi-real-penalties">
+                {t('realPenalties', { amount: formatCents(real.penaltiesCents, locale) })}
+              </dd>
+            ) : null}
           </div>
           <div className={CARD}>
             <dt className="text-sm font-semibold text-ink-soft">{t('realCosts')}</dt>

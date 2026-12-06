@@ -70,7 +70,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
             </Link>
           </p>
         ) : null}
-        {view.ready.length === 0 && view.history.length === 0 && view.charges.length === 0 && view.debts.debts.length === 0 && view.debts.payments.length === 0 && view.debts.paymentInProgress === null ? (
+        {view.ready.length === 0 && view.history.length === 0 && view.charges.length === 0 && view.debts.debts.length === 0 && view.debts.payments.length === 0 && view.debts.paymentInProgress === null && view.debts.closedBreaches.length === 0 ? (
           <EmptyState
             icon="🏆"
             title={t('empty.title')}

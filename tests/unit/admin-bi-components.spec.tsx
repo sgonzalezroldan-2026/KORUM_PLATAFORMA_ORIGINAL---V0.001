@@ -143,6 +143,15 @@ describe('Regla 02 §10 · diagnóstico 🚨 y 💎 con texto exacto', () => {
     expect(screen.getByText(/¡Peligro Retorno Negativo!/)).toHaveTextContent('🚨 ¡Peligro Retorno Negativo! (-62,50 €) · Ajustar precios');
   });
 
+  it('🚨 con una penalización mayor que la pérdida: enseña el neto que decide el aviso, nunca uno positivo (auditoría financiera del 5.20c3)', () => {
+    // Devuelta: 15,00 € de pasarela por devolver y 50,00 € de penalización. La fila queda en +35,00 €, pero el aviso mira −15,00 €.
+    const emptySources = { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 };
+    const row = buildBiInitiativeRow(facts({ status: 'REFUNDED', settled: { sourcesCents: emptySources, costsCents: 1_500 }, penaltiesCents: 5_000, breachRevenueCents: 5_000 }));
+    expect(row.netRevenueCents).toBe(3_500);
+    renderWithIntl(<InitiativeDiagnosis row={row} />);
+    expect(screen.getByText(/¡Peligro Retorno Negativo!/)).toHaveTextContent('🚨 ¡Peligro Retorno Negativo! (-15,00 €) · Ajustar precios');
+  });
+
   it('💎 Auto-Impulso rentable: texto oficial con lo que falta y el retorno, sin IVA', () => {
     // Tramos 150,00 € = 123,97 € de base (cuota round(15.000 × 21 / 121) = 2.603), menos el IVA de la línea de la pasarela (round(1.500 × 21 / 121) = 260):
     // 12.137 − 10.000 que faltan = +21,37 € (con el IVA dentro eran +50,00 €).
@@ -209,8 +218,11 @@ describe('Regla 02 §10 · real frente a proyectado, separados', () => {
     expect(within(chart).getAllByRole('row').filter((row) => row.hasAttribute('data-source'))).toHaveLength(6);
     expect(within(screen.getByTestId('sources-net-real')).getByText('76,50 €').getAttribute('data-cents')).toBe('7650');
     expect(within(screen.getByTestId('sources-net-projected')).getByText('117,54 €').getAttribute('data-cents')).toBe('11754');
-    // Sin proyección de Auto-Impulso, contracargos, coste por devolver (Sprint 5.20a3) ni deudas que KORUM deja de reclamar (Sprint 5.20c): la columna proyectada lo dice con texto.
+    // Sin proyección de Auto-Impulso, contracargos, coste por devolver (Sprint 5.20a3) ni deudas que KORUM deja de reclamar (Sprint 5.20c): la columna proyectada
+    // lo dice con texto. Las penalizaciones por incumplimiento (Sprint 5.20c3) ya asentadas en campañas abiertas sí suman en ella, como lo ya gastado resta.
     expect(within(chart).getAllByText('No se proyecta')).toHaveLength(4);
+    expect(within(screen.getByTestId('sources-penalties')).getByText('0,00 €')).toBeInTheDocument();
+    expect(within(screen.getByTestId('sources-penalties-projected')).getByText('0,00 €')).toBeInTheDocument();
     expect(within(screen.getByTestId('sources-debt-write-offs')).getByText('0,00 €')).toBeInTheDocument();
   });
 });

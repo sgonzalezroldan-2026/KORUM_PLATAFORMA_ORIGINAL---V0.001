@@ -37,7 +37,10 @@ export const REAL_REVENUE_ACCOUNTS: readonly LedgerAccount[] = [
   // que recupera van a sus cuentas de siempre (`KORUM_REVENUE_TICKET_FEE`, `GATEWAY_FEES_RECOVERED`).
   'REFUND_FEES_RECOVERED',
   // Lo que se deja de reclamar de un cargo por devoluciones porque la entidad no lo paga (Sprint 5.20c, decisión 193): pérdida de KORUM que resta del neto.
-  'ORG_DEBT_WRITE_OFFS'
+  'ORG_DEBT_WRITE_OFFS',
+  // Penalización por incumplimiento que el Super-Admin pone a una entidad (Sprint 5.20c3, decisión 196): una indemnización sin IVA, fuera de las 6 fuentes, que
+  // suma al neto. La comisión que correspondía por incumplimiento va a `KORUM_REVENUE_BRACKET` con su IVA, como cualquier comisión.
+  'KORUM_REVENUE_PENALTY'
 ];
 
 export async function loadGlobalRules(db: Db): Promise<KorumGlobalRulesCents> {
@@ -86,6 +89,12 @@ interface LedgerPerInitiative {
   refundFees: number;
   /** Lo que KORUM deja de reclamar del cargo por las devoluciones de esta venta porque la entidad no lo paga (Sprint 5.20c, decisión 193): una pérdida ya ocurrida. */
   debtWriteOffs: number;
+  /** Penalizaciones por incumplimiento puestas por esta campaña (Sprint 5.20c3, decisión 196), netas de lo rebajado: ingreso sin IVA, fuera de las 6 fuentes. */
+  penalties: number;
+  /** Base de la comisión que correspondía puesta como deuda por incumplimiento (decisión 213), neta de lo rebajado: ya está en `bracketFee`. */
+  breachCommission: number;
+  /** Lo que se deja de reclamar de las deudas por incumplimiento de esta campaña: ya está en `debtWriteOffs`. */
+  breachWriteOffs: number;
   /** Pasarela de los cobros de entradas y de las aportaciones mensuales de Mi Hucha (para su margen). */
   gatewayTicket: number;
   gatewayHucha: number;
@@ -101,7 +110,7 @@ interface LedgerPerInitiative {
 }
 
 const emptyLedger = (): LedgerPerInitiative => ({
-  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, refundFees: 0, debtWriteOffs: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0, debtForgiven: 0
+  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, refundFees: 0, debtWriteOffs: 0, penalties: 0, breachCommission: 0, breachWriteOffs: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0, debtForgiven: 0
 });
 
 const INITIATIVE_SELECT = {
@@ -127,8 +136,13 @@ const FORGIVABLE_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>([
 async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerInitiative>> {
   const entries = await db.escrowLedgerEntry.findMany({
     where: { journal: { initiativeId: { not: null } }, account: { in: [...REAL_REVENUE_ACCOUNTS] } },
-    select: { account: true, direction: true, amountCents: true, journal: { select: { initiativeId: true, kind: true, contribution: { select: { type: true, walletSubscriptionId: true, status: true, overGoalCents: true, overGoalGatewayCents: true, totalChargedCents: true } } } } }
+    select: { journalId: true, account: true, direction: true, amountCents: true, journal: { select: { initiativeId: true, kind: true, contribution: { select: { type: true, walletSubscriptionId: true, status: true, overGoalCents: true, overGoalGatewayCents: true, totalChargedCents: true } } } } }
   });
+  // Los asientos en los que KORUM deja de reclamar una deuda por incumplimiento: su pérdida no es un precio y el 🚨 no la cuenta (`breachWriteOffs`). Se leen
+  // después de los apuntes: el movimiento nace en la transacción de su asiento, así que todo asiento ya leído tiene aquí su movimiento.
+  const breachWriteOffJournals = new Set(
+    (await db.entityDebtMovement.findMany({ where: { kind: 'WRITTEN_OFF', debt: { origin: 'BREACH' } }, select: { journalId: true } })).map((movement) => movement.journalId)
+  );
   const byInitiative = new Map<number, LedgerPerInitiative>();
   for (const entry of entries) {
     const initiativeId = entry.journal.initiativeId;
@@ -138,6 +152,8 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
     // Una rebaja del cargo saca el ingreso de sus cuentas de siempre (gestión, pasarela y coste de devolver recuperados): se cuenta además como decisión. Lo que se
     // deja de reclamar va a `ORG_DEBT_WRITE_OFFS` y lo de un contracargo a `CHARGEBACK_LOSSES`: costes ya gastados, no rebajas.
     if (entry.journal.kind === 'ENTITY_DEBT_ADJUSTMENT' && FORGIVABLE_ACCOUNTS.has(entry.account)) row.debtForgiven -= signed;
+    // La comisión que correspondía de una campaña al 0 % (decisión 213) entra en la cuenta del tramo y su rebaja la saca de ella: ninguna otra deuda lo toca.
+    if (entry.account === 'KORUM_REVENUE_BRACKET' && (entry.journal.kind === 'ENTITY_BREACH_DEBT' || entry.journal.kind === 'ENTITY_DEBT_ADJUSTMENT')) row.breachCommission += signed;
     switch (entry.account) {
       case 'KORUM_REVENUE_GUARANTEE':
         row.guarantee += signed;
@@ -173,6 +189,10 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
         break;
       case 'ORG_DEBT_WRITE_OFFS':
         row.debtWriteOffs -= signed;
+        if (breachWriteOffJournals.has(entry.journalId)) row.breachWriteOffs -= signed;
+        break;
+      case 'KORUM_REVENUE_PENALTY':
+        row.penalties += signed;
         break;
       case 'GATEWAY_FEES_EXPENSE': {
         // Un gasto de pasarela está al debe: sube con cada cobro y baja si se corrige (un contra-asiento también cuenta).
@@ -197,6 +217,12 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
   }
   return byInitiative;
 }
+
+/**
+ * Lo ya asentado en la campaña fuera de sus 6 fuentes y de la pasarela: Auto-Impulso, contracargos, coste por devolver y deudas que no se cobran. Las
+ * penalizaciones por incumplimiento (Sprint 5.20c3, decisión 196) van aparte (`penaltiesCents`): son ingreso de KORUM sin IVA, de ninguna fuente.
+ */
+const sunkCostsOf = (money: LedgerPerInitiative): number => money.autoBoost + money.chargebacks + money.refundFees + money.debtWriteOffs;
 
 export interface BiFacts {
   organizations: BiOrganizationFacts[];
@@ -225,11 +251,16 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
     // Las campañas abiertas entran siempre (proyección y KPIs): el tope solo recorta las ya terminadas, las más antiguas primero.
     db.initiative.findMany({ where: { organization: { archivedAt: null }, status: { in: [...BI_OPEN_STATUSES] } }, orderBy: { id: 'desc' }, select: INITIATIVE_SELECT }),
     // Una venta cancelada entra solo si tiene cargo por las devoluciones que provocó (Sprint 5.20b2): su ingreso, su coste de devolver y lo que KORUM deje de
-    // reclamar de su deuda (Sprint 5.20c) son de su fila, como en una venta devuelta.
+    // reclamar de su deuda (Sprint 5.20c) son de su fila, como en una venta devuelta. Lo mismo una iniciativa cancelada con una deuda por incumplimiento
+    // (Sprint 5.20c3): la penalización y lo que se deje de reclamar de ella son de su fila.
     db.initiative.findMany({
       where: {
         organization: { archivedAt: null },
-        OR: [{ status: { notIn: ['BUDGETING', 'CANCELLED', ...BI_OPEN_STATUSES] } }, { status: 'CANCELLED', entityRefundCharge: { isNot: null } }]
+        OR: [
+          { status: { notIn: ['BUDGETING', 'CANCELLED', ...BI_OPEN_STATUSES] } },
+          { status: 'CANCELLED', entityRefundCharge: { isNot: null } },
+          { status: 'CANCELLED', entityDebts: { some: { origin: 'BREACH' } } }
+        ]
       },
       orderBy: { id: 'desc' },
       take: BI_MAX_INITIATIVES + 1,
@@ -362,13 +393,16 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
           huchaTopupFeeCents: money.topupFee
         },
         costsCents: money.gatewayExpense - money.gatewayRecovered,
-        sunkCostsCents: money.autoBoost + money.chargebacks + money.refundFees + money.debtWriteOffs,
+        sunkCostsCents: sunkCostsOf(money),
         gatewayRetainedCents: payout.gatewayInGoalCents + payout.surplus.surplusGatewayCents,
         gatewayRecoveredCents: money.gatewayRecovered,
         ownFeeGatewayCents: money.gatewayHucha + money.gatewaySponsor,
         coveredOverGoalGatewayCents: money.coveredOverGoalGateway
       },
-      sunkCostsCents: money.autoBoost + money.chargebacks + money.refundFees + money.debtWriteOffs,
+      sunkCostsCents: sunkCostsOf(money),
+      penaltiesCents: money.penalties,
+      breachRevenueCents: money.breachCommission + money.penalties,
+      breachWriteOffsCents: money.breachWriteOffs,
       selfBoostStandingCents: money.autoBoost,
       forgivenDebtCents: money.debtForgiven,
       voucherSale,

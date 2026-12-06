@@ -270,7 +270,7 @@ describe('Sprint 5.19a2 · avisos de la entrega automática', () => {
     expect(claim.text).toContain('no podéis publicar nada nuevo');
     expect(claim.text).not.toContain('reclamó con su tarjeta');
     expect((await render('debt.created', 'es', { payload: { ...(SAMPLES['debt.overdue'] as object) } })).text).toContain('reclamó con su tarjeta');
-    expect(claim.text).toContain('una parte mayor');
+    expect(claim.text).toContain('una parte igual o mayor');
     // Con el bloqueo levantado no dice que no se pueda publicar; con otra deuda más antigua, no promete cuánto se descuenta (lo decide esa, decisión 191).
     const liftedOverdue = await render('debt.overdue', 'es', { payload: { ...(SAMPLES['debt.overdue'] as object), blockLifted: true } });
     expect(liftedOverdue.text).not.toContain('no podéis publicar nada nuevo');
@@ -278,7 +278,7 @@ describe('Sprint 5.19a2 · avisos de la entrega automática', () => {
     // El resumen de la bandeja habla solo de esta deuda: otra vencida sin levantar seguiría bloqueando.
     expect(liftedOverdue.html).toContain('el bloqueo de esta deuda: no os impide publicar');
     const olderOverdue = await render('debt.overdue', 'es', { payload: { ...(SAMPLES['debt.overdue'] as object), older: true } });
-    expect(olderOverdue.text).not.toContain('una parte mayor');
+    expect(olderOverdue.text).not.toContain('una parte igual o mayor');
     expect(olderOverdue.text).toContain('vuestra deuda más antigua');
     const olderCreated = await render('debt.created', 'es', { payload: { ...(SAMPLES['debt.created'] as object), older: true } });
     expect(olderCreated.text).not.toContain('que puede ser toda la liquidación');
@@ -291,6 +291,22 @@ describe('Sprint 5.19a2 · avisos de la entrega automática', () => {
     expect((await render('debt.fullCollection', 'es')).text).toContain('sin poder publicar');
     expect((await render('debt.reminder', 'es')).subject).toContain('Quedan 7 días');
     expect((await render('debt.reminder', 'es', { payload: { ...(SAMPLES['debt.reminder'] as object), daysLeft: 1 } })).subject).toContain('Queda 1 día');
+    // Deuda por incumplimiento (Sprint 5.20c3, decisión 196): dice si es la comisión que correspondía (IVA dentro, con factura) o una penalización (sin IVA,
+    // con justificante), con la explicación de KORUM; en los tres idiomas, sin ninguna variable sin rellenar.
+    const breachExplanation = 'El dinero de la excursión se usó para pintar el gimnasio, según el acta de la junta.';
+    const penalty = await render('debt.created', 'es', { payload: { ...(SAMPLES['debt.created'] as object), origin: 'BREACH', breachKind: 'PENALTY', explanation: breachExplanation } });
+    expect(penalty.text).toContain('Es una penalización');
+    expect(penalty.text).toContain('sin IVA');
+    expect(penalty.text).toContain(breachExplanation);
+    expect(penalty.text).toContain('Incumplimiento de las condiciones');
+    const commission = await render('debt.created', 'es', { payload: { ...(SAMPLES['debt.created'] as object), origin: 'BREACH', breachKind: 'COMMISSION', explanation: breachExplanation } });
+    expect(commission.text).toContain('Lleva el IVA dentro');
+    expect(commission.text).not.toContain('penalización');
+    for (const locale of ['ca', 'en'] as const) {
+      const other = await render('debt.created', locale, { payload: { ...(SAMPLES['debt.created'] as object), origin: 'BREACH', breachKind: 'PENALTY', explanation: breachExplanation } });
+      expect(other.text).toContain(breachExplanation);
+      expect(other.text).not.toMatch(/\{\w+\}/);
+    }
     const all = await render('debt.collected', 'es', { payload: { ...(SAMPLES['debt.collected'] as object), netPaidCents: 0, outstandingCents: 0 } });
     expect(all.text).toContain('cerrado sin firmas');
     expect(all.text).toContain('ya no debéis nada');

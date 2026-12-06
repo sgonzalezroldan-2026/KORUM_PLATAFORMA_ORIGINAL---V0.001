@@ -8,6 +8,7 @@ import type { BiFilters } from '@/core/finance/bi-summary';
 import { authorizeConsoleSession, invoiceAlertKind, isManualInvoiceAlert, requeueTemplateOf, resolvableIdOf } from '@/services/admin/console-alerts.service';
 import { loadConsoleSupport, type ConsoleSupportView } from '@/services/admin/console-support.service';
 import { loadExemptCampaigns, type ExemptCampaignRow } from '@/services/admin/exempt-campaigns';
+import { loadExemptPayouts, type ExemptPayoutRow } from '@/services/admin/exempt-payouts';
 import { countPendingExemptReviews, loadExemptReviewTray, type ExemptReviewTrayItem } from '@/services/admin/exempt-review-tray';
 import { loadGlobalRulesView, loadMedalsView, type GlobalRulesView, type MedalsView } from '@/services/admin/global-rules.service';
 import { loadGoalCaps } from '@/services/admin/goal-cap.service';
@@ -250,12 +251,13 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
 
 /**
  * Campañas al 0 % por revisar (Sprint 5.18a3, decisión 138): las pendientes, con lo que se envió y su justificante, y las que ya recaudan al 0 % con cómo se
- * publicaron y si su texto cambió. Con el segundo factor de la sesión; abrirla queda en la auditoría. Decidir pide además el segundo factor reciente.
+ * publicaron y si su texto cambió, y sus liquidaciones, para comprobar que el dinero fue al destino declarado (Sprint 5.20c3, N32). Con el segundo factor de la
+ * sesión; abrirla queda en la auditoría. Decidir pide además el segundo factor reciente.
  */
-export async function getConsoleExemptReviews(db: KorumPrismaClient, actor: SessionActor): Promise<{ pending: ExemptReviewTrayItem[]; published: ExemptCampaignRow[] }> {
+export async function getConsoleExemptReviews(db: KorumPrismaClient, actor: SessionActor): Promise<{ pending: ExemptReviewTrayItem[]; published: ExemptCampaignRow[]; payouts: ExemptPayoutRow[] }> {
   await authorizeConsoleSession(db, actor, 'console.exempt_reviews', 'Initiative');
-  const [pending, published] = await Promise.all([loadExemptReviewTray(db), loadExemptCampaigns(db)]);
-  return { pending, published };
+  const [pending, published, payouts] = await Promise.all([loadExemptReviewTray(db), loadExemptCampaigns(db), loadExemptPayouts(db)]);
+  return { pending, published, payouts };
 }
 
 /**

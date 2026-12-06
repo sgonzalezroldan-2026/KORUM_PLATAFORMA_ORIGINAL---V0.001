@@ -151,20 +151,35 @@ export async function retryFundPayout(db: KorumPrismaClient, provider: () => Pro
 export const BLOCKED_SPLIT_MESSAGES = [DAY_LIMIT_MESSAGE, 'El cobro está en estado'] as const;
 const blockedSplit = { status: 'FAILED' as const, OR: BLOCKED_SPLIT_MESSAGES.map((message) => ({ errorMessage: { startsWith: message } })) };
 
+/** Resumen de la tarea diaria que reanuda las liquidaciones del Fondo (`resumeFundPayouts`). */
+export interface FundResumeResult {
+  executed: number;
+  pending: number;
+  approved: number;
+  /** Anuladas porque ya no se podían aprobar tal cual (`FUND_CHANGED`, `WINDOW_EXPIRED`, `DEBT_CHANGED`): la entidad las pide de nuevo. */
+  cancelled: number;
+  errors: number;
+}
+
+export const emptyFundResume = (): FundResumeResult => ({ executed: 0, pending: 0, approved: 0, cancelled: 0, errors: 0 });
+
 /**
  * Tarea diaria (Sprint 4.2f, auditoría financiera I2 e I3), cada liquidación por separado: el fallo de una se informa y no deja sin tratar a las demás.
  * - Las que tienen las dos firmas pero no se pudieron aprobar al firmar (un error pasajero, el KYB pendiente) se aprueban ahora; las que no tienen las
  *   dos firmas siguen esperando.
  * - Las aprobadas que no terminaron (un rechazo pasajero de Paycomet, o un reparto desconocido ya resuelto) se reanudan. Las que tienen un reparto de
  *   resultado desconocido o bloqueado esperan a que lo resuelva el Super-Admin (alerta `ACTIVITY_FUND_WINDOW`).
+ * - Las que ya no se pueden aprobar tal cual (el Fondo, la ventana o la deuda cambiaron) se anulan para pedirlas de nuevo y cuentan aparte (`cancelled`, N78).
+ * Con tiempo tasado (`stopAt`): lo que no dé tiempo a tratar hoy sigue pendiente para mañana, en los tres bucles.
  */
-export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: Date, limit: number, signatureSecret?: string, stopAt?: number): Promise<{ executed: number; pending: number; approved: number; errors: number }> {
-  const result = { executed: 0, pending: 0, approved: 0, errors: 0 };
+export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: Date, limit: number, signatureSecret?: string, stopAt?: number): Promise<FundResumeResult> {
+  const result = emptyFundResume();
+  const outOfTime = () => stopAt !== undefined && Date.now() > stopAt;
   // Las que la deuda de la entidad se lleva enteras y no se llegaron a cerrar al pedirlas (Sprint 5.20c2b): se cierran ahora, sin firmas. Si la deuda ya no se
   // las lleva enteras, se anulan; si algo más lo impide, siguen esperando.
   const closable = await db.activityFundPayout.findMany({ where: { status: 'PENDING_DOUBLE_CHECK', closedByDebtAt: { not: null }, autoDeliveredAt: null }, orderBy: { id: 'asc' }, take: limit, select: { id: true } });
   for (const { id } of closable) {
-    if (stopAt !== undefined && Date.now() > stopAt) {
+    if (outOfTime()) {
       result.pending += 1;
       continue;
     }
@@ -172,8 +187,9 @@ export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: 
       if ((await closeFundPayoutByDebt(db, id, now)).approved) result.approved += 1;
       else result.pending += 1;
     } catch (error) {
-      // Lo que hoy lo impide (por ejemplo, otra suspensión) se reintenta mañana: sigue pendiente.
-      result.pending += 1;
+      // Anulada porque la deuda ya no se la lleva entera: ya no está pendiente. Lo que hoy lo impide (por ejemplo, otra suspensión) se reintenta mañana.
+      if (error instanceof ActivityFundError && isStaleFundRejection(error.reason)) result.cancelled += 1;
+      else result.pending += 1;
       if (!(error instanceof ActivityFundError)) {
         result.errors += 1;
         reportError(error, { stage: 'activity-fund-close-by-debt', payoutId: id });
@@ -189,9 +205,14 @@ export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: 
       select: { id: true }
     });
     for (const { id } of waiting) {
+      if (outOfTime()) {
+        result.pending += 1;
+        continue;
+      }
       try {
         if ((await approveFundPayout(db, id, signatureSecret, now)).approved) result.approved += 1;
       } catch (error) {
+        if (error instanceof ActivityFundError && isStaleFundRejection(error.reason)) result.cancelled += 1;
         if (!(error instanceof ActivityFundError)) {
           result.errors += 1;
           reportError(error, { stage: 'activity-fund-approve', payoutId: id });
@@ -207,7 +228,7 @@ export async function resumeFundPayouts(db: Db, provider: PaymentProvider, now: 
   });
   for (const { id } of open) {
     // Con tiempo tasado (la tarea diaria): lo que no dé tiempo a reanudar hoy sigue mañana, sin cortar ningún reparto a medias.
-    if (stopAt !== undefined && Date.now() > stopAt) {
+    if (outOfTime()) {
       result.pending += 1;
       continue;
     }

@@ -90,5 +90,7 @@ export const READINESS_INITIATIVE_SELECT = {
   bracketRateAppliedBps: true,
   overGoalCents: true,
   overGoalGatewayCents: true,
-  firstPayinAt: true
+  firstPayinAt: true,
+  // Una campaña al 0 % con su destino declarado no paga deudas de la entidad (Sprint 5.20c3, decisión 211).
+  exemptPurposeType: true
 } as const;

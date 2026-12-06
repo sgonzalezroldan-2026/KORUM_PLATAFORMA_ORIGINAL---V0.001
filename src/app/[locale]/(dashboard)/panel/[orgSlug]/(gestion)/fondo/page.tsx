@@ -129,7 +129,7 @@ export default async function ActivityFundPage({ params }: { params: Promise<{ l
                   {fund.deposits.map((deposit) => (
                     <li key={deposit.id} className="flex flex-col gap-1 rounded-xl border-2 border-varsity-navy/15 bg-white p-3 md:flex-row md:items-center md:justify-between">
                       <span className="flex flex-col">
-                        <span className="wrap-break-word font-bold text-varsity-navy">{`${deposit.sponsor} · ${t(`levels.${deposit.level}`)}`}</span>
+                        <span className="wrap-break-word font-bold text-varsity-navy">{deposit.level ? `${deposit.sponsor} · ${t(`levels.${deposit.level}`)}` : deposit.sponsor}</span>
                         <span className="text-sm text-ink-soft">
                           {t('deposits.meta', {
                             origin: deposit.origin,

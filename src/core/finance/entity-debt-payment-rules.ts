@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { EntityDebtOrigin } from '@/generated/prisma/enums';
-import { DEBT_RECEIVABLE_ACCOUNT, oldestFirst } from './entity-debt-rules';
+import { DEBT_RECEIVABLE_ACCOUNT, oldestFirst, type DebtReceivableAccount } from './entity-debt-rules';
 import type { JournalLine } from './ledger-accounts';
 import { assertSafeCents } from './money';
 
@@ -76,8 +76,8 @@ export function allocateDebtPayment(amountCents: number, debts: readonly Payable
 export const remainingAfterPayment = (outstandingCents: number, amountCents: number): number => Math.max(0, outstandingCents - amountCents);
 
 /** Suma por cuenta de lo que salda un pago: cada origen tiene la suya. */
-function byReceivable(allocations: DebtPaymentAllocation['allocations']): Map<'ORG_CHARGES_RECEIVABLE' | 'ORG_CLAIMS_RECEIVABLE', number> {
-  const sums = new Map<'ORG_CHARGES_RECEIVABLE' | 'ORG_CLAIMS_RECEIVABLE', number>();
+function byReceivable(allocations: DebtPaymentAllocation['allocations']): Map<DebtReceivableAccount, number> {
+  const sums = new Map<DebtReceivableAccount, number>();
   for (const allocation of allocations) sums.set(DEBT_RECEIVABLE_ACCOUNT[allocation.origin], (sums.get(DEBT_RECEIVABLE_ACCOUNT[allocation.origin]) ?? 0) + allocation.cents);
   return sums;
 }

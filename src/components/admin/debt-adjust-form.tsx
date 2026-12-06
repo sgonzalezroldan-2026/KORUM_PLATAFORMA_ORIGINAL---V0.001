@@ -26,6 +26,7 @@ export function DebtAdjustForm({
   debtId,
   reference,
   origin,
+  invoiced,
   outstandingCents,
   hasInvoice,
   blocksPublishing,
@@ -35,6 +36,8 @@ export function DebtAdjustForm({
   debtId: number;
   reference: string;
   origin: EntityDebtOrigin;
+  /** ¿Lleva factura? El cargo por las devoluciones y la comisión que correspondía de una deuda por incumplimiento (no lo reclamado ni una penalización). */
+  invoiced: boolean;
   outstandingCents: number;
   hasInvoice: boolean;
   blocksPublishing: boolean;
@@ -77,8 +80,8 @@ export function DebtAdjustForm({
   })();
   const amountWrong = action === 'REDUCE' && amountCents === null;
   const dateWrong = action === 'EXTEND' && !(dueOn >= minDay && dueOn <= maxDay);
-  // Un cargo sin factura emitida solo se puede dejar de reclamar: rebajarlo pide su rectificativa (el servidor lo vuelve a comprobar).
-  const needsInvoice = action === 'REDUCE' && origin === 'REFUND_CHARGE' && reason !== '' && reason !== 'UNPAID_WRITE_OFF';
+  // Una deuda con factura sin emitir solo se puede dejar de reclamar: rebajarla pide su rectificativa (el servidor lo vuelve a comprobar).
+  const needsInvoice = action === 'REDUCE' && invoiced && reason !== '' && reason !== 'UNPAID_WRITE_OFF';
   const invoiceMissing = needsInvoice && !hasInvoice;
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -122,7 +125,18 @@ export function DebtAdjustForm({
   }
 
   const explanationError = showErrors && (explanationShort || explanationUnsafe);
-  const reasonHint = action === 'REDUCE' && reason !== '' ? (reason === 'UNPAID_WRITE_OFF' ? 'hintWriteOff' : origin === 'CHARGEBACK_CLAIM' ? 'hintReduceClaim' : hasInvoice ? 'hintReduceInvoice' : 'hintReduceNoInvoice') : null;
+  const reasonHint =
+    action === 'REDUCE' && reason !== ''
+      ? reason === 'UNPAID_WRITE_OFF'
+        ? 'hintWriteOff'
+        : !invoiced
+          ? origin === 'CHARGEBACK_CLAIM'
+            ? 'hintReduceClaim'
+            : 'hintReducePenalty'
+          : hasInvoice
+            ? 'hintReduceInvoice'
+            : 'hintReduceNoInvoice'
+      : null;
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 border-t-2 border-varsity-navy/10 pt-3" aria-label={t('label', { reference })} data-testid={`debt-adjust-${debtId}`}>
       <fieldset className="flex flex-col gap-2">

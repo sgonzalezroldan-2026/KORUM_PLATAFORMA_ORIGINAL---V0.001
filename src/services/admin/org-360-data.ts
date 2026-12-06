@@ -8,6 +8,7 @@ import { maskEmail } from '@/core/panel/team-rules';
 import { daysBefore, RETENTION } from '@/core/privacy/retention-policy';
 import type { Db } from '@/lib/db';
 import { loadBiSnapshot, type BiSnapshot } from './bi-snapshot';
+import { loadBreachCandidates, type BreachCandidate } from './entity-breach-debts.service';
 
 /**
  * Lecturas de la ficha 360º (Sprint 5.2). Quien llama ya pasó `authorizeSuperadmin`. Lo personal sale recortado: el email de quien firma, a medias; el IBAN,
@@ -113,6 +114,8 @@ export interface Org360View {
   business: BiSnapshot;
   /** Suspensión, dinero de lo suspendido y baja o cierre (Sprint 5.10d). */
   standing: OrgStandingView;
+  /** Iniciativas en las que el Super-Admin puede poner una deuda por incumplimiento, con el tope de las de al 0 % (Sprint 5.20c3, decisiones 196 y 213). */
+  breachCandidates: BreachCandidate[];
 }
 
 const hint = (iban: string | null) => {
@@ -127,7 +130,7 @@ const MAX_DIRECT_MESSAGES = 50;
 export async function loadOrganization360(db: Db, organizationId: string, now: Date = new Date()): Promise<Org360View | null> {
   const organization = await db.organization.findUnique({ where: { id: organizationId } });
   if (!organization) return null;
-  const [documents, members, handover, globalConfig, globalCategories, ownCategories, invoices, directMessages, business, standing, exemptSlots] = await Promise.all([
+  const [documents, members, handover, globalConfig, globalCategories, ownCategories, invoices, directMessages, business, standing, exemptSlots, breachCandidates] = await Promise.all([
     db.kybDocument.findMany({ where: { organizationId, replacedAt: null }, orderBy: { id: 'asc' }, select: { id: true, kind: true, createdAt: true } }),
     db.organizationMember.findMany({ where: { organizationId, role: { in: ['DIRECTOR', 'COSIGNER'] }, user: { gdprAnonymizedAt: null } }, orderBy: { id: 'asc' }, select: { id: true, role: true, roleLabel: true, createdAt: true, user: { select: { name: true, email: true, twoFactorEnabled: true } } } }),
     db.signerHandover.findFirst({ where: { organizationId, status: 'INVITED' }, select: { id: true, role: true, expiresAt: true } }),
@@ -140,7 +143,8 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
     db.platformDirectMessage.findMany({ where: { organizationId, createdAt: { gte: daysBefore(now, RETENTION.directMessageDays) } }, orderBy: { id: 'desc' }, take: MAX_DIRECT_MESSAGES, select: { id: true, subject: true, message: true, recipients: true, createdAt: true } }),
     loadBiSnapshot(db, { organizationId }),
     loadOrgStanding(db, organizationId, now),
-    loadOrganizationExemptSlots(db, organizationId, now)
+    loadOrganizationExemptSlots(db, organizationId, now),
+    loadBreachCandidates(db, organizationId)
   ]);
 
   // Una categoría propia con el mismo nombre que una global manda sobre ella (como en el Estudio).
@@ -208,7 +212,8 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
     invoices: invoices.map((invoice) => ({ ...invoice, issuedAt: invoice.issuedAt.toISOString() })),
     directMessages: directMessages.map((row) => ({ id: row.id, subject: row.subject, message: row.message, recipients: row.recipients, sentAt: row.createdAt.toISOString() })),
     business,
-    standing
+    standing,
+    breachCandidates
   };
 }
 

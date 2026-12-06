@@ -1,4 +1,4 @@
-import { collectedByAccount } from '@/core/finance/entity-debt-rules';
+import { collectedByAccount, debtCollectionCreditLines } from '@/core/finance/entity-debt-rules';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
 import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
 import { autoDeliveryDueAt, autoDeliveryIsDue } from '@/core/payouts/auto-delivery-rules';
@@ -167,9 +167,7 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
   // El libro no admite un apunte a cero: si la deuda se lo lleva todo, no hay nada debido a la entidad.
   if (netCents > 0) lines.push({ account: 'ORG_PAYABLE', direction: 'CREDIT', amountCents: netCents, organizationId });
   // Y cada parte de la deuda a la cuenta donde está (decisión 191). Sin IVA: el de un cargo ya se asentó al nacer.
-  const debtByAccount = collectedByAccount(debt.allocations);
-  if (debtByAccount.chargesCents > 0) lines.push({ account: 'ORG_CHARGES_RECEIVABLE', direction: 'CREDIT', amountCents: debtByAccount.chargesCents, organizationId });
-  if (debtByAccount.claimsCents > 0) lines.push({ account: 'ORG_CLAIMS_RECEIVABLE', direction: 'CREDIT', amountCents: debtByAccount.claimsCents, organizationId });
+  lines.push(...debtCollectionCreditLines(collectedByAccount(debt.allocations), organizationId));
   const { journal } = await postJournal(tx, {
     idempotencyKey: `fund:payout-approval:${payoutId}`,
     kind: 'ACTIVITY_FUND_PAYOUT_APPROVAL',

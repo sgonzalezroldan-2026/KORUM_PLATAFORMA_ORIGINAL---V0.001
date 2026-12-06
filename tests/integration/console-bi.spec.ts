@@ -105,7 +105,7 @@ describe('QA-A02 · 6 fuentes y alertas con la semilla, leídas de la base de da
     expect(rows.map((row) => row.id).sort()).toEqual(SEED_INITIATIVE_IDS);
     for (const row of rows) {
       const total = REVENUE_SOURCE_KEYS.reduce((sum, key) => sum + row.sourcesCents[key], 0);
-      expect(total - row.gatewayLossCents - row.sunkCostsCents, `iniciativa ${row.id}`).toBe(row.netRevenueCents);
+      expect(total - row.gatewayLossCents - row.sunkCostsCents + row.penaltiesCents, `iniciativa ${row.id}`).toBe(row.netRevenueCents);
     }
   });
 
@@ -147,7 +147,7 @@ describe('QA-A02 · 6 fuentes y alertas con la semilla, leídas de la base de da
     expect(snapshot.organizations.reduce((sum, row) => sum + row.expectedNetCents, 0)).toBe(snapshot.projection.kpis.expectedNetCents);
     expect(snapshot.organizations.reduce((sum, row) => sum + row.weightedNetCents, 0)).toBe(snapshot.projection.kpis.weightedNetCents);
     expect(snapshot.forecast.reduce((sum, quarter) => sum + quarter.unweightedNetCents, 0)).toBe(snapshot.projection.kpis.expectedNetCents);
-    expect(snapshot.projection.sourcesTotalCents - snapshot.projection.gatewayLossCents - snapshot.projection.sunkCostsCents).toBe(snapshot.projection.netRevenueCents);
+    expect(snapshot.projection.sourcesTotalCents - snapshot.projection.gatewayLossCents - snapshot.projection.sunkCostsCents + snapshot.projection.penaltiesCents).toBe(snapshot.projection.netRevenueCents);
   });
 });
 
@@ -194,7 +194,7 @@ describe('QA-FIN08 · BI y alertas sin IVA (Sprint 5.20a, decisiones 21 y 161)',
       expect(row.gatewayLossCents, `iniciativa ${initiative.id}`).toBe(initiative.absorbsGatewayCostByKorum ? initiative.gatewayFeeCents : vatOf(initiative.gatewayFeeCents));
     }
     const snapshot = await loadBiSnapshot(db, {});
-    expect(snapshot.projection.sourcesTotalCents - snapshot.projection.gatewayLossCents - snapshot.projection.sunkCostsCents).toBe(snapshot.projection.netRevenueCents);
+    expect(snapshot.projection.sourcesTotalCents - snapshot.projection.gatewayLossCents - snapshot.projection.sunkCostsCents + snapshot.projection.penaltiesCents).toBe(snapshot.projection.netRevenueCents);
   });
 
   it('el ejemplo de la Regla 02 §10: con 350,00 € de comisión (289,26 € de base) y 300,00 € por completar, el 💎 no sale', async () => {
@@ -415,7 +415,7 @@ describe('Auditoría 5.1 · campañas que ya no están abiertas, muestra coheren
     // PAYCOMET costó justo lo que la línea: KORUM pierde solo la cuota.
     await gatewayJournal(organization.id, initiative.id, payment.id, 7_862);
     const scope = { organizationId: organization.id, initiativeId: initiative.id };
-    await postJournal(db, { ...scope, idempotencyKey: uniqueId('bi-exenta-liquidada'), kind: 'PAYOUT_APPROVAL', description: 'Liquidación', lines: payoutApprovalLines(scope, { raisedCents: 500_000, netPaidCents: 492_138, bracketFeeCents: 0, maintFeeCents: 0, gatewayInGoalCents: 7_862, entityChargeDeductedCents: 0, debtCollected: { chargesCents: 0, claimsCents: 0 } }) });
+    await postJournal(db, { ...scope, idempotencyKey: uniqueId('bi-exenta-liquidada'), kind: 'PAYOUT_APPROVAL', description: 'Liquidación', lines: payoutApprovalLines(scope, { raisedCents: 500_000, netPaidCents: 492_138, bracketFeeCents: 0, maintFeeCents: 0, gatewayInGoalCents: 7_862, entityChargeDeductedCents: 0, debtCollected: { ORG_CHARGES_RECEIVABLE: 0, ORG_CLAIMS_RECEIVABLE: 0, ORG_BREACH_RECEIVABLE: 0 } }) });
     const row = await rowOf(organization.id, initiative.id);
     expect(row).toMatchObject({ gatewayLossCents: 1_364, assumedGatewayVatCents: 1_364, netRevenueCents: -1_364, isNegativeReturnAlert: false });
     // Si PAYCOMET costó además 1 céntimo más que la línea, esa pérdida ya no es la cuota asumida: enciende el 🚨.

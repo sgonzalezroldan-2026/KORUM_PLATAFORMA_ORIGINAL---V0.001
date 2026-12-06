@@ -222,7 +222,12 @@ export function ActivityFundPending({ orgSlug, payout, canAct }: { orgSlug: stri
             </div>
           ) : canAct && payout.mySlotOpen ? (
             <div className="flex flex-col gap-2">
-              {payout.myChallengeExpiresAt ? <FormAlert tone="success">{tSlots('sent', { date: date(payout.myChallengeExpiresAt) })}</FormAlert> : null}
+              {/* Texto fijo, no un aviso vivo: al pedirla ya lo anuncia el aviso de la página (N73); un segundo `role=status` se oiría dos veces. */}
+              {payout.myChallengeExpiresAt ? (
+                <p className="rounded-xl border-2 border-varsity-emerald bg-emerald-50 p-3 text-sm font-semibold text-emerald-950" data-testid="fund-link-sent">
+                  {tSlots('sent', { date: date(payout.myChallengeExpiresAt) })}
+                </p>
+              ) : null}
               <button
                 type="button"
                 disabled={pending}

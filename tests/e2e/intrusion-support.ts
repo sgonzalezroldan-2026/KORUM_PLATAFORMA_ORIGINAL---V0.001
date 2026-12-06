@@ -2,11 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { APIRequestContext, Page } from '@playwright/test';
+import { CONSOLE_CONFIDENTIALITY_VERSION } from '@/core/admin/console-confidentiality';
 import { academicYearFor } from '@/core/finance/academic-year';
 import { quarterOf } from '@/core/ideas/idea-conversion';
+import { markSessionReauthenticated, verifySuperadminSession } from '@/core/security/verified-actor';
 import { generateTicketCode } from '@/core/support/support-rules';
+import { createPrismaClient } from '@/lib/prisma';
+import { imposeBreachDebt } from '@/services/admin/entity-breach-debts.service';
 import { withE2eDb } from './auth-support';
-import { E2E_SCHEMA } from './e2e-database';
+import { E2E_SCHEMA, e2eBaseDatabaseUrl } from './e2e-database';
 import type { RegisteredEntity } from './panel-support';
 
 /**
@@ -116,6 +120,8 @@ export interface Targets {
   signatureId: number;
   sponsorId: number;
   fundPayoutId: number;
+  /** Deuda por incumplimiento de tipo penalización, con su justificante en PDF (Sprint 5.20c3). */
+  breachDebtId: number;
   handoverId: string;
   gateSessionId: string;
   ticketCode: string;
@@ -136,10 +142,36 @@ export interface Victim extends Targets {
 /** Identificadores bien formados que no existen: la respuesta a algo de otra entidad debe ser la misma que a esto. */
 export function missingTargets(): Targets {
   const none = 2_147_483_000;
-  return { campaignId: none, draftId: none, eventId: none, payoutCampaignId: none, ideaId: none, signatureId: none, sponsorId: none, fundPayoutId: none, handoverId: 'z'.repeat(24), gateSessionId: randomUUID(), ticketCode: generateTicketCode() };
+  return { campaignId: none, draftId: none, eventId: none, payoutCampaignId: none, ideaId: none, signatureId: none, sponsorId: none, fundPayoutId: none, breachDebtId: none, handoverId: 'z'.repeat(24), gateSessionId: randomUUID(), ticketCode: generateTicketCode() };
 }
 
 const fileId = () => randomUUID().replace(/-/g, '').slice(0, 24);
+
+/** Texto de la penalización de B: no puede aparecer en ninguna respuesta a quien ataca. */
+const VICTIM_BREACH_EXPLANATION = 'Penalización de la entidad B por publicar un cartel con datos de familias sin permiso.';
+
+/**
+ * Una penalización por incumplimiento a B, puesta como la pone la consola (Sprint 5.20c3): con un Super-Admin de la prueba que superó el segundo factor hace
+ * un minuto, su asiento, su aviso y su justificante. Un asiento no se puede escribir a mano (el libro lo impide), así que se usa el servicio.
+ */
+async function victimPenalty(organizationId: string, initiativeId: number): Promise<number> {
+  const prisma = createPrismaClient({ connectionString: e2eBaseDatabaseUrl(), schema: E2E_SCHEMA });
+  try {
+    const now = new Date();
+    const id = `intrusion-admin-${randomUUID().slice(0, 12)}`;
+    const email = `${id}@korum.example`;
+    const admin = await prisma.user.create({
+      data: { id, name: 'Super-Admin de la prueba de intrusión', email, canonicalEmail: email, emailVerified: true, isSuperadmin: true, twoFactorEnabled: true, consoleConfidentialityVersion: CONSOLE_CONFIDENTIALITY_VERSION, consoleConfidentialityAcceptedAt: now }
+    });
+    const session = await prisma.session.create({ data: { id: randomUUID(), token: randomUUID(), userId: admin.id, expiresAt: new Date(now.getTime() + 3_600_000) } });
+    await markSessionReauthenticated(prisma, session.id, { secondFactor: true }, new Date(now.getTime() - 60_000));
+    const actor = await verifySuperadminSession(prisma, { userId: admin.id, sessionId: session.id, operation: 'debt.breach' }, now);
+    const outcome = await imposeBreachDebt(prisma, actor, organizationId, { initiativeId, reason: 'OTHER_BREACH', amountCents: 5_000, explanation: VICTIM_BREACH_EXPLANATION, knownDebts: 0 }, now);
+    return outcome.debtId;
+  } finally {
+    await prisma.$disconnect();
+  }
+}
 const order = (prefix: string) => `${prefix}${randomUUID().replace(/-/g, '').slice(0, 14).toUpperCase()}`;
 
 /**
@@ -231,6 +263,8 @@ export async function prepareVictim(entity: RegisteredEntity): Promise<Victim> {
       [`E2E-${invoiceSuffix}`, organizationId, Number(payout.rows[0].id), randomUUID().replace(/-/g, '').repeat(2)]
     );
     const korumInvoiceId = Number(korumInvoice.rows[0].id);
+    // Una penalización por incumplimiento de B en su campaña conseguida (Sprint 5.20c3), con su justificante.
+    const breachDebtId = await victimPenalty(organizationId, payoutCampaignId);
 
     // Un relevo de firmante propuesto y sin aceptar.
     const handoverId = fileId();
@@ -258,8 +292,8 @@ export async function prepareVictim(entity: RegisteredEntity): Promise<Victim> {
       [ticketCode, organizationId]
     );
 
-    const needles = [entity.name, entity.director, entity.cosigner, 'de la entidad B', 'Persona Relevo B', 'comercio-b@comercios.example', 'familia-b@familias.example', authorEmail, signerEmail, entry.email, entry.serial, ticketCode, ...wallets];
-    return { organizationId, campaignId, draftId, eventId, payoutCampaignId, ideaId, signatureId: Number(signature.rows[0].id), sponsorId, fundPayoutId, handoverId, gateSessionId, ticketCode, documentId: Number(document.rows[0].id), kybFileId, invoiceFileId, korumInvoiceId, needles };
+    const needles = [entity.name, entity.director, entity.cosigner, 'de la entidad B', 'Persona Relevo B', 'comercio-b@comercios.example', 'familia-b@familias.example', authorEmail, signerEmail, entry.email, entry.serial, ticketCode, VICTIM_BREACH_EXPLANATION, ...wallets];
+    return { organizationId, campaignId, draftId, eventId, payoutCampaignId, ideaId, signatureId: Number(signature.rows[0].id), sponsorId, fundPayoutId, breachDebtId, handoverId, gateSessionId, ticketCode, documentId: Number(document.rows[0].id), kybFileId, invoiceFileId, korumInvoiceId, needles };
   });
 }
 
@@ -491,6 +525,11 @@ export function consolePayload(name: string, victim: Victim): unknown {
     saveOrgDebtRulesAction: {
       organizationId: victim.organizationId,
       debtRules: { rules: { termDays: 15, fullCollectionDays: 30, smallCents: 100_000_000, inTermBps: 10_000, overdueBps: 10_000 }, expected: null, explanation: 'Motivo escrito por la entidad A contra la entidad B.' }
+    },
+    // Sprint 5.20c3: poner una deuda por incumplimiento a una entidad, solo del Super-Admin verificado.
+    imposeBreachDebtAction: {
+      organizationId: victim.organizationId,
+      debt: { initiativeId: victim.campaignId, reason: 'OTHER_BREACH', amountCents: 10_000_000, explanation: 'Penalización escrita por la entidad A contra la entidad B.', knownDebts: 0 }
     }
   };
   return (

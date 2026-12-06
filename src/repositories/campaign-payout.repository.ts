@@ -41,7 +41,7 @@ const PAYOUT_VIEW = {
 
 export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'payout.read', targetType: 'Organization' });
-  const [organization, ready, history, charges, chargeTotals, debts, debtPayments, fundPending, debtSuspended] = await Promise.all([
+  const [organization, ready, history, charges, chargeTotals, debts, closedBreaches, debtPayments, fundPending, debtSuspended] = await Promise.all([
     db.organization.findUniqueOrThrow({
       where: { id: organizationId },
       select: {
@@ -62,7 +62,7 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
     db.initiative.findMany({
       where: { organizationId, status: 'GOAL_REACHED' },
       orderBy: [{ firstPayinAt: 'asc' }, { id: 'asc' }],
-      select: { ...READINESS_INITIATIVE_SELECT, exemptPurposeType: true, exemptPayeeName: true, payout: { select: { ...PAYOUT_VIEW, signatures: true } } }
+      select: { ...READINESS_INITIATIVE_SELECT, exemptPayeeName: true, payout: { select: { ...PAYOUT_VIEW, signatures: true } } }
     }),
     db.escrowPayout.findMany({
       where: { organizationId, status: { not: 'PENDING_DOUBLE_CHECK' } },
@@ -113,7 +113,27 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
         publishBlockLiftedAt: true,
         initiative: { select: { id: true, title: true, walletEscrowId: true } },
         // La factura del cargo, para decir antes de pagar que el IVA ya va en ella (Sprint 5.20c2, decisión 188).
-        entityRefundCharge: { select: { invoices: { where: { invoiceType: 'F1' }, select: { invoiceNumber: true }, take: 1 } } }
+        entityRefundCharge: { select: { invoices: { where: { invoiceType: 'F1' }, select: { id: true, invoiceNumber: true }, take: 1 } } },
+        // Una deuda por incumplimiento (Sprint 5.20c3): su tipo, su motivo, la explicación de KORUM y, si es una comisión, su factura.
+        breachKind: true,
+        breachReason: true,
+        breachExplanation: true,
+        invoices: { where: { invoiceType: 'F1' }, select: { id: true, invoiceNumber: true }, take: 1 }
+      }
+    }),
+    // Las deudas por incumplimiento ya cerradas (pagadas, cobradas en una liquidación o que KORUM dejó de reclamar), de la más nueva a la más antigua: la entidad
+    // sigue teniendo a mano su factura (con sus rectificativas dentro del mismo PDF) o su justificante (Sprint 5.20c3, revisión extra).
+    db.entityDebt.findMany({
+      where: { organizationId, origin: 'BREACH', settledAt: { not: null } },
+      orderBy: [{ settledAt: 'desc' }, { id: 'desc' }],
+      take: PAYOUT_HISTORY_SHOWN,
+      select: {
+        id: true,
+        breachKind: true,
+        originalCents: true,
+        settledAt: true,
+        initiative: { select: { title: true, walletEscrowId: true } },
+        invoices: { where: { invoiceType: 'F1' }, select: { id: true, invoiceNumber: true }, take: 1 }
       }
     }),
     // Los últimos pagos de deuda desde el panel (Sprint 5.20c2): el que está en curso y los cobrados o devueltos por el banco, con su justificante.
@@ -128,7 +148,7 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
     // Suspendida por una deuda vencida, cada liquidación descuenta primero toda la deuda que quepa (decisión 207).
     hasDebtSuspension(db, organizationId)
   ]);
-  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all }, debts, debtPayments, fundPayoutPending: fundPending > 0, debtSuspended };
+  return { organization, ready, history, charges, chargeTotals: { count: chargeTotals._count._all }, debts, closedBreaches, debtPayments, fundPayoutPending: fundPending > 0, debtSuspended };
 }
 
 /** Enlace de firma vigente de esta persona para la liquidación (para decirle que ya lo tiene en su email y hasta cuándo vale). */

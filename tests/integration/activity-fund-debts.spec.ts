@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { addCalendarDays, DEFAULT_DEBT_RULES, debtDueAt, type DebtRules } from '@/core/finance/entity-debt-rules';
 import { getAccountBalance, getTrialBalance } from '@/core/finance/ledger.service';
 import { reserveInitiativeQuotas } from '@/core/finance/quota-reservation';
+import { checkBreachDebts } from '@/core/jobs/handlers/breach-debt-checks';
 import { checkChargebackCases } from '@/core/jobs/handlers/chargeback-checks';
 import { checkEntityCharges } from '@/core/jobs/handlers/entity-charge-checks';
 import { massRefundHandler } from '@/core/jobs/handlers/mass-refund';
@@ -18,6 +19,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { suspendedOnlyForDebt } from '@/repositories/entity-standing';
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { resolveChargebackCase } from '@/services/admin/chargeback-cases.service';
+import { imposeBreachDebt } from '@/services/admin/entity-breach-debts.service';
 import { adjustEntityDebt } from '@/services/admin/entity-debts-admin.service';
 import { announceClosure, StandingRejectedError, suspendEntity } from '@/services/admin/entity-standing.service';
 import { saveOrganizationDebtRules } from '@/services/admin/org-debt-rules.service';
@@ -312,6 +314,36 @@ describe('QA-PAY27b · el Fondo de actividades paga primero lo que la entidad de
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 
+  it('una deuda por incumplimiento (Sprint 5.20c3) se descuenta también del Fondo, desde su propia cuenta y en el mismo asiento que una reclamación', async () => {
+    const context = await team();
+    const organizationId = context.organization.id;
+    const { later } = await toFund(context);
+    const claim = await claimDebt(organizationId, 2_500, later);
+    const closed = await createInitiative(db, organizationId, { status: 'CLOSED', format: 'BUDGET', goalCents: 100_000, raisedCents: 100_000, title: 'Fiesta de invierno' });
+    const { actor: admin } = await verifiedSuperadmin(db, later, 'debt.breach');
+    const penalty = await imposeBreachDebt(db, admin, organizationId, { initiativeId: closed.id, reason: 'OTHER_BREACH', amountCents: 3_000, explanation: 'La fiesta no se hizo y la entidad no avisó a nadie: KORUM atendió las reclamaciones.', knownDebts: 0 }, later);
+    const debtCents = claim.outstandingCents + 3_000;
+    expect(debtCents).toBeLessThan(DEFAULT_DEBT_RULES.smallCents);
+
+    const requested = await signedFundPayout(context, later);
+    expect(requested).toMatchObject({ amountCents: FUND, debtCollectedCents: debtCents });
+    expect(await settleSignedFundPayout(db, provider, requested.payoutId, SECRET, later)).toEqual({ status: 'EXECUTED' });
+    expect(await linesOf(`fund:payout-approval:${requested.payoutId}`)).toEqual({
+      'DEBIT:ORG_ACTIVITY_FUND': FUND,
+      'CREDIT:ORG_PAYABLE': FUND - debtCents,
+      'CREDIT:ORG_CLAIMS_RECEIVABLE': claim.outstandingCents,
+      'CREDIT:ORG_BREACH_RECEIVABLE': 3_000
+    });
+    expect(await db.entityDebt.count({ where: { id: { in: [claim.id, penalty.debtId] }, settledAt: null } })).toBe(0);
+    await checkBreachDebts(db, new Date());
+    await checkChargebackCases(db, new Date());
+    for (const dedupeKey of [`RECONCILIATION_MISMATCH:BREACH_DEBTS:${organizationId}`, `RECONCILIATION_MISMATCH:CHARGEBACKS:${organizationId}`]) {
+      expect(await db.opsAlert.findFirst({ where: { dedupeKey, status: 'OPEN' } })).toBeNull();
+    }
+    expect((await getAccountBalance(db, 'ORG_BREACH_RECEIVABLE', { organizationId })).balanceCents).toBe(0);
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+
   it('si la deuda se lo lleva todo, la plataforma la cierra sin firmas ni envío, aunque la entidad no tenga los documentos verificados', async () => {
     const context = await team({ kybStatus: 'SUBMITTED' });
     const organizationId = context.organization.id;
@@ -406,7 +438,9 @@ describe('QA-PAY27b · el Fondo de actividades paga primero lo que la entidad de
     const { actor } = await verifiedSuperadmin(db, changedFund.later, 'debt.adjust');
     await adjustEntityDebt(db, actor, shrinking.id, { action: 'REDUCE', reason: 'UNPAID_WRITE_OFF', amountCents: 10_000, expectedOutstandingCents: 30_000, explanation: 'Acordado con la Presidencia de la entidad tras revisar el caso.' }, changedFund.later);
 
-    await resumeFundPayouts(db, mock, changedFund.later, 500);
+    // La tarea cuenta lo que anula (Sprint 5.20c3, N78): la base es compartida y puede haber más de otras pruebas, nunca menos.
+    const resumed = await resumeFundPayouts(db, mock, changedFund.later, 500);
+    expect(resumed.cancelled).toBeGreaterThanOrEqual(1);
     expect(await db.activityFundPayout.findUniqueOrThrow({ where: { id: toClose.id } })).toMatchObject({ status: 'EXECUTED' });
     expect(await linesOf(`fund:payout-approval:${toClose.id}`)).toEqual({ 'DEBIT:ORG_ACTIVITY_FUND': FUND, 'CREDIT:ORG_CLAIMS_RECEIVABLE': FUND });
     expect(await db.activityFundPayout.findUniqueOrThrow({ where: { id: toCancel.id } })).toMatchObject({ status: 'CANCELLED', cancelReason: 'DEBT_CHANGED' });
@@ -568,6 +602,9 @@ describe('QA-PAY27b · suspendida solo por una deuda vencida (decisión 207)', (
     });
     expect(await db.escrowPayoutSplit.findMany({ where: { payoutId: approved.payout.id }, orderBy: { id: 'asc' }, select: { id: true, status: true } })).toEqual(splitsBefore);
     expect(await db.escrowPayout.findUniqueOrThrow({ where: { id: approved.payout.id } })).toMatchObject({ status: 'APPROVED' });
+    // El intento denegado queda en la auditoría de la entidad, con la suspensión que lo para (Sprint 5.20c3, N78).
+    const deniedRetry = await db.auditLog.findFirstOrThrow({ where: { action: 'tenant.access_denied', organizationId: other.organization.id, actorUserId: other.director.userId, metadataJson: { path: ['attempted'], equals: 'payout.retry' } } });
+    expect(deniedRetry.metadataJson).toMatchObject({ reason: 'ENTITY_SUSPENDED', suspensionId: expect.any(Number) });
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 
@@ -709,6 +746,36 @@ describe('QA-PAY27b · umbrales y coste por devolución propios de una entidad (
     const before = (await outbox(same.organization.id, 'tariff.changed')).length;
     expect(await saveOrganizationRefundFee(db, actor, same.organization.id, { feeCents: general, expectedCents: null })).toBe(true);
     expect(await outbox(same.organization.id, 'tariff.changed')).toHaveLength(before);
+  });
+});
+
+describe('QA-PAY28 · contracargo de un comercio cuyo dinero del Fondo pagó una deuda (N74, decisión 212: como hoy)', () => {
+  it('queda en revisión en su caso, como dinero que llegó a la entidad, y la deuda sigue como quedó: lo decide el Super-Admin (punto 7.4)', async () => {
+    const context = await team();
+    const organizationId = context.organization.id;
+    const { contribution, later } = await toFund(context);
+    const claim = await claimDebt(organizationId, 30_000, later);
+    await setDebtFullDeduction(db, context.director, organizationId, { on: true }, later);
+    // Todo el Fondo (los 250 € del comercio) se va a la deuda: la liquidación se cierra sin firmas ni envío.
+    expect(await requestFundPayout(db, SECRET, context.director, organizationId, { purpose: PURPOSE }, later)).toMatchObject({ debtCollectedCents: FUND, closedByDebt: true });
+    const paid = await db.entityDebt.findUniqueOrThrow({ where: { id: claim.id } });
+    expect(paid.outstandingCents).toBe(30_000 - FUND);
+    const movements = await db.entityDebtMovement.count({ where: { debtId: claim.id } });
+    const inReview = async () => (await getAccountBalance(db, 'CHARGEBACKS_IN_REVIEW', { organizationId })).balanceCents;
+    const lost = async () => (await getAccountBalance(db, 'CHARGEBACK_LOSSES', { organizationId })).balanceCents;
+    const [reviewBefore, lostBefore] = [await inReview(), await lost()];
+
+    // El comercio reclama a su banco el pago entero.
+    expect(await deliver('CHARGEBACK', contribution.paycometOrder!, contribution.totalChargedCents)).toMatchObject({ status: 200 });
+    // El nivel ya salió del Fondo hacia la deuda: no se asume al momento, queda en revisión con su caso (decisión 53), como cualquier dinero que llegó a la entidad...
+    expect((await inReview()) - reviewBefore).toBe(FUND);
+    expect(await lost()).toBe(lostBefore);
+    // Como hoy (decisión 212): todo el nivel cuenta como llegado a la entidad, así que el Super-Admin podría reclamárselo entero al cerrar el caso.
+    expect(await db.chargebackCase.findUniqueOrThrow({ where: { contributionId: contribution.id } })).toMatchObject({ organizationId, amountCents: FUND, claimableCents: FUND });
+    // ...y la deuda no vuelve a subir ni se toca: ningún movimiento nuevo (decisión 212; un contracargo de un pago de deuda desde el panel sí la devuelve, decisión 203).
+    expect(await db.entityDebt.findUniqueOrThrow({ where: { id: claim.id } })).toMatchObject({ outstandingCents: paid.outstandingCents, settledAt: null });
+    expect(await db.entityDebtMovement.count({ where: { debtId: claim.id } })).toBe(movements);
+    expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 });
 

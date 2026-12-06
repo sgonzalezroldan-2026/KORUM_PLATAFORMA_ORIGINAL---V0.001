@@ -91,6 +91,17 @@ export interface BiInitiativeFacts {
    * porque no se paga ya es un coste gastado (`sunkCostsCents`).
    */
   forgivenDebtCents?: number;
+  /**
+   * Penalizaciones por incumplimiento de esta iniciativa (Sprint 5.20c3, decisión 196), netas de lo rebajado: ingreso real de KORUM sin IVA, fuera de las 6 fuentes,
+   * que suma al neto de la fila (también en una abierta: ya se asentó, como lo ya gastado).
+   */
+  penaltiesCents?: number;
+  /**
+   * Lo que las deudas por incumplimiento suman a la fila (la comisión que correspondía, ya en la fuente del tramo, y las penalizaciones), y lo que de ellas se deja
+   * de reclamar (ya en lo gastado). Una deuda por incumplimiento no es un precio: el 🚨 y «Ajustar precios» no la cuentan, ni para encenderse ni para apagarse.
+   */
+  breachRevenueCents?: number;
+  breachWriteOffsCents?: number;
   /** Venta de vales (Sprint 5.14a): no se proyecta y nunca lleva 💎. */
   voucherSale?: boolean;
   /** La campaña o su entidad están suspendidas (Sprint 5.10d): no se ofrece el Auto-Impulso. */
@@ -124,11 +135,20 @@ export interface BiInitiativeRow {
   gatewayLossCents: number;
   /**
    * Auto-Impulso, contracargos, coste por devolver y deudas de la entidad que no se cobran, ya asentados en la campaña: un coste ya gastado, aparte de la pasarela (también en las filas que no están abiertas, donde es
-   * lo asentado en el libro). Identidad de toda fila: `Σ 6 fuentes − gatewayLossCents − sunkCostsCents = netRevenueCents`.
+   * lo asentado en el libro). Identidad de toda fila: `Σ 6 fuentes − gatewayLossCents − sunkCostsCents + penaltiesCents = netRevenueCents`.
    */
   sunkCostsCents: number;
+  /** Penalizaciones por incumplimiento ya asentadas en la iniciativa (decisión 196): suman al neto y no cuentan para el 🚨. */
+  penaltiesCents: number;
   /** Neto de KORUM al llegar al 100 % (lo ya cobrado en las campañas que no están abiertas). */
   netRevenueCents: number;
+  /**
+   * El neto que mira el 🚨 y el que enseña su aviso: `netRevenueCents` sin lo que las deudas por incumplimiento suman a la fila ni lo que de ellas se deja de
+   * reclamar (decisión 196). Coincide con `netRevenueCents` en toda fila sin una deuda por incumplimiento.
+   */
+  pricingNetCents: number;
+  /** Lo ya gastado que explica el 🚨 (`sunkCostsCents` sin lo dejado de reclamar de las deudas por incumplimiento, que el aviso no cuenta). */
+  pricingSunkCostsCents: number;
   /** El neto proyectado multiplicado por el avance. */
   weightedNetCents: number;
   collectedNetRevenueCents: number;
@@ -209,6 +229,15 @@ export function settledGatewayVatCents(retainedCents: number, recoveredCents: nu
 const FAILED_STATUSES: ReadonlySet<InitiativeStatus> = new Set<InitiativeStatus>(['EXPIRED', 'RESIZE_VOTING', 'REFUNDING', 'REFUNDED', 'CANCELLED']);
 
 /**
+ * El neto que mira el 🚨: sin lo que las deudas por incumplimiento suman a la fila ni lo que de ellas se deja de reclamar (decisión 196). Una comisión que
+ * correspondía o una penalización no esconden un precio mal puesto, y dejarlas de reclamar no lo inventa.
+ */
+const pricingNetOf = (netRevenueCents: number, facts: BiInitiativeFacts): number =>
+  assertSafeCents(netRevenueCents - (facts.breachRevenueCents ?? 0) + (facts.breachWriteOffsCents ?? 0), 'neto sin deudas por incumplimiento');
+/** Lo perdido sin las deudas por incumplimiento que KORUM dejó de reclamar: no es un precio. */
+const pricingSunkOf = (sunkCents: number, facts: BiInitiativeFacts): number => assertSafeCents(sunkCents - (facts.breachWriteOffsCents ?? 0), 'perdido sin deudas por incumplimiento');
+
+/**
  * Fila de una campaña que ya no está abierta (cerrada, vencida, en votación, en devolución o devuelta): no proyecta nada, es lo realmente
  * asentado en su libro. Así una campaña devuelta lleva la pasarela que KORUM pagó y no recupera, y una cerrada que absorbía la pasarela, su pérdida.
  * Aquí el 💎 nunca salta (no está recaudando) y el 🚨 sí, si lo asentado es negativo sin contar la cuota de IVA de la pasarela que KORUM asumió (decisión 165)
@@ -218,8 +247,9 @@ const FAILED_STATUSES: ReadonlySet<InitiativeStatus> = new Set<InitiativeStatus>
 function buildSettledRow(facts: BiInitiativeFacts): BiInitiativeRow {
   const { sourcesCents, costsCents } = facts.settled;
   const sunkCents = facts.settled.sunkCostsCents ?? 0;
+  const penaltiesCents = facts.penaltiesCents ?? 0;
   const sourcesTotalCents = REVENUE_SOURCE_KEYS.reduce((total, key) => total + sourcesCents[key], 0);
-  const netRevenueCents = assertSafeCents(sourcesTotalCents - costsCents - sunkCents, 'ingreso neto asentado');
+  const netRevenueCents = assertSafeCents(sourcesTotalCents - costsCents - sunkCents + penaltiesCents, 'ingreso neto asentado');
   // Con el IVA encima (decisión 173), la cuota que se separa al liquidar la pagó la campaña: KORUM no asume nada. Si KORUM la cubrió (decisión 174), la pasarela neta
   // asentada es lo que eligió asumir.
   const assumedGatewayVatCents = facts.gatewayVatOnTop ? 0 : settledGatewayVatCents(facts.settled.gatewayRetainedCents ?? 0, facts.settled.gatewayRecoveredCents ?? 0);
@@ -236,14 +266,18 @@ function buildSettledRow(facts: BiInitiativeFacts): BiInitiativeRow {
         ? coverableCents
         : Math.min(coverableCents, facts.settled.coveredOverGoalGatewayCents ?? 0);
   const deliberateCents = assumedGatewayVatCents + coveredGatewayCents + Math.max(0, facts.forgivenDebtCents ?? 0);
-  const isNegativeReturnAlert = isNegativeReturn(netRevenueCents, deliberateCents);
+  const pricingNetCents = pricingNetOf(netRevenueCents, facts);
+  const isNegativeReturnAlert = isNegativeReturn(pricingNetCents, deliberateCents);
   const missingTo100Cents = Math.max(0, facts.goalCents - facts.raisedCents);
   return {
     ...rowIdentity(facts),
     sourcesCents,
     gatewayLossCents: costsCents,
     sunkCostsCents: sunkCents,
+    penaltiesCents,
     netRevenueCents,
+    pricingNetCents,
+    pricingSunkCostsCents: pricingSunkOf(sunkCents, facts),
     weightedNetCents: proportionalCents(netRevenueCents, facts.raisedCents, facts.goalCents),
     collectedNetRevenueCents: netRevenueCents,
     missingTo100Cents,
@@ -252,7 +286,8 @@ function buildSettledRow(facts: BiInitiativeFacts): BiInitiativeRow {
     assumedGatewayVatCents,
     coveredGatewayCents,
     isNegativeReturnAlert,
-    tariffFixApplies: isNegativeReturnAlert && isNegativeReturn(netRevenueCents + sunkCents, deliberateCents),
+    // Sin lo ya gastado (que incluye lo dejado de reclamar de las deudas por incumplimiento) ni lo que esas deudas sumaron.
+    tariffFixApplies: isNegativeReturnAlert && isNegativeReturn(pricingNetCents + sunkCents - (facts.breachWriteOffsCents ?? 0), deliberateCents),
     isProfitableSelfBoost: false
   };
 }
@@ -283,15 +318,22 @@ export function buildBiInitiativeRow(facts: BiInitiativeFacts): BiInitiativeRow 
     recoverableSelfBoostCents: Math.max(0, facts.selfBoostStandingCents ?? 0)
   });
   const sunkCents = facts.sunkCostsCents ?? 0;
-  const netRevenueCents = assertSafeCents(analysis.netRevenueCents - sunkCents, 'ingreso neto');
+  const penaltiesCents = facts.penaltiesCents ?? 0;
+  const netRevenueCents = assertSafeCents(analysis.netRevenueCents - sunkCents + penaltiesCents, 'ingreso neto');
   const deliberateCents = analysis.gatewayVatCents + analysis.coveredGatewayCents + Math.max(0, facts.forgivenDebtCents ?? 0);
-  const isNegativeReturnAlert = isNegativeReturn(netRevenueCents, deliberateCents);
+  // Una abierta solo suma a su neto las penalizaciones (sus fuentes son la proyección, no el libro): es lo único que se le quita, aunque la comisión que
+  // correspondía exija hoy una campaña cerrada.
+  const pricingNetCents = pricingNetOf(netRevenueCents, { ...facts, breachRevenueCents: penaltiesCents });
+  const isNegativeReturnAlert = isNegativeReturn(pricingNetCents, deliberateCents);
   return {
     ...rowIdentity(facts),
     sourcesCents: analysis.sourcesCents,
     gatewayLossCents: analysis.gatewayLossCents,
     sunkCostsCents: sunkCents,
+    penaltiesCents,
     netRevenueCents,
+    pricingNetCents,
+    pricingSunkCostsCents: pricingSunkOf(sunkCents, facts),
     weightedNetCents: proportionalCents(netRevenueCents, facts.raisedCents, facts.goalCents),
     collectedNetRevenueCents: analysis.collectedNetRevenueCents,
     missingTo100Cents: analysis.missingTo100Cents,

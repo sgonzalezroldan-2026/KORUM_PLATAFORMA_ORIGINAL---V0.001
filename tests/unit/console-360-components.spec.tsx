@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -340,8 +340,10 @@ const popupView = (overrides: Partial<InitiativePopupView['row']> = {}, rest: Pa
     huchaTopupNetCents: 0,
     settled: { sourcesCents: { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 }, costsCents: 0 }
   });
+  // Sin deudas por incumplimiento, el neto del 🚨 es el de la fila: la prueba que cambia uno sin el otro lo dice expresamente.
+  const pricing = { pricingNetCents: overrides.netRevenueCents ?? row.pricingNetCents, pricingSunkCostsCents: overrides.sunkCostsCents ?? row.pricingSunkCostsCents };
   return {
-    row: { ...row, isProfitableSelfBoost: true, ...overrides },
+    row: { ...row, isProfitableSelfBoost: true, ...pricing, ...overrides },
     publicPath: '/colegio-sol/iniciativas/1',
     sponsors: [{ id: 5, name: 'Panadería Luna', categoryLevel: 'ORO', status: 'APPROVED', amountCents: 25_000, feeCents: 3_750, isMatchingPool: false }],
     boost: { availableCents: 15_000, defaultDisclosure: 'SHOW', previous: [] },
@@ -537,6 +539,49 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
     await open(popupView({ isNegativeReturnAlert: true, tariffFixApplies: true, isProfitableSelfBoost: false, netRevenueCents: -20_000, gatewayLossCents: 6_250, sunkCostsCents: 5_000 }, { fix: { available: true, publishedLeftUntouched: false } }));
     expect(screen.getByTestId('popup-negative-text')).toHaveTextContent('asume 62,50 € de coste de pasarela de pago y ya ha gastado 50,00 €');
     expect(screen.getByTestId('fix-panel')).toBeInTheDocument();
+  });
+
+  it('con una deuda por incumplimiento, el 🚨 enseña el neto que lo decide y dice en qué queda la fila con ella (auditoría financiera del 5.20c3)', async () => {
+    await open(popupView({ status: 'REFUNDED', isNegativeReturnAlert: true, tariffFixApplies: false, isProfitableSelfBoost: false, netRevenueCents: 3_500, pricingNetCents: -1_500, gatewayLossCents: 1_500, sunkCostsCents: 0, penaltiesCents: 5_000 }));
+    expect(screen.getByTestId('popup-negative')).toHaveTextContent('¡Peligro de retorno negativo para KORUM! (-15,00 €)');
+    expect(screen.getByTestId('popup-negative')).not.toHaveTextContent('(35,00 €)');
+    expect(screen.getByTestId('popup-negative-breach')).toHaveTextContent('Sin contar 50,00 € de deudas por incumplimiento, que no son un precio: con ellas, KORUM queda en 35,00 €.');
+    // Con ellas la fila sí deja ingresos: la frase del 🚨 dice que no las cuenta (revisión extra del 5.20c3).
+    expect(screen.getByTestId('popup-negative-text')).toHaveTextContent(/^Sin contar las deudas por incumplimiento, esta iniciativa no deja ingresos a KORUM/);
+    // Sin deudas por incumplimiento, esa frase no sale y la del 🚨 empieza como siempre.
+    cleanup();
+    await open(popupView({ isNegativeReturnAlert: true, tariffFixApplies: true, isProfitableSelfBoost: false, netRevenueCents: -6_250, gatewayLossCents: 6_250 }, { fix: { available: false, publishedLeftUntouched: true } }));
+    expect(screen.queryByTestId('popup-negative-breach')).not.toBeInTheDocument();
+    expect(screen.getByTestId('popup-negative-text')).toHaveTextContent(/^Esta iniciativa no deja ingresos a KORUM/);
+  });
+
+  it('si KORUM dejó de reclamar una comisión, la frase dice por separado lo que sumó y lo que pierde, nunca «Sin contar -21,00 €» (auditoría financiera y revisión extra del 5.20c3)', async () => {
+    // Campaña al 0 % cerrada: 100,00 € de base de la comisión y 121,00 € dejados de reclamar (su IVA dentro), más un céntimo de pérdida de verdad.
+    const emptySources = { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 };
+    await open(popupView({ status: 'CLOSED', isNegativeReturnAlert: true, tariffFixApplies: false, isProfitableSelfBoost: false, sourcesCents: { ...emptySources, bracketFeeCents: 10_000 }, netRevenueCents: -2_101, pricingNetCents: -1, gatewayLossCents: 0, sunkCostsCents: 12_101, pricingSunkCostsCents: 1 }));
+    expect(screen.getByTestId('popup-negative')).toHaveTextContent('(-0,01 €)');
+    expect(screen.getByTestId('popup-negative-text')).toHaveTextContent('ya ha asumido 0,01 €');
+    expect(screen.getByTestId('popup-negative-breach')).toHaveTextContent(
+      'Sin contar 100,00 € de deudas por incumplimiento ni 121,00 € que KORUM pierde por las que dejó de reclamar, que no son un precio: con todo ello, KORUM queda en -21,01 €.'
+    );
+    expect(screen.getByTestId('popup-negative-breach')).not.toHaveTextContent('-21,00');
+  });
+
+  it('sin 🚨, el análisis dice cuánto suman las deudas por incumplimiento al neto y en qué queda sin ellas (revisión extra del 5.20c3)', async () => {
+    // Iniciativa cerrada con una penalización de 50,00 €: el neto de la fila es 60,00 € y, sin ella, 10,00 €, que es lo que mira el 🚨.
+    await open(popupView({ status: 'CLOSED', isNegativeReturnAlert: false, isProfitableSelfBoost: false, netRevenueCents: 6_000, pricingNetCents: 1_000, sunkCostsCents: 0, penaltiesCents: 5_000 }));
+    expect(screen.getByTestId('popup-analysis')).toBeInTheDocument();
+    expect(screen.getByTestId('popup-analysis-breach')).toHaveTextContent('Este neto incluye 50,00 € de deudas por incumplimiento, que no son un precio y el 🚨 no las tiene en cuenta: sin ellas, KORUM queda en 10,00 €.');
+    // Si KORUM la dejó de reclamar entera, se dice lo que sumó y lo que pierde, y el neto sin ellas es el mismo.
+    cleanup();
+    await open(popupView({ status: 'CLOSED', isNegativeReturnAlert: false, isProfitableSelfBoost: false, netRevenueCents: 1_000, pricingNetCents: 1_000, sunkCostsCents: 5_000, pricingSunkCostsCents: 0, penaltiesCents: 5_000 }));
+    expect(screen.getByTestId('popup-analysis-breach')).toHaveTextContent(
+      'Este neto incluye 50,00 € de deudas por incumplimiento y descuenta 50,00 € que KORUM pierde por las que dejó de reclamar, que no son un precio y el 🚨 no los tiene en cuenta: sin todo ello, KORUM queda en 10,00 €.'
+    );
+    // Sin deudas por incumplimiento, el análisis no dice nada de ellas.
+    cleanup();
+    await open(popupView({ status: 'CLOSED', isNegativeReturnAlert: false, isProfitableSelfBoost: false, netRevenueCents: 1_000, sunkCostsCents: 0 }));
+    expect(screen.queryByTestId('popup-analysis-breach')).not.toBeInTheDocument();
   });
 
   it('sin nada que corregir no hay botón, solo la explicación', async () => {

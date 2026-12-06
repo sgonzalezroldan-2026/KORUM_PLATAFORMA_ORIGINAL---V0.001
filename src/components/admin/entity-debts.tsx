@@ -13,8 +13,8 @@ const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid
 const STAGE_STYLE = { IN_TERM: 'bg-slate-100 text-slate-900', OVERDUE: 'bg-amber-100 text-amber-950', FULL: 'bg-red-100 text-red-950' } as const;
 
 /**
- * Tarjetas de las deudas de las entidades (Sprint 5.20c, decisión 190): de dónde sale cada una (el cargo por las devoluciones que provocó, `CD-n`, o lo reclamado
- * tras un contracargo, `CB-n`), lo que se debía y lo que queda, el plazo, desde cuándo se cobra entera, si bloquea publicar y sus movimientos (lo descontado de
+ * Tarjetas de las deudas de las entidades (Sprint 5.20c, decisión 190): de dónde sale cada una (el cargo por las devoluciones que provocó, `CD-n`, lo reclamado
+ * tras un contracargo, `CB-n`, o, desde el Sprint 5.20c3, la que puso KORUM por un incumplimiento, con su tipo, su motivo y su explicación), lo que se debía y lo que queda, el plazo, desde cuándo se cobra entera, si bloquea publicar y sus movimientos (lo descontado de
  * cada liquidación, lo rebajado y lo que se dejó de reclamar). En las vivas, debajo, lo que se puede hacer con ella. Sin datos de personas.
  */
 export async function EntityDebts({ debts, locale, emptyKey }: { debts: DebtConsoleRow[]; locale: Locale; emptyKey: 'emptyOpen' | 'emptySettled' }) {
@@ -55,8 +55,24 @@ export async function EntityDebts({ debts, locale, emptyKey }: { debts: DebtCons
               </div>
               <div>
                 <dt className="font-bold text-varsity-navy">{t('fields.invoice')}</dt>
-                <dd className="font-corp tabular-nums wrap-anywhere">{debt.origin === 'CHARGEBACK_CLAIM' ? t('noInvoiceClaim') : (debt.invoiceNumber ?? t('invoicePending'))}</dd>
+                <dd className="font-corp tabular-nums wrap-anywhere">{debt.invoiced ? (debt.invoiceNumber ?? t('invoicePending')) : t(debt.origin === 'CHARGEBACK_CLAIM' ? 'noInvoiceClaim' : 'noInvoicePenalty')}</dd>
               </div>
+              {debt.breach ? (
+                <>
+                  <div>
+                    <dt className="font-bold text-varsity-navy">{t('fields.breachKind')}</dt>
+                    <dd data-testid={`debt-breach-kind-${debt.id}`}>{t(`breach.kinds.${debt.breach.kind}`)}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-bold text-varsity-navy">{t('fields.breachReason')}</dt>
+                    <dd>{t(`breach.reasons.${debt.breach.reason}`)}</dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="font-bold text-varsity-navy">{t('fields.breachExplanation')}</dt>
+                    <dd className="whitespace-pre-line wrap-anywhere">{debt.breach.explanation}</dd>
+                  </div>
+                </>
+              ) : null}
               <div>
                 <dt className="font-bold text-varsity-navy">{t('fields.original')}</dt>
                 <dd className="font-corp tabular-nums">
@@ -123,6 +139,7 @@ export async function EntityDebts({ debts, locale, emptyKey }: { debts: DebtCons
                 debtId={debt.id}
                 reference={debt.reference}
                 origin={debt.origin}
+                invoiced={debt.invoiced}
                 outstandingCents={debt.outstandingCents}
                 hasInvoice={debt.invoiceNumber !== null}
                 blocksPublishing={debt.blocksPublishing}

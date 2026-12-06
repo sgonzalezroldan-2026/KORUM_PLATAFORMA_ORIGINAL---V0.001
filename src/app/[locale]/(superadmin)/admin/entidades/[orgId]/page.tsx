@@ -17,6 +17,7 @@ import { OrgGatewayRatesForm } from '@/components/admin/org-gateway-rates-form';
 import { OrgRefundFeeForm } from '@/components/admin/org-refund-fee-form';
 import { OrgDebtRulesForm } from '@/components/admin/org-debt-rules-form';
 import { Block } from '@/components/admin/entity-action';
+import { BreachDebtForm } from '@/components/admin/breach-debt-form';
 import { RevenueSourcesChart } from '@/components/admin/revenue-sources-chart';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { fiscalPlaceOf } from '@/core/onboarding/fiscal-address';
@@ -124,6 +125,10 @@ export default async function AdminOrganizationPage({ params }: { params: Promis
           copyOpen={copyOpen}
           model182={<OrgBlockedModel182 orgSlug={organization.slug} years={recentYears} />}
         />
+      </Block>
+
+      <Block id="deuda-manual" title={t('breach.title')} hint={t('breach.hint')}>
+        {organization.archived ? <p className="text-ink-soft">{t('reason.ARCHIVED')}</p> : <BreachDebtForm organizationId={organization.id} candidates={view.breachCandidates} />}
       </Block>
 
       <div className="grid gap-6 lg:grid-cols-2">

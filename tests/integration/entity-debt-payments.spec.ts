@@ -264,7 +264,7 @@ describe('QA-PAY27 · el pago, la deuda y el libro mayor', () => {
     const failed = await startPayment(director, organization.id, { debtId: null, amountCents: 600 });
     expect(await settleSimulatedDebtPayment(db, mock, director, organization.id, { order: failed, approve: false })).toBe('SETTLED');
     expect(await paymentRow(failed)).toMatchObject({ status: 'FAILED', appliedCents: 0 });
-    expect(await loadDebtPaymentResult(db, director, organization.id, failed)).toMatchObject({ status: 'FAILED', outstandingCents: total, paid: null });
+    expect(await loadDebtPaymentResult(db, director, organization.id, failed)).toMatchObject({ status: 'FAILED', outstandingCents: total, paid: [] });
     expect(await db.auditLog.count({ where: { action: 'entity_debt.payment_failed', targetId: String((await paymentRow(failed)).id) } })).toBe(1);
     expect((await debtRow(debt.id)).outstandingCents).toBe(total);
 
@@ -314,7 +314,7 @@ describe('QA-PAY27 · el pago, la deuda y el libro mayor', () => {
     const settled = await debtRow(debt.id);
     expect(settled.outstandingCents).toBe(0);
     expect(settled.settledAt).not.toBeNull();
-    expect(await loadDebtPaymentResult(db, director, organization.id, rest)).toEqual({ order: rest, status: 'COMPLETED', method: 'BIZUM', amountCents: total - 600, appliedCents: total - 600, excessCents: 0, excessRefunded: false, outstandingCents: 0, paid: 'CHARGE' });
+    expect(await loadDebtPaymentResult(db, director, organization.id, rest)).toEqual({ order: rest, status: 'COMPLETED', method: 'BIZUM', amountCents: total - 600, appliedCents: total - 600, excessCents: 0, excessRefunded: false, outstandingCents: 0, paid: ['CHARGE'] });
     const view = await loadCampaignPayouts(db, SIGNATURE_SECRET, director, organization.id);
     expect(view.debts).toMatchObject({ outstandingCents: 0, paymentInProgress: null });
     expect(view.debts.payments.map((row) => [row.order, row.status])).toEqual([

@@ -14,7 +14,7 @@ import { registerEntityAndEnterPanel, type RegisteredEntity } from './panel-supp
  * - Una entidad con una deuda de 25 € liquida su Fondo de 100 €: el panel lo dice antes de pedirla, la firma lo enseña, a su cuenta llegan 75 € y el historial,
  *   el email y el justificante dicen lo descontado.
  * - Otra, suspendida por una deuda vencida de 100 € y sin los documentos verificados, liquida su Fondo de 100 €: la deuda se lo lleva todo, la plataforma la
- *   cierra sin firmas y la suspensión se levanta sola (decisión 207).
+ *   cierra sin firmas y la suspensión se levanta sola (decisión 207). Su campaña al 0 % conseguida queda parada: no se ofrece pedirla (decisión 211).
  * - El Super-Admin pone a una entidad un coste por devolución propio (le llega como un cambio de tarifas) y unos umbrales de deuda más exigentes: el suelo no
  *   se pasa, el motivo es obligatorio y la entidad recibe el email y lo ve en Liquidaciones.
  * Escritorio y 430 px, axe, sin textos sin traducir ni errores de consola.
@@ -247,10 +247,26 @@ test('suspendida por una deuda vencida que se lleva todo el Fondo: la liquidaci�
       [entity.slug, `La deuda DE-${debtId} venció hace 10 días sin pagarse.`]
     );
   });
+  // Y tiene una campaña al 0 % conseguida (se simula en la base: llegar a ella pide la revisión de KORUM y los cobros).
+  const exempt = await openCampaign(entity.slug, `Recogida para el banco de alimentos ${stamp}`, 5_000);
+  await withE2eDb(async (db) => {
+    await db.query('BEGIN');
+    await db.query('SET LOCAL session_replication_role = replica');
+    await db.query(
+      `UPDATE "Initiative" SET "status" = 'GOAL_REACHED'::"InitiativeStatus", "bracketFeeCents" = 0, "exemptPurposeType" = 'NGO_DONATION'::"ExemptPurposeType", "exemptPayeeName" = 'Banco de Alimentos', "firstPayinAt" = now() - interval '10 days' WHERE id = $1`,
+      [exempt.initiativeId]
+    );
+    await db.query('COMMIT');
+  });
 
   // --- Liquidaciones explica que cada liquidación paga primero la deuda ---
   await page.goto(`/panel/${entity.slug}/liquidaciones`);
-  await server(page.getByTestId('organization-debts-suspended')).toContainText('cada liquidación (de una campaña o del Fondo de actividades, también la entrega automática) descuenta primero toda la deuda que quepa');
+  await server(page.getByTestId('organization-debts-suspended')).toContainText('cada liquidación (de una campaña, un evento o una venta de vales, o del Fondo de actividades, también la entrega automática) descuenta primero toda la deuda que quepa, salvo la de una campaña al 0 %, que nunca paga deudas');
+  // La campaña al 0 % queda parada: lo dice su tarjeta, sin el formulario para pedirla ni su entrega automática ni su plazo (decisión 211; revisión extra del 5.20c3).
+  await expect(page.getByTestId(`payout-blockers-${exempt.initiativeId}`)).toContainText('Con la entidad o la campaña suspendidas, esta campaña al 0 % no se puede liquidar');
+  await expect(page.getByTestId(`payout-form-${exempt.initiativeId}`)).toHaveCount(0);
+  await expect(page.getByTestId(`payout-auto-delivery-${exempt.initiativeId}`)).toHaveCount(0);
+  await expect(page.getByTestId(`payout-window-${exempt.initiativeId}`)).toHaveCount(0);
   await checkPage(page, isMobile);
 
   // --- El Fondo: la deuda se lo lleva todo; sin documentos verificados se puede pedir igual, porque no sale dinero ---

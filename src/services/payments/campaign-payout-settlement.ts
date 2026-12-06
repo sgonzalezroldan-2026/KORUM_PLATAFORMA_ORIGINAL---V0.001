@@ -4,7 +4,8 @@ import { CampaignPayoutError, FULLY_SIGNED_WHERE, payoutInitiativeSchema, SIGNAB
 import { inTransaction, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
 import type { KorumPrismaClient } from '@/lib/prisma';
-import type { SessionActor } from '@/repositories/tenant-guard';
+import { findPayoutBlockingSuspension } from '@/repositories/entity-standing';
+import { describeActor, recordAudit, type SessionActor } from '@/repositories/tenant-guard';
 import { authorizePayoutAction, parsePayoutPayload, reservePayoutAttempt } from '@/services/payouts/campaign-payout.service';
 import { assertPayoutNotSuspended } from './payout-approval';
 import { payoutCandidates } from './payout-candidates';
@@ -127,8 +128,19 @@ export async function retryCampaignPayout(
     try {
       await assertPayoutNotSuspended(db, payout.id, organizationId, initiativeId);
     } catch (error) {
-      if (error instanceof PayoutNotAllowedError) return { status: 'NOT_APPROVED', reason: error.code, payoutId: payout.id };
-      throw error;
+      if (!(error instanceof PayoutNotAllowedError)) throw error;
+      // Con su rastro en la auditoría, como cuando la guardia lo rechazaba antes de la decisión 207 (N78).
+      if (error.code === 'ENTITY_SUSPENDED') {
+        const blocking = await findPayoutBlockingSuspension(db, organizationId, initiativeId);
+        await recordAudit(db, actor, {
+          action: 'tenant.access_denied',
+          organizationId,
+          targetType: 'EscrowPayout',
+          targetId: String(payout.id),
+          metadata: { attempted: 'payout.retry', reason: 'ENTITY_SUSPENDED', suspensionId: blocking?.id ?? null, ...describeActor(actor) }
+        });
+      }
+      return { status: 'NOT_APPROVED', reason: error.code, payoutId: payout.id };
     }
     await replanBlockedSplits(db, payout.id, now);
   }

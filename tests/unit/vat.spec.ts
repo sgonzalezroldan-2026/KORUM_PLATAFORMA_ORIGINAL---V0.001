@@ -148,7 +148,7 @@ describe('QA-FIS10 · en el cobro, la gestión se parte y nadie paga más', () =
 
 describe('QA-FIS10 · en la liquidación, cada importe que retiene KORUM lleva su base y su cuota', () => {
   it('la iniciativa #1 de la semilla: la entidad recibe lo mismo y el tramo y la pasarela se parten', () => {
-    const lines = payoutApprovalLines(SCOPE, { raisedCents: 583_300, netPaidCents: 561_000, bracketFeeCents: 14_440, maintFeeCents: 0, gatewayInGoalCents: 7_860, entityChargeDeductedCents: 0, debtCollected: { chargesCents: 0, claimsCents: 0 } });
+    const lines = payoutApprovalLines(SCOPE, { raisedCents: 583_300, netPaidCents: 561_000, bracketFeeCents: 14_440, maintFeeCents: 0, gatewayInGoalCents: 7_860, entityChargeDeductedCents: 0, debtCollected: { ORG_CHARGES_RECEIVABLE: 0, ORG_CLAIMS_RECEIVABLE: 0, ORG_BREACH_RECEIVABLE: 0 } });
     expect(lines).toEqual([
       { account: 'INITIATIVE_ESCROW', direction: 'DEBIT', amountCents: 583_300, ...SCOPE },
       { account: 'ORG_PAYABLE', direction: 'CREDIT', amountCents: 561_000, organizationId: ORG },
@@ -169,7 +169,7 @@ describe('QA-FIS10 · en la liquidación, cada importe que retiene KORUM lleva s
       const maintFeeCents = random() < 0.5 ? int(random, 4_900) : 0;
       const gatewayInGoalCents = random() < 0.8 ? int(random, 80_000) : 0;
       const raisedCents = netPaidCents + bracketFeeCents + maintFeeCents + gatewayInGoalCents;
-      const lines = payoutApprovalLines(SCOPE, { raisedCents, netPaidCents, bracketFeeCents, maintFeeCents, gatewayInGoalCents, entityChargeDeductedCents: 0, debtCollected: { chargesCents: 0, claimsCents: 0 } });
+      const lines = payoutApprovalLines(SCOPE, { raisedCents, netPaidCents, bracketFeeCents, maintFeeCents, gatewayInGoalCents, entityChargeDeductedCents: 0, debtCollected: { ORG_CHARGES_RECEIVABLE: 0, ORG_CLAIMS_RECEIVABLE: 0, ORG_BREACH_RECEIVABLE: 0 } });
 
       expect(debit(lines, 'INITIATIVE_ESCROW')).toBe(raisedCents);
       expect(credit(lines, 'ORG_PAYABLE')).toBe(netPaidCents);

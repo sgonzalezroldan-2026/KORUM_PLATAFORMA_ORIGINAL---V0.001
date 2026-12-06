@@ -11,7 +11,7 @@ import {
   type RefundForCharge
 } from '@/core/finance/entity-refund-charge';
 import { postJournal } from '@/core/finance/ledger.service';
-import { payoutFigures, type DebtCollectionInput, type PayoutFigures, type PayoutFiguresInput } from '@/core/payouts/campaign-payout-rules';
+import { NO_DEBT, payoutFigures, type DebtCollectionInput, type PayoutFigures, type PayoutFiguresInput } from '@/core/payouts/campaign-payout-rules';
 import { refundFeeKey } from '@/core/finance/refund-costs';
 import type { Db } from '@/lib/db';
 import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
@@ -45,30 +45,27 @@ export const CHARGED_REFUND_FILTER = {
 
 /** Las devoluciones de una venta que paga la entidad, cada una con lo que dice el libro mayor de su cobro. */
 export async function chargedRefundsOf(db: Db, initiative: { id: number; organizationId: string }): Promise<RefundForCharge[]> {
-  const [full, partial] = await Promise.all([
-    db.contribution.findMany({
-      where: { initiativeId: initiative.id, ...CHARGED_REFUND_FILTER.full },
-      orderBy: { id: 'asc' },
-      select: { id: true, status: true, totalChargedCents: true, gatewayFixedCents: true }
-    }),
-    db.partialRefund.findMany({
-      where: { initiativeId: initiative.id, ...CHARGED_REFUND_FILTER.partial },
-      orderBy: { id: 'asc' },
-      select: { contributionId: true, status: true, amountCents: true, contribution: { select: { totalChargedCents: true, gatewayFixedCents: true } } }
-    })
-  ]);
+  // Una detrás de otra (N71, Sprint 5.20c3): `db` puede ser una transacción, que tiene una sola conexión.
+  const full = await db.contribution.findMany({
+    where: { initiativeId: initiative.id, ...CHARGED_REFUND_FILTER.full },
+    orderBy: { id: 'asc' },
+    select: { id: true, status: true, totalChargedCents: true, gatewayFixedCents: true }
+  });
+  const partial = await db.partialRefund.findMany({
+    where: { initiativeId: initiative.id, ...CHARGED_REFUND_FILTER.partial },
+    orderBy: { id: 'asc' },
+    select: { contributionId: true, status: true, amountCents: true, contribution: { select: { totalChargedCents: true, gatewayFixedCents: true } } }
+  });
   if (full.length === 0 && partial.length === 0) return [];
 
   const ids = [...new Set([...full.map((row) => row.id), ...partial.map((row) => row.contributionId)])];
   const approvalKeys = [...full.map((row) => `payment:refund-approval:${row.id}`), ...partial.map((row) => `payment:partial-refund-approval:${row.contributionId}`)];
   const feeKeys = [...full.map((row) => refundFeeKey(row.id, false)), ...partial.map((row) => refundFeeKey(row.contributionId, true))];
-  const [approvals, gateways, fees, refundFeeNow, rates] = await Promise.all([
-    db.ledgerJournal.findMany({ where: { idempotencyKey: { in: approvalKeys } }, select: { idempotencyKey: true, entries: { select: { account: true, direction: true, amountCents: true } } } }),
-    db.ledgerJournal.findMany({ where: { contributionId: { in: ids }, kind: 'GATEWAY_FEE' }, select: { contributionId: true, entries: { select: { account: true, direction: true, amountCents: true } } } }),
-    db.ledgerJournal.findMany({ where: { idempotencyKey: { in: feeKeys } }, select: { idempotencyKey: true, entries: { select: { account: true, direction: true, amountCents: true } } } }),
-    loadRefundFee(db, initiative.organizationId),
-    loadGatewayRates(db, initiative.organizationId)
-  ]);
+  const approvals = await db.ledgerJournal.findMany({ where: { idempotencyKey: { in: approvalKeys } }, select: { idempotencyKey: true, entries: { select: { account: true, direction: true, amountCents: true } } } });
+  const gateways = await db.ledgerJournal.findMany({ where: { contributionId: { in: ids }, kind: 'GATEWAY_FEE' }, select: { contributionId: true, entries: { select: { account: true, direction: true, amountCents: true } } } });
+  const fees = await db.ledgerJournal.findMany({ where: { idempotencyKey: { in: feeKeys } }, select: { idempotencyKey: true, entries: { select: { account: true, direction: true, amountCents: true } } } });
+  const refundFeeNow = await loadRefundFee(db, initiative.organizationId);
+  const rates = await loadGatewayRates(db, initiative.organizationId);
   type Entry = { account: string; direction: string; amountCents: number };
   const debited = (entries: readonly Entry[], accounts: readonly string[]) => entries.filter((entry) => entry.direction === 'DEBIT' && accounts.includes(entry.account)).reduce((sum, entry) => sum + entry.amountCents, 0);
   const feeReturned = new Map(approvals.map((journal) => [journal.idempotencyKey, debited(journal.entries, ['KORUM_REVENUE_TICKET_FEE', 'TAX_PAYABLE_VAT'])]));
@@ -112,19 +109,28 @@ export async function entityChargeFor(db: Db, initiative: { id: number; organiza
   return entityChargeAmounts(await chargedRefundsOf(db, initiative));
 }
 
-/** Lo que necesita una iniciativa para calcular su liquidación con el cargo: sus cifras y saber de qué entidad y de qué tipo es. */
-export type ChargeableInitiative = Omit<PayoutFiguresInput, 'entityChargeCents' | 'debt'> & { id: number; organizationId: string; format: string };
+/**
+ * Lo que necesita una iniciativa para calcular su liquidación con el cargo: sus cifras, de qué entidad y de qué tipo es y si es una campaña al 0 % con su destino
+ * declarado (`exemptPurposeType`, obligatorio para que ningún llamador lo olvide).
+ */
+export type ChargeableInitiative = Omit<PayoutFiguresInput, 'entityChargeCents' | 'debt'> & { id: number; organizationId: string; format: string; exemptPurposeType: string | null };
+
+/** Una campaña al 0 % (la que declaró su destino) nunca paga deudas de la entidad (decisión 211): ni por etapas, ni con «Descontad toda la deuda», ni sola. */
+export const exemptFromDebts = (initiative: { exemptPurposeType: string | null }): boolean => initiative.exemptPurposeType !== null;
 
 /**
  * Las cifras de la liquidación de una venta con el cargo que hoy le toca (Sprint 5.20b2) y lo que se descuenta hoy de las deudas de la entidad (Sprint 5.20c):
  * las usan la petición, el panel, la aprobación y la entrega automática, para que ninguna se olvide de descontarlos. Quien aprueba bloquea antes las deudas.
+ * La de una campaña al 0 % no descuenta nada (decisión 211).
  */
 export async function payoutFiguresWithCharge(
   db: Db,
   initiative: ChargeableInitiative,
   now: Date
 ): Promise<{ charge: EntityChargeAmounts; debt: DebtCollectionInput; figures: PayoutFigures }> {
-  const [charge, debt] = await Promise.all([entityChargeFor(db, initiative), debtInputFor(db, initiative.organizationId, now)]);
+  // Una detrás de otra (N71): `db` puede ser una transacción.
+  const charge = await entityChargeFor(db, initiative);
+  const debt = exemptFromDebts(initiative) ? { ...NO_DEBT, now } : await debtInputFor(db, initiative.organizationId, now);
   return { charge, debt, figures: payoutFigures({ ...initiative, entityChargeCents: charge.totalCents, debt }) };
 }
 

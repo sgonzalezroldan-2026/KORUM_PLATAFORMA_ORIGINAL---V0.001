@@ -2,7 +2,7 @@ import type { DebtNotice, DebtRules } from '@/core/finance/entity-debt-rules';
 import { notifySigners } from '@/core/jobs/notify';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import type { Prisma } from '@/generated/prisma/client';
-import type { EntityDebtOrigin } from '@/generated/prisma/enums';
+import type { EntityBreachKind, EntityDebtOrigin } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 
 /**
@@ -45,9 +45,9 @@ export interface NoticeDebt {
 /**
  * Al nacer, a los 15 días del aviso, 7 días y 1 día antes del plazo, al vencer y en el cobro entero: lo que debe, de dónde sale y hasta cuándo. Si la entidad
  * debe otra más antigua (`older`), el aviso no promete cuánto se descuenta: lo decide esa (decisión 191). Si el Super-Admin levantó el bloqueo de esta deuda
- * (`blockLifted`), no dice que no se pueda publicar.
+ * (`blockLifted`), no dice que no se pueda publicar. Una deuda por incumplimiento (Sprint 5.20c3) dice al nacer su tipo y la explicación de KORUM (`breach`).
  */
-export async function queueDebtNotice(tx: Db, debt: NoticeDebt, notice: DebtNotice): Promise<number> {
+export async function queueDebtNotice(tx: Db, debt: NoticeDebt, notice: DebtNotice, breach?: { kind: EntityBreachKind; explanation: string }): Promise<number> {
   const older = await tx.entityDebt.count({
     where: { organizationId: debt.organizationId, settledAt: null, id: { not: debt.id }, OR: [{ noticeAt: { lt: debt.noticeAt } }, { noticeAt: debt.noticeAt, id: { lt: debt.id } }] }
   });
@@ -59,7 +59,8 @@ export async function queueDebtNotice(tx: Db, debt: NoticeDebt, notice: DebtNoti
     dueAt: debt.dueAt.toISOString(),
     ...(notice.kind === 'REMINDER' ? { daysLeft: notice.daysLeft } : {}),
     ...(older > 0 ? { older: true } : {}),
-    ...(debt.publishBlockLiftedAt !== null && (notice.kind === 'OVERDUE' || notice.kind === 'FULL') ? { blockLifted: true } : {})
+    ...(debt.publishBlockLiftedAt !== null && (notice.kind === 'OVERDUE' || notice.kind === 'FULL') ? { blockLifted: true } : {}),
+    ...(breach && notice.kind === 'CREATED' ? { breachKind: breach.kind, explanation: breach.explanation } : {})
   });
 }
 

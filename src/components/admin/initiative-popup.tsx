@@ -28,6 +28,36 @@ function Line({ label, children }: { label: string; children: React.ReactNode })
 }
 
 /**
+ * Lo que las deudas por incumplimiento suman a una fila (la comisión que correspondía o la penalización) y lo que KORUM pierde de ellas al dejar de reclamarlas,
+ * cada uno por separado (decisión 196): los dos salen de la fila, que guarda su neto y lo perdido con ellos y sin ellos. En una comisión que se deja de reclamar
+ * se pierde más de lo que sumó, porque sumó solo su base y se deja de reclamar con su IVA dentro.
+ */
+function breachParts(row: InitiativePopupView['row']): { revenueCents: number; lostCents: number } {
+  const lostCents = row.sunkCostsCents - row.pricingSunkCostsCents;
+  return { revenueCents: row.netRevenueCents - row.pricingNetCents + lostCents, lostCents };
+}
+
+/** La frase de las deudas por incumplimiento, en el aviso del 🚨 (con ellas, el neto de la fila) o en el análisis (sin ellas, el neto que mira el 🚨). */
+function BreachNote({ row, place }: { row: InitiativePopupView['row']; place: 'negative' | 'analysis' }) {
+  const t = useTranslations('admin.popup');
+  const current = useLocale();
+  const locale: Locale = isLocale(current) ? current : 'es';
+  const { revenueCents, lostCents } = breachParts(row);
+  if (revenueCents <= 0 && lostCents <= 0) return null;
+  const variant = revenueCents > 0 && lostCents > 0 ? 'Both' : lostCents > 0 ? 'Loss' : '';
+  const prefix = place === 'negative' ? 'negativeBreach' : 'analysisBreach';
+  return (
+    <p className="text-sm" data-testid={`popup-${place}-breach`}>
+      {t(`${prefix}${variant}`, {
+        breach: formatCents(revenueCents, locale),
+        loss: formatCents(lostCents, locale),
+        net: formatCents(place === 'negative' ? row.netRevenueCents : row.pricingNetCents, locale)
+      })}
+    </p>
+  );
+}
+
+/**
  * Ficha ejecutiva de una iniciativa (`sa-init-popup-modal`, Sprint 5.2). Diálogo nativo: atrapa el foco, se cierra con Escape y devuelve el foco a
  * la fila que lo abrió. Pide sus datos al abrirse (la misma fila del BI que la tabla: las cifras no pueden diferir) y, tras una acción, los recarga.
  */
@@ -225,11 +255,17 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                 <section aria-labelledby={`${headingId}-negative`} className="flex flex-col gap-2 rounded-2xl border-2 border-red-700 bg-red-50 p-4 text-red-950" data-testid="popup-negative">
                   <h3 id={`${headingId}-negative`} className="font-corp text-base font-extrabold">
                     <span aria-hidden="true">{'🚨 '}</span>
-                    {t('negativeTitle', { net: formatCents(view.row.netRevenueCents, locale) })}
+                    {t('negativeTitle', { net: formatCents(view.row.pricingNetCents, locale) })}
                   </h3>
                   <p className="text-sm" data-testid="popup-negative-text">
-                    {t(view.row.sunkCostsCents > 0 ? (view.row.gatewayLossCents > 0 ? 'negativeTextBoth' : 'negativeTextSunk') : 'negativeText', { loss: formatCents(view.row.gatewayLossCents, locale), sunk: formatCents(view.row.sunkCostsCents, locale) })}
+                    {t(view.row.pricingSunkCostsCents > 0 ? (view.row.gatewayLossCents > 0 ? 'negativeTextBoth' : 'negativeTextSunk') : 'negativeText', {
+                      loss: formatCents(view.row.gatewayLossCents, locale),
+                      sunk: formatCents(view.row.pricingSunkCostsCents, locale),
+                      withBreach: breachParts(view.row).revenueCents > 0 ? 'yes' : 'no'
+                    })}
                   </p>
+                  {/* El 🚨 no cuenta las deudas por incumplimiento (decisión 196): si la fila lleva alguna, se dice cuánto suman, cuánto se pierde de ellas y en qué queda el neto con ellas. */}
+                  <BreachNote row={view.row} place="negative" />
                   {/* Subir tarifas no arregla lo ya gastado en un Auto-Impulso o un contracargo: solo se ofrece si, sin ese gasto, el neto seguiría siendo negativo. */}
                   {view.row.tariffFixApplies ? <TariffFixPanel view={view} onDone={afterAction} /> : null}
                 </section>
@@ -267,6 +303,8 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                       </Line>
                     ) : null}
                   </dl>
+                  {/* El neto de arriba cuenta las deudas por incumplimiento; el 🚨 no (decisión 196): se dice cuánto suman y en qué queda sin ellas. */}
+                  <BreachNote row={view.row} place="analysis" />
                   {view.row.status === 'FUNDRAISING' ? <p className="text-xs text-ink-soft">{t('returnHint')}</p> : null}
                   {view.row.status === 'FUNDRAISING' && view.row.recoverableSelfBoostCents > 0 ? (
                     <p className="text-sm" data-testid="popup-recoverable-boost">

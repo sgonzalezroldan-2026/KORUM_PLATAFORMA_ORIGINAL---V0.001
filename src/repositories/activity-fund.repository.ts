@@ -38,7 +38,7 @@ export async function loadActivityFundRows(db: KorumPrismaClient, actor: Session
       where: { organizationId },
       orderBy: { id: 'desc' },
       take: DEPOSITS_SHOWN,
-      select: { id: true, amountCents: true, createdAt: true, sponsor: { select: { id: true, name: true, categoryLevel: true } }, contribution: { select: { createdAt: true, initiative: { select: { title: true } } } } }
+      select: { id: true, amountCents: true, createdAt: true, sponsor: { select: { id: true, name: true, categoryLevel: true, mode: true } }, contribution: { select: { createdAt: true, initiative: { select: { title: true } } } } }
     }),
     db.activityFundPayout.findFirst({ where: { organizationId, status: 'PENDING_DOUBLE_CHECK' }, select: { ...PAYOUT_VIEW, signatures: true } }),
     db.activityFundPayout.findMany({ where: { organizationId, status: { not: 'PENDING_DOUBLE_CHECK' } }, orderBy: { id: 'desc' }, take: FUND_HISTORY_SHOWN, select: PAYOUT_VIEW })

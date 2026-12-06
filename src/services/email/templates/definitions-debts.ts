@@ -8,7 +8,8 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * Deudas de la entidad con KORUM (Sprint 5.20c, decisiones 190 a 194; condiciones para entidades §7.6). Salen de KORUM (`sender: platform`), van a quienes firman
  * (con el botón a Liquidaciones) y al email general de la entidad (`general`, sin botón: lo puede leer alguien sin cuenta). Nunca llevan datos de quien pagó.
  *
- * - `debt.created`: nace una deuda (el cargo por las devoluciones que la venta no cubrió, o lo reclamado tras un contracargo), con su plazo.
+ * - `debt.created`: nace una deuda (el cargo por las devoluciones que la venta no cubrió, lo reclamado tras un contracargo o, desde el Sprint 5.20c3, la que pone
+ *   KORUM por un incumplimiento, con su tipo y su explicación), con su plazo.
  * - `debt.reminder`: a los 15 días del aviso, y 7 días y 1 día antes del plazo.
  * - `debt.overdue`: ha vencido: no se publica nada nuevo y cada liquidación descuenta más.
  * - `debt.fullCollection`: desde hoy, cada liquidación la cobra entera.
@@ -24,7 +25,7 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * el Super-Admin levantó el bloqueo de esta (`blockLifted`), no dicen que no se pueda publicar.
  */
 
-const ORIGINS = ['REFUND_CHARGE', 'CHARGEBACK_CLAIM'] as const;
+const ORIGINS = ['REFUND_CHARGE', 'CHARGEBACK_CLAIM', 'BREACH'] as const;
 
 function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
   if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
@@ -47,6 +48,13 @@ const debtPayload = z.object({
   daysLeft: z.number().int().min(0).optional(),
   older: z.boolean().optional(),
   blockLifted: z.boolean().optional(),
+  // Solo al nacer una deuda por incumplimiento: comisión que correspondía o penalización, y la explicación de KORUM.
+  breachKind: z.enum(['COMMISSION', 'PENALTY']).optional(),
+  explanation: z
+    .string()
+    .min(1)
+    .refine((value) => explanationLength(value) <= CHARGEBACK_EXPLANATION_MAX)
+    .optional(),
   general: z.boolean().optional()
 });
 type DebtPayload = z.infer<typeof debtPayload>;
@@ -72,7 +80,8 @@ function debtContent(stage: Stage, payload: DebtPayload, context: TemplateContex
     title: t(`debt.${stage}.title`),
     paragraphs: [
       t(`debt.${stage}.body`, values),
-      ...(stage === 'created' ? [t(`debt.origins.${payload.origin}`, values)] : []),
+      ...(stage === 'created' ? [t(`debt.origins.${payload.origin}`, { ...values, breachKind: payload.breachKind ?? 'COMMISSION' })] : []),
+      ...(stage === 'created' && payload.explanation ? [t('debt.breachExplanation', { explanation: payload.explanation })] : []),
       ...what,
       t('debt.disagree', { reference }),
       ...(payload.general ? [t('debt.generalWhy')] : [])

@@ -155,7 +155,7 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
         expect.soft(html, route).toContain('NEXT_HTTP_ERROR_FALLBACK;404');
       }
       // La consola es solo del Super-Admin.
-      for (const route of ['/admin', '/admin/entidades', `/admin/entidades/${victim.organizationId}`, '/admin/reglas', '/admin/contracargos', '/admin/deudas', '/admin/soporte', '/admin/ajustes', '/admin/auditoria', `/admin/auditoria?entidad=${victim.organizationId}`]) {
+      for (const route of ['/admin', '/admin/entidades', `/admin/entidades/${victim.organizationId}`, '/admin/reglas', '/admin/revisiones', '/admin/contracargos', '/admin/deudas', '/admin/soporte', '/admin/ajustes', '/admin/auditoria', `/admin/auditoria?entidad=${victim.organizationId}`]) {
         const response = await page.request.get(route);
         expect.soft(response.status(), route).toBe(403);
         clean(await response.text(), route);
@@ -188,6 +188,12 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
           theirs: `/api/panel/facturas/${victim.korumInvoiceId}?org=${victimEntity.slug}&lang=es`,
           ownWithTheirs: `/api/panel/facturas/${victim.korumInvoiceId}?org=${attacker.slug}&lang=es`,
           ownWithMissing: `/api/panel/facturas/${none.fundPayoutId}?org=${attacker.slug}&lang=es`
+        },
+        {
+          what: 'justificante de una penalización por incumplimiento (Sprint 5.20c3)',
+          theirs: `/api/panel/deudas/${victim.breachDebtId}/justificante?org=${victimEntity.slug}&lang=es`,
+          ownWithTheirs: `/api/panel/deudas/${victim.breachDebtId}/justificante?org=${attacker.slug}&lang=es`,
+          ownWithMissing: `/api/panel/deudas/${none.breachDebtId}/justificante?org=${attacker.slug}&lang=es`
         },
         {
           what: 'factura de la entidad a un comercio (Sprint 5.16c)',
@@ -308,6 +314,7 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
         `/api/panel/documentos/${victim.documentId}?orgSlug=${victimEntity.slug}`,
         `/api/panel/liquidaciones/factura/${victim.invoiceFileId}?orgSlug=${victimEntity.slug}`,
         `/api/panel/fondo/${victim.fundPayoutId}/justificante?org=${victimEntity.slug}&lang=es`,
+        `/api/panel/deudas/${victim.breachDebtId}/justificante?org=${victimEntity.slug}&lang=es`,
         `/api/panel/medalla?orgSlug=${victimEntity.slug}&nivel=plata&tipo=informe&locale=es`,
         `/api/panel/expediente?org=${victimEntity.slug}&expediente=campana:${victim.payoutCampaignId}&lang=es`,
         `/api/admin/expediente?expediente=campana:${victim.payoutCampaignId}&lang=es`,

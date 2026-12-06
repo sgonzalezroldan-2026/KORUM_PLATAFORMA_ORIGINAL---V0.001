@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { endOfDayInMadrid, madridIsoDate } from '@/core/studio/studio-draft';
-import type { EntityDebtOrigin, LedgerAccount } from '@/generated/prisma/enums';
+import type { EntityBreachKind, EntityDebtOrigin, LedgerAccount } from '@/generated/prisma/enums';
 import type { InvoiceLineAmounts } from './invoice-lines';
 import type { JournalLine } from './ledger-accounts';
 import { assertSafeCents } from './money';
@@ -193,22 +193,40 @@ export interface DebtCollection {
   allocations: { debtId: number; origin: EntityDebtOrigin; cents: number }[];
 }
 
-/** Dónde lleva el libro mayor lo que se debe de cada origen: el cargo por las devoluciones (Sprint 5.20b2) o lo reclamado tras un contracargo (Sprint 5.19b). */
-export const DEBT_RECEIVABLE_ACCOUNT: Readonly<Record<EntityDebtOrigin, Extract<LedgerAccount, 'ORG_CHARGES_RECEIVABLE' | 'ORG_CLAIMS_RECEIVABLE'>>> = Object.freeze({
+export type DebtReceivableAccount = Extract<LedgerAccount, 'ORG_CHARGES_RECEIVABLE' | 'ORG_CLAIMS_RECEIVABLE' | 'ORG_BREACH_RECEIVABLE'>;
+
+/**
+ * Dónde lleva el libro mayor lo que se debe de cada origen: el cargo por las devoluciones (Sprint 5.20b2), lo reclamado tras un contracargo (Sprint 5.19b) o
+ * lo que pone el Super-Admin por un incumplimiento de las condiciones (Sprint 5.20c3, decisión 196).
+ */
+export const DEBT_RECEIVABLE_ACCOUNT: Readonly<Record<EntityDebtOrigin, DebtReceivableAccount>> = Object.freeze({
   REFUND_CHARGE: 'ORG_CHARGES_RECEIVABLE',
-  CHARGEBACK_CLAIM: 'ORG_CLAIMS_RECEIVABLE'
+  CHARGEBACK_CLAIM: 'ORG_CLAIMS_RECEIVABLE',
+  BREACH: 'ORG_BREACH_RECEIVABLE'
 });
 
+/** Las cuentas de las deudas, en el orden en que las abona el asiento de una liquidación. */
+export const DEBT_RECEIVABLE_ACCOUNTS: readonly DebtReceivableAccount[] = Object.freeze(['ORG_CHARGES_RECEIVABLE', 'ORG_CLAIMS_RECEIVABLE', 'ORG_BREACH_RECEIVABLE']);
+
+/** Lo descontado de las deudas, por la cuenta que salda. */
+export type DebtCollectedByAccount = Readonly<Record<DebtReceivableAccount, number>>;
+
+export const NO_DEBT_COLLECTED: DebtCollectedByAccount = Object.freeze({ ORG_CHARGES_RECEIVABLE: 0, ORG_CLAIMS_RECEIVABLE: 0, ORG_BREACH_RECEIVABLE: 0 });
+
 /** Lo descontado de las deudas, por la cuenta que salda: así lo abona el asiento de la liquidación. */
-export function collectedByAccount(allocations: DebtCollection['allocations']): { chargesCents: number; claimsCents: number } {
-  let chargesCents = 0;
-  let claimsCents = 0;
-  for (const allocation of allocations) {
-    if (DEBT_RECEIVABLE_ACCOUNT[allocation.origin] === 'ORG_CHARGES_RECEIVABLE') chargesCents += allocation.cents;
-    else claimsCents += allocation.cents;
-  }
-  return { chargesCents, claimsCents };
+export function collectedByAccount(allocations: readonly { origin: EntityDebtOrigin; cents: number }[]): DebtCollectedByAccount {
+  const sums: Record<DebtReceivableAccount, number> = { ...NO_DEBT_COLLECTED };
+  for (const allocation of allocations) sums[DEBT_RECEIVABLE_ACCOUNT[allocation.origin]] += allocation.cents;
+  return sums;
 }
+
+/** Los abonos a las cuentas de las deudas que lleva el asiento de una liquidación (de campaña o del Fondo) que las descuenta. */
+export function debtCollectionCreditLines(collected: DebtCollectedByAccount, organizationId: string): JournalLine[] {
+  return DEBT_RECEIVABLE_ACCOUNTS.filter((account) => collected[account] > 0).map((account) => ({ account, direction: 'CREDIT' as const, amountCents: collected[account], organizationId }));
+}
+
+/** Total descontado de las deudas. */
+export const totalDebtCollected = (collected: DebtCollectedByAccount): number => DEBT_RECEIVABLE_ACCOUNTS.reduce((sum, account) => sum + collected[account], 0);
 
 export const NO_DEBT_COLLECTION: DebtCollection = Object.freeze({ collectedCents: 0, stage: null, fullDeduction: false, allocations: [] });
 
@@ -282,7 +300,8 @@ export const DEBT_ADJUST_REASONS: readonly DebtAdjustReason[] = ['AGREEMENT', 'C
  * que se rectifica entera devuelve su base y su cuota exactas; una parte, partida con el IVA dentro (21/121), como el resto de rectificativas por diferencias.
  */
 export interface RectifiableLine {
-  kind: 'REFUNDED_DIGITAL_FEE' | 'REFUNDED_GATEWAY_FEE' | 'REFUND_COST';
+  /** Las líneas del cargo por las devoluciones (Sprint 5.20b2) y la de la comisión que correspondía de una deuda por incumplimiento (Sprint 5.20c3). */
+  kind: 'REFUNDED_DIGITAL_FEE' | 'REFUNDED_GATEWAY_FEE' | 'REFUND_COST' | 'BRACKET_FEE';
   baseAmountCents: number;
   taxAmountCents: number;
   totalAmountCents: number;
@@ -331,12 +350,17 @@ export function remainingInvoiceLines(original: readonly RectifiableLine[], rect
 export const forgivenInvoiceLines = (forgiven: readonly RectifiableLine[]): InvoiceLineAmounts[] =>
   forgiven.map((line) => ({ kind: line.kind, baseAmountCents: -line.baseAmountCents, taxRateBps: KORUM_VAT_BPS, taxAmountCents: -line.taxAmountCents, totalAmountCents: -line.totalAmountCents }));
 
-/** De qué cuenta de ingreso sale la base de cada línea del cargo por las devoluciones (las mismas que su asiento, `entityChargeLines`). */
-const REVENUE_OF_LINE: Readonly<Record<RectifiableLine['kind'], Extract<LedgerAccount, 'KORUM_REVENUE_TICKET_FEE' | 'GATEWAY_FEES_RECOVERED' | 'REFUND_FEES_RECOVERED'>>> = Object.freeze({
-  REFUNDED_DIGITAL_FEE: 'KORUM_REVENUE_TICKET_FEE',
-  REFUNDED_GATEWAY_FEE: 'GATEWAY_FEES_RECOVERED',
-  REFUND_COST: 'REFUND_FEES_RECOVERED'
-});
+/**
+ * De qué cuenta de ingreso sale la base de cada línea que se puede perdonar: las del cargo por las devoluciones (las mismas que su asiento, `entityChargeLines`)
+ * y la comisión que correspondía de una deuda por incumplimiento (`breachDebtLines`).
+ */
+const REVENUE_OF_LINE: Readonly<Record<RectifiableLine['kind'], Extract<LedgerAccount, 'KORUM_REVENUE_TICKET_FEE' | 'GATEWAY_FEES_RECOVERED' | 'REFUND_FEES_RECOVERED' | 'KORUM_REVENUE_BRACKET'>>> =
+  Object.freeze({
+    REFUNDED_DIGITAL_FEE: 'KORUM_REVENUE_TICKET_FEE',
+    REFUNDED_GATEWAY_FEE: 'GATEWAY_FEES_RECOVERED',
+    REFUND_COST: 'REFUND_FEES_RECOVERED',
+    BRACKET_FEE: 'KORUM_REVENUE_BRACKET'
+  });
 
 /**
  * El asiento de un ajuste del Super-Admin (decisión 193). Siempre baja lo que se debe (abono en la cuenta de la deuda); el cargo va:
@@ -345,14 +369,28 @@ const REVENUE_OF_LINE: Readonly<Record<RectifiableLine['kind'], Extract<LedgerAc
  * - **Dejar de reclamar el cargo** porque no se paga: pérdida de KORUM (`ORG_DEBT_WRITE_OFFS`); el ingreso y la factura no se tocan.
  * - **Lo reclamado tras un contracargo** (sin IVA ni factura), se perdone o se deje de reclamar: es lo que pierde KORUM por ese contracargo (`CHARGEBACK_LOSSES`),
  *   como si lo hubiera asumido al cerrar el caso.
+ * - **Una deuda por incumplimiento** (Sprint 5.20c3): perdonar la comisión que correspondía deshace su ingreso con su cuota (y su rectificativa); perdonar una
+ *   penalización deshace su ingreso, sin IVA ni factura; dejar de reclamar cualquiera de las dos es pérdida de KORUM, como un cargo.
  */
-export function debtAdjustmentLines(input: { origin: EntityDebtOrigin; writtenOff: boolean; organizationId: string; amountCents: number; forgiven: readonly RectifiableLine[] }): JournalLine[] {
+export function debtAdjustmentLines(input: {
+  origin: EntityDebtOrigin;
+  /** Solo en una deuda por incumplimiento. */
+  breachKind?: EntityBreachKind | null;
+  writtenOff: boolean;
+  organizationId: string;
+  amountCents: number;
+  forgiven: readonly RectifiableLine[];
+}): JournalLine[] {
   assertSafeCents(input.amountCents, 'ajuste de la deuda');
   if (input.amountCents <= 0) throw new RangeError('Un ajuste de la deuda tiene que bajar algo.');
   const organizationId = input.organizationId;
   const credit: JournalLine = { account: DEBT_RECEIVABLE_ACCOUNT[input.origin], direction: 'CREDIT', amountCents: input.amountCents, organizationId };
   if (input.origin === 'CHARGEBACK_CLAIM') return [{ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: input.amountCents, organizationId }, credit];
   if (input.writtenOff) return [{ account: 'ORG_DEBT_WRITE_OFFS', direction: 'DEBIT', amountCents: input.amountCents, organizationId }, credit];
+  if (input.origin === 'BREACH' && input.breachKind === 'PENALTY') {
+    if (input.forgiven.length > 0) throw new RangeError('Una penalización no lleva factura que rectificar.');
+    return [{ account: 'KORUM_REVENUE_PENALTY', direction: 'DEBIT', amountCents: input.amountCents, organizationId }, credit];
+  }
   const total = input.forgiven.reduce((sum, line) => sum + line.totalAmountCents, 0);
   if (total !== input.amountCents) throw new RangeError(`Las líneas perdonadas (${total}) no suman lo perdonado (${input.amountCents}).`);
   const debits: JournalLine[] = [];

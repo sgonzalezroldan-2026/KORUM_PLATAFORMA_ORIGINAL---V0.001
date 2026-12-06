@@ -8,6 +8,7 @@ import type { JobHandler } from '../job-types';
 import { raiseAlert, resolveAlert } from '../ops-alerts';
 import { checkSponsorMoney } from './sponsor-money-checks';
 import { checkChargebackCases } from './chargeback-checks';
+import { checkBreachDebts } from './breach-debt-checks';
 import { checkEntityCharges } from './entity-charge-checks';
 import { checkEntityRiskRates, checkRefundsPayable, flagStuckNotices } from './refund-checks';
 
@@ -91,6 +92,8 @@ async function checkLedger(db: Db, now: Date): Promise<number> {
   problems += await checkRefundsPayable(db, now);
   // Lo que deben las entidades por las devoluciones que provocaron (Sprint 5.20b2): por entidad, el libro y la deuda de sus cargos.
   problems += await checkEntityCharges(db, now);
+  // Lo que deben las entidades por las deudas que el Super-Admin les pone por un incumplimiento (Sprint 5.20c3): por entidad, el libro y esas deudas.
+  problems += await checkBreachDebts(db, now);
   return problems;
 }
 

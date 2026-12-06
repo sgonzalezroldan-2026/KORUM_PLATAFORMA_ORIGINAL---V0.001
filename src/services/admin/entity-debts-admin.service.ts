@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { explanationSchema } from '@/core/finance/chargeback-review-rules';
+import { breachHasInvoice } from '@/core/finance/entity-breach-debt-rules';
 import {
   DEBT_ADJUST_REASONS,
   debtAdjustmentLines,
@@ -75,14 +76,18 @@ export type DebtAdjustment = z.infer<typeof debtAdjustSchema>;
 
 export type DebtAdjustOutcome = { action: DebtAdjustment['action']; outstandingCents: number; rectificationNumber: string | null };
 
-const RECTIFIABLE: ReadonlySet<string> = new Set(['REFUNDED_DIGITAL_FEE', 'REFUNDED_GATEWAY_FEE', 'REFUND_COST']);
+// Las líneas del cargo por las devoluciones y, desde el Sprint 5.20c3, la de la comisión que correspondía de una deuda por incumplimiento.
+const RECTIFIABLE: ReadonlySet<string> = new Set(['REFUNDED_DIGITAL_FEE', 'REFUNDED_GATEWAY_FEE', 'REFUND_COST', 'BRACKET_FEE']);
 const asRectifiable = (lines: readonly { kind: string; baseAmountCents: number; taxAmountCents: number; totalAmountCents: number }[]): RectifiableLine[] =>
   lines.filter((line) => RECTIFIABLE.has(line.kind)).map((line) => ({ kind: line.kind as RectifiableLine['kind'], baseAmountCents: line.baseAmountCents, taxAmountCents: line.taxAmountCents, totalAmountCents: line.totalAmountCents }));
 
-/** La factura del cargo con lo que le queda sin rectificar, o `null` si no se puede rectificar ahora (sin emitir, sin datos del emisor o ya vaciada). */
-async function chargeInvoiceOf(tx: Db, chargeId: number) {
+/**
+ * La factura de la deuda con lo que le queda sin rectificar, o `null` si no se puede rectificar ahora (sin emitir, sin datos del emisor o ya vaciada): la del cargo
+ * por las devoluciones o, desde el Sprint 5.20c3, la de la comisión que correspondía de una deuda por incumplimiento.
+ */
+async function debtInvoiceOf(tx: Db, source: { entityRefundChargeId: number } | { entityDebtId: number }) {
   const invoice = await tx.invoice.findFirst({
-    where: { entityRefundChargeId: chargeId, invoiceType: 'F1' },
+    where: { ...source, invoiceType: 'F1' },
     // En el orden de la factura (gestión, pasarela, coste de devolver): lo perdonado se reparte de la última línea a la primera.
     select: { id: true, invoiceNumber: true, purgedAt: true, lines: { orderBy: { position: 'asc' }, select: { kind: true, baseAmountCents: true, taxAmountCents: true, totalAmountCents: true } }, rectifications: { select: { lines: { select: { kind: true, baseAmountCents: true, taxAmountCents: true, totalAmountCents: true } } } } }
   });
@@ -114,7 +119,21 @@ export async function adjustEntityDebt(
     if (count === 0) throw new DebtAdjustError('NOT_FOUND');
     const debt = await tx.entityDebt.findUniqueOrThrow({
       where: { id: debtId },
-      select: { id: true, organizationId: true, initiativeId: true, origin: true, entityRefundChargeId: true, chargebackCaseId: true, originalCents: true, outstandingCents: true, dueAt: true, settledAt: true, publishBlockLiftedAt: true, initiative: { select: { title: true } } }
+      select: {
+        id: true,
+        organizationId: true,
+        initiativeId: true,
+        origin: true,
+        breachKind: true,
+        entityRefundChargeId: true,
+        chargebackCaseId: true,
+        originalCents: true,
+        outstandingCents: true,
+        dueAt: true,
+        settledAt: true,
+        publishBlockLiftedAt: true,
+        initiative: { select: { title: true } }
+      }
     });
     if (debt.settledAt !== null) throw new DebtAdjustError('SETTLED');
     const reference = debtReference(debt.id);
@@ -152,10 +171,13 @@ export async function adjustEntityDebt(
     const writtenOff = adjustment.reason === 'UNPAID_WRITE_OFF';
     let forgiven: RectifiableLine[] = [];
     let rectification: { id: number; invoiceNumber: string } | null = null;
-    // Rebajar el cargo por las devoluciones lleva su rectificativa (decisión 193): sin una factura que rectificar (aún sin emitir, sin datos del emisor o ya vaciada
-    // a los 6 años) no se rebaja; se puede dejar de reclamar, que no la toca.
-    if (debt.origin === 'REFUND_CHARGE' && !writtenOff) {
-      const invoice = debt.entityRefundChargeId === null ? null : await chargeInvoiceOf(tx, debt.entityRefundChargeId);
+    // Rebajar el cargo por las devoluciones (o la comisión que correspondía de una deuda por incumplimiento, Sprint 5.20c3) lleva su rectificativa (decisión 193):
+    // sin una factura que rectificar (aún sin emitir, sin datos del emisor o ya vaciada a los 6 años) no se rebaja; se puede dejar de reclamar, que no la toca.
+    // Una penalización no lleva IVA ni factura: se rebaja sin rectificativa.
+    const invoiced = debt.origin === 'REFUND_CHARGE' || (debt.origin === 'BREACH' && breachHasInvoice(debt.breachKind));
+    if (invoiced && !writtenOff) {
+      const source = debt.origin === 'REFUND_CHARGE' ? (debt.entityRefundChargeId === null ? null : { entityRefundChargeId: debt.entityRefundChargeId }) : { entityDebtId: debt.id };
+      const invoice = source === null ? null : await debtInvoiceOf(tx, source);
       if (!invoice || !options.invoicing) throw new DebtAdjustError('INVOICE_UNAVAILABLE');
       try {
         forgiven = forgivenLines(invoice.remaining, adjustment.amountCents);
@@ -191,7 +213,7 @@ export async function adjustEntityDebt(
       initiativeId: debt.initiativeId,
       occurredAt: now,
       createdById: actor.userId,
-      lines: debtAdjustmentLines({ origin: debt.origin, writtenOff, organizationId: debt.organizationId, amountCents: adjustment.amountCents, forgiven })
+      lines: debtAdjustmentLines({ origin: debt.origin, breachKind: debt.breachKind, writtenOff, organizationId: debt.organizationId, amountCents: adjustment.amountCents, forgiven })
     });
     // Dos cambios de la misma deuda en el mismo milisegundo compartirían la clave: el segundo no reutiliza el asiento del primero.
     if (!created) throw new DebtAdjustError('STALE');

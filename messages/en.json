@@ -1750,23 +1750,25 @@
         "preheader": "It is deducted from your payouts. Due by {date}.",
         "title": "A debt with KORUM",
         "body": "You owe KORUM {amount} for “{initiative}” and have until {date} to pay it.",
-        "what": "You can pay it from Payouts in your panel; otherwise it is deducted automatically from your next payouts. While it is within its term, part of each payout is deducted, which may be the whole payout if it is small (the terms for organisations, point 7.6, say how much), and you can keep publishing. If {date} passes and it has not been paid in full, you won’t be able to publish anything new until it is settled (what is already running carries on) and each payout will deduct more.",
-        "whatOlder": "You can pay it from Payouts in your panel; otherwise it is deducted automatically from your next payouts, after what you already owed. How much is deducted from each one is decided by your oldest debt (the terms for organisations, point 7.6, explain it). If {date} passes and it has not been paid in full, you won’t be able to publish anything new until it is settled (what is already running carries on)."
+        "what": "You can pay it from Payouts in your panel; otherwise it is deducted automatically from your next payouts (except those of a 0% campaign). While it is within its term, part of each payout is deducted, which may be the whole payout if it is small (the terms for organisations, point 7.6, say how much), and you can keep publishing. If {date} passes and it has not been paid in full, you won’t be able to publish anything new until it is settled (what is already running carries on) and each payout may deduct more.",
+        "whatOlder": "You can pay it from Payouts in your panel; otherwise it is deducted automatically from your next payouts (except those of a 0% campaign), after what you already owed. How much is deducted from each one is decided by your oldest debt (the terms for organisations, point 7.6, explain it). If {date} passes and it has not been paid in full, you won’t be able to publish anything new until it is settled (what is already running carries on)."
       },
       "origins": {
         "REFUND_CHARGE": "It is the part of the charge for the refunds the organisation caused (the refunded handling fee and the PAYCOMET cost of each refund) that the sale did not cover. You will find its invoice in Payouts.",
-        "CHARGEBACK_CLAIM": "It is what KORUM claims from you after reviewing a chargeback: what reached the campaign from a payment that someone disputed with their card and got back that way."
+        "CHARGEBACK_CLAIM": "It is what KORUM claims from you after reviewing a chargeback: what reached the campaign from a payment that someone disputed with their card and got back that way.",
+        "BREACH": "{breachKind, select, COMMISSION {It is the platform commission that applied to “{initiative}”, which KORUM claims from you for a breach of the terms for organisations (section 7.6). It includes VAT, like every KORUM commission, and you will find its invoice in Payouts.} other {It is a penalty for a breach of the terms for organisations (section 7.6) in “{initiative}”. It is compensation, without VAT, and you will find its receipt in Payouts.}}"
       },
       "originLabels": {
         "REFUND_CHARGE": "Refunds caused by the organisation",
-        "CHARGEBACK_CLAIM": "Claim after a chargeback"
+        "CHARGEBACK_CLAIM": "Claim after a chargeback",
+        "BREACH": "Breach of the terms"
       },
       "reminder": {
         "subject": "{days, plural, =0 {The term ends today} one {# day left} other {# days left}} to pay your debt with KORUM ({reference})",
         "preheader": "You have {amount} left to pay by {date}.",
         "title": "Reminder of your debt",
         "body": "You still owe KORUM {amount} for “{initiative}” and the term ends on {date}.",
-        "what": "You can pay it from Payouts in your panel; otherwise it is still being deducted from your payouts. If it has not been paid in full by {date}, you won’t be able to publish anything new until it is settled (what is already running carries on) and each payout will deduct more.",
+        "what": "You can pay it from Payouts in your panel; otherwise it is still being deducted from your payouts. If it has not been paid in full by {date}, you won’t be able to publish anything new until it is settled (what is already running carries on) and each payout may deduct more.",
         "whatOlder": "You can pay it from Payouts in your panel; otherwise it is still being deducted from your payouts, after what you owed before; how much is decided by your oldest debt. If it has not been paid in full by {date}, you won’t be able to publish anything new until it is settled (what is already running carries on)."
       },
       "overdue": {
@@ -1776,7 +1778,7 @@
         "body": "The term to pay the {amount} you owe KORUM for “{initiative}” ended on {date}.",
         "block": "From today you can’t publish anything new or send campaigns for review until it is paid; what is already running carries on and drafts are saved.",
         "blockLifted": "KORUM has lifted the block on this debt: although it is overdue, it does not stop you publishing.",
-        "rate": "Each of your payouts now deducts a larger part (the terms for organisations, point 7.6, say how much).",
+        "rate": "Each of your payouts, except those of a 0% campaign, now deducts the same or a larger part (the terms for organisations, point 7.6, say how much).",
         "rateOlder": "It is still being deducted from your payouts, after what you owed before; how much is decided by your oldest debt (the terms for organisations, point 7.6, explain it).",
         "preheaderLifted": "KORUM has lifted the block on this debt: it does not stop you publishing."
       },
@@ -1785,8 +1787,8 @@
         "preheader": "Each payout will deduct whatever is needed to pay it.",
         "title": "Deducted in full",
         "body": "{amount} of your debt with KORUM for “{initiative}”, which fell due on {date}, is still outstanding.",
-        "rate": "From today, each of your payouts deducts whatever is needed to pay it in full, even if that is everything you were going to receive.",
-        "rateOlder": "Each of your payouts deducts whatever is needed to pay what you owe, starting with the oldest debt, even if that is everything you were going to receive.",
+        "rate": "From today, each of your payouts, except those of a 0% campaign, deducts whatever is needed to pay it in full, even if that is everything you were going to receive.",
+        "rateOlder": "Each of your payouts, except those of a 0% campaign, deducts whatever is needed to pay what you owe, starting with the oldest debt, even if that is everything you were going to receive.",
         "block": "Until it is settled you still can’t publish anything new.",
         "blockLifted": "KORUM has lifted the block on this debt, so it does not stop you publishing."
       },
@@ -1859,7 +1861,7 @@
         "excess": "{excess} was more than you owed, because another payment or a payout had already reduced the debt: we are refunding it in full to the same payment method within a few days.",
         "remaining": "You still owe {outstanding}. You can pay it from Payouts, or it will keep being deducted from your payouts.",
         "settled": "With this payment you no longer owe KORUM anything.",
-        "notInvoice": "This receipt is not an invoice: a charge’s VAT is already in its invoice, and what is claimed after a chargeback carries no VAT. KORUM covers PAYCOMET’s fee for this payment.",
+        "notInvoice": "This receipt is not an invoice: the VAT of a charge or of the commission that applied is already in its invoice, and what is claimed after a chargeback and penalties for breach carry no VAT. KORUM covers PAYCOMET’s fee for this payment.",
         "methods": {
           "CARD": "card",
           "BIZUM": "Bizum"
@@ -1886,7 +1888,7 @@
         "whenTerms": "The payment term and the day full collection starts apply only to debts created from today: the debts you already have keep theirs.",
         "whenCollection": "What is deducted from each payout (the amount collected in full and the percentages) applies from your next payout, including to the debts you already have.",
         "explanation": "KORUM’s reason: {explanation}",
-        "review": "If you disagree, you can ask for a review by writing to KORUM from the priority inbox in your panel. You will never have less than 15 days to pay a debt, and full collection (when each payout deducts the whole debt, even if it is everything you were going to receive) will not start earlier than 30 days after the notice. Before then, each payout deducts according to the amount collected in full and the percentages that apply to you, which you can always see in Payouts: the whole debt if it is no more than that amount or fits within the percentage and, if not, a part. If you ask to “Deduct the whole debt” or the organisation is suspended for an overdue debt, each payout deducts all the debt that fits.",
+        "review": "If you disagree, you can ask for a review by writing to KORUM from the priority inbox in your panel. You will never have less than 15 days to pay a debt, and full collection (when each payout deducts the whole debt, even if it is everything you were going to receive) will not start earlier than 30 days after the notice. Before then, each payout (except those of a 0% campaign, which never pay debts) deducts according to the amount collected in full and the percentages that apply to you, which you can always see in Payouts: the whole debt if it is no more than that amount or fits within the percentage and, if not, a part. If you ask to “Deduct the whole debt” or the organisation is suspended for an overdue debt, each of those payouts deducts all the debt that fits.",
         "days": "{days, plural, one {# day} other {# days}}",
         "fromTo": "{from} → {to}",
         "labels": {
@@ -1908,7 +1910,8 @@
         "preheader": "When paying out your Activity Fund.",
         "body": "When paying out your Activity Fund, {collected} was deducted to pay what you owe KORUM. The organisation receives {net}.",
         "bodyAll": "When paying out your Activity Fund, everything you were going to receive, {collected}, was deducted to pay what you owe KORUM. This payout leaves you no money and the platform has closed it without signatures."
-      }
+      },
+      "breachExplanation": "KORUM’s explanation: {explanation}"
     },
     "gatewayCover": {
       "covered": {
@@ -5076,7 +5079,8 @@
         "REFUND_WINDOW_OPEN": "Buyers can still ask for their 14-day refund (after an event date change or after buying vouchers). You will be able to settle when that period ends.",
         "REFUND_UNDER_REVIEW": "The unspent part of some vouchers in this campaign has not been refunded yet, or KORUM is reviewing it. You do not need to do anything and nothing is deducted from you: you will be able to settle once it is resolved.",
         "CHARGE_TAKES_ALL": "The refunds the organisation pays for in this sale take everything that was left: there is nothing to send. The platform will close the sale on its own, with no signatures, and you will see the charge invoice and anything left to pay here.",
-        "DEBT_TAKES_ALL": "What the organisation owes KORUM takes everything left: there is nothing to send. The platform will close the payout on its own, with no signatures, and the amount deducted will appear in the payout history."
+        "DEBT_TAKES_ALL": "What the organisation owes KORUM takes everything left: there is nothing to send. The platform will close the payout on its own, with no signatures, and the amount deducted will appear in the payout history.",
+        "EXEMPT_SUSPENDED": "With the organisation or the campaign suspended, this 0% campaign cannot be paid out: it is put on hold and, unless KORUM releases it, it is refunded to those who contributed. Its money never pays debts, not even under a suspension only for an overdue debt."
       },
       "blockerCta": {
         "SPONSORS_PENDING": "Review the local businesses",
@@ -5245,7 +5249,7 @@
       },
       "debts": {
         "title": "What you owe KORUM",
-        "intro": "If the organisation owes KORUM anything (the charge for the refunds it caused that its sale did not cover, or what KORUM claimed when closing a chargeback), you can pay it here by card or Bizum, in full or in parts; otherwise it is deducted automatically from your payouts (from campaigns and from the Activity Fund), starting with the oldest debt: from each one, the whole debt if it is no more than {small}; otherwise, up to {inTerm} of what you receive while it is within term ({term, plural, one {# day} other {# days}} from the notice) and up to {overdue} once it is overdue, or {small} if that is more. Once {full} days have passed since the notice, all of it. An overdue debt blocks publishing anything new; what is already published carries on as before.",
+        "intro": "If the organisation owes KORUM anything (the charge for the refunds it caused that its sale did not cover, what KORUM claimed when closing a chargeback, or what KORUM sets for a breach of the terms), you can pay it here by card or Bizum, in full or in parts; otherwise it is deducted automatically from your payouts (from campaigns, events and voucher sales, except those of a 0% campaign, and from the Activity Fund), starting with the oldest debt: from each one, the whole debt if it is no more than {small}; otherwise, up to {inTerm} of what you receive while it is within term and up to {overdue} once it is overdue, or {small} if that is more. A new debt has {term, plural, one {# day} other {# days}} to be paid from the notice and, once {full} days have passed since the notice, it is deducted in full; the ones you already have keep the dates they were created with, which you can see on each one. An overdue debt blocks publishing anything new; what is already published carries on as before.",
         "blocked": "You have an overdue debt: you cannot publish anything new (or send a 0% campaign for review) until it is paid or KORUM extends its term. What is already published keeps raising money and selling.",
         "total": "In total, still to pay to KORUM: {amount}",
         "stages": {
@@ -5255,7 +5259,8 @@
         },
         "origins": {
           "REFUND_CHARGE": "Refunds the organisation caused ({reference})",
-          "CHARGEBACK_CLAIM": "Claimed after chargeback {reference}"
+          "CHARGEBACK_CLAIM": "Claimed after chargeback {reference}",
+          "BREACH": "{breachKind, select, COMMISSION {Commission that applied, set by KORUM for a breach} other {Penalty for a breach, set by KORUM}}"
         },
         "outstanding": "Left to pay",
         "of": "of {amount}",
@@ -5313,7 +5318,9 @@
             "UNAVAILABLE": "Paying from the panel is not available right now. What you owe is still deducted from your payouts.",
             "FORBIDDEN": "To pay you must sign for the organisation and have completed the second factor recently."
           },
-          "reauthLink": "Complete the second factor"
+          "reauthLink": "Complete the second factor",
+          "vatPenalty": "A penalty carries no VAT: it is compensation, not a KORUM service.",
+          "vatPendingBreachInvoice": "That debt’s VAT goes in its invoice, which you will see in Payouts once it is issued: this payment does not come with another invoice."
         },
         "fullDeduction": {
           "stateOn": "You have asked for every payout to deduct the whole debt.",
@@ -5394,13 +5401,55 @@
           "refresh": "Check again",
           "simulatorInvalid": "This payment is no longer pending. Go back to Payouts to start another.",
           "receiptVat": {
-            "CHARGE": "The charge’s VAT is already in its invoice.",
+            "CHARGE": "A charge’s VAT is already in its invoice.",
+            "COMMISSION": "The commission that applied already carries its VAT in its invoice.",
             "CLAIM": "What is claimed after a chargeback carries no VAT.",
-            "BOTH": "The charges’ VAT is already in their invoices, and what is claimed after a chargeback carries no VAT."
+            "PENALTY": "A penalty for breach carries no VAT."
           }
         },
         "ownRules": "These thresholds are your organisation’s own: KORUM may set them, stricter or more lenient than the general ones, according to the risk of the organisation and its debts (terms for organisations, point 7.6). If you disagree, write to us through the priority inbox.",
-        "suspendedForDebt": "While the organisation is suspended for an overdue debt, each payout (from a campaign or from the Activity Fund, including the automatic delivery) first deducts all the debt that fits. What is left only reaches your account if that leaves no overdue debts and the suspension is lifted."
+        "suspendedForDebt": "While the organisation is suspended for an overdue debt, each payout (from a campaign, an event or a voucher sale, or from the Activity Fund, including the automatic delivery) first deducts all the debt that fits, except that of a 0% campaign, which never pays debts: it is put on hold as with any suspension and, unless KORUM releases it, it is refunded to those who contributed. What is left only reaches your account if that leaves no overdue debts and the suspension is lifted.",
+        "breachReason": "Reason: {reason}",
+        "breachReasons": {
+          "EXEMPT_PURPOSE_MISUSE": "the money from a 0% campaign did not go to the purpose you declared",
+          "OTHER_BREACH": "another breach of the terms for organisations"
+        },
+        "breachExplanation": "KORUM’s explanation: {explanation}",
+        "vatPenalty": "No VAT: it is a penalty (compensation), not a KORUM service. You have its receipt.",
+        "vatPendingBreachInvoice": "Its VAT goes in its invoice, which will appear here once issued; paying it does not create another invoice.",
+        "downloadInvoice": "Download invoice {number} (PDF)",
+        "downloadReceipt": "Download the receipt for {reference} (PDF)",
+        "breachKinds": {
+          "COMMISSION": "commission that applied",
+          "PENALTY": "penalty for breach"
+        },
+        "closedBreaches": {
+          "title": "Closed breach debts",
+          "intro": "Nothing is left to pay on them. Their invoice or receipt is still here for you.",
+          "line": "{wallet} · {kind} · {amount} when imposed · closed on {date}"
+        },
+        "receipt": {
+          "title": "Penalty receipt",
+          "intro": "The KORUM platform has set {legalName} ({entity}) a penalty for a breach of the terms for organisations (section 7.6). It is compensation: it is not the price of a service, so it carries no VAT or invoice, and this document records it.",
+          "sections": {
+            "debt": "The penalty",
+            "explanation": "KORUM’s explanation",
+            "notes": "Notes"
+          },
+          "reference": "Reference",
+          "issuer": "Set by",
+          "recipient": "Organisation",
+          "initiative": "Initiative",
+          "reason": "Reason",
+          "amount": "Amount",
+          "vat": "VAT",
+          "vatNone": "not subject (art. 78.Tres.1 of Spanish VAT Act 37/1992)",
+          "noticeAt": "Notified on",
+          "dueAt": "Due by",
+          "outstanding": "Outstanding today",
+          "legal": "It is paid from Payouts in the organisation’s panel, or deducted from its payouts as the terms for organisations say (section 7.6). If you disagree, you can ask for a review from the panel’s priority inbox, quoting its reference.",
+          "generated": "Generated on {date}."
+        }
       }
     },
     "expired": {
@@ -6094,11 +6143,12 @@
       "expectedNet": "Expected net revenue (100%)",
       "weightedNet": "Weighted net revenue",
       "averageProgress": "Average network progress",
-      "percent": "{value}%"
+      "percent": "{value}%",
+      "realPenalties": "Plus {amount} in breach penalties (no VAT), which add to the net."
     },
     "sources": {
       "title": "Where revenue comes from, by source",
-      "intro": "KORUM’s 6 revenue streams, excluding VAT. “Actual” is what has already been collected (ledger); “Projected” is what open campaigns are expected to bring in once completed and includes what they have already collected: do not add the two columns together. In each column, the sources minus the costs add up exactly to the net.",
+      "intro": "KORUM’s 6 revenue streams, excluding VAT. “Actual” is what has already been collected (ledger); “Projected” is what open campaigns are expected to bring in once completed and includes what they have already collected: do not add the two columns together. In each column, the sources minus the costs, plus breach penalties (in the projected column, those already booked on open campaigns), add up exactly to the net.",
       "regionLabel": "Revenue sources table, scrollable",
       "caption": "KORUM revenue by source: actual and projected",
       "source": "Source",
@@ -6123,7 +6173,8 @@
       },
       "notProjected": "Not projected",
       "net": "Net revenue",
-      "includedAbove": "Already included above"
+      "includedAbove": "Already included above",
+      "penalties": "Breach penalties charged to organisations (no VAT)"
     },
     "orgs": {
       "title": "Performance by organisation, initiative history and shops",
@@ -6229,7 +6280,8 @@
         "OVER_GOAL_MISMATCH": "What a campaign raised above its goal (and its gateway cost) does not match its donations",
         "CHARGEBACK_MISMATCH": "What is under review or claimed after a chargeback does not match its cases",
         "REFUNDS_PAYABLE_MISMATCH": "What is pending refund in the ledger does not match the refunds approved and not yet made",
-        "ENTITY_CHARGE_MISMATCH": "What the organisation owes for the refunds it caused does not match its charges"
+        "ENTITY_CHARGE_MISMATCH": "What the organisation owes for the refunds it caused does not match its charges",
+        "BREACH_DEBT_MISMATCH": "What the organisation owes for breach debts does not match those debts"
       },
       "stuck": {
         "saving": "Saving…",
@@ -6554,7 +6606,7 @@
       "matching": "Matching 2x pool",
       "sponsorAmount": "{amount} in full (+{fee} KORUM management)",
       "negativeTitle": "Negative return danger for KORUM! ({net})",
-      "negativeText": "This initiative brings no income to KORUM and KORUM is absorbing {loss} of payment gateway cost (what was paid to PAYCOMET that the gateway line or the Digital management fees do not recover: in a campaign that is not achieved, the cost of refunding; in an achieved one, what PAYCOMET charged above the estimate in its line; in tickets or vouchers, what the Digital management fees do not cover).",
+      "negativeText": "{withBreach, select, yes {Not counting breach debts, this initiative} other {This initiative}} brings no income to KORUM and KORUM is absorbing {loss} of payment gateway cost (what was paid to PAYCOMET that the gateway line or the Digital management fees do not recover: in a campaign that is not achieved, the cost of refunding; in an achieved one, what PAYCOMET charged above the estimate in its line; in tickets or vouchers, what the Digital management fees do not cover).",
       "analysisTitle": "KORUM profitability and Auto-Boost",
       "analysisProfitable": "Profitable Auto-Boost!",
       "missing": "Missing to reach 100%",
@@ -6618,8 +6670,14 @@
       },
       "genericTitle": "Initiative file",
       "retry": "Try again",
-      "negativeTextSunk": "This initiative leaves no revenue for KORUM because KORUM has already taken on {sunk} on this campaign between Auto-Boost, chargebacks, the cost of refunding and organisation debts written off. It is not a pricing problem: it is a cost already spent.",
-      "negativeTextBoth": "This initiative leaves no revenue for KORUM: KORUM takes on {loss} of payment gateway cost and has already spent {sunk} on this campaign between Auto-Boost, chargebacks, the cost of refunding and organisation debts written off.",
+      "negativeTextSunk": "{withBreach, select, yes {Not counting breach debts, this initiative} other {This initiative}} leaves no revenue for KORUM because KORUM has already taken on {sunk} on this campaign between Auto-Boost, chargebacks, the cost of refunding and organisation debts written off. It is not a pricing problem: it is a cost already spent.",
+      "negativeTextBoth": "{withBreach, select, yes {Not counting breach debts, this initiative} other {This initiative}} leaves no revenue for KORUM: KORUM takes on {loss} of payment gateway cost and has already spent {sunk} on this campaign between Auto-Boost, chargebacks, the cost of refunding and organisation debts written off.",
+      "negativeBreach": "Not counting {breach} from breach debts, which are not a price: with them, KORUM ends up at {net}.",
+      "negativeBreachLoss": "Not counting {loss} that KORUM loses on breach debts it stopped claiming, which are not a price: with them, KORUM ends up at {net}.",
+      "negativeBreachBoth": "Not counting {breach} from breach debts or {loss} that KORUM loses on those it stopped claiming, which are not a price: with all of it, KORUM ends up at {net}.",
+      "analysisBreach": "This net includes {breach} from breach debts, which are not a price and the 🚨 does not take them into account: without them, KORUM ends up at {net}.",
+      "analysisBreachLoss": "This net deducts {loss} that KORUM loses on breach debts it stopped claiming, which are not a price and the 🚨 does not take them into account: without them, KORUM ends up at {net}.",
+      "analysisBreachBoth": "This net includes {breach} from breach debts and deducts {loss} that KORUM loses on those it stopped claiming, which are not a price and the 🚨 does not take them into account: without all of it, KORUM ends up at {net}.",
       "coveredGateway": "Of that net, payment gateway covered by KORUM (does not raise the alert)",
       "gatewayCover": {
         "title": "Payment gateway (PAYCOMET)",
@@ -7145,6 +7203,73 @@
       "debtRulesOwn": {
         "title": "Debt thresholds for this organisation",
         "hint": "What the organisation owes KORUM is deducted from its payouts using these thresholds. You can set its own, stricter or more lenient than the general ones, according to the risk of the organisation and its debts. The term and full collection apply to debts created from now on; the small amount and the percentages, from the next payout."
+      },
+      "breach": {
+        "title": "Set a debt for a breach",
+        "hint": "If the organisation breaches the terms (section 7.6), for example if the money from a 0% campaign did not go to its declared purpose. It follows the same path as other debts: notice, term, deduction from payouts, block and payment from the panel. Afterwards it can be reduced or written off from “Debts”, but never increased.",
+        "intro": "The organisation receives the debt, its type and your explanation by email, and sees it in Payouts. It needs your recent second factor.",
+        "empty": "This organisation has no finished initiative to set a debt on.",
+        "initiative": "Initiative",
+        "initiativeChoose": "Choose the initiative",
+        "initiativeOption": "{title} · {status} · {raised} raised{exempt, select, yes { · 0%} other {}}",
+        "initiativeMissing": "Choose the initiative the breach relates to.",
+        "statuses": {
+          "BUDGETING": "in the Studio",
+          "FUNDRAISING": "fundraising",
+          "GOAL_REACHED": "reached, not paid out",
+          "CLOSED": "paid out",
+          "EXPIRED": "expired",
+          "RESIZE_VOTING": "in a vote",
+          "REFUNDING": "being refunded",
+          "REFUNDED": "refunded",
+          "CANCELLED": "cancelled"
+        },
+        "reason": "Reason",
+        "reasons": {
+          "EXEMPT_PURPOSE_MISUSE": "0% campaign whose money went elsewhere",
+          "OTHER_BREACH": "Another breach of the terms"
+        },
+        "reasonHints": {
+          "EXEMPT_PURPOSE_MISUSE": "At most, the normal commission for its bracket at the organisation’s current rates, on everything raised and without the exempt amount or medal grant, minus what has already been set for this campaign.",
+          "OTHER_BREACH": "The costs and damages you justify in the explanation."
+        },
+        "reasonMissing": "Choose the reason.",
+        "capExhausted": "Everything its cap allows has already been set for this campaign.",
+        "kind": "Type",
+        "kinds": {
+          "COMMISSION": "Commission that applied",
+          "PENALTY": "Penalty for breach"
+        },
+        "kindHints": {
+          "COMMISSION": "This is the type for this reason: VAT is included, like every KORUM commission, and it comes with its full invoice to the organisation.",
+          "PENALTY": "This is the type for this reason: compensation, with no VAT or invoice (art. 78 of the Spanish VAT Act); the organisation sees it with its receipt."
+        },
+        "amount": "Amount (€)",
+        "amountHintCap": "At most {cap}: the bracket commission on the {raised} raised is {commission} and {imposed} has already been set.",
+        "amountHintOther": "Between {min} and {max}.",
+        "amountWrong": "Enter an amount between {min} and {max}.",
+        "explanation": "Explanation for the organisation",
+        "explanationHint": "The organisation receives it by email and sees it in its panel: say what was breached and how the amount is worked out. No details about anyone (no names, emails or phone numbers) and no links.",
+        "explanationShort": "Write at least {min} characters.",
+        "explanationUnsafe": "No personal data (emails, phone numbers, accounts, ID numbers) and no links: the organisation receives it by email.",
+        "submit": "Set the debt",
+        "sending": "Saving…",
+        "done": "{reference}: debt set and the organisation notified.",
+        "donePendingInvoice": "{reference}: debt set and notified. Its invoice is pending until the issuer details and a valid tax ID for the organisation are in place.",
+        "reauthLink": "Pass the second factor",
+        "reload": "Reload",
+        "result": {
+          "FAILED": "It could not be saved. Please try again.",
+          "REAUTH_REQUIRED": "To set a debt you need to pass the second factor again.",
+          "INVALID_INPUT": "What was sent could not be read. Reload the page.",
+          "INVALID": "Check the initiative, reason, amount and explanation (no personal data or links).",
+          "NOT_FOUND": "That initiative no longer belongs to this organisation or does not exist.",
+          "ARCHIVED": "The organisation is closed: anything it owes is claimed outside the platform.",
+          "NOT_ELIGIBLE": "That initiative is still in the Studio or fundraising: no debt can be set on it.",
+          "NOT_EXEMPT": "That reason only applies to a 0% campaign that has already been paid out.",
+          "OVER_CAP": "The amount is above this campaign’s cap. Reload the page: someone else may have set another debt on it.",
+          "STALE": "This initiative already has another breach debt that was not there when the form opened (it may be yours, if the connection dropped). Reload the page and check the list before setting it again."
+        }
       }
     },
     "splits": {
@@ -8214,7 +8339,45 @@
         "reauthLink": "Confirm now",
         "reload": "Reload"
       },
-      "expiredNote": "Its deadline passed without a decision: it will be published automatically, without the seal, at the next daily run."
+      "expiredNote": "Its deadline passed without a decision: it will be published automatically, without the seal, at the next daily run.",
+      "payouts": {
+        "title": "Payouts of 0% campaigns",
+        "hint": "Most recent first: check that the money went to the declared purpose. If it did not, impose a breach debt on the organisation from its profile.",
+        "empty": "No 0% campaign has been paid out yet.",
+        "sealed": "Reviewed by KORUM",
+        "notSealed": "Published without the seal",
+        "status": {
+          "PENDING_DOUBLE_CHECK": "Awaiting signatures",
+          "APPROVED": "Approved",
+          "PROCESSING": "Being sent",
+          "EXECUTED": "Sent",
+          "FAILED": "Transfer failed"
+        },
+        "fields": {
+          "purpose": "Declared purpose",
+          "payee": "Who will be paid",
+          "activity": "Activity date",
+          "noDate": "No date",
+          "none": "—",
+          "approvedAt": "Approved",
+          "raised": "Raised",
+          "netPaid": "Net for the organisation",
+          "confirmation": "Purpose confirmation"
+        },
+        "confirmation": {
+          "byRole": "Confirmed by {role} on {date}",
+          "confirmed": "Confirmed on {date}",
+          "automatic": "Automatic delivery on {date}: sent without signatures or the purpose checkbox",
+          "none": "No purpose confirmation (payout from before the checkbox)"
+        },
+        "openPayoutEvidence": "Open the payout’s supporting document",
+        "noPayoutEvidence": "No supporting document for the payout (it is optional)",
+        "openReviewEvidence": "Open the review’s supporting document",
+        "debtsTitle": "Breach debts for this campaign",
+        "debtLine": "{reference} · {breachKind, select, COMMISSION {commission that was due} other {a penalty}} · {amount} ({outstanding} outstanding)",
+        "imposeDebt": "Impose a breach debt from the organisation’s profile",
+        "imposeDebtAfterClose": "A debt with the reason “0% campaign whose money went elsewhere” can be imposed from the organisation’s profile once this payout is sent and the campaign is closed."
+      }
     },
     "goalCap": {
       "label": "Maximum goal (€)",
@@ -8414,7 +8577,7 @@
       "metaTitle": "Organisation debts · KORUM console",
       "back": "← Back to the console",
       "title": "Organisation debts",
-      "intro": "What organisations owe KORUM: the charge for the refunds they caused that their sale did not cover, and the amount claimed when a chargeback is closed. It is deducted automatically from their payouts and the organisation receives the notices by email. An overdue debt blocks publishing anything new until it is paid, its term is extended or the block is lifted. To suspend an organisation over a debt, use the suspension in its 360º profile.",
+      "intro": "What organisations owe KORUM: the charge for the refunds they caused that their sale did not cover, the amount claimed when a chargeback is closed and what the Super-Admin imposes for a breach. It is deducted automatically from their payouts (except those of a 0% campaign, which never pay debts) and the organisation receives the notices by email. An overdue debt blocks publishing anything new until it is paid, its term is extended or the block is lifted. To suspend an organisation over a debt, use the suspension in its 360º profile.",
       "totals": {
         "outstanding": "Amount owed",
         "overdue": "Overdue",
@@ -8444,11 +8607,15 @@
         "dueAt": "Due by",
         "settledAt": "Settled",
         "fullCollectionAt": "Collected in full from",
-        "publishing": "Publishing"
+        "publishing": "Publishing",
+        "breachKind": "Type",
+        "breachReason": "Reason",
+        "breachExplanation": "Explanation the organisation received"
       },
       "origins": {
         "REFUND_CHARGE": "Refunds it caused that its sale did not cover ({reference})",
-        "CHARGEBACK_CLAIM": "Claimed when closing chargeback {reference}"
+        "CHARGEBACK_CLAIM": "Claimed when closing chargeback {reference}",
+        "BREACH": "Set by KORUM for a breach"
       },
       "noInvoiceClaim": "No invoice",
       "invoicePending": "Not yet issued",
@@ -8492,7 +8659,7 @@
         "hintWriteOff": "KORUM bears the loss and the invoice is not changed.",
         "hintReduceClaim": "An amount claimed after a chargeback has no invoice: KORUM bears what is reduced.",
         "hintReduceInvoice": "A corrective invoice is issued for the amount reduced, with its VAT.",
-        "hintReduceNoInvoice": "The invoice for this charge has not been issued yet: for now it can only be written off.",
+        "hintReduceNoInvoice": "The invoice for this debt has not been issued yet: for now it can only be written off.",
         "amount": "Amount (€)",
         "amountHint": "At most, what remains: {max}.",
         "amountWrong": "Enter an amount greater than 0 and no more than {max}.",
@@ -8518,13 +8685,25 @@
           "NOT_FOUND": "This debt no longer exists.",
           "SETTLED": "This debt is already settled.",
           "AMOUNT_TOO_HIGH": "The amount is more than what remains to be paid. Reload the page: a payout may have deducted something.",
-          "INVOICE_UNAVAILABLE": "Reducing this charge needs its issued invoice and the issuer details. Meanwhile, it can only be written off.",
+          "INVOICE_UNAVAILABLE": "Reducing this debt needs its issued invoice and the issuer details. Meanwhile, it can only be written off.",
           "DATE_NOT_LATER": "Choose a day after the current term and after today, and no more than one year from today.",
           "NOT_BLOCKING": "This debt no longer blocks publishing.",
           "STALE": "What remains to be paid changed while you were looking (for example, a payout deducted something). Reload the page and decide again."
         },
         "reauthLink": "Pass the second factor",
-        "reload": "Reload"
+        "reload": "Reload",
+        "hintReducePenalty": "A penalty has no VAT or invoice: the reduction stops counting as KORUM income, with no corrective invoice."
+      },
+      "noInvoicePenalty": "No invoice (penalty, no VAT)",
+      "breach": {
+        "kinds": {
+          "COMMISSION": "Commission that applied (VAT included, with invoice)",
+          "PENALTY": "Penalty for breach (no VAT, with receipt)"
+        },
+        "reasons": {
+          "EXEMPT_PURPOSE_MISUSE": "0% campaign whose money went elsewhere",
+          "OTHER_BREACH": "Another breach of the terms"
+        }
       }
     },
     "chargebackFee": {
@@ -10797,7 +10976,8 @@
         "panel_sponsor_logo_denied": "Business logo upload denied",
         "panel_dossier_denied": "Case file PDF download denied",
         "panel_sponsor_invoice_denied": "Upload or opening of a business invoice denied",
-        "panel_exempt_evidence_denied": "Denied attempt to upload or open a 0% campaign’s supporting document"
+        "panel_exempt_evidence_denied": "Denied attempt to upload or open a 0% campaign’s supporting document",
+        "panel_debt_receipt_denied": "Penalty: denied download of its receipt"
       },
       "double_check": {
         "denied": "Signature denied",
@@ -11162,7 +11342,9 @@
         "full_deduction_on": "Asked for every payout to deduct the whole debt",
         "full_deduction_off": "Back to deducting only each stage’s share",
         "full_deduction_cleared": "Debt settled: whole-debt deduction switched off",
-        "suspension_kept": "Debt paid without lifting the suspension, because KORUM had already announced the closure"
+        "suspension_kept": "Debt paid without lifting the suspension, because KORUM had already announced the closure",
+        "breach_imposed": "Breach debt imposed by KORUM",
+        "receipt_downloaded": "Penalty: receipt downloaded as a PDF"
       }
     },
     "dossier": {
@@ -11423,7 +11605,8 @@
         "ENTITY_DEBT_ADJUSTMENT": "Adjustment of an organisation’s debt with KORUM",
         "ENTITY_DEBT_PAYMENT": "Debt payment from the panel",
         "ENTITY_DEBT_PAYMENT_REFUND": "Refund of an overpaid debt payment",
-        "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Chargeback of a debt payment"
+        "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Chargeback of a debt payment",
+        "ENTITY_BREACH_DEBT": "Debt set by KORUM for a breach"
       },
       "accounts": {
         "PSP_CLEARING": "Money charged that is held at Paycomet",
@@ -11452,7 +11635,9 @@
         "CHARGEBACK_FEES_EXPENSE": "Expense: PAYCOMET chargeback fees",
         "REFUND_FEES_EXPENSE": "Expense: PAYCOMET refund costs",
         "ORG_CHARGES_RECEIVABLE": "Asset: what the organisation owes for the refunds it caused",
-        "REFUND_FEES_RECOVERED": "KORUM income: refund costs paid by the organisation that caused them (excluding VAT)"
+        "REFUND_FEES_RECOVERED": "KORUM income: refund costs paid by the organisation that caused them (excluding VAT)",
+        "ORG_BREACH_RECEIVABLE": "Asset: what the organisation owes for a breach of the terms",
+        "KORUM_REVENUE_PENALTY": "KORUM revenue: breach penalties (no VAT)"
       },
       "ledgerIntro": {
         "console": "Every movement of money is an entry with its lines: the debits add up to the same as the credits. Entries are never edited or deleted; a mistake is corrected with another entry.",
@@ -11878,7 +12063,8 @@
       "purchase": "This invoice is for the KORUM platform’s handling service. The price of the tickets or vouchers, or the contribution, goes to the entity and is not part of this invoice.",
       "payout": "This invoice covers what the KORUM platform withheld when paying out the campaign: its commission, the maintenance charge and the payment gateway cost, which KORUM pays to PAYCOMET. What the entity received is not part of this invoice.",
       "sponsor": "This invoice is for the KORUM platform’s handling of the business’s contribution. The contribution goes to the entity and is not part of this invoice.",
-      "entityCharge": "This invoice covers what the organisation pays the KORUM platform for the refunds it caused in a sale: the digital handling fees returned to buyers, VAT included, and the cost of the payment gateway and of the refunds, which KORUM pays to PAYCOMET, plus VAT."
+      "entityCharge": "This invoice covers what the organisation pays the KORUM platform for the refunds it caused in a sale: the digital handling fees returned to buyers, VAT included, and the cost of the payment gateway and of the refunds, which KORUM pays to PAYCOMET, plus VAT.",
+      "entityBreach": "This invoice covers the KORUM platform commission that applied to a campaign, which KORUM claims from the organisation for a breach of the terms for organisations (section 7.6), VAT included."
     },
     "generated": "Document generated on {date}."
   }

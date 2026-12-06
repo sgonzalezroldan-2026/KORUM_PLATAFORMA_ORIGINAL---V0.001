@@ -209,7 +209,7 @@ async function denialFitsCap(db: AuditDb, actor: SessionActor, organizationId: s
 }
 
 /** Datos del actor que se guardan en la auditoría: identificadores, nunca datos personales. */
-function describeActor(actor: SessionActor): Prisma.InputJsonObject {
+export function describeActor(actor: SessionActor): Prisma.InputJsonObject {
   if (actor.kind === 'user') return { actor: 'user', organizations: actor.memberships.map((membership) => `${membership.organizationId}:${membership.role}`) };
   if (actor.kind === 'gate') return { actor: 'gate', gateSessionId: actor.gateSessionId, organizationId: actor.organizationId, initiativeId: actor.initiativeId };
   return { actor: 'anonymous' };

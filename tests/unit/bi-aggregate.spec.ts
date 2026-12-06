@@ -227,7 +227,7 @@ describe('QA-A02 · las 6 fuentes cuadran al céntimo en todas las vistas', () =
   it('en cada fila, Σ 6 fuentes − pérdida de pasarela === neto, y el neto ponderado nunca pasa del neto', () => {
     for (const row of rows) {
       const total = REVENUE_SOURCE_KEYS.reduce((sum, key) => sum + row.sourcesCents[key], 0);
-      expect(total - row.gatewayLossCents - row.sunkCostsCents, `iniciativa ${row.id}`).toBe(row.netRevenueCents);
+      expect(total - row.gatewayLossCents - row.sunkCostsCents + row.penaltiesCents, `iniciativa ${row.id}`).toBe(row.netRevenueCents);
       expect(Math.abs(row.weightedNetCents), `ponderado ${row.id}`).toBeLessThanOrEqual(Math.abs(row.netRevenueCents));
       expect(Number.isSafeInteger(row.weightedNetCents)).toBe(true);
     }
@@ -240,7 +240,7 @@ describe('QA-A02 · las 6 fuentes cuadran al céntimo en todas las vistas', () =
     expect(projection.netRevenueCents).toBe(projection.kpis.expectedNetCents);
     expect(projection.kpis.weightedNetCents).toBe(open.reduce((sum, row) => sum + row.weightedNetCents, 0));
     expect(projection.kpis.potentialGoalCents).toBe(open.reduce((sum, row) => sum + row.goalCents, 0));
-    expect(projection.sourcesTotalCents - projection.gatewayLossCents - projection.sunkCostsCents).toBe(projection.netRevenueCents);
+    expect(projection.sourcesTotalCents - projection.gatewayLossCents - projection.sunkCostsCents + projection.penaltiesCents).toBe(projection.netRevenueCents);
     for (const key of REVENUE_SOURCE_KEYS) expect(projection.sourcesCents[key]).toBe(open.reduce((sum, row) => sum + row.sourcesCents[key], 0));
   });
 
@@ -414,5 +414,54 @@ describe('Sprint 5.20c2 · N63 · una rebaja de la deuda no enciende el 🚨 (de
       buildBiInitiativeRow(facts({ status: 'FUNDRAISING', bracketFeeCents: 0, maintFeeCents: 0, gatewayFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0, ...overrides }));
     expect(open({ sunkCostsCents: 300, forgivenDebtCents: 300 })).toMatchObject({ netRevenueCents: -300, isNegativeReturnAlert: false, tariffFixApplies: false });
     expect(open({ sunkCostsCents: 300 })).toMatchObject({ netRevenueCents: -300, isNegativeReturnAlert: true });
+  });
+});
+
+describe('Sprint 5.20c3 · una deuda por incumplimiento ni enciende ni apaga el 🚨 (decisión 196)', () => {
+  const emptySources = { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 };
+  const sixSources = (row: { sourcesCents: Record<(typeof REVENUE_SOURCE_KEYS)[number], number> }) => REVENUE_SOURCE_KEYS.reduce((total, key) => total + row.sourcesCents[key], 0);
+
+  it('una penalización suma al neto de la venta cerrada, pero no tapa su precio mal puesto', () => {
+    const closed = (penaltiesCents?: number) =>
+      buildBiInitiativeRow(facts({ status: 'CLOSED', format: 'TICKETING', settled: { sourcesCents: emptySources, costsCents: 3_000 }, penaltiesCents, breachRevenueCents: penaltiesCents }));
+    expect(closed()).toMatchObject({ netRevenueCents: -3_000, isNegativeReturnAlert: true, tariffFixApplies: true });
+    // 100,00 € de penalización por otro incumplimiento: el neto la cuenta (+70,00 €), pero el 🚨 y «Ajustar precios» siguen, porque la tarifa sigue perdiendo.
+    const withPenalty = closed(10_000);
+    expect(withPenalty).toMatchObject({ penaltiesCents: 10_000, sunkCostsCents: 0, netRevenueCents: 7_000, pricingNetCents: -3_000, isNegativeReturnAlert: true, tariffFixApplies: true });
+    expect(sixSources(withPenalty) - withPenalty.gatewayLossCents - withPenalty.sunkCostsCents + withPenalty.penaltiesCents).toBe(withPenalty.netRevenueCents);
+  });
+
+  it('dejar de reclamar la comisión que correspondía no enciende el 🚨 por su IVA; una pérdida de verdad en la misma fila, sí', () => {
+    // Campaña al 0 % cerrada y sin pérdida, con una comisión de 121,00 € (100,00 € de base en el tramo) que KORUM deja de reclamar entera.
+    const exempt = (sunkCostsCents: number) =>
+      buildBiInitiativeRow(facts({ status: 'CLOSED', settled: { sourcesCents: { ...emptySources, bracketFeeCents: 10_000 }, costsCents: 0, sunkCostsCents }, breachRevenueCents: 10_000, breachWriteOffsCents: 12_100 }));
+    expect(exempt(12_100)).toMatchObject({ netRevenueCents: -2_100, pricingNetCents: 0, pricingSunkCostsCents: 0, isNegativeReturnAlert: false, tariffFixApplies: false });
+    // Un céntimo más de lo ya gastado (un contracargo, por ejemplo) sí es una pérdida y avisa, sin «Ajustar precios».
+    expect(exempt(12_101)).toMatchObject({ netRevenueCents: -2_101, pricingNetCents: -1, pricingSunkCostsCents: 1, isNegativeReturnAlert: true, tariffFixApplies: false });
+  });
+
+  it('en una abierta, la penalización ya asentada suma al neto y a la proyección sin contar para el 🚨, y dejarla de reclamar no cambia nada', () => {
+    const open = (overrides: Partial<BiInitiativeFacts>) =>
+      buildBiInitiativeRow(
+        facts({ status: 'GOAL_REACHED', raisedCents: 100_000, bracketFeeCents: 0, maintFeeCents: 0, gatewayFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0, ...overrides })
+      );
+    expect(open({ sunkCostsCents: 300 })).toMatchObject({ netRevenueCents: -300, isNegativeReturnAlert: true });
+    const withPenalty = open({ sunkCostsCents: 300, penaltiesCents: 20_000, breachRevenueCents: 20_000 });
+    expect(withPenalty).toMatchObject({ penaltiesCents: 20_000, netRevenueCents: 19_700, pricingNetCents: -300, isNegativeReturnAlert: true });
+    const projection = summarizeProjection([withPenalty]);
+    expect(projection).toMatchObject({ sunkCostsCents: 300, penaltiesCents: 20_000, netRevenueCents: 19_700 });
+    expect(projection.sourcesTotalCents - projection.gatewayLossCents - projection.sunkCostsCents + projection.penaltiesCents).toBe(projection.netRevenueCents);
+    expect(open({ sunkCostsCents: 20_000, penaltiesCents: 20_000, breachRevenueCents: 20_000, breachWriteOffsCents: 20_000 })).toMatchObject({ netRevenueCents: 0, isNegativeReturnAlert: false });
+  });
+
+  it('el 🚨 de una campaña devuelta con una penalización mayor que su pérdida enseña el neto que lo decide, no el de la fila (auditoría financiera del 5.20c3)', () => {
+    // Devuelta: KORUM pagó 15,00 € de pasarela por devolver. Una penalización de 50,00 € deja la fila en +35,00 €, pero el aviso mira −15,00 €.
+    const refunded = buildBiInitiativeRow(facts({ status: 'REFUNDED', settled: { sourcesCents: emptySources, costsCents: 1_500 }, penaltiesCents: 5_000, breachRevenueCents: 5_000 }));
+    expect(refunded).toMatchObject({ netRevenueCents: 3_500, pricingNetCents: -1_500, pricingSunkCostsCents: 0, isNegativeReturnAlert: true });
+    expect(refunded.netRevenueCents).toBeGreaterThan(0);
+    expect(refunded.pricingNetCents).toBeLessThan(0);
+    // Sin ninguna deuda por incumplimiento, los dos netos coinciden.
+    const plain = buildBiInitiativeRow(facts({ status: 'REFUNDED', settled: { sourcesCents: emptySources, costsCents: 1_500, sunkCostsCents: 200 } }));
+    expect(plain).toMatchObject({ netRevenueCents: -1_700, pricingNetCents: -1_700, pricingSunkCostsCents: 200 });
   });
 });

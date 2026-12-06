@@ -135,9 +135,16 @@ export interface DebtPaymentResultView {
   excessCents: number;
   excessRefunded: boolean;
   outstandingCents: number;
-  /** A qué deudas fue (N70, Sprint 5.20c2b): un cargo ya lleva su IVA en su factura; lo reclamado tras un contracargo no lleva IVA. `null` si no bajó ninguna. */
-  paid: 'CHARGE' | 'CLAIM' | 'BOTH' | null;
+  /**
+   * A qué clases de deuda fue, para decir si llevan IVA (N70, Sprint 5.20c2b; decisión 214, Sprint 5.20c3): un cargo y la comisión que correspondía ya lo llevan
+   * en su factura; lo reclamado tras un contracargo y una penalización no lo llevan. Vacío si no bajó ninguna.
+   */
+  paid: DebtVatTag[];
 }
+
+/** Una frase por clase de deuda pagada, en este orden. */
+export type DebtVatTag = 'CHARGE' | 'COMMISSION' | 'CLAIM' | 'PENALTY';
+const DEBT_VAT_TAGS: readonly DebtVatTag[] = ['CHARGE', 'COMMISSION', 'CLAIM', 'PENALTY'];
 
 /** Lo que ve quien vuelve de pagar: el estado que ya está guardado (lo decide el aviso de PAYCOMET, nunca la vuelta). Solo un pago de su entidad. */
 export async function loadDebtPaymentResult(db: KorumPrismaClient, actor: SessionActor, organizationId: string, order: string): Promise<DebtPaymentResultView | null> {
@@ -147,9 +154,10 @@ export async function loadDebtPaymentResult(db: KorumPrismaClient, actor: Sessio
     select: { id: true, paycometOrder: true, status: true, paymentMethod: true, amountCents: true, appliedCents: true, excessCents: true, excessRefundedAt: true }
   });
   if (!payment) return null;
-  const origins = new Set((await db.entityDebtMovement.findMany({ where: { debtPaymentId: payment.id, kind: 'PANEL_PAYMENT' }, select: { debt: { select: { origin: true } } } })).map((movement) => movement.debt.origin));
-  const charge = origins.has('REFUND_CHARGE');
-  const claim = origins.has('CHARGEBACK_CLAIM');
+  const paidDebts = await db.entityDebtMovement.findMany({ where: { debtPaymentId: payment.id, kind: 'PANEL_PAYMENT' }, select: { debt: { select: { origin: true, breachKind: true } } } });
+  const tags = new Set<DebtVatTag>(
+    paidDebts.map(({ debt }): DebtVatTag => (debt.origin === 'REFUND_CHARGE' ? 'CHARGE' : debt.origin === 'CHARGEBACK_CLAIM' ? 'CLAIM' : debt.breachKind === 'COMMISSION' ? 'COMMISSION' : 'PENALTY'))
+  );
   const remaining = await db.entityDebt.aggregate({ where: { organizationId, settledAt: null }, _sum: { outstandingCents: true } });
   return {
     order: payment.paycometOrder,
@@ -160,6 +168,6 @@ export async function loadDebtPaymentResult(db: KorumPrismaClient, actor: Sessio
     excessCents: payment.excessCents,
     excessRefunded: payment.excessRefundedAt !== null,
     outstandingCents: remaining._sum.outstandingCents ?? 0,
-    paid: charge && claim ? 'BOTH' : charge ? 'CHARGE' : claim ? 'CLAIM' : null
+    paid: DEBT_VAT_TAGS.filter((tag) => tags.has(tag))
   };
 }

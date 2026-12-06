@@ -1,4 +1,5 @@
 import type { LedgerJournalKind } from '@/generated/prisma/enums';
+import { debtCollectionCreditLines, type DebtCollectedByAccount } from './entity-debt-rules';
 import type { JournalLine } from './ledger-accounts';
 import { vatIncludedRevenueLines } from './vat';
 
@@ -135,8 +136,11 @@ export function payoutApprovalLines(
     maintFeeCents: number;
     gatewayInGoalCents: number;
     entityChargeDeductedCents: number;
-    /** Lo que se descuenta de las deudas de la entidad con KORUM (Sprint 5.20c, decisión 191), por la cuenta que salda: cargos de otras ventas y contracargos reclamados. */
-    debtCollected: { chargesCents: number; claimsCents: number };
+    /**
+     * Lo que se descuenta de las deudas de la entidad con KORUM (Sprint 5.20c, decisión 191), por la cuenta que salda: cargos de otras ventas, contracargos
+     * reclamados y deudas por incumplimiento (Sprint 5.20c3).
+     */
+    debtCollected: DebtCollectedByAccount;
   }
 ): JournalLine[] {
   const { organizationId } = scope;
@@ -146,8 +150,7 @@ export function payoutApprovalLines(
   // Lo que la entidad debe por las devoluciones que provocó se cobra de lo que queda de esa venta (Sprint 5.20b2, decisión 179).
   if (input.entityChargeDeductedCents > 0) lines.push({ account: 'ORG_CHARGES_RECEIVABLE', direction: 'CREDIT', amountCents: input.entityChargeDeductedCents, organizationId });
   // Y lo que debe de antes, cada parte a la cuenta donde está su deuda (decisión 191). Sin IVA: el de un cargo ya se asentó al nacer.
-  if (input.debtCollected.chargesCents > 0) lines.push({ account: 'ORG_CHARGES_RECEIVABLE', direction: 'CREDIT', amountCents: input.debtCollected.chargesCents, organizationId });
-  if (input.debtCollected.claimsCents > 0) lines.push({ account: 'ORG_CLAIMS_RECEIVABLE', direction: 'CREDIT', amountCents: input.debtCollected.claimsCents, organizationId });
+  lines.push(...debtCollectionCreditLines(input.debtCollected, organizationId));
   lines.push(
     ...vatIncludedRevenueLines('KORUM_REVENUE_BRACKET', input.bracketFeeCents, organizationId),
     ...vatIncludedRevenueLines('KORUM_REVENUE_MAINTENANCE', input.maintFeeCents, organizationId),

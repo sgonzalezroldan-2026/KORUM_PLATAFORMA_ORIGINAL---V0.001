@@ -3,15 +3,16 @@ import { CurrencyText } from '@/components/ui/currency-text';
 import { formatBps, formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import type { DebtPaymentView, DebtSummaryView } from '@/services/panel/campaign-payouts-data';
+import type { ClosedBreachDebtView, DebtPaymentView, DebtSummaryView } from '@/services/panel/campaign-payouts-data';
 import { DebtFullDeductionToggle } from './debt-full-deduction-toggle';
 import { DebtPaymentForm } from './debt-payment-form';
 
 const STAGE_STYLE = { IN_TERM: 'bg-slate-100 text-slate-900', OVERDUE: 'bg-amber-100 text-amber-950', FULL: 'bg-red-100 text-red-950' } as const;
 
 /**
- * Lo que la entidad debe a KORUM (Sprint 5.20c, decisiones 190 a 192): cada deuda viva con de dónde sale (el cargo por las devoluciones que provocó, `CD-n`, o lo
- * reclamado tras un contracargo, `CB-n`), lo que queda, el plazo y desde cuándo se cobra entera (la etapa del cobro la decide la deuda más antigua, decisión 191);
+ * Lo que la entidad debe a KORUM (Sprint 5.20c, decisiones 190 a 192): cada deuda viva con de dónde sale (el cargo por las devoluciones que provocó, `CD-n`, lo
+ * reclamado tras un contracargo, `CB-n`, o, desde el Sprint 5.20c3, la que puso KORUM por un incumplimiento, con su tipo, su motivo, la explicación de KORUM y
+ * su factura o su justificante), lo que queda, el plazo y desde cuándo se cobra entera (la etapa del cobro la decide la deuda más antigua, decisión 191);
  * cómo se descuenta de las liquidaciones; y, si alguna ha vencido, que no se puede publicar nada nuevo (o que KORUM levantó ese bloqueo).
  *
  * Desde el Sprint 5.20c2, quien firma la paga desde aquí (decisiones 188 y 201), pide que se descuente entera de las liquidaciones (decisión 202) o pide un acuerdo
@@ -20,9 +21,11 @@ const STAGE_STYLE = { IN_TERM: 'bg-slate-100 text-slate-900', OVERDUE: 'bg-amber
  *
  * Desde el Sprint 5.20c2b dice si los umbrales son los particulares de la entidad (decisión 209) y, suspendida por una deuda vencida, que cada liquidación descuenta
  * primero toda la deuda que quepa (decisión 207).
+ *
+ * Desde el Sprint 5.20c3, las deudas por incumplimiento ya cerradas siguen aquí con su factura o su justificante.
  */
 export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { orgSlug: string; locale: Locale; summary: DebtSummaryView; canAct: boolean }) {
-  if (summary.debts.length === 0 && summary.payments.length === 0 && summary.paymentInProgress === null) return null;
+  if (summary.debts.length === 0 && summary.payments.length === 0 && summary.paymentInProgress === null && summary.closedBreaches.length === 0) return null;
   const [t, format] = await Promise.all([getTranslations({ locale, namespace: 'panel.payouts.debts' }), getFormatter({ locale })]);
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'long', timeZone: 'Europe/Madrid' });
   const { rules } = summary;
@@ -77,7 +80,13 @@ export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { 
                 {t(`stages.${debt.stage}`)}
               </span>
             </div>
-            <p className="font-corp text-sm tabular-nums text-ink-soft">{`${debt.walletEscrowId} · ${t(`origins.${debt.origin}`, { reference: debt.sourceReference })}`}</p>
+            <p className="font-corp text-sm tabular-nums text-ink-soft">{`${debt.walletEscrowId} · ${t(`origins.${debt.origin}`, { reference: debt.sourceReference, breachKind: debt.breach?.kind ?? 'COMMISSION' })}`}</p>
+            {debt.breach ? (
+              <div className="flex flex-col gap-1 text-sm" data-testid={`organization-debt-breach-${debt.id}`}>
+                <p className="font-semibold text-varsity-navy">{t('breachReason', { reason: t(`breachReasons.${debt.breach.reason}`) })}</p>
+                <p className="whitespace-pre-line wrap-anywhere text-ink">{t('breachExplanation', { explanation: debt.breach.explanation })}</p>
+              </div>
+            ) : null}
             <p className="flex flex-wrap items-baseline gap-2 font-corp tabular-nums text-varsity-navy">
               <span className="text-sm font-bold">{t('outstanding')}</span>
               <span className="text-lg font-extrabold" data-testid={`organization-debt-outstanding-${debt.id}`}>
@@ -93,8 +102,30 @@ export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { 
                   : t(debt.blockLifted ? 'dueFullLifted' : 'dueFull', { date: day(debt.dueAt) })}
             </p>
             <p className="text-sm text-ink-soft" data-testid={`organization-debt-vat-${debt.id}`}>
-              {debt.invoiceNumber ? t('vatInvoice', { number: debt.invoiceNumber }) : t(debt.origin === 'CHARGEBACK_CLAIM' ? 'vatClaim' : 'vatPendingInvoice')}
+              {debt.invoiceNumber
+                ? t('vatInvoice', { number: debt.invoiceNumber })
+                : !debt.invoiced
+                  ? t(debt.origin === 'CHARGEBACK_CLAIM' ? 'vatClaim' : 'vatPenalty')
+                  : t(debt.origin === 'BREACH' ? 'vatPendingBreachInvoice' : 'vatPendingInvoice')}
             </p>
+            {debt.origin === 'BREACH' && debt.invoiceId !== null ? (
+              <a
+                href={`/api/panel/facturas/${debt.invoiceId}?org=${encodeURIComponent(orgSlug)}&lang=${locale}`}
+                className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline underline-offset-4"
+                data-testid={`organization-debt-invoice-${debt.id}`}
+              >
+                {t('downloadInvoice', { number: debt.invoiceNumber ?? '' })}
+              </a>
+            ) : null}
+            {debt.breach?.kind === 'PENALTY' ? (
+              <a
+                href={`/api/panel/deudas/${debt.id}/justificante?org=${encodeURIComponent(orgSlug)}&lang=${locale}`}
+                className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline underline-offset-4"
+                data-testid={`organization-debt-receipt-${debt.id}`}
+              >
+                {t('downloadReceipt', { reference: debt.reference })}
+              </a>
+            ) : null}
             {canAct ? (
               // Pedir un acuerdo (otra forma de pago o un plazo) por el buzón prioritario, ya con la deuda citada (Sprint 5.20c2).
               <Link href={{ pathname: `/panel/${orgSlug}/soporte`, query: { acuerdo: debt.reference }, hash: 'support-korum' }} className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline underline-offset-4" data-testid={`organization-debt-agreement-${debt.id}`}>
@@ -115,12 +146,13 @@ export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { 
         <DebtPaymentForm
           orgSlug={orgSlug}
           payoutPending={summary.payoutPending}
-          debts={summary.debts.map((debt) => ({ id: debt.id, reference: debt.reference, title: debt.title, outstandingCents: debt.outstandingCents, origin: debt.origin, invoiceNumber: debt.invoiceNumber }))}
+          debts={summary.debts.map((debt) => ({ id: debt.id, reference: debt.reference, title: debt.title, outstandingCents: debt.outstandingCents, origin: debt.origin, invoiced: debt.invoiced, invoiceNumber: debt.invoiceNumber }))}
         />
       ) : null}
       {canAct && (summary.debts.length > 0 || summary.fullDeduction) ? <DebtFullDeductionToggle orgSlug={orgSlug} on={summary.fullDeduction} payoutPending={summary.payoutPending} /> : null}
       {!canAct && summary.fullDeduction ? <p className="text-sm font-semibold text-varsity-navy">{t('fullDeduction.stateOn')}</p> : null}
       {summary.payments.length > 0 ? <DebtPayments payments={summary.payments} locale={locale} /> : null}
+      {summary.closedBreaches.length > 0 ? <ClosedBreachDebts debts={summary.closedBreaches} orgSlug={orgSlug} locale={locale} /> : null}
       <p className="max-w-3xl text-sm text-ink-soft">
         {t('help')}{' '}
         <Link href={`/panel/${orgSlug}/soporte`} className="inline-flex min-h-11 items-center font-bold text-varsity-navy underline underline-offset-4" data-testid="organization-debts-support">
@@ -128,6 +160,39 @@ export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { 
         </Link>
       </p>
     </section>
+  );
+}
+
+/** Las deudas por incumplimiento ya cerradas: ya no se debe nada de ellas, pero su factura o su justificante siguen a mano. */
+async function ClosedBreachDebts({ debts, orgSlug, locale }: { debts: readonly ClosedBreachDebtView[]; orgSlug: string; locale: Locale }) {
+  const [t, format] = await Promise.all([getTranslations({ locale, namespace: 'panel.payouts.debts' }), getFormatter({ locale })]);
+  const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'long', timeZone: 'Europe/Madrid' });
+  const link = 'inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline underline-offset-4';
+  return (
+    <div className="flex flex-col gap-2" data-testid="closed-breach-debts">
+      <h3 className="font-corp text-lg font-extrabold text-varsity-navy">{t('closedBreaches.title')}</h3>
+      <p className="max-w-3xl text-sm text-ink-soft">{t('closedBreaches.intro')}</p>
+      <ul className="flex flex-col gap-2">
+        {debts.map((debt) => (
+          <li key={debt.id} className="korum-trust-vault flex flex-col gap-1 rounded-xl border border-varsity-navy/15 bg-white p-3 text-sm" data-testid={`closed-breach-debt-${debt.id}`}>
+            <span className="wrap-break-word font-corp font-extrabold text-varsity-navy">{`${debt.reference} · ${debt.title}`}</span>
+            <span className="font-corp tabular-nums text-ink-soft">
+              {t('closedBreaches.line', { wallet: debt.walletEscrowId, kind: t(`breachKinds.${debt.kind}`), amount: formatCents(debt.originalCents, locale), date: day(debt.closedAt) })}
+            </span>
+            {debt.kind === 'COMMISSION' && debt.invoiceId !== null ? (
+              <a href={`/api/panel/facturas/${debt.invoiceId}?org=${encodeURIComponent(orgSlug)}&lang=${locale}`} className={link} data-testid={`closed-breach-debt-invoice-${debt.id}`}>
+                {t('downloadInvoice', { number: debt.invoiceNumber ?? '' })}
+              </a>
+            ) : null}
+            {debt.kind === 'PENALTY' ? (
+              <a href={`/api/panel/deudas/${debt.id}/justificante?org=${encodeURIComponent(orgSlug)}&lang=${locale}`} className={link} data-testid={`closed-breach-debt-receipt-${debt.id}`}>
+                {t('downloadReceipt', { reference: debt.reference })}
+              </a>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

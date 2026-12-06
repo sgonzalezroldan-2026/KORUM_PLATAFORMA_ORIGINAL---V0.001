@@ -60,7 +60,8 @@ export interface ActivityFundView {
    * no debe nada o no hay nada disponible. Con `netCents` a 0, al pedirla la plataforma la cierra sin firmas y no hacen falta documentos ni cuenta.
    */
   debt: { collectedCents: number; netCents: number } | null;
-  deposits: Array<{ id: number; sponsor: string; level: SponsorLevel; amountCents: number; createdAt: string; chargedAt: string; origin: string }>;
+  /** `level`: la categoría, solo de un comercio del modo publicidad; uno que donó no tiene categoría (Sprint 5.16a, Regla 03 §2; N72). */
+  deposits: Array<{ id: number; sponsor: string; level: SponsorLevel | null; amountCents: number; createdAt: string; chargedAt: string; origin: string }>;
   pending: (FundPayoutView & { signed: number; slots: DoubleCheckSlot[]; mySlotOpen: boolean; myChallengeExpiresAt: string | null }) | null;
   history: FundPayoutView[];
 }
@@ -142,7 +143,7 @@ export async function loadActivityFund(db: KorumPrismaClient, secret: string, ac
     deposits: rows.deposits.map((deposit) => ({
       id: deposit.id,
       sponsor: deposit.sponsor.name,
-      level: deposit.sponsor.categoryLevel as SponsorLevel,
+      level: deposit.sponsor.mode === 'ADVERTISING' ? (deposit.sponsor.categoryLevel as SponsorLevel) : null,
       amountCents: deposit.amountCents,
       createdAt: deposit.createdAt.toISOString(),
       chargedAt: deposit.contribution.createdAt.toISOString(),

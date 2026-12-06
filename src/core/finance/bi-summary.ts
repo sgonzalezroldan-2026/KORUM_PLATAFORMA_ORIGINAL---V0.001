@@ -24,6 +24,8 @@ export interface BiProjection {
   gatewayLossCents: number;
   /** Auto-Impulso, contracargos, coste por devolver y deudas que no se cobran, ya asentados en las campañas abiertas: un coste ya gastado, aparte de la pasarela. */
   sunkCostsCents: number;
+  /** Penalizaciones por incumplimiento ya asentadas en las campañas abiertas (decisión 196): ingreso real sin IVA, que suma al neto como lo ya gastado resta. */
+  penaltiesCents: number;
   netRevenueCents: number;
 }
 
@@ -34,7 +36,8 @@ export function summarizeProjection(rows: readonly BiInitiativeRow[]): BiProject
   const potentialGoalCents = sum(open, (row) => row.goalCents);
   const raisedCents = sum(open, (row) => row.raisedCents);
   const sunkCostsCents = sum(open, (row) => row.sunkCostsCents);
-  const netRevenueCents = assertSafeCents(totals.netRevenueCents - sunkCostsCents, 'ingreso neto proyectado');
+  const penaltiesCents = sum(open, (row) => row.penaltiesCents);
+  const netRevenueCents = assertSafeCents(totals.netRevenueCents - sunkCostsCents + penaltiesCents, 'ingreso neto proyectado');
   return {
     kpis: {
       potentialGoalCents,
@@ -47,6 +50,7 @@ export function summarizeProjection(rows: readonly BiInitiativeRow[]): BiProject
     sourcesTotalCents: totals.sourcesTotalCents,
     gatewayLossCents: totals.gatewayLossCents,
     sunkCostsCents,
+    penaltiesCents,
     netRevenueCents
   };
 }
@@ -114,12 +118,14 @@ export interface BiRealRevenue {
   refundFeesCents: number;
   /** Lo que se da por perdido de los cargos por devoluciones que las entidades no pagan (Sprint 5.20c, decisión 193). */
   debtWriteOffsCents: number;
+  /** Penalizaciones por incumplimiento cobradas a las entidades (Sprint 5.20c3, decisión 196): ingreso sin IVA, fuera de las 6 fuentes, que suma al neto. */
+  penaltiesCents: number;
   netRevenueCents: number;
 }
 
-type RealRevenueParts = Omit<BiRealRevenue, 'sourcesTotalCents' | 'netRevenueCents'> & Partial<Pick<BiRealRevenue, 'sourcesTotalCents' | 'netRevenueCents'>>;
+type RealRevenueParts = Omit<BiRealRevenue, 'sourcesTotalCents' | 'netRevenueCents' | 'penaltiesCents'> & Partial<Pick<BiRealRevenue, 'sourcesTotalCents' | 'netRevenueCents' | 'penaltiesCents'>>;
 
-/** Suma los ingresos reales de varias entidades; el neto sale de la misma identidad que el de cada una (`Σ fuentes − costes`). */
+/** Suma los ingresos reales de varias entidades; el neto sale de la misma identidad que el de cada una (`Σ fuentes − costes + penalizaciones`). */
 export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealRevenue {
   const sourcesCents = Object.fromEntries(REVENUE_SOURCE_KEYS.map((key) => [key, parts.reduce((total, part) => total + part.sourcesCents[key], 0)])) as RevenueSources;
   const sourcesTotalCents = assertSafeCents(
@@ -131,6 +137,7 @@ export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealReven
   const chargebackLossesCents = sum(parts, (part) => part.chargebackLossesCents);
   const refundFeesCents = sum(parts, (part) => part.refundFeesCents);
   const debtWriteOffsCents = sum(parts, (part) => part.debtWriteOffsCents);
+  const penaltiesCents = sum(parts, (part) => part.penaltiesCents ?? 0);
   return {
     sourcesCents,
     sourcesTotalCents,
@@ -139,6 +146,7 @@ export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealReven
     chargebackLossesCents,
     refundFeesCents,
     debtWriteOffsCents,
-    netRevenueCents: sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents
+    penaltiesCents,
+    netRevenueCents: sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents + penaltiesCents
   };
 }

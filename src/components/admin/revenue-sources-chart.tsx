@@ -31,12 +31,11 @@ function Bar({ cents, maxCents, tone }: { cents: number; maxCents: number; tone:
 
 /**
  * Procedencia de los ingresos de KORUM en sus 6 fuentes: lo cobrado de verdad (libro mayor) y lo que se espera de las campañas abiertas al
- * 100 %. Cada columna suma al céntimo: `Σ 6 fuentes − costes = neto`. Es una tabla (los importes son texto); las barras solo ayudan a verlo.
+ * 100 %. Cada columna suma al céntimo: `Σ 6 fuentes − costes + penalizaciones = neto` (en lo proyectado, las penalizaciones ya asentadas en campañas abiertas, como lo ya gastado). Es una tabla (los importes son texto); las barras solo ayudan a verlo.
  */
 export function RevenueSourcesChart({ real, projection }: { real: BiRealRevenue; projection: BiProjection }) {
   const t = useTranslations('admin.sources');
   const maxCents = Math.max(...REVENUE_SOURCE_KEYS.flatMap((key) => [real.sourcesCents[key], projection.sourcesCents[key]]), 0);
-  const realCosts = real.gatewayNetCostCents + real.autoBoostExpenseCents + real.chargebackLossesCents + real.refundFeesCents + real.debtWriteOffsCents;
 
   return (
     <div className="korum-trust-vault flex flex-col gap-3 p-4 md:p-6" data-testid="revenue-sources">
@@ -134,6 +133,17 @@ export function RevenueSourcesChart({ real, projection }: { real: BiRealRevenue;
               </td>
               <td className="px-2 py-1 text-end text-ink-soft">{t('notProjected')}</td>
             </tr>
+            <tr data-row="penalties">
+              <th scope="row" className="px-2 py-1 text-start font-semibold text-ink-soft">
+                {t('penalties')}
+              </th>
+              <td className="px-2 py-1 text-end text-ink-soft" data-testid="sources-penalties">
+                <CurrencyText cents={real.penaltiesCents} />
+              </td>
+              <td className="px-2 py-1 text-end text-ink-soft" data-testid="sources-penalties-projected">
+                <CurrencyText cents={projection.penaltiesCents} />
+              </td>
+            </tr>
             <tr data-row="sunk">
               <th scope="row" className="px-2 py-1 text-start font-semibold text-ink-soft">
                 {t('cost.sunk')}
@@ -147,7 +157,7 @@ export function RevenueSourcesChart({ real, projection }: { real: BiRealRevenue;
               <th scope="row" className="px-2 py-2 text-start font-corp font-extrabold text-varsity-navy">
                 {t('net')}
               </th>
-              <td className={`px-2 py-2 text-end font-extrabold ${realCosts > real.sourcesTotalCents ? 'text-red-800' : 'text-varsity-navy'}`} data-testid="sources-net-real">
+              <td className={`px-2 py-2 text-end font-extrabold ${real.netRevenueCents < 0 ? 'text-red-800' : 'text-varsity-navy'}`} data-testid="sources-net-real">
                 <CurrencyText cents={real.netRevenueCents} />
               </td>
               <td className={`px-2 py-2 text-end font-extrabold ${projection.netRevenueCents < 0 ? 'text-red-800' : 'text-varsity-navy'}`} data-testid="sources-net-projected">

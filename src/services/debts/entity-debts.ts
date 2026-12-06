@@ -1,6 +1,6 @@
 import { DEFAULT_DEBT_RULES, debtCollection, debtDueAt, debtFullCollectionBaseAt, ownDebtRules, type DebtCollection, type DebtRules, type OutstandingDebt } from '@/core/finance/entity-debt-rules';
 import type { DebtCollectionInput } from '@/core/payouts/campaign-payout-rules';
-import type { EntityDebtOrigin } from '@/generated/prisma/enums';
+import type { EntityBreachKind, EntityBreachReason, EntityDebtOrigin } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 import { hasDebtSuspension } from '@/repositories/entity-standing';
 import { queueDebtNotice } from './debt-notices';
@@ -76,13 +76,40 @@ export async function fundDebtCollection(db: Db, organizationId: string, amountC
   return { ...debtCollection(amountCents, input.debts, input.now, input.rules, input.fullDeduction), suspendedForDebt: input.suspendedForDebt === true };
 }
 
+/** Lo que lleva una deuda por incumplimiento que pone el Super-Admin (Sprint 5.20c3, decisiones 196 y 213), que la base guarda y no deja cambiar. */
+export interface BreachBirth {
+  kind: EntityBreachKind;
+  reason: EntityBreachReason;
+  /** La explicación que recibe la entidad (sin datos personales: se comprueba al escribirla). */
+  explanation: string;
+  /** El tope de una campaña al 0 % con el dinero en otro destino (decisión 213); `null` en otro incumplimiento. */
+  capCents: number | null;
+}
+
 export interface DebtBirth {
   organizationId: string;
   initiativeId: number;
   origin: EntityDebtOrigin;
-  /** El cargo (Sprint 5.20b2) o el caso de contracargo (Sprint 5.19b) de donde sale. */
+  /** El cargo (Sprint 5.20b2), el caso de contracargo (Sprint 5.19b) o el asiento de la deuda por incumplimiento (Sprint 5.20c3) de donde sale. */
   sourceId: number;
   amountCents: number;
+  /** Solo en una deuda por incumplimiento (`origin === 'BREACH'`). */
+  breach?: BreachBirth;
+}
+
+/** De dónde sale, en las columnas de la deuda (la base exige una sola, la de su origen). */
+function debtSourceOf(birth: DebtBirth) {
+  switch (birth.origin) {
+    case 'REFUND_CHARGE':
+      return { entityRefundChargeId: birth.sourceId };
+    case 'CHARGEBACK_CLAIM':
+      return { chargebackCaseId: birth.sourceId };
+    case 'BREACH': {
+      if (!birth.breach) throw new TypeError('Una deuda por incumplimiento necesita su tipo, su motivo y su explicación.');
+      const { kind, reason, explanation, capCents } = birth.breach;
+      return { breachJournalId: birth.sourceId, breachKind: kind, breachReason: reason, breachExplanation: explanation, breachCapCents: capCents };
+    }
+  }
 }
 
 /**
@@ -98,7 +125,7 @@ export async function createEntityDebtInTx(tx: Db, birth: DebtBirth, now: Date):
   // (sus reglas no lo dejan), un milisegundo después: el mismo día, así que `fullCollectionAt` lo deja en el plazo y no un día más tarde.
   const fullBase = debtFullCollectionBaseAt(now, rules);
   const originalFullCollectionAt = fullBase.getTime() > dueAt.getTime() ? fullBase : new Date(dueAt.getTime() + 1);
-  const source = birth.origin === 'REFUND_CHARGE' ? { entityRefundChargeId: birth.sourceId } : { chargebackCaseId: birth.sourceId };
+  const source = debtSourceOf(birth);
   const debt = await tx.entityDebt.create({
     data: {
       ...source,
@@ -119,7 +146,8 @@ export async function createEntityDebtInTx(tx: Db, birth: DebtBirth, now: Date):
   await queueDebtNotice(
     tx,
     { id: debt.id, organizationId: birth.organizationId, initiativeId: birth.initiativeId, origin: birth.origin, outstandingCents: birth.amountCents, noticeAt: debt.noticeAt, dueAt, publishBlockLiftedAt: null },
-    { kind: 'CREATED', key: `debt:${debt.id}:created` }
+    { kind: 'CREATED', key: `debt:${debt.id}:created` },
+    birth.breach ? { kind: birth.breach.kind, explanation: birth.breach.explanation } : undefined
   );
   await tx.auditLog.create({
     data: {
@@ -128,7 +156,14 @@ export async function createEntityDebtInTx(tx: Db, birth: DebtBirth, now: Date):
       action: 'entity_debt.created',
       targetType: 'EntityDebt',
       targetId: String(debt.id),
-      metadataJson: { origin: birth.origin, sourceId: birth.sourceId, initiativeId: birth.initiativeId, amountCents: birth.amountCents, dueAt: dueAt.toISOString() }
+      metadataJson: {
+        origin: birth.origin,
+        sourceId: birth.sourceId,
+        initiativeId: birth.initiativeId,
+        amountCents: birth.amountCents,
+        dueAt: dueAt.toISOString(),
+        ...(birth.breach ? { breachKind: birth.breach.kind, breachReason: birth.breach.reason } : {})
+      }
     }
   });
   return { id: debt.id };

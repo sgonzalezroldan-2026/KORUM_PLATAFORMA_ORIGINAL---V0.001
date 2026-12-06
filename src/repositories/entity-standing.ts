@@ -67,11 +67,17 @@ export async function hasDebtSuspension(db: Db, organizationId: string): Promise
  * ninguna (KORUM amplió su plazo o la rebajó), pagar no levantaría nada, la suspensión la levanta KORUM (condiciones §15.2) y vale lo de siempre: no se liquida
  * y el día 78 se devuelve.
  * `scope`: la campaña (con sus suspensiones y las de la entidad) o el Fondo de actividades (solo las de toda la entidad).
+ * Una campaña al 0 % (la que declaró su destino) nunca paga deudas (decisión 211): pagar con ella no saldaría nada, así que con la entidad suspendida, también
+ * solo por una deuda vencida, queda parada como con cualquier suspensión (la libera el Super-Admin o, sin decisión, se devuelve el día 78).
  */
 export async function suspendedOnlyForDebt(db: Db, organizationId: string, scope: { initiativeId: number } | 'FUND', now: Date = new Date()): Promise<boolean> {
   const where = scope === 'FUND' ? { organizationId, liftedAt: null, initiativeId: null, fundRelease: { is: null } } : { organizationId, liftedAt: null, OR: [{ initiativeId: null }, { initiativeId: scope.initiativeId }] };
   const active = await db.organizationSuspension.findMany({ where, orderBy: { id: 'asc' }, select: { id: true, reason: true, initiativeId: true } });
   if (active.length === 0) return false;
+  if (scope !== 'FUND') {
+    const initiative = await db.initiative.findUnique({ where: { id: scope.initiativeId }, select: { exemptPurposeType: true } });
+    if (initiative === null || initiative.exemptPurposeType !== null) return false;
+  }
   for (const suspension of active) {
     if (suspension.reason === 'OVERDUE_DEBT' && suspension.initiativeId === null) continue;
     // Otra suspensión cuenta solo si no ha liberado esta campaña (decisión 97); en el Fondo ya vienen solo las que no lo han liberado (decisión 100).

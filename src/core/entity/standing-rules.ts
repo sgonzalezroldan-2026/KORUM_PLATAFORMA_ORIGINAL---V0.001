@@ -133,6 +133,8 @@ export const SUSPENSION_READ_ACTIONS = [
   'sponsor.entity_invoice_open',
   // Descargar la factura de KORUM de una liquidación (Sprint 5.20b).
   'invoice.read',
+  // El justificante de una penalización por incumplimiento (Sprint 5.20c3): un documento suyo, como una factura.
+  'entity_debt.receipt',
   // Solo del Super-Admin (no pasa por la guardia de una entidad), pero es una lectura.
   'organization.list'
 ] as const;

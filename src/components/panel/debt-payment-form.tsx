@@ -7,6 +7,7 @@ import { primaryButton } from '@/components/auth/auth-ui';
 import { useHydrated } from '@/components/ui/use-hydrated';
 import { debtPaymentAmountError, debtPaymentMinimum, remainingAfterPayment } from '@/core/finance/entity-debt-payment-rules';
 import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import type { EntityDebtOrigin } from '@/generated/prisma/enums';
 import { Link } from '@/i18n/navigation';
 import { isLocale, type Locale } from '@/i18n/routing';
 import { localizedPath } from '@/lib/seo/marketing-routes';
@@ -21,14 +22,16 @@ export interface PayableDebtOption {
   reference: string;
   title: string;
   outstandingCents: number;
-  origin: 'REFUND_CHARGE' | 'CHARGEBACK_CLAIM';
+  origin: EntityDebtOrigin;
+  /** ¿Lleva factura con su IVA? El cargo por las devoluciones y la comisión que correspondía de una deuda por incumplimiento (Sprint 5.20c3). */
+  invoiced: boolean;
   invoiceNumber: string | null;
 }
 
 /**
  * Pagar lo que la entidad debe a KORUM desde el panel (Sprint 5.20c2, decisiones 188 y 201): una deuda o todas, entera o una parte (mínimo 5 €, salvo que quede
- * menos), con tarjeta o Bizum en la página de PAYCOMET. Antes de pagar dice qué se paga, si lleva IVA (un cargo ya lo lleva en su factura; lo reclamado tras un
- * contracargo no lo lleva), si con ese pago queda saldada y que la comisión de PAYCOMET la asume KORUM. Lo que de verdad baja la deuda es el aviso de PAYCOMET:
+ * menos), con tarjeta o Bizum en la página de PAYCOMET. Antes de pagar dice qué se paga, si lleva IVA (un cargo, o la comisión que correspondía de una deuda por
+ * incumplimiento, ya lo lleva en su factura; lo reclamado tras un contracargo y una penalización no lo llevan), si con ese pago queda saldada y que la comisión de PAYCOMET la asume KORUM. Lo que de verdad baja la deuda es el aviso de PAYCOMET:
  * aquí solo se empieza el pago. El servidor vuelve a comprobar el importe con lo que se debe en ese momento.
  */
 export function DebtPaymentForm({ orgSlug, debts, payoutPending }: { orgSlug: string; debts: readonly PayableDebtOption[]; payoutPending: boolean }) {
@@ -92,7 +95,11 @@ export function DebtPaymentForm({ orgSlug, debts, payoutPending }: { orgSlug: st
     });
   }
 
-  const vatLines = [...new Set(chosen.map((debt) => (debt.invoiceNumber ? `invoice:${debt.invoiceNumber}` : debt.origin === 'CHARGEBACK_CLAIM' ? 'claim' : 'pendingInvoice')))];
+  const vatLines = [
+    ...new Set(
+      chosen.map((debt) => (debt.invoiceNumber ? `invoice:${debt.invoiceNumber}` : !debt.invoiced ? (debt.origin === 'CHARGEBACK_CLAIM' ? 'claim' : 'penalty') : debt.origin === 'BREACH' ? 'pendingBreachInvoice' : 'pendingInvoice'))
+    )
+  ];
   const amountInvalid = showErrors && amountError !== null;
   return (
     <form onSubmit={submit} className="korum-trust-vault flex flex-col gap-4 rounded-2xl border-2 border-varsity-navy bg-white p-4" aria-labelledby={`${id}-title`} data-testid="debt-payment-form">
@@ -161,7 +168,9 @@ export function DebtPaymentForm({ orgSlug, debts, payoutPending }: { orgSlug: st
         {target === 'ALL' && debts.length > 1 ? <p>{t('oldestFirst')}</p> : null}
         {vatLines.map((line) => (
           <p key={line} data-testid="debt-pay-vat">
-            {line.startsWith('invoice:') ? t('vatInvoice', { number: line.slice('invoice:'.length) }) : t(line === 'claim' ? 'vatClaim' : 'vatPendingInvoice')}
+            {line.startsWith('invoice:')
+              ? t('vatInvoice', { number: line.slice('invoice:'.length) })
+              : t(line === 'claim' ? 'vatClaim' : line === 'penalty' ? 'vatPenalty' : line === 'pendingBreachInvoice' ? 'vatPendingBreachInvoice' : 'vatPendingInvoice')}
           </p>
         ))}
         <p>{t('feeOnKorum')}</p>

@@ -53,7 +53,7 @@ export interface InvoiceDocumentData {
 export interface InvoiceDocumentInput {
   invoices: readonly InvoiceDocumentData[];
   /** Nota del pie: de qué es la factura y de qué no (`purchase` a quien compra, `payout` a la entidad, `sponsor` al comercio). */
-  note: 'purchase' | 'payout' | 'sponsor' | 'entityCharge';
+  note: 'purchase' | 'payout' | 'sponsor' | 'entityCharge' | 'entityBreach';
   generatedAt: Date;
   locale: 'es' | 'ca' | 'en';
 }

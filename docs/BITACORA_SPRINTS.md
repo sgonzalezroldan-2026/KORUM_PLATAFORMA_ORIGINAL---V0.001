@@ -20,6 +20,189 @@
 
 ## Entradas
 
+### Sprint 5.20c3 — Campañas al 0 % cuyo dinero no fue a su destino, deuda manual y arreglos de las deudas y del Fondo de actividades (N32, N33, N61, N71 a N74, N76, N78) · 2026-12-05 · terminado
+
+- **Inicio:** 2026-12-05 17:09 (hora de España). Estimado en la ficha 6–7 h: freno al doble, a las 14 h (hasta las 07:09 del 2026-12-06; Regla 04 §4, Puerta 5.5).
+- **Modelo y esfuerzo:** Claude Opus 5.5 · extra alto, el de la ficha.
+- **Estado (17:09):** leídas la bitácora, la ficha y el registro de deuda (N32, N33, N35, N48, N61, N64, N67, N71 a N78); preguntas de apertura planteadas al promotor (tamaño del sprint, N61, N74, el tope de la deuda manual y la decisión 197 si no se parte).
+- **Respuestas del promotor (17:30), todas las recomendadas (decisiones 211 a 213 en CUMPLIMIENTO §8):**
+  - **Se parte en dos.** Hoy, el 5.20c3: la vista de la consola de cada liquidación al 0 % (N32), la deuda manual (N33), N61, N74 y los arreglos de las deudas y del Fondo (N71, N72, N73, N76 y N78). Al **5.20c3b**: la baja con deuda o con contracargos abiertos y volver a revisar un caso cerrado (N35, con la pregunta de la decisión 197), lo real de las entidades cerradas en el BI (N64), retirar una liquidación con la entidad suspendida solo por deuda (N75) y los avisos de PAYCOMET revisados a mano (N48, N67). El `/security-review` va con el 5.20c3b (permisos de la baja y de la suspensión). El plan pasa a 110 sprints: 84 hechos y 26 por hacer.
+  - **N61 → C (decisión 211):** una campaña al 0 % (la que declaró su destino, `exemptPurposeType`) nunca paga deudas de la entidad: ni por etapas, ni con «Descontad toda la deuda», ni en la entrega automática. Con la entidad suspendida (también solo por una deuda vencida), queda parada como con cualquier suspensión: la libera el Super-Admin o, sin decisión, se devuelve el día 78.
+  - **N74 → A, como hoy (decisión 212):** lo que pagó una deuda de la entidad con el dinero de un comercio que después se reclama a su banco sigue en el caso del contracargo como dinero que llegó a la entidad, y lo decide el Super-Admin con el punto 7.4. Sin cambios de código; una prueba lo deja fijado.
+  - **Tope de la deuda manual (decisión 213):** la comisión de su tramo con las tarifas que la entidad tiene hoy (generales o propias), sobre todo lo recaudado y sin importe exento ni beca; acumulado por campaña.
+- **Estado (18:45):** código construido: deuda por incumplimiento desde la ficha 360º (comisión con IVA y factura, o penalización sin IVA con justificante en PDF; tope de la decisión 213 con la fila de la campaña bloqueada), «Liquidaciones al 0 %» en Revisiones, decisión 211 en la liquidación, la entrega automática, la suspensión y la base (`KORUM_EXEMPT_NO_DEBT`), BI de las penalizaciones, conciliación `BREACH_DEBT_MISMATCH`, N71, N72, N73, N76 y N78; migraciones `20261228090000` y `20261228090100`. Pruebas nuevas: `tests/unit/entity-breach-debt-rules.spec.ts` (15), `email-outbox.spec.ts` (deuda por incumplimiento en es, ca y en), `tests/integration/entity-breach-debts.spec.ts` (QA-PAY28, 7), N74 y N78 en `activity-fund-debts.spec.ts` y el justificante en `tenant-isolation.spec.ts`. Al fijar N74 con su prueba se vio que el contracargo no va directo a la pérdida: abre su caso en revisión y lo cierra el Super-Admin (registro corregido). Documentos: condiciones para entidades v2026-12-05.2 (§6.1, §7.2, §7.6 y §15.2) y su índice, CUMPLIMIENTO §8 (decisiones 211 a 213; 143, 188 y 196 construidas; 197 al 5.20c3b), DECISIONES §2.64, Regla 02, skills de pagos, facturación y quórum (`sync-ai-context`), AGENTS.md, REGISTRO (N32, N33, N61, N71 a N74, N76 y N78 cerrados), QA-PAY28 y QA-PAY28b, GLOSARIO y EXPERIENCIA. Sin fila nueva en la tabla de plazos: la explicación de la deuda se valida sin datos personales y la deuda sigue los plazos de las demás. Puerta 1 en verde; unitarias en verde; integración completa corriendo.
+- **Estado (19:40):**
+  - **Integración completa (18:50):** 86 archivos, 1.530 pruebas en verde. **E2E de la zona:** las dos nuevas de `tests/e2e/breach-debts.spec.ts` pasan en escritorio y móvil; `superadmin-bi.spec.ts` esperaba 8 filas en el pie de las seis fuentes y ahora hay 9 (la de las penalizaciones): prueba actualizada, con las penalizaciones sumando al neto.
+  - **Revisión del asesor (18:55):** (a) dejar elegir el tipo con cualquier motivo permitía reclamar una campaña al 0 % sin IVA o un incumplimiento cualquiera como comisión con factura: pregunta al promotor; (b) faltaba probar una deuda por incumplimiento pagada desde el panel, su contracargo y su cobro desde el Fondo; (c) la Regla 02 §10 y la skill del TCO decían que las seis fuentes cuadran con el neto, sin las penalizaciones; (d) el justificante, ya cubierto en la integración (otra entidad recibe el mismo 404), no se repite en la E2E de intrusión; (e) fijar en la prueba de N74 cuánto se puede reclamar; (f) un reintento podía poner dos veces la misma deuda.
+  - **Respuesta del promotor (19:00): «Cada motivo, su tipo» (la recomendada; decisión 214, CUMPLIMIENTO §8).** La campaña al 0 % con el dinero en otro destino es siempre la comisión que correspondía (IVA dentro, factura y tope); otro incumplimiento, siempre una penalización (sin IVA, con justificante). El formulario no pregunta el tipo: lo enseña al elegir el motivo; el esquema no lo admite (`breachKindFor`) y la base no deja otra pareja (`EntityDebt_breach_check`, en la migración del sprint, aún sin subir). Las condiciones vuelven a decir solo la comisión en §6.1 y §7.6 (sin «o una penalización por lo mismo»), con la versión 2026-12-05.2, que no se ha publicado todavía; CUMPLIMIENTO (213 corregida, 214 nueva y 196 con su nota), AGENTS.md, Regla 02, skills (`sync-ai-context`), DECISIONES §2.64, GLOSARIO, EXPERIENCIA, QA-PAY28 y REGISTRO al día.
+  - **Lo demás del asesor:** (b) dos pruebas nuevas: la comisión y la penalización pagadas juntas desde el panel (pedido KE) bajan `ORG_BREACH_RECEIVABLE` y un contracargo de ese pago las deja como estaban, con la conciliación cuadrando; y una liquidación del Fondo descuenta una penalización y una reclamación en el mismo asiento, cada una desde su cuenta; (c) Regla 02 §10 y skill del TCO corregidas; (e) N74 fija `claimableCents` (todo el nivel, como hoy); (f) el formulario manda cuántas deudas por incumplimiento veía en la iniciativa (`knownDebts`) y el servidor las cuenta con la iniciativa bloqueada: si hay otra, `STALE` con un texto que dice que puede ser la suya si se cortó la conexión.
+  - **Repetido (nivel 1 y 2):** Puerta 1 en verde; unitarias completas; integración de `entity-breach-debts`, `activity-fund-debts`, `entity-debt-payments`, `tenant-isolation` y `console-bi` (80 + 73 pruebas) en verde; E2E de `breach-debts`, `superadmin-bi` y `tenant-intrusion` sobre una compilación nueva: 10 en verde.
+- **Primera revisión (19:50–20:15):**
+  - **`fintech-escrow-auditor`:** RECHAZADO, solo con 3 LEVE (ningún GRAVE: asientos, tope, triggers, cobro por cuenta y decisión 211 bien). Corregidos:
+    - la vuelta del pago de una deuda no decía si una deuda por incumplimiento lleva IVA: ahora una frase por clase (`paid: DebtVatTag[]`), y el email `notInvoice` ampliado;
+    - el CHECK `EntityDebt_breach_check` dejaba un tope suelto en una deuda sin motivo (comparación con NULL): ahora con `COALESCE`, con su prueba;
+    - el punto 10 de `.agents/agents/fintech-escrow-auditor.md` sin las penalizaciones.
+  - **`antifraud-legal-guardian`:** APROBADO con un LEVE, el mismo CHECK, ya corregido.
+  - **`/code-review xhigh`** (una vez, en paralelo), lo que se corrigió:
+    - **la entidad perdía su factura o su justificante al cerrar la deuda:** el panel enseña ahora «Deudas por incumplimiento cerradas» (`closedBreaches`) con los dos;
+    - **una penalización tapaba el 🚨 de un precio mal puesto, y en una campaña abierta se colaba en la proyección como coste negativo:** ahora `penaltiesCents` va aparte en cada fila y en la proyección, y el 🚨 y «Ajustar precios» no cuentan las deudas por incumplimiento, ni lo que suman ni lo que se deja de reclamar. Así tampoco se enciende por el IVA de una comisión dejada de reclamar, que el auditor financiero había dejado como observación;
+    - el enlace de «Liquidaciones al 0 %» solo sale con la campaña cerrada;
+    - el formulario de la ficha 360º carga también las campañas al 0 % cerradas más antiguas;
+    - el reintento de la factura usa `debtReference`.
+  - **Repetido (niveles 1 y 2):** Puerta 1 en verde; unitarias 2.770/2.770; integración de `entity-breach-debts`, `entity-debt-payments`, `console-bi`, `console-360`, `activity-fund-debts`, `entity-debts` y `tenant-isolation` (174 pruebas) en verde; E2E de la zona en curso. Vuelta intermedia 1 de los dos auditores, pedida.
+- **Vuelta intermedia 1 (20:15–20:40):**
+  - **`antifraud-legal-guardian`:** APROBADO, sin hallazgos.
+  - **`fintech-escrow-auditor`:** RECHAZADO con un GRAVE. La píldora 🚨 y el título del pop-up enseñaban el neto de la fila, que ya suma la penalización, mientras el aviso se decide sin ella: una campaña devuelta con 15,00 € de pérdida y 50,00 € de penalización decía «¡Peligro Retorno Negativo! (35,00 €)» y «no deja ingresos a KORUM». La E2E `superadmin-bi` lo encontró a la vez (una fila con «(139,91 €)»). Corregido:
+    - cada fila lleva `pricingNetCents` (el neto que decide el 🚨) y `pricingSunkCostsCents` (lo ya gastado sin lo dejado de reclamar de una deuda por incumplimiento);
+    - la píldora, el título y la explicación usan esos dos;
+    - si la fila lleva una deuda por incumplimiento, el pop-up añade «Sin contar X de deudas por incumplimiento, que no son un precio: con ellas, KORUM queda en Y», en es, ca y en;
+    - pruebas unitarias de la fila, de la píldora y del pop-up.
+  - **Repetido (niveles 1 y 2):** Puerta 1 en verde; unitarias 2.773/2.773; integración de `console-bi`, `console-360` y `entity-breach-debts` (100) en verde; E2E de `superadmin-bi` y `breach-debts` sobre una compilación nueva: 8/8. Las E2E de antes de la corrección (`breach-debts`, `entity-debts` y `tenant-intrusion`) ya estaban en verde (15). QA-PAY28 al día.
+- **Pausa por el límite de uso (20:45–21:45):** el auditor financiero se cortó en mitad de la vuelta intermedia 2 por el límite semanal de uso. El promotor amplió el margen y la sesión siguió a las 21:48; ese auditor se reanudó con `SendMessage`, sin empezar de nuevo. La hora de parada cuenta igual: el freno sigue a las 07:09 del 2026-12-06.
+- **Vuelta intermedia 2 y revisión con navegador (21:48–22:04):**
+  - **`fintech-escrow-auditor`:** APROBADO con un LEVE. Si KORUM deja de reclamar entera una comisión, lo dejado de reclamar lleva el IVA dentro y el ingreso solo su base, así que la frase nueva podía decir «Sin contar -21,00 €». Corregido: frase propia en positivo (`negativeBreachLoss`, es, ca y en), con su prueba.
+  - **`ux-school-director-reviewer`** (servidor de producción de revisión, 1440 y 430, es, ca y en; axe sin incidencias serias en 8 pantallas; puso una comisión y una penalización y pagó la penalización desde el panel): APROBADO con 3 LEVE, corregidos:
+    - la introducción de «Deudas» de la consola nombra las deudas por incumplimiento y dice que las campañas al 0 % nunca pagan deudas;
+    - «Entregado a la entidad» pasa a «Neto para la entidad», porque la liquidación puede estar aún enviándose;
+    - la explicación de las seis fuentes dice que lo proyectado incluye las penalizaciones ya asentadas en campañas abiertas.
+  - **Observaciones de la revisión de experiencia, sin cambio:**
+    - el listado enseña el neto de la fila junto al 🚨 con el neto sin las deudas por incumplimiento, como manda la Regla 02 §10, y el pop-up lo explica;
+    - el motivo de la campaña al 0 % aparece al elegir una iniciativa al 0 %, como está diseñado.
+  - **Repetido (nivel 1):** Puerta 1 en verde y unitarias 2.774/2.774.
+    - La prueba de catálogos encontró «0 %» en el texto inglés nuevo, ya corregido.
+    - `admin-settings-components.spec.tsx` falló una vez con el navegador del revisor trabajando a la vez; sola, 3 de 3, y en la suite completa siguiente, en verde. Anotada en N69.
+- **Pasada final N.º 1 (22:04–22:20; 1 de 3 como máximo):** dos `fintech-escrow-auditor` nuevos (cuentas y asientos; casos raros), `antifraud-legal-guardian`, `ux-school-director-reviewer` y `qa-e2e-verifier` nuevos, los tres últimos con el navegador sobre la compilación nueva. Integración completa **1.532/1.532** (antes de las correcciones).
+  - **`fintech-escrow-auditor` (cuentas y asientos): APROBADO**, sin hallazgos. Observaciones:
+    - la portada de la consola compara el coste de devolver con un saldo de `KORUM_REVENUE_BRACKET` que ya incluye la comisión por incumplimiento: al registro (**N79** → 5.20c3b);
+    - una liquidación al 0 % pedida antes del sprint que ya descontaba deuda dará `FIGURES_CHANGED` y se volverá a pedir (o la recalcula la entrega automática). Es lo esperado con la decisión 211 y no hay ninguna en producción: sin cambio.
+  - **`fintech-escrow-auditor` (casos raros): RECHAZADO con un `GRAVE`.** Con la entidad suspendida solo por una deuda vencida, el aviso de Liquidaciones decía que toda liquidación paga primero la deuda, pero la de una campaña al 0 % nunca paga deudas (decisión 211): queda parada y, sin decisión de KORUM, se devuelve el día 78. Además, su tarjeta ofrecía «Pedir liquidación», que el servidor rechaza. Corregido:
+    - el aviso (`panel.payouts.debts.suspendedForDebt`) dice la excepción, en es, ca y en;
+    - la tarjeta de la campaña al 0 % lleva el bloqueo `EXEMPT_SUSPENDED`, con su texto, calculado con la misma comprobación que el servidor (`findPayoutRequestBlockingSuspension`); no ofrece pedirla ni firmarla y no anuncia su entrega automática;
+    - prueba de integración en `entity-breach-debts.spec.ts`.
+    - Sus observaciones van al registro: bloquear la campaña sin cambiar su fecha, el tope sin lo reclamado tras un contracargo y la cuenta de ingreso de cada tipo comprobada en la base (**N80** → 5.20c3b); y un pago de «todas» las deudas que llega después de que nazca otra, anterior al sprint (**N81** → 5.20c4, pregunta para el promotor).
+  - **`antifraud-legal-guardian`: RECHAZADO con 2 `LEVE`**, corregidos:
+    - faltaba la prueba de intrusión por HTTP del justificante de una penalización: `tenant-intrusion.spec.ts` lo descarga desde otra entidad (403, 404 y 404 idénticos) y sin sesión, con la penalización puesta a la víctima por el servicio de la consola (`victimPenalty`); `/admin/revisiones` se añade a la lista de la consola;
+    - `initiativeId` sin tope: `.max(2_147_483_647)` en el esquema, con su prueba.
+  - **`ux-school-director-reviewer`: APROBADO**, sin hallazgos. Observaciones sin cambio: la sección «Liquidaciones al 0 %» sale vacía con la semilla, que no trae ninguna (la E2E `breach-debts` la cubre con datos propios); el texto de «Descontad toda la deuda» no repite la excepción de las campañas al 0 %, que ya dice la introducción de la misma sección; y la redacción de la ayuda del formulario de la deuda por incumplimiento.
+  - **`qa-e2e-verifier`: APROBADO**, sin hallazgos. Puertas automáticas en verde; recorrido con MCP en escritorio y móvil sin errores de consola y con `scrollWidth` de 415 a 430. Observaciones sin cambio: la barra de demostración del simulador de pago, solo en modo demo, y que el sello de la comisión al tope no deja poner más comisión en esa campaña, que es la regla de la decisión 213.
+  - **Repetido tras las correcciones (niveles 1 y 2):** Puerta 1 en verde; unitarias 2.774/2.774; integración de la zona (`entity-breach-debts`, `campaign-payout`, `activity-fund-debts`, `auto-delivery`, `entity-debts` y `tenant-isolation`), 100/100.
+  - **Vueltas intermedias (22:24–22:26):** `antifraud-legal-guardian` confirma sus 2 `LEVE` y la corrección del `GRAVE`: **APROBADO**, sin hallazgos. `ux-school-director-reviewer` confirma el aviso, el bloqueo y la frase del pop-up: **APROBADO**, sin hallazgos.
+- **Pasada final N.º 2 (desde 22:24; 2 de 3 como máximo, solo de la especialidad del `GRAVE`):** un `fintech-escrow-auditor` nuevo sobre el sprint entero, con la corrección; compilación nueva y E2E completa en escritorio y móvil; después, integración completa.
+  - **`fintech-escrow-auditor`: RECHAZADO solo con 2 `LEVE`, ningún `GRAVE`** (cuadre a mano de los asientos de la deuda, su rebaja, su cobro, el pago KE, la base, el tope, el BI y la conciliación; la corrección del `GRAVE` de la N.º 1, bien). Corregidos, en es, ca y en:
+    - el bloqueo `EXEMPT_SUSPENDED` salta con cualquier suspensión que pare la campaña (de la entidad o de la campaña, por deuda o por otro motivo), pero su texto daba la deuda como motivo: ahora dice «Con la entidad o la campaña suspendidas…» y deja la deuda como excepción;
+    - cuatro emails de deuda (`email.debt.overdue.rate`, `fullCollection.rate`, `fullCollection.rateOlder` y `rulesChanged.review`) decían que «cada liquidación» descuenta, sin la excepción de las campañas al 0 % que ya llevan el email de alta, el panel y las condiciones: ahora la llevan.
+  - **Vuelta intermedia del mismo auditor (22:35): APROBADO**, sin hallazgos. Observaciones:
+    - el fuzzing de `tests/unit/vat.spec.ts`, anterior al sprint, tarda unos 8,5 s con la máquina cargada y pasa en la suite completa;
+    - el tope de la decisión 213 incluye un posible Auto-Impulso en lo recaudado; encaja con lo decidido y se le preguntará al promotor en el 5.21 (**N82**).
+  - **E2E completa (22:25–22:55), sobre la compilación con la corrección del `GRAVE`:** 648 en verde, 39 omitidas, 1 inestable y 2 fallos.
+    - Los dos fallos son la misma prueba, `fund-debts.spec.ts:229`, en escritorio y en móvil: esperaba la frase de antes del aviso de la entidad suspendida por deuda, que la corrección del `GRAVE` amplió. Prueba puesta al día con el texto nuevo.
+    - La inestable, `vouchers-sale.spec.ts` (QA-VAL03, escritorio), pasó en su reintento; sigue la Regla 04, Puerta 5.6.
+  - **Repetido (nivel 1):** Puerta 1 en verde y unitarias 2.774/2.774.
+  - **Repetido tras los `LEVE` (niveles 1 y 2) y regla de la prueba inestable (22:45–23:40):**
+    - compilación nueva; `fund-debts.spec.ts`, 6/6 en escritorio y móvil;
+    - `vouchers-sale.spec.ts` sola, 3 veces seguidas sin reintentos: 9/9;
+    - **E2E completa otra vez, sobre el código de ese momento (antes de la pasada N.º 3):** 649 en verde, 0 fallos y 2 inestables que pasan en su reintento:
+      - `vouchers-sale`, la espera de 20 s del email de la compra con la máquina cargada;
+      - `refund-costs` en móvil, ya en N77.
+      - Las dos son anteriores al sprint y van a **N77** → pasada de pulido tras el 5.21 (Regla 04, Puerta 5.6).
+    - **Integración completa:** 1.532/1.532.
+  - **Recorrido propio con el MCP de Playwright (23:40–23:43; Puerta 4)**, sobre la compilación final con datos preparados:
+    - «Liquidaciones al 0 %» en la consola, en es y en, con «Neto para la entidad»: la enviándose dice que la deuda se podrá poner al cerrarse, y la cerrada enlaza a la ficha;
+    - en la ficha 360º, el motivo de la campaña al 0 % enseña su tipo y su tope (50,00 €: el 5 % de 1.000,00 €); se puso una deuda de 30,00 €, que salió como DE-1 con su factura FAC-2026-0001;
+    - el panel de la entidad la enseña con su motivo, la explicación, el plazo, el IVA en su factura (PDF descargado, 200) y el pago, en escritorio y a 430 px (`scrollWidth` 415);
+    - «Deutes» de la consola en ca;
+    - 0 errores de consola.
+- **`/code-review xhigh` repetido sobre la corrección del `GRAVE` (23:48–00:04; Regla 04, Puerta 3)**, sobre el panel, el BI y el pop-up de la consola. Encontró 13 cosas, comprobadas una a una en el código:
+  - **Corregidas:**
+    - (1) si la primera tarjeta de Liquidaciones era una campaña al 0 %, el panel enseñaba las reglas de la deuda de por defecto, que son las que llevan sus cifras porque no paga deudas: ahora salen de una campaña que sí las paga o de la entidad;
+    - (2) una liquidación pedida de una campaña al 0 % impedía pedir o quitar «Descontad toda la deuda» y avisaba al pagar una deuda de que cambiaría lo que se descuenta de ella, aunque nunca descuenta deuda: ya no cuenta, ni en el panel ni en el servidor (`debt-full-deduction.ts`). Puestos al día la Regla 02 §7, DECISIONES, CUMPLIMIENTO (decisión 202), EXPERIENCIA, QA-PAY27 y las condiciones para entidades §7, en la misma v2026-12-05.2, que aún no se ha publicado;
+    - (3) la tarjeta parada de una campaña al 0 % seguía anunciando el plazo de 90 días: ya no;
+    - (4) una iniciativa cancelada con una penalización no tenía su fila en el BI (la penalización solo salía en el total de la entidad): ahora entra, como una venta cancelada con cargo;
+    - (6) Liquidaciones decía que no había nada aunque hubiera deudas por incumplimiento cerradas con su factura o su justificante: ya no;
+    - (7) las deudas por incumplimiento cerradas se ordenan por la fecha de cierre, y su importe dice que es el de cuando se puso;
+    - (9 y 10) el pop-up de la consola juntaba en una cifra lo que una deuda por incumplimiento sumó y lo que KORUM perdió al dejar de reclamarla, y sin 🚨 no lo explicaba: ahora dice cada cosa por separado, en el aviso y en el análisis, en es, ca y en;
+    - (12) los apuntes del BI se leen antes que las deudas que se dejaron de reclamar, para que una escrita a la vez no se cuente mal;
+    - (13) los dos importes sin deudas por incumplimiento pasan la comprobación de importe seguro.
+  - **No eran un fallo:**
+    - (8) la base ya exige el tipo, el motivo y la explicación de toda deuda por incumplimiento (`EntityDebt_breach_check`);
+    - (11) la columna «Neto» enseña el neto de la fila y la etiqueta del 🚨 el que lo decide, como dice la Regla 02 §10; el pop-up explica la diferencia.
+  - **Anterior al sprint:** (5) con una suspensión que no es solo por deuda, la tarjeta de una campaña normal sigue ofreciendo pedir la liquidación que el servidor rechaza → **N83** (5.20c3b).
+  - **Pruebas nuevas:**
+    - integración (`entity-breach-debts.spec.ts`): las reglas de la entidad con la campaña al 0 % primera, la tarjeta parada sin plazo, «Descontad toda la deuda» con una liquidación al 0 % pedida y la fila del BI de una iniciativa cancelada con penalización;
+    - unitarias del pop-up;
+    - E2E (`fund-debts.spec.ts`): la campaña al 0 % de la entidad suspendida por deuda enseña su bloqueo, sin formulario, entrega automática ni plazo.
+  - **Repetido (niveles 1 y 2):** Puerta 1 en verde; unitarias 2.775/2.775; integración de la zona (9 archivos) 214/214; E2E de la zona (6 archivos, escritorio y móvil) 43 en verde y 0 fallos, también la del pop-up con la penalización abierto desde la ficha 360º.
+- **Pasada final N.º 3 (00:32–01:41; 3 de 3, el tope; solo de dinero):** un `fintech-escrow-auditor` nuevo confirmó las correcciones de la revisión extra y calificó **dos de los fallos corregidos como `GRAVE`**, así que cuenta como la pasada final N.º 3, con su `/code-review xhigh` repetido, la integración completa y la E2E completa.
+  - **`fintech-escrow-auditor`, vuelta 1 (00:32): APROBADO**, sin hallazgos. Gravedad de lo ya corregido:
+    - `GRAVE`: (1) las reglas de la deuda del panel, que enseñaban a la entidad porcentajes y plazos que no eran los suyos; (2) «Descontad toda la deuda» bloqueado por una liquidación al 0 % y el aviso falso del pago de deudas;
+    - `LEVE`: (3), (4), (6), (7), (9 y 10) y (13).
+    - Observación sobre la frase de DECISIONES («liquidación de campaña o del Fondo»), corregida porque es la misma frase del sprint.
+  - **`ux-school-director-reviewer` (00:28): APROBADO con 2 `LEVE` de redacción**, corregidos: en inglés, «nor» → «or»; y «el 🚨 no cuenta» → «el 🚨 no las tiene en cuenta» (ca «no els té en compte», en «does not take them into account»). **Vuelta 2: APROBADO**, sin hallazgos.
+  - **`/code-review xhigh` repetido sobre esas correcciones (00:33–00:46)**, 7 cosas:
+    - **corregidas:**
+      - el servidor contaba como pendiente una liquidación de una campaña que ya no está conseguida (por ejemplo, devuelta el día 78), que no se puede aprobar ni se ve en el panel, y bloqueaba «Descontad toda la deuda» para siempre: ahora cuenta las mismas que el panel (`GOAL_REACHED` y no al 0 %), con su prueba de integración;
+      - el neto de una fila abierta solo quita lo que esa fila suma, las penalizaciones;
+      - con una deuda por incumplimiento que suma a la fila, la frase del 🚨 empieza «Sin contar las deudas por incumplimiento, esta iniciativa no deja ingresos…», en es, ca y en, con su prueba;
+      - los comentarios de las dos comprobaciones, cada uno en su sitio.
+    - **no cambiadas:**
+      - una venta cancelada por KORUM con coste y sin cargo sale con su 🚨 si se le pone una penalización: el 🚨 se calcula sin la deuda y avisa de un coste real de devolver (Regla 02 §10); que esas ventas no tengan fila sin deuda es anterior al sprint (**N64** → 5.20c3b);
+      - la campaña normal con una suspensión que no es solo por deuda ya está en **N83**.
+  - **`fintech-escrow-auditor`, vuelta 2 (00:58): APROBADO**, sin hallazgos. Califica como **`GRAVE`, anterior al sprint (5.20c2)**, el bloqueo para siempre de «Descontad toda la deuda», ya corregido, y como `LEVE` lo demás. Observación: las liquidaciones de campaña pendientes no se anulan al devolverse la campaña (las del Fondo sí) → añadida a **N83** (5.20c3b).
+  - **`ux-school-director-reviewer`, vuelta 3: APROBADO**, sin hallazgos, sobre la frase nueva del 🚨.
+  - La prueba de los catálogos tomaba `{Esta}`, una rama del `select`, por una variable: las ramas llevan ahora dos palabras.
+  - **Repetido:** Puerta 1 en verde; unitarias 2.775/2.775; integración de la zona en verde.
+  - **Integración completa (00:15–00:40), antes de estas últimas correcciones:** 1.532/1.533. El fallo, `activity-fund.spec.ts` (firma única en el Fondo, leyó la auditoría de otra liquidación), es ajeno a lo cambiado: solo pasa 3 de 3 (Regla 04, Puerta 5.6), y en la suite completa siguiente, en verde: inestable, a **N69**.
+  - **Sobre el código final (01:02–01:41):** compilación nueva; **E2E completa** con `CI=1` en escritorio y móvil, **649 en verde y 0 fallos**, con 2 inestables que pasan en su reintento (`vouchers-sale` y `refund-costs` en móvil, ya en N77); **integración completa 1.533/1.533**.
+- **Pasadas finales:** 3 de 3, el tope de la Regla 04.
+  - La N.º 1 encontró 1 `GRAVE` de dinero (el aviso de la entidad suspendida por deuda y la tarjeta de la campaña al 0 %) y 2 `LEVE` de seguridad (una prueba de intrusión y un tope del esquema). El financiero de cuentas y asientos, experiencia y QA, sin hallazgos (el de casos raros fue el que encontró el `GRAVE`).
+  - La N.º 2, solo de dinero, encontró 2 `LEVE` de texto, confirmados en su vuelta intermedia.
+  - La N.º 3, solo de dinero, nació de dos `GRAVE` que el `/code-review` repetido había encontrado y ya estaban corregidos (las reglas de la deuda del panel y «Descontad toda la deuda» con una liquidación al 0 %). Su `/code-review` encontró además un `GRAVE` **anterior al sprint** (5.20c2): una liquidación olvidada en una campaña devuelta bloqueaba «Descontad toda la deuda» para siempre. Corregido y confirmado por el mismo auditor (APROBADO, sin hallazgos), con experiencia también APROBADO. Como la tercera pasada encontró un `GRAVE`, la sesión se paró y se lo contó al promotor (Regla 04, Puerta 5.5), que decidió cerrar así (2026-12-06).
+- **Puertas:**
+  - P1 ✅ (invariantes, `typecheck` y `lint`, también tras borrar los temporales).
+  - P2 ✅: unitarias 2.775/2.775; integración completa 1.533/1.533 sobre el código final.
+  - P3 ✅, todos APROBADO:
+    - `fintech-escrow-auditor`: dos en la pasada N.º 1, uno nuevo en la N.º 2 y otro nuevo en la N.º 3 con su vuelta, más el de la primera revisión con sus dos vueltas;
+    - `antifraud-legal-guardian`, con su vuelta intermedia;
+    - `ux-school-director-reviewer`: el de la pasada N.º 1, con su vuelta, y uno nuevo en la N.º 3, con sus dos vueltas;
+    - `qa-e2e-verifier`.
+    - `/code-review xhigh` en la primera revisión, repetido sobre la corrección del `GRAVE` de la pasada N.º 1 y otra vez sobre las correcciones calificadas `GRAVE` en la N.º 3, con todo lo que encontró corregido o anotado con su sprint. La corrección del último `GRAVE` (el filtro `GOAL_REACHED` de `debt-full-deduction.ts`, que encontró ese segundo `/code-review`) no tuvo su propio `/code-review` repetido: la confirmaron el `fintech-escrow-auditor` de la pasada N.º 3 en su vuelta 2, su prueba de integración y las suites completas.
+  - P4 ✅:
+    - E2E completa con `CI=1` en escritorio y móvil sobre el código final: 649 en verde y 0 fallos (2 inestables, ya en N77);
+    - recorrido con el MCP de `ux-school-director-reviewer`, de `qa-e2e-verifier` y el propio; la frase nueva del pop-up, vista en el navegador por la E2E de la penalización.
+  - P5 ✅ por decisión del promotor (2026-12-06): todo lo encontrado está corregido y confirmado; la tercera pasada final encontró un `GRAVE` anterior al sprint, la sesión paró y se lo contó (Regla 04, Puerta 5.5), y el promotor decidió cerrar así, sin otra revisión.
+- **Duración:** estimada 6–7 h; real **8 h 33 min** de reloj (17:09–01:42), con una hora de pausa por el límite de uso: unas **7 h 33 min** de trabajo, por debajo del freno (07:09). Lo que la alargó fue la tercera pasada final (dos revisiones extra más y su E2E completa), no el alcance. Las fichas pendientes no cambian.
+- **Consumo medido** (`node scripts/medir-consumo-sesion.mjs --desde 2026-12-05T17:09` a las 01:42, estimación a precio de la API): **201,00 $**, con 10 resúmenes automáticos de la conversación.
+  - sesión principal: 102,05 $ (51 %);
+  - asesor: 11,44 $ (6 %);
+  - `fintech-escrow-auditor`: 37,86 $ en 5 (19 %);
+  - `general-purpose` (`/code-review`): 31,30 $ en 3 (16 %);
+  - `antifraud-legal-guardian`: 12,88 $ en 2 (6 %);
+  - `ux-school-director-reviewer`: 4,30 $ en 3 (2 %);
+  - `qa-e2e-verifier`: 1,17 $ en 1 (1 %).
+- **Integración continua (22:28):** las cuatro últimas ejecuciones de `CI` en `main` (5.20b2 a 5.20c2b), en verde. Nada que arreglar.
+- **Archivos nuevos:**
+  - migraciones `20261228090000_entity_breach_debt_types` y `20261228090100_entity_breach_debts`;
+  - `src/core/finance/entity-breach-debt-rules.ts` y `breach-penalty-receipt.ts`;
+  - `src/services/admin/entity-breach-debts.service.ts` y `exempt-payouts.ts`;
+  - `src/services/invoicing/entity-breach-invoice.ts`;
+  - `src/repositories/entity-debt.repository.ts`;
+  - `src/core/jobs/handlers/breach-debt-checks.ts`;
+  - `src/app/api/panel/deudas/` (justificante de una penalización);
+  - `src/components/admin/breach-debt-form.tsx` y `exempt-payouts.tsx`;
+  - pruebas `tests/unit/entity-breach-debt-rules.spec.ts`, `tests/integration/entity-breach-debts.spec.ts` y `tests/e2e/breach-debts.spec.ts`.
+  - Los temporales del recorrido (`tests/e2e/zz-*.ts`, `.playwright-mcp/`) se borraron.
+- **Para el promotor al cerrar:**
+  - el texto nuevo de las condiciones para entidades, v2026-12-05.2 (§6.1, §7.2, §7.6 y §15.2), que se publica con el commit; en §7.6, «Descontad toda la deuda» se puede quitar salvo con una liquidación pendiente de firmas que descuente deuda (la de una campaña al 0 % nunca la descuenta);
+  - la pasada final N.º 3 encontró un `GRAVE` anterior al sprint, ya corregido y confirmado: el promotor decidió cerrar así (2026-12-06);
+  - la deuda por incumplimiento se pone siempre sobre una iniciativa de la entidad, que ya no recauda: no hay deuda suelta sin campaña;
+  - las preguntas N81 (al abrir el 5.20c4) y N82 (al abrir el 5.21).
+- **Pendiente / deuda:**
+  - N79, N80 y N83 → 5.20c3b;
+  - N81 → 5.20c4;
+  - N82 → 5.21;
+  - N77 (ampliada con dos E2E inestables) y N69 (ampliada con una unitaria y una de integración) → pasada de pulido tras el 5.21.
+- **Siguiente sprint:** 5.20c3b · Baja con deuda o contracargos abiertos, entidades cerradas en el BI y avisos de PAYCOMET revisados a mano (N35, N48, N64, N67, N75, N79, N80, N83) · Claude Opus 5.5 · extra alto · 6–7 h (freno a las 14 h); lleva `/security-review`. Empieza con las preguntas de su ficha (decisión 197 y lo que queda por decidir de la baja). El plan tiene **110 sprints: 85 hechos y 25 por hacer**. La pasada de pulido toca tras el 5.21.
+
 ### Sprint 5.20c2b — Deudas del Fondo de actividades, umbrales de cada entidad y coste por devolución propio de cada entidad (N56, N57, N68, N70) · 2026-12-05 · terminado
 
 - **Inicio:** 2026-12-05 09:12 (hora de España). Estimado en la ficha 4–5 h; al abrirlo, con las decisiones 207 a 209, se reestimó en 5–6 h (ficha actualizada): freno al doble, a las 12 h (hasta las 21:12; Regla 04 §4, Puerta 5.5).
