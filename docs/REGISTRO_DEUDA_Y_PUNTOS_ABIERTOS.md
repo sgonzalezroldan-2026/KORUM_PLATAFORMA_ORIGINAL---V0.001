@@ -330,7 +330,7 @@ Algunas deudas de sprints antiguos se movieron de ficha en ficha y no sé si sig
 - **Destino:** Sprint 5.10c (hecho); las medallas, Sprint 5.18a (hecho el 2026-11-29: suben solas al liquidar una campaña con presupuesto, con la diferencia de beca, «beca usada en …», celebración y email).
 
 ### P8 · Imágenes y animaciones las hace Claude · 🟢 · S · Claude
-Decidido el 2026-11-16. Falta ejecutar: actualizar la guía de IA §5, la Regla 04 §3.4, `CLAUDE.md`, la skill de marca y las fichas del plan que citan Gemini («Gemini Argon» para revisión de nativo, revisión cruzada y 6.1, «Gemini Flash» como alternativa de modelo; la revisión cruzada con Gemini la descartó el promotor en la SESIÓN D1; hay 53 menciones repartidas en `AGENTS.md`, la Regla 04, el plan y la guía), y ejecutar `node scripts/sync-ai-context.mjs`. Límite honesto: Claude no genera fotografías ni ilustraciones en mapa de bits (ver P25.5).
+Decidido el 2026-11-16. Falta ejecutar: actualizar la guía de IA §5, la Regla 04 §3.6 (antes §3.4), `CLAUDE.md`, la skill de marca y las fichas del plan que citan Gemini («Gemini Argon» para revisión de nativo, revisión cruzada y 6.1, «Gemini Flash» como alternativa de modelo; la revisión cruzada con Gemini la descartó el promotor en la SESIÓN D1; hay 53 menciones repartidas en `AGENTS.md`, la Regla 04, el plan y la guía), y ejecutar `node scripts/sync-ai-context.mjs`. Límite honesto: Claude no genera fotografías ni ilustraciones en mapa de bits (ver P25.5).
 - **Destino:** Sprint 5.24b.
 
 ### 6.1 · Preproducción · 🔴 · L · Claude + Promotor · Sprints 6.1a, 6.1b y 6.1c

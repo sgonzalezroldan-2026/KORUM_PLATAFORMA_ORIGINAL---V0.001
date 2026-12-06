@@ -32,6 +32,8 @@ Sustituye a cualquier orden anterior. Las fichas están en «FASE 5 (continuaci�
 | 12 | 5.19, 5.19a2, 5.19b y 5.19c · Liquidación solo a la entidad, compromisos de destino y firma única; entrega automática; contracargos tras liquidar; devoluciones parciales retenidas | N11, N12, N32, N21, N27 | 4 | 4–6 h, 3–4 h, 3–4 h y 2–3 h |
 | 13 | 5.20a, 5.20a2, 5.20a3, 5.20b, 5.20b2, 5.20c, 5.20c2, 5.20c2b, 5.20c3, 5.20c3b y 5.20c4 · IVA incluido; campañas al 0 % (tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad); coste de devoluciones y contracargos, aviso por porcentaje y conciliación de devoluciones; facturas; la entidad paga las devoluciones que provoca; deudas de la entidad (avisos, cobro de las liquidaciones y bloqueo automáticos; la consola las rebaja o amplía; la entidad las paga desde su panel; el Fondo de actividades y los umbrales de cada entidad), coste por devolución propio de cada entidad, campañas al 0 % con el dinero en otro destino, baja con deuda y otros pagos a KORUM | N5, N42, N26, N39, N47, N41, N23, N25, N44, N46, N54, N55, N56, N57, N52, N60, N62, N63, N32, N33, N61, N35, N48, N64, N67, N58 | 11 | 4–6 h, 3–4 h, 3–4 h, 4–6 h, 3–4 h, 6–7 h, 5–6 h, 5–6 h, 6–7 h, 6–7 h y 4–5 h |
 | 14 | 5.21 · Auto-Impulso | N10 | 1 | 4–6 h |
+| 14b | SESIÓN Q1 · Medición de rendimiento y accesibilidad (tras la pasada de pulido del 5.21) | QA-X01, Regla 03 §8 | 1 | 2–3 h |
+| 14c | SESIÓN M1 · Mensaje, público y búsquedas, con maquetas para personas reales | P11 | 1 | 3–4 h + opiniones que recoge el promotor |
 | 15 | 5.22 · Donativos y Modelo 182 | N17, N18, N49, N66 | 1 | 3–5 h |
 | 16 | 5.23 · Veri\*factu | N6, P2b, N51 | 1–2 | 4–6 h |
 | 17 | 5.11 · Endurecimiento | P18, N45 | 2 | 4–6 h |
@@ -39,9 +41,11 @@ Sustituye a cualquier orden anterior. Las fichas están en «FASE 5 (continuaci�
 | 19 | 5.25 · Mejoras de la revisión crítica y exención por recomendación | P12 | 6 | 4–6 h (la sexta, 3–4 h) |
 | 20 | 5.26 · Medición del negocio | P19 | 1 | 4–6 h |
 | 21 | 5.27 · Gamificación | P13 | 2–3 | 2–6 h |
-| 22 | SESIÓN V1 y, solo si se decide que sí, 5.28 · Rediseño visual | P5 | 1 (+4–6) | 3–6 h |
-| 23 | 5.29 · Landing y mensaje de valor | P11 | por lotes | 3–4 h |
+| 22 | SESIÓN V1 (después de la M1) y, solo si se decide que sí, 5.28 · Rediseño visual | P5 | 1 (+4–6) | 3–6 h |
+| 23 | 5.29 · Landing y mensaje de valor, con páginas por tipo de entidad y guías | P11 | por lotes | 3–4 h |
 | 24 | SESIÓN I1 · Revisión de nativo de catalán e inglés | P20 | 1 | 1–2 h + 3–4 h |
+| 24b | SESIÓN C1 · Coherencia de la documentación | — | 1 | 2–3 h |
+| 24c | SESIÓN A1 · Auditoría exhaustiva antes de los cobros reales | — | 1 + correcciones | 3–5 h |
 | 25 | 6.1a, 6.1b y 6.1c · Preproducción | 6.1, P14, P2a | 3 | 4–6 h + gestiones del promotor |
 | 26 | 6.1d · Rendimiento medido | P4, N50 | 1 | 3–5 h |
 | 27 | 6.1e · Correcciones de las revisiones externas | P21, P6, P7 | 1–3 | 3–5 h |
@@ -108,7 +112,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 - [ ] **P5 · Revisión y rediseño visual profundo.** Entre el 5.9 y el 6.1: tres propuestas en maqueta interactiva de 3 pantallas (portada de entidad, ficha con checkout, panel de la entidad), el promotor elige o mezcla, se aplica primero por tokens (`globals.css`) y luego pantalla a pantalla. Si cambia la marca: actualizar `korum-brand-design-system` y la Regla 03 en `.agents/` y ejecutar `node scripts/sync-ai-context.mjs`. Los E2E que dependen de la estructura se rehacen.
 - [ ] **P6 · Revisión crítica externa** (visual, usabilidad, funcional, negocio) sobre la preproducción y antes del 6.2: dossier con URL, cuentas de prueba y guion por rol; perfiles (UX, producto/negocio, técnico, 5–8 personas reales); tabla común con pantalla, problema, gravedad y propuesta; el asistente prioriza por impacto y esfuerzo y el promotor elige qué entra.
 - [ ] **P7 · Auditoría de seguridad externa y pruebas de carga.** Prueba de penetración por una empresa independiente sobre la preproducción (la interna del 5.6 no la sustituye) y pruebas de carga con un acto grande (toda la comunidad en la misma wifi).
-- [ ] **P8 · Imágenes y animaciones las hace Claude (decisión del promotor, 2026-11-16).** Se deja de depender de Gemini: Claude crea SVG, CSS, animaciones y tarjetas por código con el máximo esfuerzo en impacto visual. Queda por hacer: actualizar la guía de IA §5, la Regla 04 §3.4, `CLAUDE.md`, la skill de marca y las fichas del plan que citan Gemini (p. ej. «Gemini Argon» para la revisión de nativo y «Gemini Flash» como alternativa), y regenerar `.claude/` con `node scripts/sync-ai-context.mjs`. Límite honesto: Claude no genera fotografías ni ilustraciones en mapa de bits.
+- [ ] **P8 · Imágenes y animaciones las hace Claude (decisión del promotor, 2026-11-16).** Se deja de depender de Gemini: Claude crea SVG, CSS, animaciones y tarjetas por código con el máximo esfuerzo en impacto visual. Queda por hacer: actualizar la guía de IA §5, la Regla 04 §3.6 (antes §3.4), `CLAUDE.md`, la skill de marca y las fichas del plan que citan Gemini (p. ej. «Gemini Argon» para la revisión de nativo y «Gemini Flash» como alternativa), y regenerar `.claude/` con `node scripts/sync-ai-context.mjs`. Límite honesto: Claude no genera fotografías ni ilustraciones en mapa de bits.
 - [x] **P9 · Acceso a la demo local (opción B hecha el 2026-11-16: `npm run demo:access`, ver README; solo bases locales, con la guardia de la semilla). Queda revisar con calma la experiencia de acceso.** La semilla crea los usuarios (`superadmin@korum.example`, los firmantes de cada entidad) **sin contraseña ni doble factor**, y la barra de demostración no simula perfiles, así que el promotor no ha podido entrar al panel ni a la consola. Decidir entre (A) `npm run superadmin:bootstrap` con el email en `.email-preview` y doble factor con app, o (B) un script solo para bases locales que fije una contraseña y un doble factor de demostración. Revisar con calma la experiencia de acceso. Anotar además en el README: `npm run db:dev` puede quedarse bloqueado por un fichero de bloqueo antiguo en `AppData\Local\prisma-dev-nodejs\Data\durable-streams\korum\`; una semilla antigua pide `npm run db:reset`.
 - [x] **P10 · Sprint 5.9** (tanda de pulido): hecho el 2026-11-17; ver la bitácora. Quedan P1–P8 por tratar antes del 6.1.
 
@@ -1059,6 +1063,20 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Gate QA:** `QA-FIN09`, `QA-PAY15`.
   - ⛓️ **Depende de:** el Sprint 5.20a.
 
+- [ ] **SESIÓN Q1 — Medición de rendimiento y accesibilidad (decisión del promotor, 2026-12-06):**
+  - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo medio** (medir y anotar; no se construye nada).
+  - ⏱️ **Duración estimada:** 2–3 h. Se hace **después de la pasada de pulido del 5.21** ([Regla 04](../.agents/rules/04-ejecucion-sin-recortes.md) §5.7).
+  - **Alcance:** (1) **Lighthouse** en local contra la compilación de producción, con perfil de móvil, en las páginas públicas (portada, precios, portada de una entidad, ficha con pago), y cifras de partida frente a `QA-X01` (LCP < 2,5 s, INP < 200 ms, CLS < 0,1, JavaScript inicial < 170 KB), también sus apartados de accesibilidad y SEO; (2) **accesibilidad que axe no ve** ([Regla 03](../.agents/rules/03-ux-mobile-y-copywriting.md) §8) en toda la aplicación, con un script de Playwright: solo teclado, zoom al 200 %, 320 px, sin movimiento, alto contraste y árbol de accesibilidad; (3) **guía paso a paso para que el promotor escuche con NVDA** (lector de pantalla gratuito de Windows) la portada y un pago, unos 15 minutos. Lo que falle va al [registro de deuda](REGISTRO_DEUDA_Y_PUNTOS_ABIERTOS.md) con su sprint (lo de rendimiento, al 6.1d si no cabe antes). No sustituye a la medición en la preproducción (6.1d) ni a la prueba con lectores de pantalla en móviles reales (6.1e).
+  - **Skills:** `korum-qa-harness-gatekeeper`, `korum-seo-discoverability`.
+
+- [ ] **SESIÓN M1 — Mensaje, público y búsquedas (decisión del promotor, 2026-12-06):**
+  - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** con `korum-community-target-psychologist` y `korum-seo-discoverability-specialist`.
+  - ⏱️ **Duración estimada:** 3–4 h, más las semanas que tarden las opiniones. Va **pronto, justo después de la SESIÓN Q1**, para que las opiniones de personas reales lleguen antes de la SESIÓN V1 y del 5.29.
+  - **Por qué:** el mensaje se decide antes que el diseño, y hasta ahora los textos los escribe una IA, los revisa otra y los aprueba el promotor, sin nadie del público real antes del piloto.
+  - **Alcance:** (1) a quién se habla en cada tipo de entidad (colegio a través de su AMPA/AFA o de su titular, club deportivo base, entidad cultural) y qué le preocupa; (2) **investigación de búsquedas** con la búsqueda web (qué sale hoy para «recaudar dinero AMPA», «financiar el patio del colegio», «crowdfunding club deportivo» y parecidas, y qué preguntas se repiten), para el mensaje y para las páginas del 5.29; inspirarse, nunca copiar; (3) una frase principal, un subtítulo breve y un solo botón principal, con las cifras exactas de la **portada corta** ([Regla 03](../.agents/rules/03-ux-mobile-y-copywriting.md) §2); (4) **panel de personajes simulados** (presidenta de AMPA, tesorero de club, dirección de un colegio concertado, abuelo que dona): la «prueba de los 5 segundos» a cada versión (qué es, para quién, qué harías ahora); filtra, no sustituye a personas reales; (5) **2 o 3 versiones de la portada como artifacts privados de Claude**, para el móvil y sin datos reales, que el promotor comparte con 5 a 10 personas de AMPA o de clubes, que comentan sobre la propia página. El resultado (mensaje elegido y lo que dijeron) se anota en la bitácora y alimenta la SESIÓN V1 y el 5.29. Los textos oficiales de la Regla 03 §3 no cambian.
+  - **Tarea del promotor:** buscar a esas personas, enviarles el enlace y avisar cuando haya opiniones.
+  - **Skills:** `korum-seo-discoverability`, `korum-brand-design-system`.
+
 - [ ] **SPRINT 5.22 — Donativos y Modelo 182 (N17, N18, N49, N66):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `korum-legal-fiscal-prereviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 3–5 h.
@@ -1182,6 +1200,8 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - ⏱️ **Duración estimada:** 3–4 h.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-47`: emojis en botones del panel y de la firma, y cabecera del móvil en dos filas.
   - **Alcance:** tres propuestas en maqueta de tres pantallas (portada de entidad, ficha con pago y panel de la entidad); el promotor decide **sí o no**. Si es no, P5 se cierra.
+  - **Añadido (decisión del promotor, 2026-12-06):** se hace **sobre el mensaje ya elegido en la SESIÓN M1**, y las propuestas se juzgan, además de por el gusto del promotor, con una lista de comprobación de usabilidad, jerarquía y tipografía (plugin `ui-ux-pro-max`; manda siempre la marca de KORUM).
+  - ⛓️ **Depende de:** la SESIÓN M1.
 
 - [ ] **SPRINT 5.28 — Rediseño visual (solo si la SESIÓN V1 dice que sí) (P5):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** (decisión del promotor, 2026-11-30: la calidad visual se juzga en cada pantalla) con `korum-brand-visual-director` · auditoría `ux-school-director-reviewer` + `qa-e2e-verifier`.
@@ -1193,6 +1213,8 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - ⏱️ **Duración estimada:** 3–4 h por lote de cambios del promotor.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-45`: la portada mide 6.678 px en el móvil, con tres botones principales en la primera pantalla y un subtítulo de 45 palabras; en el alta, decir «no hace falta nada más hasta que publiquéis la primera campaña con cobro».
   - **Alcance:** la revisión del promotor de textos y microcorrecciones de la landing, por lotes («dónde → qué»), con el mensaje de valor en la portada, la página de precios y las preguntas frecuentes: **«entras gratis, te vas cuando quieres y solo pagas cuando obtienes resultados»**. Los textos oficiales de la Regla 03 §3 no se tocan sin aprobación expresa.
+  - **Añadido (decisión del promotor, 2026-12-06):** se aplica lo decidido en la SESIÓN M1 y la **portada corta** de la [Regla 03](../.agents/rules/03-ux-mobile-y-copywriting.md) §2; **una página por tipo de entidad** (colegios, clubes deportivos y entidades culturales; se comprueba antes si ya existen) y **3 a 5 guías** que respondan a lo que la gente busca según la investigación de la M1, con sus metadatos, datos estructurados y entrada en el sitemap y en `llms.txt`. Search Console sigue en el 6.1c: aún no hay dominio.
+  - ⛓️ **Depende de:** la SESIÓN M1.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-seo-discoverability`, `korum-brand-design-system`.
   - **Gate QA:** `QA-X02`, `QA-X03`.
 
@@ -1200,6 +1222,18 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** para preparar el material y aplicar las correcciones.
   - ⏱️ **Duración estimada:** 1–2 h de preparación, la revisión de la persona nativa y 3–4 h para aplicarla.
   - **Alcance:** se hace una sola vez, con todos los textos congelados: catálogos completos, textos legales de la SESIÓN T1 traducidos, nombres de curso de la plantilla y los textos oficiales de la Regla 03 §3, que se guardan como textos legales versionados.
+  - **Añadido (decisión del promotor, 2026-12-06):** el material se prepara con un **flujo de varios agentes** ([Regla 04](../.agents/rules/04-ejecucion-sin-recortes.md) §3.5, con la confirmación del promotor en la sesión): un agente por sección de los catálogos marca lo dudoso (claves sin traducir, plurales, longitud, tono, términos del glosario) para que la persona nativa tarde menos. La revisión la sigue haciendo la persona nativa.
+
+- [ ] **SESIÓN C1 — Coherencia de la documentación (decisión del promotor, 2026-12-06):**
+  - 🤖 **IA recomendada:** sesión principal **Claude Opus 5.5 · esfuerzo alto**; cada agente del flujo con el modelo y el esfuerzo de su tarea ([Regla 04](../.agents/rules/04-ejecucion-sin-recortes.md) §3.5).
+  - ⏱️ **Duración estimada:** 2–3 h, más lo que haya que corregir. Va **antes de la SESIÓN A1**, para que la auditoría parta de documentos limpios.
+  - **Alcance:** un **flujo de varios agentes**, con la confirmación del promotor y el coste estimado antes de lanzarlo, que cruza los documentos que mandan ([AGENTS.md](../AGENTS.md) §0) con las reglas, las skills y el glosario: decisiones de CUMPLIMIENTO §8 descritas de otra forma en otro documento, sprints marcados como hechos que otro documento da por pendientes, puntos del registro de deuda sin sprint o ya resueltos, y términos que no son los del glosario. Cada contradicción la intenta rebatir otro agente antes de dársela al promotor, y pasa por el filtro de gravedad. Si quedan muchos **puntos legales abiertos** (consultas de N20 o nuevos `L-nnn`) antes de enviarlos al abogado o a la asesoría, se clasifican igual: un agente por punto propone la respuesta y otro la intenta rebatir; si son pocos, basta `korum-legal-fiscal-prereviewer`.
+
+- [ ] **SESIÓN A1 — Auditoría exhaustiva antes de los cobros reales (decisión del promotor, 2026-12-06):**
+  - 🤖 **IA recomendada:** sesión principal **Claude Opus 5.5 · esfuerzo alto**; los agentes que juzgan dinero o seguridad, **Opus · alto o extra alto**, y los que solo listan o extraen, un modelo más ligero ([Regla 04](../.agents/rules/04-ejecucion-sin-recortes.md) §3.5).
+  - ⏱️ **Duración estimada:** 3–5 h, más las correcciones (con sus 5 puertas). Coste orientativo, **de 100 a 300 $** a precio de la API, una sola vez; se confirma con el promotor antes de lanzarlo.
+  - **Alcance:** después de la SESIÓN C1 y antes del 6.1, un **flujo de varios agentes** por áreas (libro mayor y asientos, liquidaciones y entrega automática, deudas, contracargos y devoluciones, facturas e IVA, accesos y aislamiento entre entidades, datos personales). Cada hallazgo lo intentan rebatir agentes independientes antes de llegar al promotor y pasa por el filtro de gravedad (`GRAVE` / `LEVE` y observaciones). Lo `GRAVE` se corrige en la propia sesión o en un sprint inmediato; lo `LEVE`, al registro de deuda con su sprint. No sustituye a la revisión externa ni a la prueba de intrusión (6.1e).
+  - ⛓️ **Depende de:** la SESIÓN C1 y los sprints de código del Bloque F cerrados.
 
 ---
 

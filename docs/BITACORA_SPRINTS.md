@@ -20,6 +20,23 @@
 
 ## Entradas
 
+### Sesión de configuración — «Code mode», «ultracode», mensaje, diseño, accesibilidad y SEO · 2026-12-06 · terminado
+
+- **Modelo y esfuerzo usados:** Claude Opus 5.5 · medio. Sin código de producción.
+- **Duración:** no estaba en el plan; pedida por el promotor para saber qué son «code mode» y «ultracode» y si convienen al proyecto, y cómo trabajar el diseño, los textos de la portada, la accesibilidad y el SEO. Análisis y decisiones mientras el 5.20c3 seguía en otra sesión; los cambios, aplicados tras su commit.
+- **Qué se ha encontrado:** la mitad del gasto de un sprint es la sesión principal y la serie 5.20 tuvo de 7 a 10 resúmenes automáticos por sprint (de 55 a 192 $ por sprint): lo que más ahorra es que no entre en la conversación texto que no hace falta. Ultracode (flujos de varios agentes) busca de forma exhaustiva y gasta mucho más: solo compensa en tareas puntuales, independientes y de mucho valor. En experiencia y SEO, la base técnica está bien (axe, WCAG 2.2 AA, metadatos, `robots.txt`, `llms.txt`, tarjetas), pero el mensaje iba después del diseño, nadie del público real veía los textos antes del piloto, axe solo detecta una parte de los fallos, `QA-X01` (rendimiento) no se había medido nunca y faltaba la investigación de qué busca la gente.
+- **Decisiones del promotor (2026-12-06):**
+  - **Code mode (A1 a A3):** los recorridos ya conocidos de la Puerta 4 se pasan con un script de Playwright en una llamada; las pantallas nuevas, con capturas. Pruebas, consultas a la base y revisión del CI devuelven solo el resumen, los fallos y la conclusión.
+  - **Ultracode (B1 a B6 y B8):** nunca permanente ni para construir; solo en las tareas del plan y con la confirmación del promotor en esa sesión, con el coste estimado antes; **cada agente con el modelo y el esfuerzo que su tarea necesita**, independiente de los de la sesión principal; todo lo que devuelve, filtrado por gravedad. Se usa para preparar la SESIÓN I1, en la SESIÓN C1 (coherencia de la documentación y, si son muchos, puntos legales) y en la SESIÓN A1 (auditoría antes del 6.1, 100–300 $), y para repartir la revisión de la pasada de pulido con los cambios aplicados uno detrás de otro. **B7 rechazada:** el War Room sigue como está.
+  - **AGENTS.md (C1):** el párrafo «Decidido» se reduce a un resumen que remite a CUMPLIMIENTO §8 (de unos 24.800 a 17.800 caracteres el archivo), porque se carga en cada mensaje de cada sesión y de cada agente.
+  - **Mensaje y diseño (D1 a D4 y E1):** SESIÓN M1 nueva, pronto, antes de la V1: público por tipo de entidad, investigación de búsquedas, panel de personajes simulados y 2 o 3 versiones de la portada como artifacts privados que el promotor enseña a 5–10 personas reales. Regla de portada corta. La SESIÓN V1, sobre el mensaje elegido y con lista de comprobación de usabilidad.
+  - **Accesibilidad y rendimiento (F1, F2 y G1):** comprobación de lo que axe no ve (teclado, zoom, 320 px, movimiento, contraste y árbol de accesibilidad) en cada pantalla nueva, y una SESIÓN Q1 de medición (con Lighthouse y la guía de NVDA para el promotor) tras la pasada de pulido del 5.21.
+  - **SEO (H1 y H2):** investigación de búsquedas en la M1 y, en el 5.29, una página por tipo de entidad y 3 a 5 guías. **H3 rechazada:** sin dominio, Search Console sigue en el 6.1c.
+- **Qué se ha hecho:** [Regla 04](../.agents/rules/04-ejecucion-sin-recortes.md) §3.4 y §3.5 nuevos (Imágenes pasa a §3.6), Puerta 4 y §5.7; [Regla 03](../.agents/rules/03-ux-mobile-y-copywriting.md) §2 (portada corta) y §8 (lo que axe no ve); [skill de QA](../.agents/skills/korum-qa-harness-gatekeeper/SKILL.md) §3; [guía de IA](GUIA_IA_CLAUDE_Y_GEMINI.md) §3.4, puntos 6 y 7; [AGENTS.md](../AGENTS.md); [plan](PLAN_IMPLEMENTACION_ATOMICO.md): orden de trabajo, SESIONES Q1, M1, C1 y A1 nuevas, y V1, 5.29 e I1 ajustadas; referencias a la Regla 04 §3.4 en el plan y en el registro de deuda (P8); `.claude/` regenerado; memoria de Claude.
+- **Pendiente / deuda (con sprint):** nada nuevo.
+- **Puertas:** P1 ✅ (invariantes, `sync-ai-context --check`). P2 a P5 no aplican: solo cambian documentos y la configuración de los asistentes.
+- **Siguiente sprint:** 5.20c3b, sin cambios (ver la entrada del 5.20c3). El plan pasa a **114 entradas: 85 hechas y 29 por hacer** (las cuatro sesiones nuevas). Tras el 5.21: pasada de pulido, SESIÓN Q1 y SESIÓN M1.
+
 ### Sprint 5.20c3 — Campañas al 0 % cuyo dinero no fue a su destino, deuda manual y arreglos de las deudas y del Fondo de actividades (N32, N33, N61, N71 a N74, N76, N78) · 2026-12-05 · terminado
 
 - **Inicio:** 2026-12-05 17:09 (hora de España). Estimado en la ficha 6–7 h: freno al doble, a las 14 h (hasta las 07:09 del 2026-12-06; Regla 04 §4, Puerta 5.5).

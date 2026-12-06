@@ -15,6 +15,7 @@
 
 ## 2. Listados, fichas públicas y viralidad
 
+- **Portada corta (decisión del promotor, 2026-12-06; cifras exactas en la SESIÓN M1, se construye en el Sprint 5.29):** en la primera pantalla de la portada de KORUM (`/`), **una frase principal, un subtítulo breve (unas 20 palabras como máximo) y un solo botón principal**. Lo legal y el detalle van en su sitio (precios, preguntas frecuentes, condiciones), no en la primera pantalla. Los textos oficiales del §3 no cambian: solo dónde se muestran. Hoy (Sesión R1, `R-45`) la portada mide 6.678 px en el móvil, con tres botones principales y un subtítulo de 45 palabras.
 - **Filtros ocultos por defecto** en el portal de familias y en el cuadro de mandos de la entidad; se despliegan con `🔍 Filtrar` y muestran un contador si hay filtros activos.
 - **Rifas retiradas** (decisión del promotor, 2026-11-18): se retiraron de la aplicación y de sus textos en los Sprints 5.12a y 5.12b, y ningún texto nuevo habla de rifas, papeletas o sorteos; los **vales** llegaron en los Sprints 5.14a, 5.14b y 5.14c.
 - **En la pestaña pública "Iniciativas y taquilla" solo aparecen iniciativas `FUNDRAISING`** (etiqueta visible «Recaudando»), destacando las que tienen *Matching 2x* activo.
@@ -79,6 +80,7 @@ Con el reto colectivo activo (`rewardEnabled: true`), el desplegable carga la pl
 - Los estados no se comunican solo con color o emoji: van acompañados de texto.
 - Las animaciones respetan `prefers-reduced-motion`. Los errores de formulario se anuncian (`aria-live`) y se asocian al campo.
 - Los tests E2E incluyen una comprobación automática con axe (0 incidencias serias o críticas).
+- **Lo que axe no ve (decisión del promotor, 2026-12-06):** axe solo detecta una parte de los fallos. En cada pantalla nueva o cambiada, un script de Playwright comprueba además: todo se puede usar **solo con teclado** (orden lógico, foco visible, sin trampas de foco); **zoom al 200 %** y **ancho de 320 px** sin perder contenido ni desplazamiento horizontal; `prefers-reduced-motion` y **alto contraste** (`forced-colors`); y el **árbol de accesibilidad** (lo que leería un lector de pantalla) tiene sentido. La primera medición de toda la aplicación es la SESIÓN Q1; la prueba con personas y lectores de pantalla reales sigue en el 6.1e (P21).
 
 ## 9. Tablas del Super-Admin
 
