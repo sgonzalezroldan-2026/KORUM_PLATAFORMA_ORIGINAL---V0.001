@@ -125,13 +125,15 @@
   - validar lo «construido así» en CUMPLIMIENTO §8 (decisiones 218 a 223), en especial: la revisión no reabre el caso (no vuelve a parar una baja); si antes de la transferencia el banco de la entidad le devuelve un pago de esa deuda, la transferencia baja en lo mismo y la deuda no revive; la alerta de una baja que espera, a los 7 días; y la suposición de la decisión 223 (cómo identifica PAYCOMET sus avisos de devolución), que bloquea los cobros reales (consultas, pregunta 26);
   - la devolución a la tarjeta de lo pagado desde el panel (N92) y la tesorería de KORUM para esas transferencias (N93), con el 6.1.
 - **Pendiente / deuda:**
-  - N92, N93, N94, N96 y N97 → 6.1;
+  - N93, N94, N96 y N97 → 6.1 (N92, descartado por el promotor al validar);
   - N81 → 5.20c4;
   - N82 y N85 → 5.21;
   - N77, N95, N98 y N100 (y N69 y N91, de antes) → pasada de pulido tras el 5.21;
-  - N99 → SESIÓN A1;
+  - N99 → SESIÓN A1 (su segunda parte, al 5.20c3d);
+  - N101 (la validación del promotor) → 5.20c3d;
   - N84 → SESIÓN Q1; N88 → SESIÓN C1.
-- **Siguiente sprint:** 5.20c4 · Pagar a KORUM desde el panel algo que no es una deuda (N58, N81) · Claude Opus 5.5 · alto · 4–5 h (freno a las 10 h). Empieza con las preguntas de su ficha (el IVA y la factura de cada tipo de pago, y N81). El plan tiene **115 entradas: 87 hechas y 28 por hacer**. La pasada de pulido toca tras el 5.21.
+- **Validación del promotor (2026-12-09, antes del commit):** propuso un texto nuevo del §7.4 de las condiciones para entidades y revisó las decisiones 218 a 223. Lo que su texto prometía y no estaba construido, y lo que cambiaba decisiones de dinero, se le explicó con sus opciones y aceptó las recomendaciones: la 220, la 221 y la 222, validadas tal como están (la 220, comprobada también con un pago desde el panel, que se añadió a su prueba de integración: el archivo pasa 8 de 8, con la Puerta 1 y las unitarias completas); la 218, la 219 y la 223, con cambios para un sprint nuevo, el **5.20c3d** (decisiones 224 a 229, N101); el contracargo ganado antes de liquidar, al 6.1b con N34 (decisión 230); N92, descartado. Al revisar la 223 se vio que el comentario del código que decía que la conciliación diaria vería un aviso revisado por error no era exacto (solo compara cobros): corregido, y la salida para el error humano es la decisión 228.
+- **Siguiente sprint:** 5.20c3d · Quién asume un contracargo perdido, sus plazos y adjuntos, y deshacer la revisión de un aviso de PAYCOMET (N101, N99 segunda parte; decisiones 224 a 229) · Claude Opus 5.5 · alto · 5–7 h (freno a las 14 h). Sin preguntas al abrirlo: el promotor ya lo decidió al validar el 5.20c3c. Después, el 5.20c4. El plan tiene **116 entradas: 87 hechas y 29 por hacer**. La pasada de pulido toca tras el 5.21.
 
 ### Sprint 5.20c3b — Baja con deuda o contracargos abiertos, entidades cerradas en el BI y avisos de PAYCOMET revisados a mano (N35, N48, N64, N67, N75, N79, N80, N83) · 2026-12-06 · terminado
 

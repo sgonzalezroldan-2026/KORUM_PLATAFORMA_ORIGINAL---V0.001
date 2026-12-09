@@ -30,7 +30,7 @@ Sustituye a cualquier orden anterior. Las fichas están en «FASE 5 (continuaci�
 | 10 | 5.17 · Campañas vencidas y campañas que superan la meta | N7, N24 | 2 | 3–4 h |
 | 11 | 5.18a, 5.18a2, 5.18a3, 5.18 y 5.18b · Medallas que suben solas; caducidad y tope de las exenciones; revisión de las campañas exentas; tarifas aceptadas en cada campaña; márgenes, vales de 3 meses y tope de la meta | P23, N28, N29, N30, N9, N26 | 5 | 2–3 h, 4–5 h, 4–5 h, 4–6 h y 2–3 h |
 | 12 | 5.19, 5.19a2, 5.19b y 5.19c · Liquidación solo a la entidad, compromisos de destino y firma única; entrega automática; contracargos tras liquidar; devoluciones parciales retenidas | N11, N12, N32, N21, N27 | 4 | 4–6 h, 3–4 h, 3–4 h y 2–3 h |
-| 13 | 5.20a, 5.20a2, 5.20a3, 5.20b, 5.20b2, 5.20c, 5.20c2, 5.20c2b, 5.20c3, 5.20c3b, 5.20c3c y 5.20c4 · IVA incluido; campañas al 0 % (tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad); coste de devoluciones y contracargos, aviso por porcentaje y conciliación de devoluciones; facturas; la entidad paga las devoluciones que provoca; deudas de la entidad (avisos, cobro de las liquidaciones y bloqueo automáticos; la consola las rebaja o amplía; la entidad las paga desde su panel; el Fondo de actividades y los umbrales de cada entidad), coste por devolución propio de cada entidad, campañas al 0 % con el dinero en otro destino, baja con deuda, volver a revisar un contracargo cerrado y otros pagos a KORUM | N5, N42, N26, N39, N47, N41, N23, N25, N44, N46, N54, N55, N56, N57, N52, N60, N62, N63, N32, N33, N61, N35, N48, N64, N67, N75, N79, N80, N83, N58 | 12 | 4–6 h, 3–4 h, 3–4 h, 4–6 h, 3–4 h, 6–7 h, 5–6 h, 5–6 h, 6–7 h, 6–7 h, 5–6 h y 4–5 h |
+| 13 | 5.20a, 5.20a2, 5.20a3, 5.20b, 5.20b2, 5.20c, 5.20c2, 5.20c2b, 5.20c3, 5.20c3b, 5.20c3c, 5.20c3d y 5.20c4 · IVA incluido; campañas al 0 % (tope anual, IVA de PAYCOMET a cargo de la campaña y coste de PAYCOMET por entidad); coste de devoluciones y contracargos, aviso por porcentaje y conciliación de devoluciones; facturas; la entidad paga las devoluciones que provoca; deudas de la entidad (avisos, cobro de las liquidaciones y bloqueo automáticos; la consola las rebaja o amplía; la entidad las paga desde su panel; el Fondo de actividades y los umbrales de cada entidad), coste por devolución propio de cada entidad, campañas al 0 % con el dinero en otro destino, baja con deuda, volver a revisar un contracargo cerrado, quién asume un contracargo perdido y otros pagos a KORUM | N5, N42, N26, N39, N47, N41, N23, N25, N44, N46, N54, N55, N56, N57, N52, N60, N62, N63, N32, N33, N61, N35, N48, N64, N67, N75, N79, N80, N83, N101, N58 | 13 | 4–6 h, 3–4 h, 3–4 h, 4–6 h, 3–4 h, 6–7 h, 5–6 h, 5–6 h, 6–7 h, 6–7 h, 5–6 h, 5–7 h y 4–5 h |
 | 14 | 5.21 · Auto-Impulso | N10 | 1 | 4–6 h |
 | 14b | SESIÓN Q1 · Medición de rendimiento y accesibilidad (tras la pasada de pulido del 5.21) | QA-X01, Regla 03 §8 | 1 | 2–3 h |
 | 14c | SESIÓN M1 · Mensaje, público y búsquedas, con maquetas para personas reales | P11 | 1 | 3–4 h + opiniones que recoge el promotor |
@@ -1069,6 +1069,50 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
     - durante la baja, la frase en lugar de la casilla «Descontad toda la deuda» (N86; decisión 221); el contracargo de un pago de deuda no revive la deuda de una entidad cerrada, también en la base (N87); por qué espera una baja, en la ficha 360º y en el panel, con la alerta `EXIT_WAITING` a los 7 días (N89; decisión 222); el contenido no se limpia si el cierre va a esperar (N90);
     - condiciones para entidades v2026-12-09.1 (§7.4), pendientes de validar por el promotor;
     - dos pasadas finales: la primera con un `GRAVE` (el expediente de una liquidación anulada decía que se había descontado una deuda), corregido; la segunda, solo de dinero, con un `LEVE`, corregido y confirmado. N92, N93, N94, N96 y N97 al 6.1; N95, N98 y N100 a la pasada de pulido tras el 5.21; N99 a la SESIÓN A1.
+  - **Validación del promotor (2026-12-09):** las decisiones 220 a 222 quedan validadas tal como están (la 220, comprobada también con un pago desde el panel en su prueba); la 218, la 219 y la 223, con cambios que se construyen en el **5.20c3d** (decisiones 224 a 229: quién asume un contracargo perdido, la comisión de PAYCOMET con su IVA, los plazos y los adjuntos, el plazo de la transferencia y deshacer la revisión de un aviso), con su texto nuevo del §7.4 y los juzgados de Barcelona en el §18; el contracargo ganado antes de liquidar, al 6.1b con N34 (decisión 230); N92, descartado (siempre por transferencia).
+
+- [ ] **SPRINT 5.20c3d — Quién asume un contracargo perdido, sus plazos y adjuntos, y deshacer la revisión de un aviso de PAYCOMET (N101, N99 segunda parte):**
+  - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
+  - ⏱️ **Duración estimada:** 5–7 h.
+  - **De dónde sale:** la validación del promotor del Sprint 5.20c3c (2026-12-09), con su texto nuevo del §7.4 de las condiciones para entidades y su revisión de las decisiones 218 a 223. Sin preguntas al abrirlo: ya están decididas.
+  - **Alcance (decisiones 224 a 229):**
+    - un contracargo perdido de algo ya liquidado lo asume la entidad, salvo un fallo técnico o de gestión de KORUM (decisión 224, cambia la 53): los motivos de la consola, los avisos `chargeback.caseOpened` y `chargeback.caseResolved` en los tres idiomas y la Regla 02 §7;
+    - la comisión de PAYCOMET por ese contracargo, reclamada a la entidad cuando lo asume ella, con su IVA encima y su factura completa (decisión 225, cambia la 72 en ese caso): asiento, deuda y factura;
+    - la fecha para enviar lo que acredite el pago (5 días naturales) en el aviso del caso; la revisión pedida en 15 días naturales y ligada al mensaje del buzón prioritario, que el servidor comprueba (decisión 226; N99, segunda parte); adjuntos (PDF o imagen) en el buzón prioritario;
+    - el plazo de 5 a 10 días hábiles de la transferencia tras una revisión a favor, con la fecha límite en su alerta, que pasa a crítica antes de que venza (decisión 227);
+    - deshacer la revisión de un aviso de PAYCOMET dado por revisado por error, con segundo factor y nota, para volver a asentarlo (decisión 228; hoy la base no deja cambiar `REVIEWED`);
+    - la versión siguiente de las condiciones para entidades: el §7.4 con el texto del promotor ajustado a lo que se construye y sus remisiones a los puntos 6.1, 8, 9 y 6.2; el §7.6, con el IVA de la comisión de PAYCOMET de un contracargo; y el §18, con los juzgados de Barcelona salvo las entidades consumidoras (decisión 229).
+  - **No entra:** el contracargo antes de liquidar que KORUM gana (decisión 230), al Sprint 6.1b con N34.
+  - **Texto del promotor para el §7.4 (2026-12-09), literal.** Al escribirlo en las condiciones se ajusta con lo ya decidido (decisiones 224 a 230): «[punto X]» son los puntos 6.1, 8 y 9, y las devoluciones de una campaña que no se consigue no le cuestan nada a la entidad (§6.2); «por fallo técnico de KORUM» pasa a «por un fallo técnico o de gestión de KORUM» (también no haber presentado la defensa a tiempo); la comisión de PAYCOMET lleva su IVA encima y su factura; la frase del contracargo ganado antes de liquidar espera al 6.1b (decisión 230), así que de momento solo se dice que se descuenta de la hucha y el avance se recalcula; el plazo para enviar documentos lo da el aviso del caso con su fecha (5 días naturales); y «lo resolverán los juzgados» remite al §18, que pasa a los de Barcelona salvo las entidades consumidoras:
+
+    > **7.4 Devoluciones y pagos disputados**
+    >
+    > Devoluciones: una devolución es siempre del 100 % de lo cobrado y al medio de pago original (las tarifas y comisiones aplicadas a devoluciones se regulan en el [punto X]). La entidad no puede pedir devoluciones a otra cuenta.
+    >
+    > Contracargos antes de liquidar: si una persona disputa un pago con su banco (contracargo) y la campaña aún no se ha liquidado, ese importe se descuenta de la hucha y el avance se recalcula. KORUM defiende el cobro ante el banco a través de PAYCOMET y, si lo gana, el importe vuelve a sumarse a la hucha —o se liquida a la entidad si la campaña ya cerró—.
+    >
+    > Contracargos después de liquidar: si el contracargo llega cuando la campaña ya se había liquidado, no se os descuenta nada de forma automática mientras la disputa está abierta. KORUM abre una revisión, discute el contracargo con el banco a través de PAYCOMET —sin cobraros honorarios por esa defensa— y os pide la información necesaria para acreditar el pago. La entidad debe enviar esa documentación dentro del plazo que indique KORUM (habitualmente entre 3 y 5 días naturales, según marque el banco).
+    >
+    > Resultado de la disputa: cuando el banco resuelve, KORUM os comunica el resultado con su motivo y la documentación de soporte:
+    >
+    > Disputa ganada: el caso se cierra y no tenéis que hacer nada.
+    >
+    > Disputa perdida por fallo técnico de KORUM (como un cobro duplicado o un error de la plataforma): lo asume KORUM íntegramente.
+    >
+    > Disputa perdida por cualquier otro motivo: como ese dinero ya se transfirió a la entidad, corresponde a la entidad asumirlo. KORUM os reclama ese importe más, en su caso, la comisión fija que PAYCOMET cobre por tramitar el contracargo. Una vez comunicada la reclamación, la deuda podrá descontarse de futuras liquidaciones o abonarse desde el panel.
+    >
+    > Revisión interna (CB-n): si no estáis de acuerdo con la reclamación (por ejemplo, si consideráis que hubo un error técnico de KORUM o un fallo de cálculo), tenéis 15 días naturales desde la comunicación para pedir una revisión desde el buzón prioritario de vuestro panel, citando la referencia del caso (CB-n) y adjuntando lo que la apoye. KORUM la revisa una sola vez y os escribe el resultado, con su motivo, a quienes firman y al email general de la entidad:
+    >
+    > Se mantiene: la deuda sigue como estaba.
+    >
+    > A vuestro favor: KORUM deja de reclamaros lo que faltaba por pagar y os devuelve todo lo que ya pagasteis de esa reclamación (tanto si se descontó de una liquidación como si lo pagasteis desde el panel) mediante transferencia a la cuenta verificada de la entidad en un plazo de 5 a 10 días hábiles, avisándoos con su referencia. Si antes de esa transferencia vuestro banco os devuelve un pago de esa deuda que disputasteis, la transferencia baja en lo mismo y la deuda no vuelve.
+    >
+    > Con la cuenta ya cerrada, la revisión se hace fuera de la plataforma (punto 15.3). En último término, lo resolverán los juzgados.
+    >
+    > Baja y cierre de cuenta: si pedís la baja, o KORUM cierra vuestra cuenta, con un contracargo abierto sobre dinero que ya os llegó, la revisión sigue igual y la baja espera a que se cierre (punto 15.1); si el contracargo se pierde y no es por fallo técnico de KORUM, nace como una deuda. Una vez cerrada la cuenta, KORUM ya no os genera deudas desde la plataforma: si llega un contracargo posterior y se pierde (sin fallo técnico de KORUM), KORUM podrá reclamaros ese importe fuera de la plataforma con la documentación que conserva (punto 15.3).
+  - **Skills:** `korum-escrow-payments`, `korum-fiscal-invoicing`, `korum-nextjs-multitenant-ui`.
+  - **Gate QA:** `QA-PAY28d`.
+  - ⛓️ **Depende de:** el Sprint 5.20c3c.
 
 - [ ] **SPRINT 5.20c4 — Pagar a KORUM desde el panel algo que no es una deuda (N58, N81):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
