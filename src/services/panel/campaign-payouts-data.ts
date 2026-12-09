@@ -1,5 +1,6 @@
 import { debtBlocksPublishing, debtReference, debtStage, displayedDebtStage, fullCollectionAt, fullCollectionShownFrom, governingDebt, ownDebtRules, type DebtRules, type DebtStage } from '@/core/finance/entity-debt-rules';
 import { breachHasInvoice } from '@/core/finance/entity-breach-debt-rules';
+import { debtsWithPendingInvoice } from '@/services/invoicing/chargeback-fee-invoice';
 import { autoDeliveryDueAt, autoDeliveryIsDue, candidateCharges } from '@/core/payouts/auto-delivery-rules';
 import { isPayoutInvoiceValid, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, type DebtCollectionInput, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
 import { declaredPurposeOf, type DeclaredPurpose } from '@/core/studio/exempt-review-rules';
@@ -392,6 +393,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
   const governing = governingDebt(rows.debts);
   const collectionStage = governing ? debtStage(governing, now) : null;
   const governingFull = governing ? fullCollectionAt(governing) : null;
+  const pendingFeeInvoices = await debtsWithPendingInvoice(db, rows.debts.filter((row) => row.origin === 'CHARGEBACK_CLAIM' && row.invoices.length === 0).map((row) => row.id));
   const debtViews = rows.debts.map((row): EntityDebtView => ({
     id: row.id,
     reference: debtReference(row.id),
@@ -408,7 +410,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
     stage: displayedDebtStage(debtStage(row, now), collectionStage ?? 'IN_TERM'),
     blocksPublishing: debtBlocksPublishing({ ...row, settledAt: null }, now),
     blockLifted: row.publishBlockLiftedAt !== null && now.getTime() > row.dueAt.getTime(),
-    invoiced: row.origin === 'REFUND_CHARGE' || (row.origin === 'BREACH' && breachHasInvoice(row.breachKind)),
+    invoiced: row.origin === 'REFUND_CHARGE' || (row.origin === 'BREACH' && breachHasInvoice(row.breachKind)) || (row.origin === 'CHARGEBACK_CLAIM' && (row.chargebackCase?.claimFeeCents ?? 0) > 0 && (row.invoices.length > 0 || pendingFeeInvoices.has(row.id))),
     invoiceNumber: (row.entityRefundCharge?.invoices[0] ?? row.invoices[0])?.invoiceNumber ?? null,
     invoiceId: (row.entityRefundCharge?.invoices[0] ?? row.invoices[0])?.id ?? null,
     breach: row.origin === 'BREACH' && row.breachKind && row.breachReason && row.breachExplanation ? { kind: row.breachKind, reason: row.breachReason, explanation: row.breachExplanation } : null

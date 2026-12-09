@@ -9,6 +9,7 @@ import { recordAudit, type SessionActor } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
 import { requireSigner } from '@/services/panel/kyb.service';
 import { allocateTicketCode } from './ticket-code';
+import { attachToTicketInTx, SupportAttachmentError } from './support-attachments.service';
 
 /**
  * Bandeja de soporte del centro (Sprint 4.4c, prototipo `id="sch-sub-support"` y `function submitSchoolTicketToSuperAdmin`). Las personas firmantes de
@@ -119,12 +120,17 @@ export async function sendMessageToKorum(deps: InboxDeps & { hmacSecret: string 
     const created = await tx.supportTicket.create({
       data: { ticketCode, organizationId, originLabel: organization.name, senderEmail: user.email, senderUserId: signer.userId, target: 'SUPERADMIN', fromOrganization: true, topic: message.topic, subject: message.subject, message: message.message, createdAt: now }
     });
-    await writeAudit(tx, { actorType: 'USER', actorUserId: signer.userId, organizationId, action: 'support.korum_message_created', targetType: 'SupportTicket', targetId: String(created.id), metadata: { topic: message.topic } });
+    // Los adjuntos ya subidos (decisión 226): si alguno no es de esta entidad o de quien escribe, no se envía nada.
+    const attachments = await attachToTicketInTx(tx, { ticketId: created.id, organizationId, uploadedById: signer.userId, fileIds: message.attachments ?? [] });
+    await writeAudit(tx, { actorType: 'USER', actorUserId: signer.userId, organizationId, action: 'support.korum_message_created', targetType: 'SupportTicket', targetId: String(created.id), metadata: { topic: message.topic, attachments } });
     const mail = await tx.outboxMessage.create({
       select: { id: true },
       data: { idempotencyKey: `support.received:${ticketCode}`, templateKey: 'support.received', locale, toAddress: user.email, userId: signer.userId, organizationId, payloadJson: { ticketCode, rectification: false, answeredBy: 'SUPERADMIN' } }
     });
     return { status: 'SENT', ticketCode, outboxId: mail.id };
+  }).catch((error: unknown): KorumMessageOutcome => {
+    if (error instanceof SupportAttachmentError) return { status: 'REJECTED', reason: 'INVALID_INPUT' };
+    throw error;
   });
   if (outcome.status === 'REJECTED') {
     await releaseAttempt(db, hourly);

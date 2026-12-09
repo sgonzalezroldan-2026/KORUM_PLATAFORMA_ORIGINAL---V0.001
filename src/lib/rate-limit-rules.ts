@@ -174,6 +174,12 @@ export const KYB_UPLOAD_RULE: RateLimitRule & PurgeRule = { prefix: 'kyb:upload:
 export const ENTITY_IMAGE_UPLOAD_RULE: RateLimitRule & PurgeRule = { prefix: 'brand:upload:org:', limit: 20, windowMs: 60 * 60_000 };
 
 /**
+ * Adjuntos del buzón prioritario por entidad (Sprint 5.20c3d, decisión 226): su propio tope, para que subir fotos de la campaña no impida adjuntar lo que
+ * acredita un pago disputado, con su plazo corriendo, ni al revés. Treinta a la hora dan para varios mensajes de 3 adjuntos y algún cambio.
+ */
+export const SUPPORT_ATTACHMENT_UPLOAD_RULE: RateLimitRule & PurgeRule = { prefix: 'support:attachment:org:', limit: 30, windowMs: 60 * 60_000 };
+
+/**
  * Portería (Sprint 4.5, QA-SEC09). La ruta del PIN y las del escáner están expuestas a Internet y no exigen cuenta, así que un límite **global por red**
  * actúa antes de escribir nada más que su propio contador. Es generoso porque los voluntarios de un colegio comparten wifi, y sin IP válida todos caen
  * en el mismo grupo (`unknown-ip`).

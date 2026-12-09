@@ -1,12 +1,17 @@
 import {
+  allowedKorumReasons,
   allowedOutcomes,
+  chargebackClaimDebtCents,
+  chargebackClaimFee,
   chargebackDecisionSchema,
   chargebackReference,
   resolutionLines,
   type ChargebackCaseKindKey,
   type ChargebackClaimReasonKey,
+  type ChargebackKorumReasonKey,
   type ChargebackOutcomeKey
 } from '@/core/finance/chargeback-review-rules';
+import { evidenceDueDate, reviewRequestDeadline } from '@/core/finance/chargeback-case-review-rules';
 import { inFavorFigures, reviewPendingCents, type ChargebackReviewOutcomeKey } from '@/core/finance/chargeback-case-review-rules';
 import { postJournal } from '@/core/finance/ledger.service';
 import { resolveAlert } from '@/core/jobs/ops-alerts';
@@ -19,6 +24,9 @@ import { purchaseFeeNet, syncPurchaseInvoiceInTx } from '@/services/invoicing/pu
 import { caseOrigin, chargebackLedgerTotals, deliveredByCase, isDelivered } from './chargeback-delivery';
 import { auditWho } from './global-rules.service';
 import { createEntityDebtInTx } from '@/services/debts/entity-debts';
+import { reviewRequestsOf, type ReviewRequestView } from './chargeback-review-requests';
+import { issueChargebackFeeInvoiceInTx } from '@/services/invoicing/chargeback-fee-invoice';
+import type { InvoicingContext } from '@/services/payments/sponsor-fee-invoice';
 
 /**
  * Contracargos en revisión en la consola (Sprint 5.19b, decisión 53). Un caso se abre solo al asentar el contracargo (`chargeback-review.ts`); aquí el Super-Admin
@@ -26,8 +34,9 @@ import { createEntityDebtInTx } from '@/services/debts/entity-debts';
  * del QR si la hay) y con las consultas de la entidad que citan su referencia. Al terminar la disputa lo cierra, con el segundo factor reciente:
  *
  * - **Ganado ante el banco:** PAYCOMET devolvió el dinero; nadie pierde nada.
- * - **Lo asume KORUM:** sin engaño ni incumplimiento de la entidad.
- * - **Se reclama a la entidad** lo que llegó a la campaña, con un motivo de la lista: queda como deuda (`ORG_CLAIMS_RECEIVABLE`), que se cobra con el 5.20c.
+ * - **Lo asume KORUM** (Sprint 5.20c3d, decisión 224): por un fallo técnico o de gestión suyo, o porque no se le puede reclamar a la entidad; con su motivo.
+ * - **Se reclama a la entidad** lo que llegó a la campaña, con un motivo de la lista (perdido ante el banco, normalmente), más la tasa de PAYCOMET del caso con su
+ *   IVA encima y su factura (decisión 225): queda como deuda (`ORG_CLAIMS_RECEIVABLE`), que se cobra con el 5.20c.
  *
  * La entidad recibe el resultado con su motivo y la explicación, si se le pidió información al abrirlo. Dos cierres a la vez no cierran dos veces.
  */
@@ -76,7 +85,16 @@ export interface ChargebackCaseView {
   allowedOutcomes: ChargebackOutcomeKey[];
   outcome: ChargebackOutcomeKey | null;
   claimReason: ChargebackClaimReasonKey | null;
+  /** Por qué lo asumió KORUM (desde el Sprint 5.20c3d). */
+  korumReason: ChargebackKorumReasonKey | null;
+  /** Los motivos de «lo asume KORUM» que encajan hoy con un caso abierto (decisión 224). */
+  allowedKorumReasons: ChargebackKorumReasonKey[];
   claimedCents: number | null;
+  /** La tasa de PAYCOMET reclamada con el caso y su IVA (decisión 225); `null` en los cerrados antes del Sprint 5.20c3d. */
+  claimFeeCents: number | null;
+  claimFeeVatCents: number | null;
+  /** Hasta cuándo la entidad tenía para enviar lo que acredita el pago (5 días naturales desde que se abrió, decisión 226), en ISO. */
+  evidenceDueDate: string;
   explanation: string | null;
   resolvedAt: string | null;
   /** La revisión del caso, si la entidad la pidió y el Super-Admin la decidió (Sprint 5.20c3c, N35): una sola por caso. */
@@ -87,6 +105,10 @@ export interface ChargebackCaseView {
   reviewPreview: { forgivenCents: number; returnCents: number } | null;
   /** Cerrado reclamándolo a una entidad que ya está cerrada: si pide una revisión, se hace fuera de la plataforma. */
   reviewOutside: boolean;
+  /** Los mensajes de la entidad que piden la revisión a tiempo (decisión 226): solo en los que se pueden revisar. */
+  reviewRequests: ReviewRequestView[];
+  /** Último día para pedir la revisión (15 días naturales desde el cierre), en ISO; solo en los que se pueden revisar. */
+  reviewDeadline: string | null;
 }
 
 export interface ChargebackReviewView {
@@ -118,7 +140,8 @@ export const CHARGEBACK_LIST_LIMIT = 100;
 
 const CASE_SELECT = {
   id: true, kind: true, status: true, contributionId: true, initiativeId: true, organizationId: true, chargedCents: true, amountCents: true, claimableCents: true, fromEscrow: true, feeCents: true,
-  chargedAt: true, openedAt: true, entityAskedAt: true, resultNotifiedAt: true, outcome: true, claimReason: true, claimedCents: true, explanation: true, resolvedAt: true,
+  chargedAt: true, openedAt: true, entityAskedAt: true, resultNotifiedAt: true, outcome: true, claimReason: true, korumReason: true, claimedCents: true, claimFeeCents: true, claimFeeVatCents: true,
+  explanation: true, resolvedAt: true,
   organization: { select: { name: true, archivedAt: true } },
   initiative: { select: { title: true } },
   contribution: { select: { paycometOrder: true, type: true } },
@@ -165,7 +188,12 @@ export async function loadChargebackCases(db: Db, focusId: number | null = null,
   const closed = focused && focused.status === 'RESOLVED' && !resolved.some((row) => row.id === focused.id) ? [...resolved, focused] : resolved;
   // Solo importa si ya salió el dinero de los casos en los que se podría reclamar.
   const claimable = (row: (typeof open)[number]) => row.kind === 'SETTLED' && row.claimableCents > 0;
-  const [messages, deliveredOf] = await Promise.all([citedMessages(db, open), deliveredByCase(db, open.filter(claimable).map(caseOrigin))]);
+  const reviewableRow = (row: (typeof open)[number]) => claimedWithDebt(row) && row.review === null && row.organization.archivedAt === null;
+  const [messages, deliveredOf, reviewRequests] = await Promise.all([
+    citedMessages(db, open),
+    deliveredByCase(db, open.filter(claimable).map(caseOrigin)),
+    reviewRequestsOf(db, closed.filter(reviewableRow))
+  ]);
   const delivered = (row: (typeof open)[number]) => row.status === 'OPEN' && claimable(row) && deliveredOf(caseOrigin(row));
   const view = (row: (typeof open)[number]): ChargebackCaseView => ({
     id: row.id,
@@ -191,7 +219,12 @@ export async function loadChargebackCases(db: Db, focusId: number | null = null,
     allowedOutcomes: allowedOutcomes(row.kind, row.claimableCents, row.amountCents === row.chargedCents, delivered(row), row.organization.archivedAt !== null),
     outcome: row.outcome,
     claimReason: row.claimReason,
+    korumReason: row.korumReason,
+    allowedKorumReasons: row.status === 'OPEN' ? allowedKorumReasons(row.kind, row.claimableCents, row.organization.archivedAt !== null) : [],
     claimedCents: row.claimedCents,
+    claimFeeCents: row.claimFeeCents,
+    claimFeeVatCents: row.claimFeeVatCents,
+    evidenceDueDate: evidenceDueDate(row.openedAt),
     explanation: row.explanation,
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
     review: row.review
@@ -209,9 +242,11 @@ export async function loadChargebackCases(db: Db, focusId: number | null = null,
           entityNotified: row.review.notifiedAt !== null
         }
       : null,
-    reviewable: claimedWithDebt(row) && row.review === null && row.organization.archivedAt === null,
-    reviewPreview: claimedWithDebt(row) && row.review === null && row.organization.archivedAt === null && row.entityDebt ? previewOf(row.entityDebt) : null,
-    reviewOutside: claimedWithDebt(row) && row.review === null && row.organization.archivedAt !== null
+    reviewable: reviewableRow(row),
+    reviewPreview: reviewableRow(row) && row.entityDebt ? previewOf(row.entityDebt) : null,
+    reviewOutside: claimedWithDebt(row) && row.review === null && row.organization.archivedAt !== null,
+    reviewRequests: reviewRequests.requests.get(row.id) ?? [],
+    reviewDeadline: reviewRequests.deadlines.get(row.id) ?? null
   });
   return { open: open.map(view), openTotal, resolved: closed.map(view), inReviewCents: totals.inReviewCents, claimedCents: totals.claimedCents };
 }
@@ -230,6 +265,7 @@ function previewOf(debt: Parameters<typeof inFavorFigures>[0] & { movements: Par
   }
 }
 
+
 /** Casos abiertos, para el aviso del cuadro de mandos de la consola. */
 export const countOpenChargebackCases = (db: Db): Promise<number> => db.chargebackCase.count({ where: { status: 'OPEN' } });
 
@@ -240,7 +276,8 @@ export async function resolveChargebackCase(
   caseId: number,
   raw: unknown,
   now: Date = new Date(),
-  meta?: RequestMeta
+  meta?: RequestMeta,
+  options: { invoicing?: InvoicingContext } = {}
 ): Promise<{ outcome: ChargebackOutcomeKey; claimedCents: number | null; entityNotified: boolean }> {
   assertVerifiedSuperadmin(actor, 'chargeback.resolve', now);
   const parsed = chargebackDecisionSchema.safeParse(raw);
@@ -248,7 +285,10 @@ export async function resolveChargebackCase(
   const decision = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'chargeback.resolve', now);
-    const found = await tx.chargebackCase.findUnique({ where: { id: caseId }, select: { id: true, status: true, kind: true, chargedCents: true, amountCents: true, claimableCents: true, fromEscrow: true, contribution: { select: { type: true } }, organizationId: true, initiativeId: true, contributionId: true, organization: { select: { archivedAt: true } } } });
+    const found = await tx.chargebackCase.findUnique({
+      where: { id: caseId },
+      select: { id: true, status: true, kind: true, chargedCents: true, amountCents: true, claimableCents: true, fromEscrow: true, feeCents: true, contribution: { select: { type: true } }, organizationId: true, initiativeId: true, contributionId: true, organization: { select: { archivedAt: true } }, initiative: { select: { title: true } } }
+    });
     if (!found) throw new ChargebackDecisionError('NOT_FOUND');
     if (found.status !== 'OPEN') throw new ChargebackDecisionError('NOT_OPEN');
     // Reclamar solo lo que ya salió hacia la entidad: si su liquidación aún se está enviando (o falló), espera. Solo hace falta mirarlo al reclamar.
@@ -261,8 +301,13 @@ export async function resolveChargebackCase(
       closed = (await tx.organization.findUniqueOrThrow({ where: { id: found.organizationId }, select: { archivedAt: true } })).archivedAt !== null;
     }
     if (!allowedOutcomes(found.kind, found.claimableCents, found.amountCents === found.chargedCents, delivered, closed).includes(decision.outcome)) throw new ChargebackDecisionError('OUTCOME_NOT_ALLOWED', ['outcome']);
+    // Lo asume KORUM solo con un motivo que encaje (decisión 224): si algo se le puede reclamar a la entidad, solo un fallo de KORUM lo evita.
+    const korumReason = decision.outcome === 'ASSUMED_BY_KORUM' ? decision.korumReason : null;
+    if (korumReason !== null && !allowedKorumReasons(found.kind, found.claimableCents, closed).includes(korumReason)) throw new ChargebackDecisionError('OUTCOME_NOT_ALLOWED', ['korumReason']);
     const claimedCents = decision.outcome === 'CLAIMED_FROM_ENTITY' ? found.claimableCents : null;
     const claimReason = decision.outcome === 'CLAIMED_FROM_ENTITY' ? decision.reason : null;
+    // Reclamado, la entidad paga además la tasa de PAYCOMET de este contracargo con su IVA encima (decisión 225), la del caso (la que KORUM ya pagó).
+    const claimFee = decision.outcome === 'CLAIMED_FROM_ENTITY' ? chargebackClaimFee(found.feeCents) : null;
     // La entidad solo recibe el resultado si el caso le afecta (algo de ese dinero le llegó); consta que se le avisó solo si salió algún email. Se escribe antes
     // de cerrar para guardarlo con el cierre: si otro cierre llega primero, todo se deshace con la transacción.
     const entityNotified =
@@ -274,12 +319,27 @@ export async function resolveChargebackCase(
         outcome: decision.outcome,
         amountCents: found.claimableCents,
         ...(claimReason ? { reason: claimReason } : {}),
+        ...(korumReason ? { korumReason } : {}),
+        ...(claimFee && claimFee.feeCents > 0 ? { feeCents: claimFee.feeCents, feeVatCents: claimFee.vatCents } : {}),
+        ...(claimedCents !== null && claimFee ? { totalCents: chargebackClaimDebtCents(claimedCents, claimFee), reviewDeadline: reviewRequestDeadline(now) } : {}),
         explanation: decision.explanation
       })) > 0;
     // Solo cierra quien llega primero: el otro ve el caso ya cerrado (la fila queda bloqueada hasta confirmar).
     const { count } = await tx.chargebackCase.updateMany({
       where: { id: caseId, status: 'OPEN' },
-      data: { status: 'RESOLVED', outcome: decision.outcome, claimReason, claimedCents, explanation: decision.explanation, resolvedAt: now, resolvedById: actor.userId, resultNotifiedAt: entityNotified ? now : null }
+      data: {
+        status: 'RESOLVED',
+        outcome: decision.outcome,
+        claimReason,
+        korumReason,
+        claimedCents,
+        claimFeeCents: claimFee?.feeCents ?? null,
+        claimFeeVatCents: claimFee?.vatCents ?? null,
+        explanation: decision.explanation,
+        resolvedAt: now,
+        resolvedById: actor.userId,
+        resultNotifiedAt: entityNotified ? now : null
+      }
     });
     if (count !== 1) throw new ChargebackDecisionError('NOT_OPEN');
     await postJournal(tx, {
@@ -292,12 +352,22 @@ export async function resolveChargebackCase(
       occurredAt: now,
       createdById: actor.userId,
       // La gestión de una compra perdida deja de ser ingreso con su cuota (N41); la de un comercio solo se anula si el banco indica fraude (decisión 182, en su alerta).
-      lines: resolutionLines({ outcome: decision.outcome, amountCents: found.amountCents, claimedCents: claimedCents ?? 0, organizationId: found.organizationId, fee: decision.outcome === 'WON' || found.contribution.type === 'SPONSORSHIP' ? null : await purchaseFeeNet(tx, found.contributionId) })
+      lines: resolutionLines({
+        outcome: decision.outcome,
+        amountCents: found.amountCents,
+        claimedCents: claimedCents ?? 0,
+        organizationId: found.organizationId,
+        fee: decision.outcome === 'WON' || found.contribution.type === 'SPONSORSHIP' ? null : await purchaseFeeNet(tx, found.contributionId),
+        claimFee
+      })
     });
     await syncPurchaseInvoiceInTx(tx, found.contributionId, now, { mayIssue: false });
     // Lo reclamado es una deuda de la entidad (Sprint 5.20c, decisiones 190 y 194): nace con su aviso y su plazo, y se cobra de sus liquidaciones si no la paga.
-    if (claimedCents !== null && claimedCents > 0) {
-      await createEntityDebtInTx(tx, { organizationId: found.organizationId, initiativeId: found.initiativeId, origin: 'CHARGEBACK_CLAIM', sourceId: caseId, amountCents: claimedCents }, now);
+    // La deuda suma la tasa con su IVA (decisión 225), con su factura completa ligada a la deuda, que nunca la frena.
+    let invoice: 'ISSUED' | 'PENDING' | 'NONE' = 'NONE';
+    if (claimedCents !== null && claimedCents > 0 && claimFee) {
+      const debt = await createEntityDebtInTx(tx, { organizationId: found.organizationId, initiativeId: found.initiativeId, origin: 'CHARGEBACK_CLAIM', sourceId: caseId, amountCents: chargebackClaimDebtCents(claimedCents, claimFee) }, now);
+      if (debt) invoice = await issueChargebackFeeInvoiceInTx(tx, { debtId: debt.id, caseId, organizationId: found.organizationId, initiativeTitle: found.initiative.title, feeCents: claimFee.feeCents, invoicing: options.invoicing }, now);
     }
     await resolveAlert(tx, `CHARGEBACK_IN_REVIEW:case:${caseId}`, now);
     await writeAudit(tx, {
@@ -306,7 +376,19 @@ export async function resolveChargebackCase(
       action: found.claimableCents > 0 ? 'chargeback.case_resolved' : 'chargeback.case_resolved_internal',
       targetType: 'ChargebackCase',
       targetId: String(caseId),
-      metadata: { outcome: decision.outcome, reason: claimReason, amountCents: found.amountCents, claimedCents, entityNotified, initiativeId: found.initiativeId, contributionId: found.contributionId }
+      metadata: {
+        outcome: decision.outcome,
+        reason: claimReason,
+        korumReason,
+        amountCents: found.amountCents,
+        claimedCents,
+        claimFeeCents: claimFee?.feeCents ?? null,
+        claimFeeVatCents: claimFee?.vatCents ?? null,
+        invoice,
+        entityNotified,
+        initiativeId: found.initiativeId,
+        contributionId: found.contributionId
+      }
     });
     return { outcome: decision.outcome, claimedCents, entityNotified };
   });

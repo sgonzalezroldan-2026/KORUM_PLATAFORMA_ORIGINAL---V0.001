@@ -472,6 +472,8 @@ export function consolePayload(name: string, victim: Victim): unknown {
     resolveAlertWithNoteAction: { alertId: '1', note: 'Nota escrita por la entidad A para cerrar una alerta de KORUM.' },
     resolveStuckAction: { kind: 'REFUND', contributionId: 1, refunded: true, checkedInPaycomet: true },
     reviewStuckNoticeAction: { eventId: 1, review: { note: 'Nota escrita por la entidad A para dar por revisado un aviso.', checkedInPaycomet: true } },
+    // Sprint 5.20c3d: deshacer la revisión de un aviso de PAYCOMET, solo del Super-Admin verificado.
+    undoStuckNoticeReviewAction: { eventId: 1, undo: { note: 'Nota escrita por la entidad A para volver a asentar un aviso.' } },
     resolveSplitAction: { kind: 'CAMPAIGN', splitId: 1, splitAuthCode: null },
     loadInitiativePopupAction: { initiativeId: victim.campaignId },
     executeSelfBoostAction: { initiativeId: victim.campaignId, expectedAmountCents: 100, publiclyDisclosed: true, acceptLoss: true },
@@ -502,7 +504,7 @@ export function consolePayload(name: string, victim: Victim): unknown {
     resolveChargebackCaseAction: { caseId: 1, decision: { outcome: 'CLAIMED_FROM_ENTITY', reason: 'OTHER_BREACH', explanation: 'Explicación escrita por la entidad A contra la entidad B.' } },
     reviewHeldRefundAction: { contributionId: 1, review: { outcome: 'CANCELLED', note: 'Nota escrita por la entidad A contra la entidad B.' } },
     // Sprint 5.20c3c: revisar un contracargo cerrado a favor de la entidad y marcar hecha la transferencia, solo del Super-Admin verificado.
-    reviewChargebackCaseAction: { caseId: 1, review: { outcome: 'IN_FAVOR', explanation: 'Explicación escrita por la entidad A sobre el caso de la entidad B.' } },
+    reviewChargebackCaseAction: { caseId: 1, review: { outcome: 'IN_FAVOR', explanation: 'Explicación escrita por la entidad A sobre el caso de la entidad B.', requestTicketId: 1 } },
     markReviewReturnAction: { reviewId: 1, transfer: { reference: 'TRF-ENTIDAD-A', expectedPendingCents: 100 } },
     saveChargebackFeeAction: { feeCents: 0, expectedCents: 0 },
     // Sprint 5.20a2: el tope de campañas al 0 % (global y de una entidad), el coste de PAYCOMET de una entidad y «KORUM cubre la pasarela», solo del Super-Admin verificado.

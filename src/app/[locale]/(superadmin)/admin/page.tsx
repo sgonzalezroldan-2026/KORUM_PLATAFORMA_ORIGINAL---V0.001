@@ -11,13 +11,14 @@ import { PricingHealthPanel } from '@/components/admin/pricing-health-panel';
 import { SplitsToResolve } from '@/components/admin/splits-to-resolve';
 import { RevenueSourcesChart } from '@/components/admin/revenue-sources-chart';
 import { RefundCostsPanel } from '@/components/admin/refund-costs';
+import { ReviewedNotices } from '@/components/admin/reviewed-notices';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requireSuperadminAccess } from '@/lib/auth/guards';
 import { getPricingHealthForRequest } from '@/lib/console-pricing';
 import { getPrisma } from '@/lib/prisma';
-import { getConsoleBusiness, getConsoleOverview, getRefundCosts } from '@/repositories/console.repository';
+import { getConsoleBusiness, getConsoleOverview, getRefundCosts, getReviewedNotices } from '@/repositories/console.repository';
 import { parseBiFilters } from '@/services/admin/bi-snapshot';
 
 export const dynamic = 'force-dynamic';
@@ -42,7 +43,13 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
   const { actor } = await requireSuperadminAccess(locale);
   const filters = parseBiFilters(await searchParams);
   const db = getPrisma();
-  const [overview, business, pricing, refundCosts] = await Promise.all([getConsoleOverview(db, actor), getConsoleBusiness(db, actor, filters), getPricingHealthForRequest(), getRefundCosts(db, actor)]);
+  const [overview, business, pricing, refundCosts, reviewedNotices] = await Promise.all([
+    getConsoleOverview(db, actor),
+    getConsoleBusiness(db, actor, filters),
+    getPricingHealthForRequest(),
+    getRefundCosts(db, actor),
+    getReviewedNotices(db, actor)
+  ]);
   const t = await getTranslations({ locale, namespace: 'admin' });
 
   return (
@@ -174,6 +181,16 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
         </h2>
         <OpsAlerts alerts={overview.alerts} openTotal={overview.openAlerts} locale={locale} />
       </section>
+
+      {reviewedNotices.length > 0 ? (
+        <section id="avisos-revisados" aria-labelledby="reviewed-notices-title" className={SECTION} data-testid="admin-reviewed-notices">
+          <h2 id="reviewed-notices-title" tabIndex={-1} className={H2}>
+            {t('reviewedNotices.title')}
+          </h2>
+          <p className="text-ink-soft">{t('reviewedNotices.intro')}</p>
+          <ReviewedNotices notices={reviewedNotices} />
+        </section>
+      ) : null}
 
       <section id="repartos" aria-labelledby="splits-title" className={SECTION} data-testid="admin-splits">
         <h2 id="splits-title" tabIndex={-1} className={H2}>

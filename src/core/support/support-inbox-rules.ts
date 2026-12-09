@@ -50,11 +50,22 @@ export type EntityTopic = (typeof ENTITY_TOPICS)[number];
 /** La referencia de una deuda que llega en `?acuerdo=` (DE-n); cualquier otra cosa se ignora. */
 export const DEBT_AGREEMENT_REFERENCE = /^DE-[1-9][0-9]{0,9}$/;
 
+/** Adjuntos por mensaje del buzón prioritario (decisión 226). */
+export const SUPPORT_ATTACHMENTS_MAX = 3;
+/** Tamaño máximo de cada adjunto, en MB (el mismo que la regla del fichero `SUPPORT_ATTACHMENT`). */
+export const SUPPORT_ATTACHMENT_MAX_MB = 4;
+
 export const entityMessageSchema = z
   .object({
     topic: z.enum(ENTITY_TOPICS),
     subject: z.string().transform(cleanIdeaText).pipe(z.string().min(SUPPORT_SUBJECT_MIN).max(SUPPORT_SUBJECT_MAX)),
-    message: z.string().transform(cleanSupportText).pipe(z.string().min(SUPPORT_MESSAGE_MIN).max(SUPPORT_MESSAGE_MAX))
+    message: z.string().transform(cleanSupportText).pipe(z.string().min(SUPPORT_MESSAGE_MIN).max(SUPPORT_MESSAGE_MAX)),
+    // Hasta 3 adjuntos ya subidos (Sprint 5.20c3d, decisión 226), sin repetir: el servicio comprueba que son de esta entidad y de quien escribe.
+    attachments: z
+      .array(z.string().regex(/^[a-z0-9]{20,40}$/))
+      .max(SUPPORT_ATTACHMENTS_MAX)
+      .refine((ids) => new Set(ids).size === ids.length)
+      .optional()
   })
   .strict();
 export type EntityMessageInput = z.infer<typeof entityMessageSchema>;

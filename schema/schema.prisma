@@ -477,6 +477,7 @@ enum LedgerAccount {
   CHARGEBACK_FEES_EXPENSE // Gasto: tasas que PAYCOMET cobra por cada contracargo (Sprint 5.19b, decisión 72)
   REFUND_FEES_EXPENSE // Gasto: lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisiones 72 y 175)
   ORG_CHARGES_RECEIVABLE // Activo: lo que la entidad debe a KORUM por las devoluciones que provoca y que su venta no cubrió (Sprint 5.20b2, decisiones 63, 69, 70 y 179), por entidad; se cobra con el Sprint 5.20c
+  CHARGEBACK_FEES_RECOVERED // Ingreso: la tasa de PAYCOMET de un contracargo perdido que asume la entidad, sin su IVA (Sprint 5.20c3d, decisión 225)
   REFUND_FEES_RECOVERED // Ingreso: el coste de las devoluciones que la entidad paga a KORUM cuando las provoca ella (Sprint 5.20b2, decisión 180)
   ORG_DEBT_WRITE_OFFS // Gasto: deuda de una entidad que KORUM perdona o da por perdida desde la consola (Sprint 5.20c, decisión 193)
   ORG_BREACH_RECEIVABLE // Activo: lo que la entidad debe por un incumplimiento de las condiciones que pone el Super-Admin (Sprint 5.20c3, decisión 196)
@@ -683,6 +684,8 @@ enum FilePurpose {
   /// Factura que la entidad en modo publicidad emite al comercio y sube tras admitirlo (Sprint 5.16c, decisión 120). La descarga el comercio con su enlace.
   SPONSOR_ENTITY_INVOICE
   SPONSOR_LOGO
+  /// Adjunto del buzón prioritario de la entidad (Sprint 5.20c3d, decisión 226): lo que acredita un pago disputado o apoya una revisión. Lo abre el Super-Admin.
+  SUPPORT_ATTACHMENT
   TAX_CERTIFICATE
   MODEL182_EXPORT
 }
@@ -1134,9 +1137,9 @@ model Organization {
   createdAt                 DateTime             @default(now())
   updatedAt                 DateTime             @updatedAt
 
-  logoFile              FileAsset?               @relation("OrgLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
-  bannerFile            FileAsset?               @relation("OrgBanner", fields: [bannerFileId], references: [id], onDelete: SetNull)
-  files                 FileAsset[]              @relation("OrgFiles")
+  logoFile              FileAsset?                @relation("OrgLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  bannerFile            FileAsset?                @relation("OrgBanner", fields: [bannerFileId], references: [id], onDelete: SetNull)
+  files                 FileAsset[]               @relation("OrgFiles")
   members               OrganizationMember[]
   directMessages        PlatformDirectMessage[]
   categories            OrganizationCategory[]
@@ -1167,11 +1170,12 @@ model Organization {
   exemptCampaignReviews ExemptCampaignReview[]
   chargebackCases       ChargebackCase[]
   chargebackReviews     ChargebackCaseReview[]
+  supportAttachments    SupportTicketAttachment[]
   entityRefundCharges   EntityRefundCharge[]
   entityDebts           EntityDebt[]
   entityDebtMovements   EntityDebtMovement[]
   entityDebtPayments    EntityDebtPayment[]
-  debtFullDeductionBy   User?                    @relation("OrganizationDebtFullDeduction", fields: [debtFullDeductionById], references: [id], onDelete: SetNull)
+  debtFullDeductionBy   User?                     @relation("OrganizationDebtFullDeduction", fields: [debtFullDeductionById], references: [id], onDelete: SetNull)
   tariffAcceptances     TariffAcceptance[]
   textVersions          InitiativeTextVersion[]
 }
@@ -2658,6 +2662,8 @@ enum InvoiceLineKind {
   REFUNDED_GATEWAY_FEE
   /// Cargo a la entidad: coste de cada devolución que cobra PAYCOMET, con su IVA encima (decisión 180).
   REFUND_COST
+  /// Tasa de PAYCOMET de un contracargo perdido que asume la entidad (Sprint 5.20c3d, decisión 225), con el IVA encima.
+  CHARGEBACK_FEE
 }
 
 /// Línea de una factura: base, cuota y total en céntimos (Sprint 5.20b). La suma de las líneas es la de la factura; en una rectificativa, en negativo.
@@ -2693,35 +2699,52 @@ model PlatformDirectMessage {
 }
 
 model SupportTicket {
-  id               Int                 @id @default(autoincrement())
-  ticketCode       String              @unique
-  organizationId   String?
-  originLabel      String
-  senderEmail      String?
+  id                Int                       @id @default(autoincrement())
+  ticketCode        String                    @unique
+  organizationId    String?
+  originLabel       String
+  senderEmail       String?
   /// Cuenta que la escribió (Sprint 5.10b, `L-053`): la autoría no depende del email, que la persona puede cambiar. Las anteriores al 5.10b se rellenaron con la
   /// cuenta que tenía ese email verificado. Al suprimirse la cuenta se queda vacía con el email.
-  senderUserId     String?
-  target           SupportTarget       @default(SUPERADMIN)
-  topic            SupportTopic        @default(OTHER)
-  subject          String
-  message          String
-  status           SupportTicketStatus @default(OPEN)
-  replyMessage     String?
+  senderUserId      String?
+  target            SupportTarget             @default(SUPERADMIN)
+  topic             SupportTopic              @default(OTHER)
+  subject           String
+  message           String
+  status            SupportTicketStatus       @default(OPEN)
+  replyMessage      String?
   /// La escribe la propia entidad desde su panel (buzón prioritario hacia KORUM, Sprint 4.4c): no es de la entidad aunque guarde su `organizationId`.
   /// Las de las familias (`false`) con `target = ORGANIZATION` son las que la entidad contesta.
-  fromOrganization Boolean             @default(false)
+  fromOrganization  Boolean                   @default(false)
   /// Cuándo contestó el centro (una sola respuesta por consulta: otra se pide con una consulta nueva) y cuándo se cerró; el plazo de conservación
   /// (CUMPLIMIENTO §6) cuenta desde el cierre, no desde el último cambio de la fila. `RESOLVED` ⇔ `resolvedAt` con valor (`CHECK` en la migración).
-  repliedAt        DateTime?
-  resolvedAt       DateTime?
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
-  organization     Organization?       @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  sender           User?               @relation("SupportTicketSender", fields: [senderUserId], references: [id], onDelete: SetNull)
+  repliedAt         DateTime?
+  resolvedAt        DateTime?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  organization      Organization?             @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  sender            User?                     @relation("SupportTicketSender", fields: [senderUserId], references: [id], onDelete: SetNull)
+  attachments       SupportTicketAttachment[]
+  chargebackReviews ChargebackCaseReview[]
 
   @@index([senderEmail, createdAt])
   @@index([senderUserId, createdAt])
   @@index([organizationId, target, fromOrganization, status])
+}
+
+/// Adjunto de un mensaje del buzón prioritario de la entidad a KORUM (Sprint 5.20c3d, decisión 226): PDF o imagen, hasta 3 por mensaje. No cambia ni se borra; al
+/// purgarse la consulta se borra el fichero.
+model SupportTicketAttachment {
+  id             Int           @id @default(autoincrement())
+  ticketId       Int
+  fileId         String        @unique
+  organizationId String
+  createdAt      DateTime      @default(now())
+  ticket         SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  file           FileAsset     @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId])
 }
 
 // -----------------------------------------------------------------------------
@@ -2744,18 +2767,19 @@ model FileAsset {
   deletedAt      DateTime?
   createdAt      DateTime       @default(now())
 
-  organization             Organization?  @relation("OrgFiles", fields: [organizationId], references: [id], onDelete: Restrict)
-  orgLogos                 Organization[] @relation("OrgLogo")
-  orgBanners               Organization[] @relation("OrgBanner")
-  initiativeCovers         Initiative[]   @relation("InitiativeCover")
-  initiativeBefores        Initiative[]   @relation("InitiativeBefore")
-  initiativeAfters         Initiative[]   @relation("InitiativeAfter")
-  initiativeExemptEvidence Initiative[]   @relation("InitiativeExemptEvidence")
-  sponsorLogos             Sponsor[]      @relation("SponsorLogo")
-  sponsorInvoices          Sponsor[]      @relation("SponsorEntityInvoice")
-  payoutInvoices           EscrowPayout[] @relation("PayoutProviderInvoice")
-  korumInvoicePdfs         Invoice[]      @relation("InvoicePdf")
+  organization             Organization?            @relation("OrgFiles", fields: [organizationId], references: [id], onDelete: Restrict)
+  orgLogos                 Organization[]           @relation("OrgLogo")
+  orgBanners               Organization[]           @relation("OrgBanner")
+  initiativeCovers         Initiative[]             @relation("InitiativeCover")
+  initiativeBefores        Initiative[]             @relation("InitiativeBefore")
+  initiativeAfters         Initiative[]             @relation("InitiativeAfter")
+  initiativeExemptEvidence Initiative[]             @relation("InitiativeExemptEvidence")
+  sponsorLogos             Sponsor[]                @relation("SponsorLogo")
+  sponsorInvoices          Sponsor[]                @relation("SponsorEntityInvoice")
+  payoutInvoices           EscrowPayout[]           @relation("PayoutProviderInvoice")
+  korumInvoicePdfs         Invoice[]                @relation("InvoicePdf")
   kybDocument              KybDocument?
+  supportAttachment        SupportTicketAttachment?
 
   @@index([organizationId, purpose])
 }
@@ -2787,22 +2811,28 @@ model AuditLog {
 
 /// Webhooks recibidos. La unicidad (provider, externalEventId) hace la recepción idempotente.
 model WebhookEvent {
-  id              Int           @id @default(autoincrement())
-  provider        String
-  externalEventId String
-  signatureValid  Boolean
-  payloadJson     Json
-  status          WebhookStatus @default(RECEIVED)
-  attempts        Int           @default(0)
-  errorMessage    String?
-  receivedAt      DateTime      @default(now())
-  processedAt     DateTime?
+  id               Int           @id @default(autoincrement())
+  provider         String
+  externalEventId  String
+  signatureValid   Boolean
+  payloadJson      Json
+  status           WebhookStatus @default(RECEIVED)
+  attempts         Int           @default(0)
+  errorMessage     String?
+  receivedAt       DateTime      @default(now())
+  processedAt      DateTime?
   /// Revisado a mano por el Super-Admin (Sprint 5.20c3c, N48): cuándo, quién y su explicación. Solo con el estado `REVIEWED`.
-  reviewedAt      DateTime?
-  reviewedById    String?
-  reviewNote      String?
+  reviewedAt       DateTime?
+  reviewedById     String?
+  reviewNote       String?
+  /// La última vez que se deshizo esa revisión por error (Sprint 5.20c3d, decisión 228): cuándo, quién y su nota. El aviso vuelve a `FAILED` y se reintenta.
+  reviewUndoneAt   DateTime?
+  reviewUndoneById String?
+  reviewUndoNote   String?
   /// El pedido de PAYCOMET del aviso verificado (Sprint 5.20c3c, N67): para encontrar los avisos anteriores del mismo pedido sin recorrer la tabla.
-  paycometOrder   String?
+  paycometOrder    String?
+  /// Aviso de devolución marcado como repetido (Sprint 5.20c3c, N67; en el aviso desde el 5.20c3d): no asentó nada y nunca cuenta como devolución hecha.
+  repeatedRefundAt DateTime?
 
   @@unique([provider, externalEventId])
   @@index([status, receivedAt])
@@ -3028,6 +3058,18 @@ enum ChargebackCaseStatus {
   RESOLVED
 }
 
+/// Por qué asume KORUM un contracargo perdido (Sprint 5.20c3d, decisión 224): un fallo técnico o de gestión suyo, o que no se le puede reclamar a la entidad.
+enum ChargebackKorumReason {
+  DUPLICATE_CHARGE
+  PLATFORM_ERROR
+  DEFENSE_NOT_SUBMITTED
+  OTHER_KORUM_FAULT
+  /// Nada de ese dinero llegó a la entidad (un cobro ya devuelto, o solo la parte de KORUM).
+  NOTHING_REACHED_ENTITY
+  /// La entidad ya está cerrada: si se perdió sin fallo de KORUM, KORUM lo reclama fuera de la plataforma (condiciones §15.3).
+  ENTITY_CLOSED
+}
+
 /// Cómo se cierra: el banco da la razón a KORUM y devuelve el dinero, lo asume KORUM o se reclama a la entidad (nunca en `ALREADY_REFUNDED`).
 enum ChargebackOutcome {
   WON
@@ -3035,8 +3077,11 @@ enum ChargebackOutcome {
   CLAIMED_FROM_ENTITY
 }
 
-/// Lista cerrada de motivos para reclamar a la entidad (engaño o incumplimiento, condiciones para entidades §7.4).
+/// Lista cerrada de motivos para reclamar a la entidad (condiciones para entidades §7.4). Desde el Sprint 5.20c3d (decisión 224), un contracargo perdido sin fallo de
+/// KORUM lo asume la entidad: `DISPUTE_LOST` es el motivo normal y los otros cuatro precisan por qué se perdió.
 enum ChargebackClaimReason {
+  /// Perdido ante el banco sin fallo de KORUM (Sprint 5.20c3d, decisión 224): el motivo normal.
+  DISPUTE_LOST
   EVENT_NOT_HELD
   PURPOSE_NOT_MET
   MISLEADING_CAMPAIGN
@@ -3071,6 +3116,11 @@ model ChargebackCase {
   entityAskedAt    DateTime?
   outcome          ChargebackOutcome?
   claimReason      ChargebackClaimReason?
+  /// Por qué lo asume KORUM (Sprint 5.20c3d, decisión 224). Los casos cerrados antes no lo tienen.
+  korumReason      ChargebackKorumReason?
+  /// Al reclamarlo (decisión 225): la tasa de PAYCOMET del caso (`feeCents`) y su IVA encima, que la deuda suma a lo reclamado. Los de antes no la tienen.
+  claimFeeCents    Int?
+  claimFeeVatCents Int?
   /// Lo que se reclama a la entidad: siempre `claimableCents` (decisión del promotor, 2026-12-01).
   claimedCents     Int?
   /// Explicación que recibe la entidad con el resultado (sin datos de quien pagó).
@@ -3122,6 +3172,8 @@ model ChargebackCaseReview {
   /// La referencia de la transferencia de KORUM (la que se ve en el banco).
   returnReference   String?
   returnJournalId   Int?                    @unique
+  /// El mensaje del buzón prioritario con el que la entidad pidió la revisión (Sprint 5.20c3d, decisión 226). Las de antes no lo tienen.
+  requestTicketId   Int?
   /// Cuándo se avisó del resultado a quienes firman y al email general (si salió algún email).
   notifiedAt        DateTime?
   createdAt         DateTime                @default(now())
@@ -3130,8 +3182,10 @@ model ChargebackCaseReview {
   debt              EntityDebt              @relation(fields: [debtId], references: [id], onDelete: Restrict)
   journal           LedgerJournal?          @relation("ChargebackReviewJournal", fields: [journalId], references: [id], onDelete: Restrict)
   returnJournal     LedgerJournal?          @relation("ChargebackReviewReturnJournal", fields: [returnJournalId], references: [id], onDelete: Restrict)
+  requestTicket     SupportTicket?          @relation(fields: [requestTicketId], references: [id], onDelete: Restrict)
 
   @@index([organizationId])
+  @@index([requestTicketId])
 }
 
 // --- Cargos a la entidad por las devoluciones que provoca (Sprint 5.20b2, decisiones 63, 69, 70, 179, 180 y 184 a 186) -------------------------------------

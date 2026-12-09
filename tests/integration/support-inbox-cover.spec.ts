@@ -4,7 +4,8 @@ import { purgeResolvedSupportTickets } from '@/core/privacy/retention-purge';
 import type { Prisma } from '@/generated/prisma/client';
 import type { MemberRole } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
-import { SUPPORT_ORG_TICKET_RULE } from '@/lib/rate-limit-rules';
+import { RATE_LIMIT_PURGE_RULES } from '@/core/jobs/handlers/housekeeping';
+import { SUPPORT_ATTACHMENT_UPLOAD_RULE, SUPPORT_ORG_TICKET_RULE } from '@/lib/rate-limit-rules';
 import { getPublicInitiative, getPublicInitiativeCard, listPublicInitiatives } from '@/repositories/public.repository';
 import { loadSupportInbox } from '@/repositories/support-inbox.repository';
 import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
@@ -17,8 +18,11 @@ import { FileRejectedError } from '@/services/storage/file-asset.service';
 import { MemoryStorage } from '@/services/storage/memory-storage';
 import { publishAchievementPhoto } from '@/services/storage/achievement-photos.service';
 import { answerFamilyTicket, sendMessageToKorum } from '@/services/support/support-inbox.service';
-import { containsText } from './image-fixtures';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET } from './test-database';
+import { containsText, jpegWithExif, SECRET_MARKERS } from './image-fixtures';
+import { purgeExpiredFiles } from '@/core/privacy/retention-accounts';
+import { authorizeSupportAttachmentUpload, openSupportAttachment, uploadSupportAttachment } from '@/services/support/support-attachments.service';
+import { loadConsoleSupport } from '@/services/admin/console-support.service';
+import { createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET } from './test-database';
 
 /**
  * Sprint 4.4c · soporte del centro e imagen de la campaña contra PostgreSQL real.
@@ -400,5 +404,105 @@ describe('imagen de la campaña y fotos redimensionadas', () => {
     const logo = await publishEntityImage(db, storage, director, { organizationId: organization.id, kind: 'logo', bytes: wideLogo, declaredMimeType: 'image/png', fileName: 'escudo.png' });
     const asset = await db.fileAsset.findUniqueOrThrow({ where: { id: logo.fileId } });
     expect((await sharp(Buffer.from(storage.readPublic(asset.bucket, asset.objectKey)!.body)).metadata()).width).toBe(2400);
+  });
+});
+
+describe('adjuntos del buzón prioritario (Sprint 5.20c3d, decisión 226)', () => {
+  const pdf = (label: string) => new TextEncoder().encode(`%PDF-1.4\n% ${label} ${Math.random()}\n%%EOF\n`);
+  const message = { topic: 'PAYMENT', subject: 'Revisión del contracargo CB-1', message: 'Adjuntamos lo que acredita que el evento se celebró.' };
+  const superadminActor = async (): Promise<Extract<SessionActor, { kind: 'user' }>> => {
+    const admin = await createUser(db, { isSuperadmin: true, twoFactorEnabled: true });
+    return { kind: 'user', userId: admin.id, isSuperadmin: true, memberships: [], secondFactor: true };
+  };
+
+  it('quien firma sube PDF o fotos (sin metadatos), viajan con su mensaje y solo los abre el Super-Admin, con registro de cada apertura', async () => {
+    const { organization, director, cosigner } = await team();
+    const other = await team();
+    const upload = (actor: SessionActor, bytes: Uint8Array, mime: string, name: string, organizationId = organization.id) =>
+      uploadSupportAttachment(db, storage, actor, { organizationId, bytes, declaredMimeType: mime, fileName: name });
+
+    const document = await upload(director, pdf('pago'), 'application/pdf', 'justificante.pdf');
+    const photo = await upload(director, jpegWithExif(), 'image/jpeg', 'foto.jpg');
+    const photoAsset = await db.fileAsset.findUniqueOrThrow({ where: { id: photo.fileId } });
+    expect(photoAsset).toMatchObject({ purpose: 'SUPPORT_ATTACHMENT', visibility: 'PRIVATE', organizationId: organization.id, uploadedById: director.kind === 'user' ? director.userId : '' });
+    // Una foto hecha con el móvil sale sin su ubicación ni su autor.
+    const stored = storage.readPublic(photoAsset.bucket, photoAsset.objectKey)!;
+    for (const marker of SECRET_MARKERS) expect(containsText(stored.body, marker), marker).toBe(false);
+    // Sin enviar, caduca a los 30 días.
+    expect(photoAsset.retainUntil).not.toBeNull();
+    // Ni sin cargo en la entidad, ni con algo que no es PDF ni imagen.
+    await expect(upload(other.director, pdf('ajeno'), 'application/pdf', 'ajeno.pdf')).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(upload(director, new TextEncoder().encode('hola, esto no es un PDF'), 'text/plain', 'nota.txt')).rejects.toBeInstanceOf(FileRejectedError);
+
+    // Con el adjunto de otra persona del equipo, de otra entidad o uno que no existe, no se envía nada.
+    const theirs = await upload(other.director, pdf('suyo'), 'application/pdf', 'suyo.pdf', other.organization.id);
+    const byCosigner = await upload(cosigner, pdf('cofirma'), 'application/pdf', 'cofirma.pdf');
+    for (const attachments of [[theirs.fileId], [byCosigner.fileId], ['c'.repeat(25)]]) {
+      expect(await sendMessageToKorum({ db, hmacSecret: TEST_HMAC_SECRET }, director, organization.id, { payload: { ...message, attachments }, locale: 'es' })).toEqual({ status: 'REJECTED', reason: 'INVALID_INPUT' });
+    }
+    // Más de 3, tampoco.
+    const four = await Promise.all([1, 2].map((index) => upload(director, pdf(`extra-${index}`), 'application/pdf', `extra-${index}.pdf`)));
+    expect(await sendMessageToKorum({ db, hmacSecret: TEST_HMAC_SECRET }, director, organization.id, { payload: { ...message, attachments: [document.fileId, photo.fileId, ...four.map((file) => file.fileId)] }, locale: 'es' })).toEqual({ status: 'REJECTED', reason: 'INVALID_INPUT' });
+    expect(await db.supportTicket.count({ where: { organizationId: organization.id, fromOrganization: true } })).toBe(0);
+
+    const sent = await sendMessageToKorum({ db, hmacSecret: TEST_HMAC_SECRET }, director, organization.id, { payload: { ...message, attachments: [document.fileId, photo.fileId] }, locale: 'es' });
+    expect(sent.status).toBe('SENT');
+    if (sent.status !== 'SENT') return;
+    const ticket = await db.supportTicket.findUniqueOrThrow({ where: { ticketCode: sent.ticketCode }, include: { attachments: true } });
+    expect(ticket.attachments.map((row) => row.fileId).sort()).toEqual([document.fileId, photo.fileId].sort());
+    // Enviado, se conserva lo mismo que el mensaje.
+    expect(await db.fileAsset.count({ where: { id: { in: [document.fileId, photo.fileId] }, retainUntil: null } })).toBe(2);
+    // Un adjunto ya enviado no viaja con otro mensaje, y la base no deja quitarlo ni cambiarlo.
+    expect(await sendMessageToKorum({ db, hmacSecret: TEST_HMAC_SECRET }, director, organization.id, { payload: { ...message, attachments: [document.fileId] }, locale: 'es' })).toEqual({ status: 'REJECTED', reason: 'INVALID_INPUT' });
+    await expect(db.supportTicketAttachment.deleteMany({ where: { ticketId: ticket.id } })).rejects.toThrow();
+    await expect(db.$executeRawUnsafe(`TRUNCATE ${table('SupportTicketAttachment')}`)).rejects.toThrow(/no se vacían/);
+
+    // La consola los enseña con su tipo y su tamaño (sin el nombre del fichero) y solo el Super-Admin los abre, con su registro.
+    const consoleView = await loadConsoleSupport(db);
+    const row = consoleView.waiting.find((item) => item.ticketCode === sent.ticketCode);
+    expect(row?.attachments).toEqual(expect.arrayContaining([expect.objectContaining({ fileId: document.fileId, mimeType: 'application/pdf', purged: false })]));
+    expect(JSON.stringify(row)).not.toContain('justificante.pdf');
+    const admin = await superadminActor();
+    const url = await openSupportAttachment(db, storage, admin, document.fileId);
+    expect(storage.resolveSignedUrl(url)).not.toBeNull();
+    expect(await db.auditLog.count({ where: { action: 'support.attachment_opened', targetId: document.fileId, organizationId: organization.id } })).toBe(1);
+    await expect(openSupportAttachment(db, storage, director, document.fileId)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(openSupportAttachment(db, storage, { ...admin, secondFactor: false }, document.fileId)).rejects.toBeInstanceOf(TenantAccessError);
+    // Un adjunto sin enviar no se abre desde la consola.
+    await expect(openSupportAttachment(db, storage, admin, byCosigner.fileId)).rejects.toBeInstanceOf(ResourceNotFoundError);
+  });
+
+  it('con la entidad suspendida se sigue subiendo y enviando un adjunto (escribir a KORUM es lo que tiene que poder hacer); las subidas tienen tope por hora', async () => {
+    const { organization, director } = await team();
+    const superadmin = await createUser(db, { twoFactorEnabled: true });
+    await db.organizationSuspension.create({ data: { organizationId: organization.id, reason: 'KYB_DOCUMENTS', facts: 'Falta el certificado de la cuenta de la entidad.', hidesPublic: false, createdById: superadmin.id } });
+    const now = new Date();
+    await expect(authorizeSupportAttachmentUpload(db, director, organization.id, now)).resolves.toBeUndefined();
+    const attached = await uploadSupportAttachment(db, storage, director, { organizationId: organization.id, bytes: pdf('suspendida'), declaredMimeType: 'application/pdf', fileName: 'acta.pdf' });
+    const sent = await sendMessageToKorum({ db, hmacSecret: TEST_HMAC_SECRET }, director, organization.id, { payload: { ...message, attachments: [attached.fileId] }, locale: 'es' });
+    expect(sent.status).toBe('SENT');
+    await db.organizationSuspension.updateMany({ where: { organizationId: organization.id, liftedAt: null }, data: { liftedAt: new Date(), liftedById: superadmin.id } });
+
+    // El tope es por entidad y por hora: agotado, la subida se rechaza antes de leer el fichero.
+    for (let index = 1; index < SUPPORT_ATTACHMENT_UPLOAD_RULE.limit; index += 1) await authorizeSupportAttachmentUpload(db, director, organization.id, now);
+    await expect(authorizeSupportAttachmentUpload(db, director, organization.id, now)).rejects.toMatchObject({ reason: 'RATE_LIMITED' });
+    expect(RATE_LIMIT_PURGE_RULES).toEqual(expect.arrayContaining([SUPPORT_ATTACHMENT_UPLOAD_RULE]));
+  });
+
+  it('la purga del buzón borra los adjuntos con el texto del mensaje', async () => {
+    const { organization, director } = await team();
+    const attached = await uploadSupportAttachment(db, storage, director, { organizationId: organization.id, bytes: pdf('antiguo'), declaredMimeType: 'application/pdf', fileName: 'antiguo.pdf' });
+    const sent = await sendMessageToKorum({ db, hmacSecret: TEST_HMAC_SECRET }, director, organization.id, { payload: { ...message, attachments: [attached.fileId] }, locale: 'es' });
+    if (sent.status !== 'SENT') throw new Error('No se envió');
+    const resolvedAt = new Date(Date.now() - 800 * 86_400_000);
+    await db.supportTicket.update({ where: { ticketCode: sent.ticketCode }, data: { status: 'RESOLVED', resolvedAt } });
+    const now = new Date();
+    await purgeResolvedSupportTickets(db, now, 500);
+    expect(await db.supportTicket.findUniqueOrThrow({ where: { ticketCode: sent.ticketCode } })).toMatchObject({ message: '', subject: '' });
+    expect((await db.fileAsset.findUniqueOrThrow({ where: { id: attached.fileId } })).retainUntil).toEqual(now);
+    await purgeExpiredFiles(db, () => storage, new Date(now.getTime() + 1_000), 500);
+    const asset = await db.fileAsset.findUniqueOrThrow({ where: { id: attached.fileId } });
+    expect(asset.deletedAt).not.toBeNull();
+    expect(storage.has(asset.bucket, asset.objectKey)).toBe(false);
   });
 });

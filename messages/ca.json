@@ -1686,7 +1686,8 @@
           "exemptionValidityMonths": "Validesa de l’import sense comissió",
           "exemptCapPerCampaignCents": "Topall sense comissió per campanya (euros)",
           "exemptCapPerCampaignBps": "Topall sense comissió per campanya (%)",
-          "refundFeeCents": "Cost de PAYCOMET per cada devolució que provoqueu"
+          "refundFeeCents": "Cost de PAYCOMET per cada devolució que provoqueu",
+          "chargebackFeeCents": "Comissió de PAYCOMET per cada retrocessió perduda que se us reclami (més IVA)"
         },
         "values": {
           "on": "Activat",
@@ -1697,7 +1698,8 @@
         },
         "ctaGlobal": "Veure les tarifes vigents",
         "ctaEntity": "Obrir l’Estudi",
-        "refundFeeLive": "El cost per devolució s’aplica a cada devolució que provoqueu (en cancel·lar o canviar la data d’un esdeveniment o d’una venda de vals, en escurçar la validesa d’uns vals o quan algú torna els seus vals dins dels 14 dies): també en el que ja s’ha publicat val el cost vigent quan es confirmi cada devolució."
+        "refundFeeLive": "El cost per devolució s’aplica a cada devolució que provoqueu (en cancel·lar o canviar la data d’un esdeveniment o d’una venda de vals, en escurçar la validesa d’uns vals o quan algú torna els seus vals dins dels 14 dies): també en el que ja s’ha publicat val el cost vigent quan es confirmi cada devolució.",
+        "chargebackFeeLive": "La comissió per retrocessió es reclama, amb el seu IVA, amb cada retrocessió perduda d’alguna cosa ja liquidada que assumeixi l’entitat: val la que estigui vigent quan arribi la retrocessió, també en el que ja s’ha publicat."
       }
     },
     "chargeback": {
@@ -1708,7 +1710,9 @@
         "body": "Una persona ha reclamat amb la seva targeta (retrocessió) un pagament que va fer el {date} a «{initiative}», i aquests diners se li han retornat per aquesta via. D’aquest pagament, {amount} us van arribar i ja se us havien liquidat. KORUM obre una revisió i discuteix la retrocessió a través de PAYCOMET.",
         "nothingDeducted": "No se us descompta res mentre dura la revisió.",
         "help": "Si teniu alguna cosa que ajudi a aclarir-ho (que l’esdeveniment es va fer, que es va lliurar el que s’havia promès o el que vau comunicar a les famílies), escriviu-nos des de la bústia prioritària del vostre panell citant la referència {reference}.",
+        "helpDue": "Teniu fins al {due} (5 dies naturals) per enviar-nos el que acrediti el pagament: que l’esdeveniment es va celebrar, que es va lliurar el que s’havia promès o el que vau comunicar a les famílies. Envieu-ho des de la bústia prioritària del vostre panell citant la referència {reference}; podeu adjuntar documents en PDF o imatges.",
         "next": "En acabar la revisió, que dura fins que es resol la disputa, us direm la conclusió amb el seu motiu: si no hi ha engany ni incompliment de l’entitat, ho assumeix KORUM; si n’hi ha, us reclamarem aquest import.",
+        "nextLost": "En acabar la revisió, que dura fins que es resol la disputa, us direm la conclusió amb el seu motiu. Si la disputa es perd, l’assumeix l’entitat: se us reclama el que d’aquest pagament us va arribar i, si PAYCOMET la cobra, la seva comissió per tramitar-lo, amb el seu IVA i la seva factura. Si es perd per una fallada tècnica o de gestió de KORUM (un cobrament duplicat, un error de la plataforma o no haver presentat la defensa a temps), l’assumeix KORUM sencer.",
         "bodyPending": "Una persona ha reclamat amb la seva targeta (retrocessió) un pagament que va fer el {date} a «{initiative}», i aquests diners se li han retornat per aquesta via. D’aquest pagament, {amount} us corresponen en una liquidació ja aprovada que encara no us ha arribat sencera. KORUM obre una revisió i discuteix la retrocessió a través de PAYCOMET."
       },
       "caseResolved": {
@@ -1722,32 +1726,41 @@
           "subject": "Retrocessió tancada: ho assumeix KORUM ({reference})",
           "preheader": "No se us reclama res.",
           "title": "Revisió acabada: ho assumeix KORUM",
-          "body": "Hem acabat la revisió del pagament disputat a «{initiative}». No hem vist engany ni incompliment de l’entitat, així que KORUM assumeix aquest import ({amount}) i no se us reclama res. El cas queda tancat."
+          "body": "Hem acabat la revisió del pagament disputat a «{initiative}». No hem vist engany ni incompliment de l’entitat, així que KORUM assumeix aquest import ({amount}) i no se us reclama res. El cas queda tancat.",
+          "bodyReason": "Hem acabat la revisió del pagament disputat a «{initiative}». KORUM assumeix aquest import ({amount}) i no se us reclama res; el motiu és a sota. El cas queda tancat."
         },
         "CLAIMED_FROM_ENTITY": {
-          "subject": "Retrocessió: us reclamem {amount} ({reference})",
+          "subject": "Retrocessió: us reclamem {total} ({reference})",
           "preheader": "La revisió ha acabat. Us expliquem per què us reclamem l’import.",
           "title": "Revisió acabada: us reclamem l’import",
-          "body": "Hem acabat la revisió del pagament disputat a «{initiative}». La conclusió és que hi va haver engany o incompliment de l’entitat, així que us reclamem el que d’aquest pagament us va arribar: {amount}.",
+          "body": "Hem acabat la revisió del pagament disputat a «{initiative}» i us reclamem el que d’aquest pagament us va arribar: {amount}. El motiu és a sota.",
+          "fee": "A més, la comissió que PAYCOMET cobra per tramitar la retrocessió, {fee}, amb el seu IVA ({vat}): en total, {total}. La comissió i el seu IVA van en una factura de KORUM a l’entitat, que veureu a Liquidacions tan bon punt s’emeti; el que us va arribar del pagament no porta IVA.",
           "next": "Alhora us arriba un avís a part amb el termini per pagar-lo: es descompta de les vostres liquidacions, com diuen les condicions per a entitats (punt 7.6)."
         },
         "explanation": "Explicació de KORUM: {explanation}",
         "review": "Si no hi esteu d’acord, podeu demanar, una sola vegada, que es torni a revisar des de la bústia prioritària del vostre panell, citant la referència {reference}.",
+        "reviewUntil": "Si no hi esteu d’acord, podeu demanar, una sola vegada, que es torni a revisar, fins al {deadline} (15 dies naturals): escriviu des de la bústia prioritària del vostre panell citant la referència {reference} i adjunteu-hi el que ho justifiqui.",
         "documentation": "Si voleu la documentació en què es basa aquesta conclusió, demaneu-la des de la bústia prioritària del vostre panell citant la referència {reference} i us l’enviarem."
       },
       "facts": {
         "reference": "Referència",
         "campaign": "Campanya",
         "paidOn": "Data del pagament",
+        "evidenceDue": "Envieu la informació fins al",
         "amount": "Us va arribar",
         "outcome": "Resultat",
         "reason": "Motiu",
         "claimed": "Import reclamat",
+        "fee": "Comissió de PAYCOMET + IVA",
+        "feeValue": "{fee} + {vat}",
+        "total": "Total reclamat",
+        "reviewUntil": "Podeu demanar la revisió fins al",
         "amountPending": "Us correspon",
         "debt": "Deute",
         "review": "Revisió",
         "forgiven": "Es cancel·la",
         "toReturn": "Us retornem",
+        "returnBy": "Transferència com a molt tard el",
         "outstandingAll": "El que deveu a KORUM en total",
         "transferred": "Transferit",
         "transferReference": "Referència de la transferència"
@@ -1761,7 +1774,8 @@
         "EVENT_NOT_HELD": "L’esdeveniment no es va fer o va ser molt diferent del que s’havia anunciat",
         "PURPOSE_NOT_MET": "Els diners no es van destinar al que descrivia la campanya",
         "MISLEADING_CAMPAIGN": "La campanya donava informació enganyosa",
-        "OTHER_BREACH": "Un altre incompliment de les condicions"
+        "OTHER_BREACH": "Un altre incompliment de les condicions",
+        "DISPUTE_LOST": "Disputa perduda, sense cap error de KORUM"
       },
       "cta": "Escriure a KORUM des del panell",
       "caseReviewed": {
@@ -1781,6 +1795,8 @@
           "body": "Hem tornat a revisar, com vau demanar, el contracàrrec del pagament a «{initiative}» que us vam reclamar. La conclusió canvia a favor vostre: ja no se us reclama res per ell.",
           "forgiven": "El que quedava per pagar del deute {debt}, {forgiven}, es cancel·la.",
           "returned": "El que ja havíeu pagat d’aquest deute, {returned}, us ho retorna KORUM amb una transferència al compte verificat de l’entitat. Us avisarem quan la fem, amb la seva referència.",
+          "returnedBy": "El que ja havíeu pagat d’aquest deute, {returned}, us ho retorna KORUM amb una transferència al compte verificat de l’entitat, en 5 a 10 dies feiners: com a molt tard el {due}. Us avisarem quan la fem, amb la seva referència.",
+          "feeRectified": "La comissió de PAYCOMET que se us va reclamar s’anul·la ({fee} amb el seu IVA); si ja teníeu la factura, amb una factura rectificativa que veureu a Liquidacions.",
           "nothingToMove": "D’aquest deute no queda res per pagar ni havíeu pagat res, així que no es mouen diners.",
           "fullDeductionOff": "Amb això ja no deveu res a KORUM, així que «Descompteu tot el deute» s’ha tret. No torna sola: si neix un altre deute i voleu que les vostres liquidacions descomptin tot el que puguin, demaneu-ho de nou a Liquidacions."
         },
@@ -1797,6 +1813,14 @@
       "reviewOutcomes": {
         "UPHELD": "Es manté",
         "IN_FAVOR": "A favor de l’entitat"
+      },
+      "korumReasons": {
+        "DUPLICATE_CHARGE": "Cobrament duplicat",
+        "PLATFORM_ERROR": "Error de la plataforma",
+        "DEFENSE_NOT_SUBMITTED": "KORUM no va presentar la defensa a temps",
+        "OTHER_KORUM_FAULT": "Una fallada tècnica o de gestió de KORUM",
+        "NOTHING_REACHED_ENTITY": "No us va arribar res d’aquests diners",
+        "ENTITY_CLOSED": "L’entitat ja està tancada"
       }
     },
     "debt": {
@@ -1810,7 +1834,7 @@
       },
       "origins": {
         "REFUND_CHARGE": "És el que la venda no va cobrir del càrrec per les devolucions que va provocar l’entitat (la gestió retornada i el cost de PAYCOMET de cada devolució). La seva factura la veureu a Liquidacions.",
-        "CHARGEBACK_CLAIM": "És el que KORUM us reclama després de la revisió d’una retrocessió: el que va arribar a la campanya d’un pagament que una persona va reclamar amb la seva targeta i se li va retornar per aquesta via.",
+        "CHARGEBACK_CLAIM": "És el que KORUM us reclama després de la revisió d’una retrocessió: el que va arribar a la campanya d’un pagament que una persona va reclamar amb la seva targeta i se li va retornar per aquesta via{claimFee, select, yes {, més la comissió que PAYCOMET cobra per tramitar la retrocessió, amb el seu IVA a sobre, que va en una factura de KORUM que veureu a Liquidacions tan bon punt s’emeti} other {}}.",
         "BREACH": "{breachKind, select, COMMISSION {És la comissió de la plataforma que corresponia a «{initiative}» i que KORUM us reclama per un incompliment de les condicions per a entitats (punt 7.6). Porta l’IVA inclòs, com tota comissió de KORUM, i la seva factura la veureu a Liquidacions.} other {És una penalització per un incompliment de les condicions per a entitats (punt 7.6) a «{initiative}». És una indemnització, sense IVA, i el seu justificant el veureu a Liquidacions.}}"
       },
       "originLabels": {
@@ -1916,7 +1940,7 @@
         "excess": "Sobraven {excess}, perquè un altre pagament o una liquidació ja havien fet baixar el deute: us els retornem sencers al mateix mitjà de pagament, d’aquí a uns dies.",
         "remaining": "Us queden {outstanding} per pagar. Els podeu pagar des de Liquidacions o es continuaran descomptant de les vostres liquidacions.",
         "settled": "Amb aquest pagament ja no deveu res a KORUM.",
-        "notInvoice": "Aquest justificant no és una factura: l’IVA d’un càrrec o de la comissió que corresponia ja va a la seva factura, i el que es reclama després d’una retrocessió i les penalitzacions per incompliment no porten IVA. La comissió de PAYCOMET per aquest pagament l’assumeix KORUM.",
+        "notInvoice": "Aquest justificant no és una factura: l’IVA d’un càrrec, de la comissió que corresponia o de la comissió de PAYCOMET d’una retrocessió perduda ja va a la seva factura, i la resta del que es reclama després d’una retrocessió i les penalitzacions per incompliment no porten IVA. La comissió de PAYCOMET per aquest pagament l’assumeix KORUM.",
         "methods": {
           "CARD": "targeta",
           "BIZUM": "Bizum"
@@ -2188,7 +2212,10 @@
       "keptPerCampaign": "En publicar cada campanya, esdeveniment o venda de vals, l’entitat veu i accepta les seves xifres en euros, i les conserva fins al final encara que canviïn aquestes tarifes.",
       "refundsLabel": "Devolucions que provoca l’entitat",
       "refundsValue": "Si cancel·la o canvia la data d’un esdeveniment o d’una venda de vals, escurça la validesa d’uns vals o algú torna els seus vals dins dels 14 dies, qui va comprar recupera el que va pagar si l’entitat cancel·la i, en els altres casos, si ho demana dins dels 14 dies (en uns vals, el que no ha gastat) i l’entitat paga, amb el seu IVA, les «Despeses de gestió digital» retornades, la passarel·la del que es retorna i {refundFee} per cada devolució, el que cobra PAYCOMET per retornar. El tauler avisa del cost abans de decidir",
-      "refundsValueNoFee": "Si cancel·la o canvia la data d’un esdeveniment o d’una venda de vals, escurça la validesa d’uns vals o algú torna els seus vals dins dels 14 dies, qui va comprar recupera el que va pagar si l’entitat cancel·la i, en els altres casos, si ho demana dins dels 14 dies (en uns vals, el que no ha gastat) i l’entitat paga, amb el seu IVA, les «Despeses de gestió digital» retornades i la passarel·la del que es retorna. Avui KORUM no repercuteix cap cost per cada devolució. El tauler avisa del cost abans de decidir"
+      "refundsValueNoFee": "Si cancel·la o canvia la data d’un esdeveniment o d’una venda de vals, escurça la validesa d’uns vals o algú torna els seus vals dins dels 14 dies, qui va comprar recupera el que va pagar si l’entitat cancel·la i, en els altres casos, si ho demana dins dels 14 dies (en uns vals, el que no ha gastat) i l’entitat paga, amb el seu IVA, les «Despeses de gestió digital» retornades i la passarel·la del que es retorna. Avui KORUM no repercuteix cap cost per cada devolució. El tauler avisa del cost abans de decidir",
+      "chargebacksLabel": "Retrocessions perdudes",
+      "chargebacksValue": "Si algú reclama amb la seva targeta un pagament ja liquidat i la disputa es perd, l’entitat retorna el que d’aquest pagament li va arribar i paga {chargebackFee} més IVA, el que cobra PAYCOMET per tramitar-lo, amb la seva factura. Si es perd per una fallada tècnica o de gestió de KORUM, l’assumeix KORUM sencer",
+      "chargebacksValueNoFee": "Si algú reclama amb la seva targeta un pagament ja liquidat i la disputa es perd, l’entitat retorna el que d’aquest pagament li va arribar. Avui KORUM no repercuteix cap comissió de PAYCOMET per la retrocessió. Si es perd per una fallada tècnica o de gestió de KORUM, l’assumeix KORUM sencer"
     },
     "pages": {
       "colegios": {
@@ -5410,6 +5437,8 @@
           "oldestFirst": "Es paga primer el deute més antic.",
           "vatInvoice": "L’IVA d’aquest deute ja va a la factura {number}: aquest pagament no porta cap altra factura.",
           "vatClaim": "El que es reclama després d’una retrocessió no porta IVA: són diners que van arribar a la campanya, no un servei de KORUM.",
+          "vatClaimInvoice": "El que es reclama després d’una retrocessió no porta IVA, llevat de la comissió de PAYCOMET, que ja porta el seu a la factura {number}: aquest pagament no porta cap altra factura.",
+          "vatPendingClaimInvoice": "El que es reclama després d’una retrocessió no porta IVA, llevat de la comissió de PAYCOMET, l’IVA de la qual va a la seva factura, que veureu a Liquidacions tan bon punt s’emeti: aquest pagament no porta cap altra factura.",
           "vatPendingInvoice": "L’IVA d’aquest deute va a la factura del càrrec, que veureu a Liquidacions tan bon punt s’emeti: aquest pagament no porta cap altra factura.",
           "feeOnKorum": "La comissió de PAYCOMET per aquest pagament l’assumeix KORUM: el deute baixa exactament el que pagueu. El justificant us arriba per correu.",
           "payoutPending": "Teniu una liquidació pendent de signatura: si pagueu ara, canvia el que se’n descompta i caldrà tornar-la a demanar.",
@@ -5456,6 +5485,8 @@
         "agreement": "Demanar a KORUM un acord sobre aquest deute",
         "vatInvoice": "L’IVA va a la factura {number}; pagar-lo no genera cap altra factura.",
         "vatClaim": "No porta IVA: és el que va arribar a la campanya d’un pagament reclamat, no un servei de KORUM.",
+        "vatClaimInvoice": "El que va arribar a la campanya no porta IVA; la comissió de PAYCOMET per la retrocessió i el seu IVA van a la factura {number}. Pagar-la no genera cap altra factura.",
+        "vatPendingClaimInvoice": "El que va arribar a la campanya no porta IVA; la comissió de PAYCOMET per la retrocessió i el seu IVA van en una factura que apareixerà a Liquidacions tan bon punt s’emeti. Pagar-la no genera cap altra factura.",
         "vatPendingInvoice": "L’IVA va a la factura del càrrec, que apareixerà a Liquidacions tan bon punt s’emeti; pagar-lo no genera cap altra factura.",
         "inProgress": "Hi ha un pagament de {amount} en curs (comanda {order}): espereu que PAYCOMET el confirmi abans de tornar a pagar.",
         "inProgressCta": "Veure com va",
@@ -5516,6 +5547,7 @@
             "CHARGE": "L’IVA d’un càrrec ja va a la seva factura.",
             "COMMISSION": "La comissió que corresponia ja porta el seu IVA a la seva factura.",
             "CLAIM": "El que es reclama després d’una retrocessió no porta IVA.",
+            "CLAIM_FEE": "El que es reclama després d’una retrocessió no porta IVA, llevat de la comissió de PAYCOMET, que ja porta el seu a la seva factura.",
             "PENALTY": "Una penalització per incompliment no porta IVA."
           }
         },
@@ -5739,7 +5771,29 @@
         "sentEmpty": "Encara no heu escrit a KORUM.",
         "replyFrom": "Resposta de KORUM:",
         "agreementSubject": "Acord per pagar el deute {reference}",
-        "agreementHint": "Expliqueu-nos què necessiteu per pagar el deute {reference} (per exemple, més termini) i KORUM us contestarà al correu de qui escriu."
+        "agreementHint": "Expliqueu-nos què necessiteu per pagar el deute {reference} (per exemple, més termini) i KORUM us contestarà al correu de qui escriu.",
+        "files": {
+          "label": "Adjunts (opcional)",
+          "help": "Fins a {max} fitxers en PDF o imatge (PNG, JPG o WebP), de {size} MB com a màxim cadascun: per exemple, el que acredita un pagament o el que justifica demanar la revisió d’una retrocessió.",
+          "listLabel": "Fitxers adjunts",
+          "remove": "Treure",
+          "removeNamed": "Treure l’adjunt {name}",
+          "full": "Ja heu adjuntat {max} fitxers, el màxim per missatge.",
+          "uploading": "S’està pujant el fitxer…",
+          "added": "Adjunt «{name}» afegit.",
+          "errors": {
+            "failed": "No hem pogut pujar el fitxer. Torneu-ho a provar d’aquí a uns segons.",
+            "TOO_LARGE": "El fitxer passa de {size} MB. Reduïu-lo o trieu-ne un altre.",
+            "FORBIDDEN": "Per adjuntar fitxers has d’haver entrat amb el teu codi de verificació i signar per l’entitat.",
+            "RATE_LIMITED": "Heu pujat molts fitxers en poc temps. Proveu-ho d’aquí a una estona.",
+            "FILE_TOO_LARGE": "El fitxer passa de {size} MB. Reduïu-lo o trieu-ne un altre.",
+            "FILE_EMPTY": "El fitxer és buit.",
+            "FILE_UNRECOGNIZED_TYPE": "Només s’admeten PDF o imatges PNG, JPG o WebP.",
+            "FILE_TYPE_NOT_ALLOWED": "Només s’admeten PDF o imatges PNG, JPG o WebP.",
+            "FILE_MIME_MISMATCH": "El contingut del fitxer no coincideix amb el seu tipus. Deseu-lo de nou com a PDF o imatge.",
+            "FILE_EXTENSION_MISMATCH": "L’extensió del fitxer no coincideix amb el seu contingut. Reviseu el nom del fitxer."
+          }
+        }
       },
       "confirmResolve": {
         "text": "Voleu resoldre-la sense respondre? La família no rebrà resposta ni avís i la consulta no es podrà tornar a obrir.",
@@ -6551,6 +6605,7 @@
       "invoicePending": {
         "PURCHASE": "Factura simplificada d’una compra (entrades, vals o La meva Guardiola)",
         "PAYOUT": "Factura d’una liquidació a l’entitat",
+        "ENTITY_DEBT": "Factura de KORUM a l’entitat per un deute (càrrec per devolucions, comissió per un incompliment o comissió de PAYCOMET per una retrocessió)",
         "reason": {
           "ISSUER_MISSING": "falten el NIF o la raó social de KORUM a Configuració",
           "ISSUER_CHANGED": "el NIF de KORUM ha canviat des de la factura original",
@@ -6596,7 +6651,7 @@
       },
       "stuckNoticeReview": {
         "summary": "Donar aquest avís per revisat",
-        "intro": "Aquest avís de PAYCOMET no es pot assentar sol. Comprova’l a PAYCOMET i, si no hi ha res a moure a KORUM, dona’l per revisat: no mou diners, l’avís queda fora de la conciliació i l’alerta deixa de tornar.",
+        "intro": "Aquest avís de PAYCOMET no es pot assentar sol. Comprova’l a PAYCOMET i, si no hi ha res a moure a KORUM, dona’l per revisat: no mou diners, l’avís queda fora de la conciliació i l’alerta deixa de tornar. Si t’equivoques, ho pots desfer a «Avisos de PAYCOMET revisats a mà».",
         "note": "Què has comprovat (sense dades personals)",
         "noteHint": "Entre {min} i {max} caràcters · n’hi ha {count}.",
         "checked": "He comprovat aquest avís a PAYCOMET.",
@@ -7710,7 +7765,7 @@
       },
       "chargebackFee": {
         "title": "Taxa per retrocessió",
-        "hint": "Cost de KORUM, no una tarifa: no canvia la data de «vigents des de» ni s’avisa les entitats."
+        "hint": "És una tarifa: en canviar-la s’avisa qui signa a totes les entitats i es mou la data de «vigents des de». 0 € fins que PAYCOMET digui la seva tarifa."
       },
       "refundFee": {
         "title": "Cost per devolució",
@@ -7853,6 +7908,14 @@
           "FUTURE_DAY": "El dia del correu no pot ser posterior a avui.",
           "REAUTH_REQUIRED": "Per seguretat, torna a confirmar el teu segon factor."
         }
+      },
+      "attachments": {
+        "title": "{count, plural, one {# adjunt} other {# adjunts}}",
+        "open": "Obrir l’adjunt {number} ({kind}, {size} KB)",
+        "newTab": " (s’obre en una pestanya nova)",
+        "image": "imatge",
+        "purged": "Adjunt {number}: esborrat amb el text del missatge.",
+        "hint": "Cada obertura queda a l’auditoria de l’entitat. L’enllaç dura 5 minuts."
       }
     },
     "settings": {
@@ -8605,6 +8668,7 @@
         "claimable": "Va arribar a l’entitat (el que se li pot reclamar)",
         "chargedAt": "Data del cobrament",
         "openedAt": "Retrocessió rebuda",
+        "evidenceDue": "L’entitat envia el que acrediti el pagament fins al",
         "order": "Comanda de PAYCOMET",
         "fee": "Taxa de PAYCOMET assentada",
         "wasInReview": "Va estar en revisió"
@@ -8622,11 +8686,14 @@
         "CLAIMED_FROM_ENTITY": "Es reclama a l’entitat"
       },
       "claimedLine": "Motiu: {reason}. Reclamat:",
+      "claimFeeLine": "Comissió de PAYCOMET reclamada: {fee} + {vat} d’IVA, amb la seva factura.",
+      "korumReasonLine": "Per què ho assumeix KORUM: {reason}.",
       "reasons": {
         "EVENT_NOT_HELD": "L’esdeveniment no es va fer o va ser molt diferent del que s’havia anunciat",
         "PURPOSE_NOT_MET": "Els diners no es van destinar al que descrivia la campanya",
         "MISLEADING_CAMPAIGN": "La campanya donava informació enganyosa",
-        "OTHER_BREACH": "Un altre incompliment de les condicions"
+        "OTHER_BREACH": "Un altre incompliment de les condicions",
+        "DISPUTE_LOST": "Disputa perduda"
       },
       "decision": {
         "label": "Tancar el cas {reference}",
@@ -8638,12 +8705,14 @@
         },
         "hints": {
           "WON": "PAYCOMET ha retornat els diners: ningú no perd res. Marca-ho només quan ho vegis a PAYCOMET.",
-          "ASSUMED_BY_KORUM": "Sense engany ni incompliment de l’entitat: KORUM assumeix la pèrdua.",
-          "CLAIMED_FROM_ENTITY": "Hi va haver engany o incompliment: el que va arribar a la campanya queda com a deute de l’entitat; el que era de KORUM ho assumeix KORUM."
+          "ASSUMED_BY_KORUM": "Només si la disputa es va perdre per una fallada tècnica o de gestió de KORUM, si a l’entitat no li va arribar res d’aquests diners o si l’entitat ja està tancada: KORUM n’assumeix la pèrdua.",
+          "CLAIMED_FROM_ENTITY": "La disputa es va perdre sense cap error de KORUM: el que va arribar a la campanya i la comissió de PAYCOMET per tramitar-lo, amb el seu IVA i la seva factura, queden com a deute de l’entitat. El que era de KORUM ho assumeix KORUM."
         },
         "reason": "Motiu de la reclamació",
         "reasonChoose": "Tria un motiu",
         "reasonMissing": "Tria el motiu de la reclamació.",
+        "korumReason": "Per què ho assumeix KORUM",
+        "korumReasonMissing": "Tria per què ho assumeix KORUM.",
         "explanation": "Explicació",
         "explanationHintEntity": "L’entitat la rep amb el resultat, per correu. Explica en què et bases, sense dades de qui va pagar ni de ningú (ni noms, ni correus, ni telèfons).",
         "explanationHintInternal": "Queda al cas i a l’expedient. A l’entitat no se l’avisa: no li va arribar res d’aquests diners.",
@@ -8667,7 +8736,15 @@
         },
         "reauthLink": "Passar el segon factor",
         "reload": "Recarregar",
-        "explanationUnsafe": "Sense dades personals (correus, telèfons, comptes, DNI) ni enllaços: l’entitat la rep per correu."
+        "explanationUnsafe": "Sense dades personals (correus, telèfons, comptes, DNI) ni enllaços: l’entitat la rep per correu.",
+        "claimParts": {
+          "claimable": "Va arribar a la campanya",
+          "fee": "Comissió de PAYCOMET + IVA",
+          "feeValue": "{fee} + {vat}",
+          "total": "Deute de l’entitat",
+          "withInvoice": "La comissió i el seu IVA surten en una factura de KORUM a l’entitat; el que va arribar a la campanya no porta IVA.",
+          "noFee": "La comissió de PAYCOMET per retrocessió és de 0 € al motor de regles: només es reclama el que va arribar a la campanya, sense IVA ni factura."
+        }
       },
       "back": "← Tornar a la consola",
       "wonUnavailable": "En aquest cas només una part del cobrament ja estava liquidada: la resta es va desfer de campanyes obertes, de la bossa del comerç o dels ingressos de KORUM quan va arribar la retrocessió. Si PAYCOMET retorna els diners, encara no es pot registrar aquí com a disputa guanyada: anota-ho a suport i tanca’l com correspongui.",
@@ -8759,6 +8836,13 @@
         "open": "Tornar a revisar",
         "label": "Tornar a revisar el cas {reference}",
         "intro": "Només si l’entitat ho ha demanat per la bústia prioritària citant la referència (mira-ho a Suport). Es revisa una sola vegada i el cas no es reobre.",
+        "request": "Missatge amb què l’entitat demana la revisió",
+        "requestAttachments": "{count, plural, one {# adjunt} other {# adjunts}}",
+        "requestRead": "Llegir els missatges a Suport",
+        "requestMissing": "Tria el missatge amb què l’entitat demana la revisió.",
+        "requestUntil": "L’entitat encara no ha demanat la revisió de {reference}. Pot demanar-la des de la seva bústia prioritària, citant la referència, fins al {date}.",
+        "requestLate": "L’entitat no va demanar la revisió de {reference} a temps: el termini va acabar el {date}.",
+        "noRequest": "L’entitat no ha demanat la revisió de {reference}.",
         "question": "Què conclou la revisió?",
         "outcomes": {
           "UPHELD": "Es manté",
@@ -8793,7 +8877,10 @@
           "NOTHING_TO_RETURN": "A aquesta entitat ja no li queda res per transferir: el que va pagar ja li va tornar per un contracàrrec.",
           "ALREADY_RETURNED": "Una altra persona ja ha marcat feta aquesta transferència.",
           "STALE": "El que queda per transferir ha canviat (un pagament de l’entitat li va tornar per un contracàrrec). Recarrega i transfereix el que queda.",
-          "ACCOUNT_NOT_VERIFIED": "Els documents de l’entitat no estan verificats: no es transfereix fins que no es verifiquin."
+          "ACCOUNT_NOT_VERIFIED": "Els documents de l’entitat no estan verificats: no es transfereix fins que no es verifiquin.",
+          "REQUEST_NOT_FOUND": "Aquest missatge no és d’aquesta entitat o no cita la referència del cas. Torna a carregar la pàgina.",
+          "REQUEST_LATE": "Aquest missatge va arribar fora dels 15 dies naturals des del tancament: no serveix per demanar la revisió.",
+          "INVOICE_UNAVAILABLE": "No es troba la factura de la comissió de PAYCOMET d’aquest deute per rectificar-la. Revisa les alertes de factures abans de revisar el cas."
         },
         "reauthLink": "Passar el segon factor",
         "reload": "Recarregar",
@@ -8826,12 +8913,14 @@
       "reviewOutside": "L’entitat ja està tancada: si demana que es revisi, es fa fora de la plataforma.",
       "pendingReturns": {
         "title": "Transferències pendents ({count})",
-        "hint": "El que KORUM deu a una entitat després de revisar un contracàrrec a favor seu: el que ja havia pagat d’aquest deute. Es transfereix des del compte de KORUM al compte verificat de l’entitat (el dels seus documents) i es marca aquí amb la referència.",
+        "hint": "El que KORUM deu a una entitat després de revisar una retrocessió a favor seu: el que ja havia pagat d’aquest deute. Es transfereix en 5 a 10 dies feiners des del compte de KORUM al compte verificat de l’entitat (el dels seus documents) i es marca aquí amb la referència.",
         "empty": "No hi ha transferències pendents.",
+        "urgent": "Urgent: venç en 2 dies feiners o menys",
         "fields": {
           "organization": "Entitat",
           "debt": "Deute",
           "reviewedAt": "Revisat",
+          "dueDate": "Fer-la com a molt tard el",
           "returnTotal": "El que va pagar",
           "offset": "Ja li va tornar per un contracàrrec",
           "pending": "Queda per transferir",
@@ -8840,6 +8929,14 @@
         },
         "accountNone": "Sense compte a les seves dades: busca’l als seus documents",
         "accountNotVerified": "Els documents de l’entitat no estan verificats: no transfereixis fins que no els verifiquis a la seva fitxa."
+      },
+      "korumReasons": {
+        "DUPLICATE_CHARGE": "Cobrament duplicat",
+        "PLATFORM_ERROR": "Error de la plataforma",
+        "DEFENSE_NOT_SUBMITTED": "KORUM no va presentar la defensa a temps",
+        "OTHER_KORUM_FAULT": "Una altra fallada tècnica o de gestió de KORUM",
+        "NOTHING_REACHED_ENTITY": "A l’entitat no li va arribar res d’aquests diners",
+        "ENTITY_CLOSED": "L’entitat ja està tancada"
       }
     },
     "debts": {
@@ -8927,6 +9024,7 @@
         "reasonMissing": "Tria el motiu.",
         "hintWriteOff": "Ho perd KORUM i la factura no es toca.",
         "hintReduceClaim": "El que es reclama després d’una retrocessió no porta factura: el que es rebaixa ho assumeix KORUM.",
+        "hintReduceClaimFee": "El que es rebaixa perdona primer la comissió de PAYCOMET que es va reclamar, amb el seu IVA i la seva factura rectificativa (si la factura encara no s’ha emès, només s’emetrà pel que quedi); la resta no porta factura i l’assumeix KORUM.",
         "hintReduceInvoice": "Surt una factura rectificativa pel que es rebaixa, amb el seu IVA.",
         "hintReduceNoInvoice": "La factura d’aquest deute encara no s’ha emès: de moment només es pot deixar de reclamar.",
         "amount": "Import (€)",
@@ -8979,7 +9077,7 @@
       "none": "Ara no s’assenta cap taxa per retrocessió.",
       "current": "Ara: {amount} per retrocessió.",
       "label": "Taxa per retrocessió (€)",
-      "fieldHint": "El que PAYCOMET cobra per cada retrocessió. S’assenta com a cost de KORUM amb cadascuna que arribi des que es desa; no canvia el que ja s’ha assentat ni el que paguen les entitats.",
+      "fieldHint": "El que PAYCOMET cobra per cada retrocessió. Des que es desa, s’assenta com a cost de KORUM amb cada una que arribi i, si la disputa es perd i l’assumeix l’entitat, se li reclama amb el seu IVA a sobre i la seva factura. No canvia el que ja s’ha assentat.",
       "error": "Escriu un import entre 0 i {max}, amb dos decimals com a màxim.",
       "save": "Desar la taxa",
       "saving": "Desant…",
@@ -9137,6 +9235,37 @@
       "savedNone": "Llindars propis trets: segueix els generals.",
       "save": "Desa els llindars",
       "saving": "Desant…"
+    },
+    "reviewedNotices": {
+      "title": "Avisos de PAYCOMET revisats a mà",
+      "intro": "Els més recents que es van donar per revisats sense assentar-se. Si un es va revisar per error, desfés-ho: torna a assentar-se al moment i, si torna a fallar, la seva alerta s’obre una altra vegada.",
+      "empty": "No hi ha cap avís revisat a mà.",
+      "kind": {
+        "CHARGEBACK": "Retrocessió de la comanda {order}",
+        "REFUND": "Devolució de la comanda {order}"
+      },
+      "noOrder": "sense comanda",
+      "dates": "Rebut el {received} · revisat el {reviewed}",
+      "noteLine": "Nota de la revisió: {note}",
+      "undo": "Desfer la revisió",
+      "undoIntro": "L’avís deixa d’estar revisat i es torna a assentar al moment, com si PAYCOMET l’enviés de nou. La revisió anterior queda a l’auditoria.",
+      "note": "Per què la desfàs (sense dades personals)",
+      "noteHint": "Entre {min} i {max} caràcters · en portes {count}.",
+      "save": "Desfer i tornar a assentar",
+      "saving": "Desfent…",
+      "done": {
+        "APPLIED": "Revisió desfeta: l’avís s’ha assentat.",
+        "FLAGGED": "Revisió desfeta, però l’avís sembla una segona devolució de la mateixa comanda: no s’ha assentat. Comprova-ho a PAYCOMET i revisa’n l’alerta.",
+        "FAILED": "Revisió desfeta, però l’avís torna a fallar: la seva alerta torna a estar oberta amb el motiu.",
+        "UNREADABLE": "Revisió desfeta, però l’avís no es pot llegir per assentar-lo: la seva alerta torna a estar oberta."
+      },
+      "reauthLink": "Tornar a posar el codi",
+      "result": {
+        "FAILED": "No s’ha pogut desfer. Torna-ho a provar.",
+        "INVALID": "Revisa la nota: entre 10 i 600 caràcters, sense correus, telèfons, comptes ni documents d’identitat.",
+        "NOT_REVIEWED": "Aquest avís ja no està revisat: una altra persona en va desfer la revisió. Torna a carregar la pàgina.",
+        "REAUTH_REQUIRED": "El teu codi de verificació ha caducat."
+      }
     }
   },
   "forbidden": {
@@ -11247,6 +11376,8 @@
         "panel_dossier_denied": "Descàrrega d’un expedient en PDF denegada",
         "panel_sponsor_invoice_denied": "Pujada o obertura de la factura d’un comerç denegada",
         "panel_exempt_evidence_denied": "Intent denegat de pujar o obrir el justificant d’una campanya al 0 %",
+        "panel_support_attachment_denied": "Pujada d’un adjunt de la bústia rebutjada",
+        "admin_support_attachment_denied": "Obertura d’un adjunt de la bústia denegada a la consola",
         "panel_debt_receipt_denied": "Penalització: descàrrega del seu justificant denegada",
         "panel_zero_balance_denied": "Descàrrega del certificat de saldo zero denegada"
       },
@@ -11425,6 +11556,7 @@
         "partial_refund_reviewed": "Revisió d’una devolució de vals que estava retinguda",
         "partial_refund_reviewed_internal": "Nota de la revisió d’una devolució parcial retinguda (només KORUM)",
         "notice_reviewed": "Avís de PAYCOMET revisat a mà",
+        "notice_review_undone": "Revisió d’un avís de PAYCOMET desfeta",
         "refund_notice_repeated": "Avís de devolució repetit, per revisar a mà"
       },
       "selfboost": {
@@ -11513,7 +11645,9 @@
         "korum_message_created": "Consulta de l’entitat a KORUM",
         "platform_answered": "KORUM va respondre una consulta",
         "ticket_answered": "L’entitat va respondre una consulta",
-        "ticket_created": "Consulta rebuda"
+        "ticket_created": "Consulta rebuda",
+        "attachment_uploaded": "Adjunt pujat a la bústia prioritària",
+        "attachment_opened": "Adjunt de la bústia prioritària obert"
       },
       "settings": {
         "connection_tested": "Connexió amb un proveïdor provada",
@@ -11918,6 +12052,7 @@
         "ORG_CLAIMS_RECEIVABLE": "Actiu: imports reclamats a l’entitat després d’una retrocessió",
         "ORG_DEBT_WRITE_OFFS": "Despesa: deutes d’entitats que KORUM deixa de reclamar",
         "CHARGEBACK_FEES_EXPENSE": "Despesa: taxes de PAYCOMET per retrocessions",
+        "CHARGEBACK_FEES_RECOVERED": "Ingrés de KORUM: comissió de PAYCOMET d’una retrocessió perduda que paga l’entitat (sense el seu IVA)",
         "REFUND_FEES_EXPENSE": "Despesa: cost de PAYCOMET per devolucions",
         "ORG_CHARGES_RECEIVABLE": "Actiu: el que l’entitat deu per les devolucions que va provocar",
         "REFUND_FEES_RECOVERED": "Ingrés de KORUM: cost de les devolucions que paga l’entitat que les provoca (sense el seu IVA)",
@@ -12344,7 +12479,8 @@
       "SPONSOR_FEE": "Gestió de l’aportació del comerç",
       "REFUNDED_DIGITAL_FEE": "Despeses de gestió digital retornades a qui va comprar",
       "REFUNDED_GATEWAY_FEE": "Cost de la passarel·la de pagament (PAYCOMET) del que s’ha retornat",
-      "REFUND_COST": "Cost de les devolucions (PAYCOMET)"
+      "REFUND_COST": "Cost de les devolucions (PAYCOMET)",
+      "CHARGEBACK_FEE": "Comissió de PAYCOMET per una retrocessió"
     },
     "totals": "Totals",
     "base": "Base imposable",

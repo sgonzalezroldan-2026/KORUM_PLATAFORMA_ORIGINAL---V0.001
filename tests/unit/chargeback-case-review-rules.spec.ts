@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addBusinessDays,
+  businessDaysLeft,
   chargebackReviewLines,
+  citesCase,
+  evidenceDueDate,
+  requestInTime,
+  reviewRequestDeadline,
+  reviewReturnDueDate,
+  reviewReturnSeverity,
   chargebackReviewSchema,
   inFavorFigures,
   isValidReviewReturnReference,
@@ -63,6 +71,21 @@ describe('asientos de la revisión y de la transferencia', () => {
     expect(() => chargebackReviewLines({ organizationId: ORG, forgivenCents: -1, returnCents: 5 })).toThrow(RangeError);
   });
 
+  it('con la tasa ya dada de baja como pérdida (dejada de reclamar), deshacerla en la revisión devuelve esa pérdida y el asiento cuadra (decisión 225)', () => {
+    const fee = [{ kind: 'CHARGEBACK_FEE' as const, baseAmountCents: 100, taxAmountCents: 21, totalAmountCents: 121 }];
+    // Nada que perdonar ni devolver, pero la tasa sigue como ingreso: deja de serlo y la pérdida que se apuntó al dejar de reclamarla vuelve.
+    expect(chargebackReviewLines({ organizationId: ORG, forgivenCents: 0, returnCents: 0, feeReversed: fee })).toEqual([
+      { account: 'CHARGEBACK_FEES_RECOVERED', direction: 'DEBIT', amountCents: 100, organizationId: ORG },
+      { account: 'TAX_PAYABLE_VAT', direction: 'DEBIT', amountCents: 21, organizationId: ORG },
+      { account: 'CHARGEBACK_LOSSES', direction: 'CREDIT', amountCents: 121, organizationId: ORG }
+    ]);
+    // Perdonar menos que la tasa: la diferencia sale de las pérdidas, al haber.
+    const lines = chargebackReviewLines({ organizationId: ORG, forgivenCents: 50, returnCents: 0, feeReversed: fee });
+    expect(lines).toContainEqual({ account: 'CHARGEBACK_LOSSES', direction: 'CREDIT', amountCents: 71, organizationId: ORG });
+    const total = (direction: 'DEBIT' | 'CREDIT') => lines.filter((line) => line.direction === direction).reduce((sum, line) => sum + line.amountCents, 0);
+    expect(total('DEBIT')).toBe(total('CREDIT'));
+  });
+
   it('la transferencia sale de los fondos de KORUM hacia la entidad, siempre por más de 0', () => {
     expect(reviewReturnLines(ORG, 1_500)).toEqual([
       { account: 'ORG_REVIEW_RETURNS_PAYABLE', direction: 'DEBIT', amountCents: 1_500, organizationId: ORG },
@@ -93,12 +116,14 @@ describe('lo que queda por transferir y el contracargo de un pago de esa deuda',
 });
 
 describe('lo que manda la consola', () => {
-  it('la revisión solo admite sus dos resultados y una explicación sin datos personales', () => {
-    expect(chargebackReviewSchema.safeParse({ outcome: 'IN_FAVOR', explanation: EXPLANATION }).success).toBe(true);
-    expect(chargebackReviewSchema.safeParse({ outcome: 'UPHELD', explanation: EXPLANATION }).success).toBe(true);
-    expect(chargebackReviewSchema.safeParse({ outcome: 'WON', explanation: EXPLANATION }).success).toBe(false);
-    expect(chargebackReviewSchema.safeParse({ outcome: 'IN_FAVOR', explanation: 'Escribid a ana@ejemplo.es para más detalles del caso.' }).success).toBe(false);
-    expect(chargebackReviewSchema.safeParse({ outcome: 'IN_FAVOR', explanation: EXPLANATION, organizationId: 'otra' }).success).toBe(false);
+  it('la revisión solo admite sus dos resultados, una explicación sin datos personales y el mensaje con el que se pidió (decisión 226)', () => {
+    expect(chargebackReviewSchema.safeParse({ outcome: 'IN_FAVOR', explanation: EXPLANATION, requestTicketId: 12 }).success).toBe(true);
+    expect(chargebackReviewSchema.safeParse({ outcome: 'UPHELD', explanation: EXPLANATION, requestTicketId: 12 }).success).toBe(true);
+    expect(chargebackReviewSchema.safeParse({ outcome: 'UPHELD', explanation: EXPLANATION }).success).toBe(false);
+    expect(chargebackReviewSchema.safeParse({ outcome: 'UPHELD', explanation: EXPLANATION, requestTicketId: 0 }).success).toBe(false);
+    expect(chargebackReviewSchema.safeParse({ outcome: 'WON', explanation: EXPLANATION, requestTicketId: 12 }).success).toBe(false);
+    expect(chargebackReviewSchema.safeParse({ outcome: 'IN_FAVOR', explanation: 'Escribid a ana@ejemplo.es para más detalles del caso.', requestTicketId: 12 }).success).toBe(false);
+    expect(chargebackReviewSchema.safeParse({ outcome: 'IN_FAVOR', explanation: EXPLANATION, requestTicketId: 12, organizationId: 'otra' }).success).toBe(false);
   });
 
   it('la transferencia lleva su referencia sencilla y lo que quedaba por devolver al hacerla', () => {
@@ -121,5 +146,46 @@ describe('lo que manda la consola', () => {
     expect(reviewReturnSchema.safeParse({ reference: 'TRF-1', expectedPendingCents: 0 }).success).toBe(false);
     expect(reviewReturnSchema.safeParse({ reference: 'TRF-1', expectedPendingCents: 1.5 }).success).toBe(false);
     expect(reviewReturnSchema.safeParse({ reference: 'x'.repeat(65), expectedPendingCents: 100 }).success).toBe(false);
+  });
+});
+
+describe('Sprint 5.20c3d · plazos de los contracargos (decisiones 226 y 227)', () => {
+  it('la fecha para enviar documentos son 5 días naturales desde el aviso, en la hora de España', () => {
+    expect(evidenceDueDate(new Date('2026-12-09T10:00:00Z'))).toBe('2026-12-14');
+    // A las 23:30 del 31 de diciembre en UTC ya es 1 de enero en España.
+    expect(evidenceDueDate(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-06');
+  });
+
+  it('la revisión se pide hasta las 23:59 de España del día 15 desde el cierre, nunca antes del cierre', () => {
+    const resolvedAt = new Date('2026-12-09T10:00:00Z');
+    expect(reviewRequestDeadline(resolvedAt)).toBe('2026-12-24');
+    expect(requestInTime(resolvedAt, new Date('2026-12-24T22:58:00Z'))).toBe(true);
+    // Hasta el último segundo del día, como la base (que compara con el comienzo del día siguiente).
+    expect(requestInTime(resolvedAt, new Date('2026-12-24T22:59:30Z'))).toBe(true);
+    expect(requestInTime(resolvedAt, new Date('2026-12-24T23:00:00Z'))).toBe(false);
+    expect(requestInTime(resolvedAt, new Date('2026-12-24T23:01:00Z'))).toBe(false);
+    expect(requestInTime(resolvedAt, new Date('2026-12-09T09:59:00Z'))).toBe(false);
+  });
+
+  it('el mensaje cita la referencia exacta del caso, en mayúsculas o minúsculas', () => {
+    expect(citesCase('Revisión del contracargo CB-12, por favor', 12)).toBe(true);
+    expect(citesCase('cb-12', 12)).toBe(true);
+    expect(citesCase('CB-123', 12)).toBe(false);
+    expect(citesCase('XCB-12', 12)).toBe(false);
+    expect(citesCase('Sin referencia', 12)).toBe(false);
+  });
+
+  it('los días hábiles cuentan de lunes a viernes; la transferencia vence a los 10 y es crítica con 2 o menos', () => {
+    // Miércoles 9 de diciembre de 2026 + 10 días hábiles = miércoles 23.
+    expect(addBusinessDays('2026-12-09', 10)).toBe('2026-12-23');
+    // Viernes + 1 = lunes.
+    expect(addBusinessDays('2026-12-11', 1)).toBe('2026-12-14');
+    expect(businessDaysLeft('2026-12-11', '2026-12-14')).toBe(1);
+    expect(businessDaysLeft('2026-12-24', '2026-12-23')).toBe(0);
+    const reviewedAt = new Date('2026-12-09T10:00:00Z');
+    expect(reviewReturnDueDate(reviewedAt)).toBe('2026-12-23');
+    expect(reviewReturnSeverity(reviewedAt, new Date('2026-12-10T10:00:00Z'))).toBe('WARNING');
+    expect(reviewReturnSeverity(reviewedAt, new Date('2026-12-21T10:00:00Z'))).toBe('CRITICAL');
+    expect(reviewReturnSeverity(reviewedAt, new Date('2026-12-28T10:00:00Z'))).toBe('CRITICAL');
   });
 });

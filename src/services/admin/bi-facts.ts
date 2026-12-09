@@ -31,6 +31,9 @@ export const REAL_REVENUE_ACCOUNTS: readonly LedgerAccount[] = [
   'CHARGEBACK_LOSSES',
   // Tasas de PAYCOMET por cada contracargo (Sprint 5.19b, decisión 72): cuentan con los contracargos; su medida aparte, en «Coste de devolver» (Sprint 5.20a3).
   'CHARGEBACK_FEES_EXPENSE',
+  // La comisión de PAYCOMET que se reclama a la entidad con un contracargo perdido (Sprint 5.20c3d, decisión 225), sin IVA: rebaja ese coste, como el cargo por
+  // las devoluciones rebaja el de devolver. Si se rebaja o se revisa a su favor, el asiento la saca de nuevo y vuelve a ser coste.
+  'CHARGEBACK_FEES_RECOVERED',
   // Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175): coste ya gastado de la iniciativa, como el Auto-Impulso y los contracargos.
   'REFUND_FEES_EXPENSE',
   // Lo que paga la entidad por las devoluciones que provoca (Sprint 5.20b2, decisión 179): rebaja ese coste. La gestión devuelta que vuelve a cobrar y la pasarela
@@ -181,6 +184,7 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
         break;
       case 'CHARGEBACK_LOSSES':
       case 'CHARGEBACK_FEES_EXPENSE':
+      case 'CHARGEBACK_FEES_RECOVERED':
         row.chargebacks -= signed;
         break;
       case 'REFUND_FEES_EXPENSE':

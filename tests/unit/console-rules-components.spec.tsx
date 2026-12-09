@@ -404,7 +404,8 @@ describe('QA-A04 · bandeja de soporte de KORUM', () => {
     resolvedAt: null,
     canNotify: true,
     accountName: null,
-    rectification: null
+    rectification: null,
+    attachments: []
   };
   const card = (overrides: Partial<ConsoleTicket> = {}) => renderAll(<ol><SupportTicketCard ticket={{ ...TICKET, ...overrides }} /></ol>);
 
@@ -417,6 +418,26 @@ describe('QA-A04 · bandeja de soporte de KORUM', () => {
     unmount();
     card({ orgSlug: null });
     expect(screen.queryByTestId('ticket-open-panel')).toBeNull();
+  });
+
+  it('los adjuntos de una entidad se abren por su ruta, uno a uno; el borrado con el texto se dice sin enlace (Sprint 5.20c3d)', () => {
+    const { unmount } = card();
+    expect(screen.queryByTestId('ticket-attachments')).toBeNull();
+    unmount();
+    card({
+      fromOrganization: true,
+      attachments: [
+        { fileId: 'clfileaaaaaaaaaaaaaaaaaaaa', mimeType: 'application/pdf', sizeBytes: 204_800, purged: false },
+        { fileId: 'clfilebbbbbbbbbbbbbbbbbbbb', mimeType: 'image/jpeg', sizeBytes: 50_000, purged: true }
+      ]
+    });
+    const box = screen.getByTestId('ticket-attachments');
+    expect(box).toHaveTextContent('2 adjuntos');
+    const link = screen.getByTestId('ticket-attachment-clfileaaaaaaaaaaaaaaaaaaaa');
+    expect(link).toHaveAttribute('href', '/api/admin/soporte-adjunto/clfileaaaaaaaaaaaaaaaaaaaa');
+    expect(link).toHaveTextContent('Abrir el adjunto 1 (PDF, 200 KB)');
+    expect(screen.queryByTestId('ticket-attachment-clfilebbbbbbbbbbbbbbbbbbbb')).toBeNull();
+    expect(box).toHaveTextContent('Adjunto 2: borrado con el texto del mensaje.');
   });
 
   it('tras contestar sin cerrar, el foco va al título de la propia consulta (no pierde su sitio); si la cierra, al titular de las que esperan', async () => {

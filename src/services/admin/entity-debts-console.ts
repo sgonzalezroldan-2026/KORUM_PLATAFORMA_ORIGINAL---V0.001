@@ -1,6 +1,7 @@
 import { chargebackReference } from '@/core/finance/chargeback-review-rules';
 import { debtBlocksPublishing, debtReference, debtStage, displayedDebtStage, fullCollectionAt, fullCollectionShownFrom, governingDebt, type DebtAdjustReason, type DebtRules, type DebtStage } from '@/core/finance/entity-debt-rules';
 import { breachHasInvoice } from '@/core/finance/entity-breach-debt-rules';
+import { debtsWithPendingInvoice } from '@/services/invoicing/chargeback-fee-invoice';
 import type { EntityBreachKind, EntityBreachReason, EntityDebtMovementKind, EntityDebtOrigin } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 import { loadGlobalDebtRules } from '@/services/debts/entity-debts';
@@ -87,6 +88,7 @@ const ROW_SELECT = {
   breachCapCents: true,
   entityRefundCharge: { select: { invoices: { where: { invoiceType: 'F1' as const }, select: { invoiceNumber: true }, take: 1 } } },
   invoices: { where: { invoiceType: 'F1' as const }, select: { invoiceNumber: true }, take: 1 },
+  chargebackCase: { select: { claimFeeCents: true } },
   movements: { orderBy: { id: 'asc' as const }, select: { kind: true, amountCents: true, createdAt: true, reason: true, payoutId: true, fundPayoutId: true, invoice: { select: { invoiceNumber: true } }, debtPayment: { select: { paycometOrder: true } } } }
 } as const;
 
@@ -104,6 +106,8 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
     const oldest = governingDebt(open.filter((row) => row.organizationId === organizationId));
     if (oldest) governing.set(organizationId, { stage: debtStage(oldest, now), fullAt: fullCollectionAt(oldest) });
   }
+  // La tasa de un contracargo lleva factura si ya se emitió o si sigue pendiente de emitir (no si se rebajó entera mientras esperaba).
+  const pendingFeeInvoices = await debtsWithPendingInvoice(db, [...open, ...settled].filter((row) => row.origin === 'CHARGEBACK_CLAIM' && row.invoices.length === 0).map((row) => row.id));
   const view = (row: Row): DebtConsoleRow => {
     const entity = row.settledAt === null ? governing.get(row.organizationId) : undefined;
     return {
@@ -124,7 +128,8 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
     blocksPublishing: debtBlocksPublishing(row, now),
     blockLifted: row.publishBlockLiftedAt !== null,
     settledAt: row.settledAt?.toISOString() ?? null,
-    invoiced: row.origin === 'REFUND_CHARGE' || (row.origin === 'BREACH' && breachHasInvoice(row.breachKind)),
+    // Lo reclamado tras un contracargo lleva factura si incluye la tasa de PAYCOMET (Sprint 5.20c3d, decisión 225): su número o «Pendiente de emitir».
+    invoiced: row.origin === 'REFUND_CHARGE' || (row.origin === 'BREACH' && breachHasInvoice(row.breachKind)) || (row.origin === 'CHARGEBACK_CLAIM' && (row.chargebackCase?.claimFeeCents ?? 0) > 0 && (row.invoices.length > 0 || pendingFeeInvoices.has(row.id))),
     invoiceNumber: row.entityRefundCharge?.invoices[0]?.invoiceNumber ?? row.invoices[0]?.invoiceNumber ?? null,
     breach:
       row.origin === 'BREACH' && row.breachKind && row.breachReason && row.breachExplanation

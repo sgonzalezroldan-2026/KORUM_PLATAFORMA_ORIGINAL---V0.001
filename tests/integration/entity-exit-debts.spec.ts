@@ -339,7 +339,7 @@ describe('QA-PAY28b · baja operativa hasta quedar a 0 (decisión 216)', () => {
     await runEntityLifecycle(db, new Date(), 50);
     expect((await exitOf(context.organization.id)).operationalAt).not.toBeNull();
     const { actor } = await verifiedSuperadmin(db, new Date(), 'chargeback.resolve');
-    await resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', explanation: EXPLANATION });
+    await resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', korumReason: 'DEFENSE_NOT_SUBMITTED', explanation: EXPLANATION });
     await runEntityLifecycle(db, new Date(), 50);
     expect((await exitOf(context.organization.id)).status).toBe('DOWNLOAD_WINDOW');
   });
@@ -413,8 +413,8 @@ describe('QA-PAY28b · una entidad ya cerrada (decisión 217)', () => {
     const claim = resolveChargebackCase(db, actor, opened.id, { outcome: 'CLAIMED_FROM_ENTITY', reason: 'EVENT_NOT_HELD', explanation: 'La actividad no se hizo y la familia reclamó a su banco.' });
     await expect(claim).rejects.toBeInstanceOf(ChargebackDecisionError);
     await expect(claim).rejects.toMatchObject({ reason: 'OUTCOME_NOT_ALLOWED' });
-    await resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', explanation: EXPLANATION });
-    expect(await db.chargebackCase.findUniqueOrThrow({ where: { id: opened.id } })).toMatchObject({ status: 'RESOLVED', outcome: 'ASSUMED_BY_KORUM' });
+    await resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', korumReason: 'ENTITY_CLOSED', explanation: EXPLANATION });
+    expect(await db.chargebackCase.findUniqueOrThrow({ where: { id: opened.id } })).toMatchObject({ status: 'RESOLVED', outcome: 'ASSUMED_BY_KORUM', korumReason: 'ENTITY_CLOSED' });
     expect(await db.entityDebt.count({ where: { organizationId: context.organization.id, settledAt: null } })).toBe(0);
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });

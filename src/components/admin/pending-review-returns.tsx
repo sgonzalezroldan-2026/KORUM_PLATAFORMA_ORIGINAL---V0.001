@@ -6,10 +6,12 @@ import type { PendingReviewReturnView } from '@/services/admin/chargeback-case-r
 import { ReviewReturnTransfer } from './chargeback-review';
 
 const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
+const DAY = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
 
 /**
  * Las transferencias que KORUM debe a una entidad tras revisar un contracargo a su favor (Sprint 5.20c3c, N35): lo que pagó, lo que su banco ya le devolvió, lo
- * que falta transferir y su cuenta verificada a medias, para reconocerla (la entera está en sus documentos). Debajo de cada una, marcarla hecha.
+ * que falta transferir y su cuenta verificada a medias, para reconocerla (la entera está en sus documentos). Debajo de cada una, marcarla hecha. Desde el Sprint
+ * 5.20c3d, con su fecha límite (10 días hábiles, decisión 227), marcada como urgente cuando quedan 2 o menos.
  */
 export async function PendingReviewReturns({ items, locale }: { items: PendingReviewReturnView[]; locale: Locale }) {
   const [t, format] = await Promise.all([getTranslations({ locale, namespace: 'admin.chargebacks.pendingReturns' }), getFormatter({ locale })]);
@@ -38,6 +40,13 @@ export async function PendingReviewReturns({ items, locale }: { items: PendingRe
             <div>
               <dt className="font-bold text-varsity-navy">{t('fields.reviewedAt')}</dt>
               <dd>{format.dateTime(new Date(item.reviewedAt), TIME)}</dd>
+            </div>
+            <div>
+              <dt className="font-bold text-varsity-navy">{t('fields.dueDate')}</dt>
+              <dd className={item.urgent ? 'font-bold text-red-900' : undefined} data-testid={`review-return-due-${item.reviewId}`}>
+                {format.dateTime(new Date(`${item.dueDate}T12:00:00Z`), DAY)}
+                {item.urgent ? <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-900 ring-1 ring-red-700/40">{t('urgent')}</span> : null}
+              </dd>
             </div>
             <div>
               <dt className="font-bold text-varsity-navy">{t('fields.returnTotal')}</dt>

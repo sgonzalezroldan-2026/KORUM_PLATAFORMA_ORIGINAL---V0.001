@@ -1,3 +1,4 @@
+import { evidenceDueDate } from '@/core/finance/chargeback-case-review-rules';
 import { chargebackFeeLines, claimableCentsOf, KORUM_SHARE_ACCOUNTS, type ChargebackCaseKindKey } from '@/core/finance/chargeback-review-rules';
 import { postJournal } from '@/core/finance/ledger.service';
 import { PAYIN_KINDS } from '@/core/finance/payment-journals';
@@ -107,7 +108,7 @@ export async function openChargebackCaseInTx(
   const sent = claimableCents > 0 && (await isDelivered(tx, caseOrigin({ ...contribution, fromEscrow: input.fromEscrow, contribution })));
   const asked =
     claimableCents > 0 &&
-    (await notifySigners(tx, contribution.organizationId, 'chargeback.caseOpened', `case:${created.id}`, { caseId: created.id, initiativeId: contribution.initiativeId, contributionId: contribution.id, amountCents: claimableCents, chargedAt: chargedAt.toISOString(), sent })) > 0;
+    (await notifySigners(tx, contribution.organizationId, 'chargeback.caseOpened', `case:${created.id}`, { caseId: created.id, initiativeId: contribution.initiativeId, contributionId: contribution.id, amountCents: claimableCents, chargedAt: chargedAt.toISOString(), sent, evidenceDue: evidenceDueDate(at) })) > 0;
   if (asked) await tx.chargebackCase.update({ where: { id: created.id }, data: { entityAskedAt: at } });
   await writeAudit(tx, {
     actorType: 'WEBHOOK',

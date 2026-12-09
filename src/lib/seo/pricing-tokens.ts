@@ -27,6 +27,8 @@ export function pricingTokens(pricing: PublicPricing, locale: MoneyLocale): Pric
     gatewayRate: formatBps(pricing.gatewayPctBps, locale),
     gatewayFixed: formatCents(pricing.gatewayFixedCents, locale),
     refundFee: formatCents(pricing.refundFeeCents, locale),
+    // Sprint 5.20c3d (decisión 231): la comisión de PAYCOMET por contracargo, sin IVA (la página dice que se cobra con su IVA encima).
+    chargebackFee: formatCents(pricing.chargebackFeeCents, locale),
     ticketFixed: formatCents(pricing.ticketFeeFixedCents, locale),
     ticketRate: formatBps(pricing.ticketFeeBps, locale),
     voucherFixed: formatCents(pricing.voucherFeeFixedCents, locale),

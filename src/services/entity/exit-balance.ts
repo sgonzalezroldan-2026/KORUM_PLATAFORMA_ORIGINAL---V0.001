@@ -1,5 +1,6 @@
 import { DEBT_PAYMENT_PENDING_MINUTES } from '@/core/finance/entity-debt-payment-rules';
 import { naturalBalance } from '@/core/finance/ledger-accounts';
+import { vatOnTopOf } from '@/core/finance/vat';
 import { ENTITY_MONEY_ACCOUNTS, exitBalanceIsClear, OPEN_EXIT_STATUSES, RUNNING_INITIATIVE_STATUSES, type ExitBalance } from '@/core/entity/standing-rules';
 import type { Db } from '@/lib/db';
 import { CHARGED_REFUND_FILTER } from '@/services/payments/entity-charge';
@@ -26,7 +27,8 @@ const unbornChargesOf = (db: Db, organizationId: string) =>
  *
  * - **Deudas:** las que no están saldadas, con lo que queda de cada una (`outstandingCents`, que lleva la base).
  * - **Contracargos abiertos:** solo los casos en que algo de ese dinero llegó a la entidad (`claimableCents > 0`), que son los únicos que KORUM le puede reclamar
- *   al cerrarlos (condiciones §7.4). Un caso que no le afecta (un cobro ya devuelto) no la retiene.
+ *   al cerrarlos (condiciones §7.4). Un caso que no le afecta (un cobro ya devuelto) no la retiene. Lo que se le podría reclamar incluye, desde el Sprint 5.20c3d
+ *   (decisión 225), la tasa de PAYCOMET de cada caso con su IVA encima, como al cerrarlo.
  * - **Pagos de deuda que aún se mueven:** uno empezado hace menos de `DEBT_PAYMENT_PENDING_MINUTES` minutos en la página de PAYCOMET (su aviso puede llegar en
  *   cualquier momento), o lo que sobró de uno ya cobrado que la plataforma aún tiene que devolver a su medio de pago.
  * - **Cargos por nacer:** las ventas devueltas o canceladas cuyo cargo por las devoluciones aún no ha nacido (`unbornChargesOf`).
@@ -36,7 +38,7 @@ const unbornChargesOf = (db: Db, organizationId: string) =>
 export async function loadExitBalance(db: Db, organizationId: string, now: Date = new Date()): Promise<ExitBalance> {
   const debts = await db.entityDebt.aggregate({ where: { organizationId, settledAt: null }, _sum: { outstandingCents: true }, _count: { _all: true } });
   const oldestDebt = debts._count._all > 0 ? await db.entityDebt.findFirst({ where: { organizationId, settledAt: null }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: { id: true } }) : null;
-  const cases = await db.chargebackCase.aggregate({ where: { organizationId, status: 'OPEN', claimableCents: { gt: 0 } }, _sum: { claimableCents: true }, _count: { _all: true } });
+  const cases = await db.chargebackCase.findMany({ where: { organizationId, status: 'OPEN', claimableCents: { gt: 0 } }, select: { claimableCents: true, feeCents: true } });
   const startedSince = new Date(now.getTime() - DEBT_PAYMENT_PENDING_MINUTES * 60_000);
   const paymentsInFlight = await db.entityDebtPayment.count({
     where: {
@@ -52,8 +54,8 @@ export async function loadExitBalance(db: Db, organizationId: string, now: Date 
     debtCents: debts._sum.outstandingCents ?? 0,
     debts: debts._count._all,
     oldestDebtId: oldestDebt?.id ?? null,
-    openCases: cases._count._all,
-    openCaseCents: cases._sum.claimableCents ?? 0,
+    openCases: cases.length,
+    openCaseCents: cases.reduce((sum, row) => sum + row.claimableCents + row.feeCents + vatOnTopOf(row.feeCents), 0),
     paymentsInFlight,
     chargesPending
   };

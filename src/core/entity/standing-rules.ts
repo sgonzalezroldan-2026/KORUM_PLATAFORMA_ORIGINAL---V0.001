@@ -157,6 +157,8 @@ export const SUSPENSION_EXCEPTION_ACTIONS = [
   'studio.discard',
   'support.ticket_answer',
   'support.korum_message',
+  // Los adjuntos del buzón prioritario (Sprint 5.20c3d, decisión 226): lo que acredita un pago disputado se envía también suspendida, como el mensaje.
+  'support.attachment_upload',
   'kyb.identity_update',
   // El domicilio fiscal es un dato del titular que se pide para enviar los documentos (Sprint 5.20b, decisión 183): se completa también suspendida, como ellos.
   'organization.fiscal_address_update',

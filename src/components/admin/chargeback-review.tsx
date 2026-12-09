@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useId, useState, useTransition, type FormEvent, type ReactNode } from 'react';
 import { markReviewReturnAction, reviewChargebackCaseAction, type ChargebackReviewActionResult, type ReviewReturnActionResult } from '@/app/[locale]/(superadmin)/admin/contracargos/actions';
 import { primaryButton } from '@/components/auth/auth-ui';
@@ -12,9 +12,12 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { isLocale, type Locale } from '@/i18n/routing';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import { useFocusPainted } from '@/lib/use-focus-painted';
+import type { ReviewRequestView } from '@/services/admin/chargeback-review-requests';
 
 /** Motivos que recargar no arregla: lo escrito, una cuenta sin verificar (se verifica en la ficha de la entidad) o un caso que no se puede revisar. */
-const NOT_FIXED_BY_RELOAD: ReadonlySet<string> = new Set(['INVALID', 'ACCOUNT_NOT_VERIFIED', 'ENTITY_CLOSED', 'NOT_CLAIMED']);
+const NOT_FIXED_BY_RELOAD: ReadonlySet<string> = new Set(['INVALID', 'ACCOUNT_NOT_VERIFIED', 'ENTITY_CLOSED', 'NOT_CLAIMED', 'REQUEST_LATE']);
+const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
+const DAY = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
 
 /**
  * Lo que se dice al fallar una de las dos acciones: el motivo, volver a pasar el segundo factor, recargar si otra persona ya lo hizo o algo cambió, o ir a la
@@ -68,9 +71,26 @@ function ActionError({ result, failed, testId, entityHref }: { result: Chargebac
 
 /**
  * Volver a revisar un contracargo cerrado que se reclamó a la entidad (Sprint 5.20c3c, N35), una sola vez: se mantiene o a favor de la entidad, con lo que
- * movería cada respuesta a la vista y una explicación que recibe la entidad (sin datos personales ni enlaces). Pide el segundo factor reciente.
+ * movería cada respuesta a la vista y una explicación que recibe la entidad (sin datos personales ni enlaces). Pide el segundo factor reciente. Desde el Sprint
+ * 5.20c3d (decisión 226), solo a petición de la entidad: se elige el mensaje del buzón prioritario con el que la pidió (cita la referencia y llegó en los 15 días
+ * naturales desde el cierre); sin ninguno, se dice hasta cuándo puede pedirla o que el plazo ya terminó.
  */
-export function ChargebackReviewForm({ caseId, reference, preview }: { caseId: number; reference: string; preview: { forgivenCents: number; returnCents: number } | null }) {
+export function ChargebackReviewForm({
+  caseId,
+  reference,
+  preview,
+  requests,
+  deadline,
+  today
+}: {
+  caseId: number;
+  reference: string;
+  preview: { forgivenCents: number; returnCents: number } | null;
+  requests: ReviewRequestView[];
+  deadline: string | null;
+  today: string;
+}) {
+  const format = useFormatter();
   const t = useTranslations('admin.chargebacks.review');
   const current = useLocale();
   const locale: Locale = isLocale(current) ? current : 'es';
@@ -80,6 +100,7 @@ export function ChargebackReviewForm({ caseId, reference, preview }: { caseId: n
   const id = useId();
   const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<ChargebackReviewOutcomeKey | null>(null);
+  const [requestId, setRequestId] = useState<number | null>(requests.length === 1 ? (requests[0]?.id ?? null) : null);
   const [explanation, setExplanation] = useState('');
   const [result, setResult] = useState<ChargebackReviewActionResult | null>(null);
   const [failed, setFailed] = useState(false);
@@ -90,6 +111,15 @@ export function ChargebackReviewForm({ caseId, reference, preview }: { caseId: n
   const explanationShort = explanationLength(normalized) < CHARGEBACK_EXPLANATION_MIN;
   const explanationUnsafe = !explanationShort && explanationIsUnsafe(normalized);
   const explanationError = showErrors && (explanationShort || explanationUnsafe);
+
+  if (requests.length === 0) {
+    const late = deadline !== null && deadline < today;
+    return (
+      <p className="text-sm text-ink-soft" data-testid={`chargeback-review-unrequested-${caseId}`}>
+        {deadline === null ? t('noRequest', { reference }) : t(late ? 'requestLate' : 'requestUntil', { reference, date: format.dateTime(new Date(`${deadline}T12:00:00Z`), DAY) })}
+      </p>
+    );
+  }
 
   if (!open) {
     return (
@@ -110,6 +140,11 @@ export function ChargebackReviewForm({ caseId, reference, preview }: { caseId: n
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (outcome === null) return;
+    if (requestId === null) {
+      setShowErrors(true);
+      focusPainted(() => document.getElementById(`${id}-requests`));
+      return;
+    }
     if (explanationShort || explanationUnsafe) {
       setShowErrors(true);
       // El foco va al campo con el error, que lo lee junto con su etiqueta (como en el pago de deudas).
@@ -120,7 +155,7 @@ export function ChargebackReviewForm({ caseId, reference, preview }: { caseId: n
       setFailed(false);
       setResult(null);
       try {
-        const response = await reviewChargebackCaseAction({ caseId, review: { outcome, explanation: normalized } });
+        const response = await reviewChargebackCaseAction({ caseId, review: { outcome, requestTicketId: requestId, explanation: normalized } });
         setResult(response);
         if (response.status === 'DONE') {
           toast({ tone: response.entityNotified ? 'success' : 'info', title: t(`done.${response.outcome}`, { reference }), ...(response.entityNotified ? {} : { description: t('done.notNotified') }) });
@@ -136,6 +171,38 @@ export function ChargebackReviewForm({ caseId, reference, preview }: { caseId: n
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 border-t-2 border-varsity-navy/10 pt-3" aria-label={t('label', { reference })} data-testid={`chargeback-review-${caseId}`}>
       <p className="text-sm text-ink-soft">{t('intro')}</p>
+      <fieldset className="flex flex-col gap-2" aria-describedby={showErrors && requestId === null ? `${id}-requests-error` : undefined}>
+        <legend id={`${id}-requests`} tabIndex={-1} className="font-bold text-varsity-navy outline-offset-4">
+          {t('request')}
+        </legend>
+        {requests.map((request) => (
+          <label key={request.id} className="flex min-h-11 items-start gap-3 py-1">
+            <input
+              type="radio"
+              name={`${id}-request`}
+              className="mt-0.5 size-5 shrink-0"
+              checked={requestId === request.id}
+              onChange={() => setRequestId(request.id)}
+              data-testid={`chargeback-review-request-${caseId}-${request.id}`}
+            />
+            <span className="flex flex-col">
+              <span className="font-semibold wrap-anywhere">{`${request.ticketCode} · ${request.subject}`}</span>
+              <span className="text-sm text-ink-soft">
+                {format.dateTime(new Date(request.sentAt), TIME)}
+                {request.attachments > 0 ? ` · ${t('requestAttachments', { count: request.attachments })}` : ''}
+              </span>
+            </span>
+          </label>
+        ))}
+        <Link href="/admin/soporte" className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline">
+          {t('requestRead')}
+        </Link>
+        {showErrors && requestId === null ? (
+          <p id={`${id}-requests-error`} role="alert" className="text-sm font-semibold text-red-800">
+            {t('requestMissing')}
+          </p>
+        ) : null}
+      </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend id={`${id}-legend`} tabIndex={-1} className="font-bold text-varsity-navy outline-offset-4">
           {t('question')}

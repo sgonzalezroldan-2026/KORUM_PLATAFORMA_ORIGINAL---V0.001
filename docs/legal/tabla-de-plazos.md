@@ -100,6 +100,7 @@ Los 3 años de las dos últimas filas son el plazo en que prescriben las infracc
 | Consulta a KORUM: email, asunto, mensaje y respuesta | KORUM | 2 años desde que se resuelve; si nunca se resuelve, desde que se abre. O hasta que la persona suprima su cuenta | Se vacían el email y los textos. Quedan el código, el tema y las fechas, para las estadísticas | Hecho |
 | Consulta a la entidad sobre una campaña o un evento, y su respuesta | Entidad | Igual | Igual | Hecho |
 | Consulta que una persona firmante escribe a KORUM en nombre de su entidad | KORUM | 2 años. Si esa persona suprime su cuenta se quita su email y el texto se conserva: es de la entidad | Se vacía | Hecho |
+| Adjunto (PDF o imagen) de un mensaje de una entidad a KORUM, como lo que acredita un pago disputado | KORUM | Como el texto de su mensaje: 2 años; si no se llega a enviar con un mensaje, 30 días desde que se sube | Borrado | Hecho (Sprint 5.20c3d) |
 | Emails enviados: destinatario y contenido | KORUM (la entidad, en los que KORUM envía en su nombre) | 12 meses | Se vacían. Queda constancia de que se envió | Hecho |
 | Texto de un email directo de KORUM a una entidad | KORUM | 12 meses | Se borra (queda en la auditoría que se envió, su longitud y a cuántas personas) | Hecho (Sprint 5.10c) |
 

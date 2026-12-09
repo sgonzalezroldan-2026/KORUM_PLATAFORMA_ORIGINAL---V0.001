@@ -7,7 +7,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import type { SessionActor } from '@/repositories/tenant-guard';
 import { resolveChargebackCase } from '@/services/admin/chargeback-cases.service';
 import { adjustEntityDebt } from '@/services/admin/entity-debts-admin.service';
-import { reviewStuckNotice } from '@/services/admin/stuck-notices.service';
+import { loadReviewedNotices, reviewStuckNotice, undoStuckNoticeReview } from '@/services/admin/stuck-notices.service';
 import { startDebtPayment } from '@/services/debts/debt-payments';
 import { formatBankDateTime, MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
@@ -137,6 +137,63 @@ describe('N48 · un aviso atascado se da por revisado a mano', () => {
   });
 });
 
+describe('Decisión 228 · deshacer la revisión de un aviso dado por revisado por error', () => {
+  /** Un aviso de contracargo de PAYCOMET que lleva dos días sin asentarse (su alerta abierta) y que el Super-Admin da por revisado sin que lo estuviera. */
+  async function wronglyReviewed(payload?: (order: string) => Record<string, string>) {
+    const now = new Date();
+    const { organization, initiative } = await organizationWithCampaign();
+    const contribution = await paidDonation(organization.id, initiative.id);
+    const order = contribution.paycometOrder!;
+    const { rawBody, contentType } = mock.buildNotification({ kind: 'CHARGEBACK', order, amountCents: 2_500, bankDateTime: formatBankDateTime(now) });
+    const check = mock.verifyNotification(rawBody, contentType);
+    if (!check.valid) throw new Error('Aviso de prueba sin firma válida');
+    const event = await db.webhookEvent.create({
+      data: { provider: 'paycomet', externalEventId: check.notification.externalEventId, paycometOrder: order, signatureValid: true, status: 'FAILED', receivedAt: new Date(now.getTime() - 2 * DAY), payloadJson: payload ? payload(order) : check.notification.payload }
+    });
+    await flagStuckNotices(db, now);
+    const { actor } = await verifiedSuperadmin(db);
+    await reviewStuckNotice(db, actor, event.id, { note: NOTE, checkedInPaycomet: true });
+    return { organization, initiative, contribution, event, actor, order };
+  }
+
+  const UNDO = 'Revisado por error: el contracargo sí está en PAYCOMET y hay que asentarlo.';
+
+  it('con el segundo factor y una nota, vuelve a asentarse como si acabara de llegar; deja de estar entre los revisados y queda en la auditoría', async () => {
+    const { organization, initiative, contribution, event, actor, order } = await wronglyReviewed();
+    expect((await loadReviewedNotices(db, 500)).map((row) => row.eventId)).toContain(event.id);
+    const raisedBefore = (await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).raisedCents;
+
+    await expect(undoStuckNoticeReview(db, actor, event.id, { note: 'corta' })).rejects.toMatchObject({ reason: 'INVALID', fields: ['note'] });
+    await expect(undoStuckNoticeReview(db, actor, event.id, { note: UNDO, extra: true })).rejects.toMatchObject({ reason: 'INVALID' });
+    const { actor: stale } = await verifiedSuperadmin(db, new Date(Date.now() - 3 * 3_600_000));
+    await expect(undoStuckNoticeReview(db, stale, event.id, { note: UNDO })).rejects.toThrow();
+    // La base no deja quitar la revisión sin dejar constancia de quién, cuándo y por qué.
+    await expect(db.$executeRawUnsafe(`UPDATE ${table('WebhookEvent')} SET "status" = 'FAILED', "reviewedAt" = NULL, "reviewedById" = NULL, "reviewNote" = NULL WHERE "id" = ${event.id}`)).rejects.toThrow();
+
+    expect(await undoStuckNoticeReview(db, actor, event.id, { note: UNDO })).toEqual({ order, replay: 'APPLIED' });
+    expect(await db.webhookEvent.findUniqueOrThrow({ where: { id: event.id } })).toMatchObject({ status: 'PROCESSED', reviewedAt: null, reviewNote: null, reviewUndoNote: UNDO, reviewUndoneById: actor.userId });
+    // El contracargo se asienta: sale de la hucha de la campaña, que aún recauda.
+    expect(await db.ledgerJournal.count({ where: { contributionId: contribution.id, kind: 'CHARGEBACK' } })).toBe(1);
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).raisedCents).toBe(raisedBefore - 2_500);
+    expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `PAYMENT_NOTICE_STUCK:${event.id}` } })).toMatchObject({ status: 'RESOLVED' });
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'payment.notice_review_undone', targetId: String(event.id) } });
+    expect(audit).toMatchObject({ actorUserId: actor.userId, organizationId: organization.id });
+    expect(JSON.stringify(audit.metadataJson)).toContain(NOTE);
+    expect((await loadReviewedNotices(db, 500)).map((row) => row.eventId)).not.toContain(event.id);
+    // Ya no está revisado: no se deshace otra vez.
+    await expect(undoStuckNoticeReview(db, actor, event.id, { note: UNDO })).rejects.toMatchObject({ reason: 'NOT_REVIEWED' });
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+
+  it('si al volver a asentarlo no se puede leer, queda sin asentar con su alerta crítica abierta, y se puede revisar otra vez', async () => {
+    const { event, actor, order } = await wronglyReviewed((order) => ({ Response: 'OK', TransactionType: '2', Order: order, Amount: 'ilegible' }));
+    expect(await undoStuckNoticeReview(db, actor, event.id, { note: UNDO })).toEqual({ order, replay: 'UNREADABLE' });
+    expect(await db.webhookEvent.findUniqueOrThrow({ where: { id: event.id } })).toMatchObject({ status: 'FAILED', reviewedAt: null, reviewUndoNote: UNDO });
+    expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `PAYMENT_NOTICE_STUCK:${event.id}` } })).toMatchObject({ status: 'OPEN', severity: 'CRITICAL' });
+    expect(await reviewStuckNotice(db, actor, event.id, { note: NOTE, checkedInPaycomet: true })).toEqual({ order });
+  });
+});
+
 describe('N67 · un segundo aviso de devolución del mismo importe', () => {
   it('en una donación ya devuelta no se asienta: abre la alerta para revisarlo a mano; el mismo aviso repetido sigue sin hacer nada', async () => {
     const { organization, initiative } = await organizationWithCampaign();
@@ -173,6 +230,71 @@ describe('N67 · un segundo aviso de devolución del mismo importe', () => {
     expect(await deliver('REFUND', order, 1_000, new Date())).toMatchObject({ status: 200 });
     expect(await refunds()).toBe(1);
     expect(await db.opsAlert.findFirstOrThrow({ where: { type: 'REFUND_NOTICE_REPEATED', organizationId: organization.id } })).toMatchObject({ status: 'OPEN' });
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+});
+
+describe('N67 y decisión 228 · deshacer la revisión de un aviso de devolución cuando ha llegado otro', () => {
+  const UNDO = 'Revisado por error: la devolución sí está en PAYCOMET y hay que asentarla.';
+
+  /** Un aviso de devolución de PAYCOMET (hecha desde su panel) que se atascó hace dos días y que el Super-Admin dio por revisado sin que lo estuviera. */
+  async function reviewedRefundNotice(order: string, beforeReview: () => Promise<void> = async () => {}) {
+    const at = new Date(Date.now() - 2 * DAY);
+    const { rawBody, contentType } = mock.buildNotification({ kind: 'REFUND', order, amountCents: 2_500, bankDateTime: formatBankDateTime(at) });
+    const check = mock.verifyNotification(rawBody, contentType);
+    if (!check.valid) throw new Error('Aviso de prueba sin firma válida');
+    const event = await db.webhookEvent.create({
+      data: { provider: 'paycomet', externalEventId: check.notification.externalEventId, paycometOrder: order, signatureValid: true, status: 'FAILED', receivedAt: at, payloadJson: check.notification.payload }
+    });
+    await flagStuckNotices(db, new Date());
+    await beforeReview();
+    const { actor } = await verifiedSuperadmin(db);
+    await reviewStuckNotice(db, actor, event.id, { note: NOTE, checkedInPaycomet: true });
+    return { event, actor };
+  }
+
+  it('el segundo aviso que llegó entre medias solo se marcó como repetido: al deshacer la revisión, el primero se asienta y no se marca', async () => {
+    const { organization, initiative } = await organizationWithCampaign();
+    const contribution = await paidDonation(organization.id, initiative.id);
+    const order = contribution.paycometOrder!;
+    const { event, actor } = await reviewedRefundNotice(order);
+    // Con el primero revisado, otro aviso por el mismo importe no se asienta: se marca como repetido.
+    expect(await deliver('REFUND', order, 2_500, new Date(Date.now() - 60_000))).toMatchObject({ status: 200 });
+    const journals = () => db.ledgerJournal.count({ where: { contributionId: contribution.id } });
+    const before = await journals();
+    expect(await db.opsAlert.count({ where: { type: 'REFUND_NOTICE_REPEATED', organizationId: organization.id, status: 'OPEN' } })).toBe(1);
+
+    // La marca va en el propio aviso: aunque su alerta se cierre y, a los 12 meses, se borre, sigue sin contar como devolución hecha.
+    const repeated = await db.opsAlert.findFirstOrThrow({ where: { type: 'REFUND_NOTICE_REPEATED', organizationId: organization.id } });
+    expect(await db.webhookEvent.findUniqueOrThrow({ where: { id: Number(repeated.targetId) } })).toMatchObject({ status: 'PROCESSED', repeatedRefundAt: expect.any(Date) });
+    await db.opsAlert.delete({ where: { id: repeated.id } });
+    // El repetido no asentó nada: no cuenta como devolución ya hecha. Deshecha la revisión, el primero se asienta.
+    expect(await undoStuckNoticeReview(db, actor, event.id, { note: UNDO })).toEqual({ order, replay: 'APPLIED' });
+    expect(await db.opsAlert.findUnique({ where: { dedupeKey: `REFUND_NOTICE_REPEATED:${event.id}` } })).toBeNull();
+    expect((await db.contribution.findUniqueOrThrow({ where: { id: contribution.id } })).status).toBe('REFUNDED');
+    expect(await journals()).toBeGreaterThan(before);
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+
+  it('si la devolución ya se asentó por otro aviso, el primero no se asienta otra vez: se marca como repetido y la consola no dice «asentado»', async () => {
+    const { organization, initiative } = await organizationWithCampaign();
+    const contribution = await paidDonation(organization.id, initiative.id);
+    const order = contribution.paycometOrder!;
+    // Un aviso de devolución se atasca; mientras su alerta está abierta, la plataforma devuelve el cobro y el aviso de esa devolución se procesa como siempre
+    // (el atascado no cuenta: no asentó nada). Después, el atascado se da por revisado sin estarlo.
+    const { event, actor } = await reviewedRefundNotice(order, async () => {
+      await db.initiative.update({ where: { id: initiative.id }, data: { status: 'CANCELLED' } });
+      expect(await refundContribution(db, mock, contribution.id, IP)).toMatchObject({ refunded: true });
+      expect(await deliver('REFUND', order, 2_500, new Date(Date.now() - 60_000))).toMatchObject({ status: 200 });
+    });
+    expect(await db.opsAlert.count({ where: { type: 'REFUND_NOTICE_REPEATED', organizationId: organization.id } })).toBe(0);
+    const journals = () => db.ledgerJournal.count({ where: { contributionId: contribution.id } });
+    const before = await journals();
+
+    expect(await undoStuckNoticeReview(db, actor, event.id, { note: UNDO })).toEqual({ order, replay: 'FLAGGED' });
+    expect(await journals()).toBe(before);
+    expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `REFUND_NOTICE_REPEATED:${event.id}` } })).toMatchObject({ status: 'OPEN', severity: 'CRITICAL' });
+    expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `PAYMENT_NOTICE_STUCK:${event.id}` } })).toMatchObject({ status: 'RESOLVED' });
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 });

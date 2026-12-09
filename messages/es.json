@@ -1686,7 +1686,8 @@
           "exemptionValidityMonths": "Validez del importe sin comisión",
           "exemptCapPerCampaignCents": "Tope sin comisión por campaña (euros)",
           "exemptCapPerCampaignBps": "Tope sin comisión por campaña (%)",
-          "refundFeeCents": "Coste de PAYCOMET por cada devolución que provoquéis"
+          "refundFeeCents": "Coste de PAYCOMET por cada devolución que provoquéis",
+          "chargebackFeeCents": "Comisión de PAYCOMET por cada contracargo perdido que se os reclame (más IVA)"
         },
         "values": {
           "on": "Activado",
@@ -1697,7 +1698,8 @@
         },
         "ctaGlobal": "Ver las tarifas vigentes",
         "ctaEntity": "Abrir el Estudio",
-        "refundFeeLive": "El coste por devolución se aplica a cada devolución que provoquéis (al cancelar o cambiar la fecha de un evento o de una venta de vales, al acortar la validez de unos vales o cuando alguien devuelve sus vales en los 14 días): también en lo ya publicado vale el coste que esté vigente cuando se confirme cada devolución."
+        "refundFeeLive": "El coste por devolución se aplica a cada devolución que provoquéis (al cancelar o cambiar la fecha de un evento o de una venta de vales, al acortar la validez de unos vales o cuando alguien devuelve sus vales en los 14 días): también en lo ya publicado vale el coste que esté vigente cuando se confirme cada devolución.",
+        "chargebackFeeLive": "La comisión por contracargo se reclama, con su IVA, con cada contracargo perdido de algo ya liquidado que asuma la entidad: vale la que esté vigente cuando llegue el contracargo, también en lo ya publicado."
       }
     },
     "chargeback": {
@@ -1708,7 +1710,9 @@
         "body": "Una persona ha reclamado con su tarjeta (contracargo) un pago que hizo el {date} a «{initiative}», y ese dinero se le ha devuelto por esa vía. De ese pago, {amount} os llegaron y ya se os habían liquidado. KORUM abre una revisión y discute el contracargo a través de PAYCOMET.",
         "nothingDeducted": "No se os descuenta nada mientras dura la revisión.",
         "help": "Si tenéis algo que ayude a aclararlo (que el evento se celebró, que se entregó lo prometido o lo que comunicasteis a las familias), escribidnos desde el buzón prioritario de vuestro panel citando la referencia {reference}.",
+        "helpDue": "Tenéis hasta el {due} (5 días naturales) para enviarnos lo que acredite el pago: que el evento se celebró, que se entregó lo prometido o lo que comunicasteis a las familias. Enviadlo desde el buzón prioritario de vuestro panel citando la referencia {reference}; podéis adjuntar documentos en PDF o imágenes.",
         "next": "Al terminar la revisión, que dura hasta que se resuelve la disputa, os diremos su conclusión con su motivo: si no hay engaño ni incumplimiento de la entidad, lo asume KORUM; si lo hay, os reclamaremos ese importe.",
+        "nextLost": "Al terminar la revisión, que dura hasta que se resuelve la disputa, os diremos su conclusión con su motivo. Si la disputa se pierde, lo asume la entidad: se os reclama lo que de ese pago os llegó y, si PAYCOMET la cobra, su comisión por tramitarlo, con su IVA y su factura. Si se pierde por un fallo técnico o de gestión de KORUM (un cobro duplicado, un error de la plataforma o no haber presentado la defensa a tiempo), lo asume KORUM entero.",
         "bodyPending": "Una persona ha reclamado con su tarjeta (contracargo) un pago que hizo el {date} a «{initiative}», y ese dinero se le ha devuelto por esa vía. De ese pago, {amount} os corresponden en una liquidación ya aprobada que todavía no os ha llegado entera. KORUM abre una revisión y discute el contracargo a través de PAYCOMET."
       },
       "caseResolved": {
@@ -1722,32 +1726,41 @@
           "subject": "Contracargo cerrado: lo asume KORUM ({reference})",
           "preheader": "No se os reclama nada.",
           "title": "Revisión terminada: lo asume KORUM",
-          "body": "Hemos terminado la revisión del pago disputado a «{initiative}». No hemos visto engaño ni incumplimiento de la entidad, así que KORUM asume ese importe ({amount}) y no se os reclama nada. El caso queda cerrado."
+          "body": "Hemos terminado la revisión del pago disputado a «{initiative}». No hemos visto engaño ni incumplimiento de la entidad, así que KORUM asume ese importe ({amount}) y no se os reclama nada. El caso queda cerrado.",
+          "bodyReason": "Hemos terminado la revisión del pago disputado a «{initiative}». KORUM asume ese importe ({amount}) y no se os reclama nada; el motivo está debajo. El caso queda cerrado."
         },
         "CLAIMED_FROM_ENTITY": {
-          "subject": "Contracargo: os reclamamos {amount} ({reference})",
+          "subject": "Contracargo: os reclamamos {total} ({reference})",
           "preheader": "La revisión ha terminado. Os explicamos por qué os reclamamos el importe.",
           "title": "Revisión terminada: os reclamamos el importe",
-          "body": "Hemos terminado la revisión del pago disputado a «{initiative}». La conclusión es que hubo engaño o incumplimiento de la entidad, así que os reclamamos lo que de ese pago os llegó: {amount}.",
+          "body": "Hemos terminado la revisión del pago disputado a «{initiative}» y os reclamamos lo que de ese pago os llegó: {amount}. El motivo está debajo.",
+          "fee": "Además, la comisión que PAYCOMET cobra por tramitar el contracargo, {fee}, con su IVA ({vat}): en total, {total}. La comisión y su IVA van en una factura de KORUM a la entidad, que veréis en Liquidaciones en cuanto se emita; lo que os llegó del pago no lleva IVA.",
           "next": "Os llega a la vez un aviso aparte con el plazo para pagarlo: se descuenta de vuestras liquidaciones, como dicen las condiciones para entidades (punto 7.6)."
         },
         "explanation": "Explicación de KORUM: {explanation}",
         "review": "Si no estáis de acuerdo, podéis pedir, una sola vez, que se revise de nuevo desde el buzón prioritario de vuestro panel, citando la referencia {reference}.",
+        "reviewUntil": "Si no estáis de acuerdo, podéis pedir, una sola vez, que se revise de nuevo, hasta el {deadline} (15 días naturales): escribid desde el buzón prioritario de vuestro panel citando la referencia {reference} y adjuntad lo que lo justifique.",
         "documentation": "Si queréis la documentación en que se apoya esta conclusión, pedidla desde el buzón prioritario de vuestro panel citando la referencia {reference} y os la enviaremos."
       },
       "facts": {
         "reference": "Referencia",
         "campaign": "Campaña",
         "paidOn": "Fecha del pago",
+        "evidenceDue": "Enviad la información hasta el",
         "amount": "Os llegó",
         "outcome": "Resultado",
         "reason": "Motivo",
         "claimed": "Importe reclamado",
+        "fee": "Comisión de PAYCOMET + IVA",
+        "feeValue": "{fee} + {vat}",
+        "total": "Total reclamado",
+        "reviewUntil": "Podéis pedir la revisión hasta el",
         "amountPending": "Os corresponde",
         "debt": "Deuda",
         "review": "Revisión",
         "forgiven": "Se cancela",
         "toReturn": "Os devolvemos",
+        "returnBy": "Transferencia como muy tarde el",
         "outstandingAll": "Lo que debéis a KORUM en total",
         "transferred": "Transferido",
         "transferReference": "Referencia de la transferencia"
@@ -1761,7 +1774,8 @@
         "EVENT_NOT_HELD": "El evento no se celebró o fue muy distinto de lo anunciado",
         "PURPOSE_NOT_MET": "El dinero no se destinó a lo que describía la campaña",
         "MISLEADING_CAMPAIGN": "La campaña daba información engañosa",
-        "OTHER_BREACH": "Otro incumplimiento de las condiciones"
+        "OTHER_BREACH": "Otro incumplimiento de las condiciones",
+        "DISPUTE_LOST": "Disputa perdida, sin un fallo de KORUM"
       },
       "cta": "Escribir a KORUM desde el panel",
       "caseReviewed": {
@@ -1781,6 +1795,8 @@
           "body": "Hemos vuelto a revisar, como pedisteis, el contracargo del pago a «{initiative}» que os reclamamos. La conclusión cambia a vuestro favor: ya no se os reclama nada por él.",
           "forgiven": "Lo que quedaba por pagar de la deuda {debt}, {forgiven}, se cancela.",
           "returned": "Lo que ya habíais pagado de esa deuda, {returned}, os lo devuelve KORUM con una transferencia a la cuenta verificada de la entidad. Os avisaremos cuando la hagamos, con su referencia.",
+          "returnedBy": "Lo que ya habíais pagado de esa deuda, {returned}, os lo devuelve KORUM con una transferencia a la cuenta verificada de la entidad, en 5 a 10 días hábiles: como muy tarde el {due}. Os avisaremos cuando la hagamos, con su referencia.",
+          "feeRectified": "La comisión de PAYCOMET que se os reclamó se anula ({fee} con su IVA); si ya teníais su factura, con una factura rectificativa que veréis en Liquidaciones.",
           "nothingToMove": "De esa deuda no queda nada por pagar ni habíais pagado nada, así que no se mueve dinero.",
           "fullDeductionOff": "Con esto ya no debéis nada a KORUM, así que «Descontad toda la deuda» se ha quitado. No vuelve sola: si nace otra deuda y queréis que vuestras liquidaciones descuenten todo lo que puedan, pedidlo de nuevo en Liquidaciones."
         },
@@ -1797,6 +1813,14 @@
       "reviewOutcomes": {
         "UPHELD": "Se mantiene",
         "IN_FAVOR": "A favor de la entidad"
+      },
+      "korumReasons": {
+        "DUPLICATE_CHARGE": "Cobro duplicado",
+        "PLATFORM_ERROR": "Error de la plataforma",
+        "DEFENSE_NOT_SUBMITTED": "KORUM no presentó la defensa a tiempo",
+        "OTHER_KORUM_FAULT": "Un fallo técnico o de gestión de KORUM",
+        "NOTHING_REACHED_ENTITY": "No os llegó nada de este dinero",
+        "ENTITY_CLOSED": "La entidad ya está cerrada"
       }
     },
     "debt": {
@@ -1810,7 +1834,7 @@
       },
       "origins": {
         "REFUND_CHARGE": "Es lo que la venta no cubrió del cargo por las devoluciones que provocó la entidad (la gestión devuelta y el coste de PAYCOMET de cada devolución). Su factura la veréis en Liquidaciones.",
-        "CHARGEBACK_CLAIM": "Es lo que KORUM os reclama tras la revisión de un contracargo: lo que llegó a la campaña de un pago que una persona reclamó con su tarjeta y se le devolvió por esa vía.",
+        "CHARGEBACK_CLAIM": "Es lo que KORUM os reclama tras la revisión de un contracargo: lo que llegó a la campaña de un pago que una persona reclamó con su tarjeta y se le devolvió por esa vía{claimFee, select, yes {, más la comisión que PAYCOMET cobra por tramitar el contracargo, con su IVA encima, que va en una factura de KORUM que veréis en Liquidaciones en cuanto se emita} other {}}.",
         "BREACH": "{breachKind, select, COMMISSION {Es la comisión de la plataforma que correspondía a «{initiative}» y que KORUM os reclama por un incumplimiento de las condiciones para entidades (punto 7.6). Lleva el IVA dentro, como toda comisión de KORUM, y su factura la veréis en Liquidaciones.} other {Es una penalización por un incumplimiento de las condiciones para entidades (punto 7.6) en «{initiative}». Es una indemnización, sin IVA, y su justificante lo veréis en Liquidaciones.}}"
       },
       "originLabels": {
@@ -1916,7 +1940,7 @@
         "excess": "Sobraban {excess}, porque otro pago o una liquidación ya habían bajado la deuda: os los devolvemos enteros al mismo medio de pago, en unos días.",
         "remaining": "Os quedan {outstanding} por pagar. Podéis pagarlos desde Liquidaciones o se seguirán descontando de vuestras liquidaciones.",
         "settled": "Con este pago ya no debéis nada a KORUM.",
-        "notInvoice": "Este justificante no es una factura: el IVA de un cargo o de la comisión que correspondía ya va en su factura, y lo reclamado tras un contracargo y las penalizaciones por incumplimiento no llevan IVA. La comisión de PAYCOMET por este pago la asume KORUM.",
+        "notInvoice": "Este justificante no es una factura: el IVA de un cargo, de la comisión que correspondía o de la comisión de PAYCOMET de un contracargo perdido ya va en su factura, y el resto de lo reclamado tras un contracargo y las penalizaciones por incumplimiento no llevan IVA. La comisión de PAYCOMET por este pago la asume KORUM.",
         "methods": {
           "CARD": "tarjeta",
           "BIZUM": "Bizum"
@@ -2188,7 +2212,10 @@
       "keptPerCampaign": "Al publicar cada campaña, evento o venta de vales, la entidad ve y acepta sus cifras en euros, y las conserva hasta el final aunque cambien estas tarifas.",
       "refundsLabel": "Devoluciones que provoca la entidad",
       "refundsValue": "Si cancela o cambia la fecha de un evento o de una venta de vales, acorta la validez de unos vales o alguien devuelve sus vales en los 14 días, quien compró recupera lo que pagó si la entidad cancela y, en los demás casos, si lo pide en los 14 días (en unos vales, lo que no ha gastado) y la entidad paga, con su IVA, los «Gastos de gestión digital» devueltos, la pasarela de lo devuelto y {refundFee} por cada devolución, lo que cobra PAYCOMET por devolver. El panel avisa del coste antes de decidir",
-      "refundsValueNoFee": "Si cancela o cambia la fecha de un evento o de una venta de vales, acorta la validez de unos vales o alguien devuelve sus vales en los 14 días, quien compró recupera lo que pagó si la entidad cancela y, en los demás casos, si lo pide en los 14 días (en unos vales, lo que no ha gastado) y la entidad paga, con su IVA, los «Gastos de gestión digital» devueltos y la pasarela de lo devuelto. Hoy KORUM no repercute ningún coste por cada devolución. El panel avisa del coste antes de decidir"
+      "refundsValueNoFee": "Si cancela o cambia la fecha de un evento o de una venta de vales, acorta la validez de unos vales o alguien devuelve sus vales en los 14 días, quien compró recupera lo que pagó si la entidad cancela y, en los demás casos, si lo pide en los 14 días (en unos vales, lo que no ha gastado) y la entidad paga, con su IVA, los «Gastos de gestión digital» devueltos y la pasarela de lo devuelto. Hoy KORUM no repercute ningún coste por cada devolución. El panel avisa del coste antes de decidir",
+      "chargebacksLabel": "Contracargos perdidos",
+      "chargebacksValue": "Si alguien reclama con su tarjeta un pago ya liquidado y la disputa se pierde, la entidad devuelve lo que de ese pago le llegó y paga {chargebackFee} más IVA, lo que cobra PAYCOMET por tramitarlo, con su factura. Si se pierde por un fallo técnico o de gestión de KORUM, lo asume KORUM entero",
+      "chargebacksValueNoFee": "Si alguien reclama con su tarjeta un pago ya liquidado y la disputa se pierde, la entidad devuelve lo que de ese pago le llegó. Hoy KORUM no repercute ninguna comisión de PAYCOMET por el contracargo. Si se pierde por un fallo técnico o de gestión de KORUM, lo asume KORUM entero"
     },
     "pages": {
       "colegios": {
@@ -5410,6 +5437,8 @@
           "oldestFirst": "Se paga primero la deuda más antigua.",
           "vatInvoice": "El IVA de esa deuda ya va en la factura {number}: este pago no lleva otra factura.",
           "vatClaim": "Lo reclamado tras un contracargo no lleva IVA: es dinero que llegó a la campaña, no un servicio de KORUM.",
+          "vatClaimInvoice": "Lo reclamado tras un contracargo no lleva IVA, salvo la comisión de PAYCOMET, que ya lleva el suyo en la factura {number}: este pago no lleva otra factura.",
+          "vatPendingClaimInvoice": "Lo reclamado tras un contracargo no lleva IVA, salvo la comisión de PAYCOMET, cuyo IVA va en su factura, que veréis en Liquidaciones en cuanto se emita: este pago no lleva otra factura.",
           "vatPendingInvoice": "El IVA de esa deuda va en la factura del cargo, que veréis en Liquidaciones en cuanto se emita: este pago no lleva otra factura.",
           "feeOnKorum": "La comisión de PAYCOMET por este pago la asume KORUM: la deuda baja exactamente lo que pagáis. El justificante os llega por email.",
           "payoutPending": "Tenéis una liquidación pendiente de firma: si pagáis ahora, cambia lo que se descuenta de ella y habrá que volver a pedirla.",
@@ -5456,6 +5485,8 @@
         "agreement": "Pedir a KORUM un acuerdo sobre esta deuda",
         "vatInvoice": "Su IVA va en la factura {number}; pagarla no genera otra factura.",
         "vatClaim": "No lleva IVA: es lo que llegó a la campaña de un pago reclamado, no un servicio de KORUM.",
+        "vatClaimInvoice": "Lo que llegó a la campaña no lleva IVA; la comisión de PAYCOMET por el contracargo y su IVA van en la factura {number}. Pagarla no genera otra factura.",
+        "vatPendingClaimInvoice": "Lo que llegó a la campaña no lleva IVA; la comisión de PAYCOMET por el contracargo y su IVA van en una factura que aparecerá en Liquidaciones en cuanto se emita. Pagarla no genera otra factura.",
         "vatPendingInvoice": "Su IVA va en la factura del cargo, que aparecerá en Liquidaciones en cuanto se emita; pagarla no genera otra factura.",
         "inProgress": "Hay un pago de {amount} en curso (pedido {order}): esperad a que PAYCOMET lo confirme antes de pagar otra vez.",
         "inProgressCta": "Ver cómo va",
@@ -5516,6 +5547,7 @@
             "CHARGE": "El IVA de un cargo ya va en su factura.",
             "COMMISSION": "La comisión que correspondía ya lleva su IVA en su factura.",
             "CLAIM": "Lo reclamado tras un contracargo no lleva IVA.",
+            "CLAIM_FEE": "Lo reclamado tras un contracargo no lleva IVA, salvo la comisión de PAYCOMET, que ya lleva el suyo en su factura.",
             "PENALTY": "Una penalización por incumplimiento no lleva IVA."
           }
         },
@@ -5739,7 +5771,29 @@
         "sentEmpty": "Todavía no habéis escrito a KORUM.",
         "replyFrom": "Respuesta de KORUM:",
         "agreementSubject": "Acuerdo para pagar la deuda {reference}",
-        "agreementHint": "Contadnos qué necesitáis para pagar la deuda {reference} (por ejemplo, más plazo) y KORUM os contestará al correo de quien escribe."
+        "agreementHint": "Contadnos qué necesitáis para pagar la deuda {reference} (por ejemplo, más plazo) y KORUM os contestará al correo de quien escribe.",
+        "files": {
+          "label": "Adjuntos (opcional)",
+          "help": "Hasta {max} archivos en PDF o imagen (PNG, JPG o WebP), de {size} MB como mucho cada uno: por ejemplo, lo que acredita un pago o lo que justifica pedir la revisión de un contracargo.",
+          "listLabel": "Archivos adjuntos",
+          "remove": "Quitar",
+          "removeNamed": "Quitar el adjunto {name}",
+          "full": "Ya habéis adjuntado {max} archivos, el máximo por mensaje.",
+          "uploading": "Subiendo el archivo…",
+          "added": "Adjunto «{name}» añadido.",
+          "errors": {
+            "failed": "No hemos podido subir el archivo. Probad de nuevo en unos segundos.",
+            "TOO_LARGE": "El archivo pasa de {size} MB. Reducidlo o elegid otro.",
+            "FORBIDDEN": "Para adjuntar archivos tienes que haber entrado con tu código de verificación y firmar por la entidad.",
+            "RATE_LIMITED": "Habéis subido muchos archivos en poco tiempo. Probad dentro de un rato.",
+            "FILE_TOO_LARGE": "El archivo pasa de {size} MB. Reducidlo o elegid otro.",
+            "FILE_EMPTY": "El archivo está vacío.",
+            "FILE_UNRECOGNIZED_TYPE": "Solo se admiten PDF o imágenes PNG, JPG o WebP.",
+            "FILE_TYPE_NOT_ALLOWED": "Solo se admiten PDF o imágenes PNG, JPG o WebP.",
+            "FILE_MIME_MISMATCH": "El contenido del archivo no coincide con su tipo. Guardadlo de nuevo como PDF o imagen.",
+            "FILE_EXTENSION_MISMATCH": "La extensión del archivo no coincide con su contenido. Revisad el nombre del archivo."
+          }
+        }
       },
       "confirmResolve": {
         "text": "¿Resolver sin responder? La familia no recibirá respuesta ni aviso y la consulta no se puede volver a abrir.",
@@ -6551,6 +6605,7 @@
       "invoicePending": {
         "PURCHASE": "Factura simplificada de una compra (entradas, vales o Mi Hucha)",
         "PAYOUT": "Factura de una liquidación a la entidad",
+        "ENTITY_DEBT": "Factura de KORUM a la entidad por una deuda (cargo por devoluciones, comisión por un incumplimiento o comisión de PAYCOMET por un contracargo)",
         "reason": {
           "ISSUER_MISSING": "faltan el NIF o la razón social de KORUM en Ajustes",
           "ISSUER_CHANGED": "el NIF de KORUM cambió desde la factura original",
@@ -6596,7 +6651,7 @@
       },
       "stuckNoticeReview": {
         "summary": "Dar este aviso por revisado",
-        "intro": "Este aviso de PAYCOMET no se puede asentar solo. Compruébalo en PAYCOMET y, si no hay nada que mover en KORUM, dalo por revisado: no mueve dinero, el aviso queda fuera de la conciliación y la alerta deja de volver.",
+        "intro": "Este aviso de PAYCOMET no se puede asentar solo. Compruébalo en PAYCOMET y, si no hay nada que mover en KORUM, dalo por revisado: no mueve dinero, el aviso queda fuera de la conciliación y la alerta deja de volver. Si te equivocas, puedes deshacerlo en «Avisos de PAYCOMET revisados a mano».",
         "note": "Qué has comprobado (sin datos personales)",
         "noteHint": "Entre {min} y {max} caracteres · llevas {count}.",
         "checked": "He comprobado este aviso en PAYCOMET.",
@@ -7710,7 +7765,7 @@
       },
       "chargebackFee": {
         "title": "Tasa por contracargo",
-        "hint": "Coste de KORUM, no una tarifa: no cambia la fecha de «vigentes desde» ni se avisa a las entidades."
+        "hint": "Es una tarifa: al cambiarla se avisa a quienes firman en todas las entidades y se mueve la fecha de «vigentes desde». 0 € hasta que PAYCOMET diga su tarifa."
       },
       "refundFee": {
         "title": "Coste por devolución",
@@ -7853,6 +7908,14 @@
           "FUTURE_DAY": "El día del email no puede ser posterior a hoy.",
           "REAUTH_REQUIRED": "Por seguridad, vuelve a confirmar tu segundo factor."
         }
+      },
+      "attachments": {
+        "title": "{count, plural, one {# adjunto} other {# adjuntos}}",
+        "open": "Abrir el adjunto {number} ({kind}, {size} KB)",
+        "newTab": " (se abre en una pestaña nueva)",
+        "image": "imagen",
+        "purged": "Adjunto {number}: borrado con el texto del mensaje.",
+        "hint": "Cada apertura queda en la auditoría de la entidad. El enlace dura 5 minutos."
       }
     },
     "settings": {
@@ -8605,6 +8668,7 @@
         "claimable": "Llegó a la entidad (lo que se le puede reclamar)",
         "chargedAt": "Fecha del cobro",
         "openedAt": "Contracargo recibido",
+        "evidenceDue": "La entidad envía lo que acredite el pago hasta el",
         "order": "Pedido de PAYCOMET",
         "fee": "Tasa de PAYCOMET asentada",
         "wasInReview": "Estuvo en revisión"
@@ -8622,11 +8686,14 @@
         "CLAIMED_FROM_ENTITY": "Se reclama a la entidad"
       },
       "claimedLine": "Motivo: {reason}. Reclamado:",
+      "claimFeeLine": "Comisión de PAYCOMET reclamada: {fee} + {vat} de IVA, con su factura.",
+      "korumReasonLine": "Por qué lo asume KORUM: {reason}.",
       "reasons": {
         "EVENT_NOT_HELD": "El evento no se celebró o fue muy distinto de lo anunciado",
         "PURPOSE_NOT_MET": "El dinero no se destinó a lo que describía la campaña",
         "MISLEADING_CAMPAIGN": "La campaña daba información engañosa",
-        "OTHER_BREACH": "Otro incumplimiento de las condiciones"
+        "OTHER_BREACH": "Otro incumplimiento de las condiciones",
+        "DISPUTE_LOST": "Disputa perdida"
       },
       "decision": {
         "label": "Cerrar el caso {reference}",
@@ -8638,12 +8705,14 @@
         },
         "hints": {
           "WON": "PAYCOMET ha devuelto el dinero: nadie pierde nada. Márcalo solo cuando lo veas en PAYCOMET.",
-          "ASSUMED_BY_KORUM": "Sin engaño ni incumplimiento de la entidad: KORUM asume la pérdida.",
-          "CLAIMED_FROM_ENTITY": "Hubo engaño o incumplimiento: lo que llegó a la campaña queda como deuda de la entidad; lo que era de KORUM lo asume KORUM."
+          "ASSUMED_BY_KORUM": "Solo si la disputa se perdió por un fallo técnico o de gestión de KORUM, si a la entidad no le llegó nada de este dinero o si la entidad ya está cerrada: KORUM asume la pérdida.",
+          "CLAIMED_FROM_ENTITY": "La disputa se perdió sin un fallo de KORUM: lo que llegó a la campaña y la comisión de PAYCOMET por tramitarlo, con su IVA y su factura, quedan como deuda de la entidad. Lo que era de KORUM lo asume KORUM."
         },
         "reason": "Motivo de la reclamación",
         "reasonChoose": "Elige un motivo",
         "reasonMissing": "Elige el motivo de la reclamación.",
+        "korumReason": "Por qué lo asume KORUM",
+        "korumReasonMissing": "Elige por qué lo asume KORUM.",
         "explanation": "Explicación",
         "explanationHintEntity": "La entidad la recibe con el resultado, por email. Explica en qué te basas, sin datos de quien pagó ni de nadie (ni nombres, ni emails, ni teléfonos).",
         "explanationHintInternal": "Queda en el caso y en el expediente. A la entidad no se le avisa: no le llegó nada de este dinero.",
@@ -8667,7 +8736,15 @@
         },
         "reauthLink": "Pasar el segundo factor",
         "reload": "Recargar",
-        "explanationUnsafe": "Sin datos personales (emails, teléfonos, cuentas, DNI) ni enlaces: la entidad la recibe por email."
+        "explanationUnsafe": "Sin datos personales (emails, teléfonos, cuentas, DNI) ni enlaces: la entidad la recibe por email.",
+        "claimParts": {
+          "claimable": "Llegó a la campaña",
+          "fee": "Comisión de PAYCOMET + IVA",
+          "feeValue": "{fee} + {vat}",
+          "total": "Deuda de la entidad",
+          "withInvoice": "La comisión y su IVA salen en una factura de KORUM a la entidad; lo que llegó a la campaña no lleva IVA.",
+          "noFee": "La comisión de PAYCOMET por contracargo está a 0 € en el motor de reglas: solo se reclama lo que llegó a la campaña, sin IVA ni factura."
+        }
       },
       "back": "← Volver a la consola",
       "wonUnavailable": "En este caso solo una parte del cobro estaba ya liquidada: el resto se deshizo de campañas abiertas, de la bolsa del comercio o de los ingresos de KORUM al llegar el contracargo. Si PAYCOMET devuelve el dinero, todavía no se puede registrar aquí como disputa ganada: anótalo en soporte y ciérralo como corresponda.",
@@ -8759,6 +8836,13 @@
         "open": "Revisar de nuevo",
         "label": "Revisar de nuevo el caso {reference}",
         "intro": "Solo si la entidad lo ha pedido por el buzón prioritario citando la referencia (míralo en Soporte). Se revisa una sola vez y el caso no se reabre.",
+        "request": "Mensaje con el que la entidad pide la revisión",
+        "requestAttachments": "{count, plural, one {# adjunto} other {# adjuntos}}",
+        "requestRead": "Leer los mensajes en Soporte",
+        "requestMissing": "Elige el mensaje con el que la entidad pide la revisión.",
+        "requestUntil": "La entidad aún no ha pedido la revisión de {reference}. Puede pedirla desde su buzón prioritario, citando la referencia, hasta el {date}.",
+        "requestLate": "La entidad no pidió la revisión de {reference} a tiempo: el plazo terminó el {date}.",
+        "noRequest": "La entidad no ha pedido la revisión de {reference}.",
         "question": "¿Qué concluye la revisión?",
         "outcomes": {
           "UPHELD": "Se mantiene",
@@ -8793,7 +8877,10 @@
           "NOTHING_TO_RETURN": "A esta entidad ya no le queda nada por transferir: lo que pagó ya le volvió por un contracargo.",
           "ALREADY_RETURNED": "Otra persona ya ha marcado hecha esta transferencia.",
           "STALE": "Lo que queda por transferir ha cambiado (un pago de la entidad le volvió por un contracargo). Recarga y transfiere lo que queda.",
-          "ACCOUNT_NOT_VERIFIED": "Los documentos de la entidad no están verificados: no se transfiere hasta verificarlos."
+          "ACCOUNT_NOT_VERIFIED": "Los documentos de la entidad no están verificados: no se transfiere hasta verificarlos.",
+          "REQUEST_NOT_FOUND": "Ese mensaje no es de esta entidad o no cita la referencia del caso. Recarga la página.",
+          "REQUEST_LATE": "Ese mensaje llegó fuera de los 15 días naturales desde el cierre: no sirve para pedir la revisión.",
+          "INVOICE_UNAVAILABLE": "No se encuentra la factura de la comisión de PAYCOMET de esta deuda para rectificarla. Revisa las alertas de facturas antes de revisar el caso."
         },
         "reauthLink": "Pasar el segundo factor",
         "reload": "Recargar",
@@ -8826,12 +8913,14 @@
       "reviewOutside": "La entidad ya está cerrada: si pide que se revise, se hace fuera de la plataforma.",
       "pendingReturns": {
         "title": "Transferencias pendientes ({count})",
-        "hint": "Lo que KORUM debe a una entidad tras revisar un contracargo a su favor: lo que ya había pagado de esa deuda. Se transfiere desde la cuenta de KORUM a la cuenta verificada de la entidad (la de sus documentos) y se marca aquí con la referencia.",
+        "hint": "Lo que KORUM debe a una entidad tras revisar un contracargo a su favor: lo que ya había pagado de esa deuda. Se transfiere en 5 a 10 días hábiles desde la cuenta de KORUM a la cuenta verificada de la entidad (la de sus documentos) y se marca aquí con la referencia.",
         "empty": "No hay transferencias pendientes.",
+        "urgent": "Urgente: vence en 2 días hábiles o menos",
         "fields": {
           "organization": "Entidad",
           "debt": "Deuda",
           "reviewedAt": "Revisado",
+          "dueDate": "Hacerla como muy tarde el",
           "returnTotal": "Lo que pagó",
           "offset": "Ya le volvió por un contracargo",
           "pending": "Falta transferir",
@@ -8840,6 +8929,14 @@
         },
         "accountNone": "Sin cuenta en sus datos: búscala en sus documentos",
         "accountNotVerified": "Los documentos de la entidad no están verificados: no transfieras hasta verificarlos en su ficha."
+      },
+      "korumReasons": {
+        "DUPLICATE_CHARGE": "Cobro duplicado",
+        "PLATFORM_ERROR": "Error de la plataforma",
+        "DEFENSE_NOT_SUBMITTED": "KORUM no presentó la defensa a tiempo",
+        "OTHER_KORUM_FAULT": "Otro fallo técnico o de gestión de KORUM",
+        "NOTHING_REACHED_ENTITY": "A la entidad no le llegó nada de este dinero",
+        "ENTITY_CLOSED": "La entidad ya está cerrada"
       }
     },
     "debts": {
@@ -8927,6 +9024,7 @@
         "reasonMissing": "Elige el motivo.",
         "hintWriteOff": "Lo pierde KORUM y la factura no se toca.",
         "hintReduceClaim": "Lo reclamado tras un contracargo no lleva factura: lo rebajado lo asume KORUM.",
+        "hintReduceClaimFee": "Lo rebajado perdona primero la comisión de PAYCOMET que se reclamó, con su IVA y su factura rectificativa (si su factura aún no se ha emitido, solo se emitirá por lo que quede); el resto no lleva factura y lo asume KORUM.",
         "hintReduceInvoice": "Sale una factura rectificativa por lo rebajado, con su IVA.",
         "hintReduceNoInvoice": "La factura de esta deuda aún no se ha emitido: por ahora solo se puede dejar de reclamar.",
         "amount": "Importe (€)",
@@ -8979,7 +9077,7 @@
       "none": "Ahora no se asienta ninguna tasa por contracargo.",
       "current": "Ahora: {amount} por contracargo.",
       "label": "Tasa por contracargo (€)",
-      "fieldHint": "Lo que PAYCOMET cobra por cada contracargo. Se asienta como coste de KORUM con cada uno que llegue desde que se guarda; no cambia lo ya asentado ni lo que pagan las entidades.",
+      "fieldHint": "Lo que PAYCOMET cobra por cada contracargo. Desde que se guarda, se asienta como coste de KORUM con cada uno que llegue y, si la disputa se pierde y la asume la entidad, se le reclama con su IVA encima y su factura. No cambia lo ya asentado.",
       "error": "Escribe un importe entre 0 y {max}, con dos decimales como mucho.",
       "save": "Guardar la tasa",
       "saving": "Guardando…",
@@ -9137,6 +9235,37 @@
       "savedNone": "Umbrales propios quitados: sigue los generales.",
       "save": "Guardar los umbrales",
       "saving": "Guardando…"
+    },
+    "reviewedNotices": {
+      "title": "Avisos de PAYCOMET revisados a mano",
+      "intro": "Los más recientes que se dieron por revisados sin asentarse. Si uno se revisó por error, deshazlo: vuelve a asentarse al momento y, si vuelve a fallar, su alerta se abre otra vez.",
+      "empty": "No hay ningún aviso revisado a mano.",
+      "kind": {
+        "CHARGEBACK": "Contracargo del pedido {order}",
+        "REFUND": "Devolución del pedido {order}"
+      },
+      "noOrder": "sin pedido",
+      "dates": "Recibido el {received} · revisado el {reviewed}",
+      "noteLine": "Nota de la revisión: {note}",
+      "undo": "Deshacer la revisión",
+      "undoIntro": "El aviso deja de estar revisado y se vuelve a asentar al momento, como si PAYCOMET lo enviara de nuevo. La revisión anterior queda en la auditoría.",
+      "note": "Por qué la deshaces (sin datos personales)",
+      "noteHint": "Entre {min} y {max} caracteres · llevas {count}.",
+      "save": "Deshacer y volver a asentar",
+      "saving": "Deshaciendo…",
+      "done": {
+        "APPLIED": "Revisión deshecha: el aviso se ha asentado.",
+        "FLAGGED": "Revisión deshecha, pero el aviso parece una segunda devolución del mismo pedido: no se ha asentado. Compruébalo en PAYCOMET y revisa su alerta.",
+        "FAILED": "Revisión deshecha, pero el aviso vuelve a fallar: su alerta está abierta otra vez con el motivo.",
+        "UNREADABLE": "Revisión deshecha, pero el aviso no se puede leer para asentarlo: su alerta está abierta otra vez."
+      },
+      "reauthLink": "Volver a poner el código",
+      "result": {
+        "FAILED": "No se ha podido deshacer. Inténtalo de nuevo.",
+        "INVALID": "Revisa la nota: entre 10 y 600 caracteres, sin emails, teléfonos, cuentas ni documentos de identidad.",
+        "NOT_REVIEWED": "Este aviso ya no está revisado: otra persona deshizo la revisión. Recarga la página.",
+        "REAUTH_REQUIRED": "Tu código de verificación ha caducado."
+      }
     }
   },
   "forbidden": {
@@ -11247,6 +11376,8 @@
         "panel_dossier_denied": "Descarga de un expediente en PDF denegada",
         "panel_sponsor_invoice_denied": "Subida o apertura de la factura de un comercio denegada",
         "panel_exempt_evidence_denied": "Intento denegado de subir o abrir el justificante de una campaña al 0 %",
+        "panel_support_attachment_denied": "Subida de un adjunto del buzón rechazada",
+        "admin_support_attachment_denied": "Apertura de un adjunto del buzón denegada en la consola",
         "panel_debt_receipt_denied": "Penalización: descarga de su justificante denegada",
         "panel_zero_balance_denied": "Descarga del certificado de saldo cero denegada"
       },
@@ -11425,6 +11556,7 @@
         "partial_refund_reviewed": "Revisión de una devolución de vales que estaba retenida",
         "partial_refund_reviewed_internal": "Nota de la revisión de una devolución parcial retenida (solo KORUM)",
         "notice_reviewed": "Aviso de PAYCOMET revisado a mano",
+        "notice_review_undone": "Revisión de un aviso de PAYCOMET deshecha",
         "refund_notice_repeated": "Aviso de devolución repetido, para revisar a mano"
       },
       "selfboost": {
@@ -11513,7 +11645,9 @@
         "korum_message_created": "Consulta de la entidad a KORUM",
         "platform_answered": "KORUM respondió a una consulta",
         "ticket_answered": "La entidad respondió a una consulta",
-        "ticket_created": "Consulta recibida"
+        "ticket_created": "Consulta recibida",
+        "attachment_uploaded": "Adjunto subido al buzón prioritario",
+        "attachment_opened": "Adjunto del buzón prioritario abierto"
       },
       "settings": {
         "connection_tested": "Conexión con un proveedor probada",
@@ -11918,6 +12052,7 @@
         "ORG_CLAIMS_RECEIVABLE": "Activo: importes reclamados a la entidad tras un contracargo",
         "ORG_DEBT_WRITE_OFFS": "Gasto: deudas de entidades que KORUM deja de reclamar",
         "CHARGEBACK_FEES_EXPENSE": "Gasto: tasas de PAYCOMET por contracargos",
+        "CHARGEBACK_FEES_RECOVERED": "Ingreso de KORUM: comisión de PAYCOMET de un contracargo perdido que paga la entidad (sin su IVA)",
         "REFUND_FEES_EXPENSE": "Gasto: coste de PAYCOMET por devoluciones",
         "ORG_CHARGES_RECEIVABLE": "Activo: lo que la entidad debe por las devoluciones que provocó",
         "REFUND_FEES_RECOVERED": "Ingreso de KORUM: coste de las devoluciones que paga la entidad que las provoca (sin su IVA)",
@@ -12344,7 +12479,8 @@
       "SPONSOR_FEE": "Gestión de la aportación del comercio",
       "REFUNDED_DIGITAL_FEE": "Gastos de gestión digital devueltos a quien compró",
       "REFUNDED_GATEWAY_FEE": "Coste de la pasarela de pago (PAYCOMET) de lo devuelto",
-      "REFUND_COST": "Coste de las devoluciones (PAYCOMET)"
+      "REFUND_COST": "Coste de las devoluciones (PAYCOMET)",
+      "CHARGEBACK_FEE": "Comisión de PAYCOMET por un contracargo"
     },
     "totals": "Totales",
     "base": "Base imponible",

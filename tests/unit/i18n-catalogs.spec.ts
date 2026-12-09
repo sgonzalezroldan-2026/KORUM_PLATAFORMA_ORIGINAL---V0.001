@@ -162,7 +162,9 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Pago de las deudas desde el panel (Sprint 5.20c2): «Bizum» es un nombre propio y «{reference} · {title}: {amount}» es un patrón.
       'email.debt.paymentReceived.methods.BIZUM', 'panel.payouts.debts.pay.methods.BIZUM', 'panel.payouts.debts.pay.methodsShort.BIZUM', 'panel.payouts.debts.pay.one', 'panel.payouts.debts.payments.methods.BIZUM', 'panel.payouts.debts.result.methods.BIZUM',
       // Deuda manual y liquidaciones al 0 % (Sprint 5.20c3): «Iniciativa», «liquidada», «Enviada» e «IVA» son iguales en catalán, y «—» no se traduce.
-      'admin.org360.breach.initiative', 'admin.org360.breach.statuses.CLOSED', 'panel.payouts.debts.receipt.initiative', 'panel.payouts.debts.receipt.vat', 'admin.exemptReviews.payouts.status.EXECUTED', 'admin.exemptReviews.payouts.fields.none']);
+      'admin.org360.breach.initiative', 'admin.org360.breach.statuses.CLOSED', 'panel.payouts.debts.receipt.initiative', 'panel.payouts.debts.receipt.vat', 'admin.exemptReviews.payouts.status.EXECUTED', 'admin.exemptReviews.payouts.fields.none',
+      // Contracargos (Sprint 5.20c3d): «Error de la plataforma» se escribe igual en catalán y «{fee} + {vat}» es un patrón.
+      'admin.chargebacks.korumReasons.PLATFORM_ERROR', 'email.chargeback.korumReasons.PLATFORM_ERROR', 'admin.chargebacks.decision.claimParts.feeValue', 'email.chargeback.facts.feeValue']);
     const SAME_IN_ENGLISH = new Set(['privacy.export.no',
       // Liquidaciones al 0 % (Sprint 5.20c3): «—» no se traduce.
       'admin.exemptReviews.payouts.fields.none',
@@ -205,7 +207,9 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Expediente exportable (Sprint 5.8b): «no» y los medios de pago se escriben igual en inglés; los demás son patrones sin texto traducible.
       'audit.dossier.no', 'audit.dossier.values.member', 'audit.dossier.values.targetNamed', 'audit.dossier.values.target', 'audit.dossier.methods.BIZUM', 'audit.dossier.methods.APPLE_PAY', 'audit.dossier.methods.GOOGLE_PAY', 'audit.dossier.notificationLine', 'audit.dossier.emailLine', 'audit.dossier.movementLineUncounted',
       // Pago de las deudas desde el panel (Sprint 5.20c2): «Bizum» es un nombre propio y «{reference} · {title}: {amount}» es un patrón.
-      'email.debt.paymentReceived.methods.BIZUM', 'panel.payouts.debts.pay.methods.BIZUM', 'panel.payouts.debts.pay.methodsShort.BIZUM', 'panel.payouts.debts.pay.one', 'panel.payouts.debts.payments.methods.BIZUM', 'panel.payouts.debts.result.methods.BIZUM']);
+      'email.debt.paymentReceived.methods.BIZUM', 'panel.payouts.debts.pay.methods.BIZUM', 'panel.payouts.debts.pay.methodsShort.BIZUM', 'panel.payouts.debts.pay.one', 'panel.payouts.debts.payments.methods.BIZUM', 'panel.payouts.debts.result.methods.BIZUM',
+      // Contracargos (Sprint 5.20c3d): «{fee} + {vat}» es un patrón.
+      'admin.chargebacks.decision.claimParts.feeValue', 'email.chargeback.facts.feeValue']);
     const sameByNature = (locale: string, key: string) =>
       key.startsWith('languageSwitcher.') ||
       key === 'brand.name' ||

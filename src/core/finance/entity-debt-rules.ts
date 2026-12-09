@@ -300,8 +300,11 @@ export const DEBT_ADJUST_REASONS: readonly DebtAdjustReason[] = ['AGREEMENT', 'C
  * que se rectifica entera devuelve su base y su cuota exactas; una parte, partida con el IVA dentro (21/121), como el resto de rectificativas por diferencias.
  */
 export interface RectifiableLine {
-  /** Las líneas del cargo por las devoluciones (Sprint 5.20b2) y la de la comisión que correspondía de una deuda por incumplimiento (Sprint 5.20c3). */
-  kind: 'REFUNDED_DIGITAL_FEE' | 'REFUNDED_GATEWAY_FEE' | 'REFUND_COST' | 'BRACKET_FEE';
+  /**
+   * Las líneas del cargo por las devoluciones (Sprint 5.20b2), la de la comisión que correspondía de una deuda por incumplimiento (Sprint 5.20c3) y la de la tasa
+   * de PAYCOMET de un contracargo reclamado (Sprint 5.20c3d, decisión 225).
+   */
+  kind: 'REFUNDED_DIGITAL_FEE' | 'REFUNDED_GATEWAY_FEE' | 'REFUND_COST' | 'BRACKET_FEE' | 'CHARGEBACK_FEE';
   baseAmountCents: number;
   taxAmountCents: number;
   totalAmountCents: number;
@@ -354,21 +357,41 @@ export const forgivenInvoiceLines = (forgiven: readonly RectifiableLine[]): Invo
  * De qué cuenta de ingreso sale la base de cada línea que se puede perdonar: las del cargo por las devoluciones (las mismas que su asiento, `entityChargeLines`)
  * y la comisión que correspondía de una deuda por incumplimiento (`breachDebtLines`).
  */
-const REVENUE_OF_LINE: Readonly<Record<RectifiableLine['kind'], Extract<LedgerAccount, 'KORUM_REVENUE_TICKET_FEE' | 'GATEWAY_FEES_RECOVERED' | 'REFUND_FEES_RECOVERED' | 'KORUM_REVENUE_BRACKET'>>> =
-  Object.freeze({
-    REFUNDED_DIGITAL_FEE: 'KORUM_REVENUE_TICKET_FEE',
-    REFUNDED_GATEWAY_FEE: 'GATEWAY_FEES_RECOVERED',
-    REFUND_COST: 'REFUND_FEES_RECOVERED',
-    BRACKET_FEE: 'KORUM_REVENUE_BRACKET'
-  });
+const REVENUE_OF_LINE: Readonly<
+  Record<RectifiableLine['kind'], Extract<LedgerAccount, 'KORUM_REVENUE_TICKET_FEE' | 'GATEWAY_FEES_RECOVERED' | 'REFUND_FEES_RECOVERED' | 'KORUM_REVENUE_BRACKET' | 'CHARGEBACK_FEES_RECOVERED'>>
+> = Object.freeze({
+  REFUNDED_DIGITAL_FEE: 'KORUM_REVENUE_TICKET_FEE',
+  REFUNDED_GATEWAY_FEE: 'GATEWAY_FEES_RECOVERED',
+  REFUND_COST: 'REFUND_FEES_RECOVERED',
+  BRACKET_FEE: 'KORUM_REVENUE_BRACKET',
+  CHARGEBACK_FEE: 'CHARGEBACK_FEES_RECOVERED'
+});
+
+/** Las líneas perdonadas al debe: la base de cada una a su cuenta de ingreso y su cuota a `TAX_PAYABLE_VAT`. */
+function forgivenDebits(forgiven: readonly RectifiableLine[], organizationId: string): JournalLine[] {
+  const debits: JournalLine[] = [];
+  for (const line of forgiven) {
+    if (line.baseAmountCents + line.taxAmountCents !== line.totalAmountCents) throw new RangeError('Una línea perdonada no cuadra su base y su cuota.');
+    if (line.baseAmountCents > 0) debits.push({ account: REVENUE_OF_LINE[line.kind], direction: 'DEBIT', amountCents: line.baseAmountCents, organizationId });
+    if (line.taxAmountCents > 0) debits.push({ account: 'TAX_PAYABLE_VAT', direction: 'DEBIT', amountCents: line.taxAmountCents, organizationId });
+  }
+  return debits;
+}
+
+/**
+ * Cuánto de una rebaja de lo reclamado tras un contracargo se lleva la tasa de PAYCOMET con su factura (decisión 225): primero la tasa, hasta lo que le quede sin
+ * rectificar; el resto es lo reclamado del pago, sin IVA. Así una rebaja nunca deja la factura por encima de lo que aún se debe de ella.
+ */
+export const claimFeeShareOf = (amountCents: number, feeRemainingCents: number): number => Math.max(0, Math.min(amountCents, feeRemainingCents));
 
 /**
  * El asiento de un ajuste del Super-Admin (decisión 193). Siempre baja lo que se debe (abono en la cuenta de la deuda); el cargo va:
  *
  * - **Perdonar el cargo por las devoluciones** (con su factura): deja de ser ingreso de KORUM, con su cuota, línea a línea como su rectificativa.
  * - **Dejar de reclamar el cargo** porque no se paga: pérdida de KORUM (`ORG_DEBT_WRITE_OFFS`); el ingreso y la factura no se tocan.
- * - **Lo reclamado tras un contracargo** (sin IVA ni factura), se perdone o se deje de reclamar: es lo que pierde KORUM por ese contracargo (`CHARGEBACK_LOSSES`),
- *   como si lo hubiera asumido al cerrar el caso.
+ * - **Lo reclamado tras un contracargo**, se perdone o se deje de reclamar: es lo que pierde KORUM por ese contracargo (`CHARGEBACK_LOSSES`), como si lo hubiera
+ *   asumido al cerrar el caso. Desde el Sprint 5.20c3d (decisión 225) puede llevar la tasa de PAYCOMET con su IVA y su factura: perdonarla primero deshace su
+ *   ingreso con su cuota (`forgiven`, con su rectificativa) y solo el resto es pérdida; dejar de reclamarla, todo pérdida, sin tocar la factura.
  * - **Una deuda por incumplimiento** (Sprint 5.20c3): perdonar la comisión que correspondía deshace su ingreso con su cuota (y su rectificativa); perdonar una
  *   penalización deshace su ingreso, sin IVA ni factura; dejar de reclamar cualquiera de las dos es pérdida de KORUM, como un cargo.
  */
@@ -385,7 +408,14 @@ export function debtAdjustmentLines(input: {
   if (input.amountCents <= 0) throw new RangeError('Un ajuste de la deuda tiene que bajar algo.');
   const organizationId = input.organizationId;
   const credit: JournalLine = { account: DEBT_RECEIVABLE_ACCOUNT[input.origin], direction: 'CREDIT', amountCents: input.amountCents, organizationId };
-  if (input.origin === 'CHARGEBACK_CLAIM') return [{ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: input.amountCents, organizationId }, credit];
+  if (input.origin === 'CHARGEBACK_CLAIM') {
+    const forgiven = input.writtenOff ? [] : input.forgiven;
+    if (forgiven.some((line) => line.kind !== 'CHARGEBACK_FEE')) throw new RangeError('De lo reclamado tras un contracargo solo se rectifica la tasa de PAYCOMET.');
+    const feeCents = forgiven.reduce((sum, line) => sum + line.totalAmountCents, 0);
+    if (feeCents > input.amountCents) throw new RangeError(`La tasa perdonada (${feeCents}) pasa de lo rebajado (${input.amountCents}).`);
+    const loss: JournalLine[] = feeCents < input.amountCents ? [{ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: input.amountCents - feeCents, organizationId }] : [];
+    return [...forgivenDebits(forgiven, organizationId), ...loss, credit];
+  }
   if (input.writtenOff) return [{ account: 'ORG_DEBT_WRITE_OFFS', direction: 'DEBIT', amountCents: input.amountCents, organizationId }, credit];
   if (input.origin === 'BREACH' && input.breachKind === 'PENALTY') {
     if (input.forgiven.length > 0) throw new RangeError('Una penalización no lleva factura que rectificar.');
@@ -393,11 +423,5 @@ export function debtAdjustmentLines(input: {
   }
   const total = input.forgiven.reduce((sum, line) => sum + line.totalAmountCents, 0);
   if (total !== input.amountCents) throw new RangeError(`Las líneas perdonadas (${total}) no suman lo perdonado (${input.amountCents}).`);
-  const debits: JournalLine[] = [];
-  for (const line of input.forgiven) {
-    if (line.baseAmountCents + line.taxAmountCents !== line.totalAmountCents) throw new RangeError('Una línea perdonada no cuadra su base y su cuota.');
-    if (line.baseAmountCents > 0) debits.push({ account: REVENUE_OF_LINE[line.kind], direction: 'DEBIT', amountCents: line.baseAmountCents, organizationId });
-    if (line.taxAmountCents > 0) debits.push({ account: 'TAX_PAYABLE_VAT', direction: 'DEBIT', amountCents: line.taxAmountCents, organizationId });
-  }
-  return [...debits, credit];
+  return [...forgivenDebits(input.forgiven, organizationId), credit];
 }

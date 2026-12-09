@@ -27,6 +27,7 @@ import { loadSplitsToResolve, type SplitToResolve } from '@/services/admin/payou
 import { loadSettingsView, type SettingsView, type SettingsViewOptions } from '@/services/admin/platform-settings-view';
 import type { SettingsRuntime } from '@/services/admin/settings-runtime';
 import { authorizeSuperadmin, recordAudit, recordKorumEntityAccess, TenantAccessError, type SessionActor } from './tenant-guard';
+import { loadReviewedNotices, type ReviewedNoticeView } from '@/services/admin/stuck-notices.service';
 
 /**
  * Lecturas transversales de la consola del Super-Admin. Cada una pasa por `authorizeSuperadmin` (403 y `AuditLog` a cualquier otra sesión;
@@ -92,7 +93,7 @@ export function debtChargebackOf(type: string, detail: Prisma.JsonValue): DebtCh
 }
 
 export type InvoiceAlertDetail =
-  | { kind: 'PENDING'; target: 'PURCHASE' | 'PAYOUT'; reason: 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID' | null; manual: boolean }
+  | { kind: 'PENDING'; target: 'PURCHASE' | 'PAYOUT' | 'ENTITY_DEBT'; reason: 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID' | null; manual: boolean }
   | { kind: 'CHARGEBACK_DECISION' };
 
 const PENDING_REASONS = new Set(['ISSUER_MISSING', 'ISSUER_CHANGED', 'RECIPIENT_TAX_ID']);
@@ -102,7 +103,9 @@ export function invoiceAlertOf(alert: { type: string; targetType: string | null;
   if (kind === 'CHARGEBACK_DECISION') return { kind };
   if (kind !== 'PENDING') return null;
   const reason = objectOf(alert.detailJson).reason;
-  return { kind, target: alert.targetType === 'EscrowPayout' ? 'PAYOUT' : 'PURCHASE', reason: typeof reason === 'string' && PENDING_REASONS.has(reason) ? (reason as 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID') : null, manual: isManualInvoiceAlert(alert) };
+  // La factura a la entidad de una deuda (el cargo por devoluciones, la comisión de un incumplimiento o la de PAYCOMET de un contracargo) no es la de una compra.
+  const target = alert.targetType === 'EscrowPayout' ? 'PAYOUT' : alert.targetType === 'EntityDebt' || alert.targetType === 'EntityRefundCharge' ? 'ENTITY_DEBT' : 'PURCHASE';
+  return { kind, target, reason: typeof reason === 'string' && PENDING_REASONS.has(reason) ? (reason as 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID') : null, manual: isManualInvoiceAlert(alert) };
 }
 
 export interface RiskAlertDetail {
@@ -343,6 +346,12 @@ export async function getConsoleBusiness(db: KorumPrismaClient, actor: SessionAc
     await recordKorumEntityAccess(db, actor, filters.organizationId, 'console.business', { targetType: 'Organization', targetId: filters.organizationId });
   }
   return loadBiSnapshot(db, filters);
+}
+
+/** Los avisos de PAYCOMET revisados a mano, para poder deshacer la revisión (Sprint 5.20c3d, decisión 228). */
+export async function getReviewedNotices(db: KorumPrismaClient, actor: SessionActor): Promise<ReviewedNoticeView[]> {
+  await authorizeSuperadmin(db, actor, 'console.reviewed_notices', 'Console');
+  return loadReviewedNotices(db);
 }
 
 /** Lo que cuestan a KORUM las devoluciones y los contracargos, de toda la plataforma (Sprint 5.20a3, decisión 72). No sigue los filtros del negocio. */

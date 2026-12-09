@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { madridIsoDate, startOfDayInMadrid } from '@/core/studio/studio-draft';
 import { assertSafeCents } from './money';
 import { explanationSchema } from './chargeback-review-rules';
+import { addCalendarDays, type RectifiableLine } from './entity-debt-rules';
 import type { JournalLine } from './ledger-accounts';
 
 /**
@@ -15,14 +17,88 @@ import type { JournalLine } from './ledger-accounts';
  *   que queda por transferir baja en lo mismo, porque ese dinero ya le vuelve por el banco.
  *
  * Todo lo que se perdona o se devuelve lo pierde KORUM, como lo que asume al cerrar un caso (`CHARGEBACK_LOSSES`): KORUM se quedó sin el dinero del contracargo
- * y la revisión dice que la entidad no tuvo la culpa.
+ * y la revisión dice que la entidad no tuvo la culpa. **Desde el Sprint 5.20c3d** (decisión 225), la parte de la tasa de PAYCOMET reclamada que quede sin
+ * rectificar deja de ser ingreso de KORUM, con su cuota (`CHARGEBACK_FEES_RECOVERED`, `TAX_PAYABLE_VAT`) y su rectificativa; solo el resto es pérdida.
+ *
+ * **Plazos (decisiones 226 y 227):** la entidad la pide por el buzón prioritario, citando la referencia del caso, en los 15 días naturales desde el cierre (la
+ * revisión se liga a ese mensaje y la base lo comprueba); a favor, KORUM transfiere lo ya pagado en 5 a 10 días hábiles.
  */
+
+/** Plazo para que la entidad envíe lo que acredita el pago (decisión 226): 5 días naturales desde que se abre el caso, en el día de España. */
+export const CHARGEBACK_EVIDENCE_DAYS = 5;
+export const evidenceDueDate = (openedAt: Date): string => addCalendarDays(madridIsoDate(openedAt), CHARGEBACK_EVIDENCE_DAYS);
+
+/** Días naturales que tiene la entidad para pedir la revisión desde el aviso del resultado (decisión 226). */
+export const REVIEW_REQUEST_DAYS = 15;
+/** El último día para pedirla (en España), en ISO: el del cierre más 15. */
+export const reviewRequestDeadline = (resolvedAt: Date): string => addCalendarDays(madridIsoDate(resolvedAt), REVIEW_REQUEST_DAYS);
+
+/**
+ * ¿Un mensaje de la entidad llegó a tiempo para pedir la revisión? Desde el cierre hasta que acaba en España el último día: antes de que empiece el siguiente,
+ * segundos incluidos, como la base (que compara con el comienzo del día 16).
+ */
+export function requestInTime(resolvedAt: Date, sentAt: Date): boolean {
+  const end = reviewRequestWindowEnd(resolvedAt);
+  return end !== null && sentAt.getTime() >= resolvedAt.getTime() && sentAt.getTime() < end.getTime();
+}
+
+/** Cuándo deja de valer un mensaje para pedir la revisión: al empezar en España el día siguiente al último (excluido). */
+export const reviewRequestWindowEnd = (resolvedAt: Date): Date | null => startOfDayInMadrid(addCalendarDays(reviewRequestDeadline(resolvedAt), 1));
+
+/** ¿Un texto cita la referencia del caso («CB-12», no «CB-123» ni «XCB-12»)? La base aplica la misma expresión. */
+export function citesCase(text: string, caseId: number): boolean {
+  return new RegExp(`(?:^|[^0-9A-Za-z])CB-${caseId}(?![0-9])`, 'i').test(text);
+}
+
+/** Días hábiles para la transferencia tras una revisión a favor (decisión 227): de 5 a 10. La alerta pasa a crítica cuando quedan 2 o menos. */
+export const REVIEW_RETURN_MAX_BUSINESS_DAYS = 10;
+export const REVIEW_RETURN_CRITICAL_BUSINESS_DAYS = 2;
+
+/** Día de la semana de una fecha ISO (0 domingo, 6 sábado). */
+const weekdayOf = (isoDate: string): number => new Date(`${isoDate}T12:00:00Z`).getUTCDay();
+const isBusinessDay = (isoDate: string): boolean => weekdayOf(isoDate) !== 0 && weekdayOf(isoDate) !== 6;
+
+/**
+ * Suma días hábiles a una fecha ISO: de lunes a viernes. Los festivos no se descuentan (una lista fija se queda vieja y no sabe de los locales), así que el plazo
+ * nunca sale más tarde que el real: como mucho, algún día antes.
+ */
+export function addBusinessDays(isoDate: string, days: number): string {
+  let current = isoDate;
+  let left = days;
+  while (left > 0) {
+    current = addCalendarDays(current, 1);
+    if (isBusinessDay(current)) left -= 1;
+  }
+  return current;
+}
+
+/** Días hábiles que quedan desde `fromIso` (sin contarlo) hasta `toIso` (contándolo); 0 si ya llegó o pasó. */
+export function businessDaysLeft(fromIso: string, toIso: string): number {
+  let count = 0;
+  let current = fromIso;
+  while (current < toIso) {
+    current = addCalendarDays(current, 1);
+    if (isBusinessDay(current)) count += 1;
+  }
+  return count;
+}
+
+/** El último día (en España) para hacer la transferencia de una revisión a favor: 10 días hábiles desde la revisión. */
+export const reviewReturnDueDate = (reviewedAt: Date): string => addBusinessDays(madridIsoDate(reviewedAt), REVIEW_RETURN_MAX_BUSINESS_DAYS);
+
+/** Cómo de urgente es hoy la transferencia pendiente: crítica cuando quedan 2 días hábiles o menos (o ya venció). */
+export function reviewReturnSeverity(reviewedAt: Date, now: Date): 'WARNING' | 'CRITICAL' {
+  return businessDaysLeft(madridIsoDate(now), reviewReturnDueDate(reviewedAt)) <= REVIEW_RETURN_CRITICAL_BUSINESS_DAYS ? 'CRITICAL' : 'WARNING';
+}
 
 export const CHARGEBACK_REVIEW_OUTCOMES = ['UPHELD', 'IN_FAVOR'] as const;
 export type ChargebackReviewOutcomeKey = (typeof CHARGEBACK_REVIEW_OUTCOMES)[number];
 
-/** Lo que manda la consola al revisar un caso: el resultado y la explicación que recibe la entidad (sin datos personales). */
-export const chargebackReviewSchema = z.object({ outcome: z.enum(CHARGEBACK_REVIEW_OUTCOMES), explanation: explanationSchema }).strict();
+/**
+ * Lo que manda la consola al revisar un caso: el resultado, la explicación que recibe la entidad (sin datos personales) y el mensaje del buzón prioritario con el
+ * que la entidad la pidió (decisión 226).
+ */
+export const chargebackReviewSchema = z.object({ outcome: z.enum(CHARGEBACK_REVIEW_OUTCOMES), explanation: explanationSchema, requestTicketId: z.number().int().positive().max(2_147_483_647) }).strict();
 export type ChargebackReviewDecision = z.infer<typeof chargebackReviewSchema>;
 
 /** La referencia de la transferencia de KORUM tal como sale en el banco: letras, números y signos sencillos, sin datos personales ni enlaces. */
@@ -112,15 +188,28 @@ export function inFavorFigures(debt: { originalCents: number; outstandingCents: 
 }
 
 /**
- * Asiento de la revisión a favor de la entidad (`CHARGEBACK_REVIEW`): KORUM pierde lo perdonado y lo que devuelve (`CHARGEBACK_LOSSES`); lo perdonado sale de
- * lo que se le reclamaba (`ORG_CLAIMS_RECEIVABLE`) y lo que devuelve queda debido a la entidad hasta la transferencia (`ORG_REVIEW_RETURNS_PAYABLE`).
+ * Asiento de la revisión a favor de la entidad (`CHARGEBACK_REVIEW`): lo perdonado sale de lo que se le reclamaba (`ORG_CLAIMS_RECEIVABLE`) y lo que devuelve
+ * queda debido a la entidad hasta la transferencia (`ORG_REVIEW_RETURNS_PAYABLE`). Al debe, **toda** la tasa de PAYCOMET reclamada que quedaba sin rectificar
+ * (`feeReversed`, decisión 225: deja de ser ingreso, con su cuota, como su rectificativa) y el resto, pérdida de KORUM (`CHARGEBACK_LOSSES`). Si la tasa pasa de
+ * lo que mueve la revisión (porque KORUM ya dejó de reclamar parte de la deuda y lo llevó a pérdida), la diferencia sale de la pérdida (`CHARGEBACK_LOSSES` al
+ * haber): esa parte ya no era pérdida, sino una tasa que la entidad no debía. Puede no mover nada más que la tasa.
  */
-export function chargebackReviewLines(input: { organizationId: string; forgivenCents: number; returnCents: number }): JournalLine[] {
+export function chargebackReviewLines(input: { organizationId: string; forgivenCents: number; returnCents: number; feeReversed?: readonly RectifiableLine[] }): JournalLine[] {
   assertSafeCents(input.forgivenCents, 'lo perdonado en la revisión');
   assertSafeCents(input.returnCents, 'lo devuelto en la revisión');
-  if (input.forgivenCents < 0 || input.returnCents < 0 || input.forgivenCents + input.returnCents <= 0) throw new RangeError('Una revisión a favor sin nada que perdonar ni devolver no lleva asiento.');
   const { organizationId } = input;
-  const lines: JournalLine[] = [{ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: input.forgivenCents + input.returnCents, organizationId }];
+  const feeReversed = input.feeReversed ?? [];
+  const feeCents = feeReversed.reduce((sum, line) => sum + line.totalAmountCents, 0);
+  if (input.forgivenCents < 0 || input.returnCents < 0 || input.forgivenCents + input.returnCents + feeCents <= 0) throw new RangeError('Una revisión a favor sin nada que perdonar, devolver ni rectificar no lleva asiento.');
+  const lossCents = input.forgivenCents + input.returnCents - feeCents;
+  const lines: JournalLine[] = [];
+  for (const line of feeReversed) {
+    if (line.kind !== 'CHARGEBACK_FEE' || line.baseAmountCents + line.taxAmountCents !== line.totalAmountCents) throw new RangeError('Solo se deshace la tasa de PAYCOMET del caso, con su base y su cuota.');
+    if (line.baseAmountCents > 0) lines.push({ account: 'CHARGEBACK_FEES_RECOVERED', direction: 'DEBIT', amountCents: line.baseAmountCents, organizationId });
+    if (line.taxAmountCents > 0) lines.push({ account: 'TAX_PAYABLE_VAT', direction: 'DEBIT', amountCents: line.taxAmountCents, organizationId });
+  }
+  if (lossCents > 0) lines.push({ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: lossCents, organizationId });
+  if (lossCents < 0) lines.push({ account: 'CHARGEBACK_LOSSES', direction: 'CREDIT', amountCents: -lossCents, organizationId });
   if (input.forgivenCents > 0) lines.push({ account: 'ORG_CLAIMS_RECEIVABLE', direction: 'CREDIT', amountCents: input.forgivenCents, organizationId });
   if (input.returnCents > 0) lines.push({ account: 'ORG_REVIEW_RETURNS_PAYABLE', direction: 'CREDIT', amountCents: input.returnCents, organizationId });
   return lines;

@@ -19,13 +19,19 @@ import type { PaymentNotification } from './payment-provider';
 
 const EARLIER_NOTICES_MAX = 50;
 
+/** La alerta de un aviso marcado como repetido. */
+export const repeatedRefundNoticeKey = (eventId: number): string => `REFUND_NOTICE_REPEATED:${eventId}`;
+
 const objectOf = (value: unknown): Record<string, unknown> => (value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
-/** Si otro aviso de devolución confirmada del mismo pedido y por el mismo importe ya se procesó (o se revisó a mano). */
+/**
+ * Si otro aviso de devolución confirmada del mismo pedido y por el mismo importe ya se procesó (o se revisó a mano). No cuenta el que solo se marcó como
+ * repetido (`repeatedRefundAt`): no asentó nada, así que deshacer la revisión del primero (decisión 228) lo vuelve a asentar.
+ */
 export async function isRepeatedRefundNoticeInTx(tx: Db, notification: PaymentNotification): Promise<boolean> {
   if (notification.kind !== 'REFUND_COMPLETED') return false;
   const earlier = await tx.webhookEvent.findMany({
-    where: { provider: NOTICE_PROVIDER, paycometOrder: notification.order, signatureValid: true, status: { in: ['PROCESSED', 'REVIEWED'] }, externalEventId: { not: notification.externalEventId } },
+    where: { provider: NOTICE_PROVIDER, paycometOrder: notification.order, signatureValid: true, status: { in: ['PROCESSED', 'REVIEWED'] }, repeatedRefundAt: null, externalEventId: { not: notification.externalEventId } },
     orderBy: { id: 'asc' },
     take: EARLIER_NOTICES_MAX,
     select: { payloadJson: true }
@@ -40,12 +46,13 @@ export async function isRepeatedRefundNoticeInTx(tx: Db, notification: PaymentNo
 export async function flagRepeatedRefundNoticeInTx(tx: Db, notification: PaymentNotification, organizationId: string, now: Date = new Date()): Promise<void> {
   const event = await tx.webhookEvent.findUnique({ where: { provider_externalEventId: { provider: NOTICE_PROVIDER, externalEventId: notification.externalEventId } }, select: { id: true } });
   const target = event ? { targetType: 'WebhookEvent', targetId: String(event.id) } : {};
+  if (event) await tx.webhookEvent.update({ where: { id: event.id }, data: { repeatedRefundAt: now } });
   await raiseAlert(
     tx,
     {
       type: 'REFUND_NOTICE_REPEATED',
       severity: 'CRITICAL',
-      dedupeKey: `REFUND_NOTICE_REPEATED:${event ? event.id : notification.externalEventId}`,
+      dedupeKey: event ? repeatedRefundNoticeKey(event.id) : `REFUND_NOTICE_REPEATED:${notification.externalEventId}`,
       organizationId,
       ...target,
       detail: { order: notification.order, amountCents: notification.amountCents, bankDate: notification.occurredAt?.toISOString() ?? null }

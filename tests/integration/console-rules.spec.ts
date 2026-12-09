@@ -6,7 +6,7 @@ import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
 import type { VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadUserActor } from '@/repositories/actor';
-import { getConsoleOverview, getConsoleRules, getConsoleSupport } from '@/repositories/console.repository';
+import { getConsoleOverview, getConsoleRules, getConsoleSupport, invoiceAlertOf } from '@/repositories/console.repository';
 import { loadStudioContext } from '@/repositories/studio.repository';
 import { secretsExpired } from '@/services/email/outbox-secrets';
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
@@ -428,6 +428,11 @@ describe('QA-A04 · alertas de dinero que solo se arreglan con Paycomet', () => 
     expect(await resolveOpsAlertWithNote(db, admin, { alertId: changed.id, note: 'Rectificativa emitida fuera con el NIF de la original' })).toEqual({ status: 'RESOLVED' });
     expect(await db.auditLog.findFirst({ where: { action: 'ops_alert.resolved_with_note', targetId: changed.id } })).toMatchObject({ metadataJson: { type: 'INVOICE_PENDING', note: 'Rectificativa emitida fuera con el NIF de la original' } });
     await resolveAlert(db, missing.dedupeKey);
+    // La factura de una deuda de la entidad (cargo por devoluciones, incumplimiento o tasa de un contracargo) no se presenta como la de una compra.
+    for (const targetType of ['EntityDebt', 'EntityRefundCharge']) {
+      expect(invoiceAlertOf({ type: 'INVOICE_PENDING', targetType, detailJson: { reason: 'ISSUER_MISSING' } })).toMatchObject({ kind: 'PENDING', target: 'ENTITY_DEBT' });
+    }
+    expect(invoiceAlertOf({ type: 'INVOICE_PENDING', targetType: 'Contribution', detailJson: { reason: 'ISSUER_MISSING' } })).toMatchObject({ target: 'PURCHASE' });
   });
 
   it('una alerta de otro tipo no se cierra con nota, y una persona que no es Super-Admin se deniega', async () => {

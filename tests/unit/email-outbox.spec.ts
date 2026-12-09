@@ -246,6 +246,37 @@ describe('Sprint 5.19b · contracargo de algo ya liquidado', () => {
     }
   });
 
+  it('Sprint 5.20c3d: el aviso da la fecha para enviar documentos y quién asume un contracargo perdido; el cierre reclamado suma la tasa con su IVA y da el plazo de la revisión', async () => {
+    for (const locale of LOCALES) {
+      const opened = await render('chargeback.caseOpened', locale, { payload: { ...(SAMPLES['chargeback.caseOpened'] as object), evidenceDue: '2026-10-07' } });
+      expect(opened.text, locale).toMatch(/7/);
+      expect(opened.text, locale).toContain('PAYCOMET');
+    }
+    const opened = await render('chargeback.caseOpened', 'es', { payload: { ...(SAMPLES['chargeback.caseOpened'] as object), evidenceDue: '2026-10-07' } });
+    expect(opened.text).toContain('(5 días naturales)');
+    expect(opened.text).toContain('lo asume la entidad');
+    expect(opened.text).toContain('un fallo técnico o de gestión de KORUM');
+    // Sin la fecha (avisos anteriores), el aviso no inventa una.
+    expect((await render('chargeback.caseOpened', 'es')).text).not.toContain('5 días naturales');
+
+    const claimed = await render('chargeback.caseResolved', 'es', {
+      payload: { ...(SAMPLES['chargeback.caseResolved'] as object), reason: 'DISPUTE_LOST', feeCents: 1_500, feeVatCents: 315, totalCents: 4_315, reviewDeadline: '2026-10-17' }
+    });
+    expect(claimed.subject).toMatch(/43,15\s€/);
+    expect(claimed.text).toMatch(/15,00\s€/);
+    expect(claimed.text).toMatch(/3,15\s€/);
+    expect(claimed.text).toContain('15 días naturales');
+    for (const locale of LOCALES) {
+      const assumed = await render('chargeback.caseResolved', locale, { payload: { caseId: 12, initiativeId: 7, outcome: 'ASSUMED_BY_KORUM', korumReason: 'DEFENSE_NOT_SUBMITTED', amountCents: 2_500, explanation: 'Explicación suficiente para la entidad.' } });
+      expect(assumed.text, locale).not.toContain('7.6');
+    }
+
+    const returned = await render('chargeback.caseReviewed', 'es', { payload: { ...(SAMPLES['chargeback.caseReviewed'] as object), returnDueDate: '2026-10-16', feeReversedCents: 1_815 } });
+    expect(returned.text).toContain('5 a 10 días hábiles');
+    expect(returned.text).toMatch(/18,15\s€/);
+    expect(returned.text).toContain('factura rectificativa');
+  });
+
   it('revisión que se mantiene (Sprint 5.20c3c): con la deuda aún por pagar dice que se sigue descontando; ya pagada, que no se descuenta nada más', async () => {
     const upheld = (debtOutstandingCents: number) => ({ caseId: 12, debtId: 9, initiativeId: 7, outcome: 'UPHELD', explanation: 'La documentación no demuestra que el evento se celebrara.', forgivenCents: 0, returnCents: 0, debtOutstandingCents, outstandingCents: debtOutstandingCents });
     const pending = await render('chargeback.caseReviewed', 'es', { payload: upheld(1_500) });
@@ -318,6 +349,14 @@ describe('Sprint 5.19a2 · avisos de la entrega automática', () => {
     expect(claim.text).toContain('no podéis publicar nada nuevo');
     expect(claim.text).not.toContain('reclamó con su tarjeta');
     expect((await render('debt.created', 'es', { payload: { ...(SAMPLES['debt.overdue'] as object) } })).text).toContain('reclamó con su tarjeta');
+    // Con la comisión de PAYCOMET reclamada (decisión 225), el aviso lo dice y dice dónde estará su factura; sin ella, no.
+    expect((await render('debt.created', 'es', { payload: { ...(SAMPLES['debt.overdue'] as object) } })).text).not.toContain('la comisión que PAYCOMET cobra');
+    for (const locale of ['es', 'ca', 'en'] as const) {
+      const withFee = await render('debt.created', locale, { payload: { ...(SAMPLES['debt.overdue'] as object), claimFee: true } });
+      expect(withFee.text).toContain('PAYCOMET');
+      expect(withFee.text).not.toMatch(/\{claimFee/);
+    }
+    expect((await render('debt.created', 'es', { payload: { ...(SAMPLES['debt.overdue'] as object), claimFee: true } })).text).toContain('la comisión que PAYCOMET cobra por tramitar el contracargo, con su IVA encima');
     expect(claim.text).toContain('una parte igual o mayor');
     // Con el bloqueo levantado no dice que no se pueda publicar; con otra deuda más antigua, no promete cuánto se descuenta (lo decide esa, decisión 191).
     const liftedOverdue = await render('debt.overdue', 'es', { payload: { ...(SAMPLES['debt.overdue'] as object), blockLifted: true } });

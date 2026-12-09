@@ -50,6 +50,8 @@ const debtPayload = z.object({
   blockLifted: z.boolean().optional(),
   // Solo al nacer una deuda por incumplimiento: comisión que correspondía o penalización, y la explicación de KORUM.
   breachKind: z.enum(['COMMISSION', 'PENALTY']).optional(),
+  // Solo al nacer lo reclamado tras un contracargo que incluye la tasa de PAYCOMET con su IVA (Sprint 5.20c3d, decisión 225).
+  claimFee: z.boolean().optional(),
   explanation: z
     .string()
     .min(1)
@@ -80,7 +82,7 @@ function debtContent(stage: Stage, payload: DebtPayload, context: TemplateContex
     title: t(`debt.${stage}.title`),
     paragraphs: [
       t(`debt.${stage}.body`, values),
-      ...(stage === 'created' ? [t(`debt.origins.${payload.origin}`, { ...values, breachKind: payload.breachKind ?? 'COMMISSION' })] : []),
+      ...(stage === 'created' ? [t(`debt.origins.${payload.origin}`, { ...values, breachKind: payload.breachKind ?? 'COMMISSION', claimFee: payload.claimFee ? 'yes' : 'no' })] : []),
       ...(stage === 'created' && payload.explanation ? [t('debt.breachExplanation', { explanation: payload.explanation })] : []),
       ...what,
       t('debt.disagree', { reference }),

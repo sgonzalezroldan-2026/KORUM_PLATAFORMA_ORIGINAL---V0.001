@@ -26,7 +26,7 @@ const STATUS_STYLE = { OPEN: 'bg-amber-100 text-amber-950', IN_PROGRESS: 'bg-sky
  * Una consulta dirigida a KORUM (prototipo `sa-tickets-list`): quién la escribe (y su email, que solo ve KORUM), el tema, el texto y, si aún no está resuelta, el formulario
  * para contestar (**una sola respuesta por consulta**) y cambiar el estado, que solo avanza. Cerrarla sin responder, o con la respuesta, pide confirmar: ya no se puede contestar.
  * Las que escribe una entidad desde su panel llevan una marca de prioridad. Si pide corregir datos personales, aparece su solicitud RGPD con el plazo de un mes: se puede corregir
- * el nombre de la cuenta desde aquí y cerrar la solicitud una vez hecho el cambio.
+ * el nombre de la cuenta desde aquí y cerrar la solicitud una vez hecho el cambio. Los adjuntos de una entidad (Sprint 5.20c3d) se abren en otra pestaña, cada uno con su registro.
  */
 export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
   const focusPainted = useFocusPainted();
@@ -117,6 +117,34 @@ export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
       <p className="whitespace-pre-wrap wrap-break-word" data-testid="ticket-message">
         {ticket.message === '' ? t('purged') : ticket.message}
       </p>
+      {ticket.attachments.length > 0 ? (
+        <div className="flex flex-col gap-1" data-testid="ticket-attachments">
+          <p className="text-sm font-bold text-varsity-navy">{t('attachments.title', { count: ticket.attachments.length })}</p>
+          <ul className="flex flex-col gap-1">
+            {ticket.attachments.map((attachment, index) =>
+              attachment.purged ? (
+                <li key={attachment.fileId} className="text-sm text-ink-soft">
+                  {t('attachments.purged', { number: index + 1 })}
+                </li>
+              ) : (
+                <li key={attachment.fileId}>
+                  <a
+                    href={`/api/admin/soporte-adjunto/${attachment.fileId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center font-bold text-varsity-navy underline underline-offset-4"
+                    data-testid={`ticket-attachment-${attachment.fileId}`}
+                  >
+                    {t('attachments.open', { number: index + 1, kind: attachment.mimeType === 'application/pdf' ? 'PDF' : t('attachments.image'), size: format.number(Math.max(1, Math.round(attachment.sizeBytes / 1024))) })}
+                    <span className="sr-only">{t('attachments.newTab')}</span>
+                  </a>
+                </li>
+              )
+            )}
+          </ul>
+          <p className="text-xs text-ink-soft">{t('attachments.hint')}</p>
+        </div>
+      ) : null}
 
       {hasReply ? (
         <blockquote className="rounded-xl border-s-4 border-emerald-600 bg-emerald-50 p-3 text-emerald-950">

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { vatOnTopOf } from '@/core/finance/vat';
 import { mockNotificationSecrets } from '@/services/payments/provider-factory';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { emailTo, withE2eDb } from './auth-support';
@@ -76,6 +77,20 @@ async function checkPage(page: Page, isMobile: boolean) {
   await expectNoSeriousA11yViolations(page);
 }
 
+/**
+ * El caso de un pedido y su tasa de PAYCOMET, la del motor de reglas el día que llegó el contracargo (decisión 225). La prueba de la tasa la cambia mientras
+ * corren las demás, así que cada una lee la de su caso en lugar de suponer 0 €.
+ */
+async function caseOf(order: string): Promise<{ caseId: number; feeCents: number }> {
+  const row = await withE2eDb(async (db) => (await db.query(`SELECT c.id, c."feeCents" FROM "ChargebackCase" c JOIN "Contribution" k ON k.id = c."contributionId" WHERE k."paycometOrder" = $1`, [order])).rows[0]);
+  return { caseId: Number(row.id), feeCents: Number(row.feeCents) };
+}
+
+/** Un importe de menos de 1.000 € como lo enseña la consola en castellano, como trozo de una expresión regular: «43,15 €». */
+const euros = (cents: number): string => `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}\\s€`;
+/** Lo que se reclama a la entidad: los 25 € que llegaron a la campaña más la tasa del caso con su IVA encima. */
+const claimedOf = (feeCents: number) => 2_500 + feeCents + vatOnTopOf(feeCents);
+
 test('contracargo de algo ya liquidado → en revisión sin descontar nada → petición de información → cierre reclamándolo a la entidad → resultado y registro', async ({ page, browser, request, isMobile }, testInfo) => {
   const errors = trackConsoleErrors(page);
   // La entidad, con quien firma (los avisos a quienes firman nunca van a un Super-Admin), y en otra ventana el Super-Admin, con su segundo factor recién pasado.
@@ -91,7 +106,7 @@ test('contracargo de algo ya liquidado → en revisión sin descontar nada → p
 
   const since = Date.now();
   await notify(request, 'CHARGEBACK', order, 2_680);
-  const caseId = await withE2eDb(async (db) => Number((await db.query(`SELECT c.id FROM "ChargebackCase" c JOIN "Contribution" k ON k.id = c."contributionId" WHERE k."paycometOrder" = $1`, [order])).rows[0].id));
+  const { caseId, feeCents } = await caseOf(order);
   const reference = `CB-${caseId}`;
 
   // --- Quien firma recibe la petición de información, con la referencia y sin datos de quien pagó ---
@@ -121,7 +136,10 @@ test('contracargo de algo ya liquidado → en revisión sin descontar nada → p
 
   // --- Cerrar reclamando a la entidad: el motivo y la explicación son obligatorios ---
   await card.getByTestId(`chargeback-outcome-${caseId}-CLAIMED_FROM_ENTITY`).check();
-  await expect(card).toContainText(/Reclamar a la entidad 25,00\s€/);
+  await expect(card).toContainText(new RegExp(`Reclamar a la entidad ${euros(claimedOf(feeCents))}`));
+  // El motivo viene puesto («disputa perdida», sin un fallo de KORUM, decisión 224); sin ninguno no se envía.
+  await expect(card.getByTestId(`chargeback-reason-${caseId}`)).toHaveValue('DISPUTE_LOST');
+  await card.getByTestId(`chargeback-reason-${caseId}`).selectOption('');
   await card.getByTestId(`chargeback-submit-${caseId}`).click();
   await expect(card.getByText('Elige el motivo de la reclamación.')).toBeVisible();
   await expect(card.getByText('Escribe al menos 20 caracteres.')).toBeVisible();
@@ -136,11 +154,11 @@ test('contracargo de algo ya liquidado → en revisión sin descontar nada → p
   await expect(admin.getByTestId('chargebacks-resolved')).toContainText(reference);
   await checkPage(admin, isMobile);
 
-  // --- En el libro mayor: lo que llegó a la campaña es deuda de la entidad y el resto, pérdida de KORUM; nada sigue en revisión ---
+  // --- En el libro mayor: lo que llegó a la campaña (con la tasa del caso y su IVA, si la tiene) es deuda de la entidad y el resto, pérdida de KORUM; nada sigue en revisión ---
   const ledger = await withE2eDb(async (db) =>
     (await db.query(`SELECT e.account, sum(CASE WHEN e.direction = 'DEBIT' THEN e."amountCents" ELSE -e."amountCents" END)::int AS net FROM "EscrowLedgerEntry" e JOIN "LedgerJournal" j ON j.id = e."journalId" JOIN "Contribution" k ON k.id = j."contributionId" WHERE k."paycometOrder" = $1 AND e.account IN ('CHARGEBACKS_IN_REVIEW', 'ORG_CLAIMS_RECEIVABLE', 'CHARGEBACK_LOSSES') GROUP BY e.account`, [order])).rows
   );
-  expect(Object.fromEntries(ledger.map((row) => [row.account, row.net]))).toEqual({ CHARGEBACKS_IN_REVIEW: 0, ORG_CLAIMS_RECEIVABLE: 2_500, CHARGEBACK_LOSSES: 180 });
+  expect(Object.fromEntries(ledger.map((row) => [row.account, row.net]))).toEqual({ CHARGEBACKS_IN_REVIEW: 0, ORG_CLAIMS_RECEIVABLE: claimedOf(feeCents), CHARGEBACK_LOSSES: 180 });
 
   // --- Quien firma recibe el resultado con su motivo; el registro de actividad de la entidad lo anota ---
   await runOutbox(request);
@@ -207,7 +225,7 @@ test('revisar a favor de la entidad un contracargo reclamado → se perdona lo q
   const title = `Taller de teatro ${testInfo.project.name} ${Date.now().toString(36)}`;
   const { order } = await settledCampaignWithPayment(request, entity.slug, title);
   await notify(request, 'CHARGEBACK', order, 2_680);
-  const caseId = await withE2eDb(async (db) => Number((await db.query(`SELECT c.id FROM "ChargebackCase" c JOIN "Contribution" k ON k.id = c."contributionId" WHERE k."paycometOrder" = $1`, [order])).rows[0].id));
+  const { caseId, feeCents } = await caseOf(order);
   const reference = `CB-${caseId}`;
 
   // --- Se cierra reclamándolo a la entidad ---
@@ -231,13 +249,30 @@ test('revisar a favor de la entidad un contracargo reclamado → se perdona lo q
   );
   await notify(request, 'PAYMENT', debtOrder, 1_000);
 
+  // --- Sin petición de la entidad no se revisa; la pide desde su buzón prioritario citando el caso, con un justificante en PDF (decisión 226) ---
+  await admin.reload();
+  await server(admin.getByTestId(`chargeback-review-unrequested-${caseId}`)).toBeVisible();
+  await page.goto(`/panel/${entity.slug}/soporte`);
+  const korumForm = page.getByTestId('support-korum-form');
+  await server(korumForm).toBeVisible();
+  await korumForm.getByLabel('Sobre qué escribís').selectOption('PAYMENT');
+  await korumForm.getByLabel('Asunto').fill(`Revisión del contracargo ${reference}`);
+  await korumForm.getByLabel('Mensaje').fill('Pedimos la revisión: el evento se celebró en su fecha y adjuntamos el acta de asistencia firmada.');
+  await korumForm.getByTestId('support-korum-file-input').setInputFiles({ name: 'acta-asistencia.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') });
+  await server(korumForm.getByTestId('support-korum-file')).toContainText('acta-asistencia.pdf');
+  await korumForm.getByRole('button', { name: 'Enviar mensaje a KORUM' }).click();
+  await server(page.getByTestId('approvals-notice')).toContainText('Mensaje enviado a KORUM con el código TCK-');
+  const requestTicketId = await withE2eDb(async (db) => Number((await db.query(`SELECT t.id FROM "SupportTicket" t JOIN "Organization" o ON o.id = t."organizationId" WHERE o.slug = $1 AND t."fromOrganization" AND t.subject = $2`, [entity.slug, `Revisión del contracargo ${reference}`])).rows[0].id));
+  await withE2eDb(async (db) => expect(Number((await db.query(`SELECT count(*) FROM "SupportTicketAttachment" WHERE "ticketId" = $1`, [requestTicketId])).rows[0].count)).toBe(1));
+
   // --- La revisión: lo que movería cada respuesta, la explicación obligatoria y el resultado ---
   const since = Date.now();
   await admin.reload();
   await server(admin.getByTestId(`chargeback-review-open-${caseId}`)).toBeVisible();
   await admin.getByTestId(`chargeback-review-open-${caseId}`).click();
   const review = admin.getByTestId(`chargeback-review-${caseId}`);
-  await expect(review).toContainText(/Se perdona lo que queda de la deuda \(15,00\s€\) y KORUM le transfiere a su cuenta verificada lo que ya pagó \(10,00\s€\)/);
+  await expect(review).toContainText(new RegExp(`Se perdona lo que queda de la deuda \\(${euros(claimedOf(feeCents) - 1_000)}\\) y KORUM le transfiere a su cuenta verificada lo que ya pagó \\(10,00\\s€\\)`));
+  await review.getByTestId(`chargeback-review-request-${caseId}-${requestTicketId}`).check();
   await review.getByTestId(`chargeback-review-outcome-${caseId}-IN_FAVOR`).check();
   await review.getByTestId(`chargeback-review-submit-${caseId}`).click();
   await expect(review.getByText('Escribe al menos 20 caracteres.')).toBeVisible();
@@ -278,9 +313,66 @@ test('revisar a favor de la entidad un contracargo reclamado → se perdona lo q
   // --- Quien firma recibe el resultado y el aviso de la transferencia con su referencia ---
   await runOutbox(request);
   const reviewed = await emailTo(entity.director, since, (text) => text.includes(reference) && text.includes('Revisión terminada: a vuestro favor'));
-  expect(reviewed).toMatch(/15,00\s€, se cancela/);
+  expect(reviewed).toMatch(new RegExp(`${euros(claimedOf(feeCents) - 1_000)}, se cancela`));
   const sent = await emailTo(entity.director, since, (text) => text.includes('TRF-2026-0042'));
   expect(sent).toMatch(/10,00\s€/);
+  expect(errors).toEqual([]);
+  expect(adminErrors).toEqual([]);
+  await adminContext.close();
+});
+
+test('deshacer la revisión de un aviso de PAYCOMET dado por revisado por error: la nota obligatoria, se vuelve a asentar y abre su caso (decisión 228)', async ({ page, browser, request, isMobile }, testInfo) => {
+  test.skip(isMobile, 'La consola se revisa en escritorio; la pantalla en móvil la cubre la portada de la consola.');
+  const errors = trackConsoleErrors(page);
+  const entity = await registerEntityAndEnterPanel(page, isMobile);
+  await withE2eDb((db) => db.query(`UPDATE "Organization" SET "kybStatus" = 'VERIFIED', "paycometSplitId" = $2 WHERE slug = $1`, [entity.slug, `split-e2e-${randomUUID().slice(0, 8)}`]));
+  const adminContext = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
+  const admin = await adminContext.newPage();
+  const adminErrors = trackConsoleErrors(admin);
+  const korum = await registerEntityAndEnterPanel(admin, isMobile);
+  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now() WHERE lower("email") = lower($1)`, [korum.director]));
+  const title = `Huerto escolar ${testInfo.project.name} ${Date.now().toString(36)}`;
+  const { order } = await settledCampaignWithPayment(request, entity.slug, title);
+
+  // Un contracargo que PAYCOMET avisó y que alguien dio por revisado sin asentarlo (como la revisión a mano del Sprint 5.20c3c).
+  const { rawBody, contentType } = provider.buildNotification({ kind: 'CHARGEBACK', order, amountCents: 2_680 });
+  const check = provider.verifyNotification(rawBody, contentType);
+  if (!check.valid) throw new Error('Aviso de prueba sin firma válida');
+  const eventId = await withE2eDb(async (db) =>
+    Number(
+      (
+        await db.query(
+          `INSERT INTO "WebhookEvent" ("provider", "externalEventId", "paycometOrder", "signatureValid", "status", "attempts", "receivedAt", "payloadJson", "reviewedAt", "reviewedById", "reviewNote")
+           SELECT 'paycomet', $1, $2, true, 'REVIEWED'::"WebhookStatus", 3, now() - interval '2 days', $3::jsonb, now(), u.id, 'Comprobado en PAYCOMET: el aviso está duplicado y no hay que asentarlo.' FROM "User" u WHERE lower(u."email") = lower($4) RETURNING id`,
+          [check.notification.externalEventId, order, JSON.stringify(check.notification.payload), korum.director]
+        )
+      ).rows[0].id
+    )
+  );
+
+  await admin.goto('/admin#avisos-revisados');
+  const notice = admin.getByTestId(`reviewed-notice-${eventId}`);
+  await server(notice).toBeVisible();
+  await expect(notice).toContainText(`Contracargo del pedido ${order}`);
+  await expect(notice).toContainText('Nota de la revisión: Comprobado en PAYCOMET');
+  await notice.getByTestId(`reviewed-notice-undo-${eventId}`).locator('summary').click();
+  // Sin una nota de al menos 10 caracteres no se puede deshacer.
+  await expect(notice.getByTestId(`reviewed-notice-submit-${eventId}`)).toBeDisabled();
+  await notice.getByTestId(`reviewed-notice-note-${eventId}`).fill('Revisado por error: el contracargo sí está en PAYCOMET.');
+  await checkPage(admin, isMobile);
+  await notice.getByTestId(`reviewed-notice-submit-${eventId}`).click();
+  await server(admin.getByText('Revisión deshecha: el aviso se ha asentado.')).toBeVisible();
+  await server(admin.getByTestId(`reviewed-notice-${eventId}`)).toHaveCount(0);
+
+  // Asentado como si acabara de llegar: la campaña ya estaba liquidada, así que abre su caso en revisión, y queda en la auditoría.
+  await withE2eDb(async (db) => {
+    const event = (await db.query(`SELECT "status", "reviewedAt" IS NULL AS unreviewed, "reviewUndoneAt" IS NOT NULL AS undone FROM "WebhookEvent" WHERE id = $1`, [eventId])).rows[0];
+    expect(event).toMatchObject({ status: 'PROCESSED', unreviewed: true, undone: true });
+    const cases = (await db.query(`SELECT count(*)::int AS n FROM "ChargebackCase" c JOIN "Contribution" k ON k.id = c."contributionId" WHERE k."paycometOrder" = $1`, [order])).rows[0];
+    expect(cases.n).toBe(1);
+    const audit = (await db.query(`SELECT count(*)::int AS n FROM "AuditLog" WHERE "action" = 'payment.notice_review_undone' AND "occurredAt" > now() - interval '10 minutes'`)).rows[0];
+    expect(audit.n).toBeGreaterThan(0);
+  });
   expect(errors).toEqual([]);
   expect(adminErrors).toEqual([]);
   await adminContext.close();

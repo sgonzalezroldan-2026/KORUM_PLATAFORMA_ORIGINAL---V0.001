@@ -218,7 +218,7 @@ describe('QA-FIS12 · factura de un comercio con contracargo tras liquidar (caso
     const alert = await chargedBack(sponsor);
     const chargebackCase = await db.chargebackCase.findUniqueOrThrow({ where: { contributionId: sponsor.contribution.id } });
     const { actor } = await verifiedSuperadmin(db);
-    await resolveChargebackCase(db, actor, chargebackCase.id, { outcome: 'ASSUMED_BY_KORUM', explanation: EXPLANATION });
+    await resolveChargebackCase(db, actor, chargebackCase.id, { outcome: 'ASSUMED_BY_KORUM', korumReason: 'PLATFORM_ERROR', explanation: EXPLANATION });
     const lostBefore = (await feeOnLedger(sponsor.contribution.id)).lossCents;
     expect(lostBefore).toBe(chargebackCase.amountCents);
     await decideSponsorChargebackInvoice(db, actor, alert.id, 'VOID');
@@ -260,7 +260,7 @@ describe('QA-FIS12 · N41: cerrar perdido el caso de una compra ya liquidada des
   it('lo asume KORUM: base y cuota de la gestión salen del libro, el resto es pérdida, y la R5 deja lo facturado a cero', async () => {
     const { ticket, chargebackCase } = await settledTicket();
     const { actor } = await verifiedSuperadmin(db);
-    await resolveChargebackCase(db, actor, chargebackCase.id, { outcome: 'ASSUMED_BY_KORUM', explanation: EXPLANATION });
+    await resolveChargebackCase(db, actor, chargebackCase.id, { outcome: 'ASSUMED_BY_KORUM', korumReason: 'PLATFORM_ERROR', explanation: EXPLANATION });
     expect(await resolutionJournal(chargebackCase.id)).toEqual({ 'DEBIT:KORUM_REVENUE_TICKET_FEE': 45, 'DEBIT:TAX_PAYABLE_VAT': 10, 'DEBIT:CHARGEBACK_LOSSES': 500, 'CREDIT:CHARGEBACKS_IN_REVIEW': 555 });
     const [f2, r5, ...rest] = await purchaseInvoices(ticket.id);
     expect(rest).toHaveLength(0);

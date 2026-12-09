@@ -8,7 +8,8 @@ import { raiseAlert, resolveAlertsNotIn } from '../ops-alerts';
  * - lo que hay en `CHARGEBACKS_IN_REVIEW` = la suma de lo que está en revisión en sus casos abiertos;
  * - lo que hay en `ORG_CLAIMS_RECEIVABLE` = lo que queda de sus deudas por reclamaciones (`EntityDebt.outstandingCents`, Sprint 5.20c: lo reclamado menos lo
  *   descontado de sus liquidaciones y lo que el Super-Admin rebajó o dejó de reclamar);
- * - cada caso cerrado con una reclamación tiene su deuda: lo reclamado en los casos suma lo mismo que lo inicial de esas deudas.
+ * - cada caso cerrado con una reclamación tiene su deuda: lo reclamado en los casos (desde el Sprint 5.20c3d, con la tasa de PAYCOMET y su IVA, decisión 225)
+ *   suma lo mismo que lo inicial de esas deudas.
  * Una diferencia (un caso cerrado sin su asiento o sin su deuda, un asiento sin su caso) abre la alerta crítica `RECONCILIATION_MISMATCH` de esa entidad; cuadrada,
  * se cierra.
  */
@@ -22,7 +23,7 @@ type DebtTotals = { original: number; outstanding: number };
 async function readSnapshot(db: Db) {
   const read = async (tx: Db) => {
     const balances = await getBalancesByOrganization(tx, ['CHARGEBACKS_IN_REVIEW', 'ORG_CLAIMS_RECEIVABLE']);
-    const cases = await tx.chargebackCase.groupBy({ by: ['organizationId', 'status'], _sum: { amountCents: true, claimedCents: true } });
+    const cases = await tx.chargebackCase.groupBy({ by: ['organizationId', 'status'], _sum: { amountCents: true, claimedCents: true, claimFeeCents: true, claimFeeVatCents: true } });
     const debts = await tx.entityDebt.groupBy({ by: ['organizationId'], where: { origin: 'CHARGEBACK_CLAIM' }, _sum: { originalCents: true, outstandingCents: true } });
     return { balances, cases, debts };
   };
@@ -35,9 +36,9 @@ export async function checkChargebackCases(db: Db, now: Date): Promise<number> {
   const byCases = new Map<string, Totals>();
   for (const row of cases) {
     const totals = byCases.get(row.organizationId) ?? { inReview: 0, claimed: 0 };
-    // Abiertos: lo que está en revisión. Cerrados: lo reclamado (solo lo llevan los reclamados).
+    // Abiertos: lo que está en revisión. Cerrados: lo reclamado con su tasa (solo lo llevan los reclamados).
     if (row.status === 'OPEN') totals.inReview += row._sum.amountCents ?? 0;
-    else totals.claimed += row._sum.claimedCents ?? 0;
+    else totals.claimed += (row._sum.claimedCents ?? 0) + (row._sum.claimFeeCents ?? 0) + (row._sum.claimFeeVatCents ?? 0);
     byCases.set(row.organizationId, totals);
   }
   const wrong: string[] = [];

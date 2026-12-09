@@ -14,7 +14,9 @@ import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { refundContribution } from '@/services/payments/payment-reversals';
 import { checkChargebackCases } from '@/core/jobs/handlers/chargeback-checks';
+import { evidenceDueDate, reviewRequestDeadline } from '@/core/finance/chargeback-case-review-rules';
 import { createInitiative, createOrganization, createTestClient, signerOf, table, uniqueId, verifiedSuperadmin } from './test-database';
+import { cifSequence, ensureCompanyAddress, INVOICING, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv } from './invoice-support';
 
 /**
  * QA-PAY17 · Sprint 5.19b (decisión 53; tasas, decisión 72). Un contracargo de algo ya liquidado (o ya devuelto) deja de asumirse al momento: queda en
@@ -88,7 +90,7 @@ describe('QA-PAY17 · al llegar el contracargo de algo ya liquidado', () => {
     expect(audit).toMatchObject({ actorType: 'WEBHOOK', organizationId: organization.id, targetType: 'ChargebackCase' });
     const messages = await outbox(organization.id, 'chargeback.caseOpened');
     expect(messages).toHaveLength(1);
-    expect(messages[0]!.payloadJson).toEqual({ caseId: opened.id, initiativeId: initiative.id, contributionId: contribution.id, amountCents: 2_500, chargedAt: opened.chargedAt.toISOString(), sent: true });
+    expect(messages[0]!.payloadJson).toEqual({ caseId: opened.id, initiativeId: initiative.id, contributionId: contribution.id, amountCents: 2_500, chargedAt: opened.chargedAt.toISOString(), sent: true, evidenceDue: evidenceDueDate(opened.openedAt) });
     expect(JSON.stringify([audit.metadataJson, messages[0]!.payloadJson])).not.toContain('@');
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
@@ -135,7 +137,7 @@ describe('QA-PAY17 · al llegar el contracargo de algo ya liquidado', () => {
     expect(opened).toMatchObject({ claimableCents: 2_500, entityAskedAt: null, chargedAt: payin.occurredAt });
     expect((await loadChargebackCases(db)).open.find((item) => item.id === opened.id)).toMatchObject({ entityAsked: false, chargedAt: payin.occurredAt.toISOString() });
     const { actor } = await verifiedSuperadmin(db);
-    expect(await resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', explanation: EXPLANATION })).toMatchObject({ entityNotified: false });
+    expect(await resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', korumReason: 'DEFENSE_NOT_SUBMITTED', explanation: EXPLANATION })).toMatchObject({ entityNotified: false });
     expect((await caseOf(contribution.id)).resultNotifiedAt).toBeNull();
     expect((await loadChargebackCases(db)).resolved.find((item) => item.id === opened.id)).toMatchObject({ resultNotified: false });
     expect(await db.auditLog.findFirstOrThrow({ where: { action: 'chargeback.case_resolved', targetId: String(opened.id) } })).toMatchObject({ metadataJson: expect.objectContaining({ entityNotified: false }) });
@@ -191,7 +193,11 @@ describe('QA-PAY17 · cierre del caso por el Super-Admin', () => {
     expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `CHARGEBACK_IN_REVIEW:case:${opened.id}` } })).toMatchObject({ status: 'RESOLVED' });
     expect(await db.auditLog.findFirstOrThrow({ where: { action: 'chargeback.case_resolved', targetId: String(opened.id) } })).toMatchObject({ actorType: 'USER', actorUserId: admin.id, organizationId: organization.id });
     const result = await outbox(organization.id, 'chargeback.caseResolved');
-    expect(result.map((message) => message.payloadJson)).toEqual([{ caseId: opened.id, initiativeId: initiative.id, contributionId: contribution.id, outcome: 'CLAIMED_FROM_ENTITY', amountCents: 2_500, reason: 'EVENT_NOT_HELD', explanation: EXPLANATION }]);
+    const resolvedAt = (await caseOf(contribution.id)).resolvedAt!;
+    // Sin tasa de PAYCOMET (0 €), la deuda es lo que llegó a la campaña, sin líneas de tasa; con el plazo para pedir la revisión (decisión 226).
+    expect(result.map((message) => message.payloadJson)).toEqual([
+      { caseId: opened.id, initiativeId: initiative.id, contributionId: contribution.id, outcome: 'CLAIMED_FROM_ENTITY', amountCents: 2_500, reason: 'EVENT_NOT_HELD', totalCents: 2_500, reviewDeadline: reviewRequestDeadline(resolvedAt), explanation: EXPLANATION }
+    ]);
     expect((await caseOf(contribution.id)).resultNotifiedAt).not.toBeNull();
     // La apertura y el cierre salen en el expediente de la aportación (por su contributionId).
     expect(await db.auditLog.count({ where: { action: { in: ['chargeback.case_opened', 'chargeback.case_resolved'] }, metadataJson: { path: ['contributionId'], equals: contribution.id } } })).toBe(2);
@@ -200,6 +206,8 @@ describe('QA-PAY17 · cierre del caso por el Super-Admin', () => {
     // Y nace su deuda (Sprint 5.20c, decisión 190): lo reclamado, con su plazo y su aviso. Rebajarla es pérdida de KORUM, sin factura que rectificar (decisión 193).
     const debt = await db.entityDebt.findUniqueOrThrow({ where: { chargebackCaseId: opened.id } });
     expect(debt).toMatchObject({ organizationId: organization.id, initiativeId: initiative.id, origin: 'CHARGEBACK_CLAIM', originalCents: 2_500, outstandingCents: 2_500, settledAt: null });
+    // Con la tasa a 0 € no hay factura de la tasa (decisión 225).
+    expect(await db.invoice.count({ where: { entityDebtId: debt.id } })).toBe(0);
     expect((await outbox(organization.id, 'debt.created')).map((message) => message.payloadJson)).toContainEqual({ debtId: debt.id, initiativeId: initiative.id, origin: 'CHARGEBACK_CLAIM', amountCents: 2_500, dueAt: debt.dueAt.toISOString() });
     expect(await adjustEntityDebt(db, actor, debt.id, { action: 'REDUCE', reason: 'CASE_REVIEW', amountCents: 500, expectedOutstandingCents: 2_500, explanation: EXPLANATION })).toMatchObject({ outstandingCents: 2_000, rectificationNumber: null });
     expect(await balance('ORG_CLAIMS_RECEIVABLE', organization.id)).toBe(2_000);
@@ -225,13 +233,16 @@ describe('QA-PAY17 · cierre del caso por el Super-Admin', () => {
     expect(await balance('CHARGEBACK_LOSSES', won.organization.id)).toBe(0);
     expect(await balance('ORG_CLAIMS_RECEIVABLE', won.organization.id)).toBe(0);
 
-    await resolveChargebackCase(db, actor, (await caseOf(assumed.contribution.id)).id, { outcome: 'ASSUMED_BY_KORUM', explanation: 'El evento se celebró: hay lecturas del QR en la puerta.' });
+    await resolveChargebackCase(db, actor, (await caseOf(assumed.contribution.id)).id, { outcome: 'ASSUMED_BY_KORUM', korumReason: 'PLATFORM_ERROR', explanation: 'Un fallo de la plataforma cobró dos veces el mismo pedido.' });
     expect(await balance('CHARGEBACK_LOSSES', assumed.organization.id)).toBe(2_680);
     expect(await balance('ORG_CLAIMS_RECEIVABLE', assumed.organization.id)).toBe(0);
     for (const { organization } of [won, assumed]) {
       const [message] = await outbox(organization.id, 'chargeback.caseResolved');
       expect(message!.payloadJson).not.toHaveProperty('reason');
+      expect(message!.payloadJson).not.toHaveProperty('totalCents');
     }
+    expect((await outbox(assumed.organization.id, 'chargeback.caseResolved'))[0]!.payloadJson).toMatchObject({ korumReason: 'PLATFORM_ERROR' });
+    expect(await caseOf(assumed.contribution.id)).toMatchObject({ korumReason: 'PLATFORM_ERROR', claimFeeCents: null });
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 
@@ -246,7 +257,7 @@ describe('QA-PAY17 · cierre del caso por el Super-Admin', () => {
     const opened = await caseOf(contribution.id);
     const { actor } = await verifiedSuperadmin(db);
     await expect(resolveChargebackCase(db, actor, opened.id, { outcome: 'CLAIMED_FROM_ENTITY', reason: 'OTHER_BREACH', explanation: EXPLANATION })).rejects.toMatchObject({ reason: 'OUTCOME_NOT_ALLOWED' });
-    expect(await resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', explanation: 'Doble devolución: el banco devolvió lo ya devuelto.' })).toMatchObject({ entityNotified: false });
+    expect(await resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', korumReason: 'NOTHING_REACHED_ENTITY', explanation: 'Doble devolución: el banco devolvió lo ya devuelto.' })).toMatchObject({ entityNotified: false });
     expect(await outbox(organization.id, 'chargeback.caseResolved')).toHaveLength(0);
     expect(await caseOf(contribution.id)).toMatchObject({ outcome: 'ASSUMED_BY_KORUM', claimableCents: 0 });
   });
@@ -270,7 +281,15 @@ describe('QA-PAY17 · cierre del caso por el Super-Admin', () => {
     // El caso hecho a mano no tiene asiento: la conciliación lo ve; cerrado sin reclamar, vuelve a cuadrar y no queda abierto para otras pruebas.
     expect(await checkChargebackCases(db, new Date())).toBeGreaterThanOrEqual(1);
     expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `RECONCILIATION_MISMATCH:CHARGEBACKS:${organization.id}` } })).toMatchObject({ status: 'OPEN' });
-    await db.chargebackCase.update({ where: { id: partial.id }, data: { status: 'RESOLVED', outcome: 'ASSUMED_BY_KORUM', explanation: EXPLANATION, resolvedAt: new Date(), resolvedById: 'pruebas' } });
+    // Lo asume KORUM solo con un motivo que encaje (decisión 224, también para la base): sin motivo, o «nada llegó a la entidad» con algo que reclamarle, no.
+    await expect(db.chargebackCase.update({ where: { id: partial.id }, data: { status: 'RESOLVED', outcome: 'ASSUMED_BY_KORUM', explanation: EXPLANATION, resolvedAt: new Date(), resolvedById: 'pruebas' } })).rejects.toThrow(/KORUM_LOSS_REASON/);
+    await expect(
+      db.chargebackCase.update({ where: { id: partial.id }, data: { status: 'RESOLVED', outcome: 'ASSUMED_BY_KORUM', korumReason: 'NOTHING_REACHED_ENTITY', explanation: EXPLANATION, resolvedAt: new Date(), resolvedById: 'pruebas' } })
+    ).rejects.toThrow(/KORUM_LOSS_REASON/);
+    await expect(
+      db.chargebackCase.update({ where: { id: partial.id }, data: { status: 'RESOLVED', outcome: 'CLAIMED_FROM_ENTITY', claimReason: 'DISPUTE_LOST', claimedCents: 1_000, explanation: EXPLANATION, resolvedAt: new Date(), resolvedById: 'pruebas' } })
+    ).rejects.toThrow(/tasa de PAYCOMET/);
+    await db.chargebackCase.update({ where: { id: partial.id }, data: { status: 'RESOLVED', outcome: 'ASSUMED_BY_KORUM', korumReason: 'DEFENSE_NOT_SUBMITTED', explanation: EXPLANATION, resolvedAt: new Date(), resolvedById: 'pruebas' } });
     await checkChargebackCases(db, new Date());
     expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `RECONCILIATION_MISMATCH:CHARGEBACKS:${organization.id}` } })).toMatchObject({ status: 'RESOLVED' });
   });
@@ -305,7 +324,7 @@ describe('QA-PAY17 · cierre del caso por el Super-Admin', () => {
     const opened = await caseOf(contribution.id);
     const { actor } = await verifiedSuperadmin(db);
     const results = await Promise.allSettled([
-      resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', explanation: EXPLANATION }),
+      resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', korumReason: 'DEFENSE_NOT_SUBMITTED', explanation: EXPLANATION }),
       resolveChargebackCase(db, actor, opened.id, { outcome: 'WON', explanation: EXPLANATION })
     ]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
@@ -385,7 +404,10 @@ describe('QA-PAY17 · consola, expediente y tasa', () => {
       await expect(saveChargebackFee(db, actor, { feeCents: -1, expectedCents: 1_250 })).rejects.toBeInstanceOf(GlobalRulesRejectedError);
       await expect(saveChargebackFee(db, actor, { feeCents: 100_001, expectedCents: 1_250 })).rejects.toBeInstanceOf(GlobalRulesRejectedError);
       const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'rules.chargeback_fee_updated', actorUserId: admin.id } });
-      expect(audit.metadataJson).toEqual({ changes: { chargebackFeeCents: { from: before, to: 1_250 } } });
+      // Es una tarifa (decisión 231): el cambio se avisa a quienes firman como cualquier otra.
+      expect(audit.metadataJson).toMatchObject({ changes: { chargebackFeeCents: { from: before, to: 1_250 } } });
+      expect(audit.metadataJson).toHaveProperty('emailsQueued');
+      expect((await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' } })).tariffsChangedAt).not.toBeNull();
       const { actor: stale } = await verifiedSuperadmin(db, new Date(Date.now() - 3 * 3_600_000));
       await expect(saveChargebackFee(db, stale, { feeCents: 0, expectedCents: 1_250 })).rejects.toBeInstanceOf(SuperadminRequiredError);
     } finally {
@@ -409,5 +431,55 @@ describe('QA-PAY17 · consola, expediente y tasa', () => {
     expect((await loadChargebackCases(db, newest.id, 2)).open.some((item) => item.id === newest.id)).toBe(true);
     // Las cifras de arriba salen del libro mayor.
     expect(plain.inReviewCents).toBe((await getAccountBalance(db, 'CHARGEBACKS_IN_REVIEW')).balanceCents);
+  });
+});
+
+describe('QA-PAY28d · el contracargo perdido lo asume la entidad, con la tasa de PAYCOMET (decisiones 224, 225 y 231)', () => {
+  const nextCif = cifSequence(6_250_000);
+
+  it('reclamado, debe lo que llegó a la campaña más la tasa con su IVA encima, con su factura; en el BI la tasa recuperada compensa la pagada', async () => {
+    const snapshot = await snapshotSettings(db);
+    stubInvoicingEnv();
+    await ensureCompanyAddress(db);
+    await setIssuer(db, true);
+    await db.globalConfig.update({ where: { id: 'GLOBAL' }, data: { chargebackFeeCents: 1_500 } });
+    try {
+      const { organization, contribution } = await settledCampaign();
+      await db.organization.update({ where: { id: organization.id }, data: { cif: nextCif(), fiscalAddress: 'Carrer del Mar, 11', postalCode: '08003', city: 'Barcelona' } });
+      await deliver('CHARGEBACK', contribution.paycometOrder!, 2_680);
+      const opened = await caseOf(contribution.id);
+      expect(opened).toMatchObject({ feeCents: 1_500, claimableCents: 2_500 });
+      // La consola enseña lo que se reclamaría en total antes de decidir.
+      expect((await loadChargebackCases(db)).open.find((item) => item.id === opened.id)).toMatchObject({ feeCents: 1_500 });
+      const { actor } = await verifiedSuperadmin(db);
+      // «Lo asume KORUM» sin un motivo que encaje no se cierra: con algo que reclamar, «nada llegó a la entidad» no vale.
+      await expect(resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', explanation: EXPLANATION })).rejects.toMatchObject({ reason: 'INVALID' });
+      await expect(resolveChargebackCase(db, actor, opened.id, { outcome: 'ASSUMED_BY_KORUM', korumReason: 'NOTHING_REACHED_ENTITY', explanation: EXPLANATION })).rejects.toMatchObject({ reason: 'OUTCOME_NOT_ALLOWED' });
+
+      expect(await resolveChargebackCase(db, actor, opened.id, { outcome: 'CLAIMED_FROM_ENTITY', reason: 'DISPUTE_LOST', explanation: EXPLANATION }, new Date(), undefined, { invoicing: INVOICING })).toEqual({
+        outcome: 'CLAIMED_FROM_ENTITY',
+        claimedCents: 2_500,
+        entityNotified: true
+      });
+      // 25,00 € del pago + 15,00 € de tasa + 3,15 € de IVA de la tasa.
+      expect(await caseOf(contribution.id)).toMatchObject({ claimReason: 'DISPUTE_LOST', claimedCents: 2_500, claimFeeCents: 1_500, claimFeeVatCents: 315, korumReason: null });
+      const debt = await db.entityDebt.findUniqueOrThrow({ where: { chargebackCaseId: opened.id } });
+      expect(debt).toMatchObject({ origin: 'CHARGEBACK_CLAIM', originalCents: 4_315, outstandingCents: 4_315 });
+      expect(await balance('ORG_CLAIMS_RECEIVABLE', organization.id)).toBe(4_315);
+      expect(await balance('CHARGEBACK_LOSSES', organization.id)).toBe(180);
+      const invoice = await db.invoice.findFirstOrThrow({ where: { entityDebtId: debt.id } });
+      expect(invoice).toMatchObject({ organizationId: organization.id, baseAmountCents: 1_500, taxAmountCents: 315, totalAmountCents: 1_815 });
+      const [message] = await outbox(organization.id, 'chargeback.caseResolved');
+      expect(message!.payloadJson).toMatchObject({ outcome: 'CLAIMED_FROM_ENTITY', reason: 'DISPUTE_LOST', amountCents: 2_500, feeCents: 1_500, feeVatCents: 315, totalCents: 4_315 });
+      // El BI: la tasa pagada a PAYCOMET (15,00 €) la recupera KORUM; queda solo la aportación voluntaria que no se reclama (1,80 €).
+      const revenue = calculateRealRevenueFromLedger(await getBalancesByAccount(db, { organizationId: organization.id }));
+      expect(revenue.chargebackLossesCents).toBe(180);
+      await checkChargebackCases(db, new Date());
+      expect(await db.opsAlert.count({ where: { organizationId: organization.id, type: 'RECONCILIATION_MISMATCH', status: 'OPEN' } })).toBe(0);
+      expect((await getTrialBalance(db)).balanced).toBe(true);
+    } finally {
+      await db.globalConfig.update({ where: { id: 'GLOBAL' }, data: { chargebackFeeCents: 0 } });
+      await restoreSettings(db, snapshot);
+    }
   });
 });

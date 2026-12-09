@@ -10,7 +10,8 @@ import { assertSafeCents } from './money';
  * - **Coste por devolución (decisión 175):** lo que PAYCOMET cobre por cada devolución confirmada, entera o parcial, del motor de reglas (0 € hasta que lo diga).
  *   Se asienta como coste de KORUM (`REFUND_FEES_EXPENSE`), con la misma forma que la tasa por contracargo (decisión 157). No es una tarifa de KORUM.
  * - **Medida (decisión 72):** devoluciones = comisión de PAYCOMET de los cobros devueltos enteros (que KORUM no recupera) + coste de cada devolución;
- *   contracargos = lo asumido (`CHARGEBACK_LOSSES`) + sus tasas (`CHARGEBACK_FEES_EXPENSE`). En total y por campaña fallida media (lo que costaron las
+ *   contracargos = lo asumido (`CHARGEBACK_LOSSES`) + sus tasas (`CHARGEBACK_FEES_EXPENSE`, menos lo reclamado a la entidad, `CHARGEBACK_FEES_RECOVERED`,
+ *   desde el Sprint 5.20c3d). En total y por campaña fallida media (lo que costaron las
  *   devoluciones de las campañas con presupuesto que no se consiguieron ÷ cuántas son), y frente a la comisión sin IVA de las campañas conseguidas.
  * - **Aviso de riesgo (decisiones 176 a 178):** de los cobros de una entidad de los últimos 90 días, qué parte acabó en contracargo y qué parte se devolvió por algo
  *   que provocó la entidad o quien compra. Nunca cuentan las devoluciones de las campañas que no llegan a la meta: es el «todo o nada» funcionando.
@@ -110,7 +111,7 @@ export interface RefundCostFacts {
   recoveredFromEntitiesCents: number;
   /** Saldo de `CHARGEBACK_LOSSES` sin `refundLossesCents`: lo que KORUM asumió de los contracargos. */
   chargebackLossesCents: number;
-  /** Saldo de `CHARGEBACK_FEES_EXPENSE`: las tasas por contracargo. */
+  /** Saldo de `CHARGEBACK_FEES_EXPENSE` menos el de `CHARGEBACK_FEES_RECOVERED`: las tasas por contracargo que asume KORUM. */
   chargebackFeesCents: number;
   /** Campañas con presupuesto que no se consiguieron y se devolvieron (o se están devolviendo); no las que devolvió KORUM por una suspensión. */
   failedCampaigns: number;

@@ -1,5 +1,5 @@
 import { chargebackReference } from '@/core/finance/chargeback-review-rules';
-import { reviewPendingCents, reviewReturnAlertKey } from '@/core/finance/chargeback-case-review-rules';
+import { reviewPendingCents, reviewReturnAlertKey, reviewReturnDueDate, reviewReturnSeverity } from '@/core/finance/chargeback-case-review-rules';
 import { getBalancesByOrganization } from '@/core/finance/ledger-balances';
 import { isRootDb, type Db } from '@/lib/db';
 import { raiseAlert, resolveAlertsNotIn } from '../ops-alerts';
@@ -9,7 +9,8 @@ import { raiseAlert, resolveAlertsNotIn } from '../ops-alerts';
  * libro mayor dice que les debe (`ORG_REVIEW_RETURNS_PAYABLE`: lo que pagaron de cada deuda revisada, menos lo que su banco les devolvió de esos pagos y lo ya
  * transferido) tiene que ser lo que falta transferir según sus revisiones. Una diferencia abre la alerta crítica `RECONCILIATION_MISMATCH` de esa entidad; cuadrada,
  * se cierra. Además mantiene una alerta `CHARGEBACK_REVIEW_RETURN_PENDING` por cada transferencia que sigue sin hacerse (la reabre si alguien la cerró sin
- * hacerla) y cierra las que ya no hacen falta.
+ * hacerla) y cierra las que ya no hacen falta. Desde el Sprint 5.20c3d (decisión 227), cada una con su fecha límite (10 días hábiles desde la revisión) y crítica
+ * cuando quedan 2 días hábiles o menos.
  */
 
 const PREFIX = 'RECONCILIATION_MISMATCH:REVIEW_RETURNS:';
@@ -21,7 +22,7 @@ async function readSnapshot(db: Db) {
     const balances = await getBalancesByOrganization(tx, ['ORG_REVIEW_RETURNS_PAYABLE']);
     const reviews = await tx.chargebackCaseReview.findMany({
       where: { outcome: 'IN_FAVOR', returnCents: { gt: 0 } },
-      select: { id: true, caseId: true, debtId: true, organizationId: true, returnCents: true, returnOffsetCents: true, returnedAt: true }
+      select: { id: true, caseId: true, debtId: true, organizationId: true, returnCents: true, returnOffsetCents: true, returnedAt: true, reviewedAt: true }
     });
     return { balances, reviews };
   };
@@ -41,12 +42,12 @@ export async function checkReviewReturns(db: Db, now: Date): Promise<number> {
       db,
       {
         type: 'CHARGEBACK_REVIEW_RETURN_PENDING',
-        severity: 'WARNING',
+        severity: reviewReturnSeverity(review.reviewedAt, now),
         dedupeKey: reviewReturnAlertKey(review.id),
         organizationId: review.organizationId,
         targetType: 'ChargebackCaseReview',
         targetId: String(review.id),
-        detail: { reviewId: review.id, caseId: review.caseId, reference: chargebackReference(review.caseId), debtId: review.debtId, returnCents: review.returnCents, pendingCents }
+        detail: { reviewId: review.id, caseId: review.caseId, reference: chargebackReference(review.caseId), debtId: review.debtId, returnCents: review.returnCents, pendingCents, dueDate: reviewReturnDueDate(review.reviewedAt) }
       },
       now
     );

@@ -5,12 +5,15 @@ import { inTransaction, type Db } from '@/lib/db';
 import type { RequestMeta } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
 import { GlobalRulesRejectedError, auditWho } from './global-rules.service';
+import { noticeGlobalTariffChange } from './tariff-notice.service';
 
 /**
  * Tasa por contracargo de PAYCOMET en el motor de reglas (Sprint 5.19b, decisión 72): un módulo pequeño, como la meta máxima. Lo que PAYCOMET cobra por cada
  * contracargo se asienta como coste de KORUM con cada uno, desde que se guarda (los ya asentados no cambian). 0 € hasta que PAYCOMET diga su tarifa.
- * **No es una tarifa de KORUM:** no mueve la fecha de «vigentes desde» ni avisa a las entidades. Exige el Super-Admin verificado, bloquea la fila antes de leerla,
- * no pisa lo que otra persona guardó mientras tanto (`STALE`) y deja en la auditoría el antes y el después.
+ * **Desde el Sprint 5.20c3d es una tarifa (decisión 231):** un contracargo perdido se reclama a la entidad con esta comisión y su IVA (decisión 225), así que su
+ * cambio mueve la fecha de «vigentes desde» y avisa a quienes firman (`tariff.changed`), como el coste por devolución (decisión 208). Exige el Super-Admin
+ * verificado, bloquea la fila antes de leerla, no pisa lo que otra persona guardó mientras tanto (`STALE`) y deja en la auditoría el antes, el después y
+ * cuántos emails salieron.
  */
 
 export const chargebackFeeInputSchema = z.object({ feeCents: chargebackFeeSchema, expectedCents: chargebackFeeSchema }).strict();
@@ -28,7 +31,8 @@ export async function saveChargebackFee(db: Db, actor: VerifiedSuperadminActor, 
     if (before !== expectedCents) throw new GlobalRulesRejectedError('STALE');
     if (before === feeCents) return false;
     await tx.globalConfig.update({ where: { id: 'GLOBAL' }, data: { chargebackFeeCents: feeCents } });
-    await writeAudit(tx, { ...auditWho(actor, meta), action: 'rules.chargeback_fee_updated', targetType: 'GlobalConfig', targetId: 'GLOBAL', metadata: { changes: { chargebackFeeCents: { from: before, to: feeCents } } } });
+    const emailsQueued = await noticeGlobalTariffChange(tx, [{ key: 'chargebackFeeCents', from: before, to: feeCents }], now);
+    await writeAudit(tx, { ...auditWho(actor, meta), action: 'rules.chargeback_fee_updated', targetType: 'GlobalConfig', targetId: 'GLOBAL', metadata: { changes: { chargebackFeeCents: { from: before, to: feeCents } }, emailsQueued } });
     return true;
   });
 }

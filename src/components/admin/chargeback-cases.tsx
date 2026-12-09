@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { formatCents } from '@/core/finance/money';
+import { madridIsoDate } from '@/core/studio/studio-draft';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { dossierHref } from '@/lib/dossier/dossier-picker-result';
@@ -9,6 +10,9 @@ import { ChargebackDecision } from './chargeback-decision';
 import { ChargebackReviewForm } from './chargeback-review';
 
 const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
+const DAY = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
+/** Un día del calendario (AAAA-MM-DD) a mediodía UTC: en España cae el mismo día, sea invierno o verano. */
+const dayOf = (isoDay: string) => new Date(`${isoDay}T12:00:00Z`);
 /** Qué se sabe de la entidad en un caso abierto: si ha escrito citándolo, si se le pidió información y no ha escrito, si no se le pudo escribir o si no le afecta. */
 function entityLine(item: ChargebackCaseView): 'entityMessages' | 'noEntityMessages' | 'entityNotReached' | 'entityNotAsked' {
   if (item.entityMessages > 0) return 'entityMessages';
@@ -76,6 +80,7 @@ const OUTCOME_STYLE = { WON: 'bg-emerald-100 text-emerald-950', ASSUMED_BY_KORUM
  */
 export async function ChargebackCases({ cases, locale, emptyKey }: { cases: ChargebackCaseView[]; locale: Locale; emptyKey: 'emptyOpen' | 'emptyResolved' }) {
   const [t, format] = await Promise.all([getTranslations({ locale, namespace: 'admin.chargebacks' }), getFormatter({ locale })]);
+  const today = madridIsoDate(new Date());
   if (cases.length === 0) {
     return (
       <p className="rounded-xl bg-white p-4 text-ink-soft" data-testid={`chargebacks-${emptyKey}`}>
@@ -117,6 +122,12 @@ export async function ChargebackCases({ cases, locale, emptyKey }: { cases: Char
               <dt className="font-bold text-varsity-navy">{t('fields.openedAt')}</dt>
               <dd>{format.dateTime(new Date(item.openedAt), TIME)}</dd>
             </div>
+            {item.status === 'OPEN' && item.claimableCents > 0 ? (
+              <div>
+                <dt className="font-bold text-varsity-navy">{t('fields.evidenceDue')}</dt>
+                <dd data-testid={`chargeback-evidence-due-${item.id}`}>{format.dateTime(dayOf(item.evidenceDueDate), DAY)}</dd>
+              </div>
+            ) : null}
             <div>
               <dt className="font-bold text-varsity-navy">{t('fields.order')}</dt>
               <dd className="font-corp tabular-nums wrap-anywhere">{item.paycometOrder ?? t('none')}</dd>
@@ -160,7 +171,7 @@ export async function ChargebackCases({ cases, locale, emptyKey }: { cases: Char
             </p>
           ) : null}
           {item.status === 'OPEN' ? (
-            <ChargebackDecision caseId={item.id} reference={item.reference} outcomes={item.allowedOutcomes} claimableCents={item.claimableCents} />
+            <ChargebackDecision caseId={item.id} reference={item.reference} outcomes={item.allowedOutcomes} korumReasons={item.allowedKorumReasons} claimableCents={item.claimableCents} feeCents={item.feeCents} />
           ) : (
             <div className="flex flex-col gap-2 rounded-xl bg-slate-50 p-3 text-sm" data-testid={`chargeback-result-${item.id}`}>
               <p className="flex flex-wrap items-center gap-2">
@@ -173,6 +184,12 @@ export async function ChargebackCases({ cases, locale, emptyKey }: { cases: Char
                   <CurrencyText cents={item.claimedCents} className="font-corp font-bold tabular-nums" />
                 </p>
               ) : null}
+              {item.outcome === 'CLAIMED_FROM_ENTITY' && item.claimFeeCents !== null && item.claimFeeCents > 0 ? (
+                <p data-testid={`chargeback-claim-fee-${item.id}`}>
+                  {t('claimFeeLine', { fee: formatCents(item.claimFeeCents, locale), vat: formatCents(item.claimFeeVatCents ?? 0, locale) })}
+                </p>
+              ) : null}
+              {item.outcome === 'ASSUMED_BY_KORUM' && item.korumReason ? <p data-testid={`chargeback-korum-reason-line-${item.id}`}>{t('korumReasonLine', { reason: t(`korumReasons.${item.korumReason}`) })}</p> : null}
               {item.explanation ? <p className="whitespace-pre-line wrap-anywhere">{item.explanation}</p> : null}
               {item.claimableCents > 0 ? (
                 <p className={item.resultNotified ? 'text-ink-soft' : 'font-semibold text-amber-950'} data-testid={`chargeback-notice-${item.id}`}>
@@ -185,7 +202,9 @@ export async function ChargebackCases({ cases, locale, emptyKey }: { cases: Char
                   {t('reviewOutside')}
                 </p>
               ) : null}
-              {item.reviewable ? <ChargebackReviewForm caseId={item.id} reference={item.reference} preview={item.reviewPreview} /> : null}
+              {item.reviewable ? (
+                <ChargebackReviewForm caseId={item.id} reference={item.reference} preview={item.reviewPreview} requests={item.reviewRequests} deadline={item.reviewDeadline} today={today} />
+              ) : null}
             </div>
           )}
         </li>

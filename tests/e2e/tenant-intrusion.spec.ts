@@ -229,6 +229,9 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
       expect.soft(consoleDossier.status(), 'expediente de la consola').toBe(403);
       clean(await consoleDossier.text(), 'expediente de la consola');
       // Facturas (Sprint 5.20b): la de la consola es solo del Super-Admin; la de una compra solo se abre con su enlace firmado.
+      // Adjuntos del buzón prioritario (Sprint 5.20c3d): se abren solo desde la consola; una entidad no abre ninguno, ni siquiera uno suyo.
+      const consoleAttachment = await page.request.get(`/api/admin/soporte-adjunto/${'z'.repeat(25)}`, { maxRedirects: 0, headers: sameSite });
+      expect.soft([consoleAttachment.status(), consoleAttachment.headers()['location']], 'adjunto del buzón desde la consola').toEqual([403, undefined]);
       const consoleInvoice = await page.request.get(`/api/admin/facturas/${victim.korumInvoiceId}?lang=es`, { maxRedirects: 0, headers: sameSite });
       expect.soft(consoleInvoice.status(), 'factura desde la consola').toBe(403);
       clean(await consoleInvoice.text(), 'factura desde la consola');
@@ -262,7 +265,9 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
         { route: '/api/panel/liquidaciones/factura?orgSlug={slug}&initiativeId={initiative}', file: pdf, initiativeId: victim.payoutCampaignId, byResource: true },
         { route: '/api/panel/logros', file: png, initiativeId: victim.payoutCampaignId, byResource: true },
         { route: '/api/panel/campana-imagen?orgSlug={slug}&initiativeId={initiative}', file: png, initiativeId: victim.campaignId, byResource: true },
-        { route: '/api/panel/comercios/logo?orgSlug={slug}&sponsorId={sponsor}', file: png, initiativeId: victim.campaignId, byResource: true }
+        { route: '/api/panel/comercios/logo?orgSlug={slug}&sponsorId={sponsor}', file: png, initiativeId: victim.campaignId, byResource: true },
+        // Sprint 5.20c3d: un adjunto del buzón prioritario de la entidad de B.
+        { route: '/api/panel/soporte-adjunto?orgSlug={slug}', file: pdf, initiativeId: victim.campaignId, byResource: false }
       ];
       for (const attempt of uploads) {
         const theirs = await upload(attempt.route, attempt.file, victimEntity.slug, attempt.initiativeId, victim.sponsorId);
@@ -324,7 +329,8 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
         `/api/panel/expediente?org=${victimEntity.slug}&expediente=campana:${victim.payoutCampaignId}&lang=es`,
         `/api/admin/expediente?expediente=campana:${victim.payoutCampaignId}&lang=es`,
         `/api/panel/facturas/${victim.korumInvoiceId}?org=${victimEntity.slug}&lang=es`,
-        `/api/admin/facturas/${victim.korumInvoiceId}?lang=es`
+        `/api/admin/facturas/${victim.korumInvoiceId}?lang=es`,
+        `/api/admin/soporte-adjunto/${'z'.repeat(25)}`
       ]) {
         const response = await anonymous.request.get(route, { maxRedirects: 0, headers: sameSite });
         expect.soft([response.status(), response.headers()['location']], `${route} sin sesión`).toEqual([403, undefined]);
@@ -339,11 +345,12 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
         '/api/panel/liquidaciones/factura',
         '/api/panel/logros',
         `/api/panel/campana-imagen?orgSlug=${victimEntity.slug}&initiativeId=${victim.campaignId}`,
-        '/api/panel/comercios/logo'
+        '/api/panel/comercios/logo',
+        `/api/panel/soporte-adjunto?orgSlug=${victimEntity.slug}`
       ]) {
         const response = await anonymous.request.post(route, {
           headers: sameSite,
-          multipart: { file: route.includes('documentos') || route.includes('factura') ? pdfFile('intruso') : photo, intent: 'photo', orgSlug: victimEntity.slug, initiativeId: String(victim.campaignId), sponsorId: String(victim.sponsorId), slot: 'BEFORE', noMinors: 'on' }
+          multipart: { file: route.includes('documentos') || route.includes('factura') || route.includes('soporte-adjunto') ? pdfFile('intruso') : photo, intent: 'photo', orgSlug: victimEntity.slug, initiativeId: String(victim.campaignId), sponsorId: String(victim.sponsorId), slot: 'BEFORE', noMinors: 'on' }
         });
         expect.soft(response.status(), `${route} sin sesión`).toBe(403);
         clean(await response.text(), route);

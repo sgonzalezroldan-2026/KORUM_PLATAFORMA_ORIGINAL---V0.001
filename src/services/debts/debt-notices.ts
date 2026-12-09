@@ -48,6 +48,11 @@ export interface NoticeDebt {
  * (`blockLifted`), no dice que no se pueda publicar. Una deuda por incumplimiento (Sprint 5.20c3) dice al nacer su tipo y la explicación de KORUM (`breach`).
  */
 export async function queueDebtNotice(tx: Db, debt: NoticeDebt, notice: DebtNotice, breach?: { kind: EntityBreachKind; explanation: string }): Promise<number> {
+  // Lo reclamado tras un contracargo con la tasa de PAYCOMET (Sprint 5.20c3d, decisión 225): el aviso al nacer dice que la deuda la incluye, con su IVA y su factura.
+  const claimFee =
+    notice.kind === 'CREATED' && debt.origin === 'CHARGEBACK_CLAIM'
+      ? ((await tx.entityDebt.findUnique({ where: { id: debt.id }, select: { chargebackCase: { select: { claimFeeCents: true } } } }))?.chargebackCase?.claimFeeCents ?? 0) > 0
+      : false;
   const older = await tx.entityDebt.count({
     where: { organizationId: debt.organizationId, settledAt: null, id: { not: debt.id }, OR: [{ noticeAt: { lt: debt.noticeAt } }, { noticeAt: debt.noticeAt, id: { lt: debt.id } }] }
   });
@@ -60,7 +65,8 @@ export async function queueDebtNotice(tx: Db, debt: NoticeDebt, notice: DebtNoti
     ...(notice.kind === 'REMINDER' ? { daysLeft: notice.daysLeft } : {}),
     ...(older > 0 ? { older: true } : {}),
     ...(debt.publishBlockLiftedAt !== null && (notice.kind === 'OVERDUE' || notice.kind === 'FULL') ? { blockLifted: true } : {}),
-    ...(breach && notice.kind === 'CREATED' ? { breachKind: breach.kind, explanation: breach.explanation } : {})
+    ...(breach && notice.kind === 'CREATED' ? { breachKind: breach.kind, explanation: breach.explanation } : {}),
+    ...(claimFee ? { claimFee: true } : {})
   });
 }
 
@@ -221,7 +227,17 @@ export interface ReviewNoticeTarget {
 export async function queueCaseReviewedNotice(
   tx: Db,
   target: ReviewNoticeTarget,
-  result: { outcome: 'UPHELD' | 'IN_FAVOR'; explanation: string; forgivenCents: number; returnCents: number; outstandingCents: number; fullDeductionOff: boolean }
+  result: {
+    outcome: 'UPHELD' | 'IN_FAVOR';
+    explanation: string;
+    forgivenCents: number;
+    returnCents: number;
+    outstandingCents: number;
+    fullDeductionOff: boolean;
+    /** Desde el Sprint 5.20c3d: el último día para la transferencia (decisión 227) y la comisión de PAYCOMET que se rectifica (decisión 225). */
+    returnDueDate?: string;
+    feeReversedCents?: number;
+  }
 ): Promise<number> {
   const remaining = await tx.entityDebt.aggregate({ where: { organizationId: target.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
   return notifyEntity(tx, target.organizationId, 'chargeback.caseReviewed', `chargeback-review:${target.reviewId}`, {
@@ -234,7 +250,9 @@ export async function queueCaseReviewedNotice(
     returnCents: result.returnCents,
     debtOutstandingCents: result.outstandingCents,
     outstandingCents: remaining._sum.outstandingCents ?? 0,
-    ...(result.fullDeductionOff ? { fullDeductionOff: true } : {})
+    ...(result.fullDeductionOff ? { fullDeductionOff: true } : {}),
+    ...(result.returnDueDate ? { returnDueDate: result.returnDueDate } : {}),
+    ...(result.feeReversedCents ? { feeReversedCents: result.feeReversedCents } : {})
   });
 }
 

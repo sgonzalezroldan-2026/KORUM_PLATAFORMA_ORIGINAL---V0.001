@@ -24,6 +24,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'account.passkey_delete_denied',
     'api.panel_cover_denied',
     'api.panel_exempt_evidence_denied',
+    'api.panel_support_attachment_denied',
+    'api.admin_support_attachment_denied',
     'api.panel_dossier_denied',
     'api.panel_entity_image_denied',
     'api.panel_fund_receipt_denied',
@@ -135,6 +137,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'chargeback.review_return_sent',
     // Un aviso de PAYCOMET revisado a mano y un aviso de devolución repetido, que no se asienta (Sprint 5.20c3c, N48 y N67): solo en la consola.
     'payment.notice_reviewed',
+    // Deshacer esa revisión para volver a asentarlo (Sprint 5.20c3d, decisión 228): también solo en la consola.
+    'payment.notice_review_undone',
     'payment.refund_notice_repeated',
     'payment.partial_refund_reviewed',
     'payment.partial_refund_reviewed_internal',
@@ -316,7 +320,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'privacy.request_closed',
     'privacy.request_opened'
   ],
-  support: ['support.direct_email_sent', 'support.korum_message_created', 'support.platform_answered', 'support.ticket_answered', 'support.ticket_created'],
+  // Los adjuntos del buzón prioritario (Sprint 5.20c3d, decisión 226): subirlos y abrirlos.
+  support: ['support.attachment_opened', 'support.attachment_uploaded', 'support.direct_email_sent', 'support.korum_message_created', 'support.platform_answered', 'support.ticket_answered', 'support.ticket_created'],
   platform: [
     'settings.connection_tested',
     'settings.secret.deleted',
@@ -394,7 +399,7 @@ export const KORUM_INTERNAL_ACTIONS: readonly string[] = [
   // La revisión de una devolución parcial retenida con la nota del Super-Admin (Sprint 5.19c): la entidad ve la otra fila (qué se decidió, sin la nota).
   'payment.partial_refund_reviewed_internal',
   // Lo que el Super-Admin comprobó en PAYCOMET de un aviso que no se asienta, y el aviso de devolución repetido (Sprint 5.20c3c, N48 y N67): asuntos de KORUM con PAYCOMET.
-  'payment.notice_reviewed', 'payment.refund_notice_repeated',
+  'payment.notice_reviewed', 'payment.notice_review_undone', 'payment.refund_notice_repeated',
   // El motivo de «KORUM cubre la pasarela» (Sprint 5.20a2): la entidad ve la otra fila y recibe el motivo por email; aquí se conserva aunque el email se purgue.
   'initiative.gateway_cover_internal',
   'invoice.accepted', 'invoice.rejected', 'invoice.registration_issue', 'invoice.registration_resolved', 'invoice.registration_retry', 'invoice.registration_unknown',
@@ -419,7 +424,7 @@ export const ANONYMOUS_AUTHOR_ACTIONS: ReadonlySet<string> = new Set(['support.t
  * Lecturas que también puede hacer el Super-Admin (abrir un documento del titular o una factura, descargar un justificante, un expediente, el Modelo 182 o el kit de medallas).
  * La entidad solo las ve cuando las hizo una persona que firma hoy por ella: si no, serían una forma indirecta de ver las consultas de KORUM.
  */
-export const READ_ACTIONS: readonly string[] = ['kyb.document_opened', 'payout.invoice_opened', 'invoice.downloaded', 'activity_fund.receipt_downloaded', 'tax.model182_exported', 'panel.medal_kit_downloaded', 'dossier.downloaded', 'exempt_review.evidence_opened', 'entity_debt.receipt_downloaded', 'organization.zero_balance_certificate_downloaded'];
+export const READ_ACTIONS: readonly string[] = ['kyb.document_opened', 'payout.invoice_opened', 'invoice.downloaded', 'activity_fund.receipt_downloaded', 'tax.model182_exported', 'panel.medal_kit_downloaded', 'dossier.downloaded', 'exempt_review.evidence_opened', 'support.attachment_opened', 'entity_debt.receipt_downloaded', 'organization.zero_balance_certificate_downloaded'];
 
 /**
  * Sondeos de recursos. La aplicación responde igual a «no existe» y a «es de otra entidad»; el registro de la entidad tampoco los distingue (los dos salen como

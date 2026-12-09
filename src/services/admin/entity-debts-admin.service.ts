@@ -8,6 +8,7 @@ import {
   debtReference,
   extendedDueAt,
   forgivenInvoiceLines,
+  claimFeeShareOf,
   forgivenLines,
   remainingInvoiceLines,
   type DebtAdjustReason,
@@ -21,6 +22,9 @@ import type { RequestMeta } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
 import { queueDebtAdjustedNotice } from '@/services/debts/debt-notices';
 import { clearFullDeductionIfSettledInTx } from '@/services/debts/debt-standing';
+import { unissuedChargebackFeeRemaining } from '@/services/invoicing/chargeback-fee-invoice';
+import { entityBreachPendingKey } from '@/services/invoicing/entity-breach-invoice';
+import { resolveAlert } from '@/core/jobs/ops-alerts';
 import { RectificationNotAllowedError, rectifyByDifference } from '@/services/invoicing/invoice.service';
 import type { InvoicingContext } from '@/services/payments/sponsor-fee-invoice';
 import { auditWho } from './global-rules.service';
@@ -76,16 +80,18 @@ export type DebtAdjustment = z.infer<typeof debtAdjustSchema>;
 
 export type DebtAdjustOutcome = { action: DebtAdjustment['action']; outstandingCents: number; rectificationNumber: string | null };
 
-// Las líneas del cargo por las devoluciones y, desde el Sprint 5.20c3, la de la comisión que correspondía de una deuda por incumplimiento.
-const RECTIFIABLE: ReadonlySet<string> = new Set(['REFUNDED_DIGITAL_FEE', 'REFUNDED_GATEWAY_FEE', 'REFUND_COST', 'BRACKET_FEE']);
+// Las líneas del cargo por las devoluciones, desde el Sprint 5.20c3 la de la comisión que correspondía de una deuda por incumplimiento y desde el 5.20c3d la de la
+// tasa de PAYCOMET de un contracargo reclamado.
+const RECTIFIABLE: ReadonlySet<string> = new Set(['REFUNDED_DIGITAL_FEE', 'REFUNDED_GATEWAY_FEE', 'REFUND_COST', 'BRACKET_FEE', 'CHARGEBACK_FEE']);
 const asRectifiable = (lines: readonly { kind: string; baseAmountCents: number; taxAmountCents: number; totalAmountCents: number }[]): RectifiableLine[] =>
   lines.filter((line) => RECTIFIABLE.has(line.kind)).map((line) => ({ kind: line.kind as RectifiableLine['kind'], baseAmountCents: line.baseAmountCents, taxAmountCents: line.taxAmountCents, totalAmountCents: line.totalAmountCents }));
 
 /**
  * La factura de la deuda con lo que le queda sin rectificar, o `null` si no se puede rectificar ahora (sin emitir, sin datos del emisor o ya vaciada): la del cargo
- * por las devoluciones o, desde el Sprint 5.20c3, la de la comisión que correspondía de una deuda por incumplimiento.
+ * por las devoluciones, desde el Sprint 5.20c3 la de la comisión que correspondía de una deuda por incumplimiento y desde el 5.20c3d la de la tasa de PAYCOMET
+ * de un contracargo reclamado (también la usa la revisión de un caso).
  */
-async function debtInvoiceOf(tx: Db, source: { entityRefundChargeId: number } | { entityDebtId: number }) {
+export async function debtInvoiceOf(tx: Db, source: { entityRefundChargeId: number } | { entityDebtId: number }) {
   const invoice = await tx.invoice.findFirst({
     where: { ...source, invoiceType: 'F1' },
     // En el orden de la factura (gestión, pasarela, coste de devolver): lo perdonado se reparte de la última línea a la primera.
@@ -127,6 +133,7 @@ export async function adjustEntityDebt(
         breachKind: true,
         entityRefundChargeId: true,
         chargebackCaseId: true,
+        chargebackCase: { select: { claimFeeCents: true } },
         originalCents: true,
         outstandingCents: true,
         dueAt: true,
@@ -174,35 +181,60 @@ export async function adjustEntityDebt(
     // Rebajar el cargo por las devoluciones (o la comisión que correspondía de una deuda por incumplimiento, Sprint 5.20c3) lleva su rectificativa (decisión 193):
     // sin una factura que rectificar (aún sin emitir, sin datos del emisor o ya vaciada a los 6 años) no se rebaja; se puede dejar de reclamar, que no la toca.
     // Una penalización no lleva IVA ni factura: se rebaja sin rectificativa.
-    const invoiced = debt.origin === 'REFUND_CHARGE' || (debt.origin === 'BREACH' && breachHasInvoice(debt.breachKind));
+    // Lo reclamado tras un contracargo con la tasa de PAYCOMET (Sprint 5.20c3d, decisión 225): la rebaja perdona primero lo que quede de la tasa, con su
+    // rectificativa; si no queda nada de ella, el resto no lleva factura. Si la factura de la tasa aún no se ha emitido, el libro la deshace igual (la factura
+    // nunca frena el dinero) y el reintento factura solo lo que quede.
+    const claimFee = debt.origin === 'CHARGEBACK_CLAIM' && (debt.chargebackCase?.claimFeeCents ?? 0) > 0;
+    const invoiced = debt.origin === 'REFUND_CHARGE' || (debt.origin === 'BREACH' && breachHasInvoice(debt.breachKind)) || claimFee;
     if (invoiced && !writtenOff) {
       const source = debt.origin === 'REFUND_CHARGE' ? (debt.entityRefundChargeId === null ? null : { entityRefundChargeId: debt.entityRefundChargeId }) : { entityDebtId: debt.id };
-      const invoice = source === null ? null : await debtInvoiceOf(tx, source);
-      if (!invoice || !options.invoicing) throw new DebtAdjustError('INVOICE_UNAVAILABLE');
+      const feeUnissued = claimFee && (await tx.invoice.count({ where: { entityDebtId: debt.id, invoiceType: 'F1' } })) === 0;
+      const invoice = source === null || feeUnissued ? null : await debtInvoiceOf(tx, source);
+      // Lo que queda de la tasa según el libro (un libro con más tasa deshecha que reclamada no se rebaja: se rechaza, no rompe).
+      const feeLedgerRemaining = async () => {
+        try {
+          return await unissuedChargebackFeeRemaining(tx, debt.id, debt.chargebackCase?.claimFeeCents ?? 0);
+        } catch (error) {
+          if (error instanceof RangeError) throw new DebtAdjustError('INVOICE_UNAVAILABLE');
+          throw error;
+        }
+      };
+      if (!feeUnissued && (!invoice || !options.invoicing)) {
+        // Lo reclamado tras un contracargo con la tasa ya rectificada entera no necesita factura: no queda nada de ella que rectificar (como antes del 5.20c3d).
+        const feeLeft = claimFee ? (await feeLedgerRemaining()).reduce((sum, line) => sum + line.totalAmountCents, 0) : null;
+        if (feeLeft !== 0) throw new DebtAdjustError('INVOICE_UNAVAILABLE');
+      }
+      const remaining = invoice && options.invoicing ? invoice.remaining : feeUnissued ? await feeLedgerRemaining() : [];
+      const feeRemaining = remaining.reduce((sum, line) => sum + line.totalAmountCents, 0);
+      const rectifiedCents = claimFee ? claimFeeShareOf(adjustment.amountCents, feeRemaining) : adjustment.amountCents;
       try {
-        forgiven = forgivenLines(invoice.remaining, adjustment.amountCents);
+        forgiven = rectifiedCents > 0 ? forgivenLines(remaining, rectifiedCents) : [];
       } catch (error) {
         if (error instanceof RangeError) throw new DebtAdjustError('INVOICE_UNAVAILABLE');
         throw error;
       }
-      try {
-        const issued = await rectifyByDifference(
-          tx,
-          {
-            invoiceId: invoice.id,
-            issuerTaxId: options.invoicing.issuerTaxId,
-            issuerName: options.invoicing.issuerName,
-            keyring: options.invoicing.keyring,
-            concept: `Rebaja de la deuda ${reference} · «${debt.initiative.title}»`,
-            idempotencyKey: `invoice:debt-forgiven:${debt.id}:${now.getTime()}`,
-            lines: forgivenInvoiceLines(forgiven)
-          },
-          now
-        );
-        rectification = { id: issued.id, invoiceNumber: issued.invoiceNumber };
-      } catch (error) {
-        if (error instanceof RectificationNotAllowedError) throw new DebtAdjustError('INVOICE_UNAVAILABLE');
-        throw error;
+      // Con la factura aún sin emitir y toda la tasa rebajada, ya no hay nada que facturar: su alerta se cierra (el reintento lo haría al día siguiente).
+      if (feeUnissued && rectifiedCents >= feeRemaining) await resolveAlert(tx, entityBreachPendingKey(debt.id), now);
+      if (invoice && options.invoicing && forgiven.length > 0) {
+        try {
+          const issued = await rectifyByDifference(
+            tx,
+            {
+              invoiceId: invoice.id,
+              issuerTaxId: options.invoicing.issuerTaxId,
+              issuerName: options.invoicing.issuerName,
+              keyring: options.invoicing.keyring,
+              concept: `Rebaja de la deuda ${reference} · «${debt.initiative.title}»`,
+              idempotencyKey: `invoice:debt-forgiven:${debt.id}:${now.getTime()}`,
+              lines: forgivenInvoiceLines(forgiven)
+            },
+            now
+          );
+          rectification = { id: issued.id, invoiceNumber: issued.invoiceNumber };
+        } catch (error) {
+          if (error instanceof RectificationNotAllowedError) throw new DebtAdjustError('INVOICE_UNAVAILABLE');
+          throw error;
+        }
       }
     }
     const { journal, created } = await postJournal(tx, {

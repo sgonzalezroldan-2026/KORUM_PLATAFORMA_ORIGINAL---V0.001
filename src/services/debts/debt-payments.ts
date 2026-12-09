@@ -143,8 +143,8 @@ export interface DebtPaymentResultView {
 }
 
 /** Una frase por clase de deuda pagada, en este orden. */
-export type DebtVatTag = 'CHARGE' | 'COMMISSION' | 'CLAIM' | 'PENALTY';
-const DEBT_VAT_TAGS: readonly DebtVatTag[] = ['CHARGE', 'COMMISSION', 'CLAIM', 'PENALTY'];
+export type DebtVatTag = 'CHARGE' | 'COMMISSION' | 'CLAIM' | 'CLAIM_FEE' | 'PENALTY';
+const DEBT_VAT_TAGS: readonly DebtVatTag[] = ['CHARGE', 'COMMISSION', 'CLAIM', 'CLAIM_FEE', 'PENALTY'];
 
 /** Lo que ve quien vuelve de pagar: el estado que ya está guardado (lo decide el aviso de PAYCOMET, nunca la vuelta). Solo un pago de su entidad. */
 export async function loadDebtPaymentResult(db: KorumPrismaClient, actor: SessionActor, organizationId: string, order: string): Promise<DebtPaymentResultView | null> {
@@ -154,9 +154,14 @@ export async function loadDebtPaymentResult(db: KorumPrismaClient, actor: Sessio
     select: { id: true, paycometOrder: true, status: true, paymentMethod: true, amountCents: true, appliedCents: true, excessCents: true, excessRefundedAt: true }
   });
   if (!payment) return null;
-  const paidDebts = await db.entityDebtMovement.findMany({ where: { debtPaymentId: payment.id, kind: 'PANEL_PAYMENT' }, select: { debt: { select: { origin: true, breachKind: true } } } });
+  const paidDebts = await db.entityDebtMovement.findMany({ where: { debtPaymentId: payment.id, kind: 'PANEL_PAYMENT' }, select: { debt: { select: { origin: true, breachKind: true, chargebackCase: { select: { claimFeeCents: true } } } } } });
   const tags = new Set<DebtVatTag>(
-    paidDebts.map(({ debt }): DebtVatTag => (debt.origin === 'REFUND_CHARGE' ? 'CHARGE' : debt.origin === 'CHARGEBACK_CLAIM' ? 'CLAIM' : debt.breachKind === 'COMMISSION' ? 'COMMISSION' : 'PENALTY'))
+    paidDebts.map(({ debt }): DebtVatTag => {
+      if (debt.origin === 'REFUND_CHARGE') return 'CHARGE';
+      // Con la comisión de PAYCOMET (Sprint 5.20c3d, decisión 225), esa parte lleva su IVA en su factura.
+      if (debt.origin === 'CHARGEBACK_CLAIM') return (debt.chargebackCase?.claimFeeCents ?? 0) > 0 ? 'CLAIM_FEE' : 'CLAIM';
+      return debt.breachKind === 'COMMISSION' ? 'COMMISSION' : 'PENALTY';
+    })
   );
   const remaining = await db.entityDebt.aggregate({ where: { organizationId, settledAt: null }, _sum: { outstandingCents: true } });
   return {

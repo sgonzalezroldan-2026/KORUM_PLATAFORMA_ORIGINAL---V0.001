@@ -80,5 +80,9 @@ export const FILE_RULES: Record<FilePurpose, FileRule> = {
   SPONSOR_ENTITY_INVOICE: { visibility: 'PRIVATE', types: ['application/pdf'], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
   // El donante abrirá su propio certificado por una ruta propia (Sprint 3.7), con su sesión; aquí solo quienes firman en la entidad.
   TAX_CERTIFICATE: { visibility: 'PRIVATE', types: ['application/pdf'], maxBytes: 5 * MB, retentionRequired: true, readRoles: SIGNERS },
+  // Sprint 5.20c3d (decisión 226): adjuntos del buzón prioritario de la entidad (lo que acredita un pago disputado o apoya una revisión), PDF o imagen, 4 MB cada
+  // uno por el tope del cuerpo en Vercel. Privados: quienes firman en la entidad y el Super-Admin. Sin enviar con un mensaje, la purga los borra a los 30 días; enviados,
+  // se borran con la purga de su consulta.
+  SUPPORT_ATTACHMENT: { visibility: 'PRIVATE', types: ['application/pdf', ...IMAGES], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
   MODEL182_EXPORT: { visibility: 'PRIVATE', types: ['text/plain'], maxBytes: 20 * MB, retentionRequired: true, readRoles: SIGNERS }
 };

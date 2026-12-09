@@ -23,7 +23,9 @@ export type InvoiceDocumentLineKind =
   // El cargo a la entidad por las devoluciones que provocó (Sprint 5.20b2).
   | 'REFUNDED_DIGITAL_FEE'
   | 'REFUNDED_GATEWAY_FEE'
-  | 'REFUND_COST';
+  | 'REFUND_COST'
+  // La tasa de PAYCOMET de un contracargo perdido que asume la entidad (Sprint 5.20c3d, decisión 225), con el IVA encima.
+  | 'CHARGEBACK_FEE';
 
 export interface InvoiceDocumentLine {
   kind: InvoiceDocumentLineKind;

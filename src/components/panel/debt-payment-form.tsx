@@ -97,7 +97,19 @@ export function DebtPaymentForm({ orgSlug, debts, payoutPending }: { orgSlug: st
 
   const vatLines = [
     ...new Set(
-      chosen.map((debt) => (debt.invoiceNumber ? `invoice:${debt.invoiceNumber}` : !debt.invoiced ? (debt.origin === 'CHARGEBACK_CLAIM' ? 'claim' : 'penalty') : debt.origin === 'BREACH' ? 'pendingBreachInvoice' : 'pendingInvoice'))
+      chosen.map((debt) =>
+        debt.invoiceNumber
+          ? `${debt.origin === 'CHARGEBACK_CLAIM' ? 'claimInvoice' : 'invoice'}:${debt.invoiceNumber}`
+          : !debt.invoiced
+            ? debt.origin === 'CHARGEBACK_CLAIM'
+              ? 'claim'
+              : 'penalty'
+            : debt.origin === 'BREACH'
+              ? 'pendingBreachInvoice'
+              : debt.origin === 'CHARGEBACK_CLAIM'
+                ? 'pendingClaimInvoice'
+                : 'pendingInvoice'
+      )
     )
   ];
   const amountInvalid = showErrors && amountError !== null;
@@ -170,7 +182,19 @@ export function DebtPaymentForm({ orgSlug, debts, payoutPending }: { orgSlug: st
           <p key={line} data-testid="debt-pay-vat">
             {line.startsWith('invoice:')
               ? t('vatInvoice', { number: line.slice('invoice:'.length) })
-              : t(line === 'claim' ? 'vatClaim' : line === 'penalty' ? 'vatPenalty' : line === 'pendingBreachInvoice' ? 'vatPendingBreachInvoice' : 'vatPendingInvoice')}
+              : line.startsWith('claimInvoice:')
+                ? t('vatClaimInvoice', { number: line.slice('claimInvoice:'.length) })
+                : t(
+                    line === 'claim'
+                      ? 'vatClaim'
+                      : line === 'penalty'
+                        ? 'vatPenalty'
+                        : line === 'pendingBreachInvoice'
+                          ? 'vatPendingBreachInvoice'
+                          : line === 'pendingClaimInvoice'
+                            ? 'vatPendingClaimInvoice'
+                            : 'vatPendingInvoice'
+                  )}
           </p>
         ))}
         <p>{t('feeOnKorum')}</p>

@@ -121,6 +121,8 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
         breachKind: true,
         breachReason: true,
         breachExplanation: true,
+        // Lo reclamado tras un contracargo perdido lleva desde el Sprint 5.20c3d la comisión de PAYCOMET con su IVA y su factura (decisión 225).
+        chargebackCase: { select: { claimFeeCents: true } },
         invoices: { where: { invoiceType: 'F1' }, select: { id: true, invoiceNumber: true }, take: 1 }
       }
     }),

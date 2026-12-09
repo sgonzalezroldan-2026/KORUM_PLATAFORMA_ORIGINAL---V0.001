@@ -79,17 +79,26 @@ async function lockInitiativeRow(tx: Db, initiativeId: number, organizationId: s
  * Lo que KORUM sigue reclamando a la entidad tras un contracargo de cada campaña (N80, decisión 213 precisada por el promotor el 2026-12-08): lo reclamado al
  * cerrar el caso (la deuda que nació entonces) menos lo que el Super-Admin ya rebajó o dejó de reclamar desde «Deudas», salvo que una revisión le diera la
  * razón a la entidad (Sprint 5.20c3c). Eso la entidad ya lo devuelve, así que no cuenta para el tope; lo pagado sí sigue reclamado (KORUM lo cobró).
+ * Desde el Sprint 5.20c3d (decisión 225) la deuda lleva también la comisión de PAYCOMET con su IVA, que no es dinero de la campaña: no cuenta, y lo rebajado o
+ * dejado de reclamar se le quita primero a ella (como la rebaja, que perdona primero la comisión).
  */
 async function standingClaimsByInitiative(db: Db, initiativeIds: readonly number[]): Promise<Map<number, number>> {
   if (initiativeIds.length === 0) return new Map();
   const debts = await db.entityDebt.findMany({
     where: { initiativeId: { in: [...initiativeIds] }, origin: 'CHARGEBACK_CLAIM', chargebackCase: { OR: [{ review: null }, { review: { outcome: 'UPHELD' } }] } },
-    select: { initiativeId: true, originalCents: true, movements: { where: { kind: { in: ['FORGIVEN', 'WRITTEN_OFF'] } }, select: { amountCents: true } } }
+    select: {
+      initiativeId: true,
+      originalCents: true,
+      chargebackCase: { select: { claimFeeCents: true, claimFeeVatCents: true } },
+      movements: { where: { kind: { in: ['FORGIVEN', 'WRITTEN_OFF'] } }, select: { amountCents: true } }
+    }
   });
   const claimed = new Map<number, number>();
   for (const debt of debts) {
     const dropped = debt.movements.reduce((sum, movement) => sum + movement.amountCents, 0);
-    claimed.set(debt.initiativeId, (claimed.get(debt.initiativeId) ?? 0) + Math.max(0, debt.originalCents - dropped));
+    const feeCents = (debt.chargebackCase?.claimFeeCents ?? 0) + (debt.chargebackCase?.claimFeeVatCents ?? 0);
+    const moneyCents = Math.max(0, debt.originalCents - feeCents);
+    claimed.set(debt.initiativeId, (claimed.get(debt.initiativeId) ?? 0) + Math.max(0, moneyCents - Math.max(0, dropped - feeCents)));
   }
   return claimed;
 }

@@ -108,12 +108,12 @@ export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { 
             </p>
             <p className="text-sm text-ink-soft" data-testid={`organization-debt-vat-${debt.id}`}>
               {debt.invoiceNumber
-                ? t('vatInvoice', { number: debt.invoiceNumber })
+                ? t(debt.origin === 'CHARGEBACK_CLAIM' ? 'vatClaimInvoice' : 'vatInvoice', { number: debt.invoiceNumber })
                 : !debt.invoiced
                   ? t(debt.origin === 'CHARGEBACK_CLAIM' ? 'vatClaim' : 'vatPenalty')
-                  : t(debt.origin === 'BREACH' ? 'vatPendingBreachInvoice' : 'vatPendingInvoice')}
+                  : t(debt.origin === 'BREACH' ? 'vatPendingBreachInvoice' : debt.origin === 'CHARGEBACK_CLAIM' ? 'vatPendingClaimInvoice' : 'vatPendingInvoice')}
             </p>
-            {debt.origin === 'BREACH' && debt.invoiceId !== null ? (
+            {(debt.origin === 'BREACH' || debt.origin === 'CHARGEBACK_CLAIM') && debt.invoiceId !== null ? (
               <a
                 href={`/api/panel/facturas/${debt.invoiceId}?org=${encodeURIComponent(orgSlug)}&lang=${locale}`}
                 className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline underline-offset-4"

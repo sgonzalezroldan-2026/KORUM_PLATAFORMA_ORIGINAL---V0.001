@@ -9,6 +9,8 @@
  *   el resto es una copia que solo tienen igual a la global las entidades sin tarifa propia.
  * - **Coste por devolución (Sprint 5.20c2b, decisión 208):** desde que la entidad paga las devoluciones que provoca (Sprint 5.20b2), también es una tarifa. Se lee
  *   de las reglas globales salvo en las entidades con uno propio (decisión 187), que no reciben su cambio global.
+ * - **Comisión por contracargo (Sprint 5.20c3d, decisión 231):** desde que un contracargo perdido se reclama a la entidad con la comisión de PAYCOMET y su IVA
+ *   (decisión 225), también es una tarifa, solo global.
  */
 
 export const TARIFF_NOTICE_KEYS = [
@@ -33,12 +35,13 @@ export const TARIFF_NOTICE_KEYS = [
   'exemptionValidityMonths',
   'exemptCapPerCampaignCents',
   'exemptCapPerCampaignBps',
-  'refundFeeCents'
+  'refundFeeCents',
+  'chargebackFeeCents'
 ] as const;
 export type TariffNoticeKey = (typeof TARIFF_NOTICE_KEYS)[number];
 
 /** Las que se leen de las reglas globales en todas las entidades, también en las de tarifa propia. */
-export const GLOBAL_ONLY_NOTICE_KEYS: ReadonlySet<TariffNoticeKey> = new Set<TariffNoticeKey>(['bracketMode', 't1MaxCents', 't2MaxCents', 'gatewayPctBps', 'gatewayFixedCents', 'exemptionValidityMonths', 'refundFeeCents']);
+export const GLOBAL_ONLY_NOTICE_KEYS: ReadonlySet<TariffNoticeKey> = new Set<TariffNoticeKey>(['bracketMode', 't1MaxCents', 't2MaxCents', 'gatewayPctBps', 'gatewayFixedCents', 'exemptionValidityMonths', 'refundFeeCents', 'chargebackFeeCents']);
 
 export type TariffNoticeFormat = 'cents' | 'bps' | 'bool' | 'mode' | 'months';
 
@@ -64,7 +67,8 @@ export const TARIFF_NOTICE_FORMAT: Record<TariffNoticeKey, TariffNoticeFormat> =
   exemptionValidityMonths: 'months',
   exemptCapPerCampaignCents: 'cents',
   exemptCapPerCampaignBps: 'bps',
-  refundFeeCents: 'cents'
+  refundFeeCents: 'cents',
+  chargebackFeeCents: 'cents'
 };
 
 export type TariffNoticeValue = number | boolean | string;

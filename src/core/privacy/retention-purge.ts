@@ -79,7 +79,7 @@ export async function purgeOldIdeaChats(db: Db, now: Date, limit: number): Promi
 }
 
 /**
- * Consultas de soporte resueltas hace más de dos años (desde `resolvedAt`, el cierre; Sprint 4.4c), o abiertas hace más de dos años sin resolverse nunca: dejan de tener email y texto. Queda la
+ * Consultas de soporte resueltas hace más de dos años (desde `resolvedAt`, el cierre; Sprint 4.4c), o abiertas hace más de dos años sin resolverse nunca: dejan de tener email, texto y adjuntos. Queda la
  * fila (código, tema y fechas) para las estadísticas.
  */
 export async function purgeResolvedSupportTickets(db: Db, now: Date, limit: number): Promise<number> {
@@ -87,13 +87,16 @@ export async function purgeResolvedSupportTickets(db: Db, now: Date, limit: numb
     where: {
       AND: [
         { OR: [{ status: 'RESOLVED', resolvedAt: { lt: daysBefore(now, RETENTION.supportTicketDaysAfterResolved) } }, { status: { not: 'RESOLVED' }, createdAt: { lt: daysBefore(now, RETENTION.supportTicketDaysAfterResolved) } }] },
-        { OR: [{ senderEmail: { not: null } }, { NOT: { message: '' } }, { replyMessage: { not: null } }] }
+        { OR: [{ senderEmail: { not: null } }, { NOT: { message: '' } }, { replyMessage: { not: null } }, { attachments: { some: { file: { retainUntil: null, deletedAt: null } } } }] }
       ]
     },
     take: limit,
     select: { id: true }
   });
   if (rows.length === 0) return 0;
+  // Sus adjuntos (Sprint 5.20c3d) se marcan antes para que la purga de ficheros los borre en su siguiente pasada: si algo falla entre los dos pasos, el mensaje
+  // sigue con texto y vuelve a entrar.
+  await db.fileAsset.updateMany({ where: { supportAttachment: { ticketId: { in: rows.map((row) => row.id) } }, retainUntil: null, deletedAt: null }, data: { retainUntil: now } });
   const { count } = await db.supportTicket.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { senderEmail: null, message: '', subject: '', replyMessage: null } });
   return count;
 }

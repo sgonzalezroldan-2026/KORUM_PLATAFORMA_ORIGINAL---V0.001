@@ -81,7 +81,8 @@ export function DebtAdjustForm({
   const amountWrong = action === 'REDUCE' && amountCents === null;
   const dateWrong = action === 'EXTEND' && !(dueOn >= minDay && dueOn <= maxDay);
   // Una deuda con factura sin emitir solo se puede dejar de reclamar: rebajarla pide su rectificativa (el servidor lo vuelve a comprobar).
-  const needsInvoice = action === 'REDUCE' && invoiced && reason !== '' && reason !== 'UNPAID_WRITE_OFF';
+  // Lo reclamado tras un contracargo con la tasa de PAYCOMET se rebaja aunque su factura aún no se haya emitido: el libro deshace la tasa y el reintento factura solo lo que quede.
+  const needsInvoice = action === 'REDUCE' && invoiced && origin !== 'CHARGEBACK_CLAIM' && reason !== '' && reason !== 'UNPAID_WRITE_OFF';
   const invoiceMissing = needsInvoice && !hasInvoice;
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -133,9 +134,11 @@ export function DebtAdjustForm({
           ? origin === 'CHARGEBACK_CLAIM'
             ? 'hintReduceClaim'
             : 'hintReducePenalty'
-          : hasInvoice
-            ? 'hintReduceInvoice'
-            : 'hintReduceNoInvoice'
+          : origin === 'CHARGEBACK_CLAIM'
+            ? 'hintReduceClaimFee'
+            : hasInvoice
+              ? 'hintReduceInvoice'
+              : 'hintReduceNoInvoice'
       : null;
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 border-t-2 border-varsity-navy/10 pt-3" aria-label={t('label', { reference })} data-testid={`debt-adjust-${debtId}`}>

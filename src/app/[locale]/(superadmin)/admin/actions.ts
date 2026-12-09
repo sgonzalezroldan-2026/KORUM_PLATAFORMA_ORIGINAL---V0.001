@@ -17,7 +17,8 @@ import { InvoiceNotAllowedError } from '@/services/invoicing/invoice.service';
 import { decideSponsorChargebackInvoice, SPONSOR_INVOICE_DECISIONS, SponsorInvoiceDecisionError, type SponsorInvoiceDecisionErrorCode } from '@/services/invoicing/sponsor-chargeback-invoice';
 import { DebtRefundNotAllowedError, resolveStuckDebtRefund } from '@/services/debts/debt-payment-refunds';
 import { RefundNotAllowedError } from '@/services/payments/payment-reversals';
-import { reviewStuckNotice, StuckNoticeReviewError } from '@/services/admin/stuck-notices.service';
+import { reviewStuckNotice, StuckNoticeReviewError, undoStuckNoticeReview, type StuckNoticeReplay } from '@/services/admin/stuck-notices.service';
+import { loadInvoicingContext } from '@/services/invoicing/invoicing-context';
 
 /**
  * Acciones de la consola del Super-Admin (Sprint 5.1). Quien actúa sale siempre de la sesión y la página es dinámica, así que el cliente se limita
@@ -229,6 +230,31 @@ export async function reviewStuckNoticeAction(payload: unknown): Promise<StuckNo
   } catch (error) {
     if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
     if (error instanceof StuckNoticeReviewError) return error.reason === 'INVALID' ? { status: 'INVALID', fields: error.fields } : { status: 'NOT_STUCK' };
+    throw error;
+  }
+}
+
+export type UndoNoticeReviewActionResult = { status: 'UNDONE'; replay: StuckNoticeReplay } | { status: 'NOT_REVIEWED' | 'REAUTH_REQUIRED' } | { status: 'INVALID'; fields: string[] };
+
+const undoNoticeInput = z.object({ eventId: positiveId, undo: z.unknown() });
+
+/**
+ * Deshacer la revisión de un aviso de PAYCOMET dado por revisado por error (Sprint 5.20c3d, decisión 228) y volver a asentarlo: con el Super-Admin verificado
+ * (segundo factor de hace menos de 10 minutos) y una nota, que queda en la auditoría. Dice si se asentó o si vuelve a fallar (con su alerta abierta).
+ */
+export async function undoStuckNoticeReviewAction(payload: unknown): Promise<UndoNoticeReviewActionResult> {
+  const parsed = undoNoticeInput.safeParse(payload);
+  if (!parsed.success) return { status: 'INVALID', fields: [] };
+  try {
+    const actor = await requireVerifiedSuperadmin('payment.undo_notice_review');
+    const db = getPrisma();
+    // Una devolución que se vuelve a asentar puede emitir su rectificativa: el NIF emisor se lee antes de abrir la transacción.
+    const invoicing = await loadInvoicingContext(db);
+    const result = await undoStuckNoticeReview(db, actor, parsed.data.eventId, parsed.data.undo, new Date(), await currentRequestMeta(), { invoicing });
+    return { status: 'UNDONE', replay: result.replay };
+  } catch (error) {
+    if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
+    if (error instanceof StuckNoticeReviewError) return error.reason === 'INVALID' ? { status: 'INVALID', fields: error.fields } : { status: 'NOT_REVIEWED' };
     throw error;
   }
 }

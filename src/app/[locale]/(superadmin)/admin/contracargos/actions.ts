@@ -30,7 +30,10 @@ export async function resolveChargebackCaseAction(payload: unknown): Promise<Cha
     const actor = await requireVerifiedSuperadmin('chargeback.resolve');
     const parsed = input.safeParse(payload);
     if (!parsed.success) return { status: 'INVALID_INPUT' };
-    const result = await resolveChargebackCase(getPrisma(), actor, parsed.data.caseId, parsed.data.decision, new Date(), await currentRequestMeta());
+    const db = getPrisma();
+    // La factura de la comisión de PAYCOMET reclamada (decisión 225) necesita el NIF emisor, que se lee antes de abrir la transacción.
+    const invoicing = await loadInvoicingContext(db);
+    const result = await resolveChargebackCase(db, actor, parsed.data.caseId, parsed.data.decision, new Date(), await currentRequestMeta(), { invoicing });
     return { status: 'DONE', outcome: result.outcome, entityNotified: result.entityNotified };
   } catch (error) {
     if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
@@ -84,7 +87,10 @@ export async function reviewChargebackCaseAction(payload: unknown): Promise<Char
     const actor = await requireVerifiedSuperadmin('chargeback.review');
     const parsed = reviewInput.safeParse(payload);
     if (!parsed.success) return { status: 'INVALID_INPUT' };
-    const result = await reviewChargebackCase(getPrisma(), actor, parsed.data.caseId, parsed.data.review, new Date(), await currentRequestMeta());
+    const db = getPrisma();
+    // La rectificativa de la comisión de PAYCOMET perdonada (decisión 225) necesita el NIF emisor, que se lee antes de abrir la transacción.
+    const invoicing = await loadInvoicingContext(db);
+    const result = await reviewChargebackCase(db, actor, parsed.data.caseId, parsed.data.review, new Date(), await currentRequestMeta(), { invoicing });
     return { status: 'DONE', outcome: result.outcome, forgivenCents: result.forgivenCents, returnCents: result.returnCents, entityNotified: result.entityNotified };
   } catch (error) {
     if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };

@@ -31,6 +31,8 @@ export async function PricingTable({ pricing, locale, tariffsChangedAt = null }:
     // Sprint 5.20c2b (decisión 208): lo que paga la entidad por las devoluciones que provoca, con el coste por devolución de PAYCOMET, que ya es una tarifa (sin
     // él, la fila no lo nombra).
     [text('refundsLabel'), text(pricing.refundFeeCents > 0 ? 'refundsValue' : 'refundsValueNoFee')],
+    // Sprint 5.20c3d (decisiones 224, 225 y 231): un contracargo perdido de algo ya liquidado, con la comisión de PAYCOMET, que es una tarifa (sin ella, la fila no la nombra).
+    [text('chargebacksLabel'), text(pricing.chargebackFeeCents > 0 ? 'chargebacksValue' : 'chargebacksValueNoFee')],
     [text('sponsorsLabel'), text('sponsorsValue')],
     [text('voluntaryLabel'), text('voluntaryValue')],
     [text('setupLabel'), text('setupValue')],

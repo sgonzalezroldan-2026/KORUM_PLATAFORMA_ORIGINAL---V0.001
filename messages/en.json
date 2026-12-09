@@ -1686,7 +1686,8 @@
           "exemptionValidityMonths": "Validity of the commission-free amount",
           "exemptCapPerCampaignCents": "Commission-free cap per campaign (euros)",
           "exemptCapPerCampaignBps": "Commission-free cap per campaign (%)",
-          "refundFeeCents": "PAYCOMET cost for each refund you cause"
+          "refundFeeCents": "PAYCOMET cost for each refund you cause",
+          "chargebackFeeCents": "PAYCOMET fee for each lost chargeback claimed from you (plus VAT)"
         },
         "values": {
           "on": "On",
@@ -1697,7 +1698,8 @@
         },
         "ctaGlobal": "See the current rates",
         "ctaEntity": "Open the Studio",
-        "refundFeeLive": "The refund cost applies to each refund you cause (cancelling or rescheduling an event or a voucher sale, shortening the validity of vouchers, or when someone returns their vouchers within 14 days): on what is already published too, the cost in force when each refund is confirmed applies."
+        "refundFeeLive": "The refund cost applies to each refund you cause (cancelling or rescheduling an event or a voucher sale, shortening the validity of vouchers, or when someone returns their vouchers within 14 days): on what is already published too, the cost in force when each refund is confirmed applies.",
+        "chargebackFeeLive": "The chargeback fee is claimed, with its VAT, with each lost chargeback on something already paid out that the organisation bears: the fee in force when the chargeback arrives applies, including to what is already published."
       }
     },
     "chargeback": {
@@ -1708,7 +1710,9 @@
         "body": "Someone has disputed with their card (chargeback) a payment they made on {date} to “{initiative}”, and that money has been returned to them that way. Of that payment, {amount} reached you and had already been paid out to you. KORUM is opening a review and disputing the chargeback through PAYCOMET.",
         "nothingDeducted": "Nothing is deducted from you while the review lasts.",
         "help": "If you have anything that helps to clarify it (that the event took place, that what was promised was delivered, or what you told the families), write to us from the priority inbox in your dashboard quoting reference {reference}.",
+        "helpDue": "You have until {due} (5 calendar days) to send us anything that supports the payment: that the event took place, that what was promised was delivered or what you told families. Send it from the priority inbox in your dashboard quoting the reference {reference}; you can attach documents as PDFs or images.",
         "next": "When the review ends, which lasts until the dispute is decided, we will tell you its conclusion and the reason: if there was no deceit or breach by the organisation, KORUM bears it; if there was, we will claim that amount from you.",
+        "nextLost": "When the review ends, which is when the dispute is resolved, we will tell you the outcome and the reason. If the dispute is lost, the organisation bears it: we will claim from you what reached you from that payment and, if PAYCOMET charges it, its fee for handling it, with its VAT and invoice. If it is lost through a technical or management failure by KORUM (a duplicate charge, a platform error or not submitting the defence in time), KORUM bears all of it.",
         "bodyPending": "Someone has disputed with their card (chargeback) a payment they made on {date} to “{initiative}”, and that money has been returned to them that way. Of that payment, {amount} is due to you in a payout that has been approved but has not fully reached you yet. KORUM is opening a review and disputing the chargeback through PAYCOMET."
       },
       "caseResolved": {
@@ -1722,32 +1726,41 @@
           "subject": "Chargeback closed: KORUM bears it ({reference})",
           "preheader": "Nothing is claimed from you.",
           "title": "Review finished: KORUM bears it",
-          "body": "We have finished the review of the disputed payment to “{initiative}”. We found no deceit or breach by the organisation, so KORUM bears that amount ({amount}) and nothing is claimed from you. The case is closed."
+          "body": "We have finished the review of the disputed payment to “{initiative}”. We found no deceit or breach by the organisation, so KORUM bears that amount ({amount}) and nothing is claimed from you. The case is closed.",
+          "bodyReason": "We have finished reviewing the disputed payment to “{initiative}”. KORUM bears that amount ({amount}) and nothing is claimed from you; the reason is below. The case is closed."
         },
         "CLAIMED_FROM_ENTITY": {
-          "subject": "Chargeback: we are claiming {amount} from you ({reference})",
+          "subject": "Chargeback: we are claiming {total} ({reference})",
           "preheader": "The review has finished. We explain why we are claiming the amount.",
           "title": "Review finished: we are claiming the amount",
-          "body": "We have finished the review of the disputed payment to “{initiative}”. The conclusion is that there was deceit or a breach by the organisation, so we are claiming from you what reached you from that payment: {amount}.",
+          "body": "We have finished reviewing the disputed payment to “{initiative}” and we are claiming what reached you from that payment: {amount}. The reason is below.",
+          "fee": "In addition, the fee PAYCOMET charges for handling the chargeback, {fee}, with its VAT ({vat}): {total} in total. The fee and its VAT are on a KORUM invoice to the organisation, which you will see in Payouts once it is issued; what reached you from the payment carries no VAT.",
           "next": "At the same time you will receive a separate notice with the term to pay it: it is deducted from your payouts, as the terms for organisations say (point 7.6)."
         },
         "explanation": "KORUM’s explanation: {explanation}",
         "review": "If you disagree, you can ask, once, for it to be reviewed again from the priority inbox in your dashboard, quoting the reference {reference}.",
+        "reviewUntil": "If you disagree, you can ask once for a new review, until {deadline} (15 calendar days): write from the priority inbox in your dashboard quoting the reference {reference} and attach anything that supports it.",
         "documentation": "If you would like the documentation this conclusion is based on, ask for it from the priority inbox in your dashboard quoting reference {reference} and we will send it to you."
       },
       "facts": {
         "reference": "Reference",
         "campaign": "Campaign",
         "paidOn": "Payment date",
+        "evidenceDue": "Send the information by",
         "amount": "Reached you",
         "outcome": "Outcome",
         "reason": "Reason",
         "claimed": "Amount claimed",
+        "fee": "PAYCOMET fee + VAT",
+        "feeValue": "{fee} + {vat}",
+        "total": "Total claimed",
+        "reviewUntil": "You can ask for a review until",
         "amountPending": "Due to you",
         "debt": "Debt",
         "review": "Review",
         "forgiven": "Cancelled",
         "toReturn": "We return to you",
+        "returnBy": "Transfer by",
         "outstandingAll": "What you owe KORUM in total",
         "transferred": "Transferred",
         "transferReference": "Transfer reference"
@@ -1761,7 +1774,8 @@
         "EVENT_NOT_HELD": "The event did not take place or was very different from what was announced",
         "PURPOSE_NOT_MET": "The money was not used for what the campaign described",
         "MISLEADING_CAMPAIGN": "The campaign gave misleading information",
-        "OTHER_BREACH": "Another breach of the terms"
+        "OTHER_BREACH": "Another breach of the terms",
+        "DISPUTE_LOST": "Dispute lost, with no fault on KORUM’s part"
       },
       "cta": "Write to KORUM from the dashboard",
       "caseReviewed": {
@@ -1781,6 +1795,8 @@
           "body": "As you asked, we have reviewed again the chargeback on the payment to “{initiative}” that we claimed from you. The conclusion changes in your favour: nothing is claimed from you for it any more.",
           "forgiven": "What was left to pay of debt {debt}, {forgiven}, is cancelled.",
           "returned": "What you had already paid of that debt, {returned}, KORUM returns to you by bank transfer to the organisation’s verified account. We will let you know when we make it, with its reference.",
+          "returnedBy": "What you had already paid of that debt, {returned}, KORUM will return by bank transfer to the organisation’s verified account within 5 to 10 working days: by {due} at the latest. We will let you know when we make it, with its reference.",
+          "feeRectified": "The PAYCOMET fee claimed from you is cancelled ({fee} including its VAT); if you already had its invoice, with a corrective invoice that you will see in Payouts.",
           "nothingToMove": "Nothing is left to pay of that debt and you had paid nothing, so no money moves.",
           "fullDeductionOff": "With this you no longer owe KORUM anything, so “Deduct the whole debt” has been turned off. It does not come back on by itself: if another debt arises and you want your payouts to deduct as much as they can, ask for it again in Payouts."
         },
@@ -1797,6 +1813,14 @@
       "reviewOutcomes": {
         "UPHELD": "Upheld",
         "IN_FAVOR": "In the organisation’s favour"
+      },
+      "korumReasons": {
+        "DUPLICATE_CHARGE": "Duplicate charge",
+        "PLATFORM_ERROR": "Platform error",
+        "DEFENSE_NOT_SUBMITTED": "KORUM did not submit the defence in time",
+        "OTHER_KORUM_FAULT": "A technical or management failure by KORUM",
+        "NOTHING_REACHED_ENTITY": "None of this money reached you",
+        "ENTITY_CLOSED": "The organisation is already closed"
       }
     },
     "debt": {
@@ -1810,7 +1834,7 @@
       },
       "origins": {
         "REFUND_CHARGE": "It is the part of the charge for the refunds the organisation caused (the refunded handling fee and the PAYCOMET cost of each refund) that the sale did not cover. You will find its invoice in Payouts.",
-        "CHARGEBACK_CLAIM": "It is what KORUM claims from you after reviewing a chargeback: what reached the campaign from a payment that someone disputed with their card and got back that way.",
+        "CHARGEBACK_CLAIM": "It is what KORUM claims from you after reviewing a chargeback: what reached the campaign from a payment that someone disputed with their card and got back that way{claimFee, select, yes {, plus the fee PAYCOMET charges for handling the chargeback, with VAT on top, which goes on a KORUM invoice you will see in Payouts once it is issued} other {}}.",
         "BREACH": "{breachKind, select, COMMISSION {It is the platform commission that applied to “{initiative}”, which KORUM claims from you for a breach of the terms for organisations (section 7.6). It includes VAT, like every KORUM commission, and you will find its invoice in Payouts.} other {It is a penalty for a breach of the terms for organisations (section 7.6) in “{initiative}”. It is compensation, without VAT, and you will find its receipt in Payouts.}}"
       },
       "originLabels": {
@@ -1916,7 +1940,7 @@
         "excess": "{excess} was more than you owed, because another payment or a payout had already reduced the debt: we are refunding it in full to the same payment method within a few days.",
         "remaining": "You still owe {outstanding}. You can pay it from Payouts, or it will keep being deducted from your payouts.",
         "settled": "With this payment you no longer owe KORUM anything.",
-        "notInvoice": "This receipt is not an invoice: the VAT of a charge or of the commission that applied is already in its invoice, and what is claimed after a chargeback and penalties for breach carry no VAT. KORUM covers PAYCOMET’s fee for this payment.",
+        "notInvoice": "This receipt is not an invoice: the VAT of a charge, of the commission that applied or of PAYCOMET’s fee for a lost chargeback is already on its invoice, and the rest of what is claimed after a chargeback and penalties for breach carry no VAT. KORUM covers PAYCOMET’s fee for this payment.",
         "methods": {
           "CARD": "card",
           "BIZUM": "Bizum"
@@ -2188,7 +2212,10 @@
       "keptPerCampaign": "When publishing each campaign, event or voucher sale, the organisation sees and accepts its figures in euros, and keeps them until the end even if these rates change.",
       "refundsLabel": "Refunds the organisation causes",
       "refundsValue": "If it cancels or reschedules an event or a voucher sale, shortens the validity of vouchers, or someone returns their vouchers within 14 days, the buyer gets back what they paid if the organisation cancels and, in the other cases, if they ask within 14 days (for vouchers, what they have not spent) and the organisation pays, with VAT, the refunded “Digital handling fees”, the gateway cost of what is refunded and {refundFee} per refund, which is what PAYCOMET charges for refunding. The panel shows the cost before you decide",
-      "refundsValueNoFee": "If it cancels or reschedules an event or a voucher sale, shortens the validity of vouchers, or someone returns their vouchers within 14 days, the buyer gets back what they paid if the organisation cancels and, in the other cases, if they ask within 14 days (for vouchers, what they have not spent) and the organisation pays, with VAT, the refunded “Digital handling fees” and the gateway cost of what is refunded. Today KORUM does not pass on any cost per refund. The panel shows the cost before you decide"
+      "refundsValueNoFee": "If it cancels or reschedules an event or a voucher sale, shortens the validity of vouchers, or someone returns their vouchers within 14 days, the buyer gets back what they paid if the organisation cancels and, in the other cases, if they ask within 14 days (for vouchers, what they have not spent) and the organisation pays, with VAT, the refunded “Digital handling fees” and the gateway cost of what is refunded. Today KORUM does not pass on any cost per refund. The panel shows the cost before you decide",
+      "chargebacksLabel": "Lost chargebacks",
+      "chargebacksValue": "If someone disputes an already paid-out payment with their card and the dispute is lost, the organisation returns what reached it from that payment and pays {chargebackFee} plus VAT, PAYCOMET’s fee for handling it, with its invoice. If it is lost through a technical or management failure by KORUM, KORUM bears all of it",
+      "chargebacksValueNoFee": "If someone disputes an already paid-out payment with their card and the dispute is lost, the organisation returns what reached it from that payment. Today KORUM passes on no PAYCOMET fee for the chargeback. If it is lost through a technical or management failure by KORUM, KORUM bears all of it"
     },
     "pages": {
       "colegios": {
@@ -5410,6 +5437,8 @@
           "oldestFirst": "The oldest debt is paid first.",
           "vatInvoice": "That debt’s VAT is already in invoice {number}: this payment does not come with another invoice.",
           "vatClaim": "What is claimed after a chargeback carries no VAT: it is money that reached the campaign, not a KORUM service.",
+          "vatClaimInvoice": "What is claimed after a chargeback carries no VAT, except PAYCOMET’s fee, whose VAT is already on invoice {number}: this payment carries no further invoice.",
+          "vatPendingClaimInvoice": "What is claimed after a chargeback carries no VAT, except PAYCOMET’s fee, whose VAT is on its invoice, which you will see in Payouts as soon as it is issued: this payment carries no further invoice.",
           "vatPendingInvoice": "That debt’s VAT goes in the charge’s invoice, which you will see in Payouts once it is issued: this payment does not come with another invoice.",
           "feeOnKorum": "KORUM covers PAYCOMET’s fee for this payment: the debt goes down by exactly what you pay. The receipt reaches you by email.",
           "payoutPending": "You have a payout waiting to be signed: if you pay now, what is deducted from it changes and it will have to be requested again.",
@@ -5456,6 +5485,8 @@
         "agreement": "Ask KORUM for an arrangement on this debt",
         "vatInvoice": "Its VAT is in invoice {number}; paying it does not create another invoice.",
         "vatClaim": "No VAT: it is what reached the campaign from a disputed payment, not a KORUM service.",
+        "vatClaimInvoice": "What reached the campaign carries no VAT; PAYCOMET’s chargeback fee and its VAT are on invoice {number}. Paying it does not generate another invoice.",
+        "vatPendingClaimInvoice": "What reached the campaign carries no VAT; PAYCOMET’s chargeback fee and its VAT are on an invoice that will appear in Payouts as soon as it is issued. Paying it does not generate another invoice.",
         "vatPendingInvoice": "Its VAT goes in the charge’s invoice, which will appear in Payouts once issued; paying it does not create another invoice.",
         "inProgress": "A payment of {amount} is in progress (order {order}): wait for PAYCOMET to confirm it before paying again.",
         "inProgressCta": "See how it is going",
@@ -5516,6 +5547,7 @@
             "CHARGE": "A charge’s VAT is already in its invoice.",
             "COMMISSION": "The commission that applied already carries its VAT in its invoice.",
             "CLAIM": "What is claimed after a chargeback carries no VAT.",
+            "CLAIM_FEE": "What is claimed after a chargeback carries no VAT, except PAYCOMET’s fee, whose VAT is already on its invoice.",
             "PENALTY": "A penalty for breach carries no VAT."
           }
         },
@@ -5739,7 +5771,29 @@
         "sentEmpty": "You have not written to KORUM yet.",
         "replyFrom": "Reply from KORUM:",
         "agreementSubject": "Arrangement to pay debt {reference}",
-        "agreementHint": "Tell us what you need to pay debt {reference} (for example, more time) and KORUM will reply to the email of whoever writes."
+        "agreementHint": "Tell us what you need to pay debt {reference} (for example, more time) and KORUM will reply to the email of whoever writes.",
+        "files": {
+          "label": "Attachments (optional)",
+          "help": "Up to {max} PDF or image files (PNG, JPG or WebP), {size} MB at most each: for example, proof of a payment or what supports asking for a chargeback review.",
+          "listLabel": "Attached files",
+          "remove": "Remove",
+          "removeNamed": "Remove the attachment {name}",
+          "full": "You have already attached {max} files, the maximum per message.",
+          "uploading": "Uploading the file…",
+          "added": "Attachment “{name}” added.",
+          "errors": {
+            "failed": "We couldn’t upload the file. Please try again in a few seconds.",
+            "TOO_LARGE": "The file is larger than {size} MB. Make it smaller or choose another one.",
+            "FORBIDDEN": "To attach files you must have signed in with your verification code and sign for the organisation.",
+            "RATE_LIMITED": "You have uploaded many files in a short time. Please try again later.",
+            "FILE_TOO_LARGE": "The file is larger than {size} MB. Make it smaller or choose another one.",
+            "FILE_EMPTY": "The file is empty.",
+            "FILE_UNRECOGNIZED_TYPE": "Only PDF files or PNG, JPG or WebP images are accepted.",
+            "FILE_TYPE_NOT_ALLOWED": "Only PDF files or PNG, JPG or WebP images are accepted.",
+            "FILE_MIME_MISMATCH": "The file’s content doesn’t match its type. Save it again as a PDF or an image.",
+            "FILE_EXTENSION_MISMATCH": "The file’s extension doesn’t match its content. Check the file name."
+          }
+        }
       },
       "confirmResolve": {
         "text": "Resolve without replying? The family will get no reply or notice, and the enquiry cannot be reopened.",
@@ -6551,6 +6605,7 @@
       "invoicePending": {
         "PURCHASE": "Simplified invoice for a purchase (tickets, vouchers or My Piggy Bank)",
         "PAYOUT": "Invoice for a payout to the entity",
+        "ENTITY_DEBT": "KORUM invoice to the organisation for a debt (refund charge, breach commission or PAYCOMET chargeback fee)",
         "reason": {
           "ISSUER_MISSING": "KORUM’s tax ID or company name is missing in Settings",
           "ISSUER_CHANGED": "KORUM’s tax ID has changed since the original invoice",
@@ -6596,7 +6651,7 @@
       },
       "stuckNoticeReview": {
         "summary": "Mark this notice as reviewed",
-        "intro": "This PAYCOMET notice cannot be posted automatically. Check it in PAYCOMET and, if there is nothing to move in KORUM, mark it as reviewed: no money moves, the notice is left out of the reconciliation and the alert stops coming back.",
+        "intro": "This PAYCOMET notice cannot be booked on its own. Check it in PAYCOMET and, if there is nothing to move in KORUM, mark it as reviewed: it moves no money, the notice is left out of reconciliation and the alert stops coming back. If you make a mistake, you can undo it in “PAYCOMET notices reviewed by hand”.",
         "note": "What you checked (no personal data)",
         "noteHint": "Between {min} and {max} characters · {count} so far.",
         "checked": "I have checked this notice in PAYCOMET.",
@@ -7710,7 +7765,7 @@
       },
       "chargebackFee": {
         "title": "Fee per chargeback",
-        "hint": "A KORUM cost, not a fee for organisations: it does not change the “in force since” date and organisations are not notified."
+        "hint": "It is a tariff: changing it notifies signatories at every organisation and moves the “in force since” date. €0 until PAYCOMET states its rate."
       },
       "refundFee": {
         "title": "Cost per refund",
@@ -7853,6 +7908,14 @@
           "FUTURE_DAY": "The day of the email cannot be later than today.",
           "REAUTH_REQUIRED": "For security, confirm your second factor again."
         }
+      },
+      "attachments": {
+        "title": "{count, plural, one {# attachment} other {# attachments}}",
+        "open": "Open attachment {number} ({kind}, {size} KB)",
+        "newTab": " (opens in a new tab)",
+        "image": "image",
+        "purged": "Attachment {number}: deleted with the message text.",
+        "hint": "Each opening is recorded in the organisation’s audit log. The link lasts 5 minutes."
       }
     },
     "settings": {
@@ -8605,6 +8668,7 @@
         "claimable": "Reached the organisation (what can be claimed)",
         "chargedAt": "Charge date",
         "openedAt": "Chargeback received",
+        "evidenceDue": "The organisation sends proof of the payment by",
         "order": "PAYCOMET order",
         "fee": "PAYCOMET fee recorded",
         "wasInReview": "Was under review"
@@ -8622,11 +8686,14 @@
         "CLAIMED_FROM_ENTITY": "Claimed from the organisation"
       },
       "claimedLine": "Reason: {reason}. Claimed:",
+      "claimFeeLine": "PAYCOMET fee claimed: {fee} + {vat} VAT, with its invoice.",
+      "korumReasonLine": "Why KORUM bears it: {reason}.",
       "reasons": {
         "EVENT_NOT_HELD": "The event did not take place or was very different from what was announced",
         "PURPOSE_NOT_MET": "The money was not used for what the campaign described",
         "MISLEADING_CAMPAIGN": "The campaign gave misleading information",
-        "OTHER_BREACH": "Another breach of the terms"
+        "OTHER_BREACH": "Another breach of the terms",
+        "DISPUTE_LOST": "Dispute lost"
       },
       "decision": {
         "label": "Close case {reference}",
@@ -8638,12 +8705,14 @@
         },
         "hints": {
           "WON": "PAYCOMET has returned the money: nobody loses anything. Only mark it once you see it in PAYCOMET.",
-          "ASSUMED_BY_KORUM": "No deceit or breach by the organisation: KORUM bears the loss.",
-          "CLAIMED_FROM_ENTITY": "There was deceit or a breach: what reached the campaign becomes a debt of the organisation; what belonged to KORUM is borne by KORUM."
+          "ASSUMED_BY_KORUM": "Only if the dispute was lost through a technical or management failure by KORUM, if none of this money reached the organisation or if the organisation is already closed: KORUM bears the loss.",
+          "CLAIMED_FROM_ENTITY": "The dispute was lost with no fault on KORUM’s part: what reached the campaign and PAYCOMET’s fee for handling it, with its VAT and invoice, become a debt of the organisation. What belonged to KORUM is borne by KORUM."
         },
         "reason": "Reason for the claim",
         "reasonChoose": "Choose a reason",
         "reasonMissing": "Choose the reason for the claim.",
+        "korumReason": "Why KORUM bears it",
+        "korumReasonMissing": "Choose why KORUM bears it.",
         "explanation": "Explanation",
         "explanationHintEntity": "The organisation receives it by email with the outcome. Explain what you base it on, with no data about the payer or anyone else (no names, emails or phone numbers).",
         "explanationHintInternal": "It stays in the case and the file. The organisation is not notified: none of this money reached it.",
@@ -8667,7 +8736,15 @@
         },
         "reauthLink": "Pass the second factor",
         "reload": "Reload",
-        "explanationUnsafe": "No personal data (emails, phone numbers, accounts, ID numbers) or links: the organisation receives it by email."
+        "explanationUnsafe": "No personal data (emails, phone numbers, accounts, ID numbers) or links: the organisation receives it by email.",
+        "claimParts": {
+          "claimable": "Reached the campaign",
+          "fee": "PAYCOMET fee + VAT",
+          "feeValue": "{fee} + {vat}",
+          "total": "Organisation’s debt",
+          "withInvoice": "The fee and its VAT appear on a KORUM invoice to the organisation; what reached the campaign carries no VAT.",
+          "noFee": "PAYCOMET’s chargeback fee is set to €0 in the rules engine: only what reached the campaign is claimed, with no VAT or invoice."
+        }
       },
       "back": "← Back to the console",
       "wonUnavailable": "In this case only part of the charge had already been paid out: the rest was undone from open campaigns, the business’s pool or KORUM’s income when the chargeback arrived. If PAYCOMET returns the money, it cannot be recorded here as a won dispute yet: note it in support and close the case as appropriate.",
@@ -8759,6 +8836,13 @@
         "open": "Review again",
         "label": "Review case {reference} again",
         "intro": "Only if the organisation has asked for it through the priority inbox, quoting the reference (check it in Support). It is reviewed only once and the case is not reopened.",
+        "request": "Message in which the organisation asks for the review",
+        "requestAttachments": "{count, plural, one {# attachment} other {# attachments}}",
+        "requestRead": "Read the messages in Support",
+        "requestMissing": "Choose the message in which the organisation asks for the review.",
+        "requestUntil": "The organisation has not yet asked for a review of {reference}. It can ask from its priority inbox, quoting the reference, until {date}.",
+        "requestLate": "The organisation did not ask for a review of {reference} in time: the deadline was {date}.",
+        "noRequest": "The organisation has not asked for a review of {reference}.",
         "question": "What does the review conclude?",
         "outcomes": {
           "UPHELD": "Upheld",
@@ -8793,7 +8877,10 @@
           "NOTHING_TO_RETURN": "Nothing is left to transfer to this organisation: what it paid has already come back to it through a chargeback.",
           "ALREADY_RETURNED": "Someone else has already marked this transfer as made.",
           "STALE": "What is left to transfer has changed (a payment by the organisation came back to it through a chargeback). Reload and transfer what is left.",
-          "ACCOUNT_NOT_VERIFIED": "The organisation’s documents are not verified: no transfer until they are verified."
+          "ACCOUNT_NOT_VERIFIED": "The organisation’s documents are not verified: no transfer until they are verified.",
+          "REQUEST_NOT_FOUND": "That message is not from this organisation or does not quote the case reference. Reload the page.",
+          "REQUEST_LATE": "That message arrived outside the 15 calendar days after closure: it cannot be used to ask for the review.",
+          "INVOICE_UNAVAILABLE": "The invoice for this debt’s PAYCOMET fee cannot be found to correct it. Check the invoice alerts before reviewing the case."
         },
         "reauthLink": "Pass the second factor",
         "reload": "Reload",
@@ -8826,12 +8913,14 @@
       "reviewOutside": "The organisation is already closed: if it asks for a review, it is done outside the platform.",
       "pendingReturns": {
         "title": "Pending transfers ({count})",
-        "hint": "What KORUM owes an organisation after reviewing a chargeback in its favour: what it had already paid of that debt. It is transferred from KORUM’s account to the organisation’s verified account (the one in its documents) and marked here with the reference.",
+        "hint": "What KORUM owes an organisation after reviewing a chargeback in its favour: what it had already paid of that debt. It is transferred within 5 to 10 working days from KORUM’s account to the organisation’s verified account (the one in its documents) and marked here with the reference.",
         "empty": "There are no pending transfers.",
+        "urgent": "Urgent: due in 2 working days or fewer",
         "fields": {
           "organization": "Organisation",
           "debt": "Debt",
           "reviewedAt": "Reviewed",
+          "dueDate": "Make it by",
           "returnTotal": "What it paid",
           "offset": "Already came back to it through a chargeback",
           "pending": "Still to transfer",
@@ -8840,6 +8929,14 @@
         },
         "accountNone": "No account in its details: look for it in its documents",
         "accountNotVerified": "The organisation’s documents are not verified: do not transfer until you verify them in its profile."
+      },
+      "korumReasons": {
+        "DUPLICATE_CHARGE": "Duplicate charge",
+        "PLATFORM_ERROR": "Platform error",
+        "DEFENSE_NOT_SUBMITTED": "KORUM did not submit the defence in time",
+        "OTHER_KORUM_FAULT": "Another technical or management failure by KORUM",
+        "NOTHING_REACHED_ENTITY": "None of this money reached the organisation",
+        "ENTITY_CLOSED": "The organisation is already closed"
       }
     },
     "debts": {
@@ -8927,6 +9024,7 @@
         "reasonMissing": "Choose the reason.",
         "hintWriteOff": "KORUM bears the loss and the invoice is not changed.",
         "hintReduceClaim": "An amount claimed after a chargeback has no invoice: KORUM bears what is reduced.",
+        "hintReduceClaimFee": "The reduction first waives the PAYCOMET fee that was claimed, with its VAT and a corrective invoice (if its invoice has not been issued yet, it will only be issued for what remains); the rest has no invoice and KORUM bears it.",
         "hintReduceInvoice": "A corrective invoice is issued for the amount reduced, with its VAT.",
         "hintReduceNoInvoice": "The invoice for this debt has not been issued yet: for now it can only be written off.",
         "amount": "Amount (€)",
@@ -8979,7 +9077,7 @@
       "none": "No chargeback fee is recorded at the moment.",
       "current": "Now: {amount} per chargeback.",
       "label": "Fee per chargeback (€)",
-      "fieldHint": "What PAYCOMET charges for each chargeback. It is recorded as a KORUM cost with every chargeback that arrives after saving; it does not change what was already recorded or what organisations pay.",
+      "fieldHint": "What PAYCOMET charges for each chargeback. From when it is saved, it is booked as a KORUM cost with each one that arrives and, if the dispute is lost and the organisation bears it, it is claimed from the organisation with VAT on top and its invoice. It does not change what is already booked.",
       "error": "Enter an amount between 0 and {max}, with at most two decimals.",
       "save": "Save the fee",
       "saving": "Saving…",
@@ -9137,6 +9235,37 @@
       "savedNone": "Own thresholds removed: it follows the general ones.",
       "save": "Save the thresholds",
       "saving": "Saving…"
+    },
+    "reviewedNotices": {
+      "title": "PAYCOMET notices reviewed by hand",
+      "intro": "The most recent ones marked as reviewed without being booked. If one was reviewed by mistake, undo it: it is booked again straight away and, if it fails again, its alert opens again.",
+      "empty": "There are no notices reviewed by hand.",
+      "kind": {
+        "CHARGEBACK": "Chargeback on order {order}",
+        "REFUND": "Refund on order {order}"
+      },
+      "noOrder": "without an order",
+      "dates": "Received {received} · reviewed {reviewed}",
+      "noteLine": "Review note: {note}",
+      "undo": "Undo the review",
+      "undoIntro": "The notice stops being reviewed and is booked again straight away, as if PAYCOMET had sent it again. The previous review stays in the audit log.",
+      "note": "Why you are undoing it (no personal data)",
+      "noteHint": "Between {min} and {max} characters · {count} so far.",
+      "save": "Undo and book again",
+      "saving": "Undoing…",
+      "done": {
+        "APPLIED": "Review undone: the notice has been booked.",
+        "FLAGGED": "Review undone, but the notice looks like a second refund of the same order: it has not been booked. Check it in PAYCOMET and review its alert.",
+        "FAILED": "Review undone, but the notice fails again: its alert is open again with the reason.",
+        "UNREADABLE": "Review undone, but the notice cannot be read to book it: its alert is open again."
+      },
+      "reauthLink": "Enter the code again",
+      "result": {
+        "FAILED": "It could not be undone. Try again.",
+        "INVALID": "Check the note: between 10 and 600 characters, with no emails, phone numbers, accounts or ID documents.",
+        "NOT_REVIEWED": "This notice is no longer reviewed: someone else undid the review. Reload the page.",
+        "REAUTH_REQUIRED": "Your verification code has expired."
+      }
     }
   },
   "forbidden": {
@@ -11247,6 +11376,8 @@
         "panel_dossier_denied": "Case file PDF download denied",
         "panel_sponsor_invoice_denied": "Upload or opening of a business invoice denied",
         "panel_exempt_evidence_denied": "Denied attempt to upload or open a 0% campaign’s supporting document",
+        "panel_support_attachment_denied": "Inbox attachment upload refused",
+        "admin_support_attachment_denied": "Inbox attachment opening refused in the console",
         "panel_debt_receipt_denied": "Penalty: denied download of its receipt",
         "panel_zero_balance_denied": "Download of the zero-balance certificate denied"
       },
@@ -11425,6 +11556,7 @@
         "partial_refund_reviewed": "Review of a voucher refund that was on hold",
         "partial_refund_reviewed_internal": "Note on the review of a partial refund on hold (KORUM only)",
         "notice_reviewed": "PAYCOMET notice reviewed by hand",
+        "notice_review_undone": "Review of a PAYCOMET notice undone",
         "refund_notice_repeated": "Repeated refund notice, to be reviewed by hand"
       },
       "selfboost": {
@@ -11513,7 +11645,9 @@
         "korum_message_created": "Organisation’s enquiry to KORUM",
         "platform_answered": "KORUM answered an enquiry",
         "ticket_answered": "The organisation answered an enquiry",
-        "ticket_created": "Enquiry received"
+        "ticket_created": "Enquiry received",
+        "attachment_uploaded": "Attachment uploaded to the priority inbox",
+        "attachment_opened": "Priority inbox attachment opened"
       },
       "settings": {
         "connection_tested": "Connection to a provider tested",
@@ -11918,6 +12052,7 @@
         "ORG_CLAIMS_RECEIVABLE": "Asset: amounts claimed from the organisation after a chargeback",
         "ORG_DEBT_WRITE_OFFS": "Expense: organisation debts KORUM stops claiming",
         "CHARGEBACK_FEES_EXPENSE": "Expense: PAYCOMET chargeback fees",
+        "CHARGEBACK_FEES_RECOVERED": "KORUM income: PAYCOMET fee for a lost chargeback paid by the organisation (excluding VAT)",
         "REFUND_FEES_EXPENSE": "Expense: PAYCOMET refund costs",
         "ORG_CHARGES_RECEIVABLE": "Asset: what the organisation owes for the refunds it caused",
         "REFUND_FEES_RECOVERED": "KORUM income: refund costs paid by the organisation that caused them (excluding VAT)",
@@ -12344,7 +12479,8 @@
       "SPONSOR_FEE": "Handling fee on the business’s contribution",
       "REFUNDED_DIGITAL_FEE": "Digital handling fees refunded to buyers",
       "REFUNDED_GATEWAY_FEE": "Payment gateway cost (PAYCOMET) of the refunded payments",
-      "REFUND_COST": "Refund costs (PAYCOMET)"
+      "REFUND_COST": "Refund costs (PAYCOMET)",
+      "CHARGEBACK_FEE": "PAYCOMET chargeback fee"
     },
     "totals": "Totals",
     "base": "Taxable base",

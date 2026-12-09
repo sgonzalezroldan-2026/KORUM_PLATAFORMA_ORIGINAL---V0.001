@@ -107,8 +107,12 @@ describe('QA-PAY17 · reglas del contracargo en revisión', () => {
   it('la decisión: explicación obligatoria (20 a 2.000 caracteres) y motivo de la lista solo al reclamar; ningún importe lo elige la consola', () => {
     const explanation = 'El evento se celebró: hay lecturas del QR en la puerta.';
     expect(chargebackDecisionSchema.safeParse({ outcome: 'WON', explanation }).success).toBe(true);
-    expect(chargebackDecisionSchema.safeParse({ outcome: 'ASSUMED_BY_KORUM', explanation: 'corto' }).success).toBe(false);
-    expect(chargebackDecisionSchema.safeParse({ outcome: 'ASSUMED_BY_KORUM', explanation: 'x'.repeat(2_001) }).success).toBe(false);
+    expect(chargebackDecisionSchema.safeParse({ outcome: 'ASSUMED_BY_KORUM', korumReason: 'PLATFORM_ERROR', explanation }).success).toBe(true);
+    // Sin motivo, o con uno que no es de KORUM, no se asume (decisión 224).
+    expect(chargebackDecisionSchema.safeParse({ outcome: 'ASSUMED_BY_KORUM', explanation }).success).toBe(false);
+    expect(chargebackDecisionSchema.safeParse({ outcome: 'ASSUMED_BY_KORUM', korumReason: 'EVENT_NOT_HELD', explanation }).success).toBe(false);
+    expect(chargebackDecisionSchema.safeParse({ outcome: 'ASSUMED_BY_KORUM', korumReason: 'PLATFORM_ERROR', explanation: 'corto' }).success).toBe(false);
+    expect(chargebackDecisionSchema.safeParse({ outcome: 'ASSUMED_BY_KORUM', korumReason: 'PLATFORM_ERROR', explanation: 'x'.repeat(2_001) }).success).toBe(false);
     expect(chargebackDecisionSchema.safeParse({ outcome: 'CLAIMED_FROM_ENTITY', explanation }).success).toBe(false);
     expect(chargebackDecisionSchema.safeParse({ outcome: 'CLAIMED_FROM_ENTITY', reason: 'NOT_A_REASON', explanation }).success).toBe(false);
     expect(chargebackDecisionSchema.safeParse({ outcome: 'CLAIMED_FROM_ENTITY', reason: 'EVENT_NOT_HELD', explanation }).success).toBe(true);
@@ -116,7 +120,7 @@ describe('QA-PAY17 · reglas del contracargo en revisión', () => {
     expect(chargebackDecisionSchema.safeParse({ outcome: 'WON', reason: 'EVENT_NOT_HELD', explanation }).success).toBe(false);
     // La entidad la recibe por email: ni datos personales de nadie ni enlaces.
     for (const unsafe of ['La familia (familia@correo.example) dice que no fue.', 'Llamó desde el 600 123 456 para reclamar.', 'Pagó con la cuenta ES91 2100 0418 4502 0005 1332.', 'Su DNI 12345678Z no coincide con el titular.', 'Más información en www.ejemplo.com sobre el caso.']) {
-      expect(chargebackDecisionSchema.safeParse({ outcome: 'ASSUMED_BY_KORUM', explanation: unsafe }).success, unsafe).toBe(false);
+      expect(chargebackDecisionSchema.safeParse({ outcome: 'ASSUMED_BY_KORUM', korumReason: 'PLATFORM_ERROR', explanation: unsafe }).success, unsafe).toBe(false);
     }
     expect(chargebackDecisionSchema.parse({ outcome: 'WON', explanation: `  ${explanation}  ` })).toEqual({ outcome: 'WON', explanation });
     expect(chargebackReference(12)).toBe('CB-12');
@@ -158,22 +162,35 @@ describe('QA-PAY17 · formulario de cierre en la consola', () => {
   const mount = (props: Partial<Parameters<typeof ChargebackDecision>[0]> = {}) =>
     renderWithIntl(
       <ToastProvider>
-        <ChargebackDecision caseId={12} reference="CB-12" outcomes={['WON', 'ASSUMED_BY_KORUM', 'CLAIMED_FROM_ENTITY']} claimableCents={2_500} {...props} />
+        <ChargebackDecision
+          caseId={12}
+          reference="CB-12"
+          outcomes={['WON', 'ASSUMED_BY_KORUM', 'CLAIMED_FROM_ENTITY']}
+          korumReasons={['DUPLICATE_CHARGE', 'PLATFORM_ERROR', 'DEFENSE_NOT_SUBMITTED', 'OTHER_KORUM_FAULT']}
+          claimableCents={2_500}
+          feeCents={1_500}
+          {...props}
+        />
       </ToastProvider>
     );
 
   it('sin reclamación posible solo ofrece ganar o asumir, y avisa de que la entidad no recibe el resultado', () => {
-    mount({ outcomes: ['WON', 'ASSUMED_BY_KORUM'], claimableCents: 0 });
+    mount({ outcomes: ['WON', 'ASSUMED_BY_KORUM'], korumReasons: ['NOTHING_REACHED_ENTITY'], claimableCents: 0 });
     expect(screen.queryByTestId('chargeback-outcome-12-CLAIMED_FROM_ENTITY')).toBeNull();
     fireEvent.click(screen.getByTestId('chargeback-outcome-12-ASSUMED_BY_KORUM'));
     expect(screen.getByText(/A la entidad no se le avisa/)).toBeTruthy();
   });
 
-  it('reclamar enseña el importe, exige el motivo y la explicación, y envía solo resultado, motivo y explicación', async () => {
+  it('reclamar enseña el importe con la comisión de PAYCOMET y su IVA (decisión 225), propone «Disputa perdida», exige el motivo y la explicación, y envía solo resultado, motivo y explicación', async () => {
     resolveAction.mockResolvedValueOnce({ status: 'DONE', outcome: 'CLAIMED_FROM_ENTITY', entityNotified: true });
     mount();
     fireEvent.click(screen.getByTestId('chargeback-outcome-12-CLAIMED_FROM_ENTITY'));
-    expect(screen.getByText(/Reclamar a la entidad 25,00/)).toBeTruthy();
+    // 25,00 € que llegaron + 15,00 € de comisión + 3,15 € de su IVA.
+    expect(screen.getByText(/Reclamar a la entidad 43,15/)).toBeTruthy();
+    expect(screen.getByTestId('chargeback-claim-total-12').textContent).toContain('15,00');
+    expect(screen.getByTestId('chargeback-claim-total-12').textContent).toContain('3,15');
+    expect((screen.getByTestId('chargeback-reason-12') as HTMLSelectElement).value).toBe('DISPUTE_LOST');
+    fireEvent.change(screen.getByTestId('chargeback-reason-12'), { target: { value: '' } });
     fireEvent.click(screen.getByTestId('chargeback-submit-12'));
     expect(screen.getByText('Elige el motivo de la reclamación.')).toBeTruthy();
     expect(screen.getByText('Escribe al menos 20 caracteres.')).toBeTruthy();
@@ -185,6 +202,28 @@ describe('QA-PAY17 · formulario de cierre en la consola', () => {
     });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(resolveAction).toHaveBeenCalledWith({ caseId: 12, decision: { outcome: 'CLAIMED_FROM_ENTITY', reason: 'EVENT_NOT_HELD', explanation: 'El evento no se celebró en la fecha anunciada.' } });
+  });
+
+  it('sin comisión de PAYCOMET (0 €) se reclama solo lo que llegó, sin IVA ni factura', () => {
+    mount({ feeCents: 0 });
+    fireEvent.click(screen.getByTestId('chargeback-outcome-12-CLAIMED_FROM_ENTITY'));
+    expect(screen.getByText(/Reclamar a la entidad 25,00/)).toBeTruthy();
+    expect(screen.getByText(/solo se reclama lo que llegó a la campaña, sin IVA ni factura/)).toBeTruthy();
+  });
+
+  it('que lo asuma KORUM pide uno de sus motivos (decisión 224) y lo envía', async () => {
+    resolveAction.mockResolvedValueOnce({ status: 'DONE', outcome: 'ASSUMED_BY_KORUM', entityNotified: true });
+    mount();
+    fireEvent.click(screen.getByTestId('chargeback-outcome-12-ASSUMED_BY_KORUM'));
+    fireEvent.change(screen.getByTestId('chargeback-explanation-12'), { target: { value: 'PAYCOMET cobró dos veces el mismo pedido.' } });
+    fireEvent.click(screen.getByTestId('chargeback-submit-12'));
+    expect(screen.getByText('Elige por qué lo asume KORUM.')).toBeTruthy();
+    expect(resolveAction).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId('chargeback-korum-reason-12'), { target: { value: 'DUPLICATE_CHARGE' } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('chargeback-submit-12'));
+    });
+    expect(resolveAction).toHaveBeenCalledWith({ caseId: 12, decision: { outcome: 'ASSUMED_BY_KORUM', korumReason: 'DUPLICATE_CHARGE', explanation: 'PAYCOMET cobró dos veces el mismo pedido.' } });
   });
 
   it('si caducó el segundo factor lo dice con el enlace; si otra persona lo cerró, ofrece recargar', async () => {

@@ -11,6 +11,7 @@ import { releaseAttempt, reserveAttempt } from '@/lib/rate-limit';
 import { CONSOLE_DIRECT_EMAIL_PERSON_RULE, CONSOLE_DIRECT_EMAIL_RULE } from '@/lib/rate-limit-rules';
 import { recordAudit, type RequestMeta, type SessionActor } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
+import { supportAttachmentSelect, supportAttachmentViews, type SupportAttachmentView } from '@/services/support/support-attachments.service';
 import { authorizeConsoleSession } from './console-alerts.service';
 import { auditWho } from './global-rules.service';
 
@@ -42,6 +43,8 @@ export interface ConsoleTicket {
   accountName: string | null;
   /** Solo `RECTIFICATION`: la solicitud RGPD que abrió la consulta y su plazo de un mes. */
   rectification: { requestId: number; status: string; dueAt: string; overdue: boolean } | null;
+  /** Los adjuntos de un mensaje de una entidad (Sprint 5.20c3d, decisión 226): se abren uno a uno, con registro en la auditoría. */
+  attachments: SupportAttachmentView[];
 }
 
 export interface ConsoleSupportView {
@@ -69,7 +72,8 @@ const SELECT = {
   createdAt: true,
   repliedAt: true,
   resolvedAt: true,
-  organization: { select: { slug: true } }
+  organization: { select: { slug: true } },
+  attachments: supportAttachmentSelect
 } as const;
 
 const platformTickets = { target: 'SUPERADMIN' } as const;
@@ -119,6 +123,7 @@ export async function loadConsoleSupport(db: KorumPrismaClient, now: Date = new 
       createdAt: row.createdAt.toISOString(),
       repliedAt: row.repliedAt?.toISOString() ?? null,
       resolvedAt: row.resolvedAt?.toISOString() ?? null,
+      attachments: supportAttachmentViews(row.attachments),
       rectification: request ? { requestId: request.id, status: request.status, dueAt: request.dueAt.toISOString(), overdue: (request.status === 'RECEIVED' || request.status === 'IN_PROGRESS') && request.dueAt < now } : null
     };
   };
