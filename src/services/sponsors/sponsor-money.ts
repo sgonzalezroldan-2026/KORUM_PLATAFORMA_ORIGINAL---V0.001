@@ -4,6 +4,7 @@ import type { Placement } from '@/core/sponsors/sponsor-reassignment-rules';
 import type { Db } from '@/lib/db';
 import { markGoalReached } from '@/services/payments/goal-reached';
 import { PaymentReconciliationError } from '@/services/payments/payment-reversals';
+import { payoutHasLeft } from '@/core/payouts/payout-status';
 
 /**
  * Dónde está el dinero de un comercio y cómo se mueve (Sprint 4.2d). Todo dentro de la transacción de quien llama, con las campañas implicadas ya
@@ -21,7 +22,7 @@ export const FAILED_INITIATIVE_STATUSES = ['REFUNDING', 'CANCELLED', 'REFUNDED']
 const FAILED = new Set<string>(FAILED_INITIATIVE_STATUSES);
 export const isFailedInitiative = (status: string): boolean => FAILED.has(status);
 /** Una liquidación aprobada ya vació la hucha de la campaña (como `isSettled` de los reembolsos). */
-export const payoutSettled = (payout: { status: string } | null): boolean => payout !== null && payout.status !== 'PENDING_DOUBLE_CHECK';
+export const payoutSettled = (payout: { status: string } | null): boolean => payoutHasLeft(payout?.status);
 
 /** Bloquea las campañas en orden de id (dos operaciones que bloqueen las mismas nunca se esperan en círculo). La de origen va primero: es la que bloquean los cobros. */
 export async function lockInitiatives(tx: Db, anchorId: number, others: readonly number[], now: Date): Promise<void> {

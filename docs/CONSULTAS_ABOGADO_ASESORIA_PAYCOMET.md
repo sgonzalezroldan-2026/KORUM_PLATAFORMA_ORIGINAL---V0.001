@@ -97,6 +97,7 @@ Además de las respuestas, necesitamos las **credenciales del entorno de pruebas
 #### Avisos de pago
 
 12. Notificaciones: formato del cuerpo, valor de `Response` en un fallo, zona horaria de `BankDateTime`, política de reintentos y qué respuesta esperan.
+26. Si nos envían otra vez el aviso de una misma devolución (porque no recibieron nuestra respuesta), ¿lleva exactamente los mismos campos firmados, incluida la fecha del banco (`BankDateTime`)? Y si un mismo pedido tiene dos devoluciones distintas por el mismo importe, ¿sus avisos llevan siempre una fecha u otro campo que los distinga? Hoy suponemos las dos cosas (Sprint 5.20c3c): el aviso repetido no hace nada y un segundo aviso de devolución con otra fecha por el mismo importe de un pedido ya devuelto no se asienta, sino que abre una alerta para revisarlo a mano, por si fuera una segunda devolución real.
 
 #### Caducidad de la página de pago
 

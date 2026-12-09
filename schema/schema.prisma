@@ -408,6 +408,8 @@ enum PayoutStatus {
   PROCESSING
   EXECUTED
   FAILED
+  /// La campaña se devolvió o se canceló mientras la liquidación esperaba firmas (Sprint 5.20c3c, N83): la anula la base al cambiar el estado de la campaña.
+  CANCELLED
 }
 
 enum ResizePollStatus {
@@ -479,6 +481,7 @@ enum LedgerAccount {
   ORG_DEBT_WRITE_OFFS // Gasto: deuda de una entidad que KORUM perdona o da por perdida desde la consola (Sprint 5.20c, decisión 193)
   ORG_BREACH_RECEIVABLE // Activo: lo que la entidad debe por un incumplimiento de las condiciones que pone el Super-Admin (Sprint 5.20c3, decisión 196)
   KORUM_REVENUE_PENALTY // Ingreso: penalización por incumplimiento, indemnización sin IVA (art. 78.Tres.1.º de la Ley del IVA; Sprint 5.20c3, decisión 196)
+  ORG_REVIEW_RETURNS_PAYABLE // Pasivo: lo que KORUM devuelve por transferencia a una entidad tras revisar a su favor un contracargo que se le reclamó (Sprint 5.20c3c, N35), por entidad
 }
 
 enum LedgerDirection {
@@ -515,6 +518,8 @@ enum LedgerJournalKind {
   ENTITY_DEBT_PAYMENT_REFUND // Lo que sobró de un pago de deuda vuelve entero a su medio de pago (Sprint 5.20c2)
   ENTITY_DEBT_PAYMENT_CHARGEBACK // El banco de la entidad devuelve un pago de deuda: la deuda vuelve a como estaba (Sprint 5.20c2, decisión 203)
   ENTITY_BREACH_DEBT // El Super-Admin pone a la entidad una deuda por un incumplimiento de las condiciones (Sprint 5.20c3, decisión 196)
+  CHARGEBACK_REVIEW // Revisión a favor de la entidad de un contracargo que se le reclamó: se perdona lo que quedaba y se le debe lo que pagó (Sprint 5.20c3c, N35)
+  CHARGEBACK_REVIEW_RETURN // KORUM transfiere a la entidad lo que había pagado de esa reclamación (Sprint 5.20c3c, N35)
 }
 
 // --- Plataforma, privacidad y operación --------------------------------------
@@ -531,6 +536,9 @@ enum WebhookStatus {
   PROCESSED
   REJECTED
   FAILED
+  /// Un aviso que no se podrá asentar nunca y que el Super-Admin revisó a mano, con su segundo factor y una explicación (Sprint 5.20c3c, N48): ya no se procesa
+  /// ni cuenta como atascado.
+  REVIEWED
 }
 
 enum NotificationChannel {
@@ -626,6 +634,15 @@ enum OpsAlertType {
   /// El banco de una entidad devolvió un pago de deuda hecho desde su panel (Sprint 5.20c2, decisión 203): la deuda vuelve a como estaba, con su plazo, y la tasa
   /// del contracargo la asume KORUM. Informativa: el Super-Admin la cierra al verla.
   ENTITY_DEBT_PAYMENT_CHARGEBACK
+  /// Una revisión a favor de la entidad de un contracargo que se le reclamó le debe lo que ya había pagado (Sprint 5.20c3c, N35): KORUM se lo transfiere a su
+  /// cuenta verificada y el Super-Admin lo marca hecho con su segundo factor y la referencia. Se cierra sola al marcarlo (o si ya no queda nada por devolver).
+  CHARGEBACK_REVIEW_RETURN_PENDING
+  /// Una baja (o sus 30 días de descarga) lleva más de 7 días esperando sin deuda ni contracargos que la expliquen: un pago de deuda que aún se confirma o se
+  /// devuelve, un cargo de devoluciones por calcular o dinero que vuelve a entrar (Sprint 5.20c3c, N89). Se cierra sola cuando deja de esperar.
+  EXIT_WAITING
+  /// Un segundo aviso de devolución de PAYCOMET, distinto del primero (otro identificador), por el mismo importe de un pedido ya devuelto (Sprint 5.20c3c, N67): no
+  /// se asienta nada. El Super-Admin lo comprueba en PAYCOMET y la cierra con una nota; si fue una segunda devolución real, el dinero salió dos veces.
+  REFUND_NOTICE_REPEATED
 }
 
 enum OpsAlertSeverity {
@@ -1149,6 +1166,7 @@ model Organization {
   exemptionLots         ExemptionLot[]
   exemptCampaignReviews ExemptCampaignReview[]
   chargebackCases       ChargebackCase[]
+  chargebackReviews     ChargebackCaseReview[]
   entityRefundCharges   EntityRefundCharge[]
   entityDebts           EntityDebt[]
   entityDebtMovements   EntityDebtMovement[]
@@ -2240,16 +2258,18 @@ model LedgerJournal {
   /// así nadie puede ampliar un asiento ya confirmado. No se expone en el cliente.
   postedTxId        BigInt            @default(dbgenerated("txid_current()")) @ignore
 
-  organization      Organization?        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  initiative        Initiative?          @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
-  contribution      Contribution?        @relation(fields: [contributionId], references: [id], onDelete: Restrict)
-  walletTransaction WalletTransaction?   @relation(fields: [walletTxId], references: [id], onDelete: Restrict)
-  payout            EscrowPayout?        @relation(fields: [payoutId], references: [id], onDelete: Restrict)
-  reversesJournal   LedgerJournal?       @relation("JournalReversal", fields: [reversesJournalId], references: [id], onDelete: Restrict)
-  reversedBy        LedgerJournal?       @relation("JournalReversal")
-  entries           EscrowLedgerEntry[]
-  debtMovements     EntityDebtMovement[]
-  breachDebt        EntityDebt?          @relation("EntityBreachDebtJournal")
+  organization           Organization?         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  initiative             Initiative?           @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  contribution           Contribution?         @relation(fields: [contributionId], references: [id], onDelete: Restrict)
+  walletTransaction      WalletTransaction?    @relation(fields: [walletTxId], references: [id], onDelete: Restrict)
+  payout                 EscrowPayout?         @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  reversesJournal        LedgerJournal?        @relation("JournalReversal", fields: [reversesJournalId], references: [id], onDelete: Restrict)
+  reversedBy             LedgerJournal?        @relation("JournalReversal")
+  entries                EscrowLedgerEntry[]
+  debtMovements          EntityDebtMovement[]
+  breachDebt             EntityDebt?           @relation("EntityBreachDebtJournal")
+  chargebackReview       ChargebackCaseReview? @relation("ChargebackReviewJournal")
+  chargebackReviewReturn ChargebackCaseReview? @relation("ChargebackReviewReturnJournal")
 
   @@index([organizationId, occurredAt])
   @@index([initiativeId])
@@ -2419,6 +2439,10 @@ model EscrowPayout {
   status                PayoutStatus           @default(PENDING_DOUBLE_CHECK)
   approvedAt            DateTime?
   executedAt            DateTime?
+  /// Anulada porque la campaña se devolvió o se canceló mientras esperaba firmas (Sprint 5.20c3c, N83): la base la anula sola, con su motivo
+  /// (`CAMPAIGN_REFUNDED` o `CAMPAIGN_CANCELLED`).
+  cancelledAt           DateTime?
+  cancelReason          String?
   createdAt             DateTime               @default(now())
   updatedAt             DateTime?
   organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
@@ -2773,9 +2797,16 @@ model WebhookEvent {
   errorMessage    String?
   receivedAt      DateTime      @default(now())
   processedAt     DateTime?
+  /// Revisado a mano por el Super-Admin (Sprint 5.20c3c, N48): cuándo, quién y su explicación. Solo con el estado `REVIEWED`.
+  reviewedAt      DateTime?
+  reviewedById    String?
+  reviewNote      String?
+  /// El pedido de PAYCOMET del aviso verificado (Sprint 5.20c3c, N67): para encontrar los avisos anteriores del mismo pedido sin recorrer la tabla.
+  paycometOrder   String?
 
   @@unique([provider, externalEventId])
   @@index([status, receivedAt])
+  @@index([paycometOrder])
 }
 
 /// Bandeja de salida de notificaciones (patrón outbox): se escribe en la misma transacción que el cambio de negocio.
@@ -3052,8 +3083,54 @@ model ChargebackCase {
   organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   initiative       Initiative             @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
   entityDebt       EntityDebt?
+  review           ChargebackCaseReview?
 
   @@index([status, openedAt])
+  @@index([organizationId])
+}
+
+/// Resultado de volver a revisar un caso que se reclamó a la entidad (Sprint 5.20c3c, N35).
+enum ChargebackReviewOutcome {
+  /// Se mantiene lo reclamado: no se mueve dinero.
+  UPHELD
+  /// A favor de la entidad: se perdona lo que queda de la deuda y KORUM le devuelve por transferencia lo que ya había pagado de ella.
+  IN_FAVOR
+}
+
+/// Revisión de un caso de contracargo cerrado que se reclamó a la entidad, a petición suya por el buzón prioritario (Sprint 5.20c3c, N35; condiciones para
+/// entidades §7.4). Una por caso, sin reabrirlo. La decide el Super-Admin con su segundo factor y una explicación que recibe la entidad. A favor de la entidad,
+/// su asiento `CHARGEBACK_REVIEW` perdona lo que quedaba (`forgivenCents`) y deja lo que ya había pagado (`returnCents`) en `ORG_REVIEW_RETURNS_PAYABLE`, hasta
+/// que KORUM se lo transfiere a su cuenta verificada (`returnedAt`, con su referencia y su asiento `CHARGEBACK_REVIEW_RETURN`). Si antes el banco de la entidad
+/// le devuelve un pago de esa deuda, lo que queda por transferir baja en lo mismo (`returnOffsetCents`). La base no deja cambiar ni borrar nada más.
+model ChargebackCaseReview {
+  id                Int                     @id @default(autoincrement())
+  caseId            Int                     @unique
+  organizationId    String
+  debtId            Int                     @unique
+  outcome           ChargebackReviewOutcome
+  /// La que recibe la entidad (sin datos personales).
+  explanation       String
+  reviewedById      String
+  reviewedAt        DateTime
+  forgivenCents     Int                     @default(0)
+  returnCents       Int                     @default(0)
+  /// Lo que el banco de la entidad le devolvió de un pago de esa deuda antes de la transferencia: ya no se le transfiere.
+  returnOffsetCents Int                     @default(0)
+  journalId         Int?                    @unique
+  returnedAt        DateTime?
+  returnedById      String?
+  /// La referencia de la transferencia de KORUM (la que se ve en el banco).
+  returnReference   String?
+  returnJournalId   Int?                    @unique
+  /// Cuándo se avisó del resultado a quienes firman y al email general (si salió algún email).
+  notifiedAt        DateTime?
+  createdAt         DateTime                @default(now())
+  case              ChargebackCase          @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  organization      Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  debt              EntityDebt              @relation(fields: [debtId], references: [id], onDelete: Restrict)
+  journal           LedgerJournal?          @relation("ChargebackReviewJournal", fields: [journalId], references: [id], onDelete: Restrict)
+  returnJournal     LedgerJournal?          @relation("ChargebackReviewReturnJournal", fields: [returnJournalId], references: [id], onDelete: Restrict)
+
   @@index([organizationId])
 }
 
@@ -3154,11 +3231,11 @@ enum EntityDebtAdjustReason {
 /// `debtTermDays` días; vencida, bloquea publicar y se cobra de las liquidaciones de la entidad con los umbrales del motor de reglas. No se edita: lo que la baja
 /// es un movimiento (`EntityDebtMovement`), y lo pendiente lo calcula la base (migración `20261225090000_entity_debts`).
 model EntityDebt {
-  id                       Int                  @id @default(autoincrement())
+  id                       Int                   @id @default(autoincrement())
   organizationId           String
   origin                   EntityDebtOrigin
-  entityRefundChargeId     Int?                 @unique
-  chargebackCaseId         Int?                 @unique
+  entityRefundChargeId     Int?                  @unique
+  chargebackCaseId         Int?                  @unique
   /// La campaña, el evento o la venta de vales de donde sale la deuda.
   initiativeId             Int
   originalCents            Int
@@ -3181,19 +3258,20 @@ model EntityDebt {
   breachKind               EntityBreachKind?
   breachReason             EntityBreachReason?
   breachExplanation        String?
-  breachJournalId          Int?                 @unique
+  breachJournalId          Int?                  @unique
   /// En la de una campaña al 0 %, el tope con el que se comprobó (decisión 213): la comisión de su tramo con las tarifas de ese día, menos lo ya puesto antes.
   breachCapCents           Int?
-  createdAt                DateTime             @default(now())
-  updatedAt                DateTime             @updatedAt
-  organization             Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  initiative               Initiative           @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
-  entityRefundCharge       EntityRefundCharge?  @relation(fields: [entityRefundChargeId], references: [id], onDelete: Restrict)
-  chargebackCase           ChargebackCase?      @relation(fields: [chargebackCaseId], references: [id], onDelete: Restrict)
-  breachJournal            LedgerJournal?       @relation("EntityBreachDebtJournal", fields: [breachJournalId], references: [id], onDelete: Restrict)
+  createdAt                DateTime              @default(now())
+  updatedAt                DateTime              @updatedAt
+  organization             Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  initiative               Initiative            @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
+  entityRefundCharge       EntityRefundCharge?   @relation(fields: [entityRefundChargeId], references: [id], onDelete: Restrict)
+  chargebackCase           ChargebackCase?       @relation(fields: [chargebackCaseId], references: [id], onDelete: Restrict)
+  breachJournal            LedgerJournal?        @relation("EntityBreachDebtJournal", fields: [breachJournalId], references: [id], onDelete: Restrict)
   movements                EntityDebtMovement[]
   payments                 EntityDebtPayment[]
   invoices                 Invoice[]
+  chargebackReview         ChargebackCaseReview?
 
   @@index([organizationId, settledAt])
   @@index([settledAt, dueAt])

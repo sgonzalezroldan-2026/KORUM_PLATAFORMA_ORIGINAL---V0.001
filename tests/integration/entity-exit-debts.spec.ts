@@ -16,13 +16,16 @@ import { startDebtPayment } from '@/services/debts/debt-payments';
 import { loadGlobalDebtRules } from '@/services/debts/entity-debts';
 import { cancelEntityExit, requestEntityExit } from '@/services/entity/entity-exit.service';
 import { runEntityLifecycle } from '@/services/entity/entity-lifecycle';
+import { flagWaitingExits } from '@/services/entity/exit-waiting';
 import { entityHasPendingMoney, loadExitBalance, zeroBalanceCertificateAvailable } from '@/services/entity/exit-balance';
 import { loadActivityFund } from '@/services/panel/activity-fund-data';
 import { loadCampaignPayouts } from '@/services/panel/campaign-payouts-data';
 import { settleSignedFundPayout } from '@/services/payments/activity-fund-payout.service';
 import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
+import { retryCampaignPayout } from '@/services/payments/campaign-payout-settlement';
 import { formatBankDateTime, MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
+import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
 import { cancelFundPayout, requestFundPayout } from '@/services/sponsors/activity-fund.service';
 import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { cifSequence, ensureCompanyAddress, INVOICING, QR_SECRET, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
@@ -447,6 +450,11 @@ describe('QA-PAY28b · una entidad ya cerrada (decisión 217)', () => {
     const payment = await db.entityDebtPayment.findUniqueOrThrow({ where: { paycometOrder: order } });
     expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `ENTITY_DEBT_PAYMENT_CHARGEBACK:${payment.id}` } })).toMatchObject({ detailJson: expect.objectContaining({ entityClosed: true }) });
     expect(await db.outboxMessage.count({ where: { organizationId: context.organization.id, templateKey: 'debt.paymentChargedBack' } })).toBe(0);
+    // N87: la auditoría no dice que la deuda volviera (todo lo perdió KORUM) y la base tampoco deja que vuelva con la entidad cerrada.
+    expect((await db.auditLog.findFirstOrThrow({ where: { action: 'entity_debt.payment_charged_back', targetId: String(payment.id) } })).metadataJson).toMatchObject({ reversedCents: 0, lostPaidCents: 3_000, entityClosed: true });
+    await expect(
+      db.entityDebtMovement.create({ data: { debtId: debt.id, organizationId: context.organization.id, kind: 'PANEL_PAYMENT_REVERSED', amountCents: 3_000, journalId: journal.id, debtPaymentId: payment.id } })
+    ).rejects.toThrow(/KORUM_ENTITY_CLOSED/);
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 });
@@ -546,5 +554,116 @@ describe('las liquidaciones firmadas siguen su camino', () => {
     // Se aprueba y se envía aquí: firmada y sin enviar, la recogería la tarea que reanuda los envíos del Fondo, que mira toda la base (también la de otras pruebas).
     expect(await settleSignedFundPayout(db, async () => mock, requested.payoutId, SECRET, later)).toEqual({ status: 'EXECUTED' });
     expect(await db.entityDebt.findMany({ where: { organizationId: context.organization.id }, select: { settledAt: true } })).toEqual([{ settledAt: expect.any(Date) }]);
+  });
+});
+
+describe('N83 · la liquidación de una campaña que espera firmas se anula al devolverse o cancelarse la campaña', () => {
+  it('la base la anula con su motivo, deja sin valor sus enlaces de firma y lo audita; no se anula de otra forma ni vuelve atrás', async () => {
+    const context = await team();
+    const campaign = await reachedCampaign(context.organization.id);
+    const { payoutId } = await requestCampaignPayout(db, { secret: SECRET }, context.director, context.organization.id, { initiativeId: campaign.id, invoiceFileId: null, purposeConfirmed: true });
+    const payoutTable = table('EscrowPayout');
+    // Con la campaña aún conseguida, nadie la anula a mano.
+    await expect(db.$executeRawUnsafe(`UPDATE ${payoutTable} SET "status" = 'CANCELLED', "cancelledAt" = now(), "cancelReason" = 'CAMPAIGN_REFUNDED' WHERE "id" = ${payoutId}`)).rejects.toThrow(/devuelta o cancelada/);
+    expect(await db.doubleCheckChallenge.count({ where: { payoutId, consumedAt: null, revokedAt: null } })).toBeGreaterThan(0);
+
+    await db.initiative.update({ where: { id: campaign.id }, data: { status: 'REFUNDING' } });
+    const cancelled = await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId } });
+    expect(cancelled).toMatchObject({ status: 'CANCELLED', cancelReason: 'CAMPAIGN_REFUNDED' });
+    expect(cancelled.cancelledAt).not.toBeNull();
+    expect(await db.doubleCheckChallenge.count({ where: { payoutId, consumedAt: null, revokedAt: null } })).toBe(0);
+    expect(await db.auditLog.count({ where: { action: 'payout.cancelled', targetId: String(payoutId) } })).toBe(1);
+    await expect(db.$executeRawUnsafe(`UPDATE ${payoutTable} SET "status" = 'PENDING_DOUBLE_CHECK' WHERE "id" = ${payoutId}`)).rejects.toThrow();
+    // Reintentar su envío tampoco la mueve: está anulada, no aprobada.
+    await expect(retryCampaignPayout(db, async () => mock, { secret: SECRET }, context.director, context.organization.id, { initiativeId: campaign.id })).rejects.toMatchObject({ reason: 'WRONG_STATUS' });
+    // Ya anulada, no cuenta como una liquidación en marcha de la entidad.
+    expect(await db.escrowPayout.count({ where: { organizationId: context.organization.id, status: 'PENDING_DOUBLE_CHECK' } })).toBe(0);
+  });
+});
+
+describe('N89 · una baja que espera sin deuda ni contracargos abre su alerta a los 7 días', () => {
+  it('no avisa mientras la explica una deuda ni con la entidad suspendida; sí con un cargo de devoluciones que no nace, y se cierra sola', async () => {
+    const context = await team();
+    const debt = await claimedDebt(context.organization.id, 2_000);
+    await requestEntityExit(db, context.director, context.organization.id, await acknowledging(context.organization.id), fresh());
+    const t0 = new Date();
+    await runEntityLifecycle(db, t0, 50);
+    const exit = await exitOf(context.organization.id);
+    expect(exit.operationalAt).not.toBeNull();
+    const alert = () => db.opsAlert.findUnique({ where: { dedupeKey: `EXIT_WAITING:${exit.id}` } });
+    // Con la deuda, la espera es la regla y ya se ve en «Deudas»: sin alerta, aunque pasen semanas.
+    await flagWaitingExits(db, addDays(t0, 20));
+    expect(await alert()).toBeNull();
+
+    // Una venta devuelta cuyo cargo aún no ha nacido, y KORUM deja de reclamar la deuda: queda a 0 € pero sigue esperando.
+    const sale = await createInitiative(db, context.organization.id, { status: 'CANCELLED', format: 'TICKETING', category: 'Taquilla', title: 'Concierto cancelado', ticketSubtype: 'EVENT', ticketPriceCents: 500, ticketMax: 20, ticketFeeMode: 'ADD', goalCents: 10_000, maintFeeCents: 0 });
+    await db.contribution.create({
+      data: { organizationId: context.organization.id, initiativeId: sale.id, fiscalYear: 2026, type: 'TICKET', amountCents: 500, guaranteeContributionCents: 0, totalChargedCents: 555, paymentMethod: 'CARD', paycometOrder: uniqueId('ORD'), status: 'REFUNDED', refundCause: 'EVENT_CANCELLED', guestEmail: `${uniqueId('familia')}@pruebas.example` }
+    });
+    await writeOff(debt.id);
+    const settled = (await db.entityDebt.findUniqueOrThrow({ where: { id: debt.id } })).settledAt!;
+    // Desde que quedó a 0, menos de 7 días: aún no.
+    await flagWaitingExits(db, addDays(settled, 6));
+    expect(await alert()).toBeNull();
+    const later = addDays(settled, 8);
+    const result = await runEntityLifecycle(db, later, 50);
+    expect(result.exitWaiting).toBeGreaterThanOrEqual(1);
+    expect(await exitOf(context.organization.id)).toMatchObject({ status: 'WINDING_DOWN' });
+    const opened = await alert();
+    expect(opened).toMatchObject({ status: 'OPEN', severity: 'WARNING', type: 'EXIT_WAITING', organizationId: context.organization.id, targetType: 'OrganizationExit', targetId: String(exit.id) });
+    expect(opened?.detailJson).toMatchObject({ exitId: exit.id, status: 'WINDING_DOWN', chargesPending: 1, paymentsInFlight: 0, waitingSince: settled.toISOString() });
+
+    // Suspendida entera, la baja pedida por la entidad espera a que KORUM la levante: eso lo decide el Super-Admin y la alerta se cierra sola.
+    await suspendEntity(db, (await verifiedSuperadmin(db, later, 'organization.suspend')).actor, { organizationId: context.organization.id, reason: 'SERIOUS_BREACH', facts: 'Incumplimientos graves de las condiciones comprobados por KORUM.' }, later);
+    await flagWaitingExits(db, later);
+    expect(await alert()).toMatchObject({ status: 'RESOLVED' });
+  });
+});
+
+describe('N90 · pasados los 30 días, la limpieza y el cierre esperan juntos', () => {
+  const ideasFor = async (organizationId: string, howMany: number) => {
+    await db.idea.createMany({
+      data: Array.from({ length: howMany }, (_, index) => ({ organizationId, alias: uniqueId('FAM'), authorCanonicalEmail: `familia${index}@pruebas.example`, title: 'Más bancos en el patio', category: 'Patio', description: 'Texto de la familia', expiresAt: addDays(new Date(), 30) }))
+    });
+    const first = await db.idea.findFirstOrThrow({ where: { organizationId }, orderBy: { id: 'asc' } });
+    await db.ideaSignatureAudit.create({ data: { ideaId: first.id, canonicalEmail: 'firma@pruebas.example', reason: 'ideas.audit.firstAccount' } });
+  };
+  const untouched = (organizationId: string) => db.idea.count({ where: { organizationId, NOT: { authorCanonicalEmail: { startsWith: 'anonimizado:' } } } });
+
+  it('con una deuda nacida en los 30 días o con dinero que vuelve a entrar no se limpia nada; a 0, se limpia por lotes y se cierra en la misma pasada', async () => {
+    const context = await team();
+    const organizationId = context.organization.id;
+    await requestEntityExit(db, context.director, organizationId, { confirm: true }, fresh());
+    const t0 = new Date();
+    await runEntityLifecycle(db, t0, 50);
+    expect((await exitOf(organizationId)).status).toBe('DOWNLOAD_WINDOW');
+    // Más ideas que un lote (200): la limpieza necesita varias transacciones.
+    await ideasFor(organizationId, 230);
+
+    // Nace una deuda en los 30 días: pasados, ni se limpia ni se cierra.
+    const late = await claimedDebt(organizationId, 1_500);
+    const after = addDays(t0, 31);
+    await runEntityLifecycle(db, after, 50);
+    expect(await untouched(organizationId)).toBe(230);
+    expect(await exitOf(organizationId)).toMatchObject({ status: 'DOWNLOAD_WINDOW', closedAt: null });
+
+    // Saldada la deuda, un cobro tardío que hay que devolver: tampoco, y el Super-Admin lo ve en su alerta crítica.
+    await writeOff(late.id);
+    const { initiative } = await settledDonation(organizationId, 1_000);
+    const leftover = await db.contribution.create({
+      data: { organizationId, initiativeId: initiative.id, fiscalYear: 2026, type: 'DONATION', amountCents: 700, guaranteeContributionCents: 0, totalChargedCents: 700, paymentMethod: 'CARD', paycometOrder: uniqueId('ORD'), status: 'REFUND_PENDING', guestEmail: `${uniqueId('familia')}@pruebas.example` }
+    });
+    await db.initiative.update({ where: { id: initiative.id }, data: { status: 'CLOSED' } });
+    await runEntityLifecycle(db, after, 50);
+    expect(await untouched(organizationId)).toBe(230);
+    expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `ENTITY_EXIT_MONEY:${(await exitOf(organizationId)).id}` } })).toMatchObject({ status: 'OPEN', severity: 'CRITICAL' });
+
+    // Ya sin nada: se limpia todo y se cierra en la misma pasada.
+    await db.contribution.update({ where: { id: leftover.id }, data: { status: 'REFUNDED' } });
+    await runEntityLifecycle(db, after, 50);
+    expect(await untouched(organizationId)).toBe(0);
+    expect((await db.ideaSignatureAudit.findFirstOrThrow({ where: { idea: { organizationId } } })).canonicalEmail).toMatch(/^anonimizado:firma:/);
+    expect(await exitOf(organizationId)).toMatchObject({ status: 'CLOSED' });
+    expect((await db.organization.findUniqueOrThrow({ where: { id: organizationId } })).archivedAt?.getTime()).toBe(after.getTime());
   });
 });

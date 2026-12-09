@@ -5,9 +5,11 @@ import { suspendedOnlyForDebt } from '@/repositories/entity-standing';
 import { reportError } from '@/lib/error-reporting';
 import { anonymizeEntityContent, closeOrganizationInTx } from './entity-closure';
 import { entityHasPendingMoney, loadExitBalance } from './exit-balance';
+import { flagWaitingExits } from './exit-waiting';
 import { runDebtSweep } from '@/services/debts/debt-sweep';
 import { queueStandingNotice } from './standing-notices';
 import { recordFundsDecision, REFUNDABLE_SUSPENDED_STATUSES, refundSuspendedInitiativeInTx, SETTLING_PAYOUT_STATUSES, staleReleaseWhere, SuspendedFundsError, undecidedUnder } from './suspended-funds';
+import { payoutHasLeft } from '@/core/payouts/payout-status';
 
 /**
  * Tarea diaria `ENTITY_LIFECYCLE` (Sprint 5.10d). Cada paso y cada entidad, aislados (un fallo en una no para a las demás):
@@ -52,6 +54,8 @@ export interface LifecycleResult {
   debtNotices: number;
   debtAlerts: number;
   closed: number;
+  /** Bajas que llevan más de 7 días esperando sin deuda ni contracargos que lo expliquen, con su alerta `EXIT_WAITING` abierta (Sprint 5.20c3c, N89). */
+  exitWaiting: number;
   fundAlerts: number;
   autoRefunds: number;
   errors: number;
@@ -120,42 +124,33 @@ export async function advanceEntityExits(db: Db, now: Date, limit: number, resul
     db.organizationExit.findMany({ where: { status: 'DOWNLOAD_WINDOW', downloadEndsAt: { lte: now }, id: { gt: afterId } }, orderBy: { id: 'asc' }, take: limit, select: { id: true, organizationId: true, origin: true } });
   await everyPage(due, limit, async (exit) => {
     try {
-      // Con la fila de la entidad bloqueada: una suspensión que llegue a la vez se ve antes de borrar nada, que no tiene vuelta atrás (decisión 104). Tampoco se
-      // cierra si en los 30 días ha nacido una deuda o se ha abierto un contracargo que se le puede reclamar (decisión 216): espera, con el panel abierto.
-      const stillSuspended = await inTransaction(db, async (tx) => {
+      // Con la fila de la entidad bloqueada en cada lote: una suspensión que llegue a la vez se ve antes de borrar nada, que no tiene vuelta atrás (decisión 104).
+      // Tampoco se limpia ni se cierra si en los 30 días ha nacido una deuda o se ha abierto un contracargo que se le puede reclamar (decisión 216), ni con dinero
+      // que haya vuelto a entrar (un cobro tardío), que revisa el Super-Admin: espera, con el panel abierto.
+      const blocked = async (tx: Db) => {
         await lockOrganization(tx, exit.organizationId, now);
-        return (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) || !exitBalanceIsClear(await loadExitBalance(tx, exit.organizationId, now));
-      });
-      if (stillSuspended) return false;
-      // Ideas y firmas, por lotes y fuera de la transacción del cierre: en una entidad grande no caben en una sola (auditoría de seguridad del 5.10d, M5). Es
-      // idempotente y ya tocaba: han pasado los 30 días.
-      const cleaned = await anonymizeEntityContent(db, exit.organizationId, async (tx) => {
-        await lockOrganization(tx, exit.organizationId, now);
-        return (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) || !exitBalanceIsClear(await loadExitBalance(tx, exit.organizationId, now));
-      });
-      if (cleaned.stopped) return true;
-      const closed = await inTransaction(
-        db,
-        async (tx) => {
-          await lockOrganization(tx, exit.organizationId, now);
-          if (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) return false;
-          // Una deuda o un contracargo reclamable que llegue a la vez: no se cierra, espera a que quede a 0 (decisión 216).
-          if (!exitBalanceIsClear(await loadExitBalance(tx, exit.organizationId, now))) return false;
-          // Si algo hubiera vuelto a entrar (un cobro tardío), no se cierra con dinero dentro: lo revisa el Super-Admin.
-          if (await entityHasPendingMoney(tx, exit.organizationId, now)) {
-            await raiseAlert(tx, { type: 'ESCROW_LEFTOVER', severity: 'CRITICAL', dedupeKey: `ENTITY_EXIT_MONEY:${exit.id}`, organizationId: exit.organizationId, targetType: 'OrganizationExit', targetId: String(exit.id), detail: { exitId: exit.id } }, now);
-            return false;
-          }
-          const { count } = await tx.organizationExit.updateMany({ where: { id: exit.id, status: 'DOWNLOAD_WINDOW' }, data: { status: 'CLOSED', closedAt: now } });
-          if (count !== 1) return false;
-          // El aviso sale antes de dar de baja los cargos y de vaciar el email general: llega a quienes firmaban.
-          result.outbox.push(...(await queueStandingNotice(tx, exit.organizationId, `closed:${exit.id}`, { stage: 'CLOSED', occurredAt: now })));
-          const summary = await closeOrganizationInTx(tx, exit.organizationId, now);
-          await systemAudit(tx, exit.organizationId, 'organization.exit_closed', 'OrganizationExit', String(exit.id), { exitId: exit.id, ...summary });
+        if (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) return true;
+        if (!exitBalanceIsClear(await loadExitBalance(tx, exit.organizationId, now))) return true;
+        if (await entityHasPendingMoney(tx, exit.organizationId, now)) {
+          await raiseAlert(tx, { type: 'ESCROW_LEFTOVER', severity: 'CRITICAL', dedupeKey: `ENTITY_EXIT_MONEY:${exit.id}`, organizationId: exit.organizationId, targetType: 'OrganizationExit', targetId: String(exit.id), detail: { exitId: exit.id } }, now);
           return true;
-        },
-        { timeout: 60_000 }
-      );
+        }
+        return false;
+      };
+      // Ideas y firmas, por lotes (en una entidad grande no caben en una sola transacción: auditoría de seguridad del 5.10d, M5); el último lote y el cierre, en la
+      // misma transacción (N90). Es idempotente y ya tocaba: han pasado los 30 días.
+      const outcome = await anonymizeEntityContent(db, exit.organizationId, blocked, async (tx) => {
+        const { count } = await tx.organizationExit.updateMany({ where: { id: exit.id, status: 'DOWNLOAD_WINDOW' }, data: { status: 'CLOSED', closedAt: now } });
+        if (count !== 1) return false;
+        // El aviso sale antes de dar de baja los cargos y de vaciar el email general: llega a quienes firmaban.
+        result.outbox.push(...(await queueStandingNotice(tx, exit.organizationId, `closed:${exit.id}`, { stage: 'CLOSED', occurredAt: now })));
+        const summary = await closeOrganizationInTx(tx, exit.organizationId, now);
+        await systemAudit(tx, exit.organizationId, 'organization.exit_closed', 'OrganizationExit', String(exit.id), { exitId: exit.id, ...summary });
+        return true;
+      });
+      // Parada antes de limpiar nada: sigue esperando y no cuenta como avance.
+      if (outcome.stopped && outcome.ideas + outcome.signatures === 0) return false;
+      const closed = outcome.finished === true;
       if (closed) result.closed += 1;
       return true;
     } catch (error) {
@@ -229,7 +224,7 @@ export async function guardSuspendedFunds(db: Db, now: Date, limit: number, resu
       const dedupeKey = `SUSPENDED_FUNDS_WINDOW:${suspension.id}:${initiative.id}`;
       // La clave cuenta como activa desde ya: un fallo al devolver nunca cierra la alerta (H1). Cuando haya decisión, la consulta deja de traerla.
       activeKeys.push(dedupeKey);
-      const settling = initiative.payout !== null && initiative.payout.status !== 'PENDING_DOUBLE_CHECK';
+      const settling = payoutHasLeft(initiative.payout?.status);
       // Conseguida y suspendida solo por una deuda vencida (decisión 207): su liquidación sigue y descuenta la deuda; nunca se devuelve sola.
       const debtOnly = !settling && initiative.status === 'GOAL_REACHED' && (await suspendedOnlyForDebt(db, suspension.organizationId, { initiativeId: initiative.id }, now));
       if (days < SUSPENDED_FUNDS_AUTO_REFUND_DAY || settling || debtOnly) {
@@ -328,7 +323,7 @@ async function guarded(result: LifecycleResult, work: () => Promise<unknown>): P
 }
 
 export async function runEntityLifecycle(db: Db, now: Date, limit: number): Promise<LifecycleResult> {
-  const result: LifecycleResult = { noticesEnded: 0, operational: 0, downloadWindows: 0, debtNotices: 0, debtAlerts: 0, closed: 0, fundAlerts: 0, autoRefunds: 0, errors: 0, outbox: [] };
+  const result: LifecycleResult = { noticesEnded: 0, operational: 0, downloadWindows: 0, debtNotices: 0, debtAlerts: 0, closed: 0, exitWaiting: 0, fundAlerts: 0, autoRefunds: 0, errors: 0, outbox: [] };
   await advanceEntityExits(db, now, limit, result);
   await guardSuspendedFunds(db, now, limit, result);
   // Deudas con KORUM (Sprint 5.20c, decisión 190): sus avisos y la alerta del cobro entero.
@@ -336,5 +331,12 @@ export async function runEntityLifecycle(db: Db, now: Date, limit: number): Prom
   result.debtNotices = debts.notices;
   result.debtAlerts = debts.fullCollectionAlerts;
   result.errors += debts.errors;
+  // Después de todo lo anterior, para mirar cada baja ya como queda hoy (Sprint 5.20c3c, N89). Protegida como las demás etapas: un fallo no tira los emails
+  // de lo ya hecho.
+  await guarded(result, async () => {
+    const waiting = await flagWaitingExits(db, now);
+    result.exitWaiting = waiting.open;
+    result.errors += waiting.errors;
+  });
   return result;
 }

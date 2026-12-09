@@ -21,8 +21,8 @@ import { auditWho } from './global-rules.service';
  *
  * - **Siempre de una iniciativa de la entidad que ya no recauda** (no en el Estudio ni recaudando): el incumplimiento se ve después.
  * - **Campaña al 0 % con el dinero en otro destino: la comisión que correspondía.** Solo una campaña que declaró su destino (`exemptPurposeType`) y ya se
- *   liquidó (`CLOSED`), y como mucho su comisión con las tarifas de hoy sobre todo lo recaudado, menos lo ya puesto por ella (decisión 213). Se calcula con la
- *   fila de la iniciativa bloqueada: dos Super-Admin a la vez no pasan del tope.
+ *   liquidó (`CLOSED`), y como mucho su comisión con las tarifas de hoy sobre lo recaudado menos lo que KORUM le sigue reclamando tras un contracargo de esa
+ *   campaña (N80), menos lo ya puesto por ella (decisión 213). Se calcula con la fila de la iniciativa bloqueada: dos Super-Admin a la vez no pasan del tope.
  * - **Otro incumplimiento: una penalización** por los costes y daños que la explicación justifica, sin tope en el código (más allá de `BREACH_MAX_CENTS`).
  */
 
@@ -58,6 +58,40 @@ const ORG_BRACKET_SELECT = { customRules: true, t1Bps: true, t2Bps: true, t3Bps:
 async function bracketOf(db: Db, organization: { customRules: boolean; t1Bps: number; t2Bps: number; t3Bps: number }): Promise<BracketConfig> {
   const global = await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: BRACKET_SELECT });
   return bracketConfigFor(global, organization);
+}
+
+/**
+ * Bloquea la fila de la iniciativa sin cambiar su `updatedAt` (N80): la purga de las lecturas de la portería y la lista de la portería la leen, y una deuda no
+ * cambia nada de la iniciativa. Escribe la misma fecha que tiene (Prisma solo pone la hora si no se le da una); si otra transacción la cambió entre la lectura y
+ * el bloqueo, la condición ya no se cumple y se vuelve a leer. Devuelve `false` si la iniciativa no es de la entidad.
+ */
+async function lockInitiativeRow(tx: Db, initiativeId: number, organizationId: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const current = await tx.initiative.findFirst({ where: { id: initiativeId, organizationId }, select: { updatedAt: true } });
+    if (!current) return false;
+    const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, organizationId, updatedAt: current.updatedAt }, data: { updatedAt: current.updatedAt } });
+    if (count === 1) return true;
+  }
+  throw new BreachDebtError('STALE');
+}
+
+/**
+ * Lo que KORUM sigue reclamando a la entidad tras un contracargo de cada campaña (N80, decisión 213 precisada por el promotor el 2026-12-08): lo reclamado al
+ * cerrar el caso (la deuda que nació entonces) menos lo que el Super-Admin ya rebajó o dejó de reclamar desde «Deudas», salvo que una revisión le diera la
+ * razón a la entidad (Sprint 5.20c3c). Eso la entidad ya lo devuelve, así que no cuenta para el tope; lo pagado sí sigue reclamado (KORUM lo cobró).
+ */
+async function standingClaimsByInitiative(db: Db, initiativeIds: readonly number[]): Promise<Map<number, number>> {
+  if (initiativeIds.length === 0) return new Map();
+  const debts = await db.entityDebt.findMany({
+    where: { initiativeId: { in: [...initiativeIds] }, origin: 'CHARGEBACK_CLAIM', chargebackCase: { OR: [{ review: null }, { review: { outcome: 'UPHELD' } }] } },
+    select: { initiativeId: true, originalCents: true, movements: { where: { kind: { in: ['FORGIVEN', 'WRITTEN_OFF'] } }, select: { amountCents: true } } }
+  });
+  const claimed = new Map<number, number>();
+  for (const debt of debts) {
+    const dropped = debt.movements.reduce((sum, movement) => sum + movement.amountCents, 0);
+    claimed.set(debt.initiativeId, (claimed.get(debt.initiativeId) ?? 0) + Math.max(0, debt.originalCents - dropped));
+  }
+  return claimed;
 }
 
 /** Lo ya puesto por una campaña al 0 % por ese motivo, menos lo perdonado (lo que se deja de reclamar sí cuenta), por iniciativa. */
@@ -102,10 +136,9 @@ export async function loadBreachCandidates(db: Db, organizationId: string): Prom
   const initiatives = [...recent, ...olderExempt].sort((left, right) => right.id - left.id);
   const exempt = initiatives.filter((initiative) => initiative.exemptPurposeType !== null && initiative.status === EXEMPT_MISUSE_STATUS);
   const bracket = exempt.length > 0 ? await bracketOf(db, organization) : null;
-  const imposed = await imposedByInitiative(
-    db,
-    exempt.map((initiative) => initiative.id)
-  );
+  const exemptIds = exempt.map((initiative) => initiative.id);
+  const imposed = await imposedByInitiative(db, exemptIds);
+  const claimed = await standingClaimsByInitiative(db, exemptIds);
   const counts = await db.entityDebt.groupBy({ by: ['initiativeId'], where: { initiativeId: { in: initiatives.map((initiative) => initiative.id) }, origin: 'BREACH' }, _count: { _all: true } });
   const breachDebts = new Map(counts.map((row) => [row.initiativeId, row._count._all]));
   return initiatives.map((initiative) => {
@@ -118,7 +151,9 @@ export async function loadBreachCandidates(db: Db, organizationId: string): Prom
       format: initiative.format,
       raisedCents: initiative.raisedCents,
       breachDebts: breachDebts.get(initiative.id) ?? 0,
-      exemptMisuse: misuse ? { ...exemptMisuseCapCents({ raisedCents: initiative.raisedCents, bracket, alreadyImposedCents }), imposedCents: alreadyImposedCents } : null
+      exemptMisuse: misuse
+        ? { ...exemptMisuseCapCents({ raisedCents: initiative.raisedCents, claimedCents: claimed.get(initiative.id) ?? 0, bracket, alreadyImposedCents }), imposedCents: alreadyImposedCents }
+        : null
     };
   });
 }
@@ -160,9 +195,8 @@ export async function imposeBreachDebt(
     // Una entidad cerrada ya no tiene liquidaciones de las que descontar ni panel desde el que pagar: lo que deba se reclama fuera de la plataforma.
     if (open === 0) throw new BreachDebtError((await tx.organization.count({ where: { id: organizationId } })) === 0 ? 'NOT_FOUND' : 'ARCHIVED');
     const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: ORG_BRACKET_SELECT });
-    // La iniciativa bloqueada antes de leer lo ya puesto: dos deudas a la vez por la misma campaña no pasan juntas del tope.
-    const { count } = await tx.initiative.updateMany({ where: { id: input.initiativeId, organizationId }, data: { updatedAt: now } });
-    if (count === 0) throw new BreachDebtError('NOT_FOUND', ['initiativeId']);
+    // La iniciativa bloqueada antes de leer lo ya puesto: dos deudas a la vez por la misma campaña no pasan juntas del tope. Sin cambiar su fecha (N80).
+    if (!(await lockInitiativeRow(tx, input.initiativeId, organizationId))) throw new BreachDebtError('NOT_FOUND', ['initiativeId']);
     const initiative = await tx.initiative.findUniqueOrThrow({ where: { id: input.initiativeId }, select: { id: true, title: true, status: true, raisedCents: true, exemptPurposeType: true } });
     if (NOT_ELIGIBLE_STATUSES.includes(initiative.status)) throw new BreachDebtError('NOT_ELIGIBLE', ['initiativeId']);
     // Con la iniciativa bloqueada: si ya tiene otra deuda que quien la pone no veía (otro Super-Admin, o el reintento de un envío que sí llegó), no se pone dos veces.
@@ -172,7 +206,13 @@ export async function imposeBreachDebt(
     if (input.reason === 'EXEMPT_PURPOSE_MISUSE') {
       if (initiative.exemptPurposeType === null || initiative.status !== EXEMPT_MISUSE_STATUS) throw new BreachDebtError('NOT_EXEMPT', ['reason']);
       const imposed = await imposedByInitiative(tx, [initiative.id]);
-      capCents = exemptMisuseCapCents({ raisedCents: initiative.raisedCents, bracket: await bracketOf(tx, organization), alreadyImposedCents: imposed.get(initiative.id) ?? 0 }).capCents;
+      const claimed = await standingClaimsByInitiative(tx, [initiative.id]);
+      capCents = exemptMisuseCapCents({
+        raisedCents: initiative.raisedCents,
+        claimedCents: claimed.get(initiative.id) ?? 0,
+        bracket: await bracketOf(tx, organization),
+        alreadyImposedCents: imposed.get(initiative.id) ?? 0
+      }).capCents;
     }
     if (!breachAmountAllowed(input.reason, input.amountCents, capCents)) throw new BreachDebtError('OVER_CAP', ['amountCents']);
 

@@ -1732,7 +1732,7 @@
           "next": "At the same time you will receive a separate notice with the term to pay it: it is deducted from your payouts, as the terms for organisations say (point 7.6)."
         },
         "explanation": "KORUM’s explanation: {explanation}",
-        "review": "If you disagree, you can ask for a new review from the priority inbox in your dashboard, quoting reference {reference}.",
+        "review": "If you disagree, you can ask, once, for it to be reviewed again from the priority inbox in your dashboard, quoting the reference {reference}.",
         "documentation": "If you would like the documentation this conclusion is based on, ask for it from the priority inbox in your dashboard quoting reference {reference} and we will send it to you."
       },
       "facts": {
@@ -1743,7 +1743,14 @@
         "outcome": "Outcome",
         "reason": "Reason",
         "claimed": "Amount claimed",
-        "amountPending": "Due to you"
+        "amountPending": "Due to you",
+        "debt": "Debt",
+        "review": "Review",
+        "forgiven": "Cancelled",
+        "toReturn": "We return to you",
+        "outstandingAll": "What you owe KORUM in total",
+        "transferred": "Transferred",
+        "transferReference": "Transfer reference"
       },
       "outcomes": {
         "WON": "Dispute won",
@@ -1756,7 +1763,41 @@
         "MISLEADING_CAMPAIGN": "The campaign gave misleading information",
         "OTHER_BREACH": "Another breach of the terms"
       },
-      "cta": "Write to KORUM from the dashboard"
+      "cta": "Write to KORUM from the dashboard",
+      "caseReviewed": {
+        "UPHELD": {
+          "subject": "Review of chargeback {reference}: upheld",
+          "preheader": "We have reviewed it again and the claim stays as it was.",
+          "title": "Review finished: upheld",
+          "body": "As you asked, we have reviewed again the chargeback on the payment to “{initiative}” that we claimed from you. The conclusion does not change: the claim stays as it was.",
+          "next": "Debt {debt} keeps its deadline and is still deducted from your payouts, as the terms for organisations say (point 7.6). You can pay it from Payouts, in your dashboard.",
+          "nextPaid": "Nothing is outstanding on debt {debt} today: the review changes nothing."
+        },
+        "IN_FAVOR": {
+          "subject": "Review of chargeback {reference}: in your favour",
+          "preheader": "Nothing is claimed from you for this chargeback any more, and KORUM returns what you paid for it.",
+          "preheaderNoReturn": "Nothing is claimed from you for this chargeback any more.",
+          "title": "Review finished: in your favour",
+          "body": "As you asked, we have reviewed again the chargeback on the payment to “{initiative}” that we claimed from you. The conclusion changes in your favour: nothing is claimed from you for it any more.",
+          "forgiven": "What was left to pay of debt {debt}, {forgiven}, is cancelled.",
+          "returned": "What you had already paid of that debt, {returned}, KORUM returns to you by bank transfer to the organisation’s verified account. We will let you know when we make it, with its reference.",
+          "nothingToMove": "Nothing is left to pay of that debt and you had paid nothing, so no money moves.",
+          "fullDeductionOff": "With this you no longer owe KORUM anything, so “Deduct the whole debt” has been turned off. It does not come back on by itself: if another debt arises and you want your payouts to deduct as much as they can, ask for it again in Payouts."
+        },
+        "final": "This is the review of case {reference}: it is not reviewed again on the platform."
+      },
+      "reviewReturnSent": {
+        "subject": "KORUM has transferred {amount} to you ({reference})",
+        "preheader": "The return after reviewing the chargeback in your favour.",
+        "title": "Transfer made",
+        "body": "KORUM has transferred {amount} to the organisation’s verified account for the review in your favour of chargeback {reference}.",
+        "offset": "When we reviewed it we told you {returned}. As {offset} of a payment of that debt had already come back to you through your card or Bizum (a chargeback), the transfer is for what was left.",
+        "next": "You will see it in the organisation’s account with the reference {transfer}. It may take one or two working days to appear."
+      },
+      "reviewOutcomes": {
+        "UPHELD": "Upheld",
+        "IN_FAVOR": "In the organisation’s favour"
+      }
     },
     "debt": {
       "created": {
@@ -1884,10 +1925,15 @@
       "paymentChargedBack": {
         "subject": "Your {amount} payment to KORUM has been reversed by a chargeback",
         "preheader": "What it paid is owed again. You owe {outstanding}.",
+        "preheaderPartial": "{reversed} is owed again. You have {outstanding} left to pay.",
+        "preheaderOffset": "It is not owed again: what KORUM was going to transfer to you goes down.",
+        "preheaderNothing": "What you owe does not change: you have {outstanding} left to pay.",
         "title": "Payment reversed by a chargeback",
         "body": "The {amount} payment you made on {date} (order {order}) towards your debt with KORUM was disputed through the payment method and reversed that way (a chargeback).",
         "back": "The {reversed} it took off the debt is owed again, with each debt’s original term. If that term has passed, the debt is overdue again.",
         "nothingBack": "That payment had not reduced any debt, so what you owe does not change.",
+        "reviewOffset": "What KORUM was going to transfer to you after reviewing the chargeback in your favour goes down by {offset}: that money is already coming back to you through your card or Bizum, so it is not owed again.",
+        "reviewOffsetNone": "With this, KORUM has nothing left to transfer to you for that review, so you will not receive any transfer notice.",
         "blocked": "Because a debt is overdue again, you cannot publish anything new until it is paid.",
         "next": "You can pay it again from Payouts in your panel, or it will keep being deducted from your payouts. If you think this is a mistake, check with the provider of your card or Bizum.",
         "fullDeductionOff": "That payment settled what you owed and switched off “Deduct the whole debt”. It does not come back by itself: if you want your payouts to deduct as much as they can again, ask for it again in Payouts."
@@ -4181,14 +4227,17 @@
             "WINDING_DOWN": "You have asked to leave. Whatever is running is ending.",
             "DOWNLOAD_WINDOW": "You have asked to leave. You can download your data until {date}.",
             "OPERATIONAL": "You have asked to leave. Everything that was running has ended: leaving waits until you owe KORUM nothing and have no open chargebacks (“leaving, on hold”).",
-            "OPERATIONAL_CLEAR": "You have asked to leave. You no longer owe KORUM anything and have no open chargebacks that can be claimed from you: we will email you when the 30 days to download your data begin."
+            "OPERATIONAL_CLEAR": "You have asked to leave. You no longer owe KORUM anything and have no open chargebacks that can be claimed from you: we will email you when the 30 days to download your data begin.",
+            "OPERATIONAL_WAITING": "You have asked to leave. Everything that was running has ended and you owe KORUM nothing and have no open chargebacks, but leaving is still waiting for something to finish moving (see below).",
+            "OPERATIONAL_CLEAR_SUSPENDED": "You have asked to leave. You no longer owe KORUM anything and have no open chargebacks that can be claimed from you, but the organisation is still suspended: the 30 days to download your data begin when KORUM lifts the suspension, and we will email you."
           },
           "CLOSURE": {
             "NOTICE": "KORUM has announced the closure of your account.",
             "WINDING_DOWN": "KORUM is closing your account. Whatever is running is ending.",
             "DOWNLOAD_WINDOW": "KORUM is closing your account. You can download your data until {date}.",
             "OPERATIONAL": "KORUM is closing your account. Everything that was running has ended: the closure waits until you owe KORUM nothing and have no open chargebacks.",
-            "OPERATIONAL_CLEAR": "KORUM is closing your account. You no longer owe KORUM anything and have no open chargebacks that can be claimed from you: we will email you when the 30 days to download your data begin."
+            "OPERATIONAL_CLEAR": "KORUM is closing your account. You no longer owe KORUM anything and have no open chargebacks that can be claimed from you: we will email you when the 30 days to download your data begin.",
+            "OPERATIONAL_WAITING": "KORUM is closing your account. Everything that was running has ended and you owe KORUM nothing and have no open chargebacks, but the closure is still waiting for something to finish moving (see below)."
           }
         },
         "help": "Whatever is running ends under its own rules and then you have 30 days to download your data.",
@@ -4251,7 +4300,8 @@
           "agreement": "Ask for an arrangement",
           "keep": "While anything is outstanding, and afterwards for the legal periods (4 to 6 years), KORUM keeps what it needs to claim it or to defend itself (Article 17.3.e of the General Data Protection Regulation).",
           "keepAfter": "For the legal periods (4 to 6 years), KORUM keeps what it needs to handle a claim or to defend itself (Article 17.3.e of the General Data Protection Regulation).",
-          "certificate": "Download the zero-balance certificate"
+          "certificate": "Download the zero-balance certificate",
+          "pendingMoney": "Something is still running or money is still to be moved in your name (a refund, a payout, a payment that arrived late or a transfer from KORUM), and leaving waits until it finishes."
         },
         "certificatePdf": {
           "fileName": "zero-balance-certificate-{date}.pdf",
@@ -5399,7 +5449,8 @@
             "PAYOUT_PENDING": "It cannot be changed while a payout is waiting to be signed, because it would change what is deducted from it.",
             "UNCHANGED": "Another signer had already changed it: here is how it stands now.",
             "FORBIDDEN": "To change it you must sign for the organisation and have completed the second factor recently."
-          }
+          },
+          "leaving": "While the exit or closure is under way there is no need to ask to «Deduct the whole debt»: every payout already deducts all the debt it can."
         },
         "none": "You do not owe KORUM anything.",
         "agreement": "Ask KORUM for an arrangement on this debt",
@@ -5422,7 +5473,9 @@
           "amounts": "Paid {amount} · reduced the debt by {applied}",
           "excessRefunded": "{amount} was more than you owed: it has been refunded to your payment method.",
           "excessPending": "{amount} was more than you owed: it is being refunded to your payment method within a few days.",
-          "chargedBack": "This payment was reversed by a chargeback: what it took off the debt is owed again, with each debt’s term."
+          "chargedBack": "This payment was reversed by a chargeback: what it took off the debt is owed again, with each debt’s term.",
+          "chargedBackReviewed": "This payment was reversed by a chargeback. As the debt was already reviewed in your favour, it is not owed again: what KORUM was going to transfer to you goes down by the same amount.",
+          "chargedBackPartlyReviewed": "This payment was reversed by a chargeback: {amount} is owed again, with each debt’s term, and the rest reduces what KORUM was going to transfer to you after reviewing the debt in your favour."
         },
         "result": {
           "metaTitle": "Debt payment",
@@ -5899,7 +5952,7 @@
         "notice": "The closure starts on {date}. Until then you carry on as now.",
         "windingDown": "Nothing new is published. Whatever is running ends under its own rules; when everything has ended, you will have 30 days to download your data.",
         "download": "You can download your data until {date}. After that, access to the dashboard closes and your page stops being public.",
-        "downloadHeld": "The account will not close while anything is outstanding with KORUM (a debt, a chargeback that can be claimed from you, a debt payment still being confirmed or a charge still to be worked out), even after that date: you will still be able to enter the dashboard to pay and download your data.",
+        "downloadHeld": "The account will not close while anything is outstanding with KORUM (a debt, a chargeback that can be claimed from you, a debt payment still being confirmed or refunded, or a charge still to be worked out) or while money is still moving in your name, even after that date: you will still be able to enter the dashboard to pay and download your data.",
         "whatToDownload": "What to download: the activity log, the campaign and payout files, the Form 182 file and your invoices.",
         "links": {
           "audit": "Activity log and files",
@@ -5914,7 +5967,15 @@
         "owes": "You owe KORUM {amount}.",
         "cases": "{count, plural, one {You have # open chargeback that can be claimed from you.} other {You have # open chargebacks that can be claimed from you.}}",
         "pay": "Pay what you owe",
-        "certificate": "Zero-balance certificate"
+        "certificate": "Zero-balance certificate",
+        "operationalWaiting": "Everything that was running has ended and you owe KORUM nothing and have no open chargebacks, but leaving is still waiting for something to finish moving (see below). We will then email you when the 30 days to download your data begin. Meanwhile nothing new is published.",
+        "operationalClosureWaiting": "Everything that was running has ended and you owe KORUM nothing and have no open chargebacks, but the closure is still waiting for something to finish moving (see below). We will then email you when the 30 days to download your data before the closure begin. Meanwhile nothing new is published.",
+        "operationalClearSuspended": "Everything that was running has ended and you no longer owe KORUM anything or have open chargebacks that can be claimed from you, but the organisation is still suspended: the 30 days to download your data begin when KORUM lifts the suspension, and we will email you. Meanwhile nothing new is published.",
+        "reasons": {
+          "inFlight": "A debt payment is still being confirmed, or what was overpaid on one is still to be refunded.",
+          "charge": "The charge for the refunds of a cancelled or refunded sale is still to be worked out: once it is raised, you will see it under Payouts.",
+          "money": "Something is still running or money is still to be moved in your name (a refund, a payout, a payment that arrived late or a transfer from KORUM), and leaving waits until it finishes."
+        }
       }
     }
   },
@@ -6150,7 +6211,10 @@
       "INVOICE_PENDING": "Invoice waiting to be issued",
       "INVOICE_RECIPIENT_INCOMPLETE": "Invoice issued to an entity without a registered address",
       "ENTITY_DEBT_FULL_COLLECTION": "Organisation with a debt now deducted in full: worth calling them",
-      "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Chargeback of a debt payment: the debt is back (check whether that payment lifted a suspension)"
+      "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Chargeback of a debt payment: the debt is back (check whether that payment lifted a suspension)",
+      "CHARGEBACK_REVIEW_RETURN_PENDING": "Pending transfer to an organisation after reviewing a chargeback in its favour",
+      "EXIT_WAITING": "A departure has been waiting for days with no debt or open chargebacks",
+      "REFUND_NOTICE_REPEATED": "Repeated refund notice: PAYCOMET has notified again of a refund already posted"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -6351,7 +6415,8 @@
         "CHARGEBACK_MISMATCH": "What is under review or claimed after a chargeback does not match its cases",
         "REFUNDS_PAYABLE_MISMATCH": "What is pending refund in the ledger does not match the refunds approved and not yet made",
         "ENTITY_CHARGE_MISMATCH": "What the organisation owes for the refunds it caused does not match its charges",
-        "BREACH_DEBT_MISMATCH": "What the organisation owes for breach debts does not match those debts"
+        "BREACH_DEBT_MISMATCH": "What the organisation owes for breach debts does not match those debts",
+        "REVIEW_RETURN_MISMATCH": "What KORUM owes the organisation after reviewing chargebacks does not match its reviews"
       },
       "stuck": {
         "saving": "Saving…",
@@ -6363,7 +6428,11 @@
           "notDone": "Paycomet did not refund the money (it can be tried again)",
           "notDoneDebt": "Paycomet did not refund the money (it will be requested again, unless the payment has already had a chargeback: then it is no longer refunded)",
           "warningDebt": "If you mark it as refunded, KORUM treats it as refunded with no check other than yours; if the payment has already had a chargeback, that money left twice and KORUM loses it. It is recorded.",
-          "warning": "If you mark it as refunded, KORUM treats it as refunded with no check other than yours. It is recorded."
+          "warning": "If you mark it as refunded, KORUM treats it as refunded with no check other than yours. It is recorded.",
+          "facts": "Refund of order {order} for {amount}.",
+          "factsMissing": "The order of this refund cannot be found: look it up in PAYCOMET by organisation and date.",
+          "warningNotDone": "If you mark it as not done, the platform will request it again. Check carefully in PAYCOMET: if it had already been made, the money would go out twice.",
+          "checked": "I have looked up this order in PAYCOMET and what I mark is what PAYCOMET shows."
         },
         "invoice": {
           "summary": "Resolve this invoice by hand",
@@ -6521,6 +6590,36 @@
       },
       "suspendedFunds": {
         "debtOnly": "Suspended only for an overdue debt (decision 207): it is not refunded automatically on day 78. Its payout, or the automatic delivery on day 85, first deducts all the debt that fits and only pays the organisation if that lifts the suspension. If the debt takes it all, the platform closes it without paying anything to the organisation; if something else prevents it, its own alert says so."
+      },
+      "reviewReturn": {
+        "open": "Go to the transfer"
+      },
+      "stuckNoticeReview": {
+        "summary": "Mark this notice as reviewed",
+        "intro": "This PAYCOMET notice cannot be posted automatically. Check it in PAYCOMET and, if there is nothing to move in KORUM, mark it as reviewed: no money moves, the notice is left out of the reconciliation and the alert stops coming back.",
+        "note": "What you checked (no personal data)",
+        "noteHint": "Between {min} and {max} characters · {count} so far.",
+        "checked": "I have checked this notice in PAYCOMET.",
+        "save": "Mark as reviewed",
+        "saving": "Saving…",
+        "done": "Notice marked as reviewed.",
+        "reauthLink": "Enter the code again",
+        "result": {
+          "FAILED": "It could not be saved. Please try again.",
+          "INVALID": "Check the note: between 10 and 600 characters, with no emails, phone numbers, accounts or ID documents, and tick the box.",
+          "NOT_STUCK": "This notice is no longer pending: it has been posted or was already marked as reviewed. Reload the page.",
+          "REAUTH_REQUIRED": "Your verification code has expired."
+        }
+      },
+      "repeatedRefund": {
+        "explain": "This is a second notice, different from the first, for the same amount of an order that has already been refunded. The platform has posted nothing. Check in PAYCOMET whether it was refunded once or twice: if the money went out twice, recover it with PAYCOMET and note it here.",
+        "close": "Closing it does not move money or write ledger entries: it only records what you checked in PAYCOMET.",
+        "resolved": "Alert closed with your note.",
+        "bankDate": "PAYCOMET notice date: {date}"
+      },
+      "exitWaiting": {
+        "explain": "A departure with nothing running, or whose 30 download days have passed, has been waiting for more than 7 days with no debt or chargeback to explain it. The reason is under “Suspension and closure” in its 360º profile. The alert closes by itself when it stops waiting.",
+        "open": "See the departure in the organisation’s profile"
       }
     },
     "jobs": {
@@ -7215,11 +7314,17 @@
             "DOWNLOAD_WINDOW": "Download period until {until}.",
             "OPERATIONAL": "Leaving, on hold: nothing is running any more, but it waits until the organisation owes nothing and has no open chargebacks.",
             "OPERATIONAL_CLEAR": "Leaving, on hold: nothing is outstanding any more. The 30 days to download start on the next run of the daily task.",
-            "OPERATIONAL_CLEAR_SUSPENDED": "Leaving, on hold: nothing is outstanding any more, but the organisation is still suspended. The 30 days to download start when the suspension is lifted."
+            "OPERATIONAL_CLEAR_SUSPENDED": "Leaving, on hold: nothing is outstanding any more, but the organisation is still suspended. The 30 days to download start when the suspension is lifted.",
+            "OPERATIONAL_WAITING": "Leaving, on hold: it no longer owes anything or has open chargebacks, but it is waiting for what is described below to finish. If it stays like this for more than 7 days, an alert opens."
           },
           "debt": "Owes KORUM:",
           "cases": "{count, plural, one {# open chargeback that can be claimed from it.} other {# open chargebacks that can be claimed from it.}}",
-          "held": "Closure is on hold: something new came up during the download period (a debt or a chargeback that can be claimed from it), and it will not close until everything is settled."
+          "held": "Closure is on hold: something new came up during the download period, or money is left to be moved again, and it will not close until everything is settled.",
+          "reasons": {
+            "inFlight": "A debt payment is still being confirmed, or what was overpaid on one is still to be refunded.",
+            "charge": "The charge for the refunds of a refunded or cancelled sale is still to be raised (the daily task works it out).",
+            "money": "Something is still running or money is still to be moved in the organisation’s name (a refund, a payout, a late payment or a transfer from KORUM)."
+          }
         },
         "blocked": {
           "intro": "Its tax data and activity log are a locked copy: they are only opened for a claim, an authority or because the entity itself asks for its copy, for 24 hours and with a record.",
@@ -8649,6 +8754,92 @@
           "reauthLink": "Pass the second factor again",
           "reload": "Reload"
         }
+      },
+      "review": {
+        "open": "Review again",
+        "label": "Review case {reference} again",
+        "intro": "Only if the organisation has asked for it through the priority inbox, quoting the reference (check it in Support). It is reviewed only once and the case is not reopened.",
+        "question": "What does the review conclude?",
+        "outcomes": {
+          "UPHELD": "Upheld",
+          "IN_FAVOR": "In the organisation’s favour"
+        },
+        "hints": {
+          "UPHELD": "The claim stays as it was: the debt keeps its deadline and is still collected.",
+          "IN_FAVOR": "What is left of the debt is forgiven ({forgiven}) and KORUM transfers to its verified account what it already paid ({returned}). KORUM loses both.",
+          "IN_FAVOR_UNKNOWN": "What is left of the debt is forgiven and KORUM transfers to its verified account what it already paid. KORUM loses both."
+        },
+        "explanation": "Explanation",
+        "explanationHint": "The organisation receives it by email with the result. Explain what you base it on, without details of whoever paid or of anyone.",
+        "explanationShort": "Write at least {min} characters.",
+        "explanationUnsafe": "No personal data (emails, phones, accounts, ID numbers) or links: the organisation receives it by email.",
+        "sending": "Saving…",
+        "submit": "Save the review",
+        "cancel": "Cancel",
+        "done": {
+          "UPHELD": "{reference}: the claim is upheld.",
+          "IN_FAVOR": "{reference}: reviewed in the organisation’s favour.",
+          "notNotified": "The organisation has nobody to write to: the result has not reached it by email."
+        },
+        "result": {
+          "FAILED": "It could not be saved. Try again.",
+          "REAUTH_REQUIRED": "This needs the second factor again.",
+          "INVALID_INPUT": "What was sent could not be read. Reload the page.",
+          "INVALID": "Check what you wrote (no personal data or links).",
+          "NOT_FOUND": "It no longer exists.",
+          "NOT_CLAIMED": "Only a closed case that was claimed from the organisation can be reviewed.",
+          "ALREADY_REVIEWED": "Someone else has already reviewed this case.",
+          "ENTITY_CLOSED": "The organisation is already closed: its review is done outside the platform.",
+          "NOTHING_TO_RETURN": "Nothing is left to transfer to this organisation: what it paid has already come back to it through a chargeback.",
+          "ALREADY_RETURNED": "Someone else has already marked this transfer as made.",
+          "STALE": "What is left to transfer has changed (a payment by the organisation came back to it through a chargeback). Reload and transfer what is left.",
+          "ACCOUNT_NOT_VERIFIED": "The organisation’s documents are not verified: no transfer until they are verified."
+        },
+        "reauthLink": "Pass the second factor",
+        "reload": "Reload",
+        "openEntity": "Open the organisation’s record",
+        "transfer": {
+          "label": "Mark the transfer for case {reference} as made",
+          "reference": "Transfer reference",
+          "referenceHint": "The one the organisation will see in its account (up to {max} characters: letters, numbers, spaces and . _ # -; no web addresses or personal data).",
+          "referenceInvalid": "Write the transfer reference, using only letters, numbers, spaces and . _ # -, with nothing that looks like a web address and no personal data (accounts, ID numbers or phone numbers).",
+          "confirm": "I have transferred {amount} from KORUM’s account to the organisation’s verified account.",
+          "confirmMissing": "Tick the box when the transfer has been made.",
+          "sending": "Saving…",
+          "submit": "Mark the transfer as made",
+          "done": "Transfer of {amount} for case {reference} marked as made.",
+          "notNotified": "The organisation has nobody to write to: the notice has not reached it by email."
+        }
+      },
+      "reviewSummary": {
+        "title": "Review",
+        "UPHELD": "Upheld",
+        "IN_FAVOR": "In the organisation’s favour",
+        "forgiven": "Forgiven",
+        "returned": "Returned to it",
+        "offset": "Already came back to it through a chargeback",
+        "pendingTransfer": "{amount} is still to be transferred: see “Pending transfers” above.",
+        "returnedLine": "Transferred on {date} with reference {reference}.",
+        "notified": "The organisation was notified.",
+        "notNotified": "The organisation could not be notified by email."
+      },
+      "reviewOutside": "The organisation is already closed: if it asks for a review, it is done outside the platform.",
+      "pendingReturns": {
+        "title": "Pending transfers ({count})",
+        "hint": "What KORUM owes an organisation after reviewing a chargeback in its favour: what it had already paid of that debt. It is transferred from KORUM’s account to the organisation’s verified account (the one in its documents) and marked here with the reference.",
+        "empty": "There are no pending transfers.",
+        "fields": {
+          "organization": "Organisation",
+          "debt": "Debt",
+          "reviewedAt": "Reviewed",
+          "returnTotal": "What it paid",
+          "offset": "Already came back to it through a chargeback",
+          "pending": "Still to transfer",
+          "account": "Verified account",
+          "accountUnverified": "Account (documents not verified)"
+        },
+        "accountNone": "No account in its details: look for it in its documents",
+        "accountNotVerified": "The organisation’s documents are not verified: do not transfer until you verify them in its profile."
       }
     },
     "debts": {
@@ -10990,7 +11181,8 @@
       "OrganizationSuspension": "Suspension",
       "OrganizationExit": "Entity leaving",
       "ChargebackCase": "Chargeback case",
-      "EntityDebt": "Organisation debt"
+      "EntityDebt": "Organisation debt",
+      "ChargebackCaseReview": "Chargeback review"
     },
     "reasons": {
       "PUBLISHED": "the organisation published it",
@@ -11093,7 +11285,8 @@
         "updated": "Payout requested again with changes",
         "auto_delivered": "Automatic delivery of a campaign: the platform delivered its money without signatures",
         "closed_by_charge": "Sale closed by the platform: the charge for refunds took everything that was left",
-        "closed_by_debt": "Payout closed by the platform: the debt with KORUM took everything that was left"
+        "closed_by_debt": "Payout closed by the platform: the debt with KORUM took everything that was left",
+        "cancelled": "Payout cancelled: the campaign was refunded or cancelled"
       },
       "file": {
         "not_available": "A file that is not available was requested"
@@ -11230,7 +11423,9 @@
         "refund_resolved": "Refund resolved by hand",
         "refund_unknown": "Refund with an unknown outcome",
         "partial_refund_reviewed": "Review of a voucher refund that was on hold",
-        "partial_refund_reviewed_internal": "Note on the review of a partial refund on hold (KORUM only)"
+        "partial_refund_reviewed_internal": "Note on the review of a partial refund on hold (KORUM only)",
+        "notice_reviewed": "PAYCOMET notice reviewed by hand",
+        "refund_notice_repeated": "Repeated refund notice, to be reviewed by hand"
       },
       "selfboost": {
         "executed": "KORUM Auto-Boost carried out"
@@ -11400,7 +11595,9 @@
         "case_opened": "A review was opened for a chargeback on something already paid out",
         "case_resolved": "A chargeback review was closed",
         "case_opened_internal": "Opened review of a chargeback that does not affect the organisation",
-        "case_resolved_internal": "Closed review of a chargeback that does not affect the organisation"
+        "case_resolved_internal": "Closed review of a chargeback that does not affect the organisation",
+        "case_reviewed": "A claimed chargeback was reviewed again",
+        "review_return_sent": "KORUM transferred what was returned after reviewing a chargeback"
       },
       "entity_charge": {
         "created": "Charge to the organisation for the refunds it caused"
@@ -11504,6 +11701,8 @@
         "korumFee": "KORUM fee",
         "requestedAt": "Requested on",
         "approvedAt": "Approved on",
+        "cancelledAt": "Cancelled on",
+        "cancelReason": "Reason for the cancellation",
         "executedAt": "Sent on",
         "gatewayInGoal": "Gateway cost (of the goal and of anything raised above it)",
         "escrowOut": "Total that left the piggy bank (sum of the figures above)",
@@ -11570,6 +11769,7 @@
         "splitsMissing": "No transfers are on record for this payout. The ledger needs to be reviewed.",
         "splitsClosedByCharge": "There are no transfers: the sale was closed with no money for the organisation.",
         "splitsClosedByDebt": "There are no transfers: the payout was closed with no money for the organisation.",
+        "splitsCancelled": "No transfers: the payout was cancelled before it was approved and nothing was sent.",
         "checkIns": "The QR for this purchase has never been scanned."
       },
       "contributionGroup": "{type} · {status}: {count, plural, one {# contribution} other {# contributions}} · {total}",
@@ -11616,7 +11816,8 @@
         "RECEIVED": "received, not processed",
         "PROCESSED": "processed",
         "REJECTED": "rejected",
-        "FAILED": "failed while processing"
+        "FAILED": "failed while processing",
+        "REVIEWED": "reviewed by hand by KORUM"
       },
       "contributionSplitLine": {
         "campaign": "Campaign payout No. {id}: {amount} · {status} · {date}",
@@ -11634,7 +11835,8 @@
         "APPROVED": "approved",
         "PROCESSING": "being sent",
         "EXECUTED": "sent",
-        "FAILED": "failed"
+        "FAILED": "failed",
+        "CANCELLED": "cancelled: the campaign was refunded or cancelled before it was approved"
       },
       "destinations": {
         "PROVIDER": "The supplier chosen by the organisation",
@@ -11687,7 +11889,9 @@
         "ENTITY_DEBT_PAYMENT": "Debt payment from the panel",
         "ENTITY_DEBT_PAYMENT_REFUND": "Refund of an overpaid debt payment",
         "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Chargeback of a debt payment",
-        "ENTITY_BREACH_DEBT": "Debt set by KORUM for a breach"
+        "ENTITY_BREACH_DEBT": "Debt set by KORUM for a breach",
+        "CHARGEBACK_REVIEW": "Review of a chargeback in the organisation’s favour",
+        "CHARGEBACK_REVIEW_RETURN": "KORUM transfer to the organisation after reviewing a chargeback"
       },
       "accounts": {
         "PSP_CLEARING": "Money charged that is held at Paycomet",
@@ -11718,7 +11922,8 @@
         "ORG_CHARGES_RECEIVABLE": "Asset: what the organisation owes for the refunds it caused",
         "REFUND_FEES_RECOVERED": "KORUM income: refund costs paid by the organisation that caused them (excluding VAT)",
         "ORG_BREACH_RECEIVABLE": "Asset: what the organisation owes for a breach of the terms",
-        "KORUM_REVENUE_PENALTY": "KORUM revenue: breach penalties (no VAT)"
+        "KORUM_REVENUE_PENALTY": "KORUM revenue: breach penalties (no VAT)",
+        "ORG_REVIEW_RETURNS_PAYABLE": "Pending transfer to the organisation after reviewing a chargeback"
       },
       "ledgerIntro": {
         "console": "Every movement of money is an entry with its lines: the debits add up to the same as the credits. Entries are never edited or deleted; a mistake is corrected with another entry.",
@@ -11942,7 +12147,9 @@
         },
         "chargeback": {
           "caseOpened": "Notice to the organisation of a payment disputed with the card",
-          "caseResolved": "Outcome of a chargeback review"
+          "caseResolved": "Outcome of a chargeback review",
+          "caseReviewed": "Result of reviewing a chargeback again",
+          "reviewReturnSent": "Notice of KORUM’s transfer after reviewing a chargeback"
         },
         "debt": {
           "created": "Notice of a debt with KORUM",
@@ -12009,6 +12216,11 @@
       "autoDeliveryNoSignatures": "The payout carries no signatures: it is an automatic delivery.",
       "closedByChargeNote": "Sale closed by the platform: what the organisation pays for the refunds it caused took everything that was left, so nothing was sent to the organisation. The platform closed it, without signatures (if someone had requested or signed it before, that request and its signatures stopped being valid); the part of the charge the sale could not cover remains as the organisation’s debt, with its invoice.",
       "closedByDebtNote": "Payout closed by the platform: what the organisation owed KORUM (refund charges from other sales or an amount claimed after a chargeback) took everything that was left, so nothing was sent to the organisation. The platform closed it, without signatures (if someone had requested or signed it before, that request and its signatures stopped being valid).",
+      "cancelledNote": "Payout cancelled by the platform before it was approved: the campaign was refunded or cancelled, so nothing was approved or sent to the organisation, and its signatures and links stopped being valid.",
+      "cancelReasons": {
+        "CAMPAIGN_REFUNDED": "the campaign was refunded",
+        "CAMPAIGN_CANCELLED": "the campaign was cancelled"
+      },
       "closedByChargeNoSignatures": "The payout carries no signatures: the platform closed it because the refund charge took everything that was left.",
       "closedByDebtNoSignatures": "The payout carries no signatures: the platform closed it because what the organisation owed KORUM took everything that was left.",
       "checkInLine": {

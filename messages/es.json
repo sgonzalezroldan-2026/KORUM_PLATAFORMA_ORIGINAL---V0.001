@@ -1732,7 +1732,7 @@
           "next": "Os llega a la vez un aviso aparte con el plazo para pagarlo: se descuenta de vuestras liquidaciones, como dicen las condiciones para entidades (punto 7.6)."
         },
         "explanation": "Explicación de KORUM: {explanation}",
-        "review": "Si no estáis de acuerdo, podéis pedir que se revise de nuevo desde el buzón prioritario de vuestro panel, citando la referencia {reference}.",
+        "review": "Si no estáis de acuerdo, podéis pedir, una sola vez, que se revise de nuevo desde el buzón prioritario de vuestro panel, citando la referencia {reference}.",
         "documentation": "Si queréis la documentación en que se apoya esta conclusión, pedidla desde el buzón prioritario de vuestro panel citando la referencia {reference} y os la enviaremos."
       },
       "facts": {
@@ -1743,7 +1743,14 @@
         "outcome": "Resultado",
         "reason": "Motivo",
         "claimed": "Importe reclamado",
-        "amountPending": "Os corresponde"
+        "amountPending": "Os corresponde",
+        "debt": "Deuda",
+        "review": "Revisión",
+        "forgiven": "Se cancela",
+        "toReturn": "Os devolvemos",
+        "outstandingAll": "Lo que debéis a KORUM en total",
+        "transferred": "Transferido",
+        "transferReference": "Referencia de la transferencia"
       },
       "outcomes": {
         "WON": "Disputa ganada",
@@ -1756,7 +1763,41 @@
         "MISLEADING_CAMPAIGN": "La campaña daba información engañosa",
         "OTHER_BREACH": "Otro incumplimiento de las condiciones"
       },
-      "cta": "Escribir a KORUM desde el panel"
+      "cta": "Escribir a KORUM desde el panel",
+      "caseReviewed": {
+        "UPHELD": {
+          "subject": "Revisión del contracargo {reference}: se mantiene",
+          "preheader": "Hemos vuelto a revisarlo y la reclamación sigue como estaba.",
+          "title": "Revisión terminada: se mantiene",
+          "body": "Hemos vuelto a revisar, como pedisteis, el contracargo del pago a «{initiative}» que os reclamamos. La conclusión no cambia: la reclamación sigue como estaba.",
+          "next": "La deuda {debt} sigue con su plazo y se sigue descontando de vuestras liquidaciones, como dicen las condiciones para entidades (punto 7.6). Podéis pagarla desde Liquidaciones, en vuestro panel.",
+          "nextPaid": "De la deuda {debt} no queda hoy nada pendiente: la revisión no cambia nada."
+        },
+        "IN_FAVOR": {
+          "subject": "Revisión del contracargo {reference}: a vuestro favor",
+          "preheader": "Ya no se os reclama nada por este contracargo y KORUM os devuelve lo que pagasteis de él.",
+          "preheaderNoReturn": "Ya no se os reclama nada por este contracargo.",
+          "title": "Revisión terminada: a vuestro favor",
+          "body": "Hemos vuelto a revisar, como pedisteis, el contracargo del pago a «{initiative}» que os reclamamos. La conclusión cambia a vuestro favor: ya no se os reclama nada por él.",
+          "forgiven": "Lo que quedaba por pagar de la deuda {debt}, {forgiven}, se cancela.",
+          "returned": "Lo que ya habíais pagado de esa deuda, {returned}, os lo devuelve KORUM con una transferencia a la cuenta verificada de la entidad. Os avisaremos cuando la hagamos, con su referencia.",
+          "nothingToMove": "De esa deuda no queda nada por pagar ni habíais pagado nada, así que no se mueve dinero.",
+          "fullDeductionOff": "Con esto ya no debéis nada a KORUM, así que «Descontad toda la deuda» se ha quitado. No vuelve sola: si nace otra deuda y queréis que vuestras liquidaciones descuenten todo lo que puedan, pedidlo de nuevo en Liquidaciones."
+        },
+        "final": "Esta es la revisión del caso {reference}: ya no se vuelve a revisar desde la plataforma."
+      },
+      "reviewReturnSent": {
+        "subject": "KORUM os ha transferido {amount} ({reference})",
+        "preheader": "La devolución tras revisar el contracargo a vuestro favor.",
+        "title": "Transferencia hecha",
+        "body": "KORUM os ha transferido {amount} a la cuenta verificada de la entidad por la revisión a vuestro favor del contracargo {reference}.",
+        "offset": "Al revisarlo os anunciamos {returned}. Como ya os volvieron {offset} de un pago de esa deuda por vuestra tarjeta o vuestro Bizum (un contracargo), la transferencia es por lo que faltaba.",
+        "next": "La veréis en la cuenta de la entidad con la referencia {transfer}. Puede tardar uno o dos días hábiles en aparecer."
+      },
+      "reviewOutcomes": {
+        "UPHELD": "Se mantiene",
+        "IN_FAVOR": "A favor de la entidad"
+      }
     },
     "debt": {
       "created": {
@@ -1884,10 +1925,15 @@
       "paymentChargedBack": {
         "subject": "Vuestro pago de {amount} a KORUM se ha devuelto por un contracargo",
         "preheader": "Vuelve a deberse lo que pagó. Os quedan {outstanding} por pagar.",
+        "preheaderPartial": "Vuelven a deberse {reversed}. Os quedan {outstanding} por pagar.",
+        "preheaderOffset": "No vuelve a deberse: baja lo que KORUM os iba a transferir.",
+        "preheaderNothing": "No cambia lo que debéis: os quedan {outstanding} por pagar.",
         "title": "Pago devuelto por un contracargo",
         "body": "El pago de {amount} que hicisteis el {date} (pedido {order}) para pagar vuestra deuda con KORUM se ha reclamado con el medio de pago y se ha devuelto por esa vía (un contracargo).",
         "back": "Los {reversed} que bajó de la deuda vuelven a deberse, con el plazo que tenía cada deuda. Si ese plazo ya pasó, la deuda vuelve vencida.",
         "nothingBack": "Ese pago no había bajado ninguna deuda, así que no cambia lo que debéis.",
+        "reviewOffset": "De lo que KORUM os iba a transferir tras revisar el contracargo a vuestro favor bajan {offset}: ese dinero ya os vuelve por vuestra tarjeta o vuestro Bizum, así que no vuelve a deberse.",
+        "reviewOffsetNone": "Con esto ya no queda nada que KORUM tenga que transferiros por esa revisión, así que no recibiréis ningún aviso de transferencia.",
         "blocked": "Como alguna deuda vuelve vencida, no podéis publicar nada nuevo hasta pagarla.",
         "next": "Podéis volver a pagarla desde Liquidaciones, en vuestro panel, o se seguirá descontando de vuestras liquidaciones. Si creéis que es un error, consultadlo con la entidad de vuestra tarjeta o de vuestro Bizum.",
         "fullDeductionOff": "Ese pago saldó lo que debíais y quitó «Descontad toda la deuda». No vuelve sola: si queréis que vuestras liquidaciones vuelvan a descontar todo lo que puedan, pedidlo de nuevo en Liquidaciones."
@@ -4181,14 +4227,17 @@
             "WINDING_DOWN": "Habéis pedido la baja. Lo que está en marcha está terminando.",
             "DOWNLOAD_WINDOW": "Habéis pedido la baja. Podéis descargar vuestros datos hasta el {date}.",
             "OPERATIONAL": "Habéis pedido la baja. Ya terminó lo que estaba en marcha: la baja espera a que no debáis nada a KORUM ni tengáis contracargos abiertos («baja operativa»).",
-            "OPERATIONAL_CLEAR": "Habéis pedido la baja. Ya no debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar: os avisaremos por email cuando empiecen los 30 días para descargar vuestros datos."
+            "OPERATIONAL_CLEAR": "Habéis pedido la baja. Ya no debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar: os avisaremos por email cuando empiecen los 30 días para descargar vuestros datos.",
+            "OPERATIONAL_WAITING": "Habéis pedido la baja. Ya terminó lo que estaba en marcha y no debéis nada a KORUM ni tenéis contracargos abiertos, pero la baja aún espera a que termine de moverse algo (abajo, qué).",
+            "OPERATIONAL_CLEAR_SUSPENDED": "Habéis pedido la baja. Ya no debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar, pero la entidad sigue suspendida: los 30 días para descargar vuestros datos empiezan cuando KORUM levante la suspensión, y os avisaremos por email."
           },
           "CLOSURE": {
             "NOTICE": "KORUM ha anunciado el cierre de vuestra cuenta.",
             "WINDING_DOWN": "KORUM está cerrando vuestra cuenta. Lo que está en marcha está terminando.",
             "DOWNLOAD_WINDOW": "KORUM está cerrando vuestra cuenta. Podéis descargar vuestros datos hasta el {date}.",
             "OPERATIONAL": "KORUM está cerrando vuestra cuenta. Ya terminó lo que estaba en marcha: el cierre espera a que no debáis nada a KORUM ni tengáis contracargos abiertos.",
-            "OPERATIONAL_CLEAR": "KORUM está cerrando vuestra cuenta. Ya no debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar: os avisaremos por email cuando empiecen los 30 días para descargar vuestros datos."
+            "OPERATIONAL_CLEAR": "KORUM está cerrando vuestra cuenta. Ya no debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar: os avisaremos por email cuando empiecen los 30 días para descargar vuestros datos.",
+            "OPERATIONAL_WAITING": "KORUM está cerrando vuestra cuenta. Ya terminó lo que estaba en marcha y no debéis nada a KORUM ni tenéis contracargos abiertos, pero el cierre aún espera a que termine de moverse algo (abajo, qué)."
           }
         },
         "help": "Lo que está en marcha termina con sus reglas y después tenéis 30 días para descargar vuestros datos.",
@@ -4251,7 +4300,8 @@
           "agreement": "Pedir un acuerdo",
           "keep": "Mientras quede algo pendiente, y después durante los plazos legales (de 4 a 6 años), KORUM conserva lo necesario para reclamarlo o para defenderse (artículo 17.3.e del Reglamento General de Protección de Datos).",
           "keepAfter": "Durante los plazos legales (de 4 a 6 años), KORUM conserva lo necesario para atender una reclamación o para defenderse (artículo 17.3.e del Reglamento General de Protección de Datos).",
-          "certificate": "Descargar el certificado de saldo cero"
+          "certificate": "Descargar el certificado de saldo cero",
+          "pendingMoney": "Aún queda algo en marcha o dinero por mover a vuestro nombre (una devolución, una liquidación, un cobro que llegó tarde o una transferencia de KORUM), y la baja espera a que termine."
         },
         "certificatePdf": {
           "fileName": "certificado-saldo-cero-{date}.pdf",
@@ -5399,7 +5449,8 @@
             "PAYOUT_PENDING": "No se puede cambiar mientras haya una liquidación pendiente de firma, porque cambiaría lo que se descuenta de ella.",
             "UNCHANGED": "Otra persona firmante ya lo había cambiado: os enseñamos cómo está ahora.",
             "FORBIDDEN": "Para cambiarlo hay que firmar por la entidad y haber pasado hace poco el segundo factor."
-          }
+          },
+          "leaving": "Mientras dure la baja o el cierre no hace falta pedir «Descontad toda la deuda»: cada liquidación ya descuenta toda la deuda que quepa."
         },
         "none": "No debéis nada a KORUM.",
         "agreement": "Pedir a KORUM un acuerdo sobre esta deuda",
@@ -5422,7 +5473,9 @@
           "amounts": "Pagado {amount} · bajó de la deuda {applied}",
           "excessRefunded": "Sobraban {amount}: ya se han devuelto a vuestro medio de pago.",
           "excessPending": "Sobraban {amount}: se devuelven a vuestro medio de pago en unos días.",
-          "chargedBack": "Este pago se devolvió por un contracargo: lo que bajó de la deuda vuelve a deberse, con el plazo de cada deuda."
+          "chargedBack": "Este pago se devolvió por un contracargo: lo que bajó de la deuda vuelve a deberse, con el plazo de cada deuda.",
+          "chargedBackReviewed": "Este pago se devolvió por un contracargo. Como la deuda ya se revisó a vuestro favor, no vuelve a deberse: baja en lo mismo lo que KORUM os iba a transferir.",
+          "chargedBackPartlyReviewed": "Este pago se devolvió por un contracargo: {amount} vuelve a deberse, con el plazo de cada deuda, y el resto baja lo que KORUM os iba a transferir tras revisar la deuda a vuestro favor."
         },
         "result": {
           "metaTitle": "Pago de la deuda",
@@ -5899,7 +5952,7 @@
         "notice": "El cierre empieza el {date}. Hasta entonces seguís como ahora.",
         "windingDown": "No se publica nada nuevo. Lo que está en marcha termina con sus reglas; cuando termine todo, tendréis 30 días para descargar vuestros datos.",
         "download": "Podéis descargar vuestros datos hasta el {date}. Después se cierra el acceso al panel y vuestra página deja de ser pública.",
-        "downloadHeld": "La cuenta no se cerrará mientras quede algo pendiente con KORUM (una deuda, un contracargo que se os pueda reclamar, un pago de deuda que aún se confirma o un cargo por calcular), aunque pase esa fecha: seguiréis pudiendo entrar al panel para pagar y descargar vuestros datos.",
+        "downloadHeld": "La cuenta no se cerrará mientras quede algo pendiente con KORUM (una deuda, un contracargo que se os pueda reclamar, un pago de deuda que aún se confirma o se devuelve o un cargo por calcular) o dinero que aún se mueve a vuestro nombre, aunque pase esa fecha: seguiréis pudiendo entrar al panel para pagar y descargar vuestros datos.",
         "whatToDownload": "Qué conviene descargar: el registro de actividad, los expedientes de campañas y liquidaciones, el fichero del Modelo 182 y vuestras facturas.",
         "links": {
           "audit": "Registro de actividad y expedientes",
@@ -5914,7 +5967,15 @@
         "owes": "Debéis a KORUM {amount}.",
         "cases": "{count, plural, one {Tenéis # contracargo abierto que se os puede reclamar.} other {Tenéis # contracargos abiertos que se os pueden reclamar.}}",
         "pay": "Pagar lo que debéis",
-        "certificate": "Certificado de saldo cero"
+        "certificate": "Certificado de saldo cero",
+        "operationalWaiting": "Ya terminó lo que estaba en marcha y no debéis nada a KORUM ni tenéis contracargos abiertos, pero la baja aún espera a que termine de moverse algo (abajo, qué). Después os avisaremos por email cuando empiecen los 30 días para descargar vuestros datos. Mientras tanto no se publica nada nuevo.",
+        "operationalClosureWaiting": "Ya terminó lo que estaba en marcha y no debéis nada a KORUM ni tenéis contracargos abiertos, pero el cierre aún espera a que termine de moverse algo (abajo, qué). Después os avisaremos por email cuando empiecen los 30 días para descargar vuestros datos antes del cierre. Mientras tanto no se publica nada nuevo.",
+        "operationalClearSuspended": "Ya terminó lo que estaba en marcha y ya no debéis nada a KORUM ni tenéis contracargos abiertos que se os puedan reclamar, pero la entidad sigue suspendida: los 30 días para descargar vuestros datos empiezan cuando KORUM levante la suspensión, y os avisaremos por email. Mientras tanto no se publica nada nuevo.",
+        "reasons": {
+          "inFlight": "Un pago de deuda aún se está confirmando, o falta devolver lo que sobró de uno.",
+          "charge": "Queda por calcular el cargo por las devoluciones de una venta cancelada o devuelta: cuando nazca, lo veréis en Liquidaciones.",
+          "money": "Aún queda algo en marcha o dinero por mover a vuestro nombre (una devolución, una liquidación, un cobro que llegó tarde o una transferencia de KORUM), y la baja espera a que termine."
+        }
       }
     }
   },
@@ -6150,7 +6211,10 @@
       "INVOICE_PENDING": "Factura pendiente de emitir",
       "INVOICE_RECIPIENT_INCOMPLETE": "Factura emitida a una entidad sin domicilio fiscal",
       "ENTITY_DEBT_FULL_COLLECTION": "Entidad con una deuda que ya se descuenta entera: conviene llamarla",
-      "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Contracargo de un pago de deuda: la deuda ha vuelto (revisa si con ese pago se levantó una suspensión)"
+      "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Contracargo de un pago de deuda: la deuda ha vuelto (revisa si con ese pago se levantó una suspensión)",
+      "CHARGEBACK_REVIEW_RETURN_PENDING": "Transferencia pendiente a una entidad tras revisar un contracargo a su favor",
+      "EXIT_WAITING": "Una baja lleva días esperando sin deuda ni contracargos abiertos",
+      "REFUND_NOTICE_REPEATED": "Aviso de devolución repetido: PAYCOMET ha avisado otra vez de una devolución ya asentada"
     },
     "fundsTitle": "{count, plural, =0 {Fondos de actividades} one {Fondos de actividades · # entidad} other {Fondos de actividades · # entidades}}",
     "fundsNone": "Ninguna entidad tiene dinero en su Fondo de actividades.",
@@ -6351,7 +6415,8 @@
         "CHARGEBACK_MISMATCH": "Lo que está en revisión o reclamado tras un contracargo no coincide con sus casos",
         "REFUNDS_PAYABLE_MISMATCH": "Lo pendiente de devolver en el libro mayor no coincide con las devoluciones aprobadas y aún sin hacer",
         "ENTITY_CHARGE_MISMATCH": "Lo que debe la entidad por las devoluciones que provocó no coincide con sus cargos",
-        "BREACH_DEBT_MISMATCH": "Lo que debe la entidad por las deudas por incumplimiento no coincide con esas deudas"
+        "BREACH_DEBT_MISMATCH": "Lo que debe la entidad por las deudas por incumplimiento no coincide con esas deudas",
+        "REVIEW_RETURN_MISMATCH": "Lo que KORUM debe a la entidad tras revisar contracargos no coincide con sus revisiones"
       },
       "stuck": {
         "saving": "Guardando…",
@@ -6363,7 +6428,11 @@
           "notDone": "Paycomet no devolvió el dinero (se podrá volver a intentar)",
           "notDoneDebt": "Paycomet no devolvió el dinero (se volverá a pedir, salvo si el pago ya tuvo un contracargo: entonces ya no se devuelve)",
           "warningDebt": "Si marcas que sí se devolvió, KORUM lo da por devuelto sin más comprobación que la tuya; si el pago ya tuvo un contracargo, ese dinero salió dos veces y lo pierde KORUM. Queda registrado.",
-          "warning": "Si marcas que sí se devolvió, KORUM lo da por devuelto sin más comprobación que la tuya. Queda registrado."
+          "warning": "Si marcas que sí se devolvió, KORUM lo da por devuelto sin más comprobación que la tuya. Queda registrado.",
+          "facts": "Devolución del pedido {order} por {amount}.",
+          "factsMissing": "No se encuentra el pedido de esta devolución: búscala en PAYCOMET por la entidad y la fecha.",
+          "warningNotDone": "Si marcas que no se hizo, la plataforma volverá a pedirla. Compruébalo bien en PAYCOMET: si ya se había hecho, el dinero saldría dos veces.",
+          "checked": "He buscado este pedido en PAYCOMET y lo que marco es lo que dice PAYCOMET."
         },
         "invoice": {
           "summary": "Resolver esta factura a mano",
@@ -6521,6 +6590,36 @@
       },
       "suspendedFunds": {
         "debtOnly": "Suspendida solo por una deuda vencida (decisión 207): no se devuelve sola el día 78. Su liquidación, o la entrega automática del día 85, descuenta antes toda la deuda que quepa y solo entrega a la entidad si eso levanta la suspensión. Si la deuda se lo lleva todo, la plataforma la cierra sin entregar nada a la entidad; si otra cosa la impide, lo dice su propia alerta."
+      },
+      "reviewReturn": {
+        "open": "Ir a la transferencia"
+      },
+      "stuckNoticeReview": {
+        "summary": "Dar este aviso por revisado",
+        "intro": "Este aviso de PAYCOMET no se puede asentar solo. Compruébalo en PAYCOMET y, si no hay nada que mover en KORUM, dalo por revisado: no mueve dinero, el aviso queda fuera de la conciliación y la alerta deja de volver.",
+        "note": "Qué has comprobado (sin datos personales)",
+        "noteHint": "Entre {min} y {max} caracteres · llevas {count}.",
+        "checked": "He comprobado este aviso en PAYCOMET.",
+        "save": "Dar por revisado",
+        "saving": "Guardando…",
+        "done": "Aviso dado por revisado.",
+        "reauthLink": "Volver a poner el código",
+        "result": {
+          "FAILED": "No se ha podido guardar. Inténtalo de nuevo.",
+          "INVALID": "Revisa la nota: entre 10 y 600 caracteres, sin emails, teléfonos, cuentas ni documentos de identidad, y marca la casilla.",
+          "NOT_STUCK": "Este aviso ya no está pendiente: se ha asentado o ya se dio por revisado. Recarga la página.",
+          "REAUTH_REQUIRED": "Tu código de verificación ha caducado."
+        }
+      },
+      "repeatedRefund": {
+        "explain": "Es un segundo aviso, distinto del primero, por el mismo importe de un pedido que ya está devuelto. La plataforma no ha asentado nada. Comprueba en PAYCOMET si se devolvió una sola vez o dos: si salió dos veces, recupéralo con PAYCOMET y anótalo aquí.",
+        "close": "Cerrarla no mueve dinero ni escribe asientos: solo deja constancia de lo que has comprobado en PAYCOMET.",
+        "resolved": "Alerta cerrada con tu nota.",
+        "bankDate": "fecha del aviso de PAYCOMET: {date}"
+      },
+      "exitWaiting": {
+        "explain": "Una baja sin nada en marcha, o con sus 30 días de descarga ya pasados, lleva más de 7 días esperando sin una deuda ni un contracargo que lo explique. El motivo está en «Suspensión y cierre» de su ficha 360º. La alerta se cierra sola cuando deja de esperar.",
+        "open": "Ver la baja en la ficha de la entidad"
       }
     },
     "jobs": {
@@ -7215,11 +7314,17 @@
             "DOWNLOAD_WINDOW": "Plazo de descarga hasta el {until}.",
             "OPERATIONAL": "Baja operativa: ya no queda nada en marcha, pero espera a que la entidad no deba nada ni tenga contracargos abiertos.",
             "OPERATIONAL_CLEAR": "Baja operativa: ya no queda nada pendiente. Los 30 días de descarga empiezan en la próxima pasada de la tarea diaria.",
-            "OPERATIONAL_CLEAR_SUSPENDED": "Baja operativa: ya no queda nada pendiente, pero la entidad sigue suspendida. Los 30 días de descarga empiezan cuando se levante la suspensión."
+            "OPERATIONAL_CLEAR_SUSPENDED": "Baja operativa: ya no queda nada pendiente, pero la entidad sigue suspendida. Los 30 días de descarga empiezan cuando se levante la suspensión.",
+            "OPERATIONAL_WAITING": "Baja operativa: ya no debe nada ni tiene contracargos abiertos, pero espera a que termine lo que se dice abajo. Si sigue así más de 7 días, se abre una alerta."
           },
           "debt": "Debe a KORUM:",
           "cases": "{count, plural, one {# contracargo abierto que se le puede reclamar.} other {# contracargos abiertos que se le pueden reclamar.}}",
-          "held": "El cierre espera: en el plazo de descarga ha nacido algo pendiente (una deuda o un contracargo que se le puede reclamar) y no se cierra hasta que quede a 0."
+          "held": "El cierre espera: en el plazo de descarga ha nacido algo pendiente o ha vuelto a quedar dinero por mover, y no se cierra hasta que quede a 0.",
+          "reasons": {
+            "inFlight": "Un pago de deuda aún se confirma, o falta devolver lo que sobró de uno.",
+            "charge": "Queda por nacer el cargo por las devoluciones de una venta devuelta o cancelada (lo calcula la tarea diaria).",
+            "money": "Aún queda algo en marcha o dinero por mover a nombre de la entidad (una devolución, una liquidación, un cobro tardío o una transferencia de KORUM)."
+          }
         },
         "blocked": {
           "intro": "Sus datos fiscales y su registro de actividad son una copia bloqueada: solo se abren para una reclamación, una autoridad o porque la propia entidad pide su copia, durante 24 horas y con su anotación.",
@@ -8649,6 +8754,92 @@
           "reauthLink": "Volver a pasar el segundo factor",
           "reload": "Recargar"
         }
+      },
+      "review": {
+        "open": "Revisar de nuevo",
+        "label": "Revisar de nuevo el caso {reference}",
+        "intro": "Solo si la entidad lo ha pedido por el buzón prioritario citando la referencia (míralo en Soporte). Se revisa una sola vez y el caso no se reabre.",
+        "question": "¿Qué concluye la revisión?",
+        "outcomes": {
+          "UPHELD": "Se mantiene",
+          "IN_FAVOR": "A favor de la entidad"
+        },
+        "hints": {
+          "UPHELD": "La reclamación sigue como estaba: la deuda conserva su plazo y se sigue cobrando.",
+          "IN_FAVOR": "Se perdona lo que queda de la deuda ({forgiven}) y KORUM le transfiere a su cuenta verificada lo que ya pagó ({returned}). Las dos cosas las pierde KORUM.",
+          "IN_FAVOR_UNKNOWN": "Se perdona lo que queda de la deuda y KORUM le transfiere a su cuenta verificada lo que ya pagó. Las dos cosas las pierde KORUM."
+        },
+        "explanation": "Explicación",
+        "explanationHint": "La entidad la recibe por email con el resultado. Explica en qué te basas, sin datos de quien pagó ni de nadie.",
+        "explanationShort": "Escribe al menos {min} caracteres.",
+        "explanationUnsafe": "Sin datos personales (emails, teléfonos, cuentas, DNI) ni enlaces: la entidad la recibe por email.",
+        "sending": "Guardando…",
+        "submit": "Guardar la revisión",
+        "cancel": "Cancelar",
+        "done": {
+          "UPHELD": "{reference}: la reclamación se mantiene.",
+          "IN_FAVOR": "{reference}: revisado a favor de la entidad.",
+          "notNotified": "La entidad no tiene a nadie a quien escribir: el resultado no le ha llegado por email."
+        },
+        "result": {
+          "FAILED": "No se ha podido guardar. Vuelve a intentarlo.",
+          "REAUTH_REQUIRED": "Para esto hace falta volver a pasar el segundo factor.",
+          "INVALID_INPUT": "No se ha podido leer lo enviado. Recarga la página.",
+          "INVALID": "Revisa lo que has escrito (sin datos personales ni enlaces).",
+          "NOT_FOUND": "Ya no existe.",
+          "NOT_CLAIMED": "Solo se revisa un caso cerrado que se reclamó a la entidad.",
+          "ALREADY_REVIEWED": "Otra persona ya ha revisado este caso.",
+          "ENTITY_CLOSED": "La entidad ya está cerrada: su revisión se hace fuera de la plataforma.",
+          "NOTHING_TO_RETURN": "A esta entidad ya no le queda nada por transferir: lo que pagó ya le volvió por un contracargo.",
+          "ALREADY_RETURNED": "Otra persona ya ha marcado hecha esta transferencia.",
+          "STALE": "Lo que queda por transferir ha cambiado (un pago de la entidad le volvió por un contracargo). Recarga y transfiere lo que queda.",
+          "ACCOUNT_NOT_VERIFIED": "Los documentos de la entidad no están verificados: no se transfiere hasta verificarlos."
+        },
+        "reauthLink": "Pasar el segundo factor",
+        "reload": "Recargar",
+        "openEntity": "Abrir la ficha de la entidad",
+        "transfer": {
+          "label": "Marcar hecha la transferencia del caso {reference}",
+          "reference": "Referencia de la transferencia",
+          "referenceHint": "La que verá la entidad en su cuenta (hasta {max} caracteres: letras, números, espacios y . _ # -; sin direcciones web ni datos de personas).",
+          "referenceInvalid": "Escribe la referencia de la transferencia, solo con letras, números, espacios y . _ # -, sin nada que parezca una dirección web y sin datos de personas (cuentas, DNI o teléfonos).",
+          "confirm": "He transferido {amount} desde la cuenta de KORUM a la cuenta verificada de la entidad.",
+          "confirmMissing": "Marca la casilla cuando la transferencia esté hecha.",
+          "sending": "Guardando…",
+          "submit": "Marcar la transferencia hecha",
+          "done": "Transferencia de {amount} del caso {reference} marcada como hecha.",
+          "notNotified": "La entidad no tiene a nadie a quien escribir: el aviso no le ha llegado por email."
+        }
+      },
+      "reviewSummary": {
+        "title": "Revisión",
+        "UPHELD": "Se mantiene",
+        "IN_FAVOR": "A favor de la entidad",
+        "forgiven": "Se perdonó",
+        "returned": "Se le devuelve",
+        "offset": "Ya le volvió por un contracargo",
+        "pendingTransfer": "Falta transferirle {amount}: está en «Transferencias pendientes», arriba.",
+        "returnedLine": "Transferido el {date} con la referencia {reference}.",
+        "notified": "Se avisó a la entidad.",
+        "notNotified": "No se pudo avisar a la entidad por email."
+      },
+      "reviewOutside": "La entidad ya está cerrada: si pide que se revise, se hace fuera de la plataforma.",
+      "pendingReturns": {
+        "title": "Transferencias pendientes ({count})",
+        "hint": "Lo que KORUM debe a una entidad tras revisar un contracargo a su favor: lo que ya había pagado de esa deuda. Se transfiere desde la cuenta de KORUM a la cuenta verificada de la entidad (la de sus documentos) y se marca aquí con la referencia.",
+        "empty": "No hay transferencias pendientes.",
+        "fields": {
+          "organization": "Entidad",
+          "debt": "Deuda",
+          "reviewedAt": "Revisado",
+          "returnTotal": "Lo que pagó",
+          "offset": "Ya le volvió por un contracargo",
+          "pending": "Falta transferir",
+          "account": "Cuenta verificada",
+          "accountUnverified": "Cuenta (documentos sin verificar)"
+        },
+        "accountNone": "Sin cuenta en sus datos: búscala en sus documentos",
+        "accountNotVerified": "Los documentos de la entidad no están verificados: no transfieras hasta verificarlos en su ficha."
       }
     },
     "debts": {
@@ -10990,7 +11181,8 @@
       "OrganizationSuspension": "Suspensión",
       "OrganizationExit": "Baja de la entidad",
       "ChargebackCase": "Caso de contracargo",
-      "EntityDebt": "Deuda de la entidad"
+      "EntityDebt": "Deuda de la entidad",
+      "ChargebackCaseReview": "Revisión de un contracargo"
     },
     "reasons": {
       "PUBLISHED": "la entidad la publicó",
@@ -11093,7 +11285,8 @@
         "updated": "Liquidación pedida de nuevo con cambios",
         "auto_delivered": "Entrega automática de una campaña: la plataforma entregó su dinero sin firmas",
         "closed_by_charge": "Venta cerrada por la plataforma: el cargo por las devoluciones se llevó todo lo que quedaba",
-        "closed_by_debt": "Liquidación cerrada por la plataforma: la deuda con KORUM se llevó todo lo que quedaba"
+        "closed_by_debt": "Liquidación cerrada por la plataforma: la deuda con KORUM se llevó todo lo que quedaba",
+        "cancelled": "Liquidación anulada: la campaña se devolvió o se canceló"
       },
       "file": {
         "not_available": "Se pidió un fichero que no está disponible"
@@ -11230,7 +11423,9 @@
         "refund_resolved": "Devolución resuelta a mano",
         "refund_unknown": "Devolución con resultado desconocido",
         "partial_refund_reviewed": "Revisión de una devolución de vales que estaba retenida",
-        "partial_refund_reviewed_internal": "Nota de la revisión de una devolución parcial retenida (solo KORUM)"
+        "partial_refund_reviewed_internal": "Nota de la revisión de una devolución parcial retenida (solo KORUM)",
+        "notice_reviewed": "Aviso de PAYCOMET revisado a mano",
+        "refund_notice_repeated": "Aviso de devolución repetido, para revisar a mano"
       },
       "selfboost": {
         "executed": "Auto-Impulso de KORUM ejecutado"
@@ -11400,7 +11595,9 @@
         "case_opened": "Se abrió la revisión de un contracargo de algo ya liquidado",
         "case_resolved": "Se cerró la revisión de un contracargo",
         "case_opened_internal": "Revisión abierta de un contracargo que no afecta a la entidad",
-        "case_resolved_internal": "Revisión cerrada de un contracargo que no afecta a la entidad"
+        "case_resolved_internal": "Revisión cerrada de un contracargo que no afecta a la entidad",
+        "case_reviewed": "Se volvió a revisar un contracargo reclamado",
+        "review_return_sent": "KORUM transfirió lo que se devolvía tras revisar un contracargo"
       },
       "entity_charge": {
         "created": "Cargo a la entidad por las devoluciones que provocó"
@@ -11504,6 +11701,8 @@
         "korumFee": "Comisión de KORUM",
         "requestedAt": "Pedida el",
         "approvedAt": "Aprobada el",
+        "cancelledAt": "Anulada el",
+        "cancelReason": "Motivo de la anulación",
         "executedAt": "Enviada el",
         "gatewayInGoal": "Coste de la pasarela (de la meta y de lo recaudado de más)",
         "escrowOut": "Total que salió de la hucha (suma de las cifras anteriores)",
@@ -11570,6 +11769,7 @@
         "splitsMissing": "No constan envíos de esta liquidación. Hay que revisar el libro mayor.",
         "splitsClosedByCharge": "No hay envíos: la venta se cerró sin dinero para la entidad.",
         "splitsClosedByDebt": "No hay envíos: la liquidación se cerró sin dinero para la entidad.",
+        "splitsCancelled": "No hay envíos: la liquidación se anuló antes de aprobarse y no salió nada.",
         "checkIns": "El QR de esta compra no se ha leído nunca."
       },
       "contributionGroup": "{type} · {status}: {count, plural, one {# aportación} other {# aportaciones}} · {total}",
@@ -11616,7 +11816,8 @@
         "RECEIVED": "recibido, sin procesar",
         "PROCESSED": "procesado",
         "REJECTED": "rechazado",
-        "FAILED": "falló al procesarse"
+        "FAILED": "falló al procesarse",
+        "REVIEWED": "revisado a mano por KORUM"
       },
       "contributionSplitLine": {
         "campaign": "Liquidación de campaña n.º {id}: {amount} · {status} · {date}",
@@ -11634,7 +11835,8 @@
         "APPROVED": "aprobada",
         "PROCESSING": "enviándose",
         "EXECUTED": "enviada",
-        "FAILED": "falló"
+        "FAILED": "falló",
+        "CANCELLED": "anulada: la campaña se devolvió o se canceló antes de aprobarla"
       },
       "destinations": {
         "PROVIDER": "El proveedor elegido por la entidad",
@@ -11687,7 +11889,9 @@
         "ENTITY_DEBT_PAYMENT": "Pago de una deuda desde el panel",
         "ENTITY_DEBT_PAYMENT_REFUND": "Devolución de lo que sobró de un pago de deuda",
         "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Contracargo de un pago de deuda",
-        "ENTITY_BREACH_DEBT": "Deuda puesta por KORUM por un incumplimiento"
+        "ENTITY_BREACH_DEBT": "Deuda puesta por KORUM por un incumplimiento",
+        "CHARGEBACK_REVIEW": "Revisión de un contracargo a favor de la entidad",
+        "CHARGEBACK_REVIEW_RETURN": "Transferencia de KORUM a la entidad tras revisar un contracargo"
       },
       "accounts": {
         "PSP_CLEARING": "Dinero cobrado que está en Paycomet",
@@ -11718,7 +11922,8 @@
         "ORG_CHARGES_RECEIVABLE": "Activo: lo que la entidad debe por las devoluciones que provocó",
         "REFUND_FEES_RECOVERED": "Ingreso de KORUM: coste de las devoluciones que paga la entidad que las provoca (sin su IVA)",
         "ORG_BREACH_RECEIVABLE": "Activo: lo que la entidad debe por un incumplimiento de las condiciones",
-        "KORUM_REVENUE_PENALTY": "Ingreso de KORUM: penalizaciones por incumplimiento (sin IVA)"
+        "KORUM_REVENUE_PENALTY": "Ingreso de KORUM: penalizaciones por incumplimiento (sin IVA)",
+        "ORG_REVIEW_RETURNS_PAYABLE": "Pendiente de transferir a la entidad tras revisar un contracargo"
       },
       "ledgerIntro": {
         "console": "Cada movimiento de dinero es un asiento con sus apuntes: lo que suma el debe es igual a lo que suma el haber. Los asientos no se editan ni se borran; un error se corrige con otro asiento.",
@@ -11942,7 +12147,9 @@
         },
         "chargeback": {
           "caseOpened": "Aviso a la entidad de un pago reclamado con la tarjeta",
-          "caseResolved": "Resultado de la revisión de un contracargo"
+          "caseResolved": "Resultado de la revisión de un contracargo",
+          "caseReviewed": "Resultado de volver a revisar un contracargo",
+          "reviewReturnSent": "Aviso de la transferencia de KORUM tras revisar un contracargo"
         },
         "debt": {
           "created": "Aviso de una deuda con KORUM",
@@ -12009,6 +12216,11 @@
       "autoDeliveryNoSignatures": "La liquidación no lleva firmas: es una entrega automática.",
       "closedByChargeNote": "Venta cerrada por la plataforma: lo que la entidad paga por las devoluciones que provocó se llevó todo lo que quedaba, así que no se envió nada a la entidad. La cerró la plataforma, sin firmas (si alguien la había pedido o firmado antes, esa petición y sus firmas dejaron de valer); la parte del cargo que la venta no alcanzó a cubrir queda como deuda de la entidad, con su factura.",
       "closedByDebtNote": "Liquidación cerrada por la plataforma: lo que la entidad debía a KORUM (cargos por devoluciones de otras ventas o lo reclamado tras un contracargo) se llevó todo lo que quedaba, así que no se envió nada a la entidad. La cerró la plataforma, sin firmas (si alguien la había pedido o firmado antes, esa petición y sus firmas dejaron de valer).",
+      "cancelledNote": "Liquidación anulada por la plataforma antes de aprobarse: la campaña se devolvió o se canceló, así que no se aprobó ni se envió nada a la entidad, y sus firmas y enlaces dejaron de valer.",
+      "cancelReasons": {
+        "CAMPAIGN_REFUNDED": "la campaña se devolvió",
+        "CAMPAIGN_CANCELLED": "la campaña se canceló"
+      },
       "closedByChargeNoSignatures": "La liquidación no lleva firmas: la cerró la plataforma porque el cargo por las devoluciones se llevó todo lo que quedaba.",
       "closedByDebtNoSignatures": "La liquidación no lleva firmas: la cerró la plataforma porque lo que la entidad debía a KORUM se llevó todo lo que quedaba.",
       "checkInLine": {

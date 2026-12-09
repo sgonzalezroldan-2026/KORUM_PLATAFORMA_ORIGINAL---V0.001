@@ -67,6 +67,8 @@ const payout: DossierPayoutView = {
   createdAt: at('2026-10-21T09:00:00Z'),
   approvedAt: at('2026-10-22T09:00:00Z'),
   executedAt: at('2026-10-25T09:00:00Z'),
+  cancelledAt: null,
+  cancelReason: null,
   escrowOutCents: 583_300,
   splits: [{ contributionId: 901, chargedAt: at('2026-09-02T10:00:00Z'), amountCents: 561_000, status: 'DONE', executedAt: at('2026-10-25T09:00:00Z') }],
   splitSummary: [{ status: 'DONE', count: 1, totalCents: 561_000 }],
@@ -370,7 +372,10 @@ describe('QA-SEC13 · maquetación del expediente con los textos reales', () => 
     expect(textOf(consoleInitiative, 'ca')).toContain('15 de novembre del 2026, a les 13:00:00');
     expect(textOf(consoleInitiative, 'en')).toMatch(/Generated on: 15 November 2026( at|,) 13:00:00/);
     const withPayout = (changes: Partial<DossierPayoutView>): DossierData => ({ ...common, scope: 'entity', kind: 'payout', reference: dossierReference('payout', 7), ledger: entityPayout.ledger, payout: { ...payout, splits: [], ...changes } });
-    expect(textOf(withPayout({ status: 'PENDING_DOUBLE_CHECK', approvedAt: null, executedAt: null, escrowOutCents: null, splitSummary: [], totalSplits: 0 }), 'es')).toMatch(/Aprobada el: todavía no[\s\S]*Enviada el: todavía no[\s\S]*Todavía no hay envíos/);
+    const pending = textOf(withPayout({ status: 'PENDING_DOUBLE_CHECK', approvedAt: null, executedAt: null, escrowOutCents: null, splitSummary: [], totalSplits: 0, debtCollectedCents: 1_500 }), 'es');
+    expect(pending).toMatch(/Aprobada el: todavía no[\s\S]*Enviada el: todavía no[\s\S]*Todavía no hay envíos/);
+    // Guarda lo que descontará de la deuda desde que se pide, pero hasta aprobarla no ha descontado nada.
+    for (const claim of ['Descontado de lo que la entidad debía a KORUM', 'lo descontado de lo que la entidad debía a KORUM']) expect(pending).not.toContain(claim);
     expect(textOf(withPayout({ splitSummary: [], totalSplits: 0 }), 'es')).toContain('No constan envíos de esta liquidación');
     // Si de la hucha salió menos que el proyecto y la comisión juntos, se dice (y el total sigue a la vista).
     const short = textOf(withPayout({ escrowOutCents: 500_000 }), 'es');
@@ -638,6 +643,26 @@ describe('QA-SEC13 · el Auto-Impulso no se distingue en el expediente de la ent
     expect(text).not.toContain('No hay firmas registradas');
     expect(text).not.toContain('Entrega automática');
     for (const locale of ['ca', 'en'] as const) expect(textOf(closed, locale)).toMatch(/Tancada per la plataforma, sense signatures, el|Closed by the platform, without signatures, on/);
+  });
+
+  it('una liquidación anulada antes de aprobarse (Sprint 5.20c3c, N83): lo dice, sin sus cifras y sin la falsa alarma de envíos que faltan', () => {
+    const cancelled: DossierData = { ...entityPayout, payout: { ...entityPayout.payout!, status: 'CANCELLED', approvedAt: null, executedAt: null, escrowOutCents: null, splits: [], splitSummary: [], totalSplits: 0, debtCollectedCents: 1_500, cancelledAt: at('2026-10-23T08:00:00Z'), cancelReason: 'CAMPAIGN_REFUNDED' } };
+    const text = textOf(cancelled, 'es');
+    expect(text).toContain('Estado: Anulada: la campaña se devolvió o se canceló antes de aprobarla');
+    expect(text).toMatch(/Anulada el: 23 de octubre de 2026[\s\S]*Motivo de la anulación: la campaña se devolvió/);
+    expect(text).toContain('Liquidación anulada por la plataforma antes de aprobarse');
+    expect(text).toContain('No hay envíos: la liquidación se anuló antes de aprobarse y no salió nada.');
+    for (const figure of ['No constan envíos', 'Importe para el proyecto', 'Comisión de KORUM: ', 'Aprobada el']) expect(text).not.toContain(figure);
+    // Guarda lo que iba a descontar de la deuda al pedirla, pero anulada no descontó nada: ni en sus cifras ni en el libro mayor (pasada final del 5.20c3c).
+    for (const claim of ['Descontado de lo que la entidad debía a KORUM', 'lo descontado de lo que la entidad debía a KORUM']) expect(text).not.toContain(claim);
+    const ca = textOf(cancelled, 'ca');
+    expect(ca).toContain('abans d’aprovar-la');
+    expect(ca).toContain('Motiu de l’anul·lació: la campanya es va retornar');
+    expect(ca).not.toContain('el que es va descomptar del que l’entitat devia a KORUM');
+    const en = textOf(cancelled, 'en');
+    expect(en).toContain('was refunded or cancelled before it was approved');
+    expect(en).toContain('Reason for the cancellation: the campaign was refunded');
+    expect(en).not.toContain('deducted from the organisation’s debt to KORUM');
   });
 
   it('con demasiados movimientos no se suma ninguno (una suma parcial, restada de las tablas, dejaría los que faltan), y se dice', () => {

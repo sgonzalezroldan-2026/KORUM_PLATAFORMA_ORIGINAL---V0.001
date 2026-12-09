@@ -188,6 +188,8 @@ export interface DebtPaymentView {
   appliedCents: number;
   excessCents: number;
   excessRefunded: boolean;
+  /** Devuelto por un contracargo: lo que volvió a deberse (Sprint 5.20c3c). Menos que lo aplicado si la deuda ya se había revisado a favor de la entidad. */
+  revivedCents: number;
   at: string;
 }
 
@@ -421,6 +423,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       appliedCents: row.appliedCents,
       excessCents: row.excessCents,
       excessRefunded: row.excessRefundedAt !== null,
+      revivedCents: row.movements.reduce((sum, movement) => sum + movement.amountCents, 0),
       at: (row.chargebackAt ?? row.completedAt ?? row.createdAt).toISOString()
     })
   );

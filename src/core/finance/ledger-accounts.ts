@@ -53,7 +53,10 @@ export const ACCOUNT_RULES: Record<LedgerAccount, AccountRule> = {
   // tras un contracargo, y la penalización por incumplimiento (sin IVA: indemnización, art. 78.Tres.1.º de la Ley del IVA). La comisión que correspondía va a
   // `KORUM_REVENUE_BRACKET` con su cuota.
   ORG_BREACH_RECEIVABLE: { nature: 'ASSET', requires: ['organizationId'] },
-  KORUM_REVENUE_PENALTY: { nature: 'REVENUE', requires: [] }
+  KORUM_REVENUE_PENALTY: { nature: 'REVENUE', requires: [] },
+  // Lo que KORUM devuelve por transferencia a una entidad tras revisar a su favor un contracargo que se le reclamó (Sprint 5.20c3c, N35): lo que ya había pagado
+  // de esa reclamación, hasta que la transferencia se marca hecha.
+  ORG_REVIEW_RETURNS_PAYABLE: { nature: 'LIABILITY', requires: ['organizationId'] }
 };
 
 /** Cuentas que crecen al DEBE. */

@@ -62,6 +62,7 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
         openCases: standing.balance.openCases,
         inFlight: standing.balance.paymentsInFlight > 0,
         chargesPending: standing.balance.chargesPending > 0,
+        pendingMoney: standing.pendingMoney,
         agreementReference: standing.balance.oldestDebtId !== null ? debtReference(standing.balance.oldestDebtId) : null,
         needsAcknowledgement: exitNeedsAcknowledgement(standing.balance)
       }

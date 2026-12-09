@@ -1,9 +1,9 @@
-import { exitIsCancellable, type ExitBalance, type SuspensionReason } from '@/core/entity/standing-rules';
+import { exitBalanceIsClear, exitIsCancellable, type ExitBalance, type SuspensionReason } from '@/core/entity/standing-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { authorizeTenant, type SessionActor } from '@/repositories/tenant-guard';
-import { loadExitBalance, zeroBalanceCertificateAvailable } from './exit-balance';
+import { entityHasPendingMoney, loadExitBalance } from './exit-balance';
 
 /**
  * Lo que el panel y la consola enseñan de la situación de una entidad (Sprint 5.10d): su suspensión (de toda la entidad o de alguna campaña) y su baja. Solo
@@ -52,6 +52,12 @@ export interface EntityStandingView {
   balance: ExitBalance | null;
   /** Con una baja abierta y nada pendiente ni en marcha, se puede descargar el certificado de saldo cero (decisión 217): la misma regla que su ruta. */
   certificateAvailable: boolean;
+  /**
+   * Con una baja abierta y a 0 (sin deudas, contracargos, pagos de deuda que se mueven ni cargos por nacer), aún queda algo en marcha o dinero por mover a nombre
+   * de la entidad (`entityHasPendingMoney`). En «baja operativa» o en los 30 días de descarga es lo que la hace esperar, y el panel y la consola lo dicen
+   * (Sprint 5.20c3c, N89). Mientras lo que estaba en marcha termina, es lo normal.
+   */
+  pendingMoney: boolean;
 }
 
 export async function loadEntityStandingView(db: Db, organizationId: string, now: Date = new Date(), options: { withBalance?: boolean } = {}): Promise<EntityStandingView> {
@@ -77,7 +83,10 @@ export async function loadEntityStandingView(db: Db, organizationId: string, now
     db.entityDebt.count({ where: { organizationId, settledAt: null, dueAt: { lt: now } } })
   ]);
   const balance = exit !== null || options.withBalance === true ? await loadExitBalance(db, organizationId, now) : null;
-  const certificateAvailable = exit !== null && balance !== null && (await zeroBalanceCertificateAvailable(db, organizationId, now, balance));
+  // La regla de `zeroBalanceCertificateAvailable` (la de la ruta del certificado), con la baja ya leída: a 0 y sin nada en marcha ni dinero por mover.
+  const clear = exit !== null && balance !== null && exitBalanceIsClear(balance);
+  const pendingMoney = clear && (await entityHasPendingMoney(db, organizationId, now));
+  const certificateAvailable = clear && !pendingMoney;
   const views: SuspensionView[] = suspensions.map((row) => ({
     id: row.id,
     reason: row.reason,
@@ -107,7 +116,8 @@ export async function loadEntityStandingView(db: Db, organizationId: string, now
       : null,
     hasOverdueDebt: overdueDebts > 0,
     balance,
-    certificateAvailable
+    certificateAvailable,
+    pendingMoney
   };
 }
 

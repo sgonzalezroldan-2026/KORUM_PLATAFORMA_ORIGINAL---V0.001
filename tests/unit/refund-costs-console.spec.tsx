@@ -149,6 +149,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   kind: null,
   resolvableId: null,
   debtPayment: false,
+  stuckRefund: null,
   heldRefundId: null,
   requeueTemplate: null,
   figures: null,
@@ -166,7 +167,7 @@ describe('QA-PAY24 y QA-PAY26 · alertas nuevas en la consola', () => {
     const alerts = [
       alert({ risk: { kind: 'CHARGEBACKS', count: 3, charges: 120, rateBps: 250, windowDays: 90 } }),
       alert({ id: 'alerta-2', risk: { kind: 'REFUNDS', count: 1, charges: 1, rateBps: 10_000, windowDays: 90 } }),
-      alert({ id: 'alerta-3', type: 'PAYMENT_NOTICE_STUCK', severity: 'CRITICAL', organization: null, stuckNotice: { notice: 'REFUND', order: 'KD000123', receivedAt: '2026-12-08T10:00:00.000Z' } }),
+      alert({ id: 'alerta-3', type: 'PAYMENT_NOTICE_STUCK', severity: 'CRITICAL', organization: null, stuckNotice: { notice: 'REFUND', order: 'KD000123', receivedAt: '2026-12-08T10:00:00.000Z', amountCents: null } }),
       alert({ id: 'alerta-4', type: 'RECONCILIATION_MISMATCH', severity: 'CRITICAL', kind: 'REFUNDS_PAYABLE_MISMATCH' })
     ];
     renderWithIntl(<ToastProvider>{await OpsAlerts({ alerts, openTotal: 4, locale: 'es' })}</ToastProvider>);

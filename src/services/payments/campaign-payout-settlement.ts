@@ -33,7 +33,8 @@ export async function settleSignedCampaignPayout(db: Db, providerFactory: () => 
     if (!approved) {
       // Ya no esperaba la doble firma: la aprobó otra ejecución (se sigue con el envío) o ya está hecha.
       const { status } = await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId }, select: { status: true } });
-      if (status === 'PENDING_DOUBLE_CHECK') return { status: 'NOT_APPROVED', reason: 'WRONG_STATUS' };
+      // Una anulada (la campaña se devolvió o se canceló, Sprint 5.20c3c) tampoco se envía.
+      if (status === 'PENDING_DOUBLE_CHECK' || status === 'CANCELLED') return { status: 'NOT_APPROVED', reason: 'WRONG_STATUS' };
     }
   } catch (error) {
     if (error instanceof PayoutNotAllowedError) return { status: 'NOT_APPROVED', reason: error.code };
@@ -121,7 +122,7 @@ export async function retryCampaignPayout(
   await authorizePayoutAction(db, actor, organizationId, 'payout.retry', initiativeId, now);
   await reservePayoutAttempt(db, actor, organizationId, 'retry', now);
   const payout = await db.escrowPayout.findUnique({ where: { initiativeId }, select: { id: true, status: true } });
-  if (!payout || payout.status === 'EXECUTED') throw new CampaignPayoutError('WRONG_STATUS');
+  if (!payout || payout.status === 'EXECUTED' || payout.status === 'CANCELLED') throw new CampaignPayoutError('WRONG_STATUS');
   if (payout.status !== 'PENDING_DOUBLE_CHECK') {
     // Lo ya aprobado no sale hacia una entidad suspendida (tampoco si es solo por una deuda, que deja pasar la puerta para aprobar la firmada, decisión 207): se
     // comprueba antes de replanificar nada.

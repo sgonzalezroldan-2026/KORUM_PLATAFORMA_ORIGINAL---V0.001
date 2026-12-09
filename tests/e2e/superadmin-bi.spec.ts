@@ -169,6 +169,9 @@ test('avisos de precios con insignia y banner, alertas que se resuelven y tareas
   await refund.getByText('Resolver esta devolución a mano').click();
   await expect(refund.getByRole('button', { name: 'Guardar resolución' })).toBeDisabled();
   await refund.getByLabel('Paycomet no devolvió el dinero (se podrá volver a intentar)').check();
+  // Sin la casilla de haberlo comprobado en PAYCOMET (Sprint 5.20c3c, N67) no se guarda.
+  await expect(refund.getByRole('button', { name: 'Guardar resolución' })).toBeDisabled();
+  await refund.getByTestId('stuck-checked').check();
   await refund.getByRole('button', { name: 'Guardar resolución' }).click();
   await server(refund.getByRole('alert')).toContainText('Ese caso ya no está pendiente de resolver');
   // La tarea de devoluciones de otra prueba, que corre a la vez, puede cerrar por su cuenta una alerta cuyo cobro no existe: el estado no distingue quién la cerró.

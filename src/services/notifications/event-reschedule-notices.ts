@@ -2,6 +2,7 @@ import { dataHmac } from '@/core/security/data-hmac';
 import { signEventRefundToken } from '@/core/ticketing/event-schedule-rules';
 import { inTransaction, type Db } from '@/lib/db';
 import { DONOR_RECIPIENT_SELECT, donorRecipient } from './donor-recipient';
+import { payoutHasLeft } from '@/core/payouts/payout-status';
 
 /**
  * Aviso de un cambio de fecha a quien compró entradas (Sprint 5.13, decisión 30; plantilla `event.rescheduledBuyer`). Como los avisos a quienes donan
@@ -37,7 +38,7 @@ async function advance(db: Db, rescheduleId: number, run: NoticeRun): Promise<{ 
     if (reschedule.noticesCompletedAt) return { queued: 0, done: true };
     const initiative = await tx.initiative.findUniqueOrThrow({ where: { id: reschedule.initiativeId }, select: { id: true, organizationId: true, walletEscrowId: true, status: true, payout: { select: { status: true } } } });
     const newer = await tx.eventReschedule.count({ where: { initiativeId: reschedule.initiativeId, id: { gt: reschedule.id } } });
-    const settled = initiative.payout !== null && initiative.payout.status !== 'PENDING_DOUBLE_CHECK';
+    const settled = payoutHasLeft(initiative.payout?.status);
     if (newer > 0 || settled || !LIVE_STATUSES.has(initiative.status) || reschedule.refundUntil <= run.now) {
       await tx.eventReschedule.update({ where: { id: reschedule.id }, data: { noticesCompletedAt: run.now } });
       return { queued: 0, done: true };

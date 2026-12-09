@@ -8,6 +8,7 @@ import { EventScheduleError } from '@/core/ticketing/event-schedule-rules';
 import { VoucherSaleChangeError } from '@/core/ticketing/voucher-lifecycle-rules';
 import { cancelEventInTx } from '@/services/ticketing/event-schedule.service';
 import { cancelVoucherSaleInTx } from '@/services/ticketing/voucher-sale.service';
+import { payoutHasLeft } from '@/core/payouts/payout-status';
 
 /**
  * Devolver el dinero de una campaña suspendida (Sprint 5.10d, decisión 97), dentro de la transacción de la decisión. Se reutiliza el camino de siempre de cada
@@ -94,7 +95,7 @@ export async function refundSuspendedInitiativeInTx(tx: Db, initiativeId: number
     where: { id: initiativeId },
     select: { id: true, organizationId: true, format: true, ticketSubtype: true, status: true, raisedCents: true, voucherCancelledAt: true, voucherValidUntil: true, payout: { select: { id: true, status: true } } }
   });
-  if (initiative.payout && initiative.payout.status !== 'PENDING_DOUBLE_CHECK') throw new SuspendedFundsError('ALREADY_SETTLED');
+  if (payoutHasLeft(initiative.payout?.status)) throw new SuspendedFundsError('ALREADY_SETTLED');
   if (!(REFUNDABLE_SUSPENDED_STATUSES as readonly string[]).includes(initiative.status)) return 'UNCHANGED';
   // Nadie firma ya la liquidación que esperaba: se anulan sus enlaces de firma.
   if (initiative.payout) await revokeOpenChallenges(tx, { targetType: 'ESCROW_PAYOUT', payoutId: initiative.payout.id }, now);

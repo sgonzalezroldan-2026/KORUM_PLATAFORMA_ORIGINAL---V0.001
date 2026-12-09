@@ -16,7 +16,8 @@ import { KORUM_VAT_BPS, splitVatIncluded } from './vat';
  *   correspondía** (IVA dentro, como toda comisión de KORUM, y factura completa con la línea de la comisión por tramos); otro incumplimiento, una **penalización
  *   por incumplimiento** (indemnización, sin IVA: art. 78.Tres.1.º de la Ley 37/1992, con su justificante).
  * - **Tope en una campaña al 0 %** (decisión 213): la comisión normal de su tramo con las tarifas que la entidad tiene hoy (generales o propias), sobre todo lo
- *   recaudado, sin importe exento ni beca, menos lo que ya se le puso por esa misma campaña (lo perdonado no cuenta). En otro incumplimiento, los costes y daños
+ *   recaudado menos lo que KORUM le reclama tras un contracargo de esa campaña (N80, precisado por el promotor el 2026-12-08: ese dinero la entidad ya lo
+ *   devuelve), sin importe exento ni beca, menos lo que ya se le puso por esa misma campaña (lo perdonado no cuenta). En otro incumplimiento, los costes y daños
  *   justificados en la explicación, sin tope en el código.
  * - Después sigue el camino de las demás deudas: aviso, plazo, cobro de las liquidaciones, bloqueo, pago desde el panel y ajustes del Super-Admin.
  */
@@ -49,13 +50,16 @@ export const breachDebtSchema = z
 export type BreachDebtInput = z.infer<typeof breachDebtSchema>;
 
 /**
- * Tope de lo que se puede poner por una campaña al 0 % (decisión 213): su comisión con las tarifas de hoy sobre todo lo recaudado, sin exento ni beca, menos lo
- * que ya se le puso por esa misma campaña y no se perdonó. Nunca negativo.
+ * Tope de lo que se puede poner por una campaña al 0 % (decisión 213): su comisión con las tarifas de hoy sobre lo recaudado que la entidad conserva (todo lo
+ * recaudado menos lo que KORUM le sigue reclamando tras un contracargo de esa campaña, N80), sin exento ni beca, menos lo que ya se le puso por esa misma campaña
+ * y no se perdonó. Nunca negativo.
  */
-export function exemptMisuseCapCents(input: { raisedCents: number; bracket: BracketConfig; alreadyImposedCents: number }): { commissionCents: number; capCents: number } {
+export function exemptMisuseCapCents(input: { raisedCents: number; claimedCents: number; bracket: BracketConfig; alreadyImposedCents: number }): { commissionCents: number; capCents: number } {
   assertSafeCents(input.raisedCents, 'lo recaudado');
+  assertSafeCents(input.claimedCents, 'lo reclamado tras un contracargo');
   assertSafeCents(input.alreadyImposedCents, 'lo ya puesto');
-  const commissionCents = input.raisedCents > 0 ? calculateBracketFeeCents(input.raisedCents, 0, input.bracket).feeCents : 0;
+  const keptCents = Math.max(0, input.raisedCents - Math.max(0, input.claimedCents));
+  const commissionCents = keptCents > 0 ? calculateBracketFeeCents(keptCents, 0, input.bracket).feeCents : 0;
   return { commissionCents, capCents: Math.max(0, commissionCents - Math.max(0, input.alreadyImposedCents)) };
 }
 

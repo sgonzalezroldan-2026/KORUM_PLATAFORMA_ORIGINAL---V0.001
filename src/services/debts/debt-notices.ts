@@ -132,7 +132,7 @@ export async function queueDebtPaymentNotice(
 /** El banco de la entidad ha devuelto un pago de deuda (decisión 203): la deuda vuelve a como estaba, con su plazo, y se puede volver a pagar. */
 export async function queueDebtPaymentChargebackNotice(
   tx: Db,
-  payment: { id: number; organizationId: string; paycometOrder: string; amountCents: number; reversedCents: number; paidAt: Date; fullDeductionOff: boolean },
+  payment: { id: number; organizationId: string; paycometOrder: string; amountCents: number; reversedCents: number; reviewOffsetCents: number; reviewPendingCents: number; paidAt: Date; fullDeductionOff: boolean },
   now: Date
 ): Promise<void> {
   const remaining = await tx.entityDebt.aggregate({ where: { organizationId: payment.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
@@ -142,6 +142,7 @@ export async function queueDebtPaymentChargebackNotice(
     order: payment.paycometOrder,
     amountCents: payment.amountCents,
     reversedCents: payment.reversedCents,
+    ...(payment.reviewOffsetCents > 0 ? { reviewOffsetCents: payment.reviewOffsetCents, reviewPendingCents: payment.reviewPendingCents } : {}),
     paidAt: payment.paidAt.toISOString(),
     outstandingCents: remaining._sum.outstandingCents ?? 0,
     ...(overdue > 0 ? { blocked: true } : {}),
@@ -201,4 +202,58 @@ export async function queueGlobalDebtRulesNotice(
   if (data.length === 0) return { organizations: organizations.length, queued: 0 };
   const { count } = await tx.outboxMessage.createMany({ data, skipDuplicates: true });
   return { organizations: organizations.length, queued: count };
+}
+
+/** La revisión de un contracargo cerrado y la deuda que nació de él (Sprint 5.20c3c, N35). */
+export interface ReviewNoticeTarget {
+  reviewId: number;
+  caseId: number;
+  debtId: number;
+  organizationId: string;
+  initiativeId: number;
+}
+
+/**
+ * El resultado de volver a revisar un contracargo que se reclamó a la entidad (condiciones para entidades §7.4): se mantiene o a su favor, con la explicación
+ * de KORUM (sin datos personales: se comprueba al escribirla); a su favor, lo que se perdona, lo que KORUM le devolverá por transferencia a su cuenta verificada
+ * y lo que queda de sus deudas. Devuelve cuántos mensajes se escribieron.
+ */
+export async function queueCaseReviewedNotice(
+  tx: Db,
+  target: ReviewNoticeTarget,
+  result: { outcome: 'UPHELD' | 'IN_FAVOR'; explanation: string; forgivenCents: number; returnCents: number; outstandingCents: number; fullDeductionOff: boolean }
+): Promise<number> {
+  const remaining = await tx.entityDebt.aggregate({ where: { organizationId: target.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  return notifyEntity(tx, target.organizationId, 'chargeback.caseReviewed', `chargeback-review:${target.reviewId}`, {
+    caseId: target.caseId,
+    debtId: target.debtId,
+    initiativeId: target.initiativeId,
+    outcome: result.outcome,
+    explanation: result.explanation,
+    forgivenCents: result.forgivenCents,
+    returnCents: result.returnCents,
+    debtOutstandingCents: result.outstandingCents,
+    outstandingCents: remaining._sum.outstandingCents ?? 0,
+    ...(result.fullDeductionOff ? { fullDeductionOff: true } : {})
+  });
+}
+
+/**
+ * KORUM ha hecho la transferencia de lo que la entidad pagó de una deuda revisada a su favor: cuánto y con qué referencia se verá en su banco y, si su banco ya
+ * le devolvió una parte de esos pagos (un contracargo de un pago de esa deuda), lo que había que devolver y esa parte, para que cuadre lo que ve.
+ */
+export async function queueReviewReturnSentNotice(
+  tx: Db,
+  target: ReviewNoticeTarget,
+  transfer: { amountCents: number; returnCents: number; offsetCents: number; reference: string }
+): Promise<number> {
+  return notifyEntity(tx, target.organizationId, 'chargeback.reviewReturnSent', `chargeback-review:${target.reviewId}:returned`, {
+    caseId: target.caseId,
+    debtId: target.debtId,
+    initiativeId: target.initiativeId,
+    amountCents: transfer.amountCents,
+    returnCents: transfer.returnCents,
+    ...(transfer.offsetCents > 0 ? { offsetCents: transfer.offsetCents } : {}),
+    reference: transfer.reference
+  });
 }

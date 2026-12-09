@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState, useTransition } from 'react';
 import { requeueEmailsAction, resolveAlertAction, resolveStuckAction, type AlertActionResult, type RequeueActionResult } from '@/app/[locale]/(superadmin)/admin/actions';
 import { useToast } from '@/components/ui/toast-provider';
+import { formatCents, type MoneyLocale } from '@/core/finance/money';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { localizedPath } from '@/lib/seo/marketing-routes';
@@ -135,9 +136,21 @@ type InvoiceChoice = 'RETRY' | 'ACCEPTED' | 'ACCEPTED_WITH_ERRORS' | 'REJECTED';
 /**
  * Una devolución o una factura se quedaron sin respuesta: una persona ha mirado en Paycomet o en el proveedor qué pasó y lo dice aquí. Pide el
  * segundo factor reciente; si caducó, lo dice y enlaza a pasarlo otra vez. «Sí devolvió» asienta la devolución sin más prueba que esa persona.
- * Es la única forma de cerrar estas alertas.
+ * Es la única forma de cerrar estas alertas. En una devolución, con el pedido y el importe a la vista, hay que marcar que se ha comprobado en PAYCOMET (Sprint 5.20c3c,
+ * N67): «no se hizo» la vuelve a pedir y, si PAYCOMET sí la había hecho, el dinero saldría dos veces.
  */
-export function StuckResolver({ alertType, id, debtPayment = false }: { alertType: 'REFUND_STUCK' | 'INVOICE_STUCK'; id: number; debtPayment?: boolean }) {
+export function StuckResolver({
+  alertType,
+  id,
+  debtPayment = false,
+  refund = null
+}: {
+  alertType: 'REFUND_STUCK' | 'INVOICE_STUCK';
+  id: number;
+  debtPayment?: boolean;
+  refund?: { order: string; amountCents: number } | null;
+}) {
+  const locale = useLocale() as MoneyLocale;
   const t = useTranslations('admin.alerts');
   const ts = useTranslations('admin.alerts.stuck');
   const router = useRouter();
@@ -149,16 +162,17 @@ export function StuckResolver({ alertType, id, debtPayment = false }: { alertTyp
   const [refundChoice, setRefundChoice] = useState<RefundChoice | null>(null);
   const [invoiceChoice, setInvoiceChoice] = useState<InvoiceChoice | null>(null);
   const [reference, setReference] = useState('');
+  const [checked, setChecked] = useState(false);
   const isRefund = alertType === 'REFUND_STUCK';
-  const ready = isRefund ? refundChoice !== null : invoiceChoice !== null;
+  const ready = isRefund ? refundChoice !== null && checked : invoiceChoice !== null;
 
   const submit = () =>
     startTransition(async () => {
       setFailed(false);
       try {
         let outcome: AlertActionResult;
-        if (isRefund && debtPayment) outcome = await resolveStuckAction({ kind: 'DEBT_REFUND', paymentId: id, refunded: refundChoice === 'REFUNDED' });
-        else if (isRefund) outcome = await resolveStuckAction({ kind: 'REFUND', contributionId: id, refunded: refundChoice === 'REFUNDED' });
+        if (isRefund && debtPayment) outcome = await resolveStuckAction({ kind: 'DEBT_REFUND', paymentId: id, refunded: refundChoice === 'REFUNDED', checkedInPaycomet: checked });
+        else if (isRefund) outcome = await resolveStuckAction({ kind: 'REFUND', contributionId: id, refunded: refundChoice === 'REFUNDED', checkedInPaycomet: checked });
         else if (invoiceChoice === 'RETRY') outcome = await resolveStuckAction({ kind: 'INVOICE_RETRY', invoiceId: id });
         else outcome = await resolveStuckAction({ kind: 'INVOICE_REGISTERED', invoiceId: id, status: invoiceChoice as 'ACCEPTED' | 'ACCEPTED_WITH_ERRORS' | 'REJECTED', providerReference: reference.trim() || null });
         setResult(outcome);
@@ -189,6 +203,11 @@ export function StuckResolver({ alertType, id, debtPayment = false }: { alertTyp
       <summary className="min-h-11 cursor-pointer font-bold text-varsity-navy">{isRefund ? ts('refund.summary') : ts('invoice.summary')}</summary>
       <fieldset className="mt-3 flex flex-col gap-2">
         <legend className="text-sm text-ink-soft">{isRefund ? ts('refund.legend') : ts('invoice.legend')}</legend>
+        {isRefund ? (
+          <p className="text-sm font-semibold text-varsity-navy" data-testid="stuck-refund-facts">
+            {refund ? ts('refund.facts', { order: refund.order, amount: formatCents(refund.amountCents, locale) }) : ts('refund.factsMissing')}
+          </p>
+        ) : null}
         {options.map((option) => (
           <label key={option.value} className="flex min-h-11 items-center gap-2">
             <input
@@ -209,6 +228,13 @@ export function StuckResolver({ alertType, id, debtPayment = false }: { alertTyp
           </label>
         ) : null}
         {isRefund && refundChoice === 'REFUNDED' ? <p className="text-sm text-amber-950">{ts(debtPayment ? 'refund.warningDebt' : 'refund.warning')}</p> : null}
+        {isRefund && refundChoice === 'NOT_REFUNDED' ? <p className="text-sm text-amber-950">{ts('refund.warningNotDone')}</p> : null}
+        {isRefund ? (
+          <label className="flex min-h-11 items-start gap-2 text-sm">
+            <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} className="korum-check korum-check-start" data-testid="stuck-checked" />
+            <span>{ts('refund.checked')}</span>
+          </label>
+        ) : null}
         <button type="button" onClick={submit} disabled={!ready || pending} className={BUTTON} data-testid="stuck-submit">
           {pending ? ts('saving') : ts('save')}
         </button>

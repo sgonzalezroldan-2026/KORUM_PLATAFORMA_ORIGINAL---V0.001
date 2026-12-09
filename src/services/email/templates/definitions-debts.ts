@@ -299,6 +299,10 @@ const paymentChargedBackPayload = z.object({
   order: z.string().regex(/^KE[0-9A-F]{16}$/),
   amountCents: z.number().int().positive(),
   reversedCents: z.number().int().min(0),
+  /** Lo que baja de la transferencia que KORUM tenía que hacer tras revisar un contracargo a favor de la entidad (Sprint 5.20c3c, N35). */
+  reviewOffsetCents: z.number().int().positive().optional(),
+  /** Lo que aún queda por transferir de esas revisiones tras bajarlo: a 0, ya no llegará ninguna transferencia. */
+  reviewPendingCents: z.number().int().min(0).optional(),
   paidAt: z.string().datetime(),
   outstandingCents: z.number().int().min(0),
   blocked: z.boolean().optional(),
@@ -315,17 +319,31 @@ export const debtPaymentChargedBack: TemplateDefinition<z.infer<typeof paymentCh
   build(payload, context): EmailContent {
     const { t } = context;
     const organization = organizationOf(context, 'debt.paymentChargedBack');
-    const values = { amount: context.formatMoney(payload.amountCents), reversed: context.formatMoney(payload.reversedCents), outstanding: context.formatMoney(payload.outstandingCents), date: context.formatDate(payload.paidAt), order: payload.order };
+    const values = {
+      amount: context.formatMoney(payload.amountCents),
+      reversed: context.formatMoney(payload.reversedCents),
+      offset: context.formatMoney(payload.reviewOffsetCents ?? 0),
+      outstanding: context.formatMoney(payload.outstandingCents),
+      date: context.formatDate(payload.paidAt),
+      order: payload.order
+    };
+    // Lo que el aviso dice arriba sale de las cifras: vuelve a deberse (todo o una parte, si otra parte bajó la transferencia de una revisión) o no cambia nada.
+    const reversed = payload.reversedCents > 0;
+    const offset = payload.reviewOffsetCents !== undefined;
+    const preheader = reversed ? (offset ? 'preheaderPartial' : 'preheader') : offset ? 'preheaderOffset' : 'preheaderNothing';
     return {
       subject: t('debt.paymentChargedBack.subject', values),
-      preheader: t('debt.paymentChargedBack.preheader', values),
+      preheader: t(`debt.paymentChargedBack.${preheader}`, values),
       title: t('debt.paymentChargedBack.title'),
       paragraphs: [
         t('debt.paymentChargedBack.body', values),
-        t(payload.reversedCents > 0 ? 'debt.paymentChargedBack.back' : 'debt.paymentChargedBack.nothingBack', values),
+        ...(payload.reversedCents > 0 ? [t('debt.paymentChargedBack.back', values)] : payload.reviewOffsetCents === undefined ? [t('debt.paymentChargedBack.nothingBack', values)] : []),
+        ...(offset ? [t('debt.paymentChargedBack.reviewOffset', values)] : []),
+        ...(offset && payload.reviewPendingCents === 0 ? [t('debt.paymentChargedBack.reviewOffsetNone')] : []),
         ...(payload.blocked ? [t('debt.paymentChargedBack.blocked')] : []),
         ...(payload.fullDeductionOff ? [t('debt.paymentChargedBack.fullDeductionOff')] : []),
-        t('debt.paymentChargedBack.next'),
+        // Volver a pagar solo tiene sentido si algo vuelve a deberse.
+        ...(reversed ? [t('debt.paymentChargedBack.next')] : []),
         ...(payload.general ? [t('debt.generalWhy')] : [])
       ],
       facts: [

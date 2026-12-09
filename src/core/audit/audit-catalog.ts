@@ -87,6 +87,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'payout.auto_delivered',
     'payout.closed_by_charge',
     'payout.closed_by_debt',
+    // La liquidación que esperaba firmas, anulada por la propia base al devolverse o cancelarse su campaña (Sprint 5.20c3c, N83).
+    'payout.cancelled',
     'entity_charge.created',
     'entity_debt.created',
     'entity_debt.collected',
@@ -128,6 +130,12 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'chargeback.case_resolved',
     'chargeback.case_opened_internal',
     'chargeback.case_resolved_internal',
+    // La revisión de un contracargo cerrado que se reclamó a la entidad y la transferencia con la que KORUM le devuelve lo pagado (Sprint 5.20c3c, N35).
+    'chargeback.case_reviewed',
+    'chargeback.review_return_sent',
+    // Un aviso de PAYCOMET revisado a mano y un aviso de devolución repetido, que no se asienta (Sprint 5.20c3c, N48 y N67): solo en la consola.
+    'payment.notice_reviewed',
+    'payment.refund_notice_repeated',
     'payment.partial_refund_reviewed',
     'payment.partial_refund_reviewed_internal',
     'payment.refund_after_settlement',
@@ -385,6 +393,8 @@ export const KORUM_INTERNAL_ACTIONS: readonly string[] = [
   'chargeback.case_opened_internal', 'chargeback.case_resolved_internal',
   // La revisión de una devolución parcial retenida con la nota del Super-Admin (Sprint 5.19c): la entidad ve la otra fila (qué se decidió, sin la nota).
   'payment.partial_refund_reviewed_internal',
+  // Lo que el Super-Admin comprobó en PAYCOMET de un aviso que no se asienta, y el aviso de devolución repetido (Sprint 5.20c3c, N48 y N67): asuntos de KORUM con PAYCOMET.
+  'payment.notice_reviewed', 'payment.refund_notice_repeated',
   // El motivo de «KORUM cubre la pasarela» (Sprint 5.20a2): la entidad ve la otra fila y recibe el motivo por email; aquí se conserva aunque el email se purgue.
   'initiative.gateway_cover_internal',
   'invoice.accepted', 'invoice.rejected', 'invoice.registration_issue', 'invoice.registration_resolved', 'invoice.registration_retry', 'invoice.registration_unknown',
@@ -435,7 +445,7 @@ const TARGET_KEYS = [
   'Initiative', 'Organization', 'EscrowPayout', 'ActivityFundPayout', 'Idea', 'IdeaApproval', 'Contribution', 'Sponsor', 'User', 'Passkey', 'Invoice', 'KybDocument', 'FileAsset', 'GateSession',
   'SupportTicket', 'PrivacyRequest', 'SignerHandover', 'ResizePoll', 'WalletSubscription', 'PlatformSetting', 'PlatformSecret', 'GlobalConfig', 'GlobalCategory', 'MedalTier', 'OpsAlert', 'PricingAlert',
   'Job', 'Console', 'Route', 'SuperadminSession', 'Account', 'TicketPass', 'AuditLog', 'OrganizationMember', 'PaymentOrder', 'PaymentMethodToken', 'WebhookEvent', 'MedalTierConfig', 'Gate',
-  'EscrowPayoutSplit', 'ActivityFundSplit', 'OrganizationSuspension', 'OrganizationExit', 'ChargebackCase', 'EntityDebt'
+  'EscrowPayoutSplit', 'ActivityFundSplit', 'OrganizationSuspension', 'OrganizationExit', 'ChargebackCase', 'EntityDebt', 'ChargebackCaseReview'
 ] as const;
 export type AuditTargetKey = (typeof TARGET_KEYS)[number];
 export const AUDIT_TARGET_KEYS: readonly AuditTargetKey[] = TARGET_KEYS;

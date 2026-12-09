@@ -72,6 +72,10 @@ function payoutSection(sheet: Sheet, data: DossierData, payout: DossierPayoutVie
   sheet.row('labels.payout', String(payout.id));
   // Una venta cerrada por el cargo, o una liquidación cerrada por la deuda (Sprint 5.20c), no envió nada: ni «enviada», ni destino, ni titular, ni fecha de envío.
   const closedByCharge = payout.closedByChargeAt !== null || payout.closedByDebtAt !== null;
+  // Anulada antes de aprobarse porque la campaña se devolvió o se canceló (Sprint 5.20c3c, N83): no se aprobó ni movió dinero, así que no lleva sus cifras.
+  const cancelled = payout.status === 'CANCELLED';
+  // Lo descontado de la hucha (el cargo y la deuda) solo existe con la liquidación aprobada: una que espera firmas o una anulada aún no ha descontado nada.
+  const approved = payout.escrowOutCents !== null;
   sheet.row(
     'labels.status',
     sheet.capital(payout.closedByChargeAt ? t('values.closedByChargeStatus') : payout.closedByDebtAt ? t('values.closedByDebtStatus') : t(`payoutStatuses.${payout.status}`))
@@ -88,17 +92,24 @@ function payoutSection(sheet: Sheet, data: DossierData, payout: DossierPayoutVie
   if (payout.closedByDebtAt) sheet.row('labels.closedByDebt', sheet.moment(payout.closedByDebtAt));
   // Ni la entrega automática ni la venta cerrada por el cargo o por la deuda las pidió nadie.
   if (!payout.autoDeliveredAt && !closedByCharge) sheet.row('labels.requestedAt', sheet.moment(payout.createdAt));
-  sheet.row('labels.approvedAt', sheet.momentOrNotYet(payout.approvedAt));
-  if (!closedByCharge) sheet.row('labels.executedAt', sheet.momentOrNotYet(payout.executedAt));
-  sheet.row('labels.netPaid', sheet.money(payout.netPaidCents));
-  sheet.row('labels.korumFee', sheet.money(payout.korumFeeSettledCents));
+  if (cancelled) {
+    if (payout.cancelledAt) sheet.row('labels.cancelledAt', sheet.moment(payout.cancelledAt));
+    if (payout.cancelReason) sheet.row('labels.cancelReason', t(`cancelReasons.${payout.cancelReason}`));
+  } else {
+    sheet.row('labels.approvedAt', sheet.momentOrNotYet(payout.approvedAt));
+    if (!closedByCharge) sheet.row('labels.executedAt', sheet.momentOrNotYet(payout.executedAt));
+    sheet.row('labels.netPaid', sheet.money(payout.netPaidCents));
+    sheet.row('labels.korumFee', sheet.money(payout.korumFeeSettledCents));
+  }
   // El cargo por las devoluciones que provocó la entidad (Sprint 5.20b2) sale de la hucha al aprobar, en su propia fila: no es pasarela.
-  if (payout.entityChargeDeductedCents > 0) sheet.row('labels.entityChargeDeducted', sheet.money(payout.entityChargeDeductedCents));
-  // Lo que la liquidación descontó de lo que la entidad debía a KORUM (Sprint 5.20c): también sale de la hucha y no es pasarela.
-  if (payout.debtCollectedCents > 0) sheet.row('labels.debtCollected', sheet.money(payout.debtCollectedCents));
+  if (approved && payout.entityChargeDeductedCents > 0) sheet.row('labels.entityChargeDeducted', sheet.money(payout.entityChargeDeductedCents));
+  // Lo que la liquidación descontó de lo que la entidad debía a KORUM (Sprint 5.20c): también sale de la hucha y no es pasarela. Se guarda desde que se pide,
+  // pero hasta aprobarla no se ha descontado nada.
+  if (approved && payout.debtCollectedCents > 0) sheet.row('labels.debtCollected', sheet.money(payout.debtCollectedCents));
   if (payout.autoDeliveredAt) sheet.text(t('autoDeliveryNote'));
   if (payout.closedByChargeAt) sheet.text(t('closedByChargeNote'));
   if (payout.closedByDebtAt) sheet.text(t('closedByDebtNote'));
+  if (cancelled) sheet.text(t('cancelledNote'));
   // Lo que sale de la hucha al aprobar es la suma de las cifras: sin la pasarela, la entidad no podría cuadrar su liquidación.
   if (payout.escrowOutCents !== null) {
     const gatewayCents = payout.escrowOutCents - payout.netPaidCents - payout.korumFeeSettledCents - payout.entityChargeDeductedCents - payout.debtCollectedCents;
@@ -110,9 +121,17 @@ function payoutSection(sheet: Sheet, data: DossierData, payout: DossierPayoutVie
 
   sheet.heading(t('sections.splits'));
   sheet.intro(t('splitsIntro'));
-  // Una venta cerrada por el cargo, o una liquidación cerrada por la deuda, no envía nada: no es un envío que falte.
+  // Una venta cerrada por el cargo, una liquidación cerrada por la deuda o una anulada antes de aprobarse no envían nada: no es un envío que falte.
   if (payout.totalSplits === 0) {
-    const empty = payout.closedByChargeAt ? 'empty.splitsClosedByCharge' : payout.closedByDebtAt ? 'empty.splitsClosedByDebt' : ['PENDING_DOUBLE_CHECK', 'APPROVED'].includes(payout.status) ? 'empty.splits' : 'empty.splitsMissing';
+    const empty = payout.closedByChargeAt
+      ? 'empty.splitsClosedByCharge'
+      : payout.closedByDebtAt
+        ? 'empty.splitsClosedByDebt'
+        : cancelled
+          ? 'empty.splitsCancelled'
+          : ['PENDING_DOUBLE_CHECK', 'APPROVED'].includes(payout.status)
+            ? 'empty.splits'
+            : 'empty.splitsMissing';
     sheet.text(t(empty));
   }
   for (const group of payout.splitSummary) sheet.bullet(t('splitSummaryLine', { status: t(`splitStatuses.${group.status}`), count: group.count, total: sheet.money(group.totalCents) }));
@@ -191,9 +210,11 @@ function ledgerSection(sheet: Sheet, data: DossierData) {
   sheet.intro(t('ledgerIntro.entity'));
   sheet.intro(t('ledgerIntro.entityGap'));
   // El cargo por las devoluciones descontado al liquidar también sale de la hucha y no estaba en la meta (Sprint 5.20b2): se dice, para que la diferencia cuadre.
-  if ((data.payout?.entityChargeDeductedCents ?? 0) > 0) sheet.intro(t('ledgerIntro.entityGapCharge'));
+  // Solo con la liquidación aprobada: una que espera firmas o una anulada aún no ha descontado nada.
+  const approvedPayout = (data.payout?.escrowOutCents ?? null) !== null;
+  if (approvedPayout && (data.payout?.entityChargeDeductedCents ?? 0) > 0) sheet.intro(t('ledgerIntro.entityGapCharge'));
   // Y lo descontado de lo que la entidad debía a KORUM (Sprint 5.20c).
-  if ((data.payout?.debtCollectedCents ?? 0) > 0) sheet.intro(t('ledgerIntro.entityGapDebt'));
+  if (approvedPayout && (data.payout?.debtCollectedCents ?? 0) > 0) sheet.intro(t('ledgerIntro.entityGapDebt'));
   if (data.ledger.movementsOmitted) sheet.text(t('movementsOmitted', { total: data.ledger.totalJournals }));
   else if (data.ledger.movements.length === 0) sheet.text(t('empty.movements'));
   for (const movement of data.ledger.movements) {

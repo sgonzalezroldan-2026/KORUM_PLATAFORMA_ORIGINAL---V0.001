@@ -10,10 +10,11 @@ import { BlockedCopyForm, CancelClosureButton, ClosureForm, SuspendForm } from '
 
 /**
  * La baja operativa en la ficha 360º: con algo pendiente, espera a quedar a 0; ya a 0, los 30 días empiezan en la próxima pasada de la tarea diaria, salvo si
- * la baja la pidió la entidad y sigue suspendida entera (decisión 104): entonces esperan a que el Super-Admin levante la suspensión.
+ * la baja la pidió la entidad y sigue suspendida entera (decisión 104): entonces esperan a que el Super-Admin levante la suspensión. Qué la hace esperar: la deuda o
+ * los contracargos, otra cosa sin ellos (Sprint 5.20c3c, N89), la suspensión o nada (avanza en la próxima pasada).
  */
 const operationalKey = (exit: NonNullable<OrgStandingView['exit']>, entitySuspended: boolean) =>
-  !exit.clear ? 'OPERATIONAL' : exit.origin === 'ENTITY' && entitySuspended ? 'OPERATIONAL_CLEAR_SUSPENDED' : 'OPERATIONAL_CLEAR';
+  exit.debtCents > 0 || exit.openCases > 0 ? 'OPERATIONAL' : !exit.clear ? 'OPERATIONAL_WAITING' : exit.origin === 'ENTITY' && entitySuspended ? 'OPERATIONAL_CLEAR_SUSPENDED' : 'OPERATIONAL_CLEAR';
 
 /**
  * Bloque «Suspensión y cierre» de la ficha 360º (Sprint 5.10d; condiciones para entidades §15.2). Enseña lo que está activo (con el motivo, los hechos y si la
@@ -100,6 +101,25 @@ export function OrgStanding({ organizationId, orgSlug, standing, copyOpen, model
             <p className="text-sm font-semibold" data-testid="standing-exit-cases">
               {t('standing.exit.cases', { count: standing.exit.openCases })}
             </p>
+          ) : null}
+          {standing.exit.operational || standing.exit.status === 'DOWNLOAD_WINDOW' ? (
+            <>
+              {standing.exit.paymentsInFlight > 0 ? (
+                <p className="text-sm" data-testid="standing-exit-in-flight">
+                  {t('standing.exit.reasons.inFlight')}
+                </p>
+              ) : null}
+              {standing.exit.chargesPending > 0 ? (
+                <p className="text-sm" data-testid="standing-exit-charge">
+                  {t('standing.exit.reasons.charge')}
+                </p>
+              ) : null}
+              {standing.exit.pendingMoney ? (
+                <p className="text-sm" data-testid="standing-exit-money">
+                  {t('standing.exit.reasons.money')}
+                </p>
+              ) : null}
+            </>
           ) : null}
           {closureOpen ? <CancelClosureButton organizationId={organizationId} /> : null}
         </div>

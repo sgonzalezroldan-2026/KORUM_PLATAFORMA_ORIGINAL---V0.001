@@ -49,8 +49,11 @@ export const rectifyNameSchema = z
   .strict();
 export type RectifyNameInput = z.infer<typeof rectifyNameSchema>;
 
-/** Alertas que se cierran con una nota de quien las atiende (dinero que solo se arregla con Paycomet): sin ella no se cierran. */
-export const NOTE_CLOSED_ALERT_TYPES = ['PAYOUT_BLOCKED', 'ACTIVITY_FUND_WINDOW'] as const;
+/**
+ * Alertas que se cierran con una nota de quien las atiende (dinero que solo se arregla con Paycomet): sin ella no se cierran. También el aviso de devolución
+ * repetido (Sprint 5.20c3c, N67): no se asienta nada y la nota dice qué se comprobó en PAYCOMET.
+ */
+export const NOTE_CLOSED_ALERT_TYPES = ['PAYOUT_BLOCKED', 'ACTIVITY_FUND_WINDOW', 'REFUND_NOTICE_REPEATED'] as const;
 export const isNoteClosedAlertType = (type: string): boolean => (NOTE_CLOSED_ALERT_TYPES as readonly string[]).includes(type);
 
 export const resolveWithNoteSchema = z.object({ alertId: z.string().trim().min(1).max(40), note: reviewNote }).strict();

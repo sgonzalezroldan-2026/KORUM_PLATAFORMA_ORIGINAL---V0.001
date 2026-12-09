@@ -82,8 +82,11 @@ export const exitIsCancellable = (status: string): boolean => status === 'NOTICE
  */
 export const RUNNING_INITIATIVE_STATUSES = ['FUNDRAISING', 'GOAL_REACHED', 'EXPIRED', 'RESIZE_VOTING', 'REFUNDING'] as const;
 
-/** Cuentas del libro mayor que, con saldo a nombre de la entidad, significan que aún queda dinero por mover. */
-export const ENTITY_MONEY_ACCOUNTS = ['INITIATIVE_ESCROW', 'ORG_PAYABLE', 'ORG_ACTIVITY_FUND', 'SPONSOR_CREDIT_POOL', 'MATCHING_POOL', 'SPONSOR_ENTITY_VAT'] as const;
+/**
+ * Cuentas del libro mayor que, con saldo a nombre de la entidad, significan que aún queda dinero por mover. Desde el Sprint 5.20c3c (N35), también lo que KORUM
+ * aún tiene que transferirle tras revisar un contracargo a su favor: la baja espera a que se lo transfiera.
+ */
+export const ENTITY_MONEY_ACCOUNTS = ['INITIATIVE_ESCROW', 'ORG_PAYABLE', 'ORG_ACTIVITY_FUND', 'SPONSOR_CREDIT_POOL', 'MATCHING_POOL', 'SPONSOR_ENTITY_VAT', 'ORG_REVIEW_RETURNS_PAYABLE'] as const;
 
 /**
  * Qué puede hacer una entidad suspendida (condiciones §15.2, decisión 99): consultar todo, y además, siempre, lo imprescindible para cumplir sus obligaciones
@@ -315,6 +318,12 @@ export interface ExitBalance {
 export const exitBalanceIsClear = (balance: ExitBalance): boolean => balance.debts === 0 && balance.openCases === 0 && balance.paymentsInFlight === 0 && balance.chargesPending === 0;
 /** ¿Hace falta la casilla que reconoce la deuda al pedir la baja? Solo con deuda o con contracargos abiertos que se le puedan reclamar. */
 export const exitNeedsAcknowledgement = (balance: ExitBalance): boolean => balance.debtCents > 0 || balance.openCases > 0;
+/**
+ * Días que una baja sin nada en marcha («baja operativa», o pasados sus 30 días de descarga) puede esperar sin una deuda ni un contracargo que lo explique antes
+ * de que la consola lo vea (alerta `EXIT_WAITING`, Sprint 5.20c3c, N89): un pago de deuda que no termina, un cargo de devoluciones que no nace o dinero que no
+ * se mueve.
+ */
+export const EXIT_WAITING_ALERT_DAYS = 7;
 export const cancelExitSchema = z.object({ confirm: z.literal(true) }).strict();
 
 /** Email general de la entidad: opcional, en minúsculas, con la misma forma que comprueba la base. */

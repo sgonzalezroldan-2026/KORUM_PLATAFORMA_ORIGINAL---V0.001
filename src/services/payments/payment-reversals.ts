@@ -1,4 +1,5 @@
 import { postJournal, reverseJournal } from '@/core/finance/ledger.service';
+import { refundClaimReleasableUntil } from '@/core/finance/refund-costs';
 import { syncPurchaseInvoiceInTx } from '@/services/invoicing/purchase-invoices';
 import { PLEDGE_FEE_REASON } from '@/core/finance/partial-refund-review-rules';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
@@ -17,6 +18,7 @@ import { retireMatchingPool, splitReleasedPool, type PayinToUndo } from './spons
 import { recordStatusChange } from '@/services/audit/status-change-audit';
 import type { RefundCause } from '@/generated/prisma/enums';
 import { closedInitiativeRefundCause, postRefundFeeInTx } from './refund-fee';
+import { payoutHasLeft } from '@/core/payouts/payout-status';
 
 /**
  * Lo que deshace un cobro: reembolsos al medio de pago original y contracargos (Regla 02 §7). El reembolso devuelve siempre el 100 % de
@@ -96,8 +98,8 @@ function withoutRefundedFee(lines: readonly JournalLine[], feeCents: number, con
 /** Estados de iniciativa en los que se reembolsa: la campaña ha fallado o se ha cancelado. */
 const REFUNDABLE_INITIATIVE_STATUSES = new Set(['REFUNDING', 'CANCELLED']);
 
-/** Una liquidación aprobada ya vació la hucha, aunque su ejecución haya fallado y se vaya a reintentar. */
-export const isSettled = (payoutStatus: string | undefined): boolean => payoutStatus !== undefined && payoutStatus !== 'PENDING_DOUBLE_CHECK';
+/** Una liquidación aprobada ya vació la hucha, aunque su ejecución haya fallado y se vaya a reintentar. Una anulada (Sprint 5.20c3c) no: su campaña se devuelve. */
+export const isSettled = (payoutStatus: string | undefined): boolean => payoutHasLeft(payoutStatus);
 
 export type ContributionRow = NonNullable<Awaited<ReturnType<typeof loadContribution>>>;
 
@@ -318,12 +320,12 @@ export async function settleRefundInTx(tx: Db, contributionId: number, occurredA
 }
 
 /**
- * Paycomet confirma que una devolución falló: ya se puede volver a pedir. Solo si el fallo es posterior a la reserva: el aviso atrasado de
- * un intento anterior no dice nada del intento en curso. Sin fecha, la reserva sigue y lo resuelve una persona.
+ * Paycomet confirma que una devolución falló: ya se puede volver a pedir. Solo si el fallo es posterior a la reserva, con 2 minutos de margen por si los dos relojes
+ * no coinciden (N67): el aviso atrasado de un intento anterior no dice nada del intento en curso. Sin fecha, la reserva sigue y lo resuelve una persona.
  */
 export async function clearRefundClaimInTx(tx: Db, order: string, occurredAt: Date | null): Promise<void> {
   if (!occurredAt) return;
-  await tx.contribution.updateMany({ where: { paycometOrder: order, status: 'REFUND_PENDING', refundSendingAt: { lte: occurredAt } }, data: { refundSendingAt: null } });
+  await tx.contribution.updateMany({ where: { paycometOrder: order, status: 'REFUND_PENDING', refundSendingAt: { lte: refundClaimReleasableUntil(occurredAt) } }, data: { refundSendingAt: null } });
 }
 
 export type RefundOutcome = 'REFUNDED' | 'ALREADY_REFUNDED' | 'IN_PROGRESS' | 'REJECTED' | 'UNKNOWN';

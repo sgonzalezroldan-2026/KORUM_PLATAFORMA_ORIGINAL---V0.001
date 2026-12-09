@@ -3,6 +3,7 @@ import { calculateRealRevenueFromLedger } from '@/core/finance/bi-analytics.serv
 import { buildBiInitiativeRow } from '@/core/finance/bi-aggregate';
 import { breachDebtLines } from '@/core/finance/entity-breach-debt-rules';
 import { debtDueAt, type DebtRules } from '@/core/finance/entity-debt-rules';
+import type { JournalLine } from '@/core/finance/ledger-accounts';
 import { getAccountBalance, getTrialBalance, postJournal } from '@/core/finance/ledger.service';
 import { bracketConfigFor, calculateBracketFeeCents } from '@/core/finance/tco.service';
 import { splitVatIncluded } from '@/core/finance/vat';
@@ -18,6 +19,7 @@ import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guar
 import { loadBiFacts, loadGlobalRules } from '@/services/admin/bi-facts';
 import { BreachDebtError, imposeBreachDebt, loadBreachCandidates } from '@/services/admin/entity-breach-debts.service';
 import { adjustEntityDebt } from '@/services/admin/entity-debts-admin.service';
+import { loadRefundCosts } from '@/services/admin/refund-cost-facts';
 import { suspendEntity } from '@/services/admin/entity-standing.service';
 import { setDebtFullDeduction } from '@/services/debts/debt-full-deduction';
 import { loadDebtPaymentResult, startDebtPayment } from '@/services/debts/debt-payments';
@@ -181,6 +183,8 @@ describe('QA-PAY28 · campaña al 0 % con el dinero en otro destino (decisiones 
     expect(commission).toBeGreaterThan(2_000);
     const candidate = async () => (await loadBreachCandidates(db, organizationId)).find((row) => row.initiativeId === campaign.id)?.exemptMisuse;
     expect(await candidate()).toEqual({ commissionCents: commission, imposedCents: 0, capCents: commission });
+    // N79: la comisión de las campañas conseguidas que la portada compara con el coste de devolver no cuenta la de un incumplimiento, ni su rebaja.
+    const achievedBefore = (await loadRefundCosts(db)).achievedCommissionCents;
 
     const { actor: admin } = await verifiedSuperadmin(db, new Date(), 'debt.breach');
     const misuse = (amountCents: number, knownDebts: number) => ({ initiativeId: campaign.id, reason: 'EXEMPT_PURPOSE_MISUSE', amountCents, explanation: EXPLANATION, knownDebts });
@@ -195,6 +199,9 @@ describe('QA-PAY28 · campaña al 0 % con el dinero en otro destino (decisiones 
     const now = new Date();
     const first = await impose(half, now);
     expect(first).toMatchObject({ amountCents: half, kind: 'COMMISSION', reason: 'EXEMPT_PURPOSE_MISUSE', invoice: 'ISSUED' });
+    // N80: la deuda bloquea la campaña sin cambiar su fecha (la purga de las lecturas de la portería la lee).
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: campaign.id } })).updatedAt).toEqual(campaign.updatedAt);
+    expect((await loadRefundCosts(db)).achievedCommissionCents).toBe(achievedBefore);
     const debt = await db.entityDebt.findUniqueOrThrow({ where: { id: first.debtId } });
     expect(debt).toMatchObject({ origin: 'BREACH', initiativeId: campaign.id, breachKind: 'COMMISSION', breachReason: 'EXEMPT_PURPOSE_MISUSE', breachExplanation: EXPLANATION, breachCapCents: commission, originalCents: half, outstandingCents: half, settledAt: null });
     expect(debt.dueAt).toEqual(debtDueAt(now, RULES));
@@ -239,6 +246,7 @@ describe('QA-PAY28 · campaña al 0 % con el dinero en otro destino (decisiones 
     const writtenOff = await db.entityDebtMovement.findFirstOrThrow({ where: { debtId: second.id, kind: 'WRITTEN_OFF' } });
     expect(await linesOf(writtenOff.journalId!)).toEqual({ 'DEBIT:ORG_DEBT_WRITE_OFFS': 500, 'CREDIT:ORG_BREACH_RECEIVABLE': 500 });
     expect(await candidate()).toEqual({ commissionCents: commission, imposedCents: commission - 1_000, capCents: 1_000 });
+    expect((await loadRefundCosts(db)).achievedCommissionCents).toBe(achievedBefore);
 
     // La conciliación diaria cuadra el libro mayor con lo que queda de las deudas.
     expect((await getAccountBalance(db, 'ORG_BREACH_RECEIVABLE', { organizationId })).balanceCents).toBe(commission - 1_000 - 500);
@@ -398,6 +406,25 @@ describe('QA-PAY28 · otro incumplimiento: una penalización (decisión 196)', (
           });
         })
       ).rejects.toThrow(/EntityDebt_breach_check/);
+    }
+    // N80: cada tipo, su cuenta de ingreso. Una comisión con el asiento de una penalización, una comisión sin su cuota de IVA, una penalización con IVA o un
+    // asiento con otra cuenta no pasan, aunque el asiento sea de la entidad y cargue lo que debe.
+    const wrongLines: Array<['COMMISSION' | 'PENALTY', JournalLine[]]> = [
+      ['COMMISSION', breachDebtLines({ kind: 'PENALTY', organizationId, amountCents: 1_210 })],
+      ['COMMISSION', [{ account: 'ORG_BREACH_RECEIVABLE', direction: 'DEBIT', amountCents: 1_210 }, { account: 'KORUM_REVENUE_BRACKET', direction: 'CREDIT', amountCents: 1_210 }]],
+      ['PENALTY', breachDebtLines({ kind: 'COMMISSION', organizationId, amountCents: 1_210 })],
+      ['PENALTY', [{ account: 'ORG_BREACH_RECEIVABLE', direction: 'DEBIT', amountCents: 1_210 }, { account: 'KORUM_REVENUE_PENALTY', direction: 'CREDIT', amountCents: 1_110 }, { account: 'ORG_DEBT_WRITE_OFFS', direction: 'CREDIT', amountCents: 100 }]]
+    ];
+    for (const [breachKind, lines] of wrongLines) {
+      const breachReason = breachKind === 'COMMISSION' ? 'EXEMPT_PURPOSE_MISUSE' : 'OTHER_BREACH';
+      await expect(
+        db.$transaction(async (tx) => {
+          const { journal } = await postJournal(tx as unknown as Db, { idempotencyKey: uniqueId('breach-cuenta'), kind: 'ENTITY_BREACH_DEBT', description: 'Cuenta de ingreso equivocada', organizationId, initiativeId: initiative.id, occurredAt: now, lines: lines.map((line) => ({ ...line, organizationId })) });
+          await tx.entityDebt.create({
+            data: { organizationId, initiativeId: initiative.id, origin: 'BREACH', originalCents: 1_210, outstandingCents: 1_210, noticeAt: now, dueAt: due, originalDueAt: due, originalFullCollectionAt: new Date(now.getTime() + 60 * DAY), breachKind, breachReason, breachExplanation: EXPLANATION, breachJournalId: journal.id, breachCapCents: breachKind === 'COMMISSION' ? 5_000 : null }
+          });
+        })
+      ).rejects.toThrow(/cuenta de ingreso de su tipo/);
     }
     // Una deuda que no es por incumplimiento tampoco guarda un tope: sin motivo, la comparación ya no da NULL y la regla no la deja pasar (primera revisión
     // del 5.20c3). Con los triggers en modo réplica, que también apagan las claves foráneas, solo responde la regla.

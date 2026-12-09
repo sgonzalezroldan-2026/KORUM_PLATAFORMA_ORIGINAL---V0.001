@@ -11,6 +11,6 @@ export const entityLifecycleHandler: JobHandler = async ({ db, now, batchSize })
   return {
     processed,
     hasMore: false,
-    detail: { noticesEnded: result.noticesEnded, operational: result.operational, downloadWindows: result.downloadWindows, closed: result.closed, fundAlerts: result.fundAlerts, autoRefunds: result.autoRefunds, debtNotices: result.debtNotices, debtAlerts: result.debtAlerts, errors: result.errors }
+    detail: { noticesEnded: result.noticesEnded, operational: result.operational, downloadWindows: result.downloadWindows, closed: result.closed, fundAlerts: result.fundAlerts, autoRefunds: result.autoRefunds, debtNotices: result.debtNotices, debtAlerts: result.debtAlerts, exitWaiting: result.exitWaiting, errors: result.errors }
   };
 };

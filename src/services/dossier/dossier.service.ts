@@ -20,6 +20,7 @@ import { entityContributionTypeOf } from './dossier-kinds';
 import { afterPayout, allocationKeptAfterPayout, keptAfterPayout, matchingStillInEscrow } from './dossier-raised';
 import { loadContributionEvidence } from './dossier-chargeback';
 import { ACTIVITY_FUND_ACTIONS, loadDossierAudit, loadDossierEmails, loadDossierLedger, loadDossierSignatures, sumLedgerEntries, type OwnEntries } from './dossier-loaders';
+import { payoutHasLeft } from '@/core/payouts/payout-status';
 
 /**
  * Expediente exportable de una aportación, una campaña o una liquidación (Sprint 5.8b). Solo lectura: reúne lo que ya está guardado (cobro, asientos del
@@ -85,7 +86,7 @@ async function loadInitiative(db: Db, scope: DossierScope, initiativeId: number)
   // misma (una renovación colocada en su campaña de referencia): quien tiene una asignación vigente ya no cuenta por su cobro (`MOVED`), así que no se
   // suma dos veces. Y cuenta también la asignación que se cerró con la campaña ya liquidada (el cobro del comercio se devolvió o se contracargó después):
   // ese dinero ya se había enviado, lo asumió KORUM y lo recaudado no bajó. Antes de liquidar, cerrar una asignación sí saca su dinero de la hucha.
-  const settled = payout !== null && payout.status !== 'PENDING_DOUBLE_CHECK';
+  const settled = payoutHasLeft(payout?.status);
   const allocated = await db.sponsorAllocation.groupBy({
     by: ['sponsorId'],
     where: { initiativeId, OR: [{ withdrawnAt: null }, ...(settled ? [allocationKeptAfterPayout(initiativeId)] : [])] },
@@ -162,7 +163,7 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
     where: { id: payoutId },
     select: {
       id: true, destinationType: true, beneficiaryName: true, beneficiaryIbanLast4: true, beneficiaryIbanBank: true, providerInvoiceFileId: true, purposeConfirmedAt: true, autoDeliveredAt: true, closedByChargeAt: true, closedByDebtAt: true, debtCollectedCents: true, netPaidCents: true, korumFeeSettledCents: true,
-      status: true, createdAt: true, approvedAt: true, executedAt: true
+      status: true, createdAt: true, approvedAt: true, executedAt: true, cancelledAt: true, cancelReason: true
     }
   });
   const summary = await db.escrowPayoutSplit.groupBy({ by: ['status'], where: { payoutId }, _count: { _all: true }, _sum: { amountCents: true } });
@@ -182,6 +183,8 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
     iban: row.beneficiaryIbanLast4 ? { bank: row.beneficiaryIbanBank, last4: row.beneficiaryIbanLast4 } : null,
     hasProviderInvoice: row.providerInvoiceFileId !== null, purposeConfirmedAt: row.purposeConfirmedAt, autoDeliveredAt: row.autoDeliveredAt, closedByChargeAt: row.closedByChargeAt, closedByDebtAt: row.closedByDebtAt, entityChargeDeductedCents, debtCollectedCents: row.debtCollectedCents, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, status: row.status, createdAt: row.createdAt,
     approvedAt: row.approvedAt, executedAt: row.executedAt, escrowOutCents,
+    cancelledAt: row.cancelledAt,
+    cancelReason: row.cancelReason === 'CAMPAIGN_REFUNDED' || row.cancelReason === 'CAMPAIGN_CANCELLED' ? row.cancelReason : null,
     splits: splits.map((split) => ({ contributionId: split.contributionId, chargedAt: split.contribution.createdAt, amountCents: split.amountCents, status: split.status, executedAt: split.executedAt })),
     splitSummary: summary.map((group) => ({ status: group.status, count: group._count._all, totalCents: toSafeNumber(group._sum.amountCents) })).sort((a, b) => a.status.localeCompare(b.status)),
     totalSplits: summary.reduce((sum, group) => sum + group._count._all, 0)

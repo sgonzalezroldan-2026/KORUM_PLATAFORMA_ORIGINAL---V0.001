@@ -289,6 +289,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   kind: null,
   resolvableId: null,
   debtPayment: false,
+  stuckRefund: null,
   heldRefundId: null,
   requeueTemplate: null,
   figures: null,

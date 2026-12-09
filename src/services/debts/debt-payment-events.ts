@@ -1,3 +1,5 @@
+import { flagRepeatedRefundNoticeInTx, isRepeatedRefundNoticeInTx } from '@/services/payments/repeated-refund-notice';
+import { offsetAgainstReview, reviewPendingCents, reviewReturnAlertKey } from '@/core/finance/chargeback-case-review-rules';
 import { chargebackFeeLines } from '@/core/finance/chargeback-review-rules';
 import {
   allocateDebtPayment,
@@ -10,8 +12,8 @@ import {
 import { postJournal } from '@/core/finance/ledger.service';
 import { bpsOf } from '@/core/finance/money';
 import { gatewayFeeLines } from '@/core/finance/payment-journals';
-import { refundFeeLines } from '@/core/finance/refund-costs';
-import { raiseAlert } from '@/core/jobs/ops-alerts';
+import { refundClaimReleasableUntil, refundFeeLines } from '@/core/finance/refund-costs';
+import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
 import type { Db } from '@/lib/db';
 import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
 import { loadChargebackFee } from '@/services/admin/chargeback-delivery';
@@ -188,6 +190,8 @@ export async function settleDebtPaymentRefundInTx(tx: Db, paymentId: number, occ
 
 async function confirmDebtPaymentRefundInTx(tx: Db, notification: PaymentNotification, occurredAt: Date, processedAt: Date): Promise<void> {
   const payment = await lockedPayment(tx, notification.order, processedAt, 'Devolución');
+  // Un segundo aviso de devolución de lo que sobró, con otro identificador: no se asienta y se revisa a mano (N67).
+  if (await isRepeatedRefundNoticeInTx(tx, notification)) return flagRepeatedRefundNoticeInTx(tx, notification, payment.organizationId, processedAt);
   assertSameCharge(payment, notification, 'Devolución', payment.excessCents);
   await settleDebtPaymentRefundInTx(tx, payment.id, occurredAt, processedAt);
 }
@@ -208,7 +212,7 @@ export async function chargebackRefundNotMadeInTx(tx: Db, paymentId: number): Pr
  */
 async function clearDebtPaymentRefundClaimInTx(tx: Db, order: string, occurredAt: Date | null): Promise<void> {
   if (!occurredAt) return;
-  const { count } = await tx.entityDebtPayment.updateMany({ where: { paycometOrder: order, excessRefundedAt: null, refundSendingAt: { lte: occurredAt } }, data: { refundSendingAt: null } });
+  const { count } = await tx.entityDebtPayment.updateMany({ where: { paycometOrder: order, excessRefundedAt: null, refundSendingAt: { lte: refundClaimReleasableUntil(occurredAt) } }, data: { refundSendingAt: null } });
   if (count === 0) return;
   const payment = await tx.entityDebtPayment.findUniqueOrThrow({ where: { paycometOrder: order }, select: { id: true, status: true } });
   if (payment.status === 'CHARGEBACK') await chargebackRefundNotMadeInTx(tx, payment.id);
@@ -226,12 +230,16 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
   assertSameCharge(payment, notification, 'Contracargo', chargedBackCents);
   const lostRefundCents = netOfRefund ? 0 : excessRefundedCents;
   await lockOutstandingDebts(tx, payment.organizationId, processedAt);
+  // También las deudas que pagó y ya están saldadas (una revisada a favor de la entidad lo está), antes que la entidad: el mismo orden que la revisión del caso
+  // (deuda y después entidad), para que las dos nunca se esperen una a otra.
+  const paid = await tx.entityDebtMovement.findMany({ where: { debtPaymentId: payment.id, kind: 'PANEL_PAYMENT' }, orderBy: { id: 'asc' }, select: { debtId: true, amountCents: true, debt: { select: { origin: true } } } });
+  const paidDebtIds = [...new Set(paid.map((movement) => movement.debtId))];
+  if (paidDebtIds.length > 0) await tx.entityDebt.updateMany({ where: { id: { in: paidDebtIds }, settledAt: { not: null } }, data: { updatedAt: processedAt } });
   // Con la fila de la entidad bloqueada (después de las deudas, el mismo orden que el cobro): el cierre de la tarea diaria la bloquea antes de comprobar que no
   // queda nada pendiente, así que o este contracargo ve la entidad ya cerrada o el cierre ve la deuda que vuelve y espera.
   await tx.organization.updateMany({ where: { id: payment.organizationId }, data: { updatedAt: processedAt } });
   const entityClosed = (await tx.organization.findUniqueOrThrow({ where: { id: payment.organizationId }, select: { archivedAt: true } })).archivedAt !== null;
-  const paid = await tx.entityDebtMovement.findMany({ where: { debtPaymentId: payment.id, kind: 'PANEL_PAYMENT' }, orderBy: { id: 'asc' }, select: { debtId: true, amountCents: true, debt: { select: { origin: true } } } });
-  const reversed: DebtPaymentAllocation['allocations'] = paid.map((movement) => ({ debtId: movement.debtId, origin: movement.debt.origin, cents: movement.amountCents }));
+  const { revived: reversed, reviewOffsetCents, reviewPendingCents: reviewLeftCents } = await offsetReviewedDebtsInTx(tx, paid, processedAt);
   const excessPendingCents = payment.excessCents - excessRefundedCents;
   // Lo que sobraba y no se había devuelto ya no se devuelve: el banco lo retiró entero. Si su devolución ya se había pedido, la reserva se queda: PAYCOMET
   // pudo hacerla, y su respuesta (o el Super-Admin, tras mirarlo) dirá si también lo pierde KORUM (`settleDebtPaymentRefundInTx`).
@@ -248,7 +256,7 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
     description: entityClosed
       ? `Contracargo del pago de deuda ${payment.paycometOrder} con la entidad ya cerrada: lo pierde KORUM`
       : `Contracargo del pago de deuda ${payment.paycometOrder}: la deuda vuelve a como estaba`,
-    lines: debtPaymentChargebackLines(payment.organizationId, { amountCents: chargedBackCents, reversed, excessPendingCents, excessRefundedCents: lostRefundCents, entityClosed })
+    lines: debtPaymentChargebackLines(payment.organizationId, { amountCents: chargedBackCents, reversed, excessPendingCents, excessRefundedCents: lostRefundCents, entityClosed, reviewOffsetCents })
   });
   if (reversed.length > 0 && !entityClosed) {
     await tx.entityDebtMovement.createMany({
@@ -259,7 +267,10 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
   if (feeCents > 0) {
     await postJournal(tx, { ...scope, idempotencyKey: `payment:chargeback-fee:debt:${payment.id}`, kind: 'CHARGEBACK_FEE', description: `Tasa de PAYCOMET por el contracargo de ${payment.paycometOrder}`, lines: chargebackFeeLines(payment.organizationId, feeCents) });
   }
-  const reversedCents = reversed.reduce((sum, part) => sum + part.cents, 0);
+  // Lo que vuelve a deberse (con la entidad ya cerrada, nada: lo pierde KORUM, `lostPaidCents`, N87) y lo que baja de lo que KORUM le tenía que transferir.
+  const backCents = reversed.reduce((sum, part) => sum + part.cents, 0);
+  const reversedCents = entityClosed ? 0 : backCents;
+  const lostPaidCents = entityClosed ? backCents : 0;
   // Lo que cambió este pago al cobrarse, tal como quedó en su auditoría (no lo que cambiaron después otro pago o una liquidación). Si levantó sola una suspensión
   // por deuda vencida, no vuelve sola: lo decide el Super-Admin, que lo ve en la alerta. Si quitó «Descontad toda la deuda» al saldarla, tampoco vuelve sola:
   // es una petición de quien firma, con su segundo factor; la alerta y el email lo dicen para que la puedan volver a pedir.
@@ -275,11 +286,11 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
       organizationId: payment.organizationId,
       targetType: 'EntityDebtPayment',
       targetId: String(payment.id),
-      detail: { order: payment.paycometOrder, amountCents: payment.amountCents, chargedBackCents, reversedCents, excessRefundedCents, lostRefundCents, refundInFlight, feeCents, liftedSuspensions: lifted, fullDeductionOff, entityClosed }
+      detail: { order: payment.paycometOrder, amountCents: payment.amountCents, chargedBackCents, reversedCents, reviewOffsetCents, lostPaidCents, excessRefundedCents, lostRefundCents, refundInFlight, feeCents, liftedSuspensions: lifted, fullDeductionOff, entityClosed }
     },
     processedAt
   );
-  if (!entityClosed) await queueDebtPaymentChargebackNotice(tx, { id: payment.id, organizationId: payment.organizationId, paycometOrder: payment.paycometOrder, amountCents: payment.amountCents, reversedCents, paidAt: payment.completedAt ?? payment.createdAt, fullDeductionOff }, processedAt);
+  if (!entityClosed) await queueDebtPaymentChargebackNotice(tx, { id: payment.id, organizationId: payment.organizationId, paycometOrder: payment.paycometOrder, amountCents: payment.amountCents, reversedCents, reviewOffsetCents, reviewPendingCents: reviewLeftCents, paidAt: payment.completedAt ?? payment.createdAt, fullDeductionOff }, processedAt);
   await tx.auditLog.create({
     data: {
       actorType: 'WEBHOOK',
@@ -287,9 +298,46 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
       action: 'entity_debt.payment_charged_back',
       targetType: 'EntityDebtPayment',
       targetId: String(payment.id),
-      metadataJson: { amountCents: payment.amountCents, chargedBackCents, reversedCents, excessPendingCents, excessRefundedCents, lostRefundCents, refundInFlight, feeCents, liftedSuspensions: lifted, fullDeductionOff, entityClosed }
+      metadataJson: { amountCents: payment.amountCents, chargedBackCents, reversedCents, reviewOffsetCents, lostPaidCents, excessPendingCents, excessRefundedCents, lostRefundCents, refundInFlight, feeCents, liftedSuspensions: lifted, fullDeductionOff, entityClosed }
     }
   });
+}
+
+/**
+ * Lo que el contracargo de un pago de deuda devuelve a la entidad por su banco, deuda a deuda: si esa deuda ya se revisó a favor de la entidad y KORUM aún no
+ * le ha transferido lo que pagó (Sprint 5.20c3c, N35), primero baja esa transferencia (la entidad lo recuperaría dos veces) y solo el resto vuelve a deberse.
+ * Esas deudas ya están bloqueadas: quien llama las bloquea antes que la entidad (una revisada ya no se debe y `lockOutstandingDebts` no la bloquea), como quien
+ * marca hecha la transferencia.
+ */
+async function offsetReviewedDebtsInTx(
+  tx: Db,
+  paid: ReadonlyArray<{ debtId: number; amountCents: number; debt: { origin: DebtPaymentAllocation['allocations'][number]['origin'] } }>,
+  now: Date
+): Promise<{ revived: DebtPaymentAllocation['allocations']; reviewOffsetCents: number; reviewPendingCents: number }> {
+  const debtIds = [...new Set(paid.map((movement) => movement.debtId))];
+  const reviews = debtIds.length === 0 ? [] : await tx.chargebackCaseReview.findMany({ where: { debtId: { in: debtIds }, outcome: 'IN_FAVOR', returnedAt: null }, select: { id: true, debtId: true, caseId: true, returnCents: true, returnOffsetCents: true, returnedAt: true } });
+  const pending = new Map(reviews.map((review) => [review.debtId, { review, cents: reviewPendingCents(review), offset: 0 }]));
+  const revived: DebtPaymentAllocation['allocations'] = [];
+  for (const movement of paid) {
+    const open = pending.get(movement.debtId);
+    const { offsetCents, revivedCents } = offsetAgainstReview(movement.amountCents, open?.cents ?? 0);
+    if (open) {
+      open.cents -= offsetCents;
+      open.offset += offsetCents;
+    }
+    if (revivedCents > 0) revived.push({ debtId: movement.debtId, origin: movement.debt.origin, cents: revivedCents });
+  }
+  let reviewOffsetCents = 0;
+  let reviewPendingCentsLeft = 0;
+  for (const { review, cents, offset } of pending.values()) {
+    if (offset === 0) continue;
+    reviewOffsetCents += offset;
+    reviewPendingCentsLeft += cents;
+    await tx.chargebackCaseReview.update({ where: { id: review.id }, data: { returnOffsetCents: { increment: offset } } });
+    if (cents === 0) await resolveAlert(tx, reviewReturnAlertKey(review.id), now);
+    else await tx.opsAlert.updateMany({ where: { dedupeKey: reviewReturnAlertKey(review.id), status: 'OPEN' }, data: { detailJson: { reviewId: review.id, caseId: review.caseId, debtId: review.debtId, returnCents: review.returnCents, pendingCents: cents }, lastSeenAt: now } });
+  }
+  return { revived, reviewOffsetCents, reviewPendingCents: reviewPendingCentsLeft };
 }
 
 /** Lo que cambió un pago al cobrarse, según la auditoría de su cobro (`entity_debt.payment_completed`): las suspensiones que levantó y si quitó la marca. */

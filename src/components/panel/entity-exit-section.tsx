@@ -45,6 +45,8 @@ export interface ExitBalanceState {
   inFlight: boolean;
   /** Una venta devuelta o cancelada cuyo cargo por las devoluciones aún no ha nacido: no se dice «no debéis nada» hasta que nazca y se vea. */
   chargesPending: boolean;
+  /** Con la baja abierta y a 0, aún queda algo en marcha o dinero por mover a nombre de la entidad: la baja espera a que termine (Sprint 5.20c3c, N89). */
+  pendingMoney: boolean;
   /** La deuda más antigua (`DE-n`), para que «Pedir un acuerdo» llegue al buzón prioritario ya con ella citada; `null` sin deuda. */
   agreementReference: string | null;
   /** Debe algo o tiene contracargos abiertos: pedir la baja exige reconocerlo. */
@@ -125,7 +127,7 @@ export function EntityExitSection({ orgSlug, state, canAct, email }: { orgSlug: 
       <p className="font-semibold text-ink" data-testid="entity-exit-current">
         {state.status === 'NONE'
           ? t('current.NONE')
-          : t(`current.${state.origin === 'KORUM_CLOSURE' ? 'CLOSURE' : 'ENTITY'}.${state.operational === true ? (state.certificateHref ? 'OPERATIONAL_CLEAR' : 'OPERATIONAL') : state.status}`, { date: state.downloadEndsLabel ?? '' })}
+          : t(`current.${state.origin === 'KORUM_CLOSURE' ? 'CLOSURE' : 'ENTITY'}.${state.operational === true ? operationalKey(state) : state.status}`, { date: state.downloadEndsLabel ?? '' })}
       </p>
       {state.status === 'NONE' ? <p className="text-sm text-ink-soft">{t('help')}</p> : null}
       {balance && (state.status !== 'NONE' || balance.needsAcknowledgement || balance.inFlight || balance.chargesPending) ? (
@@ -191,6 +193,16 @@ export function EntityExitSection({ orgSlug, state, canAct, email }: { orgSlug: 
 
 const linkClass = 'inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline underline-offset-4';
 
+/**
+ * En «baja operativa», qué la hace esperar (Sprint 5.20c3c, N89): lo que debe o sus contracargos; sin ellos, algo que aún se mueve (el bloque de abajo dice qué);
+ * a 0, la suspensión de toda la entidad (una baja pedida por ella no abre los 30 días suspendida, decisión 104) o nada.
+ */
+function operationalKey(state: ExitSectionState): string {
+  if (state.balance?.needsAcknowledgement === true) return 'OPERATIONAL';
+  if (!state.certificateHref) return 'OPERATIONAL_WAITING';
+  return state.origin === 'ENTITY' && state.suspended === true ? 'OPERATIONAL_CLEAR_SUSPENDED' : 'OPERATIONAL_CLEAR';
+}
+
 /** Lo que la entidad tiene pendiente con KORUM, con dónde pagarlo y cómo pedir un acuerdo; a 0 y con la baja abierta, el certificado de saldo cero. */
 function ExitBalanceBlock({ orgSlug, balance, leaving, certificateHref }: { orgSlug: string; balance: ExitBalanceState; leaving: boolean; certificateHref: string | null }) {
   const t = useTranslations('panel.settings.exit.balance');
@@ -207,8 +219,9 @@ function ExitBalanceBlock({ orgSlug, balance, leaving, certificateHref }: { orgS
       {!pending && !balance.inFlight && !balance.chargesPending ? <p>{t('clear')}</p> : null}
       {balance.inFlight ? <p>{t(leaving ? 'inFlight' : 'inFlightBefore')}</p> : null}
       {balance.chargesPending ? <p data-testid="entity-exit-balance-charge">{t(leaving ? 'chargePending' : 'chargePendingBefore')}</p> : null}
+      {balance.pendingMoney ? <p data-testid="entity-exit-balance-money">{t('pendingMoney')}</p> : null}
       {pending ? <p data-testid="entity-exit-balance-waits">{t(leaving ? 'waits' : 'waitsBefore')}</p> : null}
-      {pending || leaving ? <p className="text-ink-soft">{t(pending || balance.inFlight || balance.chargesPending ? 'keep' : 'keepAfter')}</p> : null}
+      {pending || leaving ? <p className="text-ink-soft">{t(pending || balance.inFlight || balance.chargesPending || balance.pendingMoney ? 'keep' : 'keepAfter')}</p> : null}
       {pending ? (
         <div className="flex flex-wrap gap-x-4">
           {balance.debtLabel ? (

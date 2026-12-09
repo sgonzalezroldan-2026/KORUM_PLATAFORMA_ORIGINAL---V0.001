@@ -136,7 +136,10 @@ export interface DossierPayoutView {
    * cobró de deudas anteriores por cargos (Sprint 5.20c); 0 si no hay cargo o aún no se ha aprobado.
    */
   entityChargeDeductedCents: number;
-  /** Lo que la liquidación descontó de las deudas de la entidad con KORUM (Sprint 5.20c), como lo guarda la liquidación. */
+  /**
+   * Lo que la liquidación descuenta de las deudas de la entidad con KORUM (Sprint 5.20c), como lo guarda la liquidación desde que se pide: solo se ha descontado
+   * de verdad si está aprobada (`escrowOutCents !== null`); una que espera firmas o una anulada aún no ha descontado nada.
+   */
   debtCollectedCents: number;
   netPaidCents: number;
   korumFeeSettledCents: number;
@@ -144,6 +147,9 @@ export interface DossierPayoutView {
   createdAt: Date;
   approvedAt: Date | null;
   executedAt: Date | null;
+  /** Solo en una liquidación anulada (Sprint 5.20c3c, N83): cuándo la anuló la base y por qué se devolvió o se canceló su campaña. */
+  cancelledAt: Date | null;
+  cancelReason: 'CAMPAIGN_REFUNDED' | 'CAMPAIGN_CANCELLED' | null;
   /**
    * Lo que salió de la hucha al aprobarse (debe de `INITIATIVE_ESCROW` en su asiento de aprobación): el importe para el proyecto, la comisión de KORUM, el
    * cargo por las devoluciones descontado y el coste de la pasarela incluido en la meta. `null` si aún no se ha aprobado.

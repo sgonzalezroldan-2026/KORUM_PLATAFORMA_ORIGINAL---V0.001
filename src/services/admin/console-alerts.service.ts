@@ -25,7 +25,15 @@ export type ResolveAlertResult = { status: 'RESOLVED' } | { status: 'NOT_OPEN' }
  */
 // Un contracargo en revisión (Sprint 5.19b) se cierra solo al cerrar su caso en «Contracargos», con su asiento y su aviso a la entidad. La devolución de lo que
 // sobró de un pago de deuda (Sprint 5.20c2) tiene su propio objetivo, el pago.
-const RESOLVED_BY_THEIR_CASE: Readonly<Record<string, readonly string[]>> = { REFUND_STUCK: ['Contribution', 'EntityDebtPayment'], INVOICE_STUCK: ['Invoice'], CHARGEBACK_IN_REVIEW: ['ChargebackCase'] };
+// La transferencia que KORUM debe a una entidad tras revisar un contracargo a su favor (Sprint 5.20c3c) se cierra al marcarla hecha en «Contracargos».
+const RESOLVED_BY_THEIR_CASE: Readonly<Record<string, readonly string[]>> = {
+  REFUND_STUCK: ['Contribution', 'EntityDebtPayment'],
+  INVOICE_STUCK: ['Invoice'],
+  CHARGEBACK_IN_REVIEW: ['ChargebackCase'],
+  CHARGEBACK_REVIEW_RETURN_PENDING: ['ChargebackCaseReview'],
+  // Un aviso de PAYCOMET sin asentar se cierra solo al asentarse o al darlo por revisado (Sprint 5.20c3c, N48): cerrarlo a mano volvía a abrirlo al día siguiente.
+  PAYMENT_NOTICE_STUCK: ['WebhookEvent']
+};
 
 /** El número del caso que cierra la alerta (una devolución, una factura o un contracargo), o `null` si se cierra con el botón de siempre. La consola lo usa para su enlace o su formulario. */
 export function resolvableIdOf(alert: { type: string; targetType: string | null; targetId: string | null }): number | null {

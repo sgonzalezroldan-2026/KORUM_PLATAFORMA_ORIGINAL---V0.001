@@ -125,6 +125,9 @@ const SAMPLES: Record<string, unknown> = {
   // Contracargo de algo ya liquidado (Sprint 5.19b, decisión 53): a quienes firman, sin datos de quien pagó.
   'chargeback.caseOpened': { caseId: 12, initiativeId: 7, amountCents: 2_500, chargedAt: '2026-10-02T10:00:00.000Z' },
   'chargeback.caseResolved': { caseId: 12, initiativeId: 7, outcome: 'CLAIMED_FROM_ENTITY', amountCents: 2_500, reason: 'EVENT_NOT_HELD', explanation: 'El evento anunciado para el 4 de octubre no se celebró y no se avisó a las familias.' },
+  // Revisión de un contracargo cerrado (Sprint 5.20c3c, N35): a quienes firman y al email general.
+  'chargeback.caseReviewed': { caseId: 12, debtId: 9, initiativeId: 7, outcome: 'IN_FAVOR', explanation: 'La entidad ha demostrado que el evento se celebró en la fecha anunciada.', forgivenCents: 1_500, returnCents: 1_000, debtOutstandingCents: 0, outstandingCents: 0 },
+  'chargeback.reviewReturnSent': { caseId: 12, debtId: 9, initiativeId: 7, amountCents: 1_000, reference: 'KORUM-CB-12' },
   // Deudas de la entidad (Sprint 5.20c, decisiones 190 a 194): a quienes firman y al email general, sin datos de quien pagó.
   'debt.created': { debtId: 9, initiativeId: 7, origin: 'REFUND_CHARGE', amountCents: 3_210, dueAt: '2027-01-03T22:59:00.000Z' },
   'debt.reminder': { debtId: 9, initiativeId: 7, origin: 'REFUND_CHARGE', amountCents: 3_210, dueAt: '2027-01-03T22:59:00.000Z', daysLeft: 7 },
@@ -238,7 +241,52 @@ describe('Sprint 5.19b · contracargo de algo ya liquidado', () => {
         expect(closed.subject, `${outcome}:${locale}`).toContain('CB-12');
         expect(closed.text, `${outcome}:${locale}`).not.toContain('7.6');
       }
+      // Solo se vuelve a revisar lo que se reclamó a la entidad: ganado o asumido por KORUM, no se ofrece.
+      expect((await render('chargeback.caseResolved', 'es', { payload: { caseId: 12, initiativeId: 7, outcome, amountCents: 2_500, explanation: 'Explicación suficiente para la entidad.' } })).text, outcome).not.toContain('se revise de nuevo');
     }
+  });
+
+  it('revisión que se mantiene (Sprint 5.20c3c): con la deuda aún por pagar dice que se sigue descontando; ya pagada, que no se descuenta nada más', async () => {
+    const upheld = (debtOutstandingCents: number) => ({ caseId: 12, debtId: 9, initiativeId: 7, outcome: 'UPHELD', explanation: 'La documentación no demuestra que el evento se celebrara.', forgivenCents: 0, returnCents: 0, debtOutstandingCents, outstandingCents: debtOutstandingCents });
+    const pending = await render('chargeback.caseReviewed', 'es', { payload: upheld(1_500) });
+    expect(pending.text).toContain('se sigue descontando de vuestras liquidaciones');
+    for (const locale of LOCALES) {
+      const paid = await render('chargeback.caseReviewed', locale, { payload: upheld(0) });
+      expect(paid.text, locale).toContain('DE-9');
+      expect(paid.text, locale).not.toMatch(/se sigue descontando|es continua descomptant|still deducted/);
+    }
+    expect((await render('chargeback.caseReviewed', 'es', { payload: upheld(0) })).text).toContain('no queda hoy nada pendiente');
+  });
+
+  it('revisión a favor sin nada que devolver: el resumen no promete una transferencia; si se quitó «Descontad toda la deuda», lo dice', async () => {
+    const inFavor = { ...(SAMPLES['chargeback.caseReviewed'] as object), returnCents: 0, forgivenCents: 2_500 };
+    for (const locale of LOCALES) {
+      const noReturn = await render('chargeback.caseReviewed', locale, { payload: inFavor });
+      expect(noReturn.html, locale).not.toMatch(/os devuelve lo que pagasteis|us retorna el que en vau pagar|returns what you paid/);
+    }
+    expect((await render('chargeback.caseReviewed', 'es', { payload: inFavor })).html).toContain('Ya no se os reclama nada por este contracargo.');
+    expect((await render('chargeback.caseReviewed', 'es')).text).not.toContain('Descontad toda la deuda');
+    expect((await render('chargeback.caseReviewed', 'es', { payload: { ...inFavor, fullDeductionOff: true } })).text).toContain('«Descontad toda la deuda» se ha quitado');
+  });
+
+  it('transferencia hecha: si el banco ya devolvió una parte, dice lo anunciado y lo que ya volvió, para que cuadre; si no, no lo menciona', async () => {
+    const plain = await render('chargeback.reviewReturnSent', 'es');
+    expect(plain.text).toContain('KORUM-CB-12');
+    expect(plain.text).not.toContain('Al revisarlo os anunciamos');
+    const offset = await render('chargeback.reviewReturnSent', 'es', { payload: { ...(SAMPLES['chargeback.reviewReturnSent'] as object), amountCents: 600, returnCents: 1_000, offsetCents: 400 } });
+    expect(offset.text).toMatch(/Al revisarlo os anunciamos 10,00\s€\. Como ya os volvieron 4,00\s€ de un pago de esa deuda por vuestra tarjeta o vuestro Bizum/);
+    expect(offset.subject).toMatch(/6,00\s€/);
+  });
+
+  it('contracargo de un pago de deuda que solo baja la transferencia de una revisión: no dice que vuelva a deberse ni invita a pagar; si ya no queda transferencia, lo dice', async () => {
+    const offsetOnly = { paymentId: 4, order: 'KE0123456789ABCDEF', amountCents: 1_000, reversedCents: 0, reviewOffsetCents: 1_000, reviewPendingCents: 0, paidAt: '2026-12-20T10:00:00.000Z', outstandingCents: 0 };
+    const mail = await render('debt.paymentChargedBack', 'es', { payload: offsetOnly });
+    expect(mail.text).toContain('no vuelve a deberse');
+    expect(mail.text).toContain('no recibiréis ningún aviso de transferencia');
+    expect(mail.text).not.toContain('Podéis volver a pagarla');
+    expect(mail.html).toContain('No vuelve a deberse: baja lo que KORUM os iba a transferir.');
+    const stillPending = await render('debt.paymentChargedBack', 'es', { payload: { ...offsetOnly, reviewOffsetCents: 400, reviewPendingCents: 600 } });
+    expect(stillPending.text).not.toContain('no recibiréis ningún aviso de transferencia');
   });
 });
 

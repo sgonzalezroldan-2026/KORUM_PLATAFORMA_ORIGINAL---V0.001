@@ -2,9 +2,11 @@
 
 import { z } from 'zod';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
+import type { ChargebackReviewOutcomeKey } from '@/core/finance/chargeback-case-review-rules';
 import type { ChargebackOutcomeKey } from '@/core/finance/chargeback-review-rules';
 import { currentRequestMeta, requireVerifiedSuperadmin } from '@/lib/auth/session';
 import { getPrisma } from '@/lib/prisma';
+import { ChargebackReviewError, markReviewReturnTransferred, reviewChargebackCase, type ChargebackReviewRejection } from '@/services/admin/chargeback-case-reviews.service';
 import { ChargebackDecisionError, resolveChargebackCase, type ChargebackDecisionRejection } from '@/services/admin/chargeback-cases.service';
 import { HeldRefundReviewInputError, reviewHeldRefund } from '@/services/admin/held-refunds.service';
 import type { HeldRefundBlock, PartialRefundReviewOutcome } from '@/core/finance/partial-refund-review-rules';
@@ -62,6 +64,53 @@ export async function reviewHeldRefundAction(payload: unknown): Promise<HeldRefu
     if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
     if (error instanceof HeldRefundReviewInputError) return { status: 'INVALID_INPUT' };
     if (error instanceof HeldRefundError) return { status: 'REJECTED', reason: error.reason, block: error.block };
+    throw error;
+  }
+}
+
+export type ChargebackReviewActionResult =
+  | { status: 'DONE'; outcome: ChargebackReviewOutcomeKey; forgivenCents: number; returnCents: number; entityNotified: boolean }
+  | { status: 'REAUTH_REQUIRED' | 'INVALID_INPUT' }
+  | { status: 'REJECTED'; reason: ChargebackReviewRejection; fields: string[] };
+
+const reviewInput = z.object({ caseId: z.number().int().positive().max(2_147_483_647), review: z.unknown() }).strict();
+
+/**
+ * Volver a revisar un caso cerrado que se reclamó a la entidad (Sprint 5.20c3c, N35): se mantiene o a favor de la entidad, una sola vez. Con el Super-Admin
+ * verificado (TOTP de hace menos de 10 minutos) y una explicación que recibe la entidad.
+ */
+export async function reviewChargebackCaseAction(payload: unknown): Promise<ChargebackReviewActionResult> {
+  try {
+    const actor = await requireVerifiedSuperadmin('chargeback.review');
+    const parsed = reviewInput.safeParse(payload);
+    if (!parsed.success) return { status: 'INVALID_INPUT' };
+    const result = await reviewChargebackCase(getPrisma(), actor, parsed.data.caseId, parsed.data.review, new Date(), await currentRequestMeta());
+    return { status: 'DONE', outcome: result.outcome, forgivenCents: result.forgivenCents, returnCents: result.returnCents, entityNotified: result.entityNotified };
+  } catch (error) {
+    if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
+    if (error instanceof ChargebackReviewError) return { status: 'REJECTED', reason: error.reason, fields: error.fields };
+    throw error;
+  }
+}
+
+export type ReviewReturnActionResult =
+  | { status: 'DONE'; transferredCents: number; entityNotified: boolean }
+  | { status: 'REAUTH_REQUIRED' | 'INVALID_INPUT' }
+  | { status: 'REJECTED'; reason: ChargebackReviewRejection; fields: string[] };
+
+const returnInput = z.object({ reviewId: z.number().int().positive().max(2_147_483_647), transfer: z.unknown() }).strict();
+
+/** Marcar hecha la transferencia de KORUM a la entidad tras una revisión a su favor, con la referencia que se verá en su banco y el segundo factor reciente. */
+export async function markReviewReturnAction(payload: unknown): Promise<ReviewReturnActionResult> {
+  try {
+    const actor = await requireVerifiedSuperadmin('chargeback.review_return');
+    const parsed = returnInput.safeParse(payload);
+    if (!parsed.success) return { status: 'INVALID_INPUT' };
+    const result = await markReviewReturnTransferred(getPrisma(), actor, parsed.data.reviewId, parsed.data.transfer, new Date(), await currentRequestMeta());
+    return { status: 'DONE', transferredCents: result.transferredCents, entityNotified: result.entityNotified };
+  } catch (error) {
+    if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
+    if (error instanceof ChargebackReviewError) return { status: 'REJECTED', reason: error.reason, fields: error.fields };
     throw error;
   }
 }

@@ -80,13 +80,22 @@ describe('Decisión 213 · tope de una campaña al 0 %', () => {
   it('es la comisión de su tramo sobre todo lo recaudado, sin exento ni beca, menos lo ya puesto por esa campaña', () => {
     const commission = calculateBracketFeeCents(300_000, 0, bracket).feeCents;
     expect(commission).toBe(15_000);
-    expect(exemptMisuseCapCents({ raisedCents: 300_000, bracket, alreadyImposedCents: 0 })).toEqual({ commissionCents: 15_000, capCents: 15_000 });
-    expect(exemptMisuseCapCents({ raisedCents: 300_000, bracket, alreadyImposedCents: 10_000 })).toEqual({ commissionCents: 15_000, capCents: 5_000 });
+    expect(exemptMisuseCapCents({ raisedCents: 300_000, claimedCents: 0, bracket, alreadyImposedCents: 0 })).toEqual({ commissionCents: 15_000, capCents: 15_000 });
+    expect(exemptMisuseCapCents({ raisedCents: 300_000, claimedCents: 0, bracket, alreadyImposedCents: 10_000 })).toEqual({ commissionCents: 15_000, capCents: 5_000 });
+  });
+
+  it('resta lo que KORUM sigue reclamando tras un contracargo de esa campaña (N80): la entidad ya lo devuelve', () => {
+    const kept = calculateBracketFeeCents(290_000, 0, bracket).feeCents;
+    expect(exemptMisuseCapCents({ raisedCents: 300_000, claimedCents: 10_000, bracket, alreadyImposedCents: 0 })).toEqual({ commissionCents: kept, capCents: kept });
+    expect(exemptMisuseCapCents({ raisedCents: 300_000, claimedCents: 10_000, bracket, alreadyImposedCents: 1_000 }).capCents).toBe(kept - 1_000);
+    // Lo reclamado nunca deja lo recaudado en negativo.
+    expect(exemptMisuseCapCents({ raisedCents: 5_000, claimedCents: 9_000, bracket, alreadyImposedCents: 0 })).toEqual({ commissionCents: 0, capCents: 0 });
+    expect(() => exemptMisuseCapCents({ raisedCents: 300_000, claimedCents: 0.5, bracket, alreadyImposedCents: 0 })).toThrow();
   });
 
   it('nunca es negativo y sin nada recaudado no hay tope que repartir', () => {
-    expect(exemptMisuseCapCents({ raisedCents: 300_000, bracket, alreadyImposedCents: 20_000 }).capCents).toBe(0);
-    expect(exemptMisuseCapCents({ raisedCents: 0, bracket, alreadyImposedCents: 0 })).toEqual({ commissionCents: 0, capCents: 0 });
+    expect(exemptMisuseCapCents({ raisedCents: 300_000, claimedCents: 0, bracket, alreadyImposedCents: 20_000 }).capCents).toBe(0);
+    expect(exemptMisuseCapCents({ raisedCents: 0, claimedCents: 0, bracket, alreadyImposedCents: 0 })).toEqual({ commissionCents: 0, capCents: 0 });
   });
 
   it('lo perdonado deja de contar y lo que se deja de reclamar sigue contando', () => {

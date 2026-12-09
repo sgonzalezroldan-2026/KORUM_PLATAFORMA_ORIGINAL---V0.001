@@ -1,4 +1,5 @@
 import { postJournal } from '@/core/finance/ledger.service';
+import { refundClaimReleasableUntil } from '@/core/finance/refund-costs';
 import { syncPurchaseInvoiceInTx } from '@/services/invoicing/purchase-invoices';
 import { heldRefundAlertKey } from '@/core/finance/partial-refund-review-rules';
 import { raiseAlert } from '@/core/jobs/ops-alerts';
@@ -258,5 +259,5 @@ export async function holdPartialRefundForReview(db: Db, contributionId: number,
 /** Paycomet confirma que una devolución parcial falló: se puede volver a pedir (solo si el fallo es posterior a la reserva). */
 export async function clearPartialRefundClaimInTx(tx: Db, order: string, occurredAt: Date | null): Promise<void> {
   if (!occurredAt) return;
-  await tx.partialRefund.updateMany({ where: { contribution: { paycometOrder: order }, status: { in: ['PENDING', 'ON_HOLD'] }, sendingAt: { lte: occurredAt } }, data: { sendingAt: null } });
+  await tx.partialRefund.updateMany({ where: { contribution: { paycometOrder: order }, status: { in: ['PENDING', 'ON_HOLD'] }, sendingAt: { lte: refundClaimReleasableUntil(occurredAt) } }, data: { sendingAt: null } });
 }

@@ -18,6 +18,16 @@ import { assertSafeCents } from './money';
 
 /** Máximo del coste por devolución en la consola: 1.000 €. Más es casi seguro una errata (euros por céntimos), como en la tasa por contracargo. */
 export const REFUND_FEE_MAX_CENTS = 100_000;
+
+/**
+ * Margen entre el reloj de KORUM (la hora a la que reserva una devolución) y el de PAYCOMET (la hora de su aviso de fallo) al liberar una reserva tras un
+ * `REFUND_FAILED` (Sprint 5.20c3c, N67): si el reloj de PAYCOMET va hasta 2 minutos por detrás, el fallo del intento en curso también la libera. Un aviso
+ * atrasado de un intento anterior sigue sin liberarla: los reintentos se separan 10 minutos o más.
+ */
+export const REFUND_CLAIM_CLOCK_SKEW_MS = 2 * 60_000;
+
+/** Hasta qué hora de reserva libera un aviso de fallo de PAYCOMET con la hora `occurredAt`. */
+export const refundClaimReleasableUntil = (occurredAt: Date): Date => new Date(occurredAt.getTime() + REFUND_CLAIM_CLOCK_SKEW_MS);
 export const refundFeeSchema = z.number().int().min(0).max(REFUND_FEE_MAX_CENTS);
 
 /** Coste de PAYCOMET por una devolución: gasto de KORUM que sale de su saldo en PAYCOMET. */

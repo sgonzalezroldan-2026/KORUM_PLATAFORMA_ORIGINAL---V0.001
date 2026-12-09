@@ -118,7 +118,8 @@ export interface Org360View {
   breachCandidates: BreachCandidate[];
 }
 
-const hint = (iban: string | null) => {
+/** El IBAN de la entidad a medias (país y últimos cuatro), para reconocer la cuenta sin enseñarla entera. */
+export const ibanHint = (iban: string | null) => {
   if (!iban) return null;
   const compact = iban.replace(/\s+/g, '');
   return compact.length < 8 ? '••••' : `${compact.slice(0, 2)}•• •••• ${compact.slice(-4)}`;
@@ -164,7 +165,7 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
       postalCode: organization.postalCode,
       fiscalAddress: organization.fiscalAddress,
       cif: organization.cif,
-      ibanHint: hint(organization.iban),
+      ibanHint: ibanHint(organization.iban),
       walletId: organization.walletId,
       splitConfigured: organization.paycometSplitId !== null,
       kybStatus: organization.kybStatus,

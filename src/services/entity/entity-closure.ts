@@ -35,32 +35,42 @@ const BATCH = 200;
  * Quién propuso y quién firmó cada idea de la entidad, anonimizado por lotes de 200 (cada lote, su propia transacción corta): en una entidad con miles de firmas no
  * cabe en la transacción del cierre (auditoría de seguridad del 5.10d, M5). Cada fila lleva su propia marca, porque la firma es única por idea y email (la misma
  * marca que usa la supresión de una cuenta). Es idempotente: lo ya anonimizado no se vuelve a tocar.
+ *
+ * Cada lote empieza por `stop` (que bloquea la fila de la entidad y mira si aún se puede cerrar) y **el último lote y `finish` (el cierre) van en la misma
+ * transacción** (Sprint 5.20c3c, N90): una deuda que nace a la vez bloquea esa misma fila (su trigger `EntityDebt_open_entity`), así que o llega antes y `stop`
+ * la ve sin limpiar nada de ese lote, o espera al cierre y la base ya no la deja nacer. Ya no se limpia todo y después no se cierra. En una entidad con más de un
+ * lote, una deuda que nazca entre dos lotes para la limpieza a medias: ya habían pasado los 30 días de descarga y la baja espera, sin plazo, a quedar a 0.
  */
-export async function anonymizeEntityContent(db: Db, organizationId: string, stop: (tx: Db) => Promise<boolean> = async () => false): Promise<{ ideas: number; signatures: number; stopped: boolean }> {
-  const done = { ideas: 0, signatures: 0, stopped: false };
+export async function anonymizeEntityContent<T>(
+  db: Db,
+  organizationId: string,
+  stop: (tx: Db) => Promise<boolean>,
+  finish: (tx: Db) => Promise<T>
+): Promise<{ ideas: number; signatures: number; stopped: boolean; finished: T | null }> {
+  const done = { ideas: 0, signatures: 0 };
   for (;;) {
-    const ideas = await db.idea.findMany({ where: { organizationId, NOT: { authorCanonicalEmail: { startsWith: 'anonimizado:' } } }, take: BATCH, select: { id: true } });
-    if (ideas.length === 0) break;
-    const stopped = await inTransaction(db, async (tx) => {
-      if (await stop(tx)) return true;
-      for (const { id } of ideas) await tx.idea.update({ where: { id }, data: { description: '', authorCanonicalEmail: anonymizedMarker('idea', id) } });
-      return false;
-    });
-    if (stopped) return { ...done, stopped: true };
-    done.ideas += ideas.length;
+    const step = await inTransaction(
+      db,
+      async (tx) => {
+        if (await stop(tx)) return null;
+        const ideas = await tx.idea.findMany({ where: { organizationId, NOT: { authorCanonicalEmail: { startsWith: 'anonimizado:' } } }, take: BATCH, select: { id: true } });
+        for (const { id } of ideas) await tx.idea.update({ where: { id }, data: { description: '', authorCanonicalEmail: anonymizedMarker('idea', id) } });
+        const signatures =
+          ideas.length < BATCH
+            ? await tx.ideaSignatureAudit.findMany({ where: { idea: { organizationId }, NOT: { canonicalEmail: { startsWith: 'anonimizado:' } } }, take: BATCH - ideas.length, select: { id: true } })
+            : [];
+        for (const { id } of signatures) await tx.ideaSignatureAudit.update({ where: { id }, data: { canonicalEmail: anonymizedMarker('firma', id), userId: null, deviceId: null, ipSubnetHash: null } });
+        // Cabía en este lote: no queda nada por limpiar y el cierre va aquí mismo, con la fila de la entidad aún bloqueada.
+        const last = ideas.length + signatures.length < BATCH;
+        return { ideas: ideas.length, signatures: signatures.length, finished: last ? { value: await finish(tx) } : null };
+      },
+      { timeout: 60_000 }
+    );
+    if (step === null) return { ...done, stopped: true, finished: null };
+    done.ideas += step.ideas;
+    done.signatures += step.signatures;
+    if (step.finished) return { ...done, stopped: false, finished: step.finished.value };
   }
-  for (;;) {
-    const signatures = await db.ideaSignatureAudit.findMany({ where: { idea: { organizationId }, NOT: { canonicalEmail: { startsWith: 'anonimizado:' } } }, take: BATCH, select: { id: true } });
-    if (signatures.length === 0) break;
-    const stopped = await inTransaction(db, async (tx) => {
-      if (await stop(tx)) return true;
-      for (const { id } of signatures) await tx.ideaSignatureAudit.update({ where: { id }, data: { canonicalEmail: anonymizedMarker('firma', id), userId: null, deviceId: null, ipSubnetHash: null } });
-      return false;
-    });
-    if (stopped) return { ...done, stopped: true };
-    done.signatures += signatures.length;
-  }
-  return done;
 }
 
 export async function closeOrganizationInTx(tx: Db, organizationId: string, now: Date): Promise<ClosureSummary> {

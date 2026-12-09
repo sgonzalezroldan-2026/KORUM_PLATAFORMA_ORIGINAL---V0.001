@@ -21,7 +21,12 @@ import type { Db } from '@/lib/db';
  *   aparte («Deudas de entidades que no se cobran»).
  * - Una campaña fallida es una campaña con presupuesto que se devolvió o se está devolviendo (`REFUNDING`, `REFUNDED`) porque no se consiguió: no la que KORUM
  *   devolvió por una suspensión. Su coste, la comisión de sus cobros devueltos y lo que PAYCOMET cobró por devolverlos.
+ * - La comisión de las campañas conseguidas es la de los tramos sin la que correspondía por un incumplimiento (decisión 196, N79): esa no es un precio, así
+ *   que se restan sus apuntes (`ENTITY_BREACH_DEBT`) y lo que de ella se rebajó (`ENTITY_DEBT_ADJUSTMENT`), como ya hace el BI (`bi-facts.ts`).
  */
+
+/** Los asientos que llevan a `KORUM_REVENUE_BRACKET` la comisión que correspondía por un incumplimiento, o la rebajan (decisión 196). */
+const BREACH_COMMISSION_KINDS = ['ENTITY_BREACH_DEBT', 'ENTITY_DEBT_ADJUSTMENT'] as const;
 
 const REFUNDED: ContributionStatus[] = ['REFUNDED', 'REFUND_PENDING'];
 const FAILED_CAMPAIGN: InitiativeStatus[] = ['REFUNDING', 'REFUNDED'];
@@ -67,13 +72,15 @@ export async function loadRefundCosts(db: Db): Promise<RefundCostSummary> {
     account: 'GATEWAY_FEES_EXPENSE',
     journal: { contribution: { ...refundedBeforeSettlement, type: 'TICKET', refundCause: { in: [...CHARGED_REFUND_CAUSES] }, initiative: { entityRefundCharge: { isNot: null } } } }
   };
-  const [refundedGatewayCents, refundLossesCents, refundFees, chargebackLosses, chargebackFees, bracket, failedCampaigns, failedGatewayCents, failedFeesCents, recoveredGateway, recoveredRefundFees, forgivenGateway] = await Promise.all([
+  const [refundedGatewayCents, refundLossesCents, refundFees, chargebackLosses, chargebackFees, bracket, breachBracketExpense, failedCampaigns, failedGatewayCents, failedFeesCents, recoveredGateway, recoveredRefundFees, forgivenGateway] = await Promise.all([
     expenseOf(db, { account: 'GATEWAY_FEES_EXPENSE', journal: { contribution: refundedBeforeSettlement } }),
     expenseOf(db, { account: 'CHARGEBACK_LOSSES', journal: { idempotencyKey: { startsWith: AFTER_SETTLEMENT } } }),
     getAccountBalance(db, 'REFUND_FEES_EXPENSE'),
     getAccountBalance(db, 'CHARGEBACK_LOSSES'),
     getAccountBalance(db, 'CHARGEBACK_FEES_EXPENSE'),
     getAccountBalance(db, 'KORUM_REVENUE_BRACKET'),
+    // La comisión que correspondía por un incumplimiento, neta de sus rebajas: al haber en su asiento y al debe en la rebaja (en negativo, como gasto).
+    expenseOf(db, { account: 'KORUM_REVENUE_BRACKET', journal: { kind: { in: [...BREACH_COMMISSION_KINDS] } } }),
     db.initiative.count({ where: failedInitiative }),
     expenseOf(db, { account: 'GATEWAY_FEES_EXPENSE', journal: { contribution: { ...refundedBeforeSettlement, initiative: failedInitiative } } }),
     expenseOf(db, { account: 'REFUND_FEES_EXPENSE', journal: { initiative: failedInitiative } }),
@@ -91,6 +98,6 @@ export async function loadRefundCosts(db: Db): Promise<RefundCostSummary> {
     chargebackFeesCents: chargebackFees.balanceCents,
     failedCampaigns,
     failedCampaignsCostCents: failedGatewayCents + failedFeesCents,
-    achievedCommissionCents: bracket.balanceCents
+    achievedCommissionCents: bracket.balanceCents + breachBracketExpense
   });
 }

@@ -1,3 +1,4 @@
+import { flagRepeatedRefundNoticeInTx, isRepeatedRefundNoticeInTx } from './repeated-refund-notice';
 import { postJournal } from '@/core/finance/ledger.service';
 import { syncPurchaseInvoiceInTx } from '@/services/invoicing/purchase-invoices';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
@@ -77,9 +78,11 @@ function assertMatchesCharge(contribution: ContributionRow, notification: Pick<P
 const laterOf = (occurredAt: Date): Date => new Date(Math.max(occurredAt.getTime(), Date.now()));
 
 /** Un reembolso que Paycomet confirma: el pedido por KORUM, o uno hecho desde su panel. Si ya se liquidó, el dinero ya ha salido y lo asume KORUM. */
-export async function applyConfirmedRefundInTx(tx: Db, notification: PaymentNotification, occurredAt: Date, invoicing?: InvoicingContext): Promise<void> {
+export async function applyConfirmedRefundInTx(tx: Db, notification: PaymentNotification, occurredAt: Date, invoicing?: InvoicingContext, receivedAt: Date = new Date()): Promise<void> {
   const contribution = await loadLockedContribution(tx, { paycometOrder: notification.order });
   if (!contribution) throw new PaymentReconciliationError(`Reembolso de un pedido desconocido: ${notification.order}`);
+  // Un segundo aviso de devolución por el mismo importe, con otro identificador, de un pedido ya devuelto: no se asienta y se revisa a mano (N67).
+  if (await isRepeatedRefundNoticeInTx(tx, notification)) return flagRepeatedRefundNoticeInTx(tx, notification, contribution.organizationId, receivedAt);
   // La devolución de lo no gastado de una compra de vales (Sprint 5.14c) o de la gestión de Mi Hucha (5.15) es parcial: se confirma la suya y nada más. Si pasa
   // de aquí con una parcial, es el resto de un cobro de Mi Hucha que KORUM pidió devolver (`REFUND_PENDING`).
   if (await applyConfirmedPartialRefundInTx(tx, contribution, notification, occurredAt)) return;

@@ -4,6 +4,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { READINESS_INITIATIVE_SELECT } from '@/services/payouts/payout-readiness';
 import { hasDebtSuspension } from './entity-standing';
 import { authorizeTenant, type SessionActor } from './tenant-guard';
+import { SETTLED_PAYOUT_STATUSES } from '@/core/payouts/payout-status';
 
 /**
  * Lecturas de la pantalla de liquidaciones de una entidad (Sprint 4.4a). Autoriza primero (`DIRECTOR` o `COSIGNER` de **esa** entidad; el Super-Admin entra
@@ -66,7 +67,8 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
       select: { ...READINESS_INITIATIVE_SELECT, exemptPayeeName: true, payout: { select: { ...PAYOUT_VIEW, signatures: true } } }
     }),
     db.escrowPayout.findMany({
-      where: { organizationId, status: { not: 'PENDING_DOUBLE_CHECK' } },
+      // Las aprobadas: una que espera firmas está arriba, y una anulada (su campaña se devolvió o se canceló, Sprint 5.20c3c) no movió nada.
+      where: { organizationId, status: { in: [...SETTLED_PAYOUT_STATUSES] } },
       orderBy: { id: 'desc' },
       take: PAYOUT_HISTORY_SHOWN,
       select: {
@@ -142,7 +144,11 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
       where: { organizationId, status: { in: ['PENDING', 'COMPLETED', 'CHARGEBACK'] } },
       orderBy: { id: 'desc' },
       take: PAYOUT_HISTORY_SHOWN,
-      select: { id: true, paycometOrder: true, status: true, paymentMethod: true, amountCents: true, appliedCents: true, excessCents: true, excessRefundedAt: true, completedAt: true, chargebackAt: true, createdAt: true }
+      select: {
+        id: true, paycometOrder: true, status: true, paymentMethod: true, amountCents: true, appliedCents: true, excessCents: true, excessRefundedAt: true, completedAt: true, chargebackAt: true, createdAt: true,
+        // Lo que volvió a deberse con su contracargo (Sprint 5.20c3c): con la deuda ya revisada a favor de la entidad, baja lo que KORUM le transfiere y no revive.
+        movements: { where: { kind: 'PANEL_PAYMENT_REVERSED' }, select: { amountCents: true } }
+      }
     }),
     // Una liquidación del Fondo pedida también descuenta la deuda (Sprint 5.20c2b): mientras espera firmas, «Descontad toda la deuda» no se cambia.
     db.activityFundPayout.count({ where: { organizationId, status: 'PENDING_DOUBLE_CHECK' } }),

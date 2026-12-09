@@ -7,6 +7,7 @@ import {
   type ChargebackClaimReasonKey,
   type ChargebackOutcomeKey
 } from '@/core/finance/chargeback-review-rules';
+import { inFavorFigures, reviewPendingCents, type ChargebackReviewOutcomeKey } from '@/core/finance/chargeback-case-review-rules';
 import { postJournal } from '@/core/finance/ledger.service';
 import { resolveAlert } from '@/core/jobs/ops-alerts';
 import { notifySigners } from '@/core/jobs/notify';
@@ -78,6 +79,30 @@ export interface ChargebackCaseView {
   claimedCents: number | null;
   explanation: string | null;
   resolvedAt: string | null;
+  /** La revisión del caso, si la entidad la pidió y el Super-Admin la decidió (Sprint 5.20c3c, N35): una sola por caso. */
+  review: ChargebackReviewView | null;
+  /** Se puede volver a revisar: cerrado reclamándolo a la entidad, con su deuda, sin revisar y con la entidad aún abierta (una cerrada se revisa fuera). */
+  reviewable: boolean;
+  /** Lo que movería hoy una revisión a favor: lo que se perdona y lo que KORUM le transferiría (lo ya pagado). Solo si se puede revisar. */
+  reviewPreview: { forgivenCents: number; returnCents: number } | null;
+  /** Cerrado reclamándolo a una entidad que ya está cerrada: si pide una revisión, se hace fuera de la plataforma. */
+  reviewOutside: boolean;
+}
+
+export interface ChargebackReviewView {
+  id: number;
+  outcome: ChargebackReviewOutcomeKey;
+  explanation: string;
+  reviewedAt: string;
+  forgivenCents: number;
+  returnCents: number;
+  /** Lo que el banco de la entidad le devolvió de un pago de esa deuda antes de la transferencia. */
+  offsetCents: number;
+  /** Lo que KORUM aún tiene que transferirle (0 si ya se hizo o si no había nada). */
+  pendingCents: number;
+  returnedAt: string | null;
+  returnReference: string | null;
+  entityNotified: boolean;
 }
 
 export interface ChargebackCasesView {
@@ -96,7 +121,9 @@ const CASE_SELECT = {
   chargedAt: true, openedAt: true, entityAskedAt: true, resultNotifiedAt: true, outcome: true, claimReason: true, claimedCents: true, explanation: true, resolvedAt: true,
   organization: { select: { name: true, archivedAt: true } },
   initiative: { select: { title: true } },
-  contribution: { select: { paycometOrder: true, type: true } }
+  contribution: { select: { paycometOrder: true, type: true } },
+  entityDebt: { select: { origin: true, originalCents: true, outstandingCents: true, movements: { select: { kind: true, amountCents: true } } } },
+  review: { select: { id: true, outcome: true, explanation: true, reviewedAt: true, forgivenCents: true, returnCents: true, returnOffsetCents: true, returnedAt: true, returnReference: true, notifiedAt: true } }
 } as const;
 
 /** Una referencia de caso citada en un texto («CB-12», no «CB-123» ni «XCB-12»). */
@@ -131,9 +158,11 @@ export async function loadChargebackCases(db: Db, focusId: number | null = null,
     db.chargebackCase.count({ where: { status: 'OPEN' } }),
     db.chargebackCase.findMany({ where: { status: 'RESOLVED' }, orderBy: { resolvedAt: 'desc' }, take: limit, select: CASE_SELECT }),
     chargebackLedgerTotals(db),
-    focusId === null ? null : db.chargebackCase.findFirst({ where: { id: focusId, status: 'OPEN' }, select: CASE_SELECT })
+    // El caso que se abre desde su alerta: uno abierto o, desde el Sprint 5.20c3c, uno cerrado con su transferencia pendiente.
+    focusId === null ? null : db.chargebackCase.findFirst({ where: { id: focusId }, select: CASE_SELECT })
   ]);
-  const open = focused && !oldest.some((row) => row.id === focused.id) ? [...oldest, focused] : oldest;
+  const open = focused && focused.status === 'OPEN' && !oldest.some((row) => row.id === focused.id) ? [...oldest, focused] : oldest;
+  const closed = focused && focused.status === 'RESOLVED' && !resolved.some((row) => row.id === focused.id) ? [...resolved, focused] : resolved;
   // Solo importa si ya salió el dinero de los casos en los que se podría reclamar.
   const claimable = (row: (typeof open)[number]) => row.kind === 'SETTLED' && row.claimableCents > 0;
   const [messages, deliveredOf] = await Promise.all([citedMessages(db, open), deliveredByCase(db, open.filter(claimable).map(caseOrigin))]);
@@ -164,9 +193,41 @@ export async function loadChargebackCases(db: Db, focusId: number | null = null,
     claimReason: row.claimReason,
     claimedCents: row.claimedCents,
     explanation: row.explanation,
-    resolvedAt: row.resolvedAt?.toISOString() ?? null
+    resolvedAt: row.resolvedAt?.toISOString() ?? null,
+    review: row.review
+      ? {
+          id: row.review.id,
+          outcome: row.review.outcome,
+          explanation: row.review.explanation,
+          reviewedAt: row.review.reviewedAt.toISOString(),
+          forgivenCents: row.review.forgivenCents,
+          returnCents: row.review.returnCents,
+          offsetCents: row.review.returnOffsetCents,
+          pendingCents: reviewPendingCents(row.review),
+          returnedAt: row.review.returnedAt?.toISOString() ?? null,
+          returnReference: row.review.returnReference,
+          entityNotified: row.review.notifiedAt !== null
+        }
+      : null,
+    reviewable: claimedWithDebt(row) && row.review === null && row.organization.archivedAt === null,
+    reviewPreview: claimedWithDebt(row) && row.review === null && row.organization.archivedAt === null && row.entityDebt ? previewOf(row.entityDebt) : null,
+    reviewOutside: claimedWithDebt(row) && row.review === null && row.organization.archivedAt !== null
   });
-  return { open: open.map(view), openTotal, resolved: resolved.map(view), inReviewCents: totals.inReviewCents, claimedCents: totals.claimedCents };
+  return { open: open.map(view), openTotal, resolved: closed.map(view), inReviewCents: totals.inReviewCents, claimedCents: totals.claimedCents };
+}
+
+/** Un caso cerrado reclamándolo a la entidad y del que nació su deuda: el único que se puede volver a revisar (N35). */
+const claimedWithDebt = (row: { status: string; outcome: string | null; entityDebt: { origin: string } | null }) =>
+  row.status === 'RESOLVED' && row.outcome === 'CLAIMED_FROM_ENTITY' && row.entityDebt !== null && row.entityDebt.origin === 'CHARGEBACK_CLAIM';
+
+/** Lo que movería una revisión a favor, o `null` si la deuda no cuadra con sus movimientos (no debería pasar: la conciliación lo vigila). */
+function previewOf(debt: Parameters<typeof inFavorFigures>[0] & { movements: Parameters<typeof inFavorFigures>[1] }): { forgivenCents: number; returnCents: number } | null {
+  try {
+    return inFavorFigures(debt, debt.movements);
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
 }
 
 /** Casos abiertos, para el aviso del cuadro de mandos de la consola. */

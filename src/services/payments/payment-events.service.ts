@@ -255,7 +255,7 @@ export async function applyPaymentNotification(tx: Db, notification: PaymentNoti
       return;
     }
     case 'REFUND_COMPLETED':
-      await applyConfirmedRefundInTx(tx, notification, occurredAt, options.invoicing);
+      await applyConfirmedRefundInTx(tx, notification, occurredAt, options.invoicing, receivedAt);
       return;
     case 'CHARGEBACK': {
       await applyChargebackInTx(tx, notification, occurredAt);

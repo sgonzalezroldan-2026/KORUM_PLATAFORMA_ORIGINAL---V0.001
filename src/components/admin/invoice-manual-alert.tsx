@@ -14,9 +14,11 @@ const NOTE_MAX = 600;
 /**
  * Una factura que la tarea diaria no puede emitir por sí sola (Sprint 5.20b): la rectificativa de una factura emitida con otro NIF de KORUM, o la de una
  * liquidación a una entidad sin un NIF válido. Si no se arregla en la plataforma, se emite fuera y se cierra aquí con una **nota obligatoria**, que queda en la
- * auditoría. Cerrarla no emite nada ni mueve dinero: solo deja constancia.
+ * auditoría. Cerrarla no emite nada ni mueve dinero: solo deja constancia. El mismo formulario cierra el aviso de devolución repetido (`kind="repeatedRefund"`,
+ * Sprint 5.20c3c, N67), con lo que se ha comprobado en PAYCOMET.
  */
-export function InvoiceManualAlert({ alertId, describedBy }: { alertId: string; describedBy: string }) {
+export function InvoiceManualAlert({ alertId, describedBy, kind = 'invoice' }: { alertId: string; describedBy: string; kind?: 'invoice' | 'repeatedRefund' }) {
+  const texts = kind === 'invoice' ? { close: 'invoicePending.manualClose', resolved: 'invoicePending.manualResolved' } : { close: 'repeatedRefund.close', resolved: 'repeatedRefund.resolved' };
   const t = useTranslations('admin.alerts');
   const router = useRouter();
   const { toast } = useToast();
@@ -36,7 +38,7 @@ export function InvoiceManualAlert({ alertId, describedBy }: { alertId: string; 
         const outcome = await resolveAlertWithNoteAction({ alertId, note: note.trim() });
         setResult(outcome);
         if (outcome.status === 'RESOLVED') {
-          toast({ tone: 'success', title: t('invoicePending.manualResolved') });
+          toast({ tone: 'success', title: t(texts.resolved) });
           router.refresh();
           document.getElementById('admin-alerts')?.focus();
         } else focusLater(outcome.status === 'INVALID' ? `${id}-note` : `${id}-resolve`);
@@ -48,7 +50,7 @@ export function InvoiceManualAlert({ alertId, describedBy }: { alertId: string; 
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2" data-testid="invoice-manual">
+    <form onSubmit={submit} className="flex flex-col gap-2" data-testid={kind === 'invoice' ? 'invoice-manual' : 'repeated-refund'}>
       <label htmlFor={`${id}-note`} className="font-semibold">
         {t('blocked.noteLabel')}
       </label>
@@ -72,7 +74,7 @@ export function InvoiceManualAlert({ alertId, describedBy }: { alertId: string; 
         </p>
       ) : null}
       <p id={`${id}-close-hint`} className="text-sm font-semibold">
-        {t('invoicePending.manualClose')}
+        {t(texts.close)}
       </p>
       <button id={`${id}-resolve`} type="submit" disabled={pending || note.trim().length < NOTE_MIN} aria-describedby={`${id}-note-hint ${id}-close-hint ${describedBy}`} className={`${PRIMARY} self-start`} data-testid="invoice-manual-resolve">
         {pending ? t('blocked.resolving') : t('blocked.resolve')}

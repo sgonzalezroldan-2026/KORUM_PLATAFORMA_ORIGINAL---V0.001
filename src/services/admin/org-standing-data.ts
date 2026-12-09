@@ -3,6 +3,7 @@ import { naturalBalance } from '@/core/finance/ledger-accounts';
 import type { Db } from '@/lib/db';
 import { loadEntityStandingView } from '@/services/entity/standing-view';
 import { isReleasable, REFUNDABLE_SUSPENDED_STATUSES, SETTLING_PAYOUT_STATUSES, staleReleaseWhere, undecidedUnder } from '@/services/entity/suspended-funds';
+import { payoutHasLeft } from '@/core/payouts/payout-status';
 
 /**
  * Bloque «Suspensión y cierre» de la ficha 360º (Sprint 5.10d): la suspensión activa (de la entidad y de cada campaña), el dinero de lo suspendido que aún se puede
@@ -46,13 +47,23 @@ export interface OrgStandingView {
     closureShortNotice: string | null;
     /** «Baja operativa» (Sprint 5.20c3b, decisión 216): ya no queda nada en marcha, pero la entidad aún debe algo o tiene contracargos abiertos. */
     operational: boolean;
-    /** En los 30 días de descarga ha nacido algo pendiente (una deuda, un contracargo que se le puede reclamar…): el cierre espera, sin plazo, a que quede a 0. */
+    /**
+     * En los 30 días de descarga ha nacido algo pendiente (una deuda, un contracargo que se le puede reclamar, un pago de deuda que se mueve, un cargo por nacer) o
+     * ha vuelto a quedar dinero por mover: el cierre espera, sin plazo, a que quede a 0.
+     */
     held: boolean;
     /** A 0 y sin nada en marcha, lo mismo que mira la tarea diaria (y el certificado de saldo cero): en «baja operativa», los 30 días empiezan en su próxima pasada. */
     clear: boolean;
     /** Lo que la entidad debe a KORUM y sus contracargos abiertos que se le pueden reclamar: la baja no termina hasta que los dos sean 0. */
     debtCents: number;
     openCases: number;
+    /**
+     * Por qué espera cuando no es una deuda ni un contracargo (Sprint 5.20c3c, N89): pagos de deuda que aún se confirman o se devuelven, cargos de devoluciones
+     * por nacer y, ya a 0, algo en marcha o dinero por mover a nombre de la entidad. Si sigue así más de 7 días, la alerta `EXIT_WAITING`.
+     */
+    paymentsInFlight: number;
+    chargesPending: number;
+    pendingMoney: boolean;
   } | null;
   liveInitiatives: Array<{ id: number; title: string; status: string }>;
   /** Cerrada (`archivedAt`): solo queda abrir su copia bloqueada para una reclamación, una autoridad o la propia entidad. */
@@ -103,7 +114,7 @@ export async function loadOrgStanding(db: Db, organizationId: string, now: Date 
         select: { id: true, title: true, format: true, status: true, firstPayinAt: true, payout: { select: { status: true, destinationType: true } } }
       });
       const rows: PendingFundsRow[] = pending.map((row) => {
-        const settling = row.payout !== null && row.payout.status !== 'PENDING_DOUBLE_CHECK';
+        const settling = payoutHasLeft(row.payout?.status);
         const days = row.firstPayinAt ? daysSince(row.firstPayinAt, now) : null;
         return {
           initiativeId: row.id,
@@ -143,10 +154,13 @@ export async function loadOrgStanding(db: Db, organizationId: string, now: Date 
           downloadEndsAt: exit.downloadEndsAt?.toISOString() ?? null,
           closureShortNotice: exit.closureShortNotice,
           operational: exit.operational,
-          held: exit.status === 'DOWNLOAD_WINDOW' && standing.balance !== null && !exitBalanceIsClear(standing.balance),
+          held: exit.status === 'DOWNLOAD_WINDOW' && ((standing.balance !== null && !exitBalanceIsClear(standing.balance)) || standing.pendingMoney),
           clear: standing.certificateAvailable,
           debtCents: standing.balance?.debtCents ?? 0,
-          openCases: standing.balance?.openCases ?? 0
+          openCases: standing.balance?.openCases ?? 0,
+          paymentsInFlight: standing.balance?.paymentsInFlight ?? 0,
+          chargesPending: standing.balance?.chargesPending ?? 0,
+          pendingMoney: standing.pendingMoney
         }
       : null,
     liveInitiatives: live,

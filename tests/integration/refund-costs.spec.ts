@@ -201,7 +201,7 @@ describe('QA-PAY24 · conciliación de las devoluciones pendientes (N39)', () =>
       expect(alert).toMatchObject({ type: 'PAYMENT_NOTICE_STUCK', severity: 'CRITICAL', status: 'OPEN', organizationId: organization.id });
       expect(alert.detailJson).toEqual({ order: donation.paycometOrder, notice: 'REFUND', receivedAt: event.receivedAt.toISOString() });
       // La consola lee del detalle el pedido y desde cuándo está atascado.
-      expect(stuckNoticeOf(alert.type, alert.detailJson)).toEqual({ notice: 'REFUND', order: donation.paycometOrder, receivedAt: event.receivedAt.toISOString() });
+      expect(stuckNoticeOf(alert.type, alert.detailJson)).toEqual({ notice: 'REFUND', order: donation.paycometOrder, receivedAt: event.receivedAt.toISOString(), amountCents: null });
       expect(await db.opsAlert.findUnique({ where: { dedupeKey: `PAYMENT_NOTICE_STUCK:${recent.id}` } })).toBeNull();
 
       await db.webhookEvent.update({ where: { id: event.id }, data: { status: 'PROCESSED', processedAt: now } });

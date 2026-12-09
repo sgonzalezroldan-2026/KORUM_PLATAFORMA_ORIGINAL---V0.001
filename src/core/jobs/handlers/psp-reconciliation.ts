@@ -9,8 +9,10 @@ import { raiseAlert, resolveAlert } from '../ops-alerts';
 import { checkSponsorMoney } from './sponsor-money-checks';
 import { checkChargebackCases } from './chargeback-checks';
 import { checkBreachDebts } from './breach-debt-checks';
+import { checkReviewReturns } from './review-return-checks';
 import { checkEntityCharges } from './entity-charge-checks';
 import { checkEntityRiskRates, checkRefundsPayable, flagStuckNotices } from './refund-checks';
+import { replayWaitingDebtChargebacks } from './debt-chargeback-replay';
 
 /** Cuánto atrás se concilia cada día: las ejecuciones se solapan a propósito, para no perder un cobro que caiga en el límite de dos días. */
 export const RECONCILIATION_WINDOW_MS = 48 * 3_600_000;
@@ -94,6 +96,8 @@ async function checkLedger(db: Db, now: Date): Promise<number> {
   problems += await checkEntityCharges(db, now);
   // Lo que deben las entidades por las deudas que el Super-Admin les pone por un incumplimiento (Sprint 5.20c3): por entidad, el libro y esas deudas.
   problems += await checkBreachDebts(db, now);
+  // Lo que KORUM debe a las entidades tras revisar un contracargo a su favor (Sprint 5.20c3c): por entidad, el libro y las transferencias por hacer.
+  problems += await checkReviewReturns(db, now);
   return problems;
 }
 
@@ -186,9 +190,11 @@ export const pspReconciliationHandler: JobHandler = async ({ db, now, deps }) =>
   }
   const ledgerProblems = await checkLedger(db, now);
   const chargebacks = await flagUnconfirmedChargebacks(db, now);
+  // Antes de buscar los atascados: el contracargo de un pago de deuda que ya no espera la devolución de lo que sobró se vuelve a procesar (Sprint 5.20c3c, N67).
+  const replayedChargebacks = await replayWaitingDebtChargebacks(db, now);
   // Sprint 5.20a3: avisos de PAYCOMET atascados más de un día (N39) y el aviso de riesgo de cada entidad (R-35).
   const stuckNotices = await flagStuckNotices(db, now);
   const riskAlerts = await checkEntityRiskRates(db, now);
   await db.platformSetting.upsert({ where: { key: LAST_RECONCILED_KEY }, create: { key: LAST_RECONCILED_KEY, valueJson: now.toISOString() }, update: { valueJson: now.toISOString() } });
-  return { processed: psp.length, hasMore: false, detail: { differences: differences.length, ledgerProblems, chargebacks, stuckNotices, riskAlerts } };
+  return { processed: psp.length, hasMore: false, detail: { differences: differences.length, ledgerProblems, chargebacks, replayedChargebacks: replayedChargebacks.replayed, stuckNotices, riskAlerts } };
 };

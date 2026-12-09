@@ -4,6 +4,7 @@ import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor
 import { inTransaction, type Db } from '@/lib/db';
 import { refundContribution, RefundNotAllowedError } from '@/services/payments/payment-reversals';
 import { refundPendingDebtPaymentExcesses, reservedDebtRefunds } from '@/services/debts/debt-payment-refunds';
+import { replayWaitingDebtChargebacks } from './debt-chargeback-replay';
 import { bornDebtCharges } from '@/services/payouts/charge-settlement';
 import { sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { approveCancelledVoucherRefunds, executePendingPartialRefunds } from '@/services/ticketing/voucher-cancel-refunds';
@@ -198,6 +199,8 @@ export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, 
   const debtRefunds = Date.now() <= deadline
     ? await refundPendingDebtPaymentExcesses(db, { provider: deps.paymentProvider, originalIp: deps.refundOriginalIp }, { now, batchSize, deadline })
     : { refunded: 0, rejected: 0, unknown: 0, failed: 0, waiting: 0, hasMore: true };
+  // El contracargo de un pago de deuda que esperaba la devolución de lo que sobró, ya asentada (Sprint 5.20c3c, N67): se vuelve a procesar solo.
+  if (debtRefunds.refunded > 0) await replayWaitingDebtChargebacks(db, now);
   const stuck = await flagStuckReservations(db, now);
   await closeSettledRejections(db, now);
   // Antes de cerrar las devueltas: el patrocinio de comercios aprobados no se devuelve, se reasigna (Sprint 4.2d) y así su hucha queda vacía.

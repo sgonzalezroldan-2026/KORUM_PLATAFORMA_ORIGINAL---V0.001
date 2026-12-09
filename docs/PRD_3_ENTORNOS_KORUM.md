@@ -146,6 +146,7 @@ PHASE0_MOD / PUBLIC_VOTING / DOUBLE_CHECK ──rechazo o vence maxIdeaDays─�
 ```text
 PENDING_DOUBLE_CHECK ──2ª firma──► APPROVED ──se envía a Paycomet──► PROCESSING ──confirmación──► EXECUTED
 PROCESSING ──error──► FAILED ──reintento o corrección──► PROCESSING
+PENDING_DOUBLE_CHECK ──la campaña se devuelve o se cancela──► CANCELLED (la anula la base de datos, con sus enlaces de firma; Sprint 5.20c3c)
 ```
 
 ### 4.4 Aportación (`ContributionStatus`)

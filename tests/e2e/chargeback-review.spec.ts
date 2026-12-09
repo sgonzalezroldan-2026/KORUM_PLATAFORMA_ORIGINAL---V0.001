@@ -188,3 +188,100 @@ test('la tasa por contracargo del motor de reglas: lo imposible no se guarda; gu
     await withE2eDb((db) => db.query(`UPDATE "GlobalConfig" SET "chargebackFeeCents" = 0 WHERE id = 'GLOBAL'`));
   }
 });
+
+/**
+ * Sprint 5.20c3c · Volver a revisar un contracargo cerrado (QA-PAY28c, N35), en el navegador. El caso se reclamó a la entidad (25 €) y esta ya pagó 10 € desde su
+ * panel. A petición suya, el Super-Admin lo revisa a su favor: se perdonan los 15 € que faltan y KORUM le debe los 10 € pagados, que aparecen en «Transferencias
+ * pendientes» hasta marcarla hecha con su referencia (nunca un IBAN, un DNI o un teléfono) y la casilla. Quien firma recibe los dos emails. axe, 430 px, sin
+ * textos sin traducir ni errores de consola.
+ */
+test('revisar a favor de la entidad un contracargo reclamado → se perdona lo que falta → transferencia pendiente → marcada hecha con su referencia', async ({ page, browser, request, isMobile }, testInfo) => {
+  const errors = trackConsoleErrors(page);
+  const entity = await registerEntityAndEnterPanel(page, isMobile);
+  await withE2eDb((db) => db.query(`UPDATE "Organization" SET "kybStatus" = 'VERIFIED', "paycometSplitId" = $2 WHERE slug = $1`, [entity.slug, `split-e2e-${randomUUID().slice(0, 8)}`]));
+  const adminContext = await browser.newContext({ viewport: page.viewportSize() ?? undefined, isMobile, hasTouch: isMobile });
+  const admin = await adminContext.newPage();
+  const adminErrors = trackConsoleErrors(admin);
+  const korum = await registerEntityAndEnterPanel(admin, isMobile);
+  await withE2eDb((db) => db.query(`UPDATE "User" SET "isSuperadmin" = true, "consoleConfidentialityVersion" = '2026-11-21', "consoleConfidentialityAcceptedAt" = now() WHERE lower("email") = lower($1)`, [korum.director]));
+  const title = `Taller de teatro ${testInfo.project.name} ${Date.now().toString(36)}`;
+  const { order } = await settledCampaignWithPayment(request, entity.slug, title);
+  await notify(request, 'CHARGEBACK', order, 2_680);
+  const caseId = await withE2eDb(async (db) => Number((await db.query(`SELECT c.id FROM "ChargebackCase" c JOIN "Contribution" k ON k.id = c."contributionId" WHERE k."paycometOrder" = $1`, [order])).rows[0].id));
+  const reference = `CB-${caseId}`;
+
+  // --- Se cierra reclamándolo a la entidad ---
+  await admin.goto('/admin/contracargos');
+  const card = admin.getByTestId(`chargeback-case-${caseId}`);
+  await server(card).toBeVisible();
+  await card.getByTestId(`chargeback-outcome-${caseId}-CLAIMED_FROM_ENTITY`).check();
+  await card.getByTestId(`chargeback-reason-${caseId}`).selectOption('EVENT_NOT_HELD');
+  await card.getByTestId(`chargeback-explanation-${caseId}`).fill(EXPLANATION);
+  await card.getByTestId(`chargeback-submit-${caseId}`).click();
+  await server(admin.getByTestId(`chargeback-result-${caseId}`)).toContainText('Se reclama a la entidad');
+
+  // --- La entidad paga 10 € de esa deuda desde su panel (cobro confirmado por el aviso firmado de PAYCOMET) ---
+  const debtOrder = `KE${randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`;
+  await withE2eDb((db) =>
+    db.query(
+      `INSERT INTO "EntityDebtPayment" ("organizationId", "debtId", "paycometOrder", "paymentMethod", "amountCents", "updatedAt")
+       SELECT d."organizationId", d.id, $2, 'CARD', 1000, now() FROM "EntityDebt" d JOIN "Organization" o ON o.id = d."organizationId" WHERE o.slug = $1 AND d."origin" = 'CHARGEBACK_CLAIM'`,
+      [entity.slug, debtOrder]
+    )
+  );
+  await notify(request, 'PAYMENT', debtOrder, 1_000);
+
+  // --- La revisión: lo que movería cada respuesta, la explicación obligatoria y el resultado ---
+  const since = Date.now();
+  await admin.reload();
+  await server(admin.getByTestId(`chargeback-review-open-${caseId}`)).toBeVisible();
+  await admin.getByTestId(`chargeback-review-open-${caseId}`).click();
+  const review = admin.getByTestId(`chargeback-review-${caseId}`);
+  await expect(review).toContainText(/Se perdona lo que queda de la deuda \(15,00\s€\) y KORUM le transfiere a su cuenta verificada lo que ya pagó \(10,00\s€\)/);
+  await review.getByTestId(`chargeback-review-outcome-${caseId}-IN_FAVOR`).check();
+  await review.getByTestId(`chargeback-review-submit-${caseId}`).click();
+  await expect(review.getByText('Escribe al menos 20 caracteres.')).toBeVisible();
+  await expect(review.getByTestId(`chargeback-review-explanation-${caseId}`)).toBeFocused();
+  await review.getByTestId(`chargeback-review-explanation-${caseId}`).fill('La entidad ha demostrado que el evento se celebró en la fecha anunciada, con las lecturas del QR en la puerta.');
+  await checkPage(admin, isMobile);
+  await review.getByTestId(`chargeback-review-submit-${caseId}`).click();
+  // Revisado, el caso ya no se puede volver a revisar: el formulario desaparece.
+  await server(admin.getByTestId(`chargeback-review-${caseId}`)).toHaveCount(0);
+
+  // --- La transferencia pendiente: lo pagado, lo que falta y la cuenta verificada ---
+  const reviewId = await withE2eDb(async (db) => Number((await db.query(`SELECT id FROM "ChargebackCaseReview" WHERE "caseId" = $1`, [caseId])).rows[0].id));
+  const pending = admin.getByTestId(`review-return-card-${reviewId}`);
+  await server(pending).toBeVisible();
+  await expect(pending).toContainText(`${reference} · ${title}`);
+  await expect(pending.getByTestId(`review-return-pending-${reviewId}`)).toContainText(/10,00\s€/);
+  await expect(pending.getByTestId(`review-return-unverified-${reviewId}`)).toHaveCount(0);
+  await checkPage(admin, isMobile);
+  // Ni un IBAN en la referencia, ni sin la casilla.
+  await pending.getByTestId(`review-return-reference-${reviewId}`).fill('ES91 2100 0418 4502 0005 1332');
+  await pending.getByTestId(`review-return-submit-${reviewId}`).click();
+  await expect(pending.getByTestId(`review-return-reference-${reviewId}`)).toHaveAttribute('aria-invalid', 'true');
+  await expect(pending.getByTestId(`review-return-reference-${reviewId}`)).toBeFocused();
+  await expect(pending.getByText('Marca la casilla cuando la transferencia esté hecha.')).toBeVisible();
+  await pending.getByTestId(`review-return-reference-${reviewId}`).fill('TRF-2026-0042');
+  await pending.getByTestId(`review-return-confirm-${reviewId}`).check();
+  await pending.getByTestId(`review-return-submit-${reviewId}`).click();
+  // Hecha, sale de «Transferencias pendientes» (otras pruebas que corren a la vez pueden dejar las suyas).
+  await server(pending).toHaveCount(0);
+  await checkPage(admin, isMobile);
+
+  // --- En el libro mayor: lo pagado lo pierde KORUM y ya está transferido; la deuda, perdonada ---
+  const ledger = await withE2eDb(async (db) =>
+    (await db.query(`SELECT e.account, sum(CASE WHEN e.direction = 'DEBIT' THEN e."amountCents" ELSE -e."amountCents" END)::int AS net FROM "EscrowLedgerEntry" e JOIN "Organization" o ON o.id = e."organizationId" WHERE o.slug = $1 AND e.account IN ('ORG_CLAIMS_RECEIVABLE', 'ORG_REVIEW_RETURNS_PAYABLE') GROUP BY e.account`, [entity.slug])).rows
+  );
+  expect(Object.fromEntries(ledger.map((row) => [row.account, row.net]))).toEqual({ ORG_CLAIMS_RECEIVABLE: 0, ORG_REVIEW_RETURNS_PAYABLE: 0 });
+
+  // --- Quien firma recibe el resultado y el aviso de la transferencia con su referencia ---
+  await runOutbox(request);
+  const reviewed = await emailTo(entity.director, since, (text) => text.includes(reference) && text.includes('Revisión terminada: a vuestro favor'));
+  expect(reviewed).toMatch(/15,00\s€, se cancela/);
+  const sent = await emailTo(entity.director, since, (text) => text.includes('TRF-2026-0042'));
+  expect(sent).toMatch(/10,00\s€/);
+  expect(errors).toEqual([]);
+  expect(adminErrors).toEqual([]);
+  await adminContext.close();
+});

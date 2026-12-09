@@ -184,7 +184,7 @@ describe('certificado de saldo cero (decisión 217)', () => {
 
 describe('sección «Dejar KORUM» con deuda (decisiones 197 y 216)', () => {
   const NONE: ExitSectionState = { status: 'NONE', origin: null, cancellable: false, downloadEndsLabel: null };
-  const OWES = { debtLabel: '125,50 €', debtCents: 12_550, openCases: 1, inFlight: false, chargesPending: false, agreementReference: 'DE-7', needsAcknowledgement: true };
+  const OWES = { debtLabel: '125,50 €', debtCents: 12_550, openCases: 1, inFlight: false, chargesPending: false, agreementReference: 'DE-7', needsAcknowledgement: true, pendingMoney: false };
   const view = (state: ExitSectionState) =>
     renderWithIntl(
       <ApprovalsNoticeProvider>
@@ -232,7 +232,7 @@ describe('sección «Dejar KORUM» con deuda (decisiones 197 y 216)', () => {
 
   it('si la deuda cambió mientras tanto, lo dice y recarga lo pendiente; con una liquidación a medio firmar, explica por qué no se puede', async () => {
     actions.requestEntityExitAction.mockResolvedValueOnce({ status: 'ERROR', reason: 'DEBT_NOT_ACKNOWLEDGED' }).mockResolvedValueOnce({ status: 'ERROR', reason: 'PAYOUT_PENDING' });
-    view({ ...NONE, balance: { debtLabel: null, debtCents: 0, openCases: 0, inFlight: false, chargesPending: false, agreementReference: null, needsAcknowledgement: false } });
+    view({ ...NONE, balance: { debtLabel: null, debtCents: 0, openCases: 0, inFlight: false, chargesPending: false, agreementReference: null, needsAcknowledgement: false, pendingMoney: false } });
     // Sin baja y sin nada pendiente no hay nada que enseñar antes de pedirla.
     expect(screen.queryByTestId('entity-exit-balance')).toBeNull();
     await userEvent.click(screen.getByTestId('entity-exit-open'));
@@ -253,7 +253,7 @@ describe('sección «Dejar KORUM» con deuda (decisiones 197 y 216)', () => {
     expect(screen.getByTestId('entity-exit-balance')).toHaveAttribute('data-pending', 'true');
     expect(screen.getByText(/^Mientras quede algo pendiente, y después durante los plazos legales/)).toBeInTheDocument();
     unmount();
-    view({ status: 'DOWNLOAD_WINDOW', origin: 'ENTITY', cancellable: false, downloadEndsLabel: '5 de enero de 2027', balance: { debtLabel: null, debtCents: 0, openCases: 0, inFlight: false, chargesPending: false, agreementReference: null, needsAcknowledgement: false }, certificateHref: '/api/panel/saldo-cero?org=ampa-sol&lang=es' });
+    view({ status: 'DOWNLOAD_WINDOW', origin: 'ENTITY', cancellable: false, downloadEndsLabel: '5 de enero de 2027', balance: { debtLabel: null, debtCents: 0, openCases: 0, inFlight: false, chargesPending: false, agreementReference: null, needsAcknowledgement: false, pendingMoney: false }, certificateHref: '/api/panel/saldo-cero?org=ampa-sol&lang=es' });
     expect(screen.getByTestId('entity-exit-balance')).toHaveTextContent('No debéis nada a KORUM');
     expect(screen.getByTestId('entity-exit-certificate')).toHaveAttribute('href', '/api/panel/saldo-cero?org=ampa-sol&lang=es');
     // Ya sin nada pendiente, el aviso de lo que se conserva no habla de lo pendiente.
@@ -262,14 +262,14 @@ describe('sección «Dejar KORUM» con deuda (decisiones 197 y 216)', () => {
   });
 
   it('en la baja operativa ya a 0 no dice que espera a que no deba nada: dice que se le avisará al empezar los 30 días', () => {
-    view({ status: 'WINDING_DOWN', origin: 'ENTITY', cancellable: true, downloadEndsLabel: null, operational: true, balance: { debtLabel: null, debtCents: 0, openCases: 0, inFlight: false, chargesPending: false, agreementReference: null, needsAcknowledgement: false }, certificateHref: '/api/panel/saldo-cero?org=ampa-sol&lang=es' });
+    view({ status: 'WINDING_DOWN', origin: 'ENTITY', cancellable: true, downloadEndsLabel: null, operational: true, balance: { debtLabel: null, debtCents: 0, openCases: 0, inFlight: false, chargesPending: false, agreementReference: null, needsAcknowledgement: false, pendingMoney: false }, certificateHref: '/api/panel/saldo-cero?org=ampa-sol&lang=es' });
     expect(screen.getByTestId('entity-exit-current')).toHaveTextContent('Ya no debéis nada a KORUM');
     expect(screen.getByTestId('entity-exit-current')).not.toHaveTextContent('espera a que no debáis nada');
     expect(screen.getByTestId('entity-exit-certificate')).toBeInTheDocument();
   });
 
   it('antes de pedirla, un pago de deuda en marcha o un cargo por nacer se dicen ya, sin hablar de la baja ni del certificado', () => {
-    view({ ...NONE, balance: { debtLabel: null, debtCents: 0, openCases: 0, inFlight: true, chargesPending: true, agreementReference: null, needsAcknowledgement: false } });
+    view({ ...NONE, balance: { debtLabel: null, debtCents: 0, openCases: 0, inFlight: true, chargesPending: true, agreementReference: null, needsAcknowledgement: false, pendingMoney: false } });
     expect(screen.getByTestId('entity-exit-balance')).toHaveTextContent('veréis aquí lo que quede pendiente');
     expect(screen.getByTestId('entity-exit-balance')).not.toHaveTextContent('la baja sigue sola');
     expect(screen.getByTestId('entity-exit-balance-charge')).toHaveTextContent('será una deuda con KORUM, que no se perdona al salir');
@@ -280,10 +280,28 @@ describe('sección «Dejar KORUM» con deuda (decisiones 197 y 216)', () => {
   });
 
   it('con el cargo de unas devoluciones aún por nacer no dice «no debéis nada» y explica que queda por calcular', () => {
-    view({ status: 'WINDING_DOWN', origin: 'ENTITY', cancellable: true, downloadEndsLabel: null, balance: { debtLabel: null, debtCents: 0, openCases: 0, inFlight: false, chargesPending: true, agreementReference: null, needsAcknowledgement: false }, certificateHref: null });
+    view({ status: 'WINDING_DOWN', origin: 'ENTITY', cancellable: true, downloadEndsLabel: null, balance: { debtLabel: null, debtCents: 0, openCases: 0, inFlight: false, chargesPending: true, agreementReference: null, needsAcknowledgement: false, pendingMoney: false }, certificateHref: null });
     expect(screen.getByTestId('entity-exit-balance-charge')).toHaveTextContent('Queda por calcular el cargo');
     expect(screen.getByTestId('entity-exit-balance')).not.toHaveTextContent('No debéis nada a KORUM');
     expect(screen.queryByTestId('entity-exit-certificate')).toBeNull();
+  });
+
+  it('en la baja operativa sin deuda ni contracargos dice el motivo real de la espera, no «espera a que no debáis nada» (N89)', () => {
+    const zero = { debtLabel: null, debtCents: 0, openCases: 0, inFlight: false, chargesPending: false, agreementReference: null, needsAcknowledgement: false, pendingMoney: false };
+    const { unmount } = view({ status: 'WINDING_DOWN', origin: 'ENTITY', cancellable: true, downloadEndsLabel: null, operational: true, balance: { ...zero, inFlight: true }, certificateHref: null });
+    expect(screen.getByTestId('entity-exit-current')).toHaveTextContent('aún espera a que termine de moverse algo');
+    expect(screen.getByTestId('entity-exit-current')).not.toHaveTextContent('espera a que no debáis nada');
+    expect(screen.getByTestId('entity-exit-balance')).toHaveTextContent('pago de deuda que aún se está confirmando o devolviendo');
+    unmount();
+    const second = view({ status: 'WINDING_DOWN', origin: 'KORUM_CLOSURE', cancellable: false, downloadEndsLabel: null, operational: true, balance: { ...zero, pendingMoney: true }, certificateHref: null });
+    expect(screen.getByTestId('entity-exit-current')).toHaveTextContent('el cierre aún espera');
+    expect(screen.getByTestId('entity-exit-balance-money')).toHaveTextContent('dinero por mover a vuestro nombre');
+    expect(screen.queryByTestId('entity-exit-certificate')).toBeNull();
+    second.unmount();
+    // A 0 y suspendida entera: los 30 días esperan a que KORUM levante la suspensión (decisión 104), y lo dice.
+    view({ status: 'WINDING_DOWN', origin: 'ENTITY', cancellable: true, suspended: true, downloadEndsLabel: null, operational: true, balance: zero, certificateHref: '/api/panel/saldo-cero?org=ampa-sol&lang=es' });
+    expect(screen.getByTestId('entity-exit-current')).toHaveTextContent('la entidad sigue suspendida');
+    expect(screen.getByTestId('entity-exit-current')).toHaveTextContent('cuando KORUM levante la suspensión');
   });
 });
 
@@ -301,7 +319,7 @@ describe('aviso fijo del panel durante la baja (decisiones 216 y 217)', () => {
     operational: false,
     ...overrides
   });
-  const standing = (exitView: ExitView, balance: ExitBalance, certificateAvailable = false): EntityStandingView => ({ suspensions: [], entitySuspension: null, exit: exitView, hasOverdueDebt: false, balance, certificateAvailable });
+  const standing = (exitView: ExitView, balance: ExitBalance, certificateAvailable = false, pendingMoney = false): EntityStandingView => ({ suspensions: [], entitySuspension: null, exit: exitView, hasOverdueDebt: false, balance, certificateAvailable, pendingMoney });
   const show = async (view: EntityStandingView) => renderWithIntl((await EntityStandingBanner({ locale: 'es', slug: 'ampa-sol', standing: view })) as never);
 
   it('en la baja operativa dice lo que se debe con su enlace para pagar y los contracargos abiertos', async () => {
@@ -349,6 +367,33 @@ describe('aviso fijo del panel durante la baja (decisiones 216 y 217)', () => {
     await show(standing(download, { ...CLEAR, chargesPending: 1 }));
     expect(screen.getByTestId('exit-banner-held')).toHaveTextContent('un cargo por calcular');
   });
+
+  it('dice por qué espera sin deuda: el pago que aún se confirma o se devuelve, el cargo por calcular o el dinero que aún se mueve (N89)', async () => {
+    const { unmount } = await show(standing(exit({ operational: true }), { ...CLEAR, paymentsInFlight: 1 }));
+    expect(screen.getByTestId('exit-banner-phase')).toHaveTextContent('aún espera a que termine de moverse algo');
+    expect(screen.getByTestId('exit-banner-phase')).not.toHaveTextContent('espera a que no debáis nada');
+    expect(screen.getByTestId('exit-banner-in-flight')).toHaveTextContent('falta devolver lo que sobró');
+    unmount();
+    const second = await show(standing(exit({ operational: true }), CLEAR, false, true));
+    expect(screen.getByTestId('exit-banner-money')).toHaveTextContent('dinero por mover a vuestro nombre');
+    expect(screen.queryByTestId('exit-banner-certificate')).toBeNull();
+    second.unmount();
+    // En los 30 días, el dinero que vuelve a entrar también hace esperar al cierre, y el aviso lo dice.
+    const download = exit({ status: 'DOWNLOAD_WINDOW', cancellable: false, downloadEndsAt: new Date('2027-01-05T10:00:00Z') });
+    const third = await show(standing(download, CLEAR, false, true));
+    expect(screen.getByTestId('exit-banner-held')).toHaveTextContent('dinero que aún se mueve a vuestro nombre');
+    expect(screen.getByTestId('exit-banner-money')).toBeInTheDocument();
+    third.unmount();
+    await show(standing(download, { ...CLEAR, paymentsInFlight: 1 }));
+    expect(screen.getByTestId('exit-banner-held')).toHaveTextContent('que aún se confirma o se devuelve');
+  });
+
+  it('en la baja operativa ya a 0 con la entidad suspendida entera dice que los 30 días esperan a que se levante la suspensión (N89)', async () => {
+    const suspension: EntityStandingView['suspensions'][number] = { id: 4, reason: 'KYB_DOCUMENTS', facts: 'Revisión de documentos.', hidesPublic: false, correctionDeadline: null, createdAt: new Date('2026-11-20T10:00:00Z'), initiative: null, fundsDecisions: [] };
+    await show({ ...standing(exit({ operational: true }), CLEAR, true), suspensions: [suspension], entitySuspension: suspension });
+    expect(screen.getByTestId('exit-banner-phase')).toHaveTextContent('la entidad sigue suspendida');
+    expect(screen.getByTestId('exit-banner-phase')).not.toHaveTextContent('os avisaremos por email cuando empiecen');
+  });
 });
 
 describe('ficha 360º durante la baja (decisión 216)', () => {
@@ -364,7 +409,10 @@ describe('ficha 360º durante la baja (decisión 216)', () => {
     held: false,
     clear: false,
     debtCents: 12_550,
-    openCases: 1
+    openCases: 1,
+    paymentsInFlight: 0,
+    chargesPending: 0,
+    pendingMoney: false
   };
   const view = (value: NonNullable<OrgStandingView['exit']>) =>
     renderWithIntl(
@@ -405,6 +453,18 @@ describe('ficha 360º durante la baja (decisión 216)', () => {
     );
     expect(screen.getByTestId('standing-exit')).toHaveTextContent('sigue suspendida');
     expect(screen.getByTestId('standing-exit')).not.toHaveTextContent('próxima pasada');
+  });
+
+  it('sin deuda ni contracargos dice por qué espera la baja y que, si sigue así, se abre una alerta (N89)', () => {
+    const { unmount } = view({ ...exit, debtCents: 0, openCases: 0, paymentsInFlight: 1, chargesPending: 1 });
+    expect(screen.getByTestId('standing-exit')).toHaveTextContent('espera a que termine lo que se dice abajo');
+    expect(screen.getByTestId('standing-exit')).not.toHaveTextContent('espera a que la entidad no deba nada');
+    expect(screen.getByTestId('standing-exit-in-flight')).toBeInTheDocument();
+    expect(screen.getByTestId('standing-exit-charge')).toBeInTheDocument();
+    unmount();
+    view({ ...exit, status: 'DOWNLOAD_WINDOW', operational: false, downloadEndsAt: '2027-01-05T10:00:00.000Z', debtCents: 0, openCases: 0, held: true, pendingMoney: true });
+    expect(screen.getByTestId('standing-exit-held')).toHaveTextContent('ha vuelto a quedar dinero por mover');
+    expect(screen.getByTestId('standing-exit-money')).toBeInTheDocument();
   });
 });
 

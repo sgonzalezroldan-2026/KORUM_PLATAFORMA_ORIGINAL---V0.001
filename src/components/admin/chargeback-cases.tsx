@@ -1,10 +1,12 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { CurrencyText } from '@/components/ui/currency-text';
+import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { dossierHref } from '@/lib/dossier/dossier-picker-result';
 import type { ChargebackCaseView } from '@/services/admin/chargeback-cases.service';
 import { ChargebackDecision } from './chargeback-decision';
+import { ChargebackReviewForm } from './chargeback-review';
 
 const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 /** Qué se sabe de la entidad en un caso abierto: si ha escrito citándolo, si se le pidió información y no ha escrito, si no se le pudo escribir o si no le afecta. */
@@ -12,6 +14,56 @@ function entityLine(item: ChargebackCaseView): 'entityMessages' | 'noEntityMessa
   if (item.entityMessages > 0) return 'entityMessages';
   if (item.entityAsked) return 'noEntityMessages';
   return item.claimableCents > 0 ? 'entityNotReached' : 'entityNotAsked';
+}
+
+type Translate = Awaited<ReturnType<typeof getTranslations>>;
+type Format = Awaited<ReturnType<typeof getFormatter>>;
+
+/** Cómo se revisó un caso cerrado (Sprint 5.20c3c, N35): el resultado, la explicación, lo perdonado, lo que se le devuelve y si ya se le transfirió. */
+function ReviewSummary({ review, t, format, locale }: { review: NonNullable<ChargebackCaseView['review']>; t: Translate; format: Format; locale: Locale }) {
+  return (
+    <div className="flex flex-col gap-2 border-t-2 border-varsity-navy/10 pt-2" data-testid={`chargeback-review-summary-${review.id}`}>
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="font-bold text-varsity-navy">{t('reviewSummary.title')}</span>
+        <span className={`rounded-full px-3 py-1 font-bold ${review.outcome === 'IN_FAVOR' ? 'bg-emerald-100 text-emerald-950' : 'bg-amber-100 text-amber-950'}`}>{t(`reviewSummary.${review.outcome}`)}</span>
+        <span className="text-ink-soft">{format.dateTime(new Date(review.reviewedAt), TIME)}</span>
+      </p>
+      <p className="whitespace-pre-line wrap-anywhere">{review.explanation}</p>
+      {review.outcome === 'IN_FAVOR' ? (
+        <dl className="mobile-stack grid gap-2 sm:grid-cols-3">
+          <div>
+            <dt className="font-semibold text-varsity-navy">{t('reviewSummary.forgiven')}</dt>
+            <dd className="font-corp tabular-nums">
+              <CurrencyText cents={review.forgivenCents} />
+            </dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-varsity-navy">{t('reviewSummary.returned')}</dt>
+            <dd className="font-corp tabular-nums">
+              <CurrencyText cents={review.returnCents} />
+            </dd>
+          </div>
+          {review.offsetCents > 0 ? (
+            <div>
+              <dt className="font-semibold text-varsity-navy">{t('reviewSummary.offset')}</dt>
+              <dd className="font-corp tabular-nums">
+                <CurrencyText cents={review.offsetCents} />
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
+      {review.pendingCents > 0 ? (
+        <p className="font-semibold text-amber-950">
+          <a href={`#transferencia-${review.id}`} className="inline-flex min-h-11 items-center underline">
+            {t('reviewSummary.pendingTransfer', { amount: formatCents(review.pendingCents, locale) })}
+          </a>
+        </p>
+      ) : null}
+      {review.returnedAt && review.returnReference ? <p>{t('reviewSummary.returnedLine', { date: format.dateTime(new Date(review.returnedAt), TIME), reference: review.returnReference })}</p> : null}
+      <p className={review.entityNotified ? 'text-ink-soft' : 'font-semibold text-amber-950'}>{t(review.entityNotified ? 'reviewSummary.notified' : 'reviewSummary.notNotified')}</p>
+    </div>
+  );
 }
 
 const OUTCOME_STYLE = { WON: 'bg-emerald-100 text-emerald-950', ASSUMED_BY_KORUM: 'bg-slate-100 text-slate-900', CLAIMED_FROM_ENTITY: 'bg-amber-100 text-amber-950' } as const;
@@ -127,6 +179,13 @@ export async function ChargebackCases({ cases, locale, emptyKey }: { cases: Char
                   {t(item.resultNotified ? 'resultSent' : 'resultNotSent')}
                 </p>
               ) : null}
+              {item.review ? <ReviewSummary review={item.review} t={t} format={format} locale={locale} /> : null}
+              {item.reviewOutside ? (
+                <p className="rounded-xl bg-amber-50 p-3 text-amber-950" data-testid={`chargeback-review-outside-${item.id}`}>
+                  {t('reviewOutside')}
+                </p>
+              ) : null}
+              {item.reviewable ? <ChargebackReviewForm caseId={item.id} reference={item.reference} preview={item.reviewPreview} /> : null}
             </div>
           )}
         </li>

@@ -470,7 +470,8 @@ export function consolePayload(name: string, victim: Victim): unknown {
     resolveAlertAction: { alertId: '1' },
     requeueEmailsAction: { alertId: '1' },
     resolveAlertWithNoteAction: { alertId: '1', note: 'Nota escrita por la entidad A para cerrar una alerta de KORUM.' },
-    resolveStuckAction: { kind: 'REFUND', contributionId: 1, refunded: true },
+    resolveStuckAction: { kind: 'REFUND', contributionId: 1, refunded: true, checkedInPaycomet: true },
+    reviewStuckNoticeAction: { eventId: 1, review: { note: 'Nota escrita por la entidad A para dar por revisado un aviso.', checkedInPaycomet: true } },
     resolveSplitAction: { kind: 'CAMPAIGN', splitId: 1, splitAuthCode: null },
     loadInitiativePopupAction: { initiativeId: victim.campaignId },
     executeSelfBoostAction: { initiativeId: victim.campaignId, expectedAmountCents: 100, publiclyDisclosed: true, acceptLoss: true },
@@ -500,6 +501,9 @@ export function consolePayload(name: string, victim: Victim): unknown {
     // Sprint 5.19b: cerrar un contracargo en revisión (reclamándolo a la entidad) y la tasa por contracargo, solo del Super-Admin verificado.
     resolveChargebackCaseAction: { caseId: 1, decision: { outcome: 'CLAIMED_FROM_ENTITY', reason: 'OTHER_BREACH', explanation: 'Explicación escrita por la entidad A contra la entidad B.' } },
     reviewHeldRefundAction: { contributionId: 1, review: { outcome: 'CANCELLED', note: 'Nota escrita por la entidad A contra la entidad B.' } },
+    // Sprint 5.20c3c: revisar un contracargo cerrado a favor de la entidad y marcar hecha la transferencia, solo del Super-Admin verificado.
+    reviewChargebackCaseAction: { caseId: 1, review: { outcome: 'IN_FAVOR', explanation: 'Explicación escrita por la entidad A sobre el caso de la entidad B.' } },
+    markReviewReturnAction: { reviewId: 1, transfer: { reference: 'TRF-ENTIDAD-A', expectedPendingCents: 100 } },
     saveChargebackFeeAction: { feeCents: 0, expectedCents: 0 },
     // Sprint 5.20a2: el tope de campañas al 0 % (global y de una entidad), el coste de PAYCOMET de una entidad y «KORUM cubre la pasarela», solo del Super-Admin verificado.
     saveGlobalExemptSlotsAction: { cap: 9, expected: 3 },

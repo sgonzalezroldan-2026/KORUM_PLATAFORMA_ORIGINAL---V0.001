@@ -27,7 +27,7 @@ import { platformMessage } from './definitions-platform';
 import { exemptionExpiringSoon, exemptionGranted, medalLevelUp } from './definitions-medals';
 import { exemptReviewApproved, exemptReviewRejected, exemptReviewSubmitted } from './definitions-exempt-review';
 import { tariffAccepted, tariffChanged } from './definitions-tariffs';
-import { chargebackCaseOpened, chargebackCaseResolved } from './definitions-chargeback';
+import { chargebackCaseOpened, chargebackCaseResolved, chargebackCaseReviewed, chargebackReviewReturnSent } from './definitions-chargeback';
 import { gatewayCovered, gatewayUncovered } from './definitions-gateway-cover';
 import { orgStanding } from './definitions-standing';
 import { activityFundAutoDelivered, activityFundReleased, orgGeneralEmailChanged, payoutAutoDelivered, payoutReleased } from './definitions-releases';
@@ -157,6 +157,8 @@ const ENTRIES = [
   register('payout.changed', payoutChanged),
   register('chargeback.caseOpened', chargebackCaseOpened),
   register('chargeback.caseResolved', chargebackCaseResolved),
+  register('chargeback.caseReviewed', chargebackCaseReviewed),
+  register('chargeback.reviewReturnSent', chargebackReviewReturnSent),
   register('debt.created', debtCreated),
   register('debt.reminder', debtReminder),
   register('debt.overdue', debtOverdue),

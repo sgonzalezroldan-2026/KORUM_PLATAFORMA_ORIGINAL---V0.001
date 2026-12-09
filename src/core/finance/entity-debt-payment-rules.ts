@@ -113,13 +113,17 @@ export function debtPaymentRefundAfterChargebackLines(organizationId: string, ex
  * El contracargo de un pago de deuda (decisión 203): el banco retira de PAYCOMET todo lo cobrado. Lo que bajó de las deudas vuelve a deberse; lo que sobraba y
  * no se había devuelto ya no se devuelve; lo que sobraba y ya se había devuelto lo pierde KORUM (salió dos veces). Con la entidad ya cerrada (`entityClosed`,
  * Sprint 5.20c3b, decisión 217) lo que bajó de las deudas no vuelve a deberse, porque una entidad cerrada no recibe deudas desde la plataforma: también lo
- * pierde KORUM.
+ * pierde KORUM. Lo que bajó de una deuda ya revisada a favor de la entidad y que KORUM aún no le ha transferido (`reviewOffsetCents`, Sprint 5.20c3c, N35) no
+ * vuelve a deberse: baja lo que KORUM le tiene que transferir, porque ese dinero ya le vuelve por su banco. `reversed` lleva solo lo que vuelve a deberse.
  */
 export function debtPaymentChargebackLines(
   organizationId: string,
-  input: { amountCents: number; reversed: DebtPaymentAllocation['allocations']; excessPendingCents: number; excessRefundedCents: number; entityClosed: boolean }
+  input: { amountCents: number; reversed: DebtPaymentAllocation['allocations']; excessPendingCents: number; excessRefundedCents: number; entityClosed: boolean; reviewOffsetCents?: number }
 ): JournalLine[] {
   const lines: JournalLine[] = [];
+  const reviewOffsetCents = input.reviewOffsetCents ?? 0;
+  if (!Number.isSafeInteger(reviewOffsetCents) || reviewOffsetCents < 0) throw new RangeError('Lo que baja de la transferencia de una revisión no es un importe válido.');
+  if (reviewOffsetCents > 0) lines.push({ account: 'ORG_REVIEW_RETURNS_PAYABLE', direction: 'DEBIT', amountCents: reviewOffsetCents, organizationId });
   // Con la entidad ya cerrada (decisión 217) la deuda no vuelve: lo que pagó lo pierde KORUM, en la misma línea que lo que sobraba y ya se había devuelto.
   const reversedCents = input.reversed.reduce((total, part) => total + part.cents, 0);
   const lossCents = (input.entityClosed ? reversedCents : 0) + input.excessRefundedCents;

@@ -1047,7 +1047,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
     - condiciones para entidades v2026-12-06.1 (§2, §7.4, §7.6, §15.1 y §15.3);
     - una pasada final, solo con `LEVE`, ya corregidos, y la revisión extra repetida tras la corrección del certificado, con sus arreglos confirmados por auditores nuevos; N85 al 5.21, N86, N87, N89 y N90 al 5.20c3c, N88 a la SESIÓN C1 y N91 a la pasada de pulido tras el 5.21.
 
-- [ ] **SPRINT 5.20c3c — Volver a revisar un contracargo cerrado, avisos de PAYCOMET revisados a mano y arreglos de la deuda por incumplimiento (N35, N48, N67, N79, N80, N83, N86, N87, N89, N90):**
+- [x] **SPRINT 5.20c3c — Volver a revisar un contracargo cerrado, avisos de PAYCOMET revisados a mano y arreglos de la deuda por incumplimiento (N35, N48, N67, N79, N80, N83, N86, N87, N89, N90):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` (dos en la primera pasada final) + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 5–6 h.
   - **De dónde sale:** al abrir el 5.20c3b (2026-12-06), el promotor lo partió en dos; aquí queda lo que no es la baja.
@@ -1061,6 +1061,14 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **También (N86, N87, N89 y N90, del 5.20c3b):** con la baja pedida o un cierre anunciado, ocultar (o decir que ya se aplica) la casilla «Descontad toda la deuda», que ya no cambia nada (N86); un trigger en `EntityDebtMovement` que impida revivir la deuda de una entidad cerrada con el contracargo de un pago de deuda, con su auditoría sin `reversedCents` (N87); y, en la ficha 360º, por qué espera una baja a 0 € y sin casos (un pago de deuda en marcha o un cargo por calcular), con una alerta si se alarga, y el mismo motivo en el panel (N89); y no limpiar el contenido de una entidad cuyo cierre va a esperar por una deuda nacida en ese momento (N90).
   - **Gate QA:** `QA-PAY28c`.
   - ⛓️ **Depende de:** el Sprint 5.20c3b.
+  - **Hecho (2026-12-09):**
+    - volver a revisar una sola vez un contracargo cerrado que se reclamó a la entidad, a petición suya, con el segundo factor y una explicación sin datos personales: «se mantiene» o «a favor de la entidad», que perdona lo que falta y lo ya pagado (descontado o desde el panel) lo devuelve KORUM por transferencia a su cuenta verificada, con la alerta `CHARGEBACK_REVIEW_RETURN_PENDING` hasta marcarla hecha con su referencia; con la entidad cerrada, fuera de la plataforma (N35; decisiones 218 y 219);
+    - el tope de la deuda por incumplimiento resta lo que KORUM sigue reclamando tras un contracargo de la campaña; la deuda bloquea la campaña sin cambiar su fecha y la base comprueba la cuenta de ingreso de cada tipo (N80; decisión 220);
+    - un aviso de PAYCOMET que no se asentará nunca, dado por revisado con segundo factor, nota y la casilla «comprobado en PAYCOMET»; un segundo aviso de devolución distinto de un pedido ya devuelto abre `REFUND_NOTICE_REPEATED` sin asentar nada (suposición hasta que PAYCOMET confirme cómo identifica sus avisos); el contracargo de un pago de deuda que esperaba su devolución se reprocesa solo (N48, N67; decisión 223);
+    - la portada de la consola sin la comisión que correspondía por incumplimiento (N79); estado `CANCELLED` de la liquidación de campaña al devolverse o cancelarse la campaña, también en el expediente (N83, segunda parte);
+    - durante la baja, la frase en lugar de la casilla «Descontad toda la deuda» (N86; decisión 221); el contracargo de un pago de deuda no revive la deuda de una entidad cerrada, también en la base (N87); por qué espera una baja, en la ficha 360º y en el panel, con la alerta `EXIT_WAITING` a los 7 días (N89; decisión 222); el contenido no se limpia si el cierre va a esperar (N90);
+    - condiciones para entidades v2026-12-09.1 (§7.4), pendientes de validar por el promotor;
+    - dos pasadas finales: la primera con un `GRAVE` (el expediente de una liquidación anulada decía que se había descontado una deuda), corregido; la segunda, solo de dinero, con un `LEVE`, corregido y confirmado. N92, N93, N94, N96 y N97 al 6.1; N95, N98 y N100 a la pasada de pulido tras el 5.21; N99 a la SESIÓN A1.
 
 - [ ] **SPRINT 5.20c4 — Pagar a KORUM desde el panel algo que no es una deuda (N58, N81):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.

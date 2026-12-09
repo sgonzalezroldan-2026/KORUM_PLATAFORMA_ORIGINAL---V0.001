@@ -1732,7 +1732,7 @@
           "next": "Alhora us arriba un avís a part amb el termini per pagar-lo: es descompta de les vostres liquidacions, com diuen les condicions per a entitats (punt 7.6)."
         },
         "explanation": "Explicació de KORUM: {explanation}",
-        "review": "Si no hi esteu d’acord, podeu demanar que es revisi de nou des de la bústia prioritària del vostre panell, citant la referència {reference}.",
+        "review": "Si no hi esteu d’acord, podeu demanar, una sola vegada, que es torni a revisar des de la bústia prioritària del vostre panell, citant la referència {reference}.",
         "documentation": "Si voleu la documentació en què es basa aquesta conclusió, demaneu-la des de la bústia prioritària del vostre panell citant la referència {reference} i us l’enviarem."
       },
       "facts": {
@@ -1743,7 +1743,14 @@
         "outcome": "Resultat",
         "reason": "Motiu",
         "claimed": "Import reclamat",
-        "amountPending": "Us correspon"
+        "amountPending": "Us correspon",
+        "debt": "Deute",
+        "review": "Revisió",
+        "forgiven": "Es cancel·la",
+        "toReturn": "Us retornem",
+        "outstandingAll": "El que deveu a KORUM en total",
+        "transferred": "Transferit",
+        "transferReference": "Referència de la transferència"
       },
       "outcomes": {
         "WON": "Disputa guanyada",
@@ -1756,7 +1763,41 @@
         "MISLEADING_CAMPAIGN": "La campanya donava informació enganyosa",
         "OTHER_BREACH": "Un altre incompliment de les condicions"
       },
-      "cta": "Escriure a KORUM des del panell"
+      "cta": "Escriure a KORUM des del panell",
+      "caseReviewed": {
+        "UPHELD": {
+          "subject": "Revisió del contracàrrec {reference}: es manté",
+          "preheader": "L’hem tornat a revisar i la reclamació continua com estava.",
+          "title": "Revisió acabada: es manté",
+          "body": "Hem tornat a revisar, com vau demanar, el contracàrrec del pagament a «{initiative}» que us vam reclamar. La conclusió no canvia: la reclamació continua com estava.",
+          "next": "El deute {debt} continua amb el seu termini i es continua descomptant de les vostres liquidacions, com diuen les condicions per a entitats (punt 7.6). El podeu pagar des de Liquidacions, al vostre panell.",
+          "nextPaid": "Del deute {debt} no queda avui res pendent: la revisió no canvia res."
+        },
+        "IN_FAVOR": {
+          "subject": "Revisió del contracàrrec {reference}: a favor vostre",
+          "preheader": "Ja no se us reclama res per aquest contracàrrec i KORUM us retorna el que en vau pagar.",
+          "preheaderNoReturn": "Ja no se us reclama res per aquest contracàrrec.",
+          "title": "Revisió acabada: a favor vostre",
+          "body": "Hem tornat a revisar, com vau demanar, el contracàrrec del pagament a «{initiative}» que us vam reclamar. La conclusió canvia a favor vostre: ja no se us reclama res per ell.",
+          "forgiven": "El que quedava per pagar del deute {debt}, {forgiven}, es cancel·la.",
+          "returned": "El que ja havíeu pagat d’aquest deute, {returned}, us ho retorna KORUM amb una transferència al compte verificat de l’entitat. Us avisarem quan la fem, amb la seva referència.",
+          "nothingToMove": "D’aquest deute no queda res per pagar ni havíeu pagat res, així que no es mouen diners.",
+          "fullDeductionOff": "Amb això ja no deveu res a KORUM, així que «Descompteu tot el deute» s’ha tret. No torna sola: si neix un altre deute i voleu que les vostres liquidacions descomptin tot el que puguin, demaneu-ho de nou a Liquidacions."
+        },
+        "final": "Aquesta és la revisió del cas {reference}: ja no es torna a revisar des de la plataforma."
+      },
+      "reviewReturnSent": {
+        "subject": "KORUM us ha transferit {amount} ({reference})",
+        "preheader": "La devolució després de revisar el contracàrrec a favor vostre.",
+        "title": "Transferència feta",
+        "body": "KORUM us ha transferit {amount} al compte verificat de l’entitat per la revisió a favor vostre del contracàrrec {reference}.",
+        "offset": "En revisar-lo us vam anunciar {returned}. Com que ja us van tornar {offset} d’un pagament d’aquest deute per la vostra targeta o el vostre Bizum (un contracàrrec), la transferència és pel que faltava.",
+        "next": "La veureu al compte de l’entitat amb la referència {transfer}. Pot trigar un o dos dies feiners a aparèixer."
+      },
+      "reviewOutcomes": {
+        "UPHELD": "Es manté",
+        "IN_FAVOR": "A favor de l’entitat"
+      }
     },
     "debt": {
       "created": {
@@ -1884,10 +1925,15 @@
       "paymentChargedBack": {
         "subject": "El vostre pagament de {amount} a KORUM s’ha retornat per una retrocessió",
         "preheader": "Es torna a deure el que va pagar. Us queden {outstanding} per pagar.",
+        "preheaderPartial": "Es tornen a deure {reversed}. Us queden {outstanding} per pagar.",
+        "preheaderOffset": "No es torna a deure: baixa el que KORUM us havia de transferir.",
+        "preheaderNothing": "No canvia el que deveu: us queden {outstanding} per pagar.",
         "title": "Pagament retornat per una retrocessió",
         "body": "El pagament de {amount} que vau fer el {date} (comanda {order}) per pagar el vostre deute amb KORUM s’ha reclamat amb el mitjà de pagament i s’ha retornat per aquesta via (una retrocessió).",
         "back": "Els {reversed} que va fer baixar del deute es tornen a deure, amb el termini que tenia cada deute. Si aquest termini ja ha passat, el deute torna vençut.",
         "nothingBack": "Aquest pagament no havia fet baixar cap deute, així que no canvia el que deveu.",
+        "reviewOffset": "Del que KORUM us havia de transferir després de revisar el contracàrrec a favor vostre baixen {offset}: aquests diners ja us tornen per la vostra targeta o el vostre Bizum, així que no es tornen a deure.",
+        "reviewOffsetNone": "Amb això ja no queda res que KORUM us hagi de transferir per aquesta revisió, així que no rebreu cap avís de transferència.",
         "blocked": "Com que algun deute torna vençut, no podeu publicar res de nou fins que el pagueu.",
         "next": "El podeu tornar a pagar des de Liquidacions, al vostre tauler, o es continuarà descomptant de les vostres liquidacions. Si creieu que és un error, consulteu-ho amb l’entitat de la vostra targeta o del vostre Bizum.",
         "fullDeductionOff": "Aquest pagament va saldar el que devíeu i va treure «Descompteu tot el deute». No torna sola: si voleu que les vostres liquidacions tornin a descomptar tot el que puguin, demaneu-ho de nou a Liquidacions."
@@ -4181,14 +4227,17 @@
             "WINDING_DOWN": "Heu demanat la baixa. El que està en marxa està acabant.",
             "DOWNLOAD_WINDOW": "Heu demanat la baixa. Podeu descarregar les vostres dades fins al {date}.",
             "OPERATIONAL": "Heu demanat la baixa. Ja ha acabat el que estava en marxa: la baixa espera que no degueu res a KORUM ni tingueu contracàrrecs oberts («baixa operativa»).",
-            "OPERATIONAL_CLEAR": "Heu demanat la baixa. Ja no deveu res a KORUM ni teniu contracàrrecs oberts que se us puguin reclamar: us avisarem per correu electrònic quan comencin els 30 dies per descarregar les vostres dades."
+            "OPERATIONAL_CLEAR": "Heu demanat la baixa. Ja no deveu res a KORUM ni teniu contracàrrecs oberts que se us puguin reclamar: us avisarem per correu electrònic quan comencin els 30 dies per descarregar les vostres dades.",
+            "OPERATIONAL_WAITING": "Heu demanat la baixa. Ja ha acabat el que estava en marxa i no deveu res a KORUM ni teniu contracàrrecs oberts, però la baixa encara espera que acabi de moure’s alguna cosa (a sota, què).",
+            "OPERATIONAL_CLEAR_SUSPENDED": "Heu demanat la baixa. Ja no deveu res a KORUM ni teniu contracàrrecs oberts que se us puguin reclamar, però l’entitat continua suspesa: els 30 dies per descarregar les vostres dades comencen quan KORUM aixequi la suspensió, i us avisarem per correu electrònic."
           },
           "CLOSURE": {
             "NOTICE": "KORUM ha anunciat el tancament del vostre compte.",
             "WINDING_DOWN": "KORUM està tancant el vostre compte. El que està en marxa està acabant.",
             "DOWNLOAD_WINDOW": "KORUM està tancant el vostre compte. Podeu descarregar les vostres dades fins al {date}.",
             "OPERATIONAL": "KORUM està tancant el vostre compte. Ja ha acabat el que estava en marxa: el tancament espera que no degueu res a KORUM ni tingueu contracàrrecs oberts.",
-            "OPERATIONAL_CLEAR": "KORUM està tancant el vostre compte. Ja no deveu res a KORUM ni teniu contracàrrecs oberts que se us puguin reclamar: us avisarem per correu electrònic quan comencin els 30 dies per descarregar les vostres dades."
+            "OPERATIONAL_CLEAR": "KORUM està tancant el vostre compte. Ja no deveu res a KORUM ni teniu contracàrrecs oberts que se us puguin reclamar: us avisarem per correu electrònic quan comencin els 30 dies per descarregar les vostres dades.",
+            "OPERATIONAL_WAITING": "KORUM està tancant el vostre compte. Ja ha acabat el que estava en marxa i no deveu res a KORUM ni teniu contracàrrecs oberts, però el tancament encara espera que acabi de moure’s alguna cosa (a sota, què)."
           }
         },
         "help": "El que està en marxa acaba amb les seves regles i després teniu 30 dies per descarregar les vostres dades.",
@@ -4251,7 +4300,8 @@
           "agreement": "Demanar un acord",
           "keep": "Mentre quedi alguna cosa pendent, i després durant els terminis legals (de 4 a 6 anys), KORUM conserva el necessari per reclamar-ho o per defensar-se (article 17.3.e del Reglament general de protecció de dades).",
           "keepAfter": "Durant els terminis legals (de 4 a 6 anys), KORUM conserva el necessari per atendre una reclamació o per defensar-se (article 17.3.e del Reglament general de protecció de dades).",
-          "certificate": "Descarregar el certificat de saldo zero"
+          "certificate": "Descarregar el certificat de saldo zero",
+          "pendingMoney": "Encara queda alguna cosa en marxa o diners per moure al vostre nom (una devolució, una liquidació, un cobrament que va arribar tard o una transferència de KORUM), i la baixa espera que acabi."
         },
         "certificatePdf": {
           "fileName": "certificat-saldo-zero-{date}.pdf",
@@ -5399,7 +5449,8 @@
             "PAYOUT_PENDING": "No es pot canviar mentre hi hagi una liquidació pendent de signatura, perquè canviaria el que se’n descompta.",
             "UNCHANGED": "Una altra persona signant ja ho havia canviat: us ensenyem com està ara.",
             "FORBIDDEN": "Per canviar-ho cal signar per l’entitat i haver passat fa poc el segon factor."
-          }
+          },
+          "leaving": "Mentre duri la baixa o el tancament no cal demanar «Descompteu tot el deute»: cada liquidació ja descompta tot el deute que hi càpiga."
         },
         "none": "No deveu res a KORUM.",
         "agreement": "Demanar a KORUM un acord sobre aquest deute",
@@ -5422,7 +5473,9 @@
           "amounts": "Pagat {amount} · ha baixat del deute {applied}",
           "excessRefunded": "Sobraven {amount}: ja s’han retornat al vostre mitjà de pagament.",
           "excessPending": "Sobraven {amount}: es retornen al vostre mitjà de pagament d’aquí a uns dies.",
-          "chargedBack": "Aquest pagament es va retornar per una retrocessió: el que va fer baixar del deute es torna a deure, amb el termini de cada deute."
+          "chargedBack": "Aquest pagament es va retornar per una retrocessió: el que va fer baixar del deute es torna a deure, amb el termini de cada deute.",
+          "chargedBackReviewed": "Aquest pagament es va retornar per una retrocessió. Com que el deute ja es va revisar a favor vostre, no es torna a deure: fa baixar en el mateix import el que KORUM us havia de transferir.",
+          "chargedBackPartlyReviewed": "Aquest pagament es va retornar per una retrocessió: {amount} es torna a deure, amb el termini de cada deute, i la resta fa baixar el que KORUM us havia de transferir després de revisar el deute a favor vostre."
         },
         "result": {
           "metaTitle": "Pagament del deute",
@@ -5899,7 +5952,7 @@
         "notice": "El tancament comença el {date}. Fins aleshores continueu com ara.",
         "windingDown": "No es publica res de nou. El que està en marxa acaba amb les seves regles; quan acabi tot, tindreu 30 dies per descarregar les vostres dades.",
         "download": "Podeu descarregar les vostres dades fins al {date}. Després es tanca l’accés al panell i la vostra pàgina deixa de ser pública.",
-        "downloadHeld": "El compte no es tancarà mentre quedi alguna cosa pendent amb KORUM (un deute, un contracàrrec que se us pugui reclamar, un pagament de deute que encara es confirma o un càrrec per calcular), encara que passi aquesta data: podreu continuar entrant al panell per pagar i descarregar les vostres dades.",
+        "downloadHeld": "El compte no es tancarà mentre quedi alguna cosa pendent amb KORUM (un deute, un contracàrrec que se us pugui reclamar, un pagament de deute que encara es confirma o es retorna o un càrrec per calcular) o diners que encara es mouen al vostre nom, encara que passi aquesta data: podreu continuar entrant al panell per pagar i descarregar les vostres dades.",
         "whatToDownload": "Què convé descarregar: el registre d’activitat, els expedients de campanyes i liquidacions, el fitxer del Model 182 i les vostres factures.",
         "links": {
           "audit": "Registre d’activitat i expedients",
@@ -5914,7 +5967,15 @@
         "owes": "Deveu a KORUM {amount}.",
         "cases": "{count, plural, one {Teniu # contracàrrec obert que se us pot reclamar.} other {Teniu # contracàrrecs oberts que se us poden reclamar.}}",
         "pay": "Pagar el que deveu",
-        "certificate": "Certificat de saldo zero"
+        "certificate": "Certificat de saldo zero",
+        "operationalWaiting": "Ja ha acabat el que estava en marxa i no deveu res a KORUM ni teniu contracàrrecs oberts, però la baixa encara espera que acabi de moure’s alguna cosa (a sota, què). Després us avisarem per correu electrònic quan comencin els 30 dies per descarregar les vostres dades. Mentrestant no es publica res de nou.",
+        "operationalClosureWaiting": "Ja ha acabat el que estava en marxa i no deveu res a KORUM ni teniu contracàrrecs oberts, però el tancament encara espera que acabi de moure’s alguna cosa (a sota, què). Després us avisarem per correu electrònic quan comencin els 30 dies per descarregar les vostres dades abans del tancament. Mentrestant no es publica res de nou.",
+        "operationalClearSuspended": "Ja ha acabat el que estava en marxa i ja no deveu res a KORUM ni teniu contracàrrecs oberts que se us puguin reclamar, però l’entitat continua suspesa: els 30 dies per descarregar les vostres dades comencen quan KORUM aixequi la suspensió, i us avisarem per correu electrònic. Mentrestant no es publica res de nou.",
+        "reasons": {
+          "inFlight": "Un pagament de deute encara s’està confirmant, o falta retornar el que en va sobrar.",
+          "charge": "Queda per calcular el càrrec per les devolucions d’una venda cancel·lada o retornada: quan es generi, el veureu a Liquidacions.",
+          "money": "Encara queda alguna cosa en marxa o diners per moure al vostre nom (una devolució, una liquidació, un cobrament que va arribar tard o una transferència de KORUM), i la baixa espera que acabi."
+        }
       }
     }
   },
@@ -6150,7 +6211,10 @@
       "INVOICE_PENDING": "Factura pendent d’emetre",
       "INVOICE_RECIPIENT_INCOMPLETE": "Factura emesa a una entitat sense domicili fiscal",
       "ENTITY_DEBT_FULL_COLLECTION": "Entitat amb un deute que ja es descompta sencer: convé trucar-li",
-      "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Retrocessió d’un pagament de deute: el deute ha tornat (revisa si amb aquest pagament es va aixecar una suspensió)"
+      "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Retrocessió d’un pagament de deute: el deute ha tornat (revisa si amb aquest pagament es va aixecar una suspensió)",
+      "CHARGEBACK_REVIEW_RETURN_PENDING": "Transferència pendent a una entitat després de revisar un contracàrrec a favor seu",
+      "EXIT_WAITING": "Una baixa fa dies que espera sense deute ni contracàrrecs oberts",
+      "REFUND_NOTICE_REPEATED": "Avís de devolució repetit: PAYCOMET ha avisat una altra vegada d’una devolució ja assentada"
     },
     "fundsTitle": "{count, plural, =0 {Fons d’activitats} one {Fons d’activitats · # entitat} other {Fons d’activitats · # entitats}}",
     "fundsNone": "Cap entitat no té diners al seu Fons d’activitats.",
@@ -6351,7 +6415,8 @@
         "CHARGEBACK_MISMATCH": "El que està en revisió o reclamat després d’una retrocessió no coincideix amb els seus casos",
         "REFUNDS_PAYABLE_MISMATCH": "El que queda per retornar al llibre major no coincideix amb les devolucions aprovades i encara sense fer",
         "ENTITY_CHARGE_MISMATCH": "El que deu l’entitat per les devolucions que va provocar no coincideix amb els seus càrrecs",
-        "BREACH_DEBT_MISMATCH": "El que deu l’entitat pels deutes per incompliment no coincideix amb aquests deutes"
+        "BREACH_DEBT_MISMATCH": "El que deu l’entitat pels deutes per incompliment no coincideix amb aquests deutes",
+        "REVIEW_RETURN_MISMATCH": "El que KORUM deu a l’entitat després de revisar contracàrrecs no coincideix amb les seves revisions"
       },
       "stuck": {
         "saving": "Desant…",
@@ -6363,7 +6428,11 @@
           "notDone": "Paycomet no ha retornat els diners (es podrà tornar a provar)",
           "notDoneDebt": "Paycomet no ha retornat els diners (es tornarà a demanar, llevat que el pagament ja hagi tingut una retrocessió: aleshores ja no es retorna)",
           "warningDebt": "Si marques que sí que s’ha retornat, KORUM ho dona per retornat sense més comprovació que la teva; si el pagament ja ha tingut una retrocessió, aquests diners han sortit dues vegades i els perd KORUM. Queda registrat.",
-          "warning": "Si marques que sí que s’ha retornat, KORUM ho dona per retornat sense més comprovació que la teva. Queda registrat."
+          "warning": "Si marques que sí que s’ha retornat, KORUM ho dona per retornat sense més comprovació que la teva. Queda registrat.",
+          "facts": "Devolució de la comanda {order} per {amount}.",
+          "factsMissing": "No es troba la comanda d’aquesta devolució: cerca-la a PAYCOMET per l’entitat i la data.",
+          "warningNotDone": "Si marques que no es va fer, la plataforma la tornarà a demanar. Comprova-ho bé a PAYCOMET: si ja s’havia fet, els diners sortirien dues vegades.",
+          "checked": "He cercat aquesta comanda a PAYCOMET i el que marco és el que diu PAYCOMET."
         },
         "invoice": {
           "summary": "Resol aquesta factura a mà",
@@ -6521,6 +6590,36 @@
       },
       "suspendedFunds": {
         "debtOnly": "Suspesa només per un deute vençut (decisió 207): no es retorna sola el dia 78. La seva liquidació, o el lliurament automàtic del dia 85, descompta abans tot el deute que hi càpiga i només lliura a l’entitat si això aixeca la suspensió. Si el deute s’ho emporta tot, la plataforma la tanca sense lliurar res a l’entitat; si una altra cosa ho impedeix, ho diu la seva pròpia alerta."
+      },
+      "reviewReturn": {
+        "open": "Anar a la transferència"
+      },
+      "stuckNoticeReview": {
+        "summary": "Donar aquest avís per revisat",
+        "intro": "Aquest avís de PAYCOMET no es pot assentar sol. Comprova’l a PAYCOMET i, si no hi ha res a moure a KORUM, dona’l per revisat: no mou diners, l’avís queda fora de la conciliació i l’alerta deixa de tornar.",
+        "note": "Què has comprovat (sense dades personals)",
+        "noteHint": "Entre {min} i {max} caràcters · n’hi ha {count}.",
+        "checked": "He comprovat aquest avís a PAYCOMET.",
+        "save": "Donar per revisat",
+        "saving": "Desant…",
+        "done": "Avís donat per revisat.",
+        "reauthLink": "Tornar a posar el codi",
+        "result": {
+          "FAILED": "No s’ha pogut desar. Torna-ho a provar.",
+          "INVALID": "Revisa la nota: entre 10 i 600 caràcters, sense correus, telèfons, comptes ni documents d’identitat, i marca la casella.",
+          "NOT_STUCK": "Aquest avís ja no està pendent: s’ha assentat o ja es va donar per revisat. Recarrega la pàgina.",
+          "REAUTH_REQUIRED": "El teu codi de verificació ha caducat."
+        }
+      },
+      "repeatedRefund": {
+        "explain": "És un segon avís, diferent del primer, pel mateix import d’una comanda que ja està retornada. La plataforma no ha assentat res. Comprova a PAYCOMET si es va retornar una sola vegada o dues: si va sortir dues vegades, recupera’l amb PAYCOMET i anota-ho aquí.",
+        "close": "Tancar-la no mou diners ni escriu assentaments: només deixa constància del que has comprovat a PAYCOMET.",
+        "resolved": "Alerta tancada amb la teva nota.",
+        "bankDate": "data de l’avís de PAYCOMET: {date}"
+      },
+      "exitWaiting": {
+        "explain": "Una baixa sense res en marxa, o amb els 30 dies de descàrrega ja passats, fa més de 7 dies que espera sense cap deute ni contracàrrec que ho expliqui. El motiu és a «Suspensió i tancament» de la seva fitxa 360º. L’alerta es tanca sola quan deixa d’esperar.",
+        "open": "Veure la baixa a la fitxa de l’entitat"
       }
     },
     "jobs": {
@@ -7215,11 +7314,17 @@
             "DOWNLOAD_WINDOW": "Termini de descàrrega fins al {until}.",
             "OPERATIONAL": "Baixa operativa: ja no queda res en marxa, però espera que l’entitat no degui res ni tingui contracàrrecs oberts.",
             "OPERATIONAL_CLEAR": "Baixa operativa: ja no queda res pendent. Els 30 dies de descàrrega comencen en la propera passada de la tasca diària.",
-            "OPERATIONAL_CLEAR_SUSPENDED": "Baixa operativa: ja no queda res pendent, però l’entitat continua suspesa. Els 30 dies de descàrrega comencen quan s’aixequi la suspensió."
+            "OPERATIONAL_CLEAR_SUSPENDED": "Baixa operativa: ja no queda res pendent, però l’entitat continua suspesa. Els 30 dies de descàrrega comencen quan s’aixequi la suspensió.",
+            "OPERATIONAL_WAITING": "Baixa operativa: ja no deu res ni té contracàrrecs oberts, però espera que acabi el que es diu a sota. Si continua així més de 7 dies, s’obre una alerta."
           },
           "debt": "Deu a KORUM:",
           "cases": "{count, plural, one {# contracàrrec obert que se li pot reclamar.} other {# contracàrrecs oberts que se li poden reclamar.}}",
-          "held": "El tancament espera: durant el termini de descàrrega ha sorgit alguna cosa pendent (un deute o un contracàrrec que se li pot reclamar) i no es tanca fins que quedi a 0."
+          "held": "El tancament espera: durant el termini de descàrrega ha sorgit alguna cosa pendent o han tornat a quedar diners per moure, i no es tanca fins que quedi a 0.",
+          "reasons": {
+            "inFlight": "Un pagament de deute encara es confirma, o falta retornar el que en va sobrar.",
+            "charge": "Queda per generar el càrrec per les devolucions d’una venda retornada o cancel·lada (el calcula la tasca diària).",
+            "money": "Encara queda alguna cosa en marxa o diners per moure a nom de l’entitat (una devolució, una liquidació, un cobrament tardà o una transferència de KORUM)."
+          }
         },
         "blocked": {
           "intro": "Les seves dades fiscals i el seu registre d’activitat són una còpia bloquejada: només s’obren per a una reclamació, una autoritat o perquè la mateixa entitat demana la seva còpia, durant 24 hores i amb la seva anotació.",
@@ -8649,6 +8754,92 @@
           "reauthLink": "Tornar a passar el segon factor",
           "reload": "Recarregar"
         }
+      },
+      "review": {
+        "open": "Tornar a revisar",
+        "label": "Tornar a revisar el cas {reference}",
+        "intro": "Només si l’entitat ho ha demanat per la bústia prioritària citant la referència (mira-ho a Suport). Es revisa una sola vegada i el cas no es reobre.",
+        "question": "Què conclou la revisió?",
+        "outcomes": {
+          "UPHELD": "Es manté",
+          "IN_FAVOR": "A favor de l’entitat"
+        },
+        "hints": {
+          "UPHELD": "La reclamació continua com estava: el deute conserva el seu termini i es continua cobrant.",
+          "IN_FAVOR": "Es perdona el que queda del deute ({forgiven}) i KORUM li transfereix al seu compte verificat el que ja va pagar ({returned}). Totes dues coses les perd KORUM.",
+          "IN_FAVOR_UNKNOWN": "Es perdona el que queda del deute i KORUM li transfereix al seu compte verificat el que ja va pagar. Totes dues coses les perd KORUM."
+        },
+        "explanation": "Explicació",
+        "explanationHint": "L’entitat la rep per correu amb el resultat. Explica en què et bases, sense dades de qui va pagar ni de ningú.",
+        "explanationShort": "Escriu almenys {min} caràcters.",
+        "explanationUnsafe": "Sense dades personals (correus, telèfons, comptes, DNI) ni enllaços: l’entitat la rep per correu.",
+        "sending": "Desant…",
+        "submit": "Desar la revisió",
+        "cancel": "Cancel·lar",
+        "done": {
+          "UPHELD": "{reference}: la reclamació es manté.",
+          "IN_FAVOR": "{reference}: revisat a favor de l’entitat.",
+          "notNotified": "L’entitat no té ningú a qui escriure: el resultat no li ha arribat per correu."
+        },
+        "result": {
+          "FAILED": "No s’ha pogut desar. Torna-ho a provar.",
+          "REAUTH_REQUIRED": "Per a això cal tornar a passar el segon factor.",
+          "INVALID_INPUT": "No s’ha pogut llegir el que s’ha enviat. Recarrega la pàgina.",
+          "INVALID": "Revisa el que has escrit (sense dades personals ni enllaços).",
+          "NOT_FOUND": "Ja no existeix.",
+          "NOT_CLAIMED": "Només es revisa un cas tancat que es va reclamar a l’entitat.",
+          "ALREADY_REVIEWED": "Una altra persona ja ha revisat aquest cas.",
+          "ENTITY_CLOSED": "L’entitat ja està tancada: la seva revisió es fa fora de la plataforma.",
+          "NOTHING_TO_RETURN": "A aquesta entitat ja no li queda res per transferir: el que va pagar ja li va tornar per un contracàrrec.",
+          "ALREADY_RETURNED": "Una altra persona ja ha marcat feta aquesta transferència.",
+          "STALE": "El que queda per transferir ha canviat (un pagament de l’entitat li va tornar per un contracàrrec). Recarrega i transfereix el que queda.",
+          "ACCOUNT_NOT_VERIFIED": "Els documents de l’entitat no estan verificats: no es transfereix fins que no es verifiquin."
+        },
+        "reauthLink": "Passar el segon factor",
+        "reload": "Recarregar",
+        "openEntity": "Obrir la fitxa de l’entitat",
+        "transfer": {
+          "label": "Marcar feta la transferència del cas {reference}",
+          "reference": "Referència de la transferència",
+          "referenceHint": "La que veurà l’entitat al seu compte (fins a {max} caràcters: lletres, números, espais i . _ # -; sense adreces web ni dades de persones).",
+          "referenceInvalid": "Escriu la referència de la transferència, només amb lletres, números, espais i . _ # -, sense res que sembli una adreça web i sense dades de persones (comptes, DNI o telèfons).",
+          "confirm": "He transferit {amount} des del compte de KORUM al compte verificat de l’entitat.",
+          "confirmMissing": "Marca la casella quan la transferència estigui feta.",
+          "sending": "Desant…",
+          "submit": "Marcar la transferència feta",
+          "done": "Transferència de {amount} del cas {reference} marcada com a feta.",
+          "notNotified": "L’entitat no té ningú a qui escriure: l’avís no li ha arribat per correu."
+        }
+      },
+      "reviewSummary": {
+        "title": "Revisió",
+        "UPHELD": "Es manté",
+        "IN_FAVOR": "A favor de l’entitat",
+        "forgiven": "Es va perdonar",
+        "returned": "Se li retorna",
+        "offset": "Ja li va tornar per un contracàrrec",
+        "pendingTransfer": "Falta transferir-li {amount}: és a «Transferències pendents», a dalt.",
+        "returnedLine": "Transferit el {date} amb la referència {reference}.",
+        "notified": "Es va avisar l’entitat.",
+        "notNotified": "No es va poder avisar l’entitat per correu."
+      },
+      "reviewOutside": "L’entitat ja està tancada: si demana que es revisi, es fa fora de la plataforma.",
+      "pendingReturns": {
+        "title": "Transferències pendents ({count})",
+        "hint": "El que KORUM deu a una entitat després de revisar un contracàrrec a favor seu: el que ja havia pagat d’aquest deute. Es transfereix des del compte de KORUM al compte verificat de l’entitat (el dels seus documents) i es marca aquí amb la referència.",
+        "empty": "No hi ha transferències pendents.",
+        "fields": {
+          "organization": "Entitat",
+          "debt": "Deute",
+          "reviewedAt": "Revisat",
+          "returnTotal": "El que va pagar",
+          "offset": "Ja li va tornar per un contracàrrec",
+          "pending": "Queda per transferir",
+          "account": "Compte verificat",
+          "accountUnverified": "Compte (documents sense verificar)"
+        },
+        "accountNone": "Sense compte a les seves dades: busca’l als seus documents",
+        "accountNotVerified": "Els documents de l’entitat no estan verificats: no transfereixis fins que no els verifiquis a la seva fitxa."
       }
     },
     "debts": {
@@ -10990,7 +11181,8 @@
       "OrganizationSuspension": "Suspensió",
       "OrganizationExit": "Baixa de l’entitat",
       "ChargebackCase": "Cas de retrocessió",
-      "EntityDebt": "Deute de l’entitat"
+      "EntityDebt": "Deute de l’entitat",
+      "ChargebackCaseReview": "Revisió d’una retrocessió"
     },
     "reasons": {
       "PUBLISHED": "l’entitat la va publicar",
@@ -11093,7 +11285,8 @@
         "updated": "Liquidació demanada de nou amb canvis",
         "auto_delivered": "Lliurament automàtic d’una campanya: la plataforma en va lliurar els diners sense signatures",
         "closed_by_charge": "Venda tancada per la plataforma: el càrrec per les devolucions es va endur tot el que quedava",
-        "closed_by_debt": "Liquidació tancada per la plataforma: el deute amb KORUM es va endur tot el que quedava"
+        "closed_by_debt": "Liquidació tancada per la plataforma: el deute amb KORUM es va endur tot el que quedava",
+        "cancelled": "Liquidació anul·lada: la campanya es va retornar o es va cancel·lar"
       },
       "file": {
         "not_available": "Es va demanar un fitxer que no està disponible"
@@ -11230,7 +11423,9 @@
         "refund_resolved": "Devolució resolta a mà",
         "refund_unknown": "Devolució amb resultat desconegut",
         "partial_refund_reviewed": "Revisió d’una devolució de vals que estava retinguda",
-        "partial_refund_reviewed_internal": "Nota de la revisió d’una devolució parcial retinguda (només KORUM)"
+        "partial_refund_reviewed_internal": "Nota de la revisió d’una devolució parcial retinguda (només KORUM)",
+        "notice_reviewed": "Avís de PAYCOMET revisat a mà",
+        "refund_notice_repeated": "Avís de devolució repetit, per revisar a mà"
       },
       "selfboost": {
         "executed": "Autoimpuls de KORUM executat"
@@ -11400,7 +11595,9 @@
         "case_opened": "Es va obrir la revisió d’una retrocessió d’alguna cosa ja liquidada",
         "case_resolved": "Es va tancar la revisió d’una retrocessió",
         "case_opened_internal": "Revisió oberta d’una retrocessió que no afecta l’entitat",
-        "case_resolved_internal": "Revisió tancada d’una retrocessió que no afecta l’entitat"
+        "case_resolved_internal": "Revisió tancada d’una retrocessió que no afecta l’entitat",
+        "case_reviewed": "Es va tornar a revisar una retrocessió reclamada",
+        "review_return_sent": "KORUM va transferir el que es retornava després de revisar una retrocessió"
       },
       "entity_charge": {
         "created": "Càrrec a l’entitat per les devolucions que va provocar"
@@ -11504,6 +11701,8 @@
         "korumFee": "Comissió de KORUM",
         "requestedAt": "Demanada el",
         "approvedAt": "Aprovada el",
+        "cancelledAt": "Anul·lada el",
+        "cancelReason": "Motiu de l’anul·lació",
         "executedAt": "Enviada el",
         "gatewayInGoal": "Cost de la passarel·la (de la meta i del que s’ha recaptat de més)",
         "escrowOut": "Total que va sortir de la guardiola (suma de les xifres anteriors)",
@@ -11570,6 +11769,7 @@
         "splitsMissing": "No consten enviaments d’aquesta liquidació. Cal revisar el llibre major.",
         "splitsClosedByCharge": "No hi ha enviaments: la venda es va tancar sense diners per a l’entitat.",
         "splitsClosedByDebt": "No hi ha enviaments: la liquidació es va tancar sense diners per a l’entitat.",
+        "splitsCancelled": "No hi ha enviaments: la liquidació es va anul·lar abans d’aprovar-se i no va sortir res.",
         "checkIns": "El QR d’aquesta compra no s’ha llegit mai."
       },
       "contributionGroup": "{type} · {status}: {count, plural, one {# aportació} other {# aportacions}} · {total}",
@@ -11616,7 +11816,8 @@
         "RECEIVED": "rebut, sense processar",
         "PROCESSED": "processat",
         "REJECTED": "rebutjat",
-        "FAILED": "va fallar en processar-se"
+        "FAILED": "va fallar en processar-se",
+        "REVIEWED": "revisat a mà per KORUM"
       },
       "contributionSplitLine": {
         "campaign": "Liquidació de campanya núm. {id}: {amount} · {status} · {date}",
@@ -11634,7 +11835,8 @@
         "APPROVED": "aprovada",
         "PROCESSING": "enviant-se",
         "EXECUTED": "enviada",
-        "FAILED": "va fallar"
+        "FAILED": "va fallar",
+        "CANCELLED": "anul·lada: la campanya es va retornar o es va cancel·lar abans d’aprovar-la"
       },
       "destinations": {
         "PROVIDER": "El proveïdor triat per l’entitat",
@@ -11687,7 +11889,9 @@
         "ENTITY_DEBT_PAYMENT": "Pagament d’un deute des del tauler",
         "ENTITY_DEBT_PAYMENT_REFUND": "Devolució del que va sobrar d’un pagament de deute",
         "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Retrocessió d’un pagament de deute",
-        "ENTITY_BREACH_DEBT": "Deute posat per KORUM per un incompliment"
+        "ENTITY_BREACH_DEBT": "Deute posat per KORUM per un incompliment",
+        "CHARGEBACK_REVIEW": "Revisió d’un contracàrrec a favor de l’entitat",
+        "CHARGEBACK_REVIEW_RETURN": "Transferència de KORUM a l’entitat després de revisar un contracàrrec"
       },
       "accounts": {
         "PSP_CLEARING": "Diners cobrats que són a Paycomet",
@@ -11718,7 +11922,8 @@
         "ORG_CHARGES_RECEIVABLE": "Actiu: el que l’entitat deu per les devolucions que va provocar",
         "REFUND_FEES_RECOVERED": "Ingrés de KORUM: cost de les devolucions que paga l’entitat que les provoca (sense el seu IVA)",
         "ORG_BREACH_RECEIVABLE": "Actiu: el que l’entitat deu per un incompliment de les condicions",
-        "KORUM_REVENUE_PENALTY": "Ingrés de KORUM: penalitzacions per incompliment (sense IVA)"
+        "KORUM_REVENUE_PENALTY": "Ingrés de KORUM: penalitzacions per incompliment (sense IVA)",
+        "ORG_REVIEW_RETURNS_PAYABLE": "Pendent de transferir a l’entitat després de revisar un contracàrrec"
       },
       "ledgerIntro": {
         "console": "Cada moviment de diners és un assentament amb els seus apunts: allò que suma el deure és igual a allò que suma l’haver. Els assentaments no s’editen ni s’esborren; un error es corregeix amb un altre assentament.",
@@ -11942,7 +12147,9 @@
         },
         "chargeback": {
           "caseOpened": "Avís a l’entitat d’un pagament reclamat amb la targeta",
-          "caseResolved": "Resultat de la revisió d’una retrocessió"
+          "caseResolved": "Resultat de la revisió d’una retrocessió",
+          "caseReviewed": "Resultat de tornar a revisar un contracàrrec",
+          "reviewReturnSent": "Avís de la transferència de KORUM després de revisar un contracàrrec"
         },
         "debt": {
           "created": "Avís d’un deute amb KORUM",
@@ -12009,6 +12216,11 @@
       "autoDeliveryNoSignatures": "La liquidació no porta signatures: és un lliurament automàtic.",
       "closedByChargeNote": "Venda tancada per la plataforma: el que l’entitat paga per les devolucions que va provocar es va endur tot el que quedava, així que no es va enviar res a l’entitat. La va tancar la plataforma, sense signatures (si algú l’havia demanada o signada abans, aquella petició i les seves signatures van deixar de valer); la part del càrrec que la venda no va arribar a cobrir queda com a deute de l’entitat, amb la seva factura.",
       "closedByDebtNote": "Liquidació tancada per la plataforma: el que l’entitat devia a KORUM (càrrecs per devolucions d’altres vendes o el que es va reclamar després d’una retrocessió) es va endur tot el que quedava, així que no es va enviar res a l’entitat. La va tancar la plataforma, sense signatures (si algú l’havia demanada o signada abans, aquella petició i les seves signatures van deixar de valer).",
+      "cancelledNote": "Liquidació anul·lada per la plataforma abans d’aprovar-se: la campanya es va retornar o es va cancel·lar, així que no es va aprovar ni enviar res a l’entitat, i les seves signatures i enllaços van deixar de valer.",
+      "cancelReasons": {
+        "CAMPAIGN_REFUNDED": "la campanya es va retornar",
+        "CAMPAIGN_CANCELLED": "la campanya es va cancel·lar"
+      },
       "closedByChargeNoSignatures": "La liquidació no porta signatures: la va tancar la plataforma perquè el càrrec per les devolucions es va endur tot el que quedava.",
       "closedByDebtNoSignatures": "La liquidació no porta signatures: la va tancar la plataforma perquè el que l’entitat devia a KORUM es va endur tot el que quedava.",
       "checkInLine": {

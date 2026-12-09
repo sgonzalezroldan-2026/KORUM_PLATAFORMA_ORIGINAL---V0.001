@@ -4,6 +4,7 @@ import { recordStatusChange } from '@/services/audit/status-change-audit';
 import { heldEventMaintenanceCents } from './event-schedule-rules';
 import { isGoalMet } from './ticket-goal';
 import { voucherSaleMaintenanceCents } from './voucher-lifecycle-rules';
+import { payoutHasLeft } from '@/core/payouts/payout-status';
 
 /**
  * Un evento con entradas ya celebrado (su fecha pasó) que espera su liquidación por lo vendido (Sprint 5.13, decisión 30; auditoría financiera del sprint).
@@ -45,7 +46,7 @@ export async function syncHeldEvent(tx: Db, initiativeId: number, at: Date): Pro
     where: { id: initiativeId },
     select: { organizationId: true, format: true, ticketSubtype: true, status: true, closesAt: true, raisedCents: true, goalCents: true, ticketsSold: true, ticketMax: true, voucherTargetCount: true, maintFeeCents: true, quotaReservedMaintCents: true, payout: { select: { status: true } } }
   });
-  const settled = event.payout !== null && event.payout.status !== 'PENDING_DOUBLE_CHECK';
+  const settled = payoutHasLeft(event.payout?.status);
   if (event.format !== 'TICKETING' || event.status !== 'GOAL_REACHED' || event.closesAt > at || settled) return;
   if (event.raisedCents <= 0) {
     const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: 'GOAL_REACHED' }, data: { status: 'CANCELLED', maintFeeCents: 0 } });

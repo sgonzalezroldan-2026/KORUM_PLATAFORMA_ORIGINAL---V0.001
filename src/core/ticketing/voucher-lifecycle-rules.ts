@@ -4,6 +4,7 @@ import { VAT_INCLUDED_FEE_ACCOUNTS, vatIncludedFeeOf, vatOf } from '@/core/finan
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import { latestCloseOn } from '@/core/studio/studio-board';
 import { endOfDayInMadrid, madridIsoDate, VOUCHER_SALE_MAX_DAYS, voucherValidMaxDay } from '@/core/studio/studio-draft';
+import { payoutHasLeft } from '@/core/payouts/payout-status';
 
 /**
  * Reglas puras de una venta de vales después de publicarse (Sprint 5.14c; decisiones 32, 49, 66 y 67 del promotor y las tomadas al abrir el sprint, 2026-11-20).
@@ -199,8 +200,8 @@ export const voucherSaleMaxDays = (maxCampaignDays: number): number => Math.min(
 /** Último día desde la publicación en que puede acabar un plazo de devolución: la venta más sus 14 días, nunca más de 75 (quedan 15 de los 90 de PAYCOMET). */
 const latestRefundDay = (maxCampaignDays: number): number => Math.min(voucherSaleMaxDays(maxCampaignDays) + FOURTEEN_DAY_RULE_DAYS, LATEST_REFUND_DAY);
 
-/** ¿Ya se liquidó? Una liquidación aprobada ya vació la hucha, aunque su envío se esté reintentando. */
-export const isSettledPayout = (payoutStatus: string | null): boolean => payoutStatus !== null && payoutStatus !== 'PENDING_DOUBLE_CHECK';
+/** ¿Ya se liquidó? Una liquidación aprobada ya vació la hucha, aunque su envío se esté reintentando; una anulada (Sprint 5.20c3c), no. */
+export const isSettledPayout = (payoutStatus: string | null): boolean => payoutHasLeft(payoutStatus);
 
 /** Por qué no se puede cancelar ni cambiar de fechas esta venta, o `null` si se puede. Con los vales ya caducados no hay nada que cambiar. */
 export function voucherSaleChangeProblem(sale: VoucherSaleState, now: Date): VoucherSaleRejection | null {

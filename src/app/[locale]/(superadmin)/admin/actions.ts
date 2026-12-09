@@ -17,6 +17,7 @@ import { InvoiceNotAllowedError } from '@/services/invoicing/invoice.service';
 import { decideSponsorChargebackInvoice, SPONSOR_INVOICE_DECISIONS, SponsorInvoiceDecisionError, type SponsorInvoiceDecisionErrorCode } from '@/services/invoicing/sponsor-chargeback-invoice';
 import { DebtRefundNotAllowedError, resolveStuckDebtRefund } from '@/services/debts/debt-payment-refunds';
 import { RefundNotAllowedError } from '@/services/payments/payment-reversals';
+import { reviewStuckNotice, StuckNoticeReviewError } from '@/services/admin/stuck-notices.service';
 
 /**
  * Acciones de la consola del Super-Admin (Sprint 5.1). Quien actúa sale siempre de la sesión y la página es dinámica, así que el cliente se limita
@@ -40,9 +41,11 @@ export async function resolveAlertAction(payload: unknown): Promise<AlertActionR
 
 const positiveId = z.number().int().positive().max(2_147_483_647);
 const stuckInput = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('REFUND'), contributionId: positiveId, refunded: z.boolean() }),
+  // Las dos respuestas de una devolución exigen haberla comprobado en PAYCOMET con el pedido y el importe a la vista (Sprint 5.20c3c, N67): «no se hizo» la vuelve
+  // a pedir, y si PAYCOMET sí la había hecho saldría dos veces.
+  z.object({ kind: z.literal('REFUND'), contributionId: positiveId, refunded: z.boolean(), checkedInPaycomet: z.literal(true) }),
   // Lo que sobró de un pago de deuda (Sprint 5.20c2).
-  z.object({ kind: z.literal('DEBT_REFUND'), paymentId: positiveId, refunded: z.boolean() }),
+  z.object({ kind: z.literal('DEBT_REFUND'), paymentId: positiveId, refunded: z.boolean(), checkedInPaycomet: z.literal(true) }),
   z.object({ kind: z.literal('INVOICE_RETRY'), invoiceId: positiveId }),
   z.object({ kind: z.literal('INVOICE_REGISTERED'), invoiceId: positiveId, status: z.enum(['ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED']), providerReference: z.string().trim().max(120).nullable() })
 ]);
@@ -204,6 +207,28 @@ export async function decideSponsorInvoiceAction(payload: unknown): Promise<Spon
   } catch (error) {
     if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
     if (error instanceof SponsorInvoiceDecisionError) return { status: error.code };
+    throw error;
+  }
+}
+
+export type StuckNoticeActionResult = { status: 'REVIEWED' | 'NOT_STUCK' | 'REAUTH_REQUIRED' } | { status: 'INVALID'; fields: string[] };
+
+const stuckNoticeInput = z.object({ eventId: positiveId, review: z.unknown() });
+
+/**
+ * Aviso de PAYCOMET que no se puede asentar (Sprint 5.20c3c, N48): el Super-Admin lo comprueba en PAYCOMET y lo da por revisado con una nota. No mueve dinero, pero
+ * deja fuera de la conciliación un aviso del banco: pide el Super-Admin verificado (segundo factor de hace menos de 10 minutos) y queda en la auditoría.
+ */
+export async function reviewStuckNoticeAction(payload: unknown): Promise<StuckNoticeActionResult> {
+  const parsed = stuckNoticeInput.safeParse(payload);
+  if (!parsed.success) return { status: 'INVALID', fields: [] };
+  try {
+    const actor = await requireVerifiedSuperadmin('payment.review_stuck_notice');
+    await reviewStuckNotice(getPrisma(), actor, parsed.data.eventId, parsed.data.review, new Date(), await currentRequestMeta());
+    return { status: 'REVIEWED' };
+  } catch (error) {
+    if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
+    if (error instanceof StuckNoticeReviewError) return error.reason === 'INVALID' ? { status: 'INVALID', fields: error.fields } : { status: 'NOT_STUCK' };
     throw error;
   }
 }

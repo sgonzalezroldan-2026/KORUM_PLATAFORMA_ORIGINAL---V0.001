@@ -8,9 +8,10 @@ import { BlockedMoneyAlert } from './blocked-money-alert';
 import { InvoiceManualAlert } from './invoice-manual-alert';
 import { RequeueEmailsButton, ResolveAlertButton, StuckResolver } from './alert-actions';
 import { SponsorInvoiceDecision } from './sponsor-invoice-decision';
+import { StuckNoticeReview } from './stuck-notice-review';
 
 /** Tipos de descuadre que la conciliación puede registrar (`detailJson.kind`): cualquier otro valor no se pinta (no tiene texto). */
-const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH', 'CHARGEBACK_MISMATCH', 'REFUNDS_PAYABLE_MISMATCH', 'ENTITY_CHARGE_MISMATCH', 'BREACH_DEBT_MISMATCH']);
+const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH', 'CHARGEBACK_MISMATCH', 'REFUNDS_PAYABLE_MISMATCH', 'ENTITY_CHARGE_MISMATCH', 'BREACH_DEBT_MISMATCH', 'REVIEW_RETURN_MISMATCH']);
 const SEVERITY_STYLE = { CRITICAL: 'bg-red-100 text-red-950', WARNING: 'bg-amber-100 text-amber-950', INFO: 'bg-slate-100 text-slate-900' } as const;
 /** Las horas se ven en la hora de España: el servidor puede estar en UTC y una hora de diferencia en una alerta confunde. */
 const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
@@ -85,7 +86,8 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                 {alert.stuckNotice ? (
                   <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="stuck-notice-detail">
                     {t(`alerts.stuckNotice.${alert.stuckNotice.notice}`, { order: alert.stuckNotice.order ?? '—' })}
-                    {alert.stuckNotice.receivedAt ? ` · ${t('alerts.stuckNotice.since', { date: format.dateTime(new Date(alert.stuckNotice.receivedAt), TIME) })}` : ''}
+                    {alert.stuckNotice.amountCents !== null ? ` · ${formatCents(alert.stuckNotice.amountCents, locale as MoneyLocale)}` : ''}
+                    {alert.stuckNotice.receivedAt ? ` · ${t(alert.type === 'REFUND_NOTICE_REPEATED' ? 'alerts.repeatedRefund.bankDate' : 'alerts.stuckNotice.since', { date: format.dateTime(new Date(alert.stuckNotice.receivedAt), TIME) })}` : ''}
                   </span>
                 ) : null}
               </p>
@@ -98,6 +100,21 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
               <Link href={`/admin/contracargos?caso=${alert.resolvableId}#caso-${alert.resolvableId}`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-chargeback-link">
                 {t('alerts.chargeback.open', { reference: chargebackReference(alert.resolvableId) })}
               </Link>
+            ) : alert.type === 'CHARGEBACK_REVIEW_RETURN_PENDING' && alert.resolvableId !== null ? (
+              // La transferencia tras revisar un contracargo a favor de la entidad se marca hecha en «Contracargos», con su referencia y su asiento.
+              <Link href={`/admin/contracargos#transferencia-${alert.resolvableId}`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-review-return-link">
+                {t('alerts.reviewReturn.open')}
+              </Link>
+            ) : alert.type === 'EXIT_WAITING' ? (
+              // Se cierra sola cuando la baja deja de esperar (Sprint 5.20c3c, N89): el motivo está en «Suspensión y cierre» de la ficha 360º.
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-ink-soft">{t('alerts.exitWaiting.explain')}</p>
+                {alert.organization ? (
+                  <Link href={`/admin/entidades/${alert.organization.id}#situacion`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-exit-waiting-link">
+                    {t('alerts.exitWaiting.open')}
+                  </Link>
+                ) : null}
+              </div>
             ) : alert.type === 'ENTITY_DEBT_FULL_COLLECTION' ? (
               // Se cierra sola cuando la entidad ya no tiene ninguna deuda que se cobre entera (pagada, rebajada o con el plazo ampliado): se gestiona en «Deudas».
               <Link href="/admin/deudas#abiertas" className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-debt-link">
@@ -119,12 +136,21 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                 </Link>
                 <ResolveAlertButton alertId={alert.id} describedBy={`alert-title-${alert.id}`} />
               </div>
+            ) : alert.type === 'REFUND_NOTICE_REPEATED' ? (
+              // Un segundo aviso de devolución no se asienta: se comprueba en PAYCOMET y se cierra con una nota (Sprint 5.20c3c, N67).
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-ink-soft">{t('alerts.repeatedRefund.explain')}</p>
+                <InvoiceManualAlert alertId={alert.id} describedBy={`alert-title-${alert.id}`} kind="repeatedRefund" />
+              </div>
             ) : alert.invoice?.kind === 'CHARGEBACK_DECISION' ? (
               <SponsorInvoiceDecision alertId={alert.id} describedBy={`alert-title-${alert.id}`} />
             ) : alert.invoice?.kind === 'PENDING' ? (
               alert.invoice.manual ? <InvoiceManualAlert alertId={alert.id} describedBy={`alert-title-${alert.id}`} /> : null
             ) : (alert.type === 'REFUND_STUCK' || alert.type === 'INVOICE_STUCK') && alert.resolvableId !== null ? (
-              <StuckResolver alertType={alert.type} id={alert.resolvableId} debtPayment={alert.debtPayment} />
+              <StuckResolver alertType={alert.type} id={alert.resolvableId} debtPayment={alert.debtPayment} refund={alert.stuckRefund} />
+            ) : alert.type === 'PAYMENT_NOTICE_STUCK' && alert.resolvableId !== null ? (
+              // Un aviso de PAYCOMET que no se puede asentar se da por revisado, tras comprobarlo en PAYCOMET, con su nota (Sprint 5.20c3c, N48).
+              <StuckNoticeReview eventId={alert.resolvableId} describedBy={`alert-title-${alert.id}`} />
             ) : (
               <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-start">
                 {alert.requeueTemplate !== null ? <RequeueEmailsButton alertId={alert.id} describedBy={`alert-title-${alert.id}`} /> : null}

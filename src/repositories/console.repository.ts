@@ -16,6 +16,8 @@ import { loadChargebackFee } from '@/services/admin/chargeback-fee.service';
 import { loadRefundCosts } from '@/services/admin/refund-cost-facts';
 import type { RefundCostSummary, RiskThresholds } from '@/core/finance/refund-costs';
 import { countOpenChargebackCases, loadChargebackCases, type ChargebackCasesView } from '@/services/admin/chargeback-cases.service';
+import { loadPendingReviewReturns, type PendingReviewReturnView } from '@/services/admin/chargeback-case-reviews.service';
+import { PLEDGE_FEE_REFUND_REASON } from '@/services/payments/payment-reversals';
 import { loadHeldRefunds, type HeldRefundView } from '@/services/admin/held-refunds.service';
 import { countOpenDebts, loadDebtsConsole, type DebtsConsoleView } from '@/services/admin/entity-debts-console';
 import { loadGlobalDebtRules } from '@/services/debts/entity-debts';
@@ -45,6 +47,8 @@ export interface ConsoleAlert {
   resolvableId: number | null;
   /** Solo `REFUND_STUCK`: la devolución es de lo que sobró de un pago de deuda (Sprint 5.20c2), no de una aportación. */
   debtPayment: boolean;
+  /** Solo `REFUND_STUCK` (Sprint 5.20c3c, N67): el pedido y el importe de la devolución, para comprobarla en PAYCOMET antes de resolverla. */
+  stuckRefund: StuckRefundFacts | null;
   /** Solo la de una devolución parcial retenida (`PARTIAL_REFUND_HELD:{cobro}`, Sprint 5.19c): el cobro, para abrirla en «Contracargos». */
   heldRefundId: number | null;
   /** Solo `EMAIL_DELIVERY_FAILED` de una plantilla: se pueden volver a poner en cola sus mensajes fallidos (Sprint 5.2). */
@@ -55,7 +59,7 @@ export interface ConsoleAlert {
   autoDelivery: AutoDeliveryAlert | null;
   /** Solo `ENTITY_RISK_RATE` (Sprint 5.20a3, decisiones 176 y 177): qué se pasó del umbral y con qué cifras. */
   risk: RiskAlertDetail | null;
-  /** Solo `PAYMENT_NOTICE_STUCK` (Sprint 5.20a3, N39): el aviso de PAYCOMET que no se pudo procesar. */
+  /** `PAYMENT_NOTICE_STUCK` (Sprint 5.20a3, N39): el aviso de PAYCOMET que no se pudo procesar; `REFUND_NOTICE_REPEATED` (Sprint 5.20c3c, N67): el aviso repetido. */
   stuckNotice: StuckNoticeDetail | null;
   /** Facturas (Sprint 5.20b): pendiente de emitir (se cierra sola) o la del contracargo de un comercio, que decide el Super-Admin (decisión 182). */
   invoice: InvoiceAlertDetail | null;
@@ -109,10 +113,48 @@ export interface RiskAlertDetail {
   windowDays: number;
 }
 
+export interface StuckRefundFacts {
+  order: string;
+  amountCents: number;
+}
+
+/** El pedido y el importe de cada devolución atascada de la bandeja: la de una compra entera, la de lo no gastado de unos vales o la de lo que sobró de un pago de deuda. */
+async function loadStuckRefundFacts(db: KorumPrismaClient, alerts: ReadonlyArray<{ type: string; dedupeKey: string; targetType: string | null; resolvableId: number | null }>): Promise<Map<string, StuckRefundFacts>> {
+  const stuck = alerts.filter((alert) => alert.type === 'REFUND_STUCK' && alert.resolvableId !== null);
+  const contributionIds = stuck.filter((alert) => alert.targetType === 'Contribution').map((alert) => alert.resolvableId as number);
+  const paymentIds = stuck.filter((alert) => alert.targetType === 'EntityDebtPayment').map((alert) => alert.resolvableId as number);
+  const [charges, payments] = await Promise.all([
+    contributionIds.length === 0 ? [] : db.contribution.findMany({ where: { id: { in: contributionIds } }, select: { id: true, paycometOrder: true, totalChargedCents: true, partialRefund: { select: { amountCents: true, reason: true, status: true } } } }),
+    paymentIds.length === 0 ? [] : db.entityDebtPayment.findMany({ where: { id: { in: paymentIds } }, select: { id: true, paycometOrder: true, excessCents: true } })
+  ]);
+  const chargeOf = new Map(charges.map((row) => [row.id, row]));
+  const paymentOf = new Map(payments.map((row) => [row.id, row]));
+  const facts = new Map<string, StuckRefundFacts>();
+  for (const alert of stuck) {
+    const id = alert.resolvableId as number;
+    if (alert.targetType === 'EntityDebtPayment') {
+      const payment = paymentOf.get(id);
+      if (payment?.paycometOrder) facts.set(alert.dedupeKey, { order: payment.paycometOrder, amountCents: payment.excessCents });
+      continue;
+    }
+    const charge = chargeOf.get(id);
+    if (!charge?.paycometOrder) continue;
+    const partial = alert.dedupeKey.startsWith('REFUND_STUCK:partial:');
+    if (partial && !charge.partialRefund) continue;
+    // La devolución entera no vuelve a devolver la gestión de Mi Hucha ya devuelta en sus 14 días: lo mismo que pide a PAYCOMET (`refundedPledgeFeeCents`).
+    const live = charge.partialRefund !== null && charge.partialRefund.status !== 'CANCELLED' ? charge.partialRefund : null;
+    const pledgeFeeCents = live?.reason === PLEDGE_FEE_REFUND_REASON ? live.amountCents : 0;
+    facts.set(alert.dedupeKey, { order: charge.paycometOrder, amountCents: partial && charge.partialRefund ? charge.partialRefund.amountCents : charge.totalChargedCents - pledgeFeeCents });
+  }
+  return facts;
+}
+
 export interface StuckNoticeDetail {
   notice: 'CHARGEBACK' | 'REFUND';
   order: string | null;
   receivedAt: string | null;
+  /** Solo el aviso de devolución repetido: su importe. */
+  amountCents: number | null;
 }
 
 const objectOf = (detail: Prisma.JsonValue): Record<string, Prisma.JsonValue | undefined> => (detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? detail : {});
@@ -131,12 +173,15 @@ export function riskOf(type: string, detail: Prisma.JsonValue): RiskAlertDetail 
 }
 
 export function stuckNoticeOf(type: string, detail: Prisma.JsonValue): StuckNoticeDetail | null {
-  if (type !== 'PAYMENT_NOTICE_STUCK') return null;
+  if (type !== 'PAYMENT_NOTICE_STUCK' && type !== 'REFUND_NOTICE_REPEATED') return null;
   const source = objectOf(detail);
-  const notice = source.notice === 'CHARGEBACK' || source.notice === 'REFUND' ? source.notice : null;
+  // El aviso repetido (Sprint 5.20c3c, N67) es siempre de una devolución, con su importe y la fecha del banco.
+  const repeated = type === 'REFUND_NOTICE_REPEATED';
+  const notice = repeated ? 'REFUND' : source.notice === 'CHARGEBACK' || source.notice === 'REFUND' ? source.notice : null;
   if (notice === null) return null;
   const text = (key: string, pattern: RegExp) => (typeof source[key] === 'string' && pattern.test(source[key] as string) ? (source[key] as string) : null);
-  return { notice, order: text('order', /^[A-Za-z0-9_-]{1,40}$/), receivedAt: text('receivedAt', /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/) };
+  const date = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
+  return { notice, order: text('order', /^[A-Za-z0-9_-]{1,40}$/), receivedAt: text(repeated ? 'bankDate' : 'receivedAt', date), amountCents: repeated ? countOf(source, 'amountCents') : null };
 }
 
 export interface AutoDeliveryAlert {
@@ -223,6 +268,7 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
     // Consultas dirigidas a KORUM que esperan respuesta: el contador del enlace «Soporte» (Sprint 5.3).
     db.supportTicket.count({ where: { target: 'SUPERADMIN', status: { in: ['OPEN', 'IN_PROGRESS'] } } })
   ]);
+  const stuckRefunds = await loadStuckRefundFacts(db, rawAlerts.map((alert) => ({ ...alert, resolvableId: resolvableIdOf(alert) })));
   const alerts: ConsoleAlert[] = rawAlerts.map((alert) => {
     // El caso que cierra la alerta: la misma tabla con la que el botón genérico se niega a cerrarla.
     const resolvableId = resolvableIdOf(alert);
@@ -236,6 +282,7 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
       kind: alert.type === 'RECONCILIATION_MISMATCH' ? detailKind(alert.detailJson) : null,
       resolvableId,
       debtPayment: alert.targetType === 'EntityDebtPayment',
+      stuckRefund: stuckRefunds.get(alert.dedupeKey) ?? null,
       heldRefundId: heldRefundOfAlert(alert.dedupeKey),
       requeueTemplate: alert.type === 'EMAIL_DELIVERY_FAILED' ? requeueTemplateOf(alert.dedupeKey) : null,
       figures: figuresOf(alert.type, alert.detailJson),
@@ -267,11 +314,16 @@ export async function getConsoleExemptReviews(db: KorumPrismaClient, actor: Sess
  * Contracargos en revisión (Sprint 5.19b, decisión 53): los abiertos, con lo que hace falta para discutirlos con el banco, y los últimos cerrados. Con el segundo
  * factor de la sesión; abrirla queda en la auditoría. Cerrar un caso pide además el segundo factor reciente.
  */
-export async function getConsoleChargebacks(db: KorumPrismaClient, actor: SessionActor, focusId: number | null = null): Promise<ChargebackCasesView & { heldRefunds: HeldRefundView[] }> {
+export async function getConsoleChargebacks(
+  db: KorumPrismaClient,
+  actor: SessionActor,
+  focusId: number | null = null
+): Promise<ChargebackCasesView & { heldRefunds: HeldRefundView[]; pendingReturns: PendingReviewReturnView[] }> {
   await authorizeConsoleSession(db, actor, 'console.chargebacks', 'Console');
-  // En la misma página, las devoluciones parciales retenidas por un contracargo o una devolución por otro importe (Sprint 5.19c).
-  const [cases, heldRefunds] = await Promise.all([loadChargebackCases(db, focusId), loadHeldRefunds(db)]);
-  return { ...cases, heldRefunds };
+  // En la misma página, las devoluciones parciales retenidas por un contracargo o una devolución por otro importe (Sprint 5.19c) y las transferencias que KORUM
+  // debe a una entidad tras revisar un contracargo a su favor (Sprint 5.20c3c).
+  const [cases, heldRefunds, pendingReturns] = await Promise.all([loadChargebackCases(db, focusId), loadHeldRefunds(db), loadPendingReviewReturns(db)]);
+  return { ...cases, heldRefunds, pendingReturns };
 }
 
 /**

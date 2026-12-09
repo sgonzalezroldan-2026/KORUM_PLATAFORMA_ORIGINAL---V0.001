@@ -57,7 +57,7 @@ export async function handlePaymentWebhook(db: KorumPrismaClient, provider: Paym
 
   const { notification } = check;
   const key = { provider: provider.name, externalEventId: notification.externalEventId };
-  await db.webhookEvent.createMany({ data: [{ ...key, signatureValid: true, payloadJson: notification.payload, status: 'RECEIVED' }], skipDuplicates: true });
+  await db.webhookEvent.createMany({ data: [{ ...key, signatureValid: true, payloadJson: notification.payload, paycometOrder: notification.order, status: 'RECEIVED' }], skipDuplicates: true });
 
   try {
     const processed = await db.$transaction(async (tx) => {

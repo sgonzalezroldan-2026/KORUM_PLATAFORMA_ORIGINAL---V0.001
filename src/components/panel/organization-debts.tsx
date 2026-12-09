@@ -154,8 +154,16 @@ export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { 
           debts={summary.debts.map((debt) => ({ id: debt.id, reference: debt.reference, title: debt.title, outstandingCents: debt.outstandingCents, origin: debt.origin, invoiced: debt.invoiced, invoiceNumber: debt.invoiceNumber }))}
         />
       ) : null}
-      {canAct && (summary.debts.length > 0 || summary.fullDeduction) ? <DebtFullDeductionToggle orgSlug={orgSlug} on={summary.fullDeduction} payoutPending={summary.payoutPending} /> : null}
-      {!canAct && summary.fullDeduction ? <p className="text-sm font-semibold text-varsity-navy">{t('fullDeduction.stateOn')}</p> : null}
+      {summary.leaving ? (
+        // Con la baja pedida o el cierre anunciado ya se descuenta toda la deuda que quepa (decisión 215): la casilla no cambiaría nada y no se ofrece (N86).
+        <p className="text-sm font-semibold text-varsity-navy" data-testid="debt-full-deduction-leaving">
+          {t('fullDeduction.leaving')}
+        </p>
+      ) : canAct && (summary.debts.length > 0 || summary.fullDeduction) ? (
+        <DebtFullDeductionToggle orgSlug={orgSlug} on={summary.fullDeduction} payoutPending={summary.payoutPending} />
+      ) : !canAct && summary.fullDeduction ? (
+        <p className="text-sm font-semibold text-varsity-navy">{t('fullDeduction.stateOn')}</p>
+      ) : null}
       {summary.payments.length > 0 ? <DebtPayments payments={summary.payments} locale={locale} /> : null}
       {summary.closedBreaches.length > 0 ? <ClosedBreachDebts debts={summary.closedBreaches} orgSlug={orgSlug} locale={locale} /> : null}
       <p className="max-w-3xl text-sm text-ink-soft">
@@ -219,7 +227,16 @@ async function DebtPayments({ payments, locale }: { payments: readonly DebtPayme
             {payment.excessCents > 0 && payment.status === 'COMPLETED' ? (
               <span className="font-corp tabular-nums text-ink-soft">{t(payment.excessRefunded ? 'excessRefunded' : 'excessPending', { amount: formatCents(payment.excessCents, locale) })}</span>
             ) : null}
-            {payment.status === 'CHARGEBACK' ? <span className="text-ink-soft">{t('chargedBack')}</span> : null}
+            {payment.status === 'CHARGEBACK' ? (
+              <span className="text-ink-soft" data-testid={`debt-payment-chargeback-${payment.id}`}>
+                {/* Con la deuda ya revisada a vuestro favor, lo devuelto por el banco baja lo que KORUM os transfiere y no vuelve a deberse (Sprint 5.20c3c). */}
+                {payment.revivedCents >= payment.appliedCents
+                  ? t('chargedBack')
+                  : payment.revivedCents === 0
+                    ? t('chargedBackReviewed')
+                    : t('chargedBackPartlyReviewed', { amount: formatCents(payment.revivedCents, locale) })}
+              </span>
+            ) : null}
           </li>
         ))}
       </ul>
