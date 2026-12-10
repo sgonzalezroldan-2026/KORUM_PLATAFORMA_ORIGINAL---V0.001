@@ -104,7 +104,7 @@ export const isSettled = (payoutStatus: string | undefined): boolean => payoutHa
 export type ContributionRow = NonNullable<Awaited<ReturnType<typeof loadContribution>>>;
 
 function loadContribution(db: Db, where: { id: number } | { paycometOrder: string }) {
-  return db.contribution.findUnique({ where, include: { initiative: { select: { status: true, format: true, goalCents: true, closesAt: true, closedEarlyAt: true, ticketSubtype: true, voucherValidUntil: true, voucherCancelledAt: true, payout: { select: { status: true } }, resizePoll: { select: { status: true } } } } } });
+  return db.contribution.findUnique({ where, include: { initiative: { select: { status: true, format: true, goalCents: true, closesAt: true, closedEarlyAt: true, ticketSubtype: true, voucherValidUntil: true, voucherCancelledAt: true, selfBoostCents: true, payout: { select: { status: true } }, resizePoll: { select: { status: true } } } } } });
 }
 
 /** Bloquea la iniciativa del cobro y lo lee después: lo que se lea ya no puede cambiar hasta confirmar la transacción. */
@@ -237,7 +237,7 @@ export async function removeFromInitiative(tx: Db, contribution: ContributionRow
       overGoalCents: { decrement: contribution.overGoalCents },
       overGoalGatewayCents: { decrement: contribution.overGoalGatewayCents }
     },
-    select: { raisedCents: true, goalCents: true, status: true, format: true, closesAt: true, ticketsSold: true, ticketMax: true, resizePoll: { select: { status: true } } }
+    select: { raisedCents: true, goalCents: true, selfBoostCents: true, status: true, format: true, closesAt: true, ticketsSold: true, ticketMax: true, resizePoll: { select: { status: true } } }
   });
   if (contribution.groupName) {
     await tx.initiativeCourseProgress.updateMany({ where: { initiativeId: contribution.initiativeId, groupName: contribution.groupName, familiesCount: { gt: 0 } }, data: { familiesCount: { decrement: 1 } } });
@@ -246,8 +246,15 @@ export async function removeFromInitiative(tx: Db, contribution: ContributionRow
   const resized = initiative.resizePoll?.status === 'CLOSED_APPROVED';
   if (initiative.status === 'GOAL_REACHED' && !isGoalMet(initiative) && !eventAlreadyHeld && !resized) {
     // Una campaña que la entidad cerró antes de tiempo (Sprint 5.17b) vuelve a admitir pagos hasta su fecha: necesita lo que el contracargo le quitó.
-    await tx.initiative.update({ where: { id: contribution.initiativeId }, data: { status: 'FUNDRAISING', stepIndex: 4, closedEarlyAt: null, closedEarlyById: null } });
+    // La bonificación del Auto-Impulso aplicada al cerrar (Sprint 5.21, decisión 239) se quita: era lo que faltaba entonces. Sigue armado, así que la tarea de
+    // vencimiento vuelve a mirar lo que falta ahora y, si cabe en el tope, la aplica de nuevo por ese importe; si no, la campaña vence como siempre.
+    await tx.initiative.update({ where: { id: contribution.initiativeId }, data: { status: 'FUNDRAISING', stepIndex: 4, closedEarlyAt: null, closedEarlyById: null, selfBoostCents: 0, selfBoostAppliedAt: null } });
     await recordStatusChange(tx, { initiativeId: contribution.initiativeId, organizationId: contribution.organizationId, from: 'GOAL_REACHED', to: 'FUNDRAISING', reason: 'REOPENED_BY_REVERSAL' });
+    if (initiative.selfBoostCents > 0) {
+      await tx.auditLog.create({
+        data: { actorType: 'SYSTEM', organizationId: contribution.organizationId, action: 'selfboost.withdrawn', targetType: 'Initiative', targetId: String(contribution.initiativeId), metadataJson: { amountCents: initiative.selfBoostCents, raisedCents: initiative.raisedCents, goalCents: initiative.goalCents } }
+      });
+    }
   }
   // Evento celebrado sin liquidar (Sprint 5.13): se liquida por lo vendido, y el mantenimiento sigue siendo proporcional a lo que queda.
   // Si se queda sin dinero, se cierra como un evento sin ventas y devuelve sus cupos (auditoría financiera del 5.13).

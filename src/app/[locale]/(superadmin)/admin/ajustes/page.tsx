@@ -4,7 +4,7 @@ import { Block } from '@/components/admin/entity-action';
 import { BackLink, UnsavedProvider } from '@/components/admin/settings/settings-kit';
 import { CompanySettings, LegalSettings } from '@/components/admin/settings/settings-legal';
 import { HistoryTable, SecurityPanel } from '@/components/admin/settings/settings-readonly';
-import { AutoBoostSettings, EmailSettings, HuchaSettings, InvoicingSettings, LimitsSettings, PaymentsSettings } from '@/components/admin/settings/settings-sections';
+import { EmailSettings, HuchaSettings, InvoicingSettings, LimitsSettings, PaymentsSettings } from '@/components/admin/settings/settings-sections';
 import { SeoSettings } from '@/components/admin/settings/settings-seo';
 import { TeamSettings } from '@/components/admin/settings/settings-team';
 import { isLegalDocument, isLegalLocale, nextLegalVersion, type LegalDocument, type LegalLocale } from '@/core/admin/settings-model';
@@ -19,7 +19,7 @@ import { countLivePledges } from '@/services/pledges/pledge-shutdown';
 
 export const dynamic = 'force-dynamic';
 
-const SECTIONS = ['pagos', 'email', 'facturacion', 'hucha', 'autoimpulso', 'seo', 'textos', 'limites', 'equipo', 'seguridad', 'historial'] as const;
+const SECTIONS = ['pagos', 'email', 'facturacion', 'hucha', 'seo', 'textos', 'limites', 'equipo', 'seguridad', 'historial'] as const;
 
 /** Vuelta al índice de bloques desde el final de cada uno: la página es larga y el índice queda arriba. */
 function BackToIndex({ label }: { label: string }) {
@@ -48,8 +48,8 @@ function parseHistoryLimit(value: string | string[] | undefined): number {
 }
 
 /**
- * Ajustes de la plataforma (Sprint 5.4, prototipo `sa-sub-settings`): Paycomet y su modo, email y remitente, Veri*factu, Mi Hucha, Auto-Impulso, SEO y rastreadores de IA, textos legales
- * versionados, límites, equipo de Super-Admin, claves de cifrado e historial de cambios. Abrirla queda en la auditoría; guardar pide el segundo factor reciente (10 minutos). Los secretos son
+ * Ajustes de la plataforma (Sprint 5.4, prototipo `sa-sub-settings`): Paycomet y su modo, email y remitente, Veri*factu, Mi Hucha, SEO y rastreadores de IA, textos legales
+ * versionados (el bloque del Auto-Impulso se retiró en el Sprint 5.21: la ficha lo dice siempre, decisión 236), límites, equipo de Super-Admin, claves de cifrado e historial de cambios. Abrirla queda en la auditoría; guardar pide el segundo factor reciente (10 minutos). Los secretos son
  * de solo escritura: nunca se vuelven a mostrar.
  */
 export default async function AdminSettingsPage({ params, searchParams }: { params: Promise<{ locale: Locale }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -99,10 +99,6 @@ export default async function AdminSettingsPage({ params, searchParams }: { para
         <BackToIndex label={t('backToIndex')} />
         <Block id="hucha" title={t('sections.hucha.title')} hint={t('sections.hucha.hint')}>
           <HuchaSettings fields={view.fields} secrets={view.secrets} livePledges={await countLivePledges(getPrisma())} />
-        </Block>
-        <BackToIndex label={t('backToIndex')} />
-        <Block id="autoimpulso" title={t('sections.autoimpulso.title')} hint={t('sections.autoimpulso.hint')}>
-          <AutoBoostSettings fields={view.fields} />
         </Block>
         <BackToIndex label={t('backToIndex')} />
         <Block id="seo" title={t('sections.seo.title')} hint={t('sections.seo.hint')}>

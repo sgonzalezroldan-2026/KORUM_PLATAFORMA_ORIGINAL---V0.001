@@ -1,4 +1,4 @@
-import { negatedLines, totalsOf, vatOnTopLine, type InvoiceLineAmounts } from '@/core/finance/invoice-lines';
+import { completeInvoiceLinesProblem, negatedLines, totalsOf, vatOnTopLine, type InvoiceLineAmounts } from '@/core/finance/invoice-lines';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import type { Keyring } from '@/core/security/crypto';
 import { validateTaxId } from '@/core/tax/tax-id';
@@ -89,7 +89,8 @@ export interface CompleteInvoiceInput {
 
 /** Factura completa con varias líneas con el IVA dentro: la de una liquidación a la entidad, por todo lo retenido (decisión 50). */
 export async function issueCompleteInvoice(db: Db, input: CompleteInvoiceInput, now: Date = new Date()) {
-  if (input.lines.some((line) => line.totalAmountCents <= 0)) throw new RangeError('Una factura completa solo lleva importes positivos.');
+  const problem = completeInvoiceLinesProblem(input.lines);
+  if (problem) throw new RangeError(problem);
   return appendToChain(
     db,
     {

@@ -65,7 +65,8 @@ export async function completeSponsorshipInTx(
   const origin = contribution.initiative;
   const startedAfterDeadline = origin.status === 'FUNDRAISING' && contribution.createdAt >= paymentsCloseAt(origin.closesAt);
   const afterClose = confirmedAfterClose(origin, occurredAt);
-  const accepting = !startedAfterDeadline && !afterClose && (origin.status === 'FUNDRAISING' || (origin.status === 'GOAL_REACHED' && !isSettled(origin.payout?.status)));
+  // Con la bonificación del Auto-Impulso aplicada al cerrar (Sprint 5.21, decisión 239), la campaña ya no recibe dinero: va a la bolsa del comercio como un cobro tardío.
+  const accepting = !startedAfterDeadline && !afterClose && (origin.status === 'FUNDRAISING' || (origin.status === 'GOAL_REACHED' && origin.selfBoostCents === 0 && !isSettled(origin.payout?.status)));
   const late = sponsor.renewedFromId === null && !accepting;
   // Una ampliación solo vale si su año sigue admitido y vigente; si no, este pago es un patrocinio nuevo que la entidad modera.
   const year = sponsor.amplifiesId === null ? null : await tx.sponsor.findUnique({ where: { id: sponsor.amplifiesId }, select: { id: true, status: true, expiresAt: true, paidAt: true, email: true } });

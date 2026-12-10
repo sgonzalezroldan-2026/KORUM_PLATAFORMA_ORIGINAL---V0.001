@@ -1,4 +1,4 @@
-import { returnSelfBoostToKorum } from '@/core/finance/self-boost-return';
+import { selfBoostAtClose } from '@/core/finance/self-boost';
 import { expiredRefundAt } from '@/core/resize/expired-deadline';
 import { closeEventAtDate } from '@/core/ticketing/event-date-reached';
 import { isGoalMet } from '@/core/ticketing/ticket-goal';
@@ -13,7 +13,8 @@ import { notifyIndexNow } from '@/services/seo/indexnow.service';
 import type { JobHandler } from '../job-types';
 import { notifySigners } from '../notify';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
-import { closeReachedCampaign } from '@/services/payments/goal-reached';
+import { closeReachedCampaign, closeWithSelfBoost } from '@/services/payments/goal-reached';
+import { findBlockingSuspension } from '@/repositories/entity-standing';
 import { publishDueExemptReviews, type DueReviewsResult } from '@/services/admin/exempt-review-admin.service';
 
 /**
@@ -25,8 +26,10 @@ import { publishDueExemptReviews, type DueReviewsResult } from '@/services/admin
  * (14 días naturales, o antes si deja de dar tiempo a votar) y se avisa con ella a quienes firman y a cada persona que donó; sin votación posible, se devuelve
  * ya (decisión 125). Después, cada ejecución devuelve las que llegan a su fecha y envía los avisos de 7, 3 y 1 días (`runExpiredDeadlines`).
  *
- * Si la campaña llevaba un Auto-Impulso de KORUM (se reabrió por un contracargo tras completarse), ese dinero vuelve a KORUM en el mismo acto con un
- * contra-asiento (Sprint 5.2): no es de ninguna familia, así que el reembolso o la votación solo manejan lo de las personas.
+ * Desde el Sprint 5.21 (decisión 239), una campaña con presupuesto que llega a su fecha sin la meta y con el **Auto-Impulso armado** por el Super-Admin se cierra
+ * conseguida si lo que falta cabe en su tope (decisión 81): la bonificación de KORUM sobre su comisión cubre lo que falta y se avisa como una sorpresa
+ * (`closeWithSelfBoost`). Se mira aquí, cuando ya no entra ningún pago. Si las familias llegaron solas no se aplica nada; si lo que falta pasa del tope o la
+ * campaña está suspendida, vence como siempre (y queda anotado para la consola). El Auto-Impulso ya no mete dinero en la hucha, así que no hay nada que devolver a KORUM.
  *
  * Desde el Sprint 4.4b cierra además las votaciones de redimensionamiento cuyos 7 días han pasado (`closeDueResizePolls`): corre antes que `MASS_REFUND`,
  * así que una votación sin proyecto empieza a devolverse el mismo día.
@@ -52,9 +55,10 @@ export const campaignExpiryHandler: JobHandler = async ({ db, now, batchSize, de
   let eventsSettle = 0;
   let eventsEmpty = 0;
   let reachedClosed = 0;
+  let selfBoosted = 0;
   let examined = 0;
   let cursor = 0;
-  // Una campaña que no se puede vencer (p. ej. su Auto-Impulso no tiene asiento) no frena a las demás: se anota, se avisa y la tarea falla al final.
+  // Una campaña que no se puede vencer (p. ej. un fallo de la base al cambiarla) no frena a las demás: se anota, se avisa y la tarea falla al final.
   let failure: unknown = null;
   const polls = await closeDueResizePolls(db, now, batchSize, deadline);
   const pollDetail = { pollsClosed: polls.closed, resized: polls.resized, pollsRefunding: polls.refunding, pollsFailed: polls.failed };
@@ -85,6 +89,10 @@ export const campaignExpiryHandler: JobHandler = async ({ db, now, batchSize, de
         else if (outcome === 'SETTLE') eventsSettle += 1;
         else if (outcome === 'CLOSE_EMPTY') eventsEmpty += 1;
         else if (outcome === 'REACHED') reachedClosed += 1;
+        else if (outcome === 'BOOSTED') {
+          selfBoosted += 1;
+          broadcasts.push({ id, templateKey: 'initiative.goalReachedSupporter' });
+        }
       } catch (error) {
         failure ??= error;
         await raiseAlert(db, { type: 'JOB_FAILED', severity: 'CRITICAL', dedupeKey: `CAMPAIGN_EXPIRY:${id}`, targetType: 'Initiative', targetId: String(id), detail: { job: 'CAMPAIGN_EXPIRY', error: error instanceof Error ? error.message.slice(0, 300) : 'desconocido' } }, now);
@@ -106,14 +114,14 @@ export const campaignExpiryHandler: JobHandler = async ({ db, now, batchSize, de
       return {
         processed: examined + polls.closed + deadlines.examined,
         hasMore: polls.hasMore || deadlines.hasMore || reviews.hasMore,
-        detail: { ...reviewDetail, expired, refundedAtExpiry, reachedClosed, autoRefunded: deadlines.refunding.length, expiredReminders: deadlines.reminded, eventsSettle, eventsEmpty, ...pollDetail, indexNowUrls: indexNow.status === 'SENT' ? indexNow.urls : 0 }
+        detail: { ...reviewDetail, expired, refundedAtExpiry, reachedClosed, selfBoosted, autoRefunded: deadlines.refunding.length, expiredReminders: deadlines.reminded, eventsSettle, eventsEmpty, ...pollDetail, indexNowUrls: indexNow.status === 'SENT' ? indexNow.urls : 0 }
       };
     }
     if (deadline !== undefined && Date.now() > deadline) {
       await pushBroadcasts(db, broadcasts, now, batchSize, deadline, deps.hmacSecret);
       if (reviewFailure !== null) throw reviewFailure;
       if (failure !== null) throw failure;
-      return { processed: examined + polls.closed, hasMore: true, detail: { ...reviewDetail, expired, refundedAtExpiry, reachedClosed, eventsSettle, eventsEmpty, ...pollDetail } };
+      return { processed: examined + polls.closed, hasMore: true, detail: { ...reviewDetail, expired, refundedAtExpiry, reachedClosed, selfBoosted, eventsSettle, eventsEmpty, ...pollDetail } };
     }
     cursor = last.id;
   }
@@ -133,7 +141,7 @@ async function pushBroadcasts(db: Db, broadcasts: ReadonlyArray<{ id: number; te
   }
 }
 
-async function expireIfDue(db: Db, id: number, now: Date): Promise<'EXPIRED' | 'REFUNDING' | 'SETTLE' | 'CLOSE_EMPTY' | 'REACHED' | null> {
+async function expireIfDue(db: Db, id: number, now: Date): Promise<'EXPIRED' | 'REFUNDING' | 'SETTLE' | 'CLOSE_EMPTY' | 'REACHED' | 'BOOSTED' | null> {
   return inTransaction(db, async (tx) => {
     // Bloquea la fila: un cobro que llega a la vez no puede cumplir la meta entre la lectura y el cambio de estado.
     await tx.initiative.updateMany({ where: { id }, data: { ticketsHeld: { increment: 0 } } });
@@ -154,6 +162,12 @@ async function expireIfDue(db: Db, id: number, now: Date): Promise<'EXPIRED' | '
         walletEscrowId: true,
         maintFeeCents: true,
         quotaReservedMaintCents: true,
+        bracketFeeCents: true,
+        gatewayFeeCents: true,
+        gatewayVatOnTop: true,
+        absorbsGatewayCostByKorum: true,
+        selfBoostArmedAt: true,
+        selfBoostCents: true,
         resizePoll: { select: { id: true } }
       }
     });
@@ -166,11 +180,23 @@ async function expireIfDue(db: Db, id: number, now: Date): Promise<'EXPIRED' | '
       return (await closeReachedCampaign(tx, { id, organizationId: initiative.organizationId }, now, { kind: 'DEADLINE' })) ? 'REACHED' : null;
     }
     if (initiative.format === 'TICKETING') return closeEventAtDate(tx, { id, ...initiative }, now);
+    // Auto-Impulso armado (Sprint 5.21, decisión 239): ya no entra ningún pago, así que lo que falta es el hueco final.
+    const armed = initiative.selfBoostArmedAt !== null;
+    const suspended = armed && (await findBlockingSuspension(tx, initiative.organizationId, id)) !== null;
+    const boost = selfBoostAtClose({ ...initiative, armed, suspended });
+    if (boost.kind === 'APPLY') {
+      return (await closeWithSelfBoost(tx, { id, organizationId: initiative.organizationId, raisedCents: initiative.raisedCents, goalCents: initiative.goalCents }, boost, now)) ? 'BOOSTED' : null;
+    }
     const { count } = await tx.initiative.updateMany({ where: { id, status: 'FUNDRAISING' }, data: { status: 'EXPIRED' } });
     if (count !== 1) return null;
     await recordStatusChange(tx, { initiativeId: id, organizationId: initiative.organizationId, from: 'FUNDRAISING', to: 'EXPIRED', reason: 'DEADLINE_PASSED' });
-    const selfBoostReturnedCents = await returnSelfBoostToKorum(tx, id, now);
-    const raisedCents = initiative.raisedCents - selfBoostReturnedCents;
+    if (boost.kind === 'SUSPENDED' || boost.kind === 'OVER_CAP') {
+      // Solo en la consola: el Auto-Impulso armado no se enseña a la entidad (decisión 239).
+      await tx.auditLog.create({
+        data: { actorType: 'SYSTEM', organizationId: initiative.organizationId, action: 'selfboost.not_applied', targetType: 'Initiative', targetId: String(id), metadataJson: { why: boost.kind, gapCents: boost.gapCents, capCents: boost.capCents } }
+      });
+    }
+    const raisedCents = initiative.raisedCents;
     // La fecha de la devolución automática (decisión 29): sin votación posible, ya (decisión 125).
     const row = { id, organizationId: initiative.organizationId, format: initiative.format, firstPayinAt: initiative.firstPayinAt, raisedCents, goalCents: initiative.goalCents, hasPoll: initiative.resizePoll !== null };
     // Si la fecha cae hoy (el día 72 desde el primer cobro, cuando ya no se vota), tampoco hay votación posible (auditoría financiera del 5.17, H2).
@@ -178,7 +204,7 @@ async function expireIfDue(db: Db, id: number, now: Date): Promise<'EXPIRED' | '
     const canVote = refundAt.getTime() > now.getTime();
     await tx.initiative.update({ where: { id }, data: { expiredRefundAt: refundAt } });
     await tx.auditLog.create({
-      data: { actorType: 'SYSTEM', organizationId: initiative.organizationId, action: 'initiative.expired', targetType: 'Initiative', targetId: String(id), metadataJson: { raisedCents, goalCents: initiative.goalCents, selfBoostReturnedCents, refundAt: refundAt.toISOString(), canVote } }
+      data: { actorType: 'SYSTEM', organizationId: initiative.organizationId, action: 'initiative.expired', targetType: 'Initiative', targetId: String(id), metadataJson: { raisedCents, goalCents: initiative.goalCents, refundAt: refundAt.toISOString(), canVote } }
     });
     const notice = { initiativeId: id, walletEscrowId: initiative.walletEscrowId, raisedCents, goalCents: initiative.goalCents, refundAt: refundAt.toISOString() };
     if (!canVote) {

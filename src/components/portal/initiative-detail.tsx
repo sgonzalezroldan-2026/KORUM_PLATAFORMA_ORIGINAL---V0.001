@@ -157,7 +157,7 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
             ) : (
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <CurrencyText cents={card.raisedCents} className="font-joy text-2xl font-bold text-emerald-800" />
-                <span className="font-corp text-sm font-bold tabular-nums text-ink-soft">{card.surpassed ? t('detail.goalSurpassed', { goal: money(card.goalCents) }) : t('detail.goal', { goal: money(card.goalCents), pct: card.pct })}</span>
+                <span className="font-corp text-sm font-bold tabular-nums text-ink-soft" data-testid="detail-goal">{card.surpassed ? t('detail.goalSurpassed', { goal: money(card.goalCents) }) : selfBoostShown ? t('detail.goalPlain', { goal: money(card.goalCents) }) : t('detail.goal', { goal: money(card.goalCents), pct: card.pct })}</span>
               </div>
             )}
             {card.surpassed ? (
@@ -178,14 +178,15 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
                 <span aria-hidden="true">{'💛 '}</span>
                 {t('detail.contributionsDone', { count: card.contributions })}
               </span>
-              <span>
+              {/* Con la bonificación del Auto-Impulso la barra enseña solo el dinero real (decisión 240) y no llega al 100 %: «Meta conseguida» (promotor, 2026-12-10). */}
+              <span data-testid="detail-status">
                 <span aria-hidden="true">{'⏳ '}</span>
-                {card.achieved && !card.surpassed ? t('detail.completedFull') : card.closed ? t(card.paymentsClosed ? 'card.paymentsClosed' : 'card.closed') : card.lessThanADay ? t('card.lessThanADay') : t('card.daysLeft', { count: card.daysLeft })}
+                {card.achieved && !card.surpassed ? t(selfBoostShown ? 'detail.goalMet' : 'detail.completedFull') : card.closed ? t(card.paymentsClosed ? 'card.paymentsClosed' : 'card.closed') : card.lessThanADay ? t('card.lessThanADay') : t('card.daysLeft', { count: card.daysLeft })}
               </span>
             </div>
 
             {!canPay(card) ? (
-              <p className="flex min-h-12 items-center justify-center rounded-2xl bg-emerald-100 px-4 text-center font-joy font-bold text-emerald-950">
+              <p className="flex min-h-12 items-center justify-center rounded-2xl bg-emerald-100 px-4 text-center font-joy font-bold text-emerald-950" data-testid="detail-closed">
                 {voucher
                   ? card.achieved
                     ? t('detail.vouchersSoldOut')
@@ -193,7 +194,7 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
                   : card.achieved
                     ? ticketing
                       ? t('detail.ticketsSoldOut')
-                      : t('detail.closed')
+                      : t(selfBoostShown ? 'detail.closedGoalMet' : 'detail.closed')
                     : ticketing
                       ? t('detail.ticketSalesClosed')
                       : t('detail.contributionsClosed')}

@@ -4,10 +4,8 @@ import { parseAuditQuery } from '@/core/audit/audit-query';
 import type { DossierData } from '@/core/dossier/dossier-model';
 import type { DossierRequest } from '@/core/dossier/dossier-request';
 import { buildDossierLines } from '@/core/dossier/dossier-pdf';
-import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
-import { selfBoostLines } from '@/core/finance/payment-journals';
+import { getAccountBalance } from '@/core/finance/ledger.service';
 import { formatCents } from '@/core/finance/money';
-import { returnSelfBoostToKorum } from '@/core/finance/self-boost-return';
 import { completeSignature } from '@/core/security/double-check.service';
 import type { MemberRole } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -15,7 +13,7 @@ import { DOSSIER_RULE } from '@/lib/rate-limit-rules';
 import { getEntityAudit } from '@/repositories/audit.repository';
 import { DossierRateLimitError, downloadDossier, listEntityDossierOptions, resolveDossier } from '@/repositories/dossier.repository';
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
-import { executeSelfBoost } from '@/services/admin/self-boost.service';
+import { armSelfBoost } from '@/services/admin/self-boost.service';
 import { ENTITY_EMAIL_PREFIXES, ENTITY_EMAIL_TEMPLATES } from '@/services/dossier/dossier-loaders';
 import { loadDossier } from '@/services/dossier/dossier.service';
 import { settleSignedCampaignPayout } from '@/services/payments/campaign-payout-settlement';
@@ -26,16 +24,18 @@ import { refundContribution } from '@/services/payments/payment-reversals';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
 import { approveSponsor } from '@/services/sponsors/sponsor-moderation.service';
 import { catalogDossierTexts } from '../support/dossier-texts';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeWithSelfBoostNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
 import { acceptedTermsFor } from './payment-terms';
 
 /**
  * Sprint 5.8b · QA-SEC13 · expediente exportable contra PostgreSQL real. Una campaña hace su ciclo entero con los servicios de verdad (dos donaciones por
- * el aviso firmado de Paycomet, un Auto-Impulso, la liquidación a la cuenta de la entidad con sus dos firmas y sus envíos) y después se piden sus expedientes:
+ * el aviso firmado de Paycomet, el Auto-Impulso que la completa al cerrar con la bonificación sobre la comisión de KORUM, la liquidación a la cuenta de la entidad
+ * con sus dos firmas y sus envíos) y después se piden sus expedientes:
  *
  * - **las cifras cuadran al céntimo con el libro mayor** (lo recaudado, lo cobrado y lo devuelto de cada aportación, lo aprobado y lo enviado de la liquidación);
  * - **no lleva datos personales de más:** ni emails, ni el identificador de la cuenta, ni el nombre de quien ya no firma (el IBAN de un proveedor de una liquidación antigua lo cubre `tests/unit/dossier-pdf.spec.ts`);
- * - **la entidad solo ve lo suyo:** sus movimientos sumados por tipo para toda la campaña, sin números internos y sin que se note el Auto-Impulso, tampoco cuando KORUM lo recupera;
+ * - **la entidad solo ve lo suyo:** sus movimientos sumados por tipo para toda la campaña y sin números internos; la bonificación del Auto-Impulso, solo en su
+ *   liquidación, como en la factura (Sprint 5.21, decisión 237), y su armado nunca (decisión 239);
  * - **una entidad no puede descargar el de otra**, ni el de una aportación; cada descarga queda en la auditoría y cada cuenta tiene su tope por hora.
  */
 
@@ -98,19 +98,20 @@ async function openCampaign(name: string, goalCents: number, overrides: Paramete
 }
 
 /**
- * Campaña de presupuesto con meta de 30,00 €: dos donaciones de 10,00 € (la primera con 1,80 € de aportación voluntaria), un Auto-Impulso de 10,00 € y la
- * liquidación al proveedor (27,00 € netos: 2,00 € de tramo y 1,00 € de pasarela), firmada por las dos personas y enviada.
+ * Campaña de presupuesto con meta de 30,00 €: dos donaciones, de 10,00 € (con 1,80 € de aportación voluntaria) y de 19,00 €; el Auto-Impulso armado la completa
+ * al cerrar con 1,00 € de bonificación sobre la comisión de KORUM (Sprint 5.21, decisiones 81 y 239), y la liquidación a la cuenta de la entidad (27,00 € netos:
+ * 2,00 € de tramo menos 1,00 € de bonificación y 1,00 € de pasarela, de los 29,00 € de la hucha), firmada por las dos personas y enviada.
  */
 async function settledCampaign(name: string) {
   const context = await openCampaign(name, 3_000, { costMatCents: 2_000, costInstCents: 500, contingencyBps: 1_000, bracketFeeCents: 200, gatewayFeeCents: 100 });
   const { initiative } = context;
   const organizationId = context.organization.id;
   const first = await paid(organizationId, initiative.id, 1_000, 180);
-  const second = await paid(organizationId, initiative.id, 1_000);
+  const second = await paid(organizationId, initiative.id, 1_900);
   const { actor: verified } = await verifiedSuperadmin(db);
-  const boost = await executeSelfBoost(db, verified, { initiativeId: initiative.id, expectedAmountCents: 1_000, publiclyDisclosed: false, acceptLoss: true });
-  // Con la meta cumplida sigue recaudando hasta su fecha (Sprint 5.17b): se cierra ya, como su fecha, para liquidarla.
-  await closeReachedNow(db, initiative.id);
+  await armSelfBoost(db, verified, initiative.id);
+  // Se cierra ya, como su fecha: falta 1,00 €, que cabe en el tope (2,00 € de comisión menos lo que KORUM paga de PAYCOMET con su IVA).
+  expect(await closeWithSelfBoostNow(db, initiative.id)).toBe(true);
   const invoice = await db.fileAsset.create({
     data: { bucket: 'korum-private', objectKey: `tests/${uniqueId('factura')}.pdf`, visibility: 'PRIVATE', purpose: 'PROVIDER_INVOICE', mimeType: 'application/pdf', sizeBytes: 2_000, sha256: uniqueId('sha').padEnd(64, '0').slice(0, 64), organizationId }
   });
@@ -118,7 +119,7 @@ async function settledCampaign(name: string) {
   expect(await completeSignature(db, TEST_HMAC_SECRET, context.director, await linkFor(context.director.userId))).toMatchObject({ status: 'SIGNED', complete: false });
   expect(await completeSignature(db, TEST_HMAC_SECRET, context.cosigner, await linkFor(context.cosigner.userId))).toMatchObject({ status: 'SIGNED', complete: true });
   expect(await settleSignedCampaignPayout(db, async () => mock, payoutId, { secret: TEST_HMAC_SECRET })).toEqual({ status: 'EXECUTED' });
-  return { ...context, first, second, boostId: boost.contributionId, payoutId };
+  return { ...context, first, second, payoutId };
 }
 
 const initiativeOf = (id: number): DossierRequest => ({ kind: 'initiative', ref: { by: 'id', id } });
@@ -155,25 +156,24 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     expect(data).toMatchObject({ kind: 'initiative', scope: 'console', reference: `EXP-C-${context.initiative.id}`, entity: { name: 'Colegio Expediente Consola' } });
 
     // Cifras de la ficha = cifras reconstruidas desde los apuntes (y de verdad contra el saldo de la hucha: tras liquidar, 0).
+    // Lo recaudado es solo dinero real (decisión 240): 29,00 € de las familias; la bonificación no entra en la hucha.
     expect(data.checks).toEqual([
-      { key: 'raised', recordCents: 3_000, ledgerCents: 3_000 },
+      { key: 'raised', recordCents: 2_900, ledgerCents: 2_900 },
       { key: 'payoutNet', recordCents: 2_700, ledgerCents: 2_700 },
       { key: 'payoutSent', recordCents: 2_700, ledgerCents: 2_700 }
     ]);
     expect((await getAccountBalance(db, 'INITIATIVE_ESCROW', { organizationId: context.organization.id, initiativeId: context.initiative.id })).balanceCents).toBe(0);
-    expect(data.initiative).toMatchObject({ goalCents: 3_000, raisedCents: 3_000, status: 'CLOSED', breakdown: { line1Cents: 2_000, line2Cents: 500, line3Cents: 250, line4Cents: 250 }, sponsorAllocations: { count: 0, totalCents: 0 } });
-    expect(data.initiative.contributions).toEqual([
-      { type: 'DONATION', status: 'COMPLETED', count: 2, totalCents: 2_000 },
-      { type: 'SELF_BOOST', status: 'COMPLETED', count: 1, totalCents: 1_000 }
-    ]);
+    expect(data.initiative).toMatchObject({ goalCents: 3_000, raisedCents: 2_900, status: 'CLOSED', breakdown: { line1Cents: 2_000, line2Cents: 500, line3Cents: 250, line4Cents: 250 }, sponsorAllocations: { count: 0, totalCents: 0 } });
+    expect(data.initiative.contributions).toEqual([{ type: 'DONATION', status: 'COMPLETED', count: 2, totalCents: 2_900 }]);
 
-    // El libro mayor, entero y cuadrado asiento a asiento.
+    // El libro mayor, entero y cuadrado asiento a asiento: la bonificación no tiene asiento propio, es comisión que KORUM no abona.
     expect(data.ledger.unbalanced).toBe(0);
     expect(data.ledger.movements).toEqual([]);
     expect(data.ledger.totalJournals).toBe(data.ledger.journals.length);
     const kinds = data.ledger.journals.map((journal) => journal.kind);
     expect(kinds.filter((kind) => kind === 'PAYIN_DONATION')).toHaveLength(2);
-    expect(kinds).toEqual(expect.arrayContaining(['SELF_BOOST_INJECTION', 'PAYOUT_APPROVAL', 'SPLIT_PAYOUT_ORGANIZATION']));
+    expect(kinds).toEqual(expect.arrayContaining(['PAYOUT_APPROVAL', 'SPLIT_PAYOUT_ORGANIZATION']));
+    expect(kinds).not.toContain('SELF_BOOST_INJECTION');
     for (const journal of data.ledger.journals) expect(journal.entries.reduce((sum, entry) => sum + (entry.direction === 'DEBIT' ? entry.amountCents : -entry.amountCents), 0)).toBe(0);
     expect(data.ledger.journals.find((journal) => journal.kind === 'PAYIN_DONATION')?.reference).toBe(context.first.paycometOrder);
 
@@ -181,10 +181,10 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
       ['ESCROW_PAYOUT', 'DIRECTOR', context.directorName, true],
       ['ESCROW_PAYOUT', 'COSIGNER', context.cosignerName, true]
     ]);
-    // Desde el Sprint 5.17b la campaña lograda pasa a liquidable al cerrarse en su fecha, con ese motivo.
-    expect(data.audit.flatMap((row) => (row.statusChange ? [`${row.statusChange.to}:${row.statusChange.reason}`] : []))).toEqual(['GOAL_REACHED:DEADLINE_WITH_GOAL', 'CLOSED:PAYOUT_SENT']);
+    // La campaña pasa a liquidable al cerrarse en su fecha con la bonificación del Auto-Impulso (Sprint 5.21), con ese motivo; su armado no sale en ningún expediente.
+    expect(data.audit.flatMap((row) => (row.statusChange ? [`${row.statusChange.to}:${row.statusChange.reason}`] : []))).toEqual(['GOAL_REACHED:DEADLINE_WITH_SELF_BOOST', 'CLOSED:PAYOUT_SENT']);
     // La liquidación: lo que salió de la hucha es lo enviado al proyecto, la comisión y la pasarela; y sus envíos, del cobro más antiguo al más reciente.
-    expect(data.payout).toMatchObject({ id: context.payoutId, status: 'EXECUTED', netPaidCents: 2_700, korumFeeSettledCents: 200, escrowOutCents: 3_000, destinationType: 'ORGANIZATION', iban: null, hasProviderInvoice: true });
+    expect(data.payout).toMatchObject({ id: context.payoutId, status: 'EXECUTED', netPaidCents: 2_700, korumFeeSettledCents: 100, selfBoostCents: 100, escrowOutCents: 2_900, destinationType: 'ORGANIZATION', iban: null, hasProviderInvoice: true });
     expect(data.payout!.purposeConfirmedAt).toBeInstanceOf(Date);
     expect(data.payout!.splitSummary).toEqual([{ status: 'DONE', count: data.payout!.totalSplits, totalCents: 2_700 }]);
     expect(data.payout!.splits.map((split) => split.contributionId)).toEqual([...data.payout!.splits.map((split) => split.contributionId)].sort((a, b) => a - b));
@@ -194,8 +194,11 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     // En los tres idiomas, con sus importes; y sin un solo dato personal de más.
     for (const locale of ['es', 'ca', 'en'] as const) expect(textOf(data, locale)).toContain(context.initiative.walletEscrowId);
     const text = textOf(data);
-    for (const cents of [3_000, 2_700, 2_000, 500, 250, 200, 100]) expect(text).toContain(money(cents));
+    for (const cents of [3_000, 2_900, 2_700, 2_000, 500, 250, 200, 100]) expect(text).toContain(money(cents));
     expect(text).toContain('Coste de la pasarela (de la meta y de lo recaudado de más): 1,00 €');
+    // La comisión entera y, debajo, la bonificación en negativo, como en la factura (decisión 237).
+    expect(text).toContain(`Comisión de KORUM: ${money(200)}`);
+    expect(text).toContain(`Bonificación comercial de KORUM sobre su comisión (Auto-Impulso): ${money(-100)}`);
     expect(text).not.toContain('NO COINCIDE');
     expect(text).toContain('Toldos para el patio');
     const everything = `${JSON.stringify(data)}\n${text}`;
@@ -252,12 +255,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     // Por su pedido de Paycomet, que es lo que trae un contracargo: el mismo expediente.
     const byOrder = (await downloadDossier(db, admin, CONSOLE, { kind: 'contribution', ref: { by: 'order', order: context.first.paycometOrder! } }))!;
     expect(byOrder.reference).toBe(data.reference);
-
-    // El Auto-Impulso también cuadra: lo paga KORUM y no pasa por la pasarela.
-    const boost = await contributionDossier(await downloadDossier(db, admin, CONSOLE, contributionOf(context.boostId)));
-    expect(boost.contribution).toMatchObject({ type: 'SELF_BOOST', payer: { kind: 'korum' }, method: 'PLATFORM' });
-    expect(boost.checks).toEqual([{ key: 'charged', recordCents: 1_000, ledgerCents: 1_000 }]);
-    expect(await downloads(context.organization.id)).toHaveLength(3);
+    expect(await downloads(context.organization.id)).toHaveLength(2);
   });
 
   it('de una cuenta registrada no lleva ni su identificador; una devolución cuadra con lo que salió de Paycomet', async () => {
@@ -400,28 +398,26 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     expect(await handlePaymentWebhook(db, mock, rawBody, contentType)).toMatchObject({ status: 200 });
     expect(await db.contribution.findUniqueOrThrow({ where: { id: context.first.id }, select: { status: true } })).toEqual({ status: 'CHARGEBACK' });
     // Y la otra donación se devuelve desde el panel de Paycomet, también después de liquidar.
-    const refund = mock.buildNotification({ kind: 'REFUND', order: context.second.paycometOrder!, amountCents: 1_000 });
+    const refund = mock.buildNotification({ kind: 'REFUND', order: context.second.paycometOrder!, amountCents: 1_900 });
     expect(await handlePaymentWebhook(db, mock, refund.rawBody, refund.contentType)).toMatchObject({ status: 200 });
     expect(await db.contribution.findUniqueOrThrow({ where: { id: context.second.id }, select: { status: true } })).toEqual({ status: 'REFUNDED' });
     const counted = (data: DossierData) => data.initiative.contributions.filter((group) => group.status === 'COMPLETED' || group.status.endsWith('_AFTER_PAYOUT')).reduce((sum, group) => sum + group.totalCents, 0) + data.initiative.matchingAddedCents + data.initiative.sponsorAllocations.totalCents;
 
     const forConsole = (await downloadDossier(db, await korum(), CONSOLE, initiativeOf(context.initiative.id)))!;
-    expect(forConsole.initiative.raisedCents).toBe(3_000);
+    expect(forConsole.initiative.raisedCents).toBe(2_900);
     expect(allMatch(forConsole)).toBe(true);
     expect(forConsole.initiative.contributions).toEqual([
       { type: 'DONATION', status: 'CHARGEBACK_AFTER_PAYOUT', count: 1, totalCents: 1_000 },
-      { type: 'DONATION', status: 'REFUNDED_AFTER_PAYOUT', count: 1, totalCents: 1_000 },
-      { type: 'SELF_BOOST', status: 'COMPLETED', count: 1, totalCents: 1_000 }
+      { type: 'DONATION', status: 'REFUNDED_AFTER_PAYOUT', count: 1, totalCents: 1_900 }
     ]);
-    expect(counted(forConsole)).toBe(3_000);
+    expect(counted(forConsole)).toBe(2_900);
     expect(textOf(forConsole)).toContain('devolución forzosa (contracargo) después de liquidar; la asumió KORUM y sigue en lo recaudado');
     expect(textOf(forConsole)).toContain('devuelta después de liquidar; la asumió KORUM y sigue en lo recaudado');
 
     const forEntity = (await downloadDossier(db, context.director, entity(organizationId), initiativeOf(context.initiative.id)))!;
     expect(forEntity.initiative.contributions).toEqual([
       { type: 'DONATION', status: 'CHARGEBACK_AFTER_PAYOUT', count: 1, totalCents: 1_000 },
-      { type: 'DONATION', status: 'COMPLETED', count: 1, totalCents: 1_000 },
-      { type: 'DONATION', status: 'REFUNDED_AFTER_PAYOUT', count: 1, totalCents: 1_000 }
+      { type: 'DONATION', status: 'REFUNDED_AFTER_PAYOUT', count: 1, totalCents: 1_900 }
     ]);
     expect(counted(forEntity)).toBe(forEntity.initiative.raisedCents);
     expect(allMatch(forEntity)).toBe(true);
@@ -452,7 +448,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     expect(text).toContain(context.organization.legalName);
     expect(text).toContain('Destino del dinero confirmado por quien la pidió');
     expect(text).toContain('Justificante adjunto (opcional)');
-    expect(text).toContain('Total que salió de la hucha (suma de las cifras anteriores): 30,00 €');
+    expect(text).toContain('Total que salió de la hucha (suma de las cifras anteriores): 29,00 €');
   });
 
   it('un patrocinio cobrado aquí cuyo dinero ya no está en la hucha no cuenta como cobrado; el que llega de otra campaña sí aparece; y unas cifras que no cuadran se dicen', async () => {
@@ -490,7 +486,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
 });
 
 describe('QA-SEC13 · expediente desde el panel: solo lo de la entidad', () => {
-  it('ve lo que entra y sale de su hucha sumado por tipo para toda la campaña, sin números internos y sin que se note el Auto-Impulso; las cifras cuadran', async () => {
+  it('ve lo que entra y sale de su hucha sumado por tipo para toda la campaña, sin números internos; la bonificación del Auto-Impulso, solo en su liquidación; las cifras cuadran', async () => {
     const context = await settledCampaign('Colegio Expediente Panel');
     const organizationId = context.organization.id;
     // KORUM consulta antes: esa descarga no debe aparecer en lo que ve la entidad.
@@ -501,25 +497,25 @@ describe('QA-SEC13 · expediente desde el panel: solo lo de la entidad', () => {
     expect(data.scope).toBe('entity');
     expect(allMatch(data)).toBe(true);
     expect(data.checks.map((check) => check.key)).toEqual(['raised', 'payoutNet', 'payoutSent']);
-    // De los emails, solo los de la entidad, sus firmantes y los comercios: los recibos de las familias no entran (su número delataría el Auto-Impulso).
+    // De los emails, solo los de la entidad, sus firmantes y los comercios: los recibos de las familias no entran.
     expect(await db.outboxMessage.count({ where: { organizationId, templateKey: 'contribution.receipt' } })).toBe(2);
     expect(data.emails.length).toBeGreaterThan(0);
     for (const group of data.emails) expect(ENTITY_EMAIL_TEMPLATES.includes(group.templateKey) || ENTITY_EMAIL_PREFIXES.some((prefix) => group.templateKey.startsWith(prefix)), group.templateKey).toBe(true);
     expect(data.emails.map((group) => group.templateKey)).not.toContain('contribution.receipt');
-    // Las aportaciones, solo en totales; el Auto-Impulso suma como una donación más.
-    expect(data.initiative.contributions).toEqual([{ type: 'DONATION', status: 'COMPLETED', count: 3, totalCents: 3_000 }]);
+    // Las aportaciones, solo en totales: solo el dinero real (decisión 240).
+    expect(data.initiative.contributions).toEqual([{ type: 'DONATION', status: 'COMPLETED', count: 2, totalCents: 2_900 }]);
 
     // Solo sus dos cuentas y por tipo: ni asientos, ni números, ni pedidos, ni la hora o el importe de cada cobro.
     expect(data.ledger.journals).toEqual([]);
     expect([...new Set(data.ledger.movements.map((movement) => movement.account))].sort()).toEqual(['INITIATIVE_ESCROW', 'ORG_PAYABLE']);
     expect(data.ledger.movements.map((movement) => movement.kind)).not.toContain('SELF_BOOST_INJECTION');
     const payins = data.ledger.movements.filter((movement) => movement.kind === 'PAYIN_DONATION');
-    expect(payins.reduce((sum, movement) => sum + (movement.count ?? 0), 0)).toBe(3);
-    expect(payins.reduce((sum, movement) => sum + movement.totalCents, 0)).toBe(3_000);
+    expect(payins.reduce((sum, movement) => sum + (movement.count ?? 0), 0)).toBe(2);
+    expect(payins.reduce((sum, movement) => sum + movement.totalCents, 0)).toBe(2_900);
     expect(data.ledger.movements.every((movement) => movement.from !== null && movement.to !== null && /^\d{4}-\d{2}-\d{2}$/.test(movement.from) && movement.from <= movement.to)).toBe(true);
     // Los cobros, en una sola fila para toda la campaña: ninguna aportación con su importe, ni restando filas.
     expect(payins).toHaveLength(1);
-    expect(payins[0]).toMatchObject({ count: 3, totalCents: 3_000, direction: 'CREDIT', account: 'INITIATIVE_ESCROW' });
+    expect(payins[0]).toMatchObject({ count: 2, totalCents: 2_900, direction: 'CREDIT', account: 'INITIATIVE_ESCROW' });
     expect(data.ledger.totalJournals).toBe(data.ledger.movements.reduce((sum, movement) => sum + (movement.count ?? 0), 0));
     expect(data.ledger.movementsOmitted).toBe(false);
     expect(data.initiative.matchingAddedCents).toBe(0);
@@ -527,15 +523,18 @@ describe('QA-SEC13 · expediente desde el panel: solo lo de la entidad', () => {
     expect(netOf(data, 'INITIATIVE_ESCROW')).toBe(0);
     expect(netOf(data, 'ORG_PAYABLE')).toBe(0);
     // De los envíos, cuántos y cuánto: nunca cobro a cobro.
-    expect(data.payout).toMatchObject({ splits: [], escrowOutCents: 3_000 });
+    expect(data.payout).toMatchObject({ splits: [], escrowOutCents: 2_900, selfBoostCents: 100 });
     expect(data.payout!.splitSummary).toEqual([{ status: 'DONE', count: data.payout!.totalSplits, totalCents: 2_700 }]);
 
-    // El registro de actividad es el de su panel: ni el Auto-Impulso, ni las consultas de KORUM, ni la descarga que hizo KORUM.
+    // El registro de actividad es el de su panel: ni el armado del Auto-Impulso (decisión 239), ni las consultas de KORUM, ni la descarga que hizo KORUM; la
+    // bonificación aplicada, sí: se le avisa como una sorpresa.
     const actions = data.audit.map((row) => row.action);
-    for (const hidden of ['selfboost.executed', 'superadmin.access', 'dossier.downloaded']) expect(actions).not.toContain(hidden);
+    for (const hidden of ['selfboost.armed', 'superadmin.access', 'dossier.downloaded']) expect(actions).not.toContain(hidden);
+    expect(actions).toContain('selfboost.applied');
 
     const text = textOf(data);
-    expect(text).not.toMatch(/Auto-Impulso|Debe ·|Haber ·|Asiento|pedido ORD|cobrada el|Recibo de una aportación/);
+    expect(text).not.toMatch(/Debe ·|Haber ·|Asiento|pedido ORD|cobrada el|Recibo de una aportación/);
+    expect(text).toContain(`Bonificación comercial de KORUM sobre su comisión (Auto-Impulso): ${money(-100)}`);
     // El primer cobro, solo con su día: ninguna hora ligada a una aportación.
     expect(text).toMatch(/Primer cobro: \d{1,2} de [a-z]+ de \d{4} Cerrada el/);
     expect(text).toContain('Las aportaciones son anónimas para la entidad');
@@ -561,34 +560,6 @@ describe('QA-SEC13 · expediente desde el panel: solo lo de la entidad', () => {
       { kind: 'member', name: context.directorName, role: 'DIRECTOR', roleLabel: null },
       { kind: 'member', name: context.cosignerName, role: 'COSIGNER', roleLabel: null }
     ]);
-  });
-
-  it('cuando KORUM recupera su Auto-Impulso tampoco se nota: es una devolución más, no «la corrección de un cobro»', async () => {
-    const context = await openCampaign('Colegio Expediente Recuperado', 2_000);
-    const organizationId = context.organization.id;
-    await paid(organizationId, context.initiative.id, 1_000);
-    const { actor: verified } = await verifiedSuperadmin(db);
-    await executeSelfBoost(db, verified, { initiativeId: context.initiative.id, expectedAmountCents: 1_000, publiclyDisclosed: false, acceptLoss: true });
-    // Lo que hace el vencimiento de una campaña que un contracargo reabrió: el Auto-Impulso vuelve a KORUM con un contra-asiento.
-    expect(await db.$transaction((tx) => returnSelfBoostToKorum(tx, context.initiative.id, new Date()))).toBe(1_000);
-
-    const forEntity = (await downloadDossier(db, context.director, entity(organizationId), initiativeOf(context.initiative.id)))!;
-    expect(forEntity.ledger.movements.map((movement) => movement.kind).sort()).toEqual(['ESCROW_REFUND_DONOR', 'PAYIN_DONATION']);
-    expect(forEntity.ledger.movements.find((movement) => movement.kind === 'PAYIN_DONATION')).toMatchObject({ count: 2, totalCents: 2_000, direction: 'CREDIT' });
-    expect(forEntity.ledger.movements.find((movement) => movement.kind === 'ESCROW_REFUND_DONOR')).toMatchObject({ count: 1, totalCents: 1_000, direction: 'DEBIT' });
-    expect(forEntity.initiative.contributions).toEqual([
-      { type: 'DONATION', status: 'COMPLETED', count: 1, totalCents: 1_000 },
-      { type: 'DONATION', status: 'REFUNDED', count: 1, totalCents: 1_000 }
-    ]);
-    expect(forEntity.checks).toEqual([{ key: 'raised', recordCents: 1_000, ledgerCents: 1_000 }]);
-    expect(netOf(forEntity, 'INITIATIVE_ESCROW')).toBe(1_000);
-    expect(`${JSON.stringify(forEntity)}\n${textOf(forEntity)}`).not.toMatch(/REVERSAL|SELF_BOOST|Auto-Impulso|Corrección de un asiento/);
-
-    // La consola sí lo ve tal como es.
-    const forConsole = (await downloadDossier(db, await korum(), CONSOLE, initiativeOf(context.initiative.id)))!;
-    const reversal = forConsole.ledger.journals.find((journal) => journal.kind === 'REVERSAL')!;
-    expect(forConsole.ledger.journals.find((journal) => journal.id === reversal.reversesId)?.kind).toBe('SELF_BOOST_INJECTION');
-    expect(forConsole.checks).toEqual([{ key: 'raised', recordCents: 1_000, ledgerCents: 1_000 }]);
   });
 
   it('en su registro, una aportación sale sin su número interno; en el de la consola, con él', async () => {
@@ -664,25 +635,6 @@ describe('QA-SEC13 · expediente desde el panel: solo lo de la entidad', () => {
     const rejections = await db.auditLog.findMany({ where: { organizationId, action: 'tenant.access_denied', metadataJson: { path: ['attempted'], equals: 'dossier.read' } } });
     expect(rejections).toHaveLength(5);
     expect(rejections.every((row) => row.targetType === 'Organization' && row.targetId === organizationId)).toBe(true);
-  });
-
-  it('en una taquilla el Auto-Impulso cuenta como una entrada más: allí no hay donaciones y «una donación» solo podría ser de KORUM', async () => {
-    const context = await team('Club Expediente Taquilla');
-    const organizationId = context.organization.id;
-    const event = await createInitiative(db, organizationId, { status: 'FUNDRAISING', format: 'TICKETING', goalCents: 2_000, raisedCents: 1_000, totalContributions: 1, ticketSubtype: 'EVENT', ticketPriceCents: 500, ticketMax: 4, ticketFeeMode: 'ADD', title: 'Fiesta de fin de curso' });
-    const scope = { organizationId, initiativeId: event.id };
-    const boost = await db.contribution.create({ data: { ...scope, fiscalYear: 2026, type: 'SELF_BOOST', amountCents: 1_000, totalChargedCents: 1_000, publiclyDisclosed: false, paymentMethod: 'PLATFORM', paycometOrder: uniqueId('KB'), status: 'COMPLETED' } });
-    await postJournal(db, { ...scope, idempotencyKey: uniqueId('selfboost'), kind: 'SELF_BOOST_INJECTION', description: 'Auto-Impulso de KORUM', contributionId: boost.id, occurredAt: new Date(), createdById: 'test', lines: selfBoostLines(scope, 1_000) });
-
-    const forEntity = (await downloadDossier(db, context.director, entity(organizationId), initiativeOf(event.id)))!;
-    expect(forEntity.initiative.contributions).toEqual([{ type: 'TICKET', status: 'COMPLETED', count: 1, totalCents: 1_000 }]);
-    expect(forEntity.ledger.movements.map((movement) => movement.kind)).toEqual(['PAYIN_TICKET']);
-    expect(forEntity.checks).toEqual([{ key: 'raised', recordCents: 1_000, ledgerCents: 1_000 }]);
-    expect(`${JSON.stringify(forEntity)}\n${textOf(forEntity)}`).not.toMatch(/SELF_BOOST|DONATION|Auto-Impulso|Cobro de una donación|Donación ·/);
-    // La consola lo ve como es.
-    const forConsole = (await downloadDossier(db, await korum(), CONSOLE, initiativeOf(event.id)))!;
-    expect(forConsole.initiative.contributions).toEqual([{ type: 'SELF_BOOST', status: 'COMPLETED', count: 1, totalCents: 1_000 }]);
-    expect(forConsole.ledger.journals.map((journal) => journal.kind)).toEqual(['SELF_BOOST_INJECTION']);
   });
 
   it('las consultas del expediente van una detrás de otra dentro de su transacción: nunca dos en vuelo en la misma conexión', async () => {

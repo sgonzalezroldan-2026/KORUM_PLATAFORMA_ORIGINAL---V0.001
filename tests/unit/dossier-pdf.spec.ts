@@ -63,6 +63,7 @@ const payout: DossierPayoutView = {
   purposeConfirmedAt: at('2026-10-21T09:00:00Z'),
   netPaidCents: 561_000,
   korumFeeSettledCents: 14_440,
+  selfBoostCents: 0,
   status: 'EXECUTED',
   createdAt: at('2026-10-21T09:00:00Z'),
   approvedAt: at('2026-10-22T09:00:00Z'),

@@ -99,7 +99,9 @@ function payoutSection(sheet: Sheet, data: DossierData, payout: DossierPayoutVie
     sheet.row('labels.approvedAt', sheet.momentOrNotYet(payout.approvedAt));
     if (!closedByCharge) sheet.row('labels.executedAt', sheet.momentOrNotYet(payout.executedAt));
     sheet.row('labels.netPaid', sheet.money(payout.netPaidCents));
-    sheet.row('labels.korumFee', sheet.money(payout.korumFeeSettledCents));
+    // Con el Auto-Impulso, la comisión entera y la bonificación en negativo, como en la factura (Sprint 5.21, decisión 237).
+    sheet.row('labels.korumFee', sheet.money(payout.korumFeeSettledCents + payout.selfBoostCents));
+    if (payout.selfBoostCents > 0) sheet.row('labels.selfBoost', sheet.money(-payout.selfBoostCents));
   }
   // El cargo por las devoluciones que provocó la entidad (Sprint 5.20b2) sale de la hucha al aprobar, en su propia fila: no es pasarela.
   if (approved && payout.entityChargeDeductedCents > 0) sheet.row('labels.entityChargeDeducted', sheet.money(payout.entityChargeDeductedCents));

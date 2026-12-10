@@ -56,6 +56,8 @@ const PUBLIC_INITIATIVE_VIEW = {
   showPublicBreakdown: true,
   matchingPoolRemainingCents: true,
   matchingSponsorName: true,
+  /** La bonificación del Auto-Impulso (Sprint 5.21): con ella la campaña se consiguió, aunque la barra enseñe solo el dinero real. */
+  selfBoostCents: true,
   ticketSubtype: true,
   ticketPriceCents: true,
   ticketMax: true,
@@ -186,18 +188,21 @@ export async function getPublicImpact(db: KorumPrismaClient, slug: string, now: 
     db.initiative.aggregate({ where: { ...where, academicYear }, _sum: { raisedCents: true } }),
     db.initiative.count({ where: { organization: where.organization, status: { in: ['GOAL_REACHED', 'CLOSED'] }, ...PUBLIC_INITIATIVE_WHERE } })
   ]);
-  // La barra de impacto suma lo mismo que las fichas (decisión del promotor, 2026-11-12): el Auto-Impulso cuenta como cualquier otra aportación. Lo único que
-  // se decide aparte es si la ficha dice que la plataforma ayudó (`isSelfBoostShown`), nunca el importe.
+  // La barra de impacto suma lo mismo que las fichas (decisión del promotor, 2026-11-12): solo dinero real. La bonificación del Auto-Impulso no suma a lo
+  // recaudado (Sprint 5.21, decisión 240); la ficha dice, sin importe, que la plataforma ayudó (`isSelfBoostShown`).
   return { academicYear, raisedCents: raised._sum.raisedCents ?? 0, achievementsCount: achievements };
 }
 
 /**
- * ¿La ficha dice que la plataforma KORUM ayudó a conseguir la meta? Solo si el Super-Admin decidió mostrarlo (`publiclyDisclosed`, Regla 02 §7). Es solo un
- * sí o un no sobre la iniciativa: el importe ya está en la barra como el de cualquier aportación, anónima, y nunca se enseña aparte.
+ * ¿La ficha dice que la plataforma KORUM ayudó a conseguir la meta? Siempre que KORUM la completó (Sprint 5.21, decisión 236), sin importe: con la bonificación
+ * del Auto-Impulso aplicada al cerrar (`selfBoostCents`, que solo queda puesta mientras la campaña está conseguida) o, en lo de antes de ese sprint, con un
+ * Auto-Impulso aportado a la hucha que sigue en pie.
  */
 export async function isSelfBoostShown(db: KorumPrismaClient, initiativeId: number): Promise<boolean> {
-  const disclosed = await db.contribution.count({ where: { initiativeId, type: 'SELF_BOOST', status: 'COMPLETED', publiclyDisclosed: true } });
-  return disclosed > 0;
+  const initiative = await db.initiative.findUnique({ where: { id: initiativeId }, select: { selfBoostCents: true } });
+  if (!initiative) return false;
+  if (initiative.selfBoostCents > 0) return true;
+  return (await db.contribution.count({ where: { initiativeId, type: 'SELF_BOOST', status: 'COMPLETED' } })) > 0;
 }
 
 /**

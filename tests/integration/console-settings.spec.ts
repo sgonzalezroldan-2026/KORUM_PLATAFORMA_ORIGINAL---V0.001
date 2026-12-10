@@ -24,7 +24,7 @@ import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TES
  * «Probar conexión» no llama a nadie con cobros simulados y no filtra la respuesta del proveedor; y todo exige el Super-Admin verificado.
  */
 
-const TOUCHED = ['paycomet.merchantCode', 'paycomet.terminalId', 'paycomet.jetId', 'paycomet.serverIp', 'email.provider', 'email.fromAddress', 'email.fromName', 'email.replyTo', 'invoicing.provider', 'invoicing.issuerNif', 'invoicing.issuerName', 'invoicing.series', 'hucha.mode', 'hucha.walletProvider', 'autoBoost.publicDisclosureDefault', 'seo.aiCrawlers', 'seo.verification.google', 'seo.verification.bing', 'platform.company', 'privacy.policyVersion'];
+const TOUCHED = ['paycomet.merchantCode', 'paycomet.terminalId', 'paycomet.jetId', 'paycomet.serverIp', 'email.provider', 'email.fromAddress', 'email.fromName', 'email.replyTo', 'invoicing.provider', 'invoicing.issuerNif', 'invoicing.issuerName', 'invoicing.series', 'hucha.mode', 'hucha.walletProvider', 'seo.aiCrawlers', 'seo.verification.google', 'seo.verification.bing', 'platform.company', 'privacy.policyVersion'];
 const TOUCHED_SECRETS = ['paycomet.apiKey', 'paycomet.webhookSecret', 'email.apiKey', 'hucha.walletApiKey', 'invoicing.apiKey', 'seo.indexNowKey'];
 const MOCK: SettingsRuntime = { paycometMode: 'mock', keyring: TEST_KEYRING, encryptionKeyVersion: 1, previousKeyCount: 0 };
 const REAL: SettingsRuntime = { ...MOCK, paycometMode: 'sandbox' };
@@ -103,10 +103,17 @@ describe('QA-A05 · guardar un bloque de ajustes', () => {
   });
 
   it('el valor por defecto no crea una fila: guardar el bloque sin tocar nada no ensucia la base', async () => {
-    await save('autoimpulso', { 'autoBoost.publicDisclosureDefault': 'SHOW' });
-    expect(await db.platformSetting.findUnique({ where: { key: 'autoBoost.publicDisclosureDefault' } })).toBeNull();
-    await save('autoimpulso', { 'autoBoost.publicDisclosureDefault': 'HIDE' });
-    expect(await getSetting(db, 'autoBoost.publicDisclosureDefault')).toBe('HIDE');
+    // La prueba anterior deja guardado el nombre del remitente: se parte de un ajuste sin fila.
+    await db.platformSetting.deleteMany({ where: { key: 'email.fromName' } });
+    invalidateSettingsCache();
+    await save('email', { 'email.fromName': 'KORUM' });
+    expect(await db.platformSetting.findUnique({ where: { key: 'email.fromName' } })).toBeNull();
+    await save('email', { 'email.fromName': 'Colegio Demo' });
+    expect(await getSetting(db, 'email.fromName')).toBe('Colegio Demo');
+  });
+
+  it('el bloque del Auto-Impulso ya no existe (Sprint 5.21, decisión 236): la ficha lo dice siempre y no hay nada que ajustar', async () => {
+    expect((await rejection(save('autoimpulso', { 'autoBoost.publicDisclosureDefault': 'HIDE' }))).reason).toBe('INVALID');
   });
 
   it('si otra persona guardó antes (versión distinta) no se pisa y no se guarda nada del bloque', async () => {

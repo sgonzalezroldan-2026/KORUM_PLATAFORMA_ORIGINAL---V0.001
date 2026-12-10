@@ -72,15 +72,15 @@ describe('QA-A01 · fila del BI de una iniciativa', () => {
     expect(row.isProfitableSelfBoost).toBe(false);
   });
 
-  it('una campaña abierta con fee de patrocinio: el neto lo incluye y el retorno del 💎 no (el fee se conserva aporte o no)', () => {
-    // Comisión de 24,20 € con el IVA dentro = 20,00 € de base (cuota 2.420 × 21 / 121 = 420 justos); sin línea de pasarela, para no mezclar su IVA.
-    const row = buildBiInitiativeRow(facts({ goalCents: 100_000, raisedCents: 90_000, bracketFeeCents: 2_420, gatewayFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 10_000 }));
+  it('una campaña abierta con fee de patrocinio: el neto lo incluye y el retorno del 💎 no (el fee se conserva haya bonificación o no)', () => {
+    // Faltan 100,00 € y la comisión es de 100,00 € con el IVA dentro (82,64 € de base: cuota round(10.000 × 21 / 121) = 1.736); sin línea de pasarela.
+    const row = buildBiInitiativeRow(facts({ goalCents: 100_000, raisedCents: 90_000, bracketFeeCents: 10_000, gatewayFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 10_000 }));
     expect(row.sourcesCents.sponsorFeeCents).toBe(10_000);
-    expect(row.sourcesCents.bracketFeeCents).toBe(2_000);
-    expect(row.netRevenueCents).toBe(12_000);
-    expect(row.collectedNetRevenueCents).toBe(2_000);
-    // Faltan 100,00 €: aportar da 20 − 100 = −80 €, no «+20 €».
-    expect(row.netProfitAfterBoostCents).toBe(-8_000);
+    expect(row.sourcesCents.bracketFeeCents).toBe(8_264);
+    expect(row.netRevenueCents).toBe(18_264);
+    // La bonificación de lo que falta se lleva la comisión entera: a KORUM solo le quedaría el fee, que no cuenta. Retorno 0: no hay 💎.
+    expect(row.selfBoostCapCents).toBe(10_000);
+    expect(row.netProfitAfterBoostCents).toBe(0);
     expect(row.isProfitableSelfBoost).toBe(false);
   });
 
@@ -91,25 +91,19 @@ describe('QA-A01 · fila del BI de una iniciativa', () => {
     expect(withGateway).toMatchObject({ gatewayLossCents: 31, sunkCostsCents: 100, netRevenueCents: -131 });
   });
 
-  it('el Auto-Impulso anterior de una campaña reabierta se descuenta del retorno del 💎, todos los que siguen puestos, y con retorno exactamente 0 no hay 💎 (auditoría financiera, H2)', () => {
-    // Comisión de 242,00 € con el IVA dentro = 200,00 € de base (cuota 24.200 × 21 / 121 = 4.200 justos); sin línea de pasarela, para que el retorno siga en cifras redondas.
-    const reopened = { goalCents: 100_000, raisedCents: 88_000, bracketFeeCents: 24_200, gatewayFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0 };
-    const one = buildBiInitiativeRow(facts({ ...reopened, selfBoostStandingCents: 15_000, sunkCostsCents: 15_000 }));
-    expect(one).toMatchObject({ recoverableSelfBoostCents: 15_000, netProfitAfterBoostCents: -7_000, isProfitableSelfBoost: false });
-    // El neto proyectado resta lo ya gastado una sola vez; el 💎 lo resta aparte, sin tocar las 6 fuentes.
-    expect(one.netRevenueCents).toBe(buildBiInitiativeRow(facts({ ...reopened })).netRevenueCents - 15_000);
-    // Lo ya gastado en Auto-Impulso va en su propio campo: no se disfraza de coste de pasarela (auditoría financiera del 5.2).
-    const without = buildBiInitiativeRow(facts({ ...reopened }));
-    expect(one.sunkCostsCents).toBe(15_000);
-    expect(one.gatewayLossCents).toBe(without.gatewayLossCents);
-    expect(REVENUE_SOURCE_KEYS.reduce((sum, key) => sum + one.sourcesCents[key], 0) - one.gatewayLossCents - one.sunkCostsCents).toBe(one.netRevenueCents);
-    expect(summarizeProjection([one])).toMatchObject({ gatewayLossCents: without.gatewayLossCents, sunkCostsCents: 15_000, netRevenueCents: one.netRevenueCents });
-    // Dos Auto-Impulsos todavía puestos se restan los dos.
-    expect(buildBiInitiativeRow(facts({ ...reopened, selfBoostStandingCents: 27_000, sunkCostsCents: 27_000 }))).toMatchObject({ recoverableSelfBoostCents: 27_000, netProfitAfterBoostCents: -19_000 });
-    // Justo en cero (200 − 120 − 80): no compensa.
-    expect(buildBiInitiativeRow(facts({ ...reopened, selfBoostStandingCents: 8_000 }))).toMatchObject({ netProfitAfterBoostCents: 0, isProfitableSelfBoost: false });
-    // Sin Auto-Impulso anterior, la misma campaña sí compensa.
-    expect(buildBiInitiativeRow(facts({ ...reopened }))).toMatchObject({ recoverableSelfBoostCents: 0, netProfitAfterBoostCents: 8_000, isProfitableSelfBoost: true });
+  it('la bonificación del Auto-Impulso ya aplicada (Sprint 5.21, decisiones 81 y 240): no falta nada, lo recaudado sigue siendo solo dinero real y no enciende el 🚨', () => {
+    // Meta 10.000 €, 9.700 € de las familias y 300 € de bonificación sobre una comisión de 350 €, sin línea de pasarela: KORUM cobrará 50 € (41,32 € de base).
+    const applied = { status: 'GOAL_REACHED' as const, goalCents: 1_000_000, raisedCents: 970_000, bracketFeeCents: 35_000, gatewayFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, approvedSponsorsFeeCents: 0, selfBoostArmed: true, selfBoostCents: 30_000 };
+    const row = buildBiInitiativeRow(facts(applied));
+    expect(row).toMatchObject({ missingTo100Cents: 0, raisedCents: 970_000, selfBoostArmed: true, selfBoostCents: 30_000, isProfitableSelfBoost: false, isNegativeReturnAlert: false });
+    expect(row.sourcesCents.bracketFeeCents).toBe(4_132);
+    // El avance es el del dinero real (decisión 240); el neto ponderado sí cuenta la campaña como completa, porque se liquida entera.
+    expect(row.progressPct).toBe(97);
+    expect(row.weightedNetCents).toBe(row.netRevenueCents);
+    // La bonificación que se lleva la comisión entera deja el neto en 0: es una decisión de KORUM, no un precio mal puesto.
+    expect(buildBiInitiativeRow(facts({ ...applied, raisedCents: 965_000, selfBoostCents: 35_000 }))).toMatchObject({ netRevenueCents: 0, isNegativeReturnAlert: false });
+    // Armado y sin aplicar todavía: la fila lo dice y lo que falta sigue contando.
+    expect(buildBiInitiativeRow(facts({ ...applied, status: 'FUNDRAISING', selfBoostCents: 0 }))).toMatchObject({ selfBoostArmed: true, selfBoostCents: 0, missingTo100Cents: 30_000, isProfitableSelfBoost: true, netProfitAfterBoostCents: 4_132 });
   });
 
   it('el diagnóstico «Faltan X» solo se enseña en las campañas que recaudan (ver InitiativeDiagnosis)', () => {
@@ -134,14 +128,41 @@ describe('QA-A01 · fila del BI de una iniciativa', () => {
     expect(row.isProfitableSelfBoost).toBe(false);
   });
 
+  it('una venta que KORUM canceló por una suspensión (decisión 238, N85) no enciende el 🚨 ni ofrece «Ajustar precios», abierta o cerrada (pasada final del 5.21)', () => {
+    const noSources = { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 };
+    // Venta de vales cancelada con algo ya gastado: sigue en GOAL_REACHED hasta liquidar lo gastado, y lo devuelto por KORUM la deja en negativo.
+    const open = {
+      status: 'GOAL_REACHED' as const, format: 'TICKETING' as const, voucherSale: true, bracketFeeCents: 0, gatewayFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0,
+      approvedSponsorsFeeCents: 0, ticketMarginAt100Cents: -500, ticketMarginRealizedCents: -500
+    };
+    expect(buildBiInitiativeRow(facts(open))).toMatchObject({ isNegativeReturnAlert: true, tariffFixApplies: true });
+    expect(buildBiInitiativeRow(facts({ ...open, korumCancelled: true }))).toMatchObject({ isNegativeReturnAlert: false, tariffFixApplies: false });
+    // Cerrada sin nada gastado: igual.
+    const closed = { status: 'CANCELLED' as const, format: 'TICKETING' as const, voucherSale: true, settled: { sourcesCents: { ...noSources, digitalTicketFeeCents: 100 }, costsCents: 400 } };
+    expect(buildBiInitiativeRow(facts(closed))).toMatchObject({ isNegativeReturnAlert: true, tariffFixApplies: true });
+    expect(buildBiInitiativeRow(facts({ ...closed, korumCancelled: true }))).toMatchObject({ isNegativeReturnAlert: false, tariffFixApplies: false });
+  });
+
+  it('lo perdonado tras un contracargo (N102) apaga el 🚨 por sí mismo, pero no esconde «Ajustar precios» cuando el precio está mal: no se cuenta dos veces (revisión extra del 5.21)', () => {
+    const noSources = { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 };
+    // Venta cerrada que pierde 1 € por su precio (1 € de gestión, 2 € de PAYCOMET) y un contracargo de 3 € reclamado y perdonado (gastado y deliberado a la vez).
+    const closed = { status: 'CLOSED' as const, format: 'TICKETING' as const, settled: { sourcesCents: { ...noSources, digitalTicketFeeCents: 100 }, costsCents: 200, sunkCostsCents: 300 }, forgivenDebtCents: 300, forgivenSunkCents: 300 };
+    expect(buildBiInitiativeRow(facts(closed))).toMatchObject({ netRevenueCents: -400, isNegativeReturnAlert: true, tariffFixApplies: true });
+    // Con el precio bien puesto, lo perdonado no enciende nada.
+    expect(buildBiInitiativeRow(facts({ ...closed, settled: { ...closed.settled, costsCents: 50 } }))).toMatchObject({ isNegativeReturnAlert: false, tariffFixApplies: false });
+    // Lo rebajado de un cargo que no estaba en lo gastado (la gestión devuelta) sí cuenta para los dos: así lo decidió el promotor (decisión 200).
+    expect(buildBiInitiativeRow(facts({ ...closed, settled: { ...closed.settled, sunkCostsCents: 0 }, forgivenDebtCents: 100, forgivenSunkCents: 0 }))).toMatchObject({ isNegativeReturnAlert: false, tariffFixApplies: false });
+  });
+
   it('💎 Auto-Impulso: solo cuenta lo ya cobrado más la comisión y el mantenimiento; la aportación proyectada no cambia el resultado', () => {
     const base = { goalCents: 100_000, raisedCents: 90_000, bracketFeeCents: 15_000, maintFeeCents: 0, realizedGuaranteeCents: 0, approvedSponsorsFeeCents: 0 };
     const low = buildBiInitiativeRow(facts({ ...base, projectedGuaranteeAt100Cents: 0 }));
     const high = buildBiInitiativeRow(facts({ ...base, projectedGuaranteeAt100Cents: 99_999 }));
     expect(low.missingTo100Cents).toBe(10_000);
-    // Tramos 15.000 = 12.397 de base (cuota round(15.000 × 21 / 121) = 2.603), menos el IVA de la línea de la pasarela (260): 12.137 − 10.000 = +21,37 €.
+    // Tramos 15.000 = 12.397 de base (cuota round(15.000 × 21 / 121) = 2.603), menos el IVA de la línea de la pasarela (260): 12.137 cobrados. Con la
+    // bonificación de los 10.000 que faltan, la comisión queda en 5.000 (4.132 de base): 4.132 − 260 = +38,72 € (Sprint 5.21, decisión 81).
     expect(low.collectedNetRevenueCents).toBe(12_137);
-    expect(low.netProfitAfterBoostCents).toBe(2_137);
+    expect(low.netProfitAfterBoostCents).toBe(3_872);
     expect(low.isProfitableSelfBoost).toBe(true);
     expect(high.netProfitAfterBoostCents).toBe(low.netProfitAfterBoostCents);
     expect(high.isProfitableSelfBoost).toBe(true);
@@ -175,15 +196,17 @@ describe('QA-A01 · fila del BI de una iniciativa', () => {
     expect(progressPercent(100_000, 100_000)).toBe(100);
   });
 
-  it('taquilla: el margen de las entradas se proyecta al aforo completo y, mientras no se venden, el 💎 solo ve las vendidas', () => {
+  it('taquilla: el margen de las entradas se proyecta al aforo completo y, mientras no se venden, lo cobrado solo ve las vendidas y nunca hay 💎', () => {
     const row = buildBiInitiativeRow(
       facts({ format: 'TICKETING', bracketFeeCents: 0, approvedSponsorsFeeCents: 0, realizedGuaranteeCents: 0, projectedGuaranteeAt100Cents: 0, ticketMarginAt100Cents: 8_000, ticketMarginRealizedCents: 2_000, goalCents: 10_000, raisedCents: 9_000 })
     );
     expect(row.sourcesCents.digitalTicketFeeCents).toBe(8_000);
     expect(row.netRevenueCents).toBe(8_000);
     expect(row.collectedNetRevenueCents).toBe(2_000);
-    // Faltan 1.000 y solo hay 2.000 cobrados: aportar compensa, y no por las entradas que aún no se han vendido.
-    expect(row.netProfitAfterBoostCents).toBe(1_000);
+    // Una taquilla no tiene comisión por tramos sobre la que bonificar (decisión 33): sin tope, el retorno es lo cobrado y no hay 💎.
+    expect(row.selfBoostCapCents).toBe(0);
+    expect(row.netProfitAfterBoostCents).toBe(2_000);
+    expect(row.isProfitableSelfBoost).toBe(false);
   });
 });
 

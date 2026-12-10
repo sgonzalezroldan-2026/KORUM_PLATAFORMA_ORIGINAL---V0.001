@@ -60,7 +60,13 @@ export interface ReadyInitiativeView {
   raisedCents: number;
   goalCents: number;
   netPaidCents: number;
+  /** Lo que retiene KORUM: su comisión ya rebajada en la bonificación del Auto-Impulso (`selfBoostCents`), si la hay. */
   korumFeeCents: number;
+  /**
+   * Bonificación comercial de KORUM sobre su comisión (Auto-Impulso, Sprint 5.21, decisiones 81 y 237): lo que faltaba para la meta al cerrar, que KORUM deja de
+   * cobrar. La pantalla enseña la comisión entera y esta línea en negativo; 0 si no hay.
+   */
+  selfBoostCents: number;
   gatewayInGoalCents: number;
   /** Reserva adicional del proyecto (Sprint 5.17b): lo recaudado de más, su comisión (ya dentro de `korumFeeCents`) y el coste real de su pasarela. */
   surplus: { surplusCents: number; surplusFeeCents: number; surplusGatewayCents: number; surplusNetCents: number };
@@ -336,6 +342,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       goalCents: initiative.goalCents,
       netPaidCents: figures.netPaidCents,
       korumFeeCents: figures.korumFeeSettledCents,
+      selfBoostCents: figures.selfBoostCents,
       gatewayInGoalCents: figures.gatewayInGoalCents,
       surplus: figures.surplus,
       entityCharge: charge.totalCents > 0 ? { refunds: charge.refunds, ...figures.entityCharge } : null,

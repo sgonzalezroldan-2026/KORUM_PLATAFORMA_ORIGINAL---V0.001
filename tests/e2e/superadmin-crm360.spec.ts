@@ -1,15 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { withE2eDb } from './auth-support';
+import { E2E_SERVER_ENV } from './e2e-env';
 import { expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
 import { cloneLossMakingEvent } from './negative-return-support';
 import { registerEntityAndEnterPanel, type RegisteredEntity } from './panel-support';
 
 /**
  * Sprint 5.2 · Pop-up ejecutivo, Auto-Impulso y ficha 360º (QA-A02, QA-A03). El Super-Admin abre la ficha de una iniciativa desde las tablas (enlace público,
- * comercios, análisis, Auto-Impulso con la decisión de mostrarlo o no y corrección de tarifas), entra en la ficha 360º de una entidad (titular, KYB, firmas,
+ * comercios, análisis, Auto-Impulso que se arma en silencio y se aplica al cerrar desde el Sprint 5.21, y corrección de tarifas), entra en la ficha 360º de una entidad (titular, KYB, firmas,
  * tarifas, categorías, facturas, 6 fuentes y tabla ordenable), revisa y decide los documentos del titular y vuelve a poner en cola los emails fallidos.
- * El Auto-Impulso se ejecuta sobre una copia de una campaña de la semilla (no sobre la semilla: otras pruebas leen sus cifras).
+ * El Auto-Impulso se arma sobre una copia de una campaña de la semilla (no sobre la semilla: otras pruebas leen sus cifras).
  */
 
 const server = expect.configure({ timeout: 30_000 });
@@ -39,12 +40,12 @@ async function seedEntityInvoice(slug: string): Promise<string> {
 }
 
 /**
- * Copia de la iniciativa 1 de la semilla como campaña recaudando (faltan 150 €): la copia no tiene cobros ni asientos, así que el Auto-Impulso se prueba
+ * Copia de la iniciativa 1 de la semilla como campaña recaudando (por defecto faltan 150 €): la copia no tiene cobros ni asientos, así que el Auto-Impulso se prueba
  * entera sin alterar lo que leen las demás pruebas, y **pasa a la entidad recién creada por la propia prueba** (`ownerSlug`): una copia en una entidad de la
  * semilla (Cervantes…) añadiría tarjetas y logros a su portada y comercios con campaña a las pruebas de familias y comercios. Devuelve su identificador,
  * su título (único) y la entidad.
  */
-async function cloneCampaign(ownerSlug: string): Promise<{ id: number; title: string; slug: string }> {
+async function cloneCampaign(ownerSlug: string, raisedCents = 85_000): Promise<{ id: number; title: string; slug: string }> {
   const title = `E2E Auto-Impulso ${randomUUID().slice(0, 8)}`;
   return withE2eDb(async (db) => {
     const columns = (
@@ -58,18 +59,27 @@ async function cloneCampaign(ownerSlug: string): Promise<{ id: number; title: st
     );
     const id = created.rows[0]!.id;
     await db.query(
-      `UPDATE "Initiative" SET "title" = $2, "organizationId" = (SELECT "id" FROM "Organization" WHERE "slug" = $3), "status" = 'FUNDRAISING', "goalCents" = 100000, "raisedCents" = 85000, "closesAt" = now() + interval '30 days', "absorbsGatewayCostByKorum" = false, "stepIndex" = 2 WHERE "id" = $1`,
-      [id, title, ownerSlug]
+      `UPDATE "Initiative" SET "title" = $2, "organizationId" = (SELECT "id" FROM "Organization" WHERE "slug" = $3), "status" = 'FUNDRAISING', "goalCents" = 100000, "raisedCents" = $4, "closesAt" = now() + interval '30 days', "absorbsGatewayCostByKorum" = false, "stepIndex" = 2 WHERE "id" = $1`,
+      [id, title, ownerSlug, raisedCents]
     );
     const { rows } = await db.query<{ slug: string }>(`SELECT o."slug" FROM "Organization" o JOIN "Initiative" i ON i."organizationId" = o."id" WHERE i."id" = $1`, [id]);
     return { id, title, slug: rows[0]!.slug };
   });
 }
 
-/** Una campaña que a KORUM no le compensa pide aceptar la pérdida antes de poder aportar (el servidor lo vuelve a comprobar). */
-async function acceptLossIfAsked(popup: ReturnType<Page['locator']>) {
-  const box = popup.getByTestId('boost-accept-loss');
-  if ((await box.count()) > 0) await popup.getByText(/Entiendo que perderá ese dinero/).click();
+/** Pasa la tarea del cierre de campañas hasta ver el estado esperado: escritorio y móvil comparten el servidor y una llamada puede volver mientras otra trabaja. */
+async function expireUntil(request: APIRequestContext, done: () => Promise<boolean>) {
+  await expect
+    .poll(
+      async () => {
+        await withE2eDb((db) => db.query(`INSERT INTO "Job" ("idempotencyKey", "type", "payloadJson", "runAt", "updatedAt") VALUES ($1, 'CAMPAIGN_EXPIRY'::"JobType", '{}', now(), now())`, [`CAMPAIGN_EXPIRY:e2e-${randomUUID()}`]));
+        const response = await request.get('/api/cron/campaign-expiry', { headers: { authorization: `Bearer ${E2E_SERVER_ENV.CRON_SECRET}` } });
+        expect(response.status()).toBe(200);
+        return done();
+      },
+      { timeout: 120_000, intervals: [500, 2_000, 5_000] }
+    )
+    .toBe(true);
 }
 
 async function openPopup(page: Page, title: string) {
@@ -81,7 +91,7 @@ async function openPopup(page: Page, title: string) {
   return popup;
 }
 
-test('el pop-up de una iniciativa enseña enlace público, comercios y análisis, ofrece el Auto-Impulso sin gastar nada hasta confirmar y se cierra con Escape', async ({ page, isMobile }) => {
+test('el pop-up de una iniciativa enseña enlace público, comercios y análisis, ofrece armar el Auto-Impulso sin armar nada hasta confirmar y se cierra con Escape', async ({ page, isMobile }) => {
   const errors = trackConsoleErrors(page);
   const entity = await enterAsSuperadmin(page, isMobile);
   const campaign = await cloneCampaign(entity.slug);
@@ -95,17 +105,18 @@ test('el pop-up de una iniciativa enseña enlace público, comercios y análisis
   await expect(popup.getByTestId('popup-sponsors')).toBeVisible();
   await expect(popup.getByTestId('popup-analysis')).toContainText('Falta para llegar al 100 %');
 
-  // Auto-Impulso: la visibilidad parte del ajuste y hay dos pasos; cancelar no gasta nada.
+  // Auto-Impulso (Sprint 5.21, decisiones 81 y 239): sin elegir si se ve (la ficha lo dice siempre al aplicarse), con su tope y lo que falta; se arma en dos
+  // pasos y cancelar no arma nada. Lo que falta (150 €) pasa del tope de esta campaña, y lo avisa.
   const boost = popup.getByTestId('boost-panel');
-  await expect(boost.getByRole('radio')).toHaveCount(2);
-  await expect(boost.getByRole('radio', { name: /Mostrar en público/ })).toBeChecked();
-  await acceptLossIfAsked(popup);
+  await expect(boost.getByRole('radio')).toHaveCount(0);
+  await expect(boost.getByTestId('boost-gap')).toContainText('150,00');
+  await expect(boost.getByTestId('boost-over-cap')).toBeVisible();
   await popup.getByTestId('boost-start').click();
-  await expect(popup.getByRole('group', { name: 'Confirma el Auto-Impulso' })).toContainText('No se puede deshacer');
+  await expect(popup.getByRole('group', { name: 'Confirma que lo armas' })).toContainText('Nadie lo verá antes');
   await popup.getByRole('button', { name: 'Cancelar' }).click();
   await expect(popup.getByTestId('boost-start')).toBeVisible();
-  const spent = await withE2eDb((db) => db.query(`SELECT count(*)::int AS n FROM "Contribution" WHERE "initiativeId" = $1 AND "type" = 'SELF_BOOST'`, [campaign.id]));
-  expect(spent.rows[0]!.n).toBe(0);
+  const armed = await withE2eDb((db) => db.query<{ armed: boolean }>(`SELECT "selfBoostArmedAt" IS NOT NULL AS armed FROM "Initiative" WHERE "id" = $1`, [campaign.id]));
+  expect(armed.rows[0]!.armed).toBe(false);
 
   await expectNoSeriousA11yViolations(page);
   await expectNoHorizontalOverflow(page);
@@ -145,56 +156,63 @@ test('la campaña con retorno negativo avisa con 🚨 y explica por qué no se t
   expect(errors).toEqual([]);
 });
 
-test('el Auto-Impulso se ejecuta con su decisión de visibilidad: oculto no sale en la ficha pública; mostrado, sí', async ({ page, isMobile }) => {
+test('el Auto-Impulso se arma en silencio y, al cerrar la campaña en su fecha, completa la meta con una bonificación que la ficha dice sin importe', async ({ page, isMobile, request }) => {
   const errors = trackConsoleErrors(page);
   const entity = await enterAsSuperadmin(page, isMobile);
-  const hidden = await cloneCampaign(entity.slug);
-  const shown = await cloneCampaign(entity.slug);
+  // Faltan 50 €, dentro del tope de la campaña.
+  const campaign = await cloneCampaign(entity.slug, 95_000);
   await page.goto('/admin');
 
-  for (const { campaign, show } of [
-    { campaign: hidden, show: false },
-    { campaign: shown, show: true }
-  ]) {
-    const popup = await openPopup(page, campaign.title);
-    await popup.getByRole('radio', { name: show ? /Mostrar en público/ : /No mostrar en público/ }).check();
-    await acceptLossIfAsked(popup);
-    await popup.getByTestId('boost-start').click();
-    await popup.getByTestId('boost-confirm').click();
-    // Si a KORUM no le compensa, salta un segundo mensaje con lo que se pierde.
-    if ((await popup.getByTestId('boost-loss-panel').count()) > 0) await popup.getByTestId('boost-loss-confirm').click();
-    // El pop-up se recarga con el Auto-Impulso ya aportado y sin el panel de aportar.
-    await server(popup.getByTestId('popup-previous-boosts')).toContainText(show ? 'mostrado en público' : 'no mostrado en público');
-    await expect(popup.getByTestId('boost-panel')).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('initiative-popup')).not.toBeVisible();
-  }
+  let popup = await openPopup(page, campaign.title);
+  await expect(popup.getByTestId('boost-over-cap')).toHaveCount(0);
+  await popup.getByTestId('boost-start').click();
+  await popup.getByTestId('boost-confirm').click();
+  // El pop-up se recarga con el Auto-Impulso armado y la opción de desarmarlo; no se ha movido dinero.
+  await server(popup.getByTestId('boost-armed')).toBeVisible();
+  await expect(popup.getByTestId('boost-disarm')).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('initiative-popup')).not.toBeVisible();
 
-  const rows = await withE2eDb((db) =>
-    db.query<{ id: number; status: string; raised: number; boosts: number; amount: number; disclosed: boolean; journals: number }>(
-      `SELECT i."id", i."status"::text AS status, i."raisedCents" AS raised,
-              (SELECT count(*)::int FROM "Contribution" c WHERE c."initiativeId" = i."id" AND c."type" = 'SELF_BOOST') AS boosts,
-              (SELECT coalesce(sum(c."amountCents"), 0)::int FROM "Contribution" c WHERE c."initiativeId" = i."id" AND c."type" = 'SELF_BOOST') AS amount,
-              (SELECT bool_and(c."publiclyDisclosed") FROM "Contribution" c WHERE c."initiativeId" = i."id" AND c."type" = 'SELF_BOOST') AS disclosed,
-              (SELECT count(*)::int FROM "LedgerJournal" j WHERE j."initiativeId" = i."id" AND j."kind" = 'SELF_BOOST_INJECTION') AS journals
-         FROM "Initiative" i WHERE i."id" = ANY($1::int[]) ORDER BY i."id"`,
-      [[hidden.id, shown.id]]
-    )
-  );
-  const [first, second] = rows.rows;
-  // Desde el Sprint 5.17b la campaña que el Auto-Impulso completa sigue recaudando hasta su fecha (decisión 68).
-  expect(first).toMatchObject({ id: hidden.id, status: 'FUNDRAISING', raised: 100_000, boosts: 1, amount: 15_000, disclosed: false, journals: 1 });
-  expect(second).toMatchObject({ id: shown.id, status: 'FUNDRAISING', raised: 100_000, boosts: 1, amount: 15_000, disclosed: true, journals: 1 });
-
-  // Lo que ve una familia: la meta lograda en los dos casos, y el aviso de que la plataforma ayudó (sin importe) solo si se decidió mostrarlo.
-  await page.goto(`/${hidden.slug}/iniciativas/${hidden.id}`);
+  // Armado no se ve en ningún sitio: la ficha pública enseña solo lo recaudado de verdad y no dice nada del Auto-Impulso.
+  const publicPath = `/${campaign.slug}/iniciativas/${campaign.id}`;
+  await page.goto(publicPath);
   await server(page.getByTestId('wallet-escrow-id')).toBeVisible();
   await expect(page.getByTestId('self-boost-note')).toHaveCount(0);
-  await expect(page.locator('body')).not.toContainText('La plataforma KORUM también aportó');
-  await page.goto(`/${shown.slug}/iniciativas/${shown.id}`);
-  await server(page.getByTestId('self-boost-note')).toContainText('La plataforma KORUM también aportó y ayudó a conseguir el reto.');
-  await expect(page.getByTestId('self-boost-note')).not.toContainText('150');
+
+  // Llega su fecha: la tarea del cierre la da por conseguida con la bonificación por lo que falta exacto. Lo recaudado sigue siendo solo dinero real.
+  await withE2eDb((db) => db.query(`UPDATE "Initiative" SET "closesAt" = now() - interval '1 minute' WHERE "id" = $1`, [campaign.id]));
+  const stateOf = async () =>
+    (await withE2eDb((db) => db.query<{ status: string; raised: number; boost: number }>(`SELECT "status"::text AS status, "raisedCents" AS raised, "selfBoostCents" AS boost FROM "Initiative" WHERE "id" = $1`, [campaign.id]))).rows[0]!;
+  await expireUntil(request, async () => (await stateOf()).status === 'GOAL_REACHED');
+  expect(await stateOf()).toEqual({ status: 'GOAL_REACHED', raised: 95_000, boost: 5_000 });
+  const boosts = await withE2eDb((db) =>
+    db.query<{ contributions: number; journals: number }>(
+      `SELECT (SELECT count(*)::int FROM "Contribution" WHERE "initiativeId" = $1 AND "type" = 'SELF_BOOST') AS contributions,
+              (SELECT count(*)::int FROM "LedgerJournal" WHERE "initiativeId" = $1 AND "kind" = 'SELF_BOOST_INJECTION') AS journals`,
+      [campaign.id]
+    )
+  );
+  expect(boosts.rows[0]).toEqual({ contributions: 0, journals: 0 });
+
+  // Ahora la ficha lo dice siempre, sin importe (decisión 236).
+  await page.goto(publicPath);
+  await server(page.getByTestId('self-boost-note')).toContainText('La plataforma KORUM también ayudó a conseguir el reto.');
+  await expect(page.getByTestId('self-boost-note')).not.toContainText('€');
+  // La barra sigue en el 95 % (solo dinero real), pero la meta ya no enseña ese porcentaje junto a «Completado al 100 %» (revisión de experiencia del 5.21).
+  await expect(page.getByTestId('detail-goal')).toHaveText(/^Meta: 1\.000,00\s€$/);
+  // Ni «Completado al 100 %» ni «¡100 % conseguido!» junto a una barra al 95 %: «Meta conseguida» (promotor, 2026-12-10).
+  await expect(page.getByTestId('detail-status')).toHaveText(/Meta conseguida$/);
+  await expect(page.getByTestId('detail-closed')).toHaveText('¡Meta conseguida! Aportaciones cerradas');
+  await expect(page.getByTestId('detail-status')).not.toContainText('100');
   await expectNoSeriousA11yViolations(page);
+  await expectNoHorizontalOverflow(page);
+
+  // Y el pop-up, la bonificación aplicada.
+  await page.goto('/admin');
+  popup = await openPopup(page, campaign.title);
+  await server(popup.getByTestId('boost-applied')).toContainText('50,00');
+  await expect(popup.getByTestId('boost-start')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

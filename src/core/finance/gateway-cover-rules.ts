@@ -1,4 +1,5 @@
 import { bpsOf } from './money';
+import { vatOf, withoutVat } from './vat';
 
 /** Las cifras guardadas de una campaña con presupuesto que dicen qué hay dentro de su meta (Regla 02 §1). */
 export interface GoalLinesFacts {
@@ -21,4 +22,25 @@ export interface GoalLinesFacts {
 export function gatewayLineInGoal(facts: GoalLinesFacts): boolean {
   const baseCents = facts.costMatCents + facts.costInstCents;
   return baseCents + bpsOf(baseCents, facts.contingencyBps) + facts.bracketFeeCents + facts.maintFeeCents + facts.gatewayFeeCents <= facts.goalCents;
+}
+
+/** Lo que dice cómo paga una campaña con presupuesto su línea de la pasarela (decisiones 161, 173 y 174). */
+export interface GatewayTermsFacts {
+  format: string;
+  gatewayFeeCents: number;
+  gatewayVatOnTop: boolean;
+  absorbsGatewayCostByKorum: boolean;
+}
+
+/**
+ * Lo que KORUM paga de PAYCOMET en una campaña con presupuesto y no recupera de su meta: el coste de la pasarela que decide cubrir (decisión 174: la línea sin su
+ * IVA encima, o la línea entera si se publicó con el IVA dentro) o, en lo publicado con el IVA dentro y no cubierto, la cuota de esa línea (decisión 161). Con el
+ * IVA encima y sin cubrirla (decisión 173), nada. En entradas y vales, nada: su gestión ya paga la pasarela. Lo usan el BI (lo que resta del neto) y el tope del
+ * Auto-Impulso (decisión 81: la comisión que queda tiene que cubrir, con su IVA, este coste).
+ */
+export function korumGatewayCost(terms: GatewayTermsFacts): { gatewayVatCents: number; coveredGatewayCents: number; totalCents: number } {
+  const isBudget = terms.format === 'BUDGET';
+  const gatewayVatCents = isBudget && !terms.absorbsGatewayCostByKorum && !terms.gatewayVatOnTop ? vatOf(terms.gatewayFeeCents) : 0;
+  const coveredGatewayCents = isBudget && terms.absorbsGatewayCostByKorum ? (terms.gatewayVatOnTop ? withoutVat(terms.gatewayFeeCents) : terms.gatewayFeeCents) : 0;
+  return { gatewayVatCents, coveredGatewayCents, totalCents: gatewayVatCents + coveredGatewayCents };
 }

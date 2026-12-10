@@ -195,16 +195,6 @@ export function HuchaSettings({ fields, secrets, livePledges }: { fields: Fields
   );
 }
 
-export function AutoBoostSettings({ fields }: { fields: Fields }) {
-  const form = useSectionForm('autoimpulso', fields);
-  return (
-    <SectionForm onSubmit={() => form.submit()}>
-      <FieldGrid form={form} fields={fields} />
-      <SaveBar pending={form.pending} outcome={form.outcome} failed={form.failed} testId="save-autoimpulso" />
-    </SectionForm>
-  );
-}
-
 function windowText(t: ReturnType<typeof useTranslations>, windowMs: number): string {
   if (windowMs <= 0) return t('limits.noWindow');
   return windowMs >= 3_600_000 ? t('limits.hours', { count: Math.round(windowMs / 3_600_000) }) : t('limits.minutes', { count: Math.round(windowMs / 60_000) });

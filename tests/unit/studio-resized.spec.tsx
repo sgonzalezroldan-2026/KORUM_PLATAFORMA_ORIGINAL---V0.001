@@ -12,7 +12,7 @@ import { blankStudioDraft, TICKETING_CATEGORY, type StudioDraft } from '@/core/s
 import { renderWithIntl } from '../utils/render-with-intl';
 
 /** Una campaña redimensionada nunca tiene reserva adicional: su meta es lo recaudado (Sprint 5.17b). */
-const NO_SURPLUS = { format: 'BUDGET' as const, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0, gatewayVatOnTop: false, entityChargeCents: 0, debt: NO_DEBT };
+const NO_SURPLUS = { format: 'BUDGET' as const, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0, gatewayVatOnTop: false, selfBoostCents: 0, entityChargeCents: 0, debt: NO_DEBT };
 
 /**
  * Sprint 5.6 · Repaso del Estudio: la pizarra de una campaña rehecha por votación (Sprint 4.4b) se enseña en solo lectura, con sus cifras guardadas y

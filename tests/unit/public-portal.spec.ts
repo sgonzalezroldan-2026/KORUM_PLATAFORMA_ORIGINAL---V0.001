@@ -42,6 +42,7 @@ function row(overrides: Partial<InitiativeRow> = {}): InitiativeRow {
     totalContributions: 12,
     showPublicBreakdown: true,
     matchingPoolRemainingCents: 0,
+    selfBoostCents: 0,
     matchingSponsorName: null,
     ticketSubtype: null,
     ticketPriceCents: null,
@@ -325,6 +326,16 @@ describe('QA-F02 · datos de la tarjeta', () => {
   it('una iniciativa conseguida o cerrada no admite aportaciones', () => {
     expect(toCardData(row({ status: 'GOAL_REACHED', raisedCents: 410_000 }), NOW)).toMatchObject({ achieved: true, closed: true });
     expect(toCardData(row({ status: 'CLOSED', raisedCents: 100 }), NOW)).toMatchObject({ achieved: false, closed: true });
+  });
+
+  it('Sprint 5.21 · una campaña conseguida con la bonificación del Auto-Impulso sigue conseguida al liquidarse, con la barra en el dinero real y sin anunciar la bolsa Matching', () => {
+    // Meta de 4.000 € y 3.700 € de las familias: los 300 € que faltaban los cubrió KORUM cobrando menos comisión (decisiones 239 y 240).
+    const boosted = { raisedCents: 370_000, goalCents: 400_000, selfBoostCents: 30_000, matchingPoolRemainingCents: 5_000 };
+    for (const status of ['GOAL_REACHED', 'CLOSED'] as const) {
+      expect(toCardData(row({ ...boosted, status }), NOW)).toMatchObject({ achieved: true, closed: true, pct: 92, matching: false });
+    }
+    // Sin la bonificación, una campaña liquidada por debajo de su meta no se da por conseguida (la de una votación lleva su meta rehecha).
+    expect(toCardData(row({ ...boosted, selfBoostCents: 0, status: 'CLOSED' }), NOW)).toMatchObject({ achieved: false });
   });
 
   it('el detalle no lleva fechas sin serializar ni datos internos de la entidad', () => {

@@ -1,7 +1,6 @@
 import type { BiInitiativeRow } from '@/core/finance/bi-aggregate';
 import { fixHasEffect, type NegativeReturnFixPlan } from '@/core/finance/self-boost';
 import type { Db } from '@/lib/db';
-import { getSetting } from '@/services/settings/settings.service';
 import { loadBiSnapshot } from './bi-snapshot';
 import { gatewayLineInGoal } from '@/core/finance/gateway-cover-rules';
 import { coveredGatewayCostCents } from './gateway-cover.service';
@@ -23,11 +22,21 @@ export interface PopupSponsor {
   isMatchingPool: boolean;
 }
 
+/** Auto-Impulso de la campaña (Sprint 5.21, decisiones 81 y 239). */
 export interface PopupBoost {
-  /** Lo que falta para la meta y se puede aportar ahora (0 si la campaña ya no recauda, ya venció o está completa). */
-  availableCents: number;
-  defaultDisclosure: 'SHOW' | 'HIDE';
-  previous: Array<{ amountCents: number; publiclyDisclosed: boolean; createdAt: string }>;
+  /** Se puede armar ahora: campaña con presupuesto que recauda, antes de su fecha, sin suspensión ni 🚨 y con sitio para una bonificación. */
+  canArm: boolean;
+  /** Se puede desarmar ahora: está armado y la campaña sigue recaudando (hasta que la tarea de vencimiento la cierra). */
+  canDisarm: boolean;
+  armedAt: string | null;
+  /** Tope de la bonificación (decisión 81) y lo que falta ahora. */
+  capCents: number;
+  gapCents: number;
+  /** Bonificación aplicada al cerrar (0 si no hay). */
+  appliedCents: number;
+  appliedAt: string | null;
+  /** Auto-Impulsos de antes del Sprint 5.21: dinero de KORUM aportado a la hucha. */
+  previous: Array<{ amountCents: number; createdAt: string }>;
 }
 
 export interface PopupFix {
@@ -74,26 +83,37 @@ export async function loadInitiativePopup(db: Db, initiativeId: number, now: Dat
   const snapshot = await loadBiSnapshot(db, {});
   const row = snapshot.initiatives.find((candidate) => candidate.id === initiativeId);
   if (!row) return null;
-  const [sponsors, previous, defaultDisclosure, plan, kind, payouts] = await Promise.all([
+  const [sponsors, previous, plan, kind, payouts] = await Promise.all([
     db.sponsor.findMany({
       where: { initiativeId },
       orderBy: [{ tierRank: 'desc' }, { id: 'asc' }],
       select: { id: true, name: true, categoryLevel: true, status: true, amountCents: true, feeGeneratedCents: true, isMatchingPool: true }
     }),
-    db.contribution.findMany({ where: { initiativeId, type: 'SELF_BOOST', status: 'COMPLETED' }, orderBy: { id: 'asc' }, select: { amountCents: true, publiclyDisclosed: true, createdAt: true } }),
-    getSetting(db, 'autoBoost.publicDisclosureDefault'),
+    db.contribution.findMany({ where: { initiativeId, type: 'SELF_BOOST', status: 'COMPLETED' }, orderBy: { id: 'asc' }, select: { amountCents: true, createdAt: true } }),
     row.isNegativeReturnAlert ? previewNegativeReturnFix(db, initiativeId) : Promise.resolve(null),
-    db.initiative.findUnique({ where: { id: initiativeId }, select: { ticketSubtype: true, format: true, absorbsGatewayCostByKorum: true, gatewayFeeCents: true, gatewayVatOnTop: true, gatewayCoveredAt: true, goalCents: true, costMatCents: true, costInstCents: true, contingencyBps: true, bracketFeeCents: true, maintFeeCents: true, resizePoll: { select: { status: true } } } }),
+    db.initiative.findUnique({ where: { id: initiativeId }, select: { ticketSubtype: true, format: true, absorbsGatewayCostByKorum: true, gatewayFeeCents: true, gatewayVatOnTop: true, gatewayCoveredAt: true, goalCents: true, costMatCents: true, costInstCents: true, contingencyBps: true, bracketFeeCents: true, maintFeeCents: true, selfBoostArmedAt: true, selfBoostCents: true, selfBoostAppliedAt: true, resizePoll: { select: { status: true } } } }),
     db.escrowPayout.count({ where: { initiativeId } })
   ]);
-  // Una venta de vales no tiene meta que completar: nunca se le ofrece el Auto-Impulso (el servidor también lo rechaza, `VOUCHER_SALE`).
-  // Ni en una campaña o una entidad suspendidas (Sprint 5.10d): el servidor lo rechaza (`SUSPENDED`) y la ventana no lo ofrece.
-  const open = row.status === 'FUNDRAISING' && new Date(row.closesAt).getTime() > now.getTime() && kind?.ticketSubtype !== 'VOUCHER' && row.suspended !== true;
+  // Solo en una campaña con presupuesto (decisión 33: una taquilla o una venta de vales no tienen comisión por tramos que bonificar), que recauda y antes de su
+  // fecha; ni con la campaña o la entidad suspendidas (Sprint 5.10d) ni con 🚨 (se corrige por sus precios). El servidor lo vuelve a comprobar.
+  const armedAt = kind?.selfBoostArmedAt ?? null;
+  const budget = kind?.format === 'BUDGET' && kind.ticketSubtype === null;
+  const fundraising = row.status === 'FUNDRAISING' && budget;
+  const canArm = fundraising && armedAt === null && new Date(row.closesAt).getTime() > now.getTime() && row.suspended !== true && !row.isNegativeReturnAlert && row.selfBoostCapCents > 0;
   return {
     row,
     publicPath: `/${row.organizationSlug}/iniciativas/${row.id}`,
     sponsors: sponsors.map((sponsor) => ({ id: sponsor.id, name: sponsor.name, categoryLevel: sponsor.categoryLevel, status: sponsor.status, amountCents: sponsor.amountCents, feeCents: sponsor.feeGeneratedCents, isMatchingPool: sponsor.isMatchingPool })),
-    boost: { availableCents: open ? row.missingTo100Cents : 0, defaultDisclosure: defaultDisclosure === 'HIDE' ? 'HIDE' : 'SHOW', previous: previous.map((boost) => ({ amountCents: boost.amountCents, publiclyDisclosed: boost.publiclyDisclosed, createdAt: boost.createdAt.toISOString() })) },
+    boost: {
+      canArm,
+      canDisarm: fundraising && armedAt !== null && new Date(row.closesAt).getTime() > now.getTime(),
+      armedAt: armedAt?.toISOString() ?? null,
+      capCents: row.selfBoostCapCents,
+      gapCents: row.missingTo100Cents,
+      appliedCents: kind?.selfBoostCents ?? 0,
+      appliedAt: kind?.selfBoostAppliedAt?.toISOString() ?? null,
+      previous: previous.map((boost) => ({ amountCents: boost.amountCents, createdAt: boost.createdAt.toISOString() }))
+    },
     fix: row.isNegativeReturnAlert ? fixView(plan) : null,
     gatewayCover:
       kind && kind.format === 'BUDGET' && kind.ticketSubtype === null

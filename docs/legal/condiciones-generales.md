@@ -1,6 +1,6 @@
 # Condiciones de uso de KORUM
 
-> **Documento:** `condiciones-generales` · **Versión:** 2026-11-27 · **Estado:** VALIDADO por el promotor (2026-11-18; la campaña suspendida del §4.3, decisión 97, el 2026-11-27, Sprint 5.10d; los idiomas del §19, el 2026-11-21, Sprint 5.10a; la campaña que supera la meta del §4.1, decisión 68, y la aportación mínima, el cierre de los pagos y la aportación voluntaria de los §4.1, §4.2 y §5, decisiones 73, 79 y 80, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `condiciones-generales` · **Versión:** 2026-12-10 · **Estado:** VALIDADO por el promotor (2026-11-18; el §4.7 (el Auto-Impulso como bonificación sobre la comisión de KORUM, con su frase y sin contar como recaudado), decisiones 81, 236 y 240, escrito en esta versión y validado sin cambios el 2026-12-10, Sprint 5.21; la campaña suspendida del §4.3, decisión 97, el 2026-11-27, Sprint 5.10d; los idiomas del §19, el 2026-11-21, Sprint 5.10a; la campaña que supera la meta del §4.1, decisión 68, y la aportación mínima, el cierre de los pagos y la aportación voluntaria de los §4.1, §4.2 y §5, decisiones 73, 79 y 80, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** familias, socios, vecinos y cualquier persona que aporta, compra, firma una idea o escribe a soporte.
 > **Se publica en:** `/condiciones` (Sprint 5.10a). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -88,9 +88,9 @@ El día en que vence la campaña te enviamos un email con la fecha exacta en la 
 
 Una aportación a una campaña es una donación a la entidad, no la compra de un producto, así que no hay un plazo para echarse atrás. Lo que sí tienes siempre es la garantía de la campaña: si no se consigue, recuperas tu dinero; si se consigue, va al proyecto.
 
-### 4.7 Cuando KORUM también aporta
+### 4.7 Cuando KORUM ayuda a completar una campaña
 
-En una campaña con presupuesto, KORUM puede completar lo que falta para llegar a la meta. Si lo hace, la campaña se da por conseguida y tu aportación va al proyecto, igual que si la meta la hubieran completado otras familias. La ficha y el email que recibes lo dicen siempre con esta frase: «La plataforma KORUM también aportó y ayudó a conseguir el reto». No se indica el importe, igual que no se indica el de ninguna familia.
+En una campaña con presupuesto, KORUM puede completar lo que falta para llegar a la meta renunciando a parte de su comisión: no pone dinero en la hucha ni es una aportación. Si lo hace, la campaña se da por conseguida y tu aportación va al proyecto, igual que si la meta la hubieran completado otras familias. La ficha y el email que recibes lo dicen siempre con esta frase: «La plataforma KORUM también ayudó a conseguir el reto». No se indica el importe, y lo recaudado que ves es solo lo que han pagado familias y comercios.
 
 ### 4.8 Retos por curso, equipo o grupo
 

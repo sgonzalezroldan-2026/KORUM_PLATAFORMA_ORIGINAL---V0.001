@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildBiInitiativeRow, type BiInitiativeFacts } from '@/core/finance/bi-aggregate';
 import { evaluatePricingHealth, sampleVoucherMargin } from '@/core/finance/pricing-health';
-import { selfBoostRejection } from '@/core/finance/self-boost';
+import { armRejection, selfBoostCapCents } from '@/core/finance/self-boost';
 import { eventChangeProblem } from '@/core/ticketing/event-schedule-rules';
 import {
   isForProfitSchool,
@@ -131,10 +131,10 @@ describe('una venta de vales no es un evento ni una campaña con meta', () => {
     expect(eventChangeProblem({ format: 'TICKETING', ticketSubtype: 'EVENT', status: 'FUNDRAISING', payoutStatus: null })).toBeNull();
   });
 
-  it('nunca lleva Auto-Impulso (decisión 33, L-023)', () => {
-    const initiative = { status: 'FUNDRAISING' as const, goalCents: 20_000, raisedCents: 10_000, closesAt: new Date(NOW.getTime() + DAY) };
-    expect(selfBoostRejection({ ...initiative, ticketSubtype: 'VOUCHER' }, 10_000, NOW)).toBe('VOUCHER_SALE');
-    expect(selfBoostRejection({ ...initiative, ticketSubtype: 'EVENT' }, 10_000, NOW)).toBeNull();
+  it('nunca lleva Auto-Impulso (decisión 33, L-023): una venta de vales no tiene comisión por tramos sobre la que bonificar', () => {
+    const sale = { format: 'TICKETING', status: 'FUNDRAISING' as const, closesAt: new Date(NOW.getTime() + DAY), selfBoostArmedAt: null, bracketFeeCents: 5_000, gatewayFeeCents: 0, gatewayVatOnTop: true, absorbsGatewayCostByKorum: false };
+    expect(armRejection(sale, NOW)).toBe('NOT_BUDGET');
+    expect(selfBoostCapCents(sale)).toBe(0);
   });
 
   it('el BI no le pone 💎 aunque le falte dinero para su «meta»', () => {
@@ -145,7 +145,8 @@ describe('una venta de vales no es un evento ni una campaña con meta', () => {
       approvedSponsorsFeeCents: 0, ticketMarginAt100Cents: 50_000, ticketMarginRealizedCents: 50_000, huchaTopupNetCents: 0,
       settled: { sourcesCents: { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 }, costsCents: 0 }
     };
-    expect(buildBiInitiativeRow(facts).isProfitableSelfBoost).toBe(true);
+    // Desde el Sprint 5.21 ninguna taquilla ni venta de vales lo lleva: el Auto-Impulso es una bonificación sobre la comisión por tramos, que no tienen.
+    expect(buildBiInitiativeRow(facts).isProfitableSelfBoost).toBe(false);
     expect(buildBiInitiativeRow({ ...facts, voucherSale: true }).isProfitableSelfBoost).toBe(false);
   });
 });

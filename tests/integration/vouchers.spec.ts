@@ -18,7 +18,8 @@ import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/r
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { cancelEvent } from '@/services/ticketing/event-schedule.service';
-import { createInitiative, createOrganization, createTestClient, createUser, testJobDeps, uniqueId } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { armSelfBoost } from '@/services/admin/self-boost.service';
 
 /**
  * Sprint 5.14a · El motor de los vales contra PostgreSQL real (QA-VAL01 y QA-VAL02; decisión 32 del promotor y las dos del 2026-11-19):
@@ -460,14 +461,16 @@ describe('lo que pidieron las auditorías del 5.14a', () => {
     expect(await getRaisedFromLedger(db, initiative.id)).toBe(200);
   });
 
-  it('la consola no ofrece el Auto-Impulso ni el 💎 en una venta de vales, aunque le falte para su «meta»', async () => {
+  it('la consola no ofrece el Auto-Impulso ni el 💎 en una venta de vales, aunque le falte para su «meta», y el servidor no lo arma (decisión 33)', async () => {
     const { initiative } = await voucherSale({ ticketMax: 100 });
     await buyVouchers(initiative.id, 10);
     // Con mantenimiento publicado: el BI no lo proyecta en una venta de vales abierta (solo cuenta el ya asentado, que aquí es 0).
     await db.initiative.update({ where: { id: initiative.id }, data: { maintFeeCents: 4_900 } });
     const popup = await loadInitiativePopup(db, initiative.id);
-    expect(popup?.boost.availableCents).toBe(0);
-    expect(popup?.row).toMatchObject({ isProfitableSelfBoost: false });
+    expect(popup?.boost).toMatchObject({ canArm: false, canDisarm: false, capCents: 0 });
+    expect(popup?.row).toMatchObject({ isProfitableSelfBoost: false, selfBoostCapCents: 0 });
+    await expect(armSelfBoost(db, (await verifiedSuperadmin(db)).actor, initiative.id)).rejects.toMatchObject({ reason: 'NOT_BUDGET' });
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).selfBoostArmedAt).toBeNull();
     expect(popup?.row.sourcesCents.maintFeeCents).toBe(0);
   });
 });

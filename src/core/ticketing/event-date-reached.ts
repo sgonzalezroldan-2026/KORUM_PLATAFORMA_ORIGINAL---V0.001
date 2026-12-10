@@ -1,5 +1,4 @@
 import { releaseInitiativeQuotas } from '@/core/finance/quota-reservation';
-import { returnSelfBoostToKorum } from '@/core/finance/self-boost-return';
 import { notifySigners } from '@/core/jobs/notify';
 import type { Db } from '@/lib/db';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
@@ -36,8 +35,7 @@ export async function closeEventAtDate(tx: Db, event: DueEvent, now: Date): Prom
     const paying = await tx.contribution.count({ where: { initiativeId: event.id, type: 'TICKET', status: 'PENDING', ticketHoldUntil: { gt: now } } });
     if (paying > 0) return null;
   }
-  const selfBoostReturnedCents = await returnSelfBoostToKorum(tx, event.id, now, 'EVENT_HELD');
-  const raisedCents = event.raisedCents - selfBoostReturnedCents;
+  const raisedCents = event.raisedCents;
   const outcome = eventOutcomeAtDate(raisedCents);
   const to = outcome === 'SETTLE' ? 'GOAL_REACHED' : 'CANCELLED';
   const maintFeeCents = heldEventMaintenanceCents(publishedMaintenanceCents(event), raisedCents, event.goalCents);
@@ -45,7 +43,7 @@ export async function closeEventAtDate(tx: Db, event: DueEvent, now: Date): Prom
     where: { id: event.id, status: 'FUNDRAISING' },
     data: { status: to, stepIndex: outcome === 'SETTLE' ? 5 : 4, maintFeeCents: outcome === 'SETTLE' ? maintFeeCents : event.maintFeeCents }
   });
-  // Quien llama tiene la fila bloqueada y comprobada: si no cambia, algo va mal y nada de lo anterior (el Auto-Impulso devuelto) debe quedar.
+  // Quien llama tiene la fila bloqueada y comprobada: si no cambia, algo va mal y la transacción entera se deshace.
   if (count !== 1) throw new Error(`El evento ${event.id} ha cambiado de estado mientras llegaba su fecha.`);
   await recordStatusChange(tx, { initiativeId: event.id, organizationId: event.organizationId, from: 'FUNDRAISING', to, reason: 'EVENT_DATE_REACHED' });
   if (outcome === 'CLOSE_EMPTY') await releaseInitiativeQuotas(tx, event.id);
@@ -56,7 +54,7 @@ export async function closeEventAtDate(tx: Db, event: DueEvent, now: Date): Prom
       action: 'event.date_reached',
       targetType: 'Initiative',
       targetId: String(event.id),
-      metadataJson: { outcome, ticketsSold: event.ticketsSold, raisedCents, goalCents: event.goalCents, maintFeeCents: outcome === 'SETTLE' ? maintFeeCents : 0, selfBoostReturnedCents }
+      metadataJson: { outcome, ticketsSold: event.ticketsSold, raisedCents, goalCents: event.goalCents, maintFeeCents: outcome === 'SETTLE' ? maintFeeCents : 0 }
     }
   });
   await notifySigners(tx, event.organizationId, 'event.dateReached', String(event.id), { initiativeId: event.id, walletEscrowId: event.walletEscrowId, outcome, ticketsSold: event.ticketsSold, raisedCents });

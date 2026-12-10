@@ -82,6 +82,8 @@ export const READINESS_INITIATIVE_SELECT = {
   raisedCents: true,
   goalCents: true,
   bracketFeeCents: true,
+  // La bonificación del Auto-Impulso rebaja la comisión que retiene KORUM (Sprint 5.21, decisión 81).
+  selfBoostCents: true,
   maintFeeCents: true,
   gatewayFeeCents: true,
   absorbsGatewayCostByKorum: true,

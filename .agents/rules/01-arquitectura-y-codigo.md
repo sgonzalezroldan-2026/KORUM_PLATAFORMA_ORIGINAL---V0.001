@@ -41,7 +41,7 @@ Toda Server Action y Route Handler obtiene `organizationId` y rol **de la sesió
 
 ## 5. Configuración: consola del Super-Admin primero, variables de entorno solo para lo imprescindible
 
-- **Desde `/admin/ajustes` (tablas `PlatformSetting` y `PlatformSecret`)** se configura todo lo operativo: credenciales de Paycomet, proveedor y remitente de email, NIF emisor y proveedor Veri\*factu, modo de Mi Hucha, divulgación del Auto-Impulso, textos legales versionados y límites de la plataforma. Los secretos se guardan cifrados (AES-256-GCM), nunca se vuelven a mostrar completos, exigen reautenticación con 2FA para cambiarlos y quedan en `AuditLog`.
+- **Desde `/admin/ajustes` (tablas `PlatformSetting` y `PlatformSecret`)** se configura todo lo operativo: credenciales de Paycomet, proveedor y remitente de email, NIF emisor y proveedor Veri\*factu, modo de Mi Hucha, textos legales versionados y límites de la plataforma. Los secretos se guardan cifrados (AES-256-GCM), nunca se vuelven a mostrar completos, exigen reautenticación con 2FA para cambiarlos y quedan en `AuditLog`.
 - **Solo variables de entorno** (validadas con Zod al arrancar en `src/config/env.ts`) para lo que protege la propia consola o los datos cifrados, y para la infraestructura:
 
 | Variable | Para qué |

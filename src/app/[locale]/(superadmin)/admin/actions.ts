@@ -12,7 +12,7 @@ import { requeueFailedEmails, resolveOpsAlertById, resolveOpsAlertWithNote, reso
 import { resolveSplitToResolve } from '@/services/admin/payout-review.service';
 import { GatewayCoverError, setGatewayCover, type GatewayCoverRejection } from '@/services/admin/gateway-cover.service';
 import type { InitiativePopupView } from '@/services/admin/initiative-popup';
-import { executeSelfBoost, fixNegativeReturnTariff, TariffFixNotNeededError } from '@/services/admin/self-boost.service';
+import { armSelfBoost, disarmSelfBoost, fixNegativeReturnTariff, TariffFixNotNeededError } from '@/services/admin/self-boost.service';
 import { InvoiceNotAllowedError } from '@/services/invoicing/invoice.service';
 import { decideSponsorChargebackInvoice, SPONSOR_INVOICE_DECISIONS, SponsorInvoiceDecisionError, type SponsorInvoiceDecisionErrorCode } from '@/services/invoicing/sponsor-chargeback-invoice';
 import { DebtRefundNotAllowedError, resolveStuckDebtRefund } from '@/services/debts/debt-payment-refunds';
@@ -102,24 +102,25 @@ export async function loadInitiativePopupAction(payload: unknown): Promise<Popup
   }
 }
 
-export type BoostActionResult = { status: 'DONE'; amountCents: number } | { status: 'AMOUNT_CHANGED' | 'NOT_PROFITABLE' | 'NOT_ALLOWED' | 'REAUTH_REQUIRED' | 'FORBIDDEN' | 'INVALID' };
+export type BoostActionResult = { status: 'ARMED' | 'DISARMED'; capCents: number; gapCents: number } | { status: 'NO_ROOM' | 'NOT_ALLOWED' | 'REAUTH_REQUIRED' | 'INVALID' };
 
-const boostInput = z.object({ initiativeId: positiveId, expectedAmountCents: z.number().int().positive().max(2_147_483_647), publiclyDisclosed: z.boolean(), acceptLoss: z.boolean().optional() });
+const boostInput = z.object({ initiativeId: positiveId, armed: z.boolean() });
 
 /**
- * Auto-Impulso: KORUM aporta lo que falta y completa la meta. Gasta dinero de KORUM, así que pide el Super-Admin verificado (TOTP de hace menos de 10
- * minutos) y la cifra que la persona tenía en pantalla: si cambió, no se ejecuta.
+ * Auto-Impulso (Sprint 5.21, decisión 239): armarlo o desarmarlo en silencio. No mueve dinero ahora, pero decide una bonificación sobre la comisión de KORUM al
+ * cerrar la campaña, así que pide el Super-Admin verificado (TOTP de hace menos de 10 minutos).
  */
-export async function executeSelfBoostAction(payload: unknown): Promise<BoostActionResult> {
+export async function setSelfBoostAction(payload: unknown): Promise<BoostActionResult> {
   const parsed = boostInput.safeParse(payload);
   if (!parsed.success) return { status: 'INVALID' };
+  const { initiativeId, armed } = parsed.data;
   try {
-    const actor = await requireVerifiedSuperadmin('selfboost.execute');
-    const result = await executeSelfBoost(getPrisma(), actor, parsed.data);
-    return { status: 'DONE', amountCents: result.amountCents };
+    const actor = await requireVerifiedSuperadmin(armed ? 'selfboost.arm' : 'selfboost.disarm');
+    const result = armed ? await armSelfBoost(getPrisma(), actor, initiativeId) : await disarmSelfBoost(getPrisma(), actor, initiativeId);
+    return { status: result.armed ? 'ARMED' : 'DISARMED', capCents: result.capCents, gapCents: result.gapCents };
   } catch (error) {
     if (error instanceof SuperadminRequiredError) return { status: 'REAUTH_REQUIRED' };
-    if (error instanceof SelfBoostNotAllowedError) return { status: error.reason === 'AMOUNT_CHANGED' || error.reason === 'NOT_PROFITABLE' ? error.reason : 'NOT_ALLOWED' };
+    if (error instanceof SelfBoostNotAllowedError) return { status: error.reason === 'NO_ROOM' ? 'NO_ROOM' : 'NOT_ALLOWED' };
     throw error;
   }
 }

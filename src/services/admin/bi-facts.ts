@@ -112,18 +112,31 @@ interface LedgerPerInitiative {
    * aunque KORUM la dejara de cubrir después. Se calcula con la misma regla que la que se guarda (`overGoalGatewayCents`) sobre el coste asentado del cobro.
    */
   coveredOverGoalGateway: number;
-  /** Ingreso del cargo de la venta que el Super-Admin rebajó (asientos `ENTITY_DEBT_ADJUSTMENT`, decisión 200): resta del neto y no enciende el 🚨. */
+  /**
+   * Ingreso del cargo de la venta que el Super-Admin rebajó (asientos `ENTITY_DEBT_ADJUSTMENT`, decisión 200) y, desde el Sprint 5.21 (N102), lo reclamado tras un
+   * contracargo y su tasa de PAYCOMET que perdona, al rebajarlo o al revisar el caso a favor de la entidad: resta del neto y no enciende el 🚨.
+   */
   debtForgiven: number;
+  /**
+   * La parte de `debtForgiven` que ya está en lo gastado (`sunkCostsOf`: lo perdonado tras un contracargo y el coste de devolver rebajado de un cargo): el
+   * 🚨 la necesita como decisión, pero «Ajustar precios», que ya quita lo gastado, no debe contarla dos veces (revisión extra de la pasada final del 5.21).
+   */
+  debtForgivenSunk: number;
 }
 
 const emptyLedger = (): LedgerPerInitiative => ({
-  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, refundFees: 0, debtWriteOffs: 0, penalties: 0, breachCommission: 0, breachWriteOffs: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0, debtForgiven: 0
+  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, refundFees: 0, debtWriteOffs: 0, penalties: 0, breachCommission: 0, breachWriteOffs: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0, debtForgiven: 0, debtForgivenSunk: 0
 });
 
 const INITIATIVE_SELECT = {
   id: true, walletEscrowId: true, title: true, organizationId: true, status: true, format: true, quarter: true, closesAt: true, goalCents: true, raisedCents: true, totalContributions: true,
   bracketFeeCents: true, maintFeeCents: true, gatewayFeeCents: true, gatewayVatOnTop: true, absorbsGatewayCostByKorum: true, ticketPriceCents: true, ticketMax: true, ticketsSold: true, ticketFeeMode: true, digitalFeeFixedCents: true, digitalFeeBps: true,
   ticketSubtype: true,
+  // Auto-Impulso (Sprint 5.21): armado y bonificación aplicada.
+  selfBoostArmedAt: true, selfBoostCents: true,
+  // Una venta que KORUM canceló al devolver el dinero de una suspensión (decisión 238): sus devoluciones llevan esa causa.
+  contributions: { where: { refundCause: 'KORUM_SUSPENSION' }, select: { id: true }, take: 1 },
+  partialRefunds: { where: { causedByKorum: true, reason: 'VOUCHER_SALE_CANCELLED' }, select: { id: true }, take: 1 },
   // Reserva adicional del proyecto (Sprint 5.17b): su pasarela se retiene al liquidar junto a la de la meta.
   overGoalCents: true, overGoalGatewayCents: true, bracketRateAppliedBps: true,
   // Suspendida ella o su entidad (Sprint 5.10d): sin 💎.
@@ -139,6 +152,10 @@ const INITIATIVE_SELECT = {
  */
 /** Cuentas de ingreso de un cargo a la entidad (Sprint 5.20b2) que una rebaja de su deuda deshace. */
 const FORGIVABLE_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>(['KORUM_REVENUE_TICKET_FEE', 'GATEWAY_FEES_RECOVERED', 'REFUND_FEES_RECOVERED']);
+/** Lo que una rebaja de lo reclamado tras un contracargo, o su revisión a favor de la entidad, lleva a pérdida (N102): lo perdonado y la tasa de PAYCOMET que deshace. */
+const FORGIVABLE_CLAIM_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>(['CHARGEBACK_LOSSES', 'CHARGEBACK_FEES_RECOVERED']);
+/** Las cuentas que suman a lo ya gastado de una iniciativa (`sunkCostsOf`). */
+const SUNK_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>(['AUTO_BOOST_EXPENSE', 'CHARGEBACK_LOSSES', 'CHARGEBACK_FEES_EXPENSE', 'CHARGEBACK_FEES_RECOVERED', 'REFUND_FEES_EXPENSE', 'REFUND_FEES_RECOVERED', 'ORG_DEBT_WRITE_OFFS']);
 
 async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerInitiative>> {
   const entries = await db.escrowLedgerEntry.findMany({
@@ -150,6 +167,11 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
   const breachWriteOffJournals = new Set(
     (await db.entityDebtMovement.findMany({ where: { kind: 'WRITTEN_OFF', debt: { origin: 'BREACH' } }, select: { journalId: true } })).map((movement) => movement.journalId)
   );
+  // Los asientos en los que el Super-Admin perdona lo reclamado tras un contracargo (rebaja o revisión a favor): una decisión suya, como la rebaja de un cargo
+  // (decisión 200), y no un precio mal puesto (N102). Lo que deja de reclamar porque no se paga sigue siendo un coste ya gastado.
+  const forgivenClaimJournals = new Set(
+    (await db.entityDebtMovement.findMany({ where: { kind: 'FORGIVEN', debt: { origin: 'CHARGEBACK_CLAIM' } }, select: { journalId: true } })).map((movement) => movement.journalId)
+  );
   const byInitiative = new Map<number, LedgerPerInitiative>();
   for (const entry of entries) {
     const initiativeId = entry.journal.initiativeId;
@@ -158,7 +180,13 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
     const signed = entry.direction === 'CREDIT' ? entry.amountCents : -entry.amountCents;
     // Una rebaja del cargo saca el ingreso de sus cuentas de siempre (gestión, pasarela y coste de devolver recuperados): se cuenta además como decisión. Lo que se
     // deja de reclamar va a `ORG_DEBT_WRITE_OFFS` y lo de un contracargo a `CHARGEBACK_LOSSES`: costes ya gastados, no rebajas.
-    if (entry.journal.kind === 'ENTITY_DEBT_ADJUSTMENT' && FORGIVABLE_ACCOUNTS.has(entry.account)) row.debtForgiven -= signed;
+    const forgiven =
+      (entry.journal.kind === 'ENTITY_DEBT_ADJUSTMENT' && FORGIVABLE_ACCOUNTS.has(entry.account)) ||
+      ((entry.journal.kind === 'CHARGEBACK_REVIEW' || forgivenClaimJournals.has(entry.journalId)) && FORGIVABLE_CLAIM_ACCOUNTS.has(entry.account));
+    if (forgiven) {
+      row.debtForgiven -= signed;
+      if (SUNK_ACCOUNTS.has(entry.account)) row.debtForgivenSunk -= signed;
+    }
     // La comisión que correspondía de una campaña al 0 % (decisión 213) entra en la cuenta del tramo y su rebaja la saca de ella: ninguna otra deuda lo toca.
     if (entry.account === 'KORUM_REVENUE_BRACKET' && (entry.journal.kind === 'ENTITY_BREACH_DEBT' || entry.journal.kind === 'ENTITY_DEBT_ADJUSTMENT')) row.breachCommission += signed;
     switch (entry.account) {
@@ -247,7 +275,7 @@ const addSample = (sample: GuaranteeSample, part: GuaranteeSample): void => {
 };
 
 export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise<BiFacts> {
-  const [organizations, openInitiatives, otherInitiatives, donations, sponsors, ledger, balances] = await Promise.all([
+  const [organizations, openInitiatives, otherInitiatives, donations, sponsors, ledger, balances, korumCancels] = await Promise.all([
     db.organization.findMany({
       where: { archivedAt: null },
       orderBy: { name: 'asc' },
@@ -282,8 +310,14 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
     db.contribution.groupBy({ by: ['initiativeId', 'guaranteeContributionCents'], where: { type: 'DONATION', status: 'COMPLETED' }, _count: { _all: true }, _sum: { amountCents: true } }),
     db.sponsor.groupBy({ by: ['initiativeId'], where: { status: 'APPROVED', initiativeId: { not: null } }, _sum: { feeGeneratedCents: true } }),
     loadLedgerPerInitiative(db),
-    getBalancesByOrganization(db, REAL_REVENUE_ACCOUNTS)
+    getBalancesByOrganization(db, REAL_REVENUE_ACCOUNTS),
+    // Ventas y eventos que KORUM canceló al devolver el dinero de una suspensión (decisión 238): lo dice su auditoría, con devoluciones o sin ellas (todo gastado).
+    db.auditLog.findMany({
+      where: { targetType: 'Initiative', action: { in: ['voucher.sale_cancelled', 'initiative.status_changed'] }, metadataJson: { path: ['reason'], equals: 'SUSPENSION_REFUND' } },
+      select: { targetId: true }
+    })
   ]);
+  const korumCancelledIds = new Set(korumCancels.map((row) => Number(row.targetId)));
 
   const truncated = otherInitiatives.length > BI_MAX_INITIATIVES;
   const visible = [...openInitiatives, ...(truncated ? otherInitiatives.slice(0, BI_MAX_INITIATIVES) : otherInitiatives)];
@@ -323,7 +357,8 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
     const realizedGuaranteeCents = money.guarantee;
     const projection = projectGuaranteeContributionsAt100({
       goalCents: initiative.goalCents,
-      raisedCents: initiative.raisedCents,
+      // Lo que cubre la bonificación del Auto-Impulso no lo pagará nadie: no se proyectan aportaciones voluntarias para ese hueco (Sprint 5.21).
+      raisedCents: initiative.raisedCents + initiative.selfBoostCents,
       donationsCount: donation?.contributions ?? 0,
       donationsCents: donation?.amountCents ?? 0,
       realizedGuaranteeCents,
@@ -414,8 +449,11 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       penaltiesCents: money.penalties,
       breachRevenueCents: money.breachCommission + money.penalties,
       breachWriteOffsCents: money.breachWriteOffs,
-      selfBoostStandingCents: money.autoBoost,
+      selfBoostArmed: initiative.selfBoostArmedAt !== null,
+      selfBoostCents: initiative.selfBoostCents,
+      korumCancelled: initiative.format === 'TICKETING' && (korumCancelledIds.has(initiative.id) || initiative.contributions.length > 0 || initiative.partialRefunds.length > 0),
       forgivenDebtCents: money.debtForgiven,
+      forgivenSunkCents: money.debtForgivenSunk,
       voucherSale,
       suspended: initiative.suspensions.length > 0 || initiative.organization.suspensions.length > 0
     });

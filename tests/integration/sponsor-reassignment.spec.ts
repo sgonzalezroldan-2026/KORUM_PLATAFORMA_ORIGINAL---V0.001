@@ -21,7 +21,8 @@ import { checkSponsorMoney } from '@/core/jobs/handlers/sponsor-money-checks';
 import { inTransaction } from '@/lib/db';
 import { assignPooledSponsor, saveSponsorRenewalRule, sendRenewalLink } from '@/services/sponsors/sponsor-renewal-panel.service';
 import { expireCreditPools, queueRenewalLinks, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
-import { closeReachedNow, createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId } from './test-database';
+import { armSelfBoost } from '@/services/admin/self-boost.service';
+import { closeReachedNow, closeWithSelfBoostNow, createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
 import { acceptedTermsFor, renewalChoiceFor } from './payment-terms';
 
 /**
@@ -207,6 +208,28 @@ describe('Reasignación según la regla de la entidad', () => {
     await db.initiative.update({ where: { id: soon.id }, data: { status: 'GOAL_REACHED', stepIndex: 5, closedEarlyAt: new Date(Date.now() - 60_000), closedEarlyById: null } });
     expect(await deliver('CHARGEBACK', contribution.paycometOrder!, contribution.totalChargedCents)).toMatchObject({ status: 200 });
     expect(await db.initiative.findUniqueOrThrow({ where: { id: soon.id }, select: { status: true, raisedCents: true, closedEarlyAt: true, closedEarlyById: true } })).toEqual({ status: 'FUNDRAISING', raisedCents: 0, closedEarlyAt: null, closedEarlyById: null });
+    expect((await getTrialBalance(db)).balanced).toBe(true);
+  });
+
+  it('Sprint 5.21 · el contracargo del comercio reasignado a una campaña conseguida con la bonificación del Auto-Impulso la reabre y quita la bonificación (revisión financiera, G2)', async () => {
+    const { organization, origin, directorActor } = await team('SOONEST');
+    // Meta de 350 € con 150 € de comisión y sin pasarela que pague KORUM: el comercio pone 250 € y faltan 100 €, dentro del tope.
+    const soon = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 35_000, bracketFeeCents: 15_000, gatewayFeeCents: 0, gatewayVatOnTop: true, maintFeeCents: 0, title: 'Biblioteca de aula', closesAt: new Date(Date.now() + 20 * DAY) });
+    const { contribution } = await paidSponsor(organization.slug, origin.id, directorActor);
+    await fail(origin.id);
+    expect(await sweepSponsorMoney(db, new Date(), 50)).toMatchObject({ placed: 1, errors: 0 });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: soon.id }, select: { raisedCents: true } })).toEqual({ raisedCents: 25_000 });
+    await armSelfBoost(db, (await verifiedSuperadmin(db)).actor, soon.id);
+    expect(await closeWithSelfBoostNow(db, soon.id)).toBe(true);
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: soon.id } })).toMatchObject({ status: 'GOAL_REACHED', raisedCents: 25_000, selfBoostCents: 10_000 });
+
+    expect(await deliver('CHARGEBACK', contribution.paycometOrder!, contribution.totalChargedCents)).toMatchObject({ status: 200 });
+    const reopened = await db.initiative.findUniqueOrThrow({ where: { id: soon.id } });
+    expect(reopened).toMatchObject({ status: 'FUNDRAISING', raisedCents: 0, selfBoostCents: 0, selfBoostAppliedAt: null });
+    // Sigue armada: el cierre siguiente mira lo que falta entonces.
+    expect(reopened.selfBoostArmedAt).toBeInstanceOf(Date);
+    const withdrawn = await db.auditLog.findMany({ where: { action: 'selfboost.withdrawn', targetType: 'Initiative', targetId: String(soon.id) } });
+    expect(withdrawn.map((row) => [row.actorType, row.metadataJson])).toEqual([['SYSTEM', { amountCents: 10_000, raisedCents: 0, goalCents: 35_000 }]]);
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 

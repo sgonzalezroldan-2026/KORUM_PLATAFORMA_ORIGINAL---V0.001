@@ -109,7 +109,7 @@ describe('QA-A02 · 6 fuentes y alertas con la semilla, leídas de la base de da
     }
   });
 
-  it('#1 (97,4 %) dispara 💎 con las cifras exactas del análisis de la semilla', async () => {
+  it('#1 (97,4 %): las cifras exactas del análisis de la semilla, y sin 💎 porque los 150 € que faltan pasan del tope del Auto-Impulso (Sprint 5.21)', async () => {
     const row = (await seedRows()).find((candidate) => candidate.id === 1)!;
     // Sin IVA (Sprint 5.20a): la comisión de 144,40 € cuenta por su base (119,34 €) y KORUM asume la cuota de la línea de la pasarela (13,64 € de 78,60 €).
     expect(row.sourcesCents).toEqual({ bracketFeeCents: 11_934, supportGuaranteeCents: 8_356, sponsorFeeCents: 12_750, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 });
@@ -119,8 +119,11 @@ describe('QA-A02 · 6 fuentes y alertas con la semilla, leídas de la base de da
     expect(row.missingTo100Cents).toBe(15_000);
     // Sin los 2,56 € proyectados ni los 127,50 € de fee de patrocinio (KORUM los conserva aporte o no): 119,34 + 81,00 − 13,64.
     expect(row.collectedNetRevenueCents).toBe(18_670);
-    expect(row.netProfitAfterBoostCents).toBe(3_670);
-    expect(row.isProfitableSelfBoost).toBe(true);
+    // Tope (decisión 81): la comisión de 144,40 € menos lo que cubre, con su IVA, la cuota de la línea de la pasarela que KORUM asume (13,64 € → 16,50 €).
+    expect(row.selfBoostCapCents).toBe(12_790);
+    // Lo que falta no cabe: al cerrar no se aplicaría, así que no hay retorno que medir (se queda en lo cobrado) ni 💎.
+    expect(row.netProfitAfterBoostCents).toBe(18_670);
+    expect(row.isProfitableSelfBoost).toBe(false);
     expect(row.isNegativeReturnAlert).toBe(false);
   });
 
@@ -131,14 +134,18 @@ describe('QA-A02 · 6 fuentes y alertas con la semilla, leídas de la base de da
     expect(eight.netRevenueCents).toBe(-6_250);
     expect(eight).toMatchObject({ coveredGatewayCents: 6_250, isNegativeReturnAlert: false, tariffFixApplies: false });
     expect(rows.filter((row) => row.isNegativeReturnAlert).map((row) => row.id)).toEqual([]);
-    // Sin IVA (Sprint 5.20a), la #5 deja de dar 💎: su retorno pasa de +90,13 € a −27,02 € (comisión 285,64 € y mantenimiento 40,50 € de base, 145,50 € de
-    // aportación voluntaria ya cobrada, menos 48,66 € de cuota de su línea de pasarela: 422,98 € frente a los 450,00 € que faltan).
-    expect(rows.filter((row) => row.isProfitableSelfBoost).map((row) => row.id).sort()).toEqual([1, 2, 7]);
+    // Desde el Sprint 5.21 (decisión 81) el 💎 solo sale si lo que falta cabe en el tope del Auto-Impulso: la #1 (150 € frente a 127,90 €) y la #5 (450 € frente
+    // a su comisión) no caben, y la #2 es una taquilla, que nunca lleva Auto-Impulso.
+    expect(rows.filter((row) => row.isProfitableSelfBoost).map((row) => row.id).sort()).toEqual([7]);
     // #2 (taquilla): el libro mayor da 67,64 € de margen real sin IVA (88,84 € de gestión sin IVA menos 21,20 € de pasarela; las compras de varias entradas
-    // comparten el fijo de Paycomet). Proyección = lo cobrado + 4 entradas que faltan × 0,30 €; el retorno del 💎 solo cuenta lo cobrado.
-    expect(rows.find((row) => row.id === 2)).toMatchObject({ netRevenueCents: 6_884, collectedNetRevenueCents: 6_764, netProfitAfterBoostCents: 4_764 });
-    expect(rows.find((row) => row.id === 5)).toMatchObject({ netRevenueCents: 50_192, collectedNetRevenueCents: 42_298, netProfitAfterBoostCents: -2_702, isProfitableSelfBoost: false });
-    expect(rows.find((row) => row.id === 7)).toMatchObject({ netRevenueCents: 38_381, netProfitAfterBoostCents: 15_977 });
+    // comparten el fijo de Paycomet). Proyección = lo cobrado + 4 entradas que faltan × 0,30 €. Sin Auto-Impulso posible (tope 0), el retorno se queda en lo cobrado.
+    expect(rows.find((row) => row.id === 2)).toMatchObject({ netRevenueCents: 6_884, collectedNetRevenueCents: 6_764, netProfitAfterBoostCents: 6_764, selfBoostCapCents: 0 });
+    // #5: comisión 285,64 € y mantenimiento 40,50 € de base, 145,50 € de aportación voluntaria ya cobrada, menos 48,66 € de cuota de su línea de pasarela: 422,98 €.
+    const five = rows.find((row) => row.id === 5)!;
+    expect(five).toMatchObject({ netRevenueCents: 50_192, collectedNetRevenueCents: 42_298, netProfitAfterBoostCents: 42_298, isProfitableSelfBoost: false });
+    expect(five.missingTo100Cents).toBeGreaterThan(five.selfBoostCapCents);
+    // #7: faltan 220,00 € y caben en su tope; KORUM cobraría 220,00 € menos de comisión, que son 181,82 € de base: 379,77 € cobrados − 181,82 € = +197,95 €.
+    expect(rows.find((row) => row.id === 7)).toMatchObject({ netRevenueCents: 38_381, missingTo100Cents: 22_000, collectedNetRevenueCents: 37_977, netProfitAfterBoostCents: 19_795 });
   });
 
   it('cada fila lleva sus aportaciones y la tabla de entidades suma la proyección', async () => {
@@ -197,11 +204,11 @@ describe('QA-FIN08 · BI y alertas sin IVA (Sprint 5.20a, decisiones 21 y 161)',
     expect(snapshot.projection.sourcesTotalCents - snapshot.projection.gatewayLossCents - snapshot.projection.sunkCostsCents + snapshot.projection.penaltiesCents).toBe(snapshot.projection.netRevenueCents);
   });
 
-  it('el ejemplo de la Regla 02 §10: con 350,00 € de comisión (289,26 € de base) y 300,00 € por completar, el 💎 no sale', async () => {
+  it('el ejemplo de la Regla 02 §10 (Sprint 5.21, decisión 81): con 350,00 € de comisión y 300,00 € por completar, KORUM cobra 50,00 € y el 💎 sale con +41,32 €', async () => {
     const organization = await createOrganization(db);
     const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING', goalCents: 1_000_000, raisedCents: 970_000, bracketFeeCents: 35_000, gatewayFeeCents: 0, closesAt: new Date(Date.now() + 20 * 86_400_000) });
     const row = (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((candidate) => candidate.id === initiative.id)!;
-    expect(row).toMatchObject({ missingTo100Cents: 30_000, collectedNetRevenueCents: 28_926, netProfitAfterBoostCents: -1_074, isProfitableSelfBoost: false });
+    expect(row).toMatchObject({ missingTo100Cents: 30_000, selfBoostCapCents: 35_000, collectedNetRevenueCents: 28_926, netProfitAfterBoostCents: 4_132, isProfitableSelfBoost: true });
   });
 });
 

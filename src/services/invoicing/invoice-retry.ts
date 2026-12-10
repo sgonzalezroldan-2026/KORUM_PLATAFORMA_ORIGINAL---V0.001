@@ -18,7 +18,14 @@ import { syncPurchaseInvoiceInTx } from './purchase-invoices';
  * se reintenta: la decide el Super-Admin (decisión 182).
  */
 
-const retainedSchema = z.object({ bracketFeeCents: z.number().int().min(0), maintFeeCents: z.number().int().min(0), gatewayInGoalCents: z.number().int().min(0) });
+/**
+ * Lo retenido que guardó la alerta. `selfBoostCents` (Sprint 5.21) es la bonificación del Auto-Impulso: sin ella, el reintento facturaría la comisión entera que
+ * el asiento no cobró. Una alerta de antes del sprint no la tiene: 0. Nunca pasa de la comisión (decisión 81): un detalle que lo hiciera no es válido y la alerta
+ * sigue pendiente, en lugar de cortar la tanda.
+ */
+const retainedSchema = z
+  .object({ bracketFeeCents: z.number().int().min(0), selfBoostCents: z.number().int().min(0).default(0), maintFeeCents: z.number().int().min(0), gatewayInGoalCents: z.number().int().min(0) })
+  .refine((retained) => retained.selfBoostCents <= retained.bracketFeeCents);
 const payoutDetailSchema = z.object({ retained: retainedSchema, initiativeTitle: z.string() });
 const rectifyDetailSchema = z.object({ cause: z.enum(['REFUND', 'CHARGEBACK']) });
 

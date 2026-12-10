@@ -50,6 +50,8 @@ export interface TemplateContext {
     goalCents: number;
     raisedCents: number;
     totalContributions: number;
+    /** Bonificación del Auto-Impulso aplicada al cerrar (Sprint 5.21, decisión 239); 0 si no hay. */
+    selfBoostCents?: number;
     ticketSubtype: 'EVENT' | 'VOUCHER' | null;
     ticketVenue: string | null;
     /** Validez de los vales de una venta de vales (Sprint 5.14b); `null` en cualquier otra campaña. */

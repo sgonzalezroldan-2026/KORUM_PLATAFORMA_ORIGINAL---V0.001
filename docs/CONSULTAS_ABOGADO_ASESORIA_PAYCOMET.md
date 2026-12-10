@@ -53,8 +53,8 @@ KORUM es una plataforma tecnológica, explotada por una sociedad limitada españ
 2. **Año en que cuenta el donativo de una familia** `[L-031]`. Un donativo a una campaña «todo o nada» de una entidad acogida a la Ley 49/2002 puede devolverse hasta que se alcanza la meta.
    - **Lo que hemos decidido:** el certificado se emite solo cuando la campaña se consigue, y el donativo cuenta en ese año. Ejemplo: se paga en diciembre y la campaña se consigue en enero; se certifica y se declara en el Modelo 182 del año de enero.
    - **Pregunta:** ¿es correcto el ejercicio en que deduce la familia y en que se declara?
-3. **Aportación de KORUM a una campaña** `[L-070]`. Cuando a una campaña le falta poco para su meta y la comisión que KORUM cobrará supera lo que falta, KORUM completa la meta. No mueve dinero propio: cobra esa cantidad de menos al repartir. Factura la comisión entera y registra lo aportado como gasto promocional.
-   - **Pregunta:** ¿es ese gasto deducible en el Impuesto sobre Sociedades, o puede considerarse una liberalidad? ¿Convendría documentarlo de otra forma?
+3. **Bonificación de KORUM sobre su comisión (Auto-Impulso)** `[L-070]`. Cuando a una campaña le falta poco para su meta al cerrar y lo que falta cabe en la comisión de KORUM (menos la pasarela que KORUM asume), KORUM da la meta por conseguida y cobra esa cantidad de menos al liquidar. No mueve dinero propio. Desde la decisión 81 (2026-12-10, construida en el Sprint 5.21) no es un gasto promocional: la factura a la entidad lleva la comisión entera y, justo debajo, una línea negativa «Bonificación comercial de KORUM sobre su comisión (Auto-Impulso)», con el IVA solo sobre lo que queda. Ejemplo: comisión de 350 € y 300 € por completar: la factura es de 50 € (41,32 € de base y 8,68 € de IVA).
+   - **Pregunta:** ¿es correcto tratarlo como un descuento en la factura de la comisión (base imponible rebajada, art. 78.Tres.2.º de la Ley del IVA), sin gasto aparte en el Impuesto sobre Sociedades? ¿Convendría documentarlo de otra forma?
 
 ---
 

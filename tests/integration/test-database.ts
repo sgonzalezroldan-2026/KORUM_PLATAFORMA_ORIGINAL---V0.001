@@ -9,7 +9,8 @@ import type { SessionActor } from '@/repositories/tenant-guard';
 import { createPrismaClient, type KorumPrismaClient } from '@/lib/prisma';
 import { PreviewEmailProvider } from '@/services/email/preview-email-provider';
 import { MemoryStorage } from '@/services/storage/memory-storage';
-import { closeReachedCampaign } from '@/services/payments/goal-reached';
+import { closeReachedCampaign, closeWithSelfBoost } from '@/services/payments/goal-reached';
+import { selfBoostAtClose } from '@/core/finance/self-boost';
 import { inTransaction } from '@/lib/db';
 import { TEST_SCHEMA } from './test-schema';
 import { computeStudioBoard } from '@/core/studio/studio-board';
@@ -127,6 +128,24 @@ export function closeReachedNow(db: KorumPrismaClient, initiativeId: number, now
   return inTransaction(db, async (tx) => {
     const { organizationId } = await tx.initiative.findUniqueOrThrow({ where: { id: initiativeId }, select: { organizationId: true } });
     return closeReachedCampaign(tx, { id: initiativeId, organizationId }, now, { kind: 'DEADLINE' });
+  });
+}
+
+/**
+ * Cierra en su fecha una campaña con el Auto-Impulso armado (Sprint 5.21, decisión 239), como haría `CAMPAIGN_EXPIRY` cuando ya no entra ningún pago, sin mover el
+ * reloj de las demás campañas de la base compartida: si lo que falta cabe en su tope, la completa con la bonificación. Devuelve si la aplicó.
+ */
+export function closeWithSelfBoostNow(db: KorumPrismaClient, initiativeId: number, now: Date = new Date()): Promise<boolean> {
+  return inTransaction(db, async (tx) => {
+    await tx.initiative.updateMany({ where: { id: initiativeId }, data: { ticketsHeld: { increment: 0 } } });
+    const initiative = await tx.initiative.findUniqueOrThrow({
+      where: { id: initiativeId },
+      select: { organizationId: true, format: true, status: true, raisedCents: true, goalCents: true, bracketFeeCents: true, gatewayFeeCents: true, gatewayVatOnTop: true, absorbsGatewayCostByKorum: true, selfBoostArmedAt: true }
+    });
+    if (initiative.status !== 'FUNDRAISING') return false;
+    const boost = selfBoostAtClose({ ...initiative, armed: initiative.selfBoostArmedAt !== null, suspended: false });
+    if (boost.kind !== 'APPLY') return false;
+    return closeWithSelfBoost(tx, { id: initiativeId, organizationId: initiative.organizationId, raisedCents: initiative.raisedCents, goalCents: initiative.goalCents }, boost, now);
   });
 }
 

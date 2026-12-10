@@ -189,7 +189,10 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
   const vouchersExpired = voucherValidity !== null && voucherValidity.getTime() <= processedAt.getTime();
   // Una venta de vales que la entidad canceló (Sprint 5.14c, decisiones 49 y 69) ya no emite vales ni acepta aportaciones «sin producto»: el pago en curso se devuelve entero.
   const voucherSaleCancelled = contribution.initiative.ticketSubtype === 'VOUCHER' && contribution.initiative.voucherCancelledAt !== null;
-  const accepting = !startedAfterDeadline && !afterClose && !resized && !vouchersExpired && !voucherSaleCancelled && (initiative.status === 'FUNDRAISING' || (initiative.status === 'GOAL_REACHED' && !isSettled(contribution.initiative.payout?.status)));
+  // Una campaña cerrada con la bonificación del Auto-Impulso (Sprint 5.21, decisión 239) ya no recibe dinero: un cobro que el banco confirmó antes del cierre pero
+  // cuyo aviso llega después se devuelve entero, como en una campaña que venció.
+  const boosted = contribution.initiative.selfBoostCents > 0;
+  const accepting = !startedAfterDeadline && !afterClose && !resized && !vouchersExpired && !voucherSaleCancelled && (initiative.status === 'FUNDRAISING' || (initiative.status === 'GOAL_REACHED' && !boosted && !isSettled(contribution.initiative.payout?.status)));
   if (!accepting) {
     if (contribution.type === 'TICKET') await releaseTicketHoldInTx(tx, contribution);
     await approveRefundInTx(tx, contribution.id, { cause: 'LATE_CHARGE', lateCharge: true });

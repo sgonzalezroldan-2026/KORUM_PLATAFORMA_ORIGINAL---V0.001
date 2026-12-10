@@ -106,7 +106,8 @@ describe('rastro de los cambios de estado de una iniciativa', () => {
         'src/services/ticketing/voucher-sale.service.ts'
       ].sort()
     );
-    expect(writers.reduce((sum, entry) => sum + entry.writes.length, 0)).toBe(23);
+    // 24 desde el Sprint 5.21: el cierre con la bonificación del Auto-Impulso (`closeWithSelfBoost`, en goal-reached.ts).
+    expect(writers.reduce((sum, entry) => sum + entry.writes.length, 0)).toBe(24);
   });
 
   it('cada cambio de estado lleva su recordStatusChange justo después, no en otra parte del archivo', () => {

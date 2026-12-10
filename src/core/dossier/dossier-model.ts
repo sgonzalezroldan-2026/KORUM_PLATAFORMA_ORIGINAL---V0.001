@@ -142,7 +142,13 @@ export interface DossierPayoutView {
    */
   debtCollectedCents: number;
   netPaidCents: number;
+  /** Lo que retuvo KORUM: su comisión ya rebajada en la bonificación del Auto-Impulso. */
   korumFeeSettledCents: number;
+  /**
+   * Bonificación comercial de KORUM sobre su comisión (Auto-Impulso, Sprint 5.21, decisiones 81 y 237); 0 si no hay. Solo en una liquidación aprobada, donde la
+   * base ya no deja cambiarla: la de una que espera firmas o una anulada puede no corresponder a sus cifras.
+   */
+  selfBoostCents: number;
   status: string;
   createdAt: Date;
   approvedAt: Date | null;

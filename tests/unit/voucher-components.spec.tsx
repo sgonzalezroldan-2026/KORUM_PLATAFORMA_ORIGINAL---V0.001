@@ -112,6 +112,7 @@ const ROW: InitiativeRow = {
   totalContributions: 24,
   showPublicBreakdown: true,
   matchingPoolRemainingCents: 0,
+  selfBoostCents: 0,
   matchingSponsorName: null,
   ticketSubtype: 'VOUCHER',
   ticketPriceCents: 200,

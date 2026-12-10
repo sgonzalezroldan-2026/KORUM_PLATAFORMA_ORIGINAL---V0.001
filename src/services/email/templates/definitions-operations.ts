@@ -139,7 +139,14 @@ export const gatePinRevoked: TemplateDefinition<z.infer<typeof gatePayload>> = {
  * (`stillOpen`) dice hasta cuándo sigue abierta, que lo nuevo va a la reserva adicional del proyecto y que pueden cerrarla antes para liquidar; el segundo, al
  * cerrarse (por su fecha o porque una persona firmante la cerró, `closedEarly`), que ya pueden liquidar. Un evento agotado manda solo el de siempre.
  */
-const goalReachedPayload = z.object({ initiativeId: z.number().int().positive(), stillOpen: z.boolean().optional(), closesAt: z.string().datetime().optional(), closedEarly: z.boolean().optional() });
+const goalReachedPayload = z.object({
+  initiativeId: z.number().int().positive(),
+  stillOpen: z.boolean().optional(),
+  closesAt: z.string().datetime().optional(),
+  closedEarly: z.boolean().optional(),
+  /** La bonificación del Auto-Impulso con que KORUM la completó al cerrar (Sprint 5.21, decisión 239): el aviso es una sorpresa. */
+  selfBoostCents: z.number().int().positive().optional()
+});
 export const initiativeGoalReached: TemplateDefinition<z.infer<typeof goalReachedPayload>> = {
   schema: goalReachedPayload,
   needs: 'initiative',
@@ -156,6 +163,22 @@ export const initiativeGoalReached: TemplateDefinition<z.infer<typeof goalReache
         paragraphs: [body, t('goalReached.openNext', { date: context.formatDateTime(payload.closesAt ?? initiative.closesAt) }), t('goalReached.openClose')],
         facts: [],
         button: { label: t('goalReached.cta'), url: context.url(`/panel/${organization.slug}`) },
+        footer: 'organization'
+      };
+    }
+    if (payload.selfBoostCents !== undefined) {
+      return {
+        subject: t('goalReached.selfBoostSubject', { initiative: initiative.title }),
+        preheader: t('goalReached.preheader'),
+        title: t('goalReached.title'),
+        paragraphs: [
+          t('goalReached.closedWithSelfBoost', { initiative: initiative.title }),
+          t('goalReached.selfBoostRaised', { raised: context.formatMoney(initiative.raisedCents), goal: context.formatMoney(initiative.goalCents), boost: context.formatMoney(payload.selfBoostCents) }),
+          t('goalReached.selfBoostInvoice'),
+          t('goalReached.next')
+        ],
+        facts: [],
+        button: { label: t('goalReached.payoutCta'), url: context.url(`/panel/${organization.slug}/liquidaciones`) },
         footer: 'organization'
       };
     }

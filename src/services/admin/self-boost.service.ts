@@ -1,116 +1,93 @@
 import { tariffNoticeChanges } from '@/core/admin/tariff-notice';
 import { noticeEntityTariffChange } from './tariff-notice.service';
-import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { findBlockingSuspension } from '@/repositories/entity-standing';
-import { postJournal } from '@/core/finance/ledger.service';
-import { selfBoostLines } from '@/core/finance/payment-journals';
-import { fixHasEffect, missingToGoal, planNegativeReturnFix, SELF_BOOST_AUTH_CODE, selfBoostOrder, selfBoostRejection, SelfBoostNotAllowedError, type NegativeReturnFixPlan } from '@/core/finance/self-boost';
+import { armRejection, disarmRejection, fixHasEffect, missingToGoal, planNegativeReturnFix, selfBoostCapCents, SelfBoostNotAllowedError, type NegativeReturnFixPlan } from '@/core/finance/self-boost';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { inTransaction, type Db } from '@/lib/db';
-import { markGoalReached } from '@/services/payments/goal-reached';
 import { loadBiSnapshot } from './bi-snapshot';
 
 /**
- * Acciones del pop-up ejecutivo de una iniciativa (Sprint 5.2): el Auto-Impulso y la corrección de tarifas. Las dos exigen el Super-Admin verificado
- * (TOTP de hace menos de 10 minutos) y se repiten sin efecto si ya no procede: ninguna gasta más de lo que la persona vio en pantalla.
+ * Acciones del pop-up ejecutivo de una iniciativa (Sprints 5.2 y 5.21): armar o desarmar el Auto-Impulso y corregir tarifas. Exigen el Super-Admin verificado
+ * (TOTP de hace menos de 10 minutos) y se repiten sin efecto si ya no proceden.
  */
 
-export interface SelfBoostResult {
-  contributionId: number;
-  amountCents: number;
-  publiclyDisclosed: boolean;
+export interface SelfBoostArmResult {
+  initiativeId: number;
+  armed: boolean;
+  /** Tope de la bonificación de la campaña (decisión 81) y lo que falta ahora: la pantalla los enseña al confirmar. */
+  capCents: number;
+  gapCents: number;
 }
 
-export interface SelfBoostInput {
-  initiativeId: number;
-  /** Lo que faltaba para la meta cuando la persona abrió la ficha: si cambió (otra aportación), no se ejecuta. */
-  expectedAmountCents: number;
-  /** Decisión de esta ejecución: si la ficha dice, sin importe, que la plataforma también aportó («La plataforma KORUM también aportó y ayudó a conseguir el reto»). */
-  publiclyDisclosed: boolean;
-  /**
-   * Aportar aunque a KORUM no le compense (el retorno tras aportar es negativo o la campaña no cumple el 💎). Hay que pedirlo expresamente y queda en la auditoría:
-   * el servidor recalcula la rentabilidad, no se fía de lo que la pantalla enseñó.
-   */
-  acceptLoss?: boolean;
+const ARM_SELECT = {
+  organizationId: true,
+  format: true,
+  status: true,
+  closesAt: true,
+  goalCents: true,
+  raisedCents: true,
+  bracketFeeCents: true,
+  gatewayFeeCents: true,
+  gatewayVatOnTop: true,
+  absorbsGatewayCostByKorum: true,
+  selfBoostArmedAt: true,
+  organization: { select: { archivedAt: true } }
+} as const;
+
+/** Bloquea la fila de la campaña antes de leerla: un cobro, la tarea de vencimiento o este mismo botón a la vez se ordenan. */
+async function lockForBoost(tx: Db, initiativeId: number) {
+  await tx.initiative.updateMany({ where: { id: initiativeId }, data: { ticketsHeld: { increment: 0 } } });
+  const initiative = await tx.initiative.findUnique({ where: { id: initiativeId }, select: ARM_SELECT });
+  if (!initiative) throw new SelfBoostNotAllowedError(initiativeId, 'NOT_FOUND', 'no existe');
+  return initiative;
 }
 
 /**
- * Aporta lo que falta para la meta con dinero de KORUM y la completa. Todo en una transacción con la fila de la iniciativa bloqueada: el asiento
- * (`AUTO_BOOST_EXPENSE` → `INITIATIVE_ESCROW`), la aportación `SELF_BOOST` (cuenta como `💛`, no como curso), `raisedCents`, el paso a `GOAL_REACHED`
- * con sus avisos y la auditoría se confirman juntos o no se confirma nada. Un doble clic o dos personas a la vez: solo pasa una.
+ * Arma el Auto-Impulso de una campaña con presupuesto que recauda (Sprint 5.21, decisión 239): **en silencio**, sin aviso a nadie ni nada en la ficha ni en el
+ * panel de la entidad, para no frenar las aportaciones. No mueve dinero: al cerrar la campaña en su fecha, la tarea de vencimiento mira lo que falta y, si cabe en
+ * el tope (decisión 81), la completa con la bonificación comercial de KORUM sobre su comisión. Como el tope impide que KORUM pierda dinero con PAYCOMET, no
+ * hace falta aceptar ninguna pérdida (desaparece «aceptando la pérdida»). Una campaña con 🚨 se corrige por sus precios: no se arma. Ni en una entidad
+ * archivada o suspendida, ni en una campaña suspendida.
  */
-export async function executeSelfBoost(db: Db, actor: VerifiedSuperadminActor, input: SelfBoostInput, now: Date = new Date()): Promise<SelfBoostResult> {
-  assertVerifiedSuperadmin(actor, 'selfboost.execute', now);
-  // La rentabilidad se recalcula en el servidor, con las mismas cifras que la tabla, antes de abrir la transacción (el BI lee mucho). Lo que falta exactamente se
-  // vuelve a comprobar dentro, con la fila bloqueada.
-  const biRow = (await loadBiSnapshot(db, {})).initiatives.find((row) => row.id === input.initiativeId);
-  const profitable = biRow?.isProfitableSelfBoost ?? false;
-  // Una campaña con 🚨 se corrige por sus precios: la pantalla no ofrece el Auto-Impulso y el servidor tampoco lo ejecuta aunque llegue `acceptLoss`.
-  if (biRow?.isNegativeReturnAlert) throw new SelfBoostNotAllowedError(input.initiativeId, 'NEGATIVE_RETURN', 'tiene retorno negativo y se corrige por sus precios');
+export async function armSelfBoost(db: Db, actor: VerifiedSuperadminActor, initiativeId: number, now: Date = new Date()): Promise<SelfBoostArmResult> {
+  assertVerifiedSuperadmin(actor, 'selfboost.arm', now);
+  // El 🚨 sale del BI, que lee mucho: fuera de la transacción, como la tabla. Lo demás se comprueba dentro, con la fila bloqueada.
+  const biRow = (await loadBiSnapshot(db, {})).initiatives.find((row) => row.id === initiativeId);
+  if (biRow?.isNegativeReturnAlert) throw new SelfBoostNotAllowedError(initiativeId, 'NEGATIVE_RETURN', 'tiene retorno negativo y se corrige por sus precios');
   return inTransaction(db, async (tx) => {
-    await revalidateActor(tx, actor, 'selfboost.execute', now);
-    // Bloquea la iniciativa antes de leer nada: un cobro, una devolución o este mismo botón a la vez se ordenan.
-    const locked = await tx.initiative.updateMany({ where: { id: input.initiativeId, status: 'FUNDRAISING' }, data: { updatedAt: now } });
-    const initiative = await tx.initiative.findUnique({ where: { id: input.initiativeId }, select: { organizationId: true, status: true, goalCents: true, raisedCents: true, closesAt: true, ticketSubtype: true, walletEscrowId: true, organization: { select: { archivedAt: true } } } });
-    if (!initiative) throw new SelfBoostNotAllowedError(input.initiativeId, 'NOT_FOUND', 'no existe');
-    if (initiative.organization.archivedAt !== null) throw new SelfBoostNotAllowedError(input.initiativeId, 'ORG_ARCHIVED', 'la entidad está archivada');
-    if (locked.count === 0) throw new SelfBoostNotAllowedError(input.initiativeId, 'NOT_FUNDRAISING', `está en estado ${initiative.status}`);
-    // Ni en una campaña ni en una entidad suspendidas: su dinero puede acabar devuelto o parado (auditoría de seguridad del 5.10d, B6).
-    if (await findBlockingSuspension(tx, initiative.organizationId, input.initiativeId)) throw new SelfBoostNotAllowedError(input.initiativeId, 'SUSPENDED', 'la entidad o la campaña están suspendidas');
-    const rejection = selfBoostRejection(initiative, input.expectedAmountCents, now);
-    if (rejection !== null) throw new SelfBoostNotAllowedError(input.initiativeId, rejection, rejection === 'AMOUNT_CHANGED' ? `lo que falta ya no es ${input.expectedAmountCents} céntimos` : rejection);
-
-    if (!profitable && input.acceptLoss !== true) throw new SelfBoostNotAllowedError(input.initiativeId, 'NOT_PROFITABLE', 'a KORUM no le compensa y no se aceptó la pérdida');
-    const amountCents = missingToGoal(initiative.goalCents, initiative.raisedCents);
-    // Una campaña que un contracargo devolvió a recaudar puede necesitar otro Auto-Impulso: cada uno lleva su número.
-    const sequence = (await tx.contribution.count({ where: { initiativeId: input.initiativeId, type: 'SELF_BOOST' } })) + 1;
-    const order = selfBoostOrder(input.initiativeId, sequence);
-    const contribution = await tx.contribution.create({
-      data: {
-        organizationId: initiative.organizationId,
-        initiativeId: input.initiativeId,
-        fiscalYear: spanishFiscalYear(now),
-        type: 'SELF_BOOST',
-        amountCents,
-        // Origen del reparto de la liquidación (ver `self-boost.ts`): es dinero de KORUM, no una compra de nadie.
-        totalChargedCents: amountCents,
-        publiclyDisclosed: input.publiclyDisclosed,
-        paymentMethod: 'PLATFORM',
-        paycometOrder: order,
-        paycometAuthCode: SELF_BOOST_AUTH_CODE,
-        status: 'COMPLETED',
-        createdAt: now
-      },
-      select: { id: true }
-    });
-    const scope = { organizationId: initiative.organizationId, initiativeId: input.initiativeId };
-    await postJournal(tx, {
-      ...scope,
-      idempotencyKey: `selfboost:${order}`,
-      kind: 'SELF_BOOST_INJECTION',
-      description: `Auto-Impulso de KORUM a ${initiative.walletEscrowId}`,
-      contributionId: contribution.id,
-      paycometReference: order,
-      occurredAt: now,
-      createdById: actor.userId,
-      lines: selfBoostLines(scope, amountCents)
-    });
-    // Suma al contador 💛 como cualquier otra aportación (decisión del promotor, 2026-11-12), pero no a ningún curso: KORUM no pertenece a ninguno (Regla 02 §7).
-    await tx.initiative.update({ where: { id: input.initiativeId }, data: { raisedCents: { increment: amountCents }, totalContributions: { increment: 1 } } });
-    // Para la entidad, la meta se completa igual que con cualquier cobro (un cambio del sistema); quién ejecutó el Auto-Impulso queda en el detalle, que solo ve la consola.
-    await markGoalReached(tx, initiative.organizationId, input.initiativeId, now, { triggeredByUserId: actor.userId });
+    await revalidateActor(tx, actor, 'selfboost.arm', now);
+    const initiative = await lockForBoost(tx, initiativeId);
+    if (initiative.organization.archivedAt !== null) throw new SelfBoostNotAllowedError(initiativeId, 'ORG_ARCHIVED', 'la entidad está archivada');
+    const rejection = armRejection(initiative, now);
+    if (rejection !== null) throw new SelfBoostNotAllowedError(initiativeId, rejection, rejection);
+    if (await findBlockingSuspension(tx, initiative.organizationId, initiativeId)) throw new SelfBoostNotAllowedError(initiativeId, 'SUSPENDED', 'la entidad o la campaña están suspendidas');
+    const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: 'FUNDRAISING', selfBoostArmedAt: null }, data: { selfBoostArmedAt: now, selfBoostArmedById: actor.userId } });
+    if (count !== 1) throw new SelfBoostNotAllowedError(initiativeId, 'ALREADY_ARMED', 'ya está armado');
+    const capCents = selfBoostCapCents(initiative);
+    const gapCents = missingToGoal(initiative.goalCents, initiative.raisedCents);
     await tx.auditLog.create({
-      data: {
-        actorType: 'USER',
-        actorUserId: actor.userId,
-        organizationId: initiative.organizationId,
-        action: 'selfboost.executed',
-        targetType: 'Initiative',
-        targetId: String(input.initiativeId),
-        metadataJson: { contributionId: contribution.id, amountCents, publiclyDisclosed: input.publiclyDisclosed, order, profitable, lossAccepted: !profitable }
-      }
+      data: { actorType: 'USER', actorUserId: actor.userId, organizationId: initiative.organizationId, action: 'selfboost.armed', targetType: 'Initiative', targetId: String(initiativeId), metadataJson: { capCents, gapCents } }
     });
-    return { contributionId: contribution.id, amountCents, publiclyDisclosed: input.publiclyDisclosed };
+    return { initiativeId, armed: true, capCents, gapCents };
+  });
+}
+
+/** Desarma el Auto-Impulso mientras la campaña recaude (hasta que la tarea de vencimiento la cierra). También en silencio. */
+export async function disarmSelfBoost(db: Db, actor: VerifiedSuperadminActor, initiativeId: number, now: Date = new Date()): Promise<SelfBoostArmResult> {
+  assertVerifiedSuperadmin(actor, 'selfboost.disarm', now);
+  return inTransaction(db, async (tx) => {
+    await revalidateActor(tx, actor, 'selfboost.disarm', now);
+    const initiative = await lockForBoost(tx, initiativeId);
+    const rejection = disarmRejection(initiative, now);
+    if (rejection !== null) throw new SelfBoostNotAllowedError(initiativeId, rejection, rejection);
+    const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: 'FUNDRAISING', selfBoostArmedAt: { not: null } }, data: { selfBoostArmedAt: null, selfBoostArmedById: null } });
+    if (count !== 1) throw new SelfBoostNotAllowedError(initiativeId, 'NOT_ARMED', 'no está armado');
+    const capCents = selfBoostCapCents(initiative);
+    const gapCents = missingToGoal(initiative.goalCents, initiative.raisedCents);
+    await tx.auditLog.create({
+      data: { actorType: 'USER', actorUserId: actor.userId, organizationId: initiative.organizationId, action: 'selfboost.disarmed', targetType: 'Initiative', targetId: String(initiativeId), metadataJson: { capCents, gapCents } }
+    });
+    return { initiativeId, armed: false, capCents, gapCents };
   });
 }
 

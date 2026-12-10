@@ -38,7 +38,8 @@ export interface HeldSale {
 export function heldMaintenanceCents(sale: HeldSale, raisedCents: number = sale.raisedCents): number {
   const published = publishedMaintenanceCents(sale);
   if (sale.ticketSubtype === 'VOUCHER') return raisedCents > 0 ? voucherSaleMaintenanceCents(published, sale) : 0;
-  return isGoalMet({ ...sale, raisedCents }) ? published : heldEventMaintenanceCents(published, raisedCents, sale.goalCents);
+  // Una taquilla nunca lleva Auto-Impulso (decisión 33): sin bonificación.
+  return isGoalMet({ ...sale, raisedCents, selfBoostCents: 0 }) ? published : heldEventMaintenanceCents(published, raisedCents, sale.goalCents);
 }
 
 export async function syncHeldEvent(tx: Db, initiativeId: number, at: Date): Promise<void> {

@@ -65,6 +65,11 @@ export const payoutInitiativeSchema = z.object({ initiativeId }).strict();
 export interface PayoutFiguresInput extends Omit<SurplusInput, 'raisedCents' | 'absorbsGatewayCostByKorum'> {
   raisedCents: number;
   bracketFeeCents: number;
+  /**
+   * Bonificación comercial del Auto-Impulso aplicada al cerrar la campaña (Sprint 5.21, decisión 81), con el IVA dentro: KORUM la descuenta de su comisión,
+   * así que retiene `bracketFeeCents − selfBoostCents`. Obligatoria, para que ningún llamador la olvide (0 si no hay).
+   */
+  selfBoostCents: number;
   maintFeeCents: number;
   gatewayFeeCents: number;
   absorbsGatewayCostByKorum: boolean;
@@ -89,8 +94,13 @@ export const NO_DEBT: DebtCollectionInput = Object.freeze({ rules: DEFAULT_DEBT_
 
 export interface PayoutFigures {
   netPaidCents: number;
-  /** Comisión de KORUM: tramo y mantenimiento de la meta y, desde el Sprint 5.17b, la comisión de la reserva adicional del proyecto. */
+  /**
+   * Comisión de KORUM: tramo y mantenimiento de la meta y, desde el Sprint 5.17b, la comisión de la reserva adicional del proyecto; desde el Sprint 5.21, ya
+   * rebajada en la bonificación del Auto-Impulso (`selfBoostCents`). Es lo que se firma.
+   */
   korumFeeSettledCents: number;
+  /** La bonificación del Auto-Impulso que ya descuenta `korumFeeSettledCents` (decisión 81): la comisión entera es la suma de las dos. */
+  selfBoostCents: number;
   gatewayInGoalCents: number;
   /** Reserva adicional del proyecto (lo recaudado por encima de la meta) con su comisión y el coste real de su pasarela (decisiones 68 y 128). */
   surplus: SurplusFigures;
@@ -103,11 +113,16 @@ export interface PayoutFigures {
 /**
  * Neto para la entidad = recaudado − (tramo + mantenimiento) − pasarela incluida en la meta − (comisión + pasarela de la reserva adicional). Hasta el Sprint 5.17b
  * el excedente era íntegro de la entidad; desde la decisión 68 lleva el coste real de la pasarela de esos cobros y la comisión de la campaña (`surplusFigures`).
+ * Desde el Sprint 5.21 (decisión 81), el tramo va rebajado en la bonificación del Auto-Impulso: lo recaudado es la meta menos la bonificación y la entidad recibe
+ * lo mismo que si las familias hubieran llegado.
  */
 export function payoutFigures(initiative: PayoutFiguresInput): PayoutFigures {
+  if (!Number.isSafeInteger(initiative.selfBoostCents) || initiative.selfBoostCents < 0 || initiative.selfBoostCents > initiative.bracketFeeCents) {
+    throw new RangeError(`La bonificación del Auto-Impulso (${initiative.selfBoostCents}) tiene que estar entre 0 y la comisión de la campaña (${initiative.bracketFeeCents}).`);
+  }
   const gatewayInGoalCents = initiative.absorbsGatewayCostByKorum ? 0 : initiative.gatewayFeeCents;
   const surplus = surplusFigures(initiative);
-  const korumFeeSettledCents = initiative.bracketFeeCents + initiative.maintFeeCents + surplus.surplusFeeCents;
+  const korumFeeSettledCents = initiative.bracketFeeCents - initiative.selfBoostCents + initiative.maintFeeCents + surplus.surplusFeeCents;
   const beforeCharge = initiative.raisedCents - korumFeeSettledCents - gatewayInGoalCents - surplus.surplusGatewayCents;
   // El cargo se cobra de lo que queda tras la comisión de KORUM; lo que no alcanza es deuda (nunca deja el neto en negativo por sí solo).
   const { deductedCents, debtCents } = settleEntityCharge(initiative.entityChargeCents, beforeCharge);
@@ -116,6 +131,7 @@ export function payoutFigures(initiative: PayoutFiguresInput): PayoutFigures {
   return {
     netPaidCents: beforeCharge - deductedCents - debt.collectedCents,
     korumFeeSettledCents,
+    selfBoostCents: initiative.selfBoostCents,
     gatewayInGoalCents,
     surplus,
     entityCharge: { totalCents: initiative.entityChargeCents, deductedCents, debtCents },

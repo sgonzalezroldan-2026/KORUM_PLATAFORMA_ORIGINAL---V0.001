@@ -1,5 +1,4 @@
 import { releaseInitiativeQuotas } from '@/core/finance/quota-reservation';
-import { returnSelfBoostToKorum } from '@/core/finance/self-boost-return';
 import { notifySigners } from '@/core/jobs/notify';
 import {
   cancelEventSchema,
@@ -95,9 +94,7 @@ export async function cancelEvent(db: KorumPrismaClient, actor: SessionActor, or
 export async function cancelEventInTx(tx: Db, initiativeId: number, organizationId: string, input: { actorUserId: string | null; now: Date; reason: 'EVENT_CANCELLED' | 'SUSPENSION_REFUND' }): Promise<EventChangeReceipt> {
   const { now } = input;
   const event = await lockEvent(tx, initiativeId);
-  // El Auto-Impulso no es de ninguna persona: vuelve a KORUM antes de devolver lo de quienes compraron (como al vencer una campaña).
-  const selfBoostReturnedCents = await returnSelfBoostToKorum(tx, initiativeId, now, input.reason);
-  const raisedCents = event.raisedCents - selfBoostReturnedCents;
+  const raisedCents = event.raisedCents;
   const withSales = raisedCents > 0 || event.ticketsSold > 0;
   const to = withSales ? 'REFUNDING' : 'CANCELLED';
   const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: event.status }, data: { status: to, gatePinHash: null, gatePinExpiresAt: null } });
@@ -115,7 +112,7 @@ export async function cancelEventInTx(tx: Db, initiativeId: number, organization
       action: 'event.cancelled',
       targetType: 'Initiative',
       targetId: String(initiativeId),
-      metadataJson: { ticketsSold: event.ticketsSold, raisedCents, selfBoostReturnedCents, ...(input.reason === 'SUSPENSION_REFUND' ? { bySuspension: true } : {}) }
+      metadataJson: { ticketsSold: event.ticketsSold, raisedCents, ...(input.reason === 'SUSPENSION_REFUND' ? { bySuspension: true } : {}) }
     }
   });
   await notifySigners(tx, organizationId, 'event.changed', `${initiativeId}:cancel`, { initiativeId, change: 'CANCELLED', ticketsSold: event.ticketsSold });
@@ -136,7 +133,8 @@ export async function rescheduleEvent(db: KorumPrismaClient, actor: SessionActor
     if ('problem' in chosen) throw new EventScheduleError(chosen.problem);
     const { newDate } = chosen;
     const refundUntil = rescheduleRefundUntil(now);
-    const to = statusAfterReschedule(isGoalMet(event));
+    // Un evento nunca lleva Auto-Impulso (decisión 33): sin bonificación.
+    const to = statusAfterReschedule(isGoalMet({ ...event, selfBoostCents: 0 }));
     const pinExpiresAt = event.gatePinHash ? gatePinExpiry(newDate) : null;
     await tx.initiative.update({
       where: { id: event.id },

@@ -442,7 +442,11 @@
       "closedEarly": "Una persona signant ha tancat «{initiative}» abans de la seva data. Ja no admet pagaments.",
       "closedAtDate": "«{initiative}» ha arribat a la seva data de tancament amb la meta aconseguida. Ja no admet pagaments.",
       "closedRaised": "Ha reunit {raised} dels {goal} de la seva meta.",
-      "payoutCta": "Anar a Liquidacions"
+      "payoutCta": "Anar a Liquidacions",
+      "selfBoostSubject": "Sorpresa! «{initiative}» s’ha aconseguit: ja podeu liquidar",
+      "closedWithSelfBoost": "«{initiative}» ha arribat a la seva data de tancament i KORUM ha completat el que faltava per a la meta. Ja no admet pagaments.",
+      "selfBoostRaised": "Les aportacions van reunir {raised} dels {goal} de la meta. Els {boost} que faltaven els cobreix KORUM cobrant menys comissió, com una bonificació comercial: en liquidar rebreu el mateix que si s’hagués arribat a la meta amb aportacions.",
+      "selfBoostInvoice": "A la factura de la liquidació veureu la comissió de KORUM sencera i, a sota, en negatiu, «Bonificació comercial de KORUM sobre la seva comissió (Autoimpuls)», amb l’IVA només sobre el que queda. No és una donació ni una aportació: no entra a la guardiola ni suma al que s’ha recaptat."
     },
     "expired": {
       "subject": "«{initiative}» ha reunit {raised}: decidiu què fer",
@@ -1051,7 +1055,10 @@
         "next": "Els diners continuen a la guardiola de la iniciativa a PAYCOMET fins que {organization} signi la liquidació. Quan estigui feta, t’ensenyarem l’Abans i el Després.",
         "cta": "Compartir la fita",
         "nextSettled": "{organization} ja ha signat la liquidació i els diners han sortit de la guardiola de la iniciativa cap al projecte. Ben aviat t’ensenyarem l’Abans i el Després.",
-        "stillOpen": "La campanya continua oberta fins al {date} (hora d’Espanya): si algú més s’hi vol sumar, el que aporti anirà a la reserva addicional del projecte."
+        "stillOpen": "La campanya continua oberta fins al {date} (hora d’Espanya): si algú més s’hi vol sumar, el que aporti anirà a la reserva addicional del projecte.",
+        "selfBoost": "La plataforma KORUM també ha ajudat a aconseguir el repte. Gràcies a tu i a tota la comunitat!",
+        "preheaderBoosted": "{organization} ha aconseguit la seva meta amb la teva ajuda i la de tota la comunitat.",
+        "bodyBoosted": "«{initiative}» de {organization} ha aconseguit la seva meta. S’hi {count, plural, one {ha sumat una aportació: la teva} other {han sumat # aportacions, i una és la teva}}. Gràcies!"
       },
       "photos": {
         "subject": "Mireu com ha quedat: «{initiative}»",
@@ -5268,7 +5275,8 @@
         "gateway": "Passarel·la de pagament",
         "net": "Per al projecte",
         "entityCharge": "Càrrec per devolucions",
-        "debtCollected": "Deute amb KORUM"
+        "debtCollected": "Deute amb KORUM",
+        "selfBoost": "Bonificació comercial de KORUM sobre la seva comissió (Autoimpuls)"
       },
       "window": "Liquideu-la abans del {date} ({days, plural, one {queda # dia} other {queden # dies}}): PAYCOMET només pot enviar els diners durant els 90 dies següents al primer cobrament.",
       "blockersLabel": "El que falta abans de liquidar",
@@ -5806,7 +5814,8 @@
           "refresh": "Tornar a mirar",
           "back": "Tornar a Liquidacions"
         }
-      }
+      },
+      "selfBoost": "KORUM va completar la meta rebaixant la seva comissió en {amount}: és una bonificació comercial, no una aportació a la guardiola. El projecte rep el mateix que si les famílies haguessin arribat al 100 %, i la factura de KORUM porta la comissió sencera i la bonificació en negatiu."
     },
     "expired": {
       "metaTitle": "Campanyes vençudes",
@@ -6566,7 +6575,7 @@
       "sourcesTotal": "Total de les 6 fonts",
       "cost": {
         "gateway": "Cost de passarel·la assumit (la que KORUM cobreix i, en el que s’ha publicat amb l’IVA a dins, l’IVA de la línia que reté)",
-        "autoBoost": "Autoimpuls aportat per KORUM",
+        "autoBoost": "Autoimpuls aportat a la guardiola (sistema anterior)",
         "chargebacks": "Contracàrrecs assumits",
         "refundFees": "Cost de PAYCOMET per retornar",
         "debtWriteOffs": "Deutes d’entitats que no es cobren",
@@ -6656,9 +6665,10 @@
     },
     "diagnosis": {
       "negative": "🚨 Perill de retorn negatiu! ({net}) · Ajustar preus",
-      "boost": "💎 Autoimpuls rendible! Aportar {missing} ➔ Retorn +{profit}",
+      "boost": "💎 Autoimpuls rendible! Bonificar {missing} ➔ Retorn +{profit}",
       "complete": "✅ 100 % assolida",
-      "missing": "Falten {missing}: completar-los {sign, select, gain {deixaria a KORUM +{profit}} loss {costaria a KORUM {profit} més del que guanya} other {no canviaria res per a KORUM}}"
+      "missing": "Falten {missing}: completar-los {sign, select, gain {deixaria a KORUM +{profit}} loss {costaria a KORUM {profit} més del que guanya} other {no canviaria res per a KORUM}}",
+      "missingOverCap": "Falten {missing}: {noRoom, select, true {la comissió d’aquesta campanya no deixa marge per a l’Autoimpuls} other {supera el límit de l’Autoimpuls ({cap})}}"
     },
     "alerts": {
       "resolve": "Marca com a resolta",
@@ -7065,47 +7075,36 @@
       "missing": "Falta per arribar al 100 %",
       "netAt100": "Net de KORUM en completar-se la meta (sense IVA)",
       "assumedGatewayVat": "D’aquest net, IVA de la línia de PAYCOMET que assumeix KORUM (no encén l’alerta)",
-      "returnAfterBoost": "Retorn després d’aportar el que falta",
-      "returnHint": "El retorn compta, sense IVA, el que ja s’ha cobrat més la comissió de trams i el manteniment que es liquiden en completar la meta, menys la passarel·la que KORUM cobreix i, en el que s’ha publicat amb l’IVA a dins, l’IVA de la línia de la passarel·la, que assumeix KORUM. No compta res de projectat ni el fee de patrocini ja cobrat, que KORUM conserva aporti o no.",
-      "recoverableNote": "Ja hi ha un Autoimpuls anterior de {amount} en aquesta campanya. Si la campanya no s’aconsegueix, torna a KORUM; si aportes ara i la completes, ja no torna. Per això es resta del retorn.",
-      "previousTitle": "Autoimpulsos ja aportats",
-      "previousItem": "{amount} el {date} · {visibility}",
-      "visibilityShort": {
-        "SHOW": "mostrat en públic",
-        "HIDE": "no mostrat en públic"
-      },
+      "returnAfterBoost": "Retorn si es bonifica el que falta",
+      "returnHint": "El retorn compta, sense IVA, el que ja s’ha cobrat més la comissió de trams rebaixada en el que falta i el manteniment que es liquiden en tancar, menys la passarel·la que KORUM cobreix i, en el que s’ha publicat amb l’IVA a dins, l’IVA de la línia de la passarel·la, que assumeix KORUM. No compta res de projectat ni el fee de patrocini ja cobrat, que KORUM conserva tant si hi ha bonificació com si no.",
+      "previousTitle": "Autoimpulsos aportats a la guardiola (sistema anterior)",
+      "previousItem": "{amount} el {date}",
       "reauthLink": "Torna a verificar la meva identitat",
       "boost": {
         "title": "Autoimpuls de KORUM",
-        "titleProfitable": "Autoimpuls rendible: completar la meta amb diners de KORUM",
-        "visibilityLegend": "Es mostra aquest Autoimpuls en públic?",
-        "visibility": {
-          "SHOW": "Mostra’l en públic: la fitxa dirà, sense import, que la plataforma KORUM ha ajudat a aconseguir el repte",
-          "HIDE": "No el mostris en públic: la fitxa només dirà que s’ha assolit la meta"
-        },
-        "visibilityHint": "Es decideix en cada execució. Preseleccionat: el valor que fixen els ajustos de la plataforma. Si es mostra, la fitxa diu, sense import, que la plataforma KORUM també ha aportat. En els dos casos l’Autoimpuls queda assentat al llibre major i suma com qualsevol aportació (també +1 al comptador 💛), però no compta per al repte de cap curs.",
-        "start": "Aporta {amount} des de KORUM i completa la meta",
-        "confirmTitle": "Confirma l’Autoimpuls",
-        "confirmText": "KORUM aportarà {amount} dels seus diners i la iniciativa passarà a «meta assolida». Quedarà {visibility}. No es pot desfer.",
-        "confirm": "Sí, aporta {amount}",
-        "running": "Aportant…",
-        "cancel": "Cancel·la",
-        "done": "Autoimpuls aportat: {amount}. La iniciativa ha arribat al 100 %.",
+        "titleProfitable": "Autoimpuls rendible: completar la meta amb una bonificació sobre la comissió",
+        "start": "Armar l’Autoimpuls",
+        "confirmTitle": "Confirma que l’armes",
+        "confirmText": "En tancar la campanya en la seva data, KORUM rebaixarà de la seva comissió el que falti, fins a {cap}. Ningú no ho veurà abans. Pots desarmar-lo mentre recapti.",
+        "confirm": "Sí, armar-lo",
+        "running": "Desant…",
+        "cancel": "Cancel·lar",
         "problem": {
-          "FAILED": "No s’ha pogut aportar. Revisa la fitxa i torna-ho a provar.",
-          "AMOUNT_CHANGED": "El que falta ha canviat mentre miraves la fitxa (ha arribat una altra aportació). No s’ha gastat res: revisa la xifra nova.",
-          "NOT_ALLOWED": "Aquesta iniciativa ja no pot rebre un Autoimpuls (ja no recapta, ha passat la data límit, ja és completa o està suspesa).",
-          "REAUTH_REQUIRED": "Per gastar diners de KORUM cal que tornis a posar el teu codi de verificació.",
-          "FORBIDDEN": "No tens permís per fer això.",
+          "FAILED": "No s’ha pogut desar. Revisa la fitxa i torna-ho a provar.",
+          "NOT_ALLOWED": "Aquesta campanya ja no admet aquest canvi (ja no recapta, ha passat la seva data, està suspesa, dona un retorn negatiu o algú ho ha canviat alhora). S’ha recarregat la fitxa.",
+          "REAUTH_REQUIRED": "Per decidir una bonificació sobre la comissió de KORUM cal que tornis a posar el teu codi de verificació.",
           "INVALID": "No s’ha pogut llegir la petició. Tanca la fitxa i torna-la a obrir.",
-          "NOT_PROFITABLE": "A KORUM no li compensa aportar a aquesta iniciativa i no has acceptat la pèrdua. Revisa la fitxa i marca la casella si vols aportar igualment."
+          "NO_ROOM": "La comissió d’aquesta campanya no deixa marge per a una bonificació. No s’ha armat res."
         },
-        "acceptLoss": "A KORUM no li compensa aportar: el retorn després d’aportar és de {profit}. Entenc que perdrà aquests diners i vull aportar igualment.",
-        "lossTitle": "Última comprovació: aquesta aportació no compensa KORUM",
-        "lossText": "Gastaràs {amount} de KORUM i, tot i així, aquesta iniciativa deixarà una pèrdua de {loss}. Aquests diners no es recuperen. No es pot desfer.",
-        "lossTextZero": "Gastaràs {amount} de KORUM i aquesta iniciativa no deixarà cap benefici. Aquests diners no es recuperen. No es pot desfer.",
-        "lossConfirm": "Sí, aporta {amount} encara que no compensi",
-        "lossBack": "No, torna"
+        "explain": "Armar-lo no mou diners ni es veu enlloc: ni a la fitxa ni al tauler de l’entitat. En tancar la campanya en la seva data, si a les famílies els falta alguna cosa i hi cap dins del topall, KORUM la completa amb una bonificació comercial sobre la seva comissió (mai una aportació a la guardiola) i s’avisa com una sorpresa. Si arriben al 100 %, o el que falta passa del topall, no s’aplica res.",
+        "cap": "Topall de la bonificació",
+        "gap": "Falta ara",
+        "overCap": "Ara el que falta passa del topall: si continua així en tancar, la campanya vencerà com qualsevol altra.",
+        "armedSince": "Armat des del {date}. Es decideix sol en tancar la campanya.",
+        "applied": "Bonificació aplicada en tancar: {amount} sobre la comissió de KORUM, el {date}.",
+        "disarm": "Desarmar l’Autoimpuls",
+        "armedDone": "Autoimpuls armat, amb un topall de {cap}. Es decidirà sol en tancar la campanya.",
+        "disarmedDone": "Autoimpuls desarmat. En tancar, la campanya seguirà el seu curs normal."
       },
       "fix": {
         "button": "Corregeix les tarifes amb 1 clic",
@@ -7159,7 +7158,8 @@
           "PAYOUT_REQUESTED": "Ja s’ha demanat la liquidació d’aquesta campanya: ja no es pot canviar.",
           "STALE": "Una altra persona ho ha canviat mentrestant: et mostrem com està ara. Revisa-ho abans de tornar-ho a canviar.",
           "REAUTH_REQUIRED": "Per seguretat, torna a passar el segon factor.",
-          "FAILED": "No s’ha pogut desar. Torna-ho a provar."
+          "FAILED": "No s’ha pogut desar. Torna-ho a provar.",
+          "SELF_BOOST_APPLIED": "KORUM ja va completar aquesta campanya en tancar amb la bonificació de l’Autoimpuls, el límit de la qual depèn de qui paga la passarel·la: ja no es pot canviar."
         },
         "statusNoPayout": "Aquesta campanya no es liquidarà: s’ha retornat o cancel·lat, així que no hi ha passarel·la per retenir ni per cobrir."
       }
@@ -8221,7 +8221,6 @@
         "email": "Correu",
         "facturacion": "Facturació",
         "hucha": "Mi Hucha",
-        "autoimpulso": "Autoimpuls",
         "seo": "Cercadors",
         "textos": "Textos legals",
         "limites": "Límits",
@@ -8245,10 +8244,6 @@
         "hucha": {
           "title": "Mi Hucha",
           "hint": "Com participen les famílies amb Mi Hucha. KORUM mai no guarda saldo propi."
-        },
-        "autoimpulso": {
-          "title": "Autoimpuls",
-          "hint": "Quina opció apareix marcada en executar un Autoimpuls. La decisió final es pren en cada execució."
         },
         "seo": {
           "title": "Cercadors i assistents d’IA",
@@ -8386,14 +8381,6 @@
         "hucha_walletProvider": {
           "label": "Entitat que custodia el saldo",
           "help": "Només per al moneder amb saldo: nom de l’entitat autoritzada."
-        },
-        "autoBoost_publicDisclosureDefault": {
-          "label": "Avís públic per defecte",
-          "help": "Si la fitxa diu, sense import, que la plataforma KORUM també ha aportat.",
-          "options": {
-            "SHOW": "Mostrar l’avís",
-            "HIDE": "No mostrar-lo"
-          }
         },
         "seo_aiCrawlers": {
           "label": "Rastrejadors d’IA"
@@ -9715,11 +9702,14 @@
       "matching": "Matching 2x actiu: la teva aportació es duplica mentre quedi bossa.",
       "matchingBy": "Gràcies a {sponsor}, la teva aportació es duplica mentre quedi bossa.",
       "goal": "Meta: {goal} ({pct} %)",
+      "goalPlain": "Meta: {goal}",
       "ticketsOf": "{sold} / {max}",
       "ticketsAvailable": "Disponibles: {count}",
       "contributionsDone": "{count, plural, one {# aportació feta} other {# aportacions fetes}}",
       "completedFull": "Completada al 100 %",
       "closed": "100 % aconseguit! Aportacions tancades",
+      "goalMet": "Meta aconseguida",
+      "closedGoalMet": "Meta aconseguida! Aportacions tancades",
       "ticketsSoldOut": "Aforament complet! Entrades exhaurides",
       "ticketsHeading": "Informació de taquilla digital",
       "ticketLines": {
@@ -9768,7 +9758,7 @@
         "noProduct": "Aportar sense producte"
       },
       "contributionsClosed": "Aquesta iniciativa ja no admet aportacions",
-      "selfBoost": "La plataforma KORUM també ha aportat i ha ajudat a aconseguir el repte.",
+      "selfBoost": "La plataforma KORUM també ha ajudat a aconseguir el repte.",
       "ticketSalesClosed": "La venda d’entrades d’aquest esdeveniment ha acabat",
       "voucherSalesClosed": "La venda de vals ha acabat",
       "vouchersSoldOut": "Vals esgotats. Gràcies per voler sumar!",
@@ -11632,7 +11622,8 @@
       "DEADLINE_WITH_GOAL": "va arribar a la seva data amb la meta aconseguida",
       "CLOSED_EARLY_BY_ENTITY": "l’entitat la va tancar abans de la seva data",
       "CLOSED_BY_CHARGE": "la plataforma la va tancar: el càrrec per les devolucions que va provocar l’entitat es va endur tot el que quedava",
-      "CLOSED_BY_DEBT": "la plataforma la va tancar: el deute de l’entitat amb KORUM es va endur tot el que quedava"
+      "CLOSED_BY_DEBT": "la plataforma la va tancar: el deute de l’entitat amb KORUM es va endur tot el que quedava",
+      "DEADLINE_WITH_SELF_BOOST": "va arribar a la seva data i KORUM va completar la meta amb una bonificació sobre la seva comissió"
     },
     "actions": {
       "tenant": {
@@ -11854,7 +11845,12 @@
         "refund_notice_repeated": "Avís de devolució repetit, per revisar a mà"
       },
       "selfboost": {
-        "executed": "Autoimpuls de KORUM executat"
+        "executed": "Autoimpuls de KORUM aportat a la guardiola (sistema anterior)",
+        "armed": "Autoimpuls de KORUM armat (només KORUM)",
+        "disarmed": "Autoimpuls de KORUM desarmat (només KORUM)",
+        "applied": "KORUM va completar la meta amb una bonificació comercial sobre la seva comissió (Autoimpuls)",
+        "not_applied": "Autoimpuls armat sense aplicar en tancar (només KORUM)",
+        "withdrawn": "Bonificació de l’Autoimpuls retirada: la campanya ja no estava aconseguida"
       },
       "invoice": {
         "issued": "Factura emesa",
@@ -12165,7 +12161,8 @@
         "entityChargeTotal": "Total del càrrec, amb IVA",
         "entityChargeDeductedAtPayout": "Descomptat de la liquidació",
         "entityChargeDebt": "Queda com a deute de l’entitat",
-        "entityChargeDebtOutstanding": "El que queda avui d’aquest deute"
+        "entityChargeDebtOutstanding": "El que queda avui d’aquest deute",
+        "selfBoost": "Bonificació comercial de KORUM sobre la seva comissió (Autoimpuls)"
       },
       "values": {
         "numbered": "núm. {id} · {name}",
@@ -12799,7 +12796,8 @@
       "REFUNDED_GATEWAY_FEE": "Cost de la passarel·la de pagament (PAYCOMET) del que s’ha retornat",
       "REFUND_COST": "Cost de les devolucions (PAYCOMET)",
       "CHARGEBACK_FEE": "Comissió de PAYCOMET per una retrocessió",
-      "KORUM_SERVICE": "Servei de KORUM"
+      "KORUM_SERVICE": "Servei de KORUM",
+      "SELF_BOOST_DISCOUNT": "Bonificació comercial de KORUM sobre la seva comissió (Autoimpuls)"
     },
     "totals": "Totals",
     "base": "Base imposable",

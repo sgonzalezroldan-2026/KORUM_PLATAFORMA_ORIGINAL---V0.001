@@ -1,5 +1,6 @@
 import { getAccountBalance } from '@/core/finance/ledger-balances';
 import type { JournalLine } from '@/core/finance/ledger-accounts';
+import { isGoalMet } from '@/core/ticketing/ticket-goal';
 import type { Db } from '@/lib/db';
 import { isFailedInitiative, lockInitiatives, payoutSettled } from '@/services/sponsors/sponsor-money';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
@@ -99,13 +100,20 @@ export async function applyMovedUndo(tx: Db, undo: MovedUndo, at: Date): Promise
     const initiative = await tx.initiative.update({
       where: { id: initiativeId },
       data: { raisedCents: { decrement: cents }, totalContributions: { decrement: 1 } },
-      select: { organizationId: true, status: true, raisedCents: true, goalCents: true }
+      select: { organizationId: true, status: true, format: true, raisedCents: true, goalCents: true, selfBoostCents: true, ticketsSold: true, ticketMax: true }
     });
-    // Como con cualquier aportación deshecha: si una campaña de presupuesto sin liquidar baja de su meta, vuelve a recaudar.
-    if (initiative.status === 'GOAL_REACHED' && initiative.raisedCents < initiative.goalCents) {
+    // Como con cualquier aportación deshecha: si una campaña de presupuesto sin liquidar baja de su meta, vuelve a recaudar. La meta cuenta la bonificación
+    // del Auto-Impulso aplicada al cerrar (Sprint 5.21): con ella, lo recaudado ya estaba por debajo de la meta y solo reabre si lo que falta ahora es más.
+    if (initiative.status === 'GOAL_REACHED' && !isGoalMet(initiative)) {
       // Una campaña que la entidad cerró antes de tiempo (Sprint 5.17b) vuelve a admitir pagos hasta su fecha: se borra el cierre anticipado, como en `removeFromInitiative`.
-      await tx.initiative.update({ where: { id: initiativeId }, data: { status: 'FUNDRAISING', stepIndex: 4, closedEarlyAt: null, closedEarlyById: null } });
+      // La bonificación se quita, como en `removeFromInitiative`: era lo que faltaba entonces, y el cierre siguiente la vuelve a calcular si sigue armado.
+      await tx.initiative.update({ where: { id: initiativeId }, data: { status: 'FUNDRAISING', stepIndex: 4, closedEarlyAt: null, closedEarlyById: null, selfBoostCents: 0, selfBoostAppliedAt: null } });
       await recordStatusChange(tx, { initiativeId, organizationId: initiative.organizationId, from: 'GOAL_REACHED', to: 'FUNDRAISING', reason: 'REOPENED_BY_REVERSAL' });
+      if (initiative.selfBoostCents > 0) {
+        await tx.auditLog.create({
+          data: { actorType: 'SYSTEM', organizationId: initiative.organizationId, action: 'selfboost.withdrawn', targetType: 'Initiative', targetId: String(initiativeId), metadataJson: { amountCents: initiative.selfBoostCents, raisedCents: initiative.raisedCents, goalCents: initiative.goalCents } }
+        });
+      }
     }
   }
 }

@@ -77,7 +77,7 @@ test('la pantalla enseña los bloques, los secretos son de solo escritura y «Pr
   await page.getByTestId('nav-settings').click();
   await server(page).toHaveURL(/\/admin\/ajustes$/);
   await server(page.getByRole('heading', { level: 1, name: 'Ajustes de la plataforma' })).toBeVisible();
-  for (const id of ['pagos', 'email', 'facturacion', 'hucha', 'autoimpulso', 'seo', 'textos', 'limites', 'equipo', 'seguridad', 'historial']) await expect(page.getByTestId(`block-${id}`)).toBeVisible();
+  for (const id of ['pagos', 'email', 'facturacion', 'hucha', 'seo', 'textos', 'limites', 'equipo', 'seguridad', 'historial']) await expect(page.getByTestId(`block-${id}`)).toBeVisible();
 
   // El modo de cobros lo fija el servidor y se dice con texto; con el simulador no avisa de la IP.
   await expect(page.getByTestId('paycomet-mode')).toContainText('Modo de cobros: simulador.');

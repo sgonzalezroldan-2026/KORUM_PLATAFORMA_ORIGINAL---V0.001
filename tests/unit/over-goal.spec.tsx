@@ -148,6 +148,7 @@ const row = (overrides: Partial<InitiativeRow> = {}): InitiativeRow => ({
   totalContributions: 120,
   showPublicBreakdown: true,
   matchingPoolRemainingCents: 20_000,
+  selfBoostCents: 0,
   matchingSponsorName: 'Ferretería Sol',
   ticketSubtype: null,
   ticketPriceCents: null,

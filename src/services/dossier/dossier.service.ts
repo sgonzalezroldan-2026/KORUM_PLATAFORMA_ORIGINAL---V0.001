@@ -163,7 +163,7 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
     where: { id: payoutId },
     select: {
       id: true, destinationType: true, beneficiaryName: true, beneficiaryIbanLast4: true, beneficiaryIbanBank: true, providerInvoiceFileId: true, purposeConfirmedAt: true, autoDeliveredAt: true, closedByChargeAt: true, closedByDebtAt: true, debtCollectedCents: true, netPaidCents: true, korumFeeSettledCents: true,
-      status: true, createdAt: true, approvedAt: true, executedAt: true, cancelledAt: true, cancelReason: true
+      status: true, createdAt: true, approvedAt: true, executedAt: true, cancelledAt: true, cancelReason: true, initiative: { select: { selfBoostCents: true } }
     }
   });
   const summary = await db.escrowPayoutSplit.groupBy({ by: ['status'], where: { payoutId }, _count: { _all: true }, _sum: { amountCents: true } });
@@ -181,7 +181,7 @@ async function loadPayout(db: Db, scope: DossierScope, payoutId: number): Promis
   return {
     id: row.id, destinationType: row.destinationType, beneficiaryName: row.beneficiaryName,
     iban: row.beneficiaryIbanLast4 ? { bank: row.beneficiaryIbanBank, last4: row.beneficiaryIbanLast4 } : null,
-    hasProviderInvoice: row.providerInvoiceFileId !== null, purposeConfirmedAt: row.purposeConfirmedAt, autoDeliveredAt: row.autoDeliveredAt, closedByChargeAt: row.closedByChargeAt, closedByDebtAt: row.closedByDebtAt, entityChargeDeductedCents, debtCollectedCents: row.debtCollectedCents, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, status: row.status, createdAt: row.createdAt,
+    hasProviderInvoice: row.providerInvoiceFileId !== null, purposeConfirmedAt: row.purposeConfirmedAt, autoDeliveredAt: row.autoDeliveredAt, closedByChargeAt: row.closedByChargeAt, closedByDebtAt: row.closedByDebtAt, entityChargeDeductedCents, debtCollectedCents: row.debtCollectedCents, netPaidCents: row.netPaidCents, korumFeeSettledCents: row.korumFeeSettledCents, selfBoostCents: payoutHasLeft(row.status) ? row.initiative.selfBoostCents : 0, status: row.status, createdAt: row.createdAt,
     approvedAt: row.approvedAt, executedAt: row.executedAt, escrowOutCents,
     cancelledAt: row.cancelledAt,
     cancelReason: row.cancelReason === 'CAMPAIGN_REFUNDED' || row.cancelReason === 'CAMPAIGN_CANCELLED' ? row.cancelReason : null,

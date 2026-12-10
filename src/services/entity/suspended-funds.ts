@@ -1,5 +1,4 @@
 import { releaseInitiativeQuotas } from '@/core/finance/quota-reservation';
-import { returnSelfBoostToKorum } from '@/core/finance/self-boost-return';
 import { revokeOpenChallenges } from '@/core/security/double-check-email';
 import type { Db } from '@/lib/db';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
@@ -93,7 +92,7 @@ export async function refundSuspendedInitiativeInTx(tx: Db, initiativeId: number
   await tx.initiative.updateMany({ where: { id: initiativeId }, data: { ticketsHeld: { increment: 0 } } });
   const initiative = await tx.initiative.findUniqueOrThrow({
     where: { id: initiativeId },
-    select: { id: true, organizationId: true, format: true, ticketSubtype: true, status: true, raisedCents: true, voucherCancelledAt: true, voucherValidUntil: true, payout: { select: { id: true, status: true } } }
+    select: { id: true, organizationId: true, format: true, ticketSubtype: true, status: true, raisedCents: true, selfBoostCents: true, voucherCancelledAt: true, voucherValidUntil: true, payout: { select: { id: true, status: true } } }
   });
   if (payoutHasLeft(initiative.payout?.status)) throw new SuspendedFundsError('ALREADY_SETTLED');
   if (!(REFUNDABLE_SUSPENDED_STATUSES as readonly string[]).includes(initiative.status)) return 'UNCHANGED';
@@ -114,13 +113,17 @@ export async function refundSuspendedInitiativeInTx(tx: Db, initiativeId: number
   }
 
   // Campaña de presupuesto.
-  const selfBoostReturnedCents = await returnSelfBoostToKorum(tx, initiativeId, now, 'SUSPENSION_REFUND');
-  const raisedCents = initiative.raisedCents - selfBoostReturnedCents;
   const paid = await tx.contribution.count({ where: { initiativeId, status: { in: ['COMPLETED', 'REFUND_PENDING'] }, type: { not: 'SELF_BOOST' } } });
-  const to = raisedCents > 0 || paid > 0 ? 'REFUNDING' : 'CANCELLED';
-  const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: initiative.status }, data: { status: to } });
+  const to = initiative.raisedCents > 0 || paid > 0 ? 'REFUNDING' : 'CANCELLED';
+  // Ya no se consigue: la bonificación del Auto-Impulso aplicada al cerrar (Sprint 5.21, decisión 239), si la tenía, se quita (no hay comisión que bonificar).
+  const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: initiative.status }, data: { status: to, selfBoostCents: 0, selfBoostAppliedAt: null } });
   if (count !== 1) throw new SuspendedFundsError('NOT_REFUNDABLE');
   await recordStatusChange(tx, { initiativeId, organizationId, from: initiative.status as 'FUNDRAISING' | 'GOAL_REACHED' | 'EXPIRED', to, reason: 'SUSPENSION_REFUND', actorUserId });
+  if (initiative.selfBoostCents > 0) {
+    await tx.auditLog.create({
+      data: { actorType: actorUserId ? 'USER' : 'SYSTEM', actorUserId, organizationId, action: 'selfboost.withdrawn', targetType: 'Initiative', targetId: String(initiativeId), metadataJson: { amountCents: initiative.selfBoostCents, raisedCents: initiative.raisedCents, bySuspension: true } }
+    });
+  }
   if (to === 'CANCELLED') await releaseInitiativeQuotas(tx, initiativeId);
   else await queueSupporterBroadcast(tx, initiativeId, 'initiative.refundingSupporter', now);
   return to;

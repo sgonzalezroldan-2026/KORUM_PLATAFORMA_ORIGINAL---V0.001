@@ -442,7 +442,11 @@
       "closedEarly": "A signatory has closed “{initiative}” before its closing date. It no longer takes payments.",
       "closedAtDate": "“{initiative}” has reached its closing date with its goal met. It no longer takes payments.",
       "closedRaised": "It has raised {raised} of its {goal} goal.",
-      "payoutCta": "Go to Payouts"
+      "payoutCta": "Go to Payouts",
+      "selfBoostSubject": "Surprise! “{initiative}” has been achieved: you can now request the payout",
+      "closedWithSelfBoost": "“{initiative}” has reached its closing date and KORUM has made up what was missing to reach the goal. It no longer accepts payments.",
+      "selfBoostRaised": "Contributions raised {raised} of the {goal} goal. KORUM covers the missing {boost} by charging less commission, as a commercial discount: when you request the payout you will receive the same as if the goal had been reached with contributions.",
+      "selfBoostInvoice": "The payout invoice will show KORUM’s full commission and, below it as a negative amount, “KORUM’s commercial discount on its commission (Auto-Boost)”, with VAT only on what remains. It is not a donation or a contribution: it does not go into the piggy bank or count towards the amount raised."
     },
     "expired": {
       "subject": "“{initiative}” raised {raised}: decide what to do",
@@ -1051,7 +1055,10 @@
         "next": "The money stays in the initiative’s piggy bank at PAYCOMET until {organization} signs its payout. Once it’s done, we’ll show you the Before and After.",
         "cta": "Share the achievement",
         "nextSettled": "{organization} has already signed the payout and the money has left the initiative’s piggy bank for the project. We’ll show you the Before and After very soon.",
-        "stillOpen": "The campaign stays open until {date} (Spanish time): if anyone else wants to join in, what they give will go to the project’s additional reserve."
+        "stillOpen": "The campaign stays open until {date} (Spanish time): if anyone else wants to join in, what they give will go to the project’s additional reserve.",
+        "selfBoost": "The KORUM platform also helped reach the goal. Thank you, and thanks to the whole community!",
+        "preheaderBoosted": "{organization} has reached its goal with your help and the whole community’s.",
+        "bodyBoosted": "“{initiative}” by {organization} has reached its goal. {count, plural, one {One contribution joined in: yours} other {# contributions joined in, and one of them is yours}}. Thank you!"
       },
       "photos": {
         "subject": "See how it turned out: “{initiative}”",
@@ -5268,7 +5275,8 @@
         "gateway": "Payment gateway",
         "net": "For the project",
         "entityCharge": "Refund charge",
-        "debtCollected": "Debt to KORUM"
+        "debtCollected": "Debt to KORUM",
+        "selfBoost": "KORUM commercial discount on its commission (Auto-Boost)"
       },
       "window": "Pay it out before {date} ({days, plural, one {# day left} other {# days left}}): PAYCOMET can only send the money out within 90 days of the first payment received.",
       "blockersLabel": "What is missing before the payout",
@@ -5806,7 +5814,8 @@
           "refresh": "Check again",
           "back": "Back to Payouts"
         }
-      }
+      },
+      "selfBoost": "KORUM completed the goal by reducing its commission by {amount}: it is a commercial discount, not a contribution to the piggy bank. The project receives the same as if families had reached 100%, and KORUM’s invoice shows the full commission and the discount as a negative line."
     },
     "expired": {
       "metaTitle": "Expired campaigns",
@@ -6566,7 +6575,7 @@
       "sourcesTotal": "Total of the 6 sources",
       "cost": {
         "gateway": "Payment gateway cost absorbed (what KORUM covers and, where published with the VAT included, the VAT on the line it withholds)",
-        "autoBoost": "Auto-Boost contributed by KORUM",
+        "autoBoost": "Auto-Boost contributed to the piggy bank (previous system)",
         "chargebacks": "Chargebacks absorbed",
         "refundFees": "PAYCOMET cost of refunding",
         "debtWriteOffs": "Organisation debts written off",
@@ -6656,9 +6665,10 @@
     },
     "diagnosis": {
       "negative": "🚨 Negative return warning! ({net}) · Adjust pricing",
-      "boost": "💎 Profitable Auto-Boost! Contribute {missing} ➔ Return +{profit}",
+      "boost": "💎 Profitable Auto-Boost! Discount {missing} ➔ Return +{profit}",
       "complete": "✅ 100% complete",
-      "missing": "{missing} to go: completing it {sign, select, gain {would leave KORUM +{profit}} loss {would cost KORUM {profit} more than it earns} other {would change nothing for KORUM}}"
+      "missing": "{missing} to go: completing it {sign, select, gain {would leave KORUM +{profit}} loss {would cost KORUM {profit} more than it earns} other {would change nothing for KORUM}}",
+      "missingOverCap": "{missing} to go: {noRoom, select, true {this campaign’s commission leaves no room for the Auto-Boost} other {more than the Auto-Boost cap ({cap})}}"
     },
     "alerts": {
       "resolve": "Mark as resolved",
@@ -7065,47 +7075,36 @@
       "missing": "Missing to reach 100%",
       "netAt100": "KORUM net when the goal is completed (excl. VAT)",
       "assumedGatewayVat": "Of that net, VAT on the PAYCOMET line borne by KORUM (does not raise the alert)",
-      "returnAfterBoost": "Return after contributing what is missing",
-      "returnHint": "The return counts, excluding VAT, what has already been collected plus the bracket fee and maintenance that are settled when the goal is completed, minus the gateway KORUM covers and, where published with the VAT included, the VAT on the gateway line, which KORUM bears. It counts nothing projected and not the sponsorship fee already collected, which KORUM keeps either way.",
-      "recoverableNote": "This campaign already has an earlier Self-Boost of {amount}. If the campaign does not succeed it goes back to KORUM; if you contribute now and complete it, it no longer does. That is why it is subtracted from the return.",
-      "previousTitle": "Auto-Boosts already contributed",
-      "previousItem": "{amount} on {date} · {visibility}",
-      "visibilityShort": {
-        "SHOW": "shown in public",
-        "HIDE": "not shown in public"
-      },
+      "returnAfterBoost": "Return if the gap is discounted",
+      "returnHint": "The return counts, excluding VAT, what has already been collected plus the bracket fee reduced by the gap and the maintenance that are settled at closing, minus the gateway KORUM covers and, where published with the VAT included, the VAT on the gateway line, which KORUM bears. It counts nothing projected and not the sponsorship fee already collected, which KORUM keeps whether or not there is a discount.",
+      "previousTitle": "Auto-Boosts contributed to the piggy bank (previous system)",
+      "previousItem": "{amount} on {date}",
       "reauthLink": "Verify my identity again",
       "boost": {
         "title": "KORUM Auto-Boost",
-        "titleProfitable": "Profitable Auto-Boost: complete the goal with KORUM’s money",
-        "visibilityLegend": "Is this Auto-Boost shown in public?",
-        "visibility": {
-          "SHOW": "Show in public: the page will say, with no amount, that the KORUM platform helped reach the goal",
-          "HIDE": "Do not show in public: the page will only say the goal was reached"
-        },
-        "visibilityHint": "Decided on each run. Preselected: the value set in the platform settings. If shown, the page says, without an amount, that the KORUM platform also contributed. In both cases the Auto-Boost is recorded in the ledger and counts like any contribution (also +1 on the 💛 counter), but it does not count towards any class challenge.",
-        "start": "Contribute {amount} from KORUM and complete the goal",
-        "confirmTitle": "Confirm the Auto-Boost",
-        "confirmText": "KORUM will contribute {amount} of its own money and the initiative will become “goal reached”. It will be {visibility}. This cannot be undone.",
-        "confirm": "Yes, contribute {amount}",
-        "running": "Contributing…",
+        "titleProfitable": "Profitable Auto-Boost: complete the goal with a discount on the commission",
+        "start": "Arm the Auto-Boost",
+        "confirmTitle": "Confirm you are arming it",
+        "confirmText": "When the campaign closes on its date, KORUM will take whatever is missing off its commission, up to {cap}. Nobody will see it before then. You can disarm it while it is raising funds.",
+        "confirm": "Yes, arm it",
+        "running": "Saving…",
         "cancel": "Cancel",
-        "done": "Auto-Boost contributed: {amount}. The initiative has reached 100%.",
         "problem": {
-          "FAILED": "Could not contribute. Check the file and try again.",
-          "AMOUNT_CHANGED": "What is missing changed while you were looking at the file (another contribution arrived). Nothing was spent: check the new figure.",
-          "NOT_ALLOWED": "This initiative can no longer receive an Auto-Boost (it is no longer collecting, its deadline passed, it is already complete or it is suspended).",
-          "REAUTH_REQUIRED": "To spend KORUM’s money you need to enter your verification code again.",
-          "FORBIDDEN": "You do not have permission to do this.",
-          "INVALID": "The request could not be read. Close the file and open it again.",
-          "NOT_PROFITABLE": "It does not pay off for KORUM to contribute to this initiative and you have not accepted the loss. Check the file and tick the box if you want to contribute anyway."
+          "FAILED": "It could not be saved. Check the page and try again.",
+          "NOT_ALLOWED": "This campaign no longer allows this change (it is no longer raising funds, its date has passed, it is suspended, it shows a negative return or someone changed it at the same time). The page has been reloaded.",
+          "REAUTH_REQUIRED": "To decide a discount on KORUM’s commission you need to enter your verification code again.",
+          "INVALID": "The request could not be read. Close the page and open it again.",
+          "NO_ROOM": "This campaign’s commission leaves no room for a discount. Nothing has been armed."
         },
-        "acceptLoss": "It does not pay off for KORUM to contribute: the return after contributing is {profit}. I understand it will lose that money and I want to contribute anyway.",
-        "lossTitle": "Final check: this contribution does not pay off for KORUM",
-        "lossText": "You are about to spend {amount} of KORUM’s money and this initiative will still end with a loss of {loss}. That money is not recovered. This cannot be undone.",
-        "lossTextZero": "You are about to spend {amount} of KORUM’s money and this initiative will make no profit. That money is not recovered. This cannot be undone.",
-        "lossConfirm": "Yes, contribute {amount} even though it does not pay off",
-        "lossBack": "No, go back"
+        "explain": "Arming it moves no money and is not shown anywhere: not on the page nor in the organisation’s dashboard. When the campaign closes on its date, if families are still short and the gap fits within the cap, KORUM completes it with a commercial discount on its commission (never a contribution to the piggy bank) and it is announced as a surprise. If families reach 100%, or the gap is above the cap, nothing is applied.",
+        "cap": "Discount cap",
+        "gap": "Still missing now",
+        "overCap": "The gap is above the cap right now: if it stays that way at closing, the campaign will expire like any other.",
+        "armedSince": "Armed since {date}. It is decided automatically when the campaign closes.",
+        "applied": "Discount applied at closing: {amount} off KORUM’s commission, on {date}.",
+        "disarm": "Disarm the Auto-Boost",
+        "armedDone": "Auto-Boost armed, with a cap of {cap}. It will be decided automatically when the campaign closes.",
+        "disarmedDone": "Auto-Boost disarmed. At closing, the campaign will follow its normal course."
       },
       "fix": {
         "button": "Fix tariffs in 1 click",
@@ -7159,7 +7158,8 @@
           "PAYOUT_REQUESTED": "This campaign’s payout has already been requested: it can no longer be changed.",
           "STALE": "Someone else changed it in the meantime: this is how it stands now. Check it before changing it again.",
           "REAUTH_REQUIRED": "For security, go through the second factor again.",
-          "FAILED": "It could not be saved. Try again."
+          "FAILED": "It could not be saved. Try again.",
+          "SELF_BOOST_APPLIED": "KORUM already completed this campaign at closing with the Auto-Boost discount, whose cap depends on who pays the payment gateway: it can no longer be changed."
         },
         "statusNoPayout": "This campaign will not be paid out: it has been refunded or cancelled, so there is no gateway to withhold or cover."
       }
@@ -8221,7 +8221,6 @@
         "email": "Email",
         "facturacion": "Invoicing",
         "hucha": "Mi Hucha",
-        "autoimpulso": "Auto-Boost",
         "seo": "Search engines",
         "textos": "Legal texts",
         "limites": "Limits",
@@ -8245,10 +8244,6 @@
         "hucha": {
           "title": "Mi Hucha",
           "hint": "How families take part with Mi Hucha. KORUM never holds a balance of its own."
-        },
-        "autoimpulso": {
-          "title": "Auto-Boost",
-          "hint": "Which option is pre-selected when running an Auto-Boost. The final decision is made at each run."
         },
         "seo": {
           "title": "Search engines and AI assistants",
@@ -8386,14 +8381,6 @@
         "hucha_walletProvider": {
           "label": "Entity holding the balance",
           "help": "Only for the wallet with a balance: name of the authorized entity."
-        },
-        "autoBoost_publicDisclosureDefault": {
-          "label": "Default public notice",
-          "help": "Whether the page says, with no amount, that the KORUM platform also contributed.",
-          "options": {
-            "SHOW": "Show the notice",
-            "HIDE": "Do not show it"
-          }
         },
         "seo_aiCrawlers": {
           "label": "AI crawlers"
@@ -9715,11 +9702,14 @@
       "matching": "Matching 2x is on: your contribution is doubled while the pool lasts.",
       "matchingBy": "Thanks to {sponsor}, your contribution is doubled while the pool lasts.",
       "goal": "Goal: {goal} ({pct}%)",
+      "goalPlain": "Goal: {goal}",
       "ticketsOf": "{sold} / {max}",
       "ticketsAvailable": "Available: {count}",
       "contributionsDone": "{count, plural, one {# contribution made} other {# contributions made}}",
       "completedFull": "100% complete",
       "closed": "100% reached! Contributions are closed",
+      "goalMet": "Goal reached",
+      "closedGoalMet": "Goal reached! Contributions are closed",
       "ticketsSoldOut": "Full house! Tickets sold out",
       "ticketsHeading": "Digital ticketing details",
       "ticketLines": {
@@ -9768,7 +9758,7 @@
         "noProduct": "Contribute without a product"
       },
       "contributionsClosed": "This initiative is no longer taking contributions",
-      "selfBoost": "The KORUM platform also chipped in and helped reach the goal.",
+      "selfBoost": "The KORUM platform also helped reach the goal.",
       "ticketSalesClosed": "Ticket sales for this event have ended",
       "voucherSalesClosed": "The voucher sale has ended",
       "vouchersSoldOut": "Vouchers sold out. Thank you for wanting to help!",
@@ -11632,7 +11622,8 @@
       "DEADLINE_WITH_GOAL": "it reached its closing date with its goal met",
       "CLOSED_EARLY_BY_ENTITY": "the organisation closed it before its closing date",
       "CLOSED_BY_CHARGE": "the platform closed it: the charge for the refunds caused by the organisation took everything that was left",
-      "CLOSED_BY_DEBT": "the platform closed it: the organisation’s debt with KORUM took everything that was left"
+      "CLOSED_BY_DEBT": "the platform closed it: the organisation’s debt with KORUM took everything that was left",
+      "DEADLINE_WITH_SELF_BOOST": "it reached its closing date and KORUM completed the goal with a discount on its commission"
     },
     "actions": {
       "tenant": {
@@ -11854,7 +11845,12 @@
         "refund_notice_repeated": "Repeated refund notice, to be reviewed by hand"
       },
       "selfboost": {
-        "executed": "KORUM Auto-Boost carried out"
+        "executed": "KORUM Auto-Boost paid into the piggy bank (previous system)",
+        "armed": "KORUM Auto-Boost armed (KORUM only)",
+        "disarmed": "KORUM Auto-Boost disarmed (KORUM only)",
+        "applied": "KORUM completed the goal with a commercial discount on its commission (Auto-Boost)",
+        "not_applied": "Armed Auto-Boost not applied at closing (KORUM only)",
+        "withdrawn": "Auto-Boost discount removed: the campaign was no longer achieved"
       },
       "invoice": {
         "issued": "Invoice issued",
@@ -12165,7 +12161,8 @@
         "entityChargeTotal": "Total charge, VAT included",
         "entityChargeDeductedAtPayout": "Deducted from the payout",
         "entityChargeDebt": "Remains as the organisation’s debt",
-        "entityChargeDebtOutstanding": "What remains of that debt today"
+        "entityChargeDebtOutstanding": "What remains of that debt today",
+        "selfBoost": "KORUM commercial discount on its commission (Auto-Boost)"
       },
       "values": {
         "numbered": "No. {id} · {name}",
@@ -12799,7 +12796,8 @@
       "REFUNDED_GATEWAY_FEE": "Payment gateway cost (PAYCOMET) of the refunded payments",
       "REFUND_COST": "Refund costs (PAYCOMET)",
       "CHARGEBACK_FEE": "PAYCOMET chargeback fee",
-      "KORUM_SERVICE": "KORUM service"
+      "KORUM_SERVICE": "KORUM service",
+      "SELF_BOOST_DISCOUNT": "KORUM’s commercial discount on its commission (Auto-Boost)"
     },
     "totals": "Totals",
     "base": "Taxable base",

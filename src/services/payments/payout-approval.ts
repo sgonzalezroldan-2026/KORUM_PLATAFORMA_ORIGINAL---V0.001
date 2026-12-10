@@ -244,7 +244,13 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
   await tx.escrowPayout.update({ where: { id: payoutId }, data: { status: 'APPROVED', approvedAt: now, destinationSplitId: account, ...(door.kind === 'AUTO' ? { autoDeliveredAt: now } : {}) } });
   await tx.escrowPayoutSplit.createMany({ data: plan.map((split) => ({ payoutId, contributionId: split.contributionId, amountCents: split.amountCents })) });
   // La comisión y la pasarela de la reserva adicional del proyecto (Sprint 5.17b) van a las mismas cuentas que las de la meta: son comisión de tramo y pasarela recuperada.
-  const retained = { bracketFeeCents: initiative.bracketFeeCents + figures.surplus.surplusFeeCents, maintFeeCents: initiative.maintFeeCents, gatewayInGoalCents: figures.gatewayInGoalCents + figures.surplus.surplusGatewayCents };
+  // La comisión va entera a la factura, con la bonificación del Auto-Impulso debajo (Sprint 5.21, decisión 81); el asiento abona la comisión rebajada.
+  const retained = {
+    bracketFeeCents: initiative.bracketFeeCents + figures.surplus.surplusFeeCents,
+    selfBoostCents: figures.selfBoostCents,
+    maintFeeCents: initiative.maintFeeCents,
+    gatewayInGoalCents: figures.gatewayInGoalCents + figures.surplus.surplusGatewayCents
+  };
   const { journal } = await postJournal(tx, {
     ...scope,
     payoutId,
@@ -263,7 +269,9 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
     lines: payoutApprovalLines(scope, {
       raisedCents: initiative.raisedCents,
       netPaidCents: payout.netPaidCents,
-      ...retained,
+      bracketFeeCents: retained.bracketFeeCents - retained.selfBoostCents,
+      maintFeeCents: retained.maintFeeCents,
+      gatewayInGoalCents: retained.gatewayInGoalCents,
       entityChargeDeductedCents: figures.entityCharge.deductedCents,
       debtCollected: collectedByAccount(figures.debt.allocations)
     })

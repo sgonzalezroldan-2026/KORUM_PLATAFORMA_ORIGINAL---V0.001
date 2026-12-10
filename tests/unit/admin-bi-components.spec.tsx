@@ -8,6 +8,7 @@ import { BiSummary } from '@/components/admin/bi-summary';
 import { InitiativeDiagnosis } from '@/components/admin/initiative-diagnosis';
 import { RevenueSourcesChart } from '@/components/admin/revenue-sources-chart';
 import { type BiInitiativeFacts, type BiOrganizationFacts, buildBiInitiativeRow, buildBiOrganizationRows } from '@/core/finance/bi-aggregate';
+import { formatCents } from '@/core/finance/money';
 import { summarizeProjection, sumRealRevenues } from '@/core/finance/bi-summary';
 import { pricingMessageValues } from '@/core/finance/pricing-alert-format';
 import { evaluatePricingHealth } from '@/core/finance/pricing-health';
@@ -33,7 +34,7 @@ vi.mock('@/i18n/navigation', () => ({
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@/app/[locale]/(superadmin)/admin/actions', () => ({
   loadInitiativePopupAction: vi.fn(),
-  executeSelfBoostAction: vi.fn(),
+  setSelfBoostAction: vi.fn(),
   fixTariffAction: vi.fn(),
   requeueEmailsAction: vi.fn(),
   resolveAlertAction: vi.fn(),
@@ -153,24 +154,41 @@ describe('Regla 02 §10 · diagnóstico 🚨 y 💎 con texto exacto', () => {
   });
 
   it('💎 Auto-Impulso rentable: texto oficial con lo que falta y el retorno, sin IVA', () => {
-    // Tramos 150,00 € = 123,97 € de base (cuota round(15.000 × 21 / 121) = 2.603), menos el IVA de la línea de la pasarela (round(1.500 × 21 / 121) = 260):
-    // 12.137 − 10.000 que faltan = +21,37 € (con el IVA dentro eran +50,00 €).
+    // Sprint 5.21 (decisión 81): KORUM completa los 100,00 € que faltan rebajando su comisión, así que cobra 150,00 − 100,00 = 50,00 € = 41,32 € de base (cuota
+    // round(5.000 × 21 / 121) = 868), menos el IVA de la línea de la pasarela que asume (round(1.500 × 21 / 121) = 260): +38,72 €. Antes, con la aportación a la
+    // hucha, eran 123,97 € de base − 100,00 € enteros − 2,60 € = +21,37 €: la bonificación también deja de deber su IVA.
     const row = buildBiInitiativeRow(facts({ raisedCents: 90_000, bracketFeeCents: 15_000 }));
     renderWithIntl(<InitiativeDiagnosis row={row} />);
-    expect(screen.getByText(/Auto-Impulso Rentable/)).toHaveTextContent('💎 ¡Auto-Impulso Rentable! Aportar 100,00 € ➔ Retorno +21,37 €');
+    expect(screen.getByText(/Auto-Impulso Rentable/)).toHaveTextContent('💎 ¡Auto-Impulso Rentable! Bonificar 100,00 € ➔ Retorno +38,72 €');
   });
 
   it('en inglés y catalán usa el formato de importes de su idioma', () => {
     const row = buildBiInitiativeRow(facts({ raisedCents: 90_000, bracketFeeCents: 15_000 }));
     renderWithIntl(<InitiativeDiagnosis row={row} />, 'en');
-    expect(screen.getByText(/Profitable Auto-Boost/)).toHaveTextContent('💎 Profitable Auto-Boost! Contribute €100.00 ➔ Return +€21.37');
+    expect(screen.getByText(/Profitable Auto-Boost/)).toHaveTextContent('💎 Profitable Auto-Boost! Discount €100.00 ➔ Return +€38.72');
   });
 
-  it('una campaña a medias dice en llano si completarla compensa a KORUM', () => {
-    // Tramos 40,00 € = 33,06 € de base (cuota 694), menos 2,60 € de IVA de la pasarela: 3.046 − 360.000 = −3.569,54 €.
-    const loses = buildBiInitiativeRow(facts({ goalCents: 400_000, raisedCents: 40_000, bracketFeeCents: 4_000 }));
-    renderWithIntl(<InitiativeDiagnosis row={loses} />);
-    expect(plain(screen.getByText(/Faltan/).textContent ?? '')).toBe('Faltan 3.600,00 €: completarlos le costaría a KORUM 3.569,54 € más de lo que gana');
+  it('una campaña a medias dice en llano que lo que falta pasa del tope del Auto-Impulso, sin prometer un retorno que no podría darse (decisión 81)', () => {
+    // Tramos 40,00 €: el tope es la comisión menos lo que cubre lo que KORUM paga de PAYCOMET en la campaña (la cuota de IVA de la línea de la pasarela, 260).
+    const over = buildBiInitiativeRow(facts({ goalCents: 400_000, raisedCents: 40_000, bracketFeeCents: 4_000 }));
+    expect(over.selfBoostCapCents).toBeGreaterThan(0);
+    expect(over.selfBoostCapCents).toBeLessThan(4_000);
+    renderWithIntl(<InitiativeDiagnosis row={over} />);
+    expect(plain(screen.getByText(/Faltan/).textContent ?? '')).toBe(`Faltan 3.600,00 €: pasa del tope del Auto-Impulso (${plain(formatCents(over.selfBoostCapCents, 'es'))})`);
+  });
+
+  it('una taquilla a medias no habla del tope del Auto-Impulso, que solo existe en las campañas con presupuesto (decisión 33)', () => {
+    const ticketing = buildBiInitiativeRow(facts({ format: 'TICKETING', goalCents: 100_000, raisedCents: 40_000, bracketFeeCents: 0, gatewayFeeCents: 0, ticketMarginAt100Cents: 2_000 }));
+    expect(ticketing.selfBoostCapCents).toBe(0);
+    renderWithIntl(<InitiativeDiagnosis row={ticketing} />);
+    expect(screen.queryByText(/Auto-Impulso/)).not.toBeInTheDocument();
+  });
+
+  it('sin comisión no hay margen para el Auto-Impulso, y lo dice', () => {
+    const exempt = buildBiInitiativeRow(facts({ goalCents: 100_000, raisedCents: 90_000, bracketFeeCents: 0 }));
+    expect(exempt.selfBoostCapCents).toBe(0);
+    renderWithIntl(<InitiativeDiagnosis row={exempt} />);
+    expect(plain(screen.getByText(/Faltan/).textContent ?? '')).toBe('Faltan 100,00 €: la comisión de esta campaña no deja margen para el Auto-Impulso');
   });
 
   it('los trimestres se escriben como una persona los lee, en los tres idiomas', () => {

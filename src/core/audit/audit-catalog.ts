@@ -158,7 +158,16 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'payment.refund_rejected',
     'payment.refund_resolved',
     'payment.refund_unknown',
+    // El Auto-Impulso de antes del Sprint 5.21 (dinero de KORUM en la hucha); sigue para leer lo antiguo.
     'selfboost.executed',
+    // El Auto-Impulso como bonificación sobre la comisión (Sprint 5.21, decisiones 81 y 239): armado y desarmado en silencio, aplicado al cerrar (la entidad lo
+    // ve: se le avisa como una sorpresa), no aplicado (lo que faltaba pasaba del tope o la campaña estaba suspendida) y quitado (un contracargo la reabrió o
+    // KORUM devolvió el dinero de la campaña suspendida).
+    'selfboost.armed',
+    'selfboost.disarmed',
+    'selfboost.applied',
+    'selfboost.not_applied',
+    'selfboost.withdrawn',
     // «KORUM cubre la pasarela» de una campaña (Sprint 5.20a2, decisión 174): la entidad ve quién y cuándo.
     'initiative.gateway_covered',
     'initiative.gateway_uncovered',
@@ -393,10 +402,11 @@ export const PERSONAL_ACTIONS: readonly string[] = [
 ];
 
 /**
- * Lo que KORUM decide si se cuenta o no (Regla 02 §7): el Auto-Impulso suma como cualquier aportación, pero que se diga que fue KORUM lo decide el
- * Super-Admin en cada ejecución. El registro de la entidad no lo enseña (decisión del promotor del 2026-11-15, tras la revisión de experiencia del 5.8a).
+ * Lo que KORUM decide en silencio (Regla 02 §7): el Auto-Impulso de antes del Sprint 5.21 (decisión del promotor del 2026-11-15, tras la revisión de experiencia
+ * del 5.8a) y, desde el 5.21, armarlo, desarmarlo y no aplicarlo al cerrar: nadie fuera de KORUM sabe que estaba armado, para no frenar las aportaciones
+ * (decisión 239). La entidad sí ve la bonificación aplicada y la quitada.
  */
-export const KORUM_DISCRETION_ACTIONS: readonly string[] = ['selfboost.executed'];
+export const KORUM_DISCRETION_ACTIONS: readonly string[] = ['selfboost.executed', 'selfboost.armed', 'selfboost.disarmed', 'selfboost.not_applied'];
 
 /**
  * Lo que lleva el identificador de una entidad pero no se le enseña (auditoría de seguridad del 5.8a): el exceso de accesos denegados y el registro en Veri*factu de
@@ -479,7 +489,7 @@ export const STATUS_CHANGE_REASONS = [
   'PUBLISHED', 'GOAL_REACHED', 'DEADLINE_PASSED', 'DRAFT_DISCARDED', 'PAYOUT_SENT', 'ENTITY_CHOSE_REFUND', 'RESIZE_VOTE_OPENED', 'RESIZE_VOTE_WITHOUT_PROJECT', 'RESIZE_VOTE_APPROVED',
   'RESIZED_LEFT_EMPTY', 'ALL_REFUNDED', 'REOPENED_BY_REVERSAL', 'EVENT_DATE_REACHED', 'EVENT_CANCELLED', 'EVENT_RESCHEDULED', 'EVENT_EMPTIED',
   'VOUCHER_SALE_CLOSED', 'VOUCHER_SALE_CANCELLED', 'SUSPENSION_REFUND', 'AUTO_REFUND_NO_DECISION', 'AUTO_REFUND_NO_VOTE',
-  'DEADLINE_WITH_GOAL', 'CLOSED_EARLY_BY_ENTITY', 'CLOSED_BY_CHARGE', 'CLOSED_BY_DEBT'
+  'DEADLINE_WITH_GOAL', 'CLOSED_EARLY_BY_ENTITY', 'CLOSED_BY_CHARGE', 'CLOSED_BY_DEBT', 'DEADLINE_WITH_SELF_BOOST'
 ] as const;
 export type StatusChangeReason = (typeof STATUS_CHANGE_REASONS)[number];
 export const isStatusChangeReason = (value: unknown): value is StatusChangeReason => typeof value === 'string' && (STATUS_CHANGE_REASONS as readonly string[]).includes(value);

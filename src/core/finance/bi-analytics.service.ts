@@ -1,8 +1,10 @@
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import type { InitiativeFormat, InitiativeStatus } from '@/types/korum.types';
+import { korumGatewayCost } from './gateway-cover-rules';
 import { assertSafeCents } from './money';
+import { selfBoostCapCents } from './self-boost';
 import { donationTicketRefCents } from './tco.service';
-import { vatOf, withoutVat } from './vat';
+import { withoutVat } from './vat';
 
 /**
  * Analítica de ingresos de KORUM, real frente a proyectada (Regla 02 §10; skill korum-tco-calculator §5). Funciones puras:
@@ -106,6 +108,11 @@ export interface InitiativeRevenueInput {
   /** Comisión por tramos y mantenimiento tal como se publicaron, **con el IVA dentro**: aquí se cuentan por su base. */
   bracketFeeCents: number;
   maintFeeCents: number;
+  /**
+   * Bonificación comercial del Auto-Impulso ya aplicada al cerrar la campaña (Sprint 5.21, decisión 81), con el IVA dentro: KORUM cobrará de comisión
+   * `bracketFeeCents − selfBoostCents`, y la fuente de los tramos cuenta la base de eso, como el asiento de la liquidación. 0 si no se aplicó.
+   */
+  selfBoostCents?: number;
   /** Mantenimiento ya asentado en el libro mayor, **sin IVA**, que se suma tal cual (una venta de vales no proyecta el suyo: solo cuenta el asentado). */
   maintFeeSettledBaseCents?: number;
   /**
@@ -143,6 +150,8 @@ export function calculateRevenueBreakdown6Sources(input: InitiativeRevenueInput)
   netRevenueCents: number;
 } {
   assertAmount(input.bracketFeeCents, 'comisión por tramos');
+  const selfBoostCents = assertAmount(input.selfBoostCents ?? 0, 'bonificación del Auto-Impulso');
+  if (selfBoostCents > input.bracketFeeCents) throw new RangeError(`La bonificación del Auto-Impulso (${selfBoostCents}) no puede pasar de la comisión (${input.bracketFeeCents}).`);
   assertAmount(input.maintFeeCents, 'mantenimiento');
   assertSafeCents(input.maintFeeSettledBaseCents ?? 0, 'mantenimiento asentado');
   assertAmount(input.gatewayFeeCents, 'coste de pasarela');
@@ -158,22 +167,29 @@ export function calculateRevenueBreakdown6Sources(input: InitiativeRevenueInput)
   const ticketMarginCents = isBudget ? 0 : input.netDigitalTicketMarginAt100Cents;
 
   const sourcesCents: RevenueSources = {
-    bracketFeeCents: isBudget ? withoutVat(input.bracketFeeCents) : 0,
+    bracketFeeCents: isBudget ? withoutVat(input.bracketFeeCents - selfBoostCents) : 0,
     supportGuaranteeCents: Math.max(input.realizedGuaranteeContributionsCents, projectsGuarantee ? input.projectedGuaranteeContributionsAt100Cents : 0),
     sponsorFeeCents: input.approvedSponsorsFeeCents,
     digitalTicketFeeCents: Math.max(0, ticketMarginCents),
     maintFeeCents: withoutVat(input.maintFeeCents) + (input.maintFeeSettledBaseCents ?? 0),
     huchaTopupFeeCents: input.allocatedHuchaTopupNetCents
   };
-  // El margen de taquilla ya descuenta la pasarela: «absorber» solo añade pérdida en las campañas de presupuesto.
-  // La línea de la pasarela que KORUM retiene al liquidar lleva el IVA dentro y PAYCOMET cuesta lo mismo: esa cuota la asume KORUM (decisión 161).
-  // Con el IVA encima (decisión 173) no hay cuota que asumir: la base de la línea cubre el coste estimado de PAYCOMET (más los céntimos del redondeo al euro).
-  const gatewayVatCents = isBudget && !input.absorbsGatewayCostByKorum && !input.gatewayVatOnTop ? vatOf(input.gatewayFeeCents) : 0;
-  // Si KORUM la cubre, paga PAYCOMET y no retiene nada: el coste es la línea sin su IVA encima (o la línea entera, si se publicó con el IVA dentro).
-  const coveredGatewayCents = isBudget && input.absorbsGatewayCostByKorum ? (input.gatewayVatOnTop ? withoutVat(input.gatewayFeeCents) : input.gatewayFeeCents) : 0;
+  // El margen de taquilla ya descuenta la pasarela: «absorber» solo añade pérdida en las campañas de presupuesto. La cuota de la línea retenida con el IVA dentro
+  // (decisión 161) o la pasarela que KORUM cubre (decisión 174), con la misma cuenta que el tope del Auto-Impulso (`korumGatewayCost`).
+  const { gatewayVatCents, coveredGatewayCents } = korumGatewayCost(input);
   const gatewayLossCents = ticketMarginCents < 0 ? -ticketMarginCents : coveredGatewayCents + gatewayVatCents;
   const sourcesTotalCents = sumSources(sourcesCents);
   return { sourcesCents, sourcesTotalCents, gatewayLossCents, gatewayVatCents, coveredGatewayCents, netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayLossCents, 'ingreso neto') };
+}
+
+/**
+ * Lo que KORUM deja de ingresar, sin IVA, por la bonificación del Auto-Impulso aplicada en una campaña (decisión 81): la base de su comisión entera menos la de
+ * la comisión rebajada, la misma diferencia que lleva la línea de la bonificación en su factura. Lo leen el análisis y las filas del BI ya liquidadas.
+ */
+export function selfBoostForgone(input: { format: string; bracketFeeCents: number; selfBoostCents?: number }): number {
+  const selfBoostCents = input.selfBoostCents ?? 0;
+  if (input.format !== 'BUDGET' || selfBoostCents <= 0) return 0;
+  return withoutVat(input.bracketFeeCents) - withoutVat(input.bracketFeeCents - selfBoostCents);
 }
 
 /**
@@ -188,13 +204,12 @@ export const isNegativeReturn = (netRevenueCents: number, deliberateGatewayCents
  * 🚨 `isNegativeReturnAlert` si el neto al 100 % es negativo **sin contar la cuota de IVA de la línea de la pasarela que KORUM asume** (decisión 165: es una
  * pérdida pequeña y conocida que no se arregla con tarifas) **ni el coste de PAYCOMET de una campaña que KORUM decidió cubrir** (decisión 174: es una decisión, no
  * un precio mal puesto); ninguno enciende la alarma, aunque los dos restan del neto y del 💎; 💎 `isProfitableSelfBoost` si está recaudando y a KORUM le compensa aportar lo que falta.
- * El 💎 lleva a gastar dinero real, así que no cuenta nada proyectado (decisión del promotor): si KORUM completa la meta, las aportaciones
- * voluntarias y las entradas que faltaban ya no llegarán. `collectedNetRevenueCents` es lo ya cobrado más la comisión de tramos y el
- * mantenimiento, que aún no se han cobrado pero se liquidan precisamente al completar la meta, y **sin el fee de patrocinio**: KORUM
- * lo conserva aporte o no (Regla 02 §5), así que no es un retorno que provoque el Auto-Impulso.
- * Sin IVA (Sprint 5.20a): con una comisión de 350,00 € (289,26 € de base) y 300,00 € por completar, el retorno es −10,74 € y el 💎 no sale; y de ese retorno
- * se resta además la cuota de IVA de la línea de la pasarela, que KORUM asume al liquidar en lo publicado antes del Sprint 5.20a2 (decisión 161; con
- * `gatewayVatOnTop`, 0).
+ * El 💎 (Sprint 5.21, decisión 81) dice si a KORUM le compensa dejar armado el Auto-Impulso: si al cerrar faltara lo que falta hoy, la bonificación de esa
+ * cantidad cabe en su tope (`selfBoostCapCents`) y lo que KORUM ingresaría con la comisión rebajada es positivo. No cuenta nada proyectado (decisión del
+ * promotor): si KORUM completa la meta, las aportaciones voluntarias y las entradas que faltaban ya no llegarán. `collectedNetRevenueCents` es lo ya cobrado más
+ * la comisión de tramos y el mantenimiento, que se liquidan al completar la meta, y **sin el fee de patrocinio**: KORUM lo conserva aporte o no (Regla 02 §5).
+ * El retorno es ese ingreso con la comisión rebajada en lo que falta, todo sin IVA: con una comisión de 350,00 € y 300,00 € por completar, KORUM cobra
+ * 50,00 € de comisión, 41,32 € de base, y el 💎 sale con +41,32 € (menos lo que KORUM paga de PAYCOMET en la campaña, que el tope ya deja cubierto).
  */
 export function analyzeInitiativeProfitabilityAndSelfBoost(
   input: InitiativeRevenueInput & {
@@ -203,36 +218,39 @@ export function analyzeInitiativeProfitabilityAndSelfBoost(
     raisedCents: number;
     /** Margen de las entradas ya vendidas: margen por entrada × vendidas. */
     netDigitalTicketMarginRealizedCents: number;
-    /**
-     * Auto-Impulso anterior que sigue puesto en esta campaña (una que un contracargo reabrió). Si la campaña vence sin meta, vuelve a KORUM con un
-     * contra-asiento; si KORUM aporta lo que falta y la completa, ya no vuelve. Por eso es lo que KORUM deja de recuperar al aportar de nuevo: resta del
-     * retorno del 💎 (decisión del promotor, 2026-11-12). Sin él, el 💎 prometía un retorno que la devolución deshacía.
-     */
-    recoverableSelfBoostCents?: number;
   }
 ) {
   assertAmount(input.goalCents, 'meta');
   assertAmount(input.raisedCents, 'recaudado');
-  const recoverableCents = input.status === 'FUNDRAISING' ? (input.recoverableSelfBoostCents ?? 0) : 0;
-  assertAmount(recoverableCents, 'Auto-Impulso recuperable');
   const breakdown = calculateRevenueBreakdown6Sources(input);
-  const missingTo100Cents = Math.max(0, input.goalCents - input.raisedCents);
-  // El fee de patrocinio ya cobrado tampoco cuenta (decisión del promotor, 2026-11-11): KORUM lo conserva aporte o no, así que no es ganancia del Auto-Impulso.
-  const collected = calculateRevenueBreakdown6Sources({
+  // Con la bonificación ya aplicada al cerrar, la meta está completa: no falta nada.
+  const missingTo100Cents = Math.max(0, input.goalCents - input.raisedCents - (input.selfBoostCents ?? 0));
+  const selfBoostCapCentsNow = selfBoostCapCents(input);
+  // Solo se mide mientras recauda y si lo que falta cabe en el tope: si no, al cerrar no se aplicaría.
+  const fits = input.status === 'FUNDRAISING' && missingTo100Cents > 0 && missingTo100Cents <= selfBoostCapCentsNow;
+  // El fee de patrocinio ya cobrado tampoco cuenta (decisión del promotor, 2026-11-11): KORUM lo conserva haya bonificación o no, así que no es ganancia del
+  // Auto-Impulso.
+  const collectedInput = {
     ...input,
     projectedGuaranteeContributionsAt100Cents: 0,
     netDigitalTicketMarginAt100Cents: input.netDigitalTicketMarginRealizedCents,
     approvedSponsorsFeeCents: 0
-  });
-  const netProfitAfterBoostCents = assertSafeCents(collected.netRevenueCents - missingTo100Cents - recoverableCents, 'retorno tras el Auto-Impulso');
+  };
+  const collected = calculateRevenueBreakdown6Sources(collectedInput);
+  // El retorno: lo mismo con la comisión rebajada en lo que falta (la bonificación que se aplicaría al cerrar), si cabe.
+  const netProfitAfterBoostCents = fits ? calculateRevenueBreakdown6Sources({ ...collectedInput, selfBoostCents: (input.selfBoostCents ?? 0) + missingTo100Cents }).netRevenueCents : collected.netRevenueCents;
+  // La bonificación ya aplicada es una decisión de KORUM, no un precio mal puesto (como la pasarela que decide cubrir): lo que deja de ingresar por ella, sin
+  // IVA, no enciende el 🚨.
+  const selfBoostForgoneCents = selfBoostForgone(input);
   return {
     ...breakdown,
     collectedNetRevenueCents: collected.netRevenueCents,
     missingTo100Cents,
-    recoverableSelfBoostCents: recoverableCents,
+    selfBoostCapCents: selfBoostCapCentsNow,
+    selfBoostForgoneCents,
     netProfitAfterBoostCents,
-    isNegativeReturnAlert: isNegativeReturn(breakdown.netRevenueCents, breakdown.gatewayVatCents + breakdown.coveredGatewayCents),
-    isProfitableSelfBoost: input.status === 'FUNDRAISING' && missingTo100Cents > 0 && netProfitAfterBoostCents > 0
+    isNegativeReturnAlert: isNegativeReturn(breakdown.netRevenueCents, breakdown.gatewayVatCents + breakdown.coveredGatewayCents + selfBoostForgoneCents),
+    isProfitableSelfBoost: fits && netProfitAfterBoostCents > 0
   };
 }
 

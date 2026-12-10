@@ -313,7 +313,7 @@ enum ContributionType {
   DONATION
   TICKET
   SPONSORSHIP
-  SELF_BOOST // Auto-Impulso aportado por KORUM
+  SELF_BOOST // Auto-Impulso de antes del Sprint 5.21 (dinero de KORUM en la hucha); ya no nace ninguna: la base lo impide (decisión 81)
   MATCHING_FUND
 }
 
@@ -468,7 +468,7 @@ enum LedgerAccount {
   KORUM_REVENUE_TOPUP_FEE // Ingreso: gestión de recargas de Mi Hucha
   GATEWAY_FEES_RECOVERED // Ingreso: coste de pasarela incluido en la meta y recuperado al liquidar
   GATEWAY_FEES_EXPENSE // Gasto: comisiones cobradas por Paycomet
-  AUTO_BOOST_EXPENSE // Gasto: Auto-Impulso aportado por KORUM
+  AUTO_BOOST_EXPENSE // Gasto: Auto-Impulso aportado por KORUM antes del Sprint 5.21; desde entonces es una bonificación sobre la comisión, sin asiento propio
   CHARGEBACK_LOSSES // Gasto: contracargos no recuperables
   ORG_ACTIVITY_FUND // Pasivo: Fondo de actividades de la entidad (bolsas de comercios vencidas, Sprint 4.2f; IVA de la entidad, Sprint 5.16a), por comercio
   SPONSOR_ENTITY_VAT // Pasivo: IVA de la entidad cobrado a un comercio en modo publicidad, a la espera de que la entidad lo admita (Sprint 5.16a), por comercio
@@ -500,6 +500,7 @@ enum LedgerJournalKind {
   HUCHA_SPEND
   HUCHA_REFUND_ORIGIN
   GATEWAY_FEE
+  /// Auto-Impulso de antes del Sprint 5.21; ya no nace ninguno: la base lo impide (decisión 81).
   SELF_BOOST_INJECTION
   MATCHING_RELEASE
   PAYOUT_APPROVAL
@@ -1566,6 +1567,16 @@ model Initiative {
   /// reserva adicional del proyecto su pasarela y la comisión de la campaña (decisión 128). Se actualizan en la misma transacción que el asiento del cobro o de su devolución.
   overGoalCents              Int                @default(0)
   overGoalGatewayCents       Int                @default(0)
+  /// Auto-Impulso (Sprint 5.21, decisiones 81, 239 y 240): el Super-Admin lo deja «armado» en una campaña con presupuesto que recauda, sin que lo vea nadie más.
+  /// Al cerrar en su fecha, si las familias no llegaron a la meta y lo que falta cabe en su tope (la comisión de la campaña menos lo que hace falta para cubrir,
+  /// con su IVA, lo que KORUM paga de PAYCOMET en ella), la campaña pasa a conseguida con una **bonificación comercial** de lo que falta exacto: KORUM la descuenta
+  /// de su comisión al liquidar y la entidad recibe lo mismo que si las familias hubieran llegado. No es dinero: no entra en la hucha, no suma a lo recaudado ni al
+  /// contador de aportaciones. Un contracargo que reabre la campaña la quita (y el siguiente cierre la vuelve a calcular). La base vigila todo esto
+  /// (`Initiative_self_boost_guard`).
+  selfBoostArmedAt           DateTime?
+  selfBoostArmedById         String?
+  selfBoostCents             Int                @default(0)
+  selfBoostAppliedAt         DateTime?
   /// Medallas (Sprint 5.18a, decisión 132): cuándo contó esta campaña con presupuesto para la medalla de su entidad (al terminar de liquidarse) y en qué curso.
   /// La marca hace el recuento idempotente; una campaña ya contada sigue contando aunque después llegue un contracargo (decisión 133).
   medalCountedAt             DateTime?
@@ -2140,8 +2151,6 @@ model Contribution {
   donorTaxIdHmac             String?
   donorTaxIdKeyVersion       Int?
   donorProvinceCode          String?
-  /// Solo para SELF_BOOST: si el Auto-Impulso se muestra en público (lo decide el Super-Admin).
-  publiclyDisclosed          Boolean               @default(true)
   paymentMethod              PaymentMethod
   paycometOrder              String?               @unique
   paycometAuthCode           String?
@@ -2680,6 +2689,8 @@ enum InvoiceLineKind {
   CHARGEBACK_FEE
   /// Un servicio que el Super-Admin pide a una entidad (Sprint 5.20c4, decisión 233), con el IVA encima.
   KORUM_SERVICE
+  /// Bonificación comercial de KORUM sobre su comisión (Auto-Impulso, Sprint 5.21, decisiones 81 y 237): en negativo, con su base y su cuota.
+  SELF_BOOST_DISCOUNT
 }
 
 /// Línea de una factura: base, cuota y total en céntimos (Sprint 5.20b). La suma de las líneas es la de la factura; en una rectificativa, en negativo.

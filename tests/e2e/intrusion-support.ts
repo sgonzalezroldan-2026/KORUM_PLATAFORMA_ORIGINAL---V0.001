@@ -478,7 +478,8 @@ export function consolePayload(name: string, victim: Victim): unknown {
     undoStuckNoticeReviewAction: { eventId: 1, undo: { note: 'Nota escrita por la entidad A para volver a asentar un aviso.' } },
     resolveSplitAction: { kind: 'CAMPAIGN', splitId: 1, splitAuthCode: null },
     loadInitiativePopupAction: { initiativeId: victim.campaignId },
-    executeSelfBoostAction: { initiativeId: victim.campaignId, expectedAmountCents: 100, publiclyDisclosed: true, acceptLoss: true },
+    // Sprint 5.21: armar el Auto-Impulso, solo del Super-Admin verificado.
+    setSelfBoostAction: { initiativeId: victim.campaignId, armed: true },
     fixTariffAction: { initiativeId: victim.campaignId },
     saveRulesAction: { rules: { maxCampaignDays: 75 }, expectedVersion: 'una-versión' },
     saveMedalsAction: { medals: [], expectedUpdatedAt: new Date().toISOString() },

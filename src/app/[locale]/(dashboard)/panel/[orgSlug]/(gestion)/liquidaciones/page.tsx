@@ -91,7 +91,8 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
         {view.ready.map((initiative) => {
           const blocked = initiative.blockers.length > 0 || !view.payable;
           const debtCollected = initiative.debtCollection?.collectedCents ?? 0;
-          const columns = 4 + (initiative.entityCharge ? 1 : 0) + (debtCollected > 0 ? 1 : 0);
+          const boosted = initiative.selfBoostCents > 0;
+          const columns = 4 + (boosted ? 1 : 0) + (initiative.entityCharge ? 1 : 0) + (debtCollected > 0 ? 1 : 0);
           return (
             <section key={initiative.id} aria-labelledby={`payout-${initiative.id}`} className="korum-trust-vault flex flex-col gap-4 rounded-2xl border-2 border-varsity-navy bg-white p-5" data-testid={`payout-ready-${initiative.id}`}>
               <div className="flex flex-col gap-1">
@@ -105,7 +106,9 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                 {(
                   [
                     ['raised', initiative.raisedCents],
-                    ['korumFee', initiative.korumFeeCents],
+                    // Con el Auto-Impulso, la comisión entera y la bonificación en negativo, como en la factura (decisión 237): las cifras siguen sumando el neto.
+                    ['korumFee', initiative.korumFeeCents + initiative.selfBoostCents],
+                    ...(boosted ? ([['selfBoost', -initiative.selfBoostCents]] as const) : []),
                     ['gateway', initiative.gatewayInGoalCents + initiative.surplus.surplusGatewayCents],
                     ...(initiative.entityCharge ? ([['entityCharge', initiative.entityCharge.deductedCents]] as const) : []),
                     ...(debtCollected > 0 ? ([['debtCollected', debtCollected]] as const) : []),
@@ -120,6 +123,12 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                   </div>
                 ))}
               </dl>
+              {boosted ? (
+                // Auto-Impulso (Sprint 5.21, decisión 81): KORUM completó la meta rebajando su comisión; nunca es dinero en la hucha.
+                <p className="rounded-xl border border-varsity-emerald/40 bg-emerald-50 p-3 text-sm text-emerald-950" data-testid={`payout-self-boost-${initiative.id}`}>
+                  {t('selfBoost', { amount: money(initiative.selfBoostCents) })}
+                </p>
+              ) : null}
               {initiative.surplus.surplusCents > 0 ? (
                 // Reserva adicional del proyecto (Sprint 5.17b, decisiones 68 y 128): lo recaudado de más lleva la comisión de la campaña y la pasarela de esos pagos.
                 <p className="rounded-xl border border-varsity-emerald/40 bg-emerald-50 p-3 text-sm text-emerald-950" data-testid={`payout-surplus-${initiative.id}`}>

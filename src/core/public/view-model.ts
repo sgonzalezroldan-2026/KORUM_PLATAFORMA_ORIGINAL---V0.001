@@ -29,6 +29,8 @@ export interface InitiativeRow {
   totalContributions: number;
   showPublicBreakdown: boolean;
   matchingPoolRemainingCents: number;
+  /** Bonificación del Auto-Impulso aplicada al cerrar (Sprint 5.21, decisión 239): la campaña se consiguió aunque la barra enseñe solo el dinero real (decisión 240). */
+  selfBoostCents: number;
   matchingSponsorName: string | null;
   ticketSubtype: 'EVENT' | 'VOUCHER' | null;
   ticketPriceCents: number | null;
@@ -132,6 +134,10 @@ export function toCardData(row: InitiativeRow, now: Date, fees: TicketFees = NO_
   if (voucher) return toVoucherCardData(row, voucher, now);
   const ticketMax = row.ticketMax ?? 0;
   const base = { format: row.format, raisedCents: row.raisedCents, goalCents: row.goalCents, ticketsSold: row.ticketsSold, ticketMax, ticketsHeld: row.ticketsHeld };
+  // Un evento que llegó a su fecha sin agotar el aforo también está en `GOAL_REACHED` (se liquida por lo vendido, Sprint 5.13): no está «agotado», solo cerrado.
+  // Una campaña con la bonificación del Auto-Impulso (Sprint 5.21) se consiguió, también ya liquidada (`CLOSED`), aunque lo recaudado no llegue a la meta: la
+  // bonificación solo queda puesta mientras está conseguida.
+  const achieved = isAchieved(base) || (row.status === 'GOAL_REACHED' && row.format !== 'TICKETING') || (row.format === 'BUDGET' && row.selfBoostCents > 0);
   return {
     id: row.id,
     format: row.format,
@@ -150,8 +156,7 @@ export function toCardData(row: InitiativeRow, now: Date, fees: TicketFees = NO_
     ticketPriceCents: row.ticketPriceCents ?? 0,
     ticketBuyerCents: buildTicketInfo(row, fees)?.buyerUnitCents ?? 0,
     contributions: row.totalContributions,
-    // Un evento que llegó a su fecha sin agotar el aforo también está en `GOAL_REACHED` (se liquida por lo vendido, Sprint 5.13): no está «agotado», solo cerrado.
-    achieved: isAchieved(base) || (row.status === 'GOAL_REACHED' && row.format !== 'TICKETING'),
+    achieved,
     // Solo mientras admite pagos: a menos de 20 minutos del cierre ya no se invita a aportar.
     surpassed: row.format === 'BUDGET' && row.status === 'FUNDRAISING' && isAchieved(base) && paymentsOpen(row.closesAt, now),
     closesAtIso: row.closesAt.toISOString(),
@@ -159,7 +164,7 @@ export function toCardData(row: InitiativeRow, now: Date, fees: TicketFees = NO_
     paymentsClosed: row.status === 'FUNDRAISING' && row.closesAt > now && !paymentsOpen(row.closesAt, now),
     lessThanADay: row.closesAt > now && row.closesAt.getTime() - now.getTime() < DAY_MS,
     // La bolsa Matching 2x deja de duplicar al llegar a la meta (decisión 68): no se anuncia en una campaña que ya la superó.
-    matching: row.matchingPoolRemainingCents > 0 && !isAchieved(base),
+    matching: row.matchingPoolRemainingCents > 0 && !achieved,
     coverFileId: row.coverFileId ?? null,
     // Solo si el precio ya está calculado (`quotaReservedAt`) y la plataforma no cobra ni comisión de tramos ni mantenimiento.
     // Desde el Sprint 5.17b lo recaudado de más paga el porcentaje de la campaña (decisión 128): con la meta superada y un porcentaje, ya no es «0 %».

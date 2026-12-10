@@ -27,7 +27,9 @@ export type InvoiceDocumentLineKind =
   // La tasa de PAYCOMET de un contracargo perdido que asume la entidad (Sprint 5.20c3d, decisión 225), con el IVA encima.
   | 'CHARGEBACK_FEE'
   // Un servicio que el Super-Admin pide a una entidad (Sprint 5.20c4, decisión 233), con el IVA encima.
-  | 'KORUM_SERVICE';
+  | 'KORUM_SERVICE'
+  // La bonificación comercial del Auto-Impulso sobre la comisión (Sprint 5.21, decisiones 81 y 237), en negativo.
+  | 'SELF_BOOST_DISCOUNT';
 
 export interface InvoiceDocumentLine {
   kind: InvoiceDocumentLineKind;

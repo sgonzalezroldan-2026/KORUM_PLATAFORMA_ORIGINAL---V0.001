@@ -1,6 +1,7 @@
 import type { InitiativeFormat, InitiativeStatus } from '@/types/korum.types';
-import { analyzeInitiativeProfitabilityAndSelfBoost, isNegativeReturn, REVENUE_SOURCE_KEYS, type RevenueSources } from './bi-analytics.service';
+import { analyzeInitiativeProfitabilityAndSelfBoost, isNegativeReturn, REVENUE_SOURCE_KEYS, selfBoostForgone, type RevenueSources } from './bi-analytics.service';
 import { assertSafeCents } from './money';
+import { selfBoostCapCents } from './self-boost';
 import { vatOf } from './vat';
 
 /**
@@ -83,14 +84,28 @@ export interface BiInitiativeFacts {
    * es el margen de aportar lo que falta). Sin él, la pérdida no aparecería hasta el cierre (auditoría financiera del 5.2, I2).
    */
   sunkCostsCents?: number;
-  /** Auto-Impulso anterior que sigue puesto en la campaña (neto de lo devuelto): vuelve a KORUM si vence sin meta, así que el 💎 lo descuenta. */
-  selfBoostStandingCents?: number;
+  /**
+   * Auto-Impulso (Sprint 5.21, decisiones 81 y 239): si el Super-Admin lo tiene armado y la bonificación ya aplicada al cerrar (con el IVA dentro; 0 si no). La
+   * bonificación rebaja la comisión de la fila y, como es una decisión de KORUM, lo que deja de ingresar por ella no enciende el 🚨.
+   */
+  selfBoostArmed?: boolean;
+  selfBoostCents?: number;
+  /**
+   * Una venta de entradas o de vales que KORUM canceló al devolver el dinero de una suspensión (decisión 238, N85): sus devoluciones no las paga la entidad y su
+   * neto negativo es una decisión de KORUM, como lo rebajado de una deuda (decisión 200), así que no enciende el 🚨 ni ofrece «Ajustar precios».
+   */
+  korumCancelled?: boolean;
   /**
    * Lo que el Super-Admin rebajó del cargo de esta venta (Sprint 5.20c2, N63, decisión 200): deshace el ingreso del cargo y resta del neto, pero es una decisión
    * suya y no un precio mal puesto, así que **no enciende el 🚨** ni ofrece «Ajustar precios», como la pasarela que KORUM decide cubrir. Lo que deja de reclamar
    * porque no se paga ya es un coste gastado (`sunkCostsCents`).
    */
   forgivenDebtCents?: number;
+  /**
+   * La parte de `forgivenDebtCents` que ya cuenta en `sunkCostsCents` (lo perdonado tras un contracargo, N102, y el coste de devolver rebajado de un cargo): el
+   * 🚨 la toma como decisión, pero «Ajustar precios» ya quita lo gastado y no debe contarla dos veces (revisión extra de la pasada final del 5.21).
+   */
+  forgivenSunkCents?: number;
   /**
    * Penalizaciones por incumplimiento de esta iniciativa (Sprint 5.20c3, decisión 196), netas de lo rebajado: ingreso real de KORUM sin IVA, fuera de las 6 fuentes,
    * que suma al neto de la fila (también en una abierta: ya se asentó, como lo ya gastado).
@@ -154,12 +169,15 @@ export interface BiInitiativeRow {
   collectedNetRevenueCents: number;
   missingTo100Cents: number;
   /**
-   * «Retorno +Y €» del 💎: lo ya cobrado, más la comisión y el mantenimiento que se liquidan al completar la meta, sin el fee de patrocinio
-   * ya cobrado (KORUM lo conserva aporte o no), menos lo que falta. Solo tiene sentido en campañas abiertas: la pantalla no lo muestra en el resto.
+   * «Retorno +Y €» del 💎: lo ya cobrado, más la comisión (rebajada en lo que falta, la bonificación que se aplicaría al cerrar) y el mantenimiento que se liquidan
+   * al completar la meta, sin el fee de patrocinio ya cobrado (KORUM lo conserva aporte o no). Solo tiene sentido en campañas abiertas: la pantalla no lo muestra en el resto.
    */
   netProfitAfterBoostCents: number;
-  /** De ese retorno, lo que KORUM dejaría de recuperar de un Auto-Impulso anterior si aporta de nuevo (0 si no hay). */
-  recoverableSelfBoostCents: number;
+  /** Tope de la bonificación del Auto-Impulso de la campaña (decisión 81): lo que falta tiene que caber en él para que se aplique al cerrar. */
+  selfBoostCapCents: number;
+  /** El Super-Admin lo tiene armado (decisión 239) y la bonificación ya aplicada al cerrar (0 si no). */
+  selfBoostArmed: boolean;
+  selfBoostCents: number;
   /**
    * De `gatewayLossCents`, la cuota de IVA de la línea de la pasarela que KORUM asume al liquidar (decisión 161). Resta del neto y del 💎, pero **no enciende el
    * 🚨** ni ofrece corregir tarifas (decisión 165): no es un precio mal puesto.
@@ -211,9 +229,18 @@ function rowIdentity(facts: BiInitiativeFacts) {
     goalCents: facts.goalCents,
     raisedCents: facts.raisedCents,
     totalContributions: facts.totalContributions,
-    progressPct: progressPercent(facts.raisedCents, facts.goalCents)
+    progressPct: progressPercent(facts.raisedCents, facts.goalCents),
+    selfBoostCapCents: selfBoostCapCents(facts),
+    selfBoostArmed: facts.selfBoostArmed === true,
+    selfBoostCents: facts.selfBoostCents ?? 0
   };
 }
+
+/**
+ * Lo que pesa el neto de una fila: lo recaudado sobre la meta. Una campaña completada con la bonificación del Auto-Impulso ya está conseguida, aunque lo
+ * recaudado (solo dinero real, decisión 240) no llegue a la meta.
+ */
+const weightOf = (facts: BiInitiativeFacts): number => facts.raisedCents + (facts.selfBoostCents ?? 0);
 
 /**
  * La cuota de IVA de la línea de la pasarela que KORUM asumió en una campaña ya liquidada (decisión 161), exacta: la línea que se retuvo menos lo que el libro dice
@@ -244,6 +271,10 @@ const pricingSunkOf = (sunkCents: number, facts: BiInitiativeFacts): number => a
  * ni la pasarela que KORUM decidió cubrir (`coveredGatewayCents`, decisión 174: la de la meta y la de lo recaudado de más), salvo en una campaña que no se consiguió (`FAILED_STATUSES`):
  * ahí la pasarela pagada es el coste de devolver y sí avisa.
  */
+/** Lo deliberado para «Ajustar precios», que mira el precio sin lo ya gastado: sin la parte de lo perdonado que ya estaba en lo gastado. */
+const tariffDeliberateCents = (deliberateCents: number, facts: BiInitiativeFacts): number =>
+  deliberateCents - Math.min(Math.max(0, facts.forgivenDebtCents ?? 0), Math.max(0, facts.forgivenSunkCents ?? 0));
+
 function buildSettledRow(facts: BiInitiativeFacts): BiInitiativeRow {
   const { sourcesCents, costsCents } = facts.settled;
   const sunkCents = facts.settled.sunkCostsCents ?? 0;
@@ -265,10 +296,13 @@ function buildSettledRow(facts: BiInitiativeFacts): BiInitiativeRow {
       : facts.absorbsGatewayCostByKorum
         ? coverableCents
         : Math.min(coverableCents, facts.settled.coveredOverGoalGatewayCents ?? 0);
-  const deliberateCents = assumedGatewayVatCents + coveredGatewayCents + Math.max(0, facts.forgivenDebtCents ?? 0);
+  // La bonificación del Auto-Impulso, como lo rebajado de una deuda (decisión 200), es una decisión de KORUM: lo que deja de ingresar por ella no avisa.
+  const deliberateCents = assumedGatewayVatCents + coveredGatewayCents + Math.max(0, facts.forgivenDebtCents ?? 0) + selfBoostForgone(facts);
   const pricingNetCents = pricingNetOf(netRevenueCents, facts);
-  const isNegativeReturnAlert = isNegativeReturn(pricingNetCents, deliberateCents);
-  const missingTo100Cents = Math.max(0, facts.goalCents - facts.raisedCents);
+  // Una venta que KORUM canceló por una suspensión (decisión 238): su pérdida es una decisión de KORUM, no un precio.
+  const isNegativeReturnAlert = facts.korumCancelled !== true && isNegativeReturn(pricingNetCents, deliberateCents);
+  // Con la bonificación del Auto-Impulso aplicada al cerrar, la meta se completó: no falta nada.
+  const missingTo100Cents = Math.max(0, facts.goalCents - facts.raisedCents - (facts.selfBoostCents ?? 0));
   return {
     ...rowIdentity(facts),
     sourcesCents,
@@ -278,16 +312,15 @@ function buildSettledRow(facts: BiInitiativeFacts): BiInitiativeRow {
     netRevenueCents,
     pricingNetCents,
     pricingSunkCostsCents: pricingSunkOf(sunkCents, facts),
-    weightedNetCents: proportionalCents(netRevenueCents, facts.raisedCents, facts.goalCents),
+    weightedNetCents: proportionalCents(netRevenueCents, weightOf(facts), facts.goalCents),
     collectedNetRevenueCents: netRevenueCents,
     missingTo100Cents,
     netProfitAfterBoostCents: netRevenueCents - missingTo100Cents,
-    recoverableSelfBoostCents: 0,
     assumedGatewayVatCents,
     coveredGatewayCents,
     isNegativeReturnAlert,
     // Sin lo ya gastado (que incluye lo dejado de reclamar de las deudas por incumplimiento) ni lo que esas deudas sumaron.
-    tariffFixApplies: isNegativeReturnAlert && isNegativeReturn(pricingNetCents + sunkCents - (facts.breachWriteOffsCents ?? 0), deliberateCents),
+    tariffFixApplies: isNegativeReturnAlert && isNegativeReturn(pricingNetCents + sunkCents - (facts.breachWriteOffsCents ?? 0), tariffDeliberateCents(deliberateCents, facts)),
     isProfitableSelfBoost: false
   };
 }
@@ -315,16 +348,18 @@ export function buildBiInitiativeRow(facts: BiInitiativeFacts): BiInitiativeRow 
     netDigitalTicketMarginAt100Cents: facts.ticketMarginAt100Cents,
     netDigitalTicketMarginRealizedCents: facts.ticketMarginRealizedCents,
     allocatedHuchaTopupNetCents: facts.huchaTopupNetCents,
-    recoverableSelfBoostCents: Math.max(0, facts.selfBoostStandingCents ?? 0)
+    selfBoostCents: facts.selfBoostCents ?? 0
   });
   const sunkCents = facts.sunkCostsCents ?? 0;
   const penaltiesCents = facts.penaltiesCents ?? 0;
   const netRevenueCents = assertSafeCents(analysis.netRevenueCents - sunkCents + penaltiesCents, 'ingreso neto');
-  const deliberateCents = analysis.gatewayVatCents + analysis.coveredGatewayCents + Math.max(0, facts.forgivenDebtCents ?? 0);
+  const deliberateCents = analysis.gatewayVatCents + analysis.coveredGatewayCents + analysis.selfBoostForgoneCents + Math.max(0, facts.forgivenDebtCents ?? 0);
   // Una abierta solo suma a su neto las penalizaciones (sus fuentes son la proyección, no el libro): es lo único que se le quita, aunque la comisión que
   // correspondía exija hoy una campaña cerrada.
   const pricingNetCents = pricingNetOf(netRevenueCents, { ...facts, breachRevenueCents: penaltiesCents });
-  const isNegativeReturnAlert = isNegativeReturn(pricingNetCents, deliberateCents);
+  // Una venta de vales que KORUM canceló por una suspensión con algo ya gastado sigue abierta (`GOAL_REACHED`) hasta liquidar lo gastado: su neto negativo
+  // también es decisión de KORUM (decisión 238), como en la cerrada.
+  const isNegativeReturnAlert = facts.korumCancelled !== true && isNegativeReturn(pricingNetCents, deliberateCents);
   return {
     ...rowIdentity(facts),
     sourcesCents: analysis.sourcesCents,
@@ -334,16 +369,15 @@ export function buildBiInitiativeRow(facts: BiInitiativeFacts): BiInitiativeRow 
     netRevenueCents,
     pricingNetCents,
     pricingSunkCostsCents: pricingSunkOf(sunkCents, facts),
-    weightedNetCents: proportionalCents(netRevenueCents, facts.raisedCents, facts.goalCents),
+    weightedNetCents: proportionalCents(netRevenueCents, weightOf(facts), facts.goalCents),
     collectedNetRevenueCents: analysis.collectedNetRevenueCents,
     missingTo100Cents: analysis.missingTo100Cents,
     netProfitAfterBoostCents: analysis.netProfitAfterBoostCents,
-    recoverableSelfBoostCents: analysis.recoverableSelfBoostCents,
     assumedGatewayVatCents: analysis.gatewayVatCents,
     coveredGatewayCents: analysis.coveredGatewayCents,
     isNegativeReturnAlert,
     // Sin lo ya gastado, el neto es el del análisis.
-    tariffFixApplies: isNegativeReturnAlert && analysis.isNegativeReturnAlert && isNegativeReturn(analysis.netRevenueCents, deliberateCents),
+    tariffFixApplies: isNegativeReturnAlert && analysis.isNegativeReturnAlert && isNegativeReturn(analysis.netRevenueCents, tariffDeliberateCents(deliberateCents, facts)),
     // Una venta de vales no tiene meta que completar: nunca lleva Auto-Impulso (Sprint 5.14a).
     isProfitableSelfBoost: facts.voucherSale !== true && facts.suspended !== true && analysis.isProfitableSelfBoost,
     suspended: facts.suspended === true

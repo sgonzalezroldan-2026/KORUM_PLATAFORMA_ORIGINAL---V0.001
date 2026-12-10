@@ -442,7 +442,11 @@
       "closedEarly": "Una persona firmante ha cerrado «{initiative}» antes de su fecha. Ya no admite pagos.",
       "closedAtDate": "«{initiative}» ha llegado a su fecha de cierre con la meta conseguida. Ya no admite pagos.",
       "closedRaised": "Ha reunido {raised} de los {goal} de su meta.",
-      "payoutCta": "Ir a Liquidaciones"
+      "payoutCta": "Ir a Liquidaciones",
+      "selfBoostSubject": "¡Sorpresa! «{initiative}» se ha conseguido: ya podéis liquidar",
+      "closedWithSelfBoost": "«{initiative}» ha llegado a su fecha de cierre y KORUM ha completado lo que faltaba para la meta. Ya no admite pagos.",
+      "selfBoostRaised": "Las aportaciones reunieron {raised} de los {goal} de la meta. Los {boost} que faltaban los cubre KORUM cobrando menos comisión, como una bonificación comercial: al liquidar recibiréis lo mismo que si se hubiera llegado a la meta con aportaciones.",
+      "selfBoostInvoice": "En la factura de la liquidación veréis la comisión de KORUM entera y, debajo, en negativo, «Bonificación comercial de KORUM sobre su comisión (Auto-Impulso)», con el IVA solo sobre lo que queda. No es una donación ni una aportación: no entra en la hucha ni suma a lo recaudado."
     },
     "expired": {
       "subject": "«{initiative}» ha reunido {raised}: decidid qué hacer",
@@ -1051,7 +1055,10 @@
         "next": "El dinero sigue en la hucha de la iniciativa en PAYCOMET hasta que {organization} firme su liquidación. Cuando esté hecho, te enseñaremos el Antes y el Después.",
         "cta": "Compartir el logro",
         "nextSettled": "{organization} ya ha firmado la liquidación y el dinero ha salido de la hucha de la iniciativa hacia el proyecto. Muy pronto te enseñaremos el Antes y el Después.",
-        "stillOpen": "La campaña sigue abierta hasta el {date} (hora de España): si alguien más quiere sumarse, lo que aporte irá a la reserva adicional del proyecto."
+        "stillOpen": "La campaña sigue abierta hasta el {date} (hora de España): si alguien más quiere sumarse, lo que aporte irá a la reserva adicional del proyecto.",
+        "selfBoost": "La plataforma KORUM también ayudó a conseguir el reto. ¡Gracias a ti y a toda la comunidad!",
+        "preheaderBoosted": "{organization} ha conseguido su meta con tu ayuda y la de toda la comunidad.",
+        "bodyBoosted": "«{initiative}» de {organization} ha conseguido su meta. Se {count, plural, one {ha sumado una aportación: la tuya} other {han sumado # aportaciones, y una de ellas es la tuya}}. ¡Gracias!"
       },
       "photos": {
         "subject": "Mirad cómo ha quedado: «{initiative}»",
@@ -5268,7 +5275,8 @@
         "gateway": "Pasarela de pago",
         "net": "Para el proyecto",
         "entityCharge": "Cargo por devoluciones",
-        "debtCollected": "Deuda con KORUM"
+        "debtCollected": "Deuda con KORUM",
+        "selfBoost": "Bonificación comercial de KORUM sobre su comisión (Auto-Impulso)"
       },
       "window": "Liquidadla antes del {date} ({days, plural, one {queda # día} other {quedan # días}}): PAYCOMET solo puede enviar el dinero durante los 90 días siguientes al primer cobro.",
       "blockersLabel": "Lo que falta antes de liquidar",
@@ -5806,7 +5814,8 @@
           "refresh": "Volver a mirar",
           "back": "Volver a Liquidaciones"
         }
-      }
+      },
+      "selfBoost": "KORUM completó la meta rebajando su comisión en {amount}: es una bonificación comercial, no una aportación a la hucha. El proyecto recibe lo mismo que si las familias hubieran llegado al 100 %, y la factura de KORUM lleva la comisión entera y la bonificación en negativo."
     },
     "expired": {
       "metaTitle": "Campañas vencidas",
@@ -6566,7 +6575,7 @@
       "sourcesTotal": "Total de las 6 fuentes",
       "cost": {
         "gateway": "Coste de pasarela asumido (la que KORUM cubre y, en lo publicado con el IVA dentro, el IVA de la línea que retiene)",
-        "autoBoost": "Auto-Impulso aportado por KORUM",
+        "autoBoost": "Auto-Impulso aportado a la hucha (sistema anterior)",
         "chargebacks": "Contracargos asumidos",
         "refundFees": "Coste de PAYCOMET por devolver",
         "debtWriteOffs": "Deudas de entidades que no se cobran",
@@ -6656,9 +6665,10 @@
     },
     "diagnosis": {
       "negative": "🚨 ¡Peligro Retorno Negativo! ({net}) · Ajustar precios",
-      "boost": "💎 ¡Auto-Impulso Rentable! Aportar {missing} ➔ Retorno +{profit}",
+      "boost": "💎 ¡Auto-Impulso Rentable! Bonificar {missing} ➔ Retorno +{profit}",
       "complete": "✅ 100 % completada",
-      "missing": "Faltan {missing}: completarlos {sign, select, gain {le dejaría a KORUM +{profit}} loss {le costaría a KORUM {profit} más de lo que gana} other {no cambiaría nada para KORUM}}"
+      "missing": "Faltan {missing}: completarlos {sign, select, gain {le dejaría a KORUM +{profit}} loss {le costaría a KORUM {profit} más de lo que gana} other {no cambiaría nada para KORUM}}",
+      "missingOverCap": "Faltan {missing}: {noRoom, select, true {la comisión de esta campaña no deja margen para el Auto-Impulso} other {pasa del tope del Auto-Impulso ({cap})}}"
     },
     "alerts": {
       "resolve": "Marcar como resuelta",
@@ -7065,47 +7075,36 @@
       "missing": "Falta para llegar al 100 %",
       "netAt100": "Neto de KORUM al completarse la meta (sin IVA)",
       "assumedGatewayVat": "De ese neto, IVA de la línea de PAYCOMET que asume KORUM (no enciende la alerta)",
-      "returnAfterBoost": "Retorno tras aportar lo que falta",
-      "returnHint": "El retorno cuenta, sin IVA, lo ya cobrado más la comisión de tramos y el mantenimiento que se liquidan al completar la meta, menos la pasarela que KORUM cubre y, en lo publicado con el IVA dentro, el IVA de la línea de la pasarela, que asume KORUM. No cuenta nada proyectado ni el fee de patrocinio ya cobrado, que KORUM conserva aporte o no.",
-      "recoverableNote": "Ya hay un Auto-Impulso anterior de {amount} en esta campaña. Si la campaña no se consigue, vuelve a KORUM; si aportas ahora y la completas, ya no vuelve. Por eso se resta del retorno.",
-      "previousTitle": "Auto-Impulsos ya aportados",
-      "previousItem": "{amount} el {date} · {visibility}",
-      "visibilityShort": {
-        "SHOW": "mostrado en público",
-        "HIDE": "no mostrado en público"
-      },
+      "returnAfterBoost": "Retorno si se bonifica lo que falta",
+      "returnHint": "El retorno cuenta, sin IVA, lo ya cobrado más la comisión de tramos rebajada en lo que falta y el mantenimiento que se liquidan al cerrar, menos la pasarela que KORUM cubre y, en lo publicado con el IVA dentro, el IVA de la línea de la pasarela, que asume KORUM. No cuenta nada proyectado ni el fee de patrocinio ya cobrado, que KORUM conserva haya bonificación o no.",
+      "previousTitle": "Auto-Impulsos aportados a la hucha (sistema anterior)",
+      "previousItem": "{amount} el {date}",
       "reauthLink": "Volver a verificar mi identidad",
       "boost": {
         "title": "Auto-Impulso de KORUM",
-        "titleProfitable": "Auto-Impulso rentable: completar la meta con dinero de KORUM",
-        "visibilityLegend": "¿Se muestra este Auto-Impulso en público?",
-        "visibility": {
-          "SHOW": "Mostrar en público: la ficha dirá, sin importe, que la plataforma KORUM ayudó a conseguir el reto",
-          "HIDE": "No mostrar en público: la ficha solo dirá que se ha logrado la meta"
-        },
-        "visibilityHint": "Se decide en cada ejecución. Preseleccionado: el valor que fijan los ajustes de la plataforma. Si se muestra, la ficha dice, sin importe, que la plataforma KORUM también aportó. En los dos casos el Auto-Impulso queda asentado en el libro mayor y suma como cualquier aportación (también +1 al contador 💛), pero no cuenta para el reto de ningún curso.",
-        "start": "Aportar {amount} desde KORUM y completar la meta",
-        "confirmTitle": "Confirma el Auto-Impulso",
-        "confirmText": "KORUM aportará {amount} de su dinero y la iniciativa pasará a «meta lograda». Quedará {visibility}. No se puede deshacer.",
-        "confirm": "Sí, aportar {amount}",
-        "running": "Aportando…",
+        "titleProfitable": "Auto-Impulso rentable: completar la meta con una bonificación sobre la comisión",
+        "start": "Armar el Auto-Impulso",
+        "confirmTitle": "Confirma que lo armas",
+        "confirmText": "Al cerrar la campaña en su fecha, KORUM rebajará de su comisión lo que falte, hasta {cap}. Nadie lo verá antes. Puedes desarmarlo mientras recaude.",
+        "confirm": "Sí, armarlo",
+        "running": "Guardando…",
         "cancel": "Cancelar",
-        "done": "Auto-Impulso aportado: {amount}. La iniciativa ha llegado al 100 %.",
         "problem": {
-          "FAILED": "No se ha podido aportar. Revisa la ficha y vuelve a intentarlo.",
-          "AMOUNT_CHANGED": "Lo que falta ha cambiado mientras mirabas la ficha (llegó otra aportación). No se ha gastado nada: revisa la cifra nueva.",
-          "NOT_ALLOWED": "Esta iniciativa ya no puede recibir un Auto-Impulso (ya no está recaudando, pasó su fecha límite, ya está completa o está suspendida).",
-          "REAUTH_REQUIRED": "Para gastar dinero de KORUM hace falta que vuelvas a poner tu código de verificación.",
-          "FORBIDDEN": "No tienes permiso para hacer esto.",
+          "FAILED": "No se ha podido guardar. Revisa la ficha y vuelve a intentarlo.",
+          "NOT_ALLOWED": "Esta campaña ya no admite este cambio (ya no recauda, pasó su fecha, está suspendida, da un retorno negativo o alguien lo cambió a la vez). Se ha recargado la ficha.",
+          "REAUTH_REQUIRED": "Para decidir una bonificación sobre la comisión de KORUM hace falta que vuelvas a poner tu código de verificación.",
           "INVALID": "No se ha podido leer la petición. Cierra la ficha y vuelve a abrirla.",
-          "NOT_PROFITABLE": "A KORUM no le compensa aportar a esta iniciativa y no has aceptado la pérdida. Revisa la ficha y marca la casilla si quieres aportar igualmente."
+          "NO_ROOM": "La comisión de esta campaña no deja margen para una bonificación. No se ha armado nada."
         },
-        "acceptLoss": "A KORUM no le compensa aportar: el retorno tras aportar es de {profit}. Entiendo que perderá ese dinero y quiero aportar igualmente.",
-        "lossTitle": "Última comprobación: esta aportación no compensa a KORUM",
-        "lossText": "Vas a gastar {amount} de KORUM y, aun así, esta iniciativa dejará una pérdida de {loss}. Ese dinero no se recupera. No se puede deshacer.",
-        "lossTextZero": "Vas a gastar {amount} de KORUM y esta iniciativa no dejará ningún beneficio. Ese dinero no se recupera. No se puede deshacer.",
-        "lossConfirm": "Sí, aportar {amount} aunque no compense",
-        "lossBack": "No, volver"
+        "explain": "Armarlo no mueve dinero ni se ve en ningún sitio: ni en la ficha ni en el panel de la entidad. Al cerrar la campaña en su fecha, si a las familias les falta algo y cabe en el tope, KORUM la completa con una bonificación comercial sobre su comisión (nunca una aportación a la hucha) y se avisa como una sorpresa. Si llegan al 100 %, o lo que falta pasa del tope, no se aplica nada.",
+        "cap": "Tope de la bonificación",
+        "gap": "Falta ahora",
+        "overCap": "Ahora lo que falta pasa del tope: si sigue así al cerrar, la campaña vencerá como cualquier otra.",
+        "armedSince": "Armado desde el {date}. Se decide solo al cerrar la campaña.",
+        "applied": "Bonificación aplicada al cerrar: {amount} sobre la comisión de KORUM, el {date}.",
+        "disarm": "Desarmar el Auto-Impulso",
+        "armedDone": "Auto-Impulso armado, con un tope de {cap}. Se decidirá solo al cerrar la campaña.",
+        "disarmedDone": "Auto-Impulso desarmado. Al cerrar, la campaña seguirá su curso normal."
       },
       "fix": {
         "button": "Corregir tarifas en 1 clic",
@@ -7159,7 +7158,8 @@
           "PAYOUT_REQUESTED": "Ya se ha pedido la liquidación de esta campaña: ya no se puede cambiar.",
           "STALE": "Otra persona lo ha cambiado mientras tanto: te enseñamos cómo está ahora. Revísalo antes de volver a cambiarlo.",
           "REAUTH_REQUIRED": "Por seguridad, vuelve a pasar el segundo factor.",
-          "FAILED": "No se ha podido guardar. Vuelve a intentarlo."
+          "FAILED": "No se ha podido guardar. Vuelve a intentarlo.",
+          "SELF_BOOST_APPLIED": "KORUM ya completó esta campaña al cerrar con la bonificación del Auto-Impulso, cuyo tope depende de quién paga la pasarela: ya no se puede cambiar."
         },
         "statusNoPayout": "Esta campaña no se va a liquidar: se ha devuelto o cancelado, así que no hay pasarela que retener ni que cubrir."
       }
@@ -8221,7 +8221,6 @@
         "email": "Email",
         "facturacion": "Facturación",
         "hucha": "Mi Hucha",
-        "autoimpulso": "Auto-Impulso",
         "seo": "Buscadores",
         "textos": "Textos legales",
         "limites": "Límites",
@@ -8245,10 +8244,6 @@
         "hucha": {
           "title": "Mi Hucha",
           "hint": "Cómo participan las familias con Mi Hucha. KORUM nunca guarda saldo propio."
-        },
-        "autoimpulso": {
-          "title": "Auto-Impulso",
-          "hint": "Qué opción aparece marcada al ejecutar un Auto-Impulso. La decisión final se toma en cada ejecución."
         },
         "seo": {
           "title": "Buscadores y asistentes de IA",
@@ -8386,14 +8381,6 @@
         "hucha_walletProvider": {
           "label": "Entidad que custodia el saldo",
           "help": "Solo para el monedero con saldo: nombre de la entidad autorizada."
-        },
-        "autoBoost_publicDisclosureDefault": {
-          "label": "Aviso público por defecto",
-          "help": "Si la ficha dice, sin importe, que la plataforma KORUM también aportó.",
-          "options": {
-            "SHOW": "Mostrar el aviso",
-            "HIDE": "No mostrarlo"
-          }
         },
         "seo_aiCrawlers": {
           "label": "Rastreadores de IA"
@@ -9715,11 +9702,14 @@
       "matching": "Matching 2x activo: tu aportación se duplica mientras quede bolsa.",
       "matchingBy": "Gracias a {sponsor}, tu aportación se duplica mientras quede bolsa.",
       "goal": "Meta: {goal} ({pct} %)",
+      "goalPlain": "Meta: {goal}",
       "ticketsOf": "{sold} / {max}",
       "ticketsAvailable": "Disponibles: {count}",
       "contributionsDone": "{count, plural, one {# aportación realizada} other {# aportaciones realizadas}}",
       "completedFull": "Completado al 100 %",
       "closed": "¡100 % conseguido! Aportaciones cerradas",
+      "goalMet": "Meta conseguida",
+      "closedGoalMet": "¡Meta conseguida! Aportaciones cerradas",
       "ticketsSoldOut": "¡Aforo completo! Entradas agotadas",
       "ticketsHeading": "Información de taquilla digital",
       "ticketLines": {
@@ -9768,7 +9758,7 @@
         "noProduct": "Aportar sin producto"
       },
       "contributionsClosed": "Esta iniciativa ya no admite aportaciones",
-      "selfBoost": "La plataforma KORUM también aportó y ayudó a conseguir el reto.",
+      "selfBoost": "La plataforma KORUM también ayudó a conseguir el reto.",
       "ticketSalesClosed": "La venta de entradas de este evento ha terminado",
       "voucherSalesClosed": "La venta de vales ha terminado",
       "vouchersSoldOut": "Vales agotados. ¡Gracias por querer sumar!",
@@ -11632,7 +11622,8 @@
       "DEADLINE_WITH_GOAL": "llegó a su fecha con la meta conseguida",
       "CLOSED_EARLY_BY_ENTITY": "la entidad la cerró antes de su fecha",
       "CLOSED_BY_CHARGE": "la plataforma la cerró: el cargo por las devoluciones que provocó la entidad se llevó todo lo que quedaba",
-      "CLOSED_BY_DEBT": "la plataforma la cerró: la deuda de la entidad con KORUM se llevó todo lo que quedaba"
+      "CLOSED_BY_DEBT": "la plataforma la cerró: la deuda de la entidad con KORUM se llevó todo lo que quedaba",
+      "DEADLINE_WITH_SELF_BOOST": "llegó a su fecha y KORUM completó la meta con una bonificación sobre su comisión"
     },
     "actions": {
       "tenant": {
@@ -11854,7 +11845,12 @@
         "refund_notice_repeated": "Aviso de devolución repetido, para revisar a mano"
       },
       "selfboost": {
-        "executed": "Auto-Impulso de KORUM ejecutado"
+        "executed": "Aportación del Auto-Impulso de KORUM a la hucha (sistema anterior)",
+        "armed": "Armado del Auto-Impulso de KORUM (solo KORUM)",
+        "disarmed": "Desarmado del Auto-Impulso de KORUM (solo KORUM)",
+        "applied": "KORUM completó la meta con una bonificación comercial sobre su comisión (Auto-Impulso)",
+        "not_applied": "Auto-Impulso armado sin aplicar al cerrar (solo KORUM)",
+        "withdrawn": "Bonificación del Auto-Impulso quitada: la campaña ya no estaba conseguida"
       },
       "invoice": {
         "issued": "Factura emitida",
@@ -12165,7 +12161,8 @@
         "entityChargeTotal": "Total del cargo, con IVA",
         "entityChargeDeductedAtPayout": "Descontado de la liquidación",
         "entityChargeDebt": "Queda como deuda de la entidad",
-        "entityChargeDebtOutstanding": "Lo que queda hoy de esa deuda"
+        "entityChargeDebtOutstanding": "Lo que queda hoy de esa deuda",
+        "selfBoost": "Bonificación comercial de KORUM sobre su comisión (Auto-Impulso)"
       },
       "values": {
         "numbered": "n.º {id} · {name}",
@@ -12799,7 +12796,8 @@
       "REFUNDED_GATEWAY_FEE": "Coste de la pasarela de pago (PAYCOMET) de lo devuelto",
       "REFUND_COST": "Coste de las devoluciones (PAYCOMET)",
       "CHARGEBACK_FEE": "Comisión de PAYCOMET por un contracargo",
-      "KORUM_SERVICE": "Servicio de KORUM"
+      "KORUM_SERVICE": "Servicio de KORUM",
+      "SELF_BOOST_DISCOUNT": "Bonificación comercial de KORUM sobre su comisión (Auto-Impulso)"
     },
     "totals": "Totales",
     "base": "Base imponible",

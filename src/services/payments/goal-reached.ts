@@ -4,7 +4,7 @@ import { queueSupporterBroadcast } from '@/services/notifications/supporter-broa
 import { recordStatusChange } from '@/services/audit/status-change-audit';
 
 /**
- * Una iniciativa llega a su meta, en la transacción del cobro (o del patrocinio, la reasignación o el Auto-Impulso) que la completa. Quien llama ya ha comprobado
+ * Una iniciativa llega a su meta, en la transacción del cobro (o del patrocinio o la reasignación) que la completa. Quien llama ya ha comprobado
  * que está en `FUNDRAISING` con la fila bloqueada.
  *
  * - **Evento con entradas agotado:** pasa a liquidable (`FUNDRAISING → GOAL_REACHED`), como siempre.
@@ -61,5 +61,53 @@ export async function closeReachedCampaign(
     ...(early ? { actorUserId: closedBy.userId } : {})
   });
   await notifySigners(tx, initiative.organizationId, 'initiative.goalReached', String(initiative.id), { initiativeId: initiative.id, closedEarly: early });
+  return true;
+}
+
+/**
+ * Cierra en su fecha, con la bonificación del Auto-Impulso, una campaña con presupuesto que no llegó a su meta (Sprint 5.21, decisión 239). La llama la tarea de
+ * vencimiento con la fila bloqueada, cuando ya no entra ningún pago, el Auto-Impulso estaba armado y lo que falta cabe en su tope (`selfBoostAtClose`).
+ *
+ * La campaña pasa a conseguida (`FUNDRAISING → GOAL_REACHED`) con la bonificación de lo que falta exacto (`selfBoostCents`): no entra dinero en la hucha ni
+ * suma a lo recaudado ni a las aportaciones (decisión 240); al liquidar, KORUM cobra esa cantidad de menos de su comisión y la entidad recibe lo mismo que si
+ * las familias hubieran llegado. Se avisa como una sorpresa: a quienes firman, con la bonificación y cómo saldrá en la factura; a quienes donaron, «¡Lo hemos
+ * conseguido!» con la frase de la decisión 236 (sin importe), salvo que ya lo recibieran (llegó a la meta antes y un contracargo la bajó). Devuelve `false` si
+ * la campaña ya no estaba como se leyó (otra petición se adelantó): no cambia nada.
+ */
+export async function closeWithSelfBoost(
+  tx: Db,
+  initiative: { id: number; organizationId: string; raisedCents: number; goalCents: number },
+  boost: { amountCents: number; capCents: number },
+  now: Date
+): Promise<boolean> {
+  const { count } = await tx.initiative.updateMany({
+    where: {
+      id: initiative.id,
+      organizationId: initiative.organizationId,
+      status: 'FUNDRAISING',
+      format: 'BUDGET',
+      raisedCents: initiative.raisedCents,
+      goalCents: initiative.goalCents,
+      selfBoostCents: 0,
+      selfBoostArmedAt: { not: null }
+    },
+    data: { status: 'GOAL_REACHED', stepIndex: 5, selfBoostCents: boost.amountCents, selfBoostAppliedAt: now }
+  });
+  if (count !== 1) return false;
+  const unannounced = await tx.initiative.updateMany({ where: { id: initiative.id, goalReachedAt: null }, data: { goalReachedAt: now } });
+  await recordStatusChange(tx, { initiativeId: initiative.id, organizationId: initiative.organizationId, from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: 'DEADLINE_WITH_SELF_BOOST' });
+  await tx.auditLog.create({
+    data: {
+      actorType: 'SYSTEM',
+      organizationId: initiative.organizationId,
+      action: 'selfboost.applied',
+      targetType: 'Initiative',
+      targetId: String(initiative.id),
+      metadataJson: { amountCents: boost.amountCents, capCents: boost.capCents, raisedCents: initiative.raisedCents, goalCents: initiative.goalCents }
+    }
+  });
+  // Una clave por cierre: si un contracargo la reabre y el cierre siguiente la vuelve a aplicar por otro importe, quienes firman reciben ese aviso también.
+  await notifySigners(tx, initiative.organizationId, 'initiative.goalReached', `${initiative.id}:boost:${now.toISOString()}`, { initiativeId: initiative.id, closedEarly: false, selfBoostCents: boost.amountCents });
+  if (unannounced.count === 1) await queueSupporterBroadcast(tx, initiative.id, 'initiative.goalReachedSupporter', now);
   return true;
 }

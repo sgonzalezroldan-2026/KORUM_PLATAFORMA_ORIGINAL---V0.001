@@ -114,6 +114,8 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
   );
 
   const view = load.state === 'ready' ? load.view : null;
+  // El retorno del 💎 solo tiene sentido si, al cerrar, la bonificación de lo que falta cabría en su tope (decisión 81).
+  const boostFits = view !== null && view.row.status === 'FUNDRAISING' && view.row.missingTo100Cents > 0 && view.row.missingTo100Cents <= view.row.selfBoostCapCents;
   const publicUrl = view ? `${window.location.origin}${localizedPath(locale, view.publicPath)}` : '';
 
   async function copyLink() {
@@ -295,7 +297,7 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                         </span>
                       </Line>
                     ) : null}
-                    {view.row.status === 'FUNDRAISING' ? (
+                    {boostFits ? (
                       <Line label={t('returnAfterBoost')}>
                         <span className={view.row.netProfitAfterBoostCents < 0 ? 'text-red-800' : 'text-varsity-emerald'}>
                           <CurrencyText cents={view.row.netProfitAfterBoostCents} />
@@ -305,19 +307,16 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                   </dl>
                   {/* El neto de arriba cuenta las deudas por incumplimiento; el 🚨 no (decisión 196): se dice cuánto suman y en qué queda sin ellas. */}
                   <BreachNote row={view.row} place="analysis" />
-                  {view.row.status === 'FUNDRAISING' ? <p className="text-xs text-ink-soft">{t('returnHint')}</p> : null}
-                  {view.row.status === 'FUNDRAISING' && view.row.recoverableSelfBoostCents > 0 ? (
-                    <p className="text-sm" data-testid="popup-recoverable-boost">
-                      {t('recoverableNote', { amount: formatCents(view.row.recoverableSelfBoostCents, locale) })}
-                    </p>
-                  ) : null}
+                  {boostFits ? <p className="text-xs text-ink-soft">{t('returnHint')}</p> : null}
                 </section>
               )}
 
               {view.gatewayCover ? <GatewayCoverPanel key={`${view.row.id}-${String(view.gatewayCover.covered)}`} initiativeId={view.row.id} cover={view.gatewayCover} onDone={afterAction} /> : null}
 
-              {/* Con retorno negativo no se ofrece aportar (como en el prototipo): primero se corrigen las tarifas. */}
-              {view.boost.availableCents > 0 && !view.row.isNegativeReturnAlert ? <SelfBoostPanel key={`${view.row.id}-${view.row.raisedCents}`} view={view} onDone={afterAction} onStale={() => setReload((value) => value + 1)} /> : null}
+              {/* Con retorno negativo no se ofrece armarlo (como en el prototipo): primero se corrigen las tarifas. */}
+              {view.boost.canArm || view.boost.canDisarm || view.boost.appliedCents > 0 ? (
+                <SelfBoostPanel key={`${view.row.id}-${view.boost.armedAt ?? 'off'}-${view.boost.appliedCents}`} view={view} onDone={afterAction} onStale={() => setReload((value) => value + 1)} />
+              ) : null}
 
               {view.boost.previous.length > 0 ? (
                 <section aria-labelledby={`${headingId}-previous`} className="flex flex-col gap-1 text-sm" data-testid="popup-previous-boosts">
@@ -327,7 +326,7 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                   <ul className="flex flex-col gap-1">
                     {view.boost.previous.map((boost) => (
                       <li key={boost.createdAt}>
-                        {t('previousItem', { amount: formatCents(boost.amountCents, locale), date: format.dateTime(new Date(boost.createdAt), DATE), visibility: t(`visibilityShort.${boost.publiclyDisclosed ? 'SHOW' : 'HIDE'}`) })}
+                        {t('previousItem', { amount: formatCents(boost.amountCents, locale), date: format.dateTime(new Date(boost.createdAt), DATE) })}
                       </li>
                     ))}
                   </ul>

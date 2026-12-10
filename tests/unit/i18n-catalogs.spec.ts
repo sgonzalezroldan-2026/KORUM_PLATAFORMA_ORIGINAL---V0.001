@@ -100,7 +100,7 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Acceso, alta y paneles (Sprint 3.2): «Entrar», «Verificar», «Continuar», «Forma jurídica», «AMPA / AFA», «Hola», «Consola», «Crítica».
       'auth.login.enter', 'auth.secondFactor.verify', 'registration.continue', 'registration.fields.legalForm', 'registration.legalForm.PARENTS_ASSOCIATION', 'panel.welcome', 'admin.headerTitle', 'admin.severity.CRITICAL', 'demo.console',
       // Portal público (Sprint 3.3): «Matching 2x» y «WhatsApp» son nombres propios; el resto son frases que en catalán se escriben igual.
-      'portal.card.matching', 'portal.card.percent', 'portal.card.price', 'portal.card.raisedOf', 'portal.card.stage', 'portal.detail.breakdown.exact', 'portal.detail.goal', 'portal.detail.ticketsAvailable',
+      'portal.card.matching', 'portal.card.percent', 'portal.card.price', 'portal.card.raisedOf', 'portal.card.stage', 'portal.detail.breakdown.exact', 'portal.detail.goal', 'portal.detail.goalPlain', 'portal.detail.ticketsAvailable',
       'portal.detail.ticketsOf', 'portal.filter.stage', 'portal.filter.toggle', 'portal.meta.initiativeTitle', 'portal.share.emailSubject', 'portal.share.whatsapp',
       // Checkout (Sprint 3.4): «NIF o NIE», «Aportar a…», «Total», «Imprimir» y «Bizum» se escriben igual en catalán.
       'portal.checkout.fiscal.taxId', 'portal.checkout.metaTitle', 'portal.checkout.summary.total', 'portal.pass.print', 'portal.simulator.methods.BIZUM',

@@ -82,16 +82,20 @@ export const initiativeGoalReachedSupporter: TemplateDefinition<z.infer<typeof s
     const { t } = context;
     const initiative = initiativeOf(context, 'initiative.goalReachedSupporter');
     const organization = organizationOf(context, 'initiative.goalReachedSupporter');
+    // Si KORUM completó la meta con su bonificación (Sprint 5.21, decisión 236), las familias no llegaron solas al 100 %: el texto no se lo atribuye y lo dice
+    // siempre, sin importe.
+    const boosted = (initiative.selfBoostCents ?? 0) > 0;
     return {
       subject: t('supporter.goalReached.subject', { initiative: initiative.title }),
-      preheader: t('supporter.goalReached.preheader', { organization: organization.name }),
+      preheader: t(boosted ? 'supporter.goalReached.preheaderBoosted' : 'supporter.goalReached.preheader', { organization: organization.name }),
       title: t('supporter.goalReached.title'),
       paragraphs: [
-        t('supporter.goalReached.body', { initiative: initiative.title, organization: organization.name, count: initiative.totalContributions }),
+        t(boosted ? 'supporter.goalReached.bodyBoosted' : 'supporter.goalReached.body', { initiative: initiative.title, organization: organization.name, count: initiative.totalContributions }),
         // El texto sale del estado al enviarse: en el plan gratuito la tarea de avisos corre una vez al día y la campaña puede estar ya liquidada (Sprint 5.5b).
         t(initiative.status === 'CLOSED' ? 'supporter.goalReached.nextSettled' : 'supporter.goalReached.next', { organization: organization.name }),
         // Desde el Sprint 5.17b la campaña sigue abierta hasta su fecha (decisiones 68 y 131): quien quiera sumarse aún puede, y se le dice adónde va.
-        ...(initiative.status === 'FUNDRAISING' && initiative.ticketSubtype === null ? [t('supporter.goalReached.stillOpen', { date: context.formatDateTime(initiative.closesAt) })] : [])
+        ...(initiative.status === 'FUNDRAISING' && initiative.ticketSubtype === null ? [t('supporter.goalReached.stillOpen', { date: context.formatDateTime(initiative.closesAt) })] : []),
+        ...(boosted ? [t('supporter.goalReached.selfBoost')] : [])
       ],
       facts: [],
       button: { label: t('supporter.goalReached.cta'), url: context.url(`/${organization.slug}/logros`) },

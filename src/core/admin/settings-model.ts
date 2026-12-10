@@ -7,7 +7,7 @@ import type { SecretKey } from '@/services/settings/setting-definitions';
  * rechaza), así que lo que el navegador envía nunca decide qué ajuste se toca.
  */
 
-export const SETTINGS_SECTIONS = ['pagos', 'email', 'facturacion', 'hucha', 'autoimpulso', 'seo', 'empresa'] as const;
+export const SETTINGS_SECTIONS = ['pagos', 'email', 'facturacion', 'hucha', 'seo', 'empresa'] as const;
 export type SectionId = (typeof SETTINGS_SECTIONS)[number];
 export const isSectionId = (value: unknown): value is SectionId => typeof value === 'string' && (SETTINGS_SECTIONS as readonly string[]).includes(value);
 
@@ -27,7 +27,6 @@ export interface FieldSpec {
 /** Proveedor de email con adaptador. SMTP figura en el catálogo pero no tiene adaptador (Sprint 2.6): la consola no lo ofrece. */
 export const EMAIL_PROVIDERS = ['brevo'] as const;
 export const HUCHA_MODES = ['DISABLED', 'PLEDGE', 'REGULATED_WALLET'] as const;
-export const DISCLOSURE_OPTIONS = ['SHOW', 'HIDE'] as const;
 
 export const SECTION_FIELDS: Record<SectionId, readonly FieldSpec[]> = {
   pagos: [
@@ -52,7 +51,6 @@ export const SECTION_FIELDS: Record<SectionId, readonly FieldSpec[]> = {
     { key: 'hucha.mode', kind: 'select', options: HUCHA_MODES },
     { key: 'hucha.walletProvider', kind: 'text', maxLength: 60 }
   ],
-  autoimpulso: [{ key: 'autoBoost.publicDisclosureDefault', kind: 'select', options: DISCLOSURE_OPTIONS }],
   seo: [
     { key: 'seo.aiCrawlers', kind: 'json' },
     { key: 'seo.verification.google', kind: 'text', maxLength: 200 },

@@ -17,6 +17,8 @@ import { auditWho } from './global-rules.service';
  *   por votación (`RESIZED`): sus líneas se repartieron con la marca que tenía al cerrarse la votación, y cambiarla descuadraría lo que dice su ficha. La base de datos lo vuelve a
  *   comprobar (`Initiative_gateway_terms_locked`) y exige la marca con su fecha (`Initiative_gateway_covered_check`). Ni en una campaña con la línea de la pasarela
  *   fuera de su meta (`LINE_OUTSIDE_GOAL`, `gatewayLineInGoal`): las publicadas antes con «KORUM asume la pasarela» del modelo anterior, que KORUM sigue pagando.
+ *   Ni en una campaña que KORUM completó al cerrar con la bonificación del Auto-Impulso (`SELF_BOOST_APPLIED`, Sprint 5.21): su tope (decisión 81) dependía de
+ *   quién pagaba la pasarela; la base de datos tampoco lo deja (`Initiative_self_boost_guard`).
  * - **Cómo:** con el segundo factor reciente, una explicación (de 20 a 2.000 caracteres, sin datos personales ni enlaces: llega a la entidad por email) y la marca
  *   que la persona tenía en pantalla (`STALE` si otra la cambió). Queda en la auditoría y quienes firman reciben el aviso (`gateway.covered`, `gateway.uncovered`).
  *   El motivo se guarda además en una fila solo de KORUM (`initiative.gateway_cover_internal`, como en el 5.19c): el email se purga con sus plazos y una entidad
@@ -28,7 +30,7 @@ export const gatewayCoverInputSchema = z
   .object({ initiativeId: z.number().int().positive().max(2_147_483_647), cover: z.boolean(), expectedCovered: z.boolean(), note: explanationSchema })
   .strict();
 
-export type GatewayCoverRejection = 'INVALID' | 'NOT_FOUND' | 'NOT_BUDGET' | 'NOT_OPEN' | 'RESIZED' | 'LINE_OUTSIDE_GOAL' | 'PAYOUT_REQUESTED' | 'STALE';
+export type GatewayCoverRejection = 'INVALID' | 'NOT_FOUND' | 'NOT_BUDGET' | 'NOT_OPEN' | 'RESIZED' | 'LINE_OUTSIDE_GOAL' | 'PAYOUT_REQUESTED' | 'SELF_BOOST_APPLIED' | 'STALE';
 
 export class GatewayCoverError extends Error {
   constructor(
@@ -59,7 +61,7 @@ export async function setGatewayCover(db: Db, actor: VerifiedSuperadminActor, ra
     if (count !== 1) throw new GatewayCoverError('NOT_FOUND');
     const initiative = await tx.initiative.findUniqueOrThrow({
       where: { id: initiativeId },
-      select: { organizationId: true, title: true, format: true, ticketSubtype: true, status: true, absorbsGatewayCostByKorum: true, gatewayFeeCents: true, gatewayVatOnTop: true, goalCents: true, costMatCents: true, costInstCents: true, contingencyBps: true, bracketFeeCents: true, maintFeeCents: true, resizePoll: { select: { status: true } } }
+      select: { organizationId: true, title: true, format: true, ticketSubtype: true, status: true, absorbsGatewayCostByKorum: true, gatewayFeeCents: true, gatewayVatOnTop: true, goalCents: true, costMatCents: true, costInstCents: true, contingencyBps: true, bracketFeeCents: true, maintFeeCents: true, selfBoostCents: true, resizePoll: { select: { status: true } } }
     });
     if (initiative.format !== 'BUDGET' || initiative.ticketSubtype !== null) throw new GatewayCoverError('NOT_BUDGET');
     if (!OPEN_STATUSES.has(initiative.status)) throw new GatewayCoverError('NOT_OPEN');
@@ -69,6 +71,7 @@ export async function setGatewayCover(db: Db, actor: VerifiedSuperadminActor, ra
     // Publicada con la pasarela fuera de la meta: quitar la marca retendría al liquidar un dinero que nunca se pidió (el proyecto recibiría menos).
     if (!gatewayLineInGoal(initiative)) throw new GatewayCoverError('LINE_OUTSIDE_GOAL');
     if ((await tx.escrowPayout.count({ where: { initiativeId } })) > 0) throw new GatewayCoverError('PAYOUT_REQUESTED');
+    if (initiative.selfBoostCents > 0) throw new GatewayCoverError('SELF_BOOST_APPLIED');
     await tx.initiative.update({
       where: { id: initiativeId },
       data: { absorbsGatewayCostByKorum: cover, gatewayCoveredAt: cover ? now : null, gatewayCoveredById: cover ? actor.userId : null }

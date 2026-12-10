@@ -71,7 +71,6 @@ export const SETTING_DEFINITIONS = {
   // Mi Hucha sale apagada (decisión 38, Sprint 5.15): la enciende el Super-Admin cuando Paycomet confirme los cobros mensuales.
   'hucha.mode': def(z.enum(['DISABLED', 'PLEDGE', 'REGULATED_WALLET']), { defaultValue: 'DISABLED', auditValue: true }),
   'hucha.walletProvider': def(text(60), { auditValue: true }),
-  'autoBoost.publicDisclosureDefault': def(z.enum(['SHOW', 'HIDE']), { defaultValue: 'SHOW', auditValue: true }),
   'seo.aiCrawlers': def(crawlerPolicy, { auditValue: false }),
   'seo.verification.google': def(z.string().trim().regex(SEARCH_VERIFICATION_TOKEN, 'El código de verificación solo lleva letras, cifras, guion y guion bajo (8 a 200)'), { auditValue: true }),
   'seo.verification.bing': def(z.string().trim().regex(SEARCH_VERIFICATION_TOKEN, 'El código de verificación solo lleva letras, cifras, guion y guion bajo (8 a 200)'), { auditValue: true }),

@@ -13,7 +13,7 @@ import { activateCosigner, checkPage, createKorumReviewer, localized, NAVIGATION
  * y en dos idiomas (castellano y catalán), con cobros simulados:
  *
  *   alta de la entidad ➔ documentos del titular y su verificación ➔ idea de una familia ➔ quórum ➔ doble firma ➔ Estudio ➔ donación + comercio + taquilla ➔
- *   portería ➔ Auto-Impulso ➔ liquidación a la cuenta de la entidad y fotos Antes/Después ➔ Modelo 182
+ *   portería ➔ Auto-Impulso armado en silencio (las familias llegan solas: no se aplica) ➔ liquidación a la cuenta de la entidad y fotos Antes/Después ➔ Modelo 182
  *
  * Nada se prepara por detrás: cada dato nace de una pantalla. La única excepción es el permiso de Super-Admin de la persona de KORUM (una cuenta sin ningún
  * cargo en una entidad), que en producción dan `superadmin:bootstrap` o la invitación desde la consola. Los textos salen del catálogo de cada idioma
@@ -371,9 +371,9 @@ for (const locale of ['es', 'ca'] as const) {
       await volunteer.context.close();
     });
 
-    // ───────────── 9. Auto-Impulso: KORUM completa la meta y decide que se sepa (sin importe) ─────────────
+    // ───────────── 9. Auto-Impulso: KORUM lo arma en silencio; una tercera familia completa la meta y no se aplica ─────────────
     const missingCents = board.goalCents - funding.raisedCents;
-    await test.step('Auto-Impulso desde la consola: no compensa a KORUM, se acepta la pérdida y se decide su visibilidad', async () => {
+    await test.step('Auto-Impulso desde la consola: se arma en silencio y, si las familias llegan a la meta, no se aplica', async () => {
       const admin = await newPerson(browser, page);
       const adminErrors = trackConsoleErrors(admin.page);
       await signInStaff(admin.page, t, locale, korum, orgAdminPath);
@@ -383,30 +383,31 @@ for (const locale of ['es', 'ca'] as const) {
       const popup = admin.page.getByTestId('initiative-popup');
       await server(popup.getByRole('heading', { level: 2, name: ideaTitle })).toBeVisible();
       await expect(popup.getByTestId('popup-sponsors')).toContainText(shopName);
-      // Lo que KORUM va a poner es justo lo que falta: ni un céntimo más.
-      await expect(popup.getByTestId('boost-start')).toHaveText(t('admin.popup.boost.start', { amount: money(missingCents) }));
-      await popup.getByRole('radio', { name: t('admin.popup.boost.visibility.SHOW') }).check();
-      // Con 1.000 € exentos la campaña no deja comisión: lo único cobrado por KORUM es la aportación voluntaria, muy por debajo de lo que falta. La consola
-      // lo dice (no es el Auto-Impulso rentable 💎 de la Regla 02 §10), exige aceptar la pérdida antes de dejar aportar y la vuelve a confirmar.
-      await expect(popup.getByTestId('boost-start')).toBeDisabled();
-      await popup.getByTestId('boost-accept-loss').check();
-      await checkPage(admin.page, isMobile);
+      // La campaña tiene comisión (lo exento cubre como mucho la mitad de lo que recibe la entidad, decisión 136): el Auto-Impulso es una bonificación sobre
+      // ella (decisión 81) y el Super-Admin lo arma sin mover dinero ni avisar a nadie (decisión 239).
+      await expect(popup.getByTestId('popup-analysis')).toContainText(t('admin.popup.missing'));
       await popup.getByTestId('boost-start').click();
       await popup.getByTestId('boost-confirm').click();
-      await expect(popup.getByTestId('boost-loss-panel')).toBeVisible();
-      await popup.getByTestId('boost-loss-confirm').click();
-      await server(popup.getByTestId('popup-previous-boosts')).toBeVisible();
+      await server(popup.getByTestId('boost-armed')).toBeVisible();
+      await expect(popup.getByTestId('boost-disarm')).toBeVisible();
+      await checkPage(admin.page, isMobile);
       expect(adminErrors).toEqual([]);
       await admin.context.close();
 
-      // La ficha pública: meta lograda (desde el Sprint 5.17b sigue abierta hasta su fecha, decisión 68), se dice que la plataforma ayudó (sin importe) y cuenta
-      // como una aportación más.
+      const family = await newPerson(browser, page);
+      const familyErrors = trackConsoleErrors(family.page);
+      const last = await donate(family.page, t, locale, { slug: entity.slug, initiativeId, email: uniqueEmail('familia-completa'), euros: missingCents / 100, method: 'CARD' });
+      charges.push(last.chargedCents);
+      expect(last.donationCents).toBe(missingCents);
+      expect(familyErrors).toEqual([]);
+      await family.context.close();
+
+      // La ficha pública: meta lograda con dinero de las familias (desde el Sprint 5.17b sigue abierta hasta su fecha, decisión 68). Armado no se ve y, con la meta
+      // ya conseguida por las familias, al cerrar no se aplica: sin la frase del Auto-Impulso.
       expect(await statusOf(initiativeId)).toBe('FUNDRAISING');
       await visitor.page.goto(publicPath);
       await server(visitor.page.getByTestId('detail-goal-surpassed')).toContainText(t('portal.card.goalSurpassed'));
-      await visitor.page.goto(publicPath);
-      await server(visitor.page.getByTestId('self-boost-note')).toContainText(t('portal.detail.selfBoost'));
-      await expect(visitor.page.getByTestId('self-boost-note')).not.toContainText('€');
+      await expect(visitor.page.getByTestId('self-boost-note')).toHaveCount(0);
       await expect(visitor.page.locator('#fview-detail')).toContainText(t('portal.card.contributions', { count: 4 }));
       await checkPage(visitor.page, isMobile);
     });
@@ -512,7 +513,7 @@ for (const locale of ['es', 'ca'] as const) {
       expect(records[1]).toContain(DONOR_TAX_ID);
       await expect(model.getByRole('status')).toContainText(t('panel.model182.result.done', { year: fiscalYear, donors: 1, total: money(2500) }));
       // Fuera: la familia invitada sin NIF (10 €) y el comercio que dona sin provincia (su nivel íntegro).
-      await expect(model.getByRole('status')).toContainText(t('panel.model182.result.excluded', { count: 2, amount: money(1000 + funding.sponsorship.tierCents) }));
+      await expect(model.getByRole('status')).toContainText(t('panel.model182.result.excluded', { count: 3, amount: money(1000 + missingCents + funding.sponsorship.tierCents) }));
       await checkPage(page, isMobile);
     });
 
@@ -548,14 +549,13 @@ for (const locale of ['es', 'ca'] as const) {
       const ledger = await ledgerOf(entity.slug, [initiativeId, gate.eventId, gate.soldOutId]);
       const campaigns = await withE2eDb((db) => db.query(`SELECT id, "raisedCents", "goalCents", "totalContributions", "ticketsSold", "ticketPriceCents" FROM "Initiative" WHERE id = ANY($1::int[]) ORDER BY id`, [[initiativeId, gate.eventId, gate.soldOutId]]));
       const byId = new Map(campaigns.rows.map((row) => [Number(row.id), row]));
-      const boost = await withE2eDb((db) => db.query(`SELECT "amountCents", "publiclyDisclosed" FROM "Contribution" WHERE "initiativeId" = $1 AND type = 'SELF_BOOST'`, [initiativeId]));
 
       // Ningún asiento de la entidad ni de sus tres iniciativas descuadra.
       expect(ledger.unbalancedJournals).toBe(0);
       // Todo lo cobrado a personas y comercios es, céntimo a céntimo, lo que cada una vio en su pantalla de pago.
       expect(ledger.chargedCents).toBe(charges.reduce((total, cents) => total + cents, 0));
 
-      // Campaña de presupuesto: a la hucha entró exactamente la meta (donaciones + nivel del comercio + Auto-Impulso) y tras liquidar no queda nada retenido.
+      // Campaña de presupuesto: a la hucha entró exactamente la meta (donaciones y nivel del comercio) y tras liquidar no queda nada retenido.
       expect(byId.get(initiativeId)).toMatchObject({ raisedCents: board.goalCents, goalCents: board.goalCents, totalContributions: 4 });
       expect(ledger.sum(initiativeId, 'INITIATIVE_ESCROW', 'CREDIT')).toBe(board.goalCents);
       expect(ledger.sum(initiativeId, 'INITIATIVE_ESCROW', 'DEBIT')).toBe(board.goalCents);
@@ -565,9 +565,8 @@ for (const locale of ['es', 'ca'] as const) {
       // El IVA repercutido de la campaña (Sprint 5.20a): el de la gestión del comercio, que va encima, y las cuotas que van dentro de la comisión, el mantenimiento
       // y la línea de la pasarela que KORUM retiene al liquidar (una cuota por importe).
       expect(ledger.sum(initiativeId, 'TAX_PAYABLE_VAT', 'CREDIT')).toBe(funding.sponsorship.vatCents + vatOf(board.bracketCents) + vatOf(board.maintCents) + vatOf(board.gatewayCents));
-      // El Auto-Impulso es un gasto de KORUM por justo lo que faltaba, y se decidió mostrarlo.
-      expect(boost.rows).toEqual([{ amountCents: missingCents, publiclyDisclosed: true }]);
-      expect(ledger.sum(initiativeId, 'AUTO_BOOST_EXPENSE', 'DEBIT')).toBe(missingCents);
+      // Sin Auto-Impulso: ningún gasto de KORUM en la campaña.
+      expect(ledger.sum(initiativeId, 'AUTO_BOOST_EXPENSE', 'DEBIT')).toBe(0);
       // Al liquidar, las comisiones de la pizarra van a sus cuentas, cada una por su base sin IVA (lo que retiene KORUM es lo mismo: base + cuota), y el resto a
       // la entidad, que queda pagada del todo con el mismo importe de siempre.
       expect(ledger.sum(initiativeId, 'KORUM_REVENUE_BRACKET', 'CREDIT')).toBe(withoutVat(board.bracketCents));

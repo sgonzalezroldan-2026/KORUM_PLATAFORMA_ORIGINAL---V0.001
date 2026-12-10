@@ -41,11 +41,11 @@ vi.mock('@/app/[locale]/(superadmin)/admin/entidades/actions', () => ({
   cancelClosureAction: vi.fn(),
   openBlockedCopyAction: vi.fn()
 }));
-const consoleActions = { requeueEmailsAction: vi.fn(), loadInitiativePopupAction: vi.fn(), executeSelfBoostAction: vi.fn(), fixTariffAction: vi.fn(), resolveAlertAction: vi.fn(), resolveStuckAction: vi.fn(), setGatewayCoverAction: vi.fn() };
+const consoleActions = { requeueEmailsAction: vi.fn(), loadInitiativePopupAction: vi.fn(), setSelfBoostAction: vi.fn(), fixTariffAction: vi.fn(), resolveAlertAction: vi.fn(), resolveStuckAction: vi.fn(), setGatewayCoverAction: vi.fn() };
 vi.mock('@/app/[locale]/(superadmin)/admin/actions', () => ({
   requeueEmailsAction: (...args: unknown[]) => consoleActions.requeueEmailsAction(...args),
   loadInitiativePopupAction: (...args: unknown[]) => consoleActions.loadInitiativePopupAction(...args),
-  executeSelfBoostAction: (...args: unknown[]) => consoleActions.executeSelfBoostAction(...args),
+  setSelfBoostAction: (...args: unknown[]) => consoleActions.setSelfBoostAction(...args),
   fixTariffAction: (...args: unknown[]) => consoleActions.fixTariffAction(...args),
   setGatewayCoverAction: (...args: unknown[]) => consoleActions.setGatewayCoverAction(...args),
   resolveAlertAction: (...args: unknown[]) => consoleActions.resolveAlertAction(...args),
@@ -346,12 +346,16 @@ const popupView = (overrides: Partial<InitiativePopupView['row']> = {}, rest: Pa
     row: { ...row, isProfitableSelfBoost: true, ...pricing, ...overrides },
     publicPath: '/colegio-sol/iniciativas/1',
     sponsors: [{ id: 5, name: 'Panadería Luna', categoryLevel: 'ORO', status: 'APPROVED', amountCents: 25_000, feeCents: 3_750, isMatchingPool: false }],
-    boost: { availableCents: 15_000, defaultDisclosure: 'SHOW', previous: [] },
+    boost: { canArm: true, canDisarm: false, armedAt: null, capCents: 30_000, gapCents: 15_000, appliedCents: 0, appliedAt: null, previous: [] },
     fix: null,
     gatewayCover: null,
     ...rest
   };
 };
+
+/** El Auto-Impulso que se puede armar ahora y uno que no ofrece nada (Sprint 5.21). */
+const ARMABLE: InitiativePopupView['boost'] = { canArm: true, canDisarm: false, armedAt: null, capCents: 30_000, gapCents: 15_000, appliedCents: 0, appliedAt: null, previous: [] };
+const NO_BOOST: InitiativePopupView['boost'] = { ...ARMABLE, canArm: false };
 
 describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
   const open = async (view: InitiativePopupView, locale: Locale = 'es') => {
@@ -376,13 +380,6 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
     expect(screen.getByTestId('popup-analysis')).toHaveTextContent('Falta para llegar al 100 %');
   });
 
-  it('si la campaña reabierta ya tiene un Auto-Impulso, el análisis lo dice y lo resta del retorno (decisión del 2026-11-12)', async () => {
-    await open(popupView({ recoverableSelfBoostCents: 15_000, netProfitAfterBoostCents: -7_000, isProfitableSelfBoost: false }));
-    const note = screen.getByTestId('popup-recoverable-boost');
-    expect(note).toHaveTextContent('Ya hay un Auto-Impulso anterior de 150,00 €');
-    expect(note).toHaveTextContent('vuelve a KORUM');
-  });
-
   it('«KORUM cubre la pasarela» que otra persona cambió antes: el aviso es una advertencia (ámbar, en alerta y sin la marca de hecho), no un éxito', async () => {
     consoleActions.setGatewayCoverAction.mockResolvedValue({ status: 'STALE' });
     await open(popupView({}, { gatewayCover: { available: true, lineInGoal: true, covered: false, lineCents: 1_210, costCents: 1_000, coveredAt: null, settles: true } }));
@@ -405,123 +402,86 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
     expect(screen.queryByTestId('gateway-cover-locked')).not.toBeInTheDocument();
   });
 
-  it('sin Auto-Impulso anterior no sale esa nota', async () => {
+  it('armar el Auto-Impulso (Sprint 5.21, decisión 239): enseña el tope y lo que falta, se confirma antes y no mueve dinero', async () => {
+    consoleActions.setSelfBoostAction.mockResolvedValue({ status: 'ARMED', capCents: 30_000, gapCents: 15_000 });
     await open(popupView());
-    expect(screen.queryByTestId('popup-recoverable-boost')).not.toBeInTheDocument();
-  });
-
-  it('la visibilidad del Auto-Impulso parte del valor de los ajustes y se confirma antes de gastar; envía lo que se vio', async () => {
-    consoleActions.executeSelfBoostAction.mockResolvedValue({ status: 'DONE', amountCents: 15_000 });
-    await open(popupView({}, { boost: { availableCents: 15_000, defaultDisclosure: 'HIDE', previous: [] } }));
     const panel = screen.getByTestId('boost-panel');
-    expect(within(panel).getByRole('radio', { name: /No mostrar en público/ })).toBeChecked();
-    await userEvent.click(within(panel).getByRole('radio', { name: /Mostrar en público/ }));
+    expect(within(panel).getByTestId('boost-cap')).toHaveTextContent('300,00 €');
+    expect(within(panel).getByTestId('boost-gap')).toHaveTextContent('150,00 €');
+    expect(panel).toHaveTextContent('nunca una aportación a la hucha');
+    expect(screen.queryByTestId('boost-over-cap')).not.toBeInTheDocument();
     await userEvent.click(screen.getByTestId('boost-start'));
-    // Hasta confirmar no se gasta nada.
-    expect(consoleActions.executeSelfBoostAction).not.toHaveBeenCalled();
-    expect(screen.getByRole('group', { name: /Confirma el Auto-Impulso/ })).toHaveTextContent('No se puede deshacer');
+    // Hasta confirmar no se arma nada.
+    expect(consoleActions.setSelfBoostAction).not.toHaveBeenCalled();
+    expect(screen.getByRole('group', { name: /Confirma que lo armas/ })).toHaveTextContent('Nadie lo verá antes');
     await userEvent.click(screen.getByTestId('boost-confirm'));
-    await waitFor(() => expect(consoleActions.executeSelfBoostAction).toHaveBeenCalledWith({ initiativeId: 1, expectedAmountCents: 15_000, publiclyDisclosed: true }));
+    await waitFor(() => expect(consoleActions.setSelfBoostAction).toHaveBeenCalledWith({ initiativeId: 1, armed: true }));
     // El aviso de éxito vive dentro del diálogo (un aviso global quedaría tapado por el fondo modal) y recibe el foco.
     const notice = await screen.findByTestId('popup-notice');
-    expect(notice).toHaveTextContent('Auto-Impulso aportado');
+    expect(notice).toHaveTextContent('Auto-Impulso armado, con un tope de 300,00 €');
     await waitFor(() => expect(notice).toHaveFocus());
   });
 
-  it('si a KORUM no le compensa, el Auto-Impulso no se ofrece hasta aceptar expresamente la pérdida, y lo aceptado viaja al servidor', async () => {
-    consoleActions.executeSelfBoostAction.mockResolvedValue({ status: 'DONE', amountCents: 15_000 });
-    await open(popupView({ isProfitableSelfBoost: false, netProfitAfterBoostCents: -4_000 }));
-    const start = screen.getByTestId('boost-start');
-    expect(start).toBeDisabled();
-    expect(screen.getByTestId('boost-panel')).toHaveTextContent('no le compensa');
-    await userEvent.click(screen.getByTestId('boost-accept-loss'));
-    expect(start).toBeEnabled();
-    await userEvent.click(start);
-    await userEvent.click(screen.getByTestId('boost-confirm'));
-    // Segundo mensaje de confirmación (decisión del promotor): dice lo que se pierde y hasta aceptarlo no se gasta nada.
-    const second = screen.getByTestId('boost-loss-panel');
-    expect(second).toHaveTextContent('no compensa a KORUM');
-    expect(second).toHaveTextContent('dejará una pérdida de 40,00 €');
-    expect(second).toHaveTextContent('Ese dinero no se recupera');
-    expect(consoleActions.executeSelfBoostAction).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByTestId('boost-loss-confirm'));
-    await waitFor(() => expect(consoleActions.executeSelfBoostAction).toHaveBeenCalledWith({ initiativeId: 1, expectedAmountCents: 15_000, publiclyDisclosed: true, acceptLoss: true }));
-  });
-
-  it('si el beneficio es exactamente cero, el segundo mensaje dice que no deja beneficio (no que haga perder)', async () => {
-    await open(popupView({ isProfitableSelfBoost: false, netProfitAfterBoostCents: 0 }));
-    await userEvent.click(screen.getByTestId('boost-accept-loss'));
+  it('«Cancelar» en la confirmación no arma nada y deja el botón', async () => {
+    await open(popupView());
     await userEvent.click(screen.getByTestId('boost-start'));
-    await userEvent.click(screen.getByTestId('boost-confirm'));
-    expect(screen.getByTestId('boost-loss-panel')).toHaveTextContent('no dejará ningún beneficio');
-    expect(screen.getByTestId('boost-loss-panel')).not.toHaveTextContent('pérdida de');
-  });
-
-  it('Escape en el segundo mensaje de pérdida vuelve atrás sin gastar nada', async () => {
-    await open(popupView({ isProfitableSelfBoost: false, netProfitAfterBoostCents: -4_000 }));
-    await userEvent.click(screen.getByTestId('boost-accept-loss'));
-    await userEvent.click(screen.getByTestId('boost-start'));
-    await userEvent.click(screen.getByTestId('boost-confirm'));
-    await userEvent.keyboard('{Escape}');
-    expect(consoleActions.executeSelfBoostAction).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('boost-loss-panel')).not.toBeInTheDocument();
-  });
-
-  it('si llegó otra aportación (AMOUNT_CHANGED), la ficha se recarga para enseñar la cifra nueva', async () => {
-    consoleActions.executeSelfBoostAction.mockResolvedValue({ status: 'AMOUNT_CHANGED' });
-    await open(popupView({ isProfitableSelfBoost: true }));
-    const loads = consoleActions.loadInitiativePopupAction.mock.calls.length;
-    await userEvent.click(screen.getByTestId('boost-start'));
-    await userEvent.click(screen.getByTestId('boost-confirm'));
-    expect(await screen.findByTestId('popup-problem')).toHaveTextContent(/ha cambiado mientras mirabas/);
-    await waitFor(() => expect(consoleActions.loadInitiativePopupAction.mock.calls.length).toBeGreaterThan(loads));
-  });
-
-  it('en el segundo mensaje de pérdida, «No, volver» no gasta nada y deja el botón de aportar', async () => {
-    await open(popupView({ isProfitableSelfBoost: false, netProfitAfterBoostCents: -4_000 }));
-    await userEvent.click(screen.getByTestId('boost-accept-loss'));
-    await userEvent.click(screen.getByTestId('boost-start'));
-    await userEvent.click(screen.getByTestId('boost-confirm'));
-    await userEvent.click(screen.getByTestId('boost-loss-back'));
-    expect(consoleActions.executeSelfBoostAction).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('boost-loss-panel')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(consoleActions.setSelfBoostAction).not.toHaveBeenCalled();
     expect(screen.getByTestId('boost-start')).toBeInTheDocument();
   });
 
-  it('una campaña rentable no pasa por el segundo mensaje de pérdida', async () => {
-    consoleActions.executeSelfBoostAction.mockResolvedValue({ status: 'DONE', amountCents: 15_000 });
-    await open(popupView({ isProfitableSelfBoost: true }));
-    await userEvent.click(screen.getByTestId('boost-start'));
-    await userEvent.click(screen.getByTestId('boost-confirm'));
-    expect(screen.queryByTestId('boost-loss-panel')).not.toBeInTheDocument();
-    await waitFor(() => expect(consoleActions.executeSelfBoostAction).toHaveBeenCalledTimes(1));
+  it('armado: dice desde cuándo y se desarma en un clic', async () => {
+    consoleActions.setSelfBoostAction.mockResolvedValue({ status: 'DISARMED', capCents: 30_000, gapCents: 15_000 });
+    await open(popupView({}, { boost: { ...ARMABLE, canArm: false, canDisarm: true, armedAt: '2026-12-01T10:00:00.000Z' } }));
+    expect(screen.getByTestId('boost-armed')).toHaveTextContent('Armado desde el 1 dic 2026');
+    expect(screen.queryByTestId('boost-start')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('boost-disarm'));
+    await waitFor(() => expect(consoleActions.setSelfBoostAction).toHaveBeenCalledWith({ initiativeId: 1, armed: false }));
+    expect(await screen.findByTestId('popup-notice')).toHaveTextContent('Auto-Impulso desarmado');
+  });
+
+  it('si lo que falta pasa del tope lo avisa: al cerrar así, vencería como cualquier otra', async () => {
+    await open(popupView({}, { boost: { ...ARMABLE, gapCents: 40_000 } }));
+    expect(screen.getByTestId('boost-over-cap')).toHaveTextContent('pasa del tope');
+  });
+
+  it('aplicado al cerrar: dice la bonificación y no ofrece armar ni desarmar', async () => {
+    await open(popupView({ status: 'GOAL_REACHED', missingTo100Cents: 0 }, { boost: { ...NO_BOOST, appliedCents: 15_000, appliedAt: '2026-12-15T23:00:00.000Z', armedAt: '2026-12-01T10:00:00.000Z' } }));
+    expect(screen.getByTestId('boost-applied')).toHaveTextContent('Bonificación aplicada al cerrar: 150,00 € sobre la comisión de KORUM');
+    expect(screen.queryByTestId('boost-start')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('boost-disarm')).not.toBeInTheDocument();
   });
 
   it.each([
-    ['AMOUNT_CHANGED', /ha cambiado mientras mirabas/],
-    ['NOT_PROFITABLE', /no le compensa/],
-    ['NOT_ALLOWED', /ya no puede recibir/],
-    ['REAUTH_REQUIRED', /código de verificación/]
-  ])('si el servidor responde %s lo dice con texto y no da por hecho nada', async (status, message) => {
-    consoleActions.executeSelfBoostAction.mockResolvedValue({ status });
-    await open(popupView({ isProfitableSelfBoost: true }));
+    ['NO_ROOM', /no deja margen/, true],
+    ['NOT_ALLOWED', /ya no admite este cambio/, true],
+    ['REAUTH_REQUIRED', /código de verificación/, false],
+    ['INVALID', /No se ha podido leer la petición/, false]
+  ])('si el servidor responde %s lo dice con texto y no da por hecho nada', async (status, message, reloads) => {
+    consoleActions.setSelfBoostAction.mockResolvedValue({ status });
+    await open(popupView());
+    const loads = consoleActions.loadInitiativePopupAction.mock.calls.length;
     await userEvent.click(screen.getByTestId('boost-start'));
     await userEvent.click(screen.getByTestId('boost-confirm'));
     expect(await screen.findByTestId('popup-problem')).toHaveTextContent(message);
-    expect(screen.getByTestId('boost-start')).toBeInTheDocument();
+    // Si la campaña cambió, la ficha se recarga para enseñar lo de ahora.
+    if (reloads) await waitFor(() => expect(consoleActions.loadInitiativePopupAction.mock.calls.length).toBeGreaterThan(loads));
+    else expect(screen.getByTestId('boost-start')).toBeInTheDocument();
   });
 
-  it('una campaña que ya no recauda no ofrece el Auto-Impulso y enseña los que ya se aportaron, con su visibilidad', async () => {
-    await open(popupView({ status: 'GOAL_REACHED', raisedCents: 100_000, missingTo100Cents: 0 }, { boost: { availableCents: 0, defaultDisclosure: 'SHOW', previous: [{ amountCents: 15_000, publiclyDisclosed: false, createdAt: '2026-11-12T10:00:00.000Z' }] } }));
+  it('una campaña que ya no recauda no ofrece el Auto-Impulso y enseña los aportados con el sistema anterior', async () => {
+    await open(popupView({ status: 'GOAL_REACHED', raisedCents: 100_000, missingTo100Cents: 0 }, { boost: { ...NO_BOOST, previous: [{ amountCents: 15_000, createdAt: '2026-11-12T10:00:00.000Z' }] } }));
     expect(screen.queryByTestId('boost-panel')).not.toBeInTheDocument();
-    expect(screen.getByTestId('popup-previous-boosts')).toHaveTextContent('no mostrado en público');
+    const previous = screen.getByTestId('popup-previous-boosts');
+    expect(previous).toHaveTextContent('sistema anterior');
+    expect(previous).toHaveTextContent('150,00 €');
   });
 
   it('con retorno negativo avisa con 🚨 y ofrece corregir solo si hay algo que no rompa lo prometido; una campaña publicada lo explica', async () => {
     consoleActions.fixTariffAction.mockResolvedValue({ status: 'FIXED', organizationChanged: true });
-    await open(popupView({ isNegativeReturnAlert: true, tariffFixApplies: true, isProfitableSelfBoost: false, netRevenueCents: -6_250, gatewayLossCents: 6_250 }, { fix: { available: true, publishedLeftUntouched: true } }));
+    await open(popupView({ isNegativeReturnAlert: true, tariffFixApplies: true, isProfitableSelfBoost: false, netRevenueCents: -6_250, gatewayLossCents: 6_250 }, { fix: { available: true, publishedLeftUntouched: true }, boost: NO_BOOST }));
     expect(screen.getByTestId('popup-negative')).toHaveTextContent('retorno negativo');
-    // Con retorno negativo no se ofrece el Auto-Impulso: primero se corrigen las tarifas.
+    // Con retorno negativo el servidor no deja armar el Auto-Impulso: primero se corrigen las tarifas.
     expect(screen.queryByTestId('boost-panel')).not.toBeInTheDocument();
     expect(screen.getByTestId('fix-panel')).toHaveTextContent('ya está publicada');
     await userEvent.click(screen.getByTestId('fix-tariff'));
@@ -593,7 +553,8 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
   it.each(LOCALES)('el título, el análisis y el botón del Auto-Impulso salen en %s', async (locale) => {
     await open(popupView(), locale);
     expect(screen.getByRole('heading', { name: 'Patio cubierto' })).toBeInTheDocument();
-    expect(screen.getByTestId('boost-start').textContent).toMatch(/150/);
+    expect(screen.getByTestId('boost-start')).toBeInTheDocument();
+    expect(screen.getByTestId('boost-gap').textContent).toMatch(/150/);
   });
 });
 

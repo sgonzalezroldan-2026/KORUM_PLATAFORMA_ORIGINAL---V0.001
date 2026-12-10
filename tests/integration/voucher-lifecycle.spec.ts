@@ -22,6 +22,7 @@ import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guar
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { PaymentProviderError } from '@/services/payments/payment-provider';
 import { resolveStuckRefund } from '@/services/admin/console-alerts.service';
+import { loadBiSnapshot } from '@/services/admin/bi-snapshot';
 import { executePendingPartialRefunds } from '@/services/ticketing/voucher-cancel-refunds';
 import { executePartialRefund } from '@/services/payments/partial-refunds';
 import { executePendingRefund } from '@/services/payments/payment-reversals';
@@ -415,6 +416,10 @@ describe('QA-VAL05 · puesto, caducidad, cierre, cancelación y liquidación', (
     expect(await db.partialRefund.findUniqueOrThrow({ where: { contributionId: partial.reservation.contributionId } })).toMatchObject({ vouchers: 3, status: 'REFUNDED', causedByKorum: true });
     const counts = await loadEntityRiskCounts(db, new Date());
     expect(counts.get(organization.id)).toMatchObject({ charges: 2, refunds: 0 });
+    // En el BI sigue abierta (lo gastado se liquida a la entidad) y lo devuelto por KORUM es decisión suya: sin 🚨 ni «Ajustar precios» (decisión 238; pasada final del 5.21).
+    const row = (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((candidate) => candidate.id === initiative.id)!;
+    expect(row).toMatchObject({ status: 'GOAL_REACHED', isNegativeReturnAlert: false, tariffFixApplies: false });
+    expect(row.pricingNetCents).toBeLessThan(0);
   });
 
   it('un pago que se confirma con la venta ya cancelada se devuelve entero', async () => {

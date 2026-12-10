@@ -1,58 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { categorySchema, ley49Outcome, kybReviewSchema, noteHasPersonalData, pickTariffValues, shiftedExemptRemaining, tariffSchema, TARIFF_LIMITS } from '@/core/admin/org-360-rules';
-import { validateJournal } from '@/core/finance/ledger-validation';
-import { selfBoostLines } from '@/core/finance/payment-journals';
-import { fixHasEffect, missingToGoal, planNegativeReturnFix, selfBoostOrder, selfBoostRejection } from '@/core/finance/self-boost';
+import { fixHasEffect, planNegativeReturnFix } from '@/core/finance/self-boost';
 
 /**
- * Sprint 5.2 · reglas puras del Auto-Impulso, de la corrección de tarifas y de la ficha 360º (QA-A02, QA-A03). Las pruebas de integración cubren lo que
- * pasa en la base de datos; aquí se fijan las decisiones: qué se rechaza, qué cuadra y qué no se toca de lo ya prometido.
+ * Sprint 5.2 · reglas puras de la corrección de tarifas y de la ficha 360º (QA-A02, QA-A03). Las pruebas de integración cubren lo que pasa en la base de
+ * datos; aquí se fijan las decisiones: qué se rechaza y qué no se toca de lo ya prometido. Las del Auto-Impulso, desde el Sprint 5.21, en
+ * `self-boost-discount.spec.ts`.
  */
-
-const NOW = new Date('2026-11-12T10:00:00Z');
-const OPEN = { status: 'FUNDRAISING' as const, goalCents: 100_000, raisedCents: 85_000, closesAt: new Date('2026-12-01T10:00:00Z') };
-
-describe('QA-A02 · Auto-Impulso: cuándo se puede aportar', () => {
-  it('con la campaña recaudando, dentro de plazo y la cifra que la persona vio, se puede', () => {
-    expect(missingToGoal(100_000, 85_000)).toBe(15_000);
-    expect(selfBoostRejection(OPEN, 15_000, NOW)).toBeNull();
-  });
-
-  it('si la cifra cambió (otra aportación entre medias) no se gasta más de lo que se vio', () => {
-    expect(selfBoostRejection({ ...OPEN, raisedCents: 90_000 }, 15_000, NOW)).toBe('AMOUNT_CHANGED');
-  });
-
-  it.each(['BUDGETING', 'GOAL_REACHED', 'CLOSED', 'EXPIRED', 'RESIZE_VOTING', 'REFUNDING', 'REFUNDED', 'CANCELLED'] as const)('una campaña en %s no recibe Auto-Impulso', (status) => {
-    expect(selfBoostRejection({ ...OPEN, status }, 15_000, NOW)).toBe('NOT_FUNDRAISING');
-  });
-
-  it('pasada su fecha límite tampoco: la cierra la tarea de vencimiento, no un Auto-Impulso', () => {
-    expect(selfBoostRejection({ ...OPEN, closesAt: new Date('2026-11-12T09:59:59Z') }, 15_000, NOW)).toBe('PAST_DEADLINE');
-    expect(selfBoostRejection({ ...OPEN, closesAt: NOW }, 15_000, NOW)).toBe('PAST_DEADLINE');
-  });
-
-  it('con la meta cubierta (o pasada) no hay nada que aportar, y lo que falta nunca es negativo', () => {
-    expect(selfBoostRejection({ ...OPEN, raisedCents: 100_000 }, 1, NOW)).toBe('NOTHING_MISSING');
-    expect(missingToGoal(100_000, 130_000)).toBe(0);
-  });
-
-  it('el asiento cuadra al céntimo, es del gasto de KORUM a la hucha de la iniciativa y no toca la pasarela', () => {
-    const lines = selfBoostLines({ organizationId: 'CERVANTES', initiativeId: 1 }, 15_000);
-    expect(lines).toEqual([
-      { account: 'AUTO_BOOST_EXPENSE', direction: 'DEBIT', amountCents: 15_000, organizationId: 'CERVANTES' },
-      { account: 'INITIATIVE_ESCROW', direction: 'CREDIT', amountCents: 15_000, organizationId: 'CERVANTES', initiativeId: 1 }
-    ]);
-    expect(lines.some((line) => line.account === 'PSP_CLEARING' || line.account === 'GATEWAY_FEES_EXPENSE')).toBe(false);
-    expect(() =>
-      validateJournal({ idempotencyKey: 'selfboost:KB-1-1', kind: 'SELF_BOOST_INJECTION', description: 'Auto-Impulso', organizationId: 'CERVANTES', initiativeId: 1, lines })
-    ).not.toThrow();
-  });
-
-  it('cada Auto-Impulso de una iniciativa lleva su propia referencia (un contracargo puede reabrirla)', () => {
-    expect(selfBoostOrder(7, 1)).toBe('KB-7-1');
-    expect(selfBoostOrder(7, 2)).not.toBe(selfBoostOrder(7, 1));
-  });
-});
 
 describe('QA-A02 · «Corregir tarifas en 1 clic»: solo lo que no se ha prometido (decisión del promotor, 2026-11-11)', () => {
   const global = { fullIntegrityCheckCents: 180, ticketFeeFixedCents: 45, ticketFeeBps: 200, voucherFeeFixedCents: 45, voucherFeeBps: 200 };

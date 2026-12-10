@@ -489,6 +489,40 @@ describe('Sprint 5.20a2 · el aviso de cambio de tarifas y el coste de PAYCOMET'
   });
 });
 
+describe('Sprint 5.21 · la meta conseguida con el Auto-Impulso (decisiones 81 y 236)', () => {
+  it('a quienes donaron, la frase de la decisión 236 sin importe; sin bonificación, nada de eso', async () => {
+    const boosted = await render('initiative.goalReachedSupporter', 'es', { initiative: { ...initiative(), status: 'GOAL_REACHED', selfBoostCents: 30_000 } });
+    expect(boosted.text).toContain('La plataforma KORUM también ayudó a conseguir el reto. ¡Gracias a ti y a toda la comunidad!');
+    expect(boosted.text).not.toMatch(/300,00|aport[oó] KORUM|KORUM (aportó|donó)/);
+    for (const locale of ['ca', 'en'] as const) {
+      const other = await render('initiative.goalReachedSupporter', locale, { initiative: { ...initiative(), status: 'GOAL_REACHED', selfBoostCents: 30_000 } });
+      expect(other.text, locale).toMatch(/KORUM/);
+      expect(other.text, locale).not.toMatch(/300[,.]00/);
+    }
+    const plain = await render('initiative.goalReachedSupporter', 'es', { initiative: { ...initiative(), status: 'GOAL_REACHED', selfBoostCents: 0 } });
+    expect(plain.text).not.toContain('también ayudó');
+    // El preámbulo va oculto al principio del HTML.
+    expect(plain.html).toContain('gracias a ti y a las demás familias');
+  });
+
+  it('con la bonificación no atribuye a las familias el 100 %: ni en el preámbulo ni en el cuerpo, en los tres idiomas', async () => {
+    const familiesAlone = { es: /llegado al 100 %|ha llegado a su meta gracias a/, ca: /arribat al 100 %|ha arribat a la seva meta gràcies a/, en: /reached 100% thanks|reached its goal thanks to/ } as const;
+    for (const locale of ['es', 'ca', 'en'] as const) {
+      const boosted = await render('initiative.goalReachedSupporter', locale, { initiative: { ...initiative(), status: 'GOAL_REACHED', selfBoostCents: 30_000 } });
+      expect(boosted.html, locale).not.toMatch(familiesAlone[locale]);
+      expect(boosted.text, locale).not.toMatch(familiesAlone[locale]);
+    }
+  });
+
+  it('a quienes firman, lo que reunieron las familias, que lo que faltaba lo cubre KORUM cobrando menos comisión y cómo saldrá en la factura; nunca que lo «pone»', async () => {
+    const signers = await render('initiative.goalReached', 'es', { payload: { initiativeId: 7, closedEarly: false, selfBoostCents: 30_000 } });
+    expect(signers.text).toContain('300,00');
+    expect(signers.text).toContain('los cubre KORUM cobrando menos comisión');
+    expect(signers.text).toContain('Bonificación comercial de KORUM sobre su comisión (Auto-Impulso)');
+    expect(signers.text).not.toMatch(/los pone KORUM|KORUM (aportó|donó)/);
+  });
+});
+
 describe('Sprint 5.5b · avisos que dicen lo que es verdad al enviarse', () => {
   it('«¡Lo hemos conseguido!» no dice que el dinero espera la firma si la campaña ya se liquidó al salir el mensaje', async () => {
     for (const locale of LOCALES) {

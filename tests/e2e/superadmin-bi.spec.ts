@@ -112,7 +112,7 @@ test('el Super-Admin ve lo real y lo proyectado por separado, con las 6 fuentes 
   const negative = global.locator('[data-diagnosis="negative"]');
   expect(await negative.count()).toBeGreaterThanOrEqual(1);
   await expect(negative.first()).toHaveText(/^🚨 ¡Peligro Retorno Negativo! \(-[\d.,]+\s€\) · Ajustar precios$/);
-  for (const badge of await global.locator('[data-diagnosis="boost"]').all()) await expect(badge).toHaveText(/^💎 ¡Auto-Impulso Rentable! Aportar [\d.,]+\s€ ➔ Retorno \+[\d.,]+\s€$/);
+  for (const badge of await global.locator('[data-diagnosis="boost"]').all()) await expect(badge).toHaveText(/^💎 ¡Auto-Impulso Rentable! Bonificar [\d.,]+\s€ ➔ Retorno \+[\d.,]+\s€$/);
   await expect(global.getByRole('columnheader', { name: /Aportaciones/ })).toBeVisible();
   await global.getByLabel('Mostrar').selectOption('ACTIVE');
   for (const status of await global.locator('tbody [data-status]').all()) await expect(status).toHaveAttribute('data-status', 'FUNDRAISING');

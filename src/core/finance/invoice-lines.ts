@@ -35,21 +35,62 @@ export function vatOnTopLine(kind: InvoiceLineKind, baseCents: number, taxRateBp
   return { kind, baseAmountCents: baseCents, taxRateBps, taxAmountCents, totalAmountCents: baseCents + taxAmountCents };
 }
 
-/** Lo que KORUM retiene de una liquidación, con el IVA dentro de cada importe: los mismos tres que `payoutApprovalLines` abona a sus cuentas. */
+/**
+ * Lo que KORUM retiene de una liquidación, con el IVA dentro de cada importe: los mismos tres que `payoutApprovalLines` abona a sus cuentas. `bracketFeeCents`
+ * es la comisión **entera**; si lleva la bonificación del Auto-Impulso (Sprint 5.21, decisión 81), `selfBoostCents` dice cuánto, y el asiento abona la comisión
+ * rebajada. Opcional: una factura pendiente de antes del sprint guardó lo retenido sin ella.
+ */
 export interface PayoutRetained {
   bracketFeeCents: number;
+  selfBoostCents?: number;
   maintFeeCents: number;
   gatewayInGoalCents: number;
 }
 
-/** Las líneas de la factura completa de una liquidación a la entidad (decisión 50): una por importe retenido, sin las que valen 0. */
+/**
+ * La línea de la bonificación del Auto-Impulso (decisiones 81 y 237): en negativo, la diferencia entre la comisión rebajada y la entera, base con base y cuota con
+ * cuota. Así la comisión y la bonificación suman lo mismo que el apunte del asiento (la base y la cuota de `comisión − bonificación`) y el IVA queda solo sobre lo
+ * que KORUM cobra.
+ */
+export function selfBoostDiscountLine(bracketFeeCents: number, selfBoostCents: number): InvoiceLineAmounts {
+  if (!Number.isSafeInteger(selfBoostCents) || selfBoostCents <= 0 || selfBoostCents > bracketFeeCents) throw new RangeError(`La bonificación del Auto-Impulso (${selfBoostCents}) tiene que estar entre 1 céntimo y la comisión (${bracketFeeCents}).`);
+  const whole = splitVatIncluded(bracketFeeCents);
+  const kept = splitVatIncluded(bracketFeeCents - selfBoostCents);
+  return { kind: 'SELF_BOOST_DISCOUNT', baseAmountCents: kept.baseCents - whole.baseCents, taxRateBps: KORUM_VAT_BPS, taxAmountCents: kept.vatCents - whole.vatCents, totalAmountCents: -selfBoostCents };
+}
+
+/**
+ * Las líneas de la factura completa de una liquidación a la entidad (decisión 50): una por importe retenido, sin las que valen 0, y la bonificación del
+ * Auto-Impulso justo debajo de la comisión. Sin nada que cobrar al final (una bonificación que se lleva toda la comisión, sin mantenimiento ni pasarela), no hay
+ * factura: ninguna línea.
+ */
 export function payoutInvoiceLines(retained: PayoutRetained): InvoiceLineAmounts[] {
-  const parts: Array<[InvoiceLineKind, number]> = [
-    ['BRACKET_FEE', retained.bracketFeeCents],
-    ['MAINTENANCE_FEE', retained.maintFeeCents],
-    ['GATEWAY_FEE', retained.gatewayInGoalCents]
-  ];
-  return parts.filter(([, gross]) => gross > 0).map(([kind, gross]) => vatIncludedLine(kind, gross));
+  const selfBoostCents = retained.selfBoostCents ?? 0;
+  const lines: InvoiceLineAmounts[] = [];
+  if (retained.bracketFeeCents > 0) lines.push(vatIncludedLine('BRACKET_FEE', retained.bracketFeeCents));
+  if (selfBoostCents > 0) lines.push(selfBoostDiscountLine(retained.bracketFeeCents, selfBoostCents));
+  if (retained.maintFeeCents > 0) lines.push(vatIncludedLine('MAINTENANCE_FEE', retained.maintFeeCents));
+  if (retained.gatewayInGoalCents > 0) lines.push(vatIncludedLine('GATEWAY_FEE', retained.gatewayInGoalCents));
+  return totalsOf(lines).totalAmountCents > 0 ? lines : [];
+}
+
+/**
+ * Comprueba las líneas de una factura completa (no rectificativa): todas en positivo salvo la bonificación del Auto-Impulso (decisión 237), que va justo debajo
+ * de una comisión por tramos, no la supera y lleva base y cuota en negativo; el total queda en positivo. Devuelve el motivo del rechazo, o `null`.
+ */
+export function completeInvoiceLinesProblem(lines: readonly InvoiceLineAmounts[]): string | null {
+  if (lines.length === 0) return 'Una factura completa lleva al menos una línea.';
+  for (const [index, line] of lines.entries()) {
+    if (line.kind !== 'SELF_BOOST_DISCOUNT') {
+      if (line.totalAmountCents <= 0) return 'Una factura completa solo lleva importes positivos, salvo la bonificación del Auto-Impulso.';
+      continue;
+    }
+    const fee = index > 0 ? lines[index - 1] : undefined;
+    if (!fee || fee.kind !== 'BRACKET_FEE') return 'La bonificación del Auto-Impulso va justo debajo de la comisión por tramos.';
+    if (line.totalAmountCents >= 0 || line.baseAmountCents > 0 || line.taxAmountCents > 0) return 'La bonificación del Auto-Impulso va en negativo.';
+    if (fee.totalAmountCents + line.totalAmountCents < 0 || fee.baseAmountCents + line.baseAmountCents < 0 || fee.taxAmountCents + line.taxAmountCents < 0) return 'La bonificación del Auto-Impulso no puede pasar de la comisión.';
+  }
+  return totalsOf(lines).totalAmountCents > 0 ? null : 'Una factura completa tiene un total positivo.';
 }
 
 export function totalsOf(lines: ReadonlyArray<Pick<InvoiceLineAmounts, 'baseAmountCents' | 'taxAmountCents' | 'totalAmountCents'>>): InvoiceTotals {

@@ -21,6 +21,7 @@ const INITIATIVE_SELECT = {
   goalCents: true,
   raisedCents: true,
   totalContributions: true,
+  selfBoostCents: true,
   ticketSubtype: true,
   ticketVenue: true,
   voucherValidUntil: true,

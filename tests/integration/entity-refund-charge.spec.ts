@@ -19,6 +19,7 @@ import { inTransaction } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadCampaignPayoutRows } from '@/repositories/campaign-payout.repository';
 import { loadRefundCosts } from '@/services/admin/refund-cost-facts';
+import { loadBiSnapshot } from '@/services/admin/bi-snapshot';
 import type { SessionActor } from '@/repositories/tenant-guard';
 import { payoutFiguresWithCharge } from '@/services/payments/entity-charge';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
@@ -340,6 +341,10 @@ describe('QA-PAY19 · KORUM cancela por una suspensión', () => {
     expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('REFUNDED');
     expect(await db.entityRefundCharge.count({ where: { initiativeId: initiative.id } })).toBe(0);
     expect((await getAccountBalance(db, 'ORG_CHARGES_RECEIVABLE', { organizationId: organization.id })).balanceCents).toBe(0);
+    // En el BI, lo que cuesta esa devolución es decisión de KORUM: sin 🚨 ni «Ajustar precios» (decisión 238; revisión extra de la pasada final del 5.21).
+    const row = (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((candidate) => candidate.id === initiative.id)!;
+    expect(row).toMatchObject({ status: 'REFUNDED', isNegativeReturnAlert: false, tariffFixApplies: false });
+    expect(row.pricingNetCents).toBeLessThan(0);
   });
 
   it('con un cambio de fecha antes: solo paga la devolución que pidió alguien tras ese cambio, no las de la suspensión', async () => {
