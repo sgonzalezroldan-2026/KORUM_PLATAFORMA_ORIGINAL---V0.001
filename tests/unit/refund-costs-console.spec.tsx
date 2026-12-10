@@ -181,21 +181,24 @@ describe('QA-PAY24 y QA-PAY26 · alertas nuevas en la consola', () => {
   });
 
   it('el contracargo de un pago de deuda dice si la devolución de lo que sobraba seguía en camino o si salió dos veces, con su importe, y si ese pago levantó una suspensión (Sprint 5.20c2) o llegó con la entidad ya cerrada (Sprint 5.20c3b, decisión 217)', async () => {
-    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: true, excessRefundedCents: 0 })).toEqual({ refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false });
-    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, excessRefundedAfterChargebackCents: 1_250 })).toEqual({ refund: { kind: 'REFUNDED_TWICE', amountCents: 1_250 }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: true, excessRefundedCents: 0 })).toEqual({ refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false, korumPayment: null });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, excessRefundedAfterChargebackCents: 1_250 })).toEqual({ refund: { kind: 'REFUNDED_TWICE', amountCents: 1_250 }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false, korumPayment: null });
     expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, excessRefundedCents: 300, liftedSuspensions: [] })).toBeNull();
+    // Lo que sobraba ya se había devuelto cuando el banco retiró el pago entero: salió dos veces y la consola lo dice (revisión extra del 5.20c4).
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, excessRefundedCents: 300, lostRefundCents: 300 })).toEqual({ refund: { kind: 'REFUNDED_BEFORE', amountCents: 300 }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false, korumPayment: null });
+    expect(debtChargebackOf('KORUM_PAYMENT_CHARGEBACK', { purpose: 'SERVICE', appliedCents: 1_210, serviceId: 4, invoice: 'OUTSIDE' })?.korumPayment?.outcome).toBe('SERVICE_INVOICE_OUTSIDE');
     expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { excessRefundedAfterChargebackCents: -5 })).toBeNull();
-    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [7, 'x', -1, 1.5] })).toEqual({ refund: null, liftedSuspensions: 1, fullDeductionOff: false, entityClosed: false });
-    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [], fullDeductionOff: true, entityClosed: false })).toEqual({ refund: null, liftedSuspensions: 0, fullDeductionOff: true, entityClosed: false });
-    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [], entityClosed: true })).toEqual({ refund: null, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: true });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [7, 'x', -1, 1.5] })).toEqual({ refund: null, liftedSuspensions: 1, fullDeductionOff: false, entityClosed: false, korumPayment: null });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [], fullDeductionOff: true, entityClosed: false, korumPayment: null })).toEqual({ refund: null, liftedSuspensions: 0, fullDeductionOff: true, entityClosed: false, korumPayment: null });
+    expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, liftedSuspensions: [], entityClosed: true, korumPayment: null })).toEqual({ refund: null, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: true, korumPayment: null });
     expect(debtChargebackOf('ENTITY_DEBT_PAYMENT_CHARGEBACK', { refundInFlight: false, entityClosed: 'sí' })).toBeNull();
     expect(debtChargebackOf('REFUND_STUCK', { refundInFlight: true })).toBeNull();
     const alerts = [
-      alert({ id: 'deuda-1', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false } }),
-      alert({ id: 'deuda-2', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUNDED_TWICE', amountCents: 1_250 }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false } }),
-      alert({ id: 'deuda-3', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'WARNING', risk: null, debtChargeback: { refund: null, liftedSuspensions: 1, fullDeductionOff: true, entityClosed: false } }),
-      alert({ id: 'deuda-4', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 2, fullDeductionOff: false, entityClosed: false } }),
-      alert({ id: 'deuda-5', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: null, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: true } })
+      alert({ id: 'deuda-1', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false, korumPayment: null } }),
+      alert({ id: 'deuda-2', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUNDED_TWICE', amountCents: 1_250 }, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: false, korumPayment: null } }),
+      alert({ id: 'deuda-3', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'WARNING', risk: null, debtChargeback: { refund: null, liftedSuspensions: 1, fullDeductionOff: true, entityClosed: false, korumPayment: null } }),
+      alert({ id: 'deuda-4', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: { kind: 'REFUND_IN_FLIGHT' }, liftedSuspensions: 2, fullDeductionOff: false, entityClosed: false, korumPayment: null } }),
+      alert({ id: 'deuda-5', type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK', severity: 'CRITICAL', risk: null, debtChargeback: { refund: null, liftedSuspensions: 0, fullDeductionOff: false, entityClosed: true, korumPayment: null } })
     ];
     renderWithIntl(<ToastProvider>{await OpsAlerts({ alerts, openTotal: 5, locale: 'es' })}</ToastProvider>);
     const details = screen.getAllByTestId('debt-chargeback-detail').map((node) => plain(node.textContent));
@@ -205,5 +208,27 @@ describe('QA-PAY24 y QA-PAY26 · alertas nuevas en la consola', () => {
     expect(details[3]).toContain('ya se había pedido a PAYCOMET devolver lo que sobraba');
     expect(details[3]).toContain('Este pago levantó solas 2 suspensiones por deuda vencida y el contracargo no las vuelve a poner');
     expect(details[4]).toBe('La entidad ya estaba cerrada: la deuda no vuelve y lo que se había pagado lo pierde KORUM (ya está en el libro mayor). Si hubo engaño, se reclama fuera de la plataforma con la copia bloqueada.');
+  });
+
+  it('el contracargo de un pago a KORUM dice lo que de verdad deshizo: el ingreso y la factura, una rectificativa por emitir, ninguna factura o nada si no se aplicó; con la entidad cerrada, sin hablar de deudas (Sprint 5.20c4)', async () => {
+    const outcome = (detail: Record<string, unknown>) => debtChargebackOf('KORUM_PAYMENT_CHARGEBACK', { purpose: 'SERVICE', serviceId: 3, ...detail })?.korumPayment?.outcome;
+    expect(outcome({ appliedCents: 14_937, invoice: 'RECTIFIED' })).toBe('SERVICE');
+    expect(outcome({ appliedCents: 14_937, invoice: 'PENDING' })).toBe('SERVICE_RECTIFY_PENDING');
+    expect(outcome({ appliedCents: 14_937, invoice: 'NONE' })).toBe('SERVICE_NO_INVOICE');
+    expect(outcome({ appliedCents: 0, invoice: 'NONE' })).toBe('SERVICE_NOT_APPLIED');
+    // Sin cifras (alertas anteriores): lo de siempre.
+    expect(outcome({})).toBe('SERVICE');
+    expect(debtChargebackOf('KORUM_PAYMENT_CHARGEBACK', { purpose: 'VOLUNTARY', appliedCents: 0, entityClosed: true })?.korumPayment?.outcome).toBe('VOLUNTARY_NOT_APPLIED');
+    const korum = (id: string, outcomeValue: 'SERVICE_NOT_APPLIED' | 'SERVICE_NO_INVOICE' | 'VOLUNTARY', entityClosed: boolean) =>
+      alert({ id, type: 'KORUM_PAYMENT_CHARGEBACK', severity: 'WARNING', risk: null, debtChargeback: { refund: null, liftedSuspensions: 0, fullDeductionOff: false, entityClosed, korumPayment: { purpose: outcomeValue === 'VOLUNTARY' ? 'VOLUNTARY' : 'SERVICE', outcome: outcomeValue, serviceId: 3, serviceReopened: outcomeValue === 'SERVICE_NO_INVOICE' } } });
+    renderWithIntl(<ToastProvider>{await OpsAlerts({ alerts: [korum('k-1', 'SERVICE_NOT_APPLIED', false), korum('k-2', 'SERVICE_NO_INVOICE', false), korum('k-3', 'VOLUNTARY', true)], openTotal: 3, locale: 'es' })}</ToastProvider>);
+    const details = screen.getAllByTestId('debt-chargeback-detail').map((node) => plain(node.textContent));
+    expect(details[0]).toContain('que no llegó a aplicarse');
+    expect(details[0]).not.toContain('rectificativa');
+    expect(details[0]).not.toContain('vuelve a estar pendiente');
+    expect(details[1]).toContain('no se había llegado a emitir');
+    expect(details[1]).toContain('vuelve a estar pendiente de pago');
+    expect(details[2]).toContain('La entidad ya estaba cerrada: no recibe aviso');
+    expect(details[2]).not.toContain('deuda');
   });
 });

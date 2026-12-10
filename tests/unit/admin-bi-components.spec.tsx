@@ -220,7 +220,9 @@ describe('Regla 02 §10 · real frente a proyectado, separados', () => {
     expect(within(screen.getByTestId('sources-net-projected')).getByText('117,54 €').getAttribute('data-cents')).toBe('11754');
     // Sin proyección de Auto-Impulso, contracargos, coste por devolver (Sprint 5.20a3) ni deudas que KORUM deja de reclamar (Sprint 5.20c): la columna proyectada
     // lo dice con texto. Las penalizaciones por incumplimiento (Sprint 5.20c3) ya asentadas en campañas abiertas sí suman en ella, como lo ya gastado resta.
-    expect(within(chart).getAllByText('No se proyecta')).toHaveLength(4);
+    // Los pagos de las entidades a KORUM que no son deudas (Sprint 5.20c4) tampoco se proyectan: solo cuentan los cobrados.
+    expect(within(chart).getAllByText('No se proyecta')).toHaveLength(5);
+    expect(within(screen.getByTestId('sources-entity-payments')).getByText('0,00 €')).toBeInTheDocument();
     expect(within(screen.getByTestId('sources-penalties')).getByText('0,00 €')).toBeInTheDocument();
     expect(within(screen.getByTestId('sources-penalties-projected')).getByText('0,00 €')).toBeInTheDocument();
     expect(within(screen.getByTestId('sources-debt-write-offs')).getByText('0,00 €')).toBeInTheDocument();

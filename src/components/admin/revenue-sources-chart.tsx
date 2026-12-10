@@ -144,6 +144,15 @@ export function RevenueSourcesChart({ real, projection }: { real: BiRealRevenue;
                 <CurrencyText cents={projection.penaltiesCents} />
               </td>
             </tr>
+            <tr data-row="entity-payments">
+              <th scope="row" className="px-2 py-1 text-start font-semibold text-ink-soft">
+                {t('entityPayments')}
+              </th>
+              <td className="px-2 py-1 text-end text-ink-soft" data-testid="sources-entity-payments">
+                <CurrencyText cents={real.entityPaymentsCents} />
+              </td>
+              <td className="px-2 py-1 text-end text-ink-soft">{t('notProjected')}</td>
+            </tr>
             <tr data-row="sunk">
               <th scope="row" className="px-2 py-1 text-start font-semibold text-ink-soft">
                 {t('cost.sunk')}

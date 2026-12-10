@@ -1,6 +1,7 @@
 import { OPEN_EXIT_STATUSES } from '@/core/entity/standing-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import type { KorumPrismaClient } from '@/lib/prisma';
+import type { Prisma } from '@/generated/prisma/client';
 import { READINESS_INITIATIVE_SELECT } from '@/services/payouts/payout-readiness';
 import { hasDebtSuspension } from './entity-standing';
 import { authorizeTenant, type SessionActor } from './tenant-guard';
@@ -40,6 +41,12 @@ const PAYOUT_VIEW = {
   approvedAt: true,
   executedAt: true
 } as const;
+
+const DEBT_PAYMENT_ROW = {
+  id: true, purpose: true, paycometOrder: true, status: true, paymentMethod: true, amountCents: true, appliedCents: true, excessCents: true, excessRefundedAt: true, completedAt: true, chargebackAt: true, createdAt: true,
+  // Lo que volvió a deberse con su contracargo (Sprint 5.20c3c): con la deuda ya revisada a favor de la entidad, baja lo que KORUM le transfiere y no revive.
+  movements: { where: { kind: 'PANEL_PAYMENT_REVERSED' }, select: { amountCents: true } }
+} satisfies Prisma.EntityDebtPaymentSelect;
 
 export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'payout.read', targetType: 'Organization' });
@@ -141,17 +148,13 @@ export async function loadCampaignPayoutRows(db: KorumPrismaClient, actor: Sessi
         invoices: { where: { invoiceType: 'F1' }, select: { id: true, invoiceNumber: true }, take: 1 }
       }
     }),
-    // Los últimos pagos de deuda desde el panel (Sprint 5.20c2): el que está en curso y los cobrados o devueltos por el banco, con su justificante.
-    db.entityDebtPayment.findMany({
-      where: { organizationId, status: { in: ['PENDING', 'COMPLETED', 'CHARGEBACK'] } },
-      orderBy: { id: 'desc' },
-      take: PAYOUT_HISTORY_SHOWN,
-      select: {
-        id: true, paycometOrder: true, status: true, paymentMethod: true, amountCents: true, appliedCents: true, excessCents: true, excessRefundedAt: true, completedAt: true, chargebackAt: true, createdAt: true,
-        // Lo que volvió a deberse con su contracargo (Sprint 5.20c3c): con la deuda ya revisada a favor de la entidad, baja lo que KORUM le transfiere y no revive.
-        movements: { where: { kind: 'PANEL_PAYMENT_REVERSED' }, select: { amountCents: true } }
-      }
-    }),
+    // Los últimos pagos de deuda desde el panel (Sprint 5.20c2): los cobrados o devueltos por el banco, con su justificante, y el que está en curso. Con los pagos
+    // a KORUM que no son deuda (Sprint 5.20c4): su historial va en su propia sección y no ocupa este tope, pero el último empezado, de cualquier propósito, se
+    // lee aparte porque uno en curso también impide empezar otro.
+    Promise.all([
+      db.entityDebtPayment.findMany({ where: { organizationId, purpose: 'DEBT', status: { in: ['PENDING', 'COMPLETED', 'CHARGEBACK'] } }, orderBy: { id: 'desc' }, take: PAYOUT_HISTORY_SHOWN, select: DEBT_PAYMENT_ROW }),
+      db.entityDebtPayment.findFirst({ where: { organizationId, status: 'PENDING' }, orderBy: { id: 'desc' }, select: DEBT_PAYMENT_ROW })
+    ]).then(([history, latestPending]) => (latestPending && !history.some((row) => row.id === latestPending.id) ? [latestPending, ...history] : history)),
     // Una liquidación del Fondo pedida también descuenta la deuda (Sprint 5.20c2b): mientras espera firmas, «Descontad toda la deuda» no se cambia.
     db.activityFundPayout.count({ where: { organizationId, status: 'PENDING_DOUBLE_CHECK' } }),
     // Suspendida por una deuda vencida, cada liquidación descuenta primero toda la deuda que quepa (decisión 207).

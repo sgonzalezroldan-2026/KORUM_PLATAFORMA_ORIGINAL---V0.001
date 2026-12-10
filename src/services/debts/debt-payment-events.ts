@@ -17,12 +17,15 @@ import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
 import type { Db } from '@/lib/db';
 import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
 import { loadChargebackFee } from '@/services/admin/chargeback-delivery';
+import type { InvoicingContext } from '@/services/payments/sponsor-fee-invoice';
 import type { PaymentNotification } from '@/services/payments/payment-provider';
 import { PaymentReconciliationError } from '@/services/payments/payment-reversals';
 import { loadRefundFee } from '@/services/payments/refund-fee';
 import { queueDebtPaymentChargebackNotice, queueDebtPaymentNotice } from './debt-notices';
 import { afterDebtsPaidInTx } from './debt-standing';
 import { lockOutstandingDebts, outstandingDebtsOf } from './entity-debts';
+import { assertSameCharge, chargebackAlertDetail, chargebackAlertOf, chargebackSplit, lockedPanelPayment, panelPaymentAction } from './panel-payment-shared';
+import { chargebackKorumPaymentInTx, completeKorumPaymentInTx } from '@/services/korum-payments/korum-payment-events';
 
 /**
  * Lo que PAYCOMET avisa de un pago de deuda desde el panel (pedido `KE`, Sprint 5.20c2), dentro de la transacción del webhook: el asiento, los movimientos de las
@@ -39,26 +42,16 @@ import { lockOutstandingDebts, outstandingDebtsOf } from './entity-debts';
  *   engaño, KORUM lo reclama fuera de la plataforma.
  */
 
-/** Bloquea el pago (dos avisos del mismo pedido van uno detrás de otro) y lo devuelve; sin pago, el aviso no es de KORUM. */
-async function lockedPayment(tx: Db, order: string, now: Date, what: string) {
-  const { count } = await tx.entityDebtPayment.updateMany({ where: { paycometOrder: order }, data: { updatedAt: now } });
-  if (count === 0) throw new PaymentReconciliationError(`${what} de un pago de deuda desconocido: ${order}`);
-  return tx.entityDebtPayment.findUniqueOrThrow({ where: { paycometOrder: order } });
-}
-
-function assertSameCharge(payment: { paycometOrder: string; amountCents: number }, notification: PaymentNotification, what: string, expectedCents = payment.amountCents): void {
-  if (notification.currency !== 'EUR') throw new PaymentReconciliationError(`${what} de ${payment.paycometOrder} en ${notification.currency}: KORUM solo opera en euros.`);
-  if (notification.amountCents !== expectedCents) throw new PaymentReconciliationError(`${what} de ${payment.paycometOrder} por ${notification.amountCents} y se esperaban ${expectedCents}.`);
-}
-
-async function completeDebtPaymentInTx(tx: Db, notification: PaymentNotification, occurredAt: Date, processedAt: Date): Promise<void> {
-  const payment = await lockedPayment(tx, notification.order, processedAt, 'Cobro');
+async function completeDebtPaymentInTx(tx: Db, notification: PaymentNotification, occurredAt: Date, processedAt: Date, invoicing: InvoicingContext | undefined): Promise<void> {
+  const payment = await lockedPanelPayment(tx, notification.order, processedAt, 'Cobro');
   if (payment.status === 'COMPLETED' || payment.status === 'CHARGEBACK') return;
+  // Una aportación voluntaria o el pago de un servicio (Sprint 5.20c4) no baja deudas: su propio asiento, su factura y su aviso.
+  if (payment.purpose !== 'DEBT') return completeKorumPaymentInTx(tx, payment, notification, occurredAt, processedAt, invoicing);
   if (!notification.authCode) throw new PaymentReconciliationError(`Pago de deuda ${payment.paycometOrder} confirmado sin código de autorización: no se podría devolver lo que sobre.`);
   assertSameCharge(payment, notification, 'Cobro');
   // Lo que se debe ahora, con las deudas bloqueadas: una liquidación o una rebaja que se cruzaron ya están dentro, y lo que sobre se devuelve.
   await lockOutstandingDebts(tx, payment.organizationId, processedAt);
-  const allocation = allocateDebtPayment(payment.amountCents, await outstandingDebtsOf(tx, payment.organizationId), payment.debtId);
+  const allocation = allocateDebtPayment(payment.amountCents, await outstandingDebtsOf(tx, payment.organizationId), payment.debtId, payment.shownDebtIds);
   await tx.entityDebtPayment.update({
     where: { id: payment.id },
     data: { status: 'COMPLETED', paycometAuthCode: notification.authCode, appliedCents: allocation.appliedCents, excessCents: allocation.excessCents, completedAt: occurredAt, failedAt: null }
@@ -108,17 +101,8 @@ async function completeDebtPaymentInTx(tx: Db, notification: PaymentNotification
 async function failDebtPaymentInTx(tx: Db, notification: PaymentNotification, processedAt: Date): Promise<void> {
   const { count } = await tx.entityDebtPayment.updateMany({ where: { paycometOrder: notification.order, status: 'PENDING' }, data: { status: 'FAILED', failedAt: processedAt } });
   if (count === 0) return;
-  const payment = await tx.entityDebtPayment.findUniqueOrThrow({ where: { paycometOrder: notification.order }, select: { id: true, organizationId: true } });
-  await tx.auditLog.create({ data: { actorType: 'WEBHOOK', organizationId: payment.organizationId, action: 'entity_debt.payment_failed', targetType: 'EntityDebtPayment', targetId: String(payment.id), metadataJson: {} } });
-}
-
-const chargebackAlertKey = (paymentId: number): string => `ENTITY_DEBT_PAYMENT_CHARGEBACK:${paymentId}`;
-
-/** Lo que ya dice la alerta del contracargo de un pago, para añadirle lo nuevo sin perderlo. */
-async function chargebackAlertDetail(tx: Db, paymentId: number): Promise<Record<string, unknown>> {
-  const alert = await tx.opsAlert.findUnique({ where: { dedupeKey: chargebackAlertKey(paymentId) }, select: { detailJson: true } });
-  const detail = alert?.detailJson;
-  return detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? { ...(detail as Record<string, unknown>) } : {};
+  const payment = await tx.entityDebtPayment.findUniqueOrThrow({ where: { paycometOrder: notification.order }, select: { id: true, organizationId: true, purpose: true } });
+  await tx.auditLog.create({ data: { actorType: 'WEBHOOK', organizationId: payment.organizationId, action: panelPaymentAction(payment.purpose, 'failed'), targetType: 'EntityDebtPayment', targetId: String(payment.id), metadataJson: {} } });
 }
 
 /**
@@ -134,7 +118,7 @@ export async function settleDebtPaymentRefundInTx(tx: Db, paymentId: number, occ
   if (payment.excessRefundedAt !== null) return false;
   const afterChargeback = payment.status === 'CHARGEBACK' && payment.excessCancelledAt !== null;
   if (payment.excessCents <= 0 || (!afterChargeback && (payment.excessCancelledAt !== null || payment.status !== 'COMPLETED'))) {
-    throw new PaymentReconciliationError(`Devolución del pago de deuda ${payment.paycometOrder} sin nada que devolver: se revisa con PAYCOMET.`);
+    throw new PaymentReconciliationError(`Devolución del pago ${payment.paycometOrder} sin nada que devolver: se revisa con PAYCOMET.`);
   }
   await tx.entityDebtPayment.update({ where: { id: payment.id }, data: { excessRefundedAt: occurredAt, refundSendingAt: null } });
   const scope = { organizationId: payment.organizationId, paycometReference: payment.paycometOrder, occurredAt, createdById: 'system' };
@@ -143,14 +127,15 @@ export async function settleDebtPaymentRefundInTx(tx: Db, paymentId: number, occ
     ...(afterChargeback
       ? {
           idempotencyKey: `debt-payment:refund-after-chargeback:${payment.paycometOrder}`,
-          kind: 'ENTITY_DEBT_PAYMENT_CHARGEBACK' as const,
-          description: `Devolución de lo que sobraba del pago de deuda ${payment.paycometOrder}, hecha después de su contracargo: la pierde KORUM`,
+          // El tipo, el del contracargo de ese pago: el de una deuda o el de un pago a KORUM (Sprint 5.20c4).
+          kind: payment.purpose === 'DEBT' ? ('ENTITY_DEBT_PAYMENT_CHARGEBACK' as const) : ('ENTITY_KORUM_PAYMENT_CHARGEBACK' as const),
+          description: `Devolución de lo que sobraba del pago ${payment.paycometOrder}, hecha después de su contracargo: la pierde KORUM`,
           lines: debtPaymentRefundAfterChargebackLines(payment.organizationId, payment.excessCents)
         }
       : {
           idempotencyKey: `debt-payment:refund:${payment.paycometOrder}`,
           kind: 'ENTITY_DEBT_PAYMENT_REFUND' as const,
-          description: `Devolución de lo que sobró del pago de deuda ${payment.paycometOrder}`,
+          description: `Devolución de lo que sobró del pago ${payment.paycometOrder}`,
           lines: debtPaymentRefundLines(payment.organizationId, payment.excessCents)
         })
   });
@@ -160,13 +145,14 @@ export async function settleDebtPaymentRefundInTx(tx: Db, paymentId: number, occ
     await postJournal(tx, { ...scope, idempotencyKey: `payment:refund-fee:debt:${payment.id}`, kind: 'REFUND_FEE', description: `Coste de PAYCOMET por la devolución de ${payment.paycometOrder}`, lines: refundFeeLines(payment.organizationId, feeCents) });
   }
   if (afterChargeback) {
-    const detail = await chargebackAlertDetail(tx, payment.id);
+    const alert = chargebackAlertOf(payment.purpose, payment.id);
+    const detail = await chargebackAlertDetail(tx, alert.key);
     await raiseAlert(
       tx,
       {
-        type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK',
+        type: alert.type,
         severity: 'CRITICAL',
-        dedupeKey: chargebackAlertKey(payment.id),
+        dedupeKey: alert.key,
         organizationId: payment.organizationId,
         targetType: 'EntityDebtPayment',
         targetId: String(payment.id),
@@ -179,7 +165,7 @@ export async function settleDebtPaymentRefundInTx(tx: Db, paymentId: number, occ
     data: {
       actorType: 'SYSTEM',
       organizationId: payment.organizationId,
-      action: afterChargeback ? 'entity_debt.payment_excess_refunded_after_chargeback' : 'entity_debt.payment_excess_refunded',
+      action: panelPaymentAction(payment.purpose, afterChargeback ? 'excess_refunded_after_chargeback' : 'excess_refunded'),
       targetType: 'EntityDebtPayment',
       targetId: String(payment.id),
       metadataJson: { excessCents: payment.excessCents, refundFeeCents: feeCents }
@@ -189,7 +175,7 @@ export async function settleDebtPaymentRefundInTx(tx: Db, paymentId: number, occ
 }
 
 async function confirmDebtPaymentRefundInTx(tx: Db, notification: PaymentNotification, occurredAt: Date, processedAt: Date): Promise<void> {
-  const payment = await lockedPayment(tx, notification.order, processedAt, 'Devolución');
+  const payment = await lockedPanelPayment(tx, notification.order, processedAt, 'Devolución');
   // Un segundo aviso de devolución de lo que sobró, con otro identificador: no se asienta y se revisa a mano (N67).
   if (await isRepeatedRefundNoticeInTx(tx, notification)) return flagRepeatedRefundNoticeInTx(tx, notification, payment.organizationId, processedAt);
   assertSameCharge(payment, notification, 'Devolución', payment.excessCents);
@@ -201,9 +187,11 @@ async function confirmDebtPaymentRefundInTx(tx: Db, notification: PaymentNotific
  * el contracargo y su alerta deja de estar en rojo por ella.
  */
 export async function chargebackRefundNotMadeInTx(tx: Db, paymentId: number): Promise<void> {
-  const detail = await chargebackAlertDetail(tx, paymentId);
+  const { purpose } = await tx.entityDebtPayment.findUniqueOrThrow({ where: { id: paymentId }, select: { purpose: true } });
+  const alert = chargebackAlertOf(purpose, paymentId);
+  const detail = await chargebackAlertDetail(tx, alert.key);
   if (detail.refundInFlight !== true) return;
-  await tx.opsAlert.updateMany({ where: { dedupeKey: chargebackAlertKey(paymentId) }, data: { severity: 'WARNING', detailJson: { ...detail, refundInFlight: false } } });
+  await tx.opsAlert.updateMany({ where: { dedupeKey: alert.key }, data: { severity: 'WARNING', detailJson: { ...detail, refundInFlight: false } } });
 }
 
 /**
@@ -218,17 +206,15 @@ async function clearDebtPaymentRefundClaimInTx(tx: Db, order: string, occurredAt
   if (payment.status === 'CHARGEBACK') await chargebackRefundNotMadeInTx(tx, payment.id);
 }
 
-async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotification, occurredAt: Date, processedAt: Date): Promise<void> {
-  const payment = await lockedPayment(tx, notification.order, processedAt, 'Contracargo');
+async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotification, occurredAt: Date, processedAt: Date, invoicing: InvoicingContext | undefined): Promise<void> {
+  const payment = await lockedPanelPayment(tx, notification.order, processedAt, 'Contracargo');
   if (payment.status === 'CHARGEBACK') return;
-  if (payment.status !== 'COMPLETED') throw new PaymentReconciliationError(`Contracargo del pago de deuda ${payment.paycometOrder}, que no está cobrado.`);
-  const excessRefundedCents = payment.excessRefundedAt !== null ? payment.excessCents : 0;
+  if (payment.status !== 'COMPLETED') throw new PaymentReconciliationError(`Contracargo del pago ${payment.paycometOrder}, que no está cobrado.`);
+  if (payment.purpose !== 'DEBT') return chargebackKorumPaymentInTx(tx, payment, notification, occurredAt, processedAt, invoicing);
   // Con lo que sobraba ya devuelto, el banco puede retirar el pago entero (entonces esa devolución la pierde KORUM) o solo lo que quedaba tras ella (no se pierde
   // nada). Cualquier otro importe se revisa a mano, como en los cobros (pregunta 25 a PAYCOMET).
-  const netOfRefund = excessRefundedCents > 0 && notification.amountCents === payment.amountCents - excessRefundedCents;
-  const chargedBackCents = netOfRefund ? payment.amountCents - excessRefundedCents : payment.amountCents;
+  const { chargedBackCents, excessRefundedCents, lostRefundCents, excessPendingCents } = chargebackSplit(payment, notification.amountCents);
   assertSameCharge(payment, notification, 'Contracargo', chargedBackCents);
-  const lostRefundCents = netOfRefund ? 0 : excessRefundedCents;
   await lockOutstandingDebts(tx, payment.organizationId, processedAt);
   // También las deudas que pagó y ya están saldadas (una revisada a favor de la entidad lo está), antes que la entidad: el mismo orden que la revisión del caso
   // (deuda y después entidad), para que las dos nunca se esperen una a otra.
@@ -240,7 +226,6 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
   await tx.organization.updateMany({ where: { id: payment.organizationId }, data: { updatedAt: processedAt } });
   const entityClosed = (await tx.organization.findUniqueOrThrow({ where: { id: payment.organizationId }, select: { archivedAt: true } })).archivedAt !== null;
   const { revived: reversed, reviewOffsetCents, reviewPendingCents: reviewLeftCents } = await offsetReviewedDebtsInTx(tx, paid, processedAt);
-  const excessPendingCents = payment.excessCents - excessRefundedCents;
   // Lo que sobraba y no se había devuelto ya no se devuelve: el banco lo retiró entero. Si su devolución ya se había pedido, la reserva se queda: PAYCOMET
   // pudo hacerla, y su respuesta (o el Super-Admin, tras mirarlo) dirá si también lo pierde KORUM (`settleDebtPaymentRefundInTx`).
   const refundInFlight = excessPendingCents > 0 && payment.refundSendingAt !== null;
@@ -281,8 +266,9 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
     tx,
     {
       type: 'ENTITY_DEBT_PAYMENT_CHARGEBACK',
-      severity: refundInFlight ? 'CRITICAL' : 'WARNING',
-      dedupeKey: chargebackAlertKey(payment.id),
+      // Lo que sobraba salió dos veces (ya devuelto antes del contracargo) o puede salir (la devolución ya estaba pedida): en rojo.
+      severity: refundInFlight || lostRefundCents > 0 ? 'CRITICAL' : 'WARNING',
+      dedupeKey: chargebackAlertOf('DEBT', payment.id).key,
       organizationId: payment.organizationId,
       targetType: 'EntityDebtPayment',
       targetId: String(payment.id),
@@ -353,12 +339,12 @@ async function completionEffectsInTx(tx: Db, paymentId: number): Promise<{ lifte
 }
 
 /** Punto de entrada desde `applyPaymentNotification` para un pedido `KE`. */
-export async function applyDebtPaymentNotification(tx: Db, notification: PaymentNotification, receivedAt: Date): Promise<void> {
+export async function applyDebtPaymentNotification(tx: Db, notification: PaymentNotification, receivedAt: Date, invoicing?: InvoicingContext): Promise<void> {
   const occurredAt = notification.occurredAt ?? receivedAt;
   const processedAt = new Date(Math.max(occurredAt.getTime(), receivedAt.getTime()));
   switch (notification.kind) {
     case 'PAYMENT_COMPLETED':
-      return completeDebtPaymentInTx(tx, notification, occurredAt, processedAt);
+      return completeDebtPaymentInTx(tx, notification, occurredAt, processedAt, invoicing);
     case 'PAYMENT_FAILED':
       return failDebtPaymentInTx(tx, notification, processedAt);
     case 'REFUND_COMPLETED':
@@ -366,7 +352,7 @@ export async function applyDebtPaymentNotification(tx: Db, notification: Payment
     case 'REFUND_FAILED':
       return clearDebtPaymentRefundClaimInTx(tx, notification.order, notification.occurredAt);
     case 'CHARGEBACK':
-      return chargebackDebtPaymentInTx(tx, notification, occurredAt, processedAt);
+      return chargebackDebtPaymentInTx(tx, notification, occurredAt, processedAt, invoicing);
     case 'IGNORED':
       return;
   }

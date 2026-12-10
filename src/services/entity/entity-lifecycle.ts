@@ -95,7 +95,7 @@ export async function advanceEntityExits(db: Db, now: Date, limit: number, resul
         if (await entityHasPendingMoney(tx, exit.organizationId, now)) return;
         const balance = await loadExitBalance(tx, exit.organizationId, now);
         if (!exitBalanceIsClear(balance)) {
-          // Solo un pago de deuda que aún se mueve (su aviso puede llegar en minutos, o falta devolver lo que sobró): se espera sin avisar de nada.
+          // Solo un pago a KORUM desde el panel que aún se mueve (su aviso puede llegar en minutos, o falta devolver lo que sobró): se espera sin avisar de nada.
           if (!exitNeedsAcknowledgement(balance)) return;
           const { count } = await tx.organizationExit.updateMany({ where: { id: exit.id, status: 'WINDING_DOWN', operationalAt: null }, data: { operationalAt: now } });
           if (count !== 1) return;

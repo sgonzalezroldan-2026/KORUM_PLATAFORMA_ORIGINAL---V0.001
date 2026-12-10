@@ -110,6 +110,17 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'entity_debt.payment_refund_rejected',
     'entity_debt.payment_refund_unknown',
     'entity_debt.payment_charged_back',
+    // Pagar a KORUM algo que no es una deuda (Sprint 5.20c4, decisiones 232 a 234): la aportación voluntaria y los servicios que pide KORUM.
+    'korum_payment.started',
+    'korum_payment.completed',
+    'korum_payment.failed',
+    'korum_payment.excess_refunded',
+    'korum_payment.excess_refunded_after_chargeback',
+    'korum_payment.refund_rejected',
+    'korum_payment.refund_unknown',
+    'korum_payment.charged_back',
+    'korum_service.requested',
+    'korum_service.withdrawn',
     'entity_debt.full_deduction_on',
     'entity_debt.full_deduction_off',
     'entity_debt.full_deduction_cleared',
@@ -450,7 +461,8 @@ const TARGET_KEYS = [
   'Initiative', 'Organization', 'EscrowPayout', 'ActivityFundPayout', 'Idea', 'IdeaApproval', 'Contribution', 'Sponsor', 'User', 'Passkey', 'Invoice', 'KybDocument', 'FileAsset', 'GateSession',
   'SupportTicket', 'PrivacyRequest', 'SignerHandover', 'ResizePoll', 'WalletSubscription', 'PlatformSetting', 'PlatformSecret', 'GlobalConfig', 'GlobalCategory', 'MedalTier', 'OpsAlert', 'PricingAlert',
   'Job', 'Console', 'Route', 'SuperadminSession', 'Account', 'TicketPass', 'AuditLog', 'OrganizationMember', 'PaymentOrder', 'PaymentMethodToken', 'WebhookEvent', 'MedalTierConfig', 'Gate',
-  'EscrowPayoutSplit', 'ActivityFundSplit', 'OrganizationSuspension', 'OrganizationExit', 'ChargebackCase', 'EntityDebt', 'ChargebackCaseReview'
+  'EscrowPayoutSplit', 'ActivityFundSplit', 'OrganizationSuspension', 'OrganizationExit', 'ChargebackCase', 'EntityDebt', 'ChargebackCaseReview',
+  'EntityDebtPayment', 'KorumServiceRequest'
 ] as const;
 export type AuditTargetKey = (typeof TARGET_KEYS)[number];
 export const AUDIT_TARGET_KEYS: readonly AuditTargetKey[] = TARGET_KEYS;

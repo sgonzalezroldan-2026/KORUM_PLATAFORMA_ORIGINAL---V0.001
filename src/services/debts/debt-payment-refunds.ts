@@ -5,6 +5,7 @@ import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor
 import { inTransaction, type Db } from '@/lib/db';
 import { PaymentProviderError, type PaymentProvider } from '@/services/payments/payment-provider';
 import { chargebackRefundNotMadeInTx, settleDebtPaymentRefundInTx } from './debt-payment-events';
+import { panelPaymentAction, type PanelPaymentEvent } from './panel-payment-shared';
 
 /**
  * Devolución de lo que sobró de un pago de deuda (Sprint 5.20c2): si otro pago, una liquidación o una rebaja se cruzaron, la entidad nunca paga más de lo que
@@ -31,7 +32,7 @@ const sentBeforeChargeback = { status: 'CHARGEBACK' as const, excessCents: { gt:
 
 export class DebtRefundNotAllowedError extends Error {
   constructor(paymentId: number, reason: string) {
-    super(`La devolución del pago de deuda ${paymentId} no se puede resolver: ${reason}.`);
+    super(`La devolución del pago desde el panel ${paymentId} no se puede resolver: ${reason}.`);
     this.name = 'DebtRefundNotAllowedError';
   }
 }
@@ -46,15 +47,15 @@ async function requestRefund(db: Db, provider: PaymentProvider, paymentId: numbe
   if (payment.status !== 'COMPLETED' || payment.excessCents <= 0 || payment.excessRefundedAt !== null || payment.excessCancelledAt !== null || !payment.paycometAuthCode) return { outcome: 'NOTHING_TO_REFUND' };
   const claim = await db.entityDebtPayment.updateMany({ where: { id: paymentId, ...refundable, refundSendingAt: null }, data: { refundSendingAt: now } });
   if (claim.count === 0) return { outcome: 'IN_PROGRESS' };
-  const audit = (action: string, code: string) =>
-    db.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: payment.organizationId, action, targetType: TARGET_TYPE, targetId: String(paymentId), metadataJson: { code, excessCents: payment.excessCents } } });
+  const audit = (event: PanelPaymentEvent, code: string) =>
+    db.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: payment.organizationId, action: panelPaymentAction(payment.purpose, event), targetType: TARGET_TYPE, targetId: String(paymentId), metadataJson: { code, excessCents: payment.excessCents } } });
   try {
     await provider.refund({ order: payment.paycometOrder, authCode: payment.paycometAuthCode, amountCents: payment.excessCents, originalIp });
   } catch (error) {
     if (!(error instanceof PaymentProviderError)) throw error;
     if (error.outcomeUnknown) {
       // La reserva se queda puesta: hasta que una persona lo mire en PAYCOMET no se vuelve a pedir.
-      await audit('entity_debt.payment_refund_unknown', error.code);
+      await audit('refund_unknown', error.code);
       return { outcome: 'UNKNOWN', code: error.code };
     }
     await inTransaction(db, async (tx) => {
@@ -62,7 +63,7 @@ async function requestRefund(db: Db, provider: PaymentProvider, paymentId: numbe
       // Si mientras se pedía llegó un contracargo, ya no se vuelve a pedir y su alerta deja de estar en rojo por ella.
       if (count === 1 && (await tx.entityDebtPayment.findUniqueOrThrow({ where: { id: paymentId }, select: { status: true } })).status === 'CHARGEBACK') await chargebackRefundNotMadeInTx(tx, paymentId);
     });
-    await audit('entity_debt.payment_refund_rejected', error.code);
+    await audit('refund_rejected', error.code);
     return { outcome: 'REJECTED', code: error.code };
   }
   await inTransaction(db, async (tx) => {

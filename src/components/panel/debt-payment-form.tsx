@@ -83,7 +83,8 @@ export function DebtPaymentForm({ orgSlug, debts, payoutPending }: { orgSlug: st
       setFailed(false);
       setResult(null);
       try {
-        const response = await payDebtAction(orgSlug, locale, { debtId: target === 'ALL' ? null : target, amountCents, method });
+        // En «todas», las que enseña este formulario: son las únicas que bajará el pago (N81, decisión 235).
+        const response = await payDebtAction(orgSlug, locale, target === 'ALL' ? { debtId: null, amountCents, method, shownDebtIds: debts.map((debt) => debt.id) } : { debtId: target, amountCents, method });
         if (response.status === 'REDIRECT') {
           window.location.assign(response.url);
           return;
@@ -178,6 +179,7 @@ export function DebtPaymentForm({ orgSlug, debts, payoutPending }: { orgSlug: st
           ) : null}
         </div>
         {target === 'ALL' && debts.length > 1 ? <p>{t('oldestFirst')}</p> : null}
+        {target === 'ALL' ? <p data-testid="debt-pay-shown-only">{t('shownOnly')}</p> : null}
         {vatLines.map((line) => (
           <p key={line} data-testid="debt-pay-vat">
             {line.startsWith('invoice:')

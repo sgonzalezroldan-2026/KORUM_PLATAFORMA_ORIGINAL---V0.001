@@ -58,7 +58,11 @@ export const ACCOUNT_RULES: Record<LedgerAccount, AccountRule> = {
   KORUM_REVENUE_PENALTY: { nature: 'REVENUE', requires: [] },
   // Lo que KORUM devuelve por transferencia a una entidad tras revisar a su favor un contracargo que se le reclamó (Sprint 5.20c3c, N35): lo que ya había pagado
   // de esa reclamación, hasta que la transferencia se marca hecha.
-  ORG_REVIEW_RETURNS_PAYABLE: { nature: 'LIABILITY', requires: ['organizationId'] }
+  ORG_REVIEW_RETURNS_PAYABLE: { nature: 'LIABILITY', requires: ['organizationId'] },
+  // Lo que una entidad paga a KORUM desde su panel sin deberlo (Sprint 5.20c4): su aportación voluntaria, sin IVA (decisión 232), y la base de un servicio que el
+  // Super-Admin le pide, con su cuota en `TAX_PAYABLE_VAT` (decisión 233). Por entidad, para verlo en su ficha.
+  KORUM_REVENUE_ENTITY_SUPPORT: { nature: 'REVENUE', requires: ['organizationId'] },
+  KORUM_REVENUE_SERVICES: { nature: 'REVENUE', requires: ['organizationId'] }
 };
 
 /** Cuentas que crecen al DEBE. */

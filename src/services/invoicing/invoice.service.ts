@@ -83,6 +83,8 @@ export interface CompleteInvoiceInput {
   entityRefundChargeId?: number;
   /** Factura de la comisión que correspondía de una deuda por incumplimiento (Sprint 5.20c3). */
   entityDebtId?: number;
+  /** Factura del pago de un servicio que KORUM pidió a la entidad (Sprint 5.20c4, decisión 233). */
+  entityDebtPaymentId?: number;
 }
 
 /** Factura completa con varias líneas con el IVA dentro: la de una liquidación a la entidad, por todo lo retenido (decisión 50). */
@@ -101,7 +103,8 @@ export async function issueCompleteInvoice(db: Db, input: CompleteInvoiceInput, 
       lines: input.lines,
       ...(input.payoutId === undefined ? {} : { payoutId: input.payoutId }),
       ...(input.entityRefundChargeId === undefined ? {} : { entityRefundChargeId: input.entityRefundChargeId }),
-      ...(input.entityDebtId === undefined ? {} : { entityDebtId: input.entityDebtId })
+      ...(input.entityDebtId === undefined ? {} : { entityDebtId: input.entityDebtId }),
+      ...(input.entityDebtPaymentId === undefined ? {} : { entityDebtPaymentId: input.entityDebtPaymentId })
     },
     now
   );
@@ -194,7 +197,8 @@ export async function rectifyByDifference(db: Db, input: RectifyByDifferenceInpu
       ...(original.payoutId === null ? {} : { payoutId: original.payoutId }),
       ...(original.contributionId === null ? {} : { contributionId: original.contributionId }),
       ...(original.entityRefundChargeId === null ? {} : { entityRefundChargeId: original.entityRefundChargeId }),
-      ...(original.entityDebtId === null ? {} : { entityDebtId: original.entityDebtId })
+      ...(original.entityDebtId === null ? {} : { entityDebtId: original.entityDebtId }),
+      ...(original.entityDebtPaymentId === null ? {} : { entityDebtPaymentId: original.entityDebtPaymentId })
     },
     now
   );

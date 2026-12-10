@@ -8,6 +8,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { authorizeSuperadmin, coarseUserAgent, recordAudit, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
 import { InvoiceNotAllowedError, resolveUnknownInvoice, type UnknownInvoiceResolution } from '@/services/invoicing/invoice.service';
+import { noteServiceInvoiceClosedOutsideInTx, servicePaymentIdOfAlert } from '@/services/invoicing/korum-service-invoice';
 import { secretFieldsOf } from '@/services/email/templates/catalog';
 import { resolveUnknownPartialRefund, resolveUnknownRefund } from '@/services/payments/manual-resolutions';
 import { RefundNotAllowedError } from '@/services/payments/payment-reversals';
@@ -109,7 +110,11 @@ export async function resolveOpsAlertWithNote(db: KorumPrismaClient, actor: Sess
     const alert = await tx.opsAlert.findFirst({ where: { id: alertId, status: 'OPEN' }, select: { dedupeKey: true, type: true, organizationId: true, detailJson: true } });
     if (!alert) return { status: 'NOT_OPEN' };
     if (!isNoteClosedAlertType(alert.type) && !isManualInvoiceAlert(alert)) return { status: 'NOT_ALLOWED' };
+    // La factura de un servicio: el pago antes que la alerta, en el mismo orden que su cobro, su contracargo y el reintento de su factura.
+    const servicePaymentId = alert.type === 'INVOICE_PENDING' ? servicePaymentIdOfAlert(alert.dedupeKey) : null;
+    if (servicePaymentId !== null) await tx.entityDebtPayment.updateMany({ where: { id: servicePaymentId }, data: { updatedAt: new Date() } });
     if (!(await resolveAlert(tx, alert.dedupeKey))) return { status: 'NOT_OPEN' };
+    if (alert.type === 'INVOICE_PENDING') await noteServiceInvoiceClosedOutsideInTx(tx, alert.dedupeKey, new Date());
     // Con `writeAudit`: segunda barrera (limpia direcciones, IP y otros datos que la regla de la nota no detecta) y el mismo criterio que el resto de auditorías del sprint.
     await writeAudit(tx, { actorType: 'USER', actorUserId: actor.kind === 'user' ? actor.userId : null, ipHash: actor.requestMeta?.ipHash ?? null, userAgent: coarseUserAgent(actor.requestMeta?.userAgent), organizationId: alert.organizationId, action: 'ops_alert.resolved_with_note', targetType: 'OpsAlert', targetId: alertId, metadata: { type: alert.type, note } });
     return { status: 'RESOLVED' };

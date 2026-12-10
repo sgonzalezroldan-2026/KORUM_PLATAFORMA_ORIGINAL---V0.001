@@ -192,6 +192,8 @@ export interface DebtPaymentView {
   /** Devuelto por un contracargo: lo que volvió a deberse (Sprint 5.20c3c). Menos que lo aplicado si la deuda ya se había revisado a favor de la entidad. */
   revivedCents: number;
   at: string;
+  /** Un pago de deuda; si no, una aportación o un servicio (Sprint 5.20c4), que solo cuenta como pago en curso. */
+  debt: boolean;
 }
 
 export interface DebtSummaryView {
@@ -426,7 +428,8 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       excessCents: row.excessCents,
       excessRefunded: row.excessRefundedAt !== null,
       revivedCents: row.movements.reduce((sum, movement) => sum + movement.amountCents, 0),
-      at: (row.chargebackAt ?? row.completedAt ?? row.createdAt).toISOString()
+      at: (row.chargebackAt ?? row.completedAt ?? row.createdAt).toISOString(),
+      debt: row.purpose === 'DEBT'
     })
   );
   const inProgressSince = now.getTime() - DEBT_PAYMENT_PENDING_MINUTES * 60_000;
@@ -447,7 +450,7 @@ export async function loadCampaignPayouts(db: KorumPrismaClient, secret: string,
       // Una liquidación pedida de una campaña al 0 % no descuenta deuda (decisión 211): no impide «Descontad toda la deuda».
       payoutPending: rows.fundPayoutPending || rows.ready.some((initiative) => initiative.payout?.status === 'PENDING_DOUBLE_CHECK' && initiative.exemptPurposeType === null),
       paymentInProgress,
-      payments: payments.filter((payment) => payment.status !== 'PENDING'),
+      payments: payments.filter((payment) => payment.status !== 'PENDING' && payment.debt),
       closedBreaches: rows.closedBreaches.flatMap((row): ClosedBreachDebtView[] =>
         row.breachKind && row.settledAt
           ? [

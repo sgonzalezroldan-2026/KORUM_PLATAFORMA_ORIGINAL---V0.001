@@ -260,6 +260,7 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
   refundFeesCents: number;
   debtWriteOffsCents: number;
   penaltiesCents: number;
+  entityPaymentsCents: number;
   netRevenueCents: number;
 } {
   const balanceOf = (account: LedgerAccount) => assertSafeCents(balances.find((row) => row.account === account)?.balanceCents ?? 0, `saldo de ${account}`);
@@ -279,6 +280,9 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
   // Las penalizaciones por incumplimiento (Sprint 5.20c3, decisión 196): indemnizaciones sin IVA, fuera de las 6 fuentes, que suman al neto (netas de lo rebajado).
   // La comisión que correspondía por incumplimiento ya está en la fuente de los tramos.
   const penaltiesCents = balanceOf('KORUM_REVENUE_PENALTY');
+  // Lo que las entidades pagan a KORUM desde el panel sin que sea una deuda (Sprint 5.20c4): la aportación voluntaria, sin IVA, y la base de los servicios
+  // pedidos. Fuera de las 6 fuentes, como las penalizaciones, y suma al neto (neto de los contracargos, que deshacen su ingreso).
+  const entityPaymentsCents = balanceOf('KORUM_REVENUE_ENTITY_SUPPORT') + balanceOf('KORUM_REVENUE_SERVICES');
   return {
     sourcesCents,
     sourcesTotalCents,
@@ -288,7 +292,8 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
     refundFeesCents,
     debtWriteOffsCents,
     penaltiesCents,
-    netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents + penaltiesCents, 'ingreso neto real')
+    entityPaymentsCents,
+    netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents + penaltiesCents + entityPaymentsCents, 'ingreso neto real')
   };
 }
 

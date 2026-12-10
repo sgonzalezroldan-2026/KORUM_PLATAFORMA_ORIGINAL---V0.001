@@ -41,7 +41,7 @@ export interface ExitBalanceState {
   /** Lo mismo en céntimos: va con la casilla, para que el servidor compruebe que lo reconocido es lo que se enseñaba. */
   debtCents: number;
   openCases: number;
-  /** Un pago de deuda que aún se confirma, o lo que sobró de uno y falta devolver. */
+  /** Un pago a KORUM desde el panel (deuda, servicio o aportación) que aún se confirma, o lo que sobró de uno y falta devolver. */
   inFlight: boolean;
   /** Una venta devuelta o cancelada cuyo cargo por las devoluciones aún no ha nacido: no se dice «no debéis nada» hasta que nazca y se vea. */
   chargesPending: boolean;

@@ -34,6 +34,11 @@ export function BiSummary({ real, realClosed = null, projection }: { real: BiRea
                 {t('realPenalties', { amount: formatCents(real.penaltiesCents, locale) })}
               </dd>
             ) : null}
+            {real.entityPaymentsCents !== 0 ? (
+              <dd className="text-sm text-ink-soft" data-testid="kpi-real-entity-payments">
+                {t('realEntityPayments', { amount: formatCents(real.entityPaymentsCents, locale) })}
+              </dd>
+            ) : null}
           </div>
           <div className={CARD}>
             <dt className="text-sm font-semibold text-ink-soft">{t('realCosts')}</dt>

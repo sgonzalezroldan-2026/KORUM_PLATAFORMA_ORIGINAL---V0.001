@@ -33,6 +33,7 @@ import { orgStanding } from './definitions-standing';
 import { activityFundAutoDelivered, activityFundReleased, orgGeneralEmailChanged, payoutAutoDelivered, payoutReleased } from './definitions-releases';
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
 import { debtAdjusted, debtCollected, debtCreated, debtFullCollection, debtFundCollected, debtOverdue, debtPaymentChargedBack, debtPaymentReceived, debtReminder, debtRulesChanged } from './definitions-debts';
+import { korumPaymentChargedBack, korumPaymentReceived, korumServiceRequested, korumServiceWithdrawn } from './definitions-korum-payments';
 import { initiativeAchievementPhotos, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
 import { eventCancelledBuyer, eventChanged, eventDateReached, eventRescheduledBuyer, gateRefundedPassUsed } from './definitions-events';
 import { expiredDecisionReminder, initiativeExpiredDecided, initiativeExpiredSupporter, initiativeRefundingSupporter, initiativeResizeClosed, initiativeResizePoll, initiativeResizeResult } from './definitions-resize';
@@ -168,6 +169,10 @@ const ENTRIES = [
   register('debt.adjusted', debtAdjusted),
   register('debt.paymentReceived', debtPaymentReceived),
   register('debt.paymentChargedBack', debtPaymentChargedBack),
+  register('korum.paymentReceived', korumPaymentReceived),
+  register('korum.paymentChargedBack', korumPaymentChargedBack),
+  register('korum.serviceRequested', korumServiceRequested),
+  register('korum.serviceWithdrawn', korumServiceWithdrawn),
   register('debt.rulesChanged', debtRulesChanged),
   register('gateway.covered', gatewayCovered),
   register('gateway.uncovered', gatewayUncovered),

@@ -120,10 +120,13 @@ export interface BiRealRevenue {
   debtWriteOffsCents: number;
   /** Penalizaciones por incumplimiento cobradas a las entidades (Sprint 5.20c3, decisión 196): ingreso sin IVA, fuera de las 6 fuentes, que suma al neto. */
   penaltiesCents: number;
+  /** Aportaciones voluntarias de las entidades y servicios que KORUM les pidió, sin IVA (Sprint 5.20c4): fuera de las 6 fuentes, suman al neto. */
+  entityPaymentsCents: number;
   netRevenueCents: number;
 }
 
-type RealRevenueParts = Omit<BiRealRevenue, 'sourcesTotalCents' | 'netRevenueCents' | 'penaltiesCents'> & Partial<Pick<BiRealRevenue, 'sourcesTotalCents' | 'netRevenueCents' | 'penaltiesCents'>>;
+type RealRevenueParts = Omit<BiRealRevenue, 'sourcesTotalCents' | 'netRevenueCents' | 'penaltiesCents' | 'entityPaymentsCents'> &
+  Partial<Pick<BiRealRevenue, 'sourcesTotalCents' | 'netRevenueCents' | 'penaltiesCents' | 'entityPaymentsCents'>>;
 
 /** Suma los ingresos reales de varias entidades; el neto sale de la misma identidad que el de cada una (`Σ fuentes − costes + penalizaciones`). */
 export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealRevenue {
@@ -138,6 +141,7 @@ export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealReven
   const refundFeesCents = sum(parts, (part) => part.refundFeesCents);
   const debtWriteOffsCents = sum(parts, (part) => part.debtWriteOffsCents);
   const penaltiesCents = sum(parts, (part) => part.penaltiesCents ?? 0);
+  const entityPaymentsCents = sum(parts, (part) => part.entityPaymentsCents ?? 0);
   return {
     sourcesCents,
     sourcesTotalCents,
@@ -147,6 +151,7 @@ export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealReven
     refundFeesCents,
     debtWriteOffsCents,
     penaltiesCents,
-    netRevenueCents: sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents + penaltiesCents
+    entityPaymentsCents,
+    netRevenueCents: sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents + penaltiesCents + entityPaymentsCents
   };
 }

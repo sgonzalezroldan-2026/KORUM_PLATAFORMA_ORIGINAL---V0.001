@@ -1,6 +1,7 @@
 import { revokeHandoverInvitation, revokePendingCosignerInvitations } from '@/core/onboarding/invitations';
 import { anonymizedMarker } from '@/core/privacy/erasure.service';
 import { inTransaction, type Db } from '@/lib/db';
+import { withdrawOpenServicesOnCloseInTx } from '@/services/admin/korum-services.service';
 
 /**
  * Cierre de una entidad al terminar los 30 días de descarga (Sprint 5.10d; contrato de encargo §14, tabla de plazos §3.9), dentro de una sola transacción:
@@ -77,6 +78,8 @@ export async function closeOrganizationInTx(tx: Db, organizationId: string, now:
   // 1. Acceso.
   // El email y el móvil del alta son de quien dirigía («mientras ocupa el cargo», tabla §3.9): al darse de baja todos los cargos, se vacían; el email general también.
   await tx.organization.update({ where: { id: organizationId }, data: { archivedAt: now, publicIndexing: false, logoFileId: null, bannerFileId: null, contactPhone: null, contactEmail: null, generalEmail: null } });
+  // Los servicios que KORUM le había pedido y seguían pendientes se retiran solos: ya no tiene panel para pagarlos (Sprint 5.20c4).
+  await withdrawOpenServicesOnCloseInTx(tx, organizationId, now);
   const handovers = await tx.signerHandover.findMany({ where: { organizationId, status: { in: ['AWAITING_CONSENT', 'INVITED'] } }, select: { id: true, incomingUserId: true } });
   for (const handover of handovers) {
     await revokeHandoverInvitation(tx, handover.incomingUserId, organizationId, handover.id);

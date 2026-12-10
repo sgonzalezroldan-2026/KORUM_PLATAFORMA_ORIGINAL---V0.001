@@ -1114,7 +1114,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Gate QA:** `QA-PAY28d`.
   - ⛓️ **Depende de:** el Sprint 5.20c3c.
 
-- [ ] **SPRINT 5.20c4 — Pagar a KORUM desde el panel algo que no es una deuda (N58, N81):**
+- [x] **SPRINT 5.20c4 — Pagar a KORUM desde el panel algo que no es una deuda (N58, N81):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 4–5 h (era 3–4 h; recalibrada al cerrar el 5.20c2b con la duración real de la serie 5.20).
   - **Alcance (decisión 198):** con el mismo medio de pago que las deudas (Sprint 5.20c2), una **aportación voluntaria a KORUM** (nunca «donación»: KORUM es una empresa y no desgrava) y **otros pagos** que el Super-Admin pida a una entidad con su concepto e importe (servicios, con su IVA y su factura), con auditoría y justificante.
@@ -1123,6 +1123,14 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Skills:** `korum-escrow-payments`, `korum-fiscal-invoicing`, `korum-nextjs-multitenant-ui`.
   - **Gate QA:** `QA-PAY29`.
   - ⛓️ **Depende de:** el Sprint 5.20c2 (pago desde el panel).
+  - **Hecho (2026-12-10):**
+    - «Pagos a KORUM» en Liquidaciones: una persona firmante, con su segundo factor, paga con tarjeta o Bizum (pedido `KE`) una **aportación voluntaria** a KORUM, de 5 € a 10.000 €, sin IVA ni factura y con justificante, nunca con una deuda viva, la entidad suspendida o la baja o el cierre abiertos (decisión 232), o un **servicio** que el Super-Admin pide desde la ficha 360º con su segundo factor (`SV-n`, concepto sin datos personales y base sin IVA, con el 21 % encima y factura completa `F1`; se paga entero, también suspendida) (decisión 233); sin pagar no pasa nada automático: no se descuenta, no bloquea, no tiene plazo y no frena una baja; el Super-Admin lo retira con una explicación y, al cerrarse la entidad, se retiran solos (decisión 234);
+    - asientos `ENTITY_KORUM_PAYMENT` (`KORUM_REVENUE_ENTITY_SUPPORT`; `KORUM_REVENUE_SERVICES` con su IVA) y `ENTITY_KORUM_PAYMENT_CHARGEBACK` (deshace el ingreso, con la `R1` del servicio, que vuelve a quedar pendiente; KORUM asume la tasa; alerta `KORUM_PAYMENT_CHARGEBACK`); un cobro que ya no se puede aplicar se devuelve entero; la factura que no puede emitirse queda pendiente y la reintenta `INVOICE_SUBMIT`; guardas en la base del propósito, el importe, la entidad del servicio y su paso a pagado;
+    - en el BI, lo que pagan las entidades a KORUM, en su fila fuera de las seis fuentes y sin proyección;
+    - N81 (decisión 235): un pago de «todas» las deudas guarda las que se enseñaron y solo baja esas, con la guarda en la base; el formulario envía las que enseñó (`DEBTS_CHANGED` si ya no son las pendientes);
+    - condiciones para entidades v2026-12-09.3 (§7.6, §7.7 y §15.1), pendientes de validar por el promotor;
+    - la factura de un servicio emitida fuera de la plataforma (el Super-Admin cierra con nota su factura pendiente): la marca queda en el pago y el panel, la vuelta del pago, el email y la consola dicen que se emitió fuera y que fuera se anula;
+    - dos pasadas finales: la N.º 1, solo con `LEVE`; la N.º 2, solo de dinero, tras la revisión extra repetida, con 2 `LEVE` (todos corregidos y confirmados). N108 a la SESIÓN A1; N109, N110 y N77 ampliado (esperas de email inestables) a la pasada de pulido tras el 5.21.
 
 - [ ] **SPRINT 5.21 — Auto-Impulso: siempre visible, compensado en el reparto y 💎 sin IVA (N10, N82, N85):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `ux-school-director-reviewer` + `qa-e2e-verifier`.

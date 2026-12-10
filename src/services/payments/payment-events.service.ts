@@ -238,8 +238,8 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
 }
 
 export async function applyPaymentNotification(tx: Db, notification: PaymentNotification, receivedAt: Date, options: PaymentEventOptions = {}): Promise<void> {
-  // El pago de una deuda desde el panel (pedido `KE`, Sprint 5.20c2) no es una aportación: tiene su propio camino.
-  if (isDebtPaymentOrder(notification.order)) return applyDebtPaymentNotification(tx, notification, receivedAt);
+  // Un pago desde el panel a KORUM (pedido `KE`: una deuda, Sprint 5.20c2; una aportación o un servicio, Sprint 5.20c4) no es una aportación: tiene su propio camino.
+  if (isDebtPaymentOrder(notification.order)) return applyDebtPaymentNotification(tx, notification, receivedAt, options.invoicing);
   const occurredAt = notification.occurredAt ?? receivedAt;
   switch (notification.kind) {
     case 'PAYMENT_COMPLETED':

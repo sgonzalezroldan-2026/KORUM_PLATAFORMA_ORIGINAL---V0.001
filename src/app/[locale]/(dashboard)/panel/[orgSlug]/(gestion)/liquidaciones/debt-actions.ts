@@ -3,6 +3,7 @@
 import { headers } from 'next/headers';
 import { z } from 'zod';
 import { getEnv } from '@/config/env';
+import { getKeyring } from '@/config/keyring';
 import { isLocale, type Locale } from '@/i18n/routing';
 import { getSessionActor } from '@/lib/auth/session';
 import { dispatchOutboxSoon } from '@/lib/panel/outbox-soon';
@@ -12,6 +13,8 @@ import { findOrganizationIdBySlug } from '@/repositories/organization.repository
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { setDebtFullDeduction, type DebtFullDeductionRejection } from '@/services/debts/debt-full-deduction';
 import { debtPaymentPath, settleSimulatedDebtPayment, startDebtPayment, type DebtPaymentRejection } from '@/services/debts/debt-payments';
+import { loadInvoicingContext } from '@/services/invoicing/invoicing-context';
+import { startKorumPayment, type KorumPaymentRejection } from '@/services/korum-payments/korum-payments';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { getPaymentProvider, PaymentConfigurationError } from '@/services/payments/provider-factory';
 
@@ -21,6 +24,7 @@ import { getPaymentProvider, PaymentConfigurationError } from '@/services/paymen
  */
 
 export type DebtPaymentActionResult = { status: 'REDIRECT'; url: string } | { status: 'REJECTED'; reason: DebtPaymentRejection | 'FORBIDDEN' };
+export type KorumPaymentActionResult = { status: 'REDIRECT'; url: string } | { status: 'REJECTED'; reason: KorumPaymentRejection | 'FORBIDDEN' };
 export type DebtFullDeductionActionResult = { status: 'SAVED'; on: boolean } | { status: 'REJECTED'; reason: DebtFullDeductionRejection | 'FORBIDDEN' };
 
 async function context(orgSlug: string): Promise<{ actor: SessionActor; organizationId: string } | null> {
@@ -59,6 +63,30 @@ export async function payDebtAction(orgSlug: string, locale: string, payload: un
   }
 }
 
+/**
+ * Pagar a KORUM algo que no es una deuda (Sprint 5.20c4): una aportación voluntaria o un servicio que KORUM pidió. El importe de un servicio lo pone el servidor
+ * (el total que pidió KORUM); el de la aportación lo vuelve a comprobar. Empieza el pago y devuelve la página de PAYCOMET (o la del simulador).
+ */
+export async function payKorumAction(orgSlug: string, locale: string, payload: unknown): Promise<KorumPaymentActionResult> {
+  const scope = await context(orgSlug);
+  if (!scope || !isLocale(locale)) return { status: 'REJECTED', reason: 'FORBIDDEN' };
+  const db = getPrisma();
+  let provider;
+  try {
+    provider = await getPaymentProvider(db);
+  } catch (error) {
+    if (error instanceof PaymentConfigurationError) return { status: 'REJECTED', reason: 'UNAVAILABLE' };
+    throw error;
+  }
+  try {
+    const result = await startKorumPayment({ db, provider, hmacSecret: getEnv().DATA_HMAC_SECRET }, scope.actor, scope.organizationId, { payload, locale, ip: await clientIp() });
+    return result.status === 'REDIRECT' ? result : { status: 'REJECTED', reason: result.reason };
+  } catch (error) {
+    if (error instanceof TenantAccessError) return { status: 'REJECTED', reason: 'FORBIDDEN' };
+    throw error;
+  }
+}
+
 const simulatorInput = z.object({ orgSlug: z.string().min(1).max(80), locale: z.string(), order: z.string().max(40), approve: z.boolean() });
 
 /**
@@ -75,16 +103,21 @@ export async function settleSimulatedDebtPaymentAction(raw: unknown): Promise<{ 
   const provider = await getPaymentProvider(db);
   if (!(provider instanceof MockPaycometProvider)) return null;
   try {
-    const outcome = await settleSimulatedDebtPayment(db, provider, scope.actor, scope.organizationId, { order: parsed.data.order, approve: parsed.data.approve });
+    // Como el aviso real de PAYCOMET (`/api/webhooks/paycomet`): con la facturación, para que el pago de un servicio saque su factura (Sprint 5.20c4).
+    const env = getEnv();
+    const events = { qrSecret: env.QR_HMAC_SECRET, invoicing: await loadInvoicingContext(db), keyring: getKeyring, documentsSecret: env.DATA_HMAC_SECRET };
+    const outcome = await settleSimulatedDebtPayment(db, provider, scope.actor, scope.organizationId, { order: parsed.data.order, approve: parsed.data.approve }, new Date(), events);
     if (outcome === 'INVALID') return null;
   } catch (error) {
     if (error instanceof TenantAccessError) return { status: 'REJECTED', reason: 'FORBIDDEN' };
     throw error;
   }
   // Como el aviso real de PAYCOMET: el justificante sale en cuanto se ha respondido (a quienes firman y al email general).
-  const payment = await db.entityDebtPayment.findFirst({ where: { paycometOrder: parsed.data.order, organizationId: scope.organizationId }, select: { id: true } });
+  const payment = await db.entityDebtPayment.findFirst({ where: { paycometOrder: parsed.data.order, organizationId: scope.organizationId }, select: { id: true, purpose: true } });
   if (payment) {
-    const notices = await db.outboxMessage.findMany({ where: { organizationId: scope.organizationId, status: 'PENDING', templateKey: { in: ['debt.paymentReceived'] }, idempotencyKey: { contains: `:debt-payment:${payment.id}` } }, select: { id: true }, take: 10 });
+    // El justificante de un pago de deuda o el de un pago a KORUM (Sprint 5.20c4), cada uno con su plantilla y su clave.
+    const [templateKey, key] = payment.purpose === 'DEBT' ? ['debt.paymentReceived', `:debt-payment:${payment.id}`] : ['korum.paymentReceived', `:korum-payment:${payment.id}`];
+    const notices = await db.outboxMessage.findMany({ where: { organizationId: scope.organizationId, status: 'PENDING', templateKey, idempotencyKey: { contains: key } }, select: { id: true }, take: 10 });
     dispatchOutboxSoon(db, notices.map((notice) => notice.id), 'outbox-after-debt-payment');
   }
   return { url: `${localizedPath(locale, debtPaymentPath(parsed.data.orgSlug))}?${new URLSearchParams({ pedido: parsed.data.order }).toString()}` };

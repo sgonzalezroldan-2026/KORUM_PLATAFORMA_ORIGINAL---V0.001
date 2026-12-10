@@ -57,10 +57,14 @@ export interface DebtPaymentAllocation {
 /**
  * A qué deudas va un pago cobrado: a la elegida (`debtId`) o, si se pagó todo (`null`), de la más antigua a la más nueva; nunca más de lo que se debe en ese
  * momento. Lo que sobra se devuelve. Una deuda elegida que ya no se debe deja todo el pago para devolver: no se pasa a otra deuda que nadie eligió pagar.
+ * **Un pago de «todas» (N81, decisión 235)** baja solo las deudas que se enseñaron al pagar (`shownDebtIds`): una deuda nacida mientras se confirmaba el pago no
+ * la eligió nadie y lo que sobre se devuelve. Un pago anterior a esa decisión no las guardó (lista vacía) y sigue bajando todas, como entonces.
  */
-export function allocateDebtPayment(amountCents: number, debts: readonly PayableDebt[], debtId: number | null): DebtPaymentAllocation {
+export function allocateDebtPayment(amountCents: number, debts: readonly PayableDebt[], debtId: number | null, shownDebtIds: readonly number[] = []): DebtPaymentAllocation {
   assertSafeCents(amountCents, 'pago de deuda');
-  const live = oldestFirst(debts.filter((debt) => debt.outstandingCents > 0 && (debtId === null || debt.id === debtId)));
+  const shown = new Set(shownDebtIds);
+  const chosen = (debt: PayableDebt) => (debtId === null ? shown.size === 0 || shown.has(debt.id) : debt.id === debtId);
+  const live = oldestFirst(debts.filter((debt) => debt.outstandingCents > 0 && chosen(debt)));
   const allocations: DebtPaymentAllocation['allocations'] = [];
   let rest = amountCents;
   for (const debt of live) {

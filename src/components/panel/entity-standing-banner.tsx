@@ -25,7 +25,7 @@ function operationalKey(standing: EntityStandingView): string {
  *   Si la entidad debe algo a KORUM o tiene contracargos abiertos (Sprint 5.20c3b, decisiones 197 y 216), cuánto, dónde pagarlo y que la baja espera a quedar a 0
  *   («baja operativa»); ya a 0, durante los 30 días de descarga, el certificado de saldo cero (decisión 217).
  *
- * Sin deuda ni contracargos, dice qué la hace esperar (Sprint 5.20c3c, N89): un pago de deuda que aún se confirma o se devuelve, un cargo por calcular, dinero
+ * Sin deuda ni contracargos, dice qué la hace esperar (Sprint 5.20c3c, N89): un pago a KORUM desde el panel que aún se confirma o se devuelve, un cargo por calcular, dinero
  * que aún se mueve o, en una baja pedida por la entidad, su suspensión.
  *
  * Componente de servidor: los textos se traducen aquí y no guarda nada en el navegador. El estado no se dice solo con color: cada aviso tiene su titular.

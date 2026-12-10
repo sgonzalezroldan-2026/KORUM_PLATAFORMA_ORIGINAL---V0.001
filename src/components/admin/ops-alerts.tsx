@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { EmptyState } from '@/components/ui/empty-state';
 import { chargebackReference } from '@/core/finance/chargeback-review-rules';
+import { serviceReference } from '@/core/finance/korum-payment-rules';
 import { formatCents, type MoneyLocale } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import type { ConsoleAlert, ConsoleJobRun } from '@/repositories/console.repository';
@@ -65,14 +66,20 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                 {alert.debtChargeback ? (
                   <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="debt-chargeback-detail">
                     {[
+                      alert.debtChargeback.korumPayment
+                        ? t(`alerts.korumPaymentChargeback.${alert.debtChargeback.korumPayment.outcome}`, { reference: alert.debtChargeback.korumPayment.serviceId !== null ? serviceReference(alert.debtChargeback.korumPayment.serviceId) : '—' })
+                        : null,
+                      alert.debtChargeback.korumPayment?.serviceReopened ? t('alerts.korumPaymentChargeback.reopened') : null,
                       alert.debtChargeback.refund?.kind === 'REFUNDED_TWICE'
                         ? t('alerts.debtChargeback.refundedTwice', { amount: formatCents(alert.debtChargeback.refund.amountCents, locale as MoneyLocale) })
-                        : alert.debtChargeback.refund?.kind === 'REFUND_IN_FLIGHT'
-                          ? t('alerts.debtChargeback.refundInFlight')
-                          : null,
+                        : alert.debtChargeback.refund?.kind === 'REFUNDED_BEFORE'
+                          ? t('alerts.debtChargeback.refundedBefore', { amount: formatCents(alert.debtChargeback.refund.amountCents, locale as MoneyLocale) })
+                          : alert.debtChargeback.refund?.kind === 'REFUND_IN_FLIGHT'
+                            ? t('alerts.debtChargeback.refundInFlight')
+                            : null,
                       alert.debtChargeback.liftedSuspensions > 0 ? t('alerts.debtChargeback.suspensionLifted', { count: alert.debtChargeback.liftedSuspensions }) : null,
                       alert.debtChargeback.fullDeductionOff ? t('alerts.debtChargeback.fullDeductionOff') : null,
-                      alert.debtChargeback.entityClosed ? t('alerts.debtChargeback.entityClosed') : null
+                      alert.debtChargeback.entityClosed ? t(alert.debtChargeback.korumPayment ? 'alerts.korumPaymentChargeback.entityClosed' : 'alerts.debtChargeback.entityClosed') : null
                     ]
                       .filter((text): text is string => text !== null)
                       .join(' ')}
@@ -126,6 +133,16 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                 <Link href="/admin/deudas#abiertas" className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-debt-payment-link">
                   {t('alerts.debt.open')}
                 </Link>
+                <ResolveAlertButton alertId={alert.id} describedBy={`alert-title-${alert.id}`} />
+              </div>
+            ) : alert.type === 'KORUM_PAYMENT_CHARGEBACK' ? (
+              // El banco devolvió una aportación o el pago de un servicio (Sprint 5.20c4): el libro ya está al día; los servicios de la entidad, en su ficha 360º.
+              <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+                {alert.organization ? (
+                  <Link href={`/admin/entidades/${alert.organization.id}#servicios-korum`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-korum-payment-link">
+                    {t('alerts.korumPaymentChargeback.open')}
+                  </Link>
+                ) : null}
                 <ResolveAlertButton alertId={alert.id} describedBy={`alert-title-${alert.id}`} />
               </div>
             ) : alert.heldRefundId !== null ? (

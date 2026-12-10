@@ -16,7 +16,7 @@ import { loadInvoicingContext } from '@/services/invoicing/invoicing-context';
  * Certificado de saldo cero en PDF (Sprint 5.20c3b, decisión 217): «a [fecha], la entidad no debe nada a KORUM ni tiene contracargos abiertos». Descarga de solo
  * lectura (`GET`, como un enlace). La persona sale de la sesión (firmante con segundo factor, o el Super-Admin con registro) y la entidad, de su `orgSlug`. Solo
  * se emite con la baja pedida (o el cierre de KORUM anunciado) y si en ese momento no queda nada pendiente ni en marcha (`zeroBalanceCertificateAvailable`:
- * deuda, contracargos que se le puedan reclamar, un pago de deuda que aún se mueve, un cargo de devoluciones por nacer, algo en marcha o dinero por mover); si
+ * deuda, contracargos que se le puedan reclamar, un pago a KORUM desde el panel que aún se mueve, un cargo de devoluciones por nacer, algo en marcha o dinero por mover); si
  * no, `409`. Nada se guarda en el servidor ni en caché; la descarga queda en la auditoría con la fecha que certifica.
  */
 

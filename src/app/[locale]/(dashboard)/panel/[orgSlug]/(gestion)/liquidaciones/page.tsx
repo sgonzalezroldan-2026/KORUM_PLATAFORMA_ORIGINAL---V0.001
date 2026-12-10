@@ -5,6 +5,7 @@ import { CampaignPayoutForm } from '@/components/panel/campaign-payout-form';
 import { CampaignPayoutHistory } from '@/components/panel/campaign-payout-history';
 import { CampaignPayoutPending } from '@/components/panel/campaign-payout-pending';
 import { EntityCharges } from '@/components/panel/entity-charges';
+import { KorumPayments } from '@/components/panel/korum-payments';
 import { OrganizationDebts } from '@/components/panel/organization-debts';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -15,6 +16,7 @@ import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requirePanelAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
+import { loadKorumPaymentsPanel } from '@/services/korum-payments/korum-payments-view';
 import { loadCampaignPayouts, type ReadyInitiativeView } from '@/services/panel/campaign-payouts-data';
 import { MAX_INVOICE_BYTES } from '@/services/payouts/payout-invoice.service';
 
@@ -25,7 +27,7 @@ import { MAX_INVOICE_BYTES } from '@/services/payouts/payout-invoice.service';
  * Las fotos Antes / Después y el agradecimiento se publican desde Logros (las familias las ven cuando la liquidación está hecha). Dinámica: depende de la
  * sesión. El Super-Admin la ve sin poder pedir ni firmar. En un evento o una venta de vales, el cargo por las devoluciones que paga la entidad se descuenta del neto
  * y, abajo, cada cargo con su factura y lo que quede como deuda (Sprint 5.20b2). Lo que la entidad debe a KORUM se ve arriba, con su plazo, y lo que se descontará de
- * cada liquidación, en su tarjeta (Sprint 5.20c).
+ * cada liquidación, en su tarjeta (Sprint 5.20c). Al final, «Pagos a KORUM»: los servicios que KORUM pidió y la aportación voluntaria, que no son deudas (Sprint 5.20c4).
  */
 export const dynamic = 'force-dynamic';
 
@@ -46,8 +48,9 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
   const db = getPrisma();
-  const [view, t, format] = await Promise.all([
+  const [view, korum, t, format] = await Promise.all([
     loadCampaignPayouts(db, getEnv().DATA_HMAC_SECRET, actor, organization.id),
+    loadKorumPaymentsPanel(db, actor, organization.id),
     getTranslations({ locale, namespace: 'panel.payouts' }),
     getFormatter({ locale })
   ]);
@@ -70,7 +73,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
             </Link>
           </p>
         ) : null}
-        {view.ready.length === 0 && view.history.length === 0 && view.charges.length === 0 && view.debts.debts.length === 0 && view.debts.payments.length === 0 && view.debts.paymentInProgress === null && view.debts.closedBreaches.length === 0 ? (
+        {view.ready.length === 0 && view.history.length === 0 && view.charges.length === 0 && view.debts.debts.length === 0 && view.debts.payments.length === 0 && !view.debts.paymentInProgress && korum.empty && view.debts.closedBreaches.length === 0 ? (
           <EmptyState
             icon="🏆"
             title={t('empty.title')}
@@ -191,6 +194,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
 
         <CampaignPayoutHistory orgSlug={organization.slug} locale={locale} history={view.history} canAct={canAct} />
         <EntityCharges orgSlug={organization.slug} locale={locale} charges={view.charges} totals={view.chargeTotals} />
+        <KorumPayments orgSlug={organization.slug} locale={locale} view={korum} canAct={canAct} />
       </ApprovalsNoticeProvider>
     </div>
   );

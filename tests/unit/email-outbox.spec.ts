@@ -140,6 +140,11 @@ const SAMPLES: Record<string, unknown> = {
   // Pago de las deudas desde el panel (Sprint 5.20c2, decisiones 188 y 203): justificante y contracargo del pago.
   'debt.paymentReceived': { paymentId: 4, order: 'KE0123456789ABCDEF', method: 'CARD', amountCents: 2_500, appliedCents: 2_000, excessCents: 500, outstandingCents: 1_210, debts: [{ debtId: 9, cents: 2_000 }] },
   'debt.paymentChargedBack': { paymentId: 4, order: 'KE0123456789ABCDEF', amountCents: 2_500, reversedCents: 2_000, paidAt: '2026-12-20T10:00:00.000Z', outstandingCents: 3_210, blocked: true },
+  // Pagos a KORUM que no son una deuda (Sprint 5.20c4, decisiones 232 a 234): justificante, contracargo, servicio pedido y retirado.
+  'korum.paymentReceived': { paymentId: 5, order: 'KE0123456789ABCDEF', purpose: 'SERVICE', method: 'BIZUM', amountCents: 12_100, appliedCents: 12_100, excessCents: 0, serviceId: 3, concept: 'Formación para el equipo de la entidad', baseCents: 10_000, vatCents: 2_100, invoiceIssued: true },
+  'korum.paymentChargedBack': { paymentId: 5, order: 'KE0123456789ABCDEF', purpose: 'VOLUNTARY', amountCents: 2_500, paidAt: '2026-12-20T10:00:00.000Z' },
+  'korum.serviceRequested': { serviceId: 3, concept: 'Formación para el equipo de la entidad', baseCents: 10_000, vatCents: 2_100, totalCents: 12_100 },
+  'korum.serviceWithdrawn': { serviceId: 3, concept: 'Formación para el equipo de la entidad', totalCents: 12_100, explanation: 'Lo retiramos porque ya se pagó por transferencia fuera de la plataforma.' },
   // Umbrales de deuda propios de una entidad, más exigentes (Sprint 5.20c2b, decisión 209).
   'debt.rulesChanged': {
     before: { termDays: 30, fullCollectionDays: 60, smallCents: 10_000, inTermBps: 2_500, overdueBps: 5_000 },
@@ -307,6 +312,21 @@ describe('Sprint 5.19b · contracargo de algo ya liquidado', () => {
     const offset = await render('chargeback.reviewReturnSent', 'es', { payload: { ...(SAMPLES['chargeback.reviewReturnSent'] as object), amountCents: 600, returnCents: 1_000, offsetCents: 400 } });
     expect(offset.text).toMatch(/Al revisarlo os anunciamos 10,00\s€\. Como ya os volvieron 4,00\s€ de un pago de esa deuda por vuestra tarjeta o vuestro Bizum/);
     expect(offset.subject).toMatch(/6,00\s€/);
+  });
+
+  it('contracargo de un pago a KORUM: cada frase según lo que pasó (aplicado con su factura anulada, por anular o sin emitir; o no aplicado, sin factura ni servicio que reabrir) (Sprint 5.20c4)', async () => {
+    const base = { paymentId: 5, order: 'KE0123456789ABCDEF', purpose: 'SERVICE' as const, amountCents: 14_937, paidAt: '2026-12-20T10:00:00.000Z', serviceId: 3, concept: 'Taller de formación', totalCents: 14_937 };
+    const rectified = await render('korum.paymentChargedBack', 'es', { payload: { ...base, applied: true, invoice: 'RECTIFIED', serviceReopened: true } });
+    expect(rectified.text).toContain('Su factura queda anulada con una rectificativa.');
+    expect(rectified.text).toContain('El servicio vuelve a estar pendiente de pago');
+    const unissued = await render('korum.paymentChargedBack', 'es', { payload: { ...base, applied: true, invoice: 'NONE', serviceReopened: true } });
+    expect(unissued.text).toContain('Su factura no se había llegado a emitir');
+    expect(unissued.text).not.toContain('queda anulada');
+    const notApplied = await render('korum.paymentChargedBack', 'es', { payload: { ...base, applied: false, invoice: 'NONE', serviceReopened: false } });
+    expect(notApplied.text).toContain('que no llegó a aplicarse al servicio SV-3');
+    expect(notApplied.text).not.toContain('rectificativa');
+    expect(notApplied.text).not.toContain('vuelve a estar pendiente');
+    expect(notApplied.text).not.toContain('cerrada');
   });
 
   it('contracargo de un pago de deuda que solo baja la transferencia de una revisión: no dice que vuelva a deberse ni invita a pagar; si ya no queda transferencia, lo dice', async () => {

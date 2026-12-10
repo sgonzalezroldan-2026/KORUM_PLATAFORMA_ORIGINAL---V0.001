@@ -291,7 +291,7 @@ describe('sección «Dejar KORUM» con deuda (decisiones 197 y 216)', () => {
     const { unmount } = view({ status: 'WINDING_DOWN', origin: 'ENTITY', cancellable: true, downloadEndsLabel: null, operational: true, balance: { ...zero, inFlight: true }, certificateHref: null });
     expect(screen.getByTestId('entity-exit-current')).toHaveTextContent('aún espera a que termine de moverse algo');
     expect(screen.getByTestId('entity-exit-current')).not.toHaveTextContent('espera a que no debáis nada');
-    expect(screen.getByTestId('entity-exit-balance')).toHaveTextContent('pago de deuda que aún se está confirmando o devolviendo');
+    expect(screen.getByTestId('entity-exit-balance')).toHaveTextContent('pago a KORUM desde el panel (de una deuda, un servicio o una aportación) que aún se está confirmando o devolviendo');
     unmount();
     const second = view({ status: 'WINDING_DOWN', origin: 'KORUM_CLOSURE', cancellable: false, downloadEndsLabel: null, operational: true, balance: { ...zero, pendingMoney: true }, certificateHref: null });
     expect(screen.getByTestId('entity-exit-current')).toHaveTextContent('el cierre aún espera');
@@ -358,10 +358,10 @@ describe('aviso fijo del panel durante la baja (decisiones 216 y 217)', () => {
     expect(screen.queryByTestId('exit-banner-certificate')).toBeNull();
   });
 
-  it('en los 30 días de descarga, un pago de deuda que aún se confirma o un cargo por calcular también hacen esperar al cierre', async () => {
+  it('en los 30 días de descarga, un pago a KORUM desde el panel que aún se confirma o un cargo por calcular también hacen esperar al cierre', async () => {
     const download = exit({ status: 'DOWNLOAD_WINDOW', cancellable: false, downloadEndsAt: new Date('2027-01-05T10:00:00Z') });
     const { unmount } = await show(standing(download, { ...CLEAR, paymentsInFlight: 1 }));
-    expect(screen.getByTestId('exit-banner-held')).toHaveTextContent('un pago de deuda que aún se confirma');
+    expect(screen.getByTestId('exit-banner-held')).toHaveTextContent('un pago a KORUM desde el panel que aún se confirma');
     expect(screen.queryByTestId('exit-banner-certificate')).toBeNull();
     unmount();
     await show(standing(download, { ...CLEAR, chargesPending: 1 }));

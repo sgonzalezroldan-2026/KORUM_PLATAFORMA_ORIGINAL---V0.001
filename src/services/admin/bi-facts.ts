@@ -43,7 +43,11 @@ export const REAL_REVENUE_ACCOUNTS: readonly LedgerAccount[] = [
   'ORG_DEBT_WRITE_OFFS',
   // Penalización por incumplimiento que el Super-Admin pone a una entidad (Sprint 5.20c3, decisión 196): una indemnización sin IVA, fuera de las 6 fuentes, que
   // suma al neto. La comisión que correspondía por incumplimiento va a `KORUM_REVENUE_BRACKET` con su IVA, como cualquier comisión.
-  'KORUM_REVENUE_PENALTY'
+  'KORUM_REVENUE_PENALTY',
+  // Lo que la entidad paga a KORUM desde su panel sin que sea una deuda (Sprint 5.20c4, decisiones 232 y 233): la aportación voluntaria, sin IVA, y la base de un
+  // servicio pedido. Fuera de las 6 fuentes y de toda iniciativa: solo cuenta en lo real de cada entidad.
+  'KORUM_REVENUE_ENTITY_SUPPORT',
+  'KORUM_REVENUE_SERVICES'
 ];
 
 export async function loadGlobalRules(db: Db): Promise<KorumGlobalRulesCents> {

@@ -72,28 +72,49 @@ export interface ConsoleAlert {
 
 /** Lo que la alerta del contracargo de un pago de deuda añade: la devolución de lo que sobraba (en curso o hecha dos veces) y las suspensiones que levantó. */
 export interface DebtChargebackAlertDetail {
-  refund: { kind: 'REFUND_IN_FLIGHT' } | { kind: 'REFUNDED_TWICE'; amountCents: number } | null;
+  /** `REFUNDED_BEFORE`: lo que sobraba ya se había devuelto cuando llegó un contracargo del pago entero, así que salió dos veces (ya es pérdida de KORUM en el libro). */
+  refund: { kind: 'REFUND_IN_FLIGHT' } | { kind: 'REFUNDED_TWICE'; amountCents: number } | { kind: 'REFUNDED_BEFORE'; amountCents: number } | null;
   liftedSuspensions: number;
   /** Ese pago quitó «Descontad toda la deuda» al saldarla y no vuelve sola. */
   fullDeductionOff: boolean;
   /** La entidad ya estaba cerrada: la deuda no vuelve y lo pierde KORUM (Sprint 5.20c3b, decisión 217). */
   entityClosed: boolean;
+  /** Solo `KORUM_PAYMENT_CHARGEBACK` (Sprint 5.20c4): qué se devolvió (una aportación o un servicio) y si el servicio vuelve a estar pendiente de pago. */
+  korumPayment: { purpose: 'VOLUNTARY' | 'SERVICE'; outcome: KorumChargebackOutcome; serviceId: number | null; serviceReopened: boolean } | null;
+}
+
+/** Lo que deshizo un contracargo de un pago a KORUM: el ingreso (y, en un servicio, su factura con una rectificativa, por emitir o ninguna), o nada si no se aplicó. */
+export type KorumChargebackOutcome = 'VOLUNTARY' | 'VOLUNTARY_NOT_APPLIED' | 'SERVICE' | 'SERVICE_RECTIFY_PENDING' | 'SERVICE_NO_INVOICE' | 'SERVICE_INVOICE_OUTSIDE' | 'SERVICE_NOT_APPLIED';
+
+function korumChargebackOutcome(source: Record<string, Prisma.JsonValue | undefined>, purpose: 'VOLUNTARY' | 'SERVICE'): KorumChargebackOutcome {
+  // Sin `appliedCents` (alertas anteriores), aplicado y con la factura anulada: lo de siempre.
+  const applied = countOf(source, 'appliedCents') !== 0;
+  if (purpose === 'VOLUNTARY') return applied ? 'VOLUNTARY' : 'VOLUNTARY_NOT_APPLIED';
+  if (!applied) return 'SERVICE_NOT_APPLIED';
+  return source.invoice === 'PENDING' ? 'SERVICE_RECTIFY_PENDING' : source.invoice === 'NONE' ? 'SERVICE_NO_INVOICE' : source.invoice === 'OUTSIDE' ? 'SERVICE_INVOICE_OUTSIDE' : 'SERVICE';
 }
 
 export function debtChargebackOf(type: string, detail: Prisma.JsonValue): DebtChargebackAlertDetail | null {
-  if (type !== 'ENTITY_DEBT_PAYMENT_CHARGEBACK') return null;
+  if (type !== 'ENTITY_DEBT_PAYMENT_CHARGEBACK' && type !== 'KORUM_PAYMENT_CHARGEBACK') return null;
   const source = objectOf(detail);
   const twice = countOf(source, 'excessRefundedAfterChargebackCents');
-  const refund: DebtChargebackAlertDetail['refund'] = twice !== null && twice > 0 ? { kind: 'REFUNDED_TWICE', amountCents: twice } : source.refundInFlight === true ? { kind: 'REFUND_IN_FLIGHT' } : null;
+  const before = countOf(source, 'lostRefundCents');
+  const refund: DebtChargebackAlertDetail['refund'] = twice !== null && twice > 0 ? { kind: 'REFUNDED_TWICE', amountCents: twice } : source.refundInFlight === true ? { kind: 'REFUND_IN_FLIGHT' } : before !== null && before > 0 ? { kind: 'REFUNDED_BEFORE', amountCents: before } : null;
   const lifted = source.liftedSuspensions;
   const liftedSuspensions = Array.isArray(lifted) ? lifted.filter((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0).length : 0;
   const fullDeductionOff = source.fullDeductionOff === true;
   const entityClosed = source.entityClosed === true;
-  return refund === null && liftedSuspensions === 0 && !fullDeductionOff && !entityClosed ? null : { refund, liftedSuspensions, fullDeductionOff, entityClosed };
+  if (type === 'KORUM_PAYMENT_CHARGEBACK') {
+    // Siempre se explica: qué deshizo KORUM y si el servicio vuelve a estar pendiente.
+    const purpose = source.purpose === 'SERVICE' ? 'SERVICE' : 'VOLUNTARY';
+    const serviceId = countOf(source, 'serviceId');
+    return { refund, liftedSuspensions: 0, fullDeductionOff: false, entityClosed, korumPayment: { purpose, outcome: korumChargebackOutcome(source, purpose), serviceId: serviceId !== null && serviceId > 0 ? serviceId : null, serviceReopened: source.serviceReopened === true } };
+  }
+  return refund === null && liftedSuspensions === 0 && !fullDeductionOff && !entityClosed ? null : { refund, liftedSuspensions, fullDeductionOff, entityClosed, korumPayment: null };
 }
 
 export type InvoiceAlertDetail =
-  | { kind: 'PENDING'; target: 'PURCHASE' | 'PAYOUT' | 'ENTITY_DEBT'; reason: 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID' | null; manual: boolean }
+  | { kind: 'PENDING'; target: 'PURCHASE' | 'PAYOUT' | 'ENTITY_DEBT' | 'KORUM_SERVICE'; reason: 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID' | null; manual: boolean }
   | { kind: 'CHARGEBACK_DECISION' };
 
 const PENDING_REASONS = new Set(['ISSUER_MISSING', 'ISSUER_CHANGED', 'RECIPIENT_TAX_ID']);
@@ -104,7 +125,14 @@ export function invoiceAlertOf(alert: { type: string; targetType: string | null;
   if (kind !== 'PENDING') return null;
   const reason = objectOf(alert.detailJson).reason;
   // La factura a la entidad de una deuda (el cargo por devoluciones, la comisión de un incumplimiento o la de PAYCOMET de un contracargo) no es la de una compra.
-  const target = alert.targetType === 'EscrowPayout' ? 'PAYOUT' : alert.targetType === 'EntityDebt' || alert.targetType === 'EntityRefundCharge' ? 'ENTITY_DEBT' : 'PURCHASE';
+  const target =
+    alert.targetType === 'EscrowPayout'
+      ? 'PAYOUT'
+      : alert.targetType === 'EntityDebt' || alert.targetType === 'EntityRefundCharge'
+        ? 'ENTITY_DEBT'
+        : alert.targetType === 'EntityDebtPayment'
+          ? 'KORUM_SERVICE'
+          : 'PURCHASE';
   return { kind, target, reason: typeof reason === 'string' && PENDING_REASONS.has(reason) ? (reason as 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID') : null, manual: isManualInvoiceAlert(alert) };
 }
 

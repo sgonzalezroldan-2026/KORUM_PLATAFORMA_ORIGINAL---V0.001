@@ -483,6 +483,8 @@ enum LedgerAccount {
   ORG_BREACH_RECEIVABLE // Activo: lo que la entidad debe por un incumplimiento de las condiciones que pone el Super-Admin (Sprint 5.20c3, decisión 196)
   KORUM_REVENUE_PENALTY // Ingreso: penalización por incumplimiento, indemnización sin IVA (art. 78.Tres.1.º de la Ley del IVA; Sprint 5.20c3, decisión 196)
   ORG_REVIEW_RETURNS_PAYABLE // Pasivo: lo que KORUM devuelve por transferencia a una entidad tras revisar a su favor un contracargo que se le reclamó (Sprint 5.20c3c, N35), por entidad
+  KORUM_REVENUE_ENTITY_SUPPORT // Ingreso: aportación voluntaria de una entidad a KORUM desde su panel, sin IVA ni factura (Sprint 5.20c4, decisión 232)
+  KORUM_REVENUE_SERVICES // Ingreso: base sin IVA de un servicio que el Super-Admin pide a una entidad (Sprint 5.20c4, decisión 233)
 }
 
 enum LedgerDirection {
@@ -521,6 +523,8 @@ enum LedgerJournalKind {
   ENTITY_BREACH_DEBT // El Super-Admin pone a la entidad una deuda por un incumplimiento de las condiciones (Sprint 5.20c3, decisión 196)
   CHARGEBACK_REVIEW // Revisión a favor de la entidad de un contracargo que se le reclamó: se perdona lo que quedaba y se le debe lo que pagó (Sprint 5.20c3c, N35)
   CHARGEBACK_REVIEW_RETURN // KORUM transfiere a la entidad lo que había pagado de esa reclamación (Sprint 5.20c3c, N35)
+  ENTITY_KORUM_PAYMENT // La entidad paga desde su panel una aportación voluntaria o un servicio pedido (Sprint 5.20c4, decisiones 232 y 233)
+  ENTITY_KORUM_PAYMENT_CHARGEBACK // El banco de la entidad devuelve una aportación o el pago de un servicio: KORUM deshace su ingreso (Sprint 5.20c4)
 }
 
 // --- Plataforma, privacidad y operación --------------------------------------
@@ -644,6 +648,9 @@ enum OpsAlertType {
   /// Un segundo aviso de devolución de PAYCOMET, distinto del primero (otro identificador), por el mismo importe de un pedido ya devuelto (Sprint 5.20c3c, N67): no
   /// se asienta nada. El Super-Admin lo comprueba en PAYCOMET y la cierra con una nota; si fue una segunda devolución real, el dinero salió dos veces.
   REFUND_NOTICE_REPEATED
+  /// El banco de una entidad devolvió una aportación voluntaria a KORUM o el pago de un servicio pedido (Sprint 5.20c4): KORUM deshace su ingreso (y, en un
+  /// servicio, su factura con una rectificativa) y el servicio vuelve a quedar pendiente; la tasa la asume KORUM. Informativa: el Super-Admin la cierra al verla.
+  KORUM_PAYMENT_CHARGEBACK
 }
 
 enum OpsAlertSeverity {
@@ -874,27 +881,29 @@ model User {
   createdAt                        DateTime  @default(now())
   updatedAt                        DateTime  @updatedAt
 
-  sessions              Session[]
-  accounts              Account[]
-  twoFactors            TwoFactor[]
-  passkeys              Passkey[]
-  memberships           OrganizationMember[]
-  contributions         Contribution[]
-  walletTransactions    WalletTransaction[]
-  walletSubscriptions   WalletSubscription[]
-  activityFundPayouts   ActivityFundPayout[]   @relation("ActivityFundPayoutRequester")
-  doubleCheckSignatures DoubleCheckSignature[]
-  paymentMethodTokens   PaymentMethodToken[]
-  doubleCheckChallenges DoubleCheckChallenge[]
-  deviceAccounts        DeviceAccount[]
-  signatureAudits       IdeaSignatureAudit[]
-  consentRecords        ConsentRecord[]
-  legalAcceptances      LegalAcceptance[]
-  privacyRequests       PrivacyRequest[]
-  escrowLedgerEntries   EscrowLedgerEntry[]
-  supportTickets        SupportTicket[]        @relation("SupportTicketSender")
-  entityDebtPayments    EntityDebtPayment[]    @relation("EntityDebtPaymentPayer")
-  debtFullDeductionOrgs Organization[]         @relation("OrganizationDebtFullDeduction")
+  sessions                 Session[]
+  accounts                 Account[]
+  twoFactors               TwoFactor[]
+  passkeys                 Passkey[]
+  memberships              OrganizationMember[]
+  contributions            Contribution[]
+  walletTransactions       WalletTransaction[]
+  walletSubscriptions      WalletSubscription[]
+  activityFundPayouts      ActivityFundPayout[]   @relation("ActivityFundPayoutRequester")
+  doubleCheckSignatures    DoubleCheckSignature[]
+  paymentMethodTokens      PaymentMethodToken[]
+  doubleCheckChallenges    DoubleCheckChallenge[]
+  deviceAccounts           DeviceAccount[]
+  signatureAudits          IdeaSignatureAudit[]
+  consentRecords           ConsentRecord[]
+  legalAcceptances         LegalAcceptance[]
+  privacyRequests          PrivacyRequest[]
+  escrowLedgerEntries      EscrowLedgerEntry[]
+  supportTickets           SupportTicket[]        @relation("SupportTicketSender")
+  entityDebtPayments       EntityDebtPayment[]    @relation("EntityDebtPaymentPayer")
+  serviceRequestsMade      KorumServiceRequest[]  @relation("KorumServiceRequestCreator")
+  serviceRequestsWithdrawn KorumServiceRequest[]  @relation("KorumServiceRequestWithdrawer")
+  debtFullDeductionOrgs    Organization[]         @relation("OrganizationDebtFullDeduction")
 
   @@index([gdprAnonymizedAt, lastActiveAt])
 }
@@ -1175,6 +1184,7 @@ model Organization {
   entityDebts           EntityDebt[]
   entityDebtMovements   EntityDebtMovement[]
   entityDebtPayments    EntityDebtPayment[]
+  serviceRequests       KorumServiceRequest[]
   debtFullDeductionBy   User?                     @relation("OrganizationDebtFullDeduction", fields: [debtFullDeductionById], references: [id], onDelete: SetNull)
   tariffAcceptances     TariffAcceptance[]
   textVersions          InitiativeTextVersion[]
@@ -2598,6 +2608,8 @@ model Invoice {
   entityRefundChargeId     Int?
   /// Deuda por incumplimiento de tipo «comisión que correspondía» (Sprint 5.20c3, decisión 196): su factura completa.
   entityDebtId             Int?
+  /// El pago de un servicio pedido (Sprint 5.20c4, decisión 233): su factura completa y, si el banco lo devuelve, su rectificativa.
+  entityDebtPaymentId      Int?
   /// Nombre o razón social del destinatario. Vacío en una simplificada (art. 7 RD 1619/2012) y en una factura con el plazo de conservación cumplido.
   recipientName            String?
   /// NIF del destinatario, cifrado con su número de factura como contexto. No forma parte de la huella Veri*factu (solo el del emisor).
@@ -2627,6 +2639,7 @@ model Invoice {
   contribution             Contribution?          @relation(fields: [contributionId], references: [id], onDelete: Restrict)
   entityRefundCharge       EntityRefundCharge?    @relation(fields: [entityRefundChargeId], references: [id], onDelete: Restrict)
   entityDebt               EntityDebt?            @relation(fields: [entityDebtId], references: [id], onDelete: Restrict)
+  entityDebtPayment        EntityDebtPayment?     @relation(fields: [entityDebtPaymentId], references: [id], onDelete: Restrict)
   pdfFile                  FileAsset?             @relation("InvoicePdf", fields: [pdfFileId], references: [id], onDelete: Restrict)
   rectifiesInvoice         Invoice?               @relation("InvoiceRectification", fields: [rectifiesInvoiceId], references: [id], onDelete: Restrict)
   rectifications           Invoice[]              @relation("InvoiceRectification")
@@ -2637,6 +2650,7 @@ model Invoice {
   @@index([contributionId])
   @@index([entityRefundChargeId])
   @@index([entityDebtId])
+  @@index([entityDebtPaymentId])
   @@index([payoutId])
   @@index([series, id])
   @@index([organizationId, id])
@@ -2664,6 +2678,8 @@ enum InvoiceLineKind {
   REFUND_COST
   /// Tasa de PAYCOMET de un contracargo perdido que asume la entidad (Sprint 5.20c3d, decisión 225), con el IVA encima.
   CHARGEBACK_FEE
+  /// Un servicio que el Super-Admin pide a una entidad (Sprint 5.20c4, decisión 233), con el IVA encima.
+  KORUM_SERVICE
 }
 
 /// Línea de una factura: base, cuota y total en céntimos (Sprint 5.20b). La suma de las líneas es la de la factura; en una rectificativa, en negativo.
@@ -3273,6 +3289,48 @@ enum EntityDebtPaymentStatus {
   CHARGEBACK
 }
 
+/// Para qué es un pago desde el panel (Sprint 5.20c4): una deuda, una aportación voluntaria a KORUM (decisión 232) o un servicio pedido (decisión 233).
+enum EntityPaymentPurpose {
+  DEBT
+  VOLUNTARY
+  SERVICE
+}
+
+enum KorumServiceRequestStatus {
+  OPEN
+  PAID
+  WITHDRAWN
+}
+
+/// Un servicio que el Super-Admin pide a una entidad (Sprint 5.20c4, decisiones 233 y 234; referencia `SV-n`): concepto e importe sin IVA, con el 21 % encima.
+/// No es una deuda: queda pendiente hasta que la entidad lo paga desde su panel o el Super-Admin lo retira; no se descuenta de las liquidaciones ni impide
+/// publicar. Lo que lo define no cambia (la base lo impide): para cambiarlo, se retira y se pide otro. Un contracargo de su pago lo vuelve a dejar pendiente.
+model KorumServiceRequest {
+  id                  Int                       @id @default(autoincrement())
+  organizationId      String
+  /// Lo que se cobra, sin datos personales: va en la factura y en los emails.
+  concept             String
+  baseCents           Int
+  vatCents            Int
+  totalCents          Int
+  status              KorumServiceRequestStatus @default(OPEN)
+  createdById         String?
+  paidAt              DateTime?
+  withdrawnAt         DateTime?
+  /// Vacío si lo retiró la plataforma al cerrarse la entidad.
+  withdrawnById       String?
+  withdrawExplanation String?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+  organization        Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy           User?                     @relation("KorumServiceRequestCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  withdrawnBy         User?                     @relation("KorumServiceRequestWithdrawer", fields: [withdrawnById], references: [id], onDelete: SetNull)
+  payments            EntityDebtPayment[]
+
+  @@index([organizationId, status])
+  @@index([status, id])
+}
+
 enum EntityDebtAdjustReason {
   AGREEMENT
   CALCULATION_ERROR
@@ -3395,15 +3453,27 @@ model EntityDebtPayment {
   /// Lo que sobraba ya se devolvió. Con `excessCancelledAt` también puesto, la devolución ya estaba pedida al llegar el contracargo y PAYCOMET la hizo:
   /// salió dos veces y lo perdió KORUM.
   excessRefundedAt  DateTime?
+  /// La factura del servicio (o su rectificativa) se emitió fuera de la plataforma: el Super-Admin cerró con nota su alerta (Sprint 5.20c4). Se guarda aquí
+  /// porque la alerta se borra a los 12 meses de cerrarse; solo en un pago de un servicio y no cambia una vez puesta.
+  invoiceOutsideAt  DateTime?
   /// Un contracargo llegó antes de devolver lo que sobraba: ya no se devuelve (el banco lo retiró entero).
   excessCancelledAt DateTime?
+  /// Para qué es (Sprint 5.20c4): una deuda, una aportación voluntaria o un servicio pedido (`serviceRequestId`). Pedido `KE` en los tres.
+  purpose           EntityPaymentPurpose    @default(DEBT)
+  serviceRequestId  Int?
+  /// Un pago de «todas» las deudas: las que se enseñaron al pagar (N81, decisión 235). Solo baja esas; lo demás se devuelve. Vacío en los pagos anteriores.
+  shownDebtIds      Int[]                   @default([])
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
   organization      Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   debt              EntityDebt?             @relation(fields: [debtId], references: [id], onDelete: Restrict)
   payer             User?                   @relation("EntityDebtPaymentPayer", fields: [payerUserId], references: [id], onDelete: SetNull)
+  serviceRequest    KorumServiceRequest?    @relation(fields: [serviceRequestId], references: [id], onDelete: Restrict)
   movements         EntityDebtMovement[]
+  invoices          Invoice[]
 
   @@index([organizationId, status])
   @@index([status, excessRefundedAt], map: "EntityDebtPayment_status_excess_idx")
+  @@index([serviceRequestId])
+  @@index([purpose, status])
 }

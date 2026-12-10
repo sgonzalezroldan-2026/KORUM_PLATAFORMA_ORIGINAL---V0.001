@@ -314,7 +314,7 @@ describe('QA-PAY27 · el pago, la deuda y el libro mayor', () => {
     const settled = await debtRow(debt.id);
     expect(settled.outstandingCents).toBe(0);
     expect(settled.settledAt).not.toBeNull();
-    expect(await loadDebtPaymentResult(db, director, organization.id, rest)).toEqual({ order: rest, status: 'COMPLETED', method: 'BIZUM', amountCents: total - 600, appliedCents: total - 600, excessCents: 0, excessRefunded: false, outstandingCents: 0, paid: ['CHARGE'] });
+    expect(await loadDebtPaymentResult(db, director, organization.id, rest)).toEqual({ order: rest, status: 'COMPLETED', method: 'BIZUM', amountCents: total - 600, appliedCents: total - 600, excessCents: 0, excessRefunded: false, outstandingCents: 0, paid: ['CHARGE'], purpose: 'DEBT', serviceReference: null, invoice: null, invoiceOutside: false });
     const view = await loadCampaignPayouts(db, SIGNATURE_SECRET, director, organization.id);
     expect(view.debts).toMatchObject({ outstandingCents: 0, paymentInProgress: null });
     expect(view.debts.payments.map((row) => [row.order, row.status])).toEqual([

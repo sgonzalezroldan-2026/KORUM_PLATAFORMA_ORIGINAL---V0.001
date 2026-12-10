@@ -1997,6 +1997,74 @@
       },
       "breachExplanation": "KORUM’s explanation: {explanation}"
     },
+    "korum": {
+      "methods": {
+        "CARD": "card",
+        "BIZUM": "Bizum"
+      },
+      "feeOnKorum": "KORUM covers PAYCOMET’s fee for this payment.",
+      "generalWhy": "You are receiving this notice because this is the organisation’s general email address. If you were not expecting it, speak to the people who sign for it.",
+      "cta": "View in Payouts",
+      "ctaPay": "Pay in Payouts",
+      "facts": {
+        "receipt": "Receipt (order)",
+        "method": "Payment method",
+        "paid": "Paid",
+        "service": "Service",
+        "base": "Amount before VAT",
+        "vat": "VAT (21%)",
+        "total": "Total",
+        "refunded": "Being refunded"
+      },
+      "paymentReceived": {
+        "subjectService": "Receipt: you have paid KORUM for service {reference} ({amount})",
+        "subjectSupport": "Receipt: your voluntary contribution to KORUM ({amount})",
+        "preheaderService": "Its invoice, with VAT, is in Payouts.",
+        "preheaderServiceLater": "Its invoice, with VAT, will appear in Payouts as soon as it is ready.",
+        "preheaderSupport": "Thank you for supporting the platform.",
+        "preheaderNothing": "It could not be applied: we are refunding it in full.",
+        "title": "Payment received",
+        "bodyService": "We have received your payment of {amount} by {method} (order {order}) for service {reference}: {concept}.",
+        "bodySupport": "We have received your voluntary contribution of {amount} by {method} (order {order}). Thank you for supporting KORUM.",
+        "bodyNothingService": "We have received your payment of {amount} by {method} (order {order}), but when it arrived service {reference} had already been paid or withdrawn, or the organisation was closed: we are refunding it in full to the same payment method within a few days.",
+        "bodyNothingSupport": "We have received your contribution of {amount} by {method} (order {order}), but when it arrived the organisation was already closed: we are refunding it in full to the same payment method within a few days.",
+        "invoice": "Its invoice, with 21% VAT, is already in Payouts, under “Payments to KORUM”.",
+        "invoiceLater": "Its invoice, with 21% VAT, will appear in Payouts, under “Payments to KORUM”, as soon as it is ready.",
+        "supportNote": "This receipt is not an invoice: the contribution is voluntary, gives no advantage and carries no VAT. It is not refunded, except for an error or a chargeback."
+      },
+      "paymentChargedBack": {
+        "subject": "A payment to KORUM has been reversed by a chargeback ({amount})",
+        "preheaderService": "Service {reference} is awaiting payment again.",
+        "preheaderSupport": "The contribution no longer counts.",
+        "preheaderNotApplied": "It was never applied to service {reference}: the service does not change.",
+        "title": "Payment reversed by a chargeback",
+        "bodyService": "The payment of {amount} made on {date} (order {order}) for service {reference}: {concept} has been reversed by a chargeback.",
+        "bodySupport": "The voluntary contribution of {amount} you made on {date} (order {order}) has been reversed by a chargeback. It no longer counts as a contribution and you do not need to do anything.",
+        "bodyNotApplied": "The payment of {amount} made on {date} (order {order}), which was never applied to service {reference} because it had already been paid or withdrawn when the payment arrived, has been reversed by a chargeback. There was no invoice to cancel and the service does not change.",
+        "invoiceRECTIFIED": "Its invoice is cancelled with a corrective invoice.",
+        "invoicePENDING": "Its invoice will be cancelled with a corrective invoice as soon as it can be issued.",
+        "invoiceNONE": "Its invoice had not yet been issued, so there is nothing to cancel.",
+        "invoiceOUTSIDE": "Its invoice was issued outside the platform, so its corrective invoice will also be issued outside it.",
+        "reopened": "The service is awaiting payment again: you can pay it again from Payouts whenever you like. It is not a debt.",
+        "contact": "If you were not expecting this, write to KORUM from the priority inbox in your panel."
+      },
+      "serviceRequested": {
+        "subject": "KORUM is asking you to pay for a service: {reference}",
+        "preheader": "{concept}: {total}, VAT included.",
+        "title": "KORUM service awaiting payment",
+        "body": "KORUM is asking you to pay for service {reference}: {concept}. It is {base} plus {vat} VAT (21%): {total} in total.",
+        "notDebt": "You can pay it in full from Payouts, by card or Bizum, whenever suits you, and you will receive its invoice when you pay. It is not a debt: it is not deducted from your payouts and does not stop you publishing.",
+        "disagree": "If you disagree, write to KORUM from the priority inbox in your panel."
+      },
+      "serviceWithdrawn": {
+        "subject": "KORUM has withdrawn service {reference}",
+        "preheader": "You no longer need to pay it.",
+        "title": "Service withdrawn",
+        "body": "KORUM has withdrawn service {reference} ({concept}, {total}), which was awaiting payment. You no longer need to pay it.",
+        "explanation": "KORUM’s explanation: {explanation}",
+        "inFlight": "If you were paying it just now and the charge is confirmed, we will refund it in full to the same payment method."
+      }
+    },
     "gatewayCover": {
       "covered": {
         "subject": "KORUM covers the payment gateway of “{title}”",
@@ -4317,8 +4385,6 @@
           "debt": "You owe KORUM {amount}.",
           "openCases": "{count, plural, one {You have # open chargeback that can be claimed from you.} other {You have # open chargebacks that can be claimed from you.}}",
           "clear": "You owe KORUM nothing and have no open chargebacks that can be claimed from you.",
-          "inFlight": "A debt payment is still being confirmed or refunded. When it finishes, leaving carries on by itself.",
-          "inFlightBefore": "A debt payment is still being confirmed or refunded. When it finishes, you will see here whatever is still outstanding.",
           "chargePending": "The charge for the refunds of a cancelled or refunded sale is still to be worked out. Once it is raised you will see it under Payouts; until then the zero-balance certificate cannot be issued.",
           "chargePendingBefore": "The charge for the refunds of a cancelled or refunded sale is still to be worked out: it will be a debt with KORUM, which is not written off when you leave. Once it is raised you will see it under Payouts.",
           "waits": "Leaving does not end until you owe KORUM nothing and have no open chargebacks, with no time limit. Meanwhile, every payout deducts as much of the debt as fits.",
@@ -4328,7 +4394,9 @@
           "keep": "While anything is outstanding, and afterwards for the legal periods (4 to 6 years), KORUM keeps what it needs to claim it or to defend itself (Article 17.3.e of the General Data Protection Regulation).",
           "keepAfter": "For the legal periods (4 to 6 years), KORUM keeps what it needs to handle a claim or to defend itself (Article 17.3.e of the General Data Protection Regulation).",
           "certificate": "Download the zero-balance certificate",
-          "pendingMoney": "Something is still running or money is still to be moved in your name (a refund, a payout, a payment that arrived late or a transfer from KORUM), and leaving waits until it finishes."
+          "pendingMoney": "Something is still running or money is still to be moved in your name (a refund, a payout, a payment that arrived late or a transfer from KORUM), and leaving waits until it finishes.",
+          "inFlight": "A payment to KORUM from the panel (for a debt, a service or a contribution) is still being confirmed or refunded. When it finishes, leaving carries on by itself.",
+          "inFlightBefore": "A payment to KORUM from the panel (for a debt, a service or a contribution) is still being confirmed or refunded. When it finishes, you will see here whatever is still outstanding."
         },
         "certificatePdf": {
           "fileName": "zero-balance-certificate-{date}.pdf",
@@ -5435,6 +5503,7 @@
           "remainsAll": "You pay {amount} and will still owe {remaining}, which you can pay later or will be deducted from your payouts.",
           "remainsOne": "You pay {amount} of debt {reference} and {remaining} will remain, which you can pay later or will be deducted from your payouts.",
           "oldestFirst": "The oldest debt is paid first.",
+          "shownOnly": "This pays the debts you can see now. If another one arises while the payment is being confirmed, it is not paid with it and any excess is refunded to you in full.",
           "vatInvoice": "That debt’s VAT is already in invoice {number}: this payment does not come with another invoice.",
           "vatClaim": "What is claimed after a chargeback carries no VAT: it is money that reached the campaign, not a KORUM service.",
           "vatClaimInvoice": "What is claimed after a chargeback carries no VAT, except PAYCOMET’s fee, whose VAT is already on invoice {number}: this payment carries no further invoice.",
@@ -5448,6 +5517,7 @@
             "FAILED": "The payment could not be started. Please try again in a moment.",
             "INVALID_INPUT": "Check the amount and the payment method.",
             "NOT_FOUND": "That debt is no longer outstanding. Reload the page to see what remains.",
+            "DEBTS_CHANGED": "What you owe has changed since you opened this page (a debt has been added or settled). Reload the page to see what is being paid now.",
             "NOTHING_OWED": "You no longer owe KORUM anything.",
             "BELOW_MINIMUM": "The amount is now below the minimum for what is owed. Reload the page and check it.",
             "ABOVE_OUTSTANDING": "What is owed has gone down in the meantime (perhaps because of a payout). Reload the page and check the amount.",
@@ -5594,6 +5664,147 @@
           "outstanding": "Outstanding today",
           "legal": "It is paid from Payouts in the organisation’s panel, or deducted from its payouts as the terms for organisations say (section 7.6). If you disagree, you can ask for a review from the panel’s priority inbox, quoting its reference.",
           "generated": "Generated on {date}."
+        }
+      },
+      "korum": {
+        "title": "Payments to KORUM",
+        "intro": "Here you pay KORUM for anything that is not a debt: the services KORUM has asked you to pay for and, if you wish, a voluntary contribution to support the platform. By card or Bizum; KORUM covers PAYCOMET’s fee.",
+        "inProgress": "A payment of {amount} is in progress (order {order}). Wait for PAYCOMET to confirm it before starting another; if it is not completed, you can try again in a few minutes.",
+        "readOnly": "Only the people who sign for the organisation can pay.",
+        "services": {
+          "openLabel": "Services awaiting payment",
+          "closedTitle": "Paid or withdrawn services",
+          "notDebt": "This is not a debt: it is not deducted from your payouts and does not stop you publishing. It is paid in full and, when you pay it, you receive its invoice.",
+          "amounts": "{base} + {vat} VAT (21%) = {total}",
+          "status": {
+            "OPEN": "Awaiting payment",
+            "PAID": "Paid",
+            "WITHDRAWN": "Withdrawn by KORUM"
+          },
+          "when": {
+            "OPEN": "Requested on {date}",
+            "PAID": "Paid on {date}",
+            "WITHDRAWN": "Withdrawn on {date}"
+          },
+          "withdrawnWhy": "KORUM’s explanation: {explanation}"
+        },
+        "support": {
+          "title": "Make a voluntary contribution to KORUM",
+          "text": "If you would like to support the platform, you can make a voluntary contribution of any amount you choose, from {min} to {max}. It is optional, gives you no advantage and changes nothing about your campaigns. It carries no VAT and no invoice: you will receive a receipt by email. It is not refunded, except for an error or a chargeback.",
+          "blocked": {
+            "SUPPORT_SUSPENDED": "A voluntary contribution cannot be made while the organisation is suspended.",
+            "SUPPORT_LEAVING": "A voluntary contribution cannot be made once leaving has been requested or closure announced.",
+            "SUPPORT_WITH_DEBT": "A voluntary contribution cannot be made while you owe KORUM anything: the debt comes first."
+          }
+        },
+        "pay": {
+          "serviceLabel": "Pay {reference}",
+          "supportLabel": "Voluntary contribution to KORUM",
+          "amount": "Amount (€)",
+          "amountHint": "From {min} to {max}.",
+          "amountErrors": {
+            "BELOW_MINIMUM": "Enter an amount of at least {min}.",
+            "ABOVE_MAXIMUM": "The amount cannot exceed {max}."
+          },
+          "method": "Payment method",
+          "methods": {
+            "CARD": "Card, Apple Pay or Google Pay",
+            "BIZUM": "Bizum"
+          },
+          "methodsShort": {
+            "CARD": "card",
+            "BIZUM": "Bizum"
+          },
+          "serviceVat": "Includes {vat} VAT (21%). The invoice reaches you as soon as PAYCOMET confirms the payment.",
+          "supportNoVat": "No VAT and no invoice: it is voluntary and gives no advantage. It is not a donation and does not entitle you to a tax deduction certificate. The receipt reaches you by email.",
+          "feeOnKorum": "KORUM covers PAYCOMET’s fee for this payment.",
+          "submitService": "Pay {amount} by {method}",
+          "submitSupport": "Contribute {amount} by {method}",
+          "sending": "Opening the payment page…",
+          "reauthLink": "Complete the second factor",
+          "errors": {
+            "FAILED": "The payment could not be started. Please try again in a moment.",
+            "INVALID_INPUT": "Check the amount and the payment method.",
+            "BELOW_MINIMUM": "The contribution must be at least €5.00.",
+            "ABOVE_MAXIMUM": "The contribution cannot exceed €10,000.00.",
+            "SUPPORT_SUSPENDED": "A voluntary contribution cannot be made while the organisation is suspended.",
+            "SUPPORT_LEAVING": "A voluntary contribution cannot be made once leaving has been requested or closure announced.",
+            "SUPPORT_WITH_DEBT": "A voluntary contribution cannot be made while you owe KORUM anything.",
+            "NOT_FOUND": "That service no longer exists. Reload the page.",
+            "SERVICE_NOT_OPEN": "That service has already been paid or KORUM has withdrawn it. Reload the page.",
+            "PAYMENT_IN_PROGRESS": "A payment is already in progress. Wait for PAYCOMET to confirm it (a few minutes) before paying again.",
+            "RATE_LIMITED": "You have started many payments in a row. Please wait a few minutes.",
+            "UNAVAILABLE": "Paying from the panel is not available right now. Please try again later.",
+            "FORBIDDEN": "To pay you must sign for the organisation and have completed the second factor recently."
+          }
+        },
+        "payments": {
+          "title": "Payments made to KORUM",
+          "service": "{reference} · order {order} · {date}",
+          "support": "Voluntary contribution · order {order} · {date}",
+          "status": {
+            "COMPLETED": "Paid",
+            "CHARGEBACK": "Reversed by a chargeback",
+            "REFUNDING": "Being refunded",
+            "REFUNDED": "Refunded"
+          },
+          "amount": "Paid: {amount}",
+          "excessRefunded": "Could not be applied and has already been refunded: {amount}",
+          "excessPending": "Could not be applied and is being refunded: {amount}",
+          "chargedBackService": "This payment was reversed by a chargeback: its invoice was cancelled with a corrective invoice and the service went back to awaiting payment.",
+          "chargedBackServiceRectifyPending": "This payment was reversed by a chargeback: its invoice will be cancelled with a corrective invoice as soon as it can be issued, and the service went back to awaiting payment.",
+          "chargedBackServiceNoInvoice": "This payment was reversed by a chargeback before its invoice was issued, so there was no invoice to cancel; the service went back to awaiting payment.",
+          "chargedBackServiceOutside": "This payment was reversed by a chargeback. Its invoice was issued outside the platform, so its corrective invoice will also be issued outside it; the service went back to awaiting payment.",
+          "chargedBackNotApplied": "This payment was reversed by a chargeback. It was never applied to the service, which had already been paid or withdrawn: there was no invoice and the service did not change.",
+          "chargedBackSupport": "This contribution was reversed by a chargeback: it no longer counts.",
+          "downloadInvoice": "Download invoice {number} (PDF)",
+          "invoicePending": "The invoice is being prepared and will appear here.",
+          "invoiceOutside": "Its invoice was issued outside the platform.",
+          "receipt": "No VAT and no invoice: the receipt reached you by email with the order number."
+        },
+        "result": {
+          "titles": {
+            "PENDING": "Waiting for confirmation",
+            "COMPLETED": "Payment received",
+            "FAILED": "The payment was not completed",
+            "CHARGEBACK": "Payment reversed by a chargeback"
+          },
+          "texts": {
+            "PENDING_SERVICE": "PAYCOMET has not confirmed the payment for service {reference} yet. It usually takes a few seconds.",
+            "PENDING_VOLUNTARY": "PAYCOMET has not confirmed your contribution yet. It usually takes a few seconds.",
+            "COMPLETED_SERVICE": "Thank you: the payment for service {reference} is recorded.",
+            "COMPLETED_VOLUNTARY": "Thank you for supporting KORUM: your voluntary contribution is recorded.",
+            "COMPLETED_NOTHING": "The payment is recorded, but when it arrived it could no longer be applied (the service had already been paid or withdrawn, or the organisation was closed): we are refunding it in full to the same payment method within a few days.",
+            "COMPLETED_NOTHING_VOLUNTARY": "The payment is recorded, but when it arrived the organisation had already closed and it could not be applied: we are refunding it in full to the same payment method within a few days.",
+            "FAILED_SERVICE": "Nothing was charged. You can try again from Payouts.",
+            "FAILED_VOLUNTARY": "Nothing was charged. You can try again from Payouts.",
+            "CHARGEBACK_SERVICE": "This payment was reversed by a chargeback: its invoice was cancelled with a corrective invoice and service {reference} went back to awaiting payment.",
+            "CHARGEBACK_SERVICE_RECTIFY_PENDING": "This payment was reversed by a chargeback: its invoice will be cancelled with a corrective invoice as soon as it can be issued, and service {reference} went back to awaiting payment.",
+            "CHARGEBACK_SERVICE_NO_INVOICE": "This payment was reversed by a chargeback before its invoice was issued, so there was no invoice to cancel; service {reference} went back to awaiting payment.",
+            "CHARGEBACK_SERVICE_OUTSIDE": "This payment was reversed by a chargeback. Its invoice was issued outside the platform, so its corrective invoice will also be issued outside it; service {reference} went back to awaiting payment.",
+            "CHARGEBACK_NOT_APPLIED": "This payment was reversed by a chargeback. It was never applied to service {reference}, which had already been paid or withdrawn: there was no invoice and the service did not change.",
+            "CHARGEBACK_VOLUNTARY": "This contribution was reversed by a chargeback: it no longer counts."
+          },
+          "order": "Order",
+          "concept": "Concept",
+          "concepts": {
+            "SERVICE": "Service {reference}",
+            "VOLUNTARY": "Voluntary contribution to KORUM"
+          },
+          "method": "Payment method",
+          "methods": {
+            "CARD": "Card, Apple Pay or Google Pay",
+            "BIZUM": "Bizum"
+          },
+          "amount": "Amount paid",
+          "excessRefunded": "Could not be applied and has been refunded",
+          "excessPending": "Could not be applied and is being refunded",
+          "downloadInvoice": "Download invoice {number} (PDF)",
+          "invoicePending": "The invoice is being prepared: you will find it in Payouts.",
+          "invoiceOutside": "Its invoice was issued outside the platform.",
+          "receipt": "No VAT and no invoice: the receipt reaches you by email.",
+          "refresh": "Check again",
+          "back": "Back to Payouts"
         }
       }
     },
@@ -6006,7 +6217,7 @@
         "notice": "The closure starts on {date}. Until then you carry on as now.",
         "windingDown": "Nothing new is published. Whatever is running ends under its own rules; when everything has ended, you will have 30 days to download your data.",
         "download": "You can download your data until {date}. After that, access to the dashboard closes and your page stops being public.",
-        "downloadHeld": "The account will not close while anything is outstanding with KORUM (a debt, a chargeback that can be claimed from you, a debt payment still being confirmed or refunded, or a charge still to be worked out) or while money is still moving in your name, even after that date: you will still be able to enter the dashboard to pay and download your data.",
+        "downloadHeld": "The account will not close while anything is outstanding with KORUM (a debt, a chargeback that can be claimed from you, a payment to KORUM from the panel still being confirmed or refunded, or a charge still to be worked out) or while money is still moving in your name, even after that date: you will still be able to enter the panel to pay and download your data.",
         "whatToDownload": "What to download: the activity log, the campaign and payout files, the Form 182 file and your invoices.",
         "links": {
           "audit": "Activity log and files",
@@ -6026,9 +6237,9 @@
         "operationalClosureWaiting": "Everything that was running has ended and you owe KORUM nothing and have no open chargebacks, but the closure is still waiting for something to finish moving (see below). We will then email you when the 30 days to download your data before the closure begin. Meanwhile nothing new is published.",
         "operationalClearSuspended": "Everything that was running has ended and you no longer owe KORUM anything or have open chargebacks that can be claimed from you, but the organisation is still suspended: the 30 days to download your data begin when KORUM lifts the suspension, and we will email you. Meanwhile nothing new is published.",
         "reasons": {
-          "inFlight": "A debt payment is still being confirmed, or what was overpaid on one is still to be refunded.",
           "charge": "The charge for the refunds of a cancelled or refunded sale is still to be worked out: once it is raised, you will see it under Payouts.",
-          "money": "Something is still running or money is still to be moved in your name (a refund, a payout, a payment that arrived late or a transfer from KORUM), and leaving waits until it finishes."
+          "money": "Something is still running or money is still to be moved in your name (a refund, a payout, a payment that arrived late or a transfer from KORUM), and leaving waits until it finishes.",
+          "inFlight": "A payment to KORUM from the panel is still being confirmed, or what was overpaid on one is still to be refunded."
         }
       }
     }
@@ -6266,6 +6477,7 @@
       "INVOICE_RECIPIENT_INCOMPLETE": "Invoice issued to an entity without a registered address",
       "ENTITY_DEBT_FULL_COLLECTION": "Organisation with a debt now deducted in full: worth calling them",
       "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Chargeback of a debt payment: the debt is back (check whether that payment lifted a suspension)",
+      "KORUM_PAYMENT_CHARGEBACK": "Chargeback of a voluntary contribution or service payment: KORUM has reversed its revenue",
       "CHARGEBACK_REVIEW_RETURN_PENDING": "Pending transfer to an organisation after reviewing a chargeback in its favour",
       "EXIT_WAITING": "A departure has been waiting for days with no debt or open chargebacks",
       "REFUND_NOTICE_REPEATED": "Repeated refund notice: PAYCOMET has notified again of a refund already posted"
@@ -6332,11 +6544,12 @@
       "averageProgress": "Average network progress",
       "percent": "{value}%",
       "realPenalties": "Plus {amount} in breach penalties (no VAT), which add to the net.",
+      "realEntityPayments": "Plus {amount} in voluntary contributions and services paid by organisations (excluding VAT), added to the net.",
       "realClosed": "Includes {amount} from {count, plural, one {# organisation already closed} other {# organisations already closed}}, which no longer appear in the tables or filters."
     },
     "sources": {
       "title": "Where revenue comes from, by source",
-      "intro": "KORUM’s 6 revenue streams, excluding VAT. “Actual” is what has already been collected (ledger); “Projected” is what open campaigns are expected to bring in once completed and includes what they have already collected: do not add the two columns together. In each column, the sources minus the costs, plus breach penalties (in the projected column, those already booked on open campaigns), add up exactly to the net.",
+      "intro": "KORUM’s 6 revenue streams, excluding VAT. “Actual” is what has already been collected (ledger); “Projected” is what open campaigns are expected to bring in once completed and includes what they have already collected: do not add the two columns together. In each column, the sources minus the costs, plus breach penalties (in the projected column, those already booked on open campaigns), and what organisations pay KORUM that is not a debt (contributions and services, actual only), add up exactly to the net.",
       "regionLabel": "Revenue sources table, scrollable",
       "caption": "KORUM revenue by source: actual and projected",
       "source": "Source",
@@ -6362,7 +6575,8 @@
       "notProjected": "Not projected",
       "net": "Net revenue",
       "includedAbove": "Already included above",
-      "penalties": "Breach penalties charged to organisations (no VAT)"
+      "penalties": "Breach penalties charged to organisations (no VAT)",
+      "entityPayments": "Contributions and services paid by organisations (excluding VAT)"
     },
     "orgs": {
       "title": "Performance by organisation, initiative history and shops",
@@ -6593,9 +6807,22 @@
       "debtChargeback": {
         "refundInFlight": "When the chargeback arrived, PAYCOMET had already been asked to refund the surplus of that payment: if it does, that money leaves twice and KORUM loses it. It is posted automatically as soon as PAYCOMET answers; if it does not, it will show up as a stuck refund.",
         "refundedTwice": "PAYCOMET refunded the surplus ({amount}) after the chargeback: that money left twice and KORUM has lost it (already in the ledger).",
+        "refundedBefore": "The surplus ({amount}) had already been refunded before the chargeback: that money left twice and KORUM has lost it (already in the ledger).",
         "suspensionLifted": "{count, plural, one {This payment lifted a suspension for an overdue debt automatically and the chargeback does not put it back} other {This payment lifted # suspensions for an overdue debt automatically and the chargeback does not put them back}}: if needed, suspend the organisation again from its 360º profile.",
         "fullDeductionOff": "This payment switched off “Deduct the whole debt” when it settled the debt, and it does not come back by itself: the organisation is told by email and can ask for it again.",
         "entityClosed": "The organisation was already closed: the debt does not come back and KORUM loses what had been paid (it is already in the ledger). If there was deceit, it is claimed outside the platform using the locked copy."
+      },
+      "korumPaymentChargeback": {
+        "VOLUNTARY": "A chargeback reversed the organisation’s voluntary contribution to KORUM: that revenue is already reversed in the ledger.",
+        "VOLUNTARY_NOT_APPLIED": "A chargeback reversed a voluntary contribution from the organisation that was never applied (the organisation was already closed): there was no revenue to reverse.",
+        "SERVICE": "A chargeback reversed the payment for service {reference}: its revenue and VAT are already reversed and its invoice is cancelled with a corrective invoice.",
+        "SERVICE_RECTIFY_PENDING": "A chargeback reversed the payment for service {reference}: its revenue and VAT are already reversed and the corrective invoice that cancels its invoice is pending issue.",
+        "SERVICE_NO_INVOICE": "A chargeback reversed the payment for service {reference}: its revenue and VAT are already reversed; its invoice had not yet been issued, so there is nothing to cancel.",
+        "SERVICE_INVOICE_OUTSIDE": "A chargeback reversed the payment for service {reference}: its revenue and VAT are already reversed. Its invoice, or its corrective invoice, was issued outside the platform: the cancellation is also done outside.",
+        "SERVICE_NOT_APPLIED": "A chargeback reversed a payment for service {reference} that was never applied (the service had already been paid or withdrawn, or the organisation was closed): there was no revenue or invoice to reverse.",
+        "reopened": "The service is awaiting payment again in the organisation’s panel; if it should no longer be charged, withdraw it from its 360º profile.",
+        "entityClosed": "The organisation was already closed: it is not notified and nothing is requested from it again.",
+        "open": "View the organisation’s services"
       },
       "stuckNotice": {
         "CHARGEBACK": "Chargeback for order {order}",
@@ -6606,6 +6833,7 @@
         "PURCHASE": "Simplified invoice for a purchase (tickets, vouchers or My Piggy Bank)",
         "PAYOUT": "Invoice for a payout to the entity",
         "ENTITY_DEBT": "KORUM invoice to the organisation for a debt (refund charge, breach commission or PAYCOMET chargeback fee)",
+        "KORUM_SERVICE": "KORUM invoice to the organisation for a service it requested, or its corrective invoice if a chargeback reversed the payment",
         "reason": {
           "ISSUER_MISSING": "KORUM’s tax ID or company name is missing in Settings",
           "ISSUER_CHANGED": "KORUM’s tax ID has changed since the original invoice",
@@ -6989,6 +7217,7 @@
         "firmas": "Signers",
         "tarifas": "Tariffs",
         "categorias": "Categories",
+        "servicios-korum": "KORUM services",
         "facturas": "Invoices",
         "negocio": "Business",
         "contacto": "Contact",
@@ -7376,9 +7605,9 @@
           "cases": "{count, plural, one {# open chargeback that can be claimed from it.} other {# open chargebacks that can be claimed from it.}}",
           "held": "Closure is on hold: something new came up during the download period, or money is left to be moved again, and it will not close until everything is settled.",
           "reasons": {
-            "inFlight": "A debt payment is still being confirmed, or what was overpaid on one is still to be refunded.",
             "charge": "The charge for the refunds of a refunded or cancelled sale is still to be raised (the daily task works it out).",
-            "money": "Something is still running or money is still to be moved in the organisation’s name (a refund, a payout, a late payment or a transfer from KORUM)."
+            "money": "Something is still running or money is still to be moved in the organisation’s name (a refund, a payout, a late payment or a transfer from KORUM).",
+            "inFlight": "A payment to KORUM from the panel is still being confirmed, or what was overpaid on one is still to be refunded."
           }
         },
         "blocked": {
@@ -7506,6 +7735,69 @@
           "NOT_EXEMPT": "That reason only applies to a 0% campaign that has already been paid out.",
           "OVER_CAP": "The amount is above this campaign’s cap. Reload the page: someone else may have set another debt on it.",
           "STALE": "This initiative already has another breach debt that was not there when the form opened (it may be yours, if the connection dropped). Reload the page and check the list before setting it again."
+        }
+      },
+      "korumServices": {
+        "title": "KORUM services",
+        "hint": "Ask the organisation to pay for a KORUM service (training, custom work…). It pays it in full from its panel, with 21% VAT on top and its invoice. This is not a debt: it is not deducted from its payouts and does not stop it publishing.",
+        "intro": "Write the concept, which the organisation will see in the email and on the invoice, and the amount before VAT.",
+        "archived": "The organisation is closed: no more services can be requested.",
+        "empty": "No services have been requested yet.",
+        "concept": "Concept",
+        "conceptHint": "On one line, {min} to {max} characters, with no personal data or links.",
+        "conceptLength": "The concept must be {min} to {max} characters long.",
+        "conceptUnsafe": "Remove the personal data or links from the concept.",
+        "base": "Amount before VAT (€)",
+        "baseHint": "From {min} to {max}. 21% VAT is added on top.",
+        "baseWrong": "Enter an amount from {min} to {max}.",
+        "preview": "VAT (21%): {vat} · Total the organisation will pay: {total}",
+        "submit": "Request the service",
+        "sending": "Saving…",
+        "requested": "Service {reference} requested. The organisation has been notified.",
+        "amounts": "{base} + {vat} VAT = {total}",
+        "status": {
+          "OPEN": "Awaiting payment",
+          "PAID": "Paid",
+          "WITHDRAWN": "Withdrawn"
+        },
+        "when": {
+          "OPEN": "Requested on {date}",
+          "PAID": "Paid on {date}",
+          "WITHDRAWN": "Withdrawn on {date}"
+        },
+        "withdraw": "Withdraw {reference}",
+        "paymentPending": "The organisation is paying it right now. If you withdraw it and the charge is confirmed afterwards, it is refunded in full.",
+        "explanation": "Explanation for the organisation",
+        "explanationHint": "The organisation receives it by email. No personal data or links.",
+        "explanationLength": "The explanation must be {min} to {max} characters long.",
+        "explanationUnsafe": "Remove the personal data or links from the explanation.",
+        "withdrawSubmit": "Withdraw the service",
+        "withdrawn": "Service {reference} withdrawn. The organisation has been notified.",
+        "withdrawnOnClose": "Withdrawn automatically when the organisation closed.",
+        "chargedBackOnClose": "Its payment was reversed by a chargeback after the organisation had closed: it does not go back to awaiting payment.",
+        "reauthLink": "Complete the second factor",
+        "result": {
+          "FAILED": "It could not be saved. Please try again.",
+          "REAUTH_REQUIRED": "To request or withdraw a service you need to pass the second factor again.",
+          "INVALID_INPUT": "What was sent could not be read. Reload the page.",
+          "INVALID": "Check the concept, the amount or the explanation (no personal data or links).",
+          "NOT_FOUND": "That service or organisation no longer exists.",
+          "ARCHIVED": "The organisation is closed: no more services can be requested.",
+          "NOT_OPEN": "That service has already been paid or withdrawn. Reload the page."
+        },
+        "payments": {
+          "title": "The organisation’s payments to KORUM",
+          "empty": "The organisation has not yet paid KORUM anything other than a debt.",
+          "support": "Voluntary contribution (no VAT or invoice)",
+          "service": "Service {reference}",
+          "status": {
+            "COMPLETED": "Collected",
+            "CHARGEBACK": "Returned by a chargeback"
+          },
+          "facts": "Order {order} · {amount} · {date}",
+          "excessPending": "{amount} was collected when it could no longer be applied: pending a full refund.",
+          "excessRefunded": "{amount} was collected when it could no longer be applied and has already been refunded in full.",
+          "invoice": "Invoice {number}"
         }
       }
     },
@@ -11311,7 +11603,9 @@
       "OrganizationExit": "Entity leaving",
       "ChargebackCase": "Chargeback case",
       "EntityDebt": "Organisation debt",
-      "ChargebackCaseReview": "Chargeback review"
+      "ChargebackCaseReview": "Chargeback review",
+      "EntityDebtPayment": "Payment to KORUM from the panel",
+      "KorumServiceRequest": "Service requested by KORUM"
     },
     "reasons": {
       "PUBLISHED": "the organisation published it",
@@ -11757,6 +12051,20 @@
         "suspension_kept": "Debt paid without lifting the suspension, because KORUM had already announced the closure",
         "breach_imposed": "Breach debt imposed by KORUM",
         "receipt_downloaded": "Penalty: receipt downloaded as a PDF"
+      },
+      "korum_payment": {
+        "started": "Payment to KORUM started from the panel (voluntary contribution or service)",
+        "completed": "Payment to KORUM collected (voluntary contribution or service)",
+        "failed": "Payment to KORUM not completed",
+        "excess_refunded": "Payment to KORUM that could no longer be applied: refunded in full",
+        "excess_refunded_after_chargeback": "Payment to KORUM charged back and refunded: KORUM loses it",
+        "refund_rejected": "Payment to KORUM: PAYCOMET rejected its refund",
+        "refund_unknown": "Payment to KORUM: its refund still has no answer from PAYCOMET",
+        "charged_back": "A chargeback reversed a payment from the organisation to KORUM"
+      },
+      "korum_service": {
+        "requested": "KORUM requests a service from the organisation",
+        "withdrawn": "KORUM withdraws a service awaiting payment"
       }
     },
     "dossier": {
@@ -12023,6 +12331,8 @@
         "ENTITY_DEBT_PAYMENT": "Debt payment from the panel",
         "ENTITY_DEBT_PAYMENT_REFUND": "Refund of an overpaid debt payment",
         "ENTITY_DEBT_PAYMENT_CHARGEBACK": "Chargeback of a debt payment",
+        "ENTITY_KORUM_PAYMENT": "Organisation payment to KORUM (voluntary contribution or service)",
+        "ENTITY_KORUM_PAYMENT_CHARGEBACK": "Chargeback of an organisation payment to KORUM",
         "ENTITY_BREACH_DEBT": "Debt set by KORUM for a breach",
         "CHARGEBACK_REVIEW": "Review of a chargeback in the organisation’s favour",
         "CHARGEBACK_REVIEW_RETURN": "KORUM transfer to the organisation after reviewing a chargeback"
@@ -12058,7 +12368,9 @@
         "REFUND_FEES_RECOVERED": "KORUM income: refund costs paid by the organisation that caused them (excluding VAT)",
         "ORG_BREACH_RECEIVABLE": "Asset: what the organisation owes for a breach of the terms",
         "KORUM_REVENUE_PENALTY": "KORUM revenue: breach penalties (no VAT)",
-        "ORG_REVIEW_RETURNS_PAYABLE": "Pending transfer to the organisation after reviewing a chargeback"
+        "ORG_REVIEW_RETURNS_PAYABLE": "Pending transfer to the organisation after reviewing a chargeback",
+        "KORUM_REVENUE_ENTITY_SUPPORT": "KORUM revenue: voluntary contributions from organisations (no VAT)",
+        "KORUM_REVENUE_SERVICES": "KORUM revenue: services requested from organisations (excluding VAT)"
       },
       "ledgerIntro": {
         "console": "Every movement of money is an entry with its lines: the debits add up to the same as the credits. Entries are never edited or deleted; a mistake is corrected with another entry.",
@@ -12298,6 +12610,12 @@
           "rulesChanged": "Notice of stricter debt thresholds",
           "fundCollected": "Debt deduction from an Activity Fund payout"
         },
+        "korum": {
+          "paymentReceived": "Receipt for a payment to KORUM",
+          "paymentChargedBack": "Notice of a payment to KORUM reversed by a chargeback",
+          "serviceRequested": "Notice of a KORUM service awaiting payment",
+          "serviceWithdrawn": "Notice of a withdrawn KORUM service"
+        },
         "gateway": {
           "covered": "KORUM covers the payment gateway",
           "uncovered": "The payment gateway is withheld again"
@@ -12480,7 +12798,8 @@
       "REFUNDED_DIGITAL_FEE": "Digital handling fees refunded to buyers",
       "REFUNDED_GATEWAY_FEE": "Payment gateway cost (PAYCOMET) of the refunded payments",
       "REFUND_COST": "Refund costs (PAYCOMET)",
-      "CHARGEBACK_FEE": "PAYCOMET chargeback fee"
+      "CHARGEBACK_FEE": "PAYCOMET chargeback fee",
+      "KORUM_SERVICE": "KORUM service"
     },
     "totals": "Totals",
     "base": "Taxable base",
@@ -12493,7 +12812,8 @@
       "payout": "This invoice covers what the KORUM platform withheld when paying out the campaign: its commission, the maintenance charge and the payment gateway cost, which KORUM pays to PAYCOMET. What the entity received is not part of this invoice.",
       "sponsor": "This invoice is for the KORUM platform’s handling of the business’s contribution. The contribution goes to the entity and is not part of this invoice.",
       "entityCharge": "This invoice covers what the organisation pays the KORUM platform for the refunds it caused in a sale: the digital handling fees returned to buyers, VAT included, and the cost of the payment gateway and of the refunds, which KORUM pays to PAYCOMET, plus VAT.",
-      "entityBreach": "This invoice covers the KORUM platform commission that applied to a campaign, which KORUM claims from the organisation for a breach of the terms for organisations (section 7.6), VAT included."
+      "entityBreach": "This invoice covers the KORUM platform commission that applied to a campaign, which KORUM claims from the organisation for a breach of the terms for organisations (section 7.6), VAT included.",
+      "korumService": "This invoice covers a service that the KORUM platform requested from the organisation and that the organisation paid from its panel, with VAT on top. It is neither a debt nor a commission on funds raised."
     },
     "generated": "Document generated on {date}."
   }

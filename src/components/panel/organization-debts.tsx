@@ -25,7 +25,7 @@ const STAGE_STYLE = { IN_TERM: 'bg-slate-100 text-slate-900', OVERDUE: 'bg-amber
  * Desde el Sprint 5.20c3, las deudas por incumplimiento ya cerradas siguen aquí con su factura o su justificante.
  */
 export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { orgSlug: string; locale: Locale; summary: DebtSummaryView; canAct: boolean }) {
-  if (summary.debts.length === 0 && summary.payments.length === 0 && summary.paymentInProgress === null && summary.closedBreaches.length === 0) return null;
+  if (summary.debts.length === 0 && summary.payments.length === 0 && !summary.paymentInProgress?.debt && summary.closedBreaches.length === 0) return null;
   const [t, format] = await Promise.all([getTranslations({ locale, namespace: 'panel.payouts.debts' }), getFormatter({ locale })]);
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'long', timeZone: 'Europe/Madrid' });
   const { rules } = summary;

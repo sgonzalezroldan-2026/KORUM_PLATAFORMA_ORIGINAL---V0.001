@@ -18,7 +18,7 @@ export const DEBT_NOTICE_TEMPLATE: Readonly<Record<DebtNotice['kind'], string>> 
 });
 
 /** A quienes firman y al email general, con la misma clave. Devuelve cuántos mensajes se escribieron (0 si ya habían salido). */
-async function notifyEntity(tx: Db, organizationId: string, templateKey: string, key: string, payload: Prisma.InputJsonObject): Promise<number> {
+export async function notifyEntity(tx: Db, organizationId: string, templateKey: string, key: string, payload: Prisma.InputJsonObject): Promise<number> {
   let written = await notifySigners(tx, organizationId, templateKey, key, payload);
   const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { generalEmail: true, contentLocale: true } });
   if (organization?.generalEmail) {

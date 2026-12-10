@@ -454,6 +454,8 @@ export function entityArguments(slug: string): Record<string, unknown[]> {
     // Sprint 5.20c2: pagar la deuda de otra entidad, pedir que se le descuente entera y confirmar en el simulador un pago suyo.
     payDebtAction: [slug, 'es', { debtId: null, amountCents: 500, method: 'CARD' }],
     setDebtFullDeductionAction: [slug, { on: true }],
+    // Sprint 5.20c4: hacer una aportación voluntaria a KORUM en nombre de otra entidad.
+    payKorumAction: [slug, 'es', { purpose: 'VOLUNTARY', amountCents: 500, method: 'CARD' }],
     settleSimulatedDebtPaymentAction: [{ orgSlug: slug, locale: 'es', order: 'KE0123456789ABCDEF', approve: true }],
     sendToKorumAction: [slug, 'es', { topic: 'DEBT_AGREEMENT', subject: 'Consulta de prueba de intrusión', message: 'Un mensaje que no debe llegar en nombre de otra entidad.' }],
     // Sprint 5.10d: pedir o anular la baja de otra entidad.
@@ -536,7 +538,10 @@ export function consolePayload(name: string, victim: Victim): unknown {
     imposeBreachDebtAction: {
       organizationId: victim.organizationId,
       debt: { initiativeId: victim.campaignId, reason: 'OTHER_BREACH', amountCents: 10_000_000, explanation: 'Penalización escrita por la entidad A contra la entidad B.', knownDebts: 0 }
-    }
+    },
+    // Sprint 5.20c4: pedir a una entidad un servicio de KORUM o retirarlo, solo del Super-Admin verificado.
+    requestKorumServiceAction: { organizationId: victim.organizationId, service: { concept: 'Servicio inventado por la entidad A', baseCents: 10_000 } },
+    withdrawKorumServiceAction: { organizationId: victim.organizationId, serviceId: 1, withdrawal: { explanation: 'Retirada escrita por la entidad A contra la entidad B.' } }
   };
   return (
     byName[name] ?? {

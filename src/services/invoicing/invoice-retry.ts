@@ -6,6 +6,7 @@ import { retryEntityChargeInvoiceInTx } from './entity-charge-invoice';
 import { RectificationNotAllowedError, rectifyInvoice } from './invoice.service';
 import type { InvoicingContext } from '@/services/payments/sponsorship-events';
 import { loadInvoicingContext } from './invoicing-context';
+import { syncServiceInvoiceInTx } from './korum-service-invoice';
 import { issuePayoutInvoiceInTx, recipientIncompleteKey } from './payout-invoice';
 import { syncPurchaseInvoiceInTx } from './purchase-invoices';
 
@@ -78,6 +79,10 @@ async function retryOne(db: Db, alert: RetriedAlert, invoicing: InvoicingContext
   // relee de lo guardado, que no cambia.
   if (alert.type === 'INVOICE_PENDING' && alert.targetType === 'EntityDebt') {
     return (await inTransaction(db, (tx) => retryEntityDebtInvoiceInTx(tx, id, invoicing, now))) !== 'PENDING';
+  }
+  // El pago de un servicio que KORUM pidió a la entidad (Sprint 5.20c4): su factura o, si el banco devolvió el pago, su rectificativa.
+  if (alert.type === 'INVOICE_PENDING' && alert.targetType === 'EntityDebtPayment') {
+    return (await inTransaction(db, (tx) => syncServiceInvoiceInTx(tx, id, invoicing, now))) !== 'PENDING';
   }
   if (alert.type === 'INVOICE_RECTIFY_PENDING' && rectifyDetailSchema.safeParse(alert.detailJson).data?.cause === 'REFUND') {
     // Un comercio devuelto sin los datos del emisor: su rectificativa sale en cuanto los haya. La de un contracargo la decide el Super-Admin (decisión 182).

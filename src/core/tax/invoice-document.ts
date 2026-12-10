@@ -25,7 +25,9 @@ export type InvoiceDocumentLineKind =
   | 'REFUNDED_GATEWAY_FEE'
   | 'REFUND_COST'
   // La tasa de PAYCOMET de un contracargo perdido que asume la entidad (Sprint 5.20c3d, decisión 225), con el IVA encima.
-  | 'CHARGEBACK_FEE';
+  | 'CHARGEBACK_FEE'
+  // Un servicio que el Super-Admin pide a una entidad (Sprint 5.20c4, decisión 233), con el IVA encima.
+  | 'KORUM_SERVICE';
 
 export interface InvoiceDocumentLine {
   kind: InvoiceDocumentLineKind;
@@ -55,7 +57,7 @@ export interface InvoiceDocumentData {
 export interface InvoiceDocumentInput {
   invoices: readonly InvoiceDocumentData[];
   /** Nota del pie: de qué es la factura y de qué no (`purchase` a quien compra, `payout` a la entidad, `sponsor` al comercio). */
-  note: 'purchase' | 'payout' | 'sponsor' | 'entityCharge' | 'entityBreach';
+  note: 'purchase' | 'payout' | 'sponsor' | 'entityCharge' | 'entityBreach' | 'korumService';
   generatedAt: Date;
   locale: 'es' | 'ca' | 'en';
 }
