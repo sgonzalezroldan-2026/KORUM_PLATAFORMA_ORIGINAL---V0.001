@@ -134,7 +134,8 @@ const INITIATIVE_SELECT = {
   ticketSubtype: true,
   // Auto-Impulso (Sprint 5.21): armado y bonificación aplicada.
   selfBoostArmedAt: true, selfBoostCents: true,
-  // Una venta que KORUM canceló al devolver el dinero de una suspensión (decisión 238): sus devoluciones llevan esa causa.
+  // Una venta que KORUM canceló, o una campaña con presupuesto que devolvió, al devolver el dinero de una suspensión (decisiones 238 y 241): sus devoluciones
+  // llevan esa causa.
   contributions: { where: { refundCause: 'KORUM_SUSPENSION' }, select: { id: true }, take: 1 },
   partialRefunds: { where: { causedByKorum: true, reason: 'VOUCHER_SALE_CANCELLED' }, select: { id: true }, take: 1 },
   // Reserva adicional del proyecto (Sprint 5.17b): su pasarela se retiene al liquidar junto a la de la meta.
@@ -260,6 +261,20 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
  */
 const sunkCostsOf = (money: LedgerPerInitiative): number => money.autoBoost + money.chargebacks + money.refundFees + money.debtWriteOffs;
 
+/** Estados de una campaña con presupuesto que KORUM ya devolvió por una suspensión (`refundSuspendedInitiativeInTx`: `REFUNDING` y, al terminar, `REFUNDED`; sin nada aportado, `CANCELLED`). */
+const KORUM_REFUNDED_BUDGET_STATUSES: ReadonlySet<string> = new Set(['REFUNDING', 'REFUNDED', 'CANCELLED']);
+
+/**
+ * ¿La canceló o la devolvió KORUM por una suspensión? Una venta de entradas o de vales (decisión 238, N85) o, desde el cambio aparte tras el Sprint 5.21, una campaña
+ * con presupuesto (decisión 241, N117): su neto negativo es una decisión de KORUM y no enciende el 🚨 ni ofrece «Ajustar precios». La campaña, solo ya devuelta o
+ * cerrada: la que se devuelve sola al vencer sin decisión, aunque la entidad esté suspendida (decisión 126), no es de KORUM y sí avisa.
+ */
+function korumCancelledOf(initiative: { id: number; format: string; status: string; contributions: unknown[]; partialRefunds: unknown[] }, korumCancelledIds: ReadonlySet<number>): boolean {
+  const byKorum = korumCancelledIds.has(initiative.id) || initiative.contributions.length > 0 || initiative.partialRefunds.length > 0;
+  if (initiative.format === 'TICKETING') return byKorum;
+  return byKorum && KORUM_REFUNDED_BUDGET_STATUSES.has(initiative.status);
+}
+
 export interface BiFacts {
   organizations: BiOrganizationFacts[];
   initiatives: BiInitiativeFacts[];
@@ -311,7 +326,8 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
     db.sponsor.groupBy({ by: ['initiativeId'], where: { status: 'APPROVED', initiativeId: { not: null } }, _sum: { feeGeneratedCents: true } }),
     loadLedgerPerInitiative(db),
     getBalancesByOrganization(db, REAL_REVENUE_ACCOUNTS),
-    // Ventas y eventos que KORUM canceló al devolver el dinero de una suspensión (decisión 238): lo dice su auditoría, con devoluciones o sin ellas (todo gastado).
+    // Ventas y eventos que KORUM canceló, y campañas con presupuesto que devolvió, al devolver el dinero de una suspensión (decisiones 238 y 241): lo dice su
+    // auditoría, con devoluciones o sin ellas (todo gastado, o una campaña sin nada aportado).
     db.auditLog.findMany({
       where: { targetType: 'Initiative', action: { in: ['voucher.sale_cancelled', 'initiative.status_changed'] }, metadataJson: { path: ['reason'], equals: 'SUSPENSION_REFUND' } },
       select: { targetId: true }
@@ -451,7 +467,7 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       breachWriteOffsCents: money.breachWriteOffs,
       selfBoostArmed: initiative.selfBoostArmedAt !== null,
       selfBoostCents: initiative.selfBoostCents,
-      korumCancelled: initiative.format === 'TICKETING' && (korumCancelledIds.has(initiative.id) || initiative.contributions.length > 0 || initiative.partialRefunds.length > 0),
+      korumCancelled: korumCancelledOf(initiative, korumCancelledIds),
       forgivenDebtCents: money.debtForgiven,
       forgivenSunkCents: money.debtForgivenSunk,
       voucherSale,

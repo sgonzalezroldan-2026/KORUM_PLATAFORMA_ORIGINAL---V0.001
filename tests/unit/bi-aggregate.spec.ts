@@ -143,6 +143,13 @@ describe('QA-A01 · fila del BI de una iniciativa', () => {
     expect(buildBiInitiativeRow(facts({ ...closed, korumCancelled: true }))).toMatchObject({ isNegativeReturnAlert: false, tariffFixApplies: false });
   });
 
+  it('una campaña con presupuesto que KORUM devolvió por una suspensión (decisión 241, N117) tampoco: la pasarela pagada sigue en el neto, sin 🚨', () => {
+    const noSources = { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 };
+    const refunded = { status: 'REFUNDED' as const, format: 'BUDGET' as const, settled: { sourcesCents: noSources, costsCents: 87 } };
+    expect(buildBiInitiativeRow(facts(refunded))).toMatchObject({ netRevenueCents: -87, isNegativeReturnAlert: true, tariffFixApplies: true });
+    expect(buildBiInitiativeRow(facts({ ...refunded, korumCancelled: true }))).toMatchObject({ netRevenueCents: -87, isNegativeReturnAlert: false, tariffFixApplies: false });
+  });
+
   it('lo perdonado tras un contracargo (N102) apaga el 🚨 por sí mismo, pero no esconde «Ajustar precios» cuando el precio está mal: no se cuenta dos veces (revisión extra del 5.21)', () => {
     const noSources = { bracketFeeCents: 0, supportGuaranteeCents: 0, sponsorFeeCents: 0, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 };
     // Venta cerrada que pierde 1 € por su precio (1 € de gestión, 2 € de PAYCOMET) y un contracargo de 3 € reclamado y perdonado (gastado y deliberado a la vez).

@@ -91,8 +91,9 @@ export interface BiInitiativeFacts {
   selfBoostArmed?: boolean;
   selfBoostCents?: number;
   /**
-   * Una venta de entradas o de vales que KORUM canceló al devolver el dinero de una suspensión (decisión 238, N85): sus devoluciones no las paga la entidad y su
-   * neto negativo es una decisión de KORUM, como lo rebajado de una deuda (decisión 200), así que no enciende el 🚨 ni ofrece «Ajustar precios».
+   * Una venta de entradas o de vales que KORUM canceló al devolver el dinero de una suspensión (decisión 238, N85), o una campaña con presupuesto que devolvió
+   * por ella (decisión 241, N117): sus devoluciones no las paga la entidad y su neto negativo es una decisión de KORUM, como lo rebajado de una deuda (decisión
+   * 200), así que no enciende el 🚨 ni ofrece «Ajustar precios». Las cifras de la fila no cambian.
    */
   korumCancelled?: boolean;
   /**
@@ -299,7 +300,7 @@ function buildSettledRow(facts: BiInitiativeFacts): BiInitiativeRow {
   // La bonificación del Auto-Impulso, como lo rebajado de una deuda (decisión 200), es una decisión de KORUM: lo que deja de ingresar por ella no avisa.
   const deliberateCents = assumedGatewayVatCents + coveredGatewayCents + Math.max(0, facts.forgivenDebtCents ?? 0) + selfBoostForgone(facts);
   const pricingNetCents = pricingNetOf(netRevenueCents, facts);
-  // Una venta que KORUM canceló por una suspensión (decisión 238): su pérdida es una decisión de KORUM, no un precio.
+  // Una venta que KORUM canceló, o una campaña con presupuesto que devolvió, por una suspensión (decisiones 238 y 241): su pérdida es una decisión de KORUM, no un precio.
   const isNegativeReturnAlert = facts.korumCancelled !== true && isNegativeReturn(pricingNetCents, deliberateCents);
   // Con la bonificación del Auto-Impulso aplicada al cerrar, la meta se completó: no falta nada.
   const missingTo100Cents = Math.max(0, facts.goalCents - facts.raisedCents - (facts.selfBoostCents ?? 0));

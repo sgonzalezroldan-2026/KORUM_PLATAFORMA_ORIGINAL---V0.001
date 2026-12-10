@@ -12,6 +12,7 @@ import type { MemberRole } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadExpiredCampaigns } from '@/repositories/expired-campaigns.repository';
 import type { SessionActor } from '@/repositories/tenant-guard';
+import { loadBiSnapshot } from '@/services/admin/bi-snapshot';
 import { runSupporterBroadcasts } from '@/services/notifications/supporter-broadcast';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
@@ -261,6 +262,11 @@ describe('QA-PAY13 · campaña vencida sin decisión: el día del vencimiento, l
     await shift(initiative.id, -60_000);
     await runExpiredDeadlines(db, new Date(), 50);
     expect(await statusOf(initiative.id)).toBe('REFUNDING');
+    // No la devolvió KORUM por la suspensión, sino el plazo de la entidad: su pérdida sí enciende el 🚨 (la decisión 241, N117, es solo para las de KORUM).
+    await runMassRefund();
+    const row = (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((candidate) => candidate.id === initiative.id)!;
+    expect(row).toMatchObject({ status: 'REFUNDED', isNegativeReturnAlert: true });
+    expect(row.pricingNetCents).toBeLessThan(0);
   });
 
   it('si la entidad decide antes, la plataforma no hace nada; llegada la fecha ya no se lanza una votación (DEADLINE_PASSED) y el aviso de la fecha deja de salir', async () => {

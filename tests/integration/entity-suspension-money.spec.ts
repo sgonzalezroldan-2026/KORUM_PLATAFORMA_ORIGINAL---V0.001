@@ -6,6 +6,7 @@ import { completeSignature } from '@/core/security/double-check.service';
 import type { MemberRole } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { authorizeTenant, type SessionActor } from '@/repositories/tenant-guard';
+import { loadBiSnapshot } from '@/services/admin/bi-snapshot';
 import { decideSuspendedFunds, releaseSuspendedFund, suspendEntity } from '@/services/admin/entity-standing.service';
 import { settleSignedCampaignPayout } from '@/services/payments/campaign-payout-settlement';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
@@ -122,6 +123,24 @@ describe('el dinero de una entidad suspendida (decisión 97)', () => {
     expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('REFUNDED');
     expect((await getAccountBalance(db, 'INITIATIVE_ESCROW', { organizationId: organization.id, initiativeId: initiative.id })).balanceCents).toBe(0);
     expect(await db.contribution.count({ where: { initiativeId: initiative.id, type: 'DONATION', status: 'REFUNDED' } })).toBe(3);
+  });
+
+  it('la campaña con presupuesto que KORUM devuelve no enciende el 🚨 ni ofrece «Ajustar precios»: su pérdida es una decisión de KORUM (decisión 241, N117)', async () => {
+    const { organization } = await team();
+    const initiative = await reached(organization.id);
+    const { actor } = await verifiedSuperadmin(db, new Date(), 'organization.suspend');
+    const suspension = await suspend(organization.id, actor);
+    await decideSuspendedFunds(db, actor, { suspensionId: suspension.id, initiativeId: initiative.id, choice: 'REFUND' });
+    const rowOf = async () => (await loadBiSnapshot(db, { organizationId: organization.id })).initiatives.find((row) => row.id === initiative.id)!;
+    // En devolución (lo marca su auditoría) y ya devuelta (también sus cobros, con la causa KORUM_SUSPENSION): la pasarela pagada la deja en negativo, sin aviso.
+    expect(await rowOf()).toMatchObject({ status: 'REFUNDING', isNegativeReturnAlert: false, tariffFixApplies: false });
+    await runMassRefund(new Date());
+    expect(await db.contribution.count({ where: { initiativeId: initiative.id, refundCause: 'KORUM_SUSPENSION' } })).toBe(3);
+    const row = await rowOf();
+    expect(row).toMatchObject({ status: 'REFUNDED', isNegativeReturnAlert: false, tariffFixApplies: false });
+    // Las cifras no cambian: el neto sigue diciendo lo que costó (la pasarela de los tres cobros).
+    expect(row.pricingNetCents).toBeLessThan(0);
+    expect(row.netRevenueCents).toBe(row.pricingNetCents);
   });
 
   it('sin liberar no se pide la liquidación; liberada, se liquida con las firmas de siempre y solo a la cuenta de la entidad', async () => {
