@@ -1186,6 +1186,7 @@ model Organization {
   entityDebtMovements   EntityDebtMovement[]
   entityDebtPayments    EntityDebtPayment[]
   serviceRequests       KorumServiceRequest[]
+  model182Filings       Model182Filing[]
   debtFullDeductionBy   User?                     @relation("OrganizationDebtFullDeduction", fields: [debtFullDeductionById], references: [id], onDelete: SetNull)
   tariffAcceptances     TariffAcceptance[]
   textVersions          InitiativeTextVersion[]
@@ -1562,6 +1563,10 @@ model Initiative {
   /// la reabre por debajo de la meta.
   closedEarlyAt              DateTime?
   closedEarlyById            String?
+  /// Campaña con presupuesto que se consiguió (Sprint 5.22a, decisión 28): cuándo se cerró con la meta (en su fecha, antes por la entidad o con el Auto-Impulso) o se
+  /// cerró la votación de su redimensionamiento. Desde aquí sus donativos tienen certificado fiscal y cuentan en el ejercicio de este instante (hora de España). Si un
+  /// contracargo la reabre se conserva, y sus certificados quedan en suspenso mientras no vuelva a conseguirse (entonces se sobrescribe).
+  consolidatedAt             DateTime?
   /// Caché de lo aportado por familias **por encima de la meta** (suma de `Contribution.overGoalCents` de los cobros completados) y del coste real de la pasarela de
   /// esa parte (`Contribution.overGoalGatewayCents`; 0 en un pago hecho mientras KORUM cubre la pasarela, decisión 174). Con ellos, la liquidación descuenta de la
   /// reserva adicional del proyecto su pasarela y la comisión de la campaña (decisión 128). Se actualizan en la misma transacción que el asiento del cobro o de su devolución.
@@ -3340,6 +3345,36 @@ model KorumServiceRequest {
 
   @@index([organizationId, status])
   @@index([status, id])
+}
+
+/// Declaración normal, complementaria (solo los donantes que faltaban) o sustitutiva (todos; sustituye a una anterior) del Modelo 182 (Sprint 5.22a).
+enum Model182FilingKind {
+  NORMAL
+  COMPLEMENTARY
+  SUBSTITUTE
+}
+
+/// Cada fichero del Modelo 182 que genera una entidad (Sprint 5.22a, QA-FIS14), con su propio número de justificante. Guarda lo declarado para poder
+/// preparar después una complementaria con solo los donantes que faltaban: por donante, el HMAC de su NIF (`Contribution.donorTaxIdHmac`) y el importe;
+/// nunca el NIF en claro ni el nombre. Es lo que se descargó, no lo que se presentó: la AEAT es quien sabe qué se presentó. Se conserva lo mismo que los
+/// datos fiscales de su ejercicio y lo borra la purga (tabla de plazos §2).
+model Model182Filing {
+  id                        Int                @id @default(autoincrement())
+  organizationId            String
+  fiscalYear                Int
+  /// 13 cifras que empiezan por 182; único por entidad y ejercicio.
+  declarationNumber         String             @db.VarChar(13)
+  kind                      Model182FilingKind
+  /// La declaración que se complementa o se sustituye; solo en las que no son normales.
+  previousDeclarationNumber String?            @db.VarChar(13)
+  donorCount                Int
+  totalCents                Int
+  /// `[{ "h": donorTaxIdHmac, "c": importe en céntimos }]`, ordenado por `h`.
+  donorsJson                Json
+  createdAt                 DateTime           @default(now())
+  organization              Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, fiscalYear, declarationNumber])
 }
 
 enum EntityDebtAdjustReason {

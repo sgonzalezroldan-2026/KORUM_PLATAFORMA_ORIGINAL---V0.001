@@ -46,9 +46,9 @@ async function verifiedAccount(userId: string, minutesAgo = 1) {
   return { session, actor: minutesAgo <= 10 ? await verifyAccountSession(db, { userId, sessionId: session.id, operation: 'test' }) : null };
 }
 
-async function community(overrides: Partial<Prisma.OrganizationUncheckedCreateInput> = {}) {
+async function community(overrides: Partial<Prisma.OrganizationUncheckedCreateInput> = {}, initiativeData: Partial<Prisma.InitiativeUncheckedCreateInput> = { status: 'FUNDRAISING' }) {
   const organization = await createOrganization(db, overrides);
-  const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING' });
+  const initiative = await createInitiative(db, organization.id, initiativeData);
   return { organization, initiative };
 }
 
@@ -209,11 +209,13 @@ describe('QA-REG03 · suprimir mi cuenta', () => {
 });
 
 describe('aviso de enero `tax.certificateReady`', () => {
-  it('un email por persona y ejercicio a quien tiene certificado (cuenta o invitada), nunca a justificantes, devueltas ni cuentas suprimidas', async () => {
+  it('un email por persona y ejercicio a quien tiene certificado (cuenta o invitada), nunca a justificantes, devueltas, campañas sin conseguir ni cuentas suprimidas', async () => {
     const fiscalYear = 2040;
-    const certifiedA = await community({ ley49: true, ley49VerifiedAt: new Date() });
-    const certifiedB = await community({ ley49: true, ley49VerifiedAt: new Date() });
-    const notVerified = await community({ ley49: true });
+    // El certificado existe con la campaña conseguida (decisión 28, Sprint 5.22a).
+    const achieved = { status: 'CLOSED', consolidatedAt: new Date(Date.UTC(fiscalYear, 5, 1)) } as const;
+    const certifiedA = await community({ ley49: true, ley49VerifiedAt: new Date() }, achieved);
+    const certifiedB = await community({ ley49: true, ley49VerifiedAt: new Date() }, achieved);
+    const notVerified = await community({ ley49: true }, achieved);
     const fiscal = () => ({ fiscalYear, donorFullName: 'APELLIDOS, NOMBRE', donorProvinceCode: '46', ...sealDonorTaxId('12345678Z', { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }) });
 
     const accountEmail = address('enero-cuenta');
@@ -228,6 +230,9 @@ describe('aviso de enero `tax.certificateReady`', () => {
     await contribution(certifiedA, { guestEmail: refundedEmail, canonicalEmail: refundedEmail, status: 'REFUNDED', refundedCents: 2_500, ...fiscal() });
     const erased = await createUser(db, { gdprAnonymizedAt: new Date() });
     await contribution(certifiedA, { userId: erased.id, canonicalEmail: erased.canonicalEmail, ...fiscal() });
+    // Con la campaña aún sin conseguir no hay certificado, así que tampoco aviso.
+    const pendingEmail = address('enero-pendiente');
+    await contribution(await community({ ley49: true, ley49VerifiedAt: new Date() }), { guestEmail: pendingEmail, canonicalEmail: pendingEmail, ...fiscal() });
 
     const deps: JobDeps = { ...testJobDeps(), paymentProvider: () => Promise.reject(new Error('no se usa')), invoicingProvider: () => { throw new Error('no se usa'); }, refundOriginalIp: async () => '10.0.0.1' };
     const run = () => model182ReminderHandler({ db, now: new Date(Date.UTC(fiscalYear + 1, 0, 2, 8)), batchSize: 2, deps });

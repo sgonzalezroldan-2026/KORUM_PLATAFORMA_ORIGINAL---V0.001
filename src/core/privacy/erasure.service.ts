@@ -57,8 +57,17 @@ export const anonymizedEmailOf = (userId: string) => `suprimida-${userId}@anonim
 /** Marca que sustituye a un email en tablas que exigen un valor (y a veces único): pases, dispositivos, votos. */
 export const anonymizedMarker = (scope: string, id: string | number) => `anonimizado:${scope}:${id}`;
 
-/** Lo mismo que puede entrar en el Modelo 182 (`exportModel182`): solo eso hay obligación de conservar. */
-const DECLARABLE_DONATION = { type: 'DONATION', status: 'COMPLETED', ...KEPT_DONATION_WHERE, donorTaxIdEnc: { not: null }, organization: { ley49: true, ley49VerifiedAt: { not: null } } } satisfies Prisma.ContributionWhereInput;
+/**
+ * Lo que puede entrar en el Modelo 182 (`exportModel182`): solo eso hay obligación de conservar. También un contracargo aún en disputa: si KORUM la gana, la
+ * donación vuelve a contar (N36, Sprint 5.22a). Si después deja de poder entrar (la disputa se pierde, la campaña se devuelve), la tarea de purga borra lo
+ * que se conservó (`purgeErasedNonDeclarableDonorData`).
+ */
+export const DECLARABLE_DONATION = {
+  type: 'DONATION',
+  OR: [{ status: 'COMPLETED', ...KEPT_DONATION_WHERE }, { status: 'CHARGEBACK', chargebackCase: { is: { OR: [{ outcome: null }, { outcome: 'WON' }] } }, ...KEPT_DONATION_WHERE }],
+  donorTaxIdEnc: { not: null },
+  organization: { ley49: true, ley49VerifiedAt: { not: null } }
+} satisfies Prisma.ContributionWhereInput;
 
 interface ErasedUser {
   id: string;

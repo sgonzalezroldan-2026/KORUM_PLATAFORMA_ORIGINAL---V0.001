@@ -392,7 +392,7 @@
       "title": "¡Gracias por sumar!",
       "body": "Hemos recibido tu aportación de {amount} para «{initiative}», de {organization}.",
       "guarantee": "El dinero queda retenido en Paycomet hasta lograr la meta. Si la iniciativa no se consigue, te devolvemos el 100 % de lo que has pagado al mismo medio de pago.",
-      "fiscalCertificate": "Si has indicado tu NIF, la parte donada a la entidad se incluirá en tu certificado fiscal de donación (Ley 49/2002), que podrás descargar en enero. La aportación voluntaria a KORUM no cuenta para el certificado.",
+      "fiscalCertificate": "Si has indicado tu NIF, la parte donada a la entidad se incluirá en tu certificado fiscal de donación (Ley 49/2002) cuando la campaña se consiga, y contará en el año en que se consiga. Te avisaremos en enero para descargarlo. La aportación voluntaria a KORUM no cuenta para el certificado.",
       "fiscalReceipt": "Guarda este email: sirve como justificante nominativo de tu aportación.",
       "contribution": "Aportación",
       "voluntary": "Aportación voluntaria a KORUM",
@@ -799,7 +799,7 @@
         "preheader": "Este mes ha ido a «{initiative}».",
         "title": "¡Este mes también sumas!",
         "body": "Hemos cobrado tu aportación mensual de {amount} y ha ido íntegra a «{initiative}», de {organization}.",
-        "fiscalCertificate": "Si indicaste tu NIF al programarla, cada mes donado se incluirá en tu certificado fiscal de donación (Ley 49/2002), que podrás descargar en enero. La gestión de Mi Hucha no cuenta para el certificado.",
+        "fiscalCertificate": "Si indicaste tu NIF al programarla, cada mes donado se incluirá en tu certificado fiscal de donación (Ley 49/2002) cuando su campaña se consiga, y contará en el año en que se consiga. Te avisaremos en enero para descargarlo. La gestión de Mi Hucha no cuenta para el certificado.",
         "welcome": "Puedes pausar o cancelar tu aportación cuando quieras. Si la cancelas antes del {date}, te devolvemos la gestión cobrada; tu donación sigue en su campaña y la recuperas si esa campaña no se consigue."
       },
       "skipped": {
@@ -2665,7 +2665,7 @@
               },
               {
                 "q": "¿Recibiré un certificado fiscal?",
-                "a": "Solo si la entidad tiene acreditado el régimen de la Ley 49/2002. En caso contrario recibes un justificante nominativo de aportación."
+                "a": "Solo si la entidad tiene acreditado el régimen de la Ley 49/2002, y cuando la campaña se consigue: tu donativo cuenta en el año en que se consigue. En caso contrario recibes un justificante nominativo de aportación."
               },
               {
                 "q": "¿Qué recibe un comercio que patrocina?",
@@ -3425,18 +3425,39 @@
     },
     "model182": {
       "title": "Modelo 182 (donativos)",
-      "intro": "Fichero para presentar en la Agencia Tributaria con los donativos completados y sin devolución del ejercicio. Las entradas y las recargas nunca entran.",
+      "intro": "Fichero para presentar en la Agencia Tributaria con los donativos que cuentan en el ejercicio: los de las campañas que se consiguieron en él y las donaciones de comercios cobradas en él. Las entradas y los vales nunca entran.",
       "year": "Ejercicio",
       "phone": "Teléfono de contacto",
-      "phoneHint": "Nueve cifras: es el que figurará como contacto en el fichero. El nombre de contacto es el de vuestra cuenta.",
+      "contactName": "Persona de contacto (apellidos y nombre)",
+      "contactHint": "El teléfono (9 cifras) y la persona de contacto, con el primer apellido, el segundo y el nombre, van en el fichero que presentáis en la Agencia Tributaria. Por defecto, el nombre de vuestra cuenta.",
+      "kindLegend": "Tipo de declaración",
+      "kind": {
+        "NORMAL": {
+          "label": "Normal.",
+          "hint": "La primera del ejercicio."
+        },
+        "COMPLEMENTARY": {
+          "label": "Complementaria.",
+          "hint": "Solo las personas que faltaban en una declaración que ya generasteis aquí, sin repetir las que ya estaban en ella ni en sus complementarias. Si descargasteis una complementaria y no la presentasteis, presentad una sustitutiva."
+        },
+        "SUBSTITUTE": {
+          "label": "Sustitutiva.",
+          "hint": "Todas las personas: sustituye por completo a una declaración anterior."
+        }
+      },
+      "previousNumber": "Número de justificante de la declaración anterior",
+      "ownNumber": "Número de justificante (opcional)",
+      "ownNumberHint": "13 cifras que empiezan por 182. Si lo dejáis vacío, se pone el siguiente libre del ejercicio.",
+      "substituteWarning": "La sustitutiva anula y sustituye por completo a la declaración cuyo número indicáis, y solo a esa. Pedid ayuda a vuestra asesoría si tenéis dudas.",
       "download": "Descargar el fichero",
       "downloading": "Preparando el fichero…",
       "notVerified": "Vuestra entidad no tiene acreditada la Ley 49/2002, así que las familias reciben un justificante nominativo de aportación, sin efectos fiscales, y no hay Modelo 182 que presentar. Si la acreditáis, esta descarga se activa.",
       "result": {
         "done": "Fichero del ejercicio {year} descargado: {donors, plural, one {# persona declarada} other {# personas declaradas}} por un total de {total}.",
         "excluded": "{count, plural, one {Queda fuera # aportación} other {Quedan fuera # aportaciones}} ({amount}) por no tener un NIF, un nombre o una provincia válidos: esas personas no se pueden declarar.",
-        "unresolved": "{count, plural, one {Incluye # donativo} other {Incluye # donativos}} ({amount}) de campañas que aún no se han resuelto. Si alguna acaba devolviéndose, consultad con vuestra asesoría antes de presentar el fichero.",
-        "returned": "{count, plural, one {Queda fuera # donativo} other {Quedan fuera # donativos}} ({amount}) de campañas que se están devolviendo o se cancelaron: ese dinero no es un donativo y no se declara."
+        "unresolved": "{count, plural, one {No entra # donativo} other {No entran # donativos}} ({amount}) de campañas que aún no se han conseguido o están en suspenso: contarán en el ejercicio en que se consigan.",
+        "returned": "{count, plural, one {Queda fuera # donativo} other {Quedan fuera # donativos}} ({amount}) de campañas que se están devolviendo o se cancelaron: ese dinero no es un donativo y no se declara.",
+        "number": "Número de justificante: {number}. Lo necesitaréis si después presentáis una complementaria o una sustitutiva."
       },
       "errors": {
         "PHONE_INVALID": "Escribid un teléfono de 9 cifras.",
@@ -3444,7 +3465,15 @@
         "DECLARANT_INCOMPLETE": "Falta el CIF de la entidad.",
         "FORMAT": "No se ha podido generar el fichero con estos datos. Revisad el teléfono y probad de nuevo.",
         "FORBIDDEN": "No tenéis permiso para descargar este fichero.",
-        "GENERIC": "No se ha podido descargar. Probad de nuevo en unos segundos."
+        "GENERIC": "No se ha podido descargar. Probad de nuevo en unos segundos.",
+        "CONTACT_NAME_INVALID": "Escribid los apellidos y el nombre de la persona de contacto.",
+        "PREVIOUS_INVALID": "Escribid el número de justificante de la declaración anterior: 13 cifras que empiezan por 182.",
+        "NUMBER_INVALID": "El número de justificante debe tener 13 cifras, empezar por 182 y ser distinto del de la declaración anterior.",
+        "PREVIOUS_UNKNOWN": "Esa declaración no se generó aquí para este ejercicio, así que no sabemos qué personas llevaba. Presentad una sustitutiva, que lleva a todas.",
+        "PREVIOUS_SUPERSEDED": "Esa declaración ya la sustituyó otra: complementad la sustitutiva, con su número.",
+        "DECLARED_CHANGED": "Desde aquella declaración ha cambiado el importe de alguna persona que ya estaba, o ya no se declara: una complementaria no lo corrige. Presentad una sustitutiva.",
+        "NOTHING_TO_ADD": "No falta ninguna persona en aquella declaración: no hay nada que complementar.",
+        "NUMBER_USED": "Ese número de justificante ya se usó en este ejercicio. Dejad el campo vacío para que se ponga el siguiente libre."
       }
     },
     "approvals": {
@@ -10404,7 +10433,7 @@
         "amount": "Importe donado",
         "date": "Fecha de la donación",
         "whole": "El 100 % de este importe ({amount}) es para la entidad, íntegro. La gestión de KORUM y su IVA se cobran aparte y constan en la factura.",
-        "certificateText": "{entity} certifica que ha recibido esta donación, que es irrevocable, y que es una de las entidades beneficiarias del mecenazgo del artículo 16 de la Ley 49/2002. Se expide a los efectos del artículo 24 de esa ley.",
+        "certificateText": "{entity}{hasTaxId, select, yes {, con NIF {taxId},} other {,}} incluida entre las entidades beneficiarias del mecenazgo del artículo 16 de la Ley 49/2002, certifica que ha recibido este donativo dinerario con carácter irrevocable, sin perjuicio de lo dispuesto en las normas imperativas civiles que regulan la revocación de donaciones, y que lo destinará a «{destination}» en cumplimiento de sus fines.",
         "receiptText": "Este justificante acredita tu donación a {entity}. No es un certificado fiscal: la entidad no tiene acreditado el régimen de la Ley 49/2002.",
         "destinationEntity": "Campañas y actividades de {entity}",
         "receiptReturnedText": "Esta donación se devolvió: el documento se conserva solo como constancia y no es un certificado fiscal."
@@ -10566,7 +10595,7 @@
         },
         "fiscal": {
           "q": "¿Recibo un certificado fiscal por mi donación?",
-          "a": "Depende de la entidad. Si está acogida a la Ley 49/2002 y lo ha acreditado, recibes un certificado de donación (necesitamos tu NIF, que es opcional). Si no, recibes un justificante nominativo de aportación, sin efectos fiscales. Las entradas nunca dan certificado."
+          "a": "Depende de la entidad. Si está acogida a la Ley 49/2002 y lo ha acreditado, recibes un certificado de donación cuando la campaña se consigue (necesitamos tu NIF, que es opcional), y tu donativo cuenta en el año en que se consigue. Si no, recibes un justificante nominativo de aportación, sin efectos fiscales. Las entradas nunca dan certificado."
         },
         "ideas": {
           "q": "¿Mi propuesta en el buzón de ideas es anónima?",
@@ -11045,14 +11074,14 @@
     },
     "documents": {
       "metaTitle": "Certificados y justificantes",
-      "summary": "{count, plural, one {Tienes # donación con documento} other {Tienes # donaciones con documento}}: certificado fiscal o justificante, listo para imprimir.",
+      "summary": "{count, plural, one {Tienes # donación con documento} other {Tienes # donaciones con documento}}: certificado fiscal o justificante. Los certificados aparecen cuando la campaña se consigue.",
       "none": "Cuando hagas una donación, aquí tendrás su certificado fiscal o su justificante. Las entradas y los vales no dan documento de donación.",
       "open": "Ver certificados y justificantes",
       "openOne": "Ver documento",
       "back": "Volver a Mi cuenta",
       "backToList": "Volver a certificados y justificantes",
       "title": "Certificados y justificantes",
-      "intro": "Uno por donación. El certificado fiscal sirve para tu declaración de la renta si la entidad está acogida a la Ley 49/2002 y diste tu NIF al aportar; si no, tienes un justificante nominativo, sin efectos fiscales. Las entradas no dan documento de donación.",
+      "intro": "Uno por donación. El certificado fiscal sirve para tu declaración de la renta si la entidad está acogida a la Ley 49/2002 y diste tu NIF al aportar: está disponible cuando la campaña se consigue y cuenta en el ejercicio en que se consigue. Si no, tienes desde el pago un justificante nominativo, sin efectos fiscales. Las entradas no dan documento de donación.",
       "year": "Ejercicio {year}",
       "line": "{initiative} · {date}",
       "kind": {
@@ -11063,7 +11092,6 @@
       "emptyText": "Cuando hagas una donación, aquí tendrás su certificado fiscal o su justificante.",
       "sheet": {
         "platform": "Emitido a través de KORUM, plataforma tecnológica",
-        "draft": "BORRADOR · Texto pendiente de revisión por la asesoría fiscal. Todavía no tiene validez.",
         "certificateTitle": "Certificado de donación",
         "receiptTitle": "Justificante nominativo de aportación",
         "reference": "Referencia",
@@ -11074,16 +11102,28 @@
         "donorTaxId": "NIF del donante",
         "province": "Código de provincia",
         "initiative": "Iniciativa",
+        "votedProject": "Proyecto votado",
         "amount": "Importe donado",
         "date": "Fecha",
+        "consolidatedAt": "Campaña conseguida el",
         "fiscalYear": "Ejercicio",
-        "certificateText": "La entidad, acogida al régimen fiscal de la Ley 49/2002, certifica que ha recibido esta donación de forma irrevocable.",
+        "certificateText": "{entity}{hasTaxId, select, yes {, con NIF {taxId},} other {,}} incluida entre las entidades beneficiarias del mecenazgo del artículo 16 de la Ley 49/2002, certifica que ha recibido este donativo dinerario con carácter irrevocable, sin perjuicio de lo dispuesto en las normas imperativas civiles que regulan la revocación de donaciones, y que lo destinará a «{destination}» en cumplimiento de sus fines.",
         "receiptText": "Justificante de la aportación recibida por la entidad. No tiene efectos fiscales: la entidad no está acogida a la Ley 49/2002 o no se indicó el NIF al aportar.",
         "guaranteeNote": "La aportación voluntaria a KORUM, si la hiciste, no forma parte de la donación y no aparece en este documento.",
         "print": "Imprimir o guardar en PDF"
       },
       "maskedTaxId": "El NIF aparece oculto. Para verlo completo e imprimir el certificado, confirma que eres tú.",
-      "revealTaxId": "Mostrar el NIF completo"
+      "revealTaxId": "Mostrar el NIF completo",
+      "state": {
+        "PENDING": "Certificado pendiente: estará aquí cuando la campaña se consiga y contará en el ejercicio en que se consiga.",
+        "SUSPENDED": "Certificado en suspenso: la campaña se había conseguido, pero un pago que se devolvió o se disputó la dejó por debajo de su meta. Estará aquí si la campaña se consigue de nuevo.",
+        "RETURNED": "No habrá certificado: lo aportado a esta campaña se devuelve al medio de pago original."
+      },
+      "stateTitle": {
+        "PENDING": "Tu certificado fiscal aún no está disponible",
+        "SUSPENDED": "Tu certificado fiscal está en suspenso",
+        "RETURNED": "Lo aportado a esta campaña se devuelve"
+      }
     },
     "privacy": {
       "title": "Privacidad y tus datos",

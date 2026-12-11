@@ -207,7 +207,7 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
     const row = await db.contribution.findUniqueOrThrow({ where: { id: charge.id }, include: { partialRefund: { select: { reason: true, amountCents: true } } } });
     expect(row.refundedCents).toBe(FEE_CENTS);
     expect(await db.contribution.count({ where: { id: charge.id, type: 'DONATION', status: 'COMPLETED', ...KEPT_DONATION_WHERE } })).toBe(1);
-    expect(buildDonationDocument({ legalName: 'Entidad', cif: 'G08000001', ley49: false, ley49VerifiedAt: null }, row).amountCents).toBe(1_000);
+    expect(buildDonationDocument({ legalName: 'Entidad', cif: 'G08000001', ley49: false, ley49VerifiedAt: null }, row, { title: 'Hucha', status: 'FUNDRAISING', consolidatedAt: null, resizePoll: null }).amountCents).toBe(1_000);
   });
 
   it('un cobro anterior al Sprint 5.20a (su gestión entera en la cuenta de ingreso, sin cuota de IVA) se deshace tal como se escribió: la gestión y después el resto', async () => {

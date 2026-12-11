@@ -114,7 +114,13 @@ export async function getSponsorshipResult(db: KorumPrismaClient, slug: string, 
 /** Todo lo que llevan el justificante y la factura de un patrocinio. El CIF sigue cifrado: la página lo abre en servidor para su titular. */
 export async function getSponsorshipDocuments(db: KorumPrismaClient, slug: string, order: string) {
   return db.contribution.findFirst({
-    where: { paycometOrder: order, type: 'SPONSORSHIP', status: { in: ['COMPLETED', 'REFUND_PENDING', 'REFUNDED'] }, organization: { slug, archivedAt: null } },
+    // Un contracargo con la disputa ganada vuelve a ser una donación que se mantiene (N36, Sprint 5.22a): su certificado sigue.
+    where: {
+      paycometOrder: order,
+      type: 'SPONSORSHIP',
+      OR: [{ status: { in: ['COMPLETED', 'REFUND_PENDING', 'REFUNDED'] } }, { status: 'CHARGEBACK', refundedCents: 0, chargebackCase: { is: { outcome: 'WON' } } }],
+      organization: { slug, archivedAt: null }
+    },
     select: {
       id: true,
       organizationId: true,

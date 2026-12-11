@@ -160,7 +160,9 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     await expect(receipt).toContainText('B12345674');
     await expect(receipt).toContainText('600,00 €');
     await expect(receipt.getByRole('heading', { level: 1 })).toHaveText('Certificado de donación (Ley 49/2002)');
-    await expect(receipt).toContainText('artículo 24');
+    // Texto validado del certificado (Sprint 5.22a, L-028): la entidad está entre las del artículo 16 y el donativo es irrevocable.
+    await expect(receipt).toContainText('artículo 16 de la Ley 49/2002');
+    await expect(receipt).toContainText('carácter irrevocable');
     await expect(receipt).not.toContainText('Oro');
     await expect(receipt).not.toContainText('90,00 €');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);

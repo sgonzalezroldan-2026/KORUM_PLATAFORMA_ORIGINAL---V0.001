@@ -54,11 +54,12 @@ Un dato que alguien necesita para defenderse en una reclamación ya abierta se c
 
 | Dato | Responde | Plazo | Después | Estado |
 | :--- | :--- | :--- | :--- | :--- |
-| NIF (cifrado), nombre y provincia de quien pide certificado, unidos a su donativo | Entidad | 6 años desde el cierre del ejercicio del donativo. Desde el Sprint 5.22, ese ejercicio será el del año en que la campaña se consigue (decisión 28) | Borrado. Quedan el importe y la fecha | Hecho |
-| Los mismos datos, si la persona suprime su cuenta antes | Entidad | Se conservan hasta su plazo, porque la entidad debe poder acreditar el donativo (RGPD, art. 17.3.b). Los de una donación que no da derecho a certificado se borran en el acto | Como la fila anterior | Hecho |
+| NIF (cifrado), nombre y provincia de quien pide certificado, unidos a su donativo | Entidad | 6 años desde el cierre del ejercicio del donativo, que desde el Sprint 5.22a es el del año en que la campaña se consigue (decisión 28) | Borrado. Quedan el importe y la fecha | Hecho |
+| Los mismos datos, si la persona suprime su cuenta antes | Entidad | Se conservan hasta su plazo, porque la entidad debe poder acreditar el donativo (RGPD, art. 17.3.b). Los de una donación que no da derecho a certificado se borran en el acto, salvo los de un contracargo aún en disputa, que vuelve a contar si se gana (N36); si la disputa se pierde, o la donación se devuelve, la tarea de purga los borra entonces | Como la fila anterior | Hecho |
 | NIF, provincia y código postal guardados en la cuenta para no volver a escribirlos | KORUM | Mientras exista la cuenta | Borrado al suprimirla | Hecho |
 | Certificado fiscal y justificante de aportación | Entidad | No se guardan como fichero: se generan cada vez a partir de los datos anteriores | Dejan de poder generarse con el NIF cuando este se borra | Hecho |
 | Fichero del Modelo 182 | Entidad | No se guarda en KORUM: se genera cuando una persona firmante lo descarga | — | Hecho |
+| Lo declarado en cada fichero del Modelo 182, para preparar una complementaria: por donante, el código seudónimo de su NIF (HMAC) y el importe; con el número de justificante y el tipo de declaración | Entidad | 6 años desde el cierre del ejercicio declarado | Borrado | Hecho (5.22a) |
 
 ### 3.3 Cuentas y acceso
 
@@ -278,7 +279,7 @@ Todo lo que no está hecho tiene sprint:
 | Relación entre el voto y la aportación | 5.17 (hecho) |
 | Datos de pago de proveedores: se retira la opción | 5.19 (hecho) |
 | Facturas de KORUM: se vacía el destinatario a los 6 años | 5.20b (hecho) |
-| Ejercicio del donativo: el del año en que la campaña se consigue | 5.22 |
+| Ejercicio del donativo: el del año en que la campaña se consigue; lo declarado en cada fichero del Modelo 182 | 5.22a (hecho) |
 | Retirada de una imagen en 72 horas y limpieza de los ficheros retirados | 5.24a |
 | Copias de seguridad y plazos en las cuentas de los proveedores | 6.1a y 6.1b |
 | Procedimiento para volver a aplicar las supresiones tras restaurar una copia | 6.1c |

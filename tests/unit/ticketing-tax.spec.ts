@@ -48,10 +48,10 @@ describe('Huella de Veri*factu con los ejemplos oficiales de la AEAT (especifica
 });
 
 describe('QA-REG02 · formato de longitud fija del Modelo 182', () => {
-  const declarant: Model182Declarant = { taxId: 'G12345674', legalName: 'Fundación Ñandú Cervantes', contactPhone: '934000000', contactName: 'García Pérez, Ana', fiscalYear: 2026, declarationNumber: '1822026000001' };
+  const declarant: Model182Declarant = { taxId: 'G12345674', legalName: 'Fundación Ñandú Cervantes', contactPhone: '934000000', contactName: 'García Pérez, Ana', fiscalYear: 2026, declarationNumber: '1822026000001', kind: 'NORMAL' };
   const donors = [
-    { taxId: '12345678Z', kind: 'DNI' as const, fullName: 'Núñez Peña, Íñigo', provinceCode: '08', amountCents: 30_050, previousYearsCents: [0, 10_000, 10_000] as const },
-    { taxId: 'B12345674', kind: 'CIF' as const, fullName: 'Comercio del Barrio SL', provinceCode: '28', amountCents: 5_000, previousYearsCents: [0, 0, 0] as const }
+    { taxId: '12345678Z', kind: 'DNI' as const, fullName: 'Núñez Peña, Íñigo', provinceCode: '08', amountCents: 30_050, previousYearsCents: [10_000, 10_000] as const },
+    { taxId: 'B12345674', kind: 'CIF' as const, fullName: 'Comercio del Barrio SL', provinceCode: '28', amountCents: 5_000, previousYearsCents: [0, 0] as const }
   ];
   /** Las posiciones del diseño empiezan en 1. */
   const field = (record: string, from: number, to: number) => record.slice(from - 1, to);
@@ -104,13 +104,30 @@ describe('QA-REG02 · formato de longitud fija del Modelo 182', () => {
     expect(file.donorCount).toBe(2);
   });
 
-  it('recurrencia: dos ejercicios anteriores, cada uno igual o superior al anterior', () => {
-    expect(isRecurrentDonor([0, 100, 100])).toBe(true);
-    expect(isRecurrentDonor([100, 100, 200])).toBe(true);
-    expect(isRecurrentDonor([0, 200, 100])).toBe(false);
-    expect(isRecurrentDonor([300, 200, 200])).toBe(false);
-    expect(isRecurrentDonor([100, 0, 100])).toBe(false);
-    expect(isRecurrentDonor([0, 0, 100])).toBe(false);
+  it('recurrencia (Orden HAC/1430/2025): donó los dos ejercicios anteriores y el del ejercicio ≥ el anterior ≥ el anterior a él', () => {
+    expect(isRecurrentDonor(100, [100, 100])).toBe(true);
+    expect(isRecurrentDonor(300, [100, 200])).toBe(true);
+    // El ejercicio que se declara también cuenta: si baja respecto al anterior, no es recurrente.
+    expect(isRecurrentDonor(150, [100, 200])).toBe(false);
+    expect(isRecurrentDonor(200, [200, 100])).toBe(false);
+    expect(isRecurrentDonor(100, [0, 100])).toBe(false);
+    expect(isRecurrentDonor(100, [100, 0])).toBe(false);
+  });
+
+  it('complementaria y sustitutiva: posiciones 121, 122 y 123-135', () => {
+    const header = (kind: 'COMPLEMENTARY' | 'SUBSTITUTE') =>
+      buildModel182File({ ...declarant, kind, declarationNumber: '1822026000002', previousDeclarationNumber: '1822026000001' }, donors).content.split('\r\n')[0]!;
+    expect(field(header('COMPLEMENTARY'), 121, 122)).toBe('C ');
+    expect(field(header('SUBSTITUTE'), 121, 122)).toBe(' S');
+    expect(field(header('SUBSTITUTE'), 123, 135)).toBe('1822026000001');
+    expect(field(file.content.split('\r\n')[0]!, 121, 122)).toBe('  ');
+  });
+
+  it('número de justificante: 13 cifras, empieza por 182, no todo ceros, y distinto del anterior', () => {
+    for (const declarationNumber of ['1820000000000', '182202600001', '1832026000001']) expect(() => buildModel182File({ ...declarant, declarationNumber }, donors)).toThrow();
+    expect(() => buildModel182File({ ...declarant, kind: 'COMPLEMENTARY' }, donors)).toThrow();
+    expect(() => buildModel182File({ ...declarant, kind: 'SUBSTITUTE', previousDeclarationNumber: '1822026000001' }, donors)).toThrow();
+    expect(() => buildModel182File({ ...declarant, previousDeclarationNumber: '1822026000009' }, donors)).toThrow();
   });
 
   it('porcentajes vigentes', () => {
@@ -154,9 +171,35 @@ describe('Certificado o justificante', () => {
     expect(donationDocumentKind(verified, { donorTaxIdHmac: 'hmac', donorFullName: null })).toBe('NOMINATIVE_RECEIPT');
   });
 
-  it('solo para donaciones completadas y sin reembolso', () => {
-    expect(buildDonationDocument(verified, donation)).toMatchObject({ kind: 'TAX_CERTIFICATE', amountCents: 2_500, reference: 'DON-2026-000007' });
-    for (const change of [{ type: 'TICKET' }, { status: 'REFUNDED' }, { refundedCents: 100 }]) expect(() => buildDonationDocument(verified, { ...donation, ...change })).toThrow();
+  const reached = { title: 'Pizarras', status: 'CLOSED', consolidatedAt: new Date('2026-04-01'), resizePoll: null };
+
+  it('solo para donaciones que se mantienen (N36: también la contracargada con la disputa ganada)', () => {
+    expect(buildDonationDocument(verified, donation, reached)).toMatchObject({ kind: 'TAX_CERTIFICATE', state: 'AVAILABLE', amountCents: 2_500, reference: 'DON-2026-000007', destination: 'Pizarras' });
+    for (const change of [{ type: 'TICKET' }, { status: 'REFUNDED' }, { refundedCents: 100 }, { status: 'CHARGEBACK' }, { status: 'CHARGEBACK', chargebackCase: { outcome: 'ASSUMED_BY_KORUM' } }]) {
+      expect(() => buildDonationDocument(verified, { ...donation, ...change }, reached)).toThrow();
+    }
+    expect(buildDonationDocument(verified, { ...donation, status: 'CHARGEBACK', chargebackCase: { outcome: 'WON' } }, reached).state).toBe('AVAILABLE');
+    // Ganada la disputa de una aportación de Mi Hucha a la que solo se devolvió la gestión: también se mantiene.
+    const feeOnly = { refundedCents: 50, partialRefund: { reason: 'PLEDGE_FEE_WITHDRAWAL', amountCents: 50 } };
+    expect(buildDonationDocument(verified, { ...donation, ...feeOnly, status: 'CHARGEBACK', chargebackCase: { outcome: 'WON' } }, reached).state).toBe('AVAILABLE');
+  });
+
+  it('el certificado espera a que la campaña se consiga y queda en suspenso si un contracargo la reabre; el justificante, no (decisión 28)', () => {
+    expect(buildDonationDocument(verified, donation, { ...reached, status: 'FUNDRAISING', consolidatedAt: null }).state).toBe('PENDING');
+    expect(buildDonationDocument(verified, donation, { ...reached, status: 'FUNDRAISING' }).state).toBe('SUSPENDED');
+    expect(buildDonationDocument(verified, donation, { ...reached, status: 'GOAL_REACHED' }).state).toBe('AVAILABLE');
+    // Una campaña que se devuelve no tendrá certificado, aunque el lote de devoluciones aún no haya llegado a ese cobro.
+    for (const status of ['REFUNDING', 'REFUNDED', 'CANCELLED']) {
+      expect(buildDonationDocument(verified, donation, { ...reached, status }).state).toBe('RETURNED');
+      expect(buildDonationDocument(verified, donation, { ...reached, status, consolidatedAt: null }).state).toBe('RETURNED');
+    }
+    expect(buildDonationDocument({ ...verified, ley49: false }, donation, { ...reached, status: 'FUNDRAISING', consolidatedAt: null }).state).toBe('AVAILABLE');
+  });
+
+  it('el destino es el proyecto votado tras un redimensionamiento (L-114)', () => {
+    const poll = { status: 'CLOSED_APPROVED', winningOptionIndex: 1, optionsJson: ['Pizarras para 6 aulas', 'Pizarras para 4 aulas'] };
+    expect(buildDonationDocument(verified, donation, { ...reached, resizePoll: poll })).toMatchObject({ votedProject: 'Pizarras para 4 aulas', destination: 'Pizarras · Pizarras para 4 aulas' });
+    expect(buildDonationDocument(verified, donation, { ...reached, resizePoll: { ...poll, status: 'CLOSED_REJECTED' } })).toMatchObject({ votedProject: null, destination: 'Pizarras' });
   });
 });
 

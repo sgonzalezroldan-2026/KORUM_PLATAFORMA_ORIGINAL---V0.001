@@ -4,7 +4,7 @@ import { planAllFunding } from './funding-plan';
 import { resetSequences, seedInitiatives, seedOrganizations, seedPlatformConfig, seedSponsors } from './seed-base';
 import { persistSeedClock, resolveSeedClock, seedDay, shiftFundingPlans, shiftSeedData, type SeedClock } from './seed-clock';
 import { seedFunding, type SeedSecrets } from './seed-funding';
-import { seedIdeas, seedInvoices, seedPayouts } from './seed-governance';
+import { seedConsolidations, seedIdeas, seedInvoices, seedPayouts } from './seed-governance';
 import { loadSeedData } from './seed-types';
 import { seedExemptionLots } from './seed-exemptions';
 import { verifySeed, type SeedReport } from './seed-verify';
@@ -68,6 +68,7 @@ export async function seedDatabase(db: KorumPrismaClient, options: SeedOptions):
     throw error;
   }
   log('Liquidaciones, facturas, ideas y soporte…');
+  await seedConsolidations(db, clock.now);
   const payoutIds = await seedPayouts(db, seed, options, clock.now);
   await seedInvoices(db, seed, payoutIds, options.keyring);
   await seedIdeas(db, seed, options, clock.now);

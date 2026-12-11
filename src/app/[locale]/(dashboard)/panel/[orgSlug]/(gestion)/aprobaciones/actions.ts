@@ -8,11 +8,10 @@ import { buildJobDeps } from '@/core/jobs/job-deps';
 import { DoubleCheckNotAllowedError, requestSignature, type DoubleCheckBlock } from '@/core/security/double-check.service';
 import { SponsorModerationError, type SponsorModerationRejection } from '@/core/sponsors/sponsor-moderation-rules';
 import { SponsorReassignmentError, type SponsorReassignmentRejection } from '@/core/sponsors/sponsor-reassignment-rules';
-import { getSessionActor } from '@/lib/auth/session';
+import { panelActionContext } from '@/lib/panel/panel-action-actor';
 import { revalidatePortal } from '@/lib/portal/revalidate-portal';
 import { getPrisma } from '@/lib/prisma';
 import { reportError } from '@/lib/error-reporting';
-import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { buildOutboxDeps } from '@/services/email/outbox-deps';
 import { dispatchOutbox } from '@/services/email/outbox-processor';
@@ -32,13 +31,8 @@ export type ApprovalActionResult =
   | { status: 'OK'; phase?: 'PUBLIC_VOTING' | 'DOUBLE_CHECK'; expiresAt?: string; placed?: number; title?: string }
   | { status: 'ERROR'; reason: ModerationRejection | DoubleCheckBlock | SponsorModerationRejection | SponsorReassignmentRejection | 'FORBIDDEN' };
 
-async function panelContext(orgSlug: string): Promise<{ actor: SessionActor; organizationId: string } | null> {
-  const organizationId = await findOrganizationIdBySlug(getPrisma(), orgSlug.slice(0, 64));
-  if (!organizationId) return null;
-  const actor = await getSessionActor();
-  if (actor.kind !== 'user' || actor.secondFactor !== true) return null;
-  return { actor, organizationId };
-}
+/** Sin el segundo factor no se opera, y el rechazo queda en la auditoría (N66). */
+const panelContext = (orgSlug: string): Promise<{ actor: SessionActor; organizationId: string } | null> => panelActionContext(getPrisma(), orgSlug, 'panel.approvals');
 
 function dispatchSoon(ids: number[]): void {
   if (ids.length === 0) return;

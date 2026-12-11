@@ -503,9 +503,11 @@ for (const locale of ['es', 'ca'] as const) {
       await page.goto(localized(locale, `/panel/${entity.slug}`));
       const model = page.getByRole('heading', { name: t('panel.model182.title') }).locator('xpath=ancestor::section[1]');
       await model.getByLabel(t('panel.model182.phone')).fill('934128890');
-      await model.getByLabel(t('panel.model182.year')).selectOption(String(fiscalYear));
+      await model.getByLabel(t('panel.model182.contactName')).fill('Garcia Lopez Ana');
+      await model.getByRole('combobox').selectOption(String(fiscalYear));
       const [file] = await Promise.all([page.waitForEvent('download', { timeout: 30_000 }), model.getByRole('button', { name: t('panel.model182.download') }).click()]);
-      expect(file.suggestedFilename()).toBe(`modelo182-${fiscalYear}-${entity.slug}.txt`);
+      // Cada fichero lleva su propio número de justificante (Sprint 5.22a): 182 y 10 cifras.
+      expect(file.suggestedFilename()).toMatch(new RegExp(`^modelo182-${fiscalYear}-182\\d{10}\\.txt$`));
       const records = (await readFile((await file.path())!, 'latin1')).split('\r\n').filter(Boolean);
       // Un registro del declarante y uno por persona declarada, de 250 posiciones: solo la familia que pidió su certificado.
       expect(records).toHaveLength(2);

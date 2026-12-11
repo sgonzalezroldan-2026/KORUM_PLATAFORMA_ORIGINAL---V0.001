@@ -7,6 +7,7 @@ import { DONOR_RECIPIENT_SELECT, donorRecipient } from '@/services/notifications
 import { queueSupporterBroadcast } from '@/services/notifications/supporter-broadcast';
 import { approveRefundInTx } from '@/services/payments/payment-reversals';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
+import { consolidateCampaignDonations } from '@/core/tax/donation-consolidation';
 
 /**
  * Cierre de las votaciones de redimensionamiento a los 7 días (Sprint 4.4b), desde la tarea `CAMPAIGN_EXPIRY` (corre antes que `MASS_REFUND`). Cada paso en
@@ -171,6 +172,8 @@ async function refundNonVotersOrFinish(db: Db, pollId: number, now: Date): Promi
       }
     });
     await recordStatusChange(tx, { initiativeId: initiative.id, organizationId: initiative.organizationId, from: 'RESIZE_VOTING', to: 'GOAL_REACHED', reason: 'RESIZE_VOTE_APPROVED' });
+    // Se consigue al cerrarse la votación con un proyecto (decisión 28): el certificado dirá el proyecto votado (L-114).
+    await consolidateCampaignDonations(tx, initiative.id, now);
     const { releasedCents } = await shrinkReservedMaintenance(tx, initiative.id, figures.maintFeeCents);
     await tx.resizePoll.update({
       where: { id: pollId },

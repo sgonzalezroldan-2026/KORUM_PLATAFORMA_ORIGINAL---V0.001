@@ -25,14 +25,29 @@ describe('tabla de plazos en el código', () => {
     });
   });
 
-  it('«6 años desde el cierre del ejercicio» se cuenta por años naturales: un dato de 2026 se conserva hasta el 1 de enero de 2033', () => {
-    expect(fiscalRetainUntil(new Date('2026-11-21T10:00:00Z')).toISOString()).toBe('2033-01-01T00:00:00.000Z');
-    expect(fiscalRetainUntil(new Date('2026-01-01T00:00:00Z')).toISOString()).toBe('2033-01-01T00:00:00.000Z');
+  it('«6 años desde el cierre del ejercicio» se cuenta por años naturales: un dato de 2026 se conserva hasta el 1 de enero de 2033 a las 00:00 de España', () => {
+    // Medianoche de Madrid en invierno: las 23:00 UTC de la víspera (N49, Sprint 5.22a).
+    expect(fiscalRetainUntil(new Date('2026-11-21T10:00:00Z')).toISOString()).toBe('2032-12-31T23:00:00.000Z');
+    expect(fiscalRetainUntil(new Date('2026-01-01T00:00:00Z')).toISOString()).toBe('2032-12-31T23:00:00.000Z');
     // Lo mismo que aplica la purga: en 2033, lo anterior a 2027 ha vencido.
     expect(lastExpiredFiscalYear(new Date('2033-01-02T00:00:00Z'))).toBe(2026);
-    expect(fiscalCutoff(new Date('2033-01-02T00:00:00Z'), 6).toISOString()).toBe('2027-01-01T00:00:00.000Z');
+    expect(fiscalCutoff(new Date('2033-01-02T00:00:00Z'), 6).toISOString()).toBe('2026-12-31T23:00:00.000Z');
     // La documentación del titular sigue en «mientras dure la relación y 6 años»: 6 años justos desde que deja de ser la vigente.
     expect(kybRetainUntil(new Date('2026-11-09T08:00:00Z')).toISOString()).toBe('2032-11-09T08:00:00.000Z');
+  });
+
+  it('N49: el ejercicio de los borrados es el de la hora de España, como el de las facturas y los donativos', () => {
+    // El 1 de enero de 2027 a las 00:30 de España (23:30 UTC del 31 de diciembre) ya es 2027: un dato de ese momento es del ejercicio 2027.
+    const newYearInMadrid = new Date('2026-12-31T23:30:00Z');
+    expect(fiscalRetainUntil(newYearInMadrid).toISOString()).toBe('2033-12-31T23:00:00.000Z');
+    // Y lo que vence corta en la medianoche de España, no en la de UTC: en 2033 (hora de España) ya ha vencido 2026, aunque en UTC aún sea 2032.
+    const purgeAt = new Date('2032-12-31T23:30:00Z');
+    expect(lastExpiredFiscalYear(purgeAt)).toBe(2026);
+    expect(fiscalCutoff(purgeAt, 6).toISOString()).toBe('2026-12-31T23:00:00.000Z');
+    // Un dato de las 00:30 del 1 de enero de 2027 en España no ha vencido aún en enero de 2033.
+    expect(newYearInMadrid.getTime() >= fiscalCutoff(purgeAt, 6).getTime()).toBe(true);
+    // En verano, la medianoche de Madrid son las 22:00 UTC: el corte usa el horario de cada 1 de enero (siempre invierno).
+    expect(fiscalCutoff(new Date('2033-07-01T10:00:00Z'), 6).toISOString()).toBe('2026-12-31T23:00:00.000Z');
   });
 
   it('toda clave de los detalles de la auditoría que guarda una cuenta se puede quitar al vencer su plazo (y la guarda de la base admite las mismas)', () => {

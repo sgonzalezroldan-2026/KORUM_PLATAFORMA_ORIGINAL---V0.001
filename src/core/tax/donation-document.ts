@@ -1,9 +1,13 @@
-import { isKeptDonation } from './kept-donation';
+import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
+import { certificateDestination, certificateState, isKeptFamilyDonation, votedProject, type CertificateState, type DestinationInitiative } from './donation-consolidation';
 
 /**
  * Qué documento recibe quien dona (Regla 02 §9). El certificado fiscal exige Ley 49/2002 verificada y el NIF y el nombre del donante; en cualquier otro
  * caso se emite un justificante nominativo, sin efectos fiscales. Las entradas y las recargas nunca dan documento de donación. Devuelve
- * solo los datos: el PDF y su envío llegan con los sprints 2.4 y 2.6.
+ * solo los datos.
+ *
+ * Sprint 5.22a (decisión 28): el certificado de una donación de una familia solo existe cuando su campaña se consigue (`donation-consolidation.ts`); antes,
+ * *Mi cuenta* dice que estará disponible entonces y nunca lo cambia por un justificante. El justificante no espera: está desde el pago.
  */
 
 export type DonationDocumentKind = 'TAX_CERTIFICATE' | 'NOMINATIVE_RECEIPT';
@@ -22,6 +26,8 @@ export interface DocumentContribution {
   refundedCents: number;
   /** Devolución parcial del cobro: solo la gestión de Mi Hucha (Sprint 5.15) deja la donación con su certificado. */
   partialRefund?: { reason: string; amountCents: number } | null;
+  /** Contracargo con la disputa ganada: la donación se mantiene (N36). */
+  chargebackCase?: { outcome: string | null } | null;
   amountCents: number;
   fiscalYear: number;
   createdAt: Date;
@@ -31,7 +37,7 @@ export interface DocumentContribution {
 
 export class DonationDocumentError extends Error {
   constructor(contributionId: number) {
-    super(`La aportación ${contributionId} no es una donación completada y sin reembolso.`);
+    super(`La aportación ${contributionId} no es una donación que se mantenga (completada y sin reembolso, o con la disputa ganada).`);
     this.name = 'DonationDocumentError';
   }
 }
@@ -42,12 +48,24 @@ export function donationDocumentKind(organization: DocumentOrganization, contrib
   return isLey49Verified(organization) && contribution.donorTaxIdHmac && contribution.donorFullName ? 'TAX_CERTIFICATE' : 'NOMINATIVE_RECEIPT';
 }
 
+/** Situación del documento: el justificante siempre está; el certificado, según su campaña. */
+export function donationDocumentState(kind: DonationDocumentKind, initiative: { consolidatedAt: Date | null; status: string }): CertificateState {
+  return kind === 'TAX_CERTIFICATE' ? certificateState(initiative) : 'AVAILABLE';
+}
+
 /** La aportación voluntaria a KORUM no aparece: no es un donativo a la entidad. */
-export function buildDonationDocument(organization: DocumentOrganization, contribution: DocumentContribution) {
-  if (contribution.type !== 'DONATION' || contribution.status !== 'COMPLETED' || !isKeptDonation(contribution)) throw new DonationDocumentError(contribution.id);
+export function buildDonationDocument(organization: DocumentOrganization, contribution: DocumentContribution, initiative: DestinationInitiative & { consolidatedAt: Date | null; status: string }) {
+  if (!isKeptFamilyDonation(contribution)) throw new DonationDocumentError(contribution.id);
+  const kind = donationDocumentKind(organization, contribution);
   return {
-    kind: donationDocumentKind(organization, contribution),
-    reference: `DON-${contribution.fiscalYear}-${String(contribution.id).padStart(6, '0')}`,
+    kind,
+    state: donationDocumentState(kind, initiative),
+    destination: certificateDestination(initiative),
+    initiativeTitle: initiative.title,
+    votedProject: votedProject(initiative),
+    consolidatedAt: initiative.consolidatedAt,
+    // Con el año del pago, que no cambia: el ejercicio se reescribe al conseguirse la campaña y un justificante ya impreso debe seguir coincidiendo.
+    reference: `DON-${spanishFiscalYear(contribution.createdAt)}-${String(contribution.id).padStart(6, '0')}`,
     organizationLegalName: organization.legalName,
     organizationTaxId: organization.cif,
     donorFullName: contribution.donorFullName,

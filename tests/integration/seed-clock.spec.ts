@@ -103,9 +103,12 @@ describe('QA-C04 · semilla sembrada con el reloj adelantado 60 días', () => {
       expect(latest, label).toBeInstanceOf(Date);
       expect(latest!.getTime(), label).toBeLessThanOrEqual(loadedAt.getTime());
     }
-    // El ejercicio fiscal de cada aportación es el de su fecha en hora de España, como en un cobro real (`spanishFiscalYear`).
-    const contributions = await db.contribution.findMany({ select: { createdAt: true, fiscalYear: true } });
-    expect(contributions.filter((row) => row.fiscalYear !== spanishFiscalYear(row.createdAt))).toEqual([]);
+    // El ejercicio fiscal de cada aportación es el de su fecha en hora de España, como en un cobro real (`spanishFiscalYear`), salvo las donaciones
+    // de una campaña conseguida, que cuentan en el ejercicio en que se consolidó (Sprint 5.22a, decisión 28).
+    const contributions = await db.contribution.findMany({ select: { createdAt: true, fiscalYear: true, type: true, status: true, initiative: { select: { consolidatedAt: true } } } });
+    const expectedYear = (row: (typeof contributions)[number]) => spanishFiscalYear(row.type === 'DONATION' && (row.status === 'COMPLETED' || row.status === 'CHARGEBACK') && row.initiative?.consolidatedAt ? row.initiative.consolidatedAt : row.createdAt);
+    expect(contributions.filter((row) => row.fiscalYear !== expectedYear(row))).toEqual([]);
+    expect(await db.initiative.count({ where: { format: 'BUDGET', status: { in: ['GOAL_REACHED', 'CLOSED'] }, consolidatedAt: null } })).toBe(0);
     const organizations = await db.organization.findMany({ select: { quotaPeriod: true } });
     expect(organizations.map((organization) => organization.quotaPeriod)).toEqual(Array(reference.schools.length).fill(academicYearFor(loadedAt)));
     for (const invoice of seed.invoices) expect((await db.invoice.findUniqueOrThrow({ where: { invoiceNumber: invoice.invoiceNumber } })).issuedAt.toISOString()).toBe(invoice.issuedAt);

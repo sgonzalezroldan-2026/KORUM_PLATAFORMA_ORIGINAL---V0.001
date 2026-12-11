@@ -5,10 +5,9 @@ import { getEnv } from '@/config/env';
 import { buildJobDeps } from '@/core/jobs/job-deps';
 import { DoubleCheckNotAllowedError, type DoubleCheckBlock } from '@/core/security/double-check.service';
 import { ActivityFundError, type ActivityFundRejection } from '@/core/sponsors/activity-fund-rules';
-import { getSessionActor } from '@/lib/auth/session';
 import { reportError } from '@/lib/error-reporting';
+import { panelActionContext } from '@/lib/panel/panel-action-actor';
 import { getPrisma } from '@/lib/prisma';
-import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { buildOutboxDeps } from '@/services/email/outbox-deps';
 import { dispatchOutbox } from '@/services/email/outbox-processor';
@@ -27,12 +26,11 @@ export type FundActionResult =
 
 async function run(orgSlug: string, operation: (context: { actor: SessionActor; organizationId: string }, db: ReturnType<typeof getPrisma>) => Promise<FundActionResult>): Promise<FundActionResult> {
   const db = getPrisma();
-  const organizationId = await findOrganizationIdBySlug(db, orgSlug.slice(0, 64));
-  if (!organizationId) return { status: 'ERROR', reason: 'FORBIDDEN' };
-  const actor = await getSessionActor();
-  if (actor.kind !== 'user' || actor.secondFactor !== true) return { status: 'ERROR', reason: 'FORBIDDEN' };
+  // Sin el segundo factor no se opera, y el rechazo queda en la auditoría (N66).
+  const context = await panelActionContext(db, orgSlug, 'panel.activity_fund');
+  if (!context) return { status: 'ERROR', reason: 'FORBIDDEN' };
   try {
-    return await operation({ actor, organizationId }, db);
+    return await operation(context, db);
   } catch (error) {
     if (error instanceof ActivityFundError) return { status: 'ERROR', reason: error.reason };
     if (error instanceof DoubleCheckNotAllowedError) return { status: 'ERROR', reason: error.reason };

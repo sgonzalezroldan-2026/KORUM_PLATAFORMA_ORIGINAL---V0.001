@@ -1,9 +1,11 @@
+import { isDeclarationNumber } from './model182-number';
 import { validateTaxId, type TaxIdKind } from './tax-id';
 
 /**
- * Fichero del Modelo 182 (QA-REG02): registros de 250 posiciones, según el diseño de registro de la AEAT. Función pura: quien llama decide
- * quién entra. La posición 132 (recurrencia) se redactó de nuevo con la Orden HAC/1430/2025; el diseño completo lo debe revisar la asesoría
- * fiscal antes de la primera presentación real (ficha 6.1).
+ * Fichero del Modelo 182 (QA-REG02, QA-FIS14): registros de 250 posiciones, según el diseño de registro de la AEAT (Orden EHA/3021/2007, con la
+ * redacción de la Orden HAC/1430/2025, que cambió la posición 132 del registro de tipo 2). Función pura: quien llama decide quién entra. Comprobado
+ * campo a campo contra el diseño vigente en el Sprint 5.22a; el fichero de prueba para el entorno de pruebas de la AEAT sale de
+ * scripts/modelo182-prueba-aeat.ts (guía en docs/GUIA_PRUEBA_MODELO_182_AEAT.md).
  */
 
 export const RECORD_LENGTH = 250;
@@ -29,17 +31,18 @@ export function declaredNature(taxId: string, kind: TaxIdKind): DeclaredNature {
 }
 
 /**
- * Recurrencia (posición 132): donó en los dos ejercicios anteriores, y cada uno por un importe igual o superior al del ejercicio anterior a
- * él. Los importes van del más antiguo al más reciente: `[año−3, año−2, año−1]`.
+ * Recurrencia (posición 132, redacción de la Orden HAC/1430/2025): donó a la misma entidad en los dos ejercicios anteriores, el importe del
+ * ejercicio que se declara es igual o superior al del anterior y el de este, igual o superior al del anterior a él. Los importes anteriores van
+ * del más antiguo al más reciente: `[año−2, año−1]`.
  */
-export function isRecurrentDonor([threeAgo, twoAgo, oneAgo]: readonly [number, number, number]): boolean {
-  return twoAgo > 0 && oneAgo > 0 && oneAgo >= twoAgo && twoAgo >= threeAgo;
+export function isRecurrentDonor(currentCents: number, [twoAgo, oneAgo]: readonly [number, number]): boolean {
+  return twoAgo > 0 && oneAgo > 0 && currentCents >= oneAgo && oneAgo >= twoAgo;
 }
 
 /**
  * Porcentaje de deducción (posiciones 79-83), en centésimas. En personas físicas se declara el de la parte que excede de 250 €; si no se
  * excede, el general. Personas jurídicas: 40 %, o 50 % con recurrencia. Las entidades en atribución de rentas siguen la escala de IRPF,
- * porque la renta se atribuye a sus miembros (a confirmar por la asesoría).
+ * porque la renta se atribuye a sus miembros (se confirma con la prueba en la AEAT, N18).
  */
 export function deductionPercent(nature: DeclaredNature, amountCents: number, recurrent: boolean): number {
   if (nature === 'J') return recurrent ? 5_000 : 4_000;
@@ -75,15 +78,24 @@ function assertRecord(record: string): string {
   return record;
 }
 
+/** Declaración normal, complementaria (solo los registros que faltaban) o sustitutiva (todos, y sustituye a una anterior). */
+export type Model182Kind = 'NORMAL' | 'COMPLEMENTARY' | 'SUBSTITUTE';
+
 export interface Model182Declarant {
   taxId: string;
   legalName: string;
   contactPhone: string;
+  /** Persona de contacto: «PRIMER APELLIDO SEGUNDO APELLIDO NOMBRE». */
   contactName: string;
   fiscalYear: number;
-  /** Número de justificante: 13 cifras que empiezan por 182. */
+  /** Número de justificante: 13 cifras que empiezan por 182 y no son todo ceros después. */
   declarationNumber: string;
+  kind: Model182Kind;
+  /** La declaración que se complementa o se sustituye (posiciones 123-135); solo en las que no son normales. */
+  previousDeclarationNumber?: string;
 }
+
+export { isDeclarationNumber } from './model182-number';
 
 export interface Model182Donor {
   taxId: string;
@@ -91,8 +103,8 @@ export interface Model182Donor {
   fullName: string;
   provinceCode: string;
   amountCents: number;
-  /** Importes del mismo donante a esta entidad en los tres ejercicios anteriores, del más antiguo al más reciente. */
-  previousYearsCents: readonly [number, number, number];
+  /** Importes del mismo donante a esta entidad en los dos ejercicios anteriores, del más antiguo al más reciente. */
+  previousYearsCents: readonly [number, number];
 }
 
 export function buildDeclarantRecord(declarant: Model182Declarant, donorCount: number, totalCents: number): string {
@@ -107,8 +119,9 @@ export function buildDeclarantRecord(declarant: Model182Declarant, donorCount: n
       numeric(declarant.contactPhone, 9),
       text(declarant.contactName, 40),
       numeric(declarant.declarationNumber, 13),
-      '  ', // Ni complementaria ni sustitutiva.
-      numeric(0, 13),
+      declarant.kind === 'COMPLEMENTARY' ? 'C' : ' ',
+      declarant.kind === 'SUBSTITUTE' ? 'S' : ' ',
+      declarant.kind === 'NORMAL' ? numeric(0, 13) : numeric(declarant.previousDeclarationNumber ?? '', 13),
       numeric(donorCount, 9),
       numeric(totalCents, 15),
       '1', // Entidad acogida al Título III de la Ley 49/2002.
@@ -120,7 +133,7 @@ export function buildDeclarantRecord(declarant: Model182Declarant, donorCount: n
 
 export function buildDonorRecord(declarant: Model182Declarant, donor: Model182Donor): string {
   const nature = declaredNature(donor.taxId, donor.kind);
-  const recurrent = isRecurrentDonor(donor.previousYearsCents);
+  const recurrent = isRecurrentDonor(donor.amountCents, donor.previousYearsCents);
   return assertRecord(
     [
       '2',
@@ -161,7 +174,11 @@ export interface Model182File {
 
 export function buildModel182File(declarant: Model182Declarant, donors: readonly Model182Donor[]): Model182File {
   if (!Number.isSafeInteger(declarant.fiscalYear) || declarant.fiscalYear < FIRST_SUPPORTED_YEAR) throw new Model182FormatError(`Ejercicio ${declarant.fiscalYear} no admitido.`);
-  if (!/^182\d{10}$/.test(declarant.declarationNumber)) throw new Model182FormatError('El número de justificante debe tener 13 cifras y empezar por 182.');
+  if (!isDeclarationNumber(declarant.declarationNumber)) throw new Model182FormatError('El número de justificante debe tener 13 cifras, empezar por 182 y no ser todo ceros después.');
+  if (declarant.kind === 'NORMAL' ? declarant.previousDeclarationNumber !== undefined : !isDeclarationNumber(declarant.previousDeclarationNumber ?? '')) {
+    throw new Model182FormatError('Una declaración complementaria o sustitutiva necesita el número de la anterior; una normal, no.');
+  }
+  if (declarant.previousDeclarationNumber === declarant.declarationNumber) throw new Model182FormatError('El número de justificante debe ser distinto del de la declaración anterior.');
   if (!/^\d{9}$/.test(declarant.contactPhone)) throw new Model182FormatError('El teléfono de contacto debe tener 9 cifras.');
   const declarantId = validateTaxId(declarant.taxId);
   if (!declarantId.valid) throw new Model182FormatError('El NIF de la entidad declarante no es válido.');

@@ -336,7 +336,7 @@ describe('celebración de una medalla nueva (Sprint 5.18a)', () => {
 
 describe('Modelo 182 (QA-REG02)', () => {
   it('sin la Ley 49/2002 verificada no hay descarga: explica qué reciben las familias', () => {
-    renderWithIntl(<Model182Card orgSlug="cervantes" verified={false} years={[2026, 2025]} defaultYear={2025} defaultPhone="" />);
+    renderWithIntl(<Model182Card orgSlug="cervantes" verified={false} years={[2026, 2025]} defaultYear={2025} defaultPhone="" defaultContactName="García Pérez Ana" />);
     expect(screen.getByText(/justificante nominativo de aportación, sin efectos fiscales/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Descargar el fichero/ })).toBeNull();
   });
@@ -344,7 +344,7 @@ describe('Modelo 182 (QA-REG02)', () => {
   it('con un teléfono que no son 9 cifras no llama al servidor, marca el campo y lleva el foco', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2026, 2025]} defaultYear={2025} defaultPhone="" />);
+    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2026, 2025]} defaultYear={2025} defaultPhone="" defaultContactName="García Pérez Ana" />);
     await userEvent.click(screen.getByRole('button', { name: /Descargar el fichero/ }));
     const phone = screen.getByLabelText('Teléfono de contacto');
     expect(fetchMock).not.toHaveBeenCalled();
@@ -357,34 +357,81 @@ describe('Modelo 182 (QA-REG02)', () => {
     const fetchMock = vi.fn(async () =>
       new Response('registro', {
         status: 200,
-        headers: { 'Content-Disposition': 'attachment; filename="modelo182-2025-cervantes.txt"', 'X-Korum-Donors': '12', 'X-Korum-Total-Cents': '345600', 'X-Korum-Excluded': '2', 'X-Korum-Excluded-Cents': '5000', 'X-Korum-Unresolved': '1', 'X-Korum-Unresolved-Cents': '2500' }
+        headers: { 'Content-Disposition': 'attachment; filename="modelo182-2026-1822026000001.txt"', 'X-Korum-Declaration-Number': '1822026000001', 'X-Korum-Donors': '12', 'X-Korum-Total-Cents': '345600', 'X-Korum-Excluded': '2', 'X-Korum-Excluded-Cents': '5000', 'X-Korum-Unresolved': '1', 'X-Korum-Unresolved-Cents': '2500' }
       })
     );
     vi.stubGlobal('fetch', fetchMock);
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() }));
-    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2026, 2025]} defaultYear={2025} defaultPhone="934128890" />);
+    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2026, 2025]} defaultYear={2025} defaultPhone="934128890" defaultContactName="García Pérez Ana" />);
     await userEvent.selectOptions(screen.getByLabelText('Ejercicio'), '2026');
     await userEvent.click(screen.getByRole('button', { name: /Descargar el fichero/ }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/panel/modelo-182');
-    expect(JSON.parse(init.body as string)).toEqual({ orgSlug: 'cervantes', fiscalYear: 2026, contactPhone: '934128890' });
+    expect(JSON.parse(init.body as string)).toEqual({ orgSlug: 'cervantes', fiscalYear: 2026, contactPhone: '934128890', contactName: 'García Pérez Ana', kind: 'NORMAL' });
     expect(await screen.findByText(/Fichero del ejercicio 2026 descargado: 12 personas declaradas por un total de 3.456,00 €/)).toBeInTheDocument();
     expect(screen.getByText(/Quedan fuera 2 aportaciones \(50,00 €\)/)).toBeInTheDocument();
-    expect(screen.getByText(/Incluye 1 donativo \(25,00 €\) de campañas que aún no se han resuelto/)).toBeInTheDocument();
+    expect(screen.getByText(/No entra 1 donativo \(25,00 €\) de campañas que aún no se han conseguido o están en suspenso/)).toBeInTheDocument();
+    expect(screen.getByText(/Número de justificante: 1822026000001/)).toBeInTheDocument();
+  });
+
+  it('una complementaria pide el número de la anterior antes de llamar al servidor y después lo envía (QA-FIS14)', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: false, error: 'DECLARED_CHANGED' }), { status: 409 }));
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2025]} defaultYear={2025} defaultPhone="934128890" defaultContactName="García Pérez Ana" />);
+    await userEvent.click(screen.getByRole('radio', { name: /Complementaria/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Descargar el fichero/ }));
+    const previous = screen.getByLabelText('Número de justificante de la declaración anterior');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(previous).toHaveAttribute('aria-invalid', 'true');
+    expect(previous).toHaveFocus();
+    await userEvent.type(previous, '1822025000001');
+    await userEvent.click(screen.getByRole('button', { name: /Descargar el fichero/ }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({ kind: 'COMPLEMENTARY', previousDeclarationNumber: '1822025000001' });
+    expect(await screen.findByText(/Presentad una sustitutiva/)).toBeInTheDocument();
+  });
+
+  it('la sustitutiva avisa de que anula y sustituye solo la declaración cuyo número se indica', async () => {
+    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2025]} defaultYear={2025} defaultPhone="934128890" defaultContactName="García Pérez Ana" />);
+    expect(screen.queryByText(/anula y sustituye por completo/)).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: /Sustitutiva/ }));
+    expect(screen.getByText(/La sustitutiva anula y sustituye por completo a la declaración cuyo número indicáis, y solo a esa/)).toBeInTheDocument();
+  });
+
+  it('al volver a la normal, el número de la anterior que quedó escrito ya no cuenta', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: false, error: 'NUMBER_USED' }), { status: 409 }));
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2025]} defaultYear={2025} defaultPhone="934128890" defaultContactName="García Pérez Ana" />);
+    await userEvent.click(screen.getByRole('radio', { name: /Complementaria/ }));
+    await userEvent.type(screen.getByLabelText('Número de justificante de la declaración anterior'), '1822025000003');
+    await userEvent.click(screen.getByRole('radio', { name: /Normal/ }));
+    await userEvent.type(screen.getByLabelText('Número de justificante (opcional)'), '1822025000003');
+    await userEvent.click(screen.getByRole('button', { name: /Descargar el fichero/ }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  });
+
+  it('sin persona de contacto no llama al servidor', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2025]} defaultYear={2025} defaultPhone="934128890" defaultContactName="" />);
+    await userEvent.click(screen.getByRole('button', { name: /Descargar el fichero/ }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Persona de contacto (apellidos y nombre)')).toHaveFocus();
   });
 
   it('cuenta aparte lo que no entra por estar su campaña devolviéndose o cancelada', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 200, headers: { 'Content-Disposition': 'attachment; filename="m.txt"', 'X-Korum-Donors': '1', 'X-Korum-Total-Cents': '1000', 'X-Korum-Returned': '3', 'X-Korum-Returned-Cents': '7500' } })));
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() }));
-    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2025]} defaultYear={2025} defaultPhone="934128890" />);
+    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2025]} defaultYear={2025} defaultPhone="934128890" defaultContactName="García Pérez Ana" />);
     await userEvent.click(screen.getByRole('button', { name: /Descargar el fichero/ }));
     expect(await screen.findByText(/Quedan fuera 3 donativos \(75,00 €\) de campañas que se están devolviendo o se cancelaron/)).toBeInTheDocument();
   });
 
   it('si el servidor dice que la Ley 49/2002 no está verificada lo anuncia', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: false, error: 'LEY49_NOT_VERIFIED' }), { status: 409 })));
-    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2025]} defaultYear={2025} defaultPhone="934128890" />);
+    renderWithIntl(<Model182Card orgSlug="cervantes" verified years={[2025]} defaultYear={2025} defaultPhone="934128890" defaultContactName="García Pérez Ana" />);
     await userEvent.click(screen.getByRole('button', { name: /Descargar el fichero/ }));
     expect(await screen.findByText('La Ley 49/2002 de la entidad aún no está verificada.')).toBeInTheDocument();
   });

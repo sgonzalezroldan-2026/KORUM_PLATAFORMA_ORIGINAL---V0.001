@@ -1,5 +1,5 @@
 import { inTransaction, type Db } from '@/lib/db';
-import { anonymizedMarker } from './erasure.service';
+import { anonymizedMarker, DECLARABLE_DONATION } from './erasure.service';
 import { daysBefore, fiscalCutoff, lastExpiredFiscalYear, RETENTION } from './retention-policy';
 
 /**
@@ -38,6 +38,35 @@ export async function purgeExpiredDonorData(db: Db, now: Date, limit: number): P
     data: { donorTaxIdEnc: null, donorTaxIdHmac: null, donorTaxIdKeyVersion: null, donorFullName: null, donorProvinceCode: null, guestEmail: null, canonicalEmail: null }
   });
   return count;
+}
+
+/**
+ * Datos fiscales que la supresión conservó porque la donación aún podía entrar en el Modelo 182 (un contracargo en disputa, una campaña sin conseguir) y que
+ * ya no pueden entrar: la disputa se perdió o la donación se devolvió (Sprint 5.22a; tabla de plazos §3.2). La supresión deja la donación sin email (ni de la
+ * cuenta ni de invitada), así que una fila de una entidad con la Ley 49/2002 acreditada, sin email, con NIF y que ya no es declarable solo puede ser eso. Se borran al momento, sin esperar a los 6 años.
+ */
+export async function purgeErasedNonDeclarableDonorData(db: Db, limit: number): Promise<number> {
+  const rows = await db.contribution.findMany({
+    where: { type: 'DONATION', guestEmail: null, canonicalEmail: null, organization: { ley49: true, ley49VerifiedAt: { not: null } }, OR: [{ donorTaxIdEnc: { not: null } }, { donorTaxIdHmac: { not: null } }, { donorFullName: { not: null } }], NOT: DECLARABLE_DONATION },
+    take: limit,
+    select: { id: true }
+  });
+  if (rows.length === 0) return 0;
+  const { count } = await db.contribution.updateMany({
+    where: { id: { in: rows.map((row) => row.id) } },
+    data: { donorTaxIdEnc: null, donorTaxIdHmac: null, donorTaxIdKeyVersion: null, donorFullName: null, donorProvinceCode: null }
+  });
+  return count;
+}
+
+/**
+ * Declaraciones del Modelo 182 guardadas de ejercicios vencidos (Sprint 5.22a; tabla de plazos §2): el HMAC del NIF de cada donante y su importe ya no
+ * sirven para preparar una complementaria. Se borran enteras: no son un asiento ni una factura.
+ */
+export async function purgeExpiredModel182Filings(db: Db, now: Date, limit: number): Promise<number> {
+  const rows = await db.model182Filing.findMany({ where: { fiscalYear: { lte: lastExpiredFiscalYear(now) } }, take: limit, select: { id: true } });
+  if (rows.length === 0) return 0;
+  return (await db.model182Filing.deleteMany({ where: { id: { in: rows.map((row) => row.id) } } })).count;
 }
 
 /** Firmas de ideas cerradas hace más de un año: dejan de apuntar a una persona, un dispositivo o una red. El recuento de votos no cambia. */

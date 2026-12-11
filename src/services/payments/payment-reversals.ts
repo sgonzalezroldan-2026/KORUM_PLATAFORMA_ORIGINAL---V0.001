@@ -104,7 +104,7 @@ export const isSettled = (payoutStatus: string | undefined): boolean => payoutHa
 export type ContributionRow = NonNullable<Awaited<ReturnType<typeof loadContribution>>>;
 
 function loadContribution(db: Db, where: { id: number } | { paycometOrder: string }) {
-  return db.contribution.findUnique({ where, include: { initiative: { select: { status: true, format: true, goalCents: true, closesAt: true, closedEarlyAt: true, ticketSubtype: true, voucherValidUntil: true, voucherCancelledAt: true, selfBoostCents: true, payout: { select: { status: true } }, resizePoll: { select: { status: true } } } } } });
+  return db.contribution.findUnique({ where, include: { initiative: { select: { status: true, format: true, goalCents: true, closesAt: true, closedEarlyAt: true, consolidatedAt: true, ticketSubtype: true, voucherValidUntil: true, voucherCancelledAt: true, selfBoostCents: true, payout: { select: { status: true } }, resizePoll: { select: { status: true } } } } } });
 }
 
 /** Bloquea la iniciativa del cobro y lo lee después: lo que se lea ya no puede cambiar hasta confirmar la transacción. */

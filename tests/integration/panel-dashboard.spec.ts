@@ -217,7 +217,7 @@ describe('Modelo 182 (QA-REG02)', () => {
     expect(rows[0]!.metadataJson).toMatchObject({ attempted: 'tax.model182_export', reason: 'SUPERADMIN_EXCLUDED' });
   });
 
-  it('una campaña que se devuelve o se canceló no se declara: se cuenta aparte; las sin resolver sí entran y se señalan', async () => {
+  it('una campaña que se devuelve o se canceló no se declara, ni una sin conseguir (decisión 28): se cuentan aparte; la conseguida entra', async () => {
     const organization = await createOrganization(db, { ley49: true, ley49VerifiedAt: new Date('2026-01-10'), cif: validCif(), legalName: 'AFA Devoluciones' });
     const user = await createUser(db, { twoFactorEnabled: true, name: 'Carla Puig' });
     await db.organizationMember.create({ data: { userId: user.id, organizationId: organization.id, role: 'DIRECTOR' } });
@@ -225,6 +225,7 @@ describe('Modelo 182 (QA-REG02)', () => {
     const refunding = await createInitiative(db, organization.id, { status: 'REFUNDING' });
     const cancelled = await createInitiative(db, organization.id, { status: 'CANCELLED' });
     const live = await createInitiative(db, organization.id, { status: 'FUNDRAISING' });
+    const reached = await createInitiative(db, organization.id, { status: 'CLOSED', consolidatedAt: new Date('2025-06-01T10:00:00Z') });
     const sealed = sealDonorTaxId('X1234567L', { keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET });
     const donation = (initiativeId: number, amountCents: number) =>
       db.contribution.create({
@@ -247,11 +248,12 @@ describe('Modelo 182 (QA-REG02)', () => {
     await donation(refunding.id, 10_000);
     await donation(cancelled.id, 5_000);
     await donation(live.id, 2_500);
+    await donation(reached.id, 4_000);
     const result = await exportModel182(db, TEST_KEYRING, actor, { organizationId: organization.id, fiscalYear: 2025, contactPhone: '934128890', contactName: 'Carla Puig' });
     expect(result.returned).toEqual({ contributions: 2, amountCents: 15_000 });
     expect(result.unresolved).toEqual({ contributions: 1, amountCents: 2_500 });
     expect(result.donorCount).toBe(1);
-    expect(result.totalCents).toBe(2_500);
+    expect(result.totalCents).toBe(4_000);
   });
 
   it('con la Ley 49/2002 verificada devuelve un fichero con registros de 250 posiciones', async () => {

@@ -4,10 +4,9 @@ import { getEnv } from '@/config/env';
 import { buildJobDeps } from '@/core/jobs/job-deps';
 import { CampaignPayoutError, type CampaignPayoutRejection } from '@/core/payouts/campaign-payout-rules';
 import { DoubleCheckNotAllowedError, type DoubleCheckBlock } from '@/core/security/double-check.service';
-import { getSessionActor } from '@/lib/auth/session';
 import { afterPayoutExecuted, dispatchOutboxSoon } from '@/lib/panel/outbox-soon';
+import { panelActionContext } from '@/lib/panel/panel-action-actor';
 import { getPrisma } from '@/lib/prisma';
-import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { retryCampaignPayout, type PayoutSettlement } from '@/services/payments/campaign-payout-settlement';
 import { requestCampaignPayout, requestPayoutSignature } from '@/services/payouts/campaign-payout.service';
@@ -26,12 +25,11 @@ type Db = ReturnType<typeof getPrisma>;
 
 async function run(orgSlug: string, operation: (context: { actor: SessionActor; organizationId: string }, db: Db) => Promise<PayoutActionResult>): Promise<PayoutActionResult> {
   const db = getPrisma();
-  const organizationId = await findOrganizationIdBySlug(db, orgSlug.slice(0, 64));
-  if (!organizationId) return { status: 'ERROR', reason: 'FORBIDDEN' };
-  const actor = await getSessionActor();
-  if (actor.kind !== 'user' || actor.secondFactor !== true) return { status: 'ERROR', reason: 'FORBIDDEN' };
+  // Sin el segundo factor no se opera, y el rechazo queda en la auditoría (N66).
+  const context = await panelActionContext(db, orgSlug, 'panel.campaign_payouts');
+  if (!context) return { status: 'ERROR', reason: 'FORBIDDEN' };
   try {
-    return await operation({ actor, organizationId }, db);
+    return await operation(context, db);
   } catch (error) {
     if (error instanceof CampaignPayoutError) return { status: 'ERROR', reason: error.reason };
     if (error instanceof DoubleCheckNotAllowedError) return { status: 'ERROR', reason: error.reason };

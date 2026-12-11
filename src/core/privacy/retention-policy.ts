@@ -6,6 +6,8 @@
  * Los de «6 años desde el cierre del ejercicio» se cuentan por años naturales (tabla §2, regla 1): un dato de 2026 vence el 1 de enero de 2033.
  */
 
+import { madridIsoDate, startOfDayInMadrid } from '@/core/studio/madrid-dates';
+
 const DAY_MS = 86_400_000;
 
 export const RETENTION = {
@@ -74,14 +76,23 @@ export const RETENTION = {
 export const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * DAY_MS);
 export const daysAfter = (from: Date, days: number) => new Date(from.getTime() + days * DAY_MS);
 
-/** Último ejercicio cuyos datos fiscales ya han vencido: con `now` en 2027, el 2020. */
-export const lastExpiredFiscalYear = (now: Date) => now.getUTCFullYear() - RETENTION.fiscalYears - 1;
+/** Año natural de un instante en la hora de España: el ejercicio de una factura o de un donativo (N49, Sprint 5.22a). */
+export const madridYear = (at: Date): number => Number(madridIsoDate(at).slice(0, 4));
 
-/** 1 de enero (UTC) del primer año que aún se conserva: lo anterior a esta fecha ha vencido. */
-export const fiscalCutoff = (now: Date, years: number) => new Date(Date.UTC(now.getUTCFullYear() - years, 0, 1));
+/** Medianoche del 1 de enero de `year` en España: donde empieza un ejercicio. */
+const startOfMadridYear = (year: number): Date => startOfDayInMadrid(`${String(year).padStart(4, '0')}-01-01`) as Date;
 
-/** Hasta cuándo se conserva lo que vale «6 años desde el cierre del ejercicio» de `from`: un dato de 2026 se conserva hasta el 1 de enero de 2033. */
-export const fiscalRetainUntil = (from: Date, years: number = RETENTION.fiscalYears) => new Date(Date.UTC(from.getUTCFullYear() + years + 1, 0, 1));
+/** Último ejercicio cuyos datos fiscales ya han vencido: con `now` en 2027 (hora de España), el 2020. */
+export const lastExpiredFiscalYear = (now: Date) => madridYear(now) - RETENTION.fiscalYears - 1;
+
+/**
+ * 1 de enero a las 00:00 de España del primer año que aún se conserva: lo anterior a ese instante ha vencido. El ejercicio se cuenta en la hora de España, como
+ * el de las facturas y los donativos (N49, Sprint 5.22a): lo ocurrido entre las 00:00 y la 01:00 del 1 de enero ya es del año nuevo y no vence un año antes.
+ */
+export const fiscalCutoff = (now: Date, years: number) => startOfMadridYear(madridYear(now) - years);
+
+/** Hasta cuándo se conserva lo que vale «6 años desde el cierre del ejercicio» de `from`: un dato de 2026 se conserva hasta el 1 de enero de 2033 a las 00:00 de España. */
+export const fiscalRetainUntil = (from: Date, years: number = RETENTION.fiscalYears) => startOfMadridYear(madridYear(from) + years + 1);
 
 /** «Mientras dure la relación y 6 años más» (§3.9), contado desde `from`: 6 años naturales exactos. */
 export function yearsAfter(from: Date, years: number): Date {

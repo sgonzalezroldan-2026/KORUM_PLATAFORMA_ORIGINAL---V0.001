@@ -392,7 +392,7 @@
       "title": "Thank you for chipping in!",
       "body": "We have received your contribution of {amount} to “{initiative}”, from {organization}.",
       "guarantee": "The money is held by Paycomet until the goal is reached. If the initiative does not succeed, we refund 100% of what you paid to the same payment method.",
-      "fiscalCertificate": "If you provided your tax ID, the part donated to the organisation will be included in your donation tax certificate (Spanish Law 49/2002), which you can download in January. The voluntary contribution to KORUM does not count towards the certificate.",
+      "fiscalCertificate": "If you provided your tax ID, the part donated to the organisation will be included in your donation tax certificate (Spanish Law 49/2002) once the campaign succeeds, and it will count in the year in which it succeeds. We will let you know in January so you can download it. The voluntary contribution to KORUM does not count towards the certificate.",
       "fiscalReceipt": "Keep this email: it works as a personalised proof of your contribution.",
       "contribution": "Contribution",
       "voluntary": "Voluntary contribution to KORUM",
@@ -799,7 +799,7 @@
         "preheader": "This month it went to “{initiative}”.",
         "title": "You’re adding up again this month!",
         "body": "We have charged your monthly pledge of {amount} and all of it went to “{initiative}”, run by {organization}.",
-        "fiscalCertificate": "If you gave your tax ID when you set it up, each donated month will be included in your donation tax certificate (Spanish Law 49/2002), available to download in January. The Piggy Bank handling fee does not count towards the certificate.",
+        "fiscalCertificate": "If you gave your tax ID when you set it up, each donated month will be included in your donation tax certificate (Spanish Law 49/2002) once its campaign succeeds, and it will count in the year in which it succeeds. We will let you know in January so you can download it. The Piggy Bank handling fee does not count towards the certificate.",
         "welcome": "You can pause or cancel your contribution whenever you like. If you cancel it before {date}, we refund the handling fee charged; your donation stays in its campaign and you get it back if that campaign does not succeed."
       },
       "skipped": {
@@ -2665,7 +2665,7 @@
               },
               {
                 "q": "Will I receive a tax certificate?",
-                "a": "Only if the organisation has its Law 49/2002 status accredited. Otherwise you receive a named contribution receipt."
+                "a": "Only if the organisation has its Law 49/2002 status accredited, and once the campaign succeeds: your donation counts in the year in which it succeeds. Otherwise you receive a named contribution receipt."
               },
               {
                 "q": "What does a sponsoring business receive?",
@@ -3425,18 +3425,39 @@
     },
     "model182": {
       "title": "Form 182 (donations)",
-      "intro": "File to submit to the Tax Agency with the year’s completed, non-refunded donations. Tickets and top-ups never count.",
+      "intro": "File to submit to the Tax Agency with the donations that count in the tax year: those from campaigns that succeeded in it and business donations charged in it. Tickets and vouchers never count.",
       "year": "Tax year",
       "phone": "Contact phone",
-      "phoneHint": "Nine digits: it will appear as the contact in the file. The contact name is the one on your account.",
+      "contactName": "Contact person (surnames and first name)",
+      "contactHint": "The phone number (9 digits) and the contact person, with first surname, second surname and first name, go in the file you submit to the Tax Agency. By default, the name on your account.",
+      "kindLegend": "Type of return",
+      "kind": {
+        "NORMAL": {
+          "label": "Standard.",
+          "hint": "The first one for the tax year."
+        },
+        "COMPLEMENTARY": {
+          "label": "Supplementary.",
+          "hint": "Only the people missing from a return you already generated here, without repeating those already in it or in its supplementary returns. If you downloaded a supplementary return and did not file it, file a replacement return."
+        },
+        "SUBSTITUTE": {
+          "label": "Replacement.",
+          "hint": "Everyone: it fully replaces an earlier return."
+        }
+      },
+      "previousNumber": "Receipt number of the earlier return",
+      "ownNumber": "Receipt number (optional)",
+      "ownNumberHint": "13 digits starting with 182. If you leave it empty, the next free one for the tax year is used.",
+      "substituteWarning": "The replacement return cancels and fully replaces the return whose number you enter, and only that one. Ask your tax adviser if you are unsure.",
       "download": "Download the file",
       "downloading": "Preparing the file…",
       "notVerified": "Your organisation has not proven its Law 49/2002 status, so families receive a named proof of contribution with no tax effect, and there is no Form 182 to submit. If you prove it, this download is switched on.",
       "result": {
         "done": "File for {year} downloaded: {donors, plural, one {# person declared} other {# people declared}} for a total of {total}.",
         "excluded": "{count, plural, one {# contribution is left out} other {# contributions are left out}} ({amount}) for lacking a valid tax ID, name or province: those people cannot be declared.",
-        "unresolved": "{count, plural, one {Includes # donation} other {Includes # donations}} ({amount}) from campaigns not yet resolved. If one ends up being refunded, check with your tax adviser before submitting the file.",
-        "returned": "{count, plural, one {# donation is left out} other {# donations are left out}} ({amount}) from campaigns being refunded or cancelled: that money is not a donation and is not declared."
+        "unresolved": "{count, plural, one {# donation is not included} other {# donations are not included}} ({amount}) from campaigns that have not succeeded yet or are on hold: they will count in the tax year in which they succeed.",
+        "returned": "{count, plural, one {# donation is left out} other {# donations are left out}} ({amount}) from campaigns being refunded or cancelled: that money is not a donation and is not declared.",
+        "number": "Receipt number: {number}. You will need it if you later submit a supplementary or replacement return."
       },
       "errors": {
         "PHONE_INVALID": "Enter a 9-digit phone number.",
@@ -3444,7 +3465,15 @@
         "DECLARANT_INCOMPLETE": "The organisation’s tax ID is missing.",
         "FORMAT": "The file could not be generated with this data. Check the phone number and try again.",
         "FORBIDDEN": "You do not have permission to download this file.",
-        "GENERIC": "It could not be downloaded. Try again in a few seconds."
+        "GENERIC": "It could not be downloaded. Try again in a few seconds.",
+        "CONTACT_NAME_INVALID": "Enter the surnames and first name of the contact person.",
+        "PREVIOUS_INVALID": "Enter the receipt number of the earlier return: 13 digits starting with 182.",
+        "NUMBER_INVALID": "The receipt number must have 13 digits, start with 182 and differ from that of the earlier return.",
+        "PREVIOUS_UNKNOWN": "That return was not generated here for this tax year, so we do not know who was in it. Submit a replacement return, which includes everyone.",
+        "PREVIOUS_SUPERSEDED": "That return has already been replaced by another one: file a supplementary return to the replacement return, with its number.",
+        "DECLARED_CHANGED": "Since that return, the amount of someone already in it has changed, or they are no longer declared: a supplementary return does not fix that. Submit a replacement return.",
+        "NOTHING_TO_ADD": "Nobody is missing from that return: there is nothing to add.",
+        "NUMBER_USED": "That receipt number has already been used this tax year. Leave the field empty to get the next free one."
       }
     },
     "approvals": {
@@ -10404,7 +10433,7 @@
         "amount": "Amount donated",
         "date": "Date of the donation",
         "whole": "100% of this amount ({amount}) goes to the organisation in full. KORUM’s management fee and its VAT are charged separately and appear on the invoice.",
-        "certificateText": "{entity} certifies that it has received this donation, which is irrevocable, and that it is one of the organisations eligible for patronage under article 16 of Law 49/2002. It is issued for the purposes of article 24 of that law.",
+        "certificateText": "{entity}{hasTaxId, select, yes {, tax ID {taxId},} other {,}} one of the organisations eligible for patronage under article 16 of Spain’s Law 49/2002, certifies that it has received this cash donation irrevocably, without prejudice to the mandatory civil-law rules on the revocation of donations, and that it will use it for “{destination}” in pursuit of its purposes.",
         "receiptText": "This receipt confirms your donation to {entity}. It is not a tax certificate: the organisation has not accredited the Law 49/2002 regime.",
         "destinationEntity": "{entity} campaigns and activities",
         "receiptReturnedText": "This donation was refunded: the document is kept only as a record and is not a tax certificate."
@@ -10566,7 +10595,7 @@
         },
         "fiscal": {
           "q": "Do I get a tax certificate for my donation?",
-          "a": "It depends on the organisation. If it falls under Law 49/2002 and has proven it, you receive a donation certificate (we need your tax ID, which is optional). If not, you receive a named contribution receipt with no tax effect. Tickets never give a certificate."
+          "a": "It depends on the organisation. If it falls under Law 49/2002 and has proven it, you receive a donation certificate once the campaign succeeds (we need your tax ID, which is optional), and your donation counts in the year in which it succeeds. If not, you receive a named contribution receipt with no tax effect. Tickets never give a certificate."
         },
         "ideas": {
           "q": "Is my proposal in the ideas box anonymous?",
@@ -11045,14 +11074,14 @@
     },
     "documents": {
       "metaTitle": "Certificates and receipts",
-      "summary": "{count, plural, one {You have # donation with a document} other {You have # donations with a document}}: tax certificate or receipt, ready to print.",
+      "summary": "{count, plural, one {You have # donation with a document} other {You have # donations with a document}}: tax certificate or receipt. Certificates appear when the campaign succeeds.",
       "none": "When you make a donation, its tax certificate or receipt will be here. Tickets and vouchers don’t come with a donation document.",
       "open": "View certificates and receipts",
       "openOne": "View document",
       "back": "Back to My account",
       "backToList": "Back to certificates and receipts",
       "title": "Certificates and receipts",
-      "intro": "One per donation. The tax certificate is for your income tax return if the organisation is under Spain’s Law 49/2002 and you gave your tax ID when contributing; otherwise you get a named receipt, with no tax effect. Tickets don’t come with a donation document.",
+      "intro": "One per donation. The tax certificate is for your income tax return if the organisation is under Spain’s Law 49/2002 and you gave your tax ID when donating: it becomes available when the campaign succeeds and counts in the tax year in which it succeeds. Otherwise, from the moment you pay you have a named receipt, with no tax effect. Tickets do not come with a donation document.",
       "year": "Tax year {year}",
       "line": "{initiative} · {date}",
       "kind": {
@@ -11063,7 +11092,6 @@
       "emptyText": "When you make a donation, its tax certificate or receipt will be here.",
       "sheet": {
         "platform": "Issued through KORUM, a technology platform",
-        "draft": "DRAFT · Wording pending review by the tax adviser. Not yet valid.",
         "certificateTitle": "Donation certificate",
         "receiptTitle": "Named contribution receipt",
         "reference": "Reference",
@@ -11074,16 +11102,28 @@
         "donorTaxId": "Donor tax ID",
         "province": "Province code",
         "initiative": "Initiative",
+        "votedProject": "Project voted for",
         "amount": "Amount donated",
         "date": "Date",
+        "consolidatedAt": "Campaign succeeded on",
         "fiscalYear": "Tax year",
-        "certificateText": "The organisation, under the tax regime of Spain’s Law 49/2002, certifies that it has received this donation irrevocably.",
+        "certificateText": "{entity}{hasTaxId, select, yes {, tax ID {taxId},} other {,}} one of the organisations eligible for patronage under article 16 of Spain’s Law 49/2002, certifies that it has received this cash donation irrevocably, without prejudice to the mandatory civil-law rules on the revocation of donations, and that it will use it for “{destination}” in pursuit of its purposes.",
         "receiptText": "Receipt for the contribution received by the organisation. It has no tax effect: the organisation is not under Law 49/2002 or no tax ID was given when contributing.",
         "guaranteeNote": "Your voluntary contribution to KORUM, if you made one, is not part of the donation and does not appear on this document.",
         "print": "Print or save as PDF"
       },
       "maskedTaxId": "Your tax ID is hidden. To see it in full and print the certificate, confirm it’s you.",
-      "revealTaxId": "Show the full tax ID"
+      "revealTaxId": "Show the full tax ID",
+      "state": {
+        "PENDING": "Certificate pending: it will be here once the campaign succeeds, and it will count in the tax year in which it succeeds.",
+        "SUSPENDED": "Certificate on hold: the campaign had succeeded, but a payment that was refunded or disputed took it below its goal. It will be here if the campaign succeeds again.",
+        "RETURNED": "There will be no certificate: what you gave to this campaign is being returned to your original payment method."
+      },
+      "stateTitle": {
+        "PENDING": "Your tax certificate is not available yet",
+        "SUSPENDED": "Your tax certificate is on hold",
+        "RETURNED": "What you gave to this campaign is being returned"
+      }
     },
     "privacy": {
       "title": "Privacy and your data",

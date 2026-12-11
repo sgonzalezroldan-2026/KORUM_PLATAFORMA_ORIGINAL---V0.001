@@ -20,6 +20,84 @@
 
 ## Entradas
 
+### Sprint 5.22a — Donativos y Modelo 182 (N18, N49, N66) · 2026-12-11 · terminado (N18, a falta de la prueba en la AEAT)
+
+- **Inicio:** 2026-12-11 14:07 (hora de España). Estimada en la ficha en 3–5 h: freno al doble, a las 00:07 (Regla 04 §4, Puerta 5.5).
+- **Modelo y esfuerzo:** Claude Opus 5.5 · alto (el recomendado).
+- **Decisiones del promotor al empezar (2026-12-11):**
+  - el Sprint 5.22 se parte: el **5.22a** (certificado, Modelo 182, N49 y N66) y el **5.22b** (colegios con ánimo de lucro, N17);
+  - una campaña se consigue, para el certificado y para el año en que cuenta el donativo, **al cerrarse con la meta** (en su fecha o antes, si la entidad la cierra con su firma; o al cerrarse la votación de un redimensionamiento), no al llegar a la meta;
+  - el texto del certificado con las menciones del art. 24 de la Ley 49/2002 queda **validado** y se quita la marca «BORRADOR»;
+  - el promotor sube el fichero de prueba al entorno de pruebas de la Agencia Tributaria con su certificado digital al final del sprint;
+  - un donativo contracargado y después ganado en la disputa **vuelve a contar** (N36).
+- **Qué se ha hecho:**
+  - **Campaña conseguida (decisión 28):** `Initiative.consolidatedAt` (migración `20270101090400_donation_consolidation`, que rellena lo ya cerrado) y `src/core/tax/donation-consolidation.ts`. Se guarda en la transacción del cierre: en su fecha (`closeReachedCampaign`, con `closesAt` si es anterior al momento en que corre la tarea), antes si la entidad la cierra con su firma, con el Auto-Impulso (`closeWithSelfBoost`) o al cerrarse la votación de un redimensionamiento (`resize-close.ts`). Reescribe `Contribution.fiscalYear` de sus donaciones al año de ese instante en la hora de España. Una campaña que un contracargo reabre conserva la fecha y sus certificados quedan **en suspenso**; al volver a cerrarse en su fecha conserva el año y, tras una votación, cuenta en el de la votación (si ese ejercicio ya se presentó, toca una sustitutiva). La semilla consolida lo ya conseguido (`seedConsolidations`).
+  - **Certificado en *Mi cuenta*:** disponible solo con la campaña conseguida; si no, «pendiente» o «en suspenso», sin descifrar el NIF. Texto **validado** (L-028), sin «BORRADOR», con el destino (la campaña o «campaña · proyecto votado») y la fecha en que se consiguió; el mismo texto en el certificado del comercio. Los textos que prometían el certificado desde el pago (preguntas frecuentes, ayuda del portal, recibo y cobro de Mi Hucha) dicen ahora que llega cuando la campaña se consigue, en es, ca y en.
+  - **N36:** un contracargo con el caso ganado vuelve a contar para el certificado y el Modelo 182, de una familia o de un comercio (`KEPT_OR_WON_WHERE`); la supresión conserva sus datos mientras el caso sigue abierto.
+  - **Modelo 182 (decisión 46, N18):** comprobado campo a campo contra el diseño vigente (Orden EHA/3021/2007 con la Orden HAC/1430/2025). Recurrencia corregida (N ≥ N-1 ≥ N-2, los dos anteriores mayores que 0). Solo entra lo de campañas conseguidas; lo demás se cuenta aparte en la tarjeta. **Cada fichero lleva su número de justificante** (el siguiente libre del ejercicio, con la fila de la entidad bloqueada, o el que escriba la entidad, sin repetir) y queda guardado (`Model182Filing`, migración `20270101090410_model182_filings`: tipo, número, número anterior y, por donante, el HMAC del NIF y el importe; se borra a los 6 años del cierre del ejercicio, tabla de plazos). **Complementaria** (solo los donantes que faltaban respecto a lo ya descargado) y **sustitutiva** (todos), con las posiciones 121, 122 y 123-135. Persona de contacto editable, por defecto el nombre de la cuenta (L-030). Auditoría `tax.model182_exported` con el tipo y los números, sin HMAC.
+  - **Fichero de prueba de la AEAT:** `scripts/modelo182-prueba-aeat.ts` genera, con el mismo código del panel, un caso de cada tipo (F hasta 250 €, F de más de 250 € recurrente, J y E) con el NIF del declarante como argumento, y se niega a escribirlo dentro del repositorio. Guía para el promotor: [GUIA_PRUEBA_MODELO_182_AEAT.md](GUIA_PRUEBA_MODELO_182_AEAT.md).
+  - **N49:** los plazos «6 años desde el cierre del ejercicio» cortan el 1 de enero a las 00:00 de España (`madridYear`, `fiscalCutoff`, `fiscalRetainUntil`).
+  - **N66:** las acciones del panel siguen exigiendo el segundo factor, ahora con un ayudante común que anota el rechazo (`panelActorOrDeny`, `tenant.access_denied` con `SECOND_FACTOR_REQUIRED`).
+  - Documentos: CUMPLIMIENTO (decisiones 28 y 46; L-028, L-030, L-031 y L-032), Regla 02 §9, skill fiscal §4 (con `.claude/` regenerado), tabla de plazos, README legal, registro (N36, N49 y N66 hechos; N18 a falta de la prueba en la AEAT) y QA (QA-FIS13 y QA-FIS14).
+- **Límites anotados:** lo guardado de cada fichero es lo **descargado**, no lo presentado: si la entidad descarga y no presenta, la complementaria se calcula igual contra esa descarga (puede escribir su número anterior o hacer una sustitutiva).
+- **Revisión (primera vuelta):**
+  - `korum-legal-fiscal-prereviewer`: **APROBADO** a la primera.
+  - `fintech-escrow-auditor`: 1 GRAVE (una segunda complementaria que citaba la normal volvía a declarar a quien ya iba en la primera complementaria) y 1 LEVE (un contracargo ganado tras devolver la gestión de Mi Hucha no volvía a contar). Corregidos: lo ya declarado es la unión de toda la «familia» de la declaración (la normal o la sustitutiva de la que cuelga y todas sus complementarias); citar una declaración ya sustituida se rechaza (`PREVIOUS_SUPERSEDED`); el número anterior no se reutiliza como automático. **APROBADO** en una vuelta intermedia.
+  - `antifraud-legal-guardian`: 2 GRAVE (el mismo de la complementaria y el NIF de una persona que pidió la supresión se conservaba tras perderse la disputa de su contracargo). Corregidos con la nueva purga `purgeErasedNonDeclarableDonorData` (paso `erasedDonorData` de `DATA_RETENTION_PURGE`, con su fila en la tabla de plazos). **APROBADO** en una vuelta intermedia. Sus observaciones: el texto «la campaña no se ha conseguido» del certificado que no habrá no era exacto para una campaña que KORUM devuelve tras conseguirse (cambiado a «lo aportado a esta campaña se devuelve», en es, ca y en); N126 y N127 al registro, para la SESIÓN A1.
+  - `/code-review xhigh`: sus puntos, corregidos (el estado nuevo `RETURNED` del certificado y del Modelo 182 para lo que se está devolviendo, el relleno de la migración con el cierre anticipado y la votación, comentarios). `/security-review`: sin vulnerabilidades.
+- **Puerta 4 (antes de la pasada final):**
+  - E2E completa: 652 pasan y 8 fallan, 3 pruebas en escritorio y móvil, todas por expectativas anteriores al sprint. Corregidas:
+    - el nombre del fichero lleva ahora el número de justificante;
+    - «BORRADOR» ya no sale;
+    - el certificado del comercio cita el artículo 16 y no el 24;
+    - la etiqueta «Ejercicio» también aparece en las explicaciones de los tipos, así que el desplegable se busca por su papel.
+  - Las tres pruebas, repetidas solas, pasan.
+  - Recorrido manual con el MCP de Playwright a 430 y 1440 px:
+    - certificados en *Mi cuenta* de una campaña conseguida, una recaudando y una devolviéndose;
+    - tarjeta del Modelo 182: normal, sustitutiva sin número anterior (error en su campo), complementaria sin nadie nuevo, sustitutiva y complementaria de una declaración ya sustituida.
+  - Arreglado en el recorrido: el círculo de «Complementaria» se encogía con su texto largo (`shrink-0`) y el aviso del intento anterior seguía a la vista al cambiar de tipo.
+- **CI de GitHub:** las últimas ejecuciones de `CI` en `main` están en verde; nada que arreglar.
+- **Pasadas finales:**
+  1. **Primera (17:10):**
+     - Puerta 1 y unitarias (2.920), integración completa (1.593 de 1.593) y E2E completa (660 pasan, 0 fallos).
+     - `antifraud-legal-guardian`: **APROBADO**, sin hallazgos. Sus observaciones van a N128 y N129.
+     - `korum-legal-fiscal-prereviewer`: **APROBADO** con 3 LEVE, corregidos y confirmados en una vuelta intermedia:
+       - el resumen de *Mi cuenta* ya no dice «listo para imprimir»;
+       - «recargas» pasa a «vales» en la tarjeta del 182;
+       - N18 tiene destino (6.1) y la decisión 46 dice que falta la validación en la AEAT.
+       - Además, la guía de la AEAT ordena la prueba de la sustitutiva.
+     - Primer `fintech-escrow-auditor` (cuentas): **APROBADO** con 1 LEVE (el certificado en suspenso solo hablaba de un pago disputado, y también lo reabre una devolución), corregido y confirmado. Sus observaciones van a N130.
+     - Segundo `fintech-escrow-auditor` (casos raros): **RECHAZADO**, con 1 GRAVE y 1 LEVE:
+       - GRAVE: un cobro que el banco confirmó antes del cierre pero se asienta después quedaba con el ejercicio del pago y no con el de la campaña conseguida. Ahora toma el de la consolidación (`chargedDonationFiscalYear`), con su prueba de integración en el cambio de año.
+       - LEVE: un número citado como declaración anterior podía volver a asignarse solo. Ahora se reserva, con su prueba.
+     - Nivel 2: 7 suites de integración del área, 95 de 95.
+  2. **Segunda (17:30), solo financiera (Regla 04, Puerta 5.4):**
+     - Puerta 1 y unitarias (2.920), integración completa (1.595 de 1.595) y E2E completa sobre la compilación de producción (660 pasan, 0 fallos).
+     - Un `fintech-escrow-auditor` nuevo: **APROBADO**, sin hallazgos.
+     - `/code-review xhigh`, solo sobre la corrección del GRAVE. Sus puntos se corrigieron:
+       - los números de justificante ya usados o citados se cuentan en todos los ejercicios, así que un número escrito a mano con el año de otro ejercicio no se repite al llegar ese ejercicio;
+       - la auditoría de una normal ya no guarda un número anterior;
+       - el texto del certificado en suspenso ya no promete que «volverá»;
+       - la prueba se amplió.
+     - Ese arreglo hizo que el primer número automático de un ejercicio nuevo saltara de más (empezaba a contar con los de otros años). Lo vio la integración del área y se corrigió, con su prueba unitaria.
+     - Nivel 2, ya con el código final: Puerta 1, unitarias y las 7 suites de integración que tocan el Modelo 182 o la campaña conseguida (93 de 93). Después, una compilación de producción nueva y la E2E de las 10 pruebas del área en escritorio y móvil (Modelo 182, certificados, *Mi cuenta*, comercios, vales, auditoría, baja e intrusión): 66 de 66.
+     - Lo demás del `/code-review` es anterior al sprint o menor: va a N131 (5.22b).
+     - Un `fintech-escrow-auditor` nuevo confirmó estos arreglos: **APROBADO**, sin hallazgos. Sus tres observaciones también van a N131.
+- **Puertas** (última pasada final completa, la segunda, con los arreglos posteriores repetidos por nivel):
+  - P1 ✅: invariantes (0 violaciones), `typecheck`, `lint` y `.claude/` sincronizado.
+  - P2 ✅: `test:unit` 131 archivos, 2.920 pruebas (1 saltada); `test:integration` 92 archivos, 1.595 pruebas, y después, con el código final, las 7 suites del área (93 de 93).
+  - P3 ✅: `korum-legal-fiscal-prereviewer`, `antifraud-legal-guardian` y `fintech-escrow-auditor`, **APROBADO**; `/code-review xhigh` dos veces (la primera revisión y la corrección del GRAVE) y `/security-review` sin vulnerabilidades.
+  - P4 ✅: E2E completa sobre la compilación de producción (`CI=1`), escritorio y móvil con axe: 660 pasan, 46 saltadas y 0 fallos (antes de los últimos arreglos del `/code-review`; después, con una compilación nueva, las 10 pruebas del área: 66 de 66); recorrido manual con el MCP de Playwright a 430 y 1440 px (certificados en *Mi cuenta* y tarjeta del Modelo 182), sin errores de consola.
+  - P5 ✅: 2 pasadas finales de 3, todo lo encontrado corregido y confirmado.
+- **CI de GitHub (Regla 04 §5.4):** las últimas ejecuciones de `CI` en `main` (hasta `700f894`, la SESIÓN M1), en verde. Nada que arreglar.
+- **Duración:** estimada en 3–5 h; la real, 4 h 20 min (14:07–18:27), dentro de lo previsto.
+- **Consumo** (`node scripts/medir-consumo-sesion.mjs` a las 18:27, estimación a precio de la API): **116,08 $**, de los que la sesión principal son 44,04 $ y el asesor 4,78 $. Los agentes: `general-purpose` 24,46 $ en 4 lanzamientos; `fintech-escrow-auditor` 22,13 $ en 5; `antifraud-legal-guardian` 11,26 $ en 2; `korum-legal-fiscal-prereviewer` 9,42 $ en 2. Hubo 4 resúmenes automáticos de la conversación.
+- **Pendiente / deuda:**
+  - **Tarea del promotor:** subir al entorno de pruebas de la Agencia Tributaria los tres ficheros de la [guía](GUIA_PRUEBA_MODELO_182_AEAT.md): la normal, la complementaria y la sustitutiva. N18 sigue abierto hasta entonces. **El promotor la hará justo antes del 6.1** (2026-12-11): el plan lo recuerda al abrir el 6.1.
+  - **Al 5.22b:** N130 y N131. En N130 el promotor decidió el 2026-12-11 que una campaña que se consigue por votación cuente en el año de la **hora de cierre de la votación**, como el cierre en su fecha (opción B, recomendada), y no en el del momento en que corre la tarea.
+  - N127 y N128 a la SESIÓN A1; N129 al 6.1.
+- **Siguiente:** el **Sprint 5.22b · Colegios con ánimo de lucro (N17)** · Claude Opus 5.5 · esfuerzo alto · 3–4 h. Al abrirlo se decide con el promotor cómo se distingue un colegio con ánimo de lucro de uno sin él. El plan queda con **117 entradas: 93 hechas y 24 por hacer**. La próxima pasada de pulido toca tras el Sprint 5.24a.
+
 ### SESIÓN M1 — Mensaje, público y búsquedas · 2026-12-11 · terminada (las opiniones de personas reales, al abrir la SESIÓN V1)
 
 - **Inicio:** 2026-12-11 11:41 (hora de España; al abrir la entrada se anotó 10:41, que era la hora UTC). Estimada en la ficha en 3–4 h: freno al doble, a las 19:41 (Regla 04 §4, Puerta 5.5).

@@ -70,6 +70,8 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
   // (`contactPhone` es de esa persona: nunca se le enseña a la cofirma).
   const isDirector = memberships.some((membership) => membership.role === 'DIRECTOR');
   const defaultPhone = normalizeContactPhone(org.phone ?? (isDirector ? (org.contactPhone ?? '') : ''));
+  // La persona de contacto del Modelo 182 es, por defecto, quien lo descarga (Sprint 5.22a): se puede cambiar en la tarjeta.
+  const defaultContactName = isSigner && actor.kind === 'user' ? ((await getPrisma().user.findUnique({ where: { id: actor.userId }, select: { name: true } }))?.name ?? '') : '';
   // Bienvenida tras el alta (heredado del 3.2): solo con la marca que añade el alta y mientras no haya ninguna campaña.
   const welcome = bienvenida === '1' && initiatives.length === 0;
 
@@ -116,7 +118,7 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
         canCloseEarly={memberships.some((membership) => membership.role === 'DIRECTOR' || membership.role === 'COSIGNER')}
       />
 
-      {isSigner ? <Model182Card orgSlug={org.slug} verified={org.ley49 && org.ley49VerifiedAt !== null} years={years} defaultYear={defaultYear} defaultPhone={defaultPhone} /> : null}
+      {isSigner ? <Model182Card orgSlug={org.slug} verified={org.ley49 && org.ley49VerifiedAt !== null} years={years} defaultYear={defaultYear} defaultPhone={defaultPhone} defaultContactName={defaultContactName} /> : null}
     </div>
   );
 }

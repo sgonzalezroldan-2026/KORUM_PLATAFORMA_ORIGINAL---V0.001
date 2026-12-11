@@ -2,7 +2,9 @@ import { alertOverduePrivacyRequests, eraseUnresponsiveAccounts, noticeInactiveA
 import {
   anonymizeOldIdeaSignatures,
   anonymizeOldResizeVotes,
+  purgeErasedNonDeclarableDonorData,
   purgeExpiredDonorData,
+  purgeExpiredModel182Filings,
   purgeExpiredSessions,
   purgeExpiredWebhooks,
   purgeGateDeviceLabels,
@@ -60,6 +62,8 @@ export const dataRetentionPurgeHandler: JobHandler = async ({ db, now, batchSize
 
   await step('overduePrivacyRequests', () => alertOverduePrivacyRequests(db, now), false);
   await step('donorData', () => purgeExpiredDonorData(db, now, batchSize));
+  await step('erasedDonorData', () => purgeErasedNonDeclarableDonorData(db, batchSize));
+  await step('model182Filings', () => purgeExpiredModel182Filings(db, now, batchSize));
   await step('ideaSignatures', () => anonymizeOldIdeaSignatures(db, now, batchSize));
   await step('ideaChats', () => purgeOldIdeaChats(db, now, batchSize));
   await step('ideaDescriptions', () => emptyOldIdeaDescriptions(db, now, batchSize));

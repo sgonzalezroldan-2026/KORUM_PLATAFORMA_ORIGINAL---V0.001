@@ -5,6 +5,7 @@ import { GatePinNotAllowedError, GatePinRateLimitedError, revokeGateSession, rot
 import { EventScheduleError, type EventScheduleRejection } from '@/core/ticketing/event-schedule-rules';
 import { getSessionActor } from '@/lib/auth/session';
 import { dispatchOutboxSoon, dispatchRescheduleNoticesSoon, dispatchSupporterBroadcastSoon, dispatchVoucherCancelRefundsSoon } from '@/lib/panel/outbox-soon';
+import { panelActionContext } from '@/lib/panel/panel-action-actor';
 import { getPrisma } from '@/lib/prisma';
 import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { ResourceNotFoundError, TenantAccessError } from '@/repositories/tenant-guard';
@@ -21,14 +22,11 @@ import { cancelVoucherSale, changeVoucherDates, type VoucherSaleReceipt } from '
 
 export type GateAdminResult = { status: 'OK'; pin?: string; expiresAt?: string } | { status: 'ERROR'; reason: 'FORBIDDEN' | 'NOT_FOUND' | 'NOT_ALLOWED' | 'RATE_LIMITED' };
 
+/** PIN y enlace de la portería: sin el segundo factor no se opera, y el rechazo queda en la auditoría (N66). */
 async function context(orgSlug: unknown) {
-  if (typeof orgSlug !== 'string') return null;
   const db = getPrisma();
-  const organizationId = await findOrganizationIdBySlug(db, orgSlug.slice(0, 64));
-  if (!organizationId) return null;
-  const actor = await getSessionActor();
-  if (actor.kind !== 'user' || actor.secondFactor !== true) return null;
-  return { db, organizationId, actor };
+  const found = await panelActionContext(db, orgSlug, 'panel.gate_admin');
+  return found ? { db, ...found } : null;
 }
 
 function failure(error: unknown): GateAdminResult {

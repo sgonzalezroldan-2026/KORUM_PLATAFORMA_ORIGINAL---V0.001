@@ -1,3 +1,4 @@
+import { madridYear } from '@/core/privacy/retention-policy';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getTrialBalance } from '@/core/finance/ledger-balances';
 import { purgeSponsorBilling, purgeSponsorContacts } from '@/core/privacy/retention-sponsors';
@@ -156,7 +157,9 @@ describe('QA-COM13 · Moderación en publicidad a 14 días (decisión 78)', () =
     expect(messageIds).toHaveLength(1);
     const invoiced = await db.sponsor.findUniqueOrThrow({ where: { id: sponsor.id }, include: { entityInvoiceFile: true } });
     expect(invoiced.entityInvoiceFile).toMatchObject({ purpose: 'SPONSOR_ENTITY_INVOICE', organizationId: context.org.id, mimeType: 'application/pdf' });
-    expect(invoiced.entityInvoiceFile!.retainUntil!.getUTCFullYear()).toBe(invoiced.paidAt!.getUTCFullYear() + 7);
+    // 6 años desde el cierre del ejercicio del pago, que corta el 1 de enero a las 00:00 de España (N49).
+    expect(madridYear(invoiced.entityInvoiceFile!.retainUntil!)).toBe(madridYear(invoiced.paidAt!) + 7);
+    expect(madridYear(new Date(invoiced.entityInvoiceFile!.retainUntil!.getTime() - 1))).toBe(madridYear(invoiced.paidAt!) + 6);
     expect((await outboxOf(context.org.id, 'sponsor.entityInvoice'))[0]).toMatchObject({ toAddress: 'tienda@sol.example', payloadJson: { sponsorId: sponsor.id, replaced: false } });
     const order = (await db.contribution.findFirstOrThrow({ where: { sponsorId: sponsor.id } })).paycometOrder!;
     expect(await entityInvoiceUrlForOrder(db, storage, order)).toContain(invoiced.entityInvoiceFile!.objectKey);

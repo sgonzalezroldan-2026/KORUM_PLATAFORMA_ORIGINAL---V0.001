@@ -166,9 +166,10 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     await expect(model.getByLabel('Teléfono de contacto')).toHaveAttribute('aria-invalid', 'true');
     await expect(model.getByRole('alert')).toContainText('Escribid un teléfono de 9 cifras.');
     await model.getByLabel('Teléfono de contacto').fill('+34 934 12 88 90');
-    await model.getByLabel('Ejercicio').selectOption('2025');
+    await model.getByRole('combobox').selectOption('2025');
+    await model.getByLabel('Persona de contacto (apellidos y nombre)').fill('Garcia Lopez Ana');
     const [file] = await Promise.all([page.waitForEvent('download'), model.getByRole('button', { name: /Descargar el fichero/ }).click()]);
-    expect(file.suggestedFilename()).toBe(`modelo182-2025-${slug}.txt`);
+    expect(file.suggestedFilename()).toMatch(/^modelo182-2025-182\d{10}\.txt$/);
     const records = (await readFile((await file.path())!, 'latin1')).split('\r\n').filter(Boolean);
     expect(records.length).toBeGreaterThanOrEqual(1);
     expect(records.every((record) => record.length === 250)).toBe(true);

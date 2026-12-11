@@ -1,4 +1,5 @@
-import { KEPT_DONATION_WHERE } from '@/core/tax/kept-donation';
+import { CONSOLIDATED_DONATION_WHERE, MERCHANT_DONATION_WHERE } from '@/core/tax/donation-consolidation';
+import { madridYear } from '@/core/privacy/retention-policy';
 import { dataHmac } from '@/core/security/data-hmac';
 import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
@@ -7,19 +8,17 @@ import { notifySigners } from '../notify';
 
 /**
  * `MODEL182_REMINDER` (2 de enero): recuerda a quienes firman, en cada entidad con la Ley 49/2002 verificada que cobró donaciones el
- * ejercicio anterior, que ya pueden exportar el Modelo 182. Las entradas no cuentan (Regla 02 §8); solo las donaciones completadas y sin
- * devolver. Un aviso por entidad y ejercicio, aunque la tarea se repita.
+ * ejercicio anterior, que ya pueden exportar el Modelo 182. Las entradas no cuentan (Regla 02 §8); solo los donativos que cuentan en ese ejercicio:
+ * los de campañas conseguidas en él (Sprint 5.22a, decisión 28) y las donaciones de comercios. Un aviso por entidad y ejercicio, aunque la tarea se repita.
  *
  * Además (Sprint 3.7), avisa a cada **donante con certificado fiscal** de ese ejercicio (`tax.certificateReady`, con el enlace a
  * `/mi-cuenta/certificados`): un único email por persona y ejercicio aunque haya donado a varias entidades o la tarea se repita. La persona se
  * identifica por su email canónico, que en la clave del aviso va solo como HMAC.
  */
 
-/** Lo mismo que da certificado (`donationDocumentKind`): Ley 49/2002 verificada, NIF y nombre del donante, completada y sin devolución. */
+/** Lo mismo que da certificado (`donationDocumentKind`): Ley 49/2002 verificada, NIF y nombre del donante, y su campaña conseguida (decisión 28). */
 const CERTIFIED_DONATION = {
-  type: 'DONATION',
-  status: 'COMPLETED',
-  ...KEPT_DONATION_WHERE,
+  ...CONSOLIDATED_DONATION_WHERE,
   donorTaxIdHmac: { not: null },
   donorFullName: { not: null },
   canonicalEmail: { not: null },
@@ -62,13 +61,14 @@ async function notifyCertificateDonors(db: Db, hmacSecret: string, fiscalYear: n
 }
 
 export const model182ReminderHandler: JobHandler = async ({ db, now, batchSize, deps }) => {
-  const fiscalYear = now.getUTCFullYear() - 1;
+  // El ejercicio anterior en la hora de España (N49): el 1 de enero a las 00:30 de Madrid ya es el año nuevo.
+  const fiscalYear = madridYear(now) - 1;
   let cursor: string | undefined;
   let processed = 0;
   let notified = 0;
   for (;;) {
     const organizations = await db.organization.findMany({
-      where: { ley49: true, ley49VerifiedAt: { not: null }, archivedAt: null, contributions: { some: { type: 'DONATION', status: 'COMPLETED', fiscalYear } } },
+      where: { ley49: true, ley49VerifiedAt: { not: null }, archivedAt: null, contributions: { some: { fiscalYear, OR: [CONSOLIDATED_DONATION_WHERE, MERCHANT_DONATION_WHERE] } } },
       orderBy: { id: 'asc' },
       take: batchSize,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),

@@ -1,7 +1,7 @@
-import { KEPT_DONATION_WHERE } from '@/core/tax/kept-donation';
+import { CERTIFICATE_INITIATIVE_SELECT, KEPT_FAMILY_DONATION_WHERE, type CertificateState } from '@/core/tax/donation-consolidation';
 import { currentConsents } from '@/core/privacy/consents';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
-import { donationDocumentKind, type DonationDocumentKind } from '@/core/tax/donation-document';
+import { donationDocumentKind, donationDocumentState, type DonationDocumentKind } from '@/core/tax/donation-document';
 import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
 
@@ -27,8 +27,8 @@ export function ownContributionsWhere(owner: AccountOwner): Prisma.ContributionW
 /** Cuántas filas enseña cada lista. La exportación da siempre el historial completo. */
 export const ACCOUNT_LIST_LIMIT = 50;
 
-/** Donación que da documento: completada y sin ninguna devolución (Regla 02 §8; entradas y recargas nunca). */
-const DOCUMENT_DONATION = { type: 'DONATION', status: 'COMPLETED', ...KEPT_DONATION_WHERE } as const satisfies Prisma.ContributionWhereInput;
+/** Donaciones con documento: las que se mantienen, también las contracargadas con la disputa ganada (N36, Sprint 5.22a). */
+const DOCUMENT_DONATION = KEPT_FAMILY_DONATION_WHERE;
 
 export class AccountNotFoundError extends Error {
   constructor() {
@@ -111,6 +111,7 @@ const documentSelect = {
   id: true,
   /** La gestión de Mi Hucha devuelta en sus 14 días no quita el certificado (Sprint 5.15). */
   partialRefund: { select: { reason: true, amountCents: true } },
+  chargebackCase: { select: { outcome: true } },
   amountCents: true,
   fiscalYear: true,
   createdAt: true,
@@ -122,7 +123,7 @@ const documentSelect = {
   donorTaxIdEnc: true,
   donorTaxIdKeyVersion: true,
   donorProvinceCode: true,
-  initiative: { select: { title: true } },
+  initiative: { select: CERTIFICATE_INITIATIVE_SELECT },
   organization: { select: { name: true, legalName: true, cif: true, ley49: true, ley49VerifiedAt: true } }
 } as const satisfies Prisma.ContributionSelect;
 
@@ -132,6 +133,8 @@ export interface DocumentListItem {
   createdAt: Date;
   amountCents: number;
   kind: DonationDocumentKind;
+  /** El certificado solo existe con la campaña conseguida (decisión 28); el justificante, siempre. */
+  state: CertificateState;
   organizationName: string;
   initiativeTitle: string;
 }
@@ -143,12 +146,14 @@ export async function listDonationDocuments(db: Db, userId: string): Promise<Arr
   const years = new Map<number, DocumentListItem[]>();
   for (const row of rows) {
     const items = years.get(row.fiscalYear) ?? [];
+    const kind = donationDocumentKind(row.organization, row);
     items.push({
       id: row.id,
       fiscalYear: row.fiscalYear,
       createdAt: row.createdAt,
       amountCents: row.amountCents,
-      kind: donationDocumentKind(row.organization, row),
+      kind,
+      state: donationDocumentState(kind, row.initiative),
       organizationName: row.organization.name,
       initiativeTitle: row.initiative.title
     });

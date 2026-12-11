@@ -43,7 +43,8 @@ const request = (organizationId: string, fiscalYear = 2026) => ({ organizationId
 
 async function ley49Org(overrides: Parameters<typeof createOrganization>[1] = {}) {
   const organization = await createOrganization(db, { ley49: true, ley49VerifiedAt: new Date('2025-01-01'), legalName: 'Fundación de Pruebas', ...overrides });
-  const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING' });
+  // Conseguida (Sprint 5.22a, decisión 28): solo entonces sus donativos entran en el Modelo 182.
+  const initiative = await createInitiative(db, organization.id, { status: 'CLOSED', consolidatedAt: new Date('2026-06-01T10:00:00Z') });
   return { organization, initiative };
 }
 
@@ -100,8 +101,8 @@ describe('QA-REG02 · exportación del Modelo 182', () => {
     expect(file.donorCount).toBe(2);
     expect(file.totalCents).toBe(14_000);
     expect(file.excluded).toEqual({ contributions: 0, amountCents: 0 });
-    // La campaña sigue recaudando: se avisa de lo que aún podría devolverse.
-    expect(file.unresolved).toEqual({ contributions: 3, amountCents: 14_000 });
+    // La campaña está conseguida: nada queda pendiente (lo de una sin conseguir, en donation-consolidation.spec.ts).
+    expect(file.unresolved).toEqual({ contributions: 0, amountCents: 0 });
     const lines = file.content.trimEnd().split('\r\n');
     expect(lines).toHaveLength(3);
     expect(lines[0]!.slice(144, 159)).toBe('000000000014000');

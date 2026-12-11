@@ -108,9 +108,11 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
   const invoice = sponsor?.invoices.find((entry) => entry.invoiceType === 'F1') ?? null;
   const rectifying = sponsor?.invoices.find((entry) => entry.invoiceType === 'R1') ?? null;
   const date = (value: Date) => format.dateTime(value, { dateStyle: 'long', timeZone: 'Europe/Madrid' });
-  const returned = documents.status !== 'COMPLETED';
+  // Un contracargo solo llega aquí con la disputa ganada (N36): se mantiene como si nada.
+  const returned = documents.status !== 'COMPLETED' && documents.status !== 'CHARGEBACK';
   const donation = sponsor?.mode === 'DONATION';
-  // Un cobro devuelto o contracargado ya no es un donativo irrevocable: nunca lleva el certificado (auditoría de seguridad del 5.16a, H3).
+  // Un cobro devuelto, o contracargado sin ganar la disputa (esos no llegan aquí), ya no es un donativo irrevocable: nunca lleva el certificado (auditoría de
+  // seguridad del 5.16a, H3).
   const certificate = donation && !returned && isLey49Verified(documents.organization);
   // Si su campaña ya había cerrado o su dinero se reasignó, el destino es la entidad: sus campañas y actividades (art. 24.1 de la Ley 49/2002).
   const elsewhere = sponsor !== null && sponsor.reassignedCents > 0;
@@ -173,7 +175,18 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
             <Row label={t('donation.date')}>{date(documents.createdAt)}</Row>
           </dl>
           <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">{t('donation.whole', { amount: formatCents(documents.amountCents, locale) })}</p>
-          <p className="text-sm text-ink-soft">{t(returned ? 'donation.receiptReturnedText' : certificate ? 'donation.certificateText' : 'donation.receiptText', { entity: documents.organization.legalName })}</p>
+          <p className="text-sm text-ink-soft">
+            {returned
+              ? t('donation.receiptReturnedText', { entity: documents.organization.legalName })
+              : certificate
+                ? t('donation.certificateText', {
+                    entity: documents.organization.legalName,
+                    taxId: documents.organization.cif ?? '',
+                    hasTaxId: documents.organization.cif ? 'yes' : 'no',
+                    destination: elsewhere ? t('donation.destinationEntity', { entity: documents.organization.legalName }) : documents.initiative.title
+                  })
+                : t('donation.receiptText', { entity: documents.organization.legalName })}
+          </p>
         </>
       ) : kind === 'justificante' ? (
         <>

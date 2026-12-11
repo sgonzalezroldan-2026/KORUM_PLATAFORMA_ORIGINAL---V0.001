@@ -66,6 +66,11 @@ export default async function DocumentsPage({ params }: Params) {
                     <p className="font-bold text-varsity-navy">{item.organizationName}</p>
                     <p className="text-sm text-ink-soft">{t('line', { initiative: item.initiativeTitle, date: format.dateTime(item.createdAt, { dateStyle: 'medium', timeZone: 'Europe/Madrid' }) })}</p>
                     <p className="text-sm font-semibold text-varsity-navy">{t(`kind.${item.kind}`)}</p>
+                    {item.state === 'AVAILABLE' ? null : (
+                      <p className="text-sm font-semibold text-amber-900" data-testid={`certificate-${item.state}`}>
+                        {t(`state.${item.state}`)}
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 md:justify-end">
                     <CurrencyText cents={item.amountCents} className="text-lg font-extrabold text-varsity-navy" />

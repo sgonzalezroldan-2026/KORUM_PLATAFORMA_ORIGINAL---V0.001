@@ -1,3 +1,4 @@
+import { madridYear } from '@/core/privacy/retention-policy';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { purgeInvoiceRecipients } from '@/core/privacy/retention-sponsors';
 import { readPurchaseInvoiceLink } from '@/core/tax/purchase-invoice-link';
@@ -344,7 +345,8 @@ describe('QA-FIS11 · el destinatario de una factura completa se borra a los 6 a
     await expect(db.invoice.update({ where: { id: invoice.id }, data: { recipientAddress: 'Otra dirección, 1' } })).rejects.toThrow();
     await expect(db.invoice.update({ where: { id: invoice.id }, data: { recipientName: null, recipientTaxIdEnc: null, recipientTaxIdKeyVersion: null, recipientAddress: null } })).rejects.toThrow();
 
-    const year = invoice.issuedAt.getUTCFullYear();
+    // El ejercicio de la factura es el de la hora de España (N49): una emitida el 31 de diciembre a las 23:30 UTC ya es del año siguiente.
+    const year = madridYear(invoice.issuedAt);
     const actor = await consoleActor();
     // La purga recorre toda la base: va en una transacción que se deshace al final, para no vaciar el destinatario de las facturas de la semilla ni de otros
     // archivos (`seed.spec.ts` lee el NIF cifrado de las de la semilla: N100).
@@ -362,7 +364,7 @@ describe('QA-FIS11 · el destinatario de una factura completa se borra a los 6 a
       expect(purged).toMatchObject({ purgedAt: due, recipientName: null, recipientTaxIdEnc: null, recipientTaxIdKeyVersion: null, recipientAddress: null, invoiceNumber: invoice.invoiceNumber, totalAmountCents: invoice.totalAmountCents, verifactuHash: invoice.verifactuHash });
       expect(purged.lines).toHaveLength(2);
       // Las de este archivo con destinatario y emitidas antes: todas borradas igual.
-      expect(await tx.invoice.count({ where: { id: { in: withRecipient }, issuedAt: { lt: new Date(Date.UTC(year + 1, 0, 1)) }, purgedAt: null } })).toBe(0);
+      expect(await tx.invoice.count({ where: { id: { in: withRecipient }, issuedAt: { lt: new Date(Date.UTC(year, 11, 31, 23)) }, purgedAt: null } })).toBe(0);
       // La huella no lleva el destinatario: la cadena sigue cuadrando.
       const chain = await verifyInvoiceChain(tx);
       expect(chain.wrongHashes).not.toContain(invoice.invoiceNumber);

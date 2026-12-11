@@ -1,6 +1,6 @@
 import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
 import { syncHeldEvent } from '@/core/ticketing/held-event';
-import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
+import { chargedDonationFiscalYear } from '@/core/tax/donation-consolidation';
 import { postJournal } from '@/core/finance/ledger.service';
 import { syncPurchaseInvoiceInTx } from '@/services/invoicing/purchase-invoices';
 import { bpsOf } from '@/core/finance/money';
@@ -121,8 +121,9 @@ async function completePayment(tx: Db, notification: PaymentNotification, occurr
   }
 
   // Una donación cuenta en el ejercicio en que se **cobra** (hora de España), no en el que se empezó a pagar: la iniciada el 31-12 a las 23:58 y
-  // confirmada pasada la medianoche es del año nuevo para el Modelo 182 y el certificado.
-  const fiscalYear = contribution.type === 'DONATION' ? spanishFiscalYear(occurredAt) : contribution.fiscalYear;
+  // confirmada pasada la medianoche es del año nuevo. Si su campaña ya se consiguió (el aviso llega después del cierre), cuenta en el de la consolidación,
+  // como el resto de la campaña (Sprint 5.22a, decisión 28); al conseguirse la campaña, `consolidateCampaignDonations` lo reescribe en todas.
+  const fiscalYear = contribution.type === 'DONATION' ? chargedDonationFiscalYear(contribution.initiative, occurredAt) : contribution.fiscalYear;
   // El coste de PAYCOMET de la entidad del cobro: el suyo propio, si lo tiene, o el global (Sprint 5.20a2, decisión 172). Su parte fija se guarda con el cobro
   // (Sprint 5.20b2, decisión 185): si la entidad provoca la devolución de solo una parte, paga ese fijo entero y el porcentaje en proporción.
   const gateway = await loadGatewayRates(tx, contribution.organizationId);

@@ -392,7 +392,7 @@
       "title": "Gràcies per sumar!",
       "body": "Hem rebut la teva aportació de {amount} per a «{initiative}», de {organization}.",
       "guarantee": "Els diners queden retinguts a Paycomet fins a assolir la meta. Si la iniciativa no s’aconsegueix, et retornem el 100 % del que has pagat pel mateix mitjà de pagament.",
-      "fiscalCertificate": "Si has indicat el teu NIF, la part donada a l’entitat s’inclourà al teu certificat fiscal de donació (Llei 49/2002), que podràs descarregar al gener. L’aportació voluntària a KORUM no compta per al certificat.",
+      "fiscalCertificate": "Si has indicat el teu NIF, la part donada a l’entitat s’inclourà al teu certificat fiscal de donació (Llei 49/2002) quan la campanya s’aconsegueixi, i comptarà en l’any en què s’aconsegueixi. T’avisarem al gener per descarregar-lo. L’aportació voluntària a KORUM no compta per al certificat.",
       "fiscalReceipt": "Guarda aquest correu: serveix com a justificant nominatiu de la teva aportació.",
       "contribution": "Aportació",
       "voluntary": "Aportació voluntària a KORUM",
@@ -799,7 +799,7 @@
         "preheader": "Aquest mes ha anat a «{initiative}».",
         "title": "Aquest mes també sumes!",
         "body": "Hem cobrat la teva aportació mensual de {amount} i ha anat íntegra a «{initiative}», de {organization}.",
-        "fiscalCertificate": "Si vas indicar el teu NIF en programar-la, cada mes donat s’inclourà al teu certificat fiscal de donació (Llei 49/2002), que podràs descarregar al gener. La gestió de la Guardiola no compta per al certificat.",
+        "fiscalCertificate": "Si vas indicar el teu NIF en programar-la, cada mes donat s’inclourà al teu certificat fiscal de donació (Llei 49/2002) quan la seva campanya s’aconsegueixi, i comptarà en l’any en què s’aconsegueixi. T’avisarem al gener per descarregar-lo. La gestió de la Guardiola no compta per al certificat.",
         "welcome": "Pots posar en pausa o cancel·lar la teva aportació quan vulguis. Si la cancel·les abans del {date}, et retornem la gestió cobrada; la teva donació continua a la seva campanya i la recuperes si aquesta campanya no s’aconsegueix."
       },
       "skipped": {
@@ -2665,7 +2665,7 @@
               },
               {
                 "q": "Rebré un certificat fiscal?",
-                "a": "Només si l’entitat té acreditat el règim de la Llei 49/2002. En cas contrari reps un justificant nominatiu d’aportació."
+                "a": "Només si l’entitat té acreditat el règim de la Llei 49/2002, i quan la campanya s’aconsegueix: el teu donatiu compta en l’any en què s’aconsegueix. En cas contrari reps un justificant nominatiu d’aportació."
               },
               {
                 "q": "Què rep un comerç que patrocina?",
@@ -3425,18 +3425,39 @@
     },
     "model182": {
       "title": "Model 182 (donatius)",
-      "intro": "Fitxer per presentar a l’Agència Tributària amb els donatius completats i sense devolució de l’exercici. Les entrades i les recàrregues mai no hi entren.",
+      "intro": "Fitxer per presentar a l’Agència Tributària amb els donatius que compten a l’exercici: els de les campanyes que s’hi van aconseguir i les donacions de comerços cobrades en aquest exercici. Les entrades i els vals mai no hi entren.",
       "year": "Exercici",
       "phone": "Telèfon de contacte",
-      "phoneHint": "Nou xifres: és el que figurarà com a contacte al fitxer. El nom de contacte és el del vostre compte.",
+      "contactName": "Persona de contacte (cognoms i nom)",
+      "contactHint": "El telèfon (9 xifres) i la persona de contacte, amb el primer cognom, el segon i el nom, van al fitxer que presenteu a l’Agència Tributària. Per defecte, el nom del vostre compte.",
+      "kindLegend": "Tipus de declaració",
+      "kind": {
+        "NORMAL": {
+          "label": "Ordinària.",
+          "hint": "La primera de l’exercici."
+        },
+        "COMPLEMENTARY": {
+          "label": "Complementària.",
+          "hint": "Només les persones que faltaven en una declaració que ja vau generar aquí, sense repetir les que ja hi eren ni les de les seves complementàries. Si vau descarregar una complementària i no la vau presentar, presenteu una substitutiva."
+        },
+        "SUBSTITUTE": {
+          "label": "Substitutiva.",
+          "hint": "Totes les persones: substitueix completament una declaració anterior."
+        }
+      },
+      "previousNumber": "Número de justificant de la declaració anterior",
+      "ownNumber": "Número de justificant (opcional)",
+      "ownNumberHint": "13 xifres que comencen per 182. Si el deixeu buit, s’hi posa el següent lliure de l’exercici.",
+      "substituteWarning": "La substitutiva anul·la i substitueix per complet la declaració el número de la qual indiqueu, i només aquesta. Demaneu ajuda a la vostra assessoria si teniu dubtes.",
       "download": "Descarrega el fitxer",
       "downloading": "Preparant el fitxer…",
       "notVerified": "La vostra entitat no té acreditada la Llei 49/2002, de manera que les famílies reben un justificant nominatiu d’aportació, sense efectes fiscals, i no hi ha cap Model 182 per presentar. Si l’acrediteu, aquesta descàrrega s’activa.",
       "result": {
         "done": "Fitxer de l’exercici {year} descarregat: {donors, plural, one {# persona declarada} other {# persones declarades}} per un total de {total}.",
         "excluded": "{count, plural, one {Queda fora # aportació} other {Queden fora # aportacions}} ({amount}) per no tenir un NIF, un nom o una província vàlids: aquestes persones no es poden declarar.",
-        "unresolved": "{count, plural, one {Inclou # donatiu} other {Inclou # donatius}} ({amount}) de campanyes que encara no s’han resolt. Si alguna acaba retornant-se, consulteu amb la vostra assessoria abans de presentar el fitxer.",
-        "returned": "{count, plural, one {Queda fora # donatiu} other {Queden fora # donatius}} ({amount}) de campanyes que s’estan retornant o es van cancel·lar: aquells diners no són un donatiu i no es declaren."
+        "unresolved": "{count, plural, one {No hi entra # donatiu} other {No hi entren # donatius}} ({amount}) de campanyes que encara no s’han aconseguit o estan en suspens: comptaran a l’exercici en què s’aconsegueixin.",
+        "returned": "{count, plural, one {Queda fora # donatiu} other {Queden fora # donatius}} ({amount}) de campanyes que s’estan retornant o es van cancel·lar: aquells diners no són un donatiu i no es declaren.",
+        "number": "Número de justificant: {number}. El necessitareu si després presenteu una complementària o una substitutiva."
       },
       "errors": {
         "PHONE_INVALID": "Escriviu un telèfon de 9 xifres.",
@@ -3444,7 +3465,15 @@
         "DECLARANT_INCOMPLETE": "Falta el CIF de l’entitat.",
         "FORMAT": "No s’ha pogut generar el fitxer amb aquestes dades. Reviseu el telèfon i torneu-ho a provar.",
         "FORBIDDEN": "No teniu permís per descarregar aquest fitxer.",
-        "GENERIC": "No s’ha pogut descarregar. Torneu-ho a provar d’aquí a uns segons."
+        "GENERIC": "No s’ha pogut descarregar. Torneu-ho a provar d’aquí a uns segons.",
+        "CONTACT_NAME_INVALID": "Escriviu els cognoms i el nom de la persona de contacte.",
+        "PREVIOUS_INVALID": "Escriviu el número de justificant de la declaració anterior: 13 xifres que comencen per 182.",
+        "NUMBER_INVALID": "El número de justificant ha de tenir 13 xifres, començar per 182 i ser diferent del de la declaració anterior.",
+        "PREVIOUS_UNKNOWN": "Aquesta declaració no es va generar aquí per a aquest exercici, de manera que no sabem quines persones duia. Presenteu una substitutiva, que les duu totes.",
+        "PREVIOUS_SUPERSEDED": "Aquesta declaració ja la va substituir una altra: complementeu la substitutiva, amb el seu número.",
+        "DECLARED_CHANGED": "Des d’aquella declaració ha canviat l’import d’alguna persona que ja hi era, o ja no es declara: una complementària no ho corregeix. Presenteu una substitutiva.",
+        "NOTHING_TO_ADD": "No hi falta cap persona en aquella declaració: no hi ha res a complementar.",
+        "NUMBER_USED": "Aquest número de justificant ja es va fer servir en aquest exercici. Deixeu el camp buit perquè s’hi posi el següent lliure."
       }
     },
     "approvals": {
@@ -10404,7 +10433,7 @@
         "amount": "Import donat",
         "date": "Data de la donació",
         "whole": "El 100 % d’aquest import ({amount}) és per a l’entitat, íntegre. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura.",
-        "certificateText": "{entity} certifica que ha rebut aquesta donació, que és irrevocable, i que és una de les entitats beneficiàries del mecenatge de l’article 16 de la Llei 49/2002. S’expedeix als efectes de l’article 24 d’aquesta llei.",
+        "certificateText": "{entity}{hasTaxId, select, yes {, amb NIF {taxId},} other {,}} inclosa entre les entitats beneficiàries del mecenatge de l’article 16 de la Llei 49/2002, certifica que ha rebut aquest donatiu dinerari amb caràcter irrevocable, sens perjudici del que disposen les normes imperatives civils que regulen la revocació de donacions, i que el destinarà a «{destination}» en compliment de les seves finalitats.",
         "receiptText": "Aquest justificant acredita la teva donació a {entity}. No és un certificat fiscal: l’entitat no té acreditat el règim de la Llei 49/2002.",
         "destinationEntity": "Campanyes i activitats de {entity}",
         "receiptReturnedText": "Aquesta donació es va retornar: el document es conserva només com a constància i no és un certificat fiscal."
@@ -10566,7 +10595,7 @@
         },
         "fiscal": {
           "q": "Rebo un certificat fiscal per la meva donació?",
-          "a": "Depèn de l’entitat. Si està acollida a la Llei 49/2002 i ho ha acreditat, reps un certificat de donació (necessitem el teu NIF, que és opcional). Si no, reps un justificant nominatiu d’aportació, sense efectes fiscals. Les entrades mai donen certificat."
+          "a": "Depèn de l’entitat. Si està acollida a la Llei 49/2002 i ho ha acreditat, reps un certificat de donació quan la campanya s’aconsegueix (necessitem el teu NIF, que és opcional), i el teu donatiu compta en l’any en què s’aconsegueix. Si no, reps un justificant nominatiu d’aportació, sense efectes fiscals. Les entrades mai donen certificat."
         },
         "ideas": {
           "q": "La meva proposta a la bústia d’idees és anònima?",
@@ -11045,14 +11074,14 @@
     },
     "documents": {
       "metaTitle": "Certificats i justificants",
-      "summary": "{count, plural, one {Tens # donació amb document} other {Tens # donacions amb document}}: certificat fiscal o justificant, a punt per imprimir.",
+      "summary": "{count, plural, one {Tens # donació amb document} other {Tens # donacions amb document}}: certificat fiscal o justificant. Els certificats apareixen quan la campanya s’aconsegueix.",
       "none": "Quan facis una donació, aquí tindràs el seu certificat fiscal o el seu justificant. Les entrades i els vals no donen document de donació.",
       "open": "Veure certificats i justificants",
       "openOne": "Veure document",
       "back": "Tornar a El meu compte",
       "backToList": "Tornar a certificats i justificants",
       "title": "Certificats i justificants",
-      "intro": "Un per donació. El certificat fiscal serveix per a la declaració de la renda si l’entitat està acollida a la Llei 49/2002 i vas donar el teu NIF en aportar; si no, tens un justificant nominatiu, sense efectes fiscals. Les entrades no donen document de donació.",
+      "intro": "Un per donació. El certificat fiscal serveix per a la teva declaració de la renda si l’entitat està acollida a la Llei 49/2002 i vas donar el teu NIF en aportar: està disponible quan la campanya s’aconsegueix i compta en l’exercici en què s’aconsegueix. Si no, des del pagament tens un justificant nominatiu, sense efectes fiscals. Les entrades no donen document de donació.",
       "year": "Exercici {year}",
       "line": "{initiative} · {date}",
       "kind": {
@@ -11063,7 +11092,6 @@
       "emptyText": "Quan facis una donació, aquí tindràs el seu certificat fiscal o el seu justificant.",
       "sheet": {
         "platform": "Emès a través de KORUM, plataforma tecnològica",
-        "draft": "ESBORRANY · Text pendent de revisió per l’assessoria fiscal. Encara no té validesa.",
         "certificateTitle": "Certificat de donació",
         "receiptTitle": "Justificant nominatiu d’aportació",
         "reference": "Referència",
@@ -11074,16 +11102,28 @@
         "donorTaxId": "NIF del donant",
         "province": "Codi de província",
         "initiative": "Iniciativa",
+        "votedProject": "Projecte votat",
         "amount": "Import donat",
         "date": "Data",
+        "consolidatedAt": "Campanya aconseguida el",
         "fiscalYear": "Exercici",
-        "certificateText": "L’entitat, acollida al règim fiscal de la Llei 49/2002, certifica que ha rebut aquesta donació de manera irrevocable.",
+        "certificateText": "{entity}{hasTaxId, select, yes {, amb NIF {taxId},} other {,}} inclosa entre les entitats beneficiàries del mecenatge de l’article 16 de la Llei 49/2002, certifica que ha rebut aquest donatiu dinerari amb caràcter irrevocable, sens perjudici del que disposen les normes imperatives civils que regulen la revocació de donacions, i que el destinarà a «{destination}» en compliment de les seves finalitats.",
         "receiptText": "Justificant de l’aportació rebuda per l’entitat. No té efectes fiscals: l’entitat no està acollida a la Llei 49/2002 o no es va indicar el NIF en aportar.",
         "guaranteeNote": "L’aportació voluntària a KORUM, si la vas fer, no forma part de la donació i no apareix en aquest document.",
         "print": "Imprimir o desar en PDF"
       },
       "maskedTaxId": "El NIF apareix ocult. Per veure’l sencer i imprimir el certificat, confirma que ets tu.",
-      "revealTaxId": "Mostrar el NIF sencer"
+      "revealTaxId": "Mostrar el NIF sencer",
+      "state": {
+        "PENDING": "Certificat pendent: serà aquí quan la campanya s’aconsegueixi i comptarà en l’exercici en què s’aconsegueixi.",
+        "SUSPENDED": "Certificat en suspens: la campanya s’havia aconseguit, però un pagament que es va retornar o es va disputar la va deixar per sota de la seva meta. Serà aquí si la campanya s’aconsegueix de nou.",
+        "RETURNED": "No hi haurà certificat: el que s’ha aportat a aquesta campanya es retorna al mitjà de pagament original."
+      },
+      "stateTitle": {
+        "PENDING": "El teu certificat fiscal encara no està disponible",
+        "SUSPENDED": "El teu certificat fiscal està en suspens",
+        "RETURNED": "El que s’ha aportat a aquesta campanya es retorna"
+      }
     },
     "privacy": {
       "title": "Privacitat i les teves dades",

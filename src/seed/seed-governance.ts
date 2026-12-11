@@ -4,6 +4,7 @@ import { payoutApprovalLines } from '@/core/finance/payment-journals';
 import type { Keyring } from '@/core/security/crypto';
 import type { SignatureReasonKey } from '@/core/security/device-quorum.service';
 import { computeSignatureHash, ideaTargetDigest, payoutDigestFor } from '@/core/security/signature-hash';
+import { consolidateCampaignDonations, deadlineConsolidation } from '@/core/tax/donation-consolidation';
 import { sealInvoiceRecipientTaxId } from '@/core/tax/tax-id-vault';
 import type { DoubleCheckTargetType, MemberRole } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -51,6 +52,15 @@ async function sign(db: KorumPrismaClient, secrets: SeedSecrets, input: Signatur
     ],
     skipDuplicates: true
   });
+}
+
+/**
+ * Campañas con presupuesto conseguidas (Sprint 5.22a, decisión 28): se consolidan como al cerrarlas la aplicación (cerradas antes por la entidad, en ese
+ * momento; si no, en su fecha de cierre) y sus donaciones pasan al ejercicio de ese día. Idempotente: una campaña ya consolidada no se toca.
+ */
+export async function seedConsolidations(db: KorumPrismaClient, seedNow: Date): Promise<void> {
+  const reached = await db.initiative.findMany({ where: { format: 'BUDGET', status: { in: ['GOAL_REACHED', 'CLOSED'] }, consolidatedAt: null }, select: { id: true, closesAt: true, closedEarlyAt: true } });
+  for (const initiative of reached) await consolidateCampaignDonations(db, initiative.id, initiative.closedEarlyAt ?? deadlineConsolidation(initiative.closesAt, seedNow));
 }
 
 /**

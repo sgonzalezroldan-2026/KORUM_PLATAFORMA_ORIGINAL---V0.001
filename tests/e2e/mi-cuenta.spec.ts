@@ -105,7 +105,7 @@ test.describe('Mi cuenta', () => {
     expect(errors).toEqual([]);
   });
 
-  test('certificados: la donación da su justificante imprimible con la leyenda de borrador; la de otra persona responde 404', async ({ page }) => {
+  test('certificados: la donación da su justificante imprimible, ya sin la leyenda de borrador (Sprint 5.22a); la de otra persona responde 404', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     const email = uniqueEmail('justificante');
     const { initiativeTitle } = await seedPurchases(email);
@@ -118,7 +118,7 @@ test.describe('Mi cuenta', () => {
     await page.getByRole('link', { name: new RegExp(`^Ver documento\\s*· ${initiativeTitle}`) }).click();
     await server(page).toHaveURL(/\/mi-cuenta\/certificados\/\d+$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Justificante nominativo de aportación' })).toBeVisible();
-    await expect(page.getByText(/^BORRADOR/)).toBeVisible();
+    await expect(page.getByText(/^BORRADOR/)).toHaveCount(0);
     await expect(page.getByText('25,00 €')).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await expectNoSeriousA11yViolations(page);

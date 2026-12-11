@@ -235,7 +235,9 @@ describe('plazos legales', () => {
 
   it('los datos fiscales vencen 6 años después del cierre del ejercicio', () => {
     expect(lastExpiredFiscalYear(new Date('2027-01-01T00:00:00Z'))).toBe(2020);
-    expect(lastExpiredFiscalYear(new Date('2026-12-31T23:59:59Z'))).toBe(2019);
-    expect(fiscalCutoff(new Date('2027-06-01T00:00:00Z'), 6).toISOString()).toBe('2021-01-01T00:00:00.000Z');
+    // A las 23:59 UTC del 31 de diciembre ya es 2027 en España (N49): vence 2020.
+    expect(lastExpiredFiscalYear(new Date('2026-12-31T23:59:59Z'))).toBe(2020);
+    expect(lastExpiredFiscalYear(new Date('2026-12-31T22:59:59Z'))).toBe(2019);
+    expect(fiscalCutoff(new Date('2027-06-01T00:00:00Z'), 6).toISOString()).toBe('2020-12-31T23:00:00.000Z');
   });
 });

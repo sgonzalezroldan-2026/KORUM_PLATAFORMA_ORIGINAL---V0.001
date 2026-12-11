@@ -1,4 +1,5 @@
 import { notifySigners } from '@/core/jobs/notify';
+import { consolidateCampaignDonations, deadlineConsolidation } from '@/core/tax/donation-consolidation';
 import type { Db } from '@/lib/db';
 import { queueSupporterBroadcast } from '@/services/notifications/supporter-broadcast';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
@@ -62,6 +63,9 @@ export async function closeReachedCampaign(
     reason: early ? 'CLOSED_EARLY_BY_ENTITY' : 'DEADLINE_WITH_GOAL',
     ...(early ? { actorUserId: closedBy.userId } : {})
   });
+  // Se consigue aquí (decisión 28): en su fecha de cierre si cierra en su fecha, aunque la tarea la procese después; ahora, si la cierra la entidad.
+  const { closesAt } = await tx.initiative.findUniqueOrThrow({ where: { id: initiative.id }, select: { closesAt: true } });
+  await consolidateCampaignDonations(tx, initiative.id, early ? now : deadlineConsolidation(closesAt, now));
   await notifySigners(tx, initiative.organizationId, 'initiative.goalReached', String(initiative.id), { initiativeId: initiative.id, closedEarly: early, raisedCents });
   return true;
 }
@@ -98,6 +102,9 @@ export async function closeWithSelfBoost(
   if (count !== 1) return false;
   const unannounced = await tx.initiative.updateMany({ where: { id: initiative.id, goalReachedAt: null }, data: { goalReachedAt: now } });
   await recordStatusChange(tx, { initiativeId: initiative.id, organizationId: initiative.organizationId, from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: 'DEADLINE_WITH_SELF_BOOST' });
+  // Conseguida en su fecha de cierre (decisión 28), aunque la tarea la procese después.
+  const { closesAt } = await tx.initiative.findUniqueOrThrow({ where: { id: initiative.id }, select: { closesAt: true } });
+  await consolidateCampaignDonations(tx, initiative.id, deadlineConsolidation(closesAt, now));
   await tx.auditLog.create({
     data: {
       actorType: 'SYSTEM',
