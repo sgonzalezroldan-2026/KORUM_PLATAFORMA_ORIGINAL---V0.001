@@ -9744,18 +9744,22 @@
       },
       "challenge": {
         "heading": "Reto colectivo: desbloqueamos «{reward}»",
+        "headingClosed": "Reto colectivo: «{reward}»",
         "headingNoReward": "Reto colectivo",
         "intro": "Cuando un {unit} llega a {target} familias participantes, desbloquea el premio para todo ese {unit}.",
+        "introClosed": "Cada {unit} que llegaba a {target} familias participantes desbloqueaba el premio para todo ese {unit}.",
         "unit": {
           "SCHOOL": "curso",
           "SPORTS_CLUB": "equipo",
           "CULTURAL": "grupo"
         },
         "line": "{group} ya suma {count, plural, one {# familia} other {# familias}} · reto: {target}",
+        "lineClosed": "{group} sumó {count, plural, one {# familia} other {# familias}}",
         "missing": "{missing, plural, one {Solo falta # familia} other {Solo faltan # familias}}",
         "reached": "🎉 ¡Reto conseguido!",
         "progress": "Avance de {group}",
-        "empty": "Todavía ningún grupo ha empezado el reto. Tu aportación puede ser la primera de tu grupo."
+        "empty": "Todavía ningún grupo ha empezado el reto. Tu aportación puede ser la primera de tu grupo.",
+        "emptyClosed": "El reto por grupos ya ha terminado. ¡Gracias por seguir de cerca esta iniciativa!"
       },
       "cta": {
         "contribute": "Aportar a esta iniciativa",

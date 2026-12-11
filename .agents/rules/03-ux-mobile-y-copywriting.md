@@ -15,7 +15,13 @@
 
 ## 2. Listados, fichas públicas y viralidad
 
-- **Portada corta (decisión del promotor, 2026-12-06; cifras exactas en la SESIÓN M1, se construye en el Sprint 5.29):** en la primera pantalla de la portada de KORUM (`/`), **una frase principal, un subtítulo breve (unas 20 palabras como máximo) y un solo botón principal**. Lo legal y el detalle van en su sitio (precios, preguntas frecuentes, condiciones), no en la primera pantalla. Los textos oficiales del §3 no cambian: solo dónde se muestran. Hoy (Sesión R1, `R-45`) la portada mide 6.678 px en el móvil, con tres botones principales y un subtítulo de 45 palabras.
+- **Portada corta (decisión del promotor, 2026-12-06; cifras aprobadas el 2026-12-11 en la SESIÓN M1, se construye en el Sprint 5.29):** en la primera pantalla de la portada de KORUM (`/`), **una frase principal, un subtítulo breve y un solo botón principal**. Lo legal y el detalle van en su sitio (precios, preguntas frecuentes, condiciones), no en la primera pantalla. Los textos oficiales del §3 no cambian: solo dónde se muestran. Hoy (Sesión R1, `R-45`) la portada mide 6.678 px en el móvil, con tres botones principales y un subtítulo de 45 palabras. **Cifras** (el 5.29 las comprueba con una prueba de Playwright; detalle en el [informe de la SESIÓN M1](../../docs/INFORME_SESION_M1.md) §5):
+  1. Frase principal de **12 palabras como máximo**, en 4 líneas como máximo a 390 px.
+  2. Subtítulo de **20 palabras como máximo**.
+  3. **Un solo botón principal**, para la entidad (su texto se decide con las opiniones de la SESIÓN M1); además, como mucho un enlace secundario de texto para las familias (buscar su colegio o club) y «Entrar» en la cabecera.
+  4. Como mucho **3 señales de confianza**, de 6 palabras como máximo cada una.
+  5. El botón principal se ve **entero sin desplazar** a 360 × 640 y a 320 × 568.
+  6. La portada entera mide **4.000 px como máximo** a 390 px de ancho; lo que no cabe (buscador, calculadora, públicos) va a su página.
 - **Filtros ocultos por defecto** en el portal de familias y en el cuadro de mandos de la entidad; se despliegan con `🔍 Filtrar` y muestran un contador si hay filtros activos.
 - **Rifas retiradas** (decisión del promotor, 2026-11-18): se retiraron de la aplicación y de sus textos en los Sprints 5.12a y 5.12b, y ningún texto nuevo habla de rifas, papeletas o sorteos; los **vales** llegaron en los Sprints 5.14a, 5.14b y 5.14c.
 - **En la pestaña pública "Iniciativas y taquilla" solo aparecen iniciativas `FUNDRAISING`** (etiqueta visible «Recaudando»), destacando las que tienen *Matching 2x* activo.

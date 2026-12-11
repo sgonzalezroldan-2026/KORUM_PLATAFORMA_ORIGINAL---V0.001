@@ -104,9 +104,11 @@ export function TicketDetails({ ticket }: { ticket: TicketInfoData }) {
 
 /**
  * Reto colectivo por curso, equipo o grupo, **solo en positivo** (Regla 03 §6): «3º de Primaria ya suma 28 familias · reto: 35». Sin
- * ranking, sin importes y sin señalar a nadie; el orden es el de la entidad, no el de avance.
+ * ranking, sin importes y sin señalar a nadie; el orden es el de la entidad, no el de avance. Con la iniciativa ya cerrada (no admite
+ * aportaciones) no invita a aportar: el título y la explicación van en pasado, el aviso vacío dice que el reto terminó, cada grupo va en pasado
+ * y de los que no llegaron no se dice cuánto les faltó, ni con texto ni con su barra (N119).
  */
-export function CourseChallenge({ lines, rewardText, target, vertical }: { lines: CourseChallengeLine[]; rewardText: string | null; target: number; vertical: string }) {
+export function CourseChallenge({ lines, rewardText, target, vertical, closed = false }: { lines: CourseChallengeLine[]; rewardText: string | null; target: number; vertical: string; closed?: boolean }) {
   const t = useTranslations('portal.detail.challenge');
   const unit = vertical === 'SPORTS_CLUB' || vertical === 'CULTURAL' ? vertical : 'SCHOOL';
 
@@ -114,18 +116,18 @@ export function CourseChallenge({ lines, rewardText, target, vertical }: { lines
     <section aria-labelledby="challenge-heading" className="space-y-3 rounded-3xl border border-patio-rule-strong bg-white p-6" data-testid="course-challenge">
       <h2 id="challenge-heading" className="font-joy text-lg font-bold text-varsity-navy">
         <span aria-hidden="true">{'🏆 '}</span>
-        {rewardText ? t('heading', { reward: rewardText }) : t('headingNoReward')}
+        {rewardText ? t(closed ? 'headingClosed' : 'heading', { reward: rewardText }) : t('headingNoReward')}
       </h2>
-      <p className="text-sm leading-relaxed text-ink-soft">{t('intro', { unit: t(`unit.${unit}`), target })}</p>
+      <p className="text-sm leading-relaxed text-ink-soft">{t(closed ? 'introClosed' : 'intro', { unit: t(`unit.${unit}`), target })}</p>
       {lines.length === 0 ? (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-950">{t('empty')}</p>
+        <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-950">{t(closed ? 'emptyClosed' : 'empty')}</p>
       ) : (
         <ul className="space-y-3 pt-1">
           {lines.map((line) => (
             <li key={line.slug} className="space-y-1" data-group={line.slug}>
-              <p className="text-sm font-bold text-varsity-navy">{t('line', { group: line.groupName, count: line.familiesCount, target: line.target })}</p>
-              <ProgressBar pct={line.pct} label={t('progress', { group: line.groupName })} tone={line.reached ? 'emerald' : 'amber'} />
-              <p className={`text-sm font-semibold ${line.reached ? 'text-emerald-900' : 'text-amber-900'}`}>{line.reached ? t('reached') : t('missing', { missing: line.missing })}</p>
+              <p className="text-sm font-bold text-varsity-navy">{closed ? t('lineClosed', { group: line.groupName, count: line.familiesCount }) : t('line', { group: line.groupName, count: line.familiesCount, target: line.target })}</p>
+              {closed && !line.reached ? null : <ProgressBar pct={line.pct} label={t('progress', { group: line.groupName })} tone={line.reached ? 'emerald' : 'amber'} />}
+              {line.reached ? <p className="text-sm font-semibold text-emerald-900">{t('reached')}</p> : closed ? null : <p className="text-sm font-semibold text-amber-900">{t('missing', { missing: line.missing })}</p>}
             </li>
           ))}
         </ul>

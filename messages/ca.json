@@ -9744,18 +9744,22 @@
       },
       "challenge": {
         "heading": "Repte col·lectiu: desbloquegem «{reward}»",
+        "headingClosed": "Repte col·lectiu: «{reward}»",
         "headingNoReward": "Repte col·lectiu",
         "intro": "Quan un {unit} arriba a {target} famílies participants, desbloqueja el premi per a tot aquest {unit}.",
+        "introClosed": "Cada {unit} que arribava a {target} famílies participants desbloquejava el premi per a tot aquest {unit}.",
         "unit": {
           "SCHOOL": "curs",
           "SPORTS_CLUB": "equip",
           "CULTURAL": "grup"
         },
         "line": "{group} ja suma {count, plural, one {# família} other {# famílies}} · repte: {target}",
+        "lineClosed": "{group} va sumar {count, plural, one {# família} other {# famílies}}",
         "missing": "{missing, plural, one {Només falta # família} other {Només falten # famílies}}",
         "reached": "🎉 Repte aconseguit!",
         "progress": "Avenç de {group}",
-        "empty": "Encara cap grup ha començat el repte. La teva aportació pot ser la primera del teu grup."
+        "empty": "Encara cap grup ha començat el repte. La teva aportació pot ser la primera del teu grup.",
+        "emptyClosed": "El repte per grups ja ha acabat. Gràcies per seguir de prop aquesta iniciativa!"
       },
       "cta": {
         "contribute": "Aporta a aquesta iniciativa",

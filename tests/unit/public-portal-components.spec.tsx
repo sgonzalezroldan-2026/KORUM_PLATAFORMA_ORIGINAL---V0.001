@@ -198,6 +198,25 @@ describe('Regla 03 §6 · el reto se cuenta solo en positivo', () => {
     expect(screen.getByText(/Cuando un equipo llega a 35 familias/)).toBeInTheDocument();
   });
 
+  it('N119 · con la iniciativa cerrada no invita a aportar: el reto terminó, cada grupo en pasado y sin «Solo faltan»', () => {
+    const { container, unmount } = renderWithIntl(<CourseChallenge lines={[]} rewardText={null} target={35} vertical="SCHOOL" closed />);
+    expect(screen.getByText('El reto por grupos ya ha terminado. ¡Gracias por seguir de cerca esta iniciativa!')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/Tu aportación/);
+    unmount();
+    const closed = renderWithIntl(<CourseChallenge lines={lines} rewardText="Tarde de cine" target={35} vertical="SCHOOL" closed />);
+    expect(screen.getByRole('heading', { name: 'Reto colectivo: «Tarde de cine»' })).toBeInTheDocument();
+    expect(screen.getByText(/Cada curso que llegaba a 35 familias participantes desbloqueaba el premio/)).toBeInTheDocument();
+    expect(screen.getByText('3º de Primaria sumó 28 familias')).toBeInTheDocument();
+    expect(screen.getByText('🎉 ¡Reto conseguido!')).toBeInTheDocument();
+    expect(closed.container.textContent).not.toMatch(/Solo falta|ya suma|desbloqueamos/);
+    // Del grupo que no llegó no se enseña cuánto le faltó, ni con su barra; el que llegó conserva la suya.
+    expect(closed.container.querySelector('[data-group="3-primaria"] [role="progressbar"]')).toBeNull();
+    expect(closed.container.querySelector('[data-group="1-eso"] [role="progressbar"]')).not.toBeNull();
+    closed.unmount();
+    renderWithIntl(<CourseChallenge lines={[]} rewardText={null} target={35} vertical="SCHOOL" closed />, 'ca');
+    expect(screen.getByText('El repte per grups ja ha acabat. Gràcies per seguir de prop aquesta iniciativa!')).toBeInTheDocument();
+  });
+
   it('el desglose público lista las 4 líneas y el total, con el pie oficial', () => {
     renderWithIntl(<PublicBreakdown breakdown={{ providerCents: 300_000, installCents: 50_000, contingencyCents: 35_000, escrowAndGuaranteeCents: 15_000, realExecutionCents: 385_000, totalGoalCents: 400_000, contingencyBps: 1000 }} />);
     const cents = [...document.querySelectorAll('dd [data-cents]')].map((node) => Number(node.getAttribute('data-cents')));

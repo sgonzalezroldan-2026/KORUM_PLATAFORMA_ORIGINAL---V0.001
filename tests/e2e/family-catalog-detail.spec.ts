@@ -195,6 +195,15 @@ test.describe('QA-F03 · ficha de la iniciativa', () => {
     expect(order.indexOf('3-primaria')).toBeLessThan(order.indexOf('4-primaria'));
   });
 
+  test('N119 · con la iniciativa ya conseguida el reto se cuenta en pasado y no invita a aportar', async ({ page }) => {
+    await page.goto(initiative(3));
+    const challenge = page.getByTestId('course-challenge');
+    await expect(challenge).toBeVisible();
+    await expect(challenge).toContainText(/Cada curso que llegaba a \d+ familias participantes desbloqueaba el premio/);
+    await expect(challenge).toContainText(/sumó \d+ familias/);
+    await expect(challenge).not.toContainText(/ya suma|Solo falta|desbloqueamos|Tu aportación/);
+  });
+
   test('en móvil la ficha se apila en una sola columna', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'Comprobación específica del viewport móvil.');
     await page.goto(initiative(1));

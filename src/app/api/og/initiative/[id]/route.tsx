@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { getTranslations } from 'next-intl/server';
 import { KorumMarkSvg } from '@/components/brand/korum-mark-svg';
+import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { daysLeft, percentOf } from '@/core/public/catalog';
 import { findGroupBySlug } from '@/core/public/course-challenge';
 import { isLocale } from '@/i18n/routing';
@@ -83,7 +84,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const name = plain(group.groupName);
     const target = Math.max(1, initiative.targetFamiliesPerCourse);
     if (group.familiesCount >= target) challenge = reward ? t('challengeReached', { group: name, reward }) : t('challengeReachedNoReward', { group: name });
-    else {
+    // Con la iniciativa cerrada (ya no admite pagos) no se invita a aportar ni se dice cuánto le faltó al grupo (N119): sin línea del reto.
+    else if (initiative.status === 'FUNDRAISING' && paymentsOpen(initiative.closesAt, new Date())) {
       const missing = target - group.familiesCount;
       challenge = reward ? t('challengeMissing', { missing, group: name, reward }) : t('challengeMissingNoReward', { missing, group: name });
     }

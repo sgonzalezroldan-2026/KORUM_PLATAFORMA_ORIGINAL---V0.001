@@ -135,7 +135,7 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
             </div>
           </div>
 
-          {detail.challenge.enabled ? <CourseChallenge lines={detail.challenge.lines} rewardText={detail.challenge.rewardText} target={detail.challenge.target} vertical={vertical} /> : null}
+          {detail.challenge.enabled ? <CourseChallenge lines={detail.challenge.lines} rewardText={detail.challenge.rewardText} target={detail.challenge.target} vertical={vertical} closed={card.closed} /> : null}
         </div>
 
         <div className="space-y-6 lg:col-span-5">

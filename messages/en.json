@@ -9744,18 +9744,22 @@
       },
       "challenge": {
         "heading": "Group challenge: let’s unlock “{reward}”",
+        "headingClosed": "Group challenge: “{reward}”",
         "headingNoReward": "Group challenge",
         "intro": "When a {unit} reaches {target} participating families, the reward is unlocked for that whole {unit}.",
+        "introClosed": "Each {unit} that reached {target} participating families unlocked the reward for that whole {unit}.",
         "unit": {
           "SCHOOL": "class",
           "SPORTS_CLUB": "team",
           "CULTURAL": "group"
         },
         "line": "{group} has already gathered {count, plural, one {# family} other {# families}} · challenge: {target}",
+        "lineClosed": "{group} reached {count, plural, one {# family} other {# families}}",
         "missing": "{missing, plural, one {Just # family to go} other {Just # families to go}}",
         "reached": "🎉 Challenge achieved!",
         "progress": "Progress of {group}",
-        "empty": "No group has started the challenge yet. Your contribution could be the first for your group."
+        "empty": "No group has started the challenge yet. Your contribution could be the first for your group.",
+        "emptyClosed": "The group challenge has ended. Thanks for following this initiative!"
       },
       "cta": {
         "contribute": "Contribute to this initiative",

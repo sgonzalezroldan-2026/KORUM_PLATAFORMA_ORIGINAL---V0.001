@@ -20,6 +20,64 @@
 
 ## Entradas
 
+### SESIÓN M1 — Mensaje, público y búsquedas · 2026-12-11 · terminada (las opiniones de personas reales, al abrir la SESIÓN V1)
+
+- **Inicio:** 2026-12-11 11:41 (hora de España; al abrir la entrada se anotó 10:41, que era la hora UTC). Estimada en la ficha en 3–4 h: freno al doble, a las 19:41 (Regla 04 §4, Puerta 5.5).
+- **Modelo y esfuerzo:** Claude Opus 5.5 · alto (el recomendado). Especialistas: `korum-community-target-psychologist` (Opus) y `korum-seo-discoverability-specialist` (Sonnet); panel simulado con cuatro agentes nuevos en Sonnet.
+- **Decisiones del promotor al empezar (2026-12-11):**
+  - el único botón principal de la portada es para la entidad («Dar de alta mi entidad»), y buscar el colegio o club de una familia queda como enlace secundario;
+  - la frase principal puede ser distinta del eslogan, que se queda como firma en el pie;
+  - las versiones van solo en castellano;
+  - las opiniones se recogen con preguntas al pie y un botón para copiarlas a WhatsApp.
+- **Qué se ha hecho:** todo en el [informe de la SESIÓN M1](INFORME_SESION_M1.md), con las fuentes:
+  - público por tipo de entidad (§1);
+  - investigación de búsquedas, con 5 guías propuestas para el 5.29 (§2);
+  - tres portadas publicadas como páginas privadas del promotor en claude.ai (§3): [A](https://claude.ai/artifact/1YHcCCKrnnH2GpjNkdJT78), riesgo cero (el mensaje de valor ya decidido); [B](https://claude.ai/artifact/8xquM1NjvYAgrMdR46wmFn), el resultado; [C](https://claude.ai/artifact/QphTJuTP58o1r4PTtuxN6c), menos trabajo y cuentas claras. Las tres tienen el mismo diseño y la misma parte de abajo: solo cambian la frase, el subtítulo y las señales. Se generan con un script fuera del repositorio; las páginas publicadas son la entrega;
+  - panel de cuatro personajes simulados (§4): la A gana con la presidenta de AMPA y la directora de un concertado, la C con el tesorero de club, y la B es la que mejor entiende el abuelo. Antes de publicarlas se corrigió lo que vieron: la cifra de comisión, que faltaba; «colegio» en la C; la jerga; «tú» y «vosotros» mezclados; y la «votación», que sonaba a peleas. **Límite anotado:** los personajes son modelos que cargan el contexto del proyecto; filtran errores evidentes, pero no sustituyen a las personas;
+  - cifras de la portada corta (§5), **aprobadas por el promotor** y escritas en la [Regla 03](../.agents/rules/03-ux-mobile-y-copywriting.md) §2: frase de 12 palabras como máximo, subtítulo de 20, un botón principal, 3 señales, el botón visible sin desplazar a 360 × 640 y a 320 × 568, y 4.000 px como máximo de portada en el móvil; `.claude/` regenerado;
+  - plan: la M1 queda marcada como hecha, y la V1 y el 5.29 remiten al informe.
+- **N119 (hecho):** en la ficha de una iniciativa que ya no admite pagos (`card.closed`: no recauda o sus pagos ya cerraron; una campaña que supera la meta y sigue recaudando no cuenta como cerrada), la tarjeta del reto por curso ya no invita a aportar:
+  - el título y la explicación van en pasado (`headingClosed`, `introClosed`);
+  - si ningún grupo empezó, dice «El reto por grupos ya ha terminado. ¡Gracias por seguir de cerca esta iniciativa!» (`emptyClosed`);
+  - cada grupo va en pasado, sin «· reto: N» (`lineClosed`);
+  - de los grupos que no llegaron no se dice cuánto les faltó, ni con texto ni con su barra;
+  - «🎉 ¡Reto conseguido!» se mantiene.
+
+  La tarjeta para WhatsApp de un curso (`/api/og/initiative/[id]?grupo=`) tampoco dice ya «¡Solo faltan…!» con la iniciativa cerrada (venía de antes de la sesión; lo vio el `/code-review` y se corrigió aquí). Los textos están en es, ca y en, con su prueba unitaria.
+- **Revisión:**
+  - `ux-school-director-reviewer` dio el **APROBADO** a N119 sin hallazgos.
+  - `/code-review high` dejó 4 puntos, todos corregidos:
+    - una taquilla que parece agotada solo por reservas sin terminar decía que el reto había terminado. «Cerrada» pasa de `!canPay(card)` a `card.closed`;
+    - el título y la explicación seguían en presente;
+    - la barra de los grupos que no llegaron seguía a la vista;
+    - la tarjeta para WhatsApp, anterior a la sesión.
+  - La guarda de las rifas (`QA-RET01`) señaló que el informe las nombraba sin decir que se retiraron: reformulado.
+  - `ux-school-director-reviewer` confirmó las correcciones en una vuelta intermedia: **APROBADO**, sin hallazgos.
+  - El asesor vio dos cosas:
+    - las maquetas se habían medido antes de las correcciones del panel;
+    - una señal de la A pasaba de las 6 palabras de la regla.
+
+    Arreglos:
+    - la señal del precio pasa a ser la misma en las tres: «Comisión del 5 % como máximo»;
+    - se volvieron a medir las tres a 390, 360 y 320 px: la frase ocupa 3 o 4 líneas a 390 px, no hay desplazamiento horizontal y el botón se ve sin desplazar;
+    - se probó «Copiar mis respuestas» con el portapapeles permitido y bloqueado;
+    - se republicaron mientras seguían privadas;
+    - en la regla, el texto del botón queda por decidir con las opiniones; el promotor aprobó a quién va el botón, no su texto.
+  - En la E2E de la ficha, comprobación nueva: la iniciativa conseguida de ejemplo sale con el reto en pasado (el criterio `card.closed`).
+- **Puertas** (sin pasada final de sprint: sesión de mensaje con un arreglo pequeño de textos del portal):
+  - P1 ✅: invariantes (0 violaciones), `typecheck`, `lint` y `.claude/` sincronizado.
+  - P2 ✅: `test:unit` 129 archivos, 2.899 pruebas (1 saltada). La integración no se repite: no cambia nada de servidor ni de base de datos, solo dos componentes de la ficha, sus textos y la tarjeta para WhatsApp.
+  - P3 ✅: `ux-school-director-reviewer` **APROBADO**, con su vuelta intermedia; `/code-review high`, sus 4 puntos corregidos.
+  - P4 ✅: E2E de la ficha (`family-catalog-detail.spec.ts`), escritorio y móvil con axe, en el servidor de desarrollo: 51 pasan, 3 saltadas y 0 fallos, con la comprobación nueva de la iniciativa conseguida. En vivo, a 430 px, la iniciativa conseguida de ejemplo (la 3) sale en pasado en es y ca, la abierta (la 1) sigue igual, y no hay errores de consola. Las maquetas se midieron a 390 × 844, 360 × 640 y 320 × 568: sin desplazamiento horizontal y con el botón a la vista sin desplazar.
+  - P5 ✅: todo lo encontrado, corregido.
+- **CI de GitHub (Regla 04 §5.4):** las ejecuciones del flujo `CI` de los seis últimos commits (hasta `383d353`, la SESIÓN Q1), en verde. Nada que arreglar.
+- **Duración:** estimada en 3–4 h; la real, ~1 h 10 min (11:41–12:50), sin contar la espera de las preguntas al promotor. El tiempo de reloj se le fue sobre todo a las pruebas unitarias completas, que se pasaron tres veces: la primera vez el resumen se cortó en la salida.
+- **Consumo** (`node scripts/medir-consumo-sesion.mjs --desde 2026-12-11T10:41`, en UTC; estimación a precio de la API): **~16 $** (sesión principal 8,80 $; asesor 1,55 $; panel de cuatro personajes en Sonnet 2,27 $; búsquedas 2,07 $; `ux-school-director-reviewer` 0,64 $; psicología del público 0,58 $), sin resúmenes automáticos. El `/code-review` va aparte.
+- **Pendiente / deuda:**
+  - nada nuevo;
+  - **tarea del promotor:** enviar las tres portadas a 5–10 personas de AMPA/AFA o de clubes, cambiando a cada una la versión que ve primero, y avisar cuando tenga las respuestas. Se resumen en el §7 del informe al abrir la SESIÓN V1.
+- **Siguiente:** el **Sprint 5.22 · Donativos y Modelo 182** · Claude Opus 5.5 · esfuerzo alto · 3–5 h. Necesita el certificado digital del promotor para subir el fichero al entorno de pruebas de la Agencia Tributaria. El plan queda con **116 entradas: 92 hechas y 24 por hacer**. La próxima pasada de pulido toca tras el Sprint 5.24a.
+
 ### SESIÓN Q1 — Medición de rendimiento y accesibilidad · 2026-12-11 · terminada
 
 - **Inicio:** 2026-12-11 03:11 (hora de España). Estimada en la ficha en 2–3 h: freno al doble, a las 09:11 (Regla 04 §4, Puerta 5.5).
