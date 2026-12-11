@@ -12,15 +12,7 @@ import { LEGAL_LOCALES, type LegalDocument, type LegalLocale } from './legal-cat
  * - **Quién vende** en entradas y vales: una empresa o una entidad sin ánimo de lucro, según la forma jurídica declarada en el alta (sin casilla nueva).
  */
 
-export type PaymentTermsKind = 'DONATION' | 'TICKET' | 'VOUCHER' | 'PLEDGE' | 'SPONSOR';
-
-export const PAYMENT_TERMS_DOCUMENT: Readonly<Record<PaymentTermsKind, LegalDocument>> = {
-  DONATION: 'terminos',
-  TICKET: 'condiciones-entradas-y-vales',
-  VOUCHER: 'condiciones-entradas-y-vales',
-  PLEDGE: 'condiciones-aportacion-mensual',
-  SPONSOR: 'condiciones-comercios'
-};
+export { PAYMENT_TERMS_DOCUMENT, type PaymentTermsKind } from './payment-terms-document';
 
 /** La versión que tiene delante quien paga: la vigente en su idioma o, sin traducción al día, la del castellano (decisión 85). */
 export interface PaymentTermsOffer {

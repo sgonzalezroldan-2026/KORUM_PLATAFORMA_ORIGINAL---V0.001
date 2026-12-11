@@ -2,10 +2,13 @@
 
 import { LoadingRegion, Skeleton, SkeletonText } from '@/components/ui/skeleton';
 
-/** Esqueleto con la forma de la ficha: dos columnas en escritorio, una en móvil. Componente de cliente: no recibe `params`. */
+/**
+ * Esqueleto con la forma de la ficha: dos columnas en escritorio, una en móvil. Componente de cliente: no recibe `params`. Ocupa al menos el alto de la
+ * pantalla: más corto, el pie de página asomaba y bajaba de golpe al llegar la ficha (CLS de 0,275 en la página del pago, SESIÓN Q1).
+ */
 export default function InitiativeLoading() {
   return (
-    <LoadingRegion className="flex flex-col gap-6">
+    <LoadingRegion className="flex min-h-dvh flex-col gap-6">
       <Skeleton className="h-11 w-56" />
       <Skeleton className="h-16 w-full rounded-2xl" />
       <div className="mobile-stack grid gap-6 lg:grid-cols-12">

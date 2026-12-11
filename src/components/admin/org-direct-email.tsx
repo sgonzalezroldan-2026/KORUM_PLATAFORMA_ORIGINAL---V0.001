@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
 import { sendDirectEmailAction, type DirectEmailActionResult } from '@/app/[locale]/(superadmin)/admin/soporte/actions';
 import { hasLinkOrAddress } from '@/core/admin/console-support-rules';
-import { SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN } from '@/core/support/support-rules';
+import { SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN } from '@/core/support/support-text';
 import { useToast } from '@/components/ui/toast-provider';
 import { FIELD, OUTLINE, PRIMARY } from './entity-action';
 import { ReauthLink } from './reauth-link';

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { sendIdeaMessageAction } from '@/app/[locale]/(account)/mi-cuenta/propuestas/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
-import { CHAT_MESSAGE_MAX } from '@/core/support/support-rules';
+import { CHAT_MESSAGE_MAX } from '@/core/support/support-text';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { localizedPath } from '@/lib/seo/marketing-routes';

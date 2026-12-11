@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
 import { approveIdeaAction, rejectIdeaAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/aprobaciones/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
-import { IDEA_DESCRIPTION_MAX, IDEA_TITLE_MAX } from '@/core/ideas/idea-rules';
+import { IDEA_DESCRIPTION_MAX, IDEA_TITLE_MAX } from '@/core/ideas/idea-text';
 import { Link } from '@/i18n/navigation';
 import type { ModerationIdeaView } from '@/services/panel/approvals-data';
 import { useApprovalsNotice } from './approvals-notice';

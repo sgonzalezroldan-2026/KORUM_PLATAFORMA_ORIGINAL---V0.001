@@ -7,7 +7,7 @@ import { submitSupportTicketAction } from '@/app/[locale]/(public)/[orgSlug]/ayu
 import { useReauth } from '@/components/account/use-reauth';
 import { FormAlert } from '@/components/auth/auth-ui';
 import { LoadingRegion, Skeleton } from '@/components/ui/skeleton';
-import { cleanSupportText, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN, SUPPORT_TOPICS, targetOfTopic, type SupportTopicValue } from '@/core/support/support-rules';
+import { cleanSupportText, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN, SUPPORT_TOPICS, targetOfTopic, type SupportTopicValue } from '@/core/support/support-text';
 import { Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth/auth-client';
 import { localizedPath } from '@/lib/seo/marketing-routes';

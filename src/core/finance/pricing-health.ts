@@ -1,5 +1,5 @@
 import { voucherFeeMarginCents } from '@/core/ticketing/voucher-rules';
-import { calculateSponsorCharge } from '@/core/sponsors/sponsorship-rules';
+import { calculateSponsorCharge } from '@/core/sponsors/sponsor-pricing';
 import type { KorumGlobalRulesCents } from '@/types/korum.types';
 import type { RevenueSourceKey } from './bi-analytics.service';
 import { bpsOf } from './money';

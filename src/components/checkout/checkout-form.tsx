@@ -10,7 +10,7 @@ import { useMoney } from '@/components/portal/use-money';
 import type { CheckoutMethod } from '@/core/checkout/checkout-limits';
 import { donationSummary, ticketSummary, voucherSummary } from '@/core/checkout/checkout-summary';
 import { legalPathOf } from '@/core/legal/legal-catalog';
-import { PAYMENT_TERMS_DOCUMENT } from '@/core/legal/payment-terms';
+import { PAYMENT_TERMS_DOCUMENT } from '@/core/legal/payment-terms-document';
 import { isLocale } from '@/i18n/routing';
 import type { CheckoutStart } from '@/services/checkout/checkout.service';
 import { buildCheckoutPayload, clampQuantity, donationCents, guaranteeCents, maxQuantity, saveDraft, type CheckoutDraft, type CheckoutOffer } from './checkout-draft';
@@ -243,8 +243,10 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
         error={error?.kind === 'terms' ? tTerms('required') : error?.kind === 'termsChanged' ? tTerms('changed') : null}
       />
 
-      {/* Barra fija al pie del diálogo: el total y los botones de pago siempre a la vista, también en el móvil (pago en 10 segundos). */}
-      <div className="sticky bottom-0 z-10 -mx-5 -mb-5 space-y-2 border-t border-patio-rule bg-white px-5 pb-4 pt-3 shadow-[0_-10px_16px_-14px_rgb(16_31_56/0.45)] sm:-mx-6 sm:-mb-6 sm:px-6">
+      {/* Barra fija al pie del diálogo: el total y los botones de pago siempre a la vista en pantallas altas (pago en 10 segundos). En una de menos de
+          760 px de alto (~308 px de pie a 320 px de ancho) tapaba casi la mitad del formulario y el campo con foco (WCAG 2.4.11, SESIÓN Q1): ahí va en
+          su sitio, al final, como en el formulario de comercios. */}
+      <div className="z-10 -mx-5 -mb-5 space-y-2 border-t border-patio-rule bg-white px-5 pb-4 pt-3 shadow-[0_-10px_16px_-14px_rgb(16_31_56/0.45)] sm:-mx-6 sm:-mb-6 sm:px-6 [@media(min-height:760px)]:sticky [@media(min-height:760px)]:bottom-0">
       <div id={summaryId} aria-live="polite" className="flex flex-wrap items-center justify-between gap-x-2 rounded-2xl bg-patio-cream px-3.5 py-2" data-testid="checkout-summary">
         <p className="text-sm text-ink-soft">
           <span className="sr-only">{`${t('summary.label')}: `}</span>

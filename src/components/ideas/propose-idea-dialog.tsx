@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { proposeIdeaAction } from '@/app/[locale]/(public)/[orgSlug]/ideas/actions';
 import { useCategoryLabel } from '@/components/portal/use-category-label';
 import { Link } from '@/i18n/navigation';
-import { IDEA_DESCRIPTION_MAX, IDEA_DESCRIPTION_MIN, IDEA_TITLE_MAX, IDEA_TITLE_MIN } from '@/core/ideas/idea-rules';
+import { IDEA_DESCRIPTION_MAX, IDEA_DESCRIPTION_MIN, IDEA_TITLE_MAX, IDEA_TITLE_MIN } from '@/core/ideas/idea-text';
 
 export interface ProposeIdeaDialogProps {
   open: boolean;

@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { answerTicketAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/soporte/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
 import { REPLY_MAX, REPLY_MIN } from '@/core/support/support-inbox-rules';
-import { cleanSupportText } from '@/core/support/support-rules';
+import { cleanSupportText } from '@/core/support/support-text';
 import type { InboxTicket } from '@/repositories/support-inbox.repository';
 import { useApprovalsNotice } from './approvals-notice';
 

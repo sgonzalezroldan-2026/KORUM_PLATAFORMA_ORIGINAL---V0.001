@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { formatCents } from '@/core/finance/money';
-import { madridIsoDate } from '@/core/studio/studio-draft';
+import { madridIsoDate } from '@/core/studio/madrid-dates';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { dossierHref } from '@/lib/dossier/dossier-picker-result';

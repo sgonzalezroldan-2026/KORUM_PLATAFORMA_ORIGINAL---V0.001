@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { useMoney } from '@/components/portal/use-money';
-import { sponsorLevelOf } from '@/core/sponsors/sponsorship-rules';
+import { sponsorLevelOf } from '@/core/sponsors/sponsor-pricing';
 import type { SponsorDraft, SponsorOffer } from './sponsor-draft';
 
 /**

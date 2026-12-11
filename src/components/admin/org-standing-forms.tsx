@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { announceClosureAction, cancelClosureAction, openBlockedCopyAction, suspendEntityAction } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
 import { addDays, BLOCKED_COPY_PURPOSES, reasonFitsScope, SUSPENSION_REASONS, suspensionHidesPublic, FACTS_MAX, FACTS_MIN, CLOSURE_SHORT_NOTICES, shortNoticeFits, type SuspensionReason } from '@/core/entity/standing-rules';
-import { madridIsoDate } from '@/core/studio/studio-draft';
+import { madridIsoDate } from '@/core/studio/madrid-dates';
 import { ActionOutcome, FIELD, OUTLINE, PRIMARY, useEntityAction } from './entity-action';
 
 /**

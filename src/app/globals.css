@@ -86,6 +86,14 @@
     outline: 3px solid var(--color-varsity-gold-deep);
     outline-offset: 2px;
   }
+  /*
+   * Un campo de fecha u hora recibe el foco en su parte interna (día, mes, año) y el navegador no le da `:focus-visible`: sin esto, con el teclado no se
+   * veía dónde estaba el foco (SESIÓN Q1). Se pinta con `:focus-within`, así que también se ve al pulsarlo con el ratón; es a propósito.
+   */
+  input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']):focus-within {
+    outline: 3px solid var(--color-varsity-gold-deep);
+    outline-offset: 2px;
+  }
 
   img, svg, video {
     max-width: 100%;
@@ -242,6 +250,17 @@
   .korum-check:disabled {
     cursor: not-allowed;
     opacity: 0.5;
+  }
+  /*
+   * El anillo de foco rodea la casilla que se ve (20 px), no la zona táctil de 44 px: alrededor de esta se montaba sobre la primera letra del texto
+   * de al lado (N84, SESIÓN Q1). Sigue siendo un `outline`, que el modo de alto contraste conserva.
+   */
+  .korum-check:focus-visible {
+    outline: none;
+  }
+  .korum-check:focus-visible::before {
+    outline: 3px solid var(--color-varsity-gold-deep);
+    outline-offset: 2px;
   }
   @media (forced-colors: active) {
     .korum-check::before {

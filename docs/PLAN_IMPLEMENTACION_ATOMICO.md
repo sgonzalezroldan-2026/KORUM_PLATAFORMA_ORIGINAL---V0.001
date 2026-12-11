@@ -47,8 +47,8 @@ Sustituye a cualquier orden anterior. Las fichas están en «FASE 5 (continuaci�
 | 24b | SESIÓN C1 · Coherencia de la documentación | — | 1 | 2–3 h |
 | 24c | SESIÓN A1 · Auditoría exhaustiva antes de los cobros reales | — | 1 + correcciones | 3–5 h |
 | 25 | 6.1a, 6.1b y 6.1c · Preproducción | 6.1, P14, P2a | 3 | 4–6 h + gestiones del promotor |
-| 26 | 6.1d · Rendimiento medido | P4, N50 | 1 | 3–5 h |
-| 27 | 6.1e · Correcciones de las revisiones externas | P21, P6, P7 | 1–3 | 3–5 h |
+| 26 | 6.1d · Rendimiento medido | P4, N50, N123, N124 | 1 | 3–5 h |
+| 27 | 6.1e · Correcciones de las revisiones externas | P21, P6, P7, N125 | 1–3 | 3–5 h |
 | 28 | 6.2 · Piloto con 3 entidades | 6.2, P15 | semanas | sesiones de 1–3 h |
 
 **Lo que queda hasta dejar el código listo para la preproducción (puntos 9 a 18): unas 20 sesiones y entre 67 y 106 horas de trabajo del asistente** (recalculado el 2026-11-27 con las duraciones reales; antes, 33 sesiones y 175 a 222 horas para los puntos 1 a 18).
@@ -1151,7 +1151,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
     - condiciones para entidades v2026-12-10.1 (§6.1 y §6.4) y condiciones generales v2026-12-10 (§4.7), pendientes de validar por el promotor;
     - dos pasadas finales: la N.º 1 con 1 `GRAVE` de dinero (la decisión 238 en la fila abierta del BI) y 3 `LEVE`, corregidos y confirmados; la N.º 2, solo de dinero, sin hallazgos. N111 y N114 a la pasada de pulido tras el 5.21; N118 a la SESIÓN Q1; N112, N113 y N115 a la SESIÓN A1; N116 al 5.23; N117, respondida por el promotor el 2026-12-10 (la campaña con presupuesto que KORUM devuelve por una suspensión, sin 🚨, construida en un cambio aparte justo después del 5.21: decisión 241; sus observaciones N120 y N121, a la pasada de pulido). Condiciones y decisiones 81 y 236 a 240 validadas por el promotor el 2026-12-10, con sus ajustes del §6.1 y el §6.4 de las condiciones para entidades y «Meta conseguida» en la ficha.
 
-- [ ] **SESIÓN Q1 — Medición de rendimiento y accesibilidad (decisión del promotor, 2026-12-06):**
+- [x] **SESIÓN Q1 — Medición de rendimiento y accesibilidad (decisión del promotor, 2026-12-06):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo medio** (medir y anotar; no se construye nada).
   - ⏱️ **Duración estimada:** 2–3 h. Se hace **después de la pasada de pulido del 5.21** ([Regla 04](../.agents/rules/04-ejecucion-sin-recortes.md) §5.7).
   - **Alcance:** (1) **Lighthouse** en local contra la compilación de producción, con perfil de móvil, en las páginas públicas (portada, precios, portada de una entidad, ficha con pago), y cifras de partida frente a `QA-X01` (LCP < 2,5 s, INP < 200 ms, CLS < 0,1, JavaScript inicial < 170 KB), también sus apartados de accesibilidad y SEO; (2) **accesibilidad que axe no ve** ([Regla 03](../.agents/rules/03-ux-mobile-y-copywriting.md) §8) en toda la aplicación, con un script de Playwright: solo teclado, zoom al 200 %, 320 px, sin movimiento, alto contraste y árbol de accesibilidad; (3) **guía paso a paso para que el promotor escuche con NVDA** (lector de pantalla gratuito de Windows) la portada y un pago, unos 15 minutos. Lo que falle va al [registro de deuda](REGISTRO_DEUDA_Y_PUNTOS_ABIERTOS.md) con su sprint (lo de rendimiento, al 6.1d si no cabe antes). No sustituye a la medición en la preproducción (6.1d) ni a la prueba con lectores de pantalla en móviles reales (6.1e).
@@ -1353,16 +1353,16 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Heredado del Sprint 2.2:** validar con PostgreSQL real (CI o `TEST_DATABASE_URL`) la concurrencia de `signIdea`, `requestSignature` y `completeSignature`. En local la base tiene una sola conexión: los bloqueos solo se han revisado leyendo el código.
   - **Heredado del Sprint 2.1:** antes de cualquier despliegue fuera de local, también una demo, `env.ts` debe rechazar los secretos publicados en `ci.yml` y `playwright.config.ts`. Antes de cobrar dinero real: confirmar el `AuthCode` de cada cobro contra la API, validar los formatos de las notificaciones con el sandbox y ver la CI con PostgreSQL real, porque los bloqueos entre transacciones solo se han revisado leyendo el código.
 
-- [ ] **SPRINT 6.1d — Rendimiento medido en la preproducción (P4, N50):**
+- [ ] **SPRINT 6.1d — Rendimiento medido en la preproducción (P4, N50, N123, N124):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 3–5 h.
-  - **Alcance:** medir en la preproducción (LCP, INP, JavaScript inicial y consultas lentas) y optimizar solo lo que salga mal, incluida la deuda de volumen anotada: `loadLedgerPerInitiative` con `GROUP BY` y solo para las iniciativas visibles (N65, primera parte), `loadBiSnapshot` por una sola fila, propagación de ajustes por lotes, cursor en el cierre de donaciones, la pulsación de «Filtrar» y el bloqueo único de la cadena de facturas dentro de cada cobro con gestión (N50, del Sprint 5.20b).
+  - **Alcance:** medir en la preproducción (LCP, INP, JavaScript inicial y consultas lentas) y optimizar solo lo que salga mal, incluida la deuda de volumen anotada: `loadLedgerPerInitiative` con `GROUP BY` y solo para las iniciativas visibles (N65, primera parte), `loadBiSnapshot` por una sola fila, propagación de ajustes por lotes, cursor en el cierre de donaciones, la pulsación de «Filtrar» y el bloqueo único de la cadena de facturas dentro de cada cobro con gestión (N50, del Sprint 5.20b). **Desde la SESIÓN Q1:** el JavaScript inicial pasa de los 170 KB en todo lo público (N123: 177,6–199,5 KB) y unas 30 reglas con `zod` o `node:crypto` llegan al navegador del panel y la consola (N124); `npm run test:e2e:perf` (`CI=1 E2E_PERF=1`) da la cifra en local.
   - **Gate QA:** `QA-X03` y los presupuestos de rendimiento de EXPERIENCIA §7.
 
-- [ ] **SPRINT 6.1e — Correcciones tras la accesibilidad real, la revisión externa y la prueba de intrusión y de carga (P21, P6, P7):**
+- [ ] **SPRINT 6.1e — Correcciones tras la accesibilidad real, la revisión externa y la prueba de intrusión y de carga (P21, P6, P7, N125):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** para seguridad y dinero; **Claude Sonnet 5.5 · alto** para experiencia · auditoría según lo que se toque.
   - ⏱️ **Duración estimada:** 1–3 entregas de 3–5 h (se concreta con los informes).
-  - **Alcance:** lo que encuentren la prueba del promotor con VoiceOver, TalkBack y teclado en el pago, la portería y el puesto de vales (P21; al terminar se actualiza `/accesibilidad`), la revisión crítica externa (P6: el asistente prepara el dossier y prioriza; el promotor elige qué entra) y la prueba de intrusión y de carga de una empresa independiente (P7: todo hallazgo de seguridad se corrige). Lo que no se elija se descarta de forma expresa.
+  - **Alcance:** lo que encuentren la prueba del promotor con VoiceOver, TalkBack y teclado en el pago, la portería y el puesto de vales (P21; al terminar se actualiza `/accesibilidad`), con la medición de accesibilidad ampliada de la SESIÓN Q1 extendida a las pantallas que solo se abren con un enlace, un código o un pago hecho (N125), la revisión crítica externa (P6: el asistente prepara el dossier y prioriza; el promotor elige qué entra) y la prueba de intrusión y de carga de una empresa independiente (P7: todo hallazgo de seguridad se corrige). Lo que no se elija se descarta de forma expresa.
   - ⛓️ **Depende de:** P21 (promotor), P6 y P7 (externos, con presupuesto en P3).
 
 - [ ] **SPRINT 6.2 — Piloto con las primeras 3 entidades:**

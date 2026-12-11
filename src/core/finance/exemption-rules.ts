@@ -1,4 +1,4 @@
-import { madridIsoDate, startOfDayInMadrid } from '@/core/studio/studio-draft';
+import { madridIsoDate, startOfDayInMadrid } from '@/core/studio/madrid-dates';
 
 /**
  * Exenciones sin comisión con plazo y tope por campaña (Sprint 5.18a2, decisiones 135 a 137). Funciones puras: las usan la reserva de cupos, la renovación del curso,

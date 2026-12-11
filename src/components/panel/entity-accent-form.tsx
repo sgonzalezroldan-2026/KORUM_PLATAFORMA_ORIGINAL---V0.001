@@ -50,7 +50,7 @@ export function EntityAccentForm({ orgSlug, current, canEdit }: { orgSlug: strin
       <fieldset className="flex flex-col gap-2">
         <legend className="font-bold text-varsity-navy">{t('legend')}</legend>
         <p className="text-sm text-ink-soft">{t('hint')}</p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:grid-cols-4">
           {ENTITY_ACCENTS.map((option) => (
             <label key={option.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 border-varsity-navy/20 bg-white px-2 py-2 has-checked:border-varsity-navy has-checked:ring-2 has-checked:ring-varsity-gold">
               <input type="radio" name="accent" value={option.id} checked={accent === option.id} disabled={!canEdit} onChange={() => setAccent(option.id)} className="size-5 shrink-0 accent-varsity-navy" />

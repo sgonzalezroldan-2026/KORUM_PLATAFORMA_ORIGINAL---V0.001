@@ -1,6 +1,6 @@
 import type { CheckoutMethod } from '@/core/checkout/checkout-limits';
 import type { PaymentTermsOffer } from '@/core/legal/payment-terms';
-import { sponsorLevelOf } from '@/core/sponsors/sponsorship-rules';
+import { sponsorLevelOf } from '@/core/sponsors/sponsor-pricing';
 
 /**
  * Lo que el comercio va escribiendo en la pestaña «Soy comercio local» y cómo se recupera tras un pago rechazado (QA-F10). Sin React, para

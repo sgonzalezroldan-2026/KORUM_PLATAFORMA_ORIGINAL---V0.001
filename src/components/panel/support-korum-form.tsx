@@ -6,8 +6,8 @@ import { useId, useRef, useState } from 'react';
 import { sendToKorumAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/soporte/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
 import { ENTITY_TOPICS, SUPPORT_ATTACHMENT_MAX_MB, SUPPORT_ATTACHMENTS_MAX, type EntityTopic } from '@/core/support/support-inbox-rules';
-import { cleanSupportText, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN } from '@/core/support/support-rules';
-import { cleanIdeaText } from '@/core/ideas/idea-rules';
+import { cleanSupportText, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN } from '@/core/support/support-text';
+import { cleanIdeaText } from '@/core/ideas/idea-text';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 import { useApprovalsNotice } from './approvals-notice';
 

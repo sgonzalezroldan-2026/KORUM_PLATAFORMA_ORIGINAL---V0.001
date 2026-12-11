@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { addCalendarDays } from '@/core/finance/entity-debt-rules';
-import { madridIsoDate } from '@/core/studio/studio-draft';
+import { madridIsoDate } from '@/core/studio/madrid-dates';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { DEBT_EXTENSION_MAX_DAYS } from '@/services/admin/entity-debts-admin.service';

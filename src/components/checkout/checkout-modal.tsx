@@ -87,7 +87,10 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
       onClose={(event) => {
         if (event.target === event.currentTarget) router.replace(initiativePath(offer.orgSlug, offer.initiativeId), { scroll: false });
       }}
-      className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto rounded-3xl bg-white p-0 text-ink shadow-2xl backdrop:bg-varsity-navy-deep/70 sm:w-[calc(100%-2rem)]"
+      // `scroll-pb-80`: en pantallas altas el pie fijo del pago (total y botones, de 240 a ~310 px según el ancho y el idioma) tapaba el email y las
+      // casillas al llegar con el tabulador (WCAG 2.4.11, SESIÓN Q1); con ese margen, el navegador deja el campo con foco por encima del pie. Solo donde
+      // el pie es fijo (760 px de alto o más): más bajo no hay pie que esquivar y el margen dejaría sin sitio al campo.
+      className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg [@media(min-height:760px)]:scroll-pb-80 overflow-y-auto rounded-3xl bg-white p-0 text-ink shadow-2xl backdrop:bg-varsity-navy-deep/70 sm:w-[calc(100%-2rem)]"
     >
       <div className="korum-trust-vault space-y-4 rounded-3xl! border-0! p-5 sm:p-6">
         <div className="space-y-2 border-b border-patio-rule pb-3">

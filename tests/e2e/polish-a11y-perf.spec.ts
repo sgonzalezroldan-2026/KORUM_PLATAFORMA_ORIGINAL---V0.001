@@ -317,7 +317,7 @@ test.describe('QA-X02 · teclado', () => {
  * (150 ms de latencia, 1,6 Mbit/s de bajada). Solo tiene sentido contra la compilación de producción (`CI=1`): el servidor de desarrollo sirve el
  * JavaScript sin minimizar y con las herramientas de desarrollo.
  */
-const PERF_PAGES = ['/', '/cervantes', '/cervantes/iniciativas/1', '/para-colegios'] as const;
+const PERF_PAGES = ['/', '/precios', '/para-colegios', '/cervantes', '/cervantes/iniciativas/1', '/cervantes/iniciativas/1/aportar'] as const;
 const JS_BUDGET_BYTES = 170 * 1024;
 
 async function throttle(page: Page): Promise<CDPSession> {
@@ -366,7 +366,11 @@ async function measureVisit(page: Page, path: string): Promise<PerfRun> {
   // retiene la copia unos 30 s antes de cancelarla (bloqueo de su caché). Son precargas en segundo plano que no cambian lo que se mide.
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
   // Una interacción real para el INP: la primera pulsación es la más cara (lo que se monta por primera vez), así que es la que se mide.
-  const target = page.locator('#contenido button:visible, #contenido summary:visible').first();
+  // La página del pago abre su ventana (`dialog[open]`) al hidratarse, y tapa el resto: se espera a ella y la primera pulsación es dentro, en un control
+  // del pago (el primero sin `aria-label`: la pestaña de familias), nunca en cerrar, que mediría una navegación.
+  if (path.endsWith('/aportar')) await page.locator('dialog[open]').waitFor({ timeout: 30_000 });
+  const dialogOpen = (await page.locator('dialog[open]').count()) > 0;
+  const target = page.locator(dialogOpen ? 'dialog[open] button:visible:not([aria-label])' : '#contenido button:visible, #contenido summary:visible').first();
   const clicked = (await target.count()) > 0 ? (await target.innerText()).replace(/\s+/g, ' ').trim().slice(0, 40) || 'botón sin texto' : 'ninguno';
   if (clicked !== 'ninguno') await target.click();
   await page.waitForTimeout(500);

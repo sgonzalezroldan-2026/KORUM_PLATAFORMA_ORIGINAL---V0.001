@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { replyIdeaAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/aprobaciones/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
-import { CHAT_MESSAGE_MAX } from '@/core/support/support-rules';
+import { CHAT_MESSAGE_MAX } from '@/core/support/support-text';
 import type { ModerationIdeaView } from '@/services/panel/approvals-data';
 
 /**

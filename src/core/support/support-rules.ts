@@ -1,42 +1,14 @@
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
-import { cleanIdeaText } from '@/core/ideas/idea-rules';
+import { cleanIdeaText } from '@/core/ideas/idea-text';
+import { cleanSupportText, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN, SUPPORT_TOPICS, CHAT_MESSAGE_MAX, CHAT_MESSAGE_MIN, CHAT_UNANSWERED_MAX, CHAT_FAMILY_MESSAGES_MAX } from './support-text';
+
+export * from './support-text';
 
 /**
  * Reglas puras del soporte y del chat anónimo de las ideas (Sprint 3.9, QA-F06). Sin base de datos: lo que se puede escribir, adónde va cada
  * consulta y los topes que impiden que una cuenta llene la bandeja del centro o de KORUM.
  */
-
-export const SUPPORT_SUBJECT_MIN = 5;
-export const SUPPORT_SUBJECT_MAX = 120;
-export const SUPPORT_MESSAGE_MIN = 20;
-export const SUPPORT_MESSAGE_MAX = 2000;
-export const CHAT_MESSAGE_MIN = 2;
-export const CHAT_MESSAGE_MAX = 600;
-/** Mensajes seguidos de la familia sin respuesta del centro: a partir de aquí espera. Evita un monólogo y una bandeja inundada. */
-export const CHAT_UNANSWERED_MAX = 3;
-/** Tope de mensajes de la familia en una misma idea durante toda su vida. */
-export const CHAT_FAMILY_MESSAGES_MAX = 60;
-
-export const SUPPORT_TOPICS = ['INITIATIVE', 'PAYMENT', 'ACCOUNT', 'RECTIFICATION', 'OTHER'] as const;
-export type SupportTopicValue = (typeof SUPPORT_TOPICS)[number];
-export type SupportTargetValue = 'ORGANIZATION' | 'SUPERADMIN';
-
-/** Una consulta sobre una iniciativa o un evento la contesta el centro; pagos, cuenta, datos personales y sugerencias, KORUM. */
-export function targetOfTopic(topic: SupportTopicValue): SupportTargetValue {
-  return topic === 'INITIATIVE' ? 'ORGANIZATION' : 'SUPERADMIN';
-}
-
-/** Conserva los saltos de línea (un mensaje de soporte tiene párrafos), pero quita lo invisible, lo apilado y los saltos de más. */
-export function cleanSupportText(raw: string): string {
-  return raw
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map(cleanIdeaText)
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
 
 export const supportTicketSchema = z.object({
   orgSlug: z.string().min(1).max(80),

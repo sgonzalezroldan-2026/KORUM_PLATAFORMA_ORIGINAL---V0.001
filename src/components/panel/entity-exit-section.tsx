@@ -157,6 +157,8 @@ export function EntityExitSection({ orgSlug, state, canAct, email }: { orgSlug: 
                 ) : null}
               </ul>
             ) : null}
+            {/* El aviso de error va antes de las casillas (N84, SESIÓN Q1): el foco llega a él y, con el teclado, lo siguiente son las casillas que hay que volver a marcar. */}
+            {error ? <FormAlert>{error}</FormAlert> : null}
             {needsAcknowledgement ? (
               <label className="flex min-h-11 items-start gap-2 text-sm font-semibold">
                 <input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="korum-check korum-check-start" data-testid="entity-exit-acknowledge" />
@@ -167,7 +169,6 @@ export function EntityExitSection({ orgSlug, state, canAct, email }: { orgSlug: 
               <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="korum-check korum-check-start" data-testid="entity-exit-confirm" />
               <span>{t(`${mode}.confirm`)}</span>
             </label>
-            {error ? <FormAlert>{error}</FormAlert> : null}
             <div className="flex flex-wrap gap-3">
               <button type="button" disabled={!confirmed || (needsAcknowledgement && !acknowledged) || busy} aria-busy={busy} onClick={() => void submit()} className="tactile-btn disabled:opacity-60" data-testid="entity-exit-submit">
                 {busy ? t('saving') : t(`${mode}.submit`)}
