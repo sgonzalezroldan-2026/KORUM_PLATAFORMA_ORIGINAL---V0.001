@@ -184,9 +184,13 @@ async function signedPayout(organizationId: string, initiativeId: number, at: Da
   return { payout, figures };
 }
 
-/** Empieza un pago desde el panel y devuelve su pedido (la página de pago simulada lo lleva en `pedido`). */
+/** Las deudas vivas de la entidad, como las enseña el formulario en un pago de «todas» (obligatorias desde N110). */
+const shownNow = async (organizationId: string) => (await db.entityDebt.findMany({ where: { organizationId, settledAt: null }, select: { id: true } })).map((debt) => debt.id);
+
+/** Empieza un pago desde el panel y devuelve su pedido (la página de pago simulada lo lleva en `pedido`). En un pago de «todas», con las deudas de ahora. */
 async function startPayment(actor: SessionActor, organizationId: string, payload: { debtId: number | null; amountCents: number; method?: 'CARD' | 'BIZUM' }, now = new Date()) {
-  const result = await startDebtPayment(deps(), actor, organizationId, { payload: { method: 'CARD', ...payload }, locale: 'es', ip: '10.0.0.9' }, now);
+  const shown = payload.debtId === null ? { shownDebtIds: await shownNow(organizationId) } : {};
+  const result = await startDebtPayment(deps(), actor, organizationId, { payload: { method: 'CARD', ...shown, ...payload }, locale: 'es', ip: '10.0.0.9' }, now);
   expect(result.status).toBe('REDIRECT');
   const url = result.status === 'REDIRECT' ? result.url : '';
   expect(url).toContain('/liquidaciones/pago-deuda/simulador?');
@@ -224,8 +228,11 @@ describe('QA-PAY27 · empezar a pagar', () => {
     const { organization, director, cosigner } = await team();
     const debt = await debtOf(organization.id, director);
     const start = (actor: SessionActor, payload: unknown) => startDebtPayment(deps(), actor, organization.id, { payload, locale: 'es', ip: '10.0.0.9' });
+    const shownDebtIds = await shownNow(organization.id);
 
-    expect(await start(director, { debtId: null, amountCents: 499, method: 'CARD' })).toEqual({ status: 'REJECTED', reason: 'BELOW_MINIMUM' });
+    // Un pago de «todas» sin las deudas que se enseñaron no empieza (N110).
+    expect(await start(director, { debtId: null, amountCents: 500, method: 'CARD' })).toEqual({ status: 'REJECTED', reason: 'INVALID_INPUT' });
+    expect(await start(director, { debtId: null, amountCents: 499, method: 'CARD', shownDebtIds })).toEqual({ status: 'REJECTED', reason: 'BELOW_MINIMUM' });
     expect(await start(director, { debtId: debt.id, amountCents: debt.outstandingCents + 1, method: 'CARD' })).toEqual({ status: 'REJECTED', reason: 'ABOVE_OUTSTANDING' });
     expect(await start(director, { debtId: 2_147_483_000, amountCents: 500, method: 'CARD' })).toEqual({ status: 'REJECTED', reason: 'NOT_FOUND' });
     expect(await start(director, { debtId: null, amountCents: 500, method: 'PAYPAL' })).toEqual({ status: 'REJECTED', reason: 'INVALID_INPUT' });
@@ -247,7 +254,7 @@ describe('QA-PAY27 · empezar a pagar', () => {
 
     // Si quedan menos de 5 €, se paga lo que queda.
     await adjustEntityDebt(db, (await verifiedSuperadmin(db)).actor, debt.id, { action: 'REDUCE', reason: 'UNPAID_WRITE_OFF', amountCents: debt.outstandingCents - 320, expectedOutstandingCents: debt.outstandingCents, explanation: EXPLANATION });
-    expect(await start(cosigner, { debtId: null, amountCents: 300, method: 'BIZUM' })).toEqual({ status: 'REJECTED', reason: 'BELOW_MINIMUM' });
+    expect(await start(cosigner, { debtId: null, amountCents: 300, method: 'BIZUM', shownDebtIds: await shownNow(organization.id) })).toEqual({ status: 'REJECTED', reason: 'BELOW_MINIMUM' });
     const order = await startPayment(cosigner, organization.id, { debtId: null, amountCents: 320, method: 'BIZUM' });
     expect(await paymentRow(order)).toMatchObject({ status: 'PENDING', amountCents: 320, debtId: null, paymentMethod: 'BIZUM', payerUserId: cosigner.userId });
     expect(await db.auditLog.findFirstOrThrow({ where: { action: 'entity_debt.payment_started', organizationId: organization.id } })).toMatchObject({ actorType: 'USER', actorUserId: cosigner.userId });
@@ -270,7 +277,7 @@ describe('QA-PAY27 · el pago, la deuda y el libro mayor', () => {
 
     // Una parte. Mientras espera a PAYCOMET no se empieza otro pago (30 minutos), y el panel lo dice.
     const order = await startPayment(director, organization.id, { debtId: null, amountCents: 600 });
-    expect(await startDebtPayment(deps(), director, organization.id, { payload: { debtId: null, amountCents: 600, method: 'CARD' }, locale: 'es', ip: null })).toEqual({ status: 'REJECTED', reason: 'PAYMENT_IN_PROGRESS' });
+    expect(await startDebtPayment(deps(), director, organization.id, { payload: { debtId: null, amountCents: 600, method: 'CARD', shownDebtIds: await shownNow(organization.id) }, locale: 'es', ip: null })).toEqual({ status: 'REJECTED', reason: 'PAYMENT_IN_PROGRESS' });
     const pendingView = await loadCampaignPayouts(db, SIGNATURE_SECRET, director, organization.id);
     expect(pendingView.debts.paymentInProgress).toMatchObject({ order, status: 'PENDING', amountCents: 600 });
     expect(await loadDebtPaymentResult(db, director, organization.id, order)).toMatchObject({ status: 'PENDING' });
@@ -847,7 +854,7 @@ describe('QA-PAY27 · carreras', () => {
   it('dos pagos a la vez: solo empieza uno', async () => {
     const { organization, director, cosigner } = await team();
     await debtOf(organization.id, director);
-    const payload = { debtId: null, amountCents: 500, method: 'CARD' as const };
+    const payload = { debtId: null, amountCents: 500, method: 'CARD' as const, shownDebtIds: await shownNow(organization.id) };
     const results = await Promise.all([director, cosigner].map((actor) => startDebtPayment(deps(), actor, organization.id, { payload, locale: 'es', ip: null })));
     expect(results.map((result) => result.status).sort()).toEqual(['REDIRECT', 'REJECTED']);
     expect(results.find((result) => result.status === 'REJECTED')).toEqual({ status: 'REJECTED', reason: 'PAYMENT_IN_PROGRESS' });

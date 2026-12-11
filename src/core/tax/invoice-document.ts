@@ -1,5 +1,7 @@
+import type { InvoiceLineAmounts } from '@/core/finance/invoice-lines';
 import { formatCents } from '@/core/finance/money';
 import { renderLinesPdf, wrapPdfText, type PdfLine } from '@/core/pdf/text-pdf';
+import type { InvoiceLineKind } from '@/generated/prisma/enums';
 
 /**
  * Factura en PDF (Sprint 5.20b, decisiones 21 y 183): completa (`F1`, a la entidad o al comercio), simplificada (`F2`, a quien compra) y sus rectificativas
@@ -13,31 +15,10 @@ import { renderLinesPdf, wrapPdfText, type PdfLine } from '@/core/pdf/text-pdf';
 
 export type InvoiceDocumentTranslator = (key: string, values?: Record<string, string>) => string;
 export type InvoiceDocumentType = 'F1' | 'F2' | 'R1' | 'R5';
-export type InvoiceDocumentLineKind =
-  | 'BRACKET_FEE'
-  | 'MAINTENANCE_FEE'
-  | 'GATEWAY_FEE'
-  | 'DIGITAL_FEE'
-  | 'PLEDGE_FEE'
-  | 'SPONSOR_FEE'
-  // El cargo a la entidad por las devoluciones que provocó (Sprint 5.20b2).
-  | 'REFUNDED_DIGITAL_FEE'
-  | 'REFUNDED_GATEWAY_FEE'
-  | 'REFUND_COST'
-  // La tasa de PAYCOMET de un contracargo perdido que asume la entidad (Sprint 5.20c3d, decisión 225), con el IVA encima.
-  | 'CHARGEBACK_FEE'
-  // Un servicio que el Super-Admin pide a una entidad (Sprint 5.20c4, decisión 233), con el IVA encima.
-  | 'KORUM_SERVICE'
-  // La bonificación comercial del Auto-Impulso sobre la comisión (Sprint 5.21, decisiones 81 y 237), en negativo.
-  | 'SELF_BOOST_DISCOUNT';
+// Los mismos tipos de línea que guarda la base (`InvoiceLineKind`) y la misma forma que las del libro (`InvoiceLineAmounts`): una línea nueva solo se añade allí.
+export type InvoiceDocumentLineKind = InvoiceLineKind;
 
-export interface InvoiceDocumentLine {
-  kind: InvoiceDocumentLineKind;
-  baseAmountCents: number;
-  taxRateBps: number;
-  taxAmountCents: number;
-  totalAmountCents: number;
-}
+export type InvoiceDocumentLine = InvoiceLineAmounts;
 
 export interface InvoiceDocumentData {
   invoiceNumber: string;

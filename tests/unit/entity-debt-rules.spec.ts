@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   collectedByAccount,
+  DEBT_RULE_KEYS,
+  debtCarriesInvoice,
+  debtIsInvoiced,
+  debtSourceReference,
   DEBT_RULE_LIMITS,
   debtAdjustmentLines,
   debtBlocksPublishing,
@@ -8,6 +12,7 @@ import {
   debtDueAt,
   debtFullCollectionBaseAt,
   debtReference,
+  debtRulesFromColumns,
   debtRulesSchema,
   debtRulesStricter,
   debtStage,
@@ -20,9 +25,11 @@ import {
   fullCollectionAt,
   fullCollectionShownFrom,
   governingDebt,
+  invalidDebtRuleFields,
   NO_DEBT_COLLECTION,
   ownDebtRules,
   remainingInvoiceLines,
+  sameDebtRules,
   type DebtRules,
   type OutstandingDebt,
   type RectifiableLine
@@ -359,3 +366,51 @@ function amounts(total: number) {
   const { baseCents, vatCents } = splitVatIncluded(total);
   return { baseAmountCents: baseCents, taxAmountCents: vatCents, totalAmountCents: total };
 }
+
+describe('umbrales de las deudas en la consola: claves, columnas y campos que no valen', () => {
+  it('las cinco claves, en el orden de los formularios, y las columnas del motor de reglas', () => {
+    expect(DEBT_RULE_KEYS).toEqual(['termDays', 'fullCollectionDays', 'smallCents', 'inTermBps', 'overdueBps']);
+    expect(debtRulesFromColumns({ debtTermDays: 30, debtFullCollectionDays: 60, debtSmallCents: 10_000, debtInTermBps: 2_500, debtOverdueBps: 5_000 })).toEqual({ termDays: 30, fullCollectionDays: 60, smallCents: 10_000, inTermBps: 2_500, overdueBps: 5_000 });
+  });
+
+  it('sin umbrales propios solo es igual a sin umbrales propios', () => {
+    expect(sameDebtRules(null, null)).toBe(true);
+    expect(sameDebtRules(DEFAULT_DEBT_RULES, null)).toBe(false);
+    expect(sameDebtRules(DEFAULT_DEBT_RULES, { ...DEFAULT_DEBT_RULES })).toBe(true);
+    expect(sameDebtRules(DEFAULT_DEBT_RULES, { ...DEFAULT_DEBT_RULES, overdueBps: DEFAULT_DEBT_RULES.overdueBps + 1 })).toBe(false);
+  });
+
+  it('marca cada umbral mal escrito y la explicación, una vez, y nada más', () => {
+    expect(invalidDebtRuleFields([{ path: ['rules', 'termDays'] }, { path: ['rules', 'termDays'] }, { path: ['explanation'] }, { path: ['expected', 'smallCents'] }])).toEqual(['termDays', 'explanation']);
+    expect(invalidDebtRuleFields([{ path: [] }])).toEqual([]);
+  });
+});
+
+describe('de dónde sale una deuda y si lleva factura', () => {
+  const base = { id: 7, entityRefundChargeId: null, chargebackCaseId: null, breachKind: null, chargebackCase: null, invoices: [] as unknown[] };
+  it('cita el cargo, el caso o la propia deuda', () => {
+    expect(debtSourceReference({ ...base, origin: 'REFUND_CHARGE', entityRefundChargeId: 3 })).toBe('CD-3');
+    expect(debtSourceReference({ ...base, origin: 'CHARGEBACK_CLAIM', chargebackCaseId: 5 })).toBe('CB-5');
+    expect(debtSourceReference({ ...base, origin: 'BREACH' })).toBe('DE-7');
+  });
+  it('un cargo siempre, una comisión por incumplimiento sí y una penalización no', () => {
+    expect(debtIsInvoiced({ ...base, origin: 'REFUND_CHARGE' }, new Set())).toBe(true);
+    expect(debtIsInvoiced({ ...base, origin: 'BREACH', breachKind: 'COMMISSION' }, new Set())).toBe(true);
+    expect(debtIsInvoiced({ ...base, origin: 'BREACH', breachKind: 'PENALTY' }, new Set())).toBe(false);
+  });
+  it('lleva factura según de dónde sale, aunque aún no se haya emitido (la rebaja de la consola)', () => {
+    expect(debtCarriesInvoice({ origin: 'REFUND_CHARGE', breachKind: null, claimFeeCents: null })).toBe(true);
+    expect(debtCarriesInvoice({ origin: 'BREACH', breachKind: 'COMMISSION', claimFeeCents: null })).toBe(true);
+    expect(debtCarriesInvoice({ origin: 'BREACH', breachKind: 'PENALTY', claimFeeCents: null })).toBe(false);
+    expect(debtCarriesInvoice({ origin: 'CHARGEBACK_CLAIM', breachKind: null, claimFeeCents: 2000 })).toBe(true);
+    expect(debtCarriesInvoice({ origin: 'CHARGEBACK_CLAIM', breachKind: null, claimFeeCents: null })).toBe(false);
+  });
+  it('lo reclamado tras un contracargo, solo con tasa y con su factura emitida o pendiente', () => {
+    const claim = { ...base, origin: 'CHARGEBACK_CLAIM' as const, chargebackCase: { claimFeeCents: 2000 } };
+    expect(debtIsInvoiced(claim, new Set())).toBe(false);
+    expect(debtIsInvoiced(claim, new Set([7]))).toBe(true);
+    expect(debtIsInvoiced({ ...claim, invoices: [{}] }, new Set())).toBe(true);
+    expect(debtIsInvoiced({ ...claim, chargebackCase: { claimFeeCents: 0 }, invoices: [{}] }, new Set([7]))).toBe(false);
+    expect(debtIsInvoiced({ ...claim, chargebackCase: { claimFeeCents: null } }, new Set([7]))).toBe(false);
+  });
+});

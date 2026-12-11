@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { organizationOf } from './template-guards';
 
 /**
  * Fondo de actividades de la entidad (Sprint 4.2f). Al comercio, sin datos de nadie: su aportación ha pasado a la entidad para sus actividades. A quienes
@@ -12,11 +13,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * - `sponsor.awaitingDecision`: a quienes firman, cuando un comercio cobrado espera su decisión con la campaña ya fuera de juego (su plazo corre).
  * - `sponsor.lateReceived`: al comercio cuyo pago llegó con la campaña ya cerrada: la entidad decidirá; qué pasa en cada caso.
  */
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const cents = z.number().int().positive();
 const fundUrl = (context: TemplateContext, slug: string) => context.url(`/panel/${slug}/fondo`);

@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { saveOrgRefundFeeAction } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
 import { REFUND_FEE_MAX_CENTS } from '@/core/finance/refund-costs';
-import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { formatCents, parseCentsInRange } from '@/core/finance/money';
 import { isLocale } from '@/i18n/routing';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 import { ActionOutcome, FIELD, PRIMARY, useEntityAction } from './entity-action';
@@ -38,13 +38,8 @@ export function OrgRefundFeeForm({ organizationId, ownCents, globalCents }: { or
   const parsed = ((): { ok: true; cents: number | null } | { ok: false } => {
     const trimmed = text.trim();
     if (trimmed === '') return { ok: true, cents: null };
-    try {
-      const cents = parseEurosToCents(trimmed.replace('€', '').trim(), locale);
-      return cents >= 0 && cents <= REFUND_FEE_MAX_CENTS ? { ok: true, cents } : { ok: false };
-    } catch (error) {
-      if (error instanceof MoneyParseError) return { ok: false };
-      throw error;
-    }
+    const cents = parseCentsInRange(trimmed.replace('€', '').trim(), locale, 0, REFUND_FEE_MAX_CENTS);
+    return cents === null ? { ok: false } : { ok: true, cents };
   })();
 
   const status = ownCents === null ? t('inherits', { fee: formatCents(globalCents, locale) }) : t('own', { fee: formatCents(ownCents, locale) });

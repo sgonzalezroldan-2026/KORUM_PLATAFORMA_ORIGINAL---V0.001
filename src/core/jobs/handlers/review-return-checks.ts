@@ -1,8 +1,9 @@
 import { chargebackReference } from '@/core/finance/chargeback-review-rules';
 import { reviewPendingCents, reviewReturnAlertKey, reviewReturnDueDate, reviewReturnSeverity } from '@/core/finance/chargeback-case-review-rules';
 import { getBalancesByOrganization } from '@/core/finance/ledger-balances';
-import { isRootDb, type Db } from '@/lib/db';
+import { readConsistently, type Db } from '@/lib/db';
 import { raiseAlert, resolveAlertsNotIn } from '../ops-alerts';
+import { ledgerBalanceOf } from './reconciliation-snapshot';
 
 /**
  * Conciliación diaria de lo que KORUM debe a las entidades tras revisar un contracargo a su favor (Sprint 5.20c3c, N35; Regla 02 §3). Por entidad, lo que el
@@ -26,7 +27,7 @@ async function readSnapshot(db: Db) {
     });
     return { balances, reviews };
   };
-  return isRootDb(db) ? db.$transaction((tx) => read(tx as unknown as Db), { isolationLevel: 'RepeatableRead', maxWait: 10_000, timeout: 30_000 }) : read(db);
+  return readConsistently(db, read);
 }
 
 export async function checkReviewReturns(db: Db, now: Date): Promise<number> {
@@ -55,7 +56,7 @@ export async function checkReviewReturns(db: Db, now: Date): Promise<number> {
   await resolveAlertsNotIn(db, 'CHARGEBACK_REVIEW_RETURN_PENDING', pendingKeys, now, PENDING_PREFIX);
   const wrong: string[] = [];
   for (const organizationId of new Set([...balances.keys(), ...owed.keys()])) {
-    const ledgerCents = (balances.get(organizationId) ?? []).find((row) => row.account === 'ORG_REVIEW_RETURNS_PAYABLE')?.balanceCents ?? 0;
+    const ledgerCents = ledgerBalanceOf(balances, organizationId, 'ORG_REVIEW_RETURNS_PAYABLE');
     const reviewsCents = owed.get(organizationId) ?? 0;
     if (ledgerCents === reviewsCents) continue;
     wrong.push(`${PREFIX}${organizationId}`);

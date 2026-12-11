@@ -9,6 +9,7 @@ import { signCheckoutResult, verifyCheckoutResult } from '@/core/checkout/checko
 import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
 import { getPrisma } from '@/lib/prisma';
+import { firstParam as first } from '@/lib/search-params';
 import { sponsorDocumentPath, sponsorsPath } from '@/lib/seo/portal-routes';
 import { loadRenewalOffer, loadRenewalResult } from '@/services/checkout/sponsor-renewal.service';
 import { legalMarkerValues } from '@/services/legal/legal-page-data';
@@ -18,8 +19,6 @@ interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
   searchParams: Promise<{ r?: string | string[]; pedido?: string | string[]; sig?: string | string[] }>;
 }
-
-const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
 
 /** Depende del enlace de cada comercio: nunca se genera ni se guarda en caché (el `layout` del portal regenera cada 60 s). */
 export const dynamic = 'force-dynamic';

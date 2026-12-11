@@ -13,6 +13,14 @@ import { chooseEmail, EMAIL_MARGIN_MS, type MailFile } from './email-pick';
 const PREVIEW_DIR = path.join(process.cwd(), '.email-preview');
 
 /**
+ * Cada vista previa empieza por la hora (ms, 13 cifras) en que la bandeja la escribe (`PreviewEmailProvider`): las de antes de `since` se descartan por el nombre,
+ * sin leer la fecha de cada fichero (con miles en la carpeta y la máquina cargada, esos `stat` pasaban de los 20 s de espera: N53 y N77). La hora del nombre se toma
+ * justo antes de escribir; el margen cubre una escritura lenta, y la fecha real del fichero sigue decidiendo.
+ */
+const NAME_STAMP_SLACK_MS = 10_000;
+const nameStamp = (name: string): number => (/^\d{13}-/.test(name) ? Number(name.slice(0, 13)) : 0);
+
+/**
  * Texto del último email enviado a `address` después de `since` (ms) que cumple `accept` (por defecto, cualquiera). Espera hasta 20 s a que la
  * bandeja lo envíe. Un email escrito hasta 1 s antes de `since` solo se devuelve si no llega otro posterior en 2,5 s (ver `chooseEmail`): sin eso, el código con el que
  * la prueba acababa de entrar se confundía con el nuevo cuando todo iba rápido.
@@ -25,7 +33,8 @@ export async function emailTo(address: string, since: number, accept: (text: str
       async () => {
         const files = await readdir(PREVIEW_DIR).catch(() => [] as string[]);
         const candidates: MailFile[] = [];
-        for (const file of files.filter((name) => name.endsWith('.txt'))) {
+        const recent = files.filter((name) => name.endsWith('.txt') && nameStamp(name) >= since - EMAIL_MARGIN_MS - NAME_STAMP_SLACK_MS);
+        for (const file of recent) {
           const full = path.join(PREVIEW_DIR, file);
           const info = await stat(full);
           if (info.mtimeMs < since - EMAIL_MARGIN_MS) continue;

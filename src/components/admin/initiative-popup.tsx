@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { loadInitiativePopupAction } from '@/app/[locale]/(superadmin)/admin/actions';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { initiativeWontComplete } from '@/core/finance/bi-aggregate';
 import { formatCents } from '@/core/finance/money';
 import { useRouter } from '@/i18n/navigation';
 import { isLocale, type Locale } from '@/i18n/routing';
@@ -268,7 +269,7 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                   </p>
                   {/* El 🚨 no cuenta las deudas por incumplimiento (decisión 196): si la fila lleva alguna, se dice cuánto suman, cuánto se pierde de ellas y en qué queda el neto con ellas. */}
                   <BreachNote row={view.row} place="negative" />
-                  {/* Subir tarifas no arregla lo ya gastado en un Auto-Impulso o un contracargo: solo se ofrece si, sin ese gasto, el neto seguiría siendo negativo. */}
+                  {/* Subir tarifas no arregla lo ya gastado en un contracargo o en devolver: solo se ofrece si, sin ese gasto, el neto seguiría siendo negativo. */}
                   {view.row.tariffFixApplies ? <TariffFixPanel view={view} onDone={afterAction} /> : null}
                 </section>
               ) : (
@@ -277,11 +278,16 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                     {view.row.isProfitableSelfBoost ? t('analysisProfitable') : t('analysisTitle')}
                   </h3>
                   <dl className="flex flex-col gap-1 text-sm">
-                    <Line label={t('missing')}>
-                      <CurrencyText cents={view.row.missingTo100Cents} />
-                    </Line>
-                    <Line label={t('netAt100')}>
-                      <CurrencyText cents={view.row.netRevenueCents} />
+                    {/* Una iniciativa que ya no se completará (N121): su neto es el ya asentado y no queda nada «para llegar al 100 %». */}
+                    {initiativeWontComplete(view.row.status) ? null : (
+                      <Line label={t('missing')}>
+                        <CurrencyText cents={view.row.missingTo100Cents} />
+                      </Line>
+                    )}
+                    <Line label={initiativeWontComplete(view.row.status) ? t('netReal') : t('netAt100')}>
+                      <span data-testid="popup-net">
+                        <CurrencyText cents={view.row.netRevenueCents} />
+                      </span>
                     </Line>
                     {view.row.assumedGatewayVatCents > 0 ? (
                       <Line label={t('assumedGatewayVat')}>
@@ -305,6 +311,11 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
                       </Line>
                     ) : null}
                   </dl>
+                  {initiativeWontComplete(view.row.status) ? (
+                    <p className="text-ink-soft" data-testid="popup-net-real-note">
+                      {t('netRealNote')}
+                    </p>
+                  ) : null}
                   {/* El neto de arriba cuenta las deudas por incumplimiento; el 🚨 no (decisión 196): se dice cuánto suman y en qué queda sin ellas. */}
                   <BreachNote row={view.row} place="analysis" />
                   {boostFits ? <p className="text-xs text-ink-soft">{t('returnHint')}</p> : null}
@@ -316,21 +327,6 @@ export function InitiativePopup({ initiativeId, onClose }: { initiativeId: numbe
               {/* Con retorno negativo no se ofrece armarlo (como en el prototipo): primero se corrigen las tarifas. */}
               {view.boost.canArm || view.boost.canDisarm || view.boost.appliedCents > 0 ? (
                 <SelfBoostPanel key={`${view.row.id}-${view.boost.armedAt ?? 'off'}-${view.boost.appliedCents}`} view={view} onDone={afterAction} onStale={() => setReload((value) => value + 1)} />
-              ) : null}
-
-              {view.boost.previous.length > 0 ? (
-                <section aria-labelledby={`${headingId}-previous`} className="flex flex-col gap-1 text-sm" data-testid="popup-previous-boosts">
-                  <h3 id={`${headingId}-previous`} className="font-corp text-base font-extrabold text-varsity-navy">
-                    {t('previousTitle')}
-                  </h3>
-                  <ul className="flex flex-col gap-1">
-                    {view.boost.previous.map((boost) => (
-                      <li key={boost.createdAt}>
-                        {t('previousItem', { amount: formatCents(boost.amountCents, locale), date: format.dateTime(new Date(boost.createdAt), DATE) })}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
               ) : null}
             </>
           ) : null}

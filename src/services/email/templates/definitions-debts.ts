@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { CHARGEBACK_EXPLANATION_MAX, explanationLength } from '@/core/finance/chargeback-review-rules';
+import { emailExplanationSchema } from '@/core/finance/chargeback-review-rules';
+import { DEBT_PAYMENT_ORDER_PATTERN } from '@/core/finance/entity-debt-payment-rules';
 import { formatBps } from '@/core/finance/money';
 import { debtReference } from '@/core/finance/entity-debt-rules';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { initiativeOf, organizationOf } from './template-guards';
 
 /**
  * Deudas de la entidad con KORUM (Sprint 5.20c, decisiones 190 a 194; condiciones para entidades §7.6). Salen de KORUM (`sender: platform`), van a quienes firman
@@ -27,16 +29,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
 
 const ORIGINS = ['REFUND_CHARGE', 'CHARGEBACK_CLAIM', 'BREACH'] as const;
 
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
-
-function initiativeOf(context: TemplateContext, template: string): NonNullable<TemplateContext['initiative']> {
-  if (!context.initiative) throw new Error(`La plantilla ${template} necesita una iniciativa.`);
-  return context.initiative;
-}
-
 const payoutsUrl = (context: TemplateContext, slug: string) => context.url(`/panel/${slug}/liquidaciones#deudas`);
 
 const debtPayload = z.object({
@@ -52,11 +44,7 @@ const debtPayload = z.object({
   breachKind: z.enum(['COMMISSION', 'PENALTY']).optional(),
   // Solo al nacer lo reclamado tras un contracargo que incluye la tasa de PAYCOMET con su IVA (Sprint 5.20c3d, decisión 225).
   claimFee: z.boolean().optional(),
-  explanation: z
-    .string()
-    .min(1)
-    .refine((value) => explanationLength(value) <= CHARGEBACK_EXPLANATION_MAX)
-    .optional(),
+  explanation: emailExplanationSchema.optional(),
   general: z.boolean().optional()
 });
 type DebtPayload = z.infer<typeof debtPayload>;
@@ -191,7 +179,7 @@ const adjustedPayload = z.object({
   debtId: z.number().int().positive(),
   initiativeId: z.number().int().positive(),
   change: z.enum(['REDUCED', 'EXTENDED', 'BLOCK_LIFTED']),
-  explanation: z.string().min(1).refine((value) => explanationLength(value) <= CHARGEBACK_EXPLANATION_MAX),
+  explanation: emailExplanationSchema,
   amountCents: z.number().int().positive().optional(),
   outstandingCents: z.number().int().min(0).optional(),
   writtenOff: z.boolean().optional(),
@@ -242,7 +230,7 @@ export const debtAdjusted: TemplateDefinition<z.infer<typeof adjustedPayload>> =
 
 const paymentReceivedPayload = z.object({
   paymentId: z.number().int().positive(),
-  order: z.string().regex(/^KE[0-9A-F]{16}$/),
+  order: z.string().regex(DEBT_PAYMENT_ORDER_PATTERN),
   method: z.enum(['CARD', 'BIZUM']),
   amountCents: z.number().int().positive(),
   appliedCents: z.number().int().min(0),
@@ -298,7 +286,7 @@ export const debtPaymentReceived: TemplateDefinition<z.infer<typeof paymentRecei
 
 const paymentChargedBackPayload = z.object({
   paymentId: z.number().int().positive(),
-  order: z.string().regex(/^KE[0-9A-F]{16}$/),
+  order: z.string().regex(DEBT_PAYMENT_ORDER_PATTERN),
   amountCents: z.number().int().positive(),
   reversedCents: z.number().int().min(0),
   /** Lo que baja de la transferencia que KORUM tenía que hacer tras revisar un contracargo a favor de la entidad (Sprint 5.20c3c, N35). */
@@ -373,7 +361,7 @@ const rulesChangedPayload = z.object({
   stricter: z.array(z.enum(RULE_KEYS)).min(1).max(RULE_KEYS.length),
   own: z.boolean(),
   globalRules: z.boolean().optional(),
-  explanation: z.string().min(1).refine((value) => explanationLength(value) <= CHARGEBACK_EXPLANATION_MAX),
+  explanation: emailExplanationSchema,
   general: z.boolean().optional()
 });
 

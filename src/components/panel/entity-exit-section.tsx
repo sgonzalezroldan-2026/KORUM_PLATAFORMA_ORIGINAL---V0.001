@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cancelEntityExitAction, requestEntityExitAction, type ExitActionResult } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/ajustes/exit-actions';
 import { FormAlert } from '@/components/auth/auth-ui';
+import { operationalPhase } from '@/core/entity/standing-rules';
 import { Link } from '@/i18n/navigation';
 import { useApprovalsNotice } from './approvals-notice';
 import { useFreshCode } from './use-fresh-code';
@@ -198,9 +199,7 @@ const linkClass = 'inline-flex min-h-11 w-fit items-center text-sm font-bold tex
  * a 0, la suspensión de toda la entidad (una baja pedida por ella no abre los 30 días suspendida, decisión 104) o nada.
  */
 function operationalKey(state: ExitSectionState): string {
-  if (state.balance?.needsAcknowledgement === true) return 'OPERATIONAL';
-  if (!state.certificateHref) return 'OPERATIONAL_WAITING';
-  return state.origin === 'ENTITY' && state.suspended === true ? 'OPERATIONAL_CLEAR_SUSPENDED' : 'OPERATIONAL_CLEAR';
+  return operationalPhase({ needsAcknowledgement: state.balance?.needsAcknowledgement === true, clear: !!state.certificateHref, origin: state.origin, entitySuspended: state.suspended === true });
 }
 
 /** Lo que la entidad tiene pendiente con KORUM, con dónde pagarlo y cómo pedir un acuerdo; a 0 y con la baja abierta, el certificado de saldo cero. */

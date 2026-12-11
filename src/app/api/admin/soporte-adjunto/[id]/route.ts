@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSessionActor } from '@/lib/auth/session';
+import { requestIsFromOwnSite } from '@/lib/dossier/own-site';
 import { getPrisma } from '@/lib/prisma';
 import { recordAudit, ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { getStorageProvider } from '@/services/storage/provider-factory';
@@ -26,8 +27,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const actor = await getSessionActor();
   const fileId = params.safeParse((await context.params).id);
   const target = fileId.success ? fileId.data : null;
-  const site = request.headers.get('sec-fetch-site');
-  if (site !== null && site !== 'same-origin' && site !== 'none') return deny(actor, 'ORIGIN', target);
+  if (!requestIsFromOwnSite(request.headers.get('sec-fetch-site'))) return deny(actor, 'ORIGIN', target);
   if (actor.kind !== 'user' || !actor.isSuperadmin || actor.secondFactor !== true) return deny(actor, actor.kind === 'user' && actor.isSuperadmin ? 'SECOND_FACTOR' : 'NOT_SUPERADMIN', target);
   if (!fileId.success) return json({ ok: false, error: 'INVALID_INPUT' }, 400);
   try {

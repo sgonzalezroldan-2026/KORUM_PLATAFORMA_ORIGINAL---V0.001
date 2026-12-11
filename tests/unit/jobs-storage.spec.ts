@@ -452,6 +452,11 @@ describe('adaptador de Supabase Storage', () => {
     await expect(new SupabaseStorage('https://abc.supabase.co', 'k', offline).remove('b', 'k')).rejects.toMatchObject({ code: 'NETWORK' });
   });
 
+  it('borrar un objeto que ya no existe cuenta como borrado; otro error se propaga (pasada de pulido tras el 5.21)', async () => {
+    await expect(new SupabaseStorage('https://abc.supabase.co', 'k', respond({}, 404)).remove('b', 'k')).resolves.toBeUndefined();
+    await expect(new SupabaseStorage('https://abc.supabase.co', 'k', respond({}, 500)).remove('b', 'k')).rejects.toMatchObject({ code: '500' });
+  });
+
   it('la URL del cubo público no lleva firma', () => {
     expect(new SupabaseStorage('https://abc.supabase.co', 'k').publicUrl(PUBLIC_BUCKET, 'o/logo.png')).toBe('https://abc.supabase.co/storage/v1/object/public/korum-public/o/logo.png');
   });

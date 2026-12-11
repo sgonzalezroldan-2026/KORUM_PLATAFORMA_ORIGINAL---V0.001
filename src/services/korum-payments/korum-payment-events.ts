@@ -1,14 +1,10 @@
-import { chargebackFeeLines } from '@/core/finance/chargeback-review-rules';
+import { chargebackSplit } from '@/core/finance/entity-debt-payment-rules';
 import { allocateKorumPayment, korumPaymentChargebackLines, korumPaymentLines, type ServiceAmounts } from '@/core/finance/korum-payment-rules';
 import { postJournal } from '@/core/finance/ledger.service';
-import { bpsOf } from '@/core/finance/money';
-import { gatewayFeeLines } from '@/core/finance/payment-journals';
 import { raiseAlert } from '@/core/jobs/ops-alerts';
 import type { EntityDebtPayment } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
-import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
-import { loadChargebackFee } from '@/services/admin/chargeback-delivery';
-import { assertSameCharge, chargebackAlertOf, chargebackSplit, panelPaymentAction } from '@/services/debts/panel-payment-shared';
+import { assertSameCharge, chargebackAlertOf, panelPaymentAction, postPanelChargebackFeeInTx, postPanelGatewayFeeInTx } from '@/services/debts/panel-payment-shared';
 import { syncServiceInvoiceInTx } from '@/services/invoicing/korum-service-invoice';
 import type { PaymentNotification } from '@/services/payments/payment-provider';
 import { PaymentReconciliationError } from '@/services/payments/payment-reversals';
@@ -68,11 +64,7 @@ export async function completeKorumPaymentInTx(tx: Db, payment: EntityDebtPaymen
   // La base de datos solo deja marcarlo pagado con este pago ya cobrado por su total.
   if (service && allocation.appliedCents > 0) await tx.korumServiceRequest.update({ where: { id: service.id }, data: { status: 'PAID', paidAt: occurredAt } });
   // La comisión de PAYCOMET de este cobro la asume KORUM, como en los pagos de deuda (decisión 188).
-  const gateway = await loadGatewayRates(tx, payment.organizationId);
-  const gatewayFeeCents = bpsOf(payment.amountCents, gateway.pctBps) + gateway.fixedCents;
-  if (gatewayFeeCents > 0) {
-    await postJournal(tx, { ...scope, idempotencyKey: `payment:gateway:${payment.paycometOrder}`, kind: 'GATEWAY_FEE', description: `Comisión de Paycomet del pago a KORUM ${payment.paycometOrder}`, lines: gatewayFeeLines(payment.organizationId, gatewayFeeCents) });
-  }
+  const gatewayFeeCents = await postPanelGatewayFeeInTx(tx, payment, scope, `Comisión de Paycomet del pago a KORUM ${payment.paycometOrder}`);
   const invoice = service && allocation.appliedCents > 0 ? await syncServiceInvoiceInTx(tx, payment.id, invoicing, processedAt) : 'NONE';
   if (organization.archivedAt === null) {
     await queueKorumPaymentNotice(tx, {
@@ -135,10 +127,7 @@ export async function chargebackKorumPaymentInTx(tx: Db, payment: EntityDebtPaym
   const serviceReopened = service !== null && service.status === 'PAID' && payment.appliedCents > 0 && !entityClosed;
   if (serviceReopened && service) await tx.korumServiceRequest.update({ where: { id: service.id }, data: { status: 'OPEN', paidAt: null } });
   const invoice = service && payment.appliedCents > 0 ? await syncServiceInvoiceInTx(tx, payment.id, invoicing, processedAt) : 'NONE';
-  const feeCents = await loadChargebackFee(tx);
-  if (feeCents > 0) {
-    await postJournal(tx, { ...scope, idempotencyKey: `payment:chargeback-fee:korum:${payment.id}`, kind: 'CHARGEBACK_FEE', description: `Tasa de PAYCOMET por el contracargo de ${payment.paycometOrder}`, lines: chargebackFeeLines(payment.organizationId, feeCents) });
-  }
+  const feeCents = await postPanelChargebackFeeInTx(tx, payment, scope, 'korum');
   const alert = chargebackAlertOf(purpose, payment.id);
   const detail = { order: payment.paycometOrder, purpose, amountCents: payment.amountCents, chargedBackCents, appliedCents: payment.appliedCents, vatCents: applied.vatCents, excessRefundedCents, lostRefundCents, refundInFlight, feeCents, serviceId: service?.id ?? null, serviceReopened, invoice, entityClosed };
   await raiseAlert(tx, { type: alert.type, severity: refundInFlight || lostRefundCents > 0 ? 'CRITICAL' : 'WARNING', dedupeKey: alert.key, organizationId: payment.organizationId, targetType: 'EntityDebtPayment', targetId: String(payment.id), detail }, processedAt);

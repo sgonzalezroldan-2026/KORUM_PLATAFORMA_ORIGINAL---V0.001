@@ -5,7 +5,7 @@ import { useId, useState, useTransition, type FormEvent } from 'react';
 import { payDebtAction, type DebtPaymentActionResult } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/liquidaciones/debt-actions';
 import { primaryButton } from '@/components/auth/auth-ui';
 import { useHydrated } from '@/components/ui/use-hydrated';
-import { debtPaymentAmountError, debtPaymentMinimum, remainingAfterPayment } from '@/core/finance/entity-debt-payment-rules';
+import { debtPaymentAmountError, debtPaymentMinimum, debtVatNote, remainingAfterPayment } from '@/core/finance/entity-debt-payment-rules';
 import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
 import type { EntityDebtOrigin } from '@/generated/prisma/enums';
 import { Link } from '@/i18n/navigation';
@@ -96,23 +96,8 @@ export function DebtPaymentForm({ orgSlug, debts, payoutPending }: { orgSlug: st
     });
   }
 
-  const vatLines = [
-    ...new Set(
-      chosen.map((debt) =>
-        debt.invoiceNumber
-          ? `${debt.origin === 'CHARGEBACK_CLAIM' ? 'claimInvoice' : 'invoice'}:${debt.invoiceNumber}`
-          : !debt.invoiced
-            ? debt.origin === 'CHARGEBACK_CLAIM'
-              ? 'claim'
-              : 'penalty'
-            : debt.origin === 'BREACH'
-              ? 'pendingBreachInvoice'
-              : debt.origin === 'CHARGEBACK_CLAIM'
-                ? 'pendingClaimInvoice'
-                : 'pendingInvoice'
-      )
-    )
-  ];
+  // Una nota por cada nota distinta (la misma factura o el mismo caso sin factura, una vez), en el orden de las deudas.
+  const vatLines = [...new Map(chosen.map((debt) => debtVatNote(debt)).map((note) => [`${note.key}:${note.number ?? ''}`, note] as const)).entries()];
   const amountInvalid = showErrors && amountError !== null;
   return (
     <form onSubmit={submit} className="korum-trust-vault flex flex-col gap-4 rounded-2xl border-2 border-varsity-navy bg-white p-4" aria-labelledby={`${id}-title`} data-testid="debt-payment-form">
@@ -180,23 +165,9 @@ export function DebtPaymentForm({ orgSlug, debts, payoutPending }: { orgSlug: st
         </div>
         {target === 'ALL' && debts.length > 1 ? <p>{t('oldestFirst')}</p> : null}
         {target === 'ALL' ? <p data-testid="debt-pay-shown-only">{t('shownOnly')}</p> : null}
-        {vatLines.map((line) => (
+        {vatLines.map(([line, note]) => (
           <p key={line} data-testid="debt-pay-vat">
-            {line.startsWith('invoice:')
-              ? t('vatInvoice', { number: line.slice('invoice:'.length) })
-              : line.startsWith('claimInvoice:')
-                ? t('vatClaimInvoice', { number: line.slice('claimInvoice:'.length) })
-                : t(
-                    line === 'claim'
-                      ? 'vatClaim'
-                      : line === 'penalty'
-                        ? 'vatPenalty'
-                        : line === 'pendingBreachInvoice'
-                          ? 'vatPendingBreachInvoice'
-                          : line === 'pendingClaimInvoice'
-                            ? 'vatPendingClaimInvoice'
-                            : 'vatPendingInvoice'
-                  )}
+            {note.number !== undefined ? t(note.key, { number: note.number }) : t(note.key)}
           </p>
         ))}
         <p>{t('feeOnKorum')}</p>

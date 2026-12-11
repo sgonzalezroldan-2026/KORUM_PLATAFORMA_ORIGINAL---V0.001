@@ -88,7 +88,7 @@ describe('QA-SEC11 · el registro de la entidad no es un oráculo', () => {
     for (const action of ['kyb.document_opened', 'payout.invoice_opened', 'activity_fund.receipt_downloaded', 'tax.model182_exported', 'panel.medal_kit_downloaded']) {
       await row({ actorUserId: admin.userId, organizationId: a.organization.id, action, targetType: 'Organization', targetId: a.organization.id });
     }
-    for (const action of ['pledge.started', 'pledge.paused', 'pledge.access_denied', 'account.passkey_added', 'privacy.export', 'auth.sign_in_failed_repeatedly', 'selfboost.executed']) {
+    for (const action of ['pledge.started', 'pledge.paused', 'pledge.access_denied', 'account.passkey_added', 'privacy.export', 'auth.sign_in_failed_repeatedly', 'selfboost.armed']) {
       await row({ actorUserId: a.director.id, organizationId: a.organization.id, action, targetType: 'WalletSubscription', targetId: '9' });
     }
     // Lo que KORUM cambia en la entidad sí se ve, como KORUM y sin su dispositivo.

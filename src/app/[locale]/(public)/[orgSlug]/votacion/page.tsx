@@ -9,6 +9,7 @@ import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
 import { getPrisma } from '@/lib/prisma';
+import { firstParam as first } from '@/lib/search-params';
 import { portalPath } from '@/lib/seo/portal-routes';
 import { loadResizeBallot } from '@/services/resize/resize-vote.service';
 
@@ -16,8 +17,6 @@ interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
   searchParams: Promise<{ v?: string | string[] }>;
 }
-
-const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
 
 /** Depende del enlace de cada persona: nunca se genera ni se guarda en caché. */
 export const dynamic = 'force-dynamic';

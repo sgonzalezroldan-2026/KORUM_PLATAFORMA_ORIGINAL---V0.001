@@ -111,6 +111,8 @@ describe('devolución de 14 días (QA-VAL04) y la de lo no gastado al acortarse 
   it('con la venta ya liquidada el dinero no está: no se devuelve (la liquidación espera a los plazos, así que no debería ocurrir)', () => {
     expect(voucherRefundOffer({ ...purchase, payoutStatus: 'APPROVED' }, NOW)).toEqual({ block: 'SETTLED' });
     expect(voucherRefundOffer({ ...purchase, payoutStatus: 'PENDING_DOUBLE_CHECK' }, NOW)).toMatchObject({ kind: 'FULL' });
+    // Una liquidación anulada no ha movido dinero (N95).
+    expect(voucherRefundOffer({ ...purchase, payoutStatus: 'CANCELLED' }, NOW)).toMatchObject({ kind: 'FULL' });
   });
 
   it('lo no gastado: la parte de cada línea del cobro que corresponde a los vales sin gastar, al céntimo más cercano', () => {

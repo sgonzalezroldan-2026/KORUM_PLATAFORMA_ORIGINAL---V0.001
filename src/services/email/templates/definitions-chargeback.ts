@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { CHARGEBACK_REVIEW_OUTCOMES, REVIEW_RETURN_REFERENCE_MAX } from '@/core/finance/chargeback-case-review-rules';
-import { CHARGEBACK_CLAIM_REASONS, CHARGEBACK_EXPLANATION_MAX, CHARGEBACK_KORUM_REASONS, CHARGEBACK_OUTCOMES, chargebackReference, explanationLength } from '@/core/finance/chargeback-review-rules';
+import { CHARGEBACK_CLAIM_REASONS, CHARGEBACK_KORUM_REASONS, CHARGEBACK_OUTCOMES, chargebackReference, emailExplanationSchema } from '@/core/finance/chargeback-review-rules';
 import { debtReference } from '@/core/finance/entity-debt-rules';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { dayOf, initiativeOf, isoDay, organizationOf } from './template-guards';
 
 /**
  * Contracargo de algo ya liquidado (Sprint 5.19b, decisión 53; condiciones para entidades §7.4). Los cuatro van a quienes firman, salen de KORUM (`sender:
@@ -25,19 +26,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * o, si se reclama, la comisión de PAYCOMET con su IVA y su factura, el total y hasta qué día se puede pedir la revisión (15 días naturales). La revisión a favor
  * dice hasta qué día hará KORUM la transferencia (10 días hábiles) y si la comisión lleva una rectificativa.
  */
-const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-/** Un día del calendario (AAAA-MM-DD) a mediodía UTC: en España cae el mismo día, sea invierno o verano. */
-const dayOf = (value: string) => `${value}T12:00:00.000Z`;
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
-
-function initiativeOf(context: TemplateContext, template: string): NonNullable<TemplateContext['initiative']> {
-  if (!context.initiative) throw new Error(`La plantilla ${template} necesita una iniciativa.`);
-  return context.initiative;
-}
 
 const supportUrl = (context: TemplateContext, slug: string) => context.url(`/panel/${slug}/soporte#support-korum`);
 
@@ -86,7 +74,7 @@ const resolvedPayload = z.object({
   totalCents: z.number().int().positive().optional(),
   reviewDeadline: isoDay.optional(),
   // Contada en caracteres, como la decisión y la base de datos (un emoji es uno).
-  explanation: z.string().min(1).refine((value) => explanationLength(value) <= CHARGEBACK_EXPLANATION_MAX)
+  explanation: emailExplanationSchema
 });
 
 export const chargebackCaseResolved: TemplateDefinition<z.infer<typeof resolvedPayload>> = {
@@ -144,7 +132,7 @@ const reviewedPayload = z.object({
   debtId: z.number().int().positive(),
   initiativeId: z.number().int().positive(),
   outcome: z.enum(CHARGEBACK_REVIEW_OUTCOMES),
-  explanation: z.string().min(1).refine((value) => explanationLength(value) <= CHARGEBACK_EXPLANATION_MAX),
+  explanation: emailExplanationSchema,
   forgivenCents: z.number().int().min(0),
   returnCents: z.number().int().min(0),
   /** Lo que queda de la deuda del caso tras la revisión y lo que queda de todas las deudas de la entidad. */

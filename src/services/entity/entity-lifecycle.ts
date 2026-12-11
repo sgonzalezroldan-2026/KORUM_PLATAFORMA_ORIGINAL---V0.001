@@ -1,7 +1,7 @@
 import { addDays, daysSince, EXIT_DOWNLOAD_DAYS, exitBalanceIsClear, exitNeedsAcknowledgement, SUSPENDED_FUNDS_ALERT_DAY, SUSPENDED_FUNDS_AUTO_REFUND_DAY } from '@/core/entity/standing-rules';
 import { raiseAlert, resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
 import { inTransaction, isUniqueViolation, type Db } from '@/lib/db';
-import { suspendedOnlyForDebt } from '@/repositories/entity-standing';
+import { hasEntityWideSuspension, suspendedOnlyForDebt } from '@/repositories/entity-standing';
 import { reportError } from '@/lib/error-reporting';
 import { anonymizeEntityContent, closeOrganizationInTx } from './entity-closure';
 import { entityHasPendingMoney, loadExitBalance } from './exit-balance';
@@ -34,9 +34,6 @@ const systemAudit = (tx: Db, organizationId: string, action: string, targetType:
 
 /** La fila de la entidad, bloqueada: una decisión del Super-Admin o un levantamiento simultáneos esperan su turno (auditoría financiera del 5.10d, H4 y H11). */
 const lockOrganization = (tx: Db, organizationId: string, now: Date) => tx.organization.updateMany({ where: { id: organizationId }, data: { updatedAt: now } });
-
-/** Suspendida entera: una baja pedida por la propia entidad espera a que se aclare (decisión 104). */
-const entitySuspended = async (db: Db, organizationId: string) => (await db.organizationSuspension.count({ where: { organizationId, initiativeId: null, liftedAt: null } })) > 0;
 
 /**
  * Suspendida entera por algo que no es una deuda vencida. Suspendida solo por la deuda (decisión 207), sus liquidaciones siguen y lo que queda en marcha termina:
@@ -107,7 +104,7 @@ export async function advanceEntityExits(db: Db, now: Date, limit: number, resul
           return;
         }
         // Sin nada pendiente, los 30 días no empiezan con la entidad aún suspendida (decisión 104): una suspensión por deuda se levanta sola al pagarla.
-        if (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) return;
+        if (exit.origin === 'ENTITY' && (await hasEntityWideSuspension(tx, exit.organizationId))) return;
         const endsAt = addDays(now, EXIT_DOWNLOAD_DAYS);
         const { count } = await tx.organizationExit.updateMany({ where: { id: exit.id, status: 'WINDING_DOWN' }, data: { status: 'DOWNLOAD_WINDOW', downloadStartsAt: now, downloadEndsAt: endsAt } });
         if (count !== 1) return;
@@ -129,7 +126,7 @@ export async function advanceEntityExits(db: Db, now: Date, limit: number, resul
       // que haya vuelto a entrar (un cobro tardío), que revisa el Super-Admin: espera, con el panel abierto.
       const blocked = async (tx: Db) => {
         await lockOrganization(tx, exit.organizationId, now);
-        if (exit.origin === 'ENTITY' && (await entitySuspended(tx, exit.organizationId))) return true;
+        if (exit.origin === 'ENTITY' && (await hasEntityWideSuspension(tx, exit.organizationId))) return true;
         if (!exitBalanceIsClear(await loadExitBalance(tx, exit.organizationId, now))) return true;
         if (await entityHasPendingMoney(tx, exit.organizationId, now)) {
           await raiseAlert(tx, { type: 'ESCROW_LEFTOVER', severity: 'CRITICAL', dedupeKey: `ENTITY_EXIT_MONEY:${exit.id}`, organizationId: exit.organizationId, targetType: 'OrganizationExit', targetId: String(exit.id), detail: { exitId: exit.id } }, now);

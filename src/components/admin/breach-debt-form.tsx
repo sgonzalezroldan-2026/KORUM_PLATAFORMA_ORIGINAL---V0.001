@@ -5,15 +5,15 @@ import { useId, useState, useTransition, type FormEvent } from 'react';
 import { imposeBreachDebtAction, type BreachDebtActionResult } from '@/app/[locale]/(superadmin)/admin/deudas/actions';
 import { primaryButton } from '@/components/auth/auth-ui';
 import { useToast } from '@/components/ui/toast-provider';
-import { CHARGEBACK_EXPLANATION_MAX, CHARGEBACK_EXPLANATION_MIN, explanationIsUnsafe, explanationLength, normalizeExplanation } from '@/core/finance/chargeback-review-rules';
+import { CHARGEBACK_EXPLANATION_MAX, CHARGEBACK_EXPLANATION_MIN, explanationProblem } from '@/core/finance/chargeback-review-rules';
 import { BREACH_MAX_CENTS, BREACH_MIN_CENTS, breachKindFor } from '@/core/finance/entity-breach-debt-rules';
-import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { formatCents, parseCentsInRange } from '@/core/finance/money';
 import type { EntityBreachReason } from '@/generated/prisma/enums';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { isLocale, type Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 import type { BreachCandidate } from '@/services/admin/entity-breach-debts.service';
+import { ActionResultNotice } from './action-result-notice';
 
 /**
  * Poner una deuda por incumplimiento a la entidad (Sprint 5.20c3, decisiones 196, 213 y 214), desde su ficha 360º: la iniciativa (que ya no recauda), el motivo
@@ -52,18 +52,8 @@ export function BreachDebtForm({ organizationId, candidates }: { organizationId:
   const reasons: EntityBreachReason[] = candidate?.exemptMisuse ? ['EXEMPT_PURPOSE_MISUSE', 'OTHER_BREACH'] : ['OTHER_BREACH'];
   const reason = chosenReason !== null && reasons.includes(chosenReason) ? chosenReason : null;
   const capCents = reason === 'EXEMPT_PURPOSE_MISUSE' ? (candidate?.exemptMisuse?.capCents ?? 0) : BREACH_MAX_CENTS;
-  const amountCents = (() => {
-    try {
-      const cents = parseEurosToCents(amountText.trim(), locale);
-      return cents >= BREACH_MIN_CENTS && cents <= capCents ? cents : null;
-    } catch (error) {
-      if (error instanceof MoneyParseError) return null;
-      throw error;
-    }
-  })();
-  const normalized = normalizeExplanation(explanation);
-  const explanationShort = explanationLength(normalized) < CHARGEBACK_EXPLANATION_MIN;
-  const explanationUnsafe = !explanationShort && explanationIsUnsafe(normalized);
+  const amountCents = parseCentsInRange(amountText.trim(), locale, BREACH_MIN_CENTS, capCents);
+  const { normalized, short: explanationShort, unsafe: explanationUnsafe } = explanationProblem(explanation);
   const capExhausted = reason === 'EXEMPT_PURPOSE_MISUSE' && capCents < BREACH_MIN_CENTS;
   const kind = reason === null ? null : breachKindFor(reason);
   const errors = { initiative: candidate === null, reason: reason === null || capExhausted, amount: amountCents === null, explanation: explanationShort || explanationUnsafe };
@@ -212,31 +202,7 @@ export function BreachDebtForm({ organizationId, candidates }: { organizationId:
       <button type="submit" className={`${primaryButton} sm:w-fit`} disabled={pending} data-testid="breach-submit">
         {pending ? t('sending') : t('submit')}
       </button>
-      {failed ? (
-        <p role="alert" className="text-sm font-semibold text-red-900">
-          {t('result.FAILED')}
-        </p>
-      ) : result && result.status !== 'DONE' ? (
-        <p role="alert" className="text-sm font-semibold text-red-900" data-testid="breach-result-error">
-          {result.status === 'REJECTED' ? t(`result.${result.reason}`) : t(`result.${result.status}`)}
-          {result.status === 'REAUTH_REQUIRED' ? (
-            <>
-              {' '}
-              <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, `/admin/entidades/${organizationId}`) } }} className="inline-flex min-h-11 items-center underline">
-                {t('reauthLink')}
-              </Link>
-            </>
-          ) : null}
-          {result.status === 'REJECTED' && (result.reason === 'OVER_CAP' || result.reason === 'STALE' || result.reason === 'NOT_ELIGIBLE' || result.reason === 'NOT_FOUND') ? (
-            <>
-              {' '}
-              <button type="button" onClick={() => router.refresh()} className="inline-flex min-h-11 items-center font-bold underline">
-                {t('reload')}
-              </button>
-            </>
-          ) : null}
-        </p>
-      ) : null}
+      <ActionResultNotice t={t} result={result} failed={failed} testId="breach-result-error" reauthNext={`/admin/entidades/${organizationId}`} reloadWhen={(reason) => reason === 'OVER_CAP' || reason === 'STALE' || reason === 'NOT_ELIGIBLE' || reason === 'NOT_FOUND'} />
     </form>
   );
 }

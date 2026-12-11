@@ -22,7 +22,7 @@ export interface BiProjection {
   sourcesCents: RevenueSources;
   sourcesTotalCents: number;
   gatewayLossCents: number;
-  /** Auto-Impulso, contracargos, coste por devolver y deudas que no se cobran, ya asentados en las campañas abiertas: un coste ya gastado, aparte de la pasarela. */
+  /** Contracargos, coste por devolver y deudas que no se cobran, ya asentados en las campañas abiertas: un coste ya gastado, aparte de la pasarela. */
   sunkCostsCents: number;
   /** Penalizaciones por incumplimiento ya asentadas en las campañas abiertas (decisión 196): ingreso real sin IVA, que suma al neto como lo ya gastado resta. */
   penaltiesCents: number;
@@ -112,7 +112,6 @@ export interface BiRealRevenue {
   sourcesCents: RevenueSources;
   sourcesTotalCents: number;
   gatewayNetCostCents: number;
-  autoBoostExpenseCents: number;
   chargebackLossesCents: number;
   /** Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175). */
   refundFeesCents: number;
@@ -136,7 +135,6 @@ export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealReven
     'total de fuentes reales'
   );
   const gatewayNetCostCents = sum(parts, (part) => part.gatewayNetCostCents);
-  const autoBoostExpenseCents = sum(parts, (part) => part.autoBoostExpenseCents);
   const chargebackLossesCents = sum(parts, (part) => part.chargebackLossesCents);
   const refundFeesCents = sum(parts, (part) => part.refundFeesCents);
   const debtWriteOffsCents = sum(parts, (part) => part.debtWriteOffsCents);
@@ -146,12 +144,11 @@ export function sumRealRevenues(parts: readonly RealRevenueParts[]): BiRealReven
     sourcesCents,
     sourcesTotalCents,
     gatewayNetCostCents,
-    autoBoostExpenseCents,
     chargebackLossesCents,
     refundFeesCents,
     debtWriteOffsCents,
     penaltiesCents,
     entityPaymentsCents,
-    netRevenueCents: sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents + penaltiesCents + entityPaymentsCents
+    netRevenueCents: sourcesTotalCents - gatewayNetCostCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents + penaltiesCents + entityPaymentsCents
   };
 }

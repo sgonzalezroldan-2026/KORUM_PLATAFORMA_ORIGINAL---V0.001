@@ -2,11 +2,14 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { EmptyState } from '@/components/ui/empty-state';
+import { FocusOnArrival } from '@/components/ui/focus-on-arrival';
 import { DEBT_PAYMENT_ORDER_PATTERN } from '@/core/finance/entity-debt-payment-rules';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requirePanelAccess } from '@/lib/auth/guards';
+import { panelInvoiceHref } from '@/lib/panel/links';
 import { getPrisma } from '@/lib/prisma';
+import { firstParam as first } from '@/lib/search-params';
 import { loadDebtPaymentResult, type DebtPaymentResultView } from '@/services/debts/debt-payments';
 
 /**
@@ -22,8 +25,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
   const t = await getTranslations({ locale, namespace: 'panel.payouts.debts.result' });
   return { title: t('metaTitle'), robots: { index: false, follow: false } };
 }
-
-const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
 
 export default async function DebtPaymentResultPage({ params, searchParams }: { params: Promise<{ locale: Locale; orgSlug: string }>; searchParams: Promise<{ pedido?: string | string[] }> }) {
   const { locale, orgSlug } = await params;
@@ -48,7 +49,8 @@ export default async function DebtPaymentResultPage({ params, searchParams }: { 
   const tone = result.status === 'COMPLETED' ? 'border-varsity-emerald bg-emerald-50 text-emerald-950' : result.status === 'PENDING' ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-red-300 bg-red-50 text-red-950';
   return (
     <section className="korum-trust-vault mx-auto flex max-w-2xl flex-col gap-4 px-4 py-8" aria-labelledby="debt-result-title" data-testid="debt-result">
-      <h1 id="debt-result-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+      <FocusOnArrival targetId="debt-result-title" />
+      <h1 id="debt-result-title" tabIndex={-1} className="font-corp text-2xl font-extrabold text-varsity-navy outline-offset-4">
         {t(`titles.${result.status}`)}
       </h1>
       <p role="status" className={`rounded-xl border-2 p-3 font-semibold ${tone}`} data-testid={`debt-result-${result.status}`}>
@@ -127,7 +129,8 @@ function KorumPaymentResult({ result, orgSlug, locale, t }: { result: DebtPaymen
         : `texts.${result.status}_${kind}`;
   return (
     <section className="korum-trust-vault mx-auto flex max-w-2xl flex-col gap-4 px-4 py-8" aria-labelledby="korum-result-title" data-testid="korum-result">
-      <h1 id="korum-result-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+      <FocusOnArrival targetId="korum-result-title" />
+      <h1 id="korum-result-title" tabIndex={-1} className="font-corp text-2xl font-extrabold text-varsity-navy outline-offset-4">
         {t(`titles.${result.status}`)}
       </h1>
       <p role="status" className={`rounded-xl border-2 p-3 font-semibold ${tone}`} data-testid={`korum-result-${result.status}`}>
@@ -155,7 +158,7 @@ function KorumPaymentResult({ result, orgSlug, locale, t }: { result: DebtPaymen
       </dl>
       {result.status === 'COMPLETED' && result.appliedCents > 0 ? (
         result.invoice ? (
-          <a href={`/api/panel/facturas/${result.invoice.id}?org=${encodeURIComponent(orgSlug)}&lang=${locale}`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4" data-testid="korum-result-invoice">
+          <a href={panelInvoiceHref(orgSlug, result.invoice.id, locale)} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4" data-testid="korum-result-invoice">
             {t('downloadInvoice', { number: result.invoice.number })}
           </a>
         ) : (

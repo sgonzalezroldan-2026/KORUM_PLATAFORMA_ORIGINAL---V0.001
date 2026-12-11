@@ -8,7 +8,7 @@ import { EntityExitSection, type ExitSectionState } from '@/components/panel/ent
 import { EntityStandingBanner } from '@/components/panel/entity-standing-banner';
 import { OrgStanding } from '@/components/admin/org-standing';
 import { ToastProvider } from '@/components/ui/toast-provider';
-import { exitBalanceIsClear, exitNeedsAcknowledgement, requestExitSchema, suspensionPolicyOf, type ExitBalance } from '@/core/entity/standing-rules';
+import { exitBalanceIsClear, exitNeedsAcknowledgement, operationalPhase, requestExitSchema, suspensionPolicyOf, type ExitBalance } from '@/core/entity/standing-rules';
 import { buildZeroBalanceCertificateLines, type ZeroBalanceCertificateData } from '@/core/entity/zero-balance-certificate';
 import { renderEmail } from '@/services/email/render-email';
 import { everyPage } from '@/services/entity/entity-lifecycle';
@@ -493,5 +493,15 @@ describe('la tarea diaria recorre todas las bajas que esperan (decisión 216, si
     });
     expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(read).toHaveBeenLastCalledWith(6);
+  });
+});
+
+describe('baja operativa · qué la hace esperar', () => {
+  it('la deuda o los contracargos primero; sin ellos, lo que aún se mueve; a 0, la suspensión solo en una baja pedida por la entidad', () => {
+    expect(operationalPhase({ needsAcknowledgement: true, clear: true, origin: 'ENTITY', entitySuspended: true })).toBe('OPERATIONAL');
+    expect(operationalPhase({ needsAcknowledgement: false, clear: false, origin: 'ENTITY', entitySuspended: true })).toBe('OPERATIONAL_WAITING');
+    expect(operationalPhase({ needsAcknowledgement: false, clear: true, origin: 'ENTITY', entitySuspended: true })).toBe('OPERATIONAL_CLEAR_SUSPENDED');
+    expect(operationalPhase({ needsAcknowledgement: false, clear: true, origin: 'KORUM_CLOSURE', entitySuspended: true })).toBe('OPERATIONAL_CLEAR');
+    expect(operationalPhase({ needsAcknowledgement: false, clear: true, origin: 'ENTITY', entitySuspended: false })).toBe('OPERATIONAL_CLEAR');
   });
 });

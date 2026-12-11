@@ -16,7 +16,7 @@ export interface ReviewRequestView {
 }
 
 /** Hasta cuántos mensajes por caso enseña la consola (los más recientes). */
-export const REVIEW_REQUESTS_PER_CASE = 10;
+const REVIEW_REQUESTS_PER_CASE = 10;
 
 export async function reviewRequestsOf(
   db: Db,

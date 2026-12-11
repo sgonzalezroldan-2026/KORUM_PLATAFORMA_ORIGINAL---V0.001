@@ -5,11 +5,10 @@ import { useId, useState, useTransition } from 'react';
 import { setGatewayCoverAction, type GatewayCoverActionResult } from '@/app/[locale]/(superadmin)/admin/actions';
 import { CHARGEBACK_EXPLANATION_MAX, CHARGEBACK_EXPLANATION_MIN } from '@/core/finance/chargeback-review-rules';
 import { formatCents } from '@/core/finance/money';
-import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 import type { PopupGatewayCover } from '@/services/admin/initiative-popup';
+import { ReauthLink } from './reauth-link';
 
 const BUTTON = 'min-h-11 rounded-xl px-4 font-bold disabled:opacity-60';
 const PRIMARY = `${BUTTON} bg-varsity-navy text-white hover:bg-varsity-navy-deep`;
@@ -120,9 +119,9 @@ export function GatewayCoverPanel({ initiativeId, cover, onDone }: { initiativeI
           {problem === 'REAUTH_REQUIRED' ? (
             <>
               {' '}
-              <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin') } }} className="inline-flex min-h-11 items-center underline">
+              <ReauthLink next="/admin">
                 {t('reauthLink')}
-              </Link>
+              </ReauthLink>
             </>
           ) : null}
         </p>

@@ -1,8 +1,19 @@
 import { getKeyring } from '@/config/keyring';
+import type { Keyring } from '@/core/security/crypto';
 import type { Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
-import type { InvoicingContext } from '@/services/payments/sponsorship-events';
 import { getSetting } from '@/services/settings/settings.service';
+
+/**
+ * Lo necesario para facturar dentro del cobro. Sin el NIF emisor o sin la razón social el webhook falla y se reintenta: no se asienta un fee que no
+ * se pueda facturar.
+ */
+export interface InvoicingContext {
+  issuerTaxId: string;
+  /** Razón social del emisor (`invoicing.issuerName`): la llevan la factura y la rectificativa impresas. */
+  issuerName: string;
+  keyring: Keyring;
+}
 
 /**
  * Lo que necesita un cobro para facturar dentro del webhook: el NIF emisor y la razón social de `/admin/ajustes` (con respaldo en

@@ -1,3 +1,4 @@
+import { invalidRuleFields } from "@/core/admin/global-rules";
 import {
   serviceAmounts,
   serviceReference,
@@ -139,11 +140,7 @@ export async function requestKorumService(
   assertVerifiedSuperadmin(actor, "korum_service.request", now);
   const parsed = serviceRequestSchema.safeParse(raw);
   if (!parsed.success)
-    throw new ServiceRequestError("INVALID", [
-      ...new Set(
-        parsed.error.issues.map((issue) => String(issue.path[0] ?? "form")),
-      ),
-    ]);
+    throw new ServiceRequestError("INVALID", invalidRuleFields(parsed.error));
   const amounts = serviceAmounts(parsed.data.baseCents);
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, "korum_service.request", now);
@@ -273,19 +270,17 @@ export async function withdrawOpenServicesOnCloseInTx(
   organizationId: string,
   now: Date,
 ): Promise<number> {
-  const open = await tx.korumServiceRequest.findMany({
+  // Lee y retira en una sola sentencia: la auditoría lleva solo los que retiró este cierre, nunca uno que el Super-Admin retiraba a la vez (N110).
+  const open = await tx.korumServiceRequest.updateManyAndReturn({
     where: { organizationId, status: "OPEN" },
-    select: { id: true, totalCents: true },
-  });
-  if (open.length === 0) return 0;
-  await tx.korumServiceRequest.updateMany({
-    where: { id: { in: open.map((row) => row.id) }, status: "OPEN" },
     data: {
       status: "WITHDRAWN",
       withdrawnAt: now,
       withdrawExplanation: CLOSED_ENTITY_WITHDRAW_EXPLANATION,
     },
+    select: { id: true, totalCents: true },
   });
+  if (open.length === 0) return 0;
   await tx.auditLog.createMany({
     data: open.map((row) => ({
       actorType: "SYSTEM" as const,

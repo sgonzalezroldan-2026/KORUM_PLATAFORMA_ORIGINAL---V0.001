@@ -12,7 +12,7 @@ import { localizedPath } from '@/lib/seo/marketing-routes';
 import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { setDebtFullDeduction, type DebtFullDeductionRejection } from '@/services/debts/debt-full-deduction';
-import { debtPaymentPath, settleSimulatedDebtPayment, startDebtPayment, type DebtPaymentRejection } from '@/services/debts/debt-payments';
+import { debtPaymentPath, settleSimulatedDebtPayment, startDebtPayment, type DebtPaymentDeps, type DebtPaymentRejection } from '@/services/debts/debt-payments';
 import { loadInvoicingContext } from '@/services/invoicing/invoicing-context';
 import { startKorumPayment, type KorumPaymentRejection } from '@/services/korum-payments/korum-payments';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
@@ -42,8 +42,19 @@ async function clientIp(): Promise<string | null> {
   return requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() || requestHeaders.get('x-real-ip')?.trim() || null;
 }
 
-/** Empieza el pago y devuelve la página de PAYCOMET (o la del simulador). */
-export async function payDebtAction(orgSlug: string, locale: string, payload: unknown): Promise<DebtPaymentActionResult> {
+type PanelPaymentStart<R extends string> = { status: 'REDIRECT'; url: string } | { status: 'REJECTED'; reason: R };
+type PanelPaymentInput = { payload: unknown; locale: Locale; ip: string | null };
+
+/**
+ * Lo común a los dos pagos desde el panel (una deuda o un pago a KORUM que no lo es): la entidad y quien actúa, el proveedor de pagos (sin configurar,
+ * «UNAVAILABLE») y el servicio que empieza el pago, que comprueba que firma por esa entidad («FORBIDDEN» si no).
+ */
+async function startPanelPayment<R extends string>(
+  orgSlug: string,
+  locale: string,
+  payload: unknown,
+  start: (deps: DebtPaymentDeps, actor: SessionActor, organizationId: string, input: PanelPaymentInput) => Promise<PanelPaymentStart<R>>
+): Promise<PanelPaymentStart<R | 'FORBIDDEN' | 'UNAVAILABLE'>> {
   const scope = await context(orgSlug);
   if (!scope || !isLocale(locale)) return { status: 'REJECTED', reason: 'FORBIDDEN' };
   const db = getPrisma();
@@ -55,7 +66,7 @@ export async function payDebtAction(orgSlug: string, locale: string, payload: un
     throw error;
   }
   try {
-    const result = await startDebtPayment({ db, provider, hmacSecret: getEnv().DATA_HMAC_SECRET }, scope.actor, scope.organizationId, { payload, locale, ip: await clientIp() });
+    const result = await start({ db, provider, hmacSecret: getEnv().DATA_HMAC_SECRET }, scope.actor, scope.organizationId, { payload, locale, ip: await clientIp() });
     return result.status === 'REDIRECT' ? result : { status: 'REJECTED', reason: result.reason };
   } catch (error) {
     if (error instanceof TenantAccessError) return { status: 'REJECTED', reason: 'FORBIDDEN' };
@@ -63,28 +74,17 @@ export async function payDebtAction(orgSlug: string, locale: string, payload: un
   }
 }
 
+/** Empieza el pago y devuelve la página de PAYCOMET (o la del simulador). */
+export async function payDebtAction(orgSlug: string, locale: string, payload: unknown): Promise<DebtPaymentActionResult> {
+  return startPanelPayment(orgSlug, locale, payload, startDebtPayment);
+}
+
 /**
  * Pagar a KORUM algo que no es una deuda (Sprint 5.20c4): una aportación voluntaria o un servicio que KORUM pidió. El importe de un servicio lo pone el servidor
  * (el total que pidió KORUM); el de la aportación lo vuelve a comprobar. Empieza el pago y devuelve la página de PAYCOMET (o la del simulador).
  */
 export async function payKorumAction(orgSlug: string, locale: string, payload: unknown): Promise<KorumPaymentActionResult> {
-  const scope = await context(orgSlug);
-  if (!scope || !isLocale(locale)) return { status: 'REJECTED', reason: 'FORBIDDEN' };
-  const db = getPrisma();
-  let provider;
-  try {
-    provider = await getPaymentProvider(db);
-  } catch (error) {
-    if (error instanceof PaymentConfigurationError) return { status: 'REJECTED', reason: 'UNAVAILABLE' };
-    throw error;
-  }
-  try {
-    const result = await startKorumPayment({ db, provider, hmacSecret: getEnv().DATA_HMAC_SECRET }, scope.actor, scope.organizationId, { payload, locale, ip: await clientIp() });
-    return result.status === 'REDIRECT' ? result : { status: 'REJECTED', reason: result.reason };
-  } catch (error) {
-    if (error instanceof TenantAccessError) return { status: 'REJECTED', reason: 'FORBIDDEN' };
-    throw error;
-  }
+  return startPanelPayment(orgSlug, locale, payload, startKorumPayment);
 }
 
 const simulatorInput = z.object({ orgSlug: z.string().min(1).max(80), locale: z.string(), order: z.string().max(40), approve: z.boolean() });

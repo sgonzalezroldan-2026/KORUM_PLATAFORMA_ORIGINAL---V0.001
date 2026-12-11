@@ -139,6 +139,19 @@ export function payoutFigures(initiative: PayoutFiguresInput): PayoutFigures {
   };
 }
 
+/** Por qué no queda nada para la entidad: el cargo de la venta (decisión 184) o lo que debe a KORUM (decisión 191). */
+export type TakenWholeBy = 'CHARGE' | 'DEBT';
+
+/**
+ * ¿Se lleva el cargo de la venta o la deuda de la entidad todo lo que queda? Entonces la plataforma cierra la liquidación sola, sin dinero para la entidad.
+ * Manda la deuda: si también hay cargo, la deuda es la que se lleva lo último. `null` si a la entidad le queda algo o no hay ni cargo ni deuda.
+ */
+export function takenWholeBy(figures: Pick<PayoutFigures, 'netPaidCents' | 'debt' | 'entityCharge'>): TakenWholeBy | null {
+  if (figures.netPaidCents !== 0) return null;
+  if (figures.debt.collectedCents > 0) return 'DEBT';
+  return figures.entityCharge.totalCents > 0 ? 'CHARGE' : null;
+}
+
 /**
  * ¿Siguen valiendo las cifras de una liquidación pedida? Un contracargo posterior las descuadra, y también una deuda nueva, pagada o que cambia de etapa: hay
  * que volver a pedirla (y a firmarla).
@@ -167,6 +180,22 @@ export function payoutRequestAgainReason(payout: { destinationType: 'ORGANIZATIO
   if (payout.destinationType !== 'ORGANIZATION') return 'PROVIDER_UNAVAILABLE';
   return payout.purposeConfirmedAt === null ? 'PURPOSE_NOT_CONFIRMED' : null;
 }
+
+/**
+ * El destino de toda liquidación desde el Sprint 5.19 (decisión 36): la cuenta de la entidad, a su nombre y sin los datos de un proveedor (la base de datos lo
+ * exige así). Lo escriben la petición, la entrega automática y el cierre sin dinero.
+ */
+export const organizationDestination = (legalName: string) =>
+  ({
+    destinationType: 'ORGANIZATION',
+    beneficiaryName: legalName,
+    beneficiaryIbanEnc: null,
+    providerCifEnc: null,
+    beneficiaryKeyVersion: null,
+    beneficiaryDigest: null,
+    beneficiaryIbanLast4: null,
+    beneficiaryIbanBank: null
+  }) as const;
 
 /**
  * El justificante adjunto a una liquidación sigue valiendo: es de esa entidad, se subió como justificante de una liquidación y no se ha borrado. Lo comparten

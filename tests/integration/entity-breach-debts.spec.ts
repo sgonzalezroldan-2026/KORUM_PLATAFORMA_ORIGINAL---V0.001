@@ -510,7 +510,7 @@ describe('QA-PAY28 · se cobra como las demás deudas y la conciliación la vigi
     const total = 3_000 + 1_210;
 
     // Las dos de una vez, de la más antigua a la más nueva.
-    const started = await startDebtPayment({ db, provider: mock, hmacSecret: SECRET }, director, organizationId, { payload: { debtId: null, amountCents: total, method: 'CARD' }, locale: 'es', ip: '10.0.0.9' });
+    const started = await startDebtPayment({ db, provider: mock, hmacSecret: SECRET }, director, organizationId, { payload: { debtId: null, amountCents: total, method: 'CARD', shownDebtIds: [penalty.debtId, commission.debtId] }, locale: 'es', ip: '10.0.0.9' });
     if (started.status !== 'REDIRECT') throw new Error(`El pago no arrancó: ${started.status}`);
     const order = /pedido=(KE[0-9A-F]{16})/.exec(started.url)?.[1];
     if (!order) throw new Error(`Sin pedido en ${started.url}`);

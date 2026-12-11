@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { dayOf, isoDay, organizationOf } from './template-guards';
 
 /**
  * Revisión de las campañas al 0 % por el Super-Admin (Sprint 5.18a3, decisiones 138 a 140). Los tres van a quienes firman, con el título de la campaña y un
@@ -11,19 +12,11 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * - `exemptReview.rejected`: no aprobada, con el motivo de la lista y el texto de KORUM. Vuelve al Estudio para corregirla o cambiarla de categoría.
  */
 
-const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-/** Día del calendario a mediodía UTC: cae en el mismo día en España con cualquier horario. */
-const dayOf = (day: string) => `${day}T12:00:00Z`;
 const title = z.string().min(1).max(200);
 const initiativeId = z.number().int().positive();
 
 const FAILURES = ['CHANGED', 'FIGURES_CHANGED', 'CLOSING_PAST', 'CLOSING_TOO_LATE', 'QUOTA', 'KYB', 'ENTITY_LEAVING', 'ENTITY_DEBT_OVERDUE', 'GOAL_ABOVE_CAP', 'NOT_PUBLISHABLE'] as const;
 const REASONS = ['NOT_IN_CATEGORY', 'UNCLEAR_PURPOSE', 'AMOUNT_MISMATCH', 'IDENTIFIES_PERSON', 'CONTENT_NOT_ALLOWED', 'OTHER'] as const;
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const studioUrl = (context: TemplateContext, slug: string, id: number) => context.url(`/panel/${slug}/estudio?iniciativa=${id}`);
 

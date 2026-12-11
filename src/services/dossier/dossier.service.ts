@@ -16,7 +16,6 @@ import { getRaisedFromLedger, toSafeNumber } from '@/core/finance/ledger-balance
 import { calculatePublicBreakdown4Lines, PublicBreakdownMismatchError } from '@/core/finance/tco.service';
 import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
-import { entityContributionTypeOf } from './dossier-kinds';
 import { afterPayout, allocationKeptAfterPayout, keptAfterPayout, matchingStillInEscrow } from './dossier-raised';
 import { loadContributionEvidence } from './dossier-chargeback';
 import { ACTIVITY_FUND_ACTIONS, loadDossierAudit, loadDossierEmails, loadDossierLedger, loadDossierSignatures, sumLedgerEntries, type OwnEntries } from './dossier-loaders';
@@ -60,8 +59,8 @@ export async function findDossierSubject(db: Db, request: DossierRequest): Promi
 
 /** Cobros que tienen asiento de entrada con su mismo total: los que ya se confirmaron, sea cual sea su estado de hoy. */
 const CHARGED_STATUSES = ['COMPLETED', 'REFUND_PENDING', 'REFUNDED', 'CHARGEBACK'];
-const PAYIN_KINDS = ['PAYIN_DONATION', 'PAYIN_TICKET', 'PAYIN_SPONSOR', 'SELF_BOOST_INJECTION'] as const;
-const PAYIN_TYPES = ['DONATION', 'TICKET', 'SPONSORSHIP', 'SELF_BOOST'];
+const PAYIN_KINDS = ['PAYIN_DONATION', 'PAYIN_TICKET', 'PAYIN_SPONSOR'] as const;
+const PAYIN_TYPES = ['DONATION', 'TICKET', 'SPONSORSHIP'];
 const REFUNDABLE_TYPES = ['DONATION', 'TICKET', 'SPONSORSHIP'];
 const SPLIT_KINDS = ['SPLIT_PAYOUT_ORGANIZATION', 'SPLIT_PAYOUT_PROVIDER'] as const;
 
@@ -110,8 +109,7 @@ async function loadInitiative(db: Db, scope: DossierScope, initiativeId: number)
     const current = merged.get(key) ?? { type, status, count: 0, totalCents: 0 };
     merged.set(key, { ...current, count: current.count + count, totalCents: toSafeNumber(current.totalCents + cents) });
   };
-  // En el expediente de la entidad el Auto-Impulso es una aportación más de las que admite la campaña: suma igual y no se dice de quién es (Regla 02 §7).
-  // Y la bolsa Matching 2x sale en una sola línea con lo que ha añadido (según el libro mayor). Para la entidad, sin su número: restado del de
+  // La bolsa Matching 2x sale en una sola línea con lo que ha añadido (según el libro mayor). Para la entidad, sin su número: restado del de
   // donaciones, diría cuántas quedaron sin emparejar. En la consola, sus liberaciones por estado van debajo como detalle que no suma.
   const matchingAddedCents = await matchingStillInEscrow(db, initiativeId);
   const matchingDetail: DossierInitiativeView['matchingDetail'] = [];
@@ -120,12 +118,11 @@ async function loadInitiative(db: Db, scope: DossierScope, initiativeId: number)
       if (scope === 'console') matchingDetail.push({ status: group.status, count: group._count._all, totalCents: toSafeNumber(group._sum.amountCents) });
       continue;
     }
-    const type = scope === 'entity' ? entityContributionTypeOf(group.type, row.format) : group.type;
     const kept = keptGroups.find((candidate) => candidate.type === group.type && candidate.status === group.status);
     const keptCount = kept?._count._all ?? 0;
     const keptCents = toSafeNumber(kept?._sum.amountCents);
-    if (kept) add(type, afterPayout(group.status), keptCount, keptCents);
-    if (group._count._all > keptCount) add(type, group.status, group._count._all - keptCount, toSafeNumber(toSafeNumber(group._sum.amountCents) - keptCents));
+    if (kept) add(group.type, afterPayout(group.status), keptCount, keptCents);
+    if (group._count._all > keptCount) add(group.type, group.status, group._count._all - keptCount, toSafeNumber(toSafeNumber(group._sum.amountCents) - keptCents));
   }
   for (const sponsorship of sponsorships) {
     const charged = sponsorship.status === 'COMPLETED' && sponsorship.sponsor !== null;
@@ -236,7 +233,7 @@ async function loadContribution(db: Db, contributionId: number): Promise<Dossier
   const evidence = await loadContributionEvidence(db, contributionId, row.ticketQuantity !== null);
   const payer: DossierContributionView['payer'] =
     // Lo que añade la bolsa Matching 2x no lo paga nadie en ese momento: es dinero del comercio, cobrado antes con su patrocinio.
-    row.type === 'SELF_BOOST' ? { kind: 'korum' } : row.type === 'MATCHING_FUND' ? { kind: 'matching' } : row.sponsor ? { kind: 'sponsor', name: row.sponsor.name } : account ? { kind: account.gdprAnonymizedAt ? 'erasedAccount' : 'account' } : { kind: 'guest' };
+    row.type === 'MATCHING_FUND' ? { kind: 'matching' } : row.sponsor ? { kind: 'sponsor', name: row.sponsor.name } : account ? { kind: account.gdprAnonymizedAt ? 'erasedAccount' : 'account' } : { kind: 'guest' };
   return {
     id: row.id, type: row.type, status: row.status, method: row.paymentMethod, createdAt: row.createdAt, fiscalYear: row.fiscalYear, payer,
     wantsTaxCertificate: row.isTaxDeductible && row.donorTaxIdHmac !== null,
@@ -282,7 +279,7 @@ async function loadEntityCharge(db: Db, initiativeId: number): Promise<DossierEn
 export async function loadDossier(db: Db, scope: DossierScope, subject: DossierSubject, now: Date): Promise<DossierData> {
   const { organizationId, initiativeId } = subject;
   const { view: initiative, entity, sourceIdeaId, payoutId } = await loadInitiative(db, scope, initiativeId);
-  const own: OwnEntries = { organizationId, initiativeId, format: initiative.format };
+  const own: OwnEntries = { organizationId, initiativeId };
   const entityCharge = subject.kind === 'contribution' ? null : await loadEntityCharge(db, initiativeId);
   const common = { scope, reference: dossierReference(subject.kind, subject.id), generatedAt: now, entity, initiative, terms: await loadDossierTerms(db, initiativeId), entityCharge };
   const since = initiative.createdAt;

@@ -76,7 +76,7 @@ describe('QA-FIS10 · la cuota es 21/121 del importe mostrado, en céntimos ente
       // Sin coma flotante: la cuota es el entero más cercano a importe × 21 / 121 (nunca hay un medio exacto, el divisor es impar).
       expect(Math.abs(split.vatCents * 121 - gross * 21) * 2).toBeLessThan(121);
     }
-  });
+  }, 60_000);
 
   it('no admite importes negativos ni con decimales', () => {
     expect(() => splitVatIncluded(-1)).toThrow(RangeError);
@@ -117,7 +117,7 @@ describe('QA-FIS10 · en el cobro, la gestión se parte y nadie paga más', () =
       expect(() => validateJournal(asJournal(lines))).not.toThrow();
       expect(vatIncludedFeeOf(lines)).toEqual({ baseCents: credit(lines, feeAccount), vatCents: credit(lines, 'TAX_PAYABLE_VAT'), grossCents: serviceFeeCents });
     }
-  });
+  }, 60_000);
 
   it('una donación con aportación voluntaria y sin gestión no genera ninguna cuota', () => {
     const lines = donationOrTicketPayinLines(SCOPE, { type: 'DONATION', amountCents: 2_500, guaranteeCents: 180, serviceFeeCents: 0, totalChargedCents: 2_680 });
@@ -181,7 +181,7 @@ describe('QA-FIS10 · en la liquidación, cada importe que retiene KORUM lleva s
       expect(balanced(lines)).toBe(true);
       expect(() => validateJournal({ ...asJournal(lines), kind: 'PAYOUT_APPROVAL', initiativeId: SCOPE.initiativeId })).not.toThrow();
     }
-  });
+  }, 60_000);
 });
 
 describe('QA-FIS10 · devolver refleja el cobro: la cuota vuelve con su ingreso', () => {

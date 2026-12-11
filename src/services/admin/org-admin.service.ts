@@ -1,3 +1,4 @@
+import { invalidRuleFields } from '@/core/admin/global-rules';
 import { defaultLotStates, moveLiveDefaultLot, trackUntrackedDefault } from '@/core/finance/exemption-lots';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { categoryRuleSchema, categorySchema, invalidTariffFields, pickTariffValues, shiftedExemptRemaining, tariffSchema } from '@/core/admin/org-360-rules';
@@ -25,7 +26,7 @@ export class OrgAdminRejectedError extends Error {
 }
 
 /** Bloquea la fila de la entidad y la devuelve; una entidad archivada no se toca (su ficha es solo de lectura). */
-async function lockOrganization(tx: Db, organizationId: string, now: Date) {
+export async function lockOrganization(tx: Db, organizationId: string, now: Date): Promise<void> {
   const { count } = await tx.organization.updateMany({ where: { id: organizationId, archivedAt: null }, data: { updatedAt: now } });
   if (count === 1) return;
   const exists = await tx.organization.findUnique({ where: { id: organizationId }, select: { archivedAt: true } });
@@ -114,7 +115,7 @@ export async function setOrganizationCategoryRule(db: Db, actor: VerifiedSuperad
 export async function addOrganizationCategory(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<void> {
   assertVerifiedSuperadmin(actor, 'organization.category_add', now);
   const parsed = categorySchema.safeParse(raw);
-  if (!parsed.success) throw new OrgAdminRejectedError('INVALID', [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'form')))]);
+  if (!parsed.success) throw new OrgAdminRejectedError('INVALID', invalidRuleFields(parsed.error));
   const { name, icon, rule } = parsed.data;
   try {
     await inTransaction(db, async (tx) => {

@@ -1,9 +1,9 @@
-import { DEBT_PAYMENT_PENDING_MINUTES } from '@/core/finance/entity-debt-payment-rules';
 import { KORUM_SUPPORT_MAX_CENTS, KORUM_SUPPORT_MIN_CENTS, serviceReference } from '@/core/finance/korum-payment-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import type { KorumServiceRequestStatus } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { authorizeTenant, type SessionActor } from '@/repositories/tenant-guard';
+import { pendingPanelPaymentWhere } from '@/services/debts/debt-payments';
 import { serviceInvoicesIssuedOutside } from '@/services/invoicing/korum-service-invoice';
 import { supportBlockedReason, type KorumPaymentRejection } from './korum-payments';
 
@@ -87,7 +87,7 @@ export async function loadKorumPaymentsPanel(db: KorumPrismaClient, actor: Sessi
       }
     }),
     db.entityDebtPayment.findFirst({
-      where: { organizationId, status: 'PENDING', createdAt: { gt: new Date(now.getTime() - DEBT_PAYMENT_PENDING_MINUTES * 60_000) } },
+      where: pendingPanelPaymentWhere(organizationId, now),
       orderBy: { id: 'desc' },
       select: { paycometOrder: true, amountCents: true }
     }),

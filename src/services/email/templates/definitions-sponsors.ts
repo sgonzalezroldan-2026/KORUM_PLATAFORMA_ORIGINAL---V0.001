@@ -1,17 +1,13 @@
 import { z } from 'zod';
 import { sponsorDocumentPath, sponsorDuplicateRefundPath, sponsorOptOutPath, sponsorRenewalPath, type SponsorDocumentKind } from '@/lib/seo/portal-routes';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { organizationOf } from './template-guards';
 
 /**
  * Emails al comercio tras la decisión de la entidad (Sprint 4.2b). `sponsor.welcome`: aprobado, con un solo botón a sus documentos (el justificante,
  * desde el que se abren la factura y el cartel del escaparate; el cartel lleva su propia firma, porque es lo que se comparte). `sponsor.rejected`: no admitido, con el motivo que
  * escribió la entidad, la devolución del 100 % y, si había factura, su rectificativa. El enlace firmado es secreto: se borra del mensaje al enviarlo.
  */
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const order = z.string().regex(/^KS[0-9A-F]{16}$/);
 const sig = z.string().regex(/^[0-9a-f]{64}$/);

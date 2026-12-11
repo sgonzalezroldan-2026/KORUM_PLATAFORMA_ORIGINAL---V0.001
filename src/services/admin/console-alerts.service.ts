@@ -1,3 +1,4 @@
+import { invoiceAlertKind, isManualInvoiceAlert } from '@/core/admin/console-alert-details';
 import { isNoteClosedAlertType, resolveWithNoteSchema } from '@/core/admin/console-support-rules';
 import { heldRefundOfAlert } from '@/core/finance/partial-refund-review-rules';
 import { heldRefundIsResolvable } from '@/services/admin/held-refunds.service';
@@ -42,26 +43,6 @@ export function resolvableIdOf(alert: { type: string; targetType: string | null;
   return caseTypes !== undefined && alert.targetType !== null && caseTypes.includes(alert.targetType) && alert.targetId !== null && /^\d{1,10}$/.test(alert.targetId) ? Number(alert.targetId) : null;
 }
 const needsItsForm = (alert: { type: string; targetType: string | null; targetId: string | null }) => resolvableIdOf(alert) !== null;
-
-/**
- * Facturas (Sprint 5.20b): una pendiente de emitir se cierra sola al emitirla (la tarea `INVOICE_SUBMIT` la reintenta) y la del contracargo de un comercio, con la
- * decisión del Super-Admin («anular» si el banco indica fraude o «mantener», decisión 182). Ninguna se cierra con el botón de siempre.
- */
-export function invoiceAlertKind(alert: { type: string; detailJson: unknown }): 'PENDING' | 'CHARGEBACK_DECISION' | null {
-  if (alert.type === 'INVOICE_PENDING') return 'PENDING';
-  if (alert.type === 'INVOICE_RECTIFY_PENDING' && detailOf(alert.detailJson).cause === 'CHARGEBACK') return 'CHARGEBACK_DECISION';
-  return null;
-}
-
-const detailOf = (detail: unknown): Record<string, unknown> => (detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? (detail as Record<string, unknown>) : {});
-
-/**
- * Una factura pendiente que el reintento no puede emitir por sí solo: la rectificativa de una factura emitida con otro NIF de KORUM (la emite quien emitió la
- * original) o la de una liquidación a una entidad sin un NIF válido. Si no se arregla en la plataforma (vuelve el NIF o la entidad lo corrige), se gestiona fuera y
- * se cierra con una nota, como el dinero que solo se resuelve con Paycomet. Las demás pendientes (faltan los datos del emisor) solo se cierran al emitirse.
- */
-export const isManualInvoiceAlert = (alert: { type: string; detailJson: unknown }): boolean =>
-  alert.type === 'INVOICE_PENDING' && (detailOf(alert.detailJson).reason === 'ISSUER_CHANGED' || detailOf(alert.detailJson).reason === 'RECIPIENT_TAX_ID');
 
 /**
  * Una acción de servidor se puede llamar sin pasar por la página: el segundo factor de la sesión se comprueba aquí también, no solo en el `layout`.

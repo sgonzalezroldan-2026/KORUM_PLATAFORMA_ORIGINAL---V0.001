@@ -1,5 +1,5 @@
 import { formatCents } from '@/core/finance/money';
-import { renderLinesPdf, wrapPdfText, type PdfLine } from '@/core/pdf/text-pdf';
+import { pdfLineWriter, renderLinesPdf, type PdfLine } from '@/core/pdf/text-pdf';
 
 /**
  * Certificado de saldo cero (Sprint 5.20c3b, decisión 217; condiciones para entidades §15.3). Lo descarga una persona firmante cuando la entidad no debe nada a
@@ -25,13 +25,7 @@ export interface ZeroBalanceCertificateData {
 export function buildZeroBalanceCertificateLines(data: ZeroBalanceCertificateData, t: ZeroBalanceTranslator): PdfLine[] {
   const moment = (value: Date) => new Intl.DateTimeFormat(data.locale, { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Madrid' }).format(value);
   const lines: PdfLine[] = [{ style: 'title', text: t('title') }];
-  const paragraph = (text: string) => {
-    for (const line of wrapPdfText(text)) lines.push({ style: 'body', text: line });
-    lines.push({ style: 'body', text: '' });
-  };
-  const fact = (label: string, value: string) => {
-    for (const line of wrapPdfText(`${label}: ${value}`)) lines.push({ style: 'body', text: line });
-  };
+  const { paragraph, fact } = pdfLineWriter(lines);
   paragraph(t('intro', { date: moment(data.asOf), legalName: data.legalName, entity: data.entityName }));
 
   lines.push({ style: 'heading', text: t('sections.facts') });

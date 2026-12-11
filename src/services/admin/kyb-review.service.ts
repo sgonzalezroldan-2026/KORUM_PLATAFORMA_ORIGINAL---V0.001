@@ -1,3 +1,4 @@
+import { invalidRuleFields } from '@/core/admin/global-rules';
 import { kybReviewSchema, ley49Outcome } from '@/core/admin/org-360-rules';
 import { notifySigners } from '@/core/jobs/notify';
 import { kybReadiness } from '@/core/panel/entity-settings-rules';
@@ -32,7 +33,7 @@ export interface KybReviewResult {
 export async function reviewKyb(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date()): Promise<KybReviewResult> {
   assertVerifiedSuperadmin(actor, 'kyb.review', now);
   const parsed = kybReviewSchema.safeParse(raw);
-  if (!parsed.success) throw new KybReviewRejectedError('INVALID', [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'form')))]);
+  if (!parsed.success) throw new KybReviewRejectedError('INVALID', invalidRuleFields(parsed.error));
   const input = parsed.data;
   try {
     return await inTransaction(db, async (tx): Promise<KybReviewResult> => {

@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { invalidRuleFields } from '@/core/admin/global-rules';
 import { explanationSchema } from '@/core/finance/chargeback-review-rules';
-import { breachHasInvoice } from '@/core/finance/entity-breach-debt-rules';
 import {
   DEBT_ADJUST_REASONS,
   debtAdjustmentLines,
   debtBlocksPublishing,
+  debtCarriesInvoice,
   debtReference,
   extendedDueAt,
   forgivenInvoiceLines,
@@ -62,7 +63,7 @@ export const DEBT_EXTENSION_MAX_DAYS = 365;
 const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const amountCents = z.number().int().positive().max(2_147_483_647);
 
-export const debtAdjustSchema = z.discriminatedUnion('action', [
+const debtAdjustSchema = z.discriminatedUnion('action', [
   z
     .object({
       action: z.literal('REDUCE'),
@@ -116,7 +117,7 @@ export async function adjustEntityDebt(
 ): Promise<DebtAdjustOutcome> {
   assertVerifiedSuperadmin(actor, 'debt.adjust', now);
   const parsed = debtAdjustSchema.safeParse(raw);
-  if (!parsed.success) throw new DebtAdjustError('INVALID', [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'form')))]);
+  if (!parsed.success) throw new DebtAdjustError('INVALID', invalidRuleFields(parsed.error));
   const adjustment = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'debt.adjust', now);
@@ -185,7 +186,7 @@ export async function adjustEntityDebt(
     // rectificativa; si no queda nada de ella, el resto no lleva factura. Si la factura de la tasa aún no se ha emitido, el libro la deshace igual (la factura
     // nunca frena el dinero) y el reintento factura solo lo que quede.
     const claimFee = debt.origin === 'CHARGEBACK_CLAIM' && (debt.chargebackCase?.claimFeeCents ?? 0) > 0;
-    const invoiced = debt.origin === 'REFUND_CHARGE' || (debt.origin === 'BREACH' && breachHasInvoice(debt.breachKind)) || claimFee;
+    const invoiced = debtCarriesInvoice({ origin: debt.origin, breachKind: debt.breachKind, claimFeeCents: debt.chargebackCase?.claimFeeCents ?? null });
     if (invoiced && !writtenOff) {
       const source = debt.origin === 'REFUND_CHARGE' ? (debt.entityRefundChargeId === null ? null : { entityRefundChargeId: debt.entityRefundChargeId }) : { entityDebtId: debt.id };
       const feeUnissued = claimFee && (await tx.invoice.count({ where: { entityDebtId: debt.id, invoiceType: 'F1' } })) === 0;

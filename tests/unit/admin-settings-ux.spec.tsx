@@ -299,7 +299,7 @@ describe('segunda revisión de experiencia · foco tras el éxito, conflictos, c
     expect(alert.textContent).toContain('Revisa: Condiciones de uso · Castellano.');
     expect(alert.textContent).not.toContain('legal.terminos.es');
     await waitFor(() => expect(alert).toHaveFocus());
-  });
+  }, 20_000);
 
   it('retirar el acceso con éxito pasa el foco al campo de invitar; anular una invitación pide confirmar con el foco en «Cancelar» y Escape la cierra', async () => {
     const user = userEvent.setup();

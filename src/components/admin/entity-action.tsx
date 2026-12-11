@@ -1,12 +1,11 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import type { EntityActionResult } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
 import { useToast } from '@/components/ui/toast-provider';
-import { Link, useRouter } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
+import { useRouter } from '@/i18n/navigation';
+import { ReauthLink } from './reauth-link';
 
 export const BUTTON = 'min-h-11 rounded-xl px-4 font-bold disabled:opacity-60';
 export const PRIMARY = `${BUTTON} bg-varsity-navy text-white hover:bg-varsity-navy-deep`;
@@ -52,7 +51,6 @@ export function useEntityAction() {
 /** Texto de un resultado que no es «hecho» (con el campo que falla si lo hay) y, si toca, el enlace para volver a verificar la identidad. */
 export function ActionOutcome({ outcome, failed }: { outcome: EntityActionResult | null; failed: boolean }) {
   const t = useTranslations('admin.org360');
-  const locale = useLocale() as Locale;
   if (failed) {
     return (
       <p role="alert" className="text-sm font-semibold text-red-900">
@@ -67,9 +65,9 @@ export function ActionOutcome({ outcome, failed }: { outcome: EntityActionResult
       {outcome.status === 'REAUTH_REQUIRED' ? (
         <>
           {' '}
-          <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin') } }} className="inline-flex min-h-11 items-center underline">
+          <ReauthLink next="/admin">
             {t('reauthLink')}
-          </Link>
+          </ReauthLink>
         </>
       ) : null}
     </p>

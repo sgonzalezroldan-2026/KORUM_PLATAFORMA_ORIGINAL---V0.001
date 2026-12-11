@@ -1,8 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { academicYearFor } from '@/core/finance/academic-year';
 import { quarterOf } from '@/core/ideas/idea-conversion';
 import { defaultVoucherValidOn, latestVoucherValidOn } from '@/core/studio/studio-draft';
 import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
+import { E2E_SERVER_ENV } from './e2e-env';
 import { expectBoardRowsReadable, expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
 import { registerEntityAndEnterPanel } from './panel-support';
 
@@ -24,6 +26,13 @@ const EMAIL_LABEL = '📧 Tu email para enviarte al instante tu recibo o tus ent
 const DAY = 86_400_000;
 
 test.describe.configure({ timeout: 300_000 });
+
+/** Lo que haría la tarea programada de la bandeja de emails (`OUTBOX_DISPATCH`). */
+async function runOutbox(request: APIRequestContext) {
+  await withE2eDb((db) => db.query(`INSERT INTO "Job" ("idempotencyKey", "type", "payloadJson", "runAt", "updatedAt") VALUES ($1, 'OUTBOX_DISPATCH'::"JobType", '{}', now(), now())`, [`OUTBOX_DISPATCH:e2e-${randomUUID()}`]));
+  const response = await request.get('/api/cron/outbox-dispatch', { headers: { authorization: `Bearer ${E2E_SERVER_ENV.CRON_SECRET}` } });
+  expect(response.status()).toBe(200);
+}
 
 async function checkPage(page: Page, isMobile: boolean) {
   if (isMobile) await expectMobileStackIsOneColumn(page);
@@ -118,7 +127,7 @@ test.describe('QA-VAL03 · venta de vales', () => {
     expect(errors).toEqual([]);
   });
 
-  test('una familia compra 2 vales en el móvil y ve su pase con el QR y los vales que le quedan; le llega el email', async ({ page, isMobile }) => {
+  test('una familia compra 2 vales en el móvil y ve su pase con el QR y los vales que le quedan; le llega el email', async ({ page, request, isMobile }) => {
     const errors = trackConsoleErrors(page);
     const email = uniqueEmail('vales');
     await page.goto('/basket-valles');
@@ -182,6 +191,9 @@ test.describe('QA-VAL03 · venta de vales', () => {
       expect((await response.body()).byteLength).toBeLessThan(300 * 1024);
     }
 
+    // Tras el cobro solo se envían al momento unos pocos mensajes de la bandeja; el resto lo envía la tarea programada, que la E2E no tiene: con la suite
+    // completa, los de otras pruebas pueden ir delante. La prueba la lanza, como en producción (pasada de pulido tras el 5.21).
+    await runOutbox(request);
     const message = await emailTo(email, since);
     expect(message).toContain('Tus vales de');
     expect(message).toContain('2 vales');

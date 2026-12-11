@@ -7,22 +7,20 @@ import { primaryButton } from '@/components/auth/auth-ui';
 import { useToast } from '@/components/ui/toast-provider';
 import {
   CHARGEBACK_CLAIM_REASONS,
-  CHARGEBACK_EXPLANATION_MAX,
   chargebackClaimDebtCents,
   chargebackClaimFee,
   CHARGEBACK_EXPLANATION_MIN,
-  explanationIsUnsafe,
-  explanationLength,
-  normalizeExplanation,
+  explanationProblem,
   type ChargebackClaimReasonKey,
   type ChargebackKorumReasonKey,
   type ChargebackOutcomeKey
 } from '@/core/finance/chargeback-review-rules';
 import { formatCents } from '@/core/finance/money';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { isLocale, type Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
 import { useFocusPainted } from '@/lib/use-focus-painted';
+import { ActionResultNotice } from './action-result-notice';
+import { ExplanationField } from './explanation-field';
 
 /**
  * Cierre de un caso de contracargo (Sprint 5.19b, decisión 53): ganado ante el banco, lo asume KORUM o se reclama a la entidad lo que llegó a la campaña (con un
@@ -65,9 +63,7 @@ export function ChargebackDecision({
   const [showErrors, setShowErrors] = useState(false);
 
   // Se mide y se comprueba lo que guardará el servidor, contado como lo cuenta la base de datos.
-  const normalized = normalizeExplanation(explanation);
-  const explanationShort = explanationLength(normalized) < CHARGEBACK_EXPLANATION_MIN;
-  const explanationUnsafe = !explanationShort && explanationIsUnsafe(normalized);
+  const { normalized, short: explanationShort, unsafe: explanationUnsafe } = explanationProblem(explanation);
   const reasonMissing = outcome === 'CLAIMED_FROM_ENTITY' && reason === '';
   const korumReasonMissing = outcome === 'ASSUMED_BY_KORUM' && korumReason === '';
   const claimFee = chargebackClaimFee(feeCents);
@@ -199,58 +195,20 @@ export function ChargebackDecision({
         </div>
       ) : null}
       {outcome !== null ? (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-explanation`} className="font-bold text-varsity-navy">
-            {t('explanation')}
-          </label>
-          <textarea
-            id={`${id}-explanation`}
-            className="min-h-28 w-full rounded-xl border-2 border-varsity-navy bg-white p-3 text-base aria-invalid:border-red-700"
-            maxLength={CHARGEBACK_EXPLANATION_MAX}
-            value={explanation}
-            aria-invalid={explanationError ? true : undefined}
-            aria-describedby={`${id}-explanation-hint${explanationError ? ` ${id}-explanation-error` : ''}`}
-            onChange={(event) => setExplanation(event.target.value)}
-            data-testid={`chargeback-explanation-${caseId}`}
-          />
-          <p id={`${id}-explanation-hint`} className="text-sm text-ink-soft">
-            {claimableCents > 0 ? t('explanationHintEntity') : t('explanationHintInternal')}
-          </p>
-          {explanationError ? (
-            <p id={`${id}-explanation-error`} role="alert" className="text-sm font-semibold text-red-800">
-              {explanationShort ? t('explanationShort', { min: CHARGEBACK_EXPLANATION_MIN }) : t('explanationUnsafe')}
-            </p>
-          ) : null}
-        </div>
+        <ExplanationField
+          id={id}
+          label={t('explanation')}
+          value={explanation}
+          onChange={setExplanation}
+          hint={claimableCents > 0 ? t('explanationHintEntity') : t('explanationHintInternal')}
+          error={explanationError ? (explanationShort ? t('explanationShort', { min: CHARGEBACK_EXPLANATION_MIN }) : t('explanationUnsafe')) : null}
+          testId={`chargeback-explanation-${caseId}`}
+        />
       ) : null}
       <button type="submit" className={`${primaryButton} sm:w-fit`} disabled={outcome === null || pending} data-testid={`chargeback-submit-${caseId}`}>
         {pending ? t('sending') : t('submit')}
       </button>
-      {failed ? (
-        <p role="alert" className="text-sm font-semibold text-red-900">
-          {t('result.FAILED')}
-        </p>
-      ) : result && result.status !== 'DONE' ? (
-        <p role="alert" className="text-sm font-semibold text-red-900" data-testid={`chargeback-result-error-${caseId}`}>
-          {result.status === 'REJECTED' ? t(`result.${result.reason}`) : t(`result.${result.status}`)}
-          {result.status === 'REAUTH_REQUIRED' ? (
-            <>
-              {' '}
-              <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin/contracargos') } }} className="inline-flex min-h-11 items-center underline">
-                {t('reauthLink')}
-              </Link>
-            </>
-          ) : null}
-          {result.status === 'REJECTED' && (result.reason === 'NOT_OPEN' || result.reason === 'NOT_FOUND') ? (
-            <>
-              {' '}
-              <button type="button" onClick={() => router.refresh()} className="inline-flex min-h-11 items-center font-bold underline">
-                {t('reload')}
-              </button>
-            </>
-          ) : null}
-        </p>
-      ) : null}
+      <ActionResultNotice t={t} result={result} failed={failed} testId={`chargeback-result-error-${caseId}`} reauthNext="/admin/contracargos" reloadWhen={(reason) => reason === 'NOT_OPEN' || reason === 'NOT_FOUND'} />
     </form>
   );
 }

@@ -2,6 +2,7 @@ import { EXIT_WAITING_ALERT_DAYS, exitBalanceIsClear, exitNeedsAcknowledgement }
 import { raiseAlert, resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
 import type { Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
+import { hasEntityWideSuspension } from '@/repositories/entity-standing';
 import { entityHasPendingMoney, loadExitBalance } from './exit-balance';
 
 const DAY_MS = 86_400_000;
@@ -78,7 +79,7 @@ async function waitingReasons(
 ): Promise<{ paymentsInFlight: number; chargesPending: number; pendingMoney: boolean } | null> {
   const balance = await loadExitBalance(db, exit.organizationId, now);
   if (exitNeedsAcknowledgement(balance)) return null;
-  if (exit.origin === 'ENTITY' && (await db.organizationSuspension.count({ where: { organizationId: exit.organizationId, initiativeId: null, liftedAt: null } })) > 0) return null;
+  if (exit.origin === 'ENTITY' && (await hasEntityWideSuspension(db, exit.organizationId))) return null;
   if (!exitBalanceIsClear(balance)) return { paymentsInFlight: balance.paymentsInFlight, chargesPending: balance.chargesPending, pendingMoney: false };
   if (exit.status !== 'WINDING_DOWN') return null;
   return (await entityHasPendingMoney(db, exit.organizationId, now)) ? { paymentsInFlight: 0, chargesPending: 0, pendingMoney: true } : null;

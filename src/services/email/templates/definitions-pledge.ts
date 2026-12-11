@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { legalPathOf } from '@/core/legal/legal-catalog';
 import { HUCHA_PATH } from '@/lib/seo/portal-routes';
-import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import type { EmailContent, TemplateDefinition } from './email-content';
+import { organizationOf } from './template-guards';
 
 /**
  * Emails de la aportación mensual de Mi Hucha (`PLEDGE`, Sprint 3.8, EXPERIENCIA_DE_PRODUCTO §4): a qué campaña ha ido el mes, el mes sin
@@ -10,11 +11,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
 
 const centsSchema = z.number().int().nonnegative();
 const cycleSchema = z.number().int().positive();
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const chargedPayload = z.object({
   initiativeId: z.number().int().positive(),

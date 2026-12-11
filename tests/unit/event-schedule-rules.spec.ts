@@ -56,6 +56,9 @@ describe('cancelar y cambiar la fecha', () => {
     expect(eventChangeProblem({ format: 'TICKETING', status: 'FUNDRAISING', payoutStatus: null })).toBeNull();
     expect(eventChangeProblem({ format: 'TICKETING', status: 'GOAL_REACHED', payoutStatus: null })).toBeNull();
     expect(eventChangeProblem({ format: 'TICKETING', status: 'GOAL_REACHED', payoutStatus: 'PENDING_DOUBLE_CHECK' })).toBeNull();
+    // Una liquidación anulada no ha movido dinero (N95): pregunta lo mismo que «¿ya se liquidó?».
+    expect(eventChangeProblem({ format: 'TICKETING', status: 'GOAL_REACHED', payoutStatus: 'CANCELLED' })).toBeNull();
+    expect(eventChangeProblem({ format: 'TICKETING', status: 'GOAL_REACHED', payoutStatus: 'FAILED' })).toBe('ALREADY_SETTLED');
     expect(eventChangeProblem({ format: 'TICKETING', status: 'GOAL_REACHED', payoutStatus: 'APPROVED' })).toBe('ALREADY_SETTLED');
     expect(eventChangeProblem({ format: 'TICKETING', status: 'GOAL_REACHED', payoutStatus: 'EXECUTED' })).toBe('ALREADY_SETTLED');
     expect(eventChangeProblem({ format: 'BUDGET', status: 'FUNDRAISING', payoutStatus: null })).toBe('NOT_AN_EVENT');

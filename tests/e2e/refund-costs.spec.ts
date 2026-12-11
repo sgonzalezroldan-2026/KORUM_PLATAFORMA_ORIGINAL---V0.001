@@ -58,6 +58,8 @@ test('el coste por devolución y los avisos de riesgo del motor de reglas: lo im
 });
 
 test('la portada de la consola enseña lo que cuestan las devoluciones y los contracargos, en los tres idiomas', async ({ page, isMobile }) => {
+  // Abre la portada entera tres veces y pasa axe: con la base cargada al final de una E2E completa pasaba de los 30 s (N77).
+  test.slow();
   const errors = trackConsoleErrors(page);
   await enterConsole(page, isMobile);
   await page.goto('/admin#negocio');

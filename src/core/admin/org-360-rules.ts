@@ -107,6 +107,8 @@ export type CategoryInput = z.infer<typeof categorySchema>;
 // --- Revisión del KYB ---------------------------------------------------------------------------------------------------------------------
 
 export const KYB_NOTE_MAX = 600;
+/** El mínimo de toda nota de una decisión del Super-Admin (`reviewNote`), que los formularios de la consola comprueban antes de enviarla. */
+export const ADMIN_NOTE_MIN = 10;
 
 /**
  * Dato personal que no debe ir en la nota que lee la entidad: email, IBAN, DNI/NIE o una serie de 9 cifras o más (un teléfono, una cuenta). Una fecha como
@@ -122,7 +124,7 @@ export function noteHasPersonalData(note: string): boolean {
 export const reviewNote = z
   .string()
   .transform((value) => safeDisplayText(value, KYB_NOTE_MAX + 1))
-  .pipe(z.string().min(10).max(KYB_NOTE_MAX))
+  .pipe(z.string().min(ADMIN_NOTE_MIN).max(KYB_NOTE_MAX))
   .refine((value) => !noteHasPersonalData(value), { message: 'PERSONAL_DATA' });
 
 /** Identificador de la cuenta destino en Paycomet (Split Id): solo caracteres de un identificador. Opcional al verificar. */
@@ -146,3 +148,10 @@ export function ley49Outcome(declared: boolean, accredited: boolean): Ley49Outco
   if (!declared) return 'NOT_DECLARED';
   return accredited ? 'VERIFIED' : 'NOT_ACCREDITED';
 }
+
+/** El IBAN de la entidad a medias (país y últimos cuatro), para reconocer la cuenta sin enseñarla entera. */
+export const ibanHint = (iban: string | null) => {
+  if (!iban) return null;
+  const compact = iban.replace(/\s+/g, '');
+  return compact.length < 8 ? '••••' : `${compact.slice(0, 2)}•• •••• ${compact.slice(-4)}`;
+};

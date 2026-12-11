@@ -49,7 +49,13 @@ export class SupabaseStorage implements StorageProvider {
   }
 
   async remove(bucket: string, objectKey: string): Promise<void> {
-    await this.request(`/object/${encodeURIComponent(bucket)}/${encodePath(objectKey)}`, { method: 'DELETE' });
+    try {
+      await this.request(`/object/${encodeURIComponent(bucket)}/${encodePath(objectKey)}`, { method: 'DELETE' });
+    } catch (error) {
+      // Un objeto que ya no existe ya está borrado: la purga que lo borró sin llegar a confirmar su marca lo vuelve a pedir y no debe contarlo como fallo.
+      if (error instanceof StorageError && error.code === '404') return;
+      throw error;
+    }
   }
 
   publicUrl(bucket: string, objectKey: string): string {

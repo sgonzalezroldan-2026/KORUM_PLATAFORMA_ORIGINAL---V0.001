@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSessionActor } from '@/lib/auth/session';
+import { noStoreJson } from '@/lib/http/private-response';
+import { isSameOrigin } from '@/lib/http/same-origin';
 import { getPrisma } from '@/lib/prisma';
 import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { recordAudit, ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
@@ -17,31 +18,20 @@ import { authorizeSupportAttachmentUpload, MAX_SUPPORT_ATTACHMENT_BYTES, Support
 
 const fields = z.object({ orgSlug: z.string().min(1).max(80) });
 
-const json = (body: Record<string, unknown>, status: number) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 async function deny(actor: SessionActor, reason: string) {
   if (actor.kind === 'user') await recordAudit(getPrisma(), actor, { action: 'api.panel_support_attachment_denied', organizationId: null, targetType: 'Route', targetId: 'api/panel/soporte-adjunto', metadata: { reason } });
-  return json({ ok: false, error: 'FORBIDDEN' }, 403);
-}
-
-function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get('origin');
-  if (!origin) return false;
-  try {
-    return new URL(origin).host === (request.headers.get('x-forwarded-host') ?? request.headers.get('host'));
-  } catch {
-    return false;
-  }
+  return noStoreJson({ ok: false, error: 'FORBIDDEN' }, 403);
 }
 
 export async function POST(request: Request) {
   const actor = await getSessionActor();
-  if (!sameOrigin(request)) return deny(actor, 'ORIGIN');
+  if (!isSameOrigin(request)) return deny(actor, 'ORIGIN');
   const parsed = fields.safeParse({ orgSlug: new URL(request.url).searchParams.get('orgSlug') });
-  if (!parsed.success) return json({ ok: false, error: 'INVALID_INPUT' }, 400);
+  if (!parsed.success) return noStoreJson({ ok: false, error: 'INVALID_INPUT' }, 400);
   const length = Number(request.headers.get('content-length'));
-  if (!Number.isFinite(length) || length <= 0) return json({ ok: false, error: 'LENGTH_REQUIRED' }, 411);
-  if (length > MAX_SUPPORT_ATTACHMENT_BYTES + 64 * 1024) return json({ ok: false, error: 'TOO_LARGE' }, 413);
+  if (!Number.isFinite(length) || length <= 0) return noStoreJson({ ok: false, error: 'LENGTH_REQUIRED' }, 411);
+  if (length > MAX_SUPPORT_ATTACHMENT_BYTES + 64 * 1024) return noStoreJson({ ok: false, error: 'TOO_LARGE' }, 413);
   if (actor.kind !== 'user' || actor.secondFactor !== true) return deny(actor, 'SECOND_FACTOR');
 
   const db = getPrisma();
@@ -54,18 +44,18 @@ export async function POST(request: Request) {
     try {
       form = await request.formData();
     } catch {
-      return json({ ok: false, error: 'INVALID_INPUT' }, 400);
+      return noStoreJson({ ok: false, error: 'INVALID_INPUT' }, 400);
     }
     const file = form.get('file');
-    if (!(file instanceof File) || file.size === 0) return json({ ok: false, error: 'INVALID_INPUT' }, 400);
-    if (file.size > MAX_SUPPORT_ATTACHMENT_BYTES) return json({ ok: false, error: 'TOO_LARGE' }, 413);
+    if (!(file instanceof File) || file.size === 0) return noStoreJson({ ok: false, error: 'INVALID_INPUT' }, 400);
+    if (file.size > MAX_SUPPORT_ATTACHMENT_BYTES) return noStoreJson({ ok: false, error: 'TOO_LARGE' }, 413);
     const result = await uploadSupportAttachment(db, getStorageProvider(), actor, { organizationId, bytes: new Uint8Array(await file.arrayBuffer()), declaredMimeType: file.type, fileName: file.name });
-    return json({ ok: true, ...result }, 200);
+    return noStoreJson({ ok: true, ...result }, 200);
   } catch (error) {
-    if (error instanceof TenantAccessError) return json({ ok: false, error: 'FORBIDDEN' }, 403);
-    if (error instanceof ResourceNotFoundError) return json({ ok: false, error: 'NOT_FOUND' }, 404);
-    if (error instanceof SupportAttachmentError) return json({ ok: false, error: error.reason }, error.reason === 'RATE_LIMITED' ? 429 : 422);
-    if (error instanceof FileRejectedError) return json({ ok: false, error: `FILE_${error.reason}` }, 422);
+    if (error instanceof TenantAccessError) return noStoreJson({ ok: false, error: 'FORBIDDEN' }, 403);
+    if (error instanceof ResourceNotFoundError) return noStoreJson({ ok: false, error: 'NOT_FOUND' }, 404);
+    if (error instanceof SupportAttachmentError) return noStoreJson({ ok: false, error: error.reason }, error.reason === 'RATE_LIMITED' ? 429 : 422);
+    if (error instanceof FileRejectedError) return noStoreJson({ ok: false, error: `FILE_${error.reason}` }, 422);
     throw error;
   }
 }

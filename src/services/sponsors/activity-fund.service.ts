@@ -4,7 +4,7 @@ import { notifySigners } from '@/core/jobs/notify';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { revokeOpenChallenges } from '@/core/security/double-check-email';
 import { requestSignature, type SignatureReceipt } from '@/core/security/double-check.service';
-import { ActivityFundError, allocateFundDebt, fundPayoutIdSchema, planFundPayout, requestFundPayoutSchema, splitDeadline, type FundBalance } from '@/core/sponsors/activity-fund-rules';
+import { ActivityFundError, allocateFundDebt, fundPayoutIdSchema, planFundPayout, requestFundPayoutSchema, splitDeadline, type FundBalance, type FundCancelReason } from '@/core/sponsors/activity-fund-rules';
 import { inTransaction, type Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
@@ -218,7 +218,7 @@ export async function requestFundPayout(
 }
 
 /** Motivos por los que lo que se pidió ya no se puede aprobar tal cual: la liquidación se anula y la entidad la pide de nuevo con lo que haya. */
-const STALE_REASONS = ['FUND_CHANGED', 'WINDOW_EXPIRED', 'DEBT_CHANGED'] as const;
+const STALE_REASONS = ['FUND_CHANGED', 'WINDOW_EXPIRED', 'DEBT_CHANGED'] as const satisfies readonly FundCancelReason[];
 export type StaleFundReason = (typeof STALE_REASONS)[number];
 export const isStaleFundRejection = (reason: ActivityFundError['reason']): reason is StaleFundReason => (STALE_REASONS as readonly string[]).includes(reason);
 
@@ -264,7 +264,7 @@ export async function requestFundSignature(db: KorumPrismaClient, secret: string
  * `AUTO_DELIVERY` (Sprint 5.19a2): la sustituye la entrega automática de todo lo disponible del Fondo. `DEBT_CHANGED` (Sprint 5.20c2b): la deuda que
  * descontaría ya no es la que se pidió.
  */
-export async function cancelPendingFundPayout(tx: Db, payoutId: number, reason: 'WITHDRAWN' | 'FUND_CHANGED' | 'WINDOW_EXPIRED' | 'AUTO_DELIVERY' | 'DEBT_CHANGED', now: Date): Promise<boolean> {
+export async function cancelPendingFundPayout(tx: Db, payoutId: number, reason: FundCancelReason, now: Date): Promise<boolean> {
   const { count } = await tx.activityFundPayout.updateMany({ where: { id: payoutId, status: 'PENDING_DOUBLE_CHECK' }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason } });
   if (count === 0) return false;
   await revokeOpenChallenges(tx, { targetType: 'ACTIVITY_FUND_PAYOUT', fundPayoutId: payoutId }, now);

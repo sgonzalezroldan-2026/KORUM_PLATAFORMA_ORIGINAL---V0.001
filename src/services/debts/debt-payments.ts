@@ -16,6 +16,7 @@ import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.servi
 import type { PaymentEventOptions } from '@/services/payments/payment-events.service';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
 import { serviceInvoicesIssuedOutside } from '@/services/invoicing/korum-service-invoice';
+import { outstandingDebtCents } from './debt-notices';
 import { refundDebtPaymentExcess } from './debt-payment-refunds';
 import { outstandingDebtsOf } from './entity-debts';
 
@@ -34,12 +35,16 @@ export const debtPaymentSchema = z
     // En un pago de «todas», las deudas que enseñaba el formulario (N81, decisión 235): si ya no son las que se deben, no se empieza el pago.
     shownDebtIds: z.array(z.number().int().positive().max(2_147_483_647)).min(1).max(500).optional()
   })
-  .strict();
+  .strict()
+  // Obligatorias en un pago de «todas» (N110): sin ellas no se sabría si lo que se enseñó sigue siendo lo que se debe.
+  .refine((request) => request.debtId !== null || request.shownDebtIds !== undefined, { path: ['shownDebtIds'] });
 
 export type DebtPaymentRejection = 'INVALID_INPUT' | 'NOT_FOUND' | 'DEBTS_CHANGED' | DebtPaymentAmountError | 'PAYMENT_IN_PROGRESS' | 'RATE_LIMITED' | 'UNAVAILABLE';
 export type DebtPaymentStart = { status: 'REDIRECT'; url: string } | { status: 'REJECTED'; reason: DebtPaymentRejection };
 
 export const DEBT_PAYMENT_ACTION = 'entity_debt.pay';
+/** La acción de pagar a KORUM algo que no es una deuda (Sprint 5.20c4): una aportación voluntaria o un servicio. Aquí, junto a la de las deudas, que comparten el pago. */
+export const KORUM_PAYMENT_ACTION = 'korum_payment.pay';
 
 /** Solo quien firma por la entidad, con su segundo factor: pagar mueve dinero de la entidad. */
 export async function requireDebtSigner(db: KorumPrismaClient, actor: SessionActor, organizationId: string, action: string): Promise<Extract<SessionActor, { kind: 'user' }>> {
@@ -51,9 +56,16 @@ export async function requireDebtSigner(db: KorumPrismaClient, actor: SessionAct
   return actor;
 }
 
-/** ¿Hay un pago desde el panel de la entidad empezado hace menos de 30 minutos y sin respuesta de PAYCOMET? Sea de una deuda, una aportación o un servicio. */
+/** Los pagos desde el panel de la entidad empezados hace menos de 30 minutos y sin respuesta de PAYCOMET: sean de una deuda, una aportación o un servicio. */
+export const pendingPanelPaymentWhere = (organizationId: string, now: Date) => ({
+  organizationId,
+  status: 'PENDING' as const,
+  createdAt: { gt: new Date(now.getTime() - DEBT_PAYMENT_PENDING_MINUTES * 60_000) }
+});
+
+/** ¿Hay un pago desde el panel en curso? Mientras lo haya, no se empieza otro. */
 export async function panelPaymentInProgress(db: Db, organizationId: string, now: Date): Promise<boolean> {
-  return (await db.entityDebtPayment.count({ where: { organizationId, status: 'PENDING', createdAt: { gt: new Date(now.getTime() - DEBT_PAYMENT_PENDING_MINUTES * 60_000) } } })) > 0;
+  return (await db.entityDebtPayment.count({ where: pendingPanelPaymentWhere(organizationId, now) })) > 0;
 }
 
 /** Dónde vuelve la persona tras pagar: el panel, que exige su sesión. El pedido no da acceso a nada por sí solo. */
@@ -82,7 +94,9 @@ export async function startDebtPayment(deps: DebtPaymentDeps, actor: SessionActo
     const target = request.debtId === null ? debts : debts.filter((debt) => debt.id === request.debtId);
     if (request.debtId !== null && target.length === 0) return 'NOT_FOUND';
     // Lo que se enseñó al pagar es lo que paga: si nació o se saldó una deuda desde que se abrió el formulario, se recarga antes (N81, decisión 235).
-    if (request.debtId === null && request.shownDebtIds) {
+    if (request.debtId === null) {
+      // El esquema las exige en un pago de «todas».
+      if (!request.shownDebtIds) return 'DEBTS_CHANGED';
       const shown = new Set(request.shownDebtIds);
       if (shown.size !== target.length || target.some((debt) => !shown.has(debt.id))) return 'DEBTS_CHANGED';
     }
@@ -154,7 +168,10 @@ export async function settleSimulatedDebtPayment(
   /** Lo mismo que recibe el aviso real de PAYCOMET: con ello sale la factura de un servicio pagado (Sprint 5.20c4). */
   events: PaymentEventOptions = {}
 ): Promise<SimulatedDebtPaymentOutcome> {
-  await requireDebtSigner(db, actor, organizationId, DEBT_PAYMENT_ACTION);
+  // La acción de quien firma es la de lo que se paga: una deuda o un pago a KORUM (N110). Se mira solo dentro de la entidad que se pide, y se autoriza antes de
+  // decir nada de él.
+  const purpose = await db.entityDebtPayment.findFirst({ where: { paycometOrder: input.order, organizationId }, select: { purpose: true } });
+  await requireDebtSigner(db, actor, organizationId, purpose === null || purpose.purpose === 'DEBT' ? DEBT_PAYMENT_ACTION : KORUM_PAYMENT_ACTION);
   const payment = await db.entityDebtPayment.findFirst({ where: { paycometOrder: input.order, organizationId }, select: { id: true, status: true, amountCents: true } });
   if (!payment) return 'INVALID';
   if (payment.status !== 'PENDING') return 'NOT_PENDING';
@@ -223,7 +240,7 @@ export async function loadDebtPaymentResult(db: KorumPrismaClient, actor: Sessio
     })
   );
   const outside = payment.purpose === 'SERVICE' && (await serviceInvoicesIssuedOutside(db, [payment.id])).has(payment.id);
-  const remaining = await db.entityDebt.aggregate({ where: { organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  const remainingCents = await outstandingDebtCents(db, organizationId);
   return {
     order: payment.paycometOrder,
     status: payment.status,
@@ -232,7 +249,7 @@ export async function loadDebtPaymentResult(db: KorumPrismaClient, actor: Sessio
     appliedCents: payment.appliedCents,
     excessCents: payment.excessCents,
     excessRefunded: payment.excessRefundedAt !== null,
-    outstandingCents: remaining._sum.outstandingCents ?? 0,
+    outstandingCents: remainingCents,
     paid: DEBT_VAT_TAGS.filter((tag) => tags.has(tag)),
     purpose: payment.purpose,
     serviceReference: payment.serviceRequestId === null ? null : serviceReference(payment.serviceRequestId),

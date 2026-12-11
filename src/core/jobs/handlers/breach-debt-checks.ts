@@ -1,6 +1,7 @@
 import { getBalancesByOrganization } from '@/core/finance/ledger-balances';
-import { isRootDb, type Db } from '@/lib/db';
+import { readConsistently, type Db } from '@/lib/db';
 import { raiseAlert, resolveAlertsNotIn } from '../ops-alerts';
+import { ledgerBalanceOf } from './reconciliation-snapshot';
 
 /**
  * Conciliación diaria de las deudas que el Super-Admin pone a mano por un incumplimiento (Sprint 5.20c3, decisión 196; Regla 02 §3). Por entidad, lo que el libro
@@ -24,7 +25,7 @@ async function readSnapshot(db: Db) {
     const debts = await tx.entityDebt.groupBy({ by: ['organizationId'], where: { origin: 'BREACH' }, _sum: { originalCents: true, outstandingCents: true } });
     return { balances, births, debts };
   };
-  return isRootDb(db) ? db.$transaction((tx) => read(tx as unknown as Db), { isolationLevel: 'RepeatableRead', maxWait: 10_000, timeout: 30_000 }) : read(db);
+  return readConsistently(db, read);
 }
 
 export async function checkBreachDebts(db: Db, now: Date): Promise<number> {
@@ -34,7 +35,7 @@ export async function checkBreachDebts(db: Db, now: Date): Promise<number> {
   const debtOf = new Map(debts.map((row) => [row.organizationId, { original: row._sum.originalCents ?? 0, outstanding: row._sum.outstandingCents ?? 0 }]));
   const wrong: string[] = [];
   for (const organizationId of new Set([...balances.keys(), ...bornOf.keys(), ...debtOf.keys()])) {
-    const ledgerCents = (balances.get(organizationId) ?? []).find((row) => row.account === 'ORG_BREACH_RECEIVABLE')?.balanceCents ?? 0;
+    const ledgerCents = ledgerBalanceOf(balances, organizationId, 'ORG_BREACH_RECEIVABLE');
     const bornCents = bornOf.get(organizationId) ?? 0;
     const debt = debtOf.get(organizationId) ?? { original: 0, outstanding: 0 };
     if (ledgerCents === debt.outstanding && bornCents === debt.original) continue;

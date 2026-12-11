@@ -7,15 +7,15 @@ import { primaryButton } from '@/components/auth/auth-ui';
 import { useToast } from '@/components/ui/toast-provider';
 import { CHARGEBACK_EXPLANATION_MIN, explanationIsUnsafe, explanationLength, normalizeExplanation } from '@/core/finance/chargeback-review-rules';
 import { SERVICE_BASE_MAX_CENTS, SERVICE_BASE_MIN_CENTS, SERVICE_CONCEPT_MAX, SERVICE_CONCEPT_MIN, SERVICE_WITHDRAW_EXPLANATION_MAX } from '@/core/finance/korum-payment-rules';
-import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { formatCents, parseCentsInRange } from '@/core/finance/money';
 import { vatOnTopOf } from '@/core/finance/vat';
 import type { KorumServiceRequestStatus } from '@/generated/prisma/enums';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { isLocale, type Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
 import { useFocusPainted } from '@/lib/use-focus-painted';
+import { ActionResultNotice } from './action-result-notice';
 
-export interface AdminServiceRow {
+interface AdminServiceRow {
   id: number;
   reference: string;
   concept: string;
@@ -54,7 +54,7 @@ export function KorumServicesAdmin({ organizationId, archived, services }: { org
       ) : (
         <ul className="flex flex-col gap-3">
           {services.map((service) => (
-            <li key={service.id} className="flex flex-col gap-1 rounded-xl border border-varsity-navy/15 bg-white p-3 text-sm" data-testid={`admin-korum-service-${service.id}`}>
+            <li key={service.id} id={serviceRowId(service.id)} tabIndex={-1} className="flex flex-col gap-1 rounded-xl border border-varsity-navy/15 bg-white p-3 text-sm outline-offset-4" data-testid={`admin-korum-service-${service.id}`}>
               <span className="flex flex-wrap items-center justify-between gap-2">
                 <span className="wrap-break-word font-corp font-extrabold text-varsity-navy">{`${service.reference} · ${service.concept}`}</span>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${STATUS_STYLE[service.status]}`}>{t(`status.${service.status}`)}</span>
@@ -67,7 +67,7 @@ export function KorumServicesAdmin({ organizationId, archived, services }: { org
               ) : service.withdrawExplanation ? (
                 <span className="whitespace-pre-line wrap-anywhere text-ink-soft">{service.withdrawExplanation}</span>
               ) : null}
-              {service.status === 'OPEN' && !archived ? <WithdrawForm organizationId={organizationId} service={service} locale={locale} /> : null}
+              {service.status === 'OPEN' && !archived ? <WithdrawForm organizationId={organizationId} service={service} /> : null}
             </li>
           ))}
         </ul>
@@ -76,29 +76,9 @@ export function KorumServicesAdmin({ organizationId, archived, services }: { org
   );
 }
 
-function ResultError({ result, failed, organizationId, locale, testId }: { result: KorumServiceActionResult | null; failed: boolean; organizationId: string; locale: Locale; testId: string }) {
+function ResultError({ result, failed, organizationId, testId }: { result: KorumServiceActionResult | null; failed: boolean; organizationId: string; testId: string }) {
   const t = useTranslations('admin.org360.korumServices');
-  if (failed) {
-    return (
-      <p role="alert" className="text-sm font-semibold text-red-900">
-        {t('result.FAILED')}
-      </p>
-    );
-  }
-  if (!result || result.status === 'DONE') return null;
-  return (
-    <p role="alert" className="text-sm font-semibold text-red-900" data-testid={testId}>
-      {result.status === 'REJECTED' ? t(`result.${result.reason}`) : t(`result.${result.status}`)}
-      {result.status === 'REAUTH_REQUIRED' ? (
-        <>
-          {' '}
-          <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, `/admin/entidades/${organizationId}`) } }} className="inline-flex min-h-11 items-center underline">
-            {t('reauthLink')}
-          </Link>
-        </>
-      ) : null}
-    </p>
-  );
+  return <ActionResultNotice t={t} result={result} failed={failed} testId={testId} reauthNext={`/admin/entidades/${organizationId}`} />;
 }
 
 function RequestForm({ organizationId, locale }: { organizationId: string; locale: Locale }) {
@@ -117,15 +97,7 @@ function RequestForm({ organizationId, locale }: { organizationId: string; local
   const normalized = normalizeExplanation(concept).replace(/\s+/g, ' ').trim();
   const conceptLength = explanationLength(normalized);
   const conceptError = conceptLength < SERVICE_CONCEPT_MIN || conceptLength > SERVICE_CONCEPT_MAX ? 'LENGTH' : explanationIsUnsafe(normalized) ? 'UNSAFE' : null;
-  const baseCents = (() => {
-    try {
-      const cents = parseEurosToCents(baseText.trim(), locale);
-      return cents >= SERVICE_BASE_MIN_CENTS && cents <= SERVICE_BASE_MAX_CENTS ? cents : null;
-    } catch (error) {
-      if (error instanceof MoneyParseError) return null;
-      throw error;
-    }
-  })();
+  const baseCents = parseCentsInRange(baseText.trim(), locale, SERVICE_BASE_MIN_CENTS, SERVICE_BASE_MAX_CENTS);
   const errors = { concept: conceptError !== null, base: baseCents === null };
   const limits = { min: formatCents(SERVICE_BASE_MIN_CENTS, locale), max: formatCents(SERVICE_BASE_MAX_CENTS, locale) };
 
@@ -220,12 +192,15 @@ function RequestForm({ organizationId, locale }: { organizationId: string; local
       <button type="submit" className={`${primaryButton} sm:w-fit`} disabled={pending} data-testid="korum-service-submit">
         {pending ? t('sending') : t('submit')}
       </button>
-      <ResultError result={result} failed={failed} organizationId={organizationId} locale={locale} testId="korum-service-request-error" />
+      <ResultError result={result} failed={failed} organizationId={organizationId} testId="korum-service-request-error" />
     </form>
   );
 }
 
-function WithdrawForm({ organizationId, service, locale }: { organizationId: string; service: AdminServiceRow; locale: Locale }) {
+/** La fila de un servicio: recibe el foco al retirarlo, porque su formulario desaparece con la recarga (N109). */
+const serviceRowId = (serviceId: number): string => `admin-korum-service-row-${serviceId}`;
+
+function WithdrawForm({ organizationId, service }: { organizationId: string; service: AdminServiceRow }) {
   const t = useTranslations('admin.org360.korumServices');
   const router = useRouter();
   const { toast } = useToast();
@@ -254,6 +229,8 @@ function WithdrawForm({ organizationId, service, locale }: { organizationId: str
         setResult(response);
         if (response.status === 'DONE') {
           toast({ tone: 'success', title: t('withdrawn', { reference: service.reference }) });
+          // La fila sigue tras la recarga (la misma clave) y el formulario no: el foco va a ella antes de que el formulario se vaya, y no cae en la página.
+          document.getElementById(serviceRowId(service.id))?.focus();
           router.refresh();
         } else if (response.status === 'REJECTED' && response.reason === 'NOT_OPEN') {
           router.refresh();
@@ -297,7 +274,7 @@ function WithdrawForm({ organizationId, service, locale }: { organizationId: str
         <button type="submit" className={`${primaryButton} sm:w-fit`} disabled={pending} data-testid={`korum-service-withdraw-submit-${service.id}`}>
           {pending ? t('sending') : t('withdrawSubmit')}
         </button>
-        <ResultError result={result} failed={failed} organizationId={organizationId} locale={locale} testId={`korum-service-withdraw-error-${service.id}`} />
+        <ResultError result={result} failed={failed} organizationId={organizationId} testId={`korum-service-withdraw-error-${service.id}`} />
       </form>
     </details>
   );

@@ -1,7 +1,10 @@
 import { OPEN_EXIT_STATUSES } from '@/core/entity/standing-rules';
+import type { DebtCollection } from '@/core/finance/entity-debt-rules';
 import { lockOrganizationRow } from '@/core/finance/exemption-lots';
 import type { Db } from '@/lib/db';
+import { hasUnsettledOverdueDebt } from '@/repositories/entity-standing';
 import { liftSuspensionInTx } from '@/services/admin/entity-standing.service';
+import { recordPayoutCollectionsInTx } from './entity-debts';
 
 /**
  * Lo que cambia cuando una entidad paga lo que debe (Sprint 5.20c2), desde su panel o descontado de una liquidación, en la misma transacción que el pago:
@@ -43,8 +46,7 @@ export async function afterDebtsPaidInTx(tx: Db, organizationId: string, now: Da
   // Solo se levanta porque se ha pagado lo vencido: lo que se acaba de bajar tiene que incluir una deuda vencida.
   const paidOverdue = paidDebtIds.length === 0 ? 0 : await tx.entityDebt.count({ where: { organizationId, id: { in: [...paidDebtIds] }, dueAt: { lt: now } } });
   if (paidOverdue === 0) return effects;
-  const overdue = await tx.entityDebt.count({ where: { organizationId, settledAt: null, dueAt: { lt: now } } });
-  if (overdue > 0) return effects;
+  if (await hasUnsettledOverdueDebt(tx, organizationId, now)) return effects;
   // La fila de la entidad ya está bloqueada (`clearFullDeductionIfSettledInTx`), antes de leer las suspensiones: si el Super-Admin levanta una a la vez, esta
   // lectura ya la ve levantada y no se intenta otra vez.
   const suspensions = await tx.organizationSuspension.findMany({
@@ -66,4 +68,52 @@ export async function afterDebtsPaidInTx(tx: Db, organizationId: string, now: Da
     effects.liftedSuspensionIds.push(suspension.id);
   }
   return effects;
+}
+
+/**
+ * Lo que una liquidación aprobada (de una campaña o del Fondo de actividades) hace con lo que descuenta de las deudas de la entidad (decisión 191), en su
+ * transacción y en este orden: cada deuda baja con su movimiento del asiento de la aprobación, se avisa a la entidad (`notice`, que lee lo que queda ya
+ * descontado), se aplican los efectos de pagarlas (`afterDebtsPaidInTx`) y queda en la auditoría. La comprobación de la suspensión la hace después quien llama.
+ */
+export async function settlePayoutDebtCollectionInTx(
+  tx: Db,
+  input: {
+    organizationId: string;
+    source: { payoutId: number } | { fundPayoutId: number };
+    journalId: number;
+    collection: DebtCollection;
+    /** Suspendida solo por una deuda vencida (decisión 207): sale en la auditoría. */
+    debtRelief: boolean;
+    now: Date;
+    notice: () => Promise<void>;
+    /** La liquidación en la auditoría y lo que añade cada una delante (la campaña, o que es del Fondo). */
+    audit: { targetType: string; targetId: string; extra: Record<string, number | boolean> };
+  }
+): Promise<void> {
+  const { organizationId, collection } = input;
+  await recordPayoutCollectionsInTx(tx, { organizationId, source: input.source, journalId: input.journalId, collection });
+  await input.notice();
+  const paidDebtIds = collection.allocations.map((allocation) => allocation.debtId);
+  // Saldada la deuda, «Descontad toda la deuda» se quita sola y, sin ninguna vencida, la suspensión por deuda vencida se levanta (decisiones 202 y 206).
+  const effects = await afterDebtsPaidInTx(tx, organizationId, input.now, paidDebtIds);
+  await tx.auditLog.create({
+    data: {
+      actorType: 'SYSTEM',
+      organizationId,
+      action: 'entity_debt.collected',
+      targetType: input.audit.targetType,
+      targetId: input.audit.targetId,
+      metadataJson: {
+        ...input.audit.extra,
+        collectedCents: collection.collectedCents,
+        stage: collection.stage,
+        fullDeduction: collection.fullDeduction,
+        debts: paidDebtIds,
+        suspendedForDebt: input.debtRelief,
+        fullDeductionCleared: effects.fullDeductionCleared,
+        liftedSuspensions: effects.liftedSuspensionIds,
+        suspensionKept: effects.suspensionKept
+      }
+    }
+  });
 }

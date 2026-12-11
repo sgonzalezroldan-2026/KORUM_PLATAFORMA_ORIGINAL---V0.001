@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { organizationOf } from './template-guards';
 
 /**
  * «KORUM cubre la pasarela» (Sprint 5.20a2, decisión 174). A quienes firman, con el título de la campaña, el importe de la línea de la pasarela y la explicación
@@ -10,11 +11,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  */
 
 const payload = z.object({ title: z.string().min(1).max(200), initiativeId: z.number().int().positive(), amountCents: z.number().int().min(0), note: z.string().max(4002) });
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 function build(kind: 'covered' | 'uncovered') {
   return (input: z.infer<typeof payload>, context: TemplateContext): EmailContent => {

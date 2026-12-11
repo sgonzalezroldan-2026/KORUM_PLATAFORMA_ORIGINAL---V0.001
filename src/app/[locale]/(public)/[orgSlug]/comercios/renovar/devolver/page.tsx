@@ -8,6 +8,7 @@ import { getEnv } from '@/config/env';
 import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
 import { getPrisma } from '@/lib/prisma';
+import { firstParam as first } from '@/lib/search-params';
 import { sponsorsPath } from '@/lib/seo/portal-routes';
 import { loadDuplicateRefundView } from '@/services/sponsors/sponsor-links.service';
 
@@ -15,8 +16,6 @@ interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
   searchParams: Promise<{ d?: string | string[] }>;
 }
-
-const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
 
 /** Depende del enlace de cada comercio: nunca se genera ni se guarda en caché. */
 export const dynamic = 'force-dynamic';

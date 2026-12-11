@@ -1,7 +1,7 @@
 import { evaluateDoubleCheck, requiredRolesFor, type SignerRole } from '@/core/security/double-check-evaluation';
 import { activityFundTargetDigest } from '@/core/security/signature-hash';
 import { autoDeliveryDueAt, autoDeliveryIsDue } from '@/core/payouts/auto-delivery-rules';
-import { planFundPayout } from '@/core/sponsors/activity-fund-rules';
+import { FUND_CANCEL_REASONS, planFundPayout, type FundCancelReason } from '@/core/sponsors/activity-fund-rules';
 import type { SponsorLevel } from '@/core/sponsors/sponsorship-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadActivityFundRows, openFundChallengeOf } from '@/repositories/activity-fund.repository';
@@ -32,7 +32,7 @@ export interface FundPayoutView {
   /** Entrega automática (Sprint 5.19a2, decisión 148): la ordenó la plataforma, sin firmas ni destino escrito, a cinco días del final del plazo de PAYCOMET. */
   automatic: boolean;
   status: FundPayoutStatus;
-  cancelReason: (typeof CANCEL_REASONS)[number] | null;
+  cancelReason: FundCancelReason | null;
   /** Quién la pidió; vacío en una entrega automática. */
   requestedBy: string;
   createdAt: string;
@@ -66,8 +66,7 @@ export interface ActivityFundView {
   history: FundPayoutView[];
 }
 
-const CANCEL_REASONS = ['WITHDRAWN', 'FUND_CHANGED', 'WINDOW_EXPIRED', 'AUTO_DELIVERY', 'DEBT_CHANGED'] as const;
-const cancelReasonOf = (reason: string | null): FundPayoutView['cancelReason'] => ((CANCEL_REASONS as readonly string[]).includes(reason ?? '') ? (reason as FundPayoutView['cancelReason']) : null);
+const cancelReasonOf = (reason: string | null): FundPayoutView['cancelReason'] => ((FUND_CANCEL_REASONS as readonly string[]).includes(reason ?? '') ? (reason as FundPayoutView['cancelReason']) : null);
 
 type Rows = Awaited<ReturnType<typeof loadActivityFundRows>>;
 type PayoutRow = NonNullable<Rows['pending']> | Rows['history'][number];

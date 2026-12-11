@@ -7,7 +7,7 @@ import { inTransaction, type Db } from '@/lib/db';
 import { writeAudit } from '@/services/audit/audit.service';
 import type { RequestMeta } from '@/repositories/tenant-guard';
 import { auditWho } from './global-rules.service';
-import { OrgAdminRejectedError } from './org-admin.service';
+import { lockOrganization, OrgAdminRejectedError } from './org-admin.service';
 import { noticeEntityTariffChange } from './tariff-notice.service';
 
 /**
@@ -33,11 +33,7 @@ export async function saveOrganizationGatewayRates(db: Db, actor: VerifiedSupera
   const { rates, expected } = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'organization.gateway_rates_update', now);
-    const { count } = await tx.organization.updateMany({ where: { id: organizationId, archivedAt: null }, data: { updatedAt: now } });
-    if (count !== 1) {
-      const exists = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
-      throw new OrgAdminRejectedError(exists ? 'ARCHIVED' : 'NOT_FOUND');
-    }
+    await lockOrganization(tx, organizationId, now);
     const [organization, global] = await Promise.all([
       tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { gatewayPctBps: true, gatewayFixedCents: true } }),
       tx.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { gatewayPctBps: true, gatewayFixedCents: true } })
@@ -70,7 +66,7 @@ export async function saveOrganizationGatewayRates(db: Db, actor: VerifiedSupera
  * costaría. **Es una tarifa:** su cambio se avisa a quienes firman (`tariff.changed`) y mueve la fecha de «vigentes desde» de la entidad; un cambio del general
  * no se le avisa mientras tenga el suyo. Mismas garantías que el coste por cobro.
  */
-export const organizationRefundFeeInputSchema = z.object({ feeCents: refundFeeSchema.nullable(), expectedCents: refundFeeSchema.nullable() }).strict();
+const organizationRefundFeeInputSchema = z.object({ feeCents: refundFeeSchema.nullable(), expectedCents: refundFeeSchema.nullable() }).strict();
 
 /** Guarda el coste por devolución propio (o lo quita). Devuelve si cambió algo. */
 export async function saveOrganizationRefundFee(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<boolean> {
@@ -80,11 +76,7 @@ export async function saveOrganizationRefundFee(db: Db, actor: VerifiedSuperadmi
   const { feeCents, expectedCents } = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'organization.refund_fee_update', now);
-    const { count } = await tx.organization.updateMany({ where: { id: organizationId, archivedAt: null }, data: { updatedAt: now } });
-    if (count !== 1) {
-      const exists = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
-      throw new OrgAdminRejectedError(exists ? 'ARCHIVED' : 'NOT_FOUND');
-    }
+    await lockOrganization(tx, organizationId, now);
     // Una detrás de otra: dentro de una transacción solo hay una conexión.
     const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { refundFeeCents: true } });
     const global = await tx.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { refundFeeCents: true } });

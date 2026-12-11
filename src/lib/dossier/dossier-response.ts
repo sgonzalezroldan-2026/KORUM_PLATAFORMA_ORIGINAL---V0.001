@@ -4,6 +4,7 @@ import type { DossierData } from '@/core/dossier/dossier-model';
 import { renderDossierPdf, type DossierTexts } from '@/core/dossier/dossier-pdf';
 import { dossierTextsFrom } from '@/core/dossier/dossier-texts';
 import type { Locale } from '@/i18n/routing';
+import { privatePdfResponse } from '@/lib/http/private-response';
 import { requestIsFromOwnSite } from './own-site';
 
 /**
@@ -38,15 +39,6 @@ export async function dossierTexts(locale: Locale): Promise<DossierTexts> {
 
 export async function dossierPdfResponse(data: DossierData, locale: Locale): Promise<NextResponse> {
   const bytes = renderDossierPdf(data, await dossierTexts(locale), locale);
-  return new NextResponse(Buffer.from(bytes), {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/pdf',
-      // El mismo nombre en los tres idiomas: la marca y la referencia del expediente.
-      'Content-Disposition': `attachment; filename="KORUM-${data.reference}.pdf"`,
-      'Cache-Control': 'private, no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer'
-    }
-  });
+  // El mismo nombre en los tres idiomas: la marca y la referencia del expediente.
+  return privatePdfResponse(bytes, `KORUM-${data.reference}.pdf`);
 }

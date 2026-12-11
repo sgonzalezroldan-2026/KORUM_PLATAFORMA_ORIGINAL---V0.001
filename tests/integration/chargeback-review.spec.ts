@@ -5,8 +5,9 @@ import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { getConsoleChargebacks } from '@/repositories/console.repository';
 import { TenantAccessError } from '@/repositories/tenant-guard';
-import { ChargebackDecisionError, loadChargebackCases, resolveChargebackCase } from '@/services/admin/chargeback-cases.service';
+import { ChargebackDecisionError, loadChargebackCases, RESOLVED_MAX_PAGE, RESOLVED_PAGE_SIZE, resolveChargebackCase } from '@/services/admin/chargeback-cases.service';
 import { adjustEntityDebt } from '@/services/admin/entity-debts-admin.service';
+import { loadDebtsConsole } from '@/services/admin/entity-debts-console';
 import { saveChargebackFee } from '@/services/admin/chargeback-fee.service';
 import { GlobalRulesRejectedError } from '@/services/admin/global-rules.service';
 import { loadDossier } from '@/services/dossier/dossier.service';
@@ -432,6 +433,29 @@ describe('QA-PAY17 · consola, expediente y tasa', () => {
     // Las cifras de arriba salen del libro mayor.
     expect(plain.inReviewCents).toBe((await getAccountBalance(db, 'CHARGEBACKS_IN_REVIEW')).balanceCents);
   });
+
+  it('los cerrados, por páginas de 20 del más reciente al más antiguo, sin repetirse entre páginas (N106)', async () => {
+    const total = await db.chargebackCase.count({ where: { status: 'RESOLVED' } });
+    const first = await loadChargebackCases(db);
+    expect(first.resolvedPage).toBe(0);
+    expect(first.resolved.length).toBe(Math.min(total, RESOLVED_PAGE_SIZE));
+    expect(first.resolvedHasMore).toBe(total > RESOLVED_PAGE_SIZE);
+    const times = first.resolved.map((item) => item.resolvedAt ?? '');
+    expect([...times].sort().reverse()).toEqual(times);
+    // La última página con casos: una pedida más allá (un enlace viejo) enseña esa, nunca una lista vacía.
+    const lastPage = Math.min(RESOLVED_MAX_PAGE, Math.max(0, Math.ceil(total / RESOLVED_PAGE_SIZE) - 1));
+    const second = await loadChargebackCases(db, null, undefined, 1);
+    expect(second.resolvedPage).toBe(Math.min(1, lastPage));
+    if (lastPage >= 1) {
+      expect(second.resolved.length).toBe(Math.min(total - RESOLVED_PAGE_SIZE, RESOLVED_PAGE_SIZE));
+      expect(second.resolved.some((item) => first.resolved.some((other) => other.id === item.id))).toBe(false);
+    }
+    // Una página imposible se queda en los límites.
+    expect((await loadChargebackCases(db, null, undefined, -3)).resolvedPage).toBe(0);
+    const beyond = await loadChargebackCases(db, null, undefined, 10_000);
+    expect(beyond.resolvedPage).toBe(lastPage);
+    expect(beyond.resolved.length > 0).toBe(total > 0);
+  });
 });
 
 describe('QA-PAY28d · el contracargo perdido lo asume la entidad, con la tasa de PAYCOMET (decisiones 224, 225 y 231)', () => {
@@ -477,6 +501,11 @@ describe('QA-PAY28d · el contracargo perdido lo asume la entidad, con la tasa d
       await checkChargebackCases(db, new Date());
       expect(await db.opsAlert.count({ where: { organizationId: organization.id, type: 'RECONCILIATION_MISMATCH', status: 'OPEN' } })).toBe(0);
       expect((await getTrialBalance(db)).balanced).toBe(true);
+      // La consola sabe si queda tasa por rectificar, para la pista de la rebaja (N103): sí al reclamarla; rebajada la tasa entera con su IVA, ya no.
+      const rowOf = async () => (await loadDebtsConsole(db)).open.find((row) => row.id === debt.id);
+      expect(await rowOf()).toMatchObject({ invoiced: true, claimFeeLeft: true });
+      expect(await adjustEntityDebt(db, actor, debt.id, { action: 'REDUCE', reason: 'CASE_REVIEW', amountCents: 1_815, expectedOutstandingCents: 4_315, explanation: EXPLANATION }, new Date(), undefined, { invoicing: INVOICING })).toMatchObject({ outstandingCents: 2_500, rectificationNumber: expect.any(String) });
+      expect(await rowOf()).toMatchObject({ outstandingCents: 2_500, claimFeeLeft: false });
     } finally {
       await db.globalConfig.update({ where: { id: 'GLOBAL' }, data: { chargebackFeeCents: 0 } });
       await restoreSettings(db, snapshot);

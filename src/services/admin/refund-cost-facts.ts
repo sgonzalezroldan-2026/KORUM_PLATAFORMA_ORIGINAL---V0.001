@@ -4,6 +4,7 @@ import { forgivenWholeRefundGateway, summarizeRefundCosts, type RefundCostSummar
 import type { Prisma } from '@/generated/prisma/client';
 import type { ContributionStatus, InitiativeStatus } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
+import { loadKorumSuspensionRefundIds } from './korum-suspension-refunds';
 
 /**
  * Lo que cuestan a KORUM las devoluciones y los contracargos, leído del libro mayor (Sprint 5.20a3, decisión 72). De toda la plataforma y de toda su historia, como
@@ -20,7 +21,8 @@ import type { Db } from '@/lib/db';
  *   proporción: `forgivenWholeRefundGateway`); lo que da por perdido porque no se paga es otro coste, que el BI cuenta
  *   aparte («Deudas de entidades que no se cobran»).
  * - Una campaña fallida es una campaña con presupuesto que se devolvió o se está devolviendo (`REFUNDING`, `REFUNDED`) porque no se consiguió: no la que KORUM
- *   devolvió por una suspensión. Su coste, la comisión de sus cobros devueltos y lo que PAYCOMET cobró por devolverlos.
+ *   devolvió por una suspensión (por la causa de sus cobros o, desde la decisión y antes de la primera devolución, por su auditoría, como el BI: N120). Su coste,
+ *   la comisión de sus cobros devueltos y lo que PAYCOMET cobró por devolverlos.
  * - Las tasas de los contracargos son lo que cobra PAYCOMET (`CHARGEBACK_FEES_EXPENSE`) menos lo que se reclama a la entidad con un contracargo perdido
  *   (`CHARGEBACK_FEES_RECOVERED`, Sprint 5.20c3d, decisión 225), sin IVA y neto de lo que se rebaja o se revisa a su favor.
  * - La comisión de las campañas conseguidas es la de los tramos sin la que correspondía por un incumplimiento (decisión 196, N79): esa no es un precio, así
@@ -66,7 +68,8 @@ async function forgivenRecoveredGateway(db: Db, recoveredWhere: Prisma.EscrowLed
 }
 
 export async function loadRefundCosts(db: Db): Promise<RefundCostSummary> {
-  const failedInitiative = { format: 'BUDGET' as const, status: { in: FAILED_CAMPAIGN }, contributions: { none: { refundCause: 'KORUM_SUSPENSION' as const } } };
+  const korumRefunded = [...(await loadKorumSuspensionRefundIds(db))];
+  const failedInitiative = { id: { notIn: korumRefunded }, format: 'BUDGET' as const, status: { in: FAILED_CAMPAIGN }, contributions: { none: { refundCause: 'KORUM_SUSPENSION' as const } } };
   // Cobros devueltos antes de liquidar: los que no tienen el asiento de la devolución tras liquidar.
   const refundedBeforeSettlement = { status: { in: REFUNDED }, ledgerJournals: { none: { idempotencyKey: { startsWith: AFTER_SETTLEMENT } } } };
   // La pasarela de los cobros devueltos enteros que ya recuperó el cargo de su venta.

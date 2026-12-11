@@ -1,12 +1,11 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useId, useState, useTransition } from 'react';
 import { decideSponsorInvoiceAction, type SponsorInvoiceActionResult } from '@/app/[locale]/(superadmin)/admin/actions';
 import { useToast } from '@/components/ui/toast-provider';
-import { Link, useRouter } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
+import { useRouter } from '@/i18n/navigation';
+import { ReauthLink } from './reauth-link';
 
 const BUTTON = 'min-h-11 rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy hover:bg-varsity-navy/5 disabled:opacity-60';
 
@@ -19,7 +18,6 @@ type Decision = 'VOID' | 'KEEP';
 export function SponsorInvoiceDecision({ alertId, describedBy }: { alertId: string; describedBy?: string }) {
   const t = useTranslations('admin.alerts.sponsorInvoice');
   const ta = useTranslations('admin.alerts');
-  const locale = useLocale() as Locale;
   const router = useRouter();
   const { toast } = useToast();
   const groupId = useId();
@@ -75,9 +73,9 @@ export function SponsorInvoiceDecision({ alertId, describedBy }: { alertId: stri
             {result.status === 'REAUTH_REQUIRED' ? (
               <>
                 {' '}
-                <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin') } }} className="inline-flex min-h-11 items-center underline">
+                <ReauthLink next="/admin">
                   {ta('reauthLink')}
-                </Link>
+                </ReauthLink>
               </>
             ) : null}
           </p>

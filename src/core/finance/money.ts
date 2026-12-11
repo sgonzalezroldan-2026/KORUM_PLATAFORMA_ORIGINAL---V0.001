@@ -123,6 +123,17 @@ export function parseEurosToCents(input: string, locale: MoneyLocale): number {
   return negative && cents !== 0n ? -Number(cents) : Number(cents);
 }
 
+/** Lo escrito en un formulario como céntimos (o puntos básicos) dentro de `[min, max]`, o `null` si no se puede leer o se sale del rango. */
+export function parseCentsInRange(text: string, locale: MoneyLocale, min: number, max: number): number | null {
+  try {
+    const cents = parseEurosToCents(text, locale);
+    return cents >= min && cents <= max ? cents : null;
+  } catch (error) {
+    if (error instanceof MoneyParseError) return null;
+    throw error;
+  }
+}
+
 /**
  * Porcentaje en puntos básicos de un importe en céntimos (`bpsOf(2500, 100)` = `25`), redondeado al céntimo con la mitad
  * alejándose de cero. Para importes positivos coincide con `Math.round(importe × bps / 10000)` de las fórmulas TCO, pero sin

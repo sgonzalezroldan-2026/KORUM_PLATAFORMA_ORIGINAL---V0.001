@@ -6,7 +6,7 @@ import { loadExemptSlots } from '@/repositories/exempt-slots.repository';
 import type { RequestMeta } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
 import { GlobalRulesRejectedError, auditWho } from './global-rules.service';
-import { OrgAdminRejectedError } from './org-admin.service';
+import { lockOrganization, OrgAdminRejectedError } from './org-admin.service';
 
 /**
  * Campañas al 0 % por curso en la consola (Sprint 5.20a2, decisiones 166 y 169 a 171): un módulo pequeño en el motor de reglas (global, 3 por defecto) y en la
@@ -48,11 +48,7 @@ export async function saveOrganizationExemptSlotsCap(db: Db, actor: VerifiedSupe
   const { cap, expected } = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'organization.exempt_slots_update', now);
-    const { count } = await tx.organization.updateMany({ where: { id: organizationId, archivedAt: null }, data: { updatedAt: now } });
-    if (count !== 1) {
-      const exists = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
-      throw new OrgAdminRejectedError(exists ? 'ARCHIVED' : 'NOT_FOUND');
-    }
+    await lockOrganization(tx, organizationId, now);
     const { exemptCampaignsPerYear: before } = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { exemptCampaignsPerYear: true } });
     if (before !== expected) throw new OrgAdminRejectedError('STALE');
     if (before === cap) return false;

@@ -8,6 +8,7 @@ import { getEnv } from '@/config/env';
 import { verifyPaymentSimulator } from '@/core/checkout/checkout-rules';
 import { isLocale } from '@/i18n/routing';
 import { getPrisma } from '@/lib/prisma';
+import { firstParam as first } from '@/lib/search-params';
 import { INITIATIVE_ID_PATTERN } from '@/lib/seo/portal-routes';
 import { getSimulatedPayment } from '@/repositories/checkout.repository';
 import { settleSimulatedPaymentAction } from '../actions';
@@ -22,8 +23,6 @@ interface PageProps {
   params: Promise<{ locale: string; orgSlug: string; id: string }>;
   searchParams: Promise<{ pedido?: string | string[]; sig?: string | string[] }>;
 }
-
-const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
 
 /**
  * Página de pago simulada (`PAYCOMET_MODE=mock`): sustituye a la de Paycomet mientras no hay cobros reales. Con `sandbox` o `live` no existe

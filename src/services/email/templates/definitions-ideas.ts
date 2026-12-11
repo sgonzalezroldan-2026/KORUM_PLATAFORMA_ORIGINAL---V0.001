@@ -1,16 +1,12 @@
 import { z } from 'zod';
-import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import type { EmailContent, TemplateDefinition } from './email-content';
+import { organizationOf } from './template-guards';
 
 /**
  * Avisos del buzón de ideas (Sprint 4.2a). `idea.quorumReached`: a quienes firman por la entidad cuando una idea alcanza el quórum, para que
  * no se quede esperando la doble firma sin que nadie lo sepa. `idea.centerReplied`: a quien propuso la idea cuando la entidad la publica (y si
  * corrigió su texto), le responde o la desestima, **sin el texto** (un email puede reenviarse o leerse en una pantalla ajena): lo lee en *Mi cuenta* con su sesión.
  */
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const alias = z.string().regex(/^#FAM-\d{4}$/);
 

@@ -1,10 +1,11 @@
 import { getTranslations } from 'next-intl/server';
-import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { renderZeroBalanceCertificatePdf } from '@/core/entity/zero-balance-certificate';
+import { madridIsoDate } from '@/core/studio/studio-draft';
 import { isLocale } from '@/i18n/routing';
 import { getSessionActor } from '@/lib/auth/session';
 import { requestIsFromOwnSite } from '@/lib/dossier/own-site';
+import { noStoreJson, privatePdfResponse } from '@/lib/http/private-response';
 import { getPrisma } from '@/lib/prisma';
 import { loadZeroBalanceOrganization } from '@/repositories/entity-debt.repository';
 import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
@@ -22,32 +23,27 @@ import { loadInvoicingContext } from '@/services/invoicing/invoicing-context';
 
 const query = z.object({ org: z.string().min(1).max(80), lang: z.string().refine(isLocale) });
 
-/** El día del certificado en la hora de España, como lo dice el propio PDF (AAAA-MM-DD). */
-const madridDay = (at: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
-
-const json = (body: Record<string, unknown>, status: number) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
-
 export async function GET(request: Request) {
   const actor = await getSessionActor();
   // Solo desde el propio panel (o escribiendo la dirección): un enlace puesto en otra web no puede forzar la descarga ni dejar su fila en la auditoría.
-  if (!requestIsFromOwnSite(request.headers.get('sec-fetch-site'))) return json({ ok: false, error: 'FORBIDDEN' }, 403);
+  if (!requestIsFromOwnSite(request.headers.get('sec-fetch-site'))) return noStoreJson({ ok: false, error: 'FORBIDDEN' }, 403);
   if (actor.kind !== 'user' || actor.secondFactor !== true) {
     if (actor.kind === 'user') await recordAudit(getPrisma(), actor, { action: 'api.panel_zero_balance_denied', organizationId: null, targetType: 'Route', targetId: 'api/panel/saldo-cero', metadata: { reason: 'SECOND_FACTOR' } });
-    return json({ ok: false, error: 'FORBIDDEN' }, 403);
+    return noStoreJson({ ok: false, error: 'FORBIDDEN' }, 403);
   }
   const url = new URL(request.url);
   const parsed = query.safeParse({ org: url.searchParams.get('org'), lang: url.searchParams.get('lang') });
-  if (!parsed.success || !isLocale(parsed.data.lang)) return json({ ok: false, error: 'INVALID_INPUT' }, 400);
+  if (!parsed.success || !isLocale(parsed.data.lang)) return noStoreJson({ ok: false, error: 'INVALID_INPUT' }, 400);
   const { org, lang } = parsed.data;
 
   const db = getPrisma();
   const organizationId = await findOrganizationIdBySlug(db, org);
-  if (!organizationId) return json({ ok: false, error: 'FORBIDDEN' }, 403);
+  if (!organizationId) return noStoreJson({ ok: false, error: 'FORBIDDEN' }, 403);
   try {
     const organization = await loadZeroBalanceOrganization(db, actor, organizationId);
-    if (!organization) return json({ ok: false, error: 'NOT_FOUND' }, 404);
+    if (!organization) return noStoreJson({ ok: false, error: 'NOT_FOUND' }, 404);
     const asOf = new Date();
-    if (!(await zeroBalanceCertificateAvailable(db, organizationId, asOf))) return json({ ok: false, error: 'NOT_CLEAR' }, 409);
+    if (!(await zeroBalanceCertificateAvailable(db, organizationId, asOf))) return noStoreJson({ ok: false, error: 'NOT_CLEAR' }, 409);
     const [t, invoicing] = await Promise.all([getTranslations({ locale: lang, namespace: 'panel.settings.exit.certificatePdf' }), loadInvoicingContext(db)]);
     const bytes = renderZeroBalanceCertificatePdf(
       {
@@ -62,18 +58,9 @@ export async function GET(request: Request) {
       (key, values) => t(key as never, values as never)
     );
     await recordAudit(db, actor, { action: 'organization.zero_balance_certificate_downloaded', organizationId, targetType: 'Organization', targetId: organizationId, metadata: { asOf: asOf.toISOString() } }, { required: true });
-    return new NextResponse(Buffer.from(bytes), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${t('fileName', { date: madridDay(asOf) })}"`,
-        'Cache-Control': 'private, no-store',
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'no-referrer'
-      }
-    });
+    return privatePdfResponse(bytes, t('fileName', { date: madridIsoDate(asOf) }));
   } catch (error) {
-    if (error instanceof TenantAccessError) return json({ ok: false, error: 'FORBIDDEN' }, 403);
+    if (error instanceof TenantAccessError) return noStoreJson({ ok: false, error: 'FORBIDDEN' }, 403);
     throw error;
   }
 }

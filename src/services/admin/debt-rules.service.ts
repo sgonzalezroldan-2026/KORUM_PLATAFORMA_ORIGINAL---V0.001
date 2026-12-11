@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { explanationSchema } from '@/core/finance/chargeback-review-rules';
-import { debtRulesSchema, debtRulesStricter, type DebtRules } from '@/core/finance/entity-debt-rules';
+import { DEBT_RULE_KEYS, debtRulesFromColumns, debtRulesSchema, debtRulesStricter, invalidDebtRuleFields, type DebtRules } from '@/core/finance/entity-debt-rules';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { inTransaction, type Db } from '@/lib/db';
 import type { RequestMeta } from '@/repositories/tenant-guard';
@@ -30,30 +30,29 @@ const COLUMN: Readonly<Record<keyof DebtRules, 'debtTermDays' | 'debtFullCollect
   inTermBps: 'debtInTermBps',
   overdueBps: 'debtOverdueBps'
 });
-const KEYS = Object.keys(COLUMN) as (keyof DebtRules)[];
 
 /** Guarda los umbrales. Devuelve si cambió algo. */
 export async function saveDebtRules(db: Db, actor: VerifiedSuperadminActor, raw: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<boolean> {
   assertVerifiedSuperadmin(actor, 'rules.debt_rules_update', now);
   const parsed = debtRulesInputSchema.safeParse(raw);
   if (!parsed.success) {
-    const fields = [...new Set(parsed.error.issues.flatMap((issue) => (issue.path[0] === 'rules' && typeof issue.path[1] === 'string' ? [issue.path[1]] : issue.path[0] === 'explanation' ? ['explanation'] : [])))];
-    throw new GlobalRulesRejectedError('INVALID', fields.length > 0 ? fields : [...KEYS]);
+    const fields = invalidDebtRuleFields(parsed.error.issues);
+    throw new GlobalRulesRejectedError('INVALID', fields.length > 0 ? fields : [...DEBT_RULE_KEYS]);
   }
   const { rules, expected, explanation } = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'rules.debt_rules_update', now);
     await tx.globalConfig.updateMany({ where: { id: 'GLOBAL' }, data: { updatedAt: now } });
     const row = await tx.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { debtTermDays: true, debtFullCollectionDays: true, debtSmallCents: true, debtInTermBps: true, debtOverdueBps: true } });
-    const before = Object.fromEntries(KEYS.map((key) => [key, row[COLUMN[key]]])) as unknown as DebtRules;
-    if (KEYS.some((key) => before[key] !== expected[key])) throw new GlobalRulesRejectedError('STALE');
-    const changed = KEYS.filter((key) => before[key] !== rules[key]);
+    const before = debtRulesFromColumns(row);
+    if (DEBT_RULE_KEYS.some((key) => before[key] !== expected[key])) throw new GlobalRulesRejectedError('STALE');
+    const changed = DEBT_RULE_KEYS.filter((key) => before[key] !== rules[key]);
     if (changed.length === 0) return false;
     // Endurecer los generales llega por email a las entidades que los siguen (decisión 210): sin motivo no se guarda.
     const stricter = debtRulesStricter(before, rules);
     const reason = stricter.length === 0 ? null : explanation;
     if (reason === undefined) throw new GlobalRulesRejectedError('INVALID', ['explanation']);
-    await tx.globalConfig.update({ where: { id: 'GLOBAL' }, data: Object.fromEntries(KEYS.map((key) => [COLUMN[key], rules[key]])) });
+    await tx.globalConfig.update({ where: { id: 'GLOBAL' }, data: Object.fromEntries(DEBT_RULE_KEYS.map((key) => [COLUMN[key], rules[key]])) });
     const changes = Object.fromEntries(changed.map((key) => [key, { from: before[key], to: rules[key] }]));
     const notice = reason === null ? { organizations: 0, queued: 0 } : await queueGlobalDebtRulesNotice(tx, { before, after: rules, stricter, explanation: reason }, now);
     await writeAudit(tx, {

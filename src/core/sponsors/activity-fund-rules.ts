@@ -16,6 +16,9 @@ export const FUND_PURPOSE_MIN = 10;
 export const FUND_PURPOSE_MAX = 500;
 /** Días antes del final de la ventana de 90 días en que se recuerda a quienes firman que liquiden el Fondo (y se abre la alerta en la consola). */
 export const FUND_REMINDER_DAYS = 10;
+/** Por qué se anuló una liquidación del Fondo que esperaba firmas: la retiró quien firma, el Fondo o la deuda cambiaron, venció la ventana o salió la entrega automática. */
+export const FUND_CANCEL_REASONS = ['WITHDRAWN', 'FUND_CHANGED', 'WINDOW_EXPIRED', 'AUTO_DELIVERY', 'DEBT_CHANGED'] as const;
+export type FundCancelReason = (typeof FUND_CANCEL_REASONS)[number];
 
 const id = z.number().int().positive().max(2_147_483_647);
 /** Sin enlaces: el destino lo firman las dos personas y sale en el justificante; no es un sitio para dirigir a nadie a otra web. */

@@ -1,7 +1,5 @@
-import { chargebackReference } from '@/core/finance/chargeback-review-rules';
-import { debtBlocksPublishing, debtReference, debtStage, displayedDebtStage, fullCollectionAt, fullCollectionShownFrom, governingDebt, type DebtAdjustReason, type DebtRules, type DebtStage } from '@/core/finance/entity-debt-rules';
-import { breachHasInvoice } from '@/core/finance/entity-breach-debt-rules';
-import { debtsWithPendingInvoice } from '@/services/invoicing/chargeback-fee-invoice';
+import { debtBlocksPublishing, debtIsInvoiced, debtReference, debtSourceReference, debtStage, displayedDebtStage, fullCollectionAt, fullCollectionShownFrom, governingDebt, type DebtAdjustReason, type DebtRules, type DebtStage } from '@/core/finance/entity-debt-rules';
+import { debtsWithPendingInvoice, unissuedChargebackFeeRemaining } from '@/services/invoicing/chargeback-fee-invoice';
 import type { EntityBreachKind, EntityBreachReason, EntityDebtMovementKind, EntityDebtOrigin } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 import { loadGlobalDebtRules } from '@/services/debts/entity-debts';
@@ -47,6 +45,8 @@ export interface DebtConsoleRow {
   invoiced: boolean;
   /** Su factura, si ya se emitió: sin ella, la deuda no se puede rebajar (sí dejar de reclamar). */
   invoiceNumber: string | null;
+  /** Lo reclamado tras un contracargo que aún tiene parte de la tasa de PAYCOMET sin rectificar: la rebaja la perdona primero, con su rectificativa (N103). */
+  claimFeeLeft: boolean;
   /** Una deuda por incumplimiento que puso KORUM (Sprint 5.20c3): su tipo, su motivo y la explicación que recibió la entidad. */
   breach: { kind: EntityBreachKind; reason: EntityBreachReason; explanation: string; capCents: number | null } | null;
   movements: DebtMovementView[];
@@ -108,6 +108,17 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
   }
   // La tasa de un contracargo lleva factura si ya se emitió o si sigue pendiente de emitir (no si se rebajó entera mientras esperaba).
   const pendingFeeInvoices = await debtsWithPendingInvoice(db, [...open, ...settled].filter((row) => row.origin === 'CHARGEBACK_CLAIM' && row.invoices.length === 0).map((row) => row.id));
+  // Lo que queda de la tasa según el libro, solo en las vivas que la llevan (son pocas): con todo rectificado, la rebaja ya no lleva factura (N103).
+  const feeLeft = new Set<number>();
+  for (const row of open) {
+    const claimFeeCents = row.chargebackCase?.claimFeeCents ?? 0;
+    if (row.origin !== 'CHARGEBACK_CLAIM' || claimFeeCents <= 0) continue;
+    const remaining = await unissuedChargebackFeeRemaining(db, row.id, claimFeeCents).catch((error: unknown) => {
+      if (error instanceof RangeError) return [];
+      throw error;
+    });
+    if (remaining.some((line) => line.totalAmountCents > 0)) feeLeft.add(row.id);
+  }
   const view = (row: Row): DebtConsoleRow => {
     const entity = row.settledAt === null ? governing.get(row.organizationId) : undefined;
     return {
@@ -118,7 +129,7 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
     initiativeId: row.initiativeId,
     initiativeTitle: row.initiative.title,
     origin: row.origin,
-    sourceReference: row.origin === 'REFUND_CHARGE' ? `CD-${row.entityRefundChargeId ?? 0}` : row.origin === 'CHARGEBACK_CLAIM' ? chargebackReference(row.chargebackCaseId ?? 0) : debtReference(row.id),
+    sourceReference: debtSourceReference(row),
     originalCents: row.originalCents,
     outstandingCents: row.outstandingCents,
     noticeAt: row.noticeAt.toISOString(),
@@ -129,8 +140,9 @@ export async function loadDebtsConsole(db: Db, now: Date = new Date()): Promise<
     blockLifted: row.publishBlockLiftedAt !== null,
     settledAt: row.settledAt?.toISOString() ?? null,
     // Lo reclamado tras un contracargo lleva factura si incluye la tasa de PAYCOMET (Sprint 5.20c3d, decisión 225): su número o «Pendiente de emitir».
-    invoiced: row.origin === 'REFUND_CHARGE' || (row.origin === 'BREACH' && breachHasInvoice(row.breachKind)) || (row.origin === 'CHARGEBACK_CLAIM' && (row.chargebackCase?.claimFeeCents ?? 0) > 0 && (row.invoices.length > 0 || pendingFeeInvoices.has(row.id))),
+    invoiced: debtIsInvoiced(row, pendingFeeInvoices),
     invoiceNumber: row.entityRefundCharge?.invoices[0]?.invoiceNumber ?? row.invoices[0]?.invoiceNumber ?? null,
+    claimFeeLeft: feeLeft.has(row.id),
     breach:
       row.origin === 'BREACH' && row.breachKind && row.breachReason && row.breachExplanation
         ? { kind: row.breachKind, reason: row.breachReason, explanation: row.breachExplanation, capCents: row.breachCapCents }

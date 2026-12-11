@@ -1,6 +1,7 @@
 import { getBalancesByOrganization } from '@/core/finance/ledger-balances';
-import { isRootDb, type Db } from '@/lib/db';
+import { readConsistently, type Db } from '@/lib/db';
 import { raiseAlert, resolveAlertsNotIn } from '../ops-alerts';
+import { ledgerBalanceOf } from './reconciliation-snapshot';
 
 /**
  * Conciliación diaria del cargo a las entidades por las devoluciones que provocan (Sprint 5.20b2, decisión 179; Regla 02 §3). Por entidad, lo que el libro mayor
@@ -20,7 +21,7 @@ async function readSnapshot(db: Db) {
     const debts = await tx.entityDebt.groupBy({ by: ['organizationId'], where: { origin: 'REFUND_CHARGE' }, _sum: { originalCents: true, outstandingCents: true } });
     return { balances, charges, debts };
   };
-  return isRootDb(db) ? db.$transaction((tx) => read(tx as unknown as Db), { isolationLevel: 'RepeatableRead', maxWait: 10_000, timeout: 30_000 }) : read(db);
+  return readConsistently(db, read);
 }
 
 export async function checkEntityCharges(db: Db, now: Date): Promise<number> {
@@ -29,7 +30,7 @@ export async function checkEntityCharges(db: Db, now: Date): Promise<number> {
   const debtOf = new Map(debts.map((row) => [row.organizationId, { original: row._sum.originalCents ?? 0, outstanding: row._sum.outstandingCents ?? 0 }]));
   const wrong: string[] = [];
   for (const organizationId of new Set([...balances.keys(), ...chargeDebtOf.keys(), ...debtOf.keys()])) {
-    const ledgerCents = (balances.get(organizationId) ?? []).find((row) => row.account === 'ORG_CHARGES_RECEIVABLE')?.balanceCents ?? 0;
+    const ledgerCents = ledgerBalanceOf(balances, organizationId, 'ORG_CHARGES_RECEIVABLE');
     const chargesCents = chargeDebtOf.get(organizationId) ?? 0;
     const debt = debtOf.get(organizationId) ?? { original: 0, outstanding: 0 };
     if (ledgerCents === debt.outstanding && chargesCents === debt.original) continue;

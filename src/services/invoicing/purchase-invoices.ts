@@ -3,10 +3,9 @@ import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
 import type { InvoiceLineKind, LedgerAccount } from '@/generated/prisma/enums';
 import type { PayinFee } from '@/core/finance/vat';
 import type { Db } from '@/lib/db';
-import type { InvoicingContext } from '@/services/payments/sponsor-fee-invoice';
 import { lockInvoiceChain } from './invoice-chain';
 import { issueSimplifiedInvoice, RectificationNotAllowedError, rectifyByDifference } from './invoice.service';
-import { loadInvoicingContext } from './invoicing-context';
+import { loadInvoicingContext, type InvoicingContext } from './invoicing-context';
 
 /**
  * Factura simplificada de una compra (Sprint 5.20b, N5; skill korum-fiscal-invoicing §2): los Gastos de gestión digital de unas entradas o unos vales y la

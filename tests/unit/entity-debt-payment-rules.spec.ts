@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   allocateDebtPayment,
+  chargebackSplit,
   DEBT_PAYMENT_MIN_CENTS,
   DEBT_PAYMENT_ORDER_PATTERN,
   debtPaymentAmountError,
@@ -9,6 +10,7 @@ import {
   debtPaymentMinimum,
   debtPaymentRefundAfterChargebackLines,
   debtPaymentRefundLines,
+  debtVatNote,
   isDebtPaymentOrder,
   newDebtPaymentOrder,
   remainingAfterPayment,
@@ -209,5 +211,33 @@ describe('QA-PAY27 · asientos del pago, de lo que sobra y del contracargo (deci
     expect(sumOf(all, 'CHARGEBACK_LOSSES', 'DEBIT')).toBe(2_000);
     expect(sumOf(all, 'REFUNDS_PAYABLE', 'CREDIT') - sumOf(all, 'REFUNDS_PAYABLE', 'DEBIT')).toBe(0);
     expect(sumOf(all, 'PSP_CLEARING', 'DEBIT') - sumOf(all, 'PSP_CLEARING', 'CREDIT')).toBe(-2_000);
+  });
+});
+
+describe('contracargo de un pago desde el panel con lo que sobraba (pregunta 25 a PAYCOMET)', () => {
+  const refundedAt = new Date('2026-12-01T10:00:00.000Z');
+
+  it('sin devolución previa: el banco retira el pago entero y lo que sobraba sigue por devolver', () => {
+    expect(chargebackSplit({ amountCents: 10_000, excessCents: 2_000, excessRefundedAt: null }, 10_000)).toEqual({ chargedBackCents: 10_000, excessRefundedCents: 0, lostRefundCents: 0, excessPendingCents: 2_000 });
+  });
+
+  it('con lo que sobraba ya devuelto y el banco retirando el pago entero: esa devolución la pierde KORUM', () => {
+    expect(chargebackSplit({ amountCents: 10_000, excessCents: 2_000, excessRefundedAt: refundedAt }, 10_000)).toEqual({ chargedBackCents: 10_000, excessRefundedCents: 2_000, lostRefundCents: 2_000, excessPendingCents: 0 });
+  });
+
+  it('con lo que sobraba ya devuelto y el banco retirando solo lo que quedaba: no se pierde nada', () => {
+    expect(chargebackSplit({ amountCents: 10_000, excessCents: 2_000, excessRefundedAt: refundedAt }, 8_000)).toEqual({ chargedBackCents: 8_000, excessRefundedCents: 2_000, lostRefundCents: 0, excessPendingCents: 0 });
+  });
+});
+
+describe('la nota del IVA de cada deuda', () => {
+  it('con factura la cita; sin ella, lo reclamado o la penalización; pendiente, según de dónde sale', () => {
+    expect(debtVatNote({ origin: 'REFUND_CHARGE', invoiced: true, invoiceNumber: 'F-1' })).toEqual({ key: 'vatInvoice', number: 'F-1' });
+    expect(debtVatNote({ origin: 'CHARGEBACK_CLAIM', invoiced: true, invoiceNumber: 'F-2' })).toEqual({ key: 'vatClaimInvoice', number: 'F-2' });
+    expect(debtVatNote({ origin: 'CHARGEBACK_CLAIM', invoiced: false, invoiceNumber: null })).toEqual({ key: 'vatClaim' });
+    expect(debtVatNote({ origin: 'BREACH', invoiced: false, invoiceNumber: '' })).toEqual({ key: 'vatPenalty' });
+    expect(debtVatNote({ origin: 'BREACH', invoiced: true, invoiceNumber: null })).toEqual({ key: 'vatPendingBreachInvoice' });
+    expect(debtVatNote({ origin: 'CHARGEBACK_CLAIM', invoiced: true, invoiceNumber: null })).toEqual({ key: 'vatPendingClaimInvoice' });
+    expect(debtVatNote({ origin: 'REFUND_CHARGE', invoiced: true, invoiceNumber: null })).toEqual({ key: 'vatPendingInvoice' });
   });
 });

@@ -418,7 +418,7 @@ describe("QA-PAY29 · la aportación voluntaria de la entidad", () => {
     ).toEqual({ status: "REJECTED", reason: "PAYMENT_IN_PROGRESS" });
     expect(
       await startDebtPayment(deps(), director, organization.id, {
-        payload: { debtId: null, amountCents: 500, method: "CARD" },
+        payload: { debtId: null, amountCents: 500, method: "CARD", shownDebtIds: [1] },
         locale: "es",
         ip: null,
       }),
@@ -1622,7 +1622,6 @@ describe("QA-PAY29 · la factura nunca frena el cobro, el BI, la baja y el cierr
     expect(
       after.sourcesTotalCents -
         after.gatewayNetCostCents -
-        after.autoBoostExpenseCents -
         after.chargebackLossesCents -
         after.refundFeesCents -
         after.debtWriteOffsCents +

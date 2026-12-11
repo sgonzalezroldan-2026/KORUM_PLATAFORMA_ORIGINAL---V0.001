@@ -1,5 +1,6 @@
 import { evaluateSplitWindow, SPLIT_WINDOW_DAYS, SPLIT_WINDOW_WARNING_DAYS } from '@/core/finance/campaign-window';
 import { autoDeliveryStopAt, payoutResumeStopAt } from '@/core/payouts/auto-delivery-rules';
+import { takenWholeBy } from '@/core/payouts/campaign-payout-rules';
 import { reportError } from '@/lib/error-reporting';
 import { resumeCampaignPayouts } from '@/services/payments/campaign-payout-settlement';
 import { runCampaignAutoDeliveries } from '@/services/payouts/auto-delivery';
@@ -97,7 +98,7 @@ export const splitWindowGuardHandler: JobHandler = async ({ db, now, batchSize, 
     if (initiative.status === 'GOAL_REACHED') {
       try {
         const { figures } = await payoutFiguresWithCharge(db, initiative, now);
-        if (figures.netPaidCents === 0 && (figures.entityCharge.totalCents > 0 || figures.debt.collectedCents > 0)) continue;
+        if (takenWholeBy(figures)) continue;
       } catch (error) {
         reportError(error, { stage: 'split-window-guard-charge-figures', initiativeId: initiative.id });
       }

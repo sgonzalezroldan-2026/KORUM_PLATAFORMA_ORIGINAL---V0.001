@@ -5,16 +5,16 @@ import { getAccountBalance, postJournal } from '@/core/finance/ledger.service';
 import { payoutApprovalLines } from '@/core/finance/payment-journals';
 import { shrinkReservedMaintenance } from '@/core/finance/quota-reservation';
 import { autoDeliveryDueAt, autoDeliveryIsDue, candidateCharges } from '@/core/payouts/auto-delivery-rules';
-import { isPayoutInvoiceValid, payoutRequestAgainReason, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
+import { isPayoutInvoiceValid, payoutRequestAgainReason, takenWholeBy, type PayoutRequestAgainReason } from '@/core/payouts/campaign-payout-rules';
 import { evaluateDoubleCheck, type SignatureInvalidReason } from '@/core/security/double-check-evaluation';
 import { payoutDigestFor } from '@/core/security/signature-hash';
 import { isGoalMet } from '@/core/ticketing/ticket-goal';
 import type { SignatureMode } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
-import { findBlockingSuspension, findPayoutBlockingSuspension, suspendedOnlyForDebt } from '@/repositories/entity-standing';
+import { findPayoutBlockingSuspension, suspendedOnlyForDebt } from '@/repositories/entity-standing';
 import { queueDebtCollectedNotice } from '@/services/debts/debt-notices';
-import { afterDebtsPaidInTx } from '@/services/debts/debt-standing';
-import { lockOutstandingDebts, recordPayoutCollectionsInTx } from '@/services/debts/entity-debts';
+import { settlePayoutDebtCollectionInTx } from '@/services/debts/debt-standing';
+import { lockOutstandingDebts } from '@/services/debts/entity-debts';
 import { queueAutoDeliveryNotices, queueReleaseNotice } from '@/services/payouts/release-notice';
 import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
 import { createEntityChargeInTx, payoutFiguresWithCharge } from './entity-charge';
@@ -65,7 +65,6 @@ export function assertVerifiedOrganization(payoutId: number, organization: { kyb
  * (decisión 97), y entonces solo a la cuenta verificada de la propia entidad.
  */
 export async function assertPayoutNotSuspended(db: Db, payoutId: number, organizationId: string, initiativeId: number): Promise<void> {
-  if (!(await findBlockingSuspension(db, organizationId, initiativeId))) return;
   if (await findPayoutBlockingSuspension(db, organizationId, initiativeId)) throw new PayoutNotAllowedError(payoutId, 'la entidad o la campaña están suspendidas', 'ENTITY_SUSPENDED');
 }
 
@@ -74,7 +73,6 @@ export async function assertPayoutNotSuspended(db: Db, payoutId: number, organiz
  * la deuda que quepa y, si deja algo a la entidad, solo se aprueba si con ella la suspensión se ha levantado (se comprueba al final, en la misma transacción).
  */
 async function suspensionAtApproval(db: Db, payoutId: number, organizationId: string, initiativeId: number, now: Date): Promise<{ debtRelief: boolean }> {
-  if (!(await findBlockingSuspension(db, organizationId, initiativeId))) return { debtRelief: false };
   if (!(await findPayoutBlockingSuspension(db, organizationId, initiativeId))) return { debtRelief: false };
   if (await suspendedOnlyForDebt(db, organizationId, { initiativeId }, now)) return { debtRelief: true };
   throw new PayoutNotAllowedError(payoutId, 'la entidad o la campaña están suspendidas', 'ENTITY_SUSPENDED');
@@ -215,9 +213,9 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
     throw new PayoutNotAllowedError(payoutId, 'el reparto no suma lo recaudado; hay que recalcularlo', 'FIGURES_CHANGED');
   }
   // Una venta solo se cierra por el cargo si el cargo se lo lleva todo; con algo para la entidad, se liquida como siempre.
-  if (door.kind === 'CHARGE' && (figures.netPaidCents !== 0 || figures.debt.collectedCents !== 0 || charge.totalCents <= 0)) throw new PayoutNotAllowedError(payoutId, 'a la venta le queda dinero para la entidad', 'FIGURES_CHANGED');
+  if (door.kind === 'CHARGE' && takenWholeBy(figures) !== 'CHARGE') throw new PayoutNotAllowedError(payoutId, 'a la venta le queda dinero para la entidad', 'FIGURES_CHANGED');
   // Y solo por la deuda si es la deuda la que se lleva lo que queda.
-  if (door.kind === 'DEBT' && (figures.netPaidCents !== 0 || figures.debt.collectedCents <= 0)) throw new PayoutNotAllowedError(payoutId, 'a la liquidación le queda dinero para la entidad', 'FIGURES_CHANGED');
+  if (door.kind === 'DEBT' && takenWholeBy(figures) !== 'DEBT') throw new PayoutNotAllowedError(payoutId, 'a la liquidación le queda dinero para la entidad', 'FIGURES_CHANGED');
   if (!closesWithoutMoney(door) && figures.netPaidCents <= 0) throw new PayoutNotAllowedError(payoutId, 'tras las comisiones no queda nada que entregar', 'NOTHING_TO_PAY');
   const scope = { organizationId: payout.organizationId, initiativeId: payout.initiativeId };
   const escrow = (await getAccountBalance(tx, 'INITIATIVE_ESCROW', scope)).balanceCents;
@@ -278,30 +276,15 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
   });
   // Cada deuda baja con lo que se le descuenta, del mismo asiento; la entidad recibe el detalle por email (decisión 191).
   if (figures.debt.collectedCents > 0) {
-    await recordPayoutCollectionsInTx(tx, { organizationId: payout.organizationId, source: { payoutId }, journalId: journal.id, collection: figures.debt });
-    await queueDebtCollectedNotice(tx, { organizationId: payout.organizationId, initiativeId, payoutId, collectedCents: figures.debt.collectedCents, netPaidCents: payout.netPaidCents });
-    const paidDebtIds = figures.debt.allocations.map((allocation) => allocation.debtId);
-    // Saldada la deuda, la marca «Descontad toda la deuda» se quita sola y, sin ninguna vencida, la suspensión por deuda vencida se levanta (decisiones 202 y 206).
-    const effects = await afterDebtsPaidInTx(tx, payout.organizationId, now, paidDebtIds);
-    await tx.auditLog.create({
-      data: {
-        actorType: 'SYSTEM',
-        organizationId: payout.organizationId,
-        action: 'entity_debt.collected',
-        targetType: 'EscrowPayout',
-        targetId: String(payoutId),
-        metadataJson: {
-          initiativeId,
-          collectedCents: figures.debt.collectedCents,
-          stage: figures.debt.stage,
-          fullDeduction: figures.debt.fullDeduction,
-          debts: paidDebtIds,
-          suspendedForDebt: debtRelief,
-          fullDeductionCleared: effects.fullDeductionCleared,
-          liftedSuspensions: effects.liftedSuspensionIds,
-          suspensionKept: effects.suspensionKept
-        }
-      }
+    await settlePayoutDebtCollectionInTx(tx, {
+      organizationId: payout.organizationId,
+      source: { payoutId },
+      journalId: journal.id,
+      collection: figures.debt,
+      debtRelief,
+      now,
+      notice: () => queueDebtCollectedNotice(tx, { organizationId: payout.organizationId, initiativeId, payoutId, collectedCents: figures.debt.collectedCents, netPaidCents: payout.netPaidCents }),
+      audit: { targetType: 'EscrowPayout', targetId: String(payoutId), extra: { initiativeId } }
     });
   }
   // Suspendida solo por una deuda vencida (decisión 207): el dinero solo llega a la entidad si esta liquidación ha saldado lo vencido y la suspensión se ha

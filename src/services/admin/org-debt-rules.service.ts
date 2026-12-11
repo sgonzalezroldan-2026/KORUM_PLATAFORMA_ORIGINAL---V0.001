@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { explanationSchema } from '@/core/finance/chargeback-review-rules';
-import { debtRulesSchema, debtRulesStricter, ownDebtRules, type DebtRules } from '@/core/finance/entity-debt-rules';
+import { DEBT_RULE_KEYS, debtRulesSchema, debtRulesStricter, invalidDebtRuleFields, ownDebtRules, sameDebtRules } from '@/core/finance/entity-debt-rules';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { inTransaction, type Db } from '@/lib/db';
 import type { RequestMeta } from '@/repositories/tenant-guard';
@@ -8,7 +8,7 @@ import { writeAudit } from '@/services/audit/audit.service';
 import { queueDebtRulesChangedNotice } from '@/services/debts/debt-notices';
 import { loadGlobalDebtRules } from '@/services/debts/entity-debts';
 import { auditWho } from './global-rules.service';
-import { OrgAdminRejectedError } from './org-admin.service';
+import { lockOrganization, OrgAdminRejectedError } from './org-admin.service';
 
 /**
  * Umbrales de las deudas propios de una entidad, en su ficha 360º (Sprint 5.20c2b, decisiones 205 y 209): plazo para pagar, días hasta el cobro entero, importe
@@ -23,33 +23,26 @@ import { OrgAdminRejectedError } from './org-admin.service';
  */
 
 const ownRules = z.object(debtRulesSchema.shape).strict();
-export const organizationDebtRulesInputSchema = z.object({ rules: debtRulesSchema.nullable(), expected: ownRules.nullable(), explanation: explanationSchema }).strict();
-
-const KEYS: readonly (keyof DebtRules)[] = ['termDays', 'fullCollectionDays', 'smallCents', 'inTermBps', 'overdueBps'];
-const sameRules = (a: DebtRules | null, b: DebtRules | null) => (a === null || b === null ? a === b : KEYS.every((key) => a[key] === b[key]));
+const organizationDebtRulesInputSchema = z.object({ rules: debtRulesSchema.nullable(), expected: ownRules.nullable(), explanation: explanationSchema }).strict();
 
 /** Guarda los umbrales propios (o los quita). Devuelve si cambió algo. */
 export async function saveOrganizationDebtRules(db: Db, actor: VerifiedSuperadminActor, organizationId: string, raw: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<boolean> {
   assertVerifiedSuperadmin(actor, 'organization.debt_rules_update', now);
   const parsed = organizationDebtRulesInputSchema.safeParse(raw);
   if (!parsed.success) {
-    const fields = [...new Set(parsed.error.issues.flatMap((issue) => (issue.path[0] === 'rules' && typeof issue.path[1] === 'string' ? [issue.path[1]] : issue.path[0] === 'explanation' ? ['explanation'] : [])))];
-    throw new OrgAdminRejectedError('INVALID', fields.length > 0 ? fields : [...KEYS]);
+    const fields = invalidDebtRuleFields(parsed.error.issues);
+    throw new OrgAdminRejectedError('INVALID', fields.length > 0 ? fields : [...DEBT_RULE_KEYS]);
   }
   const { rules, expected, explanation } = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'organization.debt_rules_update', now);
-    const { count } = await tx.organization.updateMany({ where: { id: organizationId, archivedAt: null }, data: { updatedAt: now } });
-    if (count !== 1) {
-      const exists = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
-      throw new OrgAdminRejectedError(exists ? 'ARCHIVED' : 'NOT_FOUND');
-    }
+    await lockOrganization(tx, organizationId, now);
     // Una detrás de otra: dentro de una transacción solo hay una conexión.
     const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { debtTermDays: true, debtFullCollectionDays: true, debtSmallCents: true, debtInTermBps: true, debtOverdueBps: true } });
     const global = await loadGlobalDebtRules(tx);
     const before = ownDebtRules(organization);
-    if (!sameRules(before, expected)) throw new OrgAdminRejectedError('STALE');
-    if (sameRules(before, rules)) return false;
+    if (!sameDebtRules(before, expected)) throw new OrgAdminRejectedError('STALE');
+    if (sameDebtRules(before, rules)) return false;
     await tx.organization.update({
       where: { id: organizationId },
       data: {

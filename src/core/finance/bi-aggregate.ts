@@ -56,7 +56,7 @@ export interface BiInitiativeFacts {
   /** Margen neto real de las aportaciones mensuales de Mi Hucha de esta iniciativa. */
   huchaTopupNetCents: number;
   /**
-   * Lo realmente asentado en el libro mayor para esta iniciativa (fuentes brutas y costes asumidos: pasarela neta de lo recuperado, Auto-Impulso,
+   * Lo realmente asentado en el libro mayor para esta iniciativa (fuentes brutas y costes asumidos: pasarela neta de lo recuperado,
    * contracargos, coste por devolver y deudas de la entidad que no se cobran). Es la fila de una campaña que ya no está abierta: no proyecta nada y lleva todos sus costes, también la pasarela de los cobros
    * devueltos, que KORUM no recupera. `costsCents` es solo la pasarela neta de lo recuperado; el resto va aparte en `sunkCostsCents`.
    */
@@ -80,7 +80,7 @@ export interface BiInitiativeFacts {
     coveredOverGoalGatewayCents?: number;
   };
   /**
-   * Auto-Impulso, contracargos, coste por devolver y deudas de la entidad que no se cobran, ya asentados en el libro de esta iniciativa. En una fila abierta son un coste **ya gastado**: baja el neto proyectado (no el 💎, que
+   * Contracargos, coste por devolver y deudas de la entidad que no se cobran, ya asentados en el libro de esta iniciativa. En una fila abierta son un coste **ya gastado**: baja el neto proyectado (no el 💎, que
    * es el margen de aportar lo que falta). Sin él, la pérdida no aparecería hasta el cierre (auditoría financiera del 5.2, I2).
    */
   sunkCostsCents?: number;
@@ -150,7 +150,7 @@ export interface BiInitiativeRow {
    */
   gatewayLossCents: number;
   /**
-   * Auto-Impulso, contracargos, coste por devolver y deudas de la entidad que no se cobran, ya asentados en la campaña: un coste ya gastado, aparte de la pasarela (también en las filas que no están abiertas, donde es
+   * Contracargos, coste por devolver y deudas de la entidad que no se cobran, ya asentados en la campaña: un coste ya gastado, aparte de la pasarela (también en las filas que no están abiertas, donde es
    * lo asentado en el libro). Identidad de toda fila: `Σ 6 fuentes − gatewayLossCents − sunkCostsCents + penaltiesCents = netRevenueCents`.
    */
   sunkCostsCents: number;
@@ -188,7 +188,7 @@ export interface BiInitiativeRow {
   coveredGatewayCents: number;
   isNegativeReturnAlert: boolean;
   /**
-   * El 🚨 se puede corregir con tarifas: sigue siendo negativo sin lo ya gastado (Auto-Impulso, contracargos, coste por devolver, deudas que no se cobran), que subir precios no arregla. Lo leen la ficha (el
+   * El 🚨 se puede corregir con tarifas: sigue siendo negativo sin lo ya gastado (contracargos, coste por devolver, deudas que no se cobran), que subir precios no arregla. Lo leen la ficha (el
    * botón) y el servidor (`fixNegativeReturnTariff`): una sola regla para los dos.
    */
   tariffFixApplies: boolean;
@@ -255,6 +255,9 @@ export function settledGatewayVatCents(retainedCents: number, recoveredCents: nu
 
 /** Campañas que no se consiguieron: la pasarela que KORUM pagó en ellas no es una cobertura decidida (decisión 174), es el coste de devolver. */
 const FAILED_STATUSES: ReadonlySet<InitiativeStatus> = new Set<InitiativeStatus>(['EXPIRED', 'RESIZE_VOTING', 'REFUNDING', 'REFUNDED', 'CANCELLED']);
+
+/** ¿Ya no se va a completar (vencida, en votación, en devolución, devuelta o cancelada)? Su neto es el ya asentado, no el de completar la meta (N121). */
+export const initiativeWontComplete = (status: string): boolean => FAILED_STATUSES.has(status as InitiativeStatus);
 
 /**
  * El neto que mira el 🚨: sin lo que las deudas por incumplimiento suman a la fila ni lo que de ellas se deja de reclamar (decisión 196). Una comisión que

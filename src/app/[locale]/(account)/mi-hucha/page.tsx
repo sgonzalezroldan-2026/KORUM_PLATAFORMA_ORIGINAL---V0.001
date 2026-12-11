@@ -13,6 +13,7 @@ import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { requireSession } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
+import { firstParam as first } from '@/lib/search-params';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import { HUCHA_PATH, huchaForOrganizationPath, portalPath } from '@/lib/seo/portal-routes';
 import { loadPledgeOffer, loadPledgeResult, loadSuggestedOrganizations, loadUserPledges, type UserPledge } from '@/repositories/hucha.repository';
@@ -33,7 +34,6 @@ export async function generateMetadata({ params }: Pick<PageProps, 'params'>): P
   return { title: t('metaTitle'), robots: { index: false, follow: false }, referrer: 'no-referrer' };
 }
 
-const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
 const SLUG = /^[a-z0-9-]{1,80}$/;
 const ORDER = /^KH[0-9A-F]{16}$/;
 

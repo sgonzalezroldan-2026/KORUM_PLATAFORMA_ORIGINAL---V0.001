@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertSafeCents, bpsOf, formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { assertSafeCents, bpsOf, formatCents, MoneyParseError, parseCentsInRange, parseEurosToCents } from '@/core/finance/money';
 
 /** Generador pseudoaleatorio determinista (mulberry32): mismas 1.000 combinaciones en cada ejecución. */
 function seededRandom(seed: number) {
@@ -145,5 +145,19 @@ describe('assertSafeCents', () => {
 
   it('incluye el nombre del importe en el error', () => {
     expect(() => assertSafeCents(0.1, 'fee de Hucha')).toThrow(/fee de Hucha/);
+  });
+});
+
+describe('parseCentsInRange · lo escrito en un formulario, dentro de su rango', () => {
+  it('lee el importe del idioma y lo admite solo entre el mínimo y el máximo, ambos incluidos', () => {
+    expect(parseCentsInRange('12,50 €', 'es', 0, 2000)).toBe(1250);
+    expect(parseCentsInRange('12.50', 'en', 1250, 1250)).toBe(1250);
+    expect(parseCentsInRange('20,01', 'es', 0, 2000)).toBeNull();
+    expect(parseCentsInRange('0', 'es', 1, 2000)).toBeNull();
+  });
+  it('lo que no se puede leer da null en lugar de un error', () => {
+    expect(parseCentsInRange('', 'es', 0, 2000)).toBeNull();
+    expect(parseCentsInRange('1,234', 'es', 0, 200000)).toBeNull();
+    expect(parseCentsInRange('doce', 'es', 0, 2000)).toBeNull();
   });
 });

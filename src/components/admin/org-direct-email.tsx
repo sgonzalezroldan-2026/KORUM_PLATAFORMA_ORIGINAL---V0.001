@@ -1,16 +1,14 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
 import { sendDirectEmailAction, type DirectEmailActionResult } from '@/app/[locale]/(superadmin)/admin/soporte/actions';
 import { hasLinkOrAddress } from '@/core/admin/console-support-rules';
 import { SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN } from '@/core/support/support-rules';
 import { useToast } from '@/components/ui/toast-provider';
-import { Link } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
 import { FIELD, OUTLINE, PRIMARY } from './entity-action';
+import { ReauthLink } from './reauth-link';
 import { focusLater } from './rules-action';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
@@ -23,7 +21,6 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
 export function OrgDirectEmail({ organizationId, organizationName, disabled }: { organizationId: string; organizationName: string; disabled: boolean }) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('admin.org360.directEmail');
-  const locale = useLocale() as Locale;
   const { toast } = useToast();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -166,9 +163,9 @@ export function OrgDirectEmail({ organizationId, organizationName, disabled }: {
       {result?.status === 'ERROR' && result.reason === 'REAUTH_REQUIRED' ? (
         <p role="alert" className="text-sm font-semibold text-red-900">
           {t('error.REAUTH_REQUIRED')}{' '}
-          <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin') } }} className="inline-flex min-h-11 items-center underline">
+          <ReauthLink next="/admin">
             {t('reauthLink')}
-          </Link>
+          </ReauthLink>
         </p>
       ) : null}
     </form>

@@ -5,14 +5,15 @@ import { useId, useState, useTransition, type FormEvent } from 'react';
 import { adjustEntityDebtAction, type DebtAdjustActionResult } from '@/app/[locale]/(superadmin)/admin/deudas/actions';
 import { primaryButton } from '@/components/auth/auth-ui';
 import { useToast } from '@/components/ui/toast-provider';
-import { CHARGEBACK_EXPLANATION_MAX, CHARGEBACK_EXPLANATION_MIN, explanationIsUnsafe, explanationLength, normalizeExplanation } from '@/core/finance/chargeback-review-rules';
+import { CHARGEBACK_EXPLANATION_MIN, explanationProblem } from '@/core/finance/chargeback-review-rules';
 import { DEBT_ADJUST_REASONS, type DebtAdjustReason } from '@/core/finance/entity-debt-rules';
-import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { formatCents, parseCentsInRange } from '@/core/finance/money';
 import type { EntityDebtOrigin } from '@/generated/prisma/enums';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { isLocale, type Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
 import { useFocusPainted } from '@/lib/use-focus-painted';
+import { ActionResultNotice } from './action-result-notice';
+import { ExplanationField } from './explanation-field';
 
 type Action = 'REDUCE' | 'EXTEND' | 'LIFT_BLOCK';
 
@@ -29,6 +30,7 @@ export function DebtAdjustForm({
   invoiced,
   outstandingCents,
   hasInvoice,
+  claimFeeLeft,
   blocksPublishing,
   minDay,
   maxDay
@@ -40,6 +42,8 @@ export function DebtAdjustForm({
   invoiced: boolean;
   outstandingCents: number;
   hasInvoice: boolean;
+  /** Lo reclamado tras un contracargo con parte de la tasa de PAYCOMET aún sin rectificar: la pista dice que la rebaja la perdona primero (N103). */
+  claimFeeLeft: boolean;
   blocksPublishing: boolean;
   minDay: string;
   maxDay: string;
@@ -65,19 +69,9 @@ export function DebtAdjustForm({
   const actions: Action[] = blocksPublishing ? ['REDUCE', 'EXTEND', 'LIFT_BLOCK'] : ['REDUCE', 'EXTEND'];
   // Tras recargar (otra persona la amplió, por ejemplo), una acción que ya no se ofrece deja de estar elegida.
   const action = chosenAction !== null && actions.includes(chosenAction) ? chosenAction : null;
-  const normalized = normalizeExplanation(explanation);
-  const explanationShort = explanationLength(normalized) < CHARGEBACK_EXPLANATION_MIN;
-  const explanationUnsafe = !explanationShort && explanationIsUnsafe(normalized);
+  const { normalized, short: explanationShort, unsafe: explanationUnsafe } = explanationProblem(explanation);
   const reasonMissing = action === 'REDUCE' && reason === '';
-  const amountCents = (() => {
-    try {
-      const cents = parseEurosToCents(amountText.trim(), locale);
-      return cents > 0 && cents <= outstandingCents ? cents : null;
-    } catch (error) {
-      if (error instanceof MoneyParseError) return null;
-      throw error;
-    }
-  })();
+  const amountCents = parseCentsInRange(amountText.trim(), locale, 1, outstandingCents);
   const amountWrong = action === 'REDUCE' && amountCents === null;
   const dateWrong = action === 'EXTEND' && !(dueOn >= minDay && dueOn <= maxDay);
   // Una deuda con factura sin emitir solo se puede dejar de reclamar: rebajarla pide su rectificativa (el servidor lo vuelve a comprobar).
@@ -135,7 +129,9 @@ export function DebtAdjustForm({
             ? 'hintReduceClaim'
             : 'hintReducePenalty'
           : origin === 'CHARGEBACK_CLAIM'
-            ? 'hintReduceClaimFee'
+            ? claimFeeLeft
+              ? 'hintReduceClaimFee'
+              : 'hintReduceClaim'
             : hasInvoice
               ? 'hintReduceInvoice'
               : 'hintReduceNoInvoice'
@@ -242,58 +238,20 @@ export function DebtAdjustForm({
         </div>
       ) : null}
       {action !== null ? (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-explanation`} className="font-bold text-varsity-navy">
-            {t('explanation')}
-          </label>
-          <textarea
-            id={`${id}-explanation`}
-            className="min-h-28 w-full rounded-xl border-2 border-varsity-navy bg-white p-3 text-base aria-invalid:border-red-700"
-            maxLength={CHARGEBACK_EXPLANATION_MAX}
-            value={explanation}
-            aria-invalid={explanationError ? true : undefined}
-            aria-describedby={`${id}-explanation-hint${explanationError ? ` ${id}-explanation-error` : ''}`}
-            onChange={(event) => setExplanation(event.target.value)}
-            data-testid={`debt-explanation-${debtId}`}
-          />
-          <p id={`${id}-explanation-hint`} className="text-sm text-ink-soft">
-            {t('explanationHint')}
-          </p>
-          {explanationError ? (
-            <p id={`${id}-explanation-error`} role="alert" className="text-sm font-semibold text-red-800">
-              {explanationShort ? t('explanationShort', { min: CHARGEBACK_EXPLANATION_MIN }) : t('explanationUnsafe')}
-            </p>
-          ) : null}
-        </div>
+        <ExplanationField
+          id={id}
+          label={t('explanation')}
+          value={explanation}
+          onChange={setExplanation}
+          hint={t('explanationHint')}
+          error={explanationError ? (explanationShort ? t('explanationShort', { min: CHARGEBACK_EXPLANATION_MIN }) : t('explanationUnsafe')) : null}
+          testId={`debt-explanation-${debtId}`}
+        />
       ) : null}
       <button type="submit" className={`${primaryButton} sm:w-fit`} disabled={action === null || pending} data-testid={`debt-submit-${debtId}`}>
         {pending ? t('sending') : t('submit')}
       </button>
-      {failed ? (
-        <p role="alert" className="text-sm font-semibold text-red-900">
-          {t('result.FAILED')}
-        </p>
-      ) : result && result.status !== 'DONE' ? (
-        <p role="alert" className="text-sm font-semibold text-red-900" data-testid={`debt-result-error-${debtId}`}>
-          {result.status === 'REJECTED' ? t(`result.${result.reason}`) : t(`result.${result.status}`)}
-          {result.status === 'REAUTH_REQUIRED' ? (
-            <>
-              {' '}
-              <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin/deudas') } }} className="inline-flex min-h-11 items-center underline">
-                {t('reauthLink')}
-              </Link>
-            </>
-          ) : null}
-          {result.status === 'REJECTED' && (result.reason === 'SETTLED' || result.reason === 'STALE' || result.reason === 'NOT_FOUND' || result.reason === 'NOT_BLOCKING') ? (
-            <>
-              {' '}
-              <button type="button" onClick={() => router.refresh()} className="inline-flex min-h-11 items-center font-bold underline">
-                {t('reload')}
-              </button>
-            </>
-          ) : null}
-        </p>
-      ) : null}
+      <ActionResultNotice t={t} result={result} failed={failed} testId={`debt-result-error-${debtId}`} reauthNext="/admin/deudas" reloadWhen={(reason) => reason === 'SETTLED' || reason === 'STALE' || reason === 'NOT_FOUND' || reason === 'NOT_BLOCKING'} />
     </form>
   );
 }

@@ -7,7 +7,6 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { findPayoutBlockingSuspension } from '@/repositories/entity-standing';
 import { describeActor, recordAudit, type SessionActor } from '@/repositories/tenant-guard';
 import { authorizePayoutAction, parsePayoutPayload, reservePayoutAttempt } from '@/services/payouts/campaign-payout.service';
-import { assertPayoutNotSuspended } from './payout-approval';
 import { payoutCandidates } from './payout-candidates';
 import type { PaymentProvider } from './payment-provider';
 import { approvePayout, BLOCKED_PAYOUT_SPLIT_MESSAGES, executeApprovedPayout, PayoutNotAllowedError, type PayoutBlockCode, type PayoutExecutionStatus } from './split-transfer.service';
@@ -126,22 +125,17 @@ export async function retryCampaignPayout(
   if (payout.status !== 'PENDING_DOUBLE_CHECK') {
     // Lo ya aprobado no sale hacia una entidad suspendida (tampoco si es solo por una deuda, que deja pasar la puerta para aprobar la firmada, decisión 207): se
     // comprueba antes de replanificar nada.
-    try {
-      await assertPayoutNotSuspended(db, payout.id, organizationId, initiativeId);
-    } catch (error) {
-      if (!(error instanceof PayoutNotAllowedError)) throw error;
+    const blocking = await findPayoutBlockingSuspension(db, organizationId, initiativeId);
+    if (blocking) {
       // Con su rastro en la auditoría, como cuando la guardia lo rechazaba antes de la decisión 207 (N78).
-      if (error.code === 'ENTITY_SUSPENDED') {
-        const blocking = await findPayoutBlockingSuspension(db, organizationId, initiativeId);
-        await recordAudit(db, actor, {
-          action: 'tenant.access_denied',
-          organizationId,
-          targetType: 'EscrowPayout',
-          targetId: String(payout.id),
-          metadata: { attempted: 'payout.retry', reason: 'ENTITY_SUSPENDED', suspensionId: blocking?.id ?? null, ...describeActor(actor) }
-        });
-      }
-      return { status: 'NOT_APPROVED', reason: error.code, payoutId: payout.id };
+      await recordAudit(db, actor, {
+        action: 'tenant.access_denied',
+        organizationId,
+        targetType: 'EscrowPayout',
+        targetId: String(payout.id),
+        metadata: { attempted: 'payout.retry', reason: 'ENTITY_SUSPENDED', suspensionId: blocking.id, ...describeActor(actor) }
+      });
+      return { status: 'NOT_APPROVED', reason: 'ENTITY_SUSPENDED', payoutId: payout.id };
     }
     await replanBlockedSplits(db, payout.id, now);
   }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { organizationOf } from './template-guards';
 
 /**
  * Avisos al **email general de la entidad** (Sprint 5.19, decisión 37; condiciones para entidades §4.2 y §4.3). Salen de KORUM (`sender: platform`) y no van a una
@@ -11,11 +12,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * - `payout.autoDelivered` y `activityFund.autoDelivered` (Sprint 5.19a2, decisión 148): la plataforma ha entregado sola, sin firmas, el dinero de una campaña
  *   o del Fondo, llegado su día de entrega automática (cinco días antes de que venza el plazo de PAYCOMET; una bloqueada sale después). A quienes firman, con el botón a su panel, y al email general (`general`), sin botón.
  */
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const released = { payoutId: z.number().int().positive(), amountCents: z.number().int().positive(), signedBy: z.string().trim().min(1).max(200).optional() };
 

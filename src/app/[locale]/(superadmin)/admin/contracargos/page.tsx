@@ -9,6 +9,7 @@ import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requireSuperadminAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
+import { pageParam } from '@/lib/search-params';
 import { getConsoleChargebacks } from '@/repositories/console.repository';
 
 export const dynamic = 'force-dynamic';
@@ -30,10 +31,15 @@ export default async function AdminChargebacksPage({ params, searchParams }: { p
   setRequestLocale(locale);
   const { actor } = await requireSuperadminAccess(locale);
   // El caso que se abre desde su alerta (`?caso=12`) se enseña aunque no esté entre los más antiguos.
-  const asked = (await searchParams).caso;
+  const query = await searchParams;
+  const asked = query.caso;
   const focusText = typeof asked === 'string' && /^[1-9]\d{0,9}$/.test(asked) ? Number(asked) : null;
   const focusId = focusText !== null && focusText <= 2_147_483_647 ? focusText : null;
-  const [view, t] = await Promise.all([getConsoleChargebacks(getPrisma(), actor, focusId), getTranslations({ locale, namespace: 'admin.chargebacks' })]);
+  // La página de los cerrados (`?cerrados=2`, N106): la 1 son los más recientes.
+  const pageText = pageParam(query.cerrados);
+  const [view, t] = await Promise.all([getConsoleChargebacks(getPrisma(), actor, focusId, pageText - 1), getTranslations({ locale, namespace: 'admin.chargebacks' })]);
+  const pageHref = (page: number) => ({ pathname: '/admin/contracargos', query: page > 1 ? { cerrados: String(page) } : {}, hash: 'cerrados' });
+  const shownPage = view.resolvedPage + 1;
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
@@ -82,6 +88,23 @@ export default async function AdminChargebacksPage({ params, searchParams }: { p
 
       <Block id="cerrados" title={t('resolvedTitle')} hint={t('resolvedHint')}>
         <ChargebackCases cases={view.resolved} locale={locale} emptyKey="emptyResolved" />
+        {shownPage > 1 || view.resolvedHasMore ? (
+          <nav aria-label={t('resolvedPages.label')} className="flex flex-wrap items-center gap-4" data-testid="chargebacks-resolved-pages">
+            {shownPage > 1 ? (
+              <Link href={pageHref(shownPage - 1)} className="inline-flex min-h-11 items-center font-bold text-varsity-navy underline" data-testid="chargebacks-resolved-newer">
+                {t('resolvedPages.newer')}
+              </Link>
+            ) : null}
+            <span className="text-sm text-ink-soft" aria-current="page">
+              {t('resolvedPages.current', { page: shownPage })}
+            </span>
+            {view.resolvedHasMore ? (
+              <Link href={pageHref(shownPage + 1)} className="inline-flex min-h-11 items-center font-bold text-varsity-navy underline" data-testid="chargebacks-resolved-older">
+                {t('resolvedPages.older')}
+              </Link>
+            ) : null}
+          </nav>
+        ) : null}
       </Block>
     </div>
   );

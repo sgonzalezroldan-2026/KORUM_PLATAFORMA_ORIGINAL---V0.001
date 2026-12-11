@@ -35,6 +35,14 @@ export function fiscalPlaceOf(organization: { postalCode: string | null; city: s
   return [[organization.postalCode?.trim(), organization.city?.trim()].filter(Boolean).join(' '), organization.province.trim()].filter(Boolean).join(', ');
 }
 
+/** Domicilio fiscal completo de una entidad para su factura: calle y número, código postal, municipio y provincia. `null` sin calle. */
+export function fiscalAddressOf(organization: { fiscalAddress: string | null; postalCode: string | null; city: string | null; province: string }): string | null {
+  const street = organization.fiscalAddress?.trim();
+  if (!street) return null;
+  // El mismo formato que ven la entidad y el Super-Admin en pantalla.
+  return [street, fiscalPlaceOf(organization)].filter(Boolean).join(', ');
+}
+
 /** Domicilio obligatorio (los ajustes y el envío del KYB): limpio y válido, o un error de Zod. */
 export const fiscalAddressSchema = z.string().max(1000).transform((value, context) => {
   const result = checkFiscalAddress(value);

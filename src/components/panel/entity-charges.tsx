@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { formatCents } from '@/core/finance/money';
 import type { Locale } from '@/i18n/routing';
+import { panelInvoiceHref } from '@/lib/panel/links';
 import type { EntityChargeView } from '@/services/panel/campaign-payouts-data';
 
 /**
@@ -63,7 +64,7 @@ export async function EntityCharges({ orgSlug, locale, charges, totals }: { orgS
             )}
             {charge.invoice ? (
               <a
-                href={`/api/panel/facturas/${charge.invoice.id}?org=${encodeURIComponent(orgSlug)}&lang=${locale}`}
+                href={panelInvoiceHref(orgSlug, charge.invoice.id, locale)}
                 className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4"
                 data-testid={`entity-charge-invoice-${charge.initiativeId}`}
               >

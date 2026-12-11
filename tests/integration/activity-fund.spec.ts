@@ -302,13 +302,13 @@ describe('Firma única (decisión de la entidad, Sprint 5.2) en el Fondo de acti
 
   it('si la entidad pasa a firma única con la liquidación firmada solo por Dirección, la tarea diaria la aprueba y el dinero sale (no se queda esperando para siempre)', async () => {
     const { context, later, payoutId } = await onlyDirectorSigned();
-    // Con dos firmas exigidas, una sola no basta: la tarea no la toca.
-    expect((await resumeFundPayouts(db, mock, later, 500, TEST_HMAC_SECRET)).approved).toBe(0);
+    // Con dos firmas exigidas, una sola no basta: la tarea no la toca. (La tarea recorre toda la base: se mira esta liquidación, no cuántas aprobó, N69.)
+    await resumeFundPayouts(db, mock, later, 500, TEST_HMAC_SECRET);
     expect(await db.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId } })).toMatchObject({ status: 'PENDING_DOUBLE_CHECK' });
 
     const generalEmail = `${uniqueId('general')}@pruebas.example`;
     await db.organization.update({ where: { id: context.organization.id }, data: { signatureMode: 'SINGLE', generalEmail } });
-    expect((await resumeFundPayouts(db, mock, later, 500, TEST_HMAC_SECRET)).approved).toBe(1);
+    expect((await resumeFundPayouts(db, mock, later, 500, TEST_HMAC_SECRET)).approved).toBeGreaterThanOrEqual(1);
     expect(await db.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId } })).toMatchObject({ status: 'EXECUTED' });
     expect((await getTrialBalance(db)).balanced).toBe(true);
     // QA-SEC14 (Sprint 5.19): con firma única, la liberación del Fondo se avisa una vez al email general de la entidad y queda en la auditoría.

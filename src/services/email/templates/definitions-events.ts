@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { eventRefundPath } from '@/lib/seo/portal-routes';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { initiativeOf, organizationOf } from './template-guards';
 
 /**
  * Eventos con entradas: llegada de la fecha, cancelación y cambio de fecha (Sprint 5.13, decisión 30 del promotor; EXPERIENCIA §4).
@@ -16,16 +17,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  *
  * Sin importes de nadie más ni nombres: el email puede reenviarse.
  */
-
-function initiativeOf(context: TemplateContext, template: string): NonNullable<TemplateContext['initiative']> {
-  if (!context.initiative) throw new Error(`La plantilla ${template} necesita una iniciativa.`);
-  return context.initiative;
-}
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const dateOf = (context: TemplateContext, iso: string) => context.formatDateTime(new Date(iso));
 

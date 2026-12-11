@@ -6575,11 +6575,10 @@
       "sourcesTotal": "Total de las 6 fuentes",
       "cost": {
         "gateway": "Coste de pasarela asumido (la que KORUM cubre y, en lo publicado con el IVA dentro, el IVA de la línea que retiene)",
-        "autoBoost": "Auto-Impulso aportado a la hucha (sistema anterior)",
         "chargebacks": "Contracargos asumidos",
         "refundFees": "Coste de PAYCOMET por devolver",
         "debtWriteOffs": "Deudas de entidades que no se cobran",
-        "sunk": "Auto-Impulso, contracargos, coste por devolver y deudas de entidades que no se cobran, ya asentados en campañas abiertas"
+        "sunk": "Contracargos, coste por devolver y deudas de entidades que no se cobran, ya asentados en campañas abiertas"
       },
       "notProjected": "No se proyecta",
       "net": "Ingreso neto",
@@ -7074,11 +7073,11 @@
       "analysisProfitable": "¡Auto-Impulso rentable!",
       "missing": "Falta para llegar al 100 %",
       "netAt100": "Neto de KORUM al completarse la meta (sin IVA)",
+      "netReal": "Neto real de KORUM (sin IVA)",
+      "netRealNote": "Esta iniciativa ya no se completará: es lo ya asentado en el libro mayor.",
       "assumedGatewayVat": "De ese neto, IVA de la línea de PAYCOMET que asume KORUM (no enciende la alerta)",
       "returnAfterBoost": "Retorno si se bonifica lo que falta",
       "returnHint": "El retorno cuenta, sin IVA, lo ya cobrado más la comisión de tramos rebajada en lo que falta y el mantenimiento que se liquidan al cerrar, menos la pasarela que KORUM cubre y, en lo publicado con el IVA dentro, el IVA de la línea de la pasarela, que asume KORUM. No cuenta nada proyectado ni el fee de patrocinio ya cobrado, que KORUM conserva haya bonificación o no.",
-      "previousTitle": "Auto-Impulsos aportados a la hucha (sistema anterior)",
-      "previousItem": "{amount} el {date}",
       "reauthLink": "Volver a verificar mi identidad",
       "boost": {
         "title": "Auto-Impulso de KORUM",
@@ -8110,7 +8109,7 @@
       "replyHint": "Entre {min} y {max} caracteres. La persona recibe un aviso por email sin el texto y lo lee en su cuenta o en su panel.",
       "statusLabel": "Estado",
       "statusKeep": "No cambiar el estado",
-      "statusAuto": "Pasar a «en curso» al contestar",
+      "statusAuto": "«En curso» al contestar",
       "statusTo": {
         "IN_PROGRESS": "Pasar a «en curso»",
         "RESOLVED": "Marcar como resuelta"
@@ -8935,7 +8934,13 @@
       "openTitle": "Abiertos ({count})",
       "openHint": "Del más antiguo al más reciente. Ciérralos cuando se resuelva la disputa.",
       "resolvedTitle": "Cerrados",
-      "resolvedHint": "Los últimos 100, del más reciente al más antiguo.",
+      "resolvedHint": "Del más reciente al más antiguo, de 20 en 20.",
+      "resolvedPages": {
+        "label": "Páginas de los contracargos cerrados",
+        "newer": "← Más recientes",
+        "older": "Más antiguos →",
+        "current": "Página {page}"
+      },
       "emptyOpen": "No hay ningún contracargo en revisión.",
       "emptyResolved": "Todavía no se ha cerrado ningún caso.",
       "kinds": {
@@ -8966,6 +8971,7 @@
       },
       "claimedLine": "Motivo: {reason}. Reclamado:",
       "claimFeeLine": "Comisión de PAYCOMET reclamada: {fee} + {vat} de IVA, con su factura.",
+      "claimTotalLine": "Total reclamado a la entidad:",
       "korumReasonLine": "Por qué lo asume KORUM: {reason}.",
       "reasons": {
         "EVENT_NOT_HELD": "El evento no se celebró o fue muy distinto de lo anunciado",
@@ -11845,7 +11851,6 @@
         "refund_notice_repeated": "Aviso de devolución repetido, para revisar a mano"
       },
       "selfboost": {
-        "executed": "Aportación del Auto-Impulso de KORUM a la hucha (sistema anterior)",
         "armed": "Armado del Auto-Impulso de KORUM (solo KORUM)",
         "disarmed": "Desarmado del Auto-Impulso de KORUM (solo KORUM)",
         "applied": "KORUM completó la meta con una bonificación comercial sobre su comisión (Auto-Impulso)",
@@ -12245,7 +12250,6 @@
         "account": "una cuenta registrada",
         "guest": "una persona invitada, sin cuenta",
         "sponsor": "el comercio {name}",
-        "korum": "la plataforma KORUM (Auto-Impulso)",
         "erasedAccount": "una cuenta ya suprimida",
         "matching": "la bolsa Matching 2x de un comercio (cobrada antes con su patrocinio)"
       },

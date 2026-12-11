@@ -8,8 +8,7 @@ import { replayWaitingDebtChargebacks } from './debt-chargeback-replay';
 import { bornDebtCharges } from '@/services/payouts/charge-settlement';
 import { sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { approveCancelledVoucherRefunds, executePendingPartialRefunds } from '@/services/ticketing/voucher-cancel-refunds';
-import { retryDelayMs } from '../job-schedule';
-import { MAX_REFUND_ATTEMPTS, partialRejectedAlertKey } from '../refund-attempts';
+import { partialRejectedAlertKey, refundRetryExhausted, refundRetryWaiting } from '../refund-attempts';
 import type { JobHandler } from '../job-types';
 import { raiseAlert, resolveAlert, resolveAlertsNotIn } from '../ops-alerts';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
@@ -34,8 +33,6 @@ import { recordStatusChange } from '@/services/audit/status-change-audit';
  * propias alertas (objetivo `EntityDebtPayment`) y la misma espera entre intentos.
  */
 
-/** La espera entre intentos de una devolución parte del intervalo de la tarea (10 min): una menor se cumpliría siempre y no esperaría nada. */
-export const REFUND_RETRY_BASE_MS = 10 * 60_000;
 /** Una devolución reservada hace más de esto sin resolverse se avisa: una caída entre la reserva y la llamada la deja así para siempre. */
 export const STUCK_REFUND_AFTER_MS = 2 * 3_600_000;
 /** Pasado este tiempo de ejecución no se empiezan más devoluciones: la función de Vercel tiene un límite y cortar una a medias deja la reserva puesta. */
@@ -144,9 +141,9 @@ export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, 
       : (await db.contribution.findMany({ where: { id: { in: ownAlerts.map((alert) => Number(alert.targetId)) }, status: { in: ['REFUND_PENDING', 'COMPLETED'] } }, select: { id: true } })).map((row) => row.id)
   );
   const ownRejections = ownAlerts.filter((alert) => live.has(Number(alert.targetId)));
-  const exhaustedIds = ownRejections.filter((alert) => alert.occurrences >= MAX_REFUND_ATTEMPTS).map((alert) => Number(alert.targetId));
+  const exhaustedIds = ownRejections.filter((alert) => refundRetryExhausted(alert)).map((alert) => Number(alert.targetId));
   const waitingIds = ownRejections
-    .filter((alert) => alert.occurrences < MAX_REFUND_ATTEMPTS && alert.lastSeenAt.getTime() + retryDelayMs(Math.max(1, alert.occurrences), REFUND_RETRY_BASE_MS) > now.getTime())
+    .filter((alert) => !refundRetryExhausted(alert) && refundRetryWaiting(alert, now))
     .map((alert) => Number(alert.targetId));
   const due = await loadCandidates(db, batchSize * FETCH_FACTOR, [...exhaustedIds, ...waitingIds]);
   const batch = due.slice(0, batchSize);
@@ -190,7 +187,7 @@ export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, 
   // Las parciales rechazadas esperan y se agotan como las completas: las que aún esperan o ya se agotaron no ocupan el lote.
   const partialAlerts = await db.opsAlert.findMany({ where: { type: 'REFUND_REJECTED', status: 'OPEN', dedupeKey: { startsWith: partialRejectedAlertKey(0).slice(0, -1) } }, select: { targetId: true, occurrences: true, lastSeenAt: true } });
   const partialSkip = new Set(
-    partialAlerts.filter((alert) => alert.occurrences >= MAX_REFUND_ATTEMPTS || alert.lastSeenAt.getTime() + retryDelayMs(Math.max(1, alert.occurrences), REFUND_RETRY_BASE_MS) > now.getTime()).flatMap((alert) => (alert.targetId ? [Number(alert.targetId)] : []))
+    partialAlerts.filter((alert) => refundRetryExhausted(alert) || refundRetryWaiting(alert, now)).flatMap((alert) => (alert.targetId ? [Number(alert.targetId)] : []))
   );
   const partial = (await db.partialRefund.count({ where: { status: 'PENDING', sendingAt: null } })) > 0 && Date.now() <= deadline
     ? await executePendingPartialRefunds(db, await deps.paymentProvider(), await deps.refundOriginalIp(), { now, batchSize, deadline, skip: partialSkip })
@@ -199,8 +196,9 @@ export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, 
   const debtRefunds = Date.now() <= deadline
     ? await refundPendingDebtPaymentExcesses(db, { provider: deps.paymentProvider, originalIp: deps.refundOriginalIp }, { now, batchSize, deadline })
     : { refunded: 0, rejected: 0, unknown: 0, failed: 0, waiting: 0, hasMore: true };
-  // El contracargo de un pago de deuda que esperaba la devolución de lo que sobró, ya asentada (Sprint 5.20c3c, N67): se vuelve a procesar solo.
-  if (debtRefunds.refunded > 0) await replayWaitingDebtChargebacks(db, now);
+  // El contracargo de un pago de deuda que esperaba la devolución de lo que sobró, ya asentada (Sprint 5.20c3c, N67): se vuelve a procesar solo. Si falla (la base no
+  // responde), lo hecho antes no se pierde ni la tarea falla por ello: la conciliación diaria lo vuelve a intentar y el detalle lo dice con un 1 (N98).
+  const debtChargebacksReplayFailed = debtRefunds.refunded > 0 ? await replayWaitingDebtChargebacks(db, now).then(() => 0, () => 1) : 0;
   const stuck = await flagStuckReservations(db, now);
   await closeSettledRejections(db, now);
   // Antes de cerrar las devueltas: el patrocinio de comercios aprobados no se devuelve, se reasigna (Sprint 4.2d) y así su hucha queda vacía.
@@ -216,7 +214,7 @@ export const massRefundHandler: JobHandler = async ({ db, now, batchSize, deps, 
   return {
     processed: started + partial.refunded + debtRefunds.refunded,
     hasMore: vouchers.hasMore || debtRefunds.hasMore || due.length > started || due.length >= batchSize * FETCH_FACTOR,
-    detail: { ...counts, stuck, closed, sponsorsPlaced: sponsors.placed, sponsorsPooled: sponsors.pooled, voucherRefundsApproved: vouchers.approved, partialRefunded: partial.refunded, partialRejected: partial.failed, debtCharges, debtPaymentRefunded: debtRefunds.refunded, debtPaymentRefundRejected: debtRefunds.rejected + debtRefunds.failed, debtPaymentRefundUnknown: debtRefunds.unknown }
+    detail: { ...counts, stuck, closed, sponsorsPlaced: sponsors.placed, sponsorsPooled: sponsors.pooled, voucherRefundsApproved: vouchers.approved, partialRefunded: partial.refunded, partialRejected: partial.failed, debtCharges, debtPaymentRefunded: debtRefunds.refunded, debtPaymentRefundRejected: debtRefunds.rejected + debtRefunds.failed, debtPaymentRefundUnknown: debtRefunds.unknown, debtChargebacksReplayFailed }
   };
 };
 

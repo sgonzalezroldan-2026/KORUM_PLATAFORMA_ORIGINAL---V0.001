@@ -3,12 +3,10 @@ import { KORUM_VAT_BPS } from '@/core/finance/vat';
 import type { RectifiableLine } from '@/core/finance/entity-debt-rules';
 import { vatOnTopLine, type InvoiceLineAmounts } from '@/core/finance/invoice-lines';
 import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
-import { validateTaxId } from '@/core/tax/tax-id';
 import type { Db } from '@/lib/db';
-import type { InvoicingContext } from '@/services/payments/sponsor-fee-invoice';
 import { entityBreachPendingKey, retryEntityBreachInvoiceInTx } from './entity-breach-invoice';
-import { issueCompleteInvoice } from './invoice.service';
-import { fiscalAddressOf, recipientIncompleteKey } from './payout-invoice';
+import type { InvoicingContext } from './invoicing-context';
+import { issueOrganizationInvoiceInTx, loadInvoiceRecipient } from './organization-invoice';
 
 /**
  * Factura completa de la tasa de PAYCOMET de un contracargo perdido que asume la entidad (Sprint 5.20c3d, decisión 225): una línea con la tasa del caso y su IVA
@@ -69,9 +67,8 @@ export async function debtsWithPendingInvoice(db: Db, debtIds: readonly number[]
 export async function issueChargebackFeeInvoiceInTx(tx: Db, input: ChargebackFeeInvoiceInput, at: Date): Promise<'ISSUED' | 'PENDING' | 'NONE'> {
   if (input.feeCents <= 0) return 'NONE';
   const line = input.line ?? vatOnTopLine('CHARGEBACK_FEE', input.feeCents, KORUM_VAT_BPS);
-  const organization = await tx.organization.findUniqueOrThrow({ where: { id: input.organizationId }, select: { legalName: true, cif: true, fiscalAddress: true, postalCode: true, city: true, province: true } });
+  const { organization, taxId } = await loadInvoiceRecipient(tx, input.organizationId);
   const invoicing = input.invoicing;
-  const taxId = organization.cif ? validateTaxId(organization.cif) : null;
   if (!invoicing || !taxId?.valid) {
     const reason = invoicing ? 'RECIPIENT_TAX_ID' : 'ISSUER_MISSING';
     await raiseAlert(
@@ -81,25 +78,24 @@ export async function issueChargebackFeeInvoiceInTx(tx: Db, input: ChargebackFee
     );
     return 'PENDING';
   }
-  const address = fiscalAddressOf(organization);
-  await issueCompleteInvoice(
+  await issueOrganizationInvoiceInTx(
     tx,
     {
-      idempotencyKey: `invoice:chargeback-fee:${input.debtId}`,
       organizationId: input.organizationId,
-      issuer: { taxId: invoicing.issuerTaxId, name: invoicing.issuerName },
-      recipient: { name: organization.legalName, taxId: taxId.normalized, address },
-      keyring: invoicing.keyring,
-      concept: `Comisión de PAYCOMET por el contracargo ${chargebackReference(input.caseId)}, perdido ante el banco${input.line ? ', en lo que queda de ella tras su rebaja' : ''} · «${input.initiativeTitle}»`,
-      lines: [line],
-      entityDebtId: input.debtId
+      invoicing,
+      organization,
+      taxIdNormalized: taxId.normalized,
+      pendingKey: entityBreachPendingKey(input.debtId),
+      incompleteDetail: { debtId: input.debtId },
+      invoice: {
+        idempotencyKey: `invoice:chargeback-fee:${input.debtId}`,
+        concept: `Comisión de PAYCOMET por el contracargo ${chargebackReference(input.caseId)}, perdido ante el banco${input.line ? ', en lo que queda de ella tras su rebaja' : ''} · «${input.initiativeTitle}»`,
+        lines: [line],
+        entityDebtId: input.debtId
+      }
     },
     at
   );
-  if (!address) {
-    await raiseAlert(tx, { type: 'INVOICE_RECIPIENT_INCOMPLETE', severity: 'INFO', dedupeKey: recipientIncompleteKey(input.organizationId), organizationId: input.organizationId, targetType: 'Organization', targetId: input.organizationId, detail: { debtId: input.debtId } }, at);
-  }
-  await resolveAlert(tx, entityBreachPendingKey(input.debtId), at);
   return 'ISSUED';
 }
 

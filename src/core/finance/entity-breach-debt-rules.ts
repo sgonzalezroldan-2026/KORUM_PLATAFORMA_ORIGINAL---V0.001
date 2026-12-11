@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import type { EntityBreachKind, EntityBreachReason } from '@/generated/prisma/enums';
 import { explanationSchema } from './chargeback-review-rules';
-import type { InvoiceLineAmounts } from './invoice-lines';
+import { vatIncludedLine, type InvoiceLineAmounts } from './invoice-lines';
 import type { JournalLine } from './ledger-accounts';
 import { assertSafeCents } from './money';
 import { calculateBracketFeeCents, type BracketConfig } from './tco.service';
-import { KORUM_VAT_BPS, splitVatIncluded } from './vat';
+import { vatIncludedRevenueLines } from './vat';
 
 /**
  * Deuda por incumplimiento que pone el Super-Admin (Sprint 5.20c3, decisiones 196, 213 y 214; condiciones para entidades §6.1 y §7.6). Reglas puras, sin base de datos.
@@ -84,16 +84,12 @@ export function breachDebtLines(input: { kind: EntityBreachKind; organizationId:
   const { organizationId, amountCents } = input;
   const owed: JournalLine = { account: 'ORG_BREACH_RECEIVABLE', direction: 'DEBIT', amountCents, organizationId };
   if (input.kind === 'PENALTY') return [owed, { account: 'KORUM_REVENUE_PENALTY', direction: 'CREDIT', amountCents, organizationId }];
-  const { baseCents, vatCents } = splitVatIncluded(amountCents);
-  const lines: JournalLine[] = [owed, { account: 'KORUM_REVENUE_BRACKET', direction: 'CREDIT', amountCents: baseCents, organizationId }];
-  if (vatCents > 0) lines.push({ account: 'TAX_PAYABLE_VAT', direction: 'CREDIT', amountCents: vatCents, organizationId });
-  return lines;
+  return [owed, ...vatIncludedRevenueLines('KORUM_REVENUE_BRACKET', amountCents, organizationId)];
 }
 
 /** La línea de la factura completa de la comisión que correspondía: la misma base y la misma cuota que su asiento. */
 export function breachCommissionInvoiceLine(amountCents: number): InvoiceLineAmounts {
-  const { baseCents, vatCents } = splitVatIncluded(amountCents);
-  return { kind: 'BRACKET_FEE', baseAmountCents: baseCents, taxRateBps: KORUM_VAT_BPS, taxAmountCents: vatCents, totalAmountCents: amountCents };
+  return vatIncludedLine('BRACKET_FEE', amountCents);
 }
 
 /** ¿Lleva factura (y, al perdonarla, rectificativa)? Solo la comisión que correspondía; la penalización lleva un justificante sin IVA. */

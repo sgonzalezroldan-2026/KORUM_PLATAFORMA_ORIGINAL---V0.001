@@ -1,5 +1,5 @@
 import { formatCents } from '@/core/finance/money';
-import { renderLinesPdf, wrapPdfText, type PdfLine } from '@/core/pdf/text-pdf';
+import { pdfLineWriter, renderLinesPdf, wrapPdfText, type PdfLine } from '@/core/pdf/text-pdf';
 
 /**
  * Justificante de una liquidación del Fondo de actividades (Sprint 4.2f, decisión del promotor del 2026-11-10: «destino + PDF»). Dice de qué comercios
@@ -36,10 +36,7 @@ export function buildFundReceiptLines(data: FundReceiptData, t: FundReceiptTrans
   const day = (value: Date) => new Intl.DateTimeFormat(data.locale, { dateStyle: 'long', timeZone: 'Europe/Madrid' }).format(value);
   const moment = (value: Date) => new Intl.DateTimeFormat(data.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' }).format(value);
   const lines: PdfLine[] = [{ style: 'title', text: t('title') }];
-  const paragraph = (text: string) => {
-    for (const line of wrapPdfText(text)) lines.push({ style: 'body', text: line });
-    lines.push({ style: 'body', text: '' });
-  };
+  const { paragraph } = pdfLineWriter(lines);
   paragraph(t(data.closedByDebt ? 'introClosedByDebt' : data.automatic ? 'introAutomatic' : 'intro', { entity: data.entityName, legalName: data.legalName }));
 
   lines.push({ style: 'heading', text: t('sections.payout') });

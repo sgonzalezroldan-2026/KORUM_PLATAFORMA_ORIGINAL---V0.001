@@ -161,6 +161,16 @@ export const explanationIsUnsafe = (text: string): boolean => noteHasPersonalDat
 export const normalizeExplanation = (value: string): string => safeDisplayText(value, CHARGEBACK_EXPLANATION_MAX * 2 + 2);
 export const explanationLength = (value: string): number => [...value].length;
 
+/** Lo que un formulario de la consola comprueba de la explicación antes de enviarla: cómo se guardará, si es corta y, si no lo es, si lleva un dato personal o un enlace. */
+export function explanationProblem(raw: string): { normalized: string; short: boolean; unsafe: boolean } {
+  const normalized = normalizeExplanation(raw);
+  const short = explanationLength(normalized) < CHARGEBACK_EXPLANATION_MIN;
+  return { normalized, short, unsafe: !short && explanationIsUnsafe(normalized) };
+}
+
+/** La explicación que llega a la entidad en un email: no vacía y como mucho `CHARGEBACK_EXPLANATION_MAX` caracteres (ya la validó la consola al guardarla). */
+export const emailExplanationSchema = z.string().min(1).refine((value) => explanationLength(value) <= CHARGEBACK_EXPLANATION_MAX);
+
 /** La explicación (o nota) que escribe el Super-Admin: limpia, de 20 a 2.000 caracteres y sin datos personales ni enlaces. También la nota de una devolución retenida (5.19c). */
 export const explanationSchema = z
   .string()

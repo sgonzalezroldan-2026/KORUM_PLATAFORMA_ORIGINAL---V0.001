@@ -1,4 +1,4 @@
-import { DEFAULT_DEBT_RULES, debtCollection, debtDueAt, debtFullCollectionBaseAt, ownDebtRules, type DebtCollection, type DebtRules, type OutstandingDebt } from '@/core/finance/entity-debt-rules';
+import { DEFAULT_DEBT_RULES, debtCollection, debtDueAt, debtRulesFromColumns, debtFullCollectionBaseAt, ownDebtRules, type DebtCollection, type DebtRules, type OutstandingDebt } from '@/core/finance/entity-debt-rules';
 import { OPEN_EXIT_STATUSES } from '@/core/entity/standing-rules';
 import type { DebtCollectionInput } from '@/core/payouts/campaign-payout-rules';
 import type { EntityBreachKind, EntityBreachReason, EntityDebtOrigin } from '@/generated/prisma/enums';
@@ -17,7 +17,7 @@ const RULE_COLUMNS = { debtTermDays: true, debtFullCollectionDays: true, debtSma
 export async function loadGlobalDebtRules(db: Db): Promise<DebtRules> {
   const config = await db.globalConfig.findUnique({ where: { id: 'GLOBAL' }, select: RULE_COLUMNS });
   if (!config) return DEFAULT_DEBT_RULES;
-  return { termDays: config.debtTermDays, fullCollectionDays: config.debtFullCollectionDays, smallCents: config.debtSmallCents, inTermBps: config.debtInTermBps, overdueBps: config.debtOverdueBps };
+  return debtRulesFromColumns(config);
 }
 
 /**

@@ -1,17 +1,25 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
-import { exitBalanceIsClear, exitNeedsAcknowledgement } from '@/core/entity/standing-rules';
+import { exitBalanceIsClear, exitNeedsAcknowledgement, operationalPhase } from '@/core/entity/standing-rules';
 import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
+import { panelZeroBalanceHref } from '@/lib/panel/links';
 import type { EntityStandingView } from '@/services/entity/standing-view';
 
 /** En «baja operativa», qué la hace esperar: lo que debe o sus contracargos; sin ellos, otra cosa (abajo, el motivo); a 0, la suspensión o nada (N89). */
 function operationalKey(standing: EntityStandingView): string {
   const exit = standing.exit;
   const base = exit?.origin === 'ENTITY' ? 'operational' : 'operationalClosure';
-  if (standing.balance && exitNeedsAcknowledgement(standing.balance)) return `exit.${base}`;
-  if (!standing.certificateAvailable) return `exit.${base}Waiting`;
-  return exit?.origin === 'ENTITY' && standing.entitySuspension !== null ? 'exit.operationalClearSuspended' : `exit.${base}Clear`;
+  const phase = operationalPhase({
+    needsAcknowledgement: standing.balance ? exitNeedsAcknowledgement(standing.balance) : false,
+    clear: standing.certificateAvailable,
+    origin: exit?.origin ?? null,
+    entitySuspended: standing.entitySuspension !== null
+  });
+  // La variante «a 0 pero suspendida» solo existe en una baja pedida por la entidad (`operationalPhase` no la da en un cierre).
+  if (phase === 'OPERATIONAL') return `exit.${base}`;
+  if (phase === 'OPERATIONAL_WAITING') return `exit.${base}Waiting`;
+  return phase === 'OPERATIONAL_CLEAR_SUSPENDED' ? 'exit.operationalClearSuspended' : `exit.${base}Clear`;
 }
 
 /**
@@ -129,7 +137,7 @@ export async function EntityStandingBanner({ locale, slug, standing }: { locale:
               </li>
               {standing.certificateAvailable ? (
                 <li>
-                  <a href={`/api/panel/saldo-cero?${new URLSearchParams({ org: slug, lang: locale }).toString()}`} className={link} data-testid="exit-banner-certificate">
+                  <a href={panelZeroBalanceHref(slug, locale)} className={link} data-testid="exit-banner-certificate">
                     {t('exit.certificate')}
                   </a>
                 </li>

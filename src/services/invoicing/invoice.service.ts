@@ -8,8 +8,6 @@ import { appendToChain, recordOfInvoice, type InvoiceRecipient } from './invoice
 import { InvoicingProviderError, type InvoicingProvider } from './invoicing-provider';
 import { computeVerifactuHash } from './verifactu-record';
 
-export { recordOfInvoice } from './invoice-chain';
-
 /**
  * Facturas de KORUM (skill korum-fiscal-invoicing §2; QA-REG02, QA-FIS11). La numeración, la huella y las líneas se fijan en `invoice-chain.ts`; aquí, qué
  * factura se emite y cómo se rectifica. El proveedor se llama **después** de confirmar, para no tener una conexión externa dentro de la transacción, y un

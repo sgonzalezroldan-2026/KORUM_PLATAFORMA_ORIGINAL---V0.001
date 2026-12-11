@@ -1,11 +1,8 @@
 import { entityChargeInvoiceLines, type EntityChargeAmounts } from '@/core/finance/entity-refund-charge';
 import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
-import { validateTaxId } from '@/core/tax/tax-id';
 import type { Db } from '@/lib/db';
-import type { InvoicingContext } from '@/services/payments/sponsor-fee-invoice';
-import { issueCompleteInvoice } from './invoice.service';
-import { loadInvoicingContext } from './invoicing-context';
-import { fiscalAddressOf, recipientIncompleteKey } from './payout-invoice';
+import { loadInvoicingContext, type InvoicingContext } from './invoicing-context';
+import { issueOrganizationInvoiceInTx, loadInvoiceRecipient } from './organization-invoice';
 
 /**
  * Factura completa del cargo a la entidad por las devoluciones que provocó (Sprint 5.20b2; decisiones 179 y 180): se emite cuando el cargo nace, en la misma
@@ -29,9 +26,8 @@ export interface EntityChargeInvoiceInput {
 export async function issueEntityChargeInvoiceInTx(tx: Db, input: EntityChargeInvoiceInput, at: Date): Promise<'NONE' | 'ISSUED' | 'PENDING'> {
   const lines = entityChargeInvoiceLines(input.amounts);
   if (lines.length === 0) return 'NONE';
-  const organization = await tx.organization.findUniqueOrThrow({ where: { id: input.organizationId }, select: { legalName: true, cif: true, fiscalAddress: true, postalCode: true, city: true, province: true } });
+  const { organization, taxId } = await loadInvoiceRecipient(tx, input.organizationId);
   const invoicing = input.invoicing ?? (await loadInvoicingContext(tx));
-  const taxId = organization.cif ? validateTaxId(organization.cif) : null;
   if (!invoicing || !taxId?.valid) {
     const reason = invoicing ? 'RECIPIENT_TAX_ID' : 'ISSUER_MISSING';
     // El importe se relee del cargo guardado al reintentar: la alerta solo dice cuál y por qué.
@@ -42,25 +38,19 @@ export async function issueEntityChargeInvoiceInTx(tx: Db, input: EntityChargeIn
     );
     return 'PENDING';
   }
-  const address = fiscalAddressOf(organization);
-  await issueCompleteInvoice(
+  await issueOrganizationInvoiceInTx(
     tx,
     {
-      idempotencyKey: `invoice:entity-charge:${input.chargeId}`,
       organizationId: input.organizationId,
-      issuer: { taxId: invoicing.issuerTaxId, name: invoicing.issuerName },
-      recipient: { name: organization.legalName, taxId: taxId.normalized, address },
-      keyring: invoicing.keyring,
-      concept: `Devoluciones provocadas por la entidad · «${input.initiativeTitle}»`,
-      lines,
-      entityRefundChargeId: input.chargeId
+      invoicing,
+      organization,
+      taxIdNormalized: taxId.normalized,
+      pendingKey: entityChargePendingKey(input.chargeId),
+      incompleteDetail: { chargeId: input.chargeId },
+      invoice: { idempotencyKey: `invoice:entity-charge:${input.chargeId}`, concept: `Devoluciones provocadas por la entidad · «${input.initiativeTitle}»`, lines, entityRefundChargeId: input.chargeId }
     },
     at
   );
-  if (!address) {
-    await raiseAlert(tx, { type: 'INVOICE_RECIPIENT_INCOMPLETE', severity: 'INFO', dedupeKey: recipientIncompleteKey(input.organizationId), organizationId: input.organizationId, targetType: 'Organization', targetId: input.organizationId, detail: { chargeId: input.chargeId } }, at);
-  }
-  await resolveAlert(tx, entityChargePendingKey(input.chargeId), at);
   return 'ISSUED';
 }
 

@@ -1,3 +1,5 @@
+import { invalidRuleFields } from '@/core/admin/global-rules';
+import { ibanHint } from '@/core/admin/org-360-rules';
 import {
   chargebackReviewLines,
   chargebackReviewSchema,
@@ -23,7 +25,6 @@ import { writeAudit } from '@/services/audit/audit.service';
 import { queueCaseReviewedNotice, queueReviewReturnSentNotice } from '@/services/debts/debt-notices';
 import { clearFullDeductionIfSettledInTx } from '@/services/debts/debt-standing';
 import { auditWho } from './global-rules.service';
-import { ibanHint } from './org-360-data';
 import { debtInvoiceOf } from './entity-debts-admin.service';
 import { unissuedChargebackFeeRemaining } from '@/services/invoicing/chargeback-fee-invoice';
 import { entityBreachPendingKey } from '@/services/invoicing/entity-breach-invoice';
@@ -78,8 +79,6 @@ export interface ChargebackReviewResult {
   entityNotified: boolean;
 }
 
-const fieldsOf = (issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey> }>) => [...new Set(issues.map((issue) => String(issue.path[0] ?? 'form')))];
-
 /** Bloquea la deuda del caso antes de leer nada: una liquidación que la descuenta, un pago desde el panel, su contracargo o la transferencia esperan su turno. */
 async function lockDebt(tx: Db, debtId: number, now: Date): Promise<void> {
   await tx.entityDebt.updateMany({ where: { id: debtId }, data: { updatedAt: now } });
@@ -100,13 +99,13 @@ export async function reviewChargebackCase(
 ): Promise<ChargebackReviewResult> {
   assertVerifiedSuperadmin(actor, 'chargeback.review', now);
   const parsed = chargebackReviewSchema.safeParse(raw);
-  if (!parsed.success) throw new ChargebackReviewError('INVALID', fieldsOf(parsed.error.issues));
+  if (!parsed.success) throw new ChargebackReviewError('INVALID', invalidRuleFields(parsed.error));
   const decision = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'chargeback.review', now);
     const found = await tx.chargebackCase.findUnique({
       where: { id: caseId },
-      select: { id: true, status: true, outcome: true, organizationId: true, initiativeId: true, contributionId: true, resolvedAt: true, claimFeeCents: true, initiative: { select: { title: true } } }
+      select: { status: true, outcome: true, organizationId: true, resolvedAt: true, claimFeeCents: true, initiative: { select: { title: true } } }
     });
     if (!found) throw new ChargebackReviewError('NOT_FOUND');
     const debtRow = found.status === 'RESOLVED' && found.outcome === 'CLAIMED_FROM_ENTITY' ? await tx.entityDebt.findFirst({ where: { chargebackCaseId: caseId, origin: 'CHARGEBACK_CLAIM' }, select: { id: true } }) : null;
@@ -209,7 +208,10 @@ export async function reviewChargebackCase(
       },
       select: { id: true }
     });
-    if (figures.returnCents > 0) {
+    // La fecha de la transferencia (solo si hay algo que devolver) y la comisión rectificada, las mismas en la alerta, el aviso y la auditoría.
+    const returnDueDate = figures.returnCents > 0 ? reviewReturnDueDate(now) : null;
+    const feeReversedCents = feeReversed.reduce((sum, line) => sum + line.totalAmountCents, 0);
+    if (returnDueDate !== null) {
       await raiseAlert(
         tx,
         {
@@ -220,7 +222,7 @@ export async function reviewChargebackCase(
           organizationId: debt.organizationId,
           targetType: 'ChargebackCaseReview',
           targetId: String(review.id),
-          detail: { reviewId: review.id, caseId, debtId: debt.id, returnCents: figures.returnCents, pendingCents: figures.returnCents, dueDate: reviewReturnDueDate(now) }
+          detail: { reviewId: review.id, caseId, debtId: debt.id, returnCents: figures.returnCents, pendingCents: figures.returnCents, dueDate: returnDueDate }
         },
         now
       );
@@ -233,8 +235,8 @@ export async function reviewChargebackCase(
         ...figures,
         outstandingCents,
         fullDeductionOff,
-        ...(figures.returnCents > 0 ? { returnDueDate: reviewReturnDueDate(now) } : {}),
-        feeReversedCents: feeReversed.reduce((sum, line) => sum + line.totalAmountCents, 0)
+        ...(returnDueDate !== null ? { returnDueDate } : {}),
+        feeReversedCents
       })) > 0;
     if (entityNotified) await tx.chargebackCaseReview.update({ where: { id: review.id }, data: { notifiedAt: now } });
     await writeAudit(tx, {
@@ -251,9 +253,9 @@ export async function reviewChargebackCase(
         requestTicketId: decision.requestTicketId,
         forgivenCents: figures.forgivenCents,
         returnCents: figures.returnCents,
-        feeReversedCents: feeReversed.reduce((sum, line) => sum + line.totalAmountCents, 0),
+        feeReversedCents,
         rectification: rectificationNumber,
-        returnDueDate: figures.returnCents > 0 ? reviewReturnDueDate(now) : null,
+        returnDueDate,
         outstandingCents,
         journalId,
         entityNotified,
@@ -275,7 +277,7 @@ export async function markReviewReturnTransferred(
 ): Promise<{ transferredCents: number; entityNotified: boolean }> {
   assertVerifiedSuperadmin(actor, 'chargeback.review_return', now);
   const parsed = reviewReturnSchema.safeParse(raw);
-  if (!parsed.success) throw new ChargebackReviewError('INVALID', fieldsOf(parsed.error.issues));
+  if (!parsed.success) throw new ChargebackReviewError('INVALID', invalidRuleFields(parsed.error));
   const input = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'chargeback.review_return', now);

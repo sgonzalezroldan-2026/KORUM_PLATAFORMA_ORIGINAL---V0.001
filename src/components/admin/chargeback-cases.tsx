@@ -189,6 +189,13 @@ export async function ChargebackCases({ cases, locale, emptyKey }: { cases: Char
                   {t('claimFeeLine', { fee: formatCents(item.claimFeeCents, locale), vat: formatCents(item.claimFeeVatCents ?? 0, locale) })}
                 </p>
               ) : null}
+              {/* Con la tasa, el total que se reclama, como en la decisión y en la deuda (N107). */}
+              {item.outcome === 'CLAIMED_FROM_ENTITY' && item.claimedCents !== null && item.claimFeeCents !== null && item.claimFeeCents > 0 ? (
+                <p className="font-semibold" data-testid={`chargeback-claim-total-${item.id}`}>
+                  {t('claimTotalLine')}{' '}
+                  <CurrencyText cents={item.claimedCents + item.claimFeeCents + (item.claimFeeVatCents ?? 0)} className="font-corp font-bold tabular-nums" />
+                </p>
+              ) : null}
               {item.outcome === 'ASSUMED_BY_KORUM' && item.korumReason ? <p data-testid={`chargeback-korum-reason-line-${item.id}`}>{t('korumReasonLine', { reason: t(`korumReasons.${item.korumReason}`) })}</p> : null}
               {item.explanation ? <p className="whitespace-pre-line wrap-anywhere">{item.explanation}</p> : null}
               {item.claimableCents > 0 ? (

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { EntityDebtOrigin } from '@/generated/prisma/enums';
-import { DEBT_RECEIVABLE_ACCOUNT, oldestFirst, type DebtReceivableAccount } from './entity-debt-rules';
+import { allocateOldestFirst, DEBT_RECEIVABLE_ACCOUNT, oldestFirst, type DebtAllocation, type DebtReceivableAccount } from './entity-debt-rules';
 import type { JournalLine } from './ledger-accounts';
 import { assertSafeCents } from './money';
 
@@ -49,7 +49,7 @@ export interface PayableDebt {
 }
 
 export interface DebtPaymentAllocation {
-  allocations: { debtId: number; origin: EntityDebtOrigin; cents: number }[];
+  allocations: DebtAllocation[];
   appliedCents: number;
   excessCents: number;
 }
@@ -65,15 +65,8 @@ export function allocateDebtPayment(amountCents: number, debts: readonly Payable
   const shown = new Set(shownDebtIds);
   const chosen = (debt: PayableDebt) => (debtId === null ? shown.size === 0 || shown.has(debt.id) : debt.id === debtId);
   const live = oldestFirst(debts.filter((debt) => debt.outstandingCents > 0 && chosen(debt)));
-  const allocations: DebtPaymentAllocation['allocations'] = [];
-  let rest = amountCents;
-  for (const debt of live) {
-    if (rest <= 0) break;
-    const cents = Math.min(rest, debt.outstandingCents);
-    allocations.push({ debtId: debt.id, origin: debt.origin, cents });
-    rest -= cents;
-  }
-  return { allocations, appliedCents: amountCents - rest, excessCents: rest };
+  const { allocations, restCents } = allocateOldestFirst(amountCents, live);
+  return { allocations, appliedCents: amountCents - restCents, excessCents: restCents };
 }
 
 /** Lo que queda por pagar tras un pago, para decirlo antes de pagar («Con este pago saldáis…» o «Os quedarán X €»). */
@@ -136,4 +129,34 @@ export function debtPaymentChargebackLines(
   if (lossCents > 0) lines.push({ account: 'CHARGEBACK_LOSSES', direction: 'DEBIT', amountCents: lossCents, organizationId });
   lines.push({ account: 'PSP_CLEARING', direction: 'CREDIT', amountCents: input.amountCents, organizationId });
   return lines;
+}
+
+/** Con lo que sobraba ya devuelto, ¿cuánto retira el banco y cuánto de esa devolución pierde KORUM? Mismo criterio en los dos caminos (pregunta 25 a PAYCOMET). */
+export function chargebackSplit(payment: { amountCents: number; excessCents: number; excessRefundedAt: Date | null }, notifiedCents: number): { chargedBackCents: number; excessRefundedCents: number; lostRefundCents: number; excessPendingCents: number } {
+  const excessRefundedCents = payment.excessRefundedAt !== null ? payment.excessCents : 0;
+  // El banco puede retirar el pago entero (esa devolución la pierde KORUM) o solo lo que quedaba tras ella (no se pierde nada). Otro importe se revisa a mano.
+  const netOfRefund = excessRefundedCents > 0 && notifiedCents === payment.amountCents - excessRefundedCents;
+  return {
+    chargedBackCents: netOfRefund ? payment.amountCents - excessRefundedCents : payment.amountCents,
+    excessRefundedCents,
+    lostRefundCents: netOfRefund ? 0 : excessRefundedCents,
+    excessPendingCents: payment.excessCents - excessRefundedCents
+  };
+}
+
+export type DebtVatNoteKey = 'vatInvoice' | 'vatClaimInvoice' | 'vatClaim' | 'vatPenalty' | 'vatPendingBreachInvoice' | 'vatPendingClaimInvoice' | 'vatPendingInvoice';
+
+/**
+ * La nota del IVA de una deuda, en Liquidaciones y antes de pagarla: con su factura, se cita (`number`); sin factura, lo reclamado tras un contracargo no lleva IVA
+ * y una penalización tampoco; con la factura aún por emitir, se dice que llegará.
+ */
+export interface DebtVatNote {
+  key: DebtVatNoteKey;
+  number?: string;
+}
+
+export function debtVatNote(debt: { origin: EntityDebtOrigin; invoiced: boolean; invoiceNumber: string | null }): DebtVatNote {
+  if (debt.invoiceNumber) return { key: debt.origin === 'CHARGEBACK_CLAIM' ? 'vatClaimInvoice' : 'vatInvoice', number: debt.invoiceNumber };
+  if (!debt.invoiced) return { key: debt.origin === 'CHARGEBACK_CLAIM' ? 'vatClaim' : 'vatPenalty' };
+  return { key: debt.origin === 'BREACH' ? 'vatPendingBreachInvoice' : debt.origin === 'CHARGEBACK_CLAIM' ? 'vatPendingClaimInvoice' : 'vatPendingInvoice' };
 }

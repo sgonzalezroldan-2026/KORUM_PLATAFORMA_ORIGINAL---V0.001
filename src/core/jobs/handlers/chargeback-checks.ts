@@ -1,6 +1,7 @@
 import { getBalancesByOrganization } from '@/core/finance/ledger-balances';
-import { isRootDb, type Db } from '@/lib/db';
+import { readConsistently, type Db } from '@/lib/db';
 import { raiseAlert, resolveAlertsNotIn } from '../ops-alerts';
+import { ledgerBalanceOf } from './reconciliation-snapshot';
 
 /**
  * Conciliación diaria de los contracargos en revisión (Sprint 5.19b, auditoría financiera del sprint; Regla 02 §3). Por entidad, el libro mayor y los casos deben
@@ -27,7 +28,7 @@ async function readSnapshot(db: Db) {
     const debts = await tx.entityDebt.groupBy({ by: ['organizationId'], where: { origin: 'CHARGEBACK_CLAIM' }, _sum: { originalCents: true, outstandingCents: true } });
     return { balances, cases, debts };
   };
-  return isRootDb(db) ? db.$transaction((tx) => read(tx as unknown as Db), { isolationLevel: 'RepeatableRead', maxWait: 10_000, timeout: 30_000 }) : read(db);
+  return readConsistently(db, read);
 }
 
 export async function checkChargebackCases(db: Db, now: Date): Promise<number> {
@@ -43,9 +44,7 @@ export async function checkChargebackCases(db: Db, now: Date): Promise<number> {
   }
   const wrong: string[] = [];
   for (const organizationId of new Set([...balances.keys(), ...byCases.keys(), ...debtOf.keys()])) {
-    const accounts = balances.get(organizationId) ?? [];
-    const ledgerOf = (account: string) => accounts.find((row) => row.account === account)?.balanceCents ?? 0;
-    const inLedger = { inReview: ledgerOf('CHARGEBACKS_IN_REVIEW'), claimed: ledgerOf('ORG_CLAIMS_RECEIVABLE') };
+    const inLedger = { inReview: ledgerBalanceOf(balances, organizationId, 'CHARGEBACKS_IN_REVIEW'), claimed: ledgerBalanceOf(balances, organizationId, 'ORG_CLAIMS_RECEIVABLE') };
     const inCases = byCases.get(organizationId) ?? { inReview: 0, claimed: 0 };
     const inDebts = debtOf.get(organizationId) ?? { original: 0, outstanding: 0 };
     if (inLedger.inReview === inCases.inReview && inLedger.claimed === inDebts.outstanding && inCases.claimed === inDebts.original) continue;

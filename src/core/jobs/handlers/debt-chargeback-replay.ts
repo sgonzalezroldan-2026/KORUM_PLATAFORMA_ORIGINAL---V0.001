@@ -67,6 +67,8 @@ async function replayPage(
         async (tx) => {
           const claim = await tx.webhookEvent.updateMany({ where: { id: event.id, status: 'FAILED' }, data: { status: 'PROCESSED', processedAt: now, errorMessage: null, attempts: { increment: 1 } } });
           if (claim.count === 0) return false;
+          // Sin `invoicing`: solo llega aquí lo que quedaba de un pago tras devolver lo que sobró, y eso nunca factura (un pago de un servicio, que sí factura, o se
+          // aplica entero o se devuelve entero). Si esto se reutiliza para otros avisos, hay que pasárselo (N110).
           await applyPaymentNotification(tx, notification, now);
           return true;
         },

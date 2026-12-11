@@ -1,5 +1,5 @@
 import { planPayoutSplits, type SplitCandidate } from '@/core/finance/campaign-window';
-import type { CampaignPayoutRejection, PayoutFigures } from '@/core/payouts/campaign-payout-rules';
+import { takenWholeBy, type CampaignPayoutRejection, type PayoutFigures } from '@/core/payouts/campaign-payout-rules';
 import type { Db } from '@/lib/db';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
@@ -46,13 +46,10 @@ export async function payoutBlockers(
   const figures = options.figures ?? (await payoutFiguresWithCharge(tx, initiative, options.now)).figures;
   const { netPaidCents } = figures;
   // Si ese cargo se lo lleva todo, la venta la cierra la plataforma sola (decisión 184): no hace falta la cuenta ni los documentos, porque no sale dinero.
-  if (netPaidCents === 0 && figures.debt.collectedCents === 0 && figures.entityCharge.totalCents > 0) {
-    blockers.push('CHARGE_TAKES_ALL');
-    return blockers;
-  }
   // Y lo mismo si es la deuda de la entidad con KORUM la que se lleva lo que queda (decisión 191).
-  if (netPaidCents === 0 && figures.debt.collectedCents > 0) {
-    blockers.push('DEBT_TAKES_ALL');
+  const takenBy = takenWholeBy(figures);
+  if (takenBy) {
+    blockers.push(takenBy === 'CHARGE' ? 'CHARGE_TAKES_ALL' : 'DEBT_TAKES_ALL');
     return blockers;
   }
   if (organization.kybStatus !== 'VERIFIED' || organization.archivedAt) blockers.push('KYB_NOT_VERIFIED');

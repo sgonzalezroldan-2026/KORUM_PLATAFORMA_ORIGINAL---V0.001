@@ -452,7 +452,7 @@ export function entityArguments(slug: string): Record<string, unknown[]> {
     setSponsorThanksAction: [slug, { enabled: true }],
     requestFundPayoutAction: [slug, { purpose: 'Destino escrito por la entidad A para un dinero que no es suyo.' }],
     // Sprint 5.20c2: pagar la deuda de otra entidad, pedir que se le descuente entera y confirmar en el simulador un pago suyo.
-    payDebtAction: [slug, 'es', { debtId: null, amountCents: 500, method: 'CARD' }],
+    payDebtAction: [slug, 'es', { debtId: null, amountCents: 500, method: 'CARD', shownDebtIds: [1] }],
     setDebtFullDeductionAction: [slug, { on: true }],
     // Sprint 5.20c4: hacer una aportación voluntaria a KORUM en nombre de otra entidad.
     payKorumAction: [slug, 'es', { purpose: 'VOLUNTARY', amountCents: 500, method: 'CARD' }],

@@ -2,6 +2,7 @@ import { exitBalanceIsClear, exitIsCancellable, type ExitBalance, type Suspensio
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
+import { hasUnsettledOverdueDebt } from '@/repositories/entity-standing';
 import { authorizeTenant, type SessionActor } from '@/repositories/tenant-guard';
 import { entityHasPendingMoney, loadExitBalance } from './exit-balance';
 
@@ -47,7 +48,8 @@ export interface EntityStandingView {
   hasOverdueDebt: boolean;
   /**
    * Lo que la entidad tiene pendiente con KORUM (Sprint 5.20c3b, decisiones 197 y 216): con una baja abierta, siempre; sin ella, solo si se pide (`withBalance`,
-   * la sección «Dejar KORUM» de los ajustes, que lo enseña antes de pedirla). `null` si no se ha leído.
+   * la sección «Dejar KORUM» de los ajustes, que lo enseña antes de pedirla). `null` si no se ha leído: también con `skipBalance`, en una página que no lo enseña
+   * (el aviso fijo del panel ya lo lee en cada página, N91).
    */
   balance: ExitBalance | null;
   /** Con una baja abierta y nada pendiente ni en marcha, se puede descargar el certificado de saldo cero (decisión 217): la misma regla que su ruta. */
@@ -60,7 +62,14 @@ export interface EntityStandingView {
   pendingMoney: boolean;
 }
 
-export async function loadEntityStandingView(db: Db, organizationId: string, now: Date = new Date(), options: { withBalance?: boolean } = {}): Promise<EntityStandingView> {
+export interface StandingViewOptions {
+  /** Leer lo pendiente aunque no haya baja abierta (la sección «Dejar KORUM» de los ajustes). */
+  withBalance?: boolean;
+  /** No leer lo pendiente ni el certificado aunque haya baja: la página no los enseña (N91). Sin baja no cambia nada. */
+  skipBalance?: boolean;
+}
+
+export async function loadEntityStandingView(db: Db, organizationId: string, now: Date = new Date(), options: StandingViewOptions = {}): Promise<EntityStandingView> {
   const [suspensions, exit, overdueDebts] = await Promise.all([
     db.organizationSuspension.findMany({
       where: { organizationId, liftedAt: null },
@@ -80,9 +89,9 @@ export async function loadEntityStandingView(db: Db, organizationId: string, now
       where: { organizationId, status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } },
       select: { id: true, origin: true, status: true, requestedAt: true, closureReason: true, closureShortNotice: true, closureEffectiveAt: true, downloadEndsAt: true, operationalAt: true }
     }),
-    db.entityDebt.count({ where: { organizationId, settledAt: null, dueAt: { lt: now } } })
+    hasUnsettledOverdueDebt(db, organizationId, now)
   ]);
-  const balance = exit !== null || options.withBalance === true ? await loadExitBalance(db, organizationId, now) : null;
+  const balance = options.skipBalance !== true && (exit !== null || options.withBalance === true) ? await loadExitBalance(db, organizationId, now) : null;
   // La regla de `zeroBalanceCertificateAvailable` (la de la ruta del certificado), con la baja ya leída: a 0 y sin nada en marcha ni dinero por mover.
   const clear = exit !== null && balance !== null && exitBalanceIsClear(balance);
   const pendingMoney = clear && (await entityHasPendingMoney(db, organizationId, now));
@@ -114,7 +123,7 @@ export async function loadEntityStandingView(db: Db, organizationId: string, now
           operational: exit.status === 'WINDING_DOWN' && exit.operationalAt !== null
         }
       : null,
-    hasOverdueDebt: overdueDebts > 0,
+    hasOverdueDebt: overdueDebts,
     balance,
     certificateAvailable,
     pendingMoney
@@ -122,7 +131,7 @@ export async function loadEntityStandingView(db: Db, organizationId: string, now
 }
 
 /** Para el panel: solo quien firma por la entidad (o el Super-Admin, con su registro), con la guardia de siempre. */
-export async function loadEntityStandingForPanel(db: KorumPrismaClient, actor: SessionActor, organizationId: string, options: { withBalance?: boolean } = {}): Promise<EntityStandingView> {
+export async function loadEntityStandingForPanel(db: KorumPrismaClient, actor: SessionActor, organizationId: string, options: StandingViewOptions = {}): Promise<EntityStandingView> {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'entity.standing_view', targetType: 'Organization', targetId: organizationId });
   return loadEntityStandingView(db, organizationId, new Date(), options);
 }

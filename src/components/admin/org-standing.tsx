@@ -4,6 +4,7 @@ import { useFormatter } from 'next-intl';
 import { useId, useState } from 'react';
 import { decideSuspendedFundsAction, liftSuspensionAction, releaseSuspendedFundAction } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
 import { CurrencyText } from '@/components/ui/currency-text';
+import { operationalPhase } from '@/core/entity/standing-rules';
 import type { OrgStandingView, PendingFundsRow } from '@/services/admin/org-standing-data';
 import { ActionOutcome, FIELD, OUTLINE, PRIMARY, useEntityAction } from './entity-action';
 import { BlockedCopyForm, CancelClosureButton, ClosureForm, SuspendForm } from './org-standing-forms';
@@ -14,7 +15,7 @@ import { BlockedCopyForm, CancelClosureButton, ClosureForm, SuspendForm } from '
  * los contracargos, otra cosa sin ellos (Sprint 5.20c3c, N89), la suspensión o nada (avanza en la próxima pasada).
  */
 const operationalKey = (exit: NonNullable<OrgStandingView['exit']>, entitySuspended: boolean) =>
-  exit.debtCents > 0 || exit.openCases > 0 ? 'OPERATIONAL' : !exit.clear ? 'OPERATIONAL_WAITING' : exit.origin === 'ENTITY' && entitySuspended ? 'OPERATIONAL_CLEAR_SUSPENDED' : 'OPERATIONAL_CLEAR';
+  operationalPhase({ needsAcknowledgement: exit.debtCents > 0 || exit.openCases > 0, clear: exit.clear, origin: exit.origin, entitySuspended });
 
 /**
  * Bloque «Suspensión y cierre» de la ficha 360º (Sprint 5.10d; condiciones para entidades §15.2). Enseña lo que está activo (con el motivo, los hechos y si la

@@ -1,12 +1,11 @@
 'use client';
 
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cancelVoucherSaleAction, changeVoucherDatesAction, type VoucherSaleResult } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/taquilla/actions';
 import { FormAlert, primaryButton, secondaryButton } from '@/components/auth/auth-ui';
-import { formatCents } from '@/core/finance/money';
+import { useMoney } from '@/components/portal/use-money';
 import { useRouter } from '@/i18n/navigation';
-import { isLocale } from '@/i18n/routing';
 import type { VoucherSaleView } from '@/repositories/gate-admin.repository';
 import type { EntityChargeWarning } from '@/services/payments/entity-charge-estimate';
 
@@ -40,8 +39,7 @@ interface PanelProps {
 export function VoucherSalePanel({ orgSlug, saleId, ticketsSold, sale, canAct, chargeWarning }: PanelProps) {
   const t = useTranslations('panel.gate.vouchers');
   const format = useFormatter();
-  const locale = useLocale();
-  const money = (cents: number) => formatCents(cents, isLocale(locale) ? locale : 'es');
+  const money = useMoney();
   const router = useRouter();
   const closeId = useId();
   const validId = useId();

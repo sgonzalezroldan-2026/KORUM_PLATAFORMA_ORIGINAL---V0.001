@@ -185,8 +185,7 @@ export interface DossierInitiativeView {
   /** Las 4 líneas públicas (Regla 02 §1), solo en campañas de presupuesto. `'mismatch'`: las cifras guardadas no cuadran con la meta, y el PDF lo dice. */
   breakdown: { line1Cents: number; line2Cents: number; line3Cents: number; line4Cents: number } | 'mismatch' | null;
   /**
-   * Aportaciones por tipo y estado. En el expediente de la entidad el Auto-Impulso cuenta como una aportación más (Regla 02 §7). Dos estados no son de la
-   * base: `MOVED`, el de un patrocinio cobrado en esta campaña cuyo dinero pasó a la bolsa del comercio (lo que de ella se coloca aquí va en `sponsorAllocations`); y
+   * Aportaciones por tipo y estado. Dos estados no son de la base: `MOVED`, el de un patrocinio cobrado en esta campaña cuyo dinero pasó a la bolsa del comercio (lo que de ella se coloca aquí va en `sponsorAllocations`); y
    * `POOL`, el de un patrocinio que es una bolsa Matching 2x (su dinero entra en la hucha al emparejar donaciones y ya figura en la línea de la bolsa), y
    * `POOL_PARTLY_MOVED` si además parte de esa bolsa ya se llevó a la bolsa del comercio o a otra campaña.
    * Y dos más: `CHARGEBACK_AFTER_PAYOUT` y `REFUNDED_AFTER_PAYOUT`, los de una aportación contracargada o devuelta con la campaña ya liquidada (su dinero
@@ -217,7 +216,7 @@ export interface DossierContributionView {
   createdAt: Date;
   fiscalYear: number;
   /** Quién paga, sin identificarla: una cuenta (o una ya suprimida), una persona invitada, un comercio (con su nombre) o KORUM (Auto-Impulso). */
-  payer: { kind: 'account' | 'erasedAccount' | 'guest' | 'korum' | 'matching' } | { kind: 'sponsor'; name: string };
+  payer: { kind: 'account' | 'erasedAccount' | 'guest' | 'matching' } | { kind: 'sponsor'; name: string };
   wantsTaxCertificate: boolean;
   ticketQuantity: number | null;
   amountCents: number;

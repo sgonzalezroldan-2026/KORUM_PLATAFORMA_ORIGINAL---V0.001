@@ -152,6 +152,8 @@ test('contracargo de algo ya liquidado → en revisión sin descontar nada → p
   await server(result).toContainText('Se reclama a la entidad');
   await expect(result).toContainText(EXPLANATION);
   await expect(admin.getByTestId('chargebacks-resolved')).toContainText(reference);
+  // Con la tasa de PAYCOMET, la tarjeta del cerrado dice también el total reclamado (N107).
+  if (feeCents > 0) await expect(admin.getByTestId(`chargeback-claim-total-${caseId}`)).toContainText(new RegExp(euros(claimedOf(feeCents))));
   await checkPage(admin, isMobile);
 
   // --- En el libro mayor: lo que llegó a la campaña (con la tasa del caso y su IVA, si la tiene) es deuda de la entidad y el resto, pérdida de KORUM; nada sigue en revisión ---

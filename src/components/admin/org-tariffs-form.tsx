@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { saveTariffsAction } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
 import { TARIFF_LIMITS, type TariffValues } from '@/core/admin/org-360-rules';
-import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { formatCents, parseCentsInRange } from '@/core/finance/money';
 import { digitalFeeShortfall } from '@/core/finance/pricing-health';
 import { isLocale } from '@/i18n/routing';
 import { ActionOutcome, FIELD, PRIMARY, useEntityAction } from './entity-action';
@@ -41,13 +41,7 @@ const textsOf = (values: TariffValues, decimal: ',' | '.'): Texts => Object.from
 
 /** Lee lo escrito: un entero ≥ 0 dentro de su rango, o `null` si es imposible (decimales de más, negativo, no numérico, demasiado grande). */
 export function parseTariffText(text: string, locale: 'es' | 'ca' | 'en', max: number): number | null {
-  try {
-    const value = parseEurosToCents(text.replace('%', ''), locale);
-    return value >= 0 && value <= max ? value : null;
-  } catch (error) {
-    if (error instanceof MoneyParseError) return null;
-    throw error;
-  }
+  return parseCentsInRange(text.replace('%', ''), locale, 0, max);
 }
 
 /**

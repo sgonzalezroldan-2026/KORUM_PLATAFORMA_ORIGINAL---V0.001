@@ -1,3 +1,4 @@
+import { invalidRuleFields } from '@/core/admin/global-rules';
 import { breachAmountAllowed, breachDebtLines, breachDebtSchema, breachKindFor, exemptMisuseCapCents, imposedForCapCents } from '@/core/finance/entity-breach-debt-rules';
 import { debtReference } from '@/core/finance/entity-debt-rules';
 import { postJournal } from '@/core/finance/ledger.service';
@@ -191,7 +192,7 @@ export async function imposeBreachDebt(
 ): Promise<BreachDebtOutcome> {
   assertVerifiedSuperadmin(actor, 'debt.breach', now);
   const parsed = breachDebtSchema.safeParse(raw);
-  if (!parsed.success) throw new BreachDebtError('INVALID', [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'form')))]);
+  if (!parsed.success) throw new BreachDebtError('INVALID', invalidRuleFields(parsed.error));
   const input = parsed.data;
   // Cada motivo, su tipo (decisión 214): no lo elige nadie, sale del motivo.
   const kind = breachKindFor(input.reason);

@@ -4,14 +4,15 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useId, useRef, useState, useTransition } from 'react';
 import { acknowledgePricingAlertAction } from '@/app/[locale]/(superadmin)/admin/reglas/actions';
 import type { EntityActionResult } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
+import { ADMIN_NOTE_MIN, KYB_NOTE_MAX } from '@/core/admin/org-360-rules';
 import { pricingMessageValues } from '@/core/finance/pricing-alert-format';
 import type { ReviewedPricingAlert } from '@/core/finance/pricing-health';
 import type { MoneyLocale } from '@/core/finance/money';
 import { useToast } from '@/components/ui/toast-provider';
 import { Link, useRouter } from '@/i18n/navigation';
+import { ReauthLink } from './reauth-link';
 import { focusLater } from './rules-action';
-import { isLocale, type Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
+import { isLocale } from '@/i18n/routing';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
 /** Un aviso con una marca si sale de valores aún sin guardar (no se puede aceptar: la aceptación se compara con las reglas guardadas). */
@@ -20,8 +21,6 @@ export type PricingAlertItem = ReviewedPricingAlert & { unsaved?: boolean };
 const BUTTON = 'min-h-11 rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy hover:bg-varsity-navy/5 disabled:opacity-60';
 /** Identificador estable del aviso en la página: el foco vuelve a él cuando se acepta (los botones desaparecen). */
 const alertDomId = (alert: Pick<PricingAlertItem, 'code' | 'source'>) => `pricing-alert-${alert.code}${alert.source ? `-${alert.source}` : ''}`;
-const NOTE_MIN = 10;
-const NOTE_MAX = 600;
 
 /**
  * Avisos de las reglas de precio (skill korum-tco-calculator §2.1): cada uno con la cifra concreta, en lenguaje llano y con texto además del icono. Ninguno bloquea
@@ -77,7 +76,6 @@ export function PricingHealthPanel({ alerts, onAdjust, emptyText }: { alerts: Pr
 function AlertActions({ alert, onAdjust }: { alert: PricingAlertItem; onAdjust?: (settingKey: string) => void }) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('admin.pricingHealth');
-  const locale = useLocale() as Locale;
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
@@ -92,7 +90,7 @@ function AlertActions({ alert, onAdjust }: { alert: PricingAlertItem; onAdjust?:
   const noteInvalid = result?.status === 'REJECTED' && result.fields.includes('note');
 
   const submit = () => {
-    if (trimmed.length < NOTE_MIN) {
+    if (trimmed.length < ADMIN_NOTE_MIN) {
       setResult({ status: 'REJECTED', reason: 'INVALID', fields: ['note'] });
       document.getElementById(noteId)?.focus();
       return;
@@ -158,12 +156,12 @@ function AlertActions({ alert, onAdjust }: { alert: PricingAlertItem; onAdjust?:
             {t('acceptWarning')}
           </p>
           <p id={`${noteId}-hint`} className="text-sm text-ink-soft">
-            {t('noteHint', { min: NOTE_MIN, max: NOTE_MAX })}
+            {t('noteHint', { min: ADMIN_NOTE_MIN, max: KYB_NOTE_MAX })}
           </p>
           <textarea
             id={noteId}
             value={note}
-            maxLength={NOTE_MAX}
+            maxLength={KYB_NOTE_MAX}
             rows={3}
             onChange={(event) => setNote(event.target.value)}
             aria-invalid={noteInvalid}
@@ -173,7 +171,7 @@ function AlertActions({ alert, onAdjust }: { alert: PricingAlertItem; onAdjust?:
           />
           {noteInvalid ? (
             <p id={`${noteId}-error`} role="alert" className="text-sm font-semibold text-red-900">
-              {t('noteError', { min: NOTE_MIN })}
+              {t('noteError', { min: ADMIN_NOTE_MIN })}
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
@@ -205,9 +203,9 @@ function AlertActions({ alert, onAdjust }: { alert: PricingAlertItem; onAdjust?:
           {result.status === 'REAUTH_REQUIRED' ? (
             <>
               {' '}
-              <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin') } }} className="inline-flex min-h-11 items-center underline">
+              <ReauthLink next="/admin">
                 {t('reauthLink')}
-              </Link>
+              </ReauthLink>
             </>
           ) : null}
         </p>

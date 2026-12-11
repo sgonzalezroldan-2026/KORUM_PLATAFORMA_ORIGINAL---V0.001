@@ -12,7 +12,7 @@ import { formatCents } from '@/core/finance/money';
 import { paginatePdfLines, renderLinesPdf, wrapPdfText, type PdfLine } from '@/core/pdf/text-pdf';
 import { ContributionStatus, ContributionType, InitiativeFormat, LedgerAccount, LedgerJournalKind, OutboxStatus, PaymentMethod, PayoutDestination, PayoutSplitStatus, PayoutStatus, WebhookStatus } from '@/generated/prisma/enums';
 import { requestIsFromOwnSite } from '@/lib/dossier/own-site';
-import { entityContributionTypeOf, entityKindOf, groupEntityMovements, spainDayOf, type EntityEntry } from '@/services/dossier/dossier-kinds';
+import { entityKindOf, groupEntityMovements, spainDayOf, type EntityEntry } from '@/services/dossier/dossier-kinds';
 import { catalogDossierTexts } from '../support/dossier-texts';
 
 /**
@@ -456,18 +456,13 @@ describe('QA-SEC13 · el documento: páginas numeradas con su referencia y ning�
   });
 });
 
-describe('QA-SEC13 · el Auto-Impulso no se distingue en el expediente de la entidad, tampoco cuando KORUM lo recupera', () => {
-  it('su asiento es una donación más y su devolución a KORUM, una devolución más', () => {
-    expect(entityKindOf('SELF_BOOST_INJECTION', null, 'BUDGET')).toBe('PAYIN_DONATION');
-    expect(entityKindOf('REVERSAL', 'SELF_BOOST_INJECTION', 'BUDGET')).toBe('ESCROW_REFUND_DONOR');
-    expect(entityKindOf('REVERSAL', 'MATCHING_RELEASE', 'BUDGET')).toBe('MATCHING_UNDONE');
-    expect(entityKindOf('REVERSAL', 'PAYOUT_APPROVAL', 'BUDGET')).toBe('REVERSAL');
-    expect(entityKindOf('PAYIN_DONATION', null, 'BUDGET')).toBe('PAYIN_DONATION');
-    // En una taquilla no hay donaciones: «una donación» solo podría ser de KORUM. Cuenta como una entrada más.
-    expect(entityKindOf('SELF_BOOST_INJECTION', null, 'TICKETING')).toBe('PAYIN_TICKET');
-    expect(entityKindOf('REVERSAL', 'SELF_BOOST_INJECTION', 'TICKETING')).toBe('ESCROW_REFUND_DONOR');
-    expect([entityContributionTypeOf('SELF_BOOST', 'BUDGET'), entityContributionTypeOf('SELF_BOOST', 'TICKETING'), entityContributionTypeOf('TICKET', 'TICKETING')]).toEqual(['DONATION', 'TICKET', 'TICKET']);
-    for (const format of ['BUDGET', 'TICKETING']) for (const kind of Object.values(LedgerJournalKind)) expect(entityKindOf(kind, null, format)).not.toBe('SELF_BOOST_INJECTION');
+describe('QA-SEC13 · el expediente de la entidad nombra sus movimientos y los suma por tipo', () => {
+  it('cada asiento va con su nombre del libro, salvo la anulación de lo que añadió la bolsa Matching 2x', () => {
+    expect(entityKindOf('REVERSAL', 'MATCHING_RELEASE')).toBe('MATCHING_UNDONE');
+    expect(entityKindOf('REVERSAL', 'PAYOUT_APPROVAL')).toBe('REVERSAL');
+    expect(entityKindOf('PAYIN_DONATION', null)).toBe('PAYIN_DONATION');
+    expect(entityKindOf('PAYIN_TICKET', null)).toBe('PAYIN_TICKET');
+    for (const kind of Object.values(LedgerJournalKind)) expect(entityKindOf(kind, null)).toBe(kind);
   });
 
   it('lo que sale de aportaciones va en una sola fila por tipo para toda la campaña, y los totales no cambian', () => {
@@ -545,7 +540,7 @@ describe('QA-SEC13 · el Auto-Impulso no se distingue en el expediente de la ent
       ...donations.map(([iso, cents]) => entry('PAYIN_DONATION', 'CREDIT', iso, cents)),
       ...donations.slice(1).map(([iso, cents]) => entry('MATCHING_RELEASE', 'CREDIT', iso, cents)),
       // Una de las emparejadas se devuelve: la bolsa deja de añadir lo suyo (en el libro, un contra-asiento de la liberación).
-      entry(entityKindOf('REVERSAL', 'MATCHING_RELEASE', 'BUDGET'), 'DEBIT', '2026-10-06T10:00:00Z', 900),
+      entry(entityKindOf('REVERSAL', 'MATCHING_RELEASE'), 'DEBIT', '2026-10-06T10:00:00Z', 900),
       entry('ESCROW_REFUND_DONOR', 'DEBIT', '2026-10-06T10:00:00Z', 900)
     ]);
     expect(movements.find((row) => row.kind === 'PAYIN_DONATION')).toMatchObject({ count: 4, totalCents: 5_400 });
@@ -572,7 +567,7 @@ describe('QA-SEC13 · el Auto-Impulso no se distingue en el expediente de la ent
 
   it('las filas de la bolsa Matching no llevan días: con dos devoluciones en dos días y una sola emparejada, no se sabe cuál fue cuál, ni por el orden de las filas', () => {
     const entry = (kind: string, iso: string, amountCents: number): EntityEntry => ({ occurredAt: at(iso), kind, account: 'INITIATIVE_ESCROW', direction: 'DEBIT', amountCents });
-    const undone = entityKindOf('REVERSAL', 'MATCHING_RELEASE', 'BUDGET');
+    const undone = entityKindOf('REVERSAL', 'MATCHING_RELEASE');
     // La devolución emparejada (20,00 €), el día 6 o el día 9: el resultado tiene que ser el mismo.
     const rowsWith = (matchedDay: string) => groupEntityMovements([entry('ESCROW_REFUND_DONOR', '2026-10-06T10:00:00Z', matchedDay === '06' ? 2_000 : 2_500), entry('ESCROW_REFUND_DONOR', '2026-10-09T10:00:00Z', matchedDay === '06' ? 2_500 : 2_000), entry(undone, `2026-10-${matchedDay}T10:00:00Z`, 2_000)]);
     expect(rowsWith('06')).toEqual(rowsWith('09'));

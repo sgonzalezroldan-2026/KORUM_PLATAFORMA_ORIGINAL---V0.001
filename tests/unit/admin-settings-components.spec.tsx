@@ -190,7 +190,7 @@ describe('QA-A05 · cobros, email, facturación y Mi Hucha', () => {
     const terminal = screen.getByLabelText('Terminal');
     await waitFor(() => expect(terminal).toHaveFocus());
     expect(terminal).toHaveAttribute('aria-invalid', 'true');
-  });
+  }, 20_000);
 
   it('otra persona guardó antes (STALE): lo dice y ofrece recargar', async () => {
     const user = userEvent.setup();

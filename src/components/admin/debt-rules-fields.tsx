@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { DEBT_RULE_LIMITS, type DebtRules } from '@/core/finance/entity-debt-rules';
-import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { formatCents, parseCentsInRange } from '@/core/finance/money';
 import type { Locale } from '@/i18n/routing';
 import { FIELD } from './entity-action';
 import { toInputText } from './global-rules-model';
@@ -12,10 +12,10 @@ import { toInputText } from './global-rules-model';
  * Los cinco umbrales de las deudas, con su lectura y sus comprobaciones (las mismas que el esquema y la base): los usan el módulo del motor de reglas (Sprint
  * 5.20c) y el de la ficha 360º de cada entidad (Sprint 5.20c2b, decisión 209), que además deja los cinco vacíos para seguir los generales.
  */
-export type DebtRuleKey = keyof DebtRules;
+type DebtRuleKey = keyof DebtRules;
 type Kind = 'days' | 'euros' | 'pct';
 
-export const DEBT_RULE_FIELDS: ReadonlyArray<{ key: DebtRuleKey; kind: Kind }> = [
+const DEBT_RULE_FIELDS: ReadonlyArray<{ key: DebtRuleKey; kind: Kind }> = [
   { key: 'termDays', kind: 'days' },
   { key: 'fullCollectionDays', kind: 'days' },
   { key: 'smallCents', kind: 'euros' },
@@ -60,18 +60,9 @@ export function useDebtRulesFields(current: DebtRules | null, locale: Locale): D
 
   const parse = (key: DebtRuleKey, kind: Kind): number | null => {
     const text = texts[key].trim();
-    let value: number;
-    if (kind === 'days') {
-      if (!/^\d{1,4}$/.test(text)) return null;
-      value = Number(text);
-    } else {
-      try {
-        value = parseEurosToCents(text.replace('%', '').replace('€', '').trim(), locale);
-      } catch (error) {
-        if (error instanceof MoneyParseError) return null;
-        throw error;
-      }
-    }
+    if (kind !== 'days') return parseCentsInRange(text.replace('%', '').replace('€', '').trim(), locale, MIN[key], MAX[key]);
+    if (!/^\d{1,4}$/.test(text)) return null;
+    const value = Number(text);
     return value >= MIN[key] && value <= MAX[key] ? value : null;
   };
   const parsed = Object.fromEntries(DEBT_RULE_FIELDS.map(({ key, kind }) => [key, parse(key, kind)])) as Record<DebtRuleKey, number | null>;

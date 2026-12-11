@@ -6575,11 +6575,10 @@
       "sourcesTotal": "Total of the 6 sources",
       "cost": {
         "gateway": "Payment gateway cost absorbed (what KORUM covers and, where published with the VAT included, the VAT on the line it withholds)",
-        "autoBoost": "Auto-Boost contributed to the piggy bank (previous system)",
         "chargebacks": "Chargebacks absorbed",
         "refundFees": "PAYCOMET cost of refunding",
         "debtWriteOffs": "Organisation debts written off",
-        "sunk": "Auto-Boost, chargebacks, refund costs and organisation debts written off, already booked on open campaigns"
+        "sunk": "Chargebacks, refund costs and organisation debts written off, already booked on open campaigns"
       },
       "notProjected": "Not projected",
       "net": "Net revenue",
@@ -7074,11 +7073,11 @@
       "analysisProfitable": "Profitable Auto-Boost!",
       "missing": "Missing to reach 100%",
       "netAt100": "KORUM net when the goal is completed (excl. VAT)",
+      "netReal": "KORUM actual net (excl. VAT)",
+      "netRealNote": "This initiative will no longer be completed: this is what is already booked in the ledger.",
       "assumedGatewayVat": "Of that net, VAT on the PAYCOMET line borne by KORUM (does not raise the alert)",
       "returnAfterBoost": "Return if the gap is discounted",
       "returnHint": "The return counts, excluding VAT, what has already been collected plus the bracket fee reduced by the gap and the maintenance that are settled at closing, minus the gateway KORUM covers and, where published with the VAT included, the VAT on the gateway line, which KORUM bears. It counts nothing projected and not the sponsorship fee already collected, which KORUM keeps whether or not there is a discount.",
-      "previousTitle": "Auto-Boosts contributed to the piggy bank (previous system)",
-      "previousItem": "{amount} on {date}",
       "reauthLink": "Verify my identity again",
       "boost": {
         "title": "KORUM Auto-Boost",
@@ -8110,7 +8109,7 @@
       "replyHint": "Between {min} and {max} characters. The person gets an email notice without the text and reads it in their account or panel.",
       "statusLabel": "Status",
       "statusKeep": "Do not change the status",
-      "statusAuto": "Move to “in progress” when answering",
+      "statusAuto": "“In progress” on reply",
       "statusTo": {
         "IN_PROGRESS": "Move to “in progress”",
         "RESOLVED": "Mark as resolved"
@@ -8935,7 +8934,13 @@
       "openTitle": "Open ({count})",
       "openHint": "Oldest first. Close them once the dispute is decided.",
       "resolvedTitle": "Closed",
-      "resolvedHint": "The latest 100, newest first.",
+      "resolvedHint": "Newest first, 20 at a time.",
+      "resolvedPages": {
+        "label": "Pages of closed chargebacks",
+        "newer": "← Newer",
+        "older": "Older →",
+        "current": "Page {page}"
+      },
       "emptyOpen": "There are no chargebacks under review.",
       "emptyResolved": "No case has been closed yet.",
       "kinds": {
@@ -8966,6 +8971,7 @@
       },
       "claimedLine": "Reason: {reason}. Claimed:",
       "claimFeeLine": "PAYCOMET fee claimed: {fee} + {vat} VAT, with its invoice.",
+      "claimTotalLine": "Total claimed from the organisation:",
       "korumReasonLine": "Why KORUM bears it: {reason}.",
       "reasons": {
         "EVENT_NOT_HELD": "The event did not take place or was very different from what was announced",
@@ -11845,7 +11851,6 @@
         "refund_notice_repeated": "Repeated refund notice, to be reviewed by hand"
       },
       "selfboost": {
-        "executed": "KORUM Auto-Boost paid into the piggy bank (previous system)",
         "armed": "KORUM Auto-Boost armed (KORUM only)",
         "disarmed": "KORUM Auto-Boost disarmed (KORUM only)",
         "applied": "KORUM completed the goal with a commercial discount on its commission (Auto-Boost)",
@@ -12245,7 +12250,6 @@
         "account": "a registered account",
         "guest": "a guest, with no account",
         "sponsor": "the business {name}",
-        "korum": "the KORUM platform (Auto-Boost)",
         "erasedAccount": "a now-deleted account",
         "matching": "a business’s Matching 2x pool (charged earlier with its sponsorship)"
       },

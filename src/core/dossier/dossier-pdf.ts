@@ -1,3 +1,4 @@
+import { entityChargeReference } from '@/core/finance/entity-debt-rules';
 import type { MoneyLocale } from '@/core/finance/money';
 import { renderLinesPdf, type PdfLine } from '@/core/pdf/text-pdf';
 import type { DossierEntityCharge, DossierActor, DossierAuditRow, DossierData, DossierInitiativeView, DossierJournal, DossierPayoutView, DossierSignature } from './dossier-model';
@@ -150,7 +151,7 @@ function entityChargeSection(sheet: Sheet, charge: DossierEntityCharge) {
   const { t } = sheet.texts;
   sheet.heading(t('sections.entityCharge'));
   sheet.intro(t('entityChargeIntro'));
-  sheet.row('labels.entityChargeReference', `CD-${charge.id}`);
+  sheet.row('labels.entityChargeReference', entityChargeReference(charge.id));
   sheet.row('labels.entityChargeCreatedAt', sheet.moment(charge.createdAt));
   sheet.row('labels.entityChargeRefunds', String(charge.refunds));
   sheet.row('labels.entityChargeTotal', sheet.money(charge.totalCents));

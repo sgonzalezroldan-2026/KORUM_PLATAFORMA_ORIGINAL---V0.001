@@ -1,9 +1,9 @@
 import { getTranslations } from 'next-intl/server';
-import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { renderFundReceiptPdf } from '@/core/sponsors/activity-fund-receipt';
 import { isLocale } from '@/i18n/routing';
 import { getSessionActor } from '@/lib/auth/session';
+import { noStoreJson, privatePdfResponse } from '@/lib/http/private-response';
 import { getPrisma } from '@/lib/prisma';
 import { fundPayoutOwner, loadFundReceiptRows } from '@/repositories/activity-fund.repository';
 import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
@@ -17,26 +17,25 @@ import { recordAudit, recordCrossTenantAttempt, recordMissingResourceProbe, Tena
 
 const query = z.object({ id: z.coerce.number().int().positive().max(2_147_483_647), org: z.string().min(1).max(80), lang: z.string().refine(isLocale) });
 
-const json = (body: Record<string, unknown>, status: number) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const actor = await getSessionActor();
   // Solo desde el propio panel (o escribiendo la dirección): un enlace puesto en otra web, o en otro subdominio, no puede forzar la descarga ni dejar
   // su fila en la auditoría a nombre de la persona. Sin la cabecera (navegadores antiguos) se admite: la sesión sigue siendo obligatoria.
   const site = request.headers.get('sec-fetch-site');
-  if (site !== null && site !== 'same-origin' && site !== 'none') return json({ ok: false, error: 'FORBIDDEN' }, 403);
+  if (site !== null && site !== 'same-origin' && site !== 'none') return noStoreJson({ ok: false, error: 'FORBIDDEN' }, 403);
   if (actor.kind !== 'user' || actor.secondFactor !== true) {
     if (actor.kind === 'user') await recordAudit(getPrisma(), actor, { action: 'api.panel_fund_receipt_denied', organizationId: null, targetType: 'Route', targetId: 'api/panel/fondo', metadata: { reason: 'SECOND_FACTOR' } });
-    return json({ ok: false, error: 'FORBIDDEN' }, 403);
+    return noStoreJson({ ok: false, error: 'FORBIDDEN' }, 403);
   }
   const url = new URL(request.url);
   const parsed = query.safeParse({ id: (await params).id, org: url.searchParams.get('org'), lang: url.searchParams.get('lang') });
-  if (!parsed.success || !isLocale(parsed.data.lang)) return json({ ok: false, error: 'INVALID_INPUT' }, 400);
+  if (!parsed.success || !isLocale(parsed.data.lang)) return noStoreJson({ ok: false, error: 'INVALID_INPUT' }, 400);
   const { id, org, lang } = parsed.data;
 
   const db = getPrisma();
   const organizationId = await findOrganizationIdBySlug(db, org);
-  if (!organizationId) return json({ ok: false, error: 'FORBIDDEN' }, 403);
+  if (!organizationId) return noStoreJson({ ok: false, error: 'FORBIDDEN' }, 403);
   try {
     const row = await loadFundReceiptRows(db, actor, organizationId, id);
     if (!row || !row.executedAt) {
@@ -45,7 +44,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       const probe = { organizationId, resourceType: 'ActivityFundPayout', resourceId: id };
       if (owner && owner !== organizationId) await recordCrossTenantAttempt(db, actor, { ...probe, ownerOrganizationId: owner });
       else await recordMissingResourceProbe(db, actor, probe);
-      return json({ ok: false, error: 'NOT_FOUND' }, 404);
+      return noStoreJson({ ok: false, error: 'NOT_FOUND' }, 404);
     }
     const [t, levels, roles] = await Promise.all([
       getTranslations({ locale: lang, namespace: 'panel.fund.receipt' }),
@@ -73,18 +72,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       (key, values) => t(key as never, values as never)
     );
     await recordAudit(db, actor, { action: 'activity_fund.receipt_downloaded', organizationId, targetType: 'ActivityFundPayout', targetId: String(id), metadata: {} });
-    return new NextResponse(Buffer.from(bytes), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="justificante-fondo-FA-${row.id}.pdf"`,
-        'Cache-Control': 'private, no-store',
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'no-referrer'
-      }
-    });
+    return privatePdfResponse(bytes, `justificante-fondo-FA-${row.id}.pdf`);
   } catch (error) {
-    if (error instanceof TenantAccessError) return json({ ok: false, error: 'FORBIDDEN' }, 403);
+    if (error instanceof TenantAccessError) return noStoreJson({ ok: false, error: 'FORBIDDEN' }, 403);
     throw error;
   }
 }

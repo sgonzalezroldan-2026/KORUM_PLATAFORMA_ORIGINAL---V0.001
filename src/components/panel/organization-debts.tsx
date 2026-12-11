@@ -1,9 +1,11 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { CurrencyText } from '@/components/ui/currency-text';
+import { debtVatNote, type DebtVatNote } from '@/core/finance/entity-debt-payment-rules';
 import { formatBps, formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import type { ClosedBreachDebtView, DebtPaymentView, DebtSummaryView } from '@/services/panel/campaign-payouts-data';
+import { panelInvoiceHref } from '@/lib/panel/links';
+import type { ClosedBreachDebtView, DebtPaymentView, DebtSummaryView } from '@/services/panel/debt-summary-data';
 import { DebtFullDeductionToggle } from './debt-full-deduction-toggle';
 import { DebtPaymentForm } from './debt-payment-form';
 
@@ -29,6 +31,7 @@ export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { 
   const [t, format] = await Promise.all([getTranslations({ locale, namespace: 'panel.payouts.debts' }), getFormatter({ locale })]);
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'long', timeZone: 'Europe/Madrid' });
   const { rules } = summary;
+  const vatNoteText = (note: DebtVatNote) => (note.number !== undefined ? t(note.key, { number: note.number }) : t(note.key));
 
   return (
     <section id="deudas" aria-labelledby="organization-debts" className="flex scroll-mt-24 flex-col gap-3" data-testid="organization-debts">
@@ -107,15 +110,11 @@ export async function OrganizationDebts({ orgSlug, locale, summary, canAct }: { 
                   : t(debt.blockLifted ? 'dueFullLifted' : 'dueFull', { date: day(debt.dueAt) })}
             </p>
             <p className="text-sm text-ink-soft" data-testid={`organization-debt-vat-${debt.id}`}>
-              {debt.invoiceNumber
-                ? t(debt.origin === 'CHARGEBACK_CLAIM' ? 'vatClaimInvoice' : 'vatInvoice', { number: debt.invoiceNumber })
-                : !debt.invoiced
-                  ? t(debt.origin === 'CHARGEBACK_CLAIM' ? 'vatClaim' : 'vatPenalty')
-                  : t(debt.origin === 'BREACH' ? 'vatPendingBreachInvoice' : debt.origin === 'CHARGEBACK_CLAIM' ? 'vatPendingClaimInvoice' : 'vatPendingInvoice')}
+              {vatNoteText(debtVatNote(debt))}
             </p>
             {(debt.origin === 'BREACH' || debt.origin === 'CHARGEBACK_CLAIM') && debt.invoiceId !== null ? (
               <a
-                href={`/api/panel/facturas/${debt.invoiceId}?org=${encodeURIComponent(orgSlug)}&lang=${locale}`}
+                href={panelInvoiceHref(orgSlug, debt.invoiceId, locale)}
                 className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline underline-offset-4"
                 data-testid={`organization-debt-invoice-${debt.id}`}
               >
@@ -193,7 +192,7 @@ async function ClosedBreachDebts({ debts, orgSlug, locale }: { debts: readonly C
               {t('closedBreaches.line', { wallet: debt.walletEscrowId, kind: t(`breachKinds.${debt.kind}`), amount: formatCents(debt.originalCents, locale), date: day(debt.closedAt) })}
             </span>
             {debt.kind === 'COMMISSION' && debt.invoiceId !== null ? (
-              <a href={`/api/panel/facturas/${debt.invoiceId}?org=${encodeURIComponent(orgSlug)}&lang=${locale}`} className={link} data-testid={`closed-breach-debt-invoice-${debt.id}`}>
+              <a href={panelInvoiceHref(orgSlug, debt.invoiceId, locale)} className={link} data-testid={`closed-breach-debt-invoice-${debt.id}`}>
                 {t('downloadInvoice', { number: debt.invoiceNumber ?? '' })}
               </a>
             ) : null}

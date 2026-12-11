@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { formatBps } from '@/core/finance/money';
 import { TARIFF_NOTICE_FORMAT, TARIFF_NOTICE_KEYS, type TariffNoticeKey } from '@/core/admin/tariff-notice';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { organizationOf } from './template-guards';
 
 /**
  * Tarifas (Sprint 5.18, decisión 87). Los dos van a quienes firman, sin datos de ninguna familia.
@@ -14,11 +15,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  */
 
 const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const acceptedPayload = z.object({
   title: z.string().min(1).max(200),

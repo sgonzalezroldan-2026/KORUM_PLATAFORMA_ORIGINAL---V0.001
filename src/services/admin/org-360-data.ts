@@ -1,5 +1,5 @@
-import { pickTariffValues, type TariffValues } from '@/core/admin/org-360-rules';
-import { ownDebtRules, type DebtRules } from '@/core/finance/entity-debt-rules';
+import { ibanHint, pickTariffValues, type TariffValues } from '@/core/admin/org-360-rules';
+import { debtRulesFromColumns, ownDebtRules, type DebtRules } from '@/core/finance/entity-debt-rules';
 import { effectiveGatewayRates, ownGatewayRates } from '@/core/finance/gateway-rates';
 import { loadOrganizationExemptSlots, type OrganizationExemptSlotsView } from './exempt-slots-cap.service';
 import { loadOrgStanding, type OrgStandingView } from './org-standing-data';
@@ -118,13 +118,6 @@ export interface Org360View {
   breachCandidates: BreachCandidate[];
 }
 
-/** El IBAN de la entidad a medias (país y últimos cuatro), para reconocer la cuenta sin enseñarla entera. */
-export const ibanHint = (iban: string | null) => {
-  if (!iban) return null;
-  const compact = iban.replace(/\s+/g, '');
-  return compact.length < 8 ? '••••' : `${compact.slice(0, 2)}•• •••• ${compact.slice(-4)}`;
-};
-
 const MAX_INVOICES = 100;
 const MAX_DIRECT_MESSAGES = 50;
 
@@ -206,7 +199,7 @@ export async function loadOrganization360(db: Db, organizationId: string, now: D
     refundFee: { ownCents: organization.refundFeeCents, globalCents: globalConfig.refundFeeCents },
     debtRules: {
       own: ownDebtRules(organization),
-      global: { termDays: globalConfig.debtTermDays, fullCollectionDays: globalConfig.debtFullCollectionDays, smallCents: globalConfig.debtSmallCents, inTermBps: globalConfig.debtInTermBps, overdueBps: globalConfig.debtOverdueBps }
+      global: debtRulesFromColumns(globalConfig)
     },
     exemptSlots,
     categories: [...byName.values()],

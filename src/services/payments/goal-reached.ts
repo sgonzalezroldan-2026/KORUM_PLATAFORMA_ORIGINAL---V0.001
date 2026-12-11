@@ -49,6 +49,8 @@ export async function closeReachedCampaign(
     data: { status: 'GOAL_REACHED', stepIndex: 5, closedEarlyAt: early ? now : undefined, closedEarlyById: early ? closedBy.userId : undefined }
   });
   if (count !== 1) return false;
+  // Lo recaudado al cerrar, con la fila ya bloqueada por el cambio de estado: el aviso lo dice así aunque un contracargo la reabra antes de enviarse (N114).
+  const { raisedCents } = await tx.initiative.findUniqueOrThrow({ where: { id: initiative.id }, select: { raisedCents: true } });
   // Si nunca se anotó que llegó a la meta (una campaña de antes de este sprint reabierta por un contracargo), se anota ahora y quienes donaron reciben su aviso.
   const unannounced = await tx.initiative.updateMany({ where: { id: initiative.id, goalReachedAt: null }, data: { goalReachedAt: now } });
   if (unannounced.count === 1) await queueSupporterBroadcast(tx, initiative.id, 'initiative.goalReachedSupporter', now);
@@ -60,7 +62,7 @@ export async function closeReachedCampaign(
     reason: early ? 'CLOSED_EARLY_BY_ENTITY' : 'DEADLINE_WITH_GOAL',
     ...(early ? { actorUserId: closedBy.userId } : {})
   });
-  await notifySigners(tx, initiative.organizationId, 'initiative.goalReached', String(initiative.id), { initiativeId: initiative.id, closedEarly: early });
+  await notifySigners(tx, initiative.organizationId, 'initiative.goalReached', String(initiative.id), { initiativeId: initiative.id, closedEarly: early, raisedCents });
   return true;
 }
 
@@ -107,7 +109,7 @@ export async function closeWithSelfBoost(
     }
   });
   // Una clave por cierre: si un contracargo la reabre y el cierre siguiente la vuelve a aplicar por otro importe, quienes firman reciben ese aviso también.
-  await notifySigners(tx, initiative.organizationId, 'initiative.goalReached', `${initiative.id}:boost:${now.toISOString()}`, { initiativeId: initiative.id, closedEarly: false, selfBoostCents: boost.amountCents });
+  await notifySigners(tx, initiative.organizationId, 'initiative.goalReached', `${initiative.id}:boost:${now.toISOString()}`, { initiativeId: initiative.id, closedEarly: false, selfBoostCents: boost.amountCents, raisedCents: initiative.raisedCents });
   if (unannounced.count === 1) await queueSupporterBroadcast(tx, initiative.id, 'initiative.goalReachedSupporter', now);
   return true;
 }

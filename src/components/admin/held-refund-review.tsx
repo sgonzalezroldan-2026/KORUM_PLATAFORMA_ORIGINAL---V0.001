@@ -1,15 +1,14 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useId, useState, useTransition, type FormEvent } from 'react';
 import { reviewHeldRefundAction, type HeldRefundReviewActionResult } from '@/app/[locale]/(superadmin)/admin/contracargos/actions';
 import { primaryButton } from '@/components/auth/auth-ui';
 import { useToast } from '@/components/ui/toast-provider';
 import { normalizeReviewNote, REVIEW_NOTE_MAX, REVIEW_NOTE_MIN, reviewNoteIsUnsafe, reviewNoteLength, type PartialRefundReviewOutcome } from '@/core/finance/partial-refund-review-rules';
-import { Link, useRouter } from '@/i18n/navigation';
-import { isLocale, type Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
+import { useRouter } from '@/i18n/navigation';
 import { useFocusPainted } from '@/lib/use-focus-painted';
+import { ReauthLink } from './reauth-link';
 
 /**
  * Revisión de una devolución parcial retenida (Sprint 5.19c, N27): liberarla (se envía) o anularla (su contra-asiento, y se asientan los avisos que esperaban: lo de
@@ -17,8 +16,6 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
  */
 export function HeldRefundReview({ contributionId, outcomes, noticeCount, pledge }: { contributionId: number; outcomes: PartialRefundReviewOutcome[]; noticeCount: number; pledge: boolean }) {
   const t = useTranslations('admin.chargebacks.held.review');
-  const current = useLocale();
-  const locale: Locale = isLocale(current) ? current : 'es';
   const router = useRouter();
   const { toast } = useToast();
   const focusPainted = useFocusPainted();
@@ -111,9 +108,9 @@ export function HeldRefundReview({ contributionId, outcomes, noticeCount, pledge
           {result.status === 'REAUTH_REQUIRED' ? (
             <>
               {' '}
-              <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin/contracargos') } }} className="inline-flex min-h-11 items-center underline">
+              <ReauthLink next="/admin/contracargos">
                 {t('reauthLink')}
-              </Link>
+              </ReauthLink>
             </>
           ) : null}
           {result.status === 'REJECTED' && result.reason !== 'NOTICE_FAILED' ? (

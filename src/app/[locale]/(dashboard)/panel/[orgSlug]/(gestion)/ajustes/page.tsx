@@ -16,6 +16,7 @@ import { SponsorSettingsSection } from '@/components/panel/sponsor-settings-sect
 import type { Locale } from '@/i18n/routing';
 import { requirePanelAccess } from '@/lib/auth/guards';
 import { getAuthSession } from '@/lib/auth/session';
+import { panelZeroBalanceHref } from '@/lib/panel/links';
 import { getPrisma } from '@/lib/prisma';
 import { loadEntityStandingForPanel } from '@/services/entity/standing-view';
 import { loadEntitySettings } from '@/services/panel/entity-settings-data';
@@ -67,7 +68,7 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
         needsAcknowledgement: exitNeedsAcknowledgement(standing.balance)
       }
     : undefined;
-  const certificateHref = standing.certificateAvailable ? `/api/panel/saldo-cero?${new URLSearchParams({ org: organization.slug, lang: locale }).toString()}` : null;
+  const certificateHref = standing.certificateAvailable ? panelZeroBalanceHref(organization.slug, locale) : null;
   const exitState: ExitSectionState = exit
     ? {
         status: exit.status,

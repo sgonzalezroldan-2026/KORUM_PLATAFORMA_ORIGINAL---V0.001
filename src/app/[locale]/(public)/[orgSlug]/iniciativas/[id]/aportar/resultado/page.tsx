@@ -15,6 +15,7 @@ import { signPassView } from '@/core/ticketing/qr-signature';
 import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
 import { getPrisma } from '@/lib/prisma';
+import { firstParam as first } from '@/lib/search-params';
 import { absoluteUrl } from '@/lib/seo/marketing-routes';
 import { checkoutPath, INITIATIVE_ID_PATTERN, initiativePath, passPath, portalPath } from '@/lib/seo/portal-routes';
 import { getCheckoutResult } from '@/repositories/checkout.repository';
@@ -31,7 +32,6 @@ interface PageProps {
   searchParams: Promise<{ pedido?: string | string[]; sig?: string | string[] }>;
 }
 
-const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
 const linkClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-center font-extrabold';
 
 /**

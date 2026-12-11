@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { formatCents } from '@/core/finance/money';
 import type { Locale } from '@/i18n/routing';
+import { panelInvoiceHref } from '@/lib/panel/links';
 import type { KorumPaymentsPanelView, KorumPaymentView, KorumServiceView } from '@/services/korum-payments/korum-payments-view';
 import { KorumPaymentForm } from './korum-payment-form';
 
@@ -130,7 +131,7 @@ function PaymentList({ payments, orgSlug, locale, t, day, money }: { payments: r
               </span>
             ) : null}
             {payment.invoice ? (
-              <a href={`/api/panel/facturas/${payment.invoice.id}?org=${encodeURIComponent(orgSlug)}&lang=${locale}`} className={link} data-testid={`korum-payment-invoice-${payment.id}`}>
+              <a href={panelInvoiceHref(orgSlug, payment.invoice.id, locale)} className={link} data-testid={`korum-payment-invoice-${payment.id}`}>
                 {t('payments.downloadInvoice', { number: payment.invoice.number })}
               </a>
             ) : payment.purpose === 'SERVICE' && payment.appliedCents > 0 && payment.status === 'COMPLETED' ? (

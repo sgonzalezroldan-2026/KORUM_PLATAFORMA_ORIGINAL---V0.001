@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { buildPassQrPayload, signPassView } from '@/core/ticketing/qr-signature';
-import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import type { EmailContent, TemplateDefinition } from './email-content';
+import { initiativeOf, organizationOf } from './template-guards';
 import { buildCalendarAttachment, buildQrAttachment } from './ticket-assets';
 
 /**
@@ -11,16 +12,6 @@ import { buildCalendarAttachment, buildQrAttachment } from './ticket-assets';
 const centsSchema = z.number().int().nonnegative();
 /** Versión de las condiciones aceptada con la casilla del pago (Sprint 5.15, decisión 48). Falta en los pagos anteriores, que no tenían casilla. */
 export const termsVersionSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}(?:\.[1-9]\d{0,2})?$/).optional();
-
-function requireInitiative(context: TemplateContext, template: string): NonNullable<TemplateContext['initiative']> {
-  if (!context.initiative) throw new Error(`La plantilla ${template} necesita una iniciativa.`);
-  return context.initiative;
-}
-
-function requireOrganization(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const receiptPayload = z.object({
   initiativeId: z.number().int().positive(),
@@ -39,8 +30,8 @@ export const contributionReceipt: TemplateDefinition<z.infer<typeof receiptPaylo
   needs: 'initiative',
   build(payload, context) {
     const { t } = context;
-    const initiative = requireInitiative(context, 'contribution.receipt');
-    const organization = requireOrganization(context, 'contribution.receipt');
+    const initiative = initiativeOf(context, 'contribution.receipt');
+    const organization = organizationOf(context, 'contribution.receipt');
     const facts = [{ label: t('receipt.contribution'), value: context.formatMoney(payload.amountCents) }];
     if (payload.guaranteeCents > 0) facts.push({ label: t('receipt.voluntary'), value: context.formatMoney(payload.guaranteeCents) });
     facts.push({ label: t('receipt.total'), value: context.formatMoney(payload.totalCents) });
@@ -74,8 +65,8 @@ export const ticketPass: TemplateDefinition<z.infer<typeof ticketPayload>> = {
   invoice: true,
   async build(payload, context) {
     const { t } = context;
-    const initiative = requireInitiative(context, 'ticket.pass');
-    const organization = requireOrganization(context, 'ticket.pass');
+    const initiative = initiativeOf(context, 'ticket.pass');
+    const organization = organizationOf(context, 'ticket.pass');
     if (!context.qrSecret) throw new Error('La entrada necesita QR_HMAC_SECRET para componer su código QR.');
     const facts = [
       { label: t('ticket.serial'), value: payload.serialCode },
@@ -115,8 +106,8 @@ export const refundIssued: TemplateDefinition<z.infer<typeof refundPayload>> = {
   invoice: true,
   build(payload, context): EmailContent {
     const { t } = context;
-    const initiative = requireInitiative(context, 'refund.issued');
-    const organization = requireOrganization(context, 'refund.issued');
+    const initiative = initiativeOf(context, 'refund.issued');
+    const organization = organizationOf(context, 'refund.issued');
     return {
       subject: payload.pledgeFee ? t('refund.pledgeFee.subject', { organization: organization.name }) : t('refund.subject', { initiative: initiative.title }),
       preheader: t('refund.preheader'),
@@ -147,7 +138,7 @@ export const doubleCheckPending: TemplateDefinition<z.infer<typeof doubleCheckPa
   needs: 'organization',
   build(payload, context) {
     const { t } = context;
-    const organization = requireOrganization(context, 'doubleCheck.pending');
+    const organization = organizationOf(context, 'doubleCheck.pending');
     const what = t(payload.targetType === 'IDEA_APPROVAL' ? 'doubleCheck.ideaApproval' : payload.targetType === 'ACTIVITY_FUND_PAYOUT' ? 'doubleCheck.activityFund' : 'doubleCheck.payout', { title: payload.targetTitle });
     return {
       subject: t('doubleCheck.subject', { organization: organization.name }),

@@ -9,8 +9,8 @@ import type { SignatureMode } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 import { findFundBlockingSuspension, suspendedOnlyForDebt } from '@/repositories/entity-standing';
 import { queueFundDebtCollectedNotice } from '@/services/debts/debt-notices';
-import { afterDebtsPaidInTx } from '@/services/debts/debt-standing';
-import { fundDebtCollection, lockOutstandingDebts, recordPayoutCollectionsInTx } from '@/services/debts/entity-debts';
+import { settlePayoutDebtCollectionInTx } from '@/services/debts/debt-standing';
+import { fundDebtCollection, lockOutstandingDebts } from '@/services/debts/entity-debts';
 import { queueAutoDeliveryNotices, queueReleaseNotice } from '@/services/payouts/release-notice';
 import { lockInitiativesInOrder } from '@/services/sponsors/sponsor-money';
 
@@ -191,27 +191,15 @@ async function approveInTx(tx: Db, payoutId: number, gate: Gate, now: Date): Pro
 
   // Cada deuda baja con lo que se le descuenta, del mismo asiento; la entidad recibe el detalle por email (decisión 191).
   if (debt.collectedCents > 0) {
-    await recordPayoutCollectionsInTx(tx, { organizationId, source: { fundPayoutId: payoutId }, journalId: journal.id, collection: debt });
-    await queueFundDebtCollectedNotice(tx, { organizationId, fundPayoutId: payoutId, collectedCents: debt.collectedCents, netPaidCents: netCents });
-    const paidDebtIds = debt.allocations.map((allocation) => allocation.debtId);
-    // Saldada la deuda, «Descontad toda la deuda» se quita sola y, sin ninguna vencida, la suspensión por deuda vencida se levanta (decisiones 202 y 206).
-    const effects = await afterDebtsPaidInTx(tx, organizationId, now, paidDebtIds);
-    await tx.auditLog.create({
-      data: {
-        ...audit,
-        action: 'entity_debt.collected',
-        metadataJson: {
-          fund: true,
-          collectedCents: debt.collectedCents,
-          stage: debt.stage,
-          fullDeduction: debt.fullDeduction,
-          debts: paidDebtIds,
-          suspendedForDebt: debtRelief,
-          fullDeductionCleared: effects.fullDeductionCleared,
-          liftedSuspensions: effects.liftedSuspensionIds,
-          suspensionKept: effects.suspensionKept
-        }
-      }
+    await settlePayoutDebtCollectionInTx(tx, {
+      organizationId,
+      source: { fundPayoutId: payoutId },
+      journalId: journal.id,
+      collection: debt,
+      debtRelief,
+      now,
+      notice: () => queueFundDebtCollectedNotice(tx, { organizationId, fundPayoutId: payoutId, collectedCents: debt.collectedCents, netPaidCents: netCents }),
+      audit: { targetType: audit.targetType, targetId: audit.targetId, extra: { fund: true } }
     });
   }
   // Suspendida solo por una deuda vencida (decisión 207): el dinero solo llega a la entidad si esta liquidación ha saldado lo vencido y la suspensión se ha

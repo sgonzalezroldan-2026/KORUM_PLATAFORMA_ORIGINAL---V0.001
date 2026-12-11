@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { saveChargebackFeeAction, saveRefundFeeAction } from '@/app/[locale]/(superadmin)/admin/reglas/actions';
 import { CHARGEBACK_FEE_MAX_CENTS } from '@/core/finance/chargeback-review-rules';
-import { formatCents, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { formatCents, parseCentsInRange } from '@/core/finance/money';
 import { REFUND_FEE_MAX_CENTS } from '@/core/finance/refund-costs';
 import { isLocale } from '@/i18n/routing';
 import { FIELD, PRIMARY } from './entity-action';
@@ -22,7 +22,7 @@ const KINDS = {
   refund: { namespace: 'admin.refundFee', maxCents: REFUND_FEE_MAX_CENTS, save: saveRefundFeeAction, testId: 'refund-fee' }
 } as const;
 
-export type PaycometFeeKind = keyof typeof KINDS;
+type PaycometFeeKind = keyof typeof KINDS;
 
 export function PaycometFeeForm({ kind, currentCents }: { kind: PaycometFeeKind; currentCents: number }) {
   const { namespace, maxCents, save: saveAction, testId } = KINDS[kind];
@@ -43,15 +43,7 @@ export function PaycometFeeForm({ kind, currentCents }: { kind: PaycometFeeKind;
   }
   const [showInvalid, setShowInvalid] = useState(false);
 
-  const parsed = ((): number | null => {
-    try {
-      const cents = parseEurosToCents(text.trim() === '' ? '0' : text, locale);
-      return cents >= 0 && cents <= maxCents ? cents : null;
-    } catch (error) {
-      if (error instanceof MoneyParseError) return null;
-      throw error;
-    }
-  })();
+  const parsed = parseCentsInRange(text.trim() === '' ? '0' : text, locale, 0, maxCents);
 
   const money = (cents: number) => formatCents(cents, locale);
   const save = () => {

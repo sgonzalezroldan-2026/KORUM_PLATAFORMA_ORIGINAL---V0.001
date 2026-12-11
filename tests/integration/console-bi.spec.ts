@@ -73,7 +73,7 @@ describe('QA-FIN05 · ingresos reales (libro mayor) por entidad', () => {
     expect(snapshot.real.netRevenueCents).toBe(expectedNetCents);
     const sources = REVENUE_SOURCE_KEYS.reduce((total, key) => total + snapshot.real.sourcesCents[key], 0);
     expect(sources).toBe(snapshot.real.sourcesTotalCents);
-    expect(sources - snapshot.real.gatewayNetCostCents - snapshot.real.autoBoostExpenseCents - snapshot.real.chargebackLossesCents - snapshot.real.refundFeesCents).toBe(expectedNetCents);
+    expect(sources - snapshot.real.gatewayNetCostCents - snapshot.real.chargebackLossesCents - snapshot.real.refundFeesCents).toBe(expectedNetCents);
   });
 
   it('lo real no depende del trimestre elegido y lo proyectado sí', async () => {

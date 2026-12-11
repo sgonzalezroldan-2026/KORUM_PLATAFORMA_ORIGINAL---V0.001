@@ -1,5 +1,5 @@
 import { formatCents } from '@/core/finance/money';
-import { renderLinesPdf, wrapPdfText, type PdfLine } from '@/core/pdf/text-pdf';
+import { pdfLineWriter, renderLinesPdf, wrapPdfText, type PdfLine } from '@/core/pdf/text-pdf';
 
 /**
  * Informe de impacto y transparencia del kit de medallas (Sprint 4.1). Solo cifras reales de la entidad: las campañas conseguidas del curso
@@ -25,10 +25,7 @@ export function buildMedalReportLines(data: MedalReportData, t: MedalReportTrans
   const money = (cents: number) => formatCents(cents, data.locale);
   const date = new Intl.DateTimeFormat(data.locale, { dateStyle: 'long', timeZone: 'Europe/Madrid' }).format(data.generatedAt);
   const lines: PdfLine[] = [{ style: 'title', text: t('title', { tier: data.tierName }) }];
-  const paragraph = (text: string) => {
-    for (const line of wrapPdfText(text)) lines.push({ style: 'body', text: line });
-    lines.push({ style: 'body', text: '' });
-  };
+  const { paragraph } = pdfLineWriter(lines);
   paragraph(t('intro', { entity: data.entityName, period: data.period, tier: data.tierName }));
 
   lines.push({ style: 'heading', text: t('sections.impact') });

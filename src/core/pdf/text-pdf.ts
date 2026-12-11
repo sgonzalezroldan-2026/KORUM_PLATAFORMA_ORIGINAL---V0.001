@@ -62,6 +62,19 @@ export function wrapPdfText(text: string, width = LINE_CHARS): string[] {
   return lines.length > 0 ? lines : [''];
 }
 
+/** Escribe párrafos (con una línea en blanco detrás) y datos («etiqueta: valor») en `lines`, partidos a lo ancho de la página: los justificantes de texto. */
+export function pdfLineWriter(lines: PdfLine[]): { paragraph(text: string): void; fact(label: string, value: string): void } {
+  return {
+    paragraph(text) {
+      for (const line of wrapPdfText(text)) lines.push({ style: 'body', text: line });
+      lines.push({ style: 'body', text: '' });
+    },
+    fact(label, value) {
+      for (const line of wrapPdfText(`${label}: ${value}`)) lines.push({ style: 'body', text: line });
+    }
+  };
+}
+
 /** Opciones de un documento largo (Sprint 5.8b). Sin ellas el PDF sale exactamente como antes: los justificantes y los informes de una página no cambian. */
 export interface PdfDocumentOptions {
   /** Pie de cada página (p. ej. la referencia y «Página 3 de 23»). Reserva su sitio al final de la hoja. */

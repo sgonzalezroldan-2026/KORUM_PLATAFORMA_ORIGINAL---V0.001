@@ -80,7 +80,9 @@ export async function attachToTicketInTx(tx: Db, input: { ticketId: number; orga
   });
   if (files.length !== fileIds.length) throw new SupportAttachmentError('INVALID');
   await tx.supportTicketAttachment.createMany({ data: fileIds.map((fileId) => ({ ticketId: input.ticketId, fileId, organizationId: input.organizationId })) });
-  await tx.fileAsset.updateMany({ where: { id: { in: fileIds } }, data: { retainUntil: null } });
+  // Solo los que siguen sin borrar: si la purga marcó alguno entre la lectura y aquí, el mensaje no se envía con él (N104).
+  const kept = await tx.fileAsset.updateMany({ where: { id: { in: fileIds }, deletedAt: null }, data: { retainUntil: null } });
+  if (kept.count !== fileIds.length) throw new SupportAttachmentError('INVALID');
   return fileIds.length;
 }
 

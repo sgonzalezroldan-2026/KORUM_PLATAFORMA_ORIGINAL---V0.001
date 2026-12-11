@@ -1,11 +1,9 @@
 import { breachCommissionInvoiceLine } from '@/core/finance/entity-breach-debt-rules';
 import { debtReference } from '@/core/finance/entity-debt-rules';
 import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
-import { validateTaxId } from '@/core/tax/tax-id';
 import type { Db } from '@/lib/db';
-import type { InvoicingContext } from '@/services/payments/sponsor-fee-invoice';
-import { issueCompleteInvoice } from './invoice.service';
-import { fiscalAddressOf, recipientIncompleteKey } from './payout-invoice';
+import type { InvoicingContext } from './invoicing-context';
+import { issueOrganizationInvoiceInTx, loadInvoiceRecipient } from './organization-invoice';
 
 /**
  * Factura completa de la comisión que correspondía de una deuda por incumplimiento (Sprint 5.20c3, decisión 196): se emite cuando la deuda nace, en la misma
@@ -29,9 +27,8 @@ export interface EntityBreachInvoiceInput {
 }
 
 export async function issueEntityBreachInvoiceInTx(tx: Db, input: EntityBreachInvoiceInput, at: Date): Promise<'ISSUED' | 'PENDING'> {
-  const organization = await tx.organization.findUniqueOrThrow({ where: { id: input.organizationId }, select: { legalName: true, cif: true, fiscalAddress: true, postalCode: true, city: true, province: true } });
+  const { organization, taxId } = await loadInvoiceRecipient(tx, input.organizationId);
   const invoicing = input.invoicing;
-  const taxId = organization.cif ? validateTaxId(organization.cif) : null;
   if (!invoicing || !taxId?.valid) {
     const reason = invoicing ? 'RECIPIENT_TAX_ID' : 'ISSUER_MISSING';
     await raiseAlert(
@@ -41,25 +38,24 @@ export async function issueEntityBreachInvoiceInTx(tx: Db, input: EntityBreachIn
     );
     return 'PENDING';
   }
-  const address = fiscalAddressOf(organization);
-  await issueCompleteInvoice(
+  await issueOrganizationInvoiceInTx(
     tx,
     {
-      idempotencyKey: `invoice:entity-breach:${input.debtId}`,
       organizationId: input.organizationId,
-      issuer: { taxId: invoicing.issuerTaxId, name: invoicing.issuerName },
-      recipient: { name: organization.legalName, taxId: taxId.normalized, address },
-      keyring: invoicing.keyring,
-      concept: `Comisión de la plataforma que correspondía, por incumplimiento de las condiciones (${input.reference}) · «${input.initiativeTitle}»`,
-      lines: [breachCommissionInvoiceLine(input.amountCents)],
-      entityDebtId: input.debtId
+      invoicing,
+      organization,
+      taxIdNormalized: taxId.normalized,
+      pendingKey: entityBreachPendingKey(input.debtId),
+      incompleteDetail: { debtId: input.debtId },
+      invoice: {
+        idempotencyKey: `invoice:entity-breach:${input.debtId}`,
+        concept: `Comisión de la plataforma que correspondía, por incumplimiento de las condiciones (${input.reference}) · «${input.initiativeTitle}»`,
+        lines: [breachCommissionInvoiceLine(input.amountCents)],
+        entityDebtId: input.debtId
+      }
     },
     at
   );
-  if (!address) {
-    await raiseAlert(tx, { type: 'INVOICE_RECIPIENT_INCOMPLETE', severity: 'INFO', dedupeKey: recipientIncompleteKey(input.organizationId), organizationId: input.organizationId, targetType: 'Organization', targetId: input.organizationId, detail: { debtId: input.debtId } }, at);
-  }
-  await resolveAlert(tx, entityBreachPendingKey(input.debtId), at);
   return 'ISSUED';
 }
 

@@ -26,15 +26,13 @@ import { entityKindOf, groupEntityMovements } from './dossier-kinds';
  * Lo que cambia con el alcance:
  * - **Consola:** los asientos enteros, con todas sus cuentas y su pedido de Paycomet.
  * - **Entidad:** solo los apuntes de lo suyo (la hucha de la campaña y lo aprobado para enviarle), **sumados por tipo para toda la campaña**: ni el número de cada asiento
- *   (es común a toda la plataforma), ni la hora y el importe de cada aportación (dirían de quién es), ni nada que distinga el Auto-Impulso de una donación
- *   (Regla 02 §7), tampoco cuando KORUM lo recupera. Las firmas, solo con el nombre de quien firma hoy.
+ *   (es común a toda la plataforma), ni la hora y el importe de cada aportación (dirían de quién es). Las firmas, solo con el nombre de quien firma hoy.
  */
 
-/** Qué apuntes son de la entidad: la hucha de esa campaña y lo que se le debe a ella. Con el formato de la campaña, que decide cómo cuenta el Auto-Impulso. */
+/** Qué apuntes son de la entidad: la hucha de esa campaña y lo que se le debe a ella. */
 export interface OwnEntries {
   organizationId: string;
   initiativeId: number;
-  format: string;
 }
 
 const ownEntryWhere = (own: OwnEntries): Prisma.EscrowLedgerEntryWhereInput => ({
@@ -70,7 +68,7 @@ async function loadEntityLedger(db: Db, where: Prisma.LedgerJournalWhereInput, o
     select: { account: true, direction: true, amountCents: true, journal: { select: { kind: true, occurredAt: true, reversesJournal: { select: { kind: true } } } } }
   });
   const movements = groupEntityMovements(
-    entries.reverse().map((entry) => ({ occurredAt: entry.journal.occurredAt, kind: entityKindOf(entry.journal.kind, entry.journal.reversesJournal?.kind ?? null, own.format), account: entry.account, direction: entry.direction, amountCents: entry.amountCents }))
+    entries.reverse().map((entry) => ({ occurredAt: entry.journal.occurredAt, kind: entityKindOf(entry.journal.kind, entry.journal.reversesJournal?.kind ?? null), account: entry.account, direction: entry.direction, amountCents: entry.amountCents }))
   );
   for (const movement of movements) toSafeNumber(movement.totalCents);
   return { journals: [], movements, movementsOmitted: false, totalJournals: total, unbalanced: 0 };
@@ -110,8 +108,7 @@ export async function loadDossierSignatures(db: Db, scope: DossierScope, organiz
 /**
  * Avisos que puede ver una entidad en su expediente: los dirigidos a ella, a quien firma por ella o a un comercio. Lista cerrada, como
  * `ENTITY_VISIBLE_ACTIONS`: una plantilla nueva no se enseña hasta añadirla aquí. Quedan fuera los que recibe cada familia (recibos, entradas, devoluciones,
- * certificados, avisos a quienes aportaron, votaciones y Mi Hucha): son de cada persona y, además, su número delataría el Auto-Impulso (un recibo menos que
- * donaciones), que para la entidad es una donación más (Regla 02 §7).
+ * certificados, avisos a quienes aportaron, votaciones y Mi Hucha): son de cada persona.
  */
 export const ENTITY_EMAIL_TEMPLATES: readonly string[] = ['doubleCheck.pending', 'initiative.goalReached', 'initiative.expired', 'expired.decisionReminder', 'signer.handover', 'org.kybStatus', 'gate.pinRevoked'];
 export const ENTITY_EMAIL_PREFIXES: readonly string[] = ['payout.', 'split.', 'sponsor.'];

@@ -1,20 +1,11 @@
-import type { Keyring } from '@/core/security/crypto';
 import { SPONSOR_FEE_VAT_BPS } from '@/core/sponsors/sponsorship-rules';
 import { openSponsorTaxId } from '@/core/tax/tax-id-vault';
 import type { Db } from '@/lib/db';
 import { issueInvoice } from '@/services/invoicing/invoice.service';
+import type { InvoicingContext } from '@/services/invoicing/invoicing-context';
 import { PaymentReconciliationError } from './payment-reversals';
 
-/**
- * Lo necesario para facturar dentro del cobro. Sin el NIF emisor o sin la razón social el webhook falla y se reintenta: no se asienta un fee que no
- * se pueda facturar.
- */
-export interface InvoicingContext {
-  issuerTaxId: string;
-  /** Razón social del emisor (`invoicing.issuerName`): la llevan la factura y la rectificativa impresas. */
-  issuerName: string;
-  keyring: Keyring;
-}
+export type { InvoicingContext } from '@/services/invoicing/invoicing-context';
 
 export type SponsorRow = Awaited<ReturnType<Db['sponsor']['findUniqueOrThrow']>>;
 

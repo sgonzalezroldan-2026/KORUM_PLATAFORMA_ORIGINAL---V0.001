@@ -1,3 +1,14 @@
+import {
+  debtChargebackOf,
+  invoiceAlertOf,
+  objectOf,
+  riskOf,
+  stuckNoticeOf,
+  type DebtChargebackAlertDetail,
+  type InvoiceAlertDetail,
+  type RiskAlertDetail,
+  type StuckNoticeDetail
+} from '@/core/admin/console-alert-details';
 import type { Prisma } from '@/generated/prisma/client';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadBiSnapshot, type BiSnapshot } from '@/services/admin/bi-snapshot';
@@ -5,7 +16,7 @@ import { loadInitiativePopup, type InitiativePopupView } from '@/services/admin/
 import { listOrganizationsForConsole, loadOrganization360, type Org360View, type OrgListRow } from '@/services/admin/org-360-data';
 import { loadPricingHealth, type PricingHealthView } from '@/services/admin/pricing-health-data';
 import type { BiFilters } from '@/core/finance/bi-summary';
-import { authorizeConsoleSession, invoiceAlertKind, isManualInvoiceAlert, requeueTemplateOf, resolvableIdOf } from '@/services/admin/console-alerts.service';
+import { authorizeConsoleSession, requeueTemplateOf, resolvableIdOf } from '@/services/admin/console-alerts.service';
 import { loadConsoleSupport, type ConsoleSupportView } from '@/services/admin/console-support.service';
 import { loadExemptCampaigns, type ExemptCampaignRow } from '@/services/admin/exempt-campaigns';
 import { loadExemptPayouts, type ExemptPayoutRow } from '@/services/admin/exempt-payouts';
@@ -33,7 +44,6 @@ import { loadReviewedNotices, type ReviewedNoticeView } from '@/services/admin/s
  * Lecturas transversales de la consola del Super-Admin. Cada una pasa por `authorizeSuperadmin` (403 y `AuditLog` a cualquier otra sesión;
  * `superadmin.access` al Super-Admin). La consola completa (BI, ficha 360º, ajustes) llega con los sprints 5.x.
  */
-
 
 export interface ConsoleAlert {
   id: string;
@@ -68,80 +78,6 @@ export interface ConsoleAlert {
   debtChargeback: DebtChargebackAlertDetail | null;
   /** Solo `SUSPENDED_FUNDS_WINDOW` (Sprint 5.20c2b, decisión 207): suspendida solo por una deuda vencida, no se devuelve sola. */
   suspendedForDebtOnly: boolean;
-}
-
-/** Lo que la alerta del contracargo de un pago de deuda añade: la devolución de lo que sobraba (en curso o hecha dos veces) y las suspensiones que levantó. */
-export interface DebtChargebackAlertDetail {
-  /** `REFUNDED_BEFORE`: lo que sobraba ya se había devuelto cuando llegó un contracargo del pago entero, así que salió dos veces (ya es pérdida de KORUM en el libro). */
-  refund: { kind: 'REFUND_IN_FLIGHT' } | { kind: 'REFUNDED_TWICE'; amountCents: number } | { kind: 'REFUNDED_BEFORE'; amountCents: number } | null;
-  liftedSuspensions: number;
-  /** Ese pago quitó «Descontad toda la deuda» al saldarla y no vuelve sola. */
-  fullDeductionOff: boolean;
-  /** La entidad ya estaba cerrada: la deuda no vuelve y lo pierde KORUM (Sprint 5.20c3b, decisión 217). */
-  entityClosed: boolean;
-  /** Solo `KORUM_PAYMENT_CHARGEBACK` (Sprint 5.20c4): qué se devolvió (una aportación o un servicio) y si el servicio vuelve a estar pendiente de pago. */
-  korumPayment: { purpose: 'VOLUNTARY' | 'SERVICE'; outcome: KorumChargebackOutcome; serviceId: number | null; serviceReopened: boolean } | null;
-}
-
-/** Lo que deshizo un contracargo de un pago a KORUM: el ingreso (y, en un servicio, su factura con una rectificativa, por emitir o ninguna), o nada si no se aplicó. */
-export type KorumChargebackOutcome = 'VOLUNTARY' | 'VOLUNTARY_NOT_APPLIED' | 'SERVICE' | 'SERVICE_RECTIFY_PENDING' | 'SERVICE_NO_INVOICE' | 'SERVICE_INVOICE_OUTSIDE' | 'SERVICE_NOT_APPLIED';
-
-function korumChargebackOutcome(source: Record<string, Prisma.JsonValue | undefined>, purpose: 'VOLUNTARY' | 'SERVICE'): KorumChargebackOutcome {
-  // Sin `appliedCents` (alertas anteriores), aplicado y con la factura anulada: lo de siempre.
-  const applied = countOf(source, 'appliedCents') !== 0;
-  if (purpose === 'VOLUNTARY') return applied ? 'VOLUNTARY' : 'VOLUNTARY_NOT_APPLIED';
-  if (!applied) return 'SERVICE_NOT_APPLIED';
-  return source.invoice === 'PENDING' ? 'SERVICE_RECTIFY_PENDING' : source.invoice === 'NONE' ? 'SERVICE_NO_INVOICE' : source.invoice === 'OUTSIDE' ? 'SERVICE_INVOICE_OUTSIDE' : 'SERVICE';
-}
-
-export function debtChargebackOf(type: string, detail: Prisma.JsonValue): DebtChargebackAlertDetail | null {
-  if (type !== 'ENTITY_DEBT_PAYMENT_CHARGEBACK' && type !== 'KORUM_PAYMENT_CHARGEBACK') return null;
-  const source = objectOf(detail);
-  const twice = countOf(source, 'excessRefundedAfterChargebackCents');
-  const before = countOf(source, 'lostRefundCents');
-  const refund: DebtChargebackAlertDetail['refund'] = twice !== null && twice > 0 ? { kind: 'REFUNDED_TWICE', amountCents: twice } : source.refundInFlight === true ? { kind: 'REFUND_IN_FLIGHT' } : before !== null && before > 0 ? { kind: 'REFUNDED_BEFORE', amountCents: before } : null;
-  const lifted = source.liftedSuspensions;
-  const liftedSuspensions = Array.isArray(lifted) ? lifted.filter((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0).length : 0;
-  const fullDeductionOff = source.fullDeductionOff === true;
-  const entityClosed = source.entityClosed === true;
-  if (type === 'KORUM_PAYMENT_CHARGEBACK') {
-    // Siempre se explica: qué deshizo KORUM y si el servicio vuelve a estar pendiente.
-    const purpose = source.purpose === 'SERVICE' ? 'SERVICE' : 'VOLUNTARY';
-    const serviceId = countOf(source, 'serviceId');
-    return { refund, liftedSuspensions: 0, fullDeductionOff: false, entityClosed, korumPayment: { purpose, outcome: korumChargebackOutcome(source, purpose), serviceId: serviceId !== null && serviceId > 0 ? serviceId : null, serviceReopened: source.serviceReopened === true } };
-  }
-  return refund === null && liftedSuspensions === 0 && !fullDeductionOff && !entityClosed ? null : { refund, liftedSuspensions, fullDeductionOff, entityClosed, korumPayment: null };
-}
-
-export type InvoiceAlertDetail =
-  | { kind: 'PENDING'; target: 'PURCHASE' | 'PAYOUT' | 'ENTITY_DEBT' | 'KORUM_SERVICE'; reason: 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID' | null; manual: boolean }
-  | { kind: 'CHARGEBACK_DECISION' };
-
-const PENDING_REASONS = new Set(['ISSUER_MISSING', 'ISSUER_CHANGED', 'RECIPIENT_TAX_ID']);
-
-export function invoiceAlertOf(alert: { type: string; targetType: string | null; detailJson: Prisma.JsonValue }): InvoiceAlertDetail | null {
-  const kind = invoiceAlertKind(alert);
-  if (kind === 'CHARGEBACK_DECISION') return { kind };
-  if (kind !== 'PENDING') return null;
-  const reason = objectOf(alert.detailJson).reason;
-  // La factura a la entidad de una deuda (el cargo por devoluciones, la comisión de un incumplimiento o la de PAYCOMET de un contracargo) no es la de una compra.
-  const target =
-    alert.targetType === 'EscrowPayout'
-      ? 'PAYOUT'
-      : alert.targetType === 'EntityDebt' || alert.targetType === 'EntityRefundCharge'
-        ? 'ENTITY_DEBT'
-        : alert.targetType === 'EntityDebtPayment'
-          ? 'KORUM_SERVICE'
-          : 'PURCHASE';
-  return { kind, target, reason: typeof reason === 'string' && PENDING_REASONS.has(reason) ? (reason as 'ISSUER_MISSING' | 'ISSUER_CHANGED' | 'RECIPIENT_TAX_ID') : null, manual: isManualInvoiceAlert(alert) };
-}
-
-export interface RiskAlertDetail {
-  kind: 'CHARGEBACKS' | 'REFUNDS';
-  count: number;
-  charges: number;
-  rateBps: number;
-  windowDays: number;
 }
 
 export interface StuckRefundFacts {
@@ -180,41 +116,6 @@ async function loadStuckRefundFacts(db: KorumPrismaClient, alerts: ReadonlyArray
   return facts;
 }
 
-export interface StuckNoticeDetail {
-  notice: 'CHARGEBACK' | 'REFUND';
-  order: string | null;
-  receivedAt: string | null;
-  /** Solo el aviso de devolución repetido: su importe. */
-  amountCents: number | null;
-}
-
-const objectOf = (detail: Prisma.JsonValue): Record<string, Prisma.JsonValue | undefined> => (detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? detail : {});
-const countOf = (source: Record<string, Prisma.JsonValue | undefined>, key: string): number | null => {
-  const value = source[key];
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
-};
-
-export function riskOf(type: string, detail: Prisma.JsonValue): RiskAlertDetail | null {
-  if (type !== 'ENTITY_RISK_RATE') return null;
-  const source = objectOf(detail);
-  const kind = source.kind === 'CHARGEBACKS' || source.kind === 'REFUNDS' ? source.kind : null;
-  const [count, charges, rateBps, windowDays] = [countOf(source, 'count'), countOf(source, 'charges'), countOf(source, 'rateBps'), countOf(source, 'windowDays')];
-  if (kind === null || count === null || charges === null || rateBps === null || windowDays === null) return null;
-  return { kind, count, charges, rateBps, windowDays };
-}
-
-export function stuckNoticeOf(type: string, detail: Prisma.JsonValue): StuckNoticeDetail | null {
-  if (type !== 'PAYMENT_NOTICE_STUCK' && type !== 'REFUND_NOTICE_REPEATED') return null;
-  const source = objectOf(detail);
-  // El aviso repetido (Sprint 5.20c3c, N67) es siempre de una devolución, con su importe y la fecha del banco.
-  const repeated = type === 'REFUND_NOTICE_REPEATED';
-  const notice = repeated ? 'REFUND' : source.notice === 'CHARGEBACK' || source.notice === 'REFUND' ? source.notice : null;
-  if (notice === null) return null;
-  const text = (key: string, pattern: RegExp) => (typeof source[key] === 'string' && pattern.test(source[key] as string) ? (source[key] as string) : null);
-  const date = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
-  return { notice, order: text('order', /^[A-Za-z0-9_-]{1,40}$/), receivedAt: text(repeated ? 'bankDate' : 'receivedAt', date), amountCents: repeated ? countOf(source, 'amountCents') : null };
-}
-
 export interface AutoDeliveryAlert {
   /** Número de la campaña; `null` si es el Fondo de actividades de la entidad. */
   initiativeId: number | null;
@@ -224,7 +125,7 @@ export interface AutoDeliveryAlert {
 
 function autoDeliveryOf(alert: { type: string; targetType: string | null; targetId: string | null; detailJson: Prisma.JsonValue }): AutoDeliveryAlert | null {
   if (alert.type !== 'AUTO_DELIVERY_BLOCKED') return null;
-  const source = alert.detailJson !== null && typeof alert.detailJson === 'object' && !Array.isArray(alert.detailJson) ? alert.detailJson : {};
+  const source = objectOf(alert.detailJson);
   const text = (key: string, pattern: RegExp) => (typeof source[key] === 'string' && pattern.test(source[key] as string) ? (source[key] as string) : null);
   return {
     initiativeId: alert.targetType === 'Initiative' && alert.targetId !== null && /^\d{1,10}$/.test(alert.targetId) ? Number(alert.targetId) : null,
@@ -345,15 +246,12 @@ export async function getConsoleExemptReviews(db: KorumPrismaClient, actor: Sess
  * Contracargos en revisión (Sprint 5.19b, decisión 53): los abiertos, con lo que hace falta para discutirlos con el banco, y los últimos cerrados. Con el segundo
  * factor de la sesión; abrirla queda en la auditoría. Cerrar un caso pide además el segundo factor reciente.
  */
-export async function getConsoleChargebacks(
-  db: KorumPrismaClient,
-  actor: SessionActor,
-  focusId: number | null = null
-): Promise<ChargebackCasesView & { heldRefunds: HeldRefundView[]; pendingReturns: PendingReviewReturnView[] }> {
+type ConsoleChargebacksView = ChargebackCasesView & { heldRefunds: HeldRefundView[]; pendingReturns: PendingReviewReturnView[] };
+export async function getConsoleChargebacks(db: KorumPrismaClient, actor: SessionActor, focusId: number | null = null, resolvedPage = 0): Promise<ConsoleChargebacksView> {
   await authorizeConsoleSession(db, actor, 'console.chargebacks', 'Console');
   // En la misma página, las devoluciones parciales retenidas por un contracargo o una devolución por otro importe (Sprint 5.19c) y las transferencias que KORUM
   // debe a una entidad tras revisar un contracargo a su favor (Sprint 5.20c3c).
-  const [cases, heldRefunds, pendingReturns] = await Promise.all([loadChargebackCases(db, focusId), loadHeldRefunds(db), loadPendingReviewReturns(db)]);
+  const [cases, heldRefunds, pendingReturns] = await Promise.all([loadChargebackCases(db, focusId, undefined, resolvedPage), loadHeldRefunds(db), loadPendingReviewReturns(db)]);
   return { ...cases, heldRefunds, pendingReturns };
 }
 
@@ -497,3 +395,5 @@ export async function getConsoleSupport(db: KorumPrismaClient, actor: SessionAct
 }
 
 export type { ConsoleSupportView, SplitToResolve };
+// Lectores del detalle de las alertas, que también usan las pruebas desde aquí.
+export { debtChargebackOf, invoiceAlertOf, stuckNoticeOf };

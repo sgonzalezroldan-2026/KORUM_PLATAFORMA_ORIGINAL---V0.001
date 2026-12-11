@@ -323,6 +323,18 @@ export interface ExitBalance {
 export const exitBalanceIsClear = (balance: ExitBalance): boolean => balance.debts === 0 && balance.openCases === 0 && balance.paymentsInFlight === 0 && balance.chargesPending === 0;
 /** ¿Hace falta la casilla que reconoce la deuda al pedir la baja? Solo con deuda o con contracargos abiertos que se le puedan reclamar. */
 export const exitNeedsAcknowledgement = (balance: ExitBalance): boolean => balance.debtCents > 0 || balance.openCases > 0;
+
+export type OperationalPhase = 'OPERATIONAL' | 'OPERATIONAL_WAITING' | 'OPERATIONAL_CLEAR_SUSPENDED' | 'OPERATIONAL_CLEAR';
+
+/**
+ * En «baja operativa», qué la hace esperar (Sprint 5.20c3c, N89), para el aviso del panel, Ajustes y la ficha 360º: lo que debe o sus contracargos; sin ellos,
+ * algo que aún se mueve; a 0, la suspensión de toda la entidad (una baja pedida por ella no abre los 30 días suspendida, decisión 104) o nada.
+ */
+export function operationalPhase(input: { needsAcknowledgement: boolean; clear: boolean; origin: string | null; entitySuspended: boolean }): OperationalPhase {
+  if (input.needsAcknowledgement) return 'OPERATIONAL';
+  if (!input.clear) return 'OPERATIONAL_WAITING';
+  return input.origin === 'ENTITY' && input.entitySuspended ? 'OPERATIONAL_CLEAR_SUSPENDED' : 'OPERATIONAL_CLEAR';
+}
 /**
  * Días que una baja sin nada en marcha («baja operativa», o pasados sus 30 días de descarga) puede esperar sin una deuda ni un contracargo que lo explique antes
  * de que la consola lo vea (alerta `EXIT_WAITING`, Sprint 5.20c3c, N89): un pago de deuda que no termina, un cargo de devoluciones que no nace o dinero que no

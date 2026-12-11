@@ -9,6 +9,7 @@ import { InitiativeDetail } from '@/components/portal/initiative-detail';
 import { isLocale } from '@/i18n/routing';
 import { getAuthSession } from '@/lib/auth/session';
 import { getPrisma } from '@/lib/prisma';
+import { firstParam as first } from '@/lib/search-params';
 import { absoluteUrl } from '@/lib/seo/marketing-routes';
 import { INITIATIVE_ID_PATTERN, initiativePath } from '@/lib/seo/portal-routes';
 import { getCheckoutContext } from '@/repositories/checkout.repository';
@@ -25,7 +26,6 @@ interface PageProps {
   searchParams: Promise<{ modo?: string | string[]; grupo?: string | string[]; reintento?: string | string[]; metodo?: string | string[]; importe?: string | string[]; aportacion?: string | string[]; cantidad?: string | string[] }>;
 }
 
-const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
 /** Entero positivo pequeño de la URL de reintento, o `null`: solo propone valores, el servidor los vuelve a validar al pagar. */
 const hintNumber = (value: string | string[] | undefined): number | null => (/^\d{1,7}$/.test(first(value)) ? Number(first(value)) : null);
 

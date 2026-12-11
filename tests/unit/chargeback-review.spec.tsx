@@ -9,6 +9,7 @@ import {
   chargebackFeeLines,
   chargebackReference,
   claimableCentsOf,
+  explanationProblem,
   resolutionLines,
   toReviewLines
 } from '@/core/finance/chargeback-review-rules';
@@ -155,6 +156,14 @@ describe('QA-PAY17 · ¿ya le llegó a la entidad? (solo entonces se le reclama)
     expect((await deliveredByCase(fakeDb({ executed: [], campaignSending: [], fundSending: [] }), [moved]))(moved)).toBe(true);
     expect((await deliveredByCase(fakeDb({ executed: [], campaignSending: [ORG], fundSending: [] }), [moved]))(moved)).toBe(false);
     expect((await deliveredByCase(fakeDb({ executed: [], campaignSending: [], fundSending: [ORG] }), [moved]))(moved)).toBe(false);
+  });
+});
+
+describe('QA-PAY17 · la explicación que se comprueba antes de enviarla', () => {
+  it('corta, sin mirar sus datos; larga, con dato personal o sin él', () => {
+    expect(explanationProblem('  corta  ')).toEqual({ normalized: 'corta', short: true, unsafe: false });
+    expect(explanationProblem('Escribid a alguien@example.com cuanto antes, por favor')).toMatchObject({ short: false, unsafe: true });
+    expect(explanationProblem('La disputa se perdió por falta de documentos del pago')).toEqual({ normalized: 'La disputa se perdió por falta de documentos del pago', short: false, unsafe: false });
   });
 });
 

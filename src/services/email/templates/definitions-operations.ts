@@ -1,22 +1,13 @@
 import { z } from 'zod';
 import { legalPathOf } from '@/core/legal/legal-catalog';
 import { inviterDisplayName } from '@/core/panel/team-rules';
-import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import type { EmailContent, TemplateDefinition } from './email-content';
+import { initiativeOf, organizationOf } from './template-guards';
 
 /**
  * Emails de acceso, de operación de la entidad y de avisos periódicos: enlace y código de acceso, PIN de portería, meta lograda,
  * campaña vencida, ventana de reparto, certificado fiscal, Modelo 182 y aviso de inactividad.
  */
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
-
-function initiativeOf(context: TemplateContext, template: string): NonNullable<TemplateContext['initiative']> {
-  if (!context.initiative) throw new Error(`La plantilla ${template} necesita una iniciativa.`);
-  return context.initiative;
-}
 
 const minutesSchema = z.number().int().positive().max(1_440);
 
@@ -145,7 +136,12 @@ const goalReachedPayload = z.object({
   closesAt: z.string().datetime().optional(),
   closedEarly: z.boolean().optional(),
   /** La bonificación del Auto-Impulso con que KORUM la completó al cerrar (Sprint 5.21, decisión 239): el aviso es una sorpresa. */
-  selfBoostCents: z.number().int().positive().optional()
+  selfBoostCents: z.number().int().positive().optional(),
+  /**
+   * Lo recaudado al cerrar (N114): el aviso pinta esa cifra y no la del momento del envío, que un contracargo puede haber bajado entretanto (el cierre siguiente
+   * manda otro aviso). Los avisos encolados antes no la llevan y pintan la de la campaña, como entonces.
+   */
+  raisedCents: z.number().int().nonnegative().optional()
 });
 export const initiativeGoalReached: TemplateDefinition<z.infer<typeof goalReachedPayload>> = {
   schema: goalReachedPayload,
@@ -173,7 +169,7 @@ export const initiativeGoalReached: TemplateDefinition<z.infer<typeof goalReache
         title: t('goalReached.title'),
         paragraphs: [
           t('goalReached.closedWithSelfBoost', { initiative: initiative.title }),
-          t('goalReached.selfBoostRaised', { raised: context.formatMoney(initiative.raisedCents), goal: context.formatMoney(initiative.goalCents), boost: context.formatMoney(payload.selfBoostCents) }),
+          t('goalReached.selfBoostRaised', { raised: context.formatMoney(payload.raisedCents ?? initiative.raisedCents), goal: context.formatMoney(initiative.goalCents), boost: context.formatMoney(payload.selfBoostCents) }),
           t('goalReached.selfBoostInvoice'),
           t('goalReached.next')
         ],
@@ -187,7 +183,7 @@ export const initiativeGoalReached: TemplateDefinition<z.infer<typeof goalReache
       subject: t(closed ? 'goalReached.closedSubject' : 'goalReached.subject', { initiative: initiative.title }),
       preheader: t('goalReached.preheader'),
       title: t('goalReached.title'),
-      paragraphs: [...(closed ? [closed, t('goalReached.closedRaised', { raised: context.formatMoney(initiative.raisedCents), goal: context.formatMoney(initiative.goalCents) })] : [body]), t('goalReached.next')],
+      paragraphs: [...(closed ? [closed, t('goalReached.closedRaised', { raised: context.formatMoney(payload.raisedCents ?? initiative.raisedCents), goal: context.formatMoney(initiative.goalCents) })] : [body]), t('goalReached.next')],
       facts: [],
       button: { label: t(closed ? 'goalReached.payoutCta' : 'goalReached.cta'), url: context.url(`/panel/${organization.slug}${closed ? '/liquidaciones' : ''}`) },
       footer: 'organization'

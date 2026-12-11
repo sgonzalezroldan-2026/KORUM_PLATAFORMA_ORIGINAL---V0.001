@@ -70,29 +70,35 @@ export async function queueDebtNotice(tx: Db, debt: NoticeDebt, notice: DebtNoti
   });
 }
 
+/** Lo que la entidad aún debe a KORUM, sumando todas sus deudas sin saldar (0 si no debe nada). */
+export async function outstandingDebtCents(db: Db, organizationId: string): Promise<number> {
+  const remaining = await db.entityDebt.aggregate({ where: { organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  return remaining._sum.outstandingCents ?? 0;
+}
+
 /**
  * Una liquidación aprobada ha descontado algo de las deudas de la entidad (decisión 191): cuánto, de qué campaña, lo que recibe la entidad y lo que le queda por
  * pagar. Sale al aprobarla, en su transacción, también cuando nadie firmó (entrega automática o cerrada por la deuda).
  */
 export async function queueDebtCollectedNotice(tx: Db, input: { organizationId: string; initiativeId: number; payoutId: number; collectedCents: number; netPaidCents: number }): Promise<void> {
-  const remaining = await tx.entityDebt.aggregate({ where: { organizationId: input.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  const remainingCents = await outstandingDebtCents(tx, input.organizationId);
   await notifyEntity(tx, input.organizationId, 'debt.collected', `payout:${input.payoutId}`, {
     initiativeId: input.initiativeId,
     payoutId: input.payoutId,
     collectedCents: input.collectedCents,
     netPaidCents: input.netPaidCents,
-    outstandingCents: remaining._sum.outstandingCents ?? 0
+    outstandingCents: remainingCents
   });
 }
 
 /** Lo mismo al liquidar el Fondo de actividades (Sprint 5.20c2b): con su propia clave, que no choca con la de una liquidación de campaña del mismo número. */
 export async function queueFundDebtCollectedNotice(tx: Db, input: { organizationId: string; fundPayoutId: number; collectedCents: number; netPaidCents: number }): Promise<void> {
-  const remaining = await tx.entityDebt.aggregate({ where: { organizationId: input.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  const remainingCents = await outstandingDebtCents(tx, input.organizationId);
   await notifyEntity(tx, input.organizationId, 'debt.fundCollected', `fund-payout:${input.fundPayoutId}`, {
     fundPayoutId: input.fundPayoutId,
     collectedCents: input.collectedCents,
     netPaidCents: input.netPaidCents,
-    outstandingCents: remaining._sum.outstandingCents ?? 0
+    outstandingCents: remainingCents
   });
 }
 
@@ -122,7 +128,7 @@ export async function queueDebtPaymentNotice(
   tx: Db,
   payment: { id: number; organizationId: string; paycometOrder: string; method: 'CARD' | 'BIZUM'; amountCents: number; appliedCents: number; excessCents: number; allocations: { debtId: number; cents: number }[] }
 ): Promise<void> {
-  const remaining = await tx.entityDebt.aggregate({ where: { organizationId: payment.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  const remainingCents = await outstandingDebtCents(tx, payment.organizationId);
   await notifyEntity(tx, payment.organizationId, 'debt.paymentReceived', `debt-payment:${payment.id}`, {
     paymentId: payment.id,
     order: payment.paycometOrder,
@@ -130,7 +136,7 @@ export async function queueDebtPaymentNotice(
     amountCents: payment.amountCents,
     appliedCents: payment.appliedCents,
     excessCents: payment.excessCents,
-    outstandingCents: remaining._sum.outstandingCents ?? 0,
+    outstandingCents: remainingCents,
     debts: payment.allocations.map((allocation) => ({ debtId: allocation.debtId, cents: allocation.cents }))
   });
 }
@@ -141,7 +147,7 @@ export async function queueDebtPaymentChargebackNotice(
   payment: { id: number; organizationId: string; paycometOrder: string; amountCents: number; reversedCents: number; reviewOffsetCents: number; reviewPendingCents: number; paidAt: Date; fullDeductionOff: boolean },
   now: Date
 ): Promise<void> {
-  const remaining = await tx.entityDebt.aggregate({ where: { organizationId: payment.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  const remainingCents = await outstandingDebtCents(tx, payment.organizationId);
   const overdue = await tx.entityDebt.count({ where: { organizationId: payment.organizationId, settledAt: null, publishBlockLiftedAt: null, dueAt: { lt: now } } });
   await notifyEntity(tx, payment.organizationId, 'debt.paymentChargedBack', `debt-payment:${payment.id}:chargeback`, {
     paymentId: payment.id,
@@ -150,7 +156,7 @@ export async function queueDebtPaymentChargebackNotice(
     reversedCents: payment.reversedCents,
     ...(payment.reviewOffsetCents > 0 ? { reviewOffsetCents: payment.reviewOffsetCents, reviewPendingCents: payment.reviewPendingCents } : {}),
     paidAt: payment.paidAt.toISOString(),
-    outstandingCents: remaining._sum.outstandingCents ?? 0,
+    outstandingCents: remainingCents,
     ...(overdue > 0 ? { blocked: true } : {}),
     ...(payment.fullDeductionOff ? { fullDeductionOff: true } : {})
   });
@@ -239,7 +245,7 @@ export async function queueCaseReviewedNotice(
     feeReversedCents?: number;
   }
 ): Promise<number> {
-  const remaining = await tx.entityDebt.aggregate({ where: { organizationId: target.organizationId, settledAt: null }, _sum: { outstandingCents: true } });
+  const remainingCents = await outstandingDebtCents(tx, target.organizationId);
   return notifyEntity(tx, target.organizationId, 'chargeback.caseReviewed', `chargeback-review:${target.reviewId}`, {
     caseId: target.caseId,
     debtId: target.debtId,
@@ -249,7 +255,7 @@ export async function queueCaseReviewedNotice(
     forgivenCents: result.forgivenCents,
     returnCents: result.returnCents,
     debtOutstandingCents: result.outstandingCents,
-    outstandingCents: remaining._sum.outstandingCents ?? 0,
+    outstandingCents: remainingCents,
     ...(result.fullDeductionOff ? { fullDeductionOff: true } : {}),
     ...(result.returnDueDate ? { returnDueDate: result.returnDueDate } : {}),
     ...(result.feeReversedCents ? { feeReversedCents: result.feeReversedCents } : {})

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_DEBT_COLLECTION } from '@/core/finance/entity-debt-rules';
-import { NO_DEBT, payoutFigures, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, requestCampaignPayoutSchema } from '@/core/payouts/campaign-payout-rules';
+import { NO_DEBT, payoutFigures, payoutFiguresMatch, payoutRequestAgainReason, payoutWindow, requestCampaignPayoutSchema, takenWholeBy } from '@/core/payouts/campaign-payout-rules';
 
 /** Campaña con presupuesto sin nada recaudado de más (Sprint 5.17b): los campos de la reserva adicional, a cero. */
 const NO_SURPLUS_INPUT = { format: 'BUDGET' as 'BUDGET' | 'TICKETING', goalCents: 0, bracketRateAppliedBps: 0, overGoalCents: 0, overGoalGatewayCents: 0, gatewayVatOnTop: false, selfBoostCents: 0, entityChargeCents: 0, debt: NO_DEBT };
@@ -107,5 +107,30 @@ describe('qué liquidación se puede firmar y aprobar tal como está (QA-PAY14)'
     expect(payoutRequestAgainReason({ destinationType: 'ORGANIZATION', purposeConfirmedAt: null })).toBe('PURPOSE_NOT_CONFIRMED');
     expect(payoutRequestAgainReason({ destinationType: 'PROVIDER', purposeConfirmedAt: confirmed })).toBe('PROVIDER_UNAVAILABLE');
     expect(payoutRequestAgainReason({ destinationType: 'PROVIDER', purposeConfirmedAt: null })).toBe('PROVIDER_UNAVAILABLE');
+  });
+});
+
+describe('cuándo el cargo o la deuda se llevan toda la liquidación (decisiones 184 y 191)', () => {
+  const figures = (netPaidCents: number, debtCents: number, chargeCents: number) => ({
+    netPaidCents,
+    debt: { ...NO_DEBT_COLLECTION, collectedCents: debtCents },
+    entityCharge: { totalCents: chargeCents, deductedCents: chargeCents, debtCents: 0 }
+  });
+
+  it('a la entidad le queda algo: no se cierra sola, haya cargo o deuda', () => {
+    expect(takenWholeBy(figures(1, 500, 300))).toBeNull();
+  });
+
+  it('se lo lleva la deuda (también si además hay cargo)', () => {
+    expect(takenWholeBy(figures(0, 500, 0))).toBe('DEBT');
+    expect(takenWholeBy(figures(0, 500, 300))).toBe('DEBT');
+  });
+
+  it('se lo lleva solo el cargo de la venta', () => {
+    expect(takenWholeBy(figures(0, 0, 300))).toBe('CHARGE');
+  });
+
+  it('sin cargo ni deuda, un neto de 0 no es un cierre de la plataforma', () => {
+    expect(takenWholeBy(figures(0, 0, 0))).toBeNull();
   });
 });

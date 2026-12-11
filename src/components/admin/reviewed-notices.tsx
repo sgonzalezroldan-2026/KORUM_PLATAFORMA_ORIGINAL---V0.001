@@ -1,17 +1,15 @@
 'use client';
 
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState, useTransition } from 'react';
 import { undoStuckNoticeReviewAction, type UndoNoticeReviewActionResult } from '@/app/[locale]/(superadmin)/admin/actions';
 import { useToast } from '@/components/ui/toast-provider';
-import { Link, useRouter } from '@/i18n/navigation';
-import { isLocale, type Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
+import { ADMIN_NOTE_MIN, KYB_NOTE_MAX } from '@/core/admin/org-360-rules';
+import { useRouter } from '@/i18n/navigation';
 import type { ReviewedNoticeView } from '@/services/admin/stuck-notices.service';
+import { ReauthLink } from './reauth-link';
 
 const BUTTON = 'min-h-11 rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy hover:bg-varsity-navy/5 disabled:opacity-60';
-const NOTE_MIN = 10;
-const NOTE_MAX = 600;
 const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 
 /**
@@ -22,8 +20,6 @@ function UndoNoticeReview({ eventId, describedBy }: { eventId: number; described
   const t = useTranslations('admin.reviewedNotices');
   const router = useRouter();
   const { toast } = useToast();
-  const current = useLocale();
-  const locale: Locale = isLocale(current) ? current : 'es';
   const noteId = useId();
   const hintId = useId();
   const [note, setNote] = useState('');
@@ -31,7 +27,7 @@ function UndoNoticeReview({ eventId, describedBy }: { eventId: number; described
   const [result, setResult] = useState<UndoNoticeReviewActionResult | null>(null);
   const [failed, setFailed] = useState(false);
   const length = note.trim().length;
-  const ready = length >= NOTE_MIN && length <= NOTE_MAX;
+  const ready = length >= ADMIN_NOTE_MIN && length <= KYB_NOTE_MAX;
   const noteInvalid = result?.status === 'INVALID' && result.fields.includes('note');
 
   const submit = () =>
@@ -63,7 +59,7 @@ function UndoNoticeReview({ eventId, describedBy }: { eventId: number; described
         <textarea
           id={noteId}
           value={note}
-          maxLength={NOTE_MAX}
+          maxLength={KYB_NOTE_MAX}
           rows={3}
           onChange={(event) => setNote(event.target.value)}
           aria-describedby={hintId}
@@ -72,7 +68,7 @@ function UndoNoticeReview({ eventId, describedBy }: { eventId: number; described
           data-testid={`reviewed-notice-note-${eventId}`}
         />
         <p id={hintId} className="text-xs text-ink-soft">
-          {t('noteHint', { min: NOTE_MIN, max: NOTE_MAX, count: length })}
+          {t('noteHint', { min: ADMIN_NOTE_MIN, max: KYB_NOTE_MAX, count: length })}
         </p>
         <button type="button" onClick={submit} disabled={!ready || pending} className={BUTTON} data-testid={`reviewed-notice-submit-${eventId}`}>
           {pending ? t('saving') : t('save')}
@@ -87,9 +83,9 @@ function UndoNoticeReview({ eventId, describedBy }: { eventId: number; described
             {result.status === 'REAUTH_REQUIRED' ? (
               <>
                 {' '}
-                <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin') } }} className="inline-flex min-h-11 items-center underline">
+                <ReauthLink next="/admin">
                   {t('reauthLink')}
-                </Link>
+                </ReauthLink>
               </>
             ) : null}
           </p>

@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
 import {
@@ -12,10 +12,9 @@ import {
   type FundActionResult
 } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/fondo/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
+import { useMoney } from '@/components/portal/use-money';
 import { CurrencyText } from '@/components/ui/currency-text';
-import { formatCents } from '@/core/finance/money';
 import { FUND_PURPOSE_MAX, FUND_PURPOSE_MIN } from '@/core/sponsors/activity-fund-rules';
-import { isLocale } from '@/i18n/routing';
 import type { ActivityFundView } from '@/services/panel/activity-fund-data';
 import { useApprovalsNotice } from './approvals-notice';
 import { useFocusPainted } from '@/lib/use-focus-painted';
@@ -68,8 +67,7 @@ export function ActivityFundRequestForm({ orgSlug, availableCents, closesByDebt 
   const [fieldError, setFieldError] = useState<string | null>(null);
   const { error, pending, run } = useFundAction();
   const format = useFormatter();
-  const current = useLocale();
-  const locale = isLocale(current) ? current : 'es';
+  const money = useMoney();
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -85,7 +83,7 @@ export function ActivityFundRequestForm({ orgSlug, availableCents, closesByDebt 
       (result) =>
         announce(
           result.closedByDebt
-            ? t('requestedClosedByDebt', { debt: formatCents(result.debtCollectedCents ?? 0, locale) })
+            ? t('requestedClosedByDebt', { debt: money(result.debtCollectedCents ?? 0) })
             : result.expiresAt
               ? t('requested', {
                   date: format.dateTime(new Date(result.expiresAt), {
@@ -154,8 +152,7 @@ export function ActivityFundPending({ orgSlug, payout, canAct }: { orgSlug: stri
     focusPainted(() => (open ? confirmButton.current : cancelButton.current));
   };
   const { error, pending, run } = useFundAction();
-  const current = useLocale();
-  const locale = isLocale(current) ? current : 'es';
+  const money = useMoney();
   const date = (iso: string) =>
     format.dateTime(new Date(iso), {
       dateStyle: 'medium',
@@ -173,7 +170,7 @@ export function ActivityFundPending({ orgSlug, payout, canAct }: { orgSlug: stri
       </p>
       {payout.debtCollectedCents > 0 ? (
         <p className="font-semibold tabular-nums text-varsity-navy" data-testid="fund-pending-debt">
-          {t('debt', { debt: formatCents(payout.debtCollectedCents, locale), net: formatCents(payout.netCents, locale) })}
+          {t('debt', { debt: money(payout.debtCollectedCents), net: money(payout.netCents) })}
         </p>
       ) : null}
       <p className="text-sm font-semibold text-ink-soft">

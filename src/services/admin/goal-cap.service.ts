@@ -5,7 +5,7 @@ import { inTransaction, type Db } from '@/lib/db';
 import type { RequestMeta } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
 import { GlobalRulesRejectedError, auditWho } from './global-rules.service';
-import { OrgAdminRejectedError } from './org-admin.service';
+import { lockOrganization, OrgAdminRejectedError } from './org-admin.service';
 
 /**
  * Tope de la meta en la consola (Sprint 5.18b, decisiones 77 y 146): un módulo pequeño en el motor de reglas (global) y en la ficha 360º (de cada entidad).
@@ -45,11 +45,7 @@ export async function saveOrganizationGoalCap(db: Db, actor: VerifiedSuperadminA
   const { maxGoalCents, expectedCents } = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'organization.goal_cap_update', now);
-    const { count } = await tx.organization.updateMany({ where: { id: organizationId, archivedAt: null }, data: { updatedAt: now } });
-    if (count !== 1) {
-      const exists = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
-      throw new OrgAdminRejectedError(exists ? 'ARCHIVED' : 'NOT_FOUND');
-    }
+    await lockOrganization(tx, organizationId, now);
     const { maxGoalCents: before } = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { maxGoalCents: true } });
     if (before !== expectedCents) throw new OrgAdminRejectedError('STALE');
     if (before === maxGoalCents) return false;

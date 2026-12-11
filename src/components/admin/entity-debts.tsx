@@ -142,6 +142,7 @@ export async function EntityDebts({ debts, locale, emptyKey }: { debts: DebtCons
                 invoiced={debt.invoiced}
                 outstandingCents={debt.outstandingCents}
                 hasInvoice={debt.invoiceNumber !== null}
+                claimFeeLeft={debt.claimFeeLeft}
                 blocksPublishing={debt.blocksPublishing}
                 minDay={minDay}
                 maxDay={maxDay}

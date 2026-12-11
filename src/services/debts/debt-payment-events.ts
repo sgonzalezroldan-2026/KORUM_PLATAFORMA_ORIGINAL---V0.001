@@ -1,8 +1,8 @@
 import { flagRepeatedRefundNoticeInTx, isRepeatedRefundNoticeInTx } from '@/services/payments/repeated-refund-notice';
 import { offsetAgainstReview, reviewPendingCents, reviewReturnAlertKey } from '@/core/finance/chargeback-case-review-rules';
-import { chargebackFeeLines } from '@/core/finance/chargeback-review-rules';
 import {
   allocateDebtPayment,
+  chargebackSplit,
   debtPaymentChargebackLines,
   debtPaymentLines,
   debtPaymentRefundAfterChargebackLines,
@@ -10,13 +10,9 @@ import {
   type DebtPaymentAllocation
 } from '@/core/finance/entity-debt-payment-rules';
 import { postJournal } from '@/core/finance/ledger.service';
-import { bpsOf } from '@/core/finance/money';
-import { gatewayFeeLines } from '@/core/finance/payment-journals';
 import { refundClaimReleasableUntil, refundFeeLines } from '@/core/finance/refund-costs';
 import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
 import type { Db } from '@/lib/db';
-import { loadGatewayRates } from '@/repositories/gateway-rates.repository';
-import { loadChargebackFee } from '@/services/admin/chargeback-delivery';
 import type { InvoicingContext } from '@/services/payments/sponsor-fee-invoice';
 import type { PaymentNotification } from '@/services/payments/payment-provider';
 import { PaymentReconciliationError } from '@/services/payments/payment-reversals';
@@ -24,7 +20,7 @@ import { loadRefundFee } from '@/services/payments/refund-fee';
 import { queueDebtPaymentChargebackNotice, queueDebtPaymentNotice } from './debt-notices';
 import { afterDebtsPaidInTx } from './debt-standing';
 import { lockOutstandingDebts, outstandingDebtsOf } from './entity-debts';
-import { assertSameCharge, chargebackAlertDetail, chargebackAlertOf, chargebackSplit, lockedPanelPayment, panelPaymentAction } from './panel-payment-shared';
+import { assertSameCharge, chargebackAlertDetail, chargebackAlertOf, lockedPanelPayment, panelPaymentAction, postPanelChargebackFeeInTx, postPanelGatewayFeeInTx } from './panel-payment-shared';
 import { chargebackKorumPaymentInTx, completeKorumPaymentInTx } from '@/services/korum-payments/korum-payment-events';
 
 /**
@@ -70,11 +66,7 @@ async function completeDebtPaymentInTx(tx: Db, notification: PaymentNotification
     });
   }
   // La comisión de PAYCOMET de este cobro la asume KORUM (decisión 188): la entidad paga lo que debe. Con el coste propio de la entidad, si lo tiene.
-  const gateway = await loadGatewayRates(tx, payment.organizationId);
-  const gatewayFeeCents = bpsOf(payment.amountCents, gateway.pctBps) + gateway.fixedCents;
-  if (gatewayFeeCents > 0) {
-    await postJournal(tx, { ...scope, idempotencyKey: `payment:gateway:${payment.paycometOrder}`, kind: 'GATEWAY_FEE', description: `Comisión de Paycomet del pago de deuda ${payment.paycometOrder}`, lines: gatewayFeeLines(payment.organizationId, gatewayFeeCents) });
-  }
+  const gatewayFeeCents = await postPanelGatewayFeeInTx(tx, payment, scope, `Comisión de Paycomet del pago de deuda ${payment.paycometOrder}`);
   const effects = allocation.appliedCents > 0 ? await afterDebtsPaidInTx(tx, payment.organizationId, processedAt, allocation.allocations.map((part) => part.debtId)) : null;
   await queueDebtPaymentNotice(tx, { ...payment, method: payment.paymentMethod === 'BIZUM' ? 'BIZUM' : 'CARD', appliedCents: allocation.appliedCents, excessCents: allocation.excessCents, allocations: allocation.allocations });
   await tx.auditLog.create({
@@ -248,10 +240,7 @@ async function chargebackDebtPaymentInTx(tx: Db, notification: PaymentNotificati
       data: reversed.map((part) => ({ debtId: part.debtId, organizationId: payment.organizationId, kind: 'PANEL_PAYMENT_REVERSED' as const, amountCents: part.cents, journalId: journal.id, debtPaymentId: payment.id }))
     });
   }
-  const feeCents = await loadChargebackFee(tx);
-  if (feeCents > 0) {
-    await postJournal(tx, { ...scope, idempotencyKey: `payment:chargeback-fee:debt:${payment.id}`, kind: 'CHARGEBACK_FEE', description: `Tasa de PAYCOMET por el contracargo de ${payment.paycometOrder}`, lines: chargebackFeeLines(payment.organizationId, feeCents) });
-  }
+  const feeCents = await postPanelChargebackFeeInTx(tx, payment, scope, 'debt');
   // Lo que vuelve a deberse (con la entidad ya cerrada, nada: lo pierde KORUM, `lostPaidCents`, N87) y lo que baja de lo que KORUM le tenía que transferir.
   const backCents = reversed.reduce((sum, part) => sum + part.cents, 0);
   const reversedCents = entityClosed ? 0 : backCents;

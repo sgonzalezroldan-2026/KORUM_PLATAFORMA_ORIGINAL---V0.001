@@ -36,7 +36,8 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ loca
   const [data, sponsors, standing, t, tSponsors] = await Promise.all([
     loadApprovalsData(getPrisma(), getEnv().DATA_HMAC_SECRET, actor, organization.id),
     loadSponsorModeration(getPrisma(), actor, organization.id, new Date(), getKeyring()),
-    loadEntityStandingForPanel(getPrisma(), actor, organization.id),
+    // Solo la suspensión de la entidad: lo pendiente de una baja ya lo enseña el aviso fijo del panel (N91).
+    loadEntityStandingForPanel(getPrisma(), actor, organization.id, { skipBalance: true }),
     getTranslations({ locale, namespace: 'panel.approvals' }),
     getTranslations({ locale, namespace: 'panel.sponsors' })
   ]);

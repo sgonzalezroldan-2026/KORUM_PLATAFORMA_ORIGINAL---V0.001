@@ -521,6 +521,17 @@ describe('Sprint 5.21 · la meta conseguida con el Auto-Impulso (decisiones 81 y
     expect(signers.text).toContain('Bonificación comercial de KORUM sobre su comisión (Auto-Impulso)');
     expect(signers.text).not.toMatch(/los pone KORUM|KORUM (aportó|donó)/);
   });
+
+  it('el aviso del cierre pinta lo recaudado al cerrar, no lo de la campaña al enviarse (N114); uno encolado antes, sin la cifra, la de la campaña', async () => {
+    const now = { initiative: { ...initiative(), raisedCents: 90_000, goalCents: 120_000 } };
+    const closed = await render('initiative.goalReached', 'es', { ...now, payload: { initiativeId: 7, closedEarly: false, raisedCents: 125_000 } });
+    expect(closed.text).toContain('1.250,00');
+    expect(closed.text).not.toContain('900,00');
+    const boosted = await render('initiative.goalReached', 'es', { ...now, payload: { initiativeId: 7, closedEarly: false, selfBoostCents: 30_000, raisedCents: 90_000 } });
+    expect(boosted.text).toContain('900,00');
+    const older = await render('initiative.goalReached', 'es', { ...now, payload: { initiativeId: 7, closedEarly: false } });
+    expect(older.text).toContain('900,00');
+  });
 });
 
 describe('Sprint 5.5b · avisos que dicen lo que es verdad al enviarse', () => {
@@ -983,8 +994,11 @@ describe('QA-NOT02 · modo vista previa y elección de proveedor', () => {
     const email = await render('ticket.pass', 'es', { initiative: initiative('EVENT') });
     const { providerMessageId } = await provider.send({ to: 'familia@correo.es', fromAddress: 'a@korum.test', fromName: 'KORUM', subject: email.subject, html: email.html, text: email.text, attachments: email.attachments, idempotencyKey: 'ticket.pass:9' });
     expect(providerMessageId).toMatch(/^preview-[0-9a-f]{16}$/);
-    expect((await readdir(directory)).sort()).toEqual([`${providerMessageId}-PASE-2026-000012.ics`, `${providerMessageId}-PASE-2026-000012.png`, `${providerMessageId}.html`, `${providerMessageId}.txt`]);
-    expect(await readFile(path.join(directory, `${providerMessageId}.txt`), 'utf8')).toContain('Para: familia@correo.es');
+    const names = (await readdir(directory)).sort();
+    const file = names.find((name) => name.endsWith('.txt'))?.slice(0, -'.txt'.length) ?? '';
+    expect(file).toMatch(new RegExp(`^\\d{13}-${providerMessageId}$`));
+    expect(names).toEqual([`${file}-PASE-2026-000012.ics`, `${file}-PASE-2026-000012.png`, `${file}.html`, `${file}.txt`]);
+    expect(await readFile(path.join(directory, `${file}.txt`), 'utf8')).toContain('Para: familia@correo.es');
     expect(provider.sent).toHaveLength(1);
   });
 

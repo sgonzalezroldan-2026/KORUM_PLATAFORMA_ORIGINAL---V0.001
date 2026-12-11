@@ -113,7 +113,7 @@ export async function refundSuspendedInitiativeInTx(tx: Db, initiativeId: number
   }
 
   // Campaña de presupuesto.
-  const paid = await tx.contribution.count({ where: { initiativeId, status: { in: ['COMPLETED', 'REFUND_PENDING'] }, type: { not: 'SELF_BOOST' } } });
+  const paid = await tx.contribution.count({ where: { initiativeId, status: { in: ['COMPLETED', 'REFUND_PENDING'] } } });
   const to = initiative.raisedCents > 0 || paid > 0 ? 'REFUNDING' : 'CANCELLED';
   // Ya no se consigue: la bonificación del Auto-Impulso aplicada al cerrar (Sprint 5.21, decisión 239), si la tenía, se quita (no hay comisión que bonificar).
   const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: initiative.status }, data: { status: to, selfBoostCents: 0, selfBoostAppliedAt: null } });

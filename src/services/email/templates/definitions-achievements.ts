@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import type { EmailContent, TemplateDefinition } from './email-content';
+import { initiativeOf, organizationOf } from './template-guards';
 
 /**
  * Liquidación y logros (Sprint 4.4a, EXPERIENCIA §3 y §4).
@@ -13,16 +14,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  *
  * Los dos últimos los reparte por lotes la tarea `SUPPORTER_BROADCAST`; son avisos sobre el destino de su propia donación (pie `transactional`).
  */
-
-function initiativeOf(context: TemplateContext, template: string): NonNullable<TemplateContext['initiative']> {
-  if (!context.initiative) throw new Error(`La plantilla ${template} necesita una iniciativa.`);
-  return context.initiative;
-}
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const executedPayload = z.object({
   initiativeId: z.number().int().positive(),

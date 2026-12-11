@@ -51,6 +51,11 @@ export async function findFundBlockingSuspension(db: Db, organizationId: string)
   return db.organizationSuspension.findFirst({ where: { organizationId, initiativeId: null, liftedAt: null, fundRelease: { is: null } }, select: { id: true, reason: true, initiativeId: true, createdAt: true } });
 }
 
+/** Suspendida entera (una suspensión de toda la entidad sin levantar, por el motivo que sea): una baja pedida por ella espera y no hace aportaciones (decisión 104). */
+export async function hasEntityWideSuspension(db: Db, organizationId: string): Promise<boolean> {
+  return (await db.organizationSuspension.count({ where: { organizationId, initiativeId: null, liftedAt: null } })) > 0;
+}
+
 /**
  * ¿Tiene la entidad una suspensión de toda ella por una deuda vencida? Mientras dure, cada liquidación suya (de campaña o del Fondo, firmada o automática)
  * descuenta primero toda la deuda que quepa, como si hubiera pedido «Descontad toda la deuda» (decisión 207).
@@ -86,6 +91,14 @@ export async function suspendedOnlyForDebt(db: Db, organizationId: string, scope
   }
   const closure = await db.organizationExit.findFirst({ where: { organizationId, origin: 'KORUM_CLOSURE', status: { in: [...OPEN_EXIT_STATUSES] } }, select: { id: true } });
   if (closure !== null) return false;
+  return hasUnsettledOverdueDebt(db, organizationId, now);
+}
+
+/**
+ * Si a la entidad le queda alguna deuda vencida sin saldar: el criterio de la suspensión por deuda (ponerla, levantarla al pagar y liquidar solo por ella,
+ * decisiones 206 y 207). No es el bloqueo de publicar (`hasOverdueDebt`), que además descarta las deudas cuyo bloqueo levantó el Super-Admin.
+ */
+export async function hasUnsettledOverdueDebt(db: Db, organizationId: string, now: Date): Promise<boolean> {
   return (await db.entityDebt.count({ where: { organizationId, settledAt: null, dueAt: { lt: now } } })) > 0;
 }
 

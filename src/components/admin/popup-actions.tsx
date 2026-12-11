@@ -4,11 +4,10 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useId, useRef, useState, useTransition } from 'react';
 import { fixTariffAction, setSelfBoostAction, type BoostActionResult, type FixActionResult } from '@/app/[locale]/(superadmin)/admin/actions';
 import { formatCents } from '@/core/finance/money';
-import { Link } from '@/i18n/navigation';
-import { isLocale, type Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
+import { isLocale } from '@/i18n/routing';
 import type { InitiativePopupView } from '@/services/admin/initiative-popup';
 import { useFocusPainted } from '@/lib/use-focus-painted';
+import { ReauthLink } from './reauth-link';
 
 const BUTTON = 'min-h-11 rounded-xl px-4 font-bold disabled:opacity-60';
 const PRIMARY = `${BUTTON} bg-varsity-navy text-white hover:bg-varsity-navy-deep`;
@@ -18,7 +17,6 @@ const DATE = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
 /** Resultado que no es «hecho»: lo dice con texto; si caducó el segundo factor, enlaza a pasarlo otra vez. */
 function ActionProblem({ status, scope }: { status: string | null; scope: 'boost' | 'fix' }) {
   const t = useTranslations('admin.popup');
-  const locale = useLocale() as Locale;
   if (status === null) return null;
   return (
     <p role="alert" className="text-sm font-semibold text-red-900" data-testid="popup-problem">
@@ -26,9 +24,9 @@ function ActionProblem({ status, scope }: { status: string | null; scope: 'boost
       {status === 'REAUTH_REQUIRED' ? (
         <>
           {' '}
-          <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin') } }} className="inline-flex min-h-11 items-center underline">
+          <ReauthLink next="/admin">
             {t('reauthLink')}
-          </Link>
+          </ReauthLink>
         </>
       ) : null}
     </p>

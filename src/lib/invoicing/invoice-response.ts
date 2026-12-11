@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { NextResponse } from 'next/server';
 import type { InvoiceDocumentTranslator } from '@/core/tax/invoice-document';
 import type { Locale } from '@/i18n/routing';
+import { privatePdfResponse } from '@/lib/http/private-response';
 
 /**
  * Lo común a las descargas de facturas en PDF (Sprint 5.20b): los rótulos del idioma pedido y la respuesta con el fichero. Nada se guarda en el servidor
@@ -16,16 +17,6 @@ export async function invoiceTexts(locale: Locale): Promise<InvoiceDocumentTrans
 }
 
 export function invoicePdfResponse(bytes: Uint8Array, invoiceNumber: string): NextResponse {
-  return new NextResponse(Buffer.from(bytes), {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/pdf',
-      // El número de factura solo lleva letras, cifras y guiones: va tal cual en el nombre del fichero.
-      'Content-Disposition': `attachment; filename="KORUM-${invoiceNumber.replace(/[^A-Za-z0-9-]/g, '')}.pdf"`,
-      'Cache-Control': 'private, no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'X-Robots-Tag': 'noindex',
-      'Referrer-Policy': 'no-referrer'
-    }
-  });
+  // El número de factura solo lleva letras, cifras y guiones: va tal cual en el nombre del fichero.
+  return privatePdfResponse(bytes, `KORUM-${invoiceNumber.replace(/[^A-Za-z0-9-]/g, '')}.pdf`, { 'X-Robots-Tag': 'noindex' });
 }

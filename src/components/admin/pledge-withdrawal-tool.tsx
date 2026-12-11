@@ -1,14 +1,12 @@
 'use client';
 
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import { cancelWithdrawalAction, lookupWithdrawalAction, type WithdrawalCancelResult, type WithdrawalLookupResult } from '@/app/[locale]/(superadmin)/admin/soporte/actions';
 import { useMoney } from '@/components/portal/use-money';
-import { Link } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 import { FIELD, OUTLINE, PRIMARY } from './entity-action';
+import { ReauthLink } from './reauth-link';
 
 /**
  * «Desistimiento de Mi Hucha por email» en la bandeja de soporte (Sprint 5.15, decisión 107). Casi nunca se usará: la persona cancela con un clic. Cuando escribe
@@ -22,7 +20,6 @@ const madridToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/M
 
 export function PledgeWithdrawalTool() {
   const t = useTranslations('admin.support.withdrawal');
-  const locale = useLocale() as Locale;
   const money = useMoney();
   const format = useFormatter();
   // Un día `AAAA-MM-DD` con el formato del idioma (Regla 03 §7); a mediodía UTC, que es ese mismo día en España.
@@ -161,9 +158,9 @@ export function PledgeWithdrawalTool() {
         {reauth ? (
           <p role="alert" className="text-sm font-semibold text-red-900">
             {t('error.REAUTH_REQUIRED')}{' '}
-            <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin/soporte') } }} className="inline-flex min-h-11 items-center underline">
+            <ReauthLink next="/admin/soporte">
               {t('reauthLink')}
-            </Link>
+            </ReauthLink>
           </p>
         ) : null}
       </div>

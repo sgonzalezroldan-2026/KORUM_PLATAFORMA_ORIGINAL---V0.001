@@ -5,14 +5,10 @@ import type { DossierMovement } from '@/core/dossier/dossier-model';
  */
 
 /**
- * Cómo se llama un asiento en el expediente de la entidad. El Auto-Impulso es una aportación más de las que admite la campaña (Regla 02 §7): una donación
- * en una de presupuesto y una entrada en una taquilla, donde no hay donaciones y «una donación» solo podría ser de KORUM. Y cuando KORUM lo recupera
- * (el contra-asiento de una campaña que venció tras un contracargo), una devolución más: si saliera como «corrección de un cobro», delataría qué cobro fue
- * de KORUM, porque a una familia nunca se le devuelve así.
+ * Cómo se llama un asiento en el expediente de la entidad: con su nombre del libro, salvo la anulación de lo que añadió la bolsa Matching 2x. (Desde el
+ * Sprint 5.21 el Auto-Impulso no mete dinero en la hucha: es comisión de menos al liquidar y no tiene asiento propio.)
  */
-export function entityKindOf(kind: string, reversedKind: string | null, format: string): string {
-  if (kind === 'SELF_BOOST_INJECTION') return format === 'TICKETING' ? 'PAYIN_TICKET' : 'PAYIN_DONATION';
-  if (kind === 'REVERSAL' && reversedKind === 'SELF_BOOST_INJECTION') return 'ESCROW_REFUND_DONOR';
+export function entityKindOf(kind: string, reversedKind: string | null): string {
   // Lo que la bolsa Matching deja de añadir al devolverse una donación emparejada va aparte de las demás correcciones, y como ella, sin recuento.
   if (kind === 'REVERSAL' && reversedKind === 'MATCHING_RELEASE') return MATCHING_UNDONE;
   return kind;
@@ -28,9 +24,6 @@ export const MATCHING_UNDONE = 'MATCHING_UNDONE';
  * sitio tampoco dice cuándo fueron.
  */
 const UNCOUNTED_KINDS: ReadonlySet<string> = new Set(['MATCHING_RELEASE', MATCHING_UNDONE]);
-
-/** El tipo de aportación con el que cuenta el Auto-Impulso en el expediente de la entidad. */
-export const entityContributionTypeOf = (type: string, format: string): string => (type === 'SELF_BOOST' ? (format === 'TICKETING' ? 'TICKET' : 'DONATION') : type);
 
 const SPAIN_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' });
 

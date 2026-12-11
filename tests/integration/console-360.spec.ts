@@ -91,7 +91,7 @@ describe('QA-A02 · pop-up ejecutivo y corrección de tarifas en 1 clic', () => 
     // pero se puede armar por si al cerrar falta menos (decisiones 81 y 239).
     expect(popup!.row).toMatchObject({ id: 1, status: 'FUNDRAISING', isProfitableSelfBoost: false, missingTo100Cents: 15_000, selfBoostCapCents: 12_790 });
     expect(popup!.publicPath).toBe(`/${popup!.row.organizationSlug}/iniciativas/1`);
-    expect(popup!.boost).toMatchObject({ canArm: true, canDisarm: false, armedAt: null, capCents: 12_790, gapCents: 15_000, appliedCents: 0, appliedAt: null, previous: [] });
+    expect(popup!.boost).toMatchObject({ canArm: true, canDisarm: false, armedAt: null, capCents: 12_790, gapCents: 15_000, appliedCents: 0, appliedAt: null });
     expect(popup!.sponsors.length).toBeGreaterThan(0);
     for (const sponsor of popup!.sponsors) expect(Object.keys(sponsor).sort()).toEqual(['amountCents', 'categoryLevel', 'feeCents', 'id', 'isMatchingPool', 'name', 'status']);
     expect(await getInitiativePopup(db, admin, 2_000_000_000)).toBeNull();
@@ -496,7 +496,7 @@ describe('QA-A03 · firmas, relevos caducados y ficha 360º', () => {
     const view = (await getOrganization360(db, admin, 'CERVANTES'))!;
     expect(view.business.initiatives.length).toBeGreaterThan(0);
     for (const row of view.business.initiatives) expect(row.organizationId).toBe('CERVANTES');
-    expect(view.business.real.sourcesTotalCents - view.business.real.gatewayNetCostCents - view.business.real.autoBoostExpenseCents - view.business.real.chargebackLossesCents - view.business.real.refundFeesCents).toBe(view.business.real.netRevenueCents);
+    expect(view.business.real.sourcesTotalCents - view.business.real.gatewayNetCostCents - view.business.real.chargebackLossesCents - view.business.real.refundFeesCents).toBe(view.business.real.netRevenueCents);
     expect(view.business.projection.sourcesTotalCents - view.business.projection.gatewayLossCents - view.business.projection.sunkCostsCents + view.business.projection.penaltiesCents).toBe(view.business.projection.netRevenueCents);
   });
 

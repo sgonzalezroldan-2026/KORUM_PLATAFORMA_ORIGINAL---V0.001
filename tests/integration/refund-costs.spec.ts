@@ -166,6 +166,18 @@ describe('QA-FIN11 · el coste de devolver sale del libro mayor (decisión 72)',
   });
 });
 
+describe('N120 · la campaña que KORUM devuelve por una suspensión no es una campaña fallida', () => {
+  it('desde su auditoría, antes de la primera devolución, como en el BI', async () => {
+    const before = await loadRefundCosts(db);
+    const { organization, initiative } = await setup();
+    await db.initiative.update({ where: { id: initiative.id }, data: { status: 'REFUNDING' } });
+    expect((await loadRefundCosts(db)).failedCampaigns - before.failedCampaigns).toBe(1);
+    // La decisión del Super-Admin deja su auditoría al pasar a «en devolución»; aún no hay ningún cobro devuelto con la causa KORUM_SUSPENSION.
+    await db.auditLog.create({ data: { actorType: 'USER', actorUserId: null, organizationId: organization.id, action: 'initiative.status_changed', targetType: 'Initiative', targetId: String(initiative.id), metadataJson: { from: 'FUNDRAISING', to: 'REFUNDING', reason: 'SUSPENSION_REFUND' } } });
+    expect((await loadRefundCosts(db)).failedCampaigns - before.failedCampaigns).toBe(0);
+  });
+});
+
 describe('QA-PAY24 · conciliación de las devoluciones pendientes (N39)', () => {
   it('una devolución aprobada sin asiento no cuadra con el libro: alerta crítica por entidad que se cierra sola al cuadrar', async () => {
     const { organization, initiative } = await setup();

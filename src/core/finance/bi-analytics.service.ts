@@ -265,7 +265,8 @@ const SOURCE_ACCOUNT: Record<RevenueSourceKey, LedgerAccount> = {
 
 /**
  * Ingresos reales a partir de los saldos del libro mayor (`getBalancesByAccount`, por plataforma o por entidad). Aquí las
- * fuentes son brutas y los costes van aparte: pasarela neta de lo recuperado, Auto-Impulso, contracargos asumidos, coste de devolver y deudas dadas por perdidas.
+ * fuentes son brutas y los costes van aparte: pasarela neta de lo recuperado, contracargos asumidos, coste de devolver y deudas dadas por perdidas. (El Auto-Impulso no es un
+ * coste: desde el Sprint 5.21 es comisión de menos, que ya está en la fuente de los tramos.)
  * Sin IVA sin hacer nada más: cada cuenta de ingreso guarda la base (la cuota está en `TAX_PAYABLE_VAT`, que no es ingreso), y la pasarela recuperada es la base
  * de la línea retenida, así que `gatewayNetCostCents` ya incluye la cuota que KORUM asume (decisión 161).
  */
@@ -273,7 +274,6 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
   sourcesCents: RevenueSources;
   sourcesTotalCents: number;
   gatewayNetCostCents: number;
-  autoBoostExpenseCents: number;
   chargebackLossesCents: number;
   refundFeesCents: number;
   debtWriteOffsCents: number;
@@ -285,7 +285,6 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
   const sourcesCents = Object.fromEntries(REVENUE_SOURCE_KEYS.map((key) => [key, balanceOf(SOURCE_ACCOUNT[key])])) as RevenueSources;
   const sourcesTotalCents = sumSources(sourcesCents);
   const gatewayNetCostCents = balanceOf('GATEWAY_FEES_EXPENSE') - balanceOf('GATEWAY_FEES_RECOVERED');
-  const autoBoostExpenseCents = balanceOf('AUTO_BOOST_EXPENSE');
   // Lo asumido de los contracargos y sus tasas (Sprint 5.19b, decisión 72). Lo que sigue en revisión aún no es pérdida. Desde el Sprint 5.20c3d (decisión 225),
   // menos la comisión de PAYCOMET que se reclama a la entidad con un contracargo perdido, sin IVA.
   const chargebackLossesCents = balanceOf('CHARGEBACK_LOSSES') + balanceOf('CHARGEBACK_FEES_EXPENSE') - balanceOf('CHARGEBACK_FEES_RECOVERED');
@@ -305,13 +304,12 @@ export function calculateRealRevenueFromLedger(balances: ReadonlyArray<{ account
     sourcesCents,
     sourcesTotalCents,
     gatewayNetCostCents,
-    autoBoostExpenseCents,
     chargebackLossesCents,
     refundFeesCents,
     debtWriteOffsCents,
     penaltiesCents,
     entityPaymentsCents,
-    netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayNetCostCents - autoBoostExpenseCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents + penaltiesCents + entityPaymentsCents, 'ingreso neto real')
+    netRevenueCents: assertSafeCents(sourcesTotalCents - gatewayNetCostCents - chargebackLossesCents - refundFeesCents - debtWriteOffsCents + penaltiesCents + entityPaymentsCents, 'ingreso neto real')
   };
 }
 

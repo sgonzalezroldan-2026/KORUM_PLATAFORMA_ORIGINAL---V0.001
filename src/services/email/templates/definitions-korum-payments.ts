@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { DEBT_PAYMENT_ORDER_PATTERN } from '@/core/finance/entity-debt-payment-rules';
 import { serviceReference } from '@/core/finance/korum-payment-rules';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { organizationOf } from './template-guards';
 
 /**
  * Emails de los pagos a KORUM que no son una deuda (Sprint 5.20c4, decisiones 232 a 234), a quienes firman y al email general de la entidad:
@@ -12,13 +14,8 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * - `korum.serviceWithdrawn`: KORUM retira un servicio pendiente de pago, con su explicación.
  */
 
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
-
 const korumUrl = (context: TemplateContext, slug: string) => context.url(`/panel/${slug}/liquidaciones#pagos-korum`);
-const ORDER = z.string().regex(/^KE[0-9A-F]{16}$/);
+const ORDER = z.string().regex(DEBT_PAYMENT_ORDER_PATTERN);
 const PURPOSE = z.enum(['VOLUNTARY', 'SERVICE']);
 
 const paymentReceivedPayload = z.object({
@@ -54,6 +51,8 @@ export const korumPaymentReceived: TemplateDefinition<z.infer<typeof paymentRece
       concept: payload.concept ?? ''
     };
     const applied = payload.appliedCents > 0;
+    // Una aportación que no se aplica solo existe con la entidad ya cerrada, que no recibe avisos: `bodyNothingSupport` no llega a enviarse hoy y queda de
+    // respaldo, para no dejar sin texto un aviso que algún día sí salga (N110).
     return {
       subject: t(service ? 'korum.paymentReceived.subjectService' : 'korum.paymentReceived.subjectSupport', values),
       preheader: t(applied ? (service ? (payload.invoiceIssued ? 'korum.paymentReceived.preheaderService' : 'korum.paymentReceived.preheaderServiceLater') : 'korum.paymentReceived.preheaderSupport') : 'korum.paymentReceived.preheaderNothing', values),

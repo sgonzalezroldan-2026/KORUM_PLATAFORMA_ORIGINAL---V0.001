@@ -9,6 +9,7 @@ import { DEBT_PAYMENT_ORDER_PATTERN } from '@/core/finance/entity-debt-payment-r
 import type { Locale } from '@/i18n/routing';
 import { requirePanelAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
+import { firstParam as first } from '@/lib/search-params';
 import { loadDebtPaymentResult } from '@/services/debts/debt-payments';
 import { settleSimulatedDebtPaymentAction } from '../../debt-actions';
 
@@ -23,8 +24,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
   const t = await getTranslations({ locale, namespace: 'portal.simulator' });
   return { title: t('metaTitle'), robots: { index: false, follow: false }, referrer: 'no-referrer' };
 }
-
-const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
 
 export default async function DebtPaymentSimulatorPage({ params, searchParams }: { params: Promise<{ locale: Locale; orgSlug: string }>; searchParams: Promise<{ pedido?: string | string[] }> }) {
   const { locale, orgSlug } = await params;

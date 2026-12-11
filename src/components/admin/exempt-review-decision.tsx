@@ -1,14 +1,13 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useId, useState, useTransition, type FormEvent } from 'react';
 import { decideExemptReviewAction, type ExemptDecisionActionResult } from '@/app/[locale]/(superadmin)/admin/revisiones/actions';
 import { primaryButton, secondaryButton } from '@/components/auth/auth-ui';
 import { useToast } from '@/components/ui/toast-provider';
 import { EXEMPT_LIMITS, EXEMPT_REJECT_REASONS, type ExemptRejectReason } from '@/core/studio/exempt-review-rules';
-import { Link, useRouter } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
+import { useRouter } from '@/i18n/navigation';
+import { ReauthLink } from './reauth-link';
 
 /**
  * Decisión sobre una campaña al 0 % en revisión (Sprint 5.18a3, decisiones 138 y 139): aprobar, con una nota opcional que llega a quienes firman, o rechazar
@@ -17,7 +16,6 @@ import { localizedPath } from '@/lib/seo/marketing-routes';
  */
 export function ExemptReviewDecision({ reviewId, title }: { reviewId: number; title: string }) {
   const t = useTranslations('admin.exemptReviews.decision');
-  const locale = useLocale() as Locale;
   const router = useRouter();
   const { toast } = useToast();
   const id = useId();
@@ -135,9 +133,9 @@ export function ExemptReviewDecision({ reviewId, title }: { reviewId: number; ti
           {outcome.status === 'REAUTH_REQUIRED' ? (
             <>
               {' '}
-              <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin/revisiones') } }} className="inline-flex min-h-11 items-center underline">
+              <ReauthLink next="/admin/revisiones">
                 {t('reauthLink')}
-              </Link>
+              </ReauthLink>
             </>
           ) : null}
           {outcome.status === 'REJECTED' && outcome.reason === 'NOT_PENDING' ? (

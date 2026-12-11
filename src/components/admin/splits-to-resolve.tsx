@@ -5,11 +5,11 @@ import { useId, useRef, useState, useTransition } from 'react';
 import { resolveSplitAction, type SplitActionResult } from '@/app/[locale]/(superadmin)/admin/actions';
 import { formatCents, type MoneyLocale } from '@/core/finance/money';
 import { useToast } from '@/components/ui/toast-provider';
-import { Link, useRouter } from '@/i18n/navigation';
-import { isLocale, type Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
+import { useRouter } from '@/i18n/navigation';
+import { isLocale } from '@/i18n/routing';
 import type { SplitToResolve } from '@/services/admin/payout-review.service';
 import { FIELD, OUTLINE, PRIMARY } from './entity-action';
+import { ReauthLink } from './reauth-link';
 import { focusLater } from './rules-action';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
@@ -182,23 +182,15 @@ function SplitRow({ split }: { split: SplitToResolve }) {
         {result && result.status !== 'RESOLVED' && result.status !== 'INVALID' ? (
           <p role="alert" className="text-sm font-semibold text-red-900">
             {t(`outcome.${result.status}`)}
-            {result.status === 'REAUTH_REQUIRED' ? <ReauthLink /> : null}
+            {result.status === 'REAUTH_REQUIRED' ? (
+              <>
+                {' '}
+                <ReauthLink next="/admin">{t('reauthLink')}</ReauthLink>
+              </>
+            ) : null}
           </p>
         ) : null}
       </form>
     </li>
-  );
-}
-
-function ReauthLink() {
-  const t = useTranslations('admin.splits');
-  const locale = useLocale() as Locale;
-  return (
-    <>
-      {' '}
-      <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin') } }} className="inline-flex min-h-11 items-center underline">
-        {t('reauthLink')}
-      </Link>
-    </>
   );
 }

@@ -6,7 +6,7 @@ import { ApprovalsNoticeProvider } from '@/components/panel/approvals-notice';
 import { PanelNav } from '@/components/panel/panel-nav';
 import { SponsorModerationCard } from '@/components/panel/sponsor-moderation-card';
 import { badgeExpiryFrom, needsDecision, rejectSponsorSchema, sortForModeration, SPONSOR_REJECTION_REASON_MIN } from '@/core/sponsors/sponsor-moderation-rules';
-import { recordOfInvoice } from '@/services/invoicing/invoice.service';
+import { recordOfInvoice } from '@/services/invoicing/invoice-chain';
 import { computeVerifactuHash, formatCents } from '@/services/invoicing/verifactu-record';
 import type { ModerationSponsorView } from '@/services/panel/sponsor-moderation-data';
 import { renderWithIntl } from '../utils/render-with-intl';

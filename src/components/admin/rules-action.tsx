@@ -1,13 +1,12 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import type { EntityActionResult } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
 import { useToast } from '@/components/ui/toast-provider';
-import { Link, useRouter } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/routing';
+import { useRouter } from '@/i18n/navigation';
 import { focusLater } from '@/lib/focus-later';
-import { localizedPath } from '@/lib/seo/marketing-routes';
+import { ReauthLink } from './reauth-link';
 
 export { focusLater };
 
@@ -49,7 +48,6 @@ export function useRulesAction(options: { successFocusId?: string | null; failur
 /** Texto de un resultado que no es «hecho»: qué ha pasado y, si toca, el enlace para volver a verificar la identidad o el botón para recargar. */
 export function RulesOutcome({ outcome, failed }: { outcome: EntityActionResult | null; failed: boolean }) {
   const t = useTranslations('admin.rules');
-  const locale = useLocale() as Locale;
   const router = useRouter();
   const reload = (
     <>
@@ -74,9 +72,9 @@ export function RulesOutcome({ outcome, failed }: { outcome: EntityActionResult 
       {outcome.status === 'REAUTH_REQUIRED' ? (
         <>
           {' '}
-          <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin/reglas') } }} className="inline-flex min-h-11 items-center underline">
+          <ReauthLink next="/admin/reglas">
             {t('reauthLink')}
-          </Link>
+          </ReauthLink>
         </>
       ) : null}
       {outcome.status === 'REJECTED' && outcome.reason === 'STALE' ? reload : null}

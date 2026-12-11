@@ -420,9 +420,10 @@ describe('QA-A04 · alertas de dinero que solo se arreglan con Paycomet', () => 
     };
     const changed = await pending('ISSUER_CHANGED');
     const missing = await pending('ISSUER_MISSING');
-    const shown = (await getConsoleOverview(db, admin)).alerts;
-    expect(shown.find((alert) => alert.id === changed.id)?.invoice).toMatchObject({ kind: 'PENDING', reason: 'ISSUER_CHANGED', manual: true });
-    expect(shown.find((alert) => alert.id === missing.id)?.invoice).toMatchObject({ kind: 'PENDING', reason: 'ISSUER_MISSING', manual: false });
+    // Lo que la portada de la consola enseña de cada una (`getConsoleOverview` pinta `invoiceAlertOf`). Se lee de la fila y no de la portada, que enseña solo las
+    // 50 primeras alertas abiertas con las críticas delante: con las que dejan abiertas las demás pruebas del esquema, estos avisos quedaban fuera (N59, N100).
+    expect(invoiceAlertOf(changed)).toMatchObject({ kind: 'PENDING', reason: 'ISSUER_CHANGED', manual: true });
+    expect(invoiceAlertOf(missing)).toMatchObject({ kind: 'PENDING', reason: 'ISSUER_MISSING', manual: false });
     expect(await resolveOpsAlertById(db, admin, changed.id)).toEqual({ status: 'USE_RESOLVER' });
     expect(await resolveOpsAlertWithNote(db, admin, { alertId: missing.id, note: 'Nota larga suficiente para valer' })).toEqual({ status: 'NOT_ALLOWED' });
     expect(await resolveOpsAlertWithNote(db, admin, { alertId: changed.id, note: 'Rectificativa emitida fuera con el NIF de la original' })).toEqual({ status: 'RESOLVED' });

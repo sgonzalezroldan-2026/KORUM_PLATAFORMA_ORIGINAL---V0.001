@@ -4,12 +4,10 @@ import { useTranslations } from 'next-intl';
 import { useId, useState, useTransition } from 'react';
 import { resolveAlertWithNoteAction, type NoteResolveResult } from '@/app/[locale]/(superadmin)/admin/actions';
 import { useToast } from '@/components/ui/toast-provider';
+import { ADMIN_NOTE_MIN, KYB_NOTE_MAX } from '@/core/admin/org-360-rules';
 import { useRouter } from '@/i18n/navigation';
 import { FIELD, PRIMARY } from './entity-action';
 import { focusLater } from './rules-action';
-
-const NOTE_MIN = 10;
-const NOTE_MAX = 600;
 
 /**
  * Una factura que la tarea diaria no puede emitir por sí sola (Sprint 5.20b): la rectificativa de una factura emitida con otro NIF de KORUM, o la de una
@@ -58,7 +56,7 @@ export function InvoiceManualAlert({ alertId, describedBy, kind = 'invoice' }: {
         id={`${id}-note`}
         value={note}
         rows={3}
-        maxLength={NOTE_MAX}
+        maxLength={KYB_NOTE_MAX}
         onChange={(event) => setNote(event.target.value)}
         aria-describedby={noteWrong ? `${id}-note-error ${id}-note-hint` : `${id}-note-hint`}
         aria-invalid={noteWrong}
@@ -66,17 +64,17 @@ export function InvoiceManualAlert({ alertId, describedBy, kind = 'invoice' }: {
         data-testid="invoice-manual-note"
       />
       <p id={`${id}-note-hint`} className="text-sm">
-        {t('blocked.noteHint', { min: NOTE_MIN, max: NOTE_MAX })}
+        {t('blocked.noteHint', { min: ADMIN_NOTE_MIN, max: KYB_NOTE_MAX })}
       </p>
       {noteWrong ? (
         <p id={`${id}-note-error`} role="alert" className="text-sm font-semibold">
-          {t('blocked.noteError', { min: NOTE_MIN })}
+          {t('blocked.noteError', { min: ADMIN_NOTE_MIN })}
         </p>
       ) : null}
       <p id={`${id}-close-hint`} className="text-sm font-semibold">
         {t(texts.close)}
       </p>
-      <button id={`${id}-resolve`} type="submit" disabled={pending || note.trim().length < NOTE_MIN} aria-describedby={`${id}-note-hint ${id}-close-hint ${describedBy}`} className={`${PRIMARY} self-start`} data-testid="invoice-manual-resolve">
+      <button id={`${id}-resolve`} type="submit" disabled={pending || note.trim().length < ADMIN_NOTE_MIN} aria-describedby={`${id}-note-hint ${id}-close-hint ${describedBy}`} className={`${PRIMARY} self-start`} data-testid="invoice-manual-resolve">
         {pending ? t('blocked.resolving') : t('blocked.resolve')}
       </button>
       {failed ? (

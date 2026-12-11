@@ -217,7 +217,7 @@ describe('Regla 02 §10 · real frente a proyectado, separados', () => {
   const rows = [buildBiInitiativeRow(facts({ id: 1, bracketFeeCents: 10_000, approvedSponsorsFeeCents: 3_750 })), buildBiInitiativeRow(facts({ id: 2, status: 'CLOSED', bracketFeeCents: 4_000 }))];
   const projection = summarizeProjection(rows);
   const real = sumRealRevenues([
-    { sourcesCents: { bracketFeeCents: 4_000, supportGuaranteeCents: 500, sponsorFeeCents: 3_750, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 }, gatewayNetCostCents: 600, autoBoostExpenseCents: 0, chargebackLossesCents: 0, refundFeesCents: 0, debtWriteOffsCents: 0 }
+    { sourcesCents: { bracketFeeCents: 4_000, supportGuaranteeCents: 500, sponsorFeeCents: 3_750, digitalTicketFeeCents: 0, maintFeeCents: 0, huchaTopupFeeCents: 0 }, gatewayNetCostCents: 600, chargebackLossesCents: 0, refundFeesCents: 0, debtWriteOffsCents: 0 }
   ]);
 
   it('dos bloques con su titular: lo cobrado y la proyección, con cifras distintas', () => {
@@ -236,10 +236,10 @@ describe('Regla 02 §10 · real frente a proyectado, separados', () => {
     expect(within(chart).getAllByRole('row').filter((row) => row.hasAttribute('data-source'))).toHaveLength(6);
     expect(within(screen.getByTestId('sources-net-real')).getByText('76,50 €').getAttribute('data-cents')).toBe('7650');
     expect(within(screen.getByTestId('sources-net-projected')).getByText('117,54 €').getAttribute('data-cents')).toBe('11754');
-    // Sin proyección de Auto-Impulso, contracargos, coste por devolver (Sprint 5.20a3) ni deudas que KORUM deja de reclamar (Sprint 5.20c): la columna proyectada
-    // lo dice con texto. Las penalizaciones por incumplimiento (Sprint 5.20c3) ya asentadas en campañas abiertas sí suman en ella, como lo ya gastado resta.
+    // Sin proyección de contracargos, coste por devolver (Sprint 5.20a3) ni deudas que KORUM deja de reclamar (Sprint 5.20c): la columna proyectada lo dice con
+    // texto. Las penalizaciones por incumplimiento (Sprint 5.20c3) ya asentadas en campañas abiertas sí suman en ella, como lo ya gastado resta.
     // Los pagos de las entidades a KORUM que no son deudas (Sprint 5.20c4) tampoco se proyectan: solo cuentan los cobrados.
-    expect(within(chart).getAllByText('No se proyecta')).toHaveLength(5);
+    expect(within(chart).getAllByText('No se proyecta')).toHaveLength(4);
     expect(within(screen.getByTestId('sources-entity-payments')).getByText('0,00 €')).toBeInTheDocument();
     expect(within(screen.getByTestId('sources-penalties')).getByText('0,00 €')).toBeInTheDocument();
     expect(within(screen.getByTestId('sources-penalties-projected')).getByText('0,00 €')).toBeInTheDocument();

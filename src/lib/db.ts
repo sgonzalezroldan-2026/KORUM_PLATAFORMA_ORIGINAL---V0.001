@@ -39,6 +39,14 @@ export async function inTransaction<R>(db: Db, fn: (tx: Db) => Promise<R>, optio
 }
 
 /**
+ * Varias lecturas del mismo instante (la conciliación diaria, el BI): un asiento que se confirma entre una y otra no las deja sin cuadrar. Se hacen una tras otra
+ * dentro de una transacción `RepeatableRead` (que usa una sola conexión); si quien llama ya está dentro de una, en ella.
+ */
+export function readConsistently<T>(db: Db, read: (tx: Db) => Promise<T>, timeout = 30_000): Promise<T> {
+  return isRootDb(db) ? db.$transaction((tx) => read(tx as unknown as Db), { isolationLevel: 'RepeatableRead', maxWait: 10_000, timeout }) : read(db);
+}
+
+/**
  * Para operaciones que se ponen en cola tras un mismo bloqueo (una avalancha de compras, la numeración de facturas). Por defecto Prisma
  * abandona a los 2 s si no consigue conexión: en plena avalancha, una compra posible acabaría en error en lugar de esperar su turno.
  */

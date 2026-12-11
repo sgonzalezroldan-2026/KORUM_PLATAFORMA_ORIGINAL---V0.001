@@ -158,8 +158,6 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'payment.refund_rejected',
     'payment.refund_resolved',
     'payment.refund_unknown',
-    // El Auto-Impulso de antes del Sprint 5.21 (dinero de KORUM en la hucha); sigue para leer lo antiguo.
-    'selfboost.executed',
     // El Auto-Impulso como bonificación sobre la comisión (Sprint 5.21, decisiones 81 y 239): armado y desarmado en silencio, aplicado al cerrar (la entidad lo
     // ve: se le avisa como una sorpresa), no aplicado (lo que faltaba pasaba del tope o la campaña estaba suspendida) y quitado (un contracargo la reabrió o
     // KORUM devolvió el dinero de la campaña suspendida).
@@ -402,11 +400,10 @@ export const PERSONAL_ACTIONS: readonly string[] = [
 ];
 
 /**
- * Lo que KORUM decide en silencio (Regla 02 §7): el Auto-Impulso de antes del Sprint 5.21 (decisión del promotor del 2026-11-15, tras la revisión de experiencia
- * del 5.8a) y, desde el 5.21, armarlo, desarmarlo y no aplicarlo al cerrar: nadie fuera de KORUM sabe que estaba armado, para no frenar las aportaciones
- * (decisión 239). La entidad sí ve la bonificación aplicada y la quitada.
+ * Lo que KORUM decide en silencio (Regla 02 §7): desde el Sprint 5.21, armar el Auto-Impulso, desarmarlo y no aplicarlo al cerrar: nadie fuera de KORUM sabe
+ * que estaba armado, para no frenar las aportaciones (decisión 239). La entidad sí ve la bonificación aplicada y la quitada.
  */
-export const KORUM_DISCRETION_ACTIONS: readonly string[] = ['selfboost.executed', 'selfboost.armed', 'selfboost.disarmed', 'selfboost.not_applied'];
+export const KORUM_DISCRETION_ACTIONS: readonly string[] = ['selfboost.armed', 'selfboost.disarmed', 'selfboost.not_applied'];
 
 /**
  * Lo que lleva el identificador de una entidad pero no se le enseña (auditoría de seguridad del 5.8a): el exceso de accesos denegados y el registro en Veri*factu de

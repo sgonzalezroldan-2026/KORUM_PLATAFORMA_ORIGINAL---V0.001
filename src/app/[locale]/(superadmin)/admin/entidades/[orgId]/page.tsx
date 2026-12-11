@@ -26,7 +26,7 @@ import { KorumPaymentsAdmin } from "@/components/admin/korum-payments-admin";
 import { KorumServicesAdmin } from "@/components/admin/korum-services-admin";
 import { RevenueSourcesChart } from "@/components/admin/revenue-sources-chart";
 import { CurrencyText } from "@/components/ui/currency-text";
-import { fiscalPlaceOf } from "@/core/onboarding/fiscal-address";
+import { fiscalAddressOf } from "@/core/onboarding/fiscal-address";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { requireSuperadminAccess } from "@/lib/auth/guards";
@@ -164,9 +164,7 @@ export default async function AdminOrganizationPage({
               {t(`vertical.${organization.vertical}` as "vertical.SCHOOL")}
             </Fact>
             <Fact label={t("holder.fiscalAddress")}>
-              {organization.fiscalAddress
-                ? `${organization.fiscalAddress}, ${fiscalPlaceOf(organization)}`
-                : t("holder.none")}
+              {fiscalAddressOf(organization) ?? t("holder.none")}
             </Fact>
             <Fact label={t("holder.cif")}>
               {organization.cif ?? t("holder.none")}

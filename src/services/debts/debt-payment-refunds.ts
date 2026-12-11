@@ -1,6 +1,5 @@
-import { retryDelayMs } from '@/core/jobs/job-schedule';
 import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
-import { MAX_REFUND_ATTEMPTS } from '@/core/jobs/refund-attempts';
+import { refundRetryExhausted, refundRetryWaiting } from '@/core/jobs/refund-attempts';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { inTransaction, type Db } from '@/lib/db';
 import { PaymentProviderError, type PaymentProvider } from '@/services/payments/payment-provider';
@@ -125,8 +124,8 @@ export async function refundPendingDebtPaymentExcesses(
   const skip: number[] = [];
   for (const alert of own) {
     if (!live.has(Number(alert.targetId))) continue;
-    const exhausted = alert.occurrences >= MAX_REFUND_ATTEMPTS;
-    const waiting = alert.lastSeenAt.getTime() + retryDelayMs(Math.max(1, alert.occurrences), 10 * 60_000) > now.getTime();
+    const exhausted = refundRetryExhausted(alert);
+    const waiting = refundRetryWaiting(alert, now);
     if (exhausted || waiting) skip.push(Number(alert.targetId));
     if (!exhausted && waiting) run.waiting += 1;
   }

@@ -5,9 +5,8 @@ import { useId, useState, useTransition } from 'react';
 import { requeueEmailsAction, resolveAlertAction, resolveStuckAction, type AlertActionResult, type RequeueActionResult } from '@/app/[locale]/(superadmin)/admin/actions';
 import { useToast } from '@/components/ui/toast-provider';
 import { formatCents, type MoneyLocale } from '@/core/finance/money';
-import { Link, useRouter } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
+import { useRouter } from '@/i18n/navigation';
+import { ReauthLink } from './reauth-link';
 
 const BUTTON = 'min-h-11 rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy hover:bg-varsity-navy/5 disabled:opacity-60';
 const FIELD = 'min-h-11 w-full rounded-lg border-2 border-varsity-navy/30 bg-white px-3 text-base';
@@ -20,7 +19,6 @@ function focusAlertsHeading() {
 /** Mensaje de un resultado que no es «hecho» (o de un fallo inesperado); `REAUTH_REQUIRED` enlaza a volver a poner el código de verificación. */
 function Outcome({ result, failed }: { result: AlertActionResult | null; failed: boolean }) {
   const t = useTranslations('admin.alerts');
-  const locale = useLocale() as Locale;
   if (failed) {
     return (
       <p role="alert" className="text-sm font-semibold text-red-900">
@@ -35,9 +33,9 @@ function Outcome({ result, failed }: { result: AlertActionResult | null; failed:
       {result.status === 'REAUTH_REQUIRED' ? (
         <>
           {' '}
-          <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin') } }} className="inline-flex min-h-11 items-center underline">
+          <ReauthLink next="/admin">
             {t('reauthLink')}
-          </Link>
+          </ReauthLink>
         </>
       ) : null}
     </p>

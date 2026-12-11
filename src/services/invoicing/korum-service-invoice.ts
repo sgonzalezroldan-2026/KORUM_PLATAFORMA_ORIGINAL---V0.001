@@ -2,12 +2,11 @@ import { serviceReference } from '@/core/finance/korum-payment-rules';
 import { KORUM_VAT_BPS } from '@/core/finance/vat';
 import { vatOnTopLine } from '@/core/finance/invoice-lines';
 import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
-import { validateTaxId } from '@/core/tax/tax-id';
 import type { Db } from '@/lib/db';
 import { chargebackAlertDetail, chargebackAlertOf } from '@/services/debts/panel-payment-shared';
-import type { InvoicingContext } from '@/services/payments/sponsor-fee-invoice';
-import { issueCompleteInvoice, RectificationNotAllowedError, rectifyInvoice } from './invoice.service';
-import { fiscalAddressOf, recipientIncompleteKey } from './payout-invoice';
+import { RectificationNotAllowedError, rectifyInvoice } from './invoice.service';
+import type { InvoicingContext } from './invoicing-context';
+import { issueOrganizationInvoiceInTx, loadInvoiceRecipient } from './organization-invoice';
 
 /**
  * Factura completa del pago de un servicio que KORUM pidió a la entidad desde la consola (Sprint 5.20c4, decisión 233): una línea `KORUM_SERVICE` con la base que
@@ -125,31 +124,24 @@ export async function syncServiceInvoiceInTx(tx: Db, paymentId: number, invoicin
     await resolveAlert(tx, serviceInvoicePendingKey(paymentId), at);
     return 'NONE';
   }
-  const organization = await tx.organization.findUniqueOrThrow({ where: { id: payment.organizationId }, select: { legalName: true, cif: true, fiscalAddress: true, postalCode: true, city: true, province: true } });
-  const taxId = organization.cif ? validateTaxId(organization.cif) : null;
+  const { organization, taxId } = await loadInvoiceRecipient(tx, payment.organizationId);
   if (!invoicing) return pending(tx, payment, 'ISSUER_MISSING', at);
   if (!taxId?.valid) return pending(tx, payment, 'RECIPIENT_TAX_ID', at);
   const line = vatOnTopLine('KORUM_SERVICE', request.baseCents, KORUM_VAT_BPS);
   // El asiento del cobro y la fila del servicio llevan la misma cuota (la base de datos la recalcula igual): si no, no se factura algo que no cuadra.
   if (line.taxAmountCents !== request.vatCents || line.totalAmountCents !== payment.appliedCents) throw new RangeError(`La factura del servicio ${serviceReference(request.id)} no cuadra con su cobro.`);
-  const address = fiscalAddressOf(organization);
-  await issueCompleteInvoice(
+  await issueOrganizationInvoiceInTx(
     tx,
     {
-      idempotencyKey: `invoice:korum-service:${payment.id}`,
       organizationId: payment.organizationId,
-      issuer: { taxId: invoicing.issuerTaxId, name: invoicing.issuerName },
-      recipient: { name: organization.legalName, taxId: taxId.normalized, address },
-      keyring: invoicing.keyring,
-      concept: `${request.concept} (${serviceReference(request.id)})`,
-      lines: [line],
-      entityDebtPaymentId: payment.id
+      invoicing,
+      organization,
+      taxIdNormalized: taxId.normalized,
+      pendingKey: serviceInvoicePendingKey(paymentId),
+      incompleteDetail: { debtPaymentId: payment.id },
+      invoice: { idempotencyKey: `invoice:korum-service:${payment.id}`, concept: `${request.concept} (${serviceReference(request.id)})`, lines: [line], entityDebtPaymentId: payment.id }
     },
     at
   );
-  if (!address) {
-    await raiseAlert(tx, { type: 'INVOICE_RECIPIENT_INCOMPLETE', severity: 'INFO', dedupeKey: recipientIncompleteKey(payment.organizationId), organizationId: payment.organizationId, targetType: 'Organization', targetId: payment.organizationId, detail: { debtPaymentId: payment.id } }, at);
-  }
-  await resolveAlert(tx, serviceInvoicePendingKey(paymentId), at);
   return 'ISSUED';
 }

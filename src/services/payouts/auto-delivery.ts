@@ -1,5 +1,5 @@
 import { autoDeliveryAt, autoDeliveryDueAt, autoDeliveryIsDue, autoDeliveryThreshold, candidateCharges } from '@/core/payouts/auto-delivery-rules';
-import { isPayoutInvoiceValid, payoutFiguresMatch } from '@/core/payouts/campaign-payout-rules';
+import { isPayoutInvoiceValid, organizationDestination, payoutFiguresMatch, takenWholeBy } from '@/core/payouts/campaign-payout-rules';
 import { revokeOpenChallenges } from '@/core/security/double-check-email';
 import { inTransaction, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
@@ -90,8 +90,8 @@ async function approveInOneTransaction(db: Db, initiativeId: number, deps: AutoD
       // entrega nada y la liquidación se cierra. Las deudas, bloqueadas antes de leerlas: otra liquidación de la entidad que las descuenta a la vez espera.
       await lockOutstandingDebts(tx, initiative.organizationId, now);
       const { charge, debt, figures } = await payoutFiguresWithCharge(tx, initiative, now);
-      if (figures.netPaidCents === 0 && (charge.totalCents > 0 || figures.debt.collectedCents > 0)) {
-        const by = figures.debt.collectedCents > 0 ? 'DEBT' : 'CHARGE';
+      const by = takenWholeBy(figures);
+      if (by) {
         const payoutId = await writeAndCloseWithoutMoneyInTx(
           tx,
           { by, initiativeId, organizationId: initiative.organizationId, korumFeeSettledCents: figures.korumFeeSettledCents, debtCollectedCents: figures.debt.collectedCents, existing },
@@ -115,14 +115,7 @@ async function approveInOneTransaction(db: Db, initiativeId: number, deps: AutoD
       const keptInvoiceId = existing && invoiceValid ? existing.providerInvoiceFileId : null;
       // Siempre a la entidad, con las cifras de hoy, y sin quién la pidió ni su confirmación: una entrega automática no las lleva (la base lo exige).
       const data = {
-        destinationType: 'ORGANIZATION' as const,
-        beneficiaryName: organization.legalName,
-        beneficiaryIbanEnc: null,
-        providerCifEnc: null,
-        beneficiaryKeyVersion: null,
-        beneficiaryDigest: null,
-        beneficiaryIbanLast4: null,
-        beneficiaryIbanBank: null,
+        ...organizationDestination(organization.legalName),
         providerInvoiceFileId: keptInvoiceId,
         netPaidCents: figures.netPaidCents,
         korumFeeSettledCents: figures.korumFeeSettledCents,

@@ -505,4 +505,21 @@ describe('adjuntos del buzón prioritario (Sprint 5.20c3d, decisión 226)', () =
     expect(asset.deletedAt).not.toBeNull();
     expect(storage.has(asset.bucket, asset.objectKey)).toBe(false);
   });
+
+  it('un adjunto sin enviar se marca como borrado antes de borrarlo: si el almacén falla se reintenta, y una vez marcado ya no se envía (N104)', async () => {
+    const { organization, director } = await team();
+    const unsent = await uploadSupportAttachment(db, storage, director, { organizationId: organization.id, bytes: pdf('sin-enviar'), declaredMimeType: 'application/pdf', fileName: 'borrador.pdf' });
+    await db.fileAsset.update({ where: { id: unsent.fileId }, data: { retainUntil: new Date(Date.now() - 1_000) } });
+    // El almacén falla: no se marca (se reintentará) y el fichero sigue ahí.
+    const failing = Object.assign(Object.create(storage) as MemoryStorage, { remove: async () => { throw new Error('almacén caído'); } });
+    expect(await purgeExpiredFiles(db, () => failing, new Date(), 500)).toMatchObject({ failed: expect.any(Number) });
+    const kept = await db.fileAsset.findUniqueOrThrow({ where: { id: unsent.fileId } });
+    expect(kept.deletedAt).toBeNull();
+    expect(storage.has(kept.bucket, kept.objectKey)).toBe(true);
+    // Con el almacén bien, se borra; enviarlo después se rechaza sin crear el mensaje.
+    await purgeExpiredFiles(db, () => storage, new Date(), 500);
+    expect((await db.fileAsset.findUniqueOrThrow({ where: { id: unsent.fileId } })).deletedAt).not.toBeNull();
+    expect(await sendMessageToKorum({ db, hmacSecret: TEST_HMAC_SECRET }, director, organization.id, { payload: { ...message, attachments: [unsent.fileId] }, locale: 'es' })).toMatchObject({ status: 'REJECTED' });
+    expect(await db.supportTicketAttachment.count({ where: { fileId: unsent.fileId } })).toBe(0);
+  });
 });

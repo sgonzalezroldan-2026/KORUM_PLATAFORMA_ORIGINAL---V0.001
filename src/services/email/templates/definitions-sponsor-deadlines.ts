@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { sponsorDocumentPath } from '@/lib/seo/portal-routes';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { organizationOf } from './template-guards';
 
 /**
  * Emails de los plazos de los comercios en modo publicidad (Sprint 5.16c). Ninguno lleva datos del comercio salvo lo que necesita quien lo lee; los que llevan el
@@ -13,11 +14,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * - `sponsor.entityInvoice` (al comercio): la entidad ha subido su factura, con el enlace para descargarla.
  * - `sponsor.badgeEnded` (al comercio): su distintivo ha terminado; que retire el cartel del escaparate (`L-038`).
  */
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const id = z.number().int().positive();
 const cents = z.number().int().positive();

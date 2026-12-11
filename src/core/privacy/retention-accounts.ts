@@ -2,7 +2,8 @@ import { raiseAlert, resolveAlert, resolveAlertsNotIn } from '@/core/jobs/ops-al
 import type { Keyring } from '@/core/security/crypto';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import type { Prisma } from '@/generated/prisma/client';
-import type { Db } from '@/lib/db';
+import { inTransaction, type Db } from '@/lib/db';
+import { reportError } from '@/lib/error-reporting';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
 import type { StorageProvider } from '@/services/storage/storage-provider';
 import { deleteCardsOf, erasePersonalData, ErasureBlockedError, type ErasureDeps } from './erasure.service';
@@ -122,6 +123,10 @@ export async function retryCardDeletions(db: Db, deps: { paymentProvider: () => 
  * Ficheros con el plazo de conservación vencido (`retainUntil`): se borran del almacén y se marcan. Si el almacén falla, se reintenta. Un documento
  * KYB **vigente** nunca se purga mientras la entidad está activa ni en los 6 años siguientes a archivarla: su plazo es «mientras dure la relación
  * + 6 años» (CUMPLIMIENTO §6); el de uno sustituido empieza a contar al sustituirse (Sprint 4.2c).
+ *
+ * Cada fichero se marca como borrado **antes** de borrarlo del almacén, y solo si sigue vencido: así un adjunto del buzón que se une a un mensaje justo a la vez
+ * (que deja de vencer) o se salva de la purga o la guarda de la base impide unirlo, y nunca queda un mensaje con un adjunto ya borrado (N104). La marca y el
+ * borrado van en la misma transacción: si el almacén falla, la marca se deshace y se reintenta.
  */
 export async function purgeExpiredFiles(db: Db, storage: () => StorageProvider, now: Date, limit: number): Promise<{ deleted: number; failed: number }> {
   const relationEnd = new Date(now.getTime());
@@ -137,13 +142,25 @@ export async function purgeExpiredFiles(db: Db, storage: () => StorageProvider, 
   const provider = storage();
   for (const file of files) {
     try {
-      await provider.remove(file.bucket, file.objectKey);
-    } catch {
+      // La marca y el borrado, en la misma transacción: si el almacén falla o la tarea se corta entre los dos, la marca se deshace sola y el fichero se reintenta
+      // en la pasada siguiente (nunca queda un objeto marcado como borrado en el almacén). Un adjunto que se une a la vez espera al bloqueo de la fila y luego ve
+      // la marca.
+      const removed = await inTransaction(
+        db,
+        async (tx) => {
+          const claimed = await tx.fileAsset.updateMany({ where: { id: file.id, deletedAt: null, retainUntil: { lt: now } }, data: { deletedAt: now } });
+          if (claimed.count === 0) return false;
+          await provider.remove(file.bucket, file.objectKey);
+          return true;
+        },
+        // Más que el plazo de la llamada al almacén (30 s): un borrado lento pero bueno no se queda sin su marca.
+        { timeout: 45_000 }
+      );
+      if (removed) result.deleted += 1;
+    } catch (error) {
+      reportError(error, { job: 'purgeExpiredFiles', fileAssetId: file.id });
       result.failed += 1;
-      continue;
     }
-    await db.fileAsset.update({ where: { id: file.id }, data: { deletedAt: now } });
-    result.deleted += 1;
   }
   return result;
 }

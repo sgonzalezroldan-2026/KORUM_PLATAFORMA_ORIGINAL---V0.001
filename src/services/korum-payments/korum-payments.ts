@@ -5,8 +5,9 @@ import type { Locale } from '@/i18n/routing';
 import { inTransaction, type Db } from '@/lib/db';
 import { reserveAttempt } from '@/lib/rate-limit';
 import { DEBT_PAYMENT_RULE } from '@/lib/rate-limit-rules';
+import { hasEntityWideSuspension } from '@/repositories/entity-standing';
 import type { SessionActor } from '@/repositories/tenant-guard';
-import { openPanelPaymentPage, panelPaymentInProgress, requireDebtSigner, type DebtPaymentDeps } from '@/services/debts/debt-payments';
+import { KORUM_PAYMENT_ACTION, openPanelPaymentPage, panelPaymentInProgress, requireDebtSigner, type DebtPaymentDeps } from '@/services/debts/debt-payments';
 import { isLeaving } from '@/services/debts/entity-debts';
 
 /**
@@ -38,11 +39,9 @@ export type KorumPaymentRejection =
   | 'UNAVAILABLE';
 export type KorumPaymentStart = { status: 'REDIRECT'; url: string } | { status: 'REJECTED'; reason: KorumPaymentRejection };
 
-export const KORUM_PAYMENT_ACTION = 'korum_payment.pay';
-
 /** ¿Puede la entidad aportar ahora? Sin suspensión de la entidad, sin baja ni cierre abiertos y sin deber nada. `null` si puede. */
 export async function supportBlockedReason(db: Db, organizationId: string): Promise<Extract<KorumPaymentRejection, `SUPPORT_${string}`> | null> {
-  if ((await db.organizationSuspension.count({ where: { organizationId, initiativeId: null, liftedAt: null } })) > 0) return 'SUPPORT_SUSPENDED';
+  if (await hasEntityWideSuspension(db, organizationId)) return 'SUPPORT_SUSPENDED';
   if (await isLeaving(db, organizationId)) return 'SUPPORT_LEAVING';
   if ((await db.entityDebt.count({ where: { organizationId, settledAt: null } })) > 0) return 'SUPPORT_WITH_DEBT';
   return null;

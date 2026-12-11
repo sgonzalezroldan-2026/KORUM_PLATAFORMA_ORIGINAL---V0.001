@@ -1,3 +1,4 @@
+import { invalidRuleFields } from '@/core/admin/global-rules';
 import { notifySigners } from '@/core/jobs/notify';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { exemptDecisionSchema, type ExemptRejectReason } from '@/core/studio/exempt-review-rules';
@@ -34,7 +35,7 @@ export async function decideExemptReview(db: Db, actor: VerifiedSuperadminActor,
   assertVerifiedSuperadmin(actor, 'exempt_review.decide', now);
   if (!Number.isSafeInteger(reviewId) || reviewId < 1 || reviewId > 2_147_483_647) throw new ExemptReviewDecisionError('NOT_FOUND');
   const parsed = exemptDecisionSchema.safeParse(raw);
-  if (!parsed.success) throw new ExemptReviewDecisionError('INVALID', [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'form')))]);
+  if (!parsed.success) throw new ExemptReviewDecisionError('INVALID', invalidRuleFields(parsed.error));
   const input = parsed.data;
 
   await inTransaction(db, async (tx) => {

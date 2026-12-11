@@ -8,7 +8,7 @@ import { previewNegativeReturnFix } from './self-boost.service';
 
 /**
  * Ficha ejecutiva de una iniciativa para el Super-Admin (Sprint 5.2, `sa-init-popup-modal`): los mismos números que la tabla (salen de la misma fila
- * del BI, así que no pueden diferir), su enlace público, los comercios que participan, lo que ya aportó KORUM y lo que se puede hacer ahora.
+ * del BI, así que no pueden diferir), su enlace público, los comercios que participan, el Auto-Impulso y lo que se puede hacer ahora.
  * Quien llama ya pasó `authorizeSuperadmin`. Nada de aquí lleva datos de personas: solo importes, estados y nombres de comercio.
  */
 
@@ -35,8 +35,6 @@ export interface PopupBoost {
   /** Bonificación aplicada al cerrar (0 si no hay). */
   appliedCents: number;
   appliedAt: string | null;
-  /** Auto-Impulsos de antes del Sprint 5.21: dinero de KORUM aportado a la hucha. */
-  previous: Array<{ amountCents: number; createdAt: string }>;
 }
 
 export interface PopupFix {
@@ -83,13 +81,12 @@ export async function loadInitiativePopup(db: Db, initiativeId: number, now: Dat
   const snapshot = await loadBiSnapshot(db, {});
   const row = snapshot.initiatives.find((candidate) => candidate.id === initiativeId);
   if (!row) return null;
-  const [sponsors, previous, plan, kind, payouts] = await Promise.all([
+  const [sponsors, plan, kind, payouts] = await Promise.all([
     db.sponsor.findMany({
       where: { initiativeId },
       orderBy: [{ tierRank: 'desc' }, { id: 'asc' }],
       select: { id: true, name: true, categoryLevel: true, status: true, amountCents: true, feeGeneratedCents: true, isMatchingPool: true }
     }),
-    db.contribution.findMany({ where: { initiativeId, type: 'SELF_BOOST', status: 'COMPLETED' }, orderBy: { id: 'asc' }, select: { amountCents: true, createdAt: true } }),
     row.isNegativeReturnAlert ? previewNegativeReturnFix(db, initiativeId) : Promise.resolve(null),
     db.initiative.findUnique({ where: { id: initiativeId }, select: { ticketSubtype: true, format: true, absorbsGatewayCostByKorum: true, gatewayFeeCents: true, gatewayVatOnTop: true, gatewayCoveredAt: true, goalCents: true, costMatCents: true, costInstCents: true, contingencyBps: true, bracketFeeCents: true, maintFeeCents: true, selfBoostArmedAt: true, selfBoostCents: true, selfBoostAppliedAt: true, resizePoll: { select: { status: true } } } }),
     db.escrowPayout.count({ where: { initiativeId } })
@@ -111,8 +108,7 @@ export async function loadInitiativePopup(db: Db, initiativeId: number, now: Dat
       capCents: row.selfBoostCapCents,
       gapCents: row.missingTo100Cents,
       appliedCents: kind?.selfBoostCents ?? 0,
-      appliedAt: kind?.selfBoostAppliedAt?.toISOString() ?? null,
-      previous: previous.map((boost) => ({ amountCents: boost.amountCents, createdAt: boost.createdAt.toISOString() }))
+      appliedAt: kind?.selfBoostAppliedAt?.toISOString() ?? null
     },
     fix: row.isNegativeReturnAlert ? fixView(plan) : null,
     gatewayCover:

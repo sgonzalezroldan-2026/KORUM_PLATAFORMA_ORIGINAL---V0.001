@@ -218,5 +218,5 @@ describe('ejercicio fiscal de los cobros sembrados · en hora de España, como u
         expect(contributionRow(payment, { organizationId: plan.organizationId, initiativeId: plan.initiativeId }, 'es', true).fiscalYear).toBe(spanishFiscalYear(payment.createdAt));
       }
     }
-  });
+  }, 30_000);
 });

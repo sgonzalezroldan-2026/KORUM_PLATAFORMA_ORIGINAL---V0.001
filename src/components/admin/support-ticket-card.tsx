@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useRef, useState, useTransition } from 'react';
 import {
   answerPlatformTicketAction,
@@ -13,10 +13,9 @@ import {
 import { REPLY_MAX, REPLY_MIN } from '@/core/support/support-inbox-rules';
 import { useToast } from '@/components/ui/toast-provider';
 import { Link, useRouter } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
 import type { ConsoleTicket } from '@/services/admin/console-support.service';
 import { FIELD, OUTLINE, PRIMARY } from './entity-action';
+import { ReauthLink } from './reauth-link';
 import { focusLater } from './rules-action';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
@@ -274,7 +273,6 @@ function RectificationBlock({ ticket }: { ticket: ConsoleTicket }) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('admin.support.rectification');
   const format = useFormatter();
-  const locale = useLocale() as Locale;
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
@@ -415,9 +413,9 @@ function RectificationBlock({ ticket }: { ticket: ConsoleTicket }) {
           {failure.status === 'REAUTH_REQUIRED' ? (
             <>
               {' '}
-              <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin/soporte') } }} className="inline-flex min-h-11 items-center underline">
+              <ReauthLink next="/admin/soporte">
                 {t('reauthLink')}
-              </Link>
+              </ReauthLink>
             </>
           ) : null}
         </p>

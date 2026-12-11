@@ -1,3 +1,4 @@
+import { invalidRuleFields } from '@/core/admin/global-rules';
 import {
   allowedKorumReasons,
   allowedOutcomes,
@@ -131,12 +132,23 @@ export interface ChargebackCasesView {
   open: ChargebackCaseView[];
   /** Todos los abiertos (la lista enseña los `LIMIT` más antiguos y, además, el que se pide por su referencia). */
   openTotal: number;
+  /** Una página de los cerrados, de los más recientes a los más antiguos (N106), y el que se pide por su referencia. */
   resolved: ChargebackCaseView[];
+  /** La página de los cerrados que se enseña (0, la de los más recientes) y si hay otra más antigua. */
+  resolvedPage: number;
+  resolvedHasMore: boolean;
   inReviewCents: number;
   claimedCents: number;
 }
 
 export const CHARGEBACK_LIST_LIMIT = 100;
+/** Casos cerrados por página (N106): crecen sin parar y la consola los lee por partes. */
+export const RESOLVED_PAGE_SIZE = 20;
+/** La última página que se puede pedir: más allá no se lee nada (2.000 casos cerrados hacia atrás). */
+export const RESOLVED_MAX_PAGE = 99;
+
+/** ¿Hay casos cerrados más antiguos que enseñar? Se leen uno más que la página para saberlo; en la última que se enseña (la 100), no: esa dirección volvería a la misma. */
+export const hasOlderResolved = (page: number, fetched: number): boolean => page < RESOLVED_MAX_PAGE && fetched > RESOLVED_PAGE_SIZE;
 
 const CASE_SELECT = {
   id: true, kind: true, status: true, contributionId: true, initiativeId: true, organizationId: true, chargedCents: true, amountCents: true, claimableCents: true, fromEscrow: true, feeCents: true,
@@ -172,20 +184,27 @@ async function citedMessages(db: Db, cases: ReadonlyArray<{ id: number; organiza
 }
 
 /**
- * La bandeja. `focusId`: el caso que se abre desde su alerta, que se enseña aunque no esté entre los `limit` más antiguos. Las cifras de arriba salen del libro
- * mayor (la conciliación diaria comprueba que cuadran con los casos).
+ * La bandeja. `focusId`: el caso que se abre desde su alerta, que se enseña aunque no esté entre los `limit` más antiguos. Los cerrados, por páginas de
+ * `RESOLVED_PAGE_SIZE` (N106; `resolvedPage` 0 es la de los más recientes). Las cifras de arriba salen del libro mayor (la conciliación diaria comprueba que
+ * cuadran con los casos).
  */
-export async function loadChargebackCases(db: Db, focusId: number | null = null, limit: number = CHARGEBACK_LIST_LIMIT): Promise<ChargebackCasesView> {
+export async function loadChargebackCases(db: Db, focusId: number | null = null, limit: number = CHARGEBACK_LIST_LIMIT, resolvedPage: number = 0): Promise<ChargebackCasesView> {
+  const asked = Number.isSafeInteger(resolvedPage) ? Math.min(Math.max(resolvedPage, 0), RESOLVED_MAX_PAGE) : 0;
+  // Una página pasada del final (un enlace viejo, `?cerrados=10` con 12 cerrados) enseña la última que tiene casos, no una lista vacía.
+  const page = asked === 0 ? 0 : Math.min(asked, Math.max(0, Math.ceil((await db.chargebackCase.count({ where: { status: 'RESOLVED' } })) / RESOLVED_PAGE_SIZE) - 1));
   const [oldest, openTotal, resolved, totals, focused] = await Promise.all([
     db.chargebackCase.findMany({ where: { status: 'OPEN' }, orderBy: { openedAt: 'asc' }, take: limit, select: CASE_SELECT }),
     db.chargebackCase.count({ where: { status: 'OPEN' } }),
-    db.chargebackCase.findMany({ where: { status: 'RESOLVED' }, orderBy: { resolvedAt: 'desc' }, take: limit, select: CASE_SELECT }),
+    // Uno más que la página, para saber si hay otra; el orden, con el id para que dos cerrados a la vez no salten de página.
+    db.chargebackCase.findMany({ where: { status: 'RESOLVED' }, orderBy: [{ resolvedAt: 'desc' }, { id: 'desc' }], skip: page * RESOLVED_PAGE_SIZE, take: RESOLVED_PAGE_SIZE + 1, select: CASE_SELECT }),
     chargebackLedgerTotals(db),
     // El caso que se abre desde su alerta: uno abierto o, desde el Sprint 5.20c3c, uno cerrado con su transferencia pendiente.
     focusId === null ? null : db.chargebackCase.findFirst({ where: { id: focusId }, select: CASE_SELECT })
   ]);
   const open = focused && focused.status === 'OPEN' && !oldest.some((row) => row.id === focused.id) ? [...oldest, focused] : oldest;
-  const closed = focused && focused.status === 'RESOLVED' && !resolved.some((row) => row.id === focused.id) ? [...resolved, focused] : resolved;
+  const resolvedHasMore = hasOlderResolved(page, resolved.length);
+  const pageRows = resolved.slice(0, RESOLVED_PAGE_SIZE);
+  const closed = focused && focused.status === 'RESOLVED' && !pageRows.some((row) => row.id === focused.id) ? [...pageRows, focused] : pageRows;
   // Solo importa si ya salió el dinero de los casos en los que se podría reclamar.
   const claimable = (row: (typeof open)[number]) => row.kind === 'SETTLED' && row.claimableCents > 0;
   const reviewableRow = (row: (typeof open)[number]) => claimedWithDebt(row) && row.review === null && row.organization.archivedAt === null;
@@ -248,7 +267,7 @@ export async function loadChargebackCases(db: Db, focusId: number | null = null,
     reviewRequests: reviewRequests.requests.get(row.id) ?? [],
     reviewDeadline: reviewRequests.deadlines.get(row.id) ?? null
   });
-  return { open: open.map(view), openTotal, resolved: closed.map(view), inReviewCents: totals.inReviewCents, claimedCents: totals.claimedCents };
+  return { open: open.map(view), openTotal, resolved: closed.map(view), resolvedPage: page, resolvedHasMore, inReviewCents: totals.inReviewCents, claimedCents: totals.claimedCents };
 }
 
 /** Un caso cerrado reclamándolo a la entidad y del que nació su deuda: el único que se puede volver a revisar (N35). */
@@ -281,7 +300,7 @@ export async function resolveChargebackCase(
 ): Promise<{ outcome: ChargebackOutcomeKey; claimedCents: number | null; entityNotified: boolean }> {
   assertVerifiedSuperadmin(actor, 'chargeback.resolve', now);
   const parsed = chargebackDecisionSchema.safeParse(raw);
-  if (!parsed.success) throw new ChargebackDecisionError('INVALID', [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'form')))]);
+  if (!parsed.success) throw new ChargebackDecisionError('INVALID', invalidRuleFields(parsed.error));
   const decision = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'chargeback.resolve', now);

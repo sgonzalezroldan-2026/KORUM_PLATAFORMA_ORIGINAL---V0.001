@@ -112,7 +112,7 @@ export interface VoucherPurchaseState {
   quantity: number;
   checkedInCount: number;
   issuedAt: Date;
-  /** Estado de la liquidación de la venta, si se ha pedido. */
+  /** Estado de la liquidación de la venta, si se ha pedido. Solo una aprobada (`payoutHasLeft`) impide devolver. */
   payoutStatus: string | null;
   /** Última vez que la entidad acortó la validez de los vales (decisión 69). */
   shortenedAt: Date | null;
@@ -139,7 +139,7 @@ export function voucherRefundOffer(purchase: VoucherPurchaseState, now: Date): V
   if (purchase.shortenedAt && purchase.issuedAt.getTime() < purchase.shortenedAt.getTime()) windows.push(voucherRefundDeadline(purchase.shortenedAt));
   const open = windows.filter((until) => until.getTime() > now.getTime()).sort((a, b) => b.getTime() - a.getTime());
   if (open.length === 0) return { block: purchase.checkedInCount > 0 && windows.length === 0 ? 'SPENT' : 'WINDOW_CLOSED' };
-  if (purchase.payoutStatus !== null && purchase.payoutStatus !== 'PENDING_DOUBLE_CHECK') return { block: 'SETTLED' };
+  if (payoutHasLeft(purchase.payoutStatus)) return { block: 'SETTLED' };
   return { kind: purchase.checkedInCount === 0 ? 'FULL' : 'UNSPENT', until: open[0]! };
 }
 

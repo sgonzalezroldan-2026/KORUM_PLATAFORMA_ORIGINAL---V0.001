@@ -4,10 +4,10 @@ import { inTransaction, type Db } from '@/lib/db';
 import { retryEntityDebtInvoiceInTx } from './chargeback-fee-invoice';
 import { retryEntityChargeInvoiceInTx } from './entity-charge-invoice';
 import { RectificationNotAllowedError, rectifyInvoice } from './invoice.service';
-import type { InvoicingContext } from '@/services/payments/sponsorship-events';
-import { loadInvoicingContext } from './invoicing-context';
+import { loadInvoicingContext, type InvoicingContext } from './invoicing-context';
 import { syncServiceInvoiceInTx } from './korum-service-invoice';
-import { issuePayoutInvoiceInTx, recipientIncompleteKey } from './payout-invoice';
+import { recipientIncompleteKey } from './organization-invoice';
+import { issuePayoutInvoiceInTx } from './payout-invoice';
 import { syncPurchaseInvoiceInTx } from './purchase-invoices';
 
 /**

@@ -3,6 +3,7 @@ import { CurrencyText } from '@/components/ui/currency-text';
 import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
+import { panelInvoiceHref } from '@/lib/panel/links';
 import type { HistoryStatus, PayoutHistoryView } from '@/services/panel/campaign-payouts-data';
 import { PayoutRetryButton } from './campaign-payout-pending';
 
@@ -86,7 +87,7 @@ export async function CampaignPayoutHistory({ orgSlug, locale, history, canAct }
             {canAct && !payout.underReview && (payout.status === 'FAILED' || payout.status === 'APPROVED' || payout.status === 'PROCESSING') ? <PayoutRetryButton orgSlug={orgSlug} initiativeId={payout.initiativeId} /> : null}
             {payout.korumInvoice ? (
               <a
-                href={`/api/panel/facturas/${payout.korumInvoice.id}?org=${encodeURIComponent(orgSlug)}&lang=${locale}`}
+                href={panelInvoiceHref(orgSlug, payout.korumInvoice.id, locale)}
                 className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4"
                 data-testid={`payout-korum-invoice-${payout.initiativeId}`}
               >

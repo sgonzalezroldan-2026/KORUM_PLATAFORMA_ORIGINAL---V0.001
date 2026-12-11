@@ -3,10 +3,11 @@ import { isDebtPaymentOrder } from '@/core/finance/entity-debt-payment-rules';
 import { heldRefundAlertKey } from '@/core/finance/partial-refund-review-rules';
 import { ENTITY_CAUSED_REFUND_CAUSES, entityRiskBreaches, RISK_WINDOW_DAYS, type EntityRiskCounts, type RiskThresholds } from '@/core/finance/refund-costs';
 import type { ContributionStatus, ContributionType } from '@/generated/prisma/enums';
-import { isRootDb, type Db } from '@/lib/db';
+import { readConsistently, type Db } from '@/lib/db';
 import { NOTICE_PROVIDER } from '@/services/payments/held-refund-state';
 import { TRANSACTION_CHARGEBACK, TRANSACTION_REFUND } from '@/services/payments/paycomet-notification';
 import { raiseAlert, resolveAlertsNotIn } from '../ops-alerts';
+import { ledgerBalanceOf } from './reconciliation-snapshot';
 
 /**
  * Controles diarios de las devoluciones (Sprint 5.20a3), dentro de `PSP_RECONCILIATION`:
@@ -27,7 +28,7 @@ import { raiseAlert, resolveAlertsNotIn } from '../ops-alerts';
 
 const DAY_MS = 86_400_000;
 /** Un aviso sin asentar más de este tiempo está atascado (N39). */
-export const STUCK_NOTICE_MS = DAY_MS;
+const STUCK_NOTICE_MS = DAY_MS;
 /** Tope de avisos atascados que se leen en una pasada. Con más, no se cierra ninguna alerta: la lista estaría incompleta. */
 const MAX_STUCK_NOTICES = 1_000;
 const REFUNDS_PREFIX = 'RECONCILIATION_MISMATCH:REFUNDS:';
@@ -49,7 +50,7 @@ async function readPendingSnapshot(db: Db) {
     const debtExcess = await tx.entityDebtPayment.groupBy({ by: ['organizationId'], where: { status: 'COMPLETED', excessCents: { gt: 0 }, excessRefundedAt: null, excessCancelledAt: null }, _sum: { excessCents: true } });
     return { balances, total: total.balanceCents, full, partial, debtExcess };
   };
-  return isRootDb(db) ? db.$transaction((tx) => read(tx as unknown as Db), { isolationLevel: 'RepeatableRead', maxWait: 10_000, timeout: 30_000 }) : read(db);
+  return readConsistently(db, read);
 }
 
 export async function checkRefundsPayable(db: Db, now: Date): Promise<number> {
@@ -61,7 +62,7 @@ export async function checkRefundsPayable(db: Db, now: Date): Promise<number> {
   for (const row of partial) add(row.organizationId, row._sum.amountCents ?? 0);
   for (const row of debtExcess) add(row.organizationId, row._sum.excessCents ?? 0);
 
-  const ledger = new Map([...balances].map(([organizationId, rows]) => [organizationId, rows.find((row) => row.account === 'REFUNDS_PAYABLE')?.balanceCents ?? 0]));
+  const ledger = new Map([...balances.keys()].map((organizationId) => [organizationId, ledgerBalanceOf(balances, organizationId, 'REFUNDS_PAYABLE')]));
   const wrong: string[] = [];
   const raise = async (key: string, organizationId: string | null, ledgerCents: number, pendingCents: number) => {
     wrong.push(`${REFUNDS_PREFIX}${key}`);
@@ -187,7 +188,7 @@ export async function flagStuckNotices(db: Db, now: Date): Promise<number> {
   return stuck.length;
 }
 
-export async function loadRiskThresholds(db: Db): Promise<RiskThresholds> {
+async function loadRiskThresholds(db: Db): Promise<RiskThresholds> {
   const config = await db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { chargebackAlertBps: true, chargebackAlertMin: true, refundAlertBps: true, refundAlertMin: true } });
   return config;
 }

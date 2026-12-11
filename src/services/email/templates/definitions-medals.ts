@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { dayOf, isoDay, organizationOf } from './template-guards';
 
 /**
  * `medal.levelUp` (Sprint 5.18a, decisiones 132 y 134): a quienes firman, cuando la entidad sube de medalla al terminar de liquidar una campaña. Celebra el nivel
@@ -11,10 +12,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  * curso y al darse de alta, y el recordatorio 15 días antes de que caduque lo que no se ha usado. Basta con publicar la campaña antes de la fecha.
  */
 
-const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-/** Día del calendario a mediodía UTC: cae en el mismo día en España con cualquier horario. */
-const dayOf = (day: string) => `${day}T12:00:00Z`;
-
 const payload = z.object({
   rank: z.number().int().min(1).max(3),
   grantCents: z.number().int().nonnegative(),
@@ -24,17 +21,12 @@ const payload = z.object({
   grantLastDay: isoDay.optional()
 });
 
-function organizationOf(context: TemplateContext, template = 'medal.levelUp'): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
-
 export const medalLevelUp: TemplateDefinition<z.infer<typeof payload>> = {
   schema: payload,
   needs: 'organization',
   build(input, context): EmailContent {
     const { t } = context;
-    const organization = organizationOf(context);
+    const organization = organizationOf(context, 'medal.levelUp');
     const tier = t(`medal.tiers.${input.rank}`);
     const paragraphs = [t('medal.levelUp.body', { organization: organization.name, tier, campaigns: input.campaigns })];
     paragraphs.push(input.grantCents > 0 ? t('medal.levelUp.grant', { grant: context.formatMoney(input.grantCents) }) : t('medal.levelUp.noGrant'));

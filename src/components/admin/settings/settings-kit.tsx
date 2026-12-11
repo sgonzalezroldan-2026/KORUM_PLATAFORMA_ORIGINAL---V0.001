@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from 'react';
 import { saveSectionAction, testConnectionAction } from '@/app/[locale]/(superadmin)/admin/ajustes/actions';
 import type { EntityActionResult } from '@/app/[locale]/(superadmin)/admin/entidades/actions';
@@ -8,11 +8,10 @@ import { FIELD, OUTLINE as OUTLINE_BASE, PRIMARY as PRIMARY_BASE } from '@/compo
 import { useToast } from '@/components/ui/toast-provider';
 import { fieldI18nKey, SECTION_FIELDS, type FieldSpec, type SectionId } from '@/core/admin/settings-model';
 import { Link, useRouter } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
 import type { ConnectionTarget } from '@/services/admin/connection-tests';
 import type { SettingFieldView, SettingSource } from '@/services/admin/platform-settings-view';
 import { LEGAL_KEY_PATTERN } from '@/core/legal/legal-catalog';
+import { ReauthLink } from '../reauth-link';
 
 /**
  * Mientras una acción está en marcha los botones **no se deshabilitan** (`aria-disabled` y se ignoran los clics): un botón `disabled` pierde el foco y el teclado y los lectores de pantalla
@@ -210,7 +209,6 @@ export function useLabelOf() {
 /** Texto de un resultado que no es «hecho»: qué ha pasado, qué campos y, si toca, el enlace para volver a verificar la identidad o el botón para recargar. Se lleva a la vista al aparecer. */
 export function SettingsOutcome({ outcome, failed, id }: { outcome: EntityActionResult | null; failed: boolean; id?: string }) {
   const t = useTranslations('admin.settings');
-  const locale = useLocale() as Locale;
   const labelOf = useLabelOf();
   const ref = useRef<HTMLParagraphElement>(null);
   const visible = failed || (outcome !== null && outcome.status !== 'DONE');
@@ -242,9 +240,9 @@ export function SettingsOutcome({ outcome, failed, id }: { outcome: EntityAction
       {outcome.status === 'REAUTH_REQUIRED' ? (
         <>
           {' '}
-          <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin/ajustes') } }} className="inline-flex min-h-11 items-center underline">
+          <ReauthLink next="/admin/ajustes">
             {t('reauthLink')}
-          </Link>
+          </ReauthLink>
         </>
       ) : null}
       {outcome.status === 'REJECTED' && outcome.reason === 'STALE' ? reload : null}
@@ -398,7 +396,6 @@ const TONE = {
 /** «Probar conexión»: llama al servidor con lo ya guardado y dice, con texto, qué ha pasado. Una región `aria-live` siempre montada anuncia el resultado. */
 export function ConnectionTest({ target }: { target: ConnectionTarget }) {
   const t = useTranslations('admin.settings');
-  const locale = useLocale() as Locale;
   const labelOf = useLabelOf();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<TestMessage | null>(null);
@@ -446,9 +443,9 @@ export function ConnectionTest({ target }: { target: ConnectionTarget }) {
         {message?.reauth ? (
           <>
             {' '}
-            <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin/ajustes') } }} className="inline-flex min-h-11 items-center underline">
+            <ReauthLink next="/admin/ajustes">
               {t('reauthLink')}
-            </Link>
+            </ReauthLink>
           </>
         ) : null}
       </p>

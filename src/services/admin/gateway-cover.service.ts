@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { invalidRuleFields } from '@/core/admin/global-rules';
 import { explanationSchema } from '@/core/finance/chargeback-review-rules';
 import { gatewayLineInGoal } from '@/core/finance/gateway-cover-rules';
 import { withoutVat } from '@/core/finance/vat';
@@ -52,7 +53,7 @@ export const coveredGatewayCostCents = (initiative: { gatewayFeeCents: number; g
 export async function setGatewayCover(db: Db, actor: VerifiedSuperadminActor, raw: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<boolean> {
   assertVerifiedSuperadmin(actor, 'initiative.gateway_cover', now);
   const parsed = gatewayCoverInputSchema.safeParse(raw);
-  if (!parsed.success) throw new GatewayCoverError('INVALID', [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'form')))]);
+  if (!parsed.success) throw new GatewayCoverError('INVALID', invalidRuleFields(parsed.error));
   const { initiativeId, cover, expectedCovered, note } = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'initiative.gateway_cover', now);

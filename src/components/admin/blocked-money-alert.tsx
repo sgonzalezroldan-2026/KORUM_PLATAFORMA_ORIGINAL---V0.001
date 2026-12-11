@@ -3,6 +3,7 @@
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useId, useState, useTransition } from 'react';
 import { resolveAlertWithNoteAction, type NoteResolveResult } from '@/app/[locale]/(superadmin)/admin/actions';
+import { ADMIN_NOTE_MIN, KYB_NOTE_MAX } from '@/core/admin/org-360-rules';
 import { formatCents, type MoneyLocale } from '@/core/finance/money';
 import { useToast } from '@/components/ui/toast-provider';
 import { useRouter } from '@/i18n/navigation';
@@ -10,9 +11,6 @@ import { isLocale } from '@/i18n/routing';
 import type { AlertFigures } from '@/repositories/console.repository';
 import { FIELD, PRIMARY } from './entity-action';
 import { focusLater } from './rules-action';
-
-const NOTE_MIN = 10;
-const NOTE_MAX = 600;
 
 /**
  * Dinero que no se puede mover con los repartos de Paycomet (`PAYOUT_BLOCKED`, `ACTIVITY_FUND_WINDOW`; decisión del promotor, 2026-11-13): la consola **no mueve dinero ni
@@ -82,7 +80,7 @@ export function BlockedMoneyAlert({ alertId, type, figures, describedBy }: { ale
             id={`${id}-note`}
             value={note}
             rows={3}
-            maxLength={NOTE_MAX}
+            maxLength={KYB_NOTE_MAX}
             onChange={(event) => setNote(event.target.value)}
             aria-describedby={noteWrong ? `${id}-note-error ${id}-note-hint` : `${id}-note-hint`}
             aria-invalid={noteWrong}
@@ -90,17 +88,17 @@ export function BlockedMoneyAlert({ alertId, type, figures, describedBy }: { ale
             data-testid="blocked-note"
           />
           <p id={`${id}-note-hint`} className="text-sm">
-            {t('noteHint', { min: NOTE_MIN, max: NOTE_MAX })}
+            {t('noteHint', { min: ADMIN_NOTE_MIN, max: KYB_NOTE_MAX })}
           </p>
           {noteWrong ? (
             <p id={`${id}-note-error`} role="alert" className="text-sm font-semibold">
-              {t('noteError', { min: NOTE_MIN })}
+              {t('noteError', { min: ADMIN_NOTE_MIN })}
             </p>
           ) : null}
           <p id={`${id}-close-hint`} className="text-sm font-semibold">
             {t('closeHint')}
           </p>
-          <button id={`${id}-resolve`} type="submit" disabled={pending || note.trim().length < NOTE_MIN} aria-describedby={`${id}-note-hint ${id}-close-hint ${describedBy}`} className={`${PRIMARY} self-start`} data-testid="blocked-resolve">
+          <button id={`${id}-resolve`} type="submit" disabled={pending || note.trim().length < ADMIN_NOTE_MIN} aria-describedby={`${id}-note-hint ${id}-close-hint ${describedBy}`} className={`${PRIMARY} self-start`} data-testid="blocked-resolve">
             {pending ? t('resolving') : t('resolve')}
           </button>
           {failed ? (

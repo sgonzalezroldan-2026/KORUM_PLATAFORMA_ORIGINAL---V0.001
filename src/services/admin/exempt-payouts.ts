@@ -10,7 +10,7 @@ import type { Db } from '@/lib/db';
  * Si algo no cuadra, el Super-Admin pone la deuda desde la ficha 360º de la entidad (`#deuda-manual`). Quien llama ya pasó `authorizeConsoleSession`.
  */
 
-export const EXEMPT_PAYOUTS_LIMIT = 50;
+const EXEMPT_PAYOUTS_LIMIT = 50;
 const SETTLED_STATUSES: readonly PayoutStatus[] = ['APPROVED', 'PROCESSING', 'EXECUTED', 'FAILED'];
 
 export type ExemptPayoutConfirmation = { kind: 'CONFIRMED'; at: string; role: MemberRole | null } | { kind: 'AUTOMATIC'; at: string } | { kind: 'NONE' };

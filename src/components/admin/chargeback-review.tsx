@@ -6,13 +6,14 @@ import { markReviewReturnAction, reviewChargebackCaseAction, type ChargebackRevi
 import { primaryButton } from '@/components/auth/auth-ui';
 import { useToast } from '@/components/ui/toast-provider';
 import { CHARGEBACK_REVIEW_OUTCOMES, isValidReviewReturnReference, REVIEW_RETURN_REFERENCE_MAX, type ChargebackReviewOutcomeKey } from '@/core/finance/chargeback-case-review-rules';
-import { CHARGEBACK_EXPLANATION_MAX, CHARGEBACK_EXPLANATION_MIN, explanationIsUnsafe, explanationLength, normalizeExplanation } from '@/core/finance/chargeback-review-rules';
+import { CHARGEBACK_EXPLANATION_MIN, explanationProblem } from '@/core/finance/chargeback-review-rules';
 import { formatCents } from '@/core/finance/money';
 import { Link, useRouter } from '@/i18n/navigation';
 import { isLocale, type Locale } from '@/i18n/routing';
-import { localizedPath } from '@/lib/seo/marketing-routes';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 import type { ReviewRequestView } from '@/services/admin/chargeback-review-requests';
+import { ActionResultNotice } from './action-result-notice';
+import { ExplanationField } from './explanation-field';
 
 /** Motivos que recargar no arregla: lo escrito, una cuenta sin verificar (se verifica en la ficha de la entidad) o un caso que no se puede revisar. */
 const NOT_FIXED_BY_RELOAD: ReadonlySet<string> = new Set(['INVALID', 'ACCOUNT_NOT_VERIFIED', 'ENTITY_CLOSED', 'NOT_CLAIMED', 'REQUEST_LATE']);
@@ -25,47 +26,26 @@ const DAY = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
  */
 function ActionError({ result, failed, testId, entityHref }: { result: ChargebackReviewActionResult | ReviewReturnActionResult | null; failed: boolean; testId: string; entityHref?: string }): ReactNode {
   const t = useTranslations('admin.chargebacks.review');
-  const router = useRouter();
-  const current = useLocale();
-  const locale: Locale = isLocale(current) ? current : 'es';
-  if (failed) {
-    return (
-      <p role="alert" className="text-sm font-semibold text-red-900">
-        {t('result.FAILED')}
-      </p>
-    );
-  }
-  if (!result || result.status === 'DONE') return null;
-  const stale = result.status === 'REJECTED' && !NOT_FIXED_BY_RELOAD.has(result.reason);
-  const unverified = result.status === 'REJECTED' && result.reason === 'ACCOUNT_NOT_VERIFIED' && entityHref !== undefined;
+  const unverified = result?.status === 'REJECTED' && result.reason === 'ACCOUNT_NOT_VERIFIED' && entityHref !== undefined;
   return (
-    <p role="alert" className="text-sm font-semibold text-red-900" data-testid={testId}>
-      {result.status === 'REJECTED' ? t(`result.${result.reason}`) : t(`result.${result.status}`)}
-      {result.status === 'REAUTH_REQUIRED' ? (
-        <>
-          {' '}
-          <Link href={{ pathname: '/acceso/doble-factor', query: { next: localizedPath(locale, '/admin/contracargos') } }} className="inline-flex min-h-11 items-center underline">
-            {t('reauthLink')}
-          </Link>
-        </>
-      ) : null}
-      {stale ? (
-        <>
-          {' '}
-          <button type="button" onClick={() => router.refresh()} className="inline-flex min-h-11 items-center font-bold underline">
-            {t('reload')}
-          </button>
-        </>
-      ) : null}
-      {unverified ? (
-        <>
-          {' '}
-          <Link href={entityHref} className="inline-flex min-h-11 items-center font-bold underline">
-            {t('openEntity')}
-          </Link>
-        </>
-      ) : null}
-    </p>
+    <ActionResultNotice
+      t={t}
+      result={result}
+      failed={failed}
+      testId={testId}
+      reauthNext="/admin/contracargos"
+      reloadWhen={(reason) => !NOT_FIXED_BY_RELOAD.has(reason)}
+      extra={
+        unverified ? (
+          <>
+            {' '}
+            <Link href={entityHref} className="inline-flex min-h-11 items-center font-bold underline">
+              {t('openEntity')}
+            </Link>
+          </>
+        ) : null
+      }
+    />
   );
 }
 
@@ -107,9 +87,7 @@ export function ChargebackReviewForm({
   const [showErrors, setShowErrors] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const normalized = normalizeExplanation(explanation);
-  const explanationShort = explanationLength(normalized) < CHARGEBACK_EXPLANATION_MIN;
-  const explanationUnsafe = !explanationShort && explanationIsUnsafe(normalized);
+  const { normalized, short: explanationShort, unsafe: explanationUnsafe } = explanationProblem(explanation);
   const explanationError = showErrors && (explanationShort || explanationUnsafe);
 
   if (requests.length === 0) {
@@ -222,29 +200,15 @@ export function ChargebackReviewForm({
         ))}
       </fieldset>
       {outcome !== null ? (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-explanation`} className="font-bold text-varsity-navy">
-            {t('explanation')}
-          </label>
-          <textarea
-            id={`${id}-explanation`}
-            className="min-h-28 w-full rounded-xl border-2 border-varsity-navy bg-white p-3 text-base aria-invalid:border-red-700"
-            maxLength={CHARGEBACK_EXPLANATION_MAX}
-            value={explanation}
-            aria-invalid={explanationError ? true : undefined}
-            aria-describedby={`${id}-explanation-hint${explanationError ? ` ${id}-explanation-error` : ''}`}
-            onChange={(event) => setExplanation(event.target.value)}
-            data-testid={`chargeback-review-explanation-${caseId}`}
-          />
-          <p id={`${id}-explanation-hint`} className="text-sm text-ink-soft">
-            {t('explanationHint')}
-          </p>
-          {explanationError ? (
-            <p id={`${id}-explanation-error`} role="alert" className="text-sm font-semibold text-red-800">
-              {explanationShort ? t('explanationShort', { min: CHARGEBACK_EXPLANATION_MIN }) : t('explanationUnsafe')}
-            </p>
-          ) : null}
-        </div>
+        <ExplanationField
+          id={id}
+          label={t('explanation')}
+          value={explanation}
+          onChange={setExplanation}
+          hint={t('explanationHint')}
+          error={explanationError ? (explanationShort ? t('explanationShort', { min: CHARGEBACK_EXPLANATION_MIN }) : t('explanationUnsafe')) : null}
+          testId={`chargeback-review-explanation-${caseId}`}
+        />
       ) : null}
       <div className="flex flex-wrap gap-3">
         <button type="submit" className={`${primaryButton} sm:w-fit`} disabled={outcome === null || pending} data-testid={`chargeback-review-submit-${caseId}`}>

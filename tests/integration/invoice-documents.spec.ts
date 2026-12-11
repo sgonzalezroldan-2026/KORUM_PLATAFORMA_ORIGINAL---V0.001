@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { purgeInvoiceRecipients } from '@/core/privacy/retention-sponsors';
 import { readPurchaseInvoiceLink } from '@/core/tax/purchase-invoice-link';
 import type { MemberRole } from '@/generated/prisma/enums';
+import type { Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { downloadConsoleInvoice, downloadPayoutInvoice } from '@/repositories/invoice-document.repository';
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
@@ -44,6 +45,19 @@ let ipSequence = 0;
 const created: string[] = [];
 /** Facturas completas con destinatario creadas aquí: la prueba del borrado las mira. */
 const withRecipient: number[] = [];
+const ROLLBACK = new Error('rollback de la prueba');
+/** Lo que recorre toda la base (la purga de destinatarios) se prueba en una transacción que se deshace al final. */
+async function inRollback(fn: (tx: Db) => Promise<void>): Promise<void> {
+  await expect(
+    db.$transaction(
+      async (tx) => {
+        await fn(tx);
+        throw ROLLBACK;
+      },
+      { timeout: 180_000, maxWait: 30_000 }
+    )
+  ).rejects.toBe(ROLLBACK);
+}
 
 beforeAll(async () => {
   stubInvoicingEnv();
@@ -331,31 +345,36 @@ describe('QA-FIS11 · el destinatario de una factura completa se borra a los 6 a
     await expect(db.invoice.update({ where: { id: invoice.id }, data: { recipientName: null, recipientTaxIdEnc: null, recipientTaxIdKeyVersion: null, recipientAddress: null } })).rejects.toThrow();
 
     const year = invoice.issuedAt.getUTCFullYear();
-    // El último día del sexto año tras el ejercicio: aún se conserva.
-    await purgeInvoiceRecipients(db, new Date(Date.UTC(year + 6, 11, 31, 12)), 10_000);
-    expect(await db.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).toMatchObject({ purgedAt: null, recipientName: organization.legalName });
+    const actor = await consoleActor();
+    // La purga recorre toda la base: va en una transacción que se deshace al final, para no vaciar el destinatario de las facturas de la semilla ni de otros
+    // archivos (`seed.spec.ts` lee el NIF cifrado de las de la semilla: N100).
+    await inRollback(async (tx) => {
+      // El último día del sexto año tras el ejercicio: aún se conserva.
+      await purgeInvoiceRecipients(tx, new Date(Date.UTC(year + 6, 11, 31, 12)), 10_000);
+      expect(await tx.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).toMatchObject({ purgedAt: null, recipientName: organization.legalName });
 
-    // Desde el 1 de enero del séptimo: se borra (por lotes, hasta llegar a esta).
-    const due = new Date(Date.UTC(year + 7, 0, 1, 12));
-    for (let round = 0; round < 50 && (await db.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).purgedAt === null; round += 1) {
-      if ((await purgeInvoiceRecipients(db, due, 1_000)) === 0) break;
-    }
-    const purged = await db.invoice.findUniqueOrThrow({ where: { id: invoice.id }, include: { lines: true } });
-    expect(purged).toMatchObject({ purgedAt: due, recipientName: null, recipientTaxIdEnc: null, recipientTaxIdKeyVersion: null, recipientAddress: null, invoiceNumber: invoice.invoiceNumber, totalAmountCents: invoice.totalAmountCents, verifactuHash: invoice.verifactuHash });
-    expect(purged.lines).toHaveLength(2);
-    // Las de este archivo con destinatario y emitidas antes: todas borradas igual.
-    expect(await db.invoice.count({ where: { id: { in: withRecipient }, issuedAt: { lt: new Date(Date.UTC(year + 1, 0, 1)) }, purgedAt: null } })).toBe(0);
-    // La huella no lleva el destinatario: la cadena sigue cuadrando.
-    const chain = await verifyInvoiceChain(db);
-    expect(chain.wrongHashes).not.toContain(invoice.invoiceNumber);
-    expect(chain.brokenLinks).not.toContain(invoice.invoiceNumber);
-    // Ni volver a ponerlo.
-    await expect(db.invoice.update({ where: { id: invoice.id }, data: { recipientName: organization.legalName } })).rejects.toThrow();
-    // El PDF lo dice y ya no lleva el NIF.
-    const pdf = await downloadConsoleInvoice(db, await consoleActor(), invoice.id, 'es', t);
-    const text = pdfText(pdf!.bytes);
-    expect(text).toContain(invoice.invoiceNumber);
-    expect(text).toContain('Los datos del destinatario se borraron');
-    expect(text).not.toContain(organization.cif!);
+      // Desde el 1 de enero del séptimo: se borra (por lotes, hasta llegar a esta).
+      const due = new Date(Date.UTC(year + 7, 0, 1, 12));
+      for (let round = 0; round < 50 && (await tx.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).purgedAt === null; round += 1) {
+        if ((await purgeInvoiceRecipients(tx, due, 1_000)) === 0) break;
+      }
+      const purged = await tx.invoice.findUniqueOrThrow({ where: { id: invoice.id }, include: { lines: true } });
+      expect(purged).toMatchObject({ purgedAt: due, recipientName: null, recipientTaxIdEnc: null, recipientTaxIdKeyVersion: null, recipientAddress: null, invoiceNumber: invoice.invoiceNumber, totalAmountCents: invoice.totalAmountCents, verifactuHash: invoice.verifactuHash });
+      expect(purged.lines).toHaveLength(2);
+      // Las de este archivo con destinatario y emitidas antes: todas borradas igual.
+      expect(await tx.invoice.count({ where: { id: { in: withRecipient }, issuedAt: { lt: new Date(Date.UTC(year + 1, 0, 1)) }, purgedAt: null } })).toBe(0);
+      // La huella no lleva el destinatario: la cadena sigue cuadrando.
+      const chain = await verifyInvoiceChain(tx);
+      expect(chain.wrongHashes).not.toContain(invoice.invoiceNumber);
+      expect(chain.brokenLinks).not.toContain(invoice.invoiceNumber);
+      // El PDF lo dice y ya no lleva el NIF.
+      const pdf = await downloadConsoleInvoice(tx as unknown as KorumPrismaClient, actor, invoice.id, 'es', t);
+      const text = pdfText(pdf!.bytes);
+      expect(text).toContain(invoice.invoiceNumber);
+      expect(text).toContain('Los datos del destinatario se borraron');
+      expect(text).not.toContain(organization.cif!);
+      // Ni volver a ponerlo (lo último: el rechazo de la base deja la transacción sin uso).
+      await expect(tx.invoice.update({ where: { id: invoice.id }, data: { recipientName: organization.legalName } })).rejects.toThrow();
+    });
   });
 });

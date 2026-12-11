@@ -6,8 +6,9 @@ import { calculateStudioTicketingTCO } from '@/core/finance/tco.service';
 import { overGoalGatewayCents } from '@/core/finance/over-goal';
 import { NO_DEBT, payoutFigures } from '@/core/payouts/campaign-payout-rules';
 import type { LedgerAccount } from '@/generated/prisma/enums';
-import type { Db } from '@/lib/db';
+import { readConsistently, type Db } from '@/lib/db';
 import type { KorumGlobalRulesCents } from '@/types/korum.types';
+import { loadKorumSuspensionRefundIds } from './korum-suspension-refunds';
 
 /**
  * Lectura de los datos del BI (Sprint 5.1): iniciativas, entidades y lo cobrado según el libro mayor. Solo lectura y sin decidir nada:
@@ -27,14 +28,13 @@ export const REAL_REVENUE_ACCOUNTS: readonly LedgerAccount[] = [
   'KORUM_REVENUE_TOPUP_FEE',
   'GATEWAY_FEES_EXPENSE',
   'GATEWAY_FEES_RECOVERED',
-  'AUTO_BOOST_EXPENSE',
   'CHARGEBACK_LOSSES',
   // Tasas de PAYCOMET por cada contracargo (Sprint 5.19b, decisión 72): cuentan con los contracargos; su medida aparte, en «Coste de devolver» (Sprint 5.20a3).
   'CHARGEBACK_FEES_EXPENSE',
   // La comisión de PAYCOMET que se reclama a la entidad con un contracargo perdido (Sprint 5.20c3d, decisión 225), sin IVA: rebaja ese coste, como el cargo por
   // las devoluciones rebaja el de devolver. Si se rebaja o se revisa a su favor, el asiento la saca de nuevo y vuelve a ser coste.
   'CHARGEBACK_FEES_RECOVERED',
-  // Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175): coste ya gastado de la iniciativa, como el Auto-Impulso y los contracargos.
+  // Lo que PAYCOMET cobra por cada devolución (Sprint 5.20a3, decisión 175): coste ya gastado de la iniciativa, como los contracargos.
   'REFUND_FEES_EXPENSE',
   // Lo que paga la entidad por las devoluciones que provoca (Sprint 5.20b2, decisión 179): rebaja ese coste. La gestión devuelta que vuelve a cobrar y la pasarela
   // que recupera van a sus cuentas de siempre (`KORUM_REVENUE_TICKET_FEE`, `GATEWAY_FEES_RECOVERED`).
@@ -91,7 +91,6 @@ interface LedgerPerInitiative {
   /** Pasarela pagada a Paycomet (gasto) y la recuperada al liquidar (ingreso). */
   gatewayExpense: number;
   gatewayRecovered: number;
-  autoBoost: number;
   chargebacks: number;
   refundFees: number;
   /** Lo que KORUM deja de reclamar del cargo por las devoluciones de esta venta porque la entidad no lo paga (Sprint 5.20c, decisión 193): una pérdida ya ocurrida. */
@@ -125,7 +124,7 @@ interface LedgerPerInitiative {
 }
 
 const emptyLedger = (): LedgerPerInitiative => ({
-  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, autoBoost: 0, chargebacks: 0, refundFees: 0, debtWriteOffs: 0, penalties: 0, breachCommission: 0, breachWriteOffs: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0, debtForgiven: 0, debtForgivenSunk: 0
+  guarantee: 0, ticketFee: 0, sponsorFee: 0, topupFee: 0, bracketFee: 0, maintFee: 0, gatewayExpense: 0, gatewayRecovered: 0, chargebacks: 0, refundFees: 0, debtWriteOffs: 0, penalties: 0, breachCommission: 0, breachWriteOffs: 0, gatewayTicket: 0, gatewayHucha: 0, gatewaySponsor: 0, coveredOverGoalGateway: 0, debtForgiven: 0, debtForgivenSunk: 0
 });
 
 const INITIATIVE_SELECT = {
@@ -148,7 +147,7 @@ const INITIATIVE_SELECT = {
 /**
  * Desde el Sprint 5.20a cada cuenta de ingreso guarda su base, así que todo lo que sale de aquí es sin IVA (la cuota está en `TAX_PAYABLE_VAT`, que no se lee).
  * Lo cobrado por cada iniciativa según los apuntes del libro: ingreso de cada fuente (neto de devoluciones), los costes asumidos (pasarela
- * neta, Auto-Impulso, contracargos, coste por devolver y deudas de la entidad que no se cobran) y la pasarela de los cobros de entradas y de Mi Hucha. Los apuntes de ingreso solo llevan la entidad: la
+ * neta, contracargos, coste por devolver y deudas de la entidad que no se cobran) y la pasarela de los cobros de entradas y de Mi Hucha. Los apuntes de ingreso solo llevan la entidad: la
  * iniciativa sale de su asiento. Una sola consulta: todo sale de la misma lectura.
  */
 /** Cuentas de ingreso de un cargo a la entidad (Sprint 5.20b2) que una rebaja de su deuda deshace. */
@@ -156,7 +155,7 @@ const FORGIVABLE_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>([
 /** Lo que una rebaja de lo reclamado tras un contracargo, o su revisión a favor de la entidad, lleva a pérdida (N102): lo perdonado y la tasa de PAYCOMET que deshace. */
 const FORGIVABLE_CLAIM_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>(['CHARGEBACK_LOSSES', 'CHARGEBACK_FEES_RECOVERED']);
 /** Las cuentas que suman a lo ya gastado de una iniciativa (`sunkCostsOf`). */
-const SUNK_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>(['AUTO_BOOST_EXPENSE', 'CHARGEBACK_LOSSES', 'CHARGEBACK_FEES_EXPENSE', 'CHARGEBACK_FEES_RECOVERED', 'REFUND_FEES_EXPENSE', 'REFUND_FEES_RECOVERED', 'ORG_DEBT_WRITE_OFFS']);
+const SUNK_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>(['CHARGEBACK_LOSSES', 'CHARGEBACK_FEES_EXPENSE', 'CHARGEBACK_FEES_RECOVERED', 'REFUND_FEES_EXPENSE', 'REFUND_FEES_RECOVERED', 'ORG_DEBT_WRITE_OFFS']);
 
 async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerInitiative>> {
   const entries = await db.escrowLedgerEntry.findMany({
@@ -212,9 +211,6 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
       case 'GATEWAY_FEES_RECOVERED':
         row.gatewayRecovered += signed;
         break;
-      case 'AUTO_BOOST_EXPENSE':
-        row.autoBoost -= signed;
-        break;
       case 'CHARGEBACK_LOSSES':
       case 'CHARGEBACK_FEES_EXPENSE':
       case 'CHARGEBACK_FEES_RECOVERED':
@@ -256,10 +252,10 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
 }
 
 /**
- * Lo ya asentado en la campaña fuera de sus 6 fuentes y de la pasarela: Auto-Impulso, contracargos, coste por devolver y deudas que no se cobran. Las
+ * Lo ya asentado en la campaña fuera de sus 6 fuentes y de la pasarela: contracargos, coste por devolver y deudas que no se cobran. Las
  * penalizaciones por incumplimiento (Sprint 5.20c3, decisión 196) van aparte (`penaltiesCents`): son ingreso de KORUM sin IVA, de ninguna fuente.
  */
-const sunkCostsOf = (money: LedgerPerInitiative): number => money.autoBoost + money.chargebacks + money.refundFees + money.debtWriteOffs;
+const sunkCostsOf = (money: LedgerPerInitiative): number => money.chargebacks + money.refundFees + money.debtWriteOffs;
 
 /** Estados de una campaña con presupuesto que KORUM ya devolvió por una suspensión (`refundSuspendedInitiativeInTx`: `REFUNDING` y, al terminar, `REFUNDED`; sin nada aportado, `CANCELLED`). */
 const KORUM_REFUNDED_BUDGET_STATUSES: ReadonlySet<string> = new Set(['REFUNDING', 'REFUNDED', 'CANCELLED']);
@@ -289,24 +285,28 @@ const addSample = (sample: GuaranteeSample, part: GuaranteeSample): void => {
   sample.guaranteeCents += part.guaranteeCents;
 };
 
-export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise<BiFacts> {
-  const [organizations, openInitiatives, otherInitiatives, donations, sponsors, ledger, balances, korumCancels] = await Promise.all([
-    db.organization.findMany({
+/**
+ * Todas las lecturas del BI, en la misma foto de la base (N65): un ajuste de deuda o un cobro que llega entre dos de ellas no deja las filas y lo real sin cuadrar
+ * hasta recargar. Solo lectura, una tras otra (la transacción usa una sola conexión); con un cliente ya dentro de una transacción, lee en la suya.
+ */
+function readBiSnapshot(db: Db) {
+  const read = async (tx: Db) => {
+    const organizations = await tx.organization.findMany({
       where: { archivedAt: null },
       orderBy: { name: 'asc' },
       select: {
         id: true, slug: true, name: true, province: true, health: true, medalRank: true, completedThisYear: true, completedHistorical: true, activeSponsorsCount: true, historicalSponsorsCount: true,
         customRules: true, ticketFeeFixedCents: true, ticketFeeBps: true, donationPresetsCents: true, defaultDonationIdx: true, gatewayPctBps: true, gatewayFixedCents: true
       }
-    }),
+    });
     // Las campañas abiertas entran siempre (proyección y KPIs): el tope solo recorta las ya terminadas, las más antiguas primero.
-    db.initiative.findMany({ where: { organization: { archivedAt: null }, status: { in: [...BI_OPEN_STATUSES] } }, orderBy: { id: 'desc' }, select: INITIATIVE_SELECT }),
+    const openInitiatives = await tx.initiative.findMany({ where: { organization: { archivedAt: null }, status: { in: [...BI_OPEN_STATUSES] } }, orderBy: { id: 'desc' }, select: INITIATIVE_SELECT });
     // Una venta cancelada entra solo si tiene cargo por las devoluciones que provocó (Sprint 5.20b2): su ingreso, su coste de devolver y lo que KORUM deje de
     // reclamar de su deuda (Sprint 5.20c) son de su fila, como en una venta devuelta. Lo mismo una iniciativa cancelada con una deuda por incumplimiento
     // (Sprint 5.20c3): la penalización y lo que se deje de reclamar de ella son de su fila. Y cualquier otra cancelada con algún apunte en las cuentas del BI
     // (Sprint 5.20c3b, N64), como la venta que cancela KORUM por una suspensión, cuyas devoluciones no paga la entidad: su pasarela y su coste de devolver bajan
     // el neto de la entidad y tienen que salir en alguna fila.
-    db.initiative.findMany({
+    const otherInitiatives = await tx.initiative.findMany({
       where: {
         organization: { archivedAt: null },
         OR: [
@@ -319,21 +319,22 @@ export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise
       orderBy: { id: 'desc' },
       take: BI_MAX_INITIATIVES + 1,
       select: INITIATIVE_SELECT
-    }),
+    });
     // Una sola consulta para el número de donaciones, su importe y la aportación voluntaria: agrupa por el valor de la garantía (pocos valores
     // distintos), así el número con garantía y su suma salen de la misma lectura y nunca pueden ser incoherentes entre sí.
-    db.contribution.groupBy({ by: ['initiativeId', 'guaranteeContributionCents'], where: { type: 'DONATION', status: 'COMPLETED' }, _count: { _all: true }, _sum: { amountCents: true } }),
-    db.sponsor.groupBy({ by: ['initiativeId'], where: { status: 'APPROVED', initiativeId: { not: null } }, _sum: { feeGeneratedCents: true } }),
-    loadLedgerPerInitiative(db),
-    getBalancesByOrganization(db, REAL_REVENUE_ACCOUNTS),
-    // Ventas y eventos que KORUM canceló, y campañas con presupuesto que devolvió, al devolver el dinero de una suspensión (decisiones 238 y 241): lo dice su
-    // auditoría, con devoluciones o sin ellas (todo gastado, o una campaña sin nada aportado).
-    db.auditLog.findMany({
-      where: { targetType: 'Initiative', action: { in: ['voucher.sale_cancelled', 'initiative.status_changed'] }, metadataJson: { path: ['reason'], equals: 'SUSPENSION_REFUND' } },
-      select: { targetId: true }
-    })
-  ]);
-  const korumCancelledIds = new Set(korumCancels.map((row) => Number(row.targetId)));
+    const donations = await tx.contribution.groupBy({ by: ['initiativeId', 'guaranteeContributionCents'], where: { type: 'DONATION', status: 'COMPLETED' }, _count: { _all: true }, _sum: { amountCents: true } });
+    const sponsors = await tx.sponsor.groupBy({ by: ['initiativeId'], where: { status: 'APPROVED', initiativeId: { not: null } }, _sum: { feeGeneratedCents: true } });
+    const ledger = await loadLedgerPerInitiative(tx);
+    const balances = await getBalancesByOrganization(tx, REAL_REVENUE_ACCOUNTS);
+    // Ventas y eventos que KORUM canceló, y campañas con presupuesto que devolvió, al devolver el dinero de una suspensión (decisiones 238 y 241).
+    const korumCancelledIds = await loadKorumSuspensionRefundIds(tx);
+    return { organizations, openInitiatives, otherInitiatives, donations, sponsors, ledger, balances, korumCancelledIds };
+  };
+  return readConsistently(db, read, 60_000);
+}
+
+export async function loadBiFacts(db: Db, rules: KorumGlobalRulesCents): Promise<BiFacts> {
+  const { organizations, openInitiatives, otherInitiatives, donations, sponsors, ledger, balances, korumCancelledIds } = await readBiSnapshot(db);
 
   const truncated = otherInitiatives.length > BI_MAX_INITIATIVES;
   const visible = [...openInitiatives, ...(truncated ? otherInitiatives.slice(0, BI_MAX_INITIATIVES) : otherInitiatives)];

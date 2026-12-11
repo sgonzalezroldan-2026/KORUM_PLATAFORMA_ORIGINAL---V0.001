@@ -1,6 +1,6 @@
 import { GLOBAL_RULE_LIMITS, GUARANTEE_PRESET_COUNT, globalRulesSchema, type GlobalRulesInput } from '@/core/admin/global-rules';
 import { EXEMPTION_VALIDITY_MONTHS_MAX, EXEMPTION_VALIDITY_MONTHS_MIN } from '@/core/finance/exemption-rules';
-import { MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { parseCentsInRange } from '@/core/finance/money';
 
 /**
  * Modelo del formulario de reglas globales: lo que escribe la persona (texto, con la coma o el punto de su idioma) y cómo se convierte en las reglas enteras
@@ -111,13 +111,7 @@ export function parseField(text: string, field: FieldDef, locale: 'es' | 'ca' | 
     const value = /^\d{1,3}$/.test(text.trim()) ? Number(text.trim()) : null;
     return value !== null && value >= field.min && value <= field.max ? value : null;
   }
-  try {
-    const value = parseEurosToCents(text.replace('%', ''), locale);
-    return value >= field.min && value <= field.max ? value : null;
-  } catch (error) {
-    if (error instanceof MoneyParseError) return null;
-    throw error;
-  }
+  return parseCentsInRange(text.replace('%', ''), locale, field.min, field.max);
 }
 
 /** Las reglas completas si todos los campos son válidos; si no, cuáles fallan (en el orden de la pantalla). El servidor vuelve a validarlo todo. */

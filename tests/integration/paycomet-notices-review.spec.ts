@@ -186,10 +186,13 @@ describe('Decisión 228 · deshacer la revisión de un aviso dado por revisado p
   });
 
   it('si al volver a asentarlo no se puede leer, queda sin asentar con su alerta crítica abierta, y se puede revisar otra vez', async () => {
-    const { event, actor, order } = await wronglyReviewed((order) => ({ Response: 'OK', TransactionType: '2', Order: order, Amount: 'ilegible' }));
+    const { organization, event, actor, order } = await wronglyReviewed((order) => ({ Response: 'OK', TransactionType: '2', Order: order, Amount: 'ilegible' }));
+    // La alerta cerrada se borra a los 12 meses y la revisión se puede deshacer después: la entidad sale del pedido del aviso, no de la alerta (N103).
+    await db.opsAlert.deleteMany({ where: { dedupeKey: `PAYMENT_NOTICE_STUCK:${event.id}` } });
     expect(await undoStuckNoticeReview(db, actor, event.id, { note: UNDO })).toEqual({ order, replay: 'UNREADABLE' });
     expect(await db.webhookEvent.findUniqueOrThrow({ where: { id: event.id } })).toMatchObject({ status: 'FAILED', reviewedAt: null, reviewUndoNote: UNDO });
-    expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `PAYMENT_NOTICE_STUCK:${event.id}` } })).toMatchObject({ status: 'OPEN', severity: 'CRITICAL' });
+    expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `PAYMENT_NOTICE_STUCK:${event.id}` } })).toMatchObject({ status: 'OPEN', severity: 'CRITICAL', organizationId: organization.id });
+    expect(await db.auditLog.findFirstOrThrow({ where: { action: 'payment.notice_review_undone', targetId: String(event.id) } })).toMatchObject({ organizationId: organization.id });
     expect(await reviewStuckNotice(db, actor, event.id, { note: NOTE, checkedInPaycomet: true })).toEqual({ order });
   });
 });

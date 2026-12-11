@@ -20,7 +20,7 @@ import type { PaymentNotification } from './payment-provider';
 const EARLIER_NOTICES_MAX = 50;
 
 /** La alerta de un aviso marcado como repetido. */
-export const repeatedRefundNoticeKey = (eventId: number): string => `REFUND_NOTICE_REPEATED:${eventId}`;
+const repeatedRefundNoticeKey = (eventId: number): string => `REFUND_NOTICE_REPEATED:${eventId}`;
 
 const objectOf = (value: unknown): Record<string, unknown> => (value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 

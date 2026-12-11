@@ -99,15 +99,6 @@ export function RevenueSourcesChart({ real, projection }: { real: BiRealRevenue;
             </tr>
             <tr>
               <th scope="row" className="px-2 py-1 text-start font-semibold text-ink-soft">
-                {t('cost.autoBoost')}
-              </th>
-              <td className="px-2 py-1 text-end text-ink-soft">
-                <CurrencyText cents={-real.autoBoostExpenseCents} />
-              </td>
-              <td className="px-2 py-1 text-end text-ink-soft">{t('notProjected')}</td>
-            </tr>
-            <tr>
-              <th scope="row" className="px-2 py-1 text-start font-semibold text-ink-soft">
                 {t('cost.chargebacks')}
               </th>
               <td className="px-2 py-1 text-end text-ink-soft">

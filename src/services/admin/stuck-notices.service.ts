@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { invalidRuleFields } from '@/core/admin/global-rules';
+import { isDebtPaymentOrder } from '@/core/finance/entity-debt-payment-rules';
 import { reviewNote } from '@/core/admin/org-360-rules';
 import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
@@ -46,7 +48,7 @@ export const stuckNoticeReviewSchema = z.object({ note: reviewNote, checkedInPay
 export async function reviewStuckNotice(db: Db, actor: VerifiedSuperadminActor, eventId: number, raw: unknown, now: Date = new Date(), meta?: RequestMeta): Promise<{ order: string | null }> {
   assertVerifiedSuperadmin(actor, 'payment.review_stuck_notice', now);
   const parsed = stuckNoticeReviewSchema.safeParse(raw);
-  if (!parsed.success) throw new StuckNoticeReviewError('INVALID', [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'form')))]);
+  if (!parsed.success) throw new StuckNoticeReviewError('INVALID', invalidRuleFields(parsed.error));
   const { note } = parsed.data;
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'payment.review_stuck_notice', now);
@@ -59,7 +61,7 @@ export async function reviewStuckNotice(db: Db, actor: VerifiedSuperadminActor, 
       data: { status: 'REVIEWED', reviewedAt: now, reviewedById: actor.userId, reviewNote: note }
     });
     if (count !== 1) throw new StuckNoticeReviewError('NOT_STUCK');
-    const event = await tx.webhookEvent.findUniqueOrThrow({ where: { id: eventId }, select: { payloadJson: true, errorMessage: true, receivedAt: true } });
+    const event = await tx.webhookEvent.findUniqueOrThrow({ where: { id: eventId }, select: { payloadJson: true, receivedAt: true } });
     const payload = event.payloadJson !== null && typeof event.payloadJson === 'object' && !Array.isArray(event.payloadJson) ? (event.payloadJson as Record<string, unknown>) : {};
     const order = typeof payload.Order === 'string' ? payload.Order : null;
     await resolveAlert(tx, `PAYMENT_NOTICE_STUCK:${eventId}`, now);
@@ -109,22 +111,37 @@ export async function undoStuckNoticeReview(
       data: { status: 'FAILED', reviewedAt: null, reviewedById: null, reviewNote: null, reviewUndoneAt: now, reviewUndoneById: actor.userId, reviewUndoNote: note }
     });
     if (count !== 1) throw new StuckNoticeReviewError('NOT_REVIEWED');
-    const alert = await tx.opsAlert.findFirst({ where: { dedupeKey: `PAYMENT_NOTICE_STUCK:${eventId}` }, select: { organizationId: true } });
     const payload = objectOf(event.payloadJson);
     const order = typeof payload.Order === 'string' ? payload.Order : null;
+    const organizationId = await organizationOfOrder(tx, order, eventId);
     await writeAudit(tx, {
       ...auditWho(actor, meta),
-      organizationId: alert?.organizationId ?? null,
+      organizationId,
       action: 'payment.notice_review_undone',
       targetType: 'WebhookEvent',
       targetId: String(eventId),
       // Lo que se deshace: la revisión anterior (la base la vacía del aviso) y la nota de ahora.
       metadata: { order, receivedAt: event.receivedAt.toISOString(), reviewedAt: event.reviewedAt?.toISOString() ?? null, reviewNote: event.reviewNote, note }
     });
-    return { order, organizationId: alert?.organizationId ?? null, externalEventId: event.externalEventId, payloadJson: event.payloadJson, receivedAt: event.receivedAt };
+    return { order, organizationId, externalEventId: event.externalEventId, payloadJson: event.payloadJson, receivedAt: event.receivedAt };
   });
   const replay = await replayNotice(db, eventId, undone, now, options);
   return { order: undone.order, replay };
+}
+
+/**
+ * La entidad del aviso, para la auditoría y para la alerta que se vuelve a abrir: la del cobro o la del pago de deuda de su pedido, como al señalarlo
+ * (`flagStuckNotices`). La alerta del aviso solo sirve de respaldo: se borra a los 12 meses de cerrarse, y la revisión se puede deshacer después (N103).
+ */
+async function organizationOfOrder(db: Db, order: string | null, eventId: number): Promise<string | null> {
+  if (order !== null) {
+    const owner = isDebtPaymentOrder(order)
+      ? await db.entityDebtPayment.findUnique({ where: { paycometOrder: order }, select: { organizationId: true } })
+      : await db.contribution.findUnique({ where: { paycometOrder: order }, select: { organizationId: true } });
+    if (owner) return owner.organizationId;
+  }
+  const alert = await db.opsAlert.findFirst({ where: { dedupeKey: `PAYMENT_NOTICE_STUCK:${eventId}` }, select: { organizationId: true } });
+  return alert?.organizationId ?? null;
 }
 
 /** Vuelve a asentar el aviso en su propia transacción; si no puede, lo deja fallido con su motivo y vuelve a abrir su alerta. */
@@ -175,6 +192,8 @@ async function replayNotice(
     replay = 'FAILED';
   }
   const payload = objectOf(event.payloadJson);
+  // La revisión ya se deshizo y el aviso quedó fallido: si ahora no se puede abrir la alerta (la base no responde), no se dice «no se ha podido deshacer»; la
+  // comprobación diaria de los avisos atascados la vuelve a abrir (N103).
   await raiseAlert(
     db,
     {
@@ -187,7 +206,7 @@ async function replayNotice(
       detail: { order: event.order, notice: payload.TransactionType === TRANSACTION_CHARGEBACK ? 'CHARGEBACK' : 'REFUND', receivedAt: event.receivedAt.toISOString() }
     },
     now
-  );
+  ).catch(() => undefined);
   return replay;
 }
 
@@ -202,7 +221,7 @@ export interface ReviewedNoticeView {
 }
 
 /** Cuántos enseña la consola: los más recientes. */
-export const REVIEWED_NOTICES_SHOWN = 20;
+const REVIEWED_NOTICES_SHOWN = 20;
 
 /** Los avisos revisados a mano, del más reciente al más antiguo. Solo lectura: quien llama ya pasó `authorizeSuperadmin`. */
 export async function loadReviewedNotices(db: Db, limit: number = REVIEWED_NOTICES_SHOWN): Promise<ReviewedNoticeView[]> {

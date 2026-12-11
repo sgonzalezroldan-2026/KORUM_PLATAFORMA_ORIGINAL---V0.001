@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { endOfDayInMadrid, madridIsoDate } from '@/core/studio/studio-draft';
 import type { EntityBreachKind, EntityDebtOrigin, LedgerAccount } from '@/generated/prisma/enums';
+import { chargebackReference } from './chargeback-review-rules';
+import { breachHasInvoice } from './entity-breach-debt-rules';
 import type { InvoiceLineAmounts } from './invoice-lines';
 import type { JournalLine } from './ledger-accounts';
 import { assertSafeCents } from './money';
@@ -24,6 +26,38 @@ const DAY_MS = 86_400_000;
 
 /** Referencia de una deuda para la entidad y la consola: `DE-n`. */
 export const debtReference = (debtId: number): string => `DE-${debtId}`;
+
+/** La referencia del cargo a la entidad por las devoluciones que provocó (Sprint 5.20b2). */
+export const entityChargeReference = (chargeId: number): string => `CD-${chargeId}`;
+
+interface DebtSourceRow {
+  id: number;
+  origin: EntityDebtOrigin;
+  entityRefundChargeId: number | null;
+  chargebackCaseId: number | null;
+}
+
+/** De dónde sale una deuda, para el panel y la consola: el cargo (`CD-n`) o el caso de contracargo (`CB-n`); en una deuda por incumplimiento, la propia deuda. */
+export function debtSourceReference(row: DebtSourceRow): string {
+  if (row.origin === 'REFUND_CHARGE') return entityChargeReference(row.entityRefundChargeId ?? 0);
+  return row.origin === 'CHARGEBACK_CLAIM' ? chargebackReference(row.chargebackCaseId ?? 0) : debtReference(row.id);
+}
+
+/** Si la deuda lleva factura: un cargo siempre; una deuda por incumplimiento, si es la comisión que correspondía; lo reclamado tras un contracargo, si incluye la tasa. */
+export function debtCarriesInvoice(debt: { origin: EntityDebtOrigin; breachKind: EntityBreachKind | null; claimFeeCents: number | null }): boolean {
+  if (debt.origin === 'REFUND_CHARGE') return true;
+  if (debt.origin === 'BREACH') return breachHasInvoice(debt.breachKind);
+  return debt.origin === 'CHARGEBACK_CLAIM' && (debt.claimFeeCents ?? 0) > 0;
+}
+
+/** Lo que el panel y la consola enseñan: además, la factura de la tasa tiene que estar emitida o pendiente (`pendingFeeInvoices`, aún por emitir). */
+export function debtIsInvoiced(
+  row: { id: number; origin: EntityDebtOrigin; breachKind: EntityBreachKind | null; chargebackCase: { claimFeeCents: number | null } | null; invoices: readonly unknown[] },
+  pendingFeeInvoices: ReadonlySet<number>
+): boolean {
+  if (!debtCarriesInvoice({ origin: row.origin, breachKind: row.breachKind, claimFeeCents: row.chargebackCase?.claimFeeCents ?? null })) return false;
+  return row.origin !== 'CHARGEBACK_CLAIM' || row.invoices.length > 0 || pendingFeeInvoices.has(row.id);
+}
 
 export interface DebtRules {
   termDays: number;
@@ -69,6 +103,22 @@ export function ownDebtRules(row: OwnDebtRuleColumns): DebtRules | null {
   const { debtTermDays, debtFullCollectionDays, debtSmallCents, debtInTermBps, debtOverdueBps } = row;
   if (debtTermDays === null || debtFullCollectionDays === null || debtSmallCents === null || debtInTermBps === null || debtOverdueBps === null) return null;
   return { termDays: debtTermDays, fullCollectionDays: debtFullCollectionDays, smallCents: debtSmallCents, inTermBps: debtInTermBps, overdueBps: debtOverdueBps };
+}
+
+/** Los cinco umbrales, siempre en este orden: el de los formularios y el de los campos que se marcan cuando lo escrito no vale. */
+export const DEBT_RULE_KEYS: readonly (keyof DebtRules)[] = ['termDays', 'fullCollectionDays', 'smallCents', 'inTermBps', 'overdueBps'];
+
+/** Los umbrales de unas columnas siempre rellenas: las del motor de reglas. */
+export function debtRulesFromColumns(row: { debtTermDays: number; debtFullCollectionDays: number; debtSmallCents: number; debtInTermBps: number; debtOverdueBps: number }): DebtRules {
+  return { termDays: row.debtTermDays, fullCollectionDays: row.debtFullCollectionDays, smallCents: row.debtSmallCents, inTermBps: row.debtInTermBps, overdueBps: row.debtOverdueBps };
+}
+
+/** ¿Son los mismos umbrales? Sin umbrales propios (`null`) solo es igual a sin umbrales propios. */
+export const sameDebtRules = (a: DebtRules | null, b: DebtRules | null): boolean => (a === null || b === null ? a === b : DEBT_RULE_KEYS.every((key) => a[key] === b[key]));
+
+/** Los campos que se marcan en un formulario de umbrales que no vale: cada umbral mal escrito y la explicación (vacío si falla otra cosa). */
+export function invalidDebtRuleFields(issues: readonly { path: readonly PropertyKey[] }[]): string[] {
+  return [...new Set(issues.flatMap((issue) => (issue.path[0] === 'rules' && typeof issue.path[1] === 'string' ? [issue.path[1]] : issue.path[0] === 'explanation' ? ['explanation'] : [])))];
 }
 
 /**
@@ -190,7 +240,26 @@ export interface DebtCollection {
   /** Se descontó todo lo que cabía porque la entidad lo pidió (decisión 202), no por los porcentajes de su etapa. */
   fullDeduction: boolean;
   /** Lo que se descuenta de cada deuda, de la más antigua a la más nueva. Solo las que reciben algo. */
-  allocations: { debtId: number; origin: EntityDebtOrigin; cents: number }[];
+  allocations: DebtAllocation[];
+}
+
+/** Lo que va a una deuda, al descontarla de una liquidación o al pagarla desde el panel. */
+export type DebtAllocation = { debtId: number; origin: EntityDebtOrigin; cents: number };
+
+/**
+ * Reparte un importe entre deudas ya filtradas y ordenadas (`oldestFirst`), de la primera a la última, sin pasar de lo que se debe de cada una: lo comparten
+ * el descuento de una liquidación y el pago desde el panel. `restCents` es lo que no cupo.
+ */
+export function allocateOldestFirst(amountCents: number, live: readonly { id: number; origin: EntityDebtOrigin; outstandingCents: number }[]): { allocations: DebtAllocation[]; restCents: number } {
+  const allocations: DebtAllocation[] = [];
+  let rest = amountCents;
+  for (const debt of live) {
+    if (rest <= 0) break;
+    const cents = Math.min(rest, debt.outstandingCents);
+    allocations.push({ debtId: debt.id, origin: debt.origin, cents });
+    rest -= cents;
+  }
+  return { allocations, restCents: rest };
 }
 
 export type DebtReceivableAccount = Extract<LedgerAccount, 'ORG_CHARGES_RECEIVABLE' | 'ORG_CLAIMS_RECEIVABLE' | 'ORG_BREACH_RECEIVABLE'>;
@@ -225,9 +294,6 @@ export function debtCollectionCreditLines(collected: DebtCollectedByAccount, org
   return DEBT_RECEIVABLE_ACCOUNTS.filter((account) => collected[account] > 0).map((account) => ({ account, direction: 'CREDIT' as const, amountCents: collected[account], organizationId }));
 }
 
-/** Total descontado de las deudas. */
-export const totalDebtCollected = (collected: DebtCollectedByAccount): number => DEBT_RECEIVABLE_ACCOUNTS.reduce((sum, account) => sum + collected[account], 0);
-
 export const NO_DEBT_COLLECTION: DebtCollection = Object.freeze({ collectedCents: 0, stage: null, fullDeduction: false, allocations: [] });
 
 /** Parte de un importe en puntos básicos, hacia abajo (a favor de la entidad), sin desbordar. */
@@ -250,15 +316,7 @@ export function debtCollection(availableCents: number, debts: readonly Outstandi
   const totalCents = live.reduce((sum, debt) => sum + assertSafeCents(debt.outstandingCents, 'deuda'), 0);
   const stageCents = fullDeduction || stage === 'FULL' ? availableCents : bpsFloor(availableCents, stage === 'IN_TERM' ? rules.inTermBps : rules.overdueBps);
   const collectedCents = Math.min(totalCents, availableCents, Math.max(rules.smallCents, stageCents));
-  const allocations: DebtCollection['allocations'] = [];
-  let rest = collectedCents;
-  for (const debt of live) {
-    if (rest <= 0) break;
-    const cents = Math.min(rest, debt.outstandingCents);
-    allocations.push({ debtId: debt.id, origin: debt.origin, cents });
-    rest -= cents;
-  }
-  return { collectedCents, stage, fullDeduction, allocations };
+  return { collectedCents, stage, fullDeduction, allocations: allocateOldestFirst(collectedCents, live).allocations };
 }
 
 /**

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { sponsorDocumentPath } from '@/lib/seo/portal-routes';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
+import { organizationOf } from './template-guards';
 
 /**
  * Comercios en dos modos (Sprint 5.16a, decisión 23). El enlace firmado de los documentos es secreto: se borra del mensaje al enviarlo.
@@ -15,11 +16,6 @@ import type { EmailContent, TemplateContext, TemplateDefinition } from './email-
  *
  * Desde el Sprint 5.16b los emails al comercio llevan la versión de las condiciones que aceptó con su casilla y el resumen de lo que aplica (primeras capas §3).
  */
-
-function organizationOf(context: TemplateContext, template: string): NonNullable<TemplateContext['organization']> {
-  if (!context.organization) throw new Error(`La plantilla ${template} necesita una entidad.`);
-  return context.organization;
-}
 
 const order = z.string().regex(/^KS[0-9A-F]{16}$/);
 const sig = z.string().regex(/^[0-9a-f]{64}$/);

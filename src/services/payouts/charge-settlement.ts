@@ -1,4 +1,5 @@
 import { entityChargeAmounts } from '@/core/finance/entity-refund-charge';
+import { organizationDestination, takenWholeBy, type TakenWholeBy } from '@/core/payouts/campaign-payout-rules';
 import { revokeOpenChallenges } from '@/core/security/double-check-email';
 import { inTransaction, type Db } from '@/lib/db';
 import { reportError } from '@/lib/error-reporting';
@@ -32,9 +33,6 @@ const EXISTING_PAYOUT = { id: true, status: true, netPaidCents: true, purposeCon
 /** De las liquidaciones de una entidad que debe algo a KORUM. */
 const OWES_DEBT = { organization: { entityDebts: { some: { settledAt: null } } } };
 
-/** Por qué no queda nada para la entidad: el cargo de la venta (decisión 184) o lo que debe a KORUM (decisión 191). */
-export type TakenWholeBy = 'CHARGE' | 'DEBT';
-
 /**
  * Escribe la liquidación con neto 0 y su marca (reutilizando la que esperaba firmas, si la había: sus firmas y sus enlaces dejan de valer) y la cierra por el
  * cargo o por la deuda. Lo comparten el cierre de la tarea y la entrega automática, cuando le toca a una liquidación que no deja nada a la entidad.
@@ -54,14 +52,7 @@ export async function writeAndCloseWithoutMoneyInTx(
   const organization = await tx.organization.findUniqueOrThrow({ where: { id: input.organizationId }, select: { legalName: true } });
   // Sin quién la pidió ni su confirmación del destino (no sale dinero) y sin justificante: no hay nada que justificar.
   const data = {
-    destinationType: 'ORGANIZATION' as const,
-    beneficiaryName: organization.legalName,
-    beneficiaryIbanEnc: null,
-    providerCifEnc: null,
-    beneficiaryKeyVersion: null,
-    beneficiaryDigest: null,
-    beneficiaryIbanLast4: null,
-    beneficiaryIbanBank: null,
+    ...organizationDestination(organization.legalName),
     providerInvoiceFileId: null,
     netPaidCents: 0,
     korumFeeSettledCents: input.korumFeeSettledCents,
@@ -100,11 +91,12 @@ export async function closeTakenWhole(db: Db, initiativeId: number, now: Date): 
       const organization = await tx.organization.findUniqueOrThrow({ where: { id: initiative.organizationId }, select: { kybStatus: true, archivedAt: true, paycometSplitId: true } });
       // Las deudas de la entidad, bloqueadas antes de leerlas: otra liquidación suya que las descuenta a la vez espera y estas cifras no se quedan viejas.
       await lockOutstandingDebts(tx, initiative.organizationId, now);
+      // Las cifras se leen una vez, ya con todo bloqueado: las mismas que se comprueban y que se escriben.
+      const { figures } = await payoutFiguresWithCharge(tx, initiative, now);
       // Solo si lo único que falta es que quede algo: un plazo de devolución abierto o lo no gastado aún por devolver lo esperan, como a una liquidación.
-      const blockers = await payoutBlockers(tx, initiative, organization, { payoutId: existing?.id ?? null, now });
+      const blockers = await payoutBlockers(tx, initiative, organization, { payoutId: existing?.id ?? null, now, figures });
       const by: TakenWholeBy | null = blockers.length !== 1 ? null : blockers[0] === 'CHARGE_TAKES_ALL' ? 'CHARGE' : blockers[0] === 'DEBT_TAKES_ALL' ? 'DEBT' : null;
       if (!by) return null;
-      const { figures } = await payoutFiguresWithCharge(tx, initiative, now);
       const payoutId = await writeAndCloseWithoutMoneyInTx(
         tx,
         { by, initiativeId, organizationId: initiative.organizationId, korumFeeSettledCents: figures.korumFeeSettledCents, debtCollectedCents: figures.debt.collectedCents, existing },
@@ -143,7 +135,7 @@ export async function closeAllTakenWhole(db: Db, now: Date, limit: number): Prom
       if (closed >= limit) break;
       // Filtro barato, sin bloquear nada: la comprobación de verdad se hace dentro, con la venta bloqueada.
       const { figures } = await payoutFiguresWithCharge(db, initiative, now);
-      if (figures.netPaidCents !== 0 || (figures.entityCharge.totalCents <= 0 && figures.debt.collectedCents <= 0)) continue;
+      if (!takenWholeBy(figures)) continue;
       try {
         const result = await closeTakenWhole(db, initiative.id, now);
         if (result && 'payoutId' in result) closed += 1;

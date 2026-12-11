@@ -195,14 +195,11 @@ export async function getPublicImpact(db: KorumPrismaClient, slug: string, now: 
 
 /**
  * ¿La ficha dice que la plataforma KORUM ayudó a conseguir la meta? Siempre que KORUM la completó (Sprint 5.21, decisión 236), sin importe: con la bonificación
- * del Auto-Impulso aplicada al cerrar (`selfBoostCents`, que solo queda puesta mientras la campaña está conseguida) o, en lo de antes de ese sprint, con un
- * Auto-Impulso aportado a la hucha que sigue en pie.
+ * del Auto-Impulso aplicada al cerrar (`selfBoostCents`, que solo queda puesta mientras la campaña está conseguida).
  */
 export async function isSelfBoostShown(db: KorumPrismaClient, initiativeId: number): Promise<boolean> {
   const initiative = await db.initiative.findUnique({ where: { id: initiativeId }, select: { selfBoostCents: true } });
-  if (!initiative) return false;
-  if (initiative.selfBoostCents > 0) return true;
-  return (await db.contribution.count({ where: { initiativeId, type: 'SELF_BOOST', status: 'COMPLETED' } })) > 0;
+  return (initiative?.selfBoostCents ?? 0) > 0;
 }
 
 /**

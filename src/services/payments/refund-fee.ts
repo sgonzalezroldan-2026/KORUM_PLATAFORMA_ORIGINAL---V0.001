@@ -13,7 +13,7 @@ import type { Db } from '@/lib/db';
  */
 
 /** El coste por devolución del motor de reglas (el general). */
-export async function loadGlobalRefundFee(db: Db): Promise<number> {
+async function loadGlobalRefundFee(db: Db): Promise<number> {
   return (await db.globalConfig.findUnique({ where: { id: 'GLOBAL' }, select: { refundFeeCents: true } }))?.refundFeeCents ?? 0;
 }
 

@@ -9,6 +9,7 @@ import { signSponsorPoster, verifyCheckoutResult, verifySponsorPoster } from '@/
 import { openSponsorTaxId } from '@/core/tax/tax-id-vault';
 import { isLocale } from '@/i18n/routing';
 import { getPrisma } from '@/lib/prisma';
+import { firstParam as first } from '@/lib/search-params';
 import { absoluteUrl } from '@/lib/seo/marketing-routes';
 import { SPONSOR_DOCUMENTS, sponsorsPath, type SponsorDocumentKind } from '@/lib/seo/portal-routes';
 import { getSponsorshipDocuments } from '@/repositories/sponsorship.repository';
@@ -19,7 +20,6 @@ interface PageProps {
   searchParams: Promise<{ pedido?: string | string[]; sig?: string | string[] }>;
 }
 
-const first = (value: string | string[] | undefined): string => (Array.isArray(value) ? (value[0] ?? '') : (value ?? ''));
 const isKind = (value: string): value is SponsorDocumentKind => (SPONSOR_DOCUMENTS as readonly string[]).includes(value);
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

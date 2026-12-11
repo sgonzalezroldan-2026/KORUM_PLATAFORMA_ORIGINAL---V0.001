@@ -17,6 +17,7 @@ import { loadGlobalDebtRules } from '@/services/debts/entity-debts';
 import { cancelEntityExit, requestEntityExit } from '@/services/entity/entity-exit.service';
 import { runEntityLifecycle } from '@/services/entity/entity-lifecycle';
 import { flagWaitingExits } from '@/services/entity/exit-waiting';
+import { loadEntityStandingView } from '@/services/entity/standing-view';
 import { entityHasPendingMoney, loadExitBalance, zeroBalanceCertificateAvailable } from '@/services/entity/exit-balance';
 import { loadActivityFund } from '@/services/panel/activity-fund-data';
 import { loadCampaignPayouts } from '@/services/panel/campaign-payouts-data';
@@ -218,6 +219,18 @@ const exitOf = (organizationId: string) => db.organizationExit.findFirstOrThrow(
 const standingStages = async (organizationId: string) =>
   (await db.outboxMessage.findMany({ where: { organizationId, templateKey: 'org.standing' }, select: { payloadJson: true } })).map((row) => (row.payloadJson as { stage: string }).stage);
 const count = (stages: string[], stage: string) => stages.filter((value) => value === stage).length;
+
+describe('N91 · lo pendiente de una baja solo se lee donde se enseña', () => {
+  it('con la baja abierta, el aviso fijo lo lee; una página que no lo enseña lo salta', async () => {
+    const context = await team();
+    await claimedDebt(context.organization.id, 4_000);
+    await requestEntityExit(db, context.director, context.organization.id, await acknowledging(context.organization.id), fresh());
+    expect(await loadEntityStandingView(db, context.organization.id)).toMatchObject({ balance: { debtCents: 4_000 }, certificateAvailable: false });
+    const skipped = await loadEntityStandingView(db, context.organization.id, new Date(), { skipBalance: true });
+    expect(skipped).toMatchObject({ balance: null, certificateAvailable: false, pendingMoney: false });
+    expect(skipped.exit).not.toBeNull();
+  });
+});
 
 describe('QA-PAY28b · pedir la baja con deuda o con contracargos abiertos (decisiones 197 y 215)', () => {
   it('sin la casilla no se pide; con ella se guarda lo que se debía y los contracargos abiertos, no se puede cambiar y el aviso lo dice', async () => {
@@ -423,7 +436,7 @@ describe('QA-PAY28b · una entidad ya cerrada (decisión 217)', () => {
     const context = await team();
     const debt = await claimedDebt(context.organization.id, 3_000);
     await requestEntityExit(db, context.director, context.organization.id, await acknowledging(context.organization.id), fresh());
-    const start = await startDebtPayment({ db, provider: mock, hmacSecret: SECRET }, context.director, context.organization.id, { payload: { method: 'CARD', debtId: null, amountCents: 3_000 }, locale: 'es', ip: '10.0.0.9' });
+    const start = await startDebtPayment({ db, provider: mock, hmacSecret: SECRET }, context.director, context.organization.id, { payload: { method: 'CARD', debtId: null, amountCents: 3_000, shownDebtIds: [debt.id] }, locale: 'es', ip: '10.0.0.9' });
     if (start.status !== 'REDIRECT') throw new Error(`El pago no arrancó: ${start.status}`);
     const order = /pedido=(KE[0-9A-F]{16})/.exec(start.url)?.[1];
     if (!order) throw new Error(`Sin pedido en ${start.url}`);

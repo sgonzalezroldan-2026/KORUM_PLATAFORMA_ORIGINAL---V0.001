@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { CampaignPayoutError, payoutInitiativeSchema, requestCampaignPayoutSchema } from '@/core/payouts/campaign-payout-rules';
+import { CampaignPayoutError, organizationDestination, payoutInitiativeSchema, requestCampaignPayoutSchema } from '@/core/payouts/campaign-payout-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { revokeOpenChallenges } from '@/core/security/double-check-email';
 import { requestSignature, type SignatureReceipt } from '@/core/security/double-check.service';
@@ -140,14 +140,7 @@ export async function requestCampaignPayout(
     const { figures } = await payoutFiguresWithCharge(tx, initiative, now);
     // Siempre a la entidad: una liquidación que esperaba firmas hacia un proveedor (anterior al Sprint 5.19) se reescribe aquí hacia su cuenta.
     const data = {
-      destinationType: 'ORGANIZATION' as const,
-      beneficiaryName: organization.legalName,
-      beneficiaryIbanEnc: null,
-      providerCifEnc: null,
-      beneficiaryKeyVersion: null,
-      beneficiaryDigest: null,
-      beneficiaryIbanLast4: null,
-      beneficiaryIbanBank: null,
+      ...organizationDestination(organization.legalName),
       providerInvoiceFileId: request.invoiceFileId,
       netPaidCents: figures.netPaidCents,
       korumFeeSettledCents: figures.korumFeeSettledCents,

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { saveRiskThresholdsAction } from '@/app/[locale]/(superadmin)/admin/reglas/actions';
-import { formatBps, MoneyParseError, parseEurosToCents } from '@/core/finance/money';
+import { formatBps, parseCentsInRange } from '@/core/finance/money';
 import type { RiskThresholds } from '@/core/finance/refund-costs';
 import { isLocale } from '@/i18n/routing';
 import { FIELD, PRIMARY } from './entity-action';
@@ -47,18 +47,9 @@ export function RiskAlertsForm({ current }: { current: RiskThresholds }) {
 
   const parse = (key: Key, kind: 'pct' | 'count'): number | null => {
     const text = texts[key].trim();
-    let value: number;
-    if (kind === 'count') {
-      if (!/^\d{1,4}$/.test(text)) return null;
-      value = Number(text);
-    } else {
-      try {
-        value = parseEurosToCents(text.replace('%', ''), locale);
-      } catch (error) {
-        if (error instanceof MoneyParseError) return null;
-        throw error;
-      }
-    }
+    if (kind !== 'count') return parseCentsInRange(text.replace('%', ''), locale, LIMITS[kind].min, LIMITS[kind].max);
+    if (!/^\d{1,4}$/.test(text)) return null;
+    const value = Number(text);
     return value >= LIMITS[kind].min && value <= LIMITS[kind].max ? value : null;
   };
   const parsed = Object.fromEntries(FIELDS.map(({ key, kind }) => [key, parse(key, kind)])) as Record<Key, number | null>;

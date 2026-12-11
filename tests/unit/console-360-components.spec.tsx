@@ -346,7 +346,7 @@ const popupView = (overrides: Partial<InitiativePopupView['row']> = {}, rest: Pa
     row: { ...row, isProfitableSelfBoost: true, ...pricing, ...overrides },
     publicPath: '/colegio-sol/iniciativas/1',
     sponsors: [{ id: 5, name: 'Panadería Luna', categoryLevel: 'ORO', status: 'APPROVED', amountCents: 25_000, feeCents: 3_750, isMatchingPool: false }],
-    boost: { canArm: true, canDisarm: false, armedAt: null, capCents: 30_000, gapCents: 15_000, appliedCents: 0, appliedAt: null, previous: [] },
+    boost: { canArm: true, canDisarm: false, armedAt: null, capCents: 30_000, gapCents: 15_000, appliedCents: 0, appliedAt: null },
     fix: null,
     gatewayCover: null,
     ...rest
@@ -354,7 +354,7 @@ const popupView = (overrides: Partial<InitiativePopupView['row']> = {}, rest: Pa
 };
 
 /** El Auto-Impulso que se puede armar ahora y uno que no ofrece nada (Sprint 5.21). */
-const ARMABLE: InitiativePopupView['boost'] = { canArm: true, canDisarm: false, armedAt: null, capCents: 30_000, gapCents: 15_000, appliedCents: 0, appliedAt: null, previous: [] };
+const ARMABLE: InitiativePopupView['boost'] = { canArm: true, canDisarm: false, armedAt: null, capCents: 30_000, gapCents: 15_000, appliedCents: 0, appliedAt: null };
 const NO_BOOST: InitiativePopupView['boost'] = { ...ARMABLE, canArm: false };
 
 describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
@@ -378,6 +378,17 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
     expect(sponsors).toHaveTextContent('Categoría ORO');
     expect(sponsors).toHaveTextContent('íntegros');
     expect(screen.getByTestId('popup-analysis')).toHaveTextContent('Falta para llegar al 100 %');
+    expect(screen.getByTestId('popup-analysis')).toHaveTextContent('Neto de KORUM al completarse la meta');
+    expect(screen.queryByTestId('popup-net-real-note')).not.toBeInTheDocument();
+  });
+
+  it.each(['EXPIRED', 'RESIZE_VOTING', 'REFUNDING', 'REFUNDED', 'CANCELLED'] as const)('una iniciativa que ya no se completará (%s) dice su neto real, sin lo que falta (N121)', async (status) => {
+    await open(popupView({ status, isProfitableSelfBoost: false }, { boost: NO_BOOST }));
+    const analysis = screen.getByTestId('popup-analysis');
+    expect(analysis).toHaveTextContent('Neto real de KORUM (sin IVA)');
+    expect(analysis).not.toHaveTextContent('Falta para llegar al 100 %');
+    expect(analysis).not.toHaveTextContent('al completarse la meta');
+    expect(screen.getByTestId('popup-net-real-note')).toHaveTextContent('ya no se completará');
   });
 
   it('«KORUM cubre la pasarela» que otra persona cambió antes: el aviso es una advertencia (ámbar, en alerta y sin la marca de hecho), no un éxito', async () => {
@@ -469,12 +480,9 @@ describe('QA-A02 · pop-up ejecutivo de una iniciativa', () => {
     else expect(screen.getByTestId('boost-start')).toBeInTheDocument();
   });
 
-  it('una campaña que ya no recauda no ofrece el Auto-Impulso y enseña los aportados con el sistema anterior', async () => {
-    await open(popupView({ status: 'GOAL_REACHED', raisedCents: 100_000, missingTo100Cents: 0 }, { boost: { ...NO_BOOST, previous: [{ amountCents: 15_000, createdAt: '2026-11-12T10:00:00.000Z' }] } }));
+  it('una campaña que ya no recauda no ofrece el Auto-Impulso', async () => {
+    await open(popupView({ status: 'GOAL_REACHED', raisedCents: 100_000, missingTo100Cents: 0 }, { boost: NO_BOOST }));
     expect(screen.queryByTestId('boost-panel')).not.toBeInTheDocument();
-    const previous = screen.getByTestId('popup-previous-boosts');
-    expect(previous).toHaveTextContent('sistema anterior');
-    expect(previous).toHaveTextContent('150,00 €');
   });
 
   it('con retorno negativo avisa con 🚨 y ofrece corregir solo si hay algo que no rompa lo prometido; una campaña publicada lo explica', async () => {
