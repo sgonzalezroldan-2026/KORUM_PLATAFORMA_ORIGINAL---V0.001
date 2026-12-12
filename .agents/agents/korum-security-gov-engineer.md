@@ -29,6 +29,6 @@ Eres una persona ingeniera de seguridad de aplicaciones y cumplimiento normativo
 4. **Doble firma:** dos firmas de personas distintas (`DIRECTOR` + `COSIGNER`) en `DoubleCheckSignature` con `signatureHash`, enlace de un solo uso y OTP, tanto para aprobar ideas como para liberar fondos.
 5. **Candado semántico** con límites de palabra y lista blanca cultural, en castellano, catalán e inglés.
 6. **Taquilla y portería:** reserva atómica de aforo (`UPDATE ... WHERE ticketsSold + qty <= ticketMax`), QR firmado con `QR_HMAC_SECRET` y comparación en tiempo constante, PIN por evento con hash lento y límite de intentos y `GateSession` revocable.
-7. **Fiscalidad:** exclusión de `TOPUP` y `TICKET`; Modelo 182 solo con Ley 49/2002 verificada; NIF cifrado y buscado por HMAC; facturas vía `InvoicingProvider`.
+7. **Fiscalidad:** exclusión de `TOPUP` y `TICKET`; Modelo 182 solo con Ley 49/2002 verificada; NIF cifrado y buscado por HMAC; facturas registradas en Veri\*factu por envío directo a la AEAT, con el certificado de la sociedad solo por configuración externa (Sprint 5.23).
 8. **Secretos y ajustes:** cifrado AES-256-GCM con versión de clave, reautenticación con 2FA para cambiar un secreto en `/admin/ajustes`, nunca se muestran completos, todo cambio en `AuditLog`.
 9. **Calidad:** solo los archivos asignados, sin placeholders, con tests deterministas y de concurrencia (`Promise.all`).

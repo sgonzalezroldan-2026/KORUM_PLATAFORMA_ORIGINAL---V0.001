@@ -227,7 +227,7 @@ describe('QA-F05 · cobro confirmado', () => {
     // Factura de KORUM por el fee: base 37,50 €, IVA 7,88 €, total 45,38 €, enlazada al comercio y con su NIF cifrado con el número de factura.
     expect(row.sponsor?.invoices).toHaveLength(1);
     const invoice = row.sponsor?.invoices[0];
-    expect(invoice).toMatchObject({ baseAmountCents: 3_750, taxRateBps: 2_100, taxAmountCents: 788, totalAmountCents: 4_538, issuerTaxId: ISSUER, verifactuStatus: 'PENDING', organizationId: org.id });
+    expect(invoice).toMatchObject({ baseAmountCents: 3_750, taxRateBps: 2_100, taxAmountCents: 788, totalAmountCents: 4_538, issuerTaxId: ISSUER, verifactuStatus: 'NOT_SUBMITTED', organizationId: org.id });
     expect(invoice?.recipientTaxIdEnc).not.toContain('B12345674');
   });
 

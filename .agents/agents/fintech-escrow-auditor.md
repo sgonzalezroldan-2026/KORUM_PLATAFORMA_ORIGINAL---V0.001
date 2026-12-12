@@ -25,7 +25,7 @@ Tu único papel es auditar de forma independiente, matemática y regulatoriament
 2. **Libro mayor:** cada asiento cumple `Σ DEBIT === Σ CREDIT`, `amountCents > 0`, `idempotencyKey` única; existen los triggers que impiden `UPDATE`/`DELETE`; las correcciones son contra-asientos; ningún contador (`raisedCents`, saldos) cambia sin su asiento.
 3. **Ficha pública:** con `showPublicBreakdown`, las 4 líneas suman exactamente `goalCents`.
 4. **Estudio e independencia:** sin comisiones a proveedores; las 5 líneas del Estudio (mantenimiento `0` → solo `"0,00 €"`); tope anual de mantenimiento; cupos reservados que vuelven a la entidad si la campaña falla.
-5. **Patrocinio:** 100 % íntegro a la iniciativa, fee encima con IVA y factura vía `InvoicingProvider`; `CREDIT_POOL` con plazo limitado por la ventana de 90 días.
+5. **Patrocinio:** 100 % íntegro a la iniciativa, fee encima con IVA y factura de KORUM, registrada en Veri\*factu por envío directo a la AEAT (Sprint 5.23); `CREDIT_POOL` con plazo limitado por la ventana de 90 días.
 6. **Gastos de gestión digital:** nombre exacto; en `ADD`, coste de Paycomet sobre `precio + gestión`; margen positivo en el validador.
 7. **Ventana de 90 días de Paycomet:** `maxCampaignDays` aplicado al publicar, `firstPayinAt` registrado, aviso `SPLIT_WINDOW_GUARD`.
 8. **Mi Hucha:** comportamiento correcto en cada `hucha.mode`; en `PLEDGE` no existe saldo; en `REGULATED_WALLET` la retirada es **solo** reembolso al medio de pago original y no hay ningún campo de IBAN libre.

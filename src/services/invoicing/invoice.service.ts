@@ -1,17 +1,17 @@
 import { completeInvoiceLinesProblem, negatedLines, totalsOf, vatOnTopLine, type InvoiceLineAmounts } from '@/core/finance/invoice-lines';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import type { Keyring } from '@/core/security/crypto';
-import { validateTaxId } from '@/core/tax/tax-id';
+import { normalizeTaxId, validateTaxId } from '@/core/tax/tax-id';
 import { openInvoiceRecipientTaxId } from '@/core/tax/tax-id-vault';
 import { inTransaction, type Db } from '@/lib/db';
 import { appendToChain, recordOfInvoice, type InvoiceRecipient } from './invoice-chain';
-import { InvoicingProviderError, type InvoicingProvider } from './invoicing-provider';
-import { computeVerifactuHash } from './verifactu-record';
+import { computeVerifactuHash } from '@/core/tax/verifactu/huella';
+import { raiseRecordIssue } from './verifactu/verifactu-alerts';
 
 /**
  * Facturas de KORUM (skill korum-fiscal-invoicing §2; QA-REG02, QA-FIS11). La numeración, la huella y las líneas se fijan en `invoice-chain.ts`; aquí, qué
- * factura se emite y cómo se rectifica. El proveedor se llama **después** de confirmar, para no tener una conexión externa dentro de la transacción, y un
- * resultado desconocido queda en `SENT` hasta que lo compruebe una persona.
+ * factura se emite y cómo se rectifica. El envío a la AEAT (Sprint 5.23) lo hace la cola de `verifactu/verifactu-queue.ts`, **después** de confirmar y fuera
+ * de la transacción; un resultado desconocido se consulta a la AEAT y, si tampoco contesta, queda en `SENT` hasta que lo compruebe una persona.
  */
 
 /** Quién emite: siempre KORUM, con los datos de `/admin/ajustes` al emitir. */
@@ -165,7 +165,8 @@ export async function rectifyByDifference(db: Db, input: RectifyByDifferenceInpu
   const complete = original.invoiceType === 'F1';
   if (!complete && original.invoiceType !== 'F2') throw new RangeError(`La factura ${original.invoiceNumber} es una rectificativa: se rectifica la original.`);
   if (original.purgedAt) throw new RectificationNotAllowedError(original.invoiceNumber, 'ya se borró su destinatario al cumplir su plazo');
-  if (original.issuerTaxId !== input.issuerTaxId) throw new RectificationNotAllowedError(original.invoiceNumber, 'el NIF emisor ha cambiado desde que se emitió');
+  // Comparados normalizados: una factura emitida con el NIF tecleado en minúsculas o con guiones es del mismo emisor.
+  if (normalizeTaxId(original.issuerTaxId ?? '') !== normalizeTaxId(input.issuerTaxId)) throw new RectificationNotAllowedError(original.invoiceNumber, 'el NIF emisor ha cambiado desde que se emitió');
   const difference = totalsOf(input.lines).totalAmountCents;
   const assertNotNegative = (rectified: readonly { totalAmountCents: number }[]) => {
     const already = rectified.reduce((total, rectification) => total + rectification.totalAmountCents, 0);
@@ -184,7 +185,8 @@ export async function rectifyByDifference(db: Db, input: RectifyByDifferenceInpu
       idempotencyKey: input.idempotencyKey,
       invoiceType: complete ? 'R1' : 'R5',
       organizationId: original.organizationId,
-      issuerTaxId: original.issuerTaxId,
+      // El de hoy, que es el mismo normalizado: así la rectificativa lleva el NIF como lo pide la AEAT.
+      issuerTaxId: input.issuerTaxId,
       issuerName: original.issuerName ?? input.issuerName ?? null,
       recipient,
       concept: `${input.concept} · Rectifica ${original.invoiceNumber}`,
@@ -212,50 +214,6 @@ export async function rectifyInvoice(db: Db, input: RectifyInvoiceInput, now: Da
   return rectifyByDifference(db, { ...input, idempotencyKey: `invoice:rectify:${original.id}`, lines: negatedLines(original.lines) }, now);
 }
 
-export type SubmitInvoiceOutcome = 'ACCEPTED' | 'ACCEPTED_WITH_ERRORS' | 'REJECTED' | 'RETRY_LATER' | 'UNKNOWN' | 'ALREADY_SENT';
-
-/** Envía una factura al proveedor. La reserva (`PENDING` → `SENT`) impide enviarla dos veces, igual que `refundSendingAt` en los reembolsos. */
-export async function submitInvoice(db: Db, provider: InvoicingProvider, invoiceId: number, now: Date = new Date()): Promise<SubmitInvoiceOutcome> {
-  const invoice = await db.invoice.findUniqueOrThrow({ where: { id: invoiceId } });
-  if (!invoice.issuerTaxId) throw new Error(`La factura ${invoice.invoiceNumber} no se emitió con este servicio.`);
-  // La huella apunta a la factura anterior: enviarlas fuera de orden registraría una cadena que el proveedor aún no tiene.
-  const earlier = await db.invoice.findFirst({ where: { id: { lt: invoiceId }, verifactuStatus: { in: ['PENDING', 'SENT'] } }, select: { id: true } });
-  if (earlier && invoice.verifactuStatus === 'PENDING') return 'RETRY_LATER';
-  const { count } = await db.invoice.updateMany({ where: { id: invoiceId, verifactuStatus: 'PENDING' }, data: { verifactuStatus: 'SENT', sentAt: now } });
-  if (count === 0) return 'ALREADY_SENT';
-
-  const audit = (action: string, code: string) => db.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: invoice.organizationId, action, targetType: 'Invoice', targetId: String(invoiceId), metadataJson: { code } } });
-  try {
-    const result = await provider.registerInvoice(recordOfInvoice(invoice, invoice.issuerTaxId), invoice.verifactuHash);
-    await db.invoice.update({ where: { id: invoiceId }, data: { verifactuStatus: result.status, providerReference: result.providerReference } });
-    if (result.status !== 'ACCEPTED') await audit('invoice.registration_issue', result.status);
-    return result.status;
-  } catch (error) {
-    if (!(error instanceof InvoicingProviderError)) throw error;
-    if (error.outcomeUnknown) {
-      await audit('invoice.registration_unknown', error.code);
-      return 'UNKNOWN';
-    }
-    await db.invoice.update({ where: { id: invoiceId }, data: { verifactuStatus: 'PENDING', sentAt: null } });
-    await audit('invoice.registration_retry', error.code);
-    return 'RETRY_LATER';
-  }
-}
-
-/** Envía en orden las pendientes (hasta `limit`) y se detiene en la primera que no pase. La ejecuta la tarea `INVOICE_SUBMIT`. */
-export async function submitPendingInvoices(db: Db, provider: InvoicingProvider, options: { limit?: number; now?: Date; deadline?: number } = {}): Promise<{ submitted: number; stoppedAt: number | null }> {
-  const pending = await db.invoice.findMany({ where: { verifactuStatus: 'PENDING' }, orderBy: { id: 'asc' }, take: options.limit, select: { id: true } });
-  let submitted = 0;
-  for (const { id } of pending) {
-    // Sin tiempo para otra llamada al proveedor: cortar una a medias deja la factura en `SENT` y obliga a resolverla a mano.
-    if (options.deadline !== undefined && Date.now() > options.deadline) return { submitted, stoppedAt: null };
-    const outcome = await submitInvoice(db, provider, id, options.now);
-    if (outcome === 'RETRY_LATER' || outcome === 'UNKNOWN') return { submitted, stoppedAt: id };
-    submitted += 1;
-  }
-  return { submitted, stoppedAt: null };
-}
-
 export class InvoiceNotAllowedError extends Error {
   constructor(invoiceId: number, reason: string) {
     super(`La factura ${invoiceId} no se puede resolver: ${reason}.`);
@@ -264,23 +222,27 @@ export class InvoiceNotAllowedError extends Error {
 }
 
 export type UnknownInvoiceResolution =
-  /** El proveedor no la tiene: vuelve a la cola de envío. */
+  /** La AEAT no la tiene: vuelve a la cola de envío. */
   | { registered: false }
-  /** El proveedor la tiene, con este estado y esta referencia. */
+  /** La AEAT la tiene, con este estado y esta referencia (el CSV del envío). */
   | { registered: true; status: 'ACCEPTED' | 'ACCEPTED_WITH_ERRORS' | 'REJECTED'; providerReference: string | null };
 
 /**
- * Resuelve una factura de resultado desconocido, cuando una persona (solo un Super-Admin verificado, `VerifiedSuperadminActor`) ya ha comprobado en el
- * proveedor qué pasó. Mientras una esté en `SENT`, el envío de todas las siguientes se detiene. Queda en la auditoría.
+ * Resuelve una factura de resultado desconocido que la consulta automática no pudo aclarar (alerta `INVOICE_STUCK`), cuando una persona (solo un Super-Admin
+ * verificado, `VerifiedSuperadminActor`) ya ha comprobado en la sede electrónica de la AEAT qué pasó. Las demás facturas siguen enviándose. Queda en la auditoría.
  */
 export async function resolveUnknownInvoice(db: Db, actor: VerifiedSuperadminActor, invoiceId: number, resolution: UnknownInvoiceResolution, now: Date = new Date()): Promise<void> {
   assertVerifiedSuperadmin(actor, 'invoice.resolve_unknown', now);
   await inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'invoice.resolve_unknown', now);
-    const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: invoiceId }, select: { organizationId: true } });
+    const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: invoiceId }, select: { organizationId: true, invoiceNumber: true } });
     const data = resolution.registered ? { verifactuStatus: resolution.status, providerReference: resolution.providerReference } : { verifactuStatus: 'PENDING' as const, sentAt: null };
     const { count } = await tx.invoice.updateMany({ where: { id: invoiceId, verifactuStatus: 'SENT' }, data });
     if (count === 0) throw new InvoiceNotAllowedError(invoiceId, 'no está pendiente de resolver');
+    // Rechazada o aceptada con errores: la misma alerta que si lo hubiera dicho la respuesta de la AEAT, para que no se pierda al cerrarse la de la factura atascada.
+    if (resolution.registered && resolution.status !== 'ACCEPTED') {
+      await raiseRecordIssue(tx, { invoiceId, organizationId: invoice.organizationId, invoiceNumber: invoice.invoiceNumber, status: resolution.status, errorCode: null, errorText: null }, now);
+    }
     await tx.auditLog.create({
       data: { actorType: 'USER', actorUserId: actor.userId, organizationId: invoice.organizationId, action: 'invoice.registration_resolved', targetType: 'Invoice', targetId: String(invoiceId), metadataJson: { registered: resolution.registered } }
     });

@@ -147,10 +147,10 @@ describe('los textos validados de docs/legal tal como se publican', () => {
     expect(annex).toEqual(['Vercel', 'Supabase', 'Brevo', 'Sentry']);
     expect(privacyProviders).toEqual(named);
     for (const name of named) expect(registry, name).toContain(name);
-    // El Anexo III solo deja fuera a los dos proveedores que no tratan datos de los que la entidad es responsable, y lo dice.
-    expect(contract).toMatch(/otros dos proveedores para sus propios tratamientos/);
-    expect(section6).toContain('Proveedor de facturación');
-    expect(registry).toContain('proveedor de facturación');
+    // El Anexo III solo deja fuera al proveedor que no trata datos de los que la entidad es responsable, y lo dice. Sin proveedor de facturación: KORUM envía
+    // ella misma sus facturas a la Agencia Tributaria (decisión 247, Sprint 5.23).
+    expect(contract).toMatch(/otro proveedor para sus propios tratamientos/);
+    for (const text of [contract.slice(contract.indexOf('## Anexo III')), section6, registry]) expect(text.toLowerCase()).not.toContain('proveedor de facturación');
   });
 
   it('la tabla de plazos, la evaluación de impacto y el registro de actividades son internos: ningún texto publicado los enlaza', () => {

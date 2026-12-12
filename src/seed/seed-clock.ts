@@ -113,10 +113,7 @@ export function shiftSeedData(seed: KorumSeedData, clock: Pick<SeedClock, 'offse
   for (const invoice of shifted.invoices) {
     const original = invoice.invoiceNumber;
     invoice.issuedAt = shiftIso(clock, invoice.issuedAt);
-    if (DEMO_INVOICE_NUMBER.test(original)) {
-      invoice.invoiceNumber = original.replace(DEMO_INVOICE_NUMBER, `DEMO-${new Date(invoice.issuedAt).getUTCFullYear()}-`);
-      invoice.verifactuQrUrl = invoice.verifactuQrUrl.replace(`numserie=${original}`, `numserie=${invoice.invoiceNumber}`);
-    }
+    if (DEMO_INVOICE_NUMBER.test(original)) invoice.invoiceNumber = original.replace(DEMO_INVOICE_NUMBER, `DEMO-${new Date(invoice.issuedAt).getUTCFullYear()}-`);
   }
   for (const ticket of shifted.supportTickets) ticket.createdAt = shiftIso(clock, ticket.createdAt);
   return shifted;

@@ -4,6 +4,7 @@ import { KorumLogo } from '@/components/brand/korum-logo';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { formatCents } from '@/core/finance/money';
 import { isLey49Verified } from '@/core/tax/donation-document';
+import { isTestQrUrl } from '@/core/tax/verifactu/huella';
 import type { Locale } from '@/i18n/routing';
 import { Link } from '@/i18n/navigation';
 import { SPONSOR_DOCUMENTS, SPONSOR_ENTITY_INVOICE_DOWNLOAD, sponsorDocumentPath, type SponsorDocumentKind } from '@/lib/seo/portal-routes';
@@ -52,10 +53,22 @@ type Invoice = NonNullable<SponsorshipDocuments['sponsor']>['invoices'][number];
 async function InvoiceSheet({ invoice, locale, documents, taxId, issuerName }: { invoice: Invoice; locale: Locale; documents: SponsorshipDocuments; taxId: string; issuerName?: string }) {
   const t = await getTranslations({ locale, namespace: 'portal.sponsorDocs' });
   const format = await getFormatter({ locale });
-  const qrSvg = await QRCode.toString(invoice.verifactuQrUrl, { type: 'svg', errorCorrectionLevel: 'M', margin: 2 });
+  // El QR tributario solo va en las facturas que se envían a la AEAT (Sprint 5.23, decisión 246): con el envío apagado no lleva ni QR ni leyenda.
+  const qrSvg = invoice.verifactuQrUrl ? await QRCode.toString(invoice.verifactuQrUrl, { type: 'svg', errorCorrectionLevel: 'M', margin: 2 }) : null;
   const date = (value: Date) => format.dateTime(value, { dateStyle: 'long', timeZone: 'Europe/Madrid' });
   return (
     <>
+      {qrSvg && invoice.verifactuQrUrl ? (
+        // Al principio de la factura y centrado, con «QR tributario:» encima y la frase de Veri*factu debajo (especificaciones del QR de la AEAT, versión 0.5.0).
+        <div className="flex flex-col items-center gap-1 rounded-xl border border-patio-rule p-3 text-center" data-testid="invoice-verifactu-qr">
+          <p className="font-bold text-varsity-navy">{t('factura.qrTitle')}</p>
+          <div role="img" aria-label={t('factura.qrLabel')} className="size-36 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+          <p className="font-bold text-varsity-navy">{t('factura.verifactu')}</p>
+          <a href={invoice.verifactuQrUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-sky-800 underline print:hidden">
+            {t(isTestQrUrl(invoice.verifactuQrUrl) ? 'factura.verifyTest' : 'factura.verify')}
+          </a>
+        </div>
+      ) : null}
       <dl>
         <Row label={t('factura.number')}>
           <span className="font-mono" data-testid="invoice-number">
@@ -87,16 +100,6 @@ async function InvoiceSheet({ invoice, locale, documents, taxId, issuerName }: {
           <CurrencyText cents={invoice.totalAmountCents} className="font-corp text-lg font-extrabold text-varsity-navy" />
         </Row>
       </dl>
-      <div className="flex items-center gap-4 rounded-xl border border-patio-rule p-3">
-        <div aria-hidden="true" className="size-28 shrink-0 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-        <div className="min-w-0 space-y-1 text-sm">
-          <p className="font-bold text-varsity-navy">{t('factura.verifactu')}</p>
-          <p className="break-all font-mono text-xs text-ink-soft">{invoice.verifactuHash.slice(0, 16)}</p>
-          <a href={invoice.verifactuQrUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-sky-800 underline print:hidden">
-            {t('factura.verify')}
-          </a>
-        </div>
-      </div>
     </>
   );
 }

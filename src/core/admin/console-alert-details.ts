@@ -132,3 +132,47 @@ export function stuckNoticeOf(type: string, detail: unknown): StuckNoticeDetail 
   const date = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
   return { notice, order: text('order', /^[A-Za-z0-9_-]{1,40}$/), receivedAt: text(repeated ? 'bankDate' : 'receivedAt', date), amountCents: repeated ? countOf(source, 'amountCents') : null };
 }
+
+/**
+ * Envío de facturas a la AEAT (Sprint 5.23): el envío que falla (falta el certificado, la AEAT no atiende o rechaza el envío entero) o el registro de una factura
+ * que la AEAT rechaza o acepta con errores. Los textos de la AEAT llegan ya sin NIF ni razón social (`sanitizeAeatText`); aquí solo se acotan.
+ */
+export type VerifactuAlertDetail =
+  | {
+      kind: 'FAILING';
+      reason: 'CONFIGURATION' | 'OUTAGE' | 'ENVELOPE';
+      environment: 'TEST' | 'PRODUCTION';
+      failures: number | null;
+      pending: number | null;
+      errorCode: string | null;
+      errorText: string | null;
+      /** Claves de los Ajustes que faltan o no se pueden usar. */
+      missing: string[];
+      nextAttemptAt: string | null;
+    }
+  | { kind: 'RECORD'; rejected: boolean; invoiceNumber: string | null; errorCode: string | null; errorText: string | null };
+
+const VERIFACTU_FAILING_REASONS = new Set(['CONFIGURATION', 'OUTAGE', 'ENVELOPE']);
+const VERIFACTU_MISSING_KEYS = new Set(['invoicing.aeatCertificate', 'invoicing.aeatCertificatePassword', 'ENCRYPTION_PREVIOUS_KEYS']);
+
+export function verifactuAlertOf(type: string, detail: unknown): VerifactuAlertDetail | null {
+  const source = objectOf(detail);
+  const text = (key: string, pattern: RegExp, max: number) => (typeof source[key] === 'string' && pattern.test(source[key] as string) ? (source[key] as string).slice(0, max) : null);
+  const errorCode = text('errorCode', /^[A-Za-z0-9_.-]{1,40}$/, 40);
+  const errorText = text('errorText', /\S/, 500);
+  if (type === 'VERIFACTU_RECORD_REJECTED' || type === 'VERIFACTU_RECORD_WITH_ERRORS') return { kind: 'RECORD', rejected: type === 'VERIFACTU_RECORD_REJECTED', invoiceNumber: text('invoiceNumber', /^[A-Za-z0-9/_-]{1,60}$/, 60), errorCode, errorText };
+  if (type !== 'VERIFACTU_SUBMISSION_FAILING') return null;
+  const reason = typeof source.reason === 'string' && VERIFACTU_FAILING_REASONS.has(source.reason) ? (source.reason as 'CONFIGURATION' | 'OUTAGE' | 'ENVELOPE') : 'OUTAGE';
+  const missing = Array.isArray(source.missing) ? source.missing.filter((key): key is string => typeof key === 'string' && VERIFACTU_MISSING_KEYS.has(key)) : [];
+  return {
+    kind: 'FAILING',
+    reason,
+    environment: source.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST',
+    failures: countOf(source, 'failures'),
+    pending: countOf(source, 'pending'),
+    errorCode,
+    errorText,
+    missing: [...new Set(missing)],
+    nextAttemptAt: text('nextAttemptAt', /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/, 40)
+  };
+}

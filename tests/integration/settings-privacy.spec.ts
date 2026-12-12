@@ -521,7 +521,7 @@ describe('rotación de la clave de cifrado', () => {
       const lost = await tx.contribution.create({ data: { organizationId: organization.id, initiativeId: initiative.id, fiscalYear: 2026, amountCents: 1_000, totalChargedCents: 1_000, paymentMethod: 'CARD', ...sealDonorTaxId('12345678Z', { keyring: createKeyring({ version: 1, key: randomBytes(32).toString('base64') }), hmacSecret: TEST_HMAC_SECRET }) } });
       const sponsor = await tx.sponsor.create({ data: { organizationId: organization.id, name: 'Comercio', contactPerson: 'x', phone: '1', email: 'c@pruebas.example', sector: 's', tierLabel: 't', amountCents: 10_000, feeGeneratedCents: 1_500, promo: 'p', code: uniqueId('C'), expiresAt: new Date('2027-01-01'), ...sealSponsorTaxId(TEST_KEYRING, organization.id, 'B12345674') } });
       const invoiceNumber = uniqueId('FAC-ROT');
-      const invoice = await tx.invoice.create({ data: { invoiceNumber, organizationId: organization.id, recipientName: 'Comercio', concept: 'Fee', baseAmountCents: 100, totalAmountCents: 121, taxAmountCents: 21, verifactuHash: uniqueId('hash'), verifactuQrUrl: 'https://example.test', ...sealInvoiceRecipientTaxId(TEST_KEYRING, invoiceNumber, 'B12345674') } });
+      const invoice = await tx.invoice.create({ data: { invoiceNumber, organizationId: organization.id, recipientName: 'Comercio', concept: 'Fee', baseAmountCents: 100, totalAmountCents: 121, taxAmountCents: 21, verifactuHash: uniqueId('hash'), ...sealInvoiceRecipientTaxId(TEST_KEYRING, invoiceNumber, 'B12345674') } });
 
       const result = await rotateEncryptedData(tx, newKeyring, 500);
       expect(result.rotated).toBeGreaterThanOrEqual(6);

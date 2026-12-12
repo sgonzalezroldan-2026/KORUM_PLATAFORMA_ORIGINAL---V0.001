@@ -1,6 +1,6 @@
 # Evaluación de impacto en la protección de datos
 
-> **Documento:** `evaluacion-de-impacto` (interno) · **Versión:** 2026-11-18 · **Estado:** VALIDADO por el promotor (2026-11-18) · **Idioma:** castellano
+> **Documento:** `evaluacion-de-impacto` (interno) · **Versión:** 2026-12-12 · **Estado:** VALIDADO por el promotor (2026-11-18; sin el proveedor de facturación, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23) · **Idioma:** castellano
 > **Qué es:** el análisis de qué puede salir mal con los datos personales en KORUM, qué se hace para evitarlo y qué riesgo queda. La exige el artículo 35 del Reglamento General de Protección de Datos (RGPD) cuando un tratamiento puede suponer un riesgo alto.
 > **Modelo seguido:** el *Modelo de informe de evaluación de impacto para el sector privado* de la Agencia Española de Protección de Datos (AEPD), con sus diez apartados, y la matriz de riesgo de su *Guía de gestión del riesgo y evaluación de impacto en tratamientos de datos personales* (2021).
 > **Quién la valida:** el promotor (decisión 41). No se publica. Se entrega a la AEPD si la pide, y a una entidad la información que necesite de ella según su [contrato de encargo](contrato-de-encargo.md).
@@ -111,7 +111,7 @@ KORUM es una plataforma tecnológica. Los cobros, la retención del dinero, los 
 | PAYCOMET | Responsable de sus propios tratamientos de pago. KORUM nunca ve el número de una tarjeta |
 | Agencia Tributaria | Recibe el Modelo 182 de cada entidad y el registro de las facturas de KORUM |
 | Vercel, Supabase, Brevo y Sentry | Encargados de KORUM: alojamiento, base de datos y ficheros, emails y registro de errores. Datos alojados en la Unión Europea |
-| Herramienta de estadísticas (Plausible) y proveedor de facturación | Encargados de KORUM. Plausible recibe la dirección IP y el tipo de navegador de cada visita para calcular un código diario, que no guarda. El proveedor de facturación recibe los datos de los destinatarios de las facturas de KORUM |
+| Herramienta de estadísticas (Plausible) | Encargado de KORUM. Plausible recibe la dirección IP y el tipo de navegador de cada visita para calcular un código diario, que no guarda. Las facturas de KORUM, con los datos de sus destinatarios, las envía KORUM ella misma a la Agencia Tributaria, sin un proveedor (decisión 247) |
 
 ### 1.6 Contexto interno
 

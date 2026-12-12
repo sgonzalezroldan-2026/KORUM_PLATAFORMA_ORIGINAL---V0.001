@@ -258,7 +258,7 @@ for (const locale of ['es', 'ca'] as const) {
     // ───────────── 6. Aportaciones: una familia con certificado fiscal, otra invitada y un comercio del barrio ─────────────
     const shopName = `${locale === 'es' ? 'Panadería La Espiga' : 'Forn L’Espiga'} ${tag}${Date.now().toString(36)}`;
     const certifiedEmail = uniqueEmail('familia-certificado');
-    const funding = await test.step('donaciones de dos familias y patrocinio de un comercio con factura Veri*factu', async () => {
+    const funding = await test.step('donaciones de dos familias y patrocinio de un comercio con su factura', async () => {
       const family = await newPerson(browser, page);
       const familyErrors = trackConsoleErrors(family.page);
       const since = Date.now();

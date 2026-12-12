@@ -2120,7 +2120,12 @@
       "rectified": "Rectificada por devoluciones",
       "note": "La emite {issuer} (NIF {taxId}) por su servicio de gestión. El precio de las entradas o de los vales, o la aportación, lo recibe la entidad y no forma parte de la factura.",
       "pending": "Tu factura simplificada se está preparando: la tendrás en este mismo enlace en cuanto esté lista.",
-      "download": "Descargar la factura en PDF"
+      "download": "Descargar la factura en PDF",
+      "qrTitle": "QR tributario:",
+      "verifactu": "Factura verificable en la sede electrónica de la AEAT",
+      "qrAttached": "El QR tributario de la factura va adjunto a este email como imagen.",
+      "verify": "Comprobar la factura en la AEAT",
+      "verifyTest": "Comprobar la factura en el entorno de pruebas de la AEAT"
     }
   },
   "nav": {
@@ -6520,7 +6525,7 @@
       "SPLIT_WINDOW_EXPIRING": "Vence la ventana de reparto de 90 días",
       "RECONCILIATION_MISMATCH": "Descuadre en la conciliación con Paycomet",
       "CHARGEBACK_UNCONFIRMED": "Contracargo sin confirmar",
-      "INVOICE_STUCK": "Factura pendiente en Veri*factu",
+      "INVOICE_STUCK": "Factura sin respuesta de la AEAT (Veri*factu)",
       "SPONSOR_RENEWAL_DUE": "Renovación de patrocinio pendiente",
       "CREDIT_POOL_EXPIRED": "Bolsa de patrocinio vencida",
       "MONTHLY_TOPUP_DUE": "Cobros mensuales de Mi Hucha sin confirmar",
@@ -6549,7 +6554,10 @@
       "KORUM_PAYMENT_CHARGEBACK": "Contracargo de una aportación voluntaria o del pago de un servicio: KORUM ha deshecho su ingreso",
       "CHARGEBACK_REVIEW_RETURN_PENDING": "Transferencia pendiente a una entidad tras revisar un contracargo a su favor",
       "EXIT_WAITING": "Una baja lleva días esperando sin deuda ni contracargos abiertos",
-      "REFUND_NOTICE_REPEATED": "Aviso de devolución repetido: PAYCOMET ha avisado otra vez de una devolución ya asentada"
+      "REFUND_NOTICE_REPEATED": "Aviso de devolución repetido: PAYCOMET ha avisado otra vez de una devolución ya asentada",
+      "VERIFACTU_SUBMISSION_FAILING": "El envío de facturas a la AEAT falla",
+      "VERIFACTU_RECORD_REJECTED": "La AEAT no ha aceptado el registro de una factura",
+      "VERIFACTU_RECORD_WITH_ERRORS": "La AEAT ha registrado una factura con errores"
     },
     "fundsTitle": "{count, plural, =0 {Fondos de actividades} one {Fondos de actividades · # entidad} other {Fondos de actividades · # entidades}}",
     "fundsNone": "Ninguna entidad tiene dinero en su Fondo de actividades.",
@@ -6773,12 +6781,12 @@
         },
         "invoice": {
           "summary": "Resolver esta factura a mano",
-          "legend": "Pregunta al proveedor de Veri*factu qué pasó con esta factura y cuéntalo aquí.",
-          "retry": "El proveedor no la tiene: volver a enviarla",
-          "accepted": "El proveedor la tiene y la aceptó",
-          "acceptedWithErrors": "El proveedor la tiene y la aceptó con errores",
-          "rejected": "El proveedor la tiene y la rechazó",
-          "reference": "Referencia del proveedor (opcional)"
+          "legend": "Comprueba en la sede electrónica de la AEAT si esta factura consta y cuéntalo aquí.",
+          "retry": "No consta en la AEAT: volver a enviarla",
+          "accepted": "Consta en la AEAT como correcta",
+          "acceptedWithErrors": "Consta en la AEAT, aceptada con errores",
+          "rejected": "La AEAT la rechazó",
+          "reference": "Código seguro de verificación (CSV) del envío (opcional)"
         }
       },
       "resolved": "Alerta marcada como resuelta.",
@@ -6972,6 +6980,51 @@
       "exitWaiting": {
         "explain": "Una baja sin nada en marcha, o con sus 30 días de descarga ya pasados, lleva más de 7 días esperando sin una deuda ni un contracargo que lo explique. El motivo está en «Suspensión y cierre» de su ficha 360º. La alerta se cierra sola cuando deja de esperar.",
         "open": "Ver la baja en la ficha de la entidad"
+      },
+      "verifactu": {
+        "environment": {
+          "TEST": "Entorno de pruebas de la AEAT.",
+          "PRODUCTION": "Entorno real de la AEAT."
+        },
+        "failing": {
+          "CONFIGURATION": "{pending, plural, =0 {No hay facturas esperando, pero} one {Hay # factura esperando y} other {Hay # facturas esperando y}} falta o no se puede usar: {missing}.",
+          "OUTAGE": "La AEAT no atiende los envíos ({failures, plural, one {# intento fallido} other {# intentos fallidos}} seguidos). {pending, plural, =0 {No queda ninguna factura esperando.} one {# factura espera y se reintenta sola.} other {# facturas esperan y se reintentan solas.}}",
+          "ENVELOPE": "La AEAT ha rechazado el envío entero (cabecera, certificado o formato) y no ha registrado ninguna factura. {pending, plural, =0 {No queda ninguna factura esperando.} one {# factura espera.} other {# facturas esperan.}}"
+        },
+        "code": "Código de la AEAT {code}: {text}",
+        "codeOnly": "Código de la AEAT {code}.",
+        "nextAttempt": "Próximo intento: {date}.",
+        "failingExplain": "Se cierra sola con el primer envío que la AEAT atienda; si la cierras antes, vuelve a abrirse si el fallo sigue.",
+        "recordRejected": "Factura {number}: la AEAT no ha aceptado su registro.",
+        "recordWithErrors": "Factura {number}: la AEAT la ha registrado, pero avisa de un error.",
+        "localTitle": "KORUM no ha enviado una factura a la AEAT",
+        "local": "Factura {number}: la plataforma no la ha enviado a la AEAT. Motivo: {text}.",
+        "rejectedExplain": "La factura ya está emitida y su dinero no cambia; lo que falta es su registro en la AEAT. Volver a enviarlo corregido todavía no se puede hacer desde la consola: anótalo y cierra la alerta.",
+        "withErrorsExplain": "La factura consta en la AEAT. Corregir el error todavía no se puede hacer desde la consola: anótalo y cierra la alerta.",
+        "localExplain": "La factura ya está emitida y su dinero no cambia; no se ha enviado a la AEAT. Enviarla corregida todavía no se puede hacer desde la consola: anótalo y cierra la alerta.",
+        "openSettings": "Abrir la facturación en los Ajustes",
+        "http": "La AEAT ha respondido con el código HTTP {status}, sin un mensaje suyo.",
+        "technical": "Detalle técnico: {text}.",
+        "previousKeys": "la clave de cifrado anterior (variable ENCRYPTION_PREVIOUS_KEYS del servidor), para leer el NIF de algún destinatario",
+        "problems": {
+          "ISSUER_TAX_ID": "el NIF del emisor no es válido",
+          "ISSUER_NAME": "falta la razón social del emisor",
+          "INVOICE_NUMBER": "el número de factura está vacío o pasa de 60 caracteres",
+          "ISSUE_DATE": "la fecha de expedición está mal formada",
+          "HASH_FORMAT": "la huella está mal formada",
+          "PREVIOUS_ISSUER": "la factura anterior de la cadena no tiene un NIF emisor válido",
+          "AMOUNT_FORMAT": "los importes están mal formados",
+          "AMOUNTS_NOT_HASHED": "los importes no son los de la huella",
+          "RECIPIENT": "el destinatario no tiene nombre o su NIF no es válido",
+          "SIMPLIFIED_WITH_RECIPIENT": "una factura simplificada no lleva destinatario",
+          "RECTIFIED_MISSING": "la rectificativa no identifica la factura que corrige",
+          "RECTIFIED_ISSUER": "la factura rectificada no tiene un NIF emisor válido",
+          "NO_LINES": "no tiene líneas",
+          "LINE_WITHOUT_RATE": "una línea no tiene tipo de IVA",
+          "BREAKDOWN_TOTALS": "el desglose no suma los totales",
+          "PREVIOUS_NOT_FOUND": "no se encuentra la factura anterior de la cadena",
+          "HASH_MISMATCH": "su huella ya no sale de sus datos: se cambió fuera de KORUM"
+        }
       }
     },
     "jobs": {
@@ -7004,7 +7057,7 @@
         "OUTBOX_DISPATCH": "Envío de emails",
         "QUOTA_RENEWAL": "Renovación anual de cupos",
         "TICKET_HOLD_RELEASE": "Liberación de plazas reservadas",
-        "INVOICE_SUBMIT": "Envío de facturas a Veri*factu",
+        "INVOICE_SUBMIT": "Envío de facturas a la AEAT (Veri*factu)",
         "OPS_HOUSEKEEPING": "Limpieza interna",
         "SUPPORTER_BROADCAST": "Avisos a quienes aportaron",
         "ENTITY_LIFECYCLE": "Bajas y suspensiones de entidades"
@@ -7501,11 +7554,11 @@
         "add": "Crear categoría"
       },
       "invoices": {
-        "title": "Facturas Veri*factu de la entidad",
+        "title": "Facturas de la entidad (Veri*factu)",
         "hint": "Las 100 más recientes. Solo lectura.",
         "none": "Todavía no hay facturas de esta entidad.",
         "region": "Facturas de la entidad",
-        "caption": "Facturas de la entidad con su importe y su estado ante el proveedor de Veri*factu",
+        "caption": "Facturas de la entidad con su importe y su estado ante la AEAT",
         "number": "Número",
         "date": "Fecha",
         "concept": "Concepto",
@@ -7513,11 +7566,12 @@
         "status": "Estado",
         "rectification": "Rectificativa",
         "state": {
-          "PENDING": "Pendiente de envío",
-          "SENT": "Enviada, sin respuesta",
-          "ACCEPTED": "Aceptada",
-          "ACCEPTED_WITH_ERRORS": "Aceptada con errores",
-          "REJECTED": "Rechazada"
+          "NOT_SUBMITTED": "Sin enviar (envío a la AEAT apagado)",
+          "PENDING": "Esperando su envío a la AEAT",
+          "SENT": "Enviada, sin respuesta de la AEAT",
+          "ACCEPTED": "Registrada en la AEAT",
+          "ACCEPTED_WITH_ERRORS": "Registrada en la AEAT con errores",
+          "REJECTED": "Rechazada por la AEAT"
         },
         "download": "Descargar la factura {number} en PDF",
         "simplified": "Simplificada",
@@ -8298,7 +8352,7 @@
         },
         "facturacion": {
           "title": "Facturación Veri*factu",
-          "hint": "Datos del emisor de las facturas de KORUM. Sin ellos no se emite ninguna factura."
+          "hint": "Datos del emisor de las facturas de KORUM y su envío a la AEAT. Sin el NIF y la razón social no se emite ninguna factura."
         },
         "hucha": {
           "title": "Mi Hucha",
@@ -8374,7 +8428,10 @@
         "URGENT_NOT_ONLY_PROVIDERS": "Un cambio urgente solo puede tocar la lista de proveedores (Anexo III). Si cambia algo más, publícalo sin marcarlo como urgente: se aplicará a los 30 días.",
         "IMPORTANT_NOT_ALLOWED": "Solo la política de privacidad admite un cambio importante, y solo en una versión que sustituye a otra ya publicada.",
         "HUCHA_TERMS_REQUIRED": "Publica antes las condiciones de la aportación mensual (Textos legales): sin ellas nadie podría darse de alta.",
-        "HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED": "Hay aportaciones mensuales vivas: marca la confirmación de que se cancelarán todas."
+        "HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED": "Hay aportaciones mensuales vivas: marca la confirmación de que se cancelarán todas.",
+        "VERIFACTU_ISSUER_REQUIRED": "Para enviar las facturas a la AEAT hacen falta antes el NIF y la razón social del emisor.",
+        "VERIFACTU_CERT_REQUIRED": "Con cobros de pruebas o reales, el envío a la AEAT necesita el certificado de la sociedad y su contraseña: guárdalos antes de encenderlo. Mientras esté encendido no se pueden quitar.",
+        "VERIFACTU_CANNOT_TURN_OFF": "Con cobros reales y ya emitida una factura para la AEAT, el envío no se puede apagar: KORUM declara a Hacienda que envía todas sus facturas. Si la AEAT no atiende, las facturas esperan y salen solas."
       },
       "fields": {
         "paycomet_merchantCode": {
@@ -8412,10 +8469,6 @@
           "label": "Responder a (opcional)",
           "help": "Dirección a la que llegan las respuestas, si es distinta del remitente."
         },
-        "invoicing_provider": {
-          "label": "Proveedor de facturación",
-          "help": "Nombre del proveedor homologado de Veri*factu. Todavía no hay conexión con uno real: se guarda para cuando se contrate."
-        },
         "invoicing_issuerNif": {
           "label": "NIF o CIF del emisor",
           "help": "Se valida con su dígito de control. Va junto a la razón social."
@@ -8424,9 +8477,13 @@
           "label": "Razón social del emisor",
           "help": "Tal y como debe aparecer en las facturas."
         },
-        "invoicing_series": {
-          "label": "Serie de las facturas",
-          "help": "Mayúsculas y cifras, hasta 10 caracteres (por ejemplo KR). Todavía no se usa: hoy las facturas llevan series fijas; se aplicará con el proveedor real."
+        "invoicing_verifactuSending": {
+          "label": "Envío de las facturas a la AEAT (Veri*factu)",
+          "help": "Apagado por defecto. Encendido, cada factura nueva se envía a la AEAT al emitirse y lleva su código QR; las ya emitidas con el envío apagado no se envían. Con cobros simulados se envía a un simulador de la AEAT dentro del servidor; con cobros de pruebas, al entorno de pruebas de la AEAT; con cobros reales, al real. Con cobros reales, una vez emitida la primera factura para la AEAT ya no se puede apagar.",
+          "options": {
+            "OFF": "Apagado: las facturas no se envían a la AEAT",
+            "ON": "Encendido: cada factura nueva se envía a la AEAT"
+          }
         },
         "hucha_mode": {
           "label": "Modo de Mi Hucha",
@@ -8471,9 +8528,13 @@
           "label": "Clave de la API de Brevo",
           "help": "Con ella se envían los emails."
         },
-        "invoicing_apiKey": {
-          "label": "Clave del proveedor de facturación",
-          "help": "Para registrar las facturas en Veri*factu."
+        "invoicing_aeatCertificate": {
+          "label": "Certificado electrónico de la sociedad (.p12 o .pfx)",
+          "help": "El certificado de la sociedad que emite las facturas (o de su representante), el que se usa en la sede electrónica de la AEAT. Se guarda cifrado y solo sirve para enviar las facturas. Con cobros simulados no hace falta."
+        },
+        "invoicing_aeatCertificatePassword": {
+          "label": "Contraseña del certificado",
+          "help": "La que protege el archivo del certificado. Se guarda cifrada."
         },
         "hucha_walletApiKey": {
           "label": "Clave de la entidad que custodia el saldo",
@@ -8492,6 +8553,8 @@
       },
       "secretNewPlaceholder": "Escribe la clave para guardarla",
       "secretReplacePlaceholder": "Escribe una clave nueva para sustituirla",
+      "secretFileInvalid": "Ese archivo no puede ser un certificado: está vacío o pasa de {max} KB. Elige el archivo .p12 o .pfx de la sociedad.",
+      "secretFileChosen": "Archivo elegido: {name}. Pulsa «Guardar clave» para guardarlo cifrado.",
       "secretSave": "Guardar clave",
       "secretSaved": "Clave guardada.",
       "secretRemove": "Quitar la clave",
@@ -8504,13 +8567,15 @@
       "testHint": "Comprueba lo que ya está guardado; no envía dinero ni mensajes.",
       "test": {
         "OK": "Conexión correcta: el proveedor ha aceptado las credenciales.",
+        "OK_invoicing": "Los datos del emisor están completos y el certificado se abre con su contraseña. La conexión con la AEAT se comprueba con el primer envío: si falla, la consola lo avisa.",
         "SIMULATED_paycomet": "Los cobros están en modo simulador: no se llama a Paycomet, así que no hay nada que probar.",
         "SIMULATED_email": "Los cobros están en modo simulador: los emails se quedan en la vista previa local y no se llama a Brevo.",
-        "SIMULATED_invoicing": "Los datos del emisor están completos. Todavía no hay conexión con un proveedor real de Veri*factu: de momento solo se emite con el simulador.",
+        "SIMULATED_invoicing": "Los datos del emisor están completos. Los cobros están en modo simulador: las facturas se envían a un simulador de la AEAT dentro del servidor, sin certificado.",
         "NOT_CONFIGURED": "Falta por configurar: {missing}.",
         "RATE_LIMITED": "Demasiadas pruebas seguidas. Espera unos minutos.",
         "FAILED": "El proveedor no ha aceptado la conexión (código {code}). Revisa las credenciales.",
         "CONFIG": "Hay un ajuste o una clave guardados que no se pueden leer. Vuelve a guardarlos y prueba otra vez.",
+        "CERTIFICATE": "El certificado guardado no se abre con su contraseña. Vuelve a subir el archivo .p12 o .pfx y escribe su contraseña.",
         "NETWORK": "No se ha podido contactar con el proveedor (corte de red o tiempo agotado). Inténtalo de nuevo en unos minutos."
       },
       "payments": {
@@ -10446,8 +10511,11 @@
         "base": "Base imponible",
         "vat": "IVA ({rate} %)",
         "total": "Total de la factura",
-        "verifactu": "Factura registrada para su verificación (Veri*factu)",
+        "qrTitle": "QR tributario:",
+        "qrLabel": "Código QR para comprobar esta factura en la sede electrónica de la AEAT",
+        "verifactu": "Factura verificable en la sede electrónica de la AEAT",
         "verify": "Verificar en la Agencia Tributaria",
+        "verifyTest": "Verificar en el entorno de pruebas de la Agencia Tributaria",
         "none": "Este patrocinio no genera factura de KORUM.",
         "issuerFallback": "KORUM (plataforma tecnológica)"
       },
@@ -12183,6 +12251,9 @@
       "korum_service": {
         "requested": "KORUM pide un servicio a la entidad",
         "withdrawn": "KORUM retira un servicio pendiente de pago"
+      },
+      "verifactu": {
+        "submission": "Envío de facturas a la AEAT (Veri*factu)"
       }
     },
     "dossier": {
@@ -12890,6 +12961,8 @@
     }
   },
   "invoiceDocument": {
+    "qrTitle": "QR tributario:",
+    "verifactu": "Factura verificable en la sede electrónica de la AEAT",
     "title": {
       "F1": "Factura",
       "F2": "Factura simplificada",

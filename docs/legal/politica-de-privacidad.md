@@ -1,6 +1,6 @@
 # Política de privacidad
 
-> **Documento:** `privacidad` · **Versión:** 2026-11-21.1 · **Estado:** VALIDADO por el promotor (2026-11-18; las condiciones aceptadas de los §3.3, §3.9 y §8, el 2026-11-21, Sprint 5.10a; el cambio de email desde *Mi cuenta* del §10, el 2026-11-21, decisión 91, Sprint 5.10b) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `privacidad` · **Versión:** 2026-12-12.1 · **Estado:** VALIDADO por el promotor (2026-11-18; las condiciones aceptadas de los §3.3, §3.9 y §8, el 2026-11-21, Sprint 5.10a; el cambio de email desde *Mi cuenta* del §10, el 2026-11-21, decisión 91, Sprint 5.10b; sin el proveedor de facturación del §6, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23: no es un cambio importante, quita un destinatario) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** todas las personas que usan KORUM: familias, socios, comercios, firmantes de entidades y voluntarios.
 > **Se publica en:** `/privacidad` (Sprint 5.10a). Los plazos de conservación se resumen aquí; la tabla completa, que manda, es [tabla-de-plazos.md](tabla-de-plazos.md) (documento interno). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -160,7 +160,6 @@ El buzón de ideas deja **en revisión**, de forma automática, las firmas que l
 | Brevo | Envío de los emails | Unión Europea |
 | Sentry | Registro de errores técnicos | Unión Europea |
 | Plausible | Estadísticas de visitas sin cookies | Unión Europea |
-| Proveedor de facturación | Registro de las facturas de KORUM ante la Agencia Tributaria | Unión Europea |
 
 - **Juzgados y autoridades**, cuando una norma nos obliga.
 

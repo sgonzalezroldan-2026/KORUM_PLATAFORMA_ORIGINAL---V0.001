@@ -1,3 +1,4 @@
+import jsQR from 'jsqr';
 import { describe, expect, it } from 'vitest';
 import { resolutionLines } from '@/core/finance/chargeback-review-rules';
 import { negatedLines, payoutInvoiceLines, purchaseInvoiceStep, totalsOf, vatIncludedLine, vatOnTopLine } from '@/core/finance/invoice-lines';
@@ -20,6 +21,34 @@ const SCOPE = { organizationId: ORG, initiativeId: 7 };
 const SECRET = 'secreto-de-documentos-de-pruebas-0123456789';
 
 const credited = (lines: readonly JournalLine[], account: JournalLine['account']) => lines.filter((line) => line.account === account && line.direction === 'CREDIT').reduce((sum, line) => sum + line.amountCents, 0);
+
+/** Pinta los rectángulos del QR del PDF en una imagen (4 píxeles por módulo y 4 módulos de margen) y la lee con jsQR. */
+function decodePdfQr(pdf: string): string | null {
+  const drawing = pdf.slice(pdf.indexOf('q\n0 0 0 rg\n'), pdf.indexOf('\nf\nQ'));
+  const rects = [...drawing.matchAll(/([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) re/g)].map((match) => match.slice(1, 5).map(Number) as [number, number, number, number]);
+  const cell = rects[0]![3];
+  const left = Math.min(...rects.map(([x]) => x));
+  const top = Math.max(...rects.map(([, y, , h]) => y + h));
+  const modules = Math.round((Math.max(...rects.map(([x, , w]) => x + w)) - left) / cell);
+  const scale = 4;
+  const side = (modules + 8) * scale;
+  const pixels = new Uint8ClampedArray(side * side * 4).fill(255);
+  for (const [x, y, w, h] of rects) {
+    const row = Math.round((top - (y + h)) / cell);
+    const first = Math.round((x - left) / cell);
+    for (let column = first; column < first + Math.round(w / cell); column += 1) {
+      for (let dy = 0; dy < scale; dy += 1) {
+        for (let dx = 0; dx < scale; dx += 1) {
+          const offset = (((row + 4) * scale + dy) * side + (column + 4) * scale + dx) * 4;
+          pixels[offset] = 0;
+          pixels[offset + 1] = 0;
+          pixels[offset + 2] = 0;
+        }
+      }
+    }
+  }
+  return jsQR(pixels, side, side)?.data ?? null;
+}
 
 describe('QA-FIS11 · la factura de una liquidación tiene una línea por importe retenido, igual que su asiento', () => {
   const retained = { bracketFeeCents: 14_440, maintFeeCents: 2_500, gatewayInGoalCents: 7_860 };
@@ -146,7 +175,8 @@ const simplified: InvoiceDocumentData = {
   lines: [{ kind: 'DIGITAL_FEE', baseAmountCents: 45, taxRateBps: 2100, taxAmountCents: 10, totalAmountCents: 55 }],
   baseAmountCents: 45,
   taxAmountCents: 10,
-  totalAmountCents: 55
+  totalAmountCents: 55,
+  verifactuQrUrl: null
 };
 const texts = (key: string, values?: Record<string, string>) => `${key}${values ? JSON.stringify(values) : ''}`;
 
@@ -181,6 +211,29 @@ describe('QA-FIS11 y QA-FIS12 · el PDF de la factura', () => {
     expect(pdf).toContain('RFS-2026-000001');
   });
 
+  it('Sprint 5.23: una factura enviada a la AEAT lleva al principio el QR tributario en vectores, con «QR tributario:» encima y la leyenda debajo', () => {
+    const url = 'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=B12345674&numserie=FS-2026-000001&fecha=03-12-2026&importe=0.55';
+    const sent: InvoiceDocumentData = { ...simplified, verifactuQrUrl: url };
+    const lines = buildInvoiceDocumentLines({ invoices: [sent], note: 'purchase', generatedAt: ISSUED, locale: 'ca' }, texts);
+    expect(lines.slice(0, 4).map((line) => line.style)).toEqual(['body', 'qr', 'body', 'body']);
+    expect(lines.slice(0, 3).map((line) => line.text)).toEqual(['qrTitle', url, 'verifactu']);
+    expect(lines[0]?.keepWithNext && lines[1]?.keepWithNext).toBe(true);
+    const qr = lines[1]?.qr;
+    expect(qr && qr.size >= 21 && qr.data.length === qr.size * qr.size).toBe(true);
+    // Los tres patrones de posición del QR: la esquina superior izquierda es negra.
+    expect(qr?.data[0]).toBe(1);
+    const pdf = Buffer.from(renderInvoiceDocumentPdf({ invoices: [sent], note: 'purchase', generatedAt: ISSUED, locale: 'es' }, texts)).toString('latin1');
+    expect(pdf).toMatch(/q\n0 0 0 rg\n[\d. ]+ re\n/);
+    expect(pdf).toContain('\nf\nQ');
+    // Lo dibujado se lee con un lector de QR de verdad y da la dirección de la factura (también la orientación: el PDF cuenta la altura desde abajo).
+    expect(decodePdfQr(pdf)).toBe(url);
+    // Sin envío, ni QR ni leyenda, y el PDF no dibuja nada.
+    const plain = buildInvoiceDocumentLines({ invoices: [simplified], note: 'purchase', generatedAt: ISSUED, locale: 'es' }, texts).map((line) => line.text);
+    expect(plain).not.toContain('qrTitle');
+    expect(plain).not.toContain('verifactu');
+    expect(Buffer.from(renderInvoiceDocumentPdf({ invoices: [simplified], note: 'purchase', generatedAt: ISSUED, locale: 'es' }, texts)).toString('latin1')).not.toContain(' re\n');
+  });
+
   it('el tipo de IVA se escribe como en cada idioma', () => {
     const rate = (locale: 'es' | 'en') => buildInvoiceDocumentLines({ invoices: [simplified], note: 'purchase', generatedAt: ISSUED, locale }, texts).find((line) => line.text.startsWith('tax{'))?.text;
     expect(rate('es')).toContain('"rate":"21 %"');
@@ -193,7 +246,8 @@ describe('QA-FIS11 · el bloque de la factura en el email del recibo', () => {
   const url = 'https://korum.example/api/factura?t=1.abc&lang=es';
 
   it('emitida: número, línea con el IVA incluido, base, cuota y el enlace al PDF', () => {
-    const block = invoiceBlock({ status: 'ISSUED', invoiceNumber: 'FS-2026-000001', issuedAt: ISSUED, issuerName: 'KORUM Plataforma SL', issuerTaxId: 'B12345674', lines: [{ kind: 'DIGITAL_FEE', totalAmountCents: 55 }], baseAmountCents: 45, taxAmountCents: 10, totalAmountCents: 55, rectifiedCents: 0, url }, context);
+    const block = invoiceBlock({ status: 'ISSUED', invoiceNumber: 'FS-2026-000001', issuedAt: ISSUED, issuerName: 'KORUM Plataforma SL', issuerTaxId: 'B12345674', lines: [{ kind: 'DIGITAL_FEE', totalAmountCents: 55 }], baseAmountCents: 45, taxAmountCents: 10, totalAmountCents: 55, rectifiedCents: 0, url, verifactuQrUrl: null }, context);
+    expect(block.verifactu).toBeUndefined();
     expect(block.facts.map((fact) => fact.label)).toEqual(['Factura', 'Gastos de gestión digital (IVA incluido)', 'Base imponible', 'Cuota de IVA (21 %)']);
     expect(block.facts[0]?.value).toContain('FS-2026-000001');
     expect(block.note).toContain('B12345674');
@@ -201,11 +255,18 @@ describe('QA-FIS11 · el bloque de la factura en el email del recibo', () => {
   });
 
   it('con devoluciones dice cuánto se rectificó; pendiente, que se está preparando con el mismo enlace', () => {
-    const rectified = invoiceBlock({ status: 'ISSUED', invoiceNumber: 'FS-2026-000001', issuedAt: ISSUED, issuerName: null, issuerTaxId: null, lines: [{ kind: 'PLEDGE_FEE', totalAmountCents: 25 }], baseAmountCents: 21, taxAmountCents: 4, totalAmountCents: 25, rectifiedCents: -25, url }, context);
+    const rectified = invoiceBlock({ status: 'ISSUED', invoiceNumber: 'FS-2026-000001', issuedAt: ISSUED, issuerName: null, issuerTaxId: null, lines: [{ kind: 'PLEDGE_FEE', totalAmountCents: 25 }], baseAmountCents: 21, taxAmountCents: 4, totalAmountCents: 25, rectifiedCents: -25, url, verifactuQrUrl: null }, context);
     expect(rectified.facts.at(-1)).toEqual({ label: 'Rectificada por devoluciones', value: context.formatMoney(-25) });
     const pending = invoiceBlock({ status: 'PENDING', url }, context);
     expect(pending.facts).toEqual([]);
     expect(pending.note).toMatch(/preparando/);
     expect(pending.link.url).toBe(url);
+  });
+
+  it('Sprint 5.23: enviada a la AEAT, lleva «QR tributario:», la leyenda en castellano (también en catalán), el aviso del adjunto y el enlace para comprobarla', () => {
+    const qrUrl = 'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=B12345674&numserie=FS-2026-000001&fecha=03-12-2026&importe=0.55';
+    const invoice = { status: 'ISSUED' as const, invoiceNumber: 'FS-2026-000001', issuedAt: ISSUED, issuerName: 'KORUM Plataforma SL', issuerTaxId: 'B12345674', lines: [{ kind: 'DIGITAL_FEE', totalAmountCents: 55 }], baseAmountCents: 45, taxAmountCents: 10, totalAmountCents: 55, rectifiedCents: 0, url, verifactuQrUrl: qrUrl };
+    const catalan = invoiceBlock(invoice, { t: createEmailTranslator('ca'), ...createEmailFormatters('ca') });
+    expect(catalan.verifactu).toEqual({ title: 'QR tributario:', legend: 'Factura verificable en la sede electrónica de la AEAT', attached: expect.stringContaining('QR tributari'), link: { label: expect.stringContaining('AEAT'), url: qrUrl } });
   });
 });

@@ -1,6 +1,6 @@
 # Tabla única de plazos de conservación
 
-> **Documento:** `tabla-de-plazos` (interno) · **Versión:** 2026-12-06 · **Estado:** VALIDADO por el promotor (2026-11-18; la baja que espera a quedar a 0 y lo que se conserva para reclamar una deuda, el 2026-12-06, Sprint 5.20c3b, decisiones 197 y 216; las tres filas de los textos legales aceptados y su archivo, el 2026-11-21, con la política de privacidad §3.3, §3.9 y §8, Sprint 5.10a) · **Idioma:** castellano
+> **Documento:** `tabla-de-plazos` (interno) · **Versión:** 2026-12-12 · **Estado:** VALIDADO por el promotor (2026-11-18; sin el proveedor de facturación, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23; la baja que espera a quedar a 0 y lo que se conserva para reclamar una deuda, el 2026-12-06, Sprint 5.20c3b, decisiones 197 y 216; las tres filas de los textos legales aceptados y su archivo, el 2026-11-21, con la política de privacidad §3.3, §3.9 y §8, Sprint 5.10a) · **Idioma:** castellano
 > **Qué es:** la lista completa de cuánto tiempo se guarda cada dato personal en KORUM, qué pasa cuando vence su plazo y si la aplicación ya lo hace. **Manda sobre cualquier otro documento que hable de plazos:** [CUMPLIMIENTO §6](../CUMPLIMIENTO_LEGAL_Y_PRIVACIDAD.md) la resume y remite aquí, la [política de privacidad §8](politica-de-privacidad.md) es su versión para el público y el código la aplica (`src/core/privacy/retention-policy.ts`).
 > **Quién la valida:** el promotor (decisión 41). No se publica: es un documento interno que se enseña a la Agencia Española de Protección de Datos si lo pide, y a una entidad que lo solicite al amparo de su [contrato de encargo](contrato-de-encargo.md).
 
@@ -199,7 +199,7 @@ No están en los servidores de KORUM, pero se informa de ellos en la [política 
 | Registros técnicos del alojamiento (Vercel) y de la base de datos (Supabase) | Peticiones recibidas, con la dirección IP | 30 días como máximo | Sprint 6.1a |
 | Envío de emails (Brevo) | Destinatario y resultado de cada envío | 12 meses como máximo, igual que la fila de emails enviados | Sprint 6.1b |
 | Estadísticas de visitas (Plausible) | Recibe la dirección IP y el tipo de navegador de cada visita para calcular un código diario, que no conserva. Guarda solo cifras agregadas | No guarda datos personales | Sprint 5.26 (y su contrato de encargo, Sprint 6.1a) |
-| Registro de las facturas de KORUM ante la Agencia Tributaria (proveedor de facturación) | El nombre y el NIF del destinatario de cada factura | Los de la factura: 6 años desde el cierre del ejercicio | Sprint 5.23 (y su contrato de encargo, Sprint 6.1a) |
+| Registro de las facturas de KORUM ante la Agencia Tributaria (envío directo de KORUM, sin proveedor: decisión 247) | El nombre y el NIF del destinatario de cada factura | Los de la factura: 6 años desde el cierre del ejercicio; el registro que se envía no se guarda aparte | Sprint 5.23 |
 | PAYCOMET | Los datos del pago y de la tarjeta | Los fija PAYCOMET, que es responsable de ellos | — |
 
 ## 4. Cómo se aplica

@@ -10,6 +10,7 @@ import { InvoiceManualAlert } from './invoice-manual-alert';
 import { RequeueEmailsButton, ResolveAlertButton, StuckResolver } from './alert-actions';
 import { SponsorInvoiceDecision } from './sponsor-invoice-decision';
 import { StuckNoticeReview } from './stuck-notice-review';
+import { isLocalRejection, VerifactuAlertActions, VerifactuAlertText } from './verifactu-alert';
 
 /** Tipos de descuadre que la conciliación puede registrar (`detailJson.kind`): cualquier otro valor no se pinta (no tiene texto). */
 const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH', 'CHARGEBACK_MISMATCH', 'REFUNDS_PAYABLE_MISMATCH', 'ENTITY_CHARGE_MISMATCH', 'BREACH_DEBT_MISMATCH', 'REVIEW_RETURN_MISMATCH']);
@@ -37,7 +38,11 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
               <p id={`alert-title-${alert.id}`} className="font-bold text-varsity-navy">
                 <span className={`me-2 rounded-full px-2 py-0.5 text-xs font-extrabold ${SEVERITY_STYLE[alert.severity]}`}>{t(`severity.${alert.severity}`)}</span>
                 {/* La de una devolución parcial retenida (Sprint 5.19c) es un descuadre de la conciliación, pero dice qué es. */}
-                {alert.heldRefundId !== null ? t('alerts.heldRefund.title') : t(`alertType.${alert.type}`)}
+                {alert.heldRefundId !== null
+                  ? t('alerts.heldRefund.title')
+                  : alert.verifactu && isLocalRejection(alert.verifactu)
+                    ? t('alerts.verifactu.localTitle')
+                    : t(`alertType.${alert.type}`)}
                 {alert.organization ? ` · ${alert.organization.name}` : ''}
                 {alert.kind && RECONCILIATION_KINDS.has(alert.kind) ? <span className="mt-1 block text-sm font-normal text-ink-soft">{t(`alerts.kind.${alert.kind}`)}</span> : null}
                 {alert.autoDelivery ? (
@@ -97,6 +102,7 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                     {alert.stuckNotice.receivedAt ? ` · ${t(alert.type === 'REFUND_NOTICE_REPEATED' ? 'alerts.repeatedRefund.bankDate' : 'alerts.stuckNotice.since', { date: format.dateTime(new Date(alert.stuckNotice.receivedAt), TIME) })}` : ''}
                   </span>
                 ) : null}
+                {alert.verifactu ? <VerifactuAlertText detail={alert.verifactu} locale={locale} /> : null}
               </p>
               <p className="text-sm text-ink-soft">{t('alertMeta', { count: alert.occurrences, date: format.dateTime(alert.lastSeenAt, TIME) })}</p>
             </div>
@@ -165,6 +171,8 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
               alert.invoice.manual ? <InvoiceManualAlert alertId={alert.id} describedBy={`alert-title-${alert.id}`} /> : null
             ) : (alert.type === 'REFUND_STUCK' || alert.type === 'INVOICE_STUCK') && alert.resolvableId !== null ? (
               <StuckResolver alertType={alert.type} id={alert.resolvableId} debtPayment={alert.debtPayment} refund={alert.stuckRefund} />
+            ) : alert.verifactu ? (
+              <VerifactuAlertActions alertId={alert.id} detail={alert.verifactu} locale={locale} />
             ) : alert.type === 'PAYMENT_NOTICE_STUCK' && alert.resolvableId !== null ? (
               // Un aviso de PAYCOMET que no se puede asentar se da por revisado, tras comprobarlo en PAYCOMET, con su nota (Sprint 5.20c3c, N48).
               <StuckNoticeReview eventId={alert.resolvableId} describedBy={`alert-title-${alert.id}`} />

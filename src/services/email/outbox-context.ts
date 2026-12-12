@@ -79,6 +79,7 @@ export async function loadEmailInvoice(db: Db, message: { organizationId: string
       baseAmountCents: true,
       taxAmountCents: true,
       totalAmountCents: true,
+      verifactuQrUrl: true,
       lines: { orderBy: { position: 'asc' }, select: { kind: true, totalAmountCents: true } },
       rectifications: { select: { totalAmountCents: true } }
     }
@@ -95,7 +96,8 @@ export async function loadEmailInvoice(db: Db, message: { organizationId: string
       taxAmountCents: invoice.taxAmountCents,
       totalAmountCents: invoice.totalAmountCents,
       rectifiedCents: invoice.rectifications.reduce((sum, rectification) => sum + rectification.totalAmountCents, 0),
-      url: link(contributionId)
+      url: link(contributionId),
+      verifactuQrUrl: invoice.verifactuQrUrl
     };
   }
   const pending = await db.opsAlert.findUnique({ where: { dedupeKey: purchasePendingKey(contributionId) }, select: { status: true } });

@@ -30,8 +30,8 @@ async function seedEntityInvoice(slug: string): Promise<string> {
   const invoiceNumber = `E2E-360-${randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase()}`;
   await withE2eDb(async (db) => {
     const invoice = await db.query<{ id: number }>(
-      `INSERT INTO "Invoice" ("invoiceNumber", "series", "invoiceType", "organizationId", "recipientName", "recipientAddress", "concept", "baseAmountCents", "taxAmountCents", "totalAmountCents", "verifactuHash", "verifactuQrUrl", "verifactuStatus")
-       SELECT $1, 'E2E', 'F1', o.id, o."legalName", 'Calle Mayor 1, 08201 Sabadell', 'Liquidación de una campaña', 826, 174, 1000, $2, 'https://verifactu.example/360', 'ACCEPTED' FROM "Organization" o WHERE o.slug = $3 RETURNING id`,
+      `INSERT INTO "Invoice" ("invoiceNumber", "series", "invoiceType", "organizationId", "recipientName", "recipientAddress", "concept", "baseAmountCents", "taxAmountCents", "totalAmountCents", "verifactuHash", "verifactuQrUrl", "verifactuStatus", "verifactuEnvironment")
+       SELECT $1, 'E2E', 'F1', o.id, o."legalName", 'Calle Mayor 1, 08201 Sabadell', 'Liquidación de una campaña', 826, 174, 1000, $2, 'https://verifactu.example/360', 'ACCEPTED', 'TEST' FROM "Organization" o WHERE o.slug = $3 RETURNING id`,
       [invoiceNumber, randomUUID().replace(/-/g, '').repeat(2), slug]
     );
     await db.query(`INSERT INTO "InvoiceLine" ("invoiceId", "position", "kind", "baseAmountCents", "taxRateBps", "taxAmountCents", "totalAmountCents") VALUES ($1, 1, 'BRACKET_FEE', 826, 2100, 174, 1000)`, [invoice.rows[0]!.id]);

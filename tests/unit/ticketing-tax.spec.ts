@@ -3,7 +3,7 @@ import { buildDonationDocument, donationDocumentKind } from '@/core/tax/donation
 import { buildModel182File, deductionPercent, declaredNature, isRecurrentDonor, Model182FormatError, normalizeText, RECORD_LENGTH, type Model182Declarant } from '@/core/tax/model182-format';
 import { validateTaxId } from '@/core/tax/tax-id';
 import { generateGatePin, hashGatePin, verifyGatePin } from '@/core/ticketing/gate-pin';
-import { computeVerifactuHash, formatCents, generatedAtOf, hashInput, issueDateOf, verifactuQrUrl } from '@/services/invoicing/verifactu-record';
+import { computeVerifactuHash, formatCents, generatedAtOf, hashInput, issueDateOf, verifactuQrUrl } from '@/core/tax/verifactu/huella';
 
 const SECRET = 'secreto-de-pruebas-del-pin-de-porteria-0123456789';
 

@@ -1,14 +1,20 @@
 import { totalsOf, type InvoiceLineAmounts } from '@/core/finance/invoice-lines';
 import type { Keyring } from '@/core/security/crypto';
+import { normalizeTaxId } from '@/core/tax/tax-id';
 import { sealInvoiceRecipientTaxId } from '@/core/tax/tax-id-vault';
 import { inTransaction, isRootDb, isUniqueViolation, QUEUED_TRANSACTION, type Db } from '@/lib/db';
 import { getSetting } from '@/services/settings/settings.service';
-import { computeVerifactuHash, formatCents, generatedAtOf, invoiceYearOf, issueDateOf, verifactuQrUrl, type VerifactuRecord } from './verifactu-record';
+import { computeVerifactuHash, invoiceYearOf, recordOfInvoice, verifactuQrUrl } from '@/core/tax/verifactu/huella';
+import { environmentForNewInvoice, qrBaseUrlOf } from './verifactu/verifactu-config';
+import { kickVerifactuQueue } from './verifactu/verifactu-kick';
 
 /**
  * La cadena de facturas de KORUM (skill korum-fiscal-invoicing §2 y §3; QA-REG02). Cada factura encadena su huella con la anterior y lleva el número
  * siguiente de su serie, así que dos a la vez se ponen en cola con un **bloqueo propio** de la transacción (Sprint 5.20b). Antes se bloqueaba la fila de
  * `GlobalConfig`, que también bloquea quien cambia las reglas globales (y después las entidades): con facturas en los cobros, eso podía cruzarse.
+ *
+ * Desde el Sprint 5.23 (decisión 246), cada factura se emite con el estado del envío a la AEAT de ese momento: con el interruptor encendido, con su entorno, su
+ * QR y en la cola (que se vacía después de responder); apagado, «sin enviar», sin QR, y no entra nunca en la cola. La emisión no espera a la AEAT.
  */
 
 /** Las cuatro clases de factura que emite KORUM y su serie, cada una con su numeración por año (art. 6 RD 1619/2012). */
@@ -30,22 +36,7 @@ async function nextInvoiceNumber(tx: Db, year: number, series: string): Promise<
   return `${prefix}${String(sequence).padStart(4, '0')}`;
 }
 
-/** Reconstruye el registro desde lo guardado: el mismo que se usó para calcular la huella. */
-export function recordOfInvoice(
-  invoice: { invoiceNumber: string; invoiceType?: string; taxAmountCents: number; totalAmountCents: number; prevVerifactuHash: string | null; issuedAt: Date },
-  issuerTaxId: string
-): VerifactuRecord {
-  return {
-    issuerTaxId,
-    invoiceNumber: invoice.invoiceNumber,
-    issueDate: issueDateOf(invoice.issuedAt),
-    invoiceType: invoice.invoiceType ?? 'F1',
-    taxTotal: formatCents(invoice.taxAmountCents),
-    amountTotal: formatCents(invoice.totalAmountCents),
-    previousHash: invoice.prevVerifactuHash,
-    generatedAt: generatedAtOf(invoice.issuedAt)
-  };
-}
+export { recordOfInvoice };
 
 /** Destinatario de una factura completa. Una simplificada no lleva ninguno. */
 export interface InvoiceRecipient {
@@ -100,10 +91,12 @@ async function issuerAddressOf(tx: Db): Promise<string | null> {
 export async function appendToChain(db: Db, input: ChainedInvoice, now: Date) {
   if (input.lines.length === 0) throw new RangeError('Una factura sin líneas no se emite.');
   const totals = totalsOf(input.lines);
+  // El NIF del emisor entra tal cual en la huella, el QR y el registro de la AEAT: siempre normalizado (`B12345674`), venga de donde venga.
+  const issuerTaxId = normalizeTaxId(input.issuerTaxId);
   const existing = await db.invoice.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
   if (existing) return existing;
   try {
-    return await inTransaction(db, async (tx) => {
+    const invoice = await inTransaction(db, async (tx) => {
       await lockInvoiceChain(tx);
       const repeated = await tx.invoice.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (repeated) return repeated;
@@ -116,8 +109,9 @@ export async function appendToChain(db: Db, input: ChainedInvoice, now: Date) {
       const series = INVOICE_SERIES[input.invoiceType];
       const issuerAddress = await issuerAddressOf(tx);
       const invoiceNumber = await nextInvoiceNumber(tx, invoiceYearOf(issuedAt), series);
-      const record = recordOfInvoice({ invoiceNumber, invoiceType: input.invoiceType, ...totals, prevVerifactuHash: previous?.verifactuHash ?? null, issuedAt }, input.issuerTaxId);
+      const record = recordOfInvoice({ invoiceNumber, invoiceType: input.invoiceType, ...totals, prevVerifactuHash: previous?.verifactuHash ?? null, issuedAt }, issuerTaxId);
       const recipient = input.recipient;
+      const environment = await environmentForNewInvoice(tx);
       const invoice = await tx.invoice.create({
         data: {
           invoiceNumber,
@@ -135,7 +129,7 @@ export async function appendToChain(db: Db, input: ChainedInvoice, now: Date) {
           recipientName: recipient?.name ?? null,
           recipientAddress: recipient?.address ?? null,
           ...(recipient ? sealInvoiceRecipientTaxId(recipient.keyring, invoiceNumber, recipient.taxId) : {}),
-          issuerTaxId: input.issuerTaxId,
+          issuerTaxId,
           issuerName: input.issuerName,
           issuerAddress,
           concept: input.concept.slice(0, 300),
@@ -145,8 +139,9 @@ export async function appendToChain(db: Db, input: ChainedInvoice, now: Date) {
           totalAmountCents: totals.totalAmountCents,
           prevVerifactuHash: record.previousHash,
           verifactuHash: computeVerifactuHash(record),
-          verifactuQrUrl: verifactuQrUrl(record),
-          verifactuStatus: 'PENDING',
+          verifactuEnvironment: environment,
+          verifactuQrUrl: environment ? verifactuQrUrl(record, qrBaseUrlOf(environment)) : null,
+          verifactuStatus: environment ? 'PENDING' : 'NOT_SUBMITTED',
           issuedAt,
           // Solo los importes de cada línea: quien llama puede pasar filas leídas de otra factura (una rectificativa entera), con su `id` y su `invoiceId`.
           lines: {
@@ -166,6 +161,8 @@ export async function appendToChain(db: Db, input: ChainedInvoice, now: Date) {
       });
       return invoice;
     }, QUEUED_TRANSACTION);
+    if (invoice.verifactuStatus === 'PENDING') kickVerifactuQueue();
+    return invoice;
   } catch (error) {
     // Dos llamadas con la misma clave a la vez: se devuelve la que ganó. Dentro de una transacción ajena la violación la aborta y no se puede consultar nada más en ella:
     // que lo reintente quien la abrió (al reintentar, la clave ya existe y devuelve la misma factura).

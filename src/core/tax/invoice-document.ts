@@ -1,6 +1,7 @@
+import QRCode from 'qrcode';
 import type { InvoiceLineAmounts } from '@/core/finance/invoice-lines';
 import { formatCents } from '@/core/finance/money';
-import { renderLinesPdf, wrapPdfText, type PdfLine } from '@/core/pdf/text-pdf';
+import { renderLinesPdf, wrapPdfText, type PdfLine, type PdfQr } from '@/core/pdf/text-pdf';
 import type { InvoiceLineKind } from '@/generated/prisma/enums';
 
 /**
@@ -9,8 +10,10 @@ import type { InvoiceLineKind } from '@/generated/prisma/enums';
  * completa), destinatario con su NIF y su domicilio en la completa, concepto, base, tipo, cuota y total, y en una rectificativa la factura que corrige. Una
  * simplificada dice «IVA incluido». Varias facturas de una misma compra (la simplificada y sus rectificativas) salen en el mismo documento, una detrás de otra.
  *
- * Solo maquetación: los textos llegan traducidos a través de `t` (`invoiceDocument.*`). La leyenda y el QR de Veri*factu llegan con el registro real (Sprint 5.23):
- * hasta entonces el PDF no dice que la factura sea verificable en la Agencia Tributaria, porque aún no lo es.
+ * Solo maquetación: los textos llegan traducidos a través de `t` (`invoiceDocument.*`). Una factura que se envía a la AEAT (Sprint 5.23, decisión 246) lleva al
+ * principio el QR tributario, con «QR tributario:» encima y «Factura verificable en la sede electrónica de la AEAT» debajo, en castellano en todos los idiomas
+ * (Orden HAC/1177/2024, art. 20, y especificaciones del QR de la AEAT: nivel de corrección M y de 30 a 40 mm). Con el envío apagado no lleva ni QR ni leyenda,
+ * porque no sería verificable.
  */
 
 export type InvoiceDocumentTranslator = (key: string, values?: Record<string, string>) => string;
@@ -35,6 +38,8 @@ export interface InvoiceDocumentData {
   baseAmountCents: number;
   taxAmountCents: number;
   totalAmountCents: number;
+  /** Dirección del QR tributario de la AEAT; `null` si la factura no se envía (con el envío a la AEAT apagado al emitirla). */
+  verifactuQrUrl: string | null;
 }
 
 export interface InvoiceDocumentInput {
@@ -57,6 +62,12 @@ function ratePercent(bps: number, locale: InvoiceDocumentInput['locale']): strin
   return fraction === 0 ? `${whole}${sign}` : `${whole}${decimal}${String(fraction).padStart(2, '0').replace(/0$/, '')}${sign}`;
 }
 
+/** Matriz del QR tributario, con el nivel de corrección M que pide la AEAT. */
+export function verifactuQrMatrix(url: string): PdfQr {
+  const { modules } = QRCode.create(url, { errorCorrectionLevel: 'M' });
+  return { size: modules.size, data: modules.data };
+}
+
 export function buildInvoiceDocumentLines(input: InvoiceDocumentInput, t: InvoiceDocumentTranslator): PdfLine[] {
   const money = (cents: number) => formatCents(cents, input.locale);
   const day = (value: Date) => new Intl.DateTimeFormat(input.locale === 'en' ? 'en-GB' : input.locale, { dateStyle: 'long', timeZone: 'Europe/Madrid' }).format(value);
@@ -69,6 +80,12 @@ export function buildInvoiceDocumentLines(input: InvoiceDocumentInput, t: Invoic
   for (const [index, invoice] of input.invoices.entries()) {
     if (index > 0) {
       blank();
+      blank();
+    }
+    if (invoice.verifactuQrUrl) {
+      lines.push({ style: 'body', text: t('qrTitle'), keepWithNext: true });
+      lines.push({ style: 'qr', text: invoice.verifactuQrUrl, qr: verifactuQrMatrix(invoice.verifactuQrUrl), keepWithNext: true });
+      lines.push({ style: 'body', text: t('verifactu') });
       blank();
     }
     lines.push({ style: 'title', text: t(`title.${invoice.invoiceType}`) });

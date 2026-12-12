@@ -4,11 +4,14 @@ import { payoutApprovalLines } from '@/core/finance/payment-journals';
 import type { Keyring } from '@/core/security/crypto';
 import type { SignatureReasonKey } from '@/core/security/device-quorum.service';
 import { computeSignatureHash, ideaTargetDigest, payoutDigestFor } from '@/core/security/signature-hash';
+import { fiscalAddressOf } from '@/core/onboarding/fiscal-address';
 import { deadlineConsolidation } from '@/core/tax/donation-consolidation';
 import { consolidateCampaignDonations } from '@/services/tax/donation-consolidation.service';
 import { sealInvoiceRecipientTaxId } from '@/core/tax/tax-id-vault';
+import { computeVerifactuHash, recordOfInvoice } from '@/core/tax/verifactu/huella';
 import type { DoubleCheckTargetType, MemberRole } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
+import { DEMO_COMPANY } from './legal-texts';
 import { SEED_ACTOR, signerUserId } from './seed-base';
 import type { SeedSecrets } from './seed-funding';
 import type { KorumSeedData } from './seed-types';
@@ -188,41 +191,52 @@ async function settleSeedPayout(
 /**
  * Facturas de KORUM tal como vienen en la semilla. Son documentos: el IVA de los patrocinios sí se asienta en el libro (ver
  * `seed-funding`), pero el de la comisión por tramos (p. ej. DEMO-2025-0014, 40,32 €) no, hasta que la asesoría fiscal lo decida.
+ * Llevan los datos de la empresa de demostración como emisor y el domicilio del destinatario (el fiscal de la entidad o el del comercio), y su huella sale
+ * de sus datos, encadenada a la última factura de la base, como una real (Sprint 5.23, N51). Nunca se enviaron a la AEAT: quedan «sin enviar», sin entorno ni QR.
  */
 export async function seedInvoices(db: KorumPrismaClient, seed: KorumSeedData, payoutIds: Map<number, number>, keyring: Keyring): Promise<void> {
   const payouts = await db.escrowPayout.findMany({ where: { id: { in: [...payoutIds.values()] } }, select: { id: true, organizationId: true, korumFeeSettledCents: true } });
-  let previousHash: string | null = null;
+  const organizations = await db.organization.findMany({
+    where: { id: { in: [...new Set(seed.invoices.map((invoice) => invoice.organizationId))] } },
+    select: { id: true, fiscalAddress: true, postalCode: true, city: true, province: true }
+  });
   for (const invoice of [...seed.invoices].sort((a, b) => a.issuedAt.localeCompare(b.issuedAt))) {
+    // Ya sembrada: una factura emitida no se retoca (la guarda de la base lo impide).
+    if (await db.invoice.findUnique({ where: { invoiceNumber: invoice.invoiceNumber }, select: { id: true } })) continue;
     const sponsor = seed.sponsors.find((candidate) => candidate.cif === invoice.recipientTaxId && candidate.organizationId === invoice.organizationId);
     const payout = payouts.find((candidate) => candidate.organizationId === invoice.organizationId && candidate.korumFeeSettledCents === invoice.baseAmountCents);
-    const recipientTaxId = sealInvoiceRecipientTaxId(keyring, invoice.invoiceNumber, invoice.recipientTaxId);
-    await db.invoice.upsert({
-      where: { invoiceNumber: invoice.invoiceNumber },
-      create: {
+    const organization = organizations.find((candidate) => candidate.id === invoice.organizationId);
+    const recipientAddress = sponsor ? (invoice.recipientAddress ?? null) : organization ? fiscalAddressOf(organization) : null;
+    const previous = await db.invoice.findFirst({ orderBy: { id: 'desc' }, select: { verifactuHash: true } });
+    const issuedAt = new Date(invoice.issuedAt);
+    const prevVerifactuHash = previous?.verifactuHash ?? null;
+    await db.invoice.create({
+      data: {
         invoiceNumber: invoice.invoiceNumber,
         // Serie propia de demostración: nunca coincide con la numeración real (`FAC-AAAA-NNNN`), ni en una base donde ya se hayan emitido facturas.
         series: 'DEMO',
         organizationId: invoice.organizationId,
         sponsorId: sponsor?.id ?? null,
         payoutId: sponsor ? null : (payout?.id ?? null),
+        issuerTaxId: DEMO_COMPANY.taxId,
+        issuerName: DEMO_COMPANY.legalName,
+        issuerAddress: DEMO_COMPANY.address,
         recipientName: invoice.recipientName,
-        ...recipientTaxId,
+        recipientAddress,
+        ...sealInvoiceRecipientTaxId(keyring, invoice.invoiceNumber, invoice.recipientTaxId),
         concept: invoice.concept,
         baseAmountCents: invoice.baseAmountCents,
         taxRateBps: invoice.taxRateBps,
         taxAmountCents: invoice.taxAmountCents,
         totalAmountCents: invoice.totalAmountCents,
-        prevVerifactuHash: previousHash,
-        verifactuHash: invoice.verifactuHash,
-        verifactuQrUrl: invoice.verifactuQrUrl,
-        verifactuStatus: 'ACCEPTED',
-        issuedAt: new Date(invoice.issuedAt),
+        prevVerifactuHash,
+        verifactuHash: computeVerifactuHash(recordOfInvoice({ invoiceNumber: invoice.invoiceNumber, taxAmountCents: invoice.taxAmountCents, totalAmountCents: invoice.totalAmountCents, prevVerifactuHash, issuedAt }, DEMO_COMPANY.taxId)),
+        verifactuStatus: 'NOT_SUBMITTED',
+        issuedAt,
         // Una sola línea, como las facturas anteriores al Sprint 5.20b: la gestión del comercio o lo retenido en la liquidación.
         lines: { create: [{ position: 1, kind: sponsor ? 'SPONSOR_FEE' : 'BRACKET_FEE', baseAmountCents: invoice.baseAmountCents, taxRateBps: invoice.taxRateBps, taxAmountCents: invoice.taxAmountCents, totalAmountCents: invoice.totalAmountCents }] }
-      },
-      update: {}
+      }
     });
-    previousHash = invoice.verifactuHash;
   }
   for (const ticket of seed.supportTickets) {
     await db.supportTicket.upsert({

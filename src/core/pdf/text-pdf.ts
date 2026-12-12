@@ -1,14 +1,33 @@
 /**
  * Escritor de PDF de texto, sin dependencias (Sprint 2.5, extraído en el 4.1 para compartirlo): PDF 1.4 escrito a mano, texto en Helvetica con
  * la codificación WinAnsi (cubre castellano, catalán, inglés y el símbolo €), A4 y varias páginas. Aquí solo hay maquetación: los textos los
- * pone quien llama, ya traducidos. Los emojis no existen en WinAnsi y salen como «?»: quien llama no debe ponerlos.
+ * pone quien llama, ya traducidos. Los emojis no existen en WinAnsi y salen como «?»: quien llama no debe ponerlos. Desde el Sprint 5.23 también dibuja un
+ * código QR en vectores (el QR tributario de Veri*factu): cuadrados negros, nítidos a cualquier tamaño de impresión.
  */
 
 const PAGE_WIDTH = 595;
 const PAGE_HEIGHT = 842;
 const MARGIN = 50;
 const LINE_CHARS = 98;
-const STYLE = { title: { font: 'F2', size: 16, leading: 24 }, heading: { font: 'F2', size: 11, leading: 18 }, body: { font: 'F1', size: 9, leading: 12 } } as const;
+/** Lado del QR, en puntos: 34 mm, dentro de los 30 a 40 mm que pide la AEAT para el QR tributario. */
+export const QR_SIDE_PT = 96;
+/**
+ * Blanco encima y debajo del QR: el estándar pide 4 módulos de margen. El QR de una factura (unos 125 caracteres) sale de 45 a 49 módulos, cerca de 2 puntos cada
+ * uno; 14 puntos dejan, quitando lo que baja la línea de texto de encima, unos 12 de blanco (6 módulos).
+ */
+const QR_GAP_PT = 14;
+const STYLE = {
+  title: { font: 'F2', size: 16, leading: 24 },
+  heading: { font: 'F2', size: 11, leading: 18 },
+  body: { font: 'F1', size: 9, leading: 12 },
+  qr: { font: 'F1', size: 9, leading: QR_SIDE_PT + 2 * QR_GAP_PT }
+} as const;
+
+/** Matriz de un QR: `size` × `size` módulos, fila a fila desde arriba; un módulo distinto de 0 es negro. */
+export interface PdfQr {
+  size: number;
+  data: ArrayLike<number>;
+}
 
 export type PdfLineStyle = keyof typeof STYLE;
 export interface PdfLine {
@@ -16,6 +35,8 @@ export interface PdfLine {
   text: string;
   /** Con `keepHeadings`: esta línea no se queda al pie de una página si la siguiente pasa a otra (una firma y su huella, un elemento partido en dos líneas). */
   keepWithNext?: boolean;
+  /** Solo con el estilo `qr`: el código que se dibuja en el sitio de la línea, pegado al margen izquierdo. */
+  qr?: PdfQr;
 }
 
 /** Caracteres de Windows-1252 fuera de Latin-1. El resto de lo que no es WinAnsi se sustituye por «?». */
@@ -121,16 +142,39 @@ export function paginatePdfLines(lines: PdfLine[], options: PdfDocumentOptions =
   return pages;
 }
 
+/** Rectángulos negros de un QR con su esquina superior izquierda en (x, top): una fila de módulos seguidos es un solo rectángulo. */
+function qrRectangles(qr: PdfQr, x: number, top: number): string[] {
+  const cell = QR_SIDE_PT / qr.size;
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  const rectangles: string[] = [];
+  for (let row = 0; row < qr.size; row += 1) {
+    let column = 0;
+    while (column < qr.size) {
+      if (!qr.data[row * qr.size + column]) {
+        column += 1;
+        continue;
+      }
+      const start = column;
+      while (column < qr.size && qr.data[row * qr.size + column]) column += 1;
+      rectangles.push(`${round(x + start * cell)} ${round(top - (row + 1) * cell)} ${round((column - start) * cell)} ${round(cell)} re`);
+    }
+  }
+  return rectangles;
+}
+
 function contentStream(lines: PdfLine[], footer: string | null = null): string {
   const parts = ['BT'];
+  const drawings: string[] = [];
   let y = PAGE_HEIGHT - MARGIN;
   for (const line of lines) {
     const style = STYLE[line.style];
+    if (line.qr) drawings.push(...qrRectangles(line.qr, MARGIN, y - QR_GAP_PT));
     y -= style.leading;
-    parts.push(`/${style.font} ${style.size} Tf`, `1 0 0 1 ${MARGIN} ${y} Tm`, `${pdfString(line.text)} Tj`);
+    if (!line.qr) parts.push(`/${style.font} ${style.size} Tf`, `1 0 0 1 ${MARGIN} ${y} Tm`, `${pdfString(line.text)} Tj`);
   }
   if (footer !== null) parts.push(`/F1 ${FOOTER_SIZE} Tf`, `1 0 0 1 ${MARGIN} ${MARGIN - FOOTER_HEIGHT / 2} Tm`, `${pdfString(footer)} Tj`);
   parts.push('ET');
+  if (drawings.length > 0) parts.push('q', '0 0 0 rg', ...drawings, 'f', 'Q');
   return parts.join('\n');
 }
 

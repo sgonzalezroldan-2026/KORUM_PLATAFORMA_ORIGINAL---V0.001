@@ -15,6 +15,7 @@ import { legalContentHash } from '@/services/legal/legal-archive.service';
 import type { SettingsRuntime } from '@/services/admin/settings-runtime';
 import { cancelSuperadminInvitation, inviteSuperadmin, revokeSuperadmin, type SuperadminTeamError } from '@/services/admin/superadmin-team.service';
 import { describeSecrets, getSecret, getSetting, invalidateSettingsCache } from '@/services/settings/settings.service';
+import { TEST_CERTIFICATE_P12_BASE64, TEST_CERTIFICATE_PASSWORD } from '../support/verifactu-test-certificate';
 import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
@@ -24,8 +25,8 @@ import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TES
  * «Probar conexión» no llama a nadie con cobros simulados y no filtra la respuesta del proveedor; y todo exige el Super-Admin verificado.
  */
 
-const TOUCHED = ['paycomet.merchantCode', 'paycomet.terminalId', 'paycomet.jetId', 'paycomet.serverIp', 'email.provider', 'email.fromAddress', 'email.fromName', 'email.replyTo', 'invoicing.provider', 'invoicing.issuerNif', 'invoicing.issuerName', 'invoicing.series', 'hucha.mode', 'hucha.walletProvider', 'seo.aiCrawlers', 'seo.verification.google', 'seo.verification.bing', 'platform.company', 'privacy.policyVersion'];
-const TOUCHED_SECRETS = ['paycomet.apiKey', 'paycomet.webhookSecret', 'email.apiKey', 'hucha.walletApiKey', 'invoicing.apiKey', 'seo.indexNowKey'];
+const TOUCHED = ['paycomet.merchantCode', 'paycomet.terminalId', 'paycomet.jetId', 'paycomet.serverIp', 'email.provider', 'email.fromAddress', 'email.fromName', 'email.replyTo', 'invoicing.issuerNif', 'invoicing.issuerName', 'invoicing.verifactuSending', 'hucha.mode', 'hucha.walletProvider', 'seo.aiCrawlers', 'seo.verification.google', 'seo.verification.bing', 'platform.company', 'privacy.policyVersion'];
+const TOUCHED_SECRETS = ['paycomet.apiKey', 'paycomet.webhookSecret', 'email.apiKey', 'hucha.walletApiKey', 'invoicing.aeatCertificate', 'invoicing.aeatCertificatePassword', 'seo.indexNowKey'];
 const MOCK: SettingsRuntime = { paycometMode: 'mock', keyring: TEST_KEYRING, encryptionKeyVersion: 1, previousKeyCount: 0 };
 const REAL: SettingsRuntime = { ...MOCK, paycometMode: 'sandbox' };
 const SECRET_VALUE = 'sk-super-secreta-0123456789-ZZZZ';
@@ -51,6 +52,12 @@ const rejection = async (work: Promise<unknown>) => {
   expect(error).toBeInstanceOf(SettingsRejectedError);
   return error as SettingsRejectedError;
 };
+
+/** Las pruebas que ponen los datos del emisor los quitan: las siguientes empiezan sin ellos. */
+async function forgetIssuer() {
+  await db.platformSetting.deleteMany({ where: { key: { in: ['invoicing.issuerNif', 'invoicing.issuerName'] } } });
+  invalidateSettingsCache();
+}
 
 async function wipe() {
   await db.platformSetting.deleteMany({ where: { key: { in: TOUCHED } } });
@@ -117,12 +124,13 @@ describe('QA-A05 · guardar un bloque de ajustes', () => {
   });
 
   it('si otra persona guardó antes (versión distinta) no se pisa y no se guarda nada del bloque', async () => {
-    await save('facturacion', { 'invoicing.series': 'KR' });
+    await save('facturacion', { 'invoicing.issuerNif': 'B12345674', 'invoicing.issuerName': 'KORUM Tecnología S.L.' });
     const actor = await verified();
-    const stale = { section: 'facturacion', values: { 'invoicing.series': 'XX', 'invoicing.provider': 'Proveedor' }, versions: { 'invoicing.series': 0, 'invoicing.provider': 0 } };
+    const stale = { section: 'facturacion', values: { 'invoicing.issuerName': 'Otra Sociedad S.L.', 'invoicing.verifactuSending': 'ON' }, versions: { 'invoicing.issuerName': 0, 'invoicing.verifactuSending': 0 } };
     expect((await rejection(saveSettingsSection(db, actor, stale, MOCK))).reason).toBe('STALE');
-    expect(await getSetting(db, 'invoicing.series')).toBe('KR');
-    expect(await db.platformSetting.findUnique({ where: { key: 'invoicing.provider' } })).toBeNull();
+    expect(await getSetting(db, 'invoicing.issuerName')).toBe('KORUM Tecnología S.L.');
+    expect(await db.platformSetting.findUnique({ where: { key: 'invoicing.verifactuSending' } })).toBeNull();
+    await forgetIssuer();
   });
 
   it('dos guardados a la vez sobre el mismo ajuste: uno gana y el otro recibe STALE', async () => {
@@ -217,10 +225,95 @@ describe('QA-SEC07 · reglas entre ajustes', () => {
     expect(error.reason).toBe('INVOICING_PAIR');
     expect(error.fields).toEqual(['invoicing.issuerNif', 'invoicing.issuerName']);
     expect((await rejection(save('facturacion', { 'invoicing.issuerNif': 'B12345679', 'invoicing.issuerName': 'KORUM Tecnología S.L.' }))).reason).toBe('INVALID');
-    const saved = await save('facturacion', { 'invoicing.issuerNif': 'B12345674', 'invoicing.issuerName': 'KORUM Tecnología S.L.', 'invoicing.series': 'KR' });
+    const saved = await save('facturacion', { 'invoicing.issuerNif': 'B12345674', 'invoicing.issuerName': 'KORUM Tecnología S.L.' });
     expect(saved.changed).toBe(2);
     // Quitar solo uno vuelve a rechazarse.
     expect((await rejection(save('facturacion', { 'invoicing.issuerName': '' }))).reason).toBe('INVOICING_PAIR');
+  });
+
+  it('el envío a la AEAT (decisiones 246 y 248) está apagado por defecto y no se enciende sin el emisor ni, con cobros de pruebas o reales, sin el certificado y su contraseña, que no se quitan mientras esté encendido', async () => {
+    await forgetIssuer();
+    expect(await getSetting(db, 'invoicing.verifactuSending')).toBe('OFF');
+    // Sin el NIF y la razón social no se emite ninguna factura: tampoco se envía.
+    expect((await rejection(save('facturacion', { 'invoicing.verifactuSending': 'ON' }))).reason).toBe('VERIFACTU_ISSUER_REQUIRED');
+    await save('facturacion', { 'invoicing.issuerNif': 'B12345674', 'invoicing.issuerName': 'KORUM Tecnología S.L.' });
+    // Con cobros de pruebas o reales hace falta el certificado de la sociedad; con el simulador, no.
+    const noCertificate = await rejection(save('facturacion', { 'invoicing.verifactuSending': 'ON' }, { runtime: REAL }));
+    expect(noCertificate.reason).toBe('VERIFACTU_CERT_REQUIRED');
+    expect(noCertificate.fields).toEqual(['invoicing.verifactuSending']);
+    expect(await getSetting(db, 'invoicing.verifactuSending')).toBe('OFF');
+    const actor = await verified();
+    // El certificado no deja ver su final en la consola (no identifica nada y el de una contraseña la descubriría a medias).
+    expect(await saveSecretValue(db, actor, { key: 'invoicing.aeatCertificate', value: TEST_CERTIFICATE_P12_BASE64 }, MOCK)).toEqual({ hint: null });
+    expect((await rejection(save('facturacion', { 'invoicing.verifactuSending': 'ON' }, { runtime: REAL }))).reason).toBe('VERIFACTU_CERT_REQUIRED');
+    expect(await saveSecretValue(db, actor, { key: 'invoicing.aeatCertificatePassword', value: 'una-contraseña-muy-larga-de-prueba' }, MOCK)).toEqual({ hint: null });
+    await save('facturacion', { 'invoicing.verifactuSending': 'ON' }, { runtime: REAL });
+    expect(await getSetting(db, 'invoicing.verifactuSending')).toBe('ON');
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'settings.setting.updated', targetId: 'invoicing.verifactuSending' }, orderBy: { id: 'desc' } });
+    expect(audit.metadataJson).toMatchObject({ newSetting: 'ON' });
+    // Encendido, el certificado no se quita con cobros de pruebas o reales (las facturas dejarían de llegar); con el simulador, sí.
+    expect((await rejection(removeSecretValue(db, actor, { key: 'invoicing.aeatCertificate' }, REAL))).reason).toBe('VERIFACTU_CERT_REQUIRED');
+    expect((await rejection(removeSecretValue(db, actor, { key: 'invoicing.aeatCertificatePassword' }, REAL))).reason).toBe('VERIFACTU_CERT_REQUIRED');
+    await removeSecretValue(db, actor, { key: 'invoicing.aeatCertificatePassword' }, MOCK);
+    expect(await db.platformSecret.findUnique({ where: { key: 'invoicing.aeatCertificatePassword' } })).toBeNull();
+    // Apagado vuelve a poder quitarse.
+    await save('facturacion', { 'invoicing.verifactuSending': 'OFF' }, { runtime: REAL });
+    await removeSecretValue(db, actor, { key: 'invoicing.aeatCertificate' }, REAL);
+    expect(await db.platformSecret.findUnique({ where: { key: 'invoicing.aeatCertificate' } })).toBeNull();
+    // Un certificado que no está en base64 no se guarda.
+    expect((await rejection(saveSecretValue(db, actor, { key: 'invoicing.aeatCertificate', value: 'esto no es un certificado '.repeat(10) }, MOCK))).reason).toBe('INVALID');
+  });
+
+  it('el NIF del emisor se guarda normalizado y, con cobros reales, emitida una factura para el entorno real de la AEAT, el envío ya no se apaga (decisión del promotor del 2026-12-12)', async () => {
+    const LIVE: SettingsRuntime = { ...MOCK, paycometMode: 'live' };
+    await forgetIssuer();
+    await save('facturacion', { 'invoicing.issuerNif': 'b-12345674', 'invoicing.issuerName': 'KORUM Tecnología S.L.' });
+    expect(await getSetting(db, 'invoicing.issuerNif')).toBe('B12345674');
+    expect((await db.platformSetting.findUniqueOrThrow({ where: { key: 'invoicing.issuerNif' } })).valueJson).toBe('B12345674');
+    const actor = await verified();
+    await saveSecretValue(db, actor, { key: 'invoicing.aeatCertificate', value: TEST_CERTIFICATE_P12_BASE64 }, MOCK);
+    // La contraseña del certificado se guarda tal cual, con sus espacios: un espacio al principio o al final forma parte de ella.
+    await saveSecretValue(db, actor, { key: 'invoicing.aeatCertificatePassword', value: ` ${TEST_CERTIFICATE_PASSWORD} ` }, MOCK);
+    expect(await getSecret(db, TEST_KEYRING, 'invoicing.aeatCertificatePassword')).toBe(` ${TEST_CERTIFICATE_PASSWORD} `);
+    await saveSecretValue(db, actor, { key: 'invoicing.aeatCertificatePassword', value: TEST_CERTIFICATE_PASSWORD }, MOCK);
+    // Sin ninguna factura para el entorno real, se enciende y se apaga con libertad.
+    await save('facturacion', { 'invoicing.verifactuSending': 'ON' }, { runtime: LIVE });
+    await save('facturacion', { 'invoicing.verifactuSending': 'OFF' }, { runtime: LIVE });
+    await save('facturacion', { 'invoicing.verifactuSending': 'ON' }, { runtime: LIVE });
+    const organization = await createOrganization(db);
+    await db.invoice.create({
+      data: { invoiceNumber: uniqueId('FAC-REAL'), organizationId: organization.id, issuerTaxId: 'B12345674', issuerName: 'KORUM Tecnología S.L.', recipientName: organization.name, concept: 'Liquidación', baseAmountCents: 372, taxAmountCents: 78, totalAmountCents: 450, verifactuHash: 'A'.repeat(48) + Date.now().toString(16).toUpperCase().padStart(16, '0'), verifactuEnvironment: 'PRODUCTION', verifactuQrUrl: 'https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR', verifactuStatus: 'ACCEPTED' }
+    });
+    const off = await rejection(save('facturacion', { 'invoicing.verifactuSending': 'OFF' }, { runtime: LIVE }));
+    expect(off.reason).toBe('VERIFACTU_CANNOT_TURN_OFF');
+    expect(off.fields).toEqual(['invoicing.verifactuSending']);
+    expect(await getSetting(db, 'invoicing.verifactuSending')).toBe('ON');
+    // Con cobros de pruebas o simulados, sí: el entorno real no se toca.
+    await save('facturacion', { 'invoicing.verifactuSending': 'OFF' }, { runtime: REAL });
+    expect(await getSetting(db, 'invoicing.verifactuSending')).toBe('OFF');
+    await db.platformSecret.deleteMany({ where: { key: { in: ['invoicing.aeatCertificate', 'invoicing.aeatCertificatePassword'] } } });
+    await forgetIssuer();
+  });
+
+  it('con el NIF de respaldo escrito con guion, guardar el bloque sin tocarlo no lo copia a la consola; el certificado partido en líneas se guarda entero y una contraseña de respaldo de solo espacios cuenta como puesta', async () => {
+    await forgetIssuer();
+    const runtime: SettingsRuntime = { ...MOCK, fallbacks: { VERIFACTU_ISSUER_NIF: 'B-12345674', VERIFACTU_ISSUER_NAME: 'KORUM Tecnología S.L.' } };
+    const result = await save('facturacion', { 'invoicing.issuerNif': 'B-12345674', 'invoicing.issuerName': 'KORUM Tecnología S.L.' }, { runtime });
+    expect(result.changed).toBe(0);
+    expect(await db.platformSetting.count({ where: { key: { in: ['invoicing.issuerNif', 'invoicing.issuerName'] } } })).toBe(0);
+    // Un base64 partido en líneas (como lo dan `base64` o `certutil -encode`) se guarda sin los saltos, igual que se lee de la variable de respaldo.
+    const wrapped = (TEST_CERTIFICATE_P12_BASE64.match(/.{1,76}/g) ?? []).join('\r\n');
+    expect(wrapped).toContain('\n');
+    await saveSecretValue(db, await verified(), { key: 'invoicing.aeatCertificate', value: wrapped }, MOCK);
+    expect(await getSecret(db, TEST_KEYRING, 'invoicing.aeatCertificate')).toBe(TEST_CERTIFICATE_P12_BASE64);
+    // Quien lee la contraseña y quien dice si está puesta usan la misma regla: una de solo espacios es una contraseña.
+    await db.platformSecret.deleteMany({ where: { key: 'invoicing.aeatCertificatePassword' } });
+    invalidateSettingsCache();
+    const spaces = { VERIFACTU_CERT_PASSWORD: '   ' };
+    expect(await getSecret(db, TEST_KEYRING, 'invoicing.aeatCertificatePassword', spaces)).toBe('   ');
+    expect(await describeSecrets(db, ['invoicing.aeatCertificatePassword'], spaces)).toEqual([expect.objectContaining({ configured: true, usesEnvFallback: true })]);
+    await db.platformSecret.deleteMany({ where: { key: { in: ['invoicing.aeatCertificate', 'invoicing.aeatCertificatePassword'] } } });
+    invalidateSettingsCache();
   });
 
   it('el monedero con saldo exige proveedor, su clave, la confirmación expresa y, para salir, que no haya saldos de familias', async () => {
@@ -627,6 +720,19 @@ describe('QA-A05 · probar la conexión', () => {
     await save('facturacion', { 'invoicing.issuerNif': 'B12345674', 'invoicing.issuerName': 'KORUM Tecnología S.L.' });
     expect(await testConnection(db, actor, 'invoicing', runtime)).toEqual({ status: 'SIMULATED' });
     await expect(testConnection(db, actor, 'otro', runtime)).rejects.toBeInstanceOf(SettingsRejectedError);
+  });
+
+  it('Veri*factu con cobros de pruebas: pide el certificado y su contraseña y comprueba que se abre con ella, sin llamar a la AEAT', async () => {
+    const actor = await verified();
+    await save('facturacion', { 'invoicing.issuerNif': 'B12345674', 'invoicing.issuerName': 'KORUM Tecnología S.L.' });
+    expect(await testConnection(db, actor, 'invoicing', REAL)).toEqual({ status: 'NOT_CONFIGURED', missing: ['invoicing.aeatCertificate', 'invoicing.aeatCertificatePassword'] });
+    await saveSecretValue(db, actor, { key: 'invoicing.aeatCertificate', value: TEST_CERTIFICATE_P12_BASE64 }, MOCK);
+    await saveSecretValue(db, actor, { key: 'invoicing.aeatCertificatePassword', value: 'no-es-la-contraseña' }, MOCK);
+    expect(await testConnection(db, actor, 'invoicing', REAL)).toEqual({ status: 'FAILED', code: 'CERTIFICATE' });
+    await saveSecretValue(db, actor, { key: 'invoicing.aeatCertificatePassword', value: TEST_CERTIFICATE_PASSWORD }, MOCK);
+    expect(await testConnection(db, actor, 'invoicing', REAL)).toEqual({ status: 'OK' });
+    const audits = await db.auditLog.findMany({ where: { action: 'settings.connection_tested', targetId: 'invoicing' } });
+    expect(JSON.stringify(audits)).not.toContain(TEST_CERTIFICATE_PASSWORD);
   });
 
   it('con cobros de pruebas dice qué falta sin llamar a Paycomet, y con todo puesto distingue OK, rechazo con su código y corte de red; la respuesta del proveedor no se copia', async () => {

@@ -76,10 +76,9 @@ const FIELDS: Record<string, SettingFieldView> = {
   'email.fromAddress': field('hola@korum.test', 1),
   'email.fromName': field('KORUM', 0, 'default'),
   'email.replyTo': field(null, 0, 'none'),
-  'invoicing.provider': field(null, 0, 'none'),
   'invoicing.issuerNif': field(null, 0, 'none'),
   'invoicing.issuerName': field(null, 0, 'none'),
-  'invoicing.series': field(null, 0, 'none'),
+  'invoicing.verifactuSending': field('OFF', 0, 'default'),
   'hucha.mode': field('PLEDGE', 0, 'default'),
   'hucha.walletProvider': field(null, 0, 'none'),
   'seo.aiCrawlers': field(null, 0, 'none'),
@@ -92,7 +91,8 @@ const SECRETS: Record<string, SecretSummary> = {
   'paycomet.apiKey': secret('paycomet.apiKey', { configured: true, hint: 'ZZZZ', updatedAt: new Date('2026-11-12T10:30:00Z') }),
   'paycomet.webhookSecret': secret('paycomet.webhookSecret', { configured: true, usesEnvFallback: true }),
   'email.apiKey': secret('email.apiKey'),
-  'invoicing.apiKey': secret('invoicing.apiKey'),
+  'invoicing.aeatCertificate': secret('invoicing.aeatCertificate'),
+  'invoicing.aeatCertificatePassword': secret('invoicing.aeatCertificatePassword'),
   'hucha.walletApiKey': secret('hucha.walletApiKey'),
   'seo.indexNowKey': secret('seo.indexNowKey')
 };
@@ -218,6 +218,29 @@ describe('QA-A05 · cobros, email, facturación y Mi Hucha', () => {
     expect(warning.textContent).toMatch(/Falta uno de los dos datos/);
     await user.type(screen.getByLabelText('Razón social del emisor'), 'KORUM Tecnología S.L.');
     expect(warning.textContent).toMatch(/NIF y razón social completos/);
+  });
+
+  it('Veri*factu (Sprint 5.23): el interruptor del envío a la AEAT sale apagado y el certificado se elige como archivo, se comprueba su tamaño y se guarda en base64', async () => {
+    const user = userEvent.setup();
+    renderAll(<InvoicingSettings fields={FIELDS} secrets={SECRETS} />);
+    const sending = screen.getByLabelText('Envío de las facturas a la AEAT (Veri*factu)') as HTMLSelectElement;
+    expect(sending.value).toBe('OFF');
+    expect([...sending.options].map((option) => option.value)).toEqual(['OFF', 'ON']);
+    const input = screen.getByTestId('secret-file-invoicing.aeatCertificate') as HTMLInputElement;
+    expect(input.type).toBe('file');
+    expect(input).toHaveAccessibleName('Certificado electrónico de la sociedad (.p12 o .pfx)');
+    const note = screen.getByTestId('secret-file-note-invoicing.aeatCertificate');
+    // Un archivo demasiado grande no puede ser un certificado: se avisa y no se guarda nada.
+    await user.upload(input, new File([new Uint8Array(20_000)], 'enorme.p12', { type: 'application/x-pkcs12' }));
+    await waitFor(() => expect(note.textContent).toMatch(/no puede ser un certificado/));
+    await user.click(screen.getByTestId('secret-save-invoicing.aeatCertificate'));
+    expect(actions.saveSecretAction).not.toHaveBeenCalled();
+    await user.upload(input, new File([new Uint8Array([0x30, 0x82, 0x04, 0x8c, 0xff])], 'sociedad.p12', { type: 'application/x-pkcs12' }));
+    await waitFor(() => expect(note.textContent).toMatch(/Archivo elegido: sociedad\.p12/));
+    await user.click(screen.getByTestId('secret-save-invoicing.aeatCertificate'));
+    await waitFor(() => expect(actions.saveSecretAction).toHaveBeenCalledWith({ key: 'invoicing.aeatCertificate', value: 'MIIEjP8=' }));
+    // La contraseña sigue siendo un campo de texto oculto.
+    expect((screen.getByLabelText('Contraseña del certificado') as HTMLInputElement).type).toBe('password');
   });
 
   it('Mi Hucha: la confirmación del monedero con saldo solo aparece al pasar a ese modo y sin ella no se envía; con ella se manda expresa', async () => {

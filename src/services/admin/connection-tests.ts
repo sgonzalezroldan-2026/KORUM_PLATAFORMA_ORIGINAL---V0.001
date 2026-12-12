@@ -11,6 +11,7 @@ import { resolveEmailSender } from '@/services/email/provider-factory';
 import { PaycometAdapter } from '@/services/payments/paycomet.adapter';
 import { PaymentProviderError } from '@/services/payments/payment-provider';
 import { PaymentConfigurationError, resolvePaycometCredentials } from '@/services/payments/provider-factory';
+import { certificateOpens } from '@/services/invoicing/verifactu/verifactu-config';
 import { getSecret, getSetting, InvalidSettingError } from '@/services/settings/settings.service';
 import { DecryptionError } from '@/core/security/crypto';
 import { auditConnectionTest, SettingsRejectedError } from './platform-settings.service';
@@ -23,7 +24,8 @@ import type { SettingsRuntime } from './settings-runtime';
  * - Con cobros simulados (`PAYCOMET_MODE=mock`) no se llama a nadie: el simulador no tiene credenciales que comprobar (`SIMULATED`).
  * - Hay un tope de 10 pruebas cada 10 minutos por persona: cada una gasta una llamada con las credenciales de la plataforma.
  * - El resultado solo dice **qué falta** o **el código** que devolvió el proveedor, nunca su respuesta, y queda en la auditoría sin credenciales.
- * - Veri*factu aún no tiene proveedor real (Sprint 4.2b): solo se comprueba que los datos del emisor están completos.
+ * - Veri*factu (Sprint 5.23): se comprueban los datos del emisor y, fuera del simulador, que el certificado de la sociedad se abre con su contraseña. No se llama a la AEAT
+ *   (cada llamada registraría o consultaría facturas): la conexión se comprueba con el primer envío y, si falla, la consola lo avisa.
  */
 
 export const CONNECTION_TARGETS = ['paycomet', 'email', 'invoicing'] as const;
@@ -91,14 +93,24 @@ async function testEmail(db: Db, runtime: SettingsRuntime): Promise<ConnectionRe
 
 async function testInvoicing(db: Db, runtime: SettingsRuntime): Promise<ConnectionResult> {
   const missing: string[] = [];
+  let certificate: string | undefined;
+  let password: string | undefined;
   try {
     if (!(await getSetting(db, 'invoicing.issuerNif', runtime.fallbacks))) missing.push('invoicing.issuerNif');
     if (!(await getSetting(db, 'invoicing.issuerName', runtime.fallbacks))) missing.push('invoicing.issuerName');
+    if (runtime.paycometMode !== 'mock') {
+      certificate = await getSecret(db, runtime.keyring, 'invoicing.aeatCertificate', runtime.fallbacks);
+      password = await getSecret(db, runtime.keyring, 'invoicing.aeatCertificatePassword', runtime.fallbacks);
+      if (!certificate) missing.push('invoicing.aeatCertificate');
+      if (!password) missing.push('invoicing.aeatCertificatePassword');
+    }
   } catch (error) {
-    if (error instanceof InvalidSettingError) return { status: 'FAILED', code: 'CONFIG' };
+    if (error instanceof InvalidSettingError || error instanceof DecryptionError) return { status: 'FAILED', code: 'CONFIG' };
     throw error;
   }
-  return missing.length > 0 ? { status: 'NOT_CONFIGURED', missing } : { status: 'SIMULATED' };
+  if (missing.length > 0) return { status: 'NOT_CONFIGURED', missing };
+  if (!certificate || !password) return { status: 'SIMULATED' };
+  return certificateOpens(certificate, password) ? { status: 'OK' } : { status: 'FAILED', code: 'CERTIFICATE' };
 }
 
 export async function testConnection(db: Db, actor: VerifiedSuperadminActor, rawTarget: unknown, runtime: SettingsRuntime, meta?: RequestMeta, now: Date = new Date()): Promise<ConnectionResult> {

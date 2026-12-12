@@ -26,7 +26,8 @@ import { invalidateSettingsCache } from '@/services/settings/settings.service';
 import { claimVoucherRefund } from '@/services/ticketing/voucher-refund.service';
 import { changeVoucherDates } from '@/services/ticketing/voucher-sale.service';
 import { acceptedTermsFor } from './payment-terms';
-import { cifSequence, ensureCompanyAddress, INVOICING, ISSUER_NAME, ISSUER_NIF, QR_SECRET, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
+import { VERIFACTU_QR_TEST_BASE_URL } from '@/core/tax/verifactu/huella';
+import { cifSequence, ensureCompanyAddress, INVOICING, ISSUER_NAME, ISSUER_NIF, QR_SECRET, registerPendingInSimulator, restoreSettings, setIssuer, setVerifactuSending, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
@@ -182,7 +183,7 @@ describe('QA-FIS11 · la factura simplificada sale con el cobro', () => {
       invoiceType: 'F2', series: 'FS', organizationId: organization.id, contributionId: ticket.id, payoutId: null, sponsorId: null, rectifiesInvoiceId: null,
       baseAmountCents: 45, taxRateBps: 2_100, taxAmountCents: 10, totalAmountCents: 55,
       recipientName: null, recipientTaxIdEnc: null, recipientAddress: null,
-      issuerTaxId: ISSUER_NIF, issuerName: ISSUER_NAME, issuerAddress: companyAddress, verifactuStatus: 'PENDING'
+      issuerTaxId: ISSUER_NIF, issuerName: ISSUER_NAME, issuerAddress: companyAddress, verifactuStatus: 'NOT_SUBMITTED', verifactuEnvironment: null, verifactuQrUrl: null
     });
     expect(f2.invoiceNumber).toMatch(/^FS-\d{4}-\d{4}$/);
     expect(f2.concept).toBe('Gastos de gestión digital · Festival de primavera');
@@ -496,6 +497,42 @@ describe('QA-FIS11 · emisiones a la vez', () => {
     expect(chain.brokenLinks.filter((number) => numbers.includes(number))).toEqual([]);
     expect(chain.wrongHashes.filter((number) => numbers.includes(number))).toEqual([]);
     expect(chain.wrongLines.filter((number) => numbers.includes(number))).toEqual([]);
+  });
+});
+
+describe('QA-FIS15 · con el envío a la AEAT encendido, lo registrado es lo del libro (Sprint 5.23)', () => {
+  it('una entrada y su devolución: la F2 y su R5 quedan registradas (simulador de la AEAT) con la base y la cuota del libro; la R5, por diferencias, rectifica la F2', async () => {
+    await setVerifactuSending(db, true);
+    // El NIF tecleado en la consola en minúsculas y con guion se guarda y se lee normalizado: es el que llevan la huella, el QR y el registro.
+    await db.platformSetting.update({ where: { key: 'invoicing.issuerNif' }, data: { valueJson: `${ISSUER_NIF.slice(0, 1).toLowerCase()}-${ISSUER_NIF.slice(1)}` } });
+    invalidateSettingsCache();
+    try {
+      const { organization, initiative } = await event('Concierto de invierno');
+      const ticket = await boughtTicket(organization.id, initiative.id);
+      await db.initiative.update({ where: { id: initiative.id }, data: { status: 'REFUNDING' } });
+      expect(await refundContribution(db, mock, ticket.id, '10.0.0.1')).toMatchObject({ refunded: true });
+      const [f2, r5] = await invoicesOf(ticket.id);
+      for (const invoice of [f2!, r5!]) {
+        expect(invoice).toMatchObject({ verifactuStatus: 'PENDING', verifactuEnvironment: 'TEST' });
+        expect(invoice.verifactuQrUrl!.startsWith(`${VERIFACTU_QR_TEST_BASE_URL}?nif=${ISSUER_NIF}&numserie=${invoice.invoiceNumber}&`)).toBe(true);
+      }
+
+      const simulator = await registerPendingInSimulator(db);
+      const after = await invoicesOf(ticket.id);
+      expect(after.map((invoice) => invoice.verifactuStatus)).toEqual(['ACCEPTED', 'ACCEPTED']);
+      // Lo registrado de cada una es su importe y su cuota, y entre las dos suman lo que el libro reconoce hoy de la compra: nada.
+      expect(simulator.records.get(`${ISSUER_NIF}|${f2!.invoiceNumber}`)).toMatchObject({ state: 'Correcto', amountTotal: '0.55', taxTotal: '0.10' });
+      expect(simulator.records.get(`${ISSUER_NIF}|${r5!.invoiceNumber}`)).toMatchObject({ state: 'Correcto', amountTotal: '-0.55', taxTotal: '-0.10' });
+      expect(await purchaseInvoiceBalance(db, ticket.id)).toEqual({ ledger: { baseCents: 0, vatCents: 0 }, invoiced: { baseCents: 0, vatCents: 0 } });
+      const r5Xml = simulator.received.find((entry) => entry.operation === 'REGISTER' && entry.xml.includes(`<sum1:NumSerieFactura>${r5!.invoiceNumber}</sum1:NumSerieFactura>`))!.xml;
+      expect(r5Xml).toContain('<sum1:TipoFactura>R5</sum1:TipoFactura>');
+      expect(r5Xml).toContain('<sum1:TipoRectificativa>I</sum1:TipoRectificativa>');
+      expect(r5Xml).toMatch(new RegExp(`<sum1:FacturasRectificadas>[\\s\\S]*<sum1:NumSerieFactura>${f2!.invoiceNumber}</sum1:NumSerieFactura>[\\s\\S]*</sum1:FacturasRectificadas>`));
+      expect([f2!.issuerTaxId, r5!.issuerTaxId]).toEqual([ISSUER_NIF, ISSUER_NIF]);
+    } finally {
+      await setVerifactuSending(db, false);
+      await setIssuer(db, true);
+    }
   });
 });
 

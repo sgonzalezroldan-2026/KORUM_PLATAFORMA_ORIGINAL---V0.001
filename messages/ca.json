@@ -2120,7 +2120,12 @@
       "rectified": "Rectificada per devolucions",
       "note": "L’emet {issuer} (NIF {taxId}) pel seu servei de gestió. El preu de les entrades o dels vals, o l’aportació, el rep l’entitat i no forma part de la factura.",
       "pending": "La teva factura simplificada s’està preparant: la tindràs en aquest mateix enllaç tan bon punt estigui llesta.",
-      "download": "Descarregar la factura en PDF"
+      "download": "Descarregar la factura en PDF",
+      "qrTitle": "QR tributario:",
+      "verifactu": "Factura verificable en la sede electrónica de la AEAT",
+      "qrAttached": "El QR tributari de la factura va adjunt a aquest correu com a imatge.",
+      "verify": "Comprovar la factura a l’AEAT",
+      "verifyTest": "Comprovar la factura a l’entorn de proves de l’AEAT"
     }
   },
   "nav": {
@@ -6520,7 +6525,7 @@
       "SPLIT_WINDOW_EXPIRING": "Venç la finestra de repartiment de 90 dies",
       "RECONCILIATION_MISMATCH": "Desquadrament a la conciliació amb Paycomet",
       "CHARGEBACK_UNCONFIRMED": "Retrocessió sense confirmar",
-      "INVOICE_STUCK": "Factura pendent a Veri*factu",
+      "INVOICE_STUCK": "Factura sense resposta de l’AEAT (Veri*factu)",
       "SPONSOR_RENEWAL_DUE": "Renovació de patrocini pendent",
       "CREDIT_POOL_EXPIRED": "Bossa de patrocini vençuda",
       "MONTHLY_TOPUP_DUE": "Cobraments mensuals de la Guardiola sense confirmar",
@@ -6549,7 +6554,10 @@
       "KORUM_PAYMENT_CHARGEBACK": "Retrocessió d’una aportació voluntària o del pagament d’un servei: KORUM ha desfet el seu ingrés",
       "CHARGEBACK_REVIEW_RETURN_PENDING": "Transferència pendent a una entitat després de revisar una retrocessió a favor seu",
       "EXIT_WAITING": "Una baixa fa dies que espera sense deute ni retrocessions obertes",
-      "REFUND_NOTICE_REPEATED": "Avís de devolució repetit: PAYCOMET ha avisat una altra vegada d’una devolució ja assentada"
+      "REFUND_NOTICE_REPEATED": "Avís de devolució repetit: PAYCOMET ha avisat una altra vegada d’una devolució ja assentada",
+      "VERIFACTU_SUBMISSION_FAILING": "L’enviament de factures a l’AEAT falla",
+      "VERIFACTU_RECORD_REJECTED": "L’AEAT no ha acceptat el registre d’una factura",
+      "VERIFACTU_RECORD_WITH_ERRORS": "L’AEAT ha registrat una factura amb errors"
     },
     "fundsTitle": "{count, plural, =0 {Fons d’activitats} one {Fons d’activitats · # entitat} other {Fons d’activitats · # entitats}}",
     "fundsNone": "Cap entitat no té diners al seu Fons d’activitats.",
@@ -6773,12 +6781,12 @@
         },
         "invoice": {
           "summary": "Resol aquesta factura a mà",
-          "legend": "Pregunta al proveïdor de Veri*factu què ha passat amb aquesta factura i explica-ho aquí.",
-          "retry": "El proveïdor no la té: tornar-la a enviar",
-          "accepted": "El proveïdor la té i l’ha acceptada",
-          "acceptedWithErrors": "El proveïdor la té i l’ha acceptada amb errors",
-          "rejected": "El proveïdor la té i l’ha rebutjada",
-          "reference": "Referència del proveïdor (opcional)"
+          "legend": "Comprova a la seu electrònica de l’AEAT si aquesta factura hi consta i explica-ho aquí.",
+          "retry": "No consta a l’AEAT: tornar-la a enviar",
+          "accepted": "Consta a l’AEAT com a correcta",
+          "acceptedWithErrors": "Consta a l’AEAT, acceptada amb errors",
+          "rejected": "L’AEAT la va rebutjar",
+          "reference": "Codi segur de verificació (CSV) de l’enviament (opcional)"
         }
       },
       "resolved": "Alerta marcada com a resolta.",
@@ -6972,6 +6980,51 @@
       "exitWaiting": {
         "explain": "Una baixa sense res en marxa, o amb els 30 dies de descàrrega ja passats, fa més de 7 dies que espera sense cap deute ni retrocessió que ho expliqui. El motiu és a «Suspensió i tancament» de la seva fitxa 360º. L’alerta es tanca sola quan deixa d’esperar.",
         "open": "Veure la baixa a la fitxa de l’entitat"
+      },
+      "verifactu": {
+        "environment": {
+          "TEST": "Entorn de proves de l’AEAT.",
+          "PRODUCTION": "Entorn real de l’AEAT."
+        },
+        "failing": {
+          "CONFIGURATION": "{pending, plural, =0 {No hi ha factures esperant, però} one {Hi ha # factura esperant i} other {Hi ha # factures esperant i}} falta o no es pot usar: {missing}.",
+          "OUTAGE": "L’AEAT no atén els enviaments ({failures, plural, one {# intent fallit} other {# intents fallits}} seguits). {pending, plural, =0 {No queda cap factura esperant.} one {# factura espera i es torna a intentar sola.} other {# factures esperen i es tornen a intentar soles.}}",
+          "ENVELOPE": "L’AEAT ha rebutjat l’enviament sencer (capçalera, certificat o format) i no ha registrat cap factura. {pending, plural, =0 {No queda cap factura esperant.} one {# factura espera.} other {# factures esperen.}}"
+        },
+        "code": "Codi de l’AEAT {code}: {text}",
+        "codeOnly": "Codi de l’AEAT {code}.",
+        "nextAttempt": "Proper intent: {date}.",
+        "failingExplain": "Es tanca sola amb el primer enviament que l’AEAT atengui; si la tanques abans, es torna a obrir si la fallada continua.",
+        "recordRejected": "Factura {number}: l’AEAT no n’ha acceptat el registre.",
+        "recordWithErrors": "Factura {number}: l’AEAT l’ha registrada, però avisa d’un error.",
+        "localTitle": "KORUM no ha enviat una factura a l’AEAT",
+        "local": "Factura {number}: la plataforma no l’ha enviada a l’AEAT. Motiu: {text}.",
+        "rejectedExplain": "La factura ja està emesa i els seus diners no canvien; el que falta és el seu registre a l’AEAT. Tornar-lo a enviar corregit encara no es pot fer des de la consola: anota-ho i tanca l’alerta.",
+        "withErrorsExplain": "La factura consta a l’AEAT. Corregir l’error encara no es pot fer des de la consola: anota-ho i tanca l’alerta.",
+        "localExplain": "La factura ja està emesa i els seus diners no canvien; no s’ha enviat a l’AEAT. Enviar-la corregida encara no es pot fer des de la consola: anota-ho i tanca l’alerta.",
+        "openSettings": "Obrir la facturació a la configuració",
+        "http": "L’AEAT ha respost amb el codi HTTP {status}, sense cap missatge seu.",
+        "technical": "Detall tècnic: {text}.",
+        "previousKeys": "la clau de xifratge anterior (variable ENCRYPTION_PREVIOUS_KEYS del servidor), per llegir el NIF d’algun destinatari",
+        "problems": {
+          "ISSUER_TAX_ID": "el NIF de l’emissor no és vàlid",
+          "ISSUER_NAME": "falta la raó social de l’emissor",
+          "INVOICE_NUMBER": "el número de factura és buit o passa de 60 caràcters",
+          "ISSUE_DATE": "la data d’expedició està mal formada",
+          "HASH_FORMAT": "l’empremta està mal formada",
+          "PREVIOUS_ISSUER": "la factura anterior de la cadena no té un NIF emissor vàlid",
+          "AMOUNT_FORMAT": "els imports estan mal formats",
+          "AMOUNTS_NOT_HASHED": "els imports no són els de l’empremta",
+          "RECIPIENT": "el destinatari no té nom o el seu NIF no és vàlid",
+          "SIMPLIFIED_WITH_RECIPIENT": "una factura simplificada no porta destinatari",
+          "RECTIFIED_MISSING": "la rectificativa no identifica la factura que corregeix",
+          "RECTIFIED_ISSUER": "la factura rectificada no té un NIF emissor vàlid",
+          "NO_LINES": "no té línies",
+          "LINE_WITHOUT_RATE": "una línia no té tipus d’IVA",
+          "BREAKDOWN_TOTALS": "el desglossament no suma els totals",
+          "PREVIOUS_NOT_FOUND": "no es troba la factura anterior de la cadena",
+          "HASH_MISMATCH": "la seva empremta ja no surt de les seves dades: es va canviar fora de KORUM"
+        }
       }
     },
     "jobs": {
@@ -7004,7 +7057,7 @@
         "OUTBOX_DISPATCH": "Enviament de correus",
         "QUOTA_RENEWAL": "Renovació anual de quotes",
         "TICKET_HOLD_RELEASE": "Alliberament de places reservades",
-        "INVOICE_SUBMIT": "Enviament de factures a Veri*factu",
+        "INVOICE_SUBMIT": "Enviament de factures a l’AEAT (Veri*factu)",
         "OPS_HOUSEKEEPING": "Neteja interna",
         "SUPPORTER_BROADCAST": "Avisos a qui ha aportat",
         "ENTITY_LIFECYCLE": "Baixes i suspensions d’entitats"
@@ -7501,11 +7554,11 @@
         "add": "Crea la categoria"
       },
       "invoices": {
-        "title": "Factures Veri*factu de l’entitat",
+        "title": "Factures de l’entitat (Veri*factu)",
         "hint": "Les 100 més recents. Només lectura.",
         "none": "Encara no hi ha factures d’aquesta entitat.",
         "region": "Factures de l’entitat",
-        "caption": "Factures de l’entitat amb el seu import i el seu estat davant del proveïdor de Veri*factu",
+        "caption": "Factures de l’entitat amb el seu import i el seu estat davant de l’AEAT",
         "number": "Número",
         "date": "Data",
         "concept": "Concepte",
@@ -7513,11 +7566,12 @@
         "status": "Estat",
         "rectification": "Rectificativa",
         "state": {
-          "PENDING": "Pendent d’enviament",
-          "SENT": "Enviada, sense resposta",
-          "ACCEPTED": "Acceptada",
-          "ACCEPTED_WITH_ERRORS": "Acceptada amb errors",
-          "REJECTED": "Rebutjada"
+          "NOT_SUBMITTED": "Sense enviar (enviament a l’AEAT apagat)",
+          "PENDING": "Esperant el seu enviament a l’AEAT",
+          "SENT": "Enviada, sense resposta de l’AEAT",
+          "ACCEPTED": "Registrada a l’AEAT",
+          "ACCEPTED_WITH_ERRORS": "Registrada a l’AEAT amb errors",
+          "REJECTED": "Rebutjada per l’AEAT"
         },
         "download": "Descarregar la factura {number} en PDF",
         "simplified": "Simplificada",
@@ -8298,7 +8352,7 @@
         },
         "facturacion": {
           "title": "Facturació Veri*factu",
-          "hint": "Dades de l’emissor de les factures de KORUM. Sense elles no s’emet cap factura."
+          "hint": "Dades de l’emissor de les factures de KORUM i el seu enviament a l’AEAT. Sense el NIF i la raó social no s’emet cap factura."
         },
         "hucha": {
           "title": "Guardiola",
@@ -8374,7 +8428,10 @@
         "URGENT_NOT_ONLY_PROVIDERS": "Un canvi urgent només pot tocar la llista de proveïdors (annex III). Si canvia res més, publica’l sense marcar-lo com a urgent: s’aplicarà al cap de 30 dies.",
         "IMPORTANT_NOT_ALLOWED": "Només la política de privacitat admet un canvi important, i només en una versió que en substitueix una altra ja publicada.",
         "HUCHA_TERMS_REQUIRED": "Publica abans les condicions de l’aportació mensual (Textos legals): sense elles ningú no es podria donar d’alta.",
-        "HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED": "Hi ha aportacions mensuals vives: marca la confirmació que es cancel·laran totes."
+        "HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED": "Hi ha aportacions mensuals vives: marca la confirmació que es cancel·laran totes.",
+        "VERIFACTU_ISSUER_REQUIRED": "Per enviar les factures a l’AEAT calen abans el NIF i la raó social de l’emissor.",
+        "VERIFACTU_CERT_REQUIRED": "Amb cobraments de proves o reals, l’enviament a l’AEAT necessita el certificat de la societat i la seva contrasenya: desa’ls abans d’encendre’l. Mentre estigui encès no es poden treure.",
+        "VERIFACTU_CANNOT_TURN_OFF": "Amb cobraments reals i ja emesa una factura per a l’AEAT, l’enviament no es pot apagar: KORUM declara a Hisenda que envia totes les seves factures. Si l’AEAT no atén, les factures esperen i surten soles."
       },
       "fields": {
         "paycomet_merchantCode": {
@@ -8412,10 +8469,6 @@
           "label": "Respondre a (opcional)",
           "help": "Adreça a la qual arriben les respostes, si és diferent del remitent."
         },
-        "invoicing_provider": {
-          "label": "Proveïdor de facturació",
-          "help": "Nom del proveïdor homologat de Veri*factu. Encara no hi ha connexió amb un de real: es desa per quan es contracti."
-        },
         "invoicing_issuerNif": {
           "label": "NIF o CIF de l’emissor",
           "help": "Es valida amb el seu dígit de control. Va junt amb la raó social."
@@ -8424,9 +8477,13 @@
           "label": "Raó social de l’emissor",
           "help": "Tal com ha d’aparèixer a les factures."
         },
-        "invoicing_series": {
-          "label": "Sèrie de les factures",
-          "help": "Majúscules i xifres, fins a 10 caràcters (per exemple KR). Encara no s’usa: avui les factures porten sèries fixes; s’aplicarà amb el proveïdor real."
+        "invoicing_verifactuSending": {
+          "label": "Enviament de les factures a l’AEAT (Veri*factu)",
+          "help": "Apagat per defecte. Encès, cada factura nova s’envia a l’AEAT en emetre’s i porta el seu codi QR; les ja emeses amb l’enviament apagat no s’envien. Amb cobraments simulats s’envia a un simulador de l’AEAT dins del servidor; amb cobraments de proves, a l’entorn de proves de l’AEAT; amb cobraments reals, al real. Amb cobraments reals, un cop emesa la primera factura per a l’AEAT ja no es pot apagar.",
+          "options": {
+            "OFF": "Apagat: les factures no s’envien a l’AEAT",
+            "ON": "Encès: cada factura nova s’envia a l’AEAT"
+          }
         },
         "hucha_mode": {
           "label": "Mode de la Guardiola",
@@ -8471,9 +8528,13 @@
           "label": "Clau de l’API de Brevo",
           "help": "Amb ella s’envien els correus."
         },
-        "invoicing_apiKey": {
-          "label": "Clau del proveïdor de facturació",
-          "help": "Per registrar les factures a Veri*factu."
+        "invoicing_aeatCertificate": {
+          "label": "Certificat electrònic de la societat (.p12 o .pfx)",
+          "help": "El certificat de la societat que emet les factures (o del seu representant), el que s’usa a la seu electrònica de l’AEAT. Es desa xifrat i només serveix per enviar les factures. Amb cobraments simulats no cal."
+        },
+        "invoicing_aeatCertificatePassword": {
+          "label": "Contrasenya del certificat",
+          "help": "La que protegeix el fitxer del certificat. Es desa xifrada."
         },
         "hucha_walletApiKey": {
           "label": "Clau de l’entitat que custodia el saldo",
@@ -8492,6 +8553,8 @@
       },
       "secretNewPlaceholder": "Escriu la clau per desar-la",
       "secretReplacePlaceholder": "Escriu una clau nova per substituir-la",
+      "secretFileInvalid": "Aquest fitxer no pot ser un certificat: és buit o passa de {max} KB. Tria el fitxer .p12 o .pfx de la societat.",
+      "secretFileChosen": "Fitxer triat: {name}. Prem «Desar la clau» per desar-lo xifrat.",
       "secretSave": "Desar la clau",
       "secretSaved": "Clau desada.",
       "secretRemove": "Treure la clau",
@@ -8504,13 +8567,15 @@
       "testHint": "Comprova el que ja està desat; no envia diners ni missatges.",
       "test": {
         "OK": "Connexió correcta: el proveïdor ha acceptat les credencials.",
+        "OK_invoicing": "Les dades de l’emissor estan completes i el certificat s’obre amb la seva contrasenya. La connexió amb l’AEAT es comprova amb el primer enviament: si falla, la consola ho avisa.",
         "SIMULATED_paycomet": "Els cobraments estan en mode simulador: no es crida Paycomet, així que no hi ha res a provar.",
         "SIMULATED_email": "Els cobraments estan en mode simulador: els correus es queden a la vista prèvia local i no es crida Brevo.",
-        "SIMULATED_invoicing": "Les dades de l’emissor estan completes. Encara no hi ha connexió amb un proveïdor real de Veri*factu: de moment només s’emet amb el simulador.",
+        "SIMULATED_invoicing": "Les dades de l’emissor estan completes. Els cobraments estan en mode simulador: les factures s’envien a un simulador de l’AEAT dins del servidor, sense certificat.",
         "NOT_CONFIGURED": "Falta per configurar: {missing}.",
         "RATE_LIMITED": "Massa proves seguides. Espera uns minuts.",
         "FAILED": "El proveïdor no ha acceptat la connexió (codi {code}). Revisa les credencials.",
         "CONFIG": "Hi ha una configuració o una clau desades que no es poden llegir. Torna a desar-les i prova de nou.",
+        "CERTIFICATE": "El certificat desat no s’obre amb la seva contrasenya. Torna a pujar el fitxer .p12 o .pfx i escriu-ne la contrasenya.",
         "NETWORK": "No s’ha pogut contactar amb el proveïdor (tall de xarxa o temps esgotat). Torna-ho a provar d’aquí a uns minuts."
       },
       "payments": {
@@ -10446,8 +10511,11 @@
         "base": "Base imposable",
         "vat": "IVA ({rate} %)",
         "total": "Total de la factura",
-        "verifactu": "Factura registrada per a la seva verificació (Veri*factu)",
+        "qrTitle": "QR tributario:",
+        "qrLabel": "Codi QR per comprovar aquesta factura a la seu electrònica de l’AEAT",
+        "verifactu": "Factura verificable en la sede electrónica de la AEAT",
         "verify": "Verificar a l’Agència Tributària",
+        "verifyTest": "Verificar a l’entorn de proves de l’Agència Tributària",
         "none": "Aquest patrocini no genera factura de KORUM.",
         "issuerFallback": "KORUM (plataforma tecnològica)"
       },
@@ -12183,6 +12251,9 @@
       "korum_service": {
         "requested": "KORUM demana un servei a l’entitat",
         "withdrawn": "KORUM retira un servei pendent de pagament"
+      },
+      "verifactu": {
+        "submission": "Enviament de factures a l’AEAT (Veri*factu)"
       }
     },
     "dossier": {
@@ -12890,6 +12961,8 @@
     }
   },
   "invoiceDocument": {
+    "qrTitle": "QR tributario:",
+    "verifactu": "Factura verificable en la sede electrónica de la AEAT",
     "title": {
       "F1": "Factura",
       "F2": "Factura simplificada",

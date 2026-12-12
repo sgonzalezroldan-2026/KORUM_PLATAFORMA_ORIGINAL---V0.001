@@ -258,8 +258,8 @@ export async function prepareVictim(entity: RegisteredEntity): Promise<Victim> {
     // aceptada, para que la tarea de envío no la recoja.
     const invoiceSuffix = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
     const korumInvoice = await db.query(
-      `INSERT INTO "Invoice" ("invoiceNumber", "series", "invoiceType", "organizationId", "payoutId", "recipientName", "recipientAddress", "concept", "baseAmountCents", "taxAmountCents", "totalAmountCents", "verifactuHash", "verifactuQrUrl", "verifactuStatus")
-       VALUES ($1, 'E2E', 'F1', $2, $3, 'Titular de la entidad B', 'Calle de la entidad B 1', 'Liquidación de la campaña de la entidad B', 4132, 868, 5000, $4, 'https://verifactu.example/intrusion', 'ACCEPTED') RETURNING id`,
+      `INSERT INTO "Invoice" ("invoiceNumber", "series", "invoiceType", "organizationId", "payoutId", "recipientName", "recipientAddress", "concept", "baseAmountCents", "taxAmountCents", "totalAmountCents", "verifactuHash", "verifactuQrUrl", "verifactuStatus", "verifactuEnvironment")
+       VALUES ($1, 'E2E', 'F1', $2, $3, 'Titular de la entidad B', 'Calle de la entidad B 1', 'Liquidación de la campaña de la entidad B', 4132, 868, 5000, $4, 'https://verifactu.example/intrusion', 'ACCEPTED', 'TEST') RETURNING id`,
       [`E2E-${invoiceSuffix}`, organizationId, Number(payout.rows[0].id), randomUUID().replace(/-/g, '').repeat(2)]
     );
     const korumInvoiceId = Number(korumInvoice.rows[0].id);

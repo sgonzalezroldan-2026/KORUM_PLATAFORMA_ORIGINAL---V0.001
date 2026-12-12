@@ -2,12 +2,16 @@ import { createHash } from 'node:crypto';
 
 /**
  * Registro de facturación de alta de Veri*factu: huella SHA-256 encadenada, según las especificaciones de la AEAT (versión 0.1.2), y URL del
- * QR. Funciones puras, comprobadas con los ejemplos oficiales. KORUM calcula la huella para encadenar las facturas en orden; el proveedor
- * homologado que se elija la recibe y la AEAT la comprueba.
+ * QR (especificaciones del QR, versión 0.5.0). Funciones puras, comprobadas con los ejemplos oficiales. KORUM calcula la huella para encadenar las facturas
+ * en orden, la envía a la AEAT con su registro (Sprint 5.23, envío directo) y la AEAT la comprueba.
  */
 
 const HUSO_ZONE = 'Europe/Madrid';
+/** Cotejo de la factura en la sede electrónica de la AEAT: el real y el del entorno de pruebas (Sprint 5.23), según el entorno al que va la factura. */
 export const VERIFACTU_QR_BASE_URL = 'https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR';
+export const VERIFACTU_QR_TEST_BASE_URL = 'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR';
+/** ¿Es el QR de una factura enviada al entorno de pruebas de la AEAT (cobros simulados o de prueba)? Su enlace lo dice, porque allí no vale como factura. */
+export const isTestQrUrl = (url: string): boolean => url.startsWith(`${VERIFACTU_QR_TEST_BASE_URL}?`);
 
 export interface VerifactuRecord {
   issuerTaxId: string;
@@ -61,6 +65,23 @@ export function hashInput(record: VerifactuRecord): string {
 
 /** Hexadecimal, mayúsculas, 64 caracteres. */
 export const computeVerifactuHash = (record: VerifactuRecord): string => createHash('sha256').update(hashInput(record), 'utf8').digest('hex').toUpperCase();
+
+/** Reconstruye el registro de una factura desde lo guardado: el mismo que se usó para calcular su huella. */
+export function recordOfInvoice(
+  invoice: { invoiceNumber: string; invoiceType?: string; taxAmountCents: number; totalAmountCents: number; prevVerifactuHash: string | null; issuedAt: Date },
+  issuerTaxId: string
+): VerifactuRecord {
+  return {
+    issuerTaxId,
+    invoiceNumber: invoice.invoiceNumber,
+    issueDate: issueDateOf(invoice.issuedAt),
+    invoiceType: invoice.invoiceType ?? 'F1',
+    taxTotal: formatCents(invoice.taxAmountCents),
+    amountTotal: formatCents(invoice.totalAmountCents),
+    previousHash: invoice.prevVerifactuHash,
+    generatedAt: generatedAtOf(invoice.issuedAt)
+  };
+}
 
 export function verifactuQrUrl(record: Pick<VerifactuRecord, 'issuerTaxId' | 'invoiceNumber' | 'issueDate' | 'amountTotal'>, baseUrl: string = VERIFACTU_QR_BASE_URL): string {
   const query = new URLSearchParams({ nif: record.issuerTaxId, numserie: record.invoiceNumber, fecha: record.issueDate, importe: record.amountTotal });

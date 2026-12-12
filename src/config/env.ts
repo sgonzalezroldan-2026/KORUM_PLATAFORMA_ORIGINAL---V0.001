@@ -62,6 +62,9 @@ const envSchema = z
     EMAIL_API_KEY: optional(z.string()),
     VERIFACTU_ISSUER_NIF: optional(z.string()),
     VERIFACTU_ISSUER_NAME: optional(z.string()),
+    // Certificado electrónico de la sociedad para enviar las facturas a la AEAT (Sprint 5.23, decisión 248): el .p12 en base64 y su contraseña.
+    VERIFACTU_CERT_P12_BASE64: optional(z.string()),
+    VERIFACTU_CERT_PASSWORD: optional(z.string()),
 
     // URL pública, errores y analítica
     NEXT_PUBLIC_APP_URL: z.preprocess(blankToUndefined, z.url().default('http://localhost:3000')),

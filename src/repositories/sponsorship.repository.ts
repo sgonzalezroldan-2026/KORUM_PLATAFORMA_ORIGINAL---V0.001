@@ -201,7 +201,6 @@ export async function getSponsorshipDocuments(db: KorumPrismaClient, slug: strin
               taxRateBps: true,
               taxAmountCents: true,
               totalAmountCents: true,
-              verifactuHash: true,
               verifactuQrUrl: true,
               verifactuStatus: true,
               concept: true,

@@ -15,13 +15,14 @@ import { assertVerifiedSuperadmin, type VerifiedSuperadminActor } from '@/core/s
 import { inTransaction, type Db } from '@/lib/db';
 import { coarseUserAgent, type RequestMeta } from '@/repositories/tenant-guard';
 import { InvalidSettingError, SettingConflictError, deleteSecret, updateSecret, updateSettings, invalidateSettingsCache, type SettingChange } from '@/services/settings/settings.service';
-import { isSecretKey, secretDefinition, settingDefinition, UnknownSettingError, type SecretKey } from '@/services/settings/setting-definitions';
+import { isSecretKey, SECRET_PAYLOAD_MAX_LENGTH, secretDefinition, secretFromEnv, settingDefinition, UnknownSettingError, type SecretKey } from '@/services/settings/setting-definitions';
 import { SECRET_REQUIRED_KEYS } from '@/core/admin/settings-model';
 import { writeAudit } from '@/services/audit/audit.service';
 import { fillMarkers, IMPORTANT_CHANGE_DOCUMENT, missingMarkers, unknownMarkers, URGENT_DOCUMENT, type LegalMarkerValues } from '@/core/legal/legal-catalog';
 import { parseLegalMarkdown } from '@/core/legal/legal-markdown';
 import { siteUrl } from '@/lib/seo/marketing-routes';
 import { archiveLegalVersion, LegalVersionConflictError } from '@/services/legal/legal-archive.service';
+import { lockInvoiceChain } from '@/services/invoicing/invoice-chain';
 import { countLivePledges } from '@/services/pledges/pledge-shutdown';
 import type { SettingsRuntime } from './settings-runtime';
 
@@ -41,6 +42,9 @@ export type SettingsRejection =
   | 'WALLET_PROVIDER_LOCKED'
   | 'SENDER_REQUIRED'
   | 'INVOICING_PAIR'
+  | 'VERIFACTU_ISSUER_REQUIRED'
+  | 'VERIFACTU_CERT_REQUIRED'
+  | 'VERIFACTU_CANNOT_TURN_OFF'
   | 'WALLET_PROVIDER_REQUIRED'
   | 'WALLET_KEY_REQUIRED'
   | 'WALLET_CONFIRMATION_REQUIRED'
@@ -117,6 +121,9 @@ export interface SaveSectionResult {
   versions: Record<string, number>;
 }
 
+/** El certificado electrónico de la sociedad y su contraseña (Sprint 5.23): van juntos para enviar a la AEAT. */
+const VERIFACTU_CERT_KEYS: readonly SecretKey[] = ['invoicing.aeatCertificate', 'invoicing.aeatCertificatePassword'];
+
 /** Hace efectiva la regla de un bloque con lo que quedará guardado (el estado final de cada clave tocada) y lo que ya hay en la base. */
 async function validateSection(tx: Db, section: SectionId, final: ReadonlyMap<string, unknown>, confirmations: readonly string[], runtime: Pick<SettingsRuntime, 'paycometMode' | 'fallbacks'>): Promise<void> {
   const mode = runtime.paycometMode;
@@ -144,6 +151,22 @@ async function validateSection(tx: Db, section: SectionId, final: ReadonlyMap<st
     const name = ((await effective('invoicing.issuerName')) as string | undefined) ?? fallbacks.VERIFACTU_ISSUER_NAME?.trim();
     // Sin el NIF o sin la razón social no se emite ninguna factura (un patrocinio con fee falla y Paycomet reintenta): o están los dos o ninguno.
     if (Boolean(nif) !== Boolean(name)) throw new SettingsRejectedError('INVOICING_PAIR', ['invoicing.issuerNif', 'invoicing.issuerName']);
+    // Encender el envío a la AEAT (decisión 246) exige el emisor y, fuera del simulador, el certificado y su contraseña: sin ellos ninguna factura llegaría.
+    if ((await effective('invoicing.verifactuSending')) === 'ON') {
+      if (!nif || !name) throw new SettingsRejectedError('VERIFACTU_ISSUER_REQUIRED', ['invoicing.verifactuSending']);
+      if (mode !== 'mock') {
+        for (const key of VERIFACTU_CERT_KEYS) {
+          const envName = secretDefinition(key).envFallback;
+          if (!(await tx.platformSecret.findUnique({ where: { key }, select: { key: true } })) && !(envName && secretFromEnv(secretDefinition(key), fallbacks))) throw new SettingsRejectedError('VERIFACTU_CERT_REQUIRED', ['invoicing.verifactuSending']);
+        }
+      }
+    } else if (mode === 'live' && (await stored('invoicing.verifactuSending'))?.valueJson === 'ON') {
+      // Con cobros reales, emitida ya una factura para el entorno real de la AEAT, el envío no se apaga (decisión del promotor del 2026-12-12): KORUM declara un
+      // sistema «solo VERI*FACTU» y no tiene lo que pide el otro modo (la firma de cada registro y el registro de eventos). Con la cadena bloqueada, una factura
+      // que se esté emitiendo ahora mismo ya cuenta. Si la AEAT cae, las facturas esperan en la cola y salen solas.
+      await lockInvoiceChain(tx);
+      if (await tx.invoice.findFirst({ where: { verifactuEnvironment: 'PRODUCTION' }, select: { id: true } })) throw new SettingsRejectedError('VERIFACTU_CANNOT_TURN_OFF', ['invoicing.verifactuSending']);
+    }
   }
   if (section === 'hucha') {
     await advisoryLock(tx, HUCHA_LOCK);
@@ -238,7 +261,8 @@ function asRejection(error: unknown): unknown {
 // Secretos
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-const secretPayload = z.object({ key: z.string().refine(isSecretKey), value: z.string().min(1).max(4096) });
+// El tope de cada secreto lo vuelve a mirar `updateSecret`: aquí, el del catálogo (el del secreto más largo, un certificado en base64).
+const secretPayload = z.object({ key: z.string().refine(isSecretKey), value: z.string().min(1).max(SECRET_PAYLOAD_MAX_LENGTH) });
 
 /** Guarda un secreto cifrado. El valor no vuelve a salir: ni en la respuesta, ni en la auditoría, ni en los errores. */
 export async function saveSecretValue(db: Db, actor: VerifiedSuperadminActor, raw: unknown, runtime: Pick<SettingsRuntime, 'keyring'>, meta?: RequestMeta, now: Date = new Date()): Promise<{ hint: string | null }> {
@@ -262,13 +286,17 @@ export async function removeSecretValue(db: Db, actor: VerifiedSuperadminActor, 
   if (!payload.success) throw new SettingsRejectedError('INVALID');
   const key = payload.data.key as SecretKey;
   const envName = secretDefinition(key).envFallback;
-  const hasFallback = Boolean(envName && (runtime.fallbacks ?? process.env)[envName]?.trim());
+  const hasFallback = Boolean(envName && secretFromEnv(secretDefinition(key), runtime.fallbacks ?? process.env));
   await inTransaction(db, async (tx) => {
     if (key === 'hucha.walletApiKey') await advisoryLock(tx, HUCHA_LOCK);
     if (key === 'hucha.walletApiKey' && (await tx.platformSetting.findUnique({ where: { key: 'hucha.mode' }, select: { valueJson: true } }))?.valueJson === 'REGULATED_WALLET') {
       throw new SettingsRejectedError('WALLET_KEY_REQUIRED', ['hucha.walletApiKey']);
     }
     if (SECRET_REQUIRED_KEYS.includes(key) && runtime.paycometMode !== 'mock' && !hasFallback) throw new SettingsRejectedError('SECRET_REQUIRED', [key]);
+    // Con el envío a la AEAT encendido, fuera del simulador, el certificado y su contraseña no se quitan si el servidor no tiene otros de respaldo: las facturas dejarían de llegar.
+    if (VERIFACTU_CERT_KEYS.includes(key) && runtime.paycometMode !== 'mock' && !hasFallback && (await tx.platformSetting.findUnique({ where: { key: 'invoicing.verifactuSending' }, select: { valueJson: true } }))?.valueJson === 'ON') {
+      throw new SettingsRejectedError('VERIFACTU_CERT_REQUIRED', [key]);
+    }
     await deleteSecret(tx, actor, key, { now, audit: auditOf(meta) });
   });
 }

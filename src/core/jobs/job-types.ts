@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/db';
-import type { InvoicingProvider } from '@/services/invoicing/invoicing-provider';
+import type { VerifactuSender } from '@/services/invoicing/verifactu/verifactu-config';
 import type { Keyring } from '@/core/security/crypto';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
 import type { OutboxDeps } from '@/services/email/outbox-processor';
@@ -7,11 +7,12 @@ import type { StorageProvider } from '@/services/storage/storage-provider';
 
 /**
  * Lo que recibe cada tarea programada. Los proveedores externos son perezosos: una tarea que no cobra ni factura (p. ej. la purga) no
- * descifra credenciales de Paycomet ni exige proveedor de facturación.
+ * descifra credenciales de Paycomet ni el certificado de la AEAT.
  */
 export interface JobDeps {
   paymentProvider: () => Promise<PaymentProvider>;
-  invoicingProvider: () => InvoicingProvider;
+  /** Envío a la AEAT (Sprint 5.23): entorno, transporte (HTTPS con el certificado o el simulador) y lo que falta configurar. */
+  invoicingProvider: () => Promise<VerifactuSender>;
   /** IP que se envía a Paycomet en las devoluciones: `Contribution` no guarda la del cobro. Suposición contra el simulador (bitácora 2.4). */
   refundOriginalIp: () => Promise<string>;
   /** Almacén de ficheros: la purga borra los que superan su plazo de conservación. */

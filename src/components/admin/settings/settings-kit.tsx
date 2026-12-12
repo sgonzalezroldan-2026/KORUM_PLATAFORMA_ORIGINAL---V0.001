@@ -414,11 +414,12 @@ export function ConnectionTest({ target }: { target: ConnectionTarget }) {
           return;
         }
         const { result } = response;
-        if (result.status === 'OK') setMessage({ tone: 'ok', text: t('test.OK') });
+        if (result.status === 'OK') setMessage({ tone: 'ok', text: t.has(`test.OK_${target}`) ? t(`test.OK_${target}`) : t('test.OK') });
         else if (result.status === 'SIMULATED') setMessage({ tone: 'info', text: t(`test.SIMULATED_${target}`) });
         else if (result.status === 'NOT_CONFIGURED') setMessage({ tone: 'warn', text: t('test.NOT_CONFIGURED', { missing: result.missing.map(labelOf).join(', ') }) });
         else if (result.status === 'RATE_LIMITED') setMessage({ tone: 'warn', text: t('test.RATE_LIMITED') });
         else if (result.code === 'CONFIG') setMessage({ tone: 'error', text: t('test.CONFIG') });
+        else if (result.code === 'CERTIFICATE') setMessage({ tone: 'error', text: t('test.CERTIFICATE') });
         else if (result.code === 'NETWORK') setMessage({ tone: 'warn', text: t('test.NETWORK') });
         else setMessage({ tone: 'error', text: t('test.FAILED', { code: result.code }) });
       } catch {

@@ -1,8 +1,8 @@
 import { isIP } from 'node:net';
 import { z } from 'zod';
-import { CRAWLER_USER_AGENT, LEGAL_DOCUMENTS, LEGAL_LOCALES, LEGAL_VERSION_PATTERN, SEARCH_VERIFICATION_TOKEN, type LegalDocument, type LegalLocale } from '@/core/admin/settings-model';
+import { CRAWLER_USER_AGENT, LEGAL_DOCUMENTS, LEGAL_LOCALES, LEGAL_VERSION_PATTERN, SEARCH_VERIFICATION_TOKEN, SECRET_TEXT_MAX_LENGTH, type LegalDocument, type LegalLocale } from '@/core/admin/settings-model';
 import { LEGAL_KEY_PATTERN } from '@/core/legal/legal-catalog';
-import { validateTaxId } from '@/core/tax/tax-id';
+import { normalizeTaxId, validateTaxId } from '@/core/tax/tax-id';
 
 /**
  * Catálogo de ajustes de `/admin/ajustes` (DECISIONES_TECNICAS §6). Cada clave tiene su validación Zod y, si la tiene, la variable de
@@ -12,7 +12,12 @@ import { validateTaxId } from '@/core/tax/tax-id';
 
 const text = (max = 200) => z.string().trim().min(1).max(max);
 const ipAddress = z.string().trim().refine((value) => isIP(value) !== 0, 'Debe ser una dirección IPv4 o IPv6');
-const taxId = z.string().trim().refine((value) => validateTaxId(value).valid, 'NIF o CIF no válido');
+/** Se guarda y se lee normalizado (`b-12345678` → `B12345678`): el NIF emisor entra tal cual en la huella, el QR y el registro de cada factura. */
+const taxId = z
+  .string()
+  .trim()
+  .refine((value) => validateTaxId(value).valid, 'NIF o CIF no válido')
+  .transform((value) => normalizeTaxId(value));
 
 const legalText = z.object({
   version: z.string().regex(LEGAL_VERSION_PATTERN, 'La versión es la fecha de publicación (AAAA-MM-DD, con «.1», «.2»… si hay varias el mismo día)'),
@@ -64,10 +69,10 @@ export const SETTING_DEFINITIONS = {
   'email.replyTo': def(z.email(), { auditValue: false }),
   'email.smtp.host': def(text(253), { auditValue: true }),
   'email.smtp.port': def(z.number().int().min(1).max(65_535), { auditValue: true }),
-  'invoicing.provider': def(text(60), { auditValue: true }),
   'invoicing.issuerNif': def(taxId, { envFallback: 'VERIFACTU_ISSUER_NIF', auditValue: true }),
   'invoicing.issuerName': def(text(), { envFallback: 'VERIFACTU_ISSUER_NAME', auditValue: true }),
-  'invoicing.series': def(z.string().regex(/^[A-Z0-9]{1,10}$/, 'Serie en mayúsculas y cifras'), { auditValue: true }),
+  // Envío de las facturas nuevas a la AEAT (Sprint 5.23, decisión 246): apagado por defecto; encendido, cada factura nueva sale con su QR y entra en la cola.
+  'invoicing.verifactuSending': def(z.enum(['OFF', 'ON']), { defaultValue: 'OFF', auditValue: true }),
   // Mi Hucha sale apagada (decisión 38, Sprint 5.15): la enciende el Super-Admin cuando Paycomet confirme los cobros mensuales.
   'hucha.mode': def(z.enum(['DISABLED', 'PLEDGE', 'REGULATED_WALLET']), { defaultValue: 'DISABLED', auditValue: true }),
   'hucha.walletProvider': def(text(60), { auditValue: true }),
@@ -120,18 +125,33 @@ export const SECRET_DEFINITIONS = {
   'paycomet.webhookSecret': { envFallback: 'PAYCOMET_WEBHOOK_SECRET', minLength: 8 },
   'email.apiKey': { envFallback: 'EMAIL_API_KEY', minLength: 16 },
   'email.smtp.password': { minLength: 8 },
-  'invoicing.apiKey': { minLength: 16 },
+  // Certificado electrónico de la sociedad para la AEAT (Sprint 5.23, decisión 248): el .p12 en base64 (de 1 a ~13 KB) y su contraseña.
+  // Se guarda sin los espacios ni los saltos de línea de dentro (`base64` y `certutil -encode` lo parten en líneas), igual que se lee de la variable de respaldo.
+  'invoicing.aeatCertificate': { envFallback: 'VERIFACTU_CERT_P12_BASE64', minLength: 100, maxLength: 20_000, noHint: true, compact: true, pattern: /^(?:[A-Za-z0-9+/]{4})+(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/, patternMessage: 'El certificado va en base64 (el fichero .p12 o .pfx)' },
+  // La contraseña del .p12 se guarda tal cual: un espacio al principio o al final forma parte de ella.
+  'invoicing.aeatCertificatePassword': { envFallback: 'VERIFACTU_CERT_PASSWORD', minLength: 1, noHint: true, trim: false },
   'hucha.walletApiKey': { minLength: 16 },
   // IndexNow exige 8 a 128 letras, cifras o guiones: la clave se publica tal cual en `/indexnow-key.txt` (Sprint 5.5b).
   'seo.indexNowKey': { minLength: 8, pattern: /^[A-Za-z0-9-]{8,128}$/, patternMessage: 'La clave de IndexNow lleva de 8 a 128 letras, cifras o guiones' }
 } as const satisfies Record<string, SecretDefinition>;
 
+/** Longitud máxima de un secreto si su definición no dice otra: la misma que deja escribir el campo de la consola. */
+export const DEFAULT_SECRET_MAX_LENGTH = SECRET_TEXT_MAX_LENGTH;
+
 export interface SecretDefinition {
   envFallback?: string;
   minLength: number;
+  /** Por defecto, `DEFAULT_SECRET_MAX_LENGTH`; un certificado en base64 es más largo. */
+  maxLength?: number;
+  /** Sin los cuatro últimos caracteres en la consola: el final de un certificado no dice nada y el de una contraseña corta la descubriría a medias. */
+  noHint?: boolean;
   /** Formato obligatorio, si el proveedor lo fija. */
   pattern?: RegExp;
   patternMessage?: string;
+  /** `false`: se guarda sin quitar los espacios de los extremos (una contraseña puede llevarlos). Por defecto se quitan. */
+  trim?: boolean;
+  /** Sin ningún espacio ni salto de línea, tampoco dentro (un base64 partido en líneas). */
+  compact?: boolean;
 }
 
 export type SecretKey = keyof typeof SECRET_DEFINITIONS;
@@ -140,5 +160,27 @@ export function secretDefinition(key: string): SecretDefinition {
   if (!Object.hasOwn(SECRET_DEFINITIONS, key)) throw new UnknownSettingError(key);
   return SECRET_DEFINITIONS[key as SecretKey];
 }
+
+/** El secreto como se guarda: sin espacios en los extremos (salvo `trim: false`) y, con `compact`, sin ninguno. */
+export function normalizeSecret(definition: SecretDefinition, value: string): string {
+  if (definition.compact) return value.replace(/\s+/g, '');
+  return definition.trim === false ? value : value.trim();
+}
+
+/**
+ * La variable de respaldo de un secreto, con la misma regla con que se guarda en la consola, o `undefined` si no hay. La usan quien lo lee y quien comprueba si
+ * está configurado, para que nunca discrepen (una contraseña de solo espacios es una contraseña).
+ */
+export function secretFromEnv(definition: SecretDefinition, fallbacks: Readonly<Record<string, string | undefined>>): string | undefined {
+  const raw = definition.envFallback ? fallbacks[definition.envFallback] : undefined;
+  const value = raw === undefined ? undefined : normalizeSecret(definition, raw);
+  return value ? value : undefined;
+}
+
+/**
+ * Tope del cuerpo de la petición que guarda un secreto: el del secreto más largo, con sitio para los saltos de línea de un base64 partido. El de cada secreto lo
+ * vuelve a mirar `updateSecret`, ya normalizado.
+ */
+export const SECRET_PAYLOAD_MAX_LENGTH = 2 * Math.max(DEFAULT_SECRET_MAX_LENGTH, ...Object.values(SECRET_DEFINITIONS as Record<string, SecretDefinition>).map((definition) => definition.maxLength ?? 0));
 
 export const isSecretKey = (key: string): key is SecretKey => Object.hasOwn(SECRET_DEFINITIONS, key);

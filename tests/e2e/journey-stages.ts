@@ -121,7 +121,8 @@ export async function sponsor(page: Page, t: T, locale: Lang, options: { slug: s
   const celebration = page.getByTestId('sponsorship-celebration');
   await expect(celebration.getByRole('heading', { level: 1 })).toContainText(t('portal.result.sponsor.title', { name: options.name }), NAVIGATION);
   await expect(celebration).toContainText(t('portal.result.sponsor.whole.escrow', { amount: formatCents(tierCents, locale) }));
-  // La factura de KORUM es solo por la gestión (base + IVA), con su número y su registro Veri*factu: ni el nivel ni el total del cobro aparecen en ella.
+  // La factura de KORUM es solo por la gestión (base + IVA), con su número: ni el nivel ni el total del cobro aparecen en ella. Con el envío a la AEAT apagado,
+  // como sale por defecto (Sprint 5.23, decisión 246), no lleva ni el QR tributario ni la leyenda de Veri*factu.
   await page.getByTestId('sponsor-doc-factura').click();
   const invoice = page.getByTestId('sponsor-factura');
   await expect(invoice).toBeVisible(NAVIGATION);
@@ -130,7 +131,7 @@ export async function sponsor(page: Page, t: T, locale: Lang, options: { slug: s
   await expect(invoice).toContainText(formatCents(feeCents + vatCents, locale));
   await expect(invoice).not.toContainText(formatCents(chargedCents, locale));
   await expect(invoice).not.toContainText(formatCents(tierCents, locale));
-  await expect(invoice).toContainText('Veri*factu');
+  await expect(invoice.getByTestId('invoice-verifactu-qr')).toHaveCount(0);
   const invoiceNumber = (await invoice.getByTestId('invoice-number').innerText()).trim();
   expect(invoiceNumber).toMatch(/^FAC-\d{4}-\d{4,}$/);
   return { tierCents, feeCents, vatCents, chargedCents, invoiceNumber };

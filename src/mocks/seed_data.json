@@ -896,8 +896,6 @@
       "taxRateBps": 2100,
       "taxAmountCents": 4032,
       "totalAmountCents": 23232,
-      "verifactuHash": "VF-9A8F1E2C4D7B0A1198F2E4C6B1D0A3321980C4B7E2F1A908",
-      "verifactuQrUrl": "https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR?nif=B00000000&numserie=DEMO-2025-0014",
       "issuedAt": "2025-06-30T10:00:00.000Z"
     },
     {
@@ -905,13 +903,12 @@
       "organizationId": "SANJOSE",
       "recipientName": "Óptica Visión Clara Madrid SL",
       "recipientTaxId": "B-28991100",
+      "recipientAddress": "Calle de Serrano 42, 28001 Madrid",
       "concept": "Fee Gestión Publicitaria Patrocinio Oro KORUM",
       "baseAmountCents": 7500,
       "taxRateBps": 2100,
       "taxAmountCents": 1575,
       "totalAmountCents": 9075,
-      "verifactuHash": "VF-4C2B8D1E9F0A7723651B8C9E0D4A2210F7E6D5C4B3A29180",
-      "verifactuQrUrl": "https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR?nif=B00000000&numserie=DEMO-2026-0019",
       "issuedAt": "2026-10-02T12:30:00.000Z"
     }
   ],

@@ -930,6 +930,28 @@ describe('QA-NOT01 · firma pendiente y datos de un solo uso', () => {
   });
 });
 
+describe('Sprint 5.23 · el QR tributario en el email del recibo', () => {
+  const qrUrl = 'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=B12345674&numserie=FS-2026-0001&fecha=04-11-2026&importe=0.55';
+  const invoice = { status: 'ISSUED' as const, invoiceNumber: 'FS-2026-0001', issuedAt: NOW, issuerName: 'KORUM Plataforma SL', issuerTaxId: 'B12345674', lines: [{ kind: 'DIGITAL_FEE', totalAmountCents: 55 }], baseAmountCents: 45, taxAmountCents: 10, totalAmountCents: 55, rectifiedCents: 0, url: `${APP_URL}/api/factura?t=1.abc`, verifactuQrUrl: qrUrl };
+
+  it.each(LOCALES)('en %s: «QR tributario:» y la leyenda en castellano, el enlace a la AEAT y el QR en PNG adjunto', async (locale) => {
+    const rendered = await render('refund.issued', locale, { invoice });
+    expect(rendered.html).toContain('data-email-block="verifactu"');
+    expect(rendered.html).toContain('Factura verificable en la sede electrónica de la AEAT');
+    expect(rendered.html).toContain(qrUrl.replaceAll('&', '&amp;'));
+    expect(rendered.text).toContain('QR tributario:\nFactura verificable en la sede electrónica de la AEAT');
+    const attachment = rendered.attachments.find((file) => file.filename === 'qr-tributario-FS-2026-0001.png');
+    expect(attachment?.contentType).toBe('image/png');
+    expect(Buffer.from(attachment?.contentBase64 ?? '', 'base64').subarray(1, 4).toString('latin1')).toBe('PNG');
+  });
+
+  it('sin envío a la AEAT, ni bloque ni adjunto', async () => {
+    const plain = await render('refund.issued', 'es', { invoice: { ...invoice, verifactuQrUrl: null } });
+    expect(plain.html).not.toContain('data-email-block="verifactu"');
+    expect(plain.attachments).toEqual([]);
+  });
+});
+
 describe('QA-NOT01 · adaptador de Brevo', () => {
   const message: EmailMessage = {
     to: 'familia@correo.es',

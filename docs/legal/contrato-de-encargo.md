@@ -1,6 +1,6 @@
 # Contrato de encargo del tratamiento
 
-> **Documento:** `contrato-de-encargo` · **Versión:** 2026-11-18 · **Estado:** VALIDADO por el promotor (2026-11-18) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `contrato-de-encargo` · **Versión:** 2026-12-12 · **Estado:** VALIDADO por el promotor (2026-11-18; sin el proveedor de facturación del Anexo III, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** las entidades que se dan de alta (AMPA y AFA, titulares de colegios, clubes, entidades culturales, fundaciones y asociaciones) y las personas que firman por ellas.
 > **Se acepta en:** el alta de la entidad, junto con las [condiciones para entidades](condiciones-entidades.md) (Sprint 5.10a). Es el contrato que exige el artículo 28 del Reglamento General de Protección de Datos (RGPD). **Anexo III:** la razón social, la región y la garantía de cada proveedor se comprueban en el Sprint 6.1a antes de publicar. Las notas de este recuadro no forman parte del texto publicado.
 
@@ -283,4 +283,4 @@ Este contrato no tiene coste. La ayuda que KORUM os presta según sus cláusulas
 
 Con los proveedores de grupos de Estados Unidos se aplican las garantías de la cláusula 10.
 
-KORUM usa otros dos proveedores para sus propios tratamientos, que **no tratan datos de los que la entidad es responsable**: una herramienta de estadísticas de visitas sin cookies, que recibe la dirección IP de cada visita para calcular un código diario que no conserva y solo guarda cifras agregadas; y el proveedor con el que KORUM registra sus propias facturas ante la Agencia Tributaria.
+KORUM usa otro proveedor para sus propios tratamientos, que **no trata datos de los que la entidad es responsable**: una herramienta de estadísticas de visitas sin cookies, que recibe la dirección IP de cada visita para calcular un código diario que no conserva y solo guarda cifras agregadas. Sus propias facturas las envía KORUM ella misma a la Agencia Tributaria, sin otro proveedor.

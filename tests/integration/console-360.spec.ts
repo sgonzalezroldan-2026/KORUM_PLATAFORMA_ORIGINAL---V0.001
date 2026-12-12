@@ -476,7 +476,7 @@ describe('QA-A03 · firmas, relevos caducados y ficha 360º', () => {
   it('la ficha 360º enseña al titular sin datos de más: email de quien firma a medias, IBAN solo con sus últimos cuatro, documentos sin fichero', async () => {
     const { organization } = await submittedOrganization(KINDS, { iban: 'ES9121000418450200051332' });
     await db.invoice.create({
-      data: { invoiceNumber: uniqueId('K-2026'), organizationId: organization.id, recipientName: 'Panadería Luna', concept: 'Fee de gestión publicitaria', baseAmountCents: 3_750, taxAmountCents: 788, totalAmountCents: 4_538, verifactuHash: uniqueId('hash'), verifactuQrUrl: 'https://verifactu.example/qr', verifactuStatus: 'ACCEPTED' }
+      data: { invoiceNumber: uniqueId('K-2026'), organizationId: organization.id, recipientName: 'Panadería Luna', concept: 'Fee de gestión publicitaria', baseAmountCents: 3_750, taxAmountCents: 788, totalAmountCents: 4_538, verifactuHash: uniqueId('hash'), verifactuEnvironment: 'TEST', verifactuQrUrl: 'https://verifactu.example/qr', verifactuStatus: 'ACCEPTED' }
     });
     const view = (await getOrganization360(db, admin, organization.id))!;
     expect(view.organization).toMatchObject({ id: organization.id, kybStatus: 'SUBMITTED', ley49: true, ibanHint: 'ES•• •••• 1332', archived: false });

@@ -369,7 +369,8 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'outbox.requeued',
     'PRICING_ALERT_ACKNOWLEDGED'
   ],
-  system: ['job.completed', 'job.failed', 'privacy.unverified_signup_deleted']
+  // Cada envío de facturas a la AEAT (Sprint 5.23): cuántas, con qué resultado y su CSV.
+  system: ['job.completed', 'job.failed', 'privacy.unverified_signup_deleted', 'verifactu.submission']
 };
 
 const CATEGORY_OF = new Map<string, AuditCategory>(AUDIT_CATEGORIES.flatMap((category) => BY_CATEGORY[category].map((action) => [action, category] as const)));

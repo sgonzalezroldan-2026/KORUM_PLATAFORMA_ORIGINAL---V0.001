@@ -4,6 +4,8 @@ import { validateTaxId } from '@/core/tax/tax-id';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import es from '../../messages/es.json';
 import { DEMO_COMPANY } from '@/seed/legal-texts';
+import { AeatSimulator } from '@/services/invoicing/verifactu/aeat-simulator';
+import { flushVerifactuQueue } from '@/services/invoicing/verifactu/verifactu-queue';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
 import { TEST_HMAC_SECRET, TEST_KEYRING } from './test-database';
 
@@ -21,7 +23,7 @@ export const ISSUER_NAME = 'KORUM Facturas de Pruebas, S.L.';
 export const INVOICING = { issuerTaxId: ISSUER_NIF, issuerName: ISSUER_NAME, keyring: TEST_KEYRING };
 
 const ISSUER_KEYS = ['invoicing.issuerNif', 'invoicing.issuerName'] as const;
-const TOUCHED_KEYS = [...ISSUER_KEYS, 'platform.company', 'hucha.mode'] as const;
+const TOUCHED_KEYS = [...ISSUER_KEYS, 'platform.company', 'hucha.mode', 'invoicing.verifactuSending'] as const;
 
 /** Variables de entorno mínimas y válidas para `getEnv()`, con la clave de `TEST_KEYRING`. Se deshacen con `vi.unstubAllEnvs()`. */
 export function stubInvoicingEnv(): void {
@@ -72,6 +74,13 @@ export async function setIssuer(db: KorumPrismaClient, on: boolean): Promise<voi
   invalidateSettingsCache();
 }
 
+/** Enciende o apaga el envío de las facturas nuevas a la AEAT (Sprint 5.23, decisión 246). */
+export async function setVerifactuSending(db: KorumPrismaClient, on: boolean): Promise<void> {
+  const valueJson = on ? 'ON' : 'OFF';
+  await db.platformSetting.upsert({ where: { key: 'invoicing.verifactuSending' }, create: { key: 'invoicing.verifactuSending', valueJson }, update: { valueJson } });
+  invalidateSettingsCache();
+}
+
 /** Domicilio de KORUM que debe llevar cada factura: el de `platform.company`; si la consola no tiene datos de empresa, se ponen los de demostración. */
 export async function ensureCompanyAddress(db: KorumPrismaClient): Promise<string> {
   const row = await db.platformSetting.findUnique({ where: { key: 'platform.company' }, select: { valueJson: true } });
@@ -103,4 +112,25 @@ export function cifSequence(start: number): () => string {
     }
     throw new Error('Sin dígito de control');
   };
+}
+
+/**
+ * Hora de partida de las pruebas que envían a la AEAT (Sprint 5.23): después del último envío que dejaron otras suites en la base compartida, que pueden ir
+ * con la hora de una tarea programada adelantada. Si no, el control de flujo de la cola haría esperar a las siguientes.
+ */
+export async function verifactuClockStart(db: KorumPrismaClient): Promise<number> {
+  const latest = await db.verifactuSubmission.aggregate({ _max: { sentAt: true, respondedAt: true } });
+  const times = [Date.now(), latest._max.sentAt?.getTime() ?? 0, latest._max.respondedAt?.getTime() ?? 0];
+  return Math.max(...times) + 86_400_000;
+}
+
+/**
+ * Registra en un simulador de la AEAT nuevo todo lo que espera en el entorno de pruebas, con la hora de `verifactuClockStart` (QA-FIS15). Fuera de una petición
+ * de Next.js la emisión no envía nada por su cuenta: lo envía esta llamada, como la tarea `INVOICE_SUBMIT`.
+ */
+export async function registerPendingInSimulator(db: KorumPrismaClient): Promise<AeatSimulator> {
+  const simulator = new AeatSimulator({ waitSeconds: 0 });
+  const clock = await verifactuClockStart(db);
+  await flushVerifactuQueue(db, { environment: 'TEST', transport: simulator, missing: [], keyring: TEST_KEYRING }, { now: () => new Date(clock), maxBatches: 20 });
+  return simulator;
 }

@@ -5,6 +5,7 @@ import { invoiceBlock } from './templates/invoice-block';
 import { EmailLayout } from './templates/email-layout';
 import { buildPublicUrl, createEmailFormatters, createEmailTranslator, type EmailLocale } from './templates/translator';
 import type { EmailAttachment } from './email-provider';
+import { buildQrAttachment } from './templates/ticket-assets';
 
 /**
  * Compone un email completo (asunto, HTML, texto plano y adjuntos) a partir de una plantilla del catálogo y su payload. Es una función
@@ -52,11 +53,19 @@ export function toPlainText(content: EmailContent, footer: { footer: string; pla
   if (content.invoice) {
     blocks.push([content.invoice.title, ...content.invoice.facts.map((fact) => `${fact.label}: ${fact.value}`)].join('\n'));
     blocks.push(content.invoice.note, `${content.invoice.link.label}: ${content.invoice.link.url}`);
+    const verifactu = content.invoice.verifactu;
+    if (verifactu) blocks.push([verifactu.title, verifactu.legend, verifactu.attached, `${verifactu.link.label}: ${verifactu.link.url}`].join('\n'));
   }
   if (content.footnote) blocks.push(content.footnote);
   if (content.unsubscribe) blocks.push(`${content.unsubscribe.label}: ${content.unsubscribe.url}`);
   blocks.push('--', footer.footer, footer.platform);
   return `${blocks.join('\n\n')}\n`;
+}
+
+/** El QR tributario de la factura como PNG adjunto (pocos KB), si la factura se envía a la AEAT. */
+async function verifactuAttachment(content: EmailContent, invoice: EmailInvoice | undefined): Promise<EmailAttachment[]> {
+  if (!content.invoice?.verifactu || invoice?.status !== 'ISSUED' || !invoice.verifactuQrUrl) return [];
+  return [await buildQrAttachment(invoice.verifactuQrUrl, `qr-tributario-${invoice.invoiceNumber}.png`)];
 }
 
 export async function renderEmail(input: RenderEmailInput): Promise<RenderedEmail> {
@@ -89,7 +98,7 @@ export async function renderEmail(input: RenderEmailInput): Promise<RenderedEmai
     subject: content.subject,
     html,
     text: toPlainText(content, labels),
-    attachments: content.attachments ?? [],
+    attachments: [...(content.attachments ?? []), ...(await verifactuAttachment(content, input.invoice))],
     senderName: input.organization && template.sender !== 'platform' ? t('common.senderName', { organization: input.organization.name }) : undefined
   };
 }

@@ -17,7 +17,7 @@ import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.servi
 import { deliverCampaignAutomatically } from '@/services/payouts/auto-delivery';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
-import { cifSequence, ensureCompanyAddress, INVOICING, ISSUER_NAME, ISSUER_NIF, QR_SECRET, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
+import { cifSequence, ensureCompanyAddress, INVOICING, ISSUER_NAME, ISSUER_NIF, QR_SECRET, registerPendingInSimulator, restoreSettings, setIssuer, setVerifactuSending, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
 import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
 
 /**
@@ -164,7 +164,7 @@ describe('QA-FIS11 · una factura completa por todo lo retenido al liquidar', ()
       invoiceType: 'F1', series: 'FAC', organizationId: context.organization.id, payoutId, contributionId: null, sponsorId: null, rectifiesInvoiceId: null,
       baseAmountCents: 372, taxRateBps: 2_100, taxAmountCents: 78, totalAmountCents: 450,
       recipientName: context.organization.legalName, recipientAddress: FULL_ADDRESS, recipientTaxIdKeyVersion: 1, purgedAt: null,
-      issuerTaxId: ISSUER_NIF, issuerName: ISSUER_NAME, issuerAddress: companyAddress, verifactuStatus: 'PENDING'
+      issuerTaxId: ISSUER_NIF, issuerName: ISSUER_NAME, issuerAddress: companyAddress, verifactuStatus: 'NOT_SUBMITTED', verifactuEnvironment: null, verifactuQrUrl: null
     });
     expect(invoice!.invoiceNumber).toMatch(/^FAC-\d{4}-\d{4}$/);
     expect(invoice!.concept).toBe('Servicio de la plataforma KORUM · Liquidación de «Toldos para el patio»');
@@ -218,6 +218,29 @@ describe('QA-FIS11 · una factura completa por todo lo retenido al liquidar', ()
     expect(invoice).toMatchObject({ invoiceType: 'F1', organizationId: context.organization.id, totalAmountCents: 450, recipientAddress: FULL_ADDRESS });
     expect(invoice!.concept).toBe('Servicio de la plataforma KORUM · Liquidación de «Biblioteca de aula»');
     expect(lineAmounts(invoice!.lines)).toEqual(await approvalLines(payout.id));
+  });
+});
+
+describe('QA-FIS15 · con el envío a la AEAT encendido, lo registrado es lo del libro (Sprint 5.23)', () => {
+  it('la F1 de una liquidación queda registrada (simulador de la AEAT) con el NIF de la entidad y la base y la cuota del asiento de la aprobación', async () => {
+    await setVerifactuSending(db, true);
+    try {
+      const context = await team();
+      const initiative = await reached(context.organization.id);
+      const payoutId = await settledPayout(context, initiative.id);
+      const [invoice] = await payoutInvoices(payoutId);
+      expect(invoice).toMatchObject({ invoiceType: 'F1', verifactuStatus: 'PENDING', verifactuEnvironment: 'TEST' });
+
+      const simulator = await registerPendingInSimulator(db);
+      expect((await payoutInvoices(payoutId))[0]!.verifactuStatus).toBe('ACCEPTED');
+      const ledger = (await approvalLines(payoutId)).reduce((sum, line) => ({ tax: sum.tax + line.taxAmountCents, total: sum.total + line.totalAmountCents }), { tax: 0, total: 0 });
+      expect(ledger).toEqual({ tax: 78, total: 450 });
+      expect(simulator.records.get(`${ISSUER_NIF}|${invoice!.invoiceNumber}`)).toMatchObject({ state: 'Correcto', amountTotal: '4.50', taxTotal: '0.78' });
+      const xml = simulator.received.find((entry) => entry.operation === 'REGISTER' && entry.xml.includes(`<sum1:NumSerieFactura>${invoice!.invoiceNumber}</sum1:NumSerieFactura>`))!.xml;
+      expect(xml).toContain(`<sum1:NIF>${context.organization.cif}</sum1:NIF>`);
+    } finally {
+      await setVerifactuSending(db, false);
+    }
   });
 });
 

@@ -138,5 +138,5 @@ Según la documentación de *split transfer* de Paycomet, un reparto solo puede 
 
 ## 10. Facturación Veri\*factu
 
-- KORUM factura sus servicios (fee de comercios, mantenimiento, etc.). Las facturas se emiten a través de un **proveedor de facturación homologado para Veri\*factu** detrás de la interfaz `InvoicingProvider` (`src/services/invoicing/`); KORUM guarda una copia (`Invoice`) con número, huella encadenada, URL del QR, estado del envío y PDF (`KORUM_INVOICE_PDF`).
-- Obligatoriedad según el BOE vigente: 1 de enero de 2027 para sociedades. Hay un aplazamiento anunciado que no estaba aprobado en octubre de 2026; diseñar como si aplicara desde el primer día.
+- KORUM factura sus servicios (fee de comercios, mantenimiento, etc.). KORUM emite sus facturas (`Invoice`, con número, huella encadenada, entorno, URL del QR, estado del envío y PDF `KORUM_INVOICE_PDF`) y **las envía ella misma a la AEAT**, sin proveedor, con el certificado de la sociedad y detrás de un interruptor apagado por defecto (Sprint 5.23, decisiones 246 a 249). Cómo se registra cada factura: [korum-fiscal-invoicing](../korum-fiscal-invoicing/SKILL.md) §3.
+- La fecha de obligación está aplazada (RDL 43/2026, pendiente de convalidación): el promotor decide, con el NIF y el certificado de la sociedad, si el envío se enciende desde la primera factura real (decisión 246).

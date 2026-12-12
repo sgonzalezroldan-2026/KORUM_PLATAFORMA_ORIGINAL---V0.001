@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { approveRefundInTx } from '@/services/payments/payment-reversals';
 import { DoubleCheckNotAllowedError, requestSignature } from '@/core/security/double-check.service';
 import { computeSignatureHash, payoutDigestFor } from '@/core/security/signature-hash';
@@ -12,13 +12,15 @@ import type { JobDeps, JobHandler } from '@/core/jobs/job-types';
 import type { JobType } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { issueInvoice, resolveUnknownInvoice, InvoiceNotAllowedError } from '@/services/invoicing/invoice.service';
-import { MockInvoicingProvider, unknownOutcome } from '@/services/invoicing/mock-invoicing';
+import { AeatSimulator } from '@/services/invoicing/verifactu/aeat-simulator';
+import type { VerifactuSender } from '@/services/invoicing/verifactu/verifactu-config';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { PaymentConfigurationError } from '@/services/payments/provider-factory';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { PaymentProviderError, type PaymentProvider } from '@/services/payments/payment-provider';
 import { resolveUnknownRefund } from '@/services/payments/manual-resolutions';
 import { approvePayout, PayoutNotAllowedError } from '@/services/payments/split-transfer.service';
+import { ISSUER_NAME, ISSUER_NIF, restoreSettings, setVerifactuSending, snapshotSettings, stubInvoicingEnv, verifactuClockStart } from './invoice-support';
 import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
 
 const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración' };
@@ -32,7 +34,9 @@ let mock: MockPaycometProvider;
 const refundFailures = new Map<string, PaymentProviderError>();
 const refundAttempts = new Map<string, number>();
 
-const deps = (provider: () => Promise<PaymentProvider>, invoicing: MockInvoicingProvider = new MockInvoicingProvider()): JobDeps => ({ paymentProvider: provider, invoicingProvider: () => invoicing, refundOriginalIp: async () => '10.0.0.1', ...testJobDeps() });
+/** Envío a la AEAT contra el simulador (Sprint 5.23). */
+const simulatedSender = (transport: AeatSimulator = new AeatSimulator({ waitSeconds: 0 })): VerifactuSender => ({ environment: 'TEST', transport, missing: [], keyring: TEST_KEYRING });
+const deps = (provider: () => Promise<PaymentProvider>, invoicing: VerifactuSender = simulatedSender()): JobDeps => ({ paymentProvider: provider, invoicingProvider: async () => invoicing, refundOriginalIp: async () => '10.0.0.1', ...testJobDeps() });
 const run = (type: JobType, handler: JobHandler, now: Date, jobDeps: JobDeps) => runJob({ db, type, handler, deps: jobDeps, now });
 
 beforeAll(async () => {
@@ -235,61 +239,96 @@ describe('QA-OPS02 · PSP_RECONCILIATION', () => {
   });
 });
 
-describe('INVOICE_SUBMIT · facturas Veri*factu', () => {
-  const invoiceInput = (organizationId: string) => ({ idempotencyKey: uniqueId('factura'), organizationId, issuerTaxId: '89890001K', recipientName: 'Comercio del Barrio SL', recipientTaxId: 'B12345674', keyring: TEST_KEYRING, concept: 'Fee de gestión publicitaria', baseAmountCents: 3_750, taxRateBps: 2100 });
+describe('INVOICE_SUBMIT · envío de las facturas a la AEAT (Sprint 5.23)', () => {
+  const invoiceInput = (organizationId: string) => ({ idempotencyKey: uniqueId('factura'), organizationId, issuerTaxId: ISSUER_NIF, issuerName: ISSUER_NAME, recipientName: 'Comercio del Barrio SL', recipientTaxId: 'B12345674', keyring: TEST_KEYRING, concept: 'Fee de gestión publicitaria', baseAmountCents: 3_750, taxRateBps: 2100 });
 
-  it('envía las pendientes en orden; una de resultado desconocido detiene las siguientes, se avisa y una persona la resuelve', { timeout: 240_000 }, async () => {
-    // Cola limpia: lo que dejaron otras pruebas (pendientes o de resultado desconocido) bloquearía el orden de envío de las facturas de esta.
-    await db.invoice.updateMany({ where: { verifactuStatus: { in: ['PENDING', 'SENT'] } }, data: { verifactuStatus: 'ACCEPTED' } });
-    const organization = await createOrganization(db);
-    const provider = new MockInvoicingProvider();
-    const jobDeps = deps(async () => mock, provider);
-    // Con la fecha de hoy: la cadena de facturas nunca retrocede, y una fecha lejana adelantaría la numeración de las demás pruebas.
-    const first = await issueInvoice(db, invoiceInput(organization.id));
-    const second = await issueInvoice(db, invoiceInput(organization.id));
-
-    // Deja libre la cola de lo que hayan dejado otras pruebas.
-    let start = new Date(Date.now() + 14 * DAY);
-    const drain = async () => {
-      for (let step = 0; step < 10; step += 1) {
-        start = new Date(start.getTime() + 11 * MINUTE);
+  it('la tarea envía la cola con su hora; un envío de resultado desconocido que la consulta no aclara avisa a la hora y una persona lo resuelve', { timeout: 120_000 }, async () => {
+    const snapshot = await snapshotSettings(db);
+    stubInvoicingEnv();
+    try {
+      await setVerifactuSending(db, true);
+      const simulator = new AeatSimulator({ waitSeconds: 0 });
+      const jobDeps = deps(async () => mock, simulatedSender(simulator));
+      let start = new Date(await verifactuClockStart(db));
+      const runAt = async (minutesLater: number) => {
+        start = new Date(start.getTime() + minutesLater * MINUTE);
         await run('INVOICE_SUBMIT', invoiceSubmitHandler, start, jobDeps);
-        if ((await db.invoice.count({ where: { verifactuStatus: 'PENDING' } })) === 0) return;
-      }
-    };
-    provider.failNext = unknownOutcome();
-    await drain();
-    // Alguna de las pendientes (la primera en orden) quedó en SENT con resultado desconocido; las demás esperan.
-    const stuck = await db.invoice.findFirstOrThrow({ where: { verifactuStatus: 'SENT' }, orderBy: { id: 'asc' } });
-    expect(stuck.sentAt).not.toBeNull();
-    expect(await db.invoice.count({ where: { id: { in: [first.id, second.id] }, verifactuStatus: 'ACCEPTED' } })).toBeLessThan(2);
+      };
+      // Cola limpia: lo que dejaron otras pruebas sale antes.
+      await runAt(11);
+      const organization = await createOrganization(db);
+      const invoice = await issueInvoice(db, invoiceInput(organization.id));
+      // La respuesta se pierde y la consulta tampoco contesta: la factura espera en SENT.
+      simulator.failNext({ kind: 'LOST_AFTER_REGISTER' }, { kind: 'NETWORK' }, { kind: 'NETWORK' });
+      await runAt(11);
+      expect(await db.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).toMatchObject({ verifactuStatus: 'SENT' });
+      await runAt(11);
+      expect(await db.opsAlert.count({ where: { dedupeKey: `INVOICE_STUCK:${invoice.id}`, status: 'OPEN' } })).toBe(0);
+      // Pasada más de una hora desde el envío sin aclararse, se avisa.
+      await runAt(61);
+      expect((await db.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).verifactuStatus).toBe('SENT');
+      expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `INVOICE_STUCK:${invoice.id}` } })).toMatchObject({ severity: 'CRITICAL', status: 'OPEN', organizationId: organization.id });
+      // Cuando la consulta contesta, la AEAT la tiene: queda aceptada sin reenviarla y el aviso se cierra solo.
+      await runAt(11);
+      expect((await db.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).verifactuStatus).toBe('ACCEPTED');
+      expect(simulator.received.map((entry) => entry.operation)).toEqual(['REGISTER', 'QUERY', 'QUERY', 'QUERY']);
+      expect((await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `INVOICE_STUCK:${invoice.id}` } })).status).toBe('RESOLVED');
 
-    // Pasada más de una hora, se avisa.
-    const later = new Date(start.getTime() + 2 * HOUR);
-    await run('INVOICE_SUBMIT', invoiceSubmitHandler, later, jobDeps);
-    expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `INVOICE_STUCK:${stuck.id}` } })).toMatchObject({ severity: 'CRITICAL', status: 'OPEN', organizationId: stuck.organizationId });
+      // Si la consulta encuentra otra huella con ese número, no es lo que KORUM envió: lo resuelve una persona.
+      const other = await issueInvoice(db, invoiceInput(organization.id));
+      simulator.failNext({ kind: 'LOST_AFTER_REGISTER' });
+      await runAt(11);
+      const stored = simulator.records.get(`${ISSUER_NIF}|${other.invoiceNumber}`);
+      expect(stored).toBeDefined();
+      simulator.records.set(`${ISSUER_NIF}|${other.invoiceNumber}`, { ...stored!, hash: 'F'.repeat(64) });
+      await runAt(11);
+      expect((await db.invoice.findUniqueOrThrow({ where: { id: other.id } })).verifactuStatus).toBe('SENT');
+      await runAt(61);
+      expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `INVOICE_STUCK:${other.id}` } })).toMatchObject({ severity: 'CRITICAL', status: 'OPEN', organizationId: organization.id });
 
-    const { actor: admin } = await verifiedSuperadmin(db);
-    await resolveUnknownInvoice(db, admin, stuck.id, { registered: true, status: 'ACCEPTED', providerReference: 'AEAT-OK' });
-    expect(await db.invoice.findUniqueOrThrow({ where: { id: stuck.id } })).toMatchObject({ verifactuStatus: 'ACCEPTED', providerReference: 'AEAT-OK' });
-    await expect(resolveUnknownInvoice(db, admin, stuck.id, { registered: false })).rejects.toBeInstanceOf(InvoiceNotAllowedError);
-    expect(await db.auditLog.count({ where: { action: 'invoice.registration_resolved', targetId: String(stuck.id) } })).toBe(1);
+      const { actor: admin } = await verifiedSuperadmin(db);
+      await resolveUnknownInvoice(db, admin, other.id, { registered: true, status: 'ACCEPTED', providerReference: 'AEAT-OK' });
+      expect(await db.invoice.findUniqueOrThrow({ where: { id: other.id } })).toMatchObject({ verifactuStatus: 'ACCEPTED', providerReference: 'AEAT-OK' });
+      await expect(resolveUnknownInvoice(db, admin, other.id, { registered: false })).rejects.toBeInstanceOf(InvoiceNotAllowedError);
+      expect(await db.auditLog.count({ where: { action: 'invoice.registration_resolved', targetId: String(other.id) } })).toBe(1);
+      expect(await db.opsAlert.count({ where: { targetId: String(other.id), type: { in: ['VERIFACTU_RECORD_REJECTED', 'VERIFACTU_RECORD_WITH_ERRORS'] } } })).toBe(0);
+      // La alerta se cierra en la siguiente pasada.
+      await runAt(11);
+      expect((await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `INVOICE_STUCK:${other.id}` } })).status).toBe('RESOLVED');
 
-    // La alerta se cierra y las demás siguen su curso.
-    start = new Date(later.getTime() + DAY);
-    await drain();
-    await run('INVOICE_SUBMIT', invoiceSubmitHandler, new Date(start.getTime() + 11 * MINUTE), jobDeps);
-    expect((await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `INVOICE_STUCK:${stuck.id}` } })).status).toBe('RESOLVED');
-    expect(await db.invoice.count({ where: { verifactuStatus: 'PENDING' } })).toBe(0);
+      // Si la sede de la AEAT dice que la rechazó, se anota con la misma alerta que si lo hubiera dicho la respuesta: no se pierde al cerrarse la de la factura atascada.
+      const rejected = await issueInvoice(db, invoiceInput(organization.id));
+      simulator.failNext({ kind: 'LOST_AFTER_REGISTER' });
+      await runAt(11);
+      expect((await db.invoice.findUniqueOrThrow({ where: { id: rejected.id } })).verifactuStatus).toBe('SENT');
+      await resolveUnknownInvoice(db, admin, rejected.id, { registered: true, status: 'REJECTED', providerReference: null });
+      expect((await db.invoice.findUniqueOrThrow({ where: { id: rejected.id } })).verifactuStatus).toBe('REJECTED');
+      expect(await db.opsAlert.findUniqueOrThrow({ where: { dedupeKey: `VERIFACTU_RECORD_REJECTED:${rejected.id}` } })).toMatchObject({ severity: 'CRITICAL', status: 'OPEN', organizationId: organization.id, targetType: 'Invoice' });
+      await db.opsAlert.deleteMany({ where: { dedupeKey: `VERIFACTU_RECORD_REJECTED:${rejected.id}` } });
+    } finally {
+      await restoreSettings(db, snapshot);
+      vi.unstubAllEnvs();
+    }
   });
 
-  it('«el proveedor no la tiene» devuelve la factura a la cola de envío', async () => {
-    const organization = await createOrganization(db);
-    const invoice = await issueInvoice(db, invoiceInput(organization.id));
-    await db.invoice.update({ where: { id: invoice.id }, data: { verifactuStatus: 'SENT', sentAt: new Date() } });
-    const { actor: admin } = await verifiedSuperadmin(db);
-    await resolveUnknownInvoice(db, admin, invoice.id, { registered: false });
-    expect(await db.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).toMatchObject({ verifactuStatus: 'PENDING', sentAt: null });
+  it('«la AEAT no la tiene» devuelve la factura a la cola de envío', async () => {
+    const snapshot = await snapshotSettings(db);
+    stubInvoicingEnv();
+    try {
+      await setVerifactuSending(db, true);
+      const organization = await createOrganization(db);
+      const invoice = await issueInvoice(db, invoiceInput(organization.id));
+      await db.invoice.update({ where: { id: invoice.id }, data: { verifactuStatus: 'SENT', sentAt: new Date() } });
+      const { actor: admin } = await verifiedSuperadmin(db);
+      await resolveUnknownInvoice(db, admin, invoice.id, { registered: false });
+      expect(await db.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).toMatchObject({ verifactuStatus: 'PENDING', sentAt: null });
+      // Lo envía la siguiente pasada de la tarea.
+      await run('INVOICE_SUBMIT', invoiceSubmitHandler, new Date(await verifactuClockStart(db)), deps(async () => mock));
+      expect((await db.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).verifactuStatus).toBe('ACCEPTED');
+    } finally {
+      await restoreSettings(db, snapshot);
+      vi.unstubAllEnvs();
+    }
   });
 });
 

@@ -446,6 +446,30 @@ enum InvoiceVerifactuStatus {
   ACCEPTED
   ACCEPTED_WITH_ERRORS
   REJECTED
+  /// Emitida con el envío a la AEAT apagado (Sprint 5.23, decisión 246): no lleva QR ni leyenda y no entra nunca en la cola de envío.
+  NOT_SUBMITTED
+}
+
+/// Entorno de la AEAT de una factura (Sprint 5.23): con `PAYCOMET_MODE=live`, el real; con el simulador o con `sandbox`, el de pruebas. Se fija al emitirla.
+enum VerifactuEnvironment {
+  TEST
+  PRODUCTION
+}
+
+/// Resultado de un envío de registros a la AEAT (Sprint 5.23, decisión 247).
+enum VerifactuSubmissionOutcome {
+  /// Todos los registros se aceptaron (con o sin errores).
+  CORRECT
+  /// Unos registros se aceptaron y otros no.
+  PARTIALLY_CORRECT
+  /// Ningún registro se aceptó, aunque la AEAT atendió el envío.
+  INCORRECT
+  /// La AEAT rechazó el envío entero (SOAP Fault del cliente: cabecera, certificado o formato): sus registros vuelven a la cola.
+  REJECTED_ENVELOPE
+  /// La AEAT no lo atendió (SOAP Fault del servidor, error HTTP o de red antes de enviarlo): sus registros vuelven a la cola.
+  UNAVAILABLE
+  /// Se cortó después de enviarlo y no se sabe si llegó: sus registros se consultan a la AEAT antes de volver a enviarlos.
+  UNKNOWN
 }
 
 // --- Libro mayor -------------------------------------------------------------
@@ -652,6 +676,14 @@ enum OpsAlertType {
   /// El banco de una entidad devolvió una aportación voluntaria a KORUM o el pago de un servicio pedido (Sprint 5.20c4): KORUM deshace su ingreso (y, en un
   /// servicio, su factura con una rectificativa) y el servicio vuelve a quedar pendiente; la tasa la asume KORUM. Informativa: el Super-Admin la cierra al verla.
   KORUM_PAYMENT_CHARGEBACK
+  /// Los envíos a la AEAT fallan una y otra vez, o falta el NIF o el certificado para enviar (Sprint 5.23, decisión 247): las facturas esperan en la cola y
+  /// se reintentan solas. Se cierra sola con el primer envío que la AEAT atiende.
+  VERIFACTU_SUBMISSION_FAILING
+  /// La AEAT rechazó el registro de una factura (Sprint 5.23): la factura sigue emitida y cuadrada con el libro mayor, pero no consta en la AEAT. La subsanación
+  /// llega en el 6.1; el Super-Admin la cierra al verla.
+  VERIFACTU_RECORD_REJECTED
+  /// La AEAT aceptó el registro de una factura con errores (Sprint 5.23). Informativa: el Super-Admin la cierra al verla.
+  VERIFACTU_RECORD_WITH_ERRORS
 }
 
 enum OpsAlertSeverity {
@@ -2638,13 +2670,23 @@ model Invoice {
   totalAmountCents         Int
   prevVerifactuHash        String?
   verifactuHash            String                 @unique
-  verifactuQrUrl           String
-  verifactuStatus          InvoiceVerifactuStatus @default(PENDING)
+  /// URL del QR tributario, con la base del entorno de la factura (Sprint 5.23). Vacía si se emitió con el envío apagado: entonces no lleva QR ni leyenda.
+  verifactuQrUrl           String?
+  verifactuStatus          InvoiceVerifactuStatus @default(NOT_SUBMITTED)
+  /// Entorno de la AEAT al que va (Sprint 5.23, decisión 246): se fija al emitirla y no cambia. Vacío solo si se emitió con el envío apagado (`NOT_SUBMITTED`).
+  verifactuEnvironment     VerifactuEnvironment?
+  /// Último envío a la AEAT en el que fue (Sprint 5.23).
+  verifactuSubmissionId    Int?
+  /// Código y descripción del error con que la AEAT la rechazó o la aceptó con errores (Sprint 5.23).
+  verifactuErrorCode       String?
+  verifactuErrorText       String?
   providerReference        String?
   pdfFileId                String?
   issuedAt                 DateTime               @default(now())
   /// Momento en que se reservó el envío al proveedor (`PENDING → SENT`). Si lleva horas sin resolverse, hay un envío de resultado desconocido.
   sentAt                   DateTime?
+  /// Última consulta a la AEAT de un envío de resultado desconocido (Sprint 5.23): las consultas van por turno, de la que lleva más sin consultarse.
+  verifactuCheckedAt       DateTime?
   /// Cumplidos 6 años desde el cierre de su ejercicio (tabla de plazos §3.1), se borran el nombre, el NIF y el domicilio del destinatario: quedan el número, los importes y la huella.
   purgedAt                 DateTime?
   organization             Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
@@ -2655,6 +2697,7 @@ model Invoice {
   entityDebt               EntityDebt?            @relation(fields: [entityDebtId], references: [id], onDelete: Restrict)
   entityDebtPayment        EntityDebtPayment?     @relation(fields: [entityDebtPaymentId], references: [id], onDelete: Restrict)
   pdfFile                  FileAsset?             @relation("InvoicePdf", fields: [pdfFileId], references: [id], onDelete: Restrict)
+  verifactuSubmission      VerifactuSubmission?   @relation(fields: [verifactuSubmissionId], references: [id], onDelete: Restrict)
   rectifiesInvoice         Invoice?               @relation("InvoiceRectification", fields: [rectifiesInvoiceId], references: [id], onDelete: Restrict)
   rectifications           Invoice[]              @relation("InvoiceRectification")
   lines                    InvoiceLine[]
@@ -2668,6 +2711,29 @@ model Invoice {
   @@index([payoutId])
   @@index([series, id])
   @@index([organizationId, id])
+  @@index([verifactuStatus, id])
+  @@index([verifactuSubmissionId])
+}
+
+/// Cada envío de registros de facturación a la AEAT (Sprint 5.23, decisión 247): hasta 1.000 por envío, y el siguiente espera lo que dijo la respuesta
+/// (`TiempoEsperaEnvio`). Sin datos personales: solo cuántos registros llevó y qué contestó la AEAT.
+model VerifactuSubmission {
+  id          Int                         @id @default(autoincrement())
+  environment VerifactuEnvironment
+  recordCount Int
+  sentAt      DateTime
+  /// Cuándo se supo el resultado. Vacío mientras el envío está en curso (o si el proceso se cortó en mitad de él).
+  respondedAt DateTime?
+  outcome     VerifactuSubmissionOutcome?
+  /// Código seguro de verificación que la AEAT da a un envío atendido.
+  csv         String?
+  /// Segundos que la AEAT pide esperar antes del siguiente envío (`TiempoEsperaEnvio`).
+  waitSeconds Int?
+  errorCode   String?
+  errorText   String?
+  invoices    Invoice[]
+
+  @@index([environment, id])
 }
 
 /// Qué factura cada línea (Sprint 5.20b). Cada una corresponde a un importe del libro mayor con su propia cuota de IVA (Regla 02 §11: una cuota por importe).

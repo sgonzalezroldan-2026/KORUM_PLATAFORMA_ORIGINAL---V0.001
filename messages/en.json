@@ -2120,7 +2120,12 @@
       "rectified": "Corrected after refunds",
       "note": "Issued by {issuer} (tax ID {taxId}) for its handling service. The price of the tickets or vouchers, or the contribution, goes to the entity and is not part of the invoice.",
       "pending": "Your simplified invoice is being prepared: it will be at this same link as soon as it is ready.",
-      "download": "Download the invoice as a PDF"
+      "download": "Download the invoice as a PDF",
+      "qrTitle": "QR tributario:",
+      "verifactu": "Factura verificable en la sede electrónica de la AEAT",
+      "qrAttached": "The invoice’s tax QR code is attached to this email as an image.",
+      "verify": "Check the invoice with the AEAT (Spanish Tax Agency)",
+      "verifyTest": "Check the invoice in the AEAT (Spanish Tax Agency) test environment"
     }
   },
   "nav": {
@@ -6520,7 +6525,7 @@
       "SPLIT_WINDOW_EXPIRING": "The 90-day payout window is ending",
       "RECONCILIATION_MISMATCH": "Mismatch in the Paycomet reconciliation",
       "CHARGEBACK_UNCONFIRMED": "Chargeback not confirmed",
-      "INVOICE_STUCK": "Invoice pending in Veri*factu",
+      "INVOICE_STUCK": "Invoice with no reply from the AEAT (Veri*factu)",
       "SPONSOR_RENEWAL_DUE": "Sponsorship renewal pending",
       "CREDIT_POOL_EXPIRED": "Sponsorship pool expired",
       "MONTHLY_TOPUP_DUE": "Unconfirmed Piggy Bank monthly charges",
@@ -6549,7 +6554,10 @@
       "KORUM_PAYMENT_CHARGEBACK": "Chargeback of a voluntary contribution or service payment: KORUM has reversed its revenue",
       "CHARGEBACK_REVIEW_RETURN_PENDING": "Pending transfer to an organisation after reviewing a chargeback in its favour",
       "EXIT_WAITING": "A departure has been waiting for days with no debt or open chargebacks",
-      "REFUND_NOTICE_REPEATED": "Repeated refund notice: PAYCOMET has notified again of a refund already posted"
+      "REFUND_NOTICE_REPEATED": "Repeated refund notice: PAYCOMET has notified again of a refund already posted",
+      "VERIFACTU_SUBMISSION_FAILING": "Sending invoices to the AEAT is failing",
+      "VERIFACTU_RECORD_REJECTED": "The AEAT did not accept an invoice record",
+      "VERIFACTU_RECORD_WITH_ERRORS": "The AEAT registered an invoice with errors"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -6773,12 +6781,12 @@
         },
         "invoice": {
           "summary": "Resolve this invoice by hand",
-          "legend": "Ask the Veri*factu provider what happened to this invoice and tell us here.",
-          "retry": "The provider does not have it: send it again",
-          "accepted": "The provider has it and accepted it",
-          "acceptedWithErrors": "The provider has it and accepted it with errors",
-          "rejected": "The provider has it and rejected it",
-          "reference": "Provider reference (optional)"
+          "legend": "Check on the AEAT website whether this invoice is on record and tell us here.",
+          "retry": "Not on record at the AEAT: send it again",
+          "accepted": "On record at the AEAT as correct",
+          "acceptedWithErrors": "On record at the AEAT, accepted with errors",
+          "rejected": "The AEAT rejected it",
+          "reference": "Secure verification code (CSV) of the submission (optional)"
         }
       },
       "resolved": "Alert marked as resolved.",
@@ -6972,6 +6980,51 @@
       "exitWaiting": {
         "explain": "A departure with nothing running, or whose 30 download days have passed, has been waiting for more than 7 days with no debt or chargeback to explain it. The reason is under “Suspension and closure” in its 360º profile. The alert closes by itself when it stops waiting.",
         "open": "See the departure in the organisation’s profile"
+      },
+      "verifactu": {
+        "environment": {
+          "TEST": "AEAT test environment.",
+          "PRODUCTION": "AEAT real environment."
+        },
+        "failing": {
+          "CONFIGURATION": "{pending, plural, =0 {No invoices are waiting, but} one {# invoice is waiting and} other {# invoices are waiting and}} this is missing or cannot be used: {missing}.",
+          "OUTAGE": "The AEAT is not accepting submissions ({failures, plural, one {# failed attempt} other {# failed attempts}} in a row). {pending, plural, =0 {No invoice is waiting.} one {# invoice is waiting and is retried automatically.} other {# invoices are waiting and are retried automatically.}}",
+          "ENVELOPE": "The AEAT rejected the whole submission (header, certificate or format) and registered no invoice. {pending, plural, =0 {No invoice is waiting.} one {# invoice is waiting.} other {# invoices are waiting.}}"
+        },
+        "code": "AEAT code {code}: {text}",
+        "codeOnly": "AEAT code {code}.",
+        "nextAttempt": "Next attempt: {date}.",
+        "failingExplain": "It closes by itself with the first submission the AEAT accepts; if you close it earlier, it opens again if the failure continues.",
+        "recordRejected": "Invoice {number}: the AEAT did not accept its record.",
+        "recordWithErrors": "Invoice {number}: the AEAT registered it but reports an error.",
+        "localTitle": "KORUM did not send an invoice to the AEAT",
+        "local": "Invoice {number}: the platform did not send it to the AEAT. Reason: {text}.",
+        "rejectedExplain": "The invoice is already issued and its money does not change; what is missing is its record at the AEAT. Sending it again corrected cannot be done from the console yet: note it down and close the alert.",
+        "withErrorsExplain": "The invoice is on record at the AEAT. Correcting the error cannot be done from the console yet: note it down and close the alert.",
+        "localExplain": "The invoice is already issued and its money does not change; it was not sent to the AEAT. Sending it corrected cannot be done from the console yet: note it down and close the alert.",
+        "openSettings": "Open invoicing in Settings",
+        "http": "The AEAT answered with HTTP code {status}, without a message of its own.",
+        "technical": "Technical detail: {text}.",
+        "previousKeys": "the previous encryption key (server variable ENCRYPTION_PREVIOUS_KEYS), to read the tax ID of some recipient",
+        "problems": {
+          "ISSUER_TAX_ID": "the issuer’s tax ID is not valid",
+          "ISSUER_NAME": "the issuer’s company name is missing",
+          "INVOICE_NUMBER": "the invoice number is empty or longer than 60 characters",
+          "ISSUE_DATE": "the issue date is malformed",
+          "HASH_FORMAT": "the hash is malformed",
+          "PREVIOUS_ISSUER": "the previous invoice in the chain has no valid issuer tax ID",
+          "AMOUNT_FORMAT": "the amounts are malformed",
+          "AMOUNTS_NOT_HASHED": "the amounts are not the ones in the hash",
+          "RECIPIENT": "the recipient has no name or their tax ID is not valid",
+          "SIMPLIFIED_WITH_RECIPIENT": "a simplified invoice does not carry a recipient",
+          "RECTIFIED_MISSING": "the corrective invoice does not identify the invoice it corrects",
+          "RECTIFIED_ISSUER": "the corrected invoice has no valid issuer tax ID",
+          "NO_LINES": "it has no lines",
+          "LINE_WITHOUT_RATE": "a line has no VAT rate",
+          "BREAKDOWN_TOTALS": "the breakdown does not add up to the totals",
+          "PREVIOUS_NOT_FOUND": "the previous invoice in the chain cannot be found",
+          "HASH_MISMATCH": "its hash no longer matches its data: it was changed outside KORUM"
+        }
       }
     },
     "jobs": {
@@ -7004,7 +7057,7 @@
         "OUTBOX_DISPATCH": "Email sending",
         "QUOTA_RENEWAL": "Yearly allowance renewal",
         "TICKET_HOLD_RELEASE": "Release of held seats",
-        "INVOICE_SUBMIT": "Invoices sent to Veri*factu",
+        "INVOICE_SUBMIT": "Invoices sent to the AEAT (Veri*factu)",
         "OPS_HOUSEKEEPING": "Internal housekeeping",
         "SUPPORTER_BROADCAST": "Notices to contributors",
         "ENTITY_LIFECYCLE": "Entities leaving and suspended"
@@ -7501,11 +7554,11 @@
         "add": "Create category"
       },
       "invoices": {
-        "title": "The entity’s Veri*factu invoices",
+        "title": "The entity’s invoices (Veri*factu)",
         "hint": "The 100 most recent. Read-only.",
         "none": "There are no invoices for this entity yet.",
         "region": "Entity invoices",
-        "caption": "Entity invoices with their amount and their status with the Veri*factu provider",
+        "caption": "Entity invoices with their amount and their status with the AEAT",
         "number": "Number",
         "date": "Date",
         "concept": "Concept",
@@ -7513,11 +7566,12 @@
         "status": "Status",
         "rectification": "Corrective",
         "state": {
-          "PENDING": "Waiting to be sent",
-          "SENT": "Sent, no reply",
-          "ACCEPTED": "Accepted",
-          "ACCEPTED_WITH_ERRORS": "Accepted with errors",
-          "REJECTED": "Rejected"
+          "NOT_SUBMITTED": "Not sent (sending to the AEAT is off)",
+          "PENDING": "Waiting to be sent to the AEAT",
+          "SENT": "Sent, no reply from the AEAT",
+          "ACCEPTED": "Registered with the AEAT",
+          "ACCEPTED_WITH_ERRORS": "Registered with the AEAT with errors",
+          "REJECTED": "Rejected by the AEAT"
         },
         "download": "Download invoice {number} as a PDF",
         "simplified": "Simplified",
@@ -8298,7 +8352,7 @@
         },
         "facturacion": {
           "title": "Veri*factu invoicing",
-          "hint": "Details of the issuer of KORUM’s invoices. Without them no invoice is issued."
+          "hint": "Details of the issuer of KORUM’s invoices and how they are sent to the AEAT. Without the tax ID and the legal name no invoice is issued."
         },
         "hucha": {
           "title": "Mi Hucha",
@@ -8374,7 +8428,10 @@
         "URGENT_NOT_ONLY_PROVIDERS": "An urgent change can only touch the list of providers (Annex III). If anything else changes, publish it without marking it as urgent: it will apply after 30 days.",
         "IMPORTANT_NOT_ALLOWED": "Only the privacy policy allows an important change, and only in a version that replaces one already published.",
         "HUCHA_TERMS_REQUIRED": "Publish the terms for the monthly contribution first (Legal texts): without them nobody could sign up.",
-        "HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED": "There are live monthly contributions: tick the confirmation that they will all be cancelled."
+        "HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED": "There are live monthly contributions: tick the confirmation that they will all be cancelled.",
+        "VERIFACTU_ISSUER_REQUIRED": "Sending invoices to the AEAT first needs the issuer’s tax ID and legal name.",
+        "VERIFACTU_CERT_REQUIRED": "With test or real payments, sending to the AEAT needs the company certificate and its password: save them before turning it on. They cannot be removed while it is on.",
+        "VERIFACTU_CANNOT_TURN_OFF": "With real payments and an invoice already issued for the AEAT, sending cannot be turned off: KORUM declares to the Tax Agency that it sends all its invoices. If the AEAT is not responding, invoices wait and go out on their own."
       },
       "fields": {
         "paycomet_merchantCode": {
@@ -8412,10 +8469,6 @@
           "label": "Reply-to (optional)",
           "help": "Address that receives replies, if different from the sender."
         },
-        "invoicing_provider": {
-          "label": "Invoicing provider",
-          "help": "Name of the approved Veri*factu provider. There is no connection to a real one yet: it is stored for when one is hired."
-        },
         "invoicing_issuerNif": {
           "label": "Issuer tax ID",
           "help": "Validated with its check digit. It goes together with the legal name."
@@ -8424,9 +8477,13 @@
           "label": "Issuer legal name",
           "help": "Exactly as it must appear on invoices."
         },
-        "invoicing_series": {
-          "label": "Invoice series",
-          "help": "Capital letters and digits, up to 10 characters (for example KR). Not used yet: today invoices carry fixed series; it will apply with the real provider."
+        "invoicing_verifactuSending": {
+          "label": "Sending invoices to the AEAT (Veri*factu)",
+          "help": "Off by default. When on, every new invoice is sent to the AEAT when it is issued and carries its QR code; invoices issued while sending was off are not sent. With simulated payments it goes to an AEAT simulator inside the server; with test payments, to the AEAT test environment; with real payments, to the real one. With real payments, once the first invoice for the AEAT has been issued it can no longer be turned off.",
+          "options": {
+            "OFF": "Off: invoices are not sent to the AEAT",
+            "ON": "On: every new invoice is sent to the AEAT"
+          }
         },
         "hucha_mode": {
           "label": "Mi Hucha mode",
@@ -8471,9 +8528,13 @@
           "label": "Brevo API key",
           "help": "It is used to send emails."
         },
-        "invoicing_apiKey": {
-          "label": "Invoicing provider key",
-          "help": "To register invoices with Veri*factu."
+        "invoicing_aeatCertificate": {
+          "label": "Company electronic certificate (.p12 or .pfx)",
+          "help": "The certificate of the company that issues the invoices (or of its representative), the one used on the AEAT website. It is stored encrypted and only used to send invoices. Not needed with simulated payments."
+        },
+        "invoicing_aeatCertificatePassword": {
+          "label": "Certificate password",
+          "help": "The one that protects the certificate file. It is stored encrypted."
         },
         "hucha_walletApiKey": {
           "label": "Key of the entity holding the balance",
@@ -8492,6 +8553,8 @@
       },
       "secretNewPlaceholder": "Type the key to save it",
       "secretReplacePlaceholder": "Type a new key to replace it",
+      "secretFileInvalid": "That file cannot be a certificate: it is empty or larger than {max} KB. Choose the company’s .p12 or .pfx file.",
+      "secretFileChosen": "File chosen: {name}. Press “Save key” to store it encrypted.",
       "secretSave": "Save key",
       "secretSaved": "Key saved.",
       "secretRemove": "Remove the key",
@@ -8504,13 +8567,15 @@
       "testHint": "It checks what is already saved; it sends no money or messages.",
       "test": {
         "OK": "Connection successful: the provider accepted the credentials.",
+        "OK_invoicing": "The issuer details are complete and the certificate opens with its password. The connection with the AEAT is checked with the first submission: if it fails, the console warns you.",
         "SIMULATED_paycomet": "Payments are in simulator mode: Paycomet is not called, so there is nothing to test.",
         "SIMULATED_email": "Payments are in simulator mode: emails stay in the local preview and Brevo is not called.",
-        "SIMULATED_invoicing": "The issuer details are complete. There is no connection to a real Veri*factu provider yet: for now invoices are only issued with the simulator.",
+        "SIMULATED_invoicing": "The issuer details are complete. Payments are in simulator mode: invoices are sent to an AEAT simulator inside the server, without a certificate.",
         "NOT_CONFIGURED": "Still to configure: {missing}.",
         "RATE_LIMITED": "Too many tests in a row. Wait a few minutes.",
         "FAILED": "The provider did not accept the connection (code {code}). Check the credentials.",
         "CONFIG": "A saved setting or key cannot be read. Save it again and retry.",
+        "CERTIFICATE": "The stored certificate does not open with its password. Upload the .p12 or .pfx file again and type its password.",
         "NETWORK": "The provider could not be reached (network failure or timeout). Please try again in a few minutes."
       },
       "payments": {
@@ -10446,8 +10511,11 @@
         "base": "Taxable amount",
         "vat": "VAT ({rate}%)",
         "total": "Invoice total",
-        "verifactu": "Invoice registered for verification (Veri*factu)",
+        "qrTitle": "QR tributario:",
+        "qrLabel": "QR code to check this invoice on the Spanish Tax Agency (AEAT) website",
+        "verifactu": "Factura verificable en la sede electrónica de la AEAT",
         "verify": "Verify with the Tax Agency",
+        "verifyTest": "Verify in the Tax Agency test environment",
         "none": "This sponsorship does not generate a KORUM invoice.",
         "issuerFallback": "KORUM (technology platform)"
       },
@@ -12183,6 +12251,9 @@
       "korum_service": {
         "requested": "KORUM requests a service from the organisation",
         "withdrawn": "KORUM withdraws a service awaiting payment"
+      },
+      "verifactu": {
+        "submission": "Invoices sent to the AEAT (Veri*factu)"
       }
     },
     "dossier": {
@@ -12890,6 +12961,8 @@
     }
   },
   "invoiceDocument": {
+    "qrTitle": "QR tributario:",
+    "verifactu": "Factura verificable en la sede electrónica de la AEAT",
     "title": {
       "F1": "Invoice",
       "F2": "Simplified invoice",

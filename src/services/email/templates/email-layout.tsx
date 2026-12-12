@@ -122,6 +122,16 @@ export function EmailLayout({ content, labels, locale }: { content: EmailContent
                           <a href={content.invoice.link.url} style={{ color: EMERALD, fontSize: 14, fontWeight: 700 }}>
                             {content.invoice.link.label}
                           </a>
+                          {content.invoice.verifactu ? (
+                            <div style={{ marginTop: 12, padding: '10px 12px', border: `1px solid ${NAVY}`, borderRadius: 6 }} data-email-block="verifactu">
+                              <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 700, color: NAVY }}>{content.invoice.verifactu.title}</p>
+                              <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 700, color: NAVY }}>{content.invoice.verifactu.legend}</p>
+                              <p style={{ margin: '0 0 6px', fontSize: 13, lineHeight: '20px', color: MUTED }}>{content.invoice.verifactu.attached}</p>
+                              <a href={content.invoice.verifactu.link.url} style={{ color: EMERALD, fontSize: 14, fontWeight: 700 }}>
+                                {content.invoice.verifactu.link.label}
+                              </a>
+                            </div>
+                          ) : null}
                         </td>
                       </tr>
                     ) : null}

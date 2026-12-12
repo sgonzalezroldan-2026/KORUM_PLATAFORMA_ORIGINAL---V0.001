@@ -27,6 +27,8 @@ export interface FieldSpec {
 /** Proveedor de email con adaptador. SMTP figura en el catálogo pero no tiene adaptador (Sprint 2.6): la consola no lo ofrece. */
 export const EMAIL_PROVIDERS = ['brevo'] as const;
 export const HUCHA_MODES = ['DISABLED', 'PLEDGE', 'REGULATED_WALLET'] as const;
+/** Envío de las facturas nuevas a la AEAT (Sprint 5.23, decisión 246). */
+export const VERIFACTU_SENDING_MODES = ['OFF', 'ON'] as const;
 
 export const SECTION_FIELDS: Record<SectionId, readonly FieldSpec[]> = {
   pagos: [
@@ -42,10 +44,9 @@ export const SECTION_FIELDS: Record<SectionId, readonly FieldSpec[]> = {
     { key: 'email.replyTo', kind: 'text', inputMode: 'email', maxLength: 254 }
   ],
   facturacion: [
-    { key: 'invoicing.provider', kind: 'text', maxLength: 60 },
     { key: 'invoicing.issuerNif', kind: 'text', maxLength: 20 },
     { key: 'invoicing.issuerName', kind: 'text', maxLength: 200 },
-    { key: 'invoicing.series', kind: 'text', maxLength: 10 }
+    { key: 'invoicing.verifactuSending', kind: 'select', options: VERIFACTU_SENDING_MODES }
   ],
   hucha: [
     { key: 'hucha.mode', kind: 'select', options: HUCHA_MODES },
@@ -63,10 +64,16 @@ export const SECTION_FIELDS: Record<SectionId, readonly FieldSpec[]> = {
 export const SECTION_SECRETS: Partial<Record<SectionId, readonly SecretKey[]>> = {
   pagos: ['paycomet.apiKey', 'paycomet.webhookSecret'],
   email: ['email.apiKey'],
-  facturacion: ['invoicing.apiKey'],
+  facturacion: ['invoicing.aeatCertificate', 'invoicing.aeatCertificatePassword'],
   hucha: ['hucha.walletApiKey'],
   seo: ['seo.indexNowKey']
 };
+
+/** Secretos que se suben como fichero (el certificado .p12 de la AEAT, Sprint 5.23): la pantalla lo pasa a base64 antes de guardarlo. */
+export const FILE_SECRETS: readonly SecretKey[] = ['invoicing.aeatCertificate'];
+/** Tope de un secreto escrito a mano y del que se sube como fichero (el servidor vuelve a comprobar el de cada uno). */
+export const SECRET_TEXT_MAX_LENGTH = 4096;
+export const SECRET_FILE_MAX_BYTES = 14_000;
 
 /** Secretos sin los que, con cobros de pruebas o reales, se para un servicio: no se quitan salvo que el servidor tenga una variable de respaldo. */
 export const SECRET_REQUIRED_KEYS: readonly SecretKey[] = ['paycomet.apiKey', 'paycomet.webhookSecret', 'email.apiKey'];

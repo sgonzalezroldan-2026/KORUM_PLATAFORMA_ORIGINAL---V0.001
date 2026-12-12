@@ -4,10 +4,12 @@ import {
   objectOf,
   riskOf,
   stuckNoticeOf,
+  verifactuAlertOf,
   type DebtChargebackAlertDetail,
   type InvoiceAlertDetail,
   type RiskAlertDetail,
-  type StuckNoticeDetail
+  type StuckNoticeDetail,
+  type VerifactuAlertDetail
 } from '@/core/admin/console-alert-details';
 import type { Prisma } from '@/generated/prisma/client';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -78,6 +80,8 @@ export interface ConsoleAlert {
   debtChargeback: DebtChargebackAlertDetail | null;
   /** Solo `SUSPENDED_FUNDS_WINDOW` (Sprint 5.20c2b, decisión 207): suspendida solo por una deuda vencida, no se devuelve sola. */
   suspendedForDebtOnly: boolean;
+  /** Envío de facturas a la AEAT (Sprint 5.23): el envío que falla o el registro de una factura rechazado o aceptado con errores. */
+  verifactu: VerifactuAlertDetail | null;
 }
 
 export interface StuckRefundFacts {
@@ -223,7 +227,8 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
       stuckNotice: stuckNoticeOf(alert.type, alert.detailJson),
       invoice: invoiceAlertOf(alert),
       debtChargeback: debtChargebackOf(alert.type, alert.detailJson),
-      suspendedForDebtOnly: alert.type === 'SUSPENDED_FUNDS_WINDOW' && objectOf(alert.detailJson).debtOnly === 1
+      suspendedForDebtOnly: alert.type === 'SUSPENDED_FUNDS_WINDOW' && objectOf(alert.detailJson).debtOnly === 1,
+      verifactu: verifactuAlertOf(alert.type, alert.detailJson)
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;

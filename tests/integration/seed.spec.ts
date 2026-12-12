@@ -8,9 +8,11 @@ import { quarterOf } from '@/core/ideas/idea-conversion';
 import { releaseInitiativeQuotas, reserveInitiativeQuotas } from '@/core/finance/quota-reservation';
 import { getAccountBalance, getBalancesByAccount, getRaisedFromLedger } from '@/core/finance/ledger.service';
 import { openInvoiceRecipientTaxId, openSponsorTaxId } from '@/core/tax/tax-id-vault';
+import { computeVerifactuHash, recordOfInvoice } from '@/core/tax/verifactu/huella';
 import { verifyPassSignature } from '@/core/ticketing/qr-signature';
 import { seedDatabase, type SeedRunReport } from '@/seed/seed';
 import { seedCourseInstant, shiftCourse, shiftSeedData } from '@/seed/seed-clock';
+import { DEMO_COMPANY } from '@/seed/legal-texts';
 import { loadSeedData } from '@/seed/seed-types';
 import { SeedReconciliationError, verifySeed } from '@/seed/seed-verify';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -91,6 +93,20 @@ describe('QA-C04 · semilla completa cuadrada al céntimo', () => {
       const row = await db.invoice.findUniqueOrThrow({ where: { invoiceNumber: invoice.invoiceNumber }, select: { invoiceNumber: true, recipientTaxIdEnc: true, recipientTaxIdKeyVersion: true } });
       expect(openInvoiceRecipientTaxId(TEST_KEYRING, { ...row, recipientTaxIdEnc: row.recipientTaxIdEnc! })).toBe(compact(invoice.recipientTaxId));
     }
+  });
+
+  it('las facturas de demostración llevan el emisor, el domicilio del destinatario y su huella encadenada, y nunca se enviaron a la AEAT (Sprint 5.23, N51)', async () => {
+    const numbers = shiftSeedData(seed, report.clock).invoices.map((invoice) => invoice.invoiceNumber);
+    const rows = await db.invoice.findMany({ where: { invoiceNumber: { in: numbers } }, orderBy: { id: 'asc' } });
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row).toMatchObject({ issuerTaxId: DEMO_COMPANY.taxId, issuerName: DEMO_COMPANY.legalName, issuerAddress: DEMO_COMPANY.address, verifactuStatus: 'NOT_SUBMITTED', verifactuEnvironment: null, verifactuQrUrl: null });
+      expect(computeVerifactuHash(recordOfInvoice(row, DEMO_COMPANY.taxId))).toBe(row.verifactuHash);
+    }
+    // La de la entidad, con su domicilio fiscal completo; la del comercio, con el suyo.
+    expect(rows[0]!.recipientAddress).toMatch(/^Carrer de la Concòrdia, 12, \d{5} /);
+    expect(rows[1]!.recipientAddress).toBe('Calle de Serrano 42, 28001 Madrid');
+    expect(rows[1]!.prevVerifactuHash).toBe(rows[0]!.verifactuHash);
   });
 
   it('los saldos del libro mayor coinciden con raisedCents en las 8 iniciativas (0 céntimos de desviación)', async () => {

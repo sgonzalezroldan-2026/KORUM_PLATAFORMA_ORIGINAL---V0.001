@@ -23,7 +23,14 @@ export interface EmailContent {
    * Factura simplificada de la compra (Sprint 5.20b, decisión 21): número, importes con su IVA y el enlace al PDF, en un bloque propio debajo de los datos. La
    * pone quien compone el email, no la plantilla.
    */
-  invoice?: { title: string; facts: Array<{ label: string; value: string }>; note: string; link: { label: string; url: string } };
+  invoice?: {
+    title: string;
+    facts: Array<{ label: string; value: string }>;
+    note: string;
+    link: { label: string; url: string };
+    /** QR tributario de una factura enviada a la AEAT (Sprint 5.23): «QR tributario:», la leyenda, el aviso del adjunto y el enlace para comprobarla. */
+    verifactu?: { title: string; legend: string; attached: string; link: { label: string; url: string } };
+  };
   /** Pie legal: operación de la persona con una entidad (`transactional`), aviso a quien gestiona una entidad (`organization`) o acción sobre la cuenta (`account`). */
   footer: 'transactional' | 'organization' | 'account';
   attachments?: EmailAttachment[];
@@ -81,6 +88,8 @@ export type EmailInvoice =
       /** Suma de sus rectificativas (negativa si hubo devoluciones; 0 sin ninguna). */
       rectifiedCents: number;
       url: string;
+      /** Dirección del QR tributario de la AEAT; `null` si la factura no se envía (Sprint 5.23, decisión 246). */
+      verifactuQrUrl: string | null;
     }
   | { status: 'PENDING'; url: string };
 

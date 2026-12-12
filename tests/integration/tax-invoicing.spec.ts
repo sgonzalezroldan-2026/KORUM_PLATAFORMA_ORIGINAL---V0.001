@@ -1,15 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createKeyring } from '@/core/security/crypto';
 import { exportModel182, Model182NotAllowedError, sealDonorTaxId } from '@/core/tax/model182.service';
 import { validateTaxId } from '@/core/tax/tax-id';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
-import { issueInvoice, submitInvoice, submitPendingInvoices, verifyInvoiceChain } from '@/services/invoicing/invoice.service';
-import { MockInvoicingProvider, rejectedByProvider, unknownOutcome } from '@/services/invoicing/mock-invoicing';
-import { getInvoicingProvider } from '@/services/invoicing/provider-factory';
-import { computeVerifactuHash } from '@/services/invoicing/verifactu-record';
-import { createInitiative, createOrganization, createTestClient, table, uniqueId } from './test-database';
+import { issueInvoice, verifyInvoiceChain } from '@/services/invoicing/invoice.service';
+import { VERIFACTU_QR_TEST_BASE_URL } from '@/core/tax/verifactu/huella';
+import { restoreSettings, setVerifactuSending, snapshotSettings, stubInvoicingEnv } from './invoice-support';
+import { createInitiative, createOrganization, createTestClient, table, TEST_KEYRING, uniqueId } from './test-database';
 
 const ENCRYPTION_KEY = randomBytes(32).toString('base64');
 const HMAC_SECRET = 'secreto-de-integracion-de-los-nif-0123456789';
@@ -183,22 +182,31 @@ describe('QA-REG02 · exportación del Modelo 182', () => {
 });
 
 describe('QA-REG02 · facturas Veri*factu', () => {
-  const base = (organizationId: string, baseAmountCents = 3_750) => ({ idempotencyKey: uniqueId('factura'), organizationId, issuerTaxId: ISSUER, recipientName: 'Comercio del Barrio SL', recipientTaxId: 'B12345674', keyring: KEYRING, concept: 'Fee de gestión publicitaria', baseAmountCents, taxRateBps: 2100 });
+  // Con la clave común de las pruebas: la factura que sale con el envío encendido la lee después la cola de envíos (verifactu-queue), como en producción, donde solo hay un juego de claves.
+  const base = (organizationId: string, baseAmountCents = 3_750) => ({ idempotencyKey: uniqueId('factura'), organizationId, issuerTaxId: ISSUER, recipientName: 'Comercio del Barrio SL', recipientTaxId: 'B12345674', keyring: TEST_KEYRING, concept: 'Fee de gestión publicitaria', baseAmountCents, taxRateBps: 2100 });
 
-  it('números consecutivos, huella encadenada y QR', async () => {
+  it('números consecutivos y huella encadenada; el QR solo con el envío a la AEAT encendido (Sprint 5.23, decisión 246)', async () => {
     const organization = await createOrganization(db);
-    const now = new Date('2031-03-01T10:00:00.500Z');
-    const first = await issueInvoice(db, base(organization.id), now);
-    const second = await issueInvoice(db, base(organization.id), new Date('2031-03-01T10:00:05Z'));
-    const sequence = (number: string) => Number(number.split('-')[2]);
-    expect(first.invoiceNumber).toMatch(/^FAC-2031-\d{4}$/);
-    expect(sequence(second.invoiceNumber)).toBe(sequence(first.invoiceNumber) + 1);
-    expect(second.prevVerifactuHash).toBe(first.verifactuHash);
-    expect(first.verifactuHash).toMatch(/^[0-9A-F]{64}$/);
-    expect(first).toMatchObject({ baseAmountCents: 3_750, taxAmountCents: 788, totalAmountCents: 4_538, verifactuStatus: 'PENDING', series: 'FAC' });
-    expect(first.verifactuQrUrl).toContain(`numserie=${first.invoiceNumber}`);
-    expect(first.verifactuQrUrl).toContain('importe=45.38');
-    expect(first.verifactuQrUrl).toContain('fecha=01-03-2031');
+    const snapshot = await snapshotSettings(db);
+    stubInvoicingEnv();
+    try {
+      await setVerifactuSending(db, true);
+      const first = await issueInvoice(db, base(organization.id), new Date('2031-03-01T10:00:00.500Z'));
+      await setVerifactuSending(db, false);
+      const second = await issueInvoice(db, base(organization.id), new Date('2031-03-01T10:00:05Z'));
+      const sequence = (number: string) => Number(number.split('-')[2]);
+      expect(first.invoiceNumber).toMatch(/^FAC-2031-\d{4}$/);
+      expect(sequence(second.invoiceNumber)).toBe(sequence(first.invoiceNumber) + 1);
+      expect(second.prevVerifactuHash).toBe(first.verifactuHash);
+      expect(first.verifactuHash).toMatch(/^[0-9A-F]{64}$/);
+      expect(first).toMatchObject({ baseAmountCents: 3_750, taxAmountCents: 788, totalAmountCents: 4_538, verifactuStatus: 'PENDING', verifactuEnvironment: 'TEST', series: 'FAC' });
+      expect(first.verifactuQrUrl).toBe(`${VERIFACTU_QR_TEST_BASE_URL}?nif=${ISSUER}&numserie=${first.invoiceNumber}&fecha=01-03-2031&importe=45.38`);
+      // Apagado (por defecto): la factura se emite y se encadena igual, pero no se envía ni lleva QR.
+      expect(second).toMatchObject({ verifactuStatus: 'NOT_SUBMITTED', verifactuEnvironment: null, verifactuQrUrl: null });
+    } finally {
+      await restoreSettings(db, snapshot);
+      vi.unstubAllEnvs();
+    }
   });
 
   it('a la vez: números distintos y sin huecos, y la cadena sigue intacta', async () => {
@@ -227,54 +235,6 @@ describe('QA-REG02 · facturas Veri*factu', () => {
     const organization = await createOrganization(db);
     const invoice = await issueInvoice(db, base(organization.id), new Date('2040-12-31T23:30:00Z'));
     expect(invoice.invoiceNumber).toBe('FAC-2041-0001');
-  });
-
-  it('el registro enviado da la misma huella, y el proveedor la acepta una sola vez', async () => {
-    const organization = await createOrganization(db);
-    const provider = new MockInvoicingProvider();
-    await submitPendingInvoices(db, provider);
-    provider.registered.length = 0;
-    const invoice = await issueInvoice(db, base(organization.id));
-    expect(await submitInvoice(db, provider, invoice.id)).toBe('ACCEPTED');
-    expect(computeVerifactuHash(provider.registered[0]!.record)).toBe(invoice.verifactuHash);
-    expect(await db.invoice.findUniqueOrThrow({ where: { id: invoice.id } })).toMatchObject({ verifactuStatus: 'ACCEPTED', providerReference: `MOCK-${invoice.invoiceNumber}` });
-    expect(await submitInvoice(db, provider, invoice.id)).toBe('ALREADY_SENT');
-    expect(provider.registered).toHaveLength(1);
-  });
-
-  it('una huella que no cuadra se marca como aceptada con errores, igual que haría la AEAT', async () => {
-    const organization = await createOrganization(db);
-    await submitPendingInvoices(db, new MockInvoicingProvider());
-    const invoice = await issueInvoice(db, base(organization.id));
-    await tamperTotal(invoice.id, 1);
-    expect(await submitInvoice(db, new MockInvoicingProvider(), invoice.id)).toBe('ACCEPTED_WITH_ERRORS');
-    await tamperTotal(invoice.id, -1);
-    expect(await db.auditLog.count({ where: { action: 'invoice.registration_issue', targetId: String(invoice.id) } })).toBe(1);
-  });
-
-  it('rechazo: se puede reintentar. Conexión cortada: no se reintenta a ciegas', async () => {
-    const organization = await createOrganization(db);
-    const provider = new MockInvoicingProvider();
-    await submitPendingInvoices(db, provider);
-    const rejected = await issueInvoice(db, base(organization.id));
-    provider.failNext = rejectedByProvider();
-    expect(await submitInvoice(db, provider, rejected.id)).toBe('RETRY_LATER');
-    expect((await db.invoice.findUniqueOrThrow({ where: { id: rejected.id } })).verifactuStatus).toBe('PENDING');
-    // Mientras la anterior siga pendiente, la siguiente espera: la cadena se registra en orden.
-    const next = await issueInvoice(db, base(organization.id));
-    expect(await submitInvoice(db, provider, next.id)).toBe('RETRY_LATER');
-    expect((await db.invoice.findUniqueOrThrow({ where: { id: next.id } })).verifactuStatus).toBe('PENDING');
-    expect(await submitPendingInvoices(db, provider)).toEqual({ submitted: 2, stoppedAt: null });
-
-    const lost = await issueInvoice(db, base(organization.id));
-    provider.failNext = unknownOutcome();
-    expect(await submitInvoice(db, provider, lost.id)).toBe('UNKNOWN');
-    expect((await db.invoice.findUniqueOrThrow({ where: { id: lost.id } })).verifactuStatus).toBe('SENT');
-    expect(await submitInvoice(db, provider, lost.id)).toBe('ALREADY_SENT');
-    // Resultado desconocido: la siguiente espera hasta que una persona lo compruebe.
-    const afterLost = await issueInvoice(db, base(organization.id));
-    expect(await submitInvoice(db, provider, afterLost.id)).toBe('RETRY_LATER');
-    expect(await db.auditLog.count({ where: { action: 'invoice.registration_unknown', targetId: String(lost.id) } })).toBe(1);
   });
 
   it('la base de datos no deja retocar ni borrar una factura emitida (Sprint 5.20b)', async () => {
@@ -311,10 +271,5 @@ describe('QA-REG02 · facturas Veri*factu', () => {
     await expect(issueInvoice(db, base(organization.id, 0))).rejects.toBeInstanceOf(RangeError);
     await expect(issueInvoice(db, base(organization.id, 12.5))).rejects.toBeInstanceOf(RangeError);
     await expect(issueInvoice(db, { ...base(organization.id), recipientTaxId: 'G-08451290' })).rejects.toBeInstanceOf(RangeError);
-  });
-
-  it('con cobros reales no se puede usar el simulador', () => {
-    expect(() => getInvoicingProvider('live')).toThrow('proveedor homologado');
-    expect(getInvoicingProvider('mock').name).toBe('mock');
   });
 });

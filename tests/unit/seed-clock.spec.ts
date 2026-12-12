@@ -102,8 +102,6 @@ describe('shiftSeedData · fechas, cursos, trimestres y facturas desplazados', (
       const original = reference.invoices[index]!;
       expect(distanceFromReference(invoice.issuedAt) - clock.offsetDays * DAY).toBe(distanceFromReference(original.issuedAt));
       expect(invoice.invoiceNumber).toBe(`DEMO-${new Date(invoice.issuedAt).getUTCFullYear()}-${original.invoiceNumber.slice(-4)}`);
-      expect(invoice.verifactuQrUrl).toBe(original.verifactuQrUrl.replace(original.invoiceNumber, invoice.invoiceNumber));
-      expect(invoice.verifactuHash).toBe(original.verifactuHash);
     });
     expect(new Set(seed.invoices.map((invoice) => invoice.invoiceNumber)).size).toBe(seed.invoices.length);
   });

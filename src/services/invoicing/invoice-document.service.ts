@@ -26,6 +26,7 @@ const INVOICE_SELECT = {
   baseAmountCents: true,
   taxAmountCents: true,
   totalAmountCents: true,
+  verifactuQrUrl: true,
   organizationId: true,
   payoutId: true,
   entityRefundChargeId: true,
@@ -60,7 +61,8 @@ function documentOf(row: InvoiceRow, keyring: Keyring | null): InvoiceDocumentDa
     lines: row.lines,
     baseAmountCents: row.baseAmountCents,
     taxAmountCents: row.taxAmountCents,
-    totalAmountCents: row.totalAmountCents
+    totalAmountCents: row.totalAmountCents,
+    verifactuQrUrl: row.verifactuQrUrl
   };
 }
 

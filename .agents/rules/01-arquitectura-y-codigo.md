@@ -61,7 +61,7 @@ Toda Server Action y Route Handler obtiene `organizationId` y rol **de la sesió
 | `SEARCH_INDEXING` | `allow` **solo en producción**; en cualquier otro entorno (o vacía), `robots.txt` lo bloquea todo y cada respuesta lleva `noindex` (Sprint 5.10a) |
 | `SUPERADMIN_BOOTSTRAP_EMAIL` | Alta del primer Super-Admin |
 
-- Opcionales como **respaldo** si la consola aún no tiene valor (CI, primer arranque): `PAYCOMET_API_KEY`, `PAYCOMET_MERCHANT_CODE`, `PAYCOMET_TERMINAL_ID`, `PAYCOMET_WEBHOOK_SECRET`, `EMAIL_API_KEY`, `VERIFACTU_ISSUER_NIF`, `VERIFACTU_ISSUER_NAME`. El valor de la consola siempre tiene prioridad.
+- Opcionales como **respaldo** si la consola aún no tiene valor (CI, primer arranque): `PAYCOMET_API_KEY`, `PAYCOMET_MERCHANT_CODE`, `PAYCOMET_TERMINAL_ID`, `PAYCOMET_WEBHOOK_SECRET`, `EMAIL_API_KEY`, `VERIFACTU_ISSUER_NIF`, `VERIFACTU_ISSUER_NAME`, `VERIFACTU_CERT_P12_BASE64` y `VERIFACTU_CERT_PASSWORD` (el certificado de la sociedad para enviar las facturas a la AEAT y su contraseña, Sprint 5.23). El valor de la consola siempre tiene prioridad.
 - Plantilla completa en [.env.example](../../.env.example). Prohibido exponer secretos con el prefijo `NEXT_PUBLIC_`.
 
 ## 6. Preservación funcional e independencia

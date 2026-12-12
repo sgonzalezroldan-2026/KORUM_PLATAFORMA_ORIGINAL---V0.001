@@ -354,13 +354,13 @@ export interface KorumInvoice {
   organizationId: string;
   recipientName: string;
   recipientTaxId: string;
+  /** Domicilio del comercio destinatario. El de una entidad sale de su domicilio fiscal, como en una factura real (Sprint 5.23, N51). */
+  recipientAddress?: string;
   concept: string;
   baseAmountCents: number;
   taxRateBps: number;
   taxAmountCents: number;
   totalAmountCents: number;
-  verifactuHash: string;
-  verifactuQrUrl: string;
   issuedAt: string;
 }
 

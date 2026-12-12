@@ -83,6 +83,7 @@ describe('QA-C05 · catálogos de traducción', () => {
   it('en catalán y en inglés no quedan textos copiados del castellano salvo nombres propios o palabras idénticas', () => {
     // «Avisos» se escribe igual en castellano y en catalán; los nombres de idioma y de marca no se traducen.
     // En la exportación de datos (Sprint 2.5): «Sí», «No», «Idea», «Iniciativa», «NIF», «Completada» y «Fallida» son iguales en catalán.
+    const VERIFACTU_LITERALS = ['portal.sponsorDocs.factura.qrTitle', 'portal.sponsorDocs.factura.verifactu', 'invoiceDocument.qrTitle', 'invoiceDocument.verifactu', 'email.invoice.qrTitle', 'email.invoice.verifactu'];
     const SAME_IN_CATALAN = new Set([
       // Tarifas aceptadas (Sprint 5.18): «Meta» y el patrón «{from} → {to}» se escriben igual en catalán.
       'audit.dossier.terms.goal', 'email.tariff.facts.goal', 'email.tariff.changed.fromTo',
@@ -166,7 +167,9 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Contracargos (Sprint 5.20c3d): «Error de la plataforma» se escribe igual en catalán y «{fee} + {vat}» es un patrón.
       'admin.chargebacks.korumReasons.PLATFORM_ERROR', 'email.chargeback.korumReasons.PLATFORM_ERROR', 'admin.chargebacks.decision.claimParts.feeValue', 'email.chargeback.facts.feeValue',
       // Pagos a KORUM (Sprint 5.20c4): «Bizum» es un nombre propio, «Total», «IVA (21 %)», «Retirar {reference}» y «Pagar {reference}» se escriben igual en catalán y «De {min} a {max}.» también.
-      'email.korum.methods.BIZUM', 'panel.payouts.korum.pay.methods.BIZUM', 'panel.payouts.korum.pay.methodsShort.BIZUM', 'panel.payouts.korum.result.methods.BIZUM', 'email.korum.facts.total', 'email.korum.facts.vat', 'admin.org360.korumServices.withdraw', 'panel.payouts.korum.pay.serviceLabel', 'panel.payouts.korum.pay.amountHint', 'admin.org360.korumServices.payments.invoice']);
+      'email.korum.methods.BIZUM', 'panel.payouts.korum.pay.methods.BIZUM', 'panel.payouts.korum.pay.methodsShort.BIZUM', 'panel.payouts.korum.result.methods.BIZUM', 'email.korum.facts.total', 'email.korum.facts.vat', 'admin.org360.korumServices.withdraw', 'panel.payouts.korum.pay.serviceLabel', 'panel.payouts.korum.pay.amountHint', 'admin.org360.korumServices.payments.invoice',
+      // Veri*factu (Sprint 5.23): «QR tributario:» y la frase de la factura verificable son literales de la AEAT y van en castellano en todos los idiomas.
+      ...VERIFACTU_LITERALS]);
     const SAME_IN_ENGLISH = new Set(['privacy.export.no',
       // Liquidaciones al 0 % (Sprint 5.20c3): «—» no se traduce.
       'admin.exemptReviews.payouts.fields.none',
@@ -213,7 +216,9 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Contracargos (Sprint 5.20c3d): «{fee} + {vat}» es un patrón.
       'admin.chargebacks.decision.claimParts.feeValue', 'email.chargeback.facts.feeValue',
       // Pagos a KORUM (Sprint 5.20c4): «Bizum» es un nombre propio y «Total» se escribe igual en inglés.
-      'email.korum.methods.BIZUM', 'panel.payouts.korum.pay.methods.BIZUM', 'panel.payouts.korum.pay.methodsShort.BIZUM', 'panel.payouts.korum.result.methods.BIZUM', 'email.korum.facts.total']);
+      'email.korum.methods.BIZUM', 'panel.payouts.korum.pay.methods.BIZUM', 'panel.payouts.korum.pay.methodsShort.BIZUM', 'panel.payouts.korum.result.methods.BIZUM', 'email.korum.facts.total',
+      // Veri*factu (Sprint 5.23): literales de la AEAT, en castellano en todos los idiomas.
+      ...VERIFACTU_LITERALS]);
     const sameByNature = (locale: string, key: string) =>
       key.startsWith('languageSwitcher.') ||
       key === 'brand.name' ||

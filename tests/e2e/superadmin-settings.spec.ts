@@ -83,8 +83,12 @@ test('la pantalla enseña los bloques, los secretos son de solo escritura y «Pr
   await expect(page.getByTestId('paycomet-mode')).toContainText('Modo de cobros: simulador.');
   await expect(page.getByTestId('block-pagos').getByText(/Falta la IP pública del servidor/)).toHaveCount(0);
 
-  // Ninguna clave se muestra: todos los campos de clave son de contraseña y vacíos, y la página no lleva ningún valor de secreto.
-  const secretInputs = page.locator('input[id^="secret-"]');
+  // Ninguna clave se muestra: todos los campos de clave son de contraseña y vacíos, y la página no lleva ningún valor de secreto. El certificado de la AEAT
+  // (Sprint 5.23) se sube como fichero .p12 o .pfx y su campo también empieza vacío.
+  const certificate = page.locator('input#secret-invoicing_aeatCertificate');
+  await expect(certificate).toHaveAttribute('type', 'file');
+  await expect(certificate).toHaveValue('');
+  const secretInputs = page.locator('input[id^="secret-"]:not([type="file"])');
   expect(await secretInputs.count()).toBeGreaterThanOrEqual(6);
   for (const input of await secretInputs.all()) {
     await expect(input).toHaveAttribute('type', 'password');
@@ -96,6 +100,8 @@ test('la pantalla enseña los bloques, los secretos son de solo escritura y «Pr
   await server(page.getByTestId('test-paycomet-result')).toContainText('modo simulador: no se llama a Paycomet');
   await page.getByTestId('test-email-button').click();
   await server(page.getByTestId('test-email-result')).toContainText('los emails se quedan en la vista previa local');
+  await page.getByTestId('test-invoicing-button').click();
+  await server(page.getByTestId('test-invoicing-result')).toContainText('un simulador de la AEAT dentro del servidor, sin certificado');
 
   // Equipo, claves de cifrado y límites fijos: el Super-Admin se ve a sí mismo sin botón de retirarse.
   await expect(page.getByTestId('block-equipo').getByTestId('team-member').first()).toBeVisible();

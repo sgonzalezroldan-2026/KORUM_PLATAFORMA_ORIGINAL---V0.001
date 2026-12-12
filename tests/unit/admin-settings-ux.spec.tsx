@@ -72,10 +72,9 @@ const FIELDS: Record<string, SettingFieldView> = {
   'email.fromAddress': field('hola@korum.test', 1),
   'email.fromName': field('KORUM', 0, 'default'),
   'email.replyTo': field(null, 0, 'none'),
-  'invoicing.provider': field(null, 0, 'none'),
   'invoicing.issuerNif': field(null, 0, 'none'),
   'invoicing.issuerName': field(null, 0, 'none'),
-  'invoicing.series': field(null, 0, 'none'),
+  'invoicing.verifactuSending': field('OFF', 0, 'default'),
   'seo.aiCrawlers': field(null, 0, 'none'),
   'seo.verification.google': field(null, 0, 'none'),
   'seo.verification.bing': field(null, 0, 'none')
@@ -85,7 +84,8 @@ const SECRETS: Record<string, SecretSummary> = {
   'paycomet.apiKey': secret('paycomet.apiKey', { configured: true, hint: 'ZZZZ', updatedAt: new Date('2026-11-12T10:30:00Z') }),
   'paycomet.webhookSecret': secret('paycomet.webhookSecret'),
   'email.apiKey': secret('email.apiKey'),
-  'invoicing.apiKey': secret('invoicing.apiKey'),
+  'invoicing.aeatCertificate': secret('invoicing.aeatCertificate'),
+  'invoicing.aeatCertificatePassword': secret('invoicing.aeatCertificatePassword'),
   'seo.indexNowKey': secret('seo.indexNowKey')
 };
 const crawlers = { search: [{ userAgent: 'PerplexityBot', allow: true }], training: [{ userAgent: 'GPTBot', allow: true }] };

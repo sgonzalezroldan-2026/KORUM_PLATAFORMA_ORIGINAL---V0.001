@@ -97,7 +97,7 @@ test.describe('QA-F05 · directorio de comercios amigos', () => {
 });
 
 test.describe('QA-F05 · patrocinio de un comercio', () => {
-  test('pestaña de comercio con fee e IVA encima, pago simulado, justificante y factura registrada en Veri*factu', async ({ page }, testInfo) => {
+  test('pestaña de comercio con fee e IVA encima, pago simulado, justificante y factura de KORUM (sin enviar a la AEAT: el envío sale apagado)', async ({ page }, testInfo) => {
     const errors = trackConsoleErrors(page);
     const name = `Panadería E2E ${testInfo.project.name} ${Date.now()}`;
     await openMerchantCheckout(page);
@@ -168,7 +168,8 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expectNoSeriousA11yViolations(page);
 
-    // Factura de KORUM por el fee: base 90,00 €, IVA 18,90 €, total 108,90 €, con su número y su huella Veri*factu.
+    // Factura de KORUM por el fee: base 90,00 €, IVA 18,90 €, total 108,90 €, con su número. El envío a la AEAT sale apagado (Sprint 5.23, decisión 246):
+    // sin QR tributario, sin la leyenda de Veri*factu y sin el enlace para verificarla.
     await page.goBack();
     await page.getByTestId('sponsor-doc-factura').click();
     const invoice = page.getByTestId('sponsor-factura');
@@ -178,8 +179,9 @@ test.describe('QA-F05 · patrocinio de un comercio', () => {
     await expect(invoice).toContainText('18,90 €');
     await expect(invoice).toContainText('108,90 €');
     await expect(invoice).toContainText('A58818501');
-    await expect(invoice).toContainText('Veri*factu');
-    await expect(invoice.getByRole('link', { name: /Verificar en la Agencia Tributaria/ })).toHaveAttribute('href', /^https:\/\//);
+    await expect(invoice.getByTestId('invoice-verifactu-qr')).toHaveCount(0);
+    await expect(invoice).not.toContainText('Factura verificable');
+    await expect(invoice.getByRole('link', { name: /Agencia Tributaria/ })).toHaveCount(0);
 
     // Impresión limpia: sin cabecera ni botones.
     await page.emulateMedia({ media: 'print' });

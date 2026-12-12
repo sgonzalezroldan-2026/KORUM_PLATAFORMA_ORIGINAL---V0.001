@@ -2,7 +2,7 @@ import { getEnv } from '@/config/env';
 import { getKeyring } from '@/config/keyring';
 import type { Db } from '@/lib/db';
 import { buildOutboxDeps } from '@/services/email/outbox-deps';
-import { getInvoicingProvider } from '@/services/invoicing/provider-factory';
+import { buildVerifactuSender } from '@/services/invoicing/verifactu/verifactu-config';
 import { getPaymentProvider, PaymentConfigurationError } from '@/services/payments/provider-factory';
 import { getSetting } from '@/services/settings/settings.service';
 import { getStorageProvider } from '@/services/storage/provider-factory';
@@ -20,7 +20,7 @@ export function buildJobDeps(db: Db): JobDeps {
   const env = getEnv();
   return {
     paymentProvider: () => getPaymentProvider(db),
-    invoicingProvider: () => getInvoicingProvider(env.PAYCOMET_MODE),
+    invoicingProvider: () => buildVerifactuSender(db, { mode: env.PAYCOMET_MODE }),
     storageProvider: () => getStorageProvider(),
     keyring: () => getKeyring(),
     hmacSecret: () => env.DATA_HMAC_SECRET,
