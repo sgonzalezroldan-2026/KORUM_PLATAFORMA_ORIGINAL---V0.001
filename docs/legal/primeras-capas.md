@@ -80,7 +80,7 @@ En los textos, `{entidad}` es el nombre de la entidad y `{titular}` su titular l
 >
 > [Leer las condiciones completas](condiciones-entradas-y-vales.md) · [Política de privacidad](politica-de-privacidad.md)
 
-**De dónde sale la línea de quién vende.** De la forma jurídica que la entidad declara en el alta: el titular de un colegio privado o concertado vende como empresa; un AMPA o AFA, un club, una fundación o una asociación, como entidad sin ánimo de lucro. No hace falta ninguna casilla nueva en el alta. El Sprint 5.15 comprueba a qué grupo va cada forma jurídica (un club que sea sociedad anónima deportiva vende como empresa).
+**De dónde sale la línea de quién vende.** De la forma jurídica que la entidad declara en el alta: el titular de un colegio con ánimo de lucro (opción «Titular de un colegio con ánimo de lucro», decisión 242, Sprint 5.22b) vende como empresa; un AMPA o AFA, un club, una fundación o una asociación, como entidad sin ánimo de lucro, también la fundación, la congregación o la cooperativa sin ánimo de lucro titular de un colegio. No hace falta ninguna casilla nueva en el alta. El Sprint 5.15 comprueba a qué grupo va cada forma jurídica (un club que sea sociedad anónima deportiva vende como empresa).
 
 **Resumen que llega en el email del recibo** (soporte duradero de lo que aplica a esa compra)
 
@@ -105,6 +105,7 @@ En los textos, `{entidad}` es el nombre de la entidad y `{titular}` su titular l
 > - **Tu importe llega íntegro a {entidad}.** La gestión de KORUM va aparte y la ves antes de pagar.
 > - **Tu aportación no se devuelve.** Una donación, nunca. Un patrocinio con publicidad, solo si {entidad} no te admite en los 14 días siguientes a tu pago (si no decide, quedas admitido), o si una renovación se paga dos veces y lo pides en 14 días.
 > - **Si la campaña que eliges no sale adelante,** tu dinero va a otro proyecto de {entidad}. Si no puede ir a ninguno, pasa a su Fondo de actividades: tu dinero solo espera a una campaña nueva hasta 70 días desde tu pago (decisión 117). *(donación)* Lo mismo si tu pago llega con la campaña ya cerrada. *(patrocinio con publicidad)* Si tu pago llega con la campaña ya cerrada, {entidad} decide primero si te admite.
+> - *(en lugar de la anterior, cuando el dinero va directo al Fondo de actividades: el patrocinio de un colegio con ánimo de lucro y su renovación, decisión 244, Sprint 5.22b; redacción validada por el promotor el 2026-12-12)* **Tu patrocinio va íntegro al Fondo de actividades de {entidad},** para sus actividades, sin una campaña concreta.
 > - *(solo en el patrocinio con publicidad)* **Lo que acuerdes con {entidad} sobre tu publicidad es cosa vuestra.** KORUM no interviene.
 >
 > **Los datos de tu comercio**

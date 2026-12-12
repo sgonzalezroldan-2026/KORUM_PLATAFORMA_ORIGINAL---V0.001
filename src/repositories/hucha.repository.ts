@@ -1,3 +1,4 @@
+import { FOR_PROFIT_SCHOOL_LEGAL_FORM } from '@/core/onboarding/for-profit-school';
 import { canIssueTaxCertificate, PENDING_CONFIRMATION_MS } from '@/core/checkout/checkout-rules';
 import type { Db } from '@/lib/db';
 import { openPledgeCampaigns } from '@/services/pledges/pledge.service';
@@ -61,7 +62,8 @@ export type UserPledge = Awaited<ReturnType<typeof loadUserPledges>>[number];
 export async function loadPledgeOffer(db: Db, orgSlug: string, now: Date) {
   const [organization, rules] = await Promise.all([
     db.organization.findFirst({
-      where: { slug: orgSlug, archivedAt: null },
+      // Un colegio con ánimo de lucro no recibe aportaciones mensuales (Sprint 5.22b, decisiones 42 y 51): como si no existiera aquí.
+      where: { slug: orgSlug, archivedAt: null, legalForm: { not: FOR_PROFIT_SCHOOL_LEGAL_FORM } },
       select: { name: true, legalName: true, slug: true, ley49: true, ley49VerifiedAt: true, initiatives: { where: openPledgeCampaigns(now), orderBy: { closesAt: 'asc' }, select: { id: true, title: true, closesAt: true } } }
     }),
     db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { topupFeeCents: true, topupFeeBps: true } })
@@ -90,5 +92,5 @@ export async function loadPledgeResult(db: Db, userId: string, order: string) {
 
 /** Entidades a las que la persona ya ha aportado: atajo para programar la aportación mensual sin volver a buscarlas. */
 export async function loadSuggestedOrganizations(db: Db, userId: string) {
-  return db.organization.findMany({ where: { archivedAt: null, contributions: { some: { userId } } }, orderBy: { name: 'asc' }, take: 10, select: { name: true, slug: true } });
+  return db.organization.findMany({ where: { archivedAt: null, legalForm: { not: FOR_PROFIT_SCHOOL_LEGAL_FORM }, contributions: { some: { userId } } }, orderBy: { name: 'asc' }, take: 10, select: { name: true, slug: true } });
 }

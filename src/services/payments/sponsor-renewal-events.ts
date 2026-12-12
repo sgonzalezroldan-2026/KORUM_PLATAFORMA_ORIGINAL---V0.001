@@ -104,7 +104,7 @@ export async function completeRenewalInTx(
   // La renovación ya está admitida: el IVA de la entidad (publicidad) pasa a su Fondo de actividades (Sprint 5.16a).
   await depositEntityVat(tx, sponsor.id, occurredAt);
   const destination =
-    outcome.kind === 'PLACED' ? { placed: outcome.titles.slice(0, 5), more: Math.max(0, outcome.titles.length - 5) } : outcome.kind === 'POOLED' ? { poolDeadline: outcome.deadline.toISOString(), manual: outcome.manual } : {};
+    outcome.kind === 'PLACED' ? { placed: outcome.titles.slice(0, 5), more: Math.max(0, outcome.titles.length - 5) } : outcome.kind === 'POOLED' ? { poolDeadline: outcome.deadline.toISOString(), manual: outcome.manual } : outcome.kind === 'FUNDED' ? { fund: true } : {};
   await tx.outboxMessage.createMany({
     data: [
       {

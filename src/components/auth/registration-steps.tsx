@@ -94,6 +94,8 @@ export function CommunityStep({ draft, errors, update, appHost }: StepProps & { 
         <Field label={t('fields.legalName')} hint={t('hints.legalName')} value={draft.legalName} error={errors.legalName} onChange={(event) => update({ legalName: event.target.value })} required maxLength={120} />
         <SelectField
           label={t('fields.legalForm')}
+          // Quién elige la opción del titular con ánimo de lucro y quién no (Sprint 5.22b, decisión 242): una fundación o una congregación titular no lo es.
+          hint={school ? t('hints.legalFormOwner') : undefined}
           value={draft.legalForm}
           error={errors.legalForm}
           onChange={(event) => update({ legalForm: event.target.value, ...(event.target.value === 'SCHOOL_OWNER' ? { ley49: false } : {}) })}

@@ -1,3 +1,4 @@
+import { canPublishBudgetCampaign } from '@/core/onboarding/for-profit-school';
 import { createHash } from 'node:crypto';
 import { fiscalRetainUntil, RETENTION } from '@/core/privacy/retention-policy';
 import { earliestCloseOnForReview, reviewDeadlineFrom, storedExemptPurpose } from '@/core/studio/exempt-review-rules';
@@ -157,6 +158,9 @@ export async function submitExemptReview(
       if (leaving > 0 || suspended > 0) throw new ExemptReviewError('NOT_PUBLISHABLE');
       // Con una deuda con KORUM vencida y sin desbloquear tampoco se envía a revisión (Sprint 5.20c, decisión 192).
       if (await hasOverdueDebt(tx, organizationId, now)) throw new ExemptReviewError('DEBT_OVERDUE');
+      // Un colegio con ánimo de lucro no publica campañas con presupuesto (Sprint 5.22b, decisiones 42 y 51): tampoco las envía a revisión.
+      const { legalForm } = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { legalForm: true } });
+      if (!canPublishBudgetCampaign(legalForm)) throw new ExemptReviewError('NOT_PUBLISHABLE');
       // Campañas al 0 % del curso (Sprint 5.20a2, decisiones 166 y 170): se cuentan otra vez con la fila de la entidad bloqueada, así que dos envíos a la vez no
       // ocupan la misma plaza. Sin plaza, la pizarra de hoy ya no es al 0 %: la pantalla recalcula (con la comisión de su tramo, decisión 171).
       // Si la fila está ocupada (la consola guarda a la vez las tarifas de la entidad), la pantalla recalcula, como con cualquier otro cambio.

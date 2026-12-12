@@ -533,7 +533,9 @@
         "cta": "Ver mis documentos y mi cartel",
         "summary": "Desde hoy tu patrocinio ya no se devuelve. Si su campaña no sale adelante, va a otro proyecto de {organization} o, si no puede ir a ninguno, a su Fondo de actividades: solo espera a una campaña nueva hasta 70 días desde tu pago.",
         "bodyTacit": "{organization} no ha respondido en los 14 días que tenía para revisar tu patrocinio, así que quedas admitido, como dicen las condiciones. Tu distintivo de categoría {level} ya aparece en su página de comercios amigos y vale hasta el {date}.",
-        "poster": "Puedes exhibir el cartel en tu escaparate hasta el {date}, la fecha que lleva impresa. Cuando caduque, retíralo: desde entonces ya no puedes usar el nombre de {organization}."
+        "poster": "Puedes exhibir el cartel en tu escaparate hasta el {date}, la fecha que lleva impresa. Cuando caduque, retíralo: desde entonces ya no puedes usar el nombre de {organization}.",
+        "summaryFund": "Desde hoy tu patrocinio ya no se devuelve. Llega íntegro al Fondo de actividades de {organization}, para sus actividades.",
+        "summaryForProfit": "Desde hoy tu patrocinio ya no se devuelve. Suma a su campaña y, si no sale adelante, pasa íntegro al Fondo de actividades de {organization}, para sus actividades."
       },
       "rejected": {
         "subject": "{organization} no ha admitido tu patrocinio",
@@ -570,7 +572,8 @@
         "placed": "Tus {amount} íntegros ya suman en: {list}.",
         "chained": "Ya habías renovado este año: este segundo pago renueva el año siguiente, hasta el {date}. Si fue un error, escríbenos desde la página de soporte.",
         "chainedRefund": "Ya habías renovado este año, así que este segundo pago renueva el año siguiente, hasta el {date}. Si fue un error, puedes recuperarlo entero con el botón de abajo hasta el {until}. Si no lo pides, vale como la renovación del año siguiente.",
-        "ctaRefund": "Recuperar este segundo pago"
+        "ctaRefund": "Recuperar este segundo pago",
+        "fund": "Tus {amount} íntegros ya están en el Fondo de actividades de {organization}."
       },
       "reassigned": {
         "subject": "Tu patrocinio a {organization} sigue sumando",
@@ -608,6 +611,11 @@
         "subject": "Tu aportación pasa a {organization} para sus actividades",
         "preheader": "No había ninguna campaña a la que llevarla a tiempo.",
         "title": "Tu aportación sigue sumando",
+        "titleDirect": "Tu patrocinio ya está en su Fondo de actividades",
+        "preheaderForProfit": "Ya no hay campañas a las que llevarla.",
+        "bodyForProfit": "{organization} ya no recibe patrocinios en sus campañas. Por eso tus {amount} pasan a su Fondo de actividades: la entidad los usará para sus actividades del curso, con las firmas que exige la entidad.",
+        "preheaderDirect": "Tu patrocinio va a sus actividades.",
+        "bodyDirect": "Tus {amount} pasan al Fondo de actividades de {organization}: es tu patrocinio del colegio, que la entidad usará para sus actividades del curso, con las firmas que exige la entidad.",
         "body": "{organization} no ha tenido ninguna campaña a la que llevar tus {amount} antes de que venciera su plazo. Por eso pasan a su Fondo de actividades: la entidad los usará para sus actividades del curso, con las firmas que exige la entidad.",
         "why": "Así lo prevén las condiciones del patrocinio: tu aportación es para la entidad y no se devuelve una vez admitido el comercio. Tu publicidad sigue igual.",
         "whyDonation": "Así lo prevén las condiciones para comercios: tu donación es para la entidad y no se devuelve."
@@ -974,7 +982,9 @@
         "preheader": "Dinero de un comercio amigo para vuestras actividades.",
         "title": "Nuevo dinero en vuestro Fondo de actividades",
         "body": "Han pasado {amount} de un comercio amigo a vuestro Fondo de actividades: no había ninguna campaña a la que llevarlos a tiempo. Es dinero para las actividades de la entidad. Liquidadlo antes del {deadline}: después, PAYCOMET ya no podría enviarlo.",
-        "bodyEntityVat": "Han pasado {amount} a vuestro Fondo de actividades: es el IVA que pagó un comercio amigo con su patrocinio, y es vuestro (lo declaráis vosotros). Liquidadlo antes del {deadline}: después, PAYCOMET ya no podría enviarlo."
+        "bodyEntityVat": "Han pasado {amount} a vuestro Fondo de actividades: es el IVA que pagó un comercio amigo con su patrocinio, y es vuestro (lo declaráis vosotros). Liquidadlo antes del {deadline}: después, PAYCOMET ya no podría enviarlo.",
+        "bodyDirect": "Han pasado {amount} de un comercio amigo a vuestro Fondo de actividades: es su patrocinio del colegio. Es dinero para las actividades del colegio. Liquidadlo antes del {deadline}: después, PAYCOMET ya no podría enviarlo.",
+        "bodyForProfit": "Han pasado {amount} de un comercio amigo a vuestro Fondo de actividades: era de una campaña y vuestro colegio ya no recibe patrocinios en campañas. Es dinero para las actividades del colegio. Liquidadlo antes del {deadline}: después, PAYCOMET ya no podría enviarlo."
       },
       "reminder": {
         "subject": "Liquidad el Fondo de actividades de {organization} antes del {deadline}",
@@ -2938,15 +2948,16 @@
       "fiscalAddress": "Sale en las facturas de KORUM a la entidad, junto con el municipio y el código postal. Podéis añadirlo ahora o después en Ajustes, pero lo necesitamos para revisar vuestros documentos.",
       "publicSchool": "Un colegio público se da de alta a través de su AMPA/AFA.",
       "ley49": "Solo si la entidad lo puede acreditar. Si no, las familias recibirán un justificante nominativo.",
-      "ley49Owner": "La titularidad de un colegio privado o concertado no puede emitir certificados de donación por aquí.",
+      "ley49Owner": "Un colegio con ánimo de lucro no puede emitir certificados de donación.",
       "contentLocale": "La web de KORUM se ve en castellano, catalán e inglés; vuestros textos, en este idioma.",
       "publicIndexing": "Podéis cambiarlo cuando queráis desde el panel.",
       "roleLabel": "Como aparecerá junto a su firma.",
-      "password": "Al menos 12 caracteres. Después activarás la verificación en dos pasos."
+      "password": "Al menos 12 caracteres. Después activarás la verificación en dos pasos.",
+      "legalFormOwner": "Un colegio con ánimo de lucro vende entradas y vales y recibe patrocinios con publicidad, pero no publica campañas de donación. Si el titular es una fundación, una congregación o una cooperativa sin ánimo de lucro, elegid «Fundación» u «Otra entidad sin ánimo de lucro»."
     },
     "legalForm": {
       "PARENTS_ASSOCIATION": "AMPA / AFA",
-      "SCHOOL_OWNER": "Titular de un colegio privado o concertado",
+      "SCHOOL_OWNER": "Titular de un colegio con ánimo de lucro (sociedad mercantil o cooperativa con ánimo de lucro)",
       "FOUNDATION": "Fundación",
       "SPORTS_ENTITY": "Club o entidad deportiva",
       "CULTURAL_ASSOCIATION": "Asociación cultural",
@@ -3030,7 +3041,7 @@
     },
     "issues": {
       "PUBLIC_SCHOOL_NEEDS_PARENTS_ASSOCIATION": "Un colegio público solo puede darse de alta a través de su AMPA/AFA.",
-      "SCHOOL_OWNER_NO_LEY49": "La titularidad de un colegio privado o concertado no puede marcar la Ley 49/2002.",
+      "SCHOOL_OWNER_NO_LEY49": "Un colegio con ánimo de lucro no puede marcar la Ley 49/2002.",
       "LEGAL_FORM_NOT_FOR_VERTICAL": "Esa forma jurídica no corresponde a este tipo de entidad.",
       "OWNERSHIP_REQUIRED": "Elige si el colegio es público, concertado o privado.",
       "UNKNOWN_PROVINCE": "Elige la provincia de la lista.",
@@ -3457,7 +3468,9 @@
         "excluded": "{count, plural, one {Queda fuera # aportación} other {Quedan fuera # aportaciones}} ({amount}) por no tener un NIF, un nombre o una provincia válidos: esas personas no se pueden declarar.",
         "unresolved": "{count, plural, one {No entra # donativo} other {No entran # donativos}} ({amount}) de campañas que aún no se han conseguido o están en suspenso: contarán en el ejercicio en que se consigan.",
         "returned": "{count, plural, one {Queda fuera # donativo} other {Quedan fuera # donativos}} ({amount}) de campañas que se están devolviendo o se cancelaron: ese dinero no es un donativo y no se declara.",
-        "number": "Número de justificante: {number}. Lo necesitaréis si después presentáis una complementaria o una sustitutiva."
+        "number": "Número de justificante: {number}. Lo necesitaréis si después presentáis una complementaria o una sustitutiva.",
+        "disputed": "{count, plural, one {No entra # donativo} other {No entran # donativos}} ({amount}) con un contracargo aún en disputa: si KORUM la gana, contarán y tendréis que presentar una complementaria.",
+        "complementaryNote": "En una complementaria, el número de personas es el de esta complementaria, y lo que no entra se cuenta del ejercicio entero."
       },
       "errors": {
         "PHONE_INVALID": "Escribid un teléfono de 9 cifras.",
@@ -3473,7 +3486,8 @@
         "PREVIOUS_SUPERSEDED": "Esa declaración ya la sustituyó otra: complementad la sustitutiva, con su número.",
         "DECLARED_CHANGED": "Desde aquella declaración ha cambiado el importe de alguna persona que ya estaba, o ya no se declara: una complementaria no lo corrige. Presentad una sustitutiva.",
         "NOTHING_TO_ADD": "No falta ninguna persona en aquella declaración: no hay nada que complementar.",
-        "NUMBER_USED": "Ese número de justificante ya se usó en este ejercicio. Dejad el campo vacío para que se ponga el siguiente libre."
+        "NUMBER_USED": "Ese número de justificante ya se usó en este ejercicio. Dejad el campo vacío para que se ponga el siguiente libre.",
+        "BUSY": "Ahora no hemos podido preparar el fichero porque hay otra operación en curso en la entidad. No se ha guardado nada: vuelve a probar en unos segundos."
       }
     },
     "approvals": {
@@ -3723,7 +3737,8 @@
         "description": "Cuando un comercio patrocine una de vuestras campañas desde su ficha, aparecerá aquí para que lo reviséis.",
         "cta": "Ver vuestra página de comercios",
         "titleDonation": "Aún no ha donado ningún comercio",
-        "descriptionDonation": "Cuando un comercio done a una de vuestras campañas, aparecerá aquí con su contacto para que podáis agradecérselo."
+        "descriptionDonation": "Cuando un comercio done a una de vuestras campañas, aparecerá aquí con su contacto para que podáis agradecérselo.",
+        "descriptionSchool": "Cuando un comercio patrocine el colegio con «Patrocinar el colegio», aparecerá aquí para que lo reviséis."
       },
       "closedTitle": "{count, plural, one {# comercio no admitido o devuelto} other {# comercios no admitidos o devueltos}}",
       "status": {
@@ -3746,7 +3761,7 @@
       "toPool": "Patrocinio íntegro a la bolsa Matching 2x",
       "forInitiative": "para «{title}» ({wallet})",
       "feeLabel": "Gestión publicitaria de KORUM (aparte)",
-      "feeValue": "{fee} + IVA {vat}: la paga el comercio y no sale de vuestra hucha",
+      "feeValue": "{fee} + IVA {vat}: la paga el comercio aparte, encima de su patrocinio",
       "contact": "Contacto",
       "promo": "Ventaja para las familias",
       "promoWithCode": "{promo} · código {code}",
@@ -3865,6 +3880,7 @@
         "shown": "Listo: su nombre vuelve a salir si tenéis activado el agradecimiento."
       },
       "introDonation": "Los comercios del barrio que donan a vuestras campañas. Su donación suma al momento y no necesita vuestra decisión: aquí tenéis su contacto para agradecérselo y, si lo pide, podéis quitar su nombre de vuestro agradecimiento.",
+      "introSchool": "Los comercios del barrio que patrocinan el colegio. Su pago espera aquí vuestra decisión: al admitirlo, el nivel y vuestro IVA pasan íntegros a vuestro Fondo de actividades y el comercio sale en vuestra página; si no lo admitís, le devolvemos el 100 % de lo que pagó.",
       "metaDonationUnpaid": "Donación · {sector}",
       "renewalOptedOut": "Se ha dado de baja de los emails de renovación: no se le enviará ninguno.",
       "deadline": {
@@ -3897,7 +3913,8 @@
           "FILE_EXTENSION_MISMATCH": "El nombre del fichero no termina en .pdf.",
           "FILE_TOO_LARGE": "El PDF pasa de {max} MB."
         }
-      }
+      },
+      "toSchoolFund": "Patrocinio íntegro al Fondo de actividades"
     },
     "settings": {
       "metaTitle": "Ajustes de la entidad",
@@ -4066,6 +4083,7 @@
         "sponsors": {
           "legend": "Niveles de patrocinio de los comercios",
           "hint": "Importe íntegro que el comercio suma a la campaña, en euros enteros, de menor a mayor (de {min} a {max} €). La comisión de gestión publicitaria va aparte, encima.",
+          "hintSchool": "Importe íntegro que el comercio aporta al Fondo de actividades del colegio, en euros enteros, de menor a mayor (de {min} a {max} €). La comisión de gestión publicitaria va aparte, encima.",
           "tier": {
             "bronze": "Bronce (€)",
             "silver": "Plata (€)",
@@ -4457,6 +4475,7 @@
       "sponsors": {
         "title": "Comercios",
         "intro": "Cómo apoyan los comercios del barrio vuestras campañas y cómo se lo agradecéis. Cada cambio lo hace una persona firmante y queda en el registro de actividad.",
+        "introSchool": "Cómo patrocinan el colegio los comercios del barrio y cómo se lo agradecéis. Cada cambio lo hace una persona firmante y queda en el registro de actividad.",
         "saving": "Guardando…",
         "mode": {
           "legend": "Cómo apoyan los comercios",
@@ -4497,7 +4516,13 @@
           "DECLARATION_REQUIRED": "Marca la declaración para pasar al patrocinio con publicidad.",
           "UNCHANGED": "Ya estaba así: otra persona firmante acaba de guardarlo.",
           "FORBIDDEN": "No puedes cambiar esto: hace falta ser persona firmante de la entidad y haber confirmado tu código.",
-          "failed": "No hemos podido conectar. Vuelve a probarlo."
+          "failed": "No hemos podido conectar. Vuelve a probarlo.",
+          "FOR_PROFIT_SCHOOL": "Un colegio con ánimo de lucro solo recibe a sus comercios con publicidad: no puede pasar al modo donación."
+        },
+        "forProfit": {
+          "needsDeclaration": "Como colegio con ánimo de lucro, los comercios solo pueden patrocinaros con publicidad, y su dinero va a vuestro Fondo de actividades. Marcad la declaración de que podéis facturar con IVA: hasta entonces, ningún comercio puede patrocinaros.",
+          "needsEvent": "Ya podéis recibir patrocinios con publicidad. El botón «Patrocinar el colegio» aparecerá en vuestra página de comercios amigos cuando publiquéis vuestro primer evento con entradas o vuestra primera venta de vales.",
+          "ready": "Los comercios os patrocinan con el botón «Patrocinar el colegio» de vuestra página de comercios amigos. Tenéis 14 días para admitir a cada uno (si no decidís, queda admitido) y, al admitirlo, su patrocinio y vuestro IVA pasan a vuestro Fondo de actividades."
         }
       }
     },
@@ -4505,6 +4530,7 @@
       "metaTitle": "Fondo de actividades",
       "title": "Fondo de actividades",
       "intro": "Aquí llega el dinero de los comercios amigos que habéis admitido cuando no se ha podido llevar a ninguna campaña antes de que venciera su plazo. No se devuelve al comercio: es para las actividades de la entidad. Para recibirlo en vuestra cuenta, una persona lo pide indicando para qué se usará y se firma con las firmas que exige la entidad.",
+      "introSchool": "Aquí llega el dinero de los comercios que patrocinan el colegio, con vuestro IVA, cuando los admitís (o si no decidís en 14 días). No se devuelve al comercio: es para las actividades del colegio. Para recibirlo en vuestra cuenta, una persona lo pide indicando para qué se usará y se firma con las firmas que exige la entidad.",
       "summary": {
         "title": "Disponible para liquidar",
         "deadline": "Liquidadlo antes del {date}: después PAYCOMET ya no podría enviarlo.",
@@ -4522,6 +4548,7 @@
       "empty": {
         "title": "Vuestro Fondo está vacío",
         "text": "Cuando el dinero de un comercio admitido no se pueda llevar a ninguna campaña a tiempo, llegará aquí y os avisaremos por email.",
+        "textSchool": "Cuando admitáis a un comercio que patrocina el colegio, su dinero llegará aquí y os avisaremos por email.",
         "cta": "Ver los comercios amigos"
       },
       "deposits": {
@@ -4667,10 +4694,12 @@
     "studio": {
       "title": "Estudio de edición",
       "intro": "Aquí diseñáis la campaña: el presupuesto de vuestro proveedor, la pizarra interna cuadrada al céntimo y lo que verán las familias. KORUM nunca cobra comisiones a proveedores.",
+      "introSchool": "Aquí diseñáis vuestras taquillas y ventas de vales: el precio, la pizarra interna cuadrada al céntimo y lo que verán las familias.",
       "back": "← Volver al Estudio",
       "formLabel": "Datos de la campaña",
       "picker": {
         "newTitle": "Empezar una campaña",
+        "newTitleSchool": "Empezar una taquilla o una venta de vales",
         "newBudget": "+ Nueva iniciativa",
         "newTicketing": "+ Nueva taquilla",
         "tooManyDrafts": "Ya tenéis {max} borradores abiertos. Publicad o terminad alguno antes de crear otro.",
@@ -4681,7 +4710,8 @@
         "existingEmpty": "Aún no hay ninguna campaña. Empezad con una plantilla o en blanco.",
         "edit": "Editar en Estudio",
         "open": "Abrir",
-        "newVouchers": "+ Nueva venta de vales"
+        "newVouchers": "+ Nueva venta de vales",
+        "forProfitSchool": "Como colegio con ánimo de lucro, podéis vender entradas y vales y recibir el patrocinio con publicidad de los comercios. Las campañas con presupuesto (donaciones) no están disponibles."
       },
       "format": {
         "BUDGET": "Presupuesto / obra",
@@ -4932,7 +4962,8 @@
         "GOAL_ABOVE_CAP": "La meta ({goal}) pasa de la meta máxima de vuestra entidad ({cap}). Bajad el presupuesto, el precio o las unidades, o pedid a KORUM que la revise.",
         "GOAL_ABOVE_CAP_CHANGED": "La meta pasa de la meta máxima de vuestra entidad, que KORUM acaba de cambiar. La pizarra ya enseña el tope nuevo: revisadla antes de publicar.",
         "askKorum": "Escribir a KORUM",
-        "debtLink": "Ver y pagar la deuda en Liquidaciones"
+        "debtLink": "Ver y pagar la deuda en Liquidaciones",
+        "FOR_PROFIT_SCHOOL": "Un colegio con ánimo de lucro no publica campañas con presupuesto: sí entradas y vales. Lo que ya publicasteis sigue hasta su final."
       },
       "errors": {
         "INVALID_INPUT": "Hay datos que no son válidos. Revisad el formulario.",
@@ -7312,7 +7343,7 @@
       },
       "legalForm": {
         "PARENTS_ASSOCIATION": "AMPA / AFA",
-        "SCHOOL_OWNER": "Titular del colegio",
+        "SCHOOL_OWNER": "Titular de un colegio con ánimo de lucro",
         "FOUNDATION": "Fundación",
         "SPORTS_ENTITY": "Entidad deportiva",
         "CULTURAL_ASSOCIATION": "Asociación cultural",
@@ -10051,14 +10082,16 @@
       "sponsor": {
         "intro": {
           "title": "Patrocinio 100 % íntegro + categoría Bronce, Plata u Oro",
-          "body": "El importe que elijas llega íntegro a la iniciativa. Cuando la entidad te admita, tu negocio figurará con su distintivo durante 12 meses en su página de comercios amigos, con tu ventaja para las familias y un cartel para tu escaparate."
+          "body": "El importe que elijas llega íntegro a la iniciativa. Cuando la entidad te admita, tu negocio figurará con su distintivo durante 12 meses en su página de comercios amigos, con tu ventaja para las familias y un cartel para tu escaparate.",
+          "bodySchool": "El importe que elijas llega íntegro al colegio, para sus actividades. Cuando te admita, tu negocio figurará con su distintivo durante 12 meses en su página de comercios amigos, con tu ventaja para las familias y un cartel para tu escaparate."
         },
         "tier": {
           "legend": "1. Elige tu categoría de Comercio amigo",
           "ORO": "Oro",
           "PLATA": "Plata (sugerido)",
           "BRONCE": "Bronce",
-          "whole": "El importe llega íntegro a la iniciativa. La gestión de KORUM y su IVA, y el IVA de la entidad, se suman aparte."
+          "whole": "El importe llega íntegro a la iniciativa. La gestión de KORUM y su IVA, y el IVA de la entidad, se suman aparte.",
+          "wholeSchool": "El importe llega íntegro al colegio. La gestión de KORUM y su IVA, y el IVA del colegio, se suman aparte."
         },
         "matching": {
           "label": "Destinar mi patrocinio a la bolsa Matching 2x",
@@ -10090,6 +10123,7 @@
         },
         "renewal": "Renovación anual: envíame por email el enlace para renovar (30 días antes de que venza mi distintivo y el día que vence). No hay cobros automáticos.",
         "summary": "{amount} íntegros a la iniciativa + {entityVat} de IVA de la entidad + {fee} de gestión de KORUM ({pct} %) + {vat} de IVA de la gestión",
+        "summarySchool": "{amount} íntegros al Fondo de actividades del colegio + {entityVat} de IVA de la entidad + {fee} de gestión de KORUM ({pct} %) + {vat} de IVA de la gestión",
         "errors": {
           "form": "Revisa los datos marcados.",
           "required": "Este dato es obligatorio.",
@@ -10107,7 +10141,8 @@
           "website": "Revisa la página web: por ejemplo, www.tucomercio.es.",
           "terms": "Marca la casilla para continuar.",
           "termsChanged": "Las condiciones se acaban de actualizar. Revisa el resumen y vuelve a marcar la casilla.",
-          "links": "Escribe solo el texto, sin enlaces, webs ni emails."
+          "links": "Escribe solo el texto, sin enlaces, webs ni emails.",
+          "closedSchool": "Ahora este colegio no admite patrocinios."
         },
         "summaryDonation": "{amount} íntegros a la iniciativa + {fee} de gestión de KORUM ({pct} %) + {vat} de IVA de la gestión",
         "donation": {
@@ -10346,7 +10381,8 @@
         "advertisingWhole": "Tu patrocinio llega íntegro a la campaña que elijas.",
         "advertisingBadge": "Cuando {name} te admite, tu distintivo de comercio amigo (Bronce, Plata u Oro) durante 12 meses en esta página.",
         "advertisingPerk": "Tu ventaja para las familias y un cartel para tu escaparate.",
-        "advertisingInvoice": "La factura de tu patrocinio, que te emite {name}, y la de la gestión de KORUM."
+        "advertisingInvoice": "La factura de tu patrocinio, que te emite {name}, y la de la gestión de KORUM.",
+        "advertisingWholeSchool": "Tu patrocinio llega íntegro a {name}, para sus actividades."
       },
       "campaigns": {
         "title": "Elige la campaña que quieres apoyar",
@@ -10357,6 +10393,12 @@
       "thanks": {
         "title": "Gracias a…",
         "intro": "Los comercios del barrio que han donado a {name} en los últimos 12 meses."
+      },
+      "sponsorSchool": "Patrocinar el colegio",
+      "school": {
+        "title": "Patrocina a {name}",
+        "open": "{name} recibe el apoyo de los comercios del barrio con un patrocinio con publicidad, que llega íntegro a sus actividades. Lo revisa en 14 días y, si no responde, quedas admitido.",
+        "closed": "Ahora {name} no admite patrocinios. Vuelve pronto."
       }
     },
     "sponsorDocs": {
@@ -10385,10 +10427,12 @@
         "amount": "Importe íntegro",
         "date": "Fecha del pago",
         "whole": "El 100 % de este importe ({amount}) llega íntegro a la iniciativa. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad, si lo hay, lo factura la entidad.",
+        "wholeSchool": "El 100 % de este importe ({amount}) llega íntegro al Fondo de actividades del colegio. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad lo factura la entidad.",
         "notInvoice": "Este justificante acredita tu patrocinio; no sustituye a la factura de KORUM ni es un certificado fiscal.",
         "renewal": "Renovación anual: campañas de la entidad según su regla",
         "wholeRenewal": "El 100 % de este importe ({amount}) es para la entidad: va a sus campañas según su regla y, si no hay ninguna a tiempo, a sus actividades. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad lo factura la entidad.",
-        "metaTitle": "Documentos de tu aportación"
+        "metaTitle": "Documentos de tu aportación",
+        "schoolFund": "Fondo de actividades de {entity}"
       },
       "factura": {
         "title": "Factura",
@@ -10673,7 +10717,8 @@
       "destination": {
         "SOONEST": "El 100 % de tu patrocinio irá a la campaña activa de la entidad que cierra antes. Si ahora no tiene ninguna, esperará retenido en PAYCOMET hasta que abra una; si no abre a tiempo, se lo queda la entidad para sus actividades.",
         "PROPORTIONAL": "El 100 % de tu patrocinio se repartirá entre las campañas activas de la entidad, según lo que le falte a cada una. Si ahora no tiene ninguna, esperará retenido en PAYCOMET hasta que abra una; si no abre a tiempo, se lo queda la entidad para sus actividades.",
-        "MANUAL": "El 100 % de tu patrocinio esperará retenido en PAYCOMET hasta que la entidad elija a qué campaña llevarlo; si no lo hace a tiempo, se lo queda la entidad para sus actividades."
+        "MANUAL": "El 100 % de tu patrocinio esperará retenido en PAYCOMET hasta que la entidad elija a qué campaña llevarlo; si no lo hace a tiempo, se lo queda la entidad para sus actividades.",
+        "FUND": "El 100 % de tu patrocinio irá al Fondo de actividades del colegio, para sus actividades."
       },
       "method": "Forma de pago",
       "methods": {
@@ -10938,6 +10983,7 @@
         "noRefund": "<strong>Tu aportación no se devuelve.</strong> Una donación, nunca. Un patrocinio con publicidad, solo si {entity} no te admite en los 14 días siguientes a tu pago (si no decide, quedas admitido), o si una renovación se paga dos veces y lo pides en 14 días.",
         "elsewhereDonation": "<strong>Si la campaña que eliges no sale adelante,</strong> tu dinero va a otro proyecto de {entity}. Si no puede ir a ninguno, pasa a su Fondo de actividades: tu dinero solo espera a una campaña nueva hasta 70 días desde tu pago. Lo mismo si tu pago llega con la campaña ya cerrada.",
         "elsewhereAdvertising": "<strong>Si la campaña que eliges no sale adelante,</strong> tu dinero va a otro proyecto de {entity}. Si no puede ir a ninguno, pasa a su Fondo de actividades: tu dinero solo espera a una campaña nueva hasta 70 días desde tu pago. Si tu pago llega con la campaña ya cerrada, {entity} decide primero si te admite.",
+        "elsewhereFund": "<strong>Tu patrocinio va íntegro al Fondo de actividades de {entity},</strong> para sus actividades, sin una campaña concreta.",
         "publicity": "<strong>Lo que acuerdes con {entity} sobre tu publicidad es cosa vuestra.</strong> KORUM no interviene.",
         "data": {
           "who": "<strong>Quién los trata:</strong> KORUM{company, select, none {} other { ({company})}}, para gestionar tu aportación y emitir su factura.",
@@ -11016,6 +11062,32 @@
       "nextPaid": {
         "title": "Antes, recupera el último pago",
         "description": "Después de este pago hay otro pago de renovación de {organization} encadenado a él. Recupera primero el último con el botón de su email."
+      }
+    },
+    "entitySponsorship": {
+      "metaTitle": "Patrocinar el colegio",
+      "title": "Patrocina a {name}",
+      "intro": "Elige tu categoría y paga en un momento. {name} tiene 14 días para admitirte; si no responde, quedas admitido. Si no te admite, te devolvemos el 100 % de lo que pagues.",
+      "directory": "Ver los comercios amigos",
+      "closed": {
+        "title": "Ahora {name} no admite patrocinios",
+        "description": "Vuelve pronto: {name} aún no ha abierto el patrocinio de los comercios."
+      },
+      "result": {
+        "invalidTitle": "No encontramos este pago",
+        "invalid": "El enlace no es válido o ha caducado. Si has pagado, te llegará un email con el resultado.",
+        "refundedTitle": "Te devolvemos tu patrocinio",
+        "refunded": "El colegio no ha admitido tu patrocinio: te devolvemos el 100 % de lo que pagaste, con su factura rectificativa.",
+        "doneTitle": "¡Gracias por tu patrocinio!",
+        "done": "Hemos recibido el patrocinio de {name}. El colegio tiene 14 días para admitirlo; si no responde, quedará admitido y te enviaremos tus documentos y el cartel.",
+        "admitted": "{name} ya es comercio amigo del colegio, con su distintivo hasta el {date}.",
+        "failedTitle": "El pago no se ha completado",
+        "failed": "No se te ha cobrado nada. Puedes volver a intentarlo desde la página de comercios amigos.",
+        "chargebackTitle": "Este pago se ha anulado",
+        "chargeback": "Este pago se ha anulado con un contracargo, así que el patrocinio no sigue adelante. Si crees que es un error, escribe al colegio.",
+        "pendingTitle": "Estamos confirmando tu pago",
+        "pending": "Tarda unos segundos. Te enviaremos un email con el resultado.",
+        "documents": "Ver mis documentos"
       }
     }
   },
@@ -11948,6 +12020,7 @@
         "thanks_saved": "Mensaje de agradecimiento guardado"
       },
       "sponsor": {
+        "entity_charge_pooled": "Un comercio pagó el patrocinio del colegio y espera la decisión para pasar al Fondo de actividades",
         "approved": "Comercio admitido",
         "rejected": "Comercio no admitido",
         "late_charge_pooled": "El pago de un comercio llegó con la campaña cerrada y se guardó para otra",

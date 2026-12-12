@@ -108,7 +108,7 @@ export function clearSponsorDraft(initiativeId: number): void {
  * La petición que se envía al servidor. `termsAccepted` es la casilla de las condiciones para comercios: marcada, va con la versión que se tenía delante; sin
  * marcar, no se envía y el servidor no cobra.
  */
-export function buildSponsorPayload(input: { orgSlug: string; initiativeId: number; locale: 'es' | 'ca' | 'en'; method: CheckoutMethod; draft: SponsorDraft; taxId: string; offer: SponsorOffer; termsAccepted: boolean }) {
+export function buildSponsorPayload(input: { orgSlug: string; initiativeId: number | null; locale: 'es' | 'ca' | 'en'; method: CheckoutMethod; draft: SponsorDraft; taxId: string; offer: SponsorOffer; termsAccepted: boolean }) {
   const { draft, offer } = input;
   const donation = offer.mode === 'DONATION';
   return {

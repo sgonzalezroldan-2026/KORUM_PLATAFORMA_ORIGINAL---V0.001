@@ -31,6 +31,10 @@ import { completeRenewalInTx } from './sponsor-renewal-events';
  * Dos modos desde el Sprint 5.16a (decisión 23): un comercio que **dona** y la **ampliación** de un comercio ya admitido en publicidad (decisión 25) quedan
  * admitidos al cobrarse, sin moderación (su dinero no se devuelve: es firme desde el pago); el resto, en publicidad, espera la moderación como siempre. En
  * publicidad, el IVA de la entidad espera en su cuenta (`SPONSOR_ENTITY_VAT`) y pasa al Fondo de actividades de la entidad al admitirse.
+ *
+ * El patrocinio de un colegio con ánimo de lucro sin campaña (Sprint 5.22b, decisión 244; `Sponsor.initiativeId` vacío) sigue el camino del cobro tardío: su
+ * dinero va a la bolsa del comercio y no suma a la iniciativa de apoyo de su cobro; espera la moderación (o, si es una ampliación, se admite al cobrarse) y, al
+ * admitirse, `relocateSponsor` lo lleva entero al Fondo de actividades de la entidad.
  */
 
 export type { InvoicingContext } from './sponsor-fee-invoice';
@@ -67,7 +71,9 @@ export async function completeSponsorshipInTx(
   const afterClose = confirmedAfterClose(origin, occurredAt);
   // Con la bonificación del Auto-Impulso aplicada al cerrar (Sprint 5.21, decisión 239), la campaña ya no recibe dinero: va a la bolsa del comercio como un cobro tardío.
   const accepting = !startedAfterDeadline && !afterClose && (origin.status === 'FUNDRAISING' || (origin.status === 'GOAL_REACHED' && origin.selfBoostCents === 0 && !isSettled(origin.payout?.status)));
-  const late = sponsor.renewedFromId === null && !accepting;
+  // Sin campaña (colegio con ánimo de lucro, decisión 244), siempre a la bolsa del comercio: la iniciativa del cobro solo es la de apoyo.
+  const entityLevel = sponsor.initiativeId === null && sponsor.renewedFromId === null;
+  const late = sponsor.renewedFromId === null && (!accepting || entityLevel);
   // Una ampliación solo vale si su año sigue admitido y vigente; si no, este pago es un patrocinio nuevo que la entidad modera.
   const year = sponsor.amplifiesId === null ? null : await tx.sponsor.findUnique({ where: { id: sponsor.amplifiesId }, select: { id: true, status: true, expiresAt: true, paidAt: true, email: true } });
   const amplifies = year !== null && (ADMITTED_SPONSOR_STATUSES as readonly string[]).includes(year.status) && year.paidAt !== null && year.expiresAt > occurredAt;
@@ -120,7 +126,7 @@ export async function completeSponsorshipInTx(
       await completeLateAdmittedInTx(tx, sponsor, contribution, order, occurredAt, invoicing, documentsSecret, year);
       return;
     }
-    await completeLateSponsorshipInTx(tx, sponsor, contribution, order, occurredAt, invoicing);
+    await completeLateSponsorshipInTx(tx, sponsor, contribution, order, occurredAt, invoicing, entityLevel);
     return;
   }
   // Un comercio que dona tiene 12 meses de agradecimiento desde el pago; una ampliación vence con su año.
@@ -292,13 +298,14 @@ async function completeLateAdmittedInTx(
  * ni a su 💛 y cuenta como salido de ella (`reassignedCents`). Sigue `PENDING`: la entidad decide si lo admite (se coloca con su regla) o no (se le
  * devuelve el 100 %). Se avisa al momento a quienes firman, porque su plazo corre desde el cobro.
  */
-async function completeLateSponsorshipInTx(tx: Db, sponsor: SponsorRow, contribution: ContributionRow, order: string, occurredAt: Date, invoicing: InvoicingContext | undefined): Promise<void> {
+async function completeLateSponsorshipInTx(tx: Db, sponsor: SponsorRow, contribution: ContributionRow, order: string, occurredAt: Date, invoicing: InvoicingContext | undefined, entityLevel: boolean): Promise<void> {
   // Su bolsa Matching 2x ya no se activará en esa campaña: deja de serlo, para que deshacerlo después no toque la bolsa de otro comercio (auditoría
   // financiera del 4.2f, M1).
   const deadline = decisionDeadlineFrom(occurredAt);
   await tx.sponsor.update({ where: { id: sponsor.id }, data: { paidAt: occurredAt, expiresAt: sponsorshipExpiry(occurredAt), reassignedCents: sponsor.amountCents, isMatchingPool: false, decisionDeadlineAt: deadline } });
   await issueFeeInvoice(tx, sponsor, order, occurredAt, invoicing, false);
-  // A quienes firman y al comercio, al momento: su plazo de 14 días corre desde el cobro (auditoría de seguridad y legal del 4.2f, I3; decisión 78).
-  await queueAwaitingDecision(tx, sponsor, contribution, deadline, true);
-  await tx.auditLog.create({ data: { actorType: 'WEBHOOK', organizationId: sponsor.organizationId, action: 'sponsor.late_charge_pooled', targetType: 'Sponsor', targetId: String(sponsor.id), metadataJson: { amountCents: sponsor.amountCents } } });
+  // A quienes firman y al comercio, al momento: su plazo de 14 días corre desde el cobro (auditoría de seguridad y legal del 4.2f, I3; decisión 78). El patrocinio
+  // de un colegio sin campaña no llega «tarde» a nada: su email es el de siempre.
+  await queueAwaitingDecision(tx, sponsor, contribution, deadline, !entityLevel);
+  await tx.auditLog.create({ data: { actorType: 'WEBHOOK', organizationId: sponsor.organizationId, action: entityLevel ? 'sponsor.entity_charge_pooled' : 'sponsor.late_charge_pooled', targetType: 'Sponsor', targetId: String(sponsor.id), metadataJson: { amountCents: sponsor.amountCents } } });
 }

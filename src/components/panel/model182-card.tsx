@@ -25,7 +25,7 @@ export interface Model182CardProps {
 
 type Kind = 'NORMAL' | 'COMPLEMENTARY' | 'SUBSTITUTE';
 const KINDS: Kind[] = ['NORMAL', 'COMPLEMENTARY', 'SUBSTITUTE'];
-type Outcome = { number: string; donors: number; totalCents: number; excluded: number; excludedCents: number; unresolved: number; unresolvedCents: number; returned: number; returnedCents: number };
+type Outcome = { number: string; donors: number; totalCents: number; excluded: number; excludedCents: number; unresolved: number; unresolvedCents: number; returned: number; returnedCents: number; disputed: number; disputedCents: number; complementary: boolean };
 const KNOWN_ERRORS = [
   'PHONE_INVALID',
   'CONTACT_NAME_INVALID',
@@ -39,7 +39,8 @@ const KNOWN_ERRORS = [
   'LEY49_NOT_VERIFIED',
   'DECLARANT_INCOMPLETE',
   'FORMAT',
-  'FORBIDDEN'
+  'FORBIDDEN',
+  'BUSY'
 ] as const;
 type ErrorKey = (typeof KNOWN_ERRORS)[number] | 'GENERIC';
 type Field = 'phone' | 'name' | 'previous' | 'number';
@@ -119,7 +120,10 @@ export function Model182Card({ orgSlug, verified, years, defaultYear, defaultPho
         unresolved: count('x-korum-unresolved'),
         unresolvedCents: count('x-korum-unresolved-cents'),
         returned: count('x-korum-returned'),
-        returnedCents: count('x-korum-returned-cents')
+        returnedCents: count('x-korum-returned-cents'),
+        disputed: count('x-korum-disputed'),
+        disputedCents: count('x-korum-disputed-cents'),
+        complementary: kind === 'COMPLEMENTARY'
       });
       setNumber('');
       const blob = await response.blob();
@@ -228,6 +232,9 @@ export function Model182Card({ orgSlug, verified, years, defaultYear, defaultPho
             {outcome.excluded > 0 ? <p>{t('result.excluded', { count: outcome.excluded, amount: money(outcome.excludedCents) })}</p> : null}
             {outcome.returned > 0 ? <p>{t('result.returned', { count: outcome.returned, amount: money(outcome.returnedCents) })}</p> : null}
             {outcome.unresolved > 0 ? <p>{t('result.unresolved', { count: outcome.unresolved, amount: money(outcome.unresolvedCents) })}</p> : null}
+            {outcome.disputed > 0 ? <p>{t('result.disputed', { count: outcome.disputed, amount: money(outcome.disputedCents) })}</p> : null}
+            {/* En una complementaria, el número de donantes es el de la complementaria y lo que no entra, del ejercicio entero (N131 (6)). */}
+            {outcome.complementary && outcome.excluded + outcome.returned + outcome.unresolved + outcome.disputed > 0 ? <p>{t('result.complementaryNote')}</p> : null}
           </>
         ) : null}
       </div>

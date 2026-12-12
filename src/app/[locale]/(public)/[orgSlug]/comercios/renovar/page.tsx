@@ -129,6 +129,7 @@ export default async function SponsorRenewalPage({ params, searchParams }: PageP
         taxIdMasked={offer.details.taxIdMasked}
         initialTerms={terms}
         entity={{ name: offer.organizationName, holder: offer.holder, company: { legalName: markers.legalName?.trim() || null, privacyEmail: markers.privacyEmail?.trim() || null } }}
+        fund={offer.rule === 'FUND'}
       />
       <p className="text-sm text-ink-soft">{t('legal')}</p>
     </section>

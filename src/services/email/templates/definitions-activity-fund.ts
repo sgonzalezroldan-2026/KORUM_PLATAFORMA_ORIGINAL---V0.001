@@ -17,7 +17,9 @@ import { organizationOf } from './template-guards';
 const cents = z.number().int().positive();
 const fundUrl = (context: TemplateContext, slug: string) => context.url(`/panel/${slug}/fondo`);
 
-const toEntityFundPayload = z.object({ sponsorId: z.number().int().positive(), amountCents: cents, donation: z.boolean().default(false) });
+// `forProfit` (Sprint 5.22b, decisión 245): el colegio con ánimo de lucro ya no coloca a sus comercios en campañas; no es que venciera un plazo.
+// `direct` (decisión 244): su patrocinio sin campaña, que entra en el Fondo al admitirse.
+const toEntityFundPayload = z.object({ sponsorId: z.number().int().positive(), amountCents: cents, donation: z.boolean().default(false), forProfit: z.boolean().default(false), direct: z.boolean().default(false) });
 export const sponsorToEntityFund: TemplateDefinition<z.infer<typeof toEntityFundPayload>> = {
   schema: toEntityFundPayload,
   needs: 'organization',
@@ -27,9 +29,9 @@ export const sponsorToEntityFund: TemplateDefinition<z.infer<typeof toEntityFund
     const amount = context.formatMoney(payload.amountCents);
     return {
       subject: t('sponsor.toEntityFund.subject', { organization: organization.name }),
-      preheader: t('sponsor.toEntityFund.preheader'),
-      title: t('sponsor.toEntityFund.title'),
-      paragraphs: [t('sponsor.toEntityFund.body', { organization: organization.name, amount }), t(payload.donation ? 'sponsor.toEntityFund.whyDonation' : 'sponsor.toEntityFund.why')],
+      preheader: t(payload.direct ? 'sponsor.toEntityFund.preheaderDirect' : payload.forProfit ? 'sponsor.toEntityFund.preheaderForProfit' : 'sponsor.toEntityFund.preheader'),
+      title: t(payload.direct ? 'sponsor.toEntityFund.titleDirect' : 'sponsor.toEntityFund.title'),
+      paragraphs: [t(payload.direct ? 'sponsor.toEntityFund.bodyDirect' : payload.forProfit ? 'sponsor.toEntityFund.bodyForProfit' : 'sponsor.toEntityFund.body', { organization: organization.name, amount }), t(payload.donation ? 'sponsor.toEntityFund.whyDonation' : 'sponsor.toEntityFund.why')],
       facts: [{ label: t('sponsor.renewalNotice.amount'), value: amount }],
       button: { label: t('sponsor.reassigned.cta'), url: context.url(`/${organization.slug}/comercios`) },
       footer: 'transactional'
@@ -66,7 +68,9 @@ export const sponsorLateReceived: TemplateDefinition<z.infer<typeof latePayload>
 };
 
 // `source`: el IVA de la entidad de un comercio en publicidad (Sprint 5.16a); sin él, la bolsa vencida de un comercio (Sprint 4.2f).
-const receivedPayload = z.object({ amountCents: cents, deadline: z.iso.datetime(), source: z.literal('ENTITY_VAT').optional() });
+// `direct`: el patrocinio admitido de un colegio con ánimo de lucro, que entra en su Fondo al admitirse (Sprint 5.22b, decisión 244); `forProfit`, lo de una
+// campaña de antes de ese colegio, que ya no se coloca en otras (decisión 245).
+const receivedPayload = z.object({ amountCents: cents, deadline: z.iso.datetime(), source: z.literal('ENTITY_VAT').optional(), direct: z.boolean().optional(), forProfit: z.boolean().optional() });
 export const activityFundReceived: TemplateDefinition<z.infer<typeof receivedPayload>> = {
   schema: receivedPayload,
   needs: 'organization',
@@ -79,7 +83,7 @@ export const activityFundReceived: TemplateDefinition<z.infer<typeof receivedPay
       subject: t('activityFund.received.subject', { organization: organization.name, amount }),
       preheader: t('activityFund.received.preheader'),
       title: t('activityFund.received.title'),
-      paragraphs: [t(payload.source === 'ENTITY_VAT' ? 'activityFund.received.bodyEntityVat' : 'activityFund.received.body', { amount, deadline }), t('activityFund.how')],
+      paragraphs: [t(payload.source === 'ENTITY_VAT' ? 'activityFund.received.bodyEntityVat' : payload.direct ? 'activityFund.received.bodyDirect' : payload.forProfit ? 'activityFund.received.bodyForProfit' : 'activityFund.received.body', { amount, deadline }), t('activityFund.how')],
       facts: [
         { label: t('activityFund.amount'), value: amount },
         { label: t('activityFund.deadline'), value: deadline }

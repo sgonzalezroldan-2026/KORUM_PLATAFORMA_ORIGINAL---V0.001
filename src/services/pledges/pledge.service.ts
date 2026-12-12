@@ -1,3 +1,4 @@
+import { FOR_PROFIT_SCHOOL_LEGAL_FORM } from '@/core/onboarding/for-profit-school';
 import { canIssueTaxCertificate, spanishFiscalYear } from '@/core/checkout/checkout-rules';
 import { paymentsCloseAtFor } from '@/core/checkout/payment-cutoff';
 import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
@@ -109,7 +110,8 @@ export async function startPledge(deps: PledgeDeps, raw: unknown, context: { ses
 
   const organization = await db.organization.findFirst({
     // Ni a una entidad oculta por una suspensión ni a una que ha pedido la baja (Sprint 5.10d): no tendría a quién aportar los meses siguientes.
-    where: { slug: input.orgSlug, ...PUBLIC_ORGANIZATION_WHERE, exits: { none: { status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } } } },
+    // Tampoco a un colegio con ánimo de lucro (Sprint 5.22b, decisiones 42 y 51): no recibe aportaciones mensuales nuevas; las que ya tuviera siguen (decisión 245).
+    where: { slug: input.orgSlug, ...PUBLIC_ORGANIZATION_WHERE, legalForm: { not: FOR_PROFIT_SCHOOL_LEGAL_FORM }, exits: { none: { status: { in: ['NOTICE', 'WINDING_DOWN', 'DOWNLOAD_WINDOW'] } } } },
     select: { id: true, ley49: true, ley49VerifiedAt: true, initiatives: { where: { ...openPledgeCampaigns(now), ...PUBLIC_INITIATIVE_WHERE }, select: { id: true, closesAt: true } } }
   });
   if (!organization) return { status: 'NOT_FOUND' };

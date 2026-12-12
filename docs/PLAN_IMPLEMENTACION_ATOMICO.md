@@ -1186,12 +1186,18 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
 
     **Falta** la prueba del promotor en la AEAT (N18), que hará justo antes del 6.1. N130 (con la decisión del promotor: la hora de cierre de la votación) y N131 pasan al 5.22b.
 
-- [ ] **SPRINT 5.22b — Colegios con ánimo de lucro (N17):**
+- [x] **SPRINT 5.22b — Colegios con ánimo de lucro (N17):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 3–4 h.
   - **Alcance (decisiones 42 y 51):** un colegio con ánimo de lucro (hoy, el titular de un colegio privado o concertado, `isForProfitSchool`) solo publica entradas y vales y recibe patrocinios con publicidad de comercios; no publica campañas de donación ni recibe donaciones de comercios ni aportaciones mensuales. Como no tiene campañas con presupuesto, el comercio necesita una vía para patrocinarlo sin campaña, y lo que paga, al admitirse, **entra directo en su Fondo de actividades**; el panel, el Estudio y el alta le dicen qué puede hacer. **Al abrirlo, se decide con el promotor** cómo se distingue el colegio con ánimo de lucro del que no lo tiene: hoy el código trata como empresa a todo titular de un colegio (SCHOOL_OWNER), pero CUMPLIMIENTO §3 dice que los colegios de fundaciones, congregaciones o cooperativas sin ánimo de lucro no se ven afectados.
   - **Skills:** `korum-escrow-payments`, `korum-nextjs-multitenant-ui`.
   - **Gate QA:** `QA-FIS16`.
+  - **Hecho (2026-12-12):**
+    - decisiones 242 a 245: el colegio se reconoce por su forma jurídica en el alta («Titular de un colegio con ánimo de lucro»); publica entradas y vales, no campañas con presupuesto ni su revisión al 0 %, y no recibe donaciones de comercios ni aportaciones mensuales nuevas; lo ya publicado o pagado llega a su final;
+    - sus comercios, solo en publicidad, con la declaración de un clic; botón «Patrocinar el colegio» con su página, su cobro apoyado en el último evento o venta de vales sin sumarle nada (`Sponsor.initiativeId` vacío), la moderación de 14 días y, al admitirlo, el nivel y el IVA de la entidad directos a su Fondo de actividades; en el BI, en lo real de la entidad y no en la fila de ese evento (también lo que nace de un contracargo reclamado);
+    - textos propios del colegio en el Estudio, Ajustes, Aprobaciones, el Fondo de actividades, el justificante, los emails, la ayuda y la ventana del resumen de condiciones (frase validada por el promotor el 2026-12-12);
+    - N130 (1)–(3) y N131 (1)–(10), con la migración `20270101090500_resize_consolidation_at_poll_close`;
+    - cuatro pasadas finales, la cuarta autorizada por el promotor y solo de QA: la primera con 1 GRAVE de dinero (el BI), la segunda con otro GRAVE de dinero (los asientos de la deuda de ese patrocinio), la tercera sin hallazgos y la Puerta 4 con 1 GRAVE de texto (el resumen de condiciones), todos corregidos; la cuarta, aprobada. Pendientes: N132 (SESIÓN A1) y N133 (5.24a).
 
 - [ ] **SPRINT 5.23 — Veri\*factu (N6, N51):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo extra alto** (alternativa: Claude Fable 5.2 · alto) · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.

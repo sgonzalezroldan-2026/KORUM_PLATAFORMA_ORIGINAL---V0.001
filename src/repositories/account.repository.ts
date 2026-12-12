@@ -112,6 +112,7 @@ const documentSelect = {
   /** La gestión de Mi Hucha devuelta en sus 14 días no quita el certificado (Sprint 5.15). */
   partialRefund: { select: { reason: true, amountCents: true } },
   chargebackCase: { select: { outcome: true } },
+  refundCause: true,
   amountCents: true,
   fiscalYear: true,
   createdAt: true,
@@ -153,7 +154,7 @@ export async function listDonationDocuments(db: Db, userId: string): Promise<Arr
       createdAt: row.createdAt,
       amountCents: row.amountCents,
       kind,
-      state: donationDocumentState(kind, row.initiative),
+      state: donationDocumentState(kind, row.initiative, row.createdAt),
       organizationName: row.organization.name,
       initiativeTitle: row.initiative.title
     });

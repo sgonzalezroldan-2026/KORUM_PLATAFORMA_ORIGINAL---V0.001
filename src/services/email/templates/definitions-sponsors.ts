@@ -18,7 +18,7 @@ const documentUrl = (context: TemplateContext, slug: string, kind: SponsorDocume
 const termsVersion = z.string().regex(/^\d{4}-\d{2}-\d{2}(?:\.[1-9]\d{0,2})?$/).optional();
 // Desde el Sprint 5.16b, con la versión de las condiciones que aceptó al pagar y el resumen de lo que aplica; una sola acción (revisión R-42).
 // `tacit` (Sprint 5.16c): admitido porque la entidad no decidió en 14 días (decisión 78).
-const welcomePayload = z.object({ sponsorId: z.number().int().positive(), level: z.enum(['ORO', 'PLATA', 'BRONCE']), matching: z.boolean(), expiresAt: z.iso.datetime(), order, sig, termsVersion, tacit: z.boolean().optional() });
+const welcomePayload = z.object({ sponsorId: z.number().int().positive(), level: z.enum(['ORO', 'PLATA', 'BRONCE']), matching: z.boolean(), expiresAt: z.iso.datetime(), order, sig, termsVersion, tacit: z.boolean().optional(), fund: z.boolean().optional(), forProfit: z.boolean().optional() });
 export const sponsorWelcome: TemplateDefinition<z.infer<typeof welcomePayload>> = {
   schema: welcomePayload,
   secretFields: ['sig'],
@@ -35,7 +35,8 @@ export const sponsorWelcome: TemplateDefinition<z.infer<typeof welcomePayload>> 
       paragraphs: [
         t(payload.tacit ? 'sponsor.welcome.bodyTacit' : 'sponsor.welcome.body', { organization: organization.name, level, date }),
         ...(payload.matching ? [t('sponsor.welcome.matching')] : []),
-        t('sponsor.welcome.summary', { organization: organization.name }),
+        // Colegio con ánimo de lucro (Sprint 5.22b, decisión 244): su patrocinio entra en el Fondo de actividades, no en una campaña.
+        t(payload.fund ? 'sponsor.welcome.summaryFund' : payload.forProfit ? 'sponsor.welcome.summaryForProfit' : 'sponsor.welcome.summary', { organization: organization.name }),
         t('sponsor.welcome.documents', { organization: organization.name }),
         t('sponsor.welcome.poster', { organization: organization.name, date })
       ],
@@ -155,6 +156,8 @@ const renewedPayload = z.object({
   more: z.number().int().min(0).max(1_000).optional(),
   poolDeadline: z.iso.datetime().optional(),
   manual: z.boolean().optional(),
+  /** Colegio con ánimo de lucro (Sprint 5.22b): la renovación entra en su Fondo de actividades. */
+  fund: z.boolean().optional(),
   chained: z.boolean().optional(),
   // Renovación pagada dos veces (Sprint 5.16c, decisión 25): hasta cuándo puede recuperarla y el enlace (secreto) para hacerlo.
   refundUntil: z.iso.datetime().optional(),
@@ -179,7 +182,9 @@ export const sponsorRenewed: TemplateDefinition<z.infer<typeof renewedPayload>> 
     const level = t(`sponsor.level.${payload.level}`);
     const destination = payload.placed
       ? t('sponsor.renewed.placed', { amount, list: campaignList(context, payload.placed, payload.more ?? 0) })
-      : payload.poolDeadline
+      : payload.fund
+        ? t('sponsor.renewed.fund', { amount, organization: organization.name })
+        : payload.poolDeadline
         ? t(payload.manual ? 'sponsor.creditPool.bodyManual' : 'sponsor.creditPool.bodyWaiting', { amount, deadline: context.formatDate(payload.poolDeadline), organization: organization.name })
         : null;
     return {

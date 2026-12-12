@@ -24,6 +24,8 @@ export const SPONSOR_DOCUMENTS = ['justificante', 'factura', 'rectificativa', 'c
 export type SponsorDocumentKind = (typeof SPONSOR_DOCUMENTS)[number];
 /** Renovación anual de un comercio amigo (Sprint 4.2d): `?r=` con el enlace firmado del email, o `?pedido=&sig=` a la vuelta del pago. */
 export const sponsorRenewalPath = (orgSlug: string): string => `/${orgSlug}/comercios/renovar`;
+/** Patrocinar a un colegio con ánimo de lucro sin campaña (Sprint 5.22b, decisión 244): el formulario y, con `?pedido=&sig=`, cómo ha ido el pago. */
+export const entitySponsorshipPath = (orgSlug: string): string => `/${orgSlug}/comercios/patrocinar`;
 /** Recuperar una renovación pagada dos veces (Sprint 5.16c): `?d=` con el enlace del email. */
 export const sponsorDuplicateRefundPath = (orgSlug: string): string => `/${orgSlug}/comercios/renovar/devolver`;
 /** Baja de los emails de renovación (Sprint 5.16c, LSSI art. 21.2): `?b=` con el enlace de cada email. */

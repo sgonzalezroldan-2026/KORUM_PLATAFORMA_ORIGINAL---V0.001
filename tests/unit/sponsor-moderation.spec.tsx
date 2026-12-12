@@ -58,6 +58,7 @@ const sponsor = (overrides: Partial<ModerationSponsorView> = {}): ModerationSpon
   initiative: { id: 3, title: 'Toldos para el patio', walletEscrowId: 'WLT-ESC-101', status: 'FUNDRAISING' },
   money: { originCents: 25_000, placed: [], poolCents: 0, poolDeadline: null, fundCents: 0 },
   lateCharge: false,
+  schoolFund: false,
   renewalInvitable: false,
   renewalInvitedAt: null,
   isRenewal: false,

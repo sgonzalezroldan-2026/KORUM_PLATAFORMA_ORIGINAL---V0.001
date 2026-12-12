@@ -1,6 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client';
 import { spanishFiscalYear } from '@/core/checkout/checkout-rules';
-import type { Db } from '@/lib/db';
 import { parsePollOptions } from '@/core/resize/resize-rules';
 import { isKeptDonation, KEPT_DONATION_WHERE } from './kept-donation';
 
@@ -31,7 +30,9 @@ export const CONSOLIDATED_INITIATIVE_WHERE = { consolidatedAt: { not: null }, st
 
 /** Cobro que se mantiene: completado y sin devolver, o contracargado con la disputa ganada (N36: vuelve a contar). */
 export const KEPT_OR_WON_WHERE = {
-  OR: [{ status: 'COMPLETED', ...KEPT_DONATION_WHERE }, { status: 'CHARGEBACK', chargebackCase: { is: { outcome: 'WON' } }, ...KEPT_DONATION_WHERE }]
+  // En un contracargo, además, sin ninguna devolución entera pedida (`refundCause`): el cobro que ya se había devuelto y después se contracarga no es un
+  // donativo aunque la disputa se gane (N131 (3), Sprint 5.22b). La gestión de Mi Hucha devuelta en sus 14 días no deja causa: esa donación sigue contando.
+  OR: [{ status: 'COMPLETED', ...KEPT_DONATION_WHERE }, { status: 'CHARGEBACK', chargebackCase: { is: { outcome: 'WON' } }, refundCause: null, ...KEPT_DONATION_WHERE }]
 } satisfies Prisma.ContributionWhereInput;
 
 /** Donativo de una familia que se mantiene. */
@@ -39,6 +40,14 @@ export const KEPT_FAMILY_DONATION_WHERE = { type: 'DONATION', ...KEPT_OR_WON_WHE
 
 /** Donación de un comercio (modo donación, decisión 23) que se mantiene: firme desde el pago, cuenta en el año del pago y no espera a su campaña. */
 export const MERCHANT_DONATION_WHERE = { type: 'SPONSORSHIP', sponsor: { is: { mode: 'DONATION' } }, ...KEPT_OR_WON_WHERE } satisfies Prisma.ContributionWhereInput;
+
+/**
+ * Donativo (de una familia o de un comercio en modo donación) con un contracargo **aún en disputa** (N131 (2), Sprint 5.22b): no entra en el Modelo 182 mientras
+ * tanto, pero si KORUM gana la disputa vuelve a contar (N36) y la entidad necesitará una complementaria, así que se cuenta aparte.
+ */
+export const DISPUTED_DONATION_WHERE = {
+  AND: [{ status: 'CHARGEBACK', chargebackCase: { is: { outcome: null } }, refundCause: null }, KEPT_DONATION_WHERE, { OR: [{ type: 'DONATION' }, { type: 'SPONSORSHIP', sponsor: { is: { mode: 'DONATION' } } }] }]
+} satisfies Prisma.ContributionWhereInput;
 
 /** Donativo de una familia que ya cuenta a efectos fiscales: se mantiene y su campaña está conseguida. */
 export const CONSOLIDATED_DONATION_WHERE = { AND: [KEPT_FAMILY_DONATION_WHERE, { initiative: CONSOLIDATED_INITIATIVE_WHERE }] } satisfies Prisma.ContributionWhereInput;
@@ -50,10 +59,11 @@ export function isKeptFamilyDonation(row: {
   refundedCents: number;
   partialRefund?: { reason: string; amountCents: number } | null;
   chargebackCase?: { outcome: string | null } | null;
+  refundCause: string | null;
 }): boolean {
   if (row.type !== 'DONATION') return false;
   if (row.status === 'COMPLETED') return isKeptDonation(row);
-  return row.status === 'CHARGEBACK' && isKeptDonation(row) && row.chargebackCase?.outcome === 'WON';
+  return row.status === 'CHARGEBACK' && isKeptDonation(row) && row.refundCause === null && row.chargebackCase?.outcome === 'WON';
 }
 
 export type CertificateState = 'AVAILABLE' | 'PENDING' | 'SUSPENDED' | 'RETURNED';
@@ -66,10 +76,12 @@ export const RETURNED_CAMPAIGN_STATUSES: ReadonlySet<string> = new Set(['REFUNDI
  * ese cobro); disponible si está conseguida; en suspenso si se consiguió y un contracargo la reabrió (o espera otra decisión tras reabrirse); pendiente si
  * aún no se ha conseguido nunca.
  */
-export function certificateState(initiative: { consolidatedAt: Date | null; status: string }): CertificateState {
+export function certificateState(initiative: { consolidatedAt: Date | null; status: string }, donatedAt?: Date): CertificateState {
   if (RETURNED_CAMPAIGN_STATUSES.has(initiative.status)) return 'RETURNED';
   if (initiative.consolidatedAt === null) return 'PENDING';
-  return (CONSOLIDATED_STATUSES as readonly string[]).includes(initiative.status) ? 'AVAILABLE' : 'SUSPENDED';
+  if ((CONSOLIDATED_STATUSES as readonly string[]).includes(initiative.status)) return 'AVAILABLE';
+  // Reabierta: lo que ya contaba queda en suspenso; una donación hecha después de reabrirse nunca contó, así que está pendiente (N131 (4), Sprint 5.22b).
+  return donatedAt !== undefined && donatedAt.getTime() > initiative.consolidatedAt.getTime() ? 'PENDING' : 'SUSPENDED';
 }
 
 /**
@@ -77,18 +89,6 @@ export function certificateState(initiative: { consolidatedAt: Date | null; stat
  * diciembre a las 23:59 y se procesa el 1 de enero cuenta en diciembre). Si se cierra antes (la entidad, una votación), el momento en que ocurre.
  */
 export const deadlineConsolidation = (closesAt: Date, now: Date): Date => (closesAt.getTime() < now.getTime() ? closesAt : now);
-
-/**
- * Marca la campaña como conseguida en `at` y pasa sus donativos de familias a ese ejercicio. Dentro de la transacción del cambio de estado, con la fila de la
- * campaña ya bloqueada por quien llama. Devuelve el ejercicio.
- */
-export async function consolidateCampaignDonations(tx: Db, initiativeId: number, at: Date): Promise<number> {
-  const fiscalYear = spanishFiscalYear(at);
-  await tx.initiative.update({ where: { id: initiativeId }, data: { consolidatedAt: at } });
-  // También las contracargadas: si una disputa se gana después (N36), cuentan en el ejercicio de su campaña. Las devueltas conservan el suyo.
-  await tx.contribution.updateMany({ where: { initiativeId, type: 'DONATION', status: { in: ['COMPLETED', 'CHARGEBACK'] } }, data: { fiscalYear } });
-  return fiscalYear;
-}
 
 /**
  * Ejercicio de una donación de familia al confirmarse su cobro: el del pago (hora de España) o, si su campaña ya se consiguió (un aviso de PAYCOMET que

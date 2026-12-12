@@ -132,7 +132,7 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
           <h2 id="settings-sponsors" className="font-corp text-xl font-extrabold text-varsity-navy">
             {t('sponsors.title')}
           </h2>
-          <p className="max-w-3xl text-sm text-ink-soft">{t('sponsors.intro')}</p>
+          <p className="max-w-3xl text-sm text-ink-soft">{t(sponsorSettings.forProfitSchool ? 'sponsors.introSchool' : 'sponsors.intro')}</p>
         </header>
         <ApprovalsNoticeProvider>
           <SponsorSettingsSection orgSlug={organization.slug} settings={sponsorSettings} canEdit={settingsEditable} canDisableThanks={canEdit} />
@@ -147,7 +147,7 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
           <p className="max-w-3xl text-sm text-ink-soft">{t('general.intro')}</p>
         </header>
         <ApprovalsNoticeProvider>
-          <EntitySettingsForm orgSlug={organization.slug} initial={data.settings} canEdit={settingsEditable} />
+          <EntitySettingsForm orgSlug={organization.slug} initial={data.settings} canEdit={settingsEditable} forProfitSchool={sponsorSettings.forProfitSchool} />
         </ApprovalsNoticeProvider>
       </section>
 

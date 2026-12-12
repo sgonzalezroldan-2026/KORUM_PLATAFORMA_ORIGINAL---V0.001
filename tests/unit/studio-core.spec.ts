@@ -230,6 +230,12 @@ describe('QA-S01 · qué falta para publicar', () => {
     expect(blockers(budget())).toEqual([]);
   });
 
+  it('un colegio con ánimo de lucro no publica campañas con presupuesto, sí entradas (Sprint 5.22b, decisiones 42 y 51)', () => {
+    const forProfit = context({ forProfitSchool: true });
+    expect(blockers(budget(), forProfit)).toContain('FOR_PROFIT_SCHOOL');
+    expect(blockers(ticketing(), forProfit)).not.toContain('FOR_PROFIT_SCHOOL');
+  });
+
   it('exige meta, curso, descripción y documentos verificados del titular', () => {
     expect(blockers(budget({ costMatCents: 0, costInstCents: 0 }))).toContain('GOAL_ZERO');
     expect(blockers(budget({ stage: '' }))).toContain('STAGE_MISSING');

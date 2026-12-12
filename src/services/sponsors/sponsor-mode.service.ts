@@ -1,3 +1,5 @@
+import { entitySponsorshipAnchor } from '@/repositories/sponsorship.repository';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { z } from 'zod';
 import { notifySigners } from '@/core/jobs/notify';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
@@ -27,8 +29,8 @@ export async function changeSponsorMode(db: KorumPrismaClient, actor: SessionAct
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'sponsor.mode_change', targetType: 'Organization', targetId: organizationId, allowSuperadmin: false });
   return inTransaction(db, async (tx) => {
     // La fila de la entidad ordena dos cambios simultáneos: el segundo ve el modo que dejó el primero.
-    const organization = await tx.organization.update({ where: { id: organizationId }, data: { updatedAt: now }, select: { sponsorMode: true } });
-    const { mode } = validateModeChange(organization.sponsorMode, payload);
+    const organization = await tx.organization.update({ where: { id: organizationId }, data: { updatedAt: now }, select: { sponsorMode: true, legalForm: true } });
+    const { mode } = validateModeChange(organization.sponsorMode, payload, isForProfitSchool(organization.legalForm));
     await tx.organization.update({
       where: { id: organizationId },
       data: mode === 'ADVERTISING' ? { sponsorMode: mode, sponsorVatDeclaredAt: now, sponsorVatDeclaredById: actor.userId } : { sponsorMode: mode, sponsorVatDeclaredAt: null, sponsorVatDeclaredById: null }
@@ -108,11 +110,23 @@ export interface SponsorSettingsView {
   thanksEnabled: boolean;
   /** Titular de la entidad, que es quien hace la declaración (`{titular}` de primeras capas §10). */
   holder: string;
+  /** Colegio con ánimo de lucro (Sprint 5.22b, decisión 243): solo publicidad, sin volver a donación. */
+  forProfitSchool: boolean;
+  /** Si ya tiene un evento o una venta de vales en el que apoyar el cobro de «Patrocinar el colegio» (decisión 244). */
+  hasSponsorAnchor: boolean;
 }
 
 /** Los ajustes de los comercios en el panel: para quienes firman y, en solo lectura, para el Super-Admin (con registro). También con la entidad suspendida. */
 export async function loadSponsorSettings(db: KorumPrismaClient, actor: SessionActor, organizationId: string): Promise<SponsorSettingsView> {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'organization.settings_view', targetType: 'Organization', targetId: organizationId });
-  const organization = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { sponsorMode: true, sponsorVatDeclaredAt: true, sponsorThanksEnabled: true, legalName: true } });
-  return { mode: organization.sponsorMode, vatDeclaredAt: organization.sponsorVatDeclaredAt?.toISOString() ?? null, thanksEnabled: organization.sponsorThanksEnabled, holder: organization.legalName };
+  const organization = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { sponsorMode: true, sponsorVatDeclaredAt: true, sponsorThanksEnabled: true, legalName: true, legalForm: true } });
+  const forProfitSchool = isForProfitSchool(organization.legalForm);
+  return {
+    mode: organization.sponsorMode,
+    vatDeclaredAt: organization.sponsorVatDeclaredAt?.toISOString() ?? null,
+    thanksEnabled: organization.sponsorThanksEnabled,
+    holder: organization.legalName,
+    forProfitSchool,
+    hasSponsorAnchor: forProfitSchool && (await entitySponsorshipAnchor(db, organizationId)) !== null
+  };
 }

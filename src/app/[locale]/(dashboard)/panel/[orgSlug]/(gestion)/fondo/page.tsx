@@ -13,6 +13,7 @@ import type { Locale } from '@/i18n/routing';
 import { requirePanelAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
 import { loadActivityFund } from '@/services/panel/activity-fund-data';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 
 /**
  * Fondo de actividades de la entidad (Sprint 4.2f, decisión del promotor del 2026-11-10): el dinero de comercios admitidos que no se pudo llevar a
@@ -48,7 +49,7 @@ export default async function ActivityFundPage({ params }: { params: Promise<{ l
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
       <header className="flex flex-col gap-2">
         <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t('title')}</h1>
-        <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
+        <p className="max-w-3xl text-ink-soft">{t(isForProfitSchool(organization.legalForm) ? 'introSchool' : 'intro')}</p>
       </header>
       <ApprovalsNoticeProvider>
         <section aria-labelledby="fund-summary" className="korum-trust-vault flex flex-col gap-3 rounded-2xl border-2 border-varsity-navy bg-white p-5" data-testid="fund-summary">
@@ -107,7 +108,7 @@ export default async function ActivityFundPage({ params }: { params: Promise<{ l
         ) : empty ? (
           <EmptyState
             title={t('empty.title')}
-            description={t('empty.text')}
+            description={t(isForProfitSchool(organization.legalForm) ? 'empty.textSchool' : 'empty.text')}
             action={
               <Link href={`/panel/${organization.slug}/aprobaciones#comercios`} className="tactile-btn">
                 {t('empty.cta')}

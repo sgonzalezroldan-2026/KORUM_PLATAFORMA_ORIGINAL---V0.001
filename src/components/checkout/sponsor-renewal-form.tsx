@@ -31,7 +31,8 @@ export function SponsorRenewalForm({
   initialDetails,
   taxIdMasked,
   initialTerms,
-  entity
+  entity,
+  fund = false
 }: {
   orgSlug: string;
   token: string;
@@ -41,6 +42,8 @@ export function SponsorRenewalForm({
   taxIdMasked: string;
   initialTerms: PaymentTermsOffer | null;
   entity: { name: string; holder: string; company: ConditionsFacts['company'] };
+  /** En un colegio con ánimo de lucro la renovación va a su Fondo de actividades (Sprint 5.22b): el resumen de las condiciones lo dice así. */
+  fund?: boolean;
 }) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('portal.sponsorRenewal');
@@ -117,7 +120,7 @@ export function SponsorRenewalForm({
     seller: null,
     validUntilIso: null,
     company: entity.company,
-    sponsor: { mode: 'ADVERTISING', certificate: false },
+    sponsor: { mode: 'ADVERTISING', certificate: false, fund },
     documentPath: legalPathOf(terms?.document ?? PAYMENT_TERMS_DOCUMENT.SPONSOR),
     version: terms?.version ?? null
   };

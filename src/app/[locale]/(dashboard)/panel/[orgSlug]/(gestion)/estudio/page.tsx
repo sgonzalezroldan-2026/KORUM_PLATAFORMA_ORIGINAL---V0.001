@@ -143,9 +143,10 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
         <InitiativeCoverForm orgSlug={orgSlug} initiativeId={initiative.id} coverFileId={initiative.coverFileId} maxBytes={FILE_RULES.INITIATIVE_COVER.maxBytes} canEdit={canEditCover} canRemove={!actor.isSuperadmin && initiative.coverFileId !== null} />
       </>
     );
-  } else if (newParam === 'presupuesto' || newParam === 'taquilla' || newParam === 'vales') {
+  // Un colegio con ánimo de lucro no publica campañas con presupuesto (decisión 245): un enlace antiguo a una nueva lleva al Estudio, que lo explica.
+  } else if ((newParam === 'presupuesto' && !context.forProfitSchool) || newParam === 'taquilla' || newParam === 'vales') {
     if (!canCreate) {
-      return <StudioShell title={t('title')} back={t('back')} orgSlug={orgSlug}><StudioPicker locale={locale} orgSlug={orgSlug} vertical={context.vertical} canCreate={false} initiatives={initiatives} maxDrafts={MAX_OPEN_DRAFTS} /></StudioShell>;
+      return <StudioShell title={t('title')} back={t('back')} orgSlug={orgSlug} forProfitSchool={context.forProfitSchool}><StudioPicker locale={locale} orgSlug={orgSlug} vertical={context.vertical} forProfitSchool={context.forProfitSchool} canCreate={false} initiatives={initiatives} maxDrafts={MAX_OPEN_DRAFTS} /></StudioShell>;
     }
     const format = newParam === 'presupuesto' ? 'BUDGET' : 'TICKETING';
     const vouchers = newParam === 'vales';
@@ -171,13 +172,13 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
   }
 
   return (
-    <StudioShell title={heading} back={workbench ? t('back') : null} orgSlug={orgSlug}>
-      {workbench ?? <StudioPicker locale={locale} orgSlug={orgSlug} vertical={context.vertical} canCreate={canCreate} initiatives={initiatives} maxDrafts={MAX_OPEN_DRAFTS} />}
+    <StudioShell title={heading} back={workbench ? t('back') : null} orgSlug={orgSlug} forProfitSchool={context.forProfitSchool}>
+      {workbench ?? <StudioPicker locale={locale} orgSlug={orgSlug} vertical={context.vertical} forProfitSchool={context.forProfitSchool} canCreate={canCreate} initiatives={initiatives} maxDrafts={MAX_OPEN_DRAFTS} />}
     </StudioShell>
   );
 }
 
-async function StudioShell({ title, back, orgSlug, children }: { title: string; back: string | null; orgSlug: string; children: React.ReactNode }) {
+async function StudioShell({ title, back, orgSlug, forProfitSchool, children }: { title: string; back: string | null; orgSlug: string; forProfitSchool: boolean; children: React.ReactNode }) {
   const t = await getTranslations('panel.studio');
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
@@ -188,7 +189,7 @@ async function StudioShell({ title, back, orgSlug, children }: { title: string; 
           </Link>
         ) : null}
         <h1 className="font-joy text-3xl font-bold text-varsity-navy wrap-anywhere">{title}</h1>
-        <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
+        <p className="max-w-3xl text-ink-soft">{t(forProfitSchool ? 'introSchool' : 'intro')}</p>
       </header>
       {children}
     </div>

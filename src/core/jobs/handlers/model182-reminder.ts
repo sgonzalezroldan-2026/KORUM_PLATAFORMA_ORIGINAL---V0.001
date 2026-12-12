@@ -1,7 +1,6 @@
 import { CONSOLIDATED_DONATION_WHERE, MERCHANT_DONATION_WHERE } from '@/core/tax/donation-consolidation';
 import { madridYear } from '@/core/privacy/retention-policy';
-import { dataHmac } from '@/core/security/data-hmac';
-import type { Prisma } from '@/generated/prisma/client';
+import { CERTIFICATE_NOTICE_SELECT, CERTIFIED_DONATION_WHERE, certificateNoticeMessages } from '@/core/tax/certificate-notice';
 import type { Db } from '@/lib/db';
 import type { JobHandler } from '../job-types';
 import { notifySigners } from '../notify';
@@ -16,42 +15,18 @@ import { notifySigners } from '../notify';
  * identifica por su email canónico, que en la clave del aviso va solo como HMAC.
  */
 
-/** Lo mismo que da certificado (`donationDocumentKind`): Ley 49/2002 verificada, NIF y nombre del donante, y su campaña conseguida (decisión 28). */
-const CERTIFIED_DONATION = {
-  ...CONSOLIDATED_DONATION_WHERE,
-  donorTaxIdHmac: { not: null },
-  donorFullName: { not: null },
-  canonicalEmail: { not: null },
-  organization: { ley49: true, ley49VerifiedAt: { not: null } }
-} as const satisfies Prisma.ContributionWhereInput;
-
 async function notifyCertificateDonors(db: Db, hmacSecret: string, fiscalYear: number, batchSize: number): Promise<number> {
   let cursor: number | undefined;
   let notified = 0;
   for (;;) {
     const rows = await db.contribution.findMany({
-      where: { ...CERTIFIED_DONATION, fiscalYear },
+      where: { ...CERTIFIED_DONATION_WHERE, fiscalYear },
       orderBy: { id: 'asc' },
       take: batchSize,
       ...(cursor === undefined ? {} : { skip: 1, cursor: { id: cursor } }),
-      select: { id: true, canonicalEmail: true, guestEmail: true, locale: true, user: { select: { id: true, email: true, locale: true, gdprAnonymizedAt: true } } }
+      select: CERTIFICATE_NOTICE_SELECT
     });
-    const messages = rows.flatMap((row) => {
-      // Una cuenta suprimida no recibe nada; una compra como invitada va a su email de invitada.
-      const account = row.user && !row.user.gdprAnonymizedAt ? row.user : null;
-      const toAddress = account?.email ?? (row.user ? null : row.guestEmail);
-      if (!toAddress || !row.canonicalEmail) return [];
-      return [
-        {
-          idempotencyKey: `tax.certificateReady:${fiscalYear}:${dataHmac(hmacSecret, 'tax-certificate-notice', row.canonicalEmail)}`,
-          templateKey: 'tax.certificateReady',
-          locale: account?.locale ?? row.locale,
-          toAddress,
-          userId: account?.id ?? null,
-          payloadJson: { fiscalYear }
-        }
-      ];
-    });
+    const messages = certificateNoticeMessages(rows, hmacSecret, fiscalYear);
     if (messages.length > 0) notified += (await db.outboxMessage.createMany({ data: messages, skipDuplicates: true })).count;
     const last = rows.at(-1);
     if (!last || rows.length < batchSize) break;

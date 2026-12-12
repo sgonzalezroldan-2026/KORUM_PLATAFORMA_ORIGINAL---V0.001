@@ -18,28 +18,37 @@ export interface StudioPickerProps {
   locale: Locale;
   orgSlug: string;
   vertical: StudioVertical;
+  /** Colegio con ánimo de lucro (Sprint 5.22b, decisiones 42 y 51): solo entradas y vales, sin campañas con presupuesto. */
+  forProfitSchool?: boolean;
   canCreate: boolean;
   initiatives: Array<{ id: number; walletEscrowId: string; title: string; format: 'BUDGET' | 'TICKETING'; ticketSubtype: 'EVENT' | 'VOUCHER' | null; status: string }>;
   maxDrafts: number;
 }
 
-export async function StudioPicker({ locale, orgSlug, vertical, canCreate, initiatives, maxDrafts }: StudioPickerProps) {
+export async function StudioPicker({ locale, orgSlug, vertical, forProfitSchool = false, canCreate, initiatives, maxDrafts }: StudioPickerProps) {
   const t = await getTranslations({ locale, namespace: 'panel.studio' });
   const base = `/panel/${orgSlug}/estudio`;
-  const templates = templatesFor(vertical);
+  const templates = templatesFor(vertical).filter((template) => !forProfitSchool || template.format === 'TICKETING');
 
   return (
     <div className="flex flex-col gap-8">
       <section aria-labelledby="studio-new" className="flex flex-col gap-3">
         <h2 id="studio-new" className="font-corp text-xl font-extrabold text-varsity-navy">
-          {t('picker.newTitle')}
+          {t(forProfitSchool ? 'picker.newTitleSchool' : 'picker.newTitle')}
         </h2>
+        {forProfitSchool ? (
+          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950" data-testid="studio-for-profit">
+            {t('picker.forProfitSchool')}
+          </p>
+        ) : null}
         {canCreate ? (
           <div className="flex flex-wrap gap-3">
-            <Link href={`${base}?nueva=presupuesto`} className="tactile-btn" data-testid="studio-new-budget">
-              <span aria-hidden="true">{'🏗️ '}</span>
-              {t('picker.newBudget')}
-            </Link>
+            {forProfitSchool ? null : (
+              <Link href={`${base}?nueva=presupuesto`} className="tactile-btn" data-testid="studio-new-budget">
+                <span aria-hidden="true">{'🏗️ '}</span>
+                {t('picker.newBudget')}
+              </Link>
+            )}
             <Link href={`${base}?nueva=taquilla`} className="tactile-btn" data-testid="studio-new-ticketing">
               <span aria-hidden="true">{'🎟️ '}</span>
               {t('picker.newTicketing')}

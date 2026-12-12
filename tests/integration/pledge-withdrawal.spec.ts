@@ -277,6 +277,18 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
   });
 });
 
+describe('Colegio con ánimo de lucro (Sprint 5.22b, decisiones 42 y 51)', () => {
+  it('no recibe aportaciones mensuales nuevas, aunque tenga una campaña publicada de antes', async () => {
+    const org = await createOrganization(db, { legalForm: 'SCHOOL_OWNER', ley49: false, paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED' });
+    createdOrganizations.push(org.id);
+    await createInitiative(db, org.id, { status: 'FUNDRAISING', format: 'BUDGET', goalCents: 1_000_000, closesAt: new Date(Date.now() + 120 * DAY_MS) });
+    const family = await createUser(db);
+    const result = await startPledge({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: org.slug, initiativeId: null, amountCents: 1_000, months: 9, fiscal: null, locale: 'es', terms }, { session: { userId: family.id, email: family.email }, ip: freshIp() });
+    expect(result).toEqual({ status: 'NOT_FOUND' });
+    expect(await db.walletSubscription.count({ where: { organizationId: org.id } })).toBe(0);
+  });
+});
+
 describe('Desistimiento pedido por email (decisión 107)', () => {
   it('el Super-Admin la encuentra por el email y la cancela con el día del email: dentro de los 14 días devuelve la gestión; fuera, no; nunca un día futuro', async () => {
     const inside = await activePledge();

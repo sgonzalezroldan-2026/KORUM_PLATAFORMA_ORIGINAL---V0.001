@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { campaignExpiryHandler } from '@/core/jobs/handlers/campaign-expiry';
+import type { JobDeps } from '@/core/jobs/job-types';
 import { purgeErasedNonDeclarableDonorData, purgeExpiredModel182Filings } from '@/core/privacy/retention-purge';
-import { createKeyring } from '@/core/security/crypto';
+import { createKeyring, CRYPTO_CONTEXT, dataHmac, HMAC_PURPOSE, sealValue } from '@/core/security/crypto';
 import { Model182FilingError } from '@/core/tax/model182-filing';
 import { exportModel182, sealDonorTaxId, type Model182Request } from '@/core/tax/model182.service';
 import { validateTaxId } from '@/core/tax/tax-id';
@@ -9,7 +11,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import type { SessionActor } from '@/repositories/tenant-guard';
 import { formatBankDateTime, MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, uniqueId } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, testJobDeps, uniqueId } from './test-database';
 
 /**
  * QA-FIS13 y QA-FIS14 (Sprint 5.22a): el donativo de una familia cuenta cuando su campaña se consigue y en el ejercicio en que se consigue (decisión 28); un
@@ -45,7 +47,23 @@ const request = (organizationId: string, extra: Partial<Model182Request> = {}): 
 const organization = () => createOrganization(db, { ley49: true, ley49VerifiedAt: new Date('2025-01-01'), legalName: 'Fundación de Pruebas', cif: validCif() });
 const consolidated = (organizationId: string) => createInitiative(db, organizationId, { format: 'BUDGET', status: 'CLOSED', consolidatedAt: new Date('2026-06-01T10:00:00Z') });
 
-type DonationInput = { amountCents: number; taxId?: string; fiscalYear?: number; status?: 'COMPLETED' | 'CHARGEBACK'; createdAt?: Date };
+type DonationInput = {
+  amountCents: number;
+  taxId?: string;
+  fiscalYear?: number;
+  status?: 'COMPLETED' | 'CHARGEBACK';
+  createdAt?: Date;
+  fullName?: string | null;
+  provinceCode?: string | null;
+  refundCause?: 'CAMPAIGN_FAILED';
+  email?: string;
+};
+
+/** Un NIF que el checkout ya no aceptaría (datos antiguos o corregidos a mano): se cifra sin validarlo. */
+function sealedWithoutValidation(taxId: string) {
+  const { sealed, keyVersion } = sealValue(KEYRING, taxId, CRYPTO_CONTEXT.donorTaxId);
+  return { donorTaxIdEnc: sealed, donorTaxIdHmac: dataHmac(keys.hmacSecret, HMAC_PURPOSE.donorTaxId, taxId), donorTaxIdKeyVersion: keyVersion };
+}
 function donation(organizationId: string, initiativeId: number, input: DonationInput) {
   return db.contribution.create({
     data: {
@@ -59,10 +77,12 @@ function donation(organizationId: string, initiativeId: number, input: DonationI
       paymentMethod: 'CARD',
       paycometOrder: uniqueId('ORD'),
       status: input.status ?? 'COMPLETED',
-      donorFullName: 'García López, María',
-      donorProvinceCode: '08',
-      ...sealDonorTaxId(input.taxId ?? '12345678Z', keys),
-      ...(input.createdAt ? { createdAt: input.createdAt } : {})
+      donorFullName: input.fullName === undefined ? 'García López, María' : input.fullName,
+      donorProvinceCode: input.provinceCode === undefined ? '08' : input.provinceCode,
+      ...(input.taxId === '12345678A' ? sealedWithoutValidation(input.taxId) : sealDonorTaxId(input.taxId ?? '12345678Z', keys)),
+      ...(input.createdAt ? { createdAt: input.createdAt } : {}),
+      ...(input.refundCause ? { refundCause: input.refundCause } : {}),
+      ...(input.email ? { canonicalEmail: input.email, guestEmail: input.email } : {})
     }
   });
 }
@@ -279,5 +299,79 @@ describe('QA-FIS14 · Modelo 182 con los donativos que cuentan', () => {
     while ((await purgeExpiredModel182Filings(db, new Date('2031-06-01T10:00:00Z'), 500)) > 0);
     expect(await db.model182Filing.findUnique({ where: { id: old.id } })).toBeNull();
     expect(await db.model182Filing.findUnique({ where: { id: current.id } })).not.toBeNull();
+  });
+});
+
+describe('Sprint 5.22b · arreglos del Modelo 182 y del aviso del certificado (N130 y N131)', () => {
+  it('el nombre y la provincia son del donante: una aportación sin ellos entra con los de otra suya (N131 (1)); quien nunca los dio queda fuera por aportación', async () => {
+    const org = await organization();
+    const reached = await consolidated(org.id);
+    await donation(org.id, reached.id, { amountCents: 1_000, createdAt: new Date('2026-02-01T10:00:00Z') });
+    await donation(org.id, reached.id, { amountCents: 2_000, fullName: null, provinceCode: null, createdAt: new Date('2026-03-01T10:00:00Z') });
+    await donation(org.id, reached.id, { amountCents: 3_000, taxId: 'X1234567L', provinceCode: null });
+    await donation(org.id, reached.id, { amountCents: 4_000, taxId: 'X1234567L', provinceCode: null });
+    const file = await exportModel182(db, KEYRING, director(org.id), request(org.id));
+    expect(donorsOf(file.content)).toEqual(['12345678Z']);
+    expect(file.totalCents).toBe(3_000);
+    expect(file.excluded).toEqual({ contributions: 2, amountCents: 7_000 });
+  });
+
+  it('un NIF no válido deja fuera cada una de sus aportaciones, no una sola (N130 (2))', async () => {
+    const org = await organization();
+    const reached = await consolidated(org.id);
+    await donation(org.id, reached.id, { amountCents: 1_500, taxId: '12345678A' });
+    await donation(org.id, reached.id, { amountCents: 2_500, taxId: '12345678A' });
+    const file = await exportModel182(db, KEYRING, director(org.id), request(org.id));
+    expect(file.donorCount).toBe(0);
+    expect(file.excluded).toEqual({ contributions: 2, amountCents: 4_000 });
+  });
+
+  it('un contracargo aún en disputa se cuenta aparte (N131 (2)); uno ganado de un cobro ya devuelto no cuenta (N131 (3))', async () => {
+    const org = await organization();
+    const reached = await consolidated(org.id);
+    await donation(org.id, reached.id, { amountCents: 1_000 });
+    const open = await donation(org.id, reached.id, { amountCents: 6_000, status: 'CHARGEBACK', taxId: 'X1234567L' });
+    await chargebackCase(open, null);
+    const refunded = await donation(org.id, reached.id, { amountCents: 7_000, status: 'CHARGEBACK', taxId: 'Y1234567X', refundCause: 'CAMPAIGN_FAILED' });
+    await chargebackCase(refunded, 'WON');
+    const file = await exportModel182(db, KEYRING, director(org.id), request(org.id));
+    expect(donorsOf(file.content)).toEqual(['12345678Z']);
+    expect(file.totalCents).toBe(1_000);
+    expect(file.disputed).toEqual({ contributions: 1, amountCents: 6_000 });
+  });
+
+  it('una campaña que se consigue en un ejercicio ya cerrado avisa a sus donantes del certificado, una sola vez por persona y ejercicio (N130 (3))', async () => {
+    const org = await organization();
+    const email = `${uniqueId('certificado')}@pruebas.example`.toLowerCase();
+    const first = await createInitiative(db, org.id, { format: 'BUDGET', status: 'FUNDRAISING', goalCents: 10_000, raisedCents: 12_000, closesAt: new Date('2025-12-31T22:30:00Z') });
+    const second = await createInitiative(db, org.id, { format: 'BUDGET', status: 'FUNDRAISING', goalCents: 10_000, raisedCents: 12_000, closesAt: new Date('2025-12-31T22:40:00Z') });
+    await donation(org.id, first.id, { amountCents: 12_000, fiscalYear: 2025, email, createdAt: new Date('2025-11-15T10:00:00Z') });
+    await donation(org.id, second.id, { amountCents: 12_000, fiscalYear: 2025, email, createdAt: new Date('2025-11-16T10:00:00Z') });
+    const notices = () => db.outboxMessage.findMany({ where: { templateKey: 'tax.certificateReady', toAddress: email } });
+
+    expect(await closeReachedNow(db, first.id, new Date('2026-01-03T09:00:00Z'), () => keys.hmacSecret)).toBe(true);
+    expect(await notices()).toEqual([expect.objectContaining({ payloadJson: { fiscalYear: 2025 } })]);
+    expect(await closeReachedNow(db, second.id, new Date('2026-01-03T09:05:00Z'), () => keys.hmacSecret)).toBe(true);
+    expect(await notices()).toHaveLength(1);
+  });
+
+  it('la tarea de vencimiento da el secreto del aviso: la campaña de un ejercicio ya cerrado que se cierra en ella avisa a sus donantes', async () => {
+    const org = await organization();
+    const email = `${uniqueId('certificado')}@pruebas.example`.toLowerCase();
+    const campaign = await createInitiative(db, org.id, { format: 'BUDGET', status: 'FUNDRAISING', goalCents: 10_000, raisedCents: 12_000, closesAt: new Date('2025-12-31T22:30:00Z') });
+    await donation(org.id, campaign.id, { amountCents: 12_000, fiscalYear: 2025, email, createdAt: new Date('2025-11-15T10:00:00Z') });
+    const deps: JobDeps = { ...testJobDeps(), paymentProvider: async () => mock, invoicingProvider: () => { throw new Error('sin facturación'); }, refundOriginalIp: async () => '10.0.0.1' };
+    await campaignExpiryHandler({ db, now: new Date(), batchSize: 50, deps });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: campaign.id } })).toMatchObject({ status: 'GOAL_REACHED', consolidatedAt: new Date('2025-12-31T22:30:00Z') });
+    expect(await db.outboxMessage.findMany({ where: { templateKey: 'tax.certificateReady', toAddress: email } })).toEqual([expect.objectContaining({ payloadJson: { fiscalYear: 2025 } })]);
+  });
+
+  it('una campaña que se consigue dentro del ejercicio en curso no avisa: lo hará la tarea del 2 de enero', async () => {
+    const org = await organization();
+    const email = `${uniqueId('certificado')}@pruebas.example`.toLowerCase();
+    const campaign = await createInitiative(db, org.id, { format: 'BUDGET', status: 'FUNDRAISING', goalCents: 10_000, raisedCents: 12_000, closesAt: new Date('2026-06-01T10:00:00Z') });
+    await donation(org.id, campaign.id, { amountCents: 12_000, email, createdAt: new Date('2026-05-15T10:00:00Z') });
+    expect(await closeReachedNow(db, campaign.id, new Date('2026-06-02T09:00:00Z'), () => keys.hmacSecret)).toBe(true);
+    expect(await db.outboxMessage.count({ where: { templateKey: 'tax.certificateReady', toAddress: email } })).toBe(0);
   });
 });

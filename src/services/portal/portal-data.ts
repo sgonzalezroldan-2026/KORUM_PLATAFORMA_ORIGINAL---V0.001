@@ -3,10 +3,11 @@ import { cache } from 'react';
 import { compareForCatalog, type VisibleHuchaMode } from '@/core/public/catalog';
 import { findGroupBySlug, orderedGroupNames, groupSlug } from '@/core/public/course-challenge';
 import { localizeRow, toCardData, toDetailData, type InitiativeCardData, type InitiativeDetailData, type InitiativeRow } from '@/core/public/view-model';
+import { entitySponsorshipBlock, isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { getPrisma } from '@/lib/prisma';
 import { isIndexable } from '@/lib/seo/indexing';
 import { getIndexingFacts, getPublicImpact, getPublicInitiative, isSelfBoostShown, getPublicOrganization, listPricingFacts, listPublicInitiatives } from '@/repositories/public.repository';
-import { getSponsorPageFacts, listFriendlySponsors, listSponsorableInitiatives, listThankedSponsors } from '@/repositories/sponsorship.repository';
+import { entitySponsorshipAnchor, getSponsorPageFacts, listFriendlySponsors, listSponsorableInitiatives, listThankedSponsors } from '@/repositories/sponsorship.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
 import { getSetting } from '@/services/settings/settings.service';
 
@@ -72,7 +73,8 @@ export async function loadPortalHome(slug: string, locale: string, now: Date): P
     contentLang: organization.contentLocale === locale ? undefined : organization.contentLocale,
     groups,
     impact,
-    huchaMode
+    // Un colegio con ánimo de lucro no recibe aportaciones mensuales nuevas (decisión 245): sin el enlace a Mi Hucha.
+    huchaMode: isForProfitSchool(organization.legalForm) ? null : huchaMode
   };
 }
 
@@ -122,11 +124,17 @@ export const loadInitiativePage = cache(async (slug: string, initiativeId: numbe
 export async function loadSponsorDirectory(slug: string, now: Date) {
   const db = getPrisma();
   const [sponsors, thanked, sponsorable, facts] = await Promise.all([listFriendlySponsors(db, slug, now), listThankedSponsors(db, slug, now), listSponsorableInitiatives(db, slug, now), getSponsorPageFacts(db, slug)]);
+  // Un colegio con ánimo de lucro no tiene campañas que patrocinar: sus comercios lo patrocinan a él, con «Patrocinar el colegio» cuando ya ha publicado un
+  // evento o una venta de vales y declaró que factura con IVA (Sprint 5.22b, decisiones 243 y 244).
+  const forProfitSchool = facts !== null && isForProfitSchool(facts.legalForm);
+  const anchorId = forProfitSchool ? await entitySponsorshipAnchor(db, facts.id) : null;
   return {
     sponsors,
     thanked: thanked.rows,
     thankedHidden: thanked.hidden,
-    sponsorable,
+    sponsorable: forProfitSchool ? [] : sponsorable,
+    forProfitSchool,
+    entitySponsorship: forProfitSchool && facts.exits.length === 0 && entitySponsorshipBlock({ legalForm: facts.legalForm, sponsorMode: facts.sponsorMode, anchorId, tiersCount: facts.sponsorTiersCents.length }) === null,
     mode: facts?.sponsorMode ?? 'DONATION',
     thanksEnabled: facts?.sponsorThanksEnabled ?? false,
     certificate: facts ? facts.ley49 && facts.ley49VerifiedAt !== null : false

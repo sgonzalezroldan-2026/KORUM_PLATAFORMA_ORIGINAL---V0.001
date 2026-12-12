@@ -198,6 +198,8 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
             <Row label={t('justificante.recipient')}>{documents.organization.legalName}</Row>
             {sponsor?.renewedFromId ? (
               <Row label={t('justificante.destination')}>{t('justificante.renewal')}</Row>
+            ) : sponsor && sponsor.initiativeId === null ? (
+              <Row label={t('justificante.destination')}>{t('justificante.schoolFund', { entity: documents.organization.legalName })}</Row>
             ) : (
               <>
                 <Row label={t('justificante.initiative')}>{documents.initiative.title}</Row>
@@ -211,7 +213,7 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
             <Row label={t('justificante.date')}>{date(documents.createdAt)}</Row>
           </dl>
           <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
-            {t(sponsor?.renewedFromId ? 'justificante.wholeRenewal' : 'justificante.whole', { amount: formatCents(documents.amountCents, locale) })}
+            {t(sponsor && sponsor.initiativeId === null ? 'justificante.wholeSchool' : sponsor?.renewedFromId ? 'justificante.wholeRenewal' : 'justificante.whole', { amount: formatCents(documents.amountCents, locale) })}
           </p>
           <p className="text-sm text-ink-soft">{t('justificante.notInvoice')}</p>
         </>

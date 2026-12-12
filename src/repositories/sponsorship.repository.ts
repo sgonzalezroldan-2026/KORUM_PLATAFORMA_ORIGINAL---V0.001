@@ -1,3 +1,5 @@
+import { OPEN_EXIT_STATUSES } from '@/core/entity/standing-rules';
+import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
 import { paymentsCloseAtFor } from '@/core/checkout/payment-cutoff';
 import { NOT_LEAVING_WHERE, PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from './entity-standing';
@@ -37,9 +39,42 @@ export async function listSponsorableInitiatives(db: KorumPrismaClient, slug: st
   });
 }
 
+/** La baja pedida o el cierre anunciado (como `NOT_LEAVING_WHERE`): la página «Patrocinar el colegio» ya no se abre, así que su botón tampoco aparece (Sprint 5.22b). */
+const LEAVING_SELECT = { exits: { where: { status: { in: [...OPEN_EXIT_STATUSES] } }, select: { id: true }, take: 1 } } as const satisfies Prisma.OrganizationSelect;
+
 /** Lo que la página de comercios necesita de la entidad (Sprint 5.16b): su modo hoy, si agradece con el nombre y si emite certificado de donación. */
 export async function getSponsorPageFacts(db: KorumPrismaClient, slug: string) {
-  return db.organization.findFirst({ where: { slug, ...PUBLIC_ORGANIZATION_WHERE }, select: { sponsorMode: true, sponsorThanksEnabled: true, ley49: true, ley49VerifiedAt: true } });
+  return db.organization.findFirst({ where: { slug, ...PUBLIC_ORGANIZATION_WHERE }, select: { id: true, legalForm: true, sponsorMode: true, sponsorThanksEnabled: true, sponsorTiersCents: true, ley49: true, ley49VerifiedAt: true, ...LEAVING_SELECT } });
+}
+
+/**
+ * Iniciativa en la que se apoya el cobro de un comercio que patrocina a un colegio con ánimo de lucro sin campaña (Sprint 5.22b, decisión 244), como el de una
+ * renovación: su último evento o venta de vales ya publicado, aunque esté cerrado. Solo es la fila que bloquean el cobro, su devolución y su contracargo; su
+ * dinero nunca suma a ella (va a la bolsa del comercio y, al admitirse, al Fondo de actividades). `null` si aún no ha publicado ninguno.
+ */
+export async function entitySponsorshipAnchor(db: Db, organizationId: string): Promise<number | null> {
+  // Antes uno que no se ha cancelado ni devuelto: el cobro bloquea su fila y la portería enseña los eventos por su última actualización, así que uno ya
+  // cancelado volvería a salir en su lista. Si no hay ninguno, vale el último publicado aunque después se cancelara. Un borrador descartado queda
+  // CANCELLED sin haberse publicado y no cuenta: la publicación marca `quotaReservedAt`, que queda aunque después se cancele.
+  const base = { organizationId, format: 'TICKETING' as const };
+  const live = await db.initiative.findFirst({ where: { ...base, status: { notIn: ['BUDGETING', 'CANCELLED', 'REFUNDING', 'REFUNDED'] } }, orderBy: { id: 'desc' }, select: { id: true } });
+  if (live) return live.id;
+  const published = await db.initiative.findFirst({
+    where: { ...base, OR: [{ status: { in: ['REFUNDING', 'REFUNDED'] } }, { status: 'CANCELLED', quotaReservedAt: { not: null } }] },
+    orderBy: { id: 'desc' },
+    select: { id: true }
+  });
+  return published?.id ?? null;
+}
+
+/** Lo que el patrocinio de un colegio con ánimo de lucro sin campaña necesita de la entidad: lo mismo que el de una campaña, más su forma jurídica. */
+export async function getEntitySponsorshipContext(db: KorumPrismaClient, slug: string) {
+  const organization = await db.organization.findFirst({
+    where: { slug, ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE },
+    select: { id: true, name: true, legalName: true, legalForm: true, sponsorTiersCents: true, sponsorFeeBps: true, sponsorDonationFeeBps: true, sponsorMode: true, ley49: true, ley49VerifiedAt: true }
+  });
+  if (!organization) throw new ResourceNotFoundError('Entidad');
+  return { organization, anchorId: await entitySponsorshipAnchor(db, organization.id) };
 }
 
 /**
@@ -84,7 +119,7 @@ export async function getSponsorshipContext(db: KorumPrismaClient, slug: string,
       raisedCents: true,
       goalCents: true,
       matchingPoolTotalCents: true,
-      organization: { select: { name: true, legalName: true, sponsorTiersCents: true, sponsorFeeBps: true, sponsorDonationFeeBps: true, sponsorMode: true, ley49: true, ley49VerifiedAt: true } }
+      organization: { select: { name: true, legalName: true, legalForm: true, sponsorTiersCents: true, sponsorFeeBps: true, sponsorDonationFeeBps: true, sponsorMode: true, ley49: true, ley49VerifiedAt: true } }
     }
   });
   if (!initiative) throw new ResourceNotFoundError('Iniciativa');
@@ -140,6 +175,8 @@ export async function getSponsorshipDocuments(db: KorumPrismaClient, slug: strin
           categoryLevel: true,
           isMatchingPool: true,
           renewedFromId: true,
+          // `null` en el patrocinio de un colegio con ánimo de lucro sin campaña (Sprint 5.22b): su destino es el Fondo de actividades, no la iniciativa del cobro.
+          initiativeId: true,
           mode: true,
           amplifiesId: true,
           entityVatCents: true,
@@ -180,3 +217,19 @@ export async function getSponsorshipDocuments(db: KorumPrismaClient, slug: strin
 }
 
 export type SponsorshipDocuments = NonNullable<Awaited<ReturnType<typeof getSponsorshipDocuments>>>;
+
+/** Qué pedidos son el patrocinio de un colegio con ánimo de lucro sin campaña (Sprint 5.22b): la vuelta del pago lleva a su propia página, no a una iniciativa. */
+const ENTITY_SPONSORSHIP_WHERE = { type: 'SPONSORSHIP', sponsor: { initiativeId: null, renewedFromId: null } } as const;
+
+/** Si un pedido es el patrocinio de un colegio sin campaña (para la vuelta del pago simulado). */
+export async function isEntitySponsorshipOrder(db: KorumPrismaClient, order: string): Promise<boolean> {
+  return (await db.contribution.count({ where: { paycometOrder: order, ...ENTITY_SPONSORSHIP_WHERE } })) > 0;
+}
+
+/** Resultado del patrocinio de un colegio sin campaña, para quien vuelve de la página de pago con la firma de su pedido: solo el estado y el nombre del comercio. */
+export async function loadEntitySponsorshipResult(db: KorumPrismaClient, slug: string, order: string) {
+  return db.contribution.findFirst({
+    where: { paycometOrder: order, ...ENTITY_SPONSORSHIP_WHERE, organization: { slug, archivedAt: null } },
+    select: { status: true, sponsor: { select: { name: true, status: true, expiresAt: true } } }
+  });
+}

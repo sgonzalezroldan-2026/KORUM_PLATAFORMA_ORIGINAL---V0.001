@@ -150,6 +150,7 @@ const view = (overrides: Partial<ModerationSponsorView> = {}): ModerationSponsor
   initiative: { id: 3, title: 'Toldos para el patio', walletEscrowId: 'WLT-ESC-101', status: 'REFUNDED' },
   money: { originCents: 0, placed: [], poolCents: 25_000, poolDeadline: '2026-12-25T10:00:00.000Z', fundCents: 0 },
   lateCharge: false,
+  schoolFund: false,
   renewalInvitable: false,
   renewalInvitedAt: null,
   isRenewal: false,

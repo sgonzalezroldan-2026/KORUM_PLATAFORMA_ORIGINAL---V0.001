@@ -105,17 +105,20 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ loca
             <h2 id="approvals-sponsors" className="font-corp text-xl font-extrabold text-varsity-navy">
               {tSponsors('title', { count: sponsorsToDecide })}
             </h2>
-            <p className="max-w-3xl text-sm text-ink-soft">{tSponsors(sponsors.mode === 'DONATION' ? 'introDonation' : 'intro')}</p>
+            <p className="max-w-3xl text-sm text-ink-soft">{tSponsors(sponsors.forProfitSchool ? 'introSchool' : sponsors.mode === 'DONATION' ? 'introDonation' : 'intro')}</p>
           </header>
           {/* Su propio aviso de éxito, encima de los comercios: al aprobar uno de abajo, el foco no salta al principio de la página. */}
           <ApprovalsNoticeProvider>
             {/* Con `key`, si otra persona firmante cambia la regla, el selector arranca de la guardada al recargar. */}
-            <SponsorRenewalRuleForm key={sponsors.rule} orgSlug={organization.slug} rule={sponsors.rule} canEdit={canModerate} maxDays={sponsors.creditPoolMaxDays} donation={sponsors.mode === 'DONATION'} />
+            {/* Un colegio con ánimo de lucro no coloca a sus comercios en campañas: todo va a su Fondo de actividades (decisiones 244 y 245), sin regla que elegir. */}
+            {sponsors.forProfitSchool ? null : (
+              <SponsorRenewalRuleForm key={sponsors.rule} orgSlug={organization.slug} rule={sponsors.rule} canEdit={canModerate} maxDays={sponsors.creditPoolMaxDays} donation={sponsors.mode === 'DONATION'} />
+            )}
             {sponsors.open.length === 0 ? (
               <EmptyState
                 icon="🏪"
                 title={tSponsors(sponsors.mode === 'DONATION' ? 'empty.titleDonation' : 'empty.title')}
-                description={tSponsors(sponsors.mode === 'DONATION' ? 'empty.descriptionDonation' : 'empty.description')}
+                description={tSponsors(sponsors.forProfitSchool ? 'empty.descriptionSchool' : sponsors.mode === 'DONATION' ? 'empty.descriptionDonation' : 'empty.description')}
                 headingLevel={3}
                 playful
                 action={

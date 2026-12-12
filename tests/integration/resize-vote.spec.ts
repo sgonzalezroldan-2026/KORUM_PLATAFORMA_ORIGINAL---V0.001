@@ -351,9 +351,36 @@ describe('QA-S03 · votación vinculante: una persona un voto, devolución en el
     expect(await loadResizeBallot(db, SECRET, organization.slug, links.get(voter)!)).toMatchObject({ status: 'CLOSED', winner: OPTIONS[1] });
     expect(await closeResizePoll(db, poll.id, after)).toBe('PROJECT');
     expect(await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).toMatchObject({ status: 'GOAL_REACHED', goalCents: 3_000, raisedCents: 3_000 });
+    // Se consigue cuando se cerró la votación, aunque la tarea termine después (N130 (1), Sprint 5.22b).
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).consolidatedAt).toEqual(poll.closesAt);
     expect(await db.contribution.count({ where: { initiativeId: initiative.id, status: 'REFUND_PENDING' } })).toBe(2);
     // La base no deja rehacer el recuento ni cambiar la opción ganadora.
     await expect(db.resizePoll.update({ where: { id: poll.id }, data: { winningOptionIndex: 0 } })).rejects.toThrow(/ya está cerrada/);
+  });
+
+  it('una votación que cierra en un año cuenta en ese año aunque la tarea la cierre el 1 de enero siguiente, y avisa del certificado una sola vez (N130, Sprint 5.22b)', async () => {
+    const { organization, director } = await team();
+    await db.organization.update({ where: { id: organization.id }, data: { ley49: true, ley49VerifiedAt: new Date() } });
+    const voter = `${uniqueId('vota')}@pruebas.example`;
+    const { initiative, contributions } = await expiredCampaign(organization.id, [[3_000, voter], [1_000], [1_000]]);
+    // Quien vota pidió su certificado: su NIF (por su HMAC) y su nombre.
+    await db.contribution.update({ where: { id: contributions[0]!.id }, data: { donorTaxIdHmac: uniqueId('hmac-nif'), donorFullName: 'Laia Puig Soler' } });
+    await launchResizeVote(db, director, organization.id, { initiativeId: initiative.id, options: OPTIONS });
+    const poll = await db.resizePoll.findUniqueOrThrow({ where: { initiativeId: initiative.id } });
+    const links = await voteLinks(initiative.id, organization.id);
+    await vote(organization.slug, links.get(voter)!, { kind: 'OPTION', index: 1 });
+    // La base no deja mover su cierre: la tarea la cierra el 1 de enero siguiente, ya en otro ejercicio (como una que cierra en Nochevieja y se procesa de madrugada).
+    const closesAt = poll.closesAt;
+    const year = Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Madrid', year: 'numeric' }).format(closesAt));
+    const firstRun = new Date(Date.UTC(year + 1, 0, 1, 8, 0));
+    await closeDueResizePolls(db, firstRun, 50, undefined, () => SECRET);
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).toMatchObject({ status: 'GOAL_REACHED', consolidatedAt: closesAt });
+    expect(await db.contribution.findUniqueOrThrow({ where: { id: contributions[0]!.id }, select: { fiscalYear: true } })).toEqual({ fiscalYear: year });
+    const notices = () => db.outboxMessage.findMany({ where: { templateKey: 'tax.certificateReady', toAddress: voter } });
+    expect(await notices()).toEqual([expect.objectContaining({ payloadJson: { fiscalYear: year } })]);
+    // Otra pasada de la tarea, después del 2 de enero, no repite el aviso.
+    await closeDueResizePolls(db, new Date(Date.UTC(year + 1, 0, 3, 8, 0)), 50, undefined, () => SECRET);
+    expect(await notices()).toHaveLength(1);
   });
 
   it('un voto y el cierre a la vez: o el voto cuenta en el recuento o se rechaza por cerrada, nunca entre medias', async () => {

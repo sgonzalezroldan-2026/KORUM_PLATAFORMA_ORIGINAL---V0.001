@@ -20,7 +20,7 @@ export interface RegisteredEntity {
   registeredAt: number;
 }
 
-export async function registerEntityAndEnterPanel(page: Page, isMobile: boolean): Promise<RegisteredEntity> {
+export async function registerEntityAndEnterPanel(page: Page, isMobile: boolean, options: { legalForm?: 'PARENTS_ASSOCIATION' | 'SCHOOL_OWNER' } = {}): Promise<RegisteredEntity> {
   // Con una parte al azar: dos pruebas en paralelo que dan de alta en el mismo milisegundo no chocan por el nombre (y el slug) de la entidad.
   const suffix = `${isMobile ? 'm' : 'd'}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
   const director = uniqueEmail('direccion');
@@ -36,7 +36,9 @@ export async function registerEntityAndEnterPanel(page: Page, isMobile: boolean)
   await page.getByLabel('Municipio').fill('Sabadell');
   await page.getByLabel('Código postal').fill('08201');
   await page.getByLabel('Razón social del titular').fill(`AFA CEIP Panel ${suffix}`);
-  await page.getByLabel('Forma jurídica').selectOption('PARENTS_ASSOCIATION');
+  await page.getByLabel('Forma jurídica').selectOption(options.legalForm ?? 'PARENTS_ASSOCIATION');
+  // El titular de un colegio con ánimo de lucro es el de un colegio privado: uno público solo se da de alta por su AMPA/AFA.
+  if (options.legalForm === 'SCHOOL_OWNER') await page.getByLabel('Titularidad del colegio').selectOption('PRIVATE');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   const signer = (index: number) => page.locator('fieldset.korum-notebook-sheet').nth(index);

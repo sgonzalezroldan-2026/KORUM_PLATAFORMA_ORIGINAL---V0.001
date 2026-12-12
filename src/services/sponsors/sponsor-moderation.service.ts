@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { signCheckoutResult } from '@/core/checkout/checkout-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { notifySigners } from '@/core/jobs/notify';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { canStillReject } from '@/core/sponsors/sponsor-deadline-rules';
 import { approveSponsorSchema, badgeExpiryFrom, needsDecision, rejectSponsorSchema, SponsorModerationError } from '@/core/sponsors/sponsor-moderation-rules';
 import { inTransaction, QUEUED_TRANSACTION, type Db } from '@/lib/db';
@@ -47,11 +48,15 @@ async function authorizeSponsor(db: KorumPrismaClient, actor: SessionActor, orga
   return (actor as Extract<SessionActor, { kind: 'user' }>).userId;
 }
 
-/** Bloquea la iniciativa del comercio y lo lee después: lo que se lea ya no puede cambiar hasta confirmar. */
+/**
+ * Bloquea la iniciativa del comercio y lo lee después: lo que se lea ya no puede cambiar hasta confirmar. El patrocinio de un colegio con ánimo de lucro no es de
+ * ninguna campaña (Sprint 5.22b, decisión 244): se bloquea la iniciativa de apoyo de su cobro, la misma fila que bloquean su devolución y su contracargo.
+ */
 async function lockSponsor(tx: Db, id: number) {
-  const reference = await tx.sponsor.findUniqueOrThrow({ where: { id }, select: { initiativeId: true } });
-  if (reference.initiativeId === null) throw new SponsorModerationError('WRONG_STATUS');
-  await tx.initiative.update({ where: { id: reference.initiativeId }, data: { updatedAt: new Date() } });
+  const reference = await tx.sponsor.findUniqueOrThrow({ where: { id }, select: { initiativeId: true, contribution: { select: { initiativeId: true } } } });
+  const lockId = reference.initiativeId ?? reference.contribution?.initiativeId ?? null;
+  if (lockId === null) throw new SponsorModerationError('WRONG_STATUS');
+  await tx.initiative.update({ where: { id: lockId }, data: { updatedAt: new Date() } });
   const sponsor = await tx.sponsor.findUniqueOrThrow({
     where: { id },
     select: {
@@ -69,18 +74,21 @@ async function lockSponsor(tx: Db, id: number) {
       categoryLevel: true,
       logoFileId: true,
       decisionDeadlineAt: true,
-      contribution: { select: { id: true, status: true, locale: true, paycometOrder: true, totalChargedCents: true, createdAt: true } }
+      organization: { select: { legalForm: true } },
+      contribution: { select: { id: true, initiativeId: true, status: true, locale: true, paycometOrder: true, totalChargedCents: true, createdAt: true } }
     }
   });
   // Si entre la lectura y el bloqueo el comercio pasó a otra iniciativa (reasignación, 4.2d), la fila bloqueada no es la suya: no se decide nada.
-  if (sponsor.initiativeId !== reference.initiativeId) throw new SponsorModerationError('WRONG_STATUS');
+  if (sponsor.initiativeId !== reference.initiativeId || (sponsor.contribution?.initiativeId ?? null) !== (reference.contribution?.initiativeId ?? null)) throw new SponsorModerationError('WRONG_STATUS');
   return sponsor;
 }
 
 type LockedSponsor = Awaited<ReturnType<typeof lockSponsor>>;
 
-function assertDecidable(sponsor: LockedSponsor): asserts sponsor is LockedSponsor & { initiativeId: number; contribution: NonNullable<LockedSponsor['contribution']> & { paycometOrder: string } } {
-  if (!needsDecision(sponsor) || sponsor.initiativeId === null || sponsor.contribution?.status !== 'COMPLETED' || !sponsor.contribution.paycometOrder) throw new SponsorModerationError('WRONG_STATUS');
+function assertDecidable(sponsor: LockedSponsor): asserts sponsor is LockedSponsor & { contribution: NonNullable<LockedSponsor['contribution']> & { paycometOrder: string } } {
+  if (!needsDecision(sponsor) || sponsor.contribution?.status !== 'COMPLETED' || !sponsor.contribution.paycometOrder) throw new SponsorModerationError('WRONG_STATUS');
+  // Sin campaña (colegio con ánimo de lucro), su dinero tiene que estar ya en su bolsa y no puede ser una bolsa Matching 2x: no hay campaña que la use.
+  if (sponsor.initiativeId === null && (sponsor.isMatchingPool || sponsor.reassignedCents < sponsor.amountCents)) throw new SponsorModerationError('WRONG_STATUS');
 }
 
 /**
@@ -104,7 +112,7 @@ export async function admitPendingInTx(tx: Db, sponsorId: number, now: Date, opt
   const late = sponsor.reassignedCents >= sponsor.amountCents;
   let activatePool = false;
   let idlePool = false;
-  if (sponsor.isMatchingPool && !late) {
+  if (sponsor.isMatchingPool && !late && sponsor.initiativeId !== null) {
     try {
       activatePool = await activateMatchingPool(tx, { ...sponsor, initiativeId: sponsor.initiativeId }, options.tacit ? 'KEEP' : 'THROW');
     } catch (error) {
@@ -121,7 +129,7 @@ export async function admitPendingInTx(tx: Db, sponsorId: number, now: Date, opt
     data: { status: 'APPROVED', expiresAt, admittedAt: now, admittedTacitly: options.tacit }
   });
   if (count !== 1) throw new SponsorModerationError('WRONG_STATUS');
-  if (idlePool) {
+  if (idlePool && sponsor.initiativeId !== null) {
     await moveIdlePoolToBag(
       tx,
       { id: sponsor.id, organizationId: sponsor.organizationId, amountCents: sponsor.amountCents, reassignedCents: sponsor.reassignedCents, isMatchingPool: true, contributionId: sponsor.contribution.id, paycometOrder: sponsor.contribution.paycometOrder, chargedAt: sponsor.contribution.createdAt },
@@ -129,7 +137,9 @@ export async function admitPendingInTx(tx: Db, sponsorId: number, now: Date, opt
       now
     );
   }
-  if (late || idlePool) await relocateSponsor(tx, sponsor.id, now);
+  // En un colegio con ánimo de lucro el dinero va al Fondo y su bienvenida ya lo dice: sin un segundo aviso al comercio.
+  const forProfit = isForProfitSchool(sponsor.organization.legalForm);
+  const relocation = late || idlePool ? await relocateSponsor(tx, sponsor.id, now, forProfit ? { notice: 'NONE' } : {}) : null;
   await depositEntityVat(tx, sponsor.id, now);
 
   const order = sponsor.contribution.paycometOrder;
@@ -151,13 +161,17 @@ export async function admitPendingInTx(tx: Db, sponsorId: number, now: Date, opt
           order,
           sig: signCheckoutResult(options.hmacSecret, order),
           ...(options.tacit ? { tacit: true } : {}),
+          // Lo de su bolsa entra en el Fondo de actividades de un colegio con ánimo de lucro (Sprint 5.22b): su resumen no habla de campañas.
+          // Lo de una campaña de antes sigue en ella y, si no sale adelante, va al Fondo: tampoco habla de otros proyectos.
+          ...(relocation?.kind === 'FUNDED' ? { fund: true } : forProfit ? { forProfit: true } : {}),
           ...(terms ? { termsVersion: terms.version } : {})
         }
       }
     ],
     skipDuplicates: true
   });
-  return { sponsor, matching: activatePool, late };
+  // El patrocinio sin campaña siempre espera en la bolsa, pero no llega tarde a nada (decisión 244).
+  return { sponsor, matching: activatePool, late: late && sponsor.initiativeId !== null };
 }
 
 /** Aprueba al comercio desde el panel: una persona firmante con segundo factor, mientras siga pendiente (también pasado su plazo, si la tarea aún no lo admitió). */

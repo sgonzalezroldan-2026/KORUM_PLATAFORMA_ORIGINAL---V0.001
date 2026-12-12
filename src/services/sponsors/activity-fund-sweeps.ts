@@ -110,7 +110,7 @@ export async function checkBlockedSponsorMoney(db: Db, now: Date, limit: number)
       where: { ...charged, status: 'PENDING', OR: [{ initiative: { status: { in: [...FAILED_INITIATIVE_STATUSES] } } }, { reassignedCents: { gt: 0 } }] },
       orderBy: { id: 'asc' },
       take: limit,
-      select: { id: true, organizationId: true, amountCents: true, reassignedCents: true, decisionDeadlineAt: true, contribution: { select: { createdAt: true } } }
+      select: { id: true, organizationId: true, initiativeId: true, amountCents: true, reassignedCents: true, decisionDeadlineAt: true, contribution: { select: { createdAt: true } } }
     }),
     db.sponsor.findMany({
       where: {
@@ -134,8 +134,9 @@ export async function checkBlockedSponsorMoney(db: Db, now: Date, limit: number)
   for (const sponsor of undecided) {
     if (!sponsor.contribution) continue;
     const deadline = new Date(sponsor.contribution.createdAt.getTime() + ACTIVITY_FUND_DAY * DAY_MS).toISOString();
-    // El aviso del cobro ya salió con su plazo de 14 días (Sprint 5.16c): este solo alcanza a quien no lo recibió, con el mismo plazo y la misma clave.
-    if (sponsor.decisionDeadlineAt) awaiting += await notifySigners(db, sponsor.organizationId, 'sponsor.awaitingDecision', `sponsor:${sponsor.id}`, { sponsorId: sponsor.id, amountCents: sponsor.amountCents, deadline: sponsor.decisionDeadlineAt.toISOString(), late: sponsor.reassignedCents > 0 });
+    // El aviso del cobro ya salió con su plazo de 14 días (Sprint 5.16c): este solo alcanza a quien no lo recibió, con el mismo plazo y la misma clave. El patrocinio
+    // sin campaña de un colegio con ánimo de lucro espera en la bolsa sin haber llegado tarde a ninguna campaña (Sprint 5.22b): su aviso no es el de «tarde».
+    if (sponsor.decisionDeadlineAt) awaiting += await notifySigners(db, sponsor.organizationId, 'sponsor.awaitingDecision', `sponsor:${sponsor.id}`, { sponsorId: sponsor.id, amountCents: sponsor.amountCents, deadline: sponsor.decisionDeadlineAt.toISOString(), late: sponsor.reassignedCents > 0 && sponsor.initiativeId !== null });
     if (!nearFundDay(sponsor.contribution.createdAt)) continue;
     const dedupeKey = `SPONSOR_MONEY_BLOCKED:${sponsor.id}`;
     active.push(dedupeKey);

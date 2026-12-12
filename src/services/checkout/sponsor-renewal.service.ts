@@ -1,3 +1,5 @@
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
+import { entitySponsorshipAnchor } from '@/repositories/sponsorship.repository';
 import { z } from 'zod';
 import { NOT_LEAVING_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { CHECKOUT_METHODS } from '@/core/checkout/checkout-limits';
@@ -78,7 +80,7 @@ async function findRenewable(db: KorumPrismaClient, secret: string, slug: string
       expiresAt: true,
       contribution: { select: { locale: true } },
       renewals: { where: PAID_RENEWAL_WHERE, select: { id: true }, take: 1 },
-      organization: { select: { name: true, legalName: true, sponsorFeeBps: true, sponsorRenewalRule: true, sponsorTiersCents: true } }
+      organization: { select: { name: true, legalName: true, legalForm: true, sponsorFeeBps: true, sponsorRenewalRule: true, sponsorTiersCents: true } }
     }
   });
   if (!sponsor || sponsor.paidAt === null) return { status: 'INVALID' as const };
@@ -102,7 +104,8 @@ export type RenewalOffer =
       options: RenewalLevelOption[];
       proposedTierCents: number;
       newExpiresAt: string;
-      rule: SponsorRenewalRule;
+      /** Adónde irá el dinero: la regla de la entidad o, en un colegio con ánimo de lucro, su Fondo de actividades (Sprint 5.22b). */
+      rule: SponsorRenewalRule | 'FUND';
       /** Sus datos de facturación del año anterior, para corregirlos (`L-079`). El NIF, tapado. */
       details: Omit<RenewalDetails, 'taxId'> & { taxIdMasked: string };
     };
@@ -129,7 +132,7 @@ export async function loadRenewalOffer(db: KorumPrismaClient, secret: string, sl
     options,
     proposedTierCents: proposed,
     newExpiresAt: renewalExpiry(sponsor.expiresAt, now).toISOString(),
-    rule: sponsor.organization.sponsorRenewalRule,
+    rule: isForProfitSchool(sponsor.organization.legalForm) ? 'FUND' : sponsor.organization.sponsorRenewalRule,
     details: {
       businessName: sponsor.name,
       contactPerson: sponsor.contactPerson,
@@ -176,8 +179,14 @@ export async function startSponsorRenewal(deps: CheckoutDeps, raw: unknown, cont
   const found = await findRenewable(deps.db, deps.hmacSecret, input.orgSlug, input.token, now);
   if (found.status !== 'OK') return { status: found.status };
   const { sponsor } = found;
-  // El cobro necesita una campaña de referencia (la hucha a la que se asocia el pedido): la activa que cierra antes o, si no hay, la del año anterior.
-  const anchor = (await deps.db.initiative.findFirst({ where: { organizationId: sponsor.organizationId, status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now } }, orderBy: [{ closesAt: 'asc' }, { id: 'asc' }], select: { id: true } }))?.id ?? sponsor.initiativeId;
+  // El cobro necesita una campaña de referencia (la hucha a la que se asocia el pedido): la activa que cierra antes o, si no hay, la del año anterior. Un colegio
+  // con ánimo de lucro no tiene campañas (Sprint 5.22b, decisión 244): su último evento o venta de vales, o la del cobro del año anterior; y el patrocinio no es
+  // de ninguna campaña.
+  const forProfit = isForProfitSchool(sponsor.organization.legalForm);
+  const previousAnchor = forProfit ? (await deps.db.contribution.findFirst({ where: { sponsorId: sponsor.id }, select: { initiativeId: true } }))?.initiativeId ?? null : sponsor.initiativeId;
+  const anchor = forProfit
+    ? ((await entitySponsorshipAnchor(deps.db, sponsor.organizationId)) ?? previousAnchor)
+    : ((await deps.db.initiative.findFirst({ where: { organizationId: sponsor.organizationId, status: 'FUNDRAISING', format: 'BUDGET', closesAt: { gt: now } }, orderBy: [{ closesAt: 'asc' }, { id: 'asc' }], select: { id: true } }))?.id ?? previousAnchor);
   if (anchor === null) return { status: 'UNAVAILABLE' };
 
   const tiers = sponsor.organization.sponsorTiersCents;
@@ -201,7 +210,7 @@ export async function startSponsorRenewal(deps: CheckoutDeps, raw: unknown, cont
     const renewal = await tx.sponsor.create({
       data: {
         organizationId: sponsor.organizationId,
-        initiativeId: anchor,
+        initiativeId: forProfit ? null : anchor,
         renewedFromId: sponsor.id,
         // Los datos que ha visto y, si quiso, corregido en la página (`L-079`).
         name: details.data.businessName,

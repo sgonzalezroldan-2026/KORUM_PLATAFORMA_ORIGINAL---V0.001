@@ -28,6 +28,8 @@ export interface DocumentContribution {
   partialRefund?: { reason: string; amountCents: number } | null;
   /** Contracargo con la disputa ganada: la donación se mantiene (N36). */
   chargebackCase?: { outcome: string | null } | null;
+  /** Devolución entera pedida: un contracargo ganado sobre un cobro ya devuelto no es un donativo (N131 (3)). */
+  refundCause: string | null;
   amountCents: number;
   fiscalYear: number;
   createdAt: Date;
@@ -49,8 +51,8 @@ export function donationDocumentKind(organization: DocumentOrganization, contrib
 }
 
 /** Situación del documento: el justificante siempre está; el certificado, según su campaña. */
-export function donationDocumentState(kind: DonationDocumentKind, initiative: { consolidatedAt: Date | null; status: string }): CertificateState {
-  return kind === 'TAX_CERTIFICATE' ? certificateState(initiative) : 'AVAILABLE';
+export function donationDocumentState(kind: DonationDocumentKind, initiative: { consolidatedAt: Date | null; status: string }, donatedAt?: Date): CertificateState {
+  return kind === 'TAX_CERTIFICATE' ? certificateState(initiative, donatedAt) : 'AVAILABLE';
 }
 
 /** La aportación voluntaria a KORUM no aparece: no es un donativo a la entidad. */
@@ -59,7 +61,7 @@ export function buildDonationDocument(organization: DocumentOrganization, contri
   const kind = donationDocumentKind(organization, contribution);
   return {
     kind,
-    state: donationDocumentState(kind, initiative),
+    state: donationDocumentState(kind, initiative, contribution.createdAt),
     destination: certificateDestination(initiative),
     initiativeTitle: initiative.title,
     votedProject: votedProject(initiative),

@@ -161,7 +161,7 @@ describe('QA-REG02 · formato de longitud fija del Modelo 182', () => {
 
 describe('Certificado o justificante', () => {
   const verified = { legalName: 'Fundación', cif: 'G12345674', ley49: true, ley49VerifiedAt: new Date('2026-01-01') };
-  const donation = { id: 7, type: 'DONATION', status: 'COMPLETED', refundedCents: 0, amountCents: 2_500, fiscalYear: 2026, createdAt: new Date('2026-03-01'), donorFullName: 'Ana', donorTaxIdHmac: 'hmac' };
+  const donation = { id: 7, type: 'DONATION', status: 'COMPLETED', refundedCents: 0, refundCause: null as string | null, amountCents: 2_500, fiscalYear: 2026, createdAt: new Date('2026-03-01'), donorFullName: 'Ana', donorTaxIdHmac: 'hmac' };
 
   it('certificado solo con Ley 49/2002 verificada y NIF', () => {
     expect(donationDocumentKind(verified, donation)).toBe('TAX_CERTIFICATE');
@@ -182,6 +182,8 @@ describe('Certificado o justificante', () => {
     // Ganada la disputa de una aportación de Mi Hucha a la que solo se devolvió la gestión: también se mantiene.
     const feeOnly = { refundedCents: 50, partialRefund: { reason: 'PLEDGE_FEE_WITHDRAWAL', amountCents: 50 } };
     expect(buildDonationDocument(verified, { ...donation, ...feeOnly, status: 'CHARGEBACK', chargebackCase: { outcome: 'WON' } }, reached).state).toBe('AVAILABLE');
+    // N131 (3): si el cobro ya se había mandado devolver entero y después llega el contracargo, ganarlo no lo vuelve donativo.
+    expect(() => buildDonationDocument(verified, { ...donation, ...feeOnly, status: 'CHARGEBACK', refundCause: 'CAMPAIGN_FAILED', chargebackCase: { outcome: 'WON' } }, reached)).toThrow();
   });
 
   it('el certificado espera a que la campaña se consiga y queda en suspenso si un contracargo la reabre; el justificante, no (decisión 28)', () => {

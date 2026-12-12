@@ -44,7 +44,7 @@ export interface StudioContext {
   ticketFee: { fixedCents: number; pctBps: number };
   /** Gastos de gestión digital de los vales: por compra, con su tarifa propia (Sprint 5.14a). */
   voucherFee: { fixedCents: number; pctBps: number };
-  /** Colegio con ánimo de lucro (`isForProfitSchool`): no se le ofrece la aportación «sin producto» (decisión 65). */
+  /** Colegio con ánimo de lucro (`isForProfitSchool`): no se le ofrece la aportación «sin producto» (decisión 65) ni publica campañas con presupuesto (decisiones 42 y 51). */
   forProfitSchool: boolean;
   maxCampaignDays: number;
   categories: readonly StudioCategory[];
@@ -314,6 +314,8 @@ export type PublishBlocker =
   | 'VOUCHER_MAX_ZERO'
   | 'ENTITY_LEAVING'
   | 'ENTITY_DEBT_OVERDUE'
+  /** Colegio con ánimo de lucro (Sprint 5.22b, decisiones 42 y 51): no publica campañas con presupuesto ni las envía a la revisión al 0 %. */
+  | 'FOR_PROFIT_SCHOOL'
   | ExemptPurposeBlocker
   | SaveProblem;
 
@@ -336,6 +338,7 @@ export function publishBlockers(context: StudioContext, draft: StudioDraft, boar
   if (draft.stage.trim() === '') blockers.push('STAGE_MISSING');
   if (draft.description.trim() === '') blockers.push('DESCRIPTION_MISSING');
   if (board.kind === 'BUDGET') {
+    if (context.forProfitSchool) blockers.push('FOR_PROFIT_SCHOOL');
     if (board.goalCents <= 0) blockers.push('GOAL_ZERO');
     if (needsExemptReview(draft, board)) {
       const exempt = exemptPurposeBlockers(draft, draft.exemptPurpose, now);

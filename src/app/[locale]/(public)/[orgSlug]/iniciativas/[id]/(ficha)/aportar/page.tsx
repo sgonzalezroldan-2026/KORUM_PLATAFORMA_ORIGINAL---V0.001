@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { paymentsOpen } from '@/core/checkout/payment-cutoff';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { sponsorFeeBpsFor } from '@/core/sponsors/sponsorship-rules';
 import { isLey49Verified } from '@/core/tax/donation-document';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -72,8 +73,9 @@ export default async function CheckoutPage({ params, searchParams }: PageProps) 
     if (error instanceof ResourceNotFoundError) return null;
     throw error;
   });
-  // Los pagos se cierran 20 minutos antes del cierre (Sprint 5.17b, decisión 79), también el de un comercio.
-  const sponsorOpen = sponsorship !== null && sponsorship.status === 'FUNDRAISING' && paymentsOpen(sponsorship.closesAt, new Date()) && sponsorship.organization.sponsorTiersCents.length > 0;
+  // Los pagos se cierran 20 minutos antes del cierre (Sprint 5.17b, decisión 79), también el de un comercio. Un colegio con ánimo de lucro no recibe comercios en
+  // sus campañas: los suyos lo patrocinan a él, en su página de comercios amigos (Sprint 5.22b, decisiones 244 y 245).
+  const sponsorOpen = sponsorship !== null && !isForProfitSchool(sponsorship.organization.legalForm) && sponsorship.status === 'FUNDRAISING' && paymentsOpen(sponsorship.closesAt, new Date()) && sponsorship.organization.sponsorTiersCents.length > 0;
   // Las condiciones para comercios que acepta su casilla (Sprint 5.16b, `L-088`).
   const sponsorTerms = sponsorOpen ? await currentPaymentTerms(getPrisma(), 'SPONSOR', locale) : null;
   const sponsor = sponsorship && sponsorOpen

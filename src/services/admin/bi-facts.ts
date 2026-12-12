@@ -8,6 +8,7 @@ import { NO_DEBT, payoutFigures } from '@/core/payouts/campaign-payout-rules';
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import { readConsistently, type Db } from '@/lib/db';
 import type { KorumGlobalRulesCents } from '@/types/korum.types';
+import { ENTITY_LEVEL_SPONSORSHIP_JOURNAL, entityLevelSponsorshipFilter } from './bi-entity-sponsorship';
 import { loadKorumSuspensionRefundIds } from './korum-suspension-refunds';
 
 /**
@@ -144,12 +145,6 @@ const INITIATIVE_SELECT = {
   organization: { select: { suspensions: { where: { liftedAt: null, initiativeId: null }, select: { id: true }, take: 1 } } }
 } as const;
 
-/**
- * Desde el Sprint 5.20a cada cuenta de ingreso guarda su base, así que todo lo que sale de aquí es sin IVA (la cuota está en `TAX_PAYABLE_VAT`, que no se lee).
- * Lo cobrado por cada iniciativa según los apuntes del libro: ingreso de cada fuente (neto de devoluciones), los costes asumidos (pasarela
- * neta, contracargos, coste por devolver y deudas de la entidad que no se cobran) y la pasarela de los cobros de entradas y de Mi Hucha. Los apuntes de ingreso solo llevan la entidad: la
- * iniciativa sale de su asiento. Una sola consulta: todo sale de la misma lectura.
- */
 /** Cuentas de ingreso de un cargo a la entidad (Sprint 5.20b2) que una rebaja de su deuda deshace. */
 const FORGIVABLE_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>(['KORUM_REVENUE_TICKET_FEE', 'GATEWAY_FEES_RECOVERED', 'REFUND_FEES_RECOVERED']);
 /** Lo que una rebaja de lo reclamado tras un contracargo, o su revisión a favor de la entidad, lleva a pérdida (N102): lo perdonado y la tasa de PAYCOMET que deshace. */
@@ -157,10 +152,15 @@ const FORGIVABLE_CLAIM_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAcco
 /** Las cuentas que suman a lo ya gastado de una iniciativa (`sunkCostsOf`). */
 const SUNK_ACCOUNTS: ReadonlySet<LedgerAccount> = new Set<LedgerAccount>(['CHARGEBACK_LOSSES', 'CHARGEBACK_FEES_EXPENSE', 'CHARGEBACK_FEES_RECOVERED', 'REFUND_FEES_EXPENSE', 'REFUND_FEES_RECOVERED', 'ORG_DEBT_WRITE_OFFS']);
 
+/**
+ * Desde el Sprint 5.20a cada cuenta de ingreso guarda su base, así que todo lo que sale de aquí es sin IVA (la cuota está en `TAX_PAYABLE_VAT`, que no se lee).
+ * Por iniciativa según el libro: ingreso de cada fuente (neto de devoluciones), costes asumidos (pasarela neta, contracargos, coste por devolver y deudas que no se
+ * cobran) y la pasarela de entradas y Mi Hucha. La iniciativa sale del asiento, salvo en un patrocinio sin campaña (decisión 244): solo en lo real de la entidad.
+ */
 async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerInitiative>> {
   const entries = await db.escrowLedgerEntry.findMany({
     where: { journal: { initiativeId: { not: null } }, account: { in: [...REAL_REVENUE_ACCOUNTS] } },
-    select: { journalId: true, account: true, direction: true, amountCents: true, journal: { select: { initiativeId: true, kind: true, contribution: { select: { type: true, walletSubscriptionId: true, status: true, overGoalCents: true, overGoalGatewayCents: true, totalChargedCents: true } } } } }
+    select: { journalId: true, account: true, direction: true, amountCents: true, journal: { select: { initiativeId: true, kind: true, contribution: { select: { type: true, walletSubscriptionId: true, status: true, overGoalCents: true, overGoalGatewayCents: true, totalChargedCents: true, sponsor: { select: { initiativeId: true } } } } } } }
   });
   // Los asientos en los que KORUM deja de reclamar una deuda por incumplimiento: su pérdida no es un precio y el 🚨 no la cuenta (`breachWriteOffs`). Se leen
   // después de los apuntes: el movimiento nace en la transacción de su asiento, así que todo asiento ya leído tiene aquí su movimiento.
@@ -172,10 +172,11 @@ async function loadLedgerPerInitiative(db: Db): Promise<Map<number, LedgerPerIni
   const forgivenClaimJournals = new Set(
     (await db.entityDebtMovement.findMany({ where: { kind: 'FORGIVEN', debt: { origin: 'CHARGEBACK_CLAIM' } }, select: { journalId: true } })).map((movement) => movement.journalId)
   );
+  const entityLevel = await entityLevelSponsorshipFilter(db);
   const byInitiative = new Map<number, LedgerPerInitiative>();
   for (const entry of entries) {
     const initiativeId = entry.journal.initiativeId;
-    if (initiativeId === null) continue;
+    if (initiativeId === null || entityLevel(entry.journalId, entry.journal.contribution)) continue;
     const row = byInitiative.get(initiativeId) ?? emptyLedger();
     const signed = entry.direction === 'CREDIT' ? entry.amountCents : -entry.amountCents;
     // Una rebaja del cargo saca el ingreso de sus cuentas de siempre (gestión, pasarela y coste de devolver recuperados): se cuenta además como decisión. Lo que se
@@ -305,7 +306,7 @@ function readBiSnapshot(db: Db) {
     // reclamar de su deuda (Sprint 5.20c) son de su fila, como en una venta devuelta. Lo mismo una iniciativa cancelada con una deuda por incumplimiento
     // (Sprint 5.20c3): la penalización y lo que se deje de reclamar de ella son de su fila. Y cualquier otra cancelada con algún apunte en las cuentas del BI
     // (Sprint 5.20c3b, N64), como la venta que cancela KORUM por una suspensión, cuyas devoluciones no paga la entidad: su pasarela y su coste de devolver bajan
-    // el neto de la entidad y tienen que salir en alguna fila.
+    // el neto de la entidad y tienen que salir en alguna fila; los de un patrocinio sin campaña (decisión 244), solo en lo real de la entidad.
     const otherInitiatives = await tx.initiative.findMany({
       where: {
         organization: { archivedAt: null },
@@ -313,7 +314,7 @@ function readBiSnapshot(db: Db) {
           { status: { notIn: ['BUDGETING', 'CANCELLED', ...BI_OPEN_STATUSES] } },
           { status: 'CANCELLED', entityRefundCharge: { isNot: null } },
           { status: 'CANCELLED', entityDebts: { some: { origin: 'BREACH' } } },
-          { status: 'CANCELLED', ledgerJournals: { some: { entries: { some: { account: { in: [...REAL_REVENUE_ACCOUNTS] } } } } } }
+          { status: 'CANCELLED', ledgerJournals: { some: { entries: { some: { account: { in: [...REAL_REVENUE_ACCOUNTS] } } }, NOT: ENTITY_LEVEL_SPONSORSHIP_JOURNAL } } }
         ]
       },
       orderBy: { id: 'desc' },

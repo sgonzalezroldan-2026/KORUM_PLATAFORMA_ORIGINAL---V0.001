@@ -7,7 +7,8 @@ import { DONOR_RECIPIENT_SELECT, donorRecipient } from '@/services/notifications
 import { queueSupporterBroadcast } from '@/services/notifications/supporter-broadcast';
 import { approveRefundInTx } from '@/services/payments/payment-reversals';
 import { recordStatusChange } from '@/services/audit/status-change-audit';
-import { consolidateCampaignDonations } from '@/core/tax/donation-consolidation';
+import { deadlineConsolidation } from '@/core/tax/donation-consolidation';
+import { consolidateCampaignDonations } from '@/services/tax/donation-consolidation.service';
 
 /**
  * Cierre de las votaciones de redimensionamiento a los 7 días (Sprint 4.4b), desde la tarea `CAMPAIGN_EXPIRY` (corre antes que `MASS_REFUND`). Cada paso en
@@ -37,7 +38,7 @@ export const NON_VOTER_REFUND_BATCH = 25;
  * vencer las campañas del día: un cierre roto no puede dejar sin vencer al resto de la plataforma (auditoría financiera, H3). Una que no termina sus
  * devoluciones antes del límite de tiempo sigue en la ejecución siguiente (`hasMore`).
  */
-export async function closeDueResizePolls(db: Db, now: Date, batchSize: number, deadline?: number): Promise<{ closed: number; resized: number; refunding: number; failed: number; hasMore: boolean; failure: unknown }> {
+export async function closeDueResizePolls(db: Db, now: Date, batchSize: number, deadline?: number, hmacSecret?: () => string): Promise<{ closed: number; resized: number; refunding: number; failed: number; hasMore: boolean; failure: unknown }> {
   const due = await db.resizePoll.findMany({ where: { status: 'OPEN', closesAt: { lte: now } }, orderBy: { id: 'asc' }, take: batchSize, select: { id: true } });
   const counts = { closed: 0, resized: 0, refunding: 0, failed: 0 };
   let failure: unknown = null;
@@ -46,7 +47,7 @@ export async function closeDueResizePolls(db: Db, now: Date, batchSize: number, 
     if (deadline !== undefined && Date.now() > deadline) return { ...counts, hasMore: true, failure };
     let outcome: ResizeCloseOutcome | 'PENDING' | null;
     try {
-      outcome = await closeResizePoll(db, id, now, deadline);
+      outcome = await closeResizePoll(db, id, now, deadline, hmacSecret);
     } catch (error) {
       counts.failed += 1;
       failure ??= error;
@@ -62,11 +63,11 @@ export async function closeDueResizePolls(db: Db, now: Date, batchSize: number, 
 }
 
 /** Recuento, devoluciones a quien no votó y cierre de una votación. `PENDING`: quedan devoluciones y se acabó el tiempo; `null`: no tocaba. */
-export async function closeResizePoll(db: Db, pollId: number, now: Date, deadline?: number): Promise<ResizeCloseOutcome | 'PENDING' | null> {
+export async function closeResizePoll(db: Db, pollId: number, now: Date, deadline?: number, hmacSecret?: () => string): Promise<ResizeCloseOutcome | 'PENDING' | null> {
   const tallied = await tallyPoll(db, pollId, now);
   if (tallied !== 'TALLIED') return tallied;
   for (;;) {
-    const step = await refundNonVotersOrFinish(db, pollId, now);
+    const step = await refundNonVotersOrFinish(db, pollId, now, hmacSecret);
     if (step !== 'MORE') return step;
     if (deadline !== undefined && Date.now() > deadline) return 'PENDING';
   }
@@ -130,7 +131,7 @@ async function closeWithoutProject(tx: Db, pollId: number, initiative: { id: num
  * Paso 2: devuelve (aprueba; `MASS_REFUND` la envía) su aportación a un lote de quienes no votaron una opción de proyecto. Sin nadie más a quien
  * devolver, fija la meta nueva con lo que queda y cierra. `MORE`: queda otro lote.
  */
-async function refundNonVotersOrFinish(db: Db, pollId: number, now: Date): Promise<ResizeCloseOutcome | 'MORE' | null> {
+async function refundNonVotersOrFinish(db: Db, pollId: number, now: Date, hmacSecret?: () => string): Promise<ResizeCloseOutcome | 'MORE' | null> {
   return inTransaction(db, async (tx) => {
     const { poll, initiative } = await lockPoll(tx, pollId);
     if (poll.status !== 'OPEN' || !poll.talliedAt || poll.winningOptionIndex === null) return null;
@@ -172,8 +173,9 @@ async function refundNonVotersOrFinish(db: Db, pollId: number, now: Date): Promi
       }
     });
     await recordStatusChange(tx, { initiativeId: initiative.id, organizationId: initiative.organizationId, from: 'RESIZE_VOTING', to: 'GOAL_REACHED', reason: 'RESIZE_VOTE_APPROVED' });
-    // Se consigue al cerrarse la votación con un proyecto (decisión 28): el certificado dirá el proyecto votado (L-114).
-    await consolidateCampaignDonations(tx, initiative.id, now);
+    // Se consigue al cerrarse la votación con un proyecto (decisión 28): el certificado dirá el proyecto votado (L-114). Cuenta a la **hora de cierre de la
+    // votación**, no cuando la tarea diaria la procesa (N130 (1), opción B del promotor, 2026-12-11): una votación que termina el 31 de diciembre cuenta en ese año.
+    await consolidateCampaignDonations(tx, initiative.id, deadlineConsolidation(poll.closesAt, now), hmacSecret ? { now, hmacSecret } : undefined);
     const { releasedCents } = await shrinkReservedMaintenance(tx, initiative.id, figures.maintFeeCents);
     await tx.resizePoll.update({
       where: { id: pollId },

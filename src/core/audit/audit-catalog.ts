@@ -253,6 +253,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'sponsor.approved',
     'sponsor.rejected',
     'sponsor.late_charge_pooled',
+    'sponsor.entity_charge_pooled',
     'sponsor.logo_published',
     'sponsor.pool_assigned',
     'sponsor.renewal_chained',

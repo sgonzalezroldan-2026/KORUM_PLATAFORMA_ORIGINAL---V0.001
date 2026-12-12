@@ -1,3 +1,4 @@
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { bpsOf } from '@/core/finance/money';
 import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { gatewayChargeCostCents, type GatewayRates } from '@/core/finance/tco.service';
@@ -93,11 +94,8 @@ export interface VoucherSaleState {
   legalForm: string;
 }
 
-/**
- * ¿Es un colegio con ánimo de lucro? Hoy la plataforma lo reconoce por su forma jurídica: titular de un colegio privado o concertado (`SCHOOL_OWNER`, que no
- * puede declarar la Ley 49/2002; CUMPLIMIENTO §2). El reparto fino de formas jurídicas se revisa en el Sprint 5.15.
- */
-export const isForProfitSchool = (legalForm: string): boolean => legalForm === 'SCHOOL_OWNER';
+/** ¿Es un colegio con ánimo de lucro? Por su forma jurídica (Sprint 5.22b, decisión 242): la regla vive en `core/onboarding/for-profit-school.ts`. */
+export { isForProfitSchool };
 
 /** Vales que quedan a la venta, o `null` si la venta no tiene tope. Las plazas retenidas por pagos en curso no están disponibles. */
 export function vouchersAvailable(sale: Pick<VoucherSaleState, 'ticketMax' | 'ticketsSold' | 'ticketsHeld'>): number | null {

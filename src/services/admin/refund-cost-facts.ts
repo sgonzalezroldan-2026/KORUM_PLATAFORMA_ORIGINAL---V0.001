@@ -4,6 +4,7 @@ import { forgivenWholeRefundGateway, summarizeRefundCosts, type RefundCostSummar
 import type { Prisma } from '@/generated/prisma/client';
 import type { ContributionStatus, InitiativeStatus } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
+import { ENTITY_LEVEL_SPONSORSHIP_JOURNAL } from './bi-entity-sponsorship';
 import { loadKorumSuspensionRefundIds } from './korum-suspension-refunds';
 
 /**
@@ -88,8 +89,9 @@ export async function loadRefundCosts(db: Db): Promise<RefundCostSummary> {
     // La comisión que correspondía por un incumplimiento, neta de sus rebajas: al haber en su asiento y al debe en la rebaja (en negativo, como gasto).
     expenseOf(db, { account: 'KORUM_REVENUE_BRACKET', journal: { kind: { in: [...BREACH_COMMISSION_KINDS] } } }),
     db.initiative.count({ where: failedInitiative }),
-    expenseOf(db, { account: 'GATEWAY_FEES_EXPENSE', journal: { contribution: { ...refundedBeforeSettlement, initiative: failedInitiative } } }),
-    expenseOf(db, { account: 'REFUND_FEES_EXPENSE', journal: { initiative: failedInitiative } }),
+    // El patrocinio sin campaña de un colegio con ánimo de lucro (decisión 244) no es de la campaña en que se apoya su cobro: no cuenta como coste de que fracase.
+    expenseOf(db, { account: 'GATEWAY_FEES_EXPENSE', journal: { contribution: { ...refundedBeforeSettlement, initiative: failedInitiative }, NOT: ENTITY_LEVEL_SPONSORSHIP_JOURNAL } }),
+    expenseOf(db, { account: 'REFUND_FEES_EXPENSE', journal: { initiative: failedInitiative, NOT: ENTITY_LEVEL_SPONSORSHIP_JOURNAL } }),
     expenseOf(db, recoveredWholeGateway),
     getAccountBalance(db, 'REFUND_FEES_RECOVERED'),
     // La pasarela recuperada que una rebaja de la deuda deshizo, en la parte de los cobros devueltos enteros.

@@ -19,7 +19,7 @@ const L = SETTINGS_LIMITS;
  * foco va al primero; sin permiso (Super-Admin) todo queda en solo lectura (`readOnly` en los campos, que siguen en el orden del teclado; los
  * desplegables y la casilla, que no lo admiten, desactivados).
  */
-export function EntitySettingsForm({ orgSlug, initial, canEdit }: { orgSlug: string; initial: EntitySettingsInput; canEdit: boolean }) {
+export function EntitySettingsForm({ orgSlug, initial, canEdit, forProfitSchool = false }: { orgSlug: string; initial: EntitySettingsInput; canEdit: boolean; forProfitSchool?: boolean }) {
   const t = useTranslations('panel.settings.general');
   const router = useRouter();
   const notify = useApprovalsNotice();
@@ -159,7 +159,7 @@ export function EntitySettingsForm({ orgSlug, initial, canEdit }: { orgSlug: str
       <fieldset className="korum-trust-vault flex min-w-0 flex-col gap-3 p-4">
         <legend className="px-1 font-corp text-lg font-extrabold text-varsity-navy">{t('sponsors.legend')}</legend>
         <p id={ids.tiersHint} className="text-sm text-ink-soft">
-          {t('sponsors.hint', { min: L.sponsorMinEuros, max: L.sponsorMaxEuros })}
+          {t(forProfitSchool ? 'sponsors.hintSchool' : 'sponsors.hint', { min: L.sponsorMinEuros, max: L.sponsorMaxEuros })}
         </p>
         <div className="grid grid-cols-3 gap-2">{trioInputs('sponsorTiersEuros', (index) => t(`sponsors.tier.${TIERS[index]!}`), L.sponsorMinEuros, L.sponsorMaxEuros, describedBy('sponsorTiersEuros', ids.tiersHint, ids.tiersError))}</div>
         {fields.includes('sponsorTiersEuros') ? (

@@ -36,7 +36,8 @@ const FIELD_ERRORS: readonly SponsorshipInvalidField[] = ['email', 'taxId', 'pho
 
 export interface SponsorFormProps {
   orgSlug: string;
-  initiativeId: number;
+  /** `null`: el patrocinio de un colegio con ánimo de lucro, sin campaña, en su propia página (Sprint 5.22b, decisión 244), fuera del diálogo del pago. */
+  initiativeId: number | null;
   /** Provincias del Modelo 182 (las mismas que el certificado de una familia). */
   provinces?: Array<{ code: string; name: string }>;
   offer: SponsorOffer;
@@ -62,6 +63,8 @@ export function SponsorForm({ orgSlug, initiativeId, offer: initialOffer, entity
   const donation = offer.mode === 'DONATION';
   // En donación no hay moderación, categoría, directorio ni devolución: sus textos son otros (auditoría de seguridad del 5.16a, H2).
   const copy = (key: 'intro.title' | 'matching.label' | 'matching.help' | 'tier.legend' | 'tier.whole') => t(donation ? `sponsor.donation.${key}` : `sponsor.${key}`);
+  // El patrocinio de un colegio con ánimo de lucro no va a una iniciativa: llega a su Fondo de actividades (Sprint 5.22b, decisión 244).
+  const school = initiativeId === null;
   const [draft, setDraft] = useState<SponsorDraft>(initial ?? initialSponsorDraft(offer));
   const [taxId, setTaxId] = useState(initialTaxId);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -140,7 +143,7 @@ export function SponsorForm({ orgSlug, initiativeId, offer: initialOffer, entity
       setError(problem);
       return;
     }
-    saveSponsorDraft(initiativeId, draft);
+    if (initiativeId !== null) saveSponsorDraft(initiativeId, draft);
     startTransition(async () => {
       try {
         handleResult(await startAction(buildSponsorPayload({ orgSlug, initiativeId, locale, method, draft, taxId, offer, termsAccepted })));
@@ -158,7 +161,7 @@ export function SponsorForm({ orgSlug, initiativeId, offer: initialOffer, entity
     target?.scrollIntoView({ block: 'center' });
   }, [error]);
 
-  const formMessage = error && !error.field && error.kind !== 'terms' && error.kind !== 'termsChanged' ? t(`sponsor.errors.${error.kind}`) : null;
+  const formMessage = error && !error.field && error.kind !== 'terms' && error.kind !== 'termsChanged' ? t(school && error.kind === 'closed' ? 'sponsor.errors.closedSchool' : `sponsor.errors.${error.kind}`) : null;
   const termsFacts: ConditionsFacts = {
     kind: 'SPONSOR',
     entityName: entity.name,
@@ -166,7 +169,7 @@ export function SponsorForm({ orgSlug, initiativeId, offer: initialOffer, entity
     seller: null,
     validUntilIso: null,
     company: entity.company,
-    sponsor: { mode: offer.mode, certificate: offer.certificate },
+    sponsor: { mode: offer.mode, certificate: offer.certificate, fund: school },
     documentPath: legalPathOf(offer.terms?.document ?? PAYMENT_TERMS_DOCUMENT.SPONSOR),
     version: offer.terms?.version ?? null
   };
@@ -179,10 +182,10 @@ export function SponsorForm({ orgSlug, initiativeId, offer: initialOffer, entity
           <span aria-hidden="true">{'💛 '}</span>
           {copy('intro.title')}
         </p>
-        <p>{donation ? t(offer.certificate ? 'sponsor.donation.intro.bodyCertificate' : 'sponsor.donation.intro.body') : t('sponsor.intro.body')}</p>
+        <p>{donation ? t(offer.certificate ? 'sponsor.donation.intro.bodyCertificate' : 'sponsor.donation.intro.body') : t(school ? 'sponsor.intro.bodySchool' : 'sponsor.intro.body')}</p>
       </div>
 
-      <SponsorTierPicker tiersCents={offer.tiersCents} donation={donation} selected={draft.tierCents} onSelect={(cents) => update({ tierCents: cents })} legend={copy('tier.legend')} whole={copy('tier.whole')} />
+      <SponsorTierPicker tiersCents={offer.tiersCents} donation={donation} selected={draft.tierCents} onSelect={(cents) => update({ tierCents: cents })} legend={copy('tier.legend')} whole={school ? t('sponsor.tier.wholeSchool') : copy('tier.whole')} />
 
       {offer.matchingAvailable ? (
         <label className="flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border border-patio-rule-strong bg-white p-3 text-sm">
@@ -240,13 +243,13 @@ export function SponsorForm({ orgSlug, initiativeId, offer: initialOffer, entity
       </div>
 
       {/* Fijo al pie solo en pantallas altas: en una de ~667 px tapaba casi la mitad del formulario. */}
-      <div className="z-10 -mx-5 -mb-5 space-y-2 border-t border-patio-rule bg-white px-5 pb-4 pt-3 shadow-[0_-10px_16px_-14px_rgb(16_31_56/0.45)] sm:-mx-6 sm:-mb-6 sm:px-6 [@media(min-height:760px)]:sticky [@media(min-height:760px)]:bottom-0">
+      <div className={`z-10 space-y-2 border-t border-patio-rule bg-white pb-4 pt-3 shadow-[0_-10px_16px_-14px_rgb(16_31_56/0.45)] [@media(min-height:760px)]:sticky [@media(min-height:760px)]:bottom-0 ${school ? 'px-1' : '-mx-5 -mb-5 px-5 sm:-mx-6 sm:-mb-6 sm:px-6'}`}>
         <div id={summaryId} aria-live="polite" className="flex flex-wrap items-center justify-between gap-x-2 rounded-2xl bg-patio-cream px-3.5 py-2" data-testid="sponsor-summary">
           <p className="text-sm text-ink-soft">
             <span className="sr-only">{`${t('summary.label')}: `}</span>
             {donation
               ? t('sponsor.summaryDonation', { amount: money(charge.amountCents), fee: money(charge.feeCents), pct: feePercent, vat: money(charge.vatCents) })
-              : t('sponsor.summary', { amount: money(charge.amountCents), entityVat: money(charge.entityVatCents), fee: money(charge.feeCents), pct: feePercent, vat: money(charge.vatCents) })}
+              : t(school ? 'sponsor.summarySchool' : 'sponsor.summary', { amount: money(charge.amountCents), entityVat: money(charge.entityVatCents), fee: money(charge.feeCents), pct: feePercent, vat: money(charge.vatCents) })}
           </p>
           <p className="font-corp text-lg font-extrabold text-varsity-navy">
             {`${t('summary.total')}: `}

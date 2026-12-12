@@ -31,8 +31,11 @@ export interface ConditionsFacts {
   validUntilIso: string | null;
   /** Datos de KORUM (`platform.company`): sin ellos, la frase se dice sin el dato. */
   company: { legalName: string | null; privacyEmail: string | null };
-  /** Solo el pago de un comercio: el modo de la entidad y si emite certificado de donación (Ley 49/2002 acreditada). */
-  sponsor?: { mode: 'DONATION' | 'ADVERTISING'; certificate: boolean } | null;
+  /**
+   * Solo el pago de un comercio: el modo de la entidad y si emite certificado de donación (Ley 49/2002 acreditada). `fund`: su dinero va directo al Fondo de
+   * actividades, sin campaña (el patrocinio de un colegio con ánimo de lucro y su renovación, decisión 244).
+   */
+  sponsor?: { mode: 'DONATION' | 'ADVERTISING'; certificate: boolean; fund?: boolean } | null;
   /** Ruta pública del texto completo y versión que se acepta. */
   documentPath: string;
   version: string | null;
@@ -82,7 +85,7 @@ export const ConditionsDialog = forwardRef<ConditionsDialogHandle, { facts: Cond
       ? [
           t.rich('sponsor.whole', values),
           t.rich('sponsor.noRefund', values),
-          t.rich(sponsorMode === 'ADVERTISING' ? 'sponsor.elsewhereAdvertising' : 'sponsor.elsewhereDonation', values),
+          t.rich(facts.sponsor?.fund === true ? 'sponsor.elsewhereFund' : sponsorMode === 'ADVERTISING' ? 'sponsor.elsewhereAdvertising' : 'sponsor.elsewhereDonation', values),
           ...(sponsorMode === 'ADVERTISING' ? [t.rich('sponsor.publicity', values)] : [])
         ]
       : facts.kind === 'DONATION'

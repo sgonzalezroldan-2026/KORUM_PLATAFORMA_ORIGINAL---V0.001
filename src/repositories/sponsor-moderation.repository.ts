@@ -1,3 +1,4 @@
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { PAID_RENEWAL_WHERE } from '@/core/sponsors/sponsor-mode-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { CLOSED_SPONSORS_SHOWN } from '@/core/sponsors/sponsor-moderation-rules';
@@ -78,7 +79,7 @@ export async function listModerationSponsors(db: KorumPrismaClient, actor: Sessi
 export async function loadSponsorRenewalContext(db: KorumPrismaClient, actor: SessionActor, organizationId: string, now: Date) {
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'sponsor.moderation_list', targetType: 'Organization' });
   const [organization, config, pools, funds, targets] = await Promise.all([
-    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { sponsorRenewalRule: true, sponsorMode: true } }),
+    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { sponsorRenewalRule: true, sponsorMode: true, legalForm: true } }),
     db.globalConfig.findUnique({ where: { id: 'GLOBAL' }, select: { creditPoolMaxDays: true } }),
     db.escrowLedgerEntry.groupBy({ by: ['sponsorId', 'direction'], where: { account: 'SPONSOR_CREDIT_POOL', organizationId }, _sum: { amountCents: true } }),
     // Lo que cada comercio tiene en el Fondo de actividades de la entidad (Sprint 4.2f), sin liquidar.
@@ -94,7 +95,7 @@ export async function loadSponsorRenewalContext(db: KorumPrismaClient, actor: Se
     }
     return balances;
   };
-  return { rule: organization.sponsorRenewalRule, mode: organization.sponsorMode, creditPoolMaxDays: config?.creditPoolMaxDays ?? DEFAULT_CREDIT_POOL_MAX_DAYS, poolCents: bySponsor(pools), fundCents: bySponsor(funds), targets };
+  return { rule: organization.sponsorRenewalRule, mode: organization.sponsorMode, creditPoolMaxDays: config?.creditPoolMaxDays ?? DEFAULT_CREDIT_POOL_MAX_DAYS, poolCents: bySponsor(pools), fundCents: bySponsor(funds), targets: isForProfitSchool(organization.legalForm) ? [] : targets, forProfitSchool: isForProfitSchool(organization.legalForm) };
 }
 
 export type ModerationSponsorRow = Awaited<ReturnType<typeof listModerationSponsors>>['open'][number];

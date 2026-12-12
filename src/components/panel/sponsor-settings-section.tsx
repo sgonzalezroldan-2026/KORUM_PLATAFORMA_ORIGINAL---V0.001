@@ -17,6 +17,7 @@ import { useApprovalsNotice } from './approvals-notice';
  */
 
 const MODES: readonly SponsorMode[] = ['DONATION', 'ADVERTISING'];
+const FOR_PROFIT_MODES: readonly SponsorMode[] = ['ADVERTISING'];
 
 function useSave() {
   const t = useTranslations('panel.settings.sponsors');
@@ -46,7 +47,9 @@ function ModeForm({ orgSlug, settings, canEdit }: { orgSlug: string; settings: S
   const t = useTranslations('panel.settings.sponsors');
   const format = useFormatter();
   const ids = { legend: useId(), declaration: useId(), declarationHelp: useId(), saveHint: useId() };
-  const [mode, setMode] = useState<SponsorMode>(settings.mode);
+  // Un colegio con ánimo de lucro solo tiene el modo publicidad (Sprint 5.22b, decisión 243): sin la opción de donación.
+  const options = settings.forProfitSchool ? FOR_PROFIT_MODES : MODES;
+  const [mode, setMode] = useState<SponsorMode>(settings.forProfitSchool ? 'ADVERTISING' : settings.mode);
   const [declares, setDeclares] = useState(false);
   const [declarationError, setDeclarationError] = useState(false);
   const { error, pending, save } = useSave();
@@ -68,7 +71,8 @@ function ModeForm({ orgSlug, settings, canEdit }: { orgSlug: string; settings: S
         <legend id={ids.legend} className="font-corp font-extrabold text-varsity-navy">
           {t('mode.legend')}
         </legend>
-        {MODES.map((option) => (
+        {settings.forProfitSchool ? <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950" data-testid="sponsor-for-profit-notice">{t(settings.mode !== 'ADVERTISING' ? 'forProfit.needsDeclaration' : settings.hasSponsorAnchor ? 'forProfit.ready' : 'forProfit.needsEvent')}</p> : null}
+        {options.map((option) => (
           <label
             key={option}
             className={clsx('flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border-2 p-3 has-focus-visible:outline-3 has-focus-visible:outline-varsity-gold', mode === option ? 'border-varsity-navy bg-varsity-ivory' : 'border-stone-200 bg-white')}
@@ -122,7 +126,8 @@ function ModeForm({ orgSlug, settings, canEdit }: { orgSlug: string; settings: S
         </div>
       ) : null}
       {mode === 'DONATION' && settings.mode === 'ADVERTISING' ? <p className="rounded-xl bg-patio-cream p-3 text-sm text-ink">{t('mode.backToDonation')}</p> : null}
-      {canEdit ? (
+      {/* El colegio con ánimo de lucro ya en publicidad no tiene otro modo al que pasar: sin botón ni «Elige el otro modo» (decisión 243). */}
+      {canEdit && !(settings.forProfitSchool && settings.mode === 'ADVERTISING') ? (
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" disabled={pending || mode === settings.mode} aria-describedby={mode === settings.mode && !pending ? ids.saveHint : undefined} className="tactile-btn self-start disabled:opacity-60">
             {pending ? t('saving') : t('mode.save')}
@@ -190,7 +195,8 @@ export function SponsorSettingsSection({ orgSlug, settings, canEdit, canDisableT
     <div className="flex flex-col gap-4">
       {/* Con `key`, si otra persona firmante cambia algo, cada formulario arranca de lo guardado al recargar. */}
       <ModeForm key={`mode:${settings.mode}`} orgSlug={orgSlug} settings={settings} canEdit={canEdit} />
-      <ThanksForm key={`thanks:${settings.thanksEnabled}`} orgSlug={orgSlug} settings={settings} canEdit={canEdit} canDisable={canDisableThanks} />
+      {/* El agradecimiento es para los comercios que donan: un colegio con ánimo de lucro no recibe donaciones (salvo un agradecimiento ya encendido, que puede apagar). */}
+      {settings.forProfitSchool && !settings.thanksEnabled ? null : <ThanksForm key={`thanks:${settings.thanksEnabled}`} orgSlug={orgSlug} settings={settings} canEdit={canEdit} canDisable={canDisableThanks} />}
     </div>
   );
 }

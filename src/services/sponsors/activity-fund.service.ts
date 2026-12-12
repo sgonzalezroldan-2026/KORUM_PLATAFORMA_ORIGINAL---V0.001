@@ -55,8 +55,15 @@ export async function fundBalancesOf(db: Db, organizationId: string): Promise<Fu
 /**
  * Pasa al Fondo lo que queda en la bolsa vencida de un comercio. Bloquea antes la campaña de su cobro (la misma fila que bloquean los contracargos), así
  * que un contracargo simultáneo ve el dinero en un sitio o en el otro, nunca en los dos. Repetirla no mueve nada: la bolsa ya está vacía.
+ *
+ * `direct`: el patrocinio sin campaña de un colegio con ánimo de lucro (o su renovación), que entra en su Fondo al admitirse y no porque venza una bolsa
+ * (Sprint 5.22b, decisión 244): lo dicen el asiento y el aviso a quienes firman, y al comercio ya se lo dice su bienvenida, su renovación o su ampliación.
+ * `forProfit`: el dinero de un comercio de una campaña anterior de un colegio con ánimo de lucro (decisión 245), que ya no se coloca en campañas: su aviso lo
+ * dice así, no «porque venció su plazo»; `silent`, si quien llama ya se lo dice al comercio.
  */
-export async function moveToActivityFund(tx: Db, sponsorId: number, now: Date): Promise<{ movedCents: number }> {
+export async function moveToActivityFund(tx: Db, sponsorId: number, now: Date, options: { direct?: boolean; forProfit?: boolean; silent?: boolean } = {}): Promise<{ movedCents: number }> {
+  const direct = options.direct === true;
+  const forProfit = !direct && options.forProfit === true;
   const reference = await tx.sponsor.findUnique({ where: { id: sponsorId }, select: { contribution: { select: { initiativeId: true } } } });
   if (!reference?.contribution) return { movedCents: 0 };
   await lockInitiatives(tx, reference.contribution.initiativeId, [], now);
@@ -74,7 +81,11 @@ export async function moveToActivityFund(tx: Db, sponsorId: number, now: Date): 
   await postJournal(tx, {
     idempotencyKey: `fund:deposit:${deposit.id}`,
     kind: 'ACTIVITY_FUND_DEPOSIT',
-    description: `Bolsa vencida del comercio ${sponsor.id} al Fondo de actividades de la entidad`,
+    description: direct
+      ? `Patrocinio admitido del comercio ${sponsor.id} al Fondo de actividades de la entidad`
+      : forProfit
+        ? `Dinero del comercio ${sponsor.id} al Fondo de actividades de la entidad (colegio con ánimo de lucro, sin campañas para comercios)`
+        : `Bolsa vencida del comercio ${sponsor.id} al Fondo de actividades de la entidad`,
     organizationId: sponsor.organizationId,
     contributionId: sponsor.contribution.id,
     paycometReference: sponsor.contribution.paycometOrder,
@@ -86,7 +97,8 @@ export async function moveToActivityFund(tx: Db, sponsorId: number, now: Date): 
     ]
   });
   const deadline = splitDeadline(sponsor.contribution.createdAt).toISOString();
-  await tx.outboxMessage.createMany({
+  // Quien ya se lo dice al comercio (su bienvenida o su renovación) pide silencio: aquí, entonces, solo a quienes firman.
+  if (options.silent !== true) await tx.outboxMessage.createMany({
     data: [
       {
         idempotencyKey: `sponsor.toEntityFund:${deposit.id}`,
@@ -94,12 +106,12 @@ export async function moveToActivityFund(tx: Db, sponsorId: number, now: Date): 
         locale: sponsor.contribution.locale ?? sponsor.organization.contentLocale,
         toAddress: sponsor.email,
         organizationId: sponsor.organizationId,
-        payloadJson: { sponsorId: sponsor.id, amountCents: movedCents, donation: sponsor.mode === 'DONATION' }
+        payloadJson: { sponsorId: sponsor.id, amountCents: movedCents, donation: sponsor.mode === 'DONATION', ...(direct ? { direct: true } : forProfit ? { forProfit: true } : {}) }
       }
     ],
     skipDuplicates: true
   });
-  await notifySigners(tx, sponsor.organizationId, 'activityFund.received', `deposit:${deposit.id}`, { amountCents: movedCents, deadline });
+  await notifySigners(tx, sponsor.organizationId, 'activityFund.received', `deposit:${deposit.id}`, { amountCents: movedCents, deadline, ...(direct ? { direct: true } : forProfit ? { forProfit: true } : {}) });
   return { movedCents };
 }
 

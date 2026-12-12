@@ -11,7 +11,8 @@ import { getAuthSession } from '@/lib/auth/session';
 import { reportError } from '@/lib/error-reporting';
 import { getPrisma } from '@/lib/prisma';
 import { localizedPath } from '@/lib/seo/marketing-routes';
-import { checkoutResultPath, huchaResultPath, sponsorRenewalPath } from '@/lib/seo/portal-routes';
+import { checkoutResultPath, entitySponsorshipPath, huchaResultPath, sponsorRenewalPath } from '@/lib/seo/portal-routes';
+import { isEntitySponsorshipOrder } from '@/repositories/sponsorship.repository';
 import { startCheckout, type CheckoutStart } from '@/services/checkout/checkout.service';
 import { startSponsorship, type SponsorshipStart } from '@/services/checkout/sponsorship.service';
 import { settleSimulatedPayment } from '@/services/checkout/payment-simulator';
@@ -98,5 +99,7 @@ export async function settleSimulatedPaymentAction(raw: unknown): Promise<{ url:
   const query = new URLSearchParams({ pedido: input.order, sig: signCheckoutResult(env.DATA_HMAC_SECRET, input.order) });
   // La renovación de un comercio (Sprint 4.2d) vuelve a la propia renovación, como con Paycomet: no va a una campaña concreta.
   if (input.order.startsWith('KR')) return { url: `${localizedPath(locale, sponsorRenewalPath(input.orgSlug))}?${query.toString()}` };
+  // El patrocinio de un colegio con ánimo de lucro sin campaña (Sprint 5.22b) vuelve a su página, como con Paycomet: la iniciativa del cobro solo es su apoyo.
+  if (await isEntitySponsorshipOrder(db, input.order)) return { url: `${localizedPath(locale, entitySponsorshipPath(input.orgSlug))}?${query.toString()}` };
   return { url: `${localizedPath(locale, checkoutResultPath(input.orgSlug, input.initiativeId))}?${query.toString()}` };
 }

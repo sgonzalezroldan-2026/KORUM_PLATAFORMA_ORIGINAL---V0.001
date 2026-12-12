@@ -533,7 +533,9 @@
         "cta": "See my documents and poster",
         "summary": "From today your sponsorship is no longer refunded. If its campaign does not go ahead, it goes to another project of {organization} or, if it cannot go to any, to its Activities Fund: it only waits for a new campaign for up to 70 days after your payment.",
         "bodyTacit": "{organization} did not reply within the 14 days it had to review your sponsorship, so you are now accepted, as the terms say. Your {level} badge now appears on its partner businesses page and is valid until {date}.",
-        "poster": "You can display the poster in your shop window until {date}, the date printed on it. When it expires, take it down: from then on you can no longer use the name of {organization}."
+        "poster": "You can display the poster in your shop window until {date}, the date printed on it. When it expires, take it down: from then on you can no longer use the name of {organization}.",
+        "summaryFund": "From today your sponsorship is no longer refundable. It goes in full to the Activity Fund of {organization}, for its activities.",
+        "summaryForProfit": "From today your sponsorship is no longer refundable. It adds to its campaign and, if the campaign does not succeed, goes in full to the Activity Fund of {organization}, for its activities."
       },
       "rejected": {
         "subject": "{organization} has not accepted your sponsorship",
@@ -570,7 +572,8 @@
         "placed": "Your {amount} in full is already adding up in: {list}.",
         "chained": "You had already renewed this year: this second payment renews the following year, until {date}. If it was a mistake, write to us from the support page.",
         "chainedRefund": "You had already renewed this year, so this second payment renews the following year, until {date}. If it was a mistake, you can get it back in full with the button below until {until}. If you do not ask for it, it counts as next year’s renewal.",
-        "ctaRefund": "Get this second payment back"
+        "ctaRefund": "Get this second payment back",
+        "fund": "Your {amount} in full is now in the Activity Fund of {organization}."
       },
       "reassigned": {
         "subject": "Your sponsorship of {organization} keeps adding up",
@@ -608,6 +611,11 @@
         "subject": "Your contribution goes to {organization} for its activities",
         "preheader": "There was no campaign to take it to in time.",
         "title": "Your contribution keeps adding up",
+        "titleDirect": "Your sponsorship is now in its Activity Fund",
+        "preheaderForProfit": "There are no longer any campaigns to take it to.",
+        "bodyForProfit": "{organization} no longer takes sponsorships in its campaigns. That is why your {amount} goes to its Activity Fund: the organisation will use it for its activities this school year, with the signatures the organisation requires.",
+        "preheaderDirect": "Your sponsorship goes to its activities.",
+        "bodyDirect": "Your {amount} goes to the Activity Fund of {organization}: it is your sponsorship of the school, which the organisation will use for its activities this school year, with the signatures the organisation requires.",
         "body": "{organization} had no campaign to take your {amount} to before its deadline. That is why it goes to its Activity Fund: the organisation will use it for its activities this school year, with the signatures the organisation requires.",
         "why": "This is what the sponsorship terms provide: your contribution is for the organisation and is not returned once the business has been accepted. Your advertising stays the same.",
         "whyDonation": "This is what the terms for businesses provide: your donation is for the organisation and is not refunded."
@@ -974,7 +982,9 @@
         "preheader": "Money from a local partner for your activities.",
         "title": "New money in your Activity Fund",
         "body": "{amount} from a local partner has gone to your Activity Fund: there was no campaign to take it to in time. It is money for the organisation’s activities. Pay it out before {deadline}: after that, PAYCOMET could no longer send it.",
-        "bodyEntityVat": "{amount} has gone to your Activity Fund: it is the VAT a local partner paid with its sponsorship, and it is yours (you declare it). Pay it out before {deadline}: after that, PAYCOMET could no longer send it."
+        "bodyEntityVat": "{amount} has gone to your Activity Fund: it is the VAT a local partner paid with its sponsorship, and it is yours (you declare it). Pay it out before {deadline}: after that, PAYCOMET could no longer send it.",
+        "bodyDirect": "{amount} from a local partner has gone to your Activity Fund: it is their sponsorship of the school. It is money for the school’s activities. Pay it out before {deadline}: after that, PAYCOMET could no longer send it.",
+        "bodyForProfit": "{amount} from a local partner has gone to your Activity Fund: it came from a campaign, and your school no longer takes sponsorships in campaigns. It is money for the school’s activities. Pay it out before {deadline}: after that, PAYCOMET could no longer send it."
       },
       "reminder": {
         "subject": "Pay out the Activity Fund of {organization} before {deadline}",
@@ -2938,15 +2948,16 @@
       "fiscalAddress": "It appears on KORUM’s invoices to the entity, together with the town and postcode. You can add it now or later in Settings, but we need it to review your documents.",
       "publicSchool": "A state school registers through its parents’ association (AMPA/AFA).",
       "ley49": "Only if the organisation can prove it. Otherwise families receive a named contribution receipt.",
-      "ley49Owner": "The owner of a private or state-funded private school cannot issue donation certificates here.",
+      "ley49Owner": "A for-profit school cannot issue donation certificates.",
       "contentLocale": "The KORUM site is available in Spanish, Catalan and English; your texts, in this language.",
       "publicIndexing": "You can change it at any time from the panel.",
       "roleLabel": "How it will appear next to their signature.",
-      "password": "At least 12 characters. Next you’ll turn on two-step verification."
+      "password": "At least 12 characters. Next you’ll turn on two-step verification.",
+      "legalFormOwner": "A for-profit school sells tickets and vouchers and takes advertising sponsorships, but does not publish donation campaigns. If the owner is a foundation, a religious congregation or a non-profit cooperative, choose “Foundation” or “Other non-profit organisation”."
     },
     "legalForm": {
       "PARENTS_ASSOCIATION": "Parents’ association (AMPA / AFA)",
-      "SCHOOL_OWNER": "Owner of a private or state-funded private school",
+      "SCHOOL_OWNER": "Owner of a for-profit school (company or for-profit cooperative)",
       "FOUNDATION": "Foundation",
       "SPORTS_ENTITY": "Sports club or organisation",
       "CULTURAL_ASSOCIATION": "Cultural association",
@@ -3030,7 +3041,7 @@
     },
     "issues": {
       "PUBLIC_SCHOOL_NEEDS_PARENTS_ASSOCIATION": "A state school can only register through its parents’ association.",
-      "SCHOOL_OWNER_NO_LEY49": "The owner of a private or state-funded private school cannot tick Law 49/2002.",
+      "SCHOOL_OWNER_NO_LEY49": "A for-profit school cannot tick Law 49/2002.",
       "LEGAL_FORM_NOT_FOR_VERTICAL": "That legal form doesn’t match this kind of organisation.",
       "OWNERSHIP_REQUIRED": "Choose whether the school is state, state-funded private or private.",
       "UNKNOWN_PROVINCE": "Choose the province from the list.",
@@ -3457,7 +3468,9 @@
         "excluded": "{count, plural, one {# contribution is left out} other {# contributions are left out}} ({amount}) for lacking a valid tax ID, name or province: those people cannot be declared.",
         "unresolved": "{count, plural, one {# donation is not included} other {# donations are not included}} ({amount}) from campaigns that have not succeeded yet or are on hold: they will count in the tax year in which they succeed.",
         "returned": "{count, plural, one {# donation is left out} other {# donations are left out}} ({amount}) from campaigns being refunded or cancelled: that money is not a donation and is not declared.",
-        "number": "Receipt number: {number}. You will need it if you later submit a supplementary or replacement return."
+        "number": "Receipt number: {number}. You will need it if you later submit a supplementary or replacement return.",
+        "disputed": "{count, plural, one {# donation is not included} other {# donations are not included}} ({amount}) because of a chargeback still in dispute: if KORUM wins it, they will count and you will need to file a supplementary return.",
+        "complementaryNote": "In a supplementary return, the number of people is the number in this supplementary return, and what is not included is counted for the whole year."
       },
       "errors": {
         "PHONE_INVALID": "Enter a 9-digit phone number.",
@@ -3473,7 +3486,8 @@
         "PREVIOUS_SUPERSEDED": "That return has already been replaced by another one: file a supplementary return to the replacement return, with its number.",
         "DECLARED_CHANGED": "Since that return, the amount of someone already in it has changed, or they are no longer declared: a supplementary return does not fix that. Submit a replacement return.",
         "NOTHING_TO_ADD": "Nobody is missing from that return: there is nothing to add.",
-        "NUMBER_USED": "That receipt number has already been used this tax year. Leave the field empty to get the next free one."
+        "NUMBER_USED": "That receipt number has already been used this tax year. Leave the field empty to get the next free one.",
+        "BUSY": "We could not prepare the file right now because another operation is in progress for your organisation. Nothing has been saved: please try again in a few seconds."
       }
     },
     "approvals": {
@@ -3723,7 +3737,8 @@
         "description": "When a business sponsors one of your campaigns from its page, it will appear here for you to review.",
         "cta": "See your local partners page",
         "titleDonation": "No business has donated yet",
-        "descriptionDonation": "When a business donates to one of your campaigns, it will appear here with its contact details so you can thank it."
+        "descriptionDonation": "When a business donates to one of your campaigns, it will appear here with its contact details so you can thank it.",
+        "descriptionSchool": "When a business sponsors the school with “Sponsor the school”, it will appear here for you to review."
       },
       "closedTitle": "{count, plural, one {# business not accepted or refunded} other {# businesses not accepted or refunded}}",
       "status": {
@@ -3746,7 +3761,7 @@
       "toPool": "Full sponsorship to the Matching 2x pool",
       "forInitiative": "for “{title}” ({wallet})",
       "feeLabel": "KORUM advertising management (separate)",
-      "feeValue": "{fee} + VAT {vat}: paid by the business, never taken from your fund",
+      "feeValue": "{fee} + VAT {vat}: paid by the business on top of its sponsorship",
       "contact": "Contact",
       "promo": "Offer for families",
       "promoWithCode": "{promo} · code {code}",
@@ -3865,6 +3880,7 @@
         "shown": "Done: its name appears again if you have thanks turned on."
       },
       "introDonation": "Local businesses donating to your campaigns. Their donation counts straight away and needs no decision from you: here are their contact details so you can thank them and, if they ask, you can remove their name from your thanks.",
+      "introSchool": "The local businesses that sponsor the school. Their payment waits here for your decision: once you accept it, the tier and your VAT go in full to your Activity Fund and the business appears on your page; if you do not accept it, we refund 100% of what it paid.",
       "metaDonationUnpaid": "Donation · {sector}",
       "renewalOptedOut": "It has unsubscribed from renewal emails: none will be sent.",
       "deadline": {
@@ -3897,7 +3913,8 @@
           "FILE_EXTENSION_MISMATCH": "The file name does not end in .pdf.",
           "FILE_TOO_LARGE": "The PDF is larger than {max} MB."
         }
-      }
+      },
+      "toSchoolFund": "Full sponsorship to the Activity Fund"
     },
     "settings": {
       "metaTitle": "Entity settings",
@@ -4066,6 +4083,7 @@
         "sponsors": {
           "legend": "Business sponsorship levels",
           "hint": "Full amount the business adds to the campaign, in whole euros, from lowest to highest (from €{min} to €{max}). The advertising management fee goes on top.",
+          "hintSchool": "Full amount the business gives to the school’s Activity Fund, in whole euros, from lowest to highest (from €{min} to €{max}). The advertising management fee goes on top.",
           "tier": {
             "bronze": "Bronze (€)",
             "silver": "Silver (€)",
@@ -4457,6 +4475,7 @@
       "sponsors": {
         "title": "Businesses",
         "intro": "How local businesses support your campaigns and how you thank them. Each change is made by one signatory and stays in the activity log.",
+        "introSchool": "How local businesses sponsor the school and how you thank them. Each change is made by one signatory and stays in the activity log.",
         "saving": "Saving…",
         "mode": {
           "legend": "How businesses support you",
@@ -4497,7 +4516,13 @@
           "DECLARATION_REQUIRED": "Tick the declaration to switch to sponsorship with advertising.",
           "UNCHANGED": "It was already like that: another signatory has just saved it.",
           "FORBIDDEN": "You can’t change this: you need to be a signatory of the organisation and have confirmed your code.",
-          "failed": "We couldn’t connect. Please try again."
+          "failed": "We couldn’t connect. Please try again.",
+          "FOR_PROFIT_SCHOOL": "A for-profit school only takes local businesses as advertising sponsors: it cannot switch to donations."
+        },
+        "forProfit": {
+          "needsDeclaration": "As a for-profit school, local businesses can only sponsor you with advertising, and their money goes to your Activity Fund. Tick the statement that you can invoice with VAT: until then, no business can sponsor you.",
+          "needsEvent": "You can now take advertising sponsorships. The “Sponsor the school” button will appear on your local partners page once you publish your first ticketed event or your first voucher sale.",
+          "ready": "Local businesses sponsor you with the “Sponsor the school” button on your local partners page. You have 14 days to accept each one (if you do not decide, it is accepted) and, once accepted, its sponsorship and your VAT go to your Activity Fund."
         }
       }
     },
@@ -4505,6 +4530,7 @@
       "metaTitle": "Activity Fund",
       "title": "Activity Fund",
       "intro": "This is where the money from the local businesses you have accepted arrives when it could not be taken to any campaign before its deadline ran out. It is not returned to the business: it is for the organisation’s activities. To receive it in your account, one person requests it, saying what it will be used for, and it is signed with the signatures the organisation requires.",
+      "introSchool": "This is where the money from the businesses that sponsor the school arrives, with your VAT, when you accept them (or if you do not decide within 14 days). It is not returned to the business: it is for the school’s activities. To receive it in your account, one person requests it, saying what it will be used for, and it is signed with the signatures the organisation requires.",
       "summary": {
         "title": "Available to pay out",
         "deadline": "Pay it out before {date}: after that PAYCOMET could no longer send it.",
@@ -4522,6 +4548,7 @@
       "empty": {
         "title": "Your Fund is empty",
         "text": "When money from an accepted business cannot be taken to any campaign in time, it will arrive here and we will let you know by email.",
+        "textSchool": "When you accept a business that sponsors the school, its money will arrive here and we will let you know by email.",
         "cta": "See the local partners"
       },
       "deposits": {
@@ -4667,10 +4694,12 @@
     "studio": {
       "title": "Editing Studio",
       "intro": "This is where you design the campaign: your supplier’s quote, the internal board balanced to the cent and what families will see. KORUM never charges suppliers commissions.",
+      "introSchool": "This is where you design your ticket sales and voucher sales: the price, the internal board balanced to the cent and what families will see.",
       "back": "← Back to the Studio",
       "formLabel": "Campaign details",
       "picker": {
         "newTitle": "Start a campaign",
+        "newTitleSchool": "Start a ticket sale or a voucher sale",
         "newBudget": "+ New initiative",
         "newTicketing": "+ New ticket sale",
         "tooManyDrafts": "You already have {max} open drafts. Publish or finish one before creating another.",
@@ -4681,7 +4710,8 @@
         "existingEmpty": "There are no campaigns yet. Start from a template or from scratch.",
         "edit": "Edit in Studio",
         "open": "Open",
-        "newVouchers": "+ New voucher sale"
+        "newVouchers": "+ New voucher sale",
+        "forProfitSchool": "As a for-profit school, you can sell tickets and vouchers and take advertising sponsorships from local businesses. Budget campaigns (donations) are not available."
       },
       "format": {
         "BUDGET": "Budget / works",
@@ -4932,7 +4962,8 @@
         "GOAL_ABOVE_CAP": "The goal ({goal}) is above your organisation’s maximum goal ({cap}). Lower the budget, the price or the number of units, or ask KORUM to review it.",
         "GOAL_ABOVE_CAP_CHANGED": "The goal is above your organisation’s maximum goal, which KORUM has just changed. The board now shows the new cap: check it before publishing.",
         "askKorum": "Write to KORUM",
-        "debtLink": "See and pay the debt in Payouts"
+        "debtLink": "See and pay the debt in Payouts",
+        "FOR_PROFIT_SCHOOL": "A for-profit school does not publish budget campaigns, only tickets and vouchers. Anything you already published carries on until it ends."
       },
       "errors": {
         "INVALID_INPUT": "Some data is not valid. Check the form.",
@@ -7312,7 +7343,7 @@
       },
       "legalForm": {
         "PARENTS_ASSOCIATION": "Parents’ association (AMPA / AFA)",
-        "SCHOOL_OWNER": "School owner",
+        "SCHOOL_OWNER": "For-profit school owner",
         "FOUNDATION": "Foundation",
         "SPORTS_ENTITY": "Sports entity",
         "CULTURAL_ASSOCIATION": "Cultural association",
@@ -10051,14 +10082,16 @@
       "sponsor": {
         "intro": {
           "title": "100% whole sponsorship + Bronze, Silver or Gold category",
-          "body": "The amount you choose reaches the initiative in full. Once the organisation accepts you, your business will appear with its badge for 12 months on its local partners page, with your perk for families and a poster for your shop window."
+          "body": "The amount you choose reaches the initiative in full. Once the organisation accepts you, your business will appear with its badge for 12 months on its local partners page, with your perk for families and a poster for your shop window.",
+          "bodySchool": "The amount you choose goes in full to the school, for its activities. Once it accepts you, your business will appear with its badge for 12 months on its local partners page, with your offer for families and a poster for your shop window."
         },
         "tier": {
           "legend": "1. Choose your local partner category",
           "ORO": "Gold",
           "PLATA": "Silver (suggested)",
           "BRONCE": "Bronze",
-          "whole": "The amount reaches the initiative in full. KORUM’s management fee and its VAT, and the organisation’s VAT, are added on top."
+          "whole": "The amount reaches the initiative in full. KORUM’s management fee and its VAT, and the organisation’s VAT, are added on top.",
+          "wholeSchool": "The amount goes in full to the school. KORUM’s management fee and its VAT, and the school’s VAT, are added on top."
         },
         "matching": {
           "label": "Put my sponsorship into the Matching 2x pool",
@@ -10090,6 +10123,7 @@
         },
         "renewal": "Annual renewal: email me the link to renew (30 days before my badge expires and on the day it expires). There are no automatic charges.",
         "summary": "{amount} in full to the initiative + {entityVat} organisation VAT + {fee} KORUM management ({pct}%) + {vat} VAT on the management fee",
+        "summarySchool": "{amount} in full to the school’s Activity Fund + {entityVat} organisation VAT + {fee} KORUM management ({pct}%) + {vat} VAT on the management fee",
         "errors": {
           "form": "Check the highlighted fields.",
           "required": "This field is required.",
@@ -10107,7 +10141,8 @@
           "website": "Check the website: for example, www.yourshop.com.",
           "terms": "Tick the box to continue.",
           "termsChanged": "The terms have just been updated. Review the summary and tick the box again.",
-          "links": "Write only the text, with no links, websites or emails."
+          "links": "Write only the text, with no links, websites or emails.",
+          "closedSchool": "This school is not taking sponsorships right now."
         },
         "summaryDonation": "{amount} in full to the initiative + {fee} KORUM management ({pct}%) + {vat} VAT on the management fee",
         "donation": {
@@ -10346,7 +10381,8 @@
         "advertisingWhole": "Your sponsorship reaches the campaign you choose in full.",
         "advertisingBadge": "Once {name} accepts you, your local partner badge (Bronze, Silver or Gold) for 12 months on this page.",
         "advertisingPerk": "Your perk for families and a poster for your shop window.",
-        "advertisingInvoice": "The invoice for your sponsorship, issued by {name}, and KORUM’s management invoice."
+        "advertisingInvoice": "The invoice for your sponsorship, issued by {name}, and KORUM’s management invoice.",
+        "advertisingWholeSchool": "Your sponsorship goes in full to {name}, for its activities."
       },
       "campaigns": {
         "title": "Choose the campaign you want to support",
@@ -10357,6 +10393,12 @@
       "thanks": {
         "title": "Thanks to…",
         "intro": "The local businesses that have donated to {name} in the last 12 months."
+      },
+      "sponsorSchool": "Sponsor the school",
+      "school": {
+        "title": "Sponsor {name}",
+        "open": "{name} takes support from local businesses as an advertising sponsorship, which goes in full to its activities. It reviews it within 14 days and, if it does not reply, you are accepted.",
+        "closed": "{name} is not taking sponsorships right now. Come back soon."
       }
     },
     "sponsorDocs": {
@@ -10385,10 +10427,12 @@
         "amount": "Amount in full",
         "date": "Payment date",
         "whole": "100% of this amount ({amount}) reaches the initiative in full. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT, if any, is invoiced by the organisation.",
+        "wholeSchool": "100% of this amount ({amount}) goes in full to the school’s Activity Fund. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT is invoiced by the organisation.",
         "notInvoice": "This receipt proves your sponsorship; it does not replace KORUM’s invoice and it is not a tax certificate.",
         "renewal": "Annual renewal: the organisation’s campaigns, according to its rule",
         "wholeRenewal": "100% of this amount ({amount}) is for the organisation: it goes to its campaigns according to its rule and, if there is none in time, to its activities. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT is invoiced by the organisation.",
-        "metaTitle": "Your contribution documents"
+        "metaTitle": "Your contribution documents",
+        "schoolFund": "Activity Fund of {entity}"
       },
       "factura": {
         "title": "Invoice",
@@ -10673,7 +10717,8 @@
       "destination": {
         "SOONEST": "100% of your sponsorship will go to the organisation’s active campaign that closes first. If there is none right now, it will wait, held by PAYCOMET, until one opens; if none opens in time, the organisation keeps it for its activities.",
         "PROPORTIONAL": "100% of your sponsorship will be shared among the organisation’s active campaigns, according to what each still needs. If there is none right now, it will wait, held by PAYCOMET, until one opens; if none opens in time, the organisation keeps it for its activities.",
-        "MANUAL": "100% of your sponsorship will wait, held by PAYCOMET, until the organisation chooses which campaign to take it to; if it does not do so in time, the organisation keeps it for its activities."
+        "MANUAL": "100% of your sponsorship will wait, held by PAYCOMET, until the organisation chooses which campaign to take it to; if it does not do so in time, the organisation keeps it for its activities.",
+        "FUND": "100% of your sponsorship will go to the school’s Activity Fund, for its activities."
       },
       "method": "Payment method",
       "methods": {
@@ -10938,6 +10983,7 @@
         "noRefund": "<strong>Your contribution is not refunded.</strong> A donation, never. A sponsorship with advertising, only if {entity} does not accept you within 14 days of your payment (if it does not decide, you are accepted), or if a renewal is paid twice and you ask within 14 days.",
         "elsewhereDonation": "<strong>If the campaign you choose does not go ahead,</strong> your money goes to another project of {entity}. If it cannot go to any, it moves to its Activities Fund: your money only waits for a new campaign for up to 70 days after your payment. The same applies if your payment arrives after the campaign has closed.",
         "elsewhereAdvertising": "<strong>If the campaign you choose does not go ahead,</strong> your money goes to another project of {entity}. If it cannot go to any, it moves to its Activities Fund: your money only waits for a new campaign for up to 70 days after your payment. If your payment arrives after the campaign has closed, {entity} first decides whether to accept you.",
+        "elsewhereFund": "<strong>Your sponsorship goes in full to the Activity Fund of {entity},</strong> for its activities, not to a specific campaign.",
         "publicity": "<strong>Whatever you agree with {entity} about your advertising is between you.</strong> KORUM does not intervene.",
         "data": {
           "who": "<strong>Who processes it:</strong> KORUM{company, select, none {} other { ({company})}}, to manage your contribution and issue its invoice.",
@@ -11016,6 +11062,32 @@
       "nextPaid": {
         "title": "First, get the latest payment back",
         "description": "Another renewal payment for {organization} is chained after this one. Get the latest one back first with the button in its email."
+      }
+    },
+    "entitySponsorship": {
+      "metaTitle": "Sponsor the school",
+      "title": "Sponsor {name}",
+      "intro": "Choose your category and pay in a moment. {name} has 14 days to accept you; if it does not reply, you are accepted. If it does not accept you, we refund 100% of what you pay.",
+      "directory": "See the local partners",
+      "closed": {
+        "title": "{name} is not taking sponsorships right now",
+        "description": "Come back soon: {name} has not opened sponsorships for local businesses yet."
+      },
+      "result": {
+        "invalidTitle": "We cannot find this payment",
+        "invalid": "The link is not valid or has expired. If you have paid, you will get an email with the result.",
+        "refundedTitle": "We are refunding your sponsorship",
+        "refunded": "The school has not accepted your sponsorship: we are refunding 100% of what you paid, with its corrective invoice.",
+        "doneTitle": "Thank you for your sponsorship!",
+        "done": "We have received the sponsorship from {name}. The school has 14 days to accept it; if it does not reply, it will be accepted and we will send you your documents and poster.",
+        "admitted": "{name} is now a local partner of the school, with its badge until {date}.",
+        "failedTitle": "The payment was not completed",
+        "failed": "You have not been charged. You can try again from the local partners page.",
+        "chargebackTitle": "This payment has been cancelled",
+        "chargeback": "This payment has been cancelled with a chargeback, so the sponsorship does not go ahead. If you think this is a mistake, write to the school.",
+        "pendingTitle": "We are confirming your payment",
+        "pending": "It takes a few seconds. We will email you the result.",
+        "documents": "See my documents"
       }
     }
   },
@@ -11948,6 +12020,7 @@
         "thanks_saved": "Thank-you message saved"
       },
       "sponsor": {
+        "entity_charge_pooled": "A local business paid to sponsor the school and is waiting for a decision before going to the Activity Fund",
         "approved": "Business accepted",
         "rejected": "Business not accepted",
         "late_charge_pooled": "A business’s payment arrived after the campaign closed and was kept for another one",

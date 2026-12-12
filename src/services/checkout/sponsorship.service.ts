@@ -9,11 +9,15 @@ import { validateTaxId } from '@/core/tax/tax-id';
 import { inTransaction } from '@/lib/db';
 import { reserveAttempt } from '@/lib/rate-limit';
 import { CHECKOUT_RULE } from '@/lib/rate-limit-rules';
-import { getSponsorshipContext, isMatchingPoolTaken } from '@/repositories/sponsorship.repository';
+import { entitySponsorshipBlock, isForProfitSchool } from '@/core/onboarding/for-profit-school';
+import { absoluteUrl } from '@/lib/seo/marketing-routes';
+import { entitySponsorshipPath } from '@/lib/seo/portal-routes';
+import { getEntitySponsorshipContext, getSponsorshipContext, isMatchingPoolTaken } from '@/repositories/sponsorship.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
 import { checkAcceptedTerms, recordPaymentAcceptance } from '@/services/legal/payment-acceptance';
 import { loadLockedContribution } from '@/services/payments/payment-reversals';
 import { findAmplifiable, yearTotalCents } from '@/services/sponsors/sponsor-admission';
+import { signCheckoutResult } from '@/core/checkout/checkout-rules';
 import { startHostedRedirect } from './hosted-checkout';
 import type { CheckoutDeps, CheckoutRequestContext } from './checkout.service';
 
@@ -30,7 +34,41 @@ import type { CheckoutDeps, CheckoutRequestContext } from './checkout.service';
  * Desde el Sprint 5.16b (`L-088`, decisión 48) no se cobra sin la casilla de las condiciones para comercios con la versión vigente, que se guarda con el cobro
  * en la misma transacción; y el pago lleva la dirección del comercio, su web y, en publicidad, la razón social y el domicilio fiscal de su factura si son
  * distintos (decisiones 52 y 114).
+ *
+ * Desde el Sprint 5.22b (decisiones 243 y 244), un **colegio con ánimo de lucro** solo recibe comercios en publicidad y sin campaña (`initiativeId: null`): el
+ * patrocinio no es de ninguna campaña (`Sponsor.initiativeId` vacío) y su cobro se apoya en su último evento o venta de vales, como el de una renovación,
+ * sin sumarle nada; al cobrarse va a la bolsa del comercio y, al admitirse, a su Fondo de actividades. Por una campaña suya (publicada antes) ya no se le
+ * patrocina, y en modo donación tampoco.
  */
+
+/** Lo que el pago necesita saber de dónde va: una campaña que recauda o, para un colegio con ánimo de lucro, la entidad (sin campaña). */
+type SponsorshipTarget = {
+  organizationId: string;
+  organization: { sponsorTiersCents: number[]; sponsorFeeBps: number; sponsorDonationFeeBps: number; sponsorMode: 'DONATION' | 'ADVERTISING' };
+  /** La campaña del patrocinio, o `null` si es de la entidad. */
+  initiativeId: number | null;
+  /** La iniciativa del cobro: la campaña o, sin ella, la de apoyo. */
+  anchorId: number;
+  matchingPoolTaken: boolean;
+};
+
+async function resolveTarget(deps: CheckoutDeps, orgSlug: string, initiativeId: number | null, now: Date): Promise<SponsorshipTarget | null> {
+  try {
+    if (initiativeId === null) {
+      const { organization, anchorId } = await getEntitySponsorshipContext(deps.db, orgSlug);
+      if (entitySponsorshipBlock({ legalForm: organization.legalForm, sponsorMode: organization.sponsorMode, anchorId, tiersCount: organization.sponsorTiersCents.length }) !== null || anchorId === null) return null;
+      return { organizationId: organization.id, organization, initiativeId: null, anchorId, matchingPoolTaken: true };
+    }
+    const sponsorship = await getSponsorshipContext(deps.db, orgSlug, initiativeId, now);
+    // Un colegio con ánimo de lucro ya no recibe comercios por una campaña (decisiones 243 y 244): ni en donación ni en publicidad.
+    if (isForProfitSchool(sponsorship.organization.legalForm)) return null;
+    if (sponsorship.status !== 'FUNDRAISING' || !paymentsOpen(sponsorship.closesAt, now)) return null;
+    return { organizationId: sponsorship.organizationId, organization: sponsorship.organization, initiativeId: sponsorship.id, anchorId: sponsorship.id, matchingPoolTaken: sponsorship.matchingPoolTaken };
+  } catch (error) {
+    if (error instanceof ResourceNotFoundError) return null;
+    throw error;
+  }
+}
 
 export type SponsorshipStart =
   | { status: 'REDIRECT'; url: string }
@@ -72,14 +110,8 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
   if (terms.status === 'UNAVAILABLE') return { status: 'UNAVAILABLE' };
   if (terms.status === 'CHANGED') return { status: 'TERMS_CHANGED', terms: terms.terms };
 
-  let sponsorship;
-  try {
-    sponsorship = await getSponsorshipContext(deps.db, input.orgSlug, input.initiativeId, now);
-  } catch (error) {
-    if (error instanceof ResourceNotFoundError) return { status: 'CLOSED' };
-    throw error;
-  }
-  if (sponsorship.status !== 'FUNDRAISING' || !paymentsOpen(sponsorship.closesAt, now)) return { status: 'CLOSED' };
+  const sponsorship = await resolveTarget(deps, input.orgSlug, input.initiativeId, now);
+  if (!sponsorship) return { status: 'CLOSED' };
   const { organization } = sponsorship;
   // El nivel lo elige el comercio entre los de la entidad: cualquier otro importe se rechaza, nunca se redondea.
   if (!organization.sponsorTiersCents.includes(input.tierCents)) return { status: 'INVALID', field: 'tier' };
@@ -106,13 +138,13 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
   const taken = await inTransaction(deps.db, async (tx) => {
     if (input.matchingPool) {
       // Se bloquea la iniciativa y se vuelve a comprobar: dos comercios que piden la bolsa a la vez no pueden ocuparla los dos.
-      const locked = await tx.initiative.update({ where: { id: sponsorship.id }, data: { updatedAt: new Date() }, select: { matchingPoolTotalCents: true } });
-      if (await isMatchingPoolTaken(tx, sponsorship.id, locked.matchingPoolTotalCents, now)) return true;
+      const locked = await tx.initiative.update({ where: { id: sponsorship.anchorId }, data: { updatedAt: new Date() }, select: { matchingPoolTotalCents: true } });
+      if (await isMatchingPoolTaken(tx, sponsorship.anchorId, locked.matchingPoolTotalCents, now)) return true;
     }
     const sponsor = await tx.sponsor.create({
       data: {
         organizationId: sponsorship.organizationId,
-        initiativeId: sponsorship.id,
+        initiativeId: sponsorship.initiativeId,
         // Una ampliación lleva el nombre de su año, que la entidad ya moderó: así ni la bolsa Matching 2x ni la factura enseñan un nombre sin revisar.
         name: year?.name ?? input.businessName,
         ...sealSponsorTaxId(deps.keyring, sponsorship.organizationId, taxId.normalized),
@@ -146,7 +178,7 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
     const contribution = await tx.contribution.create({
       data: {
         organizationId: sponsorship.organizationId,
-        initiativeId: sponsorship.id,
+        initiativeId: sponsorship.anchorId,
         sponsorId: sponsor.id,
         guestEmail: email,
         locale: input.locale,
@@ -168,7 +200,9 @@ export async function startSponsorship(deps: CheckoutDeps, raw: unknown, context
   });
   if (taken) return { status: 'INVALID', field: 'matching' };
 
-  const url = await startHostedRedirect(deps.provider, deps.hmacSecret, { order, totalChargedCents: charge.totalChargedCents, method: input.method, orgSlug: input.orgSlug, initiativeId: input.initiativeId, locale: input.locale, ip: context.ip });
+  // Sin campaña, la vuelta de la página de pago lleva a la propia página de patrocinio de la entidad, con la firma del pedido (como la renovación).
+  const returnUrl = sponsorship.initiativeId === null ? `${absoluteUrl(input.locale, entitySponsorshipPath(input.orgSlug))}?${new URLSearchParams({ pedido: order, sig: signCheckoutResult(deps.hmacSecret, order) }).toString()}` : undefined;
+  const url = await startHostedRedirect(deps.provider, deps.hmacSecret, { order, totalChargedCents: charge.totalChargedCents, method: input.method, orgSlug: input.orgSlug, initiativeId: sponsorship.anchorId, locale: input.locale, ip: context.ip, ...(returnUrl ? { returnUrl } : {}) });
   if (url) return { status: 'REDIRECT', url };
   await abandonPendingSponsorship(deps, order);
   return { status: 'UNAVAILABLE' };

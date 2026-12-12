@@ -60,6 +60,8 @@ export interface ModerationSponsorView {
   };
   /** Su pago llegó con la campaña ya cerrada: su dinero espera en su bolsa a que la entidad decida (Sprint 4.2f). */
   lateCharge: boolean;
+  /** Patrocinio de un colegio con ánimo de lucro sin campaña (Sprint 5.22b, decisión 244): al admitirse va a su Fondo de actividades. */
+  schoolFund: boolean;
   /** No marcó «renovar cada año» y aún se le puede enviar la invitación de este año (una sola vez, Sprint 4.2f). */
   renewalInvitable: boolean;
   /** Ya se le envió la invitación de este año. */
@@ -144,7 +146,8 @@ function view(row: ModerationSponsorRow, context: RenewalContext, now: Date, key
     renewed: row.renewals.length > 0,
     renewalOpen: renewable && renewalWindowOpen(row.expiresAt, now),
     renewalOpensAt: renewable && now.getTime() < opensAt.getTime() ? opensAt.toISOString() : null,
-    lateCharge: row.status === 'PENDING' && row.renewedFromId === null && row.amountCents > 0 && row.reassignedCents >= row.amountCents,
+    lateCharge: row.status === 'PENDING' && row.renewedFromId === null && row.initiative !== null && row.amountCents > 0 && row.reassignedCents >= row.amountCents,
+    schoolFund: row.initiative === null && row.renewedFromId === null,
     renewalInvitable: active && renewableKind && !row.autoRenew && !optedOut && row.renewalInvitedAt === null && renewalWindowOpen(row.expiresAt, now),
     renewalInvitedAt: row.renewalInvitedAt?.toISOString() ?? null,
     assignable:
@@ -178,10 +181,10 @@ export async function loadSponsorModeration(
   now: Date = new Date(),
   /** Para abrir el NIF de la factura de la entidad. Sin él (o para el Super-Admin), el NIF no se enseña. */
   keyring: Keyring | null = null
-): Promise<{ open: ModerationSponsorView[]; closed: ModerationSponsorView[]; rule: SponsorRenewalRule; mode: 'DONATION' | 'ADVERTISING'; creditPoolMaxDays: number }> {
+): Promise<{ open: ModerationSponsorView[]; closed: ModerationSponsorView[]; rule: SponsorRenewalRule; mode: 'DONATION' | 'ADVERTISING'; creditPoolMaxDays: number; forProfitSchool: boolean }> {
   const [{ open, closed }, context] = await Promise.all([listModerationSponsors(db, actor, organizationId), loadSponsorRenewalContext(db, actor, organizationId, now)]);
   // Solo quien firma por la entidad emite su factura: el Super-Admin entra al panel a ayudar, no a facturar.
   const signer = actor.kind === 'user' && !actor.isSuperadmin && actor.memberships.some((membership) => membership.organizationId === organizationId && (membership.role === 'DIRECTOR' || membership.role === 'COSIGNER'));
   const toView = (row: ModerationSponsorRow) => view(row, context, now, signer ? keyring : null);
-  return { open: sortForModeration(open.map(toView)), closed: closed.map(toView), rule: context.rule, mode: context.mode, creditPoolMaxDays: context.creditPoolMaxDays };
+  return { open: sortForModeration(open.map(toView)), closed: closed.map(toView), rule: context.rule, mode: context.mode, creditPoolMaxDays: context.creditPoolMaxDays, forProfitSchool: context.forProfitSchool };
 }

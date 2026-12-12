@@ -15,7 +15,7 @@ import { breadcrumbJsonLd } from '@/lib/seo/json-ld';
 import { absoluteUrl } from '@/lib/seo/marketing-routes';
 import { entityCardVersion } from '@/lib/seo/entity-card';
 import { buildPageMetadata, fitText, TITLE_MAX, TITLE_SUFFIX } from '@/lib/seo/metadata';
-import { checkoutPath, ogEntityUrl, portalPath, sponsorsPath } from '@/lib/seo/portal-routes';
+import { checkoutPath, entitySponsorshipPath, ogEntityUrl, portalPath, sponsorsPath } from '@/lib/seo/portal-routes';
 import { publicLogoSrc } from '@/services/portal/achievements-data';
 import { loadPortalOrganization, loadSponsorDirectory } from '@/services/portal/portal-data';
 
@@ -62,14 +62,17 @@ export default async function SponsorsPage({ params }: PageProps) {
   const pageUrl = absoluteUrl(locale, sponsorsPath(orgSlug));
   const campaigns = directory.sponsorable.map((row) => localizeRow(row, locale, organization.contentLocale));
   const only = campaigns.length === 1 ? campaigns[0] : undefined;
-  // Con una sola campaña, el botón abre su pago; con varias, lleva a la lista para elegir (revisión R-42).
-  const collaborate = only ? `${checkoutPath(orgSlug, only.row.id)}?modo=comercio` : campaigns.length > 1 ? '#campanas' : null;
+  // Con una sola campaña, el botón abre su pago; con varias, lleva a la lista para elegir (revisión R-42). Un colegio con ánimo de lucro se patrocina a él
+  // mismo, sin campaña (Sprint 5.22b, decisión 244).
+  const schoolCollaborate = directory.entitySponsorship ? entitySponsorshipPath(orgSlug) : null;
+  const collaborate = directory.forProfitSchool ? schoolCollaborate : only ? `${checkoutPath(orgSlug, only.row.id)}?modo=comercio` : campaigns.length > 1 ? '#campanas' : null;
   const linkClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 text-center font-extrabold';
-  const donation = directory.mode === 'DONATION';
+  // Un colegio con ánimo de lucro solo tiene publicidad (decisión 243): aunque aún no la haya declarado, la página no le habla de donaciones.
+  const donation = directory.mode === 'DONATION' && !directory.forProfitSchool;
   const contentLang = organization.contentLocale === locale ? undefined : organization.contentLocale;
   const gets = donation
     ? (['donationWhole', directory.certificate ? 'donationCertificate' : 'donationReceipt', 'donationInvoice', 'donationThanks'] as const)
-    : (['advertisingWhole', 'advertisingBadge', 'advertisingPerk', 'advertisingInvoice'] as const);
+    : ([directory.forProfitSchool ? 'advertisingWholeSchool' : 'advertisingWhole', 'advertisingBadge', 'advertisingPerk', 'advertisingInvoice'] as const);
   const collaborateLink = (className: string) =>
     collaborate === null ? null : collaborate.startsWith('#') ? (
       <a href={collaborate} className={className} data-testid="sponsor-cta">
@@ -79,7 +82,7 @@ export default async function SponsorsPage({ params }: PageProps) {
     ) : (
       <Link href={collaborate} prefetch={false} className={className} data-testid="sponsor-cta">
         <span aria-hidden="true">{'🏪 '}</span>
-        {t('collaborate')}
+        {t(directory.forProfitSchool ? 'sponsorSchool' : 'collaborate')}
       </Link>
     );
 
@@ -123,6 +126,14 @@ export default async function SponsorsPage({ params }: PageProps) {
           </ul>
         </section>
 
+        {directory.forProfitSchool ? (
+          <section aria-labelledby="sponsors-school" className="space-y-3 rounded-3xl border border-patio-rule bg-white p-5" data-testid="sponsor-school">
+            <h2 id="sponsors-school" className="font-corp text-lg font-extrabold text-varsity-navy">
+              {t('school.title', { name: organization.name })}
+            </h2>
+            <p className="text-sm text-ink-soft">{t(directory.entitySponsorship ? 'school.open' : 'school.closed', { name: organization.name })}</p>
+          </section>
+        ) : (
         <section id="campanas" aria-labelledby="sponsors-campaigns" className="scroll-mt-4 space-y-3 rounded-3xl border border-patio-rule bg-white p-5">
           <h2 id="sponsors-campaigns" className="font-corp text-lg font-extrabold text-varsity-navy">
             {t('campaigns.title')}
@@ -148,6 +159,7 @@ export default async function SponsorsPage({ params }: PageProps) {
             </ul>
           )}
         </section>
+        )}
       </div>
 
       {sponsors.length > 0 ? (

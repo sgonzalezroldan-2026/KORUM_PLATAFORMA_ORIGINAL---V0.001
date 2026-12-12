@@ -1,4 +1,5 @@
 import { resolveAlertsNotIn } from '@/core/jobs/ops-alerts';
+import { FOR_PROFIT_SCHOOL_LEGAL_FORM, isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { NOT_LEAVING_WHERE, PUBLIC_ORGANIZATION_WHERE } from '@/repositories/entity-standing';
 import { RENEWABLE_ORGANIZATION_WHERE, RENEWAL_EMAILS_WHERE, PAID_RENEWAL_WHERE } from '@/core/sponsors/sponsor-mode-rules';
 import { ACTIVITY_FUND_DAY, DEFAULT_CREDIT_POOL_MAX_DAYS, effectiveCreditPoolMaxDays, RENEWAL_LINK_DAYS, renewalLinkValidUntil } from '@/core/sponsors/sponsor-reassignment-rules';
@@ -62,7 +63,13 @@ async function stranded(db: Db, limit: number, now: Date): Promise<number[]> {
       select: { id: true }
     }),
     db.sponsorAllocation.findMany({ where: { withdrawnAt: null, initiative: { status: { in: [...FAILED_INITIATIVE_STATUSES] } } }, distinct: ['sponsorId'], orderBy: { sponsorId: 'asc' }, take: limit, select: { sponsorId: true } }),
-    db.sponsor.findMany({ where: { paidAt: { not: null }, status: 'CREDIT_POOL', duplicateHeldUntil: null, organization: { sponsorRenewalRule: { not: 'MANUAL' } }, ...notExpired }, orderBy: { id: 'asc' }, take: limit, select: { id: true } }),
+    // Un colegio con ánimo de lucro no elige campañas para sus comercios, aunque tenga la regla `MANUAL`: lo que espera pasa a su Fondo (decisión 245).
+    db.sponsor.findMany({
+      where: { paidAt: { not: null }, status: 'CREDIT_POOL', duplicateHeldUntil: null, organization: { OR: [{ sponsorRenewalRule: { not: 'MANUAL' } }, { legalForm: FOR_PROFIT_SCHOOL_LEGAL_FORM }] }, ...notExpired },
+      orderBy: { id: 'asc' },
+      take: limit,
+      select: { id: true }
+    }),
     // Bolsa Matching aún encendida en una campaña que fracasó, aunque ya no quede dinero por mover: se apaga y el comercio deja de contar en su 💛.
     db.sponsor.findMany({
       where: { ...COMPLETED_CHARGE, status: { in: ['APPROVED', 'CREDIT_POOL'] }, isMatchingPool: true, initiative: { status: { in: [...FAILED_INITIATIVE_STATUSES] }, matchingPoolTotalCents: { gt: 0 } } },
@@ -75,13 +82,14 @@ async function stranded(db: Db, limit: number, now: Date): Promise<number[]> {
   return [...new Set(ids)].slice(0, limit);
 }
 
-export async function sweepSponsorMoney(db: Db, now: Date, limit: number): Promise<{ placed: number; pooled: number; errors: number }> {
-  const result = { placed: 0, pooled: 0, errors: 0 };
+export async function sweepSponsorMoney(db: Db, now: Date, limit: number): Promise<{ placed: number; pooled: number; funded: number; errors: number }> {
+  const result = { placed: 0, pooled: 0, funded: 0, errors: 0 };
   for (const id of await stranded(db, limit, now)) {
     try {
       const outcome = await inTransaction(db, (tx) => relocateSponsor(tx, id, now));
       if (outcome.kind === 'PLACED') result.placed += 1;
       else if (outcome.kind === 'POOLED') result.pooled += 1;
+      else if (outcome.kind === 'FUNDED') result.funded += 1;
     } catch (error) {
       result.errors += 1;
       reportError(error, { stage: 'sponsor-sweep', sponsorId: id });
@@ -108,12 +116,14 @@ export async function expireCreditPools(db: Db, now: Date, limit: number): Promi
     },
     orderBy: { id: 'asc' },
     take: limit,
-    select: { id: true }
+    select: { id: true, initiativeId: true, organization: { select: { legalForm: true } } }
   });
   const result = { expired: 0, toFundCents: 0, errors: 0 };
-  for (const { id } of due) {
+  for (const { id, initiativeId, organization } of due) {
+    // En un colegio con ánimo de lucro el aviso no habla de un plazo vencido: ya no coloca a sus comercios en campañas (decisiones 244 y 245).
+    const kind = isForProfitSchool(organization.legalForm) ? (initiativeId === null ? { direct: true } : { forProfit: true }) : {};
     try {
-      const { movedCents } = await inTransaction(db, (tx) => moveToActivityFund(tx, id, now));
+      const { movedCents } = await inTransaction(db, (tx) => moveToActivityFund(tx, id, now, kind));
       result.expired += 1;
       result.toFundCents += movedCents;
     } catch (error) {

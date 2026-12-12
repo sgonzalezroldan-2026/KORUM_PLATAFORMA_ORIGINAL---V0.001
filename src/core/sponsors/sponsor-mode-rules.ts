@@ -22,7 +22,7 @@ export const sponsorModeSchema = z
   })
   .strict();
 
-export type SponsorModeRejection = 'INVALID_INPUT' | 'DECLARATION_REQUIRED' | 'UNCHANGED';
+export type SponsorModeRejection = 'INVALID_INPUT' | 'DECLARATION_REQUIRED' | 'UNCHANGED' | 'FOR_PROFIT_SCHOOL';
 
 export class SponsorModeError extends Error {
   readonly reason: SponsorModeRejection;
@@ -35,11 +35,13 @@ export class SponsorModeError extends Error {
 }
 
 /** Comprueba la petición: la publicidad exige la declaración y no se «cambia» al modo en el que ya se está. */
-export function validateModeChange(current: SponsorMode, raw: unknown): { mode: SponsorMode } {
+/** Un colegio con ánimo de lucro (`forProfitSchool`) solo recibe comercios en publicidad: no vuelve a donación (Sprint 5.22b, decisión 243). */
+export function validateModeChange(current: SponsorMode, raw: unknown, forProfitSchool = false): { mode: SponsorMode } {
   const parsed = sponsorModeSchema.safeParse(raw);
   if (!parsed.success) throw new SponsorModeError('INVALID_INPUT');
   const { mode, declaresVatInvoicing } = parsed.data;
   if (mode === current) throw new SponsorModeError('UNCHANGED');
+  if (mode === 'DONATION' && forProfitSchool) throw new SponsorModeError('FOR_PROFIT_SCHOOL');
   if (mode === 'ADVERTISING' && !declaresVatInvoicing) throw new SponsorModeError('DECLARATION_REQUIRED');
   return { mode };
 }

@@ -19,7 +19,8 @@ const postalAddress = (min: number, max: number) => text(min, max).refine((value
 
 export const sponsorshipInputSchema = z.object({
   orgSlug: z.string().min(1).max(80),
-  initiativeId: z.number().int().positive(),
+  /** La campaña que patrocina, o `null` para patrocinar a un colegio con ánimo de lucro sin campaña: va a su Fondo de actividades (Sprint 5.22b, decisión 244). */
+  initiativeId: z.number().int().positive().nullable(),
   locale: z.enum(['es', 'ca', 'en']),
   method: z.enum(CHECKOUT_METHODS),
   /** Uno de los niveles de la entidad: el servidor lo comprueba contra `Organization.sponsorTiersCents`. */

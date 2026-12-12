@@ -60,7 +60,7 @@ export const campaignExpiryHandler: JobHandler = async ({ db, now, batchSize, de
   let cursor = 0;
   // Una campaña que no se puede vencer (p. ej. un fallo de la base al cambiarla) no frena a las demás: se anota, se avisa y la tarea falla al final.
   let failure: unknown = null;
-  const polls = await closeDueResizePolls(db, now, batchSize, deadline);
+  const polls = await closeDueResizePolls(db, now, batchSize, deadline, deps.hmacSecret);
   const pollDetail = { pollsClosed: polls.closed, resized: polls.resized, pollsRefunding: polls.refunding, pollsFailed: polls.failed };
   let reviews: DueReviewsResult = { autoApproved: 0, published: 0, failed: 0, hasMore: false, failure: null };
   try {
@@ -78,7 +78,7 @@ export const campaignExpiryHandler: JobHandler = async ({ db, now, batchSize, de
     const page = await db.initiative.findMany({ where: { status: 'FUNDRAISING', closesAt: { lte: now }, id: { gt: cursor } }, orderBy: { id: 'asc' }, take: batchSize, select: { id: true } });
     for (const { id } of page) {
       try {
-        const outcome = await expireIfDue(db, id, now);
+        const outcome = await expireIfDue(db, id, now, deps.hmacSecret);
         if (outcome === 'EXPIRED') {
           expired += 1;
           broadcasts.push({ id, templateKey: 'initiative.expiredSupporter' });
@@ -141,7 +141,7 @@ async function pushBroadcasts(db: Db, broadcasts: ReadonlyArray<{ id: number; te
   }
 }
 
-async function expireIfDue(db: Db, id: number, now: Date): Promise<'EXPIRED' | 'REFUNDING' | 'SETTLE' | 'CLOSE_EMPTY' | 'REACHED' | 'BOOSTED' | null> {
+async function expireIfDue(db: Db, id: number, now: Date, hmacSecret: () => string): Promise<'EXPIRED' | 'REFUNDING' | 'SETTLE' | 'CLOSE_EMPTY' | 'REACHED' | 'BOOSTED' | null> {
   return inTransaction(db, async (tx) => {
     // Bloquea la fila: un cobro que llega a la vez no puede cumplir la meta entre la lectura y el cambio de estado.
     await tx.initiative.updateMany({ where: { id }, data: { ticketsHeld: { increment: 0 } } });
@@ -177,7 +177,7 @@ async function expireIfDue(db: Db, id: number, now: Date): Promise<'EXPIRED' | '
     // Una campaña con presupuesto que superó su meta recauda hasta su fecha (Sprint 5.17b, decisión 68): al llegar, pasa a liquidable.
     if (isGoalMet(initiative)) {
       if (initiative.format !== 'BUDGET') return null;
-      return (await closeReachedCampaign(tx, { id, organizationId: initiative.organizationId }, now, { kind: 'DEADLINE' })) ? 'REACHED' : null;
+      return (await closeReachedCampaign(tx, { id, organizationId: initiative.organizationId }, now, { kind: 'DEADLINE' }, hmacSecret)) ? 'REACHED' : null;
     }
     if (initiative.format === 'TICKETING') return closeEventAtDate(tx, { id, ...initiative }, now);
     // Auto-Impulso armado (Sprint 5.21, decisión 239): ya no entra ningún pago, así que lo que falta es el hueco final.
@@ -185,7 +185,7 @@ async function expireIfDue(db: Db, id: number, now: Date): Promise<'EXPIRED' | '
     const suspended = armed && (await findBlockingSuspension(tx, initiative.organizationId, id)) !== null;
     const boost = selfBoostAtClose({ ...initiative, armed, suspended });
     if (boost.kind === 'APPLY') {
-      return (await closeWithSelfBoost(tx, { id, organizationId: initiative.organizationId, raisedCents: initiative.raisedCents, goalCents: initiative.goalCents }, boost, now)) ? 'BOOSTED' : null;
+      return (await closeWithSelfBoost(tx, { id, organizationId: initiative.organizationId, raisedCents: initiative.raisedCents, goalCents: initiative.goalCents }, boost, now, hmacSecret)) ? 'BOOSTED' : null;
     }
     const { count } = await tx.initiative.updateMany({ where: { id, status: 'FUNDRAISING' }, data: { status: 'EXPIRED' } });
     if (count !== 1) return null;

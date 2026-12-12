@@ -159,7 +159,7 @@ export function SponsorModerationCard({
       <SponsorDeadlineNotes sponsor={sponsor} />
       <dl className="korum-trust-vault grid gap-2 p-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="font-bold text-ink-soft">{t(returned ? 'returnedAmount' : !inOrigin ? 'moved' : sponsor.matching ? 'toPool' : 'toEscrow')}</dt>
+          <dt className="font-bold text-ink-soft">{t(returned ? 'returnedAmount' : sponsor.schoolFund ? 'toSchoolFund' : !inOrigin ? 'moved' : sponsor.matching ? 'toPool' : 'toEscrow')}</dt>
           <dd className="flex flex-wrap items-baseline gap-1">
             <CurrencyText cents={sponsor.amountCents} className="font-corp text-lg font-extrabold text-varsity-emerald" />
             {sponsor.initiative && (returned || inOrigin) ? (

@@ -1,6 +1,8 @@
 import { creditPoolDeadline, DEFAULT_CREDIT_POOL_MAX_DAYS, isEligibleTarget, planPlacement, type Placement, type SponsorRenewalRule } from '@/core/sponsors/sponsor-reassignment-rules';
 import { paymentsOpen } from '@/core/checkout/payment-cutoff';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import type { Db } from '@/lib/db';
+import { moveToActivityFund } from './activity-fund.service';
 import { isFailedInitiative, lockInitiatives, moveOriginToPool, payoutSettled, placeFromPool, poolBalanceOf, withdrawAllocation, type MovableSponsor } from './sponsor-money';
 
 /**
@@ -10,12 +12,17 @@ import { isFailedInitiative, lockInitiatives, moveOriginToPool, payoutSettled, p
  *
  * Todo en la transacción de quien llama. La campaña de origen se bloquea la primera (como en los cobros, contracargos y liquidaciones) y después, en
  * orden, las demás que intervienen: lo que se lea ya no cambia hasta confirmar.
+ *
+ * Un **colegio con ánimo de lucro** no tiene campañas a las que llevarlo (Sprint 5.22b, decisión 244): todo lo que el comercio tenga en su bolsa pasa en el acto a su
+ * Fondo de actividades (`FUNDED`), también lo que vuelva de una campaña suya anterior que fracase. Lo que ya esté en una campaña suya que sigue, se queda (decisión 245).
  */
 
 export type RelocationOutcome =
   | { kind: 'NOTHING' }
   | { kind: 'PLACED'; titles: string[]; amountCents: number }
-  | { kind: 'POOLED'; amountCents: number; deadline: Date; manual: boolean };
+  | { kind: 'POOLED'; amountCents: number; deadline: Date; manual: boolean }
+  /** Colegio con ánimo de lucro: directo a su Fondo de actividades. */
+  | { kind: 'FUNDED'; amountCents: number };
 
 /** Aviso al comercio de cada paso: `MOVE` (salió de una campaña), `RENEWAL` (lo envía quien completa la renovación con su propio email) o ninguno. */
 export type RelocationNotice = 'MOVE' | 'NONE';
@@ -34,7 +41,7 @@ const LOADED = {
   creditPoolAt: true,
   renewedFromId: true,
   duplicateHeldUntil: true,
-  organization: { select: { sponsorRenewalRule: true, contentLocale: true } },
+  organization: { select: { sponsorRenewalRule: true, contentLocale: true, legalForm: true } },
   initiative: { select: { status: true, format: true, raisedCents: true, goalCents: true, matchingPoolTotalCents: true, payout: { select: { status: true } } } },
   contribution: { select: { id: true, initiativeId: true, status: true, paycometOrder: true, createdAt: true, locale: true } },
   allocations: { where: { withdrawnAt: null }, select: { id: true, initiativeId: true, amountCents: true } }
@@ -91,7 +98,10 @@ export async function relocateSponsor(tx: Db, sponsorId: number, now: Date, opti
   const preview = await loadSponsor(tx, sponsorId);
   if (!preview?.contribution || preview.contribution.status !== 'COMPLETED' || preview.paidAt === null) return { kind: 'NOTHING' };
   const chargedAt = preview.contribution.createdAt;
-  const candidates = options.manualTarget !== undefined ? [options.manualTarget] : (await eligibleTargets(tx, preview.organizationId, chargedAt, [], now)).map((row) => row.id);
+  const toFund = isForProfitSchool(preview.organization.legalForm);
+  // Un colegio con ánimo de lucro no coloca en campañas, ni siquiera a mano: su Fondo es el único destino.
+  if (toFund && options.manualTarget !== undefined) return { kind: 'NOTHING' };
+  const candidates = toFund ? [] : options.manualTarget !== undefined ? [options.manualTarget] : (await eligibleTargets(tx, preview.organizationId, chargedAt, [], now)).map((row) => row.id);
   await lockInitiatives(tx, preview.contribution.initiativeId, [...preview.allocations.map((allocation) => allocation.initiativeId), ...candidates], now);
 
   const sponsor = await loadSponsor(tx, sponsorId);
@@ -116,6 +126,13 @@ export async function relocateSponsor(tx: Db, sponsorId: number, now: Date, opti
 
   const pool = await poolBalanceOf(tx, sponsor.organizationId, sponsor.id);
   if (pool <= 0) return { kind: 'NOTHING' };
+  if (toFund) {
+    // A la bolsa (si no estaba) y de ahí al Fondo, en la misma transacción: `moveToActivityFund` solo mueve lo de una bolsa, con su asiento y sus avisos.
+    if (sponsor.status !== 'CREDIT_POOL') await tx.sponsor.update({ where: { id: sponsor.id }, data: { status: 'CREDIT_POOL', creditPoolAt: now } });
+    // El patrocinio sin campaña (y su renovación) entra directo, y su aviso al comercio es el de quien llama; el de una campaña anterior (decisión 245) se le avisa.
+    const { movedCents } = await moveToActivityFund(tx, sponsor.id, now, { ...(sponsor.initiativeId === null ? { direct: true } : { forProfit: true }), silent: options.notice === 'NONE' });
+    return { kind: 'FUNDED', amountCents: movedCents };
+  }
   const rule = sponsor.organization.sponsorRenewalRule as SponsorRenewalRule;
   // Solo cuentan campañas que recaudan: el origen fracasado o liquidado nunca lo es, y la de referencia de una renovación sí puede recibirla.
   const locked = new Set(candidates);

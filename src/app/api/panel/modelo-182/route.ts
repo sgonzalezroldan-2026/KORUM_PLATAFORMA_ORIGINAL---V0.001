@@ -5,7 +5,7 @@ import { CONTACT_PHONE_MAX_LENGTH, normalizeContactPhone } from '@/core/tax/cont
 import { Model182FilingError } from '@/core/tax/model182-filing';
 import { Model182FormatError } from '@/core/tax/model182-format';
 import { CONTACT_NAME_MAX_LENGTH, CONTACT_NAME_MIN_LENGTH, isDeclarationNumber } from '@/core/tax/model182-number';
-import { exportModel182, Model182NotAllowedError } from '@/core/tax/model182.service';
+import { exportModel182, Model182BusyError, Model182NotAllowedError } from '@/core/tax/model182.service';
 import { getSessionActor } from '@/lib/auth/session';
 import { isSameOrigin } from '@/lib/http/same-origin';
 import { getPrisma } from '@/lib/prisma';
@@ -99,7 +99,9 @@ export async function POST(request: Request) {
         'X-Korum-Unresolved': String(result.unresolved.contributions),
         'X-Korum-Unresolved-Cents': String(result.unresolved.amountCents),
         'X-Korum-Returned': String(result.returned.contributions),
-        'X-Korum-Returned-Cents': String(result.returned.amountCents)
+        'X-Korum-Returned-Cents': String(result.returned.amountCents),
+        'X-Korum-Disputed': String(result.disputed.contributions),
+        'X-Korum-Disputed-Cents': String(result.disputed.amountCents)
       }
     });
   } catch (error) {
@@ -108,6 +110,8 @@ export async function POST(request: Request) {
     if (error instanceof Model182NotAllowedError) return json({ ok: false, error: error.reason }, 409);
     if (error instanceof Model182FilingError) return json({ ok: false, error: error.reason }, 409);
     if (error instanceof Model182FormatError) return json({ ok: false, error: 'FORMAT' }, 422);
+    // La fila de la entidad está ocupada (una liquidación larga): nada se ha guardado y se puede volver a probar en unos segundos (N131 (5)).
+    if (error instanceof Model182BusyError) return NextResponse.json({ ok: false, error: 'BUSY' }, { status: 503, headers: { 'Retry-After': '5', 'Cache-Control': 'private, no-store' } });
     throw error;
   }
 }

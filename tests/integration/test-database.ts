@@ -124,10 +124,10 @@ export function createInitiative(db: KorumPrismaClient, organizationId: string, 
  * Desde el Sprint 5.17b una campaña con presupuesto que llega a su meta sigue recaudando hasta su fecha (decisión 68): para liquidarla en una prueba se cierra como lo
  * haría su fecha (`CAMPAIGN_EXPIRY`), sin mover el reloj de las demás campañas de la base compartida. Devuelve si se cerró.
  */
-export function closeReachedNow(db: KorumPrismaClient, initiativeId: number, now: Date = new Date()): Promise<boolean> {
+export function closeReachedNow(db: KorumPrismaClient, initiativeId: number, now: Date = new Date(), hmacSecret?: () => string): Promise<boolean> {
   return inTransaction(db, async (tx) => {
     const { organizationId } = await tx.initiative.findUniqueOrThrow({ where: { id: initiativeId }, select: { organizationId: true } });
-    return closeReachedCampaign(tx, { id: initiativeId, organizationId }, now, { kind: 'DEADLINE' });
+    return closeReachedCampaign(tx, { id: initiativeId, organizationId }, now, { kind: 'DEADLINE' }, hmacSecret);
   });
 }
 

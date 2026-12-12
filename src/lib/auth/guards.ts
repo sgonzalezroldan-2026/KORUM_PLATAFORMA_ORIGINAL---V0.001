@@ -17,7 +17,7 @@ import { getAuthSession, getSessionActor, type AuthSession } from './session';
  *    con un enlace mágico solo.
  */
 
-export type PanelOrganization = { id: string; slug: string; name: string; vertical: 'SCHOOL' | 'SPORTS_CLUB' | 'CULTURAL'; walletId: string; kybStatus: string; exemptRemainingCents: number; exemptLimitCents: number };
+export type PanelOrganization = { id: string; slug: string; name: string; vertical: 'SCHOOL' | 'SPORTS_CLUB' | 'CULTURAL'; walletId: string; kybStatus: string; exemptRemainingCents: number; exemptLimitCents: number; legalForm: string };
 
 async function signedIn(locale: Locale, nextPath: string): Promise<AuthSession> {
   const session = await getAuthSession();
@@ -44,7 +44,7 @@ export const requirePanelAccess = cache(async (locale: Locale, orgSlug: string):
   const session = await signedIn(locale, nextPath);
   const organization = await getPrisma().organization.findFirst({
     where: { slug: orgSlug, archivedAt: null },
-    select: { id: true, slug: true, name: true, vertical: true, walletId: true, kybStatus: true, exemptRemainingCents: true, exemptLimitCents: true }
+    select: { id: true, slug: true, name: true, vertical: true, walletId: true, kybStatus: true, exemptRemainingCents: true, exemptLimitCents: true, legalForm: true }
   });
   if (!organization) notFound();
   const actor = await getSessionActor();

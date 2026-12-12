@@ -12,12 +12,15 @@ import { entityCardVersion } from '@/lib/seo/entity-card';
 import { buildPageMetadata, fitText, TITLE_MAX, TITLE_SUFFIX } from '@/lib/seo/metadata';
 import { helpPath, ogEntityUrl, portalPath } from '@/lib/seo/portal-routes';
 import { loadHuchaMode, loadPortalOrganization } from '@/services/portal/portal-data';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 
 interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
 }
 
 const FAQ_IDS = ['guarantee', 'family', 'refund', 'vote', 'overGoal', 'payments', 'fiscal', 'ideas', 'hucha', 'data', 'independence'] as const;
+/** Lo que no tiene un colegio con ánimo de lucro, que no recibe donaciones ni aportaciones mensuales nuevas (decisiones 42, 51 y 245): fuera de su ayuda. */
+const DONATION_FAQ_IDS: ReadonlySet<string> = new Set(['guarantee', 'refund', 'vote', 'overGoal', 'fiscal', 'hucha']);
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, orgSlug } = await params;
@@ -51,7 +54,7 @@ export default async function HelpPage({ params }: PageProps) {
     getTranslations({ locale, namespace: 'portal.help' }),
     getTranslations({ locale, namespace: 'portal' })
   ]);
-  const items: FaqItem[] = FAQ_IDS.filter((id) => id !== 'hucha' || huchaMode === 'PLEDGE').map((id) => ({ id, question: t(`items.${id}.q`), answer: t(`items.${id}.a`) }));
+  const items: FaqItem[] = FAQ_IDS.filter((id) => (id !== 'hucha' || huchaMode === 'PLEDGE') && !(isForProfitSchool(organization.legalForm) && DONATION_FAQ_IDS.has(id))).map((id) => ({ id, question: t(`items.${id}.q`), answer: t(`items.${id}.a`) }));
   const loginHref = `/login?next=${encodeURIComponent(localizedPath(locale, helpPath(orgSlug)))}`;
 
   return (

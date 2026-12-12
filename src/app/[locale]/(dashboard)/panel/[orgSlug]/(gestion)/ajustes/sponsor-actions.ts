@@ -14,7 +14,7 @@ import { changeSponsorMode, setSponsorThanks, setSponsorThanksHidden, SponsorMod
  * momento y la página pública de comercios se regenera, porque dice qué recibe un comercio y a quién se agradece.
  */
 
-export type SponsorSettingsResult = { status: 'OK' } | { status: 'ERROR'; reason: 'INVALID_INPUT' | 'DECLARATION_REQUIRED' | 'UNCHANGED' | 'FORBIDDEN' };
+export type SponsorSettingsResult = { status: 'OK' } | { status: 'ERROR'; reason: 'INVALID_INPUT' | 'DECLARATION_REQUIRED' | 'UNCHANGED' | 'FOR_PROFIT_SCHOOL' | 'FORBIDDEN' };
 
 async function run(orgSlug: string, operation: (organizationId: string) => Promise<void>): Promise<SponsorSettingsResult> {
   const slug = orgSlug.slice(0, 64);
