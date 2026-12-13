@@ -1,6 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { trustedClientIp } from '@/lib/trusted-ip';
 import { z } from 'zod';
 import { getEnv } from '@/config/env';
 import { getKeyring } from '@/config/keyring';
@@ -39,7 +40,7 @@ async function context(orgSlug: string): Promise<{ actor: SessionActor; organiza
 
 async function clientIp(): Promise<string | null> {
   const requestHeaders = await headers();
-  return requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() || requestHeaders.get('x-real-ip')?.trim() || null;
+  return trustedClientIp((name) => requestHeaders.get(name));
 }
 
 type PanelPaymentStart<R extends string> = { status: 'REDIRECT'; url: string } | { status: 'REJECTED'; reason: R };

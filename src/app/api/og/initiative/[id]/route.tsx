@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { OG_CARD_BURST, rejectBurst } from '@/lib/burst-limit';
 import { getTranslations } from 'next-intl/server';
 import { KorumMarkSvg } from '@/components/brand/korum-mark-svg';
 import { paymentsOpen } from '@/core/checkout/payment-cutoff';
@@ -35,6 +36,9 @@ const plain = (text: string) => text.replace(/\p{Extended_Pictographic}/gu, '').
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id: rawId } = await params;
   if (!INITIATIVE_ID_PATTERN.test(rawId)) return new Response('Not Found', { status: 404 });
+  // Tope de ráfagas por IP (Sprint 5.11b, P18.6): dibujar la tarjeta cuesta, y lo que no está en la caché del borde llega aquí.
+  const burst = rejectBurst(OG_CARD_BURST, request);
+  if (burst) return burst;
   const query = new URL(request.url).searchParams;
   const requested = query.get('locale') ?? 'es';
   const locale = isLocale(requested) ? requested : 'es';

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { ENTITY_SEARCH_BURST, rejectBurst } from '@/lib/burst-limit';
 import { cleanSearchQuery } from '@/lib/entity-search';
 import { reportError } from '@/lib/error-reporting';
 import { getPrisma } from '@/lib/prisma';
@@ -12,6 +13,9 @@ import { searchPublicEntities } from '@/services/marketing/entity-search';
 const CACHE_HEADERS = { 'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=120' };
 
 export async function GET(request: Request) {
+  // Tope de ráfagas por IP (Sprint 5.11b, P18.6): cada texto distinto se salta la caché y llega a la base.
+  const burst = rejectBurst(ENTITY_SEARCH_BURST, request);
+  if (burst) return burst;
   const query = new URL(request.url).searchParams.get('q') ?? '';
   if (!cleanSearchQuery(query)) return NextResponse.json({ entities: [] }, { headers: CACHE_HEADERS });
 

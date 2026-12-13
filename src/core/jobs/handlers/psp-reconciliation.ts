@@ -13,6 +13,7 @@ import { checkReviewReturns } from './review-return-checks';
 import { checkEntityCharges } from './entity-charge-checks';
 import { checkEntityRiskRates, checkRefundsPayable, flagStuckNotices } from './refund-checks';
 import { replayWaitingDebtChargebacks } from './debt-chargeback-replay';
+import { checkRefunds, checkSplits } from './refund-split-checks';
 import { checkAuditChain, raiseAuditUnchecked, type AuditChainCheck } from '@/services/audit/audit-chain.service';
 import { logServerError } from '@/lib/server-log';
 import { reportError } from '@/lib/error-reporting';
@@ -145,8 +146,8 @@ async function flagUnconfirmedChargebacks(db: Db, now: Date): Promise<number> {
 }
 
 /**
- * `PSP_RECONCILIATION` (diaria, de madrugada): la cadena de huellas de la auditoría (Sprint 5.11a), cobros de Paycomet frente a los de KORUM, controles del libro
- * y contracargos sin confirmar.
+ * `PSP_RECONCILIATION` (diaria, de madrugada): la cadena de huellas de la auditoría (Sprint 5.11a), cobros y devoluciones de Paycomet frente a los de KORUM (las
+ * devoluciones desde el Sprint 5.11b), repartos frente a sus asientos, controles del libro y contracargos sin confirmar.
  * Cada diferencia abre su propia alerta crítica con el detalle (pedido, importes); las de cobros no se cierran solas, porque las resuelve
  * una persona. Si Paycomet no puede devolver la lista completa, la tarea falla y se reintenta: no se concilia con datos recortados.
  */
@@ -203,6 +204,18 @@ export const pspReconciliationHandler: JobHandler = async ({ db, now, deps, dead
     const organizationId = 'organizationId' in difference ? difference.organizationId : null;
     await raiseAlert(db, { type: 'RECONCILIATION_MISMATCH', severity: severityOf(difference), dedupeKey: `RECONCILIATION_MISMATCH:${difference.kind}:${difference.order}`, organizationId, targetType: 'PaymentOrder', targetId: difference.order, detail: { ...difference } }, now);
   }
+  // Sprint 5.11b (P18.7): las devoluciones de PAYCOMET frente a las de KORUM (la red contra un doble reembolso) y los repartos frente a sus asientos. La consulta
+  // de devoluciones depende de una suposición sobre PAYCOMET (su código de operación, CONSULTAS §3, 27): si falla, abre su propia alerta y el resto de la
+  // conciliación sigue; la marca de hasta dónde se concilió no avanza, para que la siguiente ejecución vuelva a mirar estas devoluciones.
+  let refundCheck: Awaited<ReturnType<typeof checkRefunds>> | null = null;
+  try {
+    refundCheck = await checkRefunds(db, provider, { from, now, graceMs: RECONCILIATION_GRACE_MS });
+  } catch (error) {
+    await logServerError('Conciliación de devoluciones: no se ha podido comparar con PAYCOMET', error instanceof Error ? error.message : String(error));
+    reportError(error, { job: 'PSP_RECONCILIATION', step: 'refunds' });
+    await raiseAlert(db, { type: 'RECONCILIATION_MISMATCH', severity: 'CRITICAL', dedupeKey: `RECONCILIATION_MISMATCH:REFUNDS_UNCHECKED:${now.toISOString().slice(0, 10)}`, detail: { kind: 'REFUNDS_UNCHECKED', from: from.toISOString() } }, now);
+  }
+  const splitProblems = await checkSplits(db, { from, now });
   const ledgerProblems = await checkLedger(db, now);
   const chargebacks = await flagUnconfirmedChargebacks(db, now);
   // Antes de buscar los atascados: el contracargo de un pago de deuda que ya no espera la devolución de lo que sobró se vuelve a procesar (Sprint 5.20c3c, N67).
@@ -210,10 +223,10 @@ export const pspReconciliationHandler: JobHandler = async ({ db, now, deps, dead
   // Sprint 5.20a3: avisos de PAYCOMET atascados más de un día (N39) y el aviso de riesgo de cada entidad (R-35).
   const stuckNotices = await flagStuckNotices(db, now);
   const riskAlerts = await checkEntityRiskRates(db, now);
-  await db.platformSetting.upsert({ where: { key: LAST_RECONCILED_KEY }, create: { key: LAST_RECONCILED_KEY, valueJson: now.toISOString() }, update: { valueJson: now.toISOString() } });
+  if (refundCheck) await db.platformSetting.upsert({ where: { key: LAST_RECONCILED_KEY }, create: { key: LAST_RECONCILED_KEY, valueJson: now.toISOString() }, update: { valueJson: now.toISOString() } });
   return {
     processed: psp.length,
     hasMore: false,
-    detail: { differences: differences.length, ledgerProblems, chargebacks, replayedChargebacks: replayedChargebacks.replayed, stuckNotices, riskAlerts, ...(audit ? { auditSealed: audit.sealed, auditVerified: audit.verified, auditProblems: audit.problems, auditNewProblems: audit.newProblems, auditHeadSeq: audit.headSeq } : { auditFailed: 1 }) }
+    detail: { differences: differences.length, ...(refundCheck ? { refunds: refundCheck.refunds, refundDifferences: refundCheck.differences.length } : { refundsFailed: 1 }), splitProblems, ledgerProblems, chargebacks, replayedChargebacks: replayedChargebacks.replayed, stuckNotices, riskAlerts, ...(audit ? { auditSealed: audit.sealed, auditVerified: audit.verified, auditProblems: audit.problems, auditNewProblems: audit.newProblems, auditHeadSeq: audit.headSeq } : { auditFailed: 1 }) }
   };
 };

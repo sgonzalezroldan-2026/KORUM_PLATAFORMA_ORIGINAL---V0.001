@@ -36,6 +36,23 @@ const systemAudit = (tx: Db, organizationId: string, action: string, targetType:
 const lockOrganization = (tx: Db, organizationId: string, now: Date) => tx.organization.updateMany({ where: { id: organizationId }, data: { updatedAt: now } });
 
 /**
+ * Bloquea todas las iniciativas de la entidad, por orden de `id`, sin cambiar su `updatedAt` (N80): escribe la fecha que ya tienen, y si otra transacción la
+ * cambió entre la lectura y el bloqueo, la condición ya no se cumple y se vuelve a leer esa fila.
+ */
+async function lockInitiativesInOrder(tx: Db, organizationId: string): Promise<void> {
+  const rows = await tx.initiative.findMany({ where: { organizationId }, select: { id: true }, orderBy: { id: 'asc' } });
+  for (const { id } of rows) {
+    for (let attempt = 0; ; attempt += 1) {
+      const current = await tx.initiative.findUnique({ where: { id }, select: { updatedAt: true } });
+      if (!current) break;
+      const { count } = await tx.initiative.updateMany({ where: { id, updatedAt: current.updatedAt }, data: { updatedAt: current.updatedAt } });
+      if (count === 1) break;
+      if (attempt >= 2) throw new Error(`No se ha podido bloquear la iniciativa ${id}: cambia sin parar`);
+    }
+  }
+}
+
+/**
  * Suspendida entera por algo que no es una deuda vencida. Suspendida solo por la deuda (decisión 207), sus liquidaciones siguen y lo que queda en marcha termina:
  * su baja puede quedar en «baja operativa» y avisarse (decisión 216). Abrir los 30 días o cerrarla sigue esperando a que no quede ninguna suspensión.
  */
@@ -125,6 +142,9 @@ export async function advanceEntityExits(db: Db, now: Date, limit: number, resul
       // Tampoco se limpia ni se cierra si en los 30 días ha nacido una deuda o se ha abierto un contracargo que se le puede reclamar (decisión 216), ni con dinero
       // que haya vuelto a entrar (un cobro tardío), que revisa el Super-Admin: espera, con el panel abierto.
       const blocked = async (tx: Db) => {
+        // Orden único de bloqueos (Sprint 5.11b, P18.7): sus iniciativas antes que la entidad, como la liquidación y la deuda por incumplimiento; el cierre las
+        // cambia todas después. Sin tocar su fecha (N80): una baja que espera no aplaza la purga de la portería.
+        await lockInitiativesInOrder(tx, exit.organizationId);
         await lockOrganization(tx, exit.organizationId, now);
         if (exit.origin === 'ENTITY' && (await hasEntityWideSuspension(tx, exit.organizationId))) return true;
         if (!exitBalanceIsClear(await loadExitBalance(tx, exit.organizationId, now))) return true;
@@ -237,11 +257,12 @@ export async function guardSuspendedFunds(db: Db, now: Date, limit: number, resu
       await guarded(result, async () => {
         try {
           await inTransaction(db, async (tx) => {
-            // Primero la entidad; después se comprueba, ya bloqueada, que la suspensión sigue activa (un levantamiento a la vez no acaba en una devolución, H4).
+            // Primero la campaña y después la entidad, como toda operación de dinero que bloquea las dos (Sprint 5.11b, P18 (10) (b)); ya con la entidad bloqueada se
+            // comprueba que la suspensión sigue activa (un levantamiento a la vez no acaba en una devolución, H4).
+            await tx.initiative.updateMany({ where: { id: initiative.id }, data: { ticketsHeld: { increment: 0 } } });
             await lockOrganization(tx, suspension.organizationId, now);
             const live = await tx.organizationSuspension.count({ where: { id: suspension.id, liftedAt: null } });
             if (live === 0) return;
-            await tx.initiative.updateMany({ where: { id: initiative.id }, data: { ticketsHeld: { increment: 0 } } });
             const stillPending = await tx.initiative.count({
               where: {
                 id: initiative.id,

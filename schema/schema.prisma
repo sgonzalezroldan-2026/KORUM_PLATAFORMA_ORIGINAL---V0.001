@@ -939,6 +939,7 @@ model User {
   serviceRequestsMade      KorumServiceRequest[]  @relation("KorumServiceRequestCreator")
   serviceRequestsWithdrawn KorumServiceRequest[]  @relation("KorumServiceRequestWithdrawer")
   debtFullDeductionOrgs    Organization[]         @relation("OrganizationDebtFullDeduction")
+  pendingUploads           PendingUpload[]
 
   @@index([gdprAnonymizedAt, lastActiveAt])
 }
@@ -1184,6 +1185,7 @@ model Organization {
   logoFile              FileAsset?                @relation("OrgLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
   bannerFile            FileAsset?                @relation("OrgBanner", fields: [bannerFileId], references: [id], onDelete: SetNull)
   files                 FileAsset[]               @relation("OrgFiles")
+  pendingUploads        PendingUpload[]
   members               OrganizationMember[]
   directMessages        PlatformDirectMessage[]
   categories            OrganizationCategory[]
@@ -2198,6 +2200,8 @@ model Contribution {
   refundedAt                 DateTime?
   /// Devolución pedida a Paycomet sin confirmar: mientras esté puesta no se vuelve a pedir, para no devolver dos veces.
   refundSendingAt            DateTime?
+  /// Veces que se ha pedido a Paycomet su devolución (Sprint 5.11b, QA-PAY16): un aviso de fallo solo libera la reserva del primer intento.
+  refundAttempts             Int                   @default(0)
   /// Por qué se aprobó su devolución entera (Sprint 5.20a3, decisión 177): el aviso de riesgo cuenta solo las que provoca la entidad o quien compra. `null` en las
   /// aprobadas antes de existir el campo.
   refundCause                RefundCause?
@@ -2884,6 +2888,29 @@ model FileAsset {
   @@index([organizationId, purpose])
 }
 
+/// Permiso de subida directa al almacén (Sprint 5.11b, P18.4): el navegador sube a la zona de espera del cubo privado y el servidor, al confirmar, reclama la fila
+/// (misma persona, entidad y uso, una vez y sin caducar), comprueba el fichero y lo guarda en su sitio. Solo guarda la extensión del nombre, nunca el nombre.
+/// La purga semanal borra las filas caducadas hace más de un día y lo que quede de ellas en el almacén.
+model PendingUpload {
+  id             String      @id
+  organizationId String
+  purpose        FilePurpose
+  uploadedById   String?
+  objectKey      String      @unique
+  mimeType       String
+  extension      String?
+  sizeBytes      Int
+  createdAt      DateTime    @default(now())
+  expiresAt      DateTime
+  consumedAt     DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  uploadedBy   User?        @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([uploadedById, createdAt])
+  @@index([expiresAt])
+}
+
 // -----------------------------------------------------------------------------
 // Operación: auditoría, webhooks, notificaciones y tareas programadas
 // -----------------------------------------------------------------------------
@@ -3142,6 +3169,8 @@ model PartialRefund {
   status         PartialRefundStatus @default(PENDING)
   /// Reserva antes de pedir la devolución a Paycomet: dos ejecuciones no devuelven dos veces.
   sendingAt      DateTime?
+  /// Veces que se ha pedido a PAYCOMET (Sprint 5.11b): un aviso de fallo solo libera la reserva del primer intento.
+  sendAttempts   Int                 @default(0)
   refundedAt     DateTime?
   /// Última revisión del Super-Admin de una retenida (Sprint 5.19c): cuándo y qué decidió (`RELEASED`: vuelve a pendiente y se envía; `CANCELLED`: anulada). Quién
   /// lo hizo y por qué, en la auditoría. La base solo deja salir de `ON_HOLD` con una revisión nueva.
@@ -3578,6 +3607,8 @@ model EntityDebtPayment {
   chargebackAt      DateTime?
   /// Reserva de la devolución de lo que sobra, antes de pedirla a PAYCOMET (como `Contribution.refundSendingAt`).
   refundSendingAt   DateTime?
+  /// Veces que se ha pedido a PAYCOMET esa devolución (Sprint 5.11b): un aviso de fallo solo libera la reserva del primer intento.
+  refundAttempts    Int                     @default(0)
   /// Lo que sobraba ya se devolvió. Con `excessCancelledAt` también puesto, la devolución ya estaba pedida al llegar el contracargo y PAYCOMET la hizo:
   /// salió dos veces y lo perdió KORUM.
   excessRefundedAt  DateTime?

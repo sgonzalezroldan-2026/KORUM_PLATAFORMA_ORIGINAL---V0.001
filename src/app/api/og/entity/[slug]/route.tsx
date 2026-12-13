@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { OG_CARD_BURST, rejectBurst } from '@/lib/burst-limit';
 import { getTranslations } from 'next-intl/server';
 import { KorumMarkSvg } from '@/components/brand/korum-mark-svg';
 import { isLocale } from '@/i18n/routing';
@@ -28,6 +29,9 @@ const plain = (text: string) => text.replace(/\p{Extended_Pictographic}/gu, '').
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  // Tope de ráfagas por IP (Sprint 5.11b, P18.6), como la tarjeta de una iniciativa.
+  const burst = rejectBurst(OG_CARD_BURST, request);
+  if (burst) return burst;
   // Solo las URL que publican las páginas (`ogEntityUrl`): un idioma o una versión inventados serían una variante nueva en la caché del borde y
   // obligarían a consultar la base y a dibujar otra vez (auditoría de seguridad del 5.5a, H4). Responden 404 sin consultar nada.
   const query = new URL(request.url).searchParams;

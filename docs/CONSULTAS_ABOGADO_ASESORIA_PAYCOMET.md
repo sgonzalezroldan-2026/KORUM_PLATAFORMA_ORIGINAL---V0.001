@@ -81,6 +81,11 @@ Además de las respuestas, necesitamos las **credenciales del entorno de pruebas
 6. ¿Se admiten devoluciones parciales de un pedido? ¿Devolver más de lo cobrado se rechaza siempre, también con reintentos tras un corte de conexión? (Desde el Sprint 5.14c las usamos: si una entidad cancela una venta de vales antes de liquidarla, o acorta su validez, devolvemos de cada compra la parte de los vales sin gastar; por ejemplo, 14,60 € de un cobro de 20,85 €. Hemos supuesto que se pide por `/v1/payments/{order}/refund` con el importe parcial, que la notificación trae ese importe y que el resto del cobro se puede seguir repartiendo a la entidad.)
 7. En una devolución, ¿qué dirección IP hay que enviar: la de la compra original o la de nuestro servidor?
 
+#### Conciliación de devoluciones y repartos
+
+27. Cada día comparamos nuestras devoluciones con las suyas, pedido a pedido, para descubrir una devolución hecha dos veces o una que no llegó a hacerse (Sprint 5.11b). Lo hacemos con `/v1/payments/search`, pidiendo solo las operaciones de devolución. Su documentación solo dice «1 - Authorization, 3 - Preauthorization, etc.»: **¿qué número de `operations` (y de `operationType` en la respuesta) corresponde a una devolución, también a una devolución parcial y a la de un Bizum?** Hemos supuesto el `2`, el mismo que trae el aviso de una devolución (`TransactionType`). Si fuera otro, la comprobación diaria daría por perdidas todas las devoluciones.
+28. ¿Hay alguna forma de consultar los repartos (*split transfer*) hechos en un periodo, con su pedido original, su importe y su identificador (`splitId`)? No hemos encontrado ninguna en la API. Hoy comprobamos los repartos solo contra nuestro propio libro mayor; si existe, compararemos también con lo que ustedes tienen.
+
 #### Alta de entidades
 
 8. ¿Quién hace la diligencia debida de cada entidad como cuenta destino, qué documentos piden y por qué canal? ¿Puede KORUM limitarse a remitirles los documentos sin conservarlos? `[L-041]`

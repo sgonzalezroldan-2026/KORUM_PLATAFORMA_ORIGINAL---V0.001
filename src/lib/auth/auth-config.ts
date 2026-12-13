@@ -6,6 +6,7 @@ import { emailOTP, magicLink, twoFactor } from 'better-auth/plugins';
 import { RETENTION } from '@/core/privacy/retention-policy';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { queueAuthEmail, type DispatchEmails } from './auth-emails';
+import { trustedIpHeaders } from '@/lib/trusted-ip';
 import { buildDatabaseHooks, buildIdentityProofHook, buildRateLimitStorage, buildSecondFactorGuard, localeFromContext } from './auth-hooks';
 
 /**
@@ -91,7 +92,8 @@ export function createKorumAuth(deps: KorumAuthDeps) {
     advanced: {
       cookiePrefix: 'korum',
       useSecureCookies: deps.production,
-      ipAddress: { ipAddressHeaders: ['x-forwarded-for', 'x-real-ip'] }
+      // La IP de confianza, la misma que el resto del código (Sprint 5.11b, P18.5): en Vercel, primero la cabecera que fija la plataforma.
+      ipAddress: { ipAddressHeaders: trustedIpHeaders() }
     },
     databaseHooks: buildDatabaseHooks(hookDeps),
     hooks: { before: buildSecondFactorGuard(hookDeps), after: buildIdentityProofHook(hookDeps, emailDeps) },

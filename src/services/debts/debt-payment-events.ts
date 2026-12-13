@@ -188,11 +188,12 @@ export async function chargebackRefundNotMadeInTx(tx: Db, paymentId: number): Pr
 
 /**
  * PAYCOMET no pudo hacer la devolución de lo que sobraba: se puede volver a pedir (si el pago sigue cobrado; tras un contracargo, ya no). Como en los cobros
- * (`clearRefundClaimInTx`), solo libera una reserva hecha antes del rechazo: un aviso atrasado de un intento anterior no suelta la petición que está en curso.
+ * (`clearRefundClaimInTx`), solo libera una reserva hecha antes del rechazo, y solo la del primer intento (Sprint 5.11b): un aviso atrasado de un intento anterior no suelta la petición
+ * que está en curso.
  */
 async function clearDebtPaymentRefundClaimInTx(tx: Db, order: string, occurredAt: Date | null): Promise<void> {
   if (!occurredAt) return;
-  const { count } = await tx.entityDebtPayment.updateMany({ where: { paycometOrder: order, excessRefundedAt: null, refundSendingAt: { lte: refundClaimReleasableUntil(occurredAt) } }, data: { refundSendingAt: null } });
+  const { count } = await tx.entityDebtPayment.updateMany({ where: { paycometOrder: order, excessRefundedAt: null, refundSendingAt: { lte: refundClaimReleasableUntil(occurredAt) }, refundAttempts: { lte: 1 } }, data: { refundSendingAt: null } });
   if (count === 0) return;
   const payment = await tx.entityDebtPayment.findUniqueOrThrow({ where: { paycometOrder: order }, select: { id: true, status: true } });
   if (payment.status === 'CHARGEBACK') await chargebackRefundNotMadeInTx(tx, payment.id);

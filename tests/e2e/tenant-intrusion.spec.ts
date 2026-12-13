@@ -280,6 +280,15 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
         expect.soft([ownWithTheirs.status(), await ownWithTheirs.text()], attempt.route).toEqual([ownWithMissing.status(), await ownWithMissing.text()]);
         clean(await ownWithTheirs.text(), attempt.route);
       }
+      // Sprint 5.11b: el permiso de la subida directa al almacén, con la entidad de B, con una campaña de B y con una que no existe.
+      const grant = (slug: string, initiativeId: number) => page.request.post('/api/panel/subida', { headers: sameSite, data: { orgSlug: slug, purpose: 'PROVIDER_INVOICE', initiativeId, sizeBytes: 1024, mimeType: 'application/pdf', fileName: 'factura.pdf' } });
+      const grantTheirs = await grant(victimEntity.slug, victim.payoutCampaignId);
+      expect.soft(grantTheirs.status(), '/api/panel/subida con la entidad B').toBe(403);
+      clean(await grantTheirs.text(), '/api/panel/subida');
+      const grantOwnWithTheirs = await grant(attacker.slug, victim.payoutCampaignId);
+      const grantOwnWithMissing = await grant(attacker.slug, none.campaignId);
+      expect.soft(grantOwnWithTheirs.status(), '/api/panel/subida con la entidad propia y una campaña de B').toBe(404);
+      expect.soft([grantOwnWithTheirs.status(), await grantOwnWithTheirs.text()], '/api/panel/subida').toEqual([grantOwnWithMissing.status(), await grantOwnWithMissing.text()]);
     });
 
     if (PRODUCTION_BUILD) {

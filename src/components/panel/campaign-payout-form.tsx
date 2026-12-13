@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
 import { requestPayoutAction, type PayoutActionResult } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/liquidaciones/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
+import { uploadDirect } from '@/lib/direct-upload-client';
 import type { ReadyInitiativeView } from '@/services/panel/campaign-payouts-data';
 import { useApprovalsNotice } from './approvals-notice';
 
@@ -80,10 +81,16 @@ export function CampaignPayoutForm({ orgSlug, initiative, beneficiaryName, organ
     }
     setUploading(true);
     try {
+      // El fichero va directo al almacén (Sprint 5.11b): aquí solo viaja el identificador de la subida, así que uno de hasta 10 MB cabe.
+      const uploaded = await uploadDirect({ orgSlug, purpose: 'PROVIDER_INVOICE', initiativeId: initiative.id, file });
+      if (!uploaded.ok) {
+        setErrors((previous) => ({ ...previous, invoice: tErrors.has(uploaded.error) ? tErrors(uploaded.error) : tErrors('failed') }));
+        return;
+      }
       const body = new FormData();
       body.set('orgSlug', orgSlug);
       body.set('initiativeId', String(initiative.id));
-      body.set('file', file);
+      body.set('uploadId', uploaded.uploadId);
       const response = await fetch('/api/panel/liquidaciones/factura', { method: 'POST', body });
       const result = (await response.json()) as { ok: boolean; fileId?: string; error?: string };
       if (result.ok && result.fileId) setInvoice({ fileId: result.fileId, name: file.name });

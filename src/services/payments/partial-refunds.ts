@@ -183,7 +183,7 @@ export async function executePartialRefund(db: Db, provider: PaymentProvider, co
   if (refund.status === 'REFUNDED') return { refunded: false, outcome: 'ALREADY_REFUNDED' };
   const { paycometOrder, paycometAuthCode } = refund.contribution;
   if (!paycometOrder || !paycometAuthCode) throw new RefundNotAllowedError(contributionId, 'no tiene el cobro original');
-  const claim = await db.partialRefund.updateMany({ where: { contributionId, status: 'PENDING', sendingAt: null }, data: { sendingAt: now } });
+  const claim = await db.partialRefund.updateMany({ where: { contributionId, status: 'PENDING', sendingAt: null }, data: { sendingAt: now, sendAttempts: { increment: 1 } } });
   if (claim.count === 0) return { refunded: false, outcome: 'IN_PROGRESS' };
 
   const audit = (action: string, code: string) =>
@@ -256,8 +256,8 @@ export async function holdPartialRefundForReview(db: Db, contributionId: number,
   });
 }
 
-/** Paycomet confirma que una devolución parcial falló: se puede volver a pedir (solo si el fallo es posterior a la reserva). */
+/** Paycomet confirma que una devolución parcial falló: se puede volver a pedir (solo si el fallo es posterior a la reserva y la reserva es del primer intento, Sprint 5.11b). */
 export async function clearPartialRefundClaimInTx(tx: Db, order: string, occurredAt: Date | null): Promise<void> {
   if (!occurredAt) return;
-  await tx.partialRefund.updateMany({ where: { contribution: { paycometOrder: order }, status: { in: ['PENDING', 'ON_HOLD'] }, sendingAt: { lte: refundClaimReleasableUntil(occurredAt) } }, data: { sendingAt: null } });
+  await tx.partialRefund.updateMany({ where: { contribution: { paycometOrder: order }, status: { in: ['PENDING', 'ON_HOLD'] }, sendingAt: { lte: refundClaimReleasableUntil(occurredAt) }, sendAttempts: { lte: 1 } }, data: { sendingAt: null } });
 }

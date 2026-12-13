@@ -10,6 +10,7 @@ import {
   type NotificationCheck,
   type PaymentProvider,
   type PspCharge,
+  type PspRefund,
   type RefundRequest,
   type RefundResult,
   type SplitTransferRequest,
@@ -41,6 +42,11 @@ export interface PaycometCredentials {
 const SEARCH_LIMIT = 10_000;
 const MAX_SEARCH_AMOUNT_CENTS = 100_000_000;
 const OPERATION_AUTHORIZATION = 1;
+/**
+ * Devolución en la consulta de operaciones (Sprint 5.11b). Suposición: el mismo número que el `TransactionType` de sus avisos de devolución (2); la especificación
+ * de su API solo enumera «1 - Authorization, 3 - Preauthorization, etc.». Se confirma en el sandbox (Sprint 6.1b); hasta entonces bloquea los cobros reales.
+ */
+const OPERATION_REFUND = 2;
 const STATE_CORRECT = 1;
 const SAFE_ORDER = /^[A-Za-z0-9_-]{1,70}$/;
 const paymentResponse = z.object({ order: z.coerce.string().optional(), authCode: z.coerce.string().nullish(), challengeUrl: z.url({ protocol: /^https$/ }).nullish() });
@@ -170,11 +176,22 @@ export class PaycometAdapter implements PaymentProvider {
    * `YmdHis`; se asume UTC, igual que `BankDateTime` de las notificaciones (suposición contra la documentación: confirmar en el sandbox).
    */
   async listCharges(range: { from: Date; to: Date }): Promise<PspCharge[]> {
+    const operations = await this.searchOperations(range, OPERATION_AUTHORIZATION);
+    return operations.map((operation) => ({ order: operation.order, amountCents: operation.amount, authCode: operation.authCode ?? null, occurredAt: parsePaycometDate(operation.timestamp) }));
+  }
+
+  /** Devoluciones hechas (la misma consulta, operación de devolución con resultado correcto), una por devolución: un pedido puede tener varias. */
+  async listRefunds(range: { from: Date; to: Date }): Promise<PspRefund[]> {
+    const operations = await this.searchOperations(range, OPERATION_REFUND);
+    return operations.map((operation) => ({ order: operation.order, amountCents: operation.amount, occurredAt: parsePaycometDate(operation.timestamp) }));
+  }
+
+  private async searchOperations(range: { from: Date; to: Date }, operationType: number) {
     const body = await this.post('/v1/payments/search', {
       terminal: this.terminal,
       sortType: 1,
       sortOrder: 'ASC',
-      operations: [OPERATION_AUTHORIZATION],
+      operations: [operationType],
       minAmount: 0,
       maxAmount: MAX_SEARCH_AMOUNT_CENTS,
       state: STATE_CORRECT,
@@ -185,9 +202,7 @@ export class PaycometAdapter implements PaymentProvider {
     });
     const { operations } = this.parse(searchResponse, body, 'consulta de operaciones');
     if (operations.length >= SEARCH_LIMIT) throw new PaymentProviderError('La consulta de Paycomet alcanzó su límite de resultados: la lista puede estar incompleta', 'SEARCH_TRUNCATED');
-    return operations
-      .filter((operation) => operation.operationType === OPERATION_AUTHORIZATION && operation.state === STATE_CORRECT)
-      .map((operation) => ({ order: operation.order, amountCents: operation.amount, authCode: operation.authCode ?? null, occurredAt: parsePaycometDate(operation.timestamp) }));
+    return operations.filter((operation) => operation.operationType === operationType && operation.state === STATE_CORRECT);
   }
 
   /**

@@ -18,7 +18,7 @@ import { requirePanelAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
 import { loadKorumPaymentsPanel } from '@/services/korum-payments/korum-payments-view';
 import { loadCampaignPayouts, type ReadyInitiativeView } from '@/services/panel/campaign-payouts-data';
-import { MAX_INVOICE_BYTES } from '@/services/payouts/payout-invoice.service';
+import { DIRECT_UPLOAD_RULES } from '@/services/storage/direct-upload-rules';
 
 /**
  * Liquidaciones de las campañas conseguidas (Sprint 4.4a, prototipo `id="sch-sub-escrow"`, `closeAndPublishAchievedInitiative`): lo que hay en la hucha de
@@ -187,10 +187,10 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
                   declared={initiative.declared}
                   canAct={canAct}
                   blocked={blocked}
-                  editor={<CampaignPayoutForm orgSlug={organization.slug} initiative={initiative} beneficiaryName={view.beneficiaryName} organizationAccount={view.organizationAccount} maxInvoiceBytes={MAX_INVOICE_BYTES} />}
+                  editor={<CampaignPayoutForm orgSlug={organization.slug} initiative={initiative} beneficiaryName={view.beneficiaryName} organizationAccount={view.organizationAccount} maxInvoiceBytes={DIRECT_UPLOAD_RULES.PROVIDER_INVOICE.maxBytes} />}
                 />
               ) : canAct && !blocked ? (
-                <CampaignPayoutForm orgSlug={organization.slug} initiative={initiative} beneficiaryName={view.beneficiaryName} organizationAccount={view.organizationAccount} maxInvoiceBytes={MAX_INVOICE_BYTES} />
+                <CampaignPayoutForm orgSlug={organization.slug} initiative={initiative} beneficiaryName={view.beneficiaryName} organizationAccount={view.organizationAccount} maxInvoiceBytes={DIRECT_UPLOAD_RULES.PROVIDER_INVOICE.maxBytes} />
               ) : !canAct ? (
                 <p className="text-sm text-ink-soft">{t('readOnly')}</p>
               ) : null}

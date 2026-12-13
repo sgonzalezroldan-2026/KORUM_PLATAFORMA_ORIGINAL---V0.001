@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { StorageError, type StoragePutInput, type StorageProvider } from './storage-provider';
+import { StorageError, type SignedUpload, type StoragePutInput, type StorageProvider } from './storage-provider';
 
 /**
  * Almacén en memoria para desarrollo y pruebas: sin red y sin persistencia. Las URL firmadas llevan una caducidad que `resolveSignedUrl`
@@ -15,6 +15,7 @@ export class MemoryStorage implements StorageProvider {
   readonly name = 'memory';
   private readonly objects = new Map<string, StoredObject>();
   private readonly signed = new Map<string, { bucket: string; objectKey: string; expiresAt: number }>();
+  private readonly uploads = new Map<string, { bucket: string; objectKey: string; expiresAt: number }>();
 
   constructor(private readonly now: () => Date = () => new Date()) {}
 
@@ -41,6 +42,36 @@ export class MemoryStorage implements StorageProvider {
     const token = randomBytes(16).toString('hex');
     this.signed.set(token, { bucket, objectKey, expiresAt: this.now().getTime() + expiresInSeconds * 1000 });
     return `memory://signed/${MemoryStorage.id(bucket, objectKey)}?token=${token}`;
+  }
+
+  /**
+   * Subida directa (Sprint 5.11b): la URL apunta a la ruta `/api/files/staging` de la propia aplicación, que solo existe con este almacén. Vale dos horas,
+   * como la de Supabase, y una sola vez.
+   */
+  async createSignedUploadUrl(bucket: string, objectKey: string, contentType: string): Promise<SignedUpload> {
+    const token = randomBytes(16).toString('hex');
+    this.uploads.set(token, { bucket, objectKey, expiresAt: this.now().getTime() + 2 * 60 * 60 * 1000 });
+    return { url: `/api/files/staging?token=${token}`, headers: { 'Content-Type': contentType } };
+  }
+
+  /** Lo que haría el almacén con el `PUT` de una subida directa: lo guarda si el permiso existe, no ha caducado y no se ha usado. */
+  async acceptSignedUpload(token: string, body: Uint8Array, contentType: string): Promise<boolean> {
+    const grant = this.uploads.get(token);
+    if (!grant || grant.expiresAt <= this.now().getTime()) return false;
+    this.uploads.delete(token);
+    try {
+      await this.put({ bucket: grant.bucket, objectKey: grant.objectKey, body, contentType });
+    } catch {
+      return false;
+    }
+    return true;
+  }
+
+  async read(bucket: string, objectKey: string, maxBytes: number): Promise<Uint8Array | null> {
+    const object = this.objects.get(MemoryStorage.id(bucket, objectKey));
+    if (!object) return null;
+    if (object.body.length > maxBytes) throw new StorageError('El objeto pasa del tope', 'TOO_LARGE');
+    return new Uint8Array(object.body);
   }
 
   /** Lo que devolvería el almacén al abrir una URL firmada: el objeto, o `null` si el token no existe o ya caducó. */

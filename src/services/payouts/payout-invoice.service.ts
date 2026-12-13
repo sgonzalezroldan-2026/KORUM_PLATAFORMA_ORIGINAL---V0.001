@@ -15,7 +15,10 @@ import { authorizePayoutAction, reservePayoutAttempt } from './campaign-payout.s
  * los 30 días (I2). Los dos plazos, en la tabla de plazos §3.1 (`retention-policy.ts`).
  */
 
-/** 4 MB de fichero: el cuerpo de una función de Vercel no pasa de 4,5 MB (heredado del 4.2c). Para más, subida directa al almacén (6.1). */
+/**
+ * Tope del fichero que llega en el cuerpo de la petición: el de una función de Vercel no pasa de 4,5 MB (heredado del 4.2c). El formulario lo sube por la
+ * subida directa al almacén, hasta 10 MB (`FILE_RULES.PROVIDER_INVOICE`, Sprint 5.11b).
+ */
 export const MAX_INVOICE_BYTES = 4 * 1024 * 1024;
 
 export interface UploadInvoiceInput {

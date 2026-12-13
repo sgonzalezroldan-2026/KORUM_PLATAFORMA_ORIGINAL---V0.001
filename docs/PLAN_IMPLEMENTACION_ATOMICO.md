@@ -1224,12 +1224,21 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Skills:** `korum-quorum-antifraud`, `korum-escrow-payments`.
   - **Gate QA:** `QA-SEC15`, `QA-SEC16`.
 
-- [ ] **SPRINT 5.11b — Endurecimiento: subidas, límites, conciliación y concurrencia (P18):**
+- [x] **SPRINT 5.11b — Endurecimiento: subidas, límites, conciliación y concurrencia (P18):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** subida directa al almacén con URL firmada; IP de confianza y topes de peticiones preparados para la plataforma elegida (su comprobación con infraestructura real es del 6.1a); riesgo de doble reembolso revisado y conciliación ampliada a devoluciones y repartos; integración con `pg@9`; concurrencia validada con PostgreSQL real en las funciones que solo se habían revisado leyendo el código (el sorteo se retiró en el 5.12a; incluido el canje de vales).
   - **Skills:** `korum-escrow-payments`, `korum-quorum-antifraud`, `korum-qa-harness-gatekeeper`.
   - **Gate QA:** `QA-SEC17`, `QA-PAY16`.
+  - **Partido (decisión del promotor, 2026-12-13):** la guarda de que toda liquidación nazca esperando firmas (P18 (10) (a)) y N45 pasan al **Sprint 5.11c**.
+
+- [ ] **SPRINT 5.11c — Endurecimiento: liquidaciones que nacen aprobadas y columnas de quién hizo algo (P18 (10) (a), N45):**
+  - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian`.
+  - ⏱️ **Duración estimada:** 3–5 h.
+  - **Alcance:** las guardas de `EscrowPayout` y `ActivityFundPayout` en la base exigen que toda liquidación nazca esperando firmas (salvo la entrega automática y el cierre por deuda o por cargo, que ya tienen su marca), y se rehacen las pruebas que crean liquidaciones antiguas a un proveedor ya aprobadas o enviadas (P18 (10) (a)); inventario de las columnas `*ById` que guardan quién hizo algo, con su plazo en la tabla de plazos y su desvinculación en la purga, o su retirada si no se leen, y `gatewayCoveredAt`/`gatewayCoveredById` congelados tras pedir la liquidación (N45).
+  - **Añadido (2026-12-13, N141, observación del auditor financiero en el 5.11b):** un aviso de devolución fallida solo libera la reserva cuyo importe coincide (la gestión de Mi Hucha y el resto del cobro, por separado), con su prueba de integración.
+  - **Skills:** `korum-escrow-payments`, `korum-quorum-antifraud`, `korum-qa-harness-gatekeeper`.
+  - **Gate QA:** `QA-SEC17`, `QA-PAY16` (sus filas de este sprint).
 
 - [ ] **SPRINT 5.24a — Cambios pequeños: imágenes, soporte y textos (N19):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.

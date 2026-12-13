@@ -10,6 +10,7 @@ import {
   type NotificationCheck,
   type PaymentProvider,
   type PspCharge,
+  type PspRefund,
   type RefundRequest,
   type RefundResult,
   type SplitTransferRequest,
@@ -63,6 +64,8 @@ export class MockPaycometProvider implements PaymentProvider {
   /** Tarjetas cuyo borrado se ha pedido (`idUser`). */
   readonly deletedCards: number[] = [];
   private readonly charges = new Map<string, MockCharge>();
+  /** Devoluciones hechas, una por devolución (Sprint 5.11b): las que pide KORUM y las que una prueba da por hechas en el panel de PAYCOMET. */
+  private readonly refunds: PspRefund[] = [];
   private readonly now: () => Date;
   /**
    * `BankDateTime` de las notificaciones que no lo indican: la hora a la que se creó el simulador. Es fija, para que repetir un aviso sea el
@@ -84,6 +87,20 @@ export class MockPaycometProvider implements PaymentProvider {
   /** Quita un cobro del simulador, como si Paycomet no lo tuviera (pruebas de conciliación). */
   forgetCharge(order: string): void {
     this.charges.delete(order);
+  }
+
+  /** Da por hecha una devolución en el simulador, como si se hubiera hecho desde el panel de PAYCOMET (pruebas de conciliación). */
+  registerRefund(order: string, amountCents: number, refundedAt: Date = this.now()): void {
+    this.refunds.push({ order, amountCents, occurredAt: refundedAt });
+  }
+
+  /** Quita las devoluciones de un pedido, como si PAYCOMET no las tuviera (pruebas de conciliación). */
+  forgetRefunds(order: string): void {
+    for (let index = this.refunds.length - 1; index >= 0; index -= 1) if (this.refunds[index]!.order === order) this.refunds.splice(index, 1);
+  }
+
+  async listRefunds(range: { from: Date; to: Date }): Promise<PspRefund[]> {
+    return this.refunds.filter((refund) => refund.occurredAt >= range.from && refund.occurredAt <= range.to).map((refund) => ({ ...refund }));
   }
 
   async listCharges(range: { from: Date; to: Date }): Promise<PspCharge[]> {
@@ -127,6 +144,7 @@ export class MockPaycometProvider implements PaymentProvider {
       charge.refundedCents += request.amountCents;
     }
     this.calls.push({ operation: 'refund', order: request.order, amountCents: request.amountCents, authCode: request.authCode });
+    this.registerRefund(request.order, request.amountCents);
     return { authCode: stableCode('R', request.order) };
   }
 

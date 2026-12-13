@@ -35,6 +35,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'api.panel_medalla_denied',
     'api.panel_modelo182_denied',
     'api.panel_payout_invoice_denied',
+    'api.panel_direct_upload_denied',
     'api.panel_payout_invoice_open_denied',
     'api.panel_debt_receipt_denied',
     'api.panel_zero_balance_denied',

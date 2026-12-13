@@ -10,6 +10,7 @@ import { buildOutboxDeps } from '@/services/email/outbox-deps';
 import { loadInvoicingContext } from '@/services/invoicing/invoicing-context';
 import { dispatchOutbox } from '@/services/email/outbox-processor';
 import { handlePaymentWebhook, readBodyWithLimit } from '@/services/payments/paycomet-webhook.service';
+import { trustedClientIp } from '@/lib/trusted-ip';
 import { getPaymentProvider } from '@/services/payments/provider-factory';
 
 /**
@@ -34,8 +35,9 @@ export async function POST(request: Request): Promise<Response> {
 
   const env = getEnv();
   const db = getPrisma();
-  const forwardedFor = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  const attemptKey = `${WEBHOOK_INVALID_RULE.prefix}${hashIpSubnet(env.DATA_HMAC_SECRET, forwardedFor)}`;
+  // La IP de confianza, la misma en todo el código (Sprint 5.11b, P18.5): en Vercel, la cabecera que fija la plataforma.
+  const clientIp = trustedClientIp((name) => request.headers.get(name)) ?? undefined;
+  const attemptKey = `${WEBHOOK_INVALID_RULE.prefix}${hashIpSubnet(env.DATA_HMAC_SECRET, clientIp)}`;
   if (!(await reserveAttempt(db, attemptKey, WEBHOOK_INVALID_RULE))) return new Response(null, { status: 429 });
 
   const provider = await getPaymentProvider(db);

@@ -14,7 +14,7 @@ import { StuckNoticeReview } from './stuck-notice-review';
 import { isLocalRejection, VerifactuAlertActions, VerifactuAlertText } from './verifactu-alert';
 
 /** Tipos de descuadre que la conciliación puede registrar (`detailJson.kind`): cualquier otro valor no se pinta (no tiene texto). */
-const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH', 'CHARGEBACK_MISMATCH', 'REFUNDS_PAYABLE_MISMATCH', 'ENTITY_CHARGE_MISMATCH', 'BREACH_DEBT_MISMATCH', 'REVIEW_RETURN_MISMATCH']);
+const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH', 'CHARGEBACK_MISMATCH', 'REFUNDS_PAYABLE_MISMATCH', 'ENTITY_CHARGE_MISMATCH', 'BREACH_DEBT_MISMATCH', 'REVIEW_RETURN_MISMATCH', 'REFUND_MISSING_LOCALLY', 'REFUND_MISSING_AT_PSP', 'SPLIT_LEDGER_MISMATCH', 'PAYOUT_SPLITS_MISMATCH', 'REFUNDS_UNCHECKED']);
 const SEVERITY_STYLE = { CRITICAL: 'bg-red-100 text-red-950', WARNING: 'bg-amber-100 text-amber-950', INFO: 'bg-slate-100 text-slate-900' } as const;
 /** Las horas se ven en la hora de España: el servidor puede estar en UTC y una hora de diferencia en una alerta confunde. */
 const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;

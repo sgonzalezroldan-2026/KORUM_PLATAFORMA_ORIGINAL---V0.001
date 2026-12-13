@@ -281,8 +281,10 @@ describe('QA-SEC07 · reglas entre ajustes', () => {
     await save('facturacion', { 'invoicing.verifactuSending': 'OFF' }, { runtime: LIVE });
     await save('facturacion', { 'invoicing.verifactuSending': 'ON' }, { runtime: LIVE });
     const organization = await createOrganization(db);
+    // Una factura del entorno real solo para el bloqueo: su huella no tiene el formato oficial, así que la comprobación de la cadena no la recalcula (con una
+    // huella oficial inventada, `verifyInvoiceChain` la daba por mal calculada en otras suites que comparten la base, como pasó en el CI del 5.11a).
     await db.invoice.create({
-      data: { invoiceNumber: uniqueId('FAC-REAL'), organizationId: organization.id, issuerTaxId: 'B12345674', issuerName: 'KORUM Tecnología S.L.', recipientName: organization.name, concept: 'Liquidación', baseAmountCents: 372, taxAmountCents: 78, totalAmountCents: 450, verifactuHash: 'A'.repeat(48) + Date.now().toString(16).toUpperCase().padStart(16, '0'), verifactuEnvironment: 'PRODUCTION', verifactuQrUrl: 'https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR', verifactuStatus: 'ACCEPTED' }
+      data: { invoiceNumber: uniqueId('FAC-REAL'), organizationId: organization.id, issuerTaxId: 'B12345674', issuerName: 'KORUM Tecnología S.L.', recipientName: organization.name, concept: 'Liquidación', baseAmountCents: 372, taxAmountCents: 78, totalAmountCents: 450, verifactuHash: uniqueId('huella-de-prueba'), verifactuEnvironment: 'PRODUCTION', verifactuQrUrl: 'https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR', verifactuStatus: 'ACCEPTED' }
     });
     const off = await rejection(save('facturacion', { 'invoicing.verifactuSending': 'OFF' }, { runtime: LIVE }));
     expect(off.reason).toBe('VERIFACTU_CANNOT_TURN_OFF');

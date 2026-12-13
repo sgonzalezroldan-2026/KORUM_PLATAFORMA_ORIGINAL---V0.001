@@ -65,13 +65,14 @@ export const FILE_RULES: Record<FilePurpose, FileRule> = {
   ORG_BANNER: { ...PUBLIC_RULE, maxBytes: 4 * MB },
   // 4 MB, como la portada: el cuerpo de una petición a Vercel no pasa de 4,5 MB (Sprint 4.4c).
   INITIATIVE_COVER: { ...PUBLIC_RULE, maxBytes: 4 * MB },
-  // 4 MB, como el KYB: el cuerpo de una petición a una función de Vercel no pasa de 4,5 MB (heredado del 4.2c, Sprint 4.4a). La subida directa al almacén es del 6.1.
+  // 4 MB la foto ya reducida a 1.600 px (la que se publica). El original llega por la subida directa al almacén, hasta 8 MB (Sprint 5.11b, `direct-upload-rules.ts`).
   INITIATIVE_BEFORE: { ...PUBLIC_RULE, maxBytes: 4 * MB },
   INITIATIVE_AFTER: { ...PUBLIC_RULE, maxBytes: 4 * MB },
   SPONSOR_LOGO: { ...PUBLIC_RULE, maxBytes: 2 * MB },
   // 4 MB: el cuerpo de una petición a una función de Vercel no puede pasar de 4,5 MB (auditoría del 4.2c); un PDF escaneado se comprime antes.
   KYB_DOCUMENT: { visibility: 'PRIVATE', types: ['application/pdf', ...IMAGES], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
-  PROVIDER_INVOICE: { visibility: 'PRIVATE', types: ['application/pdf', ...IMAGES], maxBytes: 4 * MB, retentionRequired: true, readRoles: SIGNERS },
+  // 10 MB: llega por la subida directa al almacén, que no pasa por el cuerpo de una función de Vercel (Sprint 5.11b, P18.4).
+  PROVIDER_INVOICE: { visibility: 'PRIVATE', types: ['application/pdf', ...IMAGES], maxBytes: 10 * MB, retentionRequired: true, readRoles: SIGNERS },
   KORUM_INVOICE_PDF: { visibility: 'PRIVATE', types: ['application/pdf'], maxBytes: 5 * MB, retentionRequired: true, readRoles: SIGNERS },
   // Sprint 5.18a3 (decisión 140): justificante opcional del destino de una campaña al 0 % (presupuesto, reserva o carta de la ONG). Privado: quienes firman y el
   // Super-Admin. Sin enviar a revisión, la purga lo borra a los 30 días; enviado, se guarda como el expediente de la campaña.

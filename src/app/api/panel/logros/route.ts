@@ -6,6 +6,7 @@ import { getPrisma } from '@/lib/prisma';
 import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { recordAudit, ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { AchievementPhotoRejectedError, MAX_UPLOAD_BYTES, publishAchievementPhoto, saveThanksMessage } from '@/services/storage/achievement-photos.service';
+import { DirectUploadError, takeDirectUpload } from '@/services/storage/direct-upload.service';
 import { FileRejectedError } from '@/services/storage/file-asset.service';
 import { getStorageProvider } from '@/services/storage/provider-factory';
 
@@ -14,7 +15,12 @@ import { getStorageProvider } from '@/services/storage/provider-factory';
  * subir el límite sería para toda la aplicación. Quien llama sale de la sesión (membresía `DIRECTOR` o `COSIGNER` con el segundo factor); la
  * entidad, de su `orgSlug`; nada de eso se acepta como identificador de confianza. Se comprueba que la petición viene de la propia web (cabecera
  * `Origin`) y se corta por tamaño antes de leer el cuerpo: las cuentas de las entidades son un objetivo de ataque como las demás.
+ *
+ * Desde el Sprint 5.11b (P18.4) la foto llega por la subida directa al almacén (`/api/panel/subida`): el formulario envía el identificador del permiso
+ * (`uploadId`) y no el fichero, así que una foto de hasta 8 MB no pasa por el cuerpo de esta petición. Sigue admitiendo el fichero en el cuerpo, hasta 4 MB.
  */
+
+const uploadIdSchema = z.string().uuid();
 
 const fields = z.object({
   intent: z.enum(['photo', 'thanks']),
@@ -71,16 +77,26 @@ export async function POST(request: Request) {
     }
     const slot = form.get('slot');
     const file = form.get('file');
-    if ((slot !== 'BEFORE' && slot !== 'AFTER') || !(file instanceof File) || file.size === 0) return json({ ok: false, error: 'INVALID_INPUT' }, 400);
-    if (file.size > MAX_UPLOAD_BYTES) return json({ ok: false, error: 'TOO_LARGE' }, 413);
-    const result = await publishAchievementPhoto(db, getStorageProvider(), actor, {
+    const uploadId = form.get('uploadId');
+    if (slot !== 'BEFORE' && slot !== 'AFTER') return json({ ok: false, error: 'INVALID_INPUT' }, 400);
+    const direct = uploadIdSchema.safeParse(uploadId).data ?? null;
+    if (!direct && (!(file instanceof File) || file.size === 0)) return json({ ok: false, error: 'INVALID_INPUT' }, 400);
+    if (!direct && file instanceof File && file.size > MAX_UPLOAD_BYTES) return json({ ok: false, error: 'TOO_LARGE' }, 413);
+    // La casilla de los menores se mira antes de reclamar la subida: sin ella no se gasta el permiso (el servicio la vuelve a exigir).
+    const noIdentifiableMinors = form.get('noMinors') === 'on';
+    if (!noIdentifiableMinors) return json({ ok: false, error: 'CONFIRMATION_REQUIRED' }, 422);
+    const storage = getStorageProvider();
+    const photo = direct
+      ? await takeDirectUpload(db, storage, actor, { uploadId: direct, organizationId, purposes: [slot === 'BEFORE' ? 'INITIATIVE_BEFORE' : 'INITIATIVE_AFTER'] })
+      : { bytes: new Uint8Array(await (file as File).arrayBuffer()), declaredMimeType: (file as File).type, fileName: (file as File).name };
+    const result = await publishAchievementPhoto(db, storage, actor, {
       organizationId,
       initiativeId: parsed.data.initiativeId,
       slot,
-      bytes: new Uint8Array(await file.arrayBuffer()),
-      declaredMimeType: file.type,
-      fileName: file.name,
-      noIdentifiableMinors: form.get('noMinors') === 'on'
+      bytes: photo.bytes,
+      declaredMimeType: photo.declaredMimeType,
+      fileName: photo.fileName,
+      noIdentifiableMinors
     });
     revalidateAchievements(parsed.data.orgSlug);
     return json({ ok: true, fileId: result.fileId }, 200);
@@ -89,6 +105,7 @@ export async function POST(request: Request) {
     if (error instanceof ResourceNotFoundError) return json({ ok: false, error: 'NOT_FOUND' }, 404);
     if (error instanceof AchievementPhotoRejectedError) return json({ ok: false, error: error.reason }, 422);
     if (error instanceof FileRejectedError) return json({ ok: false, error: `FILE_${error.reason}` }, 422);
+    if (error instanceof DirectUploadError) return json({ ok: false, error: `UPLOAD_${error.reason}` }, 422);
     throw error;
   }
 }

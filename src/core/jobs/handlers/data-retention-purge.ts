@@ -30,6 +30,7 @@ import {
 } from '@/core/privacy/retention-cleanup';
 import { purgeInvoiceRecipients, purgeSponsorBilling, purgeSponsorContacts } from '@/core/privacy/retention-sponsors';
 import { unlinkExpiredAuditRows, unlinkExpiredContributions, unlinkExpiredHandovers, unlinkExpiredPollCreators, unlinkOldSecurityTraces } from '@/core/privacy/retention-unlink';
+import { purgeStaleDirectUploads } from '@/services/storage/direct-upload.service';
 import type { JobHandler } from '../job-types';
 
 const MAX_CONSENT_ROUNDS = 50;
@@ -134,6 +135,12 @@ export const dataRetentionPurgeHandler: JobHandler = async ({ db, now, batchSize
     },
     false
   );
+  // Lo que quedó en la zona de espera de la subida directa (Sprint 5.11b): permisos caducados hace más de un día, usados o no, y su objeto.
+  await step('stagedUploads', async () => {
+    const result = await purgeStaleDirectUploads(db, deps.storageProvider, now, batchSize);
+    detail.stagedUploadsFailed = result.failed;
+    return result.deleted;
+  });
   await step(
     'filesDeleted',
     async () => {

@@ -27,7 +27,16 @@ type Sent = { ticketCode: string; rectification: boolean };
 export function SupportForm({ orgSlug, loginHref }: { orgSlug: string; loginHref: string }) {
   const t = useTranslations('portal.help.support');
   const locale = useLocale() as Locale;
-  const { data, isPending: loadingSession } = authClient.useSession();
+  const { data, isPending, error: sessionError, refetch } = authClient.useSession();
+  // Con muchas familias detrás de la misma IP, la consulta de la sesión puede llegar al tope por minuto (`429`, Sprint 5.11b): eso no es «sin sesión», así que
+  // se sigue esperando y se vuelve a preguntar en unos segundos, en lugar de pedir que entre a quien ya ha entrado.
+  const throttled = !data && sessionError?.status === 429;
+  const loadingSession = isPending || throttled;
+  useEffect(() => {
+    if (!throttled) return;
+    const timer = setTimeout(() => void refetch(), 5_000);
+    return () => clearTimeout(timer);
+  }, [throttled, refetch]);
   const email = data?.user.email ?? '';
   const reauth = useReauth(email);
   const ids = { topic: useId(), subject: useId(), message: useId(), hint: useId(), counter: useId(), limits: useId(), routing: useId(), error: useId() };

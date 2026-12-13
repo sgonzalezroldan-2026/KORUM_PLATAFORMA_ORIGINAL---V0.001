@@ -33,7 +33,10 @@ const STAFF = ['DIRECTOR', 'COSIGNER'] as const;
 /** Una iniciativa en preparación, vencida o reembolsada no tiene logro que enseñar. */
 const PHOTO_STATUSES = ['FUNDRAISING', 'GOAL_REACHED', 'CLOSED'] as const;
 export const THANKS_MESSAGE_MAX = 400;
-/** Las funciones serverless de Vercel admiten 4,5 MB de cuerpo: la foto se limita a 4 MB y el resto del formulario cabe en el margen. */
+/**
+ * Tope de la foto que llega en el cuerpo de la petición: las funciones de Vercel admiten 4,5 MB y el resto del formulario cabe en el margen. El formulario la
+ * sube por la subida directa al almacén, con el original hasta 8 MB (`DIRECT_UPLOAD_RULES`, Sprint 5.11b).
+ */
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export interface PublishPhotoInput {

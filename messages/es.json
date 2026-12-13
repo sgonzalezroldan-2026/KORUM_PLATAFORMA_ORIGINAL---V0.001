@@ -3185,7 +3185,11 @@
         "FILE_MIME_MISMATCH": "El archivo no es la foto que parece. Probad con otra.",
         "FILE_EXTENSION_MISMATCH": "El nombre del archivo no corresponde a su tipo. Probad con otra foto.",
         "FILE_TOO_LARGE": "La foto pesa demasiado. Reduce su tamaño e inténtalo de nuevo.",
-        "generic": "No hemos podido guardarlo. Probad de nuevo en unos segundos."
+        "generic": "No hemos podido guardarlo. Probad de nuevo en unos segundos.",
+        "UPLOAD_FAILED": "No hemos podido subir la foto. Comprobad la conexión y probad de nuevo.",
+        "UPLOAD_NOT_FOUND": "La subida caducó o ya se usó. Volved a elegir la foto.",
+        "UPLOAD_MISSING": "La foto no llegó a subirse. Volved a elegirla.",
+        "RATE_LIMITED": "Habéis subido muchas fotos seguidas. Esperad unos minutos."
       },
       "required": "obligatorio",
       "statusVisible": "Visible para las familias",
@@ -5423,7 +5427,7 @@
         "TOO_LARGE": "El fichero pesa demasiado (máximo 4 MB). Comprimidlo o haced la foto con menos resolución.",
         "LENGTH_REQUIRED": "No hemos podido leer el fichero. Probad de nuevo.",
         "FILE_EMPTY": "El fichero está vacío.",
-        "FILE_TOO_LARGE": "El fichero pesa demasiado (máximo 4 MB). Comprimidlo o haced la foto con menos resolución.",
+        "FILE_TOO_LARGE": "El fichero pesa demasiado (máximo 10 MB). Comprimidlo o haced la foto con menos resolución.",
         "FILE_UNRECOGNIZED_TYPE": "No reconocemos el fichero. Subid un PDF o una foto (JPG, PNG o WEBP).",
         "FILE_TYPE_NOT_ALLOWED": "Subid un PDF o una foto (JPG, PNG o WEBP).",
         "FILE_MIME_MISMATCH": "El tipo del fichero no coincide con su contenido. Guardadlo de nuevo como PDF o JPG.",
@@ -5433,7 +5437,10 @@
         "ENTITY_SUSPENDED": "La entidad o la campaña están suspendidas: mientras dure no se liquida.",
         "REFUND_UNDER_REVIEW": "Lo no gastado de unos vales aún no se ha devuelto, o lo revisa KORUM. No tenéis que hacer nada: podréis liquidar cuando se resuelva.",
         "CHARGE_TAKES_ALL": "No queda nada que liquidar: las devoluciones que paga la entidad se llevan todo. La plataforma cerrará la venta sola.",
-        "DEBT_TAKES_ALL": "No queda nada que liquidar: lo que la entidad debe a KORUM se lo lleva todo. La plataforma cerrará la liquidación sola."
+        "DEBT_TAKES_ALL": "No queda nada que liquidar: lo que la entidad debe a KORUM se lo lleva todo. La plataforma cerrará la liquidación sola.",
+        "UPLOAD_FAILED": "No hemos podido subir el fichero. Comprobad la conexión y probad de nuevo.",
+        "UPLOAD_NOT_FOUND": "La subida caducó o ya se usó. Volved a elegir el fichero.",
+        "UPLOAD_MISSING": "El fichero no llegó a subirse. Volved a elegirlo."
       },
       "pending": {
         "title": "Liquidación {reference} · esperando las firmas",
@@ -6762,7 +6769,12 @@
         "REFUNDS_PAYABLE_MISMATCH": "Lo pendiente de devolver en el libro mayor no coincide con las devoluciones aprobadas y aún sin hacer",
         "ENTITY_CHARGE_MISMATCH": "Lo que debe la entidad por las devoluciones que provocó no coincide con sus cargos",
         "BREACH_DEBT_MISMATCH": "Lo que debe la entidad por las deudas por incumplimiento no coincide con esas deudas",
-        "REVIEW_RETURN_MISMATCH": "Lo que KORUM debe a la entidad tras revisar contracargos no coincide con sus revisiones"
+        "REVIEW_RETURN_MISMATCH": "Lo que KORUM debe a la entidad tras revisar contracargos no coincide con sus revisiones",
+        "REFUND_MISSING_LOCALLY": "Paycomet tiene una devolución que KORUM no tiene asentada (puede ser un reembolso hecho dos veces)",
+        "REFUND_MISSING_AT_PSP": "KORUM tiene asentada una devolución que Paycomet no tiene",
+        "REFUNDS_UNCHECKED": "No se han podido comparar las devoluciones con Paycomet: revisa la consulta y la conciliación lo volverá a intentar",
+        "SPLIT_LEDGER_MISMATCH": "Un reparto a la entidad no coincide con su asiento en el libro mayor",
+        "PAYOUT_SPLITS_MISMATCH": "Lo repartido de una liquidación enviada no coincide con lo que debía recibir la entidad"
       },
       "stuck": {
         "saving": "Guardando…",
@@ -11865,6 +11877,7 @@
         "panel_medalla_denied": "Descarga del kit de medallas denegada",
         "panel_modelo182_denied": "Descarga del Modelo 182 denegada",
         "panel_payout_invoice_denied": "Subida del justificante de una liquidación denegada",
+        "panel_direct_upload_denied": "Permiso para subir un fichero al almacén denegado",
         "panel_payout_invoice_open_denied": "Apertura del justificante de una liquidación denegada",
         "panel_sponsor_logo_denied": "Subida del logotipo de un comercio denegada",
         "panel_dossier_denied": "Descarga de un expediente en PDF denegada",

@@ -8,7 +8,8 @@ import { requirePanelAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
 import { achievementsPath } from '@/lib/seo/portal-routes';
 import { listAchievementWorkbench } from '@/repositories/achievements.repository';
-import { MAX_UPLOAD_BYTES, THANKS_MESSAGE_MAX } from '@/services/storage/achievement-photos.service';
+import { THANKS_MESSAGE_MAX } from '@/services/storage/achievement-photos.service';
+import { DIRECT_UPLOAD_RULES } from '@/services/storage/direct-upload-rules';
 
 /** Título propio de la pestaña (WCAG 2.4.2; antes heredaba el genérico de KORUM, auditoría de experiencia del 5.5a). */
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
@@ -50,7 +51,7 @@ export default async function AchievementsWorkbenchPage({ params }: { params: Pr
                 hasBefore={item.beforeFileId !== null}
                 hasAfter={item.afterFileId !== null}
                 thanksMessage={item.thanksMessage ?? ''}
-                maxBytes={MAX_UPLOAD_BYTES}
+                maxBytes={DIRECT_UPLOAD_RULES.INITIATIVE_BEFORE.maxBytes}
                 thanksMax={THANKS_MESSAGE_MAX}
                 visibleToFamilies={item.status === 'CLOSED'}
               />

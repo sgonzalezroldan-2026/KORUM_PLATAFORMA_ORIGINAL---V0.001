@@ -20,6 +20,70 @@
 
 ## Entradas
 
+### Sprint 5.11b — Endurecimiento: subidas, límites, conciliación y concurrencia (P18) · 2026-12-13 · terminado
+
+- **Inicio:** 2026-12-13 10:34 (hora de España). Estimada en la ficha: 4–6 h; freno al doble (12 h), a las 22:34 (Regla 04 §4, Puerta 5.5).
+- **Modelo y esfuerzo:** Claude Opus 5.5 · alto (el recomendado).
+- **Alcance leído al abrir:** P18 (4) subida directa con URL firmada, (5) IP de confianza, (6) topes de peticiones, (7) doble reembolso y conciliación de devoluciones y repartos, (9) `pg@9` y `relationLoadStrategy`, (10) concurrencia con PostgreSQL real, con sus dos añadidos del 5.19a2 (liquidación que nace aprobada y orden de bloqueos); N45 (columnas `*ById`), que el plan asigna al 5.11.
+- **Al abrir:** `pg@9` no está publicado (la última es la 8.23.1, 2026-12-13) y `relationLoadStrategy` sigue siendo una función en prueba de Prisma 7.10.1 (`relationJoins`).
+- **Decisión del promotor (2026-12-13, 10:55):** el sprint se parte. Este 5.11b hace P18 (4) a (7), (9) y (10) con el orden de bloqueos (QA-SEC17 y QA-PAY16); la guarda de que una liquidación nazca esperando firmas (P18 (10) (a)) y N45 pasan a un **Sprint 5.11c** nuevo, justo después.
+- **Construido (estado a las 11:40, antes de las puertas):**
+  - **(7) Doble reembolso:** contador de intentos en cada reserva de devolución (`Contribution.refundAttempts`, `EntityDebtPayment.refundAttempts`, `PartialRefund.sendAttempts`; migración `20270101090800_refund_attempts`); un aviso de devolución fallida solo libera la reserva del **primer** intento, además del margen de reloj de 2 minutos. Probado con el reloj de PAYCOMET 2 h por delante.
+  - **(7) Conciliación de devoluciones y repartos:** `PaymentProvider.listRefunds` (`/v1/payments/search` con la operación de devolución) y `reconcileRefunds` comparan cada día las devoluciones de PAYCOMET con las asentadas, pedido a pedido y por importe (alertas `REFUND_MISSING_LOCALLY`, que destapa una devolución hecha dos veces, y `REFUND_MISSING_AT_PSP`); los repartos hechos se comparan con su asiento y cada liquidación enviada con la suma de sus repartos (`SPLIT_LEDGER_MISMATCH`, `PAYOUT_SPLITS_MISMATCH`). **Suposición (bloquea los cobros reales, 6.1b):** la devolución es la operación `2` del buscador de PAYCOMET, como en sus avisos; PAYCOMET no ofrece listar repartos (CONSULTAS §3, preguntas 27 y 28).
+  - **(10) (b) Orden de bloqueos:** iniciativa → (deudas) → entidad en el cierre del envío de una liquidación, en la decisión sobre el dinero de una suspensión y en la devolución del día 78. Probado con dos conexiones reales (`lock-order-5-11b.spec.ts`): con el código anterior fallan las tres.
+  - **(10) Concurrencia:** `requestSignature` probado con tres peticiones a la vez; el resto ya tenía prueba con PostgreSQL real (`reserveTickets`, `checkInPass`, `openGateSession`, `issueInvoice`, `signIdea`, `completeSignature`, canje de vales).
+  - **(5) IP de confianza:** una sola lectura (`trustedClientIp`/`trustedIpHeaders`) en el pago, la renovación de comercios, el pago de deudas, el aviso de PAYCOMET y Better Auth; una prueba vigila que nadie más lea esas cabeceras.
+  - **(6) Topes de peticiones:** por IP y minuto en `/api/entities` (30), las dos tarjetas sociales (60) y `get-session` (300), en memoria de cada instancia; la regla del cortafuegos de la plataforma se activa en el 6.1a.
+  - **(4) Subida directa al almacén:** permiso (`/api/panel/subida`, tabla `PendingUpload`, migración `20270101090900_direct_uploads`), subida del navegador a la zona de espera del cubo privado y confirmación por la ruta de siempre con el identificador del permiso, que lo comprueba todo otra vez; fotos de un logro hasta 8 MB y justificante de una liquidación hasta 10 MB. Con el almacén en memoria sube a `/api/files/staging`. **Suposición (6.1a):** el adaptador de Supabase no se ha probado contra un proyecto real; el tope de tamaño del cubo se pone allí.
+  - **(9) `pg@9`:** no se puede adelantar. Medido con un simulador (`tests/integration/pg9-strict.mjs`, que lanza un error donde pg@8 avisa): 49 de 59 pruebas de `payments.spec.ts` fallarían, y en toda la integración las consultas a la vez sobre una conexión (5.211) son lecturas de las relaciones de una misma consulta que el cliente de Prisma 7 pide en paralelo, ninguna del código de KORUM. `@prisma/adapter-pg` 7.10.1 exige `pg` ^8: al registro con destino (pendiente de anotar).
+- **Puertas 1 y 2 (11:50–12:05):** invariantes, tipos y estilo en verde; unitarias en verde; integración completa en verde (98 archivos, 1.667 pruebas).
+- **Puerta 3, primera revisión (12:05–12:30):** `fintech-escrow-auditor` **RECHAZADO** con 1 GRAVE y 2 LEVE; `antifraud-legal-guardian` **RECHAZADO** con 1 LEVE; `/code-review xhigh` con 5 puntos importantes y 4 menores; `/security-review` sin vulnerabilidades. Corregido:
+  - **GRAVE (dinero):** la conciliación emparejaba una segunda devolución de hoy con el asiento de la primera, de días antes, y no avisaba de un doble reembolso. Ahora cada pedido con alguna devolución en la ventana se compara entero, con la historia de PAYCOMET desde 14 días antes de su asiento más antiguo (tope de 180 días): `ordersInScope`, `refundHistoryFrom` y `reconcileRefunds`. Con eso tampoco da una falsa alarma la devolución atascada que una persona resuelve días después (LEVE).
+  - **LEVE:** al partir la consulta en tramos, la devolución del segundo del corte se contaba dos veces (PAYCOMET busca por segundos): cada tramo se queda solo con lo suyo, al milisegundo.
+  - **/code-review:** la consulta de devoluciones queda aislada: si falla, alerta crítica `REFUNDS_UNCHECKED` (por día), el resto de la conciliación sigue y la marca de hasta dónde se concilió no avanza.
+  - **/code-review:** la deuda por incumplimiento bloqueaba la entidad antes que la iniciativa (al revés que la liquidación): ahora iniciativa → entidad, y el cierre de la tarea diaria bloquea todas las iniciativas de la entidad por orden antes que la entidad (`lockInitiativesInOrder`, sin cambiar su fecha), con su prueba en `lock-order-5-11b.spec.ts`.
+  - **LEVE (los dos revisores):** el borrado en Supabase da por borrado un 404 o un 400 con «404» en el cuerpo, como la lectura: la purga de los permisos sin usar ya no deja filas.
+  - **Menores:** `uploadId` y el token de la subida con Zod; el error del camino antiguo de 4 MB vuelve a decir 4 MB; la bitácora decía 120 consultas por minuto de la sesión (son 300); el formulario de soporte trata un 429 de la sesión como «cargando» y vuelve a preguntar a los 5 s.
+  - **Observación del financiero:** la semilla asienta el envío de cada liquidación de una vez (`seed:payout-{id}:split`) y la conciliación de repartos nueva habría dado falsas alarmas en la demostración. La conciliación acepta un único asiento que cubra toda la liquidación (`wholePayoutJournalsCover`), con su prueba sobre la semilla.
+- **Vuelta intermedia N.º 1 (12:50):** `fintech-escrow-auditor` **APROBADO** y `antifraud-legal-guardian` **APROBADO**, sin hallazgos. Repetido: Puerta 1 y unitarias completas; integración de las zonas tocadas (lock-order, salidas de entidad, deuda por incumplimiento, endurecimiento, subida directa, conciliación, semilla y sus vecinas) en verde.
+- **Puerta 4 (12:30–13:10):** E2E completa en modo CI sobre la compilación de producción, en verde (668 pasadas, 0 fallos, escritorio y móvil). Recorrido con MCP Playwright de `qa-e2e-verifier`: **APROBADO** con 1 LEVE. Foto de 6,7 MB y justificante PDF de 6 MB subidos por el camino nuevo en es, ca y en, a 1440 y 430 px; errores de tipo y de tamaño bien anunciados; accesibilidad ampliada (axe sin incidencias, teclado sin trampas, 320 px, zoom al 200 %, movimiento reducido y alto contraste) sin fallos. LEVE: en una carga nueva con la sesión en el tope (429) la cabecera decía «Iniciar sesión» hasta la siguiente navegación; ahora vuelve a preguntar a los 5 s (hasta 3 veces, una sola consulta para los dos enlaces), con su prueba unitaria.
+- **CI de los commits anteriores (Regla 04 §5.4, 13:00):** el CI del commit del 5.11a y el de Dependabot fallaron en la integración: `sponsor-moderation.spec.ts:215` encontraba en `verifyInvoiceChain` una factura «mal calculada» que no era suya. Causa: `console-settings.spec.ts` (Sprint 5.23) crea una factura del entorno real con una huella de formato oficial inventada, y las dos suites comparten la base; en local, el orden de los archivos lo ocultaba. Arreglo: esa factura de prueba lleva una huella sin el formato oficial, que la comprobación de la cadena no recalcula. El fallo del CI del 5.23 (unitarias) ya lo arregló el 5.11a.
+- **Pasada final N.º 1 (13:15):** Puerta 1 y unitarias completas en verde (3.019). **0 GRAVE, 4 LEVE.**
+  - Los dos `fintech-escrow-auditor` (cuentas y asientos; casos raros), **APROBADO** sin hallazgos.
+  - `antifraud-legal-guardian`, 4 LEVE, corregidos:
+    1. el tope de `/get-session` también con POST;
+    2. una IPv6 cuenta por su /64 (`burstSubject`);
+    3. el tope de 30 permisos de subida por hora, contado y anotado en una transacción con un candado por persona (35 peticiones a la vez: pasan 30);
+    4. reclamar el permiso de otra entidad deja `tenant.resource_outside_tenant` y el de otra persona de la misma entidad `tenant.access_denied` con `UPLOAD_NOT_OWNED`.
+  - Por su observación, la relación de `PendingUpload` con la entidad pasa a `Restrict`, como manda la cabecera del esquema (la migración es de este sprint), y DECISIONES §2.73 aclara que el permiso no guarda la campaña.
+  - Integración completa: 1.668 de 1.669; falló la prueba nueva de la semilla, que en la suite completa contaba repartos que otras pruebas dejan a propósito sin asiento. Ahora mira solo las entidades de la semilla.
+  - Observaciones al registro: N141 al 5.11c, N142 al 6.1a, N143 y N144 a la SESIÓN A1.
+  - Como solo hubo LEVE, no se abre otra pasada final: se repiten los niveles 1 y 2 y lo confirma el mismo auditor.
+- **Repetición tras los LEVE:**
+  - **Nivel 1:** typecheck, lint e invariantes en verde; unitarias completas, 3.021 de 3.021.
+  - **Nivel 2, integración del área:** direct-upload, seed, hardening, y console-settings con sponsor-moderation, que confirman el arreglo del CI. Las 114 pruebas en verde.
+  - **Nivel 2, E2E sobre una compilación nueva:** `tenant-intrusion`, `panel-payout-refund` y `full-lifecycle-journey`, 10 de 10.
+  - **Vuelta intermedia N.º 1 de `antifraud-legal-guardian`:** **APROBADO**, sin hallazgos ni observaciones nuevas.
+- **Pasadas finales:** 1, con 0 GRAVE y 4 LEVE, corregidos y confirmados.
+- **E2E completa de la pasada final:** 668 pasan, 46 omitidas y 0 fallos, en modo CI sobre la compilación de producción.
+- **Resultado de las 5 puertas:**
+  - Puerta 1, Puerta 2 y Puerta 3 (los tres auditores de la ficha, `/code-review xhigh` y `/security-review`): en verde.
+  - Puerta 4: E2E completa más el recorrido con MCP de `qa-e2e-verifier`, **APROBADO**.
+  - Puerta 5: sin nada abierto.
+- **Duración real:** de 10:34 a 14:06, unas **3 h 30 min**, por debajo de la estimación de 4–6 h.
+- **Consumo medido** (`node scripts/medir-consumo-sesion.mjs`, estimación a precio de la API): **92,71 $ en total**, con 4 resúmenes automáticos de la conversación.
+  - Sesión principal: 45,17 $ (49 %).
+  - Asesor: 4,97 $.
+  - `fintech-escrow-auditor`: 19,84 $ (3 lanzamientos).
+  - Revisión de código con `general-purpose` (`/code-review xhigh` y `/security-review`): 12,02 $ (2).
+  - `antifraud-legal-guardian`: 9,54 $ (2).
+  - `qa-e2e-verifier`: 1,14 $.
+- **Deuda anotada:**
+  - N141, al 5.11c: un aviso de devolución fallida libera la reserva solo por el pedido.
+  - N142, al 6.1a: falsas alarmas de la conciliación en modo simulador.
+  - N143 y N144, a la SESIÓN A1: retoques de la conciliación y caminos de bloqueo anteriores al sprint.
+- **Siguiente sprint:** **5.11c**, liquidaciones que nacen aprobadas y columnas de quién hizo algo (P18 (10) (a), N45 y N141). Claude Opus 5.5 · alto, 3–5 h.
+
 ### Sprint 5.11a — Endurecimiento: secretos, cola de emails y trazabilidad (P18) · 2026-12-12 · terminado
 
 - **Inicio:** 2026-12-12 22:27 (hora de España). Estimada en la ficha: 4–6 h; freno al doble (12 h), a las 10:27 del 2026-12-13 (Regla 04 §4, Puerta 5.5).

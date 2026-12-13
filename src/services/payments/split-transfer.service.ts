@@ -109,8 +109,10 @@ export async function executeApprovedPayout(db: Db, provider: PaymentProvider, p
     return { status: 'FAILED', doneCents };
   }
   await inTransaction(db, async (tx) => {
-    // Primero la fila de la entidad (Sprint 5.18a): el cierre cuenta la campaña para la medalla y cambia sus contadores y su beca. Así el orden es el de la decisión
-    // sobre el dinero de una entidad suspendida (entidad → iniciativa) y las dos operaciones nunca se esperan en cruz.
+    // Primero la iniciativa y después la entidad (Sprint 5.11b, P18 (10) (b)), el orden de toda operación de dinero que bloquea las dos: aprobar una liquidación de
+    // campaña o del Fondo, sus entregas automáticas y la decisión sobre el dinero de una entidad suspendida. El cierre cuenta la campaña para la medalla (Sprint 5.18a)
+    // y cambia los contadores y la beca de la entidad, así que la entidad también se bloquea, después; con el orden contrario, PostgreSQL abortaba una de las dos.
+    await tx.initiative.updateMany({ where: { id: payout.initiativeId }, data: { ticketsHeld: { increment: 0 } } });
     await tx.organization.updateMany({ where: { id: payout.organizationId }, data: { updatedAt: now } });
     // También desde FAILED: otra ejecución pudo marcarla así en el instante entre dos repartos.
     const { count } = await tx.escrowPayout.updateMany({ where: { id: payoutId, status: { in: ['PROCESSING', 'FAILED'] } }, data: { status: 'EXECUTED', executedAt: now, paycometTransferId: done[0]?.splitAuthCode ?? null } });

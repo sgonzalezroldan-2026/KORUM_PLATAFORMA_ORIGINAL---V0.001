@@ -1,6 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { trustedClientIp } from '@/lib/trusted-ip';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { getEnv } from '@/config/env';
@@ -29,7 +30,7 @@ import { getPaymentProvider, PaymentConfigurationError } from '@/services/paymen
 
 async function clientIp(): Promise<string | null> {
   const requestHeaders = await headers();
-  return requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() || requestHeaders.get('x-real-ip')?.trim() || null;
+  return trustedClientIp((name) => requestHeaders.get(name));
 }
 
 export async function startCheckoutAction(payload: unknown): Promise<CheckoutStart> {

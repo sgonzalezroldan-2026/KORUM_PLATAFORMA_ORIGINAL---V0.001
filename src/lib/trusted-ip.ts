@@ -21,3 +21,11 @@ export function trustedClientIp(read: (name: string) => string | null | undefine
   }
   return null;
 }
+
+/**
+ * Las cabeceras de la IP, en el orden de confianza, para quien las lee por su cuenta (Better Auth, Sprint 5.11b, P18.5): la misma regla que `trustedClientIp`.
+ * Better Auth valida que el valor sea una IP y, si no, sigue con la siguiente.
+ */
+export function trustedIpHeaders(options: { vercel?: boolean } = { vercel: process.env.VERCEL === '1' }): string[] {
+  return [...(options.vercel ? VERCEL_HEADERS : OTHER_HEADERS)];
+}

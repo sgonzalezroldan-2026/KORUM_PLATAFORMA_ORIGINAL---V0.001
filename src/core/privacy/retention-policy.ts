@@ -19,6 +19,8 @@ export const RETENTION = {
   rejectedWebhookDays: 90,
   /** §3.1: factura o proforma del proveedor subida y no adjuntada a ninguna liquidación: 30 días. */
   unattachedInvoiceDays: 30,
+  /** §3.9: fichero subido directamente al almacén y no confirmado, con su permiso (Sprint 5.11b): un día después de caducar el permiso. */
+  stagedUploadDaysAfterExpiry: 1,
   /** Justificante enviado de una campaña al 0 % (Sprint 5.18a3): tras el plazo de su revisión, o tras una aprobación que no se pudo publicar. */
   exemptEvidenceGraceDays: 30,
   /** §3.1: códigos de un solo uso para firmar (enlace y clave): 7 días después de usarse, caducar o anularse (limpieza diaria). */

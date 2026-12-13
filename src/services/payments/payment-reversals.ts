@@ -329,10 +329,12 @@ export async function settleRefundInTx(tx: Db, contributionId: number, occurredA
 /**
  * Paycomet confirma que una devolución falló: ya se puede volver a pedir. Solo si el fallo es posterior a la reserva, con 2 minutos de margen por si los dos relojes
  * no coinciden (N67): el aviso atrasado de un intento anterior no dice nada del intento en curso. Sin fecha, la reserva sigue y lo resuelve una persona.
+ * Y solo la del **primer** intento (Sprint 5.11b, P18.7): en un reintento, el aviso podría ser del intento anterior aunque su hora parezca posterior (un reloj de
+ * PAYCOMET adelantado), y soltar el que está en curso dejaría pedir una tercera devolución. Entonces la reserva se queda y la resuelve una persona (`REFUND_STUCK`).
  */
 export async function clearRefundClaimInTx(tx: Db, order: string, occurredAt: Date | null): Promise<void> {
   if (!occurredAt) return;
-  await tx.contribution.updateMany({ where: { paycometOrder: order, status: 'REFUND_PENDING', refundSendingAt: { lte: refundClaimReleasableUntil(occurredAt) } }, data: { refundSendingAt: null } });
+  await tx.contribution.updateMany({ where: { paycometOrder: order, status: 'REFUND_PENDING', refundSendingAt: { lte: refundClaimReleasableUntil(occurredAt) }, refundAttempts: { lte: 1 } }, data: { refundSendingAt: null } });
 }
 
 export type RefundOutcome = 'REFUNDED' | 'ALREADY_REFUNDED' | 'IN_PROGRESS' | 'REJECTED' | 'UNKNOWN';
@@ -353,7 +355,7 @@ export async function executePendingRefund(db: Db, provider: PaymentProvider, co
   if (contribution.status !== 'REFUND_PENDING') throw new RefundNotAllowedError(contributionId, `está en estado ${contribution.status}`);
   if (!contribution.paycometOrder || !contribution.paycometAuthCode) throw new RefundNotAllowedError(contributionId, 'no tiene el cobro original');
 
-  const claim = await db.contribution.updateMany({ where: { id: contributionId, status: 'REFUND_PENDING', refundSendingAt: null }, data: { refundSendingAt: now } });
+  const claim = await db.contribution.updateMany({ where: { id: contributionId, status: 'REFUND_PENDING', refundSendingAt: null }, data: { refundSendingAt: now, refundAttempts: { increment: 1 } } });
   if (claim.count === 0) return { refunded: false, outcome: 'IN_PROGRESS' };
   // Tras devolver la gestión de Mi Hucha (Sprint 5.15), solo se pide el resto del cobro.
   const amountCents = contribution.totalChargedCents - (await refundedPledgeFeeCents(db, contributionId));

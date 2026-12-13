@@ -98,6 +98,16 @@ export interface PspCharge {
   occurredAt: Date;
 }
 
+/**
+ * Una devolución hecha, tal y como la ve Paycomet, para la conciliación diaria (Sprint 5.11b, P18.7). Un pedido puede tener varias: la gestión de Mi Hucha y el
+ * resto del cobro, o lo no gastado de unos vales.
+ */
+export interface PspRefund {
+  order: string;
+  amountCents: number;
+  occurredAt: Date;
+}
+
 export type PaymentNotificationKind = 'PAYMENT_COMPLETED' | 'PAYMENT_FAILED' | 'REFUND_COMPLETED' | 'REFUND_FAILED' | 'CHARGEBACK' | 'IGNORED';
 
 /** Notificación de la entidad de pago, ya con su firma comprobada. */
@@ -132,6 +142,8 @@ export interface PaymentProvider {
   splitTransfer(request: SplitTransferRequest): Promise<SplitTransferResult>;
   /** Cobros confirmados con `occurredAt` en `[from, to]`. Lanza si el proveedor no puede devolverlos todos: una lista recortada falsearía la conciliación. */
   listCharges(range: { from: Date; to: Date }): Promise<PspCharge[]>;
+  /** Devoluciones hechas con `occurredAt` en `[from, to]`, una por devolución (sin juntarlas por pedido). Lanza igual si la lista podría estar recortada. */
+  listRefunds(range: { from: Date; to: Date }): Promise<PspRefund[]>;
   verifyNotification(rawBody: string, contentType: string | null): NotificationCheck;
 }
 

@@ -73,6 +73,31 @@ describe('AccountLink sin el cliente de Better Auth', () => {
       unmount();
     }
   });
+
+  it('Sprint 5.11b · con el tope de la sesión (429) en una carga nueva vuelve a preguntar a los 5 s, una vez para los dos enlaces, y pasa a «Mi cuenta»', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      pathname.mockReturnValue('/tope-de-sesion');
+      let calls = 0;
+      const fetchMock = vi.fn(async () => {
+        calls += 1;
+        return calls === 1 ? new Response('{}', { status: 429 }) : new Response(JSON.stringify({ session: { id: 's1' }, user: { id: 'u1' } }), { status: 200, headers: { 'content-type': 'application/json' } });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      renderWithIntl(
+        <>
+          <AccountLink className="a" />
+          <AccountLink className="b" />
+        </>
+      );
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      await vi.advanceTimersByTimeAsync(5_100);
+      await waitFor(() => expect(screen.getAllByTestId('header-account-link').map((link) => link.textContent)).toEqual(['Mi cuenta', 'Mi cuenta']));
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('ShareButton: el diálogo llega preparado', () => {

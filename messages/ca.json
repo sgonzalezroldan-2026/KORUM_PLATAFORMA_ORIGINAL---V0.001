@@ -3185,7 +3185,11 @@
         "FILE_MIME_MISMATCH": "L’arxiu no és la foto que sembla. Proveu amb una altra.",
         "FILE_EXTENSION_MISMATCH": "El nom de l’arxiu no correspon al seu tipus. Proveu amb una altra foto.",
         "FILE_TOO_LARGE": "La foto pesa massa. Redueix-ne la mida i torna-ho a provar.",
-        "generic": "No ho hem pogut guardar. Torneu-ho a provar d’aquí a uns segons."
+        "generic": "No ho hem pogut guardar. Torneu-ho a provar d’aquí a uns segons.",
+        "UPLOAD_FAILED": "No hem pogut pujar la foto. Comproveu la connexió i torneu-ho a provar.",
+        "UPLOAD_NOT_FOUND": "La pujada ha caducat o ja s’ha fet servir. Torneu a triar la foto.",
+        "UPLOAD_MISSING": "La foto no s’ha arribat a pujar. Torneu a triar-la.",
+        "RATE_LIMITED": "Heu pujat moltes fotos seguides. Espereu uns minuts."
       },
       "required": "obligatori",
       "statusVisible": "Visible per a les famílies",
@@ -5423,7 +5427,7 @@
         "TOO_LARGE": "El fitxer pesa massa (màxim 4 MB). Comprimeix-lo o fes la foto amb menys resolució.",
         "LENGTH_REQUIRED": "No hem pogut llegir el fitxer. Torna-ho a provar.",
         "FILE_EMPTY": "El fitxer és buit.",
-        "FILE_TOO_LARGE": "El fitxer pesa massa (màxim 4 MB). Comprimeix-lo o fes la foto amb menys resolució.",
+        "FILE_TOO_LARGE": "El fitxer pesa massa (màxim 10 MB). Comprimeix-lo o fes la foto amb menys resolució.",
         "FILE_UNRECOGNIZED_TYPE": "No reconeixem el fitxer. Puja un PDF o una foto (JPG, PNG o WEBP).",
         "FILE_TYPE_NOT_ALLOWED": "Puja un PDF o una foto (JPG, PNG o WEBP).",
         "FILE_MIME_MISMATCH": "El tipus del fitxer no coincideix amb el contingut. Torna’l a desar com a PDF o JPG.",
@@ -5433,7 +5437,10 @@
         "ENTITY_SUSPENDED": "L’entitat o la campanya estan suspeses: mentre duri no es liquida.",
         "REFUND_UNDER_REVIEW": "El que no s’ha gastat d’uns vals encara no s’ha retornat, o ho revisa KORUM. No heu de fer res: podreu liquidar quan es resolgui.",
         "CHARGE_TAKES_ALL": "No queda res per liquidar: les devolucions que paga l’entitat s’ho emporten tot. La plataforma tancarà la venda sola.",
-        "DEBT_TAKES_ALL": "No queda res per liquidar: el que l’entitat deu a KORUM s’ho emporta tot. La plataforma tancarà la liquidació sola."
+        "DEBT_TAKES_ALL": "No queda res per liquidar: el que l’entitat deu a KORUM s’ho emporta tot. La plataforma tancarà la liquidació sola.",
+        "UPLOAD_FAILED": "No hem pogut pujar el fitxer. Comproveu la connexió i torneu-ho a provar.",
+        "UPLOAD_NOT_FOUND": "La pujada ha caducat o ja s’ha fet servir. Torneu a triar el fitxer.",
+        "UPLOAD_MISSING": "El fitxer no s’ha arribat a pujar. Torneu a triar-lo."
       },
       "pending": {
         "title": "Liquidació {reference} · esperant les signatures",
@@ -6762,7 +6769,12 @@
         "REFUNDS_PAYABLE_MISMATCH": "El que queda per retornar al llibre major no coincideix amb les devolucions aprovades i encara sense fer",
         "ENTITY_CHARGE_MISMATCH": "El que deu l’entitat per les devolucions que va provocar no coincideix amb els seus càrrecs",
         "BREACH_DEBT_MISMATCH": "El que deu l’entitat pels deutes per incompliment no coincideix amb aquests deutes",
-        "REVIEW_RETURN_MISMATCH": "El que KORUM deu a l’entitat després de revisar retrocessions no coincideix amb les seves revisions"
+        "REVIEW_RETURN_MISMATCH": "El que KORUM deu a l’entitat després de revisar retrocessions no coincideix amb les seves revisions",
+        "REFUND_MISSING_LOCALLY": "Paycomet té una devolució que KORUM no té assentada (pot ser un reemborsament fet dues vegades)",
+        "REFUND_MISSING_AT_PSP": "KORUM té assentada una devolució que Paycomet no té",
+        "REFUNDS_UNCHECKED": "No s’han pogut comparar les devolucions amb Paycomet: revisa la consulta i la conciliació ho tornarà a intentar",
+        "SPLIT_LEDGER_MISMATCH": "Un repartiment a l’entitat no coincideix amb el seu assentament al llibre major",
+        "PAYOUT_SPLITS_MISMATCH": "El que s’ha repartit d’una liquidació enviada no coincideix amb el que havia de rebre l’entitat"
       },
       "stuck": {
         "saving": "Desant…",
@@ -11865,6 +11877,7 @@
         "panel_medalla_denied": "Descàrrega del kit de medalles denegada",
         "panel_modelo182_denied": "Descàrrega del Model 182 denegada",
         "panel_payout_invoice_denied": "Pujada del justificant d’una liquidació denegada",
+        "panel_direct_upload_denied": "Permís per pujar un fitxer al magatzem denegat",
         "panel_payout_invoice_open_denied": "Obertura del justificant d’una liquidació denegada",
         "panel_sponsor_logo_denied": "Pujada del logotip d’un comerç denegada",
         "panel_dossier_denied": "Descàrrega d’un expedient en PDF denegada",

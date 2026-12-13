@@ -198,15 +198,19 @@ export async function imposeBreachDebt(
   const kind = breachKindFor(input.reason);
   return inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'debt.breach', now);
-    // La fila de la entidad, bloqueada antes que la de la iniciativa y con el mismo bloqueo que el cierre de la tarea diaria (Sprint 5.20c3b): o el cierre espera
-    // a esta deuda y la ve, o esta espera al cierre y lo ve aquí. Al revés, se esperarían la una a la otra, o el trigger `EntityDebt_open_entity` la rechazaría
-    // con un error sin traducir en vez de «entidad cerrada».
+    // Orden único de bloqueos (Sprint 5.11b, P18.7): la iniciativa antes que la entidad, como la liquidación que se envía, el dinero de una suspensión y el cierre
+    // de la tarea diaria (que bloquea todas las iniciativas de la entidad antes que su fila). Con la iniciativa bloqueada antes de leer lo ya puesto, dos deudas a
+    // la vez por la misma campaña no pasan juntas del tope; sin cambiar su fecha (N80).
+    if (!(await lockInitiativeRow(tx, input.initiativeId, organizationId))) {
+      if ((await tx.organization.count({ where: { id: organizationId } })) === 0) throw new BreachDebtError('NOT_FOUND');
+      throw new BreachDebtError('NOT_FOUND', ['initiativeId']);
+    }
+    // Después, la de la entidad, con el mismo bloqueo que el cierre: o el cierre espera a esta deuda y la ve, o esta espera al cierre y lo ve aquí (sin el error
+    // sin traducir del trigger `EntityDebt_open_entity`).
     const { count: open } = await tx.organization.updateMany({ where: { id: organizationId, archivedAt: null }, data: { updatedAt: now } });
     // Una entidad cerrada ya no tiene liquidaciones de las que descontar ni panel desde el que pagar: lo que deba se reclama fuera de la plataforma.
     if (open === 0) throw new BreachDebtError((await tx.organization.count({ where: { id: organizationId } })) === 0 ? 'NOT_FOUND' : 'ARCHIVED');
     const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: ORG_BRACKET_SELECT });
-    // La iniciativa bloqueada antes de leer lo ya puesto: dos deudas a la vez por la misma campaña no pasan juntas del tope. Sin cambiar su fecha (N80).
-    if (!(await lockInitiativeRow(tx, input.initiativeId, organizationId))) throw new BreachDebtError('NOT_FOUND', ['initiativeId']);
     const initiative = await tx.initiative.findUniqueOrThrow({ where: { id: input.initiativeId }, select: { id: true, title: true, status: true, raisedCents: true, exemptPurposeType: true } });
     if (NOT_ELIGIBLE_STATUSES.includes(initiative.status)) throw new BreachDebtError('NOT_ELIGIBLE', ['initiativeId']);
     // Con la iniciativa bloqueada: si ya tiene otra deuda que quien la pone no veía (otro Super-Admin, o el reintento de un envío que sí llegó), no se pone dos veces.

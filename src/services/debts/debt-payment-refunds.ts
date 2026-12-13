@@ -44,7 +44,7 @@ interface RefundResult {
 async function requestRefund(db: Db, provider: PaymentProvider, paymentId: number, originalIp: string, now: Date): Promise<RefundResult> {
   const payment = await db.entityDebtPayment.findUniqueOrThrow({ where: { id: paymentId } });
   if (payment.status !== 'COMPLETED' || payment.excessCents <= 0 || payment.excessRefundedAt !== null || payment.excessCancelledAt !== null || !payment.paycometAuthCode) return { outcome: 'NOTHING_TO_REFUND' };
-  const claim = await db.entityDebtPayment.updateMany({ where: { id: paymentId, ...refundable, refundSendingAt: null }, data: { refundSendingAt: now } });
+  const claim = await db.entityDebtPayment.updateMany({ where: { id: paymentId, ...refundable, refundSendingAt: null }, data: { refundSendingAt: now, refundAttempts: { increment: 1 } } });
   if (claim.count === 0) return { outcome: 'IN_PROGRESS' };
   const audit = (event: PanelPaymentEvent, code: string) =>
     db.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: payment.organizationId, action: panelPaymentAction(payment.purpose, event), targetType: TARGET_TYPE, targetId: String(paymentId), metadataJson: { code, excessCents: payment.excessCents } } });

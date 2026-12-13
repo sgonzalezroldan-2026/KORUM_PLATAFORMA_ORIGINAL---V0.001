@@ -3185,7 +3185,11 @@
         "FILE_MIME_MISMATCH": "The file is not the photo it seems to be. Try another.",
         "FILE_EXTENSION_MISMATCH": "The file name does not match its type. Try another photo.",
         "FILE_TOO_LARGE": "The photo is too large. Reduce its size and try again.",
-        "generic": "We could not save it. Please try again in a few seconds."
+        "generic": "We could not save it. Please try again in a few seconds.",
+        "UPLOAD_FAILED": "We couldn’t upload the photo. Check your connection and try again.",
+        "UPLOAD_NOT_FOUND": "The upload expired or was already used. Choose the photo again.",
+        "UPLOAD_MISSING": "The photo didn’t finish uploading. Choose it again.",
+        "RATE_LIMITED": "You have uploaded many photos in a row. Please wait a few minutes."
       },
       "required": "required",
       "statusVisible": "Visible to families",
@@ -5423,7 +5427,7 @@
         "TOO_LARGE": "The file is too large (4 MB maximum). Compress it or take the photo at a lower resolution.",
         "LENGTH_REQUIRED": "We couldn’t read the file. Please try again.",
         "FILE_EMPTY": "The file is empty.",
-        "FILE_TOO_LARGE": "The file is too large (4 MB maximum). Compress it or take the photo at a lower resolution.",
+        "FILE_TOO_LARGE": "The file is too large (10 MB maximum). Compress it or take the photo at a lower resolution.",
         "FILE_UNRECOGNIZED_TYPE": "We don’t recognise the file. Upload a PDF or a photo (JPG, PNG or WEBP).",
         "FILE_TYPE_NOT_ALLOWED": "Upload a PDF or a photo (JPG, PNG or WEBP).",
         "FILE_MIME_MISMATCH": "The file type doesn’t match its content. Save it again as PDF or JPG.",
@@ -5433,7 +5437,10 @@
         "ENTITY_SUSPENDED": "The entity or the campaign is suspended: nothing is paid out while it lasts.",
         "REFUND_UNDER_REVIEW": "The unspent part of some vouchers has not been refunded yet, or KORUM is reviewing it. You do not need to do anything: you will be able to settle once it is resolved.",
         "CHARGE_TAKES_ALL": "There is nothing left to pay out: the refunds the organisation pays for take everything. The platform will close the sale on its own.",
-        "DEBT_TAKES_ALL": "There is nothing left to pay out: what the organisation owes KORUM takes everything. The platform will close the payout on its own."
+        "DEBT_TAKES_ALL": "There is nothing left to pay out: what the organisation owes KORUM takes everything. The platform will close the payout on its own.",
+        "UPLOAD_FAILED": "We couldn’t upload the file. Check your connection and try again.",
+        "UPLOAD_NOT_FOUND": "The upload expired or was already used. Choose the file again.",
+        "UPLOAD_MISSING": "The file didn’t finish uploading. Choose it again."
       },
       "pending": {
         "title": "Payout {reference} · waiting for signatures",
@@ -6762,7 +6769,12 @@
         "REFUNDS_PAYABLE_MISMATCH": "What is pending refund in the ledger does not match the refunds approved and not yet made",
         "ENTITY_CHARGE_MISMATCH": "What the organisation owes for the refunds it caused does not match its charges",
         "BREACH_DEBT_MISMATCH": "What the organisation owes for breach debts does not match those debts",
-        "REVIEW_RETURN_MISMATCH": "What KORUM owes the organisation after reviewing chargebacks does not match its reviews"
+        "REVIEW_RETURN_MISMATCH": "What KORUM owes the organisation after reviewing chargebacks does not match its reviews",
+        "REFUND_MISSING_LOCALLY": "Paycomet has a refund that KORUM has not recorded (it may be a refund made twice)",
+        "REFUND_MISSING_AT_PSP": "KORUM has recorded a refund that Paycomet does not have",
+        "REFUNDS_UNCHECKED": "Refunds could not be compared with Paycomet: check the query; reconciliation will try again",
+        "SPLIT_LEDGER_MISMATCH": "A transfer to the organisation does not match its ledger entry",
+        "PAYOUT_SPLITS_MISMATCH": "What was transferred for a sent payout does not match what the organisation was due"
       },
       "stuck": {
         "saving": "Saving…",
@@ -11865,6 +11877,7 @@
         "panel_medalla_denied": "Medal kit download denied",
         "panel_modelo182_denied": "Form 182 download denied",
         "panel_payout_invoice_denied": "Upload of a payout’s supporting document denied",
+        "panel_direct_upload_denied": "Permission to upload a file to storage denied",
         "panel_payout_invoice_open_denied": "Opening of a payout’s supporting document denied",
         "panel_sponsor_logo_denied": "Business logo upload denied",
         "panel_dossier_denied": "Case file PDF download denied",

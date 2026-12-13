@@ -230,12 +230,13 @@ export async function decideSuspendedFunds(db: Db, actor: VerifiedSuperadminActo
       await revalidateActor(tx, actor, 'organization.suspension_funds', now);
       const found = await tx.organizationSuspension.findUnique({ where: { id: input.suspensionId }, select: { organizationId: true } });
       if (!found) throw new StandingRejectedError('NOT_FOUND');
-      // Primero la fila de la entidad y después la suspensión: un levantamiento que se confirme a la vez ya se ve aquí (auditoría financiera del 5.10d, H4).
+      // La campaña, bloqueada antes de leerla: un cobro o un contracargo a la vez no cambian lo que se decide (auditorías del 5.10d, N-1). Va antes que la entidad,
+      // como en toda operación de dinero que bloquea las dos (Sprint 5.11b, P18 (10) (b)): con el orden contrario, una liquidación a la vez abortaba una de las dos.
+      await tx.initiative.updateMany({ where: { id: input.initiativeId, organizationId: found.organizationId }, data: { ticketsHeld: { increment: 0 } } });
+      // La entidad, antes de leer la suspensión: un levantamiento que se confirme a la vez ya se ve aquí (auditoría financiera del 5.10d, H4).
       await lockOrganization(tx, found.organizationId, now);
       const suspension = await tx.organizationSuspension.findUniqueOrThrow({ where: { id: input.suspensionId }, select: { id: true, organizationId: true, initiativeId: true, liftedAt: true } });
       if (suspension.liftedAt) throw new StandingRejectedError('NOT_SUSPENDED');
-      // La campaña, bloqueada antes de leerla: un cobro o un contracargo a la vez no cambian lo que se decide (auditorías del 5.10d, N-1).
-      await tx.initiative.updateMany({ where: { id: input.initiativeId, organizationId: suspension.organizationId }, data: { ticketsHeld: { increment: 0 } } });
       const initiative = await tx.initiative.findFirst({
         where: { id: input.initiativeId, organizationId: suspension.organizationId },
         select: { id: true, title: true, format: true, status: true, payout: { select: { status: true, destinationType: true } } }

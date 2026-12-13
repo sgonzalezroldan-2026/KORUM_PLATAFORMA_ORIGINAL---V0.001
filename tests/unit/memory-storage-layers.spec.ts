@@ -27,7 +27,7 @@ describe('almacén en memoria compartido entre las dos copias de la compilación
 
   it('no toma por almacén en memoria a otro proveedor, ni a uno que solo lleve su nombre', async () => {
     const { isMemoryStorage } = await import('@/services/storage/memory-storage');
-    const base = { put: async () => undefined, remove: async () => undefined, publicUrl: () => 'https://cubo.example/fichero', createSignedUrl: async () => 'https://cubo.example/firmada' };
+    const base = { put: async () => undefined, remove: async () => undefined, publicUrl: () => 'https://cubo.example/fichero', createSignedUrl: async () => 'https://cubo.example/firmada', createSignedUploadUrl: async () => ({ url: 'https://cubo.example/subida', headers: {} }), read: async () => null };
     expect(isMemoryStorage({ ...base, name: 'supabase' })).toBe(false);
     expect(isMemoryStorage({ ...base, name: 'memory' })).toBe(false);
   });

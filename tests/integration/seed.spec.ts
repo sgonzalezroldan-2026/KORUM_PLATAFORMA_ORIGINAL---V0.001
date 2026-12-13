@@ -10,6 +10,7 @@ import { getAccountBalance, getBalancesByAccount, getRaisedFromLedger } from '@/
 import { openInvoiceRecipientTaxId, openSponsorTaxId } from '@/core/tax/tax-id-vault';
 import { computeVerifactuHash, recordOfInvoice } from '@/core/tax/verifactu/huella';
 import { verifyPassSignature } from '@/core/ticketing/qr-signature';
+import { checkSplits } from '@/core/jobs/handlers/refund-split-checks';
 import { seedDatabase, type SeedRunReport } from '@/seed/seed';
 import { seedCourseInstant, shiftCourse, shiftSeedData } from '@/seed/seed-clock';
 import { DEMO_COMPANY } from '@/seed/legal-texts';
@@ -69,6 +70,17 @@ describe('QA-C04 · semilla completa cuadrada al céntimo', () => {
     const seeded = { idempotencyKey: { startsWith: 'seed:' } };
     expect((await db.ledgerJournal.aggregate({ where: seeded, _max: { occurredAt: true } }))._max.occurredAt!.getTime()).toBeLessThanOrEqual(now);
     expect((await db.contribution.aggregate({ where: { paycometOrder: { startsWith: 'SEED-' } }, _max: { createdAt: true } }))._max.createdAt!.getTime()).toBeLessThanOrEqual(now);
+  });
+
+  it('Sprint 5.11b · la conciliación de repartos no da falsas alarmas con las liquidaciones de la semilla (un asiento para toda la liquidación)', async () => {
+    // Solo las entidades de la semilla: en la suite completa otros archivos dejan en el mismo esquema repartos a propósito sin su asiento.
+    const seededOrgs = (await db.ledgerJournal.findMany({ where: { idempotencyKey: { startsWith: 'seed:' }, organizationId: { not: null } }, distinct: ['organizationId'], select: { organizationId: true } })).map((row) => row.organizationId!);
+    const done = await db.escrowPayoutSplit.findMany({ where: { status: 'DONE', payout: { organizationId: { in: seededOrgs } } }, select: { executedAt: true } });
+    expect(done.length).toBeGreaterThan(0);
+    const times = done.map((split) => split.executedAt!.getTime());
+    await checkSplits(db, { from: new Date(Math.min(...times) - 60_000), now: new Date(Math.max(...times, Date.now()) + 60_000) });
+    const alerts = await db.opsAlert.count({ where: { type: 'RECONCILIATION_MISMATCH', organizationId: { in: seededOrgs }, dedupeKey: { contains: 'SPLIT' } } });
+    expect(alerts).toBe(0);
   });
 
   it('crea 8 iniciativas, 5 comercios, 3 ideas con chat, facturas, soporte y el Super-Admin', async () => {

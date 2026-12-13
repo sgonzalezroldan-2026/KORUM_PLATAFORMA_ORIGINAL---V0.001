@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
+import { uploadDirect } from '@/lib/direct-upload-client';
 
 export interface AchievementPhotoFormProps {
   orgSlug: string;
@@ -26,6 +27,24 @@ const field = 'min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-w
  * obligatoria y el servidor la vuelve a exigir; la imagen se reescribe sin metadatos antes de publicarse. Los errores se anuncian junto al
  * formulario y el foco se queda donde estaba.
  */
+const KNOWN_ERRORS = [
+  'TOO_LARGE',
+  'CONFIRMATION_REQUIRED',
+  'UNREADABLE_IMAGE',
+  'INITIATIVE_NOT_EDITABLE',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'FILE_TYPE_NOT_ALLOWED',
+  'FILE_UNRECOGNIZED_TYPE',
+  'FILE_MIME_MISMATCH',
+  'FILE_EXTENSION_MISMATCH',
+  'FILE_TOO_LARGE',
+  'UPLOAD_FAILED',
+  'UPLOAD_NOT_FOUND',
+  'UPLOAD_MISSING',
+  'RATE_LIMITED'
+];
+
 export function AchievementPhotoForm({ orgSlug, initiativeId, title, hasBefore, hasAfter, thanksMessage, maxBytes, thanksMax, visibleToFamilies }: AchievementPhotoFormProps) {
   const t = useTranslations('panel.achievements');
   const router = useRouter();
@@ -48,7 +67,15 @@ export function AchievementPhotoForm({ orgSlug, initiativeId, title, hasBefore, 
     }
     setBusy(intent);
     setFeedback(null);
+    const max = Math.floor(maxBytes / (1024 * 1024));
     try {
+      if (intent === 'photo') {
+        // La foto va directa al almacén (Sprint 5.11b): aquí solo viaja el identificador de la subida, así que una de hasta 8 MB cabe.
+        const uploaded = await uploadDirect({ orgSlug, purpose: data.get('slot') === 'AFTER' ? 'INITIATIVE_AFTER' : 'INITIATIVE_BEFORE', initiativeId, file: data.get('file') as File });
+        if (!uploaded.ok) return setFeedback({ tone: 'error', text: t(`errors.${KNOWN_ERRORS.includes(uploaded.error) ? uploaded.error : 'generic'}`, { max }) });
+        data.delete('file');
+        data.set('uploadId', uploaded.uploadId);
+      }
       const response = await fetch('/api/panel/logros', { method: 'POST', body: data });
       const body = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (response.ok && body.ok) {
@@ -56,8 +83,7 @@ export function AchievementPhotoForm({ orgSlug, initiativeId, title, hasBefore, 
         if (intent === 'photo') form.reset();
         router.refresh();
       } else {
-        const known = ['TOO_LARGE', 'CONFIRMATION_REQUIRED', 'UNREADABLE_IMAGE', 'INITIATIVE_NOT_EDITABLE', 'FORBIDDEN', 'NOT_FOUND', 'FILE_TYPE_NOT_ALLOWED', 'FILE_UNRECOGNIZED_TYPE', 'FILE_MIME_MISMATCH', 'FILE_EXTENSION_MISMATCH', 'FILE_TOO_LARGE'];
-        setFeedback({ tone: 'error', text: t(`errors.${known.includes(body.error ?? '') ? body.error : 'generic'}`, { max: Math.floor(maxBytes / (1024 * 1024)) }) });
+        setFeedback({ tone: 'error', text: t(`errors.${KNOWN_ERRORS.includes(body.error ?? '') ? body.error : 'generic'}`, { max }) });
       }
     } catch {
       setFeedback({ tone: 'error', text: t('errors.generic') });

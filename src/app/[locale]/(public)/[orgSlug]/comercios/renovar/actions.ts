@@ -1,6 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { trustedClientIp } from '@/lib/trusted-ip';
 import { getEnv } from '@/config/env';
 import { getKeyring } from '@/config/keyring';
 import { getPrisma } from '@/lib/prisma';
@@ -21,6 +22,6 @@ export async function startSponsorRenewalAction(payload: unknown): Promise<Renew
     throw error;
   }
   const requestHeaders = await headers();
-  const ip = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() || requestHeaders.get('x-real-ip')?.trim() || null;
+  const ip = trustedClientIp((name) => requestHeaders.get(name));
   return startSponsorRenewal({ db, provider, keyring: getKeyring(), hmacSecret: getEnv().DATA_HMAC_SECRET }, payload, { session: null, ip });
 }
