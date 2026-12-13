@@ -13,6 +13,7 @@ import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.servi
 import { refundContribution } from '@/services/payments/payment-reversals';
 import { approvePayout } from '@/services/payments/split-transfer.service';
 import { createInitiative, createOrganization, createTestClient, createUser, signerOf, uniqueId } from './test-database';
+import { createPayout } from './payout-fixtures';
 
 const QR_SECRET = 'secreto-de-integracion-de-los-pases-qr-0123456789';
 const PIN_SECRET = 'secreto-de-integracion-de-la-porteria-0123456789';
@@ -232,7 +233,7 @@ describe('Webhook de una entrada (deuda del Sprint 2.1)', () => {
     expect((await db.ticketPass.findUniqueOrThrow({ where: { id: inEscrow.pass.id } })).revokedAt).not.toBeNull();
 
     const settled = await buy(initiative.id, 2);
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, status: 'EXECUTED', beneficiaryName: 'Entidad', netPaidCents: 1_000, korumFeeSettledCents: 0 } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, status: 'EXECUTED', beneficiaryName: 'Entidad', netPaidCents: 1_000, korumFeeSettledCents: 0 });
     await deliver('CHARGEBACK', settled.reservation.paycometOrder, settled.reservation.totalChargedCents);
     expect((await db.ticketPass.findUniqueOrThrow({ where: { id: settled.pass.id } })).revokedAt).not.toBeNull();
     expect(await counters(initiative.id)).toMatchObject({ ticketsSold: 2 });
@@ -244,7 +245,7 @@ describe('Webhook de una entrada (deuda del Sprint 2.1)', () => {
     const feeCents = reservation.totalChargedCents - reservation.amountCents;
     const feeVatCents = vatOf(feeCents);
     expect(feeVatCents).toBeGreaterThan(0);
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, status: 'EXECUTED', beneficiaryName: 'Entidad', netPaidCents: reservation.amountCents, korumFeeSettledCents: 0 } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, status: 'EXECUTED', beneficiaryName: 'Entidad', netPaidCents: reservation.amountCents, korumFeeSettledCents: 0 });
     expect(await deliver('REFUND', reservation.paycometOrder, reservation.totalChargedCents)).toEqual({ status: 200, outcome: 'PROCESSED' });
     expect((await db.ticketPass.findUniqueOrThrow({ where: { id: pass.id } })).revokedAt).not.toBeNull();
     const journal = await db.ledgerJournal.findUniqueOrThrow({ where: { idempotencyKey: `payment:refund-after-settlement:${reservation.contributionId}` }, include: { entries: true } });

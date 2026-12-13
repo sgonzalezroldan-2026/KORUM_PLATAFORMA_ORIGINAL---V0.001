@@ -114,3 +114,47 @@ export async function unlinkExpiredContributions(db: Db, now: Date, limit: numbe
   const { count } = await db.contribution.updateMany({ where: { id: { in: ids } }, data: { userId: null } });
   return count;
 }
+
+/**
+ * Quién hizo algo, en las filas que se conservan (Sprint 5.11c, N45; tabla de plazos §3.10): como la auditoría, a los 6 años desde el cierre del ejercicio en que
+ * terminó, la fila deja de decir de qué cuenta era. Las guardas de cada tabla solo dejan vaciar estas columnas, nunca cambiarlas por otra cuenta. El inventario
+ * completo de las columnas que guardan una cuenta, con lo que se hace con cada una, está en `tests/unit/actor-columns.spec.ts`.
+ *
+ * - **Cambio de fecha de un evento** (`EventReschedule.createdById`): quien lo cambió.
+ * - **Servicio que KORUM pide a una entidad** (`KorumServiceRequest.createdById`, `withdrawnById`): quién lo pidió y quién lo retiró, una vez pagado o retirado.
+ * - **Pago a KORUM desde el panel** (`EntityDebtPayment.payerUserId`): la persona firmante que pagó, contado desde el ejercicio en que se resolvió (cobrado,
+ *   fallido o contracargado) o, si nunca se resolvió (quien cerró la página de pago sin que llegara aviso), desde el ejercicio en que se empezó.
+ * - **Ficheros subidos** (`FileAsset.uploadedById`) **y documentos del titular** (`KybDocument.uploadedById`, `holderUserId`): quién subió el fichero y de quién
+ *   es el documento de identidad, en cuanto su fichero ya se ha borrado a su plazo (la fila que queda solo dice qué fichero hubo).
+ */
+export async function unlinkExpiredActors(db: Db, now: Date, limit: number): Promise<number> {
+  const cutoff = fiscalCutoff(now, RETENTION.fiscalYears);
+  const reschedules = await db.eventReschedule.findMany({ where: { createdById: { not: null }, createdAt: { lt: cutoff } }, take: limit, select: { id: true } });
+  if (reschedules.length > 0) await db.eventReschedule.updateMany({ where: { id: { in: reschedules.map((row) => row.id) } }, data: { createdById: null } });
+  const services = await db.korumServiceRequest.findMany({
+    where: { OR: [{ createdById: { not: null } }, { withdrawnById: { not: null } }], AND: [{ OR: [{ paidAt: { lt: cutoff } }, { withdrawnAt: { lt: cutoff } }] }] },
+    take: limit,
+    select: { id: true }
+  });
+  if (services.length > 0) await db.korumServiceRequest.updateMany({ where: { id: { in: services.map((row) => row.id) } }, data: { createdById: null, withdrawnById: null } });
+  const payments = await db.entityDebtPayment.findMany({
+    where: {
+      payerUserId: { not: null },
+      OR: [
+        { status: 'PENDING', createdAt: { lt: cutoff } },
+        { status: 'FAILED', failedAt: { lt: cutoff } },
+        { status: 'COMPLETED', completedAt: { lt: cutoff } },
+        { status: 'CHARGEBACK', chargebackAt: { lt: cutoff } }
+      ]
+    },
+    take: limit,
+    select: { id: true }
+  });
+  if (payments.length > 0) await db.entityDebtPayment.updateMany({ where: { id: { in: payments.map((row) => row.id) } }, data: { payerUserId: null } });
+  const files = await db.fileAsset.findMany({ where: { uploadedById: { not: null }, deletedAt: { not: null } }, take: limit, select: { id: true } });
+  if (files.length > 0) await db.fileAsset.updateMany({ where: { id: { in: files.map((row) => row.id) } }, data: { uploadedById: null } });
+  const documents = await db.kybDocument.findMany({ where: { file: { deletedAt: { not: null } }, OR: [{ uploadedById: { not: null } }, { holderUserId: { not: null } }] }, take: limit, select: { id: true } });
+  if (documents.length > 0) await db.kybDocument.updateMany({ where: { id: { in: documents.map((row) => row.id) } }, data: { uploadedById: null, holderUserId: null } });
+  // Lo que se desvinculó en total. Cada tabla trata como mucho un lote; si la suma llega al lote, la tarea vuelve a pasar (sin nada más que hacer, termina).
+  return reschedules.length + services.length + payments.length + files.length + documents.length;
+}

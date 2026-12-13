@@ -69,7 +69,7 @@ test.describe('Sprint 4.2b · comercios amigos en Aprobaciones', () => {
     const errors = trackConsoleErrors(page);
     const entity = await registerEntityAndEnterPanel(page, isMobile);
     // Moderación y cartel son del modo publicidad (Sprint 5.16a): la entidad lo activa con su declaración de IVA (la pantalla llega en el 5.16b).
-    await withE2eDb((db) => db.query(`UPDATE "Organization" SET "sponsorMode" = 'ADVERTISING', "sponsorVatDeclaredAt" = now(), "sponsorVatDeclaredById" = 'e2e' WHERE slug = $1`, [entity.slug]));
+    await withE2eDb((db) => db.query(`UPDATE "Organization" SET "sponsorMode" = 'ADVERTISING', "sponsorVatDeclaredAt" = now() WHERE slug = $1`, [entity.slug]));
     await openCampaign(entity.slug, 'Toldos para el patio');
 
     // --- Dos comercios pagan desde la página pública (otro navegador, sin sesión) ---

@@ -33,7 +33,7 @@ export async function changeSponsorMode(db: KorumPrismaClient, actor: SessionAct
     const { mode } = validateModeChange(organization.sponsorMode, payload, isForProfitSchool(organization.legalForm));
     await tx.organization.update({
       where: { id: organizationId },
-      data: mode === 'ADVERTISING' ? { sponsorMode: mode, sponsorVatDeclaredAt: now, sponsorVatDeclaredById: actor.userId } : { sponsorMode: mode, sponsorVatDeclaredAt: null, sponsorVatDeclaredById: null }
+      data: mode === 'ADVERTISING' ? { sponsorMode: mode, sponsorVatDeclaredAt: now } : { sponsorMode: mode, sponsorVatDeclaredAt: null }
     });
     await recordAudit(
       tx,

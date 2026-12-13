@@ -45,7 +45,7 @@ export async function reviewKyb(db: Db, actor: VerifiedSuperadminActor, organiza
         throw new KybReviewRejectedError(exists ? 'NOT_SUBMITTED' : 'NOT_FOUND');
       }
       const organization = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { ley49: true, cif: true, kybSubmittedAt: true } });
-      const reviewer = { kybReviewedAt: now, kybReviewedById: actor.userId };
+      const reviewer = { kybReviewedAt: now };
 
       if (input.decision === 'VERIFIED') {
         const documents = await tx.kybDocument.findMany({ where: { organizationId, replacedAt: null }, select: { kind: true } });

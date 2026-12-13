@@ -19,6 +19,7 @@ import { requestCampaignPayout, requestPayoutSignature } from '@/services/payout
 import { openPayoutInvoice, uploadPayoutInvoice } from '@/services/payouts/payout-invoice.service';
 import { MemoryStorage } from '@/services/storage/memory-storage';
 import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
+import { createLegacyPayout } from './payout-fixtures';
 
 /**
  * Sprint 4.4a · Liquidación de una campaña conseguida contra PostgreSQL real (QA-S03): pedirla exige la meta y quien firma; las dos firmas la aprueban y
@@ -127,14 +128,13 @@ async function signBoth(context: Awaited<ReturnType<typeof team>>) {
 const organizationRequest = (initiativeId: number, invoiceFileId: string | null) => ({ initiativeId, invoiceFileId, purposeConfirmed: true });
 
 /**
- * Una liquidación hacia un proveedor como las que se podían pedir antes del Sprint 5.19 (solo con el simulador), escrita directamente en la base: el servicio
- * ya no las crea. Con su IBAN y su CIF cifrados y atados a la iniciativa, como los guardaba entonces.
+ * Una liquidación hacia un proveedor como las que se podían pedir antes del Sprint 5.19 (solo con el simulador), escrita directamente en la base con sus
+ * guardas apagadas (`createLegacyPayout`): el servicio ya no las crea y la base no deja que nazca ninguna así. Con su IBAN y su CIF cifrados y atados a la iniciativa, como los guardaba entonces.
  */
 async function legacyProviderPayout(organizationId: string, initiativeId: number, requestedById: string, status: 'PENDING_DOUBLE_CHECK' | 'APPROVED' | 'EXECUTED' = 'PENDING_DOUBLE_CHECK') {
   const iban = sealValue(TEST_KEYRING, IBAN, CRYPTO_CONTEXT.payoutIban(initiativeId));
   const taxId = sealValue(TEST_KEYRING, 'B12345674', CRYPTO_CONTEXT.payoutTaxId(initiativeId));
-  return db.escrowPayout.create({
-    data: {
+  return createLegacyPayout(db, {
       organizationId,
       initiativeId,
       destinationType: 'PROVIDER',
@@ -151,7 +151,6 @@ async function legacyProviderPayout(organizationId: string, initiativeId: number
       status,
       ...(status === 'PENDING_DOUBLE_CHECK' ? {} : { approvedAt: new Date(), destinationSplitId: 'MOCK-PRV-legacy' }),
       ...(status === 'EXECUTED' ? { executedAt: new Date() } : {})
-    }
   });
 }
 
@@ -580,7 +579,7 @@ describe('Repartos bloqueados, tarea diaria y defensas', () => {
     // Un reparto hecho ya no se anula ni cambia.
     expect((await executeApprovedPayout(db, mock, payoutId)).status).toBe('EXECUTED');
     await expect(db.escrowPayoutSplit.update({ where: { id: split.id }, data: { status: 'CANCELLED' } })).rejects.toThrow();
-    // Un pago al proveedor sin sus datos cifrados no se puede ni guardar.
+    // Una liquidación nueva hacia un proveedor no se puede ni guardar (desde el Sprint 5.11c, ninguna nace así).
     const bare = await createInitiative(db, context.organization.id, { status: 'GOAL_REACHED' });
     await expect(db.escrowPayout.create({ data: { organizationId: context.organization.id, initiativeId: bare.id, destinationType: 'PROVIDER', beneficiaryName: 'X', netPaidCents: 100, korumFeeSettledCents: 0 } })).rejects.toThrow();
   });

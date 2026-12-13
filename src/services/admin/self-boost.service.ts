@@ -61,7 +61,7 @@ export async function armSelfBoost(db: Db, actor: VerifiedSuperadminActor, initi
     const rejection = armRejection(initiative, now);
     if (rejection !== null) throw new SelfBoostNotAllowedError(initiativeId, rejection, rejection);
     if (await findBlockingSuspension(tx, initiative.organizationId, initiativeId)) throw new SelfBoostNotAllowedError(initiativeId, 'SUSPENDED', 'la entidad o la campaña están suspendidas');
-    const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: 'FUNDRAISING', selfBoostArmedAt: null }, data: { selfBoostArmedAt: now, selfBoostArmedById: actor.userId } });
+    const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: 'FUNDRAISING', selfBoostArmedAt: null }, data: { selfBoostArmedAt: now } });
     if (count !== 1) throw new SelfBoostNotAllowedError(initiativeId, 'ALREADY_ARMED', 'ya está armado');
     const capCents = selfBoostCapCents(initiative);
     const gapCents = missingToGoal(initiative.goalCents, initiative.raisedCents);
@@ -80,7 +80,7 @@ export async function disarmSelfBoost(db: Db, actor: VerifiedSuperadminActor, in
     const initiative = await lockForBoost(tx, initiativeId);
     const rejection = disarmRejection(initiative, now);
     if (rejection !== null) throw new SelfBoostNotAllowedError(initiativeId, rejection, rejection);
-    const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: 'FUNDRAISING', selfBoostArmedAt: { not: null } }, data: { selfBoostArmedAt: null, selfBoostArmedById: null } });
+    const { count } = await tx.initiative.updateMany({ where: { id: initiativeId, status: 'FUNDRAISING', selfBoostArmedAt: { not: null } }, data: { selfBoostArmedAt: null } });
     if (count !== 1) throw new SelfBoostNotAllowedError(initiativeId, 'NOT_ARMED', 'no está armado');
     const capCents = selfBoostCapCents(initiative);
     const gapCents = missingToGoal(initiative.goalCents, initiative.raisedCents);

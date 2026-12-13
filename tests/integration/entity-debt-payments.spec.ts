@@ -784,8 +784,9 @@ describe('QA-PAY27 · «Descontad toda la deuda» (decisión 202)', () => {
     const debt = await debtOf(organization.id, director);
     expect(await setDebtFullDeduction(db, director, organization.id, { on: true })).toEqual({ status: 'SAVED', on: true });
     expect(await setDebtFullDeduction(db, director, organization.id, { on: true })).toEqual({ status: 'REJECTED', reason: 'UNCHANGED' });
-    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ debtFullDeductionById: director.userId });
-    expect(await db.auditLog.count({ where: { action: 'entity_debt.full_deduction_on', organizationId: organization.id } })).toBe(1);
+    expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({ debtFullDeductionAt: expect.any(Date) });
+    // Quién la puso queda en la auditoría (Sprint 5.11c, N45: la columna se retiró).
+    expect(await db.auditLog.count({ where: { action: 'entity_debt.full_deduction_on', organizationId: organization.id, actorUserId: director.userId } })).toBe(1);
 
     // Una venta de 20 €: sin la marca se descontaría el 25 %; con ella, toda la deuda.
     const sale = await reachedSale(organization.id, 4);

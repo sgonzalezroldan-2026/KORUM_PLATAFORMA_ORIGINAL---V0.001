@@ -24,6 +24,7 @@ import { expireCreditPools, queueRenewalLinks, sweepSponsorMoney } from '@/servi
 import { armSelfBoost } from '@/services/admin/self-boost.service';
 import { closeReachedNow, closeWithSelfBoostNow, createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 import { acceptedTermsFor, renewalChoiceFor } from './payment-terms';
+import { createPayout } from './payout-fixtures';
 
 /**
  * Sprint 4.2d · Renovación de comercios amigos, reasignación de patrocinios y `CREDIT_POOL` contra PostgreSQL real (QA-S02): el patrocinio de una
@@ -205,9 +206,9 @@ describe('Reasignación según la regla de la entidad', () => {
     await fail(origin.id);
     expect(await sweepSponsorMoney(db, new Date(), 50)).toMatchObject({ placed: 1, errors: 0 });
     // La entidad la cierra con la meta cumplida (lo que hace `closeCampaignEarly`), sin liquidar todavía.
-    await db.initiative.update({ where: { id: soon.id }, data: { status: 'GOAL_REACHED', stepIndex: 5, closedEarlyAt: new Date(Date.now() - 60_000), closedEarlyById: null } });
+    await db.initiative.update({ where: { id: soon.id }, data: { status: 'GOAL_REACHED', stepIndex: 5, closedEarlyAt: new Date(Date.now() - 60_000) } });
     expect(await deliver('CHARGEBACK', contribution.paycometOrder!, contribution.totalChargedCents)).toMatchObject({ status: 200 });
-    expect(await db.initiative.findUniqueOrThrow({ where: { id: soon.id }, select: { status: true, raisedCents: true, closedEarlyAt: true, closedEarlyById: true } })).toEqual({ status: 'FUNDRAISING', raisedCents: 0, closedEarlyAt: null, closedEarlyById: null });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: soon.id }, select: { status: true, raisedCents: true, closedEarlyAt: true } })).toEqual({ status: 'FUNDRAISING', raisedCents: 0, closedEarlyAt: null });
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
 
@@ -290,7 +291,7 @@ describe('Reasignación según la regla de la entidad', () => {
     expect(await dossierTable(directorActor, organization.id, soon.id)).toEqual({ raised: 0, lines: 0, pool: 0, placed: 0, ledgerMatches: true });
 
     // Se liquida después (basta una liquidación aprobada): la asignación cerrada no es de las que «se quedaron» tras liquidar, porque su dinero sí salió de la hucha.
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: soon.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 100, korumFeeSettledCents: 0, status: 'APPROVED' } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: soon.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 100, korumFeeSettledCents: 0, status: 'APPROVED' });
     expect(await dossierTable(directorActor, organization.id, soon.id)).toEqual({ raised: 0, lines: 0, pool: 0, placed: 0, ledgerMatches: true });
     expect((await getTrialBalance(db)).balanced).toBe(true);
   });
@@ -460,7 +461,7 @@ describe('Bolsa Matching 2x en una campaña que ya no recauda (heredado del 4.2b
     expect(await initiativeOf(origin.id)).toMatchObject({ raisedCents: 20_000, matchingPoolRemainingCents: 15_000 });
 
     await db.initiative.update({ where: { id: origin.id }, data: { status: 'GOAL_REACHED' } });
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: origin.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 20_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: origin.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 20_000, korumFeeSettledCents: 0, status: 'APPROVED' });
     await sweepSponsorMoney(db, new Date(), 50);
     expect(await initiativeOf(target.id)).toMatchObject({ raisedCents: 15_000 });
     expect(await initiativeOf(origin.id)).toMatchObject({ matchingPoolRemainingCents: 0, raisedCents: 20_000 });
@@ -496,7 +497,7 @@ describe('Sprint 5.8b · La tabla del expediente con bolsas Matching trasladadas
 
     // El origen se liquida y el sobrante de P1 (150,00 €) se coloca en la otra campaña.
     await db.initiative.update({ where: { id: origin.id }, data: { status: 'GOAL_REACHED' } });
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: origin.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 20_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: origin.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 20_000, korumFeeSettledCents: 0, status: 'APPROVED' });
     await sweepSponsorMoney(db, new Date(), 50);
     expect(await dossierTable(directorActor, organization.id, target.id)).toEqual({ raised: 25_000, lines: 25_000, pool: 5_000, placed: 15_000, ledgerMatches: true });
 

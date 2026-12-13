@@ -26,6 +26,7 @@ import { approveSponsor } from '@/services/sponsors/sponsor-moderation.service';
 import { catalogDossierTexts } from '../support/dossier-texts';
 import { closeWithSelfBoostNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 import { acceptedTermsFor } from './payment-terms';
+import { createPayout } from './payout-fixtures';
 
 /**
  * Sprint 5.8b · QA-SEC13 · expediente exportable contra PostgreSQL real. Una campaña hace su ciclo entero con los servicios de verdad (dos donaciones por
@@ -382,7 +383,7 @@ describe('QA-SEC13 · expediente desde la consola: todo lo registrado, cuadrado 
     expect(await figures()).toEqual({ raised: 3_000, pool: 1_500, lines: 3_000, match: true });
 
     // Liquidada (basta una liquidación aprobada: el dinero ya no está en la hucha) y después le llega el contracargo al comercio.
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 3_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 3_000, korumFeeSettledCents: 0, status: 'APPROVED' });
     expect(await deliver('CHARGEBACK', order, charge.totalChargedCents)).toMatchObject({ status: 200 });
     // Sus liberaciones quedan sin respaldo, pero ese dinero ya se envió (lo asume KORUM): lo recaudado no baja y la tabla sigue sumándolo.
     expect(await db.contribution.count({ where: { initiativeId, type: 'MATCHING_FUND', status: 'COMPLETED' } })).toBe(0);

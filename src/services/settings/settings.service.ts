@@ -124,9 +124,9 @@ export interface UpdateSettingOptions {
 }
 
 /** Crea la fila. Dos altas a la vez de un ajuste sin fila: la que pierde choca con la clave única y se cuenta como «otra persona guardó antes». */
-async function createRow(tx: Db, key: string, value: Prisma.InputJsonValue, version: number, userId: string): Promise<void> {
+async function createRow(tx: Db, key: string, value: Prisma.InputJsonValue, version: number): Promise<void> {
   try {
-    await tx.platformSetting.create({ data: { key, valueJson: value, version, updatedById: userId } });
+    await tx.platformSetting.create({ data: { key, valueJson: value, version } });
   } catch (error) {
     if (isUniqueViolation(error)) throw new SettingConflictError(key);
     throw error;
@@ -145,10 +145,10 @@ export async function updateSetting<K extends SettingKey>(db: Db, actor: Verifie
     const version = await nextVersion(tx, key, current?.version ?? 0);
     // La condición de versión en la escritura cubre la carrera entre la lectura y el guardado.
     if (current) {
-      const { count } = await tx.platformSetting.updateMany({ where: { key, version: current.version }, data: { valueJson: parsed, version, updatedById: actor.userId } });
+      const { count } = await tx.platformSetting.updateMany({ where: { key, version: current.version }, data: { valueJson: parsed, version } });
       if (count === 0) throw new SettingConflictError(key);
     } else {
-      await createRow(tx, key, parsed, version, actor.userId);
+      await createRow(tx, key, parsed, version);
     }
     await writeAudit(tx, {
       actorType: 'USER',
@@ -255,10 +255,10 @@ export async function updateSettings(db: Db, actor: VerifiedSuperadminActor, cha
           const { count } = await tx.platformSetting.deleteMany({ where: { key: change.key, version: currentVersion } });
           if (count === 0) throw new SettingConflictError(change.key);
         } else if (current) {
-          const { count } = await tx.platformSetting.updateMany({ where: { key: change.key, version: currentVersion }, data: { valueJson: value, version, updatedById: actor.userId } });
+          const { count } = await tx.platformSetting.updateMany({ where: { key: change.key, version: currentVersion }, data: { valueJson: value, version } });
           if (count === 0) throw new SettingConflictError(change.key);
         } else {
-          await createRow(tx, change.key, value, version, actor.userId);
+          await createRow(tx, change.key, value, version);
         }
         await writeAudit(tx, {
           actorType: 'USER',
@@ -292,7 +292,7 @@ export async function updateSecret(db: Db, actor: VerifiedSuperadminActor, keyri
   const hint = definition.noHint ? null : secretHint(trimmed);
   await inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'settings.secret_update', options.now);
-    const data = { ciphertext: sealed.ciphertext, iv: sealed.iv, authTag: sealed.authTag, keyVersion: sealed.keyVersion, hint, updatedById: actor.userId };
+    const data = { ciphertext: sealed.ciphertext, iv: sealed.iv, authTag: sealed.authTag, keyVersion: sealed.keyVersion, hint };
     await tx.platformSecret.upsert({ where: { key }, create: { key, ...data }, update: data });
     await writeAudit(tx, { actorType: 'USER', actorUserId: actor.userId, ipHash: options.audit?.ipHash ?? null, userAgent: options.audit?.userAgent ?? null, action: 'settings.secret.updated', targetType: 'PlatformSecret', targetId: key, metadata: { keyVersion: sealed.keyVersion } });
   });

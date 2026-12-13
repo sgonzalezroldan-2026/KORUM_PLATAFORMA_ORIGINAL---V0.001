@@ -320,7 +320,7 @@ export async function acknowledgePricingAlert(db: Db, actor: VerifiedSuperadminA
     const row = await tx.platformSetting.findUnique({ where: { key: 'pricing.acknowledgements' }, select: { valueJson: true, version: true } });
     const current = row ? definition.schema.parse(row.valueJson) : [];
     if (current.some((item) => item.code === code && item.fingerprint === fingerprint)) return { alreadyAccepted: true };
-    const entry = { code, fingerprint, acknowledgedById: actor.userId, acknowledgedAt: now.toISOString(), note: note.data };
+    const entry = { code, fingerprint, acknowledgedAt: now.toISOString(), note: note.data };
     // Si hay que recortar, se conservan siempre las que siguen valiendo para un aviso actual y se tiran primero las más antiguas de las demás (M5).
     const stillCurrent = (item: { code: string; fingerprint: string }) => alerts.some((candidate) => candidate.code === item.code && candidate.fingerprint === item.fingerprint);
     const kept = current.filter(stillCurrent);
@@ -328,11 +328,11 @@ export async function acknowledgePricingAlert(db: Db, actor: VerifiedSuperadminA
     const room = Math.max(0, MAX_ACKNOWLEDGEMENTS - kept.length - 1);
     const list = [...(room > 0 ? others.slice(-room) : []), ...kept, entry];
     if (row) {
-      const { count } = await tx.platformSetting.updateMany({ where: { key: 'pricing.acknowledgements', version: row.version }, data: { valueJson: list, version: row.version + 1, updatedById: actor.userId } });
+      const { count } = await tx.platformSetting.updateMany({ where: { key: 'pricing.acknowledgements', version: row.version }, data: { valueJson: list, version: row.version + 1 } });
       // Otra aceptación a la vez: se vuelve a leer y se reintenta desde fuera (el servidor responde `STALE` y la pantalla se recarga).
       if (count === 0) throw new GlobalRulesRejectedError('STALE');
     } else {
-      await tx.platformSetting.create({ data: { key: 'pricing.acknowledgements', valueJson: list, version: 1, updatedById: actor.userId } });
+      await tx.platformSetting.create({ data: { key: 'pricing.acknowledgements', valueJson: list, version: 1 } });
     }
     await writeAudit(tx, { ...auditWho(actor, meta), action: 'PRICING_ALERT_ACKNOWLEDGED', targetType: 'PricingAlert', targetId: source ? `${code}:${source}` : code, metadata: { alertCode: code, source: source ?? null, note: note.data } });
     return { alreadyAccepted: false };

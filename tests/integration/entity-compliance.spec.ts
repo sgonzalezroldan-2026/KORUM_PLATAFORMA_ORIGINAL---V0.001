@@ -109,7 +109,7 @@ describe('QA-LEG05 · documento de identidad de quien representa (decisión 92, 
   it('la base no deja cambiar de quién es un documento ni ponerlo en otro tipo', async () => {
     const { organization, director, cosignerUser } = await team();
     const { documentId } = await uploadDni(director, organization.id, { holder: 'SELF' });
-    await expect(db.$executeRawUnsafe(`UPDATE ${table('KybDocument')} SET holder = 'OTHER_SIGNER', "holderUserId" = '${cosignerUser.id}' WHERE id = ${documentId}`)).rejects.toThrow(/sustituido/);
+    await expect(db.$executeRawUnsafe(`UPDATE ${table('KybDocument')} SET holder = 'OTHER_SIGNER', "holderUserId" = '${cosignerUser.id}' WHERE id = ${documentId}`)).rejects.toThrow(/sustituido|deja de estar unido a una cuenta/);
     const statutes = await uploadKybDocument(db, storage, director, { organizationId: organization.id, kind: 'STATUTES', bytes: pdf('estatutos'), declaredMimeType: 'application/pdf', fileName: 'e.pdf' });
     const fileId = (await db.kybDocument.findUniqueOrThrow({ where: { id: statutes.documentId } })).fileId;
     await expect(db.$executeRawUnsafe(`INSERT INTO ${table('KybDocument')} ("organizationId", kind, "fileId", holder) VALUES ('${organization.id}', 'TAX_ID_CARD', '${fileId}', 'SELF')`)).rejects.toThrow(/holder_check|check constraint/i);

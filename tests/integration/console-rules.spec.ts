@@ -777,7 +777,7 @@ describe('auditorías del Sprint 5.3 · cupos, versión y límites', () => {
     const alert = (await loadPricingHealth(db)).alerts.find((candidate) => candidate.code === 'HUCHA_FEE_BELOW_GATEWAY_COST')!;
     const target = { code: alert.code, fingerprint: alert.fingerprint };
     // 205 aceptaciones antiguas de avisos que ya no existen: al aceptar la vigente, el recorte tira las antiguas y conserva la vigente.
-    const old = Array.from({ length: 205 }, (_, index) => ({ code: 'BRACKET_RATES_NOT_DECREASING', fingerprint: `antigua-${index}`, acknowledgedById: 'u', acknowledgedAt: new Date(Date.now() - 1000 * (300 - index)).toISOString(), note: 'Nota antigua suficiente' }));
+    const old = Array.from({ length: 205 }, (_, index) => ({ code: 'BRACKET_RATES_NOT_DECREASING', fingerprint: `antigua-${index}`, acknowledgedAt: new Date(Date.now() - 1000 * (300 - index)).toISOString(), note: 'Nota antigua suficiente' }));
     await db.platformSetting.upsert({ where: { key: 'pricing.acknowledgements' }, create: { key: 'pricing.acknowledgements', valueJson: old, version: 1 }, update: { valueJson: old, version: 1 } });
     invalidateSettingsCache('pricing.acknowledgements');
     expect(await acknowledgePricingAlert(db, await verified(), target, 'La Hucha es un coste de captación asumido.')).toEqual({ alreadyAccepted: false });

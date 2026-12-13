@@ -78,6 +78,33 @@ export async function withE2eDb<T>(fn: (client: pg.Client) => Promise<T>): Promi
   }
 }
 
+/**
+ * Una liquidación ya enviada hacia la cuenta de la entidad, para las pruebas que solo necesitan que el dinero haya salido (Sprint 5.11c, P18 (10) (a)): la base
+ * no deja crearla así, así que nace esperando firmas, con la confirmación del destino, y recorre sus estados como una real. En una transacción, para que el
+ * reintento de `withE2eDb` no la cree dos veces.
+ */
+export async function insertExecutedPayout(input: { organizationId: string; initiativeId: number; netPaidCents: number; requestedById?: string | null }): Promise<number> {
+  return withE2eDb(async (db) => {
+    await db.query('BEGIN');
+    try {
+      const { rows } = await db.query(
+        `INSERT INTO "EscrowPayout" ("organizationId", "initiativeId", "destinationType", "beneficiaryName", "netPaidCents", "korumFeeSettledCents", "requestedById", "purposeConfirmedAt", "updatedAt")
+         VALUES ($1, $2, 'ORGANIZATION', 'AMPA', $3, 0, $4, now(), now()) RETURNING id`,
+        [input.organizationId, input.initiativeId, input.netPaidCents, input.requestedById ?? null]
+      );
+      const id = Number(rows[0].id);
+      await db.query(`UPDATE "EscrowPayout" SET "status" = 'APPROVED', "approvedAt" = now() WHERE id = $1`, [id]);
+      await db.query(`UPDATE "EscrowPayout" SET "status" = 'PROCESSING' WHERE id = $1`, [id]);
+      await db.query(`UPDATE "EscrowPayout" SET "status" = 'EXECUTED', "executedAt" = now() WHERE id = $1`, [id]);
+      await db.query('COMMIT');
+      return id;
+    } catch (error) {
+      await db.query('ROLLBACK');
+      throw error;
+    }
+  });
+}
+
 /** Candado de la base (de sesión) que comparten las pruebas que pasan `SPLIT_WINDOW_GUARD` y las que miran una venta antes de que esa tarea la cierre. */
 const CHARGE_CLOSINGS_LOCK = 520_202;
 

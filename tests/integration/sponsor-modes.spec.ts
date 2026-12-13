@@ -227,8 +227,10 @@ describe('QA-COM11 · comercio en modo publicidad', () => {
 
     expect(await toAdvertising(context)).toEqual({ mode: 'ADVERTISING' });
     const organization = await db.organization.findUniqueOrThrow({ where: { id: context.org.id } });
-    expect(organization).toMatchObject({ sponsorMode: 'ADVERTISING', sponsorVatDeclaredById: context.director.userId });
+    expect(organization).toMatchObject({ sponsorMode: 'ADVERTISING', sponsorVatDeclaredAt: expect.any(Date) });
     expect(organization.sponsorVatDeclaredAt).toBeInstanceOf(Date);
+    // Quién lo hizo queda en la auditoría (Sprint 5.11c, N45: la columna se retiró).
+    expect(await db.auditLog.count({ where: { action: 'sponsor.mode_changed', organizationId: context.org.id, actorUserId: context.director.userId } })).toBe(1);
     expect(await db.auditLog.findFirstOrThrow({ where: { action: 'sponsor.mode_changed', organizationId: context.org.id } })).toMatchObject({ metadataJson: { from: 'DONATION', to: 'ADVERTISING', vatInvoicingDeclared: true } });
     expect(await db.outboxMessage.count({ where: { templateKey: 'sponsor.modeChanged', organizationId: context.org.id } })).toBe(2);
     await expect(toAdvertising(context)).rejects.toMatchObject({ reason: 'UNCHANGED' });
@@ -311,7 +313,7 @@ describe('QA-COM11 · comercio en modo publicidad', () => {
     const token = signRenewalToken(TEST_HMAC_SECRET, year.id, year.expiresAt);
 
     expect(await changeSponsorMode(db, context.cosigner, context.org.id, { mode: 'DONATION', declaresVatInvoicing: false })).toEqual({ mode: 'DONATION' });
-    expect(await db.organization.findUniqueOrThrow({ where: { id: context.org.id }, select: { sponsorMode: true, sponsorVatDeclaredAt: true, sponsorVatDeclaredById: true } })).toEqual({ sponsorMode: 'DONATION', sponsorVatDeclaredAt: null, sponsorVatDeclaredById: null });
+    expect(await db.organization.findUniqueOrThrow({ where: { id: context.org.id }, select: { sponsorMode: true, sponsorVatDeclaredAt: true } })).toEqual({ sponsorMode: 'DONATION', sponsorVatDeclaredAt: null });
     expect((await listFriendlySponsors(db, context.org.slug, new Date())).map((row) => row.id)).toEqual([first.sponsor.id]);
     // Ya no se ofrece renovar: el enlace firmado responde como uno que no vale.
     expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, context.org.slug, token, TEST_KEYRING, new Date(year.expiresAt.getTime() - 86_400_000))).toEqual({ status: 'INVALID' });

@@ -12,10 +12,12 @@ import { cancelPledgeForWithdrawal, lookupPledgesForWithdrawal } from '@/service
 import { saveSettingsSection, SettingsRejectedError } from '@/services/admin/platform-settings.service';
 import { settleSimulatedPayment } from '@/services/checkout/payment-simulator';
 import { archiveLegalVersion, LegalVersionConflictError } from '@/services/legal/legal-archive.service';
-import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
+import { formatBankDateTime, MockPaycometProvider } from '@/services/payments/mock-paycomet';
+import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
+import { PaymentProviderError } from '@/services/payments/payment-provider';
 import { approvePledgeFeeRefundInTx, executePartialRefund } from '@/services/payments/partial-refunds';
 import { applyConfirmedRefundInTx } from '@/services/payments/payment-provider-reversals';
-import { approveRefundInTx, refundContribution } from '@/services/payments/payment-reversals';
+import { approveRefundInTx, executePendingRefund, refundContribution } from '@/services/payments/payment-reversals';
 import { payoutCandidates } from '@/services/payments/payout-candidates';
 import { KEPT_DONATION_WHERE } from '@/core/tax/kept-donation';
 import { buildDonationDocument } from '@/core/tax/donation-document';
@@ -26,6 +28,7 @@ import { loadRealSourceMargins } from '@/services/admin/pricing-health-data';
 import { cancelPledge, startPledge, type PledgeStart } from '@/services/pledges/pledge.service';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { createPayout } from './payout-fixtures';
 
 /**
  * QA-PAY12 (Sprint 5.15) · Mi Hucha y la regla de los 14 días contra PostgreSQL real (decisiones 38, 106, 107 y 108):
@@ -168,13 +171,82 @@ describe('Cancelar en los 14 días: solo la gestión', () => {
     expect(await netOf('REFUNDS_PAYABLE', charge.id)).toBe(0);
   });
 
+  it('N141 (Sprint 5.11c): con la gestión y el resto reservados a la vez, el aviso de fallo de una solo suelta la suya; la otra no se pide dos veces', async () => {
+    const { pledge, family, charge, campaign } = await activePledge();
+    await cancelPledge(cancelDeps(), family.id, pledge.id);
+    // Las dos devoluciones se piden y se cortan: ninguna sabe si PAYCOMET la hizo, así que las dos quedan reservadas en su primer intento.
+    const cut = new MockPaycometProvider({ secrets, failRefund: new PaymentProviderError('corte', 'NETWORK', true) });
+    expect(await executePartialRefund(db, cut, charge.id, '127.0.0.1')).toMatchObject({ outcome: 'UNKNOWN' });
+    await db.initiative.update({ where: { id: campaign.id }, data: { status: 'REFUNDING' } });
+    expect(await refundContribution(db, cut, charge.id, '127.0.0.1')).toMatchObject({ outcome: 'UNKNOWN' });
+    const failed = (amountCents: number) => mock.buildNotification({ kind: 'REFUND', order: charge.paycometOrder ?? '', amountCents, response: 'KO', bankDateTime: formatBankDateTime(new Date(Date.now() + 60_000)) });
+    const claims = async () => ({
+      rest: (await db.contribution.findUniqueOrThrow({ where: { id: charge.id }, select: { refundSendingAt: true } })).refundSendingAt !== null,
+      fee: (await db.partialRefund.findUniqueOrThrow({ where: { contributionId: charge.id }, select: { sendingAt: true } })).sendingAt !== null
+    });
+
+    expect(await claims()).toEqual({ rest: true, fee: true });
+
+    // Falla la del resto (10 €): se suelta esa y la de la gestión sigue reservada, así que no se vuelve a pedir.
+    const rest = failed(1_000);
+    expect((await handlePaymentWebhook(db, mock, rest.rawBody, rest.contentType)).status).toBe(200);
+    expect(await claims()).toEqual({ rest: false, fee: true });
+    const retry = new MockPaycometProvider({ secrets });
+    expect(await executePartialRefund(db, retry, charge.id, '127.0.0.1')).toEqual({ refunded: false, outcome: 'IN_PROGRESS' });
+    expect(retry.calls).toHaveLength(0);
+
+    // Un aviso por un importe que no es de ninguna de las dos no suelta nada.
+    const other = failed(1_025);
+    await handlePaymentWebhook(db, mock, other.rawBody, other.contentType);
+    expect(await claims()).toEqual({ rest: false, fee: true });
+
+    // Falla la de la gestión (0,25 €): ahora se suelta la suya. Las dos se piden otra vez, una sola vez cada una.
+    const fee = failed(FEE_CENTS);
+    await handlePaymentWebhook(db, mock, fee.rawBody, fee.contentType);
+    expect(await claims()).toEqual({ rest: false, fee: false });
+    expect(await executePartialRefund(db, retry, charge.id, '127.0.0.1')).toEqual({ refunded: true, outcome: 'REFUNDED' });
+    expect(await executePendingRefund(db, retry, charge.id, '127.0.0.1')).toEqual({ refunded: true, outcome: 'REFUNDED' });
+    expect(retry.calls.filter((call) => call.operation === 'refund').map((call) => call.amountCents)).toEqual([FEE_CENTS, 1_000]);
+    expect(await db.contribution.findUniqueOrThrow({ where: { id: charge.id } })).toMatchObject({ status: 'REFUNDED', refundedCents: 1_025 });
+    expect(await netOf('REFUNDS_PAYABLE', charge.id)).toBe(0);
+  });
+
+  it('N141 (Sprint 5.11c): si el importe del aviso de fallo es el de las dos devoluciones, no suelta ninguna y ninguna se pide otra vez', async () => {
+    const { pledge, family, charge, campaign } = await activePledge();
+    await cancelPledge(cancelDeps(), family.id, pledge.id);
+    const cut = new MockPaycometProvider({ secrets, failRefund: new PaymentProviderError('corte', 'NETWORK', true) });
+    expect(await executePartialRefund(db, cut, charge.id, '127.0.0.1')).toMatchObject({ outcome: 'UNKNOWN' });
+    await db.initiative.update({ where: { id: campaign.id }, data: { status: 'REFUNDING' } });
+    expect(await refundContribution(db, cut, charge.id, '127.0.0.1')).toMatchObject({ outcome: 'UNKNOWN' });
+    // En Mi Hucha el resto es lo cobrado menos la gestión: los dos importes solo coinciden si la gestión es la mitad del cobro, que no pasa con 5 € de mínimo.
+    // Para llegar a la rama, la devolución parcial pasa a ser una de vales por todo el cobro (10,25 €), con las guardas apagadas solo en esta transacción.
+    await inTransaction(db, async (tx) => {
+      await tx.$executeRawUnsafe('SET LOCAL session_replication_role = replica');
+      await tx.partialRefund.update({ where: { contributionId: charge.id }, data: { reason: 'VOUCHER_SALE_CANCELLED', vouchers: 1, escrowCents: 1_000, feeCents: FEE_CENTS, amountCents: 1_000 + FEE_CENTS } });
+    });
+    const claims = async () => ({
+      rest: (await db.contribution.findUniqueOrThrow({ where: { id: charge.id }, select: { refundSendingAt: true } })).refundSendingAt !== null,
+      fee: (await db.partialRefund.findUniqueOrThrow({ where: { contributionId: charge.id }, select: { sendingAt: true } })).sendingAt !== null
+    });
+    expect(await claims()).toEqual({ rest: true, fee: true });
+
+    const both = mock.buildNotification({ kind: 'REFUND', order: charge.paycometOrder ?? '', amountCents: 1_000 + FEE_CENTS, response: 'KO', bankDateTime: formatBankDateTime(new Date(Date.now() + 60_000)) });
+    expect((await handlePaymentWebhook(db, mock, both.rawBody, both.contentType)).status).toBe(200);
+    // No se sabe cuál falló: las dos siguen reservadas y quedan para una persona; ninguna se vuelve a pedir a PAYCOMET.
+    expect(await claims()).toEqual({ rest: true, fee: true });
+    const retry = new MockPaycometProvider({ secrets });
+    await executePartialRefund(db, retry, charge.id, '127.0.0.1');
+    await executePendingRefund(db, retry, charge.id, '127.0.0.1');
+    expect(retry.calls.filter((call) => call.operation === 'refund')).toHaveLength(0);
+  });
+
   it('un aviso de PAYCOMET por el resto de un cobro ya liquidado, con la gestión ya devuelta aparte, no se asienta solo: se revisa a mano', async () => {
     const { pledge, family, charge, campaign, org } = await activePledge();
     await cancelPledge(cancelDeps(), family.id, pledge.id);
     await executePartialRefund(db, mock, charge.id, '127.0.0.1');
     // La campaña se consigue y se liquida; después PAYCOMET avisa de una devolución hecha desde su panel por el resto (10,00 € de un cobro de 10,25 €).
     await db.initiative.update({ where: { id: campaign.id }, data: { status: 'CLOSED' } });
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: org.id, initiativeId: campaign.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 1_000, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: org.id, initiativeId: campaign.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 1_000, korumFeeSettledCents: 0, status: 'EXECUTED' });
     const notice = { externalEventId: uniqueId('evt'), kind: 'REFUND_COMPLETED' as const, order: charge.paycometOrder ?? '', amountCents: 1_000, currency: 'EUR', authCode: null, occurredAt: new Date(), payload: {} };
     // KORUM no pidió devolver ese resto (el cobro sigue completado): no se adivina. Ni asiento de pérdida por el cobro entero ni por el resto (N38, Sprint 6.1b).
     await expect(inTransaction(db, (tx) => applyConfirmedRefundInTx(tx, notice, new Date()))).rejects.toThrow(/revisa a mano/);

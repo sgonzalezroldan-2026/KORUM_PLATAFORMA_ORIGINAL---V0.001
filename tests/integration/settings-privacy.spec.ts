@@ -96,7 +96,9 @@ describe('QA-SEC07 · secretos cifrados y ajustes auditados', () => {
     expect(await updateSecret(db, actor, TEST_KEYRING, 'paycomet.apiKey', 'sk_test_primera_clave_0001')).toEqual({ hint: '0001' });
     const row = await db.platformSecret.findUniqueOrThrow({ where: { key: 'paycomet.apiKey' } });
     expect(row.ciphertext).not.toContain('primera');
-    expect(row).toMatchObject({ keyVersion: 1, hint: '0001', updatedById: admin.id });
+    expect(row).toMatchObject({ keyVersion: 1, hint: '0001' });
+    // Quién lo hizo queda en la auditoría (Sprint 5.11c, N45: la columna se retiró).
+    expect(await db.auditLog.count({ where: { action: 'settings.secret.updated', targetId: 'paycomet.apiKey', actorUserId: admin.id } })).toBeGreaterThanOrEqual(1);
     // La consola gana al respaldo, y el valor nuevo se usa al momento aunque el anterior estuviera en caché.
     expect(await getSecret(db, TEST_KEYRING, 'paycomet.apiKey', fallbacks)).toBe('sk_test_primera_clave_0001');
     await updateSecret(db, actor, TEST_KEYRING, 'paycomet.apiKey', 'sk_test_segunda_clave_0002');

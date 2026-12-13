@@ -10,6 +10,7 @@ import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { approvePayout, executeApprovedPayout, PayoutNotAllowedError } from '@/services/payments/split-transfer.service';
 import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, uniqueId, openedPayload } from './test-database';
+import { createLegacyPayout } from './payout-fixtures';
 
 const SECRET = 'secreto-de-integracion-de-las-firmas-0123456789';
 const NOW = new Date('2026-11-10T10:00:00.000Z');
@@ -332,7 +333,9 @@ describe('QA-SEC03 · doble firma', () => {
     const initiative = await createInitiative(db, organizationId, { status: 'GOAL_REACHED', goalCents: 3_000 });
     // Un pago al proveedor lleva sus datos cifrados (Sprint 4.4a); aquí sin factura, que es lo que se comprueba.
     const provider = overrides.destinationType === 'PROVIDER' ? { beneficiaryIbanEnc: 'cifrado', providerCifEnc: 'cifrado', beneficiaryKeyVersion: 1, beneficiaryDigest: 'huella-del-proveedor' } : {};
-    const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId: initiative.id, destinationType: overrides.destinationType ?? 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200, ...provider } });
+    const data = { purposeConfirmedAt: new Date(), organizationId, initiativeId: initiative.id, destinationType: overrides.destinationType ?? 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200, ...provider };
+    // Una liquidación antigua hacia un proveedor ya no nace (Sprint 5.11c): se escribe como quedó en la base, con las guardas apagadas.
+    const payout = overrides.destinationType === 'PROVIDER' ? await createLegacyPayout(db, data) : await db.escrowPayout.create({ data });
     return { payout, target: { targetType: 'ESCROW_PAYOUT', payoutId: payout.id } as SignatureTarget };
   }
 

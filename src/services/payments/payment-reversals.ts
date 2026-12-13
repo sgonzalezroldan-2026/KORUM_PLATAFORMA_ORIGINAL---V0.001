@@ -248,7 +248,7 @@ export async function removeFromInitiative(tx: Db, contribution: ContributionRow
     // Una campaña que la entidad cerró antes de tiempo (Sprint 5.17b) vuelve a admitir pagos hasta su fecha: necesita lo que el contracargo le quitó.
     // La bonificación del Auto-Impulso aplicada al cerrar (Sprint 5.21, decisión 239) se quita: era lo que faltaba entonces. Sigue armado, así que la tarea de
     // vencimiento vuelve a mirar lo que falta ahora y, si cabe en el tope, la aplica de nuevo por ese importe; si no, la campaña vence como siempre.
-    await tx.initiative.update({ where: { id: contribution.initiativeId }, data: { status: 'FUNDRAISING', stepIndex: 4, closedEarlyAt: null, closedEarlyById: null, selfBoostCents: 0, selfBoostAppliedAt: null } });
+    await tx.initiative.update({ where: { id: contribution.initiativeId }, data: { status: 'FUNDRAISING', stepIndex: 4, closedEarlyAt: null, selfBoostCents: 0, selfBoostAppliedAt: null } });
     await recordStatusChange(tx, { initiativeId: contribution.initiativeId, organizationId: contribution.organizationId, from: 'GOAL_REACHED', to: 'FUNDRAISING', reason: 'REOPENED_BY_REVERSAL' });
     if (initiative.selfBoostCents > 0) {
       await tx.auditLog.create({
@@ -331,10 +331,10 @@ export async function settleRefundInTx(tx: Db, contributionId: number, occurredA
  * no coinciden (N67): el aviso atrasado de un intento anterior no dice nada del intento en curso. Sin fecha, la reserva sigue y lo resuelve una persona.
  * Y solo la del **primer** intento (Sprint 5.11b, P18.7): en un reintento, el aviso podría ser del intento anterior aunque su hora parezca posterior (un reloj de
  * PAYCOMET adelantado), y soltar el que está en curso dejaría pedir una tercera devolución. Entonces la reserva se queda y la resuelve una persona (`REFUND_STUCK`).
+ * Quién decide si el aviso es de esta devolución (por su importe, Sprint 5.11c, N141) es `clearFailedRefundClaimsInTx`, en `partial-refunds.ts`.
  */
-export async function clearRefundClaimInTx(tx: Db, order: string, occurredAt: Date | null): Promise<void> {
-  if (!occurredAt) return;
-  await tx.contribution.updateMany({ where: { paycometOrder: order, status: 'REFUND_PENDING', refundSendingAt: { lte: refundClaimReleasableUntil(occurredAt) }, refundAttempts: { lte: 1 } }, data: { refundSendingAt: null } });
+export async function clearRefundClaimInTx(tx: Db, contributionId: number, occurredAt: Date): Promise<void> {
+  await tx.contribution.updateMany({ where: { id: contributionId, status: 'REFUND_PENDING', refundSendingAt: { lte: refundClaimReleasableUntil(occurredAt) }, refundAttempts: { lte: 1 } }, data: { refundSendingAt: null } });
 }
 
 export type RefundOutcome = 'REFUNDED' | 'ALREADY_REFUNDED' | 'IN_PROGRESS' | 'REJECTED' | 'UNKNOWN';

@@ -43,6 +43,7 @@ import { cancelEvent } from '@/services/ticketing/event-schedule.service';
 import { cifSequence, ensureCompanyAddress, INVOICING, QR_SECRET, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
 import { acceptedTermsFor } from './payment-terms';
 import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
+import { createPayout } from './payout-fixtures';
 
 /**
  * QA-PAY27b · Sprint 5.20c2b contra PostgreSQL real (N57, N68, N56; decisiones 191 en el Fondo, 207, 208 y 209):
@@ -172,7 +173,7 @@ async function claimDebt(organizationId: string, amountCents: number, at?: Date)
     data: { organizationId, initiativeId: initiative.id, fiscalYear: 2026, type: 'DONATION', amountCents, guaranteeContributionCents: 0, totalChargedCents: amountCents, paymentMethod: 'BIZUM', paycometOrder: uniqueId('ORD'), status: 'PENDING', guestEmail: `${uniqueId('donante')}@pruebas.example` }
   });
   expect(await deliver('PAYMENT', contribution.paycometOrder!, amountCents)).toMatchObject({ status: 200, outcome: 'PROCESSED' });
-  await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: amountCents, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+  await createPayout(db, { purposeConfirmedAt: new Date(), organizationId, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: amountCents, korumFeeSettledCents: 0, status: 'EXECUTED' });
   await deliver('CHARGEBACK', contribution.paycometOrder!, amountCents);
   const opened = await db.chargebackCase.findUniqueOrThrow({ where: { contributionId: contribution.id } });
   // Nunca antes de que se abra el caso: la base no deja cerrarlo antes de abrirlo.

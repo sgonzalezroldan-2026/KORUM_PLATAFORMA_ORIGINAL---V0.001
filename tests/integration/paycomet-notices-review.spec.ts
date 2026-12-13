@@ -13,6 +13,7 @@ import { formatBankDateTime, MockPaycometProvider } from '@/services/payments/mo
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { refundContribution } from '@/services/payments/payment-reversals';
 import { createInitiative, createOrganization, createTestClient, signerOf, table, TEST_HMAC_SECRET, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { createPayout } from './payout-fixtures';
 
 /**
  * Sprint 5.20c3c contra PostgreSQL real: los avisos de PAYCOMET que no se pueden asentar solos.
@@ -79,7 +80,7 @@ async function paymentWithExcess() {
   const { organization, initiative } = await organizationWithCampaign();
   const director: SessionActor = await signerOf(db, organization.id);
   const contribution = await paidDonation(organization.id, initiative.id);
-  await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+  await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' });
   expect(await deliver('CHARGEBACK', contribution.paycometOrder!, 2_500)).toMatchObject({ status: 200 });
   const opened = await db.chargebackCase.findUniqueOrThrow({ where: { contributionId: contribution.id } });
   const { actor } = await verifiedSuperadmin(db);

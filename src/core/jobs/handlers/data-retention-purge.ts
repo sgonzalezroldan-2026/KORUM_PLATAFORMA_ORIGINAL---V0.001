@@ -29,7 +29,7 @@ import {
   purgeUnverifiedSignups
 } from '@/core/privacy/retention-cleanup';
 import { purgeInvoiceRecipients, purgeSponsorBilling, purgeSponsorContacts } from '@/core/privacy/retention-sponsors';
-import { unlinkExpiredAuditRows, unlinkExpiredContributions, unlinkExpiredHandovers, unlinkExpiredPollCreators, unlinkOldSecurityTraces } from '@/core/privacy/retention-unlink';
+import { unlinkExpiredActors, unlinkExpiredAuditRows, unlinkExpiredContributions, unlinkExpiredHandovers, unlinkExpiredPollCreators, unlinkOldSecurityTraces } from '@/core/privacy/retention-unlink';
 import { purgeStaleDirectUploads } from '@/services/storage/direct-upload.service';
 import type { JobHandler } from '../job-types';
 
@@ -89,6 +89,8 @@ export const dataRetentionPurgeHandler: JobHandler = async ({ db, now, batchSize
   await step('auditRows', () => unlinkExpiredAuditRows(db, now, batchSize));
   await step('handovers', () => unlinkExpiredHandovers(db, now, batchSize));
   await step('pollCreators', () => unlinkExpiredPollCreators(db, now, batchSize));
+  // Sprint 5.11c (N45): quién cambió la fecha de un evento, pidió o retiró un servicio de KORUM o pagó desde el panel.
+  await step('actors', () => unlinkExpiredActors(db, now, batchSize));
   await step('accountContributions', () => unlinkExpiredContributions(db, now, batchSize));
   await step('privacyRequests', () => purgeClosedPrivacyRequests(db, now, batchSize));
   await step('opsAlerts', () => purgeResolvedOpsAlerts(db, now, batchSize));

@@ -73,7 +73,7 @@ async function runCron(request: APIRequestContext, type: 'CREDIT_POOL_EXPIRY' | 
 
 async function advertisingEntity(page: Page, isMobile: boolean) {
   const entity = await registerEntityAndEnterPanel(page, isMobile);
-  await withE2eDb((db) => db.query(`UPDATE "Organization" SET "sponsorMode" = 'ADVERTISING', "sponsorVatDeclaredAt" = now(), "sponsorVatDeclaredById" = 'e2e' WHERE slug = $1`, [entity.slug]));
+  await withE2eDb((db) => db.query(`UPDATE "Organization" SET "sponsorMode" = 'ADVERTISING', "sponsorVatDeclaredAt" = now() WHERE slug = $1`, [entity.slug]));
   await openCampaign(entity.slug, 'Toldos para el patio');
   return entity;
 }

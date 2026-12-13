@@ -19,6 +19,7 @@ import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.servi
 import { retryEntityDebtInvoiceInTx } from '@/services/invoicing/chargeback-fee-invoice';
 import { createInitiative, createOrganization, createTestClient, signerOf, TEST_HMAC_SECRET, uniqueId, verifiedSuperadmin } from './test-database';
 import { cifSequence, ensureCompanyAddress, INVOICING, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv } from './invoice-support';
+import { createPayout } from './payout-fixtures';
 
 const nextCif = cifSequence(6_260_000);
 
@@ -76,7 +77,7 @@ async function claimedCase(extra: Parameters<typeof createInitiative>[2] = {}, i
     }
   });
   expect(await deliver('PAYMENT', contribution.paycometOrder!, 2_680)).toEqual({ status: 200, outcome: 'PROCESSED' });
-  await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+  await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' });
   expect(await deliver('CHARGEBACK', contribution.paycometOrder!, 2_680)).toMatchObject({ status: 200 });
   const opened = await db.chargebackCase.findUniqueOrThrow({ where: { contributionId: contribution.id } });
   const { actor } = await verifiedSuperadmin(db);

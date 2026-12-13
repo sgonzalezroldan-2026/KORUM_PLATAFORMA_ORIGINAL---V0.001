@@ -35,7 +35,7 @@ const company = z.object({
   registryData: text(300).optional()
 });
 
-const acknowledgement = z.object({ code: text(80), fingerprint: text(200), acknowledgedById: text(80), acknowledgedAt: z.iso.datetime(), note: z.string().max(1000) });
+const acknowledgement = z.object({ code: text(80), fingerprint: text(200), acknowledgedAt: z.iso.datetime(), note: z.string().max(1000) });
 
 /** Un rastreador de `seo.aiCrawlers`: su nombre se valida con `CRAWLER_USER_AGENT` (se escribe tal cual en `robots.txt`). */
 const crawlerRule = z.object({ userAgent: z.string().trim().regex(CRAWLER_USER_AGENT, 'Nombre de rastreador no válido (letras, cifras, punto, guion y guion bajo)'), allow: z.boolean() });

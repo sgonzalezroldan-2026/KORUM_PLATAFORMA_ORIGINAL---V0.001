@@ -352,8 +352,10 @@ describe('QA-A03 · revisión del KYB por el Super-Admin', () => {
     const result = await reviewKyb(db, verified, organization.id, { decision: 'VERIFIED', ley49Accredited: true, paycometSplitId: uniqueId('split') });
     expect(result).toEqual({ decision: 'VERIFIED', cifReleased: false });
     const after = await db.organization.findUniqueOrThrow({ where: { id: organization.id } });
-    expect(after).toMatchObject({ kybStatus: 'VERIFIED', kybReviewedById: verified.userId, kybReviewNote: null });
+    expect(after).toMatchObject({ kybStatus: 'VERIFIED', kybReviewNote: null });
     expect(after.kybReviewedAt).not.toBeNull();
+    // Quién lo hizo queda en la auditoría (Sprint 5.11c, N45: la columna se retiró).
+    expect(await db.auditLog.count({ where: { action: 'kyb.verified', organizationId: organization.id, actorUserId: verified.userId } })).toBe(1);
     expect(after.ley49VerifiedAt).not.toBeNull();
     expect(after.paycometSplitId).not.toBeNull();
     const mail = await db.outboxMessage.findMany({ where: { organizationId: organization.id, templateKey: 'org.kybStatus' } });
@@ -374,7 +376,8 @@ describe('QA-A03 · revisión del KYB por el Super-Admin', () => {
     const note = 'Falta la página con la firma del acta fundacional';
     expect(await reviewKyb(db, verified, organization.id, { decision: 'REJECTED', note, releaseCif: true })).toEqual({ decision: 'REJECTED', cifReleased: true });
     const after = await db.organization.findUniqueOrThrow({ where: { id: organization.id } });
-    expect(after).toMatchObject({ kybStatus: 'REJECTED', kybReviewNote: note, cif: null, kybReviewedById: verified.userId });
+    expect(after).toMatchObject({ kybStatus: 'REJECTED', kybReviewNote: note, cif: null });
+    expect(await db.auditLog.count({ where: { action: 'kyb.rejected', organizationId: organization.id, actorUserId: verified.userId } })).toBe(1);
     expect((await db.outboxMessage.findFirstOrThrow({ where: { organizationId: organization.id, templateKey: 'org.kybStatus' } })).payloadJson).toEqual({ stage: 'REJECTED', note });
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'kyb.rejected', organizationId: organization.id } });
     expect(JSON.stringify(audit.metadataJson)).not.toContain('acta');

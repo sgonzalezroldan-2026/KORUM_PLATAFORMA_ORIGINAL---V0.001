@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from '@
 import { validateTaxId } from '@/core/tax/tax-id';
 import { mockNotificationSecrets } from '@/services/payments/provider-factory';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
-import { emailTo, withE2eDb } from './auth-support';
+import { emailTo, insertExecutedPayout, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
@@ -75,15 +75,8 @@ async function settledCampaign(request: APIRequestContext, entity: RegisteredEnt
   );
   await notifyPayment(request, order, 100_000);
   await expect.poll(async () => Number((await withE2eDb((db) => db.query(`SELECT "raisedCents" FROM "Initiative" WHERE id = $1`, [initiativeId]))).rows[0].raisedCents), { timeout: 15_000 }).toBe(100_000);
-  const payoutId = await withE2eDb(async (db) => {
-    await db.query(`UPDATE "Initiative" SET status = 'CLOSED' WHERE id = $1`, [initiativeId]);
-    const { rows } = await db.query(
-      `INSERT INTO "EscrowPayout" ("organizationId", "initiativeId", "destinationType", "beneficiaryName", "netPaidCents", "korumFeeSettledCents", "status", "requestedById", "purposeConfirmedAt", "approvedAt", "updatedAt")
-       VALUES ($1, $2, 'ORGANIZATION', 'AMPA', 100000, 0, 'EXECUTED', $3, now(), now(), now()) RETURNING id`,
-      [organizationId, initiativeId, directorId]
-    );
-    return Number(rows[0].id);
-  });
+  await withE2eDb((db) => db.query(`UPDATE "Initiative" SET status = 'CLOSED' WHERE id = $1`, [initiativeId]));
+  const payoutId = await insertExecutedPayout({ organizationId, initiativeId, netPaidCents: 100_000, requestedById: directorId });
   return { initiativeId, payoutId, organizationId };
 }
 

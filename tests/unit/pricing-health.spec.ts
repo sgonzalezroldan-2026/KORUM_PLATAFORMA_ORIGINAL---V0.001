@@ -160,7 +160,6 @@ describe('huella y aceptación de avisos', () => {
   const ack = (code: PricingAlertCode, fingerprint: string): PricingAcknowledgement => ({
     code,
     fingerprint,
-    acknowledgedById: 'superadmin',
     acknowledgedAt: '2026-10-30T10:00:00.000Z',
     note: 'La Hucha es coste de captación'
   });

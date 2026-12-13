@@ -13,6 +13,7 @@ import { loadSplitsToResolve, resolveSplitToResolve } from '@/services/admin/pay
 import { resolveUnknownSplit } from '@/services/payments/payout-splits';
 import { approvePayout, executeApprovedPayout, PayoutNotAllowedError } from '@/services/payments/split-transfer.service';
 import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createLegacyPayout, createPayout } from './payout-fixtures';
 
 const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración' };
 const IP = '10.0.0.1';
@@ -255,7 +256,7 @@ describe('cobros confirmados', () => {
   it('un cobro tardío tras liquidar se asienta y queda para devolver: ni se pierde ni se queda atrapado en la hucha', async () => {
     for (const status of ['CLOSED', 'GOAL_REACHED'] as const) {
       const { organization, initiative } = await setup({ status, goalCents: 2_500, raisedCents: 0 });
-      const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+      const payout = await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' });
       const late = await paidDonation(organization.id, initiative.id, 500);
       expect(await statusOf(late.id), status).toBe('REFUND_PENDING');
       expect((await getAccountBalance(db, 'INITIATIVE_ESCROW', { initiativeId: initiative.id })).balanceCents).toBe(0);
@@ -441,7 +442,7 @@ describe('QA-P02 · reembolso al medio de pago original', () => {
   it('un reembolso desde el panel de Paycomet tras liquidar lo asume KORUM y se refleja', async () => {
     const { organization, initiative } = await setup({ goalCents: 2_500 });
     const contribution = await paidDonation(organization.id, initiative.id);
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' });
     expect((await deliver('REFUND', contribution.paycometOrder!, 2_500)).status).toBe(200);
     expect(await statusOf(contribution.id)).toBe('REFUNDED');
     expect((await getAccountBalance(db, 'CHARGEBACK_LOSSES', { organizationId: organization.id })).balanceCents).toBe(2_500);
@@ -530,9 +531,9 @@ describe('liquidación con doble firma y reparto cobro a cobro', () => {
         ? await db.fileAsset.create({ data: { bucket: 'korum-private', objectKey: `tests/${organization.id}/factura-${initiative.id}.pdf`, visibility: 'PRIVATE', purpose: 'PROVIDER_INVOICE', mimeType: 'application/pdf', sizeBytes: 1_000, sha256: 'f'.repeat(64), organizationId: organization.id } })
         : null;
     const provider = invoice ? { beneficiaryIbanEnc: 'cifrado', providerCifEnc: 'cifrado', beneficiaryKeyVersion: 1, beneficiaryDigest: 'huella-del-proveedor', providerInvoiceFileId: invoice.id } : {};
-    const payout = await db.escrowPayout.create({
-      data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: options.destinationType ?? 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200, ...provider }
-    });
+    // Una liquidación hacia un proveedor ya no nace (Sprint 5.11c): la antigua se escribe tal como quedó en la base.
+    const payoutData = { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: options.destinationType ?? 'ORGANIZATION', beneficiaryName: 'AFA', netPaidCents: 2_700, korumFeeSettledCents: 200, ...provider } as const;
+    const payout = invoice ? await createLegacyPayout(db, payoutData) : await db.escrowPayout.create({ data: payoutData });
     const signer = await createUser(db);
     for (const role of options.sign ?? ['DIRECTOR', 'COSIGNER']) {
       const user = options.sameSigner ? signer : await createUser(db);

@@ -429,7 +429,7 @@ describe('QA-PAY15 · quién y cuándo se arma (decisiones 33, 81 y 239)', () =>
   it('la base de datos tampoco deja saltárselo: ni armarlo fuera de una campaña con presupuesto, ni una bonificación que no sea lo que falta, ni aportaciones o asientos del sistema anterior', async () => {
     const { organization } = await team();
     const event = await createInitiative(db, organization.id, { status: 'FUNDRAISING', format: 'TICKETING', ticketSubtype: 'EVENT', ticketPriceCents: 1_000, ticketMax: 50, goalCents: 50_000 });
-    await expect(db.initiative.update({ where: { id: event.id }, data: { selfBoostArmedAt: new Date(), selfBoostArmedById: verified.userId } })).rejects.toThrow(/Initiative_self_boost_check|check constraint/);
+    await expect(db.initiative.update({ where: { id: event.id }, data: { selfBoostArmedAt: new Date() } })).rejects.toThrow(/Initiative_self_boost_check|check constraint/);
 
     const { initiative } = await campaign(organization.id, [970_000]);
     await armSelfBoost(db, verified, initiative.id);

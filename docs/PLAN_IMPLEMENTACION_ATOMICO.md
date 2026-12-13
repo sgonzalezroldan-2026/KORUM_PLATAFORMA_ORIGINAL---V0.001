@@ -1232,7 +1232,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Gate QA:** `QA-SEC17`, `QA-PAY16`.
   - **Partido (decisión del promotor, 2026-12-13):** la guarda de que toda liquidación nazca esperando firmas (P18 (10) (a)) y N45 pasan al **Sprint 5.11c**.
 
-- [ ] **SPRINT 5.11c — Endurecimiento: liquidaciones que nacen aprobadas y columnas de quién hizo algo (P18 (10) (a), N45):**
+- [x] **SPRINT 5.11c — Endurecimiento: liquidaciones que nacen aprobadas y columnas de quién hizo algo (P18 (10) (a), N45):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian`.
   - ⏱️ **Duración estimada:** 3–5 h.
   - **Alcance:** las guardas de `EscrowPayout` y `ActivityFundPayout` en la base exigen que toda liquidación nazca esperando firmas (salvo la entrega automática y el cierre por deuda o por cargo, que ya tienen su marca), y se rehacen las pruebas que crean liquidaciones antiguas a un proveedor ya aprobadas o enviadas (P18 (10) (a)); inventario de las columnas `*ById` que guardan quién hizo algo, con su plazo en la tabla de plazos y su desvinculación en la purga, o su retirada si no se leen, y `gatewayCoveredAt`/`gatewayCoveredById` congelados tras pedir la liquidación (N45).

@@ -75,7 +75,7 @@ export async function setGatewayCover(db: Db, actor: VerifiedSuperadminActor, ra
     if (initiative.selfBoostCents > 0) throw new GatewayCoverError('SELF_BOOST_APPLIED');
     await tx.initiative.update({
       where: { id: initiativeId },
-      data: { absorbsGatewayCostByKorum: cover, gatewayCoveredAt: cover ? now : null, gatewayCoveredById: cover ? actor.userId : null }
+      data: { absorbsGatewayCostByKorum: cover, gatewayCoveredAt: cover ? now : null }
     });
     const amountCents = coveredGatewayCostCents(initiative);
     const facts = { cover, gatewayFeeCents: initiative.gatewayFeeCents, coveredCostCents: amountCents, gatewayVatOnTop: initiative.gatewayVatOnTop };

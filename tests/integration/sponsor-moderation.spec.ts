@@ -22,6 +22,7 @@ import { publishSponsorLogo, SponsorLogoRejectedError } from '@/services/storage
 import { containsText, jpegWithExif, SECRET_MARKERS } from './image-fixtures';
 import { closeReachedNow, createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, openedPayload } from './test-database';
 import { acceptedTermsFor } from './payment-terms';
+import { createPayout } from './payout-fixtures';
 
 /**
  * Sprint 4.2b · Moderación de comercios amigos contra PostgreSQL real (QA-S02): aprobar activa el distintivo y, si la eligió, la bolsa Matching 2x en la
@@ -347,7 +348,7 @@ describe('Más caminos de devolución de un comercio (auditoría financiera del 
     await approveSponsor(db, directorActor, organization.id, { sponsorId: sponsor.id }, options);
     await paidDonation(organization.id, init.id, 5_000);
     // Liquidada (aprobada): basta con que exista una liquidación aprobada para que el dinero ya no esté en la hucha.
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: init.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 10_000, korumFeeSettledCents: 0, status: 'APPROVED' } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: init.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 10_000, korumFeeSettledCents: 0, status: 'APPROVED' });
     expect(await deliver('CHARGEBACK', order, contribution.totalChargedCents)).toMatchObject({ status: 200 });
     const journal = await db.ledgerJournal.findFirstOrThrow({ where: { contributionId: contribution.id, kind: 'CHARGEBACK' }, include: { entries: true } });
     const amounts = Object.fromEntries(journal.entries.map((entry) => [`${entry.direction}:${entry.account}`, entry.amountCents]));

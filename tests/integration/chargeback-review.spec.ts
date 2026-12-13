@@ -18,6 +18,7 @@ import { checkChargebackCases } from '@/core/jobs/handlers/chargeback-checks';
 import { evidenceDueDate, reviewRequestDeadline } from '@/core/finance/chargeback-case-review-rules';
 import { createInitiative, createOrganization, createTestClient, signerOf, table, uniqueId, verifiedSuperadmin } from './test-database';
 import { cifSequence, ensureCompanyAddress, INVOICING, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv } from './invoice-support';
+import { createPayout } from './payout-fixtures';
 
 /**
  * QA-PAY17 · Sprint 5.19b (decisión 53; tasas, decisión 72). Un contracargo de algo ya liquidado (o ya devuelto) deja de asumirse al momento: queda en
@@ -65,7 +66,7 @@ async function settledCampaign() {
   const director = await signerOf(db, organization.id);
   const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING', goalCents: 100_000 });
   const contribution = await paidDonation(organization.id, initiative.id);
-  const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+  const payout = await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' });
   return { organization, director, initiative, contribution, payout };
 }
 
@@ -131,7 +132,7 @@ describe('QA-PAY17 · al llegar el contracargo de algo ya liquidado', () => {
     const organization = await createOrganization(db, { paycometSplitId: uniqueId('split'), kybStatus: 'VERIFIED' });
     const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING', goalCents: 100_000 });
     const contribution = await paidDonation(organization.id, initiative.id);
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'EXECUTED' });
     await deliver('CHARGEBACK', contribution.paycometOrder!, 2_680);
     const payin = await db.ledgerJournal.findFirstOrThrow({ where: { contributionId: contribution.id, kind: 'PAYIN_DONATION' } });
     const opened = await caseOf(contribution.id);
@@ -152,7 +153,7 @@ describe('QA-PAY17 · al llegar el contracargo de algo ya liquidado', () => {
       data: { organizationId: organization.id, initiativeId: event.id, fiscalYear: 2026, type: 'TICKET', ticketQuantity: 1, amountCents: 500, totalChargedCents: 555, paymentMethod: 'CARD', paycometOrder: uniqueId('ORD'), status: 'PENDING', guestEmail: `${uniqueId('comprador')}@pruebas.example` }
     });
     expect(await deliver('PAYMENT', ticket.paycometOrder!, 555)).toEqual({ status: 200, outcome: 'PROCESSED' });
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: event.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 500, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: event.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 500, korumFeeSettledCents: 0, status: 'EXECUTED' });
     await deliver('CHARGEBACK', ticket.paycometOrder!, 555);
     expect(await caseOf(ticket.id)).toMatchObject({ kind: 'SETTLED', chargedCents: 555, amountCents: 555, claimableCents: 500 });
   });
@@ -300,7 +301,7 @@ describe('QA-PAY17 · cierre del caso por el Super-Admin', () => {
     await signerOf(db, organization.id);
     const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING', goalCents: 100_000 });
     const contribution = await paidDonation(organization.id, initiative.id);
-    const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'FAILED' } });
+    const payout = await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 2_500, korumFeeSettledCents: 0, status: 'FAILED' });
     await deliver('CHARGEBACK', contribution.paycometOrder!, 2_680);
     const opened = await caseOf(contribution.id);
     expect(opened).toMatchObject({ kind: 'SETTLED', claimableCents: 2_500 });
@@ -387,7 +388,7 @@ describe('QA-PAY17 · consola, expediente y tasa', () => {
     expect(await deliver('PAYMENT', ticket.paycometOrder!, 1_110)).toEqual({ status: 200, outcome: 'PROCESSED' });
     const pass = await db.ticketPass.findUniqueOrThrow({ where: { contributionId: ticket.id } });
     await db.ticketCheckIn.create({ data: { ticketPassId: pass.id, quantity: 2, accepted: true } });
-    await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 1_000, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+    await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: 1_000, korumFeeSettledCents: 0, status: 'EXECUTED' });
     await deliver('CHARGEBACK', ticket.paycometOrder!, 1_110);
     const opened = await caseOf(ticket.id);
     const dossier = await loadDossier(db, 'console', { kind: 'contribution', id: ticket.id, organizationId: organization.id, initiativeId: initiative.id, initiativeTitle: initiative.title }, new Date());

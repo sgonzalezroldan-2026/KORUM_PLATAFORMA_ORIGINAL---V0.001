@@ -32,6 +32,7 @@ import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponso
 import { cifSequence, ensureCompanyAddress, INVOICING, QR_SECRET, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
 import { acceptedTermsFor } from './payment-terms';
 import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
+import { createPayout } from './payout-fixtures';
 
 /**
  * QA-PAY28b · Sprint 5.20c3b contra PostgreSQL real: la baja con deuda o con contracargos abiertos (decisiones 197, 215, 216 y 217), las liquidaciones con la
@@ -137,7 +138,7 @@ async function settledDonation(organizationId: string, amountCents: number) {
     data: { organizationId, initiativeId: initiative.id, fiscalYear: 2026, type: 'DONATION', amountCents, guaranteeContributionCents: 0, totalChargedCents: amountCents, paymentMethod: 'BIZUM', paycometOrder: uniqueId('ORD'), status: 'PENDING', guestEmail: `${uniqueId('donante')}@pruebas.example` }
   });
   expect(await deliver('PAYMENT', contribution.paycometOrder!, amountCents)).toMatchObject({ status: 200, outcome: 'PROCESSED' });
-  await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: amountCents, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+  await createPayout(db, { purposeConfirmedAt: new Date(), organizationId, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents: amountCents, korumFeeSettledCents: 0, status: 'EXECUTED' });
   await postJournal(db, {
     idempotencyKey: uniqueId('test:settled-donation'),
     kind: 'SPLIT_PAYOUT_ORGANIZATION',

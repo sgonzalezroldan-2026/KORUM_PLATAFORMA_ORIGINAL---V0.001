@@ -36,7 +36,7 @@ export async function setDebtFullDeduction(db: KorumPrismaClient, actor: Session
     if (campaignPending > 0) return { status: 'REJECTED', reason: 'PAYOUT_PENDING' };
     // Tampoco con una liquidación del Fondo pedida (Sprint 5.20c2b): también descuenta la deuda.
     if ((await tx.activityFundPayout.count({ where: { organizationId, status: 'PENDING_DOUBLE_CHECK' } })) > 0) return { status: 'REJECTED', reason: 'PAYOUT_PENDING' };
-    await tx.organization.update({ where: { id: organizationId }, data: on ? { debtFullDeductionAt: now, debtFullDeductionById: signer.userId } : { debtFullDeductionAt: null, debtFullDeductionById: null } });
+    await tx.organization.update({ where: { id: organizationId }, data: { debtFullDeductionAt: on ? now : null } });
     await tx.auditLog.create({
       data: { actorType: 'USER', actorUserId: signer.userId, organizationId, action: on ? 'entity_debt.full_deduction_on' : 'entity_debt.full_deduction_off', targetType: 'Organization', targetId: organizationId, metadataJson: {} }
     });

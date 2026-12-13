@@ -361,7 +361,7 @@ test('la revisión del KYB devuelve con una nota sin datos personales o verifica
   await page.getByTestId('block-kyb').getByTestId('kyb-submit').click();
   await server(page.getByTestId('block-kyb').getByTestId('kyb-status')).toHaveAttribute('data-status', 'VERIFIED');
   await expect(page.getByTestId('kyb-review-form')).toHaveCount(0);
-  const verified = await withE2eDb((db) => db.query<{ status: string; reviewed: boolean }>(`SELECT "kybStatus"::text AS status, ("kybReviewedById" IS NOT NULL) AS reviewed FROM "Organization" WHERE "slug" = $1`, [entity.slug]));
+  const verified = await withE2eDb((db) => db.query<{ status: string; reviewed: boolean }>(`SELECT "kybStatus"::text AS status, ("kybReviewedAt" IS NOT NULL) AS reviewed FROM "Organization" WHERE "slug" = $1`, [entity.slug]));
   expect(verified.rows[0]).toEqual({ status: 'VERIFIED', reviewed: true });
 
   await expectNoSeriousA11yViolations(page);

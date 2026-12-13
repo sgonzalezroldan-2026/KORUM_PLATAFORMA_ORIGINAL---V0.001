@@ -250,7 +250,7 @@ describe('QA-FIN06 · salud de precios con el libro mayor', () => {
     expect(hucha.acknowledgement).toBeNull();
     const critical = before.openCritical;
 
-    await updateSetting(db, actor, 'pricing.acknowledgements', [{ code: hucha.code, fingerprint: hucha.fingerprint, acknowledgedById: actor.userId, acknowledgedAt: new Date().toISOString(), note: 'Captación de familias' }]);
+    await updateSetting(db, actor, 'pricing.acknowledgements', [{ code: hucha.code, fingerprint: hucha.fingerprint, acknowledgedAt: new Date().toISOString(), note: 'Captación de familias' }]);
     invalidateSettingsCache();
     const accepted = await getConsolePricingHealth(db, admin);
     expect(accepted.alerts.find((alert) => alert.code === 'HUCHA_FEE_BELOW_GATEWAY_COST')?.acknowledgement?.note).toBe('Captación de familias');

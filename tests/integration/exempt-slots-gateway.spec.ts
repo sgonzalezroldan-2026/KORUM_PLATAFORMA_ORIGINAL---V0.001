@@ -261,8 +261,10 @@ describe('QA-FIN16 · «KORUM cubre la pasarela» (decisión 174)', () => {
     const { actor } = await verifiedSuperadmin(db);
     expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: true, expectedCovered: false, note: NOTE })).toBe(true);
     const covered = await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } });
-    expect(covered).toMatchObject({ absorbsGatewayCostByKorum: true, gatewayCoveredById: actor.userId, goalCents: 315_200, gatewayFeeCents: 5_200 });
+    expect(covered).toMatchObject({ absorbsGatewayCostByKorum: true, goalCents: 315_200, gatewayFeeCents: 5_200 });
     expect(covered.gatewayCoveredAt).toBeInstanceOf(Date);
+    // Quién lo hizo queda en la auditoría (Sprint 5.11c, N45: la columna se retiró).
+    expect(await db.auditLog.count({ where: { action: 'initiative.gateway_covered', targetId: String(initiative.id), actorUserId: actor.userId } })).toBe(1);
     const visible = await db.auditLog.findFirstOrThrow({ where: { action: 'initiative.gateway_covered', targetId: String(initiative.id) } });
     expect(visible).toMatchObject({ organizationId: organization.id, actorUserId: actor.userId });
     expect(JSON.stringify(visible.metadataJson)).not.toContain(NOTE);
@@ -289,7 +291,7 @@ describe('QA-FIN16 · «KORUM cubre la pasarela» (decisión 174)', () => {
 
     // Se quita antes de pedir la liquidación: vuelve a retenerse, con su aviso.
     expect(await setGatewayCover(db, actor, { initiativeId: initiative.id, cover: false, expectedCovered: true, note: 'Error al marcarla: la pasarela se retiene como se publicó.' })).toBe(true);
-    expect(await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).toMatchObject({ absorbsGatewayCostByKorum: false, gatewayCoveredAt: null, gatewayCoveredById: null });
+    expect(await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).toMatchObject({ absorbsGatewayCostByKorum: false, gatewayCoveredAt: null });
     expect(await db.outboxMessage.count({ where: { templateKey: 'gateway.uncovered', organizationId: organization.id } })).toBeGreaterThan(0);
   });
 
@@ -351,7 +353,7 @@ describe('QA-FIN16 · «KORUM cubre la pasarela» (decisión 174)', () => {
     const uncover = { initiativeId: legacy.id, cover: false, expectedCovered: true, note: NOTE };
     await expect(setGatewayCover(db, actor, uncover)).rejects.toMatchObject({ reason: 'LINE_OUTSIDE_GOAL' });
     await expect(
-      db.$executeRawUnsafe(`UPDATE ${table('Initiative')} SET "absorbsGatewayCostByKorum" = false, "gatewayCoveredAt" = NULL, "gatewayCoveredById" = NULL WHERE "id" = $1`, legacy.id)
+      db.$executeRawUnsafe(`UPDATE ${table('Initiative')} SET "absorbsGatewayCostByKorum" = false, "gatewayCoveredAt" = NULL WHERE "id" = $1`, legacy.id)
     ).rejects.toThrow(/fuera de su meta/);
     expect(await db.initiative.findUniqueOrThrow({ where: { id: legacy.id } })).toMatchObject({ absorbsGatewayCostByKorum: true, goalCents: 450_000 });
     expect(payoutFigures({ ...(await db.initiative.findUniqueOrThrow({ where: { id: legacy.id } })), entityChargeCents: 0, debt: NO_DEBT })).toMatchObject({ gatewayInGoalCents: 0 });

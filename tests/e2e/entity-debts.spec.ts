@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { mockNotificationSecrets } from '@/services/payments/provider-factory';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
-import { emailTo, withE2eDb } from './auth-support';
+import { emailTo, insertExecutedPayout, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
@@ -63,13 +63,7 @@ async function chargebackOfSettledCampaign(request: APIRequestContext, slug: str
     )
   );
   await notify(request, 'PAYMENT', order, amountCents + 180);
-  await withE2eDb((db) =>
-    db.query(
-      `INSERT INTO "EscrowPayout" ("organizationId", "initiativeId", "destinationType", "beneficiaryName", "netPaidCents", "korumFeeSettledCents", "status", "purposeConfirmedAt", "updatedAt")
-       VALUES ($1, $2, 'ORGANIZATION', 'AMPA', $3, 0, 'EXECUTED', now(), now())`,
-      [organizationId, initiativeId, amountCents]
-    )
-  );
+  await insertExecutedPayout({ organizationId, initiativeId, netPaidCents: amountCents });
   await notify(request, 'CHARGEBACK', order, amountCents + 180);
   return withE2eDb(async (db) => Number((await db.query(`SELECT c.id FROM "ChargebackCase" c JOIN "Contribution" k ON k.id = c."contributionId" WHERE k."paycometOrder" = $1`, [order])).rows[0].id));
 }

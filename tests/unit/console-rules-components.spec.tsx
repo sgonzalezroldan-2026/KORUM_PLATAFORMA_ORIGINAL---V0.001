@@ -267,7 +267,7 @@ describe('QA-A04 · avisos de precios: «Ajustar» y «Aceptar y registrar»', (
 
   it('un aviso aceptado se muestra atenuado con la nota, sin «Ajustar» ni «Aceptar»', () => {
     const accepted = reviewPricingAlerts(evaluatePricingHealth(pricingRulesOf(RULES)), [
-      { code: 'BRACKET_CLIFF', fingerprint: evaluatePricingHealth(pricingRulesOf(RULES)).find((alert) => alert.code === 'BRACKET_CLIFF')!.fingerprint, acknowledgedById: 'u1', acknowledgedAt: '2026-11-10T09:00:00.000Z', note: 'Lo asumimos de momento.' }
+      { code: 'BRACKET_CLIFF', fingerprint: evaluatePricingHealth(pricingRulesOf(RULES)).find((alert) => alert.code === 'BRACKET_CLIFF')!.fingerprint, acknowledgedAt: '2026-11-10T09:00:00.000Z', note: 'Lo asumimos de momento.' }
     ]);
     renderAll(<PricingHealthPanel alerts={accepted} />);
     const alert = document.querySelector('[data-pricing-alert="BRACKET_CLIFF"]') as HTMLElement;

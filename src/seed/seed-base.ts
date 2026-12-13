@@ -104,7 +104,6 @@ export async function seedOrganizations(db: KorumPrismaClient, seed: KorumSeedDa
         ...columns,
         paycometSplitId: `mock-split-${org.slug}`,
         kybReviewedAt: KYB_REVIEWED_AT,
-        kybReviewedById: SUPERADMIN_USER_ID,
         ley49VerifiedAt: org.ley49 ? KYB_REVIEWED_AT : null,
         quotaPeriod: clock.academicYear,
         medalGrantUsedInTitle: org.medalGrantUsedInTitle ?? null,
@@ -174,9 +173,9 @@ export async function seedInitiatives(db: KorumPrismaClient, seed: KorumSeedData
   }
 }
 
-/** El modo de los comercios de una entidad de la semilla: en publicidad, con la declaración de IVA de quien la dirige. */
+/** El modo de los comercios de una entidad de la semilla: en publicidad, con la fecha de su declaración de IVA (quién la hizo, solo en la auditoría). */
 function advertisingOf(organizationId: string, declaredAt: Date) {
-  return ADVERTISING_SEED_ORGANIZATIONS.has(organizationId) ? { sponsorMode: 'ADVERTISING' as const, sponsorVatDeclaredAt: declaredAt, sponsorVatDeclaredById: signerUserId(organizationId, 'DIRECTOR') } : {};
+  return ADVERTISING_SEED_ORGANIZATIONS.has(organizationId) ? { sponsorMode: 'ADVERTISING' as const, sponsorVatDeclaredAt: declaredAt } : {};
 }
 
 /** Comercios amigos. El cobro de los aprobados lo registra `seed-funding`; aquí solo la ficha del comercio. */

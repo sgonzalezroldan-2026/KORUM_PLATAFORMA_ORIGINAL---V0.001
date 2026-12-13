@@ -19,6 +19,7 @@ import { cifSequence, INVOICING, invoiceDocumentTexts, ISSUER_NAME, ISSUER_NIF, 
 import { acceptedTermsFor } from './payment-terms';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
 import es from '../../messages/es.json';
+import { createPayout } from './payout-fixtures';
 
 /**
  * QA-FIS11 · Sprint 5.20b (decisiones 21 y 183; tabla de plazos §3.1) · Las facturas como documentos, contra PostgreSQL real:
@@ -115,7 +116,7 @@ async function boughtTicket(organizationId: string, invoicing: typeof INVOICING 
 /** Factura completa de una liquidación ya hecha a la entidad (lo que emite la aprobación), con su NIF y su domicilio. */
 async function payoutInvoice(organization: { id: string; legalName: string; cif: string | null }) {
   const initiative = await createInitiative(db, organization.id, { status: 'CLOSED', format: 'BUDGET', goalCents: 3_000, title: 'Toldos para el patio' });
-  const payout = await db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: organization.legalName, netPaidCents: 2_700, korumFeeSettledCents: 200, status: 'EXECUTED' } });
+  const payout = await createPayout(db, { purposeConfirmedAt: new Date(), organizationId: organization.id, initiativeId: initiative.id, destinationType: 'ORGANIZATION', beneficiaryName: organization.legalName, netPaidCents: 2_700, korumFeeSettledCents: 200, status: 'EXECUTED' });
   const invoice = await issueCompleteInvoice(db, {
     idempotencyKey: `invoice:payout:${payout.id}`, organizationId: organization.id, issuer: { taxId: ISSUER_NIF, name: ISSUER_NAME }, keyring: TEST_KEYRING, payoutId: payout.id,
     recipient: { name: organization.legalName, taxId: organization.cif!, address: 'Carrer de la Pau, 12, 08001 Barcelona, Barcelona' },

@@ -24,7 +24,7 @@ async function campaign(slug: string, title: string, closesInMinutes: number, ov
   return withE2eDb(async (db) => {
     const { rows: columns } = await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = 'Initiative' ORDER BY ordinal_position`, [E2E_SCHEMA]);
     const set = ['walletEscrowId', 'organizationId', 'title', 'status', 'stepIndex', 'raisedCents', 'goalCents', 'closesAt', 'totalContributions', 'costMatCents', 'costInstCents', 'contingencyBps', 'bracketFeeCents', 'maintFeeCents', 'gatewayFeeCents', 'bracketRateAppliedBps', 'showPublicBreakdown', 'overGoalCents', 'overGoalGatewayCents', 'goalReachedAt'];
-    const skip = new Set(['id', 'sourceIdeaId', 'gatePinHash', 'gatePinExpiresAt', 'gateCode', 'matchingPoolTotalCents', 'matchingPoolRemainingCents', 'matchingSponsorName', 'firstPayinAt', 'beforeFileId', 'afterFileId', 'coverFileId', 'closedAt', 'closedEarlyAt', 'closedEarlyById', 'expiredRefundAt', 'indexNowStatus', ...set]);
+    const skip = new Set(['id', 'sourceIdeaId', 'gatePinHash', 'gatePinExpiresAt', 'gateCode', 'matchingPoolTotalCents', 'matchingPoolRemainingCents', 'matchingSponsorName', 'firstPayinAt', 'beforeFileId', 'afterFileId', 'coverFileId', 'closedAt', 'closedEarlyAt', 'expiredRefundAt', 'indexNowStatus', ...set]);
     const copy = columns.map((row) => row.column_name as string).filter((name) => !skip.has(name));
     const walletId = `WLT-ESC-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
     const raised = raisedCents + (over?.cents ?? 0);
@@ -112,7 +112,7 @@ test.describe('Sprint 5.17b · campaña que supera la meta y pagos cerrados 20 m
     await checkPage(family, isMobile);
 
     // --- KORUM deja de cubrirla mientras la familia elige: al pulsar no se cobra nada, se le dice y el aviso de arriba deja de prometerlo ---
-    await withE2eDb((db) => db.query(`UPDATE "Initiative" SET "absorbsGatewayCostByKorum" = false, "gatewayCoveredAt" = NULL, "gatewayCoveredById" = NULL WHERE id = $1`, [coveredId]));
+    await withE2eDb((db) => db.query(`UPDATE "Initiative" SET "absorbsGatewayCostByKorum" = false, "gatewayCoveredAt" = NULL WHERE id = $1`, [coveredId]));
     const paymentsBefore = await withE2eDb(async (db) => Number((await db.query(`SELECT count(*) AS n FROM "Contribution" WHERE "initiativeId" = $1`, [coveredId])).rows[0].n));
     await coveredModal.getByLabel('📧 Tu email para enviarte al instante tu recibo o tus entradas QR').fill(`cubierta-${Date.now().toString(36)}@familia.example`);
     await coveredModal.getByTestId('payment-terms-check').check();

@@ -14,8 +14,8 @@ import type { Db } from '@/lib/db';
 import { queueContributionReceipt } from '@/services/email/outbox-writers';
 import { pledgeChargedBackInTx, pledgeChargeFailedInTx, refundFeeOfStoppedPledgeInTx, settlePledgePaymentInTx } from '@/services/pledges/pledge-events';
 import { applyChargebackInTx, applyConfirmedRefundInTx } from './payment-provider-reversals';
-import { approveRefundInTx, clearRefundClaimInTx, isSettled, loadLockedContribution, PaymentReconciliationError } from './payment-reversals';
-import { clearPartialRefundClaimInTx } from './partial-refunds';
+import { approveRefundInTx, isSettled, loadLockedContribution, PaymentReconciliationError } from './payment-reversals';
+import { clearFailedRefundClaimsInTx } from './partial-refunds';
 import type { PaymentNotification } from './payment-provider';
 import { markGoalReached } from './goal-reached';
 import { completeSponsorshipInTx, type InvoicingContext } from './sponsorship-events';
@@ -269,9 +269,8 @@ export async function applyPaymentNotification(tx: Db, notification: PaymentNoti
       return;
     }
     case 'REFUND_FAILED':
-      // Sigue en `REFUND_PENDING`, y ahora se sabe que no se hizo: ya se puede volver a pedir.
-      await clearRefundClaimInTx(tx, notification.order, notification.occurredAt);
-      await clearPartialRefundClaimInTx(tx, notification.order, notification.occurredAt);
+      // Sigue en `REFUND_PENDING`, y ahora se sabe que no se hizo: ya se puede volver a pedir. Solo la devolución cuyo importe coincide (N141).
+      await clearFailedRefundClaimsInTx(tx, notification);
       return;
     case 'IGNORED':
       return;

@@ -217,7 +217,7 @@ export interface PricingAlert {
 **Qué hace el Super-Admin con un aviso** (todo en `/admin` y en el motor de reglas del Sprint 5.3):
 
 1. **Ajustar**: salta al campo implicado; mientras escribe, el aviso se recalcula en vivo con la nueva cifra.
-2. **Aceptar y registrar**: asume la pérdida o la incoherencia a propósito (por ejemplo, la Hucha como coste de captación). Pide una nota obligatoria y guarda `{ code, fingerprint, acknowledgedById, acknowledgedAt, note }` en `PlatformSetting` (`pricing.acknowledgements`) y una fila en `AuditLog` (`PRICING_ALERT_ACKNOWLEDGED`).
+2. **Aceptar y registrar**: asume la pérdida o la incoherencia a propósito (por ejemplo, la Hucha como coste de captación). Pide una nota obligatoria y guarda `{ code, fingerprint, acknowledgedAt, note }` en `PlatformSetting` (`pricing.acknowledgements`) y una fila en `AuditLog` (`PRICING_ALERT_ACKNOWLEDGED`).
 3. El aviso aceptado **no desaparece**: se muestra atenuado con «Aceptado por … el …». Si cambia la configuración implicada (huella distinta), vuelve a saltar como nuevo.
 4. Insignia con el número de avisos abiertos (`CRITICAL` primero) en la cabecera de `/admin`; banner completo en la portada de la consola si hay alguno `CRITICAL` sin aceptar.
 

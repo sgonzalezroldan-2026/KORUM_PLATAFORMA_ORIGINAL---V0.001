@@ -862,7 +862,6 @@ model PlatformSetting {
   key         String   @id
   valueJson   Json
   version     Int      @default(1)
-  updatedById String?
   updatedAt   DateTime @updatedAt
 }
 
@@ -874,7 +873,6 @@ model PlatformSecret {
   authTag     String
   keyVersion  Int
   hint        String? // Últimos 4 caracteres, para reconocerla sin mostrarla
-  updatedById String?
   updatedAt   DateTime @updatedAt
 }
 
@@ -938,7 +936,6 @@ model User {
   entityDebtPayments       EntityDebtPayment[]    @relation("EntityDebtPaymentPayer")
   serviceRequestsMade      KorumServiceRequest[]  @relation("KorumServiceRequestCreator")
   serviceRequestsWithdrawn KorumServiceRequest[]  @relation("KorumServiceRequestWithdrawer")
-  debtFullDeductionOrgs    Organization[]         @relation("OrganizationDebtFullDeduction")
   pendingUploads           PendingUpload[]
 
   @@index([gdprAnonymizedAt, lastActiveAt])
@@ -1073,7 +1070,6 @@ model Organization {
   /// Cuándo envió la entidad sus documentos a revisión (`SUBMITTED`).
   kybSubmittedAt            DateTime?
   kybReviewedAt             DateTime?
-  kybReviewedById           String?
   /// Qué falta o hay que corregir, escrito por KORUM al devolver los documentos (`REJECTED`). Sin datos personales.
   kybReviewNote             String?
   health                    HealthStatus         @default(OK)
@@ -1126,9 +1122,8 @@ model Organization {
   /// Estudio avisa si un borrador se guardó antes; lo ya publicado conserva lo que aceptó.
   tariffsChangedAt          DateTime?
   /// «Descontad toda la deuda de nuestras liquidaciones» (Sprint 5.20c2, decisión 202): cada liquidación descuenta todo lo que quepa, sin los porcentajes de la
-  /// etapa, hasta saldar lo que se debe; entonces se quita sola. La entidad la quita mientras no tenga una liquidación pedida.
+  /// etapa, hasta saldar lo que se debe; entonces se quita sola. La entidad la quita mientras no tenga una liquidación pedida. Quién la puso queda en la auditoría.
   debtFullDeductionAt       DateTime?
-  debtFullDeductionById     String?
   /// Umbrales de las deudas propios de la entidad (Sprint 5.20c2b, decisiones 205 y 209): los cinco o ninguno (`null`: los del motor de reglas). Los fija el
   /// Super-Admin en la ficha 360º según el riesgo de la entidad, más o menos exigentes que los generales, con su motivo, y nunca por debajo de 15 días de plazo ni
   /// de 30 hasta el cobro entero. El plazo y el día del cobro entero valen para las deudas nuevas; el importe pequeño y los porcentajes, desde la liquidación siguiente.
@@ -1154,9 +1149,9 @@ model Organization {
   sponsorRenewalRule        SponsorRenewalRule   @default(SOONEST)
   /// Modo de sus comercios (Sprint 5.16a, decisión 23). Un cambio solo afecta a los pagos nuevos; lo decide una persona firmante, sin el Super-Admin.
   sponsorMode               SponsorMode          @default(DONATION)
-  /// Declaración de que la entidad puede facturar con IVA (requisito del modo publicidad), bajo su responsabilidad: cuándo y quién. Se borra al volver a donación.
+  /// Declaración de que la entidad puede facturar con IVA (requisito del modo publicidad), bajo su responsabilidad: cuándo (quién, en la auditoría). Se borra al
+  /// volver a donación.
   sponsorVatDeclaredAt      DateTime?
-  sponsorVatDeclaredById    String?
   /// Agradecimiento con el nombre a los comercios que donan (Sprint 5.16b, decisión 23): solo si la entidad lo activa, en su página de comercios, en orden
   /// alfabético y durante 12 meses desde cada donación. Lo cambia una persona firmante, con auditoría.
   sponsorThanksEnabled      Boolean              @default(false)
@@ -1223,7 +1218,6 @@ model Organization {
   entityDebtPayments    EntityDebtPayment[]
   serviceRequests       KorumServiceRequest[]
   model182Filings       Model182Filing[]
-  debtFullDeductionBy   User?                     @relation("OrganizationDebtFullDeduction", fields: [debtFullDeductionById], references: [id], onDelete: SetNull)
   tariffAcceptances     TariffAcceptance[]
   textVersions          InitiativeTextVersion[]
 }
@@ -1539,7 +1533,6 @@ model Initiative {
   /// salvo en una campaña rehecha por votación o publicada antes con la pasarela fuera de su meta (`LINE_OUTSIDE_GOAL`), que KORUM sigue pagando.
   absorbsGatewayCostByKorum  Boolean            @default(false)
   gatewayCoveredAt           DateTime?
-  gatewayCoveredById         String?
   matchingPoolTotalCents     Int                @default(0)
   matchingPoolRemainingCents Int                @default(0)
   matchingSponsorName        String?
@@ -1598,7 +1591,6 @@ model Initiative {
   /// La entidad la cerró antes de su fecha para liquidar ya, con una firma (decisión 68): desde este instante no se admite ningún pago. Se borra si un contracargo
   /// la reabre por debajo de la meta.
   closedEarlyAt              DateTime?
-  closedEarlyById            String?
   /// Campaña con presupuesto que se consiguió (Sprint 5.22a, decisión 28): cuándo se cerró con la meta (en su fecha, antes por la entidad o con el Auto-Impulso) o se
   /// cerró la votación de su redimensionamiento. Desde aquí sus donativos tienen certificado fiscal y cuentan en el ejercicio de este instante (hora de España). Si un
   /// contracargo la reabre se conserva, y sus certificados quedan en suspenso mientras no vuelva a conseguirse (entonces se sobrescribe).
@@ -1615,7 +1607,6 @@ model Initiative {
   /// contador de aportaciones. Un contracargo que reabre la campaña la quita (y el siguiente cierre la vuelve a calcular). La base vigila todo esto
   /// (`Initiative_self_boost_guard`).
   selfBoostArmedAt           DateTime?
-  selfBoostArmedById         String?
   selfBoostCents             Int                @default(0)
   selfBoostAppliedAt         DateTime?
   /// Medallas (Sprint 5.18a, decisión 132): cuándo contó esta campaña con presupuesto para la medalla de su entidad (al terminar de liquidarse) y en qué curso.
@@ -2571,7 +2562,7 @@ model EventReschedule {
   newDate            DateTime
   /// Hasta cuándo vale el enlace de devolución de este cambio.
   refundUntil        DateTime
-  /// Persona firmante que cambió la fecha.
+  /// Persona firmante que cambió la fecha. La purga la desvincula a los 6 años desde el cierre del ejercicio (Sprint 5.11c, N45).
   createdById        String?
   createdAt          DateTime   @default(now())
   cursorId           Int        @default(0)
@@ -3444,7 +3435,8 @@ model KorumServiceRequest {
   createdById         String?
   paidAt              DateTime?
   withdrawnAt         DateTime?
-  /// Vacío si lo retiró la plataforma al cerrarse la entidad.
+  /// Vacío si lo retiró la plataforma al cerrarse la entidad. Quién lo pidió y quién lo retiró, los desvincula la purga a los 6 años desde el cierre del
+  /// ejercicio en que se pagó o se retiró (Sprint 5.11c, N45).
   withdrawnById       String?
   withdrawExplanation String?
   createdAt           DateTime                  @default(now())
@@ -3595,7 +3587,7 @@ model EntityDebtPayment {
   paymentMethod     PaymentMethod
   amountCents       Int
   status            EntityDebtPaymentStatus @default(PENDING)
-  /// La persona firmante que paga (se vacía si se suprime su cuenta).
+  /// La persona firmante que paga. La purga la desvincula a los 6 años desde el cierre del ejercicio, con el pago ya resuelto (Sprint 5.11c, N45).
   payerUserId       String?
   locale            Locale                  @default(es)
   paycometAuthCode  String?

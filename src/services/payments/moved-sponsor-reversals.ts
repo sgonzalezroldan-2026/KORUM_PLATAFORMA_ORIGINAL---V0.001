@@ -107,7 +107,7 @@ export async function applyMovedUndo(tx: Db, undo: MovedUndo, at: Date): Promise
     if (initiative.status === 'GOAL_REACHED' && !isGoalMet(initiative)) {
       // Una campaña que la entidad cerró antes de tiempo (Sprint 5.17b) vuelve a admitir pagos hasta su fecha: se borra el cierre anticipado, como en `removeFromInitiative`.
       // La bonificación se quita, como en `removeFromInitiative`: era lo que faltaba entonces, y el cierre siguiente la vuelve a calcular si sigue armado.
-      await tx.initiative.update({ where: { id: initiativeId }, data: { status: 'FUNDRAISING', stepIndex: 4, closedEarlyAt: null, closedEarlyById: null, selfBoostCents: 0, selfBoostAppliedAt: null } });
+      await tx.initiative.update({ where: { id: initiativeId }, data: { status: 'FUNDRAISING', stepIndex: 4, closedEarlyAt: null, selfBoostCents: 0, selfBoostAppliedAt: null } });
       await recordStatusChange(tx, { initiativeId, organizationId: initiative.organizationId, from: 'GOAL_REACHED', to: 'FUNDRAISING', reason: 'REOPENED_BY_REVERSAL' });
       if (initiative.selfBoostCents > 0) {
         await tx.auditLog.create({

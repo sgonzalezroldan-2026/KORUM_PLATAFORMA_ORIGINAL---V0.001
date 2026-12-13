@@ -12,7 +12,7 @@ import { inTransaction, type Db } from '@/lib/db';
 import { queueRefundIssued } from '@/services/email/outbox-writers';
 import { PaymentProviderError, type PaymentNotification, type PaymentProvider } from './payment-provider';
 import { postRefundFeeInTx } from './refund-fee';
-import { isSettled, liveRefundOf, loadLockedContribution, payinLinesOf, PaymentReconciliationError, PLEDGE_FEE_REFUND_REASON, RefundNotAllowedError, type RefundResult } from './payment-reversals';
+import { clearRefundClaimInTx, isSettled, liveRefundOf, loadLockedContribution, payinLinesOf, PaymentReconciliationError, PLEDGE_FEE_REFUND_REASON, RefundNotAllowedError, refundedPledgeFeeCents, type RefundResult } from './payment-reversals';
 
 /**
  * Devolución de **lo no gastado** de una compra de vales en la que ya se gastó algún vale (Sprint 5.14c, decisión 69; condiciones de entradas y vales §4.5). La
@@ -256,8 +256,29 @@ export async function holdPartialRefundForReview(db: Db, contributionId: number,
   });
 }
 
-/** Paycomet confirma que una devolución parcial falló: se puede volver a pedir (solo si el fallo es posterior a la reserva y la reserva es del primer intento, Sprint 5.11b). */
-export async function clearPartialRefundClaimInTx(tx: Db, order: string, occurredAt: Date | null): Promise<void> {
-  if (!occurredAt) return;
-  await tx.partialRefund.updateMany({ where: { contribution: { paycometOrder: order }, status: { in: ['PENDING', 'ON_HOLD'] }, sendingAt: { lte: refundClaimReleasableUntil(occurredAt) }, sendAttempts: { lte: 1 } }, data: { sendingAt: null } });
+/**
+ * Paycomet avisa de que una devolución falló (Sprint 5.11c, N141): se suelta solo la reserva **de la devolución que el aviso dice por su importe**. Un cobro de Mi
+ * Hucha puede tener a la vez reservadas la devolución de su gestión (`PartialRefund`) y la del resto del cobro: antes, el fallo de una soltaba también la otra, que
+ * podía pedirse otra vez y salir dos veces. El importe del resto es el mismo que se pide a PAYCOMET (`executePendingRefund`: el cobro menos la gestión ya
+ * devuelta o por devolver). Si el aviso coincide con las dos, no se sabe de cuál es y no se suelta ninguna: la resuelve una persona (`REFUND_STUCK`). Cada una,
+ * además, solo si el fallo es posterior a su reserva y la reserva es del primer intento (Sprint 5.11b). Sin fecha, nada se suelta.
+ */
+export async function clearFailedRefundClaimsInTx(tx: Db, notification: Pick<PaymentNotification, 'order' | 'amountCents' | 'currency' | 'occurredAt'>): Promise<void> {
+  const { occurredAt } = notification;
+  // Como en la confirmación (`applyConfirmedPartialRefundInTx`): un aviso en otra moneda no cuadra con ninguna reserva y queda para una persona.
+  if (!occurredAt || notification.currency !== 'EUR') return;
+  const contribution = await loadLockedContribution(tx, { paycometOrder: notification.order });
+  if (!contribution) return;
+  const partial = await tx.partialRefund.findUnique({ where: { contributionId: contribution.id }, select: { amountCents: true, status: true, sendingAt: true } });
+  const restCents = contribution.totalChargedCents - (await refundedPledgeFeeCents(tx, contribution.id));
+  const isRest = contribution.status === 'REFUND_PENDING' && contribution.refundSendingAt !== null && notification.amountCents === restCents;
+  const isPartial = partial !== null && partial.sendingAt !== null && (partial.status === 'PENDING' || partial.status === 'ON_HOLD') && notification.amountCents === partial.amountCents;
+  if (isRest && isPartial) return;
+  if (isRest) await clearRefundClaimInTx(tx, contribution.id, occurredAt);
+  if (isPartial) {
+    await tx.partialRefund.updateMany({
+      where: { contributionId: contribution.id, status: { in: ['PENDING', 'ON_HOLD'] }, sendingAt: { lte: refundClaimReleasableUntil(occurredAt) }, sendAttempts: { lte: 1 } },
+      data: { sendingAt: null }
+    });
+  }
 }

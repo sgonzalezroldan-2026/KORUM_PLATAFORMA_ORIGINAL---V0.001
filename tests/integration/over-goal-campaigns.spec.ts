@@ -177,8 +177,10 @@ describe('QA-PAY18 · la entidad cierra antes de tiempo con una firma', () => {
     const receipt = await closeCampaignEarly(db, cosigner, organization.id, { initiativeId: initiative.id });
     expect(receipt.initiativeId).toBe(initiative.id);
     const closed = await read(initiative.id);
-    expect(closed).toMatchObject({ status: 'GOAL_REACHED', stepIndex: 5, closedEarlyById: cosigner.userId });
+    expect(closed).toMatchObject({ status: 'GOAL_REACHED', stepIndex: 5 });
     expect(closed.closedEarlyAt).not.toBeNull();
+    // Quién lo hizo queda en la auditoría (Sprint 5.11c, N45: la columna se retiró).
+    expect(await db.auditLog.count({ where: { action: 'initiative.status_changed', targetId: String(initiative.id), actorUserId: cosigner.userId } })).toBe(1);
     expect(await db.auditLog.findFirst({ where: { action: 'initiative.closed_early', targetId: String(initiative.id), actorUserId: cosigner.userId } })).not.toBeNull();
     const change = await db.auditLog.findFirstOrThrow({ where: { action: 'initiative.status_changed', targetId: String(initiative.id) } });
     expect(change.metadataJson).toMatchObject({ from: 'FUNDRAISING', to: 'GOAL_REACHED', reason: 'CLOSED_EARLY_BY_ENTITY' });
@@ -219,7 +221,7 @@ describe('QA-PAY18 · la entidad cierra antes de tiempo con una firma', () => {
     expect(await read(initiative.id)).toMatchObject({ status: 'GOAL_REACHED', raisedCents: 5_000, overGoalCents: 0, overGoalGatewayCents: 0 });
     // Otro que la baja de la meta: vuelve a recaudar y el cierre anticipado se borra.
     await deliver('CHARGEBACK', first.paycometOrder!, 2_500);
-    expect(await read(initiative.id)).toMatchObject({ status: 'FUNDRAISING', raisedCents: 2_500, closedEarlyAt: null, closedEarlyById: null });
+    expect(await read(initiative.id)).toMatchObject({ status: 'FUNDRAISING', raisedCents: 2_500, closedEarlyAt: null });
     await donate(organization.id, initiative.id, 2_500);
     expect((await read(initiative.id)).status).toBe('FUNDRAISING');
     expect((await outbox(organization.id, 'initiative.goalReached')).filter((notice) => (notice.payloadJson as { stillOpen?: boolean }).stillOpen === true)).toHaveLength(2);

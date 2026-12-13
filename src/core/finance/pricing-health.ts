@@ -47,7 +47,6 @@ export interface PricingAlert {
 export interface PricingAcknowledgement {
   code: PricingAlertCode;
   fingerprint: string;
-  acknowledgedById: string;
   acknowledgedAt: string;
   note: string;
 }

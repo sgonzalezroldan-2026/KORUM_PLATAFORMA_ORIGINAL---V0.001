@@ -188,7 +188,7 @@ export async function chargebackRefundNotMadeInTx(tx: Db, paymentId: number): Pr
 
 /**
  * PAYCOMET no pudo hacer la devolución de lo que sobraba: se puede volver a pedir (si el pago sigue cobrado; tras un contracargo, ya no). Como en los cobros
- * (`clearRefundClaimInTx`), solo libera una reserva hecha antes del rechazo, y solo la del primer intento (Sprint 5.11b): un aviso atrasado de un intento anterior no suelta la petición
+ * (`clearFailedRefundClaimsInTx`), solo libera una reserva hecha antes del rechazo, y solo la del primer intento (Sprint 5.11b): un aviso atrasado de un intento anterior no suelta la petición
  * que está en curso.
  */
 async function clearDebtPaymentRefundClaimInTx(tx: Db, order: string, occurredAt: Date | null): Promise<void> {

@@ -12,6 +12,7 @@ import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.servi
 import { cifSequence, INVOICING, ISSUER_NIF, QR_SECRET, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
 import { acceptedTermsFor } from './payment-terms';
 import { createInitiative, createOrganization, createTestClient, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createPayout } from './payout-fixtures';
 
 /**
  * QA-FIS12 · Sprint 5.20b (N41; decisiones 27, 181 y 182) · Contracargos y facturas contra PostgreSQL real.
@@ -101,7 +102,7 @@ async function paidSponsor() {
 
 /** La campaña ya se liquidó: el dinero ya no está en la hucha y el contracargo abre su caso en «Contracargos». */
 const settle = (organizationId: string, initiativeId: number, netPaidCents: number) =>
-  db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+  createPayout(db, { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents, korumFeeSettledCents: 0, status: 'EXECUTED' });
 
 async function chargedBack(sponsor: Awaited<ReturnType<typeof paidSponsor>>) {
   expect(await deliver('CHARGEBACK', sponsor.order, sponsor.contribution.totalChargedCents)).toMatchObject({ status: 200 });

@@ -29,6 +29,7 @@ import { acceptedTermsFor } from './payment-terms';
 import { VERIFACTU_QR_TEST_BASE_URL } from '@/core/tax/verifactu/huella';
 import { cifSequence, ensureCompanyAddress, INVOICING, ISSUER_NAME, ISSUER_NIF, QR_SECRET, registerPendingInSimulator, restoreSettings, setIssuer, setVerifactuSending, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createPayout } from './payout-fixtures';
 
 /**
  * QA-FIS11 · Sprint 5.20b (N5, N41; decisiones 21 y 181 a 183) · Factura simplificada de una compra contra PostgreSQL real. Los Gastos de gestión digital de unas
@@ -115,7 +116,7 @@ async function boughtTicket(organizationId: string, initiativeId: number, option
 
 /** La campaña ya se liquidó: basta una liquidación hecha (el dinero ya no está en la hucha). */
 const settle = (organizationId: string, initiativeId: number, netPaidCents: number) =>
-  db.escrowPayout.create({ data: { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents, korumFeeSettledCents: 0, status: 'EXECUTED' } });
+  createPayout(db, { purposeConfirmedAt: new Date(), organizationId, initiativeId, destinationType: 'ORGANIZATION', beneficiaryName: 'AMPA', netPaidCents, korumFeeSettledCents: 0, status: 'EXECUTED' });
 
 const invoicesOf = (contributionId: number) => db.invoice.findMany({ where: { contributionId }, orderBy: { id: 'asc' }, include: { lines: { orderBy: { position: 'asc' } } } });
 

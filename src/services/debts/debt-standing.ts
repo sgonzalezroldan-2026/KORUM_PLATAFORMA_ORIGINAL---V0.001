@@ -34,7 +34,7 @@ export async function clearFullDeductionIfSettledInTx(tx: Db, organizationId: st
   // pone antes y esta transacción, que espera aquí, la ve puesta y la quita. Nunca queda puesta sin nada que deber.
   await lockOrganizationRow(tx, organizationId);
   if ((await tx.entityDebt.count({ where: { organizationId, settledAt: null } })) > 0) return false;
-  const { count } = await tx.organization.updateMany({ where: { id: organizationId, debtFullDeductionAt: { not: null } }, data: { debtFullDeductionAt: null, debtFullDeductionById: null } });
+  const { count } = await tx.organization.updateMany({ where: { id: organizationId, debtFullDeductionAt: { not: null } }, data: { debtFullDeductionAt: null } });
   if (count !== 1) return false;
   await tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId, action: 'entity_debt.full_deduction_cleared', targetType: 'Organization', targetId: organizationId, metadataJson: { reason: 'SETTLED' } } });
   return true;

@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { vatOnTopOf } from '@/core/finance/vat';
 import { mockNotificationSecrets } from '@/services/payments/provider-factory';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
-import { emailTo, withE2eDb } from './auth-support';
+import { emailTo, insertExecutedPayout, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
@@ -60,13 +60,7 @@ async function settledCampaignWithPayment(request: APIRequestContext, slug: stri
   );
   await notify(request, 'PAYMENT', order, 2_680);
   // Liquidada: basta con una liquidación hecha para que el dinero ya no esté en la hucha.
-  await withE2eDb((db) =>
-    db.query(
-      `INSERT INTO "EscrowPayout" ("organizationId", "initiativeId", "destinationType", "beneficiaryName", "netPaidCents", "korumFeeSettledCents", "status", "purposeConfirmedAt", "updatedAt")
-       VALUES ($1, $2, 'ORGANIZATION', 'AMPA', 2500, 0, 'EXECUTED', now(), now())`,
-      [organizationId, initiativeId]
-    )
-  );
+  await insertExecutedPayout({ organizationId, initiativeId, netPaidCents: 2500 });
   return { initiativeId, order };
 }
 

@@ -49,7 +49,7 @@ export async function closeReachedCampaign(
   const early = closedBy.kind === 'ENTITY';
   const { count } = await tx.initiative.updateMany({
     where: { id: initiative.id, organizationId: initiative.organizationId, status: 'FUNDRAISING', format: 'BUDGET', raisedCents: { gte: tx.initiative.fields.goalCents }, goalCents: { gt: 0 } },
-    data: { status: 'GOAL_REACHED', stepIndex: 5, closedEarlyAt: early ? now : undefined, closedEarlyById: early ? closedBy.userId : undefined }
+    data: { status: 'GOAL_REACHED', stepIndex: 5, closedEarlyAt: early ? now : undefined }
   });
   if (count !== 1) return false;
   // Lo recaudado al cerrar, con la fila ya bloqueada por el cambio de estado: el aviso lo dice así aunque un contracargo la reabra antes de enviarse (N114).
