@@ -20,7 +20,7 @@ async function main() {
   });
 
   const schema = new URL(env.DATABASE_URL).searchParams.get('schema') ?? 'public';
-  const db = createPrismaClient({ connectionString: env.DATABASE_URL, schema });
+  const db = createPrismaClient({ connectionString: env.DATABASE_URL, schema, keyring: getKeyring });
   const startedAt = Date.now();
   try {
     const report = await seedDatabase(db, { hmacSecret: env.DATA_HMAC_SECRET, qrSecret: env.QR_HMAC_SECRET, keyring: getKeyring(), schema, log: (message) => console.log(message) });

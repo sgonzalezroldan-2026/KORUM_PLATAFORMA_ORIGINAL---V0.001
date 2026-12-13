@@ -6557,7 +6557,8 @@
       "REFUND_NOTICE_REPEATED": "Aviso de devolución repetido: PAYCOMET ha avisado otra vez de una devolución ya asentada",
       "VERIFACTU_SUBMISSION_FAILING": "El envío de facturas a la AEAT falla",
       "VERIFACTU_RECORD_REJECTED": "La AEAT no ha aceptado el registro de una factura",
-      "VERIFACTU_RECORD_WITH_ERRORS": "La AEAT ha registrado una factura con errores"
+      "VERIFACTU_RECORD_WITH_ERRORS": "La AEAT ha registrado una factura con errores",
+      "AUDIT_CHAIN_BROKEN": "La comprobación diaria de la auditoría ha encontrado un problema"
     },
     "fundsTitle": "{count, plural, =0 {Fondos de actividades} one {Fondos de actividades · # entidad} other {Fondos de actividades · # entidades}}",
     "fundsNone": "Ninguna entidad tiene dinero en su Fondo de actividades.",
@@ -7024,6 +7025,24 @@
           "BREAKDOWN_TOTALS": "el desglose no suma los totales",
           "PREVIOUS_NOT_FOUND": "no se encuentra la factura anterior de la cadena",
           "HASH_MISMATCH": "su huella ya no sale de sus datos: se cambió fuera de KORUM"
+        }
+      },
+      "auditChain": {
+        "tampered": "{rows, plural, one {# anotación ya sellada no coincide con su huella o falta} other {# anotaciones ya selladas no coinciden con su huella o faltan}}",
+        "parts": {
+          "changed": "{count, plural, one {# con el contenido cambiado} other {# con el contenido cambiado}}",
+          "person": "{count, plural, one {# con la persona tocada} other {# con la persona tocada}}",
+          "network": "{count, plural, one {# con los datos de conexión tocados} other {# con los datos de conexión tocados}}",
+          "missing": "{count, plural, one {# que falta} other {# que faltan}}"
+        },
+        "firstSeq": "la primera, la n.º {seq} de la cadena",
+        "backlog": "{rows, plural, one {# anotación ha quedado sin sellar} other {# anotaciones han quedado sin sellar}} en la última ejecución",
+        "oldest": "la más antigua, del {date}",
+        "unchecked": "La comprobación de la cadena de la auditoría no ha podido terminar",
+        "explain": {
+          "TAMPERED": "Alguien ha cambiado o borrado anotaciones de la auditoría directamente en la base de datos, saltándose la aplicación. Antes de cerrar la alerta, compruébalo con quien administra la base de datos y con la copia de seguridad. Estas mismas anotaciones no se vuelven a avisar; cualquier otra que no cuadre, sí.",
+          "BACKLOG": "La conciliación diaria sella cada día las anotaciones nuevas de la auditoría y la última no ha llegado a sellarlas todas (por volumen o por un fallo; si es un fallo, el registro del servidor dice cuál). Las que faltan se sellan en las siguientes. Si sigue abierta varios días, avisa al equipo técnico. Se cierra sola cuando una ejecución termina de sellar.",
+          "UNCHECKED": "La conciliación diaria no ha podido sellar o comprobar la cadena de la auditoría (el registro del servidor dice por qué). Puede ser un fallo pasajero o una anotación puesta directamente en la base de datos para que la comprobación falle: mientras tanto, lo que venga detrás no se comprueba. Si sigue abierta al día siguiente, compruébalo con quien administra la base de datos. Se cierra sola cuando una ejecución termina sin fallos."
         }
       }
     },

@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/node';
 import { redactText } from './redact';
+import { currentRequestId } from './request-id';
 
 export { redactText };
 
@@ -67,11 +68,25 @@ export function initErrorReporting(options: { dsn: string | undefined; environme
   return true;
 }
 
-/** Envía un error ya capturado (p. ej. el fallo de una tarea). `context` solo admite claves técnicas, nunca datos de personas. */
+/** Etiquetas del evento: las claves técnicas de quien informa y, dentro de una petición, su identificador (Sprint 5.11a), el mismo de la auditoría y del registro. */
+export function errorTags(context: Record<string, string | number>, requestId: string | null): Record<string, string> {
+  return { ...Object.fromEntries(Object.entries(context).map(([key, value]) => [key, String(value)])), ...(requestId ? { requestId } : {}) };
+}
+
+/**
+ * Envía un error ya capturado (p. ej. el fallo de una tarea). `context` solo admite claves técnicas, nunca datos de personas. El identificador de la petición
+ * se busca antes de enviar, así que el envío sale un instante después: quien llama no espera.
+ */
 export function reportError(error: unknown, context: Record<string, string | number> = {}): void {
   if (!initialized) return;
-  Sentry.withScope((scope) => {
-    scope.setTags(Object.fromEntries(Object.entries(context).map(([key, value]) => [key, String(value)])));
-    Sentry.captureException(error);
-  });
+  void currentRequestId()
+    .catch(() => null)
+    .then((requestId) => {
+      Sentry.withScope((scope) => {
+        scope.setTags(errorTags(context, requestId));
+        Sentry.captureException(error);
+      });
+    })
+    // Un fallo del propio envío no puede quedar como un rechazo suelto del proceso.
+    .catch(() => undefined);
 }

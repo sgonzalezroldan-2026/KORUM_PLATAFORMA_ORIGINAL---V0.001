@@ -4,6 +4,7 @@ import { ACCOUNT_PROBE_RULE } from '@/lib/rate-limit-rules';
 import { loadAccountOwner, ownContributionsWhere } from '@/repositories/account.repository';
 import { coarseUserAgent, type RequestMeta } from '@/repositories/tenant-guard';
 import { writeAudit } from './audit.service';
+import { logServerError } from '@/lib/server-log';
 
 /**
  * Intentos de tocar lo de otra persona desde *Mi cuenta* (Sprint 5.8a, deuda del 3.7). Las dos operaciones ya respondían bien (lo ajeno se trata igual que
@@ -36,7 +37,7 @@ async function recordProbe(db: Db, probe: Probe, action: 'account.certificate_de
     });
     return true;
   } catch (error) {
-    console.error('No se pudo anotar el intento sobre un recurso ajeno', action, error);
+    await logServerError('No se pudo anotar el intento sobre un recurso ajeno', action, error);
     return false;
   }
 }

@@ -4,6 +4,7 @@ import { applyPaymentNotification, type PaymentEventOptions } from './payment-ev
 import type { PaymentProvider } from './payment-provider';
 import { holdPartialRefundForReview, PartialRefundReviewError } from './partial-refunds';
 import { safeErrorMessage } from './payment-reversals';
+import { logServerError } from '@/lib/server-log';
 
 /**
  * Recepción de notificaciones (Regla 01 §3, QA-P01). Una firma inválida responde 401 sin tocar ningún dato de negocio. Una entrega válida
@@ -70,7 +71,7 @@ export async function handlePaymentWebhook(db: KorumPrismaClient, provider: Paym
     return { status: 200, outcome: processed ? 'PROCESSED' : 'DUPLICATE' };
   } catch (error) {
     const message = safeErrorMessage(error);
-    console.error('Fallo al procesar una notificación de pago', JSON.stringify(notification.externalEventId), message);
+    await logServerError('Fallo al procesar una notificación de pago', JSON.stringify(notification.externalEventId), message);
     await db.webhookEvent.updateMany({ where: { ...key, status: { in: ['RECEIVED', 'FAILED'] } }, data: { status: 'FAILED', errorMessage: message, attempts: { increment: 1 } } });
     // Un contracargo o una devolución por otro importe de un cobro devuelto en parte (Sprint 5.14c): la devolución parcial pendiente no debe enviarse sola.
     if (error instanceof PartialRefundReviewError) await holdPartialRefundForReview(db, error.contributionId, now);

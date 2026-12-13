@@ -18,7 +18,7 @@ import { approvePayout, executeApprovedPayout } from '@/services/payments/split-
 import { requestCampaignPayout, requestPayoutSignature } from '@/services/payouts/campaign-payout.service';
 import { openPayoutInvoice, uploadPayoutInvoice } from '@/services/payouts/payout-invoice.service';
 import { MemoryStorage } from '@/services/storage/memory-storage';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * Sprint 4.4a · Liquidación de una campaña conseguida contra PostgreSQL real (QA-S03): pedirla exige la meta y quien firma; las dos firmas la aprueban y
@@ -115,7 +115,7 @@ async function invoiceOf(organizationId: string, extra: { deletedAt?: Date; purp
 
 async function linkFor(userId: string) {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  return message.payloadJson as { token: string; otp: string };
+  return openedPayload(message) as { token: string; otp: string };
 }
 
 /** Las dos personas firman con su enlace y su código (la de dirección ya lo tiene al pedirla; la otra lo recibe al firmar la primera). */

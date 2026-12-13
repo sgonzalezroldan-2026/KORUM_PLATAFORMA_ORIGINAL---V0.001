@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { keyringFromEnv, KeyringConfigurationError } from '@/core/security/crypto';
+import { keyringFromEnv, KeyringConfigurationError, parsePreviousKeys } from '@/core/security/crypto';
+import { GUARDED_SECRET_NAMES, isExampleSecret, isLocalRun } from './example-secrets';
 
 /**
  * Variables de entorno de KORUM, validadas con Zod y con fallo inmediato (Regla 01 §5).
@@ -76,7 +77,9 @@ const envSchema = z
 
     // Arranque y demostración
     SUPERADMIN_BOOTSTRAP_EMAIL: optional(z.email()),
-    NEXT_PUBLIC_DEMO_MODE: z.preprocess(blankToUndefined, z.enum(['true', 'false']).default('false'))
+    NEXT_PUBLIC_DEMO_MODE: z.preprocess(blankToUndefined, z.enum(['true', 'false']).default('false')),
+    // La pone Vercel en sus despliegues: con ella nunca se está en local (secretos de ejemplo, Sprint 5.11a).
+    VERCEL: optional(z.string())
   })
   .superRefine((value, ctx) => {
     // El llavero entero se valida al arrancar: una clave anterior mal escrita se descubre aquí y no al descifrar el primer secreto.
@@ -85,6 +88,25 @@ const envSchema = z
     } catch (error) {
       if (!(error instanceof KeyringConfigurationError)) throw error;
       ctx.addIssue({ code: 'custom', path: ['ENCRYPTION_PREVIOUS_KEYS'], message: error.message });
+    }
+    // Secretos de ejemplo publicados en el repositorio (Sprint 5.11a, QA-SEC15): solo en esta máquina; un despliegue, también una demo, no arranca con ellos.
+    if (!isLocalRun(value)) {
+      for (const name of GUARDED_SECRET_NAMES) {
+        const secretValue = value[name];
+        if (secretValue && isExampleSecret(secretValue)) {
+          ctx.addIssue({ code: 'custom', path: [name], message: `${name} es un secreto de ejemplo publicado en el repositorio: fuera de local, genera uno propio con «npm run setup:env»` });
+        }
+      }
+      let previous: Array<{ key: string }> = [];
+      try {
+        previous = parsePreviousKeys(value.ENCRYPTION_PREVIOUS_KEYS);
+      } catch (error) {
+        // Una lista mal escrita ya la señala la comprobación del llavero, justo encima.
+        if (!(error instanceof KeyringConfigurationError)) throw error;
+      }
+      if (previous.some((entry) => isExampleSecret(entry.key))) {
+        ctx.addIssue({ code: 'custom', path: ['ENCRYPTION_PREVIOUS_KEYS'], message: 'ENCRYPTION_PREVIOUS_KEYS lleva una clave de ejemplo publicada en el repositorio: fuera de local no vale' });
+      }
     }
     // El simulador de pagos solo puede estar en producción si es el entorno de demostración declarado.
     if (value.NODE_ENV === 'production' && value.PAYCOMET_MODE === 'mock' && value.NEXT_PUBLIC_DEMO_MODE !== 'true') {

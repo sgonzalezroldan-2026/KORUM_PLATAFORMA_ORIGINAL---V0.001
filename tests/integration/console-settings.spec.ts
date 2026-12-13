@@ -16,7 +16,7 @@ import type { SettingsRuntime } from '@/services/admin/settings-runtime';
 import { cancelSuperadminInvitation, inviteSuperadmin, revokeSuperadmin, type SuperadminTeamError } from '@/services/admin/superadmin-team.service';
 import { describeSecrets, getSecret, getSetting, invalidateSettingsCache } from '@/services/settings/settings.service';
 import { TEST_CERTIFICATE_P12_BASE64, TEST_CERTIFICATE_PASSWORD } from '../support/verifactu-test-certificate';
-import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * Sprint 5.4 · Ajustes de la plataforma (`/admin/ajustes`) contra PostgreSQL real (QA-A05, QA-SEC07). Lo que se prueba: cada bloque guarda todo o nada con la versión de cada ajuste y
@@ -532,7 +532,7 @@ describe('QA-SEC07 · equipo de Super-Admin', () => {
   const address = () => `${uniqueId('equipo')}@example.com`;
   const tokenOf = async (to: string) => {
     const message = await db.outboxMessage.findFirstOrThrow({ where: { toAddress: to, templateKey: 'auth.invitation' }, orderBy: { id: 'desc' } });
-    return ((message.payloadJson as { url: string }).url.split('#t=')[1] ?? '');
+    return ((openedPayload(message) as { url: string }).url.split('#t=')[1] ?? '');
   };
 
   it('invita sin dar el rol todavía: el rol llega al aceptar y con contraseña de 12 o más caracteres; el email sale al momento', async () => {
@@ -607,7 +607,7 @@ describe('QA-SEC07 · equipo de Super-Admin', () => {
     await db.organizationMember.create({ data: { organizationId: organization.id, userId: gatekeeper.id, role: 'GATEKEEPER' } });
     await inviteSuperadmin(db, actor, { email: gatekeeper.email, locale: 'es' }, deps());
     const link = await db.outboxMessage.findFirstOrThrow({ where: { toAddress: gatekeeper.email, templateKey: 'auth.invitation' } });
-    const token = (link.payloadJson as { url: string }).url.split('#t=')[1] ?? '';
+    const token = (openedPayload(link) as { url: string }).url.split('#t=')[1] ?? '';
     await acceptInvitationWithSession(db, token, gatekeeper.id);
     expect((await db.user.findUniqueOrThrow({ where: { id: gatekeeper.id } })).isSuperadmin).toBe(true);
     await db.user.update({ where: { id: gatekeeper.id }, data: { isSuperadmin: false } });

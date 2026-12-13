@@ -1,6 +1,10 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@/generated/prisma/client';
 import { getEnv } from '@/config/env';
+import { getKeyring } from '@/config/keyring';
+import type { Keyring } from '@/core/security/crypto';
+import { hasPlainSecrets, mentionsAnySecretField, OutboxSealingError, sealOutboxPayload } from '@/core/security/outbox-secret-seal';
+import { currentRequestId } from './request-id';
 
 /**
  * Cliente de base de datos de KORUM (Prisma ORM 7 + adaptador `pg`).
@@ -52,22 +56,80 @@ function entryGuard(params: AppendOnlyArgs) {
 }
 
 /**
- * Auditoría: solo-alta, con las dos excepciones que también admite su trigger (`DATA_RETENTION_PURGE`, tabla de plazos §3.10):
- * - vaciar a la vez la IP (HMAC) y el navegador a los 12 meses (`updateMany`);
+ * Auditoría: solo-alta, con las tres excepciones que también admite su trigger (`DATA_RETENTION_PURGE`, tabla de plazos §3.10):
+ * - vaciar a la vez la IP (HMAC) y el navegador a los 12 meses (`updateMany`), con la sal de su huella en la cadena;
  * - **desvincular a la persona** al vencer su plazo (Sprint 5.10b; `update` de una fila): la cuenta de quien actuó a vacío, la cuenta a la que se refiere a
- *   `desvinculado` y los detalles sin las claves que guardan cuentas (`retention-unlink.ts`). El trigger comprueba que los detalles solo pierden esas claves.
+ *   `desvinculado`, los detalles sin las claves que guardan cuentas (`retention-unlink.ts`) y, desde el Sprint 5.11a, sin la sal de su huella en la cadena. El
+ *   trigger comprueba que los detalles solo pierden esas claves.
+ * - **sellarla** en la cadena de huellas (Sprint 5.11a; `update` de una fila con los siete campos del sello y nada más).
  * Cualquier otro campo en `data` se rechaza.
  */
+const AUDIT_SEAL_FIELDS = ['chainHash', 'chainSeq', 'networkDigest', 'networkNonce', 'personDigest', 'personNonce', 'sealedAt'].join(',');
+
 function auditGuard(params: AppendOnlyArgs) {
   const data = (params.args as { data?: Record<string, unknown> } | undefined)?.data;
-  const onlyAnonymizes = params.operation === 'updateMany' && data !== undefined && Object.keys(data).sort().join(',') === 'ipHash,userAgent' && data.ipHash === null && data.userAgent === null;
+  // Desde el Sprint 5.11a, con cada una se borra también la sal de su huella en la cadena de la auditoría (`networkNonce`, `personNonce`).
+  const onlyAnonymizes =
+    params.operation === 'updateMany' && data !== undefined && Object.keys(data).sort().join(',') === 'ipHash,networkNonce,userAgent' && data.ipHash === null && data.userAgent === null && data.networkNonce === null;
   const unlinks =
     params.operation === 'update' &&
     data !== undefined &&
     data.actorUserId === null &&
-    Object.keys(data).every((key) => ['actorUserId', 'targetId', 'metadataJson'].includes(key)) &&
+    data.personNonce === null &&
+    Object.keys(data).every((key) => ['actorUserId', 'personNonce', 'targetId', 'metadataJson'].includes(key)) &&
     (data.targetId === undefined || data.targetId === 'desvinculado');
-  return onlyAnonymizes || unlinks ? params.query(params.args) : appendOnly(params);
+  // El sello de la cadena (Sprint 5.11a, `audit-chain.service.ts`): una fila, todos sus campos a la vez y nada más; la base comprueba que solo se sella una vez.
+  const seals = params.operation === 'update' && data !== undefined && Object.keys(data).sort().join(',') === AUDIT_SEAL_FIELDS && Object.values(data).every((value) => value !== null && value !== undefined);
+  if (onlyAnonymizes || unlinks || seals) return params.query(params.args);
+  if (params.operation === 'create' || params.operation === 'createMany' || params.operation === 'createManyAndReturn') return withRequestId(params);
+  return appendOnly(params);
+}
+
+/**
+ * Cada fila nueva de la auditoría lleva el identificador de la petición que la escribe (Sprint 5.11a, P18), el mismo de Sentry y del registro del servidor,
+ * salvo que quien la escribe ya lo traiga. Fuera de una petición queda vacío.
+ */
+async function withRequestId(params: AppendOnlyArgs) {
+  const args = params.args as { data?: Record<string, unknown> | Record<string, unknown>[] } | undefined;
+  const requestId = await currentRequestId();
+  if (!requestId || !args?.data) return params.query(params.args);
+  const stamp = (row: Record<string, unknown>) => (row.requestId === undefined ? { ...row, requestId } : row);
+  return params.query({ ...args, data: Array.isArray(args.data) ? args.data.map(stamp) : stamp(args.data) });
+}
+
+/**
+ * Bandeja de salida (Sprint 5.11a, P18, `QA-SEC15`): los campos secretos de cada email (enlaces y códigos de un solo uso, `OUTBOX_SECRET_FIELDS`) se cifran al
+ * darlo de alta, sea cual sea el servicio que lo escribe (`create`, `createMany` o el alta de un `upsert`; también una modificación que diga su plantilla).
+ * Sin llavero, un email con secretos no se guarda (`OutboxSealingError`): nunca en claro.
+ */
+function outboxGuard(keyring: (() => Keyring) | undefined) {
+  // `idempotencyKey` sale de la fila o, en un `upsert` o un `update`, de su `where`; nunca se añade a lo que se escribe. Quien reescribe el payload de un
+  // mensaje ya guardado dice su plantilla (`templateKey`, el mismo valor): sin ella, un payload con un campo que es secreto en alguna plantilla no se guarda.
+  const seal = (row: Record<string, unknown>, whereKey?: unknown) => {
+    if (row.payloadJson === undefined) return row;
+    if (typeof row.templateKey !== 'string') {
+      if (mentionsAnySecretField(row.payloadJson)) throw new OutboxSealingError(null, 'UNKNOWN_MESSAGE');
+      return row;
+    }
+    if (!hasPlainSecrets(row.templateKey, row.payloadJson)) return row;
+    const idempotencyKey = typeof row.idempotencyKey === 'string' ? row.idempotencyKey : whereKey;
+    if (typeof idempotencyKey !== 'string') throw new OutboxSealingError(row.templateKey, 'UNKNOWN_MESSAGE');
+    return { ...row, payloadJson: sealOutboxPayload(keyring ? keyring() : null, { templateKey: row.templateKey, idempotencyKey, payload: row.payloadJson }) };
+  };
+  const sealData = (data: unknown) => (Array.isArray(data) ? data.map((row: Record<string, unknown>) => seal(row)) : data && typeof data === 'object' ? seal(data as Record<string, unknown>) : data);
+  return ({ operation, args, query }: AppendOnlyArgs) => {
+    const input = args as { data?: unknown; create?: Record<string, unknown>; update?: Record<string, unknown>; where?: { idempotencyKey?: unknown } } | undefined;
+    if (!input) return query(args);
+    if (operation === 'create' || operation === 'createMany' || operation === 'createManyAndReturn') return query({ ...input, data: sealData(input.data) });
+    const whereKey = input.where?.idempotencyKey;
+    if (operation === 'upsert') {
+      return query({ ...input, ...(input.create ? { create: seal(input.create, whereKey) } : {}), ...(input.update ? { update: seal(input.update, whereKey) } : {}) });
+    }
+    if ((operation === 'update' || operation === 'updateMany' || operation === 'updateManyAndReturn') && input.data && typeof input.data === 'object' && !Array.isArray(input.data)) {
+      return query({ ...input, data: seal(input.data as Record<string, unknown>, whereKey) });
+    }
+    return query(args);
+  };
 }
 
 /**
@@ -93,9 +155,11 @@ export interface CreatePrismaClientOptions {
   maxConnections?: number;
   /** Esperas por defecto de las transacciones interactivas (Prisma: 2 s para conseguir conexión, 5 s de duración). */
   transactionOptions?: { maxWait?: number; timeout?: number };
+  /** Llavero con que se cifran los secretos de la bandeja de salida (Sprint 5.11a). Sin él, un email con secretos no se puede dar de alta. */
+  keyring?: () => Keyring;
 }
 
-export function createPrismaClient({ connectionString, schema, maxConnections, transactionOptions }: CreatePrismaClientOptions) {
+export function createPrismaClient({ connectionString, schema, maxConnections, transactionOptions, keyring }: CreatePrismaClientOptions) {
   const adapter = new PrismaPg({ connectionString, max: maxConnections }, schema ? { schema } : undefined);
   return new PrismaClient({ adapter, ...(transactionOptions ? { transactionOptions } : {}) }).$extends({
     name: 'korum-append-only',
@@ -103,6 +167,7 @@ export function createPrismaClient({ connectionString, schema, maxConnections, t
       ledgerJournal: { $allOperations: journalGuard },
       escrowLedgerEntry: { $allOperations: entryGuard },
       auditLog: { $allOperations: auditGuard },
+      outboxMessage: { $allOperations: outboxGuard(keyring) },
       // Archivo de textos legales y aceptaciones (Sprint 5.10a): solo altas. La única modificación que admite su trigger (dejar una aceptación sin cuenta
       // al borrarse la cuenta) la hace la propia base con su clave foránea, nunca la aplicación; borrarla solo al vencer su plazo (5.10b).
       legalDocumentVersion: { $allOperations: appendOnly },
@@ -120,7 +185,7 @@ const globalForPrisma = globalThis as unknown as { korumPrisma?: KorumPrismaClie
  * datos, y se reutiliza entre recargas en desarrollo para no agotar conexiones.
  */
 export function getPrisma(): KorumPrismaClient {
-  globalForPrisma.korumPrisma ??= createPrismaClient(connectionFromUrl(getEnv().DATABASE_URL));
+  globalForPrisma.korumPrisma ??= createPrismaClient({ ...connectionFromUrl(getEnv().DATABASE_URL), keyring: getKeyring });
   return globalForPrisma.korumPrisma;
 }
 

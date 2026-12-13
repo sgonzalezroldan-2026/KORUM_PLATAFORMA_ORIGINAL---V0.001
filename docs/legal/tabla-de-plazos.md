@@ -160,6 +160,8 @@ Los datos de un comercio que es una sociedad no son datos personales. Sí lo son
 | Accesos del equipo de KORUM a los datos de una entidad | KORUM | 6 años, como el registro | Como el registro. Falta que las búsquedas de la consola que cruzan varias entidades anoten de qué entidad son | Hecho el registro y la separación de la cuenta a los 6 años (Sprint 5.10b); Sprint 5.10c (búsquedas) |
 | Aperturas de un documento del titular | KORUM | 6 años, como el registro | Como el registro | Hecho (la separación de la cuenta a los 6 años, Sprint 5.10b) |
 | Alertas de operación y lista de tareas pendientes del sistema (llevan, como mucho, el identificador de una cuenta, sin nombre ni email) | KORUM | 12 meses desde que la alerta se resuelve o la tarea termina | Borrado | Hecho (Sprint 5.10b) |
+| Sello de cada anotación del registro (número, huella encadenada e identificador de la petición que la escribió; ningún dato nuevo de la persona) y las dos sales con que se huellan la cuenta y la conexión | KORUM | El sello, como la anotación; cada sal, como el dato que huella | La sal de la conexión se borra a la vez que la conexión (12 meses) y la de la persona al desvincularla: la huella que queda ya no permite volver a unir la anotación con nadie | Hecho (Sprint 5.11a) |
+| Enlaces y códigos de un solo uso de los emails que esperan a enviarse (cifrados desde el Sprint 5.11a) | KORUM | Hasta enviarse, cancelarse o fallar (como mucho una hora si no tienen fecha propia) | Se borran del mensaje, también su bloque cifrado | Hecho (Sprint 2.6; cifrados, Sprint 5.11a) |
 
 ### 3.11 Mi Hucha (apagada en el lanzamiento)
 

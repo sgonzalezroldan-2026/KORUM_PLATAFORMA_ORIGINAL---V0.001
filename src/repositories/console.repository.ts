@@ -5,11 +5,13 @@ import {
   riskOf,
   stuckNoticeOf,
   verifactuAlertOf,
+  auditChainAlertOf,
   type DebtChargebackAlertDetail,
   type InvoiceAlertDetail,
   type RiskAlertDetail,
   type StuckNoticeDetail,
-  type VerifactuAlertDetail
+  type VerifactuAlertDetail,
+  type AuditChainAlertDetail
 } from '@/core/admin/console-alert-details';
 import type { Prisma } from '@/generated/prisma/client';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -82,6 +84,8 @@ export interface ConsoleAlert {
   suspendedForDebtOnly: boolean;
   /** Envío de facturas a la AEAT (Sprint 5.23): el envío que falla o el registro de una factura rechazado o aceptado con errores. */
   verifactu: VerifactuAlertDetail | null;
+  /** La cadena de huellas de la auditoría (Sprint 5.11a): qué no cuadra o qué lleva días sin sellar. */
+  auditChain: AuditChainAlertDetail | null;
 }
 
 export interface StuckRefundFacts {
@@ -228,7 +232,8 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
       invoice: invoiceAlertOf(alert),
       debtChargeback: debtChargebackOf(alert.type, alert.detailJson),
       suspendedForDebtOnly: alert.type === 'SUSPENDED_FUNDS_WINDOW' && objectOf(alert.detailJson).debtOnly === 1,
-      verifactu: verifactuAlertOf(alert.type, alert.detailJson)
+      verifactu: verifactuAlertOf(alert.type, alert.detailJson),
+      auditChain: auditChainAlertOf(alert.type, alert.detailJson)
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;

@@ -18,7 +18,7 @@ import { runSupporterBroadcasts } from '@/services/notifications/supporter-broad
 import { formatBankDateTime, MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * Sprint 5.17b · campañas que superan la meta, contra PostgreSQL real (QA-PAY18 y QA-PAY21; decisiones 68, 79, 128, 129 y 131).
@@ -250,7 +250,7 @@ describe('QA-PAY18 · al llegar su fecha pasa a liquidable y la liquidación des
     const { payoutId } = await requestCampaignPayout(db, { secret: TEST_HMAC_SECRET }, context.director, organization.id, { initiativeId: initiative.id, invoiceFileId: invoice.id, purposeConfirmed: true });
     // Comisión: 2,50 € de tramo + 5 % de 50 € = 5,00 €. Pasarela: 1,00 € de la meta + 0,68 € de lo de más. Neto: 100 − 5 − 1,68 = 93,32 €.
     expect(await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId } })).toMatchObject({ korumFeeSettledCents: 500, netPaidCents: 9_332 });
-    const link = async (userId: string) => (await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } })).payloadJson as { token: string; otp: string };
+    const link = async (userId: string) => openedPayload(await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } })) as { token: string; otp: string };
     expect(await completeSignature(db, TEST_HMAC_SECRET, context.director, await link(context.director.userId))).toMatchObject({ status: 'SIGNED' });
     expect(await completeSignature(db, TEST_HMAC_SECRET, context.cosigner, await link(context.cosigner.userId))).toMatchObject({ status: 'SIGNED', complete: true });
     expect(await settleSignedCampaignPayout(db, async () => mock, payoutId, { secret: TEST_HMAC_SECRET })).toEqual({ status: 'EXECUTED' });
@@ -284,7 +284,7 @@ describe('QA-FIN16 · con el IVA de PAYCOMET encima (decisión 173), la base de 
   }
   async function payout(context: Team, initiativeId: number) {
     const { payoutId } = await requestCampaignPayout(db, { secret: TEST_HMAC_SECRET }, context.director, context.organization.id, { initiativeId, invoiceFileId: null, purposeConfirmed: true });
-    const link = async (userId: string) => (await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } })).payloadJson as { token: string; otp: string };
+    const link = async (userId: string) => openedPayload(await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } })) as { token: string; otp: string };
     expect(await completeSignature(db, TEST_HMAC_SECRET, context.director, await link(context.director.userId))).toMatchObject({ status: 'SIGNED' });
     expect(await completeSignature(db, TEST_HMAC_SECRET, context.cosigner, await link(context.cosigner.userId))).toMatchObject({ status: 'SIGNED', complete: true });
     expect(await settleSignedCampaignPayout(db, async () => mock, payoutId, { secret: TEST_HMAC_SECRET })).toEqual({ status: 'EXECUTED' });

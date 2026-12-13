@@ -28,7 +28,7 @@ import { deliverFundAutomatically, fundAutoDeliveryCandidates, runFundAutoDelive
 import { requestFundPayout } from '@/services/sponsors/activity-fund.service';
 import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { acceptedTermsFor } from './payment-terms';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * Sprint 5.19a2 · Entrega automática contra PostgreSQL real (QA-PAY22; decisiones 36 y 148). Cinco días antes de que venza la ventana de 90 días del cobro más
@@ -119,7 +119,7 @@ async function reached(organizationId: string, ages: number[], extra: Parameters
 
 async function linkFor(userId: string) {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  return message.payloadJson as { token: string; otp: string };
+  return openedPayload(message) as { token: string; otp: string };
 }
 const invoiceOf = (organizationId: string) =>
   db.fileAsset.create({ data: { bucket: 'korum-private', objectKey: `tests/${uniqueId('justificante')}.pdf`, visibility: 'PRIVATE', purpose: 'PROVIDER_INVOICE', mimeType: 'application/pdf', sizeBytes: 2_000, sha256: uniqueId('sha').padEnd(64, '0').slice(0, 64), organizationId } });

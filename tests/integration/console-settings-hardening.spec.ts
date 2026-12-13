@@ -9,7 +9,7 @@ import { loadSettingsView } from '@/services/admin/platform-settings-view';
 import type { SettingsRuntime } from '@/services/admin/settings-runtime';
 import { cancelSuperadminInvitation, inviteSuperadmin } from '@/services/admin/superadmin-team.service';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
-import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * Sprint 5.4 · segunda pasada de la auditoría de seguridad (QA-A05, QA-SEC07): un borrador con fecha futura no bloquea su publicación; los tres idiomas de la política publicados a la
@@ -234,7 +234,7 @@ describe('equipo de Super-Admin', () => {
       await inviteSuperadmin(db, actor, { email: to, locale: 'es' }, deps());
       const user = await db.user.findUniqueOrThrow({ where: { email: to } });
       const message = await db.outboxMessage.findFirstOrThrow({ where: { toAddress: to, templateKey: 'auth.invitation' } });
-      const token = (message.payloadJson as { url: string }).url.split('#t=')[1] ?? '';
+      const token = (openedPayload(message) as { url: string }).url.split('#t=')[1] ?? '';
       const results = await Promise.allSettled([cancelSuperadminInvitation(db, actor, { userId: user.id }), acceptInvitationWithSession(db, token, user.id)]);
       for (const result of results) {
         if (result.status === 'rejected') expect(String((result.reason as Error).message), `ronda ${round}`).not.toMatch(/deadlock|40P01|interbloqueo/i);

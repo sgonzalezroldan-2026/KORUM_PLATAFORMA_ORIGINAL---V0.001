@@ -11,7 +11,7 @@ import { ACCOUNT_ERASURE_RULE, ACCOUNT_EXPORT_RULE } from '@/lib/rate-limit-rule
 import { findOwnDonationDocument, listDonationDocuments, loadAccountOverview } from '@/repositories/account.repository';
 import { eraseOwnAccount, exportOwnData } from '@/services/account/account-privacy.service';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, openedPayload } from './test-database';
 
 /**
  * *Mi cuenta* (Sprint 3.7) contra PostgreSQL real: qué ve cada persona (y nunca lo de otra), la exportación y la supresión con su solicitud RGPD
@@ -265,7 +265,7 @@ describe('llaves de acceso: añadir una exige una prueba de identidad reciente',
     const headers = new Headers({ 'x-forwarded-for': `198.51.100.${200 + (ipSequence += 1)}`, 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0' });
     await auth.api.signInMagicLink({ body: { email, callbackURL: '/' }, headers });
     const message = await db.outboxMessage.findFirstOrThrow({ where: { toAddress: email, templateKey: 'auth.magicLink' }, orderBy: { id: 'desc' } });
-    const token = new URL((message.payloadJson as { url: string }).url).searchParams.get('token')!;
+    const token = new URL((openedPayload(message) as { url: string }).url).searchParams.get('token')!;
     const response = await auth.api.magicLinkVerify({ query: { token, callbackURL: '/' }, headers, asResponse: true });
     const session = await db.session.findFirstOrThrow({ where: { user: { email } }, orderBy: { createdAt: 'desc' } });
     const at = new Date(Date.now() - proof.minutesAgo * MINUTE);
@@ -309,7 +309,7 @@ describe('llaves de acceso: añadir una exige una prueba de identidad reciente',
     const headers = new Headers({ cookie, 'x-forwarded-for': `198.51.100.${200 + (ipSequence += 1)}`, 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0' });
     await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' }, headers });
     const message = await db.outboxMessage.findFirstOrThrow({ where: { toAddress: email, templateKey: 'auth.otp' }, orderBy: { id: 'desc' } });
-    await auth.api.signInEmailOTP({ body: { email, otp: (message.payloadJson as { code: string }).code }, headers });
+    await auth.api.signInEmailOTP({ body: { email, otp: (openedPayload(message) as { code: string }).code }, headers });
     const sessions = await db.session.findMany({ where: { user: { email } } });
     expect(sessions).toHaveLength(1);
     expect(sessions[0]!.id).not.toBe(previous!.id);

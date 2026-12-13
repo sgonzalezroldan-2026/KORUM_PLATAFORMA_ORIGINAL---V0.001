@@ -147,9 +147,23 @@ describe('ataques de la auditoría 1.3 (SET CONSTRAINTS, tablas temporales, sear
 });
 
 describe('la auditoría solo admite la anonimización de IP y navegador', () => {
-  it('poner a NULL ipHash y userAgent está permitido; cualquier otro cambio, no', async () => {
-    const entry = await db.auditLog.create({
+  it('poner a NULL ipHash y userAgent está permitido con 12 meses; antes, o cualquier otro cambio, no', async () => {
+    const recent = await db.auditLog.create({
       data: { actorType: 'USER', action: 'test.retencion', targetType: 'Test', targetId: uniqueId('t'), ipHash: 'hash-ip', userAgent: 'Chrome/Windows', metadataJson: { dato: 1 } }
+    });
+    // Sprint 5.11a: en una fila de hoy no se vacía (ninguna purga lo hace antes de 12 meses; así nadie borra en silencio desde dónde se actuó).
+    await expect(db.$executeRawUnsafe(`UPDATE ${table('AuditLog')} SET "ipHash" = NULL, "userAgent" = NULL WHERE "id" = ${recent.id}`)).rejects.toThrow(/KORUM_IMMUTABLE/);
+    const entry = await db.auditLog.create({
+      data: {
+        actorType: 'USER',
+        action: 'test.retencion',
+        targetType: 'Test',
+        targetId: uniqueId('t'),
+        ipHash: 'hash-ip',
+        userAgent: 'Chrome/Windows',
+        metadataJson: { dato: 1 },
+        occurredAt: new Date(Date.now() - 400 * 86_400_000)
+      }
     });
     await expect(db.$executeRawUnsafe(`UPDATE ${table('AuditLog')} SET "action" = 'borrado', "ipHash" = NULL, "userAgent" = NULL WHERE "id" = ${entry.id}`)).rejects.toThrow(/KORUM_IMMUTABLE/);
     await expect(db.$executeRawUnsafe(`UPDATE ${table('AuditLog')} SET "ipHash" = 'otro' WHERE "id" = ${entry.id}`)).rejects.toThrow(/KORUM_IMMUTABLE/);

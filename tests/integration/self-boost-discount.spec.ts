@@ -21,7 +21,7 @@ import { raiseAlert } from '@/core/jobs/ops-alerts';
 import { retryPendingInvoices } from '@/services/invoicing/invoice-retry';
 import { payoutPendingKey } from '@/services/invoicing/payout-invoice';
 import { cifSequence, ensureCompanyAddress, INVOICING, QR_SECRET, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
-import { closeWithSelfBoostNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeWithSelfBoostNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * Sprint 5.21 · QA-PAY15 y QA-FIN09 · el Auto-Impulso como **bonificación comercial sobre la comisión de KORUM**, contra PostgreSQL real (decisiones 81 y 236 a
@@ -124,7 +124,7 @@ async function reachDeadline(initiativeId: number) {
 
 async function linkFor(userId: string) {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  return message.payloadJson as { token: string; otp: string };
+  return openedPayload(message) as { token: string; otp: string };
 }
 
 const entries = (journal: { entries: Array<{ account: string; direction: string; amountCents: number }> }) => journal.entries.map((entry) => `${entry.account}:${entry.direction}:${entry.amountCents}`).sort();

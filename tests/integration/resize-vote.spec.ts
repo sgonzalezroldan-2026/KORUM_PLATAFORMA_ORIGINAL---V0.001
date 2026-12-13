@@ -21,7 +21,7 @@ import { requestCampaignPayout } from '@/services/payouts/campaign-payout.servic
 import { closeDueResizePolls, closeResizePoll } from '@/services/resize/resize-close';
 import { castResizeVote, loadResizeBallot } from '@/services/resize/resize-vote.service';
 import { decideRefund, launchResizeVote } from '@/services/resize/expired-decision.service';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, table, testJobDeps, uniqueId } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, table, testJobDeps, uniqueId, openedPayload } from './test-database';
 
 /**
  * Sprint 4.4b · Campañas vencidas contra PostgreSQL real (QA-S03, la parte que vence sin llegar): la entidad decide (reembolsar o votar); la votación
@@ -124,7 +124,7 @@ async function expiredCampaign(organizationId: string, donations: Array<[number,
 async function voteLinks(initiativeId: number, organizationId: string): Promise<Map<string, string>> {
   await runSupporterBroadcasts(db, { now: new Date(), batchSize: 50, hmacSecret: SECRET });
   const messages = await db.outboxMessage.findMany({ where: { templateKey: 'initiative.resizePoll', organizationId, idempotencyKey: { startsWith: `initiative.resizePoll:${initiativeId}:` } } });
-  return new Map(messages.map((message) => [message.toAddress, (message.payloadJson as { voteToken: string }).voteToken]));
+  return new Map(messages.map((message) => [message.toAddress, (openedPayload(message) as { voteToken: string }).voteToken]));
 }
 
 const OPTIONS = ['Comprar 14 tablets con lo recaudado', 'Comprar 10 tablets y un armario cargador'];

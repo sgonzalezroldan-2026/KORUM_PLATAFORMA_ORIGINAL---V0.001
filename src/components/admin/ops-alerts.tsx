@@ -4,6 +4,7 @@ import { chargebackReference } from '@/core/finance/chargeback-review-rules';
 import { serviceReference } from '@/core/finance/korum-payment-rules';
 import { formatCents, type MoneyLocale } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
+import type { AuditChainAlertDetail } from '@/core/admin/console-alert-details';
 import type { ConsoleAlert, ConsoleJobRun } from '@/repositories/console.repository';
 import { BlockedMoneyAlert } from './blocked-money-alert';
 import { InvoiceManualAlert } from './invoice-manual-alert';
@@ -103,6 +104,11 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                   </span>
                 ) : null}
                 {alert.verifactu ? <VerifactuAlertText detail={alert.verifactu} locale={locale} /> : null}
+                {alert.auditChain ? (
+                  <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="audit-chain-detail">
+                    {auditChainText(alert.auditChain, (key, values) => t(`alerts.auditChain.${key}`, values), (iso) => format.dateTime(new Date(iso), TIME))}
+                  </span>
+                ) : null}
               </p>
               <p className="text-sm text-ink-soft">{t('alertMeta', { count: alert.occurrences, date: format.dateTime(alert.lastSeenAt, TIME) })}</p>
             </div>
@@ -173,6 +179,12 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
               <StuckResolver alertType={alert.type} id={alert.resolvableId} debtPayment={alert.debtPayment} refund={alert.stuckRefund} />
             ) : alert.verifactu ? (
               <VerifactuAlertActions alertId={alert.id} detail={alert.verifactu} locale={locale} />
+            ) : alert.auditChain ? (
+              // La cadena de la auditoría (Sprint 5.11a): la de manipulación la cierra una persona tras investigarla; la de anotaciones sin sellar se cierra sola.
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-ink-soft">{t(`alerts.auditChain.explain.${alert.auditChain.kind}`)}</p>
+                {alert.auditChain.kind === 'TAMPERED' ? <ResolveAlertButton alertId={alert.id} describedBy={`alert-title-${alert.id}`} /> : null}
+              </div>
             ) : alert.type === 'PAYMENT_NOTICE_STUCK' && alert.resolvableId !== null ? (
               // Un aviso de PAYCOMET que no se puede asentar se da por revisado, tras comprobarlo en PAYCOMET, con su nota (Sprint 5.20c3c, N48).
               <StuckNoticeReview eventId={alert.resolvableId} describedBy={`alert-title-${alert.id}`} />
@@ -187,6 +199,14 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
       </ul>
     </>
   );
+}
+
+/** La línea de la alerta de la cadena de la auditoría (Sprint 5.11a): cuántas anotaciones, de qué tipo y desde qué número; o cuántas siguen sin sellar y desde cuándo. */
+function auditChainText(detail: AuditChainAlertDetail, t: (key: string, values?: Record<string, number | string>) => string, date: (iso: string) => string): string {
+  if (detail.kind === 'UNCHECKED') return t('unchecked');
+  if (detail.kind === 'BACKLOG') return [t('backlog', { rows: detail.rows }), ...(detail.oldestAt ? [t('oldest', { date: date(detail.oldestAt) })] : [])].join(' · ');
+  const parts = (['changed', 'person', 'network', 'missing'] as const).filter((part) => detail[part] > 0).map((part) => t(`parts.${part}`, { count: detail[part] }));
+  return [t('tampered', { rows: detail.rows }), ...parts, ...(detail.firstSeq !== null ? [t('firstSeq', { seq: detail.firstSeq })] : [])].join(' · ');
 }
 
 /** Última ejecución de cada tarea programada (tabla `Job`): estado, cuándo y cuántos intentos. El texto del error vive en la alerta, no aquí. */

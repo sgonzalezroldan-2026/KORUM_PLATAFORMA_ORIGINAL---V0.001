@@ -31,7 +31,7 @@ import { cancelFundPayout, requestFundPayout } from '@/services/sponsors/activit
 import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { cifSequence, ensureCompanyAddress, INVOICING, QR_SECRET, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
 import { acceptedTermsFor } from './payment-terms';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * QA-PAY28b · Sprint 5.20c3b contra PostgreSQL real: la baja con deuda o con contracargos abiertos (decisiones 197, 215, 216 y 217), las liquidaciones con la
@@ -560,7 +560,7 @@ describe('las liquidaciones firmadas siguen su camino', () => {
     expect((await loadActivityFund(db, SECRET, context.director, context.organization.id, later)).debt).toEqual({ collectedCents: 10_000, netCents: FUND - 10_000 });
     await requestEntityExit(db, context.director, context.organization.id, await acknowledging(context.organization.id), fresh(later));
     const requested = await requestFundPayout(db, SECRET, context.director, context.organization.id, { purpose: PURPOSE }, later);
-    const linkFor = async (userId: string) => (await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } })).payloadJson as { token: string; otp: string };
+    const linkFor = async (userId: string) => openedPayload(await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } })) as { token: string; otp: string };
     expect(await completeSignature(db, SECRET, context.director, await linkFor(context.director.userId), later)).toMatchObject({ status: 'SIGNED' });
     expect(await completeSignature(db, SECRET, context.cosigner, await linkFor(context.cosigner.userId), later)).toMatchObject({ status: 'SIGNED', complete: true });
     expect(await db.activityFundPayout.findUniqueOrThrow({ where: { id: requested.payoutId } })).toMatchObject({ debtCollectedCents: 15_000 });

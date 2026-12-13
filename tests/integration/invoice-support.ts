@@ -28,7 +28,10 @@ const TOUCHED_KEYS = [...ISSUER_KEYS, 'platform.company', 'hucha.mode', 'invoici
 /** Variables de entorno mínimas y válidas para `getEnv()`, con la clave de `TEST_KEYRING`. Se deshacen con `vi.unstubAllEnvs()`. */
 export function stubInvoicingEnv(): void {
   vi.stubEnv('NODE_ENV', 'test');
-  vi.stubEnv('DATABASE_URL', 'postgresql://korum-pruebas.invalid:5432/sin-uso');
+  // En local (Sprint 5.11a): con la URL y la base en esta máquina, `env.ts` admite los secretos de prueba; el puerto 1 no se usa nunca.
+  vi.stubEnv('DATABASE_URL', 'postgresql://localhost:1/sin-uso');
+  vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://localhost:3000');
+  vi.stubEnv('VERCEL', '');
   vi.stubEnv('DIRECT_URL', '');
   vi.stubEnv('BETTER_AUTH_SECRET', 'secreto-de-sesion-de-las-pruebas-de-facturas-0123456789');
   vi.stubEnv('ENCRYPTION_KEY', Buffer.alloc(32, 9).toString('base64'));

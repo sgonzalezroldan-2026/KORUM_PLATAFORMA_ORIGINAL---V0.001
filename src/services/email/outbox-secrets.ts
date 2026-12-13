@@ -1,18 +1,23 @@
+import { SEALED_PAYLOAD_KEY } from '@/core/security/outbox-secret-seal';
 import { secretFieldsOf } from './templates/catalog';
 
 /**
- * Enlaces y códigos de un solo uso dentro de la bandeja de salida. Se guardan en `payloadJson` solo el tiempo imprescindible para
- * componer el email: al enviarse, cancelarse o fallar, se borran. Tampoco se envían ya caducados.
+ * Enlaces y códigos de un solo uso dentro de la bandeja de salida. Se guardan en `payloadJson`, cifrados desde el Sprint 5.11a (`outbox-secret-seal.ts`), solo
+ * el tiempo imprescindible para componer el email: al enviarse, cancelarse o fallar, se borran. Tampoco se envían ya caducados.
  */
 
 /** Los enlaces de acceso y códigos sin fecha propia valen una hora desde que se escribieron en la bandeja. */
 export const SECRET_MESSAGE_DEFAULT_TTL_MS = 3_600_000;
 
-/** Quita del payload los campos secretos de la plantilla. Si el payload no es un objeto (p. ej. ya vaciado por la supresión), lo deja igual. */
+/**
+ * Quita del payload los campos secretos de la plantilla, en claro o cifrados (`__sealed`). Si el payload no es un objeto (p. ej. ya vaciado por la supresión), lo
+ * deja igual.
+ */
 export function scrubSecrets(templateKey: string, payload: unknown): unknown {
   const secrets = secretFieldsOf(templateKey);
-  if (secrets.length === 0 || typeof payload !== 'object' || payload === null || Array.isArray(payload)) return payload;
-  return Object.fromEntries(Object.entries(payload).filter(([field]) => !secrets.includes(field)));
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return payload;
+  if (secrets.length === 0 && !(SEALED_PAYLOAD_KEY in payload)) return payload;
+  return Object.fromEntries(Object.entries(payload).filter(([field]) => !secrets.includes(field) && field !== SEALED_PAYLOAD_KEY));
 }
 
 /** `true` si el mensaje lleva un secreto que ya no vale (su `expiresAt`, o una hora desde que se escribió si no tiene fecha). */

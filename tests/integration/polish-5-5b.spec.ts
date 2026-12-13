@@ -13,7 +13,7 @@ import { queueResendLinks, reserveResendAttempt } from '@/services/resize/resize
 import { loadResizeBallot } from '@/services/resize/resize-vote.service';
 import { INDEXNOW_ENDPOINT, notifyIndexNow } from '@/services/seo/indexnow.service';
 import { deleteSecret, invalidateSettingsCache, updateSecret } from '@/services/settings/settings.service';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * Sprint 5.5b contra PostgreSQL real: el aviso a IndexNow solo de lo que cambió (y nunca si el buscador lo rechaza), el reenvío del enlace de voto (mismo resultado
@@ -178,7 +178,7 @@ describe('«Reenviarme mi enlace de voto» (heredado del 4.4b)', () => {
     const message = await db.outboxMessage.findFirstOrThrow({ where: { organizationId: organization.id, idempotencyKey: { startsWith: 'initiative.resizePoll:resend:' } } });
     expect(message.toAddress).toBe(donor);
     expect(message.locale).toBe('ca');
-    const token = (message.payloadJson as { voteToken: string }).voteToken;
+    const token = (openedPayload(message) as { voteToken: string }).voteToken;
     expect(await loadResizeBallot(db, TEST_HMAC_SECRET, organization.slug, token)).toMatchObject({ status: 'OPEN', refundableCents: 2_000 });
 
     // Quien no donó recibe la misma respuesta en la petición (la diferencia solo existe después de responder).

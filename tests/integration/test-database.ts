@@ -6,6 +6,7 @@ import { quarterOf } from '@/core/ideas/idea-conversion';
 import { createKeyring } from '@/core/security/crypto';
 import { markSessionReauthenticated, verifySuperadminSession } from '@/core/security/verified-actor';
 import type { SessionActor } from '@/repositories/tenant-guard';
+import { openOutboxPayload } from '@/core/security/outbox-secret-seal';
 import { createPrismaClient, type KorumPrismaClient } from '@/lib/prisma';
 import { PreviewEmailProvider } from '@/services/email/preview-email-provider';
 import { MemoryStorage } from '@/services/storage/memory-storage';
@@ -33,7 +34,15 @@ export { TEST_SCHEMA };
  */
 export function createTestClient(): KorumPrismaClient {
   const realPostgres = Boolean(process.env.TEST_DATABASE_URL);
-  return createPrismaClient({ connectionString: inject('testDatabaseUrl'), schema: TEST_SCHEMA, maxConnections: realPostgres ? undefined : 1, ...(realPostgres ? {} : { transactionOptions: { maxWait: 60_000, timeout: 120_000 } }) });
+  return createPrismaClient({ connectionString: inject('testDatabaseUrl'), schema: TEST_SCHEMA, keyring: () => TEST_KEYRING, maxConnections: realPostgres ? undefined : 1, ...(realPostgres ? {} : { transactionOptions: { maxWait: 60_000, timeout: 120_000 } }) });
+}
+
+/**
+ * El payload de un email de la bandeja con sus secretos abiertos: desde el Sprint 5.11a, el enlace, el código o el token de un email se guardan cifrados
+ * (`outbox-secret-seal.ts`) y una prueba que los necesita (para firmar, votar o pedir una devolución) los abre con el llavero de las pruebas.
+ */
+export function openedPayload(message: { templateKey: string; idempotencyKey: string; payloadJson: unknown }): unknown {
+  return openOutboxPayload(TEST_KEYRING, message);
 }
 
 /** Llavero de las pruebas: una clave fija de 32 bytes, versión 1. */
@@ -46,6 +55,7 @@ export const testJobDeps = () => ({
   keyring: () => TEST_KEYRING,
   hmacSecret: () => TEST_HMAC_SECRET,
   outbox: {
+    keyring: () => TEST_KEYRING,
     provider: async () => new PreviewEmailProvider({ writeFiles: false }),
     sender: async () => ({ fromAddress: 'no-responder@korum.test', fromName: 'KORUM' }),
     appUrl: () => 'https://korum.test',

@@ -684,6 +684,8 @@ enum OpsAlertType {
   VERIFACTU_RECORD_REJECTED
   /// La AEAT aceptó el registro de una factura con errores (Sprint 5.23). Informativa: el Super-Admin la cierra al verla.
   VERIFACTU_RECORD_WITH_ERRORS
+  /// La cadena de huellas de la auditoría no cuadra (Sprint 5.11a): una fila sellada cambió o falta (crítica; solo la cierra una persona), o una conciliación no llegó a sellarlo todo (aviso; se cierra sola).
+  AUDIT_CHAIN_BROKEN
 }
 
 enum OpsAlertSeverity {
@@ -2899,8 +2901,22 @@ model AuditLog {
   ipHash         String?
   userAgent      String?
   metadataJson   Json?
+  /// Identificador de la petición que escribió la fila (Sprint 5.11a): el mismo que llevan Sentry y el registro del servidor. Vacío fuera de una petición.
+  requestId      String?        @db.VarChar(32)
+  /// Cadena de huellas (Sprint 5.11a): el sellado de la conciliación diaria numera cada fila (`chainSeq`) y guarda su huella HMAC, que encadena la anterior,
+  /// lo fijo de la fila y las huellas de lo que la purga puede vaciar (la persona y la red). La base solo deja sellar una vez (`korum_audit_log_guard`).
+  chainSeq       Int?           @unique
+  chainHash      String?        @db.VarChar(64)
+  personDigest   String?        @db.VarChar(64)
+  networkDigest  String?        @db.VarChar(64)
+  /// Sal aleatoria de cada huella de lo personal: la purga la borra a la vez que el dato, y desde entonces la huella ya no permite volver a unir la fila con su
+  /// cuenta, su IP o su navegador (ni siquiera a KORUM, que tiene la clave).
+  personNonce    String?        @db.VarChar(32)
+  networkNonce   String?        @db.VarChar(32)
+  sealedAt       DateTime?
 
   @@index([organizationId, occurredAt])
+  @@index([requestId])
   @@index([actorUserId, occurredAt])
   @@index([action, occurredAt])
   /// Último evento de un objeto (Sprint 5.20a3): el motivo con el que se cerró una iniciativa, que lee cada devolución de `MASS_REFUND`.

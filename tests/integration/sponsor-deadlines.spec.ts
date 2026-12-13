@@ -21,7 +21,7 @@ import { admitTacitly, approveSponsor, rejectSponsor } from '@/services/sponsors
 import { sendRenewalLink } from '@/services/sponsors/sponsor-renewal-panel.service';
 import { MemoryStorage } from '@/services/storage/memory-storage';
 import { acceptedTermsFor, renewalChoiceFor } from './payment-terms';
-import { ADVERTISING_MODE, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { ADVERTISING_MODE, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * Sprint 5.16c · Comercios en dos modos: plazos, renovación y avisos, contra PostgreSQL real (QA-COM13 y QA-COM14; decisiones 25, 78 y 119 a 122; `L-037` a `L-039`,
@@ -261,7 +261,7 @@ describe('QA-COM14 · Renovación, pago doble y baja', () => {
     expect(await db.sponsorAllocation.count({ where: { sponsorId: held.id } })).toBe(0);
     expect(await db.activityFundDeposit.count({ where: { sponsorId: held.id } })).toBe(0);
     const renewed = (await outboxOf(context.org.id, 'sponsor.renewed')).find((row) => (row.payloadJson as { sponsorId: number }).sponsorId === held.id)!;
-    expect(renewed.payloadJson).toMatchObject({ chained: true, refundToken: signSponsorLink(TEST_HMAC_SECRET, 'duplicate', held.id) });
+    expect(openedPayload(renewed)).toMatchObject({ chained: true, refundToken: signSponsorLink(TEST_HMAC_SECRET, 'duplicate', held.id) });
     // El directorio lo enseña una sola vez, y el año ya pagado no se acorta mientras se puede devolver.
     expect((await listFriendlySponsors(db, context.org.slug, new Date())).filter((row) => row.name === 'Ferretería Sol').length).toBe(1);
 
@@ -310,7 +310,7 @@ describe('QA-COM14 · Renovación, pago doble y baja', () => {
     const token = signSponsorLink(TEST_HMAC_SECRET, 'optOut', context.sponsor.id);
     const { messageId } = await sendRenewalLink(db, context.director, context.org.id, { sponsorId: context.sponsor.id }, TEST_HMAC_SECRET);
     const link = await db.outboxMessage.findUniqueOrThrow({ where: { id: messageId! } });
-    expect(link.payloadJson).toMatchObject({ optOutToken: token });
+    expect(openedPayload(link)).toMatchObject({ optOutToken: token });
     expect(await optOutOfRenewalEmails({ db, secret: TEST_HMAC_SECRET, ip: freshIp() }, context.org.slug, token)).toEqual({ updated: 1 });
     expect(await db.sponsor.findUniqueOrThrow({ where: { id: context.sponsor.id } })).toMatchObject({ autoRenew: false });
     expect((await db.sponsor.findUniqueOrThrow({ where: { id: context.sponsor.id } })).renewalOptOutAt).not.toBeNull();

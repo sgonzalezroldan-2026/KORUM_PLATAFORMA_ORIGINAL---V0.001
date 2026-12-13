@@ -176,3 +176,32 @@ export function verifactuAlertOf(type: string, detail: unknown): VerifactuAlertD
     nextAttemptAt: text('nextAttemptAt', /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/, 40)
   };
 }
+
+/**
+ * Cadena de huellas de la auditoría (Sprint 5.11a, P18): anotaciones ya selladas que no coinciden con su huella o números que faltan (`TAMPERED`), o anotaciones
+ * que una conciliación no terminó de sellar, por volumen o por un fallo (`BACKLOG`), o un sellado o una comprobación que fallaron (`UNCHECKED`). Solo recuentos, números de la cadena y una fecha: nunca el contenido de las anotaciones.
+ */
+export type AuditChainAlertDetail =
+  | { kind: 'TAMPERED'; rows: number; changed: number; person: number; network: number; missing: number; firstSeq: number | null }
+  | { kind: 'BACKLOG'; rows: number; oldestAt: string | null }
+  | { kind: 'UNCHECKED' };
+
+export function auditChainAlertOf(type: string, detail: unknown): AuditChainAlertDetail | null {
+  if (type !== 'AUDIT_CHAIN_BROKEN') return null;
+  const source = objectOf(detail);
+  if (source.kind === 'UNCHECKED') return { kind: 'UNCHECKED' };
+  if (source.kind === 'BACKLOG') {
+    const oldestAt = typeof source.oldestAt === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(source.oldestAt) ? source.oldestAt : null;
+    return { kind: 'BACKLOG', rows: countOf(source, 'rows') ?? 0, oldestAt };
+  }
+  const firstSeq = countOf(source, 'firstSeq');
+  return {
+    kind: 'TAMPERED',
+    rows: countOf(source, 'rows') ?? 0,
+    changed: countOf(source, 'changed') ?? 0,
+    person: countOf(source, 'person') ?? 0,
+    network: countOf(source, 'network') ?? 0,
+    missing: countOf(source, 'missing') ?? 0,
+    firstSeq: firstSeq !== null && firstSeq > 0 ? firstSeq : null
+  };
+}

@@ -1,4 +1,5 @@
 import { getEnv } from '@/config/env';
+import { getKeyring } from '@/config/keyring';
 import { bootstrapSuperadmin, type BootstrapOutcome } from '@/core/onboarding/superadmin-bootstrap';
 import { connectionFromUrl, createPrismaClient } from '@/lib/prisma';
 import { buildOutboxDeps } from '@/services/email/outbox-deps';
@@ -19,7 +20,7 @@ const MESSAGES: Record<BootstrapOutcome, string> = {
 
 async function main() {
   const env = getEnv();
-  const db = createPrismaClient(connectionFromUrl(env.DATABASE_URL));
+  const db = createPrismaClient({ ...connectionFromUrl(env.DATABASE_URL), keyring: getKeyring });
   const pending: number[] = [];
   try {
     const outcome = await bootstrapSuperadmin(db, { email: env.SUPERADMIN_BOOTSTRAP_EMAIL, appUrl: env.NEXT_PUBLIC_APP_URL, hmacSecret: env.DATA_HMAC_SECRET, dispatch: (ids) => pending.push(...ids) });

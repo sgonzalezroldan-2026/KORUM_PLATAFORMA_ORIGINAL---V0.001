@@ -12,7 +12,7 @@ import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.servi
 import { cancelFundPayout, requestFundPayout, requestFundSignature } from '@/services/sponsors/activity-fund.service';
 import { checkActivityFunds } from '@/services/sponsors/activity-fund-sweeps';
 import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
-import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 import { acceptedTermsFor } from './payment-terms';
 
 /**
@@ -90,7 +90,7 @@ async function toFund(context: Team) {
 
 async function linkFor(userId: string) {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  return message.payloadJson as { token: string; otp: string };
+  return openedPayload(message) as { token: string; otp: string };
 }
 
 /** Pide la liquidación y la firman las dos personas (sin aprobarla todavía). */
@@ -235,7 +235,7 @@ describe('Auditoría de seguridad del 4.2f · nadie mueve el Fondo sin dos perso
     const { payoutId } = await requestFundPayout(db, TEST_HMAC_SECRET, context.director, context.organization.id, { purpose: PURPOSE }, later);
     await completeSignature(db, TEST_HMAC_SECRET, context.director, await linkFor(context.director.userId), later);
     const second = await db.outboxMessage.findFirst({ where: { templateKey: 'doubleCheck.pending', userId: context.cosigner.userId } });
-    if (second) expect(await completeSignature(db, TEST_HMAC_SECRET, context.cosigner, second.payloadJson as { token: string; otp: string }, later)).toMatchObject({ status: 'NOT_ALLOWED', reason: 'SAME_PERSON' });
+    if (second) expect(await completeSignature(db, TEST_HMAC_SECRET, context.cosigner, openedPayload(second) as { token: string; otp: string }, later)).toMatchObject({ status: 'NOT_ALLOWED', reason: 'SAME_PERSON' });
     else await expect(requestFundSignature(db, TEST_HMAC_SECRET, context.cosigner, context.organization.id, { payoutId }, later)).rejects.toBeInstanceOf(DoubleCheckNotAllowedError);
     expect(await db.activityFundPayout.findUniqueOrThrow({ where: { id: payoutId } })).toMatchObject({ status: 'PENDING_DOUBLE_CHECK' });
   });

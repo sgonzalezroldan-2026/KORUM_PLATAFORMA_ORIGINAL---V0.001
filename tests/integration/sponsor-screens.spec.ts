@@ -17,7 +17,7 @@ import { suspendEntity } from '@/services/admin/entity-standing.service';
 import { MemoryStorage } from '@/services/storage/memory-storage';
 import { publishSponsorLogo } from '@/services/storage/sponsor-logo.service';
 import { acceptedTermsFor } from './payment-terms';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, openedPayload, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
 
 /**
  * Sprint 5.16b · Comercios en dos modos: pantallas y pago, contra PostgreSQL real (QA-COM12; `L-040`, `L-081`, `L-082`, `L-088`; decisiones 52 y 113 a 116).
@@ -177,10 +177,10 @@ describe('QA-COM12 · avisos de cada donación (decisión 116) y versión acepta
     const { sponsor } = await pay(context.org.slug, context.init.id);
     const notices = await db.outboxMessage.findMany({ where: { organizationId: context.org.id, templateKey: 'sponsor.donationReceived' } });
     expect(notices).toHaveLength(2);
-    expect(notices[0]?.payloadJson).toMatchObject({ sponsorId: sponsor.id, initiativeId: context.init.id, amountCents: 25_000, late: false, business: 'Ferretería Sol', contactPerson: 'Ana Soler', email: 'tienda@sol.example', phone: '600 11 22 33' });
+    expect(openedPayload(notices[0]!)).toMatchObject({ sponsorId: sponsor.id, initiativeId: context.init.id, amountCents: 25_000, late: false, business: 'Ferretería Sol', contactPerson: 'Ana Soler', email: 'tienda@sol.example', phone: '600 11 22 33' });
     // La dirección y la web no viajan en el email (son texto de un tercero): están en la bandeja del panel.
-    expect(notices[0]?.payloadJson).not.toHaveProperty('address');
-    expect(notices[0]?.payloadJson).not.toHaveProperty('website');
+    expect(openedPayload(notices[0]!)).not.toHaveProperty('address');
+    expect(openedPayload(notices[0]!)).not.toHaveProperty('website');
     const thanks = await db.outboxMessage.findFirstOrThrow({ where: { organizationId: context.org.id, templateKey: 'sponsor.donationThanks' } });
     expect(thanks.payloadJson).toMatchObject({ termsVersion: sponsorTerms.version });
   });

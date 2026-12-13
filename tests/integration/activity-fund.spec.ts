@@ -21,7 +21,7 @@ import { checkActivityFunds, checkBlockedSponsorMoney } from '@/services/sponsor
 import { approveSponsor, rejectSponsor } from '@/services/sponsors/sponsor-moderation.service';
 import { sendRenewalLink } from '@/services/sponsors/sponsor-renewal-panel.service';
 import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
-import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 import { acceptedTermsFor, renewalChoiceFor } from './payment-terms';
 
 /**
@@ -111,7 +111,7 @@ async function toFund(context: Awaited<ReturnType<typeof team>>) {
 const fundOf = async (organizationId: string, sponsorId: number) => (await getAccountBalance(db, 'ORG_ACTIVITY_FUND', { organizationId, sponsorId })).balanceCents;
 async function linkFor(userId: string) {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  return message.payloadJson as { token: string; otp: string; targetType: string; targetTitle: string };
+  return openedPayload(message) as { token: string; otp: string; targetType: string; targetTitle: string };
 }
 const journalLines = async (where: { contributionId?: number; kind: 'CHARGEBACK' | 'ESCROW_REFUND_DONOR' | 'ACTIVITY_FUND_DEPOSIT' | 'ACTIVITY_FUND_PAYOUT_APPROVAL'; idempotencyKey?: string }) => {
   const journal = await db.ledgerJournal.findFirstOrThrow({ where, orderBy: { id: 'desc' }, include: { entries: true } });
@@ -401,7 +401,7 @@ describe('Invitación a renovar (decisión del promotor, 2026-11-10: una vez por
     await expect(sendRenewalLink(db, context.cosigner, context.organization.id, { sponsorId }, TEST_HMAC_SECRET)).rejects.toMatchObject({ reason: 'ALREADY_INVITED' });
     expect(await db.auditLog.count({ where: { action: 'sponsor.renewal_invited', targetId: String(sponsorId) } })).toBe(1);
 
-    const token = (message.payloadJson as { token: string }).token;
+    const token = (openedPayload(message) as { token: string }).token;
     expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, context.organization.slug, token, TEST_KEYRING)).toMatchObject({ status: 'OK' });
     const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: context.organization.slug, token, method: 'CARD', locale: 'es', terms: sponsorTerms, ...(await renewalChoiceFor(db, sponsorId)) }, { session: null, ip: freshIp() });
     const order = new URL((start as { url: string }).url, 'http://localhost').searchParams.get('pedido')!;

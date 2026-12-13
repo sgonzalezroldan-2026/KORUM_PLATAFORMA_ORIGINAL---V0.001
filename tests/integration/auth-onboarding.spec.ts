@@ -8,7 +8,7 @@ import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadUserActor } from '@/repositories/actor';
 import { listSigners } from '@/repositories/organization.repository';
 import { secretFromTotpUri, totpCode } from '../support/totp';
-import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, uniqueId } from './test-database';
+import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, uniqueId, openedPayload } from './test-database';
 import { currentRegistrationLegal, type RegistrationLegalVersions } from '@/core/onboarding/community-registration';
 
 /**
@@ -40,7 +40,7 @@ const email = (prefix = 'familia') => `${uniqueId(prefix).toLowerCase()}@colegio
 
 async function lastPayload(to: string, templateKey: string) {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { toAddress: to, templateKey }, orderBy: { id: 'desc' } });
-  const payload: Record<string, string | undefined> = { ...(message.payloadJson as Record<string, string>) };
+  const payload: Record<string, string | undefined> = { ...(openedPayload(message) as Record<string, string>) };
   payload.locale = message.locale;
   return payload;
 }

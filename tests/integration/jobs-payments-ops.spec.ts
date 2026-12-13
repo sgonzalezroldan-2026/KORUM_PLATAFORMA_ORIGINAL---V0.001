@@ -21,7 +21,7 @@ import { PaymentProviderError, type PaymentProvider } from '@/services/payments/
 import { resolveUnknownRefund } from '@/services/payments/manual-resolutions';
 import { approvePayout, PayoutNotAllowedError } from '@/services/payments/split-transfer.service';
 import { ISSUER_NAME, ISSUER_NIF, restoreSettings, setVerifactuSending, snapshotSettings, stubInvoicingEnv, verifactuClockStart } from './invoice-support';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 const secrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-integración' };
 const HMAC_SECRET = 'secreto-de-integracion-de-las-firmas-0123456789';
@@ -418,7 +418,7 @@ describe('límite de peticiones de firma', () => {
     // El código ya no se devuelve a quien llama: va por email.
     expect(challenge).not.toHaveProperty('otp');
     const sent = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId: actor.userId }, orderBy: { id: 'desc' } });
-    expect((sent.payloadJson as { otp: string }).otp).toMatch(/^\d{6}$/);
+    expect((openedPayload(sent) as { otp: string }).otp).toMatch(/^\d{6}$/);
   });
 });
 

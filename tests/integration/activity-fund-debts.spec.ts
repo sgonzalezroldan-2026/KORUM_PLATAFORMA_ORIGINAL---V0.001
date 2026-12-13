@@ -42,7 +42,7 @@ import { expireCreditPools, sweepSponsorMoney } from '@/services/sponsors/sponso
 import { cancelEvent } from '@/services/ticketing/event-schedule.service';
 import { cifSequence, ensureCompanyAddress, INVOICING, QR_SECRET, restoreSettings, setIssuer, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
 import { acceptedTermsFor } from './payment-terms';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * QA-PAY27b · Sprint 5.20c2b contra PostgreSQL real (N57, N68, N56; decisiones 191 en el Fondo, 207, 208 y 209):
@@ -205,7 +205,7 @@ async function chargeDebt(context: Team) {
 
 async function linkFor(userId: string) {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  return message.payloadJson as { token: string; otp: string };
+  return openedPayload(message) as { token: string; otp: string };
 }
 
 /** Pide la liquidación del Fondo y la firman las dos personas con su enlace y su código. */

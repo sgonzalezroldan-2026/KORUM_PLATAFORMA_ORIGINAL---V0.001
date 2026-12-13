@@ -6557,7 +6557,8 @@
       "REFUND_NOTICE_REPEATED": "Avís de devolució repetit: PAYCOMET ha avisat una altra vegada d’una devolució ja assentada",
       "VERIFACTU_SUBMISSION_FAILING": "L’enviament de factures a l’AEAT falla",
       "VERIFACTU_RECORD_REJECTED": "L’AEAT no ha acceptat el registre d’una factura",
-      "VERIFACTU_RECORD_WITH_ERRORS": "L’AEAT ha registrat una factura amb errors"
+      "VERIFACTU_RECORD_WITH_ERRORS": "L’AEAT ha registrat una factura amb errors",
+      "AUDIT_CHAIN_BROKEN": "La comprovació diària de l’auditoria ha trobat un problema"
     },
     "fundsTitle": "{count, plural, =0 {Fons d’activitats} one {Fons d’activitats · # entitat} other {Fons d’activitats · # entitats}}",
     "fundsNone": "Cap entitat no té diners al seu Fons d’activitats.",
@@ -7024,6 +7025,24 @@
           "BREAKDOWN_TOTALS": "el desglossament no suma els totals",
           "PREVIOUS_NOT_FOUND": "no es troba la factura anterior de la cadena",
           "HASH_MISMATCH": "la seva empremta ja no surt de les seves dades: es va canviar fora de KORUM"
+        }
+      },
+      "auditChain": {
+        "tampered": "{rows, plural, one {# anotació ja segellada no coincideix amb la seva empremta o falta} other {# anotacions ja segellades no coincideixen amb la seva empremta o falten}}",
+        "parts": {
+          "changed": "{count, plural, one {# amb el contingut canviat} other {# amb el contingut canviat}}",
+          "person": "{count, plural, one {# amb la persona tocada} other {# amb la persona tocada}}",
+          "network": "{count, plural, one {# amb les dades de connexió tocades} other {# amb les dades de connexió tocades}}",
+          "missing": "{count, plural, one {# que falta} other {# que falten}}"
+        },
+        "firstSeq": "la primera, la núm. {seq} de la cadena",
+        "backlog": "{rows, plural, one {# anotació ha quedat sense segellar} other {# anotacions han quedat sense segellar}} en l’última execució",
+        "oldest": "la més antiga, del {date}",
+        "unchecked": "La comprovació de la cadena de l’auditoria no ha pogut acabar",
+        "explain": {
+          "TAMPERED": "Algú ha canviat o esborrat anotacions de l’auditoria directament a la base de dades, saltant-se l’aplicació. Abans de tancar l’alerta, comprova-ho amb qui administra la base de dades i amb la còpia de seguretat. Aquestes mateixes anotacions no es tornen a avisar; qualsevol altra que no quadri, sí.",
+          "BACKLOG": "La conciliació diària segella cada dia les anotacions noves de l’auditoria i l’última no les ha pogut segellar totes (pel volum o per un error; si és un error, el registre del servidor diu quin). Les que falten se segellen a les següents. Si continua oberta uns quants dies, avisa l’equip tècnic. Es tanca sola quan una execució acaba de segellar.",
+          "UNCHECKED": "La conciliació diària no ha pogut segellar o comprovar la cadena de l’auditoria (el registre del servidor diu per què). Pot ser una fallada passatgera o una anotació posada directament a la base de dades perquè la comprovació falli: mentrestant, el que vingui darrere no es comprova. Si continua oberta l’endemà, comprova-ho amb qui administra la base de dades. Es tanca sola quan una execució acaba sense fallades."
         }
       }
     },

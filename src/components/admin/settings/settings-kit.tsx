@@ -32,7 +32,9 @@ function focusOrAlert(id: string | undefined) {
     const target = (id ? document.getElementById(id) : null) as (HTMLElement & { disabled?: boolean }) | null;
     if (target && !target.disabled) return target.focus();
     attempts += 1;
-    if (attempts < 12) return void setTimeout(attempt, 50);
+    // Si el control existe pero sigue desactivado (la pantalla aún termina de guardar, lento en un móvil o en el CI), se le espera más, hasta 3 s: rendirse antes
+    // dejaba el foco en el aviso aunque el control apareciera un instante después.
+    if (attempts < (target ? 60 : 12)) return void setTimeout(attempt, 50);
     (document.querySelector('[data-settings-alert]') as HTMLElement | null)?.focus();
   };
   requestAnimationFrame(attempt);

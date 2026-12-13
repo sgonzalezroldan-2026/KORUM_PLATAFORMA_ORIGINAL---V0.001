@@ -22,7 +22,7 @@ import { inTransaction } from '@/lib/db';
 import { assignPooledSponsor, saveSponsorRenewalRule, sendRenewalLink } from '@/services/sponsors/sponsor-renewal-panel.service';
 import { expireCreditPools, queueRenewalLinks, sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { armSelfBoost } from '@/services/admin/self-boost.service';
-import { closeReachedNow, closeWithSelfBoostNow, createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, closeWithSelfBoostNow, createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 import { acceptedTermsFor, renewalChoiceFor } from './payment-terms';
 
 /**
@@ -664,7 +664,7 @@ describe('Renovación anual con enlace de pago', () => {
 
     expect(await queueRenewalLinks(db, new Date(), 500, TEST_HMAC_SECRET)).toBeGreaterThanOrEqual(1);
     const link = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'sponsor.renewalLink', organizationId: organization.id } });
-    const token = (link.payloadJson as { token: string }).token;
+    const token = (openedPayload(link) as { token: string }).token;
     // Desde el Sprint 5.16c, los niveles de la entidad con la categoría actual marcada (decisión 121): la del año, Plata, con 250 €.
     expect(await loadRenewalOffer(db, TEST_HMAC_SECRET, organization.slug, token, TEST_KEYRING)).toMatchObject({ status: 'OK', proposedTierCents: 25_000, rule: 'SOONEST' });
     const offer = await loadRenewalOffer(db, TEST_HMAC_SECRET, organization.slug, token, TEST_KEYRING);
@@ -703,7 +703,7 @@ describe('Renovación anual con enlace de pago', () => {
     const { sponsorId } = await paidSponsor(organization.slug, origin.id, directorActor);
     await db.sponsor.update({ where: { id: sponsorId }, data: { expiresAt: new Date(Date.now() - DAY) } });
     const { messageId } = await sendRenewalLink(db, directorActor, organization.id, { sponsorId }, TEST_HMAC_SECRET);
-    const token = ((await db.outboxMessage.findUniqueOrThrow({ where: { id: messageId! } })).payloadJson as { token: string }).token;
+    const token = (openedPayload(await db.outboxMessage.findUniqueOrThrow({ where: { id: messageId! } })) as { token: string }).token;
     const begin = async () => {
       const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: organization.slug, token, method: 'CARD', locale: 'es', terms: sponsorTerms, ...(await renewalChoiceFor(db, sponsorId)) }, { session: null, ip: freshIp() });
       const order = new URL((start as { url: string }).url, 'http://localhost').searchParams.get('pedido')!;
@@ -750,7 +750,7 @@ describe('Renovación anual con enlace de pago', () => {
     await db.sponsor.update({ where: { id: sponsorId }, data: { expiresAt: new Date(Date.now() + 10 * DAY) } });
     const { messageId } = await sendRenewalLink(db, directorActor, organization.id, { sponsorId }, TEST_HMAC_SECRET);
     expect(messageId).not.toBeNull();
-    const token = ((await db.outboxMessage.findUniqueOrThrow({ where: { id: messageId! } })).payloadJson as { token: string }).token;
+    const token = (openedPayload(await db.outboxMessage.findUniqueOrThrow({ where: { id: messageId! } })) as { token: string }).token;
 
     await db.initiative.update({ where: { id: origin.id }, data: { status: 'CLOSED' } });
     const start = await startSponsorRenewal({ db, provider: mock, keyring: TEST_KEYRING, hmacSecret: TEST_HMAC_SECRET }, { orgSlug: organization.slug, token, method: 'CARD', locale: 'es', terms: sponsorTerms, ...(await renewalChoiceFor(db, sponsorId)) }, { session: null, ip: freshIp() });

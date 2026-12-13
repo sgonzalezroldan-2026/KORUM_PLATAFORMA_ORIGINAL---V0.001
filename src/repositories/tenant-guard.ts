@@ -7,6 +7,7 @@ import { isTransactionDb, type Db } from '@/lib/db';
 import { reserveAttempt } from '@/lib/rate-limit';
 import { TENANT_DENIED_AUDIT_RULE, TENANT_DENIED_ENTITY_RULE } from '@/lib/rate-limit-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
+import { logServerError } from '@/lib/server-log';
 
 /**
  * Guardia de aislamiento entre entidades (anti-IDOR), Regla 01 §4 y QA-SEC01.
@@ -172,7 +173,7 @@ export async function recordAudit(db: AuditDb, actor: SessionActor, entry: Audit
   } catch (error) {
     // Dentro de una transacción un error de base de datos la deja abortada: seguir adelante solo haría fallar lo siguiente con un «transacción abortada» que oculta la causa.
     if (options.required || isTransactionDb(db)) throw error;
-    console.error('No se pudo escribir en AuditLog', entry.action, error);
+    await logServerError('No se pudo escribir en AuditLog', entry.action, error);
   }
 }
 

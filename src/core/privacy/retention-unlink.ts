@@ -1,4 +1,5 @@
 import { SECURITY_ACTIONS } from '@/core/audit/audit-catalog';
+import { withAuditChainLock } from '@/core/audit/audit-chain-lock';
 import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
 import { daysBefore, fiscalCutoff, lastExpiredFiscalYear, RETENTION } from './retention-policy';
@@ -43,16 +44,20 @@ function withoutPersonKeys(metadata: Prisma.JsonValue | null): Prisma.InputJsonV
   return kept as Prisma.InputJsonObject;
 }
 
-async function unlinkAuditRows(db: Db, where: Prisma.AuditLogWhereInput, limit: number): Promise<number> {
-  const rows = await db.auditLog.findMany({ where: { AND: [where, stillLinked] }, orderBy: { id: 'asc' }, take: limit, select: { id: true, targetType: true, metadataJson: true } });
-  for (const row of rows) {
-    const metadata = withoutPersonKeys(row.metadataJson);
-    await db.auditLog.update({
-      where: { id: row.id },
-      data: { actorUserId: null, ...(row.targetType === 'User' ? { targetId: UNLINKED_ACCOUNT } : {}), ...(metadata !== undefined ? { metadataJson: metadata } : {}) }
-    });
-  }
-  return rows.length;
+async function unlinkAuditRows(root: Db, where: Prisma.AuditLogWhereInput, limit: number): Promise<number> {
+  // Con el candado de la cadena (Sprint 5.11a): el sellado no lee una fila a medio desvincular.
+  return withAuditChainLock(root, async (db) => {
+    const rows = await db.auditLog.findMany({ where: { AND: [where, stillLinked] }, orderBy: { id: 'asc' }, take: limit, select: { id: true, targetType: true, metadataJson: true } });
+    for (const row of rows) {
+      const metadata = withoutPersonKeys(row.metadataJson);
+      await db.auditLog.update({
+        where: { id: row.id },
+        // Con la persona se borra la sal de su huella en la cadena (Sprint 5.11a): la huella que queda ya no permite volver a unir la fila con su cuenta.
+        data: { actorUserId: null, personNonce: null, ...(row.targetType === 'User' ? { targetId: UNLINKED_ACCOUNT } : {}), ...(metadata !== undefined ? { metadataJson: metadata } : {}) }
+      });
+    }
+    return rows.length;
+  });
 }
 
 /** Rastros de seguridad de más de 12 meses (tabla de plazos §3.10, decisión 35): la anotación se conserva, sin la cuenta. */

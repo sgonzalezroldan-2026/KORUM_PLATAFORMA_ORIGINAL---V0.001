@@ -26,7 +26,7 @@ import { payoutBlockers } from '@/services/payouts/payout-readiness';
 import { claimEventRefund, loadEventRefund } from '@/services/ticketing/event-refund-link.service';
 import { cancelEvent, rescheduleEvent } from '@/services/ticketing/event-schedule.service';
 import { openRefundWindowUntil } from '@/services/ticketing/reschedule-window';
-import { createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, testJobDeps, uniqueId } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, table, TEST_HMAC_SECRET, testJobDeps, uniqueId, openedPayload } from './test-database';
 
 /**
  * Sprint 5.13 · Reglas de las entradas contra PostgreSQL real (QA-TKT10, decisión 30 del promotor y decisiones de apertura del 2026-11-19):
@@ -315,7 +315,7 @@ describe('QA-TKT10 · cambiar la fecha: enlace de devolución durante 14 días',
     expect(messages.map((message) => message.toAddress).sort()).toEqual(['ana@pruebas.example', 'luis@pruebas.example', 'marta@pruebas.example']);
     // El reparto sigue abierto hasta el final del plazo, por si alguien que estaba pagando termina después.
     expect((await db.eventReschedule.findUniqueOrThrow({ where: { id: reschedule.id } })).noticesCompletedAt).toBeNull();
-    const tokenOf = (email: string) => (messages.find((message) => message.toAddress === email)?.payloadJson as { refundToken: string; expiresAt: string }).refundToken;
+    const tokenOf = (email: string) => (openedPayload(messages.find((message) => message.toAddress === email)!) as { refundToken: string; expiresAt: string }).refundToken;
     expect((messages[0]?.payloadJson as { expiresAt: string }).expiresAt).toBe(reschedule.refundUntil.toISOString());
 
     const anaView = await loadEventRefund(db, SECRET, organization.slug, tokenOf('ana@pruebas.example'));
@@ -507,7 +507,7 @@ describe('Auditorías del 5.13 · casos límite de dinero y de portería', () =>
     expect(await deliver('PAYMENT', paying.paycometOrder, paying.totalChargedCents, new Date(Date.now() - 60_000))).toEqual({ status: 200, outcome: 'PROCESSED' });
     await runRescheduleNotices(db, { now: new Date(), batchSize: 50, hmacSecret: SECRET });
     const late = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'event.rescheduledBuyer', organizationId: organization.id, toAddress: 'pagando@pruebas.example' } });
-    expect(await claimEventRefund(db, SECRET, { orgSlug: organization.slug, token: (late.payloadJson as { refundToken: string }).refundToken }, { ip: '10.6.6.6' })).toEqual({ purchases: 1, refundedCents: paying.totalChargedCents });
+    expect(await claimEventRefund(db, SECRET, { orgSlug: organization.slug, token: (openedPayload(late) as { refundToken: string }).refundToken }, { ip: '10.6.6.6' })).toEqual({ purchases: 1, refundedCents: paying.totalChargedCents });
     // Volver a repartir no avisa dos veces; al acabar el plazo, el reparto se cierra.
     await runRescheduleNotices(db, { now: new Date(), batchSize: 50, hmacSecret: SECRET });
     expect(await db.outboxMessage.count({ where: { templateKey: 'event.rescheduledBuyer', organizationId: organization.id } })).toBe(2);
@@ -560,7 +560,7 @@ describe('Auditorías del 5.13 · casos límite de dinero y de portería', () =>
     await rescheduleEvent(db, director, organization.id, { initiativeId: initiative.id, newDay: dayIn(20) });
     await runRescheduleNotices(db, { now: new Date(), batchSize: 50, hmacSecret: SECRET });
     const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'event.rescheduledBuyer', toAddress: 'despistada@pruebas.example', organizationId: organization.id } });
-    await claimEventRefund(db, SECRET, { orgSlug: organization.slug, token: (message.payloadJson as { refundToken: string }).refundToken }, { ip: '10.4.4.4' }, later);
+    await claimEventRefund(db, SECRET, { orgSlug: organization.slug, token: (openedPayload(message) as { refundToken: string }).refundToken }, { ip: '10.4.4.4' }, later);
     const pass = await db.ticketPass.findUniqueOrThrow({ where: { contributionId: purchase.contributionId } });
     const result = await checkInPass(db, QR_SECRET, gate, { organizationId: organization.id, initiativeId: initiative.id }, buildPassQrPayload(QR_SECRET, pass.uuid), 1, new Date(later.getTime() + 60_000), { offline: true, scannedAt, clientScanId: 'lectura-sin-red-0001' });
     expect(result).toEqual({ status: 'REVOKED' });

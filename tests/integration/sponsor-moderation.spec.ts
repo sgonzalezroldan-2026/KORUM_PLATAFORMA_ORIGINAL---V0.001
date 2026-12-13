@@ -20,7 +20,7 @@ import { approveSponsor, rejectSponsor } from '@/services/sponsors/sponsor-moder
 import { MemoryStorage } from '@/services/storage/memory-storage';
 import { publishSponsorLogo, SponsorLogoRejectedError } from '@/services/storage/sponsor-logo.service';
 import { containsText, jpegWithExif, SECRET_MARKERS } from './image-fixtures';
-import { closeReachedNow, createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { closeReachedNow, createInitiative, ADVERTISING_MODE, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, openedPayload } from './test-database';
 import { acceptedTermsFor } from './payment-terms';
 
 /**
@@ -138,7 +138,7 @@ describe('Aprobar un comercio cobrado', () => {
 
     const welcome = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'sponsor.welcome', organizationId: organization.id } });
     expect(welcome).toMatchObject({ locale: 'ca', toAddress: 'marta@laespiga.example', idempotencyKey: `sponsor.welcome:${sponsor.id}` });
-    const payload = welcome.payloadJson as { order: string; sig: string; level: string };
+    const payload = openedPayload(welcome) as { order: string; sig: string; level: string };
     expect(payload).toMatchObject({ order, level: 'PLATA' });
     expect(verifyCheckoutResult(TEST_HMAC_SECRET, payload.order, payload.sig)).toBe(true);
     expect(await db.auditLog.findFirst({ where: { action: 'sponsor.approved', targetId: String(sponsor.id) } })).toMatchObject({ actorUserId: cosignerActor.kind === 'user' ? cosignerActor.userId : null });

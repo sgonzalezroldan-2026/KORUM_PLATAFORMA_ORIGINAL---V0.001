@@ -1,3 +1,4 @@
+import { withAuditChainLock } from '@/core/audit/audit-chain-lock';
 import { inTransaction, type Db } from '@/lib/db';
 import { anonymizedMarker, DECLARABLE_DONATION } from './erasure.service';
 import { daysBefore, fiscalCutoff, lastExpiredFiscalYear, RETENTION } from './retention-policy';
@@ -171,13 +172,16 @@ export async function purgeNetworkHashes(db: Db, now: Date, limit: number): Prom
   const devices = await db.device.findMany({ where: { lastSeenAt: { lt: cutoff }, fingerprintHmac: { not: null } }, take: limit, select: { id: true } });
   const signatures = await db.ideaSignatureAudit.findMany({ where: { createdAt: { lt: cutoff }, ipSubnetHash: { not: null } }, take: limit, select: { id: true } });
   const cosigns = await db.doubleCheckSignature.findMany({ where: { signedAt: { lt: cutoff }, signerIpHash: { not: null } }, take: limit, select: { id: true } });
-  const audits = await db.auditLog.findMany({ where: { occurredAt: { lt: cutoff }, OR: [{ ipHash: { not: null } }, { userAgent: { not: null } }] }, take: limit, select: { id: true } });
   const results = await Promise.all([
     devices.length ? db.device.updateMany({ where: { id: { in: devices.map((row) => row.id) } }, data: { fingerprintHmac: null } }) : { count: 0 },
     signatures.length ? db.ideaSignatureAudit.updateMany({ where: { id: { in: signatures.map((row) => row.id) } }, data: { ipSubnetHash: null } }) : { count: 0 },
     cosigns.length ? db.doubleCheckSignature.updateMany({ where: { id: { in: cosigns.map((row) => row.id) } }, data: { signerIpHash: null } }) : { count: 0 },
-    // El trigger de la auditoría solo deja vaciar los dos campos a la vez y nada más.
-    audits.length ? db.auditLog.updateMany({ where: { id: { in: audits.map((row) => row.id) } }, data: { ipHash: null, userAgent: null } }) : { count: 0 }
+    // El trigger de la auditoría solo deja vaciar los dos campos a la vez y nada más, con 12 meses; con ellos, la sal de su huella en la cadena (Sprint
+    // 5.11a), para que la huella que queda no permita volver a unir la fila con esa red. Con el candado de la cadena: el sellado no la lee a medias.
+    withAuditChainLock(db, async (tx) => {
+      const audits = await tx.auditLog.findMany({ where: { occurredAt: { lt: cutoff }, OR: [{ ipHash: { not: null } }, { userAgent: { not: null } }] }, take: limit, select: { id: true } });
+      return audits.length ? tx.auditLog.updateMany({ where: { id: { in: audits.map((row) => row.id) } }, data: { ipHash: null, userAgent: null, networkNonce: null } }) : { count: 0 };
+    })
   ]);
   return results.reduce((total, result) => total + result.count, 0);
 }

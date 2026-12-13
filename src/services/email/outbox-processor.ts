@@ -1,4 +1,6 @@
 import { raiseAlert } from '@/core/jobs/ops-alerts';
+import { DecryptionError, type Keyring } from '@/core/security/crypto';
+import { openOutboxPayload } from '@/core/security/outbox-secret-seal';
 import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
 import { redactText } from '@/lib/redact';
@@ -8,7 +10,7 @@ import { EmailContextError, loadEmailContext, loadEmailInvoice } from './outbox-
 import { isUndeliverableAddress, scrubSecrets, secretsExpired } from './outbox-secrets';
 import { renderEmail, UnknownTemplateError } from './render-email';
 import type { EmailSender } from './provider-factory';
-import { InvalidPayloadError, secretFieldsOf, TEMPLATE_CATALOG } from './templates/catalog';
+import { InvalidPayloadError, TEMPLATE_CATALOG } from './templates/catalog';
 
 /**
  * Procesador de la bandeja de salida (`OutboxMessage`). Cada mensaje:
@@ -41,6 +43,8 @@ export interface OutboxDeps {
   qrSecret: () => string;
   /** `DATA_HMAC_SECRET`, para firmar el enlace a la factura simplificada de una compra (Sprint 5.20b). Sin él, el email sale sin ese bloque. */
   documentsSecret?: () => string;
+  /** Llavero con que se abren los secretos cifrados del mensaje (Sprint 5.11a). Sin él, un mensaje con secretos cifrados se da por fallido. */
+  keyring?: () => Keyring;
 }
 
 export interface DispatchOptions {
@@ -88,7 +92,8 @@ type Row = NonNullable<Awaited<ReturnType<typeof claim>>>;
 
 async function finish(db: Db, row: Row, data: Prisma.OutboxMessageUpdateManyMutationInput): Promise<void> {
   // Solo si seguimos siendo quien lo tiene reservado: si la reserva venció y otro lo tomó, no se pisa su resultado.
-  await db.outboxMessage.updateMany({ where: { id: row.id, status: 'SENDING', attempts: row.attempts }, data: { ...data, ...(secretFieldsOf(row.templateKey).length > 0 ? { payloadJson: scrubSecrets(row.templateKey, row.payloadJson) as Prisma.InputJsonValue } : {}) } });
+  const scrubbed = scrubSecrets(row.templateKey, row.payloadJson);
+  await db.outboxMessage.updateMany({ where: { id: row.id, status: 'SENDING', attempts: row.attempts }, data: { ...data, ...(scrubbed !== row.payloadJson ? { templateKey: row.templateKey, payloadJson: scrubbed as Prisma.InputJsonValue } : {}) } });
 }
 
 async function alertDelivery(db: Db, now: Date, dedupeKey: string, severity: 'WARNING' | 'CRITICAL', detail: Prisma.InputJsonObject): Promise<void> {
@@ -119,17 +124,28 @@ async function deliver(db: Db, deps: OutboxDeps, row: Row, now: Date): Promise<O
   }
 
   const template = TEMPLATE_CATALOG.get(row.templateKey);
+  let payloadJson: unknown;
+  try {
+    payloadJson = openOutboxPayload(deps.keyring ? deps.keyring() : null, row);
+  } catch (error) {
+    if (!(error instanceof DecryptionError) && !(error instanceof SyntaxError)) throw error;
+    // Falta la clave con que se cifró o el bloque está dañado: reintentar no lo arregla. Se borra y se avisa (sin el contenido, que no se puede leer).
+    await finish(db, row, { status: 'FAILED', lastError: 'Los datos cifrados del mensaje no se pueden abrir con las claves de este servidor.' });
+    await alertDelivery(db, now, `email:failed:${row.templateKey}`, 'WARNING', { templateKey: row.templateKey, reason: 'sealed-unreadable', lastMessageId: row.id });
+    return 'failed';
+  }
+  const message = { ...row, payloadJson };
   try {
     if (!template) throw new UnknownTemplateError(row.templateKey);
-    const context = await loadEmailContext(db, row, template.needs);
+    const context = await loadEmailContext(db, message, template.needs);
     const documentsSecret = template.invoice ? deps.documentsSecret?.() : undefined;
     const invoice = documentsSecret
-      ? await loadEmailInvoice(db, row, (contributionId) => `${deps.appUrl().replace(/\/+$/, '')}${purchaseInvoicePath(signPurchaseInvoiceLink(documentsSecret, contributionId), row.locale)}`)
+      ? await loadEmailInvoice(db, message, (contributionId) => `${deps.appUrl().replace(/\/+$/, '')}${purchaseInvoicePath(signPurchaseInvoiceLink(documentsSecret, contributionId), row.locale)}`)
       : undefined;
     const rendered = await renderEmail({
       templateKey: row.templateKey,
       locale: row.locale,
-      payload: row.payloadJson,
+      payload: payloadJson,
       createdAt: row.createdAt,
       appUrl: deps.appUrl(),
       qrSecret: deps.qrSecret(),

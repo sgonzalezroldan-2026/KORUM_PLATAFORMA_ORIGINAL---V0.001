@@ -8,7 +8,7 @@ import type { Prisma } from '@/generated/prisma/client';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { EmailConfigurationError, EmailSendError, type EmailMessage, type EmailProvider, type EmailSendResult } from '@/services/email/email-provider';
 import { dispatchOutbox, OUTBOX_LEASE_MS, OUTBOX_MAX_ATTEMPTS, retryDelayMs, type OutboxDeps } from '@/services/email/outbox-processor';
-import { createInitiative, createOrganization, createTestClient, createUser, testJobDeps, uniqueId } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, TEST_KEYRING, testJobDeps, uniqueId } from './test-database';
 
 let db: KorumPrismaClient;
 
@@ -40,6 +40,7 @@ class FakeProvider implements EmailProvider {
 
 const SENDER = { fromAddress: 'no-responder@korum.test', fromName: 'KORUM', replyTo: 'ayuda@korum.test' };
 const depsFor = (provider: () => Promise<EmailProvider>, sender: OutboxDeps['sender'] = async () => SENDER): OutboxDeps => ({
+  keyring: () => TEST_KEYRING,
   provider,
   sender,
   appUrl: () => 'https://korum.test',

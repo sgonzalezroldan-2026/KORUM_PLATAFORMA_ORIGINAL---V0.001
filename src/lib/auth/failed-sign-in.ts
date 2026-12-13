@@ -5,6 +5,7 @@ import { AUTH_SIGN_IN_FAILURE_RULE } from '@/lib/rate-limit-rules';
 import { trustedClientIp } from '@/lib/trusted-ip';
 import { coarseUserAgent } from '@/repositories/tenant-guard';
 import { hashAuditIp, writeAudit } from '@/services/audit/audit.service';
+import { logServerError } from '@/lib/server-log';
 
 /**
  * Inicios de sesión fallidos repetidos (Sprint 5.8a, trazabilidad). Un fallo suelto es un despiste y no se anota; **tres seguidos** contra la misma cuenta
@@ -103,7 +104,7 @@ async function targetUserId(deps: FailedSignInDeps, ctx: SignInHookContext, meth
   const open = (await getSessionFromCtx(ctx).catch(() => null))?.user.id ?? null;
   if (open || method !== 'second_factor') return open;
   const candidate = await challengeUserId(ctx).catch((error: unknown) => {
-    console.error('No se pudo leer el reto del segundo factor', error);
+    void logServerError('No se pudo leer el reto del segundo factor', error);
     return null;
   });
   // Solo si esa cuenta existe: el valor sale de una verificación de Better Auth, pero aquí no se da nada por supuesto.
@@ -149,6 +150,6 @@ export async function trackSignInAttempt(deps: FailedSignInDeps, ctx: SignInHook
       metadata: { method, failures, windowMinutes: Math.round(AUTH_SIGN_IN_FAILURE_RULE.windowMs / 60_000), knownAccount: userId !== null }
     });
   } catch (error) {
-    console.error('No se pudo anotar el inicio de sesión fallido', error);
+    await logServerError('No se pudo anotar el inicio de sesión fallido', error);
   }
 }

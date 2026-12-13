@@ -188,6 +188,7 @@ describe('QA-FIS11 · el PDF de la factura de una compra', () => {
 
 describe('QA-FIS11 · el email del recibo lleva la factura simplificada', () => {
   const deps = (provider: PreviewEmailProvider): OutboxDeps => ({
+    keyring: () => TEST_KEYRING,
     provider: async () => provider,
     sender: async () => ({ fromAddress: 'no-responder@korum.test', fromName: 'KORUM', replyTo: 'ayuda@korum.test' }),
     appUrl: () => 'https://korum.test',

@@ -13,7 +13,7 @@ import type { JobDeps, JobHandler } from '@/core/jobs/job-types';
 import type { JobType } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { reserveAttempt } from '@/lib/rate-limit';
-import { ADVERTISING_MODE, createInitiative, createOrganization, createTestClient, createUser, testJobDeps, uniqueId } from './test-database';
+import { ADVERTISING_MODE, createInitiative, createOrganization, createTestClient, createUser, testJobDeps, uniqueId, openedPayload } from './test-database';
 
 let db: KorumPrismaClient;
 
@@ -315,7 +315,7 @@ describe('tareas de cobros recurrentes de comercios (sin mover dinero)', () => {
     expect(notices).toHaveLength(1);
     // Sprint 4.2d: el preaviso lleva el enlace de pago de la renovación, que vale hasta 30 días después del vencimiento.
     expect(notices[0]).toMatchObject({ toAddress: sponsor.email, payloadJson: { sponsorId: sponsor.id, amountCents: 25_000, badgeExpiresAt: sponsor.expiresAt.toISOString() } });
-    expect((notices[0]?.payloadJson as { token: string }).token.startsWith(`${sponsor.id}.`)).toBe(true);
+    expect((openedPayload(notices[0]!) as { token: string }).token.startsWith(`${sponsor.id}.`)).toBe(true);
   });
 
   it('el día que vence, el enlace de pago de la renovación sale una vez; la antigua alerta agregada se cierra (Sprint 4.2d)', async () => {

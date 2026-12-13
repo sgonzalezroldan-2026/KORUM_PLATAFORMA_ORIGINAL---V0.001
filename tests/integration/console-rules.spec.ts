@@ -26,7 +26,7 @@ import {
 import { loadPricingHealth } from '@/services/admin/pricing-health-data';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
 import { seedDatabase } from '@/seed/seed';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, TEST_SCHEMA, currentCourse, signerOf, uniqueId, verifiedSuperadmin } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, TEST_SCHEMA, currentCourse, signerOf, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * Sprint 5.3 · Motor de reglas globales, medallas, categorías, avisos de precios, soporte de KORUM, email directo y alertas con nota contra PostgreSQL real (QA-A03,
@@ -578,7 +578,7 @@ describe('QA-A03 · email directo de KORUM al centro', () => {
     const rows = await db.outboxMessage.findMany({ where: { organizationId: organization.id, templateKey: 'platform.message' } });
     expect(rows.map((row) => row.toAddress).sort()).toEqual([cosigner.email, director.email].sort());
     expect(rows.find((row) => row.toAddress === director.email)?.locale).toBe('ca');
-    expect(rows[0]!.payloadJson).toMatchObject({ organization: organization.name, subject: message.subject, message: message.message });
+    expect(openedPayload(rows[0]!)).toMatchObject({ organization: organization.name, subject: message.subject, message: message.message });
     // La clave de idempotencia lleva la entidad: dos envíos a entidades distintas en el mismo milisegundo no se pisan.
     expect(rows.every((row) => row.idempotencyKey.startsWith(`platform.message:direct:${organization.id}:${base}:`))).toBe(true);
     if (first.status === 'SENT') expect(first.outboxIds.sort()).toEqual(rows.map((row) => row.id).sort());

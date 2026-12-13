@@ -1,4 +1,5 @@
 import { getEnv } from '@/config/env';
+import { getKeyring } from '@/config/keyring';
 import type { Db } from '@/lib/db';
 import type { OutboxDeps } from './outbox-processor';
 import { getEmailProvider, resolveEmailSender } from './provider-factory';
@@ -15,6 +16,7 @@ export function buildOutboxDeps(db: Db): OutboxDeps {
     sender: () => resolveEmailSender(db),
     appUrl: () => env.NEXT_PUBLIC_APP_URL,
     qrSecret: () => env.QR_HMAC_SECRET,
-    documentsSecret: () => env.DATA_HMAC_SECRET
+    documentsSecret: () => env.DATA_HMAC_SECRET,
+    keyring: getKeyring
   };
 }

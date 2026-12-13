@@ -18,7 +18,7 @@ import { deliverCampaignAutomatically } from '@/services/payouts/auto-delivery';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
 import { cifSequence, ensureCompanyAddress, INVOICING, ISSUER_NAME, ISSUER_NIF, QR_SECRET, registerPendingInSimulator, restoreSettings, setIssuer, setVerifactuSending, snapshotSettings, stubInvoicingEnv, type SettingsSnapshot } from './invoice-support';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, openedPayload } from './test-database';
 
 /**
  * QA-FIS11 · Sprint 5.20b (decisiones 50 y 183) · Factura completa de una liquidación a la entidad contra PostgreSQL real. Al aprobarla (firmada o entrega
@@ -117,7 +117,7 @@ async function reached(organizationId: string, fees: { bracketFeeCents?: number;
 
 async function linkFor(userId: string) {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  return message.payloadJson as { token: string; otp: string };
+  return openedPayload(message) as { token: string; otp: string };
 }
 
 /** Pedida, firmada por Dirección (firma única) y enviada por PAYCOMET: la aprobación factura en su misma transacción. */

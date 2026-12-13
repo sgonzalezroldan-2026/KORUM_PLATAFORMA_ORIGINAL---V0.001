@@ -82,7 +82,7 @@ export async function optOutOfRenewalEmails(context: SponsorLinkContext, orgSlug
       where: { organizationId: target.organizationId, status: 'PENDING', templateKey: { in: [...RENEWAL_EMAIL_TEMPLATES] }, OR: [...affected, { id: target.id }].map((row) => ({ payloadJson: { path: ['sponsorId'], equals: row.id } })) },
       select: { id: true, templateKey: true, payloadJson: true }
     });
-    for (const message of queued) await tx.outboxMessage.update({ where: { id: message.id }, data: { status: 'CANCELLED', payloadJson: scrubSecrets(message.templateKey, message.payloadJson) as Prisma.InputJsonValue } });
+    for (const message of queued) await tx.outboxMessage.update({ where: { id: message.id }, data: { status: 'CANCELLED', templateKey: message.templateKey, payloadJson: scrubSecrets(message.templateKey, message.payloadJson) as Prisma.InputJsonValue } });
     // La baja la pide el comercio: sin datos suyos en la auditoría, solo a cuántos años alcanza.
     await tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: target.organizationId, action: 'sponsor.renewal_opt_out', targetType: 'Sponsor', targetId: String(target.id), metadataJson: { rows: count, via: 'LINK' } } });
     return { updated: count };

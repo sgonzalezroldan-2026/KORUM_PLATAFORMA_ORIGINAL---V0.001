@@ -13,6 +13,9 @@ import { checkReviewReturns } from './review-return-checks';
 import { checkEntityCharges } from './entity-charge-checks';
 import { checkEntityRiskRates, checkRefundsPayable, flagStuckNotices } from './refund-checks';
 import { replayWaitingDebtChargebacks } from './debt-chargeback-replay';
+import { checkAuditChain, raiseAuditUnchecked, type AuditChainCheck } from '@/services/audit/audit-chain.service';
+import { logServerError } from '@/lib/server-log';
+import { reportError } from '@/lib/error-reporting';
 
 /** Cuánto atrás se concilia cada día: las ejecuciones se solapan a propósito, para no perder un cobro que caiga en el límite de dos días. */
 export const RECONCILIATION_WINDOW_MS = 48 * 3_600_000;
@@ -142,7 +145,8 @@ async function flagUnconfirmedChargebacks(db: Db, now: Date): Promise<number> {
 }
 
 /**
- * `PSP_RECONCILIATION` (diaria, de madrugada): cobros de Paycomet frente a los de KORUM, controles del libro y contracargos sin confirmar.
+ * `PSP_RECONCILIATION` (diaria, de madrugada): la cadena de huellas de la auditoría (Sprint 5.11a), cobros de Paycomet frente a los de KORUM, controles del libro
+ * y contracargos sin confirmar.
  * Cada diferencia abre su propia alerta crítica con el detalle (pedido, importes); las de cobros no se cierran solas, porque las resuelve
  * una persona. Si Paycomet no puede devolver la lista completa, la tarea falla y se reintenta: no se concilia con datos recortados.
  */
@@ -174,7 +178,18 @@ async function windowStart(db: Db, now: Date): Promise<{ from: Date; lostFrom: D
   return { from: new Date(Math.max(wanted, earliest)), lostFrom: wanted < earliest ? new Date(wanted) : null };
 }
 
-export const pspReconciliationHandler: JobHandler = async ({ db, now, deps }) => {
+export const pspReconciliationHandler: JobHandler = async ({ db, now, deps, deadline }) => {
+  // Sprint 5.11a (P18, QA-SEC16): la cadena de huellas de la auditoría, primero y sin Paycomet: si Paycomet falla, la auditoría se sella y se comprueba igual.
+  // Con su propio presupuesto de tiempo; si falla, una alerta crítica lo dice y la conciliación del dinero sigue.
+  let audit: AuditChainCheck | null = null;
+  try {
+    audit = await checkAuditChain(db, deps.hmacSecret(), now, deadline);
+  } catch (error) {
+    await logServerError('Cadena de la auditoría: no se ha podido sellar o comprobar en esta conciliación', error instanceof Error ? error.message : String(error));
+    reportError(error, { job: 'PSP_RECONCILIATION', step: 'audit-chain' });
+    // Si ni el aviso se puede abrir (la base ya falla), la conciliación del dinero lo intenta igual: lo que falle ahí sí la para.
+    await raiseAuditUnchecked(db, now, 'RUN').catch(() => undefined);
+  }
   const provider = await deps.paymentProvider();
   const { from, lostFrom } = await windowStart(db, now);
   if (lostFrom) {
@@ -196,5 +211,9 @@ export const pspReconciliationHandler: JobHandler = async ({ db, now, deps }) =>
   const stuckNotices = await flagStuckNotices(db, now);
   const riskAlerts = await checkEntityRiskRates(db, now);
   await db.platformSetting.upsert({ where: { key: LAST_RECONCILED_KEY }, create: { key: LAST_RECONCILED_KEY, valueJson: now.toISOString() }, update: { valueJson: now.toISOString() } });
-  return { processed: psp.length, hasMore: false, detail: { differences: differences.length, ledgerProblems, chargebacks, replayedChargebacks: replayedChargebacks.replayed, stuckNotices, riskAlerts } };
+  return {
+    processed: psp.length,
+    hasMore: false,
+    detail: { differences: differences.length, ledgerProblems, chargebacks, replayedChargebacks: replayedChargebacks.replayed, stuckNotices, riskAlerts, ...(audit ? { auditSealed: audit.sealed, auditVerified: audit.verified, auditProblems: audit.problems, auditNewProblems: audit.newProblems, auditHeadSeq: audit.headSeq } : { auditFailed: 1 }) }
+  };
 };

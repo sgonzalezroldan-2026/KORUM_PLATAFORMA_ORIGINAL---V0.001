@@ -6557,7 +6557,8 @@
       "REFUND_NOTICE_REPEATED": "Repeated refund notice: PAYCOMET has notified again of a refund already posted",
       "VERIFACTU_SUBMISSION_FAILING": "Sending invoices to the AEAT is failing",
       "VERIFACTU_RECORD_REJECTED": "The AEAT did not accept an invoice record",
-      "VERIFACTU_RECORD_WITH_ERRORS": "The AEAT registered an invoice with errors"
+      "VERIFACTU_RECORD_WITH_ERRORS": "The AEAT registered an invoice with errors",
+      "AUDIT_CHAIN_BROKEN": "The daily audit check has found a problem"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -7024,6 +7025,24 @@
           "BREAKDOWN_TOTALS": "the breakdown does not add up to the totals",
           "PREVIOUS_NOT_FOUND": "the previous invoice in the chain cannot be found",
           "HASH_MISMATCH": "its hash no longer matches its data: it was changed outside KORUM"
+        }
+      },
+      "auditChain": {
+        "tampered": "{rows, plural, one {# sealed audit entry does not match its fingerprint or is missing} other {# sealed audit entries do not match their fingerprint or are missing}}",
+        "parts": {
+          "changed": "{count, plural, one {# with changed content} other {# with changed content}}",
+          "person": "{count, plural, one {# with the person altered} other {# with the person altered}}",
+          "network": "{count, plural, one {# with the connection data altered} other {# with the connection data altered}}",
+          "missing": "{count, plural, one {# missing} other {# missing}}"
+        },
+        "firstSeq": "the first one is no. {seq} in the chain",
+        "backlog": "{rows, plural, one {# audit entry was left unsealed} other {# audit entries were left unsealed}} in the last run",
+        "oldest": "the oldest from {date}",
+        "unchecked": "The audit chain check could not finish",
+        "explain": {
+          "TAMPERED": "Someone has changed or deleted audit entries directly in the database, bypassing the application. Before closing the alert, check with whoever administers the database and against the backup. These same entries are not reported again; any other entry that does not match will be.",
+          "BACKLOG": "The daily reconciliation seals new audit entries every day, and the last run could not seal them all (because of the volume or an error; if it is an error, the server log says which). The rest are sealed in the following runs. If it stays open for several days, tell the technical team. It closes on its own once a run finishes sealing.",
+          "UNCHECKED": "The daily reconciliation could not seal or check the audit chain (the server log says why). It may be a passing fault or an entry placed directly in the database to make the check fail: meanwhile, whatever comes after it is not checked. If it is still open the next day, check it with whoever administers the database. It closes on its own when a run finishes without faults."
         }
       }
     },

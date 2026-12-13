@@ -24,7 +24,7 @@ import { refundContribution } from '@/services/payments/payment-reversals';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
 import { approveSponsor } from '@/services/sponsors/sponsor-moderation.service';
 import { catalogDossierTexts } from '../support/dossier-texts';
-import { closeWithSelfBoostNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeWithSelfBoostNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 import { acceptedTermsFor } from './payment-terms';
 
 /**
@@ -87,7 +87,7 @@ async function paid(organizationId: string, initiativeId: number, amountCents: n
 
 async function linkFor(userId: string) {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  return message.payloadJson as { token: string; otp: string };
+  return openedPayload(message) as { token: string; otp: string };
 }
 
 /** Entidad con sus dos firmantes y una campaña de presupuesto recaudando. */

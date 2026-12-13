@@ -11,7 +11,7 @@ import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/r
 import { signIdeaForRequest } from '@/services/ideas/idea-requests.service';
 import { loadApprovalsData } from '@/services/panel/approvals-data';
 import { changeSignatureMode } from '@/services/panel/signer-team.service';
-import { createOrganization, createTestClient, createUser, uniqueId } from './test-database';
+import { createOrganization, createTestClient, createUser, uniqueId, openedPayload } from './test-database';
 
 /**
  * Sprint 4.2a · moderación del buzón de ideas y doble firma desde el panel (QA-S02): aprobar con el plazo desde ese día y el quórum comprobado,
@@ -71,7 +71,7 @@ const outboxOf = (templateKey: string, organizationId: string) => db.outboxMessa
 
 async function secretsSentTo(userId: string): Promise<{ token: string; otp: string }> {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  const payload = message.payloadJson as { token: string; otp: string };
+  const payload = openedPayload(message) as { token: string; otp: string };
   return { token: payload.token, otp: payload.otp };
 }
 

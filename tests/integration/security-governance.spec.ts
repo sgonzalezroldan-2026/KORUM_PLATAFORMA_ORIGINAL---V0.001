@@ -9,7 +9,7 @@ import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/r
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { approvePayout, executeApprovedPayout, PayoutNotAllowedError } from '@/services/payments/split-transfer.service';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, uniqueId } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, uniqueId, openedPayload } from './test-database';
 
 const SECRET = 'secreto-de-integracion-de-las-firmas-0123456789';
 const NOW = new Date('2026-11-10T10:00:00.000Z');
@@ -21,7 +21,7 @@ let db: KorumPrismaClient;
  */
 async function secretsSentTo(client: KorumPrismaClient, userId: string): Promise<{ token: string; otp: string }> {
   const message = await client.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  const payload = message.payloadJson as { token: string; otp: string };
+  const payload = openedPayload(message) as { token: string; otp: string };
   return { token: payload.token, otp: payload.otp };
 }
 
@@ -456,7 +456,7 @@ describe('QA-SEC03 · doble firma', () => {
     expect(typeof receipt.notificationId).toBe('number');
     const first = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId: director.id }, orderBy: { id: 'desc' } });
     expect(first).toMatchObject({ status: 'PENDING', toAddress: director.email, locale: 'ca', organizationId: organization.id });
-    expect(first.payloadJson).toMatchObject({ targetType: 'ESCROW_PAYOUT', token: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/), otp: expect.stringMatching(/^\d{6}$/), expiresAt: receipt.expiresAt.toISOString() });
+    expect(openedPayload(first)).toMatchObject({ targetType: 'ESCROW_PAYOUT', token: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/), otp: expect.stringMatching(/^\d{6}$/), expiresAt: receipt.expiresAt.toISOString() });
     const initiative = await db.initiative.findUniqueOrThrow({ where: { id: payout.initiativeId }, select: { title: true } });
     expect((first.payloadJson as { targetTitle: string }).targetTitle).toBe(initiative.title);
 

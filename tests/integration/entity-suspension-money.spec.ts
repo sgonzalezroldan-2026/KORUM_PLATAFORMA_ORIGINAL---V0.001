@@ -13,7 +13,7 @@ import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
 import { approvePayout, executeApprovedPayout } from '@/services/payments/split-transfer.service';
 import { requestCampaignPayout } from '@/services/payouts/campaign-payout.service';
-import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, testJobDeps, uniqueId, verifiedSuperadmin } from './test-database';
+import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
 /**
  * Sprint 5.10d · el dinero de una entidad suspendida contra PostgreSQL real, con cobros de verdad del simulador (auditoría financiera del 5.10d, H10; decisiones 97 y
@@ -96,7 +96,7 @@ async function invoiceOf(organizationId: string) {
 
 async function linkFor(userId: string) {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId }, orderBy: { id: 'desc' } });
-  return message.payloadJson as { token: string; otp: string };
+  return openedPayload(message) as { token: string; otp: string };
 }
 
 async function runMassRefund(now: Date) {

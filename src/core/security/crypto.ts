@@ -57,7 +57,9 @@ export const CRYPTO_CONTEXT = {
   sponsorTaxId: (organizationId: string) => `sponsor:cif:${organizationId}`,
   /** IBAN y CIF/NIF del proveedor de una liquidación de campaña (Sprint 4.4a), atados a su iniciativa: una liquidación por iniciativa. */
   payoutIban: (initiativeId: number) => `payout:iban:${initiativeId}`,
-  payoutTaxId: (initiativeId: number) => `payout:cif:${initiativeId}`
+  payoutTaxId: (initiativeId: number) => `payout:cif:${initiativeId}`,
+  /** Campos secretos de un email en la bandeja de salida (Sprint 5.11a), atados a su plantilla y a su mensaje. */
+  outboxSecrets: (templateKey: string, idempotencyKey: string) => `outbox:secrets:${templateKey}:${idempotencyKey}`
 } as const;
 
 /** Propósitos de HMAC de datos personales que comparten varios módulos. */

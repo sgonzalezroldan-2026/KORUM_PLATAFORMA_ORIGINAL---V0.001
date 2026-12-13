@@ -160,6 +160,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   debtChargeback: null,
   suspendedForDebtOnly: false,
   verifactu: null,
+  auditChain: null,
   ...overrides
 });
 

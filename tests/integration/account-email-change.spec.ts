@@ -6,7 +6,7 @@ import { erasePersonalData } from '@/core/privacy/erasure.service';
 import { revertEmailChange } from '@/services/account/email-change-revert.service';
 import { confirmEmailChange, EMAIL_CHANGE_MAX_ATTEMPTS, pendingEmailChange, requestEmailChange } from '@/services/account/email-change.service';
 import { listSupportTicketsOf, submitSupportTicket } from '@/services/support/support-requests.service';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, openedPayload } from './test-database';
 
 /** Sprint 5.10b · QA-LEG03: cambio de email verificado y autoría de cada consulta (`L-053`, decisiones 88 y 89). */
 
@@ -36,7 +36,7 @@ const deps = { hmacSecret: TEST_HMAC_SECRET, appUrl: 'https://korum.test', dispa
 /** El código que salió al email nuevo (en la bandeja hasta que se envía; después se borra por ser un secreto). */
 async function codeSentTo(email: string): Promise<string> {
   const message = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'account.emailChangeCode', toAddress: email }, orderBy: { id: 'desc' } });
-  return (message.payloadJson as { code: string }).code;
+  return (openedPayload(message) as { code: string }).code;
 }
 
 const freshEmail = (prefix: string) => `${uniqueId(prefix)}@pruebas.example`;
@@ -155,7 +155,7 @@ describe('QA-LEG03 · cambio de email verificado', () => {
     await requestEmailChange(db, deps, { actor, newEmail: stolenTo });
     expect(await confirmEmailChange(db, deps, { actor, code: await codeSentTo(stolenTo) })).toMatchObject({ status: 'CHANGED' });
     const notice = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'account.emailChanged', userId: person.id } });
-    const payload = notice.payloadJson as { revertUrl: string; days: number };
+    const payload = openedPayload(notice) as { revertUrl: string; days: number };
     expect(payload.days).toBe(14);
     expect(payload.revertUrl.startsWith('https://korum.test/cuenta/recuperar-email#t=')).toBe(true);
     const token = payload.revertUrl.split('#t=')[1]!;
@@ -177,7 +177,7 @@ describe('QA-LEG03 · cambio de email verificado', () => {
     await requestEmailChange(db, deps, { actor, newEmail: first });
     await confirmEmailChange(db, deps, { actor, code: await codeSentTo(first) });
     const firstNotice = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'account.emailChanged', userId: person.id }, orderBy: { id: 'desc' } });
-    const token = (firstNotice.payloadJson as { revertUrl: string }).revertUrl.split('#t=')[1]!;
+    const token = (openedPayload(firstNotice) as { revertUrl: string }).revertUrl.split('#t=')[1]!;
     // Una sesión robada no puede inutilizar el enlace con un segundo cambio.
     const { actor: again } = await verified(person.id);
     expect(await requestEmailChange(db, deps, { actor: again, newEmail: freshEmail('segundo') })).toMatchObject({ status: 'REJECTED', reason: 'RECENTLY_CHANGED', until: expect.any(String) });
@@ -196,7 +196,7 @@ describe('QA-LEG03 · cambio de email verificado', () => {
     const stolenTo = freshEmail('robado');
     await requestEmailChange(db, deps, { actor, newEmail: stolenTo });
     await confirmEmailChange(db, deps, { actor, code: await codeSentTo(stolenTo) });
-    const token = ((await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'account.emailChanged', userId: person.id }, orderBy: { id: 'desc' } })).payloadJson as { revertUrl: string }).revertUrl.split('#t=')[1]!;
+    const token = (openedPayload(await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'account.emailChanged', userId: person.id }, orderBy: { id: 'desc' } })) as { revertUrl: string }).revertUrl.split('#t=')[1]!;
     // Lo que añade quien robó la sesión: una llave y una contraseña (restableciéndola con un código al email nuevo).
     await db.passkey.create({ data: { id: uniqueId('llave'), userId: person.id, publicKey: 'clave', credentialID: uniqueId('cred'), counter: 0, deviceType: 'singleDevice', backedUp: false } });
     await db.account.create({ data: { id: uniqueId('acc'), userId: person.id, accountId: person.id, providerId: 'credential', password: 'hash-del-atacante' } });
@@ -230,7 +230,7 @@ describe('QA-LEG03 · cambio de email verificado', () => {
     const stolenTo = freshEmail('relevo');
     await requestEmailChange(db, deps, { actor, newEmail: stolenTo });
     await confirmEmailChange(db, deps, { actor, code: await codeSentTo(stolenTo) });
-    const token = ((await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'account.emailChanged', userId: person.id }, orderBy: { id: 'desc' } })).payloadJson as { revertUrl: string }).revertUrl.split('#t=')[1]!;
+    const token = (openedPayload(await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'account.emailChanged', userId: person.id }, orderBy: { id: 'desc' } })) as { revertUrl: string }).revertUrl.split('#t=')[1]!;
     // Un tercero propone un relevo de su puesto hacia el email anterior: eso crea una cuenta sin verificar con ese email y un relevo abierto.
     const organization = await createOrganization(db);
     const outgoing = await createUser(db);

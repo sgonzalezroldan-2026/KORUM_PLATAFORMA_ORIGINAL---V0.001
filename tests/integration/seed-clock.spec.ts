@@ -48,7 +48,7 @@ beforeAll(async () => {
   execFileSync(process.execPath, [createRequire(import.meta.url).resolve('prisma/build/index.js'), 'migrate', 'deploy'], { env: { ...process.env, DATABASE_URL: schemaUrl, DIRECT_URL: schemaUrl }, stdio: 'pipe' });
   // Igual que `global-setup.ts`: con la base local de `npm run db:dev` el `search_path` de la migración quedaría pegado.
   await sql(baseUrl, ['RESET search_path']);
-  db = createPrismaClient({ connectionString: baseUrl, schema: CLOCK_SCHEMA, ...(process.env.TEST_DATABASE_URL ? {} : { maxConnections: 1 }) });
+  db = createPrismaClient({ connectionString: baseUrl, schema: CLOCK_SCHEMA, keyring: () => TEST_KEYRING, ...(process.env.TEST_DATABASE_URL ? {} : { maxConnections: 1 }) });
   report = await seedDatabase(db, { ...SECRETS, schema: CLOCK_SCHEMA, now: loadedAt });
 }, 600_000);
 

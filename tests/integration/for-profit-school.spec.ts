@@ -22,7 +22,7 @@ import { sweepSponsorMoney } from '@/services/sponsors/sponsor-sweeps';
 import { approveSponsor, rejectSponsor } from '@/services/sponsors/sponsor-moderation.service';
 import { submitExemptReview } from '@/services/panel/exempt-review.service';
 import { changeSponsorMode, loadSponsorSettings } from '@/services/sponsors/sponsor-mode.service';
-import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 import { acceptedTermsFor, renewalChoiceFor } from './payment-terms';
 
 /**
@@ -263,7 +263,7 @@ describe('QA-FIS16 · «Patrocinar el colegio» (decisiones 243 y 244)', () => {
     const at = new Date();
     const requested = await requestFundPayout(db, TEST_HMAC_SECRET, context.director, context.org.id, { purpose: 'Material para las colonias de primavera y la fiesta de fin de curso' }, at);
     for (const signer of [context.director, context.cosigner]) {
-      const link = (await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId: signer.userId }, orderBy: { id: 'desc' } })).payloadJson as { token: string; otp: string };
+      const link = openedPayload(await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'doubleCheck.pending', userId: signer.userId }, orderBy: { id: 'desc' } })) as { token: string; otp: string };
       expect(await completeSignature(db, TEST_HMAC_SECRET, signer, link, at)).toMatchObject({ status: 'SIGNED' });
     }
     expect(await settleSignedFundPayout(db, async () => mock, requested.payoutId, TEST_HMAC_SECRET, at)).toEqual({ status: 'EXECUTED' });
