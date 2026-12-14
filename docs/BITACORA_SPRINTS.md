@@ -49,7 +49,7 @@
 - **Duración real:** de 22:35 a 03:50, unas **5 h 15 min**, dentro de la estimación de 4–6 h.
 - **Consumo medido** (`node scripts/medir-consumo-sesion.mjs`, estimación a precio de la API): **105,91 $ en total**, con 8 resúmenes automáticos de la conversación: sesión principal 28,58 $ (27 %), asesor 11,31 $ (11 %), `antifraud-legal-guardian` 24,02 $ en 4 lanzamientos (23 %), `general-purpose` 18,39 $ en 4 (17 %; `/code-review` y `/security-review`), `ux-school-director-reviewer` 16,37 $ en 2 (15 %) y `qa-e2e-verifier` 7,25 $ en 1 (7 %).
 - **Deuda anotada:** N148 y N149 a la SESIÓN A1; N150 a N153 al 5.24b.
-- **Siguiente:** toca la **pasada de pulido** (Regla 04 §5.7), en sesión aparte · Claude Opus 5.5 · esfuerzo alto · 3–5 h (unas 8.900 líneas de `src/` cambiadas desde la anterior; incluye N137 y N147). Después, el **Sprint 5.24b** · Claude Sonnet 5.5 · alto · 3–5 h. El plan queda con **117 entradas: 98 hechas y 19 por hacer**.
+- **Siguiente:** el **Sprint 5.24b** · Claude Sonnet 5.5 · alto · 3–5 h, en sesión nueva. Después, la **pasada de pulido** (Regla 04 §5.7) · Claude Opus 5.5 · esfuerzo alto · 3–5 h, sobre lo cambiado desde la anterior (incluye N137 y N147): el promotor decidió el 2026-12-14 pasarla tras el 5.24b para cerrar antes el bloque. El plan queda con **117 entradas: 98 hechas y 19 por hacer**.
 
 ### Sprint 5.11c — Endurecimiento: liquidaciones que nacen aprobadas y columnas de quién hizo algo (P18 (10) (a), N45, N141) · 2026-12-13 · terminado
 
