@@ -5,11 +5,11 @@ import { madridIsoDate } from '@/core/studio/madrid-dates';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { dossierHref } from '@/lib/dossier/dossier-picker-result';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { ChargebackCaseView } from '@/services/admin/chargeback-cases.service';
 import { ChargebackDecision } from './chargeback-decision';
 import { ChargebackReviewForm } from './chargeback-review';
 
-const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 const DAY = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
 /** Un día del calendario (AAAA-MM-DD) a mediodía UTC: en España cae el mismo día, sea invierno o verano. */
 const dayOf = (isoDay: string) => new Date(`${isoDay}T12:00:00Z`);
@@ -30,7 +30,7 @@ function ReviewSummary({ review, t, format, locale }: { review: NonNullable<Char
       <p className="flex flex-wrap items-center gap-2">
         <span className="font-bold text-varsity-navy">{t('reviewSummary.title')}</span>
         <span className={`rounded-full px-3 py-1 font-bold ${review.outcome === 'IN_FAVOR' ? 'bg-emerald-100 text-emerald-950' : 'bg-amber-100 text-amber-950'}`}>{t(`reviewSummary.${review.outcome}`)}</span>
-        <span className="text-ink-soft">{format.dateTime(new Date(review.reviewedAt), TIME)}</span>
+        <span className="text-ink-soft">{format.dateTime(new Date(review.reviewedAt), MADRID_DATE_TIME)}</span>
       </p>
       <p className="whitespace-pre-line wrap-anywhere">{review.explanation}</p>
       {review.outcome === 'IN_FAVOR' ? (
@@ -64,7 +64,7 @@ function ReviewSummary({ review, t, format, locale }: { review: NonNullable<Char
           </a>
         </p>
       ) : null}
-      {review.returnedAt && review.returnReference ? <p>{t('reviewSummary.returnedLine', { date: format.dateTime(new Date(review.returnedAt), TIME), reference: review.returnReference })}</p> : null}
+      {review.returnedAt && review.returnReference ? <p>{t('reviewSummary.returnedLine', { date: format.dateTime(new Date(review.returnedAt), MADRID_DATE_TIME), reference: review.returnReference })}</p> : null}
       <p className={review.entityNotified ? 'text-ink-soft' : 'font-semibold text-amber-950'}>{t(review.entityNotified ? 'reviewSummary.notified' : 'reviewSummary.notNotified')}</p>
     </div>
   );
@@ -116,11 +116,11 @@ export async function ChargebackCases({ cases, locale, emptyKey }: { cases: Char
             </div>
             <div>
               <dt className="font-bold text-varsity-navy">{t('fields.chargedAt')}</dt>
-              <dd>{format.dateTime(new Date(item.chargedAt), TIME)}</dd>
+              <dd>{format.dateTime(new Date(item.chargedAt), MADRID_DATE_TIME)}</dd>
             </div>
             <div>
               <dt className="font-bold text-varsity-navy">{t('fields.openedAt')}</dt>
-              <dd>{format.dateTime(new Date(item.openedAt), TIME)}</dd>
+              <dd>{format.dateTime(new Date(item.openedAt), MADRID_DATE_TIME)}</dd>
             </div>
             {item.status === 'OPEN' && item.claimableCents > 0 ? (
               <div>
@@ -176,7 +176,7 @@ export async function ChargebackCases({ cases, locale, emptyKey }: { cases: Char
             <div className="flex flex-col gap-2 rounded-xl bg-slate-50 p-3 text-sm" data-testid={`chargeback-result-${item.id}`}>
               <p className="flex flex-wrap items-center gap-2">
                 {item.outcome ? <span className={`rounded-full px-3 py-1 font-bold ${OUTCOME_STYLE[item.outcome]}`}>{t(`outcomes.${item.outcome}`)}</span> : null}
-                {item.resolvedAt ? <span className="text-ink-soft">{format.dateTime(new Date(item.resolvedAt), TIME)}</span> : null}
+                {item.resolvedAt ? <span className="text-ink-soft">{format.dateTime(new Date(item.resolvedAt), MADRID_DATE_TIME)}</span> : null}
               </p>
               {item.outcome === 'CLAIMED_FROM_ENTITY' && item.claimedCents !== null ? (
                 <p>

@@ -39,7 +39,17 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
   const now = new Date();
-  const [overview, data, t] = await Promise.all([loadPanelOverview(actor, organization.id), getDashboardData(getPrisma(), actor, organization.id, now), getTranslations({ locale, namespace: 'panel' })]);
+  const memberships = actor.memberships.filter((membership) => membership.organizationId === organization.id);
+  // El Modelo 182 es de las personas que firman por la entidad: el Super-Admin entra al panel, pero no extrae los NIF de las familias.
+  const isSigner = memberships.length > 0;
+  const [overview, data, t, medals, contact] = await Promise.all([
+    loadPanelOverview(actor, organization.id),
+    getDashboardData(getPrisma(), actor, organization.id, now),
+    getTranslations({ locale, namespace: 'panel' }),
+    getTranslations({ locale, namespace: 'panel.medals' }),
+    // La persona de contacto del Modelo 182 es, por defecto, quien lo descarga (Sprint 5.22a): se puede cambiar en la tarjeta.
+    isSigner && actor.kind === 'user' ? getPrisma().user.findUnique({ where: { id: actor.userId }, select: { name: true } }) : Promise.resolve(null)
+  ]);
   const { organization: org, signers, tiers } = overview;
 
   const initiatives: DashboardInitiative[] = data.initiatives.map((item) => ({
@@ -61,17 +71,12 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
   const levels = medalLevels(tiers, org.medalRank, org.completedThisYear);
   // Subida de nivel reciente (Sprint 5.18a): se celebra 30 días, dentro del mismo curso, con el nombre del nivel en el idioma de la persona.
   const reachedTier = isMedalCelebrationActive(org.medalRankReachedAt, org.medalRank, now, org.quotaPeriod) ? tiers.find((tier) => tier.rank === org.medalRank) : undefined;
-  const medals = await getTranslations({ locale, namespace: 'panel.medals' });
   const { years, defaultYear } = model182Years(now);
-  const memberships = actor.memberships.filter((membership) => membership.organizationId === org.id);
-  // El Modelo 182 es de las personas que firman por la entidad: el Super-Admin entra al panel, pero no extrae los NIF de las familias.
-  const isSigner = memberships.length > 0;
   // El teléfono de la entidad (Ajustes) se precarga a las dos personas firmantes; si aún no lo hay, a quien dirige su propio móvil del alta
   // (`contactPhone` es de esa persona: nunca se le enseña a la cofirma).
   const isDirector = memberships.some((membership) => membership.role === 'DIRECTOR');
   const defaultPhone = normalizeContactPhone(org.phone ?? (isDirector ? (org.contactPhone ?? '') : ''));
-  // La persona de contacto del Modelo 182 es, por defecto, quien lo descarga (Sprint 5.22a): se puede cambiar en la tarjeta.
-  const defaultContactName = isSigner && actor.kind === 'user' ? ((await getPrisma().user.findUnique({ where: { id: actor.userId }, select: { name: true } }))?.name ?? '') : '';
+  const defaultContactName = contact?.name ?? '';
   // Bienvenida tras el alta (heredado del 3.2): solo con la marca que añade el alta y mientras no haya ninguna campaña.
   const welcome = bienvenida === '1' && initiatives.length === 0;
 

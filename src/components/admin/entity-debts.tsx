@@ -4,12 +4,12 @@ import { addCalendarDays } from '@/core/finance/entity-debt-rules';
 import { madridIsoDate } from '@/core/studio/madrid-dates';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import { DEBT_EXTENSION_MAX_DAYS } from '@/services/admin/entity-debts-admin.service';
 import type { DebtConsoleRow } from '@/services/admin/entity-debts-console';
 import { DebtAdjustForm } from './debt-adjust-form';
 
 const DAY = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
-const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 const STAGE_STYLE = { IN_TERM: 'bg-slate-100 text-slate-900', OVERDUE: 'bg-amber-100 text-amber-950', FULL: 'bg-red-100 text-red-950' } as const;
 
 /**
@@ -87,7 +87,7 @@ export async function EntityDebts({ debts, locale, emptyKey }: { debts: DebtCons
               </div>
               <div>
                 <dt className="font-bold text-varsity-navy">{t('fields.noticeAt')}</dt>
-                <dd>{format.dateTime(new Date(debt.noticeAt), TIME)}</dd>
+                <dd>{format.dateTime(new Date(debt.noticeAt), MADRID_DATE_TIME)}</dd>
               </div>
               <div>
                 <dt className="font-bold text-varsity-navy">{t('fields.dueAt')}</dt>
@@ -96,7 +96,7 @@ export async function EntityDebts({ debts, locale, emptyKey }: { debts: DebtCons
               {debt.settledAt ? (
                 <div>
                   <dt className="font-bold text-varsity-navy">{t('fields.settledAt')}</dt>
-                  <dd>{format.dateTime(new Date(debt.settledAt), TIME)}</dd>
+                  <dd>{format.dateTime(new Date(debt.settledAt), MADRID_DATE_TIME)}</dd>
                 </div>
               ) : (
                 <>
@@ -117,7 +117,7 @@ export async function EntityDebts({ debts, locale, emptyKey }: { debts: DebtCons
                 <ul className="flex flex-col gap-1" data-testid={`debt-movements-${debt.id}`}>
                   {debt.movements.map((movement, index) => (
                     <li key={index} className="flex flex-wrap gap-x-2">
-                      <span>{format.dateTime(new Date(movement.createdAt), TIME)}</span>
+                      <span>{format.dateTime(new Date(movement.createdAt), MADRID_DATE_TIME)}</span>
                       <span className="font-semibold">
                         {movement.kind === 'PAYOUT_COLLECTION'
                           ? t('movements.PAYOUT_COLLECTION', { payout: movement.payoutReference ?? '' })

@@ -1,7 +1,7 @@
-import { notifySigners } from '@/core/jobs/notify';
+import { notifySignersQueued } from '@/core/jobs/notify';
 import { resolveAlert } from '@/core/jobs/ops-alerts';
 import { imageRemovalDeadline, imageRemovalSince, korumImageRemovalDeadline } from '@/core/support/support-text';
-import { closeImageRequestSchema, moderationSchema, openImageRemovalWhere } from '@/core/support/support-thread-rules';
+import { closeImageRequestSchema, moderationSchema, openImageRemovalWhere, pendingReportWhere } from '@/core/support/support-thread-rules';
 import { inTransaction } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { recordAudit, type SessionActor } from '@/repositories/tenant-guard';
@@ -83,7 +83,7 @@ const reportSelect = {
 
 export async function loadConsoleModeration(db: KorumPrismaClient, now: Date = new Date()): Promise<ConsoleModerationView> {
   const [pending, reviewed, removals] = await Promise.all([
-    db.supportMessage.findMany({ where: { reportedAt: { not: null }, reportResolvedAt: null, body: { not: '' } }, orderBy: { reportedAt: 'asc' }, take: LIMIT, select: reportSelect }),
+    db.supportMessage.findMany({ where: pendingReportWhere(), orderBy: { reportedAt: 'asc' }, take: LIMIT, select: reportSelect }),
     db.supportMessage.findMany({ where: { reportResolvedAt: { not: null }, body: { not: '' } }, orderBy: { reportResolvedAt: 'desc' }, take: REVIEWED_LIMIT, select: reportSelect }),
     db.supportTicket.findMany({
       where: openImageRemovalWhere(),
@@ -145,9 +145,7 @@ export async function moderateSupportReply(db: KorumPrismaClient, actor: Session
       const template = decision === 'HIDE' ? 'support.replyHidden' : 'support.replyRestored';
       const batch = `${ticket.ticketCode}:${messageId}:${now.getTime()}`;
       const base = { ticketCode: ticket.ticketCode, organization: organizationName, orgSlug: ticket.organization.slug };
-      await notifySigners(tx, ticket.organizationId, template, batch, decision === 'HIDE' ? { ...base, reason: message.reportReason } : base);
-      const queued = await tx.outboxMessage.findMany({ where: { templateKey: template, idempotencyKey: { startsWith: `${template}:${batch}:` } }, select: { id: true } });
-      outboxIds.push(...queued.map((row) => row.id));
+      outboxIds.push(...(await notifySignersQueued(tx, ticket.organizationId, template, batch, decision === 'HIDE' ? { ...base, reason: message.reportReason } : base)));
     }
     const reporter = await queueToSenderInTx(tx, {
       senderEmail: ticket.senderEmail,
@@ -188,9 +186,7 @@ export async function closeImageRequest(db: KorumPrismaClient, actor: SessionAct
     // Quienes firman tenían un plazo en marcha: que sepan que ya no tienen que hacer nada.
     if (ticket.organizationId && ticket.organization) {
       const batch = `${ticketCode}:${now.getTime()}`;
-      await notifySigners(tx, ticket.organizationId, 'support.imageClosedByKorum', batch, { ticketCode, orgSlug: ticket.organization.slug, outcome });
-      const queued = await tx.outboxMessage.findMany({ where: { templateKey: 'support.imageClosedByKorum', idempotencyKey: { startsWith: `support.imageClosedByKorum:${batch}:` } }, select: { id: true } });
-      outboxIds.push(...queued.map((row) => row.id));
+      outboxIds.push(...(await notifySignersQueued(tx, ticket.organizationId, 'support.imageClosedByKorum', batch, { ticketCode, orgSlug: ticket.organization.slug, outcome })));
     }
     await wipeErasedTicketInTx(tx, ticket.id);
     return { status: 'DONE', outboxIds };

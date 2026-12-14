@@ -3,9 +3,9 @@ import type { VerifactuAlertDetail } from '@/core/admin/console-alert-details';
 import { fieldI18nKey } from '@/core/admin/settings-model';
 import { ALTA_PROBLEMS, LOCAL_REJECTION_CODE } from '@/core/tax/verifactu/registro';
 import { Link } from '@/i18n/navigation';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import { ResolveAlertButton } from './alert-actions';
 
-const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 const PROBLEMS = new Set<string>(ALTA_PROBLEMS);
 const HTTP_CODE = /^HTTP_(\d{3})$/;
 
@@ -55,7 +55,7 @@ export async function VerifactuAlertText({ detail, locale }: { detail: Verifactu
             ? t('alerts.verifactu.failing.ENVELOPE', { pending: detail.pending ?? 0 })
             : t('alerts.verifactu.failing.OUTAGE', { failures: detail.failures ?? 0, pending: detail.pending ?? 0 }),
         aeat,
-        detail.nextAttemptAt ? t('alerts.verifactu.nextAttempt', { date: format.dateTime(new Date(detail.nextAttemptAt), TIME) }) : null
+        detail.nextAttemptAt ? t('alerts.verifactu.nextAttempt', { date: format.dateTime(new Date(detail.nextAttemptAt), MADRID_DATE_TIME) }) : null
       ]
         .filter((part): part is string => part !== null)
         .join(' ')}

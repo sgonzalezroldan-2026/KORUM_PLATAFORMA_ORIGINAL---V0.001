@@ -5,11 +5,10 @@ import { useState } from 'react';
 import { removeSecretAction, saveSecretAction } from '@/app/[locale]/(superadmin)/admin/ajustes/actions';
 import { focusLater } from '@/components/admin/rules-action';
 import { fieldI18nKey, FILE_SECRETS, SECRET_FILE_MAX_BYTES, SECRET_TEXT_MAX_LENGTH } from '@/core/admin/settings-model';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { SecretSummary } from '@/services/settings/settings.service';
 import type { SecretKey } from '@/services/settings/setting-definitions';
 import { FIELD, OUTLINE, PRIMARY, SettingsOutcome, useSettingsAction } from './settings-kit';
-
-const WHEN = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 
 /** Un fichero (el certificado .p12 o .pfx) en base64, para guardarlo como cualquier otro secreto. */
 async function fileToBase64(file: File): Promise<string> {
@@ -41,8 +40,8 @@ export function SecretField({ secretKey, summary }: { secretKey: SecretKey; summ
 
   const status = inConsole
     ? summary?.hint
-      ? t('secretStatus.set', { hint: summary.hint, when: summary.updatedAt ? new Intl.DateTimeFormat(locale, WHEN).format(summary.updatedAt) : '' })
-      : t('secretStatus.setNoHint', { when: summary?.updatedAt ? new Intl.DateTimeFormat(locale, WHEN).format(summary.updatedAt) : '' })
+      ? t('secretStatus.set', { hint: summary.hint, when: summary.updatedAt ? new Intl.DateTimeFormat(locale, MADRID_DATE_TIME).format(summary.updatedAt) : '' })
+      : t('secretStatus.setNoHint', { when: summary?.updatedAt ? new Intl.DateTimeFormat(locale, MADRID_DATE_TIME).format(summary.updatedAt) : '' })
     : summary?.usesEnvFallback
       ? t('secretStatus.env')
       : t('secretStatus.none');

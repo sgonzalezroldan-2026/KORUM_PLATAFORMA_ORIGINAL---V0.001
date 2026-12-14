@@ -35,13 +35,13 @@ export const invoiceSubmitHandler: JobHandler = async ({ db, now, batchSize, dep
   // Después del envío y de sus consultas, que pueden aclarar alguna. Con la AEAT caída tras un envío sin respuesta pueden ser mil: alerta solo para las más antiguas,
   // y solo se cierran las de las facturas que ya no están atascadas (una lista recortada cerraría alertas vigentes).
   const sentBefore = new Date(now.getTime() - STUCK_INVOICE_AFTER_MS);
-  const stuckIds = (await db.invoice.findMany({ where: { verifactuStatus: 'SENT', sentAt: { lt: sentBefore } }, orderBy: { id: 'asc' }, select: { id: true } })).map((row) => row.id);
-  const stuck = await db.invoice.findMany({ where: { id: { in: stuckIds.slice(0, STUCK_ALERTS_MAX) } }, orderBy: { id: 'asc' }, select: { id: true, organizationId: true, invoiceNumber: true, sentAt: true } });
-  const stuckTotal = stuckIds.length;
+  const stuckRows = await db.invoice.findMany({ where: { verifactuStatus: 'SENT', sentAt: { lt: sentBefore } }, orderBy: { id: 'asc' }, select: { id: true, organizationId: true, invoiceNumber: true, sentAt: true } });
+  const stuck = stuckRows.slice(0, STUCK_ALERTS_MAX);
+  const stuckTotal = stuckRows.length;
   for (const invoice of stuck) {
     await raiseAlert(db, { type: 'INVOICE_STUCK', severity: 'CRITICAL', dedupeKey: `INVOICE_STUCK:${invoice.id}`, organizationId: invoice.organizationId, targetType: 'Invoice', targetId: String(invoice.id), detail: { invoiceNumber: invoice.invoiceNumber, sentAt: invoice.sentAt?.toISOString() ?? null } }, now);
   }
-  await resolveAlertsNotIn(db, 'INVOICE_STUCK', stuckIds.map((id) => `INVOICE_STUCK:${id}`), now);
+  await resolveAlertsNotIn(db, 'INVOICE_STUCK', stuckRows.map((row) => `INVOICE_STUCK:${row.id}`), now);
   if (!flushed) return { processed: retried.issued, hasMore: moreToRetry, detail: { stuck: stuckTotal, sent: 0, ...retried } };
   return {
     processed: flushed.registered + flushed.rejected + retried.issued,

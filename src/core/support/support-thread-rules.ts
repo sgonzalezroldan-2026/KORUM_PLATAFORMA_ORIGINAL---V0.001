@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Prisma } from '@/generated/prisma/client';
 import { madridDayStart } from '@/core/audit/audit-query';
 import { isTicketCode } from './support-rules';
-import { cleanSupportText, FOLLOW_UP_MAX, FOLLOW_UP_MIN, IMAGE_CLOSE_OUTCOMES, REOPEN_DAYS, REPORT_REASONS, THREAD_MESSAGES_PER_SIDE, type ReportReason } from './support-text';
+import { cleanSupportText, FOLLOW_UP_MAX, FOLLOW_UP_MIN, IMAGE_CLOSE_OUTCOMES, REOPEN_DAYS, REPORT_REASONS, THREAD_MESSAGES_PER_SIDE } from './support-text';
 
 /**
  * Reglas puras de la conversación corta de soporte (Sprint 5.24a, SESIÓN D1) y de la denuncia de una respuesta del centro (`L-121`). Sin base de datos.
@@ -15,7 +15,6 @@ import { cleanSupportText, FOLLOW_UP_MAX, FOLLOW_UP_MIN, IMAGE_CLOSE_OUTCOMES, R
  */
 
 export type ThreadAuthor = 'SENDER' | 'ANSWERER';
-export { FOLLOW_UP_MAX, FOLLOW_UP_MIN, REOPEN_DAYS, REPORT_REASONS, THREAD_MESSAGES_PER_SIDE, type ReportReason };
 
 /** El último momento en el que se puede reabrir una consulta resuelta en `resolvedAt`: el final del decimocuarto día siguiente, en la hora de España. */
 export function reopenDeadline(resolvedAt: Date): Date {
@@ -82,6 +81,11 @@ export type CloseImageRequestInput = z.infer<typeof closeImageRequestSchema>;
  */
 export function openImageRemovalWhere(): Prisma.SupportTicketWhereInput {
   return { topic: 'IMAGE_REMOVAL', target: 'ORGANIZATION', status: { not: 'RESOLVED' }, message: { not: '' } };
+}
+
+/** Las respuestas denunciadas que KORUM aún no ha decidido: las cuenta el enlace «Soporte» de la consola y las lista su moderación, siempre con el mismo filtro. */
+export function pendingReportWhere(): Prisma.SupportMessageWhereInput {
+  return { reportedAt: { not: null }, reportResolvedAt: null, body: { not: '' } };
 }
 
 /** Las que se pidieron (o se reabrieron) hace más de `hours` horas. */

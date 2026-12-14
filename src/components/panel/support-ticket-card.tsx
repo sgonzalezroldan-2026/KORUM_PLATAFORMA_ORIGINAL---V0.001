@@ -8,6 +8,7 @@ import { answerTicketAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(
 import { FormAlert } from '@/components/auth/auth-ui';
 import { REPLY_MAX, REPLY_MIN } from '@/core/support/support-inbox-rules';
 import { cleanSupportText, imageRemovalDeadline, imageRemovalSince, REOPEN_DAYS, THREAD_MESSAGES_PER_SIDE } from '@/core/support/support-text';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { InboxTicket } from '@/repositories/support-inbox.repository';
 import { useApprovalsNotice } from './approvals-notice';
 
@@ -127,7 +128,7 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
   }
 
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeZone: 'Europe/Madrid' });
-  const dateTime = (value: Date) => format.dateTime(value, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
+  const dateTime = (value: Date) => format.dateTime(value, MADRID_DATE_TIME);
 
   return (
     <li aria-labelledby={ids.title} className="flex flex-col gap-2 rounded-2xl border-2 border-varsity-navy/20 bg-white p-4" data-testid="support-ticket" data-ticket-code={ticket.ticketCode} data-status={ticket.status}>

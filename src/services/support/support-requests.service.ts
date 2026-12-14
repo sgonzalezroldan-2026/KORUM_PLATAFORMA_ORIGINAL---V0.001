@@ -1,8 +1,7 @@
 import { dataHmac } from '@/core/security/crypto';
 import { canonicalEmailOf, IdeaSignatureRejectedError } from '@/core/security/device-quorum.service';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
-import { notifySigners, notifySuperadmins } from '@/core/jobs/notify';
-import { imageRemovalDeadline, korumImageRemovalDeadline, supportTicketSchema, targetOfTopic } from '@/core/support/support-rules';
+import { supportTicketSchema, targetOfTopic } from '@/core/support/support-rules';
 import { openPrivacyRequest } from '@/core/privacy/privacy-requests';
 import type { VerifiedAccountActor } from '@/core/security/verified-actor';
 import { isLocale, routing, type Locale } from '@/i18n/routing';
@@ -11,6 +10,7 @@ import { releaseAttempt, reserveAttempt } from '@/lib/rate-limit';
 import { SUPPORT_TICKET_DAILY_RULE, SUPPORT_TICKET_RULE } from '@/lib/rate-limit-rules';
 import { threadSelect } from '@/repositories/support-thread.repository';
 import { writeAudit } from '@/services/audit/audit.service';
+import { ownedBy, queueImageRemovalNoticesInTx } from './support-thread';
 import { allocateTicketCode } from './ticket-code';
 
 /**
@@ -93,12 +93,10 @@ export async function submitSupportTicket(deps: SupportDeps, input: { userId: st
       }
     });
     // Retirar una imagen tiene 72 horas (Sprint 5.24a, `L-008`): quienes firman y KORUM lo saben al momento, sin esperar a abrir el panel ni a una tarea diaria.
-    let noticeIds: number[] = [];
-    if (ticket.topic === 'IMAGE_REMOVAL') {
-      await notifySigners(tx, organization.id, 'support.imageRemoval', ticketCode, { ticketCode, organization: organization.name, orgSlug: organization.slug, deadline: imageRemovalDeadline(now).toISOString() });
-      noticeIds = (await tx.outboxMessage.findMany({ where: { templateKey: 'support.imageRemoval', idempotencyKey: { startsWith: `support.imageRemoval:${ticketCode}:` } }, select: { id: true } })).map((row) => row.id);
-      noticeIds.push(...(await notifySuperadmins(tx, 'support.imageRemovalKorum', ticketCode, { ticketCode, organization: organization.name, deadline: imageRemovalDeadline(now).toISOString(), removeBy: korumImageRemovalDeadline(now).toISOString() })));
-    }
+    const noticeIds =
+      ticket.topic === 'IMAGE_REMOVAL'
+        ? await queueImageRemovalNoticesInTx(tx, { organizationId: organization.id, organizationName: organization.name, orgSlug: organization.slug, ticketCode, batch: ticketCode, now })
+        : [];
     return { status: 'SENT', ticketCode, rectification, outboxId: mail.id, noticeIds };
   }).catch((error: unknown): SupportOutcome => {
     // La confirmación de identidad pudo caducar entre la acción y la transacción: se pide de nuevo, no es un error del servidor.
@@ -119,7 +117,7 @@ export async function listSupportTicketsOf(db: Db, user: { id: string; email: st
   if (!user.emailVerified || user.gdprAnonymizedAt) return [];
   return db.supportTicket.findMany({
     // Las que escribió en nombre de su entidad (`fromOrganization`) son de la entidad: se ven en su panel, no en la cuenta de quien las firmó.
-    where: { OR: [{ senderUserId: user.id }, { senderUserId: null, senderEmail: user.email }], fromOrganization: false },
+    where: ownedBy(user),
     orderBy: { id: 'desc' },
     take: limit,
     select: { ticketCode: true, topic: true, target: true, subject: true, message: true, status: true, messages: threadSelect, createdAt: true, resolvedAt: true, originLabel: true, organization: { select: { slug: true, archivedAt: true } } }

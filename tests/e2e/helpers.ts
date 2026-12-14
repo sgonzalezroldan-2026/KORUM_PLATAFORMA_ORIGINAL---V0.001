@@ -38,10 +38,20 @@ export async function expectNoSeriousA11yViolations(page: Page) {
   // instante daba un falso «document-title» (visto en el recorrido del Sprint 5.6). Se espera a que llegue; si la página no tiene título, axe lo dice igual.
   await page.waitForFunction(() => document.title.trim() !== '', undefined, { timeout: 10_000 }).catch(() => undefined);
   await waitForFiniteAnimations(page);
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const serious = results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical');
+  let serious = await seriousA11yViolations(page);
+  // Tras una acción de servidor que refresca la página, Next vuelve a pintar el <head> mientras axe la recorre y el título puede faltar un instante: falso
+  // «document-title» con la página ya titulada (N137, bandeja de soporte). Se mide una vez más solo en ese caso; una página sin título sigue fallando.
+  if (serious.some((violation) => violation.id === 'document-title') && (await page.title()).trim() !== '') {
+    await page.waitForFunction(() => document.title.trim() !== '', undefined, { timeout: 10_000 }).catch(() => undefined);
+    serious = await seriousA11yViolations(page);
+  }
   const summary = serious.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(' | ')}`);
   expect(summary, 'incidencias de accesibilidad serias o críticas').toEqual([]);
+}
+
+async function seriousA11yViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  return results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical');
 }
 
 /**

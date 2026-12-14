@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPublishBudgetCampaign, canReceivePledges, canReceiveSponsorDonations, entitySponsorshipBlock, isForProfitSchool } from '@/core/onboarding/for-profit-school';
+import { canPublishBudgetCampaign, entitySponsorshipBlock, isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { SponsorModeError, validateModeChange } from '@/core/sponsors/sponsor-mode-rules';
 import { certificateNoticeMessages } from '@/core/tax/certificate-notice';
 import { certificateState } from '@/core/tax/donation-consolidation';
@@ -27,12 +27,8 @@ describe('Colegio con ánimo de lucro: qué puede hacer', () => {
     for (const form of ['PARENTS_ASSOCIATION', 'FOUNDATION', 'SPORTS_ENTITY', 'CULTURAL_ASSOCIATION', 'OTHER_NONPROFIT']) {
       expect(isForProfitSchool(form)).toBe(false);
       expect(canPublishBudgetCampaign(form)).toBe(true);
-      expect(canReceiveSponsorDonations(form)).toBe(true);
-      expect(canReceivePledges(form)).toBe(true);
     }
     expect(canPublishBudgetCampaign('SCHOOL_OWNER')).toBe(false);
-    expect(canReceiveSponsorDonations('SCHOOL_OWNER')).toBe(false);
-    expect(canReceivePledges('SCHOOL_OWNER')).toBe(false);
   });
 
   it('«Patrocinar el colegio» solo con publicidad, un evento o una venta de vales publicados y niveles (decisiones 243 y 244)', () => {

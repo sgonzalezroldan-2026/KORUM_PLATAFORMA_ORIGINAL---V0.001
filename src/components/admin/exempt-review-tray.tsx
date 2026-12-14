@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { reviewDaysLeft } from '@/core/studio/exempt-review-rules';
 import { Link } from '@/i18n/navigation';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { ExemptReviewTrayItem } from '@/services/admin/exempt-review-tray';
 import { ExemptReviewDecision } from './exempt-review-decision';
 
@@ -69,7 +70,7 @@ export async function ExemptReviewTray({ items, locale, now }: { items: ExemptRe
               </div>
               <div>
                 <dt className="font-bold text-varsity-navy">{t('fields.submitted')}</dt>
-                <dd>{format.dateTime(new Date(item.submittedAt), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' })}</dd>
+                <dd>{format.dateTime(new Date(item.submittedAt), MADRID_DATE_TIME)}</dd>
               </div>
               <div className="sm:col-span-2">
                 <dt className="font-bold text-varsity-navy">{t('fields.description')}</dt>

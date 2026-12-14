@@ -5,6 +5,7 @@ import { serviceReference } from '@/core/finance/korum-payment-rules';
 import { formatCents, type MoneyLocale } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import type { AuditChainAlertDetail } from '@/core/admin/console-alert-details';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { ConsoleAlert, ConsoleJobRun } from '@/repositories/console.repository';
 import { BlockedMoneyAlert } from './blocked-money-alert';
 import { InvoiceManualAlert } from './invoice-manual-alert';
@@ -16,8 +17,6 @@ import { isLocalRejection, VerifactuAlertActions, VerifactuAlertText } from './v
 /** Tipos de descuadre que la conciliación puede registrar (`detailJson.kind`): cualquier otro valor no se pinta (no tiene texto). */
 const RECONCILIATION_KINDS = new Set(['MISSING_LOCALLY', 'MISSING_AT_PSP', 'AMOUNT_MISMATCH', 'AUTHCODE_MISMATCH', 'CLEARING_NEGATIVE', 'RAISED_MISMATCH', 'OVER_GOAL_MISMATCH', 'CHARGEBACK_MISMATCH', 'REFUNDS_PAYABLE_MISMATCH', 'ENTITY_CHARGE_MISMATCH', 'BREACH_DEBT_MISMATCH', 'REVIEW_RETURN_MISMATCH', 'REFUND_MISSING_LOCALLY', 'REFUND_MISSING_AT_PSP', 'SPLIT_LEDGER_MISMATCH', 'PAYOUT_SPLITS_MISMATCH', 'REFUNDS_UNCHECKED']);
 const SEVERITY_STYLE = { CRITICAL: 'bg-red-100 text-red-950', WARNING: 'bg-amber-100 text-amber-950', INFO: 'bg-slate-100 text-slate-900' } as const;
-/** Las horas se ven en la hora de España: el servidor puede estar en UTC y una hora de diferencia en una alerta confunde. */
-const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 
 /**
  * Bandeja de alertas abiertas (Sprint 5.1): gravedad, repeticiones, entidad afectada, el tipo de descuadre en la conciliación con Paycomet y
@@ -105,17 +104,17 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                   <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="stuck-notice-detail">
                     {t(`alerts.stuckNotice.${alert.stuckNotice.notice}`, { order: alert.stuckNotice.order ?? '—' })}
                     {alert.stuckNotice.amountCents !== null ? ` · ${formatCents(alert.stuckNotice.amountCents, locale as MoneyLocale)}` : ''}
-                    {alert.stuckNotice.receivedAt ? ` · ${t(alert.type === 'REFUND_NOTICE_REPEATED' ? 'alerts.repeatedRefund.bankDate' : 'alerts.stuckNotice.since', { date: format.dateTime(new Date(alert.stuckNotice.receivedAt), TIME) })}` : ''}
+                    {alert.stuckNotice.receivedAt ? ` · ${t(alert.type === 'REFUND_NOTICE_REPEATED' ? 'alerts.repeatedRefund.bankDate' : 'alerts.stuckNotice.since', { date: format.dateTime(new Date(alert.stuckNotice.receivedAt), MADRID_DATE_TIME) })}` : ''}
                   </span>
                 ) : null}
                 {alert.verifactu ? <VerifactuAlertText detail={alert.verifactu} locale={locale} /> : null}
                 {alert.auditChain ? (
                   <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="audit-chain-detail">
-                    {auditChainText(alert.auditChain, (key, values) => t(`alerts.auditChain.${key}`, values), (iso) => format.dateTime(new Date(iso), TIME))}
+                    {auditChainText(alert.auditChain, (key, values) => t(`alerts.auditChain.${key}`, values), (iso) => format.dateTime(new Date(iso), MADRID_DATE_TIME))}
                   </span>
                 ) : null}
               </p>
-              <p className="text-sm text-ink-soft">{t('alertMeta', { count: alert.occurrences, date: format.dateTime(alert.lastSeenAt, TIME) })}</p>
+              <p className="text-sm text-ink-soft">{t('alertMeta', { count: alert.occurrences, date: format.dateTime(alert.lastSeenAt, MADRID_DATE_TIME) })}</p>
             </div>
             {alert.type === 'PAYOUT_BLOCKED' || alert.type === 'ACTIVITY_FUND_WINDOW' ? (
               <BlockedMoneyAlert alertId={alert.id} type={alert.type} figures={alert.figures} describedBy={`alert-title-${alert.id}`} />
@@ -264,7 +263,7 @@ export async function JobRuns({ jobs, locale }: { jobs: ConsoleJobRun[]; locale:
                 {t(`type.${job.type}`)}
               </th>
               <td className={`px-2 py-2 font-bold ${job.status === 'FAILED' ? 'text-red-800' : ''}`}>{t(`state.${job.status}`)}</td>
-              <td className="px-2 py-2">{format.dateTime(job.updatedAt, TIME)}</td>
+              <td className="px-2 py-2">{format.dateTime(job.updatedAt, MADRID_DATE_TIME)}</td>
               <td className="px-2 py-2 text-end tabular-nums">{job.attempts}</td>
             </tr>
           ))}

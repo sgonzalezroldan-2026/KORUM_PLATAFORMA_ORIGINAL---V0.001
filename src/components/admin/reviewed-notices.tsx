@@ -6,11 +6,11 @@ import { undoStuckNoticeReviewAction, type UndoNoticeReviewActionResult } from '
 import { useToast } from '@/components/ui/toast-provider';
 import { ADMIN_NOTE_MIN, KYB_NOTE_MAX } from '@/core/admin/org-360-rules';
 import { useRouter } from '@/i18n/navigation';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { ReviewedNoticeView } from '@/services/admin/stuck-notices.service';
 import { ReauthLink } from './reauth-link';
 
 const BUTTON = 'min-h-11 rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy hover:bg-varsity-navy/5 disabled:opacity-60';
-const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 
 /**
  * Deshacer la revisión de un aviso de PAYCOMET dado por revisado por error (Sprint 5.20c3d, decisión 228): con una nota (sin datos personales) y el segundo factor
@@ -113,7 +113,7 @@ export function ReviewedNotices({ notices }: { notices: ReviewedNoticeView[] }) 
           <p id={`reviewed-notice-title-${notice.eventId}`} className="font-corp font-extrabold text-varsity-navy wrap-anywhere">
             {t(`kind.${notice.notice}`, { order: notice.order ?? t('noOrder') })}
           </p>
-          <p className="text-sm text-ink-soft">{t('dates', { received: format.dateTime(new Date(notice.receivedAt), TIME), reviewed: format.dateTime(new Date(notice.reviewedAt), TIME) })}</p>
+          <p className="text-sm text-ink-soft">{t('dates', { received: format.dateTime(new Date(notice.receivedAt), MADRID_DATE_TIME), reviewed: format.dateTime(new Date(notice.reviewedAt), MADRID_DATE_TIME) })}</p>
           <p className="text-sm whitespace-pre-line wrap-anywhere">{t('noteLine', { note: notice.note })}</p>
           <UndoNoticeReview eventId={notice.eventId} describedBy={`reviewed-notice-title-${notice.eventId}`} />
         </li>

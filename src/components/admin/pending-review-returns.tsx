@@ -2,10 +2,10 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { PendingReviewReturnView } from '@/services/admin/chargeback-case-reviews.service';
 import { ReviewReturnTransfer } from './chargeback-review';
 
-const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 const DAY = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
 
 /**
@@ -39,7 +39,7 @@ export async function PendingReviewReturns({ items, locale }: { items: PendingRe
             </div>
             <div>
               <dt className="font-bold text-varsity-navy">{t('fields.reviewedAt')}</dt>
-              <dd>{format.dateTime(new Date(item.reviewedAt), TIME)}</dd>
+              <dd>{format.dateTime(new Date(item.reviewedAt), MADRID_DATE_TIME)}</dd>
             </div>
             <div>
               <dt className="font-bold text-varsity-navy">{t('fields.dueDate')}</dt>

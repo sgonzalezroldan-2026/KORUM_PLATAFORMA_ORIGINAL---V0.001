@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/routing';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { Org360View } from '@/services/admin/org-360-data';
 
 /**
@@ -8,7 +9,7 @@ import type { Org360View } from '@/services/admin/org-360-data';
  */
 export function OrgDirectMessages({ messages, locale }: { messages: Org360View['directMessages']; locale: Locale }) {
   const t = useTranslations('admin.org360.directEmail.history');
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
+  const date = new Intl.DateTimeFormat(locale, MADRID_DATE_TIME);
   return (
     <section aria-labelledby="direct-history-title" className="flex flex-col gap-2 border-t-2 border-varsity-navy/10 pt-4" data-testid="direct-history">
       <h3 id="direct-history-title" className="font-corp text-base font-extrabold text-varsity-navy">

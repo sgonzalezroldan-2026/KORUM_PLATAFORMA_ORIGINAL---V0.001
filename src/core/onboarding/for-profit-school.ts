@@ -15,12 +15,6 @@ export const isForProfitSchool = (legalForm: string): boolean => legalForm === F
 /** ¿Puede publicar (o enviar a la revisión al 0 %) una campaña con presupuesto? Las entradas y los vales sí, siempre. */
 export const canPublishBudgetCampaign = (legalForm: string): boolean => !isForProfitSchool(legalForm);
 
-/** ¿Puede recibir donaciones de comercios (modo donación)? Un colegio con ánimo de lucro, nunca: solo patrocinio con publicidad (decisión 243). */
-export const canReceiveSponsorDonations = (legalForm: string): boolean => !isForProfitSchool(legalForm);
-
-/** ¿Puede recibir aportaciones mensuales nuevas de Mi Hucha? */
-export const canReceivePledges = (legalForm: string): boolean => !isForProfitSchool(legalForm);
-
 /**
  * Por qué un comercio no puede patrocinar todavía a un colegio con ánimo de lucro desde su página de comercios amigos (decisiones 243 y 244), o `null` si
  * puede. Sin la declaración de que factura con IVA (modo publicidad) no hay patrocinio; sin ningún evento ni venta de vales publicado no hay iniciativa en

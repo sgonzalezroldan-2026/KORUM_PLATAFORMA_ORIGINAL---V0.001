@@ -12,6 +12,7 @@ import type { PendingPayoutView } from '@/services/panel/campaign-payouts-data';
 import type { NoticeTone } from './approvals-notice';
 import { useApprovalsNotice } from './approvals-notice';
 import { usePayoutAction } from './campaign-payout-form';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
 /** Qué decir tras reintentar: hecha, por qué no se aprueba (con su motivo) o que sigue pendiente y se reintenta sola. */
@@ -66,7 +67,7 @@ export function CampaignPayoutPending({
   const editButton = useRef<HTMLButtonElement>(null);
   const editIntro = useRef<HTMLParagraphElement>(null);
   const { error, pending, run } = usePayoutAction();
-  const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
+  const date = (iso: string) => format.dateTime(new Date(iso), MADRID_DATE_TIME);
   const invoiceHref = payout.invoice ? `/api/panel/liquidaciones/factura/${payout.invoice.fileId}?orgSlug=${encodeURIComponent(orgSlug)}` : null;
 
   return (

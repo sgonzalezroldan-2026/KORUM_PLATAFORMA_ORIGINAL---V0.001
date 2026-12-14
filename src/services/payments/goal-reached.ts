@@ -53,7 +53,7 @@ export async function closeReachedCampaign(
   });
   if (count !== 1) return false;
   // Lo recaudado al cerrar, con la fila ya bloqueada por el cambio de estado: el aviso lo dice así aunque un contracargo la reabra antes de enviarse (N114).
-  const { raisedCents } = await tx.initiative.findUniqueOrThrow({ where: { id: initiative.id }, select: { raisedCents: true } });
+  const { raisedCents, closesAt } = await tx.initiative.findUniqueOrThrow({ where: { id: initiative.id }, select: { raisedCents: true, closesAt: true } });
   // Si nunca se anotó que llegó a la meta (una campaña de antes de este sprint reabierta por un contracargo), se anota ahora y quienes donaron reciben su aviso.
   const unannounced = await tx.initiative.updateMany({ where: { id: initiative.id, goalReachedAt: null }, data: { goalReachedAt: now } });
   if (unannounced.count === 1) await queueSupporterBroadcast(tx, initiative.id, 'initiative.goalReachedSupporter', now);
@@ -66,7 +66,6 @@ export async function closeReachedCampaign(
     ...(early ? { actorUserId: closedBy.userId } : {})
   });
   // Se consigue aquí (decisión 28): en su fecha de cierre si cierra en su fecha, aunque la tarea la procese después; ahora, si la cierra la entidad.
-  const { closesAt } = await tx.initiative.findUniqueOrThrow({ where: { id: initiative.id }, select: { closesAt: true } });
   await consolidateCampaignDonations(tx, initiative.id, early ? now : deadlineConsolidation(closesAt, now), hmacSecret ? { now, hmacSecret } : undefined);
   await notifySigners(tx, initiative.organizationId, 'initiative.goalReached', String(initiative.id), { initiativeId: initiative.id, closedEarly: early, raisedCents });
   return true;

@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSessionActor } from '@/lib/auth/session';
+import { noStoreJson as json } from '@/lib/http/private-response';
+import { isSameOrigin } from '@/lib/http/same-origin';
 import { revalidateAchievements } from '@/lib/portal/revalidate-portal';
 import { getPrisma } from '@/lib/prisma';
 import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
@@ -28,27 +29,15 @@ const fields = z.object({
   initiativeId: z.coerce.number().int().positive().max(2_147_483_647)
 });
 
-const json = (body: Record<string, unknown>, status: number) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
-
 /** Una persona con sesión que recibe un 403 deja rastro (Regla 01 §4); sin sesión no se escribe nada, para que una avalancha anónima no llene la auditoría. */
 async function deny(actor: SessionActor, reason: string) {
   if (actor.kind === 'user') await recordAudit(getPrisma(), actor, { action: 'api.panel_logros_denied', organizationId: null, targetType: 'Route', targetId: 'api/panel/logros', metadata: { reason } });
   return json({ ok: false, error: 'FORBIDDEN' }, 403);
 }
 
-function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get('origin');
-  if (!origin) return false;
-  try {
-    return new URL(origin).host === (request.headers.get('x-forwarded-host') ?? request.headers.get('host'));
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: Request) {
   const actor = await getSessionActor();
-  if (!sameOrigin(request)) return deny(actor, 'ORIGIN');
+  if (!isSameOrigin(request)) return deny(actor, 'ORIGIN');
   const length = Number(request.headers.get('content-length'));
   if (!Number.isFinite(length) || length <= 0) return json({ ok: false, error: 'LENGTH_REQUIRED' }, 411);
   if (length > MAX_UPLOAD_BYTES + 64 * 1024) return json({ ok: false, error: 'TOO_LARGE' }, 413);

@@ -151,13 +151,3 @@ export function textAt(parent: XmlNode | undefined, ...path: string[]): string |
   return current?.text;
 }
 
-/** Primer descendiente (en profundidad) con ese nombre local, incluido el propio nodo. */
-export function findFirst(parent: XmlNode | undefined, name: string): XmlNode | undefined {
-  if (!parent) return undefined;
-  if (parent.name === name) return parent;
-  for (const child of parent.children) {
-    const found = findFirst(child, name);
-    if (found) return found;
-  }
-  return undefined;
-}

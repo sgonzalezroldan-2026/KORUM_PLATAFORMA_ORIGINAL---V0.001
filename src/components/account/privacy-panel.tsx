@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { withdrawFingerprintFromAccountAction } from '@/app/[locale]/(account)/mi-cuenta/actions';
 import { FormAlert, secondaryButton } from '@/components/auth/auth-ui';
 import type { Locale } from '@/i18n/routing';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import { EraseAccount, type ErasureBlockReason } from './erase-account';
 import { useReauth } from './use-reauth';
 import { HideWhenErased, useAccountErased } from './account-erased';
@@ -137,7 +138,7 @@ export function PrivacyPanel({ email, locale, fingerprintGranted, requests, eras
               <li key={row.id} className="rounded-xl bg-white px-3 py-2 text-sm">
                 <span className="font-bold text-varsity-navy">{t(`requests.type.${row.type}`)}</span>
                 {' · '}
-                {format.dateTime(new Date(row.createdAt), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' })}
+                {format.dateTime(new Date(row.createdAt), MADRID_DATE_TIME)}
                 {' · '}
                 <span className="font-semibold">{t(`requests.status.${row.status}`)}</span>
               </li>

@@ -6,10 +6,10 @@ import { releaseCifAction, reviewKybAction } from '@/app/[locale]/(superadmin)/a
 import { KYB_NOTE_MAX, noteHasPersonalData } from '@/core/admin/org-360-rules';
 import { fiscalAddressOf } from '@/core/onboarding/fiscal-address';
 import { requiredKybKinds } from '@/core/panel/entity-settings-rules';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { Org360View } from '@/services/admin/org-360-data';
 import { ActionOutcome, FIELD, OUTLINE, PRIMARY, useEntityAction } from './entity-action';
 
-const DATE = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 const TONE = { PENDING: 'bg-slate-100 text-slate-900', SUBMITTED: 'bg-amber-100 text-amber-950', VERIFIED: 'bg-emerald-100 text-emerald-950', REJECTED: 'bg-red-100 text-red-950' } as const;
 
 /**
@@ -51,8 +51,8 @@ export function OrgKybReview({ organization, documents }: { organization: Org360
         <span className={`rounded-full px-3 py-1 text-sm font-extrabold ${TONE[organization.kybStatus]}`} data-testid="kyb-status" data-status={organization.kybStatus}>
           {t(`status.${organization.kybStatus}`)}
         </span>
-        {organization.kybSubmittedAt ? <span className="text-sm text-ink-soft">{t('submittedAt', { date: format.dateTime(new Date(organization.kybSubmittedAt), DATE) })}</span> : null}
-        {organization.kybReviewedAt ? <span className="text-sm text-ink-soft">{t('reviewedAt', { date: format.dateTime(new Date(organization.kybReviewedAt), DATE) })}</span> : null}
+        {organization.kybSubmittedAt ? <span className="text-sm text-ink-soft">{t('submittedAt', { date: format.dateTime(new Date(organization.kybSubmittedAt), MADRID_DATE_TIME) })}</span> : null}
+        {organization.kybReviewedAt ? <span className="text-sm text-ink-soft">{t('reviewedAt', { date: format.dateTime(new Date(organization.kybReviewedAt), MADRID_DATE_TIME) })}</span> : null}
       </p>
       {organization.kybStatus === 'REJECTED' && organization.kybReviewNote ? (
         <p className="rounded-xl bg-red-50 p-3 text-red-950">

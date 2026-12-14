@@ -4,11 +4,11 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { cancelSuperadminInvitationAction, inviteSuperadminAction, recordAccessReviewAction, revokeSuperadminAction } from '@/app/[locale]/(superadmin)/admin/ajustes/actions';
 import { focusLater } from '@/components/admin/rules-action';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { AccessReviewView } from '@/services/admin/console-confidentiality.service';
 import type { TeamInvitation, TeamMember } from '@/services/admin/platform-settings-view';
 import { FIELD, OUTLINE, PRIMARY, SettingsOutcome, useSettingsAction } from './settings-kit';
 
-const WHEN = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 const LANGUAGES = ['es', 'ca', 'en'] as const;
 type Language = (typeof LANGUAGES)[number];
 
@@ -18,7 +18,7 @@ function MemberRow({ member, afterRevokeFocusId }: { member: TeamMember; afterRe
   const locale = useLocale();
   const [confirming, setConfirming] = useState(false);
   const action = useSettingsAction({ failureFocusId: `revoke-${member.id}` });
-  const when = member.lastSeenAt ? new Intl.DateTimeFormat(locale, WHEN).format(member.lastSeenAt) : null;
+  const when = member.lastSeenAt ? new Intl.DateTimeFormat(locale, MADRID_DATE_TIME).format(member.lastSeenAt) : null;
   const cancel = () => {
     setConfirming(false);
     focusLater(`revoke-${member.id}`);
@@ -34,7 +34,7 @@ function MemberRow({ member, afterRevokeFocusId }: { member: TeamMember; afterRe
         <span className="text-sm text-ink-soft">{when ? t('lastSeen', { when }) : t('neverSeen')}</span>
         {/* Compromiso de confidencialidad de la versión vigente (decisión 94): lo que se mira en la revisión semestral. */}
         <span className={`text-sm ${member.confidentialityAcceptedAt ? 'text-ink-soft' : 'font-semibold text-amber-900'}`} data-testid="team-confidentiality">
-          {member.confidentialityAcceptedAt ? t('confidentialityAccepted', { when: new Intl.DateTimeFormat(locale, WHEN).format(member.confidentialityAcceptedAt) }) : t('confidentialityPending')}
+          {member.confidentialityAcceptedAt ? t('confidentialityAccepted', { when: new Intl.DateTimeFormat(locale, MADRID_DATE_TIME).format(member.confidentialityAcceptedAt) }) : t('confidentialityPending')}
         </span>
       </div>
       {member.isYou ? (
@@ -101,7 +101,7 @@ function InvitationRow({ invitation, afterCancelFocusId }: { invitation: TeamInv
   const locale = useLocale();
   const resend = useSettingsAction();
   const cancel = useSettingsAction({ failureFocusId: afterCancelFocusId });
-  const when = new Intl.DateTimeFormat(locale, WHEN).format(invitation.expiresAt);
+  const when = new Intl.DateTimeFormat(locale, MADRID_DATE_TIME).format(invitation.expiresAt);
   return (
     <li className="flex flex-col gap-2 rounded-xl border-2 border-dashed border-varsity-navy/30 p-3" data-testid="team-invitation">
       <div className="flex flex-col gap-x-4 gap-y-1 sm:flex-row sm:flex-wrap sm:items-center">

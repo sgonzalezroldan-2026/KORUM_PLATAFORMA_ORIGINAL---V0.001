@@ -70,7 +70,8 @@ export async function checkRefunds(db: Db, provider: PaymentProvider, options: {
   const local = await loadLocalRefunds(db, window.map((refund) => refund.order), options.from, options.now);
   const orders = ordersInScope(window, local, options.from);
   const historyFrom = refundHistoryFrom(local, orders, { from: options.from, now: options.now, lookbackMs: REFUND_HISTORY_LOOKBACK_MS, oldestMs: REFUND_HISTORY_MAX_MS });
-  const history = historyFrom ? (await listRefundsInChunks(provider, historyFrom, new Date(options.from.getTime() - 1))).filter((refund) => orders.has(refund.order)) : [];
+  // `reconcileRefunds` se queda solo con los pedidos en juego (`ordersInScope`, los mismos que aquí).
+  const history = historyFrom ? await listRefundsInChunks(provider, historyFrom, new Date(options.from.getTime() - 1)) : [];
   const differences = reconcileRefunds({ window, history }, local, options);
   for (const difference of differences) {
     const organizationId = difference.kind === 'REFUND_MISSING_AT_PSP' ? difference.organizationId : null;

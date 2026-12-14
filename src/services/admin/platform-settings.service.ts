@@ -151,8 +151,7 @@ async function validateSection(tx: Db, section: SectionId, final: ReadonlyMap<st
       if (!nif || !name) throw new SettingsRejectedError('VERIFACTU_ISSUER_REQUIRED', ['invoicing.verifactuSending']);
       if (mode !== 'mock') {
         for (const key of VERIFACTU_CERT_KEYS) {
-          const envName = secretDefinition(key).envFallback;
-          if (!(await tx.platformSecret.findUnique({ where: { key }, select: { key: true } })) && !(envName && secretFromEnv(secretDefinition(key), fallbacks))) throw new SettingsRejectedError('VERIFACTU_CERT_REQUIRED', ['invoicing.verifactuSending']);
+          if (!(await tx.platformSecret.findUnique({ where: { key }, select: { key: true } })) && !secretFromEnv(secretDefinition(key), fallbacks)) throw new SettingsRejectedError('VERIFACTU_CERT_REQUIRED', ['invoicing.verifactuSending']);
         }
       }
     } else if (mode === 'live' && (await stored('invoicing.verifactuSending'))?.valueJson === 'ON') {
@@ -258,8 +257,7 @@ export async function removeSecretValue(db: Db, actor: VerifiedSuperadminActor, 
   const payload = z.object({ key: z.string().refine(isSecretKey) }).safeParse(raw);
   if (!payload.success) throw new SettingsRejectedError('INVALID');
   const key = payload.data.key as SecretKey;
-  const envName = secretDefinition(key).envFallback;
-  const hasFallback = Boolean(envName && secretFromEnv(secretDefinition(key), runtime.fallbacks ?? process.env));
+  const hasFallback = secretFromEnv(secretDefinition(key), runtime.fallbacks ?? process.env) !== undefined;
   await inTransaction(db, async (tx) => {
     if (SECRET_REQUIRED_KEYS.includes(key) && runtime.paycometMode !== 'mock' && !hasFallback) throw new SettingsRejectedError('SECRET_REQUIRED', [key]);
     // Con el envío a la AEAT encendido, fuera del simulador, el certificado y su contraseña no se quitan si el servidor no tiene otros de respaldo: las facturas dejarían de llegar.

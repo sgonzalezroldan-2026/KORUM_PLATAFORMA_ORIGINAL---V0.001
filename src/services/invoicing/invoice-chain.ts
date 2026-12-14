@@ -36,8 +36,6 @@ async function nextInvoiceNumber(tx: Db, year: number, series: string): Promise<
   return `${prefix}${String(sequence).padStart(4, '0')}`;
 }
 
-export { recordOfInvoice };
-
 /** Destinatario de una factura completa. Una simplificada no lleva ninguno. */
 export interface InvoiceRecipient {
   name: string;

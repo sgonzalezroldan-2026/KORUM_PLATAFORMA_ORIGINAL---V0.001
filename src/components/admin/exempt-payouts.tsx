@@ -3,9 +3,8 @@ import { CurrencyText } from '@/components/ui/currency-text';
 import { formatCents, type MoneyLocale } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { ExemptPayoutRow } from '@/services/admin/exempt-payouts';
-
-const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 
 /**
  * Liquidaciones de las campañas al 0 % (Sprint 5.20c3, N32): para comprobar que el dinero fue al destino declarado. Cada tarjeta dice el destino, a quién se
@@ -37,11 +36,11 @@ export async function ExemptPayouts({ rows, locale }: { rows: ExemptPayoutRow[];
         const reviewEvidenceHref = row.reviewEvidenceFileId ? `/api/panel/campana-justificante/${row.reviewEvidenceFileId}?${query}` : null;
         const confirmation =
           row.confirmation.kind === 'AUTOMATIC'
-            ? t('confirmation.automatic', { date: format.dateTime(new Date(row.confirmation.at), TIME) })
+            ? t('confirmation.automatic', { date: format.dateTime(new Date(row.confirmation.at), MADRID_DATE_TIME) })
             : row.confirmation.kind === 'CONFIRMED'
               ? row.confirmation.role
-                ? t('confirmation.byRole', { role: tRole(row.confirmation.role), date: format.dateTime(new Date(row.confirmation.at), TIME) })
-                : t('confirmation.confirmed', { date: format.dateTime(new Date(row.confirmation.at), TIME) })
+                ? t('confirmation.byRole', { role: tRole(row.confirmation.role), date: format.dateTime(new Date(row.confirmation.at), MADRID_DATE_TIME) })
+                : t('confirmation.confirmed', { date: format.dateTime(new Date(row.confirmation.at), MADRID_DATE_TIME) })
               : t('confirmation.none');
         return (
           <li key={row.payoutId} className="flex flex-col gap-3 rounded-2xl border-2 border-varsity-navy/20 bg-white p-4" data-testid={`exempt-payout-${row.payoutId}`}>
@@ -72,7 +71,7 @@ export async function ExemptPayouts({ rows, locale }: { rows: ExemptPayoutRow[];
               </div>
               <div>
                 <dt className="font-semibold text-ink-soft">{t('fields.approvedAt')}</dt>
-                <dd>{row.approvedAt ? format.dateTime(new Date(row.approvedAt), TIME) : t('fields.none')}</dd>
+                <dd>{row.approvedAt ? format.dateTime(new Date(row.approvedAt), MADRID_DATE_TIME) : t('fields.none')}</dd>
               </div>
               <div>
                 <dt className="font-semibold text-ink-soft">{t('fields.raised')}</dt>

@@ -3,8 +3,8 @@ import { FocusWhenChanged } from './settings-kit';
 import { Link } from '@/i18n/navigation';
 import { HISTORY_PAGE, type HistoryRow, type SecurityView, type SettingsView } from '@/services/admin/platform-settings-view';
 import { LEGAL_KEY_PATTERN } from '@/core/legal/legal-catalog';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 
-const WHEN = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 const NOTICE = 'rounded-xl border-2 border-amber-600/40 bg-amber-50 p-3 text-sm font-semibold text-amber-950';
 const ALERT_TYPES = ['CARD_DELETE_FAILED', 'PRIVACY_REQUEST_OVERDUE', 'ENCRYPTION_KEY_MISSING'] as const;
 
@@ -101,7 +101,7 @@ export function HistoryTable({ history }: { history: SettingsView['history'] }) 
   const t = useTranslations('admin.settings.history');
   const all = useTranslations('admin.settings');
   const locale = useLocale();
-  const format = new Intl.DateTimeFormat(locale, WHEN);
+  const format = new Intl.DateTimeFormat(locale, MADRID_DATE_TIME);
   if (history.rows.length === 0) {
     return (
       <p className="rounded-xl bg-varsity-navy/5 p-3 text-sm" data-testid="history-empty">

@@ -50,6 +50,11 @@ type Reservation =
   | { kind: 'CONFIGURATION'; pending: number; missing: string[] }
   | { kind: 'ONLY_LOCAL_REJECTIONS'; rejected: number };
 
+/** Los últimos envíos del entorno, de los que salen el ritmo y la racha de fallos (control de flujo de la AEAT). */
+function recentSubmissions(tx: Db, environment: VerifactuSender['environment']) {
+  return tx.verifactuSubmission.findMany({ where: { environment }, orderBy: { id: 'desc' }, take: RECENT_SUBMISSIONS, select: { sentAt: true, respondedAt: true, outcome: true, waitSeconds: true } });
+}
+
 async function reserveBatch(db: Db, sender: VerifactuSender, now: Date): Promise<Reservation> {
   return inTransaction(db, async (tx) => {
     const [lock] = await tx.$queryRaw<Array<{ locked: boolean }>>`SELECT pg_try_advisory_xact_lock(hashtext(${QUEUE_LOCK})) AS locked`;
@@ -58,7 +63,7 @@ async function reserveBatch(db: Db, sender: VerifactuSender, now: Date): Promise
     const pending = await tx.invoice.count({ where: { verifactuStatus: 'PENDING', verifactuEnvironment: environment } });
     if (pending === 0) return { kind: 'EMPTY' };
     if (sender.missing.length > 0) return { kind: 'CONFIGURATION', pending, missing: sender.missing };
-    const recent = await tx.verifactuSubmission.findMany({ where: { environment }, orderBy: { id: 'desc' }, take: RECENT_SUBMISSIONS, select: { sentAt: true, respondedAt: true, outcome: true, waitSeconds: true } });
+    const recent = await recentSubmissions(tx, environment);
     const at = nextSubmissionAt(recent, pending, now);
     if (at) return recent[0]?.respondedAt === null ? { kind: 'BUSY' } : { kind: 'WAIT', nextAttemptAt: at };
 
@@ -161,9 +166,9 @@ async function recordResult(db: Db, sender: VerifactuSender, reservation: Extrac
         metadataJson: { environment: sender.environment, outcome: interpreted.outcome, records: reservation.invoices.length, registered: counts.registered, rejected: counts.rejected, csv: interpreted.csv, errorCode: interpreted.errorCode }
       }
     });
-    const recent = await tx.verifactuSubmission.findMany({ where: { environment: sender.environment }, orderBy: { id: 'desc' }, take: RECENT_SUBMISSIONS, select: { sentAt: true, respondedAt: true, outcome: true, waitSeconds: true } });
     if (isServed(interpreted.outcome)) await resolveFailing(tx, sender.environment);
     else {
+      const recent = await recentSubmissions(tx, sender.environment);
       const failures = failureStreak(recent);
       if (interpreted.outcome === 'REJECTED_ENVELOPE' || failures >= FAILING_ALERT_AFTER) {
         const nextAttemptAt = nextSubmissionAt(recent, reservation.pending + reservation.invoices.length, now);

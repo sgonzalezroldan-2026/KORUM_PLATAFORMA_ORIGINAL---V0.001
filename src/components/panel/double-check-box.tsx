@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { requestIdeaSignatureAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/aprobaciones/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { ModerationIdeaView } from '@/services/panel/approvals-data';
 
 /**
@@ -29,12 +30,7 @@ export function DoubleCheckBox({
   const [sentUntil, setSentUntil] = useState<string | null>(doubleCheck.myChallengeExpiresAt);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const date = (iso: string) =>
-    format.dateTime(new Date(iso), {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: 'Europe/Madrid'
-    });
+  const date = (iso: string) => format.dateTime(new Date(iso), MADRID_DATE_TIME);
 
   function request() {
     setError(null);

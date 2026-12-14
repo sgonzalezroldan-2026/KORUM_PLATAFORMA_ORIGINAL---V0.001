@@ -6,7 +6,7 @@ import { renewOrganizationQuotas } from '@/core/finance/quota-renewal';
 import { bracketConfigFor } from '@/core/finance/tco.service';
 import { effectiveGatewayRates, ORGANIZATION_GATEWAY_SELECT } from '@/core/finance/gateway-rates';
 import { TICKETING_CATEGORY, type StudioVertical } from '@/core/studio/studio-draft';
-import { isForProfitSchool } from '@/core/ticketing/voucher-rules';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { effectiveGoalCapCents } from '@/core/studio/goal-cap';
 import type { StudioCategory, StudioContext } from '@/core/studio/studio-board';
 import type { TariffRates } from '@/core/studio/tariff-terms';

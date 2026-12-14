@@ -4,8 +4,8 @@ import type { Keyring } from '@/core/security/crypto';
 import { normalizeTaxId, validateTaxId } from '@/core/tax/tax-id';
 import { openInvoiceRecipientTaxId } from '@/core/tax/tax-id-vault';
 import { inTransaction, type Db } from '@/lib/db';
-import { appendToChain, recordOfInvoice, type InvoiceRecipient } from './invoice-chain';
-import { computeVerifactuHash } from '@/core/tax/verifactu/huella';
+import { appendToChain, type InvoiceRecipient } from './invoice-chain';
+import { computeVerifactuHash, recordOfInvoice } from '@/core/tax/verifactu/huella';
 import { raiseRecordIssue } from './verifactu/verifactu-alerts';
 
 /**

@@ -1,13 +1,13 @@
 import { dataHmac } from '@/core/security/crypto';
-import { imageRemovalDeadline, korumImageRemovalDeadline } from '@/core/support/support-text';
 import { canReport, followUpSchema, planFollowUp, reportSchema, type FollowUpRejection } from '@/core/support/support-thread-rules';
-import { notifySigners, notifySuperadmins } from '@/core/jobs/notify';
+import { notifySignersQueued } from '@/core/jobs/notify';
 import { resolveAlert } from '@/core/jobs/ops-alerts';
 import { inTransaction, type Db } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { releaseAttempt, reserveAttempt } from '@/lib/rate-limit';
 import { SUPPORT_FOLLOW_UP_RULE } from '@/lib/rate-limit-rules';
 import { writeAudit } from '@/services/audit/audit.service';
+import { ownedBy, queueImageRemovalNoticesInTx } from './support-thread';
 
 /**
  * Lo que la familia hace con una consulta ya enviada (Sprint 5.24a, SESIÓN D1): seguir escribiendo (o reabrirla en los 14 días siguientes a resolverse) y denunciar
@@ -38,8 +38,6 @@ const ownerKey = (deps: FollowUpDeps, userId: string) => `${SUPPORT_FOLLOW_UP_RU
 /** Pedir la consulta de otra persona responde igual que una inexistente y deja rastro, sin leer nada de ella. */
 const denyForeignTicket = (tx: Db, userId: string, attempted: string) =>
   writeAudit(tx, { actorType: 'USER', actorUserId: userId, organizationId: null, action: 'tenant.access_denied', targetType: 'SupportTicket', targetId: '-', metadata: { reason: 'NOT_OWN_TICKET', attempted } });
-
-const ownedBy = (user: { id: string; email: string }) => ({ fromOrganization: false, OR: [{ senderUserId: user.id }, { senderUserId: null, senderEmail: user.email }] });
 
 export async function submitFollowUp(deps: FollowUpDeps, userId: string, payload: unknown, now: Date = new Date()): Promise<FollowUpOutcome> {
   const parsed = followUpSchema.safeParse(payload);
@@ -92,14 +90,10 @@ export async function submitFollowUp(deps: FollowUpDeps, userId: string, payload
     if (found.target === 'ORGANIZATION' && found.organizationId && ticket.organization) {
       const batch = `${input.ticketCode}:${message.id}`;
       // Reabrir una petición de retirada vuelve a poner en marcha sus 72 horas: quienes firman reciben el plazo nuevo y KORUM lo sabe al momento, como cuando llegó.
-      const removal = plan.reopened && ticket.topic === 'IMAGE_REMOVAL';
-      const template = removal ? 'support.imageRemoval' : 'support.followUp';
-      const base = { ticketCode: input.ticketCode, organization: ticket.originLabel, orgSlug: ticket.organization.slug };
-      await notifySigners(tx, found.organizationId, template, batch, removal ? { ...base, deadline: imageRemovalDeadline(now).toISOString() } : { ...base, reopened: plan.reopened });
-      outboxIds = (await tx.outboxMessage.findMany({ where: { templateKey: template, idempotencyKey: { startsWith: `${template}:${batch}:` } }, select: { id: true } })).map((row) => row.id);
-      if (removal) {
-        outboxIds.push(...(await notifySuperadmins(tx, 'support.imageRemovalKorum', batch, { ticketCode: input.ticketCode, organization: ticket.originLabel, deadline: imageRemovalDeadline(now).toISOString(), removeBy: korumImageRemovalDeadline(now).toISOString() })));
-      }
+      outboxIds =
+        plan.reopened && ticket.topic === 'IMAGE_REMOVAL'
+          ? await queueImageRemovalNoticesInTx(tx, { organizationId: found.organizationId, organizationName: ticket.originLabel, orgSlug: ticket.organization.slug, ticketCode: input.ticketCode, batch, now })
+          : await notifySignersQueued(tx, found.organizationId, 'support.followUp', batch, { ticketCode: input.ticketCode, organization: ticket.originLabel, orgSlug: ticket.organization.slug, reopened: plan.reopened });
     }
     return { status: 'SENT', outboxIds, reopened: plan.reopened, target: found.target };
   });

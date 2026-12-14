@@ -22,7 +22,7 @@ import { loadPricingHealth, type PricingHealthView } from '@/services/admin/pric
 import type { BiFilters } from '@/core/finance/bi-summary';
 import { authorizeConsoleSession, requeueTemplateOf, resolvableIdOf } from '@/services/admin/console-alerts.service';
 import { loadConsoleSupport, type ConsoleSupportView } from '@/services/admin/console-support.service';
-import { openImageRemovalWhere } from '@/core/support/support-thread-rules';
+import { openImageRemovalWhere, pendingReportWhere } from '@/core/support/support-thread-rules';
 import { loadConsoleModeration, type ConsoleModerationView } from '@/services/admin/support-moderation.service';
 import { loadExemptCampaigns, type ExemptCampaignRow } from '@/services/admin/exempt-campaigns';
 import { loadExemptPayouts, type ExemptPayoutRow } from '@/services/admin/exempt-payouts';
@@ -416,7 +416,7 @@ export async function getConsoleSettings(db: KorumPrismaClient, actor: SessionAc
 async function countSupportWaiting(db: KorumPrismaClient): Promise<number> {
   const [tickets, reports, removals] = await Promise.all([
     db.supportTicket.count({ where: { target: 'SUPERADMIN', status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
-    db.supportMessage.count({ where: { reportedAt: { not: null }, reportResolvedAt: null, body: { not: '' } } }),
+    db.supportMessage.count({ where: pendingReportWhere() }),
     db.supportTicket.count({ where: openImageRemovalWhere() })
   ]);
   return tickets + reports + removals;

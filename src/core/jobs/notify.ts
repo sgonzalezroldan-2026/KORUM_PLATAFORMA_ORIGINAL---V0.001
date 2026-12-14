@@ -28,6 +28,16 @@ export async function notifySigners(db: Db, organizationId: string, templateKey:
 }
 
 /**
+ * Como `notifySigners`, pero devuelve los identificadores de los avisos de ese motivo para enviarlos al momento (Sprint 5.24a). Los busca por el prefijo de su clave,
+ * así que también encuentra los que ya estaban en la bandeja con la misma clave.
+ */
+export async function notifySignersQueued(db: Db, organizationId: string, templateKey: string, subjectKey: string, payload: Prisma.InputJsonObject): Promise<number[]> {
+  await notifySigners(db, organizationId, templateKey, subjectKey, payload);
+  const queued = await db.outboxMessage.findMany({ where: { templateKey, idempotencyKey: { startsWith: `${templateKey}:${subjectKey}:` } }, select: { id: true } });
+  return queued.map((row) => row.id);
+}
+
+/**
  * Aviso a las personas de KORUM (Super-Admin), en la misma transacción del cambio que lo provoca (Sprint 5.24a, `L-008`). Devuelve los identificadores para enviarlos al
  * momento: lo que corre prisa no puede esperar a la tarea diaria.
  */

@@ -318,8 +318,7 @@ export async function describeSecrets(db: Db, keys: readonly string[], fallbacks
   const rows = await db.platformSecret.findMany({ where: { key: { in: valid } }, select: { key: true, hint: true, updatedAt: true } });
   return valid.map((key) => {
     const row = rows.find((candidate) => candidate.key === key);
-    const envName = secretDefinition(key).envFallback;
-    const usesEnvFallback = !row && Boolean(envName && secretFromEnv(secretDefinition(key), fallbacks));
+    const usesEnvFallback = !row && secretFromEnv(secretDefinition(key), fallbacks) !== undefined;
     return { key, configured: Boolean(row) || usesEnvFallback, hint: row?.hint ?? null, usesEnvFallback, updatedAt: row?.updatedAt ?? null };
   });
 }

@@ -210,7 +210,7 @@ describe('Sprint 4.2c · documentos del titular en el panel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar el domicilio fiscal' }));
     expect(await screen.findByText(/Escribid la calle y el número \(al menos 5 caracteres\)/)).toBeInTheDocument();
     expect(field).toHaveAttribute('aria-invalid', 'true');
-    expect(field).toHaveFocus();
+    await waitFor(() => expect(field).toHaveFocus());
     await userEvent.clear(field);
     await userEvent.type(field, 'Web www.estafa.example');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar el domicilio fiscal' }));
@@ -221,8 +221,9 @@ describe('Sprint 4.2c · documentos del titular en el panel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar el domicilio fiscal' }));
     await waitFor(() => expect(actions.saveFiscalAddressAction).toHaveBeenCalledWith('colegio-sol', { fiscalAddress: '  Carrer de la Concòrdia,   12 ' }));
     await waitFor(() => expect(screen.getByTestId('approvals-notice')).toHaveTextContent('Domicilio fiscal guardado.'));
-    expect(refresh).toHaveBeenCalled();
-  });
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    // Escribe mucho texto tecla a tecla: con la máquina cargada pasa de los 5 s por defecto (N147, como N69).
+  }, 20_000);
 
   it('un rechazo del servidor se dice junto al campo; sin permiso (Super-Admin) el domicilio se ve en solo lectura', async () => {
     actions.saveFiscalAddressAction.mockResolvedValue({ status: 'ERROR', reason: 'INVALID', fields: ['fiscalAddress'] });

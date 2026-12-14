@@ -1,6 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { ModerationSponsorView } from '@/services/panel/sponsor-moderation-data';
 
 /**
@@ -11,7 +12,7 @@ import type { ModerationSponsorView } from '@/services/panel/sponsor-moderation-
 export function SponsorDeadlineNotes({ sponsor }: { sponsor: ModerationSponsorView }) {
   const t = useTranslations('panel.sponsors.deadline');
   const format = useFormatter();
-  const at = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
+  const at = (iso: string) => format.dateTime(new Date(iso), MADRID_DATE_TIME);
   return (
     <>
       {sponsor.needsDecision && sponsor.decisionDeadline ? (

@@ -1,5 +1,5 @@
 import { CHAIN_GENESIS, sealRow, verifyRow, type AuditChainProblem, type AuditChainRow } from '@/core/audit/audit-chain';
-import { AUDIT_CHAIN_LOCK, withAuditChainLock } from '@/core/audit/audit-chain-lock';
+import { withAuditChainLock } from '@/core/audit/audit-chain-lock';
 import { mergeRanges, subtractRanges, type SeqRanges } from '@/core/audit/seq-ranges';
 import { raiseAlert, resolveAlert } from '@/core/jobs/ops-alerts';
 import { dataHmac, safeEqual } from '@/core/security/data-hmac';
@@ -29,7 +29,6 @@ import { logServerError, logServerNotice } from '@/lib/server-log';
  * mayor) tenga siempre su tiempo.
  */
 
-export { AUDIT_CHAIN_LOCK };
 /** Hasta dónde llegó la última comprobación (número de la cadena): la siguiente sigue desde ahí y, al llegar al final, vuelve a empezar. */
 export const VERIFY_CURSOR_KEY = 'audit.chainVerifiedThrough';
 /** Los números de la cadena ya avisados como rotos: no se vuelven a avisar. */

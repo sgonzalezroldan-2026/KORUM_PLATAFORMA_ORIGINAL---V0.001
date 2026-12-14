@@ -7,6 +7,7 @@ import { Model182FormatError } from '@/core/tax/model182-format';
 import { CONTACT_NAME_MAX_LENGTH, CONTACT_NAME_MIN_LENGTH, isDeclarationNumber } from '@/core/tax/model182-number';
 import { exportModel182, Model182BusyError, Model182NotAllowedError } from '@/core/tax/model182.service';
 import { getSessionActor } from '@/lib/auth/session';
+import { noStoreJson as json } from '@/lib/http/private-response';
 import { isSameOrigin } from '@/lib/http/same-origin';
 import { getPrisma } from '@/lib/prisma';
 import { findClosedOrganizationIdBySlug, findOrganizationIdBySlug } from '@/repositories/organization.repository';
@@ -34,8 +35,6 @@ const input = z.object({
   previousDeclarationNumber: z.string().trim().max(20).optional(),
   declarationNumber: z.string().trim().max(20).optional()
 });
-
-const json = (body: Record<string, unknown>, status: number) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export async function POST(request: Request) {
   const actor = await getSessionActor();

@@ -14,7 +14,8 @@ import type { AccountOverview } from '@/repositories/account.repository';
  */
 
 /** El año de cada fila en la hora de España. */
-const yearOf = (date: Date) => new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Europe/Madrid' }).format(date);
+const YEAR_FORMAT = new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Europe/Madrid' });
+const yearOf = (date: Date) => YEAR_FORMAT.format(date);
 
 const sectionClass = 'korum-trust-vault flex scroll-mt-4 flex-col gap-4 p-5';
 const headingClass = 'font-corp text-2xl font-extrabold text-varsity-navy';

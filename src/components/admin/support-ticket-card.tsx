@@ -18,6 +18,7 @@ import type { ConsoleTicket } from '@/services/admin/console-support.service';
 import { FIELD, OUTLINE, PRIMARY } from './entity-action';
 import { ReauthLink } from './reauth-link';
 import { focusLater } from './rules-action';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
 const STATUS_STYLE = { OPEN: 'bg-amber-100 text-amber-950', IN_PROGRESS: 'bg-sky-100 text-sky-950', RESOLVED: 'bg-emerald-100 text-emerald-950' } as const;
@@ -43,7 +44,7 @@ export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
   const [failed, setFailed] = useState(false);
   const confirmTitle = useRef<HTMLParagraphElement>(null);
   const id = useId();
-  const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
+  const date = (iso: string) => format.dateTime(new Date(iso), MADRID_DATE_TIME);
   const answers = ticket.messages.filter((message) => message.author === 'ANSWERER').length;
   const hasReply = answers > 0;
   const canReply = answers < (ticket.fromOrganization ? 1 : THREAD_MESSAGES_PER_SIDE);

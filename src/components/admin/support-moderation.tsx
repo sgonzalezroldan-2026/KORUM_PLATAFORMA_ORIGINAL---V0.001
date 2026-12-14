@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { closeImageRequestAction, moderateSupportReplyAction, type ModerationActionResult } from '@/app/[locale]/(superadmin)/admin/soporte/actions';
 import { useToast } from '@/components/ui/toast-provider';
 import { Link, useRouter } from '@/i18n/navigation';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { ConsoleModerationView, PendingRemoval, ReportedReply } from '@/services/admin/support-moderation.service';
 import { OUTLINE, PRIMARY } from './entity-action';
 import { focusLater } from './rules-action';
@@ -20,7 +21,7 @@ export function SupportModeration({ view }: { view: ConsoleModerationView }) {
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<{ key: string; text: string } | null>(null);
-  const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
+  const date = (iso: string) => format.dateTime(new Date(iso), MADRID_DATE_TIME);
 
   const run = (key: string, action: () => Promise<ModerationActionResult>, done: string, focus: string) => {
     startTransition(async () => {

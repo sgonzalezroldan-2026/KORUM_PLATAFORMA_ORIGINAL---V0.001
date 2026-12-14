@@ -1,7 +1,6 @@
 import { useFormatter, useTranslations } from 'next-intl';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { Org360View } from '@/services/admin/org-360-data';
-
-const DATE = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 
 /**
  * Quién firma por la entidad y cómo, **solo para consultarlo** (Sprint 5.2). Decisión del promotor del 2026-11-12: el Super-Admin no gestiona ni confirma a las
@@ -35,7 +34,7 @@ export function OrgSeats({ seats, handover, signatureMode }: { seats: Org360View
       {handover ? (
         <p className={`rounded-xl p-3 ${handover.expired ? 'bg-red-50 text-red-950' : 'bg-amber-50 text-amber-950'}`} data-testid="handover-state" data-expired={handover.expired}>
           <strong>{t(handover.expired ? 'handover.EXPIRED' : 'handover.INVITED', { role: t(`role.${handover.role}`) })}</strong>{' '}
-          {handover.expired ? t('handoverExpired', { date: format.dateTime(new Date(handover.expiresAt), DATE) }) : t('handoverUntil', { date: format.dateTime(new Date(handover.expiresAt), DATE) })}
+          {handover.expired ? t('handoverExpired', { date: format.dateTime(new Date(handover.expiresAt), MADRID_DATE_TIME) }) : t('handoverUntil', { date: format.dateTime(new Date(handover.expiresAt), MADRID_DATE_TIME) })}
         </p>
       ) : (
         <p className="text-sm text-ink-soft">{t('noHandover')}</p>

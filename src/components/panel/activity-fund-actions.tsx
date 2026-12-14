@@ -17,6 +17,7 @@ import { CurrencyText } from '@/components/ui/currency-text';
 import { FUND_PURPOSE_MAX, FUND_PURPOSE_MIN } from '@/core/sponsors/activity-fund-rules';
 import type { ActivityFundView } from '@/services/panel/activity-fund-data';
 import { useApprovalsNotice } from './approvals-notice';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
 /**
@@ -85,13 +86,7 @@ export function ActivityFundRequestForm({ orgSlug, availableCents, closesByDebt 
           result.closedByDebt
             ? t('requestedClosedByDebt', { debt: money(result.debtCollectedCents ?? 0) })
             : result.expiresAt
-              ? t('requested', {
-                  date: format.dateTime(new Date(result.expiresAt), {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                    timeZone: 'Europe/Madrid'
-                  })
-                })
+              ? t('requested', { date: format.dateTime(new Date(result.expiresAt), MADRID_DATE_TIME) })
               : t('requestedNoLink')
         )
     );
@@ -153,12 +148,7 @@ export function ActivityFundPending({ orgSlug, payout, canAct }: { orgSlug: stri
   };
   const { error, pending, run } = useFundAction();
   const money = useMoney();
-  const date = (iso: string) =>
-    format.dateTime(new Date(iso), {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: 'Europe/Madrid'
-    });
+  const date = (iso: string) => format.dateTime(new Date(iso), MADRID_DATE_TIME);
 
   return (
     <section aria-labelledby="fund-pending" className="korum-trust-vault flex flex-col gap-3 rounded-2xl border-2 border-varsity-navy bg-white p-5" data-testid="fund-pending">

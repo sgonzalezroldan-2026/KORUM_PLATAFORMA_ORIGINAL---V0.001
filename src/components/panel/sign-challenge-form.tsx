@@ -10,6 +10,7 @@ import { SignChallengeResult } from './sign-challenge-result';
 import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 
 /**
  * Firma en 1 clic desde el móvil (Sprint 4.2a, heredado del 2.6). El enlace del email lleva el token en el fragmento (`#t=…`): aquí se lee, se
@@ -253,7 +254,7 @@ export function SignChallengeForm({ orgSlug, session, nextPath }: { orgSlug: str
               <p className="text-sm text-ink-soft" data-testid="sign-payout-requested">
                 {t('payoutRequestedBy', {
                   name: preview.payout.requestedBy.name,
-                  date: format.dateTime(new Date(preview.payout.requestedBy.at), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' })
+                  date: format.dateTime(new Date(preview.payout.requestedBy.at), MADRID_DATE_TIME)
                 })}
               </p>
             ) : null}
@@ -279,13 +280,7 @@ export function SignChallengeForm({ orgSlug, session, nextPath }: { orgSlug: str
           </>
         )}
         <p className="text-sm text-ink-soft">
-          {t('expires', {
-            date: format.dateTime(new Date(preview.expiresAt), {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-              timeZone: 'Europe/Madrid'
-            })
-          })}
+          {t('expires', { date: format.dateTime(new Date(preview.expiresAt), MADRID_DATE_TIME) })}
         </p>
       </section>
       <CodeField label={t('otpLabel')} hint={t('otpHint')} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} />

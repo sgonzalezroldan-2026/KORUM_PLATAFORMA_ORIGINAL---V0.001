@@ -8,6 +8,7 @@ import { LEGAL_DOCUMENTS, LEGAL_LOCALES, legalKeyOf, legalToday, nextLegalVersio
 import { Link } from '@/i18n/navigation';
 import type { LegalArchiveRow, LegalOverviewRow, LegalSelected, SettingFieldView } from '@/services/admin/platform-settings-view';
 import { IMPORTANT_CHANGE_DOCUMENT, legalPathOf, NOTICE_DOCUMENTS, URGENT_DOCUMENT } from '@/core/legal/legal-catalog';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import { FIELD, fieldErrorId, fieldId, OUTLINE, PRIMARY, SaveBar, SectionForm, SettingsOutcome, useFieldError, useSettingsAction, useUnsaved } from './settings-kit';
 
@@ -380,7 +381,7 @@ function LegalEditor({ selected, suggestedVersion }: { selected: LegalSelected; 
 function LegalArchive({ selected, archive }: { selected: LegalSelected; archive: LegalArchiveRow[] }) {
   const t = useTranslations('admin.settings.legal');
   const locale = useLocale();
-  const date = (value: Date) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' }).format(value);
+  const date = (value: Date) => new Intl.DateTimeFormat(locale, MADRID_DATE_TIME).format(value);
   const path = legalPathOf(selected.document);
   return (
     <section aria-labelledby="legal-archive-title" className="flex flex-col gap-2 rounded-xl bg-varsity-navy/5 p-3 text-sm" data-testid="legal-archive">

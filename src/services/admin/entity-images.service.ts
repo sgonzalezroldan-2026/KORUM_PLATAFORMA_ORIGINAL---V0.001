@@ -1,4 +1,4 @@
-import { notifySigners } from '@/core/jobs/notify';
+import { notifySignersQueued } from '@/core/jobs/notify';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import { IMAGE_KINDS, IMAGE_REMOVAL_REASONS, type ImageKind } from '@/core/support/support-text';
 import { z } from 'zod';
@@ -91,9 +91,8 @@ export async function removeImageByKorum(db: KorumPrismaClient, storage: () => S
     const file = await tx.fileAsset.update({ where: { id: fileId }, data: { deletedAt: now }, select: { bucket: true, objectKey: true } });
     await writeAudit(tx, { ...auditWho(actor, meta), organizationId, action: 'organization.image_removed_by_korum', targetType: 'Organization', targetId: organizationId, metadata: { kind, refId, fileId, reason } });
     const batch = `${fileId}`;
-    await notifySigners(tx, organizationId, 'image.removedByKorum', batch, { orgSlug: organization.slug, image: kind, ...(name ? { name: name.slice(0, 200) } : {}), reason });
-    const queued = await tx.outboxMessage.findMany({ where: { templateKey: 'image.removedByKorum', idempotencyKey: { startsWith: `image.removedByKorum:${batch}:` } }, select: { id: true } });
-    return { orgSlug: organization.slug, file, outboxIds: queued.map((row) => row.id) };
+    const outboxIds = await notifySignersQueued(tx, organizationId, 'image.removedByKorum', batch, { orgSlug: organization.slug, image: kind, ...(name ? { name: name.slice(0, 200) } : {}), reason });
+    return { orgSlug: organization.slug, file, outboxIds };
   });
   if (!done) return { status: 'NOT_FOUND' };
   try {

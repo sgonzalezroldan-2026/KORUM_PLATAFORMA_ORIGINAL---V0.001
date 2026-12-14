@@ -1,4 +1,6 @@
+import { notifySignersQueued, notifySuperadmins } from '@/core/jobs/notify';
 import { planTicketAnswer, type AnswerRejection, type InboxStatus, type InboxTargetStatus } from '@/core/support/support-inbox-rules';
+import { imageRemovalDeadline, korumImageRemovalDeadline } from '@/core/support/support-text';
 import type { Prisma } from '@/generated/prisma/client';
 import { isLocale, routing } from '@/i18n/routing';
 import type { Db } from '@/lib/db';
@@ -7,6 +9,12 @@ import type { Db } from '@/lib/db';
  * Cómo contesta quien contesta (Sprint 5.24a): la comparten la bandeja del centro y la de KORUM; quién puede entrar lo decide cada una. La lectura de la
  * conversación está en `support-thread.repository`.
  */
+
+/**
+ * Las consultas de una persona: por su autora y, en las anteriores al 5.10b sin autora guardada, por su email. Las que escribió en nombre de su entidad
+ * (`fromOrganization`) son de la entidad. Lo comparten la lista de *Mi cuenta* y lo que la persona escribe o denuncia, para que nunca difieran.
+ */
+export const ownedBy = (user: { id: string; email: string }) => ({ fromOrganization: false, OR: [{ senderUserId: user.id }, { senderUserId: null, senderEmail: user.email }] });
 
 export type AnswerInTxResult = { ok: true; nextStatus: InboxStatus; messageId: number | null } | { ok: false; reason: AnswerRejection };
 
@@ -46,6 +54,20 @@ export async function queueReplyNoticeInTx(
     idempotencyKey: `support.replied:${input.ticketCode}:${input.messageId}`,
     payload: { ticketCode: input.ticketCode, organization: input.organizationName, ...(input.panelOrgSlug ? { panelOrgSlug: input.panelOrgSlug } : {}) }
   });
+}
+
+/**
+ * Una petición de retirar una imagen (`L-008`), al llegar o al reabrirse, pone en marcha sus 72 horas: avisa a quienes firman con el plazo y a KORUM con hasta cuándo
+ * retirarla. Devuelve los identificadores para enviarlos al momento, primero los de quienes firman.
+ */
+export async function queueImageRemovalNoticesInTx(
+  tx: Db,
+  input: { organizationId: string; organizationName: string; orgSlug: string; ticketCode: string; batch: string; now: Date }
+): Promise<number[]> {
+  const deadline = imageRemovalDeadline(input.now).toISOString();
+  const ids = await notifySignersQueued(tx, input.organizationId, 'support.imageRemoval', input.batch, { ticketCode: input.ticketCode, organization: input.organizationName, orgSlug: input.orgSlug, deadline });
+  ids.push(...(await notifySuperadmins(tx, 'support.imageRemovalKorum', input.batch, { ticketCode: input.ticketCode, organization: input.organizationName, deadline, removeBy: korumImageRemovalDeadline(input.now).toISOString() })));
+  return ids;
 }
 
 /** Un email a quien escribió una consulta, en su idioma, si sigue teniendo dirección y cuenta. */

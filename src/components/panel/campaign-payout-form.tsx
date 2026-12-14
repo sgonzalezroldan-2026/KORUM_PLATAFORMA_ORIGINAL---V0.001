@@ -6,6 +6,7 @@ import { useId, useRef, useState, useTransition } from 'react';
 import { requestPayoutAction, type PayoutActionResult } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/liquidaciones/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
 import { uploadDirect } from '@/lib/direct-upload-client';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { ReadyInitiativeView } from '@/services/panel/campaign-payouts-data';
 import { useApprovalsNotice } from './approvals-notice';
 
@@ -115,7 +116,7 @@ export function CampaignPayoutForm({ orgSlug, initiative, beneficiaryName, organ
       (result) => {
         // Pedida: si se vuelve a cambiar, la casilla se marca otra vez.
         setConfirmed(false);
-        announce(t(result.updated ? 'updated' : 'requested', { date: result.expiresAt ? format.dateTime(new Date(result.expiresAt), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' }) : '' }));
+        announce(t(result.updated ? 'updated' : 'requested', { date: result.expiresAt ? format.dateTime(new Date(result.expiresAt), MADRID_DATE_TIME) : '' }));
       }
     );
   }

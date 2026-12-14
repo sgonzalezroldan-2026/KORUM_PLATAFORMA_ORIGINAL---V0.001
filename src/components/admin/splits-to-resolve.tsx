@@ -11,6 +11,7 @@ import type { SplitToResolve } from '@/services/admin/payout-review.service';
 import { FIELD, OUTLINE, PRIMARY } from './entity-action';
 import { ReauthLink } from './reauth-link';
 import { focusLater } from './rules-action';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 
 /**
@@ -97,7 +98,7 @@ function SplitRow({ split }: { split: SplitToResolve }) {
         </div>
         <div>
           <dt className="text-ink-soft">{t('sentAt')}</dt>
-          <dd className="font-bold">{split.sentAt ? format.dateTime(new Date(split.sentAt), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' }) : t('unknown')}</dd>
+          <dd className="font-bold">{split.sentAt ? format.dateTime(new Date(split.sentAt), MADRID_DATE_TIME) : t('unknown')}</dd>
         </div>
       </dl>
       <form onSubmit={submit} className="flex flex-col gap-2">

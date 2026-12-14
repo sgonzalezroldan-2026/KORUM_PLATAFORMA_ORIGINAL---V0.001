@@ -9,6 +9,7 @@ import { FormAlert } from '@/components/auth/auth-ui';
 import { CHAT_MESSAGE_MAX } from '@/core/support/support-text';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import type { MyProposalView } from '@/services/ideas/my-ideas-data';
 import { RefreshOnReturn } from '@/components/ui/refresh-on-return';
@@ -105,7 +106,7 @@ export function IdeaChat({ proposal }: { proposal: MyProposalView }) {
             <li key={message.id} className={clsx('flex max-w-[92%] flex-col gap-0.5 rounded-xl border px-3 py-2', message.role === 'FAMILY' ? 'self-end border-varsity-navy/30 bg-varsity-ivory' : 'self-start border-stone-200 bg-stone-50')}>
               <span className="text-xs font-extrabold text-varsity-navy">
                 {message.role === 'FAMILY' ? t('fromYou', { alias: message.label }) : message.role === 'SYSTEM' ? t('fromKorum') : message.label}
-                <span className="font-semibold text-ink-soft">{` · ${format.dateTime(new Date(message.createdAt), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' })}`}</span>
+                <span className="font-semibold text-ink-soft">{` · ${format.dateTime(new Date(message.createdAt), MADRID_DATE_TIME)}`}</span>
               </span>
               <span className="whitespace-pre-line wrap-break-word">{message.body}</span>
             </li>

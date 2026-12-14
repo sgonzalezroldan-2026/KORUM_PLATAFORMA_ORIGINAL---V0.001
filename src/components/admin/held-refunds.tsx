@@ -3,10 +3,9 @@ import { CurrencyText } from '@/components/ui/currency-text';
 import { PLEDGE_FEE_REASON } from '@/core/finance/partial-refund-review-rules';
 import type { Locale } from '@/i18n/routing';
 import { dossierHref } from '@/lib/dossier/dossier-picker-result';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import type { HeldRefundView } from '@/services/admin/held-refunds.service';
 import { HeldRefundReview } from './held-refund-review';
-
-const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 
 /**
  * Devoluciones parciales retenidas (Sprint 5.19c, N27): lo no gastado de unos vales o la gestión de Mi Hucha que no se ha enviado porque a su cobro le llegó un
@@ -57,7 +56,7 @@ export async function HeldRefunds({ items, locale }: { items: HeldRefundView[]; 
               </div>
               <div>
                 <dt className="font-bold text-varsity-navy">{t('fields.approvedAt')}</dt>
-                <dd>{format.dateTime(new Date(item.createdAt), TIME)}</dd>
+                <dd>{format.dateTime(new Date(item.createdAt), MADRID_DATE_TIME)}</dd>
               </div>
               <div>
                 <dt className="font-bold text-varsity-navy">{t('fields.order')}</dt>
@@ -85,7 +84,7 @@ export async function HeldRefunds({ items, locale }: { items: HeldRefundView[]; 
                           <CurrencyText cents={notice.amountCents} className="font-corp tabular-nums" />
                         </>
                       ) : null}
-                      {` · ${format.dateTime(new Date(notice.receivedAt), TIME)}`}
+                      {` · ${format.dateTime(new Date(notice.receivedAt), MADRID_DATE_TIME)}`}
                       {notice.matches ? null : <span className="font-semibold text-amber-950">{` · ${t('notices.unmatched')}`}</span>}
                     </li>
                   ))}

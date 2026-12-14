@@ -10,6 +10,7 @@ import { CHARGEBACK_EXPLANATION_MIN, explanationProblem } from '@/core/finance/c
 import { formatCents } from '@/core/finance/money';
 import { Link, useRouter } from '@/i18n/navigation';
 import { isLocale, type Locale } from '@/i18n/routing';
+import { MADRID_DATE_TIME } from '@/lib/madrid-date-time';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 import type { ReviewRequestView } from '@/services/admin/chargeback-review-requests';
 import { ActionResultNotice } from './action-result-notice';
@@ -17,7 +18,6 @@ import { ExplanationField } from './explanation-field';
 
 /** Motivos que recargar no arregla: lo escrito, una cuenta sin verificar (se verifica en la ficha de la entidad) o un caso que no se puede revisar. */
 const NOT_FIXED_BY_RELOAD: ReadonlySet<string> = new Set(['INVALID', 'ACCOUNT_NOT_VERIFIED', 'ENTITY_CLOSED', 'NOT_CLAIMED', 'REQUEST_LATE']);
-const TIME = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' } as const;
 const DAY = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
 
 /**
@@ -166,7 +166,7 @@ export function ChargebackReviewForm({
             <span className="flex flex-col">
               <span className="font-semibold wrap-anywhere">{`${request.ticketCode} · ${request.subject}`}</span>
               <span className="text-sm text-ink-soft">
-                {format.dateTime(new Date(request.sentAt), TIME)}
+                {format.dateTime(new Date(request.sentAt), MADRID_DATE_TIME)}
                 {request.attachments > 0 ? ` · ${t('requestAttachments', { count: request.attachments })}` : ''}
               </span>
             </span>

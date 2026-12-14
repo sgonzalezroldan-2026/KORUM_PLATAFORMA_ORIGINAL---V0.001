@@ -186,7 +186,6 @@ export async function exportModel182(db: KorumPrismaClient, keyring: Keyring, ac
     async (tx) => {
       await lockOrganizationRow(tx, organizationId);
       const { declared, excluded, unresolved, returned, disputed } = await collectDonors(tx, keyring, organizationId, fiscalYear);
-      const filings = await loadFilings(tx, organizationId, fiscalYear);
       // Ni los ya generados ni los que otra declaración citó como anterior (una presentada fuera de KORUM), de cualquier ejercicio de la entidad: un número
       // escrito a mano puede llevar el año de otro ejercicio, y un justificante nunca se repite.
       const numbers = await tx.model182Filing.findMany({ where: { organizationId }, select: { declarationNumber: true, previousDeclarationNumber: true } });
@@ -198,6 +197,7 @@ export async function exportModel182(db: KorumPrismaClient, keyring: Keyring, ac
 
       let records = declared;
       if (kind === 'COMPLEMENTARY') {
+        const filings = await loadFilings(tx, organizationId, fiscalYear);
         const missing = new Set(complementaryDonors(new Map(declared.map((donor) => [donor.hmac, donor.record.amountCents])), declaredThrough(filings, request.previousDeclarationNumber ?? '')));
         records = declared.filter((donor) => missing.has(donor.hmac));
       }
