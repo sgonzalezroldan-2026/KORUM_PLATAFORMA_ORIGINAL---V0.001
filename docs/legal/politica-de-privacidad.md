@@ -1,6 +1,6 @@
 # Política de privacidad
 
-> **Documento:** `privacidad` · **Versión:** 2026-12-14 · **Estado:** VALIDADO por el promotor (2026-11-18; las condiciones aceptadas de los §3.3, §3.9 y §8, el 2026-11-21, Sprint 5.10a; el cambio de email desde *Mi cuenta* del §10, el 2026-11-21, decisión 91, Sprint 5.10b; sin el proveedor de facturación del §6, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23: no es un cambio importante, quita un destinatario; lo que KORUM lee al pedir retirar una imagen o denunciar una respuesta, del §3.5, con su base legal, el 2026-12-14, Sprint 5.24a) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `privacidad` · **Versión:** 2026-12-14.1 · **Estado:** VALIDADO por el promotor (2026-11-18; las condiciones aceptadas de los §3.3, §3.9 y §8, el 2026-11-21, Sprint 5.10a; el cambio de email desde *Mi cuenta* del §10, el 2026-11-21, decisión 91, Sprint 5.10b; sin el proveedor de facturación del §6, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23: no es un cambio importante, quita un destinatario; lo que KORUM lee al pedir retirar una imagen o denunciar una respuesta, del §3.5, con su base legal, y el plazo de las consultas y de una petición de retirada sin resolver, de los §8 y §9, el 2026-12-14, Sprint 5.24a) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** todas las personas que usan KORUM: familias, socios, comercios, firmantes de entidades y voluntarios.
 > **Se publica en:** `/privacidad` (Sprint 5.10a). Los plazos de conservación se resumen aquí; la tabla completa, que manda, es [tabla-de-plazos.md](tabla-de-plazos.md) (documento interno). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -179,7 +179,7 @@ Tus datos se alojan en la Unión Europea. Algunos de los proveedores anteriores 
 | Datos fiscales de quien pide certificado (NIF, nombre, provincia) | 6 años desde el cierre del ejercicio de la donación |
 | Cuenta sin actividad | 3 años; te avisamos y, si no vuelves en 30 días, se suprime |
 | Firmas de ideas y mensajes sobre una idea | Mientras dure la idea y 1 año más |
-| Consultas de soporte | 2 años desde que se resuelven |
+| Consultas de soporte, incluidas las de retirar una imagen | 2 años desde la última vez que se resuelven; durante los primeros 14 días puedes reabrirlas (salvo las de corregir datos o si ya has enviado tus 5 mensajes) |
 | Cookie de dispositivo del buzón de ideas | 13 meses |
 | Códigos creados a partir de la conexión | 12 meses |
 | Código que identifica tu navegador, si lo aceptaste | Hasta 12 meses después de la última vez que usas ese dispositivo en el buzón de ideas, o hasta que retires tu permiso |
@@ -201,6 +201,7 @@ Tus datos se alojan en la Unión Europea. Algunos de los proveedores anteriores 
 ## 9. Qué pasa si suprimes tu cuenta
 
 - Borramos tu nombre, tu email, tus sesiones, tus llaves de acceso y tus tarjetas guardadas, y quitamos tu email de tus compras, entradas, firmas, ideas y consultas.
+- Si suprimes tu cuenta con una petición de retirar una imagen sin resolver, la conservamos sin tu email hasta que se resuelva; entonces borramos sus textos.
 - Se conservan, sin nada que te identifique, los importes y las fechas de tus aportaciones, porque la contabilidad no se puede borrar.
 - Si diste tu NIF para un certificado fiscal, KORUM conserva por cuenta de la entidad ese NIF, tu nombre y tu provincia hasta que pasen 6 años desde el cierre del ejercicio, que es el plazo que aplicamos a los datos contables y fiscales.
 - Queda un código seudónimo, que por sí solo no dice quién eres, únicamente para que la misma idea no se pueda firmar dos veces.

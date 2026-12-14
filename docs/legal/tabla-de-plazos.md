@@ -180,7 +180,7 @@ Los datos de un comercio que es una sociedad no son datos personales. Sí lo son
 | Dato | Responde | Plazo | Después | Estado |
 | :--- | :--- | :--- | :--- | :--- |
 | Logotipo, portada, imagen de campaña, fotos de antes y después y logotipo de un comercio | Entidad | Mientras la entidad las tenga publicadas | Al retirarlas dejan de mostrarse y el fichero se borra del almacén; si el borrado falla, la limpieza diaria lo reintenta. La caché pública dura una hora | Hecho (Sprint 5.24a) |
-| Imagen en la que una familia reconoce a su hijo o a su hija | Entidad | Se retira en 72 horas como máximo desde que lo pide (o desde que reabre la consulta porque sigue publicada) | La retira la entidad y, si no, KORUM desde la ficha de la entidad. KORUM la recibe por email al momento y la ve en la consola desde que llega; si sigue sin resolver, la tarea diaria abre una alerta a partir de las 24 horas. Si quien la pidió suprime su cuenta antes, la petición se conserva sin su email hasta que se resuelve | Hecho (Sprint 5.24a) |
+| Imagen en la que una familia reconoce a su hijo o a su hija | Entidad | Se retira en 72 horas como máximo desde que lo pide (o desde que reabre la consulta porque sigue publicada) | La retira la entidad y, si no, KORUM desde la ficha de la entidad. KORUM la recibe por email al momento y la ve en la consola desde que llega; si sigue sin resolver, la tarea diaria abre una alerta a partir de las 24 horas. Si quien la pidió suprime su cuenta antes, la petición se conserva sin su email hasta que se resuelve y entonces se vacían sus textos | Hecho (Sprint 5.24a) |
 
 Las imágenes se publican sin sus datos ocultos (ni fecha, ni lugar, ni dispositivo).
 
