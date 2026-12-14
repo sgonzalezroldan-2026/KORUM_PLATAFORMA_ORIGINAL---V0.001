@@ -26,7 +26,7 @@ import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TES
  */
 
 const TOUCHED = ['paycomet.merchantCode', 'paycomet.terminalId', 'paycomet.jetId', 'paycomet.serverIp', 'email.provider', 'email.fromAddress', 'email.fromName', 'email.replyTo', 'invoicing.issuerNif', 'invoicing.issuerName', 'invoicing.verifactuSending', 'hucha.mode', 'hucha.walletProvider', 'seo.aiCrawlers', 'seo.verification.google', 'seo.verification.bing', 'platform.company', 'privacy.policyVersion'];
-const TOUCHED_SECRETS = ['paycomet.apiKey', 'paycomet.webhookSecret', 'email.apiKey', 'hucha.walletApiKey', 'invoicing.aeatCertificate', 'invoicing.aeatCertificatePassword', 'seo.indexNowKey'];
+const TOUCHED_SECRETS = ['paycomet.apiKey', 'paycomet.webhookSecret', 'email.apiKey', 'invoicing.aeatCertificate', 'invoicing.aeatCertificatePassword', 'seo.indexNowKey'];
 const MOCK: SettingsRuntime = { paycometMode: 'mock', keyring: TEST_KEYRING, encryptionKeyVersion: 1, previousKeyCount: 0 };
 const REAL: SettingsRuntime = { ...MOCK, paycometMode: 'sandbox' };
 const SECRET_VALUE = 'sk-super-secreta-0123456789-ZZZZ';
@@ -318,34 +318,11 @@ describe('QA-SEC07 · reglas entre ajustes', () => {
     invalidateSettingsCache();
   });
 
-  it('el monedero con saldo exige proveedor, su clave, la confirmación expresa y, para salir, que no haya saldos de familias', async () => {
-    expect((await rejection(save('hucha', { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': '' }))).reason).toBe('WALLET_PROVIDER_REQUIRED');
-    expect((await rejection(save('hucha', { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Mangopay' }))).reason).toBe('WALLET_KEY_REQUIRED');
-    await saveSecretValue(db, await verified(), { key: 'hucha.walletApiKey', value: SECRET_VALUE }, MOCK);
-    expect((await rejection(save('hucha', { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Mangopay' }))).reason).toBe('WALLET_CONFIRMATION_REQUIRED');
+  it('el monedero con saldo ya no existe: ni su modo ni sus claves se pueden guardar (Sprint 5.24b)', async () => {
+    expect((await rejection(save('hucha', { 'hucha.mode': 'REGULATED_WALLET' }))).reason).toBe('INVALID');
+    expect((await rejection(save('hucha', { 'hucha.walletProvider': 'Mangopay' }))).reason).toBe('UNKNOWN');
+    expect((await rejection(saveSecretValue(db, await verified(), { key: 'hucha.walletApiKey', value: SECRET_VALUE }, MOCK))).reason).toBe('INVALID');
     expect(await getSetting(db, 'hucha.mode')).not.toBe('REGULATED_WALLET');
-
-    await save('hucha', { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Mangopay' }, { confirmations: ['walletLegal'] });
-    expect(await getSetting(db, 'hucha.mode')).toBe('REGULATED_WALLET');
-    const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'settings.setting.updated', targetId: 'hucha.mode' }, orderBy: { id: 'desc' } });
-    // La confirmación del proveedor y de la revisión legal queda anotada junto al cambio de modo.
-    expect(audit.metadataJson).toMatchObject({ newSetting: 'REGULATED_WALLET', walletLegalConfirmed: true });
-
-    // Con saldos de familias abiertos tampoco se cambia la entidad que los custodia.
-    const holder = await createUser(db, { walletBalanceCents: 300 });
-    expect((await rejection(save('hucha', { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Otra entidad' }))).fields).toEqual(['hucha.walletProvider']);
-    await db.user.update({ where: { id: holder.id }, data: { walletBalanceCents: 0 } });
-
-    // Con el monedero activo no se quita la clave de la entidad que lo custodia.
-    expect((await rejection(removeSecretValue(db, await verified(), { key: 'hucha.walletApiKey' }, MOCK))).reason).toBe('WALLET_KEY_REQUIRED');
-    expect(await db.platformSecret.count({ where: { key: 'hucha.walletApiKey' } })).toBe(1);
-
-    // Con un saldo de una familia no se puede salir del monedero.
-    const family = await createUser(db, { walletBalanceCents: 1_250 });
-    expect((await rejection(save('hucha', { 'hucha.mode': 'PLEDGE', 'hucha.walletProvider': 'Mangopay' }))).reason).toBe('WALLET_BALANCES_OPEN');
-    await db.user.update({ where: { id: family.id }, data: { walletBalanceCents: 0 } });
-    await save('hucha', { 'hucha.mode': 'PLEDGE', 'hucha.walletProvider': 'Mangopay' });
-    expect(await getSetting(db, 'hucha.mode')).toBe('PLEDGE');
   });
 
   it('un rastreador con un salto de línea (que colaría directivas en robots.txt), con asterisco, repetido o sin nombre válido se rechaza', async () => {

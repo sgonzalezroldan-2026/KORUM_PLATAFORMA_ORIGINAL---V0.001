@@ -17,6 +17,8 @@ export interface AchievementPhotoFormProps {
   thanksMax: number;
   /** La iniciativa ya está cerrada (liquidación hecha): sus fotos ya las ven las familias (Sprint 4.4a). */
   visibleToFamilies: boolean;
+  /** Un colegio con ánimo de lucro no publica campañas: sus textos no las nombran (N150). */
+  forProfitSchool?: boolean;
 }
 
 type Feedback = { tone: 'ok' | 'error'; text: string } | null;
@@ -139,7 +141,7 @@ function RemovePhotos({ orgSlug, initiativeId, hasBefore, hasAfter }: { orgSlug:
   );
 }
 
-export function AchievementPhotoForm({ orgSlug, initiativeId, title, hasBefore, hasAfter, thanksMessage, maxBytes, thanksMax, visibleToFamilies }: AchievementPhotoFormProps) {
+export function AchievementPhotoForm({ orgSlug, initiativeId, title, hasBefore, hasAfter, thanksMessage, maxBytes, thanksMax, visibleToFamilies, forProfitSchool = false }: AchievementPhotoFormProps) {
   const t = useTranslations('panel.achievements');
   const router = useRouter();
   const ids = { slot: useId(), file: useId(), minors: useId(), thanks: useId(), minorsHelp: useId() };
@@ -173,7 +175,7 @@ export function AchievementPhotoForm({ orgSlug, initiativeId, title, hasBefore, 
       const response = await fetch('/api/panel/logros', { method: 'POST', body: data });
       const body = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (response.ok && body.ok) {
-        setFeedback({ tone: 'ok', text: t(intent === 'photo' ? 'photoSaved' : 'thanksSaved') });
+        setFeedback({ tone: 'ok', text: t(intent === 'photo' ? (forProfitSchool ? 'photoSavedSchool' : 'photoSaved') : 'thanksSaved') });
         if (intent === 'photo') form.reset();
         router.refresh();
       } else {

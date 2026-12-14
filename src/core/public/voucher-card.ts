@@ -95,6 +95,8 @@ export function toVoucherCardData(row: InitiativeRow, voucher: VoucherCardData, 
     ticketBuyerCents: voucher.buyerOneCents,
     contributions: row.totalContributions,
     achieved: voucher.capped && voucher.available === 0,
+    // Solo mientras admite pagos, como en las entradas.
+    heldOnly: voucher.capped && voucher.available === 0 && row.ticketsSold < voucher.units && !voucherSaleClosed(row, now) && paymentsOpen(row.closesAt, now),
     // Una venta de vales no tiene una meta que superar (decisión 66): sigue a la venta hasta su cierre.
     surpassed: false,
     closesAtIso: row.closesAt.toISOString(),

@@ -52,7 +52,7 @@ export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
   const statusChoices = (['IN_PROGRESS', 'RESOLVED'] as const).filter((choice) => choice !== ticket.status);
   const writing = reply.trim().length > 0;
   // Solo una consulta de familia se puede reabrir, y no una corrección de datos ni una que ya gastó sus mensajes: no se promete lo que no va a pasar.
-  const reopenNote = ticket.fromOrganization
+  const reopenNote = ticket.fromOrganization || !ticket.canNotify
     ? null
     : ticket.topic === 'RECTIFICATION'
       ? t('reopenNote.rectification')
@@ -201,7 +201,7 @@ export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
                 data-testid="ticket-reply"
               />
               <p id={`${id}-reply-hint`} className="text-sm text-ink-soft">
-                {t('replyHint', { min: REPLY_MIN, max: REPLY_MAX })}
+                {t(ticket.canNotify ? 'replyHint' : 'replyHintNoContact', { min: REPLY_MIN, max: REPLY_MAX })}
               </p>
               {!ticket.canNotify ? <p className="text-sm font-semibold text-amber-950">{t('noContact')}</p> : null}
               {replyWrong ? (

@@ -74,7 +74,8 @@ export function OrgKybReview({ organization, documents }: { organization: Org360
                     <span className="sr-only"> {`${t(`kind.${kind}`)} ${t('newTab')}`}</span>
                   </a>
                 ) : (
-                  <span className="font-semibold text-red-900">{t('missing')}</span>
+                  // Ya verificada, un documento que no está en la plataforma (entidad sembrada o anterior) no es una falta pendiente (P26).
+                  <span className={organization.kybStatus === 'VERIFIED' ? 'text-ink-soft' : 'font-semibold text-red-900'}>{t(organization.kybStatus === 'VERIFIED' ? 'notOnPlatform' : 'missing')}</span>
                 )}
               </li>
             );

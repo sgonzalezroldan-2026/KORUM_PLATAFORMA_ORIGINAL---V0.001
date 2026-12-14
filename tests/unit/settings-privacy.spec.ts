@@ -127,7 +127,7 @@ describe('catálogo de ajustes · validación por clave', () => {
     expect(ok('paycomet.terminalId', '12a')).toBe(false);
     expect(ok('invoicing.issuerNif', 'B12345674')).toBe(true);
     expect(ok('invoicing.issuerNif', 'B12345678')).toBe(false);
-    expect(ok('hucha.mode', 'REGULATED_WALLET')).toBe(true);
+    expect(ok('hucha.mode', 'REGULATED_WALLET')).toBe(false);
     expect(ok('hucha.mode', 'WALLET')).toBe(false);
     expect(ok('limits.gatePinMaxFailures', 20)).toBe(true);
     expect(ok('limits.gatePinMaxFailures', 0)).toBe(false);

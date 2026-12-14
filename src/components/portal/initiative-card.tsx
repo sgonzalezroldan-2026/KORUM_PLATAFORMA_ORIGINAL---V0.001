@@ -120,12 +120,12 @@ export function InitiativeCard({ orgSlug, card, contentLang, shareButton }: Init
               {voucher ? (
                 <>
                   <span className="text-sky-900">{voucher.capped ? t('vouchersSold', { sold: card.ticketsSold, max: voucher.units }) : t('vouchersSoldOpen', { sold: card.ticketsSold })}</span>
-                  <span className="text-varsity-navy">{voucher.capped ? t('vouchersLeft', { count: voucher.available ?? 0 }) : t('vouchersTarget', { count: voucher.units })}</span>
+                  <span className="text-varsity-navy">{card.heldOnly ? t('vouchersHeld') : voucher.capped ? t('vouchersLeft', { count: voucher.available ?? 0 }) : t('vouchersTarget', { count: voucher.units })}</span>
                 </>
               ) : ticketing ? (
                 <>
                   <span className="text-sky-900">{t('ticketsSold', { sold: card.ticketsSold, max: card.ticketMax })}</span>
-                  <span className="text-varsity-navy">{t('ticketsLeft', { count: card.ticketsAvailable })}</span>
+                  <span className="text-varsity-navy">{card.heldOnly ? t('ticketsHeld') : t('ticketsLeft', { count: card.ticketsAvailable })}</span>
                 </>
               ) : (
                 <>
@@ -147,9 +147,9 @@ export function InitiativeCard({ orgSlug, card, contentLang, shareButton }: Init
                 <span aria-hidden="true">{'💛 '}</span>
                 {t('contributions', { count: card.contributions })}
               </span>
-              <span>{card.achieved && !card.surpassed ? t('completed') : card.lessThanADay ? t('lessThanADay') : t('daysLeft', { count: card.daysLeft })}</span>
+              <span>{card.achieved && !card.surpassed && !card.heldOnly ? t('completed') : card.lessThanADay ? t('lessThanADay') : t('daysLeft', { count: card.daysLeft })}</span>
             </div>
-            {canPay(card) || card.paymentsClosed ? (
+            {canPay(card) || card.heldOnly || card.paymentsClosed ? (
               <p className="text-xs text-ink-soft tabular-nums" data-testid="card-closes-at">
                 <span aria-hidden="true">{'⏰ '}</span>
                 {t('closesAt', { when: format.dateTime(new Date(card.closesAtIso), CLOSING_FORMAT) })}
@@ -169,7 +169,7 @@ export function InitiativeCard({ orgSlug, card, contentLang, shareButton }: Init
         ) : null}
         {!canPay(card) ? (
           <p className="flex min-h-11 items-center justify-center rounded-2xl bg-emerald-100 px-3 text-center font-joy text-sm font-bold text-emerald-950">
-            {card.paymentsClosed ? t('paymentsClosed') : card.achieved ? (voucher ? t('vouchersSoldOut') : ticketing ? t('soldOut') : t('goalReached')) : t('closed')}
+            {card.paymentsClosed ? t('paymentsClosed') : card.heldOnly ? t('allHeld') : card.achieved ? (voucher ? t('vouchersSoldOut') : ticketing ? t('soldOut') : t('goalReached')) : t('closed')}
           </p>
         ) : (
           <Link href={checkoutPath(orgSlug, card.id)} prefetch={false} className="tactile-btn relative z-10 w-full rounded-2xl! font-joy">

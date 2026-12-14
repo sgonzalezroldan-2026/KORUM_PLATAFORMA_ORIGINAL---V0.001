@@ -46,17 +46,27 @@ export async function guardPasskeyRegistration(ctx: HookContext & { path?: strin
   const session = await getSessionFromCtx(ctx);
   // Sin sesión, el propio punto de Better Auth la rechaza.
   if (!session) return;
-  const [user, row, signerRoles] = await Promise.all([
+  const [user, signerRoles] = await Promise.all([
     deps.db.user.findUnique({ where: { id: session.user.id }, select: { twoFactorEnabled: true, isSuperadmin: true } }),
-    deps.db.session.findUnique({ where: { id: session.session.id }, select: { reauthenticatedAt: true, secondFactorVerifiedAt: true } }),
     deps.db.organizationMember.count({ where: { userId: session.user.id, role: { in: [...SIGNER_ROLES] } } })
   ]);
   if (!user?.twoFactorEnabled && (user?.isSuperadmin || signerRoles > 0)) throw blocked('FORBIDDEN', 'KORUM_TWO_FACTOR_SETUP_REQUIRED');
-  if (user?.twoFactorEnabled) {
-    if (!freshProof(row?.secondFactorVerifiedAt, now)) throw blocked('FORBIDDEN', 'KORUM_SECOND_FACTOR_REQUIRED');
-  } else if (!freshProof(row?.reauthenticatedAt, now) && !freshProof(row?.secondFactorVerifiedAt, now)) {
-    throw blocked('FORBIDDEN', 'KORUM_REAUTH_REQUIRED');
-  }
+  const missing = await passkeyProofMissing(deps.db, { userId: session.user.id, sessionId: session.session.id }, now);
+  if (missing) throw blocked('FORBIDDEN', missing === 'second-factor' ? 'KORUM_SECOND_FACTOR_REQUIRED' : 'KORUM_REAUTH_REQUIRED');
+}
+
+/**
+ * Qué prueba de identidad le falta a esta sesión para tocar sus llaves de acceso, al añadirlas y, desde el Sprint 5.24b, también al quitarlas: con doble factor,
+ * el segundo factor reciente; sin él, haber confirmado su email (o el segundo factor) hace menos de 10 minutos. `null`, si no le falta ninguna.
+ */
+export async function passkeyProofMissing(db: PasskeyHookDeps['db'], input: { userId: string; sessionId: string }, now: Date = new Date()): Promise<'email' | 'second-factor' | null> {
+  const [user, row] = await Promise.all([
+    db.user.findUnique({ where: { id: input.userId }, select: { twoFactorEnabled: true } }),
+    db.session.findUnique({ where: { id: input.sessionId }, select: { userId: true, reauthenticatedAt: true, secondFactorVerifiedAt: true } })
+  ]);
+  const session = row?.userId === input.userId ? row : null;
+  if (user?.twoFactorEnabled) return freshProof(session?.secondFactorVerifiedAt, now) ? null : 'second-factor';
+  return freshProof(session?.reauthenticatedAt, now) || freshProof(session?.secondFactorVerifiedAt, now) ? null : 'email';
 }
 
 export async function recordPasskeyAdded(ctx: HookContext & { context: { returned?: unknown } }, deps: PasskeyHookDeps, emails: AuthEmailDeps): Promise<void> {

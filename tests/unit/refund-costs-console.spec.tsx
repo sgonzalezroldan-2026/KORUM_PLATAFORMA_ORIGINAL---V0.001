@@ -156,6 +156,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   autoDelivery: null,
   risk: null,
   stuckNotice: null,
+  imageRequest: null,
   invoice: null,
   debtChargeback: null,
   suspendedForDebtOnly: false,
@@ -232,5 +233,20 @@ describe('QA-PAY24 y QA-PAY26 · alertas nuevas en la consola', () => {
     expect(details[1]).toContain('vuelve a estar pendiente de pago');
     expect(details[2]).toContain('La entidad ya estaba cerrada: no recibe aviso');
     expect(details[2]).not.toContain('deuda');
+  });
+});
+
+describe('Sprint 5.24b · imagen marcada como retirada sin cambiar ninguna (N153)', () => {
+  const unchanged = (id: string, imageRequest: ConsoleAlert['imageRequest']) => alert({ id, type: 'IMAGE_REMOVAL_UNCHANGED', severity: 'WARNING', risk: null, imageRequest });
+
+  it('dice qué petición comprobar; si el texto ya se borró lo dice, sin un «·» suelto', async () => {
+    const alerts = [
+      unchanged('img-1', { code: 'TCK-AAAAAA', subject: 'Foto del patio', message: 'Mi hija sale en la foto.' }),
+      unchanged('img-2', { code: 'TCK-BBBBBB', subject: '', message: '' })
+    ];
+    renderWithIntl(<ToastProvider>{await OpsAlerts({ alerts, openTotal: 2, locale: 'es' })}</ToastProvider>);
+    const [first, second] = screen.getAllByTestId('image-unchanged-detail').map((node) => node.textContent ?? '');
+    expect(first).toBe('TCK-AAAAAA · Foto del patio\nMi hija sale en la foto.');
+    expect(second).toBe('TCK-BBBBBB\nEl texto de la petición ya se ha borrado: revisad las imágenes publicadas de la entidad.');
   });
 });

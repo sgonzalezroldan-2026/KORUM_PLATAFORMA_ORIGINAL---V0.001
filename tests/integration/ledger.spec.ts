@@ -11,7 +11,7 @@ import {
 } from '@/core/finance/ledger.service';
 import { LedgerValidationError } from '@/core/finance/ledger-validation';
 import { ImmutableRecordError, type KorumPrismaClient } from '@/lib/prisma';
-import { createInitiative, createOrganization, createTestClient, table, uniqueId } from './test-database';
+import { createInitiative, createOrganization, createTestClient, createUser, table, uniqueId } from './test-database';
 
 let db: KorumPrismaClient;
 
@@ -299,6 +299,25 @@ describe('QA-C03 · saldos reconstruidos solo a partir de los apuntes', () => {
     expect(balances.PSP_CLEARING! + balances.GATEWAY_FEES_EXPENSE!).toBe(balances.INITIATIVE_ESCROW! + balances.KORUM_REVENUE_GUARANTEE!);
     expect((await getAccountBalance(db, 'INITIATIVE_ESCROW', { initiativeId })).balanceCents).toBe(2_500);
     expect((await getAccountBalance(db, 'FAMILY_WALLET', { userId: 'nadie' })).balanceCents).toBe(0);
+  });
+
+  it('el monedero con saldo no existe: la base no deja apuntar saldo de familias ni recargas (Sprint 5.24b)', async () => {
+    const lines: PostJournalInput['lines'] = [
+      { account: 'PSP_CLEARING', direction: 'DEBIT', amountCents: 500 },
+      { account: 'FAMILY_WALLET', direction: 'CREDIT', amountCents: 500, userId: (await createUser(db)).id }
+    ];
+    await expect(postJournal(db, { idempotencyKey: uniqueId('wallet'), kind: 'GATEWAY_FEE', description: 'Saldo de monedero', lines })).rejects.toThrow(/EscrowLedgerEntry_no_family_wallet/);
+    await expect(
+      postJournal(db, {
+        idempotencyKey: uniqueId('topup'),
+        kind: 'PAYIN_HUCHA_TOPUP',
+        description: 'Recarga de monedero',
+        lines: [
+          { account: 'PSP_CLEARING', direction: 'DEBIT', amountCents: 500 },
+          { account: 'KORUM_REVENUE_TOPUP_FEE', direction: 'CREDIT', amountCents: 500 }
+        ]
+      })
+    ).rejects.toThrow(/LedgerJournal_no_hucha_topup/);
   });
 
   it('liquidación de la iniciativa #1 de la semilla (583.300 = 561.000 + 14.440 + 7.860) deja la hucha a cero', async () => {

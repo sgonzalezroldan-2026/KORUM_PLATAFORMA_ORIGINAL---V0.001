@@ -169,15 +169,17 @@ export function payoutWindow(firstChargeAt: Date | null, now: Date): { deadline:
 }
 
 /** Por qué una liquidación que espera firmas hay que pedirla de nuevo antes de firmarla o aprobarla (Sprint 5.19). */
-export type PayoutRequestAgainReason = 'PROVIDER_UNAVAILABLE' | 'PURPOSE_NOT_CONFIRMED';
+export type PayoutRequestAgainReason = 'PROVIDER_UNAVAILABLE' | 'CAMPAIGN_REOPENED' | 'PURPOSE_NOT_CONFIRMED';
 
 /**
  * Solo se firma y se aprueba una liquidación hacia la cuenta de la entidad (decisión 36) y con el destino del dinero confirmado por quien la pidió (decisión
  * 149). Una antigua hacia un proveedor, o pedida antes de que existiera la casilla, se pide de nuevo. La comparten la firma (`lockTarget`), la vista previa del
- * enlace, la aprobación (`approvePayout`) y el panel; la base de datos lo exige además por su cuenta (`escrow_payout_keep_history`).
+ * enlace, la aprobación (`approvePayout`) y el panel; la base de datos lo exige además por su cuenta (`escrow_payout_keep_history`). Una que esperaba firmas
+ * cuando la campaña volvió a recaudar (Sprint 5.24b) queda anulada hasta que se pide de nuevo.
  */
-export function payoutRequestAgainReason(payout: { destinationType: 'ORGANIZATION' | 'PROVIDER'; purposeConfirmedAt: Date | null }): PayoutRequestAgainReason | null {
+export function payoutRequestAgainReason(payout: { destinationType: 'ORGANIZATION' | 'PROVIDER'; purposeConfirmedAt: Date | null; voidedByReopenAt: Date | null }): PayoutRequestAgainReason | null {
   if (payout.destinationType !== 'ORGANIZATION') return 'PROVIDER_UNAVAILABLE';
+  if (payout.voidedByReopenAt !== null) return 'CAMPAIGN_REOPENED';
   return payout.purposeConfirmedAt === null ? 'PURPOSE_NOT_CONFIRMED' : null;
 }
 

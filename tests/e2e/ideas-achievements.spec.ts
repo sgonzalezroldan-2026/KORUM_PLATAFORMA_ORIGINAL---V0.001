@@ -173,6 +173,8 @@ test.describe('QA-F09 · firmar y proponer (con sesión)', () => {
     expect(await dbState()).toEqual({ granted: 0, fingerprints: 0, signatures: 1 });
 
     // --- Huella: opcional, desmarcada por defecto, con aviso claro; al marcarla y firmar se guarda, y se retira con un clic.
+    // La huella opcional va plegada (Sprint 5.24b): se despliega para verla.
+    await page.locator('summary').filter({ hasText: 'Más protección para la votación' }).click();
     const checkbox = page.getByRole('checkbox', { name: /Ayudar a proteger la votación/ });
     await expect(checkbox).not.toBeChecked();
     await expect(page.getByRole('region', { name: /Cómo cuidamos/ })).toContainText('cookie propia en este dispositivo durante 13 meses');

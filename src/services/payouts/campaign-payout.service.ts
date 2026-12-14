@@ -147,6 +147,7 @@ export async function requestCampaignPayout(
       debtCollectedCents: figures.debt.collectedCents,
       requestedById: user.userId,
       purposeConfirmedAt: now,
+      voidedByReopenAt: null,
       updatedAt: now
     };
     const payout = existing

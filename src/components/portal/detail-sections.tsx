@@ -97,6 +97,7 @@ export function TicketDetails({ ticket }: { ticket: TicketInfoData }) {
           </>
         )}
       </dl>
+      {ticket.maintenanceDeducted ? <p className="text-ink-soft">{t('ticketLines.maintenance')}</p> : null}
       {ticket.venue ? <p className="text-ink-soft">{t('ticketLines.venue', { venue: ticket.venue })}</p> : null}
     </section>
   );

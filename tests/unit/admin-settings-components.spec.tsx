@@ -80,7 +80,6 @@ const FIELDS: Record<string, SettingFieldView> = {
   'invoicing.issuerName': field(null, 0, 'none'),
   'invoicing.verifactuSending': field('OFF', 0, 'default'),
   'hucha.mode': field('PLEDGE', 0, 'default'),
-  'hucha.walletProvider': field(null, 0, 'none'),
   'seo.aiCrawlers': field(null, 0, 'none'),
   'seo.verification.google': field(null, 0, 'none'),
   'seo.verification.bing': field(null, 0, 'none'),
@@ -93,7 +92,6 @@ const SECRETS: Record<string, SecretSummary> = {
   'email.apiKey': secret('email.apiKey'),
   'invoicing.aeatCertificate': secret('invoicing.aeatCertificate'),
   'invoicing.aeatCertificatePassword': secret('invoicing.aeatCertificatePassword'),
-  'hucha.walletApiKey': secret('hucha.walletApiKey'),
   'seo.indexNowKey': secret('seo.indexNowKey')
 };
 
@@ -243,27 +241,10 @@ describe('QA-A05 · cobros, email, facturación y Mi Hucha', () => {
     expect((screen.getByLabelText('Contraseña del certificado') as HTMLInputElement).type).toBe('password');
   });
 
-  it('Mi Hucha: la confirmación del monedero con saldo solo aparece al pasar a ese modo y sin ella no se envía; con ella se manda expresa', async () => {
-    const user = userEvent.setup();
-    renderAll(<HuchaSettings fields={FIELDS} secrets={SECRETS} livePledges={0} />);
-    expect(screen.getByTestId('hucha-mode-help').textContent).toMatch(/No hay saldo guardado/);
-    expect(screen.queryByTestId('hucha-wallet-confirm')).toBeNull();
-    await user.selectOptions(screen.getByLabelText('Modo de Mi Hucha'), 'REGULATED_WALLET');
-    expect(screen.getByTestId('hucha-mode-help').textContent).toMatch(/lo custodia una entidad autorizada/);
-    await user.type(screen.getByLabelText('Entidad que custodia el saldo'), 'Mangopay');
-    await user.click(screen.getByTestId('save-hucha'));
-    await waitFor(() => expect(actions.saveSectionAction).toHaveBeenCalledTimes(1));
-    expect(actions.saveSectionAction.mock.calls[0]![0]).toMatchObject({ section: 'hucha', confirmations: [] });
-    await user.click(screen.getByTestId('hucha-wallet-confirm'));
-    await user.click(screen.getByTestId('save-hucha'));
-    await waitFor(() => expect(actions.saveSectionAction).toHaveBeenCalledTimes(2));
-    expect(actions.saveSectionAction.mock.calls[1]![0]).toMatchObject({ section: 'hucha', values: { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Mangopay' }, confirmations: ['walletLegal'] });
-  });
-
   it('Mi Hucha: apagarla con aportaciones vivas pide confirmarlo en su casilla; si la página no las veía, se vuelve a leer para enseñarla (Sprint 5.15)', async () => {
     const user = userEvent.setup();
     actions.saveSectionAction.mockResolvedValue({ status: 'REJECTED', reason: 'HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED', fields: ['hucha.shutdownConfirm'] });
-    const { unmount } = renderAll(<HuchaSettings fields={FIELDS} secrets={SECRETS} livePledges={2} />);
+    const { unmount } = renderAll(<HuchaSettings fields={FIELDS} livePledges={2} />);
     await user.selectOptions(screen.getByLabelText('Modo de Mi Hucha'), 'DISABLED');
     const confirm = screen.getByTestId('hucha-shutdown-confirm');
     expect(confirm.closest('label')?.textContent).toMatch(/Hay 2 aportaciones mensuales vivas/);
@@ -281,7 +262,7 @@ describe('QA-A05 · cobros, email, facturación y Mi Hucha', () => {
     // La página se abrió sin ninguna viva y una familia activó la suya entretanto: el servidor la pide y la página se vuelve a leer.
     navigation.refresh.mockClear();
     actions.saveSectionAction.mockResolvedValue({ status: 'REJECTED', reason: 'HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED', fields: ['hucha.shutdownConfirm'] });
-    renderAll(<HuchaSettings fields={FIELDS} secrets={SECRETS} livePledges={0} />);
+    renderAll(<HuchaSettings fields={FIELDS} livePledges={0} />);
     await user.selectOptions(screen.getByLabelText('Modo de Mi Hucha'), 'DISABLED');
     expect(screen.queryByTestId('hucha-shutdown-confirm')).toBeNull();
     await user.click(screen.getByTestId('save-hucha'));
@@ -539,11 +520,11 @@ describe('QA-A05 · claves de cifrado e historial', () => {
 
   it('el historial muestra quién, cuándo, qué y el detalle (versión, valor corto, texto legal, conexión, sesiones); sin nada, lo dice', () => {
     const rows: HistoryRow[] = [
-      { id: 5, occurredAt: NOW, action: 'settings.setting.updated', target: 'hucha.mode', actorEmail: 'yo@korum.test', version: 3, value: 'PLEDGE', legal: null, status: null, sessionsClosed: null, walletConfirmed: false },
-      { id: 4, occurredAt: NOW, action: 'settings.setting.updated', target: 'legal.terminos.es', actorEmail: 'yo@korum.test', version: 2, value: null, legal: { version: '2026-11-13', status: 'PUBLICADO' }, status: null, sessionsClosed: null, walletConfirmed: false },
-      { id: 3, occurredAt: NOW, action: 'settings.connection_tested', target: 'paycomet', actorEmail: 'yo@korum.test', version: null, value: null, legal: null, status: 'FAILED', sessionsClosed: null, walletConfirmed: false },
-      { id: 2, occurredAt: NOW, action: 'superadmin.revoked', target: 'abc123', actorEmail: null, version: null, value: null, legal: null, status: null, sessionsClosed: 2, walletConfirmed: false },
-      { id: 1, occurredAt: NOW, action: 'settings.secret.updated', target: 'paycomet.apiKey', actorEmail: 'yo@korum.test', version: null, value: null, legal: null, status: null, sessionsClosed: null, walletConfirmed: false }
+      { id: 5, occurredAt: NOW, action: 'settings.setting.updated', target: 'hucha.mode', actorEmail: 'yo@korum.test', version: 3, value: 'PLEDGE', legal: null, status: null, sessionsClosed: null },
+      { id: 4, occurredAt: NOW, action: 'settings.setting.updated', target: 'legal.terminos.es', actorEmail: 'yo@korum.test', version: 2, value: null, legal: { version: '2026-11-13', status: 'PUBLICADO' }, status: null, sessionsClosed: null },
+      { id: 3, occurredAt: NOW, action: 'settings.connection_tested', target: 'paycomet', actorEmail: 'yo@korum.test', version: null, value: null, legal: null, status: 'FAILED', sessionsClosed: null },
+      { id: 2, occurredAt: NOW, action: 'superadmin.revoked', target: 'abc123', actorEmail: null, version: null, value: null, legal: null, status: null, sessionsClosed: 2 },
+      { id: 1, occurredAt: NOW, action: 'settings.secret.updated', target: 'paycomet.apiKey', actorEmail: 'yo@korum.test', version: null, value: null, legal: null, status: null, sessionsClosed: null }
     ];
     const { unmount } = renderAll(<HistoryTable history={{ rows, hasMore: true, limit: 25 }} />);
     const table = within(screen.getByTestId('history-table'));
@@ -570,14 +551,14 @@ describe('Los tres idiomas', () => {
         <PaymentsSettings fields={FIELDS} secrets={SECRETS} mode="live" />
         <EmailSettings fields={FIELDS} secrets={SECRETS} />
         <InvoicingSettings fields={FIELDS} secrets={SECRETS} />
-        <HuchaSettings fields={FIELDS} secrets={SECRETS} livePledges={0} />
+        <HuchaSettings fields={FIELDS} livePledges={0} />
         <SeoSettings fields={FIELDS} secrets={SECRETS} defaultPolicy={crawlers} />
         <CompanySettings field={undefined} />
         <LegalSettings overview={OVERVIEW} selected={PUBLISHED} archive={[]} suggestedVersion="2026-11-13.1" />
         <LimitsSettings fixedLimits={[{ id: 'authEmail', limit: 5, windowMs: 900_000 }]} />
         <TeamSettings members={MEMBERS} invitations={INVITATIONS} review={REVIEW} />
         <SecurityPanel security={SECURITY} />
-        <HistoryTable history={{ rows: [{ id: 1, occurredAt: NOW, action: 'settings.setting.updated', target: 'hucha.mode', actorEmail: 'yo@korum.test', version: 1, value: 'PLEDGE', legal: null, status: null, sessionsClosed: null, walletConfirmed: false }], hasMore: false, limit: 25 }} />
+        <HistoryTable history={{ rows: [{ id: 1, occurredAt: NOW, action: 'settings.setting.updated', target: 'hucha.mode', actorEmail: 'yo@korum.test', version: 1, value: 'PLEDGE', legal: null, status: null, sessionsClosed: null }], hasMore: false, limit: 25 }} />
       </>,
       locale
     );

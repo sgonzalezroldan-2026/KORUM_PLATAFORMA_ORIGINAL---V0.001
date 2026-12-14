@@ -89,7 +89,7 @@ test('la pantalla enseña los bloques, los secretos son de solo escritura y «Pr
   await expect(certificate).toHaveAttribute('type', 'file');
   await expect(certificate).toHaveValue('');
   const secretInputs = page.locator('input[id^="secret-"]:not([type="file"])');
-  expect(await secretInputs.count()).toBeGreaterThanOrEqual(6);
+  expect(await secretInputs.count()).toBeGreaterThanOrEqual(5);
   for (const input of await secretInputs.all()) {
     await expect(input).toHaveAttribute('type', 'password');
     await expect(input).toHaveValue('');

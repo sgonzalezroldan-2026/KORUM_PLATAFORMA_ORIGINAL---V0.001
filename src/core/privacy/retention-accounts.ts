@@ -19,7 +19,7 @@ import { daysBefore, RETENTION } from './retention-policy';
 export const INACTIVITY_NOTICE_TEMPLATE = 'privacy.inactivityNotice';
 
 /**
- * Cuenta que se puede tratar como inactiva: ni Super-Admin, ni firmante, ni con saldo, ni con una aportación mensual en marcha (sería
+ * Cuenta que se puede tratar como inactiva: ni Super-Admin, ni firmante, ni con una aportación mensual en marcha (sería
  * terminar un compromiso vivo), ni con aportaciones con la cuenta en los últimos 3 años. Las compras como invitada se miran aparte.
  */
 function inactiveCandidate(now: Date): Prisma.UserWhereInput {
@@ -27,7 +27,6 @@ function inactiveCandidate(now: Date): Prisma.UserWhereInput {
   return {
     gdprAnonymizedAt: null,
     isSuperadmin: false,
-    walletBalanceCents: 0,
     lastActiveAt: { lt: since },
     memberships: { none: { role: { in: [...SIGNER_ROLES] } } },
     walletSubscriptions: { none: { status: { in: ['ACTIVE', 'PAUSED'] } } },

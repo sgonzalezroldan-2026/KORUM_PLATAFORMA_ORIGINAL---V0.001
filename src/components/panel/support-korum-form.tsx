@@ -20,7 +20,7 @@ import { useApprovalsNotice } from './approvals-notice';
  */
 const SUPPORT_ATTACHMENT_MAX_BYTES = SUPPORT_ATTACHMENT_MAX_MB * 1024 * 1024;
 
-export function SupportKorumForm({ orgSlug, canAct, preset }: { orgSlug: string; canAct: boolean; preset?: { topic: EntityTopic; subject: string } }) {
+export function SupportKorumForm({ orgSlug, canAct, preset, forProfitSchool = false }: { orgSlug: string; canAct: boolean; preset?: { topic: EntityTopic; subject: string }; forProfitSchool?: boolean }) {
   const t = useTranslations('panel.support.korum');
   const te = useTranslations('panel.support.errors');
   const locale = useLocale();
@@ -126,7 +126,7 @@ export function SupportKorumForm({ orgSlug, canAct, preset }: { orgSlug: string;
         <select id={ids.topic} value={topic} onChange={(event) => setTopic(event.target.value as EntityTopic)} className="min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 py-2 font-semibold">
           {ENTITY_TOPICS.map((option) => (
             <option key={option} value={option}>
-              {t(`topics.${option}`)}
+              {t(forProfitSchool && option === 'INITIATIVE' ? 'topicsSchool.INITIATIVE' : `topics.${option}`)}
             </option>
           ))}
         </select>

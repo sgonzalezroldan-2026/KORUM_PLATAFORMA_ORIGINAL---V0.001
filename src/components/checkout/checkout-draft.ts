@@ -21,7 +21,7 @@ export interface CheckoutOffer {
   contentLang?: string;
   kind: 'DONATION' | 'TICKET' | 'VOUCHER';
   /** Por qué ya no se puede pagar, o `null` si se puede. */
-  closedReason: 'achieved' | 'soldOut' | 'ended' | 'paymentsClosed' | null;
+  closedReason: 'achieved' | 'soldOut' | 'held' | 'ended' | 'paymentsClosed' | null;
   /** La campaña ya superó su meta y sigue abierta (Sprint 5.17b): lo que se aporte va a la reserva adicional del proyecto. */
   goalSurpassed: boolean;
   /** KORUM cubre la pasarela de esta campaña (decisión 174): de lo que vaya a la reserva adicional solo se descuenta la comisión. */

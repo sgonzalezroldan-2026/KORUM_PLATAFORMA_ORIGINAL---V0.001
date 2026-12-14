@@ -30,7 +30,7 @@ import { wipeErasedTicketInTx } from '@/services/support/support-thread';
  */
 
 export type ErasureRequester = { kind: 'self'; actor: VerifiedAccountActor } | { kind: 'system'; reason: 'INACTIVITY' } | { kind: 'superadmin'; actor: VerifiedSuperadminActor };
-export type ErasureBlock = 'SUPERADMIN_ACCOUNT' | 'ACTIVE_SIGNER' | 'WALLET_BALANCE' | 'NOT_ACCOUNT_OWNER';
+export type ErasureBlock = 'SUPERADMIN_ACCOUNT' | 'ACTIVE_SIGNER' | 'NOT_ACCOUNT_OWNER';
 
 export class ErasureBlockedError extends Error {
   constructor(readonly reason: ErasureBlock) {
@@ -77,12 +77,10 @@ interface ErasedUser {
   canonicalEmail: string;
   emailVerified: boolean;
   isSuperadmin: boolean;
-  walletBalanceCents: number;
 }
 
-async function blockOf(db: Db, user: Pick<ErasedUser, 'id' | 'isSuperadmin' | 'walletBalanceCents'>): Promise<ErasureBlock | null> {
+async function blockOf(db: Db, user: Pick<ErasedUser, 'id' | 'isSuperadmin'>): Promise<ErasureBlock | null> {
   if (user.isSuperadmin) return 'SUPERADMIN_ACCOUNT';
-  if (user.walletBalanceCents !== 0) return 'WALLET_BALANCE';
   const signer = await db.organizationMember.findFirst({ where: { userId: user.id, role: { in: [...SIGNER_ROLES] } }, select: { id: true } });
   return signer ? 'ACTIVE_SIGNER' : null;
 }
@@ -204,7 +202,6 @@ async function wipeAccount(tx: Db, user: ErasedUser, now: Date): Promise<void> {
       nifKeyVersion: null,
       provinceCode: null,
       postalCode: null,
-      walletExternalId: null,
       activeOrganizationId: null,
       inactivityNoticeAt: null,
       gdprAnonymizedAt: now
@@ -220,7 +217,7 @@ export async function erasePersonalData(db: Db, deps: ErasureDeps, input: { user
     // Una persona solo suprime su propia cuenta.
     if (requestedBy.actor.userId !== input.userId) throw new ErasureBlockedError('NOT_ACCOUNT_OWNER');
   }
-  const user = await db.user.findUniqueOrThrow({ where: { id: input.userId }, select: { id: true, email: true, canonicalEmail: true, emailVerified: true, isSuperadmin: true, walletBalanceCents: true, gdprAnonymizedAt: true } });
+  const user = await db.user.findUniqueOrThrow({ where: { id: input.userId }, select: { id: true, email: true, canonicalEmail: true, emailVerified: true, isSuperadmin: true, gdprAnonymizedAt: true } });
   if (user.gdprAnonymizedAt) return { status: 'ALREADY_ERASED', cardsPendingDeletion: 0, retainedFiscalRecords: 0 };
   const actorType = requestedBy.kind === 'system' ? 'SYSTEM' : 'USER';
   const actorUserId = requestedBy.kind === 'system' ? null : requestedBy.actor.userId;

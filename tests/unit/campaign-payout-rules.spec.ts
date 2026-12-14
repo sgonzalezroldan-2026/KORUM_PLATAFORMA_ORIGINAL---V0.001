@@ -103,10 +103,12 @@ describe('petición de la liquidación (QA-PAY14)', () => {
 describe('qué liquidación se puede firmar y aprobar tal como está (QA-PAY14)', () => {
   it('solo la que va a la cuenta de la entidad y lleva la confirmación del destino; las demás se piden de nuevo, y primero se dice lo del destino', () => {
     const confirmed = new Date('2026-11-30T10:00:00.000Z');
-    expect(payoutRequestAgainReason({ destinationType: 'ORGANIZATION', purposeConfirmedAt: confirmed })).toBeNull();
-    expect(payoutRequestAgainReason({ destinationType: 'ORGANIZATION', purposeConfirmedAt: null })).toBe('PURPOSE_NOT_CONFIRMED');
-    expect(payoutRequestAgainReason({ destinationType: 'PROVIDER', purposeConfirmedAt: confirmed })).toBe('PROVIDER_UNAVAILABLE');
-    expect(payoutRequestAgainReason({ destinationType: 'PROVIDER', purposeConfirmedAt: null })).toBe('PROVIDER_UNAVAILABLE');
+    expect(payoutRequestAgainReason({ destinationType: 'ORGANIZATION', purposeConfirmedAt: confirmed, voidedByReopenAt: null })).toBeNull();
+    expect(payoutRequestAgainReason({ destinationType: 'ORGANIZATION', purposeConfirmedAt: null, voidedByReopenAt: null })).toBe('PURPOSE_NOT_CONFIRMED');
+    expect(payoutRequestAgainReason({ destinationType: 'PROVIDER', purposeConfirmedAt: confirmed, voidedByReopenAt: null })).toBe('PROVIDER_UNAVAILABLE');
+    expect(payoutRequestAgainReason({ destinationType: 'PROVIDER', purposeConfirmedAt: null, voidedByReopenAt: null })).toBe('PROVIDER_UNAVAILABLE');
+    // Anulada porque la campaña volvió a recaudar (N114): se dice eso, y no lo del destino.
+    expect(payoutRequestAgainReason({ destinationType: 'ORGANIZATION', purposeConfirmedAt: null, voidedByReopenAt: confirmed })).toBe('CAMPAIGN_REOPENED');
   });
 });
 

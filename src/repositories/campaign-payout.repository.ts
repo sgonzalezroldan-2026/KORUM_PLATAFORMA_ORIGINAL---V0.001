@@ -28,6 +28,7 @@ const PAYOUT_VIEW = {
   beneficiaryIbanBank: true,
   requestedById: true,
   purposeConfirmedAt: true,
+  voidedByReopenAt: true,
   autoDeliveredAt: true,
   closedByChargeAt: true,
   closedByDebtAt: true,

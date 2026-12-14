@@ -98,7 +98,7 @@ export default async function AdminSettingsPage({ params, searchParams }: { para
         </Block>
         <BackToIndex label={t('backToIndex')} />
         <Block id="hucha" title={t('sections.hucha.title')} hint={t('sections.hucha.hint')}>
-          <HuchaSettings fields={view.fields} secrets={view.secrets} livePledges={await countLivePledges(getPrisma())} />
+          <HuchaSettings fields={view.fields} livePledges={await countLivePledges(getPrisma())} />
         </Block>
         <BackToIndex label={t('backToIndex')} />
         <Block id="seo" title={t('sections.seo.title')} hint={t('sections.seo.hint')}>

@@ -57,7 +57,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   // Venta de vales (Sprint 5.14b): el avance va en vales sobre el tope o, sin tope, sobre el objetivo orientativo. Sin tope nunca se «agota»: sigue a la venta hasta su cierre.
   const vouchers = ticketing && initiative.ticketSubtype === 'VOUCHER';
   const units = vouchers ? (initiative.ticketMax ?? initiative.voucherTargetCount ?? 0) : (initiative.ticketMax ?? 0);
-  const reached = initiative.status !== 'FUNDRAISING' || (ticketing ? initiative.ticketMax !== null && initiative.ticketsSold + initiative.ticketsHeld >= initiative.ticketMax : initiative.raisedCents >= initiative.goalCents);
+  const reached = initiative.status !== 'FUNDRAISING' || (ticketing ? initiative.ticketMax !== null && initiative.ticketsSold >= initiative.ticketMax : initiative.raisedCents >= initiative.goalCents);
   // Una campaña con presupuesto que superó su meta sigue abierta hasta su fecha (Sprint 5.17b, decisión 68): «¡Meta superada!» y su cierre, con la hora.
   const surpassed = !ticketing && initiative.status === 'FUNDRAISING' && initiative.goalCents > 0 && initiative.raisedCents >= initiative.goalCents;
   const pct = reached ? 100 : ticketing ? percentOf(initiative.ticketsSold, units) : percentOf(initiative.raisedCents, initiative.goalCents);

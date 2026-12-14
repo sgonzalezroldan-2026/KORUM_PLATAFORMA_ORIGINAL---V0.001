@@ -70,22 +70,21 @@ La experiencia de proponer ideas, sumar al curso de los niños y celebrar logros
 
 ---
 
-## 4. Imágenes: qué genera cada IA y con qué reglas
+## 4. Imágenes: cómo se hacen y con qué reglas
 
 | Necesidad | Quién la produce | Cómo |
 | :--- | :--- | :--- |
-| Logotipos, iconos, sellos, pegatinas, ilustraciones planas | **Claude o Gemini** (código) | SVG a mano siguiendo los tokens de este documento |
-| Tarjetas para WhatsApp y redes, carteles A4, pases QR | **Claude o Gemini** (código) | `next/og` / componentes React imprimibles |
-| Fondos, texturas, fotografías de ambiente, ilustraciones ricas en mapa de bits | **Modelo de imagen de Gemini** | Prompt + revisión humana |
-| Retoque o variaciones de una imagen existente | **Modelo de imagen de Gemini** | Edición guiada por prompt |
+| Logotipos, iconos, sellos, pegatinas, ilustraciones planas | Claude (código) | SVG a mano siguiendo los tokens de este documento |
+| Tarjetas para WhatsApp y redes, carteles A4, pases QR | Claude (código) | `next/og` / componentes React imprimibles |
+| Fondos, texturas e ilustraciones de ambiente | Claude (código) | CSS y SVG; **sin fotografías ni ilustraciones en mapa de bits generadas** (decisión del promotor, 2026-11-16). Las fotos reales las sube cada entidad |
 
-Reglas para toda imagen generada:
+Reglas para toda imagen:
 
 1. **Sin menores identificables.** Niños y niñas solo de espaldas, a contraluz, desenfocados, en ilustración o mediante objetos (mochilas, pupitres, balones). Nunca caras reconocibles.
 2. **Sin marcas, escudos ni lugares reales reconocibles.** Nada de logotipos de terceros, uniformes de colegios reales ni fachadas identificables.
 3. **Diversidad y contexto español** (familias diversas, patios y pabellones reales de barrio, luz mediterránea), sin estereotipos.
-4. **Formato y peso:** exportar a WebP/AVIF (máximo 200 KB en móvil) y conservar el original en `public/brand/generated/originals/`.
-5. **Trazabilidad:** junto a cada imagen, un archivo `.md` con el prompt, el modelo, la fecha y el uso previsto.
+4. **Peso:** las imágenes de código son ligeras; las que suben las entidades las reescribe el servidor a su tamaño y formato.
+5. **Sin metadatos:** toda imagen que se sube se reescribe sin metadatos.
 6. **Texto alternativo** (`alt`) descriptivo en los tres idiomas desde los catálogos de traducción.
 
 ---

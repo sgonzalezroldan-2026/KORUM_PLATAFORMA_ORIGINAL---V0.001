@@ -102,8 +102,6 @@ export interface HistoryRow {
   legal: { version: string; status: string } | null;
   status: string | null;
   sessionsClosed: number | null;
-  /** Se marcó la confirmación del proveedor y de la revisión legal al activar el monedero con saldo. */
-  walletConfirmed: boolean;
   /** Se confirmó apagar Mi Hucha con aportaciones vivas, que se cancelan (Sprint 5.15, decisión 106). */
   huchaShutdownConfirmed?: boolean;
 }
@@ -260,7 +258,6 @@ async function loadHistory(db: Db, limit: number): Promise<SettingsView['history
         legal,
         status: typeof metadata.status === 'string' ? metadata.status : null,
         sessionsClosed: typeof metadata.sessionsClosed === 'number' ? metadata.sessionsClosed : null,
-        walletConfirmed: metadata.walletLegalConfirmed === true,
         huchaShutdownConfirmed: metadata.huchaShutdownConfirmed === true
       };
     })

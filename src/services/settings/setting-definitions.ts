@@ -74,8 +74,7 @@ export const SETTING_DEFINITIONS = {
   // Envío de las facturas nuevas a la AEAT (Sprint 5.23, decisión 246): apagado por defecto; encendido, cada factura nueva sale con su QR y entra en la cola.
   'invoicing.verifactuSending': def(z.enum(['OFF', 'ON']), { defaultValue: 'OFF', auditValue: true }),
   // Mi Hucha sale apagada (decisión 38, Sprint 5.15): la enciende el Super-Admin cuando Paycomet confirme los cobros mensuales.
-  'hucha.mode': def(z.enum(['DISABLED', 'PLEDGE', 'REGULATED_WALLET']), { defaultValue: 'DISABLED', auditValue: true }),
-  'hucha.walletProvider': def(text(60), { auditValue: true }),
+  'hucha.mode': def(z.enum(['DISABLED', 'PLEDGE']), { defaultValue: 'DISABLED', auditValue: true }),
   'seo.aiCrawlers': def(crawlerPolicy, { auditValue: false }),
   'seo.verification.google': def(z.string().trim().regex(SEARCH_VERIFICATION_TOKEN, 'El código de verificación solo lleva letras, cifras, guion y guion bajo (8 a 200)'), { auditValue: true }),
   'seo.verification.bing': def(z.string().trim().regex(SEARCH_VERIFICATION_TOKEN, 'El código de verificación solo lleva letras, cifras, guion y guion bajo (8 a 200)'), { auditValue: true }),
@@ -130,7 +129,6 @@ export const SECRET_DEFINITIONS = {
   'invoicing.aeatCertificate': { envFallback: 'VERIFACTU_CERT_P12_BASE64', minLength: 100, maxLength: 20_000, noHint: true, compact: true, pattern: /^(?:[A-Za-z0-9+/]{4})+(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/, patternMessage: 'El certificado va en base64 (el fichero .p12 o .pfx)' },
   // La contraseña del .p12 se guarda tal cual: un espacio al principio o al final forma parte de ella.
   'invoicing.aeatCertificatePassword': { envFallback: 'VERIFACTU_CERT_PASSWORD', minLength: 1, noHint: true, trim: false },
-  'hucha.walletApiKey': { minLength: 16 },
   // IndexNow exige 8 a 128 letras, cifras o guiones: la clave se publica tal cual en `/indexnow-key.txt` (Sprint 5.5b).
   'seo.indexNowKey': { minLength: 8, pattern: /^[A-Za-z0-9-]{8,128}$/, patternMessage: 'La clave de IndexNow lleva de 8 a 128 letras, cifras o guiones' }
 } as const satisfies Record<string, SecretDefinition>;

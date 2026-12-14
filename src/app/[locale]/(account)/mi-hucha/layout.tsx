@@ -9,6 +9,6 @@ import { getSetting } from '@/services/settings/settings.service';
  */
 export default async function HuchaLayout({ children }: { children: ReactNode }) {
   const mode = await getSetting(getPrisma(), 'hucha.mode');
-  if (mode !== 'PLEDGE' && mode !== 'REGULATED_WALLET') notFound();
+  if (mode !== 'PLEDGE') notFound();
   return children;
 }

@@ -59,6 +59,7 @@ export function CampaignPayoutPending({
   // pedida antes de que existiera la casilla del destino del dinero: en esos casos se abre directamente el cambio, que es pedirla de nuevo.
   const toProvider = payout.requestAgain === 'PROVIDER_UNAVAILABLE';
   const purposeMissing = payout.requestAgain === 'PURPOSE_NOT_CONFIRMED';
+  const reopened = payout.requestAgain === 'CAMPAIGN_REOPENED';
   const invoiceInvalid = payout.invoice !== null && !payout.invoiceValid;
   const mustChange = payout.stale || invoiceInvalid || payout.requestAgain !== null;
   const [editing, setEditing] = useState(mustChange);
@@ -81,6 +82,7 @@ export function CampaignPayoutPending({
       </p>
       {toProvider ? <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="payout-provider-retired">{t('providerRetired')}</p> : null}
       {purposeMissing ? <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="payout-purpose-missing">{t('purposeMissing')}</p> : null}
+      {reopened ? <p className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="payout-reopened">{t('reopened')}</p> : null}
       {payout.purposeConfirmed ? (
         <p className="wrap-break-word text-sm text-ink" data-testid="payout-purpose-confirmed">
           {`✅ ${declared ? t('purposeConfirmedDeclared', { purpose: tPurposes(declared.purposeType), payee: declared.payeeName }) : t(`purposeConfirmed.${initiativeFormat}`)}`}
@@ -143,7 +145,8 @@ export function CampaignPayoutPending({
             {payout.myChallengeExpiresAt ? tSlots('resend') : `🛡️ ${t('requestLink')}`}
           </button>
         </div>
-      ) : (
+      ) : canAct && !blocked && mustChange ? null : (
+        // Con algo que cambiar no hay nada que la otra persona pueda firmar: lo dice el aviso de arriba (Sprint 5.24b).
         <p className="text-sm text-ink-soft">{blocked && canAct ? t('blockedNote') : canAct ? t('waitingOther') : tSlots('readOnly')}</p>
       )}
       {error ? <FormAlert>{error}</FormAlert> : null}

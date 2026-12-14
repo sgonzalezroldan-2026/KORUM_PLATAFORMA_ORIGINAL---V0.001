@@ -12,7 +12,7 @@ import { useReauth } from './use-reauth';
 /**
  * Llaves de acceso (passkeys) en *Mi cuenta* (Sprint 3.7): entrar con la huella, la cara o el PIN del móvil u ordenador, sin esperar un email.
  * Añadir una exige haber confirmado la identidad en los últimos 10 minutos (el servidor lo comprueba y responde `KORUM_REAUTH_REQUIRED` o, en
- * cuentas con doble factor, `KORUM_SECOND_FACTOR_REQUIRED`): entonces se pide el código y se vuelve a intentar.
+ * cuentas con doble factor, `KORUM_SECOND_FACTOR_REQUIRED`): entonces se pide el código y se vuelve a intentar. Quitarla pide la misma prueba (Sprint 5.24b).
  */
 
 export interface PasskeyRow {
@@ -71,8 +71,11 @@ export function PasskeysPanel({ email, twoFactorEnabled, passkeys }: { email: st
     setMessage(null);
     try {
       const result = await deletePasskeyAction({ id });
-      setMessage(result.status === 'DELETED' ? { tone: 'success', key: 'removed' } : { tone: 'error', key: 'failed' });
-      router.refresh();
+      if (result.status === 'REAUTH_REQUIRED') request(result.proof, () => void remove(id));
+      else {
+        setMessage(result.status === 'DELETED' ? { tone: 'success', key: 'removed' } : { tone: 'error', key: 'failed' });
+        router.refresh();
+      }
     } catch {
       setMessage({ tone: 'error', key: 'failed' });
     } finally {

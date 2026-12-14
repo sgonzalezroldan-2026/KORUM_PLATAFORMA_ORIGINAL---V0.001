@@ -13,7 +13,7 @@ import { requireSession } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import { helpPath, passPath } from '@/lib/seo/portal-routes';
-import { AccountNotFoundError, loadAccountOverview } from '@/repositories/account.repository';
+import { ACCOUNT_LIST_LIMIT, AccountNotFoundError, loadAccountOverview } from '@/repositories/account.repository';
 import { countMyIdeas } from '@/services/ideas/my-ideas-data';
 import { listSupportTicketsOf } from '@/services/support/support-requests.service';
 
@@ -85,7 +85,7 @@ export default async function AccountPage({ params }: Params) {
         </nav>
       </header>
 
-      <AccountContributions contributions={overview.contributions} />
+      <AccountContributions contributions={overview.contributions} limit={ACCOUNT_LIST_LIMIT} />
       <AccountPasses passes={passes} />
 
       <section id="documents" aria-labelledby="documents-title" className="korum-trust-vault flex scroll-mt-4 flex-col gap-3 p-5">

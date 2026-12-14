@@ -42,7 +42,7 @@ function probeSession(key: string): Promise<boolean | null> {
   return result;
 }
 
-export function AccountLink({ loginHref = '/login', className, onNavigate }: { loginHref?: string; className: string; onNavigate?: () => void }) {
+export function AccountLink({ loginHref = '/login', loginLabel, testId = 'header-account-link', className, onNavigate }: { loginHref?: string; loginLabel?: string; testId?: string; className: string; onNavigate?: () => void }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
   const [signedIn, setSignedIn] = useState(false);
@@ -71,8 +71,8 @@ export function AccountLink({ loginHref = '/login', className, onNavigate }: { l
   }, [pathname]);
 
   return (
-    <Link href={signedIn ? '/mi-cuenta' : loginHref} prefetch={false} onClick={onNavigate} className={className} data-testid="header-account-link">
-      {signedIn ? t('account') : t('login')}
+    <Link href={signedIn ? '/mi-cuenta' : loginHref} prefetch={false} onClick={onNavigate} className={className} data-testid={testId}>
+      {signedIn ? t('account') : (loginLabel ?? t('login'))}
     </Link>
   );
 }

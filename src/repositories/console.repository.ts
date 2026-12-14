@@ -88,6 +88,8 @@ export interface ConsoleAlert {
   verifactu: VerifactuAlertDetail | null;
   /** La cadena de huellas de la auditoría (Sprint 5.11a): qué no cuadra o qué lleva días sin sellar. */
   auditChain: AuditChainAlertDetail | null;
+  /** Solo `IMAGE_REMOVAL_UNCHANGED` (Sprint 5.24b, N153): la petición que se dio por atendida, para saber qué imagen comprobar. */
+  imageRequest: { code: string; subject: string; message: string } | null;
 }
 
 export interface StuckRefundFacts {
@@ -185,6 +187,14 @@ async function loadLatestJobRuns(db: KorumPrismaClient): Promise<ConsoleJobRun[]
   return [...byType.values()];
 }
 
+/** Las peticiones de retirada de sus alertas (N153): código, asunto y texto, que KORUM ya ve mientras están pendientes. */
+async function loadImageRequests(db: KorumPrismaClient, alerts: readonly { type: string; targetId: string | null }[]): Promise<Map<number, { code: string; subject: string; message: string }>> {
+  const ids = alerts.flatMap((alert) => (alert.type === 'IMAGE_REMOVAL_UNCHANGED' && alert.targetId !== null && /^\d{1,9}$/.test(alert.targetId) ? [Number(alert.targetId)] : []));
+  if (ids.length === 0) return new Map();
+  const rows = await db.supportTicket.findMany({ where: { id: { in: ids }, topic: 'IMAGE_REMOVAL' }, select: { id: true, ticketCode: true, subject: true, message: true } });
+  return new Map(rows.map((row) => [row.id, { code: row.ticketCode, subject: row.subject, message: row.message }]));
+}
+
 function detailKind(detail: Prisma.JsonValue): string | null {
   if (detail === null || typeof detail !== 'object' || Array.isArray(detail)) return null;
   const kind = detail.kind;
@@ -210,6 +220,7 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
     // Consultas dirigidas a KORUM que esperan respuesta: el contador del enlace «Soporte» (Sprint 5.3).
     countSupportWaiting(db)
   ]);
+  const imageTickets = await loadImageRequests(db, rawAlerts);
   const stuckRefunds = await loadStuckRefundFacts(db, rawAlerts.map((alert) => ({ ...alert, resolvableId: resolvableIdOf(alert) })));
   const alerts: ConsoleAlert[] = rawAlerts.map((alert) => {
     // El caso que cierra la alerta: la misma tabla con la que el botón genérico se niega a cerrarla.
@@ -235,7 +246,8 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
       debtChargeback: debtChargebackOf(alert.type, alert.detailJson),
       suspendedForDebtOnly: alert.type === 'SUSPENDED_FUNDS_WINDOW' && objectOf(alert.detailJson).debtOnly === 1,
       verifactu: verifactuAlertOf(alert.type, alert.detailJson),
-      auditChain: auditChainAlertOf(alert.type, alert.detailJson)
+      auditChain: auditChainAlertOf(alert.type, alert.detailJson),
+      imageRequest: alert.type === 'IMAGE_REMOVAL_UNCHANGED' ? (imageTickets.get(Number(alert.targetId)) ?? null) : null
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;

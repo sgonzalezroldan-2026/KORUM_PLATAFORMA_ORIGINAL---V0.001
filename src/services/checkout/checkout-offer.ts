@@ -42,9 +42,9 @@ export function buildCheckoutOffer(input: {
   const paymentsOver = context.status === 'FUNDRAISING' && context.closesAt > input.now && !paymentsOpen(context.closesAt, input.now);
   const ended = paymentsOver ? 'paymentsClosed' : 'ended';
   const closedReason = voucher
-    ? card.closed || !paymentsOpen(context.closesAt, input.now) ? ended : card.achieved && !voucher.noProduct ? 'soldOut' : null
+    ? card.closed || !paymentsOpen(context.closesAt, input.now) ? ended : card.achieved && !voucher.noProduct ? (card.heldOnly ? 'held' : 'soldOut') : null
     : // Una campaña que superó su meta sigue admitiendo aportaciones hasta 20 minutos antes de su cierre (Sprint 5.17b, decisiones 68 y 79).
-      card.achieved && !card.surpassed ? (ticketing ? 'soldOut' : 'achieved') : card.closed || !paymentsOpen(context.closesAt, input.now) ? ended : ticketing && card.ticketsAvailable === 0 ? 'soldOut' : null;
+      card.achieved && !card.surpassed ? (ticketing ? (card.heldOnly ? 'held' : 'soldOut') : 'achieved') : card.closed || !paymentsOpen(context.closesAt, input.now) ? ended : ticketing && card.ticketsAvailable === 0 ? 'soldOut' : null;
   const clusters = context.rewardEnabled && !voucher ? orderedGroupClusters(organization.vertical, organization.participationGroupsJson) : [];
   const allGroups = clusters.flatMap((cluster) => cluster.items);
   // `?grupo=` del enlace compartido preselecciona el curso: se compara con los grupos de la entidad, nunca se usa el texto tal cual.

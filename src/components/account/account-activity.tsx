@@ -1,4 +1,7 @@
+'use client';
+
 import { useFormatter, useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
@@ -10,13 +13,19 @@ import type { AccountOverview } from '@/repositories/account.repository';
  * El enlace de cada pase lleva la firma **de vista** (`signPassView`), la misma que el email y la pantalla del pago: nunca la del QR de la puerta.
  */
 
+/** El año de cada fila en la hora de España. */
+const yearOf = (date: Date) => new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Europe/Madrid' }).format(date);
+
 const sectionClass = 'korum-trust-vault flex scroll-mt-4 flex-col gap-4 p-5';
 const headingClass = 'font-corp text-2xl font-extrabold text-varsity-navy';
 const DATE = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
 
-export function AccountContributions({ contributions }: { contributions: AccountOverview['contributions'] }) {
+export function AccountContributions({ contributions, limit }: { contributions: AccountOverview['contributions']; limit?: number }) {
   const t = useTranslations('account.contributions');
   const format = useFormatter();
+  const [year, setYear] = useState('');
+  const years = [...new Set(contributions.map((row) => yearOf(row.createdAt)))].sort().reverse();
+  const rows = year === '' ? contributions : contributions.filter((row) => yearOf(row.createdAt) === year);
 
   return (
     <section id="contributions" aria-labelledby="contributions-title" className={sectionClass}>
@@ -26,8 +35,23 @@ export function AccountContributions({ contributions }: { contributions: Account
       {contributions.length === 0 ? (
         <EmptyState icon="💛" title={t('emptyTitle')} description={t('emptyText')} action={<Link href="/" className="tactile-btn">{t('emptyAction')}</Link>} headingLevel={3} />
       ) : (
+        <>
+        {years.length > 1 ? (
+          <label className="flex flex-wrap items-center gap-2 font-bold text-varsity-navy">
+            {t('yearLabel')}
+            <select value={year} onChange={(event) => setYear(event.target.value)} className="min-h-11 rounded-xl border-2 border-patio-rule-strong bg-white px-3 font-semibold">
+              <option value="">{t('allYears')}</option>
+              {years.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {limit !== undefined && contributions.length >= limit ? <p className="text-sm text-ink-soft">{t('capped', { count: limit })}</p> : null}
         <ul className="flex flex-col divide-y divide-varsity-navy/10">
-          {contributions.map((row) => (
+          {rows.map((row) => (
             <li key={row.id} className="mobile-stack grid gap-2 py-3 md:grid-cols-[1fr_auto] md:items-center">
               <div className="min-w-0">
                 <Link href={initiativePath(row.organization.slug, row.initiative.id)} className="inline-flex min-h-11 items-center font-bold text-varsity-navy underline underline-offset-4 hover:text-varsity-emerald">
@@ -47,6 +71,7 @@ export function AccountContributions({ contributions }: { contributions: Account
             </li>
           ))}
         </ul>
+        </>
       )}
     </section>
   );

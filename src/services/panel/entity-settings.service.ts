@@ -31,6 +31,8 @@ export interface SaveEntitySettingsResult {
   ideasToDoubleCheck: number[];
   /** Ha cambiado algo que se ve en el portal público (idioma o indexación): hay que regenerarlo. */
   portalChanged: boolean;
+  /** Se ha apagado la indexación: se avisa a los buscadores para que vuelvan a leer lo que ya no quiere salir. */
+  indexingTurnedOff: boolean;
 }
 
 const BEFORE = { donationPresetsCents: true, defaultDonationIdx: true, minVotes: true, maxIdeaDays: true, sponsorTiersCents: true, phone: true, generalEmail: true, contentLocale: true, publicIndexing: true } as const;
@@ -93,6 +95,6 @@ async function persistSettings(db: KorumPrismaClient, signer: Signer, organizati
       { action: 'organization.settings_updated', organizationId, targetType: 'Organization', targetId: organizationId, metadata: { before: restBefore, after: restAfter, phoneChanged: phoneBefore !== phoneAfter, generalEmailChanged, ...(generalEmailChanged ? { previousAddressNotified: previousEmail !== null } : {}), ideasToDoubleCheck } },
       { required: true }
     );
-    return { ideasToDoubleCheck, portalChanged: before.contentLocale !== after.contentLocale || before.publicIndexing !== after.publicIndexing };
+    return { ideasToDoubleCheck, portalChanged: before.contentLocale !== after.contentLocale || before.publicIndexing !== after.publicIndexing, indexingTurnedOff: before.publicIndexing && !after.publicIndexing };
   });
 }

@@ -78,7 +78,7 @@ test.describe('Sprint 4.4c · soporte del centro', () => {
     await signInFamily(family, familyEmail, `/${entity.slug}/ayuda`);
     const form = family.locator('form').filter({ has: family.getByLabel('Tu mensaje') });
     await expect(form.getByLabel('Sobre qué quieres preguntar')).toBeVisible({ timeout: 30_000 });
-    await expect(form.getByTestId('support-routing')).toHaveText('Te contestará el centro.');
+    await expect(form.getByTestId('support-routing')).toHaveText('La recibe el centro.');
     await form.getByLabel('Asunto').fill('¿Cuándo se instalan los toldos?');
     await form.getByLabel('Tu mensaje').fill('Hemos aportado a la campaña de los toldos y querríamos saber en qué fecha se instalan en el patio.');
     await form.getByRole('button', { name: 'Enviar consulta' }).click();
@@ -112,7 +112,7 @@ test.describe('Sprint 4.4c · soporte del centro', () => {
     await quickCard.getByRole('button', { name: 'Resolver sin responder' }).click();
     const confirm = quickCard.getByTestId('support-resolve-confirm');
     await expect(confirm).toBeFocused();
-    await expect(confirm).toContainText('La familia no recibirá respuesta ni aviso');
+    await expect(confirm).toContainText('Quien escribió no tiene cuenta: no recibirá aviso');
     await confirm.getByRole('button', { name: 'Cancelar' }).click();
     await expect(confirm).toHaveCount(0);
     await quickCard.getByRole('button', { name: 'Resolver sin responder' }).click();

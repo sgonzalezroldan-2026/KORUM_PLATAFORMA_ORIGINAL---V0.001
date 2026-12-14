@@ -21,7 +21,7 @@ export function VoucherStock({ voucher, sold }: { voucher: VoucherCardData; sold
         {voucher.capped ? t('soldOf', { sold, max: voucher.units }) : t('sold', { sold })}
       </span>
       <span className="text-sm font-bold text-ink-soft">
-        {voucher.capped ? t('left', { count: voucher.available ?? 0 }) : t('target', { count: voucher.units })}
+        {voucher.capped && voucher.available === 0 && sold < voucher.units ? t('held') : voucher.capped ? t('left', { count: voucher.available ?? 0 }) : t('target', { count: voucher.units })}
         {' · '}
         <CurrencyText cents={voucher.priceCents} />
         {` ${t(voucher.feeMode === 'ADD' ? 'perVoucherAdd' : 'perVoucherInc')}`}

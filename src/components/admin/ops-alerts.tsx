@@ -96,6 +96,11 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
                     {t('alerts.suspendedFunds.debtOnly')}
                   </span>
                 ) : null}
+                {alert.imageRequest ? (
+                  <span className="mt-1 block text-sm font-normal whitespace-pre-line wrap-break-word text-ink-soft" data-testid="image-unchanged-detail">
+                    {[[alert.imageRequest.code, alert.imageRequest.subject].filter(Boolean).join(' · '), alert.imageRequest.message || t('alerts.imageRemovalUnchanged.textDeleted')].join('\n')}
+                  </span>
+                ) : null}
                 {alert.stuckNotice ? (
                   <span className="mt-1 block text-sm font-normal text-ink-soft" data-testid="stuck-notice-detail">
                     {t(`alerts.stuckNotice.${alert.stuckNotice.notice}`, { order: alert.stuckNotice.order ?? '—' })}
@@ -144,6 +149,17 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
               <Link href="/admin/soporte#removals-title" className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-image-removal-link">
                 {t('alerts.imageRemoval.open')}
               </Link>
+            ) : alert.type === 'IMAGE_REMOVAL_UNCHANGED' ? (
+              // La entidad la dio por retirada sin haber cambiado ninguna imagen (N153): se comprueba en su ficha y la cierra el Super-Admin.
+              <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+                <p className="w-full text-sm text-ink-soft">{t('alerts.imageRemovalUnchanged.explain')}</p>
+                {alert.organization ? (
+                  <Link href={`/admin/entidades/${alert.organization.id}#imagenes`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-image-unchanged-link">
+                    {t('alerts.imageRemovalUnchanged.open')}
+                  </Link>
+                ) : null}
+                <ResolveAlertButton alertId={alert.id} describedBy={`alert-title-${alert.id}`} />
+              </div>
             ) : alert.type === 'ENTITY_DEBT_PAYMENT_CHARGEBACK' ? (
               // El banco devolvió un pago de deuda: la deuda ya ha vuelto sola. Si con ese pago se levantó una suspensión, decide el Super-Admin si vuelve; después la cierra.
               <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">

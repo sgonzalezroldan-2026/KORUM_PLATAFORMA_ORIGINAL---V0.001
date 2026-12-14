@@ -349,7 +349,7 @@ describe('Ajustes generales', () => {
   it('guarda en céntimos, sin el teléfono en la auditoría; los datos que no cuadran se señalan por campo', async () => {
     const { organization, cosigner } = await team();
     const result = await saveEntitySettings(db, cosigner, organization.id, valid);
-    expect(result).toEqual({ ideasToDoubleCheck: [], portalChanged: true });
+    expect(result).toEqual({ ideasToDoubleCheck: [], portalChanged: true, indexingTurnedOff: true });
     expect(await db.organization.findUniqueOrThrow({ where: { id: organization.id } })).toMatchObject({
       donationPresetsCents: [500, 1500, 4000],
       defaultDonationIdx: 2,
@@ -429,7 +429,7 @@ describe('Ajustes generales', () => {
     const short = await idea(10);
     const expired = await idea(25, new Date(now.getTime() - DAY));
     const result = await saveEntitySettings(db, director, organization.id, { ...valid, minVotes: 20, contentLocale: 'es', publicIndexing: true }, now);
-    expect(result).toEqual({ ideasToDoubleCheck: [ready.id], portalChanged: false });
+    expect(result).toEqual({ ideasToDoubleCheck: [ready.id], portalChanged: false, indexingTurnedOff: false });
     const phases = await db.idea.findMany({ where: { id: { in: [ready.id, short.id, expired.id] } }, select: { id: true, phase: true, expiresAt: true } });
     expect(phases.find((row) => row.id === ready.id)).toMatchObject({ phase: 'DOUBLE_CHECK' });
     expect(phases.find((row) => row.id === ready.id)!.expiresAt.getTime()).toBe(now.getTime() + 30 * DAY);

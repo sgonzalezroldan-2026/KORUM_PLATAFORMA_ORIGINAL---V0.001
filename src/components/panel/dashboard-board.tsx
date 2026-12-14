@@ -121,9 +121,11 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySign
           {t('summaryTitle')}
         </h2>
         <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/panel/${orgSlug}/estudio?nueva=presupuesto`} className="tactile-btn" data-testid="dashboard-new-initiative">
-          {t('newInitiative')}
-        </Link>
+        {forProfitSchool ? null : (
+          <Link href={`/panel/${orgSlug}/estudio?nueva=presupuesto`} className="tactile-btn" data-testid="dashboard-new-initiative">
+            {t('newInitiative')}
+          </Link>
+        )}
         <Link href={`/panel/${orgSlug}/estudio?nueva=taquilla`} className="tactile-btn" data-testid="dashboard-new-ticketing">
           {t('newTicketing')}
         </Link>

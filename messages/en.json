@@ -139,7 +139,8 @@
   "notFound": {
     "title": "We can’t find this page",
     "description": "The link may be mistyped or the page may no longer exist.",
-    "backHome": "Back to home"
+    "backHome": "Back to home",
+    "backPortal": "Back to the organisation’s page"
   },
   "ideas": {
     "audit": {
@@ -873,9 +874,9 @@
     "support": {
       "received": {
         "subject": "We have received your question {code}",
-        "preheader": "We will answer as soon as we can.",
+        "preheader": "We have received your enquiry.",
         "title": "Question received",
-        "bodyOrganization": "We have received your question and passed it to the school, which will answer. Keep this code in case you need to refer to it.",
+        "bodyOrganization": "We have received your enquiry and passed it on to the school or club, which will look into it. Keep this code in case you need to quote it.",
         "bodyPlatform": "We have received your question and the KORUM team will answer. Keep this code in case you need to refer to it.",
         "rectification": "We have also opened your personal data rectification request: we will deal with it within one month at most.",
         "code": "Question code",
@@ -3031,7 +3032,7 @@
     "metaTitle": "Register your school, PTA or club",
     "metaDescription": "Free 3-step registration for schools (through their parents’ association or owner), clubs and cultural organisations, with dual signature.",
     "title": "Register your community",
-    "intro": "Three steps and you’re in, with no sign-up fee. Each school year you get {exempt} with no platform commission for {exemptMonths} months from 1 September (or from sign-up, if you join later): use it early.",
+    "intro": "Three steps and you’re in, with no sign-up fee. Each school year you get {exempt} with no platform commission for {exemptMonths} months from 1 September (or from sign-up, if you join later), for campaigns with a budget (a for-profit school does not publish this kind of campaign): use it early.",
     "haveAccount": "Already have an account?",
     "login": "Sign in",
     "formLabel": "Registration form",
@@ -3286,7 +3287,8 @@
       "listLabel": "Initiatives with an achievement",
       "empty": {
         "title": "No initiatives with an achievement yet",
-        "description": "Once a campaign is open or achieved, you can upload its photos and thank-you message here."
+        "description": "Once a campaign is open or achieved, you can upload its photos and thank-you message here.",
+        "descriptionSchool": "Once an event or a voucher sale is open or achieved, you can upload its photos and thank-you message here."
       },
       "beforeDone": "Before photo saved",
       "beforeMissing": "Before photo missing",
@@ -3340,7 +3342,9 @@
         "no": "Cancel",
         "done": "Photo removed.",
         "failed": "We couldn’t remove the photo. Try again in a few seconds."
-      }
+      },
+      "introSchool": "The Before and After photos and the thank-you message appear in the “Achievements” section of the portal as soon as the payout of the event or sale is done (with the organisation’s signatures). We rewrite each photo without its location or phone data before publishing it.",
+      "photoSavedSchool": "Photo saved. Families will see it under Achievements once the payout is done (or now, if it already is)."
     },
     "nav": {
       "label": "Panel sections",
@@ -4276,7 +4280,8 @@
             "en": "English"
           },
           "publicIndexing": "Show the portal in search engines (Google, Bing…) and AI assistants",
-          "publicIndexingHint": "It only appears once the holder’s documents are verified. Unticked, the portal stays open to anyone with the link."
+          "publicIndexingHint": "It only appears once the holder’s documents are verified. Unticked, the portal stays open to anyone with the link.",
+          "contentLocaleSchool": "Language you write your events and sales in"
         },
         "save": "Save settings",
         "saving": "Saving…",
@@ -4453,7 +4458,7 @@
         "items": "Groups in this block",
         "itemsHint": "One group per line, up to {max}.",
         "removeBlock": "Remove block {n}",
-        "renameNote": "If you rename a group, its challenge count starts again; what it had already counted under the old name still shows at the end of that campaign’s challenge.",
+        "renameNote": "If you rename a group, its challenge count starts again; what it had already counted under the old name still shows at the end of that challenge.",
         "save": "Save the groups",
         "addBlock": "Add a block",
         "useTemplate": "Load the official template (then save)",
@@ -5535,7 +5540,9 @@
       "empty": {
         "title": "No campaigns to pay out yet",
         "text": "When a campaign reaches 100%, it will appear here so you can send the money to the project with the organisation’s signatures.",
-        "cta": "Go to the dashboard"
+        "cta": "Go to the dashboard",
+        "titleSchool": "Nothing to pay out yet",
+        "textSchool": "When an event date passes or a voucher sale ends, it will appear here so you can send the money to the project with the organisation’s signatures."
       },
       "form": {
         "destinationLegend": "Where does the money go?",
@@ -5641,14 +5648,16 @@
           "SIGNATURES": "The signatures are not valid for what is there now (something changed or someone left their role). Please sign again.",
           "WINDOW_EXPIRED": "Some payments are past PAYCOMET’s 90 days. The KORUM team will look into it with you.",
           "WRONG_STATUS": "The payout changed in the meantime. Reload the page.",
-          "ENTITY_SUSPENDED": "The signatures count, but the entity or the campaign is suspended. It will be sent when the suspension is lifted."
+          "ENTITY_SUSPENDED": "The signatures count, but the entity or the campaign is suspended. It will be sent when the suspension is lifted.",
+          "CAMPAIGN_REOPENED": "Fundraising reopened while the payout was waiting for signatures. Request it again: it will be signed again."
         },
         "blockedNote": "You will be able to sign once you sort out what is missing (above).",
         "requestedBy": "Last requested or changed by {name} on {date}.",
         "titleSigned": "Payout {reference} · signed, still to be sent",
         "allSigned": "The signatures the organisation requires are all in: the money still has to be sent.",
         "send": "Send the money now",
-        "sending": "Sending…"
+        "sending": "Sending…",
+        "reopened": "Fundraising reopened while this payout was waiting for signatures, so it was voided. Request it again below: it will be signed again."
       },
       "history": {
         "title": "Payouts sent",
@@ -6049,7 +6058,9 @@
           "back": "Back to Payouts"
         }
       },
-      "selfBoost": "KORUM completed the goal by reducing its commission by {amount}: it is a commercial discount, not a contribution to the piggy bank. The project receives the same as if families had reached 100%, and KORUM’s invoice shows the full commission and the discount as a negative line."
+      "selfBoost": "KORUM completed the goal by reducing its commission by {amount}: it is a commercial discount, not a contribution to the piggy bank. The project receives the same as if families had reached 100%, and KORUM’s invoice shows the full commission and the discount as a negative line.",
+      "titleSchool": "Payouts of events and voucher sales",
+      "introSchool": "When an event date passes or a voucher sale ends, the money stays in its piggy bank at PAYCOMET until the organisation signs its payout (two different people, or only the Director if the organisation chose single signature). The money is only delivered to the organisation’s verified account: confirm what it is for, attach a supporting document if you have one and sign with your code."
     },
     "expired": {
       "metaTitle": "Expired campaigns",
@@ -6198,7 +6209,8 @@
         "REPLY_TOO_SHORT": "The reply needs at least {min} characters.",
         "PURGED": "The text of this enquiry has already been deleted and it cannot be answered.",
         "REPLY_LIMIT": "You’ve already sent the 5 replies for this message. You can mark it as resolved.",
-        "IMAGE_NOT_CONFIRMED": "To close a removal request, tick that you have removed the image."
+        "IMAGE_NOT_CONFIRMED": "To close a removal request, tick that you have removed the image.",
+        "NO_IMAGE_CHANGES": "We can’t see any recent changes to your images. Confirm that you have removed it."
       },
       "korum": {
         "title": "Write to KORUM",
@@ -6249,7 +6261,11 @@
             "FILE_MIME_MISMATCH": "The file’s content doesn’t match its type. Save it again as a PDF or an image.",
             "FILE_EXTENSION_MISMATCH": "The file’s extension doesn’t match its content. Check the file name."
           }
-        }
+        },
+        "topicsSchool": {
+          "INITIATIVE": "An event or a voucher sale"
+        },
+        "introSchool": "Your enquiries to KORUM take priority: tell us what you need (a payout, an event, your team). We will reply to the email of the person writing and the acknowledgement arrives straight away."
       },
       "confirmResolve": {
         "text": "Resolve without replying? The family will get no reply and no notice.",
@@ -6261,9 +6277,12 @@
         "noReopen": "They have used all the messages this conversation allows: they won’t be able to reopen it.",
         "textRemoval": "Resolve without replying? The family will only be told that the image has been removed.",
         "textRemovalWithDraft": "You have an unsent reply and it will be discarded. If you resolve without replying, the family will only be told that the image has been removed.",
-        "textRemovalAwaiting": "Resolve without replying to their latest message? The family will only be told that the image has been removed."
+        "textRemovalAwaiting": "Resolve without replying to their latest message? The family will only be told that the image has been removed.",
+        "textNoAccount": "Resolve it? The person who wrote has no account: they will not be notified and cannot reopen it.",
+        "textNoAccountWithDraft": "You have written a reply that was not sent and it will be discarded. The person who wrote has no account: they will not be notified and cannot reopen it."
       },
-      "sentNoNotice": "Reply sent to enquiry {code}. The family will see it in their account, but we have no email to notify them.",
+      "sentNoNotice": "Reply saved to enquiry {code}. Whoever wrote has no account: they will not receive any notice.",
+      "resolvedNoNotice": "Enquiry {code} resolved. Whoever wrote has no account: they will not receive any notice.",
       "imageDeadline": "You have been asked to remove an image. Remove it before {date} (the logo and home page banner in Settings; an initiative’s image in the Studio; before and after photos in Achievements; KORUM removes a business’s logo) and mark the request as resolved; otherwise KORUM will review it.",
       "awaiting": "The family has written again",
       "theirMessage": "The family wrote ({date}):",
@@ -6272,9 +6291,16 @@
       "limit": "You’ve already sent the {max} replies for this message.",
       "imageRemoved": {
         "label": "We have removed the image",
-        "help": "Tick it to close the request. If you are not going to remove it, reply to the family and leave the message open: KORUM will review it."
+        "help": "Tick it to close the request. If you are not going to remove it, reply to the family and leave the message open: KORUM will review it.",
+        "helpNoAccount": "Tick it to close the request. If you are not going to remove it, leave the message open: KORUM will review it."
       },
-      "imageDeadlinePassed": "Someone is asking for an image to be removed and the 72-hour deadline passed on {date}. Remove it as soon as possible (the logo and cover, in Settings; an initiative’s image, in the Studio; before and after photos, in Achievements; a business’s logo is removed by KORUM) and mark the message as resolved. KORUM is reviewing it too."
+      "imageDeadlinePassed": "Someone is asking for an image to be removed and the 72-hour deadline passed on {date}. Remove it as soon as possible (the logo and cover, in Settings; an initiative’s image, in the Studio; before and after photos, in Achievements; a business’s logo is removed by KORUM) and mark the message as resolved. KORUM is reviewing it too.",
+      "replyHelpNoAccount": "Between {min} and {max} characters. The person who wrote has no account: they will not be notified and cannot read it on the platform.",
+      "unchanged": {
+        "text": "We can’t see any recent changes to your organisation’s images. Are you sure you have removed it?",
+        "yes": "Yes, we have removed it",
+        "no": "Not yet"
+      }
     },
     "gate": {
       "metaTitle": "Box office and door",
@@ -6749,7 +6775,8 @@
       "VERIFACTU_RECORD_REJECTED": "The AEAT did not accept an invoice record",
       "VERIFACTU_RECORD_WITH_ERRORS": "The AEAT registered an invoice with errors",
       "AUDIT_CHAIN_BROKEN": "The daily audit check has found a problem",
-      "IMAGE_REMOVAL_OVERDUE": "Image requested for removal, still unresolved"
+      "IMAGE_REMOVAL_OVERDUE": "Image requested for removal, still unresolved",
+      "IMAGE_REMOVAL_UNCHANGED": "Image marked as removed with no image changed"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -7243,6 +7270,11 @@
       },
       "imageRemoval": {
         "open": "See removal requests"
+      },
+      "imageRemovalUnchanged": {
+        "explain": "The organisation marked it as removed without changing or deleting any image since it was requested. Check that it can no longer be seen.",
+        "open": "View its images",
+        "textDeleted": "The text of the request has already been deleted: check the organisation’s published images."
       }
     },
     "jobs": {
@@ -7683,7 +7715,8 @@
         "releaseCifConfirmTitle": "Confirm removing the tax ID",
         "releaseCifConfirmText": "The tax ID {cif} will be deleted from this entity and it will have to type its own to submit again. Confirm only if it is not theirs.",
         "releaseCifConfirm": "Yes, remove the tax ID",
-        "releaseCifCancel": "Cancel"
+        "releaseCifCancel": "Cancel",
+        "notOnPlatform": "No document on the platform"
       },
       "seats": {
         "title": "Who signs",
@@ -8475,6 +8508,7 @@
       "alreadyReplied": "This enquiry already has an answer: you can only change its status.",
       "replyLabel": "Your reply",
       "replyHint": "Between {min} and {max} characters. The person gets an email notice without the text and reads it in their account or panel.",
+      "replyHintNoContact": "Between {min} and {max} characters.",
       "statusLabel": "Status",
       "statusKeep": "Do not change the status",
       "statusAuto": "“In progress” on reply",
@@ -8710,10 +8744,6 @@
         "SERVER_IP_REQUIRED": "With test or live payments the server’s public IP is required: without it refunds fail.",
         "SENDER_REQUIRED": "With test or live payments the sender is required: without it no email goes out.",
         "INVOICING_PAIR": "The issuer’s tax ID and legal name go together: without either of them no invoice is issued.",
-        "WALLET_PROVIDER_REQUIRED": "The wallet with a balance needs the name of the authorized entity that holds it.",
-        "WALLET_KEY_REQUIRED": "Save the key of the entity that holds the balance first.",
-        "WALLET_CONFIRMATION_REQUIRED": "Tick the confirmation from the provider and the legal review to enable the wallet with a balance.",
-        "WALLET_BALANCES_OPEN": "Some families still have a balance in their wallet: you cannot leave this mode until none is left.",
         "VERSION_OLDER": "The version cannot be earlier than the saved one.",
         "VERSION_IN_USE": "A text that is already published cannot be modified without changing its version: publish a new version.",
         "PUBLISHED_TO_DRAFT": "A published text does not go back to draft: publish a new version.",
@@ -8727,7 +8757,6 @@
         "VERSION_NOT_TODAY": "A text is published with today’s date (Spain time): neither in the future nor backdated.",
         "SECRET_REQUIRED": "With test or live payments this key is essential and the server has no fallback one: without it the service would stop.",
         "FIELD_REQUIRED": "With test or live payments this detail is essential and the server has no fallback one: without it payments would stop.",
-        "WALLET_PROVIDER_LOCKED": "Some families still have a balance in the wallet: the entity that holds it cannot be changed until none is left.",
         "UNKNOWN_MARKER": "The text has a marker in double square brackets that does not exist. Valid ones are: [[RAZÓN SOCIAL]], [[NIF]], [[DOMICILIO SOCIAL]], [[EMAIL DE SOPORTE]], [[EMAIL DE PRIVACIDAD]], [[DATOS REGISTRALES]] and [[DOMINIO]].",
         "MISSING_COMPANY_DATA": "The text uses company details that are not yet in “Company details”. Fill them in before publishing: the page cannot say “pending”.",
         "SUMMARY_REQUIRED": "Write what changes: it goes in the notice.",
@@ -8796,13 +8825,8 @@
           "help": "Changes what families see in under a minute.",
           "options": {
             "DISABLED": "Disabled",
-            "PLEDGE": "Scheduled monthly contribution",
-            "REGULATED_WALLET": "Wallet with a balance (authorized entity)"
+            "PLEDGE": "Scheduled monthly contribution"
           }
-        },
-        "hucha_walletProvider": {
-          "label": "Entity holding the balance",
-          "help": "Only for the wallet with a balance: name of the authorized entity."
         },
         "seo_aiCrawlers": {
           "label": "AI crawlers"
@@ -8841,10 +8865,6 @@
         "invoicing_aeatCertificatePassword": {
           "label": "Certificate password",
           "help": "The one that protects the certificate file. It is stored encrypted."
-        },
-        "hucha_walletApiKey": {
-          "label": "Key of the entity holding the balance",
-          "help": "Only for the wallet with a balance."
         },
         "seo_indexNowKey": {
           "label": "IndexNow key",
@@ -8909,10 +8929,8 @@
       "hucha": {
         "modeHelp": {
           "DISABLED": "Mi Hucha does not appear on any screen. Any live monthly contributions are cancelled with an email notice.",
-          "PLEDGE": "The family chooses a monthly amount and an organization; each month it is charged to their card and applied directly to an active initiative. No balance is stored.",
-          "REGULATED_WALLET": "The balance belongs to the family and is held by an entity authorized to do so; KORUM only reflects that balance. Withdrawals are always refunded to the original payment method."
+          "PLEDGE": "The family chooses a monthly amount and an organization; each month it is charged to their card and applied directly to an active initiative. No balance is stored."
         },
-        "walletConfirm": "I confirm that I have the provider’s written confirmation that it can hold user balances and that the legal review has been done. This confirmation is recorded in the history.",
         "shutdownConfirm": "{count, plural, one {There is # live monthly contribution.} other {There are # live monthly contributions.}} I confirm that turning off Mi Hucha cancels them all, deletes their cards and sends each family an email; any within its first 14 days gets the handling fee back.",
         "shutdownLabel": "the confirmation to turn off Mi Hucha"
       },
@@ -9170,7 +9188,6 @@
           },
           "version": "change no. {version}",
           "sessions": "{count, plural, =0 {no open sessions} one {# session closed} other {# sessions closed}}",
-          "walletConfirmed": "wallet legal confirmation recorded",
           "huchaShutdownConfirmed": "confirmed that live monthly contributions are cancelled"
         },
         "targets": {
@@ -10030,10 +10047,8 @@
     "hucha": {
       "name": "My Piggy Bank",
       "PLEDGE": "Monthly pledge",
-      "REGULATED_WALLET": "Wallet",
       "tip": {
-        "PLEDGE": "Set up a monthly contribution to the initiative you choose. You pick the amount and can stop any time.",
-        "REGULATED_WALLET": "Check your balance, top it up or withdraw what you don’t use."
+        "PLEDGE": "Set up a monthly contribution to the initiative you choose. You pick the amount and can stop any time."
       }
     },
     "nav": {
@@ -10111,7 +10126,10 @@
       "closesAt": "Closes on {when} (Spanish time)",
       "paymentsClosed": "Payments closed",
       "lessThanADay": "Less than 24 hours left",
-      "socialReviewed": "Social cause reviewed by KORUM"
+      "socialReviewed": "Social cause reviewed by KORUM",
+      "ticketsHeld": "All reserved",
+      "vouchersHeld": "All reserved",
+      "allHeld": "Everything is reserved while other payments finish. Come back in a few minutes."
     },
     "categories": {
       "comfort": "Infrastructure and comfort",
@@ -10150,13 +10168,14 @@
       "ticketsSoldOut": "Full house! Tickets sold out",
       "ticketsHeading": "Digital ticketing details",
       "ticketLines": {
-        "price": "Full amount per ticket for the organisation",
+        "price": "Price per ticket, to the organisation",
         "fee": "Digital handling fee",
         "total": "Total per ticket",
         "priceInc": "Ticket price",
         "feeInc": "Includes the digital handling fee",
         "center": "The organisation receives per ticket",
-        "venue": "Venue: {venue}"
+        "venue": "Venue: {venue}",
+        "maintenance": "The platform maintenance fee is also deducted from the event’s takings."
       },
       "breakdown": {
         "heading": "Initiative budget breakdown",
@@ -10205,7 +10224,8 @@
       "vouchersSoldOut": "Vouchers sold out. Thank you for wanting to help!",
       "surpassedNote": "The goal has been met and the campaign stays open: anything given now goes to the project’s additional reserve.",
       "goalSurpassed": "Goal: {goal} (passed)",
-      "socialReviewedNote": "KORUM reviewed this campaign before it was published: the purpose the organisation declares corresponds to a social cause. The organisation running it is responsible for the campaign and its money."
+      "socialReviewedNote": "KORUM reviewed this campaign before it was published: the purpose the organisation declares corresponds to a social cause. The organisation running it is responsible for the campaign and its money.",
+      "allHeld": "Everything is reserved while other payments finish. Come back in a few minutes."
     },
     "share": {
       "title": "Share on KORUM",
@@ -10442,7 +10462,9 @@
         "soldOutVouchers": "Vouchers sold out! There are no vouchers left on sale.",
         "endedVouchers": "The voucher sale has ended.",
         "paymentsClosed": "Payments close 20 minutes before its closing time, and that moment has passed.",
-        "paymentsClosedVouchers": "Payments for the voucher sale close 20 minutes before its closing time, and that moment has passed."
+        "paymentsClosedVouchers": "Payments for the voucher sale close 20 minutes before its closing time, and that moment has passed.",
+        "heldTitle": "Everything is reserved for now",
+        "held": "Everything is reserved while other payments finish. Come back in a few minutes."
       },
       "custodyTickets": "Secure payment with Paycomet",
       "tabs": {
@@ -10589,7 +10611,9 @@
         "description": "Go back to the initiative to start again."
       },
       "failed": "It could not be completed. Please try again.",
-      "savesCard": "This is the first month of a monthly pledge: when you confirm, Paycomet saves the card for the following months."
+      "savesCard": "This is the first month of a monthly pledge: when you confirm, Paycomet saves the card for the following months.",
+      "donation": "First month’s donation",
+      "fee": "Piggy Bank handling"
     },
     "result": {
       "metaTitle": "Your contribution",
@@ -10897,6 +10921,7 @@
         "title": "How we make sure each person signs once",
         "cookie": "When you sign, we store our own cookie on this device for 13 months. It is needed so each family signs only once. <link>Cookie policy</link>",
         "checkboxLabel": "Help protect the vote (optional)",
+        "moreProtection": "Extra protection for the vote (optional)",
         "checkboxHelp": "We keep, for 12 months, a code that identifies this browser, so we can recognise it even if you delete cookies. You can withdraw it with one click and voting works the same without it. <link>More information</link>",
         "granted": "You have turned on the extra browser protection.",
         "withdraw": "Withdraw my consent",
@@ -10988,7 +11013,7 @@
       "breadcrumb": "FAQ and support",
       "badge": "Help",
       "title": "Frequently asked questions and support",
-      "intro": "Here are the most common questions. If yours is not here, write to us: the school or the KORUM team will answer, depending on the topic.",
+      "intro": "These are the most common questions. If yours isn’t here, write to us: depending on the topic, it goes to the school or club or to the KORUM team.",
       "faqTitle": "Frequently asked questions",
       "items": {
         "guarantee": {
@@ -11071,7 +11096,7 @@
           "login": "Your session has expired. Your text is still here: sign in again and send it again."
         },
         "routing": {
-          "ORGANIZATION": "The school will answer you.",
+          "ORGANIZATION": "It goes to the school or club.",
           "SUPERADMIN": "The KORUM team will answer you."
         },
         "limits": "Subject: at least {subjectMin} characters. Message: at least {messageMin} characters.",
@@ -11296,7 +11321,8 @@
         "noRefund": "It is not refunded, unless the organisation cancels the sale."
       },
       "perVoucherAdd": "per voucher, plus fees per purchase",
-      "perVoucherInc": "per voucher, fees included"
+      "perVoucherInc": "per voucher, fees included",
+      "held": "All reserved"
     },
     "terms": {
       "checkbox": "I have read and accept <terms>the terms</terms>",
@@ -11515,7 +11541,10 @@
       },
       "emptyTitle": "You haven’t contributed with this account yet",
       "emptyText": "When you support an initiative or buy tickets with this email, they will show up here.",
-      "emptyAction": "Find my school or club"
+      "emptyAction": "Find my school or club",
+      "yearLabel": "Year",
+      "allYears": "All",
+      "capped": "Showing your {count} most recent contributions."
     },
     "passes": {
       "title": "My tickets and vouchers",
@@ -11631,8 +11660,7 @@
       "button": "Delete my account",
       "blocked": {
         "SUPERADMIN_ACCOUNT": "A Super-Admin account can’t be deleted from here.",
-        "ACTIVE_SIGNER": "You sign for an organisation. Before deleting your account, someone else must take over your role from the organisation’s dashboard.",
-        "WALLET_BALANCE": "You have a balance in your Piggy Bank. It must be returned to your payment method first."
+        "ACTIVE_SIGNER": "You sign for an organisation. Before deleting your account, someone else must take over your role from the organisation’s dashboard."
       },
       "rateLimited": "You have made many attempts today. Please try again tomorrow.",
       "failed": "We couldn’t delete the account. Please try again in a few minutes.",
@@ -11757,7 +11785,8 @@
         "CONFLICT": "The message changed at the same time. Reload the page and try again.",
         "ALREADY_REPORTED": "This reply has already been reported."
       },
-      "reportReviewed": "You reported this reply: KORUM has already reviewed it."
+      "reportReviewed": "You reported this reply: KORUM has already reviewed it.",
+      "removalOutcome": "We have emailed you about your request."
     },
     "proposals": {
       "metaTitle": "My proposals and signatures",
@@ -11804,7 +11833,7 @@
         "line": "{entity} · {phase} · {votes} of {needed} signatures · signed on {date}",
         "open": "Go to the {entity} ideas box"
       },
-      "refreshHint": "The school’s answers appear when you reopen or reload this page."
+      "refreshHint": "The organisation’s replies appear when you return to this tab or reload the page."
     },
     "privacyAccess": {
       "metaTitle": "Privacy and access",
@@ -11859,12 +11888,6 @@
     "metaTitle": "My Piggy Bank",
     "title": "My Piggy Bank",
     "intro": "Give to your school, club or organisation every month without having to remember. There is no balance: each month your card is charged and the full amount goes to a campaign that is raising funds. You can pause, change or cancel it whenever you like.",
-    "walletIntro": "This Piggy Bank option is not available yet.",
-    "walletSoon": {
-      "title": "This Piggy Bank option is not available yet",
-      "text": "Meanwhile, you can keep giving with Bizum or card on each campaign.",
-      "action": "Go to My account"
-    },
     "start": {
       "title": "Set up a monthly pledge",
       "titleFor": "Give to {organization} every month",
@@ -12259,7 +12282,8 @@
         "auto_delivered": "Automatic delivery of a campaign: the platform delivered its money without signatures",
         "closed_by_charge": "Sale closed by the platform: the charge for refunds took everything that was left",
         "closed_by_debt": "Payout closed by the platform: the debt with KORUM took everything that was left",
-        "cancelled": "Payout cancelled: the campaign was refunded or cancelled"
+        "cancelled": "Payout cancelled: the campaign was refunded or cancelled",
+        "voided_on_reopen": "Campaign reopened: its unsigned payout was voided"
       },
       "file": {
         "not_available": "A file that is not available was requested"

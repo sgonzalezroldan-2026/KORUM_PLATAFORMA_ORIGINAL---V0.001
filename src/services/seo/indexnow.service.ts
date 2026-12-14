@@ -88,6 +88,56 @@ async function pendingInitiatives(db: Db, initiativeIds: readonly number[] | und
   });
 }
 
+/** El aviso en sí. `null` si lo aceptan; si lo rechazan, el resultado, ya registrado. */
+async function postToIndexNow(deps: IndexNowDeps, appUrl: string, key: string, urlList: string[]): Promise<IndexNowOutcome | null> {
+  const response = await (deps.fetch ?? fetch)(INDEXNOW_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ host: new URL(appUrl).host, key, keyLocation: `${appUrl}${INDEXNOW_KEY_PATH}`, urlList }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    cache: 'no-store'
+  });
+  if (response.status === 200 || response.status === 202) return null;
+  // Sin el cuerpo de la respuesta ni la clave: solo el código (403 = clave no encontrada en el fichero, 422 = URL de otro dominio, 429 = demasiados avisos).
+  reportError(new Error(`IndexNow rechazó el aviso (HTTP ${response.status})`), { area: 'indexnow', httpStatus: response.status });
+  return { status: 'FAILED', reason: 'REJECTED', httpStatus: response.status };
+}
+
+/** Iniciativas ya avisadas de una entidad que ha dejado de indexarse: hay que avisar otra vez para que los buscadores las lean con `noindex`. */
+async function deindexedInitiatives(db: Db, where: { organizationId: string } | { organization: { publicIndexing: false } }) {
+  return db.initiative.findMany({ where: { ...where, indexNowStatus: { not: null } }, orderBy: { id: 'asc' }, take: INDEXNOW_BATCH, select: { id: true, organization: { select: { slug: true } } } });
+}
+
+/** Lo anotado se borra solo con el aviso aceptado: si vuelve a indexarse, se avisa de nuevo; si el aviso falla, el barrido diario lo repite. */
+async function forgetNotified(db: Db, initiatives: readonly { id: number }[]): Promise<void> {
+  if (initiatives.length > 0) await db.initiative.updateMany({ where: { id: { in: initiatives.map((initiative) => initiative.id) } }, data: { indexNowStatus: null } });
+}
+
+/**
+ * La entidad ha dejado de indexarse (Sprint 5.24b, P26): se avisa de su portada y sus fichas para que los buscadores las vuelvan a leer, ahora con `noindex`.
+ * Nunca lanza.
+ */
+export async function notifyIndexNowDeindexed(deps: IndexNowDeps, organizationId: string): Promise<IndexNowOutcome> {
+  try {
+    const appUrl = (deps.appUrl ?? siteUrl()).replace(/\/+$/, '');
+    if (!isPublicHost(appUrl)) return { status: 'SKIPPED', reason: 'NOT_PUBLIC_HOST' };
+    const key = await readIndexNowKey(deps.db, deps.keyring());
+    if (!key) return { status: 'SKIPPED', reason: 'NO_KEY' };
+    const organization = await deps.db.organization.findUnique({ where: { id: organizationId }, select: { slug: true } });
+    if (!organization) return { status: 'SKIPPED', reason: 'NOTHING_CHANGED' };
+    const initiatives = await deindexedInitiatives(deps.db, { organizationId });
+    const home = LOCALES.map((locale) => `${appUrl}${localizedPath(locale, portalPath(organization.slug))}`);
+    const urlList = [...new Set([...home, ...initiatives.flatMap((initiative) => indexNowUrls(appUrl, initiative.organization.slug, initiative.id))])];
+    const rejected = await postToIndexNow(deps, appUrl, key, urlList);
+    if (rejected) return rejected;
+    await forgetNotified(deps.db, initiatives);
+    return { status: 'SENT', initiatives: initiatives.length, urls: urlList.length };
+  } catch (error) {
+    reportError(error, { area: 'indexnow' });
+    return { status: 'FAILED', reason: 'UNREACHABLE' };
+  }
+}
+
 /**
  * Avisa a IndexNow de las iniciativas que han cambiado (todas, o solo `initiativeIds`). Nunca lanza: devuelve qué ha pasado. Se puede llamar a la vez desde dos
  * sitios: como mucho se repite un aviso, que los buscadores aceptan sin problema.
@@ -99,28 +149,21 @@ export async function notifyIndexNow(deps: IndexNowDeps, options: { initiativeId
     const key = await readIndexNowKey(deps.db, deps.keyring());
     if (!key) return { status: 'SKIPPED', reason: 'NO_KEY' };
     const pending = await pendingInitiatives(deps.db, options.initiativeIds);
-    if (pending.length === 0) return { status: 'SKIPPED', reason: 'NOTHING_CHANGED' };
+    // El barrido repite también el aviso de una entidad que dejó de indexarse y no llegó.
+    const gone = options.initiativeIds ? [] : await deindexedInitiatives(deps.db, { organization: { publicIndexing: false } });
+    if (pending.length === 0 && gone.length === 0) return { status: 'SKIPPED', reason: 'NOTHING_CHANGED' };
 
-    const urlList = [...new Set(pending.flatMap((initiative) => indexNowUrls(appUrl, initiative.organization.slug, initiative.id)))];
+    const urlList = [...new Set([...pending, ...gone].flatMap((initiative) => indexNowUrls(appUrl, initiative.organization.slug, initiative.id)))];
     // Nunca se anota como avisado algo que no se ha enviado (fallo encontrado por la integración: las URL salían de otra dirección y la lista llegaba vacía).
     if (urlList.length === 0) return { status: 'SKIPPED', reason: 'NOTHING_CHANGED' };
-    const response = await (deps.fetch ?? fetch)(INDEXNOW_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({ host: new URL(appUrl).host, key, keyLocation: `${appUrl}${INDEXNOW_KEY_PATH}`, urlList }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: 'no-store'
-    });
-    if (response.status !== 200 && response.status !== 202) {
-      // Sin el cuerpo de la respuesta ni la clave: solo el código (403 = clave no encontrada en el fichero, 422 = URL de otro dominio, 429 = demasiados avisos).
-      reportError(new Error(`IndexNow rechazó el aviso (HTTP ${response.status})`), { area: 'indexnow', httpStatus: response.status });
-      return { status: 'FAILED', reason: 'REJECTED', httpStatus: response.status };
-    }
+    const rejected = await postToIndexNow(deps, appUrl, key, urlList);
+    if (rejected) return rejected;
     // Se anota por estado observado: si la iniciativa cambió otra vez mientras tanto, el marcador no se mueve y el siguiente barrido avisa de nuevo.
     const byStatus = new Map<InitiativeStatus, number[]>();
     for (const initiative of pending) byStatus.set(initiative.status, [...(byStatus.get(initiative.status) ?? []), initiative.id]);
     for (const [status, ids] of byStatus) await deps.db.initiative.updateMany({ where: { id: { in: ids }, status }, data: { indexNowStatus: status } });
-    return { status: 'SENT', initiatives: pending.length, urls: urlList.length };
+    await forgetNotified(deps.db, gone);
+    return { status: 'SENT', initiatives: pending.length + gone.length, urls: urlList.length };
   } catch (error) {
     reportError(error, { area: 'indexnow' });
     return { status: 'FAILED', reason: 'UNREACHABLE' };

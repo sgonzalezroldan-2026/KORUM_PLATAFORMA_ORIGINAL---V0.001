@@ -92,7 +92,6 @@ function detailOf(t: ReturnType<typeof useTranslations>, row: HistoryRow): strin
   // En un texto legal, «versión» es la del texto (la fecha de publicación): la del ajuste solo confundiría.
   if (!row.legal && row.version !== null && row.version > 0 && row.action.startsWith('settings.setting')) parts.push(t('detail.version', { version: row.version }));
   if (row.sessionsClosed !== null) parts.push(t('detail.sessions', { count: row.sessionsClosed }));
-  if (row.walletConfirmed) parts.push(t('detail.walletConfirmed'));
   if (row.huchaShutdownConfirmed) parts.push(t('detail.huchaShutdownConfirmed'));
   return parts.join(' · ');
 }

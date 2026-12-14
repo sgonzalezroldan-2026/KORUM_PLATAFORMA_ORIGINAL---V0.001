@@ -5,6 +5,7 @@ import { getSessionActor } from '@/lib/auth/session';
 import { reportError } from '@/lib/error-reporting';
 import { revalidatePortal } from '@/lib/portal/revalidate-portal';
 import { getPrisma } from '@/lib/prisma';
+import { getKeyring } from '@/config/keyring';
 import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { buildOutboxDeps } from '@/services/email/outbox-deps';
@@ -12,6 +13,7 @@ import { dispatchOutbox } from '@/services/email/outbox-processor';
 import { EntitySettingsError, saveEntitySettings } from '@/services/panel/entity-settings.service';
 import { saveFiscalAddress } from '@/services/panel/fiscal-address.service';
 import { KybRejectedError, saveKybIdentity, submitKyb, type KybRejection } from '@/services/panel/kyb.service';
+import { notifyIndexNowDeindexed } from '@/services/seo/indexnow.service';
 
 /**
  * Acciones de los ajustes de la entidad (Sprint 4.2c). La entidad sale de su `orgSlug` y quien actúa, de la sesión. Las acciones no pasan por el
@@ -67,6 +69,7 @@ export async function saveEntitySettingsAction(orgSlug: string, payload: unknown
     const db = getPrisma();
     const result = await saveEntitySettings(db, actor, organizationId, payload);
     if (result.portalChanged) revalidatePortal(orgSlug.slice(0, 64));
+    if (result.indexingTurnedOff) after(() => notifyIndexNowDeindexed({ db, keyring: getKeyring }, organizationId).then(() => undefined));
     if (result.ideasToDoubleCheck.length > 0) {
       // El aviso «idea con quórum» a quienes firman sale ya, no con la tarea de la bandeja (como en la bandeja de aprobaciones).
       const pending = await db.outboxMessage.findMany({

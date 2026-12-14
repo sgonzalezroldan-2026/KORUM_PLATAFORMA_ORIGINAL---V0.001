@@ -59,6 +59,7 @@ export async function writeAndCloseWithoutMoneyInTx(
     debtCollectedCents: input.debtCollectedCents,
     requestedById: null,
     purposeConfirmedAt: null,
+    voidedByReopenAt: null,
     closedByChargeAt: input.by === 'CHARGE' ? now : null,
     closedByDebtAt: input.by === 'DEBT' ? now : null,
     updatedAt: now

@@ -16,6 +16,7 @@ import type { PaymentProvider } from '@/services/payments/payment-provider';
 import { resolveUnknownSplit } from '@/services/payments/payout-splits';
 import { approvePayout, executeApprovedPayout } from '@/services/payments/split-transfer.service';
 import { requestCampaignPayout, requestPayoutSignature } from '@/services/payouts/campaign-payout.service';
+import { deliverCampaignAutomatically } from '@/services/payouts/auto-delivery';
 import { openPayoutInvoice, uploadPayoutInvoice } from '@/services/payouts/payout-invoice.service';
 import { MemoryStorage } from '@/services/storage/memory-storage';
 import { closeReachedNow, createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
@@ -434,6 +435,60 @@ describe('Cambiar la liquidación y cifras que dejan de cuadrar', () => {
     expect(await db.outboxMessage.count({ where: { templateKey: 'payout.changed', userId: context.director.userId } })).toBe(1);
     expect(await db.outboxMessage.count({ where: { templateKey: 'payout.changed', userId: context.cosigner.userId } })).toBe(0);
     expect(view.ready[0]?.pending).toMatchObject({ requestedBy: expect.any(String) });
+  });
+
+  it('N114 · si un contracargo reabre la campaña, la liquidación que esperaba firmas queda anulada, con sus enlaces; al lograr la meta otra vez se pide de nuevo y se liquida', async () => {
+    const context = await team();
+    const { initiative, contributions } = await reached(context.organization.id);
+    const { payoutId } = await requestCampaignPayout(db, deps(), context.director, context.organization.id, organizationRequest(initiative.id, null));
+    await completeSignature(db, SECRET, context.director, await linkFor(context.director.userId));
+    const cosignerLink = await linkFor(context.cosigner.userId);
+
+    await deliver('CHARGEBACK', contributions[0]!.paycometOrder!, 1_000);
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).status).toBe('FUNDRAISING');
+    expect(await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId } })).toMatchObject({ status: 'PENDING_DOUBLE_CHECK', purposeConfirmedAt: null, voidedByReopenAt: expect.any(Date) });
+    expect(await completeSignature(db, SECRET, context.cosigner, cosignerLink)).toEqual({ status: 'INVALID_LINK' });
+    expect(await db.doubleCheckChallenge.count({ where: { payoutId, consumedAt: null, revokedAt: null } })).toBe(0);
+    expect(await db.auditLog.count({ where: { action: 'payout.voided_on_reopen', targetId: String(payoutId), actorType: 'SYSTEM' } })).toBe(1);
+    await expect(approvePayout(db, payoutId, SECRET)).rejects.toMatchObject({ code: 'CAMPAIGN_REOPENED' });
+
+    // La meta se vuelve a lograr y la campaña se cierra: la liquidación se ve como anulada y se pide de nuevo en la misma fila.
+    await paid(context.organization.id, initiative.id, 1_000);
+    await closeReachedNow(db, initiative.id);
+    let view = await loadCampaignPayouts(db, SECRET, context.director, context.organization.id);
+    expect(view.ready[0]?.pending).toMatchObject({ signed: 0, requestAgain: 'CAMPAIGN_REOPENED', purposeConfirmed: false });
+    expect((await requestCampaignPayout(db, deps(), context.director, context.organization.id, organizationRequest(initiative.id, null))).payoutId).toBe(payoutId);
+    view = await loadCampaignPayouts(db, SECRET, context.director, context.organization.id);
+    expect(view.ready[0]?.pending).toMatchObject({ requestAgain: null, purposeConfirmed: true });
+    expect((await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId } })).voidedByReopenAt).toBeNull();
+    await signBoth(context);
+    expect(await approvePayout(db, payoutId, SECRET)).toMatchObject({ approved: true });
+    expect((await executeApprovedPayout(db, mock, payoutId)).status).toBe('EXECUTED');
+  });
+
+  /** Una liquidación pedida y anulada porque un contracargo reabrió la campaña (N114). */
+  async function voided() {
+    const context = await team();
+    const { initiative, contributions } = await reached(context.organization.id);
+    const { payoutId } = await requestCampaignPayout(db, deps(), context.director, context.organization.id, organizationRequest(initiative.id, null));
+    await completeSignature(db, SECRET, context.director, await linkFor(context.director.userId));
+    await deliver('CHARGEBACK', contributions[0]!.paycometOrder!, 1_000);
+    return { context, initiative, payoutId };
+  }
+
+  it('N114 · anulada y sin volver a pedirla, el día 85 la entrega la plataforma como automática, no como firmada', async () => {
+    const { context, initiative, payoutId } = await voided();
+    await paid(context.organization.id, initiative.id, 1_000);
+    await closeReachedNow(db, initiative.id);
+    await db.contribution.updateMany({ where: { initiativeId: initiative.id }, data: { createdAt: new Date(Date.now() - 86 * 86_400_000) } });
+    expect(await deliverCampaignAutomatically(db, mock, initiative.id, { secret: SECRET })).toMatchObject({ status: 'EXECUTED', payoutId, reused: true, automatic: true });
+    expect(await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId } })).toMatchObject({ voidedByReopenAt: null, autoDeliveredAt: expect.any(Date) });
+  });
+
+  it('N114 · anulada, si la campaña acaba devolviéndose, la liquidación queda cancelada y conserva la marca', async () => {
+    const { initiative, payoutId } = await voided();
+    await db.initiative.update({ where: { id: initiative.id }, data: { status: 'REFUNDING' } });
+    expect(await db.escrowPayout.findUniqueOrThrow({ where: { id: payoutId } })).toMatchObject({ status: 'CANCELLED', cancelReason: 'CAMPAIGN_REFUNDED', voidedByReopenAt: expect.any(Date) });
   });
 
   it('una factura subida y sin adjuntar se guarda 30 días; adjuntada a la liquidación, 6 años (auditoría de seguridad del 4.4a, I2)', async () => {

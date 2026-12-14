@@ -59,17 +59,16 @@ export async function postJournalsBulk(db: KorumPrismaClient, schema: string, in
             input.organizationId ?? null,
             input.initiativeId ?? null,
             input.contributionId ?? null,
-            input.walletTxId ?? null,
             input.payoutId ?? null,
             input.paycometReference ?? null,
             input.description.trim(),
             (input.occurredAt ?? new Date()).toISOString(),
             input.createdById ?? null
           ]),
-          [null, `${quoted}."LedgerJournalKind"`, null, 'integer', 'integer', 'integer', 'integer', null, null, `timestamptz AT TIME ZONE 'UTC'`, null]
+          [null, `${quoted}."LedgerJournalKind"`, null, 'integer', 'integer', 'integer', null, null, `timestamptz AT TIME ZONE 'UTC'`, null]
         );
         const created = await tx.$queryRawUnsafe<Array<{ id: number; idempotencyKey: string }>>(
-          `INSERT INTO ${quoted}."LedgerJournal" ("idempotencyKey","kind","organizationId","initiativeId","contributionId","walletTxId","payoutId","paycometReference","description","occurredAt","createdById")
+          `INSERT INTO ${quoted}."LedgerJournal" ("idempotencyKey","kind","organizationId","initiativeId","contributionId","payoutId","paycometReference","description","occurredAt","createdById")
            VALUES ${headers.sql}
            ON CONFLICT ("idempotencyKey") DO NOTHING
            RETURNING "id","idempotencyKey"`,

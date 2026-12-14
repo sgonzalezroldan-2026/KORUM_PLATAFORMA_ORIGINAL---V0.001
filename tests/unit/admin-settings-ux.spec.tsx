@@ -247,7 +247,7 @@ describe('errores junto al campo y teclado', () => {
   });
 
   it('el historial pone nombre legible a lo que cambió (ajuste, clave, texto legal, conexión) y nunca solo su clave técnica', () => {
-    const base = { occurredAt: NOW, actorEmail: 'yo@korum.test', version: 2, value: null, legal: null, status: null, sessionsClosed: null, walletConfirmed: false };
+    const base = { occurredAt: NOW, actorEmail: 'yo@korum.test', version: 2, value: null, legal: null, status: null, sessionsClosed: null };
     const rows: HistoryRow[] = [
       { ...base, id: 4, action: 'settings.setting.updated', target: 'platform.company' },
       { ...base, id: 3, action: 'settings.setting.updated', target: 'legal.cookies.en', legal: { version: '2026-11-13', status: 'PUBLICADO' } },

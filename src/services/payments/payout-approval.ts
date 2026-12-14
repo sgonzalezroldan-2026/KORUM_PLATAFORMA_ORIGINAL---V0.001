@@ -80,7 +80,8 @@ async function suspensionAtApproval(db: Db, payoutId: number, organizationId: st
 
 export const REQUEST_AGAIN_TEXT: Record<PayoutRequestAgainReason, string> = {
   PROVIDER_UNAVAILABLE: 'el pago directo a un proveedor está aplazado: el dinero se entrega solo a la cuenta de la entidad',
-  PURPOSE_NOT_CONFIRMED: 'falta la confirmación del destino del dinero: hay que pedirla de nuevo'
+  PURPOSE_NOT_CONFIRMED: 'falta la confirmación del destino del dinero: hay que pedirla de nuevo',
+  CAMPAIGN_REOPENED: 'la campaña volvió a recaudar mientras esperaba firmas: hay que pedirla de nuevo'
 };
 
 /**

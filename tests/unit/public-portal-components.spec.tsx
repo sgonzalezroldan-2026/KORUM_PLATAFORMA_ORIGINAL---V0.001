@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { CourseChallenge, PublicBreakdown } from '@/components/portal/detail-sections';
+import { CourseChallenge, PublicBreakdown, TicketDetails } from '@/components/portal/detail-sections';
 import { InitiativeCard } from '@/components/portal/initiative-card';
 import { InitiativeCatalog } from '@/components/portal/initiative-catalog';
 import { buildShareUrl } from '@/components/portal/share-modal';
@@ -236,6 +236,23 @@ describe('Regla 03 §6 · el reto se cuenta solo en positivo', () => {
     const note = screen.getByTestId('public-breakdown-surplus');
     expect(note).toHaveTextContent(/son la comisión de la plataforma; la pasarela de esos pagos la paga KORUM/);
     expect(note).not.toHaveTextContent(/y el coste de la pasarela de esos pagos/);
+  });
+});
+
+describe('Sprint 5.24b · «reservado» y lo que se descuenta del aforo', () => {
+  it('con todas las plazas retenidas por pagos en curso no dice «agotado» y sigue enseñando la hora de cierre', () => {
+    renderWithIntl(<InitiativeCard orgSlug="cervantes" card={card({ format: 'TICKETING', achieved: true, heldOnly: true, ticketMax: 200, ticketsSold: 198 })} />);
+    expect(screen.getByText('Todas reservadas')).toBeInTheDocument();
+    expect(screen.getByTestId('card-closes-at')).toBeInTheDocument();
+  });
+
+  it('el desglose de la entrada dice el mantenimiento solo cuando se descuenta', () => {
+    const ticket = { mode: 'ADD' as const, priceCents: 500, feeUnitCents: 55, buyerUnitCents: 555, centerUnitCents: 500, venue: null };
+    const { unmount } = renderWithIntl(<TicketDetails ticket={{ ...ticket, maintenanceDeducted: true }} />);
+    expect(screen.getByText(/mantenimiento de la plataforma/i)).toBeInTheDocument();
+    unmount();
+    renderWithIntl(<TicketDetails ticket={ticket} />);
+    expect(screen.queryByText(/mantenimiento de la plataforma/i)).toBeNull();
   });
 });
 

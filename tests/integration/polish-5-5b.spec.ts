@@ -11,7 +11,7 @@ import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.servi
 import { launchResizeVote } from '@/services/resize/expired-decision.service';
 import { queueResendLinks, reserveResendAttempt } from '@/services/resize/resize-link-resend.service';
 import { loadResizeBallot } from '@/services/resize/resize-vote.service';
-import { INDEXNOW_ENDPOINT, notifyIndexNow } from '@/services/seo/indexnow.service';
+import { INDEXNOW_ENDPOINT, notifyIndexNow, notifyIndexNowDeindexed } from '@/services/seo/indexnow.service';
 import { deleteSecret, invalidateSettingsCache, updateSecret } from '@/services/settings/settings.service';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, testJobDeps, uniqueId, verifiedSuperadmin, openedPayload } from './test-database';
 
@@ -127,6 +127,29 @@ describe('QA-SEO02 · IndexNow avisa solo de lo que cambió', () => {
     const local = await createInitiative(db, visible.organization.id, { status: 'FUNDRAISING' });
     expect(await notifyIndexNow({ db, keyring: () => TEST_KEYRING, appUrl: 'http://localhost:3000', fetch: fetchMock as unknown as typeof fetch }, { initiativeIds: [local.id] })).toEqual({ status: 'SKIPPED', reason: 'NOT_PUBLIC_HOST' });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('al dejar de indexarse se avisa de la portada y las fichas; si el aviso falla, el barrido lo repite (5.24b)', async () => {
+    const { organization } = await team();
+    const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING' });
+    const deps = (fetchMock: ReturnType<typeof fetchOk>) => ({ db, keyring: () => TEST_KEYRING, appUrl: APP, fetch: fetchMock as unknown as typeof fetch });
+    await notifyIndexNow(deps(fetchOk()), { initiativeIds: [initiative.id] });
+    await db.organization.update({ where: { id: organization.id }, data: { publicIndexing: false } });
+    const marker = async () => (await db.initiative.findUniqueOrThrow({ where: { id: initiative.id } })).indexNowStatus;
+
+    const rejected = vi.fn(async () => new Response(null, { status: 429 }));
+    expect(await notifyIndexNowDeindexed({ db, keyring: () => TEST_KEYRING, appUrl: APP, fetch: rejected as unknown as typeof fetch }, organization.id)).toMatchObject({ status: 'FAILED' });
+    expect(await marker()).toBe('FUNDRAISING');
+
+    const sweep = fetchOk();
+    expect(await notifyIndexNow(deps(sweep))).toMatchObject({ status: 'SENT' });
+    expect(bodyOf(sweep).urlList).toContain(`https://korum.es/${organization.slug}/iniciativas/${initiative.id}`);
+    expect(await marker()).toBeNull();
+
+    // Sin ninguna ficha anotada, el aviso lleva la portada.
+    const home = fetchOk();
+    expect(await notifyIndexNowDeindexed(deps(home), organization.id)).toEqual({ status: 'SENT', initiatives: 0, urls: 3 });
+    expect(bodyOf(home).urlList).toContain(`https://korum.es/${organization.slug}`);
   });
 
   it('si el buscador rechaza el aviso o no responde, no se anota y el siguiente barrido lo repite; nunca lanza', async () => {

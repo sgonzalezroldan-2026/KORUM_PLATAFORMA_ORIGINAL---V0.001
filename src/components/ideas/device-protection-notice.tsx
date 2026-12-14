@@ -64,17 +64,21 @@ export function DeviceProtectionNotice({ granted, checked, onCheckedChange, onWi
           </button>
         </div>
       ) : (
-        <div className="mt-2 space-y-1">
-          <p>{t('lead')}</p>
-          {/* El enlace va fuera de la etiqueta: pulsarlo no marca la casilla. La ayuda queda unida a la casilla con `aria-describedby`. */}
-          <label htmlFor={checkboxId} className="flex min-h-11 cursor-pointer items-start gap-3 py-1">
-            <input id={checkboxId} type="checkbox" checked={checked} onChange={(event) => onCheckedChange(event.target.checked)} aria-describedby={`${checkboxId}-help`} className="korum-check korum-check-start text-varsity-emerald" />
-            <span className="font-bold">{t('checkboxLabel')}</span>
-          </label>
-          <p id={`${checkboxId}-help`} className="ps-8 text-ink-soft">
-            {t.rich('checkboxHelp', { link: (chunks) => <FirstLayerLink href={legalPathOf('privacidad')} newTab={t('newTab')}>{chunks}</FirstLayerLink> })}
-          </p>
-        </div>
+        /* Plegado para no tapar las ideas; se abre al retirar el permiso, para que el foco llegue a la casilla (Sprint 5.24b). */
+        <details className="mt-1" open={withdrawn || undefined}>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-varsity-navy underline underline-offset-4">{t('moreProtection')}</summary>
+          <div className="space-y-1">
+            <p>{t('lead')}</p>
+            {/* El enlace va fuera de la etiqueta: pulsarlo no marca la casilla. La ayuda queda unida a la casilla con `aria-describedby`. */}
+            <label htmlFor={checkboxId} className="flex min-h-11 cursor-pointer items-start gap-3 py-1">
+              <input id={checkboxId} type="checkbox" checked={checked} onChange={(event) => onCheckedChange(event.target.checked)} aria-describedby={`${checkboxId}-help`} className="korum-check korum-check-start text-varsity-emerald" />
+              <span className="font-bold">{t('checkboxLabel')}</span>
+            </label>
+            <p id={`${checkboxId}-help`} className="ps-8 text-ink-soft">
+              {t.rich('checkboxHelp', { link: (chunks) => <FirstLayerLink href={legalPathOf('privacidad')} newTab={t('newTab')}>{chunks}</FirstLayerLink> })}
+            </p>
+          </div>
+        </details>
       )}
     </section>
   );

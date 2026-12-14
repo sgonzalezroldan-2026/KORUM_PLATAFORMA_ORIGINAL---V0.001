@@ -1,6 +1,6 @@
 # Contrato de encargo del tratamiento
 
-> **Documento:** `contrato-de-encargo` · **Versión:** 2026-12-12 · **Estado:** VALIDADO por el promotor (2026-11-18; sin el proveedor de facturación del Anexo III, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `contrato-de-encargo` · **Versión:** 2026-12-14 · **Estado:** VALIDADO por el promotor (2026-11-18; sin el proveedor de facturación del Anexo III, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23; la frase de las consultas del §2, el 2026-12-14, Sprint 5.24b) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** las entidades que se dan de alta (AMPA y AFA, titulares de colegios, clubes, entidades culturales, fundaciones y asociaciones) y las personas que firman por ellas.
 > **Se acepta en:** el alta de la entidad, junto con las [condiciones para entidades](condiciones-entidades.md) (Sprint 5.10a). Es el contrato que exige el artículo 28 del Reglamento General de Protección de Datos (RGPD). **Anexo III:** la razón social, la región y la garantía de cada proveedor se comprueban en el Sprint 6.1a antes de publicar. Las notas de este recuadro no forman parte del texto publicado.
 
@@ -46,7 +46,7 @@ Son los datos de los que la entidad es responsable. El Anexo I los detalla; en r
 | Para qué | Qué datos | De quién |
 | :--- | :--- | :--- |
 | Vuestro buzón de ideas: moderarlo y conversar sobre cada idea | Textos de las ideas y de los mensajes, con un código en lugar del nombre | Familias y socios |
-| Las consultas que os escriben sobre una campaña o un evento | El texto de la consulta y vuestra respuesta, con un código. **Nunca veis el email de quien escribe** | Familias y socios |
+| Las consultas que os escriben sobre una campaña o un evento | La consulta y los mensajes que os cruzáis con quien la escribe, con un código. **Nunca veis su email** | Familias y socios |
 | Los certificados fiscales y vuestra declaración anual (Modelo 182), si estáis acogidos a la Ley 49/2002 | NIF, nombre y apellidos, provincia e importe del donativo de quien pide certificado | Donantes y comercios que donan |
 | Quién firma por vosotros | El cargo de cada persona firmante, las invitaciones, los relevos y el registro de lo que firma cada una | Las personas firmantes de la entidad |
 | La portería de vuestros eventos y el puesto de vales | El nombre que el voluntario da a su móvil y el registro de qué entrada o vale se leyó y cuándo | Voluntarios y asistentes |

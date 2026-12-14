@@ -121,7 +121,6 @@ export async function cancelSuperadminInvitation(db: Db, actor: VerifiedSuperadm
           walletSubscriptions: { none: {} },
           paymentMethodTokens: { none: {} },
           // Las claves foráneas que impiden borrar (si alguna llegara a existir, la cuenta no se borra y la anulación sigue su curso).
-          walletTransactions: { none: {} },
           escrowLedgerEntries: { none: {} },
           doubleCheckSignatures: { none: {} },
           doubleCheckChallenges: { none: {} },

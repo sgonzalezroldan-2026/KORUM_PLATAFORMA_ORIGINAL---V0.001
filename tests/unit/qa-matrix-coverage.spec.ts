@@ -20,8 +20,6 @@ const NOT_AUTOMATED: Record<string, string> = {
  * Criterios con prueba, pero solo de una parte: qué falta y de qué depende. Se repasan al cerrar la tarea aplazada que los bloquea (y se anotan en la bitácora).
  */
 const PARTIALLY_AUTOMATED: Record<string, string> = {
-  'QA-P02':
-    'La retirada de saldo en modo REGULATED_WALLET no tiene prueba: el monedero con saldo está aplazado (confirmación por escrito del proveedor y revisión legal, «Tareas externas aplazadas»). Sí se prueba que todo reembolso va al cobro original, que no existe ningún parámetro para un IBAN tecleado y que en PLEDGE no hay saldo que retirar.',
   'QA-X02':
     'La «navegación completa con teclado» se prueba en sus puntos de entrada (primer Tab, «Saltar al contenido», foco al cambiar de modo, al fallar un formulario y al abrir y cerrar diálogos) y axe vigila nombre, rol y foco visible en cada pantalla de las rutas públicas (3 idiomas), del recorrido de certificación y del panel en inglés. Un recorrido entero solo con teclado y con lector de pantalla (VoiceOver y TalkBack) se hace a mano: es la prueba aplazada por el promotor hasta el Sprint 6.2, antes de abrir el piloto a familias reales.'
 };
@@ -105,9 +103,8 @@ describe('matriz QA · cada criterio tiene su prueba', () => {
       expect(citedBy.has(id), `${id} debe conservar la prueba de la parte que sí se cubre`).toBe(true);
       expect(pending.length, id).toBeGreaterThan(40);
     }
-    // Las dos dependen de tareas que el plan sigue teniendo aplazadas: cuando dejen de estarlo, necesitan su prueba y salen de esta lista.
+    // Depende de una tarea que el plan sigue teniendo aplazada: cuando deje de estarlo, necesita su prueba y sale de esta lista.
     const plan = readFileSync(path.join(ROOT, 'docs', 'PLAN_IMPLEMENTACION_ATOMICO.md'), 'utf8');
-    expect(plan).toContain('REGULATED_WALLET');
     expect(plan).toContain('Prueba con lector de pantalla en móviles reales');
   });
 

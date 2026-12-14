@@ -8,6 +8,7 @@ import { FormAlert, secondaryButton } from '@/components/auth/auth-ui';
 import type { Locale } from '@/i18n/routing';
 import { EraseAccount, type ErasureBlockReason } from './erase-account';
 import { useReauth } from './use-reauth';
+import { HideWhenErased, useAccountErased } from './account-erased';
 
 /**
  * Privacidad en *Mi cuenta* (Sprint 3.7, QA-PRIV01 y QA-PRIV02): el permiso de la huella del navegador (se retira con un clic, igual que se dio),
@@ -75,6 +76,7 @@ export function PrivacyPanel({ email, locale, fingerprintGranted, requests, eras
     }
   }
 
+  const erased = useAccountErased();
   const granted = fingerprintGranted && !withdrawn;
   // Tras retirar el permiso el botón desaparece: el foco pasa al aviso del estado y no cae al principio de la página (WCAG 2.4.3).
   const consentStatus = useRef<HTMLParagraphElement>(null);
@@ -83,7 +85,8 @@ export function PrivacyPanel({ email, locale, fingerprintGranted, requests, eras
   }, [withdrawn]);
 
   return (
-    <section id="privacy" aria-labelledby="privacy-title" className="korum-trust-vault flex scroll-mt-4 flex-col gap-6 p-5">
+    <section id="privacy" aria-labelledby={erased ? undefined : 'privacy-title'} className="korum-trust-vault flex scroll-mt-4 flex-col gap-6 p-5">
+      <HideWhenErased>
       <h2 id="privacy-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
         {t('title')}
       </h2>
@@ -142,6 +145,8 @@ export function PrivacyPanel({ email, locale, fingerprintGranted, requests, eras
           </ul>
         )}
       </div>
+
+      </HideWhenErased>
 
       <EraseAccount block={erasureBlock} ensureFresh={ensureFresh} request={request} />
       {dialog}

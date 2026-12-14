@@ -139,7 +139,8 @@
   "notFound": {
     "title": "No trobem aquesta pàgina",
     "description": "Potser l’enllaç està mal escrit o la pàgina ja no existeix.",
-    "backHome": "Tornar a l’inici"
+    "backHome": "Tornar a l’inici",
+    "backPortal": "Tornar a la portada del centre"
   },
   "ideas": {
     "audit": {
@@ -873,9 +874,9 @@
     "support": {
       "received": {
         "subject": "Hem rebut la teva consulta {code}",
-        "preheader": "Et contestarem com més aviat millor.",
+        "preheader": "Hem rebut la teva consulta.",
         "title": "Consulta rebuda",
-        "bodyOrganization": "Hem rebut la teva consulta i l’hem passada al centre, que et contestarà. Guarda aquest codi per si l’has de citar.",
+        "bodyOrganization": "Hem rebut la teva consulta i l’hem passat al centre, que la revisarà. Desa aquest codi per si l’has de citar.",
         "bodyPlatform": "Hem rebut la teva consulta i l’equip de KORUM et contestarà. Guarda aquest codi per si l’has de citar.",
         "rectification": "A més, hem obert la teva sol·licitud de rectificació de dades personals: l’atendrem en un termini màxim d’un mes.",
         "code": "Codi de la consulta",
@@ -3031,7 +3032,7 @@
     "metaTitle": "Donar d’alta la teva escola, AFA o club",
     "metaDescription": "Alta gratuïta en 3 passos per a escoles (a través de la seva AFA o el seu titular), clubs i entitats culturals, amb doble signatura.",
     "title": "Doneu d’alta la vostra comunitat",
-    "intro": "Tres passos i ja hi sou, sense quota d’alta. Cada curs teniu {exempt} sense comissió de plataforma durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després): feu-los servir aviat.",
+    "intro": "Tres passos i ja hi sou, sense quota d’alta. Cada curs teniu {exempt} sense comissió de plataforma durant {exemptMonths} mesos des de l’1 de setembre (o des de l’alta, si us doneu d’alta després), per a campanyes amb pressupost (un col·legi amb ànim de lucre no publica aquest tipus de campanya): feu-los servir aviat.",
     "haveAccount": "Ja teniu compte?",
     "login": "Iniciar sessió",
     "formLabel": "Formulari d’alta",
@@ -3286,7 +3287,8 @@
       "listLabel": "Iniciatives amb èxit",
       "empty": {
         "title": "Encara no hi ha iniciatives amb èxit",
-        "description": "Quan una campanya estigui oberta o aconseguida, podreu pujar aquí les seves fotos i el seu agraïment."
+        "description": "Quan una campanya estigui oberta o aconseguida, podreu pujar aquí les seves fotos i el seu agraïment.",
+        "descriptionSchool": "Quan un esdeveniment o una venda de vals estigui obert o aconseguit, podreu pujar aquí les seves fotos i el seu agraïment."
       },
       "beforeDone": "Foto de l’abans desada",
       "beforeMissing": "Falta la foto de l’abans",
@@ -3340,7 +3342,9 @@
         "no": "Cancel·lar",
         "done": "Foto retirada.",
         "failed": "No hem pogut retirar la foto. Torneu-ho a provar d’aquí a uns segons."
-      }
+      },
+      "introSchool": "Les fotos Abans i Després i el missatge d’agraïment apareixen a l’apartat «Èxits aconseguits» del portal tan aviat com la liquidació de l’esdeveniment o de la venda està feta (amb les signatures de l’entitat). Reescrivim cada foto sense la ubicació ni les dades del mòbil abans de publicar-la.",
+      "photoSavedSchool": "Foto desada. Les famílies la veuran a Èxits aconseguits quan la liquidació estigui feta (o ja, si ho està)."
     },
     "nav": {
       "label": "Seccions del panell",
@@ -4276,7 +4280,8 @@
             "en": "Anglès"
           },
           "publicIndexing": "Mostrar el portal als cercadors (Google, Bing…) i als assistents d’IA",
-          "publicIndexingHint": "Només hi apareix quan els documents del titular estiguin verificats. Sense marcar, el portal continua obert a qui tingui l’enllaç."
+          "publicIndexingHint": "Només hi apareix quan els documents del titular estiguin verificats. Sense marcar, el portal continua obert a qui tingui l’enllaç.",
+          "contentLocaleSchool": "Idioma en què escriviu els esdeveniments i les vendes"
         },
         "save": "Desar la configuració",
         "saving": "Desant…",
@@ -4453,7 +4458,7 @@
         "items": "Grups del bloc",
         "itemsHint": "Un grup per línia, fins a {max}.",
         "removeBlock": "Treure el bloc {n}",
-        "renameNote": "Si canvieu el nom d’un grup, comença el seu compte als reptes; el que ja sumava amb el nom anterior es continua veient al final del repte d’aquella campanya.",
+        "renameNote": "Si canvieu el nom d’un grup, comença el seu compte als reptes; el que ja sumava amb el nom anterior es continua veient al final d’aquell repte.",
         "save": "Desar els grups",
         "addBlock": "Afegir un bloc",
         "useTemplate": "Carregar la plantilla oficial (després, deseu)",
@@ -5535,7 +5540,9 @@
       "empty": {
         "title": "Encara no hi ha campanyes per liquidar",
         "text": "Quan una campanya arribi al 100 %, apareixerà aquí per enviar els diners al projecte amb les signatures de l’entitat.",
-        "cta": "Anar al quadre de comandament"
+        "cta": "Anar al quadre de comandament",
+        "titleSchool": "Encara no hi ha res per liquidar",
+        "textSchool": "Quan passi la data d’un esdeveniment o s’acabi una venda de vals, apareixerà aquí per enviar els diners al projecte amb les signatures de l’entitat."
       },
       "form": {
         "destinationLegend": "On van els diners?",
@@ -5641,14 +5648,16 @@
           "SIGNATURES": "Les signatures no són vàlides per al que hi ha ara (alguna cosa ha canviat o algú ha deixat el càrrec). Torneu a signar.",
           "WINDOW_EXPIRED": "Alguns cobraments han passat els 90 dies de PAYCOMET. L’equip de KORUM ho revisarà amb vosaltres.",
           "WRONG_STATUS": "La liquidació ha canviat mentrestant. Torna a carregar la pàgina.",
-          "ENTITY_SUSPENDED": "Les signatures ja compten, però l’entitat o la campanya estan suspeses. S’enviarà quan s’aixequi la suspensió."
+          "ENTITY_SUSPENDED": "Les signatures ja compten, però l’entitat o la campanya estan suspeses. S’enviarà quan s’aixequi la suspensió.",
+          "CAMPAIGN_REOPENED": "La recaptació s’ha reobert mentre la liquidació esperava signatures. Torneu-la a demanar: es tornarà a signar."
         },
         "blockedNote": "Es podrà signar quan resolgueu el que falta (a dalt).",
         "requestedBy": "Demanada o canviada per última vegada per {name} el {date}.",
         "titleSigned": "Liquidació {reference} · signada, falta enviar-la",
         "allSigned": "Ja hi són les signatures que exigeix l’entitat: falta enviar els diners.",
         "send": "Enviar els diners ara",
-        "sending": "Enviant…"
+        "sending": "Enviant…",
+        "reopened": "La recaptació s’ha reobert mentre s’esperaven les signatures, així que aquesta liquidació ha quedat anul·lada. Torneu-la a demanar aquí sota: es tornarà a signar."
       },
       "history": {
         "title": "Liquidacions enviades",
@@ -6049,7 +6058,9 @@
           "back": "Tornar a Liquidacions"
         }
       },
-      "selfBoost": "KORUM va completar la meta rebaixant la seva comissió en {amount}: és una bonificació comercial, no una aportació a la guardiola. El projecte rep el mateix que si les famílies haguessin arribat al 100 %, i la factura de KORUM porta la comissió sencera i la bonificació en negatiu."
+      "selfBoost": "KORUM va completar la meta rebaixant la seva comissió en {amount}: és una bonificació comercial, no una aportació a la guardiola. El projecte rep el mateix que si les famílies haguessin arribat al 100 %, i la factura de KORUM porta la comissió sencera i la bonificació en negatiu.",
+      "titleSchool": "Liquidacions d’esdeveniments i vendes de vals",
+      "introSchool": "Quan passa la data d’un esdeveniment o s’acaba una venda de vals, els diners continuen a la seva guardiola a PAYCOMET fins que l’entitat signa la liquidació (dues persones diferents, o només Direcció si l’entitat va triar signatura única). Els diners es lliuren només al compte verificat de l’entitat: confirmeu a què es destinen, adjunteu un justificant si el teniu i signeu amb el vostre codi."
     },
     "expired": {
       "metaTitle": "Campanyes vençudes",
@@ -6198,7 +6209,8 @@
         "REPLY_TOO_SHORT": "La resposta necessita almenys {min} caràcters.",
         "PURGED": "El text d’aquesta consulta ja s’ha esborrat i no es pot contestar.",
         "REPLY_LIMIT": "Ja heu enviat les 5 respostes d’aquesta consulta. Podeu marcar-la com a resolta.",
-        "IMAGE_NOT_CONFIRMED": "Per resoldre una petició de retirada, marqueu que heu retirat la imatge."
+        "IMAGE_NOT_CONFIRMED": "Per resoldre una petició de retirada, marqueu que heu retirat la imatge.",
+        "NO_IMAGE_CHANGES": "No detectem canvis recents a les vostres imatges. Confirmeu que ja l’heu retirada."
       },
       "korum": {
         "title": "Escriure a KORUM",
@@ -6249,7 +6261,11 @@
             "FILE_MIME_MISMATCH": "El contingut del fitxer no coincideix amb el seu tipus. Deseu-lo de nou com a PDF o imatge.",
             "FILE_EXTENSION_MISMATCH": "L’extensió del fitxer no coincideix amb el seu contingut. Reviseu el nom del fitxer."
           }
-        }
+        },
+        "topicsSchool": {
+          "INITIATIVE": "Un esdeveniment o una venda de vals"
+        },
+        "introSchool": "Les vostres consultes a KORUM tenen prioritat: expliqueu-nos què necessiteu (una liquidació, un esdeveniment, el vostre equip). Us contestarem al correu de qui escriu i l’avís de recepció arriba a l’instant."
       },
       "confirmResolve": {
         "text": "Resoldre sense respondre? La família no rebrà cap resposta ni avís.",
@@ -6261,9 +6277,12 @@
         "noReopen": "Ja ha enviat tots els missatges que admet aquesta consulta: no la podrà reobrir.",
         "textRemoval": "Voleu resoldre sense respondre? La família només rebrà l’avís que la imatge s’ha retirat.",
         "textRemovalWithDraft": "Teniu una resposta escrita sense enviar i es descartarà. Si resoleu sense respondre, la família només rebrà l’avís que la imatge s’ha retirat.",
-        "textRemovalAwaiting": "Voleu resoldre sense respondre el seu darrer missatge? La família només rebrà l’avís que la imatge s’ha retirat."
+        "textRemovalAwaiting": "Voleu resoldre sense respondre el seu darrer missatge? La família només rebrà l’avís que la imatge s’ha retirat.",
+        "textNoAccount": "Voleu resoldre-la? Qui ha escrit no té compte: no rebrà cap avís ni la podrà tornar a obrir.",
+        "textNoAccountWithDraft": "Teniu una resposta escrita sense enviar i es descartarà. Qui ha escrit no té compte: no rebrà cap avís ni la podrà tornar a obrir."
       },
-      "sentNoNotice": "Resposta enviada a la consulta {code}. La família la veurà al seu compte, però no tenim el seu email per avisar-la.",
+      "sentNoNotice": "Resposta desada a la consulta {code}. Qui va escriure no té compte: no rebrà cap avís.",
+      "resolvedNoNotice": "Consulta {code} resolta. Qui va escriure no té compte: no rebrà cap avís.",
       "imageDeadline": "Demanen retirar una imatge. Retireu-la abans del {date} (el logotip i la portada, a Configuració; la imatge d’una iniciativa, a l’Estudi; les fotos d’abans i després, a Fites; el logotip d’un comerç el retira KORUM) i marqueu la consulta com a resolta; si no, la revisa KORUM.",
       "awaiting": "La família ha tornat a escriure",
       "theirMessage": "La família va escriure ({date}):",
@@ -6272,9 +6291,16 @@
       "limit": "Ja heu enviat les {max} respostes d’aquesta consulta.",
       "imageRemoved": {
         "label": "Hem retirat la imatge",
-        "help": "Marqueu-ho per donar la consulta per resolta. Si no la retirareu, responeu a la família i deixeu la consulta oberta: KORUM la revisarà."
+        "help": "Marqueu-ho per donar la consulta per resolta. Si no la retirareu, responeu a la família i deixeu la consulta oberta: KORUM la revisarà.",
+        "helpNoAccount": "Marqueu-ho per donar la consulta per resolta. Si no la retirareu, deixeu la consulta oberta: KORUM la revisarà."
       },
-      "imageDeadlinePassed": "Demanen retirar una imatge i el termini de 72 hores va vèncer el {date}. Retireu-la com més aviat millor (el logotip i la portada, a Configuració; la imatge d’una iniciativa, a l’Estudi; les fotos d’abans i després, a Fites; el logotip d’un comerç el retira KORUM) i marqueu la consulta com a resolta. També la revisa KORUM."
+      "imageDeadlinePassed": "Demanen retirar una imatge i el termini de 72 hores va vèncer el {date}. Retireu-la com més aviat millor (el logotip i la portada, a Configuració; la imatge d’una iniciativa, a l’Estudi; les fotos d’abans i després, a Fites; el logotip d’un comerç el retira KORUM) i marqueu la consulta com a resolta. També la revisa KORUM.",
+      "replyHelpNoAccount": "Entre {min} i {max} caràcters. Qui ha escrit no té compte: no rebrà cap avís i no podrà llegir-la a la plataforma.",
+      "unchanged": {
+        "text": "No detectem canvis recents a les imatges de la vostra entitat. Segur que ja l’heu retirada?",
+        "yes": "Sí, ja l’hem retirada",
+        "no": "Encara no"
+      }
     },
     "gate": {
       "metaTitle": "Taquilla i porteria",
@@ -6749,7 +6775,8 @@
       "VERIFACTU_RECORD_REJECTED": "L’AEAT no ha acceptat el registre d’una factura",
       "VERIFACTU_RECORD_WITH_ERRORS": "L’AEAT ha registrat una factura amb errors",
       "AUDIT_CHAIN_BROKEN": "La comprovació diària de l’auditoria ha trobat un problema",
-      "IMAGE_REMOVAL_OVERDUE": "Imatge demanada per retirar, encara sense resoldre"
+      "IMAGE_REMOVAL_OVERDUE": "Imatge demanada per retirar, encara sense resoldre",
+      "IMAGE_REMOVAL_UNCHANGED": "Imatge donada per retirada sense canviar-ne cap"
     },
     "fundsTitle": "{count, plural, =0 {Fons d’activitats} one {Fons d’activitats · # entitat} other {Fons d’activitats · # entitats}}",
     "fundsNone": "Cap entitat no té diners al seu Fons d’activitats.",
@@ -7243,6 +7270,11 @@
       },
       "imageRemoval": {
         "open": "Veure les peticions de retirada"
+      },
+      "imageRemovalUnchanged": {
+        "explain": "L’entitat l’ha marcada com a retirada sense haver canviat ni esborrat cap imatge des que es va demanar. Comproveu que ja no es veu.",
+        "open": "Veure les seves imatges",
+        "textDeleted": "El text de la petició ja s’ha esborrat: reviseu les imatges publicades de l’entitat."
       }
     },
     "jobs": {
@@ -7683,7 +7715,8 @@
         "releaseCifConfirmTitle": "Confirma treure el CIF",
         "releaseCifConfirmText": "S’esborrarà el CIF {cif} d’aquesta entitat i haurà d’escriure el seu per tornar a enviar. Confirma-ho només si no és el seu.",
         "releaseCifConfirm": "Sí, treu el CIF",
-        "releaseCifCancel": "Cancel·la"
+        "releaseCifCancel": "Cancel·la",
+        "notOnPlatform": "Sense document a la plataforma"
       },
       "seats": {
         "title": "Qui signa",
@@ -8475,6 +8508,7 @@
       "alreadyReplied": "Aquesta consulta ja té resposta: només en pots canviar l’estat.",
       "replyLabel": "La teva resposta",
       "replyHint": "Entre {min} i {max} caràcters. La persona rep un avís per email sense el text i el llegeix al seu compte o al seu panell.",
+      "replyHintNoContact": "Entre {min} i {max} caràcters.",
       "statusLabel": "Estat",
       "statusKeep": "No canviar l’estat",
       "statusAuto": "«En curs» en respondre",
@@ -8710,10 +8744,6 @@
         "SERVER_IP_REQUIRED": "Amb cobraments de proves o reals la IP pública del servidor és obligatòria: sense ella fallen les devolucions.",
         "SENDER_REQUIRED": "Amb cobraments de proves o reals el remitent és obligatori: sense ell no surt cap correu.",
         "INVOICING_PAIR": "El NIF i la raó social de l’emissor van junts: sense qualsevol dels dos no s’emet cap factura.",
-        "WALLET_PROVIDER_REQUIRED": "El moneder amb saldo necessita el nom de l’entitat autoritzada que el custodia.",
-        "WALLET_KEY_REQUIRED": "Desa primer la clau de l’entitat que custodia el saldo.",
-        "WALLET_CONFIRMATION_REQUIRED": "Marca la confirmació del proveïdor i de la revisió legal per activar el moneder amb saldo.",
-        "WALLET_BALANCES_OPEN": "Hi ha famílies amb saldo al moneder: no es pot sortir d’aquest mode fins que no n’hi quedi cap.",
         "VERSION_OLDER": "La versió no pot ser anterior a la desada.",
         "VERSION_IN_USE": "Un text ja publicat no es pot modificar sense canviar de versió: publica’n una versió nova.",
         "PUBLISHED_TO_DRAFT": "Un text publicat no torna a esborrany: publica’n una versió nova.",
@@ -8727,7 +8757,6 @@
         "VERSION_NOT_TODAY": "Un text es publica amb la data d’avui (hora d’Espanya): ni futura ni endarrerida.",
         "SECRET_REQUIRED": "Amb cobraments de proves o reals aquesta clau és imprescindible i el servidor no en té cap altra de reserva: sense ella el servei s’aturaria.",
         "FIELD_REQUIRED": "Amb cobraments de proves o reals aquesta dada és imprescindible i el servidor no en té cap altra de reserva: sense ella els cobraments s’aturarien.",
-        "WALLET_PROVIDER_LOCKED": "Hi ha famílies amb saldo al moneder: no es pot canviar l’entitat que el custodia fins que no n’hi quedi cap.",
         "UNKNOWN_MARKER": "El text té una marca entre claudàtors dobles que no existeix. Les que valen són: [[RAZÓN SOCIAL]], [[NIF]], [[DOMICILIO SOCIAL]], [[EMAIL DE SOPORTE]], [[EMAIL DE PRIVACIDAD]], [[DATOS REGISTRALES]] i [[DOMINIO]].",
         "MISSING_COMPANY_DATA": "El text fa servir dades de l’empresa que encara no són a «Dades de l’empresa». Omple-les abans de publicar: la pàgina no pot dir «dada pendent».",
         "SUMMARY_REQUIRED": "Escriu què canvia: va a l’avís.",
@@ -8796,13 +8825,8 @@
           "help": "Canvia el que veuen les famílies en menys d’un minut.",
           "options": {
             "DISABLED": "Desactivada",
-            "PLEDGE": "Aportació mensual programada",
-            "REGULATED_WALLET": "Moneder amb saldo (entitat autoritzada)"
+            "PLEDGE": "Aportació mensual programada"
           }
-        },
-        "hucha_walletProvider": {
-          "label": "Entitat que custodia el saldo",
-          "help": "Només per al moneder amb saldo: nom de l’entitat autoritzada."
         },
         "seo_aiCrawlers": {
           "label": "Rastrejadors d’IA"
@@ -8841,10 +8865,6 @@
         "invoicing_aeatCertificatePassword": {
           "label": "Contrasenya del certificat",
           "help": "La que protegeix el fitxer del certificat. Es desa xifrada."
-        },
-        "hucha_walletApiKey": {
-          "label": "Clau de l’entitat que custodia el saldo",
-          "help": "Només per al moneder amb saldo."
         },
         "seo_indexNowKey": {
           "label": "Clau d’IndexNow",
@@ -8909,10 +8929,8 @@
       "hucha": {
         "modeHelp": {
           "DISABLED": "La Guardiola no apareix en cap pantalla. Si hi havia aportacions mensuals vives, es cancel·len amb el seu avís per correu.",
-          "PLEDGE": "La família tria un import mensual i una entitat; cada mes es cobra amb la seva targeta i s’aplica directament a una iniciativa activa. No hi ha saldo guardat.",
-          "REGULATED_WALLET": "El saldo és de la família i el custodia una entitat autoritzada per a això; KORUM només reflecteix aquest saldo. La retirada es fa sempre amb reemborsament al mitjà de pagament original."
+          "PLEDGE": "La família tria un import mensual i una entitat; cada mes es cobra amb la seva targeta i s’aplica directament a una iniciativa activa. No hi ha saldo guardat."
         },
-        "walletConfirm": "Confirmo que tinc per escrit la confirmació del proveïdor que pot custodiar saldos d’usuaris i que s’ha fet la revisió legal. Aquesta confirmació queda anotada a l’historial.",
         "shutdownConfirm": "{count, plural, one {Hi ha # aportació mensual viva.} other {Hi ha # aportacions mensuals vives.}} Confirmo que en apagar la Guardiola es cancel·len totes, s’esborren les seves targetes i cada família rep un correu; la que sigui dins dels primers 14 dies recupera la gestió.",
         "shutdownLabel": "la confirmació d’apagar la Guardiola"
       },
@@ -9170,7 +9188,6 @@
           },
           "version": "canvi núm. {version}",
           "sessions": "{count, plural, =0 {sense sessions obertes} one {# sessió tancada} other {# sessions tancades}}",
-          "walletConfirmed": "confirmació legal del moneder anotada",
           "huchaShutdownConfirmed": "confirmat que es cancel·len les aportacions mensuals vives"
         },
         "targets": {
@@ -10030,10 +10047,8 @@
     "hucha": {
       "name": "La meva Guardiola",
       "PLEDGE": "Aportació mensual",
-      "REGULATED_WALLET": "Moneder",
       "tip": {
-        "PLEDGE": "Programa una aportació mensual a la iniciativa que triïs. Tu decideixes l’import i pots parar quan vulguis.",
-        "REGULATED_WALLET": "Consulta el teu saldo, fes una recàrrega o retira el que no facis servir."
+        "PLEDGE": "Programa una aportació mensual a la iniciativa que triïs. Tu decideixes l’import i pots parar quan vulguis."
       }
     },
     "nav": {
@@ -10111,7 +10126,10 @@
       "closesAt": "Tanca el {when} (hora d’Espanya)",
       "paymentsClosed": "Pagaments tancats",
       "lessThanADay": "Queden menys de 24 hores",
-      "socialReviewed": "Causa solidària revisada per KORUM"
+      "socialReviewed": "Causa solidària revisada per KORUM",
+      "ticketsHeld": "Totes reservades",
+      "vouchersHeld": "Tots reservats",
+      "allHeld": "Tot reservat mentre s’acaben altres pagaments. Torneu d’aquí a uns minuts."
     },
     "categories": {
       "comfort": "Infraestructura i confort",
@@ -10150,13 +10168,14 @@
       "ticketsSoldOut": "Aforament complet! Entrades exhaurides",
       "ticketsHeading": "Informació de taquilla digital",
       "ticketLines": {
-        "price": "Import íntegre per entrada per a l’entitat",
+        "price": "Preu per entrada, per a l’entitat",
         "fee": "Despeses de gestió digital",
         "total": "Total per entrada",
         "priceInc": "Preu de l’entrada",
         "feeInc": "Inclou despeses de gestió digital",
         "center": "L’entitat rep per entrada",
-        "venue": "Lloc: {venue}"
+        "venue": "Lloc: {venue}",
+        "maintenance": "Del que es recapta a l’esdeveniment es descompta, a més, el manteniment de la plataforma."
       },
       "breakdown": {
         "heading": "Desglossament del pressupost de la iniciativa",
@@ -10205,7 +10224,8 @@
       "vouchersSoldOut": "Vals esgotats. Gràcies per voler sumar!",
       "surpassedNote": "La meta ja està aconseguida i la campanya continua oberta: el que s’aporti ara va a la reserva addicional del projecte.",
       "goalSurpassed": "Meta: {goal} (s’ha superat)",
-      "socialReviewedNote": "KORUM va revisar aquesta campanya abans de publicar-la: la destinació que declara l’entitat correspon a una causa social. De la campanya i dels seus diners en respon l’entitat que l’organitza."
+      "socialReviewedNote": "KORUM va revisar aquesta campanya abans de publicar-la: la destinació que declara l’entitat correspon a una causa social. De la campanya i dels seus diners en respon l’entitat que l’organitza.",
+      "allHeld": "Tot reservat mentre s’acaben altres pagaments. Torneu d’aquí a uns minuts."
     },
     "share": {
       "title": "Comparteix a KORUM",
@@ -10442,7 +10462,9 @@
         "soldOutVouchers": "Vals esgotats! Ja no queden vals a la venda.",
         "endedVouchers": "La venda de vals ha acabat.",
         "paymentsClosed": "Els pagaments es tanquen 20 minuts abans de la seva hora de tancament, i aquest moment ja ha passat.",
-        "paymentsClosedVouchers": "Els pagaments de la venda de vals es tanquen 20 minuts abans de la seva hora de tancament, i aquest moment ja ha passat."
+        "paymentsClosedVouchers": "Els pagaments de la venda de vals es tanquen 20 minuts abans de la seva hora de tancament, i aquest moment ja ha passat.",
+        "heldTitle": "Tot reservat de moment",
+        "held": "Tot reservat mentre s’acaben altres pagaments. Torneu d’aquí a uns minuts."
       },
       "custodyTickets": "Pagament segur amb Paycomet",
       "tabs": {
@@ -10589,7 +10611,9 @@
         "description": "Torna a la iniciativa per començar de nou."
       },
       "failed": "No s’ha pogut completar. Torna-ho a provar.",
-      "savesCard": "És el primer mes d’una aportació mensual: en confirmar, Paycomet desa la targeta per als mesos següents."
+      "savesCard": "És el primer mes d’una aportació mensual: en confirmar, Paycomet desa la targeta per als mesos següents.",
+      "donation": "Donació del primer mes",
+      "fee": "Gestió de la Guardiola"
     },
     "result": {
       "metaTitle": "La teva aportació",
@@ -10897,6 +10921,7 @@
         "title": "Com vetllem perquè cada persona signi una vegada",
         "cookie": "En signar guardem una galeta (cookie) pròpia en aquest dispositiu durant 13 mesos. És necessària perquè cada família signi una sola vegada. <link>Política de galetes</link>",
         "checkboxLabel": "Ajudar a protegir la votació (opcional)",
+        "moreProtection": "Més protecció per a la votació (opcional)",
         "checkboxHelp": "Guardem durant 12 mesos un codi que identifica aquest navegador, per reconèixer-lo encara que esborris les galetes. Pots retirar-lo amb un clic i, sense ell, la votació funciona igual. <link>Més informació</link>",
         "granted": "Has activat la protecció extra del navegador.",
         "withdraw": "Retirar el meu consentiment",
@@ -10988,7 +11013,7 @@
       "breadcrumb": "FAQ i suport",
       "badge": "Ajuda",
       "title": "Preguntes freqüents i suport",
-      "intro": "Aquí tens els dubtes més habituals. Si no trobes el teu, escriu-nos: et contestarà el centre o l’equip de KORUM segons el tema.",
+      "intro": "Aquí tens els dubtes més habituals. Si no hi trobes el teu, escriu-nos: segons el tema, el rep el centre o l’equip de KORUM.",
       "faqTitle": "Preguntes freqüents",
       "items": {
         "guarantee": {
@@ -11071,7 +11096,7 @@
           "login": "La teva sessió ha caducat. El teu text continua aquí: entra de nou i torna a enviar-lo."
         },
         "routing": {
-          "ORGANIZATION": "Et contestarà el centre.",
+          "ORGANIZATION": "La rep el centre.",
           "SUPERADMIN": "Et contestarà l’equip de KORUM."
         },
         "limits": "Assumpte: mínim {subjectMin} caràcters. Missatge: mínim {messageMin} caràcters.",
@@ -11296,7 +11321,8 @@
         "noRefund": "No es retorna, llevat que l’entitat cancel·li la venda."
       },
       "perVoucherAdd": "cada val, més despeses per compra",
-      "perVoucherInc": "cada val, despeses incloses"
+      "perVoucherInc": "cada val, despeses incloses",
+      "held": "Tots reservats"
     },
     "terms": {
       "checkbox": "He llegit i accepto <terms>les condicions</terms>",
@@ -11515,7 +11541,10 @@
       },
       "emptyTitle": "Encara no has aportat amb aquest compte",
       "emptyText": "Quan donis suport a una iniciativa o compris entrades amb aquest correu, apareixeran aquí.",
-      "emptyAction": "Cercar el meu centre o club"
+      "emptyAction": "Cercar el meu centre o club",
+      "yearLabel": "Any",
+      "allYears": "Tots",
+      "capped": "Es mostren les teves {count} aportacions més recents."
     },
     "passes": {
       "title": "Les meves entrades i vals",
@@ -11631,8 +11660,7 @@
       "button": "Suprimir el meu compte",
       "blocked": {
         "SUPERADMIN_ACCOUNT": "Un compte de Super-Admin no es pot suprimir des d’aquí.",
-        "ACTIVE_SIGNER": "Signes per una entitat. Abans de suprimir el teu compte, una altra persona ha d’ocupar el teu càrrec des del panell de l’entitat.",
-        "WALLET_BALANCE": "Tens saldo a la teva Guardiola. Primer te l’hem de retornar al teu mitjà de pagament."
+        "ACTIVE_SIGNER": "Signes per una entitat. Abans de suprimir el teu compte, una altra persona ha d’ocupar el teu càrrec des del panell de l’entitat."
       },
       "rateLimited": "Avui has fet molts intents. Torna-ho a provar demà.",
       "failed": "No hem pogut suprimir el compte. Torna-ho a provar d’aquí a uns minuts.",
@@ -11757,7 +11785,8 @@
         "CONFLICT": "La consulta ha canviat alhora. Torna a carregar la pàgina i prova-ho de nou.",
         "ALREADY_REPORTED": "Aquesta resposta ja està denunciada."
       },
-      "reportReviewed": "Has denunciat aquesta resposta: KORUM ja l’ha revisada."
+      "reportReviewed": "Has denunciat aquesta resposta: KORUM ja l’ha revisada.",
+      "removalOutcome": "T’hem enviat un correu sobre la teva petició."
     },
     "proposals": {
       "metaTitle": "Les meves propostes i signatures",
@@ -11804,7 +11833,7 @@
         "line": "{entity} · {phase} · {votes} de {needed} signatures · signada el {date}",
         "open": "Anar a la bústia de {entity}"
       },
-      "refreshHint": "Les respostes del centre apareixen en tornar a obrir o recarregar aquesta pàgina."
+      "refreshHint": "Les respostes del centre apareixen en tornar a aquesta pestanya o en recarregar la pàgina."
     },
     "privacyAccess": {
       "metaTitle": "Privacitat i accés",
@@ -11859,12 +11888,6 @@
     "metaTitle": "La meva Guardiola",
     "title": "La meva Guardiola",
     "intro": "Aporta cada mes al teu centre, club o entitat sense haver-te’n de recordar. No hi ha saldo: cada mes es cobra a la teva targeta i va íntegre a una campanya que estigui recaptant. La pots pausar, canviar o cancel·lar quan vulguis.",
-    "walletIntro": "Aquesta modalitat de la Guardiola encara no està disponible.",
-    "walletSoon": {
-      "title": "Aquesta modalitat de la Guardiola encara no està disponible",
-      "text": "Mentrestant, pots continuar aportant amb Bizum o targeta a cada campanya.",
-      "action": "Anar al meu compte"
-    },
     "start": {
       "title": "Programar una aportació mensual",
       "titleFor": "Aportar cada mes a {organization}",
@@ -12259,7 +12282,8 @@
         "auto_delivered": "Lliurament automàtic d’una campanya: la plataforma en va lliurar els diners sense signatures",
         "closed_by_charge": "Venda tancada per la plataforma: el càrrec per les devolucions es va endur tot el que quedava",
         "closed_by_debt": "Liquidació tancada per la plataforma: el deute amb KORUM es va endur tot el que quedava",
-        "cancelled": "Liquidació anul·lada: la campanya es va retornar o es va cancel·lar"
+        "cancelled": "Liquidació anul·lada: la campanya es va retornar o es va cancel·lar",
+        "voided_on_reopen": "Reobertura d’una campanya: la seva liquidació sense signar ha quedat anul·lada"
       },
       "file": {
         "not_available": "Es va demanar un fitxer que no està disponible"

@@ -85,7 +85,7 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
             </>
           )}
         </p>
-        {canPay(card) || card.paymentsClosed ? (
+        {canPay(card) || card.heldOnly || card.paymentsClosed ? (
           <p className="w-full text-sm text-ink-soft" data-testid="payments-close-note">
             <span aria-hidden="true">{'⏰ '}</span>
             {t(card.paymentsClosed ? 'detail.vault.paymentsClosed' : 'detail.vault.paymentsClose', { minutes: PAYMENTS_CLOSE_MINUTES_BEFORE, time: paymentsClose })}
@@ -187,13 +187,15 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
               {/* Con la bonificación del Auto-Impulso la barra enseña solo el dinero real (decisión 240) y no llega al 100 %: «Meta conseguida» (promotor, 2026-12-10). */}
               <span data-testid="detail-status">
                 <span aria-hidden="true">{'⏳ '}</span>
-                {card.achieved && !card.surpassed ? t(selfBoostShown ? 'detail.goalMet' : 'detail.completedFull') : card.closed ? t(card.paymentsClosed ? 'card.paymentsClosed' : 'card.closed') : card.lessThanADay ? t('card.lessThanADay') : t('card.daysLeft', { count: card.daysLeft })}
+                {card.achieved && !card.surpassed && !card.heldOnly ? t(selfBoostShown ? 'detail.goalMet' : 'detail.completedFull') : card.closed ? t(card.paymentsClosed ? 'card.paymentsClosed' : 'card.closed') : card.lessThanADay ? t('card.lessThanADay') : t('card.daysLeft', { count: card.daysLeft })}
               </span>
             </div>
 
             {!canPay(card) ? (
               <p className="flex min-h-12 items-center justify-center rounded-2xl bg-emerald-100 px-4 text-center font-joy font-bold text-emerald-950" data-testid="detail-closed">
-                {voucher
+                {card.heldOnly
+                  ? t('detail.allHeld')
+                  : voucher
                   ? card.achieved
                     ? t('detail.vouchersSoldOut')
                     : t('detail.voucherSalesClosed')

@@ -157,7 +157,7 @@ export async function buildDebtSummary(db: KorumPrismaClient, rows: DebtRows, de
     suspendedForDebt: rows.debtSuspended && rows.debts.some((debt) => debt.dueAt.getTime() < now.getTime()),
     leaving: rows.leaving && rows.debts.length > 0,
     // Una liquidación pedida de una campaña al 0 % no descuenta deuda (decisión 211): no impide «Descontad toda la deuda».
-    payoutPending: rows.fundPayoutPending || rows.ready.some((initiative) => initiative.payout?.status === 'PENDING_DOUBLE_CHECK' && initiative.exemptPurposeType === null),
+    payoutPending: rows.fundPayoutPending || rows.ready.some((initiative) => initiative.payout?.status === 'PENDING_DOUBLE_CHECK' && initiative.payout.voidedByReopenAt === null && initiative.exemptPurposeType === null),
     paymentInProgress,
     payments: payments.filter((payment) => payment.status !== 'PENDING' && payment.debt),
     closedBreaches: rows.closedBreaches.flatMap((row): ClosedBreachDebtView[] =>

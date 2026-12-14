@@ -1,5 +1,6 @@
-import { resolveAlert } from '@/core/jobs/ops-alerts';
+import { resolveAlert, raiseAlert } from '@/core/jobs/ops-alerts';
 import { dataHmac } from '@/core/security/crypto';
+import { imageRemovalSince } from '@/core/support/support-text';
 import { answerTicketSchema, entityMessageSchema, type AnswerRejection } from '@/core/support/support-inbox-rules';
 import { isLocale, routing, type Locale } from '@/i18n/routing';
 import { inTransaction } from '@/lib/db';
@@ -11,6 +12,7 @@ import { writeAudit } from '@/services/audit/audit.service';
 import { requireSigner } from '@/services/panel/kyb.service';
 import { allocateTicketCode } from './ticket-code';
 import { attachToTicketInTx, SupportAttachmentError } from './support-attachments.service';
+import { imagesChangedSince } from './image-changes';
 import { answerInTx, queueReplyNoticeInTx, queueToSenderInTx, wipeErasedTicketInTx } from './support-thread';
 
 /**
@@ -42,7 +44,7 @@ export async function answerFamilyTicket(deps: InboxDeps, actor: SessionActor, o
     // Solo una consulta de las familias a este centro: una de KORUM, de otra entidad o inexistente responde lo mismo (y deja rastro).
     const ticket = await tx.supportTicket.findFirst({
       where: { ticketCode: input.ticketCode, organizationId, target: 'ORGANIZATION', fromOrganization: false },
-      select: { id: true, status: true, senderEmail: true, originLabel: true, message: true, topic: true }
+      select: { id: true, status: true, senderEmail: true, originLabel: true, message: true, topic: true, createdAt: true, reopenedAt: true }
     });
     if (!ticket) {
       await recordAudit(tx, signer, { action: 'tenant.access_denied', organizationId, targetType: 'SupportTicket', targetId: '-', metadata: { reason: 'NOT_AN_ORGANIZATION_TICKET', attempted: 'support.ticket_answer' } });
@@ -53,9 +55,15 @@ export async function answerFamilyTicket(deps: InboxDeps, actor: SessionActor, o
     // Una petición de retirar una imagen (`L-008`) solo se da por resuelta diciendo que se ha retirado: si no, la familia se queda sin revisión de KORUM a las 72 horas.
     const removal = ticket.topic === 'IMAGE_REMOVAL' && input.status === 'RESOLVED';
     if (removal && input.imageRemoved !== true) return { status: 'REJECTED', reason: 'IMAGE_NOT_CONFIRMED' };
+    // Sin ninguna imagen cambiada ni borrada desde que se pidió, se pregunta antes de darla por retirada (N153); si aun así lo confirma, la consola lo comprueba.
+    const unchanged = removal && !(await imagesChangedSince(tx, organizationId, imageRemovalSince(ticket)));
+    if (unchanged && input.confirmUnchanged !== true) return { status: 'REJECTED', reason: 'NO_IMAGE_CHANGES' };
     const answered = await answerInTx(tx, ticket, { reply: input.reply, status: input.status }, now);
     if (!answered.ok) return { status: 'REJECTED', reason: answered.reason };
     if (removal) await resolveAlert(tx, `image-removal:${ticket.id}`, now);
+    if (unchanged) {
+      await raiseAlert(tx, { type: 'IMAGE_REMOVAL_UNCHANGED', severity: 'WARNING', dedupeKey: `image-removal-unchanged:${ticket.id}:${imageRemovalSince(ticket).getTime()}`, organizationId, targetType: 'SupportTicket', targetId: String(ticket.id), detail: { ticketCode: input.ticketCode } }, now);
+    }
     await writeAudit(tx, {
       actorType: 'USER',
       actorUserId: signer.userId,
@@ -64,7 +72,7 @@ export async function answerFamilyTicket(deps: InboxDeps, actor: SessionActor, o
       targetType: 'SupportTicket',
       targetId: String(ticket.id),
       // Nunca el texto de la respuesta ni el email: solo qué se hizo (y, en una retirada, que quien firma declaró haberla retirado).
-      metadata: { ticketCode: input.ticketCode, replied: answered.messageId !== null, from: ticket.status, to: answered.nextStatus, ...(removal ? { imageRemovedDeclared: true } : {}) }
+      metadata: { ticketCode: input.ticketCode, replied: answered.messageId !== null, from: ticket.status, to: answered.nextStatus, ...(removal ? { imageRemovedDeclared: true } : {}), ...(unchanged ? { imagesUnchanged: true } : {}) }
     });
 
     // El aviso a la familia sale solo si hay respuesta nueva y la consulta aún tiene dirección (se borra con la cuenta y con la purga de conservación).

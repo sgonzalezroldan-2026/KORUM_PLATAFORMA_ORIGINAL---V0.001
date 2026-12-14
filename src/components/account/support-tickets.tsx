@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { planFollowUp, reopenDeadline } from '@/core/support/support-thread-rules';
 import { toThread } from '@/repositories/support-thread.repository';
+import { ScrollToHash } from '@/components/ui/scroll-to-hash';
 import { SupportThread, type FollowUpKind } from './support-thread';
 
 export interface AccountTicket {
@@ -35,6 +36,7 @@ export async function SupportTickets({ tickets, helpHref, now = new Date() }: { 
 
   return (
     <section id="support" aria-labelledby="support-title" className="flex scroll-mt-4 flex-col gap-3">
+      <ScrollToHash targetId="support" />
       <h2 id="support-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
         {t('title')}
       </h2>
@@ -53,6 +55,8 @@ export async function SupportTickets({ tickets, helpHref, now = new Date() }: { 
               <p className="text-sm text-ink-soft">
                 {t('line', { topic: t(`topics.${ticket.topic}`), to: ticket.target === 'ORGANIZATION' ? ticket.originLabel : t('toKorum'), date: format.dateTime(ticket.createdAt, { dateStyle: 'medium', timeZone: 'Europe/Madrid' }) })}
               </p>
+              {/* Una retirada cerrada solo dice «Resuelta», también si no se encontró la imagen: el resultado va en el email (N151). */}
+              {ticket.topic === 'IMAGE_REMOVAL' && ticket.status === 'RESOLVED' ? <p className="text-sm text-ink-soft" data-testid="support-removal-outcome">{t('removalOutcome')}</p> : null}
               {ticket.message ? (
                 <details className="mt-1">
                   <summary className="min-h-11 cursor-pointer py-2 font-bold text-varsity-navy">{t('viewMessage')}</summary>

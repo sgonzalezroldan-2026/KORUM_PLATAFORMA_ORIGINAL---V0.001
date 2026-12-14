@@ -99,14 +99,6 @@ export async function getSecret(db: Db, keyring: Keyring, key: SecretKey, fallba
   }, fallbacks === process.env);
 }
 
-/** Comprobaciones entre ajustes: un valor válido por sí mismo puede no serlo con los demás. */
-async function assertCoherent(tx: Db, key: string, value: unknown): Promise<void> {
-  if (key === 'hucha.mode' && value === 'REGULATED_WALLET') {
-    const provider = await tx.platformSetting.findUnique({ where: { key: 'hucha.walletProvider' }, select: { key: true } });
-    if (!provider) throw new InvalidSettingError(key, ['El monedero regulado solo se puede activar con «hucha.walletProvider» configurado (CUMPLIMIENTO §3)']);
-  }
-}
-
 /**
  * Versión siguiente de un ajuste. Nunca repite una ya usada: con la fila borrada la cuenta vuelve a 0, así que se parte del número de cambios que quedan en la auditoría (inmutable);
  * si no, A (que vio la versión 1), B (que lo vació) y C (que lo creó otra vez con la versión 1) dejarían a A pisar el cambio de C sin aviso.
@@ -139,7 +131,6 @@ export async function updateSetting<K extends SettingKey>(db: Db, actor: Verifie
   const parsed = parseOrThrow(key, definition.schema, value) as Prisma.InputJsonValue;
   const result = await inTransaction(db, async (tx) => {
     await revalidateActor(tx, actor, 'settings.update', options.now);
-    await assertCoherent(tx, key, parsed);
     const current = await tx.platformSetting.findUnique({ where: { key }, select: { version: true } });
     if (options.expectedVersion !== undefined && (current?.version ?? 0) !== options.expectedVersion) throw new SettingConflictError(key);
     const version = await nextVersion(tx, key, current?.version ?? 0);

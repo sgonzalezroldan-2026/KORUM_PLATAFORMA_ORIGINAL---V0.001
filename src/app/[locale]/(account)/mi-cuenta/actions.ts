@@ -9,6 +9,7 @@ import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
 import { accountReauthIsFresh } from '@/core/security/verified-actor';
 import { isLocale } from '@/i18n/routing';
 import { currentRequestMeta, getAuthSession, requireVerifiedAccount } from '@/lib/auth/session';
+import { passkeyProofMissing } from '@/lib/auth/passkey-hooks';
 import { getPrisma } from '@/lib/prisma';
 import { eraseOwnAccount, type EraseOutcome } from '@/services/account/account-privacy.service';
 import { confirmEmailChange, requestEmailChange, type EmailChangeConfirmOutcome, type EmailChangeRequestOutcome } from '@/services/account/email-change.service';
@@ -79,13 +80,18 @@ export async function eraseAccountAction(payload: unknown): Promise<EraseOutcome
 
 const passkeyInput = z.object({ id: z.string().min(1).max(200) });
 
-/** Quitar una llave de acceso de la propia cuenta. Solo borra si la llave es de quien tiene la sesión: la de otra persona responde igual que una que no existe. */
-export async function deletePasskeyAction(payload: unknown): Promise<{ status: 'DELETED' | 'NOT_FOUND' } | LoginRequired> {
+/**
+ * Quitar una llave de acceso de la propia cuenta. Pide la misma prueba de identidad que añadirla (Sprint 5.24b): un móvil o un ordenador con la sesión abierta no
+ * basta. Solo borra si la llave es de quien tiene la sesión: la de otra persona responde igual que una que no existe.
+ */
+export async function deletePasskeyAction(payload: unknown): Promise<{ status: 'DELETED' | 'NOT_FOUND' } | { status: 'REAUTH_REQUIRED'; proof: 'email' | 'second-factor' } | LoginRequired> {
   const session = await getAuthSession();
   if (!session) return { status: 'LOGIN_REQUIRED' };
   const parsed = passkeyInput.safeParse(payload);
   if (!parsed.success) return { status: 'NOT_FOUND' };
   const db = getPrisma();
+  const proof = await passkeyProofMissing(db, { userId: session.userId, sessionId: session.sessionId });
+  if (proof) return { status: 'REAUTH_REQUIRED', proof };
   const { count } = await db.passkey.deleteMany({ where: { id: parsed.data.id, userId: session.userId } });
   if (count === 0) {
     // La llave de otra cuenta responde igual que una que no existe, pero el intento queda anotado (Sprint 5.8a), después de responder para que el

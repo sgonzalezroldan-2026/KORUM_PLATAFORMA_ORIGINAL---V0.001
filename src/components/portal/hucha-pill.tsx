@@ -7,8 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { huchaForOrganizationPath } from '@/lib/seo/portal-routes';
 
 /**
- * Píldora de Mi Hucha de la cabecera. Según el modo que fija el Super-Admin: `PLEDGE` es una aportación mensual programada (no hay saldo que
- * enseñar, KORUM nunca lo guarda) y `REGULATED_WALLET` un monedero que custodia una entidad autorizada. En `DISABLED` no se dibuja.
+ * Píldora de Mi Hucha de la cabecera: una aportación mensual programada (no hay saldo que enseñar: KORUM nunca lo guarda). Sin ella activada no se dibuja.
  * En `PLEDGE` abre Mi Hucha con el alta de la aportación mensual a esta entidad (Sprint 3.8). La portada es estática y no lee la sesión: si no
  * la hay, Mi Hucha manda a iniciar sesión y vuelve aquí.
  */

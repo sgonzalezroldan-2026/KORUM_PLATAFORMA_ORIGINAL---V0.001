@@ -11,7 +11,7 @@
 ### 1.1 Cabecera de la entidad y barra de impacto
 
 - **Identidad por entidad:** logo (o icono según vertical: `🏫` / `🏀` / `🎵`), nombre público, lema, colores propios (`--brand-primary`, `--brand-secondary`) y portada opcional. En el pie, el titular legal que recibe los fondos.
-- **Acceso a Mi Hucha** según su modo (ver §1.8): píldora con saldo en `REGULATED_WALLET`, botón *"Aportar cada mes"* en `PLEDGE`, oculto en `DISABLED`.
+- **Acceso a Mi Hucha** según su modo (ver §1.8): botón *"Aportar cada mes"* en `PLEDGE`, oculto en `DISABLED`.
 - **Banda de impacto del curso o temporada:** total conseguido y acceso a *Mejoras logradas (Antes y Después)*.
 - **Selector de idioma** (es / ca / en) en cabecera y pie.
 
@@ -41,7 +41,7 @@
   - **Aportación voluntaria a KORUM con el check desmarcado** y el texto exacto de la Regla 03 §3 (punto 3 según `ley49` verificada), con selector manual desde 0 €.
   - **NIF opcional** ("Quiero mi certificado fiscal") solo en entidades con Ley 49/2002 verificada.
   - **Casilla obligatoria y desmarcada «He leído y acepto las condiciones»** junto al botón de pago, con la ventana «Las condiciones, en resumen» y «Cómo usamos tus datos» (decisión 48, Sprint 5.15); la versión aceptada se guarda con el pago y el recibo resume lo que aplica. Donación mínima de 5 €.
-  - Pago con Bizum, tarjeta, Apple Pay o Google Pay (y saldo de Mi Hucha solo en `REGULATED_WALLET`).
+  - Pago con Bizum, tarjeta, Apple Pay o Google Pay.
   - Tras pagar: pantalla de celebración con el nuevo progreso y la opción de compartir.
 - **Modo 2 · Taquilla:** selector `-` / `+` con **aforo atómico** (`ticketMax − ticketsSold`), desglose de precio + *"Gastos de gestión digital"*, y pase con QR firmado (`#PASE-2026-XXXX`) enviado por email.
 - **Modo 3 · Comercio (100 % íntegro + fee encima):** categoría `🥉 BRONCE`, `🥈 PLATA ⭐` u `🥇 ORO` (con opción de destinarlo a *Matching 2x*), datos fiscales, cupón para familias y renovación anual con enlace de pago (sin tarjeta guardada) y preaviso de 30 días; su dinero solo se devuelve si la entidad no lo admite; justificante del 100 % + factura de KORUM registrada en Veri\*factu.
@@ -61,9 +61,8 @@
 
 - **Mi Hucha según `hucha.mode`:**
   - `PLEDGE`: aportación mensual programada a la entidad (importe desde 5 €, duración, iniciativa preferida), con sus condiciones propias aceptadas con su casilla, pausa, cambio y cancelación en 1 clic (en los 14 días desde el primer pago, con la gestión devuelta) e historial de lo conseguido.
-  - `REGULATED_WALLET`: recarga puntual y mensual; pago con saldo; retirada **solo** al medio de pago original con el aviso oficial; saldo custodiado por una entidad autorizada.
   - `DISABLED` (por defecto desde el Sprint 5.15): no aparece. Apagarla con aportaciones vivas las cancela con su aviso y, en sus 14 días, devuelve la gestión (decisión 106).
-- **Mi cuenta:** mis aportaciones, mis entradas QR, datos fiscales (NIF/NIE validado en vivo) y descarga del certificado (Ley 49/2002 verificada) o del justificante nominativo, **solo con donaciones completadas y no reembolsadas** (nunca recargas ni entradas). Desde el Sprint 5.10b, lo que no es de diario vive en *Mi cuenta › Privacidad y acceso* (`/mi-cuenta/privacidad`): **cambiar el email de la cuenta** (código al email actual y al nuevo; lo que colgaba del antiguo pasa al nuevo), consentimientos, exportar mis datos (con los rastros de seguridad de 12 meses y la información sobre el tratamiento), mis solicitudes, suprimir mi cuenta, llaves de acceso e idioma. Un cambio importante de la política de privacidad se avisa arriba durante 30 días.
+- **Mi cuenta:** mis aportaciones, mis entradas QR, datos fiscales (NIF/NIE validado en vivo) y descarga del certificado (Ley 49/2002 verificada) o del justificante nominativo, **solo con donaciones completadas y no reembolsadas** (nunca entradas). Desde el Sprint 5.10b, lo que no es de diario vive en *Mi cuenta › Privacidad y acceso* (`/mi-cuenta/privacidad`): **cambiar el email de la cuenta** (código al email actual y al nuevo; lo que colgaba del antiguo pasa al nuevo), consentimientos, exportar mis datos (con los rastros de seguridad de 12 meses y la información sobre el tratamiento), mis solicitudes, suprimir mi cuenta, llaves de acceso e idioma. Un cambio importante de la política de privacidad se avisa arriba durante 30 días.
 - **Chat anónimo** con la entidad (`#FAM-XXXX`), **FAQ** y **buzón de soporte** con enrutamiento a la entidad o a KORUM.
   - *Mis propuestas y mensajes con el centro* y *Mis firmas* viven en *Mi cuenta* (`/mi-cuenta/propuestas`): el centro solo ve el código; la familia puede escribir hasta 3 mensajes seguidos sin respuesta.
   - *FAQ y soporte* (`/[orgSlug]/ayuda`): preguntas frecuentes y formulario. Escribir exige una cuenta con el email verificado; cada consulta lleva su código `TCK-XXXXXX`, se contesta a la entidad (iniciativas y eventos) o a KORUM (pagos, cuenta, datos, sugerencias) y se sigue en *Mi cuenta*. Desde el Sprint 5.24a la consulta es una conversación corta (hasta 5 mensajes por lado después de la primera), con un email en cada respuesta y sin que el centro vea el email de quien escribe; una resuelta se puede reabrir durante 14 días. La familia puede denunciar una respuesta del centro (KORUM la oculta o la mantiene) y pedir que se retire una imagen en la que aparece su hijo o su hija (72 horas; si no, la retira KORUM). «Corregir mis datos personales» abre una solicitud de rectificación con plazo de un mes.

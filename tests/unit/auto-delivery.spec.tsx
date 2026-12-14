@@ -296,6 +296,7 @@ const alert = (overrides: Partial<ConsoleAlert>): ConsoleAlert => ({
   autoDelivery: { initiativeId: 7, reason: 'KYB_NOT_VERIFIED', dueAt: '2026-12-09T06:00:00.000Z' },
   risk: null,
   stuckNotice: null,
+  imageRequest: null,
   invoice: null,
   debtChargeback: null,
   suspendedForDebtOnly: false,

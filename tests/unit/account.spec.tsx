@@ -81,6 +81,14 @@ describe('Mi cuenta · historial', () => {
     expect(screen.getByText('Incluye tu aportación voluntaria a KORUM.')).toBeInTheDocument();
   });
 
+  it('con aportaciones de varios años se puede ver solo uno (Sprint 5.24b)', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<AccountContributions contributions={[contributionRow({ createdAt: new Date('2026-03-01T10:00:00Z') }), contributionRow({ id: 2, status: 'REFUNDED', createdAt: new Date('2025-03-01T10:00:00Z') })]} />);
+    await user.selectOptions(screen.getByRole('combobox'), '2025');
+    expect(screen.getByText('Devuelta')).toBeInTheDocument();
+    expect(screen.queryByText('Completada')).toBeNull();
+  });
+
   it('sin aportaciones: estado vacío con la siguiente acción', () => {
     renderWithIntl(<AccountContributions contributions={[]} />);
     expect(screen.getByRole('heading', { name: 'Aún no has aportado con esta cuenta' })).toBeInTheDocument();

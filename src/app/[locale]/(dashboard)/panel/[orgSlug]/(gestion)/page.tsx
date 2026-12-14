@@ -86,7 +86,7 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
       {isSigner && !actor.isSuperadmin && org.fiscalAddressMissing ? (
         <p className="max-w-3xl rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="fiscal-address-missing">
           {t('fiscalAddressMissing')}{' '}
-          <Link href={`/panel/${org.slug}/ajustes#domicilio-fiscal`} className="font-bold underline underline-offset-4">
+          <Link href={`/panel/${org.slug}/ajustes#domicilio-fiscal`} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
             {t('fiscalAddressCta')}
           </Link>
         </p>
@@ -95,7 +95,7 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
       {welcome ? <WelcomeCelebration locale={locale} entityName={organization.name} forProfitSchool={org.forProfitSchool} /> : null}
       {bienvenida !== undefined ? <WelcomeUrlCleanup /> : null}
 
-      {reachedTier ? (
+      {reachedTier && !org.hideBudgetSections ? (
         <MedalLevelUpCelebration
           locale={locale}
           rank={reachedTier.rank}
@@ -106,7 +106,8 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
         />
       ) : null}
 
-      <MedalKit orgSlug={org.slug} entityName={org.name} vertical={org.vertical} period={org.quotaPeriod ?? ''} levels={levels} />
+      {/* Las medallas solo premian campañas con presupuesto (Sprint 5.24b, N150). */}
+      {org.hideBudgetSections ? null : <MedalKit orgSlug={org.slug} entityName={org.name} vertical={org.vertical} period={org.quotaPeriod ?? ''} levels={levels} />}
 
       <DashboardBoard
         orgSlug={org.slug}

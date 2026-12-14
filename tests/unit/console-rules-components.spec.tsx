@@ -408,6 +408,14 @@ describe('QA-A04 · bandeja de soporte de KORUM', () => {
   };
   const card = (overrides: Partial<ConsoleTicket> = {}) => renderAll(<ol><SupportTicketCard ticket={{ ...TICKET, ...overrides }} /></ol>);
 
+  it('a quien no tiene cuenta no se le promete un aviso al contestar (Sprint 5.24b)', () => {
+    const { unmount } = card();
+    expect(screen.getByText(/La persona recibe un aviso por email sin el texto/)).toBeInTheDocument();
+    unmount();
+    card({ canNotify: false });
+    expect(screen.queryByText(/La persona recibe un aviso por email sin el texto/)).toBeNull();
+  });
+
   it('el enlace al panel de la entidad es un botón de 44 px, fuera del texto, y solo existe si la consulta viene de una entidad', () => {
     const { unmount } = card();
     const link = screen.getByTestId('ticket-open-panel');

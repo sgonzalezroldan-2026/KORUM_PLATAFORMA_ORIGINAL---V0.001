@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { AchievementPhotoForm } from '@/components/panel/achievement-photo-form';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
@@ -27,19 +28,20 @@ export default async function AchievementsWorkbenchPage({ params }: { params: Pr
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
   const [items, t] = await Promise.all([listAchievementWorkbench(getPrisma(), actor, organization.id), getTranslations({ locale, namespace: 'panel.achievements' })]);
+  const school = isForProfitSchool(organization.legalForm);
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
       <header className="flex flex-col gap-2">
         <h1 className="font-joy text-3xl font-bold text-varsity-navy">{t('title')}</h1>
-        <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
+        <p className="max-w-3xl text-ink-soft">{t(school ? 'introSchool' : 'intro')}</p>
         <Link href={achievementsPath(organization.slug)} className="inline-flex min-h-11 items-center font-bold text-varsity-navy underline underline-offset-4">
           {t('viewPublic')}
         </Link>
       </header>
 
       {items.length === 0 ? (
-        <EmptyState icon="📷" title={t('empty.title')} description={t('empty.description')} playful />
+        <EmptyState icon="📷" title={t('empty.title')} description={t(school ? 'empty.descriptionSchool' : 'empty.description')} playful />
       ) : (
         <ul className="mobile-stack grid gap-5 lg:grid-cols-2" aria-label={t('listLabel')}>
           {items.map((item) => (
@@ -53,6 +55,7 @@ export default async function AchievementsWorkbenchPage({ params }: { params: Pr
                 thanksMessage={item.thanksMessage ?? ''}
                 maxBytes={DIRECT_UPLOAD_RULES.INITIATIVE_BEFORE.maxBytes}
                 thanksMax={THANKS_MESSAGE_MAX}
+                forProfitSchool={school}
                 visibleToFamilies={item.status === 'CLOSED'}
               />
             </li>

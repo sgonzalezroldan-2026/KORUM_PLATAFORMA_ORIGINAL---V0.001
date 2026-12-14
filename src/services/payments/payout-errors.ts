@@ -15,6 +15,8 @@ export type PayoutBlockCode =
   | 'PROVIDER_UNAVAILABLE'
   /** Falta la confirmación del destino del dinero de quien la pidió (decisión 149): hay que pedirla de nuevo. */
   | 'PURPOSE_NOT_CONFIRMED'
+  /** La campaña volvió a recaudar con esta liquidación esperando firmas (Sprint 5.24b): hay que pedirla de nuevo. */
+  | 'CAMPAIGN_REOPENED'
   | 'SIGNATURES'
   | 'WINDOW_EXPIRED'
   | 'REFUND_WINDOW_OPEN'

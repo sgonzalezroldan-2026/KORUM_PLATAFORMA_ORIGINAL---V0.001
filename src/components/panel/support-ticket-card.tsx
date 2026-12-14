@@ -17,6 +17,9 @@ import { useApprovalsNotice } from './approvals-notice';
  * no esté resuelta; el estado no retrocede (solo la familia la reabre, 14 días). Una petición de retirar una imagen enseña su plazo de 72 horas. El éxito se anuncia en el aviso de la página (la tarjeta cambia de lista al resolverse y se vuelve a montar); los errores van junto al
  * formulario y se anuncian aunque se repitan.
  */
+type Answer = { reply?: string; status?: 'IN_PROGRESS' | 'RESOLVED'; imageRemoved?: true; confirmUnchanged?: true };
+type Success = string | ((notified: boolean) => string);
+
 export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: string; ticket: InboxTicket; canAct: boolean; now: string }) {
   const t = useTranslations('panel.support');
   const format = useFormatter();
@@ -36,6 +39,12 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
   /** Resolver sin haber contestado, con un texto a medias o con un mensaje de la familia sin contestar la deja sin respuesta: pide confirmación en línea, con el foco en ella. */
   const [confirmingResolve, setConfirmingResolve] = useState(false);
   const confirmRef = useRef<HTMLDivElement>(null);
+  /** La petición de retirada que el servidor devolvió porque no se ha cambiado ninguna imagen (N153): se vuelve a mandar si quien firma lo confirma. */
+  const [unchanged, setUnchanged] = useState<{ payload: Answer; success: Success } | null>(null);
+  const unchangedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (unchanged) unchangedRef.current?.focus();
+  }, [unchanged]);
   const [error, setErrorText] = useState<{ text: string; at: number } | null>(null);
   const setError = (text: string | null) => setErrorText(text === null ? null : { text, at: Date.now() });
   useEffect(() => {
@@ -53,13 +62,14 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
   // Gastados todos sus mensajes, la familia ya no puede reabrirla: la confirmación no lo promete.
   const familyCanReopen = ticket.messages.filter((message) => message.author === 'SENDER').length < THREAD_MESSAGES_PER_SIDE;
 
-  async function send(payload: { reply?: string; status?: 'IN_PROGRESS' | 'RESOLVED'; imageRemoved?: true }, success: string | ((notified: boolean) => string)) {
+  async function send(payload: Answer, success: Success) {
     setBusy(true);
     setError(null);
     setFieldError(null);
     try {
       const result = await answerTicketAction(orgSlug, { ticketCode: ticket.ticketCode, ...payload });
       if (result.status === 'OK') {
+        setUnchanged(null);
         notify(typeof success === 'string' ? success : success(result.notified === true));
         setConfirmingResolve(false);
         setReply('');
@@ -67,7 +77,13 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
         setRemoved(false);
         setRemovedMissing(false);
         router.refresh();
-      } else setError(t(`errors.${result.reason}`));
+      } else if (result.reason === 'NO_IMAGE_CHANGES') {
+        setConfirmingResolve(false);
+        setUnchanged({ payload, success });
+      } else {
+        setUnchanged(null);
+        setError(t(`errors.${result.reason}`));
+      }
     } catch {
       setError(t('errors.generic'));
     } finally {
@@ -93,6 +109,7 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
 
   function askResolve() {
     if (removalMissing()) return;
+    setUnchanged(null);
     if (resolveDirectly) resolveNow();
     else setConfirmingResolve(true);
   }
@@ -106,7 +123,7 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
       return;
     }
     if (resolveToo && removalMissing()) return;
-    void send({ reply, ...(resolveToo ? resolution() : {}) }, (notified) => t(resolveToo ? 'sentAndResolved' : notified ? 'sent' : 'sentNoNotice', { code: ticket.ticketCode }));
+    void send({ reply, ...(resolveToo ? resolution() : {}) }, (notified) => t(resolveToo ? (notified ? 'sentAndResolved' : 'resolvedNoNotice') : notified ? 'sent' : 'sentNoNotice', { code: ticket.ticketCode }));
   }
 
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeZone: 'Europe/Madrid' });
@@ -153,8 +170,10 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
                   id={ids.removed}
                   ref={removedBox}
                   type="checkbox"
+                  disabled={busy}
                   checked={removed}
                   onChange={(event) => {
+                    setUnchanged(null);
                     setRemoved(event.target.checked);
                     setRemovedMissing(false);
                   }}
@@ -165,7 +184,7 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
                 {t('imageRemoved.label')}
               </label>
               <p id={ids.removedHelp} className="text-sm text-ink-soft">
-                {t('imageRemoved.help')}
+                {t(ticket.canNotify ? 'imageRemoved.help' : 'imageRemoved.helpNoAccount')}
               </p>
               {removedMissing ? (
                 <p id={ids.removedError} role="alert" className="text-sm font-semibold text-red-800">
@@ -184,17 +203,20 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
                 ref={replyField}
                 value={reply}
                 onChange={(event) => {
+                  // Lo que se iba a confirmar ya no es lo escrito (N153): se vuelve a enviar desde el formulario.
+                  setUnchanged(null);
                   setReply(event.target.value);
                   setFieldError(null);
                 }}
                 maxLength={REPLY_MAX}
+                readOnly={busy}
                 rows={4}
                 aria-describedby={fieldError ? `${ids.help} ${ids.fieldError}` : ids.help}
                 aria-invalid={fieldError ? true : undefined}
                 className="min-h-28 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 py-2 text-base aria-invalid:border-red-700"
               />
               <p id={ids.help} className="text-sm text-ink-soft">
-                {t('replyHelp', { min: REPLY_MIN, max: REPLY_MAX })}
+                {t(ticket.canNotify ? 'replyHelp' : 'replyHelpNoAccount', { min: REPLY_MIN, max: REPLY_MAX })}
               </p>
               {fieldError ? (
                 <p id={ids.fieldError} role="alert" className="text-sm font-semibold text-red-800">
@@ -202,7 +224,7 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
                 </p>
               ) : null}
               <label htmlFor={ids.resolve} className="flex min-h-11 items-center gap-3 font-semibold text-varsity-navy">
-                <input id={ids.resolve} type="checkbox" checked={resolveToo} onChange={(event) => setResolveToo(event.target.checked)} className="korum-check" />
+                <input id={ids.resolve} type="checkbox" disabled={busy} checked={resolveToo} onChange={(event) => { setUnchanged(null); setResolveToo(event.target.checked); }} className="korum-check" />
                 {t('alsoResolve')}
               </label>
               {error ? <FormAlert key={error.at}>{error.text}</FormAlert> : null}
@@ -234,10 +256,32 @@ export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: s
               {t(hasReply ? 'markResolved' : 'markResolvedNoReply')}
             </button>
           </div>
+          {unchanged ? (
+            <div ref={unchangedRef} tabIndex={-1} role="group" aria-labelledby={`${ids.confirm}-unchanged`} className="flex flex-col gap-3 rounded-xl border-2 border-amber-500 bg-amber-50 p-3" data-testid="support-unchanged-confirm">
+              <p id={`${ids.confirm}-unchanged`} className="font-semibold text-amber-950">
+                {t('unchanged.text')}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button type="button" disabled={busy} onClick={() => void send({ ...unchanged.payload, confirmUnchanged: true }, unchanged.success)} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy bg-varsity-navy px-4 font-bold text-varsity-ivory disabled:opacity-60">
+                  {t('unchanged.yes')}
+                </button>
+                <button type="button" disabled={busy} onClick={() => {
+                  // El botón desaparece con la pregunta: el foco vuelve a la casilla (WCAG 2.4.3).
+                  setUnchanged(null);
+                  setRemoved(false);
+                  removedBox.current?.focus();
+                }} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy disabled:opacity-60">
+                  {t('unchanged.no')}
+                </button>
+              </div>
+            </div>
+          ) : null}
           {confirmingResolve ? (
             <div ref={confirmRef} tabIndex={-1} role="group" aria-labelledby={ids.confirm} className="flex flex-col gap-3 rounded-xl border-2 border-amber-500 bg-amber-50 p-3" data-testid="support-resolve-confirm">
               <p id={ids.confirm} className="font-semibold text-amber-950">
-                {`${t(`confirmResolve.${isRemoval ? 'textRemoval' : 'text'}${reply.trim() !== '' ? 'WithDraft' : hasReply ? 'Awaiting' : ''}`)} ${familyCanReopen ? t('confirmResolve.reopen', { days: REOPEN_DAYS }) : t('confirmResolve.noReopen')}`}
+                {ticket.canNotify
+                  ? `${t(`confirmResolve.${isRemoval ? 'textRemoval' : 'text'}${reply.trim() !== '' ? 'WithDraft' : hasReply ? 'Awaiting' : ''}`)} ${familyCanReopen ? t('confirmResolve.reopen', { days: REOPEN_DAYS }) : t('confirmResolve.noReopen')}`
+                  : t(reply.trim() !== '' ? 'confirmResolve.textNoAccountWithDraft' : 'confirmResolve.textNoAccount')}
               </p>
               <div className="flex flex-wrap gap-3">
                 <button type="button" disabled={busy} onClick={resolveNow} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy bg-varsity-navy px-4 font-bold text-varsity-ivory disabled:opacity-60">

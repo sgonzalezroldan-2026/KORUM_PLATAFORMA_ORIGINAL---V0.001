@@ -128,8 +128,8 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
 
         {offer.closedReason ? (
           <div role="status" className="space-y-3 rounded-2xl bg-emerald-50 p-4 text-center">
-            <p className="font-joy text-lg font-bold text-emerald-950">{t('closed.title')}</p>
-            <p className="text-ink">{t(offer.kind === 'VOUCHER' ? `closed.${offer.closedReason}Vouchers` : `closed.${offer.closedReason}`)}</p>
+            <p className="font-joy text-lg font-bold text-emerald-950">{t(offer.closedReason === 'held' ? 'closed.heldTitle' : 'closed.title')}</p>
+            <p className="text-ink">{t(offer.closedReason === 'held' ? 'closed.held' : offer.kind === 'VOUCHER' ? `closed.${offer.closedReason}Vouchers` : `closed.${offer.closedReason}`)}</p>
             <button type="button" onClick={() => dialog.current?.close()} className="tactile-btn w-full rounded-2xl! py-3!">
               {t('close')}
             </button>

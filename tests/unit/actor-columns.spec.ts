@@ -28,7 +28,6 @@ const INVENTORY: Record<string, Treatment> = {
   'OutboxMessage.userId': 'OWN_ACCOUNT',
   'PaymentMethodToken.userId': 'OWN_ACCOUNT',
   'WalletSubscription.userId': 'OWN_ACCOUNT',
-  'WalletTransaction.userId': 'OWN_ACCOUNT',
   'IdeaSignatureAudit.userId': 'OWN_ACCOUNT',
   'SupportTicket.senderUserId': 'OWN_ACCOUNT',
   'OrganizationMember.userId': 'OWN_ACCOUNT',

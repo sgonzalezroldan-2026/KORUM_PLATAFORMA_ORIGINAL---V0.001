@@ -32,7 +32,7 @@ let db: KorumPrismaClient;
 const SEED_POLICY = loadLegalSeedTexts().find((text) => text.document === 'privacidad')!.version;
 const MINUTE = 60_000;
 const DAY = 86_400_000;
-const TOUCHED_SETTINGS = ['paycomet.serverIp', 'hucha.mode', 'hucha.walletProvider', 'platform.company', 'email.fromAddress'];
+const TOUCHED_SETTINGS = ['paycomet.serverIp', 'hucha.mode', 'platform.company', 'email.fromAddress'];
 const TOUCHED_SECRETS = ['paycomet.apiKey', 'email.apiKey'];
 const mockSecrets = { accountCode: 'KORUMOCK', terminal: '1', password: 'contraseña-de-pruebas' };
 
@@ -158,23 +158,20 @@ describe('QA-SEC07 · secretos cifrados y ajustes auditados', () => {
     expect(await getSetting(db, 'paycomet.serverIp')).toBe('203.0.113.8');
     await expect(updateSetting(db, actor, 'nada.de.nada' as 'paycomet.serverIp', '1.1.1.1')).rejects.toBeInstanceOf(UnknownSettingError);
 
-    // El monedero regulado solo con proveedor configurado (CUMPLIMIENTO §3).
-    await expect(updateSetting(db, actor, 'hucha.mode', 'REGULATED_WALLET')).rejects.toThrow(/walletProvider/);
-    await updateSetting(db, actor, 'hucha.walletProvider', 'proveedor-de-pruebas');
-    await updateSetting(db, actor, 'hucha.mode', 'REGULATED_WALLET');
-    expect(await getSetting(db, 'hucha.mode')).toBe('REGULATED_WALLET');
+    await updateSetting(db, actor, 'hucha.mode', 'PLEDGE');
+    expect(await getSetting(db, 'hucha.mode')).toBe('PLEDGE');
 
     await updateSetting(db, actor, 'platform.company', { legalName: 'KORUM Plataforma SL', taxId: 'B12345674', address: 'Calle Mayor 1, Madrid', supportEmail: 'hola@korum.example', privacyEmail: 'privacidad@korum.example' });
     const companyAudit = await db.auditLog.findFirstOrThrow({ where: { actorUserId: admin.id, targetId: 'platform.company' } });
     expect(JSON.stringify(companyAudit.metadataJson)).not.toMatch(/B12345674|korum\.example|Mayor/);
     const modeAudit = await db.auditLog.findFirstOrThrow({ where: { actorUserId: admin.id, targetId: 'hucha.mode' } });
-    expect(modeAudit.metadataJson).toMatchObject({ version: expect.any(Number), newSetting: 'REGULATED_WALLET' });
+    expect(modeAudit.metadataJson).toMatchObject({ version: expect.any(Number), newSetting: 'PLEDGE' });
 
     // Un valor guardado que ya no pasa la validación no se usa en silencio.
     await db.platformSetting.upsert({ where: { key: 'email.fromAddress' }, create: { key: 'email.fromAddress', valueJson: 'no-es-un-email' }, update: { valueJson: 'no-es-un-email' } });
     invalidateSettingsCache();
     await expect(getSetting(db, 'email.fromAddress')).rejects.toBeInstanceOf(InvalidSettingError);
-    expect(await getSetting(db, 'hucha.walletProvider')).toBe('proveedor-de-pruebas');
+    expect(await getSetting(db, 'paycomet.serverIp')).toBe('203.0.113.8');
   });
 
   it('con la clave rotada, o solo con la versión cambiada, los secretos se siguen leyendo: los webhooks no se caen', async () => {

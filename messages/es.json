@@ -139,7 +139,8 @@
   "notFound": {
     "title": "No encontramos esta página",
     "description": "Puede que el enlace esté mal escrito o que la página ya no exista.",
-    "backHome": "Volver al inicio"
+    "backHome": "Volver al inicio",
+    "backPortal": "Volver a la portada del centro"
   },
   "ideas": {
     "audit": {
@@ -873,9 +874,9 @@
     "support": {
       "received": {
         "subject": "Hemos recibido tu consulta {code}",
-        "preheader": "Te contestaremos lo antes posible.",
+        "preheader": "Hemos recibido tu consulta.",
         "title": "Consulta recibida",
-        "bodyOrganization": "Hemos recibido tu consulta y se la hemos pasado al centro, que te contestará. Guarda este código por si necesitas citarla.",
+        "bodyOrganization": "Hemos recibido tu consulta y se la hemos pasado al centro, que la revisará. Guarda este código por si necesitas citarla.",
         "bodyPlatform": "Hemos recibido tu consulta y el equipo de KORUM te contestará. Guarda este código por si necesitas citarla.",
         "rectification": "Además hemos abierto tu solicitud de rectificación de datos personales: la atenderemos en un plazo máximo de un mes.",
         "code": "Código de la consulta",
@@ -3031,7 +3032,7 @@
     "metaTitle": "Dar de alta tu colegio, AMPA o club",
     "metaDescription": "Alta gratuita en 3 pasos para colegios (a través de su AMPA/AFA o su titular), clubes y entidades culturales, con doble firma.",
     "title": "Dad de alta vuestra comunidad",
-    "intro": "Tres pasos y estáis dentro, sin cuota de alta. Cada curso tenéis {exempt} sin comisión de plataforma durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después): usadlos pronto.",
+    "intro": "Tres pasos y estáis dentro, sin cuota de alta. Cada curso tenéis {exempt} sin comisión de plataforma durante {exemptMonths} meses desde el 1 de septiembre (o desde el alta, si os dais de alta después), para campañas con presupuesto (un colegio con ánimo de lucro no publica este tipo de campaña): usadlos pronto.",
     "haveAccount": "¿Ya tenéis cuenta?",
     "login": "Iniciar sesión",
     "formLabel": "Formulario de alta",
@@ -3286,7 +3287,8 @@
       "listLabel": "Iniciativas con logro",
       "empty": {
         "title": "Todavía no hay iniciativas con logro",
-        "description": "Cuando una campaña esté abierta o conseguida, podréis subir aquí sus fotos y su agradecimiento."
+        "description": "Cuando una campaña esté abierta o conseguida, podréis subir aquí sus fotos y su agradecimiento.",
+        "descriptionSchool": "Cuando un evento o una venta de vales esté abierto o conseguido, podréis subir aquí sus fotos y su agradecimiento."
       },
       "beforeDone": "Foto del antes guardada",
       "beforeMissing": "Falta la foto del antes",
@@ -3340,7 +3342,9 @@
         "no": "Cancelar",
         "done": "Foto retirada.",
         "failed": "No hemos podido retirar la foto. Probad de nuevo en unos segundos."
-      }
+      },
+      "introSchool": "Las fotos Antes y Después y el mensaje de agradecimiento aparecen en el apartado «Logros conseguidos» del portal en cuanto la liquidación del evento o de la venta está hecha (con las firmas de la entidad). Reescribimos cada foto sin su ubicación ni los datos del móvil antes de publicarla.",
+      "photoSavedSchool": "Foto guardada. Las familias la verán en Logros conseguidos cuando la liquidación esté hecha (o ya, si lo está)."
     },
     "nav": {
       "label": "Secciones del panel",
@@ -4276,7 +4280,8 @@
             "en": "Inglés"
           },
           "publicIndexing": "Mostrar el portal en buscadores (Google, Bing…) y asistentes de IA",
-          "publicIndexingHint": "Solo aparece cuando los documentos del titular estén verificados. Sin marcar, el portal sigue abierto a quien tenga el enlace."
+          "publicIndexingHint": "Solo aparece cuando los documentos del titular estén verificados. Sin marcar, el portal sigue abierto a quien tenga el enlace.",
+          "contentLocaleSchool": "Idioma en que escribís vuestros eventos y ventas"
         },
         "save": "Guardar los ajustes",
         "saving": "Guardando…",
@@ -4453,7 +4458,7 @@
         "items": "Grupos del bloque",
         "itemsHint": "Un grupo por línea, hasta {max}.",
         "removeBlock": "Quitar el bloque {n}",
-        "renameNote": "Si renombráis un grupo, empieza su cuenta en los retos; lo que ya sumaba con el nombre anterior se sigue viendo al final del reto de esa campaña.",
+        "renameNote": "Si renombráis un grupo, empieza su cuenta en los retos; lo que ya sumaba con el nombre anterior se sigue viendo al final de ese reto.",
         "save": "Guardar los grupos",
         "addBlock": "Añadir un bloque",
         "useTemplate": "Cargar la plantilla oficial (después, guardad)",
@@ -5535,7 +5540,9 @@
       "empty": {
         "title": "Aún no hay campañas por liquidar",
         "text": "Cuando una campaña llegue al 100 %, aparecerá aquí para enviar el dinero al proyecto con las firmas de la entidad.",
-        "cta": "Ir al cuadro de mandos"
+        "cta": "Ir al cuadro de mandos",
+        "titleSchool": "Aún no hay nada que liquidar",
+        "textSchool": "Cuando pase la fecha de un evento o termine una venta de vales, aparecerá aquí para enviar el dinero al proyecto con las firmas de la entidad."
       },
       "form": {
         "destinationLegend": "¿Adónde va el dinero?",
@@ -5641,14 +5648,16 @@
           "SIGNATURES": "Las firmas no son válidas para lo que hay ahora (algo ha cambiado o alguien ha dejado su cargo). Volved a firmar.",
           "WINDOW_EXPIRED": "Algunos cobros han pasado los 90 días de PAYCOMET. El equipo de KORUM lo revisará con vosotros.",
           "WRONG_STATUS": "La liquidación ha cambiado mientras tanto. Recarga la página.",
-          "ENTITY_SUSPENDED": "Las firmas ya cuentan, pero la entidad o la campaña están suspendidas. Se enviará cuando se levante la suspensión."
+          "ENTITY_SUSPENDED": "Las firmas ya cuentan, pero la entidad o la campaña están suspendidas. Se enviará cuando se levante la suspensión.",
+          "CAMPAIGN_REOPENED": "La recaudación se reabrió mientras la liquidación esperaba firmas. Pedidla de nuevo: se volverá a firmar."
         },
         "blockedNote": "Se podrá firmar cuando resolváis lo que falta (arriba).",
         "requestedBy": "Pedida o cambiada por última vez por {name} el {date}.",
         "titleSigned": "Liquidación {reference} · firmada, falta enviarla",
         "allSigned": "Ya están las firmas que exige la entidad: falta enviar el dinero.",
         "send": "Enviar el dinero ahora",
-        "sending": "Enviando…"
+        "sending": "Enviando…",
+        "reopened": "La recaudación se reabrió mientras se esperaban las firmas, así que esta liquidación quedó anulada. Pedidla de nuevo aquí abajo: se volverá a firmar."
       },
       "history": {
         "title": "Liquidaciones enviadas",
@@ -6049,7 +6058,9 @@
           "back": "Volver a Liquidaciones"
         }
       },
-      "selfBoost": "KORUM completó la meta rebajando su comisión en {amount}: es una bonificación comercial, no una aportación a la hucha. El proyecto recibe lo mismo que si las familias hubieran llegado al 100 %, y la factura de KORUM lleva la comisión entera y la bonificación en negativo."
+      "selfBoost": "KORUM completó la meta rebajando su comisión en {amount}: es una bonificación comercial, no una aportación a la hucha. El proyecto recibe lo mismo que si las familias hubieran llegado al 100 %, y la factura de KORUM lleva la comisión entera y la bonificación en negativo.",
+      "titleSchool": "Liquidaciones de eventos y ventas de vales",
+      "introSchool": "Cuando pasa la fecha de un evento o termina una venta de vales, el dinero sigue en su hucha en PAYCOMET hasta que la entidad firma su liquidación (dos personas distintas, o solo Dirección si la entidad eligió firma única). El dinero se entrega solo a la cuenta verificada de la entidad: confirmad a qué se destina, adjuntad un justificante si lo tenéis y firmad con vuestro código."
     },
     "expired": {
       "metaTitle": "Campañas vencidas",
@@ -6198,7 +6209,8 @@
         "REPLY_TOO_SHORT": "La respuesta necesita al menos {min} caracteres.",
         "PURGED": "El texto de esta consulta ya se ha borrado y no se puede contestar.",
         "REPLY_LIMIT": "Ya habéis enviado las 5 respuestas de esta consulta. Podéis marcarla como resuelta.",
-        "IMAGE_NOT_CONFIRMED": "Para resolver una petición de retirada, marcad que habéis retirado la imagen."
+        "IMAGE_NOT_CONFIRMED": "Para resolver una petición de retirada, marcad que habéis retirado la imagen.",
+        "NO_IMAGE_CHANGES": "No detectamos cambios recientes en vuestras imágenes. Confirmad que ya la habéis retirado."
       },
       "korum": {
         "title": "Escribir a KORUM",
@@ -6249,7 +6261,11 @@
             "FILE_MIME_MISMATCH": "El contenido del archivo no coincide con su tipo. Guardadlo de nuevo como PDF o imagen.",
             "FILE_EXTENSION_MISMATCH": "La extensión del archivo no coincide con su contenido. Revisad el nombre del archivo."
           }
-        }
+        },
+        "topicsSchool": {
+          "INITIATIVE": "Un evento o una venta de vales"
+        },
+        "introSchool": "Vuestras consultas a KORUM tienen prioridad: contadnos qué necesitáis (una liquidación, un evento, vuestro equipo). Os contestaremos al correo de quien escribe y el acuse llega al momento."
       },
       "confirmResolve": {
         "text": "¿Resolver sin responder? La familia no recibirá respuesta ni aviso.",
@@ -6261,9 +6277,12 @@
         "noReopen": "Ya ha enviado todos los mensajes que admite esta consulta: no podrá reabrirla.",
         "textRemoval": "¿Resolver sin responder? La familia solo recibirá el aviso de que la imagen se ha retirado.",
         "textRemovalWithDraft": "Tenéis una respuesta escrita sin enviar y se descartará. Si resolvéis sin responder, la familia solo recibirá el aviso de que la imagen se ha retirado.",
-        "textRemovalAwaiting": "¿Resolver sin responder a su último mensaje? La familia solo recibirá el aviso de que la imagen se ha retirado."
+        "textRemovalAwaiting": "¿Resolver sin responder a su último mensaje? La familia solo recibirá el aviso de que la imagen se ha retirado.",
+        "textNoAccount": "¿Resolver? Quien escribió no tiene cuenta: no recibirá aviso ni podrá reabrirla.",
+        "textNoAccountWithDraft": "Tenéis una respuesta escrita sin enviar y se descartará. Quien escribió no tiene cuenta: no recibirá aviso ni podrá reabrirla."
       },
-      "sentNoNotice": "Respuesta enviada a la consulta {code}. La familia la verá en su cuenta, pero no tenemos su email para avisarla.",
+      "sentNoNotice": "Respuesta guardada en la consulta {code}. Quien escribió no tiene cuenta: no recibirá ningún aviso.",
+      "resolvedNoNotice": "Consulta {code} resuelta. Quien escribió no tiene cuenta: no recibirá ningún aviso.",
       "imageDeadline": "Piden retirar una imagen. Retiradla antes del {date} (el logotipo y la portada, en Ajustes; la imagen de una iniciativa, en el Estudio; las fotos de antes y después, en Logros; el logotipo de un comercio lo retira KORUM) y marcad la consulta como resuelta; si no, la revisa KORUM.",
       "awaiting": "La familia ha vuelto a escribir",
       "theirMessage": "La familia escribió ({date}):",
@@ -6272,9 +6291,16 @@
       "limit": "Ya habéis enviado las {max} respuestas de esta consulta.",
       "imageRemoved": {
         "label": "Hemos retirado la imagen",
-        "help": "Marcadlo para dar la consulta por resuelta. Si no la vais a retirar, contestad a la familia y dejad la consulta abierta: KORUM la revisará."
+        "help": "Marcadlo para dar la consulta por resuelta. Si no la vais a retirar, contestad a la familia y dejad la consulta abierta: KORUM la revisará.",
+        "helpNoAccount": "Marcadlo para dar la consulta por resuelta. Si no la vais a retirar, dejad la consulta abierta: KORUM la revisará."
       },
-      "imageDeadlinePassed": "Piden retirar una imagen y el plazo de 72 horas venció el {date}. Retiradla cuanto antes (el logotipo y la portada, en Ajustes; la imagen de una iniciativa, en el Estudio; las fotos de antes y después, en Logros; el logotipo de un comercio lo retira KORUM) y marcad la consulta como resuelta. La revisa también KORUM."
+      "imageDeadlinePassed": "Piden retirar una imagen y el plazo de 72 horas venció el {date}. Retiradla cuanto antes (el logotipo y la portada, en Ajustes; la imagen de una iniciativa, en el Estudio; las fotos de antes y después, en Logros; el logotipo de un comercio lo retira KORUM) y marcad la consulta como resuelta. La revisa también KORUM.",
+      "replyHelpNoAccount": "Entre {min} y {max} caracteres. Quien escribió no tiene cuenta: no recibirá ningún aviso y no podrá leerla en la plataforma.",
+      "unchanged": {
+        "text": "No detectamos cambios recientes en las imágenes de vuestra entidad. ¿Seguro que ya la habéis retirado?",
+        "yes": "Sí, ya la hemos retirado",
+        "no": "Todavía no"
+      }
     },
     "gate": {
       "metaTitle": "Taquilla y portería",
@@ -6749,7 +6775,8 @@
       "VERIFACTU_RECORD_REJECTED": "La AEAT no ha aceptado el registro de una factura",
       "VERIFACTU_RECORD_WITH_ERRORS": "La AEAT ha registrado una factura con errores",
       "AUDIT_CHAIN_BROKEN": "La comprobación diaria de la auditoría ha encontrado un problema",
-      "IMAGE_REMOVAL_OVERDUE": "Imagen pedida para retirar, todavía sin resolver"
+      "IMAGE_REMOVAL_OVERDUE": "Imagen pedida para retirar, todavía sin resolver",
+      "IMAGE_REMOVAL_UNCHANGED": "Imagen dada por retirada sin cambiar ninguna"
     },
     "fundsTitle": "{count, plural, =0 {Fondos de actividades} one {Fondos de actividades · # entidad} other {Fondos de actividades · # entidades}}",
     "fundsNone": "Ninguna entidad tiene dinero en su Fondo de actividades.",
@@ -7243,6 +7270,11 @@
       },
       "imageRemoval": {
         "open": "Ver las peticiones de retirada"
+      },
+      "imageRemovalUnchanged": {
+        "explain": "La entidad la ha marcado como retirada sin haber cambiado ni borrado ninguna imagen desde que se pidió. Comprobad que ya no se ve.",
+        "open": "Ver sus imágenes",
+        "textDeleted": "El texto de la petición ya se ha borrado: revisad las imágenes publicadas de la entidad."
       }
     },
     "jobs": {
@@ -7683,7 +7715,8 @@
         "releaseCifConfirmTitle": "Confirma quitar el CIF",
         "releaseCifConfirmText": "Se borrará el CIF {cif} de esta entidad y tendrá que escribir el suyo para volver a enviar. Confírmalo solo si no es el suyo.",
         "releaseCifConfirm": "Sí, quitar el CIF",
-        "releaseCifCancel": "Cancelar"
+        "releaseCifCancel": "Cancelar",
+        "notOnPlatform": "Sin documento en la plataforma"
       },
       "seats": {
         "title": "Quién firma",
@@ -8475,6 +8508,7 @@
       "alreadyReplied": "Esta consulta ya tiene respuesta: solo puedes cambiar su estado.",
       "replyLabel": "Tu respuesta",
       "replyHint": "Entre {min} y {max} caracteres. La persona recibe un aviso por email sin el texto y lo lee en su cuenta o en su panel.",
+      "replyHintNoContact": "Entre {min} y {max} caracteres.",
       "statusLabel": "Estado",
       "statusKeep": "No cambiar el estado",
       "statusAuto": "«En curso» al contestar",
@@ -8710,10 +8744,6 @@
         "SERVER_IP_REQUIRED": "Con cobros de pruebas o reales la IP pública del servidor es obligatoria: sin ella fallan las devoluciones.",
         "SENDER_REQUIRED": "Con cobros de pruebas o reales el remitente es obligatorio: sin él no sale ningún email.",
         "INVOICING_PAIR": "El NIF y la razón social del emisor van juntos: sin cualquiera de los dos no se emite ninguna factura.",
-        "WALLET_PROVIDER_REQUIRED": "El monedero con saldo necesita el nombre de la entidad autorizada que lo custodia.",
-        "WALLET_KEY_REQUIRED": "Guarda primero la clave de la entidad que custodia el saldo.",
-        "WALLET_CONFIRMATION_REQUIRED": "Marca la confirmación del proveedor y de la revisión legal para activar el monedero con saldo.",
-        "WALLET_BALANCES_OPEN": "Hay familias con saldo en su monedero: no se puede salir de este modo hasta que no quede ninguno.",
         "VERSION_OLDER": "La versión no puede ser anterior a la guardada.",
         "VERSION_IN_USE": "Un texto ya publicado no se puede modificar sin cambiar de versión: publica una versión nueva.",
         "PUBLISHED_TO_DRAFT": "Un texto publicado no vuelve a borrador: publica una versión nueva.",
@@ -8727,7 +8757,6 @@
         "VERSION_NOT_TODAY": "Un texto se publica con la fecha de hoy (hora de España): ni futura ni atrasada.",
         "SECRET_REQUIRED": "Con cobros de pruebas o reales esta clave es imprescindible y el servidor no tiene otra de respaldo: sin ella el servicio se pararía.",
         "FIELD_REQUIRED": "Con cobros de pruebas o reales este dato es imprescindible y el servidor no tiene otro de respaldo: sin él los cobros se pararían.",
-        "WALLET_PROVIDER_LOCKED": "Hay familias con saldo en el monedero: no se puede cambiar la entidad que lo custodia hasta que no quede ninguno.",
         "UNKNOWN_MARKER": "El texto tiene una marca entre dobles corchetes que no existe. Las que valen son: [[RAZÓN SOCIAL]], [[NIF]], [[DOMICILIO SOCIAL]], [[EMAIL DE SOPORTE]], [[EMAIL DE PRIVACIDAD]], [[DATOS REGISTRALES]] y [[DOMINIO]].",
         "MISSING_COMPANY_DATA": "El texto usa datos de la empresa que aún no están en «Datos de la empresa». Rellénalos antes de publicar: la página no puede decir «dato pendiente».",
         "SUMMARY_REQUIRED": "Escribe qué cambia: va en el aviso.",
@@ -8796,13 +8825,8 @@
           "help": "Cambia lo que ven las familias en menos de un minuto.",
           "options": {
             "DISABLED": "Desactivada",
-            "PLEDGE": "Aportación mensual programada",
-            "REGULATED_WALLET": "Monedero con saldo (entidad autorizada)"
+            "PLEDGE": "Aportación mensual programada"
           }
-        },
-        "hucha_walletProvider": {
-          "label": "Entidad que custodia el saldo",
-          "help": "Solo para el monedero con saldo: nombre de la entidad autorizada."
         },
         "seo_aiCrawlers": {
           "label": "Rastreadores de IA"
@@ -8841,10 +8865,6 @@
         "invoicing_aeatCertificatePassword": {
           "label": "Contraseña del certificado",
           "help": "La que protege el archivo del certificado. Se guarda cifrada."
-        },
-        "hucha_walletApiKey": {
-          "label": "Clave de la entidad que custodia el saldo",
-          "help": "Solo para el monedero con saldo."
         },
         "seo_indexNowKey": {
           "label": "Clave de IndexNow",
@@ -8909,10 +8929,8 @@
       "hucha": {
         "modeHelp": {
           "DISABLED": "Mi Hucha no aparece en ninguna pantalla. Si había aportaciones mensuales vivas, se cancelan con su aviso por email.",
-          "PLEDGE": "La familia elige un importe mensual y una entidad; cada mes se cobra con su tarjeta y se aplica directamente a una iniciativa activa. No hay saldo guardado.",
-          "REGULATED_WALLET": "El saldo es de la familia y lo custodia una entidad autorizada para ello; KORUM solo refleja ese saldo. La retirada se hace siempre con reembolso al medio de pago original."
+          "PLEDGE": "La familia elige un importe mensual y una entidad; cada mes se cobra con su tarjeta y se aplica directamente a una iniciativa activa. No hay saldo guardado."
         },
-        "walletConfirm": "Confirmo que tengo por escrito la confirmación del proveedor de que puede custodiar saldos de usuarios y que se ha hecho la revisión legal. Esta confirmación queda anotada en el historial.",
         "shutdownConfirm": "{count, plural, one {Hay # aportación mensual viva.} other {Hay # aportaciones mensuales vivas.}} Confirmo que al apagar Mi Hucha se cancelan todas, se borran sus tarjetas y cada familia recibe un email; la que esté en sus primeros 14 días recupera la gestión.",
         "shutdownLabel": "la confirmación de apagar Mi Hucha"
       },
@@ -9170,7 +9188,6 @@
           },
           "version": "cambio nº {version}",
           "sessions": "{count, plural, =0 {sin sesiones abiertas} one {# sesión cerrada} other {# sesiones cerradas}}",
-          "walletConfirmed": "confirmación legal del monedero anotada",
           "huchaShutdownConfirmed": "confirmado que se cancelan las aportaciones mensuales vivas"
         },
         "targets": {
@@ -10030,10 +10047,8 @@
     "hucha": {
       "name": "Mi Hucha",
       "PLEDGE": "Aportación mensual",
-      "REGULATED_WALLET": "Monedero",
       "tip": {
-        "PLEDGE": "Programa una aportación mensual a la iniciativa que elijas. Tú decides el importe y puedes parar cuando quieras.",
-        "REGULATED_WALLET": "Consulta tu saldo, haz una recarga o retira lo que no uses."
+        "PLEDGE": "Programa una aportación mensual a la iniciativa que elijas. Tú decides el importe y puedes parar cuando quieras."
       }
     },
     "nav": {
@@ -10111,7 +10126,10 @@
       "closesAt": "Cierra el {when} (hora de España)",
       "paymentsClosed": "Pagos cerrados",
       "lessThanADay": "Quedan menos de 24 horas",
-      "socialReviewed": "Causa solidaria revisada por KORUM"
+      "socialReviewed": "Causa solidaria revisada por KORUM",
+      "ticketsHeld": "Todas reservadas",
+      "vouchersHeld": "Todos reservados",
+      "allHeld": "Todo reservado mientras se terminan otros pagos. Vuelve en unos minutos."
     },
     "categories": {
       "comfort": "Infraestructura y Confort",
@@ -10150,13 +10168,14 @@
       "ticketsSoldOut": "¡Aforo completo! Entradas agotadas",
       "ticketsHeading": "Información de taquilla digital",
       "ticketLines": {
-        "price": "Importe íntegro por entrada para la entidad",
+        "price": "Precio por entrada, para la entidad",
         "fee": "Gastos de gestión digital",
         "total": "Total por entrada",
         "priceInc": "Precio de la entrada",
         "feeInc": "Incluye gastos de gestión digital",
         "center": "La entidad recibe por entrada",
-        "venue": "Lugar: {venue}"
+        "venue": "Lugar: {venue}",
+        "maintenance": "De lo recaudado del evento se descuenta además el mantenimiento de la plataforma."
       },
       "breakdown": {
         "heading": "Desglose del presupuesto de la iniciativa",
@@ -10205,7 +10224,8 @@
       "vouchersSoldOut": "Vales agotados. ¡Gracias por querer sumar!",
       "surpassedNote": "La meta ya está conseguida y la campaña sigue abierta: lo que se aporte ahora va a la reserva adicional del proyecto.",
       "goalSurpassed": "Meta: {goal} (superada)",
-      "socialReviewedNote": "KORUM revisó esta campaña antes de publicarla: el destino que declara la entidad corresponde a una causa social. De la campaña y de su dinero responde la entidad que la organiza."
+      "socialReviewedNote": "KORUM revisó esta campaña antes de publicarla: el destino que declara la entidad corresponde a una causa social. De la campaña y de su dinero responde la entidad que la organiza.",
+      "allHeld": "Todo reservado mientras se terminan otros pagos. Vuelve en unos minutos."
     },
     "share": {
       "title": "Compartir en KORUM",
@@ -10442,7 +10462,9 @@
         "soldOutVouchers": "¡Vales agotados! Ya no quedan vales a la venta.",
         "endedVouchers": "La venta de vales ha terminado.",
         "paymentsClosed": "Los pagos se cierran 20 minutos antes de su hora de cierre, y ese momento ya ha pasado.",
-        "paymentsClosedVouchers": "Los pagos de la venta de vales se cierran 20 minutos antes de su hora de cierre, y ese momento ya ha pasado."
+        "paymentsClosedVouchers": "Los pagos de la venta de vales se cierran 20 minutos antes de su hora de cierre, y ese momento ya ha pasado.",
+        "heldTitle": "Todo reservado por ahora",
+        "held": "Todo reservado mientras se terminan otros pagos. Vuelve en unos minutos."
       },
       "custodyTickets": "Pago seguro con Paycomet",
       "tabs": {
@@ -10589,7 +10611,9 @@
         "description": "Vuelve a la iniciativa para empezar de nuevo."
       },
       "failed": "No se ha podido completar. Vuelve a intentarlo.",
-      "savesCard": "Es el primer mes de una aportación mensual: al confirmar, Paycomet guarda la tarjeta para los meses siguientes."
+      "savesCard": "Es el primer mes de una aportación mensual: al confirmar, Paycomet guarda la tarjeta para los meses siguientes.",
+      "donation": "Donación del primer mes",
+      "fee": "Gestión de Mi Hucha"
     },
     "result": {
       "metaTitle": "Tu aportación",
@@ -10897,6 +10921,7 @@
         "title": "Cómo cuidamos que cada persona firme una vez",
         "cookie": "Al firmar guardamos una cookie propia en este dispositivo durante 13 meses. Es necesaria para que cada familia firme una sola vez. <link>Política de cookies</link>",
         "checkboxLabel": "Ayudar a proteger la votación (opcional)",
+        "moreProtection": "Más protección para la votación (opcional)",
         "checkboxHelp": "Guardamos durante 12 meses un código que identifica este navegador, para reconocerlo aunque borres las cookies. Puedes retirarlo con un clic y, sin él, la votación funciona igual. <link>Más información</link>",
         "granted": "Has activado la protección extra del navegador.",
         "withdraw": "Retirar mi consentimiento",
@@ -10988,7 +11013,7 @@
       "breadcrumb": "FAQ y soporte",
       "badge": "Ayuda",
       "title": "Preguntas frecuentes y soporte",
-      "intro": "Aquí tienes las dudas más habituales. Si no encuentras la tuya, escríbenos: te contestará el centro o el equipo de KORUM según el tema.",
+      "intro": "Aquí tienes las dudas más habituales. Si no encuentras la tuya, escríbenos: según el tema, la recibe el centro o el equipo de KORUM.",
       "faqTitle": "Preguntas frecuentes",
       "items": {
         "guarantee": {
@@ -11071,7 +11096,7 @@
           "login": "Tu sesión ha caducado. Tu texto sigue aquí: entra de nuevo y vuelve a enviarlo."
         },
         "routing": {
-          "ORGANIZATION": "Te contestará el centro.",
+          "ORGANIZATION": "La recibe el centro.",
           "SUPERADMIN": "Te contestará el equipo de KORUM."
         },
         "limits": "Asunto: mínimo {subjectMin} caracteres. Mensaje: mínimo {messageMin} caracteres.",
@@ -11296,7 +11321,8 @@
         "noRefund": "No se devuelve, salvo que la entidad cancele la venta."
       },
       "perVoucherAdd": "cada vale, más gastos por compra",
-      "perVoucherInc": "cada vale, gastos incluidos"
+      "perVoucherInc": "cada vale, gastos incluidos",
+      "held": "Todos reservados"
     },
     "terms": {
       "checkbox": "He leído y acepto <terms>las condiciones</terms>",
@@ -11515,7 +11541,10 @@
       },
       "emptyTitle": "Aún no has aportado con esta cuenta",
       "emptyText": "Cuando apoyes una iniciativa o compres entradas con este email, aparecerán aquí.",
-      "emptyAction": "Buscar mi centro o club"
+      "emptyAction": "Buscar mi centro o club",
+      "yearLabel": "Año",
+      "allYears": "Todos",
+      "capped": "Se muestran tus {count} aportaciones más recientes."
     },
     "passes": {
       "title": "Mis entradas y vales",
@@ -11631,8 +11660,7 @@
       "button": "Suprimir mi cuenta",
       "blocked": {
         "SUPERADMIN_ACCOUNT": "Una cuenta de Super-Admin no se puede suprimir desde aquí.",
-        "ACTIVE_SIGNER": "Firmas por una entidad. Antes de suprimir tu cuenta, otra persona debe ocupar tu cargo desde el panel de la entidad.",
-        "WALLET_BALANCE": "Tienes saldo en tu Hucha. Primero hay que devolvértelo a tu medio de pago."
+        "ACTIVE_SIGNER": "Firmas por una entidad. Antes de suprimir tu cuenta, otra persona debe ocupar tu cargo desde el panel de la entidad."
       },
       "rateLimited": "Has hecho muchos intentos hoy. Vuelve a intentarlo mañana.",
       "failed": "No hemos podido suprimir la cuenta. Inténtalo de nuevo en unos minutos.",
@@ -11757,7 +11785,8 @@
         "CONFLICT": "La consulta ha cambiado a la vez. Recarga la página y prueba de nuevo.",
         "ALREADY_REPORTED": "Esta respuesta ya está denunciada."
       },
-      "reportReviewed": "Has denunciado esta respuesta: KORUM ya la ha revisado."
+      "reportReviewed": "Has denunciado esta respuesta: KORUM ya la ha revisado.",
+      "removalOutcome": "Te hemos enviado un email sobre tu petición."
     },
     "proposals": {
       "metaTitle": "Mis propuestas y firmas",
@@ -11804,7 +11833,7 @@
         "line": "{entity} · {phase} · {votes} de {needed} firmas · firmada el {date}",
         "open": "Ir al buzón de {entity}"
       },
-      "refreshHint": "Las respuestas del centro aparecen al volver a abrir o recargar esta página."
+      "refreshHint": "Las respuestas del centro aparecen al volver a esta pestaña o al recargar la página."
     },
     "privacyAccess": {
       "metaTitle": "Privacidad y acceso",
@@ -11859,12 +11888,6 @@
     "metaTitle": "Mi Hucha",
     "title": "Mi Hucha",
     "intro": "Aporta cada mes a tu centro, club o entidad sin tener que acordarte. No hay saldo: cada mes se cobra en tu tarjeta y va íntegro a una campaña que esté recaudando. Puedes pausarla, cambiarla o cancelarla cuando quieras.",
-    "walletIntro": "Esta modalidad de Mi Hucha todavía no está disponible.",
-    "walletSoon": {
-      "title": "Esta modalidad de Mi Hucha aún no está disponible",
-      "text": "Mientras tanto, puedes seguir aportando con Bizum o tarjeta en cada campaña.",
-      "action": "Ir a Mi cuenta"
-    },
     "start": {
       "title": "Programar una aportación mensual",
       "titleFor": "Aportar cada mes a {organization}",
@@ -12259,7 +12282,8 @@
         "auto_delivered": "Entrega automática de una campaña: la plataforma entregó su dinero sin firmas",
         "closed_by_charge": "Venta cerrada por la plataforma: el cargo por las devoluciones se llevó todo lo que quedaba",
         "closed_by_debt": "Liquidación cerrada por la plataforma: la deuda con KORUM se llevó todo lo que quedaba",
-        "cancelled": "Liquidación anulada: la campaña se devolvió o se canceló"
+        "cancelled": "Liquidación anulada: la campaña se devolvió o se canceló",
+        "voided_on_reopen": "Reapertura de una campaña: su liquidación sin firmar quedó anulada"
       },
       "file": {
         "not_available": "Se pidió un fichero que no está disponible"

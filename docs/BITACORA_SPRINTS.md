@@ -20,6 +20,37 @@
 
 ## Entradas
 
+### Sprint 5.24b — Deuda menor, retirada del monedero con saldo y documentación (P26, P24, P8, P9, N37, N114 (2), N150 a N153) · 2026-12-14 · terminado
+
+- **Inicio:** 2026-12-14 09:56 (hora de España). Estimada en la ficha: 3–5 h; freno al doble (10 h), a las 19:56 (Regla 04 §4, Puerta 5.5).
+- **Modelo y esfuerzo:** Claude Sonnet 5.5 · alto (el recomendado).
+- **Decisiones del promotor (2026-12-14):** Gemini solo sale de lo ya decidido (imágenes, revisión cruzada, idiomas y fichas futuras); quitar una llave de acceso pide reautenticación; el alta sigue diciendo que un email ya tiene cuenta; frase del contrato de encargo validada (versión 2026-12-14).
+- **Pasada final N.º 1 (hacia las 13:30):** `fintech-escrow-auditor` (cuentas), RECHAZADO por 1 `LEVE` (frase de la Regla 02 con la columna borrada); `fintech-escrow-auditor` (casos raros), APROBADO con 2 `LEVE` (migración N114 sin las liquidaciones ya reabiertas; dos caminos sin prueba); `antifraud-legal-guardian`, APROBADO sin hallazgos; `/code-review xhigh`, 13 hallazgos (3 de funcionamiento: «reservado» con la venta cerrada, confirmación de imagen retirada con el texto anterior, alerta sin decir qué petición). Todos corregidos; faltan las puertas sobre el código corregido, `ux-school-director-reviewer` y `qa-e2e-verifier`.
+- **Vuelta intermedia (14:10):** los dos `fintech-escrow-auditor` y `antifraud-legal-guardian`, APROBADO sin hallazgos. Tipos, estilo, invariantes y 3.039 unitarias en verde. La primera E2E (antes de las correcciones) dio 668 en verde y 4 fallos: dos expectativas anteriores al sprint (texto de «sin cuenta» y una clave secreta menos), actualizadas.
+- **Pasada final N.º 1, `ux-school-director-reviewer` (hacia las 14:20):** RECHAZADO con **1 `GRAVE`** (al contestar a quien no tiene cuenta, el aviso decía que vería la respuesta en la suya) y **6 `LEVE`** (una ruta del portal que no existe no daba su 404; foco de «Todavía no»; textos de renombrar grupos, de la ayuda de la imagen y del desplegable de la huella; introducción y nivel de título tras suprimir la cuenta). Corregidos; observaciones, al registro (N154). Confirma la navegación del portal alineada a 1440 px.
+- **Pasada final N.º 2 (desde las 14:34; solo de experiencia, por el `GRAVE`):** un `ux-school-director-reviewer` nuevo, la integración completa y la E2E completa sobre el código corregido.
+  - **Resultado (hacia las 14:55):** integración completa **1.700/1.700**; `ux-school-director-reviewer`, RECHAZADO **solo con 6 `LEVE`** (dos avisos que sobraban al borrarse una consulta, la alerta de imagen sin texto, la frase de «falta la firma» en una liquidación anulada, «la campaña» también en eventos y vales, y un aviso contradictorio en la consola). Corregidos (tipos, estilo, invariantes y 3.039 unitarias en verde); los confirma el mismo auditor, sin otra pasada. No vio en vivo la consola del Super-Admin ni los avisos de liquidación anulada; como no tenían prueba de pantalla, se añadieron después pruebas de componente (alerta de imagen, liquidación anulada y aviso de quien no tiene cuenta).
+  - **Vuelta intermedia del mismo auditor (hacia las 15:05): APROBADO**, sin hallazgos.
+- **E2E completa** (compilación de producción, tras las correcciones de experiencia): **672 pasan, 46 omitidas, 0 fallos**.
+- **`qa-e2e-verifier` (hacia las 15:55):** RECHAZADO solo con **2 `LEVE`** (con todo «reservado» desaparecía la hora de cierre; tras suprimir la cuenta quedaba el enlace «Volver a Mi cuenta»). Corregidos, con 3 pruebas unitarias nuevas (3.042 en verde). Observación anterior al sprint, al registro (N155). No miró la consola del Super-Admin (cubierta por las pruebas automáticas).
+  - **Vuelta intermedia de `qa-e2e-verifier`: APROBADO** (las 2 correcciones, vistas en el navegador).
+- **Repaso automático de la corrección del texto grave** (`/code-review high`, solo `support-ticket-card.tsx`): 6 hallazgos en la tarjeta de ayuda del panel. Corregidos 4 (dos preguntas a la vez, enviar una respuesta ya cambiada, foco perdido y casilla marcada tras «Todavía no»), con prueba; 1 ya estaba en N154 (3) y 1 no se aplica (pedía volver a decir «respuesta guardada», falso cuando la consulta se borra).
+- **Qué se ha hecho:**
+  - **Monedero con saldo** retirado del código, la base (`remove_wallet`, que se para si hubiera algún dato) y la documentación (P24).
+  - **N114 (2):** la liquidación sin firmar se anula si la campaña vuelve a recaudar, también las que ya estaban así (`payout_voided_on_reopen`).
+  - **N153:** pregunta antes y alerta si una imagen se marca retirada sin cambiar ninguna (`image_removal_unchanged`).
+  - **N150 a N152 y N37:** textos de colegios con ánimo de lucro y de soporte, frase del contrato y archivos divididos.
+  - **P26, punto por punto** (ficha del registro), **P8** (documentación sin Gemini donde ya estaba decidido) y **P9** (nota del README).
+  - Quitar una llave de acceso pide reautenticación.
+- **Duración real:** de 09:56 a 16:20, unas **6 h 25 min**, por encima de la estimación de 3–5 h (freno, a las 19:56). La alargaron las revisiones de experiencia y calidad: el alcance toca muchas pantallas pequeñas.
+- **Consumo** (`medir-consumo-sesion.mjs`, estimación a precio de la API): **92,38 $** (sesión principal 19,18; asesor 6,64; experiencia 19,27; revisiones de código y seguridad 14,83; dinero 14,71; calidad 7,54; antifraude 5,90; exploración 4,32).
+- **Pasadas finales: 2.** La N.º 1 (dinero, antifraude y experiencia) con 1 `GRAVE` de texto; la N.º 2, solo de experiencia, con `LEVE`. Todo corregido y confirmado.
+- **Resultado de las 5 puertas:** Puerta 1 en verde (invariantes, `typecheck`, `lint`); Puerta 2 en verde (unitarias **3.047** con 1 omitida; integración **1.700/1.700**); Puerta 3 APROBADO de los dos `fintech-escrow-auditor`, `antifraud-legal-guardian` y `ux-school-director-reviewer`, `/code-review` y `/security-review` sin nada pendiente; Puerta 4 APROBADA (E2E completa **672 pasan, 0 fallos**, 46 omitidas; después, repetidas en verde las pantallas tocadas por las últimas correcciones: 122 y 22); Puerta 5, todo corregido.
+- **Integración continua:** en verde en el último commit de `main` (`e1defcd`).
+- **Sin mirar a ojo:** la consola del Super-Admin (se denegó el permiso para recuperar la contraseña de prueba y no se rodeó); la cubren pruebas de componente, de integración y E2E.
+- **Pendiente / deuda (con sprint):** N154 y N155 (SESIÓN A1). N44 y N46 apuntaban al 5.20c, ya cerrado sin hacerlos: pasan a la SESIÓN A1.
+- **Siguiente:** la **pasada de pulido** (Regla 04 §5.7) · Claude Opus 5.5 · esfuerzo alto · 3–5 h, en sesión nueva, sobre lo cambiado desde la anterior (incluye N137 y N147). El plan queda con **117 entradas: 99 hechas y 18 por hacer**.
+
 ### Sprint 5.24a — Cambios pequeños: imágenes, soporte y textos (N19, N31, N133, N145, L-008, L-035, L-097, L-102, L-115, L-121) · 2026-12-13 a 2026-12-14 · terminado
 
 - **Inicio:** 2026-12-13 22:35 (hora de España). Estimada en la ficha: 4–6 h; freno al doble (12 h), a las 10:35 del 2026-12-14 (Regla 04 §4, Puerta 5.5).

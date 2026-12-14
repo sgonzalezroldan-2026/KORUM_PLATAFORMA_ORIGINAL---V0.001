@@ -178,7 +178,7 @@ export function EntitySettingsForm({ orgSlug, initial, canEdit, forProfitSchool 
       <fieldset className="korum-trust-vault flex min-w-0 flex-col gap-3 p-4">
         <legend className="px-1 font-corp text-lg font-extrabold text-varsity-navy">{t('portal.legend')}</legend>
         <SelectField
-          label={t('portal.contentLocale')}
+          label={t(forProfitSchool ? 'portal.contentLocaleSchool' : 'portal.contentLocale')}
           hint={t('portal.contentLocaleHint')}
           disabled={!canEdit}
           value={values.contentLocale}

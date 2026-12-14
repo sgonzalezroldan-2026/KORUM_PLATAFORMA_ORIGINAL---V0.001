@@ -100,6 +100,8 @@ export interface InitiativeCardData {
   contributions: number;
   /** Meta lograda (campaña) o aforo completo (taquilla). */
   achieved: boolean;
+  /** Sin plazas libres solo porque hay pagos en curso: aún no se han vendido todas (Sprint 5.24b, P26). */
+  heldOnly?: boolean;
   /** Campaña con presupuesto que ya superó su meta y sigue recaudando hasta su fecha (Sprint 5.17b, decisión 68): «¡Meta superada!». */
   surpassed: boolean;
   /** Fecha y hora de cierre en ISO (se formatea con la hora de España en el idioma de cada persona, decisión 79). */
@@ -157,6 +159,8 @@ export function toCardData(row: InitiativeRow, now: Date, fees: TicketFees = NO_
     ticketBuyerCents: buildTicketInfo(row, fees)?.buyerUnitCents ?? 0,
     contributions: row.totalContributions,
     achieved,
+    // Solo mientras admite pagos: con la venta cerrada ya no tiene sentido «vuelve en unos minutos».
+    heldOnly: row.format === 'TICKETING' && achieved && row.ticketsSold < ticketMax && row.status === 'FUNDRAISING' && paymentsOpen(row.closesAt, now),
     // Solo mientras admite pagos: a menos de 20 minutos del cierre ya no se invita a aportar.
     surpassed: row.format === 'BUDGET' && row.status === 'FUNDRAISING' && isAchieved(base) && paymentsOpen(row.closesAt, now),
     closesAtIso: row.closesAt.toISOString(),
@@ -224,12 +228,14 @@ export interface TicketInfoData {
   buyerUnitCents: number;
   /** Lo que recibe la entidad por entrada. */
   centerUnitCents: number;
+  /** De lo recaudado del evento se descuenta además el mantenimiento de la plataforma (se descuenta al liquidar, no por entrada). */
+  maintenanceDeducted?: boolean;
   venue: string | null;
 }
 
 /** Información de taquilla con las mismas fórmulas del Estudio (`calculateStudioTicketingTCO`): `ADD` suma la gestión al precio, `INC` la incluye. */
 export function buildTicketInfo(
-  row: Pick<InitiativeRow, 'format' | 'ticketPriceCents' | 'ticketFeeMode' | 'ticketVenue' | 'digitalFeeFixedCents' | 'digitalFeeBps'> & { ticketSubtype?: InitiativeRow['ticketSubtype'] },
+  row: Pick<InitiativeRow, 'format' | 'ticketPriceCents' | 'ticketFeeMode' | 'ticketVenue' | 'digitalFeeFixedCents' | 'digitalFeeBps'> & { ticketSubtype?: InitiativeRow['ticketSubtype']; maintFeeCents?: number },
   fees: TicketFees
 ): TicketInfoData | null {
   // Una venta de vales tiene su tarifa por compra (`VoucherCardData`): la de las entradas, por unidad, no le corresponde.
@@ -249,7 +255,8 @@ export function buildTicketInfo(
     feeUnitCents: pricing.digitalFeeUnitCents,
     buyerUnitCents: pricing.buyerUnitChargeCents,
     centerUnitCents: row.ticketFeeMode === 'ADD' ? pricing.grossTicketsCents : pricing.grossTicketsCents - pricing.totalDigitalFeesCents,
-    venue: row.ticketVenue
+    venue: row.ticketVenue,
+    maintenanceDeducted: (row.maintFeeCents ?? 0) > 0
   };
 }
 

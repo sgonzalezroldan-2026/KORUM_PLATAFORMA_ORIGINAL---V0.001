@@ -331,15 +331,8 @@ enum PaymentMethod {
   BIZUM
   APPLE_PAY
   GOOGLE_PAY
-  HUCHA
+  HUCHA // Sin uso desde el 5.24b (monedero retirado, decisión 38)
   PLATFORM // Fondos de KORUM (Auto-Impulso) o liberación de bolsas
-}
-
-enum WalletTxType {
-  INSTANT_TOPUP
-  MONTHLY_TOPUP
-  CONTRIBUTION_DEBIT
-  REFUND_TO_ORIGIN
 }
 
 /// Estado de una aportación mensual de Mi Hucha (Sprint 3.8).
@@ -378,13 +371,6 @@ enum PledgeStatusReason {
   SERVICE_DISABLED
   /// La familia pidió por email desistir y KORUM la canceló en su nombre con la fecha de ese email (Sprint 5.15, decisión 107).
   WITHDRAWAL_REQUEST
-}
-
-enum WalletTxStatus {
-  PENDING
-  COMPLETED
-  FAILED
-  REVERSED
 }
 
 enum PayoutDestination {
@@ -493,7 +479,7 @@ enum VerifactuSubmissionOutcome {
 enum LedgerAccount {
   PSP_CLEARING // Activo: dinero cobrado que está en Paycomet
   INITIATIVE_ESCROW // Pasivo: fondos retenidos por iniciativa hasta lograr la meta
-  FAMILY_WALLET // Pasivo: saldo de Mi Hucha (solo si hucha.mode = REGULATED_WALLET)
+  FAMILY_WALLET // Sin uso desde el 5.24b (monedero retirado, decisión 38): la base no deja crear apuntes
   SPONSOR_CREDIT_POOL // Pasivo: patrocinios pendientes de reasignar
   MATCHING_POOL // Pasivo: bolsa Matching 2x comprometida por un patrocinador
   ORG_PAYABLE // Pasivo: importe aprobado para liquidar a la cuenta de la entidad (hasta el Sprint 5.19, también a un proveedor)
@@ -535,7 +521,7 @@ enum LedgerJournalKind {
   PAYIN_DONATION
   PAYIN_TICKET
   PAYIN_SPONSOR
-  PAYIN_HUCHA_TOPUP
+  PAYIN_HUCHA_TOPUP // Sin uso desde el 5.24b: la base no deja crear asientos
   HUCHA_SPEND
   HUCHA_REFUND_ORIGIN
   GATEWAY_FEE
@@ -704,6 +690,8 @@ enum OpsAlertType {
   /// Una petición de retirar una imagen en la que aparece un menor lleva más de 72 horas sin resolver (Sprint 5.24a, `L-008`): KORUM la retira desde la ficha de la
   /// entidad. Se cierra sola al resolverse la consulta.
   IMAGE_REMOVAL_OVERDUE
+  /// La entidad marcó como retirada una imagen sin haber cambiado ni borrado ninguna desde que se pidió (Sprint 5.24b, N153): la comprueba y la cierra el Super-Admin.
+  IMAGE_REMOVAL_UNCHANGED
 }
 
 enum OpsAlertSeverity {
@@ -916,10 +904,6 @@ model User {
   nifKeyVersion                    Int?
   provinceCode                     String? // Código INE de provincia (2 dígitos), necesario para el Modelo 182
   postalCode                       String?
-  /// Espejo del saldo de Mi Hucha en el proveedor regulado. La fuente de verdad es el proveedor.
-  walletBalanceCents               Int       @default(0)
-  walletProvider                   String?
-  walletExternalId                 String?   @unique
   activeOrganizationId             String?
   gdprAnonymizedAt                 DateTime?
   /// Última actividad de la cuenta (inicio de sesión o aportación). A los 3 años sin actividad se avisa y, 30 días después, se anonimiza.
@@ -938,7 +922,6 @@ model User {
   passkeys                 Passkey[]
   memberships              OrganizationMember[]
   contributions            Contribution[]
-  walletTransactions       WalletTransaction[]
   walletSubscriptions      WalletSubscription[]
   activityFundPayouts      ActivityFundPayout[]   @relation("ActivityFundPayoutRequester")
   doubleCheckSignatures    DoubleCheckSignature[]
@@ -1210,7 +1193,6 @@ model Organization {
   sponsorAllocations    SponsorAllocation[]
   contributions         Contribution[]
   ledgerJournals        LedgerJournal[]
-  walletTransactions    WalletTransaction[]
   walletSubscriptions   WalletSubscription[]
   payouts               EscrowPayout[]
   doubleCheckSignatures DoubleCheckSignature[]
@@ -2229,7 +2211,6 @@ model Contribution {
   chargebackCase             ChargebackCase?
   /// Las condiciones que aceptó quien pagó (Sprint 5.15, decisión 48): una por pago, con su versión y su idioma.
   legalAcceptances           LegalAcceptance[]
-  walletTransactions         WalletTransaction[]
   ledgerJournals             LedgerJournal[]
   payoutSplits               EscrowPayoutSplit[]
   sponsorAllocations         SponsorAllocation[]
@@ -2321,7 +2302,6 @@ model LedgerJournal {
   organizationId    String?
   initiativeId      Int?
   contributionId    Int?
-  walletTxId        Int?
   payoutId          Int?
   paycometReference String?
   description       String
@@ -2336,7 +2316,6 @@ model LedgerJournal {
   organization           Organization?         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   initiative             Initiative?           @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
   contribution           Contribution?         @relation(fields: [contributionId], references: [id], onDelete: Restrict)
-  walletTransaction      WalletTransaction?    @relation(fields: [walletTxId], references: [id], onDelete: Restrict)
   payout                 EscrowPayout?         @relation(fields: [payoutId], references: [id], onDelete: Restrict)
   reversesJournal        LedgerJournal?        @relation("JournalReversal", fields: [reversesJournalId], references: [id], onDelete: Restrict)
   reversedBy             LedgerJournal?        @relation("JournalReversal")
@@ -2401,36 +2380,10 @@ model PaymentMethodToken {
   user               User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
   sponsors           Sponsor[]
   subscriptions      WalletSubscription[]
-  walletTransactions WalletTransaction[]
-}
-
-/// Movimiento de Mi Hucha. organizationId solo se rellena al gastar el saldo en una iniciativa (CONTRIBUTION_DEBIT):
-/// la Hucha es una por usuario, no una por centro.
-model WalletTransaction {
-  id                       Int                 @id @default(autoincrement())
-  userId                   String
-  organizationId           String?
-  contributionId           Int?
-  paymentMethodTokenId     Int?
-  txType                   WalletTxType
-  amountCents              Int
-  feeCents                 Int                 @default(0)
-  remainingRefundableCents Int                 @default(0)
-  paycometOrder            String?             @unique
-  refundedFromOrder        String?
-  status                   WalletTxStatus      @default(PENDING)
-  createdAt                DateTime            @default(now())
-  user                     User                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  organization             Organization?       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  contribution             Contribution?       @relation(fields: [contributionId], references: [id], onDelete: Restrict)
-  paymentMethodToken       PaymentMethodToken? @relation(fields: [paymentMethodTokenId], references: [id], onDelete: SetNull)
-  ledgerJournals           LedgerJournal[]
-
-  @@index([userId, createdAt])
 }
 
 /// Aportación mensual programada a una entidad (modo PLEDGE, Sprint 3.8): cada mes se cobra con la tarjeta guardada en Paycomet y va como
-/// donación a una campaña activa. Nunca hay saldo. El modo REGULATED_WALLET (recarga del monedero) está aplazado.
+/// donación a una campaña activa. Nunca hay saldo. El monedero con saldo se retiró en el Sprint 5.24b (decisión 38).
 model WalletSubscription {
   id                   Int                 @id @default(autoincrement())
   userId               String
@@ -2518,6 +2471,8 @@ model EscrowPayout {
   /// (`CAMPAIGN_REFUNDED` o `CAMPAIGN_CANCELLED`).
   cancelledAt           DateTime?
   cancelReason          String?
+  /// Sprint 5.24b (N114): la campaña volvió a recaudar con esta liquidación esperando firmas; hay que pedirla de nuevo. La pone la base de datos.
+  voidedByReopenAt      DateTime?
   createdAt             DateTime               @default(now())
   updatedAt             DateTime?
   organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)

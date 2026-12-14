@@ -8,6 +8,7 @@ import { getAuthSession, requireVerifiedAccount } from '@/lib/auth/session';
 import { dispatchOutboxSoon } from '@/lib/panel/outbox-soon';
 import { getPrisma } from '@/lib/prisma';
 import { submitSupportTicket, type SupportOutcome } from '@/services/support/support-requests.service';
+import { accountReauthIsFresh } from '@/core/security/verified-actor';
 
 /**
  * Enviar una consulta de soporte (Sprint 3.9). Quien escribe sale de la sesión; la entidad, de su `orgSlug` público. Para pedir la rectificación de
@@ -22,7 +23,8 @@ export async function submitSupportTicketAction(payload: unknown): Promise<Omit<
   if (!session) return { status: 'LOGIN_REQUIRED' };
   const extra = localeOf.safeParse(payload);
   let actor: VerifiedAccountActor | null = null;
-  if (extra.success && extra.data.topic === 'RECTIFICATION') {
+  // Sin la identidad confirmada no se pide el actor: preguntarlo anotaría un intento denegado por cada envío (Sprint 5.24b, P26).
+  if (extra.success && extra.data.topic === 'RECTIFICATION' && (await accountReauthIsFresh(getPrisma(), { userId: session.userId, sessionId: session.sessionId }))) {
     try {
       actor = await requireVerifiedAccount('support.rectification');
     } catch (error) {

@@ -122,6 +122,7 @@ async function approveInOneTransaction(db: Db, initiativeId: number, deps: AutoD
         debtCollectedCents: figures.debt.collectedCents,
         requestedById: null,
         purposeConfirmedAt: null,
+        voidedByReopenAt: null,
         updatedAt: now
       };
       const payout = existing

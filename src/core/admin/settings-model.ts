@@ -26,7 +26,7 @@ export interface FieldSpec {
 
 /** Proveedor de email con adaptador. SMTP figura en el catálogo pero no tiene adaptador (Sprint 2.6): la consola no lo ofrece. */
 export const EMAIL_PROVIDERS = ['brevo'] as const;
-export const HUCHA_MODES = ['DISABLED', 'PLEDGE', 'REGULATED_WALLET'] as const;
+export const HUCHA_MODES = ['DISABLED', 'PLEDGE'] as const;
 /** Envío de las facturas nuevas a la AEAT (Sprint 5.23, decisión 246). */
 export const VERIFACTU_SENDING_MODES = ['OFF', 'ON'] as const;
 
@@ -49,8 +49,7 @@ export const SECTION_FIELDS: Record<SectionId, readonly FieldSpec[]> = {
     { key: 'invoicing.verifactuSending', kind: 'select', options: VERIFACTU_SENDING_MODES }
   ],
   hucha: [
-    { key: 'hucha.mode', kind: 'select', options: HUCHA_MODES },
-    { key: 'hucha.walletProvider', kind: 'text', maxLength: 60 }
+    { key: 'hucha.mode', kind: 'select', options: HUCHA_MODES }
   ],
   seo: [
     { key: 'seo.aiCrawlers', kind: 'json' },
@@ -65,7 +64,6 @@ export const SECTION_SECRETS: Partial<Record<SectionId, readonly SecretKey[]>> =
   pagos: ['paycomet.apiKey', 'paycomet.webhookSecret'],
   email: ['email.apiKey'],
   facturacion: ['invoicing.aeatCertificate', 'invoicing.aeatCertificatePassword'],
-  hucha: ['hucha.walletApiKey'],
   seo: ['seo.indexNowKey']
 };
 

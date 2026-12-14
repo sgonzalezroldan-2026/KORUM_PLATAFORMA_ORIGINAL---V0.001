@@ -8,7 +8,7 @@ import { authorizeTenant, type SessionActor } from './tenant-guard';
 /**
  * Datos de la pantalla de soporte del centro (Sprint 4.4c): las consultas que las familias dirigen a **su** entidad y las que la propia entidad ha
  * escrito a KORUM. Autoriza primero (`DIRECTOR` o `COSIGNER` de esa entidad; el Super-Admin entra con registro y sin poder contestar) y solo lee filas
- * de esa entidad. **Nunca selecciona `senderEmail`** ni lo deja salir: quien contesta no ve quién escribe. Una consulta de una familia a KORUM (`target =
+ * de esa entidad. **Nunca deja salir `senderEmail`**: quien contesta no ve quién escribe (solo se usa aquí para saber si esa persona tiene cuenta a la que avisar). Una consulta de una familia a KORUM (`target =
  * SUPERADMIN`) guarda también el `organizationId` del centro pero no es suya, y las de la entidad (`fromOrganization`) van a su pestaña aparte.
  */
 
@@ -19,6 +19,8 @@ export interface InboxTicket {
   message: string;
   status: InboxStatus;
   messages: ThreadMessage[];
+  /** Falso si quien escribió no tiene cuenta a la que avisar (N151). */
+  canNotify: boolean;
   createdAt: string;
   resolvedAt: string | null;
   reopenedAt: string | null;
@@ -42,9 +44,9 @@ const TICKET_SELECT = { ticketCode: true, topic: true, subject: true, message: t
 
 type TicketRow = { ticketCode: string; topic: string; subject: string; message: string; status: InboxStatus; messages: Parameters<typeof toThread>[0]; createdAt: Date; resolvedAt: Date | null; reopenedAt: Date | null };
 
-function toView(row: TicketRow): InboxTicket {
+function toView(row: TicketRow, unreachable: ReadonlySet<string>): InboxTicket {
   // Quien contesta lee también lo que KORUM haya ocultado (es lo que escribió él), marcado como oculto.
-  return { ...row, messages: toThread(row.messages, { forSender: false }), createdAt: row.createdAt.toISOString(), resolvedAt: row.resolvedAt?.toISOString() ?? null, reopenedAt: row.reopenedAt?.toISOString() ?? null };
+  return { ...row, canNotify: !unreachable.has(row.ticketCode), messages: toThread(row.messages, { forSender: false }), createdAt: row.createdAt.toISOString(), resolvedAt: row.resolvedAt?.toISOString() ?? null, reopenedAt: row.reopenedAt?.toISOString() ?? null };
 }
 
 /**
@@ -55,6 +57,18 @@ export async function countWaitingFamilyTickets(db: KorumPrismaClient, actor: Se
   if (actor.kind === 'user' && actor.isSuperadmin) return 0;
   await authorizeTenant(db, actor, organizationId, { roles: SIGNER_ROLES, action: 'support.inbox_count', targetType: 'SupportTicket' });
   return db.supportTicket.count({ where: { organizationId, target: 'ORGANIZATION', fromOrganization: false, status: { in: ['OPEN', 'IN_PROGRESS'] } } });
+}
+
+/**
+ * Las consultas de familias de esta lista cuya autora no tiene cuenta a la que avisar (nunca la tuvo o la suprimió): no recibirá emails ni puede reabrirlas (N151).
+ */
+async function codesWithoutAccount(db: KorumPrismaClient, organizationId: string, ticketCodes: string[]): Promise<Set<string>> {
+  if (ticketCodes.length === 0) return new Set();
+  const rows = await db.supportTicket.findMany({ where: { organizationId, ticketCode: { in: ticketCodes } }, select: { ticketCode: true, senderEmail: true } });
+  const emails = rows.flatMap((row) => (row.senderEmail ? [row.senderEmail] : []));
+  const accounts = emails.length === 0 ? [] : await db.user.findMany({ where: { email: { in: emails }, gdprAnonymizedAt: null }, select: { email: true } });
+  const reachable = new Set(accounts.map((account) => account.email));
+  return new Set(rows.filter((row) => !row.senderEmail || !reachable.has(row.senderEmail)).map((row) => row.ticketCode));
 }
 
 export async function loadSupportInbox(db: KorumPrismaClient, actor: SessionActor, organizationId: string, options: { agreement?: string } = {}): Promise<SupportInboxView> {
@@ -69,5 +83,7 @@ export async function loadSupportInbox(db: KorumPrismaClient, actor: SessionActo
     db.supportTicket.findMany({ where: { organizationId, fromOrganization: true }, orderBy: { id: 'desc' }, take: SENT_LIMIT, select: TICKET_SELECT }),
     agreementId !== null && Number.isSafeInteger(agreementId) && agreementId <= 2_147_483_647 ? db.entityDebt.findFirst({ where: { id: agreementId, organizationId }, select: { id: true } }) : null
   ]);
-  return { families: { waiting: waiting.map(toView), resolved: resolved.map(toView), waitingCount }, sent: sent.map(toView), agreementReference: agreementDebt ? debtReference(agreementDebt.id) : null };
+  const unreachable = await codesWithoutAccount(db, organizationId, [...waiting, ...resolved].map((row) => row.ticketCode));
+  const view = (row: TicketRow) => toView(row, unreachable);
+  return { families: { waiting: waiting.map(view), resolved: resolved.map(view), waitingCount }, sent: sent.map(view), agreementReference: agreementDebt ? debtReference(agreementDebt.id) : null };
 }

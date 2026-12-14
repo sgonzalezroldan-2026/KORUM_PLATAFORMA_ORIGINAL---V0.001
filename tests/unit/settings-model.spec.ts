@@ -159,7 +159,7 @@ describe('textos de la pantalla en los tres idiomas', () => {
         if (key === 'email.smtp.password') continue;
         expect(settings.secrets?.[fieldI18nKey(key)]?.label, `${name}: secreto ${key}`).toBeTruthy();
       }
-      for (const reason of ['INVALID', 'STALE', 'UNKNOWN', 'SERVER_IP_REQUIRED', 'SENDER_REQUIRED', 'INVOICING_PAIR', 'VERIFACTU_ISSUER_REQUIRED', 'VERIFACTU_CERT_REQUIRED', 'VERIFACTU_CANNOT_TURN_OFF', 'WALLET_PROVIDER_REQUIRED', 'WALLET_KEY_REQUIRED', 'WALLET_CONFIRMATION_REQUIRED', 'WALLET_BALANCES_OPEN', 'VERSION_OLDER', 'VERSION_IN_USE', 'VERSION_NOT_TODAY', 'PUBLISHED_TO_DRAFT', 'SECRET_REQUIRED', 'FIELD_REQUIRED', 'WALLET_PROVIDER_LOCKED', 'INVALID_EMAIL', 'ALREADY_SUPERADMIN', 'ENTITY_MEMBER', 'RATE_LIMITED', 'SELF', 'LAST_ADMIN', 'NOT_FOUND']) {
+      for (const reason of ['INVALID', 'STALE', 'UNKNOWN', 'SERVER_IP_REQUIRED', 'SENDER_REQUIRED', 'INVOICING_PAIR', 'VERIFACTU_ISSUER_REQUIRED', 'VERIFACTU_CERT_REQUIRED', 'VERIFACTU_CANNOT_TURN_OFF', 'VERSION_OLDER', 'VERSION_IN_USE', 'VERSION_NOT_TODAY', 'PUBLISHED_TO_DRAFT', 'SECRET_REQUIRED', 'FIELD_REQUIRED', 'INVALID_EMAIL', 'ALREADY_SUPERADMIN', 'ENTITY_MEMBER', 'RATE_LIMITED', 'SELF', 'LAST_ADMIN', 'NOT_FOUND']) {
         expect((settings.reason as unknown as Record<string, string>)[reason], `${name}: motivo ${reason}`).toBeTruthy();
       }
     }

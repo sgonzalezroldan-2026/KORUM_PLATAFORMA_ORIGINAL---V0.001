@@ -96,7 +96,6 @@ export interface PostJournalInput {
   organizationId?: string | null;
   initiativeId?: number | null;
   contributionId?: number | null;
-  walletTxId?: number | null;
   payoutId?: number | null;
   paycometReference?: string | null;
   occurredAt?: Date;

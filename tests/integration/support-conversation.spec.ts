@@ -173,7 +173,7 @@ describe('denunciar y ocultar una respuesta del centro (L-121)', () => {
     // Ni los datos de la pantalla del centro llevan la marca de la denuncia ni el email: solo estas claves.
     const inbox = await loadSupportInbox(db, director, organization.id);
     const seen = [...inbox.families.waiting, ...inbox.families.resolved].find((row) => row.ticketCode === ticket.ticketCode)!;
-    expect(Object.keys(seen).sort()).toEqual(['createdAt', 'message', 'messages', 'reopenedAt', 'resolvedAt', 'status', 'subject', 'ticketCode', 'topic']);
+    expect(Object.keys(seen).sort()).toEqual(['canNotify', 'createdAt', 'message', 'messages', 'reopenedAt', 'resolvedAt', 'status', 'subject', 'ticketCode', 'topic']);
     expect(Object.keys(seen.messages[0]!).sort()).toEqual(['author', 'body', 'createdAt', 'hidden', 'id']);
     expect((await listedThread(family, ticket.ticketCode))[0]).toMatchObject({ reported: true, reportReviewed: false });
 
@@ -229,6 +229,14 @@ describe('denunciar y ocultar una respuesta del centro (L-121)', () => {
 });
 
 describe('retirar una imagen en 72 horas (L-008)', () => {
+  async function withCover() {
+    const { organization, director } = await team();
+    const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING' });
+    const { fileId } = await publishInitiativeCover(db, storage, director, { organizationId: organization.id, initiativeId: initiative.id, bytes: jpegWithExif(), declaredMimeType: 'image/jpeg', fileName: 'toldos.jpg', noMinorsConfirmed: true });
+    const asset = await db.fileAsset.findUniqueOrThrow({ where: { id: fileId } });
+    return { organization, director, initiative, fileId, asset };
+  }
+
   it('avisa al momento a quienes firman y a KORUM, que la ve desde que llega; la tarea diaria es el respaldo y KORUM cierra la petición', async () => {
     const { organization } = await team();
     const family = await createUser(db);
@@ -291,7 +299,7 @@ describe('retirar una imagen en 72 horas (L-008)', () => {
     expect(await answer({ status: 'RESOLVED' })).toEqual({ status: 'REJECTED', reason: 'IMAGE_NOT_CONFIRMED' });
     expect(await answer({ reply: 'Ya lo miramos.', status: 'RESOLVED' })).toEqual({ status: 'REJECTED', reason: 'IMAGE_NOT_CONFIRMED' });
     expect(await db.supportMessage.count({ where: { ticketId: ticket.id } })).toBe(0);
-    expect(await answer({ status: 'RESOLVED', imageRemoved: true })).toMatchObject({ status: 'OK', resolved: true });
+    expect(await answer({ status: 'RESOLVED', imageRemoved: true, confirmUnchanged: true })).toMatchObject({ status: 'OK', resolved: true });
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'support.ticket_answered', targetId: String(ticket.id) } });
     expect(audit.metadataJson).toMatchObject({ imageRemovedDeclared: true });
     // Resuelta sin escribir, quien la pidió recibe el aviso de que la entidad indica que la ha retirado.
@@ -314,8 +322,31 @@ describe('retirar una imagen en 72 horas (L-008)', () => {
     await checkPendingImageRemovals(db, new Date(reopened.getTime() + 2 * DAY));
     expect(await db.opsAlert.count({ where: { dedupeKey: `image-removal:${ticket.id}`, resolvedAt: null } })).toBe(1);
     const again = new Date(reopened.getTime() + 2 * DAY);
-    expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: ticket.ticketCode, status: 'RESOLVED', imageRemoved: true }, again)).toMatchObject({ status: 'OK', resolved: true });
+    expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: ticket.ticketCode, status: 'RESOLVED', imageRemoved: true, confirmUnchanged: true }, again)).toMatchObject({ status: 'OK', resolved: true });
     expect(await db.opsAlert.count({ where: { dedupeKey: `image-removal:${ticket.id}`, resolvedAt: null } })).toBe(0);
+  });
+
+  it('sin ninguna imagen cambiada pregunta antes de darla por retirada y, si se confirma, KORUM lo comprueba (N153)', async () => {
+    const { organization, director, initiative } = await withCover();
+    const unchangedAlerts = () => db.opsAlert.count({ where: { organizationId: organization.id, type: 'IMAGE_REMOVAL_UNCHANGED', resolvedAt: null } });
+    // Pedida justo después de publicar la portada: desde entonces no ha cambiado nada.
+    const published = await db.auditLog.findFirstOrThrow({ where: { organizationId: organization.id, action: 'initiative.cover_published' } });
+    const requestedAt = new Date(published.occurredAt.getTime() + 1);
+    const { ticket } = await familyTicket(organization.id, { topic: 'IMAGE_REMOVAL', createdAt: requestedAt });
+    const answer = (ticketCode: string, payload: object) => answerFamilyTicket({ db }, director, organization.id, { ticketCode, status: 'RESOLVED', imageRemoved: true, ...payload });
+    expect(await answer(ticket.ticketCode, {})).toEqual({ status: 'REJECTED', reason: 'NO_IMAGE_CHANGES' });
+    expect((await db.supportTicket.findUniqueOrThrow({ where: { id: ticket.id } })).status).not.toBe('RESOLVED');
+    expect(await answer(ticket.ticketCode, { confirmUnchanged: true })).toMatchObject({ status: 'OK', resolved: true });
+    expect(await unchangedAlerts()).toBe(1);
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'support.ticket_answered', targetId: String(ticket.id) } });
+    expect(audit.metadataJson).toMatchObject({ imagesUnchanged: true });
+
+    // Con una imagen quitada después de pedirlo, se resuelve sin preguntar ni avisar.
+    const { ticket: second } = await familyTicket(organization.id, { topic: 'IMAGE_REMOVAL', createdAt: requestedAt });
+    expect(await answer(second.ticketCode, {})).toEqual({ status: 'REJECTED', reason: 'NO_IMAGE_CHANGES' });
+    await removeInitiativeCover(db, storage, director, organization.id, initiative.id);
+    expect(await answer(second.ticketCode, {})).toMatchObject({ status: 'OK', resolved: true });
+    expect(await unchangedAlerts()).toBe(1);
   });
 
   it('suprimir la cuenta no se lleva una retirada pendiente: se conserva sin email hasta resolverla y entonces se vacía', async () => {
@@ -337,14 +368,6 @@ describe('retirar una imagen en 72 horas (L-008)', () => {
     expect(await db.supportMessage.count({ where: { ticketId: ticket.id } })).toBe(0);
     expect(await db.outboxMessage.count({ where: { templateKey: 'support.imageRequestClosed', idempotencyKey: { startsWith: `support.imageRequestClosed:${ticket.ticketCode}:` } } })).toBe(0);
   });
-
-  async function withCover() {
-    const { organization, director } = await team();
-    const initiative = await createInitiative(db, organization.id, { status: 'FUNDRAISING' });
-    const { fileId } = await publishInitiativeCover(db, storage, director, { organizationId: organization.id, initiativeId: initiative.id, bytes: jpegWithExif(), declaredMimeType: 'image/jpeg', fileName: 'toldos.jpg', noMinorsConfirmed: true });
-    const asset = await db.fileAsset.findUniqueOrThrow({ where: { id: fileId } });
-    return { organization, director, initiative, fileId, asset };
-  }
 
   it('KORUM la quita desde la ficha: deja de verse, sale del almacén, quienes firman lo saben y no quita una ya cambiada', async () => {
     const { organization, initiative, fileId, asset } = await withCover();

@@ -18,6 +18,7 @@ import { DonationAmountField, EmailField, GroupField, TicketQuantityField } from
 import { FiscalFields, type FiscalError } from './fiscal-fields';
 import { GuaranteeField } from './guarantee-field';
 import { VoucherQuantityField } from './voucher-quantity-field';
+import { DebouncedStatus } from '@/components/ui/debounced-status';
 
 /**
  * Formulario del checkout: donación o taquilla, sin registro (solo el email), con la aportación voluntaria **desmarcada** (QA-F04 · QA-F07). Al
@@ -247,7 +248,8 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
           760 px de alto (~308 px de pie a 320 px de ancho) tapaba casi la mitad del formulario y el campo con foco (WCAG 2.4.11, SESIÓN Q1): ahí va en
           su sitio, al final, como en el formulario de comercios. */}
       <div className="z-10 -mx-5 -mb-5 space-y-2 border-t border-patio-rule bg-white px-5 pb-4 pt-3 shadow-[0_-10px_16px_-14px_rgb(16_31_56/0.45)] sm:-mx-6 sm:-mb-6 sm:px-6 [@media(min-height:760px)]:sticky [@media(min-height:760px)]:bottom-0">
-      <div id={summaryId} aria-live="polite" className="flex flex-wrap items-center justify-between gap-x-2 rounded-2xl bg-patio-cream px-3.5 py-2" data-testid="checkout-summary">
+      <DebouncedStatus>
+      <div id={summaryId} className="flex flex-wrap items-center justify-between gap-x-2 rounded-2xl bg-patio-cream px-3.5 py-2" data-testid="checkout-summary">
         <p className="text-sm text-ink-soft">
           <span className="sr-only">{`${t('summary.label')}: `}</span>
           {summary.kind === 'VOUCHER'
@@ -269,6 +271,7 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
           <CurrencyText cents={summary.totalCents} />
         </p>
       </div>
+      </DebouncedStatus>
 
       {message ? (
         <div ref={messageRef} tabIndex={-1} role={fieldError ? 'status' : 'alert'} className="space-y-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-bold text-red-900" data-testid="checkout-form-message">

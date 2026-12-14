@@ -696,7 +696,7 @@ describe('liquidación con doble firma y reparto cobro a cobro', () => {
   it('un contracargo tras aprobar queda en revisión (Sprint 5.19b); uno antes hace que la aprobación se niegue', async () => {
     const before = await reachedCampaign();
     await deliver('CHARGEBACK', before.charges[0]!.paycometOrder!, 1_000);
-    await expect(approvePayout(db, before.payout.id, HMAC_SECRET, now)).rejects.toThrow(/no ha alcanzado la meta/);
+    await expect(approvePayout(db, before.payout.id, HMAC_SECRET, now)).rejects.toThrow(/volvió a recaudar/);
 
     const after = await reachedCampaign();
     await approvePayout(db, after.payout.id, HMAC_SECRET, now);

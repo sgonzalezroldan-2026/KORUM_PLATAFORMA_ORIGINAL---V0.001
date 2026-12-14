@@ -52,6 +52,18 @@ export default async function PaymentSimulatorPage({ params, searchParams }: Pag
       </h1>
       <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-950">{t('intro')}</p>
       <dl className="grid grid-cols-2 gap-2 rounded-2xl bg-patio-cream p-4">
+        {payment.walletSubscriptionId !== null ? (
+          <>
+            <dt className="font-bold text-ink-soft">{t('donation')}</dt>
+            <dd className="text-end">
+              <CurrencyText cents={payment.amountCents} />
+            </dd>
+            <dt className="font-bold text-ink-soft">{t('fee')}</dt>
+            <dd className="text-end">
+              <CurrencyText cents={payment.totalChargedCents - payment.amountCents} />
+            </dd>
+          </>
+        ) : null}
         <dt className="font-bold text-ink-soft">{t('amount')}</dt>
         <dd className="text-end">
           <CurrencyText cents={payment.totalChargedCents} className="text-lg font-extrabold text-varsity-navy" />

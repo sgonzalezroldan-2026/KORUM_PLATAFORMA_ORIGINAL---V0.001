@@ -11,6 +11,7 @@ import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { localizedPath } from '@/lib/seo/marketing-routes';
 import type { MyProposalView } from '@/services/ideas/my-ideas-data';
+import { RefreshOnReturn } from '@/components/ui/refresh-on-return';
 
 /**
  * Una propuesta de la persona con su chat anónimo con el centro (`hucha-anon-proposals-list` del prototipo). El centro solo ve el código `#FAM-XXXX`
@@ -96,6 +97,7 @@ export function IdeaChat({ proposal }: { proposal: MyProposalView }) {
         {proposal.phase === 'PUBLIC_VOTING' ? ` ${t('daysLeft', { count: proposal.daysRemaining })}` : ''}
       </p>
 
+      <RefreshOnReturn />
       {/* Zona con scroll (conversación larga): enfocable con teclado, como exige WCAG 2.1.1. */}
       <div ref={logRef} role="log" tabIndex={0} aria-labelledby={ids.title} aria-relevant="additions" className="max-h-96 overflow-y-auto rounded-xl border border-sky-100 bg-white p-3" data-testid="chat-log">
         <ol className="flex flex-col gap-2">

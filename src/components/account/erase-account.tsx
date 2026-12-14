@@ -6,6 +6,7 @@ import { eraseAccountAction } from '@/app/[locale]/(account)/mi-cuenta/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
 import { authClient } from '@/lib/auth/auth-client';
 import { Link } from '@/i18n/navigation';
+import { useMarkAccountErased } from './account-erased';
 
 /**
  * Suprimir la cuenta (QA-REG03). Antes de pedir nada explica qué se borra y qué se **conserva por ley** (las donaciones con certificado fiscal, con
@@ -14,7 +15,7 @@ import { Link } from '@/i18n/navigation';
  * entidad, ser Super-Admin, saldo en el monedero), lo dice y no pide el código.
  */
 
-export type ErasureBlockReason = 'SUPERADMIN_ACCOUNT' | 'ACTIVE_SIGNER' | 'WALLET_BALANCE';
+export type ErasureBlockReason = 'SUPERADMIN_ACCOUNT' | 'ACTIVE_SIGNER';
 
 type Message = { tone: 'error' | 'success'; key: string; values?: Record<string, number> };
 
@@ -29,6 +30,7 @@ export function EraseAccount({
 }) {
   const t = useTranslations('account.erase');
   const checkboxId = useId();
+  const markErased = useMarkAccountErased();
   const [understood, setUnderstood] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
@@ -47,6 +49,7 @@ export function EraseAccount({
       const result = await eraseAccountAction({ confirm: true });
       if (result.status === 'ERASED') {
         setErased(result.retainedFiscalRecords);
+        markErased();
         // Las sesiones ya no existen: la cabecera vuelve a preguntar y pasa a «Iniciar sesión».
         authClient.$store.notify('$sessionSignal');
       }
@@ -64,9 +67,9 @@ export function EraseAccount({
   if (erased !== null) {
     return (
       <div role="status" className="flex flex-col gap-3 rounded-2xl border-2 border-varsity-emerald bg-emerald-50 p-4">
-        <h3 ref={doneHeading} tabIndex={-1} className="font-corp text-lg font-extrabold text-emerald-950">
+        <h2 ref={doneHeading} tabIndex={-1} className="font-corp text-lg font-extrabold text-emerald-950">
           {t('done.title')}
-        </h3>
+        </h2>
         <p className="text-emerald-950">{erased > 0 ? t('done.retained', { count: erased }) : t('done.text')}</p>
         <Link href="/" className="tactile-btn self-start">
           {t('done.home')}

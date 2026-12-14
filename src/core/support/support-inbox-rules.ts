@@ -38,7 +38,9 @@ export const answerTicketSchema = z
     reply: optionalText(REPLY_MIN, REPLY_MAX),
     status: z.enum(['IN_PROGRESS', 'RESOLVED']).optional(),
     // «Hemos retirado la imagen»: sin ella, el centro no puede cerrar una petición de retirada (`L-008`).
-    imageRemoved: z.literal(true).optional()
+    imageRemoved: z.literal(true).optional(),
+    // Confirmado el aviso de que no se ha cambiado ninguna imagen desde que se pidió retirarla (Sprint 5.24b, N153).
+    confirmUnchanged: z.literal(true).optional()
   })
   .strict()
   .refine((value) => value.reply !== undefined || value.status !== undefined);
@@ -74,7 +76,7 @@ export const entityMessageSchema = z
   .strict();
 export type EntityMessageInput = z.infer<typeof entityMessageSchema>;
 
-export type AnswerRejection = 'INVALID_INPUT' | 'NOT_FOUND' | 'ALREADY_RESOLVED' | 'REPLY_LIMIT' | 'NOTHING_TO_CHANGE' | 'CONFLICT' | 'PURGED' | 'IMAGE_NOT_CONFIRMED';
+export type AnswerRejection = 'INVALID_INPUT' | 'NOT_FOUND' | 'ALREADY_RESOLVED' | 'REPLY_LIMIT' | 'NOTHING_TO_CHANGE' | 'CONFLICT' | 'PURGED' | 'IMAGE_NOT_CONFIRMED' | 'NO_IMAGE_CHANGES';
 
 export type AnswerPlan = { ok: true; nextStatus: InboxStatus; reply: string | null } | { ok: false; reason: Extract<AnswerRejection, 'ALREADY_RESOLVED' | 'REPLY_LIMIT' | 'NOTHING_TO_CHANGE'> };
 

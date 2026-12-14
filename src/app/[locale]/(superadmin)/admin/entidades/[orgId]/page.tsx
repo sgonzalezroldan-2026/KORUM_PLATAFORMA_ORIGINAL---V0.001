@@ -14,6 +14,7 @@ import { OrgInvoices } from "@/components/admin/org-invoices";
 import { OrgKybReview } from "@/components/admin/org-kyb-review";
 import { OrgSeats } from "@/components/admin/org-seats";
 import { OrgStanding } from "@/components/admin/org-standing";
+import { ScrollToHash } from "@/components/ui/scroll-to-hash";
 import { OrgBlockedModel182 } from "@/components/admin/org-blocked-model182";
 import { OrgTariffsForm } from "@/components/admin/org-tariffs-form";
 import { GoalCapForm } from "@/components/admin/goal-cap-form";
@@ -394,6 +395,7 @@ export default async function AdminOrganizationPage({
         </Block>
       </div>
 
+      <ScrollToHash targetId="imagenes" />
       <Block id="imagenes" title={t("images.title")} hint={t("images.hint")}>
         <OrgImages organizationId={organization.id} images={images} />
       </Block>

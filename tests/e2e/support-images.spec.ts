@@ -208,6 +208,10 @@ test.describe('Sprint 5.24a · denunciar una respuesta y retirar una imagen', ()
     await otherCard.getByRole('button', { name: 'Resolver sin responder' }).click();
     await expect(otherCard.getByTestId('support-resolve-confirm')).toContainText('solo recibirá el aviso de que la imagen se ha retirado');
     await otherCard.getByRole('button', { name: 'Sí, resolver sin responder' }).click();
+    // Sin ninguna imagen cambiada ni borrada desde que se pidió, se pregunta antes de darla por retirada (N153).
+    await server(otherCard.getByTestId('support-unchanged-confirm')).toContainText('No detectamos cambios recientes en las imágenes de vuestra entidad');
+    await checkPage(page, isMobile);
+    await otherCard.getByRole('button', { name: 'Sí, ya la hemos retirado' }).click();
     const declared = await emailTo(familyEmail, sinceOther, (body) => body.includes(other) && body.includes('nos indica'));
     expect(declared).toContain('ha retirado la imagen');
 
@@ -217,6 +221,7 @@ test.describe('Sprint 5.24a · denunciar una respuesta y retirar una imagen', ()
     await makeSuperadmin(entity.director);
     await page.goto('/admin');
     await server(page.getByTestId('alert-image-removal-link').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId('alert-image-unchanged-link').first()).toHaveAttribute('href', /#imagenes$/);
     await page.goto('/admin/soporte');
     const overdue = page.getByTestId('support-removal').filter({ hasText: code });
     await server(overdue).toBeVisible();

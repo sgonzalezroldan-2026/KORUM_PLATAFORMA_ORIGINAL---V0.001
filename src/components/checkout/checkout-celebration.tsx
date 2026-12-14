@@ -16,7 +16,7 @@ export function RisingProgress({ fromPct, toPct, label }: { fromPct: number; toP
     const frame = window.requestAnimationFrame(() => setPct(toPct));
     return () => window.cancelAnimationFrame(frame);
   }, [toPct]);
-  return <ProgressBar pct={pct} label={label} size="lg" tone={toPct >= 100 ? 'emerald' : 'brand'} />;
+  return <ProgressBar pct={pct} ariaPct={toPct} label={label} size="lg" tone={toPct >= 100 ? 'emerald' : 'brand'} />;
 }
 
 const CONFETTI = ['#F59E0B', '#047857', '#FF5A43', '#101F38', '#FFB800', '#0EA5E9'];

@@ -23,7 +23,7 @@
 
 - Paycomet REST API detrás de una interfaz `PaymentProvider` (`src/services/payments/`), con tres modos (`PAYCOMET_MODE`): `mock` (simulador local determinista con firmas reales, para desarrollo y tests), `sandbox` y `live`.
 - Webhooks verificados por firma, registrados en `WebhookEvent` (idempotencia por `provider + externalEventId`) y procesados dentro de una transacción.
-- El adaptador permite cambiar de proveedor (p. ej. un monedero regulado para Mi Hucha) sin tocar el resto del código.
+- El adaptador permite cambiar de proveedor sin tocar el resto del código.
 
 ## 4. Rutas y aislamiento multi-tenant
 
@@ -70,4 +70,4 @@ Toda Server Action y Route Handler obtiene `organizationId` y rol **de la sesió
 - Al migrar una vista se conserva **cada función** del prototipo (acciones, datos, filtros, columnas, alertas, flujos). La interfaz puede reorganizarse o simplificarse si la función sigue disponible y `ux-school-director-reviewer` lo aprueba. Eliminar una función requiere aprobación expresa del usuario.
 - La barra de demostración del prototipo (selector de entornos, perfiles simulados y conmutador web/móvil) **no llega a producción**: solo existe con `NEXT_PUBLIC_DEMO_MODE=true` en el entorno de demostración.
 - **Independencia de proveedores:** KORUM nunca intermedia ni homologa proveedores de obras o equipamiento ni les cobra comisiones; la entidad elige libremente.
-- **Funciones del prototipo retiradas o aplazadas con aprobación expresa del promotor (2026-11-18):** las **rifas** (papeletas numeradas, sorteo, acta y ronda extra), ya retiradas del código en los Sprints 5.12a y 5.12b; el **pago directo al proveedor**, aplazado: desde el Sprint 5.19 se liquida solo a la cuenta de la entidad y hacia un proveedor ya no se puede pedir, firmar, aprobar ni enviar (quedan el tipo `PROVIDER`, sus columnas y los asientos de las liquidaciones antiguas del simulador, solo para leerlas); y el **monedero con saldo** de Mi Hucha, descartado (Sprint 5.24b), que sigue en el código hasta su sprint y no se amplía. Función nueva que no estaba en el prototipo: los **vales** (Sprint 5.14).
+- **Funciones del prototipo retiradas o aplazadas con aprobación expresa del promotor (2026-11-18):** las **rifas** (papeletas numeradas, sorteo, acta y ronda extra), ya retiradas del código en los Sprints 5.12a y 5.12b; el **pago directo al proveedor**, aplazado: desde el Sprint 5.19 se liquida solo a la cuenta de la entidad y hacia un proveedor ya no se puede pedir, firmar, aprobar ni enviar (quedan el tipo `PROVIDER`, sus columnas y los asientos de las liquidaciones antiguas del simulador, solo para leerlas); y el **monedero con saldo** de Mi Hucha, descartado y retirado del código en el Sprint 5.24b. Función nueva que no estaba en el prototipo: los **vales** (Sprint 5.14).

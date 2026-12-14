@@ -90,6 +90,7 @@ export async function previewChallenge(db: Db, secret: string, actor: SessionAct
       providerInvoiceFileId: true,
       requestedById: true,
       purposeConfirmedAt: true,
+      voidedByReopenAt: true,
       createdAt: true,
       updatedAt: true,
       initiative: { select: { title: true, walletEscrowId: true, format: true, exemptPurposeType: true, exemptPayeeName: true } }

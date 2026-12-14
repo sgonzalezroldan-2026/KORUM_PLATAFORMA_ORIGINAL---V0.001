@@ -39,16 +39,11 @@ export type SettingsRejection =
   | 'UNKNOWN'
   | 'SERVER_IP_REQUIRED'
   | 'FIELD_REQUIRED'
-  | 'WALLET_PROVIDER_LOCKED'
   | 'SENDER_REQUIRED'
   | 'INVOICING_PAIR'
   | 'VERIFACTU_ISSUER_REQUIRED'
   | 'VERIFACTU_CERT_REQUIRED'
   | 'VERIFACTU_CANNOT_TURN_OFF'
-  | 'WALLET_PROVIDER_REQUIRED'
-  | 'WALLET_KEY_REQUIRED'
-  | 'WALLET_CONFIRMATION_REQUIRED'
-  | 'WALLET_BALANCES_OPEN'
   | 'HUCHA_TERMS_REQUIRED'
   | 'HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED'
   | 'VERSION_OLDER'
@@ -181,22 +176,6 @@ async function validateSection(tx: Db, section: SectionId, final: ReadonlyMap<st
       // El campo es la casilla de la confirmación: el aviso va junto a ella y el foco, a ella.
       throw new SettingsRejectedError('HUCHA_SHUTDOWN_CONFIRMATION_REQUIRED', ['hucha.shutdownConfirm']);
     }
-    if (effectiveMode === 'REGULATED_WALLET') {
-      if ((await effective('hucha.walletProvider')) === undefined) throw new SettingsRejectedError('WALLET_PROVIDER_REQUIRED', ['hucha.walletProvider']);
-      if (!(await tx.platformSecret.findUnique({ where: { key: 'hucha.walletApiKey' }, select: { key: true } }))) throw new SettingsRejectedError('WALLET_KEY_REQUIRED', ['hucha.walletProvider']);
-      // Pasar a monedero con saldo exige haber recibido la confirmación del proveedor y la revisión legal (CUMPLIMIENTO §3): se marca de forma expresa.
-      if (currentMode !== 'REGULATED_WALLET' && !confirmations.includes('walletLegal')) throw new SettingsRejectedError('WALLET_CONFIRMATION_REQUIRED', ['hucha.mode']);
-      // Cambiar la entidad que custodia el saldo con saldos de familias abiertos dejaría ese dinero en manos de otra sin que nadie lo haya trasladado.
-      const provider = (await effective('hucha.walletProvider')) as string | undefined;
-      if (currentMode === 'REGULATED_WALLET' && provider !== ((await stored('hucha.walletProvider'))?.valueJson as string | undefined) && (await tx.user.count({ where: { walletBalanceCents: { gt: 0 } } })) > 0) {
-        throw new SettingsRejectedError('WALLET_PROVIDER_LOCKED', ['hucha.walletProvider']);
-      }
-    } else if (currentMode === 'REGULATED_WALLET') {
-      // Salir del monedero con saldos de familias dejaría ese dinero sin pantalla desde la que retirarlo. (Hoy no existe ninguna recarga que pueda coincidir con este guardado: cuando exista,
-      // tendrá que tomar el mismo bloqueo; ver DECISIONES_TECNICAS §2.25.)
-      const open = await tx.user.count({ where: { walletBalanceCents: { gt: 0 } } });
-      if (open > 0) throw new SettingsRejectedError('WALLET_BALANCES_OPEN', ['hucha.mode']);
-    }
   }
 }
 
@@ -231,13 +210,7 @@ export async function saveSettingsSection(db: Db, actor: VerifiedSuperadminActor
         invalid.push(...fields);
       }
     }
-    // Quien activa el monedero con saldo marca una confirmación expresa: queda en el historial junto al cambio de modo (solo se escribe si el modo cambia de verdad).
-    const auditExtra: Record<string, boolean> | undefined =
-      spec.key === 'hucha.mode' && value === 'REGULATED_WALLET' && payload.data.confirmations.includes('walletLegal')
-        ? { walletLegalConfirmed: true }
-        : spec.key === 'hucha.mode' && value !== 'PLEDGE' && payload.data.confirmations.includes('huchaShutdown')
-          ? { huchaShutdownConfirmed: true }
-          : undefined;
+    const auditExtra: Record<string, boolean> | undefined = spec.key === 'hucha.mode' && value !== 'PLEDGE' && payload.data.confirmations.includes('huchaShutdown') ? { huchaShutdownConfirmed: true } : undefined;
     changes.push({ key: spec.key, value, expectedVersion, ...(auditExtra ? { auditExtra } : {}) });
   }
   if (invalid.length > 0) throw new SettingsRejectedError('INVALID', invalid);
@@ -288,10 +261,6 @@ export async function removeSecretValue(db: Db, actor: VerifiedSuperadminActor, 
   const envName = secretDefinition(key).envFallback;
   const hasFallback = Boolean(envName && secretFromEnv(secretDefinition(key), runtime.fallbacks ?? process.env));
   await inTransaction(db, async (tx) => {
-    if (key === 'hucha.walletApiKey') await advisoryLock(tx, HUCHA_LOCK);
-    if (key === 'hucha.walletApiKey' && (await tx.platformSetting.findUnique({ where: { key: 'hucha.mode' }, select: { valueJson: true } }))?.valueJson === 'REGULATED_WALLET') {
-      throw new SettingsRejectedError('WALLET_KEY_REQUIRED', ['hucha.walletApiKey']);
-    }
     if (SECRET_REQUIRED_KEYS.includes(key) && runtime.paycometMode !== 'mock' && !hasFallback) throw new SettingsRejectedError('SECRET_REQUIRED', [key]);
     // Con el envío a la AEAT encendido, fuera del simulador, el certificado y su contraseña no se quitan si el servidor no tiene otros de respaldo: las facturas dejarían de llegar.
     if (VERIFACTU_CERT_KEYS.includes(key) && runtime.paycometMode !== 'mock' && !hasFallback && (await tx.platformSetting.findUnique({ where: { key: 'invoicing.verifactuSending' }, select: { valueJson: true } }))?.valueJson === 'ON') {

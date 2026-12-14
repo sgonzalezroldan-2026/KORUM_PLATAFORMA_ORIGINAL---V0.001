@@ -294,7 +294,6 @@ export async function purgeUnactivatedInvitees(db: Db, now: Date, limit: number)
     privacyRequests: { none: {} },
     walletSubscriptions: { none: {} },
     paymentMethodTokens: { none: {} },
-    walletTransactions: { none: {} },
     escrowLedgerEntries: { none: {} },
     doubleCheckSignatures: { none: {} },
     doubleCheckChallenges: { none: {} },
@@ -336,7 +335,7 @@ class PurgeRaceError extends Error {
  * el borrado lo deja intacto). Un comercio sin cobro no puede tener logotipo (solo se sube a los cobrados).
  */
 export async function purgeUnpaidSponsors(db: Db, now: Date, limit: number): Promise<number> {
-  const untouched = { status: { in: ['PENDING' as const, 'FAILED' as const] }, ledgerJournals: { none: {} }, payoutSplits: { none: {} }, walletTransactions: { none: {} } };
+  const untouched = { status: { in: ['PENDING' as const, 'FAILED' as const] }, ledgerJournals: { none: {} }, payoutSplits: { none: {} } };
   const rows = await db.sponsor.findMany({
     where: { status: 'PENDING', paidAt: null, createdAt: { lt: daysBefore(now, RETENTION.unpaidSponsorDays) }, escrowLedgerEntries: { none: {} }, invoices: { none: {} }, OR: [{ contribution: null }, { contribution: untouched }] },
     take: limit,

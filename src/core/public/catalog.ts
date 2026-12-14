@@ -5,7 +5,7 @@
 
 export type PublicFormat = 'BUDGET' | 'TICKETING';
 /** Modos de Mi Hucha que se dibujan en el portal; `DISABLED` la oculta. */
-export type VisibleHuchaMode = 'PLEDGE' | 'REGULATED_WALLET';
+export type VisibleHuchaMode = 'PLEDGE';
 export type UrgencyFilter = 'ALL' | 'SOON' | 'ALMOST' | 'TICKETING';
 
 /** Recta final: a partir de este porcentaje (entero) de la meta. */

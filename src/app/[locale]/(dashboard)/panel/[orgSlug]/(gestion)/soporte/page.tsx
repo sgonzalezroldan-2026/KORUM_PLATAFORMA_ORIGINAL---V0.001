@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { ApprovalsNoticeProvider } from '@/components/panel/approvals-notice';
 import { SupportKorumForm } from '@/components/panel/support-korum-form';
 import { SupportTicketCard } from '@/components/panel/support-ticket-card';
@@ -25,6 +26,7 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
   const { locale, orgSlug } = await params;
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
+  const forProfitSchool = isForProfitSchool(organization.legalForm);
   const agreement = (await searchParams).acuerdo;
   const [view, t, format] = await Promise.all([
     loadSupportInbox(getPrisma(), actor, organization.id, { agreement: typeof agreement === 'string' ? agreement.slice(0, 16) : undefined }),
@@ -78,7 +80,7 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
           <h2 id="support-korum" className="font-corp text-2xl font-extrabold text-varsity-navy">
             {t('korum.title')}
           </h2>
-          <p className="max-w-3xl text-ink-soft">{t('korum.intro')}</p>
+          <p className="max-w-3xl text-ink-soft">{t(forProfitSchool ? 'korum.introSchool' : 'korum.intro')}</p>
           {view.agreementReference && canAct ? (
             <p className="max-w-3xl rounded-xl border-2 border-amber-300 bg-amber-50 p-3 font-semibold text-amber-950" data-testid="support-agreement-hint">
               {t('korum.agreementHint', { reference: view.agreementReference })}
@@ -88,6 +90,7 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
             key={view.agreementReference ?? 'none'}
             orgSlug={organization.slug}
             canAct={canAct}
+            forProfitSchool={forProfitSchool}
             preset={view.agreementReference ? { topic: 'DEBT_AGREEMENT', subject: t('korum.agreementSubject', { reference: view.agreementReference }) } : undefined}
           />
           <h3 className="font-corp text-lg font-extrabold text-varsity-navy">{t('korum.sentTitle')}</h3>
@@ -103,7 +106,7 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
                     <span className="min-w-0 wrap-break-word">{ticket.subject === '' ? ticket.ticketCode : `${ticket.ticketCode} · ${ticket.subject}`}</span>
                     <span className="rounded-full border-2 border-stone-300 px-3 py-0.5 text-sm font-bold">{t(`status.${ticket.status}`)}</span>
                   </p>
-                  <p className="text-sm text-ink-soft">{t('line', { topic: t(`korum.topics.${ticket.topic === 'RECTIFICATION' ? 'OTHER' : ticket.topic}`), date: format.dateTime(new Date(ticket.createdAt), { dateStyle: 'medium', timeZone: 'Europe/Madrid' }) })}</p>
+                  <p className="text-sm text-ink-soft">{t('line', { topic: t(forProfitSchool && ticket.topic === 'INITIATIVE' ? 'korum.topicsSchool.INITIATIVE' : `korum.topics.${ticket.topic === 'RECTIFICATION' ? 'OTHER' : ticket.topic}`), date: format.dateTime(new Date(ticket.createdAt), { dateStyle: 'medium', timeZone: 'Europe/Madrid' }) })}</p>
                   {ticket.messages.map((message) => (
                     <p key={message.id} className="mt-1 whitespace-pre-line wrap-break-word rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950">
                       <span className="font-extrabold">{`${t('korum.replyFrom')} `}</span>

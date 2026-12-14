@@ -74,7 +74,6 @@ El promotor ha decidido **dejar para más adelante, hasta ver el resultado del p
 | **Revisión de la asesoría fiscal** | Lista «Asesoría fiscal» de [§9](CUMPLIMIENTO_LEGAL_Y_PRIVACIDAD.md): IVA de los fees, colegios con ánimo de lucro, Modelo 182 y justificante | Documentos fiscales con la leyenda de borrador; Modelo 182 generado pero sin presentar | Sprint 6.1 y 6.2 |
 | **Veri\*factu** | Sin proveedor: envío directo a la AEAT (decisión 247, Sprint 5.23). Falta el certificado de la sociedad, la prueba real y la declaración responsable validada (N134) | Simulador de la AEAT (Sprint 5.23) | Sprint 6.1b |
 | **Prueba con lector de pantalla en móviles reales** (aplazada por el promotor el 2026-11-14) | VoiceOver (iPhone) y TalkBack (Android) en el pago y en la portería (EXPERIENCIA §7) | La declaración de `/accesibilidad` dice «parcialmente conforme»; las pruebas automáticas con axe siguen en cada sprint | Sprint 6.2 (antes de abrir el piloto a familias reales); al hacerla, actualizar la declaración |
-| **Activar `REGULATED_WALLET` de Mi Hucha** | Confirmación escrita de un proveedor de monederos y revisión legal | La Hucha funciona en modo `PLEDGE` (Sprint 3.8). **Queda por construir al activarlo** (aplazado por el promotor el 2026-11-07, sin número de sprint): recarga puntual y mensual, retirada solo al medio de pago original (FIFO de recargas) con el aviso oficial de la Regla 03 §3, **pagar con Mi Hucha en el checkout** (solo con saldo suficiente, asiento de cargo al monedero y botón en `checkout-form.tsx`, `CHECKOUT_METHODS`) y el saldo en la portada con un componente de cliente que lo pida con la sesión | Solo si se quiere activar ese modo |
 
 **Requisito de los comercios antes de cobros reales (auditoría del Sprint 4.2d):** ~~el Sprint 4.2f (Fondo de actividades) debe estar hecho~~ **hecho (2026-11-10)**: la bolsa vencida pasa al Fondo de actividades el día 70 desde el cobro y la entidad la liquida con doble firma antes del día 90.
 
@@ -1248,13 +1247,17 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-quorum-antifraud`.
   - **Gate QA:** `QA-LEG07`.
 
-- [ ] **SPRINT 5.24b — Deuda menor, retirada del monedero con saldo y documentación (P26, P24, P8, P9):**
+- [x] **SPRINT 5.24b — Deuda menor, retirada del monedero con saldo y documentación (P26, P24, P8, P9):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `ux-school-director-reviewer` + `fintech-escrow-auditor` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 3–5 h.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-48`: «Cargando…» donde la Regla 03 pide un esqueleto (ideas, aprobaciones y Estudio) y la ficha 360º que dice «documentos verificados» y lista los cinco como «Falta».
   - **Alcance:** la lista de deuda menor y cosmética del registro (P26), ya sin los puntos de rifas; **retirada del modo `REGULATED_WALLET`** del código, de los textos y del aviso oficial de retirada de saldo de la Regla 03 §3 (decisión 38); documentación sin Gemini (P8), incluida la revisión cruzada con Gemini de la [guía de IA](GUIA_IA_CLAUDE_Y_GEMINI.md) §3, que el promotor descartó en la SESIÓN D1 (la diferencia la da un auditor de otro modelo de Claude, más P6 y P7); experiencia del acceso a la demo y nota del README (P9); N114 (2), de la pasada de pulido tras el 5.21: anular, con una migración, la liquidación que esperaba firmas de una campaña que un contracargo reabre, de modo que la entidad pueda volver a pedirla al conseguir la meta otra vez. Del 5.24a: N150 y N151 (textos y detalles de soporte y de un colegio con ánimo de lucro), N152 (una frase del contrato de encargo, por validar) y **N153, decidido por el promotor el 2026-12-14:** aviso en la consola si la entidad marca «Hemos retirado la imagen» sin haber cambiado ni borrado ninguna, y aviso suave a la entidad antes de confirmar cuando no se detectan cambios recientes. Al cerrar, el registro no tiene ningún punto de código sin sprint.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-escrow-payments`, `korum-qa-harness-gatekeeper`.
   - **Gate QA:** `QA-X02`, `QA-X03`.
+  - **Hecho (2026-12-14):**
+    - monedero con saldo retirado del código, la base y la documentación; la liquidación que esperaba firmas se anula si la recaudación se reabre (N114 (2)); pregunta y alerta si una imagen se marca retirada sin cambiar ninguna (N153);
+    - textos de colegios con ánimo de lucro y de soporte y la frase del contrato de encargo (N150 a N152), archivos divididos (N37), deuda menor de P26 y `R-48`, documentación sin Gemini donde estaba decidido (P8), nota del README (P9) y reautenticación al quitar una llave de acceso;
+    - dos pasadas finales: la N.º 1 con 1 `GRAVE` (un texto que prometía a quien no tiene cuenta que vería la respuesta) y la N.º 2, solo de experiencia, con `LEVE`; todo corregido y confirmado. N154, N155, N44 y N46 a la SESIÓN A1.
 
 ### Bloque F · Producto
 

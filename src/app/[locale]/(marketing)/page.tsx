@@ -13,6 +13,7 @@ import { routing } from '@/i18n/routing';
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo/json-ld';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { getPublicPlatformConfig } from '@/services/marketing/public-config';
+import { AccountLink } from '@/components/layout/account-link';
 
 type PageProps = { params: Promise<{ locale: string }> };
 
@@ -63,9 +64,7 @@ export default async function HomePage({ params }: PageProps) {
           <Link href="/#buscador" className="inline-flex min-h-11 items-center rounded-lg border-2 border-varsity-navy px-4 font-bold text-varsity-navy hover:bg-varsity-navy/10">
             {t('ctaFind')}
           </Link>
-          <Link href="/login" className="inline-flex min-h-11 items-center rounded-lg px-3 font-bold text-varsity-navy underline underline-offset-4">
-            {t('ctaLogin')}
-          </Link>
+          <AccountLink loginLabel={t('ctaLogin')} testId="home-account-link" className="inline-flex min-h-11 items-center rounded-lg px-3 font-bold text-varsity-navy underline underline-offset-4" />
         </div>
         <ul className="mt-2 flex flex-wrap justify-center gap-3">
           <li>

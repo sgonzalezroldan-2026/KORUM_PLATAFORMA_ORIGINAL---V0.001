@@ -28,6 +28,7 @@ import { activeAuditFilters, auditDateRange, auditQueryString, AUDIT_OPTION_MAX,
 import { failedSignInIsNoteworthy } from '@/lib/auth/failed-sign-in';
 import { auditDetailsOf } from '@/services/audit/audit-viewer.service';
 import { REDACTED } from '@/services/audit/audit.service';
+import { IMAGE_CHANGE_ACTIONS } from '@/services/support/image-changes';
 
 /**
  * Sprint 5.8a · visor de la auditoría (QA-SEC11). El catálogo de acciones es la única lista: cada acción tiene su texto en castellano, catalán e inglés, la
@@ -252,5 +253,11 @@ describe('detalle guardado e inicios de sesión fallidos', () => {
     const noted = Array.from({ length: 1000 }, (_, index) => index + 1).filter(failedSignInIsNoteworthy);
     expect(noted).toEqual([3, 8, 18, 38, 78, 158, 318, 638]);
     expect([0, -3, 2.5, Number.NaN].some(failedSignInIsNoteworthy)).toBe(false);
+  });
+});
+
+describe('lo que cambia una imagen (N153)', () => {
+  it('son acciones que la auditoría conoce: un nombre mal escrito haría avisar sin motivo', () => {
+    expect(IMAGE_CHANGE_ACTIONS.filter((action) => !AUDIT_ACTIONS.includes(action))).toEqual([]);
   });
 });

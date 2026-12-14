@@ -54,7 +54,7 @@
       "city": "Sabadell",
       "postalCode": "08201",
       "fiscalAddress": "Carrer de la Concòrdia, 12",
-      "contentLocale": "ca",
+      "contentLocale": "es",
       "signers": [
         { "role": "DIRECTOR", "roleLabel": "Dirección del centro", "name": "Carlos Ruiz", "email": "director@cervantes.example" },
         { "role": "COSIGNER", "roleLabel": "Presidencia del AFA", "name": "Marta Gómez", "email": "afa@cervantes.example" }
@@ -411,7 +411,7 @@
       "rewardEnabled": true,
       "targetFamiliesPerCourse": 35,
       "rewardText": "Viernes libre de deberes y merienda colectiva",
-      "description": "¡100% alcanzado! Lista en Logros y liquidaciones para doble firma mancomunada Dirección + AFA, adjuntar factura del instalador y subir fotos Antes/Después.",
+      "description": "¡Meta conseguida! El centro prepara la liquidación con las firmas de Dirección y del AFA y, cuando los toldos estén puestos, subirá las fotos de antes y después.",
       "courses": [
         { "groupName": "Infantil 5 años (I5)", "familiesCount": 38 }
       ]

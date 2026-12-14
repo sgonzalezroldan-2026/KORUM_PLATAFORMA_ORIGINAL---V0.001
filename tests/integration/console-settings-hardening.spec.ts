@@ -4,8 +4,7 @@ import { acceptInvitationWithSession, createInvitation } from '@/core/onboarding
 import type { VerifiedSuperadminActor } from '@/core/security/verified-actor';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { testConnection } from '@/services/admin/connection-tests';
-import { removeSecretValue, saveLegalText, saveSecretValue, saveSettingsSection, SettingsRejectedError } from '@/services/admin/platform-settings.service';
-import { loadSettingsView } from '@/services/admin/platform-settings-view';
+import { saveLegalText, saveSettingsSection, SettingsRejectedError } from '@/services/admin/platform-settings.service';
 import type { SettingsRuntime } from '@/services/admin/settings-runtime';
 import { cancelSuperadminInvitation, inviteSuperadmin } from '@/services/admin/superadmin-team.service';
 import { invalidateSettingsCache } from '@/services/settings/settings.service';
@@ -13,16 +12,15 @@ import { createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TES
 
 /**
  * Sprint 5.4 · segunda pasada de la auditoría de seguridad (QA-A05, QA-SEC07): un borrador con fecha futura no bloquea su publicación; los tres idiomas de la política publicados a la
- * vez suben la versión vigente; el monedero con saldo no se activa mientras se quita su clave; los datos imprescindibles de Paycomet no se vacían; anular una invitación se ordena con
- * aceptarla y solo borra cuentas que creó ella y nadie ha usado; la confirmación del monedero se anota solo al activarlo y se ve en el historial; y las variables de respaldo inyectadas
+ * vez suben la versión vigente; los datos imprescindibles de Paycomet no se vacían; anular una invitación se ordena con
+ * aceptarla y solo borra cuentas que creó ella y nadie ha usado; y las variables de respaldo inyectadas
  * son las únicas que se usan.
  */
 
 const MOCK: SettingsRuntime = { paycometMode: 'mock', keyring: TEST_KEYRING, encryptionKeyVersion: 1, previousKeyCount: 0, fallbacks: {} };
 const REAL: SettingsRuntime = { ...MOCK, paycometMode: 'sandbox' };
-const SECRET_VALUE = 'clave-del-monedero-0123456789-ZZZZ';
-const KEYS = ['paycomet.merchantCode', 'paycomet.terminalId', 'paycomet.serverIp', 'paycomet.jetId', 'hucha.mode', 'hucha.walletProvider', 'privacy.policyVersion'];
-const SECRETS = ['hucha.walletApiKey', 'paycomet.apiKey', 'paycomet.webhookSecret'];
+const KEYS = ['paycomet.merchantCode', 'paycomet.terminalId', 'paycomet.serverIp', 'paycomet.jetId', 'hucha.mode', 'privacy.policyVersion'];
+const SECRETS = ['paycomet.apiKey', 'paycomet.webhookSecret'];
 const DAY_MS = 86_400_000;
 const today = () => legalToday(new Date());
 const dayOffset = (days: number) => legalToday(new Date(Date.now() + days * DAY_MS));
@@ -100,60 +98,6 @@ describe('Paycomet, monedero y claves', () => {
     expect(await db.platformSetting.count({ where: { key: 'paycomet.merchantCode' } })).toBe(0);
     await save('pagos', { 'paycomet.terminalId': '' });
     expect(await db.platformSetting.count({ where: { key: 'paycomet.terminalId' } })).toBe(0);
-  });
-
-  it('activar el monedero con saldo a la vez que se quita su clave nunca lo deja activo sin clave', async () => {
-    for (let round = 0; round < 4; round += 1) {
-      await wipe();
-      const actor = await verified();
-      await saveSecretValue(db, actor, { key: 'hucha.walletApiKey', value: SECRET_VALUE }, MOCK);
-      await save('hucha', { 'hucha.mode': 'PLEDGE', 'hucha.walletProvider': 'Mangopay' });
-      const versions = await versionsOf(['hucha.mode', 'hucha.walletProvider']);
-      await Promise.allSettled([
-        saveSettingsSection(db, await verified(), { section: 'hucha', values: { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Mangopay' }, versions, confirmations: ['walletLegal'] }, MOCK),
-        removeSecretValue(db, await verified(), { key: 'hucha.walletApiKey' }, MOCK)
-      ]);
-      const mode = (await db.platformSetting.findUnique({ where: { key: 'hucha.mode' } }))?.valueJson;
-      const hasKey = (await db.platformSecret.count({ where: { key: 'hucha.walletApiKey' } })) === 1;
-      expect(mode === 'REGULATED_WALLET' && !hasKey, `ronda ${round}`).toBe(false);
-    }
-  });
-
-  it('dos guardados a la vez del bloque Mi Hucha (activar el monedero y salir de él quitando el proveedor) nunca dejan el monedero activo sin proveedor', async () => {
-    for (let round = 0; round < 6; round += 1) {
-      await wipe();
-      await saveSecretValue(db, await verified(), { key: 'hucha.walletApiKey', value: SECRET_VALUE }, MOCK);
-      await save('hucha', { 'hucha.mode': 'PLEDGE', 'hucha.walletProvider': 'Mangopay' });
-      const versions = await versionsOf(['hucha.mode', 'hucha.walletProvider']);
-      await Promise.allSettled([
-        saveSettingsSection(db, await verified(), { section: 'hucha', values: { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Mangopay' }, versions, confirmations: ['walletLegal'] }, MOCK),
-        saveSettingsSection(db, await verified(), { section: 'hucha', values: { 'hucha.mode': 'PLEDGE', 'hucha.walletProvider': '' }, versions, confirmations: [] }, MOCK)
-      ]);
-      const mode = (await db.platformSetting.findUnique({ where: { key: 'hucha.mode' } }))?.valueJson;
-      const provider = await db.platformSetting.findUnique({ where: { key: 'hucha.walletProvider' } });
-      expect(mode === 'REGULATED_WALLET' && provider === null, `ronda ${round}`).toBe(false);
-    }
-  });
-
-  it('la confirmación del monedero se anota solo al activarlo, y el historial la enseña; cambiar de entidad con saldos abiertos tiene su propio motivo', async () => {
-    const actor = await verified();
-    // Solo cuenta lo de esta prueba: desde el Sprint 5.15 encender la aportación mensual (que ya no es el valor por defecto) también queda en el historial.
-    const lastAuditId = (await db.auditLog.findFirst({ orderBy: { id: 'desc' }, select: { id: true } }))?.id ?? 0;
-    await saveSecretValue(db, actor, { key: 'hucha.walletApiKey', value: SECRET_VALUE }, MOCK);
-    // Marcar la casilla al pasar a otro modo no deja constancia de nada (desde el Sprint 5.15 Mi Hucha sale apagada: el cambio es encenderla).
-    await save('hucha', { 'hucha.mode': 'PLEDGE', 'hucha.walletProvider': 'Mangopay' }, { confirmations: ['walletLegal'] });
-    const pledge = await db.auditLog.findFirstOrThrow({ where: { action: 'settings.setting.updated', targetId: 'hucha.mode' }, orderBy: { id: 'desc' } });
-    expect(JSON.stringify(pledge.metadataJson)).not.toContain('walletLegalConfirmed');
-
-    // Dejar la aportación mensual con aportaciones vivas (de otros archivos) pide además su propia confirmación (decisión 106).
-    await save('hucha', { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Mangopay' }, { confirmations: ['walletLegal', 'huchaShutdown'] });
-    const view = await loadSettingsView(db, MOCK, { actorUserId: actor.userId, historyLimit: 25 });
-    expect(view.history.rows.find((row) => row.target === 'hucha.mode' && row.walletConfirmed)).toBeDefined();
-    expect(view.history.rows.filter((row) => row.target === 'hucha.mode' && !row.walletConfirmed && row.id > lastAuditId)).toHaveLength(1);
-
-    const holder = await createUser(db, { walletBalanceCents: 500 });
-    expect(await rejection(save('hucha', { 'hucha.mode': 'REGULATED_WALLET', 'hucha.walletProvider': 'Otra entidad' }))).toMatchObject({ reason: 'WALLET_PROVIDER_LOCKED', fields: ['hucha.walletProvider'] });
-    await db.user.update({ where: { id: holder.id }, data: { walletBalanceCents: 0 } });
   });
 
   it('las variables de respaldo inyectadas son las únicas que se usan: «Probar conexión» no mira las del proceso y la caché no las mezcla', async () => {

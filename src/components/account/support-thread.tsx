@@ -8,6 +8,7 @@ import { followUpAction, reportReplyAction } from '@/app/[locale]/(account)/mi-c
 import { FormAlert } from '@/components/auth/auth-ui';
 import { cleanSupportText, FOLLOW_UP_MAX, FOLLOW_UP_MIN, REPORT_REASONS, type ReportReason } from '@/core/support/support-text';
 import type { ThreadMessage } from '@/repositories/support-thread.repository';
+import { RefreshOnReturn } from '@/components/ui/refresh-on-return';
 
 /**
  * La conversación de una consulta en *Mi cuenta* (Sprint 5.24a): las respuestas y lo que la familia escribe después, seguir escribiendo o reabrirla en los 14 días
@@ -74,6 +75,7 @@ export function SupportThread({ ticketCode, to, target, messages, followUp }: Su
 
   return (
     <div className="flex flex-col gap-2">
+      <RefreshOnReturn />
       {messages.length > 0 ? (
         <ol className="flex flex-col gap-2" aria-label={t('threadLabel', { code: ticketCode })}>
           {messages.map((message) => {

@@ -25,6 +25,7 @@ import {
 import type { MoneyLocale } from '@/core/finance/money';
 import type { PledgeOffer } from '@/repositories/hucha.repository';
 import { useFocusPainted } from '@/lib/use-focus-painted';
+import { DebouncedStatus } from '@/components/ui/debounced-status';
 
 /**
  * Alta de la aportación mensual (Mi Hucha `PLEDGE`, ancla `id="fview-mihucha"` del prototipo, recarga mensual programada). Importe, duración,
@@ -68,6 +69,7 @@ export function PledgeForm({ offer, provinces, start, terms: initialTerms, compa
   const [errorFocusRequests, setErrorFocusRequests] = useState(0);
   const ids = { amount: useId(), amountHint: useId(), amountError: useId(), months: useId(), campaign: useId(), campaignHint: useId(), summary: useId() };
   const amountRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const amountCents = presetCents ?? parseTypedCents(customAmount, locale);
   const amountValid = amountCents !== null && Number.isSafeInteger(amountCents) && amountCents >= PLEDGE_MIN_CENTS && amountCents <= PLEDGE_MAX_CENTS;
@@ -86,6 +88,12 @@ export function PledgeForm({ offer, provinces, start, terms: initialTerms, compa
     if (errorFocusRequests > 0) errorRef.current?.focus();
   }, [errorFocusRequests]);
 
+  /** El foco va al campo con el error (fiscal o campaña), que ya lo describe. */
+  function showFieldError(next: Parameters<typeof setError>[0]) {
+    setError(next);
+    focusPainted(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]'));
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!amountValid || amountCents === null) {
@@ -95,8 +103,8 @@ export function PledgeForm({ offer, provinces, start, terms: initialTerms, compa
       return;
     }
     if (offer.certificate && fiscal.wantsCertificate) {
-      if (taxId.trim().length < 5) return setError({ kind: 'fiscal', detail: 'taxId' });
-      if (fiscal.fullName.trim().length < 3 || fiscal.provinceCode === '') return setError({ kind: 'fiscal', detail: 'fields' });
+      if (taxId.trim().length < 5) return showFieldError({ kind: 'fiscal', detail: 'taxId' });
+      if (fiscal.fullName.trim().length < 3 || fiscal.provinceCode === '') return showFieldError({ kind: 'fiscal', detail: 'fields' });
     }
     if (!terms) return showError({ kind: 'unavailable' });
     if (!termsAccepted) {
@@ -120,10 +128,10 @@ export function PledgeForm({ offer, provinces, start, terms: initialTerms, compa
           window.location.assign(result.url);
           return;
         case 'INVALID':
-          if (result.field === 'taxId') return setError({ kind: 'fiscal', detail: 'taxId' });
-          if (result.field === 'fiscal') return setError({ kind: 'fiscal', detail: 'fields' });
+          if (result.field === 'taxId') return showFieldError({ kind: 'fiscal', detail: 'taxId' });
+          if (result.field === 'fiscal') return showFieldError({ kind: 'fiscal', detail: 'fields' });
           if (result.field === 'amount') return setError({ kind: 'amount' });
-          if (result.field === 'campaign') return setError({ kind: 'campaign' });
+          if (result.field === 'campaign') return showFieldError({ kind: 'campaign' });
           if (result.field === 'terms') {
             setError({ kind: 'terms' });
             return focusPainted(() => termsRef.current);
@@ -155,7 +163,7 @@ export function PledgeForm({ offer, provinces, start, terms: initialTerms, compa
   const general = error && error.kind !== 'amount' && error.kind !== 'fiscal' && error.kind !== 'campaign' && error.kind !== 'terms' && error.kind !== 'termsChanged' ? t(`errors.${error.kind}`) : null;
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-5">
       <fieldset className="space-y-2">
         <legend className="mb-1 font-extrabold text-varsity-navy">{t('amountLegend')}</legend>
         <div className="grid grid-cols-3 gap-2">
@@ -243,7 +251,8 @@ export function PledgeForm({ offer, provinces, start, terms: initialTerms, compa
 
       <FiscalFields offer={{ certificate: offer.certificate, provinces, legalName: offer.legalName }} draft={fiscal} update={(patch) => setFiscal((previous) => ({ ...previous, ...patch }))} taxId={taxId} onTaxIdChange={setTaxId} error={error?.kind === 'fiscal' ? error.detail : null} askAgain={false} />
 
-      <div id={ids.summary} aria-live="polite" className="korum-trust-vault space-y-1 p-4" data-testid="pledge-summary">
+      <DebouncedStatus>
+      <div id={ids.summary} className="korum-trust-vault space-y-1 p-4" data-testid="pledge-summary">
         {amountValid && amountCents !== null ? (
           <>
             <p className="font-corp font-extrabold text-varsity-navy tabular-nums">{t('summary.monthly', { amount: money(amountCents), fee: money(feeCents), total: money(amountCents + feeCents) })}</p>
@@ -254,6 +263,7 @@ export function PledgeForm({ offer, provinces, start, terms: initialTerms, compa
           <p className="text-sm text-ink-soft">{t('summary.pickAmount')}</p>
         )}
       </div>
+      </DebouncedStatus>
 
       <p className="text-sm text-ink-soft">
         <span aria-hidden="true">{'🔒 '}</span>

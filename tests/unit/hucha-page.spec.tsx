@@ -29,9 +29,7 @@ describe('Mi Hucha según el modo', () => {
     await expect(HuchaLayout({ children: 'contenido' })).rejects.toThrow('NOT_FOUND');
   });
 
-  it('con PLEDGE (y con el monedero, que explica que llegará) se abre', async () => {
-    await expect(HuchaLayout({ children: 'contenido' })).resolves.toBe('contenido');
-    mode.value = 'REGULATED_WALLET';
+  it('con PLEDGE se abre', async () => {
     await expect(HuchaLayout({ children: 'contenido' })).resolves.toBe('contenido');
   });
 });

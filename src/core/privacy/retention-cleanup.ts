@@ -62,7 +62,6 @@ const UNUSED_ACCOUNT = {
   privacyRequests: { none: {} },
   walletSubscriptions: { none: {} },
   paymentMethodTokens: { none: {} },
-  walletTransactions: { none: {} },
   escrowLedgerEntries: { none: {} },
   doubleCheckSignatures: { none: {} },
   doubleCheckChallenges: { none: {} },
@@ -92,7 +91,6 @@ const UNUSED_ORGANIZATION = {
   opsAlerts: { none: {} },
   partialRefunds: { none: {} },
   sponsorAllocations: { none: {} },
-  walletTransactions: { none: {} },
   escrowLedgerEntries: { none: {} }
 } satisfies Prisma.OrganizationWhereInput;
 

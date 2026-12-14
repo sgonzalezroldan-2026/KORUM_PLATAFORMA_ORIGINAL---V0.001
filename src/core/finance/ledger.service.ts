@@ -84,7 +84,6 @@ export function assertSamePayload(existing: JournalWithEntries, input: PostJourn
     ['entidad', existing.organizationId, input.organizationId],
     ['iniciativa', existing.initiativeId, input.initiativeId],
     ['aportación', existing.contributionId, input.contributionId],
-    ['movimiento de Mi Hucha', existing.walletTxId, input.walletTxId],
     ['liquidación', existing.payoutId, input.payoutId],
     ['referencia de Paycomet', existing.paycometReference, input.paycometReference]
   ];
@@ -163,7 +162,6 @@ export async function postJournal(db: Db, input: PostJournalInput): Promise<Post
         organizationId: input.organizationId ?? null,
         initiativeId: input.initiativeId ?? null,
         contributionId: input.contributionId ?? null,
-        walletTxId: input.walletTxId ?? null,
         payoutId: input.payoutId ?? null,
         paycometReference: input.paycometReference ?? null,
         occurredAt: input.occurredAt ?? new Date(),
@@ -231,7 +229,6 @@ export async function reverseJournal(db: Db, input: ReverseJournalInput): Promis
         organizationId: original.organizationId,
         initiativeId: original.initiativeId,
         contributionId: original.contributionId,
-        walletTxId: original.walletTxId,
         payoutId: original.payoutId,
         paycometReference: original.paycometReference,
         occurredAt: input.occurredAt ?? new Date(),

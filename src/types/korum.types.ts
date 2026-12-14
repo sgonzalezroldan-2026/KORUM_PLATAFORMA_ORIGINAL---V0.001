@@ -34,7 +34,7 @@ export type InitiativeStatus =
   | 'CANCELLED';
 
 /** Modo de funcionamiento de Mi Hucha (ajuste "hucha.mode" de la consola del Super-Admin). */
-export type HuchaMode = 'DISABLED' | 'PLEDGE' | 'REGULATED_WALLET';
+export type HuchaMode = 'DISABLED' | 'PLEDGE';
 
 export type CategoryRuleType = 'EXEMPT' | 'BRACKETS';
 export type SponsorCategoryLevel = 'ORO' | 'PLATA' | 'BRONCE';

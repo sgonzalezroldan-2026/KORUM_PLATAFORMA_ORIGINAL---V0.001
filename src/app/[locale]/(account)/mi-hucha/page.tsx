@@ -61,7 +61,7 @@ function toCard(pledge: UserPledge, now: Date): PledgeCardData {
 
 /**
  * Mi Hucha (Sprint 3.8, ancla `id="fview-mihucha"`). En modo `PLEDGE` es una **aportación mensual programada** a una entidad: nunca un saldo.
- * Con `DISABLED` no existe (404). El monedero regulado (`REGULATED_WALLET`) está aplazado: se explica en lugar de ofrecer nada. Todo sale de la
+ * Con `DISABLED` no existe (404). Todo sale de la
  * sesión; `?entidad=` abre el alta para esa entidad y `?pedido=` enseña cómo terminó el primer pago (solo si es de esta persona).
  */
 export default async function HuchaPage({ params, searchParams }: PageProps) {
@@ -70,7 +70,7 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
   setRequestLocale(locale);
   const db = getPrisma();
   const mode = await getSetting(db, 'hucha.mode');
-  if (mode !== 'PLEDGE' && mode !== 'REGULATED_WALLET') notFound();
+  if (mode !== 'PLEDGE') notFound();
 
   const query = await searchParams;
   const orgSlug = first(query.entidad);
@@ -85,18 +85,9 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
         <span aria-hidden="true">{'🐷 '}</span>
         {t('title')}
       </h1>
-      <p className="max-w-prose text-ink-soft">{t(mode === 'PLEDGE' ? 'intro' : 'walletIntro')}</p>
+      <p className="max-w-prose text-ink-soft">{t('intro')}</p>
     </header>
   );
-  if (mode === 'REGULATED_WALLET') {
-    return (
-      <div className="flex flex-col gap-8">
-        {header}
-        <EmptyState icon="🛠️" title={t('walletSoon.title')} description={t('walletSoon.text')} action={<Link href="/mi-cuenta" className="tactile-btn">{t('walletSoon.action')}</Link>} />
-      </div>
-    );
-  }
-
   const now = new Date();
   const [pledges, offer, result, suggestions, terms, markers] = await Promise.all([
     loadUserPledges(db, session.userId, now),

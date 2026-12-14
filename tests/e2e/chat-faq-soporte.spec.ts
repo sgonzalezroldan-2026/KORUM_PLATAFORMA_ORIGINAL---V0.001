@@ -125,7 +125,7 @@ test.describe('QA-F06 · escribir al soporte', () => {
     await form.getByRole('button', { name: 'Enviar consulta' }).click();
     await firstAction(page.getByRole('alert').filter({ hasText: 'Revisa el asunto' })).toBeVisible();
 
-    await expect(form.getByTestId('support-routing')).toHaveText('Te contestará el centro.');
+    await expect(form.getByTestId('support-routing')).toHaveText('La recibe el centro.');
     await form.getByLabel('Sobre qué quieres preguntar').selectOption('PAYMENT');
     await expect(form.getByTestId('support-routing')).toHaveText('Te contestará el equipo de KORUM.');
     await form.getByLabel('Asunto').fill('No veo mi devolución');

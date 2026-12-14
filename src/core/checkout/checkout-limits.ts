@@ -19,7 +19,7 @@ export { MAX_VOUCHERS_PER_ORDER } from '@/core/ticketing/voucher-rules';
 
 /**
  * Tarjeta, Apple Pay y Google Pay se pagan en el mismo formulario seguro de Paycomet (`methodId 1`): para quien paga es un solo botón. Bizum
- * va aparte (`methodId 11`). Mi Hucha (`REGULATED_WALLET`) se añade cuando exista el monedero (Sprint 3.7).
+ * va aparte (`methodId 11`).
  */
 export const CHECKOUT_METHODS = ['BIZUM', 'CARD'] as const;
 export type CheckoutMethod = (typeof CHECKOUT_METHODS)[number];

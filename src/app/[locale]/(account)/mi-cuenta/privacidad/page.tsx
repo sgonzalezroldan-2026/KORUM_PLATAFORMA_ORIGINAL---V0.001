@@ -14,6 +14,7 @@ import { localizedPath } from '@/lib/seo/marketing-routes';
 import { AccountNotFoundError, loadAccountOverview } from '@/repositories/account.repository';
 import { emailChangeBlockedUntil } from '@/services/account/email-change-revert.service';
 import { EMAIL_CHANGE_CODE_MINUTES, pendingEmailChange } from '@/services/account/email-change.service';
+import { AccountErasedProvider, HideWhenErased } from '@/components/account/account-erased';
 
 // Depende de la sesión: nunca se guarda en caché ni se comparte entre personas.
 export const dynamic = 'force-dynamic';
@@ -51,12 +52,16 @@ export default async function AccountPrivacyPage({ params }: Params) {
   const [pending, blockedUntil] = await Promise.all([pendingEmailChange(getPrisma(), session.userId), emailChangeBlockedUntil(getPrisma(), session.userId)]);
 
   return (
+    <AccountErasedProvider>
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4">
+        <HideWhenErased>
         <Link href="/mi-cuenta" className="inline-flex min-h-11 items-center self-start font-semibold text-varsity-navy underline underline-offset-4">
           {t('privacyAccess.back')}
         </Link>
+        </HideWhenErased>
         <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t('privacyAccess.title')}</h1>
+        <HideWhenErased>
         <p className="text-ink-soft">{t('privacyAccess.intro')}</p>
         <nav aria-label={t('privacyAccess.sectionsLabel')}>
           <ul className="flex flex-wrap gap-2">
@@ -69,9 +74,12 @@ export default async function AccountPrivacyPage({ params }: Params) {
             ))}
           </ul>
         </nav>
+        </HideWhenErased>
       </header>
 
+      <HideWhenErased>
       <ChangeEmail email={overview.profile.email} twoFactorEnabled={overview.profile.twoFactorEnabled} pending={pending ? { email: pending.email, minutes: EMAIL_CHANGE_CODE_MINUTES } : null} blocked={blockedUntil ? { until: blockedUntil.until.toISOString(), afterRevert: blockedUntil.afterRevert } : null} />
+      </HideWhenErased>
       <PrivacyPanel
         email={overview.profile.email}
         locale={locale as Locale}
@@ -79,12 +87,15 @@ export default async function AccountPrivacyPage({ params }: Params) {
         requests={overview.privacyRequests.map((request) => ({ ...request, createdAt: request.createdAt.toISOString(), completedAt: request.completedAt?.toISOString() ?? null }))}
         erasureBlock={overview.erasureBlock}
       />
+      <HideWhenErased>
       <PasskeysPanel
         email={overview.profile.email}
         twoFactorEnabled={overview.profile.twoFactorEnabled}
         passkeys={overview.passkeys.map((key) => ({ id: key.id, name: key.name, createdAt: key.createdAt?.toISOString() ?? null, synced: key.backedUp }))}
       />
       <AccountLocaleForm current={overview.profile.locale} />
+      </HideWhenErased>
     </div>
+    </AccountErasedProvider>
   );
 }

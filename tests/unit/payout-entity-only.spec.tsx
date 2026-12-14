@@ -256,3 +256,17 @@ describe('decisión 150 · el compromiso de una aceptación guardada', () => {
     expect(purposeCommittedIn({ purpose: 'REVIEW', purposeCommitment: false })).toBe(true);
   });
 });
+
+describe('Sprint 5.24b · liquidación anulada porque la recaudación se reabrió (N114)', () => {
+  it('lo explica y no dice que falte la firma de la otra persona: no hay nada que pueda firmar', () => {
+    renderWithIntl(
+      <ApprovalsNoticeProvider>
+        <CampaignPayoutPending orgSlug="sol" initiativeId={7} payout={pending({ requestAgain: 'CAMPAIGN_REOPENED' })} format="BUDGET" declared={null} canAct blocked={false} editor={<p data-testid="editor">formulario</p>} />
+      </ApprovalsNoticeProvider>
+    );
+    expect(screen.getByTestId('payout-reopened')).toHaveTextContent('La recaudación se reabrió');
+    expect(screen.queryByText(/Falta la firma de la otra persona/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Pedir mi enlace de firma/ })).toBeNull();
+    expect(screen.getByTestId('editor')).toBeInTheDocument();
+  });
+});

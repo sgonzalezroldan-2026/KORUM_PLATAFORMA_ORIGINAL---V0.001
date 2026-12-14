@@ -193,6 +193,15 @@ test.describe('Mi cuenta', () => {
     expect(audited).toBe(1);
     await expect(page.locator('#security')).toContainText('Ordenador de pruebas');
 
+    // Quitarla pide la misma prueba que añadirla (Sprint 5.24b): con la confirmación de hace una hora, pide el código y la llave sigue.
+    await withE2eDb((db) => db.query(`UPDATE "Session" SET "reauthenticatedAt" = now() - interval '1 hour', "secondFactorVerifiedAt" = NULL WHERE "userId" = (SELECT id FROM "User" WHERE email = $1)`, [email]));
+    await page.getByRole('button', { name: 'Quitar la llave Ordenador de pruebas' }).click();
+    const reauth = page.getByRole('dialog', { name: 'Confirma que eres tú' });
+    await expect(reauth).toBeVisible();
+    await reauth.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(reauth).toBeHidden();
+    expect(await withE2eDb(async (db) => (await db.query(`SELECT count(*)::int AS n FROM "Passkey" WHERE "userId" = (SELECT id FROM "User" WHERE email = $1)`, [email])).rows[0].n)).toBe(1);
+
     // «Cerrar sesión» está en la página principal de Mi cuenta (Sprint 5.10b, `R-52`).
     await page.goto('/mi-cuenta');
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();

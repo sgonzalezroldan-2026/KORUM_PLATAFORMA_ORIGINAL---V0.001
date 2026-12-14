@@ -37,7 +37,7 @@ export const loadPortalOrganization = cache(async (slug: string) => {
 export async function loadHuchaMode(): Promise<VisibleHuchaMode | null> {
   try {
     const mode = await getSetting(getPrisma(), 'hucha.mode');
-    return mode === 'PLEDGE' || mode === 'REGULATED_WALLET' ? mode : null;
+    return mode === 'PLEDGE' ? mode : null;
   } catch {
     return null;
   }

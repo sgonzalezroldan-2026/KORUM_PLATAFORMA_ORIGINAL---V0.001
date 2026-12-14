@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { ApprovalsNoticeProvider } from '@/components/panel/approvals-notice';
 import { CampaignPayoutForm } from '@/components/panel/campaign-payout-form';
 import { CampaignPayoutHistory } from '@/components/panel/campaign-payout-history';
@@ -47,6 +48,7 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
   const { locale, orgSlug } = await params;
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
+  const school = isForProfitSchool(organization.legalForm);
   const db = getPrisma();
   const [view, korum, t, format] = await Promise.all([
     loadCampaignPayouts(db, getEnv().DATA_HMAC_SECRET, actor, organization.id),
@@ -61,8 +63,8 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
       <header className="flex flex-col gap-2">
-        <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t('title')}</h1>
-        <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
+        <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t(school ? 'titleSchool' : 'title')}</h1>
+        <p className="max-w-3xl text-ink-soft">{t(school ? 'introSchool' : 'intro')}</p>
       </header>
       <ApprovalsNoticeProvider>
         {view.generalEmailMissing ? (
@@ -76,8 +78,8 @@ export default async function CampaignPayoutsPage({ params }: { params: Promise<
         {view.ready.length === 0 && view.history.length === 0 && view.charges.length === 0 && view.debts.debts.length === 0 && view.debts.payments.length === 0 && !view.debts.paymentInProgress && korum.empty && view.debts.closedBreaches.length === 0 ? (
           <EmptyState
             icon="🏆"
-            title={t('empty.title')}
-            description={t('empty.text')}
+            title={t(school ? 'empty.titleSchool' : 'empty.title')}
+            description={t(school ? 'empty.textSchool' : 'empty.text')}
             action={
               <Link href={`/panel/${organization.slug}`} className="tactile-btn">
                 {t('empty.cta')}

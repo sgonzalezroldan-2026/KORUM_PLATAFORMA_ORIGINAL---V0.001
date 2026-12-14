@@ -60,7 +60,7 @@ async function pendingPayoutWouldChange(tx: Db, organizationId: string, now: Dat
   const changes = (availableCents: number) =>
     debtCollection(availableCents, debts, now, rules, false).collectedCents !== debtCollection(availableCents, debts, now, rules, true).collectedCents;
   const campaigns = await tx.escrowPayout.findMany({
-    where: { organizationId, status: 'PENDING_DOUBLE_CHECK', initiative: { status: 'GOAL_REACHED', exemptPurposeType: null } },
+    where: { organizationId, status: 'PENDING_DOUBLE_CHECK', voidedByReopenAt: null, initiative: { status: 'GOAL_REACHED', exemptPurposeType: null } },
     select: { netPaidCents: true, debtCollectedCents: true }
   });
   if (campaigns.some((payout) => changes(Math.max(0, payout.netPaidCents + payout.debtCollectedCents)))) return true;
